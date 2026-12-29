@@ -159,14 +159,14 @@ export default function Field({ w, h, open, flags, result, warn, children }) {
   const longer = Math.max(w, h)
   return (
     <>
-      <div className="flex min-h-[68px] w-full max-w-xl items-center justify-center gap-3">
+      <div className="flex min-h-[68px] w-full max-w-xl items-center justify-center gap-3 max-[359px]:flex-wrap max-[359px]:justify-between">
         {result ? result : fit.pan ? (
           <>
             <div className="flex shrink-0 gap-1.5">
               <Button aria-label="Zoom out" className="!h-11 !w-11 !px-0" disabled={cell <= limits.min} onClick={() => step(1 / 1.25)} icon={<Minus size={18} />} />
               <Button aria-label="Zoom in" className="!h-11 !w-11 !px-0" disabled={cell >= limits.max} onClick={() => step(1.25)} icon={<Plus size={18} />} />
             </div>
-            <div className="min-w-0 flex-1"><Help fit={fit} warn={warn} /></div>
+            <div className="min-w-0 flex-1 max-[359px]:order-first max-[359px]:basis-full"><Help fit={fit} warn={warn} /></div>
             <div
               aria-hidden="true"
               className="relative shrink-0 cursor-pointer touch-none overflow-hidden rounded-md border border-line-strong"
