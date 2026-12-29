@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchISS as fetchISSPosition, fetchAstros, fetchTLE } from '../../api/nasa'
-import { ModuleHero, Stage, SectionHeader, FilterChips, SearchField, FriendlyError, Notice, Facts } from './ModuleShell'
+import { ModuleHero, Stage, SectionHeader, FilterChips, SearchField, FriendlyError, ListAge, Notice, Facts } from './ModuleShell'
 import WorldMap, { NightSide, Pin, x, y } from './WorldMap'
 import { parseTLE, orbitFacts, placeAt, trackOf, issTrack, cutAtDateLine } from './orbit'
 import { Arrive, Draw, Result } from '../redesign/motion'
@@ -114,6 +114,7 @@ const SatelliteViewer = () => {
   const [iss, setIss] = useState(null)        // { at, before, altitude, velocity }
   const [now, setNow] = useState(Date.now)
   const [people, setPeople] = useState([])
+  const [crewAsOf, setCrewAsOf] = useState(null)
   const [searchQuery, setSearchQuery] = useState('HUBBLE')
   const [asked, setAsked] = useState('HUBBLE')
   const [loading, setLoading] = useState(true)
@@ -135,7 +136,7 @@ const SatelliteViewer = () => {
 
   const fetchPeople = useCallback(async () => {
     const { data } = await fetchAstros()
-    if (data?.people) setPeople(data.people)
+    if (data?.people) { setPeople(data.people); setCrewAsOf(data.as_of) }
   }, [])
 
   // Every 5 seconds, while somebody is looking
@@ -277,7 +278,7 @@ const SatelliteViewer = () => {
 
       {!loading && (
         <section>
-          <SectionHeader>In space today</SectionHeader>
+          <SectionHeader trailing={<ListAge asOf={crewAsOf} />}>In space today</SectionHeader>
           {people.length === 0 ? (
             <Notice title="The crew list is not answering" action="Try again" onAction={fetchPeople}>The map does not need it.</Notice>
           ) : (

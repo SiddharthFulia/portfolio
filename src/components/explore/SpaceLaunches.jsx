@@ -11,7 +11,7 @@ import { useState, useMemo, useSyncExternalStore } from 'react'
 import { Select } from 'antd'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import { Roll } from '../redesign/motion'
-import { Dialog, Notice, SearchField, SectionHeader, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
+import { Dialog, ListAge, Notice, SearchField, SectionHeader, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
 import { fetchLaunches } from '../../api/nasa'
 
 const STATUS_HUE = { 1: '#35d07f', 2: '#9aa1ad', 3: '#35d07f', 4: '#ff5d6c', 5: '#ffb020', 6: '#4cc9f0', 7: '#ffb020', 8: '#ffb020' }
@@ -98,7 +98,7 @@ const loadLaunches = async ({ page, signal }) => {
   if (!data?.results) return { error: error || 'No answer' }
   // A server that does not pass `offset` on answers with the first page again.
   const again = offset > 0 && !data.previous
-  return { items: again ? [] : data.results, total: data.count, done: again || !data.next }
+  return { items: again ? [] : data.results, total: data.count, done: again || !data.next, meta: { asOf: data.as_of } }
 }
 
 const Status = ({ status, className = '' }) => (
@@ -231,7 +231,10 @@ const SpaceLaunches = () => {
 
       <section>
         <SectionHeader trailing={feed.total != null && (
-          <p className="text-body text-ink-2"><span className="font-semibold tabular-nums text-ink-1">{asked ? filtered.length : feed.total}</span> {asked ? `of the first ${launches.length}` : 'on the list'}</p>
+          <div className="flex flex-wrap gap-x-5">
+            <ListAge asOf={feed.meta?.asOf} />
+            <p className="text-body text-ink-2"><span className="font-semibold tabular-nums text-ink-1">{asked ? filtered.length : feed.total}</span> {asked ? `of the first ${launches.length}` : 'on the list'}</p>
+          </div>
         )}>Timetable</SectionHeader>
         <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_17rem]">
           <SearchField value={search} onChange={setSearch} label="Search rocket, mission or company" placeholder="Rocket, mission or company" />

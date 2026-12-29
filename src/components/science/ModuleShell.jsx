@@ -137,6 +137,15 @@ export function FriendlyError({ error, onRetry, className }) {
 }
 
 /* ── Section heading, with something on the right if needed ── */
+/** "List from 5 hours ago" when the server had to answer from an old copy;
+ *  nothing while the copy is younger than two hours. */
+export function ListAge({ asOf, what = 'List' }) {
+  const hours = Math.floor((Date.now() - new Date(asOf)) / 3_600_000)
+  if (!asOf || !(hours >= 2)) return null
+  const days = Math.floor(hours / 24)
+  return <p className="text-body text-ink-2">{what} from {days > 1 ? `${days} days` : `${hours} hours`} ago</p>
+}
+
 export function SectionHeader({ children, trailing, className = '' }) {
   return (
     <div className={`mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 ${className}`}>
