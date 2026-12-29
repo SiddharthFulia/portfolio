@@ -17,7 +17,7 @@ import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { Arrive, still } from '../components/redesign/motion'
 import { LuxeLoader } from '../components/loaders'
-import CoreChannelMap from '../components/chernobyl/CoreChannelMap'
+import CoreChannelMap, { MapKey } from '../components/chernobyl/CoreChannelMap'
 import CoreElevation from '../components/chernobyl/CoreElevation'
 import InstrumentCluster from '../components/chernobyl/InstrumentCluster'
 import ScramButton from '../components/chernobyl/ScramButton'
@@ -471,11 +471,12 @@ export default function Chernobyl() {
             style={{ backgroundImage: 'radial-gradient(90% 70% at 35% 35%, rgb(40 70 130 / 0.28), transparent)' }}
           >
             <div className='relative min-w-0 self-center'>
-              <div className={`mx-auto w-full max-w-[600px] md:max-w-[min(600px,calc(100svh-19.5rem))] ${danger >= 2 ? 'chx-shake' : ''}`}>
+              <div className={`mx-auto w-full max-w-[600px] md:max-w-[min(600px,calc(100svh-21.5rem))] ${danger >= 2 ? 'chx-shake' : ''}`}>
                 <CoreChannelMap power={power} rodPos={rodAt} voidFrac={steam} az5Fired={az5Fired} danger={danger}>
                   <ReplayCaption replay={replay} />
                 </CoreChannelMap>
               </div>
+              <MapKey className='mt-4 justify-center' />
               {beLoading && (
                 <div className='absolute inset-0 grid place-items-center'><LuxeLoader variant='reactor' size='md' label='Calculating' /></div>
               )}
