@@ -102,7 +102,7 @@ export const FOCUS = {
   splat: [50, 80, 1.7],
   contact: [82, 82, 2.4],
   about: [84, 40, 2.4],
-  "codex-peg-solitaire": [60, 40, 2.1],
-  "codex-rush-hour": [59, 42, 2.1],
-  "codex-checkers": [58, 30, 2.4],
+  "codex-peg-solitaire": [37, 50, 1.75],
+  "codex-rush-hour": [31, 48, 1.8],
+  "codex-checkers": [50, 55, 1.9],
 };
