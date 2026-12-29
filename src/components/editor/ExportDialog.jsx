@@ -40,7 +40,7 @@ export function RenderRow({ render: r, title, onStop, onRemove, onAgain, onView 
         </small>
         {live && <span className="ed-render-bar"><i style={{ transform: `scaleX(${r.progress || 0})` }} /></span>}
       </div>
-      {r.status === 'done' && r.url && <Button variant="primary" href={downloadUrl(r.url)} icon={<Download size={15} aria-hidden="true" />}>Download</Button>}
+      {r.status === 'done' && r.url && <Button href={downloadUrl(r.url)} icon={<Download size={15} aria-hidden="true" />}>Download</Button>}
       {live && <Button icon={<X size={15} aria-hidden="true" />} onClick={() => onStop(r)}>Stop</Button>}
       {(r.status === 'failed' || r.status === 'stopped') && onAgain && <Button icon={<RotateCcw size={15} aria-hidden="true" />} onClick={() => onAgain(r)}>Try again</Button>}
       {!live && <IconBtn label="Delete this export" icon={Trash2} onClick={() => (r.status === 'done' ? setAsk(true) : onRemove(r))} />}
