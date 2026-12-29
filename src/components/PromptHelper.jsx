@@ -26,9 +26,6 @@ export const FAMILY_TIPS = {
 
 // What stands in the empty field.
 const ASK = {
-  music: 'High-energy synthwave for a coding montage',
-  sfx: 'A rainy cyberpunk alley at 3 in the morning',
-  tts: 'An intro with a calm voice that explains',
   cinema: 'A samurai finds an abandoned shrine in misty bamboo',
   video: 'A cat dancing on a wooden floor at sunset',
   mesh: 'A low-poly fox',
