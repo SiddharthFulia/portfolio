@@ -378,11 +378,11 @@ export const projects = [
     },
     {
         name: 'webcodecs-mp4-stitcher',
-        description: 'In-browser MP4 stitcher using WebCodecs + mp4box. Concatenates clips without re-encoding, runs fully client-side.',
+        description: 'Joins MP4 clips in the browser, with no upload. mp4box reads them, and WebCodecs re-encodes them into one file at one size.',
         link: 'https://github.com/SiddharthFulia/webcodecs-mp4-stitcher',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
-        stack: ['WebCodecs', 'mp4box', 'No re-encode'],
+        stack: ['WebCodecs', 'mp4box', 'mp4-muxer'],
     },
     {
         name: 'rife-frame-bridge',
