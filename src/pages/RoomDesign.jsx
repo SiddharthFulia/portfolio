@@ -504,8 +504,8 @@ export default function RoomDesign() {
                       </div>
                     )}
                     <div className="p-3 bg-bg/40 backdrop-blur-md">
-                      <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight">{item.label}</p>
-                      <p className="text-[11px] text-ink-2 mt-0.5 line-clamp-2">
+                      <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={item.label}>{item.label}</p>
+                      <p className="text-[11px] text-ink-2 mt-0.5 line-clamp-2" title={slotMatch?.why}>
                         {slotMatch?.why || `${item.tone} tone · ${item.price}`}
                       </p>
                     </div>
@@ -632,7 +632,7 @@ function StepBar({ stage }) {
             }`}
           >
             <span className="shrink-0 max-sm:hidden">{done ? <CheckOutlined /> : s.icon}</span>
-            <span className="truncate uppercase tracking-tight sm:tracking-wider font-mono">{s.label}</span>
+            <span className="truncate uppercase tracking-tight sm:tracking-wider font-mono" title={s.label}>{s.label}</span>
           </div>
         );
       })}
