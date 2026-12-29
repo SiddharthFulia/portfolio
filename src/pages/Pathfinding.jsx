@@ -1548,6 +1548,8 @@ export default function Pathfinding() {
   const pathRef         = useRef(null)
   const startTsRef      = useRef(0)
   const rafRef          = useRef(null)
+  const tickRef         = useRef(null)
+  const drawRef         = useRef(null)
   const bidiSideRef     = useRef(new Map())
   // Mirror `running` into a ref so the RAF closure sees the LATEST
   // value on every tick, not the one captured when the frame was
@@ -1790,13 +1792,15 @@ export default function Pathfinding() {
 
   function requestFrame() {
     if (rafRef.current) return
-    rafRef.current = requestAnimationFrame(tick)
+    // through a ref: a running search must see a new speed, algorithm or pin at once
+    rafRef.current = requestAnimationFrame((ts) => tickRef.current(ts))
   }
 
   // ── Main tick — advance the generator N steps then repaint. ──
   // Reads runningRef (not the closured `running`) so Pause flipping
   // state immediately halts the generator on the next frame, without
   // waiting for the closure to be recreated by a re-render.
+  tickRef.current = tick
   function tick(ts) {
     rafRef.current = null
     const isRunning = runningRef.current
@@ -1942,6 +1946,7 @@ export default function Pathfinding() {
   }, [siteTheme])
 
   // ── Rendering ──
+  drawRef.current = draw
   function draw() {
     const canvas = canvasRef.current
     const proj = projRef.current
@@ -2133,7 +2138,7 @@ export default function Pathfinding() {
         if (traceRafRef.current) cancelAnimationFrame(traceRafRef.current)
         traceRafRef.current = requestAnimationFrame(() => {
           traceRafRef.current = null
-          draw()
+          drawRef.current()
         })
       }
     }
@@ -3105,7 +3110,7 @@ export default function Pathfinding() {
     } catch { /* private mode */ }
   }
 
-  async function useMyLocation(which) {
+  async function pinMyLocation(which) {
     if (status !== 'ready') {
       notify.info('Graph still loading — try again in a moment.', { title: 'Not ready', key: 'pf-geo-notready' })
       return
@@ -3247,12 +3252,11 @@ export default function Pathfinding() {
       }
     } else if (e.key === 'Escape') {
       setOpen(false)
-    } else if (e.key === 'Tab') {
-      // Tab cycles From ↔ To without jumping to browser chrome.
+    } else if (e.key === 'Tab' && !e.shiftKey && which === 'from') {
+      // From → To in one step. From there Tab goes on as usual, so the
+      // keyboard is never caught between the two fields.
       e.preventDefault()
-      const nextInput = which === 'from' ? 'to' : 'from'
-      const el = document.getElementById(`pf-composer-${nextInput}`)
-      if (el) el.focus()
+      document.getElementById('pf-composer-to')?.focus()
     }
   }
 
@@ -3844,7 +3848,7 @@ export default function Pathfinding() {
                 <Button
                   variant='subtle'
                   size='small'
-                  onClick={() => useMyLocation('from')}
+                  onClick={() => pinMyLocation('from')}
                   disabled={status !== 'ready' || geoBusy.from}
                   loading={geoBusy.from}
                   icon={geoBusy.from ? <LoadingOutlined /> : <AimOutlined />}
@@ -3888,7 +3892,7 @@ export default function Pathfinding() {
                 <Button
                   variant='subtle'
                   size='small'
-                  onClick={() => useMyLocation('to')}
+                  onClick={() => pinMyLocation('to')}
                   disabled={status !== 'ready' || geoBusy.to}
                   loading={geoBusy.to}
                   icon={geoBusy.to ? <LoadingOutlined /> : <AimOutlined />}
