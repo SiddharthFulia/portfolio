@@ -5,7 +5,7 @@
 // phones). A clip gets its file when it comes near and only plays on screen.
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRightOutlined, CaretRightOutlined, PauseOutlined } from "@ant-design/icons";
 import GestureHint from "../components/ui/GestureHint";
 import { Button, WorkerPulse } from "../components/ui";
@@ -53,7 +53,7 @@ const WORLDS = [
 const STEPS = [
   ["You write", "One sentence and a few settings."],
   ["It waits its turn", "The job goes into a queue, so nothing gets lost."],
-  ["The 5090 draws", "A desktop graphics card at home makes every frame."],
+  ["The 5090 draws", <>A desktop graphics card at home makes every frame. <Link to="/machine" className="text-ink-1 underline decoration-accent underline-offset-4">Look inside it</Link></>],
   ["It comes back", "The clip is stored and lands in your library."],
 ];
 
