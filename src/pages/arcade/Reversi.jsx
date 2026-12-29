@@ -328,8 +328,7 @@ export default function Reversi() {
     }
     if (wMoves.length === 0) {
       setPassInfo('AI passes'); setTurn(BLACK)
-      const t = setTimeout(() => setPassInfo(''), 1200)
-      return () => clearTimeout(t)
+      return
     }
     setAiThinking(true)
     const t = setTimeout(() => {
@@ -354,6 +353,13 @@ export default function Reversi() {
       return () => clearTimeout(t)
     }
   }, [turn, board, gameOver, aiThinking])
+
+  // On its own: passing changes the turn, which would cancel a timer set there.
+  useEffect(() => {
+    if (passInfo !== 'AI passes') return
+    const t = setTimeout(() => setPassInfo(''), 1800)
+    return () => clearTimeout(t)
+  }, [passInfo])
 
   useEffect(() => { if (empty === 0) setGameOver(true) }, [empty])
 
@@ -432,7 +438,7 @@ export default function Reversi() {
                   key={d}
                   variant={depth === d ? 'primary' : 'ghost'}
                   size="small"
-                  onClick={() => setDepth(d)}
+                  onClick={() => setShellDifficulty(d === 2 ? 'Easy' : d === 6 ? 'Medium' : 'Hard')}
                 >
                   {d === 2 ? 'Easy' : d === 6 ? 'Medium' : 'Hard'}
                 </Button>
@@ -441,7 +447,7 @@ export default function Reversi() {
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
           <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
-            AI blends positional weights (corners +120, X-squares -40), mobility differential, corner ownership, and frontier discs. In the endgame (≤10 empties) it searches to the leaf for perfect play.
+            AI blends positional weights (corners +120, X-squares -40), mobility differential, corner ownership, and frontier discs. With {shellCfg.endgameEmpties} or fewer empty squares it searches to the last disc.
           </p>
         </div>
       }
