@@ -29,7 +29,7 @@ const GENOME = W1_SIZE + B1_SIZE + W2_SIZE + B2_SIZE
 
 const RULES = [
   { heading: 'What is this?', body: 'A live genetic algorithm running 10 to 50 snakes in parallel (20 on Medium). Each snake carries a tiny 2-layer neural net (24 → 12 tanh → 4 argmax). Every generation the top performers cross over and mutate to produce the next.' },
-  { heading: 'Reading the screen', body: 'The big centre board shows the current best snake. The strip of mini-boards is the rest of the population. When you see one collapse into a bounded shape it\'s found a hamiltonian-like path; when they thrash randomly the net is still untrained.' },
+  { heading: 'Reading the screen', body: 'The big board on the left shows the best snake still alive, with its weights below. The small boards on the right are the whole population. While they circle or run into walls the nets are still untrained; later they head for the food.' },
   { heading: 'Neural net inputs', body: 'For each of 8 directions the snake sees: (a) 1 / distance to wall, (b) whether food is visible along that ray, (c) whether its own body is visible. 8 × 3 = 24 features feed into the hidden layer.' },
   { heading: 'GA loop', body: '1. Simulate every snake until it dies (wall / self / starve @ 220 idle steps).\n2. Sort by fitness = 2^score + step_bonus − starve_penalty.\n3. Keep the top 2 genomes untouched.\n4. Fill the rest with crossover(a, b) + mutation.\n5. Repeat.' },
   { heading: 'Controls', body: 'This is a spectator sim — there\'s no player. Use the speed slider to step 1-30× faster. Space pauses the sim.' },
@@ -475,7 +475,6 @@ export default function SnakeAi() {
       scoreLabel="Last gen best"
       bestLabel="Best ever"
       trackBest={false}
-      level={generation}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
