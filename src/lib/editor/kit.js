@@ -154,8 +154,9 @@ export function createKit(project, { limits, draft, notes }) {
         ...ops.removeClips(d, allClips(d).filter((c) => c.mediaId === media.id).map((c) => c.id)),
         bin: d.bin.filter((x) => x !== media.id),
       }));
-      if (uploads.busy(new Set([media.id])).length) await uploads.cancel(media.id).catch((err) => notice.error(err.message));
-      else {
+      if (uploads.busy(new Set([media.id])).length) {
+        try { await uploads.cancel(media.id); store.dropMedia(media.id); } catch (err) { notice.error(err.message); }
+      } else {
         try { await saver.flush(); await api.deleteMedia(media.id); store.dropMedia(media.id); } catch (err) { if (err.code !== 'IN_USE' && err.status !== 404) notice.error(err.message); }
       }
       askLimits();
