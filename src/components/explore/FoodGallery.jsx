@@ -20,6 +20,7 @@ import { SearchOutlined, ReloadOutlined, DownloadOutlined, PlayCircleOutlined } 
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Result, Roll } from '../redesign/motion'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const API = 'https://www.themealdb.com/api/json/v1/1'
@@ -189,10 +190,11 @@ const FoodGallery = () => {
       </p>
 
       {/* Category chips */}
-      <div className="flex flex-wrap gap-2">
+      <div data-mo-tabs className="flex flex-wrap gap-2">
         {CATEGORIES.map(c => (
           <button
             key={c.id}
+            aria-pressed={category === c.id && !search}
             onClick={() => pickCategory(c.id)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
               category === c.id && !search
@@ -206,18 +208,19 @@ const FoodGallery = () => {
       </div>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-ink-3">{meals.length} recipes</span>
+        <span className="text-ink-3"><Roll quiet value={meals.length} /> recipes</span>
         {error && <span className="tone-rose">{error}</span>}
       </div>
 
-      {loading ? (
+      {loading && !meals.length ? (
         <div className="flex justify-center py-14">
           <LuxeLoader variant="cosmos" size="lg" label="Plating up recipes…" />
         </div>
       ) : meals.length === 0 ? (
         <Empty description={<span className="text-ink-3">No recipes match that filter.</span>} />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <Arrive how="photo" watch={meals}>
+        <div data-mo-wait={loading} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {meals.map(m => (
             <AnimatedCard
               key={m.idMeal}
@@ -234,6 +237,7 @@ const FoodGallery = () => {
             </AnimatedCard>
           ))}
         </div>
+        </Arrive>
       )}
 
       {/* Detail modal */}
@@ -253,7 +257,9 @@ const FoodGallery = () => {
           </div>
         ) : (
           <div>
+            <Result on={detail.idMeal} how="focus">
             <img src={detail.strMealThumb} alt={detail.strMeal} className="w-full h-56 object-cover rounded-lg mb-4" />
+            </Result>
             <h2 className="text-xl font-bold text-ink-1 mb-2">{detail.strMeal}</h2>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {detail.strCategory && <Tag color="orange">{detail.strCategory}</Tag>}
@@ -264,6 +270,7 @@ const FoodGallery = () => {
             </div>
 
             <h4 className="text-xs font-semibold text-ink-2 mb-2">INGREDIENTS</h4>
+            <Result on={detail.idMeal} how="lines">
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-4">
               {ingredients(detail).map(({ ing, measure }, i) => (
                 <div key={i} className="flex items-baseline justify-between text-xs border-b border-white/5 py-1">
@@ -272,6 +279,7 @@ const FoodGallery = () => {
                 </div>
               ))}
             </div>
+            </Result>
 
             <h4 className="text-xs font-semibold text-ink-2 mb-2">INSTRUCTIONS</h4>
             <p className="text-ink-2 text-xs leading-relaxed whitespace-pre-line mb-4">{detail.strInstructions}</p>
