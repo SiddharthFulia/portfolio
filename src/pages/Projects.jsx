@@ -29,7 +29,7 @@ const OSS_GROUPS = {
   AI: { type: "ai", label: "AI tooling", hue: "var(--cat-ai)", about: "for prompts, retrieval, model choice and GPU queues.", layout: "left", lead: "comfy-workflow-builder" },
   Video: { type: "video", label: "Video tooling", hue: "var(--cat-sim)", about: "for cutting, stitching, film grain, titles and smooth motion.", layout: "right", lead: "scene-cut-detector" },
   "3D": { type: "3d", label: "3D & splats", hue: "var(--cat-game)", about: "for hand tracking and Gaussian splats.", layout: "left", lead: "handflow-3d" },
-  Frontend: { type: "frontend", label: "Frontend", hue: "var(--cat-tool)", about: "for scroll stories and keeping secrets in the browser.", layout: "row" },
+  Frontend: { type: "frontend", label: "Frontend", hue: "var(--cat-tool)", about: "for scroll stories and login gates.", layout: "row" },
 };
 
 const ossGroups = (() => {
