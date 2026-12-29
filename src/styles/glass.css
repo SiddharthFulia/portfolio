@@ -106,7 +106,11 @@ html.vt-nav .lens[data-on] { view-transition-name: nav-lens; }
 ::view-transition-new(nav-lens) { animation: none; }
 
 /* ── The words ──────────────────────────────────────────────────────── */
+.nav-links a { transition: color 160ms, transform 320ms var(--ease-out); }
+.nav-links a:active { transform: scale(0.95); transition: color 160ms, transform 90ms ease-out; }
 .nav-links a:focus-visible { color: var(--text-1); border-radius: 999px; outline-offset: 5px; }
+/* luxe.css presses everything round inward, and that included the whole bar. */
+nav.vt-navbar:active { transform: none; }
 
 /* tokens.css shortens every transition to 0.01ms here, which is still one frame
    in the old place. */
