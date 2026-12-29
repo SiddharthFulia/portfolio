@@ -7,7 +7,7 @@
 // again; its fingerprint is how the server recognises it.
 import * as api from '../../api/editor';
 import { probeFile } from './probe';
-import { bytes as words } from './doc';
+import { seconds, bytes as words } from './doc';
 
 const PARALLEL = 4;
 const CHUNK = 4 * 1024 * 1024;
@@ -207,6 +207,7 @@ export const uploads = {
     if (limits && file.size > limits.maxFileBytes) throw new Error(`"${file.name}" is ${words(file.size)}. One file can be up to ${words(limits.maxFileBytes)}.`);
     const [print, about] = await Promise.all([fingerprint(file), probeFile(file)]);
     if (!about.kind) throw new Error(`"${file.name}" isn't a video, sound or picture file.`);
+    if (limits?.maxMediaSec && about.durationSec > limits.maxMediaSec + 1) throw new Error(`"${file.name}" is ${seconds(about.durationSec)} long. One file can be up to ${seconds(limits.maxMediaSec)}. Cut it into parts first.`);
     const { media, received = [] } = await api.startUpload({ name: file.name, bytes: file.size, type: file.type || about.type, fingerprint: print });
 
     if (about.playable && !local.has(media.id)) local.set(media.id, { url: URL.createObjectURL(file), file });

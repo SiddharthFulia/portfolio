@@ -111,7 +111,7 @@ export default function VideoEditor() {
           <div className="ed-start-shapes">
             <h2>Or begin with an empty project</h2>
             <ShapeChoice onChange={(shape) => !full && start({ shape, fixed: true })} />
-            {limits && <p>One file up to {bytes(limits.maxFileBytes)}, {bytes(limits.maxWorkspaceBytes)} in all, videos up to {seconds(limits.maxOutputSec)} long. {full && <strong>You have {limits.maxProjects} projects, the most possible. Delete one to start another.</strong>}</p>}
+            {limits && <p>One file can have {bytes(limits.maxFileBytes)} and {seconds(limits.maxMediaSec)}, all files together {bytes(limits.maxWorkspaceBytes)}. The finished video can be {seconds(limits.maxOutputSec)} long. {full && <strong>You have {limits.maxProjects} projects, the most possible. Delete one to start another.</strong>}</p>}
           </div>
           <input ref={input} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { const files = [...e.target.files]; e.target.value = ""; if (files.length) start({ files }); }} />
         </section>
