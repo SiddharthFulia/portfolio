@@ -179,13 +179,13 @@ export default function MegaFooter() {
           <span className="flex items-center gap-2">
             <button
               onClick={toggle}
-              className="rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
+              className="min-h-[44px] rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
             >
               {theme === "dark" ? "Light mode" : "Dark mode"}
             </button>
             <button
               onClick={toTop}
-              className="rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
+              className="min-h-[44px] rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
             >
               Back to top ↑
             </button>

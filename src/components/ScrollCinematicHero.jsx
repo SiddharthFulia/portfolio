@@ -388,7 +388,8 @@ export default function ScrollCinematicHero({
                 it catches the eye without competing with the title. */}
             <a
               href="#below"
-              className="pointer-events-auto mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
+              className="pointer-events-auto relative mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
+                         before:absolute before:-inset-x-2 before:-inset-y-2.5 before:content-['']
                          bg-black/40 backdrop-blur-md ring-1 ring-white/15
                          text-white/85 hover:text-white text-[10px] font-mono uppercase tracking-[0.28em]"
               style={renderMode === 'fallback' ? undefined : { animation: 'splatBounce 2.2s ease-in-out infinite' }}
