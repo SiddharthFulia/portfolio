@@ -242,6 +242,8 @@
 .gb-mini > .gb-piece { transition: transform 300ms cubic-bezier(0.33, 0, 0.2, 1), opacity 200ms linear; }
 .gb-mini > .mark { background: rgb(246 178 60 / 0.5); }
 
+/* antd brings a font of its own; its buttons and fields use the page's here. */
+.gb-page :is(.ant-btn, .ant-input, .ant-select, .ant-slider) { font-family: inherit; }
 .gb-menu { font-family: "Work Sans", sans-serif; }
 
 /* ── Interface around the board ────────────────────────────────────── */
@@ -296,3 +298,8 @@
 .gb-dark-btn.sid-btn { background: rgb(255 255 255 / 0.08) !important; border-color: rgb(255 255 255 / 0.2) !important; color: #f3eefc !important; }
 .gb-dark-btn.sid-btn:hover { background: rgb(255 255 255 / 0.16) !important; border-color: rgb(255 255 255 / 0.4) !important; }
 @media (prefers-reduced-motion: reduce) { .gb-result { animation: none; } }
+/* As large as the window allows with both player strips in view. svh, not dvh:
+   the board must not resize while a phone hides its address bar. */
+.gb-fit { max-width: max(288px, calc(100vh - 268px)); max-width: max(288px, calc(100svh - 268px)); }
+.gb-fit-full { max-width: max(260px, calc(100vh - 148px)); max-width: max(260px, calc(100svh - 148px)); }
+@media (max-width: 1023px) and (orientation: portrait) { .gb-fit { max-width: 760px; } }
