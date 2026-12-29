@@ -13,11 +13,11 @@ import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
-  { heading: 'Goal', body: 'Push every box (yellow) onto every target (green outline). Boxes on targets fill in solid green. When every box is on a target the level is cleared (some levels have spare targets).' },
+  { heading: 'Goal', body: 'Push every box (brown) onto a target (orange ring). A box on a target turns bright orange. When every box is on a target the level is cleared (some levels have spare targets).' },
   { heading: 'Controls', body: 'Arrows / WASD — move the player.\nZ — undo the last move.\nR — restart the current level.\nH — hint (BFS solver finds the next optimal push, may bail on the biggest levels).\nEsc — back to level select.' },
   { heading: 'Rules', body: 'You can only push, never pull. Boxes cannot be pushed into walls or into another box. Getting a box stuck in a corner (not on a target) is unrecoverable — undo or restart.' },
   { heading: 'Star rating', body: '1 star — solved.\n2 stars — solved within 110% of par moves.\n3 stars — solved within 75% of par moves.\nStars persist per level in localStorage.' },
-  { heading: 'Hints', body: 'The hint solver runs a bounded BFS over box-push states. For small levels it finds an optimal next push instantly; for large levels it may time out and say "too complex". You have a limited hint budget per level in higher difficulties.' },
+  { heading: 'Hints', body: 'The hint solver runs a bounded BFS over box-push states. For small levels it finds an optimal next push instantly; for large levels it may time out and say "too complex". You get 5, 3 or 1 hints per level on Easy, Medium and Hard.' },
   { heading: 'Levels', body: '20 hand-crafted levels of ramping complexity. Custom level via ?lvl=<encoded-string> in the URL, or write one in the editor (Editor button), which can also copy a share link.' },
   { heading: 'Difficulty', body: 'Easy = 5 hints per level, undo history unlimited, par bumped by 30%. Hard = 1 hint per level, only 5 undos, par tightened by 20%. Custom exposes hint budget, undo history depth, move counter visibility, and par leniency.' },
 ]
@@ -444,8 +444,8 @@ export default function Sokoban() {
     const ctx = canvas.getContext('2d')
     const dpr = Math.max(1, window.devicePixelRatio || 1)
     const cellPx = 40
-    canvas.width = state.cols * cellPx * dpr
-    canvas.height = state.rows * cellPx * dpr
+    const cw = Math.round(state.cols * cellPx * dpr), ch = Math.round(state.rows * cellPx * dpr)
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     let raf = 0
@@ -572,12 +572,15 @@ export default function Sokoban() {
     historyRef.current = []
   }
 
+  // The stars are counted against this one, so it is the one to show.
+  const par = (i) => Math.round(PAR[i] * cfg.parLenience)
+
   return (
     <GameShell
       title="Sokoban"
       category="Strategy"
       score={cfg.showCounter ? moves : '—'}
-      best={levelIdx >= 0 ? PAR[levelIdx] : '—'}
+      best={levelIdx >= 0 ? par(levelIdx) : '—'}
       scoreLabel="Moves"
       bestLabel="Par"
       trackBest={false}
@@ -627,7 +630,7 @@ export default function Sokoban() {
           {hint?.next && <div className="col-span-full text-xs text-amber-300">Suggested next move: {hint.dir}</div>}
           {levelIdx >= 0 && (
             <div className="col-span-full text-xs text-ink-1/50 mt-2">
-              Level {levelIdx + 1}/20 · Par {PAR[levelIdx]} moves · Stars: {stars[levelIdx] || 0}/3
+              Level {levelIdx + 1}/20 · Par {par(levelIdx)} moves · Stars: {stars[levelIdx] || 0}/3
             </div>
           )}
         </div>
@@ -651,7 +654,7 @@ export default function Sokoban() {
                         className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30 p-3 text-left"
                       >
                         <div className="text-lg font-bold text-ink-1">{i + 1}</div>
-                        <div className="text-[10px] text-ink-1/50 mb-1">Par {PAR[i]}</div>
+                        <div className="text-[10px] text-ink-1/50 mb-1">Par {par(i)}</div>
                         <div className="text-xs">
                           <span className={s >= 1 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
                           <span className={s >= 2 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
