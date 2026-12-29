@@ -124,6 +124,9 @@ const Button = forwardRef(function Button({
   // rare case where someone wants `variant="primary"` chrome but a
   // different antd semantic type underneath.
   const antType = type ?? v.type
+  // antd can leave its hidden spinner, named "loading", behind after a quick
+  // answer. The words on the button stay its name, aria-busy says the rest.
+  const named = rest.loading !== undefined && typeof children === 'string'
   // Caller-supplied `htmlType` wins over our hard-default of "button".
   // Real submit buttons stay opt-in: <Button htmlType="submit"/>.
   // `sid-btn` is a marker class — see the "Button + label
@@ -146,6 +149,8 @@ const Button = forwardRef(function Button({
       htmlType={htmlType ?? 'button'}
       data-success={success ? 'true' : undefined}
       data-pending={pending ? 'true' : undefined}
+      aria-label={named ? children : undefined}
+      aria-busy={rest.loading ? true : undefined}
       className={`sid-btn ${v.className || ''} ${className}`.trim()}
       {...rest}
     >
