@@ -470,19 +470,6 @@ export default function SpaceInvaders() {
       }
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = 'rgba(255,255,255,0.8)'
-      ctx.font = '13px system-ui'; ctx.textAlign = 'left'
-      ctx.fillText('LIVES', 20, 30)
-      for (let i = 0; i < lives; i++) {
-        const px = 65 + i * 26
-        ctx.fillStyle = '#34d399'
-        ctx.fillRect(px, 22, 20, 6)
-        ctx.fillRect(px + 8, 16, 4, 6)
-      }
-      ctx.textAlign = 'right'
-      ctx.fillStyle = 'rgba(255,255,255,0.8)'
-      ctx.fillText(`WAVE ${level}`, W - 20, 30)
-
       ctx.restore()
       raf = requestAnimationFrame(tick)
     }
