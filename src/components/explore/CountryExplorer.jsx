@@ -189,7 +189,7 @@ const CountryExplorer = () => {
             {filtered.slice(0, visible).map(c => (
               <AnimatedCard key={c.cca3 || c.name?.common} tiltAmount={8} onClick={() => setSelected(c)}
                 className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] p-3 hover:border-white/20 transition-colors">
-                <div className="flex items-center gap-1.5 min-[360px]:gap-2 mb-2">
+                <div className="mb-2 flex flex-col items-start gap-1.5 min-[380px]:flex-row min-[380px]:items-center min-[380px]:gap-2">
                   {c.flags?.png ? (
                     <img src={c.flags.png} alt="" className="w-7 h-5 min-[360px]:w-10 min-[360px]:h-7 object-cover rounded ring-1 ring-white/10" loading="lazy"
                       onError={(e) => { e.currentTarget.style.display = 'none' }} />
