@@ -14,6 +14,7 @@ import GlassCard from "../ui/GlassCard";
 import SplitHeading from "../motion/SplitHeading";
 import { Arrive, Roll } from "../motion";
 import Marquee from "../ui/Marquee";
+import LightsOut from "../../effects/flashlight/LightsOut";
 
 const EMAIL = "siddharthfulia7@gmail.com";
 
@@ -180,7 +181,8 @@ export default function MegaFooter() {
         <div className="mx-auto flex max-w-container flex-wrap items-center justify-between gap-x-8 gap-y-4 px-6 py-6 text-[13px] text-ink-2">
           <span>© {year} Siddharth Fulia · built solo, no template</span>
           <span>Mumbai · <MumbaiClock /></span>
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
+            <LightsOut className="max-sm:mr-[50%] !h-auto !min-h-[44px] !rounded-full !border-line !bg-transparent !px-4 !text-[13px] !text-ink-2 hover:!border-line-strong hover:!text-ink-1" />
             <button
               onClick={toggle}
               className="min-h-[44px] rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"

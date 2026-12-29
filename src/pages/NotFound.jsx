@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { BulbOutlined } from '@ant-design/icons'
 import { ROUTES, CATEGORIES, search, toolRoutes } from '../data/routes'
 import Button from '../components/ui/Button'
 import GlassCard from '../components/redesign/ui/GlassCard'
@@ -13,6 +14,7 @@ import SplitHeading from '../components/redesign/motion/SplitHeading'
 import Reveal from '../components/redesign/motion/Reveal'
 import { Arrive } from '../components/redesign/motion'
 import { shatter } from '../components/effects/shatter'
+import LightsOut from '../components/effects/flashlight/LightsOut'
 
 const hueFor = (r) => CATEGORIES.find((c) => c.id === r.cat)?.hue ?? 'var(--accent)'
 const catLabel = (r) => r.kind ?? CATEGORIES.find((c) => c.id === r.cat)?.label ?? 'Page'
@@ -66,8 +68,9 @@ export default function NotFound() {
               className="glass-surface w-full min-h-[48px] rounded-full py-3 pl-11 pr-4 text-[15px] text-ink-1 outline-none placeholder:text-ink-3 focus:border-accent/60"
             />
           </label>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" data-shatter onClick={surprise}>Surprise me</Button>
+            <LightsOut icon={<BulbOutlined />} />
             <Link to="/" data-shatter className="min-h-[44px] inline-flex items-center px-2 text-sm font-medium text-ink-2 underline underline-offset-4 transition-colors hover:text-ink-1">
               Go home
             </Link>
