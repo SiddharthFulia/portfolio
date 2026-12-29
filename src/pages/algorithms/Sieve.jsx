@@ -223,7 +223,7 @@ export default function Sieve() {
   const [n, setN] = useState(120)
   const frames = useMemo(() => buildSieve(n), [n])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })

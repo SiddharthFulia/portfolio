@@ -345,7 +345,7 @@ export default function ConvexHull() {
   }, [shown])
   const { frames, hull } = useMemo(() => hullFrames(points), [points])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })

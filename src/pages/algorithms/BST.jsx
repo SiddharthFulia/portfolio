@@ -139,7 +139,7 @@ function edges(root) {
 
 /* ---------- render ---------- */
 
-function TreeSVG({ root, current, path, title, tone = 'amber' }) {
+function TreeSVG({ root, current, path, title }) {
   if (!root) return <p className="grid min-h-[200px] place-items-center text-ink-2">The tree is empty. Insert a value.</p>
   const pos = layout(root)
   const ed = edges(root)
@@ -288,10 +288,10 @@ export default function BST() {
 
       <VisualiserSection even>
         <VizPanel>
-          <TreeSVG root={skewed} title={`Inserted in order: ${heightOf(skewed)} levels`} tone="rose" />
+          <TreeSVG root={skewed} title={`Inserted in order: ${heightOf(skewed)} levels`} />
         </VizPanel>
         <VizPanel>
-          <TreeSVG root={balanced} title={`Middle value first: ${heightOf(balanced)} levels`} tone="emerald" />
+          <TreeSVG root={balanced} title={`Middle value first: ${heightOf(balanced)} levels`} />
         </VizPanel>
       </VisualiserSection>
 

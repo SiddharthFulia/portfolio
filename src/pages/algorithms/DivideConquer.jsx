@@ -143,7 +143,7 @@ function layoutTree(treeNodes) {
   const width = leafX * LEAF_W + 2
   const maxDepth = Math.max(...treeNodes.map(n => n.depth))
   const height = maxDepth * LEVEL_H + 60
-  return { positions, width, height, children }
+  return { positions, width, height }
 }
 
 // ─── Code (6 languages) with per-frame active line indices ────────
@@ -480,7 +480,7 @@ function PointCloud({ points, frame }) {
 // ─── Recursion tree viz ─────────────────────────────────────
 function RecursionTree({ treeNodes, layout, frame }) {
   if (!treeNodes.length) return null
-  const { positions, width, height, children } = layout
+  const { positions, width, height } = layout
   const activeId = frame?.id
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className='w-full h-auto max-h-[420px]'>
@@ -519,7 +519,7 @@ export default function DivideConquer() {
   const { result, frames, treeNodes } = useMemo(() => closestPairFrames(points), [points])
   const layout = useMemo(() => layoutTree(treeNodes), [treeNodes])
   const [frameIdx, setFrameIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setFrameIdx,
   })

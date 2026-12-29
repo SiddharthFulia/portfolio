@@ -315,7 +315,7 @@ export default function FloydWarshall() {
   const dist0 = useMemo(() => genGraph(n, density, seed), [n, density, seed])
   const frames = useMemo(() => fwFrames(dist0), [dist0])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })

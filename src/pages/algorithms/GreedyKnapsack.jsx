@@ -287,7 +287,7 @@ export default function GreedyKnapsack() {
   const items = useMemo(() => genItems(n, seed), [n, seed])
   const frames = useMemo(() => buildFrames(items, capacity), [items, capacity])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })

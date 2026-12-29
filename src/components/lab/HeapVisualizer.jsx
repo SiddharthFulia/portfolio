@@ -5,7 +5,6 @@ import { Act, Choice, Deck, Facts, Say, Words } from './kit'
 function computeTreeLayout(arr, svgW) {
   const positions = {}
   if (!arr.length) return positions
-  const height = Math.floor(Math.log2(arr.length)) + 1
 
   const place = (i, depth, left, right) => {
     if (i >= arr.length) return

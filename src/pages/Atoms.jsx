@@ -79,9 +79,6 @@ function Sym({ tex, help, className = '' }) {
     </Tooltip>
   )
 }
-function FieldHelp({ children }) {
-  return <p className='text-[13px] text-ink-2 mt-1 leading-snug'>{children}</p>
-}
 
 // ─── Tooltip glossary — physics-major level ────────────────────
 const HELP = {

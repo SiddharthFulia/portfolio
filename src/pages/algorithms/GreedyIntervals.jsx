@@ -265,7 +265,7 @@ export default function GreedyIntervals() {
   const input = useMemo(() => genIntervals(n, seed, span), [n, seed, span])
   const frames = useMemo(() => buildFrames(input), [input])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })

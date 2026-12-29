@@ -257,7 +257,7 @@ function computeLayout(root) {
   return positions
 }
 
-function renderRBTree(root, positions, highlight, svgW, svgH) {
+function renderRBTree(root, positions, highlight, svgW) {
   if (!root) return { nodes: [], edges: [] }
   const nodeR = 22
   const count = Object.keys(positions).length
@@ -383,7 +383,7 @@ export default function RedBlackTree() {
   }
 
   const positions = treeRoot ? computeLayout(treeRoot) : {}
-  const { nodes, edges } = treeRoot ? renderRBTree(treeRoot, positions, highlight, svgW, svgH) : { nodes: [], edges: [] }
+  const { nodes, edges } = treeRoot ? renderRBTree(treeRoot, positions, highlight, svgW) : { nodes: [], edges: [] }
 
   return (
     <Deck

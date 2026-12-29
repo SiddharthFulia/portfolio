@@ -29,14 +29,14 @@
 //   • Framer Motion on the analysis card entry.
 //   • Mobile: single column, upload zone full width.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Upload, Progress, Tag } from 'antd'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import {
   ExperimentOutlined, ThunderboltFilled,
-  ReloadOutlined, DownloadOutlined, DeleteOutlined,
+  ReloadOutlined, DeleteOutlined,
   CheckCircleFilled, CloseCircleFilled, InfoCircleOutlined,
-  StarFilled, PictureOutlined,
+  PictureOutlined,
 } from '@ant-design/icons'
 import { motion, AnimatePresence } from 'framer-motion'
 import { analyzeTattoo, checkTattooHealth } from '../../api/tattoo'
@@ -49,8 +49,6 @@ import { Arrive, Result } from '../redesign/motion'
 
 // FE-facing shape constants (mirror QRCompiler). Keep in sync manually if
 // they ever change on the editor side.
-const CELL_SHAPES = ['Square', 'Rounded', 'Dot', 'Diamond', 'Cross', 'Star']
-const EYE_SHAPES  = ['Square', 'Rounded', 'Leaf', 'Circle']
 const CELL_TO_FE  = { square: 'Square', rounded: 'Rounded', dot: 'Dot', diamond: 'Diamond' }
 const EYE_TO_FE   = { square: 'Square', rounded: 'Rounded', leaf: 'Leaf', circle: 'Circle' }
 

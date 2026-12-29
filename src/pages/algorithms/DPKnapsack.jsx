@@ -317,8 +317,7 @@ const activeLinesFor = lineMap(CODE, {
   },
 })
 
-function DPGrid({ dp, cur, taken = [], phase }) {
-  const rows = dp.length
+function DPGrid({ dp, cur, phase }) {
   const cols = dp[0]?.length || 0
   return (
     <div className='overflow-x-auto pb-1' tabIndex={0} role='region' aria-label='Best value for each capacity'>
@@ -385,7 +384,7 @@ export default function DPKnapsack() {
   const items = useMemo(() => genItems(n, seed), [n, seed])
   const { frames, answer } = useMemo(() => buildFrames(items, C), [items, C])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })
@@ -396,7 +395,7 @@ export default function DPKnapsack() {
     <>
       <VisualiserSection>
         <VizPanel>
-          <DPGrid dp={f.dp} cur={f} taken={f.taken} phase={f.phase} />
+          <DPGrid dp={f.dp} cur={f} phase={f.phase} />
           <ItemsList items={items} taken={f.taken} />
           <Now>{f.msg}</Now>
           <Facts><Fact label='Most value that fits' tone='emerald'>{answer}</Fact></Facts>

@@ -296,7 +296,7 @@ export default function DPLCS() {
   const [B, setB] = useState('GAC')
   const { frames, lcs, length } = useMemo(() => buildFrames(A, B), [A, B])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })

@@ -299,7 +299,7 @@ const activeLinesFor = lineMap(CODE, {
 const CELL = 'w-[var(--cell)] h-[var(--cell)] shrink-0 cell text-base sm:text-lg'
 
 function PatternUnderText({ text, pat, frame }) {
-  const { i, j, start, at, kind } = frame
+  const { i, start, at, kind } = frame
   const boxRef = useRef(null)
   // Keep the compared character in view on narrow screens.
   useEffect(() => {
@@ -374,7 +374,7 @@ export default function KMP() {
   const { pi } = useMemo(() => buildFailureFrames(pat || 'a'), [pat])
   const { frames, matches } = useMemo(() => buildSearchFrames(text, pat, pi), [text, pat, pi])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
+  const { reset, controls } = useStepEngine({
     frames: frames,
     onFrame: setIdx,
   })
