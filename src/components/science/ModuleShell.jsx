@@ -12,6 +12,7 @@
 // Dialog       picture on the left, words on the right
 
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Overlay, Roll } from '../redesign/motion'
 import SplitHeading from '../redesign/motion/SplitHeading'
@@ -240,14 +241,17 @@ export function useDialog(panel, onClose) {
   }, [panel])
 }
 
+/** A full-screen layer over everything, the footer below the page included. */
+export const InFront = ({ children }) => createPortal(<Overlay>{children}</Overlay>, document.body)
+
 /* ── Picture on the left, words on the right; one above the other on phones ── */
 export function Dialog({ label, onClose, picture, children }) {
   const panel = useRef(null)
   useDialog(panel, onClose)
 
   return (
-    <Overlay>
-      <div className="!mt-0 fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3 sm:p-6" data-lenis-prevent onClick={onClose}>
+    <InFront>
+      <div className="data-page fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3 sm:p-6" data-lenis-prevent onClick={onClose}>
         <div
           ref={panel}
           role="dialog"
@@ -269,7 +273,7 @@ export function Dialog({ label, onClose, picture, children }) {
           </button>
         </div>
       </div>
-    </Overlay>
+    </InFront>
   )
 }
 /** The title of a dialog leaves room for the close button. */

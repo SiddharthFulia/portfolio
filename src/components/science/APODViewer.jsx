@@ -8,8 +8,8 @@
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { fetchAPOD } from '../../api/nasa'
-import { ModuleHero, Stage, StageWait, SectionHeader, FriendlyError, DayBar, useDialog } from './ModuleShell'
-import { Overlay, Result } from '../redesign/motion'
+import { InFront, ModuleHero, Stage, StageWait, SectionHeader, FriendlyError, DayBar, useDialog } from './ModuleShell'
+import { Result } from '../redesign/motion'
 import { Bone, Button } from '../ui'
 import GestureHint from '../ui/GestureHint'
 
@@ -64,8 +64,8 @@ const ImageModal = ({ src, preview, title, onClose }) => {
   const drop = (e) => fingers.current.delete(e.pointerId)
 
   return (
-    <Overlay>
-      <div className="!mt-0 fixed inset-0 z-[60] bg-black" data-theme="dark" data-lenis-prevent>
+    <InFront>
+      <div className="data-page fixed inset-0 z-[60] bg-black" data-theme="dark" data-lenis-prevent>
       <div
         ref={root}
         role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
@@ -97,7 +97,7 @@ const ImageModal = ({ src, preview, title, onClose }) => {
         </button>
       </div>
       </div>
-    </Overlay>
+    </InFront>
   )
 }
 
