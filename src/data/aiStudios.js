@@ -252,9 +252,9 @@ export const AI_STUDIOS = [
         what: "Faces, objects, text",
         path: "/ai/vision",
         match: ["/ai/vision"],
-        blurb: "Find faces, objects and text in a photo.",
+        blurb: "Find faces, objects and text in a photo, or change it with words.",
         media: "vision",
-        keywords: "face detection mesh yolo objects ocr mediapipe",
+        keywords: "face detection mesh yolo objects ocr mediapipe image edit face lab filters camera",
       },
       {
         id: "sentinel",
