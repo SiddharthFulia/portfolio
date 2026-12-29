@@ -19,7 +19,8 @@
 //                   caller passes `difficulty` + `onDifficultyChange`.
 //     (desktop)     Collapses to a horizontal HUD strip below `lg`.
 //   • Center      : `children` — the actual <canvas> or DOM game viewport.
-//   • Bottom bar  : key-cap shortcuts legend + Restart. Sticks on mobile.
+//   • Bottom bar  : key-cap shortcuts legend + Restart. On touch screens the
+//                   legend shows gestures instead of keys (touchHints.js).
 //   • Overlays    : glass paused overlay ("Space to resume") and glass
 //                   game-over overlay (score/best, "New high score!",
 //                   Replay + three "Up next" picks with poster thumbs —
@@ -158,12 +159,13 @@ const STATUS_HUES = {
   soon:    { label: 'Coming soon', hue: 'var(--accent)', pulse: false }, // placeholder page, nothing to play yet
 }
 
-const StatusPill = ({ status, reducedMotion }) => {
+// `plain`: just the dot and the word, for the title bar of a phone.
+const StatusPill = ({ status, reducedMotion, plain = false }) => {
   const s = STATUS_HUES[status] || STATUS_HUES.playing
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wide border"
-      style={{
+      className={`inline-flex items-center gap-1.5 uppercase tracking-wide ${plain ? 'text-[10px] font-semibold leading-none' : 'px-2.5 py-1 rounded-full text-[11px] font-semibold border'}`}
+      style={plain ? { color: s.hue } : {
         color: s.hue,
         borderColor: `color-mix(in srgb, ${s.hue} 30%, transparent)`,
         background: `color-mix(in srgb, ${s.hue} 12%, transparent)`,
@@ -446,11 +448,12 @@ export default function GameShell({
       className="min-h-screen bg-bg text-ink-1 flex flex-col"
     >
       {/* ── Top bar ───────────────────────────────── */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-bg/70 border-b border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-3">
+      <header className="sticky top-0 z-40 backdrop-blur-md bg-bg/70 border-b border-line">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 py-2 sm:py-3 flex items-center gap-2 sm:gap-3">
           <Link
             to="/codex"
-            className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 text-ink-2 hover:text-ink-1 transition-colors text-sm"
+            aria-label="Back to all games"
+            className="inline-flex h-11 w-11 sm:h-auto sm:w-auto shrink-0 items-center justify-center gap-1.5 text-ink-2 hover:text-ink-1 transition-colors text-sm"
           >
             <IconChevron />
             <span className="hidden sm:inline">Codex</span>
@@ -458,10 +461,13 @@ export default function GameShell({
 
           <div className="hidden sm:block h-4 w-px bg-line-strong mx-1" />
 
-          {/* phones: a long name takes two lines, it used to end in "Wh…" */}
-          <h1 title={title} className="min-w-0 font-poppins font-black tracking-tight text-[clamp(0.8rem,4.2vw,1rem)] leading-[1.15] break-words line-clamp-2 min-[400px]:text-xl sm:text-2xl sm:leading-normal sm:line-clamp-1 text-grad">
-            {title}
-          </h1>
+          {/* The whole title at every width: a long one takes a second line. */}
+          <div className="min-w-0">
+            <h1 className="font-poppins font-black tracking-tight text-[17px] max-[359px]:text-[13px] leading-[1.15] sm:text-2xl sm:leading-tight text-grad" style={{ textWrap: 'balance' }}>
+              {title}
+            </h1>
+            <div className="mt-1 flex lg:hidden"><StatusPill status={status} reducedMotion={reducedMotion} plain /></div>
+          </div>
 
           <span className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${accent.dot}`} />
