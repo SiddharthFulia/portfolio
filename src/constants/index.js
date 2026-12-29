@@ -411,11 +411,11 @@ export const projects = [
     },
     {
         name: 'splat-trimmer',
-        description: 'CLI to crop, denoise, and downsample Gaussian Splat scenes. Bounding-box trim, opacity floor, and SH-band reduction.',
+        description: 'CLI to crop and thin out Gaussian splat scenes. Trims by box, sphere or percentile, drops outliers, and samples down to a set count.',
         link: 'https://github.com/SiddharthFulia/splat-trimmer',
         linkLabel: 'GitHub',
         tag: '3D · OSS',
-        stack: ['CLI', '.splat / .ply', 'SH reduction'],
+        stack: ['Python CLI', '.splat / .ply', 'Outlier removal'],
     },
     // ── Frontend ──
     {
