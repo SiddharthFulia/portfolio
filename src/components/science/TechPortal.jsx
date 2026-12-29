@@ -5,8 +5,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { fetchTechTransfer } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
-import { ModuleHero, FilterChips, SearchField, Notice, Dialog, dialogTitle, dialogPicture } from './ModuleShell'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
+import { ModuleHero, FilterChips, SearchField, Notice, Dialog, dialogTitle, dialogBox } from './ModuleShell'
+import { DrawnPlan } from './drawn'
 
 const QUICK_TERMS = ['engine', 'solar', 'propulsion', 'material', 'sensor', 'robot', 'thermal', 'optical']
 const upper = (s) => s[0].toUpperCase() + s.slice(1)
@@ -31,20 +32,15 @@ const parsePatent = (p, i) => ({
   url: p[1] ? `https://technology.nasa.gov/patent/${encodeURIComponent(p[1])}` : '',
 })
 
-/* ── The picture of an invention; its number where there is none ── */
-const Picture = ({ patent, className = '' }) => {
-  const [bad, setBad] = useState(false)
-  return patent.image && !bad ? (
-    <img src={patent.image} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} className={`h-full w-full object-cover ${className}`} />
-  ) : (
-    <span className="flex h-full w-full items-center justify-center bg-surface-2 p-6 text-center text-xl font-semibold tracking-tight text-ink-2">{patent.category || patent.id}</span>
-  )
-}
+/* ── The picture of an invention; a plan of it where there is none ── */
+const Picture = ({ patent, className = '' }) => (
+  <OutsidePicture src={patent.image} loading="lazy" decoding="async" className={`h-full w-full object-cover ${className}`} fallback={<DrawnPlan name={patent.key} words={patent.id} />} />
+)
 
 const DetailModal = ({ patent, onClose }) => {
   const { id: patentId, category, title, desc, center, url, image } = patent
   return (
-    <Dialog label={title} onClose={onClose} picture={image && <img src={image} alt="" className={`${dialogPicture} lg:p-6`} onError={(e) => { e.currentTarget.style.display = 'none' }} />}>
+    <Dialog label={title} onClose={onClose} picture={<OutsidePicture src={image} className={`${dialogBox} [&>img]:lg:p-6`} fallback={<DrawnPlan name={patent.key} />} />}>
       <h2 className={dialogTitle}>{title}</h2>
       <p className="text-body text-ink-2">{[category, center && `made at ${CENTERS[center.toUpperCase()] || `NASA ${center}`}`, patentId].filter(Boolean).join(' · ')}</p>
       {url && <Button variant="primary" className="min-h-[48px] !rounded-full !px-6 !font-semibold" href={url} target="_blank" rel="noopener noreferrer">View the patent</Button>}
