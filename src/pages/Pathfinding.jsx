@@ -2532,7 +2532,8 @@ export default function Pathfinding() {
     const dur = 300
     const ease = (t) => 1 - Math.pow(1 - t, 3)   // easeOutCubic
     const step = (now) => {
-      const raw = Math.min(1, (now - t0) / dur)
+      // The first frame can carry a time from just before t0.
+      const raw = Math.max(0, Math.min(1, (now - t0) / dur))
       const k = ease(raw)
       setTransform({
         tx: from.tx + (target.tx - from.tx) * k,
