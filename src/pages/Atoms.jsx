@@ -414,8 +414,7 @@ export default function Atoms() {
     try {
       const N = 100000
       const t0 = performance.now()
-      // eslint-disable-next-line no-unused-vars
-      const out = sampleOrbitalJs(2, 1, 0, N)
+      sampleOrbitalJs(2, 1, 0, N)
       const ms = performance.now() - t0
       setBenchJs({ ms, samplesPerSec: N / (ms / 1000) })
     } finally {
@@ -825,7 +824,7 @@ export default function Atoms() {
               const dx = p.x - cell.x, dy = p.y - cell.y
               if (dx*dx + dy*dy < 24*24) {
                 cell.spent = true; cell.glow = 1
-                spawnFissionProducts(cell.x, cell.y, emissionsRef, pushEvent, /* chainOn */ true, Z, A)
+                spawnFissionProducts(cell.x, cell.y, emissionsRef, pushEvent, /* chainOn */ true)
                 p.canFission = false
                 break
               }
@@ -834,7 +833,7 @@ export default function Atoms() {
             // single nucleus at center
             const dx = p.x - cx, dy = p.y - cy
             if (dx*dx + dy*dy < 36*36) {
-              spawnFissionProducts(cx, cy, emissionsRef, pushEvent, /* chainOn */ false, Z, A)
+              spawnFissionProducts(cx, cy, emissionsRef, pushEvent, /* chainOn */ false)
               p.canFission = false
               // switch nuclide to U-236* → immediately split → conceptually
               // "used", so keep visual but stop the neutron.
@@ -1653,7 +1652,7 @@ function DecayGraph({ chain, currentSym, onPick }) {
 // ─── Fission products spawner ─────────────────────────────────
 // Canonical U-235 thermal-neutron fission — Kr-92 + Ba-141 + 2-3 n.
 // Energy release ~200 MeV total (170 MeV kinetic + 30 MeV delayed).
-function spawnFissionProducts(x, y, emissionsRef, pushEvent, chainOn, curZ, curA) {
+function spawnFissionProducts(x, y, emissionsRef, pushEvent, chainOn) {
   const P = atomPalette()
   const nNeut = 2 + Math.round(Math.random())    // 2 or 3
   // Two heavy daughters — asymmetric (canonical yield curve).

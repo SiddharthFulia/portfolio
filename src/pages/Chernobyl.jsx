@@ -283,7 +283,6 @@ function RectangularReactorGrid({ series, rodPos, tIdx, az5Fired, onEvent }) {
   const canvasRef = useRef(null)
   const stateRef = useRef(null)      // persistent cell + particle state
   const rafRef = useRef(0)
-  const lastRodPosRef = useRef(rodPos)
   const eventCounterRef = useRef(0)
   const scramFlashRef = useRef(0)    // countdown frames for SCRAM banner
 
@@ -447,7 +446,6 @@ function RectangularReactorGrid({ series, rodPos, tIdx, az5Fired, onEvent }) {
           ctx.fillStyle = 'rgba(15,15,20,0.92)'
         }
       }
-      lastRodPosRef.current = rodPos
 
       // Particle system — spawn neutrons proportional to power
       // Each fission ~2.4 free neutrons; we throttle spawn to visual
@@ -563,36 +561,6 @@ function RectangularReactorGrid({ series, rodPos, tIdx, az5Fired, onEvent }) {
       <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%', borderRadius: 12 }} />
     </div>
   )
-}
-
-// Legacy alias so tests referencing ReactorCore still resolve.
-const ReactorCore = RectangularReactorGrid
-
-// Flux → colour: dark → cyan → amber → red → white-hot.
-function fluxColor(f) {
-  const x = Math.max(0, Math.min(1, f / 3))
-  if (x < 0.15) {
-    // dark blue
-    const t = x / 0.15
-    const r = Math.round(6 + t * 6), g = Math.round(10 + t * 30), b = Math.round(20 + t * 80)
-    return `rgb(${r},${g},${b})`
-  } else if (x < 0.4) {
-    const t = (x - 0.15) / 0.25
-    const r = Math.round(12 + t * 20), g = Math.round(40 + t * 160), b = Math.round(100 + t * 130)
-    return `rgb(${r},${g},${b})`
-  } else if (x < 0.65) {
-    const t = (x - 0.4) / 0.25
-    const r = Math.round(32 + t * 220), g = Math.round(200 + t * 40), b = Math.round(230 - t * 200)
-    return `rgb(${r},${g},${b})`
-  } else if (x < 0.85) {
-    const t = (x - 0.65) / 0.2
-    const r = Math.round(252 - t * 20), g = Math.round(240 - t * 160), b = Math.round(30 - t * 20)
-    return `rgb(${r},${g},${b})`
-  } else {
-    const t = Math.min(1, (x - 0.85) / 0.15)
-    const r = Math.round(232 + t * 20), g = Math.round(80 + t * 175), b = Math.round(10 + t * 220)
-    return `rgb(${r},${g},${b})`
-  }
 }
 
 // ─── Chart drawing helpers (canvas 2D) ─────────────────────────
@@ -2115,15 +2083,6 @@ function ChartPanel({ title, color, legend, run, children }) {
 
 function Dot({ c }) {
   return <span className='inline-block w-2 h-2 rounded-full mr-1 align-middle' style={{ background: c }} />
-}
-
-function FluxSwatch({ v, label }) {
-  return (
-    <span className='inline-flex items-center gap-1'>
-      <span className='inline-block w-3 h-3 rounded' style={{ background: fluxColor(v) }} />
-      {label}
-    </span>
-  )
 }
 
 function VerdictBadge({ verdict }) {
