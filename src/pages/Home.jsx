@@ -113,22 +113,12 @@ const VAULT = [
 const Home = () => {
   return (
     <>
-      {/* 1 — WHO: cinematic scroll hero, untouched. data-theme="dark"
-          pins its tokens dark in BOTH site themes (rule 2). The blend strip
-          lives OUTSIDE the dark island so var(--bg) resolves to the active
-          site theme and the hero's last pixels dissolve into the page. */}
-      <div className="relative">
-        <div data-theme="dark">
-          <ScrollCinematicHero />
-        </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 md:h-48"
-          style={{ background: "linear-gradient(to bottom, transparent, var(--bg))" }}
-        />
-      </div>
+      {/* 1 — WHO: the film. It plays as the page scrolls, then settles into a
+          frame above the content. It pins its own dark theme (rule 2), so the
+          page around that frame keeps the active site theme. */}
+      <ScrollCinematicHero />
 
-      {/* The hero's "More below" cue anchors to #below — keep it here. */}
+      {/* The film hands over to #below, and links lead to it — keep it here. */}
       <div id="below" className="relative scroll-mt-24 overflow-x-clip bg-bg text-ink-1">
         <AmbientBackdrop hues={["var(--accent)", "var(--cat-sim)", "var(--cat-eng)"]} />
         {/* 2 — PROOF: full stack strip + positioning statement + real numbers */}

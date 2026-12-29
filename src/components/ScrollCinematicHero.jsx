@@ -1,56 +1,91 @@
-// ScrollCinematicHero — Apple-product-reveal hero. A 120-frame WebP
-// sequence (10s @ 12fps, scaled to 1280px, extracted from
-// public/hero-frames/) gets driven by the user's scroll WHEEL — the
-// page itself does NOT scroll while the video plays. Once the video
-// reaches the end, body scroll unlocks and the visitor can scroll
-// into the next section.
+// ScrollCinematicHero: the film at the top of the home page. 117 WebP frames
+// drawn on one canvas, played by scrolling, forwards and backwards.
 //
-// Build flow:
-//   npm run extract:hero-frames                      ← extracts frames
-//   <ScrollCinematicHero />                          ← drop in
+// The page scrolls normally from the first pixel. The stage stands still for a
+// short stretch (.film-run) while the film plays; over its second half the film
+// settles back into a rounded frame and the page comes up under it. When the
+// stretch ends, frame and page scroll on together. All of that movement is in
+// effects/landing/useFilm.js; the layout below only says where things rest.
 //
-// Interaction contract:
-//   - On mount: body overflow is locked → page can't scroll.
-//   - Wheel / touch delta advances a virtual progress counter [0..1].
-//     The matching frame is drawn onto a single <canvas>.
-//   - Progress can move backwards too (scroll up rewinds the video).
-//   - When progress === 1 the body scroll lock releases and a
-//     "Continue ↓" hint fades in, inviting the user to scroll into
-//     the next section.
-//   - prefers-reduced-motion / very small screens: skip the lock,
-//     show a static poster, let the page scroll normally.
+// Reduced motion, and phones that can't keep up: one still picture, no stretch.
 //
-// Style: dark obsidian backdrop, crimson glow, glassmorphism status
-// pill, subtle grain. Built to lead a portfolio so the next section
-// (full-stack engineer card) lives directly below.
+//   npm run extract:hero-frames                      (extracts the frames)
 
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRightOutlined, RightOutlined, DownOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, RightOutlined } from '@ant-design/icons'
 import LandingLiquid from './effects/landing/LandingLiquid'
+import useEarlyLayout from './effects/landing/earlyLayout'
+import useFilm, { FRAME_COUNT, framePath } from './effects/landing/useFilm'
+import useHold from './effects/landing/useHold'
+import useReturnPlace from './effects/landing/useReturnPlace'
+import { useLenis } from './redesign/motion/SmoothScroll'
+import { getTier } from '../lib/perfTier'
 
-// The first 3 frames of the source mp4 were identical (static intro)
-// and the source carried a small Gemini watermark in the lower-right.
-// We dropped frames 1..3 and cropped the bottom 15 % off each frame
-// (1280×720 → 1280×612) so the watermark is physically gone. Frame
-// count + extract script reflect both edits.
-const FRAME_COUNT       = 117
-const FRAME_PATH        = (i) => `/hero-frames/frame_${String(i).padStart(4, '0')}.webp`
-const FIRST_FRAME       = FRAME_PATH(1)
-const FINISHED_FRAME    = FRAME_PATH(FRAME_COUNT)   // what the landing liquid opens onto
+const FIRST_FRAME       = framePath(1)
+const FINISHED_FRAME    = framePath(FRAME_COUNT)    // what the landing liquid opens onto
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 const SMALL_SCREEN_PX   = 768
 
-// One wheel notch ≈ 100 px deltaY. WHEEL_PER_PX = how much of the
-// 0..1 video progress one pixel of wheel travel buys. Tuned so a
-// brisk trackpad swipe (~600 px) covers the full video.
-const WHEEL_PER_PX  = 1 / 1400
-const TOUCH_PER_PX  = 1 / 700
+// Kept inline: a stylesheet of its own would hold the whole page chunk back.
+// svh and lvh don't change when a phone's address bar slides away, so nothing
+// here moves with it.
+const STYLES = `
+/* index.css gives body overflow-x: hidden, which turns body into a scroll box
+   and stops position: sticky. clip cuts sideways overflow without that. */
+body:has(.film-run) { overflow: clip visible !important; }
+.film { position: relative; }
+.film-pin { position: sticky; top: 0; padding: 16px 0 28px; }
+/* Where the film comes to rest: as wide as the page's column, and low enough
+   for the first lines of the page to stand under it. */
+.film-dock {
+  --w: min(100vw - 32px, var(--container) - 48px);
+  width: min(100% - 32px, var(--container) - 48px);
+  height: max(min(60svh, var(--w) * 0.478), 52svh);
+  margin: 0 auto;
+  border-radius: 28px;
+  opacity: 0;
+  box-shadow: 0 0 110px -24px rgb(244 63 94 / 0.5);
+}
+[data-theme="light"] .film-dock { box-shadow: 0 18px 60px -22px rgb(90 20 40 / 0.55); }
+.film-stage { position: absolute; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: #07070b; }
+.film-fore { position: absolute; inset: 0 0 auto; z-index: 10; height: 100svh; }
+/* Layers of their own from the start: fading must not redraw the picture around them. */
+.film-title [data-leaves], .film-stage > [data-full] { will-change: opacity; }
+.film-title h1 { will-change: transform, opacity; }
+.film-run { height: max(90svh, 480px); }
+@media (min-width: 768px) { .film-pin { padding-top: 24px; } .film-dock { --w: min(100vw - 48px, var(--container) - 48px); width: min(100% - 48px, var(--container) - 48px); } }
+@media (max-aspect-ratio: 1/1) { .film-dock { height: 56svh; } .film-run { height: 80svh; } }
+.film[data-still] { height: 100svh; }
+.film[data-still] .film-stage { height: 100%; }
 
-const TIER_CONFIG = {
-  full:     { stride: 1, eager: 12 },
-  mobile:   { stride: 2, eager: 8 },
-  fallback: { stride: 1, eager: 1 },
+/* The one sign that there is more: a thread of light running off the screen. */
+.film-sign {
+  position: absolute; bottom: 0; left: 50%; transform: translate(-50%, 0);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; will-change: transform, opacity;
+  min-width: 88px; padding-top: 12px;
+  color: rgb(255 255 255 / 0.92); font-size: 14px; font-weight: 500; line-height: 1;
+  text-shadow: 0 0 12px rgb(0 0 0 / 0.9);
+}
+.film-sign:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 8px; }
+.film-thread { position: relative; width: 1px; height: 60px; overflow: hidden; background: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.4)); }
+.film-thread::after {
+  content: ""; position: absolute; inset: 0 0 auto; height: 28px;
+  background: linear-gradient(transparent, #ff5d73 55%, #fff);
+  animation: film-thread 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.film-sign[data-gone] { pointer-events: none; }
+.film-sign[data-gone] .film-thread::after { animation-play-state: paused; }
+@keyframes film-thread { from { transform: translateY(-28px); } 75%, to { transform: translateY(60px); } }
+@media (prefers-reduced-motion: reduce) { .film-thread::after { animation: none; transform: translateY(32px); } }
+`
+
+const matches = (q) => { try { return window.matchMedia(q).matches } catch { return false } }
+const pickMode = () => {
+  const small = window.innerWidth < SMALL_SCREEN_PX
+  if (matches(REDUCED_MOTION_QUERY) || (small && getTier() === 'low')) return 'still'
+  if (!window.CSS?.supports('height: 1svh') || !window.CSS.supports('overflow: clip')) return 'still' // old browser: no pinning
+  return small ? 'mobile' : 'full'
 }
 
 export default function ScrollCinematicHero({
@@ -59,369 +94,183 @@ export default function ScrollCinematicHero({
   ctaPrimary   = { label: 'Contact Me',    href: '/contact'  },
   ctaSecondary = { label: 'View Projects', href: '/projects' },
 }) {
-  const rootRef      = useRef(null)
+  const trackRef     = useRef(null)
+  const dockRef      = useRef(null)
+  const runRef       = useRef(null)
+  const stageRef     = useRef(null)
   const posterRef    = useRef(null)
-  const contentRef   = useRef(null)
   const canvasRef    = useRef(null)
-  const framesRef    = useRef([])
-  const lastDrawnRef = useRef(-1)
-  const progressRef  = useRef(0)     // 0..1 — driven by wheel/touch
-  const rafIdRef     = useRef(0)
+  const liquidRef    = useRef(null)
+  const shadesRef    = useRef([])
+  const titleRef     = useRef(null)
+  const contentRef   = useRef(null)
+  const signRef      = useRef(null)
+  const progressRef  = useRef(0)     // 0..1 along the stretch
 
-  const [renderMode, setRenderMode]     = useState('full')      // 'full' | 'mobile' | 'fallback'
-  const [videoComplete, setVideoComplete] = useState(false)
-  const [progressPct, setProgressPct]   = useState(0)           // 0..100 for the bar
-  const cfg = TIER_CONFIG[renderMode]
+  const lenis = useLenis()
+  const [mode, setMode] = useState(pickMode)     // 'full' | 'mobile' | 'still'
+  const still = mode === 'still'
 
+  // Reduced motion can be switched, and a phone can turn out to be too slow,
+  // while the page is open. The second only counts while the film stands still,
+  // because the page gets shorter.
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    const reduced = window.matchMedia?.(REDUCED_MOTION_QUERY).matches
-    const small   = window.innerWidth < SMALL_SCREEN_PX
-    setRenderMode(reduced ? 'fallback' : small ? 'mobile' : 'full')
+    const mq = window.matchMedia(REDUCED_MOTION_QUERY)
+    const onMotion = () => setMode(pickMode())
+    const onTier = () => { if (progressRef.current === 0 && pickMode() === 'still') setMode('still') }
+    mq.addEventListener('change', onMotion)
+    const tier = new MutationObserver(onTier)
+    tier.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tier'] })
+    return () => { mq.removeEventListener('change', onMotion); tier.disconnect() }
   }, [])
 
-  // Frames available in the active tier (every Nth on mobile).
-  const activeIndices = (() => {
-    const out = []
-    for (let i = 0; i < FRAME_COUNT; i += cfg.stride) out.push(i)
-    return out
-  })()
-  const activeCount = activeIndices.length
+  useFilm({
+    mode, lenis, progressRef,
+    refs: {
+      track: trackRef, stage: stageRef, dock: dockRef, run: runRef, canvas: canvasRef,
+      liquid: liquidRef, title: titleRef, sign: signRef, shades: shadesRef,
+    },
+  })
+  useHold(still ? null : lenis)
+  useReturnPlace(lenis)
+  useEarlyLayout()
 
-  // ── Frame preloader ─────────────────────────────────────────────
-  useEffect(() => {
-    if (renderMode === 'fallback') return undefined
-    framesRef.current = new Array(activeCount).fill(null)
-    let cancelled = false
-
-    const loadOne = (slot) => new Promise((resolve) => {
-      const sourceIdx = activeIndices[slot]
-      const img = new Image()
-      img.decoding = 'async'
-      img.onload  = () => { framesRef.current[slot] = img; resolve(true) }
-      img.onerror = () => resolve(false)
-      img.src = FRAME_PATH(sourceIdx + 1)
-    })
-
-    ;(async () => {
-      await loadOne(0)
-      if (cancelled) return
-      drawFromProgress()
-      await Promise.all(Array.from({ length: cfg.eager - 1 }, (_, k) => loadOne(k + 1)))
-      if (cancelled) return
-      const lazyStart = cfg.eager
-      const batchSize = renderMode === 'mobile' ? 6 : 10
-      const scheduleNext = (cursor) => {
-        if (cancelled || cursor >= activeCount) return
-        const cb = () => {
-          const end = Math.min(cursor + batchSize, activeCount)
-          Promise.all(Array.from({ length: end - cursor }, (_, k) => loadOne(cursor + k)))
-            .then(() => {
-              if (cancelled) return
-              drawFromProgress()
-              scheduleNext(end)
-            })
-        }
-        if ('requestIdleCallback' in window) window.requestIdleCallback(cb, { timeout: 500 })
-        else setTimeout(cb, 16)
-      }
-      scheduleNext(lazyStart)
-    })()
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [renderMode])
-
-  // ── Canvas sizing ───────────────────────────────────────────────
-  useEffect(() => {
-    if (renderMode === 'fallback') return undefined
-    const canvas = canvasRef.current
-    if (!canvas) return undefined
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const w = canvas.clientWidth
-      const h = canvas.clientHeight
-      canvas.width  = Math.max(1, Math.floor(w * dpr))
-      canvas.height = Math.max(1, Math.floor(h * dpr))
-      const ctx = canvas.getContext('2d')
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      lastDrawnRef.current = -1
-      drawFromProgress()
-    }
-    resize()
-    window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [renderMode])
-
-  // ── Render a frame from the current progress ref ────────────────
-  const drawFromProgress = () => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const slotCount = framesRef.current.length || 1
-    const targetIdx = Math.round(progressRef.current * (slotCount - 1))
-    let pickIdx = targetIdx
-    const frames = framesRef.current
-    if (!frames[pickIdx]) {
-      for (let k = 1; k <= slotCount; k++) {
-        if (pickIdx - k >= 0 && frames[pickIdx - k]) { pickIdx = pickIdx - k; break }
-        if (pickIdx + k <  slotCount && frames[pickIdx + k]) { pickIdx = pickIdx + k; break }
-      }
-    }
-    if (pickIdx === lastDrawnRef.current) return
-    const img = frames[pickIdx]
-    if (!img) return
-    lastDrawnRef.current = pickIdx
-    const ctx = canvas.getContext('2d')
-    const cw = canvas.clientWidth
-    const ch = canvas.clientHeight
-    const iw = img.naturalWidth || img.width
-    const ih = img.naturalHeight || img.height
-    const scale = Math.max(cw / iw, ch / ih)
-    const dw = iw * scale
-    const dh = ih * scale
-    const dx = (cw - dw) / 2
-    const dy = (ch - dh) / 2
-    ctx.clearRect(0, 0, cw, ch)
-    ctx.drawImage(img, dx, dy, dw, dh)
+  const glideTo = (y) => (lenis ? lenis.scrollTo(y) : window.scrollTo({ top: y, behavior: 'smooth' }))
+  const onSign = (e) => {
+    const below = document.getElementById('below')
+    if (!below || still) return // the plain link does it
+    e.preventDefault()
+    glideTo(below.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(below).scrollMarginTop) || 0))
   }
+  // Tabbing back up to the buttons brings the title back with them.
+  const onTitleFocus = () => { if (progressRef.current > 0.3) glideTo(0) }
 
-  const scheduleDraw = () => {
-    if (rafIdRef.current) return
-    rafIdRef.current = window.requestAnimationFrame(() => {
-      rafIdRef.current = 0
-      drawFromProgress()
-      setProgressPct(Math.round(progressRef.current * 100))
-    })
-  }
-
-  // ── Wheel / touch → progress (with reverse-on-scroll-up) ────────
-  // We don't lock body scroll globally. Instead the wheel/touch
-  // handlers preventDefault only when the hero "owns" the gesture:
-  //   - Hero at top of viewport AND wheel down AND progress < 1   → advance
-  //   - Hero at top of viewport AND wheel up   AND progress > 0   → rewind
-  //   - Anything else → let the event pass through so the page
-  //     scrolls naturally (down past the hero, or up to it).
-  useEffect(() => {
-    if (renderMode === 'fallback') return undefined
-
-    const advance = (delta) => {
-      const next = Math.max(0, Math.min(1, progressRef.current + delta))
-      progressRef.current = next
-      scheduleDraw()
-      if (next >= 1 && !videoComplete) setVideoComplete(true)
-      // Reverse case: if user rewound past 0 we leave videoComplete
-      // alone — once they've finished it once we don't re-lock them
-      // out, but the Continue link stays visible.
-    }
-
-    const heroOwnsWheel = (deltaY, target) => {
-      // Dialogs over the hero (⌘K palette, vault login) scroll themselves.
-      if (target.closest?.('[role="dialog"], [data-lenis-prevent]')) return false
-      // If the Workshop dropdown or mobile menu is open, the body
-      // gets a `.workshop-open` class — let those scroll their own
-      // contents instead of advancing the cinematic frames.
-      if (document.body.classList.contains('workshop-open')) return false
-      if (window.scrollY > 0) return false                     // hero not at top
-      if (deltaY > 0 && progressRef.current < 1) return true   // play forward
-      if (deltaY < 0 && progressRef.current > 0) return true   // play reverse
-      return false
-    }
-
-    const onWheel = (e) => {
-      if (!heroOwnsWheel(e.deltaY, e.target)) return
-      e.preventDefault()
-      advance(e.deltaY * WHEEL_PER_PX)
-    }
-
-    let touchStartY = 0
-    const onTouchStart = (e) => { touchStartY = e.touches[0].clientY }
-    const onTouchMove = (e) => {
-      const y = e.touches[0].clientY
-      const dy = touchStartY - y
-      touchStartY = y
-      if (!heroOwnsWheel(dy, e.target)) return
-      if (e.cancelable) e.preventDefault()
-      advance(dy * TOUCH_PER_PX)
-    }
-
-    window.addEventListener('wheel',      onWheel,      { passive: false })
-    window.addEventListener('touchstart', onTouchStart, { passive: true  })
-    window.addEventListener('touchmove',  onTouchMove,  { passive: false })
-    return () => {
-      window.removeEventListener('wheel',      onWheel)
-      window.removeEventListener('touchstart', onTouchStart)
-      window.removeEventListener('touchmove',  onTouchMove)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [renderMode, videoComplete])
+  const shade = (i, full, style, className = '') => (
+    <div
+      ref={(el) => { shadesRef.current[i] = el }}
+      data-full={full}
+      aria-hidden
+      className={`absolute inset-0 pointer-events-none ${className}`}
+      style={{ opacity: full, ...style }}
+    />
+  )
 
   return (
-    <section
-      ref={rootRef}
-      className="relative w-full h-screen bg-[#07070b] overflow-hidden"
-      aria-label="Cinematic intro"
-    >
-      <div className="landing-scene absolute inset-0">
-        <img
-          ref={posterRef}
-          src={FIRST_FRAME}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover"
-          loading="eager"
-          decoding="async"
-          fetchpriority="high"
-        />
-        {renderMode !== 'fallback' && (
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 w-full h-full"
-            aria-hidden="true"
-          />
-        )}
-        <LandingLiquid
-          film={FINISHED_FRAME}
-          rootRef={rootRef}
-          posterRef={posterRef}
-          contentRef={contentRef}
-          progressRef={progressRef}
-          playing={progressPct > 0}
-        />
-      </div>
+    <section ref={trackRef} className="film" data-still={still ? '' : undefined} aria-label="Cinematic intro">
+      <style>{STYLES}</style>
+      <div className={still ? undefined : 'film-pin'}>
+        {!still && <div ref={dockRef} aria-hidden className="film-dock" />}
 
-      {/* Overlays — vignette + crimson glow + grain */}
-      <div aria-hidden className="absolute inset-0 pointer-events-none"
-        style={{ background:
-          'radial-gradient(120% 80% at 50% 35%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.85) 100%)'
-        }} />
-      <div aria-hidden className="absolute inset-0 pointer-events-none"
-        style={{ background:
-          'radial-gradient(50% 35% at 50% 50%, rgba(239,68,68,0.18) 0%, rgba(239,68,68,0) 70%)',
-          mixBlendMode: 'screen',
-        }} />
-      <div aria-hidden className="absolute inset-0 pointer-events-none opacity-[0.06] mix-blend-overlay"
-        style={{ backgroundImage:
-          "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",
-          backgroundSize: '200px 200px',
-        }} />
-
-      {/* Foreground */}
-      <div className="relative z-10 h-full w-full grid place-items-center px-6">
-        <div ref={contentRef} className="max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full
-                          border border-white/15 bg-white/[0.04] backdrop-blur-xl
-                          text-[10px] font-mono uppercase tracking-[0.3em] text-white/80">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-            AI Engineer · Cinematic Systems
+        {/* Dark in both site themes. Around the frame the page itself shows. */}
+        <div ref={stageRef} data-theme="dark" className="film-stage">
+          <div className="landing-scene absolute inset-0">
+            <img
+              ref={posterRef}
+              src={FIRST_FRAME}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover"
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+            />
+            {!still && (
+              <canvas
+                ref={canvasRef}
+                className="absolute inset-0 w-full h-full"
+                aria-hidden="true"
+              />
+            )}
+            <div ref={liquidRef} className="pointer-events-none absolute inset-0">
+              <LandingLiquid
+                film={FINISHED_FRAME}
+                rootRef={stageRef}
+                posterRef={posterRef}
+                contentRef={contentRef}
+                progressRef={progressRef}
+              />
+            </div>
           </div>
 
-          <h1 className="font-poppins font-black text-white leading-[1.05]
-                         text-[clamp(2.5rem,7vw,5.5rem)] mb-5
-                         [text-shadow:0_0_20px_rgba(0,0,0,0.85),0_2px_36px_rgba(0,0,0,0.65)]">
-            {title.split(' ').map((word, idx, arr) => (
-              <span key={idx} className={idx === arr.length - 1 ? 'text-rose-500' : ''}>
-                {word}{idx < arr.length - 1 ? ' ' : ''}
-              </span>
-            ))}
-          </h1>
+          {/* Vignette, crimson glow and grain. They lift as the film settles. */}
+          {shade(0, 1, { background:
+            'radial-gradient(120% 80% at 50% 35%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.85) 100%)' })}
+          {shade(1, 1, { background:
+            'radial-gradient(50% 35% at 50% 50%, rgba(239,68,68,0.18) 0%, rgba(239,68,68,0) 70%)',
+            mixBlendMode: 'screen' })}
+          {shade(2, 0.06, { backgroundImage:
+            "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",
+            backgroundSize: '200px 200px' }, 'mix-blend-overlay')}
 
-          {/* Subtitle sits on its own dark frosted plate so it can't
-              get lost in bright frames (sunset / sky shots, etc.). */}
-          <p className="text-white leading-relaxed mb-9 max-w-2xl mx-auto
-                        text-[clamp(0.95rem,1.4vw,1.15rem)] font-medium
-                        inline-block px-5 py-3 rounded-2xl
-                        bg-black/40 backdrop-blur-md
-                        border border-white/10
-                        [text-shadow:0_0_10px_rgba(0,0,0,0.85)]">
-            {subtitle}
-          </p>
+          {/* Foreground */}
+          <div ref={titleRef} onFocus={onTitleFocus} className="film-title film-fore w-full grid place-items-center px-6">
+            <div ref={contentRef} className="max-w-3xl text-center">
+              <div data-leaves className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full
+                              border border-white/15 bg-white/[0.04] backdrop-blur-xl
+                              text-[10px] font-mono uppercase tracking-[0.3em] text-white/80">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+                AI Engineer · Cinematic Systems
+              </div>
 
-          <div className="flex items-center justify-center gap-3 flex-wrap">
-            <Link to={ctaPrimary.href}
-              className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl
-                         bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm
-                         shadow-[0_8px_32px_rgba(244,63,94,0.45)] hover:shadow-[0_12px_44px_rgba(244,63,94,0.6)]
-                         transition-all min-h-[44px]">
-              {ctaPrimary.label}
-              <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link to={ctaSecondary.href}
-              className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl
-                         border border-white/20 bg-white/[0.04] backdrop-blur-xl
-                         text-white/90 hover:text-white hover:border-white/40
-                         font-semibold text-sm transition-all min-h-[44px]">
-              {ctaSecondary.label}
-              <RightOutlined className="text-[10px] opacity-70 transition-transform group-hover:translate-x-0.5" />
-            </Link>
+              <h1 data-leaves className="font-poppins font-black text-white leading-[1.05]
+                             text-[clamp(2.5rem,7vw,5.5rem)] mb-5
+                             [text-shadow:0_0_20px_rgba(0,0,0,0.85),0_2px_36px_rgba(0,0,0,0.65)]">
+                {title.split(' ').map((word, idx, arr) => (
+                  <span key={idx} className={idx === arr.length - 1 ? 'text-rose-500' : ''}>
+                    {word}{idx < arr.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
+              </h1>
+
+              {/* Subtitle sits on its own dark frosted plate so it can't
+                  get lost in bright frames (sunset / sky shots, etc.). */}
+              <p data-leaves className="text-white leading-relaxed mb-9 max-w-2xl mx-auto
+                            text-[clamp(0.95rem,1.4vw,1.15rem)] font-medium
+                            inline-block px-5 py-3 rounded-2xl
+                            bg-black/40 backdrop-blur-md
+                            border border-white/10
+                            [text-shadow:0_0_10px_rgba(0,0,0,0.85)]">
+                {subtitle}
+              </p>
+
+              <div className="flex items-center justify-center gap-3 flex-wrap">
+                <Link data-leaves to={ctaPrimary.href}
+                  className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl
+                             bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm
+                             shadow-[0_8px_32px_rgba(244,63,94,0.45)] hover:shadow-[0_12px_44px_rgba(244,63,94,0.6)]
+                             transition-[color,background-color,border-color,box-shadow] min-h-[44px]">
+                  {ctaPrimary.label}
+                  <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
+                </Link>
+                <Link data-leaves to={ctaSecondary.href}
+                  className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl
+                             border border-white/20 bg-white/[0.04] backdrop-blur-xl
+                             text-white/90 hover:text-white hover:border-white/40
+                             font-semibold text-sm transition-[color,background-color,border-color,box-shadow] min-h-[44px]">
+                  {ctaSecondary.label}
+                  <RightOutlined className="text-[10px] opacity-70 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="film-fore pointer-events-none">
+            <a ref={signRef} href="#below" onClick={onSign} className="film-sign pointer-events-auto">
+              <span>Scroll<span className="sr-only"> to the page</span></span>
+              <span aria-hidden className="film-thread" />
+            </a>
           </div>
         </div>
       </div>
-
-      {/* Bottom strip — scrubber + ALWAYS-VISIBLE "more below" cue.
-          During playback the cue is the secondary nudge ("there's a
-          page below, scroll all the way to see it"). After completion
-          it's the primary CTA (pulsing). Either way the user sees
-          there's content beyond the hero from the first paint. */}
-      <div className="absolute bottom-0 left-0 right-0 z-20 pointer-events-none">
-        {/* Soft gradient + chevron stripe at the very bottom edge —
-            peeks the next section's dark obsidian color through so
-            the cinematic appears to fade INTO more content. Pure
-            visual cue, no interactivity. */}
-        <div aria-hidden className="absolute -bottom-px left-0 right-0 h-24 bg-gradient-to-b from-transparent via-[#05050a]/40 to-[#05050a]/80 pointer-events-none" />
-
-        {!videoComplete ? (
-          <div className="relative flex flex-col items-center gap-3 pb-6">
-            {renderMode !== 'fallback' && (
-              <>
-                <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/70">
-                  Scroll to play · {progressPct}%
-                </span>
-                <div className="h-[2px] w-40 bg-white/15 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-rose-500 transition-[width] duration-100"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-              </>
-            )}
-            {/* Always-visible "more below" cue. Bounces gently so
-                it catches the eye without competing with the title. */}
-            <a
-              href="#below"
-              className="pointer-events-auto relative mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
-                         before:absolute before:-inset-x-2 before:-inset-y-2.5 before:content-['']
-                         bg-black/40 backdrop-blur-md ring-1 ring-white/15
-                         text-white/85 hover:text-white text-[10px] font-mono uppercase tracking-[0.28em]"
-              style={renderMode === 'fallback' ? undefined : { animation: 'splatBounce 2.2s ease-in-out infinite' }}
-            >
-              More below
-              <DownOutlined className="text-[10px]" />
-            </a>
-          </div>
-        ) : (
-          <a
-            href="#below"
-            className="pointer-events-auto mx-auto mb-6 flex w-fit flex-col items-center gap-2
-                       text-white hover:text-rose-200 transition-colors"
-            style={{ animation: 'splatBounce 1.6s ease-in-out infinite' }}
-          >
-            <span className="text-[11px] font-mono uppercase tracking-[0.3em]">
-              Continue
-            </span>
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose-500/20 ring-1 ring-rose-400/40">
-              <DownOutlined className="text-base" />
-            </span>
-          </a>
-        )}
-
-        {/* Inline keyframes so we don't need a tailwind config tweak. */}
-        <style>{`
-          @keyframes splatBounce {
-            0%, 100% { transform: translateY(0); }
-            50%      { transform: translateY(6px); }
-          }
-        `}</style>
-      </div>
+      {!still && <div ref={runRef} aria-hidden className="film-run" />}
+      {/* The still picture simply dissolves into the page. */}
+      {still && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 md:h-48"
+          style={{ background: 'linear-gradient(to bottom, transparent, var(--bg))' }}
+        />
+      )}
     </section>
   )
 }

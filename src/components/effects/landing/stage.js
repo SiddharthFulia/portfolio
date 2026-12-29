@@ -2,6 +2,7 @@
 // opens, then it follows the pointer or a finger, splashes on a press, and
 // takes a slow turn round the headline by itself when nobody moves.
 import { createLiquid } from './liquid';
+import { covered } from './covered';
 import { getTier } from '../../../lib/perfTier';
 
 const CHIP = [0.4926, 0.5956]; // where the chip sits in every frame, 0..1
@@ -9,14 +10,12 @@ const BURST_MS = 1500;
 const IDLE_FIRST = 4200, IDLE_EVERY = 7000, IDLE_MS = 3000, IDLE_TURNS = 6;
 const PRESSABLE = 'a, button, input, [role="button"]';
 
-// A dialog or the big menu is open: the hero is only a backdrop then.
-const covered = () => document.body.classList.contains('workshop-open')
-  || [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length);
 const between = (v, a, b) => Math.min(b, Math.max(a, v));
 
-// root: the hero. host: where the canvas goes. content: the text block.
-// playing(): true once the visitor has started the film with the wheel.
-export async function startStage({ root, host, content, film, playing, gone, onFail }) {
+// root: the screen-sized stage of the film. host: where the canvas goes.
+// content: the text block. playing(): true once the visitor scrolls the film.
+// live(): false once the film has moved on and the liquid has faded out.
+export async function startStage({ root, host, content, film, playing, live, gone, onFail }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'block h-full w-full';
   host.append(canvas);
@@ -81,7 +80,7 @@ export async function startStage({ root, host, content, film, playing, gone, onF
   };
 
   const open = () => {
-    if (opened || dead || !seen || document.hidden) return;
+    if (opened || dead || !seen || !live() || document.hidden) return;
     opened = true;
     const w = root.clientWidth, h = root.clientHeight;
     const far = Math.hypot(Math.max(chip[0], w - chip[0]), Math.max(chip[1], h - chip[1]));
@@ -93,7 +92,7 @@ export async function startStage({ root, host, content, film, playing, gone, onF
     if (!seen) return null;
     const r = root.getBoundingClientRect(), lx = x - r.left, ly = y - r.top;
     const off = lx < 0 || ly < 0 || lx > r.width || ly > r.height;
-    if (off || covered()) { if (!turn) liquid.leave(); return null; }
+    if (off || !live() || covered()) { if (!turn) liquid.leave(); return null; }
     stopTurn();
     turns = 0; lastTouch = performance.now();
     plan(IDLE_FIRST + 400);

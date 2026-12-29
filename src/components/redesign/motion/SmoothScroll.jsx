@@ -16,10 +16,10 @@
 // routes also get  html[data-route-kind="app"]  so tokens.css can drop the
 // film grain overlay (it sits over canvases and muddies them).
 //
-// "/" (homepage) is ALSO native: ScrollCinematicHero is scroll-driven and its
-// feel must stay exactly as shipped — Lenis inertia would retime it.
+// "/" (homepage) puts itself in place after Back and at "/#section"; every
+// other page starts at the top (see effects/landing/useReturnPlace.js).
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 
@@ -39,10 +39,10 @@ const isAppRoute = (pathname) =>
 export default function SmoothScroll({ children }) {
   const [lenis, setLenis] = useState(null);
   const rafRef = useRef(0);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const kind = useNavigationType();
 
   const appRoute = isAppRoute(pathname);
-  const nativeScroll = appRoute || pathname === "/";
 
   // Flag app-like routes on <html> so global CSS (film grain) can back off.
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function SmoothScroll({ children }) {
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || nativeScroll) return; // native scroll — no Lenis instance
+    if (reduce || appRoute) return; // native scroll — no Lenis instance
 
     const instance = new Lenis({
       duration: 1.0,
@@ -75,14 +75,16 @@ export default function SmoothScroll({ children }) {
       instance.destroy();
       setLenis(null);
     };
-  }, [nativeScroll]);
+  }, [appRoute]);
 
   // Reset to top on every navigation — useLayoutEffect so the jump
   // happens BEFORE the new page paints (useEffect runs post-paint and
   // let one frame of the new page flash at the old scroll offset).
   useLayoutEffect(() => {
+    if (pathname === "/" && (kind === "POP" || hash)) return;
     if (lenis) lenis.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, lenis]);
 
   return <LenisContext.Provider value={lenis}>{children}</LenisContext.Provider>;
