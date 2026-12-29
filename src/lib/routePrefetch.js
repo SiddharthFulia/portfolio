@@ -66,6 +66,7 @@ const PREFIX_RULES = [
   ['/ai/video/cinema/', () => import('../pages/CinemaDetail')],
   ['/ai/video/realism/job/', () => import('../pages/RealismJob')],
   ['/ai/video/lipsync/', () => import('../pages/LipsyncDetail')],
+  ['/ai/video/edit/p/', () => import('../pages/VideoEditorProject')],
   ['/ai/video/', () => import('../pages/AIVideoDetail')],
   ['/ai/image/', () => import('../pages/ImageEnhancerDetail')],
   ['/ai/audio/', () => import('../pages/AudioDetail')],

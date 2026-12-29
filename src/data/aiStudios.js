@@ -269,6 +269,8 @@ export function matchAI(rawPath, search = "") {
 
 export const isAIPath = (pathname) => under(pathname, AI_HOME);
 export const isChatPath = (pathname) => under(pathname, "/ai/chat");
+/** An open project of the video editor: it takes the whole window. */
+export const isEditorPath = (pathname) => under(pathname, "/ai/video/edit/p");
 
 /** Browser-tab title for any /ai URL. */
 export function aiTitle(pathname, search) {

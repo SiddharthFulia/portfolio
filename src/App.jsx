@@ -23,7 +23,7 @@ import { installRoutePrefetch } from './lib/routePrefetch';
 import { installPerfTier } from './lib/perfTier';
 import { installScrollPerf } from './lib/scrollPerf';
 import { installGlassGating } from './lib/glassObserver';
-import { AI_HOME, LEGACY_AI_PATHS, aiTitle, isAIPath, isChatPath } from './data/aiStudios';
+import { AI_HOME, LEGACY_AI_PATHS, aiTitle, isAIPath, isChatPath, isEditorPath } from './data/aiStudios';
 import AISection from './pages/ai/AISection';
 
 // Lazy import wrapper that auto-recovers from Vite/Vercel chunk-hash
@@ -149,6 +149,7 @@ const SplatViewer = lazyWithReload(() => import("./pages/SplatViewer"));
 const Showreel = lazyWithReload(() => import("./pages/Showreel"));
 const RoomDesign = lazyWithReload(() => import("./pages/RoomDesign"));
 const VideoEditor         = lazyWithReload(() => import("./pages/VideoEditor"));
+const VideoEditorProject  = lazyWithReload(() => import("./pages/VideoEditorProject"));
 const VideoEditorAdvanced = lazyWithReload(() => import("./pages/VideoEditorAdvanced"));
 const VideoLibrary        = lazyWithReload(() => import("./pages/VideoLibrary"));
 const Realism             = lazyWithReload(() => import("./pages/Realism"));
@@ -403,7 +404,7 @@ const ConditionalFooter = () => {
   // footer — spacing gets awkward and the "immersive" feel breaks.
   if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname)) return null;
   // The chat is an app surface: it fills the viewport, nothing scrolls under it.
-  if (isChatPath(pathname)) return null;
+  if (isChatPath(pathname) || isEditorPath(pathname)) return null;
   return <MegaFooter />;
 };
 
@@ -418,7 +419,7 @@ const ConditionalFooter = () => {
  * for wayfinding. */
 const ConditionalNavbar = () => {
   const { pathname } = useLocation();
-  if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname)) return null;
+  if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname) || isEditorPath(pathname)) return null;
   return <Navbar />;
 };
 
@@ -752,6 +753,7 @@ const App = () => {
             <Route path='video/lipsync'            element={<LipSync />} />
             <Route path='video/lipsync/:id'        element={<LipsyncDetail />} />
             <Route path='video/edit'               element={<VideoEditor />} />
+            <Route path='video/edit/p/:id'         element={<VideoEditorProject />} />
             <Route path='video/edit/advanced'      element={<VideoEditorAdvanced />} />
             <Route path='video/edit/library'       element={<VideoLibrary />} />
             <Route path='video/showreel'           element={<Showreel />} />
