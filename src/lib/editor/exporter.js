@@ -14,7 +14,8 @@ export function createExporter({ store, id, saver, drawings = [] }) {
   let job = 0;                   // cancels the preparation when it changes
 
   const put = (render) => store.set((s) => ({ renders: s.renders.some((r) => r.id === render.id) ? s.renders.map((r) => (r.id === render.id ? { ...r, ...render } : r)) : [render, ...s.renders] }));
-  const step = (prepare) => store.set({ prepare });
+  // Only when something changed: those who wait listen to the store themselves.
+  const step = (prepare) => { if (JSON.stringify(prepare) !== JSON.stringify(store.get().prepare)) store.set({ prepare }); };
 
   async function sendDrawings(mine) {
     const keys = [...overlayKeys(store.get().doc)].filter((k) => !sent.has(k));
@@ -39,22 +40,26 @@ export function createExporter({ store, id, saver, drawings = [] }) {
   /** Resolves when every file used on the timeline has arrived and is prepared. */
   function waitForFiles(mine) {
     return new Promise((resolve, reject) => {
+      let over = false; let due = null;
+      const later = () => { due ||= setTimeout(() => { due = null; look(); }, 60); };
+      const end = (settle, value) => { over = true; clearTimeout(due); off(); off2(); settle(value); };
       const look = () => {
-        if (mine !== job) { off(); off2(); resolve(); return; }
+        if (over) return;
+        if (mine !== job) { end(resolve); return; }
         const { doc, media } = store.get();
         const ids = new Set(allClips(doc).map((c) => c.mediaId).filter(Boolean));
         const open = [...ids].map((x) => media[x]).filter((m) => m && m.status !== 'ready');
         const bad = open.find((m) => m.status === 'failed');
         const alone = open.find((m) => m.status === 'uploading' && !uploads.busy(new Set([m.id])).length);
-        if (bad) { off(); off2(); reject(new Error(`"${bad.name}" couldn't be read. Take it off the timeline to export.`)); return; }
-        if (alone) { off(); off2(); reject(new Error(`"${alone.name}" isn't uploaded completely. Pick the file again in Media to finish it.`)); return; }
+        if (bad) { end(reject, new Error(`"${bad.name}" couldn't be read. Take it off the timeline to export.`)); return; }
+        if (alone) { end(reject, new Error(`"${alone.name}" isn't uploaded completely. Pick the file again in Media to finish it.`)); return; }
         const clean = allClips(doc).filter((c) => c.denoise && media[c.mediaId]?.cleanStatus && ['queued', 'none'].includes(media[c.mediaId].cleanStatus));
-        if (!open.length && !clean.length) { off(); off2(); resolve(); return; }
+        if (!open.length && !clean.length) { end(resolve); return; }
         const running = uploads.all().filter((u) => ids.has(u.id));
         step({ step: open.length ? 'uploads' : 'clean', files: open.length, sent: running.reduce((n, u) => n + u.sent, 0), bytes: running.reduce((n, u) => n + u.bytes, 0) });
       };
-      const off = store.subscribe(() => queueMicrotask(look));
-      const off2 = uploads.subscribe(look);
+      const off = store.subscribe(later);
+      const off2 = uploads.subscribe(later);
       look();
     });
   }
