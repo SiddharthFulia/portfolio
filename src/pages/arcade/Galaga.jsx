@@ -41,11 +41,11 @@ const FORMATION_ROWS = 5
 const RULES = [
   { heading: 'Goal', body: 'Shoot down every enemy in the formation before they wipe you out. Each stage refills the grid with a mix of bosses, fighters and drones.' },
   { heading: 'Controls', body: '← → / A D — move the fighter left/right along the bottom of the screen.\nSpace / ↑ / W — fire (hold back between shots; the dual fighter fires two at once).\nP pauses; R restarts.' },
-  { heading: 'Formation', body: 'Enemies enter along cubic bezier paths and settle into a 5×10 grid: row 0 is bosses (worth more, take 2 hits), rows 1-4 are fighters. The grid sways left/right hypnotically.' },
+  { heading: 'Formation', body: 'Enemies enter along cubic bezier paths and settle into a 5×10 grid: row 0 mixes bosses (worth more, take 2 hits) with fighters, rows 1-4 are fighters. The grid sways left/right hypnotically.' },
   { heading: 'Dive attacks', body: 'From formation, enemies periodically break out and dive at you along a looping bezier trajectory. Diving enemies also drop bullets. Higher stages send more divers at once.' },
-  { heading: 'Tractor beam', body: 'A boss diving directly overhead may unfurl a green tractor beam. Getting caught costs a life but leaves your fighter captive above the boss. Shoot the captor boss to free the fighter — it docks with the survivor for a "dual fighter" wide shot.' },
+  { heading: 'Tractor beam', body: 'A boss diving directly overhead may unfurl a pink tractor beam. Getting caught costs a life, and the boss carries your fighter off. Shoot that boss to free it: for 20 seconds you fly a "dual fighter" that fires two shots at once.' },
   { heading: 'Challenging stages', body: 'Every few stages (3, 4 or 8, by difficulty) there is a bonus round. Enemies fly the formation paths without firing. Each hit scores double and clearing the entire wave grants a big sweep bonus.' },
-  { heading: 'Difficulty', body: 'Easy = slow dives, sparse dual-fighter drops, challenge stage every 3 rounds. Hard = frequent dives, common tractor beams, challenge stage every 8. Custom exposes dive frequency, dual-fighter chance, challenge cadence, and attack complexity (how often a wingman joins a dive).' },
+  { heading: 'Difficulty', body: 'Easy = few dives, rare tractor beams, challenge stage every 3 rounds. Hard = frequent dives, common tractor beams, challenge stage every 8. Custom exposes dive frequency, tractor-beam chance, challenge cadence, and attack complexity (how often a wingman joins a dive).' },
 ]
 
 const DIFFICULTIES = {
@@ -56,7 +56,7 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   diveChance:     { label: 'Dive frequency',   min: 0.001, max: 0.015, step: 0.001, default: 0.005 },
-  dualChance:     { label: 'Dual-fighter drop', min: 0.001, max: 0.05, step: 0.001, default: 0.008 },
+  dualChance:     { label: 'Tractor-beam chance', min: 0.001, max: 0.05, step: 0.001, default: 0.008 },
   challengeEvery: { label: 'Challenge every',  min: 2,   max: 10,  step: 1, default: 4 },
   attackComplex:  { label: 'Attack complexity', min: 0.5, max: 2.0, step: 0.1, default: 1.0 },
 }
@@ -386,10 +386,10 @@ export default function Galaga() {
               wingman.cooldown = 3 + Math.random() * 3
             }
           }
-          // Random shot
-          if (!s.isChallenging && Math.random() < 0.0015 + s.stage * 0.0003) {
-            s.enemyBullets.push({ x: e.x, y: e.y + 12, vy: 4 + Math.random() * 2 })
-          }
+        }
+        // Random shot, much more often from a diver
+        if (!s.isChallenging && e.state !== 'entering' && Math.random() < (e.state === 'attacking' ? 0.008 : 0.0015) + s.stage * 0.0003) {
+          s.enemyBullets.push({ x: e.x, y: e.y + 12, vy: 4 + Math.random() * 2 })
         }
         // Off-screen recovery
         if (e.y > CANVAS_H + 30) {
@@ -406,9 +406,9 @@ export default function Galaga() {
       if (s.beam) {
         s.beam.alpha = Math.min(1, s.beam.alpha + dt * 2)
         const boss = s.beam.boss
-        if (boss.state !== 'attacking' || Math.hypot(boss.x - s.player.x, boss.y - s.player.y) > 400) {
+        if (boss.dead || boss.state !== 'attacking' || Math.hypot(boss.x - s.player.x, boss.y - s.player.y) > 400) {
           s.beam = null
-        } else if (Math.abs(boss.x - s.player.x) < 22 && boss.y < s.player.y - 30) {
+        } else if (s.beam.alpha >= 0.5 && Math.abs(boss.x - s.player.x) < 22 && boss.y < s.player.y - 30) {
           // Player captured
           if (!s.player.captured && s.player.alive) {
             s.player.captured = true
