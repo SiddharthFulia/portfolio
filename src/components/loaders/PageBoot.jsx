@@ -19,7 +19,7 @@ export default function PageBoot({ variant, delay = 300 }) {
       {/* .boot-in keeps this invisible for 300ms (tokens.css) — warm-cache
           loads resolve inside that window and never flash the skeleton */}
       <div className='mx-auto w-full max-w-container px-4 page-top pb-16 boot-in'>
-        <div className='animate-pulse'>
+        <div className='mo-sweep'>
           <div className='h-9 w-72 max-w-full rounded-lg bg-surface-2' />
           <div className='mt-3 h-4 w-96 max-w-full rounded-md bg-surface-1' />
           <div className='mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'>
