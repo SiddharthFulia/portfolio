@@ -4,7 +4,7 @@
 //
 // Controls:
 //   • ← → ↑ ↓ / WASD    — hop
-//   • Tap a canvas edge   — hop toward that edge
+//   • Tap or click        — hop toward that point
 //   • Space               — pause (shell)
 //
 // Rendering: frog has jump-squash animation, cars have windshields,
@@ -19,12 +19,12 @@ import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Hop the frog from the bottom safe strip up to one of five home slots at the top of the screen. Fill all five slots to clear the level and roll over to a faster one.' },
-  { heading: 'Controls', body: 'Arrow keys or WASD hop one cell in that direction. On touch devices, tap the edge of the canvas nearest the direction you want to hop. Space pauses. Each hop counts — you cannot cancel one mid-air.' },
+  { heading: 'Controls', body: 'Arrow keys or WASD hop one cell in that direction. On touch, tap in front of, behind or beside the frog and it hops that way. Space pauses. Each hop counts — you cannot cancel one mid-air.' },
   { heading: 'Road (rows 8–12)', body: 'Five lanes of cars and trucks. Getting clipped kills you. Trucks are 2-wide and slower, cars are 1-wide and faster. Alternating lanes travel left and right.' },
   { heading: 'River (rows 2–6)', body: 'Water is death — you must ride logs or turtles across. Turtles blink for a moment, then dive: step off before they disappear or you drown.' },
-  { heading: 'Scoring', body: 'Each row advanced = 10 pts. Reaching a home slot = 50 pts + timer bonus (10 × seconds left). Filling all 5 homes = 1000 pt round bonus.' },
+  { heading: 'Scoring', body: 'Each hop forward onto a new row = 10 pts. Reaching a home slot = 100 pts + 10 for every second left on the timer. Filling all 5 homes = 1,000 pts on top.' },
   { heading: 'Timer & lives', body: 'Each attempt is on a countdown timer. Running it out costs a life. You start with 3 lives (4 on Easy); zero ends the game. Reaching a home resets the timer for the next attempt.' },
-  { heading: 'Difficulty', body: 'Easy slows traffic and river, gives 90 s per hop and 4 lives. Hard speeds traffic 60%, shortens timer to 40 s, and packs the river tighter. Custom exposes car density, car speed, river speed and timer length.' },
+  { heading: 'Difficulty', body: 'Easy slows traffic and river, gives 90 s per frog and 4 lives. Hard has more traffic at 60% more speed, a 40% faster river and 40 s per frog. Custom exposes car density, car speed, river speed and timer length.' },
 ]
 
 const DIFFICULTIES = {
@@ -75,7 +75,7 @@ export default function Frogger() {
   const [lives, setLives] = useState(() => cfg.lives || 3)
 
   const stateRef = useRef({
-    frog: { x: (COLS - 1) / 2 * CELL + CELL / 2, y: (ROWS - 2) * CELL + CELL / 2, dir: 0, jumpT: 0, onCarrier: null, ridingVx: 0 },
+    frog: { x: (COLS - 1) / 2 * CELL + CELL / 2, y: (ROWS - 2) * CELL + CELL / 2, dir: 0, jumpT: 0, onCarrier: null, ridingVx: 0, furthest: ROWS - 2 },
     lanes: [], // array of { row, kind: 'car'|'truck'|'log'|'turtle', dir: -1|1, speed, spacing, offset, items: [{x, phase?}] }
     homes: HOME_SLOT_X.map(() => false),
     timer: 60,
@@ -131,7 +131,7 @@ export default function Frogger() {
     stateRef.current.frog = {
       x: (COLS - 1) / 2 * CELL + CELL / 2,
       y: (ROWS - 2) * CELL + CELL / 2,
-      dir: 0, jumpT: 0, onCarrier: null, ridingVx: 0,
+      dir: 0, jumpT: 0, onCarrier: null, ridingVx: 0, furthest: ROWS - 2,
     }
     stateRef.current.timer = cfgRef.current.timer || 60
   }, [])
@@ -158,7 +158,9 @@ export default function Frogger() {
     s.frog.onCarrier = null
     sfx.jump()
     // Score for forward.
-    if (dy === -1) setScore((v) => v + 10)
+    // Only new ground pays, so hopping back and forth earns nothing.
+    const row = Math.floor(ny / CELL)
+    if (row < s.frog.furthest) { s.frog.furthest = row; setScore((v) => v + 10) }
   }, [sfx])
 
   // Keyboard.
@@ -587,7 +589,7 @@ export default function Frogger() {
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
       controls={[
         { key: '↑ ↓ ← →', label: 'Hop' },
-        { key: 'Tap edge', label: 'Touch to hop' },
+        { key: 'Tap', label: 'Hop toward it' },
         { key: 'Space', label: 'Pause' },
       ]}
       subtitle="Five road lanes, five river lanes, five homes. Turtles sink. Timer bar drains. Bonus for a full row of homes."
