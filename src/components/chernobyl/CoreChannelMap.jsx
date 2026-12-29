@@ -96,11 +96,9 @@ export default function CoreChannelMap({
     const resolvePal = () => {
       const el = canvas
       stateRef.current.pal = {
-        bg:         cssRgb('--bg-c', 1, el),
         vessel:     cssRgb('--surface-2-c', 1, el),
         line:       cssRgb('--line-c', 0.1, el),
         lineStrong: cssRgb('--line-c', 0.22, el),
-        inkMut:     cssRgb('--ink-3-c', 1, el),
         rodFill:    cssRgb('--bg-c', 0.95, el),
         accent:     cssRgb('--accent-c', 0.9, el),
         rose:       cssVar('--rose', el) || '#f43f5e',
@@ -108,6 +106,14 @@ export default function CoreChannelMap({
     }
     resolvePal()
     const offTheme = onThemeChange(resolvePal)
+
+    // Asleep while off screen.
+    let seen = true
+    const look = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting
+      if (seen && !rafRef.current) rafRef.current = requestAnimationFrame(step)
+    })
+    look.observe(canvas)
 
     const resize = () => {
       const parent = canvas.parentElement
@@ -123,7 +129,7 @@ export default function CoreChannelMap({
     }
 
     const step = () => {
-      rafRef.current = requestAnimationFrame(step)
+      rafRef.current = seen ? requestAnimationFrame(step) : 0
       const dims = resize()
       if (!dims) return
       const { w, dpr } = dims
@@ -150,8 +156,7 @@ export default function CoreChannelMap({
       const vesselR = w * 0.47
 
       // Background + vessel
-      ctx.fillStyle = pal.bg
-      ctx.fillRect(0, 0, w, w)
+      ctx.clearRect(0, 0, w, w)
       ctx.fillStyle = pal.vessel
       ctx.beginPath(); ctx.arc(cx, cy, vesselR, 0, Math.PI * 2); ctx.fill()
       ctx.strokeStyle = pal.lineStrong
@@ -271,54 +276,42 @@ export default function CoreChannelMap({
         ctx.beginPath(); ctx.arc(cx, cy, vesselR + 2, 0, Math.PI * 2); ctx.stroke()
         ctx.globalAlpha = 1
       }
-
-      // Status line
-      ctx.fillStyle = pal.inkMut
-      ctx.font = '10px ui-monospace, Menlo, monospace'
-      ctx.fillText(
-        `${S.channels.length} ch · rods ${rp.toFixed(0)}% out · α ${S.disp.al.toFixed(2)} · ${(S.disp.p * 3200).toFixed(0)} MW`,
-        10, w - 10,
-      )
     }
 
     rafRef.current = requestAnimationFrame(step)
     return () => {
       cancelAnimationFrame(rafRef.current)
+      rafRef.current = 0
+      look.disconnect()
       offTheme()
     }
   }, [])
 
   return (
-    <div data-theme='dark' className='glass-surface rounded-card p-3 h-full' style={{ background: 'var(--surface-1)' }}>
-      <div className='flex items-center justify-between gap-2 mb-2'>
-        <p className='eyebrow'>Core channel map · top-down</p>
-        <span className='text-[10px] font-mono text-ink-3'>RBMK-1000 pile cap</span>
-      </div>
-      <div className='relative mx-auto w-full max-w-[560px]'>
-        <canvas
-          ref={canvasRef}
-          className='block w-full rounded-xl'
-          style={{ aspectRatio: '1 / 1' }}
-          role='img'
-          aria-label='Top-down reactor core map: fuel channels coloured by local power, control rods and void bubbles animated from the live simulation state'
-        />
-        {children}
-      </div>
-      <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-ink-3'>
-        <span className='inline-flex items-center gap-1'>
-          <span className='inline-block h-2 w-6 rounded-sm' style={{ background: `linear-gradient(90deg, ${heatColor(0.08)}, ${heatColor(0.5)}, ${heatColor(1)}, ${heatColor(1.5)})` }} />
-          channel power
-        </span>
-        <span className='inline-flex items-center gap-1'>
-          <span className='inline-block w-2.5 h-2.5 rounded-full border border-line-strong bg-bg' /> control rod (in)
-        </span>
-        <span className='inline-flex items-center gap-1'>
-          <span className='inline-block w-2.5 h-2.5 rounded-full border' style={{ borderColor: 'rgba(205,232,255,0.7)' }} /> void bubble
-        </span>
-        <span className='inline-flex items-center gap-1'>
-          <span className='inline-block w-2.5 h-2.5 rounded-full' style={{ background: 'radial-gradient(circle, rgba(88,170,255,0.9), rgba(88,170,255,0))' }} /> Cherenkov glow
-        </span>
-      </div>
+    <div className='relative aspect-square w-full'>
+      <canvas
+        ref={canvasRef}
+        className='block h-full w-full'
+        role='img'
+        aria-label='The reactor from above: fuel channels coloured by their power, control rods, and steam where the water boils'
+      />
+      {children}
     </div>
+  )
+}
+
+const KEY = [
+  ['Channel, cold to hot', { width: 34, borderRadius: 4, background: `linear-gradient(90deg, ${heatColor(0.08)}, ${heatColor(0.5)}, ${heatColor(1)}, ${heatColor(1.5)})` }],
+  ['Control rod', { background: 'rgb(var(--bg-c))', boxShadow: 'inset 0 0 0 1.5px var(--line-strong)' }],
+  ['Steam', { boxShadow: 'inset 0 0 0 1.5px rgb(205 232 255 / 0.8)' }],
+  ['Glowing water', { background: 'radial-gradient(circle, rgb(88 170 255 / 0.95), rgb(88 170 255 / 0))' }],
+]
+export function MapKey({ className = '' }) {
+  return (
+    <ul className={`flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2 ${className}`}>
+      {KEY.map(([name, look]) => (
+        <li key={name} className='flex items-center gap-2'><span aria-hidden className='h-3.5 w-3.5 rounded-full' style={look} />{name}</li>
+      ))}
+    </ul>
   )
 }

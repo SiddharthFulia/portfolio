@@ -4,7 +4,7 @@
 //                    prefers-reduced-motion media queries
 //   DangerOverlay  — red vignette around the viewport while the sim is
 //                    past a danger threshold (token rose, pointer-safe)
-//   AlarmLamp      — blinking annunciator lamp + label
+//   AlarmLamp      — lamp on the panel: green, or blinking red
 //   useGeiger      — OFF-by-default Geiger-counter clicks, WebAudio-
 //                    synthesised at runtime (no media files), rate driven
 //                    by reactor power
@@ -25,7 +25,7 @@ export function ChernobylFx() {
         }
         .chx-lamp-on { animation: chx-blink 1s steps(2, end) infinite; }
         .chx-vignette { animation: chx-vignette 1.6s ease-in-out infinite; }
-        .chx-shake { animation: chx-shake 0.28s linear infinite; }
+        .chx-shake { animation: chx-shake 0.28s linear 9; }
       }
     `}</style>
   )
@@ -49,19 +49,14 @@ export function DangerOverlay({ level = 0 }) {
 export function AlarmLamp({ level = 0 }) {
   const on = level > 0
   return (
-    <span className='inline-flex items-center gap-2' role='status' aria-live='polite'>
-      <span
-        aria-hidden
-        className={`inline-block w-3 h-3 rounded-full border border-line-strong ${on ? 'chx-lamp-on' : ''}`}
-        style={{
-          background: on ? 'var(--rose)' : 'var(--surface-2)',
-          boxShadow: on ? '0 0 12px color-mix(in srgb, var(--rose) 80%, transparent)' : 'none',
-        }}
-      />
-      <span className={`text-[10px] font-mono tracking-[0.18em] uppercase ${on ? 'text-rose-brand' : 'text-ink-3'}`}>
-        {level >= 2 ? 'Alarm · critical' : on ? 'Alarm' : 'Nominal'}
-      </span>
-    </span>
+    <span
+      role='img' aria-label={level >= 2 ? 'Alarm, critical' : on ? 'Alarm' : 'No alarm'}
+      className={`inline-block h-4 w-4 shrink-0 rounded-full ${on ? 'chx-lamp-on' : ''}`}
+      style={{
+        background: `radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.75), transparent 45%), ${on ? 'var(--rose)' : 'var(--cat-game)'}`,
+        boxShadow: `0 0 ${on ? 18 : 10}px color-mix(in srgb, ${on ? 'var(--rose)' : 'var(--cat-game)'} 80%, transparent)`,
+      }}
+    />
   )
 }
 
