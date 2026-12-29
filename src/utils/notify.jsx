@@ -1,11 +1,11 @@
 import { notification, message } from 'antd'
 import {
   CheckCircleFilled, CloseCircleFilled, InfoCircleFilled,
-  LoadingOutlined, CloudUploadOutlined, AudioFilled,
+  LoadingOutlined, CloudUploadOutlined, AudioFilled, CloseOutlined,
 } from '@ant-design/icons'
 
 // Single source of truth for toasts. Wraps AntD's `notification` so every
-// banner across the app has the same dark, branded look — slides in from
+// banner across the app has the same look in the theme of the page — slides in from
 // the top-right, distinct icon + accent border per kind, sticky for
 // long-running ops, dismissible.
 //
@@ -24,18 +24,32 @@ const card = {
   WebkitBackdropFilter: 'blur(14px)',
   border: '1px solid var(--luxe-border)',
   color: 'var(--luxe-fg)',
-  boxShadow: '0 18px 50px rgba(0, 0, 0, 0.6)',
+  boxShadow: '0 18px 50px -12px rgba(0, 0, 0, 0.45)',
   padding: 14,
 }
 
-const titleStyle = { color: 'var(--luxe-fg)', fontWeight: 800, fontSize: 13, letterSpacing: 0.1 }
-const descStyle  = { color: 'var(--luxe-fg-muted)', fontSize: 12, lineHeight: 1.5 }
-const descErr    = { color: '#fecaca', fontSize: 12, lineHeight: 1.5 }
+const titleStyle = { color: 'var(--luxe-fg)', fontWeight: 700, fontSize: 15, lineHeight: 1.4 }
+const descStyle  = { color: 'var(--luxe-fg-muted)', fontSize: 14, lineHeight: 1.5, overflowWrap: 'anywhere' }
+
+// A cross of the usual size that a finger can hit.
+const closeIcon = <><CloseOutlined /><span aria-hidden style={{ position: 'absolute', inset: -12 }} /></>
+
+// What request.js says when the server gave no reason of its own.
+const inWords = (desc) => {
+  const status = typeof desc === 'string' && Number(/^Request failed: (\d{3})$/.exec(desc)?.[1])
+  if (!status) return desc
+  if (status === 429) return 'Too many requests just now. Wait a minute, then try again.'
+  if (status === 413) return 'That file is too large.'
+  if (status === 404) return 'It is no longer there.'
+  if (status === 401 || status === 403) return 'This part is locked for visitors.'
+  return 'The server did not answer properly. Try again in a minute.'
+}
 
 const make = ({ title, desc, icon, accent, key, duration }) => ({
   message: <span style={titleStyle}>{title}</span>,
-  description: <span style={accent === 'error' ? descErr : descStyle}>{desc}</span>,
+  description: <span style={descStyle}>{accent === 'error' ? inWords(desc) : desc}</span>,
   icon,
+  closeIcon,
   style: {
     ...card,
     borderColor: {
@@ -72,7 +86,7 @@ export const notify = {
 
   // Sticky until close() is called — pair with .success/.error using the
   // same key to swap in place.
-  loading: (desc, { title = 'Working…', key } = {}) =>
+  loading: (desc, { title = 'Working', key } = {}) =>
     notification.open(make({
       title, desc, accent: 'load', key, duration: 0,
       icon: <LoadingOutlined spin style={{ color: '#06b6d4', fontSize: 20 }} />,
