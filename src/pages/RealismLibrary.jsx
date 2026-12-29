@@ -8,27 +8,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Modal } from "antd";
 import { notice } from "../lib/notice";
-import {
-  PlayCircleOutlined,
-  DownloadOutlined,
-  DeleteOutlined,
-  ReloadOutlined,
-  ThunderboltOutlined,
-  EyeOutlined,
-  FileSearchOutlined,
-  LockOutlined,
-  CloudUploadOutlined,
-  LoadingOutlined,
-} from "@ant-design/icons";
+import { CaretRightFilled, DeleteOutlined, DownloadOutlined, FileSearchOutlined, LockOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
-import ThinkOrb from "../components/loaders/ThinkOrb";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
-import EmptyState from "../components/redesign/studio/EmptyState";
 import { del } from "../api/request";
 import { pollBeside, watchJobEvents } from "../lib/jobWatcher";
-import { Button } from "../components/ui";
+import { Bone, Button } from "../components/ui";
+import StudioTheme, { useDialog } from "../components/aiVideo/StudioTheme";
+import { plainLog } from "../components/aiVideo/logText";
 import VideoLightbox from "../components/aiVideo/VideoLightbox";
 import saveVideo from "../components/aiVideo/saveVideo";
 import { Arrive, Roll } from "../components/redesign/motion";
@@ -47,7 +35,7 @@ function readHistory() {
 }
 
 const fmtBytes = (b) => {
-  if (!b && b !== 0) return "—";
+  if (!b && b !== 0) return "";
   if (b < 1024) return `${b} B`;
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
   if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
@@ -56,14 +44,19 @@ const fmtBytes = (b) => {
 const fmtDate = (iso) => {
   if (!iso) return "";
   try {
-    return new Date(iso).toLocaleString([], {
-      year: "numeric", month: "short", day: "numeric",
-      hour: "2-digit", minute: "2-digit",
-    });
+    return new Date(iso).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
   } catch { return iso; }
 };
 
+const GRID = "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3";
+const MODEL = { "wan-2.1-i2v": "Wan 2.1", "wan-2.2": "Wan 2.2", hunyuan: "Hunyuan", "ltx-video": "LTX" };
+
 export default function RealismLibrary() {
+  return <StudioTheme><Library /></StudioTheme>;
+}
+
+function Library() {
+  const dialog = useDialog();
   const navigate = useNavigate();
   const { isUnlocked, requireUnlock } = useVault();
   const [items, setItems]       = useState([]);
@@ -116,101 +109,67 @@ export default function RealismLibrary() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inFlight.length]);
 
-  const onDelete = async (item) => {
-    Modal.confirm({
+  const erase = async (item) => {
+    if (!(await requireUnlock())) return;
+    try {
+      await del(`/api/realism/${item.id}`);
+      notice.success("Deleted");
+      fetchList();
+    } catch (e) { notice.error(e.message || "Delete failed"); }
+  };
+
+  const onDelete = (item) => {
+    dialog.confirm({
       title: `Delete "${item.title}"?`,
-      content: "Removes the MP4 from the BE. Cannot be undone.",
+      content: "The film is deleted for good.",
       okText: "Delete",
       okButtonProps: { danger: true },
-      onOk: async () => {
-        const ok = await requireUnlock();
-        if (!ok) return;
-        try {
-          await del(`/api/realism/${item.id}`);
-          notice.success("Deleted");
-          fetchList();
-        } catch (e) { notice.error(e.message || "Delete failed"); }
-      },
+      // Not awaited: the question has to be gone before the Vault asks for its password.
+      onOk: () => { erase(item); },
     });
   };
 
   const total       = items.length;
-  const publicCount = items.filter((i) => !i.vault).length;
   const vaultCount  = items.filter((i) =>  i.vault).length;
 
   return (
-    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6 overflow-x-clip">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
-      <div className="relative z-10 max-w-6xl mx-auto">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="relative z-10 max-w-7xl mx-auto">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div>
-            <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
+            <h1 className="text-[clamp(2.75rem,6.2vw,5rem)] font-semibold leading-[0.98] tracking-tight text-ink-1">
               My <span className="serif-accent text-grad">renders</span>
             </h1>
-            <p className="mt-2 text-sm text-ink-2 flex items-center gap-3 flex-wrap">
-              <span><Roll value={total} /> on disk</span>
-              <span>·</span>
-              <span><Roll value={publicCount} /> public</span>
-              {isUnlocked ? (
-                <>
-                  <span>·</span>
-                  <span className="text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]"><Roll value={vaultCount} /> private (vault)</span>
-                </>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">
-                  <LockOutlined /> Private items hidden — unlock vault to see them
-                </span>
-              )}
-              {inFlight.length > 0 && (
-                <>
-                  <span>·</span>
-                  <span className="inline-flex items-center gap-1 text-accent">
-                    <LoadingOutlined spin /> {inFlight.length} rendering
-                  </span>
-                </>
-              )}
+            <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[17px] text-ink-2">
+              {total > 0 && <span><Roll value={total} /> {total === 1 ? "film" : "films"}{isUnlocked && vaultCount > 0 && <>, <Roll value={vaultCount} /> of them in the Vault</>}</span>}
+              {inFlight.length > 0 && <span className="text-accent">{inFlight.length} in the making</span>}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigate("/ai/video/realism")}
-              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-gray-950 text-sm font-semibold transition-colors"
-            >
-              <ThunderboltOutlined /> New render
-            </button>
-            <button
-              onClick={fetchList}
-              disabled={refreshing}
-              title="Refresh"
-              aria-label="Refresh"
-              className="inline-flex items-center justify-center h-11 w-11 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-sm"
-            >
-              <ReloadOutlined spin={refreshing} />
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!isUnlocked && <Button size="large" variant="subtle" icon={<LockOutlined />} onClick={() => requireUnlock()}>Show private ones</Button>}
+            <Button size="large" onClick={fetchList} loading={refreshing} icon={<ReloadOutlined />}>Refresh</Button>
+            <Button size="large" variant="primary" className="max-sm:order-first max-sm:w-full" icon={<PlusOutlined />} onClick={() => navigate("/ai/video/realism")}>New render</Button>
           </div>
         </header>
 
         {loading ? (
-          <div className="flex justify-center py-10">
-            <ThinkOrb state="searching" label="Loading library…" />
-          </div>
+          <div className={GRID} aria-label="Loading your renders">{Array.from({ length: 6 }, (_, i) => <Bone key={i} className="aspect-video w-full rounded-[22px]" />)}</div>
         ) : error ? (
-          <div className="mo-unfold rounded-2xl border border-line bg-surface-1/60 p-6 text-center">
-            <p className="text-sm font-semibold text-ink-1">Couldn’t load your renders</p>
-            <p className="mt-1 mb-4 text-sm text-ink-2">{error}</p>
-            <Button size="large" onClick={fetchList} loading={refreshing}>Try again</Button>
+          <div role="alert" className="mo-unfold rounded-[28px] bg-accent-rose/10 p-6 sm:p-8">
+            <p className="text-xl font-semibold text-ink-1">Your renders could not be loaded</p>
+            <p className="mt-2 mb-5 text-[17px] text-ink-1 break-words">{error}</p>
+            <Button size="large" variant="primary" onClick={fetchList} loading={refreshing}>Try again</Button>
           </div>
         ) : (items.length === 0 && inFlight.length === 0) ? (
-          <EmptyState
-            icon={<CloudUploadOutlined />}
-            title="No renders yet"
-            hint="Head to Realism, type a prompt, hit Generate — finished renders land here automatically."
-            example={'Try: "golden-hour portrait, shallow depth of field, 35mm"'}
-          />
+          <div className="vs-panel flex flex-col items-start gap-5 p-6 sm:p-10">
+            <p className="max-w-[30ch] text-2xl font-semibold leading-snug text-ink-1">Your first film will show up here by itself.</p>
+            <Button size="large" variant="primary" onClick={() => navigate("/ai/video/realism")}>Make one</Button>
+          </div>
         ) : (
           <Arrive how="photo" watch={[...inFlight.map((h) => h.jobId), ...items.map((i) => i.id)]}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className={GRID}>
             {inFlight.map((h) => (
               <PendingTile key={h.jobId} entry={h} onOpen={() => navigate(`/ai/video/realism/job/${h.jobId}`)} />
             ))}
@@ -234,94 +193,50 @@ export default function RealismLibrary() {
 }
 
 function PendingTile({ entry, onOpen }) {
+  const text = plainLog(entry.progressMessage) || (entry.status === "queued" ? "Waiting for its turn" : "The RTX 5090 is working");
   return (
-    <button
-      onClick={onOpen}
-      className="text-left rounded-2xl overflow-hidden ring-1 ring-accent/40 bg-accent/[0.04] hover:bg-accent/[0.07] transition-colors"
-    >
-      <div className="aspect-video bg-bg grid place-items-center">
-        <ThinkOrb state="shaping" size={64} label={entry.status || "rendering"} />
+    <button type="button" onClick={onOpen} className="vs-job block w-full self-start text-left">
+      <div data-theme="dark" className="vs-job-pic">
+        <div className="vs-job-wait" style={{ "--hue": "rgb(var(--accent-c))" }}>
+          <span className="text-lg font-semibold text-ink-1">{entry.status === "queued" ? "In line" : "Rendering"}</span>
+          <span className="mt-1 line-clamp-2 text-sm text-ink-1">{text}</span>
+        </div>
       </div>
-      <div className="px-3 py-2.5">
-        <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={entry.title}>{entry.title}</p>
-        <p className="text-[11px] text-accent/80 truncate font-mono" title={entry.progressMessage || "Worker is processing…"}>{entry.progressMessage || "Worker is processing…"}</p>
-      </div>
+      <p className="mt-3 line-clamp-2 text-[15px] font-medium leading-snug text-ink-1" title={entry.title}>{entry.title}</p>
     </button>
   );
 }
 
 function Tile({ item, onView, onLogs, onDelete }) {
   const videoRef = useRef(null);
+  const [ready, setReady] = useState(false);
   const fullUrl   = `${BE_URL}${item.url}`;
-  const posterUrl = `${BE_URL}${item.poster}`;
 
-  const onEnter = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    try { v.currentTime = 0; v.play().catch(() => {}); } catch {}
-  };
-  const onLeave = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    try { v.pause(); v.currentTime = 0; } catch {}
-  };
+  // #t: a file without a poster then shows a frame instead of black.
+  const onEnter = () => { videoRef.current?.play().catch(() => {}); };
+  const onLeave = () => { const v = videoRef.current; if (v) { v.pause(); v.currentTime = 0.1; } };
 
   return (
-    <div
-      data-mo-card
-      className={`group relative rounded-2xl overflow-hidden ring-1 transition-[box-shadow] ring-line hover:ring-line-strong`}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
-    >
-      <div className="aspect-video bg-bg relative">
-        <video ref={videoRef} src={fullUrl} poster={posterUrl} preload="metadata" muted loop playsInline className="w-full h-full object-cover" />
-        <div className="absolute inset-0 grid place-items-center pointer-events-none opacity-100 group-hover:opacity-0 transition-opacity bg-gradient-to-t from-black/50 via-black/10 to-transparent">
-          <PlayCircleOutlined className="text-4xl text-white/80" />
-        </div>
-        <button type="button" onClick={onView} aria-label={`Play ${item.title || "video"}`} className="absolute inset-0" />
-        {item.vault ? (
-          <div className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-fuchsia/20 ring-1 ring-accent-fuchsia/40 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] text-[10px] font-mono uppercase tracking-[0.18em]">
-            <LockOutlined className="text-[9px]" /> vault
-          </div>
-        ) : null}
-        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-bg/80 text-ink-1 text-[10px] font-mono">
-          {fmtBytes(item.bytes)}
-        </div>
-        {item.model && (
-          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-bg/80 text-ink-1 text-[10px] font-mono">
-            {item.model}
-          </div>
-        )}
+    <article data-mo-card className="vs-job group" onMouseEnter={onEnter} onMouseLeave={onLeave}>
+      <div data-theme="dark" className="vs-job-pic">
+        <video ref={videoRef} src={`${fullUrl}#t=0.1`} poster={item.poster ? `${BE_URL}${item.poster}` : undefined} preload="metadata" muted loop playsInline
+          onLoadedData={() => setReady(true)} className="h-full w-full object-cover" aria-hidden tabIndex={-1} />
+        {!ready && !item.poster && <Bone className="absolute inset-0 !rounded-none" />}
+        <button type="button" onClick={onView} aria-label={`Play ${item.title || "video"}`} className="absolute inset-0 grid place-items-center rounded-[22px] text-white">
+          <span aria-hidden className="grid h-14 w-14 place-items-center rounded-full bg-black/55 text-2xl transition-opacity duration-200 group-hover:opacity-0"><CaretRightFilled /></span>
+        </button>
+        {!!item.vault && <span className="pointer-events-none absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white" title="In the Vault"><LockOutlined /></span>}
       </div>
-
-      <div className="px-3 py-2.5 bg-bg/40 backdrop-blur-sm">
-        <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-ink-3 leading-snug flex-1 min-w-0">
-            {[item.resolution, item.steps ? `${item.steps} steps` : null, fmtDate(item.createdAt)].filter(Boolean).join(" · ")}
-          </p>
-          <div className="shrink-0 flex items-center gap-0.5">
-            {item.sourceJobId && (
-              <button onClick={(e) => { e.stopPropagation(); onLogs(); }} title="Job logs"
-                className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2">
-                <FileSearchOutlined className="text-[12px]" />
-              </button>
-            )}
-            <button onClick={(e) => { e.stopPropagation(); onView(); }} title="View"
-              className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2">
-              <EyeOutlined className="text-[12px]" />
-            </button>
-            <button onClick={() => saveVideo(fullUrl, `${item.title || item.id}.mp4`).catch((e) => notice.error(e.message))} title="Download"
-              className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2">
-              <DownloadOutlined className="text-[12px]" />
-            </button>
-            <button onClick={(e) => { e.stopPropagation(); onDelete(); }} title="Delete"
-              className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-ink-1 hover:bg-accent-rose/20">
-              <DeleteOutlined className="text-[12px]" />
-            </button>
-          </div>
+      <p className="mt-3 line-clamp-2 text-[15px] font-medium leading-snug text-ink-1" title={item.title}>{item.title}</p>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-sm text-ink-2">{[fmtDate(item.createdAt), MODEL[item.model] || item.model, item.resolution, fmtBytes(item.bytes)].filter(Boolean).join(", ")}</p>
+        <div className="-mr-3 flex shrink-0">
+          {item.sourceJobId && <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={onLogs} title="Job page" aria-label="Job page" icon={<FileSearchOutlined />} />}
+          <Button size="large" variant="subtle" className="!w-11 !px-0" title="Save MP4" aria-label="Save MP4" icon={<DownloadOutlined />}
+            onClick={() => saveVideo(fullUrl, `${item.title || item.id}.mp4`).catch((e) => notice.error(e.message))} />
+          <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={onDelete} title="Delete" aria-label="Delete" icon={<DeleteOutlined />} />
         </div>
       </div>
-    </div>
+    </article>
   );
 }
