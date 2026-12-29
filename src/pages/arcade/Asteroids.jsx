@@ -541,7 +541,7 @@ export default function Asteroids() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H, 78)} />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H)} />
     </GameShell>
   )
 }

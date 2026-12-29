@@ -652,7 +652,7 @@ export default function Breakout() {
       ]}
       subtitle="Twenty layouts, six power-ups. Catch capsules to unlock lasers, split the ball, or widen the paddle."
     >
-      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H, 78)} />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H)} />
     </GameShell>
   )
 }

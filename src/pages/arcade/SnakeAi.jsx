@@ -297,7 +297,7 @@ export default function SnakeAi() {
       const totalH = Math.max(heroSize + 130, 8 + rows * (size + gap) + 56)
       canvas.width = totalW * dpr
       canvas.height = totalH * dpr
-      Object.assign(canvas.style, fitBoard(totalW, totalH, 85))
+      Object.assign(canvas.style, fitBoard(totalW, totalH))
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)

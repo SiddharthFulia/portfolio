@@ -587,7 +587,7 @@ export default function MissileCommand() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="bg-bg cursor-crosshair" style={fitBoard(W, H, 78)} />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg cursor-crosshair" style={fitBoard(W, H)} />
     </GameShell>
   )
 }

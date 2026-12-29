@@ -499,7 +499,7 @@ export default function ChineseCheckers() {
       >
         <svg
           viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
-          style={fitBoard(VIEW.w, VIEW.h, 76)}
+          style={fitBoard(VIEW.w, VIEW.h)}
           className="cc-board touch-manipulation"
           onClick={onBoardClick}
           role="group"
