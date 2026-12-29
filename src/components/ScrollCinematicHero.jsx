@@ -117,7 +117,7 @@ export default function ScrollCinematicHero({
   }, [])
 
   useFilm({
-    mode, progressRef,
+    mode, lenis, progressRef,
     refs: {
       track: trackRef, stage: stageRef, dock: dockRef, run: runRef, canvas: canvasRef,
       liquid: liquidRef, title: titleRef, sign: signRef, shades: shadesRef,

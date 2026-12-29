@@ -38,7 +38,7 @@ const show = (el, opacity) => { el.style.opacity = opacity; el.style.visibility 
 const ramp = (v, a, b) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 
 // refs: track, stage, dock, run, canvas, liquid, title, sign, shades (list)
-export default function useFilm({ mode, refs, progressRef }) {
+export default function useFilm({ mode, refs, progressRef, lenis }) {
   const framesRef = useRef([])
   const drawRef = useRef(() => {})
   const updateRef = useRef(() => {})
@@ -144,6 +144,10 @@ export default function useFilm({ mode, refs, progressRef }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
+
+  // Lenis moves the page inside its own frame; the scroll event for that comes
+  // a frame later. Following Lenis directly keeps the film and the page in step.
+  useEffect(() => lenis?.on('scroll', () => updateRef.current()), [lenis])
 
   // ── Frame loader ────────────────────────────────────────────────
   useEffect(() => {

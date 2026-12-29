@@ -16,8 +16,7 @@
 // routes also get  html[data-route-kind="app"]  so tokens.css can drop the
 // film grain overlay (it sits over canvases and muddies them).
 //
-// "/" (homepage) is ALSO native: ScrollCinematicHero is scroll-driven and its
-// feel must stay exactly as shipped — Lenis inertia would retime it.
+// "/" (homepage) is smooth like the rest: its film follows the scroll position.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Lenis from "lenis";
@@ -42,7 +41,6 @@ export default function SmoothScroll({ children }) {
   const { pathname } = useLocation();
 
   const appRoute = isAppRoute(pathname);
-  const nativeScroll = appRoute || pathname === "/";
 
   // Flag app-like routes on <html> so global CSS (film grain) can back off.
   useEffect(() => {
@@ -54,7 +52,7 @@ export default function SmoothScroll({ children }) {
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || nativeScroll) return; // native scroll — no Lenis instance
+    if (reduce || appRoute) return; // native scroll — no Lenis instance
 
     const instance = new Lenis({
       duration: 1.0,
@@ -75,7 +73,7 @@ export default function SmoothScroll({ children }) {
       instance.destroy();
       setLenis(null);
     };
-  }, [nativeScroll]);
+  }, [appRoute]);
 
   // Reset to top on every navigation — useLayoutEffect so the jump
   // happens BEFORE the new page paints (useEffect runs post-paint and
