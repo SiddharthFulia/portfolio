@@ -513,7 +513,7 @@ export default function HandTracking() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-bg pb-24 page-top text-ink-1">
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--cat-eng)']} />
-      <div className="relative mx-auto max-w-container px-5 sm:px-6">
+      <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         <header>
           <SplitHeading as="h1" animateOnMount text="Track hands, *draw with a pinch*"
             className="text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />

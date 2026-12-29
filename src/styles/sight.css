@@ -10,6 +10,9 @@
 }
 [data-theme="light"] .sight-card { box-shadow: 0 24px 50px -40px rgb(20 18 24 / 0.35); }
 
+/* antd sets its own system font on buttons and fields. */
+.sight-font .ant-btn, .sight-font .ant-input { font-family: "Work Sans", system-ui, sans-serif; }
+
 /* The picture itself is always dark at its edges, in both themes. */
 .sight-stage {
   position: relative;
