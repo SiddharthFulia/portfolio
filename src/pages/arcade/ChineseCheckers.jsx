@@ -22,19 +22,20 @@
 // with higher difficulties simulating a shallow 2-ply look-ahead.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Race all 10 of your pieces from your starting triangle to the opposite triangle across the board. First side to fill their target triangle wins.' },
-  { heading: 'Board', body: '121 nodes arranged as a six-pointed star. In a 2-player game, only opposite triangles are used — human at the bottom, AI at the top. The central hexagon is neutral territory both sides must traverse.' },
+  { heading: 'Board', body: '121 holes arranged as a six-pointed star. Only two opposite triangles are used: you start at the bottom, the AI at the top. The hexagon in the middle belongs to nobody.' },
   { heading: 'Movement', body: 'Two move types:\n• Step: slide one piece to an adjacent empty node.\n• Jump: hop over an adjacent piece (either colour) to the empty node directly beyond, in a straight line. Jumps chain — after landing, you may keep jumping until you decide to stop or no more jumps are legal.\nA turn is a single step OR a single jump chain — not both.' },
   { heading: 'No back-out rule', body: 'Once a piece has fully entered the target triangle, it cannot leave. This prevents "shuttling" pieces to block the opponent forever.' },
   { heading: 'AI strategy', body: 'Greedy BFS — for each piece the AI enumerates every reachable node in a single move (adjacent + all jump-chain destinations). Each move is scored by distance-closer-to-target + bonus for jumps + penalty for backing out of goal. Higher lookahead ply searches the opponent\'s best response.' },
-  { heading: 'Difficulty', body: 'Easy uses 1-ply greedy (fast, sometimes short-sighted). Medium uses 2-ply. Hard weighs twice as many candidate moves and prefers long jump chains. Custom exposes AI lookahead, jump-chain style and a hex colour mode that tints the nodes in four tones: jumps always land on the same tone they started from.' },
+  { heading: 'Difficulty', body: 'Easy uses 1-ply greedy (fast, sometimes short-sighted). Medium also looks at your best answer to each of its moves. Hard weighs twice as many moves and prefers long jump chains, and the holes are tinted in four tones: jumps always land on the same tone they started from. Custom exposes AI lookahead, jump-chain style and the tints.' },
 ]
 
 const DIFFICULTIES = {
@@ -302,6 +303,16 @@ function pickAiMove(state, side, depth, longChains) {
 }
 
 // ── Rendering ────────────────────────────────────────────────
+// The board is a star around the six tips, 264 units from the middle. VIEW is
+// that star plus a thin margin, so every hole is inside the picture.
+const STAR_R = 306
+const STAR = Array.from({ length: 12 }, (_, i) => {
+  const r = i % 2 ? STAR_R / Math.sqrt(3) : STAR_R
+  const a = (i * 30 - 90) * Math.PI / 180
+  return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`
+}).join(' ')
+const VIEW = { x: -271, y: -312, w: 542, h: 624 }
+const HIT_R = 19 // half the distance between two holes: the largest circles that never overlap
 // Hops move two nodes at a time, so a piece can only ever jump between nodes
 // of the same tint.
 const HEX_TINTS = ['rgba(251,191,36,0.4)', 'rgba(52,211,153,0.4)', 'rgba(167,139,250,0.45)', 'rgba(148,163,184,0.45)']
@@ -321,6 +332,7 @@ export default function ChineseCheckers() {
   const [aiThinking, setAiThinking] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
   const [vsAI, setVsAI] = useState(true)
+  const still = useReducedMotion()
   const sfxRef = useRef(getSfx())
 
   // Compute reachable set for the currently selected piece.
@@ -422,7 +434,8 @@ export default function ChineseCheckers() {
         </div>
       }
       controls={[
-        { key: 'Click', label: 'Select piece, click empty node or jump target' },
+        { key: 'Click', label: 'Pick a piece, then where it goes' },
+        { key: 'Tab / Enter', label: 'The same by keyboard' },
         { key: 'R',     label: 'Restart' },
       ]}
       rules={RULES}
@@ -462,23 +475,30 @@ export default function ChineseCheckers() {
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
           <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
-            Move one step to an empty adjacent node, or jump chains over any pieces. First side to fill the opposite triangle wins. AI uses BFS-based jump-chain enumeration + centroid-progress scoring, with an optional 2-ply look-ahead on Hard / Master.
+            Move one step to an empty hole next to you, or jump over any piece, as often as you can in one turn. First side to fill the opposite triangle wins. From Medium on, the AI also weighs your best answer to each of its moves.
           </p>
         </div>
       }
     >
       <div
-        className="relative w-full flex items-center justify-center py-6 select-none"
+        className="relative w-full flex items-center justify-center p-2 sm:p-5 select-none"
         style={{
           background: 'radial-gradient(ellipse at 50% 30%, rgba(139,69,19,0.15), transparent 60%), linear-gradient(180deg, #170a03 0%, #080402 100%)',
           minHeight: 400,
         }}
       >
         <svg
-          viewBox="-220 -220 440 440"
-          style={{ width: 'min(100%, 500px)', maxWidth: '100%', height: 'auto' }}
-          className="touch-manipulation"
+          viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
+          style={fitBoard(VIEW.w, VIEW.h, 76)}
+          className="cc-board touch-manipulation"
+          role="group"
+          aria-label="Star board"
         >
+          <style>{`
+            .cc-board [role=button]:focus { outline: none; }
+            .cc-board .cc-focus { opacity: 0; }
+            .cc-board [role=button]:focus-visible .cc-focus { opacity: 1; }
+          `}</style>
           <defs>
             <radialGradient id="ccHuman" cx="0.4" cy="0.35" r="0.7">
               <stop offset="0%" stopColor="#bfdbfe" />
@@ -490,14 +510,20 @@ export default function ChineseCheckers() {
               <stop offset="45%" stopColor="#f43f5e" />
               <stop offset="100%" stopColor="#7f1d1d" />
             </radialGradient>
+            <linearGradient id="ccWood" x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0%" stopColor="#4a2a12" />
+              <stop offset="55%" stopColor="#33190a" />
+              <stop offset="100%" stopColor="#1f0e05" />
+            </linearGradient>
             <filter id="ccGlow">
               <feGaussianBlur stdDeviation="2" result="b" />
               <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
             </filter>
           </defs>
 
-          {/* Star board rim polygon (approx) */}
-          <circle cx="0" cy="0" r="205" fill="rgba(30, 15, 5, 0.5)" stroke="rgba(255, 235, 200, 0.25)" strokeWidth="2" />
+          {/* The wooden star, with a lighter inner edge */}
+          <polygon points={STAR} fill="url(#ccWood)" stroke="rgba(255, 214, 160, 0.4)" strokeWidth="3" strokeLinejoin="round" />
+          <polygon points={STAR} transform="scale(0.968)" fill="none" stroke="rgba(255, 214, 160, 0.12)" strokeWidth="1.5" strokeLinejoin="round" />
 
           {/* Adjacency lines (subtle) */}
           {BOARD.nodes.map((n, i) => (
@@ -523,19 +549,26 @@ export default function ChineseCheckers() {
             const isReachable = reachableMap.has(i)
             const isLast = state.lastMove?.from === i || state.lastMove?.to === i
             const inHome = BOARD.topTriangle.includes(i) || BOARD.bottomTriangle.includes(i)
+            const usable = !state.winner && !aiThinking && (v === (vsAI ? HUMAN : state.turn) || isReachable)
+            const label = v === EMPTY ? `Hole ${i + 1}${isReachable ? (reachableMap.get(i).isJump ? ', jump here' : ', step here') : ''}` : `${v === HUMAN ? 'Blue' : 'Red'} piece ${i + 1}${isSelected ? ', picked' : ''}`
             return (
               <g
                 key={i}
                 onClick={() => handleNodeClick(i)}
-                style={{ cursor: (v === HUMAN || isReachable) ? 'pointer' : 'default' }}
+                onKeyDown={usable ? (e) => { if (e.key === 'Enter') { e.preventDefault(); handleNodeClick(i) } } : undefined}
+                role={usable ? 'button' : undefined}
+                tabIndex={usable ? 0 : undefined}
+                aria-label={usable ? label : undefined}
+                style={{ cursor: usable ? 'pointer' : 'default' }}
               >
-                <circle cx={n.screenX} cy={n.screenY} r="11" fill="transparent" />
+                <circle cx={n.screenX} cy={n.screenY} r={HIT_R} fill="transparent" />
+                <circle className="cc-focus" cx={n.screenX} cy={n.screenY} r="15" fill="none" stroke="#fbbf24" strokeWidth="2.5" />
                 {/* Base hole */}
                 <circle
                   cx={n.screenX} cy={n.screenY}
-                  r="6.5"
+                  r="8"
                   fill={inHome
-                    ? (BOARD.topTriangle.includes(i) ? 'rgba(244, 63, 94, 0.15)' : 'rgba(59, 130, 246, 0.15)')
+                    ? (BOARD.topTriangle.includes(i) ? 'rgba(244, 63, 94, 0.28)' : 'rgba(59, 130, 246, 0.28)')
                     : shellCfg.hexColorMode ? HEX_TINTS[((n.x & 1) << 1) | (n.y & 1)] : 'rgba(0,0,0,0.35)'}
                   stroke="rgba(255,230,200,0.25)"
                   strokeWidth="1"
@@ -545,7 +578,7 @@ export default function ChineseCheckers() {
                   <>
                     <circle
                       cx={n.screenX} cy={n.screenY}
-                      r="9"
+                      r="12.5"
                       fill={v === HUMAN ? 'url(#ccHuman)' : 'url(#ccAI)'}
                       stroke={isSelected ? '#fbbf24' : isLast ? '#fbbf24' : 'transparent'}
                       strokeWidth={isSelected ? 2 : isLast ? 1.5 : 0}
@@ -553,8 +586,8 @@ export default function ChineseCheckers() {
                       style={{ filter: isSelected ? 'drop-shadow(0 0 3px #fbbf24)' : 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))' }}
                     />
                     <circle
-                      cx={n.screenX - 2.5} cy={n.screenY - 2.5}
-                      r="2"
+                      cx={n.screenX - 3.8} cy={n.screenY - 4}
+                      r="2.6"
                       fill="white" opacity="0.4"
                     />
                   </>
@@ -563,13 +596,13 @@ export default function ChineseCheckers() {
                 {isReachable && (
                   <motion.circle
                     cx={n.screenX} cy={n.screenY}
-                    r="10"
+                    r="13"
                     fill="none"
                     stroke={reachableMap.get(i)?.isJump ? '#a78bfa' : '#34d399'}
-                    strokeWidth="1.5"
-                    initial={{ opacity: 0.4, r: 8 }}
-                    animate={{ opacity: [0.4, 1, 0.4], r: [8, 11, 8] }}
-                    transition={{ duration: 1.2, repeat: Infinity }}
+                    strokeWidth="2"
+                    initial={false}
+                    animate={still ? { opacity: 1, r: 13 } : { opacity: [0.4, 1, 0.4], r: [10, 14, 10] }}
+                    transition={still ? { duration: 0 } : { duration: 1.2, repeat: Infinity }}
                   />
                 )}
               </g>
