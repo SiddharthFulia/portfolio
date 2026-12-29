@@ -28,27 +28,33 @@ export async function geminiVision(image, prompt, options = {}) {
   }
 }
 
-export async function generateImage(prompt, options = {}) {
+// The hosted picture models. A failure comes with its `kind`: busy, refused,
+// allowance, unknown, lost (no answer), or key, model and none, when the model
+// is out. The server words it for visitors; an answer without a kind is not
+// from the picture tools and says nothing they can use.
+const picture = async (endpoint, body) => {
   try {
-    const data = await post(
-      ENDPOINTS.GENERATE_IMAGE,
-      { prompt, model: options.model, provider: options.provider || 'cloudflare' },
-      { timeout: 60000 }
-    );
+    const data = await post(endpoint, body, { timeout: 60000 });
     return { data: data?.data || data, error: null };
   } catch (err) {
-    return { data: null, error: err.message };
+    const kind = err.data?.kind;
+    if (kind || err.status === 400) return { data: null, error: err.message, kind: kind || 'unknown' };
+    return err.status
+      ? { data: null, error: 'No picture came back. Wait a moment, then try again.', kind: 'unknown' }
+      : { data: null, error: 'No answer came back. Check your connection, then try again.', kind: 'lost' };
   }
-}
+};
 
-export async function editImage(image, prompt, options = {}) {
+export const generateImage = (prompt, { provider = 'cloudflare' } = {}) => picture(ENDPOINTS.GENERATE_IMAGE, { prompt, provider });
+
+/** The model takes a photo of up to 512 px. */
+export const editImage = (image, prompt) => picture(ENDPOINTS.IMAGE_EDIT, { image, prompt });
+
+/** Which of the two work right now; read it with hooks/useImageTools.js. */
+export async function getImageTools() {
   try {
-    const data = await post(
-      ENDPOINTS.IMAGE_EDIT,
-      { image, prompt, strength: options.strength, steps: options.steps },
-      { timeout: 60000 }
-    );
-    return { data: data?.data || data, error: null };
+    const data = await get(ENDPOINTS.IMAGE_TOOLS, {}, { timeout: 10000 });
+    return { data: data?.data, error: null };
   } catch (err) {
     return { data: null, error: err.message };
   }

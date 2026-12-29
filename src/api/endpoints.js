@@ -5,6 +5,7 @@ export const ENDPOINTS = {
   PROMPT_COACH: '/api/ai/prompt-coach',
   GENERATE_IMAGE: '/api/generate-image',
   IMAGE_EDIT: '/api/image-edit',
+  IMAGE_TOOLS: '/api/image-tools',
   TTS: '/api/tts',
   SUMMARIZE: '/api/summarize',
 
