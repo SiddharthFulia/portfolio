@@ -20,21 +20,14 @@ import { SearchOutlined, ReloadOutlined, DownloadOutlined, PlayCircleOutlined } 
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const API = 'https://www.themealdb.com/api/json/v1/1'
 
 // Categories are stable — hard-code the featured 8 rather than round-trip.
-const CATEGORIES = [
-  { id: 'Beef',      icon: '🥩' },
-  { id: 'Chicken',   icon: '🍗' },
-  { id: 'Dessert',   icon: '🍰' },
-  { id: 'Pasta',     icon: '🍝' },
-  { id: 'Seafood',   icon: '🦞' },
-  { id: 'Vegetarian',icon: '🥗' },
-  { id: 'Breakfast', icon: '🍳' },
-  { id: 'Pork',      icon: '🥓' },
-]
+const CATEGORIES = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian', 'Breakfast', 'Pork']
+  .map((name) => ({ key: name, label: name }))
 
 const FoodGallery = () => {
   const [meals, setMeals] = useState([])
@@ -188,22 +181,7 @@ const FoodGallery = () => {
         Search across every recipe in the database, or shuffle for 8 random dishes.
       </p>
 
-      {/* Category chips */}
-      <div className="flex flex-wrap gap-2">
-        {CATEGORIES.map(c => (
-          <button
-            key={c.id}
-            onClick={() => pickCategory(c.id)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
-              category === c.id && !search
-                ? 'bg-amber-500/15 border-amber-500/50 text-accent'
-                : 'bg-ink-1/[0.02] border-line text-ink-2 hover:border-white/25 hover:text-ink-1'
-            }`}
-          >
-            <span className="mr-1">{c.icon}</span>{c.id}
-          </button>
-        ))}
-      </div>
+      <CategoryRail label="Kind of dish" options={CATEGORIES} value={search ? null : category} onChange={pickCategory} />
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">{meals.length} recipes</span>
