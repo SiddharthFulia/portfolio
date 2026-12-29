@@ -19,13 +19,16 @@
 // and the worker uses it as the first frame.
 
 import { useEffect, useRef, useState } from 'react'
-import { Modal, Progress } from 'antd'
+import { Modal } from 'antd'
 import { notice } from '../../lib/notice'
-import { DownloadOutlined } from '@ant-design/icons'
-import { Button, WorkerPulse } from '../ui'
+import { DownOutlined, UpOutlined, VideoCameraOutlined } from '@ant-design/icons'
+import { Button, WorkerPulse, WorkerWait } from '../ui'
 import { useWorkerBusy } from '../../hooks/useWorkerStatus'
 import { workerForProvider } from '../../lib/workerStatus'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
+import { Film } from '../aiVideo/JobParts'
+import { plainLog } from '../aiVideo/logText'
+import '../../styles/cinema.css'
 import {
   generateVideo, getJobStatus, uploadSourceImage,
   combineCreate, combineStatus, combineFileUrl,
@@ -39,15 +42,18 @@ const FRAME_EXTRACT_TIMEOUT_MS = 30_000
 
 // Phases for the top-level renderer status pill.
 const PHASES = {
-  idle:       { label: 'Idle',                tone: 'text-fg-muted' },
-  rendering:  { label: 'Rendering shot',      tone: 'text-accent' },
-  extracting: { label: 'Extracting frame',    tone: 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' },
-  uploading:  { label: 'Uploading frame',     tone: 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' },
-  combining:  { label: 'Combining',           tone: 'text-accent' },
-  done:       { label: 'Done',                tone: 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' },
-  failed:     { label: 'Failed',              tone: 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' },
-  cancelled:  { label: 'Cancelled',           tone: 'text-fg-muted' },
+  idle:       'Ready when you are',
+  rendering:  'Rendering shot',
+  extracting: 'Taking the last frame of shot',
+  uploading:  'Passing on the frame of shot',
+  combining:  'Joining the shots',
+  done:       'The film is made',
+  failed:     'A shot stopped',
+  cancelled:  'Nothing is running',
 }
+const RUN = ['Being made', 'now']
+const HEADS = { idle: ['Ready to', 'render'], rendering: RUN, extracting: RUN, uploading: RUN, combining: ['Almost', 'done'], done: ['It is', 'ready'], failed: ['That did not', 'work'], cancelled: ['You', 'stopped it'] }
+const SHOT = { pending: 'Not started', queued: 'In line', processing: 'Being made', completed: 'Done', failed: 'Failed' }
 
 // One row per shot. `status` matches the worker's job status verbs so
 // we can pretty-print without a translation table.
@@ -334,7 +340,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       let changed = false
       const next = new Set(prev)
       shots.forEach((shotRow, idx) => {
-        const live = shotRow.status === 'queued' || shotRow.status === 'processing'
+        const live = shotRow.reported && (shotRow.status === 'queued' || shotRow.status === 'processing')
         if (live && !next.has(idx)) { next.add(idx); changed = true }
       })
       return changed ? next : prev
@@ -394,7 +400,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
   async function startRender({ resume = false } = {}) {
     if (!shotPrompts.length) return
     if (phase === 'rendering' || phase === 'extracting' || phase === 'uploading' || phase === 'combining') {
-      notice.warning('Already running — Cancel first if you want to restart')
+      notice.warning('It is running. Cancel first to start again.')
       return
     }
 
@@ -420,7 +426,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       const { error: resumeError } = await patchCinemaRender(renderId, {
         status: 'rendering', phase: 'rendering', error: null,
       })
-      if (resumeError) notice.error(`Resume PATCH failed: ${resumeError}`)
+      if (resumeError) notice.error(`It could not go on: ${resumeError}`)
 
       if (hasAnyCompleted) {
         setPhase('rendering')
@@ -436,17 +442,17 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
             setPhase('failed')
             persist({ status: 'failed', phase: 'failed', error: msg })
           } else {
-            notice.success(`Resuming from shot ${(body?.data?.resumedFromShotIndex ?? 0) + 1}…`)
+            notice.success(`Going on from shot ${(body?.data?.resumedFromShotIndex ?? 0) + 1}`)
           }
         } catch (e) {
-          notice.error(`Resume request failed: ${e.message || e}`)
+          notice.error(`It could not go on: ${e.message || e}`)
         }
         return
       }
 
       // No shot ever completed — re-submit shot 0 from scratch.
       // Same FE-driven path as the initial "Render all shots" click.
-      notice.info('Nothing has completed yet — restarting from shot 1.')
+      notice.info('No shot was finished, so it starts again with shot 1.')
       // doSubmitShot0 is defined below; we hoist by running it after
       // the closure is set up. Set phase first so user sees progress.
       setPhase('rendering')
@@ -512,7 +518,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       const nextJobIds = [...shots.map(s => s.videoId || s.jobId)]
       nextJobIds[0] = data.jobId
       persist({ shotJobIds: nextJobIds })
-      notice.success('Shot 1 queued — BE chain takes over from here')
+      notice.success('Shot 1 is in line. The others follow by themselves.')
     }
 
     if (renderId) {
@@ -789,235 +795,122 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
 
   if (!shotPrompts.length) return null
 
-  const phaseMeta = PHASES[phase] || PHASES.idle
+  const [head, accent] = HEADS[phase] || HEADS.idle
   const isRunning = phase === 'rendering' || phase === 'extracting' || phase === 'uploading' || phase === 'combining'
+  // Resume from currentShotIndex when there's already work done on this
+  // render (refresh case). A fresh render starts from 0.
+  const hasProgress = currentShotIndex > 0 || shots.some(s => s.videoId) || phase === 'failed' || phase === 'cancelled'
+  // A finished render whose job is no longer known: the shot was made.
+  const stateOf = (shot) => (phase === 'done' && !shot.reported ? 'completed' : shot.status)
+  const shotsDone = shots.filter(s => stateOf(s) === 'completed').length
+  // The row keeps a path of the API; as a link it has to name the API's own
+  // address, or the browser asks this site for it and lands on the home page.
+  const film = phase !== 'done' ? null
+    : combineJobId ? combineFileUrl(combineJobId)
+    : finalDownloadHref ? (finalDownloadHref.startsWith('http') ? finalDownloadHref : `${import.meta.env.VITE_BE_URL || ''}${finalDownloadHref}`)
+    : null
+  const joining = phase === 'combining'
 
   return (
-    <section className="luxe-card p-5 sm:p-6 mb-6 border-amber-500/30">
-      {/* Header — title + global status + start/cancel */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Render</p>
-          <h3 className="mt-1 text-lg font-bold text-fg-primary tabular-nums">
-            {shotPrompts.length} shots · {projectDuration}s each · {projectAspect} · {projectResolution}
-          </h3>
-          <p className="mt-1 text-xs text-fg-muted">
-            Sequential chain — last frame of each shot becomes the first frame of the next.
-          </p>
-          {worker && phase !== 'done' && (
-            <WorkerPulse source={worker} className="wp-wrap mt-2" labels={isRunning ? { offline: "5090 offline. The next shot starts when it's back." } : undefined} />
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <span className={`text-[11px] font-mono uppercase tracking-wider ${phaseMeta.tone}`}>
-            {phaseMeta.label}{isRunning && currentShotIndex >= 0 ? <> <Roll quiet value={`${currentShotIndex + 1}/${shotPrompts.length}`} /></> : ''}
-          </span>
-          {!isRunning && phase !== 'done' && (
-            <Button variant="primary"
-              onClick={() => {
-                // Resume from currentShotIndex when there's already
-                // work done on this render (refresh case). Fresh render
-                // starts from 0.
-                const hasProgress = currentShotIndex > 0
-                  || shots.some(s => s.videoId)
-                  || phase === 'failed' || phase === 'cancelled'
-                startRender({ resume: hasProgress })
-              }}>
-              {phase === 'failed' || phase === 'cancelled'
-                ? `Resume from shot ${(currentShotIndex || 0) + 1}`
-                : (currentShotIndex > 0 || shots.some(s => s.videoId)
-                    ? `Resume from shot ${(currentShotIndex || 0) + 1}`
-                    : 'Render all shots')}
-            </Button>
-          )}
-          {isRunning && (
-            <Button variant="danger" onClick={cancelPipeline}>
-              Cancel
-            </Button>
-          )}
-        </div>
-      </div>
+    <>
+      <header className="mb-8">
+        <h1 key={phase === 'extracting' || phase === 'uploading' ? 'rendering' : phase} className="mo-rise text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold leading-none tracking-tight text-ink-1">
+          {head} <span className="serif-accent text-grad">{accent}</span>
+        </h1>
+        {project.masterPrompt && <p className="mt-4 max-w-[68ch] text-[17px] leading-relaxed text-ink-2">{project.masterPrompt}</p>}
+      </header>
 
-      {pipelineError && !isRunning && phase !== 'done' && (
-        <p className="mb-3 text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] break-words">{pipelineError}</p>
-      )}
-
-      {/* Per-shot rows — accordion. Header (shot # / status / prompt /
-          inline preview) is always visible. The agentic log tree mounts
-          only when the card is expanded so completed shots don't show
-          "Setup / Generate / Post-process · pending" when their logs
-          have already expired in the BE. In-flight shots auto-expand
-          via the effect above so the running shot's logs are visible
-          without a click. */}
-      <Arrive how="right">
-      <ol className="mo-chain space-y-2">
-        {shots.map((shotRow, shotIndex) => {
-          const expanded = expandedShots.has(shotIndex)
-          // "pending" reads as ambiguous to the user — they wanted
-          // "queued" everywhere a shot hasn't started yet. The
-          // underlying state machine keeps `pending` for code clarity;
-          // we just relabel at display time.
-          const displayStatus =
-            shotRow.status === 'pending'    ? 'queued'
-            : shotRow.status === 'queued'     ? 'queued'
-            : shotRow.status === 'processing' ? 'processing'
-            : shotRow.status
-          const headerStatusTone =
-            shotRow.status === 'completed' ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-            : shotRow.status === 'failed' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
-            : shotRow.status === 'processing' ? 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] animate-pulse'
-            : shotRow.status === 'queued' || shotRow.status === 'pending' ? 'text-accent'
-            : 'text-fg-muted'
-          return (
-            <li key={shotIndex} className="luxe-card p-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => toggleShot(shotIndex)}
-                  className="min-w-0 flex-1 basis-60 text-left"
-                  aria-expanded={expanded}>
-                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    <span className="text-[11px] font-mono text-accent font-bold tabular-nums">
-                      SHOT {String(shotIndex + 1).padStart(2, '0')}
-                    </span>
-                    <span key={displayStatus} className={`mo-pop text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                      shotRow.status === 'completed' ? 'bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-emerald-500/40'
-                      : shotRow.status === 'failed' ? 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-rose-500/40'
-                      : shotRow.status === 'processing' ? 'bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-cyan-500/40'
-                      : shotRow.status === 'queued' || shotRow.status === 'pending' ? 'bg-amber-500/15 text-accent border border-amber-500/40'
-                      : 'bg-gray-500/15 text-ink-2 border border-gray-500/40'
-                    }`}>
-                      {displayStatus}
-                    </span>
-                    {shotRow.sourceImageUrl && (
-                      <span className="mo-from-right text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
-                        ← from shot {shotIndex} tail frame
-                      </span>
-                    )}
-                    {/* Collapse / expand chip — was a faint grey arrow,
-                        now a proper outlined chip with bold copy + tone
-                        switch between collapsed and expanded states.
-                        Mobile users were missing the click target. */}
-                    <span className={`ml-auto inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border transition-colors ${
-                      expanded
-                        ? 'border-cyan-400/60 bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
-                        : 'border-line bg-surface-elevated text-fg-secondary hover:border-amber-400/50 hover:text-accent'
-                    }`}>
-                      {expanded ? <>▾ Collapse logs</> : <>▸ Show live logs</>}
-                    </span>
-                  </div>
-                  <p className="text-[12px] text-ink-2 font-mono leading-relaxed">
-                    {shotRow.prompt}
-                  </p>
-                  {/* Progress bar removed per user request — the live
-                      log tree already shows sampler step / VAE decode
-                      progress more clearly than a percent bar. */}
-                  {shotRow.error && (
-                    <p className="mt-2 text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] break-words">{shotRow.error}</p>
-                  )}
-                </button>
-                {shotRow.videoUrl && (
-                  <Result on={shotRow.videoUrl} how="letterbox">
-                  <video
-                    src={shotRow.videoUrl.startsWith('http') ? shotRow.videoUrl : `${import.meta.env.VITE_BE_URL || ''}${shotRow.videoUrl}`}
-                    muted playsInline preload="metadata" controls
-                    className="w-full sm:w-40 aspect-video rounded-md border border-line"
-                  />
-                  </Result>
-                )}
-              </div>
-
-              {/* Log tree mounts only when expanded — saves polling
-                  cycles on completed shots that the user isn't looking
-                  at, and avoids the "Setup pending" boilerplate on
-                  shots whose logs have already aged out. */}
-              {expanded && shotRow.jobId && (
-                <div className="mo-unfold mt-2">
-                  <JobLogsAgentPlan
-                    lane="video"
-                    jobId={shotRow.jobId}
-                    status={shotRow.status}
-                    error={shotRow.error}
-                  />
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-      </Arrive>
-
-      {/* Combine row */}
-      {(phase === 'combining' || phase === 'done' || combineJobId) && (
-        <div className="mo-rise mt-4 pt-4 border-t border-line">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
+      {film ? (
+        <Film url={film} name={`cinema-${renderId}.mp4`}
+          facts={[['Shots', shotPrompts.length], ['Length', `${shotPrompts.length * projectDuration} seconds`], ['Shape', projectAspect], ['Resolution', projectResolution]]} />
+      ) : (
+        <section data-theme="dark" className="job-stage">
+          <div className="relative mx-auto w-full max-w-xl space-y-6 text-center text-ink-1">
+            {isRunning && worker && !joining && <WorkerWait size="lg" source={worker} working={shots.some(s => s.status === 'processing')} sign={shots.map(s => `${s.status}${s.progressPercent}`).join()} />}
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Final combine</p>
-              <h4 className="mt-1 text-sm font-semibold text-fg-primary tabular-nums">
-                {combineRow?.status === 'completed' ? 'Stitched mp4 ready' : `ffmpeg-concat #${combineJobId}`}
-              </h4>
+              <p className="text-3xl font-semibold tracking-tight">
+                {isRunning && !joining ? <>{PHASES[phase]} <Roll quiet value={Math.min(currentShotIndex + 1, shotPrompts.length)} /> of {shotPrompts.length}</> : PHASES[phase] || PHASES.idle}
+                {joining && <>, <Roll quiet value={combineRow?.progress || 0} />%</>}
+              </p>
+              {/* one frame per shot, lit once it is made */}
+              <div aria-hidden className="film-frames mx-auto mt-5">
+                {shots.map((shot, i) => <i key={i} data-on={stateOf(shot) === 'completed' || undefined} data-now={(isRunning && !joining && i === currentShotIndex && stateOf(shot) !== 'completed') || undefined} />)}
+              </div>
+              <p className="mx-auto mt-5 max-w-[46ch] text-[15px] leading-relaxed text-ink-1 break-words">
+                {pipelineError && !isRunning ? pipelineError
+                  : isRunning ? (worker && !joining ? null : 'You can close this page, the film goes on without it.')
+                  : phase === 'cancelled' ? `${shotsDone} of ${shotPrompts.length} shots are made and kept.`
+                  : `${shotPrompts.length} shots of ${projectDuration} seconds. Each one starts from the last frame of the one before.`}
+              </p>
             </div>
-            {/* Resolve the download URL at render time so it works
-                regardless of how the href landed in state:
-                  • BE-driven chain stores '/api/combine/file/<id>' (rel)
-                  • Legacy FE chain stored the full VITE_BE_URL'd path
-                A bare path would otherwise navigate to the FE domain
-                (siddharthfulia.com/api/combine/file/...) → React Router
-                catch-all redirect → homepage. That's the symptom the
-                user just hit: "doesn't download, redirects to home".
-                combineFileUrl always returns the absolute BE URL when
-                we have a combineJobId. Falls back to whatever's stored
-                on the row, with a prepend if relative. */}
-            {phase === 'done' && (combineJobId || finalDownloadHref) ? (
-              <a href={
-                combineJobId
-                  ? combineFileUrl(combineJobId)
-                  : (finalDownloadHref?.startsWith('http')
-                      ? finalDownloadHref
-                      : `${import.meta.env.VITE_BE_URL || ''}${finalDownloadHref || ''}`)
-              }
-                className="mo-pop min-h-[44px] text-xs font-semibold px-3 py-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-emerald-500/20 inline-flex items-center gap-1.5">
-                <DownloadOutlined /> Download final mp4
-              </a>
-            ) : (
-              <span className="text-[11px] font-mono text-accent uppercase tracking-wider">
-                {combineRow?.status || 'queued'} · {combineRow?.progress || 0}%
-              </span>
-            )}
-          </div>
-          {(combineRow?.status === 'queued' || combineRow?.status === 'processing') && (
-            <Progress
-              percent={combineRow?.progress || 0} size="small" showInfo={false}
-              strokeColor="#fbbf24" railColor="rgb(var(--ink-1-c) / 0.12)"
-              className="!mt-2"
-            />
-          )}
-          {/* ffmpeg-concat agentic logs — same accordion pattern as the
-              shot cards above. Auto-opens while combining, collapsed
-              once done so the user isn't staring at an empty plan tree. */}
-          {combineJobId && (
-            <div className="mt-3">
-              <button
-                type="button"
-                onClick={() => setCombineExpanded(o => !o)}
-                aria-expanded={combineExpanded}
-                className="min-h-[44px] text-[11px] font-mono text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
-                {combineExpanded ? '▾ collapse combine logs' : '▸ combine logs'}
-              </button>
-              {combineExpanded && (
-                <div className="mt-2">
-                  <JobLogsAgentPlan
-                    lane="combine"
-                    jobId={combineJobId}
-                    status={combineRow?.status || 'queued'}
-                    error={combineRow?.error}
-                  />
-                </div>
+            {isRunning
+              ? <Button size="large" onClick={cancelPipeline}>Cancel</Button>
+              : (
+                <Button variant="primary" className="vs-go" icon={<VideoCameraOutlined />} onClick={() => startRender({ resume: hasProgress })}>
+                  {hasProgress ? `Go on from shot ${(currentShotIndex || 0) + 1}` : `Render ${shotPrompts.length} shots`}
+                </Button>
               )}
-            </div>
-          )}
-        </div>
+            {!isRunning && worker && <div className="flex justify-center"><WorkerPulse source={worker} className="wp-wrap" /></div>}
+          </div>
+        </section>
       )}
-    </section>
+
+      {/* The log of a shot is only asked for while it is open. The shot that is
+          being made opens by itself. */}
+      <section aria-label="Shots" className="mt-14">
+        <h2 className="mb-5 text-2xl font-semibold tracking-tight text-ink-1">Shot by shot</h2>
+        <Arrive how="right">
+          <ol className="space-y-3">
+            {shots.map((shot, i) => {
+              const state = stateOf(shot)
+              const open = expandedShots.has(i)
+              const url = shot.videoUrl && (shot.videoUrl.startsWith('http') ? shot.videoUrl : `${import.meta.env.VITE_BE_URL || ''}${shot.videoUrl}`)
+              return (
+                <li key={i} className="vs-panel p-3 sm:p-4">
+                  <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_auto] sm:gap-6">
+                    <div data-theme="dark" className="shot-pic" data-state={state}>
+                      {!url && i === 0 && project.heroImageUrl && <img src={project.heroImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />}
+                      {url
+                        ? <Result on={url} how="letterbox"><video src={`${url}#t=0.1`} muted playsInline preload="metadata" controls className="h-full w-full object-cover" aria-label={`Shot ${i + 1}`} /></Result>
+                        : <span key={state} className="mo-pop relative text-[15px] font-semibold text-ink-1">{SHOT[state] || state}</span>}
+                    </div>
+                    <div className="min-w-0 px-1 sm:px-0">
+                      <p className="shot-no text-ink-1">{i + 1}</p>
+                      <p className="mt-2 text-[15px] leading-relaxed text-ink-1">{shot.prompt}</p>
+                      {shot.error && <p className="mt-2 break-words text-sm leading-snug text-rose-brand">{plainLog(shot.error)}</p>}
+                    </div>
+                    {shot.jobId && (
+                      <Button size="large" variant="subtle" className="justify-self-start" aria-expanded={open} onClick={() => toggleShot(i)} icon={open ? <UpOutlined /> : <DownOutlined />}>Log</Button>
+                    )}
+                  </div>
+                  {open && shot.jobId && (
+                    <div className="mo-unfold mt-4 max-h-80 overflow-y-auto" data-lenis-prevent>
+                      <JobLogsAgentPlan lane="video" jobId={shot.jobId} status={state} error={shot.error} />
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+            {(joining || phase === 'done' || combineJobId) && (
+              <li className="mo-rise vs-panel p-3 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 px-1 sm:px-2">
+                  <p className="text-[17px] font-semibold text-ink-1">
+                    {phase === 'done' || combineRow?.status === 'completed' ? 'Joined into one film' : combineRow?.status === 'failed' ? 'Joining failed' : 'Joining the shots'}
+                  </p>
+                  {combineJobId && (
+                    <Button size="large" variant="subtle" aria-expanded={combineExpanded} onClick={() => setCombineExpanded(o => !o)} icon={combineExpanded ? <UpOutlined /> : <DownOutlined />}>Log</Button>
+                  )}
+                </div>
+                {combineExpanded && combineJobId && (
+                  <div className="mo-unfold mt-4 max-h-80 overflow-y-auto" data-lenis-prevent>
+                    <JobLogsAgentPlan lane="combine" jobId={combineJobId} status={combineRow?.status || 'queued'} error={combineRow?.error} />
+                  </div>
+                )}
+              </li>
+            )}
+          </ol>
+        </Arrive>
+      </section>
+    </>
   )
 }

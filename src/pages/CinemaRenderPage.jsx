@@ -18,31 +18,31 @@
 // shotJobIds populated and the chain skips them).
 
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Alert, Modal } from 'antd'
-import { ArrowLeftOutlined, ReloadOutlined, ExpandAltOutlined, FileSearchOutlined } from '@ant-design/icons'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Modal } from 'antd'
+import { ArrowLeftOutlined, SlidersOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { getCinemaRender, getCinemaRenderLogs } from '../api/ai'
 import { pollBeside, watchJobEvents } from '../lib/jobWatcher'
 import CinemaRenderer from '../components/cinema/CinemaRenderer'
+import { FIELDS } from '../components/cinema/facts'
+import { JobLog } from '../components/aiVideo/JobParts'
+import StudioTheme from '../components/aiVideo/StudioTheme'
+import { Bone, Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const POLL_INTERVAL_MS = 3000
 
 export default function CinemaRenderPage() {
   const { renderId } = useParams()
+  const navigate = useNavigate()
   const [render, setRender] = useState(null)
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [titleModalOpen, setTitleModalOpen] = useState(false)
   // §69 — read-only "everything we sent to the model" panel. Pulls
   // from `project` + `render` already on this page; never edits.
   const [specsOpen, setSpecsOpen] = useState(false)
-  // Unified-by-render log stream. Aggregates every log line across all
-  // shots + the combine step into one chronologically-ordered list.
-  // Default-collapsed (the per-shot accordions inside CinemaRenderer
-  // already give an organised view; the unified stream is for when the
-  // user wants to scroll across everything at once / debug the chain).
+  // One list of every line across all shots and the joining.
   const [unifiedLogsOpen, setUnifiedLogsOpen] = useState(false)
   const [unifiedLogs, setUnifiedLogs] = useState([])
   const unifiedSinceRef = useRef(0)
@@ -107,365 +107,157 @@ export default function CinemaRenderPage() {
     return () => { cancelled = true; stopPoll(); if (sub) sub() }
   }, [unifiedLogsOpen, renderId])
 
+  const page = (children) => (
+    <StudioTheme>
+      <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6">
+        <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
+        <div className="max-w-5xl mx-auto">{children}</div>
+      </div>
+    </StudioTheme>
+  )
+  const back = <Button size="large" variant="subtle" className="-ml-3" icon={<ArrowLeftOutlined />} onClick={() => navigate('/ai/video?tab=cinema')}>Cinema</Button>
+  const heading = 'mt-3 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold leading-none tracking-tight text-ink-1'
+
   if (loading) {
-    return (
-      <div className="min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-xs text-ink-3 font-mono">
-            <ReloadOutlined spin /> Loading render…
-          </p>
-        </div>
+    return page(
+      <div role="status" aria-label="Loading the render">
+        {back}
+        <Bone className="mt-3 h-16 w-2/3" />
+        <Bone className="mt-5 h-5 w-full max-w-[60ch]" />
+        <Bone className="mt-10 h-[min(460px,60vh)] w-full !rounded-[30px]" />
       </div>
     )
   }
 
   if (!render) {
-    return (
-      <div className="min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
-        <div className="max-w-5xl mx-auto space-y-3">
-          <Link to="/ai/video?tab=cinema" className="min-h-[44px] text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
-            <ArrowLeftOutlined /> Back to Cinema
-          </Link>
-          <Alert
-            type="error" showIcon
-            title="Couldn't load this render"
-            description={error || 'Not found.'}
-          />
+    return page(
+      <>
+        {back}
+        <h1 className={heading}>No such <span className="serif-accent text-grad">render</span></h1>
+        <div role="alert" className="mt-8 rounded-[28px] bg-accent-rose/10 p-6 sm:p-8">
+          <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-1">{/not found/i.test(error || '') || !error ? 'It may have been deleted, or the link is wrong.' : error}</p>
+          <Button size="large" variant="primary" className="mt-5" onClick={() => navigate('/ai/video?tab=cinema-library')}>To your films</Button>
         </div>
-      </div>
+      </>
     )
   }
 
-  // Render the live UI. CinemaRenderer reads `initialRender.shotJobIds`
-  // to hydrate per-shot state + uses `renderId` to PATCH the row after
-  // every transition. The user clicks Start / Resume to drive the
-  // chain from whatever shot we're up to.
-  return (
-    <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
-      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
-      <div className="max-w-5xl mx-auto space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <Link to="/ai/video?tab=cinema" className="min-h-[44px] text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
-            <ArrowLeftOutlined /> Back to Cinema
-          </Link>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSpecsOpen(true)}
-              title="See every input + rule the chain is using for this render"
-              className="inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full border border-accent-cyan/40 bg-accent-cyan/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-cyan/20 transition-colors"
-            >
-              <FileSearchOutlined className="text-[11px]" /> Render specs
-            </button>
-            <div className="text-[10px] font-mono text-ink-3 break-all">
-              render <span className="text-ink-2">{renderId}</span>
-            </div>
-          </div>
-        </div>
-
-        <header className="pb-2 border-b border-line">
-          {(() => {
-            const fullTitle = project?.masterPrompt || 'Untitled render'
-            const isTruncated = fullTitle.length > 120
-            // Title shows truncated by default + an expand button when
-            // it's been clipped. Click anywhere on the heading (or the
-            // explicit button) to open a Modal with the full prompt —
-            // saves the user from squinting at the trailing "…".
-            return (
-              <>
-                <h1
-                  className={`text-2xl sm:text-3xl font-bold text-ink-1 leading-tight ${isTruncated ? 'cursor-pointer hover:text-accent' : ''}`}
-                  onClick={() => isTruncated && setTitleModalOpen(true)}
-                  title={isTruncated ? 'Click to read the full prompt' : undefined}>
-                  {isTruncated ? fullTitle.slice(0, 120) + '…' : fullTitle}
-                  {isTruncated && (
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); setTitleModalOpen(true) }}
-                      className="ml-2 inline-flex min-h-[44px] sm:min-h-0 items-center gap-1 text-[11px] font-mono text-accent/80 hover:text-accent underline align-middle">
-                      <ExpandAltOutlined /> full
-                    </button>
-                  )}
-                </h1>
-                <p className="text-[11px] font-mono text-ink-3 mt-1">
-                  project {render.projectId} · {render.shotCount} shots · status <span className="text-accent">{render.status}</span>
-                </p>
-              </>
-            )
-          })()}
-        </header>
-
-        {/* Full-title modal. Centered, no chrome around the prose — just
-            the master prompt verbatim so the user can read or copy it.
-            Closes on backdrop click + Escape (antd Modal defaults). */}
-        <Modal
-          open={titleModalOpen}
-          onCancel={() => setTitleModalOpen(false)}
-          footer={null}
-          centered
-          width={640}
-          title="Master prompt"
-        >
-          <p className="text-sm text-ink-2 leading-relaxed whitespace-pre-wrap font-mono">
-            {project?.masterPrompt || '—'}
-          </p>
-        </Modal>
-
-        {project && (
-          <CinemaRenderer
-            project={project}
-            renderId={renderId}
-            initialRender={render}
-          />
-        )}
-
-        {/* Unified-by-render logs — one chronologically-ordered stream
-            across every shot + the combine step. Default-collapsed
-            because the per-shot accordions inside CinemaRenderer above
-            already provide an organised view; this is for the user
-            who wants to scroll across everything at once (or debug
-            the chain across shots). */}
-        <section className="luxe-card p-4">
-          <button
-            type="button"
-            onClick={() => setUnifiedLogsOpen(open => !open)}
-            aria-expanded={unifiedLogsOpen}
-            className="w-full flex items-center justify-between text-left">
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent/80">Unified logs</p>
-              <p className="text-xs text-fg-muted mt-1">
-                Every log line across all {render.shotCount} shots + the combine step, ordered by time.
-              </p>
-            </div>
-            <span className="text-[11px] font-mono text-ink-2">
-              {unifiedLogsOpen ? '▾ collapse' : '▸ open'}
-            </span>
-          </button>
-          {unifiedLogsOpen && (
-            <div className="mo-unfold mt-3 max-h-[480px] overflow-y-auto rounded-md border border-line bg-surface-elevated p-2">
-              {unifiedLogs.length === 0 ? (
-                <p className="text-xs text-ink-3 py-6 text-center">
-                  No logs yet — they stream in as each shot runs.
-                </p>
-              ) : (
-                <ul className="space-y-0.5 text-[11px] font-mono leading-snug">
-                  {unifiedLogs.map((line, idx) => {
-                    const shotLabel = line.shotIndex === -1
-                      ? 'COMBINE'
-                      : (line.shotIndex != null ? `SHOT ${String(line.shotIndex + 1).padStart(2, '0')}` : '─')
-                    const shotTone = line.shotIndex === -1
-                      ? 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
-                      : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
-                    return (
-                      <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_minmax(0,1fr)] gap-2 items-baseline">
-                        <span className={`${shotTone} text-[9px] uppercase tracking-wider`}>{shotLabel}</span>
-                        <span className="text-ink-2 break-words">{line.msg}</span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
-        </section>
-
-        <RenderSpecsModal
-          open={specsOpen}
-          onClose={() => setSpecsOpen(false)}
-          project={project}
-          render={render}
-        />
+  // CinemaRenderer reads `initialRender.shotJobIds` for the state of each shot
+  // and PATCHes the row by `renderId` after every step.
+  return page(
+    <>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        {back}
+        <Button size="large" variant="subtle" className="-mr-3" icon={<SlidersOutlined />} onClick={() => setSpecsOpen(true)}>Settings</Button>
       </div>
-    </div>
+
+      {project?.shotPrompts?.length
+        ? <CinemaRenderer project={project} renderId={renderId} initialRender={render} />
+        : <h1 className={heading}>This render has no <span className="serif-accent text-grad">shots</span></h1>}
+
+      {/* Every line of all shots in one list, asked for once it is open. */}
+      <div className="mt-6">
+        {unifiedLogsOpen
+          ? (
+            <div className="mo-unfold">
+              <JobLog logs={unifiedLogs} live={!['completed', 'failed', 'cancelled'].includes(render.status)} empty="Nothing yet. Lines appear as each shot runs.">
+                <Button size="large" variant="subtle" aria-expanded onClick={() => setUnifiedLogsOpen(false)}>Close</Button>
+              </JobLog>
+            </div>
+          )
+          : <Button size="large" aria-expanded={false} icon={<UnorderedListOutlined />} onClick={() => setUnifiedLogsOpen(true)}>One log for all shots</Button>}
+      </div>
+
+      <p className="mt-6 text-sm text-ink-2 break-all">Render {renderId}</p>
+
+      <RenderSpecsModal
+        open={specsOpen}
+        onClose={() => setSpecsOpen(false)}
+        project={project}
+        render={render}
+      />
+    </>
   )
 }
 
-// ── RenderSpecsModal ──────────────────────────────────────────────
-// Read-only viewer for every input + rule the chain is using for
-// THIS render. Pure render of project + render row data already on
-// the page; never writes. Sections:
-//   • Master prompt + project metadata
-//   • Engine / Mode / Beast model
-//   • Locked seed + motion strength + duration / aspect / resolution
-//   • Director modes (Continuity / Realism / Overlap)
-//   • Hero image preview
-//   • Continuity bible (6 fields)
-//   • Director state (physicalState, cameraState, emotionArc,
-//                     negativeContinuityRules)
-//   • Per-shot list — action prompt + per-shot music + jobId
-//
-// Mobile-friendly — antd Modal full-screen below sm, scrolls within
-// the modal body, all rows use grid layouts that wrap.
+const ENGINE = { optimized: 'Studio Turbo', local: 'Studio Max', zsky: 'ZSky Cloud' }
+
+/** Everything this render was given: read only, from the project and the render row. */
 function RenderSpecsModal({ open, onClose, project, render }) {
   if (!project && !render) return null
-  const bible = project?.continuityBible || {}
-  const ds = project?.directorState || {}
-  const phys = ds.physicalState || {}
-  const cam = ds.cameraState || {}
-  const arc = ds.emotionArc || {}
-  const rules = Array.isArray(ds.negativeContinuityRules) ? ds.negativeContinuityRules : []
-  const shotPrompts = Array.isArray(project?.shotPrompts) ? project.shotPrompts : []
-  const shotMusic = Array.isArray(project?.shotMusic) ? project.shotMusic : []
-  const shotJobIds = Array.isArray(render?.shotJobIds) ? render.shotJobIds : []
-
-  // — small read-only key/value row used throughout the modal.
-  const KV = ({ k, v, mono = true }) => (
-    <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-baseline">
-      <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">{k}</span>
-      <span className={`text-[12px] text-ink-2 ${mono ? 'font-mono' : ''} break-words`}>
-        {v != null && v !== '' ? String(v) : <span className="text-ink-3 italic">—</span>}
-      </span>
-    </div>
-  )
-  const Section = ({ title, accent = 'amber', children }) => {
-    const toneText  = accent === 'cyan'    ? 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
-                    : accent === 'emerald' ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-                    : accent === 'rose'    ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
-                    :                         'text-accent/80'
-    const toneBorder = accent === 'cyan'    ? 'border-accent-cyan/30'
-                     : accent === 'emerald' ? 'border-accent-emerald/30'
-                     : accent === 'rose'    ? 'border-accent-rose/30'
-                     :                         'border-accent/30'
-    return (
-      <section className={`luxe-card p-3 border ${toneBorder}`}>
-        <p className={`text-[10px] font-mono uppercase tracking-[0.3em] ${toneText} mb-2`}>{title}</p>
-        {children}
-      </section>
-    )
-  }
+  const director = project?.directorState || {}
+  const rules = Array.isArray(director.negativeContinuityRules) ? director.negativeContinuityRules : []
+  const shots = Array.isArray(project?.shotPrompts) ? project.shotPrompts : []
+  const jobs = Array.isArray(render?.shotJobIds) ? render.shotJobIds : []
+  const facts = (list, values = {}) => list.map(([key, label]) => [label, values[key]])
 
   return (
-    <Modal
-      open={open}
-      onCancel={onClose}
-      footer={null}
-      centered
-      width={780}
-      title={
-        <span className="inline-flex items-center gap-2">
-          <FileSearchOutlined />
-          <span>Render specs</span>
-          <span className="text-[10px] font-mono text-ink-3 font-normal normal-case tracking-normal">read-only · what the chain is using</span>
-        </span>
-      }
-      styles={{ body: { maxHeight: '70vh', overflowY: 'auto' } }}
-    >
-      <div className="space-y-3">
-        <Section title="Project" accent="amber">
-          <div className="space-y-1.5">
-            <KV k="projectId"  v={project?.projectId} />
-            <KV k="renderId"   v={render?.renderId} />
-            <KV k="status"     v={render?.status} />
-            <KV k="phase"      v={render?.phase} />
-            <KV k="shotCount"  v={render?.shotCount ?? project?.shotCount} />
-            <KV k="duration"   v={project?.durationPerShot ? `${project.durationPerShot}s per shot` : null} />
-            <KV k="aspect"     v={project?.aspectRatio} />
-            <KV k="resolution" v={project?.resolution} />
-          </div>
-          <div className="mt-2 pt-2 border-t border-line">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">master prompt</p>
-            <p className="text-[12px] text-ink-2 leading-relaxed font-mono whitespace-pre-wrap">
-              {project?.masterPrompt || <span className="text-ink-3 italic">—</span>}
-            </p>
-          </div>
-        </Section>
-
-        <Section title="Engine + model" accent="amber">
-          <div className="space-y-1.5">
-            <KV k="provider"  v={render?.provider} />
-            {render?.provider === 'optimized' && <KV k="mode"       v={render?.optimizedMode} />}
-            {render?.provider === 'local'     && <KV k="beastModel" v={render?.beastModel || 'wan-2.2'} />}
-            <KV k="lockedSeed"     v={project?.lockedSeed} />
-            <KV k="motionStrength" v={project?.motionStrength} />
-          </div>
-        </Section>
-
-        <Section title="Director modes" accent="cyan">
-          <div className="space-y-1.5">
-            <KV k="continuity" v={project?.continuityMode === false ? 'off' : 'ON'} />
-            <KV k="realism"    v={project?.realismMode    === false ? 'off' : 'ON'} />
-            <KV k="overlap"    v={project?.overlapMode             ?  'ON' : 'off'} />
-          </div>
-        </Section>
-
-        {project?.heroImageUrl ? (
-          <Section title="Hero image" accent="amber">
-            <img
-              src={project.heroImageUrl}
-              alt="hero"
-              className="w-full max-w-md aspect-video object-cover rounded border border-line"
-            />
-            <p className="text-[10px] font-mono text-ink-3 mt-1.5 break-all">{project.heroImageUrl}</p>
-          </Section>
-        ) : (
-          <Section title="Hero image" accent="amber">
-            <p className="text-[11px] text-ink-3 italic">No hero set — chain ran T2V on shot 1.</p>
-          </Section>
+    <Modal open={open} onCancel={onClose} footer={null} centered width={800} title="What this render was given">
+      <div className="max-h-[70vh] space-y-9 overflow-y-auto pr-2 pt-2" data-lenis-prevent>
+        {project?.masterPrompt && <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-1">{project.masterPrompt}</p>}
+        <Given title="Film" facts={[
+          ['Shots', render?.shotCount ?? project?.shotCount],
+          ['Each', project?.durationPerShot && `${project.durationPerShot} seconds`],
+          ['Shape', project?.aspectRatio],
+          ['Resolution', project?.resolution],
+          ['Engine', ENGINE[render?.provider] || render?.provider],
+          ['Quality', render?.provider === 'optimized' && render.optimizedMode],
+          ['Model', render?.provider === 'local' && (render.beastModel || 'wan-2.2')],
+          ['Seed', project?.lockedSeed],
+          ['Motion', project?.motionStrength],
+          ['Continuity', project?.continuityMode === false ? 'off' : 'on'],
+          ['Realism', project?.realismMode === false ? 'off' : 'on'],
+        ]} />
+        <section>
+          <h3 className="mb-3 text-lg font-semibold text-ink-1">First picture</h3>
+          {project?.heroImageUrl
+            ? <img src={project.heroImageUrl} alt="The picture the film starts from" className="aspect-video w-full max-w-md rounded-[20px] object-cover" />
+            : <p className="text-[15px] text-ink-2">None. The first shot was made from its words alone.</p>}
+        </section>
+        <Given title="World" facts={facts(FIELDS.world, project?.continuityBible)} />
+        <Given title="Movement" facts={facts(FIELDS.physicalState, director.physicalState)} />
+        <Given title="Camera" facts={facts(FIELDS.cameraState, director.cameraState)} />
+        <Given title="Mood" facts={facts(FIELDS.emotionArc, director.emotionArc)} />
+        {rules.length > 0 && (
+          <section>
+            <h3 className="mb-3 text-lg font-semibold text-ink-1">Never</h3>
+            <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink-1">{rules.map((rule, i) => <li key={i}>{rule}</li>)}</ul>
+          </section>
         )}
-
-        <Section title="Continuity bible" accent="amber">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            {['subject', 'wardrobe', 'environment', 'lighting', 'camera', 'palette'].map(k => (
-              <KV key={k} k={k} v={bible[k]} />
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Physical state" accent="cyan">
-          <div className="space-y-1.5">
-            {['screenDirection', 'subjectMotion', 'windDirection', 'snowDirection', 'weatherIntensity', 'terrain', 'timeOfDay'].map(k => (
-              <KV key={k} k={k} v={phys[k]} />
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Camera state" accent="cyan">
-          <div className="space-y-1.5">
-            {['lens', 'height', 'movement', 'energy', 'stabilization'].map(k => (
-              <KV key={k} k={k} v={cam[k]} />
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Emotion arc" accent="emerald">
-          <div className="space-y-1.5">
-            {['start', 'middle', 'end'].map(k => <KV key={k} k={k} v={arc[k]} />)}
-          </div>
-        </Section>
-
-        <Section title={`Negative continuity rules · ${rules.length}`} accent="rose">
-          {rules.length === 0 ? (
-            <p className="text-[11px] text-ink-3 italic">No rules — chain uses only the built-in director negatives.</p>
-          ) : (
-            <ul className="space-y-0.5 text-[12px] font-mono leading-snug text-ink-2 list-disc pl-4">
-              {rules.map((r, i) => <li key={i}>{r}</li>)}
-            </ul>
-          )}
-        </Section>
-
-        <Section title={`Shots · ${shotPrompts.length}`} accent="amber">
-          <ol className="space-y-2">
-            {shotPrompts.map((action, idx) => (
-              <li key={idx} className="rounded-md border border-line bg-surface-elevated p-2.5">
-                <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                  <span className="text-[10px] font-mono text-accent font-bold">
-                    SHOT {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-ink-3">
-                    {shotMusic[idx] && <span className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">music ON</span>}
-                    {shotJobIds[idx] && (
-                      <span className="text-ink-2">job {String(shotJobIds[idx]).slice(-10)}</span>
-                    )}
-                  </div>
+        <section>
+          <h3 className="mb-3 text-lg font-semibold text-ink-1">Shots</h3>
+          <ol className="divide-y divide-line">
+            {shots.map((action, i) => (
+              <li key={i} className="flex gap-4 py-3">
+                <span className="w-6 shrink-0 text-xl font-semibold tabular-nums text-ink-1">{i + 1}</span>
+                <div className="min-w-0">
+                  <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-1">{action}</p>
+                  {(project.shotMusic?.[i] || jobs[i]) && <p className="mt-1 break-all text-sm text-ink-2">{[project.shotMusic?.[i] && 'with music', jobs[i] && `job ${jobs[i]}`].filter(Boolean).join(', ')}</p>}
                 </div>
-                <p className="text-[12px] text-ink-2 font-mono leading-relaxed whitespace-pre-wrap">
-                  {action}
-                </p>
               </li>
             ))}
           </ol>
-        </Section>
+        </section>
+        <p className="break-all text-sm text-ink-2">Project {project?.projectId || render?.projectId}, render {render?.renderId}</p>
       </div>
     </Modal>
+  )
+}
+
+function Given({ title, facts }) {
+  const shown = facts.filter(([, value]) => value != null && value !== '' && value !== false)
+  if (!shown.length) return null
+  return (
+    <section>
+      <h3 className="mb-3 text-lg font-semibold text-ink-1">{title}</h3>
+      <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3">
+        {shown.map(([name, value]) => (
+          <div key={name} className="min-w-0">
+            <dt className="text-sm text-ink-2">{name}</dt>
+            <dd className="mt-0.5 break-words text-[15px] font-medium leading-snug text-ink-1">{String(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }

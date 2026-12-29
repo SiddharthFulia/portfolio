@@ -29,3 +29,9 @@ button.strip-frame:focus-visible { outline-offset: -3px; }
 .film-frames { display: flex; gap: 4px; max-width: 420px; }
 .film-frames i { flex: 1; height: 14px; border-radius: 4px; background: rgb(var(--ink-1-c) / 0.12); }
 .film-frames i[data-on] { background: rgb(var(--accent-c)); }
+.film-frames i[data-now] { background: rgb(var(--accent-c)); animation: film-now 1.4s ease-in-out infinite alternate; }
+@keyframes film-now { from { opacity: 0.25; } to { opacity: 0.9; } }
+.shot-pic { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 18px; background: linear-gradient(150deg, #24242d, #101015); }
+.shot-pic[data-state="processing"] { background: radial-gradient(120% 130% at 0% 100%, rgb(var(--accent-c) / 0.4), transparent 70%), #101015; }
+.shot-pic[data-state="failed"] { background: radial-gradient(120% 130% at 0% 100%, rgb(244 63 94 / 0.4), transparent 70%), #101015; }
+@media (prefers-reduced-motion: reduce) { .film-frames i[data-now] { animation: none; opacity: 0.5; } }
