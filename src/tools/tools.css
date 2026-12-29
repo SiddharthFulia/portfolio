@@ -70,6 +70,16 @@
 /* under a number or a drawing the text is as high as it is long, not as high as the field beside it */
 @supports (field-sizing: content) { .tl-answer > :is(.tl-big, figure, div, svg, ul, ol) + .tl-out .tl-out-text { min-height: 3.5rem; max-height: 30rem; field-sizing: content; } }
 .tl-out .tl-actions { margin-top: 0.9rem; }
+.tl-paint { overflow: auto; max-height: 34rem; white-space: pre; tab-size: 4; line-height: 1.6; }
+@media (max-width: 639px) { .tl-paint { font-size: 0.875rem; } }
+.tl-p-k { color: color-mix(in srgb, var(--cat-tool) 62%, var(--text-1)); }
+.tl-p-s, .tl-p-d { color: color-mix(in srgb, var(--cat-game) 62%, var(--text-1)); }
+.tl-p-n { color: color-mix(in srgb, var(--cat-ai) 66%, var(--text-1)); }
+.tl-p-t { color: color-mix(in srgb, var(--cat-eng) 62%, var(--text-1)); }
+.tl-p-a, .tl-p-f { color: color-mix(in srgb, var(--cat-sim) 64%, var(--text-1)); }
+.tl-p-r { color: color-mix(in srgb, var(--rose) 66%, var(--text-1)); }
+.tl-p-c, .tl-p-o { color: var(--text-2); }
+.tl-p-c { font-style: italic; }
 .tl-with-unit { display: flex; align-items: center; position: relative; }
 .tl-unit { position: absolute; right: 1rem; color: var(--text-2); pointer-events: none; }
 .tl-with-unit:has(.tl-unit) .tl-input { padding-right: 4rem; }

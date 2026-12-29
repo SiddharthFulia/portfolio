@@ -2,13 +2,14 @@
 //   big    { value, label, note }          the one number people came for
 //          drawn: an element shown in place of the value, which is still what Copy gives
 //   picture  any React element, directly under it: a drawing, a list to look at
-//   text   the result as text, with copy and save; nowrap keeps long lines in one piece
+//   text   the result as text, with copy and save; nowrap keeps long lines in one piece,
+//          lang: "css" shows it in colours (see paint.js)
 //   stats  [[label, value], …]             small facts in one row
 //   rows   [[label, value, note?], …]      a list, each value can be copied
 //   table  { head: [...], rows: [[...]], file: "name.csv" }
 //   chart  see Charts.jsx      chips [[text, to copy?], …]
 //   colors ["#aabbcc", …]      node  any React element      note  a sentence
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { CopyButton, SaveButton, copyText } from "./actions";
 import Chart from "./Charts";
@@ -45,13 +46,15 @@ function Table({ head, rows, file = "table.csv" }) {
   );
 }
 
-const MOST_SHOWN = 300_000;
+const Code = lazy(() => import("./Code"));
+const MOST_SHOWN = 300_000, MOST_PAINTED = 40_000;
 /** nowrap: a line stays one line and can be moved sideways, for results where the breaks are the point. */
-export function TextOut({ text, label = "Result", file = "result.txt", mono, nowrap, type = "text/plain", actions }) {
+export function TextOut({ text, label = "Result", file = "result.txt", mono, nowrap, lang, type = "text/plain", actions }) {
+  const plain = <textarea readOnly autoComplete="off" className="tl-input tl-area tl-out-text" data-mono={mono || lang ? true : undefined} wrap={nowrap ? "off" : undefined} aria-label={label} spellCheck={false} value={text.length > MOST_SHOWN ? `${text.slice(0, MOST_SHOWN)}\n…` : text} />;
   return (
     <div className="tl-out">
       <div className="tl-panel-head"><h2 className="tl-label">{label}</h2></div>
-      <textarea readOnly autoComplete="off" className="tl-input tl-area tl-out-text" data-mono={mono || undefined} wrap={nowrap ? "off" : undefined} aria-label={label} spellCheck={false} value={text.length > MOST_SHOWN ? `${text.slice(0, MOST_SHOWN)}\n…` : text} />
+      {lang && text.length <= MOST_PAINTED ? <Suspense fallback={plain}><Code code={text} lang={lang} label={label} className="tl-out-text" /></Suspense> : plain}
       {text.length > MOST_SHOWN && <p className="tl-hint">Only the beginning is shown. Copy and Download give you all of it.</p>}
       <div className="tl-actions">
         <CopyButton text={text} variant="primary" />
@@ -62,7 +65,7 @@ export function TextOut({ text, label = "Result", file = "result.txt", mono, now
   );
 }
 
-export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, nowrap, type, actions }) {
+export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, nowrap, lang, type, actions }) {
   return (
     <div className="tl-answer" aria-live="polite">
       {big && (
@@ -74,7 +77,7 @@ export default function Answer({ big, picture, text, stats, rows, table, chart, 
         </div>
       )}
       {picture}
-      {text != null && <TextOut text={text} label={label} file={file} mono={mono} nowrap={nowrap} type={type} actions={actions} />}
+      {text != null && <TextOut text={text} label={label} file={file} mono={mono} nowrap={nowrap} lang={lang} type={type} actions={actions} />}
       {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {chart && <Chart {...chart} />}
       {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`} data-long={String(v).length > 44 || undefined}><span>{k}{extra && <small>{extra}</small>}</span><Value>{v}</Value></li>)}</ul>}
