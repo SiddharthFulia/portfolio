@@ -428,11 +428,11 @@ export const projects = [
     },
     {
         name: 'vault-context-react',
-        description: 'Encrypted React context for client-side secrets. AES-GCM with WebCrypto, session-scoped keys, and ergonomic hooks.',
+        description: 'Login gate for React apps with an access token. One unlock dialog, sync across tabs, and a fetch that retries after a 401.',
         link: 'https://github.com/SiddharthFulia/vault-context-react',
         linkLabel: 'GitHub',
         tag: 'Frontend · OSS',
-        stack: ['WebCrypto', 'AES-GCM', 'React hooks'],
+        stack: ['React context', 'Cross-tab sync', '401 retry'],
     },
     {
         name: 'gsap-chapter-reel',
