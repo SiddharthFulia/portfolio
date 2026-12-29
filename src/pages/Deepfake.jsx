@@ -25,22 +25,22 @@ import EmptyState from '../components/redesign/studio/EmptyState'
 // BE — so this isn't just a UI hide. A leaked token is the only way around.
 
 const XTTS_LANGUAGES = [
-  { value: 'en', label: '🇬🇧 English' },
-  { value: 'hi', label: '🇮🇳 Hindi' },
-  { value: 'es', label: '🇪🇸 Spanish' },
-  { value: 'fr', label: '🇫🇷 French' },
-  { value: 'de', label: '🇩🇪 German' },
-  { value: 'it', label: '🇮🇹 Italian' },
-  { value: 'pt', label: '🇵🇹 Portuguese' },
-  { value: 'pl', label: '🇵🇱 Polish' },
-  { value: 'tr', label: '🇹🇷 Turkish' },
-  { value: 'ru', label: '🇷🇺 Russian' },
-  { value: 'nl', label: '🇳🇱 Dutch' },
-  { value: 'cs', label: '🇨🇿 Czech' },
-  { value: 'ar', label: '🇸🇦 Arabic' },
-  { value: 'zh-cn', label: '🇨🇳 Chinese' },
-  { value: 'ja', label: '🇯🇵 Japanese' },
-  { value: 'ko', label: '🇰🇷 Korean' },
+  { value: 'en', label: 'English' },
+  { value: 'hi', label: 'Hindi' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+  { value: 'it', label: 'Italian' },
+  { value: 'pt', label: 'Portuguese' },
+  { value: 'pl', label: 'Polish' },
+  { value: 'tr', label: 'Turkish' },
+  { value: 'ru', label: 'Russian' },
+  { value: 'nl', label: 'Dutch' },
+  { value: 'cs', label: 'Czech' },
+  { value: 'ar', label: 'Arabic' },
+  { value: 'zh-cn', label: 'Chinese' },
+  { value: 'ja', label: 'Japanese' },
+  { value: 'ko', label: 'Korean' },
 ]
 
 function DeepfakeInner() {
