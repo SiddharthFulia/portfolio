@@ -76,6 +76,7 @@ function Streets({ lat, lng, box, name }) {
   const [zoom, setZoom] = useState(fitting)
   const [drawn, setDrawn] = useState(false)
   const [late, setLate] = useState(false)
+  const refused = useRef(0)
   useEffect(() => { const t = setTimeout(() => setLate(true), 5000); return () => clearTimeout(t) }, [])
   useLayoutEffect(() => {
     const ro = new ResizeObserver(([e]) => setWide(Math.round(e.contentRect.width)))
@@ -97,7 +98,7 @@ function Streets({ lat, lng, box, name }) {
   return (
     <div ref={frame} className={`relative overflow-hidden rounded-2xl bg-surface-2 ${drawn ? '' : 'mo-sweep'}`} style={{ height: high }}>
       <div role="img" aria-label={`Street map around ${name}`} className="osint-streets absolute inset-0">
-        {tiles.map((t) => <img key={t.key} src={`https://tile.openstreetmap.org/${t.key}.png`} alt="" width={TILE} height={TILE} draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = 1; setDrawn(true) }} className="absolute max-w-none opacity-0 transition-opacity duration-300" style={{ left: t.left, top: t.top }} />)}
+        {tiles.map((t) => <img key={t.key} src={`https://tile.openstreetmap.org/${t.key}.png`} alt="" width={TILE} height={TILE} draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = 1; setDrawn(true) }} onError={() => { refused.current += 1; if (refused.current >= tiles.length) setLate(true) }} className="absolute max-w-none opacity-0 transition-opacity duration-300" style={{ left: t.left, top: t.top }} />)}
       </div>
       <span aria-hidden className="osint-needle" />
       <div className="absolute right-3 top-3 flex flex-col gap-2">

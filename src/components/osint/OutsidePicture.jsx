@@ -21,10 +21,11 @@ function Picture({ src, alt = '', fallback = null, wait = 5000, className = '', 
     if (img.complete && img.naturalWidth) { setState('here'); return undefined }
     // A lazy picture far down has not been asked for yet: the clock starts when it comes near.
     let clock
+    if (loading !== 'lazy') { clock = setTimeout(giveUp, wait); return () => clearTimeout(clock) }
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); clock = setTimeout(giveUp, wait) } }, { rootMargin: '200px' })
     io.observe(el)
     return () => { io.disconnect(); clearTimeout(clock) }
-  }, [src, wait])
+  }, [src, wait, loading])
   useEffect(() => { if (state === 'gone') onGiveUp?.() }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state === 'gone' && !fallback) return null
