@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { Button } from '../ui'
 
 const MAGNETIC_RADIUS = 120
 const MAGNETIC_STRENGTH = 0.35
@@ -98,7 +99,7 @@ const MagneticButton = () => {
     <div
       style={{
         width: '100%',
-        minHeight: 300,
+        minHeight: 'min(62svh, 560px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -145,7 +146,8 @@ const MagneticButton = () => {
           }}
         >
           {/* The actual button */}
-          <button
+          <Button
+            variant='bare'
             ref={btnRef}
             onClick={handleClick}
             style={{
@@ -214,7 +216,7 @@ const MagneticButton = () => {
                 }}
               />
             ))}
-          </button>
+          </Button>
         </div>
 
         {/* Floating particles around button when hovered */}

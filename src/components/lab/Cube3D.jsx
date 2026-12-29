@@ -175,7 +175,7 @@ const styles = {
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: '420px',
+    minHeight: 'min(62svh, 560px)',
     userSelect: 'none',
     WebkitUserSelect: 'none',
   },
