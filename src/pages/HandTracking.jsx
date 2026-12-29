@@ -648,11 +648,8 @@ export default function HandTracking() {
 
         {/* Mode chips — top-level tabs for the page. Cursor mode is
             hidden on touch devices since pointer-by-finger is pointless
-            on a touchscreen. On phone the row scrolls horizontally
-            instead of wrapping so the chips stay one neat strip. */}
-        <div className="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 mb-4
-                        overflow-x-auto -mx-1 px-1 pb-1
-                        snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            on a touchscreen. */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-4">
           {[
             { id: 'view',    icon: <EyeOutlined />,       label: 'Skeleton' },
             { id: 'draw',    icon: <HighlightOutlined />, label: 'Draw' },
@@ -734,7 +731,7 @@ export default function HandTracking() {
             MediaPipe still receives frames. */}
         {/* min-h until the feed is on: on phones 4:3 is shorter than the camera
             prompt and cut off its Start button. */}
-        <div className={`relative rounded-lg overflow-hidden border border-line bg-bg ${running ? '' : 'min-h-[28rem]'}`}
+        <div className={`relative w-full rounded-lg overflow-hidden border border-line bg-bg ${running ? '' : 'min-h-[28rem]'}`}
           style={{ aspectRatio: '4 / 3', display: mode === 'laser' ? 'none' : 'block' }}>
           <video ref={videoRef}
             className="absolute inset-0 w-full h-full block object-cover"
