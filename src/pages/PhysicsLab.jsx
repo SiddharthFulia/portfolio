@@ -817,7 +817,7 @@ export default function PhysicsLab() {
               </Button>
               <Button className='!min-h-[48px]' title='A tenth of a second' icon={<StepForwardOutlined />} onClick={singleStep}>Step</Button>
               <Button className='!min-h-[48px]' title='Back to where it started' icon={<ReloadOutlined />} onClick={reset}>Again</Button>
-              <div className='flex min-w-[180px] flex-1 items-center gap-1 pl-2 text-sm text-ink-2'>
+              <div className='flex min-w-[250px] flex-1 items-center gap-1 pl-2 text-sm text-ink-2'>
                 Speed
                 <Slider className='flex-1' accent='violet' min={0.25} max={4} step={0.25} value={speed} onChange={setSpeed} tooltip={{ open: false }} ariaLabelForHandle='Speed' />
                 <span className='w-[11ch] whitespace-nowrap text-right'>{speed}x, <span className='text-ink-1'>{now.toFixed(1)} s</span></span>
