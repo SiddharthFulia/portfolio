@@ -213,7 +213,7 @@ export const SHOTS = Object.fromEntries([
     before: async (s) => { const lines = 'section[aria-label="Your meme"] input'; await s.fill(lines, 'So you tested it', 0); await s.fill(lines, 'On your machine?', 1); await s.page.waitForTimeout(500) },
   }),
   mod('explore/countries', {
-    view: [800, 450], stage: '[role=dialog] svg[viewBox="0 0 600 560"]', root: 'body',
+    view: [800, 450], stage: '[role=dialog] .flag-sea', root: 'body',
     before: async (s) => { await s.fill('main input[type=search], main form input', 'South Africa', 0); await s.page.waitForTimeout(1500); await s.page.locator('main .glass-card[type=button]').first().click(); await s.page.waitForTimeout(2500) },
   }),
   mod('explore/quotes', {

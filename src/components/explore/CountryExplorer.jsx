@@ -1,20 +1,17 @@
-// Country Explorer: a flag cut out in the shape of its country, with the
-// countries around it to walk on to, a map of the Earth to pick from, and all
-// 250 of them as a wall of flags.
+// Country Explorer: one country with its flag, its neighbours to walk on to, a
+// map of the Earth to pick from, and all 250 of them as a wall of flags.
 //
 // Data: /api/proxy/countries. When that does not answer, the mledoze dataset on
 // jsDelivr (free, CORS-enabled) has the same fields except population, time
 // zones and flag pictures; those come from flagcdn.com by country code.
-// Outlines: public/media/earth/countries.json, see shapes.js. Until a flag is
-// here, or when it does not come, its colours are: flagColours.js.
+// Until a flag is here, or when it does not come, its colours are: flagColours.js.
 
-import { useState, useMemo, useId } from 'react'
+import { useState, useMemo } from 'react'
 import { Select } from 'antd'
 import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
 import { Dialog, FilterChips, Notice, SearchField, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
-import WorldMap, { Dot, x, y } from '../science/WorldMap'
+import WorldMap, { Dot } from '../science/WorldMap'
 import Tile from './Tile'
-import { countryAt, flatPath, outline, useShapes } from './shapes'
 import { flagColours } from './flagColours'
 import { fetchCountries } from '../../api/nasa'
 import './explore.css'
@@ -55,66 +52,21 @@ const areaOf = ({ area: n }) => (!n ? '' : `${n < 10 ? n : Math.round(n).toLocal
 
 const zonesOf = ({ zones }) => (zones.length > 1 ? `${zones.length} zones, ${zones[0]} to ${zones[zones.length - 1]}` : zones[0])
 
-// Flags with the important part next to the pole: a narrow country shows that
-// end of it, all others the middle.
-const BY_THE_POLE = new Set('USA MYS AUS NZL CHL GRC URY TGO LBR TWN CHN FJI TUV CUB CZE JOR PHL ZAF PSE SDN SSD BHS PRI MOZ GUY VUT KWT ARE TLS SLB DJI COM'.split(' '))
-
 /** The flag in a small picture. */
 const Flag = ({ country, className, ...size }) => (
   <OutsidePicture src={country.small} loading="lazy" className={className} {...size} fallback={<img src={flagColours(country.short)} alt="" className="block h-full w-full" />} />
 )
-/** The same inside a drawing, where `at` is x, y, width and height. */
-function DrawnFlag({ country, at: [x, y, width, height], coarse: [cx, cy, cw, ch] = [x, y, width, height], fit }) {
+/** The flag as large as there is room for it, whatever its proportions. */
+function GreatFlag({ country, className = '' }) {
   const [up, setUp] = useState(false)
   const fade = 'transition-opacity duration-300 motion-reduce:transition-none'
   return (
-    <>
-      <image href={flagColours(country.short)} x={cx} y={cy} width={cw} height={ch} preserveAspectRatio="none" className={`${fade} delay-150 ${up ? 'opacity-0' : ''}`} />
-      <image href={country.flag} x={x} y={y} width={width} height={height} preserveAspectRatio={fit} onLoad={() => setUp(true)} className={`${fade} ${up ? '' : 'opacity-0'}`} />
-    </>
-  )
-}
-
-const W = 600; const H = 560
-/** The country in its flag, the land around it as dark shapes to click. */
-function Cutout({ country, shapes, byCode, lit, onLit, onPick, className = '' }) {
-  const id = useId()
-  const view = useMemo(() => (shapes ? outline(shapes, country.code, W, H) : null), [shapes, country.code])
-  const flagAlone = shapes === false || (shapes && (!view || view.rough))
-  const [bx, by, bw, bh] = view?.box || []
-  const around = (code) => {
-    const there = byCode.get(code)
-    return (
-      <path
-        key={code} d={view.land[code]} stroke="#0a1626" strokeWidth="1.2" strokeLinejoin="round" fill={lit === code ? '#5b7391' : country.borders.includes(code) ? '#2c4059' : '#1c2b3e'}
-        className={`transition-[fill] duration-200 ${there ? 'cursor-pointer' : ''}`}
-        onPointerEnter={() => there && onLit(code)} onPointerLeave={() => onLit(null)} onClick={() => there && onPick(there)}
-      >{there && <title>{there.name}</title>}</path>
-    )
-  }
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={flagAlone ? `The flag of ${country.name}` : `${country.name} in the colours of its flag`} className={`overflow-visible ${className}`}>
-      <defs>
-        <radialGradient id={`${id}s`} cx="50%" cy="45%" r="75%"><stop offset="0" stopColor="#12304a" /><stop offset="1" stopColor="#060d18" /></radialGradient>
-        {view && <clipPath id={`${id}c`}><path d={view.path} /></clipPath>}
-      </defs>
-      <rect x={-W} y={-H} width={W * 3} height={H * 3} fill={`url(#${id}s)`} />
-      {view && Object.keys(view.land).filter((code) => !view.inner.includes(code)).map(around)}
-      {view && !flagAlone && (
-        <g key={country.code} className="land-up">
-          <path d={view.path} fill="#000" opacity="0.45" transform="translate(0 12)" />
-          <path d={view.path} fill="#e9e6df" />
-          <g clipPath={`url(#${id}c)`}><DrawnFlag country={country} at={[bx, by, bw, bh]} fit={`${BY_THE_POLE.has(country.code) ? 'xMin' : 'xMid'}YMid slice`} /></g>
-          <path d={view.path} fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
-        </g>
-      )}
-      {view && !flagAlone && view.inner.map(around)}
-      {flagAlone && (
-        <g key={country.code} className="land-up">
-          <g style={{ filter: 'drop-shadow(0 16px 24px rgb(0 0 0 / 0.6))' }}><DrawnFlag country={country} at={[W * 0.24, H * 0.27, W * 0.52, H * 0.46]} coarse={[W * 0.24, H * 0.5 - W * 0.173, W * 0.52, W * 0.347]} fit="xMidYMid meet" /></g>
-        </g>
-      )}
-    </svg>
+    <div className={`flag-sea flex items-center justify-center p-8 sm:p-12 ${className}`}>
+      <span className="land-up relative flex h-full max-h-[22rem] w-full max-w-[33rem] items-center justify-center">
+        <img src={flagColours(country.short)} alt="" className={`absolute aspect-[3/2] max-h-full w-full rounded-lg object-fill ${fade} delay-150 ${up ? 'opacity-0' : ''}`} />
+        <img src={country.flag} alt={`The flag of ${country.name}`} width={640} height={427} onLoad={() => setUp(true)} className={`great-flag relative h-auto max-h-full w-auto max-w-full rounded-lg ${fade} ${up ? '' : 'opacity-0'}`} />
+      </span>
+    </div>
   )
 }
 
@@ -151,22 +103,18 @@ function About({ country, byCode, lit, onLit, onPick, className = '' }) {
 
 const Official = ({ country }) => (country.official && country.official !== country.name ? <p className="mt-2 text-lg leading-snug text-ink-2">{country.official}</p> : null)
 
-function World({ country, countries, shapes, byCode, onPick, onAny }) {
+function World({ country, countries, byCode, onPick, onAny }) {
   const [lit, setLit] = useState(null)
   const go = (c) => { setLit(null); onPick(c) }
-  const land = shapes && shapes[country.code]
   const pick = (lng, lat, reach) => {
     const [near, far] = countries.reduce((best, c) => { const d = c.at ? Math.hypot((c.at[0] - lng) * Math.cos((lat * Math.PI) / 180), c.at[1] - lat) : 999; return d < best[1] ? [c, d] : best }, [null, 999])
-    // Right on a dot is that country, however small. Then the land under the
-    // finger, and at sea the nearest island.
-    const hit = far < reach / 5 ? near : byCode.get(countryAt(shapes, lng, lat)) || (far < Math.max(6, reach) && near)
-    if (hit) go(hit)
+    if (far < Math.max(12, reach)) go(near)
   }
   return (
     <Stage label="One country">
       <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="relative h-[19rem] overflow-hidden sm:h-[26rem] lg:h-auto lg:min-h-[36rem]">
-          <Cutout country={country} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={go} className="absolute inset-0 h-full w-full" />
+          <GreatFlag key={country.code} country={country} className="absolute inset-0" />
         </div>
         <div className="flex flex-col p-6 sm:p-10">
           <div aria-live="polite">
@@ -178,7 +126,6 @@ function World({ country, countries, shapes, byCode, onPick, onAny }) {
         </div>
       </div>
       <WorldMap look="day" focus={country.at} onPick={pick} label={`${country.name} on a map of the Earth`} under={<span aria-hidden className="absolute inset-0 bg-[#05070d]/35" />}>
-        {land && <path d={flatPath(land, x, y)} fill="#ffb02e" fillOpacity="0.75" stroke="#fff" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
         {countries.map((c) => c.at && c.code !== country.code && <Dot key={c.code} at={c.at} size={3} stroke="#fff" opacity="0.6" />)}
         {country.at && <><Dot at={country.at} size={22} stroke="#ffb02e" opacity="0.35" /><Dot at={country.at} size={8} stroke="#fff" /></>}
       </WorldMap>
@@ -192,7 +139,6 @@ const anyOf = (list) => list[Math.floor(Math.random() * list.length)]
 const CountryExplorer = () => {
   const feed = useAutoLoad({ key: 'world', load: loadCountries, id: (c) => c.code })
   const countries = feed.items
-  const shapes = useShapes()
   const [search, setSearch] = useState('')
   const [region, setRegion] = useState('All')
   const [sortBy, setSortBy] = useState('name')
@@ -216,7 +162,7 @@ const CountryExplorer = () => {
 
   return (
     <div className="space-y-8">
-      {country ? <World country={country} countries={countries} shapes={shapes} byCode={byCode} onPick={setPicked} onAny={() => setPicked(anyOf(countries.filter((c) => c.code !== country.code)))} />
+      {country ? <World country={country} countries={countries} byCode={byCode} onPick={setPicked} onAny={() => setPicked(anyOf(countries.filter((c) => c.code !== country.code)))} />
         : feed.busy && <Stage label="One country" className="min-h-[40rem]"><StageWait>Unfolding the map</StageWait></Stage>}
 
       <div className="space-y-4">
@@ -245,7 +191,7 @@ const CountryExplorer = () => {
       </AutoLoad>
 
       {open && (
-        <Dialog label={open.name} onClose={() => setOpen(null)} picture={<Cutout country={open} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={setOpen} className="h-[17rem] w-full sm:h-[24rem] lg:h-full" />}>
+        <Dialog label={open.name} onClose={() => setOpen(null)} picture={<GreatFlag key={open.code} country={open} className="h-[17rem] w-full sm:h-[24rem] lg:h-full" />}>
           <div><h2 className={dialogTitle}>{open.name}</h2><Official country={open} /></div>
           <About country={open} byCode={byCode} lit={lit} onLit={setLit} onPick={(c) => { setLit(null); setOpen(c) }} />
         </Dialog>
