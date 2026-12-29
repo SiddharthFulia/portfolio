@@ -46,7 +46,7 @@
 // Games are expected to manage their own state; this shell only renders
 // chrome + surfaces the current score/level/status coming from the parent.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CATEGORY_ACCENTS, PLAYABLE_GAMES } from './gameRegistry'
 import GameRules from './GameRules'
@@ -210,7 +210,7 @@ const Stat = ({ label, value, big = false, accent = 'amber' }) => (
   <div className={`game-stat ${big ? 'game-stat-big' : ''}`}>
     <span>{label}</span>
     <span
-      className={`font-poppins font-black tabular-nums leading-tight ${big ? 'text-2xl lg:text-[2.75rem]' : 'text-lg sm:text-xl'}`}
+      className={`font-poppins font-black tabular-nums leading-tight ${big ? 'text-xl sm:text-2xl lg:text-[2.75rem]' : 'text-[17px] sm:text-xl'}`}
       style={{ color: STAT_TINTS[accent] || STAT_TINTS.amber }}
     >
       {value}
@@ -393,6 +393,16 @@ export default function GameShell({
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
   const ownEnd = ownEndScreen || Boolean(overlay)
+  // More than four numbers get two low rows on a phone from the start, and four
+  // do on a very narrow one. Before, the fifth slipped to a second row once the score had grown, and the board
+  // jumped in the middle of a run.
+  const statsRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = statsRef.current, n = el.querySelectorAll('.game-stat, .game-stats-more .flex-col').length
+    if (n > 3) el.dataset.rows = n === 4 ? 'four' : n % 2 ? 'odd' : 'even'
+    else delete el.dataset.rows
+  })
+
 
   // pauseKey toggles pause; R restarts. Skip when focus is in an input so
   // Wordle etc. don't lose their keystrokes to the shell. The handlers sit
@@ -554,7 +564,7 @@ export default function GameShell({
       <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 lg:py-5 gap-3 lg:gap-5">
         {/* Left rail (desktop) / horizontal HUD strip (mobile) */}
         <aside className="lg:w-60 shrink-0">
-          <div className="game-stats glass-surface rounded-2xl p-1.5 lg:p-3">
+          <div ref={statsRef} className="game-stats glass-surface rounded-2xl p-1.5 lg:p-3">
             {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
             {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
             {level != null && <Stat label={levelLabel} value={level} accent="fuchsia" />}

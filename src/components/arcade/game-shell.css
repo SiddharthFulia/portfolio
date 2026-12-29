@@ -37,6 +37,20 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-stat, .game-stats-more .flex-col { flex-basis: calc(50% - 3px); padding: 8px 12px; }
   .game-stat-big { flex-basis: 100%; }
 }
+@media (max-width: 639px) {
+  .game-stats:is([data-rows='odd'], [data-rows='even']) { display: grid; grid-template-columns: repeat(3, auto); }
+  .game-stats:is([data-rows='odd'], [data-rows='even']) :is(.game-stat, .flex-col) { flex-direction: row; align-items: center; gap: 6px; min-height: 34px; padding-block: 4px; }
+  .game-stats:is([data-rows='odd'], [data-rows='even']) :is(.game-stat, .flex-col) > :first-child { letter-spacing: 0.02em; }
+  .game-stats:is([data-rows='odd'], [data-rows='even']) :is(.game-stat, .flex-col) > :last-child { font-size: 0.9375rem; text-align: right; }
+  .game-stats[data-rows='odd'] .flex-col:last-child { grid-column: span 2; }
+  .game-stat, .game-stats-more .flex-col { padding-inline: 7px; }
+}
+@media (max-width: 379px) {
+  .game-stats[data-rows='four'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-stats[data-rows='four'] :is(.game-stat, .flex-col) { flex-direction: row; align-items: center; gap: 6px; min-height: 34px; padding-block: 4px; }
+  .game-stats[data-rows='four'] :is(.game-stat, .flex-col) > :first-child { letter-spacing: 0.02em; }
+  .game-stats[data-rows='four'] :is(.game-stat, .flex-col) > :last-child { font-size: 0.9375rem; text-align: right; }
+}
 
 /* The card over the board before and after a run (GameOverlay.jsx). */
 .game-overlay {
