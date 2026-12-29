@@ -6,7 +6,10 @@
 
 body {
   font-family: "Work Sans", sans-serif;
+  /* hidden would make the body a scroll container of its own, and nothing
+     inside could stick to the window. Old browsers without clip keep it. */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* A file name, id or link too long for its line breaks instead of sticking out

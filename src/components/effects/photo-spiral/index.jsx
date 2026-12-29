@@ -40,9 +40,11 @@ export default function PhotoSpiral() {
     return () => quit.abort();
   }, [wanted, calm]);
 
+  // marginBottom: the stylesheet can arrive before the code. Its negative margin
+  // is for the real track; on this one the page below would jump up and back.
   const empty = (
     <>
-      <div ref={room} className="ps-track" style={{ height: calm ? '100vh' : 'calc(200vh + var(--nav-bottom) + 1.5rem)' }} />
+      <div ref={room} className="ps-track" style={{ height: calm ? '100vh' : 'calc(200vh + var(--nav-bottom) + 1.5rem)', marginBottom: 0 }} />
       <div className="ps-end" />
     </>
   );

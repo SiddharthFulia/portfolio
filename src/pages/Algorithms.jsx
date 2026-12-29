@@ -14,7 +14,7 @@
 //
 // No `/api/*` fetches — every topic runs in the browser.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { SearchOutlined, ArrowRightOutlined } from '@ant-design/icons'
@@ -116,8 +116,6 @@ function FeaturedCard({ topic }) {
 export default function Algorithms() {
   const [query, setQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
-
-  useEffect(() => { document.title = 'Algorithms · Sid' }, [])
 
   // What the search leaves, over all filters: the row counts these.
   const matching = useMemo(() => {

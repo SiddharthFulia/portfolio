@@ -723,7 +723,7 @@ export default function PhysicsLab() {
       <section className='relative'>
         <div className='relative xl:h-[88svh] xl:min-h-[460px]'>
           {/* Page header — above the canvas on phones and tablets, over it on wide screens */}
-          <div className='pointer-events-none relative z-10 px-4 sm:px-8 pt-24 sm:pt-28 max-w-3xl'>
+          <div className='pointer-events-none relative z-10 px-4 sm:px-8 page-top max-w-3xl'>
             <SplitHeading
               as='h1'
               className='text-h1 font-semibold tracking-tight'
@@ -751,9 +751,10 @@ export default function PhysicsLab() {
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           />
+          </div>
 
-          {/* Transport — floating glass pill */}
-          <div className='absolute z-20 inset-x-3 mx-auto w-fit justify-center bottom-4 xl:inset-x-auto xl:mx-0 xl:right-6 xl:bottom-auto xl:top-28 glass-surface rounded-card px-3 py-2 flex items-center gap-2 flex-wrap max-w-[calc(100%-1.5rem)]'>
+          {/* Transport: a floating pill on wide screens, under the pendulum everywhere else */}
+          <div className='relative z-20 mx-auto mt-3 w-fit justify-center xl:absolute xl:mx-0 xl:mt-0 xl:right-6 xl:top-28 glass-surface rounded-card px-3 py-2 flex items-center gap-2 flex-wrap max-w-[calc(100%-1.5rem)]'>
             <Button
               variant='primary'
               className='!h-11 !px-4'
@@ -772,7 +773,6 @@ export default function PhysicsLab() {
               </div>
             </div>
             <span className='font-mono text-xs text-ink-3 whitespace-nowrap'>t = <span className='text-accent'>{now.toFixed(1)}</span> s</span>
-          </div>
           </div>
         </div>
 

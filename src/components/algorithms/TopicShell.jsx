@@ -114,10 +114,7 @@ export default function TopicShell({
   // Scroll to top on slug change.
   useEffect(() => {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'auto' })
-    if (typeof document !== 'undefined' && displayTitle) {
-      document.title = `${displayTitle} · Sid`
-    }
-  }, [slug, displayTitle])
+  }, [slug])
 
   const nextPrev = useMemo(() => {
     if (!slug) return { prev: null, next: null }

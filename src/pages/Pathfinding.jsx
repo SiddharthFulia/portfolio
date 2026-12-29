@@ -40,6 +40,7 @@ import {
 } from '@ant-design/icons'
 import { get as apiGet, post as apiPost } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
+import { inWords } from '../lib/inWords'
 import { notify } from '../utils/notify'
 import { LuxeLoader } from '../components/loaders'
 import { useSiteTheme, cssVar, cssRgb, currentTheme } from '../components/redesign/theme'
@@ -1507,7 +1508,6 @@ export default function Pathfinding() {
 
   // ── Boot: fetch the catalogue, then the default city's graph. ─
   useEffect(() => {
-    document.title = 'Pathfinding Lab · Sid'
     let cancelled = false
     ;(async () => {
       try {
@@ -3467,14 +3467,14 @@ export default function Pathfinding() {
             as='h1'
             className='text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.98]'
           >
-            Twelve algorithms, *one city map*
+            {`${inWords(ALGOS.length)} algorithms, *one city map*`}
           </SplitHeading>
           <p className='text-sm sm:text-base text-ink-2 mt-2 max-w-3xl leading-relaxed'>
-            A*, Dijkstra and ten rivals racing through live road-network graphs — pick a city,
+            A*, Dijkstra and {inWords(ALGOS.length - 2).toLowerCase()} rivals racing through live road-network graphs — pick a city,
             tap to set start and end, and watch the search frontier breathe.
           </p>
           <p className='font-mono text-[11px] uppercase tracking-widest text-ink-3 mt-2'>
-            {citiesCount || 50}+ cities · {statesCount || 35}+ states &amp; UTs · 12 algorithms
+            {citiesCount || 50}+ cities · {statesCount || 35}+ states &amp; UTs · {ALGOS.length} algorithms
           </p>
         </header>
 

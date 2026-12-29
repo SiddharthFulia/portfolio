@@ -22,13 +22,15 @@
 // aberration burst on multiball spawn, 7-seg font score digits.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
-  { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The score is shown in classic seven-segment digits: beat your previous best to see them say NEW HIGH.' },
+  { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The score is shown in classic seven-segment digits: the table tells you when you beat your best.' },
   { heading: 'Controls', body: '← or A actuates the left flipper. → or D actuates the right flipper. Hold Space or ↓ to pull the plunger back, release to launch. P pauses. Nudge the table with N — but nudge too many times in 4 seconds and the machine tilts and locks your flippers for 5 seconds.' },
   { heading: 'Table elements', body: '• Bumpers (round): +100 pts and a hard kick.\n• Slingshots (triangles above the flippers): +25 pts and a hard fling off their slanted side.\n• Drop targets (three blue bars): +250 pts each. Drop all three for +1,000 and they come back up.' },
   { heading: 'Multiball', body: 'At 20,000 points (15,000 on Easy, 30,000 on Hard) two extra balls drop onto the table, and twice more further up. You only lose a ball when the last one on the table drains.' },
@@ -436,10 +438,9 @@ export default function Pinball() {
       ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H)
 
       drawScore(ctx, s.score, W / 2 - 55, 25, 13, 22)
-      ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 11px monospace'
-      ctx.fillText(`BALLS ${s.ballsLeft}`, 28, 78)
+      ctx.font = 'bold 14px monospace'
       // Shown for four seconds after the old best is beaten.
-      if (s.newHigh > 0 && s.newHigh < 240 && (s.reduced || s.newHigh % 40 < 28)) { ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center'; ctx.fillText('NEW HIGH', W / 2, 62); ctx.textAlign = 'left' }
+      if (s.newHigh > 0 && s.newHigh < 240 && (s.reduced || s.newHigh % 40 < 28)) { ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center'; ctx.fillText('New high score', W / 2, 62); ctx.textAlign = 'left' }
       else if (s.tilted > 0) { ctx.fillStyle = '#fb7185'; ctx.fillText('TILT!', W / 2 - 15, 60) }
 
       ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3; ctx.lineCap = 'round'
@@ -541,7 +542,8 @@ export default function Pinball() {
       category="Physics"
       score={score}
       best={best}
-      level={stateRef.current.multiballLevel + 1}
+      levelLabel="Multiball"
+      level={`${stateRef.current.multiballLevel}/3`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -560,7 +562,7 @@ export default function Pinball() {
         { key: 'Space', label: 'Plunger (hold to charge)' },
         { key: 'N', label: 'Nudge (careful — tilts)' },
         { key: 'P', label: 'Pause' },
-        { key: 'Tap L/R', label: 'Mobile flippers' },
+        { key: 'Tap L/R', label: 'Flippers' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
@@ -570,17 +572,14 @@ export default function Pinball() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={status === 'over' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">Game Over</div>
-          <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()} · Best {best.toLocaleString()}</div>
-          <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Play again</button>
-        </div>
+        <GameOverlay title="Game over" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={reset} />
       ) : null}
     >
       <canvas
         ref={canvasRef}
         style={{ ...fitBoard(W, H), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint tap="Hold, then let go to launch" keys="Hold Space, then let go to launch" />}
     </GameShell>
   )
 }

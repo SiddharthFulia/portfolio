@@ -600,6 +600,15 @@ button[class*="rounded"] {
               filter 150ms ease-out;
 }
 
+/* A button that can't be pressed looks like it, whatever its colour. */
+.sid-btn:disabled,
+.luxe-btn:disabled:not(.ant-btn) {
+  opacity: 0.5;
+  filter: saturate(0.6);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .ant-btn:active:not([disabled]),
 .sid-btn:active:not([disabled]),
 button[class*="rounded"]:active:not(:disabled) {

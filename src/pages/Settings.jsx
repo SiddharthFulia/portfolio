@@ -7,7 +7,7 @@ import {
   XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts'
 import VaultGate from '../components/VaultGate'
-import { WorkerPulse } from '../components/ui'
+import { AutoLoad, Bone, NearVideo, WorkerPulse, useAutoLoad } from '../components/ui'
 import DbExplorer from '../components/settings/DbExplorer'
 import KeepAliveTab from '../components/settings/KeepAliveTab'
 import AgentsTab from '../components/settings/AgentsTab'
@@ -1220,10 +1220,6 @@ function CloudinaryTab() {
   const [usageErr, setUsageErr] = useState(null)
   const [resourceType, setResourceType] = useState('video')
   const [prefix, setPrefix] = useState('ai-videos')
-  const [items, setItems] = useState([])
-  const [nextCursor, setNextCursor] = useState(null)
-  const [listLoading, setListLoading] = useState(false)
-  const [listErr, setListErr] = useState(null)
   const [selected, setSelected] = useState(new Set())
   const [deleting, setDeleting] = useState(false)
 
@@ -1247,33 +1243,26 @@ function CloudinaryTab() {
     setUsage(data || null); setUsageErr(null)
   }
 
-  const listReq = useRef(0)
-  const loadResources = async ({ reset = true, cursor } = {}) => {
-    const req = ++listReq.current
-    setListLoading(true)
-    const { data, error } = await adminCloudinaryResources({
-      type: resourceType,
-      prefix: prefix.trim() || 'ai-videos',
-      max: 30,
-      next: cursor,
-    })
-    if (req !== listReq.current) return   // type or prefix changed meanwhile
-    setListLoading(false)
-    if (error) {
-      setListErr(error)
-      // Don't leave another type's assets selected for Delete.
-      if (reset) { setItems([]); setNextCursor(null); setSelected(new Set()) }
-      return
-    }
-    setListErr(null)
-    setNextCursor(data?.nextCursor || null)
-    setItems(prev => reset ? (data?.items || []) : [...prev, ...(data?.items || [])])
-    if (reset) setSelected(new Set())
-  }
+  // Cloudinary hands out a cursor for the next part instead of a page number.
+  const listPrefix = useDebouncedValue(prefix, 400)
+  const [round, setRound] = useState(0)
+  const cursor = useRef(null)
+  const feed = useAutoLoad({
+    key: `${resourceType}|${listPrefix}|${round}`, id: (it) => it.publicId,
+    load: async ({ page }) => {
+      const { data, error } = await adminCloudinaryResources({
+        type: resourceType, prefix: listPrefix.trim() || 'ai-videos', max: 30, next: page > 1 ? cursor.current : undefined,
+      })
+      if (error) return { error }
+      cursor.current = data?.nextCursor || null
+      return { items: data?.items || [], done: !cursor.current }
+    },
+  })
+  const { items } = feed
+  // Don't leave another type's assets selected for Delete.
+  useEffect(() => { setSelected(new Set()) }, [resourceType, listPrefix, round])
 
   useEffect(() => { loadUsage() }, [])
-  const listPrefix = useDebouncedValue(prefix, 400)
-  useEffect(() => { loadResources({ reset: true }) /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [resourceType, listPrefix])
 
   const toggleSelect = (publicId) => {
     setSelected(prev => {
@@ -1311,7 +1300,7 @@ function CloudinaryTab() {
         notice.success(`${okCount}/${ids.length} deleted on Cloudinary`)
         setSelected(new Set())
         loadUsage()
-        loadResources({ reset: true })
+        setRound(n => n + 1)
       },
     })
   }
@@ -1389,14 +1378,14 @@ function CloudinaryTab() {
               onChange={(e) => setPrefix(e.target.value)}
               placeholder="ai-videos"
               className="bg-surface-elevated border border-line rounded px-2 py-1 text-[12px] font-mono text-fg-primary w-48 focus:outline-none focus:border-amber-400/50" />
-            <button onClick={() => loadResources({ reset: true })}
+            <button onClick={() => setRound(n => n + 1)}
               className="text-[10px] font-semibold px-2 py-1 rounded-full border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1">
               <ReloadOutlined /> Refresh
             </button>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] font-mono text-ink-3">
-              {selected.size} selected · {items.length} on this page
+              {selected.size} selected · {items.length} loaded
             </span>
             <button onClick={selectAllOnPage}
               className="text-[10px] font-semibold px-2 py-1 rounded border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1">
@@ -1409,14 +1398,11 @@ function CloudinaryTab() {
           </div>
         </div>
 
-        {listErr && <p className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2 [overflow-wrap:anywhere]">{listErr}</p>}
-
-        {listLoading && items.length === 0 ? (
-          <p className="text-xs text-ink-3 py-8 text-center">Loading…</p>
-        ) : items.length === 0 ? listErr ? null : (
-          <p className="text-xs text-ink-3 py-8 text-center">No assets under <span className="font-mono">{prefix}</span> ({resourceType}).</p>
-        ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <AutoLoad
+          feed={feed} as="ul" unit={['asset', 'assets']} first={6} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
+          skeleton={<div className="space-y-2 p-2"><Bone className="h-3 w-4/5" /><Bone className="h-2.5 w-1/2" /><Bone className="aspect-video w-full" /></div>}
+          empty={<p className="text-xs text-ink-3 py-8 text-center">No assets under <span className="font-mono">{prefix}</span> ({resourceType}).</p>}
+        >
             {items.map(it => {
               const isSel = selected.has(it.publicId)
               return (
@@ -1449,25 +1435,14 @@ function CloudinaryTab() {
                       loading="lazy" />
                   )}
                   {resourceType === 'video' && (
-                    <video src={it.url}
+                    <NearVideo src={it.url}
                       muted playsInline preload="metadata"
                       className="mt-2 w-full aspect-video object-cover rounded border border-line bg-bg" />
                   )}
                 </li>
               )
             })}
-          </ul>
-        )}
-
-        {nextCursor && (
-          <div className="flex justify-center mt-3">
-            <button onClick={() => loadResources({ reset: false, cursor: nextCursor })}
-              disabled={listLoading}
-              className="text-[11px] font-semibold px-3 py-1.5 rounded-full border border-line hover:border-line-strong text-fg-muted disabled:opacity-40">
-              {listLoading ? 'Loading…' : 'Load more'}
-            </button>
-          </div>
-        )}
+        </AutoLoad>
       </div>
     </div>
   )

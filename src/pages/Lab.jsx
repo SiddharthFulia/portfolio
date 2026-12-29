@@ -11,12 +11,13 @@ import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import { Arrive } from '../components/redesign/motion'
 import LabCluster from '../components/effects/momentum/LabCluster'
+import { COUNTS } from '../data/counts'
 import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
 
 /* ─────────────────────────────────────────────────────────────────
  * Merged Lab page — was two pages (/lab + /creative). Now one home
  * for every browser-native demo across motion, effects, physics,
- * algorithms, games and data. 31 demos across 6 categories, all
+ * algorithms, games and data. The demos in their categories, all
  * lazy-loaded on click so the initial payload stays tiny.
  * ─────────────────────────────────────────────────────────────── */
 
@@ -376,7 +377,7 @@ const Lab = () => {
             <div className='min-w-0 flex-1'>
               <p className='text-ink-1 font-semibold text-sm'>Looking for DSA tutorials?</p>
               <p className='text-ink-2 text-body mt-1 leading-relaxed'>
-                30 scrubbable algorithm visualisers with KaTeX-typeset proofs and a real-world use case live on the Algorithms hub.
+                {COUNTS.algorithms} scrubbable algorithm visualisers with KaTeX-typeset proofs and a real-world use case live on the Algorithms hub.
               </p>
             </div>
             <Link

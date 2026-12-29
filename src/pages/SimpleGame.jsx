@@ -91,8 +91,6 @@ export default function SimpleGame() {
   const navigate = useNavigate()
   const gameId = GAMES.some(g => g.value === id) ? id : 'snake'
 
-  useEffect(() => { document.title = 'Simple Games · Sid' }, [])
-
   return (
     <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6 overflow-hidden' style={{ fontVariantNumeric: 'tabular-nums' }}>
       <AmbientBackdrop hues={['var(--cat-eng)', 'var(--cat-game)']} />

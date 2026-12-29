@@ -290,32 +290,27 @@ export default function JobDetailPage({
           </div>
           {/* data-theme="dark" — the worker transcript is a terminal; it
               stays a dark island in light mode so the log hue coding
-              keeps its contrast (sanctioned nested-island pattern). */}
-          <button type="button" data-theme="dark"
-            onClick={() => allLogs.length > 0 && setLogsOpen(true)}
-            className="block w-full text-left bg-surface-1 hover:bg-surface-2 transition-colors">
-            <div className="max-h-80 overflow-y-auto p-4" data-lenis-prevent>
+              keeps its contrast (sanctioned nested-island pattern).
+              col-reverse: the box opens at the newest line and stays there. */}
+          <div data-theme="dark" className="bg-surface-1">
+            <div className="flex max-h-80 flex-col-reverse overflow-y-auto p-4" data-lenis-prevent
+              role="region" aria-label="Worker log" tabIndex={0}>
               {allLogs.length === 0 ? (
                 <p className="text-center text-ink-3 text-xs py-6">
                   Waiting for the worker to emit its first event…
                 </p>
               ) : (
                 <ul className="space-y-1">
-                  {allLogs.slice(-30).map((entry, i) => (
+                  {allLogs.map((entry, i) => (
                     <li key={`${entry?.ts || i}-${i}`}
-                        className={`text-[11px] font-mono leading-relaxed break-all ${i === Math.min(30, allLogs.length) - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
+                        className={`text-[11px] font-mono leading-relaxed break-all ${i === allLogs.length - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
                       {entry?.msg || ''}
                     </li>
                   ))}
                 </ul>
               )}
-              {allLogs.length > 30 && (
-                <p className="text-[10px] text-ink-3 mt-2 text-center hover:text-accent transition-colors">
-                  + {allLogs.length - 30} earlier events — click to view all
-                </p>
-              )}
             </div>
-          </button>
+          </div>
         </section>
         )}
 

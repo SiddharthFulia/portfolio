@@ -10,6 +10,7 @@ import RatingArc from "../components/redesign/sections/RatingArc";
 import { PROJECT_COVERS } from "../components/redesign/covers";
 import LiquidReveal, { BlueprintButton } from "../components/effects/liquid-reveal/LiquidReveal";
 import HeroMark from "../components/effects/liquid-reveal/HeroMark";
+import { toolRoutes } from "../data/routes";
 
 // ── Pill button recipes (kit tokens, ≥44px touch targets) ──
 const BTN_PRIMARY =
@@ -274,7 +275,7 @@ const About = () => {
               <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-3">
                 <span className="font-medium text-ink-2">About this site:</span>{" "}
                 Everything below — the physics sims, real-time WebGL, WebAssembly chess
-                engine, hand-tracking demos, ML pipelines, and 30+ interactive tools — is a
+                engine, hand-tracking demos, ML pipelines, and {toolRoutes.length} interactive tools — is a
                 proof-of-work showcase I build in my own time. It's not what I ship at
                 Passionfruit; it's the surface area where I stretch beyond it.
               </p>

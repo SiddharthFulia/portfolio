@@ -2,12 +2,12 @@
 // read from NASA's public raw-image feeds (the old Mars Rover Photos API was
 // retired). Fetched by the browser: both feeds are keyless and allow it.
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { memo, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchMarsPhotos, formatNumber } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Arrive, Overlay } from '../redesign/motion'
+import { AutoLoad, Bone, useAutoLoad } from '../ui'
+import { ModuleHero, StatCard, SectionHeader, FilterChips } from './ModuleShell'
+import { Overlay } from '../redesign/motion'
 
 const ROVERS = [
   { key: 'curiosity',    label: 'Curiosity',    place: 'Gale Crater',   landed: '6 Aug 2012' },
@@ -15,6 +15,22 @@ const ROVERS = [
 ]
 
 const dayOf = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+// Hundreds of these can be on the page: only new ones are drawn.
+const PhotoCard = memo(function PhotoCard({ photo: p, onOpen }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(p)}
+      className="group rounded-xl overflow-hidden border border-line hover:border-line-strong transition-colors text-left bg-surface-1"
+    >
+      <img src={p.thumb} alt={p.title} className="w-full aspect-[4/3] object-cover bg-surface-2" loading="lazy" />
+      <span className="block px-3 py-2 text-caption text-ink-2">
+        Sol {formatNumber(p.sol)} <span className="text-ink-3">· {dayOf(p.date)}</span>
+      </span>
+    </button>
+  )
+})
 
 const PhotoModal = ({ photo, onClose }) => {
   useEffect(() => {
@@ -47,40 +63,22 @@ const PhotoModal = ({ photo, onClose }) => {
 
 const MarsRover = () => {
   const [rover, setRover] = useState('curiosity')
-  const [photos, setPhotos] = useState([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [updated, setUpdated] = useState(null)
   const [open, setOpen] = useState(null)
-  const abortRef = useRef(null)
-
-  const load = useCallback(async (name, pg) => {
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    setLoading(true)
-    setError(null)
-    const { data, error: err } = await fetchMarsPhotos(name, pg, { signal: controller.signal })
-    if (controller.signal.aborted) return
-    setLoading(false)
-    if (err) { setError(err); return }
-    setPhotos(prev => (pg ? [...prev, ...data.photos] : data.photos))
-    setTotal(data.total)
-    setPage(pg)
-    setUpdated(new Date())
-  }, [])
-
-  useEffect(() => {
-    setPhotos([])
-    load(rover, 0)
-    return () => abortRef.current?.abort()
-  }, [rover, load])
+  // Both feeds count from page 0, 100 frames each, of which about a third is
+  // left once there is only one per minute. So the feed's total is no end count.
+  const feed = useAutoLoad({
+    key: rover, gap: 800,
+    load: async ({ page, signal }) => {
+      const { data, error } = await fetchMarsPhotos(rover, page - 1, { signal })
+      return data ? { items: data.photos, done: page * 100 >= data.total, meta: { total: data.total, updated: new Date() } } : { error }
+    },
+  })
+  const photos = feed.old ? [] : feed.items
+  const { total, updated } = (!feed.old && feed.meta) || {}
 
   const info = ROVERS.find(r => r.key === rover)
   const newest = photos[0]
-  const first = loading && !newest
+  const first = feed.busy && !newest
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -106,54 +104,20 @@ const MarsRover = () => {
         </div>
       </div>
 
-      <FriendlyError error={error} onRetry={() => load(rover, photos.length ? page + 1 : 0)} />
-
-      {first && (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="calling Mars…" />
-        </div>
-      )}
-
-      {photos.length > 0 && (
-        <>
-          <Arrive how="photo" watch={photos}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {photos.map(p => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setOpen(p)}
-                className="group rounded-xl overflow-hidden border border-line hover:border-line-strong transition-colors text-left bg-surface-1"
-              >
-                <img src={p.thumb} alt={p.title} className="w-full aspect-[4/3] object-cover bg-surface-2" loading="lazy" />
-                <span className="block px-3 py-2 text-caption text-ink-2">
-                  Sol {formatNumber(p.sol)} <span className="text-ink-3">· {dayOf(p.date)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          </Arrive>
-
-          {photos.length < total && (
-            <div className="text-center pt-2">
-              <button
-                type="button"
-                onClick={() => load(rover, page + 1)}
-                disabled={loading}
-                className="luxe-press tap-44 px-6 py-3 rounded-xl border border-line bg-surface-1/60 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-40 text-sm font-semibold"
-              >
-                {loading ? 'Loading…' : 'Load more'}
-              </button>
-            </div>
-          )}
-        </>
-      )}
-
       <p className="text-ink-3 text-sm">
         Looking for the older rovers? Find{' '}
         <Link to="/science/media?q=Opportunity%20rover" className="text-accent hover:underline">Opportunity</Link> and{' '}
         <Link to="/science/media?q=Spirit%20rover" className="text-accent hover:underline">Spirit</Link> in the Media Library.
       </p>
+
+      <AutoLoad
+        feed={feed} how="photo" unit={['photo', 'photos']} first={12}
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
+        skeleton={<><Bone className="aspect-[4/3] w-full !rounded-none" /><div className="px-3 py-3"><Bone className="h-3 w-3/5" /></div></>}
+        empty={<p className="luxe-card p-6 text-center text-ink-2 text-sm">No photos in this feed right now.</p>}
+      >
+            {photos.map(p => <PhotoCard key={p.id} photo={p} onOpen={setOpen} />)}
+      </AutoLoad>
 
       {open && <PhotoModal photo={open} onClose={() => setOpen(null)} />}
     </div>

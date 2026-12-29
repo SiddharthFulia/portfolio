@@ -22,7 +22,13 @@ function standIn(img, from) {
 export default class Overlay extends Component {
   host = null
 
-  setHost = (el) => { if (el) this.host = el }
+  // The dialog may have a ref of its own; cloneElement would replace it.
+  setHost = (el) => {
+    if (el) this.host = el
+    const { ref } = Children.only(this.props.children)
+    if (typeof ref === 'function') ref(el)
+    else if (ref) ref.current = el
+  }
 
   componentDidMount() {
     const { host } = this

@@ -13,7 +13,10 @@
 // game is self-contained and cheap to boot.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Star } from 'lucide-react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -101,8 +104,6 @@ export default function Flappy() {
 
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest())
-  const bestRef = useRef(best)
-  bestRef.current = best
   const [status, setStatus] = useState('ready')
   const [soundOn, setSoundOn] = useState(true)
   const [gameOverInfo, setGameOverInfo] = useState(null)
@@ -342,18 +343,6 @@ export default function Flappy() {
         ctx.fillText(String(s.score), LOGICAL_W / 2, 90)
       }
 
-      if (status === 'ready') {
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.fillRect(60, 260, 360, 120)
-        ctx.fillStyle = '#fff'
-        ctx.font = 'bold 22px system-ui, sans-serif'
-        ctx.textAlign = 'center'
-        ctx.fillText('Tap / Space to Flap', LOGICAL_W / 2, 300)
-        ctx.font = '13px system-ui, sans-serif'
-        ctx.fillStyle = 'rgba(255,255,255,0.7)'
-        ctx.fillText('Squeeze through the pipes — day cycles every 100 points.', LOGICAL_W / 2, 328)
-      }
-
       ctx.restore()
       rafRef.current = requestAnimationFrame(step)
     }
@@ -376,35 +365,26 @@ export default function Flappy() {
     }))
     const finalScore = s.score
     setStatus('over')
-    setGameOverInfo({ score: finalScore, medal: medalFor(finalScore), isBest: finalScore > 0 && finalScore > bestRef.current })
+    setGameOverInfo({ score: finalScore, medal: medalFor(finalScore) })
     setBest((prev) => { if (finalScore > prev) { writeBest(finalScore); return finalScore } return prev })
   }
 
   const overlay = status === 'over' && gameOverInfo ? (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Game Over</div>
-        <div className="text-ink-1 text-3xl font-bold mb-3">Score: {gameOverInfo.score}</div>
-        {gameOverInfo.medal ? (
-          <div className="flex items-center gap-3 justify-center mb-3">
-            <div className="w-11 h-11 rounded-full flex items-center justify-center border-4"
-                 style={{ background: gameOverInfo.medal.tint, borderColor: gameOverInfo.medal.ring }}>
-              <span className="text-slate-900 font-black text-xs">M</span>
-            </div>
-            <div className="text-ink-1/90 font-semibold">{gameOverInfo.medal.name} medal</div>
-          </div>
-        ) : (
-          <div className="text-ink-1/50 text-sm mb-3">Keep going — 4 pipes for Bronze.</div>
-        )}
-        <div className={`text-xs mb-4 ${gameOverInfo.isBest ? 'text-amber-300 font-semibold' : 'text-ink-1/60'}`}>
-          {gameOverInfo.isBest ? 'New high score!' : `Best: ${best.toLocaleString()}`}
-        </div>
-        <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-amber-400 to-rose-500 text-slate-900 hover:brightness-110 transition">
-          Play again
-        </button>
-      </div>
-    </div>
+    <GameOverlay
+      title="Game over"
+      text={gameOverInfo.medal ? null : '4 pipes earn a bronze medal.'}
+      stats={[['Score', gameOverInfo.score.toLocaleString()], ['Best', best.toLocaleString()]]}
+      action="Play again" onAction={reset}
+    >
+      {gameOverInfo.medal && (
+        <p className="flex items-center gap-2 font-semibold text-ink-1">
+          <span className="grid h-8 w-8 place-items-center rounded-full border-[3px] text-slate-900" style={{ background: gameOverInfo.medal.tint, borderColor: gameOverInfo.medal.ring }}>
+            <Star size={14} fill="currentColor" aria-hidden="true" />
+          </span>
+          {gameOverInfo.medal.name} medal
+        </p>
+      )}
+    </GameOverlay>
   ) : null
 
   return (
@@ -413,7 +393,6 @@ export default function Flappy() {
       category="Runner"
       score={score}
       best={best}
-      level={1 + Math.floor(score / 10)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -429,7 +408,7 @@ export default function Flappy() {
       overlay={overlay}
       controls={[
         { key: 'Space', label: 'Flap' },
-        { key: 'Tap',   label: 'Flap (mobile)' },
+        { key: 'Tap',   label: 'Flap' },
         { key: 'P',     label: 'Pause' },
         { key: 'R',     label: 'Restart' },
       ]}
@@ -438,6 +417,7 @@ export default function Flappy() {
         ref={canvasRef}
         style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint low title="Mind the pipes" text="Every pair you pass is a point." tap="Tap to flap" keys="Press Space to flap" />}
     </GameShell>
   )
 }
