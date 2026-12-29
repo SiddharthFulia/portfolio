@@ -94,7 +94,7 @@ export const GAMES = [
   { slug: 'chinese-checkers',title: 'Chinese Checkers',    category: 'Board',    icon: '⭐', difficulty: 3, estMinutes: 10, desc: 'Race pieces across the star board.' },
 
   // Physics Pack (5)
-  { slug: 'pinball',         title: 'Pinball',             category: 'Physics',  icon: '🎯', difficulty: 3, estMinutes: 5, desc: 'Flippers, bumpers, ramps. Keep the ball alive.' },
+  { slug: 'pinball',         title: 'Pinball',             category: 'Physics',  icon: '🎯', difficulty: 3, estMinutes: 5, desc: 'Flippers, bumpers, slingshots. Keep the ball alive.' },
   { slug: 'golf',            title: 'Mini Golf',           category: 'Physics',  icon: '⛳', difficulty: 2, estMinutes: 5, desc: 'Drag to aim, release to putt. Fewest strokes wins.' },
   { slug: 'angry-slings',    title: 'Angry Slings',        category: 'Physics',  icon: '🪃', difficulty: 3, estMinutes: 5, desc: 'Slingshot projectiles at towers. Physics chain reactions.' },
   { slug: 'rope-cutter',     title: 'Rope Cutter',         category: 'Physics',  icon: '✂️', difficulty: 3, estMinutes: 5, desc: 'Cut ropes to feed the treat. Timing matters.' },
@@ -103,8 +103,8 @@ export const GAMES = [
   // Runner Pack (5)
   { slug: 'flappy',          title: 'Flappy',              category: 'Runner',   icon: '🐤', difficulty: 3, estMinutes: 3, desc: 'Tap to flap. Squeeze through pipes.' },
   { slug: 'doodle-jump',     title: 'Doodle Jump',         category: 'Runner',   icon: '🦘', difficulty: 3, estMinutes: 3, desc: 'Auto-jump. Land on platforms, avoid the void.' },
-  { slug: 'icy-tower',       title: 'Icy Tower',           category: 'Runner',   icon: '🧊', difficulty: 3, estMinutes: 3, desc: 'Climb by chaining wall jumps. Screen scrolls up faster over time.' },
-  { slug: 'subway-runner',   title: 'Subway Runner',       category: 'Runner',   icon: '🏃', difficulty: 3, estMinutes: 3, desc: 'Three lanes. Dodge oncoming trains, jump barriers.' },
+  { slug: 'icy-tower',       title: 'Icy Tower',           category: 'Runner',   icon: '🧊', difficulty: 3, estMinutes: 3, desc: 'Climb by chaining wall jumps. The fire below rises faster the higher you get.' },
+  { slug: 'subway-runner',   title: 'Subway Runner',       category: 'Runner',   icon: '🏃', difficulty: 3, estMinutes: 3, desc: 'Three lanes, three worlds. Jump the barriers, slide under the signs.' },
   { slug: 'temple-runner',   title: 'Temple Runner',       category: 'Runner',   icon: '🏛️', difficulty: 3, estMinutes: 3, desc: 'Turn corners, jump gaps, slide under vines.' },
 
   // Retro Pack (5)
