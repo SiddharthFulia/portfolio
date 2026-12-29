@@ -69,6 +69,7 @@ const mb = (n) => Math.round(n * 1024 * 1024)
  */
 export const PAGE_SHOTS = {
   contact: { scroll: 0 }, // the address below the form stays out of the clip
+  machine: { answers: DESK, prep: async (s) => { await s.page.waitForSelector('.mc[data-ready]'); await s.press('Hold to power up'); await s.wait(4500) } },
   montage: {
     prep: async ({ page, wait }) => {
       const editor = page.frameLocator('iframe')

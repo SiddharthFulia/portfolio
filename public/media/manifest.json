@@ -1251,5 +1251,13 @@
       "dark": "/media/montage.dark.webp",
       "light": "/media/montage.light.webp"
     }
+  },
+  "machine": {
+    "title": "The Machine",
+    "poster": {
+      "dark": "/media/machine.dark.webp",
+      "light": "/media/machine.light.webp"
+    },
+    "video": "/media/machine.webm"
   }
 }
