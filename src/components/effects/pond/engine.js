@@ -18,7 +18,7 @@ const WET = 1.9;           // s a passing ring keeps the headline moving
 const ALONE = [5200, 8600]; // ms between two drops that fall by themselves
 const ROUNDS = 12;         // then they stop until somebody is there again
 const HUSH = 16;           // CSS pixels per dot of the map of words
-const LIMIT = { dark: [0.42, 0.06], light: [0.34, 0.5] }; // brightness in the open and behind words, there for 4.5:1
+const LIMIT = { dark: [0.42, 0.05], light: [0.34, 0.52] }; // brightness in the open and behind words, there for 4.5:1
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const between = (a, b) => a + Math.random() * (b - a);
@@ -46,7 +46,7 @@ export async function startPond({ root, box, gone, onFail }) {
   let now = field(), next = field();
 
   /* ── Where things are; read when something changes, never per frame ── */
-  let W = 1, H = 1, cols = 1, rows = 1, ratio = 1, most = 2, rootH = 1, scroll = window.scrollY, slipRow = null, changed = true;
+  let W = 1, H = 1, cols = 1, rows = 1, ratio = 1, most = 2, rootH = 1, scroll = window.scrollY, slipRow = null, fresh = 0; // until when the map of words is drawn anew
   const top = () => clamp(scroll, 0, Math.max(0, rootH - H)); // of the canvas, on the page
   const measure = () => {
     W = box.clientWidth || 1; H = box.clientHeight || 1; rootH = root.offsetHeight; scroll = window.scrollY;
@@ -62,7 +62,7 @@ export async function startPond({ root, box, gone, onFail }) {
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.texture, 0);
       }
     }
-    changed = true;
+    fresh = performance.now() + 1000;
     wake();
   };
 
@@ -75,7 +75,7 @@ export async function startPond({ root, box, gone, onFail }) {
   const plop = (x, y, size = 1) => { drop(x, y, 26 * size, 17 * size); drop(x, y, -13 * size, 13 * size, 0.13); drop(x, y, 10 * size, 14 * size, 0.3); };
 
   /* ── The headline ── */
-  const head = { key: '', seen: null, x: 0, y: 0, w: 0, h: 0, until: 0, from: 1e9, h1: null, tried: 0 };
+  const head = { key: '', x: 0, y: 0, w: 0, h: 0, until: 0, from: 1e9, h1: null, tried: 0 };
   // A ring that starts here reaches the headline a little later and leaves it again.
   const reach = (x, y) => {
     if (!head.w) return;
@@ -103,7 +103,6 @@ export async function startPond({ root, box, gone, onFail }) {
   // Where words stand the light stays low. A map of the page, small and soft.
   const map = document.createElement('canvas').getContext('2d');
   function refreshHush() {
-    changed = false;
     const w = map.canvas.width = Math.ceil(W / HUSH), h = map.canvas.height = Math.min(4096, Math.ceil(rootH / HUSH));
     map.fillStyle = '#fff';
     for (const b of wordBoxes(root)) map.fillRect(b.left * w / W - 0.7, (b.top + scroll) * h / rootH - 0.7, b.width * w / W + 1.4, b.height * h / rootH + 1.4);
@@ -167,7 +166,7 @@ export async function startPond({ root, box, gone, onFail }) {
     if (last) paced(t - last);
     owed += Math.min(0.05, last ? (t - last) / 1000 : 0.017);
     last = t;
-    if (t - head.tried > 260) { head.tried = t; refreshHead(); if (changed) refreshHush(); }
+    if (t - head.tried > 260) { head.tried = t; refreshHead(); if (t < fresh && t - scrolled > 120) refreshHush(); }
     const row = Math.floor(top() / CELL);
     let shift = slipRow === null ? 0 : row - slipRow;
     slipRow = row;
@@ -221,11 +220,12 @@ export async function startPond({ root, box, gone, onFail }) {
   };
   // The field types a few examples by itself at first: the same rings (ClueField).
   const onGhost = (e) => { const r = e.target.getBoundingClientRect(); drop(r.right, r.top + r.height / 2 + scroll, 11, 15); };
-  const onScroll = () => { scroll = window.scrollY; scrolled = performance.now(); wake(); };
+  const onScroll = () => { scroll = window.scrollY; scrolled = performance.now(); fresh = Math.max(fresh, scrolled + 420); wake(); };
 
   const sizes = new ResizeObserver(measure);
   sizes.observe(box); sizes.observe(root);
-  const news = new MutationObserver(() => { changed = true; });
+  // New words may still be sliding into place, hence the second above. The field's own typing moves none.
+  const news = new MutationObserver((list) => { if (list.some((m) => !m.target.closest('form'))) fresh = performance.now() + 1000; });
   news.observe(root, { childList: true, subtree: true });
   const offTheme = onThemeChange(recolour);
   const onHide = () => { last = 0; if (!document.hidden) { wake(); byItself(900); } };
@@ -234,7 +234,7 @@ export async function startPond({ root, box, gone, onFail }) {
   const lost = (e) => { e.preventDefault(); onFail(); };
   canvas.addEventListener('webglcontextlost', lost);
   document.addEventListener('visibilitychange', onHide);
-  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true, capture: true }); // lists that scroll by themselves too
   root.addEventListener('pointermove', onMove, { passive: true });
   root.addEventListener('touchmove', onFinger, { passive: true });
   root.addEventListener('pointerdown', onPress, { passive: true });
@@ -253,7 +253,7 @@ export async function startPond({ root, box, gone, onFail }) {
     watch.disconnect(); sizes.disconnect(); news.disconnect(); offTheme();
     canvas.removeEventListener('webglcontextlost', lost);
     document.removeEventListener('visibilitychange', onHide);
-    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('scroll', onScroll, { capture: true });
     root.removeEventListener('pointermove', onMove);
     root.removeEventListener('touchmove', onFinger);
     root.removeEventListener('pointerdown', onPress);
