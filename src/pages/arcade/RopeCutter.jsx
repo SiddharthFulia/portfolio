@@ -98,14 +98,6 @@ const LEVELS = Array.from({ length: 15 }, (_, i) => {
   return { ropes, monster, stars, bubbles }
 })
 
-const distSegPoint = (x1, y1, x2, y2, px, py) => {
-  const dx = x2 - x1, dy = y2 - y1
-  const len2 = dx * dx + dy * dy
-  const t = len2 > 0 ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2)) : 0
-  const cx = x1 + t * dx, cy = y1 + t * dy
-  return Math.hypot(cx - px, cy - py)
-}
-
 export default function RopeCutter() {
   const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('rope-cutter'))
   const [customValues, setCustomValues] = useState(() => savedCustom('rope-cutter', CUSTOM_SCHEMA))
@@ -261,9 +253,6 @@ export default function RopeCutter() {
       // Try cut any constraint intersecting this swipe segment
       s.constraints.forEach(c => {
         if (c.cut) return
-        const d = distSegPoint(px, py, x, y, (c.a.x + c.b.x) / 2, (c.a.y + c.b.y) / 2)
-        // Better: proper seg-seg. Use approx: if any midpoint close.
-        // Do a proper seg-seg test.
         const seg1 = [px, py, x, y]
         const seg2 = [c.a.x, c.a.y, c.b.x, c.b.y]
         if (segIntersect(seg1, seg2)) {
@@ -432,20 +421,6 @@ export default function RopeCutter() {
       if (s.monsterMouthOpen > 0) s.monsterMouthOpen--
     }
 
-    // Bezier-smoothed rope render helper
-    const drawRope = (points) => {
-      if (points.length < 2) return
-      ctx.beginPath()
-      ctx.moveTo(points[0].x, points[0].y)
-      for (let i = 1; i < points.length - 1; i++) {
-        const p = points[i], n = points[i + 1]
-        const cx = (p.x + n.x) / 2, cy = (p.y + n.y) / 2
-        ctx.quadraticCurveTo(p.x, p.y, cx, cy)
-      }
-      ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y)
-      ctx.stroke()
-    }
-
     const draw = () => {
       const shakeX = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
       const shakeY = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
@@ -461,22 +436,6 @@ export default function RopeCutter() {
       ctx.fillRect(0, 0, W, 25)
       ctx.fillStyle = '#451a03'
       for (let x = 0; x < W; x += 30) ctx.fillRect(x, 5, 1, 15)
-
-      // Group constraints by rope (by tracing from anchors)
-      // Simpler: draw each constraint as a curve; group consecutive
-      // constraints sharing endpoints into a smooth curve
-      const visited = new Set()
-      s.constraints.forEach(c => {
-        if (c.cut || visited.has(c)) return
-        // Walk chain: from anchor along particles
-        // Find start (a is pinned or has no incoming)
-        let start = c
-        // Not necessary to fully walk — draw each segment.
-        // But we want the smooth curve. Since ropes were built sequentially
-        // in the s.particles array we can just iterate constraints in order
-        // per rope. Instead do a simple approach: draw as thin lines with
-        // brown color; then draw each particle as a small circle.
-      })
 
       // Draw constraints (rope segments)
       ctx.strokeStyle = '#a16207'
