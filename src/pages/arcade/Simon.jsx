@@ -26,10 +26,10 @@ import { getSfx } from '../../components/arcade/sfx'
 const BEST_KEY = 'sid-arcade-simon-best'
 
 const RULES = [
-  { heading: 'Goal', body: 'Watch the sequence, then replay it. Every round adds one more note. Your score is the length of the longest sequence you\'ve completed.' },
-  { heading: 'Controls', body: 'Tap or click the pad that matches each colour/tone in the sequence. On desktop, the pointer registers on down (no click delay). Missing a pad or pressing the wrong one ends the run.' },
+  { heading: 'Goal', body: 'Watch the sequence, then replay it. Every round adds one more note. A completed round pays 10 points per note, so long sequences are worth the most.' },
+  { heading: 'Controls', body: 'Tap or click the pad that matches each colour/tone in the sequence. On desktop, the pointer registers on down (no click delay). There is no time limit, but one wrong pad ends the run.' },
   { heading: 'Musical', body: 'Each pad plays a distinct triangle-wave tone from a minor pentatonic scale — mashing them accidentally will still sound musical. AudioContext resumes on first tap (browser autoplay-policy compliant).' },
-  { heading: 'Tempo', body: 'Level 1 plays notes at 620 ms each. Every level tightens the note duration until floor of 220 ms at level 12+. Gap between notes is 40 % of the note length.' },
+  { heading: 'Tempo', body: 'Level 1 plays each note for about 590 ms (half as long again on Easy, 30% shorter on Hard). Every level is a little faster, down to 180 ms at level 14. The gap between notes is 40% of the note length.' },
   { heading: 'Modes', body: 'The classic mode uses 4 pads (red / green / blue / yellow). Hard mode adds violet and cyan for a 6-pad layout — sequences become much harder to memorise as the ear has to track more colours.' },
   { heading: 'Streak', body: 'Streak = consecutive perfect rounds without a mistake. It resets to 0 on game over and is shown in the HUD alongside sequence length.' },
   { heading: 'Difficulty', body: 'Easy = 4 pads, sequences begin at length 1, slow playback. Hard = 6 pads, sequences begin at length 3, faster playback. Custom exposes sequence start length, playback speed, and pad count.' },
@@ -43,7 +43,7 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   startLen:       { label: 'Start length',    min: 1,   max: 6,   step: 1,  default: 1 },
-  playbackMult:   { label: 'Playback speed',  min: 0.4, max: 2.0, step: 0.1, default: 1.0 },
+  playbackMult:   { label: 'Note length ×',   min: 0.4, max: 2.0, step: 0.1, default: 1.0 },
   padCount:       { label: 'Pad count',       min: 4,   max: 6,   step: 2,  default: 4 },
 }
 
@@ -57,15 +57,15 @@ const PADS_4 = [
 
 const PADS_6 = [
   { id: 'g', freq: 196.00, hex: '#22c55e', glow: '#86efac' },
-  { id: 'r', freq: 246.94, hex: '#ef4444', glow: '#fca5a5' },
-  { id: 'y', freq: 293.66, hex: '#eab308', glow: '#fde68a' },
-  { id: 'b', freq: 349.23, hex: '#3b82f6', glow: '#93c5fd' },
-  { id: 'v', freq: 440.00, hex: '#a855f7', glow: '#d8b4fe' },
-  { id: 'c', freq: 523.25, hex: '#06b6d4', glow: '#67e8f9' },
+  { id: 'r', freq: 220.00, hex: '#ef4444', glow: '#fca5a5' },
+  { id: 'y', freq: 261.63, hex: '#eab308', glow: '#fde68a' },
+  { id: 'b', freq: 293.66, hex: '#3b82f6', glow: '#93c5fd' },
+  { id: 'v', freq: 329.63, hex: '#a855f7', glow: '#d8b4fe' },
+  { id: 'c', freq: 392.00, hex: '#06b6d4', glow: '#67e8f9' },
 ]
 
-// Sequence playback tempo curve. Level 1 plays each note for 600ms;
-// level 12 down to ~220ms. Gap = 40% of the play length.
+// Sequence playback tempo curve. Level 1 plays each note for 588 ms, level
+// 14 and up for 180 ms. Gap = 40% of the play length.
 const tempoFor = (level, mult = 1) => {
   const dur = Math.max(180, (620 - level * 32) * mult)
   return { dur, gap: Math.round(dur * 0.4) }
@@ -259,7 +259,7 @@ export default function Simon() {
         </button>
       </div>
     </div>
-  ) : status === 'over' ? (
+  ) : status === 'over' && !wrongPad ? ( // first the wrong pad lights up
     <div className="absolute inset-0 z-20 grid place-items-center bg-black/80 backdrop-blur">
       <div className="text-center px-6">
         <h2 className="text-4xl font-bold text-rose-300 mb-2">Wrong pad</h2>
@@ -281,7 +281,7 @@ export default function Simon() {
       title="Simon"
       category="Reflex"
       score={score}
-      best={best}
+      ownEndScreen
       level={level}
       status={phase === 'showing' ? 'playing' : status === 'ready' ? 'ready' : status}
       extraStats={extraStats}
