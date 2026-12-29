@@ -194,7 +194,8 @@ function Grid({ state, p, mark, n }) {
     <div className='overflow-auto rounded-lg border border-line bg-surface-2/60 p-2'>
       <div
         className='grid gap-1'
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+        // up to `cols` columns, fewer where a three-digit number would not fit
+        style={{ gridTemplateColumns: `repeat(auto-fill, minmax(max(1.6rem, calc((100% - ${(cols - 1) * 0.25}rem) / ${cols} - 0.5px)), 1fr))` }}
       >
         {state.map((s, i) => {
           if (i < 2) return null

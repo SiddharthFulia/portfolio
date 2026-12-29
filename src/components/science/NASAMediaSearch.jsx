@@ -292,7 +292,7 @@ const NASAMediaSearch = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <div data-theme="dark" className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <p className="text-ink-1 text-xs font-semibold line-clamp-2">{data.title}</p>
+                    <p className="text-ink-1 text-xs font-semibold line-clamp-2" title={data.title}>{data.title}</p>
                     {data.date_created && (
                       <p className="text-ink-2 text-[10px] mt-1 font-mono">{new Date(data.date_created).getFullYear()}</p>
                     )}

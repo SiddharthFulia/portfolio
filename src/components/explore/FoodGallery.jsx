@@ -184,9 +184,9 @@ const FoodGallery = () => {
 
       <CategoryRail label="Kind of dish" options={CATEGORIES} value={search ? null : category} onChange={pickCategory} />
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3"><Roll quiet value={meals.length} /> recipes</span>
-        {error && <span className="tone-rose">{error}</span>}
+        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
       {loading && !meals.length ? (
@@ -209,7 +209,7 @@ const FoodGallery = () => {
               <img src={m.strMealThumb} alt={m.strMeal} loading="lazy"
                 className="w-full aspect-square object-cover" />
               <div className="p-2.5">
-                <p className="text-ink-1 text-[11px] font-semibold line-clamp-2 leading-tight">{m.strMeal}</p>
+                <p className="text-ink-1 text-[11px] font-semibold break-words leading-tight">{m.strMeal}</p>
               </div>
             </AnimatedCard>
           ))}

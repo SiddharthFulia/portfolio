@@ -26,6 +26,7 @@ function displayPath(path) {
 function fmtNum(n) {
   if (n == null || !Number.isFinite(Number(n))) return '—'
   const v = Number(n)
+  if (v >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1)}B`
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
   if (v >= 1_000) return `${(v / 1_000).toFixed(1)}k`
   return v.toLocaleString()
@@ -36,7 +37,7 @@ function fmtPct(n) {
 }
 function fmtMs(n) {
   if (n == null || !Number.isFinite(Number(n))) return '—'
-  return `${Math.round(Number(n))} ms`
+  return Number(n) >= 10_000 ? `${(Number(n) / 1000).toFixed(1)} s` : `${Math.round(Number(n))} ms`
 }
 
 // Hour buckets arrive as ISO strings; show them in the viewer's own time.
@@ -61,7 +62,7 @@ function StatCard({ icon, label, value, helper, tint = 'amber' }) {
         </span>
         <span className="text-[10px] uppercase tracking-wider text-ink-2 font-bold">{label}</span>
       </div>
-      <div className={`text-2xl font-bold tabular-nums leading-none ${tintMap.num}`}>{value}</div>
+      <div className={`text-2xl font-bold tabular-nums leading-none [overflow-wrap:anywhere] ${tintMap.num}`}>{value}</div>
       <div className="text-[10px] text-ink-3 mt-1.5 font-mono">{helper}</div>
     </div>
   )
@@ -150,7 +151,7 @@ export default function ApisOverview({ rows = [], usage = null }) {
   return (
     <div className="space-y-4">
       {/* ── Big stats row ────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:[grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))] gap-3">
         <StatCard
           icon={<ApiOutlined />}
           label="Endpoints"
@@ -200,44 +201,49 @@ export default function ApisOverview({ rows = [], usage = null }) {
         <Panel
           title="Call volume · last 24h"
           subtitle="Per-hour bucket count across all endpoints."
-          className="lg:col-span-2"
+          className="flex flex-col lg:col-span-2"
           right={<Tag color="cyan" className="!text-[10px] !font-mono !m-0">hourly</Tag>}
         >
-          <LineChart
-            data={hourlyData}
-            xKey="label"
-            series={[{ key: 'calls', name: 'Calls', color: '#f59e0b' }]}
-            height={220}
-            showLegend={false}
-          />
+          {/* as tall as its card, which follows the legend next to it */}
+          <div className="relative min-h-[220px] flex-1">
+            <div className="absolute inset-0">
+              <LineChart
+                data={hourlyData}
+                xKey="label"
+                series={[{ key: 'calls', name: 'Calls', color: '#f59e0b' }]}
+                height="100%"
+                showLegend={false}
+              />
+            </div>
+          </div>
         </Panel>
         <Panel
           title="By category · 24h"
           subtitle="Share of traffic per endpoint group."
         >
-          <PieChart data={categoryData} nameKey="name" valueKey="value" height={220} />
+          <PieChart data={categoryData} nameKey="name" valueKey="value" height={170} />
         </Panel>
       </div>
 
       {/* ── Top-N leaderboards ─────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 items-start lg:grid-cols-3 gap-3">
         <Panel
           title="Hottest endpoints · 24h"
           subtitle="Top 10 by call volume."
         >
-          <BarChart data={topHot} height={280} gradient />
+          <BarChart data={topHot} gradient />
         </Panel>
         <Panel
           title="Slowest endpoints · 24h"
           subtitle="Top 5 by avg latency (ms)."
         >
-          <BarChart data={topSlow} height={200} color="#8b5cf6" />
+          <BarChart data={topSlow} color="#8b5cf6" unit=" ms" />
         </Panel>
         <Panel
           title="Error-iest endpoints · 24h"
           subtitle="Top 5 by 4xx + 5xx rate."
         >
-          <BarChart data={topErr} height={200} color="#f43f5e" />
+          <BarChart data={topErr} color="#f43f5e" unit="%" />
         </Panel>
       </div>
     </div>

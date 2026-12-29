@@ -205,7 +205,7 @@ const EPICViewer = () => {
               Filmstrip
             </SectionHeader>
             <Arrive how="photo" watch={images}>
-            <div data-mo-tabs="frame" className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
+            <div data-mo-tabs="frame" className="flex gap-3 overflow-x-auto px-1 -mx-1 pt-1.5 pb-2 snap-x snap-mandatory scrollbar-thin">
               {images.map((img, i) => (
                 <button
                   key={img.identifier || i}

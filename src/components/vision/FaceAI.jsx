@@ -281,7 +281,7 @@ const FaceAI = () => {
           <canvas ref={overlayRef} className='absolute top-0 left-0 w-full h-full pointer-events-none' />
           </Result>
 
-          {(!started || cameraError) && (
+          {(!started || cameraError) && serviceOnline !== false && (
             <CameraPermission
               icon='face'
               hue='var(--cat-ai)'

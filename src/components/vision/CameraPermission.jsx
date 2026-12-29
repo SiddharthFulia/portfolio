@@ -49,7 +49,7 @@ export default function CameraPermission({
   const denied = /denied|dismissed|not allowed|permission|blocked/i.test(String(error || ''))
   const Illustration = icon === 'face' ? FaceOutline : HandOutline
   return (
-    <div className={`absolute inset-0 z-10 grid place-items-center overflow-y-auto bg-bg/70 backdrop-blur-sm p-4 ${className}`}>
+    <div className={`absolute inset-0 z-10 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-bg/70 backdrop-blur-sm p-4 ${className}`}>
       <div className="glass-surface rounded-card max-w-sm w-full p-6 sm:p-8 text-center">
         {error ? (
           <>

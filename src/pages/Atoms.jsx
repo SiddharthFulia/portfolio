@@ -1770,7 +1770,7 @@ function WasmStatusCard({ nodeRef, ready, error, sizeKB, loadMs, exports, pulse,
             <StatusMetric label='Cold load'    value={loadMs   != null ? `${loadMs < 10 ? loadMs.toFixed(1) : Math.round(loadMs)} ms` : '—'} accent='cyan' />
             <StatusMetric label='Exports'      value={exports  != null ? `${exports}` : '—'} sub='functions' accent='fuchsia' />
             <StatusMetric label='Compute'      value={
-              <span className='inline-flex items-center gap-1.5'>
+              <span className='inline-flex flex-wrap items-center gap-x-1.5'>
                 <HexGrid active={!!computeActive && !reducedMotion} />
                 <span className={computeActive ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-muted'}>{computeActive ? 'active' : 'idle'}</span>
               </span>

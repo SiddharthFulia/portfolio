@@ -806,7 +806,7 @@ export default function MiniRts() {
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Build (click to place)</div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))]">
               {['farm', 'barracks', 'tower'].map((k) => {
                 const info = BUILDINGS[k]
                 return (

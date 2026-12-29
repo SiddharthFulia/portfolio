@@ -719,19 +719,8 @@ export default function PhysicsLab() {
 
       {/* ══ Full-bleed simulation hero ══ */}
       <section className='relative'>
-        <div className='relative h-[66svh] min-h-[460px] lg:h-[88svh]'>
-          <canvas
-            ref={canvasRef}
-            className='absolute inset-0 block w-full h-full'
-            style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'grab' }}
-            aria-label='Double pendulum simulation — drag either bob to set its starting angle'
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-          />
-
-          {/* Page header — overlays the canvas */}
+        <div className='relative xl:h-[88svh] xl:min-h-[460px]'>
+          {/* Page header — above the canvas on phones and tablets, over it on wide screens */}
           <div className='pointer-events-none relative z-10 px-4 sm:px-8 pt-24 sm:pt-28 max-w-3xl'>
             <SplitHeading
               animateOnMount
@@ -745,8 +734,20 @@ export default function PhysicsLab() {
             </p>
           </div>
 
+          <div className='relative h-[60svh] min-h-[380px] xl:absolute xl:inset-0 xl:h-auto xl:min-h-0'>
+          <canvas
+            ref={canvasRef}
+            className='absolute inset-0 block w-full h-full'
+            style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'grab' }}
+            aria-label='Double pendulum simulation — drag either bob to set its starting angle'
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          />
+
           {/* Transport — floating glass pill */}
-          <div className='absolute z-20 left-1/2 -translate-x-1/2 bottom-4 lg:left-auto lg:translate-x-0 lg:right-6 lg:bottom-auto lg:top-28 glass-surface rounded-card px-3 py-2 flex items-center gap-2 flex-wrap max-w-[calc(100%-1.5rem)]'>
+          <div className='absolute z-20 inset-x-3 mx-auto w-fit justify-center bottom-4 xl:inset-x-auto xl:mx-0 xl:right-6 xl:bottom-auto xl:top-28 glass-surface rounded-card px-3 py-2 flex items-center gap-2 flex-wrap max-w-[calc(100%-1.5rem)]'>
             <Button
               variant='primary'
               className='!h-11 !px-4'
@@ -766,15 +767,16 @@ export default function PhysicsLab() {
             </div>
             <span className='font-mono text-xs text-ink-3 whitespace-nowrap'>t = <span className='text-accent'>{now.toFixed(1)}</span> s</span>
           </div>
+          </div>
         </div>
 
-        {/* Control groups + live panels — float over the canvas on lg,
-            stack beneath it on mobile. Everything visible at once. */}
-        <div className='relative px-3 sm:px-4 pt-4 pb-2 lg:absolute lg:inset-x-0 lg:bottom-0 lg:p-6 lg:pt-0 lg:pointer-events-none'>
-          <div className='grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:items-end'>
+        {/* Control groups + live panels — float over the canvas on wide screens,
+            stack beneath it otherwise. Everything visible at once. */}
+        <div className='relative px-3 sm:px-4 pt-4 pb-2 xl:absolute xl:inset-x-0 xl:bottom-0 xl:p-6 xl:pt-0 xl:pointer-events-none'>
+          <div className='grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] xl:items-end'>
 
             {/* Three compact groups */}
-            <div className='grid gap-3 sm:grid-cols-3 lg:pointer-events-auto'>
+            <div className='grid grid-cols-1 gap-3 sm:grid-cols-3 xl:pointer-events-auto'>
               <Panel title='Presets'>
                 <div data-mo-tabs='frame' className='flex flex-col gap-2'>
                   {Object.entries(PRESETS).map(([key, p]) => (
@@ -819,7 +821,7 @@ export default function PhysicsLab() {
             </div>
 
             {/* Live panels — phase portrait + stats */}
-            <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:pointer-events-auto'>
+            <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 xl:pointer-events-auto'>
               {phaseOn && (
                 <Panel title='Phase portrait · θ₁ vs ω₁'>
                   <div className='h-36'>
@@ -1018,7 +1020,7 @@ function Ctl({ tex, label, help, unit, value, min, max, step, onChange, fmt }) {
   return (
     <div className='min-w-0'>
       <div className='flex items-center justify-between text-[11px] leading-none'>
-        <span className='text-ink-2 flex items-center gap-1 truncate'>
+        <span className='text-ink-2 flex flex-wrap items-center gap-x-1 min-w-0'>
           {tex ? <Sym tex={tex} help={help} /> : (
             <Tooltip title={help}><span className='cursor-help'>{label}</span></Tooltip>
           )}

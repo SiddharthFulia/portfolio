@@ -92,7 +92,7 @@ const ImageModal = ({ src, title, onClose }) => {
         />
       </div>
 
-      <p className="absolute top-4 left-4 text-ink-1/80 text-sm font-medium max-w-xs truncate">{title}</p>
+      <p className="absolute top-4 left-4 text-ink-1/80 text-sm font-medium max-w-xs truncate" title={title}>{title}</p>
     </div>
     </Overlay>
   )
@@ -266,7 +266,7 @@ const APODViewer = () => {
               <p className="text-ink-3 text-xs">Credit: {apod.copyright}</p>
             )}
 
-            <p className={`text-ink-2 text-sm leading-relaxed ${!expanded ? 'line-clamp-4' : ''}`}>
+            <p className={`text-ink-2 text-sm leading-relaxed ${!expanded && apod.explanation?.length > 300 ? 'line-clamp-4' : ''}`}>
               {apod.explanation}
             </p>
 

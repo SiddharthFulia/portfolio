@@ -420,7 +420,7 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
       <div className="px-3 py-2.5 bg-bg/40 backdrop-blur-sm">
         <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-ink-3 truncate flex-1 min-w-0">
+          <p className="text-[11px] text-ink-3 leading-snug flex-1 min-w-0">
             {[item.aspectRatio, item.durationSec ? `${Math.round(item.durationSec)}s` : null, fmtDate(item.createdAt)]
               .filter(Boolean).join(" · ")}
           </p>

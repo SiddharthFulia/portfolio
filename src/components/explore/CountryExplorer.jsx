@@ -167,12 +167,12 @@ const CountryExplorer = () => {
         Filter across country name, official name, or capital. Click any card for full details and neighbours.
       </p>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
           <GlobalOutlined className="mr-1.5" />
           <Roll quiet value={filtered.length} /> of {countries.length} countries
         </span>
-        {error && <span className="tone-rose">{error}</span>}
+        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
       {/* Grid */}
@@ -191,14 +191,14 @@ const CountryExplorer = () => {
             {filtered.slice(0, visible).map(c => (
               <AnimatedCard key={c.cca3 || c.name?.common} tiltAmount={8} onClick={() => setSelected(c)}
                 className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] p-3 hover:border-white/20 transition-colors">
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center gap-1.5 min-[360px]:gap-2 mb-2">
                   {c.flags?.png ? (
-                    <img src={c.flags.png} alt="" className="w-10 h-7 object-cover rounded ring-1 ring-white/10" loading="lazy"
+                    <img src={c.flags.png} alt="" className="w-7 h-5 min-[360px]:w-10 min-[360px]:h-7 object-cover rounded ring-1 ring-white/10" loading="lazy"
                       onError={(e) => { e.currentTarget.style.display = 'none' }} />
                   ) : (
                     <span className="text-2xl">{c.flagEmoji || '🏳️'}</span>
                   )}
-                  <span className="text-ink-1 text-xs font-bold line-clamp-2 leading-tight">{c.name?.common}</span>
+                  <span className="min-w-0 text-ink-1 text-xs font-bold break-words leading-tight">{c.name?.common}</span>
                 </div>
                 <div className="text-ink-3 text-[10px]">{c.capital?.[0] || '—'}</div>
                 <div className="flex items-center justify-between mt-1">

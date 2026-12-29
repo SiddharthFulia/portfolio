@@ -80,7 +80,7 @@ const Pokedex = () => {
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-3">
         <Input
-          placeholder="Search by name or Pokedex number..."
+          placeholder="Name or number…"
           prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
@@ -98,11 +98,11 @@ const Pokedex = () => {
         Search matches on English name or number (e.g. "pikachu", "25"). Type badges appear on the detail card.
       </p>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
           <Roll quiet value={filtered.length} /> of <Roll quiet value={pokemon.length} /> in {gen}
         </span>
-        {error && <span className="tone-rose">{error}</span>}
+        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
       {loading && !pokemon.length ? (
@@ -116,15 +116,15 @@ const Pokedex = () => {
       ) : (
         <>
           <Arrive watch={filtered.slice(0, visible)}>
-          <div data-mo-wait={loading} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+          <div data-mo-wait={loading} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
             {filtered.slice(0, visible).map(p => (
               <AnimatedCard key={p.id} onClick={() => loadDetail(p.id)} tiltAmount={12}
                 className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
-                <div className="p-2 text-center">
+                <div className="px-1 py-2 text-center sm:px-2">
                   <img src={spriteUrl(p.id)} alt={p.name} className="w-16 h-16 mx-auto object-contain drop-shadow-lg" loading="lazy"
                     onError={(e) => { e.currentTarget.style.opacity = '0.3' }} />
                   <div className="text-[9px] text-ink-3 font-mono">#{String(p.id).padStart(3, '0')}</div>
-                  <div className="text-ink-1 text-[11px] font-semibold capitalize line-clamp-2 leading-tight">{p.name}</div>
+                  <div className="text-ink-1 text-[11px] font-semibold capitalize break-words leading-tight">{p.name}</div>
                 </div>
               </AnimatedCard>
             ))}

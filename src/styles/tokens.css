@@ -129,10 +129,10 @@
    the navbar (the AI section) sets a small --page-top for the pages inside
    it; everywhere else the defaults apply. A page can shift its own default
    with --page-top-base without breaking that. */
-:root { --nav-bottom: calc(70px + env(safe-area-inset-top, 0px)); }
+:root { --nav-bottom: calc(4.375rem + env(safe-area-inset-top, 0px)); }
 .page-top { padding-top: var(--page-top, var(--page-top-base, 7rem)); }
 @media (min-width: 640px) {
-  :root { --nav-bottom: calc(74px + env(safe-area-inset-top, 0px)); }
+  :root { --nav-bottom: calc(4.625rem + env(safe-area-inset-top, 0px)); }
   .page-top { padding-top: var(--page-top, var(--page-top-base, 8rem)); }
 }
 

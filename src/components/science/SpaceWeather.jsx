@@ -126,7 +126,7 @@ const EventCard = ({ event, type }) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: sev.color, boxShadow: `0 0 6px ${sev.color}` }} />
-            <p className="text-ink-1 text-sm font-semibold truncate">{title}</p>
+            <p className="text-ink-1 text-sm font-semibold truncate" title={title}>{title}</p>
           </div>
           <p className="text-ink-3 text-xs mt-0.5">{meta}</p>
           <p className="text-ink-3 text-[10px] font-mono mt-1">{timeStr}</p>

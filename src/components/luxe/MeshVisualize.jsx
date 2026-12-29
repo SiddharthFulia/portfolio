@@ -251,7 +251,7 @@ export default function MeshVisualize() {
           </div>
           {sourceLabel && (
             <div key={sourceLabel} className="mo-rise mt-3 flex items-center justify-between gap-2 text-[11px] font-mono text-ink-2 border-t border-line pt-2">
-              <span className="truncate">{sourceLabel}</span>
+              <span className="truncate" title={sourceLabel}>{sourceLabel}</span>
               <button
                 onClick={clear}
                 className="text-ink-3 hover:text-rose-brand inline-flex items-center gap-1">

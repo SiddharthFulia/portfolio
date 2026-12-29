@@ -21,11 +21,11 @@ export default function GithubRepoViz({ data }) {
         sub={data.description}
         right={data.language && <Chip tone='cyan'>{data.language}</Chip>}
       />
-      <div className='grid grid-cols-4 gap-2 mt-2'>
+      <div className='grid gap-2 mt-2 [grid-template-columns:repeat(auto-fit,minmax(5rem,1fr))]'>
         {stats.map(([label, val]) => (
           <div key={label} className='bg-ink-1/[0.03] rounded px-2 py-2 text-center'>
             <div className='text-ink-1 font-bold text-sm'>{val != null ? val.toLocaleString() : '—'}</div>
-            <div className='text-[10px] uppercase tracking-widest text-ink-3'>{label}</div>
+            <div className='text-[10px] uppercase tracking-wide text-ink-3'>{label}</div>
           </div>
         ))}
       </div>

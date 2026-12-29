@@ -41,7 +41,7 @@ export default function CryptoViz({ data }) {
     <div>
       <HeroLine
         eyebrow={data.symbol ? data.symbol.toUpperCase() : 'Coin'}
-        value={<span className='truncate'>{data.name || '—'}</span>}
+        value={data.name || '—'}
         sub={data.market_cap_rank != null ? `Rank #${data.market_cap_rank}` : null}
         right={<Chip tone={positive ? 'emerald' : 'rose'}>{change24 != null ? `${positive ? '+' : ''}${change24.toFixed(2)}%` : '—'}</Chip>}
       />

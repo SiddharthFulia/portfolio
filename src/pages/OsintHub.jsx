@@ -272,7 +272,7 @@ const StatCard = ({ icon, label, value, ctx, tone = 'amber', loading, updated })
       />
       <div className='relative flex items-center gap-1.5 mb-0.5'>
         <span className='text-xs' style={{ color: hue }}>{icon}</span>
-        <span className='text-[9px] uppercase tracking-widest text-ink-2 font-bold truncate'>{label}</span>
+        <span className='text-[9px] uppercase tracking-widest text-ink-2 font-bold truncate' title={label}>{label}</span>
       </div>
       {loading ? (
         <div className='py-1'><LuxeLoader variant='osint' size='sm' /></div>
@@ -486,7 +486,7 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
             <span className='text-[11px] text-ink-3'>Contacting upstream…</span>
           </div>
         ) : error ? (
-          <div className='mo-nudge rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
+          <div role='alert' className='mo-nudge rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
             {error}
           </div>
         ) : data != null ? (
@@ -627,7 +627,7 @@ function FeaturedStrip({ manifest, onRun }) {
         <span className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Featured — start here</span>
       </div>
       <Arrive>
-      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3'>
+      <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3'>
         {items.map((t, i) => (
           <ToolCard
             key={`feat-${t.name}`}
@@ -820,27 +820,19 @@ const FullCatalog = () => {
         unit={API_UNIT}
         more={`${filteredCats.length} ${filteredCats.length === 1 ? 'category' : 'categories'}`}
       />
-      <AnimatePresence mode='wait'>
-        <motion.div
-          key={`${q}::${pricingFilter}`}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          {collapseItems.length === 0 ? (
-            <Empty description={<span className='text-ink-3'>no APIs match your filters</span>} />
-          ) : (
-            <Collapse
-              accordion={false}
-              bordered={false}
-              size='small'
-              items={collapseItems}
-              className='osint-collapse'
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
+      {collapseItems.length === 0 ? (
+        <Empty className='mo-rise' description={<span className='text-ink-3'>no APIs match your filters</span>} />
+      ) : (
+        <Arrive how='row' watch={collapseItems.map((c) => c.key).join()}>
+          <Collapse
+            accordion={false}
+            bordered={false}
+            size='small'
+            items={collapseItems}
+            className='osint-collapse'
+          />
+        </Arrive>
+      )}
     </div>
   )
 }

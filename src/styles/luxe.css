@@ -641,6 +641,9 @@
    text-based), and our local <Button> ui wrapper. */
 
 .ant-segmented .ant-segmented-item {
+  display: flex;                     /* label in the middle of the taller item */
+  align-items: center;
+  justify-content: center;
   height: auto !important;
   min-height: 32px;
   flex: 0 0 auto;                    /* never shrink — full label visible */
@@ -672,6 +675,8 @@
   flex: 1 0 auto;
   min-width: max-content;
 }
+/* The items share the row's width, so this is only the least room a label needs. */
+.ant-segmented.ant-segmented-block .ant-segmented-item-label { padding-inline: 8px !important; }
 
 /* Tabs: labels stay whole; if the tab-row overflows, scroll it
    horizontally (antd's built-in More arrows continue to work). */
@@ -692,6 +697,7 @@
 }
 .ant-tabs-nav {
   overflow-x: auto;
+  overflow-y: hidden; /* or the strip itself scrolls up and down by a few pixels */
   scrollbar-width: thin;
 }
 /* Opt out of the global scrollbar-hide (index.css) for the tab strip —
@@ -753,6 +759,16 @@
   overflow-wrap: normal !important;
   hyphens: none !important;
 }
+
+/* antd hangs the character counter below the field without leaving room for
+   it, so it landed on the hint or button underneath. */
+.ant-input-textarea-show-count { margin-bottom: 22px; }
+
+/* An example text that doesn't fit ends in "…" instead of mid-letter. */
+input:placeholder-shown { text-overflow: ellipsis; }
+
+/* Page numbers go to a second line instead of off the screen. */
+.ant-pagination { flex-wrap: wrap; row-gap: 8px; }
 
 /* luxe-btn — whole labels; callers pick the copy length. */
 .luxe-btn {

@@ -770,7 +770,7 @@ export default function ImageEnhancer() {
                   `text-xl sm:text-3xl lg:text-4xl` — three-step scale so the
                   title doesn't crowd the Vault pill + Engine toggle on the
                   same row at narrow viewports. */}
-              <h1 className="text-xl sm:text-3xl lg:text-4xl font-semibold tracking-tight leading-tight pb-1 text-ink-1 truncate">
+              <h1 className="text-xl sm:text-3xl lg:text-4xl font-semibold tracking-tight leading-tight pb-1 text-ink-1">
                 Image <span className="serif-accent text-grad">Studio</span>
               </h1>
               {/* Vault pill — full label + status dot. Clear professional
@@ -1276,7 +1276,7 @@ function GenerateSection({
   // Show custom-model input for workflows that load a checkpoint (sdxl + flux).
   // Pure upscalers use a fixed .pth and don't accept overrides.
   const showCustomModel = ['img2img', 't2i', 'edit'].includes(wf.family)
-  const defaultModel = wf.checkpoint || 'workflow default'
+  const defaultModel = CHECKPOINTS.find(c => c.value === wf.checkpoint)?.label.split(' — ')[0].replace(/^\P{L}+/u, '') || wf.checkpoint || 'workflow default'
   return (
     <>
       <section className={`grid gap-4 mb-6 ${t2iMode ? 'sm:grid-cols-1' : 'sm:grid-cols-2'}`}>
@@ -2379,7 +2379,7 @@ function PromptHelperModal({
               <li key={i} className="rounded-xl border border-line bg-surface-1/40 hover:border-accent-cyan/40 transition-colors p-3 group">
                 <div className="flex items-center justify-between mb-1.5 gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[12px] font-semibold text-ink-1 line-clamp-2 leading-tight">{s.title}</span>
+                    <span className="text-[12px] font-semibold text-ink-1 line-clamp-2 leading-tight" title={s.title}>{s.title}</span>
                     <div className="flex gap-1 shrink-0">
                       {(s.tags || []).map(t => (
                         <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface-2 text-ink-3">
@@ -2466,7 +2466,7 @@ function ImageLogModal({ open, onClose, job }) {
             : job?.status === 'failed' ? 'bg-accent-rose'
             : 'bg-accent-emerald motion-safe:animate-pulse'
           }`} />
-          <h3 className="text-xs sm:text-sm font-semibold text-ink-1 tracking-wide truncate">
+          <h3 className="text-xs sm:text-sm font-semibold text-ink-1 tracking-wide truncate" title={job?.imageId}>
             <span className="text-ink-2">Atelier ·</span>{' '}
             <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] text-[10px] sm:text-xs">{job?.imageId}</span>
           </h3>

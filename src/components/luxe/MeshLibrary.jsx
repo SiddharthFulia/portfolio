@@ -102,7 +102,7 @@ function MeshCard({ row, onView, onDelete }) {
             </span>
             <StatusTag status={row.status} />
           </div>
-          <p className="text-xs text-ink-1 leading-snug break-words line-clamp-2">
+          <p className="text-xs text-ink-1 leading-snug break-words line-clamp-2" title={row.prompt}>
             {row.prompt}
           </p>
           {isLive && (

@@ -34,8 +34,8 @@ export default function UserViz({ data }) {
         <ul className='mt-2 max-h-40 overflow-y-auto divide-y divide-line text-xs' data-lenis-prevent>
           {others.map((o) => (
             <li key={o.login?.uuid || o.email} className='flex justify-between gap-2 py-1'>
-              <span className='text-ink-1 truncate'>{flagEmoji(o.nat)} {o.name?.first} {o.name?.last}</span>
-              <span className='text-ink-3 truncate'>{o.location?.city}</span>
+              <span className='text-ink-1 min-w-0 break-words'>{flagEmoji(o.nat)} {o.name?.first} {o.name?.last}</span>
+              <span className='text-ink-3 min-w-0 break-words'>{o.location?.city}</span>
             </li>
           ))}
         </ul>

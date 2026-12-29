@@ -67,7 +67,7 @@ export default function GameRules({
         <header className="flex items-center gap-3 px-5 py-4 border-b border-line shrink-0">
           <h2
             id="game-rules-title"
-            className="font-poppins font-black text-lg sm:text-xl text-grad flex-1 truncate"
+            className="font-poppins font-black text-lg sm:text-xl text-grad flex-1 min-w-0 leading-snug break-words"
           >
             {title}
           </h2>

@@ -69,7 +69,7 @@ function AudioOutput({ job }) {
           icon={<DownloadOutlined />}>Download</Button>
         <a href={job.outputUrl} target="_blank" rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
-          <LinkOutlined /><span className="truncate max-w-[300px]">{job.outputUrl}</span>
+          <LinkOutlined /><span className="truncate max-w-[300px]" title={job.outputUrl}>{job.outputUrl}</span>
         </a>
       </div>
     </div>

@@ -93,7 +93,7 @@ function WaitingForBackend({ status, message, onRetry }) {
         <WarningOutlined style={{ fontSize: 22 }} />
       </div>
       <div className="text-sm font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mb-1">{title}</div>
-      <div className="text-xs text-ink-2 max-w-md mx-auto mb-4 font-mono leading-relaxed">
+      <div className="text-xs text-ink-2 max-w-md mx-auto mb-4 font-mono leading-relaxed [overflow-wrap:anywhere]">
         {helper}
         {message && (
           <>
@@ -288,7 +288,7 @@ export default function ApisTab() {
       {!loading && catalog && useStatus !== 200 && (
         <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.03] p-2.5 text-[10px] text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] font-mono flex items-center gap-2">
           <WarningOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]" />
-          <span>
+          <span className="min-w-0">
             Aggregated metrics endpoint isn't live yet. Catalog is shown without call counts + latency.
           </span>
           <Button variant="ghost" size="small" onClick={loadAll} className="!ml-auto">
