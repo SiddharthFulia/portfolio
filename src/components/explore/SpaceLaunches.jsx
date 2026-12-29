@@ -97,7 +97,7 @@ const namesOf = (l) => {
   return rest.length ? { mission: rest.join(' | '), rocket } : { mission: l.name || 'Unnamed launch', rocket: l.rocket?.configuration?.full_name || '' }
 }
 
-const PAGE = 50
+const PAGE = 100
 const loadLaunches = async ({ page, signal }) => {
   const offset = (page - 1) * PAGE
   const { data, error } = await fetchLaunches(offset ? { limit: PAGE, offset } : { limit: PAGE }, { signal })
@@ -198,7 +198,7 @@ const SpaceLaunches = () => {
   const [selected, setSelected] = useState(null)
   const [search, setSearch] = useState('')
   const [provider, setProvider] = useState(null)
-  const feed = useAutoLoad({ key: 'upcoming', load: loadLaunches, gap: 1500 })
+  const feed = useAutoLoad({ key: 'upcoming', load: loadLaunches, gap: 0 })
   const launches = feed.items
 
   const providers = useMemo(() => {
