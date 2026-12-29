@@ -357,7 +357,7 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     ? { to: href }
     : { href, target: '_blank', rel: 'noopener' }
   return (
-    <div className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
+    <div title={item.model} className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
       checked
         ? 'border-accent-emerald ring-2 ring-accent-emerald/40'
         : 'border-line hover:border-accent-emerald/50'
