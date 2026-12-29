@@ -5,7 +5,7 @@ import { CloseOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
 import { enhanceImage, getImageStatus, fileToDataUrl } from '../api/ai'
 import {
-  PRESET_TYPE, PROMPT_SAMPLES, FAMILY_TIPS, ATELIER_WORKFLOWS, PRESETS, checkpointDefaults, checkpointMeta, resolvePromptFamily,
+  PRESET_TYPE, PROMPT_SAMPLES, FAMILY_TIPS, ATELIER_WORKFLOWS, MADE, PRESETS, QUICK, checkpointDefaults, checkpointMeta, resolvePromptFamily,
 } from '../data/imageStudio'
 import { VaultLoginPanel, getVaultToken, setVaultToken } from '../components/VaultGate'
 import ImageLibrary from '../components/image/ImageLibrary'
@@ -14,6 +14,7 @@ import ImageWorkspace from '../components/image/ImageWorkspace'
 import QuickImage from '../components/image/QuickImage'
 import PromptCoach, { NO_COACH } from '../components/studio/PromptCoach'
 import Studio, { Heading } from '../components/studio/Studio'
+import PhotoTrail from '../components/effects/photo-trail/PhotoTrail'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import { saveFile } from '../lib/saveFile'
@@ -34,6 +35,8 @@ const TABS = [
 ]
 // The place in the header that shows the graphics card shows the hosted model while Quick is open.
 const HOSTED = { checking: 'Checking the hosted model', online: 'Hosted model online', offline: 'Hosted model offline', unknown: 'Hosted model unknown' }
+// The samples of the tabs below, small, for the trail behind the heading.
+const TRAIL = [...MADE, ...QUICK].map(m => `/cards/image/${m.id}-s.webp`).concat('/cards/image/bear.webp')
 const familyOf = (id) => ATELIER_WORKFLOWS.find(w => w.id === id)?.family
 
 export default function ImageEnhancer() {
@@ -301,10 +304,12 @@ export default function ImageEnhancer() {
 
   return (
     <Studio>
-      <Heading title="Fix a photo, *or make a new one*"
-        intro="Upscale, polish or edit a picture, or describe one that doesn't exist yet. Quick asks a hosted model, the rest runs on my own graphics card." />
+      <PhotoTrail pictures={TRAIL}>
+        <Heading title="Fix a photo, *or make a new one*"
+          intro="Upscale, polish or edit a picture, or describe one that doesn't exist yet. Quick asks a hosted model, the rest runs on my own graphics card." />
+      </PhotoTrail>
 
-      <div className="mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">
+      <div className="relative mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">
         <CategoryRail kind="tabs" label="Image tools" options={TABS} value={tab} onChange={openTab} panelId="image-panel" />
         <div className="flex items-center gap-3 max-lg:order-first max-lg:w-full lg:ml-auto">
           {tab === 'fastgen'
@@ -317,7 +322,7 @@ export default function ImageEnhancer() {
         </div>
       </div>
 
-      <div id="image-panel" key={tab} className="mo-rise">
+      <div id="image-panel" key={tab} className="mo-rise relative">
         {tab === 'generate' && <ImageWorkspace {...shared} {...at('fix')} instead={now.edit} />}
         {tab === 't2i' && <ImageWorkspace make {...shared} {...at('make')} instead={now.make} />}
         {tab === 'library' && <ImageLibrary refreshKey={refreshKey} onStart={() => openTab('generate')} />}
