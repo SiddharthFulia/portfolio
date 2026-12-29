@@ -5,6 +5,7 @@ import { Clapperboard, CopyPlus, FolderOpen, MoreVertical, PencilLine, Trash2, U
 import { Button } from "../components/ui";
 import { Confirm, Dialog, MenuBtn } from "../components/editor/ui";
 import { ShapeChoice } from "../components/editor/Inspector";
+import { useMedia } from "../components/editor/ctx";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { createProject, deleteProject, duplicateProject, getLimits, getProject, listProjects, saveProject } from "../api/editor";
 import { SHAPES, bytes, clock, newDoc, seconds } from "../lib/editor/doc";
@@ -34,6 +35,7 @@ export default function VideoEditor() {
   const [over, setOver] = useState(false);
   const [asking, setAsking] = useState(null);       // { kind: 'delete' | 'rename', project }
   const input = useRef(null);
+  const touch = useMedia("(hover: none) and (pointer: coarse)");
 
   const load = useCallback(async () => {
     setError(null);
@@ -103,8 +105,8 @@ export default function VideoEditor() {
           <button type="button" className="ed-start-drop" onClick={() => input.current.click()} disabled={busy || full}>
             <span className="ed-start-film" aria-hidden="true"><i /><i /><i /></span>
             <span className="ed-start-words">
-              <b>{over ? "Let go to start" : busy ? "Opening" : "Drop your videos here"}</b>
-              <span>or choose files. You can start cutting while they upload.</span>
+              <b>{over ? "Let go to start" : busy ? "Opening" : touch ? "Start with your videos" : "Drop your videos here"}</b>
+              <span>{touch ? "Pick them from your phone. You can start cutting while they upload." : "or choose files. You can start cutting while they upload."}</span>
             </span>
             <span className="ed-start-go"><Upload size={18} aria-hidden="true" />Choose files</span>
           </button>
