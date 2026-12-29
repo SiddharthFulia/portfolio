@@ -23,6 +23,7 @@ import EmptyState from '../redesign/studio/EmptyState'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, Bone, Button, NearVideo, useAutoLoad } from '../ui'
 import { Field } from './fields'
+import DropFile from './DropFile'
 import FilmTile from './FilmTile'
 import { plainLog } from './logText'
 import { useDialog } from './StudioTheme'
@@ -116,7 +117,6 @@ function BuildTab({
   // ── upload state (local mp4s) ──
   const [uploadPct, setUploadPct] = useState(null)
   const [uploadName, setUploadName] = useState('')
-  const fileInputRef = useRef(null)
 
   // The menu hides on the way down and comes back on the way up: the cut makes room.
   const dock = useRef(null)
@@ -199,17 +199,6 @@ function BuildTab({
     }])
     notice.success('Uploaded and added to the cut')
   }
-  const onFileInputChange = (e) => {
-    const f = e.target.files?.[0]
-    onPickFile(f)
-    e.target.value = ''     // allow re-uploading the same file
-  }
-  const onDropFile = (e) => {
-    e.preventDefault()
-    const f = e.dataTransfer?.files?.[0]
-    onPickFile(f)
-  }
-
   const addCombined = (row) => {
     if (picked.find(p => p.combineId === row.id)) {
       notice.info('This film is already in the cut')
@@ -409,8 +398,7 @@ function BuildTab({
 
           {/* The server keeps a list of uploads, so the file does not go through the video store. */}
           {source === 'file' && (
-            <button type="button" className="vs-drop w-full" disabled={uploadPct !== null}
-              onDragOver={(e) => e.preventDefault()} onDrop={onDropFile} onClick={() => fileInputRef.current?.click()}>
+            <DropFile accept="video/*,.mp4" label="Video file" onFile={onPickFile} disabled={uploadPct !== null}>
               <UploadOutlined className="text-3xl text-accent" />
               {uploadPct === null ? (
                 <>
@@ -424,9 +412,8 @@ function BuildTab({
                   <span className="mt-2 block text-sm tabular-nums text-ink-2">{uploadPct}%</span>
                 </span>
               )}
-            </button>
+            </DropFile>
           )}
-          <input ref={fileInputRef} type="file" accept="video/*,.mp4" onChange={onFileInputChange} className="hidden" aria-label="Video file" />
 
           {source === 'link' && (
             <div className="vs-panel vs-part flex flex-wrap items-end gap-3">

@@ -214,5 +214,6 @@
   box-shadow: inset 0 0 0 1px var(--line);
   transition: box-shadow 160ms;
 }
+.vs-drop > * { pointer-events: none; }
 .vs-drop[data-over] { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); }
 @media (hover: hover) { .vs-drop:not(:disabled):hover { box-shadow: inset 0 0 0 2px rgb(var(--accent-c) / 0.7); } }
