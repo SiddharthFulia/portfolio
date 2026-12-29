@@ -176,7 +176,7 @@ const Night = ({ rocks, from, to, selected, onSelect, children }) => {
               <span key={year} className="min-w-0 flex-1 rounded-t-[3px] transition-colors duration-200" style={{ height: `${Math.max(4, (count / most) * 100)}%`, background: year <= now ? '#ff9a45' : 'rgb(255 255 255 / 0.2)' }} />
             ))}
           </div>
-          <Slider min={from} max={to} step={0.1} value={Math.min(now, to)} onChange={seek} tooltip={{ formatter: (v) => Math.floor(v) }} ariaLabelForHandle="Year" className="!mx-0 !mb-0 !mt-1" />
+          <Slider min={from} max={to} step={0.1} value={Math.min(now, to)} onChange={seek} tooltip={{ formatter: (v) => Math.floor(v) }} ariaLabelForHandle="Year" ariaValueTextFormatterForHandle={(v) => String(Math.floor(v))} className="!mx-0 !mb-0 !mt-1" />
           <div className="flex justify-between text-sm tabular-nums text-ink-2"><span>{Math.floor(from)}</span><span>{Math.floor(to)}</span></div>
         </div>
       </div>
