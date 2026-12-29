@@ -22,7 +22,10 @@
 // downbeats and a melody note per note-event. No external audio assets.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import Stars from '../../components/arcade/Stars'
+import { Button } from '../../components/ui'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -381,48 +384,25 @@ export default function RhythmTap() {
   )
 
   const overlay = status === 'ready' ? (
-    <div data-lenis-prevent className="absolute inset-0 z-30 flex overflow-y-auto bg-black/70 backdrop-blur">
-      <div className="m-auto text-center px-4 py-3 sm:px-6 max-w-md">
-        <h2 className="text-2xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
-          Feel the beat
-        </h2>
-        <p className="text-ink-1/70 text-[13px] leading-snug sm:text-base mb-3 sm:mb-4">Tap when notes cross the hit line. {LANES} lanes: {LANE_LABELS.slice(0, LANES).join(' ')}.</p>
-        <div className="grid gap-2 mb-3 sm:mb-6">
-          {TRACKS.map((t, i) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTrackIdx(i)}
-              className={`px-4 py-2 rounded-lg border text-left transition-colors ${trackIdx === i ? 'border-fuchsia-400 bg-fuchsia-500/20 text-ink-1' : 'border-white/15 bg-white/5 text-ink-1/80 hover:border-white/30'}`}
-            >
-              <div className="font-bold">{t.name}</div>
-              <div className="text-xs text-ink-1/50">{Math.round(t.bpm * cfg.bpmMult)} BPM · {t.notes.length} notes · {'★'.repeat(t.difficulty)}</div>
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-          Play {track.name}
-        </button>
+    <GameOverlay won title="Feel the beat" text={`Hit each note as it crosses the line. ${LANES} lanes: tap them or press ${LANE_LABELS.slice(0, LANES).join(' ')}.`} action={`Play ${track.name}`} onAction={start}>
+      <div className="grid w-full max-w-sm gap-2">
+        {TRACKS.map((t, i) => (
+          <Button key={t.id} block aria-pressed={trackIdx === i} className={`!h-auto !justify-start !py-2.5 !text-left ${trackIdx === i ? '!border-accent !bg-accent/15' : ''}`} onClick={() => setTrackIdx(i)}>
+            <span className="min-w-0">
+              <span className="block font-bold text-ink-1">{t.name}</span>
+              <span className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">{Math.round(t.bpm * cfg.bpmMult)} BPM, {t.notes.length} notes <Stars value={t.difficulty} /></span>
+            </span>
+          </Button>
+        ))}
       </div>
-    </div>
+    </GameOverlay>
   ) : status === 'over' ? (
-    <div data-lenis-prevent className="absolute inset-0 z-30 flex overflow-y-auto bg-black/85 backdrop-blur">
-      <div className="m-auto text-center px-4 py-3 sm:px-6">
-        <h2 className="text-4xl font-bold text-cyan-300 mb-2">Track complete</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
-          <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Max Combo</div><div className="text-2xl font-bold text-orange-300">×{maxCombo}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Accuracy</div><div className="text-2xl font-bold text-emerald-300">{accuracy}%</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Best</div><div className="text-2xl font-bold text-rose-300">{best.toLocaleString()}</div></div>
-        </div>
-        <div className="text-ink-1/70 text-sm mb-4">
-          Perfect {judgeCounts.perfect} · Great {judgeCounts.great} · Good {judgeCounts.good} · Miss {judgeCounts.miss}
-        </div>
-        <button type="button" onClick={() => setStatus('ready')} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-          Pick another track
-        </button>
-      </div>
-    </div>
+    <GameOverlay
+      won title="Track complete"
+      text={`Perfect ${judgeCounts.perfect}, great ${judgeCounts.great}, good ${judgeCounts.good}, missed ${judgeCounts.miss}`}
+      stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()], ['Longest combo', `×${maxCombo}`], ['Accuracy', `${accuracy}%`]]}
+      action="Pick another track" onAction={() => setStatus('ready')}
+    />
   ) : null
 
   // Playfield metrics
