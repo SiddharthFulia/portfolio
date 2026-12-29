@@ -19,6 +19,7 @@
 // consecutive perfect rounds without a mistake.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -248,28 +249,9 @@ export default function Simon() {
   )
 
   const overlay = status === 'ready' ? (
-    <div className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur">
-      <div className="text-center px-6">
-        <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
-          Simon says
-        </h2>
-        <p className="text-ink-1/70 max-w-md mx-auto mb-6">Watch. Then repeat. Every round adds one.</p>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-          Start
-        </button>
-      </div>
-    </div>
+    <GameOverlay won title="Simon says" text="Watch the pads, then repeat them. Every round adds one." action="Start" onAction={start} />
   ) : status === 'over' && !wrongPad ? ( // first the wrong pad lights up
-    <div className="absolute inset-0 z-20 grid place-items-center bg-black/80 backdrop-blur">
-      <div className="text-center px-6">
-        <h2 className="text-4xl font-bold text-rose-300 mb-2">Wrong pad</h2>
-        <p className="text-ink-1/70 mb-1">Sequence reached: <span className="text-ink-1 font-bold">{seq.current.length}</span></p>
-        <p className="text-ink-1/70 mb-6">Longest ever: <span className="text-ink-1 font-bold">{Math.max(best, seq.current.length - 1)}</span></p>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-          Try again
-        </button>
-      </div>
-    </div>
+    <GameOverlay title="Wrong pad" stats={[['Sequence', seq.current.length], ['Longest ever', Math.max(best, seq.current.length - 1)]]} action="Try again" onAction={start} />
   ) : null
 
   const layoutClasses = mode === 'easy'
