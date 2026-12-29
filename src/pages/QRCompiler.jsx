@@ -1693,7 +1693,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
             options={['2D Editor', '3D Scenes', 'Tattoo Studio', 'Vision Studio']}
           />
           <p className='text-[11px] text-ink-2 mt-2 leading-snug px-1'>
-            2D Editor gives you every classic knob — cell shapes, gradients, ECC, logo overlay, damage sim. 3D Scenes reinterprets the same matrix as an isometric world. Tattoo Studio reads a tattoo photo with Gemini Vision and auto-styles a QR from its palette, motifs, and energy. Vision Studio scans any image entirely offline — dominant colours, OCR text, composition metadata — and auto-fills the editor from what it sees.
+            2D Editor gives you every classic knob — cell shapes, gradients, ECC, logo overlay, damage sim. 3D Scenes reinterprets the same matrix as an isometric world. Tattoo Studio reads a tattoo photo and auto-styles a QR from its palette, motifs, and energy. Vision Studio scans any image entirely offline — dominant colours, OCR text, composition metadata — and auto-fills the editor from what it sees.
           </p>
         </div>
       </div>

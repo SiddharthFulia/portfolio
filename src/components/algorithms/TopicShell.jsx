@@ -189,7 +189,7 @@ export default function TopicShell({
             <TopicChipBar slug={slug} />
 
             {/* Hero */}
-            <header className="mb-6">
+            <header className="mt-3 lg:mt-0 mb-6">
               <h1 className="font-semibold tracking-tight leading-[1.05] text-3xl sm:text-4xl md:text-5xl text-ink-1">
                 <span className="serif-accent text-grad">{displayTitle}</span>
               </h1>

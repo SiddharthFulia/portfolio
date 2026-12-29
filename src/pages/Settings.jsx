@@ -1009,7 +1009,7 @@ function DatabaseCard({ data, loading }) {
             <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">
               Tables ({tables.length})
             </div>
-            <div>
+            <div className="max-h-80 overflow-y-auto show-scrollbar pr-2" data-lenis-prevent>
               <table className="w-full text-xs">
                 <tbody>
                   {tables.map(t => (
