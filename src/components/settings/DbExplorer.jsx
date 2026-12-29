@@ -25,12 +25,14 @@ import {
   BarChart, Bar,
   LineChart, Line,
   AreaChart, Area,
-  PieChart, Pie,
   ScatterChart, Scatter,
-  XAxis, YAxis, CartesianGrid, Legend, Cell,
+  XAxis, YAxis, CartesianGrid,
   Tooltip as RTooltip,
 } from 'recharts'
 import { Button } from '../ui'
+import DonutChart from './apis/charts/PieChart'
+import ChartLegend from './apis/charts/ChartLegend'
+import { fmtAxis } from './apis/charts/LineChart'
 import { notice } from '../../lib/notice'
 import {
   adminDbTables, adminDbTable, adminDbQuery, adminDbAsk,
@@ -679,6 +681,9 @@ function QueryChart({ chart, rows }) {
     return out
   }), [rows, yKeys])
 
+  // Axis room for a name is about one slot; the tooltip has it in full.
+  const shortTick = (v) => (String(v).length > 14 ? `${String(v).slice(0, 13)}…` : v)
+
   // Common Recharts theming — dark axes, subtle grid, gradient legend.
   const axisProps = {
     stroke: '#475569',
@@ -692,22 +697,24 @@ function QueryChart({ chart, rows }) {
       borderRadius: 8,
       fontSize: 11,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+      whiteSpace: 'normal',
+      overflowWrap: 'anywhere',
     },
     labelStyle: { color: '#f59e0b' },
-    itemStyle: { color: '#e5e7eb' },
+    itemStyle: { color: '#e5e7eb', whiteSpace: 'normal' },
     cursor: { fill: 'rgba(245,158,11,0.06)', stroke: 'rgba(245,158,11,0.2)' },
+    wrapperStyle: { maxWidth: 220, zIndex: 5 },
   }
   const gridProps = { stroke: 'rgb(var(--ink-1-c) / 0.06)', strokeDasharray: '3 3', vertical: false }
 
   let chartEl = null
   if (type === 'bar') {
     chartEl = (
-      <BarChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+      <BarChart data={data} margin={{ top: 8, right: 30, left: 0, bottom: 8 }}>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey={xKey} {...axisProps} />
-        <YAxis {...axisProps} />
+        <XAxis dataKey={xKey} {...axisProps} tickFormatter={shortTick} padding={{ left: 14, right: 14 }} />
+        <YAxis {...axisProps} width={44} tickFormatter={fmtAxis} />
         <RTooltip {...tooltipProps} />
-        {yKeys.length > 1 && <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'ui-monospace, monospace' }} />}
         {yKeys.map((y, i) => (
           <Bar key={y} dataKey={y} fill={CHART_COLORS[i % CHART_COLORS.length]} radius={[4, 4, 0, 0]} />
         ))}
@@ -715,12 +722,11 @@ function QueryChart({ chart, rows }) {
     )
   } else if (type === 'line') {
     chartEl = (
-      <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+      <LineChart data={data} margin={{ top: 8, right: 30, left: 0, bottom: 8 }}>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey={xKey} {...axisProps} />
-        <YAxis {...axisProps} />
+        <XAxis dataKey={xKey} {...axisProps} tickFormatter={shortTick} padding={{ left: 14, right: 14 }} />
+        <YAxis {...axisProps} width={44} tickFormatter={fmtAxis} />
         <RTooltip {...tooltipProps} />
-        {yKeys.length > 1 && <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'ui-monospace, monospace' }} />}
         {yKeys.map((y, i) => (
           <Line
             key={y}
@@ -736,7 +742,7 @@ function QueryChart({ chart, rows }) {
     )
   } else if (type === 'area') {
     chartEl = (
-      <AreaChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+      <AreaChart data={data} margin={{ top: 8, right: 30, left: 0, bottom: 8 }}>
         <defs>
           {yKeys.map((y, i) => {
             const c = CHART_COLORS[i % CHART_COLORS.length]
@@ -749,10 +755,9 @@ function QueryChart({ chart, rows }) {
           })}
         </defs>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey={xKey} {...axisProps} />
-        <YAxis {...axisProps} />
+        <XAxis dataKey={xKey} {...axisProps} tickFormatter={shortTick} padding={{ left: 14, right: 14 }} />
+        <YAxis {...axisProps} width={44} tickFormatter={fmtAxis} />
         <RTooltip {...tooltipProps} />
-        {yKeys.length > 1 && <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'ui-monospace, monospace' }} />}
         {yKeys.map((y, i) => (
           <Area
             key={y}
@@ -767,30 +772,14 @@ function QueryChart({ chart, rows }) {
     )
   } else if (type === 'pie') {
     chartEl = (
-      <PieChart>
-        <RTooltip {...tooltipProps} />
-        <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'ui-monospace, monospace' }} />
-        <Pie
-          data={data}
-          dataKey={yKeys[0]}
-          nameKey={xKey}
-          innerRadius={50}
-          outerRadius={100}
-          paddingAngle={2}
-          stroke="rgba(0,0,0,0.4)"
-        >
-          {data.map((_, i) => (
-            <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-          ))}
-        </Pie>
-      </PieChart>
+      <DonutChart data={data} nameKey={xKey} valueKey={yKeys[0]} height={220} />
     )
   } else if (type === 'scatter') {
     chartEl = (
-      <ScatterChart margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+      <ScatterChart margin={{ top: 8, right: 30, left: 0, bottom: 8 }}>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey={xKey} type="number" {...axisProps} />
-        <YAxis dataKey={yKeys[0]} type="number" {...axisProps} />
+        <XAxis dataKey={xKey} type="number" {...axisProps} tickFormatter={fmtAxis} />
+        <YAxis dataKey={yKeys[0]} type="number" {...axisProps} width={44} tickFormatter={fmtAxis} />
         <RTooltip {...tooltipProps} cursor={{ strokeDasharray: '3 3', stroke: 'rgba(245,158,11,0.3)' }} />
         <Scatter data={data} fill={CHART_COLORS[0]} />
       </ScatterChart>
@@ -806,15 +795,20 @@ function QueryChart({ chart, rows }) {
   return (
     <div className="px-2 py-2">
       {title && (
-        <div className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mb-1 px-1 tracking-wide">
+        <div className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mb-1 px-1 tracking-wide [overflow-wrap:anywhere]">
           {title}
         </div>
       )}
-      <div className="w-full" style={{ height: 320 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          {chartEl}
-        </ResponsiveContainer>
-      </div>
+      {type === 'pie' ? chartEl : (
+        <div className="w-full" style={{ height: 320 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            {chartEl}
+          </ResponsiveContainer>
+        </div>
+      )}
+      {type !== 'pie' && yKeys.length > 1 && (
+        <ChartLegend className="px-1 pt-2" items={yKeys.map((y, i) => ({ name: y, color: CHART_COLORS[i % CHART_COLORS.length] }))} />
+      )}
     </div>
   )
 }
