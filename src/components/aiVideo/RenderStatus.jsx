@@ -119,19 +119,22 @@ export default function RenderStatus({ jobId, status, job, worker, aspect, pause
           )}
           <div className="p-3">
             {logsView === 'plan' && jobId && (
-              <JobLogsAgentPlan
-                lane="video"
-                jobId={jobId}
-                status={status}
-                progressMessage={job?.progressMessage}
-                error={job?.error}
-              />
+              // col-reverse: it opens at the newest step and stays there
+              <div className="flex max-h-96 flex-col-reverse overflow-y-auto [&>*]:shrink-0" data-lenis-prevent role="region" aria-label="Render plan" tabIndex={0}>
+                <JobLogsAgentPlan
+                  lane="video"
+                  jobId={jobId}
+                  status={status}
+                  progressMessage={job?.progressMessage}
+                  error={job?.error}
+                />
+              </div>
             )}
             {logsView === 'flat' && (
-              <div className="max-h-72 overflow-y-auto" data-lenis-prevent>
+              <div className="flex max-h-80 flex-col-reverse overflow-y-auto" data-lenis-prevent role="region" aria-label="Worker messages" tabIndex={0}>
                 {allLogs.length ? (
                   <ul className="space-y-1.5">
-                    {allLogs.slice(-40).map((entry, i) => (
+                    {allLogs.map((entry, i) => (
                       <li key={`${entry?.ts || i}-${i}`} className={`text-[13px] leading-relaxed break-words ${logTone(entry?.msg || '')}`}>
                         {plainLog(entry?.msg)}
                       </li>
