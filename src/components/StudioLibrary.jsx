@@ -24,11 +24,10 @@ const PAGE_SIZE = 24
 //   renderCard      — (item, { selectMode, checked, onToggleSelect, onDelete }) => JSX
 //   statuses        — list of status filter chips: [{ v, label, count }]; pass [] to skip
 //   large           — bigger cards, three in a row instead of four
-//   bulkAccent      — Tailwind hue for the sticky bulk toolbar ('emerald'/'fuchsia'/'amber')
 export default function StudioLibrary({
   refreshKey, title, listFn, bulkFn, getId, renderCard,
   statuses = ['completed', 'processing', 'queued', 'failed', 'all'],
-  bulkAccent = 'cyan', large = false,
+  large = false,
 }) {
   // The filter is mirrored to the URL so refresh keeps the user where they were.
   // `sl` (studio library) prefix avoids collisions with parent state.
@@ -94,12 +93,6 @@ export default function StudioLibrary({
   }
 
   const selCount = selected.size
-  const accentClasses = {
-    emerald: 'border-emerald-500/40 shadow-emerald-500/10',
-    fuchsia: 'border-fuchsia-500/40 shadow-fuchsia-500/10',
-    amber:   'border-amber-500/40 shadow-amber-500/10',
-    cyan:    'border-cyan-500/40 shadow-cyan-500/10',
-  }[bulkAccent] || 'border-cyan-500/40'
 
   return (
     <section className="mt-10">

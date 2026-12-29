@@ -299,7 +299,6 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
               listFn={({ status, page, limit }) => listCinemaProjects({ status, page, limit })}
               bulkFn={cinemaBulkAction}
               getId={(it) => it.projectId}
-              bulkAccent="amber"
               statuses={['completed', 'rendering', 'planning', 'failed', 'all']}
               renderCard={(it, { selectMode, checked, onToggleSelect, onDelete }) => (
                 <CinemaCard key={it.projectId} item={it}
