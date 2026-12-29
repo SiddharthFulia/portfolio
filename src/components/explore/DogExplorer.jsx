@@ -6,10 +6,12 @@
 
 import { memo, useState, useEffect, useRef } from 'react'
 import { Select } from 'antd'
-import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad } from '../ui'
 import { Result } from '../redesign/motion'
-import { Dialog, Notice, SectionHeader, Stage, StageWait, dialogPicture, dialogTitle } from '../science/ModuleShell'
+import { Dialog, Notice, SectionHeader, Stage, StageWait, dialogBox, dialogTitle } from '../science/ModuleShell'
 import Tile from './Tile'
+import { DrawnDog } from './drawn'
+import { pictureReady } from './pictureReady'
 import { fetchRandomDog, fetchDogBreeds, fetchDogBreed } from '../../api/nasa'
 
 // "hound/afghan" is an Afghan hound, but "german/shepherd" is not a Shepherd
@@ -56,13 +58,15 @@ function useRound(breeds) {
       const { data } = await fetchRandomDog({ count: 12 })
       if (Array.isArray(data?.message)) queue.current = data.message.filter((u) => breedOf(u))
     }
-    const url = queue.current.shift()
-    if (!url) { setRound((now) => now || false); return }
+    // The photo is there before the question is asked. Three are called, the
+    // first one here is used, the others wait for their turn.
+    const called = queue.current.splice(0, 3)
+    const url = await Promise.any(called.map(async (u) => ((await pictureReady(u)) ? u : Promise.reject(new Error('no photo'))))).catch(() => null)
+    if (!url) { setRound(false); return }
+    queue.current.unshift(...called.filter((u) => u !== url))
     const right = breedOf(url)
     const names = [right]
     while (names.length < 4) { const other = pick(breeds).value; if (!names.includes(other)) names.push(other) }
-    // The photo is there before the question is asked.
-    await new Promise((done) => { const pic = new Image(); pic.onload = pic.onerror = done; pic.src = url })
     setRound({ url, right, names: names.map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).map(([, n]) => n) })
   }
   useEffect(() => { if (breeds.length > 3) next() }, [breeds]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,8 +82,7 @@ function Guess({ breeds, onBreed }) {
   const [answer, setAnswer] = useState(null)
   const [streak, setStreak] = useState(0)
   const [busy, setBusy] = useState(false)
-  if (round === false) return null
-  if (!round) return <Stage label="Guess the breed" className="min-h-[34rem] lg:min-h-[32rem]"><StageWait>Calling a dog</StageWait></Stage>
+  if (round === null) return <Stage label="Guess the breed" className="min-h-[34rem] lg:min-h-[32rem]"><StageWait>Calling a dog</StageWait></Stage>
 
   const right = answer === round.right
   const choose = (name) => {
@@ -88,11 +91,25 @@ function Guess({ breeds, onBreed }) {
     setStreak((n) => (name === round.right ? n + 1 : 0))
   }
   const go = async () => { setBusy(true); await next(); setAnswer(null); setBusy(false) }
+  if (!round) {
+    return (
+      <Stage label="Guess the breed">
+        <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div aria-hidden className="h-72 overflow-hidden sm:h-[26rem] lg:h-auto lg:min-h-[34rem]"><DrawnDog name="nobody" /></div>
+          <div className="flex flex-col items-start justify-center gap-6 p-6 sm:p-10">
+            <h2 className="text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] text-ink-1 sm:text-[2.75rem]">No dog came</h2>
+            <p className="text-lg leading-snug text-ink-2">The photos are not coming through right now.</p>
+            <Button variant="primary" className="min-h-[48px] !rounded-full !px-6 !font-semibold" loading={busy} onClick={go}>Call again</Button>
+          </div>
+        </div>
+      </Stage>
+    )
+  }
   return (
     <Stage label="Guess the breed">
       <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="relative h-72 overflow-hidden sm:h-[26rem] lg:h-auto lg:min-h-[34rem]">
-          <Result on={round.url} how="focus"><img key={round.url} src={round.url} alt={answer ? nameOf(round.right) : 'A dog whose breed you can guess'} className="absolute inset-0 h-full w-full object-cover object-[50%_30%]" /></Result>
+          <Result on={round.url} how="focus"><OutsidePicture key={round.url} src={round.url} alt={answer ? nameOf(round.right) : 'A dog whose breed you can guess'} className="absolute inset-0 h-full w-full object-cover object-[50%_30%]" fallback={<DrawnDog name="nobody" />} /></Result>
         </div>
         <div className="flex flex-col justify-center p-6 sm:p-10">
           <h2 className="text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] text-ink-1 sm:text-[2.75rem]">Which breed is this?</h2>
@@ -129,7 +146,7 @@ function Guess({ breeds, onBreed }) {
 const Dog = memo(function Dog({ url, large, named, onOpen }) {
   return (
     <Tile onClick={() => onOpen(url)} aria-label={`${nameOf(breedOf(url))}, open the photo`} className={`aspect-square ${large ? 'col-span-2 row-span-2' : ''}`}>
-      <img src={url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_35%] transition-transform duration-500 ease-out group-hover:scale-105" />
+      <OutsidePicture src={url} loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_35%] transition-transform duration-500 ease-out group-hover:scale-105" fallback={<DrawnDog name={nameOf(breedOf(url))} />} />
       {named && <span data-theme="dark" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-4 pb-3 pt-12 text-[0.9375rem] font-semibold leading-snug text-ink-1">{nameOf(breedOf(url))}</span>}
     </Tile>
   )
@@ -196,7 +213,7 @@ const DogExplorer = () => {
       </section>
 
       {selected && (
-        <Dialog label={nameOf(breedOf(selected))} onClose={() => setSelected(null)} picture={<img src={selected} alt={nameOf(breedOf(selected))} className={dialogPicture} />}>
+        <Dialog label={nameOf(breedOf(selected))} onClose={() => setSelected(null)} picture={<OutsidePicture src={selected} alt={nameOf(breedOf(selected))} className={dialogBox} fallback={<DrawnDog name={nameOf(breedOf(selected))} />} />}>
           <h2 className={dialogTitle}>{nameOf(breedOf(selected))}</h2>
           <div className="flex flex-wrap gap-3 pt-2">
             <Button variant="primary" className="min-h-[48px] !rounded-full !px-6 !font-semibold" onClick={() => download(selected)}>Download</Button>

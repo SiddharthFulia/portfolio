@@ -288,3 +288,5 @@ export function Dialog({ label, onClose, picture, children }) {
 /** The title of a dialog leaves room for the close button. */
 export const dialogTitle = 'pr-12 text-2xl font-semibold leading-tight tracking-tight text-ink-1 lg:pr-10'
 export const dialogPicture = 'max-h-[55dvh] w-full object-contain lg:h-full lg:max-h-full'
+/** The same for an OutsidePicture, which has its size before the picture is here. */
+export const dialogBox = 'aspect-[4/3] max-h-[55dvh] w-full object-contain lg:aspect-auto lg:h-full lg:max-h-full'
