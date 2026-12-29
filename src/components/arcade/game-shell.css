@@ -47,6 +47,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
 }
 @media (max-width: 379px) {
   .game-stats[data-rows='four'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-stats:is([data-rows='odd'], [data-rows='even']) :is(.game-stat, .flex-col) { gap: 4px; padding-inline: 4px; }
   .game-stats[data-rows='four'] :is(.game-stat, .flex-col) { flex-direction: row; align-items: center; gap: 6px; min-height: 34px; padding-block: 4px; }
   .game-stats[data-rows='four'] :is(.game-stat, .flex-col) > :first-child { letter-spacing: 0.02em; }
   .game-stats[data-rows='four'] :is(.game-stat, .flex-col) > :last-child { font-size: 0.9375rem; text-align: right; }
