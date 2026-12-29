@@ -641,6 +641,9 @@
    text-based), and our local <Button> ui wrapper. */
 
 .ant-segmented .ant-segmented-item {
+  display: flex;                     /* label in the middle of the taller item */
+  align-items: center;
+  justify-content: center;
   height: auto !important;
   min-height: 32px;
   flex: 0 0 auto;                    /* never shrink — full label visible */
@@ -672,6 +675,8 @@
   flex: 1 0 auto;
   min-width: max-content;
 }
+/* The items share the row's width, so this is only the least room a label needs. */
+.ant-segmented.ant-segmented-block .ant-segmented-item-label { padding-inline: 8px !important; }
 
 /* Tabs: labels stay whole; if the tab-row overflows, scroll it
    horizontally (antd's built-in More arrows continue to work). */
