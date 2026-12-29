@@ -22,7 +22,7 @@ export const DrawnDog = memo(function DrawnDog({ name = '' }) {
   const seed = seedOf(name)
   const [coat, light] = of(COATS, seed)
   const [ear, inner] = EARS[earsOf(name)]
-  const hue = (seed >> 3) % 360
+  const hue = (seed >>> 3) % 360
   return (
     <svg viewBox="0 0 200 200" {...fill} style={{ background: `radial-gradient(circle at 50% 38%, hsl(${hue} 24% 62%), hsl(${hue} 26% 36%))` }}>
       <path d="M26 200c4-44 34-66 74-66s70 22 74 66z" fill={coat} />
