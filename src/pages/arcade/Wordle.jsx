@@ -579,11 +579,11 @@ function Key({ label, onPress, state }) {
       style={{
         background: bg,
         color: fg,
-        height: 48,
+        height: '3rem',
         minWidth: 0,
         padding: 0,
         flex: wide ? '1.8 1 0' : '1 1 0',
-        maxWidth: wide ? 80 : 44,
+        maxWidth: wide ? '5rem' : '2.75rem',
         textTransform: label.length === 1 ? 'uppercase' : 'none',
         border: '1px solid rgba(255,255,255,0.06)',
         boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.25)',
