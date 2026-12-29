@@ -462,7 +462,7 @@ export default function RhythmTap() {
              style={{ background: 'radial-gradient(circle at 50% 40%, #a855f755 0%, transparent 55%)' }} />
 
         {/* Track name pill */}
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-black/60 border border-line text-xs text-ink-1/80 font-semibold">
+        <div className="absolute inset-x-0 top-3 z-10 mx-auto w-fit px-3 py-1 rounded-full bg-black/60 border border-line text-xs text-ink-1/80 font-semibold">
           {track.name} · {track.bpm} BPM
         </div>
 
