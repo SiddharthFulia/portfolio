@@ -39,6 +39,8 @@
   .tl-bench[data-form] { grid-template-columns: minmax(20rem, 5fr) minmax(0, 7fr); align-items: start; }
   .tl-bench[data-form] > .tl-panel:nth-child(2) { position: sticky; top: 6rem; }
   .tl-span { grid-column: 1 / -1; }
+  .tl-bench:not([data-two]) > .tl-panel:has(> .tl-in ~ .tl-in) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-panel > .tl-in ~ .tl-note { grid-column: 1 / -1; }
 }
 .tl-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; min-height: 44px; }
 .tl-panel-head .tl-tools { margin-right: -0.6rem; gap: 0; }

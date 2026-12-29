@@ -40,7 +40,7 @@ function Bench({ tool, def }) {
   useEffect(() => { if (ready && ["files", "server", "page"].includes(def.kind)) { const f = takeOver(); if (f) setFiles(def.many ? f : f.slice(0, 1)); } }, [ready, def, setFiles]);
 
   const Layout = def.kind === "page" ? def.Page : LAYOUTS[def.kind];
-  const [Icon, words] = WHERE[tool.secret ? "secret" : tool.server ? "server" : "here"];
+  const [Icon, words] = tool.where ? [Cloud, tool.where] : WHERE[tool.secret ? "secret" : tool.server ? "server" : "here"];
   return (
     <>
       <div className="tl-bar">

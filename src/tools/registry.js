@@ -15,6 +15,7 @@
 //   takes   kinds of files it opens: image, pdf, video, audio, csv, json, zip, text, font, svg, any
 //   secret  true: what is typed here is never saved, not even on the device
 //   server  true: the file is worked on by our server
+//   where   a sentence on where it works, when that is neither the device nor our server
 //   to      a page of this site that does it already; then there is no kit
 //   star    true: one of the best, shown first
 //   short   a name of one or two words for the board, with `star`
