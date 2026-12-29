@@ -1,4 +1,3 @@
-import { passionfruit, iitpatna } from "../assets/images";
 import {
     css,
     express,
@@ -22,123 +21,96 @@ import {
     openai,
     rabbitmq,
     mui,
-    summiz,
-    pricewise,
-    snapgram,
-    estate,
-    car,
 } from "../assets/icons";
 
 export const skills = [
     {
         imageUrl: javascript,
         name: "JavaScript",
-        type: "Frontend",
     },
     {
         imageUrl: python,
         name: "Python",
-        type: "AI / ML",
     },
     {
         imageUrl: cplusplus,
         name: "C++",
-        type: "Backend",
     },
     {
         imageUrl: react,
         name: "React.js",
-        type: "Frontend",
     },
     {
         imageUrl: nextjs,
         name: "Next.js",
-        type: "Frontend",
     },
     {
         imageUrl: nodejs,
         name: "Node.js",
-        type: "Backend",
     },
     {
         imageUrl: express,
         name: "Express.js",
-        type: "Backend",
     },
     {
         imageUrl: typescript,
         name: "TypeScript",
-        type: "Frontend",
     },
     {
         imageUrl: pytorch,
         name: "PyTorch",
-        type: "AI / ML",
     },
     {
         imageUrl: mongodb,
         name: "MongoDB",
-        type: "Database",
     },
     {
         imageUrl: postgresql,
         name: "PostgreSQL",
-        type: "Database",
     },
     {
         imageUrl: tailwindcss,
         name: "Tailwind CSS",
-        type: "Frontend",
     },
     {
         imageUrl: git,
         name: "Git",
-        type: "Version Control",
     },
     {
         imageUrl: github,
         name: "GitHub",
-        type: "Version Control",
     },
     {
         imageUrl: css,
         name: "CSS",
-        type: "Frontend",
     },
     {
         imageUrl: redis,
         name: "Redis",
-        type: "Database",
     },
     {
         imageUrl: docker,
         name: "Docker",
-        type: "DevOps",
     },
     {
         imageUrl: mysql,
         name: "MySQL",
-        type: "Database",
     },
     {
         imageUrl: rabbitmq,
         name: "RabbitMQ",
-        type: "Backend",
     },
     {
         imageUrl: mui,
         name: "Material UI",
-        type: "Frontend",
     },
     {
         imageUrl: langchain,
         name: "LangChain",
-        type: "AI / ML",
     },
     {
         imageUrl: openai,
         name: "OpenAI API",
-        type: "AI / ML",
     },
 ];
 
@@ -147,8 +119,6 @@ export const experiences = [
         title: "Founding Engineer & Full Stack Dev (AI/ML + Data Platforms)",
         company_name: "Passionfruit",
         company_link: "https://www.linkedin.com/company/getpassionfruit/posts/?feedView=all",
-        icon: passionfruit,
-        iconBg: "#ffd6d6",
         date: "July 2024 – Present",
         points: [
             "Built scalable backend architecture and 100+ REST APIs from scratch, powering analytics, reporting, and AI-driven insights.",
@@ -162,8 +132,6 @@ export const experiences = [
         title: "ML Research Intern",
         company_name: "IIT Patna",
         company_link: "https://www.iitp.ac.in",
-        icon: iitpatna,
-        iconBg: "#d6e4ff",
         date: "Dec 2023 – Aug 2024",
         points: [
             "Pioneered GrabPhisher — Ethereum phishing detection using EvolveGCN + Node2vec.",
@@ -174,74 +142,59 @@ export const experiences = [
     },
 ];
 
-// Flagship entries (the ones with an iconUrl) also carry presentation
-// metadata consumed by src/pages/Projects.jsx: bento `order` + `size`,
-// optional in-app `route` + `routeLabel`, MediaPoster `slug`, category
-// `hue` (CSS var token), `stack` chips and an optional `note`.
+// Flagship entries (the ones with an `order`) also carry what
+// src/pages/Projects.jsx shows: optional in-app `route` + `routeLabel`,
+// MediaPoster `slug`, category `hue` (CSS var token), `stack` chips and an
+// optional `note`.
 // OSS repo entries carry `stack: string[]` keyword chips.
 export const projects = [
     {
-        iconUrl: summiz,
-        theme: 'btn-back-blue',
         name: 'CrickSpeakAI',
         description: 'AI-powered cricket analytics platform with real-time commentary. ShotSense CNN (16 conv layers) for shot classification, CatchVision LSTM for 92% catch prediction, and LLM-powered live commentary.',
         link: null,
         linkLabel: null,
         tag: 'Research · Accepted',
         order: 3,
-        size: 'sm',
         hue: 'var(--cat-ai)',
         stack: ['CNN', 'LSTM', 'LLM commentary'],
     },
     {
-        iconUrl: pricewise,
-        theme: 'btn-back-red',
         name: 'GrabPhisher',
         description: 'Ethereum blockchain phishing detection using EvolveGCN + Node2vec. 93% accuracy, 92% F1-score — outperforms all SOTA methods. Built at IIT Patna.',
         link: 'https://github.com/SiddharthFulia',
         linkLabel: 'GitHub',
         tag: 'Research · Published',
         order: 2,
-        size: 'sm',
         hue: 'var(--cat-ai)',
         stack: ['EvolveGCN', 'Node2vec', 'PyTorch'],
     },
     {
-        iconUrl: snapgram,
-        theme: 'btn-back-pink',
         name: 'Quantum-Resistant Cryptography',
         description: 'Proprietary encryption algorithm that withstands quantum brute-force attacks, handles files up to 100MB+, and beats AES in space and time efficiency.',
         link: null,
         linkLabel: null,
         tag: 'Research · Accepted',
         order: 5,
-        size: 'sm',
         hue: 'var(--cat-sim)',
         stack: ['Post-quantum', '100MB+ files'],
     },
     {
-        iconUrl: estate,
-        theme: 'btn-back-green',
         name: 'IoT Soil Testing & Crop Recommender',
         description: 'Arduino + ML system for real-time soil testing and AI crop recommendations. 50% efficiency boost, 30% productivity increase. Published on IEEE Xplore.',
         link: 'https://ieeexplore.ieee.org/document/10307726',
         linkLabel: 'Read Paper',
         tag: 'IEEE Published',
         order: 4,
-        size: 'wide',
         hue: 'var(--cat-game)',
         stack: ['Arduino', 'ML', 'IEEE Xplore'],
     },
     {
-        iconUrl: car,
-        theme: 'btn-back-orange',
         name: 'Chess Platform',
         description: 'An engine in WASM, in your browser or on the server · 10 variants · 3,700+ openings with master-game lookups · 100k tactical puzzles with per-user ELO · online multiplayer with takeback approval + clocks · MultiPV analysis · save-replay every variant.',
         link: 'https://github.com/SiddharthFulia/portfolio/tree/master/src/components/chess',
         linkLabel: 'GitHub',
         tag: 'Full Suite · Engine · Variants · Multiplayer',
         order: 0,
-        size: 'xl',
         route: '/chess',
         routeLabel: 'Visualize live',
         slug: 'chess',
@@ -250,15 +203,12 @@ export const projects = [
         note: 'The engine is open source (GPL-3.0) and credited on the page.',
     },
     {
-        iconUrl: car,
-        theme: 'btn-back-yellow',
         name: 'LTTS Knowledge Graph',
         description: 'Automated Knowledge Graph extraction from unstructured documents. Top 3 out of 30,000+ participants from 480+ universities at LTTS TECHgium 2022.',
         link: 'https://drive.google.com/file/d/1C-4jtHmv-bGxPHo-0KYpnc8rdv1_Bc2C/view?usp=sharing',
         linkLabel: 'View Certificate',
         tag: 'Top 3 · TECHgium',
         order: 6,
-        size: 'sm',
         hue: 'var(--cat-tool)',
         stack: ['NLP', 'Knowledge graphs'],
     },
@@ -446,10 +396,8 @@ export const projects = [
 
 export const publications = [
     {
-        emoji: '🔐',
         title: 'Quantum-Resistant Cryptography: Proprietary Algorithm Outperforming AES',
         status: 'Accepted',
-        statusBg: 'bg-purple-100 text-purple-700',
         conference: 'International Journal · 2024',
         link: null,
         linkLabel: null,
@@ -458,13 +406,10 @@ export const publications = [
             'Handles images & documents up to 100MB+ with support for larger files',
             'Reduces space & time vs AES, unbreakable against brute-force attacks',
         ],
-        theme: 'btn-back-pink',
     },
     {
-        emoji: '🌱',
         title: 'Innovative Model For Soil Testing With Intelligent Crop Recommendation System',
         status: 'Published',
-        statusBg: 'bg-green-100 text-green-700',
         conference: 'IEEE Xplore · 2023',
         link: 'https://ieeexplore.ieee.org/document/10307726',
         linkLabel: 'Read Paper',
@@ -473,13 +418,10 @@ export const publications = [
             'Boosted operational efficiency by 50%, agricultural productivity by 30%',
             'Stack: Arduino IDE, NodeJS, React Native',
         ],
-        theme: 'btn-back-green',
     },
     {
-        emoji: '🏏',
         title: 'CrickSpeakAI: Revolutionizing Cricket Analytics and Commentary',
         status: 'Accepted',
-        statusBg: 'bg-blue-100 text-blue-700',
         conference: 'International Conference · 2024',
         link: null,
         linkLabel: null,
@@ -488,44 +430,36 @@ export const publications = [
             'CatchVision LSTM: 92% accuracy spatial-temporal catch prediction',
             'End-to-end YOLO v8 + LLM + GTTS real-time commentary pipeline',
         ],
-        theme: 'btn-back-blue',
     },
 ];
 
 export const achievements = [
     {
-        emoji: '🏆',
         title: 'Meta Hacker Cup 2025',
         rank: 'Global Rank 186',
         sub: 'Round 3 · Two-time commemorative shirt recipient',
         certLink: 'https://www.facebook.com/codingcompetitions/hacker-cup/2025/certificate/5471687682871051?source=facebook',
         linkedinLink: 'https://www.linkedin.com/posts/siddharth-fulia_metahackercup2025-top200-round3-activity-7432281275920728066-5b8P?utm_source=share&utm_medium=member_desktop&rcm=ACoAADbS-ywBYuwbaIFL7brrtMs_7hHq9KiB_bw',
-        theme: 'btn-back-yellow',
     },
     {
-        emoji: '🥇',
         title: 'Meta Hacker Cup 2023',
         rank: 'Global Rank 1361',
         sub: 'Meta\'s global competitive programming competition',
         certLink: 'https://www.facebook.com/codingcompetitions/hacker-cup/2023/certificate/5471687682871051',
         linkedinLink: 'https://www.linkedin.com/posts/siddharth-fulia_metahackercup2023-finalranking-solocontender-activity-7135667127939739648-E3yJ?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADbS-ywBYuwbaIFL7brrtMs_7hHq9KiB_bw',
-        theme: 'btn-back-orange',
     },
     {
-        emoji: '🎯',
         title: 'LTTS TECHgium 2022',
         rank: 'Top 3',
         sub: '"Knowledge Graph from Documents" · 30,000+ participants · 480+ universities worldwide',
         certLink: 'https://drive.google.com/file/d/1C-4jtHmv-bGxPHo-0KYpnc8rdv1_Bc2C/view?usp=sharing',
         linkedinLink: 'https://www.linkedin.com/posts/siddharth-fulia_ltts-techgium2023-finalists-activity-7098932401522786304-Tk6m?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADbS-ywBYuwbaIFL7brrtMs_7hHq9KiB_bw',
-        theme: 'btn-back-red',
     },
 ];
 
 export const competitiveProgramming = [
     {
         platform: 'CodeChef',
-        emoji: '👨‍💻',
         rating: '2114',
         stars: '5★',
         highlight: 'Global Rank 23',
@@ -539,13 +473,9 @@ export const competitiveProgramming = [
         description: '5-star rated competitive programmer with a peak rating of 2114. Achieved Global Rank 23 in CodeChef Starters. Strong expertise in DP, greedy algorithms, binary search, and graph theory.',
         profileLink: 'https://www.codechef.com/users/fulia',
         linkedinLink: 'https://www.linkedin.com/posts/siddharth-fulia_back-in-the-arena-my-competitive-coding-activity-7339460576152039425-t4eR?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAADbS-ywBYuwbaIFL7brrtMs_7hHq9KiB_bw',
-        color: 'from-yellow-400 to-orange-500',
-        border: 'border-yellow-200',
-        badge: 'bg-yellow-100 text-yellow-800',
     },
     {
         platform: 'Codeforces',
-        emoji: '⚡',
         rating: 'Active',
         stars: '',
         highlight: 'Regular Competitor',
@@ -559,8 +489,5 @@ export const competitiveProgramming = [
         description: 'Active Codeforces participant competing in rated rounds. Consistent practice in competitive problem solving with focus on algorithm optimization and mathematical reasoning.',
         profileLink: 'https://codeforces.com/profile/Fulia6464',
         linkedinLink: null,
-        color: 'from-blue-400 to-indigo-500',
-        border: 'border-blue-200',
-        badge: 'bg-blue-100 text-blue-800',
     },
 ];

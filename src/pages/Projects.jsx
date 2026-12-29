@@ -12,12 +12,12 @@ import { useTravel } from "../components/projects/useTravel";
 import "../components/projects/projects.css";
 
 /* ── Data mapping (presentation only — source of truth stays constants/index.js) ──
-   Flagships = the entries that ship with an iconUrl, in their `order`.
+   Flagships = the entries that have an `order`, in that order.
    Open source = everything else, grouped by the first segment of the tag.
    Every count and every sentence on the page derives from these arrays. */
 
-const flagships = projects.filter((p) => p.iconUrl).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
-const ossRepos = projects.filter((p) => !p.iconUrl);
+const flagships = projects.filter((p) => p.order != null).sort((a, b) => a.order - b.order);
+const ossRepos = projects.filter((p) => p.order == null);
 const TOTAL = flagships.length + ossRepos.length;
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
