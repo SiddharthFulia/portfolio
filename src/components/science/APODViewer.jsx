@@ -145,7 +145,7 @@ const DaysBefore = ({ date, onPick }) => {
                         : <span className="absolute inset-0 flex items-center justify-center text-ink-1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="h-10 w-10"><path d="M8 5v14l11-7z" /></svg></span>}
                   </span>
                   <span className="mt-3 block text-sm tabular-nums text-ink-2">{nice(d, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                  {a ? <span className="mt-1 line-clamp-2 block text-[1.0625rem] font-semibold leading-snug text-ink-1">{a.title}</span> : <Bone className="mt-2 h-4 w-4/5" />}
+                  {a ? <span className="mt-1 line-clamp-2 text-[1.0625rem] font-semibold leading-snug text-ink-1">{a.title}</span> : <Bone className="mt-2 h-4 w-4/5" />}
                 </button>
               )
             })}
