@@ -439,7 +439,7 @@ const ROUTE_TITLES = {
   '/lab'           : 'Interactive Lab · Sid',
   '/learn'         : 'Algorithms · Sid',
   '/algorithms'    : 'Algorithms · Sid',
-  '/chess'         : 'Stockfish · Sid',
+  '/chess'         : 'Chess · Sid',
   '/chess-classic' : 'Chess (classic) · Sid',
   '/chess-viz'     : 'Chess Viz · Sid',
   '/hand'          : 'Hand Tracking · Sid',
@@ -719,7 +719,7 @@ const App = () => {
           </Route>
           {/* /creative merged into /lab. Old links redirect to the unified Lab. */}
           <Route path='/creative' element={<Navigate to='/lab' replace />} />
-          {/* /chess — new Stockfish-backed page. Old custom-engine version
+          {/* /chess — new engine-backed page. Old custom-engine version
               still reachable at /chess-classic in case the new one needs
               triage during deploy. */}
           <Route path='/chess'         element={<Suspense fallback={<PageBoot />}><ChessPage /></Suspense>} />
