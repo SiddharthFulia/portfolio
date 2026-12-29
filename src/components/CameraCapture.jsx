@@ -9,6 +9,8 @@ import { notice } from '../lib/notice'
 //   facing                  — 'user' (front) or 'environment' (back). Default 'user'.
 //                             The component also exposes a toggle in the UI.
 //   accentColor             — Tailwind hex for the snap button glow
+//   start, onClose          — opens the camera at once and says when it is put
+//                             away, for a caller with a button of its own
 //
 // Stream lifecycle:
 //   • Camera is requested only when the user clicks the open button —
@@ -17,7 +19,7 @@ import { notice } from '../lib/notice'
 //   • Closed on unmount, "Re-take", and "Use this" so the LED indicator
 //     turns off promptly.
 export default function CameraCapture({
-  onSnap, facing: initialFacing = 'user', accentColor = '#22d3ee',
+  onSnap, facing: initialFacing = 'user', accentColor = '#22d3ee', start = false, onClose,
 }) {
   const [state, setState] = useState('idle')   // idle | streaming | preview
   const [facing, setFacing] = useState(initialFacing)
@@ -26,9 +28,12 @@ export default function CameraCapture({
   const canvasRef = useRef(null)
   const streamRef = useRef(null)
 
-  useEffect(() => () => {
-    streamRef.current?.getTracks().forEach(t => t.stop())
-  }, [])
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    if (start) open()
+    return () => { gone.current = true; streamRef.current?.getTracks().forEach(t => t.stop()) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The <video> mounts only after the state flips to 'streaming' (and again on
   // Re-take), so the stream is attached here rather than in open().
@@ -49,10 +54,12 @@ export default function CameraCapture({
         video: { facingMode: which, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       })
+      if (gone.current) { stream.getTracks().forEach(t => t.stop()); return }
       streamRef.current = stream
       setFacing(which); setState('streaming')
     } catch (e) {
       notice.error(`Could not access camera: ${e.message}`)
+      onClose?.()
     }
   }
 
@@ -78,6 +85,7 @@ export default function CameraCapture({
 
   const reset = () => {
     setSnap(''); setState('idle'); stopStream()
+    onClose?.()
   }
 
   const accept = () => {
@@ -135,6 +143,7 @@ export default function CameraCapture({
   }
 
   // idle
+  if (start) return null
   return (
     <button onClick={() => open()}
       className="max-sm:min-h-[44px] flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-line-strong hover:border-ink-3/60 bg-surface-1/60 hover:bg-surface-1 text-ink-1 transition-colors">
