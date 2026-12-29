@@ -11,7 +11,9 @@
 // three distinct species show up with a two-frame waddle animation.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Crosshair } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import TouchPad from '../../components/arcade/TouchPad'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -488,25 +490,10 @@ export default function SpaceInvaders() {
     return () => cancelAnimationFrame(raf)
   }, [status, level, lives, buildWave, sfx])
 
-  // Touch button binder.
-  // Held for as long as the finger or mouse button is down on it.
-  const hold = (key) => {
-    const set = (on) => () => { stateRef.current.keys[key] = on }
-    return { onPointerDown: set(true), onPointerUp: set(false), onPointerLeave: set(false), onPointerCancel: set(false) }
-  }
-
+  // The buttons under the board set the same keys as the keyboard.
+  const hold = (key, on) => { stateRef.current.keys[key] = on }
   const mobilePad = (
-    <div className="flex items-center gap-3 touch-none select-none">
-      <button type="button"
-        {...hold('left')}
-        className="w-14 h-14 rounded-full bg-white/10 border border-white/30 text-ink-1 text-2xl font-bold active:bg-white/20">←</button>
-      <button type="button"
-        {...hold('right')}
-        className="w-14 h-14 rounded-full bg-white/10 border border-white/30 text-ink-1 text-2xl font-bold active:bg-white/20">→</button>
-      <button type="button"
-        {...hold('fire')}
-        className="w-16 h-16 rounded-full bg-rose-500/30 border border-rose-400 text-ink-1 text-sm font-bold active:bg-rose-500/50">FIRE</button>
-    </div>
+    <TouchPad dirs={['left', 'right']} onDir={hold} actions={[{ label: 'Fire', icon: Crosshair, tone: 'fire', onHold: (on) => hold('fire', on) }]} />
   )
 
   return (
