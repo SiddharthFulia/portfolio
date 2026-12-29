@@ -354,11 +354,11 @@ export const projects = [
     },
     {
         name: 'scene-cut-detector',
-        description: 'Fast shot boundary detection via FFmpeg scene scores + histogram diff. Outputs cut list as JSON / EDL / CSV.',
+        description: 'Finds shot boundaries from color histograms, brightness, optical flow and audio. Writes the cuts as JSON, EDL or YouTube chapters.',
         link: 'https://github.com/SiddharthFulia/scene-cut-detector',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
-        stack: ['Shot boundaries', 'EDL / CSV'],
+        stack: ['OpenCV', 'EDL / JSON'],
     },
     {
         name: 'vfx-grain-lavfi',
