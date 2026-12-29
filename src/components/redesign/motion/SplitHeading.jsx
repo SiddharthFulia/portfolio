@@ -16,7 +16,10 @@
 // own box. The negative margins keep the layout as if none of it were there.
 //
 // Lines are balanced, so an accent is not torn apart where the line breaks.
+//
+// Once they are up, the letters turn to the pointer (effects/follow-text).
 import { useLayoutEffect, useRef } from "react";
+import { followText } from "../../effects/follow-text";
 import { onScreen, play } from "./play";
 
 // "a *b c* d" → [{word:"a",accent:false},{word:"b",accent:true},…]
@@ -50,7 +53,7 @@ export default function SplitHeading({ text, children, as = "h1", className = ""
   );
 
   return (
-    <Tag className={`[text-wrap:balance] ${className}`} aria-label={source.replaceAll("*", "")}>
+    <Tag ref={followText} className={`[text-wrap:balance] ${className}`} aria-label={source.replaceAll("*", "")}>
       <span ref={ref} aria-hidden className="inline">
         {words.map(({ word, accent }, i) => (
           <span key={i} className="inline-block align-bottom [clip-path:inset(-0.1em_-0.14em_-0.2em)]">

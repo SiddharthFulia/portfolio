@@ -1,0 +1,21 @@
+/* Headline letters that turn to the pointer (letters.js, index.js). */
+/* A finger dragged sideways over a headline plays with it; up and down scrolls. */
+[data-ft] { touch-action: pan-y pinch-zoom; }
+
+:where([data-ft="on"]) { position: relative; }
+[data-ft="on"],
+[data-ft="on"] :not(.ft, .ft *) { -webkit-text-fill-color: transparent; }
+[data-ft="on"] .text-grad { background-image: none; }
+
+.ft { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.ft i {
+  position: absolute;
+  box-sizing: content-box;
+  letter-spacing: 0;
+  white-space: pre;
+  text-shadow: none; /* the real text below still casts it */
+  -webkit-text-fill-color: currentColor;
+  will-change: transform;
+}
+.ft i::before { content: attr(data-c); }
+.ft .ft-grad { background-repeat: no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
