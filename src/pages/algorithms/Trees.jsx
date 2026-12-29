@@ -14,9 +14,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, FormNote, OperationLog,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Choice, FormNote, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { TREES_PRE, TREES_IN, TREES_POST, TREES_LEVEL, TREES_SAMPLES } from './code/Trees'
@@ -134,26 +135,29 @@ function addChild(root, parentV, val) {
 
 function TreeSVG({ root, visits, currentIdx }) {
   const positions = useMemo(() => (root ? layoutTree(root) : []), [root])
-  if (!root) return <div className="text-ink-3 text-sm py-16 text-center">empty tree — add a node to start a new one</div>
+  if (!root) return <div className="py-16 text-ink-2 text-center">The tree is empty. Add a node to start a new one.</div>
   const byId = new Map(positions.map(p => [p.id, p]))
-  const w = Math.max(320, Math.max(...positions.map(p => p.x)) + 30)
+  const xs = positions.map(p => p.x)
+  const span = Math.max(...xs) - Math.min(...xs) + 60
+  const w = Math.max(320, span)
+  const left = Math.min(...xs) - 30 - (w - span) / 2 // the tree stands in the middle
   const h = Math.max(200, Math.max(...positions.map(p => p.y)) + 40)
   const visited = new Set(visits.slice(0, currentIdx + 1).map(v => v.id))
   const currentId = visits[currentIdx]?.id
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
+    <svg viewBox={`${left} 0 ${w} ${h}`} className="max-h-[430px] w-full">
       {/* edges */}
       {positions.map(p => p.children.map(cid => {
         const c = byId.get(cid); if (!c) return null
-        return <line key={`${p.id}-${cid}`} x1={p.x} y1={p.y} x2={c.x} y2={c.y} stroke="#4b5563" strokeWidth={1.5} />
+        return <line key={`${p.id}-${cid}`} x1={p.x} y1={p.y} x2={c.x} y2={c.y} stroke="var(--edge)" strokeWidth={1.5} />
       }))}
       {/* nodes */}
       {positions.map(p => {
         const isCurrent = p.id === currentId
         const isVisited = visited.has(p.id) && !isCurrent
-        const tone = isCurrent ? { fill: '#78350f', stroke: '#fbbf24', text: '#fef3c7' }
-                   : isVisited ? { fill: '#064e3b', stroke: '#34d399', text: '#d1fae5' }
-                   : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
+        const tone = isCurrent ? { fill: 'var(--hot)', stroke: 'var(--accent)', text: 'var(--cell-ink)' }
+                   : isVisited ? { fill: 'var(--good)', stroke: 'var(--cat-game)', text: 'var(--cell-ink)' }
+                   : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
         return (
           <motion.g key={p.id} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
             {isCurrent && (
@@ -163,14 +167,14 @@ function TreeSVG({ root, visits, currentIdx }) {
               // ("<circle> attribute r: Expected length, undefined").
               // Same fix pattern used in the other node visualisers.
               <motion.circle
-                fill="none" stroke="#fbbf24" strokeWidth={2}
+                fill="none" stroke="var(--accent)" strokeWidth={2}
                 initial={{ r: 20, opacity: 0.7 }}
                 animate={{ r: [20, 28, 20], opacity: [0.7, 0, 0.7] }}
                 transition={{ duration: 1.2, repeat: Infinity }}
               />
             )}
-            <circle r={18} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
-            <text y={5} textAnchor="middle" fontSize={13} fill={tone.text} fontFamily="ui-monospace">{p.v}</text>
+            <circle r={16} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
+            <text y={5} textAnchor="middle" fontSize={13} fill={tone.text} fontFamily="var(--font-mono)">{p.v}</text>
           </motion.g>
         )
       })}
@@ -221,7 +225,54 @@ export default function Trees() {
   const visitFrames = useMemo(() => visits.map((v, i) => ({ msg: `visit ${v.v}`, i })), [visits])
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <TreeSVG root={root} visits={visits} currentIdx={currentIdx} />
+          <div className="mt-3">
+            <p className="mb-2 text-center text-sm text-ink-2">Visited so far</p>
+            <div className="flex min-h-[36px] flex-wrap justify-center gap-1.5">
+              {visits.slice(0, currentIdx + 1).map((v, i) => (
+                <motion.span
+                  key={`${v.id}-${i}`}
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="rounded-lg bg-[color-mix(in_srgb,var(--cat-game)_18%,transparent)] px-2.5 py-1 font-mono text-base text-ink-1"
+                >
+                  {v.v}
+                </motion.span>
+              ))}
+            </div>
+          </div>
+          <OperationLog frames={visitFrames} activeFrame={currentIdx} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Walk through it">
+            <Choice options={[['pre', 'Pre-order'], ['in', 'In-order'], ['post', 'Post-order'], ['level', 'Level-order']]} value={order} onChange={(k) => { setOrder(k); engine.reset() }} />
+          </Field>
+
+          <Field label="Add child" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={parent} onChange={setParent} name="under" maxLength={3} />
+              <TextInput value={child} onChange={setChild} name="new" maxLength={3} />
+            </div>
+            <Button onClick={doAdd}>Add</Button>
+          </Field>
+
+          <Field label="Remove subtree" quiet>
+            <TextInput value={delV} onChange={setDelV} name="value" maxLength={3} />
+            <Button onClick={doRemove}>Remove</Button>
+          </Field>
+
+          <FormNote>{note}</FormNote>
+
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>tree</b> is a connected graph with no cycles and one designated
           root. Every non-root node has exactly one parent; nodes with no
@@ -243,75 +294,7 @@ export default function Trees() {
           <li><b>Level-order</b> — BFS from the root. Used for shortest depth,
             printing by level, tree diffing algorithms.</li>
         </ul>
-        <p>
-          Click a traversal, then Play or Step through it. The active node
-          pulses amber and the visit order accumulates in the strip below.
-        </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <TreeSVG root={root} visits={visits} currentIdx={currentIdx} />
-          <div className="mt-3">
-            <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-1">Visit order</div>
-            <div className="flex flex-wrap gap-1">
-              {visits.slice(0, currentIdx + 1).map((v, i) => (
-                <motion.span
-                  key={`${v.id}-${i}`}
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/40 text-ink-1"
-                >
-                  {v.v}
-                </motion.span>
-              ))}
-            </div>
-          </div>
-          <div className="mt-3">
-            <OperationLog frames={visitFrames} activeFrame={currentIdx} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="Traversal" helper="Pick an order, then Play.">
-            <div className="grid grid-cols-2 gap-1.5">
-              {[
-                { k: 'pre',   label: 'Pre-order' },
-                { k: 'in',    label: 'In-order' },
-                { k: 'post',  label: 'Post-order' },
-                { k: 'level', label: 'Level-order' },
-              ].map(({ k, label }) => (
-                <Button
-                  key={k}
-                  variant={order === k ? 'primary' : 'ghost'}
-                  size="small"
-                  onClick={() => { setOrder(k); engine.reset() }}
-                >{label}</Button>
-              ))}
-            </div>
-          </Field>
-
-          <Field label="Add child" helper="Attaches a new child under the named parent.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={parent} onChange={setParent} placeholder="parent" maxLength={3} />
-              <TextInput value={child} onChange={setChild} placeholder="new" maxLength={3} />
-            </div>
-            <Button variant="primary" size="small" onClick={doAdd} className="mt-1.5 w-full">Add Child</Button>
-          </Field>
-
-          <Field label="Remove subtree" helper="Removes node and everything under it.">
-            <TextInput value={delV} onChange={setDelV} placeholder="value" maxLength={3} />
-            <Button variant="danger" size="small" onClick={doRemove} className="mt-1.5 w-full">Remove Subtree</Button>
-          </Field>
-
-          <FormNote>{note}</FormNote>
-
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Tree</Button>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title={`Implementation — ${order}-order`}
@@ -336,6 +319,7 @@ export default function Trees() {
           B-trees back nearly every database index — one N-ary tree per
           index, one node per disk page.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

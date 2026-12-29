@@ -21,9 +21,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, FormNote, Chip, OperationLog, readInt, TONE, svgTone,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, FormNote, Legend, Chip, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard, readInt, svgTone,
 } from '../../components/algorithms'
 import { AVL_CODE, AVL_SAMPLES } from './code/BalancedTrees'
 import { Button } from '../../components/ui'
@@ -126,10 +127,11 @@ function layout(root) {
 function heightOf(n) { return n ? 1 + Math.max(heightOf(n.left), heightOf(n.right)) : 0 }
 
 function TreePanel({ root, kind, title, latest }) {
-  if (!root) return <div className="text-ink-3 text-xs p-3">(empty)</div>
+  if (!root) return <p className="text-ink-2">Empty</p>
   const pos = layout(root)
   const byNode = new Map(pos.map(p => [p.node, p]))
-  const w = Math.max(220, Math.max(...pos.map(p => p.x)) + 20)
+  const span = Math.max(...pos.map(p => p.x)) + 20
+  const w = Math.max(220, span)
   const h = Math.max(120, Math.max(...pos.map(p => p.y)) + 30)
   const edges = []
   const walk = (n) => {
@@ -141,33 +143,30 @@ function TreePanel({ root, kind, title, latest }) {
   walk(root)
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1 flex items-center justify-between">
-        <span>{title}</span>
-        <span className={`font-mono ${TONE.amber}`}>h={heightOf(root)}</span>
-      </div>
-      <svg viewBox={`0 -8 ${w} ${h + 8}`} className="w-full">
+      <p className="mb-3 flex items-baseline justify-between"><b className="text-h3 font-semibold">{title}</b><span className="text-sm text-ink-2">{heightOf(root)} levels</span></p>
+      <svg viewBox={`${(span - w) / 2} -8 ${w} ${h + 8}`} className="max-h-[420px] w-full">
         {edges.map((e, i) => (
-          <line key={i} x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke="#4b5563" strokeWidth={1.4} />
+          <line key={i} x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke="var(--edge)" strokeWidth={1.4} />
         ))}
         {pos.map(p => {
           const n = p.node
           const isLatest = n.v === latest
-          let fill = '#1f2937', stroke = '#9ca3af', text = '#f3f4f6'
+          let fill = 'var(--cell)', stroke = 'var(--cell-line)', text = 'var(--cell-ink)'
           if (kind === 'rb') {
-            if (n.red) { fill = '#7f1d1d'; stroke = '#ef4444' }
-            else { fill = '#0b0b0b'; stroke = '#e5e7eb' }
+            if (n.red) { fill = 'var(--bad)'; stroke = 'var(--rose)' }
+            else { fill = 'rgb(var(--bg-c))'; stroke = 'rgb(var(--ink-1-c))' }
           }
           if (kind === 'avl') {
-            fill = '#1f2937'; stroke = '#a78bfa'
+            fill = 'var(--cell)'; stroke = 'var(--cat-sim)'
           }
-          if (kind === 'splay' && isLatest) { fill = '#78350f'; stroke = '#fbbf24' }
-          if (isLatest && kind !== 'splay') stroke = '#fbbf24'
-          if (isLatest && kind === 'avl') fill = '#78350f'
+          if (kind === 'splay' && isLatest) { fill = 'var(--hot)'; stroke = 'var(--accent)' }
+          if (isLatest && kind !== 'splay') stroke = 'var(--accent)'
+          if (isLatest && kind === 'avl') fill = 'var(--hot)'
           return (
             <motion.g key={`${n.v}-${p.x}-${p.y}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
-              <circle r={13} fill={fill} stroke={stroke} strokeWidth={2} />
-              <text y={4} textAnchor="middle" fontSize={10} fill={text} fontFamily="ui-monospace">{n.v}</text>
-              {kind === 'avl' && <text y={-16} textAnchor="middle" fontSize={8} fill={svgTone('#a78bfa')} fontFamily="ui-monospace">{avlBF(n)}</text>}
+              <circle r={15} fill={fill} stroke={stroke} strokeWidth={2} />
+              <text y={4} textAnchor="middle" fontSize={12} fill={text} fontFamily="var(--font-mono)">{n.v}</text>
+              {kind === 'avl' && <text y={-16} textAnchor="middle" fontSize={10} fill={svgTone('var(--cat-sim)')} fontFamily="var(--font-mono)">{avlBF(n)}</text>}
             </motion.g>
           )
         })}
@@ -184,7 +183,7 @@ export default function BalancedTrees() {
 
   // Step engine walks through inserts sequentially — user can watch each one.
   // The trees are rebuilt from the sequence at every step, cheap for small N.
-  const engine = useStepEngine({ frameCount: inserts.length })
+  const engine = useStepEngine({ frames: inserts })
   const stepInserts = useMemo(() => inserts.slice(0, engine.i + 1), [inserts, engine.i])
   const stepView = useMemo(() => {
     let a = null, r = null, s = null
@@ -207,12 +206,40 @@ export default function BalancedTrees() {
   }))
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection wide>
+        <VizPanel>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="min-w-0">
+              <TreePanel root={stepView.a} kind="avl" title="AVL" latest={stepView.latest} />
+            </div>
+            <div className="min-w-0">
+              <TreePanel root={stepView.r} kind="rb" title="Red-Black" latest={stepView.latest} />
+            </div>
+            <div className="min-w-0">
+              <TreePanel root={stepView.s} kind="splay" title="Splay" latest={stepView.latest} />
+            </div>
+          </div>
+          <Legend><Chip>just inserted</Chip><Chip tone="violet">balance on top of each AVL node</Chip><Chip tone="rose">red node</Chip></Legend>
+          <OperationLog frames={logFrames} activeFrame={engine.i} />
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Insert" quiet>
+            <TextInput value={nextVal} onChange={setNextVal} name="value" />
+            <Button onClick={doInsert}>Insert</Button>
+          </Field>
+          <FormNote>{note}</FormNote>
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A plain BST degrades to O(n) if you insert values in sorted order.{' '}
           <b> Self-balancing BSTs</b> guarantee O(log n) even in the adversarial
-          case, at the cost of extra bookkeeping on insert / delete. Three of
-          the most common are shown side-by-side below.
+          case, at the cost of extra bookkeeping on insert / delete. Above are
+          three of the most common, side by side.
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li><b>AVL tree</b> — every node stores its height. After an insert,
@@ -229,60 +256,7 @@ export default function BalancedTrees() {
             <b> zig / zig-zig / zig-zag</b> rotations. Amortised O(log n),
             excellent when access is non-uniform (recent items are cheap).</li>
         </ul>
-        <p>
-          Type a value in the box and hit Insert. All three trees ingest it
-          simultaneously. Use the step controls to replay the whole sequence
-          in slow motion.
-        </p>
       </ExplanationBlock>
-
-      <VisualiserSection title="Same insertions, three trees">
-        <VizPanel className="col-span-1 lg:col-span-2">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-line bg-surface-2/60 p-3">
-              <TreePanel root={stepView.a} kind="avl" title="AVL (bf shown)" latest={stepView.latest} />
-            </div>
-            <div className="rounded-lg border border-line bg-surface-2/60 p-3">
-              <TreePanel root={stepView.r} kind="rb" title="Red-Black" latest={stepView.latest} />
-            </div>
-            <div className="rounded-lg border border-line bg-surface-2/60 p-3">
-              <TreePanel root={stepView.s} kind="splay" title="Splay (splayed to root)" latest={stepView.latest} />
-            </div>
-          </div>
-          <div className="mt-3 flex gap-2 justify-center flex-wrap">
-            <Chip tone="violet">AVL h={heightOf(stepView.a)}</Chip>
-            <Chip tone="rose">RB h={heightOf(stepView.r)}</Chip>
-            <Chip tone="amber">Splay h={heightOf(stepView.s)}</Chip>
-            <Chip tone="emerald">inserted {stepInserts.length}/{inserts.length}</Chip>
-          </div>
-          <div className="mt-3">
-            <OperationLog frames={logFrames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-      </VisualiserSection>
-
-      <VisualiserSection title="Controls">
-        <VizPanel>
-          <div className="text-xs text-ink-2 leading-relaxed">
-            The Play button replays inserts one at a time so you can watch each
-            tree rebalance. Insert a value below to append to the sequence and
-            the three trees update together. Each step shows the trees after
-            rebalancing: in the AVL panel every balance factor is back in
-            -1 to 1, in the Red-Black panel no red node has a red child, and
-            the amber outline marks the value just inserted.
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-          <Field label="Insert" helper="Applied to all three trees together.">
-            <TextInput value={nextVal} onChange={setNextVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
-          </Field>
-          <FormNote>{note}</FormNote>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Sequence</Button>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title="Implementation — AVL insert (representative)"
@@ -306,6 +280,7 @@ export default function BalancedTrees() {
           where a few items are used again and again. Any time you need "sorted + O(log n)
           insert/lookup", it's one of these.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
