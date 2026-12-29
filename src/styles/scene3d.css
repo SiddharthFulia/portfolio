@@ -54,16 +54,20 @@
 
 @media (prefers-reduced-motion: reduce) { .scene-shot img { transition: none; } .scene-build i { animation: none; } }
 
-/* A lamp above the model; it lies on the picture and is not in what you save. */
-.scene-lamp { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(58% 62% at 50% 52%, rgb(150 160 255 / 0.17), rgb(150 160 255 / 0.05) 55%, transparent 78%); mix-blend-mode: screen; }
-
 /* The large view: as high as the window allows */
 .scene-large .sight-stage { height: calc(100vh - 220px); min-height: 420px; }
 .scene-note { bottom: auto; top: 14px; max-width: calc(100% - 240px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .scene-note { top: 66px; max-width: calc(100% - 28px); } }
 
+/* A model stands upright, so it gets a taller picture on phones. The middle of
+   the stage belongs to it: the hint lies in a corner, the buttons in the others. */
+@media (max-width: 640px) { .model-stage .sight-stage { aspect-ratio: 4 / 5 !important; min-height: 360px; } }
+.gh-over.model-hint { left: 12px; right: auto; bottom: 10px; }
+@media (max-width: 640px) { .gh-over.model-hint { top: 10px; bottom: auto; } .model-hint .gh-pinch { display: none; } .model-hint .gh { padding: 4px 10px; } }
+
 /* ── How a model is shown ──────────────────────────────────────────── */
-.look-from { position: absolute; left: 50%; bottom: 12px; z-index: 2; display: flex; max-width: calc(100% - 24px); translate: -50% 0; border-radius: 999px; background: rgb(10 10 14 / 0.55); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16) inset; -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
+.look-from { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; max-width: calc(100% - 24px); border-radius: 999px; background: rgb(10 10 14 / 0.55); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16) inset; -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
+@media (max-width: 640px) { .look-from { left: 12px; justify-content: space-between; } }
 .look-from .on-stage.sid-btn { padding: 0 13px !important; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .look-from .on-stage.sid-btn:hover { background: rgb(255 255 255 / 0.14) !important; }
 

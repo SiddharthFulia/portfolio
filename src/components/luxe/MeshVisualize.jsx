@@ -23,7 +23,8 @@ import { STLLoader }    from 'three/examples/jsm/loaders/STLLoader.js'
 import { PLYLoader }    from 'three/examples/jsm/loaders/PLYLoader.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import MeshViewerCanvas from './MeshViewerCanvas'
-import { Backdrops, FOX, Lighting, SaveAs, StageTools, Surfaces } from './MeshLook'
+import { Backdrops, ELEPHANT, Lighting, MadeBy, SaveAs, StageTools, Surfaces } from './MeshLook'
+import { STUDIO } from './studioBackdrop'
 import { Button } from '../ui'
 import { Bench, Panel, Stage } from '../vision/Stage'
 import useQueryState from '../../hooks/useQueryState'
@@ -31,7 +32,7 @@ import '../../styles/scene3d.css'
 
 const ACCEPTED = '.glb,.gltf,.obj,.stl,.ply'
 const MATERIALS = ['original', 'matte', 'metal', 'glass', 'wireframe', 'normals']
-const LIGHTS = ['city', 'studio', 'sunset', 'night', 'forest', 'none']
+const LIGHTS = ['softbox', 'city', 'studio', 'sunset', 'night', 'forest', 'none']
 
 // Build a Blob URL out of whatever the user dropped. GLB / GLTF go
 // straight through. The other three are parsed via three.js loaders,
@@ -88,7 +89,7 @@ export default function MeshVisualize() {
   const [pasteUrl, setPasteUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const [over, setOver] = useState(false)
-  const [background, setBackground] = useState('#06060a')
+  const [background, setBackground] = useState(STUDIO)
   const fileInputRef = useRef(null)
 
   // Render-side state — kept lean for the viewer. The generator tab has
@@ -100,7 +101,7 @@ export default function MeshVisualize() {
   const [materialMode, setMaterialMode] = useQueryState('vizMat', 'original', {
     allowed: MATERIALS,
   })
-  const [envPreset, setEnvPreset]       = useQueryState('vizEnv', 'city', {
+  const [envPreset, setEnvPreset]       = useQueryState('vizEnv', 'softbox', {
     allowed: LIGHTS,
   })
   const [autoRotate, setAutoRotate]     = useQueryState('vizSpin', true, {
@@ -182,7 +183,7 @@ export default function MeshVisualize() {
   return (
     <Bench wide
       stage={
-        <Stage ratio="16 / 10" className="scene-stage"
+        <Stage ratio="16 / 10" className="model-stage"
           onDragOver={(e) => { e.preventDefault(); setOver(true) }}
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false) }}
           onDrop={(e) => { setOver(false); handleDrop(e) }}
@@ -200,18 +201,19 @@ export default function MeshVisualize() {
                   </span>
                 )
                 : <span className="text-[14px] text-ink-2">GLB, GLTF, OBJ, STL or PLY. Or drop one on the picture.</span>}
+              {!glbUrl && <MadeBy under example={ELEPHANT} />}
             </>
           }>
           <MeshViewerCanvas
             ref={viewerRef}
-            glbUrl={glbUrl || FOX}
+            glbUrl={glbUrl || ELEPHANT.url}
             materialMode={materialMode}
             envPreset={envPreset}
             autoRotate={autoRotate}
             background={background}
           />
           <StageTools viewer={viewerRef} turning={autoRotate} onTurn={() => setAutoRotate(!autoRotate)} onShot={screenshot} />
-          {!glbUrl && <p className="sight-note scene-note">An example</p>}
+          {!glbUrl && <MadeBy example={ELEPHANT} />}
           <div aria-hidden className="drop-here" data-on={over || undefined}>Let go to open it</div>
         </Stage>
       }

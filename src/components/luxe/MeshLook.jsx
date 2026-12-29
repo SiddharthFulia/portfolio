@@ -6,12 +6,27 @@ import {
 import { Button, Slider } from '../ui'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { Toggle } from '../vision/Stage'
+import { useSiteTheme } from '../redesign/theme'
 import { BACKGROUND_PRESETS, CAMERA_VIEWS, ENV_PRESETS, MATERIAL_MODES } from './MeshViewerCanvas'
-import foxFile from '../../assets/3d/fox.glb'
+import { STUDIO, studioCss } from './studioBackdrop'
+import bustFile from '../../assets/3d/bust.glb'
+import elephantFile from '../../assets/3d/elephant.glb'
 
-// Something to look at while there is no model. The full address, because the
-// viewer reads one that starts with a slash as a file on the backend.
-export const FOX = new URL(foxFile, window.location.href).href
+// Something to look at while there is no model. Both are from Poly Haven, free
+// for any use (CC0), made smaller here. The full address, because the viewer
+// reads one that starts with a slash as a file on the backend.
+const here = (file) => new URL(file, window.location.href).href
+export const BUST = { url: here(bustFile), by: 'Rico Cilliers', source: 'https://polyhaven.com/a/marble_bust_01' }
+export const ELEPHANT = { url: here(elephantFile), by: 'Greg Zaal', source: 'https://polyhaven.com/a/carved_wooden_elephant' }
+
+/** Who made the example. On the picture, and under it where the picture is small. */
+export function MadeBy({ example, under = false }) {
+  return (
+    <p className={under ? 'px-1 text-[15px] text-ink-2 sm:hidden' : 'sight-note scene-note max-sm:hidden'}>
+      An example by {example.by}, <a href={example.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Poly Haven</a>
+    </p>
+  )
+}
 
 export const Title = ({ children }) => <h3 className="mb-3 text-[16px] font-semibold tracking-tight">{children}</h3>
 
@@ -54,17 +69,18 @@ export function Lighting({ value, onChange, only }) {
 }
 
 export function Backdrops({ value, onChange }) {
+  const theme = useSiteTheme()
   return (
     <div>
       <Title>Background</Title>
       <div className="flex flex-wrap items-center gap-1">
         {BACKGROUND_PRESETS.map((b) => (
           <Button key={b.id} variant="ghost" className="sight-paint" aria-label={b.label} title={b.label} aria-pressed={value === b.value} onClick={() => onChange(b.value)}>
-            <span style={{ '--paint': b.value }} />
+            <span style={{ '--paint': b.value === STUDIO ? studioCss(theme) : b.value }} />
           </Button>
         ))}
         <label className="shape-colour ml-1 !min-h-[44px]" title="Your own colour">
-          <input type="color" aria-label="Your own colour" value={value} onChange={(e) => onChange(e.target.value)} />Own
+          <input type="color" aria-label="Your own colour" value={value === STUDIO ? '#38253f' : value} onChange={(e) => onChange(e.target.value)} />Own
         </label>
       </div>
     </div>
@@ -97,7 +113,6 @@ export function SaveAs({ onExport, plain, setPlain }) {
 export function StageTools({ viewer, turning, onTurn, onShot, large, onLarge }) {
   return (
     <>
-      <div aria-hidden className="scene-lamp" />
       <div className="absolute right-3 top-3 z-[2] flex gap-1.5">
         <Button variant="ghost" className="on-stage" icon={<SyncOutlined spin={turning} />} aria-pressed={turning} aria-label="Turn by itself" title="Turn by itself" onClick={onTurn} />
         <Button variant="ghost" className="on-stage" icon={<AimOutlined />} aria-label="Back to the middle" title="Back to the middle" onClick={() => viewer.current?.resetCamera()} />

@@ -8,12 +8,12 @@
 //   2) Poll GET /api/mesh/status/:jobId every 1500ms
 //   3) When status == 'completed', drei loads glbUrl in <MeshViewerCanvas>.
 //
-// Until something was made here the stage shows the newest model from the
-// library, or a fox when there is none, so every control works from the start.
+// Until something was made here a marble bust stands on the stage, so every
+// control works from the start.
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { BulbOutlined, DownOutlined, RetweetOutlined, UploadOutlined } from '@ant-design/icons'
-import { submitMeshJob, getMeshStatus, listMeshJobs, uploadSourceImage } from '../../api/ai'
+import { submitMeshJob, getMeshStatus, uploadSourceImage } from '../../api/ai'
 import notify from '../../utils/notify'
 import { watchJob } from '../../lib/jobWatcher'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
@@ -25,7 +25,8 @@ import { Arrive, Result, Roll, send, still } from '../redesign/motion'
 import { Panel, Stage, Toggle } from '../vision/Stage'
 import Composer from './Composer'
 import MeshViewerCanvas from './MeshViewerCanvas'
-import { Backdrops, Dial, FOX, Lighting, SaveAs, StageTools, Surfaces, Title } from './MeshLook'
+import { BUST, Backdrops, Dial, Lighting, MadeBy, SaveAs, StageTools, Surfaces, Title } from './MeshLook'
+import { STUDIO } from './studioBackdrop'
 import '../../styles/scene3d.css'
 
 const HISTORY_KEY = 'sid:mesh:history'
@@ -111,7 +112,7 @@ function StageState({ kind, progressMessage, elapsedMs, error, status }) {
 }
 
 // ── main ─────────────────────────────────────────────────────────────
-export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
+export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clearPreset } = {}) {
   // ── generation state ──
   const [prompt, setPrompt]                       = useState('')
   // Card-style selectors mirrored to URL via useQueryState so refresh
@@ -143,6 +144,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
   const [status, setStatus]                   = useState('')
   const [progressMessage, setProgressMessage] = useState('')
   const [glbUrl, setGlbUrl]                   = useState(presetGlbUrl || '')
+  const [maker, setMaker]                     = useState(presetMaker) // whose file it is: they don't all stand upright
 
   // When the Library tab hands a historical glbUrl down via the preset
   // prop, load it into the viewer (and reset the in-flight status fields
@@ -151,21 +153,21 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
   useEffect(() => {
     if (!presetGlbUrl) return
     setGlbUrl(presetGlbUrl)
+    setMaker(presetMaker)
     setStatus('completed')
     setError('')
     setProgressMessage('')
     setElapsedMs(0)
     clearPreset?.()
-  }, [presetGlbUrl, clearPreset])
+  }, [presetGlbUrl, presetMaker, clearPreset])
   const [error, setError]                     = useState('')
   const [elapsedMs, setElapsedMs]             = useState(0)
   const [history, setHistory]                 = useState(() => readHistory())
-  const [opener, setOpener]                   = useState(null) // { url, say } while nothing was made here
 
   // ── render-side state ──
   const [materialMode, setMaterialMode]         = useState('original')
-  const [envPreset, setEnvPreset]               = useState('city')
-  const [background, setBackground]             = useState('#06060a')
+  const [envPreset, setEnvPreset]               = useState('softbox')
+  const [background, setBackground]             = useState(STUDIO)
   const [showGrid, setShowGrid]                 = useState(false)
   const [showShadows, setShowShadows]           = useState(true)
   const [autoRotate, setAutoRotate]             = useState(() => !still())
@@ -185,17 +187,6 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
   useEffect(() => { writeHistory(history) }, [history])
 
-  // The newest model anyone made, if it answers soon and is not too heavy.
-  useEffect(() => {
-    let done = false
-    const show = (next) => { if (!done) { done = true; setOpener(next) } }
-    const late = setTimeout(() => show({ url: FOX }), 1500)
-    listMeshJobs({ status: 'completed', pageSize: 6 }).then(({ data }) => {
-      const last = data?.items?.find((row) => row.glbUrl && row.bytes && row.bytes < 6e6)
-      show(last ? { url: last.glbUrl, say: last.prompt } : { url: FOX })
-    })
-    return () => { done = true; clearTimeout(late) }
-  }, [])
   useEffect(() => () => { if (pollRef.current) { pollRef.current(); pollRef.current = null } }, [])
 
   const isWorking = submitting || status === 'queued' || status === 'processing'
@@ -239,6 +230,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
         if (data.status === 'completed' && data.glbUrl) {
           pollRef.current = null
           setGlbUrl(data.glbUrl)
+          setMaker(data.model || model)
           setSubmitting(false)
           notify.success('Turn it around', { title: 'Your model is here' })
           pushHistory({
@@ -334,7 +326,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
   const restoreFromHistory = (entry) => {
     if (isWorking) return
-    setPrompt(entry.prompt || ''); setGlbUrl(entry.glbUrl || '')
+    setPrompt(entry.prompt || ''); setGlbUrl(entry.glbUrl || ''); setMaker(entry.model || '')
     setJobId(entry.jobId || ''); setStatus('completed')
     setError(''); setProgressMessage(''); setElapsedMs(0)
   }
@@ -385,7 +377,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
     <div className="space-y-5">
       <div className="grid items-stretch gap-4 lg:grid-cols-12 lg:gap-5">
         <div className={`min-w-0 ${fullscreen ? 'lg:col-span-12' : 'lg:col-span-8'} ${!fullscreen && (tuning || engine.quality) ? 'lg:sticky lg:top-24 lg:self-start' : ''}`}>
-          <Stage ratio={fullscreen ? 'auto' : '16 / 10'} className={fullscreen ? 'scene-large' : 'scene-stage'}
+          <Stage ratio={fullscreen ? 'auto' : '16 / 10'} className={fullscreen ? 'scene-large' : 'model-stage'}
             dock={
               <>
                 <Composer id="mesh-prompt" label="Describe one object" value={prompt} onChange={setPrompt} onSend={generate} busy={isWorking}
@@ -403,11 +395,13 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     </Fragment>
                   ))}
                 </p>
+                {!stageState && !own && <MadeBy under example={BUST} />}
               </>
             }>
             <MeshViewerCanvas
               ref={viewerRef}
-              glbUrl={glbUrl || opener?.url || ''}
+              glbUrl={glbUrl || BUST.url}
+              maker={own ? maker : ''}
               materialMode={materialMode}
               envPreset={envPreset}
               background={background}
@@ -420,12 +414,9 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               wireframeOverlay={wireframeOverlay}
               smoothShading={smoothShading}
               onStats={setStats}
-              onFail={(url) => { if (url === opener?.url && url !== FOX) setOpener({ url: FOX }) }}
             />
             {!stageState && <StageTools viewer={viewerRef} turning={autoRotate} onTurn={() => setAutoRotate(r => !r)} onShot={screenshot} large={fullscreen} onLarge={() => setFullscreen(f => !f)} />}
-            {!stageState && !own && opener && (
-              <p className="sight-note scene-note">{opener.say ? `Made here: ${opener.say}` : 'An example'}</p>
-            )}
+            {!stageState && !own && <MadeBy example={BUST} />}
             <StageState kind={stageState} progressMessage={progressMessage} elapsedMs={elapsedMs} error={error} status={status} />
           </Stage>
         </div>
