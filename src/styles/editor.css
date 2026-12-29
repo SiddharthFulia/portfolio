@@ -33,7 +33,7 @@
 .ed .ant-btn.ed-icon[aria-pressed="true"], .ed .ed-flag[aria-pressed="true"] { background: var(--ed-on) !important; color: var(--ed-on-ink) !important; }
 .ed .ant-btn:disabled { opacity: 0.38; background: transparent !important; }
 .ed .ant-btn-primary:disabled, .ed-dialog .ant-btn-primary:disabled { opacity: 1; background: var(--ed-hover) !important; border-color: transparent !important; color: rgb(var(--ink-2-c)) !important; }
-.ed-hint { display: inline-flex; align-items: center; gap: 8px; }
+.ed-hint { font-family: "Work Sans", sans-serif; display: inline-flex; align-items: center; gap: 8px; }
 .ed-keys { display: inline-flex; gap: 3px; }
 .ed-keys kbd { min-width: 19px; padding: 1px 5px; border-radius: 5px; background: rgb(127 127 140 / 0.22); font: 500 11px/1.5 var(--font-sans); text-align: center; }
 .ed-line { width: 1px; height: 18px; background: var(--line-strong); margin-inline: 5px; }
