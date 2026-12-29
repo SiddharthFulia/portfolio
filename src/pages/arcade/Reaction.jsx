@@ -15,18 +15,20 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import NewBest from '../../components/arcade/NewBest'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 
 const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
 
 const RULES = [
   { heading: 'Goal', body: 'Measure your visual reaction time. Sub-200 ms is world-class; typical adults land around 240-290 ms. Best time per sub-mode is persisted separately in localStorage.' },
-  { heading: 'Sub-modes', body: 'Single — one red-to-green flip. Tap too early and the try does not count.\nSequence — five trials in a row; final score is the average, the median is shown too. The number of trials depends on the difficulty (3, 5 or 10).\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. A wrong colour ends the run.' },
+  { heading: 'Sub-modes', body: 'Single — one red-to-green flip. Tap too early and the try does not count.\nAverage — five trials in a row; the result is their average, the median is shown too. The number of trials depends on the difficulty (3, 5 or 10).\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. A wrong colour ends the run.' },
   { heading: 'Controls', body: 'Click, tap, Space or Enter fires the reaction. In Stroop mode, use the six colour buttons at the bottom. Screen respects any input source (keyboard, mouse, touch).' },
   { heading: 'Timing accuracy', body: 'Every trial uses `performance.now()` which is sub-millisecond precision in modern browsers. The screen shows whole milliseconds. Your display and mouse add a few of their own.' },
-  { heading: 'False start protection', body: 'Tap before the green flip and it is a false start. In Single you start again. In Sequence the run goes on, and the penalty is added to that trial, so spamming the button does not pay.' },
-  { heading: 'Difficulty', body: 'Easy = long wait (2–4 s), 3 trials in sequence, no false-start penalty in the averaged mode. Hard = short random wait (0.5–1.5 s), 10 trials in sequence, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
+  { heading: 'False start protection', body: 'Tap before the green flip and it is a false start. In Single you start again. In Average the run goes on, and the penalty is added to that trial, so spamming the button does not pay.' },
+  { heading: 'Difficulty', body: 'Easy = long wait (2–4 s), 3 trials in a row, no false-start penalty in the averaged mode. Hard = short random wait (0.5–1.5 s), 10 trials in a row, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
 ]
 
 const DIFFICULTIES = {
@@ -59,6 +61,8 @@ const median = (list) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
 
+const MODES = { single: 'Single', sequence: 'Average', stroop: 'Stroop' }
+
 export default function Reaction() {
   const sfx = useMemo(() => getSfx(), [])
   const [soundOn, setSoundOn] = useState(true)
@@ -73,6 +77,8 @@ export default function Reaction() {
     stroop:   Number(localStorage.getItem(KEY('stroop'))   || 0) || null,
   })
 
+  const [record, setRecord] = useState(null) // { label, was } when the last run was the fastest yet
+
   const [trials, setTrials] = useState([])   // ms of each completed trial
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('reaction'))
   const [customValues, setCustomValues] = useState(() => savedCustom('reaction', CUSTOM_SCHEMA))
@@ -85,12 +91,26 @@ export default function Reaction() {
   const [stroopAcc, setStroopAcc] = useState({ correct: 0, wrong: 0 })
 
   const goAt = useRef(0)
+  const endedAt = useRef(0)
   const waitTimer = useRef(null)
   const trialsRef = useRef([])
   const penaltyRef = useRef(0) // ms added to the next averaged trial by false starts
   useEffect(() => { trialsRef.current = trials }, [trials])
 
   const clearTimers = () => { if (waitTimer.current) clearTimeout(waitTimer.current); waitTimer.current = null }
+
+  // The end of a run: `ms` is its time in the current mode.
+  const finish = (ms) => {
+    endedAt.current = performance.now()
+    setReactionMs(ms)
+    setState('done')
+    const old = best[mode]
+    if (old != null && ms >= old) return
+    localStorage.setItem(KEY(mode), String(ms))
+    setBest({ ...best, [mode]: ms })
+    setRecord({ label: 'New fastest time', was: old != null ? fmt(old) : null })
+    sfx.win()
+  }
 
   const armSingle = () => {
     setState('waiting')
@@ -126,6 +146,7 @@ export default function Reaction() {
   const start = () => {
     clearTimers()
     setTrials([])
+    setRecord(null)
     penaltyRef.current = 0
     setStroopAcc({ correct: 0, wrong: 0 })
     setReactionMs(null)
@@ -140,6 +161,7 @@ export default function Reaction() {
     // Between two trials of a sequence the panel is idle too: a tap there must
     // not throw the run away.
     if (state === 'idle' && trials.length) return
+    if (state === 'done' && performance.now() - endedAt.current < 400) return // a double tap
     if (state === 'idle' || state === 'done' || state === 'failed') {
       start()
       return
@@ -162,34 +184,13 @@ export default function Reaction() {
       const ms = performance.now() - goAt.current
       sfx.pop()
       if (mode === 'single') {
-        setReactionMs(ms)
-        setState('done')
-        setBest((prev) => {
-          const cur = prev.single
-          if (cur == null || ms < cur) {
-            localStorage.setItem(KEY('single'), String(ms))
-            sfx.win()
-            return { ...prev, single: ms }
-          }
-          return prev
-        })
+        finish(ms)
       } else if (mode === 'sequence') {
         const nt = [...trialsRef.current, ms + penaltyRef.current]
         penaltyRef.current = 0
         setTrials(nt)
         if (nt.length >= trialLen) {
-          const avg = nt.reduce((a, b) => a + b, 0) / nt.length
-          setReactionMs(avg)
-          setState('done')
-          setBest((prev) => {
-            const cur = prev.sequence
-            if (cur == null || avg < cur) {
-              localStorage.setItem(KEY('sequence'), String(avg))
-              sfx.win()
-              return { ...prev, sequence: avg }
-            }
-            return prev
-          })
+          finish(nt.reduce((a, b) => a + b, 0) / nt.length)
         } else {
           setState('idle')
           waitTimer.current = setTimeout(armSingle, 700)
@@ -208,18 +209,7 @@ export default function Reaction() {
       const nt = [...trialsRef.current, ms]
       setTrials(nt)
       if (nt.length >= trialLen) {
-        const avg = nt.reduce((a, b) => a + b, 0) / nt.length
-        setReactionMs(avg)
-        setState('done')
-        setBest((prev) => {
-          const cur = prev.stroop
-          if (cur == null || avg < cur) {
-            localStorage.setItem(KEY('stroop'), String(avg))
-            sfx.win()
-            return { ...prev, stroop: avg }
-          }
-          return prev
-        })
+        finish(nt.reduce((a, b) => a + b, 0) / nt.length)
       } else {
         setState('idle')
         waitTimer.current = setTimeout(armStroop, 700)
@@ -247,22 +237,22 @@ export default function Reaction() {
   }, [])
 
   const panelBg =
-    state === 'waiting' ? 'bg-rose-600' :
-    state === 'ready'   ? 'bg-emerald-500' :
-    state === 'failed' || state === 'early' ? 'bg-amber-600' :
-    state === 'done'    ? 'bg-cyan-600' :
+    state === 'waiting' ? 'bg-rose-700' :
+    state === 'ready'   ? 'bg-emerald-700' :
+    state === 'failed' || state === 'early' ? 'bg-amber-800' :
+    state === 'done'    ? 'bg-cyan-800' :
     'bg-slate-800'
 
   const panelLabel = () => {
     if (mode === 'stroop') {
       if (state === 'waiting') return 'Get ready…'
       if (state === 'ready')   return null
-      if (state === 'failed')  return 'Wrong ink · restart'
-      if (state === 'done')    return `Avg ${fmt(reactionMs)}`
-      return 'Tap Start'
+      if (state === 'failed')  return 'Wrong ink'
+      if (state === 'done')    return `${fmt(reactionMs)} on average`
+      return 'Name the ink, not the word'
     }
-    if (state === 'waiting') return 'Wait for GREEN…'
-    if (state === 'ready')   return 'TAP NOW'
+    if (state === 'waiting') return 'Wait for green…'
+    if (state === 'ready')   return 'Tap now'
     if (state === 'failed')  return 'Too early!'
     if (state === 'early')   return cfg.falseStartPenalty ? `Too early! +${cfg.falseStartPenalty} ms` : 'Too early!'
     if (state === 'done')    return fmt(reactionMs)
@@ -272,33 +262,24 @@ export default function Reaction() {
   }
 
   const modeSwitch = (
-    <div className="absolute top-3 inset-x-2 mx-auto w-fit z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
-      {['single', 'sequence', 'stroop'].map((m) => (
+    <div role="tablist" aria-label="Test" className="absolute top-3 inset-x-2 mx-auto w-fit z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
+      {Object.entries(MODES).map(([m, name]) => (
         <button
           key={m}
           type="button"
-          onClick={() => { clearTimers(); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider whitespace-nowrap transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
+          role="tab"
+          aria-selected={mode === m}
+          onClick={() => { clearTimers(); setRecord(null); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
+          className={`min-h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
         >
-          {m === 'single' ? 'Single' : m === 'sequence' ? `${trialLen} avg` : 'Stroop'}
+          {name}
         </button>
       ))}
     </div>
   )
 
-  const bestPill = (
-    <div className="flex flex-col items-start">
-      <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Best</span>
-      <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{fmt(best[mode])}</span>
-    </div>
-  )
-
   const extraStats = (
     <>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Last</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{fmt(reactionMs)}</span>
-      </div>
       {mode === 'sequence' && (
         <div className="flex flex-col items-start">
           <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Trials</span>
@@ -307,7 +288,7 @@ export default function Reaction() {
       )}
       {mode === 'stroop' && (
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Acc</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Correct</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">
             {stroopAcc.correct}/{stroopAcc.correct + stroopAcc.wrong}
           </span>
@@ -320,15 +301,19 @@ export default function Reaction() {
     <GameShell
       title="Reaction Test"
       category="Reflex"
-      score={reactionMs != null ? Math.max(0, Math.round(500 - reactionMs)) : 0}
-      best={best[mode] != null ? Math.max(0, Math.round(500 - best[mode])) : 0}
+      score={fmt(reactionMs)}
+      scoreLabel={mode === 'single' ? 'Your time' : 'Average'}
+      best={fmt(best[mode])}
+      bestLabel="Fastest"
+      trackBest={false}
+      newBest={record}
       ownEndScreen
-      status={state === 'ready' ? 'playing' : state === 'done' ? 'won' : state === 'failed' ? 'over' : 'ready'}
-      extraStats={<>{bestPill}{extraStats}</>}
+      status={state === 'ready' || state === 'waiting' || state === 'early' || (state === 'idle' && trials.length) ? 'playing' : state === 'done' ? 'won' : state === 'failed' ? 'over' : 'ready'}
+      extraStats={extraStats}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={restart}
-      onModeRestart={() => { clearTimers(); setTrials([]); setReactionMs(null); setState('idle') }}
+      onModeRestart={() => { clearTimers(); setRecord(null); setTrials([]); setReactionMs(null); setState('idle') }}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -351,24 +336,26 @@ export default function Reaction() {
             className={`absolute inset-0 w-full h-full transition-colors duration-100 grid place-items-center touch-manipulation focus:outline-none ${panelBg}`}
           >
             <div className="text-center px-4">
-              <div className={`font-bold ${state === 'ready' ? 'text-ink-1' : 'text-ink-1/95'} drop-shadow-lg`}
+              <div className={`font-bold ${state === 'ready' ? 'text-white' : 'text-white'} drop-shadow-lg`}
                    style={{ fontSize: 'clamp(2rem, 8vw, 5rem)' }}>
                 {panelLabel()}
               </div>
+              {state === 'done' && <div className="mt-4 flex justify-center"><NewBest /></div>}
               {state === 'idle' && mode === 'sequence' && trials.length > 0 && (
-                <div className="mt-4 text-ink-1/90 text-sm">
-                  Trials so far: {trials.map((t) => fmt(t)).join(' · ')}
+                <div className="mt-4 text-white/90 text-base">
+                  So far: {trials.map((t) => fmt(t)).join(' · ')}
                 </div>
               )}
               {state === 'done' && mode === 'sequence' && trials.length > 0 && (
-                <div className="mt-4 text-ink-1/90 text-sm space-y-1">
-                  <div>Min {fmt(Math.min(...trials))} · Max {fmt(Math.max(...trials))}</div>
+                <div className="mt-4 text-white/90 text-base space-y-1">
+                  <div>Fastest {fmt(Math.min(...trials))} · Slowest {fmt(Math.max(...trials))}</div>
                   <div>Median {fmt(median(trials))}</div>
                 </div>
               )}
               {state === 'idle' && (
-                <div className="mt-4 text-ink-1/70 text-sm">Anywhere on the panel</div>
+                <div className="mt-4 text-white/80 text-base">{trials.length ? 'Get ready for the next one' : 'Anywhere on the panel'}</div>
               )}
+              {(state === 'done' || state === 'failed') && <div className="mt-4 text-white/90 text-base">Tap to go again</div>}
             </div>
           </button>
         )}
@@ -378,7 +365,7 @@ export default function Reaction() {
             <div className="flex-1 grid place-items-center px-4 pt-8">
               {state === 'ready' && stroopWord && stroopInk ? (
                 <div className="text-center">
-                  <p className="text-ink-1/60 text-xs uppercase tracking-widest mb-2">Tap the INK colour</p>
+                  <p className="text-ink-1/80 text-sm mb-2">Which colour is the ink?</p>
                   <div
                     className="font-black leading-none"
                     style={{ color: stroopInk.hex, fontSize: 'clamp(3rem, 14vw, 8rem)' }}
@@ -392,42 +379,37 @@ export default function Reaction() {
                     {panelLabel()}
                   </div>
                   {state === 'idle' && trials.length === 0 && (
-                    <button type="button" onClick={start} className="mt-6 px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-                      Start {trialLen} trials
-                    </button>
+                    <Button variant="primary" size="large" className="mt-6 !h-12 font-bold" onClick={start}>Start {trialLen} trials</Button>
                   )}
                   {state === 'failed' && (
-                    <button type="button" onClick={start} className="mt-6 px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-                      Restart
-                    </button>
+                    <Button variant="primary" size="large" className="mt-6 !h-12 font-bold" onClick={start}>Try again</Button>
                   )}
                   {state === 'done' && (
-                    <div className="mt-4 text-ink-1/80 text-sm space-y-1">
-                      <div>Trials: {trials.map((t) => fmt(t)).join(' · ')}</div>
+                    <div className="mt-4 text-ink-1/80 text-base space-y-1">
+                      <NewBest />
+                      <div>{trials.map((t) => fmt(t)).join(' · ')}</div>
                       <div>Correct: {stroopAcc.correct} · Wrong: {stroopAcc.wrong}</div>
-                      <button type="button" onClick={start} className="mt-4 px-5 py-2 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold">
-                        Play again
-                      </button>
+                      <Button variant="primary" size="large" className="!mt-4 !h-12 font-bold" onClick={start}>Play again</Button>
                     </div>
                   )}
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-black/40 border-t border-line">
+            {state !== 'done' && <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-black/40 border-t border-line">
               {STROOP_COLORS.map((c) => (
                 <button
                   key={c.name}
                   type="button"
                   onPointerDown={(e) => { e.preventDefault(); onStroopAnswer(c) }}
                   disabled={state !== 'ready'}
-                  className="h-14 sm:h-16 rounded-xl font-bold text-ink-1 text-xs sm:text-sm shadow-lg touch-manipulation active:scale-95 transition-transform disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white/60"
+                  className="h-14 sm:h-16 rounded-xl font-bold text-black text-sm shadow-lg touch-manipulation active:scale-95 transition-transform disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white/60"
                   style={{ background: c.hex }}
                   aria-label={`answer ${c.name}`}
                 >
-                  {c.name}
+                  {c.name[0] + c.name.slice(1).toLowerCase()}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
         )}
       </div>
