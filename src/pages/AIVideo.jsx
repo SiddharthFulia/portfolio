@@ -37,8 +37,7 @@ import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { bulk } from '../lib/bulk'
 import { TOUCH } from '../components/aiVideo/touch'
-import { Fill, Result } from '../components/redesign/motion'
-import { plainLog } from '../components/aiVideo/logText'
+import { Result } from '../components/redesign/motion'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
@@ -1020,27 +1019,18 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
 // Cards stream live updates only while user is on this tab — refresh on
 // status filter change, page change, or every 4s if there are still active
 // jobs (queued/processing). Completed-only view = no polling at all.
-const JOB_STATUS = {
-  queued:     { label: 'In the queue', hue: 'var(--cat-ai)' },
-  processing: { label: 'Rendering',    hue: 'var(--cat-eng)' },
-  failed:     { label: 'Failed',       hue: 'var(--rose)' },
-}
-
 const MODEL_NAME = Object.fromEntries([...MODELS_BY_PROVIDER.local.map(m => [m.value, m.name]), ['ltx-distilled', 'LTX distilled']])
 
 const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSelect }) => {
-  const status = JOB_STATUS[job.status]
   const lane = PROVIDER_NAME[job.lane] || job.lane
   const created = job.createdAt ? new Date(job.createdAt) : null
   const isLive = job.status === 'queued' || job.status === 'processing'
   const selectable = typeof onToggleSelect === 'function'
   const thumb = job.videoUrl && thumbFromVideo(resolveVideoUrl(job.videoUrl), { width: 640 })
-  const startedAt = job.status === 'processing' && job.startedAt ? new Date(job.startedAt).getTime() : 0
-  const pct = startedAt && job.estimatedSeconds ? Math.min(99, ((Date.now() - startedAt) / 10) / job.estimatedSeconds) : null
 
   return (
     <article className="vs-job group" data-checked={checked || undefined}>
-      <div className="vs-job-pic" data-theme="dark" style={{ '--hue': status?.hue }}>
+      <div className="vs-job-pic" data-theme="dark">
         <Link to={`/ai/video/${encodeURIComponent(job.videoId)}`}
           aria-label={`Open job: ${job.prompt || job.videoId}`}
           className="block h-full w-full">
@@ -1051,13 +1041,7 @@ const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSe
               onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0 }}
               className="h-full w-full object-cover" />
           ) : (
-            <span className="vs-job-wait" data-live={job.status === 'processing' || undefined}>
-              {pct != null && <span aria-hidden className="mo-frames absolute inset-0 opacity-30"><Fill pct={pct} className="bg-accent-cyan" /></span>}
-              <span className="relative text-lg font-semibold text-ink-1">{status?.label || job.status}</span>
-              {job.status === 'failed'
-                ? <span className="relative mt-1 line-clamp-3 max-w-full break-words text-sm leading-snug text-ink-1" title={job.error}>{job.error || 'No reason was given.'}</span>
-                : job.progressMessage && <span className="relative mt-1 line-clamp-2 text-sm leading-snug text-ink-1">{plainLog(job.progressMessage)}</span>}
-            </span>
+            <JobTile job={job} />
           )}
         </Link>
         {/* Once a selection is going, a tap on the picture toggles instead of
