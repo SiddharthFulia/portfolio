@@ -1,5 +1,5 @@
 // Everything behind the Workbench drawers, one entry per game, demo, topic and
-// module: { path, title, blurb, kind, card | media | glyph }. Built from the lists
+// module: { path, title, blurb, kind, card | media }. Built from the lists
 // the pages themselves use. Import it lazily: nothing here is needed at first load.
 import { CATEGORIES as GAME_CATEGORIES, PLAYABLE_GAMES } from "../components/arcade/gameRegistry.js";
 import { CATEGORIES as TOPIC_CATEGORIES, TOPICS } from "../components/algorithms/topics.js";
@@ -8,10 +8,12 @@ import { LAB_CATEGORIES, LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
 import { OSINT_CATEGORIES, OSINT_TOOLS } from "./osintTools.js";
 import { ROUTES } from "./routes.js";
+import { hueFor } from "./workbench.js";
 
 const group = (label, items) => ({ label, items });
 
-const topic = (t) => ({ path: `/algorithms/${t.slug}`, title: t.title, what: t.complexity, blurb: t.summary, kind: "Algorithm", glyph: t.complexity, keywords: t.tags.join(" ") });
+const TOPIC_HUE = hueFor(ROUTES.find((r) => r.drawer === "algorithms"));
+const topic = (t) => ({ path: `/algorithms/${t.slug}`, title: t.title, what: t.complexity, blurb: t.summary, kind: "Algorithm", hue: TOPIC_HUE, media: `algorithms-${t.slug}`, keywords: t.tags.join(" ") });
 const inside = (id) => ROUTES.filter((r) => r.inside === id).map((r) => ({ ...r, kind: "Page" }));
 
 const SCIENCE_LABELS = { imagery: "Pictures", weather: "Weather", objects: "Passing by", missions: "Missions" };

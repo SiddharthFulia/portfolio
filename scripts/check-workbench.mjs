@@ -7,12 +7,16 @@
 // things: the Workbench menu, the search, the footer, the index on the home page,
 // the AI page, page titles, the sitemap, the prefetch table and the photo spiral.
 // Fails when something exists and is not listed, when something is listed and does
-// not exist, and when a number in a text is no longer right. Needs no browser and
-// no server. scripts/smoke-effects.mjs runs it too.
+// not exist, when an entry has no picture or the picture of another one, and when a
+// number in a text is no longer right. Needs no browser and no server.
+// scripts/smoke-effects.mjs runs it too.
 //
 // When it fails after you added a page: one line in src/data/routes.js (or
 // aiStudios.js for an AI tool) puts it in the menu, search, footer and sitemap.
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+// Its picture comes from scripts/capture-media.mjs (demos and modules:
+// scripts/capture-cards.mjs).
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { AI_STUDIOS, LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
 import { CHESS_MODES, CHESS_PARTS } from '../src/data/chessModes.js'
@@ -161,7 +165,9 @@ for (const s of AI_STUDIOS) if (!hub.includes(`card("${s.id}")`)) fail(`the AI p
 // ── Titles, descriptions, names and pictures ─────────────────────────
 const media = JSON.parse(read('public/media/manifest.json'))
 const card = (id) => existsSync(`${root}public/cards/${id}-400.webp`) && existsSync(`${root}public/cards/${id}-800.webp`)
-const picture = (r, slug = r.media) => r.glyph || (r.card ? card(r.card) : media[slug]?.poster?.dark && existsSync(`${root}public${media[slug].poster.dark}`))
+const inPublic = (file) => !!file && existsSync(`${root}public${file}`)
+const poster = (slug) => ['poster', 'thumb'].every((size) => !media[slug]?.[size] || (inPublic(media[slug][size].dark) && inPublic(media[slug][size].light)))
+const picture = (r, slug = r.media) => (r.card ? card(r.card) : !!media[slug]?.poster && poster(slug))
 const titles = new Map()
 for (const r of [...ROUTES, ...VAULT_PAGES]) {
   const [pathname, query] = r.path.split('?')
@@ -175,6 +181,23 @@ for (const r of everything) {
   if (!r.kind && !r.what) fail(`${r.path} has no plain words (what)`)
   if (!r.vault && !picture(r, mediaSlug(r))) fail(`${r.path} has no picture`)
   if (r.added && !(Date.parse(r.added) <= Date.now() + 864e5)) fail(`${r.path}: added is ${r.added}, which is no date or still to come`)
+}
+// Each thing has a picture of its own. Parts of a page (a chess mode, one lookup) show their page.
+const parts = new Map(Object.entries(EXTRAS).flatMap(([page, list]) => list.map((r) => [r, mediaSlug(routeAt(page))])))
+const shown = new Map()
+for (const r of everything) {
+  if (r.vault || !picture(r, mediaSlug(r))) continue
+  if (parts.has(r)) { if (r.card || r.media !== parts.get(r)) fail(`${r.path} shows ${r.card ?? r.media}, not the picture of its page`); continue }
+  const file = r.card ? `/cards/${r.card}-800.webp` : media[mediaSlug(r)].poster.dark
+  const print = createHash('sha1').update(readFileSync(`${root}public${file}`)).digest('hex')
+  if (shown.has(print)) fail(`${r.path} has the same picture as ${shown.get(print)}: ${file}`)
+  shown.set(print, r.path)
+}
+// The topics are drawings: both themes, and a file for the small previews that stays small.
+for (const r of COLLECTION_ITEMS.filter((r) => r.kind === 'Algorithm')) {
+  const slug = mediaSlug(r), thumb = media[slug]?.thumb
+  if (!thumb) { fail(`${r.path} has no small picture. Run TOPICS=1 FILTER=${slug} node scripts/capture-media.mjs`); continue }
+  for (const file of Object.values(thumb)) if (inPublic(file) && statSync(`${root}public${file}`).size > 8192) fail(`${file} is over 8 KB, and a search loads many of them`)
 }
 for (const d of DRAWERS) for (const p of d.fan) if (!picture(p)) fail(`${d.id}: picture ${p.card ?? p.media} is missing`)
 for (const slug of Object.keys(FOCUS)) if (!media[slug]) fail(`FOCUS names ${slug}, which has no poster`)
