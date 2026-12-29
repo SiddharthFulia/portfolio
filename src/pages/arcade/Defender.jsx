@@ -29,12 +29,12 @@ const CANVAS_H = 480
 const WORLD_W = 3600
 
 const RULES = [
-  { heading: 'Goal', body: 'Defend the humans on the planet surface from descending landers. Each wave repopulates enemies; losing every human turns the world into a mutant-only bloodbath.' },
-  { heading: 'Controls', body: '← → / A D — face and thrust.\n↑ / ↓ — climb / dive.\nSpace / Z — fire forward.\nB — smart bomb (kills every enemy on-screen; limited).\nH — hyperspace (teleport to random location; small crash chance).' },
+  { heading: 'Goal', body: 'Defend the humans on the planet surface from descending landers. Each wave repopulates enemies; lose every human and mutants keep coming.' },
+  { heading: 'Controls', body: '← → / A D — face and thrust.\n↑ / ↓ — climb / dive.\nSpace / Z — fire forward.\nB — smart bomb (kills every enemy on-screen; limited).\nH — hyperspace (jump to a random place; 3 per game, 15% chance to crash).' },
   { heading: 'Enemies', body: 'Lander — descends toward a human and grabs it. Carries the human up; if it reaches the top, the human is converted into a mutant.\nMutant — fast swarm enemy with no grab behaviour, aims straight at the player.\nHuman — walks the surface. Waves arms when abducted. Dies from a fall of more than 3 tiles if you shot the carrying lander mid-air.' },
-  { heading: 'Radar', body: 'The strip at the top shows the entire world at reduced scale. Landers appear as red dots, mutants as pink, humans as amber, and your ship as a green triangle. Use it to spot abduction attempts far offscreen.' },
-  { heading: 'Scoring', body: 'Lander = 150. Mutant = 250. Rescue human (mid-air catch) = 500. Return human to ground = 250. Wave clear bonus grows each level.' },
-  { heading: 'Wave loop', body: 'A wave ends when every lander is dead. If all 10 humans are lost the planet "collapses" — all remaining enemies convert to mutants and stay that way for the whole run. New landers arrive at least half a screen away, and a new ship blinks and cannot be hit for its first second.' },
+  { heading: 'Radar', body: 'The strip at the top shows the entire world at reduced scale. Landers are red dots, mutants purple, humans amber, and your ship is the cyan square. Use it to spot abduction attempts far offscreen.' },
+  { heading: 'Scoring', body: 'Lander = 150. Mutant = 250. Catch a falling human in mid-air = 500. Clearing a wave gives one extra smart bomb, up to 5.' },
+  { heading: 'Wave loop', body: 'A wave ends when every lander is dead. If all humans are lost, a swarm of six mutants attacks, and another one each time you clear it, until the last lander is gone. New landers arrive at least half a screen away, and a new ship blinks and cannot be hit for its first second.' },
   { heading: 'Difficulty', body: 'Easy = only 6 humans (spare to lose), slow landers, 5 smart bombs, generous warp. Hard = 10 humans, fast landers, 1 bomb, long warp cooldown. Custom exposes human count, lander speed, smart-bomb count, and warp cooldown.' },
 ]
 
@@ -54,6 +54,14 @@ const GROUND_Y = 400
 const RADAR_H = 44
 
 const wrap = (x) => ((x % WORLD_W) + WORLD_W) % WORLD_W
+// A lander that is gone lets go of the human it was carrying.
+const dropHuman = (l) => {
+  const h = l.target
+  if (!h || h.grabbedBy !== l) return
+  h.grabbedBy = null
+  h.falling = true
+  h.fallStart = h.y
+}
 const wrapDelta = (a, b) => {
   let d = a - b
   if (d > WORLD_W / 2) d -= WORLD_W
@@ -159,7 +167,7 @@ export default function Defender() {
       if (Math.abs(dx) < CANVAS_W / 2 + 100) {
         l.dead = true
         s.score += 150
-        if (l.target) l.target.grabbedBy = null
+        dropHuman(l)
       }
     }
     for (const m of s.mutants) {
@@ -197,7 +205,7 @@ export default function Defender() {
   useEffect(() => {
     const down = (e) => {
       keys.current[e.key] = true
-      if (e.key === ' ') fire()
+      if (e.key === ' ' || e.key === 'z' || e.key === 'Z') fire()
       if (e.key === 'b' || e.key === 'B') smartBomb()
       if (e.key === 'h' || e.key === 'H') hyperspace()
       if (status === 'ready') setStatus('playing')
@@ -371,11 +379,7 @@ export default function Defender() {
             b.dead = true
             s.score += 150
             s.popups.push({ x: l.x, y: l.y, text: '+150', ttl: 30, color: '#ffb8de', worldX: true })
-            if (l.target) {
-              l.target.grabbedBy = null
-              l.target.falling = true
-              l.target.fallStart = l.target.y
-            }
+            dropHuman(l)
             if (soundOn) sfx.hit()
             break
           }
@@ -405,7 +409,7 @@ export default function Defender() {
       }
       for (const l of s.landers) {
         if (Math.abs(wrapDelta(l.x, s.player.x)) < 14 && Math.abs(l.y - s.player.y) < 14) {
-          killPlayer(); l.dead = true; break
+          killPlayer(); l.dead = true; dropHuman(l); break
         }
       }
       for (const m of s.mutants) {
@@ -415,11 +419,13 @@ export default function Defender() {
       }
 
       for (const h of s.humans) {
-        if (!h.alive || h.grabbedBy) continue
+        if (!h.alive || !h.falling) continue
         if (Math.abs(wrapDelta(h.x, s.player.x)) < 14 && Math.abs(h.y - s.player.y) < 14) {
           s.score += 500
           s.popups.push({ x: h.x, y: h.y, text: 'RESCUED +500', ttl: 60, color: '#ffe066', worldX: true })
-          h.alive = false
+          h.falling = false
+          h.fallStart = 0
+          h.y = GROUND_Y - 10
           if (soundOn) sfx.win()
         }
       }
