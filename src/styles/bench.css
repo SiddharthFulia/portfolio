@@ -2,7 +2,7 @@
    lab, algorithms). A page opts in with className="bench".
    antd brings its own font and thin sliders; here they use the page's font and
    get a knob that looks like something to take hold of. */
-.bench :is(.ant-btn, .ant-segmented, .ant-segmented-item-label, .ant-input, .ant-input-affix-wrapper,
+.bench :is(.ant-btn, .ant-upload-wrapper, .ant-upload, .ant-segmented, .ant-segmented-item-label, .ant-input, .ant-input-affix-wrapper,
   .ant-input-number, .ant-input-number-input, .ant-select, .ant-select-selection-item, .ant-checkbox-wrapper) {
   font-family: inherit;
 }
@@ -38,3 +38,19 @@
 /* antd can't work out its "on" colour from a CSS variable and lands on black. */
 .bench .ant-switch.ant-switch-checked,
 .bench .ant-switch.ant-switch-checked:hover { background: var(--accent) !important; }
+
+/* The place to drop a picture. */
+.bench .drop-zone.ant-upload-wrapper, .bench .drop-zone.ant-upload { display: block; }
+.bench .drop-zone .ant-upload-drag, .bench .drop-zone.ant-upload-drag {
+  min-height: 360px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 24px;
+  background: rgb(var(--surface-1-c) / 0.6);
+  transition: border-color 200ms, background-color 200ms;
+}
+.bench .drop-zone .ant-upload-drag:is(:hover, .ant-upload-drag-hover), .bench .drop-zone.ant-upload-drag:is(:hover, .ant-upload-drag-hover) {
+  border-color: var(--accent);
+  background: rgb(var(--accent-c) / 0.06);
+}
+.bench .drop-zone .ant-upload-drag .ant-upload-btn { display: grid; min-height: 357px; place-items: center; padding: 12px; }
+@media (max-width: 640px) { .bench .drop-zone .ant-upload-drag, .bench .drop-zone .ant-upload-drag .ant-upload-btn { min-height: 260px; } }
