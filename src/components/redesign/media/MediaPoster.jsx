@@ -72,11 +72,12 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
 
   // Prefer the theme-matched poster, fall back to dark when the manifest has
   // no light capture. If the light file 404s anyway (manifest ahead of the
-  // files on disk), onError swaps to dark — same box, no layout shift.
-  const [brokenSrc, setBrokenSrc] = useState(null);
+  // files on disk), onError swaps to dark — same box, no layout shift — and
+  // then to the tile.
+  const [broken, setBroken] = useState([]);
   const themed = entry?.poster?.[theme] ?? entry?.poster?.dark;
   const dark = entry?.poster?.dark;
-  const poster = themed === brokenSrc && dark !== brokenSrc ? dark : themed;
+  const poster = [themed, dark].find((src) => src && !broken.includes(src));
   const video = entry?.video;
   const label = title ?? entry?.title ?? slug;
 
@@ -115,7 +116,7 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
           alt={alt || label}
           loading="lazy"
           decoding="async"
-          onError={() => setBrokenSrc(poster)}
+          onError={() => setBroken((b) => [...b, poster])}
           className="absolute inset-0 h-full w-full object-cover"
           style={closeUp(frame?.poster)}
         />
