@@ -1,81 +1,66 @@
-// Scroll-reveal wrapper. Replaces the current fade-ins that leave cards stuck
-// at low opacity (seen on /about "Frameworks" and "Tools" cards).
+// Scroll entrance for one block.
 //
-// <Reveal>…</Reveal>                     fade + rise
+// <Reveal>…</Reveal>                     comes up when it is reached
 // <Reveal delay={0.1} y={40}>…</Reveal>
 // <RevealGroup stagger={0.06}> <Reveal.Item>…</Reveal.Item> … </RevealGroup>
 //
-// IMPORTANT (pass 2): wrap each CARD in its own <Reveal>, never one
-// wrapper around a tall grid — a tall grid may never hit the trigger
-// threshold and renders empty (the Codex/Lab bug). amount: 0 means ANY
-// visible pixel triggers; elements already in view on mount animate in
-// immediately.
+// Wrap each CARD in its own <Reveal>, never one wrapper around a tall grid.
+// A list that changes (filters, search, paging) belongs in <Arrive> instead.
 //
-// After the reveal finishes we clear filter/will-change so the element
-// stops costing a compositing layer (blur(0px) still forces one).
-import { motion, useReducedMotion } from "framer-motion";
-import { useRef } from "react";
+// Nothing is hidden while it waits (see play.js): on screen at the start it
+// rises into place; further down it comes up from under the edge as it is
+// reached, and a picture inside settles into its frame a little slower than
+// the card around it. Under 600 ms, delay included.
+import { createContext, createElement, useContext, useLayoutEffect, useRef } from "react";
+import { onScreen, play } from "./play";
 
-const EASE = [0.16, 1, 0.3, 1];
-const VIEWPORT = { amount: 0, margin: "0px 0px -80px 0px" };
+const MAX_DELAY = 180;
 
-const settle = (el) => {
-  if (!el) return;
-  el.style.filter = "none";
-  el.style.willChange = "auto";
-};
-
-export default function Reveal({ children, delay = 0, y = 24, blur = true, className = "", as = "div", once = true }) {
-  const reduce = useReducedMotion();
-  const ref = useRef(null);
-  const Tag = motion[as] ?? motion.div;
-  if (reduce) return <div className={className}>{children}</div>;
-
-  return (
-    <Tag
-      ref={ref}
-      className={className}
-      initial={{ opacity: 0, y, filter: blur ? "blur(8px)" : "blur(0px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once, ...VIEWPORT }}
-      transition={{ duration: 0.9, ease: EASE, delay }}
-      onAnimationComplete={() => settle(ref.current)}
-    >
-      {children}
-    </Tag>
+export function rise(el, { now, delay = 0, y = 24 }) {
+  play(
+    el,
+    now
+      ? [{ opacity: 0, translate: `0 ${y * 0.75}px` }, { opacity: 1, translate: "0 0" }]
+      : [{ translate: `0 ${y * 1.8}px` }, { translate: "0 0" }],
+    { duration: now ? 400 : 420, delay }
   );
+  const pic = el.querySelector("img, video");
+  if (pic && pic.offsetHeight > 80) play(pic, [{ scale: 1.14 }, { scale: 1 }], { duration: 600, delay, id: "settle" });
 }
 
+export default function Reveal({ children, delay = 0, y = 24, className = "", as = "div" }) {
+  const ref = useRef(null);
+  useLayoutEffect(
+    () => onScreen(ref.current, (n, now) => rise(ref.current, { now, y, delay: Math.min(MAX_DELAY, delay * 1000 + (now ? 0 : n * 30)) })),
+    // once per mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  return createElement(as, { ref, className }, children);
+}
+
+const Group = createContext(null);
+
 export function RevealGroup({ children, stagger = 0.07, className = "" }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
+  const count = useRef(0);
+  count.current = 0;
   return (
-    <motion.div
-      className={className}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, ...VIEWPORT }}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: stagger } } }}
-    >
-      {children}
-    </motion.div>
+    <Group.Provider value={{ stagger, count }}>
+      <div className={className}>{children}</div>
+    </Group.Provider>
   );
 }
 
 function Item({ children, className = "" }) {
+  const group = useContext(Group);
   const ref = useRef(null);
-  return (
-    <motion.div
-      ref={ref}
-      className={className}
-      variants={{
-        hidden: { opacity: 0, y: 24, filter: "blur(6px)" },
-        show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.8, ease: EASE } },
-      }}
-      onAnimationComplete={(def) => def === "show" && settle(ref.current)}
-    >
-      {children}
-    </motion.div>
-  );
+  useLayoutEffect(() => {
+    const i = group ? group.count.current++ : 0;
+    const step = (group?.stagger ?? 0.07) * 1000;
+    return onScreen(ref.current, (n, now) => rise(ref.current, { now, delay: Math.min(MAX_DELAY, (now ? i : n) * step) }));
+    // once per mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <div ref={ref} className={className}>{children}</div>;
 }
 Reveal.Item = Item;
