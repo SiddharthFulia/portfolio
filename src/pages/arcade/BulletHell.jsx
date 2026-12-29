@@ -748,7 +748,7 @@ export default function BulletHell() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       controls={[
-        { key: '← ↑ → ↓', label: 'Move' },
+        { key: '← ↑ → ↓', label: 'Move', touch: 'Drag' },
         { key: 'Space',   label: 'Fire' },
         { key: 'Shift',   label: 'Focus' },
         { key: 'X',       label: 'Bomb' },

@@ -533,7 +533,6 @@ export default function Golf() {
       controls={[
         { key: 'Drag from ball', label: 'Pull back to aim + power' },
         { key: 'Release', label: 'Strike ball' },
-        { key: 'Touch', label: 'Drag on mobile' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}

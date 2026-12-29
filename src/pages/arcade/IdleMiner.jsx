@@ -317,7 +317,6 @@ export default function IdleMiner() {
       }
       controls={[
         { key: 'Click', label: 'Swing pickaxe' },
-        { key: 'Tap',   label: 'Mine (mobile)' },
       ]}
     >
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row min-h-[60vh]">

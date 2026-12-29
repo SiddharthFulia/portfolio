@@ -429,7 +429,7 @@ export default function Flappy() {
       overlay={overlay}
       controls={[
         { key: 'Space', label: 'Flap' },
-        { key: 'Tap',   label: 'Flap (mobile)' },
+        { key: 'Tap',   label: 'Flap' },
         { key: 'P',     label: 'Pause' },
         { key: 'R',     label: 'Restart' },
       ]}

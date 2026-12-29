@@ -524,7 +524,7 @@ export default function FishingSim() {
       controls={[
         { key: 'Hold',    label: 'Charge cast power (or Space)' },
         { key: 'Release', label: 'Cast the lure (or Space again)' },
-        { key: 'Click',   label: 'SET on bite within 500 ms (or Space)' },
+        { key: 'Click',   label: 'Set the hook within 500 ms of a bite (or Space)' },
         { key: '← / →',   label: 'Alternate to reel in' },
       ]}
     >

@@ -341,7 +341,6 @@ export default function FarmingSim() {
       }
       controls={[
         { key: 'Click', label: 'Use selected tool on tile' },
-        { key: 'Tap',   label: 'Touch (mobile)' },
       ]}
     >
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">

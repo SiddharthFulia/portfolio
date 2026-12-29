@@ -560,7 +560,7 @@ export default function Pinball() {
         { key: 'Space', label: 'Plunger (hold to charge)' },
         { key: 'N', label: 'Nudge (careful — tilts)' },
         { key: 'P', label: 'Pause' },
-        { key: 'Tap L/R', label: 'Mobile flippers' },
+        { key: 'Tap L/R', label: 'Flippers' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}

@@ -406,7 +406,7 @@ export default function SubwayRunner() {
         { key: '← / →', label: 'Switch lane' },
         { key: '↑ / Space', label: 'Jump' },
         { key: '↓', label: 'Slide' },
-        { key: 'Swipe', label: 'Move (mobile)' },
+        { key: 'Swipe', label: 'Change lane, jump or slide' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
       ]}

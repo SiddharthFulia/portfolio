@@ -469,7 +469,7 @@ export default function RhythmTap() {
       onCustomChange={setCustomValues}
       controls={[
         { key: LANE_LABELS.slice(0, LANES).join(' '), label: 'Lane taps' },
-        { key: 'Tap',     label: 'Touch lane buttons' },
+        { key: 'Tap',     label: 'A lane when its note arrives' },
         { key: 'Space',   label: 'Pause' },
       ]}
       overlay={overlay}

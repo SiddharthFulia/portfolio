@@ -596,7 +596,7 @@ export default function Sokoban() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       controls={[
-        { key: 'Arrows / WASD', label: 'Push' },
+        { key: 'Arrows / WASD', label: 'Push', touch: 'Swipe' },
         { key: 'Z', label: 'Undo' },
         { key: 'R', label: 'Restart' },
         { key: 'H', label: 'Hint' },

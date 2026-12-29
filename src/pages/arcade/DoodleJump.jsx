@@ -380,7 +380,7 @@ export default function DoodleJump() {
       ) : null}
       controls={[
         { key: '←/→', label: 'Move' },
-        { key: 'Tap L/R', label: 'Move (mobile)' },
+        { key: 'Tap L/R', label: 'Move' },
         { key: 'Tilt', label: 'Move (device)' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },

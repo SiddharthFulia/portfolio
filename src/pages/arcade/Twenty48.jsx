@@ -340,7 +340,7 @@ export default function Twenty48() {
         { key: '↑↓←→', label: 'Slide' },
         { key: 'WASD', label: 'Slide (alt)' },
         { key: 'U / Z', label: 'Undo' },
-        { key: 'Swipe', label: 'Mobile' },
+        { key: 'Swipe', label: 'Slide the tiles' },
       ]}
       rules={RULES}
       difficulty={difficulty}

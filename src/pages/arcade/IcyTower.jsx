@@ -396,8 +396,8 @@ export default function IcyTower() {
       controls={[
         { key: '←/→', label: 'Move' },
         { key: 'Space / ↑', label: 'Jump / wall-jump' },
-        { key: 'Tap L/R', label: 'Move (mobile)' },
-        { key: 'Tap top', label: 'Jump (mobile)' },
+        { key: 'Tap L/R', label: 'Move' },
+        { key: 'Tap top', label: 'Jump' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
       ]}

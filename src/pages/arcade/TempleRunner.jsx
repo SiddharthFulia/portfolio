@@ -509,7 +509,7 @@ export default function TempleRunner() {
         { key: '↑', label: 'Jump' },
         { key: '↓', label: 'Slide' },
         { key: 'Shift', label: 'Sprint' },
-        { key: 'Swipe', label: 'All (mobile)' },
+        { key: 'Swipe', label: 'Turn, change lane, jump or slide' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
       ]}

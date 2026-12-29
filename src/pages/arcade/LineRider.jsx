@@ -593,7 +593,7 @@ export default function LineRider() {
       }
       controls={[
         { key: 'Draw', label: 'Drag to sketch a line' },
-        { key: 'Erase', label: 'Click near a line to remove it' },
+        { key: 'Erase', label: 'Touch a line to remove it' },
         { key: 'Play', label: 'Send the sledder' },
       ]}
       rules={RULES}

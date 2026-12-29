@@ -763,7 +763,6 @@ export default function AngrySlings() {
       controls={[
         { key: 'Drag from sling', label: 'Aim + set power' },
         { key: 'Release', label: 'Launch bird' },
-        { key: 'Touch', label: 'Drag on mobile' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
