@@ -453,7 +453,7 @@ export default function Chernobyl() {
         <header>
           <SplitHeading
             as='h1'
-            className='text-4xl font-semibold leading-[1.02] tracking-tight sm:text-5xl'
+            className='text-title font-semibold'
             text='The control room of *Reactor 4*'
           />
           <p className='mt-4 max-w-md text-body text-ink-2'>
@@ -486,7 +486,7 @@ export default function Chernobyl() {
             <div className='flex min-w-0 flex-col justify-center gap-4'>
               <div className='flex items-start gap-3'>
                 <div role='status' className='min-w-0 flex-1'>
-                  <p className='flex items-center gap-3 text-h2 font-semibold leading-tight'>
+                  <p className='flex items-center gap-3 text-panel font-semibold'>
                     <AlarmLamp level={danger} />
                     <span key={state[0]} className={`mo-pop ${state[1]}`}>{state[0]}</span>
                   </p>
