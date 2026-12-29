@@ -86,7 +86,7 @@ const OCRTool = () => {
     <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
       {/* Camera / Image */}
       <div className='w-full max-w-[500px] flex-none'>
-        <div className={`relative rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!image && (!started || cameraError) ? 'min-h-[30rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
+        <div className={`relative w-full rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!image && (!started || cameraError) ? 'min-h-[32rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
           {image ? (
             <img src={image} alt='OCR input' className='w-full h-full object-contain' />
           ) : (
