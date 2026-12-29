@@ -5,14 +5,16 @@
 // Note: the BE proxy is hard-locked to the `upcoming` endpoint (see
 // sid-be/services/nasa.js). Previous launches aren't reachable without
 // a BE change, so this UI is upcoming-only.
+//
+// The list loads itself 50 at a time while scrolling. Launch Library allows 15
+// calls an hour, so the pages come out of the server's cache.
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo, useSyncExternalStore } from 'react'
 import { Tag, Modal, Descriptions, Input, Select } from 'antd'
 import { RocketOutlined, SearchOutlined, ClockCircleOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
-import { LuxeLoader } from '../loaders'
+import { AutoLoad, Bone, useAutoLoad } from '../ui'
 import AnimatedCard from './AnimatedCard'
-import { Arrive, Roll } from '../redesign/motion'
+import { Roll } from '../redesign/motion'
 import { fetchLaunches } from '../../api/nasa'
 
 const STATUS_COLORS = { 1: 'green', 2: 'orange', 3: 'blue', 4: 'red', 5: 'purple', 6: 'cyan' }
@@ -26,7 +28,6 @@ const formatDate = (d) => {
 }
 
 // T-minus formatter: returns { text, isImminent } where imminent = <24h.
-// Recomputed off a shared 1s tick so the string updates smoothly.
 const countdownParts = (target, now) => {
   if (!target) return null
   const diff = new Date(target) - now
@@ -44,33 +45,41 @@ const countdownParts = (target, now) => {
   }
 }
 
+// One clock for every countdown. A card is only drawn again when its own text
+// changes, which for most launches is once a minute.
+const watching = new Set()
+let clock = Date.now()
+let timer = null
+const everySecond = (fn) => {
+  watching.add(fn)
+  clock = Date.now()
+  timer ??= setInterval(() => { clock = Date.now(); watching.forEach((f) => f()) }, 1000)
+  return () => {
+    watching.delete(fn)
+    if (!watching.size) { clearInterval(timer); timer = null }
+  }
+}
+const Countdown = ({ net, children }) => {
+  useSyncExternalStore(everySecond, () => countdownParts(net, clock)?.text ?? '')
+  return children(countdownParts(net, clock))
+}
+
+const PAGE = 50
+const loadLaunches = async ({ page, signal }) => {
+  const offset = (page - 1) * PAGE
+  const { data, error } = await fetchLaunches(offset ? { limit: PAGE, offset } : { limit: PAGE }, { signal })
+  if (!data?.results) return { error: error || 'No answer' }
+  // A server that does not pass `offset` on answers with the first page again.
+  const again = offset > 0 && !data.previous
+  return { items: again ? [] : data.results, total: data.count, done: again || !data.next }
+}
+
 const SpaceLaunches = () => {
-  const [launches, setLaunches] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
   const [search, setSearch] = useState('')
   const [provider, setProvider] = useState(null)
-  const [visible, setVisible] = useState(20)
-  const [now, setNow] = useState(() => new Date())
-
-  // 1Hz clock tick for countdowns — cheap even at 50 cards.
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(t)
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    fetchLaunches({ limit: 50 }).then(({ data, error: err }) => {
-      if (cancelled) return
-      if (err) setError(err)
-      else if (data?.results) setLaunches(data.results)
-      setLoading(false)
-    })
-    return () => { cancelled = true }
-  }, [])
+  const feed = useAutoLoad({ key: 'upcoming', load: loadLaunches, gap: 1500 })
+  const launches = feed.items
 
   const providers = useMemo(() => {
     const names = new Set(launches.map(l => l.launch_service_provider?.name).filter(Boolean))
@@ -92,10 +101,7 @@ const SpaceLaunches = () => {
     return list
   }, [launches, search, provider])
 
-  const imminentCount = filtered.filter(l => {
-    const c = countdownParts(l.net, now)
-    return c?.isImminent
-  }).length
+  const imminentCount = filtered.filter(l => countdownParts(l.net, Date.now())?.isImminent).length
 
   return (
     <div className="space-y-6">
@@ -106,14 +112,14 @@ const SpaceLaunches = () => {
           prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
-          onChange={e => { setSearch(e.target.value); setVisible(20) }}
+          onChange={e => setSearch(e.target.value)}
           className="flex-1"
         />
         <Select
           placeholder="All providers"
           allowClear size="large"
           value={provider}
-          onChange={v => { setProvider(v); setVisible(20) }}
+          onChange={setProvider}
           options={providers}
           style={{ minWidth: 200 }}
         />
@@ -126,7 +132,9 @@ const SpaceLaunches = () => {
       <div className="flex items-center gap-4 text-xs">
         <span className="flex items-center gap-1.5 text-ink-2">
           <RocketOutlined className="tone-eng" />
-          <Roll quiet value={filtered.length} /> upcoming
+          {feed.total == null ? <Bone className="h-3 w-20" /> : filtered === launches
+            ? <><Roll quiet value={feed.total} /> upcoming</>
+            : <><Roll quiet value={filtered.length} /> found in the first {launches.length} of {feed.total}</>}
         </span>
         {imminentCount > 0 && (
           <span className="flex items-center gap-1.5 tone-rose">
@@ -134,27 +142,33 @@ const SpaceLaunches = () => {
             {imminentCount} within 24h
           </span>
         )}
-        {error && <span className="tone-rose ml-auto">{error}</span>}
       </div>
 
       {/* List */}
-      {loading ? (
-        <div className="flex justify-center py-14">
-          <LuxeLoader variant="cosmos" size="lg" label="Fetching upcoming launches…" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-          <p className="text-ink-2 text-sm">No launches match those filters.</p>
-        </div>
-      ) : (
-        <>
-          <Arrive how="row" watch={filtered.slice(0, visible)}>
-          <div className="space-y-3">
-            {filtered.slice(0, visible).map(l => {
-              const cd = countdownParts(l.net, now)
+      <AutoLoad
+        feed={feed} rows={filtered} how="row" className="grid gap-3" first={5} unit={['launch', 'launches']}
+        skeleton={
+          <div className="flex h-36 sm:h-40">
+            <Bone className="h-full w-28 !rounded-none sm:w-40" />
+            <div className="min-w-0 flex-1 space-y-3 p-4">
+              <Bone className="h-4 w-3/5" />
+              <Bone className="h-3 w-1/3" />
+              <Bone className="h-5 w-2/5" />
+              <Bone className="h-3 w-1/2" />
+            </div>
+          </div>
+        }
+        empty={
+          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+            <p className="text-ink-2 text-sm">No launches match those filters.</p>
+          </div>
+        }
+      >
+            {filtered.map(l => (
+              <Countdown key={l.id} net={l.net}>{(cd) => {
               const img = l.image?.image_url || (typeof l.image === 'string' ? l.image : null)
               return (
-                <AnimatedCard key={l.id} tiltAmount={6} effect="fire" onClick={() => setSelected(l)}
+                <AnimatedCard tiltAmount={6} effect="fire" onClick={() => setSelected(l)}
                   className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] overflow-hidden hover:border-white/20 transition-colors">
                   <div className="flex">
                   {img && img.startsWith('http') && (
@@ -181,19 +195,9 @@ const SpaceLaunches = () => {
                   </div>
                 </AnimatedCard>
               )
-            })}
-          </div>
-          </Arrive>
-
-          {visible < filtered.length && (
-            <div className="flex justify-center pt-2">
-              <Button variant="secondary" onClick={() => setVisible(v => v + 20)}>
-                Show more ({filtered.length - visible} remaining)
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+              }}</Countdown>
+            ))}
+      </AutoLoad>
 
       {/* Detail modal */}
       <Modal
@@ -214,14 +218,13 @@ const SpaceLaunches = () => {
             })()}
             <div className="flex items-start justify-between gap-3 mb-3">
               <h2 className="text-xl font-bold text-ink-1">{selected.name}</h2>
-              {(() => {
-                const cd = countdownParts(selected.net, now)
-                return cd ? (
+              <Countdown net={selected.net}>{(cd) => (
+                cd ? (
                   <span className={`shrink-0 px-2 py-1 text-xs font-mono font-bold rounded ${
                     cd.isImminent ? 'bg-rose-500/20 tone-rose' : 'bg-cyan-500/15 tone-eng'
                   }`}><Roll quiet value={cd.text} /></span>
                 ) : null
-              })()}
+              )}</Countdown>
             </div>
             <Descriptions column={1} size="small" bordered>
               <Descriptions.Item label="Provider">{selected.launch_service_provider?.name || '—'}</Descriptions.Item>
