@@ -321,7 +321,7 @@ export const projects = [
     },
     {
         name: 'wan-i2v-cli',
-        description: 'Command-line wrapper around Wan image-to-video. Batch I2V jobs from a CSV of prompts + start frames with seed control.',
+        description: 'Command line for Wan image-to-video on ComfyUI. Runs a JSONL or YAML batch of prompts and start frames, with seeds and retries.',
         link: 'https://github.com/SiddharthFulia/wan-i2v-cli',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
