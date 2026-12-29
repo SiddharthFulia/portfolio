@@ -28,7 +28,7 @@ export function Choice({ label, options, value, onChange }) {
 /** The shape of the picture, each drawn as what it is. */
 export function ShapePick({ label = 'Shape', options, value, onChange }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-2">
+    <div role="group" aria-label={label} className={options.length > 3 ? 'grid grid-cols-2 gap-2 sm:flex' : 'flex gap-2'}>
       {options.map(({ key, label: name }) => {
         const [w, h] = key.split(':').map(Number)
         const k = 26 / Math.max(w, h)
