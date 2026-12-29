@@ -27,12 +27,12 @@ const CELL = 16
 const PLAYER_ZONE_TOP = 26
 
 const RULES = [
-  { heading: 'Goal', body: 'Destroy every segment of the descending centipede before it reaches the player zone. Each new level respawns a fresh centipede plus more field junk to weave around.' },
-  { heading: 'Controls', body: 'Arrow keys / WASD move the shooter inside the bottom zone (rows 26-31). Space, ↑, or W fire a bullet. Only one bullet is on-screen at a time — accuracy matters more than mash rate.' },
+  { heading: 'Goal', body: 'Destroy every segment of the descending centipede before it runs into you. Each new level respawns a fresh centipede plus more field junk to weave around.' },
+  { heading: 'Controls', body: 'Arrow keys / WASD move the shooter inside the bottom zone (rows 26-31). Space fires; hold it for rapid fire.' },
   { heading: 'Scoring', body: 'Head segment = 100.\nBody segment = 10.\nMushroom (destroy) = 1.\nSpider = 300 / 600 / 900 depending on how close you were.\nFlea = 200. Scorpion = 1000. Extra life at 12,000.' },
-  { heading: 'Splitting', body: 'Shooting a mid-body segment turns it into a mushroom and splits the chain into two smaller centipedes, each with a new head. This is the core scoring loop — clearing splits fast means shooting heads.' },
-  { heading: 'Enemies', body: 'Spider — ricochets through the shooter zone, munches mushrooms.\nFlea — drops straight down leaving mushroom trails; only appears when your zone is thin.\nScorpion — crosses horizontally; every mushroom it touches turns poisoned and forces the centipede to plummet on contact.' },
-  { heading: 'Field', body: 'Mushrooms take 4 shots to destroy (they visibly shrink). Full-height mushrooms block movement; the centipede descends whenever it hits one, a screen edge, or a poisoned mushroom.' },
+  { heading: 'Splitting', body: 'Shooting a mid-body segment turns it into a mushroom and splits the chain in two: the front part keeps its head and the back part grows a new one. This is the core scoring loop — clearing splits fast means shooting heads.' },
+  { heading: 'Enemies', body: 'Spider — ricochets through the shooter zone, munches mushrooms.\nFlea — drops straight down leaving mushroom trails; only appears when fewer than 25 healthy mushrooms are left above your zone.\nScorpion — crosses horizontally; every mushroom it touches turns poisoned and forces the centipede to plummet on contact.' },
+  { heading: 'Field', body: 'Mushrooms take 4 shots to destroy and fade from red to grey. Every mushroom blocks the centipede, however worn; it descends whenever it hits one, a screen edge, or a poisoned mushroom.' },
   { heading: 'Difficulty', body: 'Easy = 8-segment centipede, slow steps, rare spider. Hard = 14 segments, fast steps, aggressive spider. Custom exposes length, step speed, spider frequency, and how many mushrooms grow back between waves.' },
 ]
 
@@ -113,6 +113,7 @@ export default function Centipede() {
       popups: [],
       cooldown: 0,
       startCountdown: 60,
+      extraLife: false,
     }
     setScore(0); setLives(3); setLevel(1); setStatus('ready')
   }, [])
@@ -180,11 +181,7 @@ export default function Centipede() {
       const sign = v < 0 ? -1 : 1
       const abs = Math.abs(v) - 1
       s.field[my][mx] = abs <= 0 ? 0 : sign * abs
-      if (abs <= 0) {
-        s.score += sign < 0 ? 5 : 4
-      } else {
-        s.score += 1
-      }
+      if (abs <= 0) s.score += 1
       return true
     }
 
@@ -221,7 +218,7 @@ export default function Centipede() {
       if (keys.current.ArrowRight || keys.current.d || keys.current.D) s.player.x += speed
       if (keys.current.ArrowUp || keys.current.w || keys.current.W) s.player.y -= speed
       if (keys.current.ArrowDown || keys.current.s || keys.current.S) s.player.y += speed
-      s.player.x = clamp(s.player.x, 0.5, COLS - 0.5)
+      s.player.x = clamp(s.player.x, 0, COLS - 1)
       s.player.y = clamp(s.player.y, PLAYER_ZONE_TOP + 0.5, ROWS - 1.5)
 
       for (const b of s.bullets) b.y += b.vy
@@ -251,11 +248,7 @@ export default function Centipede() {
               const before = c.slice(0, i)
               const after  = c.slice(i + 1)
               const newCents = []
-              if (before.length) {
-                before[before.length - 1].head = true
-                before[before.length - 1].dir *= -1
-                newCents.push(before)
-              }
+              if (before.length) newCents.push(before)
               if (after.length) {
                 after[0].head = true
                 newCents.push(after)
@@ -330,7 +323,7 @@ export default function Centipede() {
           const head = c[0]
           if (head.plunge) {
             head.y += 1
-            if (head.y >= ROWS - 1) head.plunge = false
+            if (head.y >= ROWS - 2) head.plunge = false
           } else {
             const nx = head.x + head.dir
             const isBoundary = nx < 0 || nx >= COLS
@@ -340,10 +333,13 @@ export default function Centipede() {
                 head.plunge = true
                 head.y += 1
               } else {
-                head.y += 1
+                // At the bottom it turns and climbs back to the top of your zone.
+                if (head.y >= ROWS - 2) head.up = true
+                else if (head.y <= PLAYER_ZONE_TOP) head.up = false
+                head.y += head.up ? -1 : 1
                 head.dir *= -1
               }
-              if (head.y >= ROWS - 1) head.y = ROWS - 1
+              if (head.y >= ROWS - 2) head.y = ROWS - 2
             } else {
               head.x = nx
             }
@@ -384,10 +380,11 @@ export default function Centipede() {
       // Spider
       s.spiderTimer--
       if (!s.spider && s.spiderTimer <= 0) {
+        const left = Math.random() < 0.5
         s.spider = {
-          x: Math.random() < 0.5 ? 0 : COLS - 1,
+          x: left ? 0 : COLS - 1,
           y: PLAYER_ZONE_TOP + Math.random() * (ROWS - PLAYER_ZONE_TOP - 2),
-          vx: Math.random() < 0.5 ? 0.09 : -0.09,
+          vx: left ? 0.09 : -0.09,
           vy: (Math.random() - 0.5) * 0.09,
           munch: 0,
         }
@@ -451,6 +448,14 @@ export default function Centipede() {
       s.popups = s.popups.filter(p => p.ttl > 0)
       if (s.shake > 0) s.shake *= 0.9
       if (s.chromatic > 0) s.chromatic *= 0.9
+
+      if (!s.extraLife && s.score >= 12000) {
+        s.extraLife = true
+        s.lives += 1
+        setLives(s.lives)
+        s.popups.push({ x: s.player.x, y: s.player.y - 1, text: 'EXTRA LIFE', ttl: 60, color: '#ffe066' })
+        if (soundOn) sfx.win()
+      }
 
       setScore(s.score)
     }
@@ -548,7 +553,7 @@ export default function Centipede() {
         ctx.fillRect(sx + 12, sy + 3, 2, 3)
       }
 
-      const px = s.player.x * CELL, py = s.player.y * CELL
+      const px = s.player.x * CELL + CELL / 2, py = s.player.y * CELL + CELL / 2
       ctx.fillStyle = '#ffe066'
       ctx.fillRect(px - 5, py - 2, 10, 4)
       ctx.fillRect(px - 3, py - 5, 6, 3)
