@@ -16,7 +16,7 @@ const PROVIDERS = [
   { value: 'cloudflare', label: 'Instant', text: 'For trying out words.' },
   { value: 'huggingface', label: 'More detail', text: 'Takes a little longer.' },
 ]
-const TITLE = { busy: 'The model is busy', refused: 'The model declined this', lost: 'No answer', unknown: 'That did not work' }
+const TITLE = { busy: 'The model is busy', refused: 'The model declined this', lost: 'No answer', limit: 'That is enough for now', unknown: 'That did not work' }
 
 /** hosted: `make` of useImageTools(); check() asks for it again. onCard(words) opens "Make one". */
 export default function QuickImage({ prompt, setPrompt, hosted, check, onCard }) {
@@ -88,7 +88,7 @@ export default function QuickImage({ prompt, setPrompt, hosted, check, onCard })
               <div role="alert" className="mo-nudge max-w-[40ch] px-6 text-center">
                 <p className="text-xl font-semibold tracking-tight">{isOut(error.kind) ? 'Not available right now' : TITLE[error.kind] || TITLE.unknown}</p>
                 <p className="mt-2 break-words text-sm leading-relaxed text-ink-2">{error.text}</p>
-                {!isOut(error.kind) && <Button className="mt-5 min-h-[44px] !px-5 font-semibold" onClick={generate}>Try again</Button>}
+                {!isOut(error.kind) && error.kind !== 'limit' && <Button className="mt-5 min-h-[44px] !px-5 font-semibold" onClick={generate}>Try again</Button>}
               </div>
             ) : (
               // The small one is there already and stands in until the large one is.

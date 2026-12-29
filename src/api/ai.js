@@ -28,7 +28,7 @@ export async function geminiVision(image, prompt, options = {}) {
   }
 }
 
-// The hosted picture models. A failure comes with its `kind`: busy, refused,
+// The hosted picture models. A failure comes with its `kind`: busy, refused, limit,
 // allowance, unknown, lost (no answer), or key, model and none, when the model
 // is out. The server words it for visitors; an answer without a kind is not
 // from the picture tools and says nothing they can use.
