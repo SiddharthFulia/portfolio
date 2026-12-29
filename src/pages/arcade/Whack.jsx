@@ -331,12 +331,12 @@ export default function Whack() {
   )
 
   const overlay = status === 'ready' ? (
-    <div className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur">
-      <div className="text-center px-6">
-        <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
+    <div data-lenis-prevent className="absolute inset-0 z-20 flex overflow-y-auto bg-black/70 backdrop-blur">
+      <div className="m-auto text-center px-4 py-3 sm:px-6">
+        <h2 className="text-2xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Whack them all
         </h2>
-        <p className="text-ink-1/70 max-w-md mx-auto mb-6">
+        <p className="text-ink-1/70 text-[13px] leading-snug sm:text-base max-w-md mx-auto mb-3 sm:mb-6">
           Tap moles as they pop up. Golden moles wear tiny hats and pay triple. Miss = combo resets.
         </p>
         <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg">
