@@ -44,7 +44,7 @@ export default function PresetPicker({
         )}
       </div>
 
-      <div className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
+      <div data-mo-tabs='frame' className='grid grid-cols-2 lg:grid-cols-4 gap-3'>
         {PRESETS.map(p => {
           const active = preset === p.id
           return (
@@ -57,7 +57,7 @@ export default function PresetPicker({
                 active ? 'ring-2 ring-accent/70' : ''
               }`}>
               {active && (
-                <div className='absolute top-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10'>
+                <div className='mo-pop absolute top-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10'>
                   <CheckOutlined className='text-[9px] font-bold' />
                 </div>
               )}
