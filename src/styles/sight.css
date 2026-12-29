@@ -55,3 +55,18 @@
 @media (prefers-reduced-motion: reduce) {
   .sight-meter > span, .sight-face, .sight-eye { transition: none; }
 }
+
+/* ── Words on a page and in the text next to it ────────────────────── */
+.sight-words rect {
+  fill: var(--cat-sim); fill-opacity: 0.34; mix-blend-mode: multiply;
+  transition: fill-opacity 140ms;
+  transform-box: fill-box; transform-origin: left;
+  animation: sight-mark 380ms var(--ease-out) backwards;
+}
+.sight-words[data-word] rect { fill-opacity: 0.12; }
+.sight-words rect[data-lit] { fill: var(--rose); fill-opacity: 0.5; }
+@keyframes sight-mark { from { transform: scaleX(0); } }
+.sight-word { border-radius: 5px; padding: 1px 2px; margin: 0 -2px; transition: background-color 140ms; }
+.sight-word[data-weak] { text-decoration: underline dotted rgb(var(--ink-3-c)); text-underline-offset: 4px; }
+.sight-word[data-lit] { background: color-mix(in srgb, var(--rose) 28%, transparent); }
+@media (prefers-reduced-motion: reduce) { .sight-words rect { animation: none; } }

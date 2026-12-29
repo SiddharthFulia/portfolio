@@ -1,9 +1,19 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createWorker } from 'tesseract.js'
+import { ScanOutlined, UploadOutlined, VideoCameraOutlined, CopyOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import CameraPermission from './CameraPermission'
+import { Bench, Panel, Stage } from './Stage'
+import SAMPLE from './samples/page.json'
 import { notice } from '../../lib/notice'
 import { Fill, Roll } from '../redesign/motion'
+
+const SAMPLE_URL = '/samples/frankenstein.webp'
+const LANGUAGES = [['eng', 'English'], ['hin', 'Hindi'], ['jpn', 'Japanese'], ['chi_sim', 'Chinese'], ['spa', 'Spanish'], ['fra', 'French'], ['deu', 'German']]
+
+// The words of a reading with their places, line by line.
+const wordsOf = (data) => (data.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines)
+  .map(l => l.words.map(w => ({ t: w.text, c: Math.round(w.confidence), b: [w.bbox.x0, w.bbox.y0, w.bbox.x1 - w.bbox.x0, w.bbox.y1 - w.bbox.y0] })))
 
 const OCRTool = () => {
   const videoRef = useRef(null)
@@ -20,6 +30,9 @@ const OCRTool = () => {
   const [lang, setLang] = useState('eng')
   const [image, setImage] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState('')
+  const [scan, setScan] = useState(null)   // { width, height, lines } of the picture that was read
+  const [word, setWord] = useState(null)   // "line-word" under the mouse, in the text or on the picture
 
   // Camera starts only after the user hits Start on the permission card.
   useEffect(() => {
@@ -45,16 +58,20 @@ const OCRTool = () => {
   }, [])
 
   const runOCR = useCallback(async (imgSrc) => {
-    setLoading(true); setProgress(0); setText('')
+    setLoading(true); setProgress(0); setText(''); setFailed(''); setScan(null); setWord(null)
     try {
       if (!workerRef.current) {
         workerRef.current = await createWorker(lang, 1, {
           logger: (m) => { if (m.status === 'recognizing text') setProgress(Math.round(m.progress * 100)) }
         })
       }
-      const { data } = await workerRef.current.recognize(imgSrc)
-      setText(data.text || 'No text detected')
-    } catch (err) { setText('OCR failed: ' + err.message) }
+      const { data } = await workerRef.current.recognize(imgSrc, {}, { text: true, blocks: true })
+      setText(data.text.trim())
+      const pic = new Image()
+      pic.src = imgSrc
+      await pic.decode()
+      setScan({ width: pic.naturalWidth, height: pic.naturalHeight, lines: wordsOf(data) })
+    } catch (err) { setFailed(err?.message || 'The reader did not load.') }
     setLoading(false)
   }, [lang])
 
@@ -83,114 +100,111 @@ const OCRTool = () => {
 
   useEffect(() => () => { workerRef.current?.terminate() }, [])
 
+  const live = started && !cameraError && !image
+  const shown = image ? scan : live ? null : SAMPLE
+  const found = !!shown?.lines.some(l => l.length)
+  const clear = () => { setImage(null); setText(''); setScan(null); setFailed('') }
+  const stop = () => { setStarted(false); clear() }
+  const startCamera = () => { setCameraError(null); setStarted(true) }
+
   return (
-    <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
-      {/* Camera / Image */}
-      <div className='w-full max-w-[500px] flex-none'>
-        <div className={`relative w-full rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!image && (!started || cameraError) ? 'min-h-[32rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
-          {image ? (
-            <img src={image} alt='OCR input' className='w-full h-full object-contain' />
+    <Bench
+      stage={
+        <Stage
+          aria-label={image ? 'Your picture' : live ? 'Your camera' : 'Example: the title page of Frankenstein'}
+          dock={
+            <>
+              {live ? (
+                <Button variant='primary' onClick={captureFromCamera} disabled={loading} icon={<ScanOutlined />} className='min-h-[48px] px-6 text-base font-semibold'>Read this</Button>
+              ) : (
+                <Button variant='primary' onClick={() => fileRef.current?.click()} disabled={loading} icon={<UploadOutlined />} className='min-h-[48px] px-6 text-base font-semibold'>Upload a picture</Button>
+              )}
+              {live ? (
+                <>
+                  <Button variant='secondary' onClick={() => fileRef.current?.click()} icon={<UploadOutlined />} className='min-h-[44px] px-5'>Upload</Button>
+                  <Button variant='ghost' onClick={stop} className='min-h-[44px] px-4'>Stop camera</Button>
+                </>
+              ) : image ? (
+                <Button variant='secondary' onClick={clear} disabled={loading} className='min-h-[44px] px-5'>Clear</Button>
+              ) : (
+                <Button variant='secondary' onClick={cameraError ? () => setCameraError(null) : startCamera} icon={<VideoCameraOutlined />} className='min-h-[44px] px-5'>{cameraError ? 'Back to the page' : 'Use the camera'}</Button>
+              )}
+              <input ref={fileRef} type='file' accept='image/*' onChange={handleUpload} className='hidden' />
+              <label className='flex sm:ml-auto min-h-[44px] items-center gap-2 text-[14px] text-ink-2'>
+                Language
+                <select value={lang} disabled={loading}
+                  onChange={e => { setLang(e.target.value); workerRef.current?.terminate(); workerRef.current = null }}
+                  className='min-h-[44px] rounded-xl border border-line-strong bg-surface-2 px-3 text-[14px] font-medium text-ink-1 outline-none focus-visible:border-accent disabled:opacity-50'>
+                  {LANGUAGES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+              <p className='w-full px-1 text-[13px] leading-snug text-ink-3'>The reading happens in your browser. Pictures never leave this device.</p>
+            </>
+          }
+        >
+          {live ? (
+            <video ref={attachVideo} autoPlay playsInline muted className='object-cover' />
           ) : (
-            <video ref={attachVideo} autoPlay playsInline muted className='w-full h-full object-cover' />
+            <img src={image || SAMPLE_URL} alt={image ? 'The picture that is read' : 'Title page of Frankenstein; or, The Modern Prometheus, London 1818'} className={image ? 'object-contain' : 'object-cover'} />
+          )}
+          {found && (
+            <svg viewBox={`0 0 ${shown.width} ${shown.height}`} preserveAspectRatio={image ? 'xMidYMid meet' : 'xMidYMid slice'} aria-hidden className='sight-fill sight-words' data-word={word ? '' : undefined}>
+              {shown.lines.map((line, i) => line.map((w, j) => (
+                <rect key={`${i}-${j}`} x={w.b[0] - 5} y={w.b[1] - 5} width={w.b[2] + 10} height={w.b[3] + 10} rx='7'
+                  data-lit={word === `${i}-${j}` || undefined} style={{ animationDelay: `${Math.min(900, i * 90 + j * 22)}ms` }}
+                  onMouseEnter={() => setWord(`${i}-${j}`)} onMouseLeave={() => setWord(null)} />
+              )))}
+            </svg>
           )}
           {/* The line stands where the reader has got to. */}
           {image && loading && <div aria-hidden className='mo-reader' style={{ translate: `0 ${progress - 100}%` }} />}
           <canvas ref={canvasRef} className='hidden' />
+          {cameraError && !image && <CameraPermission icon='face' error={cameraError} onStart={startCamera} />}
+        </Stage>
+      }
+      panel={
+        <Panel aria-label='Text'>
+          <div className='flex items-center justify-between gap-3'>
+            <h2 className='text-[22px] font-bold tracking-tight text-ink-1'>{loading ? 'Reading' : failed ? "That didn't work" : live ? 'Ready' : 'The text in it'}</h2>
+            {image && text && !loading && (
+              <Button variant={copied ? 'success' : 'secondary'} onClick={copy} icon={<CopyOutlined />} className='min-h-[44px] px-4'>{copied ? 'Copied' : 'Copy'}</Button>
+            )}
+          </div>
 
-          {!image && (!started || cameraError) && (
-            <CameraPermission
-              icon='face'
-              hue='var(--cat-sim)'
-              title='Scan text with your camera'
-              note='Tesseract.js runs entirely in your browser — images never leave your device. You can also upload an image instead.'
-              buttonLabel='Start camera'
-              error={cameraError}
-              onStart={() => { setCameraError(null); setStarted(true) }}
-            />
+          {loading && (
+            <div className='mt-5' role='status'>
+              <p className='mb-2 flex justify-between text-[15px] text-ink-2'>
+                {progress ? 'Going through the lines' : 'Loading the reader'} <span className='font-semibold text-ink-1'><Roll quiet value={progress} />%</span>
+              </p>
+              <div className='h-2 overflow-hidden rounded-full bg-surface-2'><Fill pct={progress} className='bg-accent' /></div>
+            </div>
           )}
-        </div>
-        <div className='flex flex-wrap items-center gap-2 mt-3 justify-center'>
-          <Button
-            variant='primary'
-            onClick={captureFromCamera}
-            disabled={loading || !started || !!cameraError}
-            className='min-h-[44px] rounded-full px-5 text-xs font-semibold'>
-            Capture & Scan
-          </Button>
-          <Button
-            onClick={() => fileRef.current?.click()}
-            disabled={loading}
-            className='min-h-[44px] rounded-full px-4 text-xs'>
-            Upload Image
-          </Button>
-          <input ref={fileRef} type='file' accept='image/*' onChange={handleUpload} className='hidden' />
-          {image && (
-            <Button
-              variant='ghost'
-              onClick={() => { setImage(null); setText('') }}
-              className='min-h-[44px] rounded-full px-4 text-xs'>
-              Clear
-            </Button>
+          {failed && !loading && <p role='alert' className='mt-4 text-[15px] leading-snug text-ink-2'>The picture could not be read: {failed}</p>}
+          {live && !loading && <p className='mt-4 text-[15px] leading-snug text-ink-2'>Hold a page or a sign up to the camera, then press Read this.</p>}
+          {image && !loading && !failed && scan && !found && <p className='mt-4 text-[15px] leading-snug text-ink-2'>No text found. A sharper or larger picture helps.</p>}
+
+          {found && !loading && (
+            <div data-lenis-prevent className='mt-4 max-h-[420px] flex-1 overflow-y-auto text-[17px] leading-[1.7] text-ink-1' onMouseLeave={() => setWord(null)}>
+              {shown.lines.map((line, i) => (
+                <p key={i}>{line.map((w, j) => (
+                  <span key={j}><span className='sight-word' data-lit={word === `${i}-${j}` || undefined} data-weak={w.c < 60 || undefined} title={`${w.c}% sure`}
+                    onMouseEnter={() => setWord(`${i}-${j}`)}>{w.t}</span>{' '}</span>
+                ))}</p>
+              ))}
+            </div>
           )}
-          <label className='sr-only' htmlFor='ocr-lang'>OCR language</label>
-          <select
-            id='ocr-lang'
-            value={lang}
-            disabled={loading}
-            onChange={e => { setLang(e.target.value); workerRef.current?.terminate(); workerRef.current = null }}
-            className='min-h-[44px] px-3 rounded-full border border-line-strong bg-surface-1 text-ink-2 text-xs outline-none focus:border-accent disabled:opacity-50'>
-            <option value='eng'>English</option>
-            <option value='hin'>Hindi</option>
-            <option value='jpn'>Japanese</option>
-            <option value='chi_sim'>Chinese</option>
-            <option value='spa'>Spanish</option>
-            <option value='fra'>French</option>
-            <option value='deu'>German</option>
-          </select>
-        </div>
-      </div>
 
-      {/* Results */}
-      <div className='flex-1 basis-[280px] max-w-[380px] flex flex-col gap-3'>
-        {loading && (
-          <div className='glass-surface rounded-card p-4'>
-            <div className='flex justify-between text-xs mb-2'>
-              <span className='text-ink-2'>Processing...</span>
-              <span className='font-semibold text-accent'><Roll quiet value={progress} />%</span>
-            </div>
-            <div className='h-1.5 rounded-full bg-surface-2 overflow-hidden'>
-              <Fill pct={progress} className='bg-accent' />
-            </div>
-          </div>
-        )}
-
-        {text && !loading && (
-          <div className='mo-unfold glass-surface rounded-card p-4'>
-            <div className='flex justify-between items-center mb-2'>
-              <span className='eyebrow font-mono text-[10px]'>Extracted Text</span>
-              <Button
-                variant={copied ? 'success' : 'subtle'}
-                onClick={copy}
-                className='min-h-[36px] rounded-full px-3 text-[11px]'>
-                {copied ? 'Copied!' : 'Copy'}
-              </Button>
-            </div>
-            <pre className='text-ink-1 text-xs leading-relaxed whitespace-pre-wrap max-h-[300px] overflow-y-auto bg-bg/60 border border-line p-3 rounded-lg font-mono'>{text}</pre>
-          </div>
-        )}
-
-        {!image && !loading && (
-          <div className='mo-rise glass-surface rounded-card p-6 text-center'>
-            <div className='text-4xl mb-2' aria-hidden>📝</div>
-            <p className='text-ink-3 text-[13px]'>Capture from camera or upload an image</p>
-          </div>
-        )}
-
-        <div className='glass-surface rounded-card p-3'>
-          <p className='text-ink-3 text-[11px] leading-relaxed'>Tesseract.js OCR. 100+ languages. Runs in browser.</p>
-        </div>
-      </div>
-    </div>
+          {found && !loading && (
+            <p className='mt-auto pt-5 text-[13px] leading-snug text-ink-3'>
+              Point at a word to see where it stands. Words with a dotted line are a guess.
+            </p>
+          )}
+          {!image && !live && !loading && (
+            <Button variant='tonal' onClick={() => { setImage(SAMPLE_URL); runOCR(SAMPLE_URL) }} icon={<ScanOutlined />} className='mt-4 min-h-[44px] self-start px-5'>Run it on this page</Button>
+          )}
+        </Panel>
+      }
+    />
   )
 }
 
