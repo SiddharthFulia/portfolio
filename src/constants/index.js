@@ -420,11 +420,11 @@ export const projects = [
     // ── Frontend ──
     {
         name: 'scroll-cinematic-hero',
-        description: 'GSAP + Framer Motion scroll-driven hero blocks. Pinned timelines, parallax layers, and reduced-motion fallbacks.',
+        description: 'React hero that plays WebP frames as you scroll, fewer of them on phones. Shows a still poster instead for reduced motion.',
         link: 'https://github.com/SiddharthFulia/scroll-cinematic-hero',
         linkLabel: 'GitHub',
         tag: 'Frontend · OSS',
-        stack: ['GSAP', 'Framer Motion', 'Parallax'],
+        stack: ['React', 'Canvas', 'WebP frames'],
     },
     {
         name: 'vault-context-react',
