@@ -1,51 +1,68 @@
-// Space Launches — upcoming rocket launches from The Space Devs' LL2
-// API, proxied via /api/proxy/launches. Each card shows the mission,
-// provider, rocket, pad, and a live T-minus countdown.
+// Space Launches: the next rocket with its countdown, and the timetable after it.
 //
-// Note: the BE proxy is hard-locked to the `upcoming` endpoint (see
-// sid-be/services/nasa.js). Previous launches aren't reachable without
-// a BE change, so this UI is upcoming-only.
+// Upcoming launches from The Space Devs' LL2 API, proxied via
+// /api/proxy/launches. The BE proxy is hard-locked to the `upcoming` endpoint
+// (see sid-be/services/nasa.js), so past launches are not reachable from here.
 //
 // The list loads itself 50 at a time while scrolling. Launch Library allows 15
 // calls an hour, so the pages come out of the server's cache.
 
 import { useState, useMemo, useSyncExternalStore } from 'react'
-import { Tag, Modal, Descriptions, Input, Select } from 'antd'
-import { RocketOutlined, SearchOutlined, ClockCircleOutlined } from '@ant-design/icons'
-import { AutoLoad, Bone, useAutoLoad } from '../ui'
-import AnimatedCard from './AnimatedCard'
+import { Select } from 'antd'
+import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import { Roll } from '../redesign/motion'
+import { Dialog, Notice, SearchField, SectionHeader, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
 import { fetchLaunches } from '../../api/nasa'
 
-const STATUS_COLORS = { 1: 'green', 2: 'orange', 3: 'blue', 4: 'red', 5: 'purple', 6: 'cyan' }
+const STATUS_HUE = { 1: '#35d07f', 2: '#9aa1ad', 3: '#35d07f', 4: '#ff5d6c', 5: '#ffb020', 6: '#4cc9f0', 7: '#ffb020', 8: '#ffb020' }
 
-const formatDate = (d) => {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
-  })
+// How exactly the time is known, from the source: 0 to 2 a time of day, up to
+// 5 the day, 6 the week, 7 the month, then quarters, halves and years.
+const CLOCK = 2
+const DAY = 5
+const exactness = (l) => l.net_precision?.id ?? CLOCK
+const show = (net, format, utc) => new Date(net).toLocaleDateString(undefined, { ...format, ...(utc && { timeZone: 'UTC' }) })
+
+const formatDate = (l) => {
+  if (!l?.net) return 'no date yet'
+  const known = exactness(l)
+  if (known <= CLOCK) return show(l.net, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
+  if (known <= DAY) return `${show(l.net, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }, true)}, time not set`
+  if (known === 6) return `the week of ${show(l.net, { month: 'long', day: 'numeric', year: 'numeric' }, true)}`
+  if (known === 7) return `some time in ${show(l.net, { month: 'long', year: 'numeric' }, true)}`
+  const year = new Date(l.net).getUTCFullYear()
+  if (known <= 11) return `in the ${['first', 'second', 'third', 'last'][known - 8]} quarter of ${year}`
+  return `some time in ${year}`
 }
 
-// T-minus formatter: returns { text, isImminent } where imminent = <24h.
-const countdownParts = (target, now) => {
-  if (!target) return null
-  const diff = new Date(target) - now
+/** The date as a block of two lines: [large, small]. */
+const dateBlock = (l) => {
+  const known = exactness(l)
+  const year = String(new Date(l.net).getUTCFullYear())
+  if (known <= 6) return [show(l.net, { day: 'numeric' }, known > CLOCK), show(l.net, { month: 'short' }, known > CLOCK)]
+  if (known === 7) return [show(l.net, { month: 'short' }, true), year]
+  if (known <= 11) return [`Q${known - 7}`, year]
+  return [year, 'some time']
+}
+
+const countdownParts = (l, now) => {
+  if (!l?.net || exactness(l) > DAY) return null
+  const diff = new Date(l.net) - now
   if (diff < 0) return null
   const days = Math.floor(diff / 86400000)
   const hours = Math.floor((diff % 86400000) / 3600000)
   const mins  = Math.floor((diff % 3600000) / 60000)
   const secs  = Math.floor((diff % 60000) / 1000)
+  const two = (n) => String(n).padStart(2, '0')
   return {
     days, hours, mins, secs,
-    text: days > 0
-      ? `T-${days}d ${hours}h ${String(mins).padStart(2, '0')}m`
-      : `T-${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
+    text: exactness(l) > CLOCK ? `${days} ${days === 1 ? 'day' : 'days'}`
+      : days > 0 ? `${days}d ${hours}h ${two(mins)}m` : `${two(hours)}:${two(mins)}:${two(secs)}`,
     isImminent: days === 0,
   }
 }
 
-// One clock for every countdown. A card is only drawn again when its own text
+// One clock for every countdown. A row is only drawn again when its own text
 // changes, which for most launches is once a minute.
 const watching = new Set()
 let clock = Date.now()
@@ -59,9 +76,19 @@ const everySecond = (fn) => {
     if (!watching.size) { clearInterval(timer); timer = null }
   }
 }
-const Countdown = ({ net, children }) => {
-  useSyncExternalStore(everySecond, () => countdownParts(net, clock)?.text ?? '')
-  return children(countdownParts(net, clock))
+const Countdown = ({ launch, seconds, children }) => {
+  useSyncExternalStore(everySecond, () => { const cd = countdownParts(launch, clock); return cd ? cd.text + (seconds ? cd.secs : '') : '' })
+  return children(countdownParts(launch, clock))
+}
+
+const imageOf = (l) => {
+  const img = l.image?.image_url || (typeof l.image === 'string' ? l.image : null)
+  return img?.startsWith('http') ? img : null
+}
+/** "Falcon 9 Block 5 | USSF-494": what flies, and on which rocket. */
+const namesOf = (l) => {
+  const [rocket, ...rest] = (l.name || '').split(' | ')
+  return rest.length ? { mission: rest.join(' | '), rocket } : { mission: l.name || 'Unnamed launch', rocket: l.rocket?.configuration?.full_name || '' }
 }
 
 const PAGE = 50
@@ -72,6 +99,98 @@ const loadLaunches = async ({ page, signal }) => {
   // A server that does not pass `offset` on answers with the first page again.
   const again = offset > 0 && !data.previous
   return { items: again ? [] : data.results, total: data.count, done: again || !data.next }
+}
+
+const Status = ({ status, className = '' }) => (
+  <span className={`inline-flex items-center gap-2.5 ${className}`}>
+    <i aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS_HUE[status?.id] || STATUS_HUE[2] }} />{status?.name || 'Status unknown'}
+  </span>
+)
+
+function NextUp({ launch, onOpen }) {
+  const { mission, rocket } = namesOf(launch)
+  const img = imageOf(launch)
+  return (
+    <Stage label="The next launch">
+      {img && (
+        <div className="relative h-64 overflow-hidden sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[58%]">
+          <img src={img} alt="" className="h-full w-full object-cover" />
+          <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,#05060a_12%,transparent_60%)] lg:bg-[linear-gradient(to_right,#05060a,rgb(5_6_10/0.55)_34%,transparent_75%)]" />
+        </div>
+      )}
+      <div className="relative -mt-6 p-6 pt-0 sm:p-10 sm:pt-0 lg:mt-0 lg:max-w-[46rem] lg:py-16">
+        <p className="text-lg text-ink-2">Next to fly: {rocket || 'a rocket'}</p>
+        <h2 className="mt-2 break-words text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.03em] text-ink-1 sm:text-[3.25rem]">{mission}</h2>
+        <Countdown launch={launch} seconds>{(cd) => (cd ? (
+          <div role="timer" aria-label={`${cd.days} days, ${cd.hours} hours and ${cd.mins} minutes to go`} className="mt-8 grid w-full max-w-xl grid-cols-4 gap-2 sm:gap-6">
+            {[[cd.days, 'days'], [cd.hours, 'hours'], [cd.mins, 'minutes'], [cd.secs, 'seconds']].map(([n, unit]) => (
+              <div key={unit} aria-hidden>
+                <div className="text-[clamp(2.5rem,11vw,5.25rem)] font-semibold leading-none tracking-[-0.05em] tabular-nums text-ink-1"><Roll quiet value={String(n).padStart(2, '0')} /></div>
+                <div className="mt-2 text-sm text-ink-2 sm:text-body">{unit}</div>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mt-8 text-[2rem] font-semibold tracking-tight text-ink-1">{launch.status?.name || 'Waiting for news'}</p>)}</Countdown>
+        <p className="mt-8 text-body leading-relaxed text-ink-2">
+          <Status status={launch.status} className="font-medium text-ink-1" /><br />
+          {formatDate(launch)}<br />{launch.pad?.location?.name}
+        </p>
+        <Button variant="primary" className="mt-6 min-h-[48px] !rounded-full !px-6 !font-semibold" onClick={onOpen}>About this mission</Button>
+      </div>
+    </Stage>
+  )
+}
+
+function Row({ launch: l, onOpen }) {
+  const { mission, rocket } = namesOf(l)
+  const img = imageOf(l)
+  const [large, small] = dateBlock(l)
+  return (
+    <button type="button" onClick={onOpen} className="group grid w-full grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-ink-1/[0.05] sm:grid-cols-[4.5rem_6rem_minmax(0,1fr)_auto] sm:gap-6 sm:px-4">
+      <span className="text-center">
+        <span className="block text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-ink-1">{large}</span>
+        <span className="mt-1 block text-sm text-ink-2">{small}</span>
+      </span>
+      <span className="hidden aspect-[4/3] overflow-hidden rounded-xl bg-surface-2 sm:block">
+        {img && <img src={img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-110" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block break-words text-lg font-semibold leading-snug text-ink-1">{mission}</span>
+        <span className="mt-1 block text-[0.9375rem] leading-snug text-ink-2">{[rocket, l.pad?.location?.name].filter(Boolean).join(', ')}</span>
+        <Countdown launch={l}>{(cd) => cd && <span className={`mt-1 block text-[0.9375rem] font-semibold tabular-nums sm:hidden ${cd.isImminent ? 'text-accent' : 'text-ink-1'}`}>in {cd.text}</span>}</Countdown>
+      </span>
+      <span className="hidden min-w-[9rem] text-right sm:block">
+        <Countdown launch={l}>{(cd) => (
+          <span className={`block text-lg font-semibold tabular-nums ${cd?.isImminent ? 'text-accent' : 'text-ink-1'}`}>{cd ? cd.text : ''}</span>
+        )}</Countdown>
+        <span className="block text-[0.9375rem] text-ink-2">{l.status?.name || 'Status unknown'}</span>
+      </span>
+    </button>
+  )
+}
+
+function Details({ launch: l, onClose }) {
+  const img = imageOf(l)
+  const rows = [
+    ['When', formatDate(l)],
+    ['Rocket', l.rocket?.configuration?.full_name],
+    ['Flown by', l.launch_service_provider?.name],
+    ['From', [l.pad?.name, l.pad?.location?.name].filter(Boolean).join(', ')],
+    ['Mission', [l.mission?.name, l.mission?.type].filter(Boolean).join(', ')],
+  ].filter(([, v]) => v)
+  return (
+    <Dialog label={l.name} onClose={onClose} picture={img && <img src={img} alt="" className="max-h-[42dvh] w-full object-cover lg:h-full lg:max-h-full" />}>
+      <h2 className={dialogTitle}>{namesOf(l).mission}</h2>
+      <Status status={l.status} className="text-lg text-ink-2" />
+      <Countdown launch={l}>{(cd) => cd && <p className="text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-ink-1"><Roll quiet value={cd.text} /></p>}</Countdown>
+      <dl className="grid gap-y-3 pt-2 text-body">
+        {rows.map(([label, value]) => (
+          <div key={label} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-4"><dt className="text-ink-2">{label}</dt><dd className="break-words font-medium text-ink-1">{value}</dd></div>
+        ))}
+      </dl>
+      {l.mission?.description && <p className="whitespace-pre-line pt-2 text-body leading-relaxed text-ink-2">{l.mission.description}</p>}
+    </Dialog>
+  )
 }
 
 const SpaceLaunches = () => {
@@ -101,150 +220,38 @@ const SpaceLaunches = () => {
     return list
   }, [launches, search, provider])
 
-  const imminentCount = filtered.filter(l => countdownParts(l.net, Date.now())?.isImminent).length
+  const next = useMemo(() => launches.find((l) => countdownParts(l, Date.now())) || launches[0], [launches])
+  const asked = search || provider
+  const clear = () => { setSearch(''); setProvider(null) }
 
   return (
-    <div className="space-y-6">
-      {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Input
-          placeholder="Search rocket, mission, or provider..."
-          prefix={<SearchOutlined className="text-ink-3" />}
-          allowClear size="large"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="flex-1"
-        />
-        <Select
-          placeholder="All providers"
-          allowClear size="large"
-          value={provider}
-          onChange={setProvider}
-          options={providers}
-          style={{ minWidth: 200 }}
-        />
-      </div>
-      <p className="text-xs text-ink-3 -mt-3">
-        Countdowns tick live. Cards flip to red once T-minus falls under 24 hours.
-      </p>
+    <div className="space-y-10">
+      {next ? <NextUp key={next.id} launch={next} onOpen={() => setSelected(next)} />
+        : feed.busy && <Stage label="The next launch" className="min-h-[26rem]"><StageWait>Asking the launch sites</StageWait></Stage>}
 
-      {/* Stats strip */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <span className="flex items-center gap-1.5 text-ink-2">
-          <RocketOutlined className="tone-eng" />
-          {feed.total == null ? <Bone className="h-3 w-20" /> : filtered === launches
-            ? <><Roll quiet value={feed.total} /> upcoming</>
-            : <><Roll quiet value={filtered.length} /> found in the first {launches.length} of {feed.total}</>}
-        </span>
-        {imminentCount > 0 && (
-          <span className="flex items-center gap-1.5 tone-rose">
-            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-            {imminentCount} within 24h
-          </span>
-        )}
-      </div>
-
-      {/* List */}
-      <AutoLoad
-        feed={feed} rows={filtered} how="row" className="grid gap-3" first={5} unit={['launch', 'launches']}
-        skeleton={
-          <div className="flex h-36 sm:h-40">
-            <Bone className="h-full w-28 !rounded-none sm:w-40" />
-            <div className="min-w-0 flex-1 space-y-3 p-4">
-              <Bone className="h-4 w-3/5" />
-              <Bone className="h-3 w-1/3" />
-              <Bone className="h-5 w-2/5" />
-              <Bone className="h-3 w-1/2" />
+      <section>
+        <SectionHeader trailing={feed.total != null && (
+          <p className="text-body text-ink-2"><span className="font-semibold tabular-nums text-ink-1">{asked ? filtered.length : feed.total}</span> {asked ? `of the first ${launches.length}` : 'on the list'}</p>
+        )}>Timetable</SectionHeader>
+        <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_17rem]">
+          <SearchField value={search} onChange={setSearch} label="Search rocket, mission or company" placeholder="Rocket, mission or company" />
+          <Select placeholder="Any company" aria-label="Company" allowClear size="large" className="!h-14" value={provider} onChange={(v) => setProvider(v || null)} options={providers} showSearch optionFilterProp="label" />
+        </div>
+        <AutoLoad
+          feed={feed} rows={filtered} how="row" className="-mx-3 grid gap-1 sm:-mx-4" first={5} unit={['launch', 'launches']}
+          skeleton={
+            <div className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-4 px-3 py-3 sm:grid-cols-[4.5rem_6rem_minmax(0,1fr)] sm:gap-6 sm:px-4">
+              <Bone className="mx-auto h-10 w-10" /><Bone className="hidden h-[4.5rem] w-full sm:block" />
+              <div className="space-y-2.5"><Bone className="h-5 w-3/5" /><Bone className="h-4 w-2/5" /></div>
             </div>
-          </div>
-        }
-        empty={
-          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-            <p className="text-ink-2 text-sm">No launches match those filters.</p>
-          </div>
-        }
-      >
-            {filtered.map(l => (
-              <Countdown key={l.id} net={l.net}>{(cd) => {
-              const img = l.image?.image_url || (typeof l.image === 'string' ? l.image : null)
-              return (
-                <AnimatedCard tiltAmount={6} effect="fire" onClick={() => setSelected(l)}
-                  className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] overflow-hidden hover:border-white/20 transition-colors">
-                  <div className="flex">
-                  {img && img.startsWith('http') && (
-                    <img src={img} alt="" className="w-28 sm:w-40 h-28 sm:h-40 object-cover shrink-0" loading="lazy" />
-                  )}
-                  <div className="p-4 flex-1 min-w-0">
-                    <div className="flex flex-col items-start justify-between gap-x-2 gap-y-1 mb-1 sm:flex-row">
-                      <h3 className="text-ink-1 text-sm font-bold break-words leading-tight">{l.name}</h3>
-                      {cd && (
-                        <span className={`shrink-0 px-2 py-0.5 text-[10px] font-mono font-bold rounded ${
-                          cd.isImminent ? 'bg-rose-500/20 tone-rose ring-1 ring-rose-500/30' : 'bg-cyan-500/15 tone-eng ring-1 ring-cyan-500/25'
-                        }`}><Roll quiet value={cd.text} /></span>
-                      )}
-                    </div>
-                    <p className="text-ink-3 text-xs mb-2">{l.launch_service_provider?.name || '—'}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Tag color={STATUS_COLORS[l.status?.id] || 'default'} className="text-[10px] m-0">{l.status?.name || 'Unknown'}</Tag>
-                      {l.pad?.location?.name && <Tag className="text-[10px] m-0 max-w-full !whitespace-normal leading-snug">{l.pad.location.name}</Tag>}
-                    </div>
-                    <div className="text-ink-3 text-[10px] mt-2 flex items-center gap-1">
-                      <ClockCircleOutlined /> {formatDate(l.net)}
-                    </div>
-                  </div>
-                  </div>
-                </AnimatedCard>
-              )
-              }}</Countdown>
-            ))}
-      </AutoLoad>
+          }
+          empty={<Notice title="No launch like that is planned" action="Show all launches" onAction={clear}>Try the name of a rocket, such as Electron.</Notice>}
+        >
+          {filtered.map(l => <Row key={l.id} launch={l} onOpen={() => setSelected(l)} />)}
+        </AutoLoad>
+      </section>
 
-      {/* Detail modal */}
-      <Modal
-        open={!!selected}
-        onCancel={() => setSelected(null)}
-        footer={null}
-        width={640}
-        centered
-        destroyOnClose
-      >
-        {selected && (
-          <div>
-            {(() => {
-              const img = selected.image?.image_url || (typeof selected.image === 'string' ? selected.image : null)
-              return img ? (
-                <img src={img} alt="" className="w-full h-56 object-cover rounded-lg mb-4" />
-              ) : null
-            })()}
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <h2 className="text-xl font-bold text-ink-1">{selected.name}</h2>
-              <Countdown net={selected.net}>{(cd) => (
-                cd ? (
-                  <span className={`shrink-0 px-2 py-1 text-xs font-mono font-bold rounded ${
-                    cd.isImminent ? 'bg-rose-500/20 tone-rose' : 'bg-cyan-500/15 tone-eng'
-                  }`}><Roll quiet value={cd.text} /></span>
-                ) : null
-              )}</Countdown>
-            </div>
-            <Descriptions column={1} size="small" bordered>
-              <Descriptions.Item label="Provider">{selected.launch_service_provider?.name || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Rocket">{selected.rocket?.configuration?.full_name || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Status">{selected.status?.name || '—'}</Descriptions.Item>
-              <Descriptions.Item label="NET">{formatDate(selected.net)}</Descriptions.Item>
-              <Descriptions.Item label="Pad">{selected.pad?.name || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Location">{selected.pad?.location?.name || '—'}</Descriptions.Item>
-              {selected.mission && (
-                <Descriptions.Item label="Mission">
-                  {selected.mission.name}{selected.mission.type ? ` — ${selected.mission.type}` : ''}
-                </Descriptions.Item>
-              )}
-            </Descriptions>
-            {selected.mission?.description && (
-              <p className="text-ink-2 text-sm mt-4 leading-relaxed">{selected.mission.description}</p>
-            )}
-          </div>
-        )}
-      </Modal>
+      {selected && <Details launch={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }
