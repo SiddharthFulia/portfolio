@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Input, Modal } from 'antd'
-import { BulbOutlined, DeleteOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons'
+import { Input, Modal, Switch } from 'antd'
+import { BulbOutlined, DeleteOutlined, PictureOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { enhanceImage, getImageStatus, promptCoach } from '../../api/ai'
 import { notice } from '../../lib/notice'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import { Button } from '../ui'
 import { Result } from '../redesign/motion'
-import { TOUCH } from '../aiVideo/touch'
+import { Field } from '../aiVideo/fields'
 
 // ── HeroImagePanel ────────────────────────────────────────────────
 // The card that owns the master first-frame for a Cinema render.
@@ -21,9 +21,9 @@ import { TOUCH } from '../aiVideo/touch'
 // based on the picked model) and pastes the polished result into the
 // prompt textarea — user can still hand-edit before generating.
 const HERO_T2I_MODELS = [
-  { id: 'flux-schnell',  label: 'Flux Schnell',  blurb: '4-step distilled · ~8s · fastest',  family: 'flux', defaults: { steps: 4,  cfg: 1.0 } },
-  { id: 'flux-dev-t2i',  label: 'Flux Dev',      blurb: 'Flux.1 [dev] · ~40s · top photoreal', family: 'flux', defaults: { steps: 28, cfg: 3.5 } },
-  { id: 'sdxl-t2i',      label: 'SDXL (Juggernaut)', blurb: 'JuggernautXL v9 · ~30s · photo-real',  family: 'sdxl', defaults: { steps: 25, cfg: 5.0 } },
+  { id: 'flux-schnell',  label: 'Flux Schnell', blurb: 'About 8 seconds',            family: 'flux', defaults: { steps: 4,  cfg: 1.0 } },
+  { id: 'flux-dev-t2i',  label: 'Flux Dev',     blurb: '40 seconds, the most real',  family: 'flux', defaults: { steps: 28, cfg: 3.5 } },
+  { id: 'sdxl-t2i',      label: 'Juggernaut',   blurb: '30 seconds, like a photo',   family: 'sdxl', defaults: { steps: 25, cfg: 5.0 } },
 ]
 
 // Aspect → (width, height) for the T2I workflows. All Flux/SDXL
@@ -83,19 +83,19 @@ export default function FirstPicture({
   // The `family` param tunes the system prompt (flux vs sdxl).
   const suggestWithAI = async () => {
     const idea = (prompt.trim() || composeBaseIdea())
-    if (!idea) { notice.warning('Type a starter idea first'); return }
+    if (!idea) { notice.warning('First write what the picture shows'); return }
     setCoaching(true)
     const family = HERO_T2I_MODELS.find(m => m.id === model)?.family || 'flux'
     const { data, error: err } = await promptCoach({ idea, family })
     setCoaching(false)
-    if (err) { notice.error(`Suggest failed: ${err}`); return }
+    if (err) { notice.error(`The text could not be improved: ${err}`); return }
     const polished = (data?.prompt || data?.coached || data?.text || '').trim()
-    if (polished) { setPrompt(polished); notice.success('Prompt polished — review and Generate.') }
+    if (polished) { setPrompt(polished); notice.success('Text improved') }
   }
 
   const startGenerate = async () => {
     const p = prompt.trim()
-    if (!p) { notice.warning('Add a prompt first'); return }
+    if (!p) { notice.warning('First write what the picture shows'); return }
     setGenerating(true)
     setGenImageId(null)
     setGenJobStatus('queued')
@@ -116,7 +116,7 @@ export default function FirstPicture({
     if (err || !data?.imageId) {
       setGenerating(false)
       setGenJobStatus(null)
-      notice.error(err || 'Failed to start hero generation')
+      notice.error(err || 'The picture could not be started')
       return
     }
     const imageId = data.imageId
@@ -136,16 +136,16 @@ export default function FirstPicture({
         setHeroImageUrl(row.outputUrl)
         setGenerating(false)
         setGenOpen(false)
-        notice.success('Hero image ready — will anchor shot 1.')
+        notice.success('The film now starts from this picture')
         return
       }
       if (row.status === 'failed') {
-        notice.error(`Hero generation failed: ${row.error || 'unknown'}`)
+        notice.error(`The picture failed: ${row.error || 'no reason given'}`)
         setGenerating(false)
         return
       }
     }
-    notice.error('Hero generation timed out')
+    notice.error('The picture took too long')
     setGenerating(false)
   }
   const cancelGenerate = () => { runRef.current += 1; setGenerating(false); setGenJobStatus('cancelled') }
@@ -156,163 +156,101 @@ export default function FirstPicture({
     if (!next && heroImageUrl) clearHero()   // turning off clears the URL → chain T2Vs shot 1
   }
 
+  const models = (
+    <div data-mo-tabs="frame" role="group" aria-label="Model" className="grid gap-2 sm:grid-cols-3">
+      {HERO_T2I_MODELS.map(m => (
+        <button key={m.id} type="button" aria-pressed={model === m.id} onClick={() => !generating && setModel(m.id)} disabled={generating} className="vs-pick">
+          <span className="text-[15px] font-semibold text-ink-1">{m.label}</span>
+          <span className="mt-0.5 text-sm leading-snug text-ink-2">{m.blurb}</span>
+        </button>
+      ))}
+    </div>
+  )
+
   return (
-    <div className="luxe-card p-3 border-line">
-      <div className="flex items-center justify-between mb-1.5">
-        <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">
-          <PictureOutlined /> Hero image
-        </p>
-        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={useHero}
-            onChange={(e) => toggleUseHero(e.target.checked)}
-            className="accent-amber-400"
-          />
-          <span className={`text-[10px] font-mono ${useHero ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
-            {useHero ? 'ON' : 'off'}
-          </span>
-        </label>
+    <section aria-label="First picture" className="vs-panel vs-part">
+      <div className="flex items-center justify-between gap-4">
+        <h3 className="text-xl font-semibold text-ink-1">First picture</h3>
+        <Switch aria-label="Start from a picture" checked={useHero} onChange={toggleUseHero} />
       </div>
 
       {!useHero ? (
-        <p className="text-[11px] text-ink-3">
-          Hero disabled — shot 1 will text-to-video from the bible + first shot prompt. Other shots still chain from last-frame.
-        </p>
+        <p className="mt-2 text-[15px] leading-relaxed text-ink-2">Off. The first shot is made from its words alone.</p>
       ) : heroImageUrl ? (
-        <div className="space-y-1.5">
-          {/* Click the thumb → opens the lightbox modal with the
-              full-size image. Cursor-zoom + subtle ring on hover so
-              the user knows it's clickable; pointer aria for screen
-              readers. */}
-          <button type="button" onClick={() => setLightboxOpen(true)}
-            aria-label="Enlarge hero image"
-            className="block w-full rounded border border-line hover:border-amber-400/60 hover:ring-2 hover:ring-amber-400/20 transition cursor-zoom-in">
-            <Result on={heroImageUrl} how="develop"><img src={heroImageUrl} alt="hero"
-              className="w-full aspect-video object-cover rounded" /></Result>
+        <>
+          <button type="button" onClick={() => setLightboxOpen(true)} aria-label="Enlarge the picture"
+            className="vs-thumb mt-4 block w-full cursor-zoom-in overflow-hidden rounded-[20px]">
+            <Result on={heroImageUrl} how="develop"><img src={heroImageUrl} alt="The picture the film starts from" className="aspect-video w-full object-cover" /></Result>
           </button>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button type="button" onClick={openGenerator}
-              className="text-[10px] flex-1 px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20">
-              ↻ Regenerate
-            </button>
-            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={heroUploading}
-              className="text-[10px] flex-1 px-2 py-1 rounded border border-line hover:border-line-strong text-fg-muted disabled:opacity-50">
-              {heroUploading ? 'Uploading…' : 'Replace'}
-            </button>
-            <button type="button" onClick={clearHero} aria-label="Remove hero image"
-              className="text-[10px] px-2 py-1 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10">
-              <DeleteOutlined />
-            </button>
+          <div className="mt-3 flex gap-2">
+            <Button size="large" className="flex-1" icon={<ReloadOutlined />} onClick={openGenerator}>Make another</Button>
+            <Button size="large" className="flex-1" loading={heroUploading} icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>Replace</Button>
+            <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={clearHero} title="Remove the picture" aria-label="Remove the picture" icon={<DeleteOutlined />} />
           </div>
-        </div>
+        </>
       ) : (
-        <div className="space-y-1.5">
-          <button type="button" onClick={openGenerator}
-            className="w-full text-[11px] py-3 rounded border-2 border-dashed border-amber-400/40 hover:border-amber-400 hover:bg-amber-500/5 text-accent inline-flex items-center justify-center gap-1.5">
-            ✨ Generate hero image
-          </button>
-          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={heroUploading}
-            className="w-full text-[11px] py-2 rounded border border-line hover:border-line-strong text-fg-muted inline-flex items-center justify-center gap-1.5">
-            {heroUploading ? 'Uploading…' : <><UploadOutlined /> Or upload a frame</>}
-          </button>
-        </div>
+        <>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-2">The film starts from this picture. It fixes the look before anything moves, so later shots drift less.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="large" variant="tonal" className="flex-1" icon={<PictureOutlined />} onClick={openGenerator}>Make one</Button>
+            <Button size="large" className="flex-1" loading={heroUploading} icon={<UploadOutlined />} onClick={() => fileInputRef.current?.click()}>Upload</Button>
+          </div>
+        </>
       )}
 
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        aria-label="Picture file"
         onChange={(e) => { onPickFile(e.target.files?.[0]); e.target.value = '' }}
         className="hidden"
       />
-      {useHero && (
-        <p className="text-[10px] text-ink-3 mt-1">
-          Becomes shot 1's source image. Anchors the look so the chain is I2V→I2V→… instead of T2V→I2V→…
-        </p>
-      )}
 
-      {/* Generator modal — model picker + prompt textarea + AI assist */}
       <Modal
-        title="Generate hero image"
+        title="Make the first picture"
         open={genOpen}
         onCancel={() => { if (!generating) setGenOpen(false) }}
         footer={null}
         centered
-        width={620}
+        width={720}
         mask={{ closable: !generating }}
-        className={TOUCH}
       >
-        <div className="space-y-3">
-          <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1.5">Model</p>
-            <div data-mo-tabs="frame" className="grid grid-cols-1 gap-1.5">
-              {HERO_T2I_MODELS.map(m => (
-                <button key={m.id} type="button"
-                  aria-pressed={model === m.id}
-                  onClick={() => !generating && setModel(m.id)}
-                  disabled={generating}
-                  className={`text-left p-2 rounded-md border ${
-                    model === m.id
-                      ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
-                      : 'border-line bg-surface-1/40 hover:border-gray-700'
-                  }`}>
-                  <p className="text-xs font-semibold text-ink-1">{m.label}</p>
-                  <p className="text-[10px] text-ink-2">{m.blurb}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">
-                Prompt — auto-filled from bible + first shot
-              </p>
-              <button type="button" onClick={suggestWithAI} disabled={generating || coaching}
-                className="text-[10px] font-semibold inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 disabled:opacity-50">
-                <BulbOutlined /> {coaching ? 'Polishing…' : 'Suggest with AI'}
-              </button>
-            </div>
+        <div className="space-y-5 pt-2">
+          {models}
+          <Field group label="What it shows">
             <Input.TextArea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               disabled={generating}
-              autoSize={{ minRows: 3, maxRows: 8 }}
-              className="!font-mono !text-[12px]"
+              aria-label="What the picture shows"
+              autoSize={{ minRows: 4, maxRows: 9 }}
+              className="!text-base"
             />
-          </div>
+            <p className="mt-2 text-sm text-ink-2">Filled in from your facts and the first shot. Change what you like.</p>
+          </Field>
 
           {generating && genImageId && (
-            // Agentic AI log tree — same component the per-shot Cinema
-            // accordion uses, just pointed at lane='image' for the
-            // T2I job. Replaces the old "% bar + raw text log tail"
-            // pair; this surfaces sampler-step + upload + done lines
-            // in the same Setup / Generate / Post-process buckets
-            // the rest of the app already uses.
-            <JobLogsAgentPlan
-              lane="image"
-              jobId={genImageId}
-              status={genJobStatus}
-            />
+            <div className="max-h-72 overflow-y-auto" data-lenis-prevent>
+              <JobLogsAgentPlan lane="image" jobId={genImageId} status={genJobStatus} />
+            </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button size="large" className="max-sm:w-full sm:mr-auto" icon={<BulbOutlined />} onClick={suggestWithAI} loading={coaching} disabled={generating}>Improve the text</Button>
             {generating ? (
-              <Button variant="secondary" onClick={cancelGenerate}>Cancel</Button>
+              <Button size="large" onClick={cancelGenerate}>Cancel</Button>
             ) : (
               <>
-                <Button variant="secondary" onClick={() => setGenOpen(false)}>Close</Button>
-                <Button variant="primary" onClick={startGenerate} disabled={!prompt.trim()}>Generate</Button>
+                <Button size="large" className="max-sm:flex-1" onClick={() => setGenOpen(false)}>Close</Button>
+                <Button size="large" className="max-sm:flex-1" variant="primary" onClick={startGenerate} disabled={!prompt.trim()}>Make the picture</Button>
               </>
             )}
           </div>
         </div>
       </Modal>
 
-      {/* Lightbox — click the hero thumb to see it at full size.
-          Centered Modal with the chrome stripped so the image is the
-          subject; click anywhere outside or hit Escape to close. */}
+      {/* The picture alone, at full size. */}
       <Modal
         open={lightboxOpen}
         onCancel={() => setLightboxOpen(false)}
@@ -321,6 +259,7 @@ export default function FirstPicture({
         width="auto"
         styles={{
           content: { background: 'transparent', boxShadow: 'none', padding: 0 },
+          container: { background: 'transparent', boxShadow: 'none', padding: 0 },
           body: { padding: 0 },
           mask: { backdropFilter: 'blur(8px)', background: 'rgba(0,0,0,0.7)' },
           header: { display: 'none' },
@@ -328,11 +267,11 @@ export default function FirstPicture({
         closeIcon={null}
       >
         {heroImageUrl && (
-          <img src={heroImageUrl} alt="hero (large)"
-            className="block max-w-[90vw] max-h-[85vh] object-contain rounded-lg"
+          <img src={heroImageUrl} alt="The picture the film starts from, large"
+            className="block max-w-[90vw] max-h-[85vh] object-contain rounded-2xl"
             onClick={() => setLightboxOpen(false)} />
         )}
       </Modal>
-    </div>
+    </section>
   )
 }
