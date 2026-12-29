@@ -1,0 +1,12 @@
+/* The camera: the picture itself with a shutter on it. */
+.cam { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 22px; background: #101016; box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(255 255 255 / 0.16); }
+.cam > video, .cam > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam > img { animation: cam-flash 420ms var(--ease-out); }
+@keyframes cam-flash { from { filter: brightness(2.6); } }
+.cam-bar { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 44px 18px 16px; background: linear-gradient(transparent, rgb(0 0 0 / 0.7)); }
+.cam-bar > .ant-btn-circle { width: 48px !important; min-width: 48px; height: 48px !important; background: rgb(14 14 19 / 0.6) !important; }
+.cam-bar > .cam-shutter { width: 72px !important; height: 72px !important; padding: 0; border: 4px solid #fff !important; background: none !important; }
+.cam-shutter i { display: block; width: 54px; height: 54px; border-radius: 50%; background: #fff; transition: scale 140ms var(--ease-out); }
+.cam-shutter:hover i { scale: 0.94; }
+.cam-shutter:active i { scale: 0.8; }
+@media (prefers-reduced-motion: reduce) { .cam > img { animation: none; } .cam-shutter i { transition: none; } }

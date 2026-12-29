@@ -15,7 +15,7 @@ import '../styles/video-studio.css'
 // Image families (sdxl / pony / sdxl-hyper / flux) live in ImageEnhancer's
 // PROMPT_SAMPLES — kept there for back-compat with that page's existing
 // flow. THIS catalog covers the NEW studio tabs (audio + cinema).
-const FAMILY_TIPS = {
+export const FAMILY_TIPS = {
   music: 'Name the genre, the tempo, the instruments and the mood in one or two sentences.',
   sfx: 'One sound or one place. Say what it is, where it is and how it ends.',
   tts: 'The text is read aloud. Full stops, commas and question marks set the pauses.',
@@ -34,7 +34,7 @@ const ASK = {
   mesh: 'A low-poly fox',
 }
 
-const PROMPT_SAMPLES = {
+export const PROMPT_SAMPLES = {
   music: [
     { title: 'Synthwave',
       text: 'upbeat synthwave with driving analog bass, shimmering pads, gated reverb snares, 120 BPM, nostalgic 80s mood' },

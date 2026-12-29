@@ -6,17 +6,20 @@
 // over after 48h.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Input, Segmented, Select, Modal, Alert, Tag, Tooltip } from 'antd'
-import { LinkOutlined, DownloadOutlined, DeleteOutlined, ReloadOutlined, FileTextOutlined, ClockCircleOutlined, ThunderboltOutlined, VideoCameraOutlined, CustomerServiceOutlined, CopyOutlined, CloudOutlined, CheckOutlined, CloseOutlined, LockOutlined, ClockCircleFilled } from '@ant-design/icons'
-import { ytdlCreate, ytdlStatus, ytdlList, ytdlDelete, ytdlFileUrl } from '../api/ai'
+import { Dropdown, Input, Modal } from 'antd'
+import { CloseOutlined, DownOutlined, ReloadOutlined, VideoCameraOutlined } from '@ant-design/icons'
+import { ytdlCreate, ytdlList, ytdlDelete, ytdlFileUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
 import { sseSupported, watchJobEvents, pollBeside } from '../lib/jobWatcher'
 import { notice } from '../lib/notice'
-import { AutoLoad, Bone, Button, WorkerPulse, WorkerWait, useAutoLoad } from '../components/ui'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import EmptyState from '../components/redesign/studio/EmptyState'
+import Studio, { Bench, Choices, Heading, More, nudge } from '../components/studio/Studio'
+import { AutoLoad, Bone, Button, WorkerPulse, useAutoLoad } from '../components/ui'
+import DownloadRow, { fmtBytes } from '../components/ytdl/DownloadRow'
+import Screen, { videoId } from '../components/ytdl/Screen'
+import { useVault } from '../contexts/VaultContext'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
-import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import SplitHeading from '../components/redesign/motion/SplitHeading'
-import { Arrive, Fill, Roll } from '../components/redesign/motion'
 
 // Locally-tracked job IDs we care about. Persisted so a page refresh
 // keeps us showing the jobs the user submitted in this browser even
@@ -32,29 +35,22 @@ const saveTracked = (ids) => {
   try { localStorage.setItem(TRACKED_KEY, JSON.stringify(ids.slice(-30))) } catch {}
 }
 
+const FORMATS = [{ key: 'mp4', label: 'Video' }, { key: 'mp3', label: 'Only the sound' }]
 const AUDIO_QUALITIES = [
-  { value: '128', label: '128 kbps · small' },
-  { value: '192', label: '192 kbps · balanced' },
-  { value: '320', label: '320 kbps · studio' },
+  { value: '128', label: '128 kbps', side: '10 MB for 10 min', text: 'Small, fine for speech.' },
+  { value: '192', label: '192 kbps', side: '14 MB for 10 min', text: 'A good middle.' },
+  { value: '320', label: '320 kbps', side: '24 MB for 10 min', text: 'The most an MP3 can hold.' },
 ]
 const VIDEO_QUALITIES = [
-  { value: '360',  label: '360p · light · ~50 MB / 10 min' },
-  { value: '720',  label: '720p · standard · ~150 MB / 10 min' },
-  { value: '1080', label: '1080p · HD · ~400 MB / 10 min' },
-  { value: 'best', label: 'Best available · 4K when YouTube has it' },
+  { value: '360',  label: '360p', side: '50 MB for 10 min', text: 'Light, for a slow line.' },
+  { value: '720',  label: '720p', side: '150 MB for 10 min', text: 'Sharp on a phone or laptop.' },
+  { value: '1080', label: '1080p', side: '400 MB for 10 min', text: 'Full HD, for a large screen.' },
+  { value: 'best', label: 'Best there is', text: '4K when YouTube has it. These files are large.' },
 ]
-
-const fmtBytes = (n) => {
-  if (!n) return '—'
-  const mb = n / (1024 * 1024)
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  return `${(mb / 1024).toFixed(2)} GB`
-}
-const fmtDur = (s) => {
-  if (!s) return null
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60)
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`
-}
+const WORKERS = [
+  { value: 'home', label: 'My own machine', text: 'The usual way.' },
+  { value: 'cobalt', label: 'An online service', text: 'It refuses most YouTube links by now.' },
+]
 
 // Same rule as the server, so a link that passes here isn't refused there.
 const isYtUrl = (s) => /^(https?:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be)\/.+/i.test((s || '').trim())
@@ -62,7 +58,7 @@ const isYtUrl = (s) => /^(https?:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be)\/.+/
 export default function YoutubeDl() {
   const [url, setUrl] = useState('')
   // Format / quality / worker mirrored to URL so refresh restores the
-  // same "mp4 · 720p · cobalt" combo the user picked.
+  // same "mp4, 720p, cobalt" combo the user picked.
   const [format,  setFormat]  = useQueryState('format',  'mp4', { allowed: ['mp4', 'mp3'] })
   const [pickedQuality, setQuality] = useQueryState('quality', '720', { allowed: [...AUDIO_QUALITIES, ...VIDEO_QUALITIES].map(q => q.value) })
   // Each format has its own list: switching format falls back to its default.
@@ -72,11 +68,16 @@ export default function YoutubeDl() {
   // (online API — the public one dropped YouTube, so it needs a self-hosted one)
   const [worker, setWorker] = useQueryState('worker', 'home', { allowed: ['home', 'cobalt'] })
   const [submitting, setSubmitting] = useState(false)
+  const [wrong, setWrong] = useState(false)
+  const field = useRef(null)
   const [formError, setFormError] = useState('')
   // Job IDs submitted from THIS browser. Persisted in localStorage so a
   // refresh shows the user's own in-flight downloads without surfacing
   // jobs submitted by anyone else who happens to hit the BE.
   const [trackedIds, setTrackedIds] = useState(loadTracked)
+  const { isUnlocked } = useVault()
+  // Not Modal.confirm: that one knows no theme and is white on the dark page.
+  const [dialog, dialogs] = Modal.useModal()
   // Remembers which terminal job IDs we've already toasted about so a
   // re-poll after refresh doesn't spam a fresh toast for each.
   const notifiedRef = useRef(new Set())
@@ -134,14 +135,15 @@ export default function YoutubeDl() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackedIds.join(','), history.map(h => `${h.id}:${h.status}`).join(',')])
 
+  const change = (value) => { setUrl(value); setFormError(''); setWrong(false) }
+
   const handlePaste = async () => {
     try {
       const txt = await navigator.clipboard.readText()
-      if (!txt) return
-      setUrl(txt.trim()); setFormError('')
-      // Invalid URLs surface via the form's error state on submit — no toast.
+      if (txt.trim()) change(txt.trim())
+      else notice.info('Nothing to paste')
     } catch {
-      // Clipboard blocked — Ctrl+V still works.
+      notice.info('Your browser does not allow it here. Use Ctrl or Cmd and V.')
     }
   }
 
@@ -160,12 +162,17 @@ export default function YoutubeDl() {
 
   const onSubmit = async () => {
     const trimmed = (url || '').trim()
-    if (submitting || !trimmed || !isYtUrl(trimmed)) return
+    if (submitting) return
+    if (!isYtUrl(trimmed)) {
+      setWrong(true)
+      nudge(field.current)
+      field.current.querySelector('input').focus()
+      return
+    }
     if (await submitJob({ url: trimmed, format, quality, worker })) setUrl('')
   }
 
-  // Take a job off "my jobs" without touching the server row (deleting that
-  // needs the vault; the daily cron clears it anyway).
+  // This browser no longer waits for it. The server's row stays.
   const untrack = (id) => setTrackedIds(prev => prev.filter(x => x !== id))
 
   // Always on the 5090: the online lane is what usually fails.
@@ -193,21 +200,29 @@ export default function YoutubeDl() {
     window.location.href = fileUrl
   }
 
-  // Delete a single job — wrapped in antd Modal.confirm so neither a
-  // mid-download cancel nor a tap on the wrong row is one-click
-  // catastrophic. Red OK button, cancel auto-focused.
+  // A failed one has no file to lose, so this does not ask.
+  const dismiss = async (job) => {
+    const { error } = await ytdlDelete(job.id)
+    if (error) { notice.error(`Couldn't remove it: ${error}`); return }
+    untrack(job.id)
+    loadHistory()
+  }
+
+  // Asked first, so a tap on the wrong row costs nothing.
   const requestDelete = (job) => {
     const isCancel = job.status === 'queued' || job.status === 'processing'
-    Modal.confirm({
-      title: isCancel ? `Cancel #${job.id}?` : `Remove #${job.id}?`,
-      content: isCancel
-        ? 'This kills the yt-dlp worker and removes the row. Any progress is lost.'
-        : 'This removes the row + on-disk file. Can\'t be undone.',
-      okText: isCancel ? 'Cancel job' : 'Remove',
-      okType: 'danger',
+    dialog.confirm({
+      title: isCancel ? 'Cancel this download?' : 'Remove this download?',
+      content: (
+        <div className='text-sm leading-relaxed text-ink-2'>
+          <p className='line-clamp-2 font-medium text-ink-1 [overflow-wrap:anywhere]'>{job.title || job.url}</p>
+          <p className='mt-1'>{isCancel ? 'What is here so far is lost.' : 'It leaves the list, and its file leaves the server.'}</p>
+        </div>
+      ),
+      okText: isCancel ? 'Cancel it' : 'Remove',
       okButtonProps: { danger: true },
       cancelText: 'Back',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       centered: true,
       onOk: async () => {
         const { error } = await ytdlDelete(job.id)
@@ -219,36 +234,28 @@ export default function YoutubeDl() {
     })
   }
 
-  // Bulk delete — N jobs at once. Shows the count + breakdown in the
-  // confirm so the user can't blow away in-flight work without realising.
-  const requestBulkDelete = (jobs, label) => {
+  // Several at once. The confirm says how many of each, so running downloads
+  // are not thrown away by accident.
+  const requestBulkDelete = (jobs, verb) => {
     if (!jobs.length) return
+    const NAMES = { queued: 'waiting', processing: 'running', completed: 'finished', failed: 'failed' }
     const counts = jobs.reduce((acc, j) => { acc[j.status] = (acc[j.status] || 0) + 1; return acc }, {})
-    const breakdown = Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(' · ')
-    Modal.confirm({
-      title: `${label} — ${jobs.length} job(s)?`,
-      content: (
-        <div>
-          <p>This will remove rows + on-disk files for every job listed.</p>
-          <p className='text-xs font-mono text-ink-3 mt-1'>{breakdown}</p>
-          <p className='text-[11px] text-rose-brand mt-2'>Can't be undone.</p>
-        </div>
-      ),
-      okText: `Yes, ${label.toLowerCase()}`,
-      okType: 'danger',
+    const breakdown = Object.entries(counts).map(([k, v]) => `${v} ${NAMES[k] || k}`).join(', ')
+    dialog.confirm({
+      title: `${verb} ${jobs.length} ${jobs.length === 1 ? 'download' : 'downloads'}?`,
+      content: <p className='text-sm leading-relaxed text-ink-2'>{breakdown}. They leave the list, and their files leave the server.</p>,
+      okText: `${verb} ${jobs.length === 1 ? 'it' : 'them'}`,
       okButtonProps: { danger: true },
       cancelText: 'Back',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       centered: true,
       width: 460,
       onOk: async () => {
         const ids = jobs.map(j => j.id)
-        // Fire all deletes in parallel — they're independent.
+        // All at once, they don't depend on each other.
         const results = await Promise.all(ids.map(id => ytdlDelete(id)))
         const failed = results.filter(r => r.error)
         const gone = ids.filter((_, i) => !results[i].error)
-        // Silent on success — the rows disappear from the list, which is the
-        // only signal needed.
         setTrackedIds(prev => prev.filter(x => !gone.includes(x)))
         gone.forEach(id => notifiedRef.current.delete(id))
         if (failed.length) notice.error(`Couldn't remove ${failed.length} of ${ids.length}: ${failed[0].error}`)
@@ -264,428 +271,97 @@ export default function YoutubeDl() {
   )
   const running = inFlightJobs.filter(j => j.worker === 'home' && j.status === 'processing')
   useWorkerBusy(running.length > 0, running.map(j => j.progress).join())
-  // Jobs the user submitted and that are ready to grab (cross-refresh).
-  const readyJobs = useMemo(
-    () => history.filter(j => trackedIds.includes(j.id) && j.status === 'completed' && j.hasFile),
-    [history, trackedIds]
-  )
-  // Failed jobs the user submitted — surfaced as antd Alerts so the
-  // error is readable + the user has a one-click retry.
-  const failedJobs = useMemo(
-    () => history.filter(j => trackedIds.includes(j.id) && j.status === 'failed'),
-    [history, trackedIds]
-  )
+  // With the vault open the list has everybody's downloads. The bulk actions
+  // only ever touch the ones of this browser.
+  const own = isUnlocked ? history.filter(j => trackedIds.includes(j.id)) : history
+  const by = (...states) => own.filter(j => states.includes(j.status))
+  const clears = [
+    { key: 'done', verb: 'Remove', jobs: by('completed'), label: 'Remove finished' },
+    { key: 'failed', verb: 'Remove', jobs: by('failed'), label: 'Remove failed' },
+    { key: 'live', verb: 'Cancel', jobs: by('queued', 'processing'), label: 'Cancel running' },
+    { key: 'all', verb: 'Remove', jobs: own, label: 'Remove all' },
+  ].filter(c => c.jobs.length && (c.key !== 'all' || c.jobs.length > 1))
 
-  // yt-dlp's error lines are very noisy ("ERROR: [youtube] ID:
-  // Sign in to confirm..."). Strip the cruft so the FE can show a clean
-  // human-readable first sentence + classify into a friendlier reason.
-  const humaniseError = (raw) => {
-    const text = String(raw || '').trim()
-    if (!text) return { title: 'Download failed', detail: '' }
-    if (/Sign in to confirm you.?re not a bot/i.test(text)) {
-      return { title: 'YouTube blocked the request', detail: 'This video has a per-video gate (age, region, members-only, or Premium) that the server\'s cookies don\'t satisfy. Open the URL in your normal browser to see which gate.' }
-    }
-    if (/Video unavailable/i.test(text)) {
-      return { title: 'Video unavailable', detail: 'YouTube reports the video is removed or private.' }
-    }
-    if (/Premieres in/i.test(text) || /upcoming/i.test(text)) {
-      return { title: 'Premiere not started yet', detail: 'This video hasn\'t aired — come back after it premieres.' }
-    }
-    if (/yt-dlp not available/i.test(text)) {
-      return { title: 'Server misconfigured', detail: 'yt-dlp + ffmpeg aren\'t installed on the BE. Ping Sid.' }
-    }
-    if (/Cobalt no longer accepts/i.test(text)) {
-      return { title: 'Online downloader unavailable', detail: 'The online service no longer handles YouTube links. Retry runs this on the 5090 worker instead.' }
-    }
-    // Generic — keep the cleaned-up tail end of the error.
-    const cleaned = text
-      .replace(/^ERROR:\s*\[[^\]]+\]\s*[A-Za-z0-9_-]+:\s*/i, '')   // strip "ERROR: [youtube] ABC:"
-      .slice(0, 400)
-    return { title: 'Download failed', detail: cleaned }
-  }
-
-  const stats = useMemo(() => {
-    const done = history.filter(j => j.status === 'completed')
-    return {
-      total: history.length,
-      done: done.length,
-      bytes: done.reduce((sum, j) => sum + (j.fileSize || 0), 0),
-    }
-  }, [history])
+  const size = useMemo(() => fmtBytes(history.reduce((sum, j) => sum + (j.status === 'completed' ? j.fileSize || 0 : 0), 0)), [history])
+  const total = feed.total ?? history.length
+  const label = format === 'mp3' ? `${quality} kbps` : quality === 'best' ? 'best there is' : `${quality}p`
+  const id = videoId(url)
 
   return (
-    <section className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden'>
-      <AmbientBackdrop hues={['var(--cat-tool)', 'var(--accent)']} />
-      <div className='relative max-w-5xl mx-auto'>
-        {/* ── Hero ── */}
-        <header className='mb-6'>
-          <SplitHeading as='h1' className='text-h1 font-extrabold tracking-tight' text='Paste a link, *keep the file*' />
-          <p className='mt-3 text-sm text-ink-2 max-w-2xl'>
-            Any YouTube link — save the video or just the audio. Files delete from the server the moment you grab them.
-          </p>
-        </header>
+    <Studio hues={['var(--cat-tool)', 'var(--accent)']}>
+      {dialogs}
+      <Heading title='Paste a link, *keep the file*'
+        intro='Any YouTube video, or only its sound. The file leaves the server as soon as you have saved it.' />
 
-        {/* ── Stat strip ── */}
-        {history.length > 0 && (
-          <div className='mb-5 grid grid-cols-3 gap-2 sm:gap-3' style={{ fontVariantNumeric: 'tabular-nums' }}>
-            <StatBubble icon={<FileTextOutlined />} label='Downloads' value={stats.total} />
-            <StatBubble icon={<ThunderboltOutlined />} label='Ready'    value={stats.done} accent='emerald' />
-            <StatBubble icon={<ClockCircleOutlined />} label='Pulled' value={fmtBytes(stats.bytes)} accent='amber' />
-          </div>
-        )}
-
-        <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5'>
-          {/* ── Form + active job ── */}
-          <div className='space-y-5'>
-            <div className='glass-surface rounded-card p-5 sm:p-6 space-y-5'>
-              <div>
-                <label className='block text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>YouTube URL</label>
-                <div className='flex items-stretch gap-2'>
-                  <Input
-                    size='large'
-                    prefix={<LinkOutlined className='text-ink-3' />}
-                    placeholder='Paste a YouTube link'
-                    value={url}
-                    onChange={(e) => { setUrl(e.target.value); setFormError('') }}
-                    onPressEnter={onSubmit}
-                    allowClear
-                  />
-                  <Tooltip title='Paste from clipboard'>
-                    <button
-                      onClick={handlePaste}
-                      className='shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 rounded-lg border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px]'>
-                      <CopyOutlined /> Paste
-                    </button>
-                  </Tooltip>
-                </div>
-                {url && !isYtUrl(url) && (
-                  <p className='mo-rise mt-1.5 text-[10px] font-mono text-rose-brand'>That doesn't look like a YouTube URL.</p>
-                )}
-              </div>
-
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-                <div>
-                  <label className='block text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>Format</label>
-                  <Segmented
-                    block
-                    value={format}
-                    onChange={setFormat}
-                    options={[
-                      { value: 'mp4', label: <span className='inline-flex items-center gap-1.5'><VideoCameraOutlined /> MP4 · video</span> },
-                      { value: 'mp3', label: <span className='inline-flex items-center gap-1.5'><CustomerServiceOutlined /> MP3 · audio</span> },
-                    ]}
-                  />
-                </div>
-                <div>
-                  <label className='block text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>Quality</label>
-                  <Select
-                    size='large'
-                    style={{ width: '100%' }}
-                    value={quality}
-                    onChange={setQuality}
-                    options={qualities}
-                  />
-                </div>
-              </div>
-
-              {/* Worker selector is an advanced choice most users can't
-                  make intelligently, so it sits inside a disclosure and
-                  defaults to the 5090. */}
-              <details className='text-[10px] font-mono text-ink-3'>
-                <summary className='cursor-pointer hover:text-ink-2 select-none py-1'>
-                  Advanced · worker = <span className='text-ink-2'>{worker === 'cobalt' ? 'Online' : '5090'}</span>
-                </summary>
-                <div className='mt-2'>
-                  <Segmented
-                    size='small'
-                    value={worker}
-                    onChange={setWorker}
-                    options={[
-                      { value: 'home',   label: <span className='inline-flex items-center gap-1.5'><ThunderboltOutlined /> 5090 (default)</span> },
-                      { value: 'cobalt', label: <span className='inline-flex items-center gap-1.5'><CloudOutlined /> Online</span> },
-                    ]}
-                  />
-                </div>
-              </details>
-
-              <Button
-                variant='primary'
-                onClick={onSubmit}
-                loading={submitting}
-                disabled={submitting || !url.trim() || !isYtUrl(url)}
-                className='w-full min-h-[48px] rounded-full text-sm font-bold'>
-                {submitting
-                  ? 'Queuing…'
-                  : (<><DownloadOutlined /> {`Download as ${format.toUpperCase()}${format === 'mp4' ? ` · ${quality === 'best' ? 'best quality' : quality + 'p'}` : ` · ${quality} kbps`}`}</>)}
-              </Button>
-              {worker === 'home' && (
-                <div className='flex justify-center'>
-                  <WorkerPulse className='wp-wrap' labels={{
-                    online: '5090 online. Your download starts right after you press the button.',
-                    busy: '5090 working. Your download is on its way.',
-                    offline: "5090 offline. Your download waits and starts when it's back.",
-                  }} />
-                </div>
-              )}
-              {formError && <p key={formError} role='alert' className='mo-nudge text-xs text-rose-brand text-center break-words'>{formError}</p>}
-              <p className='text-[11px] text-ink-3 text-center inline-flex items-center justify-center gap-1.5 w-full'>
-                <LockOutlined aria-hidden /> File deletes from the server the moment you save it.
-              </p>
-            </div>
-
-            {/* Ready-to-grab jobs (completed but the user hasn't saved yet) */}
-            {readyJobs.length > 0 && (
-              <div className='mo-rise glass-surface rounded-card p-5 sm:p-6'>
-                <p className='text-[10px] uppercase tracking-wider text-ink-2 font-mono mb-3 inline-flex items-center gap-1.5'><CheckOutlined className='text-accent-emerald' /> Ready · click to save</p>
-                <Arrive how='row' watch={readyJobs.map((j) => j.id).join()}>
-                <ul className='space-y-2'>
-                  {readyJobs.map(j => (
-                    <li key={j.id} className='flex items-center justify-between gap-2 rounded-lg border border-accent-emerald/30 bg-accent-emerald/5 p-3 flex-wrap'>
-                      <div className='min-w-0 flex-1'>
-                        <div className='flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-0.5'>
-                          <span>#{j.id}</span><span>·</span><span>{j.format}</span><span>·</span><span>{fmtBytes(j.fileSize)}</span>
-                          {j.duration && <><span>·</span><span>{fmtDur(j.duration)}</span></>}
-                        </div>
-                        <p className='text-sm text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
-                      </div>
-                      <a
-                        href={ytdlFileUrl(j.id)}
-                        onClick={(e) => save(e, j)}
-                        className='text-sm font-bold px-5 py-2 rounded-lg border border-accent-emerald/50 bg-accent-emerald/15 text-ink-1 hover:bg-accent-emerald/25 min-h-[40px] inline-flex items-center gap-2'>
-                        <DownloadOutlined /> Save
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-                </Arrive>
-              </div>
-            )}
-
-            {/* Failed jobs — antd Alerts with a friendlier message + retry. */}
-            {failedJobs.length > 0 && (
-              <div className='glass-surface rounded-card p-5 sm:p-6'>
-                <div className='flex items-center justify-between gap-2 mb-3'>
-                  <p className='text-[10px] uppercase tracking-wider text-rose-brand font-mono inline-flex items-center gap-1.5'><CloseOutlined /> Failed · {failedJobs.length}</p>
-                  <button
-                    onClick={() => requestBulkDelete(failedJobs, 'Clear all failed')}
-                    className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-3 py-1 rounded-lg border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
-                    <DeleteOutlined /> Clear all
-                  </button>
-                </div>
-                <Arrive how='row' watch={failedJobs.map((j) => j.id).join()}>
-                <div className='space-y-2'>
-                  {failedJobs.map(j => {
-                    const { title, detail } = humaniseError(j.error)
-                    return (
-                      <Alert
-                        key={j.id}
-                        type='error'
-                        showIcon
-                        message={
-                          <div className='flex items-center justify-between gap-2 flex-wrap'>
-                            <span className='font-semibold'>{title}</span>
-                            <span className='min-w-0 text-[10px] font-mono uppercase tracking-wider opacity-70 [overflow-wrap:anywhere]'>#{j.id} · {j.format} · {j.quality}</span>
-                          </div>
-                        }
-                        description={
-                          <div className='space-y-1.5'>
-                            <p className='text-xs break-words'>{detail}</p>
-                            <p className='text-[10px] font-mono opacity-60 break-all'>{j.url}</p>
-                          </div>
-                        }
-                        action={
-                          <div className='flex flex-col gap-1.5 ml-2'>
-                            <button
-                              onClick={() => retry(j)}
-                              disabled={submitting}
-                              className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 inline-flex items-center gap-1'>
-                              <ReloadOutlined /> Retry
-                            </button>
-                            <button
-                              onClick={() => untrack(j.id)}
-                              className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded-lg border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors'>
-                              Dismiss
-                            </button>
-                          </div>
-                        }
-                      />
-                    )
-                  })}
-                </div>
-                </Arrive>
-              </div>
-            )}
-
-            {/* In-flight jobs — one card per job, polled together */}
-            {inFlightJobs.length > 0 && (
-              <div className='glass-surface rounded-card p-5 sm:p-6'>
-                <div className='flex items-center justify-between gap-2 mb-3'>
-                  <p className='text-[10px] uppercase tracking-wider text-accent font-mono inline-flex items-center gap-1.5'><ClockCircleOutlined /> In flight · {inFlightJobs.length}</p>
-                  <button
-                    onClick={() => requestBulkDelete(inFlightJobs, 'Cancel all')}
-                    className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-3 py-1 rounded-lg border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
-                    <DeleteOutlined /> Cancel all
-                  </button>
-                </div>
-                <Arrive watch={inFlightJobs.map((j) => j.id).join()}>
-                <ul className='space-y-3'>
-                  {inFlightJobs.map(j => (
-                    <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3'>
-                      <div className='flex items-center justify-between gap-2 mb-1.5'>
-                        <span className='min-w-0 [overflow-wrap:anywhere] text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format} · {j.quality}</span>
-                        <StatusTag status={j.status} />
-                      </div>
-                      <p className='text-xs text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
-                      <Bar pct={j.progress} className='mt-2' />
-                      <div className='flex items-center justify-between mt-1.5 text-[10px] font-mono text-ink-3 tabular-nums'>
-                        <span>{j.status === 'queued' ? (j.worker === 'home' ? <WorkerWait inline className='font-sans' /> : 'Waiting for a free worker…') : <Roll quiet value={`${j.progress || 0}%`} />}</span>
-                        <button onClick={() => requestDelete(j)} className='min-h-[44px] sm:min-h-[28px] text-rose-brand/80 hover:text-rose-brand inline-flex items-center gap-1'>
-                          <DeleteOutlined /> cancel
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                </Arrive>
-              </div>
-            )}
-          </div>
-
-          {/* ── History sidebar ── */}
-          <aside>
-            <div className='glass-surface rounded-card p-4 sm:p-5'>
-              <div className='flex items-center justify-between mb-2'>
-                <h2 className='text-sm font-semibold tracking-wider uppercase text-ink-2'>Recent</h2>
-                <button onClick={loadHistory}
-                  className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded-lg border border-line hover:border-accent text-ink-2 inline-flex items-center gap-1'>
-                  <ReloadOutlined /> Refresh
-                </button>
-              </div>
-              {/* Bulk-clear bar — only shows when there's something to clear in this browser. */}
-              {(() => {
-                const mine = history.filter(j => trackedIds.includes(j.id))
-                const completed = mine.filter(j => j.status === 'completed')
-                const failed    = mine.filter(j => j.status === 'failed')
-                const all       = mine
-                if (!mine.length) return null
-                return (
-                  <div className='flex flex-wrap gap-1.5 mb-3'>
-                    {completed.length > 0 && (
-                      <button
-                        onClick={() => requestBulkDelete(completed, 'Clear completed')}
-                        className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded-lg border border-accent-emerald/40 bg-accent-emerald/10 text-ink-1 hover:bg-accent-emerald/20 inline-flex items-center gap-1'>
-                        <CheckOutlined /> Clear {completed.length} done
-                      </button>
-                    )}
-                    {failed.length > 0 && (
-                      <button
-                        onClick={() => requestBulkDelete(failed, 'Clear failed')}
-                        className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded-lg border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
-                        <CloseOutlined /> Clear {failed.length} failed
-                      </button>
-                    )}
-                    {all.length > 1 && (
-                      <button
-                        onClick={() => requestBulkDelete(all, 'Wipe all my jobs')}
-                        className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded-lg border border-rose-brand/60 bg-rose-brand/15 text-rose-brand hover:bg-rose-brand/25 inline-flex items-center gap-1'>
-                        <DeleteOutlined /> Wipe all {all.length}
-                      </button>
-                    )}
-                  </div>
-                )
-              })()}
-              {feed.stale && (
-                <p role='alert' className='py-3 text-xs text-rose-brand text-center'>Couldn&apos;t load the list. Trying again…</p>
-              )}
-              <div className='lg:-mx-2 lg:max-h-[70vh] lg:overflow-y-auto lg:px-2' data-lenis-prevent>
-              <AutoLoad
-                feed={feed} as='ul' how='right' unit={['download', 'downloads']} first={4} className='space-y-2'
-                skeleton={<div className='space-y-2 p-3'><Bone className='h-2.5 w-1/4' /><Bone className='h-3 w-4/5' /><Bone className='h-2.5 w-1/3' /></div>}
-                empty={
-                  <div className='py-6 text-center'>
-                    <VideoCameraOutlined aria-hidden className='text-2xl text-ink-3 mb-1.5' />
-                    <p className='text-xs text-ink-3'>Nothing yet — paste a YouTube link above.</p>
-                  </div>
-                }
-              >
-                {history.map(j => (
-                  <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3 hover:border-line-strong transition-colors'>
-                    <div className='flex items-center justify-between gap-2 mb-1'>
-                      <span className='min-w-0 [overflow-wrap:anywhere] text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format}</span>
-                      <StatusTag status={j.status} />
-                    </div>
-                    <p className='text-xs text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
-                    {j.status === 'processing' && (
-                      <Bar pct={j.progress} className='mt-1.5' />
-                    )}
-                    <div className='flex items-center justify-between gap-2 mt-2'>
-                      <span className='text-[10px] font-mono text-ink-3 tabular-nums'>
-                        {j.fileSize ? fmtBytes(j.fileSize) : `${j.progress || 0}%`}
-                        {j.duration ? <> · {fmtDur(j.duration)}</> : null}
-                      </span>
-                      <div className='flex items-center gap-1'>
-                        {j.status === 'completed' && j.hasFile && (
-                          <a
-                            href={ytdlFileUrl(j.id)}
-                            onClick={(e) => save(e, j)}
-                            title='Download'
-                            aria-label={`Download #${j.id}`}
-                            className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded border border-accent-emerald/40 bg-accent-emerald/10 text-ink-1 hover:bg-accent-emerald/20 inline-flex items-center gap-1'>
-                            <DownloadOutlined />
-                          </a>
-                        )}
-                        <button
-                          onClick={() => requestDelete(j)}
-                          title='Remove'
-                          aria-label={`Remove #${j.id}`}
-                          className='min-h-[44px] min-w-[44px] justify-center sm:min-h-[28px] sm:min-w-0 text-[10px] font-semibold px-2 py-1 rounded border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
-                          <DeleteOutlined />
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </AutoLoad>
-              </div>
-            </div>
-          </aside>
+      <div ref={field} className='mt-8 sm:mt-10'>
+        <div className='yt-link' data-bad={wrong || undefined}>
+          <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden><path d='M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4' /></svg>
+          <Input variant='borderless' value={url} onChange={(e) => change(e.target.value)} onPressEnter={onSubmit}
+            type='url' inputMode='url' autoComplete='off' placeholder='youtube.com/watch?v=...' aria-label='YouTube link'
+            aria-invalid={wrong || undefined} aria-describedby='yt-link-note' />
+          {url
+            ? <Button variant='subtle' className='st-tool' icon={<CloseOutlined />} aria-label='Clear the link' title='Clear the link' onClick={() => change('')} />
+            : <Button className='min-h-[48px] !px-5 font-semibold' onClick={handlePaste}>Paste</Button>}
         </div>
+        <p id='yt-link-note' role={wrong || formError ? 'alert' : undefined} className='mt-2 min-h-[22px] pl-1 text-sm leading-relaxed st-bad break-words'>
+          {wrong ? (url.trim() ? 'That is not a YouTube link.' : 'Paste a YouTube link first.') : formError}
+        </p>
       </div>
-    </section>
-  )
-}
 
-function Bar({ pct = 0, className = '' }) {
-  return (
-    <div role='progressbar' aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct || 0} className={`h-1.5 rounded-full overflow-hidden bg-surface-2 ${className}`}>
-      <Fill pct={pct} className='bg-accent' />
-    </div>
-  )
-}
-
-function StatusTag({ status }) {
-  const map = {
-    queued:     { color: 'default', label: 'Queued' },
-    processing: { color: 'processing', label: 'Downloading' },
-    completed:  { color: 'success', label: 'Ready' },
-    failed:     { color: 'error', label: 'Failed' },
-  }
-  const m = map[status] || { color: 'default', label: status || 'Unknown' }
-  return <Tag key={status} color={m.color} className='mo-pop !text-[10px] !uppercase !tracking-wider !m-0 !text-ink-1'>{m.label}</Tag>
-}
-
-function StatBubble({ icon, label, value, accent = 'gray' }) {
-  const accents = {
-    gray:    'text-ink-1',
-    emerald: 'text-ink-1',
-    amber:   'text-accent',
-  }
-  return (
-    <div className='rounded-card glass-surface px-2 py-2.5 sm:px-3'>
-      <div className='flex items-center gap-1.5 text-[10px] uppercase tracking-normal text-ink-3 sm:tracking-wider'>
-        {icon} {label}
+      <div className='mt-4'>
+        <Bench deck={<Screen id={id} format={format} quality={quality} />}>
+          <CategoryRail label='What to keep' options={FORMATS} value={format} onChange={setFormat} />
+          <Choices key={format} label='Quality' value={quality} onChange={setQuality} options={qualities} />
+          <div>
+            <Button variant='primary' className='st-go' loading={submitting} onClick={onSubmit}>
+              {submitting ? 'Sending' : <>Download {format.toUpperCase()}<span className='st-time ml-2'>{label}</span></>}
+            </Button>
+            {worker === 'home' && (
+              <div className='mt-3 flex justify-center'>
+                <WorkerPulse className='wp-wrap' labels={{
+                  online: '5090 online. It starts right away.',
+                  busy: '5090 working. Yours is next.',
+                  offline: "5090 offline. It waits and starts when it's back.",
+                }} />
+              </div>
+            )}
+          </div>
+          <More label='Who fetches it' note={worker === 'cobalt' ? 'an online service' : 'my own machine'} open={worker === 'cobalt'}>
+            <Choices label='Who fetches it' value={worker} onChange={setWorker} options={WORKERS} />
+          </More>
+        </Bench>
       </div>
-      <div className={`text-xl font-bold mt-0.5 ${accents[accent]}`}><Roll value={value} /></div>
-    </div>
+
+      <section className='mt-16 sm:mt-24' aria-labelledby='yt-list'>
+        <div className='mb-5 flex flex-wrap items-end justify-between gap-3'>
+          <div>
+            <h2 id='yt-list' className='!text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] !tracking-[-0.035em]'>Your downloads</h2>
+            {history.length > 0 && <p className='mt-1.5 text-[15px] tabular-nums text-ink-2'>{total} {isUnlocked ? 'from everyone' : 'from this browser'}{size ? `, ${size} in all` : ''}</p>}
+          </div>
+          <div className='flex items-center gap-2'>
+            <Button variant='subtle' className='st-tool' icon={<ReloadOutlined />} title='Refresh' aria-label='Refresh the list' onClick={loadHistory} />
+            {clears.length > 0 && (
+              <Dropdown trigger={['click']} placement='bottomRight' menu={{
+                items: clears.map(c => ({ key: c.key, label: `${c.label} (${c.jobs.length})`, danger: c.key === 'all' })),
+                onClick: ({ key }) => { const c = clears.find(x => x.key === key); requestBulkDelete(c.jobs, c.verb) },
+              }}>
+                <Button className='min-h-[44px]'>Clean up <DownOutlined className='text-xs' /></Button>
+              </Dropdown>
+            )}
+          </div>
+        </div>
+        {feed.stale && <p role='alert' className='mb-3 text-sm st-bad'>Couldn&apos;t load the list. Trying again.</p>}
+        <AutoLoad
+          feed={feed} as='ul' how='right' unit={['download', 'downloads']} first={2} className='space-y-3'
+          skeleton={<Bone className='!h-[132px] w-full !rounded-[22px]' />}
+          empty={<EmptyState icon={<VideoCameraOutlined />} title='Nothing here yet' hint='Your downloads show up here with their progress. Only this browser can see them.' />}
+        >
+          {history.map(j => (
+            <DownloadRow key={j.id} job={j} mine={own.includes(j)} busy={submitting}
+              onSave={save} onRetry={retry} onDismiss={dismiss} onRemove={requestDelete} />
+          ))}
+        </AutoLoad>
+      </section>
+    </Studio>
   )
 }

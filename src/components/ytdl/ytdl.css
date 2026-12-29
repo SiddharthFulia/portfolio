@@ -1,0 +1,35 @@
+/* The YouTube page: the link, the screen it plays on, the downloads. */
+.yt-link { display: flex; align-items: center; gap: 6px; min-height: 68px; padding: 8px 10px 8px 20px; border-radius: 22px; border: 1px solid var(--line-strong); background: rgb(var(--surface-1-c) / 0.8); box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 60px -40px rgb(0 0 0 / 0.7); transition: border-color 180ms, box-shadow 180ms; }
+.yt-link:focus-within { border-color: rgb(var(--accent-c)); box-shadow: 0 0 0 1px rgb(var(--accent-c)); }
+.yt-link[data-bad] { border-color: var(--rose); }
+.yt-link > svg { flex: none; width: 24px; height: 24px; color: rgb(var(--ink-3-c)); }
+.yt-link .ant-input { flex: 1; min-width: 0; height: 50px; padding: 0 8px; scroll-margin: 140px; font-size: 1.0625rem; font-weight: 500; text-overflow: ellipsis; }
+@media (min-width: 640px) { .yt-link { min-height: 76px; padding-left: 24px; } .yt-link .ant-input { font-size: 1.25rem; } }
+
+.yt-screen { position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 28px; color: #fff; background: #101016; box-shadow: 0 40px 90px -50px rgb(0 0 0 / 0.85); }
+.yt-screen::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+.yt-screen > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.yt-screen[data-format="mp3"] > canvas { filter: blur(26px) saturate(1.3) brightness(0.55); scale: 1.2; }
+.yt-shade { position: absolute; inset: 40% 0 0; z-index: 1; background: linear-gradient(transparent, rgb(0 0 0 / 0.78)); }
+.yt-reads { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 20px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.yt-reads b { font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.yt-reads span { font-size: 1rem; font-weight: 500; }
+.yt-bars { position: absolute; z-index: 2; inset: 14% 24px 36%; display: flex; align-items: center; gap: clamp(2px, 0.5vw, 5px); }
+.yt-bars > i { flex: 1 1 0; border-radius: 99px; background: linear-gradient(#f6b23c, #f4637b); }
+
+/* One download. Its picture is filled in as far as the file is here. */
+.yt-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px 16px; align-items: start; padding: 14px; border-radius: 22px; border: 1px solid var(--line); background: rgb(var(--surface-1-c) / 0.7); }
+.yt-row[data-state="ready"] { border-color: rgb(var(--accent-c) / 0.55); background: linear-gradient(100deg, rgb(var(--accent-c) / 0.12), transparent 70%), rgb(var(--surface-1-c) / 0.7); }
+.yt-thumb { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 13px; background: rgb(var(--surface-2-c)); display: grid; place-items: center; color: rgb(var(--ink-3-c)); font-size: 1.375rem; }
+.yt-thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.yt-thumb > img:first-of-type:not(:only-of-type) { filter: grayscale(1) brightness(0.45); }
+.yt-thumb > img + img { clip-path: inset(0 calc(100% - var(--pct) * 1%) 0 0); transition: clip-path 600ms linear; }
+.yt-thumb > i { position: absolute; top: 0; bottom: 0; left: calc(var(--pct) * 1%); width: 2px; background: rgb(var(--accent-c)); box-shadow: 0 0 12px rgb(var(--accent-c)); transition: left 600ms linear; }
+.yt-row[data-state="saved"] .yt-thumb > img, .yt-row[data-state="failed"] .yt-thumb > img { opacity: 0.45; filter: grayscale(0.8); }
+.yt-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (min-width: 768px) {
+  .yt-row { grid-template-columns: 176px minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 16px; }
+  .yt-acts { grid-column: 3; justify-content: flex-end; }
+}
+@media (max-width: 767.98px) { .yt-acts > .ant-btn:first-child:not(.st-link) { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .yt-thumb > * { transition: none !important; } }

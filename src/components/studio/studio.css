@@ -1,0 +1,207 @@
+/* The image, audio, summary and download tools: one set of fields, choices and
+   panels. Everything sits under .studio (Studio.jsx). */
+
+.studio header h1 {
+  font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4.25rem);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.studio h2 { font-size: 1.375rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; color: rgb(var(--ink-1-c)); }
+
+/* ── Panels ──────────────────────────────────────────────────────── */
+.st-panel {
+  min-width: 0;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: rgb(var(--surface-1-c) / 0.72);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px -40px rgb(0 0 0 / 0.7);
+}
+[data-theme="light"] .st-panel { box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 60px -44px rgb(20 18 24 / 0.35); }
+
+/* ── Fields ──────────────────────────────────────────────────────── */
+.st-label { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; color: rgb(var(--ink-1-c)); }
+.st-note { font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+/* What went wrong or is missing: the site's rose, dark enough to read on white. */
+.st-bad { color: color-mix(in srgb, var(--rose) 70%, rgb(var(--ink-1-c))); }
+.studio textarea.ant-input {
+  padding: 14px 16px;
+  font-size: 1rem;
+  line-height: 1.55;
+  border-radius: 16px;
+  background: rgb(var(--bg-c) / 0.5);
+}
+[data-theme="light"] .studio textarea.ant-input { background: rgb(var(--surface-1-c)); }
+.studio .ant-input-textarea-show-count { margin-bottom: 0; }
+.studio .ant-input-textarea-show-count .ant-input-data-count {
+  bottom: 8px; inset-inline-end: 14px;
+  font-size: 0.75rem; font-variant-numeric: tabular-nums; color: rgb(var(--ink-3-c));
+  opacity: 0; transition: opacity 160ms;
+}
+.studio .ant-input-textarea-show-count:focus-within .ant-input-data-count { opacity: 1; }
+.studio .ant-input-textarea-show-count textarea.ant-input { padding-bottom: 30px; }
+
+/* A thick track and a knob that can be grabbed. */
+.studio .ant-slider { margin: 6px 2px 2px; }
+.studio .ant-slider .ant-slider-rail, .studio .ant-slider .ant-slider-track { border-radius: 99px; }
+.studio .ant-slider .ant-slider-handle { border-radius: 50%; box-shadow: none !important; }
+.studio .ant-slider .ant-slider-handle::before { inset: -12px !important; width: auto !important; height: auto !important; }
+.studio .ant-slider .ant-slider-handle::after { background: #fff !important; box-shadow: 0 2px 8px rgb(0 0 0 / 0.45), inset 0 0 0 5px #fff, inset 0 0 0 20px rgb(var(--accent-c)) !important; }
+.studio .ant-slider .ant-slider-handle:focus-visible::after { outline: 2px solid rgb(var(--accent-c)); outline-offset: 3px; }
+
+/* The one thing to press on a screen. */
+.st-goes, .st-goes .ant-upload-wrapper, .st-goes .ant-upload { display: block; width: 100%; }
+.st-go.ant-btn {
+  width: 100%;
+  min-height: 56px;
+  padding-inline: 24px;
+  border-radius: 16px;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.st-go.ant-btn-primary { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 16px 34px -18px rgb(var(--accent-c) / 0.75); }
+.st-go.ant-btn .st-time { font-weight: 500; opacity: 0.72; }
+.st-go.ant-btn:disabled { opacity: 1; box-shadow: none; color: rgb(var(--ink-2-c)) !important; background: rgb(var(--surface-2-c)) !important; border-color: var(--line-strong) !important; }
+
+/* Small round buttons on a picture. */
+.st-tool.ant-btn {
+  width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 14px; font-size: 1.0625rem;
+}
+.st-link.ant-btn { min-height: 44px; padding-inline: 10px; border-radius: 12px; font-size: 0.875rem; font-weight: 600; }
+
+/* ── A choice of a few ───────────────────────────────────────────────
+   One list with one line around it. The chosen row opens and says more. */
+.st-choices { border: 1px solid var(--line-strong); border-radius: 18px; overflow: hidden; background: rgb(var(--bg-c) / 0.35); }
+.st-choice { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; min-height: 52px; padding: 12px 16px; cursor: pointer; transition: background-color 180ms; }
+.st-choice + .st-choice { border-top: 1px solid var(--line); }
+.st-choice > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.st-choice > i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgb(var(--ink-3-c)); display: grid; place-items: center; transition: border-color 180ms; }
+.st-choice > i::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: rgb(var(--accent-c)); transform: scale(0); transition: transform 260ms cubic-bezier(0.34, 1.5, 0.64, 1); }
+.st-choice > b { font-size: 0.9375rem; font-weight: 600; color: rgb(var(--ink-1-c)); min-width: 0; overflow-wrap: anywhere; }
+.st-choice > small { font-size: 0.8125rem; color: rgb(var(--ink-2-c)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-choice > p { grid-column: 2 / -1; display: grid; grid-template-rows: 0fr; margin: 0; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); transition: grid-template-rows 280ms var(--ease-out), opacity 200ms; opacity: 0; }
+.st-choice > p > span { overflow: hidden; min-height: 0; }
+.st-choice > p > span > span { display: block; padding-top: 4px; }
+.st-choice:has(input:checked) { background: rgb(var(--accent-c) / 0.1); }
+.st-choice:has(input:checked) > i { border-color: rgb(var(--accent-c)); }
+.st-choice:has(input:checked) > i::after { transform: scale(1); }
+.st-choice:has(input:checked) > p { grid-template-rows: 1fr; opacity: 1; }
+.st-choice:has(input:focus-visible) { outline: 2px solid rgb(var(--accent-c)); outline-offset: -3px; border-radius: 18px; }
+@media (hover: hover) { .st-choice:not(:has(input:checked)):hover { background: rgb(var(--ink-1-c) / 0.04); } }
+
+/* One thing to agree to or to leave out. */
+.st-tick.ant-checkbox-wrapper { display: flex; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 18px; background: rgb(var(--bg-c) / 0.35); transition: background-color 180ms; }
+.st-tick .ant-checkbox { align-self: flex-start; margin-top: 1px; }
+.st-tick .ant-checkbox { width: 22px; height: 22px; border-radius: 7px; }
+.st-tick .ant-checkbox-checked, .st-tick .ant-checkbox-checked:hover { background: rgb(var(--accent-c)) !important; border-color: rgb(var(--accent-c)) !important; }
+.st-tick .ant-checkbox-checked::after { border-color: rgb(var(--accent-ink-c)); }
+.st-tick .ant-checkbox + span { padding-inline: 14px 0; }
+.st-tick b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.5; color: rgb(var(--ink-1-c)); }
+.st-tick b + span { display: block; margin-top: 2px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.st-tick.ant-checkbox-wrapper-checked { background: rgb(var(--accent-c) / 0.1); }
+
+/* A dialog that uses these parts outside the page. */
+.studio.st-dialog { color: rgb(var(--ink-1-c)); }
+
+/* ── More settings, closed until wanted ──────────────────────────── */
+.st-more { border-top: 1px solid var(--line); }
+.st-more > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; list-style: none; border-radius: 12px; }
+.st-more > summary::-webkit-details-marker { display: none; }
+.st-more > summary > svg { flex: none; width: 18px; height: 18px; margin-left: auto; color: rgb(var(--ink-2-c)); transition: transform 260ms var(--ease-out); }
+.st-more[open] > summary > svg { transform: rotate(180deg); }
+.st-more[open] > summary > .st-note { opacity: 0; }
+
+/* ── The stage: where a picture is shown, whatever its shape ─────── */
+.st-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  aspect-ratio: 1 / 1;
+  background: rgb(var(--surface-2-c));
+  box-shadow: 0 40px 90px -50px rgb(0 0 0 / 0.85);
+}
+@media (min-width: 640px) { .st-stage { aspect-ratio: 4 / 3; } }
+.st-stage::after { content: ""; position: absolute; inset: 0; z-index: 5; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--line-strong); transition: box-shadow 200ms; }
+.st-stage[data-drop]::after { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); }
+.st-glow { position: absolute; inset: -12%; z-index: -1; width: 124%; height: 124%; max-width: none; object-fit: cover; filter: blur(36px) saturate(1.25) brightness(0.72); }
+[data-theme="light"] .st-glow { filter: blur(36px) saturate(1.2) brightness(1.02); }
+html[data-tier="low"] .st-glow { display: none; }
+/* The largest box of the picture's own shape that fits in the stage. */
+.st-room { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
+.st-room > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.st-room > img[data-cover] { object-fit: cover; }
+.st-fit { position: relative; width: min(100cqw, calc(100cqh * var(--ratio, 1))); aspect-ratio: var(--ratio, 1); }
+.st-fit > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-bar { position: absolute; z-index: 4; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 20px; color: rgb(var(--ink-1-c)); }
+@media (min-width: 640px) { .st-bar { left: 16px; right: 16px; bottom: 16px; } }
+.st-bar.glass-surface { background: rgb(14 14 19 / 0.66); }
+
+/* What stands on the picture instead of a tool bar: a camera, a message. */
+.st-over { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 16px; background: rgb(var(--bg-c) / 0.72); }
+.st-over > * { width: min(100%, 520px); }
+.st-frame { position: absolute; inset: 0; border-radius: 18px; background: rgb(var(--ink-1-c) / 0.06); box-shadow: inset 0 0 0 1.5px rgb(var(--accent-c) / 0.6); overflow: hidden; }
+
+/* A photo that is being worked on: a light passes over it. */
+.st-scan { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.st-scan::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; background: linear-gradient(to bottom, transparent, rgb(var(--accent-c) / 0.34)); border-bottom: 2px solid rgb(var(--accent-c)); box-shadow: 0 8px 30px rgb(var(--accent-c) / 0.5); animation: st-scan 2.6s ease-in-out infinite; }
+@keyframes st-scan { from { transform: translateY(-100%); } to { transform: translateY(300%); } }
+
+/* The log of a job, opened at its newest line. */
+.st-lines { display: flex; flex-direction: column-reverse; max-height: 196px; overflow-y: auto; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); background: rgb(var(--surface-1-c) / 0.7); }
+.st-lines:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
+
+/* Pictures to start from. */
+.st-made { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.st-made > .ant-btn { position: relative; width: 100%; height: auto; min-width: 0; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 16px; overflow: hidden; }
+.st-made img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transition: scale 500ms var(--ease-out); }
+.st-made > .ant-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line-strong); transition: box-shadow 180ms; }
+.st-made > .ant-btn[aria-pressed="true"]::after { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); }
+.st-made > .ant-btn:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 3px; }
+@media (hover: hover) { .st-made > .ant-btn:hover img { scale: 1.06; } }
+
+/* The words a sample picture was made from, set on it. */
+.st-words { position: absolute; z-index: 3; inset: auto 0 0; margin: 0; padding: 84px 24px 22px; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 0.62) 46%, rgb(0 0 0 / 0.82)); font-family: var(--font-serif); font-style: italic; font-size: clamp(1.75rem, 1.1rem + 2.4vw, 2.75rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+
+/* ── Before and after ────────────────────────────────────────────── */
+@property --cut { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+.st-compare { --cut: 50%; touch-action: pan-y; cursor: ew-resize; user-select: none; }
+.st-compare[data-cover] { width: 100%; height: 100%; aspect-ratio: auto; }
+.st-compare > img { pointer-events: none; object-fit: fill; }
+.st-compare[data-cover] > img { object-fit: cover; }
+.st-compare > img + img { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.st-compare > i { position: absolute; z-index: 2; top: 0; bottom: 0; left: var(--cut); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 18px rgb(0 0 0 / 0.5); pointer-events: none; }
+.st-compare > i > b { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; color: #17130a; background: #fff; box-shadow: 0 6px 22px rgb(0 0 0 / 0.45); transition: scale 240ms cubic-bezier(0.34, 1.5, 0.64, 1); }
+.st-compare > i svg { width: 22px; height: 22px; }
+.st-compare:active > i > b { scale: 1.12; }
+.st-compare > input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.st-compare:has(input:focus-visible) > i > b { outline: 3px solid rgb(var(--accent-c)); outline-offset: 3px; }
+.st-tag { position: absolute; z-index: 3; top: 14px; padding: 7px 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; background: rgb(14 14 19 / 0.68); pointer-events: none; }
+.st-tag[data-side="left"] { left: 14px; }
+.st-tag[data-side="right"] { right: 14px; }
+
+/* ── A picture in a library ──────────────────────────────────────── */
+.st-shot { position: relative; overflow: hidden; border-radius: 20px; background: rgb(var(--surface-2-c)); }
+.st-shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 180ms; }
+.st-shot.is-checked::after, .st-shot:has(.st-shot-hit:focus-visible)::after { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); }
+.st-shot-hit { position: absolute; inset: 0; outline: none; }
+.st-shot img { width: 100%; height: 100%; object-fit: cover; transition: scale 600ms var(--ease-out); }
+.st-shot-more.ant-btn { position: absolute; z-index: 2; top: 8px; right: 8px; color: #fff !important; background: none !important; font-size: 1.25rem; isolation: isolate; }
+.st-shot-more.ant-btn::before { content: ""; position: absolute; z-index: -1; inset: 4px; border-radius: 50%; background: rgb(14 14 19 / 0.66); transition: scale 180ms; }
+.st-shot-more.ant-btn:hover::before { scale: 1.12; }
+.st-check { position: absolute; z-index: 2; top: 12px; right: 12px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: 14px; color: rgb(var(--accent-ink-c)); background: rgb(14 14 19 / 0.6); box-shadow: inset 0 0 0 2px #fff; pointer-events: none; }
+.st-shot.is-checked .st-check { background: rgb(var(--accent-c)); box-shadow: none; }
+@media (hover: hover) {
+  .st-shot:hover img { scale: 1.045; }
+  .st-shot-more.ant-btn { opacity: 0; transition: opacity 180ms; }
+  .st-shot:is(:hover, :focus-within) .st-shot-more.ant-btn, .st-shot-more.ant-dropdown-open.ant-btn { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-scan::before { animation: none; transform: translateY(100%); }
+  .st-choice > p, .st-choice > i::after, .st-more > summary > svg { transition: none; }
+}

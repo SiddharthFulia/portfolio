@@ -1,12 +1,16 @@
 import { useState, useRef, useEffect } from 'react'
-import { CameraOutlined, CheckOutlined, CloseOutlined, SwapOutlined } from '@ant-design/icons'
+import { CameraOutlined, CloseOutlined, SwapOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
+import { Button } from './ui'
+import './camera.css'
+
 // Live camera → snapshot → data URL. Used by Image Studio so users can
 // shoot a photo directly instead of uploading one from disk.
 //
 // Props:
 //   onSnap(dataUrl, blob)  — fires when the user clicks "Use this"
-//   accentColor             — Tailwind hex for the snap button glow
+//   start, onClose          — opens the camera at once and says when it is put
+//                             away, for a caller with a button of its own
 //
 // Stream lifecycle:
 //   • Camera is requested only when the user clicks the open button —
@@ -15,18 +19,21 @@ import { notice } from '../lib/notice'
 //   • Closed on unmount, "Re-take", and "Use this" so the LED indicator
 //     turns off promptly.
 export default function CameraCapture({
-  onSnap, accentColor = '#22d3ee',
+  onSnap, start = false, onClose,
 }) {
   const [state, setState] = useState('idle')   // idle | streaming | preview
-  const [facing, setFacing] = useState('user')   // front or back camera, switched in the UI
+  const [facing, setFacing] = useState('user') // front or back camera, switched in the UI
   const [snap, setSnap] = useState('')
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
   const streamRef = useRef(null)
 
-  useEffect(() => () => {
-    streamRef.current?.getTracks().forEach(t => t.stop())
-  }, [])
+  const gone = useRef(false)
+  useEffect(() => {
+    gone.current = false
+    if (start) open()
+    return () => { gone.current = true; streamRef.current?.getTracks().forEach(t => t.stop()) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The <video> mounts only after the state flips to 'streaming' (and again on
   // Re-take), so the stream is attached here rather than in open().
@@ -47,10 +54,13 @@ export default function CameraCapture({
         video: { facingMode: which, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       })
+      if (gone.current) { stream.getTracks().forEach(t => t.stop()); return }
+      stopStream() // a second request may have been faster
       streamRef.current = stream
       setFacing(which); setState('streaming')
     } catch (e) {
       notice.error(`Could not access camera: ${e.message}`)
+      onClose?.()
     }
   }
 
@@ -76,6 +86,7 @@ export default function CameraCapture({
 
   const reset = () => {
     setSnap(''); setState('idle'); stopStream()
+    onClose?.()
   }
 
   const accept = () => {
@@ -87,28 +98,14 @@ export default function CameraCapture({
 
   if (state === 'streaming') {
     return (
-      <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-3">
-        <div className="relative aspect-video rounded-lg overflow-hidden bg-bg">
-          <video ref={attachVideo} autoPlay playsInline muted
-            className="w-full h-full object-cover"
-            style={{ transform: facing === 'user' ? 'scaleX(-1)' : 'none' }} />
-          <canvas ref={canvasRef} className="hidden" />
-          <button onClick={flip} data-theme="dark"
-            className="absolute top-2 right-2 w-9 h-9 flex items-center justify-center rounded-full bg-black/70 hover:bg-black/90 text-ink-2 hover:text-ink-1 transition-colors"
-            title={facing === 'user' ? 'Switch to rear camera' : 'Switch to front camera'}>
-            <SwapOutlined />
-          </button>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={takeShot}
-            className="max-sm:min-h-[44px] flex-1 flex items-center justify-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg text-black transition-colors"
-            style={{ background: accentColor }}>
-            <CameraOutlined /> Snap
-          </button>
-          <button onClick={reset}
-            className="max-sm:min-h-[44px] flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
-            <CloseOutlined /> Cancel
-          </button>
+      <div data-theme="dark" className="cam">
+        <video ref={attachVideo} autoPlay playsInline muted style={{ transform: facing === 'user' ? 'scaleX(-1)' : 'none' }} />
+        <canvas ref={canvasRef} className="hidden" />
+        <div className="cam-bar">
+          <Button variant="ghost" shape="circle" icon={<CloseOutlined />} title="Close the camera" aria-label="Close the camera" onClick={reset} />
+          <Button variant="subtle" shape="circle" className="cam-shutter" title="Take the photo" aria-label="Take the photo" onClick={takeShot}><i aria-hidden /></Button>
+          <Button variant="ghost" shape="circle" icon={<SwapOutlined />} title="Turn the camera around"
+            aria-label={facing === 'user' ? 'Switch to rear camera' : 'Switch to front camera'} onClick={flip} />
         </div>
       </div>
     )
@@ -116,30 +113,19 @@ export default function CameraCapture({
 
   if (state === 'preview' && snap) {
     return (
-      <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-3">
-        <img src={snap} alt="snapshot preview" className="w-full max-h-72 object-contain rounded-lg" />
-        <div className="flex items-center gap-2">
-          <button onClick={accept}
-            className="max-sm:min-h-[44px] flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-emerald-500/40 transition-colors">
-            <CheckOutlined /> Use this
-          </button>
-          <button onClick={() => open(facing)}
-            className="max-sm:min-h-[44px] flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
-            <CloseOutlined /> Re-take
-          </button>
+      <div data-theme="dark" className="cam">
+        <img src={snap} alt="Your photo" />
+        <div className="cam-bar">
+          <Button className="min-h-[48px] !px-5" onClick={() => open(facing)}>Again</Button>
+          <Button variant="primary" className="min-h-[48px] !px-6 font-semibold" onClick={accept}>Use this</Button>
         </div>
       </div>
     )
   }
 
-  // idle
-  return (
-    <button onClick={() => open()}
-      className="max-sm:min-h-[44px] flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-line-strong hover:border-ink-3/60 bg-surface-1/60 hover:bg-surface-1 text-ink-1 transition-colors">
-      <CameraOutlined style={{ color: accentColor }} />
-      Use camera
-    </button>
-  )
+  // idle, or the browser is still asking
+  if (start) return <p role="status" className="text-center text-lg font-semibold text-ink-1">Waiting for your camera</p>
+  return <Button className="min-h-[44px]" icon={<CameraOutlined />} onClick={() => open()}>Use camera</Button>
 }
 
 // Canvas transforms — exported so any caller (e.g. Image Studio) can
