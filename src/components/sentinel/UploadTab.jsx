@@ -210,7 +210,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
     <div className='space-y-4'>
       <div className='glass-surface rounded-card p-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
         <VideoCameraOutlined aria-hidden className='text-accent' />
-        <span className='text-sm font-mono text-ink-1 truncate max-w-full sm:max-w-[24rem]'>{file?.name}</span>
+        <span className='text-sm font-mono text-ink-1 truncate max-w-full sm:max-w-[24rem]' title={file?.name}>{file?.name}</span>
         <span className='text-[11px] font-mono text-ink-3 tabular-nums'>{fmtBytes(file?.size)}</span>
         {phase === 'done' && (
           <span className='text-[11px] font-mono text-ink-2 inline-flex items-center gap-1'>
