@@ -463,8 +463,8 @@ export default function Sudoku() {
         <div
           className="relative rounded-xl select-none"
           style={{
-            width: boardPx + 6,
-            height: boardPx + 6,
+            width: boardPx + 10, // 3 px of padding and 2 px of border on each side
+            height: boardPx + 10,
             padding: 3,
             background: 'linear-gradient(135deg, #14141c, #0a0a0e)',
             border: '2px solid rgba(255,255,255,0.15)',
