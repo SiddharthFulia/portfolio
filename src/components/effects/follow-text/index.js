@@ -151,7 +151,7 @@ export function followText(el) {
   }
   // React calls this just before the heading leaves the page.
   queueMicrotask(() => {
-    for (const head of heads.keys()) if (!head.isConnected) { heads.delete(head); seen.unobserve(head); sizes.unobserve(head); }
+    for (const [head, h] of heads) if (!head.isConnected) { close(h); heads.delete(head); seen.unobserve(head); sizes.unobserve(head); }
     if (!heads.size && stop) { stop(); seen.disconnect(); sizes.disconnect(); stop = seen = sizes = null; }
   });
 }

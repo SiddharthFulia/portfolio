@@ -1,5 +1,6 @@
 // The header as a slab of thick clear glass: what scrolls under it is bent at
-// the rim, and a light slides along that rim with the pointer and with the page. Looks in styles/glass.css, the bend in bend.js.
+// the rim, and a light slides along that rim with the pointer and with the page.
+// Looks in styles/glass.css, the bend in bend.js.
 //
 // Goes right before the bar, inside a box of the bar's size. It can't be inside
 // the bar: that has a name for page transitions, and nothing within such an
