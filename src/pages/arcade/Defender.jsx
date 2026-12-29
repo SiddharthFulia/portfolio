@@ -19,7 +19,9 @@
 // to the camera which tracks the player.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Bomb, Crosshair, Sparkles } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import TouchPad from '../../components/arcade/TouchPad'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -650,8 +652,8 @@ export default function Defender() {
 
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
-  const touchHold = (k, v) => {
-    keys.current[k] = v
+  const touchHold = (dir, v) => {
+    keys.current[{ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[dir]] = v
     if (v && status === 'ready') setStatus('playing')
   }
 
@@ -686,6 +688,16 @@ export default function Defender() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={(
+        <TouchPad
+          dirs={['left', 'right', 'up', 'down']} onDir={touchHold}
+          actions={[
+            { label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: fire },
+            { label: 'Bomb', icon: Bomb, tone: 'rare', onPress: smartBomb },
+            { label: 'Warp', icon: Sparkles, tone: 'rare', onPress: hyperspace },
+          ]}
+        />
+      )}
       controls={[
         { key: 'Arrows', label: 'Fly' },
         { key: 'Space',  label: 'Fire' },
@@ -699,15 +711,6 @@ export default function Defender() {
           className="max-w-full max-h-[70vh]"
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
-      </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
-        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowUp', true)}    onPointerUp={() => touchHold('ArrowUp', false)} onPointerLeave={() => touchHold('ArrowUp', false)} onPointerCancel={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowDown', true)}  onPointerUp={() => touchHold('ArrowDown', false)} onPointerLeave={() => touchHold('ArrowDown', false)} onPointerCancel={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
-        <button type="button" onPointerDown={fire}      className="h-12 col-span-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
-        <button type="button" onPointerDown={smartBomb} className="h-12 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 text-sm font-semibold active:bg-rose-500/30">BOMB</button>
-        <button type="button" onPointerDown={hyperspace} className="h-12 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-semibold active:bg-cyan-500/30">WARP</button>
       </div>
     </GameShell>
   )
