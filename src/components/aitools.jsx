@@ -104,7 +104,7 @@ export function FastImageGen() {
         <div className="rounded-2xl overflow-hidden border border-line-strong">
           <img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-bg" />
           <div className="flex items-center justify-between p-3 bg-surface-2/60">
-            <span className="text-ink-2 text-xs truncate max-w-[70%]">{prompt}</span>
+            <span className="text-ink-2 text-xs truncate max-w-[70%]" title={prompt}>{prompt}</span>
             <Button icon={<DownloadOutlined />} onClick={download} size="small">Download</Button>
           </div>
         </div>

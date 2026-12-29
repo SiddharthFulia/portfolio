@@ -577,7 +577,7 @@ function PlanView({ steps }) {
                   </div>
                 )}
               </div>
-              <div className="text-[11px] text-ink-2 font-mono truncate">{step.detail}</div>
+              <div className="text-[11px] text-ink-2 font-mono truncate" title={step.detail}>{step.detail}</div>
             </div>
           </div>
         </div>
