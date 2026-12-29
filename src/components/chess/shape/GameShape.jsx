@@ -4,6 +4,8 @@
 //
 //   game      — { mode, startFen, moves: uci[] }
 //   inPlace   — opens over the board on the page, starting as that same board
+//   fromStart — that board shows the start position, not the end of the game
+//   caption   — { name, note }: whose game this is, when it is not the visitor's
 //   onClose   — shown as a close button when given
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play, X } from 'lucide-react'
@@ -22,7 +24,7 @@ const moveName = (positions, ply) => {
   return `${Math.floor(n / 2) + 1}${n % 2 ? '…' : '.'} ${withGlyph(positions[ply].san)}`
 }
 
-export default function GameShape({ game, orientation = 'white', pieceSet, inPlace = false, autoPlay = false, onClose, className = '' }) {
+export default function GameShape({ game, orientation = 'white', pieceSet, inPlace = false, fromStart = false, caption, autoPlay = false, onClose, className = '' }) {
   const look = useBoardLook()
   const stageRef = useRef(null)
   const canvasRef = useRef(null)
@@ -52,7 +54,7 @@ export default function GameShape({ game, orientation = 'white', pieceSet, inPla
       shape = createShape({
         canvas: el, positions, pieceSet, white: orientation === 'white',
         look: BOARDS.find(b => b.id === look) || BOARDS[0],
-        fine: getTier() !== 'low', still: prefersStill(), overhead: inPlace,
+        fine: getTier() !== 'low', still: prefersStill(), overhead: inPlace, fromStart,
         onFrame: ({ ply: p, x, y, tilt }) => {
           if (p !== shown) { shown = p; setPly(p) }
           const tag = tagRef.current
@@ -76,7 +78,7 @@ export default function GameShape({ game, orientation = 'white', pieceSet, inPla
     } else if (autoPlay) start()
     return () => { clearTimeout(timer); ro.disconnect(); shape.dispose(); shapeRef.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [positions, pieceSet, look, orientation, inPlace])
+  }, [positions, pieceSet, look, orientation, inPlace, fromStart])
 
   // Drag to turn. Vertical swipes on a phone still scroll the page.
   const drag = useRef(null)
@@ -120,7 +122,7 @@ export default function GameShape({ game, orientation = 'white', pieceSet, inPla
     <div
       ref={stageRef}
       role="group"
-      aria-label="The shape of this game"
+      aria-label={caption ? `The shape of ${caption.name}` : 'The shape of this game'}
       className={`gb-stage relative isolate overflow-hidden ${className}`}
       data-open={open}
     >
@@ -143,6 +145,12 @@ export default function GameShape({ game, orientation = 'white', pieceSet, inPla
             {moveName(positions, ply)}
           </b>
         </span>
+      )}
+      {caption && (
+        <p className="gb-stage-ui pointer-events-none absolute left-4 top-3.5 right-16 leading-snug">
+          <b className="block text-[15px] font-semibold text-[#f3eefc]">{caption.name}</b>
+          <span className="text-[12.5px] text-[#cfc8df]">{caption.note}</span>
+        </p>
       )}
       <div className="gb-stage-ui absolute inset-x-0 bottom-0 flex items-center gap-2 px-3 pb-2 pt-10">
         <button type="button" onClick={toggle} disabled={broken}

@@ -193,7 +193,7 @@ async function pieceTexture(set, name) {
  * onFrame   — ({ ply, x, y }) after each drawn frame: the move on show and
  *             where the edge of its board is on screen, for the label
  */
-export function createShape({ canvas, positions, pieceSet, look, white = true, fine = true, still = false, overhead = false, onFrame, onEnd }) {
+export function createShape({ canvas, positions, pieceSet, look, white = true, fine = true, still = false, overhead = false, fromStart = false, onFrame, onEnd }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, fine ? 2 : 1.25))
   const scene = new Scene()
@@ -207,7 +207,10 @@ export function createShape({ canvas, positions, pieceSet, look, white = true, f
   const keep = (x) => { trash.push(x); return x }
 
   // Threads and their halo share one geometry and one clock.
-  const now = { value: height }
+  // Opened over a board, the first picture is the position on that board: the
+  // last one of a finished game, or the start position.
+  const home = overhead && fromStart ? 0 : height
+  const now = { value: home }
   const buf = { position: [], normal: [], color: [], idle: [], index: [] }
   const tint = new Color()
   for (const p of pieces) {
@@ -408,12 +411,13 @@ export function createShape({ canvas, positions, pieceSet, look, white = true, f
     /** Tip the board back until the threads below it come into view. */
     open(end) {
       const s0 = view.spin
+      if (still) now.value = height
       run(1500, p => { const e = 1 - (1 - p) ** 3; view.tilt = e; view.spin = lerp(s0, -0.62, e) }, end)
     },
     /** Back to the flat board. */
     close(end) {
       const t0 = view.tilt; const s0 = view.spin; const n0 = now.value
-      run(520, p => { const e = smooth(p); view.tilt = lerp(t0, 0, e); view.spin = lerp(s0, 0, e); now.value = lerp(n0, height, e) }, end)
+      run(520, p => { const e = smooth(p); view.tilt = lerp(t0, 0, e); view.spin = lerp(s0, 0, e); now.value = lerp(n0, home, e) }, end)
     },
     /** Sink to the start, then let the game grow again. */
     play(from = 0) {
