@@ -6,13 +6,17 @@
 // page's own code. The rest waits for the visitor's first scroll, however close
 // to the top the section is, so that nobody loads it just by landing here.
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { PLACE, isCalm } from './calm';
 
 const Spiral = lazy(() => import('./Spiral').catch(() => ({ default: () => null })));
-const returning = () => { try { return !!sessionStorage.getItem(PLACE); } catch { return false; } };
+// Back from a picture's page. Opening the site anew in the same tab is no return.
+try { if (performance.getEntriesByType('navigation')[0]?.type === 'navigate') sessionStorage.removeItem(PLACE); } catch { /* storage is off */ }
+const isReturn = (kind, key) => { try { return kind === 'POP' && JSON.parse(sessionStorage.getItem(PLACE))?.key === key; } catch { return false; } };
 
 export default function PhotoSpiral() {
-  const [wanted, setWanted] = useState(returning), [calm] = useState(isCalm);
+  const { key } = useLocation(), kind = useNavigationType();
+  const [wanted, setWanted] = useState(() => isReturn(kind, key)), [calm] = useState(isCalm);
   const room = useRef(null);
 
   useEffect(() => {
