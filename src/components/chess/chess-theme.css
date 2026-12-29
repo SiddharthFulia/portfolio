@@ -244,6 +244,14 @@
 
 .gb-menu { font-family: "Work Sans", sans-serif; }
 
+/* ── Interface around the board ────────────────────────────────────── */
+/* Clock: calm, then tight. The bar is scaled, so a tick costs no layout. */
+.gb-clock { position: relative; overflow: hidden; font-variant-numeric: tabular-nums; }
+.gb-clock > i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; transform-origin: 0 50%; background: currentColor; opacity: 0.75; }
+.gb-clock[data-low='true'] > b { animation: gb-beat 1s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; display: inline-block; }
+.gb-clock[data-low='last'] > b { animation-duration: 500ms; }
+@keyframes gb-beat { 0% { transform: scale(1); } 12% { transform: scale(1.13); } 45%, 100% { transform: scale(1); } }
+
 .gb-pop { animation: gb-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
 @keyframes gb-pop { from { transform: scale(0.2); opacity: 0; } }
 .gb-rise { animation: gb-rise 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
