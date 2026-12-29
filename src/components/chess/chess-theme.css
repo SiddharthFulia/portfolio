@@ -274,3 +274,8 @@
   .gb-pop, .gb-rise, .gb-shake { animation: none !important; }
   .gb-eye, .gb-mini > .gb-piece { transition: none !important; }
 }
+
+/* The flat drawing of a game: lines grow upwards once. */
+.gb-glyph { animation: gb-grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+@keyframes gb-grow { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .gb-glyph { animation: none; } }
