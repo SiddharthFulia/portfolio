@@ -29,7 +29,7 @@ import {
   Crazyhouse, Horde, RacingKings, defaultPosition,
 } from 'chessops/variant'
 import { parseFen, makeFen } from 'chessops/fen'
-import { parseUci, parseSquare } from 'chessops/util'
+import { makeSquare, parseUci, parseSquare } from 'chessops/util'
 import { chessgroundDests } from 'chessops/compat'
 import { makeSan } from 'chessops/san'
 
@@ -52,6 +52,7 @@ const MODE_TO_RULES = {
 const ROLE_TO_CHAR = {
   pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q', king: 'k',
 }
+const CHAR_TO_ROLE = Object.fromEntries(Object.entries(ROLE_TO_CHAR).map(([role, char]) => [char, role]))
 
 // Modes that are "standard chess shape" → Stockfish can play them. Stockfish
 // understands KoTH/3-Check moves (the win condition is enforced FE-side),
