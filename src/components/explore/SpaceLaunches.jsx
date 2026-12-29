@@ -4,12 +4,12 @@
 // /api/proxy/launches. The BE proxy is hard-locked to the `upcoming` endpoint
 // (see sid-be/services/nasa.js), so past launches are not reachable from here.
 //
-// The list loads itself 50 at a time while scrolling. Launch Library allows 15
-// calls an hour, so the server keeps the whole list and says how old it is. It
-// also keeps two small copies of each picture (`pictures`); where there is none,
-// or it does not come, the rocket is drawn.
+// The list loads itself 100 at a time while scrolling, and all of it for a search.
+// Launch Library allows 15 calls an hour, so the server keeps the whole list and
+// says how old it is. It also keeps two small copies of each picture (`pictures`);
+// where there is none, or it does not come, the rocket is drawn.
 
-import { useState, useMemo, useSyncExternalStore } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { Select } from 'antd'
 import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad } from '../ui'
 import { Roll } from '../redesign/motion'
@@ -200,6 +200,11 @@ const SpaceLaunches = () => {
   const [provider, setProvider] = useState(null)
   const feed = useAutoLoad({ key: 'upcoming', load: loadLaunches, gap: 0 })
   const launches = feed.items
+  const [whole, setWhole] = useState(false)
+
+  // Who searches or picks a company looks through all of them, also while the
+  // list itself is still below the screen.
+  useEffect(() => { if (whole && feed.status === 'idle') feed.next() }, [whole, feed])
 
   const providers = useMemo(() => {
     const names = new Set(launches.map(l => l.launch_service_provider?.name).filter(Boolean))
@@ -234,12 +239,12 @@ const SpaceLaunches = () => {
         <SectionHeader trailing={feed.total != null && (
           <div className="flex flex-wrap gap-x-5">
             <ListAge asOf={feed.meta?.asOf} />
-            <p className="text-body text-ink-2"><span className="font-semibold tabular-nums text-ink-1">{asked ? filtered.length : feed.total}</span> {asked ? `of the first ${launches.length}` : 'on the list'}</p>
+            <p className="text-body text-ink-2"><span className="font-semibold tabular-nums text-ink-1">{asked ? filtered.length : feed.total}</span> {asked ? `of ${launches.length < feed.total ? `the first ${launches.length}` : feed.total}` : 'on the list'}</p>
           </div>
         )}>Timetable</SectionHeader>
         <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_17rem]">
-          <SearchField value={search} onChange={setSearch} label="Search rocket, mission or company" placeholder="Rocket, mission or company" />
-          <Select placeholder="Any company" aria-label="Company" allowClear size="large" className="!h-14" value={provider} onChange={(v) => setProvider(v || null)} options={providers} showSearch optionFilterProp="label" />
+          <SearchField value={search} onChange={(q) => { setSearch(q); setWhole(true) }} label="Search rocket, mission or company" placeholder="Rocket, mission or company" />
+          <Select placeholder="Any company" aria-label="Company" allowClear size="large" className="!h-14" value={provider} onChange={(v) => setProvider(v || null)} onOpenChange={() => setWhole(true)} options={providers} showSearch optionFilterProp="label" />
         </div>
         <AutoLoad
           feed={feed} rows={filtered} how="row" className="-mx-3 grid gap-1 sm:-mx-4" first={5} unit={['launch', 'launches']}
