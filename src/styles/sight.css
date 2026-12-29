@@ -79,6 +79,30 @@
 .sight-filter > span { display: block; white-space: normal !important; margin-top: 8px; font-size: 13.5px; font-weight: 500; line-height: 1.15; }
 .sight-filter[aria-pressed="true"] > span { color: rgb(var(--ink-1-c)); font-weight: 600; }
 
+/* ── The drawn hand ────────────────────────────────────────────────── */
+.sight-finger { transform-box: fill-box; transform-origin: 50% 88%; transition: transform 220ms var(--ease-out), fill 220ms, stroke-opacity 220ms; }
+@media (prefers-reduced-motion: reduce) { .sight-finger { transition: none; } }
+
+/* ── Colours to draw with ──────────────────────────────────────────── */
+.sight-paint.sid-btn { width: 44px; height: 44px !important; min-width: 44px !important; padding: 0 !important; border-radius: 50% !important; }
+.sight-paint > span { display: block; width: 30px; height: 30px; border-radius: 50%; background: var(--paint); box-shadow: 0 0 0 1px var(--line-strong), inset 0 -5px 9px rgb(0 0 0 / 0.22), inset 0 3px 5px rgb(255 255 255 / 0.28); transition: scale 200ms var(--ease-out); }
+.sight-paint[aria-pressed="true"] > span { scale: 0.86; box-shadow: 0 0 0 3px rgb(var(--surface-1-c)), 0 0 0 6px var(--accent), inset 0 -5px 9px rgb(0 0 0 / 0.22), inset 0 3px 5px rgb(255 255 255 / 0.28); }
+
+/* ── A gesture and what it does ────────────────────────────────────── */
+.sight-pose.sid-btn { display: flex; width: 100%; height: auto !important; min-height: 64px; align-items: center; justify-content: flex-start; gap: 12px; padding: 8px 12px !important; border-radius: 16px !important; text-align: left; white-space: normal; background: rgb(var(--ink-1-c) / 0.045); }
+.sight-pose span { white-space: normal !important; }
+.sight-pose.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
+.sight-pose[data-on="true"].sid-btn { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* The laser page needs its height for the text on it. */
+@media (max-width: 640px) { .sight-stage:has(> iframe) { aspect-ratio: auto !important; min-height: 460px; } }
+
+/* ── A choice shown as the thing itself ────────────────────────────── */
+.sight-choice.sid-btn { display: block; width: 100%; height: auto !important; padding: 6px 4px 10px !important; border-radius: 18px !important; background: rgb(var(--ink-1-c) / 0.045); }
+.sight-choice.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
+.sight-choice[aria-pressed="true"].sid-btn { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sight-choice > span:last-child { display: block; font-size: 13.5px; font-weight: 500; }
+
 /* The refused or missing camera needs more room than a wide picture has on a phone. */
 @media (max-width: 640px) {
   .sight-stage:has([data-camera-screen]) { aspect-ratio: auto !important; min-height: 380px; }
