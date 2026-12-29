@@ -1,39 +1,74 @@
-/* ── Chessground board theming via design tokens ──────────────────────
- * Imported by ChessBoard.jsx AFTER chessground.base/brown.css so these
- * overrides win the cascade. Every colour derives from the site tokens
- * (tokens.css channels) through color-mix, so the board re-skins itself
- * the instant html[data-theme] flips — dark board on the dark theme,
- * paper board on the light theme. Presentation only: no move logic.
+/* ── The chess board ───────────────────────────────────────────────────
+ * Imported by ChessBoard.jsx AFTER chessground.base/brown.css so these rules
+ * win the cascade. Three parts: the board colours (one block per choice), the
+ * square states, and the two effect layers that sit inside .gb-frame:
  *
- * The 8×8 checker is a repeating-conic-gradient (one 2×2-square tile at
- * 25% size). The second stop lands on the tile's top-left square, which
- * must be a LIGHT square (a8 / h1), matching the stock brown SVG.
- */
+ *   .gb-under   between the squares and the pieces: trails, glows, tiles
+ *   .gb-over    above the pieces: arrows, bursts, the keyboard cursor
+ *
+ * Presentation only. Effects are started from boardFx.js and never touch the
+ * position, so input is never blocked.
+ * ──────────────────────────────────────────────────────────────────── */
+
+.gb-frame,
+.gb-mini {
+  --cg-light: #dcc39c;
+  --cg-dark: #91694a;
+  --gb-rim: #3a2a1f;
+}
+[data-board='slate'] {
+  --cg-light: #aeb9c1;
+  --cg-dark: #56707c;
+  --gb-rim: #22303a;
+}
+[data-board='green'] {
+  --cg-light: #e2e4c8;
+  --cg-dark: #6c8c56;
+  --gb-rim: #27361f;
+}
+[data-board='violet'] {
+  --cg-light: #c9c3e0;
+  --cg-dark: #746a9e;
+  --gb-rim: #2b2542;
+}
+
+.gb-frame {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  /* chessground rounds the board to whole pixels per square; so do we. */
+  width: round(down, 100%, 8px);
+  margin-inline: auto;
+  border-radius: 12px;
+  /* the variant's own hue, set inline by ChessBoard */
+  --hue: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gb-rim) 80%, rgb(var(--line-c)) 20%),
+    0 0 0 6px var(--gb-rim),
+    0 0 0 7px rgb(255 255 255 / 0.1),
+    0 30px 60px -28px rgb(0 0 0 / 0.75);
+}
+[data-theme='light'] .gb-frame {
+  box-shadow:
+    0 0 0 6px var(--gb-rim),
+    0 0 0 7px rgb(0 0 0 / 0.12),
+    0 26px 50px -26px rgb(40 26 12 / 0.55);
+}
+/* On a phone every pixel goes to the squares. */
+@media (max-width: 639px) {
+  .gb-frame { border-radius: 4px; box-shadow: 0 14px 34px -22px rgb(0 0 0 / 0.8); }
+  [data-theme='light'] .gb-frame { box-shadow: 0 14px 30px -22px rgb(40 26 12 / 0.6); }
+}
+.gb-frame:focus-visible { outline: 3px solid var(--accent); outline-offset: 9px; }
 
 .cg-wrap {
-  /* Square colours — mid-tones so both piece colours stay legible. */
-  --cg-light: color-mix(in srgb, rgb(var(--bg-c)) 62%, rgb(var(--ink-1-c)) 38%);
-  --cg-dark: color-mix(
-    in srgb,
-    color-mix(in srgb, rgb(var(--bg-c)) 86%, rgb(var(--ink-1-c)) 14%) 86%,
-    var(--cat-eng) 14%
-  );
-  border-radius: 10px;
+  border-radius: 6px;
   overflow: hidden;
-  box-shadow: 0 10px 40px -18px rgb(0 0 0 / 0.55);
 }
+@media (max-width: 639px) { .cg-wrap { border-radius: 4px; } }
 
-[data-theme='light'] .cg-wrap {
-  --cg-light: color-mix(in srgb, rgb(var(--bg-c)) 96%, rgb(var(--ink-1-c)) 4%);
-  --cg-dark: color-mix(
-    in srgb,
-    color-mix(in srgb, rgb(var(--bg-c)) 66%, rgb(var(--ink-1-c)) 34%) 78%,
-    var(--cat-eng) 22%
-  );
-  box-shadow: 0 10px 32px -18px rgb(var(--line-c) / 0.4);
-}
-
-.cg-wrap cg-board {
+.cg-wrap cg-board,
+.gb-mini {
   background-color: var(--cg-light);
   background-image: repeating-conic-gradient(
     var(--cg-dark) 0% 25%,
@@ -41,84 +76,72 @@
   );
   background-size: 25% 25%;
 }
+/* A little lamp light from the top left, so the board is not flat paint. */
+.cg-wrap cg-board::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 18% 0%, rgb(255 255 255 / 0.17), transparent 55%, rgb(0 0 0 / 0.16));
+}
 
-/* ── Square states — accent for last move, cyan (--cat-eng) for the
- * interactive layer, rose for check. ───────────────────────────────── */
+/* Pieces stand on the board: one soft contact shadow, baked into their layer. */
+.cg-wrap piece { filter: drop-shadow(0 2px 1.5px rgb(0 0 0 / 0.32)); }
+.cg-wrap piece.anim,
+.cg-wrap piece.dragging { filter: drop-shadow(0 9px 7px rgb(0 0 0 / 0.42)); }
+.cg-wrap piece.ghost { filter: none; }
+/* A taken piece stays solid until the attacker lands; boardFx knocks it off. */
+.cg-wrap piece.fading { opacity: 1; }
+
+/* ── Square states ─────────────────────────────────────────────────── */
 .cg-wrap cg-board square.last-move {
-  background-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  background-color: color-mix(in srgb, #f6b23c 46%, transparent);
 }
 .cg-wrap cg-board square.selected {
-  background-color: color-mix(in srgb, var(--cat-eng) 42%, transparent);
+  background-color: color-mix(in srgb, #1fb6a6 58%, transparent);
 }
 .cg-wrap cg-board square.move-dest {
-  background: radial-gradient(
-    color-mix(in srgb, var(--cat-eng) 55%, transparent) 22%,
-    transparent 24%
-  );
+  background: radial-gradient(rgb(12 60 52 / 0.62) 19%, transparent 21%);
 }
 .cg-wrap cg-board square.move-dest:hover {
-  background: color-mix(in srgb, var(--cat-eng) 28%, transparent);
+  background: rgb(31 182 166 / 0.45);
 }
 .cg-wrap cg-board square.oc.move-dest {
-  background: radial-gradient(
-    transparent 0%,
-    transparent 79%,
-    color-mix(in srgb, var(--cat-eng) 34%, transparent) 80%
-  );
+  background: radial-gradient(transparent 0%, transparent 78%, rgb(12 60 52 / 0.55) 80%);
 }
+.cg-wrap cg-board square.oc.move-dest:hover { background: rgb(31 182 166 / 0.45); }
 .cg-wrap cg-board square.premove-dest {
-  background: radial-gradient(
-    color-mix(in srgb, var(--fuchsia) 45%, transparent) 22%,
-    transparent 24%
-  );
+  background: radial-gradient(rgb(122 32 140 / 0.5) 19%, transparent 21%);
 }
 .cg-wrap cg-board square.premove-dest:hover,
 .cg-wrap cg-board square.current-premove {
-  background: color-mix(in srgb, var(--fuchsia) 26%, transparent);
+  background: rgb(190 70 212 / 0.42);
 }
 .cg-wrap cg-board square.oc.premove-dest {
-  background: radial-gradient(
-    transparent 0%,
-    transparent 79%,
-    color-mix(in srgb, var(--fuchsia) 28%, transparent) 80%
-  );
+  background: radial-gradient(transparent 0%, transparent 78%, rgb(122 32 140 / 0.45) 80%);
 }
 .cg-wrap cg-board square.check {
   background: radial-gradient(
     ellipse at center,
-    color-mix(in srgb, var(--rose) 90%, transparent) 0%,
-    color-mix(in srgb, var(--rose) 70%, transparent) 25%,
-    transparent 89%
+    rgb(244 63 94 / 0.95) 0%,
+    rgb(244 63 94 / 0.72) 32%,
+    transparent 88%
   );
+  animation: gb-check 620ms ease-out 3;
 }
+@keyframes gb-check { 0% { opacity: 0.25; } 35% { opacity: 1; } 70% { opacity: 0.7; } 100% { opacity: 1; } }
 
-/* ── Coordinates — the stock sheet alternates white/charcoal; re-pin both
- * groups to token inks that hold contrast on our square mid-tones. The
- * selector lists mirror chessground.brown.css so specificity matches. */
+/* ── Coordinates: always the colour of the other square. ───────────── */
+.cg-wrap coords { opacity: 1; font-family: var(--font-sans); font-size: 10px; font-weight: 700; }
+.cg-wrap coords.files { text-transform: none; }
 .orientation-white .ranks :nth-child(odd),
-.orientation-white .files :nth-child(even),
-.orientation-black .ranks :nth-child(even),
-.orientation-black .files :nth-child(odd),
-coords.squares:nth-of-type(odd) :nth-child(even),
-coords.squares:nth-of-type(even) :nth-child(odd) {
-  color: rgb(var(--ink-1-c) / 0.75);
-}
-.orientation-white .ranks :nth-child(even),
 .orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(even) { color: var(--cg-light); }
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(even),
 .orientation-black .ranks :nth-child(odd),
-.orientation-black .files :nth-child(even),
-coords.squares:nth-of-type(odd) :nth-child(odd),
-coords.squares:nth-of-type(even) :nth-child(even) {
-  color: rgb(var(--ink-1-c) / 0.5);
-}
-
-/* Reduced motion — freeze chessground's piece glide; the drop is still
- * perfectly legible without the tween. */
-@media (prefers-reduced-motion: reduce) {
-  .cg-wrap piece {
-    transition: none !important;
-  }
-}
+.orientation-black .files :nth-child(odd) { color: color-mix(in srgb, var(--cg-dark) 72%, #000); }
 
 /* ── Effect layers ─────────────────────────────────────────────────── */
 .gb-layer {
@@ -166,6 +189,43 @@ coords.squares:nth-of-type(even) :nth-child(even) {
   background-size: cover;
   background-repeat: no-repeat;
 }
+
+/* The engine's eye: glides to the square it is reading. */
+.gb-eye {
+  left: 0; top: 0; width: 12.5%; height: 12.5%;
+  opacity: 0;
+  background: radial-gradient(circle, rgb(34 211 238 / 0.75) 0%, rgb(34 211 238 / 0.25) 45%, transparent 70%);
+  transition: transform 190ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms linear;
+}
+.gb-eye[data-on='true'] { opacity: 1; }
+
+/* Squares a variant cares about. */
+.gb-tile { width: 12.5%; height: 12.5%; }
+.gb-tile.hill {
+  background:
+    radial-gradient(circle, rgb(255 214 102 / 0.62), rgb(255 190 60 / 0.16) 72%);
+  box-shadow: inset 0 0 0 2px rgb(255 214 102 / 0.55);
+  animation: gb-hill 1.7s ease-in-out 2;
+}
+.gb-tile.finish {
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.62) 0% 25%, rgb(10 10 14 / 0.62) 0% 50%) 0 0 / 25% 50%;
+  opacity: 0.55;
+  height: 3%;
+}
+.gb-tile.forced {
+  box-shadow: inset 0 0 0 3px rgb(45 212 191 / 0.95);
+  border-radius: 6px;
+  animation: gb-hill 900ms ease-in-out 2;
+}
+@keyframes gb-hill { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.gb-cursor {
+  left: 0; top: 0; width: 12.5%; height: 12.5%;
+  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px rgb(0 0 0 / 0.65);
+  border-radius: 4px;
+  opacity: 0;
+}
+.gb-frame:focus-visible .gb-cursor { opacity: 1; }
 
 /* Arrows draw themselves: the shaft stretches while the head rides its tip. */
 .gb-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
