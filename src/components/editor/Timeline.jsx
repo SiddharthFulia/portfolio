@@ -154,7 +154,7 @@ export default function Timeline({ phone, touch }) {
   const fit = useCallback(() => {
     const el = scroller.current;
     const sec = docLength(store.get().doc);
-    if (!sec) return;
+    if (!sec || !el) return;
     anchor.current = { t: 0, x: originRef.current };
     store.setZoom(clamp((el.clientWidth - (phone ? 90 : HEAD + 60)) / sec, 2, 200));
   }, [phone, store]);
