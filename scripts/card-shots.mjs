@@ -218,7 +218,7 @@ export const SHOTS = Object.fromEntries([
   }),
   mod('explore/countries', {
     view: [800, 450], stage: '[role=dialog] .flag-sea', root: 'body',
-    before: async (s) => { await s.fill('main input[type=search], main form input', 'South Africa', 0); await s.page.waitForTimeout(1500); await s.page.locator('main .glass-card[type=button]').first().click(); await s.page.waitForTimeout(2500) },
+    before: async (s) => { await s.fill('main input[type=search], main form input', 'India', 0); await s.page.waitForTimeout(1500); await s.page.locator('main .glass-card[type=button]').first().click(); await s.page.waitForTimeout(2500) },
   }),
   mod('explore/quotes', {
     view: [800, 450], stage: 'section[aria-label="One quote"]', css: '[data-shot] > div { min-height: 100% !important } [data-shot] figure + div { display: none !important }',
