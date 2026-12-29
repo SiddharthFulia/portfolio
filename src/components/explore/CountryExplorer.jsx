@@ -139,7 +139,8 @@ function World({ country, countries, shapes, onFlag, byCode, onPick, onAny }) {
 const SORTS = [{ value: 'name', label: 'From A to Z' }, { value: 'population', label: 'Most people first' }, { value: 'area', label: 'Largest first' }]
 const anyOf = (list) => list[Math.floor(Math.random() * list.length)]
 
-const starts = (country, q) => Number(country.name.toLowerCase().startsWith(q))
+// How well a name fits a search: all of it, its beginning, or some part of the country.
+const fit = (country, q) => { const name = country.name.toLowerCase(); return name === q ? 2 : Number(name.startsWith(q)) }
 
 const CountryExplorer = () => {
   const feed = useAutoLoad({ key: 'world', load: loadCountries, id: (c) => c.code })
@@ -162,8 +163,8 @@ const CountryExplorer = () => {
     const q = search.trim().toLowerCase()
     return countries
       .filter((c) => (region === 'All' || c.region === region) && (!q || [c.name, c.official, c.capital].some((s) => s.toLowerCase().includes(q))))
-      // What starts with the search comes first: "India" before "British Indian Ocean Territory".
-      .sort((a, b) => (q && starts(b, q) - starts(a, q)) || (sortBy === 'name' ? a.name.localeCompare(b.name) : b[sortBy] - a[sortBy]))
+      // "India" comes before "British Indian Ocean Territory", and "Niger" before "Nigeria".
+      .sort((a, b) => (q && fit(b, q) - fit(a, q)) || (sortBy === 'name' ? a.name.localeCompare(b.name) : b[sortBy] - a[sortBy]))
   }, [countries, search, region, sortBy])
   const shown = useReveal(filtered, { key: `${search}|${region}|${sortBy}`, step: 60, from: feed })
   const noteOf = sortBy === 'population' ? peopleOf : sortBy === 'area' ? areaOf : (c) => c.capital
@@ -199,7 +200,7 @@ const CountryExplorer = () => {
       </AutoLoad>
 
       {open && (
-        <Dialog label={open.name} onClose={() => setOpen(null)} picture={<CountryStage key={open.code} country={open} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={(c) => { setLit(null); setOpen(c) }} className="h-[19rem] w-full sm:h-[25rem] lg:h-full" />}>
+        <Dialog label={open.name} onClose={() => setOpen(null)} picture={<CountryStage key={open.code} window country={open} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={(c) => { setLit(null); setOpen(c) }} className="h-[19rem] w-full sm:h-[25rem] lg:h-full" />}>
           <div><h2 className={dialogTitle}>{open.name}</h2><Official country={open} /></div>
           <About country={open} byCode={byCode} lit={lit} onLit={setLit} onPick={(c) => { setLit(null); setOpen(c) }} />
         </Dialog>
