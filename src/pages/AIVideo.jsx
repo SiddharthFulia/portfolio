@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Input, Button, Select, Switch, Tabs, Modal, Upload, Alert } from 'antd'
+import { Input, Button, Select, Switch, Tabs, Modal, Upload } from 'antd'
 
 import { notice } from '../lib/notice'
 import { pollBeside, sseSupported, watchJob, watchJobEvents } from '../lib/jobWatcher'
@@ -10,7 +10,7 @@ const Cinema = lazy(() => import('./Cinema'))
 import {
   VideoCameraOutlined, ThunderboltOutlined, CopyOutlined, CheckOutlined,
   DownloadOutlined, ReloadOutlined, LinkOutlined, InfoCircleOutlined, AppstoreOutlined,
-  PlayCircleOutlined, LeftOutlined, RightOutlined, ExpandAltOutlined, PauseOutlined,
+  PlayCircleOutlined, ExpandAltOutlined, PauseOutlined,
   CaretRightOutlined, BulbOutlined, CustomerServiceOutlined, BookOutlined, ToolOutlined,
   FullscreenOutlined, GlobalOutlined, LockOutlined, PictureOutlined,
 } from '@ant-design/icons'
@@ -25,15 +25,16 @@ import PromptHelper from '../components/PromptHelper'
 import useQueryState from '../hooks/useQueryState'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import { workerForProvider } from '../lib/workerStatus'
-import { WorkerPulse, WorkerPanel, WorkerWait } from '../components/ui'
+import { AutoLoad, Bone, WorkerPulse, WorkerPanel, WorkerWait, useAutoLoad } from '../components/ui'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
 import { ThinkingOrb } from 'thinking-orbs'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
+import { bulk } from '../lib/bulk'
 import { TOUCH } from '../components/aiVideo/touch'
-import { Arrive, Fill, Result, Roll } from '../components/redesign/motion'
+import { Fill, Result, Roll } from '../components/redesign/motion'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -1503,26 +1504,38 @@ const timeAgo = (date) => {
   return `${Math.floor(sec / 86400)}d ago`
 }
 
+const isLiveJob = (j) => j.status === 'queued' || j.status === 'processing'
+const jobKey = (j) => `${j.src}-${j.videoId}`
+
 const JobsTab = ({ refreshKey }) => {
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [page, setPage] = useState(1)
-  const [data, setData] = useState({ items: [], total: 0, pages: 1, counts: { queued: 0, processing: 0, completed: 0, failed: 0 } })
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
-  const [internalReload, setInternalReload] = useState(0)
+  const [statusFilter, setStatusFilter] = useQueryState('jobStatus', 'all', { allowed: ['all', 'queued', 'processing', 'completed', 'failed'] })
   // Multi-select state for bulk delete. Set of videoIds; reset on
-  // filter / page / refresh change so the user doesn't accidentally
-  // delete from a different page.
+  // filter / refresh change.
   const [selected, setSelected] = useState(new Set())
   const [bulkActing, setBulkActing] = useState(false)
   // Consecutive list-refresh failures — one friendly message at 5 instead
   // of failing silently forever; resets on the next successful refresh.
   const listFailsRef = useRef(0)
-  const fetchSeqRef = useRef(0)
+  const feed = useAutoLoad({
+    key: statusFilter, id: jobKey, size: 24, live: isLiveJob, again: refreshKey, remember: 'video jobs',
+    load: async ({ page, limit }) => {
+      const { data, error } = await listJobs({ status: statusFilter, page, limit })
+      listFailsRef.current = error ? listFailsRef.current + 1 : 0
+      if (listFailsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
+      return error ? { error } : { items: data.items, total: data.total, meta: data.counts }
+    },
+  })
+  const { items, meta: counts, refresh } = feed
 
-  // Clear multi-select when the visible page changes so the user
-  // can't accidentally delete a row they're no longer looking at.
-  useEffect(() => { setSelected(new Set()) }, [statusFilter, page, refreshKey, internalReload])
+  useEffect(() => { setSelected(new Set()) }, [statusFilter, refreshKey])
+
+  // The rows are gone from the server: from the list and the selection too.
+  const forget = (vids) => {
+    const gone = new Set(vids)
+    feed.remove(items.filter(j => gone.has(j.videoId)).map(jobKey))
+    setSelected(prev => new Set([...prev].filter(v => !gone.has(v))))
+    refresh() // for the counts on the filters
+  }
 
   const toggleSelect = (vid) => {
     setSelected(prev => {
@@ -1531,13 +1544,11 @@ const JobsTab = ({ refreshKey }) => {
       return next
     })
   }
-  const selectAllOnPage = () => {
-    if (selected.size === data.items.length && data.items.length > 0) setSelected(new Set())
-    else setSelected(new Set(data.items.map(j => j.videoId)))
-  }
+  const allSelected = items.length > 0 && selected.size === items.length
+  const selectAll = () => setSelected(new Set(allSelected ? [] : items.map(j => j.videoId)))
   const onBulkDelete = () => {
     if (selected.size === 0) return
-    const ids = Array.from(selected).slice(0, 100)
+    const ids = Array.from(selected)
     Modal.confirm({
       title: `Delete ${ids.length} job${ids.length === 1 ? '' : 's'}?`,
       content: (
@@ -1551,70 +1562,39 @@ const JobsTab = ({ refreshKey }) => {
       centered: true,
       onOk: async () => {
         setBulkActing(true)
-        const { data: resp, error } = await videoBulkAction('delete', ids)
+        const { data: resp, error, done } = await bulk(videoBulkAction, 'delete', ids)
         setBulkActing(false)
+        forget(done)
         if (error) { notice.error(`Bulk delete failed: ${error}`); return }
         notice.success(`${resp?.affected ?? ids.length} job(s) deleted`)
-        setSelected(new Set())
-        setInternalReload(n => n + 1)
       },
     })
   }
 
-  // Fetch on mount + on dependency change. Auto-refresh ONLY if there are
-  // active (queued/processing) jobs visible — otherwise idle. When SSE is
-  // available we also subscribe to each visible active job's event stream
-  // and refetch (debounced) on every event — the fast interval relaxes
-  // from 4s → 20s and stays only as a safety net.
-  const fetchPage = async () => {
-    const seq = ++fetchSeqRef.current
-    const { data: result, error: err } = await listJobs({ status: statusFilter, page, limit: 24 })
-    if (seq !== fetchSeqRef.current) return   // a newer request (or another filter) took over
-    if (err) {
-      listFailsRef.current += 1
-      if (listFailsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
-    } else {
-      listFailsRef.current = 0
-    }
-    setLoadError(err || '')
-    if (result) {
-      setData(result)
-      // the last row of the last page was deleted
-      if (!result.items.length && page > 1) setPage(Math.max(1, Math.min(page - 1, result.pages || 1)))
-    }
-    setLoading(false)
-  }
-
+  // Auto-refresh ONLY if there are active (queued/processing) jobs — otherwise
+  // idle. When SSE is available we also subscribe to each loaded active job's
+  // event stream and refresh (debounced) on every event — the fast interval
+  // relaxes from 4s → 20s and stays only as a safety net.
+  const hasActive = (counts?.queued || 0) + (counts?.processing || 0) > 0
+  const liveIds = items.filter(isLiveJob).map(j => j.videoId || j.jobId).join(' ')
   useEffect(() => {
-    setLoading(prev => (data.items.length === 0 ? true : prev))
-    fetchPage()
-    return () => { fetchSeqRef.current += 1 }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, page, refreshKey, internalReload])
-
-  useEffect(() => {
-    // Tick if active work is in flight
-    const hasActive = (data.counts?.queued || 0) + (data.counts?.processing || 0) > 0
     if (!hasActive) return undefined
+    const load = () => refresh({ quiet: true })
     let pingId = null
     const ping = () => {
       if (pingId) clearTimeout(pingId)
-      pingId = setTimeout(fetchPage, 300)
+      pingId = setTimeout(load, 300)
     }
-    const subs = sseSupported()
-      ? (data.items || [])
-          .filter(j => j.status === 'queued' || j.status === 'processing')
-          .map(j => watchJobEvents(j.videoId || j.jobId, ping))
-          .filter(Boolean)
+    const subs = sseSupported() && liveIds
+      ? liveIds.split(' ').map(id => watchJobEvents(id, ping)).filter(Boolean)
       : []
-    const stopPoll = pollBeside(subs, fetchPage, 4000, 20000)
+    const stopPoll = pollBeside(subs, load, 4000, 20000)
     return () => {
       stopPoll()
       if (pingId) clearTimeout(pingId)
       subs.forEach(stop => stop())
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, page, refreshKey, internalReload, data.counts?.queued, data.counts?.processing])
+  }, [hasActive, liveIds, refresh])
 
   // Per-row delete. The BE endpoint (`DELETE /api/ai-video/:videoId`)
   // already handles BOTH inflight jobs AND completed videos — the
@@ -1639,17 +1619,17 @@ const JobsTab = ({ refreshKey }) => {
         const { error } = await deleteVideo(job.videoId)
         if (error) { notice.error(`Delete failed: ${error}`); return }
         notice.success(isLive ? 'Job cancelled' : 'Deleted')
-        setInternalReload(n => n + 1)
+        forget([job.videoId])
       },
     })
   }
 
   const filters = [
-    { v: 'all',        label: 'All',        n: data.counts ? (data.counts.queued + data.counts.processing + data.counts.completed + data.counts.failed) : null },
-    { v: 'queued',     label: 'Queued',     n: data.counts?.queued },
-    { v: 'processing', label: 'Processing', n: data.counts?.processing },
-    { v: 'completed',  label: 'Completed',  n: data.counts?.completed },
-    { v: 'failed',     label: 'Failed',     n: data.counts?.failed },
+    { v: 'all',        label: 'All',        n: counts ? (counts.queued + counts.processing + counts.completed + counts.failed) : null },
+    { v: 'queued',     label: 'Queued',     n: counts?.queued },
+    { v: 'processing', label: 'Processing', n: counts?.processing },
+    { v: 'completed',  label: 'Completed',  n: counts?.completed },
+    { v: 'failed',     label: 'Failed',     n: counts?.failed },
   ]
 
   return (
@@ -1660,7 +1640,7 @@ const JobsTab = ({ refreshKey }) => {
           const active = statusFilter === f.v
           const meta = JOB_STATUS_META[f.v]
           return (
-            <button key={f.v} type="button" aria-pressed={active} onClick={() => { setStatusFilter(f.v); setPage(1) }}
+            <button key={f.v} type="button" aria-pressed={active} onClick={() => setStatusFilter(f.v)}
               className={`flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                 active
                   ? meta ? meta.chip : 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
@@ -1675,16 +1655,16 @@ const JobsTab = ({ refreshKey }) => {
 
       {/* Multi-select action bar — only when there's at least one
           selected, so the bar doesn't clutter the page on a fresh
-          load. "Select all on page" + bulk delete chip. */}
-      {!loading && data.items.length > 0 && (
+          load. "Select all" + bulk delete chip. */}
+      {items.length > 0 && (
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={selectAllOnPage}
+            <button onClick={selectAll}
               className="min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1 rounded-lg border border-line hover:border-line-strong text-ink-2 inline-flex items-center gap-1">
-              {selected.size === data.items.length && data.items.length > 0 ? '☐ Clear selection' : '☑ Select all on page'}
+              {allSelected ? '☐ Clear selection' : '☑ Select all'}
             </button>
             <span className="text-[10px] font-mono text-ink-3">
-              {selected.size} selected · {data.items.length} on this page
+              {selected.size} selected · {items.length} loaded
             </span>
           </div>
           {selected.size > 0 && (
@@ -1697,70 +1677,49 @@ const JobsTab = ({ refreshKey }) => {
       )}
 
       {/* Cards grid */}
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1,2,3,4,5,6].map(i => (
-            <div key={i} className="aspect-[4/3] rounded-2xl bg-surface-1/40 motion-safe:animate-pulse" />
-          ))}
-        </div>
-      ) : loadError && data.items.length === 0 ? (
-        <EmptyState icon={<VideoCameraOutlined />} title="Couldn't load the jobs" hint={loadError}
-          action={<Button size="large" onClick={() => { setLoading(true); setInternalReload(n => n + 1) }}>Try again</Button>} />
-      ) : data.items.length === 0 ? (
-        <EmptyState
-          icon={<VideoCameraOutlined />}
-          title={statusFilter === 'all' ? 'No jobs yet' : `No ${statusFilter} jobs yet`}
-          hint="Start one in the Generate tab. Every job shows up here with live status."
-          example={statusFilter === 'all' ? 'Try: "a slow dolly through a neon market at dusk"' : undefined}
-        />
-      ) : (
-        <Arrive watch={data.items.map(j => j.videoId).join()}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {data.items.map(j => (
-            <JobCard key={`${j.src}-${j.videoId}-${j.ts}`} job={j}
+      <AutoLoad
+        feed={feed} unit={['job', 'jobs']} first={6} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        skeleton={<><Bone className="aspect-video w-full !rounded-none" /><div className="space-y-2 p-3"><Bone className="h-3 w-1/3" /><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div></>}
+        empty={
+          <EmptyState
+            icon={<VideoCameraOutlined />}
+            title={statusFilter === 'all' ? 'No jobs yet' : `No ${statusFilter} jobs yet`}
+            hint="Start one in the Generate tab. Every job shows up here with live status."
+            example={statusFilter === 'all' ? 'Try: "a slow dolly through a neon market at dusk"' : undefined}
+          />
+        }
+      >
+          {items.map(j => (
+            <JobCard key={jobKey(j)} job={j}
               onDelete={requestDelete}
               checked={selected.has(j.videoId)}
               selecting={selected.size > 0}
               onToggleSelect={() => toggleSelect(j.videoId)} />
           ))}
-        </div>
-        </Arrive>
-      )}
-
-      {/* Pagination */}
-      {data.pages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-2">
-          <button type="button" aria-label="Previous page" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
-            <LeftOutlined />
-          </button>
-          <span className="text-xs text-ink-3 font-mono">{page} / {data.pages}</span>
-          <button type="button" aria-label="Next page" onClick={() => setPage(p => Math.min(data.pages, p + 1))} disabled={page >= data.pages}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
-            <RightOutlined />
-          </button>
-        </div>
-      )}
+      </AutoLoad>
     </div>
   )
 }
 
 const LibraryTab = ({ refreshKey }) => {
-  const [filter, setFilter] = useState('all')
-  const [page, setPage] = useState(1)
-  const [data, setData] = useState({ items: [], total: 0, pages: 1, page: 1 })
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const [filter, setFilter] = useQueryState('lane', 'all', { allowed: ['all', 'zsky', 'optimized', 'local', 'worker'] })
   const [selected, setSelected] = useState(null)
-  const [internalReload, setInternalReload] = useState(0)
+  const feed = useAutoLoad({
+    key: filter, id: (v) => v.videoId, size: 24, again: refreshKey, remember: 'video library',
+    load: async ({ page, limit }) => {
+      const { data, error } = await listVideos({ page, limit, ...(filter !== 'all' && { provider: filter }) })
+      return error ? { error } : { items: data.items, total: data.total }
+    },
+  })
+  const { items, total } = feed
   // Multi-select state
   const [selectMode, setSelectMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [bulkDeleting, setBulkDeleting] = useState(false)
 
-  // Reset selection when leaving select mode or paging
+  // Reset selection when leaving select mode or changing the filter
   useEffect(() => { if (!selectMode) setSelectedIds(new Set()) }, [selectMode])
-  useEffect(() => { setSelectedIds(new Set()) }, [page, filter, refreshKey])
+  useEffect(() => { setSelectedIds(new Set()) }, [filter, refreshKey])
 
   const toggleSelect = (id) => {
     setSelectedIds(prev => {
@@ -1771,13 +1730,7 @@ const LibraryTab = ({ refreshKey }) => {
     })
   }
 
-  const selectAllOnPage = () => {
-    setSelectedIds(prev => {
-      const next = new Set(prev)
-      data.items.forEach(it => next.add(it.videoId))
-      return next
-    })
-  }
+  const selectAll = () => setSelectedIds(new Set(items.map(it => it.videoId)))
 
   const clearSelection = () => setSelectedIds(new Set())
 
@@ -1797,34 +1750,16 @@ const LibraryTab = ({ refreshKey }) => {
       centered: true,
       onOk: async () => {
         setBulkDeleting(true)
-        const { data: resp, error } = await videoBulkAction('delete', ids)
+        const { data: resp, error, done } = await bulk(videoBulkAction, 'delete', ids)
         setBulkDeleting(false)
+        feed.remove(done)
         if (error) { notice.error(`Delete failed: ${error}`); return }
         notice.success(`${resp?.affected ?? ids.length} video(s) deleted`)
         setSelectedIds(new Set())
         setSelectMode(false)
-        setInternalReload(n => n + 1)
       },
     })
   }
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(prev => (data.items.length === 0 ? true : prev))
-    const opts = { page, limit: 12 }
-    if (filter !== 'all') opts.provider = filter
-    listVideos(opts).then(({ data: next, error: err }) => {
-      if (cancelled) return
-      setLoadError(err || '')
-      if (!err) {
-        setData(next)
-        // the last row of the last page was deleted
-        if (!next.items.length && page > 1) setPage(Math.max(1, Math.min(page - 1, next.pages)))
-      }
-      setLoading(false)
-    })
-    return () => { cancelled = true }
-  }, [filter, page, refreshKey, internalReload])
 
   const askDelete = (video) => {
     Modal.confirm({
@@ -1846,7 +1781,7 @@ const LibraryTab = ({ refreshKey }) => {
           return
         }
         if (selected?.videoId === video.videoId) setSelected(null)
-        setInternalReload(n => n + 1)
+        feed.remove(video.videoId)
       },
     })
   }
@@ -1862,14 +1797,14 @@ const LibraryTab = ({ refreshKey }) => {
     { v: 'worker',    label: 'GPU Worker' },
   ]
 
-  const allOnPageSelected = data.items.length > 0 && data.items.every(it => selectedIds.has(it.videoId))
+  const allSelected = items.length > 0 && items.every(it => selectedIds.has(it.videoId))
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div data-mo-tabs className="flex items-center gap-2 flex-wrap">
           {filters.map(f => (
-            <button key={f.v} type="button" aria-pressed={filter === f.v} onClick={() => { setFilter(f.v); setPage(1) }}
+            <button key={f.v} type="button" aria-pressed={filter === f.v} onClick={() => setFilter(f.v)}
               className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg transition-colors ${
                 filter === f.v ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40'
                                 : 'bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 border border-transparent'
@@ -1882,9 +1817,9 @@ const LibraryTab = ({ refreshKey }) => {
           {!selectMode ? (
             <>
               <span className="text-[11px] text-ink-3">
-                {data.total > 0 ? `${data.total} video${data.total === 1 ? '' : 's'}` : ''}
+                {total > 0 ? `${total} video${total === 1 ? '' : 's'}` : ''}
               </span>
-              {data.items.length > 0 && (
+              {items.length > 0 && (
                 <Button size="small" onClick={() => setSelectMode(true)}>Select</Button>
               )}
             </>
@@ -1893,8 +1828,8 @@ const LibraryTab = ({ refreshKey }) => {
               <span className="text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                 {selectedIds.size} selected
               </span>
-              <Button size="small" onClick={allOnPageSelected ? clearSelection : selectAllOnPage}>
-                {allOnPageSelected ? 'Clear' : 'Select all on page'}
+              <Button size="small" onClick={allSelected ? clearSelection : selectAll}>
+                {allSelected ? 'Clear' : 'Select all'}
               </Button>
               <Button size="small" danger
                 disabled={selectedIds.size === 0}
@@ -1911,39 +1846,19 @@ const LibraryTab = ({ refreshKey }) => {
         </div>
       </div>
 
-      {loading && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {[...Array(8)].map((_, i) => (
-            <div key={i} className="rounded-xl overflow-hidden border border-line">
-              <div className="aspect-[9/16] bg-surface-2/60 motion-safe:animate-pulse" />
-              <div className="p-2.5 space-y-1.5 bg-surface-1/40">
-                <div className="h-3 w-full rounded bg-[color:var(--luxe-surface-hi)] motion-safe:animate-pulse" />
-                <div className="h-3 w-2/3 rounded bg-[color:var(--luxe-surface-hi)] motion-safe:animate-pulse" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {!loading && loadError && (
-        <EmptyState icon={<AppstoreOutlined />} title="Couldn't load your videos" hint={loadError}
-          action={<Button size="large" onClick={() => setInternalReload(n => n + 1)}>Try again</Button>} />
-      )}
-
-      {!loading && !loadError && data.items.length === 0 && (
-        <EmptyState
-          icon={<AppstoreOutlined />}
-          title={filter !== 'all' ? `No videos yet for ${filters.find(f => f.v === filter)?.label}` : 'No videos yet'}
-          hint="Generated videos appear here with thumbnails the moment a render finishes."
-          example={'Try: "cinematic drone shot over a misty coastline"'}
-        />
-      )}
-
-      {!loading && data.items.length > 0 && (
-        <>
-          <Arrive how="photo" watch={data.items.map(v => v.videoId).join()}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {data.items.map(item => (
+      <AutoLoad
+        feed={feed} how="photo" unit={['video', 'videos']} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
+        skeleton={<><Bone className="aspect-[9/16] w-full !rounded-none" /><div className="space-y-1.5 p-2.5"><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div></>}
+        empty={
+          <EmptyState
+            icon={<AppstoreOutlined />}
+            title={filter !== 'all' ? `No videos yet for ${filters.find(f => f.v === filter)?.label}` : 'No videos yet'}
+            hint="Generated videos appear here with thumbnails the moment a render finishes."
+            example={'Try: "cinematic drone shot over a misty coastline"'}
+          />
+        }
+      >
+            {items.map(item => (
               <LibraryCard
                 key={item.videoId}
                 video={item}
@@ -1954,29 +1869,7 @@ const LibraryTab = ({ refreshKey }) => {
                 onToggleSelect={toggleSelect}
               />
             ))}
-          </div>
-          </Arrive>
-
-          {data.pages > 1 && (
-            <div className="flex items-center justify-center gap-3 pt-3">
-              <Button
-                icon={<LeftOutlined />}
-                disabled={page <= 1}
-                onClick={() => setPage(p => Math.max(1, p - 1))}>
-                Prev
-              </Button>
-              <span className="text-xs text-ink-2">
-                Page <span className="text-ink-1 font-semibold">{data.page}</span> of {data.pages}
-              </span>
-              <Button
-                disabled={page >= data.pages}
-                onClick={() => setPage(p => Math.min(data.pages, p + 1))}>
-                Next <RightOutlined />
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+      </AutoLoad>
 
       <Modal open={!!selected} onCancel={() => setSelected(null)} footer={null} title="Video"
         centered width={520} destroyOnHidden>
@@ -2114,25 +2007,14 @@ const AIVideo = () => {
 // which propagates to the generated video.
 function LibraryPickerModal({ open, onClose, onPick }) {
   const [tab, setTab] = useState('public')        // 'public' | 'vault' | 'all'
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [err, setErr] = useState(null)
   const hasVault = !!getVaultToken()
-
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    setLoading(true)
-    setErr(null)
-    listEnhancedImages({ status: 'completed', visibility: tab, limit: 48 })
-      .then(({ data, error }) => {
-        if (cancelled) return
-        setLoading(false)
-        if (error) { setErr(error); setItems([]); return }
-        setItems(Array.isArray(data?.items) ? data.items : [])
-      })
-    return () => { cancelled = true }
-  }, [open, tab])
+  const feed = useAutoLoad({
+    key: open ? tab : null, id: (it) => it.imageId, size: 48,
+    load: async ({ page, limit }) => {
+      const { data, error } = await listEnhancedImages({ status: 'completed', visibility: tab, page, limit })
+      return error ? { error } : { items: data?.items || [], total: data?.total }
+    },
+  })
 
   return (
     <Modal
@@ -2160,13 +2042,13 @@ function LibraryPickerModal({ open, onClose, onPick }) {
             <LockOutlined /> Vault images are hidden — unlock the Vault on the Image Studio page first to see your private items here.
           </p>
         )}
-        {err && <Alert type='error' showIcon title={err} className='!mb-1' />}
-        {loading && <p className='text-xs text-ink-3'>Loading…</p>}
-        {!loading && !err && !items.length && (
-          <p className='text-xs text-ink-3 py-6 text-center'>No images in this tab yet.</p>
-        )}
-        <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto'>
-          {items.map(item => {
+        <div className='max-h-[60vh] overflow-y-auto' data-lenis-prevent>
+        <AutoLoad
+          feed={feed} how='photo' unit={['image', 'images']} first={12} className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3'
+          skeleton={<Bone className='aspect-square w-full' />}
+          empty={<p className='text-xs text-ink-3 py-6 text-center'>No images in this tab yet.</p>}
+        >
+          {feed.items.map(item => {
             const url = item.outputUrl || item.sourceUrl
             if (!url) return null
             const isVault = item.vault === 1 || item.vault === true
@@ -2190,6 +2072,7 @@ function LibraryPickerModal({ open, onClose, onPick }) {
               </button>
             )
           })}
+        </AutoLoad>
         </div>
       </div>
     </Modal>
