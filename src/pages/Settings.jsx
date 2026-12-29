@@ -22,6 +22,7 @@ import {
 } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { followText } from '../components/effects/follow-text'
 
 // /settings — Vault-gated admin dashboard. Intentionally NOT in the public
 // nav; only the password-holder navigates here directly. Mirrors the
@@ -289,7 +290,7 @@ function SettingsInner() {
       <div className="max-w-6xl mx-auto">
         <header className="mb-6">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <h1 className="text-title font-semibold text-ink-1">
+            <h1 ref={followText} className="text-title font-semibold text-ink-1">
               Settings
             </h1>
             <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">

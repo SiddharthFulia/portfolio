@@ -18,6 +18,7 @@ import { COUNTS } from '../data/counts'
 import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
 import '../styles/bench.css'
 import '../styles/lab.css'
+import { followText } from '../components/effects/follow-text'
 
 /* ─────────────────────────────────────────────────────────────────
  * Merged Lab page — was two pages (/lab + /creative). Now one home
@@ -138,7 +139,7 @@ function OpenDemo({ demo, onOpen, onClose }) {
           </Button>
         </div>
       </div>
-      <h1 className='mt-4 text-h1'>
+      <h1 ref={followText} className='mt-4 text-h1'>
         {words.join(' ')} <span className='serif-accent text-grad'>{last}</span>
       </h1>
       <p className='mb-7 mt-3 max-w-[60ch] text-body text-ink-2'>{demo.desc}</p>
@@ -239,7 +240,7 @@ const Lab = () => {
             </>
           ) : (
             <div className='lg:min-h-[330px] lg:pt-6 lg:[@media(max-height:820px)]:min-h-[250px]'>
-              <h1 className='text-h1'>
+              <h1 ref={followText} className='text-h1'>
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
               <p className='mt-5 max-w-[34rem] text-body text-ink-2'>

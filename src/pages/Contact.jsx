@@ -14,6 +14,7 @@ import { useSiteTheme, cssVar } from "../components/redesign/theme";
 import { getTier } from "../lib/perfTier";
 import { Arrive, Fill, still } from "../components/redesign/motion";
 import "../styles/bench.css";
+import { followText } from "../components/effects/follow-text";
 
 // ─── Support / Buy me a coffee ────────────────────────────────────
 // Ko-fi only. UPI was removed at the user's request — the tip jar is
@@ -471,7 +472,7 @@ const Contact = () => {
       <section className='bench relative min-h-screen overflow-x-clip bg-bg text-ink-1'>
         <AmbientBackdrop />
         <HyperspaceHero slow={writing}>
-          <h1 className='text-h1'>
+          <h1 ref={followText} className='text-h1'>
             Get in <span className='serif-accent text-grad'>touch</span>
           </h1>
           <p className='mx-auto mt-4 text-body text-ink-2'>

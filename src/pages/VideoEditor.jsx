@@ -15,6 +15,7 @@ import { handOver } from "../lib/editor/handoff";
 import { ACCEPT } from "../lib/editor/probe";
 import { notice } from "../lib/notice";
 import "../styles/editor.css";
+import { followText } from "../components/effects/follow-text";
 
 const ago = (iso) => {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -104,7 +105,7 @@ export default function VideoEditor() {
       <div className="relative z-10 mx-auto max-w-6xl">
         <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-h1 text-ink-1">Cut your <span className="serif-accent text-grad">video</span></h1>
+            <h1 ref={followText} className="text-h1 text-ink-1">Cut your <span className="serif-accent text-grad">video</span></h1>
             <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-2">Trim and join clips, add titles, music and effects, then download the finished film. Free, without an account or a watermark.</p>
           </div>
           <Link to="/ai/video/edit/library" className="ed-projects-link"><FolderOpen size={17} aria-hidden="true" />Finished videos</Link>

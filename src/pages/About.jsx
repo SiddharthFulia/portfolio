@@ -14,6 +14,7 @@ import LiquidReveal, { BlueprintButton } from "../components/effects/liquid-reve
 import HeroMark from "../components/effects/liquid-reveal/HeroMark";
 import { toolRoutes } from "../data/routes";
 import "../styles/bench.css";
+import { followText } from "../components/effects/follow-text";
 
 // Publications → theme-aware SVG cover art (PROJECT_COVERS is keyed by the
 // project names in src/constants; map each paper title to its cover key).
@@ -190,7 +191,7 @@ const About = () => {
           {/* ── Flagship hero — recruiter dwell-time peaks here. ── */}
           <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:gap-10">
           <div className="min-w-0">
-            <h1 className="text-h1 text-ink-1">
+            <h1 ref={followText} className="text-h1 text-ink-1">
               Engineer at an <span className="serif-accent text-grad whitespace-nowrap">AI-agent</span> platform
             </h1>
 

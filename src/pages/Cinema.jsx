@@ -13,6 +13,7 @@ import { Button, Slider } from '../components/ui'
 import { Choice, Field, ShapePick } from '../components/aiVideo/fields'
 import useQueryState from '../hooks/useQueryState'
 import '../styles/video-studio.css'
+import { followText } from '../components/effects/follow-text'
 
 // `embedded` mode (passed when Cinema lives inside the AI Video tabs):
 //   - drops the outer page wrapper (no extra pt-20 / min-h-screen)
@@ -212,7 +213,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
     <div className={embedded ? '' : 'max-w-5xl mx-auto'}>
         {!embedded && (
           <header className="mb-8">
-            <h1 className="text-h1 text-ink-1">Cinema</h1>
+            <h1 ref={followText} className="text-h1 text-ink-1">Cinema</h1>
             <p className="mt-3 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">One idea becomes a list of shots, each shot is rendered, and they are joined into one film.</p>
           </header>
         )}

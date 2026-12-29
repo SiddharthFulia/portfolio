@@ -40,6 +40,7 @@ import { TOUCH } from '../components/aiVideo/touch'
 import { Result } from '../components/redesign/motion'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import '../styles/video-studio.css'
+import { followText } from '../components/effects/follow-text'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -1417,7 +1418,7 @@ const AIVideo = () => {
     <div className="relative min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <header className="max-w-6xl mx-auto px-4 sm:px-6 page-top min-w-0 lg:flex lg:items-end lg:justify-between lg:gap-12">
-        <h1 className="shrink-0 text-h1 text-ink-1">
+        <h1 ref={followText} className="shrink-0 text-h1 text-ink-1">
           {activeKey.startsWith('cinema')
             ? <>One idea, many <span className="serif-accent text-grad">shots</span></>
             : activeKey === 'combine' ? <>Many clips, one <span className="serif-accent text-grad">film</span></>

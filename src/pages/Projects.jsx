@@ -11,6 +11,7 @@ import ProjectFilter from "../components/projects/ProjectFilter";
 import { useTravel } from "../components/projects/useTravel";
 import { inWords } from "../lib/inWords";
 import "../components/projects/projects.css";
+import { followText } from "../components/effects/follow-text";
 
 /* ── Data mapping (presentation only — source of truth stays constants/index.js) ──
    Flagships = the entries that have an `order`, in that order.
@@ -98,7 +99,7 @@ const Projects = () => {
         {/* ── Page header ── (data-fly marks what the 3D flight moves).
               Still from the first paint: the arriving tiles are the entrance. */}
         <div data-fly="sign">
-          <h1 className="text-h1">
+          <h1 ref={followText} className="text-h1">
             Work that <span className="serif-accent text-grad">shipped</span>
           </h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-2">

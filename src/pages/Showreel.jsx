@@ -11,6 +11,7 @@ import GestureHint from "../components/ui/GestureHint";
 import { Button, WorkerPulse } from "../components/ui";
 import { onScreen, play, still } from "../components/redesign/motion";
 import "../styles/showreel.css";
+import { followText } from "../components/effects/follow-text";
 
 const DIR = "/media/showreel/";
 
@@ -148,7 +149,7 @@ export default function Showreel() {
     <>
     <div ref={root} className="reel bg-bg text-ink-1">
       <Scene picture="samurai-turn" clip eager running={running} onRunning={toggle} className="reel-first">
-        <h1 className="reel-title max-w-[12ch]">
+        <h1 ref={followText} className="reel-title max-w-[12ch]">
           Nobody <span className="serif-accent text-grad">filmed</span> this.
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-1">

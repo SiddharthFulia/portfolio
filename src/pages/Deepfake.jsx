@@ -14,6 +14,7 @@ import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { AutoLoad, Bone, WorkerPulse, WorkerWait, useAutoLoad } from '../components/ui'
 import EmptyState from '../components/redesign/studio/EmptyState'
+import { followText } from '../components/effects/follow-text'
 
 // /deepfake — Vault-gated lane. Behind the same sid-vault-token gate as
 // the rest of the AI Studio. Two tabs:
@@ -171,7 +172,7 @@ function DeepfakeInner() {
         <header className="mb-8">
           <div className="flex items-center gap-3 flex-wrap">
             <LockOutlined className="text-accent-rose text-2xl" />
-            <h1 className="text-title font-semibold text-ink-1">
+            <h1 ref={followText} className="text-title font-semibold text-ink-1">
               Persona Studio
             </h1>
             <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-accent-rose inline-flex items-center gap-1">

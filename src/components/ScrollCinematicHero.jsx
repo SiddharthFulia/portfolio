@@ -21,6 +21,7 @@ import useHold from './effects/landing/useHold'
 import useReturnPlace from './effects/landing/useReturnPlace'
 import { useLenis } from './redesign/motion/SmoothScroll'
 import { getTier } from '../lib/perfTier'
+import { followText } from './effects/follow-text'
 
 const FIRST_FRAME       = framePath(1)
 const FINISHED_FRAME    = framePath(FRAME_COUNT)    // what the landing liquid opens onto
@@ -212,7 +213,7 @@ export default function ScrollCinematicHero({
                 AI Engineer · Cinematic Systems
               </div>
 
-              <h1 data-leaves className="font-poppins font-black text-white leading-[1.05]
+              <h1 ref={followText} data-leaves className="font-poppins font-black text-white leading-[1.05]
                              text-[clamp(2.5rem,7vw,5.5rem)] mb-5
                              [text-shadow:0_0_20px_rgba(0,0,0,0.85),0_2px_36px_rgba(0,0,0,0.65)]">
                 {title.split(' ').map((word, idx, arr) => (

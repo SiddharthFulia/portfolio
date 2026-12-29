@@ -35,6 +35,7 @@ import saveVideo from "../components/aiVideo/saveVideo";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import EmptyState from "../components/redesign/studio/EmptyState";
 import FinishedList from "../components/editor/FinishedList";
+import { followText } from "../components/effects/follow-text";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -215,7 +216,7 @@ export default function VideoLibrary() {
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-h1 text-ink-1">
+            <h1 ref={followText} className="text-h1 text-ink-1">
               Finished <span className="serif-accent text-grad">videos</span>
             </h1>
           </div>

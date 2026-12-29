@@ -23,6 +23,7 @@ import { Result } from '../components/redesign/motion'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Wave from '../components/redesign/motion/Wave'
 import '../styles/video-studio.css'
+import { followText } from '../components/effects/follow-text'
 
 const MODELS = [
   { value: 'latentsync',   label: 'LatentSync 1.5', time: '1 to 3 min',  blurb: 'The sharpest mouth.' },
@@ -157,7 +158,7 @@ export default function LipSync() {
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="relative max-w-6xl mx-auto min-w-0">
         <header className="mb-8">
-          <h1 className="text-h1 text-ink-1">
+          <h1 ref={followText} className="text-h1 text-ink-1">
             Make a portrait <span className="serif-accent text-grad">speak</span>
           </h1>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-10 gap-y-3">

@@ -38,6 +38,7 @@ import { Arrive } from '../components/redesign/motion'
 import { Stage } from '../components/redesign/nav/workbench/pictures'
 import { useSiteTheme } from '../components/redesign/theme'
 import '../styles/bench.css'
+import { followText } from '../components/effects/follow-text'
 
 /* ── Category hue — marks and dots only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -181,7 +182,7 @@ export default function Algorithms() {
         {/* ── Hero: header, search, and the swarm beside them ── */}
         <div className="relative">
           <header className="mb-8 min-[1160px]:mb-12">
-            <h1 className="max-w-[40rem] text-h1">
+            <h1 ref={followText} className="max-w-[40rem] text-h1">
               Every <span className="serif-accent text-grad">algorithm</span> worth memorising
             </h1>
             <p className="mt-5 max-w-[34rem] text-body text-ink-2">

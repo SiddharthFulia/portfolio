@@ -48,6 +48,7 @@ import CategoryRail from "../components/redesign/ui/CategoryRail";
 import { useLenis } from "../components/redesign/motion/SmoothScroll";
 import { Arrive, Result, send } from "../components/redesign/motion";
 import "../styles/video-studio.css";
+import { followText } from "../components/effects/follow-text";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -428,7 +429,7 @@ export default function Realism() {
       <div className="relative z-10 max-w-7xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div className="min-w-0">
-            <h1 className="text-h1 text-ink-1">
+            <h1 ref={followText} className="text-h1 text-ink-1">
               Look <span className="serif-accent text-grad">filmed</span>
             </h1>
             <p className="mt-3 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">

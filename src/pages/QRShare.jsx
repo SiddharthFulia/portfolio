@@ -24,6 +24,7 @@ import { notice } from '../lib/notice';
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop';
 import { Arrive, Result, Roll } from '../components/redesign/motion';
 import '../styles/bench.css';
+import { followText } from '../components/effects/follow-text';
 
 // Payload kinds that contain a secret we shouldn't paste in the clear
 // on the share page. Wi-Fi is the obvious one (contains the password).
@@ -267,7 +268,7 @@ export default function QRShare() {
           </div>
         ) : err ? (
           <div className='max-w-xl py-10'>
-            <h1 className='text-title font-semibold'>
+            <h1 ref={followText} className='text-title font-semibold'>
               {err.missing ? <>This code is <span className='serif-accent text-grad'>gone</span></> : <>The code did not <span className='serif-accent text-grad'>load</span></>}
             </h1>
             <p className='mt-4 text-body text-ink-2'>
