@@ -54,6 +54,7 @@ import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
 import { cardFrame } from './cardFrames'
+import { touchHints } from './touchHints'
 import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -127,6 +128,18 @@ function usePrefersReducedMotion() {
     return () => mq.removeEventListener?.('change', sync)
   }, [])
   return reduced
+}
+
+/* True where a finger is the main pointer: hints then speak of taps, not keys. */
+function useTouchScreen() {
+  const [touch, setTouch] = useState(() => window.matchMedia?.('(pointer: coarse)').matches ?? false)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(pointer: coarse)')
+    const sync = () => setTouch(mq.matches)
+    mq?.addEventListener?.('change', sync)
+    return () => mq?.removeEventListener?.('change', sync)
+  }, [])
+  return touch
 }
 
 /* ── Slug inference ──────────────────────────────────
@@ -317,6 +330,8 @@ export default function GameShell({
 }) {
   const resolvedSlug = useResolvedSlug(slug, title)
   const reducedMotion = usePrefersReducedMotion()
+  const touch = useTouchScreen()
+  const hints = touch ? touchHints(controls) : controls
   const wrapRef = useRef(null)
 
   // Auto-persist best. If the caller doesn't pass `best`, we track it
@@ -656,11 +671,11 @@ export default function GameShell({
           Key-cap shortcuts legend on the left, Restart on the right —
           nothing else. Page-specific footer content renders inside
           <main> above. */}
-      <footer className="sticky bottom-0 z-20 backdrop-blur-md bg-bg/70 border-t border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-4 overflow-x-auto">
-          {controls.length > 0 && (
+      <footer className="lg:sticky bottom-0 z-40 backdrop-blur-md bg-bg/70 border-t border-line">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-4">
+          {hints.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
-              {controls.map((c, i) => (
+              {hints.map((c, i) => (
                 <span key={i} className="inline-flex items-center gap-1.5 text-xs text-ink-2 sm:whitespace-nowrap">
                   <Key>{c.key}</Key>
                   <span>{c.label}</span>
