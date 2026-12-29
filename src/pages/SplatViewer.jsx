@@ -134,7 +134,7 @@ export default function SplatViewer() {
           className={`relative overflow-hidden bg-bg ${
             isFullscreen
               ? "h-full w-full"
-              : "border border-line-strong rounded-3xl aspect-[16/10] sm:aspect-[16/9]"
+              : "w-full border border-line-strong rounded-3xl sm:aspect-[16/9]"
           }`}
           style={isFullscreen ? {} : { minHeight: "clamp(420px, 72vh, 820px)" }}
         >
