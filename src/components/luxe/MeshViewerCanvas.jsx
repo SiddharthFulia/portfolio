@@ -26,6 +26,7 @@ import {
 } from 'react'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { useGLTF, OrbitControls, Environment, Grid, ContactShadows } from '@react-three/drei'
+import useSeen from '../../hooks/useSeen'
 import GestureHint from '../ui/GestureHint'
 import { orbitNudge } from '../ui/hintMoves'
 import * as THREE from 'three'
@@ -33,6 +34,7 @@ import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js'
 import { PLYExporter } from 'three/examples/jsm/exporters/PLYExporter.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
+import { clone as cloneWithBones } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import Born from './Born'
 import { SimplifyModifier } from 'three/examples/jsm/modifiers/SimplifyModifier.js'
 
@@ -80,6 +82,9 @@ export const CAMERA_VIEWS = [
   { id: 'top',   label: 'Top',   pos: [0, 3, 0.001] },
   { id: 'side',  label: 'Side',  pos: [3, 0, 0] },
 ]
+// Where it starts and where "back to the middle" goes: a little from the side,
+// so the first look already shows the depth.
+const START = [1.62, 0.8, 1.9]
 
 // ── material factories ───────────────────────────────────────────────
 function makeMaterial(mode) {
@@ -139,14 +144,48 @@ class SceneBoundary extends Component {
   render() { return this.state.failed ? null : this.props.children }
 }
 
+// A rigged model follows its bones, not the size it gets here, and the triangle
+// slider would tear it apart. Nothing moves on this stage, so it is turned into
+// a plain model in the pose it came in.
+function settle(root) {
+  root.updateMatrixWorld(true)
+  const rigged = []
+  root.traverse((o) => { if (o.isSkinnedMesh) rigged.push(o) })
+  const p = new THREE.Vector3(), n = new THREE.Vector3()
+  for (const old of rigged) {
+    const g = old.geometry.clone()
+    const { position, normal } = g.attributes
+    const at = new Float32Array(position.count * 3), out = new Float32Array(position.count * 3)
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i)
+      if (normal) n.fromBufferAttribute(normal, i).multiplyScalar(0.001).add(p)
+      old.applyBoneTransform(i, p)
+      p.toArray(at, i * 3)
+      if (normal) old.applyBoneTransform(i, n).sub(p).normalize().toArray(out, i * 3)
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(at, 3))
+    if (normal) g.setAttribute('normal', new THREE.BufferAttribute(out, 3))
+    g.deleteAttribute('skinIndex')
+    g.deleteAttribute('skinWeight')
+    g.morphAttributes = {}
+    const plain = new THREE.Mesh(g, old.material)
+    plain.name = old.name
+    plain.position.copy(old.position); plain.quaternion.copy(old.quaternion); plain.scale.copy(old.scale)
+    old.parent.add(plain)
+    old.removeFromParent()
+  }
+  return root
+}
+
 function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShading, onLoaded }) {
   const { scene } = useGLTF(resolveGlbUrl(url))
 
   // Clone-once. Re-clone whenever url changes (parent re-keys Suspense).
-  const cloned = useMemo(() => scene.clone(true), [scene])
+  const cloned = useMemo(() => settle(cloneWithBones(scene)), [scene])
 
   // Auto-center + scale to unit cube.
   const framing = useMemo(() => {
+    cloned.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(cloned)
     const size = new THREE.Vector3(); box.getSize(size)
     const c    = new THREE.Vector3(); box.getCenter(c)
@@ -261,11 +300,11 @@ function ImperativeBridge({ controlsRef, bridgeRef, onCameraReadyRef }) {
 // Drives OrbitControls' autoRotate from outside props. Lives inside the
 // Canvas so it can poke controlsRef each frame without re-rendering.
 function AutoRotateBinder({ controlsRef, enabled, speed }) {
-  useFrame(() => {
+  useFrame((_, dt) => {
     const c = controlsRef.current
     if (!c) return
     c.autoRotate = !!enabled
-    c.autoRotateSpeed = speed
+    c.autoRotateSpeed = speed * Math.min(dt, 0.05) * 60 // the controls count frames, not time
     c.update()
   })
   return null
@@ -286,10 +325,13 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
   wireframeOverlay  = false,
   smoothShading     = true,
   onStats,
+  onFail,
   className         = '',
 }, ref) {
   const controlsRef = useRef(null)
   const bridgeRef   = useRef(null)
+  const box         = useRef(null)
+  const seen        = useSeen(box)
   // For the hint: the canvas a hand drags on, and the camera it swings.
   const [stage] = useState(() => ({ get current() { return bridgeRef.current?.gl.domElement || null } }))
   const [nudge] = useState(() => orbitNudge(() => controlsRef.current))
@@ -307,6 +349,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
     useGLTF.clear(resolveGlbUrl(glbUrl))   // drei caches the failure; allow a retry
     setModelRoot(null)
     setLoad({ url: glbUrl, state: 'failed' })
+    onFail?.(glbUrl)
   }
   const loadState = load.url === glbUrl ? load.state : 'loading'
 
@@ -322,7 +365,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
     resetCamera: () => {
       const b = bridgeRef.current
       if (!b) return
-      b.camera.position.set(0, 0, 3); b.camera.lookAt(0, 0, 0)
+      b.camera.position.set(...START); b.camera.lookAt(0, 0, 0)
       controlsRef.current?.target?.set(0, 0, 0)
       controlsRef.current?.update?.()
     },
@@ -406,9 +449,10 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
   }), [modelRoot])
 
   return (
-    <>
+    <div ref={box} className="absolute inset-0">
     <Canvas
-      camera={{ position: [0, 0, 3], fov: 45 }}
+      frameloop={seen ? 'always' : 'never'}
+      camera={{ position: START, fov: 45 }}
       dpr={[1, 2]}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
       className={className}
@@ -471,21 +515,21 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
     </Canvas>
     {glbUrl && loadState === 'ready' && (
       <GestureHint
-        id="mesh-viewer" of={stage} steps={['drag', 'zoom']} over className="!bottom-14 sm:!bottom-4"
+        id="mesh-viewer" of={stage} steps={['drag', 'zoom']} over className="!bottom-[72px]"
         say="Drag to turn the model, scroll to zoom." sayTouch="Drag to turn the model, pinch to zoom."
         act={nudge}
       />
     )}
     {glbUrl && loadState !== 'ready' && (
       <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
-        <p className="luxe-card max-w-xs px-4 py-3 text-center text-xs leading-relaxed text-ink-2">
+        <p className="max-w-sm text-center text-[16px] leading-relaxed text-[#f4f4f6]">
           {loadState === 'failed'
             ? "Couldn't load this model. The file may be damaged, or its host may block other sites from reading it."
-            : 'Loading model…'}
+            : 'Loading the model'}
         </p>
       </div>
     )}
-    </>
+    </div>
   )
 })
 
