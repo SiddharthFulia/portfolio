@@ -29,7 +29,7 @@ import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
-  { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The score is shown in classic seven-segment digits: beat your previous best to see them say NEW HIGH.' },
+  { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The score is shown in classic seven-segment digits: the table tells you when you beat your best.' },
   { heading: 'Controls', body: '← or A actuates the left flipper. → or D actuates the right flipper. Hold Space or ↓ to pull the plunger back, release to launch. P pauses. Nudge the table with N — but nudge too many times in 4 seconds and the machine tilts and locks your flippers for 5 seconds.' },
   { heading: 'Table elements', body: '• Bumpers (round): +100 pts and a hard kick.\n• Slingshots (triangles above the flippers): +25 pts and a hard fling off their slanted side.\n• Drop targets (three blue bars): +250 pts each. Drop all three for +1,000 and they come back up.' },
   { heading: 'Multiball', body: 'At 20,000 points (15,000 on Easy, 30,000 on Hard) two extra balls drop onto the table, and twice more further up. You only lose a ball when the last one on the table drains.' },
