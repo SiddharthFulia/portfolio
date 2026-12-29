@@ -133,6 +133,7 @@
   .mc-veil { background: linear-gradient(90deg, rgb(var(--bg-c)) 34%, rgb(var(--bg-c) / 0.8) 48%, transparent 66%); }
   .mc-words { gap: 0.75rem; max-width: min(24rem, 44vw); }
   .mc-hero .text-h1 { font-size: 2rem; }
+  .mc-hold__button { min-height: 56px; padding: 3px 1rem 3px 3px; gap: 0.625rem; font-size: 1rem; }
   .mc-hero .mc-lead { font-size: 0.9375rem; line-height: 1.45; }
   .mc:not([data-still]) .mc-apart__head { padding-top: 1.25rem; }
   .mc:not([data-still]) .mc-column { top: 5.25rem; bottom: 4.75rem; width: 9rem; }
