@@ -30,7 +30,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
-import { DIFFICULTY_KEY, savedCustom, savedDifficulty, writeJSON } from '../../components/arcade/savedMode'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -38,17 +38,18 @@ const RULES = [
   { heading: 'Controls', body: 'Click / tap a cell to select it. Type 1–9 or use the number bar to enter a digit. Delete or 0 clears. Toggle pencil mode (P) to jot small candidates instead. Ctrl/Cmd + Z undoes, Shift-Z redoes. Arrow keys move the selection.' },
   { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher; your best time per difficulty persists locally. There is no per-move scoring — this is a race against yourself and the clock.' },
   { heading: 'Conflict feedback', body: 'When you enter a digit that clashes with the row, column or box, that digit glows red. The clue cells you start with are locked and cannot be changed.' },
-  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard. Each hint reveals the correct digit for the currently selected empty cell, drawn from the puzzle\'s solved board. Used hints do not refund.' },
+  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard and Expert. Each hint reveals the correct digit for the currently selected empty cell, drawn from the puzzle\'s solved board. Used hints do not refund.' },
   { heading: 'Pencil marks', body: 'Pencil mode paints small candidate digits into a cell without committing. Useful for tracking twins, triples and X-wings. In Custom mode you can auto-fill all pencils on generation.' },
-  { heading: 'Difficulty', body: 'Easy leaves ~40 clues, a large hint budget and visible timer. Hard leaves ~26 clues, only 1 hint and hides the timer. Custom exposes clue count, hint budget, timer visibility and pencil-mark auto-fill.' },
+  { heading: 'Difficulty', body: 'Easy leaves ~40 clues, a large hint budget and visible timer. Hard leaves ~26 clues, only 1 hint and hides the timer. Expert goes down to 23 clues. Custom exposes clue count, hint budget, timer visibility and pencil-mark auto-fill.' },
 ]
 
-const DIFFICULTY_MODES = ['Easy', 'Medium', 'Hard', 'Custom']
+const DIFFICULTY_MODES = ['Easy', 'Medium', 'Hard', 'Expert', 'Custom']
 
 const PRESET_DIFFICULTIES = {
   Easy:   { clueCount: 40, hintBudget: 6, timerVisible: true,  pencilAuto: false },
   Medium: { clueCount: 32, hintBudget: 3, timerVisible: true,  pencilAuto: false },
   Hard:   { clueCount: 26, hintBudget: 1, timerVisible: false, pencilAuto: false },
+  Expert: { clueCount: 23, hintBudget: 1, timerVisible: false, pencilAuto: false },
 }
 
 const CUSTOM_SCHEMA = {
@@ -186,26 +187,15 @@ function digPuzzle(difficultyOrClueCount) {
   return { puzzle, solution, clues: remaining, target: clueTarget }
 }
 
-const DIFFICULTIES = ['easy', 'medium', 'hard', 'expert']
 
 export default function Sudoku() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('sudoku'))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('sudoku', 'Medium', DIFFICULTY_MODES))
   const [customValues, setCustomValues] = useState(() => savedCustom('sudoku', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : PRESET_DIFFICULTIES[shellDifficulty] || PRESET_DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
   )
-  // Expert only exists as a button over the board. The other buttons pick the
-  // same modes as the shell's picker; they used to change the label only.
-  const [expert, setExpert] = useState(false)
-  const difficulty = expert ? 'expert' : shellDifficulty.toLowerCase()
-  const pickMode = (d) => {
-    setExpert(d === 'expert')
-    if (d === 'expert') return
-    const mode = d[0].toUpperCase() + d.slice(1)
-    setShellDifficulty(mode)
-    writeJSON(DIFFICULTY_KEY('sudoku'), mode)
-  }
+  const difficulty = shellDifficulty.toLowerCase()
   const [puzzle, setPuzzle] = useState(null)
   const [solution, setSolution] = useState(null)
   const [board, setBoard] = useState(null)
@@ -434,10 +424,6 @@ export default function Sudoku() {
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Hints</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{hintsLeft}</span>
           </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Level</span>
-            <span className="text-sm font-semibold text-emerald-300 capitalize">{difficulty}</span>
-          </div>
         </>
       }
       soundOn={soundOn}
@@ -454,7 +440,7 @@ export default function Sudoku() {
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
-      onDifficultyChange={(mode) => { setExpert(false); setShellDifficulty(mode) }}
+      onDifficultyChange={setShellDifficulty}
       onModeRestart={() => {}} // the effect on `difficulty` already deals a new board
       difficultyModes={DIFFICULTY_MODES}
       customSchema={CUSTOM_SCHEMA}
@@ -462,16 +448,6 @@ export default function Sudoku() {
       onCustomChange={setCustomValues}
     >
       <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 p-3 sm:p-5">
-        <div className="w-full lg:w-auto flex flex-wrap justify-center gap-2 lg:hidden">
-          {DIFFICULTIES.map((d) => (
-            <button
-              key={d}
-              onClick={() => pickMode(d)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-            >{d}</button>
-          ))}
-        </div>
-
         <div
           className="relative rounded-xl select-none"
           style={{
@@ -571,16 +547,6 @@ export default function Sudoku() {
         </div>
 
         <div className="flex flex-col gap-4 w-full lg:w-64">
-          <div className="hidden lg:flex flex-wrap gap-2">
-            {DIFFICULTIES.map((d) => (
-              <button
-                key={d}
-                onClick={() => pickMode(d)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-              >{d}</button>
-            ))}
-          </div>
-
           <div>
             <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">Numpad</div>
             <div className="grid grid-cols-3 gap-2">
