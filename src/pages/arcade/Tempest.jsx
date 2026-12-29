@@ -16,16 +16,18 @@
 //
 // Player superzapper — one per level: annihilates all enemies on screen.
 //
-// Rendering: pure wireframe. Everything drawn as 1-2px thin lines with
-// perspective projection to a vanishing point. Depth z ∈ [0,1] scales
-// the rail x/y toward the centre. No pixel-art sprites — this is the
-// vector-graphics odd-one-out.
+// Rendering: light on dark glass, like the vector tube of the original.
+// Every line is drawn twice, wide and faint, then thin and bright. Depth
+// z ∈ [0,1] scales the rail x/y toward the centre. No pixel art here.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Crosshair, Zap } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
+import { backdrop, burst, glow, say, stars } from '../../components/arcade/canvasArt'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -38,7 +40,7 @@ const RULES = [
   { heading: 'Enemies', body: 'Flipper — climbs its rail, occasionally hops sideways to a neighbour. Deadly at the rim.\nTanker — slow-mover that splits into two flippers when shot or when it reaches the rim.\nSpiker — leaves a spike growing up its rail. Shoot it down: it stops your bullets, and near the rim it kills you.\nFuseball — climbs in jerks and jumps between rails. Deadly at the rim.' },
   { heading: 'Superzappers', body: 'Superzappers are your panic button — every cleared level gives you one more. A zap kills every enemy but leaves the spikes standing. Save them for fuseball swarms.' },
   { heading: 'Scoring', body: 'Flipper = 150, Tanker = 100, Spiker = 50, Fuseball = 250, each hit on a spike = 5. Extra life at 20,000.' },
-  { heading: 'Perspective', body: 'The tunnel is drawn as thin vector lines with a vanishing point at centre-screen. Depth z ∈ [0,1] scales enemies as they crawl up. Bullets travel from rim (z=1) inward.' },
+  { heading: 'Perspective', body: 'You look straight down the tunnel: enemies start small at its far end and grow as they climb. Your shots run from the rim inward, down the lane that lights up.' },
   { heading: 'Difficulty', body: 'Easy = slow enemies, wide beam, extra superzappers. Hard = fast enemies, thin beam, long superzap cooldown. Custom exposes enemy speed multiplier, superzapper stock, superzap cooldown and beam width (a wider beam also catches enemies a little further off).' },
 ]
 
@@ -80,6 +82,61 @@ const projectPlayer = (railPos, z) => {
   const r = CENTRE_R + (RIM_R - CENTRE_R) * z
   return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r, angle: a }
 }
+
+// A line of light: what `path` draws, in a wide faint pass and a thin one.
+const beam = (ctx, color, width, path) => {
+  ctx.strokeStyle = color
+  ctx.lineCap = ctx.lineJoin = 'round'
+  ctx.beginPath(); path(ctx)
+  const was = ctx.globalAlpha
+  ctx.globalAlpha = was * 0.16; ctx.lineWidth = width * 5; ctx.stroke()
+  ctx.globalAlpha = was * 0.3; ctx.lineWidth = width * 2.6; ctx.stroke()
+  ctx.globalAlpha = was; ctx.lineWidth = width; ctx.stroke()
+}
+const ring = (z) => (g) => {
+  for (let i = 0; i < RAILS; i++) { const p = project(i, z); g[i ? 'lineTo' : 'moveTo'](p.x, p.y) }
+  g.closePath()
+}
+// The strip from halfway to the rail before `i` to halfway to the one after it.
+const lane = (g, i) => {
+  const mid = (j, z) => { const p = project((j + RAILS) % RAILS, z), q = project((j + 1) % RAILS, z); g.lineTo((p.x + q.x) / 2, (p.y + q.y) / 2) }
+  g.beginPath()
+  mid(i - 1, 0); mid(i - 1, 1)
+  const top = project(i, 1)
+  g.lineTo(top.x, top.y)
+  mid(i, 1); mid(i, 0)
+  g.closePath()
+}
+
+const GLOW = { flipper: '#ff6ad5', tanker: '#ffc53d', spiker: '#a3ff9c', fuseball: '#ff5a70' }
+const FUSE = ['#ff5a70', '#ffe066', '#7dd3fc', '#a3ff9c', '#f0abfc']
+
+// The tube never moves, only its colour changes with the level.
+const TUBES = ['#3b82f6', '#a855f7', '#14b8a6', '#f43f5e', '#eab308', '#22c55e']
+const RIMS = ['#67e8f9', '#f0abfc', '#99f6e4', '#fda4af', '#fde68a', '#bbf7d0']
+const tubes = TUBES.map((color, n) => backdrop((g) => {
+  g.fillStyle = '#04040f'; g.fillRect(0, 0, CANVAS_W, CANVAS_H)
+  stars(g, CANVAS_W, CANVAS_H, 90, 31 + n)
+  glow(g, CX, CY, 330, color, 0.34)
+  // Glass between the rails, darker toward the far end.
+  const glass = g.createRadialGradient(CX, CY, CENTRE_R, CX, CY, RIM_R)
+  glass.addColorStop(0, '#03030cf0'); glass.addColorStop(0.55, '#06061ad0'); glass.addColorStop(1, `${color}3a`)
+  g.beginPath(); ring(1)(g)
+  g.fillStyle = '#04040f'; g.fill() // no stars inside the tube
+  g.fillStyle = glass; g.fill()
+  for (let i = 0; i < RAILS; i += 2) { lane(g, i); g.fillStyle = `${color}14`; g.fill() }
+  for (const z of [0.12, 0.28, 0.46, 0.68]) { g.globalAlpha = 0.2 + z * 0.35; beam(g, color, 0.9, ring(z)) }
+  for (let i = 0; i < RAILS; i++) {
+    const a = project(i, 0), b = project(i, 1)
+    const fade = g.createLinearGradient(a.x, a.y, b.x, b.y)
+    fade.addColorStop(0, `${color}30`); fade.addColorStop(1, color)
+    g.globalAlpha = 0.85
+    beam(g, fade, 1.1, (p) => { p.moveTo(a.x, a.y); p.lineTo(b.x, b.y) })
+  }
+  g.globalAlpha = 1
+  beam(g, color, 1.2, ring(0.02))
+  beam(g, RIMS[n], 2.2, ring(1))
+}))
 
 const spawnFlipper = (level) => ({
   type: 'flipper',
@@ -129,6 +186,8 @@ export default function Tempest() {
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
 
+  useEffect(() => sharpCanvas(canvasRef.current, CANVAS_W, CANVAS_H), [])
+
   const [status, setStatus] = useState('ready')
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(() => Number(localStorage.getItem('arcade.tempest.best') || 0))
@@ -157,6 +216,7 @@ export default function Tempest() {
       shake: 0,
       chromatic: 0,
       popups: [],             // {rail, z, text, ttl, color}
+      booms: [],              // {rail, z, t, color}
       cooldown: 0,
       startCountdown: 60,
     }
@@ -202,6 +262,7 @@ export default function Tempest() {
     setSuperzaps(s.superzaps)
     for (const e of s.enemies) {
       s.score += 100
+      s.booms.push({ rail: e.rail, z: e.z, t: 0, color: '#37e0ff' })
       s.popups.push({ rail: e.rail, z: e.z, text: '+100', ttl: 30, color: '#37e0ff' })
     }
     s.enemies.length = 0
@@ -213,7 +274,6 @@ export default function Tempest() {
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    canvas.width = CANVAS_W; canvas.height = CANVAS_H
 
     const steps = fixedSteps()
     let frame = 0
@@ -249,6 +309,8 @@ export default function Tempest() {
 
     const step = (dt) => {
       const s = state.current; if (!s) return
+      for (const m of s.booms) m.t += dt * 2.6
+      s.booms = s.booms.filter(m => m.t < 1)
       if (s.startCountdown > 0) { s.startCountdown--; return }
 
       s.cooldown = Math.max(0, s.cooldown - 1)
@@ -274,6 +336,7 @@ export default function Tempest() {
             const pts = e.type === 'flipper' ? 150 : e.type === 'tanker' ? 100 : e.type === 'spiker' ? 50 : 250
             s.score += pts
             s.popups.push({ rail: e.rail, z: e.z, text: `+${pts}`, ttl: 30, color: '#ffb8de' })
+            s.booms.push({ rail: e.rail, z: e.z, t: 0, color: GLOW[e.type] })
             e.dead = true
             b.dead = true
             s.kills++
@@ -388,74 +451,58 @@ export default function Tempest() {
         s.extraLife = true
         s.lives += 1
         setLives(s.lives)
-        s.popups.push({ rail: Math.round(s.playerRail) % RAILS, z: 0.9, text: 'EXTRA LIFE', ttl: 70, color: '#ffe066' })
+        s.popups.push({ rail: Math.round(s.playerRail) % RAILS, z: 0.9, text: 'Extra life', ttl: 70, color: '#ffe066' })
         if (soundOn) sfx.win()
       }
 
       setScore(s.score)
     }
 
-    const drawSegment = (rail, colour = '#37e0ff', dash = false) => {
-      const p1 = project(rail, 0)
-      const p2 = project(rail, 1)
-      if (dash) ctx.setLineDash([4, 4])
-      ctx.beginPath()
-      ctx.moveTo(p1.x, p1.y)
-      ctx.lineTo(p2.x, p2.y)
-      ctx.strokeStyle = colour
-      ctx.stroke()
-      ctx.setLineDash([])
-    }
-
-    const drawPolygonZ = (z, colour = '#0a2540') => {
-      ctx.beginPath()
-      for (let i = 0; i < RAILS; i++) {
-        const p = project(i, z)
-        if (i === 0) ctx.moveTo(p.x, p.y)
-        else ctx.lineTo(p.x, p.y)
-      }
-      ctx.closePath()
-      ctx.strokeStyle = colour
-      ctx.stroke()
-    }
-
     const drawEnemyGlyph = (e, f) => {
       const p = project(e.rail, e.z)
       const size = 4 + e.z * 20
+      const thin = 1.1 + e.z * 1.1
+      const color = GLOW[e.type]
+      glow(ctx, p.x, p.y, size * 2, color, 0.4)
       ctx.save()
       ctx.translate(p.x, p.y)
       if (e.type === 'flipper') {
-        ctx.strokeStyle = '#ff6ad5'
-        ctx.lineWidth = 2
-        // X-shape with wings
-        const wing = size * (Math.floor(f / 6) % 2 ? 1.2 : 0.8)
-        ctx.beginPath()
-        ctx.moveTo(-wing, -size); ctx.lineTo(wing, size)
-        ctx.moveTo(-wing, size); ctx.lineTo(wing, -size)
-        ctx.stroke()
+        // A bow tie lying across its rail, beating.
+        ctx.rotate(RAIL_ANGLES[e.rail] + Math.PI / 2)
+        const wing = size * (Math.floor(f / 6) % 2 ? 1.2 : 0.9)
+        beam(ctx, color, thin, (g) => {
+          g.moveTo(-wing, -size * 0.6); g.lineTo(wing, size * 0.6); g.lineTo(wing * 0.7, 0); g.lineTo(wing, -size * 0.6)
+          g.lineTo(-wing, size * 0.6); g.lineTo(-wing * 0.7, 0); g.closePath()
+        })
       } else if (e.type === 'tanker') {
-        ctx.strokeStyle = '#c4a300'
-        ctx.lineWidth = 2
-        ctx.strokeRect(-size, -size * 0.6, size * 2, size * 1.2)
+        ctx.rotate(RAIL_ANGLES[e.rail] + Math.PI / 2)
+        beam(ctx, color, thin, (g) => {
+          g.moveTo(-size, 0); g.lineTo(-size * 0.5, -size * 0.7); g.lineTo(size * 0.5, -size * 0.7); g.lineTo(size, 0)
+          g.lineTo(size * 0.5, size * 0.7); g.lineTo(-size * 0.5, size * 0.7); g.closePath()
+          // The two flippers it carries.
+          g.moveTo(-size * 0.45, -size * 0.3); g.lineTo(size * 0.45, size * 0.3); g.moveTo(-size * 0.45, size * 0.3); g.lineTo(size * 0.45, -size * 0.3)
+        })
       } else if (e.type === 'spiker') {
-        ctx.strokeStyle = '#a3ff9c'
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.moveTo(-size, 0); ctx.lineTo(0, -size); ctx.lineTo(size, 0); ctx.lineTo(0, size); ctx.closePath()
-        ctx.stroke()
+        ctx.rotate(f * 0.12)
+        beam(ctx, color, thin, (g) => {
+          for (let i = 0; i < 26; i++) {
+            const a = i * 0.55, r = size * i / 26
+            g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r)
+          }
+        })
       } else if (e.type === 'fuseball') {
-        ctx.strokeStyle = '#ff425c'
-        ctx.lineWidth = 2
         const rr = size * (0.6 + Math.abs(Math.sin(e.wobble * 6)) * 0.4)
-        ctx.beginPath()
-        for (let k = 0; k < 8; k++) {
-          const a = k / 8 * Math.PI * 2
-          const rrr = rr * (0.6 + Math.random() * 0.6)
-          const x = Math.cos(a) * rrr, y = Math.sin(a) * rrr
-          k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
+        for (let k = 0; k < 5; k++) {
+          const a = k / 5 * Math.PI * 2 + e.wobble * 2
+          const bend = Math.sin(f * 0.3 + k * 2) * 0.7
+          beam(ctx, FUSE[k], thin * 0.8, (g) => {
+            g.moveTo(0, 0)
+            g.lineTo(Math.cos(a + bend) * rr * 0.55, Math.sin(a + bend) * rr * 0.55)
+            g.lineTo(Math.cos(a) * rr * 1.15, Math.sin(a) * rr * 1.15)
+          })
         }
-        ctx.closePath()
-        ctx.stroke()
+        ctx.fillStyle = '#fff'
+        ctx.beginPath(); ctx.arc(0, 0, 1 + e.z * 2.4, 0, Math.PI * 2); ctx.fill()
       }
       ctx.restore()
     }
@@ -467,33 +514,22 @@ export default function Tempest() {
       if (!reducedEl && s.shake > 0.1) {
         ctx.translate((Math.random() - 0.5) * s.shake * 0.4, (Math.random() - 0.5) * s.shake * 0.4)
       }
-      ctx.fillStyle = '#020210'
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      const n = (s.level - 1) % tubes.length
+      tubes[n](ctx, CANVAS_W, CANVAS_H)
 
-      // Tunnel wireframe
-      ctx.lineWidth = 1
-      for (const zd of [0.2, 0.4, 0.6, 0.8]) drawPolygonZ(zd, `rgba(80, 140, 255, ${0.15 + zd * 0.2})`)
-      // Perimeter (rim) — brighter
-      ctx.lineWidth = 2
-      drawPolygonZ(1, '#37e0ff')
-      // Vanishing point ring
-      ctx.lineWidth = 1
-      drawPolygonZ(0.02, 'rgba(80,140,255,0.5)')
-
-      // Rails
-      ctx.lineWidth = 1
-      for (let i = 0; i < RAILS; i++) drawSegment(i, 'rgba(80,140,255,0.4)')
+      // The lane the next shot runs down.
+      const aim = Math.floor(s.playerRail + 0.5) % RAILS
+      lane(ctx, aim)
+      const lit = ctx.createRadialGradient(CX, CY, CENTRE_R, CX, CY, RIM_R)
+      lit.addColorStop(0, 'rgba(255,224,102,0.05)'); lit.addColorStop(1, 'rgba(255,224,102,0.3)')
+      ctx.fillStyle = lit; ctx.fill()
 
       // Spikes
       for (const [rail, sp] of s.spikes) {
         const from = project(rail, 0.02)
         const to = project(rail, Math.min(sp.z, 1))
-        ctx.strokeStyle = '#a3ff9c'
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.moveTo(from.x, from.y)
-        ctx.lineTo(to.x, to.y)
-        ctx.stroke()
+        beam(ctx, GLOW.spiker, 1.8, (g) => { g.moveTo(from.x, from.y); g.lineTo(to.x, to.y) })
+        glow(ctx, to.x, to.y, 9, GLOW.spiker, 0.9)
       }
 
       // Enemies
@@ -502,45 +538,34 @@ export default function Tempest() {
       // Bullets
       for (const b of s.bullets) {
         const p = project(b.rail, b.z)
-        ctx.fillStyle = '#fff2a8'
-        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, cfgRef.current.beamWidth), 0, Math.PI*2); ctx.fill()
+        const r = Math.max(1.5, cfgRef.current.beamWidth) * (0.6 + b.z * 0.6)
+        glow(ctx, p.x, p.y, r * 6, '#ffe066', 0.8)
+        ctx.fillStyle = '#fffbe0'
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI*2); ctx.fill()
       }
 
-      // Player claw at rim
+      for (const m of s.booms) { const p = project(m.rail, m.z); burst(ctx, p.x, p.y, m.t, 14 + m.z * 34, m.color, 12) }
+
+      // Player claw, gripping the rim
       const pl = projectPlayer(s.playerRail, 1)
-      ctx.strokeStyle = '#ffe066'
-      ctx.lineWidth = 3
-      const clawSize = 26
-      const c = Math.cos(pl.angle), sA = Math.sin(pl.angle)
-      // 4-prong claw
-      for (const off of [-0.13, -0.05, 0.05, 0.13]) {
-        const ax = pl.x - c * 6 + sA * clawSize * off * 2
-        const ay = pl.y - sA * 6 - c * clawSize * off * 2
-        const bx = ax + c * 22
-        const by = ay + sA * 22
-        ctx.beginPath()
-        ctx.moveTo(ax, ay)
-        ctx.lineTo(bx, by)
-        ctx.stroke()
-      }
+      glow(ctx, pl.x, pl.y, 36, '#ffe066', 0.5)
+      ctx.save()
+      ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle)
+      beam(ctx, '#ffe066', 2.3, (g) => {
+        g.moveTo(-9, -20); g.lineTo(-1, -30); g.lineTo(13, -13); g.lineTo(6, 0); g.lineTo(13, 13); g.lineTo(-1, 30); g.lineTo(-9, 20)
+        g.lineTo(3, 11); g.lineTo(-3, 0); g.lineTo(3, -11); g.closePath()
+      })
+      ctx.restore()
 
       // Popups
-      ctx.font = 'bold 13px monospace'
-      ctx.textAlign = 'center'
       for (const p of s.popups) {
         const pp = project(p.rail, p.z)
-        ctx.fillStyle = p.color
-        ctx.globalAlpha = Math.min(1, p.ttl / 30)
-        ctx.fillText(p.text, pp.x, pp.y - (30 - p.ttl))
+        ctx.globalAlpha = Math.min(1, p.ttl / 20)
+        say(ctx, p.text, pp.x, Math.max(20, pp.y - (30 - p.ttl)), p.color, 14)
       }
       ctx.globalAlpha = 1
 
-      if (s.startCountdown > 0) {
-        ctx.font = 'bold 22px monospace'
-        ctx.fillStyle = '#ffe066'
-        ctx.textAlign = 'center'
-        ctx.fillText(`LEVEL ${s.level}`, CX, CY - 30)
-      }
+      if (s.startCountdown > 0) say(ctx, `Level ${s.level}`, CX, CY - 40, '#ffe066', 34, 800)
 
       ctx.restore()
 
@@ -548,16 +573,9 @@ export default function Tempest() {
         ctx.save()
         ctx.globalCompositeOperation = 'screen'
         ctx.globalAlpha = 0.35
-        ctx.drawImage(canvas, s.chromatic * 0.3, 0)
+        ctx.drawImage(canvas, s.chromatic * 0.3, 0, CANVAS_W, CANVAS_H)
         ctx.restore()
       }
-
-      // Scanlines (subtle)
-      ctx.save()
-      ctx.globalAlpha = 0.06
-      ctx.fillStyle = '#000'
-      for (let y = 0; y < CANVAS_H; y += 2) ctx.fillRect(0, y, CANVAS_W, 1)
-      ctx.restore()
     }
 
     rafRef.current = requestAnimationFrame(loop)
@@ -615,15 +633,10 @@ export default function Tempest() {
         { key: '← →',   label: 'Rotate' },
         { key: 'Space', label: 'Fire' },
         { key: 'Shift', label: 'Superzap' },
+        { key: 'P',     label: 'Pause' },
       ]}
     >
-      <div className="w-full flex items-center justify-center p-2">
-        <canvas
-          ref={canvasRef}
-          className="max-w-full max-h-[70vh]"
-          style={{ touchAction: 'none' }}
-        />
-      </div>
+      <canvas ref={canvasRef} className="touch-none" style={fitBoard(CANVAS_W, CANVAS_H)} />
       {status === 'ready' && <StartHint low />}
     </GameShell>
   )
