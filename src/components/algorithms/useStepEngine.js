@@ -76,36 +76,38 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
   }, [playing, speed, frameCount])
 
   const untouched = useRef(true)
+  const soon = useRef(0) // a new list that is about to play
+  const taken = useCallback(() => { untouched.current = false; clearTimeout(soon.current) }, [])
   const play  = useCallback(() => {
-    untouched.current = false
+    taken()
     if (frameCount === 0) return
     if (iRef.current >= frameCount - 1) { setI(0); iRef.current = 0 }
     setPlaying(true)
-  }, [frameCount])
-  const pause = useCallback(() => { untouched.current = false; setPlaying(false) }, [])
+  }, [frameCount, taken])
+  const pause = useCallback(() => { taken(); setPlaying(false) }, [taken])
   const step  = useCallback((dir = 1) => {
-    untouched.current = false
+    taken()
     setPlaying(false)
     setI((v) => {
       const nxt = Math.max(0, Math.min(frameCount - 1, v + dir))
       return nxt
     })
-  }, [frameCount])
+  }, [frameCount, taken])
   const reset = useCallback(() => { setPlaying(false); setI(0); iRef.current = 0 }, [])
   const goTo  = useCallback((n) => {
     const nxt = Math.max(0, n)
-    untouched.current = false
+    taken()
     setPlaying(false); setI(nxt); iRef.current = nxt
-  }, [])
+  }, [taken])
 
   const latest = useRef(null)
   latest.current = { play, demo, count: frameCount }
   // On opening: the demo, or what is there. Whoever touches the page first wins.
   useEffect(() => {
     if (still()) return undefined
-    const taken = () => { untouched.current = false }
-    window.addEventListener('pointerdown', taken, { once: true })
-    window.addEventListener('keydown', taken, { once: true })
+    const touched = () => { untouched.current = false }
+    window.addEventListener('pointerdown', touched, { once: true })
+    window.addEventListener('keydown', touched, { once: true })
     const t = setTimeout(() => {
       if (!untouched.current) return
       const { demo, count, play } = latest.current
@@ -114,8 +116,8 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
     }, 900)
     return () => {
       clearTimeout(t)
-      window.removeEventListener('pointerdown', taken)
-      window.removeEventListener('keydown', taken)
+      window.removeEventListener('pointerdown', touched)
+      window.removeEventListener('keydown', touched)
     }
   }, [])
   // A new list of frames plays from its start. The short wait keeps a slider
@@ -125,14 +127,14 @@ export default function useStepEngine({ frames, frameCount = frames?.length ?? 0
     if (seen.current === frames) return undefined
     seen.current = frames
     if (still() || latest.current.count < 2) return undefined
-    const t = setTimeout(() => { setI(0); iRef.current = 0; setPlaying(true) }, 220)
-    return () => clearTimeout(t)
+    soon.current = setTimeout(() => { setI(0); iRef.current = 0; setPlaying(true) }, 220)
+    return () => clearTimeout(soon.current)
   }, [frames])
 
   const atEnd = i >= frameCount - 1
   // Spread these on <StepControls>. Buttons with nothing to step through are off.
   const controls = {
-    playing, onPlay: play, onPause: pause, onStep: step, onReset: () => { untouched.current = false; reset() }, speed, onSpeed: setSpeed,
+    playing, onPlay: play, onPause: pause, onStep: step, onReset: () => { taken(); reset() }, speed, onSpeed: setSpeed,
     canPlay: frameCount > 1, canStepBack: i > 0, canStepNext: !atEnd,
     step: i, steps: frameCount, onSeek: goTo,
   }
