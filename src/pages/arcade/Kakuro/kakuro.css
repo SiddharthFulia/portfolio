@@ -1,8 +1,7 @@
 /* Each clue throws a beam along its run: blue across, violet down. Where the
    two lit runs meet is the chosen cell, in amber. */
-.kk-play { --across: #38c6ee; --down: #a78bfa; --bad: #fb7185; padding: 10px 6px 0; }
-.kk-board { container-type: inline-size; width: min(100%, 520px); margin-inline: auto; }
-.kk-grid { display: grid; grid-template: repeat(var(--h), minmax(0, 1fr)) / repeat(var(--w), minmax(0, 1fr)); aspect-ratio: var(--w) / var(--h); --cell: calc(100cqw / var(--w)); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.kk { --across: #38c6ee; --down: #a78bfa; --bad: #fb7185; }
+.kk-grid { --cell: min(100cqw / var(--w), 100cqh / var(--h)); display: grid; grid-template: repeat(var(--h), var(--cell)) / repeat(var(--w), var(--cell)); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .kk-grid:focus { outline: none; }
 .kk-grid:focus-visible { outline: 2px solid rgb(var(--ink-1-c) / 0.35); outline-offset: 4px; border-radius: 12px; }
 
@@ -31,9 +30,9 @@
 .kk-notes i { font: 500 max(9px, calc(var(--cell) * 0.23)) / 1 var(--font-sans); font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c) / 0.78); }
 
 /* A black cell holds up to two clues, either side of a diagonal. */
-.kk-black { position: relative; margin: 1px; }
-.kk-black[data-clue] { border-radius: 18%; overflow: hidden; background: linear-gradient(to top right, transparent calc(50% - 0.6px), rgb(255 255 255 / 0.2) 50%, transparent calc(50% + 0.6px)) #101017; transform: scaleX(1); }
-.kk-black[data-clue]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); pointer-events: none; }
+.kk-black { position: relative; margin: 1px; border-radius: 18%; background: rgb(255 255 255 / 0.024); }
+.kk-black[data-clue] { overflow: hidden; background: linear-gradient(to top right, transparent calc(50% - 0.7px), rgb(255 255 255 / 0.24) 50%, transparent calc(50% + 0.7px)) #14141c; transform: scaleX(1); }
+.kk-black[data-clue]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); pointer-events: none; }
 .kk-clue { position: absolute; inset: 0; cursor: pointer; outline: none; color: rgb(var(--ink-1-c) / 0.88); }
 .kk-clue-across { clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .kk-clue-down { clip-path: polygon(0 0, 100% 100%, 0 100%); }
@@ -47,10 +46,8 @@
 .kk-clue[data-state='done'] b { opacity: 0.36; }
 .kk-clue[data-state='broken'] b { color: var(--bad); }
 
-/* The digit sets that still fit the lit run. The line keeps its height on a
-   phone, so the number pad never moves under a thumb. */
-@media (max-width: 1023px) { .kk [role='status'] { min-height: 64px; line-height: 1.35; } }
-.kk-sets { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding-block: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+/* The digit sets that still fit the lit run. */
+.kk-sets { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .kk-sets > b { margin-right: 4px; font-weight: 650; color: #38c6ee; }
 .kk-sets[data-down] > b { color: #b7a1fb; }
 .kk-set { display: inline-flex; gap: 2px; padding: 2px 5px; border-radius: 6px; background: rgb(255 255 255 / 0.07); color: rgb(var(--ink-1-c)); font-size: 12.5px; line-height: 1.35; }
@@ -58,24 +55,6 @@
 .kk-set i[data-used] { opacity: 0.4; }
 .kk-no { color: #fb7185; }
 
-.kk-pad { display: grid; grid-template-columns: repeat(5, 1fr) 1.45fr; gap: 6px; max-width: 460px; margin: 0 auto 10px; }
-.kk-pad .ant-btn { min-height: 44px; padding-inline: 0; }
-.kk-pad:not(.kk-pad-wide) > :last-child { grid-column: span 2; }
-/* On a narrow phone the pad uses the whole card, so that every key is 44 px wide. */
-@media (max-width: 374px) { .kk-pad { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-inline: -8px; } }
-.kk-pad .kk-key { font: 600 20px / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
-.kk-pad[data-notes] .kk-key { font-size: 14px; color: rgb(var(--accent-c)) !important; }
-
-@media (min-width: 1024px) {
-  .kk-play { display: flex; justify-content: center; align-items: center; gap: 40px; padding: 14px 24px 0; }
-  /* As tall as the window allows with the buttons still in view. */
-  .kk-board { width: clamp(330px, calc((100vh - 264px) * var(--w) / var(--h)), 640px); margin: 0; }
-  .kk-pad-wide { grid-template-columns: repeat(6, 1fr); gap: 8px; width: 204px; margin: 0; }
-  .kk-pad-wide .ant-btn { min-height: 60px; }
-  .kk-pad-wide .kk-key { grid-column: span 2; font-size: 24px; }
-  .kk-pad-wide .kk-word { grid-column: span 3; min-height: 46px; }
-  .kk-pad-wide[data-notes] .kk-key { font-size: 16px; }
-}
 @media (hover: hover) { .kk-grid:not([data-won]) .kk-cell:not([data-chosen]):hover { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.28); } }
 
 /* Solved: the digits lift one after another from the top left corner. */

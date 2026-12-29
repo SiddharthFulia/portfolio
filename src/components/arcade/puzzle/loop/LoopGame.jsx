@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import GameShell from '../../GameShell'
 import { Button } from '../../../ui'
 import PuzzleBar from '../PuzzleBar'
+import PuzzleStage from '../PuzzleStage'
 import useCursor from '../useCursor'
 import usePuzzle, { usePuzzleKeys } from '../usePuzzle'
 import { CROSS, LINE, trace } from './grid.js'
@@ -74,25 +75,27 @@ export default function LoopGame({ title, slug, rules, engine, Cells, Clues, pad
         : game.moves ? `${met} of ${counted.length} ${words.clues} done` : words.idle
   const around = cursor.on && ['up', 'right', 'down', 'left'].flatMap((name, d) => { const e = g.out[cursor.r * g.cols + cursor.c][d]; return e >= 0 && marks[e] ? [`${marks[e] === LINE ? 'line' : 'cross'} ${name}`] : [] })
 
+  const drawing = (
+    <LoopBoard
+      g={g} marks={marks} lines={lines} won={won} tool={tool} note={pointing} cursor={cursor} pad={pad} cellAt={(cell) => cellAt(puzzle.n, cell)}
+      label={`${title} board, ${puzzle.n} by ${puzzle.n}`} play={game.play} tick={tick} className={`is-${slug}`}
+      over={Clues && <Clues puzzle={puzzle} states={states} loop={won ? lines.rings[0] : null} />}
+    >
+      <Cells puzzle={puzzle} states={states} marks={marks} lines={lines} />
+    </LoopBoard>
+  )
   return (
     <GameShell title={title} rules={rules} controls={KEYS} {...game.shell}>
-      <div className="loop-game" data-game={slug}>
-        <LoopBoard
-          g={g} marks={marks} lines={lines} won={won} tool={tool} note={pointing} cursor={cursor} pad={pad} cellAt={(cell) => cellAt(puzzle.n, cell)}
-          label={`${title} board, ${puzzle.n} by ${puzzle.n}`} play={game.play} tick={tick} className={`is-${slug}`}
-          over={Clues && <Clues puzzle={puzzle} states={states} loop={won ? lines.rings[0] : null} />}
-        >
-          <Cells puzzle={puzzle} states={states} marks={marks} lines={lines} />
-        </LoopBoard>
-        <div aria-live="polite" className="sr-only">{around && `Row ${cursor.r + 1}, column ${cursor.c + 1}. ${around.join(', ') || 'Nothing drawn'}.`}</div>
+      <PuzzleStage board={drawing}>
         <PuzzleBar game={game} status={status} onHint={hint} onCheck={check} onSolution={() => game.reveal(puzzle.answer)}>
-          <div role="group" aria-label="What to draw" className="loop-tools">
+          <div role="group" aria-label="What to draw" className="puzzle-pick">
             {[[LINE, 'Line'], [CROSS, 'Cross']].map(([mark, name]) => (
               <Button key={mark} variant={tool === mark ? 'tonal' : 'subtle'} aria-pressed={tool === mark} disabled={won} onClick={() => setTool(mark)}>{name}</Button>
             ))}
           </div>
+          <div aria-live="polite" className="sr-only">{around && `Row ${cursor.r + 1}, column ${cursor.c + 1}. ${around.join(', ') || 'Nothing drawn'}.`}</div>
         </PuzzleBar>
-      </div>
+      </PuzzleStage>
     </GameShell>
   )
 }

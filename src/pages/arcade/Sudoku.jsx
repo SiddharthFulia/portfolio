@@ -28,12 +28,15 @@
 //   • Confetti burst on win
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Lightbulb, Plus, Redo2, Undo2 } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
-import { useCellSize } from '../../components/arcade/useCellSize'
+import NumberPad from '../../components/arcade/puzzle/NumberPad'
+import { Tool } from '../../components/arcade/puzzle/PuzzleBar'
+import PuzzleStage from '../../components/arcade/puzzle/PuzzleStage'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
-import { Button } from '../../components/ui'
+import './sudoku/sudoku.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Fill the 9×9 grid so that every row, every column and each of the nine 3×3 boxes contain the digits 1–9 exactly once. The puzzle you start with is guaranteed to have a unique solution.' },
@@ -415,8 +418,60 @@ export default function Sudoku() {
   }, [best])
 
   const timerVisible = shellCfg.timerVisible !== 0 && shellCfg.timerVisible !== false
-  const cellPx = useCellSize(54, 9, 64)
-  const boardPx = cellPx * 9
+
+  // One line about the chosen cell, or how far the puzzle is.
+  const empty = board ? board.reduce((n, v) => n + (v ? 0 : 1), 0) : 0
+  const clash = selectedConflicts.map((j) => (rowOf(j) === selectedRow ? 'row' : colOf(j) === selectedCol ? 'column' : 'box'))[0]
+  const says = clash ? `There is another ${selectedValue} in this ${clash}.`
+    : pencilMode ? 'Notes are on: digits go in small.'
+      : `${empty} ${empty === 1 ? 'cell' : 'cells'} to go.`
+
+  const grid = (
+    <div className="sdk" role="group" aria-label="Sudoku, 9 by 9">
+      {board && Array.from({ length: N * N }).map((_, i) => {
+        const r = rowOf(i), c = colOf(i)
+        const given = isGiven(i)
+        const val = board[i]
+        const isSelected = i === selected
+        const inLine = r === selectedRow || c === selectedCol || boxOf(i) === selectedBox
+        const sameDigit = selectedValue > 0 && val === selectedValue && !isSelected
+        const isConflict = selectedConflicts.includes(i)
+        const isError = !isSelected && val > 0 && !given && solution && val !== solution[i]
+        const p = pencils ? pencils[i] : 0
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setSelected(i)}
+            className="sdk-cell"
+            aria-label={`Row ${r + 1}, column ${c + 1}, ${val || 'empty'}`}
+            aria-pressed={isSelected}
+            data-look={isSelected ? 'chosen' : isConflict ? 'clash' : sameDigit ? 'same' : inLine ? 'line' : undefined}
+            data-ink={given ? 'given' : isError ? 'wrong' : undefined}
+            style={{ gridArea: `${r + 1 + Math.floor(r / BOX)} / ${c + 1 + Math.floor(c / BOX)}` }}
+          >
+            {val > 0 ? val : p ? (
+              <span className="sdk-notes">{Array.from({ length: 9 }, (_, j) => <i key={j}>{(p & (1 << j)) ? j + 1 : ''}</i>)}</span>
+            ) : null}
+          </button>
+        )
+      })}
+
+      {generating && (
+        <div className="sdk-cover">
+          <span className="w-4 h-4 border-2 border-cyan-300 border-t-transparent rounded-full animate-spin" />
+          Generating unique puzzle…
+        </div>
+      )}
+
+      {status === 'won' && !generating && (
+        <GameOverlay won title="Solved" stats={[['Time', timeStr], ['Best time', clock(best)]]} action="New puzzle" onAction={() => startNew(difficulty)} />
+      )}
+
+      {/* Nobody solves on while the clock stands still. */}
+      {paused && !generating && status === 'playing' && <div className="sdk-cover" data-dense="" />}
+    </div>
+  )
 
   return (
     <GameShell
@@ -459,133 +514,22 @@ export default function Sudoku() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 p-3 sm:p-5">
-        <div
-          className="relative rounded-xl select-none"
-          style={{
-            width: boardPx + 10, // 3 px of padding and 2 px of border on each side
-            height: boardPx + 10,
-            padding: 3,
-            background: 'linear-gradient(135deg, #14141c, #0a0a0e)',
-            border: '2px solid rgba(255,255,255,0.15)',
-            boxShadow: '0 0 40px -12px rgba(34,211,238,0.35)',
-          }}
-        >
-          <div className="grid grid-cols-9 gap-0" style={{ width: boardPx, height: boardPx }}>
-            {board && Array.from({ length: N * N }).map((_, i) => {
-              const r = rowOf(i), c = colOf(i), b = boxOf(i)
-              const given = isGiven(i)
-              const val = board[i]
-              const isSelected = i === selected
-              const inLine = r === selectedRow || c === selectedCol || b === selectedBox
-              const sameDigit = selectedValue > 0 && val === selectedValue && !isSelected
-              const isConflict = selectedConflicts.includes(i)
-              const isError = !isSelected && val > 0 && !given && solution && val !== solution[i]
-              const p = pencils ? pencils[i] : 0
-              const bt = r % 3 === 0
-              const bl = c % 3 === 0
-              const bb = r === 8
-              const br = c === 8
-              return (
-                // Nothing leaves the cell: a line taller than it used to take taps meant for the cell above.
-                <button
-                  key={i}
-                  onClick={() => setSelected(i)}
-                  className="relative flex items-center justify-center overflow-hidden font-bold leading-none transition-colors focus:outline-none"
-                  style={{
-                    width: cellPx, height: cellPx,
-                    background:
-                      isSelected ? 'rgba(34,211,238,0.28)' :
-                      isConflict ? 'rgba(244, 63, 94, 0.15)' :
-                      sameDigit  ? 'rgba(168,85,247,0.16)' :
-                      inLine     ? 'rgba(255,255,255,0.04)' :
-                                   'rgba(255,255,255,0.015)',
-                    color:
-                      given      ? '#e5e7eb' :
-                      isConflict ? '#fecaca' :
-                      isError    ? '#fda4af' :
-                                   '#67e8f9',
-                    fontSize: given ? 28 : 26,
-                    fontWeight: given ? 900 : 700,
-                    borderTop:    bt ? '2px solid rgba(255,255,255,0.35)' : '1px solid rgba(255,255,255,0.08)',
-                    borderLeft:   bl ? '2px solid rgba(255,255,255,0.35)' : '1px solid rgba(255,255,255,0.08)',
-                    borderBottom: bb ? '2px solid rgba(255,255,255,0.35)' : '1px solid rgba(255,255,255,0.05)',
-                    borderRight:  br ? '2px solid rgba(255,255,255,0.35)' : '1px solid rgba(255,255,255,0.05)',
-                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                  }}
-                >
-                  {val > 0 ? val : (
-                    p ? (
-                      // Three lines of notes always fit the cell.
-                      <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 leading-none text-ink-2 font-mono" style={{ fontSize: Math.min(12, Math.max(9, cellPx * 0.3)) }}>
-                        {Array.from({ length: 9 }, (_, j) => (
-                          <div key={j} className="flex min-h-0 items-center justify-center">
-                            {(p & (1 << j)) ? j + 1 : ''}
-                          </div>
-                        ))}
-                      </div>
-                    ) : null
-                  )}
-                  {isSelected && (
-                    <div className="absolute inset-0 pointer-events-none" style={{
-                      boxShadow: 'inset 0 0 0 2px rgba(34,211,238,0.85)',
-                    }} />
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          {generating && (
-            <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex items-center justify-center gap-3 text-ink-1/80 text-sm font-semibold">
-              <span className="w-4 h-4 border-2 border-cyan-300 border-t-transparent rounded-full animate-spin" />
-              Generating unique puzzle…
-            </div>
-          )}
-
-          {status === 'won' && !generating && (
-            <GameOverlay won title="Solved" stats={[['Time', timeStr], ['Best time', clock(best)]]} action="New puzzle" onAction={() => startNew(difficulty)} />
-          )}
-
-          {paused && !generating && status === 'playing' && (
-            <div className="absolute inset-0 rounded-xl bg-black/60 backdrop-blur-sm flex items-center justify-center text-ink-1/80 font-semibold">Paused</div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-4 w-full lg:w-64">
-          <div>
-            <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">Numpad</div>
-            <div className="grid grid-cols-3 gap-2">
-              {[1,2,3,4,5,6,7,8,9].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => selected !== null && setCell(selected, n)}
-                  disabled={remaining[n] === 0}
-                  className="relative h-14 rounded-lg border transition font-bold text-2xl"
-                  style={{
-                    background: remaining[n] === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.05)',
-                    borderColor: 'rgba(255,255,255,0.1)',
-                    color: remaining[n] === 0 ? 'rgba(255,255,255,0.15)' : '#67e8f9',
-                  }}
-                >
-                  {n}
-                  <span className="absolute bottom-0.5 right-1 text-xs text-ink-2 font-normal">{remaining[n]}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="game-tools">
-            <Button onClick={() => selected !== null && setCell(selected, 0)}>Erase</Button>
-            <Button variant={pencilMode ? 'tonal' : 'secondary'} aria-pressed={pencilMode} onClick={() => setPencilMode((v) => !v)}>Notes {pencilMode ? 'on' : 'off'}</Button>
-            <Button onClick={undo} disabled={!history.length}>Undo</Button>
-            <Button onClick={redo} disabled={!future.length}>Redo</Button>
-            <Button variant="primary" className="col-span-2" onClick={useHint} disabled={hintsLeft === 0}>Hint, {hintsLeft} left</Button>
+      <PuzzleStage board={grid}>
+        <div className="puzzle-bar">
+          <div className="puzzle-status sdk-status" role="status">{says}</div>
+          <NumberPad
+            left={remaining} notes={pencilMode} disabled={status === 'won' || paused || generating} onNotes={() => setPencilMode((v) => !v)}
+            onDigit={(n) => selected !== null && setCell(selected, n)} onErase={() => selected !== null && setCell(selected, 0)}
+          />
+          <div className="puzzle-buttons">
+            <Tool icon={Undo2} name="Undo" onClick={undo} disabled={!history.length || status === 'won'} />
+            <Tool icon={Redo2} name="Redo" onClick={redo} disabled={!future.length || status === 'won'} />
+            <Tool icon={Lightbulb} name="Hint" full={`Hint, ${hintsLeft} left`} onClick={useHint} disabled={hintsLeft === 0 || status === 'won' || paused || generating} />
+            <Tool icon={Plus} name="New" full="New puzzle" onClick={() => startNew(difficulty)} disabled={generating} />
           </div>
         </div>
-
-        {confetti && <Confetti onDone={() => setConfetti(false)} />}
-      </div>
+      </PuzzleStage>
+      {confetti && <Confetti onDone={() => setConfetti(false)} />}
     </GameShell>
   )
 }
@@ -609,7 +553,7 @@ function Confetti({ onDone }) {
     return () => clearTimeout(t)
   }, [onDone])
   return (
-    <div className="fixed inset-0 pointer-events-none z-40">
+    <div className="sdk-confetti fixed inset-0 pointer-events-none z-40">
       {pieces.map((p) => (
         <div
           key={p.id}

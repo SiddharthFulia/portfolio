@@ -1,6 +1,73 @@
-/* Shared by the logic puzzles. */
-.puzzle-buttons .ant-btn { min-height: 44px; }
-.puzzle-buttons .ant-btn:disabled { opacity: 0.38; }
-.puzzle-won { animation: puzzle-won 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+/* The stage of every logic puzzle (PuzzleStage.jsx, PuzzleBar.jsx). The shape of
+   the stage decides, not the window: on a tall one the bar is under the board, on
+   a wide one beside it, so that a square board gets the full height. The box of
+   the board is no larger than the board, and the two stand together in the middle. */
+.puzzle { --edge: 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px; height: 100%; padding: var(--edge); }
+.puzzle > .stage-board { flex: 0 1 calc((100cqw - 2 * var(--edge)) / var(--shape)); min-height: min(100cqw - 2 * var(--edge), 230px); }
+
+.puzzle-bar { position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; gap: 8px; width: 100%; max-width: 36rem; }
+/* Three lines, so that a long hint does not push the board. */
+.puzzle-status { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; font-size: 14px; line-height: 1.36; text-align: center; text-wrap: balance; color: rgb(var(--ink-2-c)); }
+.puzzle-status > .ant-btn { flex: none; min-height: 44px; }
+.puzzle-buttons { display: flex; gap: 6px; }
+.puzzle-buttons .ant-btn { flex: 1 1 0; flex-direction: column; gap: 3px; min-width: 0; min-height: 52px; padding-inline: 2px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.puzzle-bar .ant-btn:disabled { opacity: 0.4; }
+@container stage (max-width: 559px) { .puzzle-buttons .ant-btn[data-wide] { flex-grow: 1.25; } }
+.puzzle-full { display: none; }
+
+.puzzle-won { display: flex; align-items: center; justify-content: center; gap: 4px 18px; animation: puzzle-won 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.puzzle-won p { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.puzzle-won .nb-label { font-size: 15px; white-space: nowrap; }
+.puzzle-won strong { font-size: 16px; color: rgb(var(--ink-1-c)); }
 @keyframes puzzle-won { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
 @media (prefers-reduced-motion: reduce) { .puzzle-won { animation: none; } }
+
+/* A pair of tools to choose from, like Line and Cross. */
+.puzzle-pick { display: flex; gap: 4px; padding: 3px; border-radius: 13px; background: rgb(var(--bg-c) / 0.5); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.puzzle-pick .ant-btn { flex: 1; min-height: 44px; border-radius: 10px; font-weight: 600; }
+
+/* Digits, notes and erase (NumberPad.jsx). */
+.number-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.35fr); gap: 6px; }
+.number-pad .ant-btn { position: relative; min-width: 0; min-height: 44px; padding-inline: 0; border-radius: 12px; font-weight: 600; }
+.number-pad .number-key { font: 600 21px / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.number-pad small { position: absolute; right: 7px; bottom: 6px; font-size: 11px; font-weight: 500; line-height: 1; color: rgb(var(--ink-2-c)); }
+.number-pad .number-notes { grid-area: 1 / 6; }
+.number-pad .number-erase { grid-area: 2 / 5 / auto / span 2; }
+.number-pad[data-notes] .number-key { font-size: 15px; color: rgb(var(--accent-c)) !important; }
+
+/* Room for words beside the icons. */
+@container stage (min-width: 560px) {
+  .puzzle-buttons { flex-wrap: wrap; justify-content: center; }
+  .puzzle-buttons .ant-btn { flex: none; flex-direction: row; gap: 8px; min-height: 44px; padding-inline: 14px; font-size: 14px; }
+  .puzzle-full { display: inline; }
+  .puzzle-short { display: none; }
+}
+
+/* A wide stage. */
+@container stage (min-aspect-ratio: 6 / 5) {
+  .puzzle { --edge: clamp(6px, 1.86cqh, 12px); flex-direction: row; justify-content: center; gap: clamp(14px, 2.6cqw, 40px); }
+  .puzzle > .stage-board { flex: 0 1 calc((100cqh - 2 * var(--edge)) * var(--shape)); height: 100%; min-height: 0; }
+  .puzzle-bar { flex: 1 0 13rem; max-width: 19rem; }
+  .puzzle-buttons { gap: 8px; }
+  .puzzle-buttons .ant-btn { flex: 1 1 28%; gap: 6px; padding-inline: 2px; }
+  .puzzle-buttons .puzzle-full { display: none; }
+  .puzzle-buttons .puzzle-short { display: inline; }
+  .puzzle-won { flex-direction: column; }
+  .puzzle-won p { flex-direction: column; }
+}
+/* With height to spare the bar is a card of its own. */
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) {
+  .puzzle-bar { gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(170deg, rgb(var(--surface-2-c) / 0.82), rgb(var(--surface-1-c) / 0.72)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 50px -30px #000; }
+  .puzzle-status { flex-direction: column; min-height: 104px; font-size: 15px; line-height: 1.45; }
+  .puzzle-buttons .ant-btn { flex-basis: 40%; padding-inline: 12px; }
+  .puzzle-buttons .ant-btn[data-wide] { flex-basis: 100%; }
+  .puzzle-buttons .puzzle-full { display: inline; }
+  .puzzle-buttons .puzzle-short { display: none; }
+  .puzzle-won .nb-row { flex-direction: column; text-align: center; }
+  .puzzle-won .nb-row .nb-mark { width: 132px; }
+  .number-pad { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .number-pad .number-key { grid-column: span 2; min-height: clamp(44px, 8cqh, 72px); font-size: 26px; }
+  .number-pad :is(.number-notes, .number-erase) { grid-area: auto / span 3; }
+  .number-pad[data-notes] .number-key { font-size: 18px; }
+  .puzzle-bar:has(.puzzle-won) .number-pad { display: none; }
+}

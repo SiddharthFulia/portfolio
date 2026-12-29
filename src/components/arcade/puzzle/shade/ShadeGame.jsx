@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../GameShell'
 import PuzzleBar from '../PuzzleBar'
+import PuzzleStage from '../PuzzleStage'
 import useCursor from '../useCursor'
 import usePuzzle, { usePuzzleKeys } from '../usePuzzle'
 import { KEPT, SHADED } from './shading.js'
@@ -92,19 +93,22 @@ export default function ShadeGame({ slug, title, rules, engine, noteName, face, 
     const extra = `${spot.cells.includes(i) ? (spot.bad ? ' is-wrong' : ' is-new') : ''}${spot.from.includes(i) ? ' is-why' : ''}${cursor.on && at === i ? ' is-here' : ''}`
     return <Cell key={i} id={id(i)} n={n} i={i} look={look + extra} text={text} label={label} />
   }
+  const board = (
+    <div
+      role="grid" aria-label={`${title} board, ${n} by ${n}`} tabIndex={0} aria-activedescendant={cursor.on ? id(at) : undefined}
+      className={`shade-board is-${slug}`} style={{ '--n': n }} data-won={won || undefined} {...touch}
+      onClick={(e) => { const i = e.target.dataset.i; if (e.detail === 0 && i) mark(Number(i)) }} // a screen reader's click
+    >
+      {Array.from({ length: n }, (_, r) => <div role="row" key={r} className="contents">{Array.from({ length: n }, (_, c) => cell(r * n + c))}</div>)}
+    </div>
+  )
   return (
     <GameShell title={title} rules={rules} controls={keys(noteName)} {...game.shell}>
-      <div className="px-2 pt-3 sm:pt-6">
-        <div
-          role="grid" aria-label={`${title} board, ${n} by ${n}`} tabIndex={0} aria-activedescendant={cursor.on ? id(at) : undefined}
-          className={`shade-board is-${slug}`} style={{ '--n': n }} data-won={won || undefined} {...touch}
-          onClick={(e) => { const i = e.target.dataset.i; if (e.detail === 0 && i) mark(Number(i)) }} // a screen reader's click
-        >
-          {Array.from({ length: n }, (_, r) => <div role="row" key={r} className="contents">{Array.from({ length: n }, (_, c) => cell(r * n + c))}</div>)}
-        </div>
-        <div aria-live="polite" className="sr-only">{spot.cells.length > 0 && `Row ${Math.floor(spot.cells[0] / n) + 1}, column ${(spot.cells[0] % n) + 1}.`}</div>
-      </div>
-      <PuzzleBar game={game} status={view.faults.length ? fault(view.faults[0]) : status(view, game.moves)} onHint={showHint} onCheck={check} onSolution={reveal} />
+      <PuzzleStage board={board}>
+        <PuzzleBar game={game} status={view.faults.length ? fault(view.faults[0]) : status(view, game.moves)} onHint={showHint} onCheck={check} onSolution={reveal}>
+          <div aria-live="polite" className="sr-only">{spot.cells.length > 0 && `Row ${Math.floor(spot.cells[0] / n) + 1}, column ${(spot.cells[0] % n) + 1}.`}</div>
+        </PuzzleBar>
+      </PuzzleStage>
     </GameShell>
   )
 }

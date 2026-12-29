@@ -1,8 +1,8 @@
 /* A necklace: pearls threaded on a sea-coloured cord, which gleam one after
    another when the string closes. */
-.is-masyu { --cord: 45 196 214; }
-.masyu-cells rect { fill: transparent; stroke: rgb(255 255 255 / 0.055); stroke-width: 1; }
-.masyu-cells .masyu-frame { fill: none; stroke: rgb(255 255 255 / 0.16); }
+.is-masyu { --cord: 45 196 214; background: radial-gradient(110% 95% at 50% 0%, #15303a, #0d1c24 58%, #0a1319); }
+.masyu-cells rect { fill: transparent; stroke: rgb(170 226 238 / 0.09); stroke-width: 0.7; }
+.masyu-cells .masyu-frame { fill: none; stroke: rgb(170 226 238 / 0.2); }
 .pearl { pointer-events: none; }
 .pearl-body, .pearl-shine { transition: opacity 220ms ease; }
 .pearl[data-kind='white'] .pearl-body { fill: url(#pearl-white); }

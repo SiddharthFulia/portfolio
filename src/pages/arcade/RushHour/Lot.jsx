@@ -3,6 +3,11 @@ import Car from './Car'
 import { nameOf, paint } from './deal'
 import { EXIT, N, park, room } from './engine'
 
+// In squares: 6 and the wall on both sides up and down, 6 with the wall and the
+// way out across. rush.css builds the frame from the same two numbers.
+const WALL = 0.13, OUT = 0.62
+export const SHAPE = (N + WALL + OUT) / (N + 2 * WALL)
+
 const place = (len, across, at, px = 0) => { const way = `calc(${(at / len) * 100}% + ${px}px)`; return across ? `translate(${way}, 0)` : `translate(0, ${way})` }
 
 // The car park. A drag moves the vehicle itself, straight on the element, and
@@ -21,13 +26,13 @@ export default function Lot({ puzzle, spots, won, picked, cursor, nudge, onPick,
     return () => el.removeEventListener('touchstart', hold)
   }, [])
 
-  // A key can undo or deal while a finger is down: that ends the drag.
+  // A key can undo while a finger is down: that ends the drag.
   useEffect(() => {
     const d = drag.current
     if (!d) return
     drag.current = null
     delete d.el.dataset.drag
-    if (cars[d.i]) d.el.style.transform = place(cars[d.i][1], cars[d.i][0], spots[d.i])
+    d.el.style.transform = place(cars[d.i][1], cars[d.i][0], spots[d.i])
   }, [cars, spots])
 
   const square = (e) => { const b = lot.current.getBoundingClientRect(); return [Math.floor(((e.clientY - b.top) / b.height) * N), Math.floor(((e.clientX - b.left) / b.width) * N)] }
@@ -73,7 +78,7 @@ export default function Lot({ puzzle, spots, won, picked, cursor, nudge, onPick,
     for (let p = free[0]; p < free[1] + len; p++) if (p < spots[picked] || p >= spots[picked] + len) slots.push(across ? [line, p] : [p, line])
   }
   return (
-    <div className="lot-frame" style={{ '--row': exitRow }}>
+    <div className="lot-frame" style={{ '--row': exitRow, '--wall': WALL, '--out': OUT }}>
       <div ref={lot} className="lot" role="group" aria-label={`Car park, 6 by 6. The way out is on the right of row ${exitRow + 1}.`} data-won={won || undefined} onPointerDown={ground}>
         <span className="lot-exit" data-open={ahead + spots[0] === EXIT || undefined} aria-hidden="true">
           <svg viewBox="0 0 30 40"><path d="M6 8l12 12-12 12M16 8l12 12-12 12" /></svg>

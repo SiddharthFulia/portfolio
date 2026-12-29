@@ -3,11 +3,11 @@ import { useState } from 'react'
 import GameShell from '../../../components/arcade/GameShell'
 import pickFresh from '../../../components/arcade/puzzle/pickFresh'
 import PuzzleBar from '../../../components/arcade/puzzle/PuzzleBar'
+import PuzzleStage from '../../../components/arcade/puzzle/PuzzleStage'
 import useCursor from '../../../components/arcade/puzzle/useCursor'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
-import useWide from '../../../components/arcade/puzzle/useWide'
 import { Button } from '../../../components/ui'
-import Board from './Board'
+import Board, { measure } from './Board'
 import { answer, cellsOf, CROSS, FILL, runsOf, solved, start, unpack } from './engine'
 import { mistakes, nextStep } from './hints'
 import { PICTURES } from './pictures'
@@ -25,7 +25,6 @@ export default function Nonogram() {
   const game = usePuzzle({ slug: 'nonogram', deal, start, solved })
   const { puzzle, marks, won, sfx } = game
   const { w, h } = puzzle
-  const wide = useWide()
   const cursor = useCursor(h, w)
   const [tool, setTool] = useState(FILL)
   // What Check or Hint points at. It holds for one position only.
@@ -65,23 +64,19 @@ export default function Nonogram() {
   })
 
   const tools = won ? <p className="ng-name" key={puzzle.name}>{puzzle.name}</p> : (
-    <div role="group" aria-label="Tool" className="ng-tools">
+    <div role="group" aria-label="Tool" className="puzzle-pick">
       {[[FILL, 'Fill'], [CROSS, 'Cross']].map(([t, name]) => (
-        <Button key={t} variant={tool === t ? 'tonal' : 'secondary'} aria-pressed={tool === t} aria-label={name} onClick={() => setTool(t)}><i className="ng-icon" data-tool={t} />{name}</Button>
+        <Button key={t} variant={tool === t ? 'tonal' : 'subtle'} aria-pressed={tool === t} aria-label={name} onClick={() => setTool(t)}><i className="ng-icon" data-tool={t} />{name}</Button>
       ))}
     </div>
   )
+  const board = <Board puzzle={puzzle} marks={marks} won={won} tool={tool} wrong={wrong} glow={glow} line={line} cursor={cursor} onPaint={lay} onStart={() => cursor.point(cursor.r, cursor.c)} />
+  const { across, down } = measure(puzzle)
   return (
     <GameShell title="Nonogram" rules={RULES} controls={CONTROLS} {...game.shell}>
-      <div className="ng">
-        <div className="ng-play">
-          <Board puzzle={puzzle} marks={marks} won={won} tool={tool} wrong={wrong} glow={glow} line={line} cursor={cursor} onPaint={lay} onStart={() => cursor.point(cursor.r, cursor.c)} />
-          {wide && <div className="ng-side">{tools}</div>}
-        </div>
-        <PuzzleBar game={game} onHint={hint} onCheck={check} onSolution={solution} status={`A picture of ${w} by ${h} cells.`}>
-          {!wide && <div className="ng-under">{tools}</div>}
-        </PuzzleBar>
-      </div>
+      <PuzzleStage board={board} shape={across / down}>
+        <PuzzleBar game={game} onHint={hint} onCheck={check} onSolution={solution} status={`A picture of ${w} by ${h} cells.`}>{tools}</PuzzleBar>
+      </PuzzleStage>
     </GameShell>
   )
 }

@@ -3,7 +3,7 @@
 .is-nurikabe {
   --water-1: color-mix(in oklab, var(--cat-eng) 62%, #10406b); --water-2: color-mix(in oklab, var(--cat-eng) 30%, #0b2447);
   --sand: color-mix(in oklab, rgb(var(--accent-c)) 34%, #fff3d6); --bay: 30%; --fill: radial-gradient(circle at 28% 18%, var(--water-1), var(--water-2) 78%);
-  border-radius: 16px; background: rgb(var(--surface-2-c)); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 40px -24px #000;
+  overflow: hidden; border-radius: calc(var(--s) * 0.035); background: radial-gradient(110% 95% at 50% 0%, #24262f, #181922 60%, #13141b); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.11), 0 26px 50px -30px #000;
 }
 .is-nurikabe .shade-cell { box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.1); color: var(--sand); }
 
@@ -20,8 +20,11 @@
 .is-nurikabe .down > i { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .is-nurikabe .left > i { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .is-nurikabe .right > i { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-/* Shallows show where a round corner of sand meets the sea. */
-.is-nurikabe .shade-cell::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 260ms ease; background: color-mix(in oklab, var(--cat-eng) 55%, #17598a); }
+/* The sea goes on where a round corner of sand meets it. */
+.is-nurikabe .shade-cell::before {
+  content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 260ms ease;
+  background: var(--fill) calc(var(--c) / (var(--n) - 1) * 100%) calc(var(--r) / (var(--n) - 1) * 100%) / calc(var(--n) * 100%) calc(var(--n) * 100%);
+}
 .is-nurikabe .sand::before { opacity: 1; }
 .is-nurikabe .sand { box-shadow: none; color: #6a4a12; }
 .is-nurikabe .sea { box-shadow: none; }

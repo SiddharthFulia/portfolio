@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../../../components/ui'
 import GameShell from '../../../components/arcade/GameShell'
 import PuzzleBar from '../../../components/arcade/puzzle/PuzzleBar'
+import PuzzleStage from '../../../components/arcade/puzzle/PuzzleStage'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
 import useReplay from '../../../components/arcade/puzzle/useReplay'
 import Board from './Board'
@@ -112,25 +113,24 @@ export default function PegSolitaire() {
 
   const back = lost?.marks === marks && !won ? lost.back : 0
   const status = solver.busy ? 'Looking ahead...'
-    : dead ? (left === 1 ? 'One peg left, but not in the centre.' : `No jumps left, with ${left} pegs on the board.`)
+    : dead ? (left === 1 ? 'One peg left, but not in the centre.' : `No jumps left, with ${left} pegs on the board. You can go back to where it can still be solved.`)
       : marks.length ? `${left} pegs left.` : `${left} pegs. Leave one, in the centre.`
   // While it thinks, that is the news, whatever was said before.
   const shown = solver.busy ? { ...game, message: '' } : game
+  const dish = (
+    <Board
+      on={on} pegs={pegs} won={won} stuck={dead} picked={hold} cursor={cursor.on ? cursor.h : null} lit={lit?.marks === marks ? lit.h : null} onPress={press} onJump={jump}
+      onPick={(h) => { if (cursor.on) setCursor({ h: h ?? cursor.h, on: false }); pick(h) }}
+    />
+  )
+  const wayBack = (back > 0 || (dead && !solver.busy)) && (
+    <Button variant="primary" onClick={() => (back ? goBack(back) : solver.look((r) => { game.hint((m) => m); goBack(r.back) }))}>{back ? `Go back ${jumpsOf(back)}` : 'Go back'}</Button>
+  )
   return (
     <GameShell title="Peg Solitaire" rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
-      <div className="px-3 pt-2 sm:pt-5">
-        <Board
-          on={on} pegs={pegs} won={won} stuck={dead} picked={hold} cursor={cursor.on ? cursor.h : null} lit={lit?.marks === marks ? lit.h : null} onPress={press} onJump={jump}
-          onPick={(h) => { if (cursor.on) setCursor({ h: h ?? cursor.h, on: false }); pick(h) }}
-        />
-      </div>
-      <PuzzleBar game={shown} status={status} onHint={onHint} onCheck={onCheck} onSolution={onSolution}>
-        {(back > 0 || (dead && !solver.busy)) && (
-          <div className="puzzle-buttons mb-2 flex justify-center">
-            <Button variant="primary" onClick={() => (back ? goBack(back) : solver.look((r) => { game.hint((m) => m); goBack(r.back) }))}>{back ? `Go back ${jumpsOf(back)}` : 'Back to where it can be solved'}</Button>
-          </div>
-        )}
-      </PuzzleBar>
+      <PuzzleStage board={dish}>
+        <PuzzleBar game={shown} status={status} action={wayBack} onHint={onHint} onCheck={onCheck} onSolution={onSolution} />
+      </PuzzleStage>
     </GameShell>
   )
 }

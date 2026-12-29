@@ -2,14 +2,14 @@
 import { useState } from 'react'
 import GameShell from '../../../components/arcade/GameShell'
 import pickFresh from '../../../components/arcade/puzzle/pickFresh'
+import NumberPad from '../../../components/arcade/puzzle/NumberPad'
 import PuzzleBar from '../../../components/arcade/puzzle/PuzzleBar'
+import PuzzleStage from '../../../components/arcade/puzzle/PuzzleStage'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
-import useWide from '../../../components/arcade/puzzle/useWide'
 import { BANK } from './bank'
 import Board from './Board'
 import { digitsIn, layout, LEVELS, note, readRun, solved, start, vary, write } from './engine'
 import { nextStep, runName } from './logic'
-import Pad from './Pad'
 import { RULES } from './rules'
 import './kakuro.css'
 
@@ -34,7 +34,6 @@ export default function Kakuro() {
   const game = usePuzzle({ slug: 'kakuro', deal, start, solved })
   const { puzzle, marks, won } = game
   const grid = layout(puzzle)
-  const wide = useWide()
   const [notes, setNotes] = useState(false)
   // The chosen cell and direction, and what Check found. Each belongs to one
   // puzzle or one position, and is ignored once that has changed.
@@ -94,22 +93,20 @@ export default function Kakuro() {
     },
   })
 
-  const pad = <Pad wide={wide} notes={notes} onNotes={() => setNotes((on) => !on)} onDigit={(x) => enter(x)} onErase={() => enter(0)} disabled={won} />
+  const board = (
+    <Board
+      grid={grid} marks={marks} sel={sel} down={down} wrong={wrong} won={won}
+      onCell={(i) => choose(i, i === sel ? !down : down)}
+      onRun={(run) => choose(run.cells.includes(sel) ? sel : run.cells.find((i) => !marks.d[i]) ?? run.cells[0], run.down)}
+    />
+  )
   return (
     <GameShell title="Kakuro" rules={RULES} controls={CONTROLS} {...game.shell}>
-      <div className="kk">
-        <div className="kk-play">
-          <Board
-            grid={grid} marks={marks} sel={sel} down={down} wrong={wrong} won={won}
-            onCell={(i) => choose(i, i === sel ? !down : down)}
-            onRun={(run) => choose(run.cells.includes(sel) ? sel : run.cells.find((i) => !marks.d[i]) ?? run.cells[0], run.down)}
-          />
-          {wide && pad}
-        </div>
+      <PuzzleStage className="kk" board={board} shape={grid.w / grid.h}>
         <PuzzleBar game={game} onHint={hint} onCheck={check} onSolution={solution} status={<Sets run={grid.runsAt[sel][down ? 1 : 0]} d={marks.d} />}>
-          {!wide && pad}
+          <NumberPad notes={notes} onNotes={() => setNotes((on) => !on)} onDigit={(x) => enter(x)} onErase={() => enter(0)} disabled={won} />
         </PuzzleBar>
-      </div>
+      </PuzzleStage>
     </GameShell>
   )
 }

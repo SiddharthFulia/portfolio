@@ -2,12 +2,13 @@
    number faintly in the tray; a tile known to stay is ringed in ink. */
 .is-hitori {
   --paper: color-mix(in oklab, rgb(var(--accent-c)) 9%, #f7f3ea); --pen: color-mix(in oklab, var(--cat-eng) 42%, #0c3a5c); --alarm: color-mix(in oklab, var(--rose) 82%, #5a0018);
-  border-radius: 10px; background: rgb(var(--surface-1-c)); box-shadow: 0 0 0 4px rgb(var(--surface-1-c)), 0 0 0 5px rgb(255 255 255 / 0.09);
+  --rim: max(4px, min(100cqw, 100cqh) * 0.012); --s: calc(min(100cqw, 100cqh) - 2 * var(--rim));
+  border-radius: calc(var(--s) * 0.02); background: #15151d; box-shadow: 0 0 0 var(--rim) #15151d, 0 0 0 calc(var(--rim) + 1px) rgb(255 255 255 / 0.12), 0 30px 50px -26px #000;
 }
 .is-hitori .shade-cell { color: rgb(var(--ink-3-c)); font-weight: 600; }
-.is-hitori .shade-cell::before { content: ''; position: absolute; inset: 1.5px; border-radius: 8px; background: rgb(var(--bg-c)); box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.06); }
+.is-hitori .shade-cell::before { content: ''; position: absolute; inset: 2%; border-radius: 10%; background: rgb(var(--bg-c)); box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.06); }
 .is-hitori .shade-cell > i {
-  inset: 1.5px; border-radius: 8px; background: linear-gradient(165deg, #fffdf8, var(--paper) 60%); box-shadow: inset 0 -2px 0 rgb(80 60 20 / 0.16), 0 3px 6px -2px rgb(0 0 0 / 0.55);
+  inset: 2%; border-radius: 10%; background: linear-gradient(165deg, #fffdf8, var(--paper) 60%); box-shadow: inset 0 calc(var(--cell) * -0.03) 0 rgb(80 60 20 / 0.16), 0 3px 6px -2px rgb(0 0 0 / 0.55);
   transition: opacity 200ms ease, transform 240ms var(--ease-out);
 }
 .is-hitori .gone > i { opacity: 0; transform: scale(0.72); }
@@ -18,7 +19,7 @@
 .is-hitori .calm { color: #6b6458; }
 .is-hitori .again { color: #1d1a16; font-weight: 750; }
 .is-hitori .stay > span::before {
-  content: ''; position: absolute; left: 50%; top: 50%; width: calc(1em * 1.72); height: calc(1em * 1.72); margin: calc(1em * -0.86) 0 0 calc(1em * -0.86); border: 2px solid var(--pen); border-radius: 50%;
+  content: ''; position: absolute; left: 50%; top: 50%; width: calc(1em * 1.72); height: calc(1em * 1.72); margin: calc(1em * -0.86) 0 0 calc(1em * -0.86); border: max(2px, calc(var(--cell) * 0.028)) solid var(--pen); border-radius: 50%;
   animation: hitori-ring 200ms var(--ease-out) both;
 }
 @keyframes hitori-ring { from { opacity: 0; transform: scale(1.35); } }

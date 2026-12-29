@@ -8,48 +8,58 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { Button } from '../../../components/ui'
-import { clampCell, fitCell, GAP, keepUnder, TOUCH } from './view'
+import { clampCell, GAP, keepUnder, layOut, MOUSE, TOUCH } from './view'
 
-const MAP = 112 // px, the longer side of the map
+const MAP = 112, MAP_BESIDE = 176 // px, the longer side of the map
 
 function useFit(ref, w, h) {
-  const [fit, setFit] = useState({ cell: 30, pan: false, touch: false })
+  const [fit, setFit] = useState({ cell: 30, pan: false, side: false, width: 0, height: 0, touch: false })
   useLayoutEffect(() => {
-    const room = ref.current.parentElement
+    const room = ref.current
     const measure = () => {
       const touch = window.matchMedia('(pointer: coarse)').matches
-      const next = { ...fitCell({ w, h, room: room.clientWidth - parseFloat(getComputedStyle(room).paddingLeft) * 2, tall: window.innerHeight - 330, touch }), touch }
-      setFit((old) => (old.cell === next.cell && old.pan === next.pan && old.touch === touch ? old : next))
+      const edge = parseFloat(getComputedStyle(room).paddingTop) * 2
+      const next = { ...layOut({ w, h, width: room.clientWidth - edge, height: room.clientHeight - edge, touch }), touch }
+      setFit((old) => (Object.keys(next).every((k) => old[k] === next[k]) ? old : next))
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(room)
-    window.addEventListener('resize', measure)
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+    return () => ro.disconnect()
   }, [ref, w, h])
   return fit
 }
 
-// What to do, in the words of the device. On a board that is moved the line
-// stands between the zoom buttons and the map, so it has to be short.
+// What to do, in the words of the device. Between the zoom buttons and the map
+// the line has to be short; beside the board there is room for a small picture
+// of each kind of cell.
 function Help({ fit, warn }) {
-  const text = warn || (!fit.touch ? 'The first click is always safe. Right-click to flag, double-click a number to open the rest around it.'
-    : fit.pan ? 'Drag to move, pinch to zoom, hold to flag.'
-    : 'The first tap is always safe. Hold a cell to flag it, tap a number to open the rest around it.')
-  return <p className="text-balance text-center text-sm leading-snug text-ink-2">{text}</p>
+  if (warn) return <p>{warn}</p>
+  const { touch } = fit
+  if (fit.pan) return <p>{touch ? 'Drag to move, pinch to zoom, hold to flag.' : 'Scroll to move. Right-click to flag, double-click a number to open the rest around it.'}</p>
+  if (!fit.side) return <p>{touch ? 'The first tap is always safe. Hold a cell to flag it, tap a number to open the rest around it.' : 'The first click is always safe. Right-click to flag, double-click a number to open the rest around it.'}</p>
+  return (
+    <ul className="ms-how">
+      <li><i className="ms-cell" data-face="closed" /><span><b>{touch ? 'Tap' : 'Click'}</b> opens a cell. The first one is always safe.</span></li>
+      <li><i className="ms-cell" data-face="closed"><FlagIcon /></i><span><b>{touch ? 'Hold' : 'Right-click'}</b> sets a flag, then a question mark.</span></li>
+      <li><i className="ms-cell" data-face="open" data-n="2">2</i><span><b>{touch ? 'Tap a number' : 'Double-click a number'}</b> to open the rest around it, once its flags are set.</span></li>
+    </ul>
+  )
 }
 
-// `result` stands over the board when the game has ended. On a board that is
-// moved the same place holds the zoom buttons and the map until then.
+// `result` stands beside or under the board when the game has ended. Until then
+// the same place holds the help, and on a board that is moved the zoom buttons
+// and the map.
 export default function Field({ w, h, open, flags, result, warn, children }) {
+  const stage = useRef(null)
   const wrap = useRef(null)
   const frame = useRef(null)
   const map = useRef(null)
   const view = useRef(null) // the box on the map
-  const fit = useFit(wrap, w, h)
+  const fit = useFit(stage, w, h)
   const [zoom, setZoom] = useState(null) // the player's own cell size
   const cell = fit.pan ? zoom ?? fit.cell : fit.cell
-  const limits = fit.touch ? TOUCH : { min: 20, max: 46 }
+  const limits = fit.touch ? TOUCH : MOUSE
   const now = useRef(cell)
 
   // The box on the map and the shadows at the sides follow the scroll position.
@@ -156,41 +166,56 @@ export default function Field({ w, h, open, flags, result, warn, children }) {
     f.scrollTop = ((e.clientY - r.top) / r.height) * f.scrollHeight - f.clientHeight / 2
   }
 
-  const longer = Math.max(w, h)
+  const long = (fit.side ? MAP_BESIDE : MAP) / Math.max(w, h)
   return (
-    <>
-      <div className="flex min-h-[68px] w-full max-w-xl items-center justify-center gap-3 max-[359px]:flex-wrap max-[359px]:justify-between">
-        {result ? result : fit.pan ? (
-          <>
-            <div className="flex shrink-0 gap-1.5">
-              <Button aria-label="Zoom out" className="!h-11 !w-11 !px-0" disabled={cell <= limits.min} onClick={() => step(1 / 1.25)} icon={<Minus size={18} />} />
-              <Button aria-label="Zoom in" className="!h-11 !w-11 !px-0" disabled={cell >= limits.max} onClick={() => step(1.25)} icon={<Plus size={18} />} />
-            </div>
-            <div className="min-w-0 flex-1 max-[359px]:order-first max-[359px]:basis-full"><Help fit={fit} warn={warn} /></div>
-            <div
-              aria-hidden="true"
-              className="relative shrink-0 cursor-pointer touch-none overflow-hidden rounded-md border border-line-strong"
-              style={{ width: Math.round((MAP * w) / longer), height: Math.min(62, Math.round((MAP * h) / longer)) }}
-              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); jump(e) }}
-              onPointerMove={jump}
-            >
-              <canvas ref={map} width={w * 4} height={h * 4} className="block h-full w-full" />
-              <span ref={view} className="pointer-events-none absolute left-0 top-0 rounded-[3px] border-2 border-accent bg-accent/20" />
-            </div>
-          </>
-        ) : <Help fit={fit} warn={warn} />}
-      </div>
-      <div ref={wrap} className={`ms-field ${fit.pan ? 'w-full' : 'max-w-full'}`}>
-        <div
-          ref={frame}
-          data-lenis-prevent={fit.pan ? '' : undefined}
-          onScroll={fit.pan ? follow : undefined}
-          className={`ms-frame select-none rounded-xl border-2 border-line-strong p-1.5 ${fit.pan ? 'ms-pan' : ''}`}
-          style={{ '--cell': `${cell}px`, '--gap': `${GAP}px` }}
-        >
-          {children}
+    <div ref={stage} className="ms-stage" data-side={fit.side ? '' : undefined}>
+      <div className="stage-board" style={{ width: fit.width, height: fit.height }}>
+        <div ref={wrap} className="ms-field">
+          <div
+            ref={frame}
+            data-lenis-prevent={fit.pan ? '' : undefined}
+            onScroll={fit.pan ? follow : undefined}
+            className={`ms-frame ${fit.pan ? 'ms-pan' : ''}`}
+            style={{ '--cell': `${cell}px`, '--gap': `${GAP}px` }}
+          >
+            {children}
+          </div>
         </div>
       </div>
-    </>
+      <div className="ms-bar">
+        {result ? result : (
+          <>
+            {fit.pan && (
+              <div className="ms-zoom">
+                <Button aria-label="Zoom out" disabled={cell <= limits.min} onClick={() => step(1 / 1.25)} icon={<Minus size={18} />} />
+                <Button aria-label="Zoom in" disabled={cell >= limits.max} onClick={() => step(1.25)} icon={<Plus size={18} />} />
+              </div>
+            )}
+            <div className="ms-help"><Help fit={fit} warn={warn} /></div>
+            {fit.pan && (
+              <div
+                aria-hidden="true"
+                className="ms-map"
+                style={{ width: Math.round(w * long), height: Math.min(fit.side ? 150 : 62, Math.round(h * long)) }}
+                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); jump(e) }}
+                onPointerMove={jump}
+              >
+                <canvas ref={map} width={w * 4} height={h * 4} />
+                <span ref={view} />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   )
 }
+
+export const FlagIcon = ({ wrong }) => (
+  <svg viewBox="0 0 24 24" className="ms-flag" aria-hidden="true">
+    <path d="M7 21h9" stroke="#e5e7eb" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M10 21V3" stroke="#e5e7eb" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M10 3.2 20 8l-10 4.8z" fill="#fb4d6d" stroke="#fecdd3" strokeWidth=".6" strokeLinejoin="round" />
+    {wrong && <path d="M4 4l16 16M20 4 4 20" stroke="#fde047" strokeWidth="2.6" strokeLinecap="round" />}
+  </svg>
+)

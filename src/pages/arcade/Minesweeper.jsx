@@ -19,7 +19,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
-import Field from './minesweeper/Field'
+import Field, { FlagIcon } from './minesweeper/Field'
 import { makeBoard, neighboursOf, openCells } from './minesweeper/board'
 import './minesweeper/mines.css'
 
@@ -49,7 +49,6 @@ const CUSTOM_SCHEMA = {
   noGuess:      { label: 'No-guess (0/1)',    min: 0, max: 1,  step: 1, default: 0 },
 }
 
-const NUM_COLOR = ['', '#60a5fa', '#4ade80', '#f87171', '#a78bfa', '#facc15', '#22d3ee', '#e879f9', '#f43f5e']
 const FLAG = 1
 const HOLD_MS = 380
 
@@ -210,18 +209,16 @@ export default function Minesweeper() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <div className="flex flex-col items-center gap-2 p-1.5 pb-3 sm:p-5">
-        <Grid
-          w={w} h={h} board={board} open={open} flags={flags} hit={game.hit} over={over} lost={status === 'over'} dig={dig} flag={flag} digAround={digAround}
-          result={over ? (
-            <div role="status" className="flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-2">
-              {record ? <NewBest row /> : <p className="font-poppins text-xl font-black text-ink-1">{status === 'won' ? `Cleared in ${Math.max(1, seconds)} s` : 'That was a mine'}</p>}
-              <Button variant="primary" className="!h-11 !font-bold" onClick={reset}>{status === 'won' ? 'New board' : 'Try again'}</Button>
-            </div>
-          ) : null}
-          warn={game.logical ? null : 'No board without guessing was found for this size, so you may have to guess.'}
-        />
-      </div>
+      <Grid
+        w={w} h={h} board={board} open={open} flags={flags} hit={game.hit} over={over} lost={status === 'over'} dig={dig} flag={flag} digAround={digAround}
+        result={over ? (
+          <div role="status" className="ms-result">
+            {record ? <NewBest row /> : <p>{status === 'won' ? `Cleared in ${Math.max(1, seconds)} s` : 'That was a mine'}</p>}
+            <Button variant="primary" onClick={reset}>{status === 'won' ? 'New board' : 'Try again'}</Button>
+          </div>
+        ) : null}
+        warn={game.logical ? null : 'No board without guessing was found for this size, so you may have to guess.'}
+      />
     </GameShell>
   )
 }
@@ -292,13 +289,6 @@ function Grid({ w, h, board, open, flags, hit, over, lost, dig, flag, digAround,
   )
 }
 
-const CLOSED = {
-  background: 'linear-gradient(135deg, #474b58, #2b2d37)',
-  boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.16), inset -2px -2px 0 rgba(0,0,0,0.38)',
-}
-const OPEN = { background: 'linear-gradient(135deg, #1a2230, #111722)', boxShadow: 'inset 1px 1px 0 rgba(0,0,0,0.4)' }
-const HIT = { background: 'linear-gradient(135deg, #be123c, #7f1d1d)' }
-
 const Cell = memo(function Cell({ i, name, tab, open, value, flag, mine, wrong, hit }) {
   const showMine = mine && (open || flag !== FLAG)
   const says = open ? (hit ? 'mine' : value || 'empty') : showMine ? 'mine' : wrong ? 'wrong flag' : flag === FLAG ? 'flag' : flag ? 'question mark' : 'closed'
@@ -308,29 +298,21 @@ const Cell = memo(function Cell({ i, name, tab, open, value, flag, mine, wrong, 
       data-i={i}
       tabIndex={tab ? 0 : -1}
       aria-label={`${name}, ${says}`}
-      className={`ms-cell relative grid place-items-center overflow-hidden rounded-[3px] font-black leading-none ${open || showMine ? '' : 'hover:brightness-125'}`}
-      style={{ ...(hit ? HIT : open || showMine ? OPEN : CLOSED), color: NUM_COLOR[value] }}
+      className="ms-cell"
+      data-face={hit ? 'hit' : open || showMine ? 'open' : 'closed'}
+      data-n={value > 0 ? value : undefined}
     >
       {showMine ? <MineIcon />
         : open ? (value > 0 ? value : null)
         : flag === FLAG ? <FlagIcon wrong={wrong} />
-        : flag ? <span style={{ color: '#facc15' }}>?</span>
+        : flag ? <span className="ms-ask">?</span>
         : null}
     </button>
   )
 })
 
-const FlagIcon = ({ wrong }) => (
-  <svg viewBox="0 0 24 24" className="ms-flag h-[72%] w-[72%]" aria-hidden>
-    <path d="M7 21h9" stroke="#e5e7eb" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M10 21V3" stroke="#e5e7eb" strokeWidth="2.2" strokeLinecap="round" />
-    <path d="M10 3.2 20 8l-10 4.8z" fill="#fb4d6d" stroke="#fecdd3" strokeWidth=".6" strokeLinejoin="round" />
-    {wrong && <path d="M4 4l16 16M20 4 4 20" stroke="#fde047" strokeWidth="2.6" strokeLinecap="round" />}
-  </svg>
-)
-
 const MineIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-[74%] w-[74%]" aria-hidden>
+  <svg viewBox="0 0 24 24" className="ms-mine" aria-hidden="true">
     <path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round" />
     <circle cx="12" cy="12" r="6.6" fill="#cbd5e1" />
     <circle cx="12" cy="12" r="5.2" fill="#1e293b" />
