@@ -345,7 +345,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
           pollRef.current = null
           setGlbUrl(data.glbUrl)
           setSubmitting(false)
-          notify.success('Mesh ready · drag to rotate', { title: '3D mesh generated' })
+          notify.success('Mesh ready', { title: '3D mesh generated' })
           pushHistory({
             jobId: id,
             prompt: data.prompt || prompt,
@@ -565,7 +565,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   <span className={`w-1.5 h-1.5 rounded-full ${isWorking ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
                   {isWorking
                     ? (status || 'working') + (jobId ? ` · ${jobId.slice(0, 8)}` : '')
-                    : (glbUrl ? 'Drag · scroll · drag to rotate' : 'Idle')}
+                    : (glbUrl ? 'Ready' : 'Idle')}
                 </span>
               </div>
 

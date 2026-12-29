@@ -26,6 +26,8 @@ import {
 } from 'react'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { useGLTF, OrbitControls, Environment, Grid, ContactShadows } from '@react-three/drei'
+import GestureHint from '../ui/GestureHint'
+import { orbitNudge } from '../ui/hintMoves'
 import * as THREE from 'three'
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js'
@@ -285,6 +287,9 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
 }, ref) {
   const controlsRef = useRef(null)
   const bridgeRef   = useRef(null)
+  // For the hint: the canvas a hand drags on, and the camera it swings.
+  const [stage] = useState(() => ({ get current() { return bridgeRef.current?.gl.domElement || null } }))
+  const [nudge] = useState(() => orbitNudge(() => controlsRef.current))
   const [modelRoot, setModelRoot] = useState(null)
   // Which url finished ('ready') or could not be loaded ('failed').
   const [load, setLoad] = useState({ url: '', state: '' })
@@ -461,6 +466,13 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
         <ImperativeBridge controlsRef={controlsRef} bridgeRef={bridgeRef} />
       </Suspense>
     </Canvas>
+    {glbUrl && loadState === 'ready' && (
+      <GestureHint
+        id="mesh-viewer" of={stage} steps={['drag', 'zoom']} over className="!bottom-14 sm:!bottom-4"
+        say="Drag to turn the model, scroll to zoom." sayTouch="Drag to turn the model, pinch to zoom."
+        act={nudge}
+      />
+    )}
     {glbUrl && loadState !== 'ready' && (
       <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
         <p className="luxe-card max-w-xs px-4 py-3 text-center text-xs leading-relaxed text-ink-2">
