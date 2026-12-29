@@ -1,146 +1,39 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Input, Select, Upload, Alert } from 'antd'
+import { Checkbox, Input, Select } from 'antd'
+import { AudioOutlined, BulbOutlined, CloseOutlined, FolderOpenOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
-import { CustomerServiceOutlined, ThunderboltOutlined, DownloadOutlined, ReloadOutlined, BulbOutlined, CheckOutlined, DeleteOutlined, UploadOutlined, CopyOutlined, SyncOutlined, SoundOutlined, AudioOutlined, EditOutlined, ScissorOutlined, VideoCameraOutlined, DesktopOutlined } from '@ant-design/icons'
-import { submitAudio, getAudioStatus, listAudioJobs, audioBulkAction, transcribeAudio, fileToDataUrl } from '../api/ai'
-import PromptHelper from '../components/PromptHelper'
-import StudioLibrary, { SelectCheckbox } from '../components/StudioLibrary'
+import { submitAudio, getAudioStatus, transcribeAudio, fileToDataUrl } from '../api/ai'
+import { FAMILY_TIPS, PROMPT_SAMPLES } from '../components/PromptHelper'
+import AudioLibrary, { saveAudio, stemsOf } from '../components/audio/AudioLibrary'
+import QuickVoice from '../components/audio/QuickVoice'
+import SoundDeck, { PickSound } from '../components/audio/SoundDeck'
 import AudioRecorder from '../components/AudioRecorder'
 import VoiceCloneAnalysis from '../components/VoiceCloneAnalysis'
-import { FastTTS } from '../components/aitools'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import { send } from '../components/redesign/motion'
+import JobLog from '../components/studio/JobLog'
+import Player from '../components/studio/Player'
+import PromptCoach, { NO_COACH } from '../components/studio/PromptCoach'
+import Studio, { Bench, Choices, Dial, Heading, More, bringUp, nudge } from '../components/studio/Studio'
+import { Button, WorkerPulse } from '../components/ui'
+import {
+  CLONE_LANGUAGES, GROUPS, HEARD_LANGUAGES, KINDS, SAMPLES, VOICES, durationRange, kindOf, kindsIn,
+} from '../data/audioStudio'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import { aiError } from '../lib/aiError'
-import { saveFile } from '../lib/saveFile'
-import { Button, Slider, WorkerPulse, WorkerWait } from '../components/ui'
-import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import { Arrive } from '../components/redesign/motion'
-import Wave from '../components/redesign/motion/Wave'
 
-const KINDS = [
-  { value: 'fast-tts',     label: 'Fast TTS',          icon: <ThunderboltOutlined />, blurb: 'Instant TTS via Browser voice or Cloud — no queue, sub-second.',       defaultModel: 'browser-or-cloud' },
-  { value: 'music',        label: 'Music',             icon: <CustomerServiceOutlined />, blurb: 'Background tracks, soundtracks, loops. Best for video soundtracks.',  defaultModel: 'musicgen' },
-  { value: 'sfx',          label: 'SFX / Ambience',    icon: <SoundOutlined />, blurb: 'One-shot effects, foley, drones, ambient textures.',                   defaultModel: 'stable-audio' },
-  { value: 'tts',          label: 'Text → Speech',     icon: <AudioOutlined />, blurb: 'Heavy-duty multilingual TTS via Bark on 5090.',                       defaultModel: 'bark' },
-  { value: 'stt',          label: 'Speech → Text',     icon: <EditOutlined />, blurb: 'Upload audio → transcript. Whisper, 99 languages, auto-detect.',      defaultModel: 'whisper' },
-  { value: 'separate',     label: 'Stem Split',        icon: <ScissorOutlined />, blurb: 'Split a song into vocals / drums / bass / other. Demucs on 5090.',    defaultModel: 'htdemucs' },
-  { value: 'voice-clone',  label: 'Voice Clone',       icon: <AudioOutlined />, blurb: 'Upload a 6-30s clip + text → speech in that voice (XTTS-v2, 5090).',  defaultModel: 'xtts-v2' },
-  { value: 'voice-sing',   label: 'Cloned Singing',    icon: <CustomerServiceOutlined />, blurb: 'Voice clone rides a melody track to sing your lyrics (XTTS+RVC).',     defaultModel: 'xtts-v2+rvc' },
-  // Lip sync has its own page (Mimic, in the Video studio). The card stays
-  // here because people look for it under audio; picking it opens that page.
-  { value: 'lipsync',      label: 'Lip Sync',          icon: <VideoCameraOutlined />, blurb: 'Audio + portrait → talking-head video. LatentSync · MuseTalk · LivePortrait.', defaultModel: 'latentsync' },
-]
+const MB = 1024 * 1024
+const search = (input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
 
-const MODELS = {
-  music:       [{ value: 'musicgen',     label: 'MusicGen Small',        blurb: 'Meta MusicGen — fast, music-tuned. Up to 30s.' }],
-  sfx:         [{ value: 'stable-audio', label: 'Stable Audio Open 1.0', blurb: 'Stability AI — best for non-music SFX up to 47s.' }],
-  tts:         [{ value: 'bark',         label: 'Bark',                  blurb: 'Multilingual TTS with voice presets. Suno research.' }],
-  stt:         [{ value: 'whisper',      label: 'Whisper large-v3',      blurb: 'Whisper transcription. Auto-detect 99 languages.' }],
-  separate:    [{ value: 'htdemucs',     label: 'Demucs (htdemucs)',     blurb: 'SOTA 4-stem separator. Splits vocals / drums / bass / other.' }],
-  'voice-clone': [{ value: 'xtts-v2',      label: 'XTTS-v2',               blurb: 'Coqui XTTS-v2 — 16-language voice clone from a single 6-30s reference clip.' }],
-  'voice-sing':  [{ value: 'xtts-v2+rvc',  label: 'XTTS-v2 + RVC',         blurb: 'XTTS speech driven through RVC against your melody track. Falls back to flat speech if no melody.' }],
+// What the deck says while it waits for a file.
+const INVITES = {
+  stt: true,
+  separate: { lanes: true, title: 'Drop a song', text: 'It comes back as four tracks: voice, drums, bass and the rest. Music videos work too, up to 100 MB.' },
+  'voice-clone': { title: 'Drop a recording of the voice', text: '6 to 30 seconds of one person speaking, without music. Up to 8 MB.' },
+  'voice-sing': { title: 'Drop a recording of the voice', text: '6 to 30 seconds of one person speaking, without music. Up to 8 MB.' },
 }
-
-// Languages XTTS-v2 supports. Selected at submit time so the synth doesn't
-// guess the wrong phoneme set for the user's lyrics.
-const XTTS_LANGUAGES = [
-  { value: 'en', label: '🇬🇧 English' },
-  { value: 'hi', label: '🇮🇳 Hindi' },
-  { value: 'es', label: '🇪🇸 Spanish' },
-  { value: 'fr', label: '🇫🇷 French' },
-  { value: 'de', label: '🇩🇪 German' },
-  { value: 'it', label: '🇮🇹 Italian' },
-  { value: 'pt', label: '🇵🇹 Portuguese' },
-  { value: 'pl', label: '🇵🇱 Polish' },
-  { value: 'tr', label: '🇹🇷 Turkish' },
-  { value: 'ru', label: '🇷🇺 Russian' },
-  { value: 'nl', label: '🇳🇱 Dutch' },
-  { value: 'cs', label: '🇨🇿 Czech' },
-  { value: 'ar', label: '🇸🇦 Arabic' },
-  { value: 'zh-cn', label: '🇨🇳 Chinese' },
-  { value: 'ja', label: '🇯🇵 Japanese' },
-  { value: 'ko', label: '🇰🇷 Korean' },
-]
-
-// Optional language hint for Whisper. Empty string = auto-detect (Whisper
-// gets this right ~95% of the time for clips ≥10s).
-const STT_LANGUAGES = [
-  { value: '',   label: 'Auto-detect' },
-  { value: 'en', label: '🇬🇧 English' },
-  { value: 'hi', label: '🇮🇳 Hindi' },
-  { value: 'es', label: '🇪🇸 Spanish' },
-  { value: 'fr', label: '🇫🇷 French' },
-  { value: 'de', label: '🇩🇪 German' },
-  { value: 'it', label: '🇮🇹 Italian' },
-  { value: 'ja', label: '🇯🇵 Japanese' },
-  { value: 'ko', label: '🇰🇷 Korean' },
-  { value: 'zh', label: '🇨🇳 Chinese' },
-  { value: 'pt', label: '🇵🇹 Portuguese' },
-  { value: 'ru', label: '🇷🇺 Russian' },
-  { value: 'ar', label: '🇸🇦 Arabic' },
-  { value: 'tr', label: '🇹🇷 Turkish' },
-  { value: 'nl', label: '🇳🇱 Dutch' },
-]
-
-// Bark ships ~150 official voice presets across 13 languages — these are
-// the most usable curated picks. The Select groups them by language so the
-// user can scan without scrolling 130 entries. Add more as needed; Bark
-// just expects the `v2/<lang>_speaker_N` string.
-const BARK_VOICES = [
-  // English (UK + US)
-  { value: 'v2/en_speaker_0', label: '🇺🇸 en_speaker_0 (male, neutral)' },
-  { value: 'v2/en_speaker_1', label: '🇺🇸 en_speaker_1 (US, narration)' },
-  { value: 'v2/en_speaker_2', label: '🇺🇸 en_speaker_2 (male, deep)' },
-  { value: 'v2/en_speaker_3', label: '🇺🇸 en_speaker_3 (US, casual)' },
-  { value: 'v2/en_speaker_4', label: '🇺🇸 en_speaker_4 (male, energetic)' },
-  { value: 'v2/en_speaker_5', label: '🇬🇧 en_speaker_5 (female, calm)' },
-  { value: 'v2/en_speaker_6', label: '🇬🇧 en_speaker_6 (male, clear)' },
-  { value: 'v2/en_speaker_7', label: '🇬🇧 en_speaker_7 (male, husky)' },
-  { value: 'v2/en_speaker_8', label: '🇬🇧 en_speaker_8 (male, smooth)' },
-  { value: 'v2/en_speaker_9', label: '🇬🇧 en_speaker_9 (female, warm)' },
-  // Hindi
-  { value: 'v2/hi_speaker_0', label: '🇮🇳 hi_speaker_0 (Hindi, male)' },
-  { value: 'v2/hi_speaker_2', label: '🇮🇳 hi_speaker_2 (Hindi, female)' },
-  { value: 'v2/hi_speaker_5', label: '🇮🇳 hi_speaker_5 (Hindi, narration)' },
-  { value: 'v2/hi_speaker_8', label: '🇮🇳 hi_speaker_8 (Hindi, casual)' },
-  // Spanish
-  { value: 'v2/es_speaker_0', label: '🇪🇸 es_speaker_0 (Spanish, male)' },
-  { value: 'v2/es_speaker_8', label: '🇪🇸 es_speaker_8 (Spanish, female)' },
-  // French
-  { value: 'v2/fr_speaker_0', label: '🇫🇷 fr_speaker_0 (French, male)' },
-  { value: 'v2/fr_speaker_5', label: '🇫🇷 fr_speaker_5 (French, female)' },
-  // German
-  { value: 'v2/de_speaker_3', label: '🇩🇪 de_speaker_3 (German, male)' },
-  { value: 'v2/de_speaker_8', label: '🇩🇪 de_speaker_8 (German, female)' },
-  // Italian
-  { value: 'v2/it_speaker_0', label: '🇮🇹 it_speaker_0 (Italian, male)' },
-  { value: 'v2/it_speaker_4', label: '🇮🇹 it_speaker_4 (Italian, female)' },
-  // Japanese
-  { value: 'v2/ja_speaker_0', label: '🇯🇵 ja_speaker_0 (Japanese, male)' },
-  { value: 'v2/ja_speaker_4', label: '🇯🇵 ja_speaker_4 (Japanese, female)' },
-  // Korean
-  { value: 'v2/ko_speaker_0', label: '🇰🇷 ko_speaker_0 (Korean, male)' },
-  { value: 'v2/ko_speaker_3', label: '🇰🇷 ko_speaker_3 (Korean, female)' },
-  // Chinese
-  { value: 'v2/zh_speaker_0', label: '🇨🇳 zh_speaker_0 (Mandarin, male)' },
-  { value: 'v2/zh_speaker_6', label: '🇨🇳 zh_speaker_6 (Mandarin, female)' },
-  // Portuguese
-  { value: 'v2/pt_speaker_0', label: '🇵🇹 pt_speaker_0 (Portuguese, male)' },
-  { value: 'v2/pt_speaker_4', label: '🇵🇹 pt_speaker_4 (Portuguese, female)' },
-  // Russian
-  { value: 'v2/ru_speaker_0', label: '🇷🇺 ru_speaker_0 (Russian, male)' },
-  { value: 'v2/ru_speaker_5', label: '🇷🇺 ru_speaker_5 (Russian, female)' },
-  // Turkish + Polish
-  { value: 'v2/tr_speaker_0', label: '🇹🇷 tr_speaker_0 (Turkish, male)' },
-  { value: 'v2/pl_speaker_0', label: '🇵🇱 pl_speaker_0 (Polish, male)' },
-]
-
-// Clip length limits in seconds, per kind.
-const durationRange = (kind) => [kind === 'tts' ? 1 : 3, kind === 'sfx' ? 47 : kind === 'music' ? 30 : 20]
-
-// Keep the real extension (Cloudinary URLs carry it) when saving a clip.
-const saveAudio = (url, name) => saveFile(url, `${name}.${url.split('?')[0].match(/\.(\w{2,4})$/)?.[1] || 'wav'}`)
 
 export default function AudioStudio() {
   // ?kind= mirrors the active audio lane so refresh / shared URLs land
@@ -148,65 +41,84 @@ export default function AudioStudio() {
   const [kind, setKind] = useQueryState('kind', 'music', {
     allowed: KINDS.map(k => k.value),
   })
-  // Card / select selectors mirrored to URL via useQueryState so refresh
-  // restores the same model + duration + voice combo the user picked.
+  // Mirrored to the URL so a refresh keeps the length and the voice.
   const [model, setModel]       = useQueryState('model', 'musicgen')
   const [prompt, setPrompt]     = useState('')
   const [duration, setDuration] = useQueryState('dur',   10, { parse: Number })
-  const [voice, setVoice]       = useQueryState('voice', BARK_VOICES[0].value)
-  const [working, setWorking] = useState(false)
+  const [voice, setVoice]       = useQueryState('voice', VOICES[0].options[0].value)
+  const [working, setWorking] = useState(null) // the kind that is being made
   const [job, setJob] = useState(null)
+  const [done, setDone] = useState({}) // the last result of each kind
   const [error, setError] = useState(null)
+  const [missing, setMissing] = useState(null) // 'prompt' | 'consent'
   const pollTimer = useRef(null)
-  // STT-specific state (only used when kind === 'stt'). Keeps the form
-  // simple — we don't reuse `prompt` for the file since transcription
-  // doesn't take a prompt at all.
+  // A song or a recording, for "Write it down" and "Split a song".
   const [sttFile, setSttFile] = useState(null)
   const [sttDataUrl, setSttDataUrl] = useState('')
   const [sttLanguage, setSttLanguage] = useState('')
-  const [sttResult, setSttResult] = useState(null)
-  // Provider: 'cloud' = synchronous via /api/stt (Whisper-small et al.,
-  // sub-2s), '5090' = async via /api/audio queue (Whisper-large-v3 on the
-  // 5090, ~5-15s but local + private + best quality).
+  // 'cloud' answers at once (a small Whisper), '5090' goes through the queue
+  // (Whisper large-v3 on the graphics card, slower and more careful).
   const [sttProvider, setSttProvider] = useQueryState('sttProvider', 'cloud', { allowed: ['cloud', '5090'] })
-  // Stem-separation state (only used when kind === 'separate'). Reuses
-  // sttFile/sttDataUrl for the upload (same input shape), but renders a
-  // separate result panel built around the 4 stem URLs + lyrics.
   const [sepWithLyrics, setSepWithLyrics] = useState(true)
-  const [sepResult, setSepResult] = useState(null)
-  // Voice-clone state (kind === 'voice-clone' | 'voice-sing'). vcRef* is the
-  // target-voice reference clip (6-30s clean speech), vcMelody* is the
-  // optional sung/hummed melody for voice-sing. vcLanguage maps directly
-  // to XTTS-v2's language code. vcConsent is the rights-attestation gate.
+  // Voice clones: vcRef* is the voice, vcMelody* the optional tune to sing to.
   const [vcRefFile, setVcRefFile] = useState(null)
   const [vcRefDataUrl, setVcRefDataUrl] = useState('')
   const [vcMelodyFile, setVcMelodyFile] = useState(null)
   const [vcMelodyDataUrl, setVcMelodyDataUrl] = useState('')
   const [vcLanguage, setVcLanguage] = useState('en')
   const [vcConsent, setVcConsent] = useState(false)
-  // Prompt helper modal — state lives here so closing + reopening keeps the
-  // last AI-generated prompt + idea
-  const [helperOpen, setHelperOpen] = useState(false)
-  const [coachIdea, setCoachIdea] = useState('')
-  const [coachResult, setCoachResult] = useState(null)
-  const [coachError, setCoachError] = useState('')
+  const [started, setStarted] = useState(null) // the sample that was picked; `plays` right after the click
+  const [coachOpen, setCoachOpen] = useState(false)
+  const [coach, setCoach] = useState(NO_COACH)
+  const [logOpen, setLogOpen] = useState(false)
   const [libraryRefresh, setLibraryRefresh] = useState(0)
+  const deck = useRef(null)
+  const words = useRef(null)
+  const consent = useRef(null)
+  const shownKind = useRef(kind)
+  shownKind.current = kind
+
+  const k = kindOf(kind)
+  const group = k.group
+  const lastOf = useRef({})
+  if (group) lastOf.current[group] = kind
 
   useEffect(() => () => { if (pollTimer.current) pollTimer.current() }, [])
   useEffect(() => {
-    const k = KINDS.find(k => k.value === kind)
-    if (k) setModel(k.defaultModel)
+    if (!group) return // on the way to the lip sync page
+    setModel(k.model)
     // Every kind has its own length limits — keep the value inside them.
     const [min, max] = durationRange(kind)
     if (!(duration >= min && duration <= max)) setDuration(Math.min(max, Math.max(min, duration || 10)))
-    setError(null)
+    setError(null); setMissing(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind])
+  useEffect(() => { setMissing(null) }, [prompt, vcConsent])
 
-  const startPolling = (jobId) => {
+  if (kind === 'lipsync') return <Navigate to="/ai/video/lipsync" replace />
+
+  const finish = (ran, result) => {
+    pollTimer.current = null
+    setWorking(null)
+    setDone((all) => ({ ...all, [ran]: result }))
+    setLibraryRefresh(n => n + 1)
+    if (ran === 'stt') notice.success('Your text is ready')
+    else if (ran === 'separate') notice.success('Your tracks are ready')
+    else if (ran !== shownKind.current) notice.success(`Your ${kindOf(ran).label.toLowerCase()} is ready`)
+  }
+
+  // Said on the deck, or in a notice when another tool is open by now.
+  const fail = (ran, reason) => {
+    pollTimer.current = null
+    setWorking(null)
+    if (ran === shownKind.current) setError(reason)
+    else notice.error(`${kindOf(ran).label}: ${aiError(reason)}`)
+  }
+
+  const startPolling = (jobId, ran) => {
     if (pollTimer.current) pollTimer.current()
-    // SSE-first via watchJob — falls back to the original 2s poll.
-    // pollTimer now stores the watcher's stop() function.
+    // SSE-first via watchJob, falls back to a 2s poll. pollTimer stores the
+    // watcher's stop() function.
     pollTimer.current = watchJob(jobId, {
       fetchStatus: async () => {
         const { data, error: err } = await getAudioStatus(jobId)
@@ -218,856 +130,285 @@ export default function AudioStudio() {
         if (!data) return
         setJob(data)
         if (data.status === 'completed') {
-          pollTimer.current = null; setWorking(false)
-          // STT jobs return text in `transcript`, not a URL. Promote it
-          // into sttResult so the existing transcript renderer picks it up.
-          if (data.kind === 'stt' && typeof data.transcript === 'string') {
-            setSttResult({
-              text: data.transcript,
-              chunks: [],
-              model: data.model || 'whisper-large-v3',
-              elapsedMs: data.completedAt && data.createdAt
-                ? new Date(data.completedAt) - new Date(data.createdAt) : null,
-              provider: '5090',
-            })
-            notice.success('Transcript ready')
-          }
-          // Stem-separation jobs return a `stems` object — promote to sepResult.
-          if (data.kind === 'separate' && data.stems && typeof data.stems === 'object') {
-            setSepResult({
-              stems: data.stems,
-              model: data.model || 'htdemucs',
-              elapsedMs: data.completedAt && data.createdAt
-                ? new Date(data.completedAt) - new Date(data.createdAt) : null,
-            })
-            notice.success('Stems ready')
-          }
-          setLibraryRefresh(k => k + 1)
-        } else if (data.status === 'failed') {
-          pollTimer.current = null; setWorking(false)
-          setError(data.error || 'Audio generation failed')
-        }
+          const ms = data.completedAt && data.createdAt ? new Date(data.completedAt) - new Date(data.createdAt) : null
+          finish(ran, { ...data, stems: stemsOf(data), elapsedMs: ms })
+        } else if (data.status === 'failed') fail(ran, data.error || 'The machine gave no reason.')
       },
-      onError: (msg) => {
-        pollTimer.current = null; setWorking(false)
-        setError(msg)
-      },
+      onError: (msg) => fail(ran, msg),
     })
   }
 
+  const isClone = kind === 'voice-clone' || kind === 'voice-sing'
+  const listens = kind === 'stt' || kind === 'separate'
+  const source = listens ? sttDataUrl : isClone ? vcRefDataUrl : ''
+  const cap = { stt: 25, separate: 100 }[kind] || 8
+
   const generate = async () => {
-    // STT path branches by provider:
-    //   • 'cloud' → POST /api/stt — synchronous, sub-2s, smaller Whisper
-    //   • '5090'  → POST /api/audio with kind=stt — async via queue,
-    //               Whisper-large-v3 locally, ~5-15s. Polls /audio/status
-    //               until transcript appears in the job row.
-    if (kind === 'stt') {
-      if (!sttDataUrl) { setError('Upload an audio file first'); return }
-      setError(null); setJob(null); setSttResult(null); setWorking(true)
+    if (!listens && !prompt.trim()) {
+      setMissing('prompt')
+      words.current?.querySelector('textarea')?.focus()
+      nudge(words.current)
+      return
+    }
+    if (isClone && !vcConsent) { setMissing('consent'); nudge(consent.current); return }
+    if (listens && sttFile?.size > cap * MB) { setError(`That file is too large for this. The limit is ${cap} MB.`); return }
 
-      if (sttProvider === 'cloud') {
-        const { data, error: err } = await transcribeAudio({
-          dataUrl: sttDataUrl, language: sttLanguage,
-        })
-        setWorking(false)
-        if (err) { setError(err); return }
-        setSttResult(data)
-        notice.success('Transcript ready')
-        return
-      }
+    setError(null); setJob(null); setWorking(kind)
+    setStarted((s) => s && { ...s, plays: false })
+    setDone((all) => ({ ...all, [kind]: null }))
+    bringUp(deck.current)
 
-      // 5090 path: submitAudio({ kind: 'stt', audioDataUrl, language })
-      // → returns a jobId. We piggy-back on the existing audio job polling
-      // (startPolling) but treat the response's `transcript` field as the
-      // result instead of `outputUrl`.
-      const { data, error: err } = await submitAudio({
-        kind: 'stt',
-        model: 'whisper-large-v3',
-        audioDataUrl: sttDataUrl,
-        language: sttLanguage,
-      })
-      if (err) { setWorking(false); setError(err); return }
-      setJob(data)
-      startPolling(data.jobId)
+    // The cloud Whisper answers right away; everything else is a job in a queue.
+    if (kind === 'stt' && sttProvider === 'cloud') {
+      const { data, error: err } = await transcribeAudio({ dataUrl: sttDataUrl, language: sttLanguage })
+      if (err) { fail('stt', err); return }
+      finish('stt', { transcript: data?.text || '', chunks: data?.chunks, model: data?.model, elapsedMs: data?.elapsedMs })
       return
     }
 
-    // Stem separation — async, runs Demucs on 5090. Reuses sttDataUrl as
-    // the input slot (same audio upload UI) and polls the audio job until
-    // `stems` is set. Always uses 5090 — no cloud demucs API on the free
-    // tier worth wiring.
-    if (kind === 'separate') {
-      if (!sttDataUrl) { setError('Upload a song first'); return }
-      setError(null); setJob(null); setSepResult(null); setWorking(true)
-      const { data, error: err } = await submitAudio({
-        kind: 'separate',
-        model: 'htdemucs',
-        audioDataUrl: sttDataUrl,
-        withLyrics: sepWithLyrics,
-      })
-      if (err) { setWorking(false); setError(err); return }
-      setJob(data)
-      startPolling(data.jobId)
-      return
-    }
-
-    // Voice-clone branches — both kinds share state. voice-sing optionally
-    // ships a melody clip too; absence falls through to flat XTTS speech.
-    if (kind === 'voice-clone' || kind === 'voice-sing') {
-      if (!vcRefDataUrl)   { setError('Upload a 6-30s reference clip of the target voice'); return }
-      if (!prompt.trim())  { setError(kind === 'voice-sing' ? 'Add the lyrics to sing' : 'Add the text to speak'); return }
-      if (!vcConsent)      { setError('Confirm you have the right to use this voice'); return }
-      setError(null); setJob(null); setWorking(true)
-      const payload = {
-        kind, model,
-        prompt: prompt.trim(),
-        referenceAudioDataUrl: vcRefDataUrl,
-        vcLanguage,
+    const payload =
+      kind === 'stt' ? { kind, model: 'whisper-large-v3', audioDataUrl: sttDataUrl, language: sttLanguage }
+      : kind === 'separate' ? { kind, model: 'htdemucs', audioDataUrl: sttDataUrl, withLyrics: sepWithLyrics }
+      : isClone ? {
+        kind, model, prompt: prompt.trim(), referenceAudioDataUrl: vcRefDataUrl, vcLanguage,
         ...(kind === 'voice-sing' && vcMelodyDataUrl ? { melodyAudioDataUrl: vcMelodyDataUrl } : {}),
       }
-      const { data, error: err } = await submitAudio(payload)
-      if (err) { setWorking(false); setError(err); return }
-      setJob(data)
-      startPolling(data.jobId)
-      return
-    }
-
-    if (!prompt.trim()) { setError('Add a prompt'); return }
-    setError(null); setJob(null); setWorking(true)
-    const payload = { kind, model, prompt: prompt.trim(), duration }
-    if (kind === 'tts') payload.voice = voice
+      : { kind, model, prompt: prompt.trim(), duration, ...(kind === 'tts' ? { voice } : {}) }
     const { data, error: err } = await submitAudio(payload)
-    if (err) { setWorking(false); setError(err); return }
+    if (err) { fail(kind, err); return }
     setJob(data)
-    startPolling(data.jobId)
+    startPolling(data.jobId, kind)
   }
 
-  // Voice-clone uploads — separate slots from sttFile so the user can swap
-  // between kinds without losing state. 8 MB cap on each (XTTS reference
-  // clips are typically <1 MB; melody tracks rarely exceed a few MB).
-  const handleVcRefUpload = async (file) => {
+  // A file for one of the three places that take one.
+  const take = (limit, use) => async (file) => {
     if (!file) return false
-    if (file.size > 8 * 1024 * 1024) { notice.error('Reference clip too large (max 8 MB)'); return false }
-    try {
-      const d = await fileToDataUrl(file)
-      setVcRefFile(file); setVcRefDataUrl(d); setError(null)
-    } catch { notice.error('Could not read file') }
-    return false
+    if (file.size > limit * MB) { notice.error(`That file is too large. The limit is ${limit} MB.`); return false }
+    try { use(file, await fileToDataUrl(file)); setError(null) }
+    catch { notice.error('Could not read that file') }
+    return false // antd must not send it itself
   }
-  const handleVcMelodyUpload = async (file) => {
-    if (!file) return false
-    if (file.size > 16 * 1024 * 1024) { notice.error('Melody clip too large (max 16 MB)'); return false }
-    try {
-      const d = await fileToDataUrl(file)
-      setVcMelodyFile(file); setVcMelodyDataUrl(d); setError(null)
-    } catch { notice.error('Could not read file') }
-    return false
+  const forget = (...kinds) => setDone((all) => ({ ...all, ...Object.fromEntries(kinds.map((x) => [x, null])) }))
+  const setHeard = (file, url) => { setSttFile(file); setSttDataUrl(url); forget('stt', 'separate') }
+  const setVoiceClip = (file, url) => { setVcRefFile(file); setVcRefDataUrl(url); forget('voice-clone', 'voice-sing') }
+  const onFile = listens ? take(cap, setHeard) : isClone ? take(8, setVoiceClip) : undefined
+  const onMelody = take(16, (file, url) => { setVcMelodyFile(file); setVcMelodyDataUrl(url) })
+
+  const result = done[kind]
+  const sample = kind === 'stt' ? SAMPLES[3] : started?.kind === kind ? started : SAMPLES.find((s) => s.kind === kind)
+  const [min, max] = durationRange(kind)
+  const waits = (listens || isClone) && !source
+
+  const startFrom = (s, from) => {
+    setKind(s.kind); setStarted({ ...s, plays: Date.now() }); setPrompt(s.text)
+    forget(s.kind)
+    send(from, words.current)
   }
 
-  // Audio (or video — Stem Split lane) → data URL. STT path is capped at
-  // 25 MB because HF Whisper Inference rejects larger; Stem Split allows
-  // up to 100 MB so users can drop full music videos / 3-minute mp4s.
-  const handleSttUpload = async (file) => {
-    if (!file) return false
-    const cap = kind === 'separate' ? 100 * 1024 * 1024 : 25 * 1024 * 1024
-    if (file.size > cap) {
-      notice.error(`File too large (max ${Math.round(cap / 1024 / 1024)} MB)`)
-      return false
-    }
-    try {
-      const d = await fileToDataUrl(file)
-      setSttFile(file); setSttDataUrl(d); setError(null); setSttResult(null); setSepResult(null)
-    } catch {
-      notice.error('Could not read file')
-    }
-    return false   // don't auto-POST via antd
-  }
+  const choose = (next) => { setStarted(null); setKind(next) }
 
-  const copyTranscript = async () => {
-    if (!sttResult?.text) return
-    try { await navigator.clipboard.writeText(sttResult.text); notice.success('Copied') }
-    catch { notice.error('Could not copy — select the text and copy it by hand') }
-  }
-
-  const kindObj = KINDS.find(k => k.value === kind)
+  const rail = (
+    <div className="space-y-3">
+      <CategoryRail label="What to do" options={kindsIn(group)} value={kind} onChange={choose} />
+      {group === 'voice' && <Link to="/ai/video/lipsync" className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink-1">Make a photo talk instead</Link>}
+    </div>
+  )
 
   return (
-    <section className="relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
-      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
-      <div aria-hidden className="ambient-orb -top-32 left-1/2 -translate-x-1/2" />
-      <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
-      <div className="relative max-w-4xl mx-auto min-w-0">
-        <header className="mb-10">
-          <div className="flex items-center gap-3 min-w-0">
-            <CustomerServiceOutlined className="text-accent text-2xl shrink-0" />
-            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-tight text-ink-1 break-words">
-              Text in, <span className="serif-accent text-grad">sound out</span>
-            </h1>
-          </div>
-          <p className="mt-3 text-[15px] text-ink-2 max-w-2xl leading-relaxed">
-            Generate music, sound effects, or voice from text prompts. MusicGen + Stable Audio Open + Bark TTS, all on the 5090.
-          </p>
-          <WorkerPulse pill className="mt-4" />
-        </header>
+    <Studio hues={['var(--cat-ai)', 'var(--rose)', 'var(--cat-sim)']}>
+      <Heading title="Text in, *sound out*"
+        intro="Music, effects and voices from a line of text. Or bring a recording, and get its words or its separate tracks." />
 
-        {/* Kind picker — 3D tilt cards. 4 kinds now (music/sfx/tts/stt) so
-            use 4-col on sm+ to keep the row tight; falls back to 2-col + 1-col
-            on smaller breakpoints. */}
-        <section className="mb-6">
-          <h2 className="eyebrow text-[10px] mb-2">Type</h2>
-          <div data-mo-tabs="frame" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 [perspective:1200px]">
-            {KINDS.map(k => (
-              <KindCard key={k.value} kind={k} active={kind === k.value}
-                onSelect={() => setKind(k.value)} />
-            ))}
-          </div>
-        </section>
+      <div className="mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">
+        <CategoryRail kind="tabs" label="Sound tools" options={GROUPS} value={group}
+          onChange={(g) => choose(lastOf.current[g] || kindsIn(g)[0].key)} panelId="audio-panel" />
+        <WorkerPulse pill className="max-lg:order-first lg:ml-auto lg:[&_.wp]:ml-auto" />
+      </div>
 
-        <Arrive watch={kind} plain>
-        <section className="mb-6 space-y-4">
-          {MODELS[kind] && <div>
-            <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Model</label>
-            <Select className="w-full" value={model} onChange={setModel}
-              showSearch
-              placeholder="Search model…"
-              optionFilterProp="label"
-              filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-              options={MODELS[kind]} optionLabelProp="label"
-              optionRender={(o) => (
-                <div className="py-0.5">
-                  <div className="text-[12px] font-semibold text-ink-1">{o.data.label}</div>
-                  <div className="text-[10px] text-ink-3">{o.data.blurb}</div>
+      <div id="audio-panel" role="tabpanel" aria-label={GROUPS.find((g) => g.key === group)?.label}>
+        {kind === 'fast-tts' ? <QuickVoice rail={rail} /> : (
+          <Bench deckRef={deck} deck={(
+            <>
+              <SoundDeck key={group}
+                text={working ? (kindOf(working).group === 'listen' ? '' : job?.prompt || prompt.trim()) : result?.prompt}
+                sample={INVITES[kind]?.title ? undefined : sample} autoPlay={!!started?.plays && sample === started}
+                invite={INVITES[kind]} by={result ? made(result) : k.by}
+                accept={listens ? 'audio/*,video/*' : 'audio/*'} onFile={onFile}
+                onRecord={kind === 'separate' || !onFile ? undefined : (url) => (listens ? setHeard : setVoiceClip)(null, url)}
+                recordFor={isClone ? 30 : 120}
+                source={source} sourceName={(listens ? sttFile : vcRefFile)?.name || 'Your recording'}
+                isVideo={listens && !!sttFile?.type?.startsWith('video/')}
+                clearSource={() => (listens ? setHeard : setVoiceClip)(null, '')}
+                result={result?.outputUrl} transcript={kind === 'stt' ? result?.transcript : undefined}
+                stems={kind === 'separate' ? result?.stems : undefined} wantedLyrics={sepWithLyrics}
+                onSave={(url, track) => saveAudio(url, [result?.jobId || 'audio', track].filter(Boolean).join('-'))}
+                onReset={() => forget(kind)}
+                working={!!working} sending={working === 'stt' && sttProvider === 'cloud'} job={working ? job : null} openLog={() => setLogOpen(true)}
+                error={!working && error ? aiError(error) : null} onRetry={generate} onBack={() => setError(null)} />
+
+              {(kind === 'music' || kind === 'sfx' || kind === 'tts') && !working && (
+                <div className="st-tracks mt-4">
+                  {SAMPLES.map((s) => (
+                    <Button key={s.id} variant="subtle" aria-pressed={!result && sample.id === s.id} aria-label={`Play ${s.name} and start from it`} onClick={(e) => startFrom(s, e.currentTarget)}>
+                      <i aria-hidden>{s.peaks.filter((_, i) => i % 4 === 0).map((p, i) => <u key={i} style={{ height: `${Math.max(9, p)}%` }} />)}</i>
+                      <b>{s.name}</b>
+                    </Button>
+                  ))}
                 </div>
               )}
-            />
-          </div>}
-
-          {kind === 'fast-tts' ? (
-            // Instant TTS via Browser SpeechSynthesis or Google Cloud.
-            // No worker, no queue: renders inline, skips the backend pipelines.
-            <FastTTS />
-          ) : kind === 'lipsync' ? (
-            <Navigate to="/ai/video/lipsync" replace />
-          ) : kind === 'separate' ? (
-            // Stem-separation form: upload song + optional lyrics toggle.
-            // Always runs on the 5090 (Demucs needs the GPU); no cloud
-            // alternative wired up.
-            <>
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Song</label>
-                {sttDataUrl ? (
-                  <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
-                    {/* Show as <video> if we got a video file, else <audio>.
-                        Sniffing by file.type is good enough — the worker
-                        does proper magic-byte detection downstream. */}
-                    {sttFile?.type?.startsWith('video/')
-                      ? <video src={sttDataUrl} controls className="w-full max-h-48 rounded-lg" />
-                      : <Wave src={sttDataUrl}><audio src={sttDataUrl} controls className="w-full" /></Wave>}
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate" title={sttFile?.name || 'uploaded song'}>{sttFile?.name || 'uploaded song'}</span>
-                      <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSepResult(null) }}
-                        className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
-                        <SyncOutlined className="text-[9px]" /> Replace
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <Upload.Dragger multiple={false} showUploadList={false}
-                    accept="audio/*,video/*"
-                    beforeUpload={handleSttUpload}
-                    style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '24px 0' }}>
-                    <UploadOutlined className="text-3xl text-accent mb-2" />
-                    <p className="text-sm text-ink-2">Drop a song or music video</p>
-                    <p className="text-[10px] text-ink-3 mt-1">mp3 · wav · m4a · mp4 · webm · max 100 MB · audio track auto-extracted from video · runs on 5090</p>
-                  </Upload.Dragger>
-                )}
-              </div>
-              <label className="flex items-center justify-between gap-2 p-3 rounded-lg border border-line bg-surface-1 cursor-pointer">
-                <span className="flex items-center gap-2">
-                  <AudioOutlined className="text-base text-accent" />
-                  <span className="text-xs font-semibold text-ink-2">Transcribe vocals → lyrics</span>
-                  <span className="text-[10px] text-ink-3">+10-20s · Whisper on the vocals stem</span>
-                </span>
-                <input type="checkbox" checked={sepWithLyrics} onChange={e => setSepWithLyrics(e.target.checked)}
-                  className="w-4 h-4 accent-accent" />
-              </label>
-              <p className="text-[10px] text-ink-3 leading-snug">
-                Demucs splits the song into 4 audio stems: vocals, drums, bass, and everything else.
-                Each comes back as a separate playable / downloadable file. Runs on the Studio Max
-                RTX 5090 — results stream in live. First call downloads ~80 MB once.
-              </p>
-            </>
-          ) : kind === 'stt' ? (
-            // Speech-to-Text form: file upload + optional language hint.
-            // No prompt, no duration slider, no voice picker — Whisper just
-            // listens to the audio and returns text.
-            <>
-              {/* Provider toggle — cloud (fast, smaller model) vs 5090
-                  (slower, Whisper-large-v3, fully local). We deliberately
-                  don't name the cloud provider — keeps the brand neutral. */}
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Engine</label>
-                <div data-mo-tabs="frame" className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'cloud', label: 'Cloud',     icon: <ThunderboltOutlined />, desc: 'Fast · sub-2s · Whisper auto-fallback' },
-                    { id: '5090',  label: 'Studio Max', icon: <DesktopOutlined />,    desc: 'Local · ~5-15s · Whisper-large-v3 quality' },
-                  ].map(p => {
-                    const active = sttProvider === p.id
-                    return (
-                      <button key={p.id} type="button" aria-pressed={active} onClick={() => setSttProvider(p.id)}
-                        className={`p-2.5 rounded-lg border text-left transition-colors ${
-                          active
-                            ? 'border-accent/60 bg-accent/10'
-                            : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
-                        }`}>
-                        <div className={`text-xs font-semibold inline-flex items-center gap-1.5 ${active ? 'text-ink-1' : 'text-ink-2'}`}>{p.icon}{p.label}</div>
-                        <div className={`text-[10px] leading-snug mt-0.5 ${active ? 'text-ink-1/70' : 'text-ink-3'}`}>{p.desc}</div>
-                      </button>
-                    )
-                  })}
+              {kind === 'stt' && Array.isArray(result?.chunks) && result.chunks.length > 0 && (
+                <div className="mt-4">
+                  <More label="Times" note={`${result.chunks.length} parts`}>
+                    <ul data-lenis-prevent className="max-h-72 space-y-2 overflow-y-auto">
+                      {result.chunks.map((c, i) => (
+                        <li key={i} className="flex gap-4 text-[15px] leading-relaxed">
+                          <span className="w-24 shrink-0 tabular-nums text-ink-2">{(c.timestamp?.[0] ?? 0).toFixed(1)} to {(c.timestamp?.[1] ?? 0).toFixed(1)} s</span>
+                          <span className="min-w-0 break-words">{c.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </More>
                 </div>
-                {sttProvider === '5090' && (
-                  <p className="mo-unfold text-[10px] text-ink-3 mt-1.5 leading-snug">
-                    Runs on the Studio Max RTX 5090 — best quality, fully local. First call downloads ~3 GB once.
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Audio</label>
-                {sttDataUrl ? (
-                  <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
-                    <Wave src={sttDataUrl}><audio src={sttDataUrl} controls className="w-full" /></Wave>
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate" title={sttFile?.name || 'recorded audio'}>{sttFile?.name || 'recorded audio'}</span>
-                      <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSttResult(null) }}
-                        className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
-                        <SyncOutlined className="text-[9px]" /> Replace
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <Upload.Dragger multiple={false} showUploadList={false}
-                      accept="audio/*,video/*"
-                      beforeUpload={handleSttUpload}
-                      style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '24px 0' }}>
-                      <UploadOutlined className="text-3xl text-accent mb-2" />
-                      <p className="text-sm text-ink-2">Drop audio or click to upload</p>
-                      <p className="text-[10px] text-ink-3 mt-1">mp3 · wav · m4a · ogg · video (audio track) · max 25 MB</p>
-                    </Upload.Dragger>
-                    {/* Speak directly into the mic as an alternative to upload.
-                        Whisper happily transcribes the webm/opus the recorder
-                        produces — no transcode step needed. */}
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-px bg-surface-2" />
-                      <span className="text-[10px] uppercase tracking-wider text-ink-3">or</span>
-                      <div className="flex-1 h-px bg-surface-2" />
-                    </div>
-                    <AudioRecorder accentColor="#e879f9" maxSeconds={120}
-                      onComplete={(d) => { setSttDataUrl(d); setSttFile(null); setSttResult(null); setError(null) }} />
-                  </div>
-                )}
-              </div>
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Language hint</label>
-                <Select className="w-full" value={sttLanguage} onChange={setSttLanguage} options={STT_LANGUAGES} />
-                <p className="text-[10px] text-ink-3 mt-1">
-                  Auto-detect works well for clips ≥10s. Set a hint for short / mixed-language clips.
-                </p>
-              </div>
+              )}
+              {isClone && result?.analysis && (
+                <VoiceCloneAnalysis analysis={result.analysis} referenceUrl={result.sourceUrl} />
+              )}
             </>
-          ) : (kind === 'voice-clone' || kind === 'voice-sing') ? (
-            // Voice-clone form — reference clip upload + lyrics + language +
-            // (for voice-sing) optional melody track + consent gate.
-            <>
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">
-                  Reference voice clip · 6–30s of clean speech
-                </label>
-                {vcRefDataUrl ? (
-                  <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
-                    <Wave src={vcRefDataUrl}><audio src={vcRefDataUrl} controls className="w-full" /></Wave>
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate" title={vcRefFile?.name || 'recorded clip'}>{vcRefFile?.name || 'recorded clip'}</span>
-                      <button onClick={() => { setVcRefFile(null); setVcRefDataUrl('') }}
-                        className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
-                        <SyncOutlined className="text-[9px]" /> Replace
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <Upload.Dragger multiple={false} showUploadList={false}
-                      accept="audio/*"
-                      beforeUpload={handleVcRefUpload}
-                      style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '24px 0' }}>
-                      <UploadOutlined className="text-3xl text-accent mb-2" />
-                      <p className="text-sm text-ink-2">Drop a reference clip or click to upload</p>
-                      <p className="text-[10px] text-ink-3 mt-1">mp3 · wav · m4a · ogg · max 8 MB · 6–30s ideal</p>
-                    </Upload.Dragger>
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-px bg-surface-2" />
-                      <span className="text-[10px] uppercase tracking-wider text-ink-3">or record</span>
-                      <div className="flex-1 h-px bg-surface-2" />
-                    </div>
-                    <AudioRecorder accentColor="#e879f9" maxSeconds={30}
-                      onComplete={(d) => { setVcRefDataUrl(d); setVcRefFile(null); setError(null) }} />
-                  </div>
-                )}
-              </div>
+          )}>
+            {rail}
 
-              {kind === 'voice-sing' && (
-                <div>
-                  <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">
-                    Melody track <span className="text-ink-3 normal-case font-normal">(optional · falls back to flat speech if empty)</span>
-                  </label>
-                  {vcMelodyDataUrl ? (
-                    <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
-                      <Wave src={vcMelodyDataUrl}><audio src={vcMelodyDataUrl} controls className="w-full" /></Wave>
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                        <span className="truncate" title={vcMelodyFile?.name || 'hummed melody'}>{vcMelodyFile?.name || 'hummed melody'}</span>
-                        <button onClick={() => { setVcMelodyFile(null); setVcMelodyDataUrl('') }}
-                          className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
-                          <SyncOutlined className="text-[9px]" /> Replace
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <Upload.Dragger multiple={false} showUploadList={false}
-                        accept="audio/*"
-                        beforeUpload={handleVcMelodyUpload}
-                        style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '16px 0' }}>
-                        <UploadOutlined className="text-2xl text-accent mb-1" />
-                        <p className="text-xs text-ink-2">Upload a hummed / sung melody (max 16 MB)</p>
-                      </Upload.Dragger>
-                      <AudioRecorder accentColor="#fbbf24" maxSeconds={60}
-                        onComplete={(d) => { setVcMelodyDataUrl(d); setVcMelodyFile(null); setError(null) }} />
+            <div key={kind} className="mo-rise space-y-6">
+              {kind === 'stt' && (
+                <>
+                  <Choices label="Who listens" value={sttProvider} onChange={setSttProvider} options={[
+                    { value: 'cloud', label: 'Cloud', side: 'a few seconds', text: 'Good for most recordings.' },
+                    { value: '5090', label: 'My graphics card', side: '5 to 15 s', text: 'Whisper large-v3, the more careful one. The file stays on my machine.' },
+                  ]} />
+                  <div>
+                    <label className="st-label" htmlFor="heard-language">Spoken language</label>
+                    <Select id="heard-language" className="mt-2.5 w-full" value={sttLanguage} onChange={setSttLanguage} options={HEARD_LANGUAGES} showSearch filterOption={search} />
+                    <p className="st-note mt-2">Only needed for clips under ten seconds or with several languages.</p>
+                  </div>
+                </>
+              )}
+
+              {kind === 'separate' && (
+                <Checkbox className="st-tick" checked={sepWithLyrics} onChange={(e) => setSepWithLyrics(e.target.checked)}>
+                  <b>Write down the lyrics too</b>
+                  <span>Takes 10 to 20 seconds more.</span>
+                </Checkbox>
+              )}
+
+              {!listens && (
+                <div ref={words}>
+                  <label className="st-label" htmlFor="audio-prompt">{k.ask}</label>
+                  <Input.TextArea id="audio-prompt" className="mt-2.5" value={prompt} onChange={e => setPrompt(e.target.value)}
+                    autoSize={{ minRows: isClone ? 3 : 4, maxRows: 10 }} maxLength={2000} showCount placeholder={k.placeholder}
+                    aria-invalid={missing === 'prompt' || undefined} aria-describedby="audio-prompt-note" />
+                  {(missing === 'prompt' || k.note) && (
+                    <p id="audio-prompt-note" className={`mt-2 text-[13px] leading-relaxed ${missing === 'prompt' ? 'st-bad' : 'text-ink-2'}`}>
+                      {missing === 'prompt' ? 'Write a few words first.' : k.note}
+                    </p>
+                  )}
+                  {(!isClone || prompt) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {!isClone && <Button className="min-h-[44px]" icon={<BulbOutlined />} onClick={() => setCoachOpen(true)}>Help me write</Button>}
+                      {prompt && <Button variant="subtle" className="st-link" onClick={() => setPrompt('')}>Clear</Button>}
                     </div>
                   )}
                 </div>
               )}
 
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="text-[10px] uppercase tracking-wider text-ink-3">
-                    {kind === 'voice-sing' ? 'Lyrics' : 'Text to speak'}
-                  </label>
-                  {prompt && (
-                    <button type="button" onClick={() => setPrompt('')}
-                      className="max-sm:min-h-[44px] text-[10px] text-ink-3 hover:text-ink-2 transition-colors">clear</button>
-                  )}
-                </div>
-                <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
-                  autoSize={{ minRows: 3, maxRows: 10 }}
-                  placeholder={kind === 'voice-sing'
-                    ? 'Lyrics, line by line. Hindi / English / Spanish / 13 more.'
-                    : 'The text you want spoken in the cloned voice.'}
-                  maxLength={2000} showCount
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Language</label>
-                <Select className="w-full" value={vcLanguage} onChange={setVcLanguage}
-                  showSearch
-                  placeholder="Search language…"
-                  filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-                  options={XTTS_LANGUAGES} />
-                <p className="text-[10px] text-ink-3 mt-1">
-                  Pick the language of the lyrics — XTTS chooses the phoneme set from this.
-                </p>
-              </div>
-
-              <label className="flex items-start gap-2 p-3 rounded-lg border border-accent/30 bg-accent/[0.04] cursor-pointer">
-                <input type="checkbox" checked={vcConsent}
-                  onChange={e => setVcConsent(e.target.checked)}
-                  className="mt-0.5 accent-accent" />
-                <span className="text-[11px] text-accent/85 leading-relaxed">
-                  I confirm I have the right to use this voice (my own, a consenting subject, or a licensed/public-domain source).
-                  No real-person impersonation of public figures.
-                </span>
-              </label>
-            </>
-          ) : (
-            <>
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="text-[10px] uppercase tracking-wider text-ink-3">
-                    {kind === 'tts' ? 'Text to speak' : 'Prompt'}
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => setHelperOpen(true)}
-                      title="AI prompt helper + sample prompts"
-                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
-                      <BulbOutlined className="text-[10px]" /> Help me write
-                    </button>
-                    {prompt && (
-                      <button type="button" onClick={() => setPrompt('')}
-                        className="max-sm:min-h-[44px] text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
-                        clear
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
-                  autoSize={{ minRows: 2, maxRows: 6 }}
-                  placeholder={
-                    kind === 'music' ? 'e.g. "upbeat synthwave with driving bass and warm pads"'
-                    : kind === 'sfx' ? 'e.g. "thunderclap echoing in a cathedral, low rumble fade-out"'
-                    : 'Hi, this is what I want you to say in this voice.'
-                  }
-                  maxLength={2000} showCount
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">
-                  Duration · <span className="text-accent font-mono">{duration}s</span>
-                </label>
-                <Slider min={durationRange(kind)[0]} max={durationRange(kind)[1]}
-                  value={duration} onChange={setDuration} />
-              </div>
+              {!listens && !isClone && (
+                <Dial label="Length" min={min} max={max} value={duration} show={`${duration} seconds`} onChange={setDuration} />
+              )}
 
               {kind === 'tts' && (
                 <div>
-                  <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Voice</label>
-                  <Select className="w-full" value={voice} onChange={setVoice}
-                    showSearch
-                    placeholder="Search voice…"
-                    filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-                    options={BARK_VOICES} />
+                  <label className="st-label" htmlFor="audio-voice">Voice</label>
+                  <Select id="audio-voice" className="mt-2.5 w-full" value={voice} onChange={setVoice} options={VOICES} showSearch filterOption={search} />
                 </div>
               )}
-            </>
-          )}
-        </section>
-        </Arrive>
 
-        {/* Output — hidden for fast-tts and lipsync (those don't go through
-            the audio queue). */}
-        {!['fast-tts', 'lipsync'].includes(kind) && (
-        <section className="bg-surface-1 border border-line rounded-card p-4 mb-6 min-w-0">
-          <p className="eyebrow text-[10px] mb-2">Output</p>
-          {/* Stem-separation result — 4 audio players + optional lyrics */}
-          {kind === 'separate' && sepResult ? (
-            <>
-              <Arrive how="deal" watch={sepResult}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-                {[
-                  { key: 'vocals', label: 'Vocals', tint: 'border-accent/40 bg-accent/5' },
-                  { key: 'drums',  label: 'Drums',  tint: 'border-accent/40 bg-accent/5' },
-                  { key: 'bass',   label: 'Bass',   tint: 'border-accent-emerald/40 bg-accent-emerald/5' },
-                  { key: 'other',  label: 'Other',  tint: 'border-accent-cyan/40 bg-accent-cyan/5' },
-                ].map(s => (
-                  <div key={s.key} className={`rounded-lg border p-3 ${s.tint}`}>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-semibold text-ink-1">{s.label}</span>
-                      {sepResult.stems?.[s.key] && (
-                        <Button size="small" icon={<DownloadOutlined />}
-                          onClick={() => saveAudio(sepResult.stems[s.key], `${job?.jobId || 'song'}-${s.key}`)}>Save</Button>
-                      )}
-                    </div>
-                    {sepResult.stems?.[s.key] ? (
-                      <Wave src={sepResult.stems[s.key]} className="h-10 mb-2"><audio src={sepResult.stems[s.key]} controls className="w-full" /></Wave>
-                    ) : (
-                      <p className="text-[10px] text-ink-3">not produced</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-              </Arrive>
-              {sepResult.stems?.lyrics ? (
-                <details className="rounded-lg border border-line bg-surface-elevated p-3 mb-3">
-                  <summary className="text-xs font-semibold text-accent cursor-pointer inline-flex items-center gap-1.5">
-                    <EditOutlined /> Lyrics (Whisper on vocals stem)
-                  </summary>
-                  <p className="mt-2 text-sm text-ink-1 leading-relaxed whitespace-pre-wrap">
-                    {sepResult.stems.lyrics}
-                  </p>
-                </details>
-              ) : sepWithLyrics ? (
-                <p className="text-[10px] text-ink-3 mb-3">Lyrics transcription was requested but came back empty.</p>
-              ) : null}
-              <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                <span>{sepResult.model}{sepResult.elapsedMs ? ` · ${(sepResult.elapsedMs/1000).toFixed(1)}s` : ''}</span>
-                <span>{job?.jobId}</span>
-              </div>
-            </>
-          ) :
-          /* STT result — synchronous, no job row */
-          kind === 'stt' && sttResult ? (
-            <>
-              <div className="mo-unfold rounded-lg bg-surface-elevated border border-line p-3 mb-3 max-h-72 overflow-y-auto">
-                <p className="text-sm text-ink-1 leading-relaxed whitespace-pre-wrap">{sttResult.text || '(empty)'}</p>
-              </div>
-              {Array.isArray(sttResult.chunks) && sttResult.chunks.length > 0 && (
-                <details className="mb-3">
-                  <summary className="text-[10px] uppercase tracking-wider text-ink-3 cursor-pointer hover:text-ink-2">
-                    Timestamps · {sttResult.chunks.length} segments
-                  </summary>
-                  <ul className="mt-2 space-y-0.5 max-h-40 overflow-y-auto bg-surface-elevated rounded p-2">
-                    {sttResult.chunks.map((c, i) => (
-                      <li key={i} className="text-[10px] font-mono text-ink-2">
-                        <span className="text-accent">[{(c.timestamp?.[0] ?? 0).toFixed(1)}s → {(c.timestamp?.[1] ?? 0).toFixed(1)}s]</span> {c.text}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
+              {isClone && (
+                <div>
+                  <label className="st-label" htmlFor="clone-language">Language of the text</label>
+                  <Select id="clone-language" className="mt-2.5 w-full" value={vcLanguage} onChange={setVcLanguage} options={CLONE_LANGUAGES} showSearch filterOption={search} />
+                </div>
               )}
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[10px] text-ink-3 font-mono">
-                  {sttResult.model} · {sttResult.elapsedMs}ms
-                </span>
-                <Button icon={<CopyOutlined />} onClick={copyTranscript}>Copy transcript</Button>
+
+              {kind === 'voice-sing' && (
+                <Melody src={vcMelodyDataUrl} name={vcMelodyFile?.name} onFile={onMelody}
+                  onRecord={(url) => { setVcMelodyFile(null); setVcMelodyDataUrl(url) }}
+                  onClear={() => { setVcMelodyFile(null); setVcMelodyDataUrl('') }} />
+              )}
+
+              {isClone && (
+                <div ref={consent}>
+                  <Checkbox className="st-tick" checked={vcConsent} onChange={e => setVcConsent(e.target.checked)}>
+                    <b>I may use this voice</b>
+                    <span>It is mine, the person agreed, or it is free to use. No copies of public figures.</span>
+                  </Checkbox>
+                  {missing === 'consent' && <p role="alert" className="mt-2 text-[13px] st-bad">Tick this first.</p>}
+                </div>
+              )}
+
+              <div className="st-goes">
+                {waits && !working ? (
+                  <>
+                    <PickSound accept={listens ? 'audio/*,video/*' : 'audio/*'} onFile={onFile}><Button className="st-go">{k.button}</Button></PickSound>
+                    <p className="st-note mt-3 text-center">Choose a {kind === 'separate' ? 'song' : 'recording'} first, then it can start.</p>
+                  </>
+                ) : (
+                  <Button variant="primary" className="st-go" disabled={!!working} onClick={generate}>{working ? 'Working on it' : k.button}</Button>
+                )}
               </div>
-            </>
-          ) : job?.outputUrl ? (
-            <>
-              <Wave src={job.outputUrl}><audio src={job.outputUrl} controls className="w-full" /></Wave>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
-                <Button icon={<DownloadOutlined />} onClick={() => saveAudio(job.outputUrl, job.jobId || 'audio')}>Download</Button>
-              </div>
-              {/* Voice-clone analysis card — only renders when the row
-                  carries an `analysis` JSON (i.e. voice-clone / voice-sing
-                  kinds; music/sfx/tts/stt rows don't have it). */}
-              {(job.kind === 'voice-clone' || job.kind === 'voice-sing') && job.analysis && (
-                <VoiceCloneAnalysis
-                  analysis={job.analysis}
-                  referenceUrl={job.sourceUrl}
-                  outputUrl={job.outputUrl}
-                />
-              )}
-            </>
-          ) : working ? (
-            <div className="py-6 flex flex-col items-center gap-2">
-              {job?.jobId ? (
-                <WorkerWait working={job.status === 'processing'} sign={job.logs?.length} />
-              ) : (
-                <>
-                  <div className="w-8 h-8 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
-                  <p className="text-accent text-sm font-semibold">Sending…</p>
-                </>
-              )}
-              {Array.isArray(job?.logs) && job.logs.length > 0 && (
-                <ul className="mt-3 w-full max-h-40 overflow-y-auto bg-surface-elevated rounded-lg p-2 space-y-0.5">
-                  {job.logs.slice(-10).map((l, i) => (
-                    <li key={i} className="text-[10px] font-mono text-accent/80 break-all">{l.msg}</li>
-                  ))}
-                </ul>
-              )}
             </div>
-          ) : error ? (
-            <Alert className="mo-unfold"
-              type="error"
-              showIcon
-              message="Generation failed"
-              description={aiError(error)}
-              action={
-                <button onClick={generate}
-                  className="max-sm:min-h-[44px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1">
-                  <ReloadOutlined /> Retry
-                </button>
-              }
-            />
-          ) : (
-            <p className="text-xs text-ink-3 text-center py-8">Output will appear here</p>
-          )}
-        </section>
+          </Bench>
         )}
-
-        {!['fast-tts', 'lipsync'].includes(kind) && (
-        <div className="flex justify-end">
-          {(() => {
-            const audioRequired = kind === 'stt' || kind === 'separate'
-            const isVoiceClone = kind === 'voice-clone' || kind === 'voice-sing'
-            const disabled = working
-              || (audioRequired ? !sttDataUrl
-                  : isVoiceClone ? (!vcRefDataUrl || !prompt.trim() || !vcConsent)
-                  : !prompt.trim())
-            const label = working
-              ? 'Working…'
-              : kind === 'stt'
-                ? 'Transcribe'
-                : kind === 'separate'
-                  ? 'Split stems'
-                  : kind === 'voice-clone'
-                    ? 'Clone voice'
-                    : kind === 'voice-sing'
-                      ? 'Generate singing'
-                      : `Generate ${kindObj?.label.toLowerCase().trim() || 'audio'}`
-            return (
-              <button onClick={generate} disabled={disabled}
-                className={`luxe-btn luxe-btn-primary ${
-                  disabled
-                    ? 'opacity-50 cursor-not-allowed'
-                    : ''
-                }`}>
-                <ThunderboltOutlined />
-                {label}
-              </button>
-            )
-          })()}
-        </div>
-        )}
-
-        <StudioLibrary
-          refreshKey={libraryRefresh}
-          title="Your Audio"
-          listFn={({ status, page, limit }) => listAudioJobs({ status, page, limit })}
-          bulkFn={audioBulkAction}
-          getId={(it) => it.jobId}
-          bulkAccent="amber"
-          renderCard={(it, { selectMode, checked, onToggleSelect, onDelete }) => (
-            <AudioCard key={it.jobId} item={it}
-              selectMode={selectMode} checked={checked}
-              onToggleSelect={onToggleSelect} onDelete={onDelete} />
-          )}
-        />
       </div>
 
-      <PromptHelper
-        open={helperOpen} onClose={() => setHelperOpen(false)}
-        family={kind} currentPrompt={prompt}
-        idea={coachIdea} setIdea={setCoachIdea}
-        coachResult={coachResult} setCoachResult={setCoachResult}
-        coachError={coachError} setCoachError={setCoachError}
-        onApply={(text) => { setPrompt(text); setHelperOpen(false) }}
-        onAppend={(text) => setPrompt(prompt.trim() ? `${prompt.trim()}, ${text}` : text)}
-      />
-    </section>
+      <AudioLibrary refreshKey={libraryRefresh} />
+
+      <PromptCoach open={coachOpen} onClose={() => setCoachOpen(false)}
+        family={kind} tip={{ label: k.by, blurb: FAMILY_TIPS[kind]?.blurb }} samples={PROMPT_SAMPLES[kind]}
+        placeholder={{ sfx: 'A door in an old castle', tts: 'A friendly welcome for my channel' }[kind] || 'Something calm for studying at night'}
+        current={prompt} coach={coach} setCoach={setCoach}
+        onApply={(text) => { setPrompt(text); setCoachOpen(false) }}
+        onAppend={(text) => { setPrompt(prompt.trim() ? `${prompt.trim()}, ${text}` : text); notice.success('Added') }} />
+      <JobLog open={logOpen} onClose={() => setLogOpen(false)} id={job?.jobId} logs={job?.logs} />
+    </Studio>
   )
 }
 
-// Library card — audio is rendered as an inline player + metadata
-function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
-  const handleClick = (e) => { if (selectMode) { e.preventDefault(); onToggleSelect?.() } }
-  const kindIcon = item.kind === 'music' ? <CustomerServiceOutlined />
-    : item.kind === 'sfx' ? <SoundOutlined />
-    : item.kind === 'tts' ? <AudioOutlined />
-    : item.kind === 'stt' ? <EditOutlined />
-    : item.kind === 'separate' ? <ScissorOutlined />
-    : item.kind === 'voice-clone' ? <AudioOutlined />
-    : item.kind === 'voice-sing' ? <CustomerServiceOutlined />
-    : <CustomerServiceOutlined />
-  // Clicking a still-rendering card navigates to /ai/audio/<jobId> for the
-  // full live-log view; completed cards just play in-place (the embedded
-  // <audio> controls handle that without a redirect).
-  const isActive = item.status !== 'completed'
-  // BE already JSON-parses stems for getAudioStatus, but the list endpoint
-  // returns raw rows — `stems` is still a string. Inflate here.
-  const stemsObj = item.stems
-    ? (typeof item.stems === 'string' ? (() => { try { return JSON.parse(item.stems) } catch { return null } })() : item.stems)
-    : null
+const made = (r) => [r.model, r.duration ? `${r.duration} seconds` : null, r.elapsedMs ? `made in ${(r.elapsedMs / 1000).toFixed(1)} s` : null].filter(Boolean).join(', ')
+
+/** The tune a cloned voice sings to. */
+function Melody({ src, name, onFile, onRecord, onClear }) {
+  const [recording, setRecording] = useState(false)
   return (
-    <div className={`luxe-card-hover group relative rounded-lg overflow-hidden border transition-colors bg-surface-1/40 p-3 ${
-      checked
-        ? 'border-accent ring-2 ring-accent/40'
-        : 'border-line hover:border-accent/50'
-    }`} onClick={handleClick}>
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-base text-accent">{kindIcon}</span>
-        <span className="min-w-0 truncate text-[10px] uppercase tracking-wider text-ink-3 font-mono" title={item.model}>{item.model}</span>
-        <span className="text-[10px] text-ink-3 ml-auto whitespace-nowrap">
-          {item.kind === 'separate' && stemsObj ? `${Object.keys(stemsObj).filter(k => k !== 'lyrics').length} stems`
-           : item.kind === 'stt' && item.transcript ? `${item.transcript.length} ch`
-           : item.duration ? `${item.duration}s`
-           : ''}
-        </span>
-        {!selectMode && onDelete && (
-          <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
-            title="Delete"
-            className="relative -my-1 -mr-1 w-7 h-7 shrink-0 flex items-center justify-center rounded-lg hover:bg-accent-rose/15 text-ink-3 hover:text-accent-rose transition-colors after:absolute after:-inset-2 after:content-['']">
-            <DeleteOutlined className="text-xs" />
-          </button>
-        )}
-      </div>
-      {/* Stem-split completed cards: 4 colour-coded mini players inline */}
-      {item.kind === 'separate' && stemsObj ? (
-        <div className="grid gap-1.5" onClick={e => e.stopPropagation()}>
-          {[
-            { key: 'vocals', tint: 'border-accent/40' },
-            { key: 'drums',  tint: 'border-accent/40' },
-            { key: 'bass',   tint: 'border-accent-emerald/40' },
-            { key: 'other',  tint: 'border-accent-cyan/40' },
-          ].map(s => stemsObj[s.key] ? (
-            <div key={s.key} className={`rounded-md border ${s.tint} p-1 bg-surface-elevated`}>
-              <div className="flex items-center gap-1 mb-0.5">
-                <span className="text-[9px] uppercase text-ink-3 font-semibold">{s.key}</span>
-              </div>
-              <audio src={stemsObj[s.key]} controls className="w-full h-6" preload="none"
-                style={{ height: '24px' }} />
-            </div>
-          ) : null)}
+    <div>
+      <p className="st-label">Melody <span className="font-normal text-ink-2">(optional)</span></p>
+      {src ? (
+        <div className="mt-2.5 rounded-2xl border border-line-strong p-3">
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 flex-1 truncate pl-1 text-sm text-ink-2" title={name}>{name || 'Your recording'}</p>
+            <PickSound onFile={onFile}><Button variant="subtle" className="st-link">Replace</Button></PickSound>
+            <Button variant="subtle" className="st-tool" icon={<CloseOutlined />} aria-label="Remove the melody" title="Remove the melody" onClick={onClear} />
+          </div>
+          <Player src={src} label="the melody" />
         </div>
-      ) :
-      /* STT completed cards: show the transcript snippet inline */
-      item.kind === 'stt' && item.transcript ? (
-        <div className="rounded-md border border-line bg-surface-elevated p-2 text-[11px] text-ink-2 leading-snug line-clamp-3" title={item.transcript}
-          onClick={e => e.stopPropagation()}>
-          {item.transcript}
-        </div>
-      ) :
-      item.outputUrl ? (
-        <audio src={item.outputUrl} controls className="w-full" onClick={e => e.stopPropagation()} />
-      ) : isActive ? (
-        <Link to={`/ai/audio/${encodeURIComponent(item.jobId)}`}
-          onClick={(e) => e.stopPropagation()}
-          className="h-10 flex flex-col items-center justify-center bg-bg rounded hover:bg-surface-1 transition-colors">
-          <span className="text-xs text-accent font-semibold inline-flex items-center gap-1.5">
-            {item.status === 'processing' ? <><ThunderboltOutlined /> Watch live logs</> : 'Open detail'}
-          </span>
-        </Link>
+      ) : recording ? (
+        <div className="mt-2.5"><AudioRecorder start maxSeconds={60} onComplete={onRecord} onClose={() => setRecording(false)} /></div>
       ) : (
-        <div className="h-10 flex items-center justify-center bg-bg rounded">
-          <span className="text-xs uppercase tracking-wider text-ink-3 font-mono">failed</span>
-        </div>
-      )}
-      {/* Lyrics teaser line on stem-split cards */}
-      {item.kind === 'separate' && stemsObj?.lyrics && (
-        <p className="text-[10px] text-accent/70 mt-2 line-clamp-2 leading-snug italic" title={stemsObj.lyrics}>
-          <EditOutlined /> {stemsObj.lyrics.slice(0, 100)}{stemsObj.lyrics.length > 100 ? '…' : ''}
-        </p>
-      )}
-      {!(item.kind === 'separate' || item.kind === 'stt') && (
-        <p className="text-[10px] text-ink-3 mt-2 line-clamp-2 [overflow-wrap:anywhere] leading-snug" title={item.prompt}>{item.prompt}</p>
-      )}
-      {item.status === 'failed' && item.error && (
-        <p className="text-[10px] text-rose-brand mt-1 line-clamp-2 leading-snug break-words" title={item.error}>{item.error}</p>
-      )}
-      {selectMode && <SelectCheckbox checked={checked} onToggle={onToggleSelect} />}
-      {item.status !== 'completed' && (
-        <p className={`mt-1 text-[9px] font-bold uppercase ${
-          item.status === 'failed' ? 'text-rose-brand'
-          : item.status === 'processing' ? 'text-accent-cyan'
-          : 'text-accent'
-        }`}>{item.status}</p>
+        <>
+          <p className="st-note mt-1">Hum or sing it, up to 16 MB. Without one the words are spoken, not sung.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <PickSound onFile={onFile}><Button className="min-h-[44px]" icon={<FolderOpenOutlined />}>Choose a file</Button></PickSound>
+            <Button className="min-h-[44px]" icon={<AudioOutlined />} onClick={() => setRecording(true)}>Record</Button>
+          </div>
+        </>
       )}
     </div>
-  )
-}
-
-// Flat audio-kind picker card.
-function KindCard({ kind: k, active, onSelect }) {
-  return (
-    <button type="button" aria-pressed={active} onClick={onSelect}
-      className={`relative p-3 rounded-lg text-left border-2 transition-colors overflow-hidden group ${
-        active
-          ? 'border-accent/70 bg-accent/10'
-          : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
-      }`}>
-      {active && (
-        <span aria-hidden className="mo-pop absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent flex items-center justify-center text-accent-ink z-10">
-          <CheckOutlined className="text-[10px] font-bold" />
-        </span>
-      )}
-      <div className="relative">
-        <p className={`text-sm font-bold inline-flex items-center gap-2 ${active ? 'text-ink-1' : 'text-ink-2'}`}>
-          {k.icon}{k.label}
-        </p>
-        <p className={`text-[10px] mt-0.5 leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{k.blurb}</p>
-      </div>
-    </button>
   )
 }

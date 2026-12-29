@@ -1,21 +1,21 @@
 import { useState, useRef, useEffect } from 'react'
-import { AudioOutlined, StopOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons'
+import { AudioOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
-// Reusable mic recorder for STT / Lip Sync / AI Chat. Uses the browser
+import Player from './studio/Player'
+import { Button } from './ui'
+
+// Reusable mic recorder for STT / Lip Sync / voice clones. Uses the browser
 // MediaRecorder API — no native deps, works on all evergreen browsers.
 //
 // Props:
 //   onComplete(dataUrl, blob)  — fires when the user clicks "Use this"
-//   accentColor                 — Tailwind hex string for the record button glow
 //   maxSeconds                  — auto-stops after this many seconds (default 60)
 //   compact                     — if true, renders inline (single row); else block layout
-//
-// Why a custom component instead of a library: the MediaRecorder browser
-// API is one screenful of code, and we avoid the bundle size + maintenance
-// surface of bringing in something like react-audio-voice-recorder.
-export default function AudioRecorder({
-  onComplete, accentColor = '#a855f7', maxSeconds = 60, compact = false,
-}) {
+//   start, onClose              — records at once and says when it is done with, for a
+//                                 caller with a button of its own
+const BARS = 28
+
+export default function AudioRecorder({ onComplete, maxSeconds = 60, compact = false, start: atOnce = false, onClose }) {
   const [state, setState] = useState('idle') // idle | recording | preview
   const [elapsed, setElapsed] = useState(0)
   const [dataUrl, setDataUrl] = useState('')
@@ -26,12 +26,15 @@ export default function AudioRecorder({
   const tickRef = useRef(null)
   const streamRef = useRef(null)
   const aliveRef = useRef(true)
+  const meter = useRef(null)
+  const listen = useRef(null)
 
   // Stop any open stream when this component unmounts mid-record (route
   // change, parent unmounting, etc.) — otherwise the mic-active indicator
   // in the browser stays on indefinitely.
   useEffect(() => {
     aliveRef.current = true
+    if (atOnce) start()
     return () => {
       aliveRef.current = false
       if (tickRef.current) clearInterval(tickRef.current)
@@ -39,8 +42,34 @@ export default function AudioRecorder({
         try { recorderRef.current.stop() } catch {}
       }
       streamRef.current?.getTracks().forEach(t => t.stop())
+      listen.current?.close().catch(() => {})
+      listen.current = null
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The bars show that the microphone really hears something.
+  const watch = (stream) => {
+    try {
+      const ctx = new AudioContext()
+      listen.current = ctx
+      const ear = ctx.createAnalyser()
+      ear.fftSize = 512
+      ctx.createMediaStreamSource(stream).connect(ear)
+      const data = new Uint8Array(ear.fftSize)
+      const past = Array(BARS).fill(0)
+      let last = 0
+      const draw = (now) => {
+        if (listen.current !== ctx) return
+        requestAnimationFrame(draw)
+        if (now - last < 70 || !meter.current) return
+        last = now
+        ear.getByteTimeDomainData(data)
+        past.push(Math.min(1, Math.max(...data.map(v => Math.abs(v - 128))) / 70)); past.shift()
+        past.forEach((v, i) => { meter.current.children[i].style.transform = `scaleY(${Math.max(0.08, v)})` })
+      }
+      requestAnimationFrame(draw)
+    } catch { /* recording works without the bars */ }
+  }
 
   const start = async () => {
     try {
@@ -60,6 +89,7 @@ export default function AudioRecorder({
         const finalBlob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' })
         const reader = new FileReader()
         reader.onloadend = () => {
+          if (!aliveRef.current) return
           setDataUrl(reader.result)
           setBlob(finalBlob)
           setState('preview')
@@ -67,11 +97,14 @@ export default function AudioRecorder({
         reader.readAsDataURL(finalBlob)
         stream.getTracks().forEach(t => t.stop())
         streamRef.current = null
+        listen.current?.close().catch(() => {})
+        listen.current = null
       }
       recorderRef.current = mr
       mr.start(100)   // 100ms chunks so flush-on-stop is snappy
       startedAtRef.current = Date.now()
       setElapsed(0); setState('recording')
+      watch(stream)
       tickRef.current = setInterval(() => {
         const e = Math.floor((Date.now() - startedAtRef.current) / 1000)
         setElapsed(e)
@@ -81,6 +114,7 @@ export default function AudioRecorder({
       }, 250)
     } catch (e) {
       notice.error(`Could not access mic: ${e.message}`)
+      onClose?.()
     }
   }
 
@@ -99,51 +133,42 @@ export default function AudioRecorder({
     if (!dataUrl || !blob) return
     onComplete?.(dataUrl, blob)
     reset()
+    onClose?.()
   }
+
+  const box = `w-full min-w-0 ${compact ? '' : 'rounded-2xl border border-line bg-surface-1 p-4'}`
 
   if (state === 'recording') {
     return (
-      <div className={`flex items-center gap-3 ${compact ? '' : 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30'}`}>
-        <button onClick={stop} aria-label="Stop recording"
-          className="relative w-10 h-10 rounded-full bg-rose-500 hover:bg-rose-600 flex items-center justify-center text-white shadow-lg shadow-rose-500/40 transition-colors">
-          <StopOutlined className="text-base" />
-          <span className="absolute inset-0 rounded-full border-2 border-rose-400/70 animate-ping" />
-        </button>
-        <div className="flex-1 min-w-0">
-          <div className="text-xs text-accent-rose font-semibold uppercase tracking-wider">Recording…</div>
-          <div className="text-[10px] text-ink-2 font-mono">{elapsed}s / {maxSeconds}s max</div>
-        </div>
+      <div className={`${box} flex items-center gap-4`}>
+        <Button variant="danger" className="!h-14 !min-h-[56px] !w-14 !min-w-[56px] shrink-0 !rounded-full !p-0" onClick={stop} aria-label="Stop recording">
+          <span aria-hidden className="block h-[18px] w-[18px] rounded-[5px] bg-current" />
+        </Button>
+        <span ref={meter} aria-hidden className="flex h-10 min-w-0 flex-1 items-center gap-[3px]">
+          {Array.from({ length: BARS }, (_, i) => <i key={i} className="h-full flex-1 rounded-full bg-accent-rose" style={{ transform: 'scaleY(0.08)' }} />)}
+        </span>
+        <span role="status" className="shrink-0 text-sm tabular-nums text-ink-1">
+          <span className="sr-only">Recording, </span>{elapsed} of {maxSeconds} s
+        </span>
       </div>
     )
   }
 
   if (state === 'preview' && dataUrl) {
     return (
-      <div className={`flex flex-col gap-2 ${compact ? '' : 'p-3 rounded-xl bg-surface-1/40 border border-line'}`}>
-        <audio src={dataUrl} controls className="w-full" />
-        <div className="flex items-center gap-2">
-          <button onClick={accept}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-accent-emerald border border-emerald-500/40 transition-colors">
-            <CheckOutlined /> Use this
-          </button>
-          <button onClick={reset}
-            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
-            <CloseOutlined /> Re-record
-          </button>
+      <div className={`${box} space-y-4`}>
+        <Player src={dataUrl} seconds={elapsed} label="your recording" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" className="min-h-[44px] !px-5 font-semibold" onClick={accept}>Use this</Button>
+          <Button className="min-h-[44px]" onClick={() => { reset(); start() }}>Record again</Button>
+          {onClose && <Button variant="subtle" className="min-h-[44px]" onClick={() => { reset(); onClose() }}>Cancel</Button>}
         </div>
       </div>
     )
   }
 
-  // idle — full-width inside its container so it sits cleanly under the
-  // dropzone divider on phones (was inline-width before, which floated and
-  // visually collided with the next section's heading on narrow screens).
+  if (atOnce) return <p role="status" className={`${box} text-center text-sm text-ink-2`}>Waiting for the microphone</p>
   return (
-    <button onClick={start}
-      className={`w-full flex items-center justify-center gap-2 ${compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'} font-semibold rounded-lg border border-line-strong hover:border-ink-3/60 bg-surface-1/60 hover:bg-surface-1 text-ink-1 transition-colors`}
-      style={{ boxShadow: `0 0 0 0 ${accentColor}` }}>
-      <AudioOutlined style={{ color: accentColor }} />
-      Record audio
-    </button>
+    <Button className="min-h-[44px] w-full" icon={<AudioOutlined />} onClick={start}>Record</Button>
   )
 }
