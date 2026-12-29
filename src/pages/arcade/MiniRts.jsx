@@ -841,7 +841,7 @@ export default function MiniRts() {
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Barracks</div>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,4.5rem),1fr))]">
               {['sword', 'archer', 'cavalry'].map((k) => (
                 <button
                   type="button"
