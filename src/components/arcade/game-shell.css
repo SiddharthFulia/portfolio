@@ -154,6 +154,15 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-overlay, .game-overlay-in, .nb-leaf, .nb-star, .nb-spark, .nb-text { animation: none; }
 }
 
+/* A row of tools under or beside a board: one look, big enough for a finger. */
+.game-tools { display: grid; gap: 8px; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+.game-tools button { min-height: 40px; border-radius: 10px; font-size: 0.875rem; font-weight: 600; }
+@media (pointer: coarse), (max-width: 639px) { .game-tools button { min-height: 44px; } }
+.game-tool { padding: 6px 10px; border: 1px solid var(--line-strong); background: rgb(var(--surface-1-c) / 0.6); text-align: left; transition: border-color 0.15s, background-color 0.15s; }
+.game-tool:hover { background: rgb(var(--surface-2-c)); }
+.game-tool[aria-pressed='true'] { border-color: var(--accent); background: rgb(var(--accent-c) / 0.12); }
+.game-tools button:disabled { opacity: 0.45; }
+
 /* Buttons under the board for thumbs (TouchPad.jsx). */
 .touch-pad { display: none; }
 @media (pointer: coarse), (max-width: 639px) {
