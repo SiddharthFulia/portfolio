@@ -645,20 +645,20 @@ const EFFECTS = [
       ok('the headline bends with them and stays real text', await until(page, () => { const h = document.querySelector('h1'); return h.hasAttribute('data-under') && /Start\swith\sa\sclue/.test(h.innerText) }))
       const field = page.locator('.osint-field input')
       await field.click()
-      // Between the darkest and the brightest spot where the pointer goes: little in still water, much in a ring.
+      // How far the green ranges where the pointer goes: rings are tinted rose and amber, still water is even.
       const swell = () => page.locator('.pond-water').evaluate((c) => new Promise((done) => requestAnimationFrame(() => {
         const g = document.createElement('canvas').getContext('2d'), k = c.width / innerWidth
         g.canvas.width = 100; g.canvas.height = 60; g.drawImage(c, 890 * k, 100 * k, 100 * k, 60 * k, 0, 0, 100, 60)
-        const d = g.getImageData(0, 0, 100, 60).data, sums = Array.from({ length: 6000 }, (_, i) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2])
-        done(Math.max(...sums) - Math.min(...sums))
+        const green = g.getImageData(0, 0, 100, 60).data.filter((_, i) => i % 4 === 1)
+        done(Math.max(...green) - Math.min(...green))
       })))
       let still = await swell()
-      for (let i = 0; i < 60 && still > 60; i++) { await page.waitForTimeout(150); still = await swell() }
+      for (let i = 0; i < 60 && still > 12; i++) { await page.waitForTimeout(150); still = await swell() }
       await page.mouse.move(900, 120)
       for (let i = 0; i <= 10; i++) { await page.mouse.move(900 + i * 8, 120 + i * 2); await page.waitForTimeout(16) } // at the speed of a hand
       let drawn = 0
       for (let i = 0; i < 8; i++) { drawn = Math.max(drawn, await swell()); await page.waitForTimeout(40) }
-      ok('the pointer draws in it', drawn > still + 60, `${still} to ${drawn}`)
+      ok('the pointer draws in it', drawn > still * 2, `${still} to ${drawn}`)
       await field.fill('')
       await field.type('example.com', { delay: 30 })
       ok('typing still finds the lookups', await field.inputValue() === 'example.com' && await until(page, () => /4 lookups can answer it/.test(document.querySelector('.osint').textContent)))
