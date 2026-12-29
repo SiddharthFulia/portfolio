@@ -109,7 +109,7 @@ const WarpSpeed = () => {
   return (
     <div className='relative h-[62svh] min-h-[420px] overflow-hidden rounded-2xl bg-bg'>
       <canvas ref={canvasRef} className='h-full w-full' />
-      <Act variant='primary' onClick={toggleWarp} className='!absolute bottom-6 left-1/2 !min-h-[52px] -translate-x-1/2 !px-8 !text-base'>
+      <Act variant='primary' onClick={toggleWarp} className='!absolute inset-x-0 bottom-6 mx-auto !min-h-[52px] w-fit !px-8 !text-base'>
         {warping ? 'Drop out of warp' : 'Engage warp drive'}
       </Act>
     </div>
