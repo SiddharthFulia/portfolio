@@ -20,11 +20,9 @@
 // are generated programmatically — that's data, not styling.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Segmented, Switch, Tooltip } from 'antd'
+import { Switch, Tooltip } from 'antd'
 import {
-  PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
-  StepForwardOutlined, CloudServerOutlined, LoadingOutlined,
-  InfoCircleOutlined,
+  CaretRightFilled, PauseOutlined, ReloadOutlined, StepForwardOutlined, CloudServerOutlined, CloseCircleFilled,
 } from '@ant-design/icons'
 import katex from 'katex'
 import { simulatePendulum, phasePendulum, lyapunovPendulum } from '../api/physics'
@@ -33,9 +31,11 @@ import useQueryState from '../hooks/useQueryState'
 import { Button, Slider } from '../components/ui'
 import GestureHint from '../components/ui/GestureHint'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { Arrive, Result, Roll, still } from '../components/redesign/motion'
 import { cssVar, cssRgb, currentTheme, useSiteTheme, onThemeChange } from '../components/redesign/theme'
+import '../styles/bench.css'
 
 // ─── Numeric helpers ────────────────────────────────────────────
 const parseNum = (s) => {
@@ -106,37 +106,19 @@ function energies({ t1, t2, w1, w2, m1, m2, L1, L2, g }) {
 // Each preset snaps every parameter it mentions; "butterfly" also sets
 // the fan count so the divergence demo is one tap away.
 const PRESETS = {
+  butterfly: { label: 'Butterfly effect', t1: 120, t2: -10, count: 60 },
   calm:      { label: 'Calm',             t1: 30,  t2: 15,  count: 1  },
-  chaotic:   { label: 'Chaotic',          t1: 120, t2: -10, count: 1  },
-  butterfly: { label: 'Butterfly effect', t1: 150, t2: -20, count: 60 },
+  chaotic:   { label: 'Just one',         t1: 120, t2: -10, count: 1  },
 }
 const PRESET_BASE = { w1: 0, w2: 0, L1: 1.0, L2: 1.0, m1: 1.0, m2: 1.0, g: 9.81, damping: 0.0 }
 
-// ─── Tooltip copy ───────────────────────────────────────────────
-const HELP = {
-  theta1: 'θ₁ — angle of the upper rod from vertical (radians in the math, degrees in the UI).',
-  theta2: 'θ₂ — angle of the lower rod from vertical.',
-  w1:     'ω₁ = θ̇₁ — angular velocity of the upper rod (rad/s).',
-  w2:     'ω₂ = θ̇₂ — angular velocity of the lower rod (rad/s).',
-  a1:     'θ̈₁ — angular acceleration of the upper rod, solved from the Euler–Lagrange equation.',
-  a2:     'θ̈₂ — angular acceleration of the lower rod.',
-  L1:     'ℓ₁ — length of the upper (massless) rod, metres.',
-  L2:     'ℓ₂ — length of the lower (massless) rod, metres.',
-  m1:     'm₁ — mass of the upper bob, kilograms.',
-  m2:     'm₂ — mass of the lower bob, kilograms.',
-  g:      'g — gravitational acceleration, m/s². Earth ≈ 9.81, Moon ≈ 1.62, Jupiter ≈ 24.8.',
-  damping:'Linear viscous damping on ω. 0 = frictionless; higher = energy decays exponentially.',
-  K:      'K — total kinetic energy, ½ Σ mᵢ vᵢ².',
-  V:      'V — gravitational potential energy measured from the pivot; V < 0 when the bobs hang below.',
-  E:      'E = K + V — total mechanical energy. Constant for a lossless system; its flatness is a proxy for RK4 stability.',
-  count:  'Chaos fan — how many near-identical pendulums run in parallel. Neighbours start 0.001 rad apart on θ₁.',
-  trail:  'Trail persistence — how slowly the glowing trails fade. 0 switches trails off.',
-  phase:  'θ₁ vs ω₁. A closed curve means a periodic orbit; a strange attractor means chaos.',
-  lyapunov: (<>
-    <div><b>Lyapunov exponent (λ)</b> quantifies how fast two nearby trajectories diverge.</div>
-    <div className='mt-1'>|δ(t)| ≈ |δ₀|·e^(λt). If λ &gt; 0 the system is chaotic — a tiny error grows exponentially.</div>
-    <div className='mt-1'>The live value is a Benettin estimate from a shadow trajectory seeded 10⁻⁶ apart and renormalised as it runs.</div>
-  </>),
+const GRAVITY = [['Moon', 1.6], ['Mars', 3.7], ['Earth', 9.81], ['Jupiter', 24.8]]
+
+// ─── The three plots below the pendulum ─────────────────────────
+const RUNS = {
+  simulate: { label: 'Energy', seconds: 30, text: 'Falling turns height into movement and back. Without friction the sum stays flat, which also shows that the arithmetic holds.' },
+  phase:    { label: 'Angle against speed', seconds: 12, text: 'Copies of the upper rod, each started 0.001 rad from the next. Order draws loops, chaos fills the space.' },
+  lyapunov: { label: 'How copies part', seconds: 20, text: 'The gap to a copy that started a hair away, on a logarithmic scale. A straight climb means the gap grows by the same factor every second.' },
 }
 
 // ─── KaTeX helpers ──────────────────────────────────────────────
@@ -157,7 +139,7 @@ function Tex({ src, display, className = '' }) {
   const html = useMemo(() => renderTex(src, { display }), [src, display])
   return (
     <span
-      className={`katex-host ${display ? 'block overflow-x-auto' : 'inline-block'} ${className}`}
+      className={`katex-host ${display ? 'block overflow-x-auto [&_.katex-display]:!m-0 [&_.katex-display]:!text-left [&_.katex-display>.katex]:!text-left' : 'inline-block'} ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )
@@ -165,7 +147,7 @@ function Tex({ src, display, className = '' }) {
 
 function Sym({ tex, help, className = '' }) {
   return (
-    <Tooltip title={help} placement='top' overlayStyle={{ maxWidth: 320 }}>
+    <Tooltip title={help} placement='top' styles={{ root: { maxWidth: 320 } }}>
       <span
         className={`katex-host inline-block cursor-help border-b border-dashed border-line-strong hover:border-accent ${className}`}
         dangerouslySetInnerHTML={{ __html: renderTex(tex) }}
@@ -219,8 +201,8 @@ export default function PhysicsLab() {
   const [ico2, setIco2]       = useState(0)
 
   // ── Display ──
-  const [count, setCount]     = useState(1)      // chaos fan size
-  const [trail, setTrail]     = useState(60)     // trail persistence 0–100
+  const [count, setCount]     = useState(60)     // chaos fan size
+  const [trail, setTrail]     = useState(70)     // trail persistence 0–100
   const [phaseOn, setPhaseOn] = useState(true)
 
   // ── Transport ──
@@ -229,7 +211,7 @@ export default function PhysicsLab() {
   const [speed, setSpeed]     = useState(1)      // 0.25×–4×
   const [now, setNow]         = useState(0)
 
-  const [preset, setPreset]   = useState('chaotic')
+  const [preset, setPreset]   = useState('butterfly')
 
   // Live telemetry pushed from the loop at ~10 Hz.
   const [telemetry, setTelemetry] = useState({ t1: 0, t2: 0, w1: 0, w2: 0, K: 0, V: 0, E: 0, lam: null })
@@ -248,9 +230,10 @@ export default function PhysicsLab() {
   // ── Refs shared with the RAF loop ──
   const canvasRef      = useRef(null)
   const phaseCanvasRef = useRef(null)
-  const beSeriesRef    = useRef(null)
-  const bePhaseCanvasRef = useRef(null)
-  const beLyapunovRef  = useRef(null)
+  const plotRef        = useRef(null)
+  const liveRef        = useRef({ energy: [], growth: [], fan: [] })   // what the plots show between server runs
+  const plotLiveRef    = useRef(null)
+  const plotSeenRef    = useRef(false)
 
   const stateRef    = useRef([])        // [{t1,t2,w1,w2}] — fan population, [0] is the hero pendulum
   const shadowRef   = useRef(null)      // Lyapunov shadow trajectory
@@ -286,6 +269,7 @@ export default function PhysicsLab() {
     shadowRef.current = { ...b, t1: b.t1 + LYAP_EPS }
     lyapRef.current = { sumLog: 0, steps: 0 }
     phaseBufRef.current = []
+    liveRef.current = { energy: [], growth: [], fan: [] }
     prevPosRef.current = []
     simTRef.current = 0
     accRef.current = 0
@@ -339,7 +323,11 @@ export default function PhysicsLab() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const ctx = canvas.getContext('2d')
+    const screen = canvas.getContext('2d')
+    // The light the weights leave behind has a layer of its own, so rods and
+    // weights are drawn fresh every frame and leave no ghosts.
+    const glow = document.createElement('canvas')
+    const ctx = glow.getContext('2d')
     colorsRef.current = resolvePalette()
     const offTheme = onThemeChange(() => {
       colorsRef.current = resolvePalette()
@@ -348,6 +336,10 @@ export default function PhysicsLab() {
 
     let raf
     let lastTs = 0
+    let kept = 1
+    let seen = true
+    const watch = new IntersectionObserver(([e]) => { seen = e.isIntersecting })
+    watch.observe(canvas)
 
     const step = (ts) => {
       raf = requestAnimationFrame(step)
@@ -355,6 +347,7 @@ export default function PhysicsLab() {
       const C = colorsRef.current
       const dtReal = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60
       lastTs = ts
+      if (!seen && !plotSeenRef.current) return   // nothing of it on screen
 
       // ── Resize to the hero container, DPR-crisp ──
       const parent = canvas.parentElement
@@ -367,14 +360,16 @@ export default function PhysicsLab() {
         canvas.height = Math.round(h * dpr)
         canvas.style.width = w + 'px'
         canvas.style.height = h + 'px'
+        glow.width = canvas.width
+        glow.height = canvas.height
         clearRef.current = true
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       const cx = w / 2
-      const cy = h * 0.3
+      const cy = h * 0.42
       const totalArm = P.L1 + P.L2
-      const scale = Math.min(w * 0.46, h * 0.46) / totalArm
+      const scale = Math.min(w * 0.46, h * 0.41) / totalArm
       viewRef.current = { cx, cy, scale }
 
       // ── Integrate (fixed-step RK4; paused during drag) ──
@@ -438,20 +433,34 @@ export default function PhysicsLab() {
           phaseBufRef.current.push({ x: wrapPi(p0.t1), y: p0.w1 })
           if (phaseBufRef.current.length > 1500) phaseBufRef.current.shift()
         }
+        if (s % 4 === 0) {
+          for (let i = 0; i < 8 && i < stateRef.current.length; i++) {
+            const c = stateRef.current[i], curve = (liveRef.current.fan[i] ||= [])
+            curve.push({ x: wrapPi(c.t1), y: c.w1 })
+            if (curve.length > 900) curve.shift()
+          }
+        }
       }
 
       // ── Paint ──
       const moving = n > 0 || dragRef.current || clearRef.current
       if (moving) {
         if (clearRef.current) {
-          ctx.fillStyle = `rgb(${C.bgC})`
-          ctx.fillRect(0, 0, w, h)
+          ctx.clearRect(0, 0, w, h)
           clearRef.current = false
           prevPosRef.current = []
         } else {
+          // Faded in steps of at least 14%: smaller ones round to nothing on
+          // dim pixels and leave a grey veil.
           const a = dragRef.current ? Math.max(fadeAlpha(P.trail), 0.3) : fadeAlpha(P.trail)
-          ctx.fillStyle = `rgb(${C.bgC} / ${a})`
-          ctx.fillRect(0, 0, w, h)
+          kept *= 1 - a
+          if (kept < 0.86) {
+            ctx.globalCompositeOperation = 'destination-out'
+            ctx.fillStyle = `rgb(0 0 0 / ${1 - kept})`
+            ctx.fillRect(0, 0, w, h)
+            ctx.globalCompositeOperation = 'source-over'
+            kept = 1
+          }
         }
 
         // Glowing trails — two layered strokes per pendulum (wide soft
@@ -478,6 +487,26 @@ export default function PhysicsLab() {
           }
         }
 
+        screen.setTransform(1, 0, 0, 1, 0, 0)
+        screen.clearRect(0, 0, canvas.width, canvas.height)
+        screen.drawImage(glow, 0, 0)
+        screen.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+        // The copies: thin rods and a small weight each.
+        if (P.count > 1 && !held) {
+          for (let i = stateRef.current.length - 1; i > 0; i--) {
+            const c = stateRef.current[i], hue = fanHue(i, P.count, C.light)
+            const ax = cx + scale * P.L1 * Math.sin(c.t1), ay = cy + scale * P.L1 * Math.cos(c.t1)
+            const bx = ax + scale * P.L2 * Math.sin(c.t2), by = ay + scale * P.L2 * Math.cos(c.t2)
+            screen.strokeStyle = screen.fillStyle = hue
+            screen.globalAlpha = 0.22
+            screen.lineWidth = 1
+            screen.beginPath(); screen.moveTo(cx, cy); screen.lineTo(ax, ay); screen.lineTo(bx, by); screen.stroke()
+            screen.globalAlpha = 1
+            screen.beginPath(); screen.arc(bx, by, 3.2, 0, Math.PI * 2); screen.fill()
+          }
+        }
+
         // Hero pendulum rods + bobs on top.
         let st0 = stateRef.current[0]
         if (st0 && held) {
@@ -491,70 +520,80 @@ export default function PhysicsLab() {
           const y2 = y1 + scale * P.L2 * Math.cos(st0.t2 + tugRef.current)
 
           // Pivot mount.
-          ctx.strokeStyle = C.inkDim
-          ctx.lineWidth = 1
-          ctx.beginPath()
-          ctx.moveTo(cx - 24, cy - 10); ctx.lineTo(cx + 24, cy - 10)
+          screen.strokeStyle = C.inkDim
+          screen.lineWidth = 1
+          screen.beginPath()
+          screen.moveTo(cx - 24, cy - 10); screen.lineTo(cx + 24, cy - 10)
           for (let hx = -20; hx <= 20; hx += 8) {
-            ctx.moveTo(cx + hx, cy - 10); ctx.lineTo(cx + hx - 5, cy - 16)
+            screen.moveTo(cx + hx, cy - 10); screen.lineTo(cx + hx - 5, cy - 16)
           }
-          ctx.stroke()
+          screen.stroke()
 
           // Rods.
-          ctx.strokeStyle = C.ink
-          ctx.lineWidth = 2.5
-          ctx.lineCap = 'round'
-          ctx.beginPath()
-          ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2)
-          ctx.stroke()
+          screen.strokeStyle = C.ink
+          screen.lineWidth = 2.5
+          screen.lineCap = 'round'
+          screen.beginPath()
+          screen.moveTo(cx, cy); screen.lineTo(x1, y1); screen.lineTo(x2, y2)
+          screen.stroke()
 
           // Bobs, sized by mass, glowing via shadowBlur.
-          const r1 = Math.max(6, Math.min(16, 6 + P.m1 * 3))
-          const r2 = Math.max(6, Math.min(16, 6 + P.m2 * 3))
-          ctx.save()
-          ctx.shadowBlur = 18
-          ctx.shadowColor = C.accent
-          ctx.fillStyle = C.accent
-          ctx.beginPath(); ctx.arc(x1, y1, r1, 0, Math.PI * 2); ctx.fill()
-          ctx.shadowColor = C.rose
-          ctx.fillStyle = C.rose
-          ctx.beginPath(); ctx.arc(x2, y2, r2, 0, Math.PI * 2); ctx.fill()
-          ctx.restore()
-          ctx.fillStyle = C.ink
-          ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill()
+          const r1 = 9 + 6 * Math.sqrt(P.m1)
+          const r2 = 9 + 6 * Math.sqrt(P.m2)
+          screen.save()
+          screen.shadowBlur = 18
+          screen.shadowColor = C.accent
+          screen.fillStyle = C.accent
+          screen.beginPath(); screen.arc(x1, y1, r1, 0, Math.PI * 2); screen.fill()
+          screen.shadowColor = C.rose
+          screen.fillStyle = C.rose
+          screen.beginPath(); screen.arc(x2, y2, r2, 0, Math.PI * 2); screen.fill()
+          screen.restore()
+          screen.fillStyle = 'rgb(255 255 255 / 0.5)'
+          for (const [x, y, r] of [[x1, y1, r1], [x2, y2, r2]]) { screen.beginPath(); screen.arc(x - r * 0.3, y - r * 0.35, r * 0.24, 0, Math.PI * 2); screen.fill() }
+          screen.fillStyle = C.ink
+          screen.beginPath(); screen.arc(cx, cy, 3, 0, Math.PI * 2); screen.fill()
 
           // Drag affordance rings.
           if (dragRef.current) {
-            ctx.strokeStyle = C.ink
-            ctx.setLineDash([3, 4])
-            ctx.lineWidth = 1.25
+            screen.strokeStyle = C.ink
+            screen.setLineDash([3, 4])
+            screen.lineWidth = 1.25
             const rr = dragRef.current.bob === 1 ? r1 : r2
             const tx = dragRef.current.bob === 1 ? x1 : x2
             const ty = dragRef.current.bob === 1 ? y1 : y2
-            ctx.beginPath(); ctx.arc(tx, ty, rr + 8, 0, Math.PI * 2); ctx.stroke()
-            ctx.setLineDash([])
+            screen.beginPath(); screen.arc(tx, ty, rr + 8, 0, Math.PI * 2); screen.stroke()
+            screen.setLineDash([])
           }
         }
       }
 
       // ── Live phase portrait panel ──
       if (P.phaseOn && phaseCanvasRef.current) {
-        drawScatter(phaseCanvasRef.current, phaseBufRef.current, {
-          lines: true, color: C.sim,
-          grid: C.grid, label: C.label, zero: C.gridZero,
-          xLabel: 'θ₁', yLabel: 'ω₁',
-        })
+        drawScatter(phaseCanvasRef.current, phaseBufRef.current, { color: C.sim })
       }
 
       // ── Telemetry @ ~10 Hz ──
       teleAccRef.current += dtReal
-      if (teleAccRef.current > 0.1) {
+      if (teleAccRef.current > 0.05) {
         teleAccRef.current = 0
         const p0 = stateRef.current[0]
         if (p0) {
           const { K, V, E } = energies({ ...p0, ...params })
           const T = simTRef.current
           const lam = T > 2 ? lyapRef.current.sumLog / T : null
+          const live = liveRef.current
+          if (T > (live.energy.at(-1)?.t ?? -1)) {
+            live.energy.push({ t: T, K, V, E })
+            if (live.energy.length > 300) live.energy.shift()
+            const sh = shadowRef.current
+            if (sh) {
+              const d = Math.hypot(sh.t1 - p0.t1, sh.t2 - p0.t2, sh.w1 - p0.w1, sh.w2 - p0.w2)
+              if (d > 0) live.growth.push({ t: T, log_sep: lyapRef.current.sumLog + Math.log(d / LYAP_EPS) })
+              if (live.growth.length > 300) live.growth.shift()
+            }
+            if (plotSeenRef.current) plotLiveRef.current?.()
+          }
           setTelemetry({ t1: p0.t1, t2: p0.t2, w1: p0.w1, w2: p0.w2, K, V, E, lam })
           setNow(T)
         }
@@ -562,7 +601,7 @@ export default function PhysicsLab() {
     }
 
     raf = requestAnimationFrame(step)
-    return () => { cancelAnimationFrame(raf); offTheme() }
+    return () => { cancelAnimationFrame(raf); watch.disconnect(); offTheme() }
   }, [])
 
   // ── Drag-to-set-angles (pointer events, touch-safe) ──
@@ -676,381 +715,272 @@ export default function PhysicsLab() {
     }
   }, [beMode, m1, m2, L1, L2, g, ic1Deg, ic2Deg, ico1, ico2])
 
-  // Repaint BE canvases on data or theme change.
+  // One canvas for all plots: the server's run if there is one, else live.
   useEffect(() => {
     const C = resolvePalette()
+    const look = { grid: C.grid, label: C.label, zero: C.gridZero }
+    const energyLines = [{ key: 'K', color: C.accent }, { key: 'V', color: C.fuchsia }, { key: 'E', color: C.game }]
     const paint = () => {
-      if (beMode === 'simulate' && beSimulate?.series) {
-        drawTimeChart(beSeriesRef.current,
-          beSimulate.series.map(p => ({ t: p.t, K: p.K, V: p.V, E: p.E })),
-          [
-            { key: 'K', color: C.accent },
-            { key: 'V', color: C.fuchsia },
-            { key: 'E', color: C.game },
-          ], { yLabel: 'J', grid: C.grid, label: C.label, zero: C.gridZero })
+      const canvas = plotRef.current, live = liveRef.current
+      if (!canvas) return false
+      if (beMode === 'simulate') {
+        drawTimeChart(canvas, beSimulate?.series || live.energy, energyLines, { ...look, unit: 'J' })
+        return !beSimulate?.series
       }
-      if (beMode === 'phase' && bePhase?.curves) {
-        const curvesForCanvas = bePhase.curves.map((c, i) => ({
-          points: c.t1.map((th, k) => ({ x: wrapPi(th), y: c.w1[k] })),
-          color: fanHue(i, bePhase.curves.length, C.light),
-        }))
-        drawMultiScatter(bePhaseCanvasRef.current, curvesForCanvas,
-          { xLabel: 'θ₁ (rad)', yLabel: 'ω₁ (rad/s)', grid: C.grid, label: C.label })
+      if (beMode === 'phase') {
+        const curves = bePhase?.curves
+          ? bePhase.curves.map((c) => c.t1.map((th, k) => ({ x: wrapPi(th), y: c.w1[k] })))
+          : live.fan
+        drawMultiScatter(canvas, curves.map((points, i) => ({ points, color: curves.length > 1 ? fanHue(i, curves.length, C.light) : C.sim })), look)
+        return !bePhase?.curves
       }
-      if (beMode === 'lyapunov' && beLyapunov?.series) {
-        const sep0 = beLyapunov.series[0]?.sep || 1e-12
-        const growth = beLyapunov.series.map(p => ({
-          t: p.t,
-          log_sep: Math.log((p.sep || 1e-300) / sep0),
-        }))
-        drawTimeChart(beLyapunovRef.current, growth,
-          [{ key: 'log_sep', color: C.tool }],
-          { yLabel: 'log |δ|/|δ₀|', grid: C.grid, label: C.label, zero: C.gridZero })
-      }
+      const sep0 = beLyapunov?.series?.[0]?.sep || 1e-12
+      drawTimeChart(canvas, beLyapunov?.series ? beLyapunov.series.map((p) => ({ t: p.t, log_sep: Math.log((p.sep || 1e-300) / sep0) })) : live.growth,
+        [{ key: 'log_sep', color: C.tool }], look)
+      return !beLyapunov?.series
     }
-    paint()
-    const onResize = () => paint()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    const live = paint()
+    plotLiveRef.current = live ? paint : null
+    const seen = new IntersectionObserver(([e]) => { plotSeenRef.current = e.isIntersecting })
+    if (plotRef.current) seen.observe(plotRef.current)
+    window.addEventListener('resize', paint)
+    return () => { seen.disconnect(); plotLiveRef.current = null; window.removeEventListener('resize', paint) }
   }, [beMode, beSimulate, bePhase, beLyapunov, theme])
 
   const lam = telemetry.lam
+  const server = { simulate: beSimulate?.series, phase: bePhase?.curves, lyapunov: beLyapunov?.series }[beMode]?.length
+  const forget = () => ({ simulate: setBeSimulate, phase: setBePhase, lyapunov: setBeLyapunov })[beMode](null)
+  const growth = beMode === 'lyapunov' && beLyapunov?.lyapunov != null ? beLyapunov.lyapunov : lam
 
   return (
-    <div className='min-h-screen bg-bg text-ink-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <div className='bench relative min-h-screen overflow-x-clip bg-bg text-ink-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <AmbientBackdrop hues={['var(--cat-sim)', 'var(--accent)']} />
 
-      {/* ══ Full-bleed simulation hero ══ */}
-      <section className='relative'>
-        <div className='relative xl:h-[88svh] xl:min-h-[460px]'>
-          {/* Page header — above the canvas on phones and tablets, over it on wide screens */}
-          <div className='pointer-events-none relative z-10 px-4 sm:px-8 page-top max-w-3xl'>
-            <SplitHeading
-              animateOnMount
-              as='h1'
-              className='text-h1 font-semibold tracking-tight'
-              text='Two pendulums, *infinite outcomes*'
+      <section className='page-top relative mx-auto grid max-w-[1520px] grid-cols-1 gap-x-8 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(330px,410px)_minmax(0,1fr)]'>
+        <header>
+          <SplitHeading
+            as='h1'
+            className='text-4xl font-semibold leading-[1.02] tracking-tight xl:text-5xl'
+            text='Two pendulums, *infinite outcomes*'
+          />
+          <p className='mt-4 max-w-md text-body text-ink-2'>
+            Sixty of them start a thousandth of a radian apart. For a few seconds you see one. Then they stop agreeing.
+          </p>
+          <CategoryRail
+            label='Ready-made starts'
+            className='mt-6'
+            value={preset}
+            onChange={applyPreset}
+            options={Object.entries(PRESETS).map(([key, p]) => ({ key, label: p.label }))}
+          />
+        </header>
+
+        {/* ── The pendulum ── */}
+        <div className='lg:col-start-2 lg:row-span-2 lg:row-start-1'>
+          <div className='relative -mx-4 h-[66svh] min-h-[420px] overflow-hidden sm:mx-0 sm:rounded-3xl sm:shadow-[inset_0_0_0_1px_var(--line),0_40px_90px_-50px_rgb(0_0_0/0.8)] lg:sticky lg:top-24 lg:h-[calc(100svh-7.5rem)]'>
+            <canvas
+              ref={canvasRef}
+              className='absolute inset-0 block w-full h-full'
+              style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'grab' }}
+              role='img'
+              aria-label='Double pendulum. Drag either weight to choose where it starts.'
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
             />
-            <p className='mt-3 text-sm sm:text-base text-ink-2 max-w-xl'>
-              A Lagrangian double pendulum integrated live with RK4 — drag the bobs,
-              fan out a hundred near-identical copies, and watch determinism unravel.
-            </p>
+            <div className='pointer-events-none absolute left-4 top-4 sm:left-6 sm:top-6'>
+              <p className='text-sm text-ink-2'>{lam == null ? 'Measuring how fast copies part' : lam > 0.05 ? 'A forecast holds for about' : 'Copies stay together'}</p>
+              {lam != null && lam > 0.05 && <p className='text-3xl font-semibold tracking-tight sm:text-4xl'>{(1 / lam).toFixed(1)} <span className='text-h3 text-ink-2'>s</span></p>}
+            </div>
+            {phaseOn && (
+              <figure className='mo-pop pointer-events-none absolute right-3 top-3 w-[46%] max-w-[250px] sm:right-5 sm:top-5'>
+                <div className='h-28 sm:h-40'>
+                  <canvas ref={phaseCanvasRef} className='block w-full h-full' role='img' aria-label='Angle and speed of the upper rod, live' />
+                </div>
+                <figcaption className='mt-1 text-right text-sm text-ink-2'>Angle against speed</figcaption>
+              </figure>
+            )}
             <GestureHint
-              id='pendulum' of={canvasRef} steps={['drag']} bare className='mt-3'
-              say='Grab a bob and drop it where you like.'
+              id='pendulum' of={canvasRef} steps={['drag']} over className='!bottom-[150px] sm:!bottom-[92px]'
+              say='Grab a weight and drop it where you like.'
               act={(_, x) => { tugRef.current = x * 0.6; if (!running) clearRef.current = true }}
             />
+            <div className='glass-surface absolute inset-x-3 bottom-3 z-20 mx-auto flex max-w-[640px] flex-wrap items-center gap-2 rounded-2xl p-2'>
+              <Button
+                variant='primary'
+                className='!min-h-[48px] !min-w-[104px]'
+                icon={running ? <PauseOutlined /> : <CaretRightFilled />}
+                onClick={() => setRunning(r => !r)}
+              >
+                {running ? 'Pause' : 'Play'}
+              </Button>
+              <Button className='!min-h-[48px]' title='A tenth of a second' icon={<StepForwardOutlined />} onClick={singleStep}>Step</Button>
+              <Button className='!min-h-[48px]' title='Back to where it started' icon={<ReloadOutlined />} onClick={reset}>Again</Button>
+              <div className='flex min-w-[180px] flex-1 items-center gap-1 pl-2 text-sm text-ink-2'>
+                Speed
+                <Slider className='flex-1' accent='violet' min={0.25} max={4} step={0.25} value={speed} onChange={setSpeed} tooltip={{ open: false }} ariaLabelForHandle='Speed' />
+                <span className='w-[11ch] whitespace-nowrap text-right'>{speed}x, <span className='text-ink-1'>{now.toFixed(1)} s</span></span>
+              </div>
+            </div>
           </div>
+        </div>
 
-          <div className='relative h-[60svh] min-h-[380px] xl:absolute xl:inset-0 xl:h-auto xl:min-h-0'>
-          <canvas
-            ref={canvasRef}
-            className='absolute inset-0 block w-full h-full'
-            style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'grab' }}
-            aria-label='Double pendulum simulation — drag either bob to set its starting angle'
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
+        {/* ── Its settings ── */}
+        <div className='min-w-0 space-y-10'>
+          <section aria-labelledby='ph-body'>
+            <h2 id='ph-body' className='text-h2 font-semibold'>The <span className='serif-accent text-grad'>pendulum</span></h2>
+            <div className='mt-3 grid grid-cols-1 gap-x-6 gap-y-1 min-[360px]:grid-cols-2'>
+              <Ctl tex='\ell_1' label='Upper rod' unit='m' value={L1} min={0.3} max={2} step={0.05} onChange={setL1} />
+              <Ctl tex='\ell_2' label='Lower rod' unit='m' value={L2} min={0.3} max={2} step={0.05} onChange={setL2} />
+              <Ctl tex='m_1' label='Upper weight' unit='kg' value={m1} min={0.2} max={4} step={0.1} onChange={setM1} />
+              <Ctl tex='m_2' label='Lower weight' unit='kg' value={m2} min={0.2} max={4} step={0.1} onChange={setM2} />
+              <Ctl tex='g' label='Gravity' unit='m/s²' value={g} min={0} max={30} step={0.1} onChange={setG} />
+              <Ctl tex='\zeta' label='Friction' value={damping} min={0} max={0.5} step={0.01} onChange={setDamping} />
+            </div>
+            <div className='mt-3 flex flex-wrap gap-2' role='group' aria-label='Gravity of'>
+              {GRAVITY.map(([name, value]) => (
+                <Button key={name} variant={g === value ? 'tonal' : 'secondary'} aria-pressed={g === value} className='!min-h-[44px]' onClick={() => setG(value)}>{name}</Button>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby='ph-look'>
+            <h2 id='ph-look' className='text-h2 font-semibold'>The <span className='serif-accent text-grad'>picture</span></h2>
+            <div className='mt-3 grid grid-cols-1 gap-x-6 min-[360px]:grid-cols-2'>
+              <Ctl label='Copies' value={count} min={1} max={100} step={1} onChange={(v) => setCount(Math.round(v))} />
+              <Ctl label='Afterglow' unit='%' value={trail} min={0} max={100} step={5} onChange={setTrail} />
+            </div>
+            <label className='flex min-h-[44px] cursor-pointer items-center gap-3 text-sm'>
+              <Switch checked={phaseOn} onChange={setPhaseOn} />
+              Angle against speed: a closed loop repeats, a tangle never does
+            </label>
+          </section>
+
+          <dl className='grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-5 text-sm sm:grid-cols-4 lg:grid-cols-2'>
+            <Reading tex='\theta_1' label='Upper angle' value={`${wrapDeg(telemetry.t1 / DEG).toFixed(0)}°`} />
+            <Reading tex='\theta_2' label='Lower angle' value={`${wrapDeg(telemetry.t2 / DEG).toFixed(0)}°`} />
+            <Reading tex='\omega_1' label='Upper speed' value={`${telemetry.w1.toFixed(2)} rad/s`} />
+            <Reading tex='\omega_2' label='Lower speed' value={`${telemetry.w2.toFixed(2)} rad/s`} />
+          </dl>
+        </div>
+      </section>
+
+      <div className='relative mx-auto max-w-container px-4 pb-24 pt-24 sm:px-6'>
+        {/* ── The run in numbers: live, or a long one from the server ── */}
+        <section aria-labelledby='ph-run'>
+          <div className='flex flex-wrap items-end justify-between gap-4'>
+            <div className='max-w-xl'>
+              <h2 id='ph-run' className='text-h2 font-semibold'>What the numbers <span className='serif-accent text-grad'>do</span></h2>
+              <p className='mt-2 text-body text-ink-2'>{RUNS[beMode].text}</p>
+            </div>
+            <div className='flex flex-wrap items-center gap-2'>
+              {server > 0 && <Button variant='subtle' className='!min-h-[48px]' onClick={forget}>Back to live</Button>}
+              <Button className='!min-h-[48px]' icon={<CloudServerOutlined />} loading={beLoading} onClick={runOnServer}>
+                {beLoading ? 'Computing' : `${RUNS[beMode].seconds} seconds from the server`}
+              </Button>
+            </div>
+          </div>
+          <CategoryRail
+            kind='tabs'
+            label='What to plot'
+            panelId='ph-plot'
+            className='mt-6'
+            value={beMode}
+            onChange={setBeMode}
+            options={Object.entries(RUNS).map(([key, r]) => ({ key, label: r.label }))}
           />
-          </div>
+          {beError && <p role='alert' className='mo-unfold mt-4 flex items-center gap-2 text-sm text-ink-1'><CloseCircleFilled style={{ color: 'var(--rose)' }} />{beError}. The live plot goes on.</p>}
 
-          {/* Transport: a floating pill on wide screens, under the pendulum everywhere else */}
-          <div className='relative z-20 mx-auto mt-3 w-fit justify-center xl:absolute xl:mx-0 xl:mt-0 xl:right-6 xl:top-28 glass-surface rounded-card px-3 py-2 flex items-center gap-2 flex-wrap max-w-[calc(100%-1.5rem)]'>
-            <Button
-              variant='primary'
-              className='!h-11 !px-4'
-              aria-label={running ? 'Pause simulation' : 'Play simulation'}
-              icon={running ? <PauseCircleFilled /> : <PlayCircleFilled />}
-              onClick={() => setRunning(r => !r)}
-            >
-              {running ? 'Pause' : 'Play'}
-            </Button>
-            <Button className='!h-11' aria-label='Advance one step' icon={<StepForwardOutlined />} onClick={singleStep}>Step</Button>
-            <Button className='!h-11' aria-label='Reset simulation' icon={<ReloadOutlined />} onClick={reset}>Reset</Button>
-            <div className='flex items-center gap-2 pl-1 min-w-[132px]'>
-              <span className='font-mono text-xs text-ink-3 whitespace-nowrap'>{speed.toFixed(2)}×</span>
-              <div className='flex-1 min-w-[72px]'>
-                <Slider accent='violet' min={0.25} max={4} step={0.25} value={speed} onChange={setSpeed} tooltip={{ open: false }} />
-              </div>
-            </div>
-            <span className='font-mono text-xs text-ink-3 whitespace-nowrap'>t = <span className='text-accent'>{now.toFixed(1)}</span> s</span>
-          </div>
-        </div>
-
-        {/* Control groups + live panels — float over the canvas on wide screens,
-            stack beneath it otherwise. Everything visible at once. */}
-        <div className='relative px-3 sm:px-4 pt-4 pb-2 xl:absolute xl:inset-x-0 xl:bottom-0 xl:p-6 xl:pt-0 xl:pointer-events-none'>
-          <div className='grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] xl:items-end'>
-
-            {/* Three compact groups */}
-            <div className='grid grid-cols-1 gap-3 sm:grid-cols-3 xl:pointer-events-auto'>
-              <Panel title='Presets'>
-                <div data-mo-tabs='frame' className='flex flex-col gap-2'>
-                  {Object.entries(PRESETS).map(([key, p]) => (
-                    <Button
-                      key={key}
-                      aria-pressed={preset === key}
-                      variant={preset === key ? 'primary' : 'ghost'}
-                      className='!h-11 w-full'
-                      onClick={() => applyPreset(key)}
-                    >
-                      {p.label}
-                    </Button>
-                  ))}
-                </div>
-              </Panel>
-
-              <Panel title='Physics'>
-                <div className='grid grid-cols-2 gap-x-3'>
-                  <Ctl tex='\ell_1' help={HELP.L1}      unit='m'    value={L1}      min={0.3} max={2}   step={0.05} onChange={setL1} />
-                  <Ctl tex='\ell_2' help={HELP.L2}      unit='m'    value={L2}      min={0.3} max={2}   step={0.05} onChange={setL2} />
-                  <Ctl tex='m_1'    help={HELP.m1}      unit='kg'   value={m1}      min={0.2} max={4}   step={0.1}  onChange={setM1} />
-                  <Ctl tex='m_2'    help={HELP.m2}      unit='kg'   value={m2}      min={0.2} max={4}   step={0.1}  onChange={setM2} />
-                  <Ctl tex='g'      help={HELP.g}       unit='m/s²' value={g}       min={0}   max={30}  step={0.1}  onChange={setG} />
-                  <Ctl tex='\zeta'  help={HELP.damping} unit=''     value={damping} min={0}   max={0.5} step={0.01} onChange={setDamping} />
-                </div>
-              </Panel>
-
-              <Panel title='Display'>
-                <Ctl label='Trail persistence' help={HELP.trail} value={trail} min={0} max={100} step={5} onChange={setTrail} />
-                <Ctl label='Chaos fan' help={HELP.count} value={count} min={1} max={100} step={1} onChange={(v) => setCount(Math.round(v))} fmt={(v) => `${Math.round(v)}`} />
-                <div className='flex items-center justify-between py-1 min-h-[44px]'>
-                  <span className='text-xs text-ink-2 flex items-center gap-1'>
-                    Phase portrait
-                    <Tooltip title={HELP.phase}><InfoCircleOutlined className='text-ink-3 text-[10px]' /></Tooltip>
-                  </span>
-                  <Switch checked={phaseOn} onChange={setPhaseOn} aria-label='Toggle phase portrait panel' />
-                </div>
-              </Panel>
-            </div>
-
-            {/* Live panels — phase portrait + stats */}
-            <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 xl:pointer-events-auto'>
-              {phaseOn && (
-                <Panel title='Phase portrait · θ₁ vs ω₁'>
-                  <div className='h-36'>
-                    <canvas ref={phaseCanvasRef} className='block w-full h-full' aria-label='Live phase portrait, theta-1 versus omega-1' />
-                  </div>
-                </Panel>
-              )}
-              <Panel title='Live readout'>
-                <div className='flex items-baseline gap-2 mb-2'>
-                  <Sym tex='\lambda \approx' help={HELP.lyapunov} className='text-xs text-ink-2' />
-                  <span className='font-mono text-xl' style={{ color: 'var(--cat-sim)' }}>
-                    {lam != null ? lam.toFixed(3) : '—'}
-                  </span>
-                  <span className='text-[11px] text-ink-3'>s⁻¹</span>
-                </div>
-                <p className='text-[11px] text-ink-3 leading-snug mb-2'>
-                  {lam == null
-                    ? 'Estimating from a shadow trajectory…'
-                    : lam > 0.05
-                      ? `Chaotic — forecasts decay in ~${(1 / lam).toFixed(1)} s.`
-                      : 'Regular / periodic orbit.'}
-                </p>
-                <div className='grid grid-cols-3 gap-x-3 gap-y-1 font-mono text-[11px] text-ink-2'>
-                  <span><Sym tex='\theta_1' help={HELP.theta1} /> {wrapDeg(telemetry.t1 / DEG).toFixed(0)}°</span>
-                  <span><Sym tex='\theta_2' help={HELP.theta2} /> {wrapDeg(telemetry.t2 / DEG).toFixed(0)}°</span>
-                  <span><Sym tex='E' help={HELP.E} /> {telemetry.E.toFixed(2)} J</span>
-                  <span><Sym tex='\omega_1' help={HELP.w1} /> {telemetry.w1.toFixed(2)}</span>
-                  <span><Sym tex='\omega_2' help={HELP.w2} /> {telemetry.w2.toFixed(2)}</span>
-                  <span><Sym tex='K' help={HELP.K} /> {telemetry.K.toFixed(2)} J</span>
-                </div>
-              </Panel>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══ Below the fold: server compute + the math ══ */}
-      <section className='relative overflow-hidden'>
-        <AmbientBackdrop hues={['var(--cat-sim)', 'var(--accent)']} />
-        <div className='max-w-6xl mx-auto px-4 sm:px-8 py-16 space-y-10'>
-
-          {/* Server compute lane */}
-          <div>
-            <p className='eyebrow mb-3 flex items-center gap-2'><CloudServerOutlined /> heavy compute</p>
-            <SplitHeading
-              as='h2'
-              className='text-h2 font-semibold tracking-tight mb-4'
-              text='Same equations, *server-side*'
-            />
-            <div className='glass-surface rounded-card p-4 sm:p-5'>
-              <div className='flex items-center gap-3 mb-4 flex-wrap'>
-                <Segmented
-                  value={beMode}
-                  onChange={setBeMode}
-                  options={[
-                    { label: 'Simulate 30s', value: 'simulate' },
-                    { label: 'Phase space', value: 'phase' },
-                    { label: 'Lyapunov λ', value: 'lyapunov' },
-                  ]}
-                />
-                <Button variant='primary' className='!h-11' disabled={beLoading} onClick={runOnServer}>
-                  {beLoading ? <><LoadingOutlined /> Computing…</> : 'Run on server'}
-                </Button>
-                <p className='text-[11px] text-ink-3 basis-full sm:basis-auto'>
-                  dt = 1–5 ms on the BE. Current angles, lengths, masses and g are sent as-is; damping (ζ) is a live-view effect and isn't applied here.
-                </p>
-              </div>
-
-              {beError && (
-                <div className='mo-unfold rounded-lg border border-line-strong bg-surface-2/60 text-ink-1 text-xs px-3 py-2 mb-3 font-mono'>
-                  {beError}
-                </div>
-              )}
-
+          <div id='ph-plot' role='tabpanel' className='mt-6'>
+            <div className='flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-ink-2'>
               {beMode === 'simulate' && (
-                <div className='mo-rise'>
-                  <div className='text-[11px] font-mono text-ink-3 mb-2'>
-                    Energy budget over 30 s — K, V and total E.
-                    {beSimulate?.series?.length ? <> · {beSimulate.series.length} samples returned.</> : ' Run it to populate.'}
-                  </div>
-                  <div className='relative h-64'>
-                    <Result on={beSimulate} how='plot'><canvas ref={beSeriesRef} className='block w-full h-full' /></Result>
-                    {beLoading && <BeOverlay />}
-                  </div>
-                  <div className='flex items-center gap-4 text-[11px] font-mono mt-2 text-ink-2'>
-                    <LegendDot color='var(--accent)' label='K' help={HELP.K} />
-                    <LegendDot color='var(--fuchsia)' label='V' help={HELP.V} />
-                    <LegendDot color='var(--cat-game)' label='E' help={HELP.E} />
-                  </div>
-                </div>
+                <>
+                  <LegendDot color='var(--accent)' label='Movement' value={!server && `${telemetry.K.toFixed(1)} J`} />
+                  <LegendDot color='var(--fuchsia)' label='Height' value={!server && `${telemetry.V.toFixed(1)} J`} />
+                  <LegendDot color='var(--cat-game)' label='Both together' value={!server && `${telemetry.E.toFixed(1)} J`} />
+                </>
               )}
-
-              {beMode === 'phase' && (
-                <div className='mo-rise'>
-                  <div className='text-[11px] font-mono text-ink-3 mb-2'>
-                    8 trajectories seeded 0.001 rad apart, θ₁ wrapped to [−π, π].
-                    {bePhase?.curves?.length ? <> · {bePhase.curves.length} curves × {bePhase.curves[0]?.t1?.length ?? 0} pts.</> : ' Run it to populate.'}
-                  </div>
-                  <div className='relative h-80'>
-                    <Result on={bePhase} how='iris'><canvas ref={bePhaseCanvasRef} className='block w-full h-full' /></Result>
-                    {beLoading && <BeOverlay />}
-                  </div>
-                </div>
+              {beMode === 'lyapunov' && growth != null && (
+                <span><Sym tex='\lambda \approx' help='The rate at which a tiny difference grows. Above zero means chaos.' /> <span className='text-h3 font-semibold text-ink-1'><Roll value={growth.toFixed(2)} /></span> per second. {growth > 0.05 ? `A tiny error is ten times larger after ${(Math.LN10 / growth).toFixed(1)} s.` : 'Errors hardly grow.'}</span>
               )}
-
-              {beMode === 'lyapunov' && (
-                <div className='mo-rise'>
-                  <div className='flex flex-wrap items-center gap-4 mb-2 text-xs font-mono'>
-                    <div className='flex items-center gap-2'>
-                      <span className='text-ink-3'>Finite-time</span>
-                      <Sym tex='\lambda \approx' help={HELP.lyapunov} />
-                      <span className='text-lg' style={{ color: 'var(--cat-sim)' }}>
-                        <Roll value={beLyapunov?.lyapunov != null ? beLyapunov.lyapunov.toFixed(3) : '—'} />
-                      </span>
-                      <span className='text-ink-3'>s⁻¹</span>
-                    </div>
-                    {beLyapunov?.lyapunov != null && (
-                      <div className='text-[11px] text-ink-3'>
-                        {beLyapunov.lyapunov > 0.05
-                          ? `→ Chaotic. Predictions decay in ~${(1 / beLyapunov.lyapunov).toFixed(2)} s.`
-                          : '→ Regular / periodic orbit.'}
-                      </div>
-                    )}
-                  </div>
-                  <div className='relative h-56'>
-                    <Result on={beLyapunov} how='plot'><canvas ref={beLyapunovRef} className='block w-full h-full' /></Result>
-                    {beLoading && <BeOverlay />}
-                  </div>
-                  <div className='text-[11px] text-ink-3 mt-2'>
-                    Slope of the log-separation curve = λ. A straight line over a long window confirms exponential divergence.
-                  </div>
+              <span className='ml-auto'>{server > 0 ? `From the server, ${beMode === 'phase' ? `${server} copies with ${(bePhase.curves[0]?.t1?.length ?? 0).toLocaleString()} points each` : `${server.toLocaleString()} points`}` : 'Live, from the pendulum above'}</span>
+            </div>
+            <div className='relative mt-3 h-[300px] sm:h-[400px]'>
+              <Result on={server > 0 ? beMode : null} how='plot'><canvas ref={plotRef} role='img' aria-label={RUNS[beMode].text} className='block w-full h-full' /></Result>
+              {beLoading && (
+                <div className='absolute inset-0 grid place-items-center bg-bg/60'>
+                  <LuxeLoader variant='physics' size='md' label='The server is computing' />
                 </div>
               )}
             </div>
           </div>
+        </section>
 
-          {/* The math */}
+        {/* ── The maths ── */}
+        <section aria-labelledby='ph-maths' className='mt-24'>
+          <h2 id='ph-maths' className='text-h2 font-semibold'>The <span className='serif-accent text-grad'>maths</span> behind it</h2>
           <Arrive>
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-            <div className='glass-surface rounded-card p-4 sm:p-5'>
-              <p className='eyebrow mb-3'>kinetic + potential energy</p>
-              <div className='space-y-4 text-sm leading-relaxed'>
-                <div>
-                  <div className='text-ink-3 mb-1'><Sym tex='K =' help={HELP.K} /></div>
-                  <Tex display src={String.raw`K \;=\; \tfrac{1}{2} m_1 \ell_1^{2} \dot{\theta}_1^{2} + \tfrac{1}{2} m_2 \!\left( \ell_1^{2} \dot{\theta}_1^{2} + \ell_2^{2} \dot{\theta}_2^{2} + 2\,\ell_1 \ell_2\, \dot{\theta}_1 \dot{\theta}_2 \cos(\theta_1 - \theta_2) \right)`} />
-                </div>
-                <div>
-                  <div className='text-ink-3 mb-1'><Sym tex='V =' help={HELP.V} /></div>
-                  <Tex display src={String.raw`V \;=\; -(m_1 + m_2)\, g\, \ell_1 \cos\theta_1 \;-\; m_2\, g\, \ell_2 \cos\theta_2`} />
-                </div>
-                <div>
-                  <Tex display src={String.raw`\mathcal{L} \;=\; K - V \qquad \frac{d}{dt}\!\!\left(\frac{\partial \mathcal{L}}{\partial \dot{\theta}_i}\right) \;-\; \frac{\partial \mathcal{L}}{\partial \theta_i} \;=\; 0`} />
-                </div>
-              </div>
+            <div className='mt-8 grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2'>
+              <Formula title='Movement and height' src={String.raw`\begin{aligned} K &= \tfrac12 m_1 \ell_1^2 \dot\theta_1^2 + \tfrac12 m_2 \big( \ell_1^2 \dot\theta_1^2 + \ell_2^2 \dot\theta_2^2 \\ &\quad + 2\,\ell_1 \ell_2\, \dot\theta_1 \dot\theta_2 \cos(\theta_1 - \theta_2) \big) \\[6pt] V &= -(m_1 + m_2)\, g\, \ell_1 \cos\theta_1 - m_2\, g\, \ell_2 \cos\theta_2 \end{aligned}`}>
+                One is the energy of moving, the other of being up high. They trade with each other all the time.
+              </Formula>
+              <Formula title='One rule for both rods' src={String.raw`\mathcal{L} = K - V, \qquad \frac{d}{dt}\frac{\partial \mathcal{L}}{\partial \dot\theta_i} - \frac{\partial \mathcal{L}}{\partial \theta_i} = 0`}>
+                Put the difference of the two energies into the Euler–Lagrange equation, and the forces come out by themselves.
+              </Formula>
+              <Formula title='How the upper rod speeds up' src={String.raw`\begin{aligned} \ddot\theta_1 = \frac{1}{\ell_1 D} \big[ & {-g}(2m_1 + m_2)\sin\theta_1 - m_2\, g \sin(\theta_1 - 2\theta_2) \\ & - 2\sin\Delta\; m_2 (\omega_2^2 \ell_2 + \omega_1^2 \ell_1 \cos\Delta) \big] \end{aligned}`}>
+                Here <Tex src={String.raw`\Delta = \theta_1 - \theta_2`} /> is the angle between the rods and <Tex src={String.raw`D = 2m_1 + m_2 - m_2 \cos 2\Delta`} />.
+              </Formula>
+              <Formula title='How the lower rod speeds up' src={String.raw`\begin{aligned} \ddot\theta_2 = \frac{2 \sin\Delta}{\ell_2 D} \big[ & \omega_1^2 \ell_1 (m_1 + m_2) + g (m_1 + m_2) \cos\theta_1 \\ & + \omega_2^2 \ell_2\, m_2 \cos\Delta \big] \end{aligned}`}>
+                Your browser solves both 250 times per simulated second, with a fourth-order Runge–Kutta step.
+              </Formula>
             </div>
-
-            <div className='glass-surface rounded-card p-4 sm:p-5'>
-              <p className='eyebrow mb-3'>euler–lagrange equations of motion</p>
-              <div className='space-y-4 text-sm leading-relaxed'>
-                <div>
-                  <div className='text-ink-3 mb-1'><Sym tex='\ddot{\theta}_1' help={HELP.a1} /> =</div>
-                  <Tex display src={String.raw`\ddot{\theta}_1 = \frac{ -g(2m_1+m_2)\sin\theta_1 - m_2 g \sin(\theta_1-2\theta_2) - 2\sin(\Delta\theta)\,m_2 \!\left(\omega_2^{2}\ell_2 + \omega_1^{2}\ell_1 \cos\Delta\theta\right) }{ \ell_1\!\left(2m_1 + m_2 - m_2 \cos 2\Delta\theta\right) }`} />
-                </div>
-                <div>
-                  <div className='text-ink-3 mb-1'><Sym tex='\ddot{\theta}_2' help={HELP.a2} /> =</div>
-                  <Tex display src={String.raw`\ddot{\theta}_2 = \frac{ 2 \sin(\Delta\theta) \!\left[ \omega_1^{2}\ell_1(m_1+m_2) + g(m_1+m_2)\cos\theta_1 + \omega_2^{2}\ell_2 m_2 \cos\Delta\theta \right] }{ \ell_2\!\left(2m_1 + m_2 - m_2 \cos 2\Delta\theta\right) }`} />
-                </div>
-                <div className='text-[11px] text-ink-3 flex items-center gap-2'>
-                  <Sym tex='\Delta\theta = \theta_1 - \theta_2' help='Angle between the two rods; controls the coupling strength.' />
-                  · Integrated client-side with 4th-order Runge–Kutta at h = 4 ms.
-                </div>
-              </div>
-            </div>
-          </div>
           </Arrive>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   )
 }
 
 // ─── Small UI pieces ───────────────────────────────────────────
 
-function Panel({ title, children }) {
-  return (
-    <div className='glass-surface rounded-card p-3 sm:p-4'>
-      <p className='eyebrow mb-2'>{title}</p>
-      {children}
-    </div>
-  )
-}
-
-// Compact slider row — KaTeX (or text) label, live value, violet slider.
-function Ctl({ tex, label, help, unit, value, min, max, step, onChange, fmt }) {
-  const shown = fmt ? fmt(value) : Number(value.toFixed(2)).toString()
+// A slider with its name, its symbol in the formulas and its value.
+function Ctl({ tex, label, unit, value, min, max, step, onChange }) {
   return (
     <div className='min-w-0'>
-      <div className='flex items-center justify-between text-[11px] leading-none'>
-        <span className='text-ink-2 flex flex-wrap items-center gap-x-1 min-w-0'>
-          {tex ? <Sym tex={tex} help={help} /> : (
-            <Tooltip title={help}><span className='cursor-help'>{label}</span></Tooltip>
-          )}
-          {unit ? <span className='text-ink-3'>({unit})</span> : null}
-        </span>
-        <span className='font-mono text-ink-1'>{shown}</span>
+      <div className='flex items-baseline justify-between gap-2 text-sm'>
+        <span className='text-ink-2'>{label}{tex && <> <Tex src={tex} className='text-ink-3' /></>}</span>
+        <span className='whitespace-nowrap font-medium'>{Number(value.toFixed(2))}{unit ? ` ${unit}` : ''}</span>
       </div>
-      <Slider accent='violet' min={min} max={max} step={step} value={value} onChange={onChange} tooltip={{ open: false }} />
+      <Slider accent='violet' min={min} max={max} step={step} value={value} onChange={onChange} tooltip={{ open: false }} ariaLabelForHandle={label} />
     </div>
   )
 }
 
-function LegendDot({ color, label, help }) {
+function Reading({ tex, label, value }) {
   return (
-    <span className='flex items-center gap-1.5'>
-      <span className='w-2.5 h-2.5 rounded-full inline-block' style={{ background: color }} />
-      {label}
-      {help && <Tooltip title={help}><InfoCircleOutlined className='text-ink-3 text-[10px]' /></Tooltip>}
+    <div>
+      <dt className='text-ink-2'>{label} <Tex src={tex} className='text-ink-3' /></dt>
+      <dd className='text-h3 font-semibold'>{value}</dd>
+    </div>
+  )
+}
+
+function LegendDot({ color, label, value }) {
+  return (
+    <span className='inline-flex items-center gap-2'>
+      <span className='inline-block h-1 w-5 rounded-full' style={{ background: color }} />
+      {label}{value && <span className='min-w-[7ch] font-medium text-ink-1'>{value}</span>}
     </span>
   )
 }
 
-function BeOverlay() {
+function Formula({ title, src, children }) {
   return (
-    <div className='absolute inset-0 flex items-center justify-center bg-bg/50 backdrop-blur-sm rounded-lg'>
-      <LuxeLoader variant='physics' size='md' label='Server compute…' />
+    <div className='min-w-0'>
+      <h3 className='text-h3 font-semibold'>{title}</h3>
+      <Tex display src={src} className='mt-3 overflow-y-hidden py-1 text-[0.86rem] sm:text-base' />
+      <p className='mt-3 max-w-prose text-body text-ink-2'>{children}</p>
     </div>
   )
 }
@@ -1076,209 +1006,97 @@ function prepCanvas(canvas) {
   return { ctx, w, h }
 }
 
-// Generic time-series line chart. `series` = [{key, color}].
-function drawTimeChart(canvas, data, series, opts = {}) {
-  const P = prepCanvas(canvas)
-  if (!P || !data.length) return
-  const { ctx, w, h } = P
-  const grid = opts.grid || 'rgba(128,128,128,0.15)'
-  const label = opts.label || 'rgba(128,128,128,0.8)'
-  const zero = opts.zero || grid
-  const padL = 40, padR = 8, padT = 8, padB = 22
-  const cw = w - padL - padR
-  const ch = h - padT - padB
+const FONT = '13px "Work Sans", system-ui, sans-serif'
 
-  const tMin = data[0].t
-  const tMax = data[data.length - 1].t || (tMin + 1)
-  let vMin = Infinity, vMax = -Infinity
-  for (const p of data) for (const s of series) {
-    const v = p[s.key]
-    if (v < vMin) vMin = v
-    if (v > vMax) vMax = v
-  }
-  if (!Number.isFinite(vMin) || !Number.isFinite(vMax)) return
-  if (vMin === vMax) { vMin -= 1; vMax += 1 }
-  const pad = (vMax - vMin) * 0.1
-  vMin -= pad; vMax += pad
+// Round steps for an axis: 1, 2 or 5 times a power of ten.
+function ticks(min, max, want) {
+  const raw = (max - min) / want, pow = 10 ** Math.floor(Math.log10(raw)), n = raw / pow
+  const step = (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * pow, out = []
+  for (let v = Math.ceil(min / step) * step; v <= max + step / 1e6; v += step) out.push(Math.abs(v) < step / 1e6 ? 0 : Number(v.toPrecision(12)))
+  return out
+}
 
-  const xOf = (t) => padL + (t - tMin) / (tMax - tMin) * cw
-  const yOf = (v) => padT + (1 - (v - vMin) / (vMax - vMin)) * ch
+function range(values) {
+  let min = Infinity, max = -Infinity
+  for (const v of values) { if (v < min) min = v; if (v > max) max = v }
+  if (min === max) { min -= 1; max += 1 }
+  const pad = (max - min) * 0.07
+  return [min - pad, max + pad]
+}
 
-  ctx.strokeStyle = grid
+// Grid lines with round numbers. Returns the two scales.
+function drawAxes({ ctx, w, h }, [x0, x1], [y0, y1], { grid, label, zero, unitX = '', unitY = '' }) {
+  const L = 46, R = 6, T = 10, B = 30
+  const X = (v) => L + ((v - x0) / (x1 - x0)) * (w - L - R)
+  const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (h - T - B)
+  ctx.font = FONT
+  ctx.fillStyle = label
   ctx.lineWidth = 1
-  ctx.font = '10px ui-monospace, Menlo, monospace'
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (i / 4) * ch
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
-    const v = vMax - (i / 4) * (vMax - vMin)
-    ctx.fillStyle = label
-    ctx.fillText(v.toFixed(1), 2, y + 4)
+  const across = ticks(y0, y1, Math.max(3, h / 80)), along = ticks(x0, x1, Math.max(3, w / 130))
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  across.forEach((v, i) => {
+    ctx.strokeStyle = v === 0 ? zero : grid
+    ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(w - R, Y(v)); ctx.stroke()
+    ctx.fillText(i === across.length - 1 && unitY ? `${v} ${unitY}` : v, L - 8, Y(v))
+  })
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  for (const v of along) {
+    const text = `${v}${unitX}`, half = ctx.measureText(text).width / 2
+    ctx.fillText(text, Math.min(w - half, Math.max(L + half, X(v))), h - 8)
   }
-  for (let i = 0; i <= 4; i++) {
-    const x = padL + (i / 4) * cw
-    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke()
-    const t = tMin + (i / 4) * (tMax - tMin)
-    ctx.fillStyle = label
-    ctx.fillText(t.toFixed(1) + 's', x - 12, h - 6)
-  }
+  return { X, Y }
+}
 
-  if (vMin < 0 && vMax > 0) {
-    const zy = yOf(0)
-    ctx.strokeStyle = zero
-    ctx.setLineDash([4, 4])
-    ctx.beginPath(); ctx.moveTo(padL, zy); ctx.lineTo(padL + cw, zy); ctx.stroke()
-    ctx.setLineDash([])
-  }
-
+// Lines over time. `series` = [{key, color}].
+function drawTimeChart(canvas, data, series, { unit, ...look }) {
+  const P = prepCanvas(canvas)
+  if (!P || data.length < 2) return
+  const { ctx } = P
+  const { X, Y } = drawAxes(P, [data[0].t, data[data.length - 1].t], range(data.flatMap((p) => series.map((s) => p[s.key])).filter(Number.isFinite)), { ...look, unitX: ' s', unitY: unit })
+  ctx.lineWidth = 2.5
+  ctx.lineJoin = 'round'
   for (const s of series) {
     ctx.strokeStyle = s.color
-    ctx.lineWidth = 2
     ctx.beginPath()
-    for (let i = 0; i < data.length; i++) {
-      const p = data[i]
-      if (i === 0) ctx.moveTo(xOf(p.t), yOf(p[s.key]))
-      else ctx.lineTo(xOf(p.t), yOf(p[s.key]))
-    }
+    for (const p of data) ctx.lineTo(X(p.t), Y(p[s.key]))
     ctx.stroke()
-  }
-
-  if (opts.yLabel) {
-    ctx.fillStyle = label
-    ctx.fillText(opts.yLabel, padL - 30, padT + 10)
   }
 }
 
-// Scatter / continuous curve for phase-space plots. data = [{x, y}].
-function drawScatter(canvas, data, opts = {}) {
-  const P = prepCanvas(canvas)
-  if (!P || !data.length) return
-  const { ctx, w, h } = P
-  const grid = opts.grid || 'rgba(128,128,128,0.15)'
-  const label = opts.label || 'rgba(128,128,128,0.8)'
-  const padL = 34, padR = 6, padT = 6, padB = 18
-  const cw = w - padL - padR
-  const ch = h - padT - padB
-
-  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity
-  for (const p of data) {
-    if (p.x < xMin) xMin = p.x
-    if (p.x > xMax) xMax = p.x
-    if (p.y < yMin) yMin = p.y
-    if (p.y > yMax) yMax = p.y
-  }
-  if (!Number.isFinite(xMin)) return
-  if (xMin === xMax) { xMin -= 1; xMax += 1 }
-  if (yMin === yMax) { yMin -= 1; yMax += 1 }
-  const px = (xMax - xMin) * 0.08
-  const py = (yMax - yMin) * 0.08
-  xMin -= px; xMax += px; yMin -= py; yMax += py
-
-  const xOf = (x) => padL + (x - xMin) / (xMax - xMin) * cw
-  const yOf = (y) => padT + (1 - (y - yMin) / (yMax - yMin)) * ch
-
-  ctx.strokeStyle = grid
-  ctx.lineWidth = 1
-  ctx.font = '9px ui-monospace, Menlo, monospace'
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (i / 4) * ch
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
-    ctx.fillStyle = label
-    const v = yMax - (i / 4) * (yMax - yMin)
-    ctx.fillText(v.toFixed(1), 2, y + 3)
-    const x = padL + (i / 4) * cw
-    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke()
-    const xv = xMin + (i / 4) * (xMax - xMin)
-    ctx.fillText(xv.toFixed(1), x - 8, h - 6)
-  }
-
-  ctx.fillStyle = label
-  if (opts.xLabel) ctx.fillText(opts.xLabel, padL + cw - 16, h - 6)
-  if (opts.yLabel) ctx.fillText(opts.yLabel, padL + 2, padT + 8)
-
-  const color = opts.color || 'rgba(128,128,128,0.9)'
-  if (opts.lines) {
-    ctx.strokeStyle = color
-    ctx.globalAlpha = 0.85
-    ctx.lineWidth = 1.2
-    ctx.beginPath()
-    let prev = null
-    for (let i = 0; i < data.length; i++) {
-      const p = data[i]
-      // Break the polyline across the ±π wrap seam.
-      if (i === 0 || (prev && Math.abs(p.x - prev.x) > Math.PI)) ctx.moveTo(xOf(p.x), yOf(p.y))
-      else ctx.lineTo(xOf(p.x), yOf(p.y))
-      prev = p
-    }
-    ctx.stroke()
-    ctx.globalAlpha = 1
-  } else {
-    ctx.fillStyle = color
-    for (const p of data) {
-      ctx.beginPath()
-      ctx.arc(xOf(p.x), yOf(p.y), 2, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
+// Breaks the line where the angle jumps from one end of the scale to the other.
+function curve(ctx, points, X, Y) {
+  ctx.beginPath()
+  points.forEach((p, i) => (i && Math.abs(p.x - points[i - 1].x) <= Math.PI ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y))))
+  ctx.stroke()
 }
 
-// Multi-series scatter — one colour per curve: { points: [{x,y}], color }.
-function drawMultiScatter(canvas, curves, opts = {}) {
+// The small live curve in the corner: no numbers, brighter towards now.
+function drawScatter(canvas, data, { color }) {
   const P = prepCanvas(canvas)
-  if (!P || !curves.length) return
+  if (!P || data.length < 2) return
   const { ctx, w, h } = P
-  const grid = opts.grid || 'rgba(128,128,128,0.15)'
-  const label = opts.label || 'rgba(128,128,128,0.8)'
-  const padL = 40, padR = 8, padT = 8, padB = 26
-  const cw = w - padL - padR
-  const ch = h - padT - padB
-
-  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity
-  for (const c of curves) for (const p of c.points) {
-    if (p.x < xMin) xMin = p.x
-    if (p.x > xMax) xMax = p.x
-    if (p.y < yMin) yMin = p.y
-    if (p.y > yMax) yMax = p.y
+  const top = Math.max(4, ...data.map((p) => Math.abs(p.y))) * 1.1
+  const X = (x) => w / 2 + (x / Math.PI) * (w / 2 - 6), Y = (y) => h / 2 - (y / top) * (h / 2 - 6)
+  ctx.strokeStyle = ctx.fillStyle = color
+  ctx.lineWidth = 1.6
+  const part = Math.ceil(data.length / 4)
+  for (let i = 0; i < 4; i++) {
+    ctx.globalAlpha = 0.2 + i * 0.25
+    curve(ctx, data.slice(Math.max(0, i * part - 1), (i + 1) * part), X, Y)
   }
-  if (!Number.isFinite(xMin)) return
-  if (xMin === xMax) { xMin -= 1; xMax += 1 }
-  if (yMin === yMax) { yMin -= 1; yMax += 1 }
-  const px = (xMax - xMin) * 0.08
-  const py = (yMax - yMin) * 0.08
-  xMin -= px; xMax += px; yMin -= py; yMax += py
+  const now = data[data.length - 1]
+  ctx.globalAlpha = 1
+  ctx.beginPath(); ctx.arc(X(now.x), Y(now.y), 4, 0, Math.PI * 2); ctx.fill()
+}
 
-  const xOf = (x) => padL + (x - xMin) / (xMax - xMin) * cw
-  const yOf = (y) => padT + (1 - (y - yMin) / (yMax - yMin)) * ch
-
-  ctx.strokeStyle = grid
-  ctx.lineWidth = 1
-  ctx.font = '10px ui-monospace, Menlo, monospace'
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (i / 4) * ch
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
-    ctx.fillStyle = label
-    const v = yMax - (i / 4) * (yMax - yMin)
-    ctx.fillText(v.toFixed(1), 2, y + 4)
-    const x = padL + (i / 4) * cw
-    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke()
-    const xv = xMin + (i / 4) * (xMax - xMin)
-    ctx.fillText(xv.toFixed(1), x - 8, h - 8)
-  }
-
-  ctx.fillStyle = label
-  if (opts.xLabel) ctx.fillText(opts.xLabel, padL + cw / 2 - 30, h - 2)
-  if (opts.yLabel) ctx.fillText(opts.yLabel, padL - 30, padT + 8)
-
-  for (const c of curves) {
-    ctx.strokeStyle = c.color
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    let prev = null
-    for (let i = 0; i < c.points.length; i++) {
-      const p = c.points[i]
-      if (i === 0 || (prev && Math.abs(p.x - prev.x) > Math.PI)) ctx.moveTo(xOf(p.x), yOf(p.y))
-      else ctx.lineTo(xOf(p.x), yOf(p.y))
-      prev = p
-    }
-    ctx.stroke()
-  }
+// Angle against speed for several copies: { points: [{x,y}], color }.
+function drawMultiScatter(canvas, curves, look) {
+  const P = prepCanvas(canvas)
+  if (!P || !curves.length || curves[0].points.length < 2) return
+  const { ctx } = P
+  const { X, Y } = drawAxes(P, range(curves.flatMap((c) => c.points.map((p) => p.x))), range(curves.flatMap((c) => c.points.map((p) => p.y))), { ...look, unitX: ' rad' })
+  ctx.lineWidth = 1.4
+  for (const c of curves) { ctx.strokeStyle = c.color; curve(ctx, c.points, X, Y) }
 }
