@@ -1,0 +1,17 @@
+/* Connect Four: how the discs fall and how a win shows. */
+.cf-board { touch-action: manipulation; }
+.cf-mark { fill: none; stroke: #9db8ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.4; }
+.cf-disc { animation: cf-fall calc(150ms + var(--r) * 45ms) linear backwards; }
+@keyframes cf-fall {
+  0% { transform: translateY(calc(var(--r) * -56px)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  66% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1); }
+  82% { transform: translateY(-9px); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  100% { transform: none; }
+}
+.cf-disc[data-won] { animation: cf-won 0.9s ease-in-out infinite; }
+@keyframes cf-won { 50% { transform: scale(0.88); } }
+.cf-last { animation: cf-show 0.01s linear 0.42s backwards; }
+.cf-line { stroke: #fff; stroke-width: 7; stroke-linecap: round; opacity: 0.9; stroke-dasharray: 1; animation: cf-line 0.5s ease-out 0.35s backwards; }
+@keyframes cf-line { from { stroke-dashoffset: 1; } }
+@keyframes cf-show { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cf-disc, .cf-disc[data-won], .cf-last, .cf-line { animation: none; } }

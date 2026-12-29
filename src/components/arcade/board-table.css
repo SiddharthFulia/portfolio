@@ -1,0 +1,106 @@
+/* The table under a board game and what stands on it (BoardTable.jsx). */
+.table-top {
+  --fit-h: calc(100cqh - 16px);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.table-top::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 110px rgb(0 0 0 / 0.55); pointer-events: none; }
+.table-top > [data-board] { position: relative; z-index: 1; max-width: calc(100cqw - 8px); }
+@container stage (min-aspect-ratio: 1 / 1) {
+  .table-top { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr); }
+}
+
+/* A player. No room for the plate (a nearly square stage): the numbers beside
+   the board say the same. */
+.seat { z-index: 1; display: flex; width: 100%; height: 100%; container: seat / size; }
+.seat-in {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 14px;
+  background: rgb(8 6 6 / 0.42);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  transition: border-color 0.25s, background-color 0.25s;
+}
+.seat > .seat-in { flex: 1; align-self: flex-end; }
+.seat[data-place='mine'] > .seat-in { align-self: flex-start; }
+.seat[data-active] > .seat-in { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: rgb(8 6 6 / 0.62); }
+.seat-who { flex: 1 1 0; min-width: 8rem; }
+.seat-name { display: flex; align-items: center; gap: 8px; font-family: Poppins, sans-serif; font-size: 1rem; font-weight: 700; line-height: 1.2; color: rgb(var(--ink-1-c)); }
+.seat-name .disc { font-size: 20px; }
+.seat-note { min-height: 1.35em; font-size: 0.875rem; line-height: 1.35; color: rgb(var(--ink-2-c)); }
+.seat[data-active] .seat-note { color: var(--accent); }
+.seat-count { font-family: Poppins, sans-serif; font-size: 1.75rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
+.seat-tray { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 64%; }
+.seat-tray[data-many] { padding-right: 0.5rem; }
+.seat-tray[data-many] .disc { margin-right: -0.4em; } /* too many for a row: they lie like a roll of coins */
+.seat-tray .disc { font-size: 17px; }
+@container stage (min-aspect-ratio: 1 / 1) {
+  .seat > .seat-in { flex: 1; flex-direction: column; align-items: stretch; align-self: flex-start; gap: 10px; margin: 14px; padding: 14px; }
+  .seat[data-place='mine'] > .seat-in { align-self: flex-end; }
+  .seat-who { flex: none; min-width: 0; }
+  .seat-tray { justify-content: flex-start; max-width: none; }
+}
+@container seat (min-width: 180px) and (min-height: 420px) {
+  .seat-in .seat-name { font-size: 1.125rem; }
+  .seat-in .seat-count { font-size: 2.5rem; }
+  .seat-in .seat-tray { gap: 6px; }
+  .seat-in .seat-tray .disc { font-size: 24px; }
+}
+@container seat (max-width: 200px) and (max-height: 400px) {
+  .seat-in.seat-in { margin: 8px; padding: 10px; }
+}
+@container seat (max-width: 104px) { .seat-in.seat-in { display: none; } }
+@container seat (max-height: 62px) {
+  .seat-in.seat-in { margin-block: 3px; padding-block: 3px; }
+  .seat-in .seat-tray .disc { font-size: 14px; }
+}
+@container seat (max-height: 44px) { .seat-in.seat-in { display: none; } }
+
+/* A round piece. Its size is the font size, so the shading grows with it. */
+.disc {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  line-height: 1;
+  background: radial-gradient(circle at 36% 26%, var(--hi), var(--mid) 48%, var(--low) 100%);
+  box-shadow: 0 0.07em 0 var(--edge), 0 0.15em 0.18em rgb(0 0 0 / 0.5), inset 0 0.025em 0.03em rgb(255 255 255 / 0.5);
+}
+.disc::before {
+  content: '';
+  position: absolute;
+  inset: 0.15em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--mid) 80%, white), var(--mid) 55%, var(--low));
+  box-shadow: 0 0 0 0.02em rgb(0 0 0 / 0.28), inset 0 0.03em 0.05em rgb(0 0 0 / 0.35), 0 0.025em 0 0.01em rgb(255 255 255 / 0.22);
+}
+
+/* The buttons of a board game: one place on a wide screen, one on a phone. */
+.board-tools[data-at='board'] { display: none; }
+.board-tools[data-at='rail'] > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.rail-set { display: grid; gap: 6px; }
+.rail-set > p { font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.board-tools .ant-btn, .rail-set .ant-btn { padding-inline: 8px; }
+@media (max-width: 1023px), (max-height: 540px) and (orientation: landscape) {
+  .board-tools[data-at='board'] { display: grid; }
+  .board-tools[data-at='rail'] { display: none; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .board-tools[data-at='board'] { grid-area: dirs; align-self: end; gap: 6px; margin-top: var(--gap); }
+  .board-tools[data-at='board'] .ant-btn { padding-inline: 2px; font-size: 0.75rem; line-height: 1.15; }
+  .board-tools[data-at='board'] .ant-btn > span { white-space: normal; } /* the button itself never breaks a line */
+  .game-body:has(.board-tools) .game-numbers { max-height: calc(100svh - 46px - 52px - var(--gap) * 2); }
+}

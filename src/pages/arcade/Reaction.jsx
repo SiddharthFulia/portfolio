@@ -19,13 +19,14 @@ import NewBest from '../../components/arcade/NewBest'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import './reaction.css'
 
 const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
 
 const RULES = [
   { heading: 'Goal', body: 'Measure your visual reaction time. Under 200 ms is world class; most adults need 240 to 290 ms. Your best time is kept for each mode.' },
   { heading: 'Sub-modes', body: 'Single — one red-to-green flip. Tap too early and the try does not count.\nAverage — five trials in a row; the result is their average, the median is shown too. The number of trials depends on the difficulty (3, 5 or 10).\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. A wrong colour ends the run.' },
-  { heading: 'Controls', body: 'Click, tap, Space or Enter fires the reaction. In Stroop mode, use the six colour buttons at the bottom. Screen respects any input source (keyboard, mouse, touch).' },
+  { heading: 'Controls', body: 'Click, tap, Space or Enter fires the reaction. In Stroop mode, use the six colour buttons at the bottom.' },
   { heading: 'Timing accuracy', body: 'Every trial uses `performance.now()` which is sub-millisecond precision in modern browsers. The screen shows whole milliseconds. Your display and mouse add a few of their own.' },
   { heading: 'False start protection', body: 'Tap before the green flip and it is a false start. In Single you start again. In Average the run goes on, and the penalty is added to that trial, so spamming the button does not pay.' },
   { heading: 'Difficulty', body: 'Easy = long wait (2–4 s), 3 trials in a row, no false-start penalty in the averaged mode. Hard = short random wait (0.5–1.5 s), 10 trials in a row, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
@@ -62,6 +63,21 @@ const median = (list) => {
 }
 
 const MODES = { single: 'Single', sequence: 'Average', stroop: 'Stroop' }
+
+/* Where a time stands between a tenth and six tenths of a second. */
+const onScale = (ms) => `${Math.max(0, Math.min(100, (ms - 100) / 5))}%`
+const Scale = ({ ms, best }) => (
+  <div className="rx-scale" aria-hidden="true">
+    <div className="rx-track">
+      <i style={{ left: onScale(100), width: '20%' }} /><i style={{ left: onScale(240), width: '10%' }} />
+      {best != null && best < ms ? <b data-best style={{ left: onScale(best) }} /> : null}
+      <b style={{ left: onScale(ms) }} />
+    </div>
+    <span style={{ left: '10%' }}>World class</span>
+    <span style={{ left: '33%' }}>Most adults</span>
+    <span style={{ left: '100%' }}>600 ms</span>
+  </div>
+)
 
 export default function Reaction() {
   const sfx = useMemo(() => getSfx(), [])
@@ -223,25 +239,19 @@ export default function Reaction() {
 
   useEffect(() => () => clearTimers(), [])
 
-  // Space / Enter react just like a tap on the panel.
+  // Space / Enter react just like a tap on the panel, also right after a tab
+  // was picked: it keeps the focus and has nothing more to do itself.
   const panelRef = useRef(onPanelDown)
   panelRef.current = onPanelDown
   useEffect(() => {
     const down = (e) => {
-      if (e.repeat || (e.key !== ' ' && e.key !== 'Enter') || e.target.closest?.('button:not([data-panel]), input, [role="dialog"]')) return
+      if (e.repeat || (e.key !== ' ' && e.key !== 'Enter') || e.target.closest?.('button:not([data-panel], [role="tab"][aria-selected="true"]), input, [role="dialog"]')) return
       e.preventDefault()
       panelRef.current()
     }
     window.addEventListener('keydown', down)
     return () => window.removeEventListener('keydown', down)
   }, [])
-
-  const panelBg =
-    state === 'waiting' ? 'bg-rose-700' :
-    state === 'ready'   ? 'bg-emerald-700' :
-    state === 'failed' || state === 'early' ? 'bg-amber-800' :
-    state === 'done'    ? 'bg-cyan-800' :
-    'bg-slate-800'
 
   const panelLabel = () => {
     if (mode === 'stroop') {
@@ -262,20 +272,26 @@ export default function Reaction() {
   }
 
   const modeSwitch = (
-    <div role="tablist" aria-label="Test" className="absolute top-3 inset-x-2 mx-auto w-fit z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
+    <div role="tablist" aria-label="Test" className="rx-modes">
       {Object.entries(MODES).map(([m, name]) => (
-        <button
+        <Button
           key={m}
-          type="button"
+          variant="bare"
           role="tab"
           aria-selected={mode === m}
           onClick={() => { clearTimers(); setRecord(null); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
-          className={`min-h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
         >
           {name}
-        </button>
+        </Button>
       ))}
     </div>
+  )
+
+  // One box per try: the time, or empty while it is still to come.
+  const trialRow = mode !== 'single' && (trials.length > 0 || state === 'waiting' || state === 'ready' || state === 'early') && (
+    <ol className="rx-trials" aria-label="Tries">
+      {Array.from({ length: Math.max(trialLen, trials.length) }, (_, i) => <li key={i} data-done={trials[i] != null || undefined}>{trials[i] != null ? Math.round(trials[i]) : ''}</li>)}
+    </ol>
   )
 
   const extraStats = (
@@ -325,93 +341,61 @@ export default function Reaction() {
         { key: 'Space', label: 'Same as a tap' },
       ]}
     >
-      <div className="relative w-full aspect-[4/3] min-h-[500px] overflow-hidden select-none">
+      <div data-board className="rx" data-state={mode === 'stroop' ? undefined : state}>
         {modeSwitch}
 
         {mode !== 'stroop' && (
-          <button
-            type="button"
-            data-panel
-            onPointerDown={onPanelDown}
-            className={`absolute inset-0 w-full h-full transition-colors duration-100 grid place-items-center touch-manipulation focus:outline-none ${panelBg}`}
-          >
-            <div className="text-center px-4">
-              <div className={`font-bold ${state === 'ready' ? 'text-white' : 'text-white'} drop-shadow-lg`}
-                   style={{ fontSize: 'clamp(2rem, 8vw, 5rem)' }}>
-                {panelLabel()}
-              </div>
-              {state === 'done' && <div className="mt-4 flex justify-center"><NewBest /></div>}
-              {state === 'idle' && mode === 'sequence' && trials.length > 0 && (
-                <div className="mt-4 text-white/90 text-base">
-                  So far: {trials.map((t) => fmt(t)).join(' · ')}
-                </div>
-              )}
-              {state === 'done' && mode === 'sequence' && trials.length > 0 && (
-                <div className="mt-4 text-white/90 text-base space-y-1">
-                  <div>Fastest {fmt(Math.min(...trials))} · Slowest {fmt(Math.max(...trials))}</div>
-                  <div>Median {fmt(median(trials))}</div>
-                </div>
-              )}
-              {state === 'idle' && (
-                <div className="mt-4 text-white/80 text-base">{trials.length ? 'Get ready for the next one' : 'Anywhere on the panel'}</div>
-              )}
-              {(state === 'done' || state === 'failed') && <div className="mt-4 text-white/90 text-base">Tap to go again</div>}
-            </div>
-          </button>
+          <Button variant="bare" data-panel onPointerDown={onPanelDown} className="rx-panel">
+            <span className="rx-word">{panelLabel()}</span>
+            {state === 'done' && <NewBest row />}
+            {state === 'done' && <Scale ms={reactionMs} best={best[mode]} />}
+            {state === 'done' && mode === 'sequence' && trials.length > 0 && (
+              <span className="rx-line">Fastest {fmt(Math.min(...trials))}, slowest {fmt(Math.max(...trials))}, median {fmt(median(trials))}</span>
+            )}
+            {state === 'idle' && <span className="rx-line">{trials.length ? 'Get ready for the next one' : 'Anywhere on the panel'}</span>}
+            {(state === 'done' || state === 'failed') && <span className="rx-line">Tap to go again</span>}
+          </Button>
         )}
 
         {mode === 'stroop' && (
-          <div className="absolute inset-0 flex flex-col bg-slate-900">
-            <div className="flex-1 grid place-items-center px-4 pt-8">
+          <div className="rx-stroop">
+            <div className="rx-ask">
               {state === 'ready' && stroopWord && stroopInk ? (
-                <div className="text-center">
-                  <p className="text-ink-1/80 text-sm mb-2">Which colour is the ink?</p>
-                  <div
-                    className="font-black leading-none"
-                    style={{ color: stroopInk.hex, fontSize: 'clamp(3rem, 14vw, 8rem)' }}
-                  >
-                    {stroopWord.name}
-                  </div>
-                </div>
+                <>
+                  <p className="rx-line">Which colour is the ink?</p>
+                  <div className="rx-ink" style={{ color: stroopInk.hex }}>{stroopWord.name}</div>
+                </>
               ) : (
-                <div className="text-center">
-                  <div className="font-bold text-ink-1/80" style={{ fontSize: 'clamp(2rem, 6vw, 3.5rem)' }}>
-                    {panelLabel()}
-                  </div>
-                  {state === 'idle' && trials.length === 0 && (
-                    <Button variant="primary" size="large" className="mt-6 !h-12 font-bold" onClick={start}>Start {trialLen} trials</Button>
-                  )}
-                  {state === 'failed' && (
-                    <Button variant="primary" size="large" className="mt-6 !h-12 font-bold" onClick={start}>Try again</Button>
-                  )}
+                <>
+                  <div className="rx-word">{panelLabel()}</div>
+                  {state === 'idle' && trials.length === 0 && <Button variant="primary" size="large" className="!h-12 !px-8 font-bold" onClick={start}>Start {trialLen} trials</Button>}
+                  {state === 'failed' && <Button variant="primary" size="large" className="!h-12 !px-8 font-bold" onClick={start}>Try again</Button>}
                   {state === 'done' && (
-                    <div className="mt-4 text-ink-1/80 text-base space-y-1">
-                      <NewBest />
-                      <div>{trials.map((t) => fmt(t)).join(' · ')}</div>
-                      <div>Correct: {stroopAcc.correct} · Wrong: {stroopAcc.wrong}</div>
-                      <Button variant="primary" size="large" className="!mt-4 !h-12 font-bold" onClick={start}>Play again</Button>
-                    </div>
+                    <>
+                      <NewBest row />
+                      <Button variant="primary" size="large" className="!h-12 !px-8 font-bold" onClick={start}>Play again</Button>
+                    </>
                   )}
-                </div>
+                </>
               )}
             </div>
-            {state !== 'done' && <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-black/40 border-t border-line">
+            <div className="rx-colours">
               {STROOP_COLORS.map((c) => (
-                <button
+                <Button
                   key={c.name}
-                  type="button"
+                  variant="bare"
                   onPointerDown={(e) => { e.preventDefault(); onStroopAnswer(c) }}
                   disabled={state !== 'ready'}
-                  className="h-14 sm:h-16 rounded-xl font-bold text-black text-sm shadow-lg touch-manipulation active:scale-95 transition-transform disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white/60"
-                  style={{ background: c.hex }}
+                  style={{ '--ink': c.hex }}
                   aria-label={`answer ${c.name}`}
                 >
                   {c.name[0] + c.name.slice(1).toLowerCase()}
-                </button>
+                </Button>
               ))}
-            </div>}
+            </div>
           </div>
         )}
+        {trialRow}
       </div>
     </GameShell>
   )

@@ -1,0 +1,44 @@
+/* The board of Reversi: felt in a wooden frame, discs with two sides. */
+.rv-board {
+  border-radius: 2.4%;
+  background: repeating-linear-gradient(3deg, rgb(0 0 0 / 0.1) 0 2px, transparent 2px 11px), linear-gradient(150deg, #8a5528, #4d2a0f 26%, #2c1606);
+  box-shadow: inset 0 2px 1px rgb(255 255 255 / 0.28), inset 0 -3px 6px rgb(0 0 0 / 0.6), 0 26px 50px -14px rgb(0 0 0 / 0.85);
+}
+.rv-felt {
+  position: absolute;
+  inset: 3%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-auto-rows: 1fr;
+  container-type: size;
+  border-radius: 4px;
+  background: radial-gradient(circle at 42% 28%, #1c8f63, #0d6a47 46%, #064029);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.6), inset 0 0.8cqw 3cqw rgb(0 0 0 / 0.5);
+}
+.rv-cell { position: relative; border: solid rgb(1 30 19 / 0.75); border-width: 0 1.5px 1.5px 0; box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.06); }
+.rv-cell:nth-child(8n) { border-right-width: 0; }
+.rv-cell:nth-child(n + 57) { border-bottom-width: 0; }
+.rv-star { position: absolute; width: 1.3cqw; height: 1.3cqw; margin: -0.75cqw 0 0 -0.75cqw; border-radius: 50%; background: rgb(1 30 19 / 0.9); }
+
+.rv-cell[data-legal] { cursor: pointer; }
+.rv-cell[data-legal]::after {
+  content: '';
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: rgb(255 214 107 / 0.85);
+  box-shadow: 0 0 0 0.7cqw rgb(255 214 107 / 0.2);
+  transition: inset 0.12s ease-out, background-color 0.12s;
+}
+@media (hover: hover) { .rv-cell[data-legal]:hover::after { inset: 12%; background: rgb(16 20 28 / 0.6); } }
+
+.rv-disc { position: absolute; display: grid; place-items: center; width: 12.5%; height: 12.5%; perspective: 40cqw; pointer-events: none; }
+.rv-turn { position: relative; width: 1em; height: 1em; font-size: 10cqw; transform-style: preserve-3d; transition: transform 0.34s ease-in-out; }
+.rv-turn[data-white] { transform: rotateY(180deg); }
+.rv-turn > .disc { position: absolute; inset: 0; font-size: 1em; backface-visibility: hidden; }
+.rv-turn > .disc:last-child { transform: rotateY(180deg); }
+.rv-turn > .disc::before { inset: 0.09em; }
+.rv-disc[data-new]::after { content: ''; position: absolute; inset: 43%; border-radius: 50%; background: #ffb52e; box-shadow: 0 0 0 0.4cqw rgb(0 0 0 / 0.35); }
+.rv-disc { animation: rv-in 0.2s ease-out backwards; }
+@keyframes rv-in { from { opacity: 0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .rv-disc { animation: none; } .rv-turn { transition: none; } }

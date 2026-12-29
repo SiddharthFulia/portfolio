@@ -17,15 +17,18 @@
 // UI: click to select, click to move. Valid destinations glow emerald.
 // Undo unwinds the last full ply. Colour themes: 'wood', 'stone', 'crimson'.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import BoardTable, { BoardTools, DISCS, RailSet, tray } from '../../components/arcade/BoardTable'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
-import { useCellSize } from '../../components/arcade/useCellSize'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import glide, { GLIDE_MS } from '../../components/arcade/glide'
 import useGameKeys from '../../components/arcade/useGameKeys'
+import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import './checkers.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Capture all of your opponent\'s pieces, or leave them with no legal moves. English draughts is a race for territory and material.' },
@@ -228,32 +231,46 @@ function pickAiMove(board, depth, rules) {
   return r.move
 }
 
+// `look` is the table the board stands on.
 const THEMES = {
   wood: {
-    light: 'linear-gradient(135deg,#f5deb3,#e6c088)',
-    dark:  'linear-gradient(135deg,#8b4513,#5c3210)',
-    rim:   '#3b2508',
-    label: 'Wood',
+    label: 'Wood', light: '#ecd3a0', dark: '#7c431b', rim: '#4a2a10',
+    look: 'radial-gradient(75% 60% at 50% 0%, rgb(255 190 110 / 0.2), transparent 75%), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 150px), linear-gradient(#2c180a, #150a04)',
   },
   stone: {
-    light: 'linear-gradient(135deg,#e5e7eb,#9ca3af)',
-    dark:  'linear-gradient(135deg,#374151,#111827)',
-    rim:   '#0f172a',
-    label: 'Stone',
+    label: 'Stone', light: '#cfd4dc', dark: '#454f5f', rim: '#232a35',
+    look: 'radial-gradient(75% 60% at 50% 0%, rgb(180 205 255 / 0.16), transparent 75%), linear-gradient(#1b212b, #0c0f14)',
   },
   crimson: {
-    light: 'linear-gradient(135deg,#fecaca,#fca5a5)',
-    dark:  'linear-gradient(135deg,#7f1d1d,#450a0a)',
-    rim:   '#450a0a',
-    label: 'Crimson',
+    label: 'Crimson', light: '#f2c9bd', dark: '#7f1f28', rim: '#3d0b12',
+    look: 'radial-gradient(75% 60% at 50% 0%, rgb(255 130 130 / 0.18), transparent 75%), linear-gradient(#2a0a10, #120407)',
   },
 }
 
-const Crown = ({ size, color }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill={color} style={{ pointerEvents: 'none' }}>
-    <path d="M4 18h16v2H4v-2zM6 16l-2-8 5 4 3-6 3 6 5-4-2 8H6z" />
+const Crown = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 18h16v2.500H4V18zM6 16 3.500 7.500 8.500 11 12 5l3.500 6 5-3.500L18 16H6z" />
   </svg>
 )
+
+const spot = (i) => ({ left: `${(i % N) * 12.5}%`, top: `${Math.floor(i / N) * 12.5}%` })
+
+function Piece({ i, v, picked, last }) {
+  const ref = useRef(null)
+  // The piece that has just moved slides in from where it stood.
+  useLayoutEffect(() => {
+    if (!last || last.path[last.path.length - 1] !== i) return
+    const way = [last.from, ...last.path.slice(0, -1)]
+    glide(ref.current, way.map((j) => [((j % N) - (i % N)) * 100, (Math.floor(j / N) - Math.floor(i / N)) * 100]), { lift: last.taken.length > 0 })
+  }, [last]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div ref={ref} className="ck-piece" style={spot(i)}>
+      <div className="disc" style={isHuman(v) ? DISCS.red : DISCS.dark} data-king={isKing(v) || undefined} data-picked={picked || undefined}>
+        {isKing(v) ? <Crown /> : null}
+      </div>
+    </div>
+  )
+}
 
 export default function Checkers() {
   const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('checkers'))
@@ -279,6 +296,7 @@ export default function Checkers() {
   const [theme, setTheme] = useState('wood')
   const [soundOn, setSoundOn] = useState(true)
   const [history, setHistory] = useState([])
+  const [last, setLast] = useState(null) // the last move: { from, path, taken: [[square, piece]] }
   const sfxRef = useRef(getSfx())
 
   const T = THEMES[theme]
@@ -295,11 +313,12 @@ export default function Checkers() {
     [humanMoves, selected]
   )
 
+  const ended = useLater(Boolean(gameOver))
   const status = gameOver ? (gameOver === 'human' ? 'won' : 'over') : 'playing'
 
   const resetGame = useCallback(() => {
     setBoard(initialBoard()); setTurn('human'); setSelected(-1)
-    setGameOver(null); setHistory([]); setAiThinking(false)
+    setGameOver(null); setHistory([]); setAiThinking(false); setLast(null)
   }, [])
 
   const undo = useCallback(() => {
@@ -308,7 +327,7 @@ export default function Checkers() {
     while (i >= 0 && history[i].turn !== 'human') i--
     if (i < 0) return
     setBoard(history[i].board); setTurn('human')
-    setGameOver(null); setSelected(-1); setAiThinking(false)
+    setGameOver(null); setSelected(-1); setAiThinking(false); setLast(null)
     setHistory(history.slice(0, i))
   }, [history])
   useGameKeys((k) => { if (k === 'u') undo() })
@@ -317,6 +336,7 @@ export default function Checkers() {
     const next = applyMove(board, move)
     setHistory((h) => [...h, { board, turn }])
     setBoard(next); setSelected(-1)
+    setLast({ from: move.from, path: move.path, taken: move.captures.map((c) => [c, board[c]]) })
     if (move.captures.length > 0) {
       if (soundOn) sfxRef.current.hit()
     } else {
@@ -344,12 +364,13 @@ export default function Checkers() {
     const aiMoves = legalMoves(board, 'ai', rules)
     if (aiMoves.length === 0) { setGameOver('human'); return }
     setAiThinking(true)
+    // Your piece arrives first: the search holds the page up.
     const t = setTimeout(() => {
       const move = pickAiMove(board, depth, rules)
       if (!move) { setGameOver('human'); setAiThinking(false); return }
       doMove(move, 'ai')
       setAiThinking(false)
-    }, 60)
+    }, GLIDE_MS + 30)
     return () => clearTimeout(t)
   }, [turn, board, depth, gameOver, doMove, rules])
 
@@ -362,17 +383,26 @@ export default function Checkers() {
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  const cellSize = useCellSize(56, N, 54)
   const destSet = useMemo(
     () => new Set(movesFromSelected.map((m) => m.path[m.path.length - 1])),
     [movesFromSelected]
   )
 
-  const overlay = gameOver ? (
+  const overlay = ended ? (
     <GameOverlay won={gameOver === 'human'} title={gameOver === 'human' ? 'You win' : gameOver === 'ai' ? 'The AI wins' : 'A draw'} stats={[['Your pieces', humanCount], ['AI pieces', aiCount]]} action="New game" onAction={resetGame} />
   ) : null
 
-  const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 6 ? 'Medium' : 'Hard'
+  // A forced jump is easy to miss: the pieces that can take one are marked.
+  const mustJump = rules.forcedCapture && humanMoves.some((m) => m.captures.length > 0)
+  const jumpers = useMemo(() => new Set(mustJump ? humanMoves.map((m) => m.from) : []), [mustJump, humanMoves])
+  const mine = turn === 'human' && !gameOver
+
+  const buttons = (
+    <>
+      <Button onClick={undo} disabled={history.length === 0}>Undo</Button>
+      <Button onClick={resetGame}>New game</Button>
+    </>
+  )
 
   return (
     <GameShell
@@ -390,6 +420,7 @@ export default function Checkers() {
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={resetGame}
       overlay={overlay}
+      ownEndScreen
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
@@ -399,7 +430,7 @@ export default function Checkers() {
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
             <span className={`text-sm font-bold ${turn === 'human' ? 'text-amber-300' : 'text-rose-300'}`}>
-              {aiThinking ? 'AI thinking…' : turn === 'human' ? 'Your move' : 'AI'}
+              {turn === 'human' ? 'You' : 'AI'}
             </span>
           </div>
         </div>
@@ -416,131 +447,50 @@ export default function Checkers() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={<BoardTools at="board">{buttons}</BoardTools>}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs uppercase tracking-wider text-ink-2">Theme</span>
-              {Object.keys(THEMES).map((k) => (
-                <Button
-                  key={k}
-                  variant={theme === k ? 'primary' : 'ghost'}
-                  size="small"
-                  onClick={() => setTheme(k)}
-                >
-                  {THEMES[k].label}
-                </Button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={undo} disabled={history.length === 0}>Undo</Button>
-              <Button variant="primary" onClick={resetGame}>New game</Button>
-            </div>
-          </div>
-          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
-            Forced captures {rules.forcedCapture ? 'on' : 'off'}. Alpha-beta minimax that counts a king as {rules.kingValue} men and adds a bonus for advancing and for the centre.
-          </p>
-        </div>
+        <>
+          <BoardTools at="rail">{buttons}</BoardTools>
+          <RailSet label="Board" cols={3}>
+            {Object.keys(THEMES).map((k) => (
+              <Button key={k} variant={theme === k ? 'tonal' : 'secondary'} aria-pressed={theme === k} onClick={() => setTheme(k)}>{THEMES[k].label}</Button>
+            ))}
+          </RailSet>
+        </>
       }
     >
-      <div
-        className="relative w-full flex items-center justify-center py-6 select-none"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 30%, rgba(139,69,19,0.15), transparent 60%), linear-gradient(180deg, #0f0803 0%, #060403 100%)',
-        }}
+      <BoardTable
+        look={T.look}
+        theirs={{ name: 'AI', disc: DISCS.dark, active: turn === 'ai' && !gameOver, note: aiThinking ? 'Thinking…' : `${aiCount} pieces left`, tray: tray(12 - humanCount, DISCS.red, 'of your pieces taken') }}
+        mine={{ name: 'You', disc: DISCS.red, active: mine, note: !mine ? `${humanCount} pieces left` : selected >= 0 ? 'Pick where it goes' : mustJump ? 'You have to jump' : 'Your move', tray: tray(12 - aiCount, DISCS.dark, 'AI pieces taken') }}
       >
-        <div
-          className="relative"
-          style={{
-            width: cellSize * N,
-            height: cellSize * N,
-            boxSizing: 'content-box', // the rim goes round the squares, not under them
-            border: `10px solid ${T.rim}`,
-            borderRadius: 8,
-            boxShadow: '0 30px 60px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.4)',
-          }}
-        >
-          {Array.from({ length: N }).map((_, r) =>
-            Array.from({ length: N }).map((_, c) => {
-              const dark = (r + c) % 2 === 1
-              const i = idx(r, c)
-              const isSelected = selected === i
+        <div data-board className="ck-board" style={{ ...fitBoard(1, 1), '--rim': T.rim, '--light': T.light, '--dark': T.dark }}>
+          <div className="ck-squares">
+            {Array.from({ length: N * N }).map((_, i) => {
+              const r = Math.floor(i / N), c = i % N
               const isDest = destSet.has(i)
               return (
                 <div
                   key={i}
                   onClick={() => handleCellClick(r, c)}
-                  className="absolute"
-                  style={{
-                    left: c * cellSize, top: r * cellSize,
-                    width: cellSize, height: cellSize,
-                    background: dark ? T.dark : T.light,
-                    cursor: dark && turn === 'human' && !aiThinking && !gameOver ? 'pointer' : 'default',
-                    boxShadow: isSelected ? 'inset 0 0 0 3px #fbbf24'
-                             : isDest ? 'inset 0 0 0 3px #34d399' : 'none',
-                  }}
-                >
-                  {isDest && (
-                    <motion.div
-                      className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                      animate={{ opacity: [0.5, 1, 0.5] }}
-                      transition={{ duration: 1.2, repeat: Infinity }}
-                    >
-                      <div style={{
-                        width: cellSize * 0.35, height: cellSize * 0.35,
-                        borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(52,211,153,0.7), transparent)',
-                      }} />
-                    </motion.div>
-                  )}
-                </div>
+                  className="ck-square"
+                  data-dark={(r + c) % 2 === 1 || undefined}
+                  data-was={last && (last.from === i || last.path.includes(i)) ? '' : undefined}
+                  data-to={isDest || undefined}
+                  data-jumper={jumpers.has(i) && selected < 0 ? '' : undefined}
+                  style={{ cursor: mine && !aiThinking && (isDest || isHuman(board[i])) ? 'pointer' : 'default' }}
+                />
               )
-            })
-          )}
-
-          {Array.from({ length: N }).map((_, r) =>
-            Array.from({ length: N }).map((_, c) => {
-              const i = idx(r, c)
-              const v = board[i]
-              if (v === EMPTY) return null
-              const human = isHuman(v)
-              const king = isKing(v)
-              return (
-                <motion.div
-                  key={`p-${i}-${v}`}
-                  className="absolute flex items-center justify-center"
-                  style={{
-                    left: c * cellSize, top: r * cellSize,
-                    width: cellSize, height: cellSize,
-                    pointerEvents: 'none',
-                  }}
-                  initial={{ scale: 0.5, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-                >
-                  <div style={{
-                    width: cellSize * 0.72, height: cellSize * 0.72,
-                    borderRadius: '50%',
-                    background: human
-                      ? 'radial-gradient(circle at 35% 30%, #fecaca 0%, #f43f5e 50%, #7f1d1d 100%)'
-                      : 'radial-gradient(circle at 35% 30%, #d1d5db 0%, #374151 50%, #030712 100%)',
-                    boxShadow: '0 3px 6px rgba(0,0,0,0.5), inset -2px -3px 6px rgba(0,0,0,0.35), inset 2px 3px 5px rgba(255,255,255,0.18)',
-                    outline: selected === i ? '2px solid #fbbf24' : 'none',
-                    outlineOffset: 2,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    {king && <Crown size={cellSize * 0.36} color="#fef3c7" />}
-                  </div>
-                </motion.div>
-              )
-            })
-          )}
+            })}
+            {last?.taken.map(([i, v]) => (
+              <div key={`${last.from}-${last.path}-${i}`} className="ck-piece ck-gone" style={{ ...spot(i), '--ms': `${GLIDE_MS * last.path.length}ms` }}>
+                <div className="disc" style={isHuman(v) ? DISCS.red : DISCS.dark} />
+              </div>
+            ))}
+            {Array.from(board).map((v, i) => (v === EMPTY ? null : <Piece key={`${i}-${owner(v)}`} i={i} v={v} picked={selected === i} last={last} />))}
+          </div>
         </div>
-      </div>
+      </BoardTable>
     </GameShell>
   )
 }

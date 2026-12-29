@@ -1,0 +1,11 @@
+/* The star board of Chinese Checkers. */
+.cc-board [role='button']:focus { outline: none; }
+.cc-board .cc-focus { opacity: 0; }
+.cc-board [role='button']:focus-visible .cc-focus { opacity: 1; }
+.cc-marble { transform-box: fill-box; transform-origin: center; }
+.cc-to { fill: rgb(134 239 172 / 0.25); stroke: #a7f3c4; stroke-width: 2.6; transform-box: fill-box; transform-origin: center; animation: cc-to 1.3s ease-in-out infinite; }
+.cc-to[data-jump] { fill: rgb(196 177 255 / 0.3); stroke: #d3c5ff; }
+@keyframes cc-to { 50% { transform: scale(0.78); } }
+.seat-tray .disc[data-empty] { background: rgb(0 0 0 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
+.seat-tray .disc[data-empty]::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .cc-to { animation: none; } }
