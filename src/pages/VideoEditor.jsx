@@ -110,6 +110,7 @@ export default function VideoEditor() {
           <Link to="/ai/video/edit/library" className="ed-projects-link"><FolderOpen size={17} aria-hidden="true" />Finished videos</Link>
         </header>
 
+        {room && <p className="ed-room" role="status">{room}</p>}
         <section className="ed-start" aria-label="Start a new project">
           <button type="button" className="ed-start-drop" onClick={() => input.current.click()} disabled={busy || full}>
             <span className="ed-start-film" aria-hidden="true"><i /><i /><i /></span>
@@ -120,7 +121,6 @@ export default function VideoEditor() {
             <span className="ed-start-go"><Upload size={18} aria-hidden="true" />Choose files</span>
           </button>
           <div className="ed-start-shapes">
-            {room && <p className="ed-room" role="status">{room}</p>}
             <h2>Or begin with an empty project</h2>
             <ShapeChoice onChange={(shape) => !full && start({ shape, fixed: true })} />
             {limits && <p>One file can have {bytes(limits.maxFileBytes)} and {seconds(limits.maxMediaSec)}, all files together {bytes(limits.maxWorkspaceBytes)}. The finished video can be {seconds(limits.maxOutputSec)} long. {full && <strong>You have {limits.maxProjects} projects, the most possible. Delete one to start another.</strong>}</p>}
