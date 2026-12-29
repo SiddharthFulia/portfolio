@@ -8,12 +8,14 @@
 //
 // A small version of each photo is there at once and the big one follows. Big
 // ones are fetched next to the one that is shown, and for the rest of the day
-// only when somebody turns the globe.
+// only when somebody turns the globe. When NASA's photos do not come at all, a
+// globe from our own map turns to the same places.
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchEPIC, fetchEPICByDate, fetchEPICDates } from '../../api/nasa'
 import { ModuleHero, Stage, StageWait, FriendlyError, Notice, DayBar, Facts } from './ModuleShell'
-import { Button, Slider } from '../ui'
+import { DrawnEarth } from './drawn'
+import { Button, OutsidePicture, Slider } from '../ui'
 import GestureHint from '../ui/GestureHint'
 
 // NASA sends "YYYY-MM-DD hh:mm:ss" in UTC without saying so; read as local time
@@ -40,8 +42,13 @@ const Globe = ({ images, index, onIndex, playing, onPlaying }) => {
   const drag = useRef(null)
   const [wanted, setWanted] = useState(() => new Set([0]))
   const [ready, setReady] = useState(() => new Set())
+  const [small, setSmall] = useState(() => new Set()) // whose small version is
   const [turning, setTurning] = useState(false) // somebody turned it: fetch the whole day
+  const [late, setLate] = useState(false)
   const n = images.length
+  const drawn = !ready.has(index) && !small.has(index)
+  const none = late && !ready.size && !small.size // no photo at all
+  useEffect(() => { const t = setTimeout(() => setLate(true), 5000); return () => clearTimeout(t) }, [])
 
   // The one on show, its neighbours, and everything once it turns
   useEffect(() => {
@@ -55,12 +62,11 @@ const Globe = ({ images, index, onIndex, playing, onPlaying }) => {
 
   // Plays on as soon as the next photo is there
   useEffect(() => {
-    if (!playing || !ready.has(index)) return undefined
     const next = (index + 1) % n
-    if (!ready.has(next)) return undefined
+    if (!playing || !(none || (ready.has(index) && ready.has(next)))) return undefined
     const timer = setTimeout(() => { if (!document.hidden) onIndex(next) }, 1100)
     return () => clearTimeout(timer)
-  }, [playing, index, ready, n, onIndex])
+  }, [playing, index, ready, none, n, onIndex])
 
   const turn = (by) => { setTurning(true); onPlaying(false); onIndex((((index + by) % n) + n) % n) }
   const onPointerDown = (e) => {
@@ -92,9 +98,10 @@ const Globe = ({ images, index, onIndex, playing, onPlaying }) => {
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stop} onPointerCancel={stop}
         className="absolute inset-0 cursor-grab touch-pan-y select-none rounded-full active:cursor-grabbing"
       >
+        {drawn && <DrawnEarth lng={images[index].centroid_coordinates?.lon} />}
         {images.map((img, i) => (
           <div key={img.identifier || i} aria-hidden className={`absolute inset-0 transition-opacity ease-linear motion-reduce:transition-none ${playing ? 'duration-[900ms]' : 'duration-200'} ${i === index ? 'opacity-100' : 'opacity-0'}`}>
-            {!ready.has(i) && <img src={imageUrl(img, 'thumbs')} alt="" draggable={false} className="h-full w-full scale-[1.01] blur-[6px]" />}
+            {!ready.has(i) && <img src={imageUrl(img, 'thumbs')} alt="" draggable={false} onLoad={() => setSmall((s) => new Set(s).add(i))} className={`h-full w-full scale-[1.01] blur-[6px] ${small.has(i) ? '' : 'opacity-0'}`} />}
             {wanted.has(i) && (
               <img
                 src={imageUrl(img)} alt="" draggable={false}
@@ -106,6 +113,7 @@ const Globe = ({ images, index, onIndex, playing, onPlaying }) => {
           </div>
         ))}
       </div>
+      {none && <p role="status" className="absolute bottom-0 left-1/2 w-max max-w-full -translate-x-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-[0.9375rem] leading-snug text-white">The photos do not come through right now. This globe is drawn.</p>}
       <GestureHint
         id="epic-turn" of={root} steps={['drag-x']} over
         say="Drag the Earth to turn it." ready={ready.has(index) && !playing} className="!bottom-3"
@@ -254,7 +262,7 @@ const EPICViewer = () => {
                 className={`flex min-w-[5.25rem] flex-1 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-sm tabular-nums transition-[background-color,color] duration-200 ${selectedIdx === i ? 'bg-white/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'}`}
               >
                 <span className="block h-14 w-14 overflow-hidden rounded-full sm:h-16 sm:w-16">
-                  <img src={imageUrl(img, 'thumbs')} alt="" loading="lazy" onError={(e) => { if (!e.currentTarget.src.includes('/jpg/')) e.currentTarget.src = imageUrl(img) }} className="h-full w-full scale-[1.17]" />
+                  <OutsidePicture src={imageUrl(img, 'thumbs')} loading="lazy" onError={(e) => { if (!e.currentTarget.src.includes('/jpg/')) e.currentTarget.src = imageUrl(img) }} className="h-full w-full scale-[1.17]" fallback={<DrawnEarth lng={img.centroid_coordinates?.lon} />} />
                 </span>
                 {clock(img.date)}
               </button>
