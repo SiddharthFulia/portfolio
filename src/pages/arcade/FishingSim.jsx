@@ -711,11 +711,11 @@ export default function FishingSim() {
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Encyclopedia</div>
-            <div className="grid grid-cols-2 gap-1.5 max-h-72 overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 gap-1.5">
               {SPECIES.map((s) => {
                 const rec = encyclopedia[s.id]
                 return (
-                  <div key={s.id} className={`px-2 py-1.5 rounded border text-[11px] ${rec ? 'bg-white/5 border-line' : 'bg-white/5 border-white/5 opacity-50'}`}>
+                  <div key={s.id} className={`px-2 py-1.5 rounded border text-[11px] ${rec ? 'bg-white/5 border-line' : 'bg-white/5 border-white/5 opacity-70'}`}>
                     <div className="flex items-center gap-1.5">
                       <span className="text-base">{rec ? s.icon : <CircleHelp size={18} aria-hidden="true" />}</span>
                       <span className={rec ? 'font-semibold text-ink-1/80' : 'text-ink-1/40'}>{rec ? s.name : 'Not caught yet'}</span>
