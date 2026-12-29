@@ -370,6 +370,9 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-stats.game-stats :is(.game-stat, .flex-col) > :first-child { max-width: 100%; font-size: 9px; letter-spacing: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
   .game-stats.game-stats :is(.game-stat, .flex-col) > :last-child { font-size: 0.9375rem; text-align: left; line-height: 1.15; }
   .game-stats.game-stats > :last-child, .game-state { display: none; }
+  /* Four levels of difficulty do not fit beside each other here. */
+  .game-modes [role='tablist'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+  .game-modes [role='tab'] { padding-inline: 4px; }
   .game-stage { grid-area: stage; height: calc(100svh - 46px - var(--gap) * 2); min-height: 200px; margin: 0; border-radius: 14px; }
   .touch-dirs { grid-area: dirs; align-self: end; margin-top: var(--gap); }
   .touch-actions { grid-area: acts; align-self: end; grid-template-columns: 7.5rem; }
