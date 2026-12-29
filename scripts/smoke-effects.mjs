@@ -512,6 +512,44 @@ const EFFECTS = [
       ok('a reload stays there too', near(await y(), left))
     },
     async calm(page, ok) { await this.live(page, ok) } },
+  { name: 'liquid-glass', path: '/projects',
+    async live(page, ok) {
+      const fits = () => until(page, () => { const f = document.querySelector('#slab-bend'), bar = document.querySelector('.vt-navbar'); return !!f && f.width.baseVal.value === bar.offsetWidth + 64 && f.height.baseVal.value === bar.offsetHeight + 64 })
+      ok('the header bends the page behind it', await fits() && await page.evaluate(() => /slab-bend/.test(getComputedStyle(document.querySelector('.slab')).backdropFilter)))
+      const light = () => page.evaluate(() => document.querySelector('.slab-rim i').getBoundingClientRect().left)
+      await page.mouse.move(400, 500)
+      ok('the light on its rim follows the pointer', await until(page, () => document.querySelector('.slab-rim i').style.transform !== '') && await (async () => { await page.waitForTimeout(3000); const a = await light(); await page.mouse.move(1100, 520); await page.waitForTimeout(900); return await light() - a > 500 })())
+      const before = await light()
+      await page.mouse.wheel(0, 120)
+      await page.waitForTimeout(900)
+      ok('and slides on while the page scrolls', Math.abs(await light() - before) > 20)
+      await page.setViewportSize({ width: 1100, height: 800 })
+      ok('another window, another map', await fits())
+      ok('its links work', await follows(page, page.locator('.vt-navbar a[href="/contact"]')))
+    },
+    calm: async (page, ok) => ok('the frosted bar, nothing bent', await page.evaluate(() => { const slab = document.querySelector('.slab'); return (!slab || getComputedStyle(slab).display === 'none') && /blur/.test(getComputedStyle(document.querySelector('.vt-navbar')).backdropFilter) })) },
+  { name: 'follow-text', path: '/science',
+    async live(page, ok) {
+      const h1 = page.locator('h1').first(), plain = () => until(page, () => !document.querySelector('h1 .ft'))
+      const yaw = () => page.evaluate(() => [...document.querySelectorAll('h1 .ft i')].map((l) => +(l.style.transform.match(/rotateY\((-?[\d.]+)/)?.[1] ?? 0)))
+      ok('the letters look at a point that passes by', await until(page, () => [...document.querySelectorAll('h1 .ft i')].some((l) => Math.abs(+l.style.transform.match(/rotateY\((-?[\d.]+)/)?.[1]) > 8)))
+      ok('and stand still again after it', await plain())
+      const at = await h1.boundingBox(), words = await text(h1)
+      await page.mouse.move(at.x + 150, at.y + at.height * 0.3, { steps: 6 })
+      await page.waitForTimeout(450)
+      const turned = await yaw()
+      ok('letters on both sides turn to the pointer', turned[0] > 5 && Math.min(...turned) < -5, turned.map(Math.round).join(' '))
+      const now = await h1.boundingBox()
+      ok('the heading keeps its place and its text', now.y === at.y && now.height === at.height && now.width === at.width && await text(h1) === words)
+      ok('a resting pointer lets them turn back', await plain())
+      ok('the text can be selected and copied in one piece', await h1.evaluate((el) => { const s = getSelection(); s.selectAllChildren(el); const got = s.toString().replace(/\s+/g, ' ').trim(); s.removeAllRanges(); return got === el.textContent.replace(/\s+/g, ' ').trim() && got.split(' ').length > 3 }))
+    },
+    async calm(page, ok) {
+      const at = await page.locator('h1').first().boundingBox()
+      await page.mouse.move(at.x + 80, at.y + 20, { steps: 5 })
+      await page.waitForTimeout(1500)
+      ok('the letters stay still', await page.locator('.ft').count() === 0)
+    } },
   { name: 'workbench', path: '/lab',
     async live(page, ok) {
       const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
