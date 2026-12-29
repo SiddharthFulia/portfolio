@@ -37,12 +37,12 @@ import { Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
-  { heading: 'What this is', body: 'A falling-sand cellular automaton. Every pixel in a 160×100 grid holds a material; a physics step moves them once per frame according to per-material rules and cross-material interactions.' },
+  { heading: 'What this is', body: 'A falling-sand cellular automaton. Every pixel in a 160×100 grid holds a material; a physics step moves them about 31 times a second (half that on Easy, double on Hard) according to per-material rules and cross-material interactions.' },
   { heading: 'Controls', body: 'Left-click / drag — paint the currently selected material.\nRight-click / drag — erase.\nMaterial palette in the panel — pick one.\nBrush slider — 1-12 px paint radius.\nSpace pauses; R clears the grid.' },
   { heading: 'Materials', body: 'Sand — falls, piles at rest angle, displaces water.\nWater — falls, spreads sideways.\nFire — rises, decays with age, ignites plants/powder, evaporates water into steam.\nSteam — rises, occasionally condenses back into water.\nPlant — static, grows into adjacent damp cells.\nSalt — falls like sand, dissolves when touching water.\nWall — indestructible.\nPowder — lightweight sand, ignites on contact with fire.' },
   { heading: 'Interactions', body: 'Fire + water → steam. Steam ceiling → drops back as water. Salt + water → the salt dissolves. Fire + plant → plant burns. Fire + powder → explosive burn (fast propagation).' },
   { heading: 'Persistence', body: 'You can save the current canvas as base64 to localStorage — two named slots. Handy for building a complex fire-water-plant scene once and reloading it whenever.' },
-  { heading: 'Perf', body: 'The simulation writes to an ImageData buffer at 1 px-per-cell then blits once per frame with putImageData, CSS-scaled 5× for the visible view. That\'s vastly cheaper than 16,000 fillRect calls.' },
+  { heading: 'Perf', body: 'The simulation writes to an ImageData buffer at 1 px-per-cell then blits once per frame with putImageData, scaled up by the browser for the visible view. That\'s vastly cheaper than 16,000 fillRect calls.' },
   { heading: 'Difficulty', body: 'Sim games don\'t really "get harder" — treat presets as sandbox modes. Easy = big brush, full palette, half-speed. Hard = tiny brush, small palette, 2× sim speed. Custom exposes brush size, gravity strength, palette breadth, and simulation speed.' },
 ]
 
@@ -412,7 +412,6 @@ export default function Powder() {
       bestLabel="Sim speed"
       trackBest={false}
       pausedCover={false}
-      level={brush}
       status={running ? 'playing' : 'paused'}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
