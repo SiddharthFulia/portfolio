@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, useCallback } from 'react'
 import GestureHint from '../ui/GestureHint'
+import { Act, Choice, Deck, Dial, Screen, fit } from './kit'
 
 const MODES = [
   { name: 'Attract', desc: 'Gravity wells pull the particles in' },
@@ -109,11 +110,7 @@ const ParticlePlayground = () => {
     if (!canvas) return
     const ctx = canvas.getContext('2d')
 
-    const resize = () => {
-      const rect = canvas.parentElement.getBoundingClientRect()
-      canvas.width = rect.width
-      canvas.height = 380
-    }
+    const resize = () => fit(canvas)
     resize()
     window.addEventListener('resize', resize)
 
@@ -265,12 +262,28 @@ const ParticlePlayground = () => {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Canvas */}
-      <div className="rounded-xl overflow-hidden border border-gray-700 cursor-crosshair relative">
+    <Deck
+      side={
+        <>
+          <div>
+            <Choice label="Press the field to" options={MODES.map((m) => m.name)} value={mode} onChange={setMode} cell={110} />
+            <p className="mt-3 text-[15px] text-ink-2" aria-live="polite">{MODES.find((m) => m.name === mode)?.desc}</p>
+          </div>
+          <Choice label="Colours" options={PALETTES.map((p, i) => ({ key: i, label: p.name, swatch: `linear-gradient(120deg, ${p.colors.slice(0, 3).join(', ')})` }))} value={paletteIdx} onChange={setPaletteIdx} cell={110} />
+          <Dial label="At most" say={`${maxParticles} particles`} min={100} max={2000} step={100} value={maxParticles} onChange={setMaxParticles} />
+          <Dial label="Size" say={`${particleSize} px`} min={1} max={8} value={particleSize} onChange={setParticleSize} />
+          <Dial label="Gravity" min={0} max={200} value={gravity} onChange={setGravity} />
+          <div className="grid grid-cols-2 gap-3">
+            <Act aria-pressed={showConnections} onClick={() => setShowConnections((c) => !c)}>{showConnections ? 'Hide lines' : 'Show lines'}</Act>
+            <Act variant="danger" onClick={clearAll}>Clear all</Act>
+          </div>
+        </>
+      }
+    >
+      <Screen className="cursor-crosshair">
         <canvas
           ref={canvasRef}
-          className="w-full block"
+          className="absolute inset-0 h-full w-full"
           style={{ touchAction: mode === 'Trail' ? 'none' : 'pan-y' }}
           onPointerDown={handleMouseDown}
           onPointerMove={handleMouseMove}
@@ -285,100 +298,9 @@ const ParticlePlayground = () => {
           sayTouch={mode === 'Trail' ? 'Move a finger over the canvas to leave a trail.' : 'Tap anywhere on the canvas to try the mode.'}
           act={demo}
         />
-        <div className="absolute top-3 right-3 text-xs text-ink-3 font-mono bg-black/50 px-2 py-1 rounded">
-          {particleCount} particles
-        </div>
-      </div>
-
-      {/* Mode selector */}
-      <div className="flex flex-wrap gap-2">
-        {MODES.map(m => (
-          <button
-            key={m.name}
-            onClick={() => setMode(m.name)}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] ${
-              mode === m.name
-                ? 'bg-cyan-600 text-ink-1 shadow-lg shadow-cyan-600/30'
-                : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
-            }`}
-            title={m.desc}
-          >
-            {m.name}
-          </button>
-        ))}
-        <button
-          onClick={clearAll}
-          className="px-4 py-2 rounded-lg text-xs font-semibold bg-surface-2 text-red-400 hover:bg-gray-700 transition-colors"
-        >
-          Clear All
-        </button>
-        <button
-          onClick={() => setShowConnections(c => !c)}
-          className={`px-3 py-2 rounded-lg text-xs font-semibold ${
-            showConnections ? 'bg-gray-700 text-ink-1' : 'bg-surface-2 text-ink-3'
-          }`}
-        >
-          Lines
-        </button>
-      </div>
-
-      {/* Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Max Particles</span>
-            <span className="text-xs text-cyan-400 font-mono">{maxParticles}</span>
-          </div>
-          <input type="range" min="100" max="2000" step="100" value={maxParticles}
-            onChange={e => setMaxParticles(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
-        </div>
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Particle Size</span>
-            <span className="text-xs text-cyan-400 font-mono">{particleSize}px</span>
-          </div>
-          <input type="range" min="1" max="8" value={particleSize}
-            onChange={e => setParticleSize(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
-        </div>
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Gravity</span>
-            <span className="text-xs text-cyan-400 font-mono">{gravity}</span>
-          </div>
-          <input type="range" min="0" max="200" value={gravity}
-            onChange={e => setGravity(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
-        </div>
-      </div>
-
-      {/* Palettes */}
-      <div className="flex flex-wrap gap-2">
-        {PALETTES.map((p, i) => (
-          <button
-            key={p.name}
-            onClick={() => setPaletteIdx(i)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-[background-color,color,border-color] ${
-              paletteIdx === i
-                ? 'bg-gray-700 text-ink-1 border border-gray-500'
-                : 'bg-surface-2 text-ink-3 hover:text-ink-2 border border-transparent'
-            }`}
-          >
-            <div className="flex gap-0.5">
-              {p.colors.slice(0, 3).map((c, j) => (
-                <div key={j} className="w-2 h-2 rounded-full" style={{ background: c }} />
-              ))}
-            </div>
-            {p.name}
-          </button>
-        ))}
-      </div>
-
-      <p className="text-xs text-ink-3 text-center">
-        {MODES.find(m => m.name === mode)?.desc}
-      </p>
-    </div>
+        <p className="pointer-events-none absolute right-5 top-4 text-right text-3xl font-semibold tabular-nums text-ink-1">{particleCount}<span className="block text-[15px] font-normal text-ink-2">particles</span></p>
+      </Screen>
+    </Deck>
   )
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '../ui'
+import { Act, Facts } from './kit'
 import GestureHint from '../ui/GestureHint'
 
 const W = 800, H = 500
@@ -118,18 +118,8 @@ const FractalExplorer = () => {
   }
 
   return (
-    <div className='bg-surface-1 rounded-xl p-5'>
-      <div className='flex flex-wrap gap-3 mb-4 items-center'>
-        {depth >= MAX_DEPTH && <div className='text-sm text-ink-2'>Deepest level: numeric precision ends here</div>}
-        <span className='text-xs text-ink-3'>Depth: <span className='text-purple-400'>{depth}×</span></span>
-        <span className='text-xs text-ink-3'>Iterations: <span className='text-ink-1'>{maxIter}</span></span>
-        <div className='ml-auto flex gap-2'>
-          <Button onClick={zoomOut} disabled={loading || depth === 0}>Zoom out</Button>
-          <Button onClick={reset} disabled={loading}>Reset</Button>
-        </div>
-      </div>
-
-      <div className='relative rounded-xl overflow-hidden' style={{ aspectRatio: `${W}/${H}` }}>
+    <div>
+      <div className='relative overflow-hidden rounded-2xl bg-bg' style={{ aspectRatio: `${W}/${H}` }}>
         <canvas
           ref={canvasRef}
           width={W}
@@ -150,18 +140,20 @@ const FractalExplorer = () => {
           act={nudge}
         />
         {loading && (
-          <div className='absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm'>
-            <div className='text-center'>
-              <div className='w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-2' />
-              <p className='text-cyan-400 text-xs font-mono'>Rendering {W * H / 1000}K pixels…</p>
-            </div>
-          </div>
+          <p role='status' className='absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-black/70 px-5 py-2.5 text-[15px] text-white'>Drawing</p>
         )}
       </div>
 
-      <p className='text-xs text-ink-3 mt-3'>
-        Mandelbrot set — z(n+1) = z(n)² + c · Each colour = escape speed · Black = never escapes (part of the set)
-      </p>
+      <div className='mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-5'>
+        <Facts items={[['times closer', Math.round((1 / ZOOM) ** depth).toLocaleString('en-US')], ['steps per point', maxIter]]} />
+        <p className='max-w-[44ch] flex-1 text-[15px] leading-relaxed text-ink-2'>
+          {depth >= MAX_DEPTH ? 'This is the deepest level: numbers run out of digits here.' : 'The colour says how fast a point runs away. Black points never do: they are the set itself.'}
+        </p>
+        <div className='flex gap-3'>
+          <Act onClick={zoomOut} disabled={loading || depth === 0}>Zoom out</Act>
+          <Act variant='ghost' onClick={reset} disabled={loading}>Reset</Act>
+        </div>
+      </div>
     </div>
   )
 }

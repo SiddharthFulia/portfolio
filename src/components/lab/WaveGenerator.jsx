@@ -1,31 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-
-// Module-scope so each render of <WaveGenerator> doesn't mint a new
-// component type at this position — that would unmount + remount the
-// slider on every parent re-render, causing the range input to lose
-// focus mid-drag. Same anti-pattern fix as Cinema.jsx's `Outer`.
-const Control = ({ label, value, min, max, step = 1, onChange, unit = '' }) => (
-  <div>
-    <div className="flex justify-between mb-1">
-      <span className="text-xs text-ink-2">{label}</span>
-      <span className="text-xs text-cyan-400 font-mono">{value}{unit}</span>
-    </div>
-    <input
-      type="range"
-      min={min} max={max} step={step} value={value}
-      onChange={e => onChange(Number(e.target.value))}
-      className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500"
-    />
-  </div>
-)
+import { Act, Choice, Deck, Dial, Screen, fit } from './kit'
 
 const WAVE_TYPES = ['sine', 'triangle', 'square', 'sawtooth']
 const COLOR_SCHEMES = [
-  { name: 'Neon Cyan', stroke: '#22d3ee', fill: 'rgba(34,211,238,0.15)', bg: '#0a0a1a' },
+  { name: 'Cyan', stroke: '#22d3ee', fill: 'rgba(34,211,238,0.15)', bg: '#0a0a1a' },
   { name: 'Sunset', stroke: '#f97316', fill: 'rgba(249,115,22,0.15)', bg: '#1a0a0a' },
-  { name: 'Electric Purple', stroke: '#a855f7', fill: 'rgba(168,85,247,0.15)', bg: '#0f0a1a' },
+  { name: 'Purple', stroke: '#a855f7', fill: 'rgba(168,85,247,0.15)', bg: '#0f0a1a' },
   { name: 'Emerald', stroke: '#10b981', fill: 'rgba(16,185,129,0.15)', bg: '#0a1a10' },
-  { name: 'Hot Pink', stroke: '#ec4899', fill: 'rgba(236,72,153,0.15)', bg: '#1a0a12' },
+  { name: 'Pink', stroke: '#ec4899', fill: 'rgba(236,72,153,0.15)', bg: '#1a0a12' },
 ]
 
 const WaveGenerator = () => {
@@ -33,7 +15,7 @@ const WaveGenerator = () => {
   const animRef = useRef(null)
   const timeRef = useRef(0)
 
-  const [amplitude, setAmplitude] = useState(60)
+  const [amplitude, setAmplitude] = useState(90)
   const [frequency, setFrequency] = useState(2)
   const [speed, setSpeed] = useState(1.5)
   const [waveType, setWaveType] = useState('sine')
@@ -131,11 +113,7 @@ const WaveGenerator = () => {
       animRef.current = requestAnimationFrame(draw)
     }
 
-    const resize = () => {
-      const rect = canvas.parentElement.getBoundingClientRect()
-      canvas.width = rect.width
-      canvas.height = 280
-    }
+    const resize = () => fit(canvas)
     resize()
     window.addEventListener('resize', resize)
     animRef.current = requestAnimationFrame(draw)
@@ -147,72 +125,26 @@ const WaveGenerator = () => {
   }, [amplitude, frequency, speed, waveType, layers, scheme, paused, showGrid, getWaveY])
 
   return (
-    <div className="space-y-4">
-      {/* Canvas */}
-      <div className="rounded-xl overflow-hidden border border-gray-700">
-        <canvas ref={canvasRef} className="w-full block" />
-      </div>
-
-      {/* Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Control label="Amplitude" value={amplitude} min={10} max={120} onChange={setAmplitude} unit="px" />
-        <Control label="Frequency" value={frequency} min={0.5} max={8} step={0.5} onChange={setFrequency} unit="Hz" />
-        <Control label="Speed" value={speed} min={0.1} max={5} step={0.1} onChange={setSpeed} unit="x" />
-        <Control label="Layers" value={layers} min={1} max={5} onChange={setLayers} />
-      </div>
-
-      {/* Wave type + scheme */}
-      <div className="flex flex-wrap gap-2">
-        {WAVE_TYPES.map(t => (
-          <button
-            key={t}
-            onClick={() => setWaveType(t)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] ${
-              waveType === t
-                ? 'bg-cyan-600 text-ink-1 shadow-lg shadow-cyan-600/30'
-                : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
-            }`}
-          >
-            {t.charAt(0).toUpperCase() + t.slice(1)}
-          </button>
-        ))}
-        <div className="w-px bg-gray-700 mx-1" />
-        <button
-          onClick={() => setPaused(p => !p)}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-            paused ? 'bg-yellow-600 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
-          }`}
-        >
-          {paused ? 'Play' : 'Pause'}
-        </button>
-        <button
-          onClick={() => setShowGrid(g => !g)}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-            showGrid ? 'bg-gray-700 text-ink-1' : 'bg-surface-2 text-ink-2'
-          }`}
-        >
-          Grid
-        </button>
-      </div>
-
-      {/* Color schemes */}
-      <div className="flex flex-wrap gap-2">
-        {COLOR_SCHEMES.map((c, i) => (
-          <button
-            key={c.name}
-            onClick={() => setScheme(i)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-[background-color,color,border-color] ${
-              scheme === i
-                ? 'bg-gray-700 text-ink-1 border border-gray-500'
-                : 'bg-surface-2 text-ink-3 hover:text-ink-2 border border-transparent'
-            }`}
-          >
-            <div className="w-3 h-3 rounded-full" style={{ background: c.stroke }} />
-            {c.name}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Deck
+      side={
+        <>
+          <Choice label="Shape" options={WAVE_TYPES.map((k) => ({ key: k, label: k.charAt(0).toUpperCase() + k.slice(1) }))} value={waveType} onChange={setWaveType} cell={110} />
+          <Choice label="Colour" options={COLOR_SCHEMES.map((c, i) => ({ key: i, label: c.name, swatch: c.stroke }))} value={scheme} onChange={setScheme} cell={130} />
+          <Dial label="Height" say={`${amplitude} px`} min={10} max={200} value={amplitude} onChange={setAmplitude} />
+          <Dial label="Frequency" say={`${frequency} Hz`} min={0.5} max={8} step={0.5} value={frequency} onChange={setFrequency} />
+          <Dial label="Speed" say={`${speed}x`} min={0.1} max={5} step={0.1} value={speed} onChange={setSpeed} />
+          <Dial label="Layers" min={1} max={5} value={layers} onChange={setLayers} />
+          <div className="grid grid-cols-2 gap-3">
+            <Act variant="primary" onClick={() => setPaused((v) => !v)}>{paused ? 'Play' : 'Pause'}</Act>
+            <Act aria-pressed={showGrid} onClick={() => setShowGrid((g) => !g)}>{showGrid ? 'Hide grid' : 'Show grid'}</Act>
+          </div>
+        </>
+      }
+    >
+      <Screen>
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      </Screen>
+    </Deck>
   )
 }
 

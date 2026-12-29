@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { still } from '../redesign/motion'
+import { Act } from './kit'
+
+const CRUISE = 4, WARP = 50
 
 const WarpSpeed = () => {
   const canvasRef = useRef()
-  const speedRef = useRef(4)
+  const speedRef = useRef(null)
   const rampRef = useRef(null)
   const [warping, setWarping] = useState(false)
 
@@ -16,6 +20,9 @@ const WarpSpeed = () => {
       canvas.height = canvas.offsetHeight
     }
     init()
+    // It drops out of warp as you arrive.
+    speedRef.current = still() ? 1 : WARP
+    if (!still()) rampRef.current = ramp(false, 60)
     window.addEventListener('resize', init)
 
     const N = 1000
@@ -49,14 +56,14 @@ const WarpSpeed = () => {
         const px = (s.x / s.pz) * W + W / 2
         const py = (s.y / s.pz) * H + H / 2
         const bright = 1 - s.z / 2000
-        const size = Math.max(0.3, bright * 2.5)
+        const size = Math.max(0.6, bright * 2.8)
 
         // colour: white → blue → cyan at high speed
         const r = Math.floor(bright * (spd > 15 ? 100 : 255))
         const g = Math.floor(bright * (spd > 15 ? 150 : 255))
         const b = 255
 
-        ctx.strokeStyle = `rgba(${r},${g},${b},${bright})`
+        ctx.strokeStyle = `rgba(${r},${g},${b},${Math.min(1, 0.25 + bright)})`
         ctx.lineWidth = size
         ctx.beginPath()
         ctx.moveTo(px, py)
@@ -82,37 +89,29 @@ const WarpSpeed = () => {
     }
   }, [])
 
-  const toggleWarp = () => {
-    const next = !warping
-    const target = next ? 50 : 4
-    setWarping(next)
-    // smoothly ramp speed, replacing a ramp that is still going the other way
-    clearInterval(rampRef.current)
-    rampRef.current = setInterval(() => {
-      speedRef.current += next ? 2 : -2
-      if (next ? speedRef.current >= target : speedRef.current <= target) {
+  const ramp = (up, every = 30) => {
+    clearInterval(rampRef.current) // replaces one that is still going the other way
+    const target = up ? WARP : CRUISE
+    const id = setInterval(() => {
+      speedRef.current += up ? 2 : -2
+      if (up ? speedRef.current >= target : speedRef.current <= target) {
         speedRef.current = target
-        clearInterval(rampRef.current)
+        clearInterval(id)
       }
-    }, 30)
+    }, every)
+    return id
+  }
+  const toggleWarp = () => {
+    rampRef.current = ramp(!warping)
+    setWarping(!warping)
   }
 
   return (
-    <div className='relative rounded-xl overflow-hidden bg-bg' style={{ height: '500px' }}>
-      <canvas ref={canvasRef} className='w-full h-full' />
-      <div className='absolute top-4 left-1/2 -translate-x-1/2 text-center pointer-events-none'>
-        <p className='text-ink-1/30 font-mono text-xs tracking-widest uppercase'>
-          {warping ? '— WARP DRIVE ENGAGED —' : '— IMPULSE SPEED —'}
-        </p>
-      </div>
-      <button onClick={toggleWarp}
-        className={`absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-8 py-3 rounded-full font-bold text-sm
-          transition-[background-color,color,box-shadow] duration-300 shadow-lg
-          ${warping
-            ? 'bg-red-500 text-ink-1 shadow-red-500/40 hover:bg-red-400'
-            : 'bg-cyan-400 text-black shadow-cyan-400/40 hover:bg-cyan-300'}`}>
-        {warping ? '🛑 Disengage Warp' : '🚀 Engage Warp Drive'}
-      </button>
+    <div className='relative h-[62svh] min-h-[420px] overflow-hidden rounded-2xl bg-bg'>
+      <canvas ref={canvasRef} className='h-full w-full' />
+      <Act variant='primary' onClick={toggleWarp} className='!absolute bottom-6 left-1/2 !min-h-[52px] -translate-x-1/2 !px-8 !text-base'>
+        {warping ? 'Drop out of warp' : 'Engage warp drive'}
+      </Act>
     </div>
   )
 }
