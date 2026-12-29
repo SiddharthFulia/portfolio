@@ -16,9 +16,9 @@ import { Children, forwardRef, useCallback, useEffect, useLayoutEffect, useRef, 
 import { Arrive, onScreen, play, SPRING } from '../redesign/motion'
 import Button from './Button'
 import { placeMasonry } from './masonry'
+import { BUSY } from './useAutoLoad'
 import './autoLoad.css'
 
-const BUSY = /429|rate.?limit|too many/i
 const FOCUSABLE = 'a[href], button:not(:disabled), [tabindex="0"]'
 
 // The panel or dialog the list scrolls in; null when that is the page itself.
@@ -185,7 +185,6 @@ export default function AutoLoad({
   const all = feed.total == null ? null : feed.total - heads
   const local = rows !== feed.items      // the page's own filter is on
   const done = status === 'done' && !feed.old
-  const paused = status === 'paused' && !feed.old
   const why = status !== 'error' ? '' : BUSY.test(feed.error) ? 'Too many requests right now.'
     : count ? 'The next ones did not load.' : 'This did not load.'
 
@@ -205,7 +204,7 @@ export default function AutoLoad({
           </Cards>
         </Arrive>
       )}
-      {!count && (done || paused) && empty}
+      {!count && done && empty}
 
       <div ref={marker} aria-hidden className="al-marker" />
       <div ref={foot} tabIndex={-1} className="al-foot">
@@ -213,12 +212,6 @@ export default function AutoLoad({
           <div className="al-stop mo-rise">
             <p>{why}</p>
             <Button size="large" onClick={press}>Try again</Button>
-          </div>
-        )}
-        {paused && (
-          <div className="al-stop">
-            {count > 0 && <End count={count} total={local ? count : all} unit={unit} />}
-            <Button size="large" onClick={press}>Keep going</Button>
           </div>
         )}
         {done && count > 0 && batches > 1 && <End count={count} total={local ? count : all} unit={unit} />}
