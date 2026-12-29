@@ -55,6 +55,8 @@ import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
 import { cardFrame } from './cardFrames'
 import { touchHints } from './touchHints'
+import GameOverlay from './GameOverlay'
+import { NewBestContext } from './NewBest'
 import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -167,7 +169,7 @@ const STATUS_HUES = {
   playing: { label: 'Playing',   hue: 'var(--cat-game)', pulse: true },
   paused:  { label: 'Paused',    hue: 'var(--accent)',   pulse: false },
   over:    { label: 'Game Over', hue: 'var(--rose)',     pulse: false },
-  won:     { label: 'Cleared',   hue: 'var(--fuchsia)',  pulse: false },
+  won:     { label: 'Won',       hue: 'var(--fuchsia)',  pulse: false },
   ready:   { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
   idle:    { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
   soon:    { label: 'Coming soon', hue: 'var(--accent)', pulse: false }, // placeholder page, nothing to play yet
@@ -300,6 +302,8 @@ export default function GameShell({
   bestLabel = 'Best',        // 'Time' / 'Best time' or 'You' / 'AI'
   trackBest = true,          // false when a bigger `score` isn't better —
                              // nothing is then saved as a high score
+  newBest,                   // such a game reports a record itself on its end
+                             // screen: { label: 'New best time', was: '1:20' }
   level,                     // optional — hidden if not passed
   levelLabel = 'Level',      // what that number is: 'Wave', 'Hole', …
   status = 'playing',        // playing | paused | over | won | ready | idle | soon
@@ -335,7 +339,7 @@ export default function GameShell({
   const wrapRef = useRef(null)
 
   // Auto-persist best. If the caller doesn't pass `best`, we track it
-  // internally so the game-over overlay can still say "New high score".
+  // internally so the end screen can still report a new high score.
   const [internalBest, setInternalBest] = useState(() => readBest(resolvedSlug))
   // Never below the score on screen — many games save their best at game over only.
   const displayBest = trackBest && typeof best === 'number' ? Math.max(best, Number(score) || 0) : best ?? internalBest
@@ -364,23 +368,28 @@ export default function GameShell({
     if (!comingSoon) touchRecent(resolvedSlug)
   }, [resolvedSlug, comingSoon])
 
-  // Capture whether the current game-over screen is a NEW high — sampled
-  // once when status flips to `over` so we don't flicker as best updates.
-  const [isNewHigh, setIsNewHigh] = useState(false)
-  const prevStatus = useRef(status)
+  // A new personal best is measured against the best from before this run: the
+  // best itself rises with the score. The mark comes down while the score is 0.
+  // Clearing a level can end the screen too, so a run reports it once there and
+  // then again when it is really over.
+  const showGameOverOverlay = status === 'over' || status === 'won'
+  const bar = useRef({ from: null, told: false })
+  const beaten = trackBest && showGameOverOverlay && Number(score) > (bar.current.from ?? 0) && !(status === 'won' && bar.current.told)
+  const was = bar.current.from
+  const ownBest = newBest !== undefined
+  const newBestLabel = ownBest ? newBest?.label : beaten ? (bestLabel === 'Best' ? 'New high score' : `New ${bestLabel[0].toLowerCase()}${bestLabel.slice(1)}`) : null
+  const newBestWas = ownBest ? newBest?.was : was ? was.toLocaleString() : null
+  const record = useMemo(() => (newBestLabel ? { label: newBestLabel, was: newBestWas } : null), [newBestLabel, newBestWas])
+  const over = status === 'over'
   useEffect(() => {
-    if (prevStatus.current !== 'over' && status === 'over') {
-      // score has already been folded into best via the effect above.
-      // A "new high" is one where the game-over score EQUALS best AND
-      // best was raised in this game (score > 0).
-      setIsNewHigh(trackBest && score > 0 && score >= displayBest)
-    }
-    if (status !== 'over') setIsNewHigh(false)
-    prevStatus.current = status
-  }, [status, score, displayBest, trackBest])
+    if (!showGameOverOverlay && (bar.current.from === null || !(Number(score) > 0))) bar.current = { from: typeof best === 'number' ? best : internalBest, told: false }
+  }, [showGameOverOverlay, score, best, internalBest])
+  useEffect(() => {
+    if (!beaten || over) return
+    return () => { bar.current.told = true }
+  }, [beaten, over])
 
   const [rulesOpen, setRulesOpen] = useState(false)
-  const showGameOverOverlay = status === 'over' || status === 'won'
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
   const ownEnd = ownEndScreen || Boolean(overlay)
@@ -574,6 +583,9 @@ export default function GameShell({
               {subtitle}
             </p>
           )}
+          {showGameOverOverlay && nextPicks.length > 0 && (
+            <div className="hidden lg:block mt-5 px-1"><UpNext games={nextPicks} /></div>
+          )}
         </aside>
 
         {/* Center — the game itself.
@@ -587,6 +599,7 @@ export default function GameShell({
         <main className="relative lg:flex-1 flex flex-col min-w-0">
           <div className="relative flex items-center justify-center">
             <div className="relative w-full rounded-2xl overflow-hidden bg-bg border border-line shadow-elevated">
+              <NewBestContext.Provider value={record}>
               {children}
               {overlay}
 
@@ -605,47 +618,21 @@ export default function GameShell({
                 </div>
               )}
 
-              {/* Game over / won overlay — glass card + replay + next picks */}
               {showGameOverOverlay && !ownEnd && (
-                <div className={`absolute inset-0 z-10 bg-bg/60 backdrop-blur-sm flex overflow-y-auto p-4 ${reducedMotion ? '' : 'transition-opacity duration-200'}`}>
-                  <div className="glass-surface rounded-2xl m-auto w-full max-w-sm px-6 py-6 text-center">
-                    <div className={`font-poppins font-black text-3xl sm:text-4xl mb-3 ${status === 'won' ? '' : 'text-grad'}`}
-                      style={status === 'won' ? { color: 'var(--cat-game)' } : undefined}
-                    >
-                      {status === 'won' ? 'You won!' : 'Game Over'}
-                    </div>
-                    <div className="text-ink-2 mb-2">
-                      {scoreLabel} <span className="font-bold text-ink-1 tabular-nums">{scoreStr}</span>
-                      <span className="text-ink-3 mx-2">·</span>
-                      {bestLabel} <span className="font-bold text-ink-1 tabular-nums">{bestStr}</span>
-                    </div>
-                    {isNewHigh ? (
-                      <div className="text-accent text-sm font-semibold mb-4">
-                        ✨ New high score!
-                      </div>
-                    ) : (
-                      <div className="h-4" />
-                    )}
-                    {onRestart && (
-                      <button
-                        type="button"
-                        onClick={onRestart}
-                        className="inline-flex min-h-[44px] items-center gap-2 px-6 rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold transition-colors"
-                      >
-                        <IconReload />
-                        Replay
-                      </button>
-                    )}
-
-                    {nextPicks.length > 0 && <div className="mt-6 pt-4 border-t border-line text-left"><UpNext games={nextPicks} /></div>}
-                  </div>
-                </div>
+                <GameOverlay
+                  title={status === 'won' ? 'You won' : 'Game over'}
+                  won={status === 'won'}
+                  stats={[[scoreLabel, scoreStr], [bestLabel, bestStr]]}
+                  action={onRestart && 'Play again'}
+                  onAction={onRestart}
+                />
               )}
+              </NewBestContext.Provider>
             </div>
           </div>
 
-          {showGameOverOverlay && ownEnd && nextPicks.length > 0 && (
-            <div className="mt-4 w-full max-w-sm mx-auto"><UpNext games={nextPicks} /></div>
+          {showGameOverOverlay && nextPicks.length > 0 && (
+            <div className="lg:hidden mt-4 w-full max-w-sm mx-auto"><UpNext games={nextPicks} /></div>
           )}
 
           {/* Mobile touch controls — always visible below the viewport on
