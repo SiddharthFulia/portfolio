@@ -11,6 +11,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './mini-rts/rules'
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -809,7 +810,7 @@ export default function MiniRts() {
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Build (click to place)</div>
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Build</div>
             <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))]">
               {['farm', 'barracks', 'tower'].map((k) => {
                 const info = BUILDINGS[k]
@@ -818,13 +819,14 @@ export default function MiniRts() {
                     type="button"
                     key={k}
                     onClick={() => setSelBuilding(k === selBuilding ? null : k)}
-                    className={`rounded-lg border p-2 text-left transition-[border-color,background-color] ${selBuilding === k ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
+                    aria-pressed={selBuilding === k}
+                    className="game-tool rounded-lg"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="w-3 h-3 rounded-sm" style={{ background: info.color }} />
                       <span className="text-xs font-semibold capitalize">{k}</span>
                     </div>
-                    <div className="text-[10px] text-amber-300">{info.cost.g}g · {info.cost.w}w</div>
+                    <div className="text-xs text-amber-300">{info.cost.g}g · {info.cost.w}w</div>
                   </button>
                 )
               })}
@@ -832,16 +834,9 @@ export default function MiniRts() {
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Train peasant</div>
-            <button
-              type="button"
-              onClick={() => playerTH && trainUnit(playerTH.id, 'peasant')}
-              disabled={!playerTH}
-              className="w-full px-3 py-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-semibold hover:bg-amber-500/30 disabled:opacity-40"
-            >
-              +Peasant · 15g
-            </button>
-            <div className="mt-2 text-[10px] text-ink-1/50">
-              Queue: {playerTH?.trainQueue.length || 0}
+            <div className="game-tools" style={{ '--cols': 1 }}><Button variant="tonal" onClick={() => playerTH && trainUnit(playerTH.id, 'peasant')} disabled={!playerTH}>Peasant, 15g</Button></div>
+            <div className="mt-2 text-xs text-ink-2">
+              In training: {playerTH?.trainQueue.length || 0}
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
@@ -853,11 +848,11 @@ export default function MiniRts() {
                   key={k}
                   onClick={() => playerBar && trainUnit(playerBar.id, k)}
                   disabled={!playerBar}
-                  className="rounded-lg border border-white/15 hover:border-white/30 p-1.5 text-[10px] font-semibold disabled:opacity-40"
+                  className="game-tool rounded-lg min-h-11 text-xs font-semibold"
                   style={{ color: UNITS[k].color }}
                 >
                   <div className="capitalize">{k}</div>
-                  <div className="text-ink-1/60">{UNITS[k].cost.g}g·{UNITS[k].cost.w}w</div>
+                  <div className="text-ink-1/60">{UNITS[k].cost.g}g · {UNITS[k].cost.w}w</div>
                 </button>
               ))}
             </div>
