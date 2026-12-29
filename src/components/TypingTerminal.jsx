@@ -7,7 +7,7 @@ const COMMANDS = [
   { prompt: '$ ', cmd: 'docker ps', output: 'CONTAINER   IMAGE          STATUS\nsid-be      node:22        Up 24h\nface-svc    python:3.10    Up 24h' },
   { prompt: '$ ', cmd: 'python train.py --model yolov8n', output: 'Epoch 1/50 ██████████ loss: 0.042 mAP: 0.89\nTraining complete. Model saved.' },
   { prompt: '$ ', cmd: 'kubectl get pods', output: 'NAME              READY   STATUS    AGE\nportfolio-web     1/1     Running   7d\napi-server        1/1     Running   7d' },
-  { prompt: '$ ', cmd: 'echo "Let\'s build something amazing"', output: "Let's build something amazing 🚀" },
+  { prompt: '$ ', cmd: 'echo "Let\'s build something amazing"', output: "Let's build something amazing" },
 ]
 
 const TypingTerminal = () => {
@@ -71,7 +71,7 @@ const TypingTerminal = () => {
   return (
     // data-theme="dark": terminals stay dark in both site themes. shadow-elevated
     // keeps the dark island from looking flat when the page is in light mode.
-    <div ref={rootRef} data-theme="dark" className="overflow-hidden rounded-card border border-line bg-surface-1 font-mono text-[13px] shadow-elevated sm:text-sm">
+    <div ref={rootRef} data-theme="dark" className="overflow-hidden rounded-3xl border border-line bg-surface-1 font-mono text-sm shadow-elevated">
       {/* Title bar — traffic lights drawn from theme tokens, not mac hexes */}
       <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-5 py-2.5">
         <div className="flex gap-1.5">
@@ -79,11 +79,11 @@ const TypingTerminal = () => {
           <div className="h-2.5 w-2.5 rounded-full opacity-80" style={{ background: 'var(--accent)' }} />
           <div className="h-2.5 w-2.5 rounded-full opacity-80" style={{ background: 'var(--cat-game)' }} />
         </div>
-        <span className="ml-2 text-[12px] tracking-wide text-ink-3">siddharth@portfolio ~ zsh</span>
+        <span className="ml-2 text-sm text-ink-2">siddharth on zsh</span>
       </div>
 
       {/* Terminal content */}
-      <div ref={termRef} className="max-h-64 space-y-1.5 overflow-y-auto p-5">
+      <div ref={termRef} data-lenis-prevent className="h-72 space-y-1.5 overflow-y-auto p-5">
         {lines.map((line, i) => (
           <div key={i}>
             {line.type === 'cmd' ? (
