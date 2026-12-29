@@ -9,6 +9,7 @@
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "check:site": "node scripts/check-workbench.mjs",
+    "test:tools": "node scripts/test-tools.mjs",
     "smoke": "node scripts/smoke-clickthrough.mjs",
     "smoke:effects": "node scripts/smoke-effects.mjs",
     "capture:media": "node scripts/capture-media.mjs",
