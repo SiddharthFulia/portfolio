@@ -200,22 +200,27 @@ export default function ApisOverview({ rows = [], usage = null }) {
         <Panel
           title="Call volume · last 24h"
           subtitle="Per-hour bucket count across all endpoints."
-          className="lg:col-span-2"
+          className="flex flex-col lg:col-span-2"
           right={<Tag color="cyan" className="!text-[10px] !font-mono !m-0">hourly</Tag>}
         >
-          <LineChart
-            data={hourlyData}
-            xKey="label"
-            series={[{ key: 'calls', name: 'Calls', color: '#f59e0b' }]}
-            height={220}
-            showLegend={false}
-          />
+          {/* as tall as its card, which follows the legend next to it */}
+          <div className="relative min-h-[220px] flex-1">
+            <div className="absolute inset-0">
+              <LineChart
+                data={hourlyData}
+                xKey="label"
+                series={[{ key: 'calls', name: 'Calls', color: '#f59e0b' }]}
+                height="100%"
+                showLegend={false}
+              />
+            </div>
+          </div>
         </Panel>
         <Panel
           title="By category · 24h"
           subtitle="Share of traffic per endpoint group."
         >
-          <PieChart data={categoryData} nameKey="name" valueKey="value" height={220} />
+          <PieChart data={categoryData} nameKey="name" valueKey="value" height={170} />
         </Panel>
       </div>
 
