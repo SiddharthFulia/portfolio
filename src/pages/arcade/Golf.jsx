@@ -489,10 +489,8 @@ export default function Golf() {
       ctx.globalAlpha = 1
 
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 30)
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 14px monospace'
-      ctx.fillText(`HOLE ${s.holeIndex + 1}/9 · ${HOLES[s.holeIndex].name}`, 12, 20)
-      ctx.fillStyle = '#fff'
-      ctx.fillText(`PAR ${HOLES[s.holeIndex].par}  STROKES ${s.strokes}  TOTAL ${s.totalStrokes}`, W - 340, 20)
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 18px system-ui'
+      ctx.fillText(HOLES[s.holeIndex].name, 12, 20)
       ctx.restore()
     }
 
