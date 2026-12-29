@@ -8,11 +8,12 @@
   --ed-sunk: color-mix(in srgb, rgb(var(--bg-c)) 82%, #000);
   --ed-hover: rgb(var(--ink-1-c) / 0.06);
   --ed-on: rgb(var(--accent-c) / 0.14);
+  --ed-on-ink: rgb(var(--accent-c));
   --ed-field: rgb(var(--ink-1-c) / 0.055);
   --ed-text: #d946ef; --ed-caption: #f59e0b; --ed-shape: #8b5cf6; --ed-audio: #10b981;
   --ed-ease: var(--ease-out);
 }
-[data-theme="light"] .ed, [data-theme="light"] .ed-dialog, [data-theme="light"] .ed-projects { --ed-sunk: #e7e3dc; }
+[data-theme="light"] .ed, [data-theme="light"] .ed-dialog, [data-theme="light"] .ed-projects { --ed-sunk: #e7e3dc; --ed-on-ink: color-mix(in srgb, rgb(var(--accent-c)) 72%, rgb(var(--ink-1-c))); }
 
 .ed {
   --tl: 262px;
@@ -29,7 +30,7 @@
 .ed .ant-btn:not(.ant-btn-sm):not(.ed-tab), .ed-dialog .ant-btn:not(.ant-btn-sm):not(.ant-btn-lg) { height: 36px; min-height: 36px; padding-inline: 13px; border-radius: 9px; }
 .ed .ant-btn-sm, .ed-dialog .ant-btn-sm { height: 28px; min-height: 28px; border-radius: 7px; padding-inline: 9px; }
 .ed .ant-btn.ed-icon, .ed-dialog .ant-btn.ed-icon { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 8px; }
-.ed .ant-btn.ed-icon[aria-pressed="true"], .ed .ed-flag[aria-pressed="true"] { background: var(--ed-on) !important; color: rgb(var(--accent-c)) !important; }
+.ed .ant-btn.ed-icon[aria-pressed="true"], .ed .ed-flag[aria-pressed="true"] { background: var(--ed-on) !important; color: var(--ed-on-ink) !important; }
 .ed .ant-btn:disabled { opacity: 0.38; background: transparent !important; }
 .ed .ant-btn-primary:disabled, .ed-dialog .ant-btn-primary:disabled { opacity: 1; background: var(--ed-hover) !important; border-color: transparent !important; color: rgb(var(--ink-2-c)) !important; }
 .ed-hint { display: inline-flex; align-items: center; gap: 8px; }
@@ -62,7 +63,8 @@
 /* ── Tools on the left, settings on the right ────────────────── */
 .ed-rail { grid-area: rail; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; border-right: 1px solid var(--line); background: var(--ed-panel); overflow-y: auto; }
 .ed .ant-btn.ed-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 54px; min-height: 48px; flex: 0 1 54px; padding: 4px 2px; border-radius: 10px; font-size: 11px; font-weight: 500; line-height: 1.1; color: rgb(var(--ink-2-c)); white-space: nowrap; }
-.ed .ed-tab[aria-pressed="true"] { background: var(--ed-on) !important; color: rgb(var(--accent-c)) !important; }
+.ed .ed-chips .ant-btn[aria-pressed="true"] { color: var(--ed-on-ink) !important; }
+.ed .ed-tab[aria-pressed="true"] { background: var(--ed-on) !important; color: var(--ed-on-ink) !important; }
 /* On low windows all eight tools stay in view. */
 @media (min-width: 760px) and (max-height: 800px) { .ed-rail { gap: 0; padding-block: 5px; } .ed .ed-rail .ant-btn.ed-tab { height: 45px; min-height: 40px; flex-basis: 45px; gap: 2px; } }
 .ed-side { grid-area: side; min-height: 0; overflow: hidden auto; padding: 14px 14px 28px; border-right: 1px solid var(--line); background: var(--ed-panel); display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -78,7 +80,7 @@
 
 .ed-tabs { position: sticky; top: -10px; z-index: 3; display: flex; gap: 2px; margin: -10px -14px 0; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--ed-panel); }
 .ed .ed-tabs .ant-btn { flex: 1; flex-direction: column; gap: 3px; height: 46px; min-width: 0; padding: 0 2px; font-size: 11px; line-height: 1.1; }
-.ed .ed-tabs [aria-selected="true"] { background: var(--ed-on) !important; color: rgb(var(--accent-c)) !important; }
+.ed .ed-tabs [aria-selected="true"] { background: var(--ed-on) !important; color: var(--ed-on-ink) !important; }
 .ed-tabpanel { display: flex; flex-direction: column; gap: 4px; }
 .ed-section { border-bottom: 1px solid var(--line); padding-bottom: 6px; border-radius: 8px; }
 .ed-section:last-child { border-bottom: 0; }
