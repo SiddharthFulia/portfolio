@@ -354,7 +354,7 @@ export default function Twenty48() {
       ownEndScreen
     >
       <div className="flex flex-col items-center gap-4 p-3 sm:p-6">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:whitespace-nowrap">
           <button
             onClick={() => newGame(4)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===4 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
