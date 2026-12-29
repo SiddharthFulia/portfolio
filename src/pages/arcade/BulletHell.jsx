@@ -30,6 +30,7 @@
 // bullets; degrades gracefully by lowering shadowBlur past that.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Bomb, Heart } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
@@ -670,11 +671,11 @@ export default function BulletHell() {
     <>
       <div className="flex flex-col items-start">
         <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{'♥'.repeat(lives) || '—'}</span>
+        <span className="inline-flex items-center gap-1.5 text-xl font-bold tabular-nums text-rose-300"><Heart size={16} fill="currentColor" aria-hidden="true" />{lives}</span>
       </div>
       <div className="flex flex-col items-start">
         <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bombs</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{'●'.repeat(bombs) || '—'}</span>
+        <span className="inline-flex items-center gap-1.5 text-xl font-bold tabular-nums text-amber-300"><Bomb size={16} aria-hidden="true" />{bombs}</span>
       </div>
       <div className="flex flex-col items-start">
         <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Graze</span>
