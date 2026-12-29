@@ -114,6 +114,14 @@ function renderCell(v) {
   return <span className="font-mono text-[11px]">{s}</span>
 }
 
+// Cells are one line high; the title holds the rest of a long value. Text over
+// 200 characters has its own tooltip in renderCell.
+function cellTitle(v) {
+  if (v == null || typeof v === 'number' || v.kind === 'blob') return undefined
+  const s = typeof v === 'object' ? JSON.stringify(v) : String(v)
+  return s.length > 30 && (typeof v === 'object' || s.length <= 200) ? s.slice(0, 1000) : undefined
+}
+
 export default function DbExplorer() {
   // ── Schema (left pane) ──────────────────────────────────────
   const [tables, setTables]   = useState([])
@@ -301,7 +309,7 @@ export default function DbExplorer() {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         {/* ── Left: table list ───────────────────────────── */}
-        <aside className="lg:col-span-1 rounded-2xl border border-line bg-ink-1/[0.02] p-3 max-h-[70vh] overflow-y-auto">
+        <aside className="lg:col-span-1 rounded-2xl border border-line bg-ink-1/[0.02] p-3 max-h-[70vh] overflow-y-auto show-scrollbar" data-lenis-prevent>
           <Input
             allowClear
             size="small"
@@ -331,9 +339,9 @@ export default function DbExplorer() {
                           : 'border-transparent hover:bg-white/5 text-ink-2',
                       ].join(' ')}
                     >
-                      <span className="font-mono text-[11px] truncate flex items-center gap-1.5">
+                      <span className="font-mono text-[11px] min-w-0 flex items-center gap-1.5">
                         {active && <RightOutlined className="text-[8px]" />}
-                        {t.name}
+                        <span className="truncate" title={t.name}>{t.name}</span>
                       </span>
                       <span className="text-[10px] tabular-nums text-ink-2 shrink-0">
                         {(t.rowCount || 0).toLocaleString()}
@@ -351,7 +359,7 @@ export default function DbExplorer() {
           <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <DatabaseOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]" />
-              <span className="font-mono text-xs text-ink-1">
+              <span className="min-w-0 font-mono text-xs text-ink-1 [overflow-wrap:anywhere]">
                 {selected || '—'}
               </span>
               {selectedMeta && (
@@ -387,7 +395,7 @@ export default function DbExplorer() {
               // max-h cap + sticky header — keeps the Groq query panel
               // always visible below the fold instead of pushed off-screen
               // when the user picks 200 rows/page on a wide table.
-              <div className="overflow-auto max-h-[55vh] rounded-lg border border-line">
+              <div className="overflow-auto show-scrollbar max-h-[55vh] rounded-lg border border-line" data-lenis-prevent>
                 <table className="w-full text-[11px]">
                   <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0 z-10 backdrop-blur">
                     <tr>
@@ -420,7 +428,7 @@ export default function DbExplorer() {
                         {(rowsData.columns || []).map(c => {
                           const colName = c.name || c
                           return (
-                            <td key={colName} className="px-2 py-1 align-top max-w-[260px] truncate">
+                            <td key={colName} className="px-2 py-1 align-top max-w-[260px] truncate" title={cellTitle(row[colName])}>
                               {renderCell(row[colName])}
                             </td>
                           )
@@ -478,19 +486,19 @@ export default function DbExplorer() {
                           >
                             <BulbOutlined /> {askLoading ? 'Asking Groq…' : 'Ask Groq'}
                           </Button>
-                          <span className="text-[10px] text-ink-3 font-mono">
+                          <span className="min-w-0 text-[10px] text-ink-3 font-mono [overflow-wrap:anywhere]">
                             {selected ? `asks about ${selected} only` : 'pick a table first'} · gpt-oss-120b · read-only SELECT
                           </span>
                         </div>
 
                         {askError && (
                           <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs space-y-1">
-                            <div className="font-mono">{askError.message}</div>
-                            {askError.data?.explanation && <div>{askError.data.explanation}</div>}
+                            <div className="font-mono [overflow-wrap:anywhere]">{askError.message}</div>
+                            {askError.data?.explanation && <div className="[overflow-wrap:anywhere]">{askError.data.explanation}</div>}
                             {askError.data?.generatedSql && (
                               <>
                                 <div className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mt-1">Generated SQL (not executed):</div>
-                                <pre className="font-mono text-[11px] whitespace-pre-wrap bg-surface-elevated p-2 rounded">{askError.data.generatedSql}</pre>
+                                <pre className="font-mono text-[11px] whitespace-pre-wrap [overflow-wrap:anywhere] bg-surface-elevated p-2 rounded">{askError.data.generatedSql}</pre>
                                 <Button
                                   variant="ghost"
                                   size="small"
@@ -507,10 +515,10 @@ export default function DbExplorer() {
                           <div ref={askResultRef} className="space-y-2">
                             <div className="rounded-lg border border-line bg-ink-1/[0.05] p-2">
                               <div className="text-[10px] uppercase tracking-wider text-ink-2 mb-1">Generated SQL</div>
-                              <pre className="font-mono text-[11px] whitespace-pre-wrap text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{askResult.generatedSql}</pre>
+                              <pre className="font-mono text-[11px] whitespace-pre-wrap [overflow-wrap:anywhere] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{askResult.generatedSql}</pre>
                             </div>
                             {askResult.explanation && (
-                              <div className="rounded-lg border border-line bg-ink-1/[0.05] p-2 text-xs text-ink-2">
+                              <div className="rounded-lg border border-line bg-ink-1/[0.05] p-2 text-xs text-ink-2 [overflow-wrap:anywhere]">
                                 <BulbOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mr-1" />
                                 {askResult.explanation}
                               </div>
@@ -542,14 +550,14 @@ export default function DbExplorer() {
                           >
                             <ThunderboltOutlined /> {sqlLoading ? 'Running…' : 'Run SQL'}
                           </Button>
-                          <span className="text-[10px] text-ink-3 font-mono">
+                          <span className="min-w-0 text-[10px] text-ink-3 font-mono">
                             SELECT only · auto-LIMIT 200 · prefix `-- chart:bar xKey=… yKeys=…` to render
                           </span>
                         </div>
 
                         {sqlError && (
                           <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs space-y-1">
-                            <div className="font-mono">{sqlError.message}</div>
+                            <div className="font-mono [overflow-wrap:anywhere]">{sqlError.message}</div>
                           </div>
                         )}
 
@@ -606,7 +614,7 @@ function ResultViewer({ result, chart }) {
 
   return (
     <div className="rounded-lg border border-line bg-ink-1/[0.05]">
-      <div className="px-2 py-1.5 border-b border-line flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-2 font-mono">
+      <div className="px-2 py-1.5 border-b border-line flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-wider text-ink-2 font-mono">
         <span>{result.rowCount} rows</span>
         {typeof result.durationMs === 'number' && <span>· {result.durationMs} ms</span>}
         {cols.length > 0 && <span>· {cols.length} cols</span>}
@@ -639,7 +647,7 @@ function ResultTable({ rows, cols }) {
     return <div className="px-2 py-3 text-xs text-ink-3">Empty result.</div>
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto show-scrollbar">
       <table className="w-full text-[11px]">
         <thead className="bg-ink-1/[0.03] border-b border-line">
           <tr>
@@ -652,7 +660,7 @@ function ResultTable({ rows, cols }) {
           {rows.map((row, i) => (
             <tr key={i} className="border-b border-ink-1/[0.04] last:border-0 hover:bg-ink-1/[0.02]">
               {cols.map(c => (
-                <td key={c} className="px-2 py-1 align-top max-w-[260px] truncate">
+                <td key={c} className="px-2 py-1 align-top max-w-[260px] truncate" title={cellTitle(row[c])}>
                   {renderCell(row[c])}
                 </td>
               ))}
