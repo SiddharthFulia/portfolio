@@ -27,10 +27,10 @@ export default function WikidataViz({ data }) {
       {results.length > 1 && (
         <div className='space-y-1 mt-2'>
           {results.slice(1, 6).map((r) => (
-            <div key={r.id} className='flex items-baseline gap-2 text-xs'>
-              <span className='font-mono tone-ai w-16 shrink-0'>{r.id}</span>
-              <span className='text-ink-1 truncate'>{r.label}</span>
-              <span className='text-ink-3 truncate hidden sm:inline'>{r.description}</span>
+            <div key={r.id} className='flex flex-wrap items-baseline gap-x-2 text-xs'>
+              <span className='font-mono tone-ai min-w-16 shrink-0'>{r.id}</span>
+              <span className='text-ink-1 min-w-0 flex-1 break-words'>{r.label}</span>
+              <span className='w-full pl-[4.5rem] text-ink-3 break-words'>{r.description}</span>
             </div>
           ))}
         </div>
