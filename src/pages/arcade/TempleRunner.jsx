@@ -350,7 +350,7 @@ export default function TempleRunner() {
         s.gemCount += 1
         s.monkeyProx -= 0.1
         setGems(s.gemCount)
-        s.floaters.push({ x: laneX(g.lane), y: LOGICAL_H * 0.5, t: 0, text: '💎 +25' })
+        s.floaters.push({ x: laneX(g.lane), y: LOGICAL_H * 0.5, t: 0, text: 'Gem +25' })
         s.distance += 25   // bonus metres
         sfx.win()
       }
@@ -396,7 +396,7 @@ export default function TempleRunner() {
     const level = levelAt(s.distance)
     if (level > s.level) {
       s.level = level
-      s.floaters.push({ x: LOGICAL_W / 2, y: 170, t: 0, text: `LEVEL ${level}` })
+      s.floaters.push({ x: LOGICAL_W / 2, y: 170, t: 0, text: `Level ${level}` })
       sfx.win()
     }
 
@@ -511,7 +511,7 @@ export default function TempleRunner() {
               <div key={mi.id}
                    className={`px-3 py-2 rounded-lg border ${mi.done ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-line bg-white/5 text-ink-1/70'}`}>
                 <div className="flex items-center justify-between">
-                  <span>{mi.done ? '✓' : '·'} {mi.label}</span>
+                  <span className="inline-flex items-center gap-1.5">{mi.done ? <Check size={14} role="img" aria-label="Done" /> : <Circle size={14} aria-hidden="true" />}{mi.label}</span>
                   <span className="text-ink-1/50 tabular-nums">
                     {Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}
                   </span>
