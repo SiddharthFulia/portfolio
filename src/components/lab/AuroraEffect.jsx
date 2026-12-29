@@ -193,7 +193,7 @@ const AuroraEffect = () => {
       style={{
         position: 'relative',
         width: '100%',
-        height: '400px',
+        height: 'min(62svh, 560px)',
         background: 'radial-gradient(ellipse at 50% 0%, #0c1222 0%, #030712 60%, #010409 100%)',
         overflow: 'hidden',
         borderRadius: '12px',

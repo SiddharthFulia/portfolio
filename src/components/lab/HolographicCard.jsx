@@ -97,8 +97,8 @@ const HolographicCard = () => {
   `
 
   const cardStyle = {
-    width: 300,
-    height: 420,
+    width: 'min(330px, 100%)',
+    height: 486,
     borderRadius: 18,
     position: 'relative',
     transformStyle: 'preserve-3d',
@@ -172,7 +172,7 @@ const HolographicCard = () => {
   }
 
   return (
-    <div className="w-full h-full py-12 flex items-center justify-center bg-bg select-none overflow-hidden">
+    <div className="w-full min-h-[min(62svh,560px)] rounded-2xl px-2 py-10 flex items-center justify-center bg-bg select-none overflow-hidden">
       <style>{keyframesStyle}</style>
 
       <div
@@ -202,16 +202,16 @@ const HolographicCard = () => {
           {/* Top badge row */}
           <div className="flex items-center justify-between mb-3">
             <span
-              className="text-[10px] font-bold tracking-[0.3em] uppercase"
-              style={{ color: 'rgba(200,180,255,0.7)' }}
+              className="text-sm font-semibold"
+              style={{ color: 'rgba(216,200,255,0.95)' }}
             >
               Legendary
             </span>
             <span
-              className="text-[10px] font-mono"
-              style={{ color: 'rgba(255,200,100,0.6)' }}
+              className="text-sm font-semibold tabular-nums"
+              style={{ color: 'rgba(255,205,120,0.95)' }}
             >
-              #001 / 001
+              1 of 1
             </span>
           </div>
 
@@ -256,7 +256,7 @@ const HolographicCard = () => {
           {/* Name & title */}
           <div className="text-center mb-4">
             <h2
-              className="text-lg font-bold tracking-wide"
+              className="text-2xl font-bold"
               style={{
                 background: 'linear-gradient(90deg, #fff, #e0d0ff, #fff)',
                 WebkitBackgroundClip: 'text',
@@ -267,8 +267,8 @@ const HolographicCard = () => {
               Siddharth Fulia
             </h2>
             <p
-              className="text-xs tracking-[0.15em] mt-1 font-medium"
-              style={{ color: 'rgba(0,212,255,0.7)' }}
+              className="mt-1 text-[15px] font-medium"
+              style={{ color: 'rgba(90,225,255,0.95)' }}
             >
               Full Stack Engineer
             </p>
@@ -290,15 +290,15 @@ const HolographicCard = () => {
               <div key={stat.label}>
                 <div className="flex justify-between mb-[3px]">
                   <span
-                    className="text-[10px] font-semibold tracking-wider"
-                    style={{ color: 'rgba(220,210,255,0.8)' }}
+                    className="text-sm font-medium"
+                    style={{ color: 'rgba(232,226,255,0.95)' }}
                   >
                     {stat.label}
                   </span>
                   <span
-                    className="text-[10px] font-mono font-bold"
+                    className="text-sm font-semibold tabular-nums"
                     style={{
-                      background: 'linear-gradient(90deg, #ff0080, #00d4ff)',
+                      background: 'linear-gradient(90deg, #ff6bb5, #5ee1ff)',
                       WebkitBackgroundClip: 'text',
                       WebkitTextFillColor: 'transparent',
                     }}
@@ -341,10 +341,10 @@ const HolographicCard = () => {
               {['React', 'Node', '3D'].map((tag) => (
                 <span
                   key={tag}
-                  className="text-[9px] font-bold px-[6px] py-[2px] rounded-full tracking-wider uppercase"
+                  className="text-[13px] font-semibold px-2.5 py-0.5 rounded-full"
                   style={{
                     background: 'rgba(120,80,255,0.15)',
-                    color: 'rgba(180,160,255,0.8)',
+                    color: 'rgba(214,202,255,0.95)',
                     border: '1px solid rgba(120,80,255,0.2)',
                   }}
                 >
@@ -353,10 +353,10 @@ const HolographicCard = () => {
               ))}
             </div>
             <div
-              className="text-[9px] font-mono"
-              style={{ color: 'rgba(255,255,255,0.25)' }}
+              className="text-sm tabular-nums"
+              style={{ color: 'rgba(255,255,255,0.7)' }}
             >
-              2026 ED.
+              2026
             </div>
           </div>
         </div>

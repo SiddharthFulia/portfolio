@@ -82,7 +82,7 @@ const TechCard = ({ name, color, onHover, onLeave }) => {
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
-          padding: '10px 24px',
+          padding: '16px 34px',
           borderRadius: '9999px',
           background: 'rgba(15, 15, 25, 0.75)',
           backdropFilter: 'blur(16px)',
@@ -98,8 +98,8 @@ const TechCard = ({ name, color, onHover, onLeave }) => {
         {/* Colored dot indicator */}
         <div
           style={{
-            width: '8px',
-            height: '8px',
+            width: '11px',
+            height: '11px',
             borderRadius: '50%',
             background: color,
             boxShadow: hovered ? `0 0 8px ${color}` : 'none',
@@ -109,12 +109,11 @@ const TechCard = ({ name, color, onHover, onLeave }) => {
 
         <span
           style={{
-            fontSize: '14px',
+            fontSize: 'clamp(17px, 1.8vw, 24px)',
             fontWeight: 600,
             letterSpacing: '0.02em',
             color: hovered ? color : 'rgba(255, 255, 255, 0.85)',
             transition: 'color 0.3s ease',
-            fontFamily: "'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif",
           }}
         >
           {name}
@@ -170,12 +169,12 @@ const InfiniteMarquee = () => {
       style={{
         width: '100%',
         height: '100%',
-        minHeight: '280px',
+        minHeight: 'min(56svh, 440px)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
         alignItems: 'center',
-        gap: '20px',
+        gap: '28px',
         background: 'radial-gradient(ellipse at 50% 50%, rgba(99, 102, 241, 0.06) 0%, #030712 70%)',
         padding: '40px 0',
         position: 'relative',
@@ -198,23 +197,6 @@ const InfiniteMarquee = () => {
           pointerEvents: 'none',
         }}
       />
-
-      {/* Title */}
-      <div style={{ textAlign: 'center', marginBottom: '8px', position: 'relative', zIndex: 2 }}>
-        <h3
-          style={{
-            fontSize: '12px',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            letterSpacing: '0.15em',
-            color: 'rgba(165, 180, 252, 0.6)',
-            fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-            margin: 0,
-          }}
-        >
-          Tech Stack
-        </h3>
-      </div>
 
       {/* Row 1: scrolls left */}
       <MarqueeRow items={row1} direction="left" speed={30} />

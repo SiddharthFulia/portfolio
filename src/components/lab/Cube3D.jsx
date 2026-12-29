@@ -182,6 +182,9 @@ const styles = {
   scene: {
     width: 200,
     height: 200,
+    // Bigger where there is room; 1.12 still fits a phone while it turns
+    transform: `scale(${window.innerWidth < 640 ? 1.12 : 1.5})`,
+    margin: window.innerWidth < 640 ? 24 : 60,
     perspective: 800,
     perspectiveOrigin: '50% 50%',
     cursor: 'grab',

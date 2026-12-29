@@ -1,268 +1,125 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+// A button that leans towards the pointer, in a field of needles that point at it.
+// The one animation frame loop runs only while something still moves.
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../ui'
+import { still } from '../redesign/motion'
 
-const MAGNETIC_RADIUS = 120
-const MAGNETIC_STRENGTH = 0.35
-const RETURN_SPEED = 0.12
+const REACH = 190      // px around the button where it starts to lean
+const PULL = 0.35
+const GRID = 34        // px between needles
+const REST = -0.7      // the angle of a needle nothing pulls at
+const WAVE = 900       // ms a click travels through the field
 
 const MagneticButton = () => {
-  const btnRef = useRef()
-  const wrapRef = useRef()
-  const state = useRef({ x: 0, y: 0, targetX: 0, targetY: 0, raf: null, hovering: false })
-  const [ripples, setRipples] = useState([])
-  const [hover, setHover] = useState(false)
-  const [gradAngle, setGradAngle] = useState(0)
+  const stage = useRef(null)
+  const canvas = useRef(null)
+  const button = useRef(null)
+  const wave = useRef(() => {})
+  const [near, setNear] = useState(false)
 
-  // Rotating gradient border animation
   useEffect(() => {
-    let raf
-    let angle = 0
-    const spin = () => {
-      angle = (angle + 0.8) % 360
-      setGradAngle(angle)
-      raf = requestAnimationFrame(spin)
-    }
-    raf = requestAnimationFrame(spin)
-    return () => cancelAnimationFrame(raf)
-  }, [])
+    const el = stage.current
+    const ctx = canvas.current.getContext('2d')
+    const calm = still()
+    const m = { x: 0, y: 0, tx: 0, ty: 0, power: 0, goal: 0 } // where the field points
+    const lean = { x: 0, y: 0, tx: 0, ty: 0 }
+    let w = 0, h = 0, frame = 0, start = 0, clicked = -1, touring = !calm, close = false
 
-  // Magnetic follow + smooth return
-  useEffect(() => {
-    const wrap = wrapRef.current
-    const btn = btnRef.current
-    if (!wrap || !btn) return
-    const s = state.current
-
-    const animate = () => {
-      s.x += (s.targetX - s.x) * RETURN_SPEED
-      s.y += (s.targetY - s.y) * RETURN_SPEED
-      if (Math.abs(s.x) > 0.1 || Math.abs(s.y) > 0.1 || Math.abs(s.targetX) > 0.1) {
-        btn.style.transform = `translate(${s.x}px, ${s.y}px) scale(${s.hovering ? 1.05 : 1})`
-      } else {
-        btn.style.transform = `translate(0px, 0px) scale(1)`
+    const draw = (ring) => {
+      ctx.clearRect(0, 0, w, h)
+      ctx.lineCap = 'round'
+      for (let y = (h % GRID) / 2 + GRID / 2; y < h; y += GRID) {
+        for (let x = (w % GRID) / 2 + GRID / 2; x < w; x += GRID) {
+          const dx = m.x - x, dy = m.y - y, d = Math.hypot(dx, dy) || 1
+          const s = m.power / (1 + (d / 260) ** 2)
+          let glow = m.power * Math.exp(-((d / 170) ** 2))
+          if (ring >= 0) glow = Math.min(1, glow + (1 - ring) * Math.exp(-(((Math.hypot(x - w / 2, y - h / 2) - ring * w * 0.6) / 46) ** 2)))
+          const a = Math.atan2(Math.sin(REST) * (1 - s) + (dy / d) * s, Math.cos(REST) * (1 - s) + (dx / d) * s)
+          const len = 6 + 7 * glow
+          ctx.strokeStyle = `rgba(${Math.round(120 + 131 * glow)}, ${Math.round(126 + 40 * glow)}, ${Math.round(150 - 80 * glow)}, ${0.34 + 0.66 * glow})`
+          ctx.lineWidth = 2 + 1.4 * glow
+          ctx.beginPath()
+          ctx.moveTo(x - Math.cos(a) * len, y - Math.sin(a) * len)
+          ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len)
+          ctx.stroke()
+        }
       }
-      s.raf = requestAnimationFrame(animate)
     }
-    s.raf = requestAnimationFrame(animate)
+
+    const tick = (now) => {
+      frame = 0
+      // As you arrive the magnet circles the button once, so you see what it does.
+      if (touring) {
+        start ||= now
+        const t = (now - start) / 2600
+        if (t < 1) aim(w / 2 + Math.cos(t * 6.6 - 2.4) * Math.min(150, w * 0.32), h / 2 + Math.sin(t * 6.6 - 2.4) * 110)
+        else { touring = false; letGo() }
+      }
+      const ease = calm ? 1 : 0.14
+      m.x += (m.tx - m.x) * ease; m.y += (m.ty - m.y) * ease; m.power += (m.goal - m.power) * ease
+      lean.x += (lean.tx - lean.x) * ease; lean.y += (lean.ty - lean.y) * ease
+      const ring = clicked < 0 ? -1 : (now - clicked) / WAVE
+      if (ring > 1) clicked = -1
+      draw(ring > 1 ? -1 : ring)
+      button.current.style.transform = `translate(${lean.x.toFixed(2)}px, ${lean.y.toFixed(2)}px) scale(${close ? 1.06 : 1})`
+      const left = Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) + Math.abs(lean.tx - lean.x) + Math.abs(lean.ty - lean.y) + Math.abs(m.goal - m.power) * 50
+      if (touring || clicked >= 0 || left > 0.3) wake()
+    }
+    const wake = () => { frame ||= requestAnimationFrame(tick) }
+
+    const aim = (x, y) => {
+      if (m.goal === 0 && m.power < 0.02) { m.x = x; m.y = y }
+      m.tx = x; m.ty = y; m.goal = 1
+      const dx = x - w / 2, dy = y - h / 2, d = Math.hypot(dx, dy)
+      close = d < REACH
+      const pull = close && !calm ? (1 - d / REACH) * PULL + 0.12 : 0
+      lean.tx = dx * pull; lean.ty = dy * pull
+      setNear(close)
+    }
+    const letGo = () => { m.goal = 0; lean.tx = lean.ty = 0; close = false; setNear(false); wake() }
 
     const onMove = (e) => {
-      const rect = wrap.getBoundingClientRect()
-      const cx = rect.left + rect.width / 2
-      const cy = rect.top + rect.height / 2
-      const dx = e.clientX - cx
-      const dy = e.clientY - cy
-      const dist = Math.sqrt(dx * dx + dy * dy)
-
-      if (dist < MAGNETIC_RADIUS) {
-        s.hovering = true
-        setHover(true)
-        const pull = (1 - dist / MAGNETIC_RADIUS) * MAGNETIC_STRENGTH
-        s.targetX = dx * pull
-        s.targetY = dy * pull
-      } else {
-        s.hovering = false
-        setHover(false)
-        s.targetX = 0
-        s.targetY = 0
-      }
+      touring = false
+      const r = el.getBoundingClientRect()
+      aim(e.clientX - r.left, e.clientY - r.top)
+      wake()
     }
+    wave.current = () => { if (!calm) { clicked = performance.now(); wake() } }
 
-    const onLeave = () => {
-      s.hovering = false
-      setHover(false)
-      s.targetX = 0
-      s.targetY = 0
-    }
-
-    document.addEventListener('mousemove', onMove)
-    wrap.addEventListener('mouseleave', onLeave)
-
+    const size = new ResizeObserver(() => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      w = el.clientWidth; h = el.clientHeight
+      canvas.current.width = w * dpr; canvas.current.height = h * dpr
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      draw(-1)
+      wake()
+    })
+    size.observe(el)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerdown', onMove)
+    el.addEventListener('pointerleave', letGo)
     return () => {
-      cancelAnimationFrame(s.raf)
-      document.removeEventListener('mousemove', onMove)
-      wrap.removeEventListener('mouseleave', onLeave)
+      cancelAnimationFrame(frame)
+      size.disconnect()
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerdown', onMove)
+      el.removeEventListener('pointerleave', letGo)
     }
   }, [])
-
-  const handleClick = useCallback((e) => {
-    const rect = btnRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-    const id = Date.now()
-    setRipples(prev => [...prev, { id, x, y }])
-    setTimeout(() => setRipples(prev => prev.filter(r => r.id !== id)), 700)
-  }, [])
-
-  const borderGrad = `conic-gradient(from ${gradAngle}deg, #0ff, #ff32a0, #a855f7, #0ff)`
 
   return (
-    <div
-      style={{
-        width: '100%',
-        minHeight: 'min(62svh, 560px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        position: 'relative',
-      }}
-    >
-      {/* Interaction area (larger than button for magnetic effect) */}
-      <div
-        ref={wrapRef}
-        style={{
-          width: MAGNETIC_RADIUS * 2 + 120,
-          height: MAGNETIC_RADIUS * 2 + 60,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          position: 'relative',
-        }}
-      >
-        {/* Glow aura behind button */}
-        <div style={{
-          position: 'absolute',
-          width: 200,
-          height: 70,
-          borderRadius: 40,
-          background: hover
-            ? 'radial-gradient(ellipse, rgba(0,255,255,0.25) 0%, rgba(168,85,247,0.15) 40%, transparent 70%)'
-            : 'radial-gradient(ellipse, rgba(0,255,255,0.06) 0%, transparent 60%)',
-          filter: hover ? 'blur(20px)' : 'blur(12px)',
-          transition: 'background 0.4s ease, filter 0.4s ease, transform 0.4s ease',
-          pointerEvents: 'none',
-          zIndex: 0,
-          transform: `translate(${state.current.x * 0.5}px, ${state.current.y * 0.5}px)`,
-        }} />
-
-        {/* Gradient border wrapper */}
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            borderRadius: 50,
-            padding: hover ? 2 : 1,
-            background: hover ? borderGrad : 'rgba(255,255,255,0.15)',
-            transition: hover ? 'none' : 'background 0.4s, padding 0.3s',
-          }}
-        >
-          {/* The actual button */}
-          <Button
-            variant='bare'
-            ref={btnRef}
-            onClick={handleClick}
-            style={{
-              position: 'relative',
-              overflow: 'hidden',
-              border: 'none',
-              borderRadius: 48,
-              padding: '16px 44px',
-              fontSize: '1.1rem',
-              fontWeight: 600,
-              letterSpacing: 1.5,
-              color: '#fff',
-              background: 'linear-gradient(135deg, rgba(10,10,20,0.95), rgba(20,15,40,0.95))',
-              cursor: 'pointer',
-              willChange: 'transform',
-              transition: 'box-shadow 0.3s ease',
-              boxShadow: hover
-                ? '0 0 30px rgba(0,255,255,0.15), 0 0 60px rgba(168,85,247,0.1), inset 0 1px 0 rgba(255,255,255,0.1)'
-                : '0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05)',
-              fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-              textTransform: 'uppercase',
-            }}
-          >
-            {/* Button text */}
-            <span style={{
-              position: 'relative',
-              zIndex: 2,
-              color: hover ? '#0ff' : '#fff',
-              transition: 'color 0.3s',
-              textShadow: hover ? '0 0 20px rgba(0,255,255,0.5)' : 'none',
-            }}>
-              Get in Touch
-            </span>
-
-            {/* Inner hover shine */}
-            <div style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              borderRadius: 48,
-              opacity: hover ? 1 : 0,
-              background: 'linear-gradient(105deg, transparent 40%, rgba(0,255,255,0.04) 45%, rgba(168,85,247,0.04) 55%, transparent 60%)',
-              transition: 'opacity 0.4s',
-              pointerEvents: 'none',
-              zIndex: 1,
-            }} />
-
-            {/* Ripples */}
-            {ripples.map(r => (
-              <span
-                key={r.id}
-                style={{
-                  position: 'absolute',
-                  left: r.x,
-                  top: r.y,
-                  width: 0,
-                  height: 0,
-                  borderRadius: '50%',
-                  background: 'radial-gradient(circle, rgba(0,255,255,0.4), rgba(168,85,247,0.2), transparent)',
-                  transform: 'translate(-50%, -50%)',
-                  animation: 'magneticRipple 0.7s ease-out forwards',
-                  pointerEvents: 'none',
-                  zIndex: 3,
-                }}
-              />
-            ))}
-          </Button>
-        </div>
-
-        {/* Floating particles around button when hovered */}
-        {hover && (
-          <>
-            {[0, 1, 2, 3, 4, 5].map(i => (
-              <div key={i} style={{
-                position: 'absolute',
-                width: 3,
-                height: 3,
-                borderRadius: '50%',
-                background: i % 2 === 0 ? '#0ff' : '#ff32a0',
-                opacity: 0.6,
-                animation: `magneticParticle${i % 3} ${1.5 + i * 0.3}s ease-in-out infinite`,
-                pointerEvents: 'none',
-                zIndex: 0,
-              }} />
-            ))}
-          </>
-        )}
+    <div ref={stage} className='relative grid h-[min(62svh,560px)] min-h-[320px] place-items-center overflow-hidden rounded-2xl bg-bg'>
+      <canvas ref={canvas} aria-hidden className='absolute inset-0 h-full w-full' />
+      <div ref={button} className='relative overflow-hidden rounded-full p-[3px] shadow-[0_18px_50px_-12px_rgba(0,0,0,0.9)]'>
+        <i
+          aria-hidden
+          className={`absolute left-1/2 top-1/2 -ml-[200px] -mt-[200px] h-[400px] w-[400px] animate-[spin_3s_linear_infinite] transition-opacity duration-300 motion-reduce:animate-none ${near ? 'opacity-100' : 'opacity-60 [animation-play-state:paused]'}`}
+          style={{ background: 'conic-gradient(#fbbf24, #f43f5e, #d946ef, #22d3ee, #fbbf24)' }}
+        />
+        <Button variant='bare' onClick={() => wave.current()} className='relative min-h-[72px] rounded-full bg-[#0d0d13] px-12 text-2xl font-semibold text-white transition-colors active:bg-[#1c1c27] sm:min-h-[88px] sm:px-16 sm:text-3xl'>
+          Come closer
+        </Button>
       </div>
-
-      <style>{`
-        @keyframes magneticRipple {
-          0% { width: 0; height: 0; opacity: 0.6; }
-          100% { width: 300px; height: 300px; opacity: 0; }
-        }
-
-        @keyframes magneticTextShimmer {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-
-        @keyframes magneticParticle0 {
-          0%, 100% { transform: translate(-60px, -30px) scale(1); opacity: 0; }
-          50% { transform: translate(-40px, -20px) scale(1.5); opacity: 0.7; }
-        }
-        @keyframes magneticParticle1 {
-          0%, 100% { transform: translate(60px, -25px) scale(1); opacity: 0; }
-          50% { transform: translate(45px, -15px) scale(1.8); opacity: 0.6; }
-        }
-        @keyframes magneticParticle2 {
-          0%, 100% { transform: translate(0px, 40px) scale(1); opacity: 0; }
-          50% { transform: translate(10px, 25px) scale(1.4); opacity: 0.5; }
-        }
-      `}</style>
     </div>
   )
 }
