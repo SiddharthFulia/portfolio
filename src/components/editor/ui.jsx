@@ -6,13 +6,13 @@ import { RotateCcw, X } from 'lucide-react';
 import { Button, Slider } from '../ui';
 import { clamp, round } from '../../lib/editor/doc';
 
-/** Icon-only button. `label` is its name and tooltip, `keys` the shortcut shown with it. */
-export const IconBtn = forwardRef(function IconBtn({ label, icon: Icon, size = 17, keys, className = '', on, tip = true, placement, ...rest }, ref) {
+/** Icon-only button. `label` is its name and tooltip, `keys` the shortcut shown with it. `quiet` keeps the tooltip shut. */
+export const IconBtn = forwardRef(function IconBtn({ label, icon: Icon, size = 17, keys, className = '', on, tip = true, quiet, placement, ...rest }, ref) {
   const button = (
     <Button ref={ref} variant="subtle" aria-label={label} aria-pressed={on} aria-keyshortcuts={keys} icon={<Icon size={size} strokeWidth={1.75} aria-hidden="true" />} className={`ed-icon ${className}`} {...rest} />
   );
   if (!tip) return button;
-  return <Tooltip title={<Hint label={label} keys={keys} />} mouseEnterDelay={0.45} mouseLeaveDelay={0} placement={placement} trigger={['hover']} destroyOnHidden>{button}</Tooltip>;
+  return <Tooltip title={<Hint label={label} keys={keys} />} mouseEnterDelay={0.45} mouseLeaveDelay={0} placement={placement} trigger={['hover']} destroyOnHidden {...(quiet ? { open: false } : {})}>{button}</Tooltip>;
 });
 
 export const Hint = ({ label, keys }) => <span className="ed-hint">{label}{keys && <Keys of={keys} />}</span>;
@@ -252,7 +252,7 @@ export function MenuBtn({ label, icon, items, className, ...rest }) {
   const [anchor, setAnchor] = useState(null);
   return (
     <>
-      <IconBtn label={label} icon={icon} className={className} aria-haspopup="menu" aria-expanded={!!anchor} tip={!anchor} {...rest}
+      <IconBtn label={label} icon={icon} className={className} aria-haspopup="menu" aria-expanded={!!anchor} quiet={!!anchor} {...rest}
         onClick={(e) => { e.stopPropagation(); const el = e.currentTarget; setAnchor(anchor ? null : el); }} />
       {anchor && <MenuList anchor={anchor} label={label} items={typeof items === 'function' ? items() : items} onClose={() => setAnchor(null)} />}
     </>
