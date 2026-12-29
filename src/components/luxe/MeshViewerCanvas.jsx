@@ -2,7 +2,9 @@
 //
 // Responsibilities:
 //   - Load the GLB at `url` via drei's useGLTF.
-//   - Auto-center + auto-scale to a unit cube so framing always works.
+//   - Stand it upright (`maker` says which generator wrote it), and set the
+//     camera so it fills the stage whatever its shape (meshFrame.js).
+//   - A lit studio around it by default, light or dark with the site.
 //   - Apply a chosen *material mode* (original | matte | metal | glass |
 //     toon | wireframe | normals | x-ray) by walking the scene graph and
 //     swapping each mesh's material non-destructively.
@@ -22,11 +24,12 @@
 // press. The ref pattern lets parents fire one-shot actions cheaply.
 
 import {
-  Component, Suspense, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState,
+  Component, Suspense, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
 } from 'react'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { useGLTF, OrbitControls, Environment, Grid, ContactShadows } from '@react-three/drei'
 import useSeen from '../../hooks/useSeen'
+import { useSiteTheme } from '../redesign/theme'
 import GestureHint from '../ui/GestureHint'
 import { orbitNudge } from '../ui/hintMoves'
 import * as THREE from 'three'
@@ -36,6 +39,8 @@ import { PLYExporter } from 'three/examples/jsm/exporters/PLYExporter.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import { clone as cloneWithBones } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import Born from './Born'
+import { LAMPS, LENS, fit, from, giveSurface, softBox, stand, standUp } from './meshFrame'
+import { STUDIO, paintStudio } from './studioBackdrop'
 import { SimplifyModifier } from 'three/examples/jsm/modifiers/SimplifyModifier.js'
 
 // ── public option lists (also imported by the parent panel) ──────────
@@ -52,6 +57,7 @@ export const MATERIAL_MODES = [
 ]
 
 export const ENV_PRESETS = [
+  { id: 'softbox',   label: 'Soft box'  }, // the only one that is not fetched from the net
   { id: 'none',      label: 'None'      },
   { id: 'city',      label: 'City'      },
   { id: 'studio',    label: 'Studio'    },
@@ -66,6 +72,7 @@ export const ENV_PRESETS = [
 ]
 
 export const BACKGROUND_PRESETS = [
+  { id: 'studio',   label: 'Studio',   value: STUDIO },
   { id: 'void',     label: 'Void',     value: '#06060a' },
   { id: 'ink',      label: 'Ink',      value: '#0a0a0e' },
   { id: 'graphite', label: 'Graphite', value: '#1f2937' },
@@ -75,16 +82,14 @@ export const BACKGROUND_PRESETS = [
   { id: 'ocean',    label: 'Ocean',    value: '#0c1b2e' },
 ]
 
+// Where each one looks from; how far away follows from the model (fit).
 export const CAMERA_VIEWS = [
-  { id: 'iso',   label: 'Iso',   pos: [2.2, 1.8, 2.2] },
-  { id: 'front', label: 'Front', pos: [0, 0, 3] },
-  { id: 'back',  label: 'Back',  pos: [0, 0, -3] },
-  { id: 'top',   label: 'Top',   pos: [0, 3, 0.001] },
-  { id: 'side',  label: 'Side',  pos: [3, 0, 0] },
+  { id: 'iso',   label: 'Iso',   way: from(45, 30) },
+  { id: 'front', label: 'Front', way: from(0, 0) },
+  { id: 'back',  label: 'Back',  way: from(180, 0) },
+  { id: 'top',   label: 'Top',   way: from(0, 89.9) },
+  { id: 'side',  label: 'Side',  way: from(90, 0) },
 ]
-// Where it starts and where "back to the middle" goes: a little from the side,
-// so the first look already shows the depth.
-const START = [1.62, 0.8, 1.9]
 
 // ── material factories ───────────────────────────────────────────────
 function makeMaterial(mode) {
@@ -177,21 +182,12 @@ function settle(root) {
   return root
 }
 
-function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShading, onLoaded }) {
+function GltfModel({ url, maker, materialMode, decimation, wireframeOverlay, smoothShading, onLoaded }) {
   const { scene } = useGLTF(resolveGlbUrl(url))
 
   // Clone-once. Re-clone whenever url changes (parent re-keys Suspense).
-  const cloned = useMemo(() => settle(cloneWithBones(scene)), [scene])
-
-  // Auto-center + scale to unit cube.
-  const framing = useMemo(() => {
-    cloned.updateMatrixWorld(true)
-    const box = new THREE.Box3().setFromObject(cloned)
-    const size = new THREE.Vector3(); box.getSize(size)
-    const c    = new THREE.Vector3(); box.getCenter(c)
-    const maxDim = Math.max(size.x, size.y, size.z) || 1
-    return { center: c, scale: 1.4 / maxDim }
-  }, [cloned])
+  const stood = useMemo(() => stand(giveSurface(settle(cloneWithBones(scene))), standUp(maker)), [scene, maker])
+  const cloned = stood.root
 
   // Walk meshes, stash original material, apply chosen mode + optional ops.
   // The wireframe-overlay creates a second wireframe LineSegments child so
@@ -260,22 +256,96 @@ function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShad
       else if (posAttr) t += posAttr.count / 3
     })
 
-    onLoaded?.({ vertices: v, triangles: Math.round(t), meshes: m, root: cloned })
-  }, [cloned, materialMode, decimation, wireframeOverlay, smoothShading, onLoaded])
+    onLoaded?.({ vertices: v, triangles: Math.round(t), meshes: m, stood })
+  }, [stood, cloned, materialMode, decimation, wireframeOverlay, smoothShading, onLoaded])
 
+  return <Born how="ground" floor={stood.floor}><primitive object={stood.holder} /></Born>
+}
+
+// ── The camera ───────────────────────────────────────────────────────
+// Sets it when a model arrives, and again when the stage changes its shape:
+// then it keeps looking from where the visitor turned to, at the same zoom.
+function Framing({ stood, controlsRef, aimRef }) {
+  const camera = useThree((s) => s.camera)
+  const invalidate = useThree((s) => s.invalidate)
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height))
+  const last = useRef(null) // { stood, far } it was set for
+  useLayoutEffect(() => {
+    if (!stood) return
+    const aim = (way, zoom = 1) => {
+      const { far, target } = fit(stood.points, way, aspect)
+      last.current = { stood, far }
+      camera.position.copy(way).multiplyScalar(far * zoom).add(target)
+      camera.lookAt(target)
+      const c = controlsRef.current
+      if (c) { c.minDistance = far * 0.35; c.maxDistance = far * 2.4; c.target.copy(target); c.update() }
+      invalidate()
+    }
+    aimRef.current = (way) => aim(way || stood.front)
+    const was = last.current
+    const c = controlsRef.current
+    if (was?.stood !== stood || !c) { aim(stood.front); return }
+    const way = camera.position.clone().sub(c.target)
+    const zoom = way.length() / was.far
+    aim(way.normalize(), zoom)
+  }, [stood, aspect, camera, controlsRef, aimRef, invalidate])
+  return null
+}
+
+// ── The studio ───────────────────────────────────────────────────────
+// Three lamps that go with the camera, so every side is lit when it is looked at.
+function Lamps({ power }) {
+  const rig = useRef(null)
+  useFrame(({ camera }) => { if (rig.current) rig.current.rotation.y = Math.atan2(camera.position.x, camera.position.z) })
   return (
-    <Born how="ground">
-    <group
-      scale={framing.scale}
-      position={[
-        -framing.center.x * framing.scale,
-        -framing.center.y * framing.scale,
-        -framing.center.z * framing.scale,
-      ]}
-    >
-      <primitive object={cloned} />
+    <group ref={rig}>
+      {LAMPS.map((l) => <directionalLight key={l.colour} position={l.at} color={l.colour} intensity={l.power * power} />)}
     </group>
-    </Born>
+  )
+}
+
+function SoftBox() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  useEffect(() => {
+    const light = softBox(gl)
+    const before = scene.environment
+    scene.environment = light.texture
+    return () => { scene.environment = before; light.dispose() }
+  }, [gl, scene])
+  return null
+}
+
+function Backdrop({ colour, theme }) {
+  const scene = useThree((s) => s.scene)
+  useEffect(() => {
+    const picture = colour === STUDIO ? paintStudio(theme) : null
+    scene.background = picture || new THREE.Color(colour)
+    return () => { scene.background = null; picture?.dispose() }
+  }, [scene, colour, theme])
+  return null
+}
+
+// The lamp on the floor. Seen from above only, like the shadow on it.
+const POOL = {
+  vertexShader: 'varying vec2 at; void main() { at = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec2 at; uniform vec3 tint; uniform float power;
+    void main() {
+      float d = length(at);
+      gl_FragColor = vec4(tint, power * pow(max(0.0, 1.0 - d), 1.8));
+      #include <colorspace_fragment>
+    }`,
+}
+function Floor({ y, reach, theme }) {
+  const uniforms = useMemo(() => ({
+    tint: { value: new THREE.Color(theme === 'light' ? '#fffaf4' : '#ffc79a') },
+    power: { value: theme === 'light' ? 0.85 : 0.34 },
+  }), [theme])
+  return (
+    <mesh key={theme} rotation-x={-Math.PI / 2} position={[0, y - 0.004, 0]} renderOrder={-1}>
+      <circleGeometry args={[reach * 3.4 + 0.5, 72]} />
+      <shaderMaterial args={[{ ...POOL, uniforms, transparent: true, depthWrite: false }]} />
+    </mesh>
   )
 }
 
@@ -304,8 +374,9 @@ function AutoRotateBinder({ controlsRef, enabled, speed }) {
     const c = controlsRef.current
     if (!c) return
     c.autoRotate = !!enabled
-    c.autoRotateSpeed = speed * Math.min(dt, 0.05) * 60 // the controls count frames, not time
-    c.update()
+    // The controls count frames, not time, and their own loop updates them. One
+    // turn takes a minute, so what it starts with stays in view for a while.
+    c.autoRotateSpeed = speed * Math.min(dt, 0.05) * 60
   })
   return null
 }
@@ -313,9 +384,10 @@ function AutoRotateBinder({ controlsRef, enabled, speed }) {
 // ── Main export ──────────────────────────────────────────────────────
 const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
   glbUrl,
+  maker             = '',
   materialMode      = 'original',
-  envPreset         = 'city',
-  background        = '#06060a',
+  envPreset         = 'softbox',
+  background        = STUDIO,
   showGrid          = false,
   showShadows       = true,
   autoRotate        = false,
@@ -332,22 +404,25 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
   const bridgeRef   = useRef(null)
   const box         = useRef(null)
   const seen        = useSeen(box)
+  const theme       = useSiteTheme()
+  const aimRef      = useRef(null)
   // For the hint: the canvas a hand drags on, and the camera it swings.
   const [stage] = useState(() => ({ get current() { return bridgeRef.current?.gl.domElement || null } }))
   const [nudge] = useState(() => orbitNudge(() => controlsRef.current))
-  const [modelRoot, setModelRoot] = useState(null)
+  const [stood, setStood] = useState(null) // the model as it stands, see meshFrame.js
+  const modelRoot = stood?.root
   // Which url finished ('ready') or could not be loaded ('failed').
   const [load, setLoad] = useState({ url: '', state: '' })
 
   const handleLoaded = useMemo(() => (info) => {
-    setModelRoot(info.root)
+    setStood(info.stood)
     setLoad({ url: glbUrl, state: 'ready' })
     onStats?.({ vertices: info.vertices, triangles: info.triangles, meshes: info.meshes })
   }, [onStats, glbUrl])
 
   const handleFailed = () => {
     useGLTF.clear(resolveGlbUrl(glbUrl))   // drei caches the failure; allow a retry
-    setModelRoot(null)
+    setStood(null)
     setLoad({ url: glbUrl, state: 'failed' })
     onFail?.(glbUrl)
   }
@@ -362,21 +437,8 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
       b.gl.render(b.scene, b.camera)
       try { return b.gl.domElement.toDataURL('image/png') } catch { return null }
     },
-    resetCamera: () => {
-      const b = bridgeRef.current
-      if (!b) return
-      b.camera.position.set(...START); b.camera.lookAt(0, 0, 0)
-      controlsRef.current?.target?.set(0, 0, 0)
-      controlsRef.current?.update?.()
-    },
-    setCameraView: (view) => {
-      const v = CAMERA_VIEWS.find(c => c.id === view) || CAMERA_VIEWS[0]
-      const b = bridgeRef.current
-      if (!b) return
-      b.camera.position.set(...v.pos); b.camera.lookAt(0, 0, 0)
-      controlsRef.current?.target?.set(0, 0, 0)
-      controlsRef.current?.update?.()
-    },
+    resetCamera: () => aimRef.current?.(),
+    setCameraView: (view) => aimRef.current?.((CAMERA_VIEWS.find(c => c.id === view) || CAMERA_VIEWS[0]).way),
     // exportMesh — saves the mesh in the requested format. `opts`:
     //   - untextured: true  → strip all baked materials and bake a flat
     //                          white-clay material instead. Useful for
@@ -452,22 +514,22 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
     <div ref={box} className="absolute inset-0">
     <Canvas
       frameloop={seen ? 'always' : 'never'}
-      camera={{ position: START, fov: 45 }}
+      camera={{ position: [1.6, 0.6, 3.1], fov: LENS }}
       dpr={[1, 2]}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
       className={className}
     >
       <Suspense fallback={null}>
-        <color attach="background" args={[background]} />
-        <ambientLight intensity={0.55 * lightIntensity} />
-        <directionalLight position={[4, 6, 5]} intensity={1.2 * lightIntensity} color="#fde68a" />
-        <directionalLight position={[-4, -2, -3]} intensity={0.7 * lightIntensity} color="#a78bfa" />
+        <Backdrop colour={background} theme={theme} />
+        <ambientLight intensity={0.3 * lightIntensity} />
+        <Lamps power={lightIntensity} />
 
         {glbUrl && (
           <SceneBoundary key={glbUrl} onError={handleFailed}>
             <Suspense fallback={null}>
               <GltfModel
                 url={glbUrl}
+                maker={maker}
                 materialMode={materialMode}
                 decimation={decimation}
                 wireframeOverlay={wireframeOverlay}
@@ -478,14 +540,16 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
           </SceneBoundary>
         )}
 
-        {showShadows && glbUrl && (
+        {background === STUDIO && stood && <Floor y={stood.floor} reach={stood.reach} theme={theme} />}
+        {showShadows && glbUrl && stood && (
           <ContactShadows
-            position={[0, -0.7, 0]} opacity={0.5} scale={4} blur={2.4} far={1.6}
+            key={`shadow of ${glbUrl}`} position={[0, stood.floor, 0]} scale={stood.reach * 3.2 + 0.4} blur={1.9} far={0.9}
+            opacity={theme === 'light' ? 0.55 : 0.8} color={theme === 'light' ? '#3a1d14' : '#000000'}
           />
         )}
         {showGrid && (
           <Grid
-            args={[10, 10]} position={[0, -0.7, 0]}
+            args={[10, 10]} position={[0, stood?.floor ?? -0.7, 0]}
             cellColor="#334155" sectionColor="#475569"
             cellThickness={0.6} sectionThickness={1}
             fadeDistance={8} fadeStrength={1}
@@ -498,12 +562,12 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
           enableZoom
           enableDamping
           dampingFactor={0.08}
-          minDistance={1.0}
-          maxDistance={10}
         />
+        <Framing stood={stood} controlsRef={controlsRef} aimRef={aimRef} />
 
         {/* own Suspense: a slow HDRI must not blank the model */}
-        {envPreset !== 'none' && (
+        {envPreset === 'softbox' && <SoftBox />}
+        {envPreset !== 'none' && envPreset !== 'softbox' && (
           <SceneBoundary key={envPreset}>
             <Suspense fallback={null}><Environment preset={envPreset} /></Suspense>
           </SceneBoundary>
@@ -515,7 +579,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
     </Canvas>
     {glbUrl && loadState === 'ready' && (
       <GestureHint
-        id="mesh-viewer" of={stage} steps={['drag', 'zoom']} over className="!bottom-[72px]"
+        id="mesh-viewer" of={stage} steps={['drag', 'zoom']} over className="model-hint"
         say="Drag to turn the model, scroll to zoom." sayTouch="Drag to turn the model, pinch to zoom."
         act={nudge}
       />
