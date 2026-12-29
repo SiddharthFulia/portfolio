@@ -29,6 +29,17 @@ const Clue = memo(function Clue({ name, clue, line, lit }) {
   )
 })
 
+const RIM = 0.3 // paper left over on the right and below, in cells
+
+// The size of the board in cells: the picture, and the numbers beside and above
+// it. They grow with the cells, a little less on a small picture. `gx` and `gy`
+// are the room the longest clues need, in letter sizes.
+export function measure({ w, h, clues }) {
+  const type = Math.min(0.6, 0.18 + Math.max(w, h) * 0.028), most = (list, em) => Math.max(...list.map(em))
+  const gx = most(clues.slice(0, h), (x) => x.join('').length * 0.62 + (x.length - 1) * 0.38 + 0.9), gy = most(clues.slice(h), (x) => x.length * 1.15 + 0.45)
+  return { type, gx, gy, across: w + gx * type + RIM, down: h + gy * type + RIM }
+}
+
 export default function Board({ puzzle, marks, won, tool, wrong, glow, line: hinted, cursor, onPaint, onStart }) {
   const { w, h, clues } = puzzle
   const [aim, setAim] = useState(null)
@@ -77,26 +88,24 @@ export default function Board({ puzzle, marks, won, tool, wrong, glow, line: hin
   const [r, c] = at != null ? [Math.floor(at / w), at % w] : [-1, -1]
   const digits = (l) => cellsOf(puzzle, l).map((i) => marks[i]).join('')
   const flags = (set, row) => Array.from({ length: w }, (_, k) => (set.includes(row * w + k) ? '1' : '0')).join('')
-  const room = (list, em) => Math.max(...list.map(em))
+  const { type, gx, gy, across, down: deep } = measure(puzzle)
 
   return (
-    <div className="ng-board">
+    <div
+      className="ng-frame" data-won={won ? '' : undefined}
+      style={{ '--w': w, '--h': h, '--group': w % 5 ? 4 : 5, '--gx': gx, '--gy': gy, '--type': type, '--across': across, '--deep': deep, '--rim': RIM }}
+    >
+      <div className="ng-corner">{!won && <Preview w={w} h={h} marks={marks} />}</div>
+      <div className="ng-columns">{clues.slice(h).map((clue, k) => <Clue key={k} name={lineName(puzzle, h + k)} clue={clue} line={digits(h + k)} lit={k === c || hinted === h + k} />)}</div>
+      <div className="ng-rows">{clues.slice(0, h).map((clue, k) => <Clue key={k} name={lineName(puzzle, k)} clue={clue} line={digits(k)} lit={k === r || hinted === k} />)}</div>
       <div
-        className="ng-frame" data-won={won ? '' : undefined}
-        style={{ '--w': w, '--h': h, '--group': w % 5 ? 4 : 5, '--gx': room(clues.slice(0, h), (x) => x.join('').length * 0.62 + (x.length - 1) * 0.38 + 0.9), '--gy': room(clues.slice(h), (x) => x.length * 1.15 + 0.45) }}
+        ref={field} className="ng-field" role="grid" aria-label="Picture" tabIndex={0} aria-activedescendant={cursor.on ? `ng-${at}` : undefined}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={(e) => e.pointerType === 'mouse' && !stroke.current && setAim(null)} onClick={click} onContextMenu={(e) => e.preventDefault()}
       >
-        <div className="ng-corner">{!won && <Preview w={w} h={h} marks={marks} />}</div>
-        <div className="ng-columns">{clues.slice(h).map((clue, k) => <Clue key={k} name={lineName(puzzle, h + k)} clue={clue} line={digits(h + k)} lit={k === c || hinted === h + k} />)}</div>
-        <div className="ng-rows">{clues.slice(0, h).map((clue, k) => <Clue key={k} name={lineName(puzzle, k)} clue={clue} line={digits(k)} lit={k === r || hinted === k} />)}</div>
-        <div
-          ref={field} className="ng-field" role="grid" aria-label="Picture" tabIndex={0} aria-activedescendant={cursor.on ? `ng-${at}` : undefined}
-          onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={(e) => e.pointerType === 'mouse' && !stroke.current && setAim(null)} onClick={click} onContextMenu={(e) => e.preventDefault()}
-        >
-          {Array.from({ length: h }, (_, k) => <Row key={k} r={k} w={w} line={digits(k)} wrong={flags(wrong, k)} glow={flags(glow, k)} cursor={cursor.on && k === r ? c : -1} />)}
-        </div>
-        {at != null && <><i className="ng-band ng-band-row" style={{ '--n': r }} /><i className="ng-band ng-band-column" style={{ '--n': c }} /></>}
-        {won && <Picture puzzle={puzzle} />}
+        {Array.from({ length: h }, (_, k) => <Row key={k} r={k} w={w} line={digits(k)} wrong={flags(wrong, k)} glow={flags(glow, k)} cursor={cursor.on && k === r ? c : -1} />)}
       </div>
+      {at != null && <><i className="ng-band ng-band-row" style={{ '--n': r }} /><i className="ng-band ng-band-column" style={{ '--n': c }} /></>}
+      {won && <Picture puzzle={puzzle} />}
     </div>
   )
 }
