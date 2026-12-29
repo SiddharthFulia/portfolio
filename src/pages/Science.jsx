@@ -312,6 +312,14 @@ const TelemetryRow = ({ t }) => {
   )
 }
 
+/* ── ISS pin on the satellite card ───────────────────────────
+ * The stored picture is the Satellite Tracker's 800x400 map centred in an
+ * 800x450 frame, so its projection plus 25 gives the place in the picture. */
+const issPin = (lat, lng) => ({
+  left: `${((lng + 180) / 360) * 100}%`,
+  top: `${((((90 - lat) / 180) * 400 + 25) / 450) * 100}%`,
+})
+
 /* ── Module card ─────────────────────────────────────────── */
 const ModuleCard = ({ m, live }) => {
   const hue = CAT_HUES[m.cat] || 'var(--accent)'
@@ -325,6 +333,12 @@ const ModuleCard = ({ m, live }) => {
     >
       {/* A stored picture of the feed; today's own image or position goes on top */}
       <CardPicture id={`science/${m.id}`} hue={hue} live={live?.src} liveClass={live?.fit} className="border-b border-line">
+        {live?.pin && (
+          <span aria-hidden data-iss-pin className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2" style={live.pin}>
+            <span className="absolute inset-0 rounded-full bg-cyan-400 opacity-60 animate-ping motion-reduce:animate-none" />
+            <span className="absolute inset-0 rounded-full bg-cyan-400 ring-2 ring-slate-900" />
+          </span>
+        )}
         {live?.text && (
           <span data-theme="dark" className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium tabular-nums text-ink-1">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
@@ -390,9 +404,11 @@ const Science = () => {
         fit: 'object-contain bg-black',
       }
     }
-    if (t.iss.data?.iss_position) {
-      const p = t.iss.data.iss_position
-      map.satellites = { text: `ISS now at ${(+p.latitude).toFixed(1)}°, ${(+p.longitude).toFixed(1)}°` }
+    // Pin and label come from the same reading; without one, neither shows
+    const lat = parseFloat(t.iss.data?.iss_position?.latitude)
+    const lng = parseFloat(t.iss.data?.iss_position?.longitude)
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      map.satellites = { text: `ISS now at ${lat.toFixed(1)}°, ${lng.toFixed(1)}°`, pin: issPin(lat, lng) }
     }
     return map
   }, [t.apod.data, t.epic.data, t.iss.data])

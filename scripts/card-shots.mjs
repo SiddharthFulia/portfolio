@@ -181,19 +181,19 @@ export const SHOTS = Object.fromEntries([
   mod('science/earth', { stage: MAP, prep: fillMap }),
   mod('science/fireballs', { stage: MAP, prep: fillMap }),
   photo('science/asteroids', nasa('PIA00069', 'orig'), [0.1, 0.19, 0.78]),
-  // The module draws the ground track as it polls, so feed it one lap at once
+  // The whole map and no ISS: the card draws the pin at the live position, in the
+  // same 800x450 frame (Science.jsx). The band is how far north and south it flies.
   mod('science/satellites', {
     stage: MAP,
-    init: async (page) => {
-      let n = 0
-      await page.route('**/api/proxy/iss', (r) => {
-        const a = (n++ * 1.5 / 92.7 - 0.42) * TAU
-        const lat = Math.asin(Math.sin(51.64 * TAU / 360) * Math.sin(a)) * 360 / TAU
-        const lon = (Math.atan2(Math.cos(51.64 * TAU / 360) * Math.sin(a), Math.cos(a)) - a * 92.7 / 1436) * 360 / TAU
-        return r.fulfill({ json: { iss_position: { latitude: String(lat), longitude: String(((lon + 190) % 360 + 540) % 360 - 180) } }, headers: { 'access-control-allow-origin': '*' } })
-      })
-    },
-    prep: async (s) => { for (let i = 0; i < 56; i++) { await s.page.clock.fastForward(5000); await s.page.waitForTimeout(60) } await fillMap(s) },
+    init: (page) => page.route('**/api/proxy/iss', (r) => r.abort()),
+    prep: (s) => s.page.evaluate(() => {
+      const svg = document.querySelector('[data-shot]')
+      svg.setAttribute('viewBox', '0 -25 800 450')
+      const y = (lat) => (90 - lat) / 180 * 400
+      const [top, bottom] = [y(51.6), y(-51.6)]
+      svg.insertAdjacentHTML('beforeend', `<rect x="0" y="${top}" width="800" height="${bottom - top}" fill="#22d3ee" opacity=".05"/>
+        <path d="M0 ${top}H800M0 ${bottom}H800" stroke="#22d3ee" stroke-opacity=".45" stroke-width="1" stroke-dasharray="4 5"/>`)
+    }),
   }),
 
   // Explore: the module itself where the content is free, own drawings or free

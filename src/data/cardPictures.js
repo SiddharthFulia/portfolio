@@ -53,7 +53,7 @@ export const CARD_PICTURES = {
   'science/earth': 'still',
   'science/asteroids': 'still', // asteroid Ida and its moon Dactyl, PIA00069. NASA/JPL
   'science/fireballs': 'still',
-  'science/satellites': 'still',
+  'science/satellites': 'still', // map only; Science.jsx draws the ISS pin on it
   'science/tech': 'still', // Deep Space 1 ion engine, PIA04238. NASA/JPL
   'science/mars': 'still', // Curiosity on Mount Sharp, PIA19808. NASA/JPL-Caltech/MSSS
 
