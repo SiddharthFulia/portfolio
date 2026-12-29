@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRightOutlined, RightOutlined } from '@ant-design/icons'
 import LandingLiquid from './effects/landing/LandingLiquid'
 import useFilm, { FRAME_COUNT, framePath } from './effects/landing/useFilm'
+import useHold from './effects/landing/useHold'
 import { useLenis } from './redesign/motion/SmoothScroll'
 import { getTier } from '../lib/perfTier'
 
@@ -123,6 +124,7 @@ export default function ScrollCinematicHero({
       liquid: liquidRef, title: titleRef, sign: signRef, shades: shadesRef,
     },
   })
+  useHold(still ? null : lenis)
 
   const glideTo = (y) => (lenis ? lenis.scrollTo(y) : window.scrollTo({ top: y, behavior: 'smooth' }))
   const onSign = (e) => {

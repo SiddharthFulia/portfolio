@@ -223,6 +223,11 @@ const EFFECTS = [
       }))
       for (let i = 0; i < notches + 3; i++) { await page.mouse.wheel(0, -100); await page.waitForTimeout(60) }
       ok('scrolling back up rewinds it to the start', await until(page, () => scrollY === 0) && apart(await film(), first) < 2)
+      await page.getByRole('button', { name: 'Workbench' }).first().click()
+      await page.mouse.move(30, 600)
+      for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(60) }
+      await page.waitForTimeout(400)
+      ok('an open menu holds the film still', await page.evaluate(() => scrollY) === 0)
     },
     async calm(page, ok) {
       ok('a still picture, no canvas', await until(page, () => !!document.querySelector('.landing-still')) && await page.locator('.landing-scene canvas').count() === 0)
