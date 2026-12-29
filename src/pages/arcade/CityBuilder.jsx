@@ -5,6 +5,7 @@
 // agent-based sim with 100-1000 agents visualising commute paths.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
@@ -643,15 +644,7 @@ export default function CityBuilder() {
         </div>
       }
       overlay={status === 'over' ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="text-center">
-            <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent mb-2">
-              Bankrupt
-            </div>
-            <div className="text-ink-1/70 mb-4">Best population ever: {best}</div>
-            <button type="button" onClick={onRestart} className="px-5 py-2 rounded-lg bg-white text-black font-semibold">Rebuild</button>
-          </div>
-        </div>
+        <GameOverlay title="Bankrupt" text="The city has run out of money." stats={[['Most people ever', best.toLocaleString()]]} action="Build a new city" onAction={onRestart} />
       ) : null}
     >
       <canvas
