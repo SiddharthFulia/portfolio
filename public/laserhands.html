@@ -6,6 +6,8 @@
     <title>Advanced Hand Tracking AR</title>
     
     <!-- MediaPipe Hands CDN -->
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
@@ -28,7 +30,7 @@
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: 'Work Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             overflow: hidden;
@@ -190,7 +192,7 @@
         .start-btn:focus-visible, .theme-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
         @media (max-width: 640px) {
-            #startOverlay img, #startOverlay canvas { height: 56%; }
+            #startOverlay img, #startOverlay canvas { height: 56%; -webkit-mask-image: linear-gradient(#000 58%, transparent); mask-image: linear-gradient(#000 58%, transparent); }
             #hud { top: 12px; left: 12px; gap: 8px; }
             .panel { padding: 10px 14px; }
             .stat { min-width: 140px; }
