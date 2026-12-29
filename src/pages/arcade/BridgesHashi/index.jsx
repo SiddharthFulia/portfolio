@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import GameShell from '../../../components/arcade/GameShell'
 import PuzzleBar from '../../../components/arcade/puzzle/PuzzleBar'
+import PuzzleStage from '../../../components/arcade/puzzle/PuzzleStage'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
 import Board from './Board'
 import { deal } from './deal'
@@ -103,15 +104,17 @@ export default function BridgesHashi() {
     return `${todo} of ${puzzle.isles.length} islands still ${todo === 1 ? 'needs' : 'need'} bridges.`
   }
 
+  const map = (
+    <Board
+      puzzle={puzzle} marks={marks} won={won} picked={picked} cursor={cursor.on ? cursor.i : null} wrong={wrong} focus={focus} cut={cut}
+      onPress={press} onPick={setPicked} onBuild={build}
+    />
+  )
   return (
     <GameShell title="Bridges (Hashi)" rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
-      <div className="px-3 pt-2 sm:pt-5">
-        <Board
-          puzzle={puzzle} marks={marks} won={won} picked={picked} cursor={cursor.on ? cursor.i : null} wrong={wrong} focus={focus} cut={cut}
-          onPress={press} onPick={setPicked} onBuild={build}
-        />
-      </div>
-      <PuzzleBar game={game} status={status()} onHint={onHint} onCheck={onCheck} onSolution={() => { setPicked(null); game.reveal(puzzle.answer) }} />
+      <PuzzleStage board={map}>
+        <PuzzleBar game={game} status={status()} onHint={onHint} onCheck={onCheck} onSolution={() => { setPicked(null); game.reveal(puzzle.answer) }} />
+      </PuzzleStage>
     </GameShell>
   )
 }
