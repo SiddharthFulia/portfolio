@@ -212,7 +212,7 @@ function CinemaOutput({ job }) {
                     ? 'text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'
                     : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
                   return (
-                    <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_1fr] gap-2 items-baseline">
+                    <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_minmax(0,1fr)] gap-2 items-baseline">
                       <span className={`${shotTone} text-[9px] uppercase tracking-wider`}>{shotLabel}</span>
                       <span className="text-ink-2 break-words">{line.msg}</span>
                     </li>

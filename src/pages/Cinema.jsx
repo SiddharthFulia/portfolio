@@ -806,7 +806,7 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
                 ['terrain',          'snow-covered rocky mountain pass'],
                 ['timeOfDay',        'golden hour'],
               ].map(([k, ph]) => (
-                <div key={k} className="grid grid-cols-[120px_1fr] gap-2 items-center">
+                <div key={k} className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-center">
                   <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
                   <Input size="small" value={directorState.physicalState?.[k] || ''}
                     onChange={(e) => updateDirectorField('physicalState', k, e.target.value)}
@@ -828,7 +828,7 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
                   ['energy',        'calm tense documentary realism'],
                   ['stabilization', 'slightly handheld with subtle operator sway'],
                 ].map(([k, ph]) => (
-                  <div key={k} className="grid grid-cols-[120px_1fr] gap-2 items-center">
+                  <div key={k} className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-center">
                     <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
                     <Input size="small" value={directorState.cameraState?.[k] || ''}
                       onChange={(e) => updateDirectorField('cameraState', k, e.target.value)}
@@ -845,7 +845,7 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
                   ['middle', 'leader senses something'],
                   ['end',    'reveal and recognition'],
                 ].map(([k, ph]) => (
-                  <div key={k} className="grid grid-cols-[120px_1fr] gap-2 items-center">
+                  <div key={k} className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-center">
                     <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
                     <Input size="small" value={directorState.emotionArc?.[k] || ''}
                       onChange={(e) => updateDirectorField('emotionArc', k, e.target.value)}
@@ -1794,7 +1794,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] font-mono text-ink-2 truncate">
+                  <p className="text-[11px] font-mono text-ink-2 truncate" title={r.renderId}>
                     render <span className="text-ink-1">{r.renderId}</span>
                   </p>
                   {r.error && (
@@ -2230,7 +2230,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       )}
 
       <div className="p-3">
-        <div className="flex items-center gap-2 mb-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
           <VideoCameraOutlined className="text-accent" />
           <span className="text-[10px] uppercase tracking-wider text-ink-3 font-mono">
             {item.shotCount} shots · {item.aspectRatio}
@@ -2241,7 +2241,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
             : 'bg-amber-500/20 text-accent'
           }`}>{item.status}</span>
         </div>
-        <p className="text-[11px] text-ink-2 line-clamp-3 leading-snug">{item.masterPrompt}</p>
+        <p className="text-[11px] text-ink-2 line-clamp-3 leading-snug" title={item.masterPrompt}>{item.masterPrompt}</p>
 
         {/* Download chip — only on completed renders. Stop-prop so
             clicking it doesn't fire the card's navigate handler. */}
