@@ -131,16 +131,19 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
             )
           })}
         </div>
-        {numbers && (
-          <dl key={mine ? 'own' : famous.id} className="gb-rise mt-6 grid grid-cols-3 gap-4">
-            {numbers.map(([n, label]) => (
-              <div key={label} className="flex flex-col-reverse justify-end">
-                <dt className="mt-1 text-[12.5px] leading-snug text-ink-2">{label}</dt>
-                <dd className="text-[1.9rem] font-semibold leading-none tabular-nums text-accent">{n}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {/* The numbers come when the section is near; their room is there before. */}
+        <div className="mt-6 min-h-[72px]">
+          {numbers && (
+            <dl key={mine ? 'own' : famous.id} className="gb-rise grid grid-cols-3 gap-4">
+              {numbers.map(([n, label]) => (
+                <div key={label} className="flex flex-col-reverse justify-end">
+                  <dt className="mt-1 text-[12.5px] leading-snug text-ink-2">{label}</dt>
+                  <dd className="text-[1.9rem] font-semibold leading-none tabular-nums text-accent">{n}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
       </div>
       <div>
         <div className="gb-room h-[440px] sm:h-[560px]">
