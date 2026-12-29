@@ -31,6 +31,7 @@ import {
   combineCreate, combineStatus, combineFileUrl,
   patchCinemaRender, cancelCinemaRender,
 } from '../../api/ai'
+import { Arrive, Result, Roll } from '../redesign/motion'
 
 const POLL_MS                 = 2500
 const COMBINE_POLL_MS         = 2000
@@ -809,7 +810,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
         </div>
         <div className="flex items-center gap-2">
           <span className={`text-[11px] font-mono uppercase tracking-wider ${phaseMeta.tone}`}>
-            {phaseMeta.label}{isRunning && currentShotIndex >= 0 ? ` ${currentShotIndex + 1}/${shotPrompts.length}` : ''}
+            {phaseMeta.label}{isRunning && currentShotIndex >= 0 ? <> <Roll quiet value={`${currentShotIndex + 1}/${shotPrompts.length}`} /></> : ''}
           </span>
           {!isRunning && phase !== 'done' && (
             <Button variant="primary"
@@ -848,7 +849,8 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
           have already expired in the BE. In-flight shots auto-expand
           via the effect above so the running shot's logs are visible
           without a click. */}
-      <ol className="space-y-2">
+      <Arrive how="right">
+      <ol className="mo-chain space-y-2">
         {shots.map((shotRow, shotIndex) => {
           const expanded = expandedShots.has(shotIndex)
           // "pending" reads as ambiguous to the user — they wanted
@@ -878,7 +880,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                     <span className="text-[11px] font-mono text-accent font-bold tabular-nums">
                       SHOT {String(shotIndex + 1).padStart(2, '0')}
                     </span>
-                    <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                    <span key={displayStatus} className={`mo-pop text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
                       shotRow.status === 'completed' ? 'bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-emerald-500/40'
                       : shotRow.status === 'failed' ? 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-rose-500/40'
                       : shotRow.status === 'processing' ? 'bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-cyan-500/40'
@@ -888,7 +890,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                       {displayStatus}
                     </span>
                     {shotRow.sourceImageUrl && (
-                      <span className="text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
+                      <span className="mo-from-right text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                         ← from shot {shotIndex} tail frame
                       </span>
                     )}
@@ -915,11 +917,13 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                   )}
                 </button>
                 {shotRow.videoUrl && (
+                  <Result on={shotRow.videoUrl} how="letterbox">
                   <video
                     src={shotRow.videoUrl.startsWith('http') ? shotRow.videoUrl : `${import.meta.env.VITE_BE_URL || ''}${shotRow.videoUrl}`}
                     muted playsInline preload="metadata" controls
                     className="w-full sm:w-40 aspect-video rounded-md border border-line"
                   />
+                  </Result>
                 )}
               </div>
 
@@ -928,7 +932,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                   at, and avoids the "Setup pending" boilerplate on
                   shots whose logs have already aged out. */}
               {expanded && shotRow.jobId && (
-                <div className="mt-2">
+                <div className="mo-unfold mt-2">
                   <JobLogsAgentPlan
                     lane="video"
                     jobId={shotRow.jobId}
@@ -941,10 +945,11 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
           )
         })}
       </ol>
+      </Arrive>
 
       {/* Combine row */}
       {(phase === 'combining' || phase === 'done' || combineJobId) && (
-        <div className="mt-4 pt-4 border-t border-line">
+        <div className="mo-rise mt-4 pt-4 border-t border-line">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Final combine</p>
@@ -971,7 +976,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                       ? finalDownloadHref
                       : `${import.meta.env.VITE_BE_URL || ''}${finalDownloadHref || ''}`)
               }
-                className="min-h-[44px] text-xs font-semibold px-3 py-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-emerald-500/20 inline-flex items-center gap-1.5">
+                className="mo-pop min-h-[44px] text-xs font-semibold px-3 py-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-emerald-500/20 inline-flex items-center gap-1.5">
                 <DownloadOutlined /> Download final mp4
               </a>
             ) : (
