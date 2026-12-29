@@ -1,0 +1,40 @@
+/* /ai/3d/room: the drawn room and what drops into it. */
+.room { display: block; background: #0b0b14; }
+.room-piece { pointer-events: none; }
+.room-body { opacity: 0; translate: 0 -70px; transition: translate 260ms cubic-bezier(0.5, 0, 0.9, 0.5), opacity 200ms; }
+.room-piece[data-in] .room-body { opacity: 1; translate: 0 0; transition: translate 620ms cubic-bezier(0.34, 1.35, 0.64, 1), opacity 160ms; }
+.room-foot { fill: #0b0b14; opacity: 0; transform: scale(0.3); transform-box: fill-box; transform-origin: center; transition: opacity 260ms, transform 460ms var(--ease-out); }
+.room-piece[data-in] .room-foot { opacity: 0.42; transform: none; transition-delay: 140ms; }
+.room-dusk { fill: #0d0b26; opacity: 0.4; mix-blend-mode: multiply; transition: opacity 700ms; }
+.room[data-lamps="1"] .room-dusk { opacity: 0.2; }
+.room[data-lamps="2"] .room-dusk { opacity: 0.04; }
+.room-light { opacity: 0; mix-blend-mode: screen; transition: opacity 500ms 260ms; }
+.room-light[data-in] { opacity: 0.8; }
+@media (prefers-reduced-motion: reduce) { .room-body, .room-piece[data-in] .room-body, .room-foot, .room-dusk, .room-light { transition: none; translate: 0 0; } }
+
+/* a piece of the catalogue */
+.room-item.sid-btn { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; height: 100% !important; padding: 0 !important; overflow: hidden; border-radius: 18px !important; text-align: left; white-space: normal; background: rgb(var(--ink-1-c) / 0.045); }
+.room-item.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
+.room-item > span { white-space: normal !important; }
+.room-item .room-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: radial-gradient(90% 80% at 50% 38%, #655b92, #37315a); }
+.room-item svg:not([data-icon]) { position: absolute; inset: 0; width: 100%; height: 100%; transition: scale 500ms var(--ease-out); }
+.room-item:hover svg:not([data-icon]) { scale: 1.07; }
+.room-item[aria-pressed="true"].sid-btn { box-shadow: 0 0 0 3px var(--accent) !important; }
+.room-check { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .room-item svg { transition: none; } }
+
+/* the steps, joined by a line that fills */
+.room-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.room-steps li { position: relative; padding-top: 18px; font-size: 15px; color: rgb(var(--ink-2-c)); }
+.room-steps li::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 3px; background: rgb(var(--ink-1-c) / 0.14); }
+.room-steps li::after { content: ""; position: absolute; left: 0; top: 0; width: 13px; height: 13px; border-radius: 50%; background: rgb(var(--ink-3-c)); box-shadow: 0 0 0 4px rgb(var(--bg-c)); transition: background-color 300ms; }
+.room-steps li[data-at="done"]::before { background: var(--accent); }
+.room-steps li[data-at="done"]::after, .room-steps li[data-at="now"]::after { background: var(--accent); }
+.room-steps li[data-at="now"] { color: rgb(var(--ink-1-c)); font-weight: 600; }
+.room-steps li:last-child::before { right: 100%; }
+
+/* a line that travels over the picture while it is read or rendered */
+.room-scan { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; background: rgb(7 7 12 / 0.28); }
+.room-scan::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 78%, color-mix(in srgb, var(--accent) 45%, transparent) 99.6%, #fff); animation: room-scan 2.8s linear infinite; }
+@keyframes room-scan { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .room-scan::before { animation: none; background: none; } }
