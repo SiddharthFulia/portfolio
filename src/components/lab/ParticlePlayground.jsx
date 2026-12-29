@@ -1,10 +1,11 @@
 import { useRef, useEffect, useState, useCallback } from 'react'
+import GestureHint from '../ui/GestureHint'
 
 const MODES = [
-  { name: 'Attract', desc: 'Click to create gravity wells' },
-  { name: 'Repel', desc: 'Click to push particles away' },
-  { name: 'Spawn', desc: 'Click to spawn particle bursts' },
-  { name: 'Trail', desc: 'Move the pointer to leave particle trails' },
+  { name: 'Attract', desc: 'Gravity wells pull the particles in' },
+  { name: 'Repel', desc: 'Wells push the particles away' },
+  { name: 'Spawn', desc: 'A burst of new particles' },
+  { name: 'Trail', desc: 'Particles trail behind the pointer' },
 ]
 
 const PALETTES = [
@@ -223,11 +224,7 @@ const ParticlePlayground = () => {
     }
   }, [mode, palette, maxParticles, particleSize, gravity, showConnections, randomColor])
 
-  const handleCanvasClick = useCallback((e) => {
-    const rect = canvasRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-
+  const strike = useCallback((x, y) => {
     if (mode === 'Spawn') {
       spawnBurst(x, y, 40)
     } else if (mode === 'Attract' || mode === 'Repel') {
@@ -236,12 +233,19 @@ const ParticlePlayground = () => {
     }
   }, [mode, spawnBurst])
 
+  // The hint clicks at 60% / 55%, and the chosen mode really happens there.
+  const demo = () => {
+    const x = canvasRef.current.width * 0.6, y = canvasRef.current.height * 0.55
+    if (mode === 'Trail') mouseRef.current = { x, y, down: false, moved: true }
+    strike(x, y)
+  }
+
   const handleMouseDown = useCallback((e) => {
     const rect = canvasRef.current.getBoundingClientRect()
     mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top, down: true, moved: true }
     clearedRef.current = false
-    handleCanvasClick(e)
-  }, [handleCanvasClick])
+    strike(mouseRef.current.x, mouseRef.current.y)
+  }, [strike])
 
   const handleMouseMove = useCallback((e) => {
     const rect = canvasRef.current.getBoundingClientRect()
@@ -273,6 +277,13 @@ const ParticlePlayground = () => {
           onPointerUp={handleMouseUp}
           onPointerLeave={handleMouseUp}
           onPointerCancel={handleMouseUp}
+        />
+        <GestureHint
+          id="lab-playground" of={canvasRef} steps={['tap']} over bare
+          className="!bottom-auto !left-[60%] !right-auto !top-[55%] -translate-x-1/2 -translate-y-1/2"
+          say={mode === 'Trail' ? 'Move over the canvas to leave a trail.' : 'Click anywhere on the canvas to try the mode.'}
+          sayTouch={mode === 'Trail' ? 'Move a finger over the canvas to leave a trail.' : 'Tap anywhere on the canvas to try the mode.'}
+          act={demo}
         />
         <div className="absolute top-3 right-3 text-xs text-ink-3 font-mono bg-black/50 px-2 py-1 rounded">
           {particleCount} particles
