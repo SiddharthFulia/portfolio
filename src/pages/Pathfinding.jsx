@@ -1558,7 +1558,6 @@ export default function Pathfinding() {
 
   // ── Boot: fetch the catalogue, then the default city's graph. ─
   useEffect(() => {
-    document.title = 'Pathfinding Lab · Sid'
     let cancelled = false
     ;(async () => {
       try {

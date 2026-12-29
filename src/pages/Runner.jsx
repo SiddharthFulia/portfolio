@@ -23,7 +23,6 @@ import GameOverModal from '../components/runner/v2/GameOverModal'
 import Leaderboard from '../components/runner/v2/Leaderboard'
 
 export default function Runner() {
-  useEffect(() => { document.title = 'Hand Runner · Sid' }, [])
   return (
     <GameStateProvider>
       <RunnerInner />
