@@ -10,9 +10,12 @@
 // unsupported browsers keep the plain CSS fade. If the clicked link sits
 // inside [data-vt-card], its [data-vt-poster] gets view-transition-name:
 // vt-card for a shared-element morph into the destination page.
+// Links marked with data-shatter break the page like glass instead
+// (effects/shatter); where that is not possible they crossfade as well.
 import { useEffect } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import { loadShatter, shatter } from "./effects/shatter";
 
 const reducedMotion = () => {
   try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
@@ -22,7 +25,9 @@ export default function ViewTransitionNav() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (typeof document === "undefined" || !document.startViewTransition) return;
+    if (typeof document === "undefined") return;
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
+    idle(loadShatter, { timeout: 4000 });
 
     const onClick = (e) => {
       if (e.defaultPrevented || e.button !== 0) return;
@@ -37,15 +42,17 @@ export default function ViewTransitionNav() {
       const to = href + (a.hash && !href.includes("#") ? a.hash : "");
       if (to === window.location.pathname + window.location.search + window.location.hash) return;
 
+      const go = () => flushSync(() => navigate(to));
+      if (a.hasAttribute("data-shatter") && shatter(a, e, go)) { e.preventDefault(); return; }
+      if (!document.startViewTransition) return;
+
       e.preventDefault();
 
       const poster = a.closest("[data-vt-card]")?.querySelector("[data-vt-poster]") || null;
       if (poster) poster.style.viewTransitionName = "vt-card";
       document.documentElement.classList.add("vt-nav");
 
-      const vt = document.startViewTransition(() => {
-        flushSync(() => navigate(to));
-      });
+      const vt = document.startViewTransition(go);
       vt.finished.finally(() => {
         if (poster) poster.style.viewTransitionName = "";
         document.documentElement.classList.remove("vt-nav");
