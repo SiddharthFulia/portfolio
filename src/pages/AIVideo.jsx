@@ -359,7 +359,8 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
 
   return (
     <div className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
-      <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-hidden">
+      {/* clip, not hidden: the frame grows when the log needs more room */}
+      <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-clip py-6">
         {/* the panel is exposed frame by frame as the render moves on */}
         {pct != null && <div aria-hidden className="mo-frames absolute inset-0 opacity-[0.07]"><Fill pct={pct} className={barColor} /></div>}
         <div className="relative text-center space-y-3 px-6 max-w-sm w-full">
@@ -439,7 +440,8 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
               )}
               {/* Plan view — synthesised AgentPlan tree powered by /api/job-logs. */}
               {logsView === 'plan' && jobId && (
-                <div onClick={(e) => e.stopPropagation()}>
+                <div onClick={(e) => e.stopPropagation()} className="flex max-h-80 sm:max-h-96 flex-col-reverse overflow-y-auto rounded-lg [&>*]:shrink-0" data-lenis-prevent
+                  role="region" aria-label="Render plan" tabIndex={0}>
                   <JobLogsAgentPlan
                     lane="video"
                     jobId={jobId}
@@ -451,9 +453,7 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
               )}
               {logsView === 'flat' && allLogs.length > 0 && (
                 <div className="w-full text-left rounded-lg bg-bg/60 border border-line overflow-hidden">
-                  {/* Bumped max-h so 22 lines breathe. Old 72/80 (288/320px)
-                      cut off mid-message on long ComfyUI status lines. */}
-                  <div className="flex max-h-[28rem] sm:max-h-[34rem] flex-col-reverse overflow-y-auto p-3" data-lenis-prevent
+                  <div className="flex max-h-80 sm:max-h-96 flex-col-reverse overflow-y-auto p-3" data-lenis-prevent
                     role="region" aria-label="Worker log" tabIndex={0}>
                     <ul className="space-y-1">
                       {allLogs.map((entry, i) => (
