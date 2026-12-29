@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchTechTransfer, debounce } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Overlay } from '../redesign/motion'
 
 const QUICK_TERMS = ['engine', 'solar', 'propulsion', 'material', 'sensor', 'robot', 'thermal', 'optical']
 
@@ -38,6 +39,7 @@ const DetailModal = ({ patent, onClose }) => {
   const { id: patentId, category, title, desc, center, url, image } = patent
 
   return (
+    <Overlay>
     <div className="!mt-0 fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={onClose}>
       <div className="luxe-card max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 relative" data-lenis-prevent onClick={(e) => e.stopPropagation()}>
         <button
@@ -91,6 +93,7 @@ const DetailModal = ({ patent, onClose }) => {
         )}
       </div>
     </div>
+    </Overlay>
   )
 }
 
@@ -220,6 +223,7 @@ const TechPortal = () => {
         </div>
       ) : (
         <>
+          <Arrive watch={paginated}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {paginated.map((patent, i) => {
               const { id: patentId, category, title, desc } = patent
@@ -255,10 +259,11 @@ const TechPortal = () => {
               )
             })}
           </div>
+          </Arrive>
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
+            <div data-mo-tabs className="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page <= 1}
@@ -275,6 +280,7 @@ const TechPortal = () => {
                 return (
                   <button
                     key={n}
+                    aria-current={page === n ? 'page' : undefined}
                     onClick={() => setPage(n)}
                     className={`w-9 h-9 rounded-full text-xs font-bold tabular-nums transition-colors ${
                       page === n

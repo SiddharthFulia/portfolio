@@ -31,6 +31,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GAMES, PLAYABLE_GAMES, CATEGORIES } from '../components/arcade/gameRegistry'
 import Reveal from '../components/redesign/motion/Reveal'
+import { Arrive } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -379,7 +380,7 @@ export default function Codex() {
 
         {/* ── Category sections — ALL games, stacked ── */}
         {shownCount + soonCount === 0 ? (
-          <div className="text-center py-16 rounded-card border border-line bg-surface-1 text-ink-2">
+          <div className="mo-rise text-center py-16 rounded-card border border-line bg-surface-1 text-ink-2">
             No games match “{query.trim()}”.
           </div>
         ) : (
@@ -389,13 +390,15 @@ export default function Codex() {
                 <Reveal className="mb-6">
                   <CategoryHead title={cat} count={games.length} total={total} unit={GAMES_UNIT} hue={CAT_HUES[cat]} about={CAT_BLURBS[cat]} />
                 </Reveal>
+                <Arrive watch={[...games, ...soon]}>
                 <div className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                  {[...games, ...soon].map((g, i) => (
-                    <Reveal key={g.slug} delay={Math.min(i % 4, 3) * 0.05} className="h-full">
+                  {[...games, ...soon].map((g) => (
+                    <div key={g.slug} className="h-full">
                       <GameCard game={g} best={bestBySlug[g.slug]} />
-                    </Reveal>
+                    </div>
                   ))}
                 </div>
+                </Arrive>
               </section>
             ))}
           </div>

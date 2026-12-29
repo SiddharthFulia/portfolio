@@ -9,6 +9,7 @@ import { UserAddOutlined, DeleteOutlined, PictureOutlined, LockOutlined } from '
 import Button from '../ui/Button'
 import { notice } from '../../lib/notice'
 import { enrollFace, deleteFace } from './api'
+import { Arrive } from '../redesign/motion'
 
 export default function FaceEnrollment({ faces, onChanged }) {
   const [name, setName] = useState('')
@@ -94,7 +95,7 @@ export default function FaceEnrollment({ faces, onChanged }) {
               </Button>
             </Upload>
             {files.map((f, i) => (
-              <span key={`${f.name}-${i}`} className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-line bg-surface-1/60 text-[11px] font-mono text-ink-2 max-w-[14rem]'>
+              <span key={`${f.name}-${i}`} className='mo-pop inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-line bg-surface-1/60 text-[11px] font-mono text-ink-2 max-w-[14rem]'>
                 <span className='truncate'>{f.name}</span>
                 <button
                   type='button'
@@ -118,6 +119,7 @@ export default function FaceEnrollment({ faces, onChanged }) {
       </div>
 
       {faces.length > 0 && (
+        <Arrive watch={faces.map(f => f.id).join()}>
         <div className='mt-4 flex flex-wrap gap-2'>
           {faces.map(f => (
             <span key={f.id} className='inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-rose-brand'>
@@ -133,6 +135,7 @@ export default function FaceEnrollment({ faces, onChanged }) {
             </span>
           ))}
         </div>
+        </Arrive>
       )}
       <p className='text-[10px] text-ink-3 mt-3'>
         Enrolled faces ride along when a session starts — the worker embeds the photos once, then matches live.

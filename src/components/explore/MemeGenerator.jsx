@@ -14,6 +14,7 @@ import { SearchOutlined, DownloadOutlined, CopyOutlined, EditOutlined } from '@a
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Roll, play } from '../redesign/motion'
 import { fetchMemes } from '../../api/nasa'
 
 // Render a captioned meme onto a <canvas> at native resolution.
@@ -113,6 +114,8 @@ const MemeGenerator = () => {
 
   const download = () => {
     if (!canvasRef.current) return
+    // The picture is taken: a short flash on the finished meme.
+    play(canvasRef.current, [{ filter: 'brightness(2.4)' }, { filter: 'brightness(1)' }], { duration: 420, easing: 'ease-out' })
     canvasRef.current.toBlob((blob) => {
       if (!blob) return
       const url = URL.createObjectURL(blob)
@@ -147,7 +150,7 @@ const MemeGenerator = () => {
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-ink-3">{filtered.length} templates</span>
+        <span className="text-ink-3"><Roll quiet value={filtered.length} /> templates</span>
         {error && <span className="tone-rose">{error}</span>}
       </div>
 
@@ -161,6 +164,7 @@ const MemeGenerator = () => {
         </div>
       ) : (
         <>
+          <Arrive how="photo" watch={filtered.slice(0, visible)}>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {filtered.slice(0, visible).map(m => (
               <AnimatedCard key={m.id} tiltAmount={10} onClick={() => openEditor(m)}
@@ -181,6 +185,7 @@ const MemeGenerator = () => {
               </AnimatedCard>
             ))}
           </div>
+          </Arrive>
           {visible < filtered.length && (
             <div className="flex justify-center pt-2">
               <Button variant="secondary" onClick={() => setVisible(v => v + 24)}>

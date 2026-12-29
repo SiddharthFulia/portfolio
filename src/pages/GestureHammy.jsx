@@ -6,6 +6,7 @@ import { HandLandmarker, FaceLandmarker, PoseLandmarker, FilesetResolver } from 
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Result } from '../components/redesign/motion'
 import CameraPermission from '../components/vision/CameraPermission'
 
 const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
@@ -254,6 +255,9 @@ const classifyGesture = (handRes, faceRes, poseRes) => {
 
 const prettyName = (g) => g.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
+// In the order of GESTURE_REF: the line of the gesture that was seen lights up.
+const GESTURE_IDS = ['default', 'thumbs_up', 'thumbs_down', 'fist_by_head', 'glasses', 'finger_mouth', 'nerd', 'bicep', 'cross_arms', 'shy', 'thinking', 'hug', 'sad', 'two_hands', 'side_eye']
+
 const GESTURE_REF = [
   ['Poker face',        'Nothing / no match'],
   ['Thumbs up',         'Thumb up, away from face'],
@@ -396,7 +400,9 @@ export default function GestureHammy() {
             {/* A phone-width 4:3 box is shorter than the camera prompt and would
                 cut off its Start button, so keep it tall until the feed is on. */}
             <div className={`relative rounded-lg overflow-hidden bg-bg aspect-[4/3] ${running ? '' : 'min-h-[28rem]'}`}>
+              <Result on={running} how='shutter'>
               <video ref={videoRef} playsInline muted className='w-full h-full object-cover [transform:scaleX(-1)]' />
+              </Result>
               {!running && (
                 <CameraPermission
                   icon='hand'
@@ -417,7 +423,7 @@ export default function GestureHammy() {
                 </div>
               )}
               {running && (
-                <div className='absolute top-2 right-2 px-2.5 py-1 rounded-full bg-accent text-accent-ink text-[11px] font-semibold'>
+                <div key={gesture} className='mo-pop absolute top-2 right-2 px-2.5 py-1 rounded-full bg-accent text-accent-ink text-[11px] font-semibold'>
                   {prettyName(gesture)}
                 </div>
               )}
@@ -431,20 +437,22 @@ export default function GestureHammy() {
           </div>
 
           <div className='glass-surface rounded-card p-3 flex items-center justify-center'>
+            <Result on={gesture} how='snap' quiet>
             <img
               key={gesture}
               src={memeUrl(gesture)}
               alt={gesture}
               className='max-w-full max-h-[420px] object-contain rounded-lg'
             />
+            </Result>
           </div>
         </div>
 
         <div className='mt-6 glass-surface rounded-card p-5'>
           <p className='eyebrow font-mono mb-4'>How to trigger each meme</p>
-          <ul className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-caption text-ink-2'>
-            {GESTURE_REF.map(([name, how]) => (
-              <li key={name}><b className='text-ink-1 font-semibold'>{name}</b> — {how}</li>
+          <ul className='mo-hits grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-caption text-ink-2'>
+            {GESTURE_REF.map(([name, how], i) => (
+              <li key={name} data-hit={(running && GESTURE_IDS[i] === gesture) || undefined}><b className='text-ink-1 font-semibold'>{name}</b> — {how}</li>
             ))}
           </ul>
           <p className='mt-4 text-[11px] text-ink-3 leading-snug'>

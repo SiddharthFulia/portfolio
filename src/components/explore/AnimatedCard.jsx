@@ -115,6 +115,7 @@ const AnimatedCard = ({ children, glowColor, effect, tiltAmount = 8, onClick, cl
   return (
     <div
       ref={cardRef}
+      data-mo-card
       className={`relative overflow-hidden cursor-pointer ${className}`}
       onClick={onClick}
       onMouseEnter={() => !isTouch && setHover(true)}

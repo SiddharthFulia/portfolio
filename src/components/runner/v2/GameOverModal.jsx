@@ -13,6 +13,7 @@
 
 import { useState } from 'react'
 import { Modal } from 'antd'
+import { Roll } from '../../redesign/motion'
 import { notice } from '../../../lib/notice'
 import { submitGameScore } from '../../../api/ai'
 import { useGameState } from './hooks/useGameState'
@@ -79,10 +80,10 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
           {freeRetryUsed ? 'Run Complete (no retries left)' : 'You crashed'}
         </p>
         <h2 className='text-3xl sm:text-4xl font-extrabold leading-tight pb-1 text-ink-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {Math.floor(score).toLocaleString()}
+          <Roll value={Math.floor(score).toLocaleString()} />
         </h2>
         {isNewBest && (
-          <p className='text-sm font-semibold text-accent'>🏆 New high score!</p>
+          <p className='mo-pop text-sm font-semibold text-accent'>🏆 New high score!</p>
         )}
         <div className='grid grid-cols-3 gap-2 pt-2'>
           <Stat label='Distance' value={`${Math.floor(distance).toLocaleString()} m`} />
@@ -90,7 +91,7 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
           <Stat label='Best'     value={Math.max(score, highScore).toLocaleString()} />
         </div>
         {submitError && (
-          <p className='text-[11px] font-mono text-rose-brand'>✗ {submitError}</p>
+          <p className='mo-nudge text-[11px] font-mono text-rose-brand'>✗ {submitError}</p>
         )}
         {submitting && (
           <p className='text-[11px] font-mono text-ink-3'>Submitting score…</p>
@@ -132,7 +133,7 @@ function Stat({ label, value, icon }) {
   return (
     <div className='rounded-lg border border-line bg-surface-2/60 px-2 py-2' style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className='text-[9px] uppercase tracking-wider text-ink-3 font-mono'>{label}</div>
-      <div className='text-sm font-bold text-ink-1'>{icon && <span className='mr-1'>{icon}</span>}{value}</div>
+      <div className='text-sm font-bold text-ink-1'>{icon && <span className='mr-1'>{icon}</span>}<Roll value={value} /></div>
     </div>
   )
 }

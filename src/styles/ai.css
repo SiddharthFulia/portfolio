@@ -62,7 +62,8 @@
   background: rgb(var(--surface-1-c));
   transition: border-color 200ms;
 }
-/* The studio hue, washed over the card's top on hover (opacity only). */
+/* The studio hue, washed over the card's top on hover, and while the question
+   that is being typed is about it (opacity only). */
 .ai-card::before {
   content: "";
   position: absolute;
@@ -73,6 +74,14 @@
   opacity: 0.45;
   transition: opacity 400ms var(--ease-out);
 }
+/* A studio the typed question is about answers the way it does to the mouse. */
+.ai-card[data-lit] { border-color: color-mix(in srgb, var(--h) 60%, var(--line)); }
+.ai-card[data-lit]::before { opacity: 1; }
+.ai-card[data-lit] .ai-art-lit { opacity: 1; }
+.ai-card[data-lit] .ai-art-bar:nth-child(odd) { transform: scaleY(0.62); }
+.ai-card[data-lit] .ai-art-bar:nth-child(even) { transform: scaleY(1.25); }
+.ai-card[data-lit] .ai-art-turn { transform: rotate(24deg); }
+.ai-card[data-lit] .ai-art-frame { transform: scale(0.93); }
 @media (hover: hover) {
   .ai-card:hover { border-color: var(--line-strong); }
   .ai-card:hover::before { opacity: 1; }

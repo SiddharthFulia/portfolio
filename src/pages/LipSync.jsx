@@ -13,6 +13,8 @@ import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { TOUCH } from '../components/aiVideo/touch'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { Result } from '../components/redesign/motion'
+import Wave from '../components/redesign/motion/Wave'
 
 const MODELS = [
   { value: 'latentsync',   label: 'LatentSync 1.5',  blurb: 'Best mouth detail. ByteDance. ~1-3min for a 10s clip on 5090.' },
@@ -39,6 +41,7 @@ export default function LipSync() {
   const [job, setJob] = useState(null)
   const [error, setError] = useState(null)
   const pollTimer = useRef(null)
+  const portraitRef = useRef(null) // lights up with the voice while it is played
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
   useEffect(() => () => { if (pollTimer.current) pollTimer.current() }, [])
@@ -161,7 +164,7 @@ export default function LipSync() {
               <div className="space-y-2">
                 {model === 'liveportrait'
                   ? <video controls src={audioDataUrl} className="w-full max-h-[40vh] rounded-lg" />
-                  : <audio controls src={audioDataUrl} className="w-full" />}
+                  : <Wave src={audioDataUrl} onLevel={(v) => portraitRef.current?.style.setProperty('--loud', v.toFixed(2))}><audio controls src={audioDataUrl} className="w-full" /></Wave>}
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-[10px] text-ink-3 font-mono truncate">{audioFile?.name || 'recorded audio'}</span>
                   <button onClick={() => { setAudioFile(null); setAudioDataUrl('') }}
@@ -207,11 +210,11 @@ export default function LipSync() {
           </div>
 
           {/* Source portrait */}
-          <div className="rounded-card border border-dashed border-line-strong hover:border-accent/40 transition-colors p-4 bg-surface-1 min-w-0">
+          <div ref={portraitRef} className="mo-loud rounded-card border border-dashed border-line-strong hover:border-accent/40 transition-colors p-4 bg-surface-1 min-w-0">
             <p className="eyebrow text-[10px] mb-2">Portrait image</p>
             {portraitDataUrl ? (
               <div className="relative">
-                <img src={portraitDataUrl} alt="portrait" className="w-full max-h-72 object-contain rounded-lg" />
+                <Result on={portraitDataUrl} how="focus"><img src={portraitDataUrl} alt="portrait" className="w-full max-h-72 object-contain rounded-lg" /></Result>
                 <button onClick={() => { setPortraitFile(null); setPortraitDataUrl('') }}
                   className="absolute top-2 right-2 inline-flex min-h-[44px] items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg bg-bg/80 hover:bg-accent-rose text-ink-2 hover:text-ink-1 border border-line transition-colors">
                   <SyncOutlined className="text-[9px]" /> Replace
@@ -240,7 +243,7 @@ export default function LipSync() {
 
         <section className="mb-6 space-y-2">
           <label className="eyebrow text-[10px]">Lip-sync model</label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 [perspective:1200px]">
+          <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 [perspective:1200px]">
             {MODELS.map(m => (
               <ModelCard key={m.value} model={m} active={model === m.value}
                 onSelect={() => setModel(m.value)} />
@@ -253,7 +256,7 @@ export default function LipSync() {
           <p className="eyebrow text-[10px] mb-2">Output</p>
           {job?.outputUrl ? (
             <>
-              <video src={job.outputUrl} controls className="w-full max-h-96 rounded-lg" />
+              <Result on={job.outputUrl} how="letterbox"><video src={job.outputUrl} controls className="w-full max-h-96 rounded-lg" /></Result>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <Link to={`/ai/video/lipsync/${encodeURIComponent(job.jobId)}`} className="inline-flex min-h-[44px] items-center break-all text-xs text-ink-2 underline-offset-4 hover:underline">Job page</Link>
                 <Button variant="success" size="large" icon={<DownloadOutlined />}
@@ -286,7 +289,7 @@ export default function LipSync() {
               )}
             </div>
           ) : error ? (
-            <Alert
+            <Alert className="mo-unfold"
               type="error"
               showIcon
               title="Lip sync failed"
@@ -400,14 +403,14 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
 // Flat model picker card
 function ModelCard({ model: m, active, onSelect }) {
   return (
-    <button type="button" onClick={onSelect}
+    <button type="button" aria-pressed={active} onClick={onSelect}
       className={`relative p-3 rounded-lg text-left border-2 transition-colors overflow-hidden group ${
         active
           ? 'border-accent/70 bg-accent/10'
           : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
       }`}>
       {active && (
-        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
+        <span aria-hidden className="mo-pop absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}

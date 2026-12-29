@@ -22,6 +22,7 @@ import {
 } from "@ant-design/icons";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import SplitHeading from "../components/redesign/motion/SplitHeading";
+import { Result } from "../components/redesign/motion";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -137,6 +138,7 @@ export default function SplatViewer() {
           }`}
           style={isFullscreen ? {} : { minHeight: "clamp(420px, 72vh, 820px)" }}
         >
+          <Result on={frameReady && frameKey + 1} how="iris">
           <iframe
             key={frameKey}
             src={editorHref(activeSlug)}
@@ -145,6 +147,7 @@ export default function SplatViewer() {
             allow="clipboard-read; clipboard-write; web-share; xr-spatial-tracking"
             onLoad={() => setFrameReady(true)}
           />
+          </Result>
 
           {/* Boot overlay — keeps the first viewport legible while the
               editor's WebGL context spins up; removed once the frame loads. */}
@@ -182,12 +185,13 @@ export default function SplatViewer() {
           <p className="text-[10px] font-mono uppercase tracking-[0.28em] text-ink-3 mb-3">
             Or open a sample directly in the editor
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div data-mo-tabs="frame" className="flex flex-wrap gap-2">
             {SAMPLES.map((s) => {
               const active = activeSlug === s.slug;
               return (
                 <button
                   key={s.slug}
+                  aria-pressed={active}
                   onClick={() => openSample(s.slug)}
                   className={`group rounded-xl px-4 py-3 border text-left transition-[border-color,background-color] min-w-[200px] min-h-[44px] ${
                     active
@@ -202,7 +206,7 @@ export default function SplatViewer() {
                   >
                     {s.label}
                     {active && (
-                      <span className="ml-2 text-[10px] font-mono uppercase tracking-[0.2em] text-accent/80">
+                      <span key={frameReady ? "open" : "opening"} className="mo-pop inline-block ml-2 text-[10px] font-mono uppercase tracking-[0.2em] text-accent/80">
                         {frameReady ? "open" : "opening"}
                       </span>
                     )}

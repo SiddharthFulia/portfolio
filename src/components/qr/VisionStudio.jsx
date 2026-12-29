@@ -20,6 +20,7 @@ import { loadImage, toDataUrl, paletteToEditorState } from '../../lib/imageAnaly
 import { deepAnalyzeImage, extractSubject } from '../../api/vision'
 import { notice } from '../../lib/notice'
 import { LuxeLoader } from '../loaders'
+import { Arrive, Fill, Result } from '../redesign/motion'
 
 function FieldHelp({ children }) {
   return <p className='text-[11px] text-ink-2 mt-1 leading-snug'>{children}</p>
@@ -520,7 +521,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
           <div className='flex flex-col gap-3'>
             <div className='rounded-lg border border-line bg-surface-2 overflow-hidden aspect-square flex items-center justify-center'>
               {preview
-                ? <img src={preview} alt='Vision preview' className='w-full h-full object-cover' />
+                ? <Result on={preview} how='focus'><img src={preview} alt='Vision preview' className='w-full h-full object-cover' /></Result>
                 : <div className='text-ink-2 text-sm text-center px-4'>
                     <PictureOutlined className='text-2xl mb-2 block' />
                     Preview appears here.
@@ -543,10 +544,10 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
 
         {/* Progressive loader */}
         {analyzing && (
-          <div className='mt-4 rounded-xl border border-line bg-surface-2 p-5 flex flex-col items-center gap-3'>
+          <div className='mo-unfold mt-4 rounded-xl border border-line bg-surface-2 p-5 flex flex-col items-center gap-3'>
             <LuxeLoader variant='cosmos' size='md' />
             <div className='text-center'>
-              <div className='font-bold text-accent-fuchsia text-sm'>{STATUS_MESSAGES[statusIdx]}</div>
+              <div key={statusIdx} className='mo-rise font-bold text-accent-fuchsia text-sm'>{STATUS_MESSAGES[statusIdx]}</div>
               {elapsedSec >= 2 && (
                 <FieldHelp>This usually takes 3–5 seconds.</FieldHelp>
               )}
@@ -555,7 +556,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
         )}
 
         {error && (
-          <div className='mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
+          <div className='mo-unfold mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
             <CloseCircleOutlined className='text-rose-brand mr-2' />
             {error}
           </div>
@@ -596,7 +597,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {result.caption && (
               <div className='mb-5'>
                 <div className='text-[10px] uppercase tracking-widest text-accent font-bold mb-1'>Caption</div>
-                <div className='text-xl md:text-2xl font-bold text-grad leading-tight'>
+                <div key={result.caption} className='mo-type text-xl md:text-2xl font-bold text-grad leading-tight'>
                   {result.caption}
                 </div>
               </div>
@@ -672,6 +673,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {Array.isArray(result.palette) && result.palette.length > 0 && (
               <div className='mb-5'>
                 <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Dominant palette</div>
+                <Arrive how='deal' watch={result.palette.map((c) => c.hex).join()}>
                 <div className='flex flex-wrap gap-3'>
                   {result.palette.slice(0, 6).map((c, i) => (
                     <div key={i} className='flex flex-col items-center gap-1'>
@@ -689,6 +691,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                     </div>
                   ))}
                 </div>
+                </Arrive>
                 <FieldHelp>Click a swatch to copy its hex. The top two drive the QR gradient below.</FieldHelp>
               </div>
             )}
@@ -816,7 +819,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             </div>
 
             {/* Payload mode toggle */}
-            <div className='flex flex-wrap gap-2 mb-4'>
+            <div data-mo-tabs className='flex flex-wrap gap-2 mb-4'>
               <PayloadModeButton
                 active={payloadMode === 'auto'}
                 onClick={() => setPayloadMode('auto')}
@@ -912,10 +915,7 @@ function TagBar({ label, score = 0 }) {
     <div className='flex items-center gap-3'>
       <span className='text-sm font-bold capitalize min-w-[7rem] truncate' title={label}>{label}</span>
       <div className='flex-1 h-2 rounded-full bg-surface-2 overflow-hidden'>
-        <div
-          className='h-full'
-          style={{ width: `${pct}%`, background: 'var(--grad)' }}
-        />
+        <Fill pct={pct} style={{ background: 'var(--grad)' }} />
       </div>
       <span className='font-mono text-[11px] text-ink-2 min-w-[2.5rem] text-right'>{pct}%</span>
     </div>
@@ -943,6 +943,7 @@ function PayloadModeButton({ active, onClick, icon, label }) {
   return (
     <button
       type='button'
+      aria-pressed={active}
       onClick={onClick}
       className={
         'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[12px] font-bold border transition ' +

@@ -11,6 +11,7 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { fetchEarthImagery } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Result, Roll } from '../redesign/motion'
 
 const PRESETS = [
   { key: 'ny',      label: 'New York',        lat: 40.7128,   lon: -74.006 },
@@ -202,12 +203,14 @@ const EarthImagery = () => {
               <LuxeLoader variant="cosmos" size="lg" label="pulling from Landsat…" />
             </div>
           ) : (
+            <Result on={shot.url} how="scan">
             <img src={shot.url} alt={`Landsat imagery at ${shot.lat}, ${shot.lon}`} className="block w-full" />
+            </Result>
           )}
           {!loading && (
             <div className="px-4 py-3 border-t border-line/60 flex flex-wrap items-center gap-4 text-[11px] text-ink-3 font-mono">
-              <span>lat <span className="text-ink-1">{shot.lat}°</span></span>
-              <span>lon <span className="text-ink-1">{shot.lon}°</span></span>
+              <span>lat <span className="text-ink-1"><Roll value={shot.lat} />°</span></span>
+              <span>lon <span className="text-ink-1"><Roll value={shot.lon} />°</span></span>
               <span>captured <span className="text-ink-1">{shot.date}</span></span>
               <span>dim <span className="text-ink-1">{shot.dim}°</span></span>
               <span className="ml-auto tone-game">Landsat 8/9 · NASA HLS</span>

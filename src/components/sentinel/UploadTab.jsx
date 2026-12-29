@@ -16,6 +16,7 @@ import { notice } from '../../lib/notice'
 import { createSentinelSocket, createCanvasFeed } from '../../lib/sentinel'
 import { createSession, startSession, stopSession, uploadChunk } from './api'
 import { fmtDuration, fmtPts } from './constants'
+import { Roll } from '../redesign/motion'
 
 const CHUNK_SIZE = 4 * 1024 * 1024
 
@@ -213,7 +214,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
         <span className='text-sm font-mono text-ink-1 truncate max-w-full sm:max-w-[24rem]'>{file?.name}</span>
         <span className='text-[11px] font-mono text-ink-3 tabular-nums'>{fmtBytes(file?.size)}</span>
         {phase === 'done' && (
-          <span className='text-[11px] font-mono text-ink-2 inline-flex items-center gap-1'>
+          <span className='mo-pop text-[11px] font-mono text-ink-2 inline-flex items-center gap-1'>
             <CheckCircleOutlined aria-hidden /> processed
           </span>
         )}
@@ -221,7 +222,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
 
       {phase === 'uploading' && (
         <div className='glass-surface rounded-card p-5'>
-          <p className='text-[11px] uppercase tracking-wider text-ink-2 mb-2'>Uploading · {progress}%</p>
+          <p className='text-[11px] uppercase tracking-wider text-ink-2 mb-2'>Uploading · <Roll quiet value={progress} />%</p>
           <Progress
             percent={progress}
             showInfo={false}
@@ -233,7 +234,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
       )}
 
       {phase === 'assembled' && (
-        <div className='glass-surface rounded-card p-5 space-y-5'>
+        <div className='mo-unfold glass-surface rounded-card p-5 space-y-5'>
           <WorkerPanel source='sentinel'
             online='Your upload is ready. It decodes the video and streams it back with the detections drawn in.'
             offline="Your upload is saved. The button unlocks when the 5090 is back, no need to reload." />
@@ -296,7 +297,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
       )}
 
       {phase === 'done' && endInfo && (
-        <div className='glass-surface rounded-card p-5 space-y-3'>
+        <div className='mo-unfold glass-surface rounded-card p-5 space-y-3'>
           <p className='text-[10px] uppercase tracking-wider text-ink-2 font-mono inline-flex items-center gap-1.5'>
             <CheckCircleOutlined aria-hidden /> Recording saved
           </p>

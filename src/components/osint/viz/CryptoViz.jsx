@@ -5,6 +5,7 @@
 // `market_data.sparkline_7d.price` is present (only when `sparkline=true` was
 // requested — most calls won't include it, so we gracefully skip).
 
+import { Result, Roll } from '../../redesign/motion'
 import { HeroLine, KV, KVGrid, Chip, CollapseRawJson } from './_shared.jsx'
 
 function fmt(n, opts = {}) {
@@ -21,9 +22,11 @@ function Spark({ points }) {
   const step = w / (points.length - 1)
   const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${i * step} ${h - ((p - min) / range) * h}`).join(' ')
   return (
+    <Result on={d} how='plot'>
     <svg viewBox={`0 0 ${w} ${h}`} className='w-full h-10' preserveAspectRatio='none'>
       <path d={d} stroke='#fbbf24' strokeWidth='1.5' fill='none' vectorEffect='non-scaling-stroke' />
     </svg>
+    </Result>
   )
 }
 
@@ -43,7 +46,7 @@ export default function CryptoViz({ data }) {
         right={<Chip tone={positive ? 'emerald' : 'rose'}>{change24 != null ? `${positive ? '+' : ''}${change24.toFixed(2)}%` : '—'}</Chip>}
       />
       <div className='flex items-baseline gap-2 mb-2'>
-        <span className='text-3xl font-bold text-ink-1'>${fmt(price, { digits: price > 1 ? 2 : 6 })}</span>
+        <span className='text-3xl font-bold text-ink-1'><Roll value={`$${fmt(price, { digits: price > 1 ? 2 : 6 })}`} /></span>
         <span className='text-[10px] uppercase tracking-widest text-ink-3'>USD</span>
       </div>
       {spark && <Spark points={spark} />}

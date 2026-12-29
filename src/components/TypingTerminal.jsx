@@ -16,13 +16,19 @@ const TypingTerminal = () => {
   const [charIdx, setCharIdx] = useState(0)
   const [phase, setPhase] = useState('typing') // 'typing' | 'output' | 'pause'
   const termRef = useRef(null)
+  const rootRef = useRef(null)
+  const [seen, setSeen] = useState(false)
+
+  // Types only while it is on screen.
+  useEffect(() => {
+    const io = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting))
+    io.observe(rootRef.current)
+    return () => io.disconnect()
+  }, [])
 
   useEffect(() => {
-    if (currentCmd >= COMMANDS.length) {
-      // Restart after all commands
-      const t = setTimeout(() => { setLines([]); setCurrentCmd(0); setCharIdx(0); setPhase('typing') }, 3000)
-      return () => clearTimeout(t)
-    }
+    // Once through is enough: afterwards the session stays there to be read.
+    if (!seen || currentCmd >= COMMANDS.length) return undefined
 
     const cmd = COMMANDS[currentCmd]
 
@@ -54,7 +60,7 @@ const TypingTerminal = () => {
       }, 1200)
       return () => clearTimeout(t)
     }
-  }, [currentCmd, charIdx, phase])
+  }, [seen, currentCmd, charIdx, phase])
 
   useEffect(() => {
     if (termRef.current) termRef.current.scrollTop = termRef.current.scrollHeight
@@ -65,7 +71,7 @@ const TypingTerminal = () => {
   return (
     // data-theme="dark": terminals stay dark in both site themes. shadow-elevated
     // keeps the dark island from looking flat when the page is in light mode.
-    <div data-theme="dark" className="overflow-hidden rounded-card border border-line bg-surface-1 font-mono text-[13px] shadow-elevated sm:text-sm">
+    <div ref={rootRef} data-theme="dark" className="overflow-hidden rounded-card border border-line bg-surface-1 font-mono text-[13px] shadow-elevated sm:text-sm">
       {/* Title bar — traffic lights drawn from theme tokens, not mac hexes */}
       <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-5 py-2.5">
         <div className="flex gap-1.5">
@@ -83,10 +89,12 @@ const TypingTerminal = () => {
             {line.type === 'cmd' ? (
               <span className="text-accent">{line.text}</span>
             ) : (
-              <pre className="whitespace-pre-wrap break-words font-mono text-ink-2">{line.text}</pre>
+              <pre className="mo-rise whitespace-pre-wrap break-words font-mono text-ink-2">{line.text}</pre>
             )}
           </div>
         ))}
+
+        {!currentCmdObj && <div><span className="text-accent">$ </span><span className="ml-px inline-block h-4 w-2 bg-accent align-middle" /></div>}
 
         {/* Currently typing line */}
         {currentCmdObj && phase === 'typing' && (

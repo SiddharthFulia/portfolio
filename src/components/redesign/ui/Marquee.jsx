@@ -1,32 +1,18 @@
-// Infinite marquee whose speed + direction react to scroll velocity.
+// A line of large words that the page scroll pushes along. It stands still when
+// the page does, so it never moves next to something being read.
 //
 // <Marquee items={["React", "Three.js", "WebAssembly", "RabbitMQ", "ComfyUI"]} />
 // <Marquee items={logos} renderItem={(l) => <img src={l.src} alt={l.alt} className="h-6" />} />
-import { motion, useScroll, useVelocity, useSpring, useTransform, useMotionValue, useAnimationFrame, useReducedMotion } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import { useRef } from "react";
-
-const wrap = (min, max, v) => {
-  const r = max - min;
-  return ((((v - min) % r) + r) % r) + min;
-};
 
 export default function Marquee({ items, renderItem, baseVelocity = -2, className = "", separator = "✦" }) {
   const reduce = useReducedMotion();
-  const baseX = useMotionValue(0);
-  const { scrollY } = useScroll();
-  const velocity = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
-  const factor = useTransform(velocity, [0, 1000], [0, 5], { clamp: false });
-  const direction = useRef(1);
-  const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
-
-  useAnimationFrame((_, delta) => {
-    if (reduce) return;
-    let move = direction.current * baseVelocity * (delta / 1000);
-    if (factor.get() < 0) direction.current = -1;
-    else if (factor.get() > 0) direction.current = 1;
-    move += direction.current * move * factor.get();
-    baseX.set(baseX.get() + move);
-  });
+  const root = useRef(null);
+  const { scrollYProgress } = useScroll({ target: root, offset: ["start end", "end start"] });
+  const eased = useSpring(scrollYProgress, { stiffness: 90, damping: 24, restDelta: 0.0005 });
+  const reach = Math.min(45, Math.abs(baseVelocity) * 26);
+  const x = useTransform(eased, [0, 1], baseVelocity < 0 ? ["0%", `-${reach}%`] : [`-${reach}%`, "0%"]);
 
   const row = (
     <>
@@ -40,8 +26,8 @@ export default function Marquee({ items, renderItem, baseVelocity = -2, classNam
   );
 
   return (
-    <div className={`relative overflow-hidden whitespace-nowrap [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] ${className}`}>
-      <motion.div className="flex w-max" style={{ x }}>
+    <div ref={root} className={`relative overflow-hidden whitespace-nowrap [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] ${className}`}>
+      <motion.div className="flex w-max" style={reduce ? undefined : { x }}>
         <div className="flex">{row}</div>
         <div className="flex" aria-hidden>{row}</div>
       </motion.div>

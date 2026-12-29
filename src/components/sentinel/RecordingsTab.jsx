@@ -14,6 +14,7 @@ import LuxeLoader from '../loaders/LuxeLoader'
 import { notice } from '../../lib/notice'
 import { listRecordings, deleteRecording } from './api'
 import { fmtDuration } from './constants'
+import { Arrive, Roll } from '../redesign/motion'
 
 const fmtDate = (iso) => {
   if (!iso) return '—'
@@ -101,10 +102,11 @@ export default function RecordingsTab() {
   return (
     <div className='space-y-4'>
       <div className='flex items-center justify-between gap-2'>
-        <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>{items.length}{hasMore ? '+' : ''} recording{items.length === 1 ? '' : 's'}</p>
+        <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'><Roll quiet value={items.length} />{hasMore ? '+' : ''} recording{items.length === 1 ? '' : 's'}</p>
         <Button icon={<ReloadOutlined />} onClick={() => load()} loading={busy} className='min-h-[44px]'>Refresh</Button>
       </div>
 
+      <Arrive watch={items.map(r => r.id).join()}>
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
         {items.map(rec => (
           <div key={rec.id} className='glass-surface rounded-card p-4 flex flex-col gap-3'>
@@ -148,6 +150,7 @@ export default function RecordingsTab() {
           </div>
         ))}
       </div>
+      </Arrive>
 
       {hasMore && (
         <div className='flex justify-center'>

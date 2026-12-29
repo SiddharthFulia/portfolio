@@ -84,6 +84,7 @@ export default function MeshVisualize() {
   const [sourceLabel, setSourceLabel] = useState('')
   const [pasteUrl, setPasteUrl] = useState('')
   const [loading, setLoading] = useState(false)
+  const [over, setOver] = useState(false)
   const fileInputRef = useRef(null)
 
   // Render-side state — kept lean for the viewer. The generator tab has
@@ -181,8 +182,9 @@ export default function MeshVisualize() {
         <div
           className="relative w-full"
           style={{ height: 'min(60vh, 540px)' }}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={handleDrop}>
+          onDragOver={(e) => { e.preventDefault(); setOver(true) }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => { setOver(false); handleDrop(e) }}>
           <MeshViewerCanvas
             ref={viewerRef}
             glbUrl={glbUrl}
@@ -191,6 +193,8 @@ export default function MeshVisualize() {
             autoRotate={autoRotate}
             background="#06060a"
           />
+          {/* The stage answers while a file is held over it. */}
+          <div aria-hidden className={`absolute inset-3 rounded-xl border-2 border-dashed border-accent pointer-events-none transition-[opacity,transform] duration-200 ${over ? 'opacity-100' : 'opacity-0 scale-95'}`} />
           {!glbUrl && !loading && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="text-center px-6">
@@ -246,7 +250,7 @@ export default function MeshVisualize() {
             </button>
           </div>
           {sourceLabel && (
-            <div className="mt-3 flex items-center justify-between gap-2 text-[11px] font-mono text-ink-2 border-t border-line pt-2">
+            <div key={sourceLabel} className="mo-rise mt-3 flex items-center justify-between gap-2 text-[11px] font-mono text-ink-2 border-t border-line pt-2">
               <span className="truncate">{sourceLabel}</span>
               <button
                 onClick={clear}
@@ -259,12 +263,12 @@ export default function MeshVisualize() {
 
         {/* Quick render controls — minimal subset for the visualize tab */}
         {glbUrl && (
-          <div className="luxe-card p-4 space-y-3">
+          <div className="mo-unfold luxe-card p-4 space-y-3">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Material</p>
-              <div className="flex flex-wrap gap-1">
+              <div data-mo-tabs="frame" className="flex flex-wrap gap-1">
                 {['original', 'matte', 'metal', 'glass', 'wireframe', 'normals'].map(mode => (
-                  <button key={mode}
+                  <button key={mode} aria-pressed={materialMode === mode}
                     onClick={() => setMaterialMode(mode)}
                     className={`max-sm:min-h-[44px] px-2 py-1 rounded text-[10px] font-semibold border ${
                       materialMode === mode
@@ -278,9 +282,9 @@ export default function MeshVisualize() {
             </div>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Environment</p>
-              <div className="flex flex-wrap gap-1">
+              <div data-mo-tabs="frame" className="flex flex-wrap gap-1">
                 {['city', 'studio', 'sunset', 'night', 'forest', 'none'].map(preset => (
-                  <button key={preset}
+                  <button key={preset} aria-pressed={envPreset === preset}
                     onClick={() => setEnvPreset(preset)}
                     className={`max-sm:min-h-[44px] px-2 py-1 rounded text-[10px] font-semibold border ${
                       envPreset === preset

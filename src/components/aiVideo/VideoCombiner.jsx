@@ -30,6 +30,7 @@ import {
   listVideos,
 } from '../../api/ai'
 import useQueryState from '../../hooks/useQueryState'
+import { Arrive, Roll, send } from '../redesign/motion'
 
 const POLL_MS = 1500
 const TRACKED_KEY = 'sid-combine-tracked'
@@ -396,7 +397,7 @@ function BuildTab({
                 <button
                   key={item.videoId}
                   type='button'
-                  onClick={() => toggleSelect(item)}
+                  onClick={(e) => { toggleSelect(item); if (!isPicked) send(e.currentTarget, document.getElementById('combine-picked')) }}
                   aria-pressed={isPicked}
                   // the <video> lets clicks through, so the tile drives the preview
                   onMouseEnter={(e) => { e.currentTarget.querySelector('video')?.play().catch(() => {}) }}
@@ -420,7 +421,7 @@ function BuildTab({
                     </div>
                   )}
                   {isPicked && (
-                    <span className='absolute top-1 right-1 z-10 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500 text-black inline-flex items-center gap-0.5'>
+                    <span className='mo-pop absolute top-1 right-1 z-10 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500 text-black inline-flex items-center gap-0.5'>
                       <CheckOutlined /> {picked.findIndex(p => p.videoId === item.videoId) + 1}
                     </span>
                   )}
@@ -515,6 +516,7 @@ function BuildTab({
               {!combinedLoading && combinedItems.length === 0 && (
                 <p className='text-xs text-fg-muted py-2'>No completed combines yet.</p>
               )}
+              <Arrive how='row' watch={combinedItems}>
               <ul className='space-y-1.5 max-h-64 overflow-y-auto'>
                 {combinedItems.map(row => (
                   <li key={row.id}
@@ -530,6 +532,7 @@ function BuildTab({
                   </li>
                 ))}
               </ul>
+              </Arrive>
             </>
           )}
         </div>
@@ -537,13 +540,14 @@ function BuildTab({
 
       {/* ── Right rail: ordered selection + submit + tracked jobs ─── */}
       <aside className='space-y-4'>
-        <div className='luxe-card p-4 sm:p-5'>
+        <div id='combine-picked' className='luxe-card p-4 sm:p-5'>
           <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>
-            Selected · {picked.length}
+            Selected · <Roll quiet value={picked.length} />
           </h3>
           {!picked.length && (
             <p className='text-xs text-fg-muted py-4 text-center'>Pick 2 or more videos from the library</p>
           )}
+          <Arrive how='right' watch={picked}>
           <ul className='space-y-1.5'>
             {picked.map((p, idx) => {
               // Stable key across all source kinds. Falls back to idx if
@@ -574,8 +578,9 @@ function BuildTab({
               </li>
             )})}
           </ul>
+          </Arrive>
           {picked.length >= 2 && (
-            <div className='mt-3 space-y-2'>
+            <div className='mo-unfold mt-3 space-y-2'>
               <Input
                 size='small'
                 placeholder='Title (optional)'
@@ -623,11 +628,13 @@ function BuildTab({
         <div className='luxe-card p-4 sm:p-5'>
           <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>Recent (this session)</h3>
           {!mineHistory.length && <p className='text-xs text-fg-muted py-3 text-center'>No combines yet.</p>}
+          <Arrive watch={mineHistory.map(j => j.id).join()}>
           <ul className='space-y-2'>
             {mineHistory.map(j => (
               <CombineCard key={j.id} job={j} logs={logsByJob[j.id]} onDelete={onDelete} />
             ))}
           </ul>
+          </Arrive>
         </div>
       </aside>
     </div>
@@ -678,9 +685,9 @@ function LibraryTab({ onDelete, refreshKey }) {
           </div>
           <div className='flex items-center gap-2 flex-wrap'>
             {/* Visibility */}
-            <div className='flex items-center gap-1'>
+            <div data-mo-tabs className='flex items-center gap-1'>
               {['public', 'vault'].map(v => (
-                <button key={v}
+                <button key={v} aria-pressed={visibility === v}
                   onClick={() => { setVisibility(v); setPage(1) }}
                   className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border transition-colors inline-flex items-center gap-1 ${
                     visibility === v
@@ -692,9 +699,9 @@ function LibraryTab({ onDelete, refreshKey }) {
               ))}
             </div>
             {/* Status filter */}
-            <div className='flex flex-wrap items-center gap-1'>
+            <div data-mo-tabs className='flex flex-wrap items-center gap-1'>
               {['', 'queued', 'processing', 'completed', 'failed'].map(s => (
-                <button key={s || 'all'}
+                <button key={s || 'all'} aria-pressed={status === s}
                   onClick={() => { setStatus(s); setPage(1) }}
                   className={`text-[10px] px-2 py-1 rounded-lg border transition-colors ${
                     status === s
@@ -722,11 +729,13 @@ function LibraryTab({ onDelete, refreshKey }) {
           </p>
         )}
 
-        <ul className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'>
+        <Arrive watch={items.map(j => j.id).join()}>
+        <ul data-mo-wait={loading} className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'>
           {items.map(j => (
             <CombineCard key={j.id} job={j} logs={null} onDelete={onDelete} />
           ))}
         </ul>
+        </Arrive>
 
         <div className='flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line'>
           <Pagination

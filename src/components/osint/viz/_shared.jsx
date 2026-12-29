@@ -82,7 +82,7 @@ export function Bar({ pct, tone = 'amber' }) {
   }[tone] || 'from-amber-400'
   return (
     <div className='h-1.5 bg-ink-1/[0.08] rounded-full overflow-hidden'>
-      <div className={`h-full bg-gradient-to-r ${from} to-rose-500`} style={{ width: `${clamped}%` }} />
+      <div data-grow='x' className={`h-full bg-gradient-to-r ${from} to-rose-500`} style={{ width: `${clamped}%` }} />
     </div>
   )
 }
@@ -109,7 +109,7 @@ export function CollapseRawJson({ data }) {
         Raw JSON
       </button>
       {open && (
-        <pre className='mt-2 p-2 text-[10px] text-ink-2 bg-surface-2 rounded-lg overflow-auto max-h-56 leading-snug whitespace-pre-wrap break-all' data-lenis-prevent>
+        <pre className='mo-unfold mt-2 p-2 text-[10px] text-ink-2 bg-surface-2 rounded-lg overflow-auto max-h-56 leading-snug whitespace-pre-wrap break-all' data-lenis-prevent>
           {text}
         </pre>
       )}
@@ -144,8 +144,8 @@ export function MiniWorldMap({ lat, lng }) {
       </g>
       {ok && (
         <>
-          <circle cx={x} cy={y} r='18' fill='url(#miniDotGlow)' />
-          <circle cx={x} cy={y} r='4' fill='#fbbf24' stroke='#fff' strokeWidth='1' />
+          <circle data-pop cx={x} cy={y} r='18' fill='url(#miniDotGlow)' />
+          <circle data-pop cx={x} cy={y} r='4' fill='#fbbf24' stroke='#fff' strokeWidth='1' />
         </>
       )}
     </svg>

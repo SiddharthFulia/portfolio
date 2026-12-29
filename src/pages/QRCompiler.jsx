@@ -36,6 +36,8 @@ import VisionStudio from '../components/qr/VisionStudio'
 import useQueryState from '../hooks/useQueryState'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { cssVar } from '../components/redesign/theme'
+import { Arrive, Roll, play } from '../components/redesign/motion'
+import { beforeSweep } from '../components/qr/sweep'
 
 // URL-safe slug helpers for the top-level tab + payload kind. Segmented
 // values include spaces / mixed-case — the URL wants kebab-case.
@@ -934,6 +936,7 @@ export default function QRCompiler() {
 
   // Canvas
   const canvasRef = useRef(null)
+  const drawnRef  = useRef([])     // what the picture on screen was made of
   const sweepRef  = useRef(null)   // small chart
 
   // History — BE-backed. `history` mirrors the caller's rows from
@@ -1044,10 +1047,16 @@ export default function QRCompiler() {
       bakeMask,
       silhouetteGrid,
     }
+    // A new code is scanned in; a new colour or size simply shows.
+    const made = [matrixData, cellShape, eyeShape, eyeInnerShape, bakeMask, canvas]
+    const turned = made.some((x, i) => x !== drawnRef.current[i])
+    drawnRef.current = made
+    const scanIn = turned ? beforeSweep(canvas) : null
     renderQR(canvas, cfg, matrixData, bgImage, logoImg)
     if (damagePct > 0) applyDamage(canvas, damagePct, damageSeed, matrixData.N)
     const result = scanCanvasRobust(canvas)
     setScan(result)
+    scanIn?.(matrixData.N, bgColor, result.ok)
   }, [
     matrixData, payload, pxSize,
     cellShape, eyeShape, eyeInnerShape,
@@ -1058,6 +1067,7 @@ export default function QRCompiler() {
     bakeMask,
     silhouetteGrid,
     damagePct, damageSeed,
+    topTab, // the canvas is a new one after a visit to another tab
   ])
 
   // Diagnostic reason for a broken scan.
@@ -1116,6 +1126,7 @@ export default function QRCompiler() {
     }
     setSweep(pts)
     drawSweep(pts)
+    play(sweepRef.current, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: 600, easing: 'cubic-bezier(0.4, 0, 0.3, 1)' })
   }, [
     matrixData, cellShape, eyeShape, eyeInnerShape,
     fgColor, bgColor, gradientOn, gradientType, gradientAngle, fgColor2,
@@ -1642,10 +1653,10 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               <span className='inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-xs text-ink-2'>
                 <AppstoreOutlined className='text-accent' />
                 {matrixData
-                  ? <>v{matrixData.version} · {matrixData.N}×{matrixData.N} · ECC {ecc}</>
+                  ? <>v<Roll quiet value={matrixData.version} /> · <Roll quiet value={matrixData.N} />×<Roll quiet value={matrixData.N} /> · ECC <Roll quiet value={ecc} /></>
                   : <>—</>}
               </span>
-              <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs border
+              <span key={scan.ok} className={`mo-pop inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs border
                 ${scan.ok
                   ? 'border-accent-emerald/30 bg-accent-emerald/10 text-accent-emerald'
                   : 'border-rose-brand/30 bg-rose-brand/10 text-rose-brand'}`}>
@@ -1699,7 +1710,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
       </div>
 
       {topTab === '3D Scenes' && (
-        <div className='max-w-7xl mx-auto px-4 md:px-6 pb-16'>
+        <div className='mo-from-right max-w-7xl mx-auto px-4 md:px-6 pb-16'>
           <QRScenes3D
             matrixData={matrixData}
             ecc={ecc}
@@ -1712,7 +1723,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
       )}
 
       {topTab === 'Tattoo Studio' && (
-        <div className='max-w-7xl mx-auto px-4 md:px-6 pb-16'>
+        <div className='mo-from-right max-w-7xl mx-auto px-4 md:px-6 pb-16'>
           <TattooStudio
             currentPayload={payload}
             onApplyStyle={(state, opts) => {
@@ -1779,7 +1790,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
       )}
 
       {topTab === 'Vision Studio' && (
-        <div className='max-w-7xl mx-auto px-4 md:px-6 pb-16'>
+        <div className='mo-from-right max-w-7xl mx-auto px-4 md:px-6 pb-16'>
           <VisionStudio
             currentPayload={payload}
             onApplyStyle={(state, opts) => {
@@ -1996,7 +2007,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
                   background: 'linear-gradient(180deg, rgb(var(--surface-2-c) / 0.7), rgb(var(--bg-c) / 0.6))',
                   boxShadow: `0 0 0 1px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 25%, transparent), 0 18px 48px -18px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 45%, transparent)`,
                 }}>
-                <div className='rounded-lg overflow-hidden' style={{ background: bgColor }}>
+                <div className='relative rounded-lg overflow-hidden' style={{ background: bgColor }}>
                   <canvas ref={canvasRef} className='block max-w-full !h-auto' />
                 </div>
                 <div
@@ -2017,7 +2028,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               ${scan.ok
                 ? 'border-accent-emerald/40 bg-accent-emerald/10'
                 : 'border-rose-brand/40 bg-rose-brand/10'}`}>
-              <div className='flex items-center gap-2 text-lg font-bold'>
+              <div key={scan.ok} className='mo-pop origin-left flex items-center gap-2 text-lg font-bold'>
                 {scan.ok
                   ? <><CheckCircleFilled className='text-accent-emerald' /> Scannable</>
                   : <><CloseCircleFilled className='text-rose-brand' /> Broken</>}
@@ -2034,11 +2045,11 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               </div>
               <div className='bg-surface-2 border border-line rounded-xl p-2'>
                 <div className='text-[10px] uppercase text-ink-2'>Tries</div>
-                <div className='font-mono font-bold text-accent-fuchsia'>{scan.tries}</div>
+                <div className='font-mono font-bold text-accent-fuchsia'><Roll quiet value={scan.tries} /></div>
               </div>
               <div className='bg-surface-2 border border-line rounded-xl p-2'>
                 <div className='text-[10px] uppercase text-ink-2'>Budget</div>
-                <div className='font-mono font-bold text-accent-emerald'>{(ECC_BUDGET[ecc] * 100).toFixed(0)}%</div>
+                <div className='font-mono font-bold text-accent-emerald'><Roll quiet value={(ECC_BUDGET[ecc] * 100).toFixed(0)} />%</div>
               </div>
             </div>
 
@@ -2142,7 +2153,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
                 Sweeps QR version × ECC × cell shape × gradient. Scores each candidate on (a) clean scan, (b) scan under 20% damage, (c) small size, (d) style preservation. Best pick is auto-applied.
               </FieldHelp>
               {optBest && (
-                <div className='text-xs text-accent-emerald mt-2 font-mono'>
+                <div className='mo-unfold text-xs text-accent-emerald mt-2 font-mono'>
                   Picked: v{optBest.v || 'auto'} · ECC {optBest.e} · {optBest.sh} · gradient {optBest.gr ? 'on' : 'off'} · N={optBest.N} · score {optBest.score}
                 </div>
               )}
@@ -2240,7 +2251,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
             </div>
           </div>
           {historyErr && (
-            <div className='text-sm text-rose-brand bg-rose-brand/10 border border-rose-brand/30 rounded-lg px-3 py-2 mb-3'>
+            <div className='mo-unfold text-sm text-rose-brand bg-rose-brand/10 border border-rose-brand/30 rounded-lg px-3 py-2 mb-3'>
               {historyErr}
             </div>
           )}
@@ -2249,7 +2260,8 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               Nothing saved yet. Hit "Save current" or "Save to my library" (in the Export panel) to create your first shareable QR.
             </div>
           )}
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
+          <Arrive watch={history.map((h) => h.id).join()}>
+          <div data-mo-wait={historyLoading || undefined} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
             {history.map((h) => (
               <div key={h.id} className='glass-surface rounded-card p-3 flex flex-col gap-2 group'>
                 <div className='flex items-start justify-between gap-2'>
@@ -2300,6 +2312,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               </div>
             ))}
           </div>
+          </Arrive>
         </div>
       </div>
 

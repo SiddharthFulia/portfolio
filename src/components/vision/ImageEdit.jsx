@@ -3,6 +3,7 @@ import { Input } from 'antd'
 import { Button, Slider } from '../ui'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, EditOutlined } from '@ant-design/icons'
 import { editImage } from '../../api/ai'
+import { Result, send } from '../redesign/motion'
 
 const PROMPT_PRESETS = [
   'add sunglasses',
@@ -148,6 +149,7 @@ const ImageEdit = () => {
       ) : (
         <>
           {/* Side-by-side comparison */}
+          <Result on={image} how="lines">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
               <img src={image} alt="Original" className="w-full max-h-80 object-contain" />
@@ -156,7 +158,7 @@ const ImageEdit = () => {
 
             {result ? (
               <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
-                <img src={result} alt="Edited" className="w-full max-h-80 object-contain" />
+                <Result on={result} how="scan"><img src={result} alt="Edited" className="w-full max-h-80 object-contain" /></Result>
                 <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">Edited</div>
                 <Button size="small" icon={<DownloadOutlined />} className="!absolute top-2 right-2"
                   onClick={() => download(result, 'edited.png')}>Save</Button>
@@ -167,11 +169,13 @@ const ImageEdit = () => {
               </div>
             )}
           </div>
+          </Result>
 
           {/* Prompt + presets */}
           <div className="space-y-3">
             <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider">Edit Prompt</p>
             <Input.TextArea
+              id="edit-prompt"
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
               placeholder="Describe the change — e.g. 'add sunglasses and a beach background'"
@@ -179,7 +183,7 @@ const ImageEdit = () => {
             />
             <div className="flex flex-wrap gap-2">
               {PROMPT_PRESETS.map(p => (
-                <button key={p} onClick={() => setPrompt(p)}
+                <button key={p} onClick={(e) => { setPrompt(p); send(e.currentTarget, document.getElementById('edit-prompt'), { nudge: false }) }}
                   className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">
                   {p}
                 </button>
@@ -212,7 +216,7 @@ const ImageEdit = () => {
       )}
 
       {error && (
-        <div role="alert" className="p-3 bg-surface-2/60 border border-line-strong rounded-lg">
+        <div role="alert" className="mo-unfold p-3 bg-surface-2/60 border border-line-strong rounded-lg">
           <p className="text-rose-brand text-sm">{error}</p>
         </div>
       )}

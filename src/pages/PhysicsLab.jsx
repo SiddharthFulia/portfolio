@@ -33,6 +33,7 @@ import useQueryState from '../hooks/useQueryState'
 import { Button, Slider } from '../components/ui'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { Arrive, Result, Roll, still } from '../components/redesign/motion'
 import { cssVar, cssRgb, currentTheme, useSiteTheme, onThemeChange } from '../components/redesign/theme'
 
 // ─── Numeric helpers ────────────────────────────────────────────
@@ -50,6 +51,7 @@ const DEG = Math.PI / 180
 const H = 0.004            // RK4 timestep (s)
 const STEP_N = 25          // RK4 steps per press of Step (0.1 s, so the clock visibly ticks)
 const FAN_EPS = 0.001      // rad between neighbouring fan members
+const CARRY_MS = 420       // bobs travel to a new start
 const LYAP_EPS = 1e-6      // shadow-trajectory separation for live λ
 
 const wrapPi = (th) => ((th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
@@ -294,11 +296,20 @@ export default function PhysicsLab() {
   // Rod lengths change the geometry, so repaint even while paused.
   useEffect(() => { clearRef.current = true }, [L1, L2])
 
+  // The bobs are carried to a new start instead of jumping there. Only what is
+  // painted moves; the simulation waits until they are let go.
+  const carryRef = useRef(null)
+  const carry = () => {
+    const b = stateRef.current[0]
+    if (b && !still()) carryRef.current = { t1: wrapPi(b.t1), t2: wrapPi(b.t2), at: performance.now() }
+  }
+
   // ── Preset apply + dirty detection ──
   const applyingPresetRef = useRef(false)
   const applyPreset = (key) => {
     const p = PRESETS[key]
     if (!p) return
+    carry()
     applyingPresetRef.current = true
     setPreset(key)
     setIc1Deg(p.t1); setIc2Deg(p.t2)
@@ -367,7 +378,9 @@ export default function PhysicsLab() {
       // ── Integrate (fixed-step RK4; paused during drag) ──
       const params = { m1: P.m1, m2: P.m2, L1: P.L1, L2: P.L2, g: P.g }
       let n = 0
-      if (!dragRef.current) {
+      const held = carryRef.current && ts - carryRef.current.at < CARRY_MS ? carryRef.current : null
+      if (carryRef.current) { clearRef.current = true; if (!held) carryRef.current = null }
+      if (!dragRef.current && !held) {
         if (P.running) {
           accRef.current += dtReal * P.speed
           n = Math.min(64, Math.floor(accRef.current / H))
@@ -464,7 +477,11 @@ export default function PhysicsLab() {
         }
 
         // Hero pendulum rods + bobs on top.
-        const st0 = stateRef.current[0]
+        let st0 = stateRef.current[0]
+        if (st0 && held) {
+          const k = 1 - (1 - Math.max(0, ts - held.at) / CARRY_MS) ** 3
+          st0 = { ...st0, t1: held.t1 + (st0.t1 - held.t1) * k, t2: held.t2 + (st0.t2 - held.t2) * k }
+        }
         if (st0) {
           const x1 = cx + scale * P.L1 * Math.sin(st0.t1)
           const y1 = cy + scale * P.L1 * Math.cos(st0.t1)
@@ -628,7 +645,7 @@ export default function PhysicsLab() {
 
   // ── Transport actions ──
   const singleStep = () => { setRunning(false); stepOnceRef.current = true }
-  const reset = () => reseed()
+  const reset = () => { carry(); reseed() }
 
   // ── BE compute launcher — request shapes identical to before ──
   const runOnServer = useCallback(async () => {
@@ -759,10 +776,11 @@ export default function PhysicsLab() {
             {/* Three compact groups */}
             <div className='grid gap-3 sm:grid-cols-3 lg:pointer-events-auto'>
               <Panel title='Presets'>
-                <div className='flex flex-col gap-2'>
+                <div data-mo-tabs='frame' className='flex flex-col gap-2'>
                   {Object.entries(PRESETS).map(([key, p]) => (
                     <Button
                       key={key}
+                      aria-pressed={preset === key}
                       variant={preset === key ? 'primary' : 'ghost'}
                       className='!h-11 w-full'
                       onClick={() => applyPreset(key)}
@@ -871,19 +889,19 @@ export default function PhysicsLab() {
               </div>
 
               {beError && (
-                <div className='rounded-lg border border-line-strong bg-surface-2/60 text-ink-1 text-xs px-3 py-2 mb-3 font-mono'>
+                <div className='mo-unfold rounded-lg border border-line-strong bg-surface-2/60 text-ink-1 text-xs px-3 py-2 mb-3 font-mono'>
                   {beError}
                 </div>
               )}
 
               {beMode === 'simulate' && (
-                <div>
+                <div className='mo-rise'>
                   <div className='text-[11px] font-mono text-ink-3 mb-2'>
                     Energy budget over 30 s — K, V and total E.
                     {beSimulate?.series?.length ? <> · {beSimulate.series.length} samples returned.</> : ' Run it to populate.'}
                   </div>
                   <div className='relative h-64'>
-                    <canvas ref={beSeriesRef} className='block w-full h-full' />
+                    <Result on={beSimulate} how='plot'><canvas ref={beSeriesRef} className='block w-full h-full' /></Result>
                     {beLoading && <BeOverlay />}
                   </div>
                   <div className='flex items-center gap-4 text-[11px] font-mono mt-2 text-ink-2'>
@@ -895,26 +913,26 @@ export default function PhysicsLab() {
               )}
 
               {beMode === 'phase' && (
-                <div>
+                <div className='mo-rise'>
                   <div className='text-[11px] font-mono text-ink-3 mb-2'>
                     8 trajectories seeded 0.001 rad apart, θ₁ wrapped to [−π, π].
                     {bePhase?.curves?.length ? <> · {bePhase.curves.length} curves × {bePhase.curves[0]?.t1?.length ?? 0} pts.</> : ' Run it to populate.'}
                   </div>
                   <div className='relative h-80'>
-                    <canvas ref={bePhaseCanvasRef} className='block w-full h-full' />
+                    <Result on={bePhase} how='iris'><canvas ref={bePhaseCanvasRef} className='block w-full h-full' /></Result>
                     {beLoading && <BeOverlay />}
                   </div>
                 </div>
               )}
 
               {beMode === 'lyapunov' && (
-                <div>
+                <div className='mo-rise'>
                   <div className='flex flex-wrap items-center gap-4 mb-2 text-xs font-mono'>
                     <div className='flex items-center gap-2'>
                       <span className='text-ink-3'>Finite-time</span>
                       <Sym tex='\lambda \approx' help={HELP.lyapunov} />
                       <span className='text-lg' style={{ color: 'var(--cat-sim)' }}>
-                        {beLyapunov?.lyapunov != null ? beLyapunov.lyapunov.toFixed(3) : '—'}
+                        <Roll value={beLyapunov?.lyapunov != null ? beLyapunov.lyapunov.toFixed(3) : '—'} />
                       </span>
                       <span className='text-ink-3'>s⁻¹</span>
                     </div>
@@ -927,7 +945,7 @@ export default function PhysicsLab() {
                     )}
                   </div>
                   <div className='relative h-56'>
-                    <canvas ref={beLyapunovRef} className='block w-full h-full' />
+                    <Result on={beLyapunov} how='plot'><canvas ref={beLyapunovRef} className='block w-full h-full' /></Result>
                     {beLoading && <BeOverlay />}
                   </div>
                   <div className='text-[11px] text-ink-3 mt-2'>
@@ -939,6 +957,7 @@ export default function PhysicsLab() {
           </div>
 
           {/* The math */}
+          <Arrive>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
             <div className='glass-surface rounded-card p-4 sm:p-5'>
               <p className='eyebrow mb-3'>kinetic + potential energy</p>
@@ -975,6 +994,7 @@ export default function PhysicsLab() {
               </div>
             </div>
           </div>
+          </Arrive>
         </div>
       </section>
     </div>

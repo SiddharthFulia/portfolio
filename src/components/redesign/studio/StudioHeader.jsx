@@ -11,6 +11,7 @@
 // Purely presentational — no fetching, no state. Counts render only
 // when a numeric value is already in the parent's state.
 import SplitHeading from "../motion/SplitHeading";
+import Roll from "../motion/Roll";
 
 export default function StudioHeader({ title, intro, counts = [], className = "", children }) {
   const shown = counts.filter((c) => c && c.value !== null && c.value !== undefined && c.value !== "");
@@ -27,7 +28,7 @@ export default function StudioHeader({ title, intro, counts = [], className = ""
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
           {shown.map((c, i) => (
             <span key={i} className="inline-flex items-baseline gap-1.5 font-mono text-xs text-ink-3">
-              <span className="text-sm font-semibold text-ink-1 tabular-nums">{c.value}</span>
+              <span className="text-sm font-semibold text-ink-1 tabular-nums"><Roll value={c.value} /></span>
               {c.label}
             </span>
           ))}

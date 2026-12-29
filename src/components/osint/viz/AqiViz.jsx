@@ -3,6 +3,7 @@
 // WAQI wraps everything in { status: 'ok', data: { aqi, city: { name }, iaqi: { pm25: {v}, … } } }.
 // We render a gauge (0–500) with color zones + a pollutant breakdown grid.
 
+import { Roll } from '../../redesign/motion'
 import { HeroLine, Chip, CollapseRawJson } from './_shared.jsx'
 
 function zone(aqi) {
@@ -39,7 +40,7 @@ export default function AqiViz({ data }) {
     <div>
       <HeroLine
         eyebrow='Air quality index'
-        value={<><span className='text-3xl' style={{ color: z.color }}>{aqi}</span> <span className='text-xs text-ink-2 font-normal'>AQI</span></>}
+        value={<><span className='text-3xl' style={{ color: z.color }}><Roll value={aqi} /></span> <span className='text-xs text-ink-2 font-normal'>AQI</span></>}
         sub={d.city?.name}
         right={<Chip tone={z.tone}>{z.label}</Chip>}
       />

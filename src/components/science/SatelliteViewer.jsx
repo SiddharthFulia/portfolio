@@ -12,6 +12,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchISS as fetchISSPosition, fetchAstros, fetchTLE, debounce } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Draw } from '../redesign/motion'
 
 const FAMOUS_SATS = ['ISS', 'HUBBLE', 'TESS', 'LANDSAT 8', 'STARLINK', 'GOES']
 // The catalogue lists the Hubble telescope as HST; "HUBBLE" only finds cubesats.
@@ -33,8 +34,32 @@ const toXY = (lng, lat) => ({
 })
 
 /* ── Live ISS ground-track map ── */
+// The orbit of one satellite, drawn from its own elements: tilt, stretch and
+// height above ground.
+const OrbitSketch = ({ inclination, eccentricity, altitude }) => {
+  const rx = Math.min(74, 26 * (1 + Math.max(0, altitude || 0) / 6371))
+  const ry = rx * 0.34
+  const ecc = Math.min(0.8, eccentricity || 0)
+  return (
+    <Draw>
+      <svg viewBox="-90 -48 180 96" className="h-24 w-full" role="img" aria-label={`Orbit tilted ${inclination.toFixed(0)} degrees`}>
+        <circle r="22" fill="#1e3a8a" stroke="#3b82f6" />
+        <line x1="-34" y1="0" x2="34" y2="0" stroke="currentColor" strokeOpacity="0.35" strokeDasharray="3 3" />
+        <g transform={`rotate(${-Math.min(inclination, 180 - inclination)}) translate(${rx * ecc} 0)`} fill="none" stroke="var(--cat-sim)">
+          <path d={`M ${-rx} 0 A ${rx} ${ry} 0 0 1 ${rx} 0`} strokeOpacity="0.35" strokeWidth="1.2" />
+          <path data-draw d={`M ${-rx} 0 A ${rx} ${ry} 0 0 0 ${rx} 0`} strokeWidth="2" strokeLinecap="round" />
+          <circle data-pop cx={rx} cy="0" r="4.5" fill="var(--accent)" stroke="none" />
+        </g>
+      </svg>
+    </Draw>
+  )
+}
+
 const ISSMap = ({ pos, trail }) => {
   const point = pos ? toXY(pos.longitude, pos.latitude) : null
+  // Glides to each new position, except over the date line.
+  const before = trail.length > 1 ? toXY(trail[trail.length - 2].lon, trail[trail.length - 2].lat) : null
+  const glide = point && before && Math.abs(point.x - before.x) < 200 ? 'transform 1400ms cubic-bezier(0.3, 0, 0.3, 1)' : 'none'
   // Break the track where the ISS crosses the date line, or it draws a stripe
   // across the whole map.
   const tracks = trail.reduce((segs, p) => {
@@ -75,13 +100,13 @@ const ISSMap = ({ pos, trail }) => {
 
         {/* ISS pin */}
         {point && (
-          <g>
-            <circle cx={point.x} cy={point.y} r="16" fill="none" stroke="#22d3ee" strokeWidth="1" opacity="0.5">
+          <g className="motion-reduce:!transition-none" style={{ transform: `translate(${point.x}px, ${point.y}px)`, transition: glide }}>
+            <circle r="16" fill="none" stroke="#22d3ee" strokeWidth="1" opacity="0.5">
               <animate attributeName="r" from="8" to="22" dur="1.5s" repeatCount="indefinite" />
               <animate attributeName="opacity" from="0.6" to="0" dur="1.5s" repeatCount="indefinite" />
             </circle>
-            <circle cx={point.x} cy={point.y} r="6" fill="#22d3ee" stroke="#0f172a" strokeWidth="1.5" style={{ filter: 'drop-shadow(0 0 6px #22d3ee)' }} />
-            <text x={point.x + 10} y={point.y - 6} fill="#67e8f9" fontSize="10" fontFamily="ui-monospace, monospace">ISS</text>
+            <circle r="6" fill="#22d3ee" stroke="#0f172a" strokeWidth="1.5" style={{ filter: 'drop-shadow(0 0 6px #22d3ee)' }} />
+            <text x="10" y="-6" fill="#67e8f9" fontSize="10" fontFamily="ui-monospace, monospace">ISS</text>
           </g>
         )}
       </svg>
@@ -256,6 +281,7 @@ const SatelliteViewer = () => {
                 <p className="text-ink-3 text-sm">No one is in orbit right now (or the feed is quiet).</p>
               </div>
             ) : (
+              <Arrive>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
                 {people.map((p, i) => (
                   <div key={i} className="luxe-card p-3 flex items-center gap-3">
@@ -269,6 +295,7 @@ const SatelliteViewer = () => {
                   </div>
                 ))}
               </div>
+              </Arrive>
             )}
           </div>
 
@@ -308,6 +335,7 @@ const SatelliteViewer = () => {
             )}
 
             {!satLoading && satellites.length > 0 && (
+              <Arrive how="row" watch={satellites}>
               <div className="mt-4 space-y-2 max-h-[520px] overflow-y-auto pr-1" data-lenis-prevent>
                 {satellites.map((sat) => {
                   const elements = parseTLE(sat.line2)
@@ -333,7 +361,8 @@ const SatelliteViewer = () => {
                       </div>
 
                       {open && (
-                        <div className="mt-3 pt-3 border-t border-line/60 space-y-2">
+                        <div className="mo-unfold mt-3 pt-3 border-t border-line/60 space-y-2">
+                          {elements && facts && <OrbitSketch inclination={elements.inclination} eccentricity={elements.eccentricity} altitude={facts.altitude} />}
                           {elements && (
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
                               <div>
@@ -368,6 +397,7 @@ const SatelliteViewer = () => {
                   )
                 })}
               </div>
+              </Arrive>
             )}
 
             {!satLoading && satellites.length === 0 && searchQuery && (

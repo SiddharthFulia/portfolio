@@ -34,6 +34,7 @@ import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { TOUCH } from '../components/aiVideo/touch'
+import { Arrive, Fill, Result, Roll } from '../components/redesign/motion'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -247,6 +248,7 @@ const VideoCard = ({ video, label = 'Latest', tone = 'cyan', compact = false }) 
   if (!video?.videoUrl) return null
   return (
     <div className="rounded-lg overflow-hidden border border-line bg-surface-1/60">
+      <Result on={video.videoUrl} how="letterbox">
       <div className="relative bg-bg">
         <video src={resolveVideoUrl(video.videoUrl)} controls playsInline loop muted={compact}
           className={`w-full ${compact ? 'aspect-[9/16] object-cover' : 'max-h-[70vh] object-contain'}`} />
@@ -254,6 +256,7 @@ const VideoCard = ({ video, label = 'Latest', tone = 'cyan', compact = false }) 
           {label}
         </div>
       </div>
+      </Result>
       <div className="p-3 space-y-2">
         <p className={`text-ink-2 ${compact ? 'text-xs line-clamp-2' : 'text-sm'} leading-relaxed`}>{video.prompt}</p>
         {!compact && video.caption && (
@@ -356,6 +359,8 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
   return (
     <div className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
       <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-hidden">
+        {/* the panel is exposed frame by frame as the render moves on */}
+        {pct != null && <div aria-hidden className="mo-frames absolute inset-0 opacity-[0.07]"><Fill pct={pct} className={barColor} /></div>}
         <div className="relative text-center space-y-3 px-6 max-w-sm w-full">
           {worker && orbState === 'weaving' ? (
             <WorkerWait source={worker} />
@@ -373,12 +378,11 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
           {pct != null && (
             <>
               <div className="w-full h-1.5 rounded-full bg-[color:var(--luxe-surface-hi)] overflow-hidden">
-                <div className={`h-full ${barColor} transition-[width,background-color] duration-1000 ease-linear`}
-                  style={{ width: `${pct}%` }} />
+                <Fill pct={pct} className={barColor} />
               </div>
               <div className="flex justify-between text-[10px] text-ink-3 font-mono">
                 <span>elapsed {fmtSec(elapsed)}</span>
-                <span className="text-ink-2">{pct}%</span>
+                <span className="text-ink-2"><Roll quiet value={pct} />%</span>
                 <span>~{fmtSec(remaining)} left</span>
               </div>
             </>
@@ -834,7 +838,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
       <div className="lg:col-span-3 space-y-5">
         <div>
           <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">1 — Pick a provider</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {PROVIDERS.map(p => {
               const active = provider === p.id
               const gpu = workerForProvider(p.id)
@@ -851,7 +855,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                         : ''
                   }`}>
                   {active && (
-                    <div className="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
+                    <div className="mo-pop absolute bottom-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
                       <CheckOutlined className="text-[9px] font-bold" />
                     </div>
                   )}
@@ -869,7 +873,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           </div>
 
           {provider === 'local' && (
-            <div className="mt-3">
+            <div className="mo-unfold mt-3">
               <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Model</label>
               <Select size="middle" value={model} onChange={pickModel} style={{ width: '100%' }}
                 popupMatchSelectWidth={false}
@@ -884,15 +888,15 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           )}
 
           {provider === 'optimized' && (
-            <div className="mt-3 space-y-2">
+            <div className="mo-unfold mt-3 space-y-2">
               <label className="text-[10px] text-ink-3 block uppercase tracking-wider">
                 Speed mode
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {OPTIMIZED_MODES.map(m => {
                   const active = optimizedMode === m.id
                   return (
-                    <button key={m.id} onClick={() => setOptimizedMode(m.id)} type="button"
+                    <button key={m.id} onClick={() => setOptimizedMode(m.id)} type="button" aria-pressed={active}
                       className={`p-2.5 rounded-lg border text-left transition-colors ${
                         active
                           ? 'border-accent-cyan/70 bg-accent-cyan/10'
@@ -1222,7 +1226,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               detail page. The detail page survives refreshes — useful when
               the user wants to close this tab and check progress later. */}
           {!loading && job && !video && !error && (
-            <div className="rounded-2xl border border-accent-cyan/30 bg-accent-cyan/5 p-4 space-y-2">
+            <div className="mo-unfold rounded-2xl border border-accent-cyan/30 bg-accent-cyan/5 p-4 space-y-2">
               <p className="text-sm text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">
                 Job <span className="font-mono">{job.jobId || job.videoId}</span> still running
               </p>
@@ -1248,7 +1252,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               <VideoCard video={video} label={`via ${video.provider}`} tone="cyan" />
               <div className="grid grid-cols-2 gap-2">
                 <Button onClick={downloadVideo} icon={<DownloadOutlined />} block>Save MP4</Button>
-                <Button onClick={copyCaption} icon={copied ? <CheckOutlined /> : <CopyOutlined />} block disabled={!video.caption}>
+                <Button onClick={copyCaption} icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />} block disabled={!video.caption}>
                   {copied ? 'Copied' : 'Copy caption'}
                 </Button>
               </div>
@@ -1260,7 +1264,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           )}
 
           {!loading && error && (
-            <div className={`p-4 rounded-xl ${isPolicy ? 'bg-accent/40 border border-accent/50' : 'bg-surface-1/60 border border-accent/40'}`}>
+            <div className={`mo-unfold p-4 rounded-xl ${isPolicy ? 'bg-accent/40 border border-accent/50' : 'bg-surface-1/60 border border-accent/40'}`}>
               <p className={`text-sm font-semibold mb-1 ${isPolicy ? 'text-accent' : 'text-accent'}`}>
                 {isPolicy ? 'Prompt flagged' : 'Generation failed'}
               </p>
@@ -1669,7 +1673,7 @@ const JobsTab = ({ refreshKey }) => {
           </div>
           {selected.size > 0 && (
             <button onClick={onBulkDelete} disabled={bulkActing}
-              className="min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-rose/20 inline-flex items-center gap-1.5 disabled:opacity-40">
+              className="mo-from-right min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-rose/20 inline-flex items-center gap-1.5 disabled:opacity-40">
               <DeleteOutlined /> Delete {selected.size} job{selected.size === 1 ? '' : 's'}
             </button>
           )}
@@ -1694,6 +1698,7 @@ const JobsTab = ({ refreshKey }) => {
           example={statusFilter === 'all' ? 'Try: "a slow dolly through a neon market at dusk"' : undefined}
         />
       ) : (
+        <Arrive watch={data.items.map(j => j.videoId).join()}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.items.map(j => (
             <JobCard key={`${j.src}-${j.videoId}-${j.ts}`} job={j}
@@ -1703,6 +1708,7 @@ const JobsTab = ({ refreshKey }) => {
               onToggleSelect={() => toggleSelect(j.videoId)} />
           ))}
         </div>
+        </Arrive>
       )}
 
       {/* Pagination */}
@@ -1909,6 +1915,7 @@ const LibraryTab = ({ refreshKey }) => {
 
       {!loading && data.items.length > 0 && (
         <>
+          <Arrive how="photo" watch={data.items.map(v => v.videoId).join()}>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {data.items.map(item => (
               <LibraryCard
@@ -1922,6 +1929,7 @@ const LibraryTab = ({ refreshKey }) => {
               />
             ))}
           </div>
+          </Arrive>
 
           {data.pages > 1 && (
             <div className="flex items-center justify-center gap-3 pt-3">

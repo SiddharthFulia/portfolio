@@ -19,6 +19,7 @@ import { SearchOutlined, GlobalOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Roll } from '../redesign/motion'
 import { fetchCountries } from '../../api/nasa'
 
 const REGIONS = ['All', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania']
@@ -169,7 +170,7 @@ const CountryExplorer = () => {
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">
           <GlobalOutlined className="mr-1.5" />
-          {filtered.length} of {countries.length} countries
+          <Roll quiet value={filtered.length} /> of {countries.length} countries
         </span>
         {error && <span className="tone-rose">{error}</span>}
       </div>
@@ -185,6 +186,7 @@ const CountryExplorer = () => {
         </div>
       ) : (
         <>
+          <Arrive watch={filtered.slice(0, visible)}>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {filtered.slice(0, visible).map(c => (
               <AnimatedCard key={c.cca3 || c.name?.common} tiltAmount={8} onClick={() => setSelected(c)}
@@ -206,6 +208,7 @@ const CountryExplorer = () => {
               </AnimatedCard>
             ))}
           </div>
+          </Arrive>
 
           {visible < filtered.length && (
             <div className="flex justify-center pt-2">
@@ -230,7 +233,7 @@ const CountryExplorer = () => {
           <div>
             <div className="flex items-center gap-3 mb-4">
               {selected.flags?.png ? (
-                <img src={selected.flags.png} alt="" className="w-20 h-14 object-cover rounded ring-1 ring-white/10" />
+                <img key={selected.cca3} src={selected.flags.png} alt="" className="mo-unfurl w-20 h-14 object-cover rounded ring-1 ring-white/10" />
               ) : (
                 <span className="text-4xl">{selected.flagEmoji || '🏳️'}</span>
               )}
@@ -241,10 +244,10 @@ const CountryExplorer = () => {
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4">
               <Statistic title={<span className="text-ink-3 text-[11px]">Population</span>}
-                value={selected.population || 0} valueStyle={{ fontSize: 16 }} />
+                value={selected.population || 0} formatter={(v) => <Roll value={Number(v).toLocaleString()} />} valueStyle={{ fontSize: 16 }} />
               <Statistic title={<span className="text-ink-3 text-[11px]">Area</span>}
                 value={selected.area ? `${Math.round(selected.area).toLocaleString()} km²` : '—'}
-                valueStyle={{ fontSize: 14 }} />
+                formatter={(v) => <Roll value={v} />} valueStyle={{ fontSize: 14 }} />
               <Statistic title={<span className="text-ink-3 text-[11px]">Region</span>}
                 value={selected.region || '—'} valueStyle={{ fontSize: 14 }} />
             </div>

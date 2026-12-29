@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchFireballs } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Draw } from '../redesign/motion'
 
 // CNEOS sends two energies: `energy` is the light radiated (10^10 J) and
 // `impact-e` is the total impact energy, already in kt of TNT.
@@ -34,6 +35,7 @@ const FireballMap = ({ fireballs, selected, onSelect }) => {
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
+      <Draw on={fireballs}>
       <svg viewBox="0 0 800 400" className="w-full h-auto">
         {[...Array(7)].map((_, i) => (
           <line key={`h${i}`} x1="0" y1={i * (400/6)} x2="800" y2={i * (400/6)} stroke="#1e293b" strokeWidth="0.5" />
@@ -63,8 +65,9 @@ const FireballMap = ({ fireballs, selected, onSelect }) => {
 
           return (
             <g key={i} onClick={() => onSelect(fb)} className="cursor-pointer">
-              <circle cx={x} cy={y} r={radius * 2.2} fill="url(#fireballGlow)" opacity={active ? 0.9 : 0.35} />
+              <circle data-pop cx={x} cy={y} r={radius * 2.2} fill="url(#fireballGlow)" opacity={active ? 0.9 : 0.35} />
               <circle
+                data-pop
                 cx={x} cy={y} r={radius}
                 fill={active ? '#fde047' : '#f97316'}
                 stroke={active ? '#fde047' : '#0f172a'}
@@ -81,6 +84,7 @@ const FireballMap = ({ fireballs, selected, onSelect }) => {
           )
         })}
       </svg>
+      </Draw>
     </div>
   )
 }
@@ -275,7 +279,7 @@ const FireballTracker = () => {
           <div className="space-y-3">
             <FireballMap fireballs={mappable} selected={selected} onSelect={setSelected} />
             {selected
-              ? <FireballCard fb={selected} active onSelect={() => setSelected(null)} />
+              ? <div key={selected.date} className="mo-unfold"><FireballCard fb={selected} active onSelect={() => setSelected(null)} /></div>
               : <p className="text-[10px] text-ink-3 font-mono">tip: pick a pin to see that event</p>}
           </div>
 
@@ -286,11 +290,13 @@ const FireballTracker = () => {
             {sorted.length === 0 && !error && (
               <p className="luxe-card p-6 text-center text-ink-3 text-sm">No fireballs were logged in this range.</p>
             )}
+            <Arrive watch={sorted}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {sorted.slice(0, 60).map((fb, i) => (
-                <FireballCard key={i} fb={fb} active={selected === fb} onSelect={() => setSelected(fb)} />
+              {sorted.slice(0, 60).map((fb) => (
+                <FireballCard key={`${fb.date}${fb.energy}${fb.lat}`} fb={fb} active={selected === fb} onSelect={() => setSelected(fb)} />
               ))}
             </div>
+            </Arrive>
           </div>
         </>
       )}

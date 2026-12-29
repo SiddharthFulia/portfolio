@@ -5,6 +5,7 @@ import { HandLandmarker, FaceLandmarker, FilesetResolver } from '@mediapipe/task
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Result } from '../components/redesign/motion'
 import CameraPermission from '../components/vision/CameraPermission'
 
 const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
@@ -224,6 +225,9 @@ export default function GestureMemes() {
     return memeUrl(list[Math.floor(Math.random() * list.length)])
   }, [gesture])
 
+  // The line of the gesture that was just seen lights up in the list.
+  const hit = (g) => (running && gesture === g) || undefined
+
   return (
     <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6'>
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--accent)']} />
@@ -247,7 +251,9 @@ export default function GestureMemes() {
             {/* A phone-width 4:3 box is shorter than the camera prompt and would
                 cut off its Start button, so keep it tall until the feed is on. */}
             <div className={`relative rounded-lg overflow-hidden bg-bg aspect-[4/3] ${running ? '' : 'min-h-[28rem]'}`}>
+              <Result on={running} how='shutter'>
               <video ref={videoRef} playsInline muted className='w-full h-full object-cover [transform:scaleX(-1)]' />
+              </Result>
               {!running && (
                 <CameraPermission
                   icon='hand'
@@ -276,29 +282,31 @@ export default function GestureMemes() {
           </div>
 
           <div className='glass-surface rounded-card p-3 flex items-center justify-center'>
+            <Result on={currentMeme} how='snap' quiet>
             <img
               key={gesture}
               src={currentMeme}
               alt={gesture}
               className='max-w-full max-h-[420px] object-contain rounded-lg'
             />
+            </Result>
           </div>
         </div>
 
         <div className='mt-6 glass-surface rounded-card p-5'>
           <p className='eyebrow font-mono mb-4'>How to trigger each meme</p>
-          <ul className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-caption text-ink-2'>
-            <li><b className='text-ink-1 font-semibold'>Fist</b> — all four fingers curled</li>
-            <li><b className='text-ink-1 font-semibold'>Rockstar</b> — thumb + pinky out, others curled</li>
-            <li><b className='text-ink-1 font-semibold'>One finger up</b> — index only, held away from face</li>
-            <li><b className='text-ink-1 font-semibold'>Shhh</b> — index only, tip near mouth</li>
-            <li><b className='text-ink-1 font-semibold'>Two fingers together</b> — both index tips touching</li>
-            <li><b className='text-ink-1 font-semibold'>Two hands on head</b> — both hands above head</li>
-            <li><b className='text-ink-1 font-semibold'>Crash-out cat</b> — hands beside face, not above</li>
-            <li><b className='text-ink-1 font-semibold'>Hand cover face</b> — palm where mouth just was</li>
-            <li><b className='text-ink-1 font-semibold'>Hand stretched out</b> — open palm, all fingers extended</li>
-            <li><b className='text-ink-1 font-semibold'>Side eye</b> — turn head to the side (yaw &gt; 15°)</li>
-            <li><b className='text-ink-1 font-semibold'>Default</b> — nothing in particular</li>
+          <ul className='mo-hits grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-caption text-ink-2'>
+            <li data-hit={hit('fist')}><b className='text-ink-1 font-semibold'>Fist</b> — all four fingers curled</li>
+            <li data-hit={hit('rockstar')}><b className='text-ink-1 font-semibold'>Rockstar</b> — thumb + pinky out, others curled</li>
+            <li data-hit={hit('oneFingerUp')}><b className='text-ink-1 font-semibold'>One finger up</b> — index only, held away from face</li>
+            <li data-hit={hit('shhh')}><b className='text-ink-1 font-semibold'>Shhh</b> — index only, tip near mouth</li>
+            <li data-hit={hit('twoFingersTogether')}><b className='text-ink-1 font-semibold'>Two fingers together</b> — both index tips touching</li>
+            <li data-hit={hit('twoHandsOnHead')}><b className='text-ink-1 font-semibold'>Two hands on head</b> — both hands above head</li>
+            <li data-hit={hit('crashOutCat')}><b className='text-ink-1 font-semibold'>Crash-out cat</b> — hands beside face, not above</li>
+            <li data-hit={hit('handCoverFace')}><b className='text-ink-1 font-semibold'>Hand cover face</b> — palm where mouth just was</li>
+            <li data-hit={hit('handStretchedOut')}><b className='text-ink-1 font-semibold'>Hand stretched out</b> — open palm, all fingers extended</li>
+            <li data-hit={hit('sideEyeCat')}><b className='text-ink-1 font-semibold'>Side eye</b> — turn head to the side (yaw &gt; 15°)</li>
+            <li data-hit={hit('default')}><b className='text-ink-1 font-semibold'>Default</b> — nothing in particular</li>
           </ul>
         </div>
       </div>

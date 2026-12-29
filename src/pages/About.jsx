@@ -4,6 +4,7 @@ import TypingTerminal from "../components/TypingTerminal";
 import Reveal from "../components/redesign/motion/Reveal";
 import GlassCard from "../components/redesign/ui/GlassCard";
 import CountUp from "../components/redesign/ui/CountUp";
+import { Roll } from "../components/redesign/motion";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import RatingArc from "../components/redesign/sections/RatingArc";
 import { PROJECT_COVERS } from "../components/redesign/covers";
@@ -160,7 +161,7 @@ function SkillGroupCard({ group }) {
           <h4 className="mt-1.5 text-base font-semibold text-ink-1">{group.label}</h4>
         </div>
         {/* tiny dark preview thumb — icon stack hint */}
-        <div className="flex shrink-0 -space-x-2">
+        <div className="mo-fan flex shrink-0 -space-x-2">
           {group.items.slice(0, 3).map((s) => (
             <div
               key={s.name}
@@ -348,7 +349,7 @@ const About = () => {
             <div className="relative grid min-w-0 gap-4 pl-7">
               <span
                 aria-hidden
-                className="absolute bottom-2.5 left-[5px] top-2.5 w-px"
+                className="mo-rail absolute bottom-2.5 left-[5px] top-2.5 w-px"
                 style={{ background: 'linear-gradient(var(--accent), var(--rose), var(--cat-eng))' }}
               />
               {experiences.map((exp, i) => {
@@ -358,7 +359,7 @@ const About = () => {
                     <article className="relative grid gap-6 rounded-card border border-line bg-surface-1 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-8 md:p-9">
                       <span
                         aria-hidden
-                        className="absolute -left-7 top-9 h-[11px] w-[11px] rounded-full border-2 bg-bg"
+                        className="mo-stop absolute -left-7 top-9 h-[11px] w-[11px] rounded-full border-2 bg-bg"
                         style={{ borderColor: meta.hue, boxShadow: `0 0 18px ${meta.hue}` }}
                       />
                       <div className="min-w-0">
@@ -397,7 +398,7 @@ const About = () => {
                             className="whitespace-nowrap font-serif text-[clamp(44px,5vw,80px)] italic leading-none"
                             style={{ color: `color-mix(in srgb, ${meta.hue} 70%, rgb(var(--ink-1-c)))` }}
                           >
-                            {meta.metric.value}
+                            <Roll value={meta.metric.value} />
                           </span>
                           <span className="text-[14px] text-ink-3">{meta.metric.label}</span>
                         </div>
@@ -528,7 +529,7 @@ const About = () => {
                   <GlassCard className="flex h-full flex-col p-6">
                     <h4 className="text-base font-semibold leading-snug text-ink-1">{ach.title}</h4>
                     <p className="mt-2 w-fit font-serif text-[clamp(28px,2.5vw,36px)] italic leading-none text-grad">
-                      {ach.rank}
+                      <Roll value={ach.rank} />
                     </p>
                     <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{ach.sub}</p>
                     <div className="mt-auto flex flex-wrap gap-x-6 pt-3">
@@ -589,7 +590,7 @@ const About = () => {
                     <div className="grid grid-cols-2 gap-y-5 border-b border-line p-6 sm:grid-cols-4">
                       {cp.stats.map((s) => (
                         <div key={s.label} className="min-w-0 text-center">
-                          <p className="text-lg font-bold text-ink-1">{s.value}</p>
+                          <p className="text-lg font-bold text-ink-1"><Roll value={s.value} /></p>
                           <p className="text-[12px] text-ink-3">{s.label}</p>
                         </div>
                       ))}

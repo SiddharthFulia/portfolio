@@ -11,6 +11,8 @@ import { ROUTES, CATEGORIES, byCategory, featuredRoutes, toolRoutes } from "../.
 import { AI_HOME, isAIPath } from "../../../data/aiStudios";
 import { useTheme } from "../../../hooks/useTheme";
 import GlassCard from "../ui/GlassCard";
+import SplitHeading from "../motion/SplitHeading";
+import { Arrive, Roll } from "../motion";
 import Marquee from "../ui/Marquee";
 
 const EMAIL = "siddharthfulia7@gmail.com";
@@ -23,7 +25,7 @@ function MumbaiClock() {
   }, []);
   return (
     <span className="tabular-nums">
-      {now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST
+      <Roll quiet value={now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} /> IST
     </span>
   );
 }
@@ -92,6 +94,7 @@ export default function MegaFooter() {
           </button>
         </div>
 
+        <Arrive watch={related}>
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
           {related.map((r) => {
             const cat = catOf(r);
@@ -107,6 +110,7 @@ export default function MegaFooter() {
             );
           })}
         </div>
+        </Arrive>
       </div>
 
       {/* ── Statement + email ── */}
@@ -119,16 +123,14 @@ export default function MegaFooter() {
         />
         <div className="mx-auto max-w-container px-6 pb-16 pt-10">
           <p className="eyebrow">Have a project in mind?</p>
-          <h2 className="mt-4 max-w-[16ch] text-h1 font-extrabold">
-            Let's make something <span className="serif-accent text-grad">people remember.</span>
-          </h2>
+          <SplitHeading as="h2" className="mt-4 max-w-[16ch] text-h1 font-extrabold" text="Let's make something *people remember.*" />
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <button
               onClick={copy}
               className="flex items-center gap-3 rounded-full border border-line-strong px-6 py-4 text-[16px] font-medium transition-colors hover:bg-ink-1/5"
             >
               {EMAIL}
-              <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-ink">{copied ? "Copied ✓" : "Copy"}</span>
+              <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-ink"><span key={String(copied)} className={`inline-block ${copied ? "mo-pop" : ""}`}>{copied ? "Copied ✓" : "Copy"}</span></span>
             </button>
             <Link to="/contact" className="rounded-full px-6 py-4 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink-1">
               Or use the form →
@@ -139,9 +141,10 @@ export default function MegaFooter() {
 
       {/* ── Sitemap: every tool by name. The AI tools are half of it, so they get two columns ── */}
       <div className="border-t border-line">
+        <Arrive>
         <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-7">
           {byCategory.map((cat) => (
-            <div key={cat.id} className={cat.id === "ai" ? "col-span-2 md:col-span-3 xl:col-span-2" : ""}>
+            <div key={cat.id} style={{ "--h": cat.hue }} className={cat.id === "ai" ? "col-span-2 md:col-span-3 xl:col-span-2" : ""}>
               <h3 className="eyebrow mb-4 flex items-center gap-2 whitespace-nowrap">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: cat.hue }} />
                 {cat.label}
@@ -149,7 +152,7 @@ export default function MegaFooter() {
               <ul className={cat.id === "ai" ? "gap-x-6 space-y-1 columns-2 md:columns-3 xl:columns-2" : "space-y-1"}>
                 {cat.items.map((r) => (
                   <li key={r.path}>
-                    <Link to={r.path} className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">
+                    <Link to={r.path} className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">
                       {r.title}
                     </Link>
                   </li>
@@ -160,15 +163,16 @@ export default function MegaFooter() {
           <div>
             <h3 className="eyebrow mb-4">Siddharth</h3>
             <ul className="space-y-1">
-              <li><Link to="/about" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">About</Link></li>
-              <li><Link to="/projects" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Projects</Link></li>
-              <li><Link to={AI_HOME} className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">AI</Link></li>
-              <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Resume</a></li>
-              <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">GitHub</a></li>
-              <li><a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">LinkedIn</a></li>
+              <li><Link to="/about" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">About</Link></li>
+              <li><Link to="/projects" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Projects</Link></li>
+              <li><Link to={AI_HOME} className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">AI</Link></li>
+              <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Resume</a></li>
+              <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">GitHub</a></li>
+              <li><a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">LinkedIn</a></li>
             </ul>
           </div>
         </nav>
+        </Arrive>
       </div>
 
       {/* ── Bottom bar ── */}
@@ -185,9 +189,9 @@ export default function MegaFooter() {
             </button>
             <button
               onClick={toTop}
-              className="min-h-[44px] rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
+              className="group min-h-[44px] rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
             >
-              Back to top ↑
+              Back to top <span aria-hidden className="relative inline-block overflow-hidden align-bottom"><span className="block transition-transform duration-300 ease-out-expo group-hover:-translate-y-full group-active:-translate-y-full motion-reduce:!transform-none">↑</span><span className="absolute inset-0 translate-y-full transition-transform duration-300 ease-out-expo group-hover:translate-y-0 group-active:translate-y-0 motion-reduce:hidden">↑</span></span>
             </button>
           </span>
         </div>

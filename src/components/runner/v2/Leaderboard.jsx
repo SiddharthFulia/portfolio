@@ -87,7 +87,7 @@ export default function Leaderboard({ onBack }) {
         </div>
 
         {err && (
-          <p className='text-rose-brand text-xs font-mono mb-3'>✗ {err}</p>
+          <p className='mo-nudge text-rose-brand text-xs font-mono mb-3'>✗ {err}</p>
         )}
 
         <Spin spinning={loading}>
@@ -95,6 +95,9 @@ export default function Leaderboard({ onBack }) {
             dataSource={rows}
             columns={columns}
             rowKey={(r, i) => `${r.id || ''}-${i}`}
+            // The table comes in from first place down.
+            rowClassName='mo-rise'
+            onRow={(_, i) => ({ style: { animationDelay: `${i * 12}ms` } })}
             pagination={false}
             size='middle'
             locale={{ emptyText: 'No scores yet for this difficulty. Be the first.' }}

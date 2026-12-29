@@ -12,6 +12,7 @@
 
 import { useMemo } from 'react'
 import katex from 'katex'
+import { Arrive } from '../redesign/motion'
 
 const renderTex = (src) => {
   if (typeof src !== 'string') return { __html: '' }
@@ -58,6 +59,7 @@ export default function ComplexityTable({ rows, caption, className = '' }) {
               <th className="text-left px-4 py-2 font-bold">Space</th>
             </tr>
           </thead>
+          <Arrive how="row" watch={normalized}>
           <tbody>
             {normalized.map((r, i) => (
               <tr key={r.label + '-' + i} className={i % 2 ? 'bg-ink-1/[0.015]' : ''}>
@@ -77,6 +79,7 @@ export default function ComplexityTable({ rows, caption, className = '' }) {
               </tr>
             ))}
           </tbody>
+          </Arrive>
         </table>
       </div>
     </div>
