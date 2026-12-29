@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import GameShell from '../../../components/arcade/GameShell'
 import PuzzleBar from '../../../components/arcade/puzzle/PuzzleBar'
+import PuzzleStage from '../../../components/arcade/puzzle/PuzzleStage'
 import useCursor from '../../../components/arcade/puzzle/useCursor'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
 import useReplay from '../../../components/arcade/puzzle/useReplay'
-import Lot from './Lot'
+import Lot, { SHAPE } from './Lot'
 import { deal, nameOf } from './deal'
 import { EXIT, N, helps, park, room, solve, solved, start } from './engine'
 import './rush.css'
@@ -16,7 +17,7 @@ const RULES = [
   { heading: 'How to slide', body: 'Drag a vehicle and let go. Or tap it, then tap one of the dotted squares it can reach.' },
   { heading: 'A way to think', body: 'Follow the headlights: they stop at whatever is in the way. Ask what that one needs in order to leave, then what is in its way, and work back until you find something that can move.' },
   { heading: 'Keyboard', body: 'Arrow keys choose a square. Enter picks up the vehicle on it, the arrows slide it and Enter puts it down. Escape puts it back.\nZ undoes, Y redoes, H makes the next best move, N deals a new car park.' },
-  { heading: 'Difficulty', body: 'Easy takes 6 to 12 moves, Medium 13 to 22 and Hard 23 or more. The fewest possible is shown under the car park. No vehicle is there for show: take any one away and the way out gets shorter.' },
+  { heading: 'Difficulty', body: 'Easy takes 6 to 12 moves, Medium 13 to 22 and Hard 23 or more. The fewest possible is shown next to the buttons. No vehicle is there for show: take any one away and the way out gets shorter.' },
 ]
 const ARROWS = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [1, -1], arrowright: [1, 1] } // [across, way]
 const put = (spots, i, to) => spots.map((p, j) => (j === i ? to : p))
@@ -85,17 +86,18 @@ export default function RushHour() {
   const status = picked != null && cursor.on ? 'Slide it with the arrow keys, then press Enter.'
     : picked != null ? 'Tap a dotted square to slide there, or drag.'
       : `The fewest possible is ${fewest} moves.`
+  const carPark = (
+    <Lot
+      key={cars.join()} // new cars start in their places instead of sliding there from the old ones
+      puzzle={puzzle} spots={spots} won={won} picked={picked} cursor={under >= 0 ? under : null} nudge={nudge}
+      onPick={(i) => { cursor.point(cursor.r, cursor.c); pick(i) }} onSlide={slide}
+    />
+  )
   return (
     <GameShell title="Rush Hour" rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
-      <div className="px-3 pb-1.5 pt-4 sm:pt-6">
-        <Lot
-          puzzle={puzzle} spots={spots} won={won} picked={picked} cursor={under >= 0 ? under : null} nudge={nudge}
-          onPick={(i) => { cursor.point(cursor.r, cursor.c); pick(i) }} onSlide={slide}
-        />
-      </div>
-      <PuzzleBar game={game} status={status} onHint={onHint} onSolution={onSolution}>
-        {won && !game.revealed && <p className="puzzle-won mb-3 text-center text-sm text-ink-3">{game.moves <= fewest ? 'That is the fewest possible.' : `It can be done in ${fewest}.`}</p>}
-      </PuzzleBar>
+      <PuzzleStage board={carPark} shape={SHAPE}>
+        <PuzzleBar game={game} status={status} note={game.moves <= fewest ? 'That is the fewest possible.' : `It can be done in ${fewest}.`} onHint={onHint} onSolution={onSolution} />
+      </PuzzleStage>
     </GameShell>
   )
 }
