@@ -14,13 +14,16 @@
 //   - Save/load track to localStorage under 'linerider-track'.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Eraser, Move, Pencil } from 'lucide-react'
+import { Eraser, Move, Pencil, Play } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { Button } from '../../components/ui'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
+import ToolList from '../../components/arcade/ToolList'
+import useWide from '../../components/arcade/useWide'
+import { drawFlag, drawRider, drawTracks, drawValley, paintSky } from './line-rider/art'
 
 const RULES = [
   { heading: 'Goal', body: 'Draw a track with your finger or the mouse, then press Play. The sledder starts at the green flag and rides your lines. Your score is how far it gets before it falls out of the picture.' },
@@ -76,6 +79,9 @@ export default function LineRider() {
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const canvasRef = useRef(null)
+  const viewRef = useRef(null)
+  const drawRef = useRef(null)
+  const wide = useWide()
   const stateRef = useRef({
     tool: 'draw', // 'draw' | 'erase' | 'pan'
     panFrom: null,
@@ -202,16 +208,20 @@ export default function LineRider() {
     stopPlay()
   }, [stopPlay])
 
+  // The canvas covers the stage: a bigger window shows more of the valley.
+  useEffect(() => {
+    const view = viewRef.current = stageCanvas(canvasRef.current, W, H, { box: [40, 0, W - 80, H], redraw: () => drawRef.current?.() })
+    return view.stop
+  }, [])
+
   // Input for drawing / erasing
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const s = stateRef.current
     const getPt = (e) => {
-      const rect = canvas.getBoundingClientRect()
-      const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left
-      const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top
-      return [cx / rect.width * W + s.camera.x, cy / rect.height * H + s.camera.y]
+      const [x, y] = viewRef.current.at(e)
+      return [x + s.camera.x, y + s.camera.y]
     }
     const down = (e) => {
       if (s.mode !== 'edit') return
@@ -278,7 +288,7 @@ export default function LineRider() {
     let raf
     const canvas = canvasRef.current
     if (!canvas) return
-    canvas.width = W; canvas.height = H
+    const view = viewRef.current
     const ctx = canvas.getContext('2d')
     const s = stateRef.current
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -409,149 +419,26 @@ export default function LineRider() {
     }
 
     const draw = () => {
-      const shakeX = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
-      const shakeY = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
-      // Sky
-      const sky = ctx.createLinearGradient(0, 0, 0, H)
-      sky.addColorStop(0, '#bfdbfe'); sky.addColorStop(1, '#f0f9ff')
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
+      const time = s.reduced ? 0 : performance.now() / 1000
+      view.stamp(ctx, 'sky', '', (g) => paintSky(g, view))
+      drawValley(ctx, view, s.camera, time)
 
       ctx.save()
-      ctx.translate(-s.camera.x + shakeX, -s.camera.y + shakeY)
-
-      // Parallax clouds
-      for (let c = 0; c < 6; c++) {
-        const cx = ((c * 300 - s.camera.x * 0.3) % 1200) - 100
-        const cy = 60 + c * 20 - s.camera.y * 0.1
-        ctx.fillStyle = 'rgba(255,255,255,0.7)'
-        ctx.beginPath()
-        ctx.arc(cx, cy, 30, 0, Math.PI * 2)
-        ctx.arc(cx + 25, cy - 5, 25, 0, Math.PI * 2)
-        ctx.arc(cx + 50, cy, 30, 0, Math.PI * 2)
-        ctx.fill()
-      }
-
-      // Start marker
-      const [sx, sy] = s.startPt
-      ctx.fillStyle = '#22c55e'
-      ctx.fillRect(sx - 3, sy - 20, 6, 20)
-      ctx.fillStyle = '#facc15'
-      ctx.beginPath()
-      ctx.moveTo(sx + 3, sy - 20); ctx.lineTo(sx + 20, sy - 15); ctx.lineTo(sx + 3, sy - 10)
-      ctx.closePath(); ctx.fill()
-
-      // Tracks
-      ctx.strokeStyle = '#0f172a'
-      ctx.lineWidth = LINE_THICKNESS * 2
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
-      s.tracks.forEach(tr => {
-        if (tr.pts.length < 2) return
-        ctx.beginPath()
-        ctx.moveTo(tr.pts[0].x, tr.pts[0].y)
-        // Smooth with quadratic curves
-        for (let i = 1; i < tr.pts.length - 1; i++) {
-          const p = tr.pts[i], n = tr.pts[i + 1]
-          ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2)
-        }
-        ctx.lineTo(tr.pts[tr.pts.length - 1].x, tr.pts[tr.pts.length - 1].y)
-        ctx.stroke()
-      })
-
-      // Current stroke
-      if (s.currentStroke && s.currentStroke.pts.length > 1) {
-        ctx.strokeStyle = '#f472b6'
-        ctx.beginPath()
-        ctx.moveTo(s.currentStroke.pts[0].x, s.currentStroke.pts[0].y)
-        s.currentStroke.pts.forEach(p => ctx.lineTo(p.x, p.y))
-        ctx.stroke()
-      }
-
-      // Sledder
-      if (s.sledder) {
-        const sd = s.sledder
-        // Sled plank between feet
-        const mx = (sd.backX + sd.frontX) / 2, my = (sd.backY + sd.frontY) / 2
-        const angle = Math.atan2(sd.frontY - sd.backY, sd.frontX - sd.backX)
-        ctx.save()
-        ctx.translate(mx, my)
-        ctx.rotate(angle)
-        // Sled body (plank)
-        ctx.fillStyle = '#78350f'
-        ctx.fillRect(-FOOT_DIST / 2 - 2, -4, FOOT_DIST + 4, 5)
-        // Skid marks (front curve)
-        ctx.strokeStyle = '#78350f'
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.moveTo(FOOT_DIST / 2, -2)
-        ctx.quadraticCurveTo(FOOT_DIST / 2 + 4, -6, FOOT_DIST / 2 + 6, -8)
-        ctx.stroke()
-        ctx.restore()
-
-        // Torso (line from midpoint to head)
-        ctx.strokeStyle = '#1e293b'
-        ctx.lineWidth = 4
-        ctx.beginPath()
-        ctx.moveTo(mx, my - 4)
-        ctx.lineTo(sd.headX, sd.headY + 4)
-        ctx.stroke()
-
-        // Arms — swing based on velocity
-        const headAngle = Math.atan2(sd.headY - my, sd.headX - mx)
-        const armLen = 12
-        const swing = Math.sin(sd.armSwing) * 0.6
-        const armA = headAngle + Math.PI / 2 + swing
-        const armB = headAngle + Math.PI / 2 - swing
-        ctx.strokeStyle = '#334155'
-        ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(sd.headX, sd.headY + 4)
-        ctx.lineTo(sd.headX + Math.cos(armA) * armLen, sd.headY + 4 + Math.sin(armA) * armLen)
-        ctx.moveTo(sd.headX, sd.headY + 4)
-        ctx.lineTo(sd.headX + Math.cos(armB) * armLen, sd.headY + 4 + Math.sin(armB) * armLen)
-        ctx.stroke()
-
-        // Legs (from midpoint down to feet)
-        ctx.strokeStyle = '#334155'
-        ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(mx - 3, my - 2)
-        ctx.lineTo(sd.backX, sd.backY - 1)
-        ctx.moveTo(mx + 3, my - 2)
-        ctx.lineTo(sd.frontX, sd.frontY - 1)
-        ctx.stroke()
-
-        // Head
-        ctx.fillStyle = '#fde68a'
-        ctx.beginPath()
-        ctx.arc(sd.headX, sd.headY, 9, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5; ctx.stroke()
-        // Beanie
-        ctx.fillStyle = '#dc2626'
-        ctx.beginPath()
-        ctx.arc(sd.headX, sd.headY - 3, 9, Math.PI, Math.PI * 2)
-        ctx.fill()
-        // Pompom
-        ctx.fillStyle = '#fef3c7'
-        ctx.beginPath()
-        ctx.arc(sd.headX, sd.headY - 10, 3, 0, Math.PI * 2); ctx.fill()
-        // Eye
-        ctx.fillStyle = '#000'
-        ctx.beginPath(); ctx.arc(sd.headX + 3, sd.headY, 1.5, 0, Math.PI * 2); ctx.fill()
-      }
-
-      // Fx
+      ctx.translate(-s.camera.x, -s.camera.y)
+      if (s.shake > 0.5 && !s.reduced) ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake)
+      drawFlag(ctx, ...s.startPt, time)
+      drawTracks(ctx, s.tracks, s.currentStroke)
+      if (s.sledder) drawRider(ctx, s.sledder, FOOT_DIST)
+      ctx.fillStyle = '#ffffff'
       s.fx.forEach(p => {
-        ctx.fillStyle = p.color
         ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 20))
-        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3)
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill()
       })
       ctx.globalAlpha = 1
-
       ctx.restore()
     }
 
+    drawRef.current = draw
     const steps = fixedSteps()
     const loop = (now) => {
       for (let n = steps(now); n > 0; n--) if (!paused && status === 'playing') step()
@@ -563,6 +450,25 @@ export default function LineRider() {
   }, [paused, status, best, saveBest, beep])
 
   const pickTool = (next) => { stateRef.current.tool = next; setTool(next) }
+  const editing = mode === 'edit'
+  const tools = (
+    <>
+      <ToolList
+        label="Drawing tools" cols={3}
+        items={[['draw', 'Draw', Pencil], ['erase', 'Erase', Eraser], ['pan', 'Move', Move]].map(([id, name, Icon]) => (
+          { id, name, art: <Icon size={18} aria-hidden="true" />, on: tool === id, disabled: !editing, onPick: () => pickTool(id) }
+        ))}
+      />
+      <div className="game-tools" style={{ '--cols': 1 }}>
+        {editing ? <Button variant="primary" icon={<Play size={16} aria-hidden="true" />} onClick={startPlay}>Send the rider</Button> : <Button variant="danger" onClick={stopPlay}>Stop</Button>}
+      </div>
+      <div className="game-tools" data-pairs style={{ '--cols': 3 }}>
+        <Button onClick={clearTrack} disabled={!editing}>Clear</Button>
+        <Button onClick={seedTrack} disabled={!editing}>Demo</Button>
+        <Button onClick={() => { saveTrack(); setSaved(true) }} disabled={!editing}>{saved ? 'Saved' : 'Save'}</Button>
+      </div>
+    </>
+  )
 
   return (
     <GameShell
@@ -590,7 +496,7 @@ export default function LineRider() {
       controls={[
         { key: 'Draw', label: 'Drag to sketch a line' },
         { key: 'Erase', label: 'Touch a line to remove it' },
-        { key: 'Play', label: 'Send the sledder' },
+        { key: 'Play', label: 'Send the rider' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
@@ -599,29 +505,21 @@ export default function LineRider() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      footer={
-        <div className="mt-3 grid gap-2 sm:max-w-xl">
-          <div className="game-tools" style={{ '--cols': 3 }}>
-            {[['draw', 'Draw', Pencil], ['erase', 'Erase', Eraser], ['pan', 'Move view', Move]].map(([id, name, Icon]) => (
-              <Button key={id} variant={tool === id ? 'tonal' : 'secondary'} aria-pressed={tool === id} disabled={mode !== 'edit'} icon={<Icon size={16} aria-hidden="true" />} onClick={() => pickTool(id)}>{name}</Button>
-            ))}
-          </div>
-          <div className="game-tools" style={{ '--cols': 4 }}>
-            {mode === 'edit' ? <Button variant="primary" onClick={startPlay}>Play</Button> : <Button variant="danger" onClick={stopPlay}>Stop</Button>}
-            <Button onClick={clearTrack} disabled={mode !== 'edit'}>Clear</Button>
-            <Button onClick={seedTrack} disabled={mode !== 'edit'}>Demo</Button>
-            <Button onClick={() => { saveTrack(); setSaved(true) }} disabled={mode !== 'edit'}>{saved ? 'Saved' : 'Save'}</Button>
-          </div>
-        </div>
-      }
+      footer={wide && <div className="tool-group">{tools}</div>}
       overlay={status === 'over' ? (
         <GameOverlay title="The sledder fell" stats={[['Distance', distance.toLocaleString()], ['Best', best.toLocaleString()]]} action="Back to drawing" onAction={reset} />
       ) : null}
     >
-      <canvas
-        ref={canvasRef}
-        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none', cursor: mode === 'edit' ? { draw: 'crosshair', erase: 'not-allowed', pan: 'grab' }[tool] : 'default' }}
-      />
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <canvas
+            ref={canvasRef}
+            style={{ ...fillStage, cursor: editing ? { draw: 'crosshair', erase: 'not-allowed', pan: 'grab' }[tool] : 'default' }}
+          />
+          {!numLines && editing && <p className="board-note">Draw a slope that starts below the flag, then send the rider</p>}
+        </div>
+        {!wide && <div className="tool-dock">{tools}</div>}
+      </div>
     </GameShell>
   )
 }

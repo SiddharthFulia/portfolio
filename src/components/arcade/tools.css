@@ -59,6 +59,7 @@
 @media (max-width: 1023px) and (orientation: portrait) {
   .tool-dock .tools[data-wide] .tool { display: grid; grid-template: 'art name' auto 'art price' auto / auto minmax(0, 1fr); align-content: center; gap: 0 8px; min-height: 46px; padding: 2px 8px; text-align: left; }
   .tool-dock .tools[data-wide] .tool-art { grid-area: art; }
+  .tool-dock .tools[data-wide] .tool:not(:has(.tool-price)) { grid-template: 'art name' auto / auto minmax(0, 1fr); align-items: center; }
 }
 @media (max-width: 1023px) and (orientation: landscape) {
   .tool-stage { flex-direction: row; }
@@ -66,7 +67,11 @@
   .tool-dock .tools { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .tool-dock .tool { display: grid; grid-template: 'art name' auto 'art price' auto / auto minmax(0, 1fr); align-content: center; gap: 0 5px; min-height: 44px; padding: 2px 4px; text-align: left; }
   .tool-dock .tool-art { grid-area: art; width: 28px; }
+  .tool-dock .tool:not(:has(.tool-price)) { grid-template: 'art name' auto / auto minmax(0, 1fr); align-items: center; }
   .tool-dock .tool-price { gap: 4px; }
+  .tool-dock .game-tools { gap: 5px; }
+  .tool-dock .game-tools button { padding-inline: 4px; }
+  .tool-dock .game-tools[data-pairs] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Six things or more go in pairs, and there the picture and the price say it. */
   .tool-dock .tools[data-pairs] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tool-dock .tools[data-pairs] .tool { grid-template: 'art' auto 'price' auto / minmax(0, 1fr); justify-items: center; min-height: 50px; }
