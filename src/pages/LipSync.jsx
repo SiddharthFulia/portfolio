@@ -1,28 +1,42 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import { Upload, Input, Select, Modal, Alert } from 'antd'
+import { useNavigate } from 'react-router-dom'
+import { UploadOutlined, ReloadOutlined, DownloadOutlined, SyncOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
-import { UploadOutlined, SoundOutlined, ThunderboltOutlined, ReloadOutlined, DownloadOutlined, CheckOutlined, DeleteOutlined, SyncOutlined } from '@ant-design/icons'
 import { submitLipsync, getLipsyncStatus, fileToDataUrl, listLipsyncJobs, lipsyncBulkAction } from '../api/ai'
-import StudioLibrary, { SelectCheckbox } from '../components/StudioLibrary'
+import StudioLibrary from '../components/StudioLibrary'
 import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
-import { Button, NearVideo, WorkerPulse, WorkerWait } from '../components/ui'
+import { Button, WorkerPulse, WorkerWait } from '../components/ui'
+import DropFile from '../components/aiVideo/DropFile'
+import FilmTile from '../components/aiVideo/FilmTile'
+import { JobLog } from '../components/aiVideo/JobParts'
+import Lips from '../components/aiVideo/Lips'
+import { plainLog } from '../components/aiVideo/logText'
+import Monitor from '../components/aiVideo/Monitor'
 import saveVideo from '../components/aiVideo/saveVideo'
+import StudioTheme, { useDialog } from '../components/aiVideo/StudioTheme'
 import { TOUCH } from '../components/aiVideo/touch'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { Result } from '../components/redesign/motion'
+import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Wave from '../components/redesign/motion/Wave'
 
 const MODELS = [
-  { value: 'latentsync',   label: 'LatentSync 1.5',  blurb: 'Best mouth detail. ByteDance. ~1-3min for a 10s clip on 5090.' },
-  { value: 'musetalk',     label: 'MuseTalk',         blurb: '2× faster than LatentSync. Slightly softer mouth shapes. ~30-60s.' },
-  { value: 'liveportrait', label: 'LivePortrait (puppet)', blurb: 'Driver-video mode — upload a VIDEO instead of audio. The portrait mimics the driver\'s expressions.' },
+  { value: 'latentsync',   label: 'LatentSync 1.5', time: '1 to 3 min',  blurb: 'The sharpest mouth.' },
+  { value: 'musetalk',     label: 'MuseTalk',       time: '30 to 60 s',  blurb: 'Twice as fast, with a slightly softer mouth.' },
+  { value: 'liveportrait', label: 'LivePortrait',   blurb: 'Takes a video of a face instead of a voice. The portrait copies its expressions.' },
 ]
 
 export default function LipSync() {
+  return <StudioTheme><Page /></StudioTheme>
+}
+
+function Page() {
+  const navigate = useNavigate()
+  const lenis = useLenis()
+  const dialog = useDialog()
   const [audioFile, setAudioFile] = useState(null)
   const [audioDataUrl, setAudioDataUrl] = useState('')
   const [portraitFile, setPortraitFile] = useState(null)
@@ -40,7 +54,10 @@ export default function LipSync() {
   const [working, setWorking] = useState(false)
   const [job, setJob] = useState(null)
   const [error, setError] = useState(null)
+  const [missing, setMissing] = useState('')
+  const [shape, setShape] = useState('1:1')   // of the portrait: the monitor's mattes slide to it
   const pollTimer = useRef(null)
+  const stageRef = useRef(null)
   const portraitRef = useRef(null) // lights up with the voice while it is played
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
@@ -48,17 +65,18 @@ export default function LipSync() {
 
   // both files travel as base64 in one 50 MB request
   const tooBig = (f) => f.size > 18 * 1024 * 1024 && (notice.error(`${f.name} is too large. Keep each file under 18 MB.`), true)
+  // a dropped file is not limited by the picker's filter; some have no type at all
+  const wrongKind = (f, kinds, say) => f.type && !kinds.some((k) => f.type.startsWith(k)) && (notice.error(say), true)
   const handleAudio = async (f) => {
-    if (tooBig(f)) return false
-    try { const d = await fileToDataUrl(f); setAudioFile(f); setAudioDataUrl(d); setError(null) }
-    catch { notice.error('Could not read audio') }
-    return false
+    if (!f || tooBig(f)) return
+    if (needsVideo ? wrongKind(f, ['video/'], 'Pick a video') : wrongKind(f, ['audio/', 'video/'], 'Pick a sound file')) return
+    try { const d = await fileToDataUrl(f); setAudioFile(f); setAudioDataUrl(d); setError(null); setMissing('') }
+    catch { notice.error('This file could not be read') }
   }
   const handlePortrait = async (f) => {
-    if (tooBig(f)) return false
-    try { const d = await fileToDataUrl(f); setPortraitFile(f); setPortraitDataUrl(d); setError(null) }
-    catch { notice.error('Could not read image') }
-    return false
+    if (!f || tooBig(f) || wrongKind(f, ['image/'], 'Pick a picture')) return
+    try { const d = await fileToDataUrl(f); setPortraitFile(f); setPortraitDataUrl(d); setError(null); setMissing('') }
+    catch { notice.error('This file could not be read') }
   }
 
   const startPolling = (jobId) => {
@@ -91,9 +109,16 @@ export default function LipSync() {
   }
 
   const generate = async () => {
-    if (!audioDataUrl) { setError('Upload an audio clip'); return }
-    if (!portraitDataUrl) { setError('Upload a portrait'); return }
-    setError(null); setJob(null); setWorking(true)
+    if (!portraitDataUrl) { setMissing('First add a portrait.'); return }
+    if (!audioDataUrl) { setMissing(needsVideo ? 'First add a video of a face.' : 'First add a voice.'); return }
+    setMissing(''); setError(null); setJob(null); setWorking(true)
+    // on a phone the button sits below the picture
+    requestAnimationFrame(() => {
+      const el = stageRef.current
+      if (!el || el.getBoundingClientRect().top > 0) return
+      if (lenis) lenis.scrollTo(el, { offset: -130 })
+      else el.scrollIntoView()
+    })
     const { data, error: err } = await submitLipsync({
       audioDataUrl, portraitDataUrl, model,
     })
@@ -105,319 +130,198 @@ export default function LipSync() {
   const doReset = () => {
     setAudioFile(null); setAudioDataUrl('')
     setPortraitFile(null); setPortraitDataUrl('')
-    setJob(null); setError(null); setWorking(false)
+    setJob(null); setError(null); setMissing(''); setWorking(false)
     if (pollTimer.current) pollTimer.current()
   }
 
-  // Clear is destructive — both inputs go away + any in-flight job stops
-  // polling. Modal.confirm with red OK + cancel auto-focused so a phone
-  // mistap doesn't nuke an audio recording the user just made.
+  // Both inputs go away and a running job is no longer watched, so ask first,
+  // with the harmless answer in focus: a recording can not be brought back.
   const reset = () => {
     if (!audioDataUrl && !portraitDataUrl && !job) { doReset(); return }
-    Modal.confirm({
-      title: 'Clear everything?',
+    dialog.confirm({
+      title: 'Start over?',
       content: working
-        ? 'This stops polling the in-flight job (the BE keeps rendering, but you won\'t see the result here) and removes both uploads.'
-        : 'This removes the audio + portrait + any result on screen. The library entry is kept.',
-      okText: 'Clear',
-      okType: 'danger',
+        ? 'Both files go away and this page stops watching. The film is still made and appears in the list below.'
+        : 'Both files and what is on the screen go away. Finished films stay in the list below.',
+      okText: 'Start over',
       okButtonProps: { danger: true },
       cancelText: 'Keep',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       centered: true,
       onOk: doReset,
     })
   }
 
+  const film = !working && job?.outputUrl
+  const chosen = MODELS.find((m) => m.value === model)
+  const last = job?.logs?.[job.logs.length - 1]
+
   return (
-    <section className={`relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden ${TOUCH}`}>
+    <section className={`relative min-h-screen bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6 overflow-x-clip ${TOUCH}`}>
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
-      <div aria-hidden className="ambient-orb ambient-orb-cool -top-32 left-1/2 -translate-x-1/2" />
-      <div aria-hidden className="ambient-orb -bottom-40 -right-32" />
-      <div className="relative max-w-5xl mx-auto min-w-0">
-        <header className="mb-10">
-          <div className="flex items-center gap-3 min-w-0">
-            <SoundOutlined className="text-accent text-2xl shrink-0" />
-            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight leading-tight text-ink-1 break-words">
-              Make a portrait <span className="serif-accent text-grad">speak</span>
-            </h1>
+      <div className="relative max-w-6xl mx-auto min-w-0">
+        <header className="mb-8">
+          <h1 className="text-[clamp(2.75rem,6.2vw,5rem)] font-semibold leading-[0.98] tracking-tight text-ink-1">
+            Make a portrait <span className="serif-accent text-grad">speak</span>
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-10 gap-y-3">
+            <p className="max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
+              Give it a face and a voice. The mouth follows every word.
+            </p>
+            <WorkerPulse />
           </div>
-          <p className="mt-3 text-[15px] text-ink-2 max-w-2xl leading-relaxed">
-            Drop an audio clip + a portrait. Get a talking-head video where the
-            mouth tracks the audio perfectly. Runs LatentSync on the 5090 — no
-            cloud, no watermark.
-          </p>
-          <WorkerPulse pill className="mt-4" />
         </header>
 
-        {/* mb-8 (was mb-6) — gives the recorder button below the dropzone
-            breathing room before the "Lip-sync model" picker. On phones the
-            grid collapses to a single column and the recorder used to sit
-            flush against the next heading. */}
-        <section className="grid sm:grid-cols-2 gap-4 mb-8">
-          {/* Source audio — relabelled "driver video" when LivePortrait is picked */}
-          <div className="rounded-card border border-dashed border-line-strong hover:border-accent/40 transition-colors p-4 bg-surface-1 flex flex-col gap-2 min-w-0">
-            <p className="eyebrow text-[10px]">
-              {model === 'liveportrait' ? 'Driver video' : 'Source audio'}
-            </p>
-            {audioDataUrl ? (
-              <div className="space-y-2">
-                {model === 'liveportrait'
-                  ? <video controls src={audioDataUrl} className="w-full max-h-[40vh] rounded-lg" />
-                  : <Wave src={audioDataUrl} onLevel={(v) => portraitRef.current?.style.setProperty('--loud', v.toFixed(2))}><audio controls src={audioDataUrl} className="w-full" /></Wave>}
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[10px] text-ink-3 font-mono truncate" title={audioFile?.name || 'recorded audio'}>{audioFile?.name || 'recorded audio'}</span>
-                  <button onClick={() => { setAudioFile(null); setAudioDataUrl('') }}
-                    className="inline-flex min-h-[44px] items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors">
-                    <SyncOutlined className="text-[9px]" /> Replace
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <Upload.Dragger multiple={false} showUploadList={false}
-                  accept={model === 'liveportrait' ? 'video/*' : 'audio/*,video/*'}
-                  beforeUpload={handleAudio}
-                  style={{ background: 'transparent', borderColor: 'transparent', padding: '12px 0' }}>
-                  <UploadOutlined className="text-3xl text-accent mb-2" />
-                  <p className="text-sm text-ink-2">
-                    {model === 'liveportrait'
-                      ? 'Drop driver video — the portrait will mimic its expressions'
-                      : 'Drop audio or click to upload'}
-                  </p>
-                  <p className="text-[10px] text-ink-3 mt-1">
-                    {model === 'liveportrait' ? 'mp4 / webm · short clip recommended' : 'mp3 / wav / m4a · max 60s'}
-                  </p>
-                </Upload.Dragger>
-                {/* Mic record — only for audio-driven models. LivePortrait
-                    wants a driver VIDEO, so no record option for it. The
-                    block is wrapped in its own div with extra bottom padding
-                    so the button doesn't visually crowd the next section's
-                    heading on narrow viewports. */}
-                {model !== 'liveportrait' && (
-                  <div className="pt-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="flex-1 h-px bg-surface-2" />
-                      <span className="text-[10px] uppercase tracking-wider text-ink-3 whitespace-nowrap">or speak now</span>
-                      <div className="flex-1 h-px bg-surface-2" />
-                    </div>
-                    <AudioRecorder accentColor="#34d399" maxSeconds={60} compact
-                      onComplete={(d) => { setAudioDataUrl(d); setAudioFile(null); setError(null) }} />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:gap-x-8">
+          {/* The face: it lights up and its lips move with the voice, and the film takes its place */}
+          <div ref={stageRef} className="min-w-0 scroll-mt-32">
+            <div ref={portraitRef} className="mo-loud rounded-[30px]">
+              <Monitor aspect={film || !portraitDataUrl ? '1:1' : shape} stage={1} marks={!film}
+                left={film ? 'Done' : working ? 'Your film' : portraitDataUrl ? portraitFile?.name || 'Your picture' : 'No portrait yet'}
+                right={film ? null : chosen?.label}
+                media={film
+                  ? <Result on={film} how="letterbox"><video src={film} controls playsInline /></Result>
+                  : portraitDataUrl && (
+                    <Result on={portraitDataUrl} how="focus">
+                      <img src={portraitDataUrl} alt="Your portrait" onLoad={(e) => setShape(`${e.currentTarget.naturalWidth}:${e.currentTarget.naturalHeight}`)} />
+                    </Result>
+                  )}>
+                {!film && !working && !portraitDataUrl && (
+                  <DropFile accept="image/*" label="Portrait picture" onFile={handlePortrait} className="lip-drop">
+                    <Lips className="text-[clamp(38px,11vw,64px)]" />
+                    <span className="mt-5 text-xl font-semibold tracking-tight text-ink-1 [text-wrap:balance] sm:text-2xl">Drop a portrait, or choose one</span>
+                    <span className="mt-1.5 text-[15px] text-ink-2">One face, looking at the camera</span>
+                  </DropFile>
+                )}
+                {!film && !working && portraitDataUrl && (
+                  <div className="mon-note items-end">
+                    {audioDataUrl && !needsVideo ? <Lips again={audioDataUrl} className="min-w-0 text-[22px] sm:text-[30px]" /> : <span />}
+                    <Button size="large" className="shrink-0" icon={<SyncOutlined />} onClick={() => { setPortraitFile(null); setPortraitDataUrl('') }}>Replace</Button>
                   </div>
                 )}
-              </div>
-            )}
-          </div>
+                {working && (
+                  <div className="mon-over mon-dim text-center" role="status">
+                    <div className="w-full max-w-md space-y-3">
+                      {job?.jobId
+                        ? <WorkerWait working={job.status === 'processing'} sign={job.logs?.length} />
+                        : <p className="text-lg font-semibold text-ink-1">Sending both files</p>}
+                      {last && <p className="line-clamp-3 break-words text-[15px] leading-relaxed text-ink-1">{plainLog(last.msg)}</p>}
+                    </div>
+                  </div>
+                )}
+              </Monitor>
+            </div>
 
-          {/* Source portrait */}
-          <div ref={portraitRef} className="mo-loud rounded-card border border-dashed border-line-strong hover:border-accent/40 transition-colors p-4 bg-surface-1 min-w-0">
-            <p className="eyebrow text-[10px] mb-2">Portrait image</p>
-            {portraitDataUrl ? (
-              <div className="relative">
-                <Result on={portraitDataUrl} how="focus"><img src={portraitDataUrl} alt="portrait" className="w-full max-h-72 object-contain rounded-lg" /></Result>
-                <button onClick={() => { setPortraitFile(null); setPortraitDataUrl('') }}
-                  className="absolute top-2 right-2 inline-flex min-h-[44px] items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg bg-bg/80 hover:bg-accent-rose text-ink-2 hover:text-ink-1 border border-line transition-colors">
-                  <SyncOutlined className="text-[9px]" /> Replace
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Upload.Dragger multiple={false} showUploadList={false}
-                  accept="image/*" beforeUpload={handlePortrait}
-                  style={{ background: 'transparent', borderColor: 'transparent', padding: '20px 0' }}>
-                  <UploadOutlined className="text-3xl text-accent mb-2" />
-                  <p className="text-sm text-ink-2">Drop portrait or click to upload</p>
-                  <p className="text-[10px] text-ink-3 mt-1">Single face, front-facing works best</p>
-                </Upload.Dragger>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 h-px bg-surface-2" />
-                  <span className="text-[10px] uppercase tracking-wider text-ink-3">or snap</span>
-                  <div className="flex-1 h-px bg-surface-2" />
-                </div>
+            {!film && !working && !portraitDataUrl && (
+              <div className="mt-4">
                 <CameraCapture accentColor="#22d3ee"
-                  onSnap={(dataUrl) => { setPortraitDataUrl(dataUrl); setPortraitFile(null) }} />
+                  onSnap={(dataUrl) => { setPortraitDataUrl(dataUrl); setPortraitFile(null); setMissing('') }} />
+              </div>
+            )}
+            {job?.jobId && (film || working) && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {film && (
+                  <Button variant="primary" size="large" icon={<DownloadOutlined />}
+                    onClick={() => saveVideo(film, `${job.jobId}.mp4`).catch((e) => notice.error(e.message))}>
+                    Save MP4
+                  </Button>
+                )}
+                <Button size="large" onClick={() => navigate(`/ai/video/lipsync/${encodeURIComponent(job.jobId)}`)}>Job page</Button>
+                {film && <Button size="large" onClick={() => setJob(null)}>Back to the portrait</Button>}
               </div>
             )}
           </div>
-        </section>
 
-        <section className="mb-6 space-y-2">
-          <label className="eyebrow text-[10px]">Lip-sync model</label>
-          <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 [perspective:1200px]">
-            {MODELS.map(m => (
-              <ModelCard key={m.value} model={m} active={model === m.value}
-                onSelect={() => setModel(m.value)} />
-            ))}
-          </div>
-        </section>
-
-        {/* Result */}
-        <section className="rounded-card border border-line bg-surface-1 p-4 mb-6 min-w-0">
-          <p className="eyebrow text-[10px] mb-2">Output</p>
-          {job?.outputUrl ? (
-            <>
-              <Result on={job.outputUrl} how="letterbox"><video src={job.outputUrl} controls className="w-full max-h-96 rounded-lg" /></Result>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <Link to={`/ai/video/lipsync/${encodeURIComponent(job.jobId)}`} className="inline-flex min-h-[44px] items-center break-all text-xs text-ink-2 underline-offset-4 hover:underline">Job page</Link>
-                <Button variant="success" size="large" icon={<DownloadOutlined />}
-                  onClick={() => saveVideo(job.outputUrl, `${job.jobId}.mp4`).catch((e) => notice.error(e.message))}>
-                  Download
-                </Button>
-              </div>
-            </>
-          ) : working ? (
-            <div className="py-6 flex flex-col items-center gap-2">
-              {job?.jobId ? (
-                <WorkerWait working={job.status === 'processing'} sign={job.logs?.length} />
-              ) : (
+          <section aria-label="Voice and model" className="vs-panel min-w-0 lg:self-start">
+            <div className="vs-part">
+              <h2 className="mb-4 text-xl font-semibold text-ink-1">{needsVideo ? 'The face to copy' : 'The voice'}</h2>
+              {audioDataUrl ? (
                 <>
-                  <div className="w-8 h-8 rounded-full border-2 border-accent-emerald/30 border-t-accent-emerald motion-safe:animate-spin" />
-                  <p className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-sm font-semibold">Sending…</p>
+                  {needsVideo
+                    ? <video controls playsInline src={audioDataUrl} className="w-full max-h-[40vh] rounded-2xl bg-black" />
+                    : <Wave src={audioDataUrl} onLevel={(v) => portraitRef.current?.style.setProperty('--loud', v.toFixed(2))}><audio controls src={audioDataUrl} className="w-full" /></Wave>}
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate text-sm text-ink-2" title={audioFile?.name}>{audioFile?.name || 'Your recording'}</span>
+                    <Button size="large" className="shrink-0" icon={<SyncOutlined />} onClick={() => { setAudioFile(null); setAudioDataUrl('') }}>Replace</Button>
+                  </div>
                 </>
-              )}
-              {job?.jobId && (
-                <Link to={`/ai/video/lipsync/${encodeURIComponent(job.jobId)}`} className="inline-flex min-h-[44px] items-center text-xs text-ink-2 underline underline-offset-4">
-                  Open the job page
-                </Link>
-              )}
-              {Array.isArray(job?.logs) && job.logs.length > 0 && (
-                <ul className="mt-3 w-full max-h-40 overflow-y-auto bg-bg/40 rounded-lg p-2 space-y-0.5">
-                  {job.logs.slice(-10).map((l, i) => (
-                    <li key={i} className="text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] break-all">{l.msg}</li>
-                  ))}
-                </ul>
+              ) : (
+                <div className="space-y-3">
+                  <DropFile accept={needsVideo ? 'video/*' : 'audio/*,video/*'} label={needsVideo ? 'Video of a face' : 'Voice file'} onFile={handleAudio}
+                    className="vs-drop w-full !min-h-[148px] !rounded-[22px] !p-5">
+                    <UploadOutlined className="text-2xl text-accent" />
+                    <span className="mt-2 text-lg font-semibold text-ink-1">{needsVideo ? 'Drop a video, or choose one' : 'Drop a recording, or choose one'}</span>
+                    <span className="mt-0.5 text-sm text-ink-2">{needsVideo ? 'MP4 or WebM, a short clip works best' : 'MP3, WAV or M4A, up to 60 seconds'}</span>
+                  </DropFile>
+                  {/* LivePortrait wants a video, so there is nothing to record for it */}
+                  {!needsVideo && (
+                    <AudioRecorder accentColor="#34d399" maxSeconds={60} compact
+                      onComplete={(d) => { setAudioDataUrl(d); setAudioFile(null); setError(null); setMissing('') }} />
+                  )}
+                </div>
               )}
             </div>
-          ) : error ? (
-            <Alert className="mo-unfold"
-              type="error"
-              showIcon
-              title="Lip sync failed"
-              description={error}
-              action={
-                <button onClick={generate} disabled={!audioDataUrl || !portraitDataUrl}
-                  className="min-h-[44px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-emerald/40 bg-accent-emerald/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/20 inline-flex items-center gap-1">
-                  <ReloadOutlined /> Retry
-                </button>
-              }
-            />
-          ) : (
-            <p className="text-sm text-ink-3 text-center py-8">Result will appear here</p>
-          )}
-        </section>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2">
-          {(audioDataUrl || portraitDataUrl) && (
-            <button onClick={reset}
-              className="tap-44 px-4 text-sm text-ink-2 hover:text-ink-1 border border-line hover:border-line-strong rounded-lg transition-colors">
-              Clear
-            </button>
-          )}
-          <button onClick={generate}
-            disabled={working || !audioDataUrl || !portraitDataUrl}
-            className={`tap-44 luxe-btn luxe-btn-primary !min-h-[48px] ${
-              working || !audioDataUrl || !portraitDataUrl
-                ? 'opacity-50 cursor-not-allowed'
-                : ''
-            }`}>
-            <ThunderboltOutlined />
-            {working ? 'Working…' : 'Generate lip-sync'}
-          </button>
+            <div className="vs-part">
+              <h2 className="mb-4 text-xl font-semibold text-ink-1">The model</h2>
+              <div data-mo-tabs="frame" role="group" aria-label="Model" className="grid grid-cols-1 gap-2.5">
+                {MODELS.map((m) => (
+                  <button key={m.value} type="button" aria-pressed={model === m.value} onClick={() => setModel(m.value)} className="vs-pick">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-base font-semibold text-ink-1">{m.label}</span>
+                      {m.time && <span className="shrink-0 text-sm tabular-nums text-ink-1">{m.time}</span>}
+                    </span>
+                    <span className="mt-0.5 text-sm leading-snug text-ink-2">{m.blurb}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vs-part space-y-3">
+              {error && !working && (
+                <div role="alert" className="mo-unfold rounded-[22px] bg-accent-rose/10 p-5">
+                  <p className="text-base font-semibold text-ink-1">That did not work</p>
+                  <p className="mt-1 break-words text-[15px] leading-relaxed text-ink-1">{error}</p>
+                  <Button size="large" className="mt-3" icon={<ReloadOutlined />} onClick={generate}>Try again</Button>
+                </div>
+              )}
+              {missing && <p role="status" className="text-[15px] font-semibold text-accent">{missing}</p>}
+              <Button variant="primary" className="vs-go w-full" loading={working} onClick={generate}>
+                {working ? 'Working' : 'Make it speak'}
+              </Button>
+              {(audioDataUrl || portraitDataUrl || job) && <Button size="large" variant="subtle" className="w-full" onClick={reset}>Start over</Button>}
+            </div>
+          </section>
         </div>
 
-        {/* Library — every lipsync you've generated, with bulk delete. */}
-        <StudioLibrary
-          refreshKey={libraryRefresh}
-          title="Your Lip Syncs"
-          listFn={({ status, page, limit }) => listLipsyncJobs({ status, page, limit })}
-          bulkFn={lipsyncBulkAction}
-          getId={(it) => it.jobId}
-          bulkAccent="emerald"
-          renderCard={(it, { selectMode, checked, onToggleSelect, onDelete }) => (
-            <LipsyncCard key={it.jobId} item={it}
-              selectMode={selectMode} checked={checked}
-              onToggleSelect={onToggleSelect} onDelete={onDelete} />
-          )}
-        />
+        {job?.logs?.length > 0 && <div className="mt-8"><JobLog logs={job.logs} live={working} /></div>}
+
+        <div className="mt-16">
+          <StudioLibrary
+            refreshKey={libraryRefresh}
+            title="Talking portraits"
+            large
+            listFn={({ status, page, limit }) => listLipsyncJobs({ status, page, limit })}
+            bulkFn={lipsyncBulkAction}
+            getId={(it) => it.jobId}
+            renderCard={(it, act) => <LipsyncCard key={it.jobId} item={it} {...act} />}
+          />
+        </div>
       </div>
     </section>
   )
 }
 
-// Library card for a finished (or in-flight) lipsync job
-function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
-  const url = item.outputUrl
-  const handleClick = (e) => {
-    if (selectMode) { e.preventDefault(); onToggleSelect?.() }
-  }
-  // Completed → open the mp4 in a new tab. In-flight / failed → land on the
-  // detail page so the user can watch logs / read the failure / share the
-  // URL while it's still rendering.
-  const isActive = item.status !== 'completed'
-  const href = isActive ? `/ai/video/lipsync/${encodeURIComponent(item.jobId)}` : (url || '#')
-  const Linker = isActive ? Link : 'a'
-  const linkerProps = isActive
-    ? { to: href }
-    : { href, target: '_blank', rel: 'noopener' }
-  return (
-    <div title={item.model} className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
-      checked
-        ? 'border-accent-emerald ring-2 ring-accent-emerald/40'
-        : 'border-line hover:border-accent-emerald/50'
-    }`}>
-      <Linker {...linkerProps} onClick={handleClick} aria-label={selectMode ? 'Toggle selection' : url ? 'Open video' : 'Open job page'}
-        className={`block w-full h-full ${selectMode ? 'cursor-pointer' : ''}`}>
-        {url ? (
-          <NearVideo src={url} muted playsInline preload="metadata"
-            className={`w-full h-full object-cover ${selectMode && !checked ? 'opacity-60' : ''}`} />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-bg">
-            <span className="text-xs uppercase tracking-wider text-ink-3 font-mono">
-              {item.status === 'failed' ? 'failed' : item.status === 'processing' ? 'rendering' : 'queued'}
-            </span>
-          </div>
-        )}
-      </Linker>
-      {selectMode && <SelectCheckbox checked={checked} onToggle={onToggleSelect} />}
-      <div className="pointer-events-none absolute top-1.5 left-1.5 max-w-[calc(100%-5.75rem)] line-clamp-2 break-words px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-bg/60 text-ink-1 border border-line">
-        {item.model || 'lip'}
-      </div>
-      {item.status !== 'completed' && (
-        <div className={`pointer-events-none absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-          item.status === 'failed' ? 'bg-accent-rose/80 text-ink-1'
-          : item.status === 'processing' ? 'bg-accent-cyan/80 text-ink-1'
-          : 'bg-accent/80 text-accent-ink'
-        }`}>{item.status}</div>
-      )}
-      {!selectMode && onDelete && (
-        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
-          title="Delete" aria-label="Delete"
-          className="absolute bottom-1.5 right-1.5 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-2 hover:text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
-          <DeleteOutlined className="text-xs" />
-        </button>
-      )}
-    </div>
-  )
-}
+const STATE = { queued: ['In line', 'var(--cat-ai)'], processing: ['Rendering', 'var(--cat-eng)'], failed: ['Failed', 'var(--rose)'] }
 
-// Flat model picker card
-function ModelCard({ model: m, active, onSelect }) {
+function LipsyncCard({ item, ...act }) {
+  const name = MODELS.find((m) => m.value === item.model)?.label || item.model || 'Lip sync'
+  const when = item.createdAt ? new Date(item.createdAt) : null
+  const [word, hue] = STATE[item.status] || [item.status]
   return (
-    <button type="button" aria-pressed={active} onClick={onSelect}
-      className={`relative p-3 rounded-lg text-left border-2 transition-colors overflow-hidden group ${
-        active
-          ? 'border-accent/70 bg-accent/10'
-          : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
-      }`}>
-      {active && (
-        <span aria-hidden className="mo-pop absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
-          <CheckOutlined className="text-[10px] font-bold" />
-        </span>
-      )}
-      <div className="relative">
-        <p className={`text-sm font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>{m.label}</p>
-        <p className={`text-[10px] mt-0.5 leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{m.blurb}</p>
-      </div>
-    </button>
+    <FilmTile film={item.outputUrl} to={`/ai/video/lipsync/${encodeURIComponent(item.jobId)}`}
+      title={name} facts={when && !Number.isNaN(when.getTime()) ? when.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+      word={word} hue={hue} note={item.error ? plainLog(item.error) : ''}
+      saveAs={`${item.jobId}.mp4`} {...act} />
   )
 }
