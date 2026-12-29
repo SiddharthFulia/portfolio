@@ -31,7 +31,7 @@
 .mtg-card { border-radius: 4.8% / 3.5%; }
 @media (max-width: 639px) {
   .mtg-hand { padding: 2.5rem 0 3rem; }
-  .mtg-hand > * { --w: 36vw; margin-inline: -11.6vw; }
+  .mtg-hand > * { --w: 26vw; margin-inline: -7.4vw; transform: rotate(calc(var(--o) * 3.5deg)); }
   .mtg-hand > :is(:first-child, :last-child) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .mtg-hand button { transition: none; } }
