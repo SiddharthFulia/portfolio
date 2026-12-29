@@ -486,31 +486,12 @@ export default function Asteroids() {
       }
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.font = '13px system-ui'; ctx.textAlign = 'left'
-      ctx.fillText(`LIVES`, 20, 30)
-      for (let i = 0; i < lives; i++) {
-        ctx.save()
-        ctx.translate(70 + i * 22, 26)
-        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.5
-        ctx.beginPath()
-        ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(-6, 6); ctx.closePath()
-        ctx.stroke()
-        ctx.restore()
-      }
-      ctx.textAlign = 'right'
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.fillText(`WAVE ${level}`, W - 20, 30)
-
       if (s.ship.hyperCd > 0) {
         const barW = 60
         ctx.fillStyle = 'rgba(255,255,255,0.15)'
         ctx.fillRect(W / 2 - barW / 2, H - 24, barW, 6)
         ctx.fillStyle = '#f0abfc'
         ctx.fillRect(W / 2 - barW / 2, H - 24, barW * (1 - s.ship.hyperCd / 120), 6)
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'
-        ctx.font = '10px system-ui'; ctx.textAlign = 'center'
-        ctx.fillText('HYPERSPACE', W / 2, H - 30)
       }
 
       ctx.restore()
