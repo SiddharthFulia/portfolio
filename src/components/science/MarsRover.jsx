@@ -8,8 +8,9 @@
 import { memo, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchMarsPhotos, formatNumber } from '../../api/nasa'
-import { AutoLoad, Bone, useAutoLoad } from '../ui'
-import { ModuleHero, Stage, StageWait, FilterChips, Notice, Dialog, dialogTitle, dialogPicture } from './ModuleShell'
+import { AutoLoad, Bone, OutsidePicture, useAutoLoad } from '../ui'
+import { ModuleHero, Stage, StageWait, FilterChips, Notice, Dialog, dialogTitle, dialogBox } from './ModuleShell'
+import { DrawnMars } from './drawn'
 import { Result } from '../redesign/motion'
 
 const ROVERS = [
@@ -21,7 +22,7 @@ const dayOf = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numer
 const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
 
 const PhotoModal = ({ photo, rover, onClose }) => (
-  <Dialog label={photo.title} onClose={onClose} picture={<img src={photo.large} alt={photo.title} className={dialogPicture} />}>
+  <Dialog label={photo.title} onClose={onClose} picture={<OutsidePicture src={photo.large} alt={photo.title} className={dialogBox} fallback={<DrawnMars name={photo.id} />} />}>
     <h2 className={dialogTitle}>Sol {formatNumber(photo.sol)}, {rover.place}</h2>
     <p className="text-body leading-relaxed text-ink-2">Taken by {rover.label} on {dayOf(photo.date)} at {clock(photo.date)} UTC, on day {formatNumber(photo.sol)} of its mission.</p>
     <p className="text-body text-ink-2">{photo.title}</p>
@@ -38,7 +39,7 @@ const Photo = memo(function Photo({ photo: p, onOpen }) {
       aria-label={`Photo from sol ${p.sol}, ${clock(p.date)} UTC`}
       className="group relative block overflow-hidden rounded-2xl bg-surface-2"
     >
-      <img src={p.thumb} alt="" className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]" loading="lazy" decoding="async" />
+      <OutsidePicture src={p.thumb} className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]" loading="lazy" decoding="async" fallback={<DrawnMars name={p.id} />} />
     </button>
   )
 })
@@ -85,7 +86,7 @@ const MarsRover = () => {
           {!newest ? <StageWait>Waiting for Mars</StageWait> : (
             <Result on={newest.id} how="focus">
               <button type="button" onClick={() => setOpen(newest)} aria-label={`Open the newest photo from ${info.label}`} className="group absolute inset-0 block overflow-hidden text-left">
-                <img src={newest.large} alt={newest.title} fetchpriority="high" className="mars-pan h-full w-full object-cover" />
+                <OutsidePicture src={newest.large} alt={newest.title} fetchpriority="high" className="mars-pan h-full w-full object-cover" fallback={<DrawnMars name={newest.id} />} />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                 <span className="absolute inset-x-5 bottom-5 block sm:inset-x-8 sm:bottom-8">
                   <span className="block text-4xl font-semibold leading-none tracking-tight text-white sm:text-6xl">{info.place}</span>
