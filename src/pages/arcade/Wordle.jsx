@@ -22,6 +22,7 @@
 //   • Share button generates the emoji grid the classic Wordle way.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Delete } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -379,6 +380,9 @@ export default function Wordle() {
         <div
           className="relative"
           style={{
+            // On a phone the tiles give way so that board and keys fit one screen,
+            // and five of them always fit its width.
+            '--tile': `min(clamp(38px, calc((100svh - 545px) / ${ROWS}), 56px), calc((100vw - 90px) / 5))`,
             animation: shake ? 'wordle-shake 400ms cubic-bezier(.36,.07,.19,.97)' : undefined,
           }}
         >
@@ -508,14 +512,12 @@ const MARK_WORDS = { g: 'right spot', y: 'wrong spot', x: 'not in the word' }
 
 function Tile({ letter, mark, flipping, delay, typing }) {
   const { bg, ink } = MARK_COLORS[mark] || { bg: 'transparent', ink: '#fff' }
-  // five tiles and their gaps always fit the card, down to a 320px phone
-  const size = 'min(56px, calc((100vw - 90px) / 5))'
   return (
     <div
       role="img"
       aria-label={letter ? `${letter}${mark ? `, ${MARK_WORDS[mark]}` : ''}` : 'empty'}
       style={{
-        width: size, height: size,
+        width: 'var(--tile)', height: 'var(--tile)',
         perspective: 600,
       }}
     >
@@ -537,7 +539,7 @@ function Tile({ letter, mark, flipping, delay, typing }) {
             border: `2px solid ${letter ? '#6b7280' : '#374151'}`,
             borderRadius: 4,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 30, fontWeight: 800, color: '#fff', textTransform: 'uppercase',
+            fontSize: 'calc(var(--tile) * 0.53)', fontWeight: 800, color: '#fff', textTransform: 'uppercase',
             backfaceVisibility: 'hidden',
             animation: typing ? 'wordle-pop 140ms ease-out' : undefined,
           }}
@@ -553,7 +555,7 @@ function Tile({ letter, mark, flipping, delay, typing }) {
             border: `2px solid ${bg}`,
             borderRadius: 4,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 30, fontWeight: 800, color: ink, textTransform: 'uppercase',
+            fontSize: 'calc(var(--tile) * 0.53)', fontWeight: 800, color: ink, textTransform: 'uppercase',
             transform: 'rotateX(180deg)',
             backfaceVisibility: 'hidden',
             boxShadow: mark ? `0 4px 12px -6px ${bg}` : undefined,
@@ -575,21 +577,15 @@ function Key({ label, onPress, state }) {
       type="button"
       aria-label={label === 'BACK' ? 'Delete letter' : label === 'ENTER' ? 'Enter' : `${label}${state ? `, ${MARK_WORDS[state]}` : ''}`}
       onClick={onPress}
-      className={`rounded-md font-bold select-none active:scale-95 transition-transform ${wide ? 'text-[0.625rem]' : 'text-xs'} sm:text-sm`}
-      style={{
-        background: bg,
-        color: fg,
-        height: '3rem',
-        minWidth: 0,
-        padding: 0,
-        flex: wide ? '1.8 1 0' : '1 1 0',
-        maxWidth: wide ? '5rem' : '2.75rem',
-        textTransform: label.length === 1 ? 'uppercase' : 'none',
-        border: '1px solid rgba(255,255,255,0.06)',
-        boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.25)',
-      }}
+      className="group/key min-w-0 select-none p-[2px] pb-1.5 sm:p-[3px] sm:pb-1.5"
+      style={{ flex: wide ? '1.55 1 0' : '1 1 0', maxWidth: wide ? 84 : 52 }}
     >
-      {label === 'BACK' ? '⌫' : label}
+      <span
+        className={`flex h-[52px] items-center justify-center rounded-md font-bold transition-transform group-active/key:scale-95 motion-reduce:transition-none ${wide ? 'text-xs' : 'text-lg uppercase sm:text-base'}`}
+        style={{ background: bg, color: fg, border: '1px solid rgba(255,255,255,0.06)', boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.25)' }}
+      >
+        {label === 'BACK' ? <Delete size={20} aria-hidden="true" /> : label === 'ENTER' ? 'Enter' : label}
+      </span>
     </button>
   )
 }
