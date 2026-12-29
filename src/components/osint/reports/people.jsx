@@ -107,7 +107,6 @@ export function PersonReport({ data }) {
         <Fact label="Phone">{[p.phone, p.cell].filter(Boolean).join(', ')}</Fact>
         <Fact label="User name">{p.login.username}</Fact>
         <Fact label="Password">{p.login.password}</Fact>
-        <Fact label="Clock">{p.location.timezone.description}</Fact>
       </Facts>
       <Note>For testing forms and filling designs. The mail address goes nowhere and the street may not exist.</Note>
     </>
