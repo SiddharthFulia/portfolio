@@ -18,7 +18,7 @@ function foldAt(x, v, wide) {
 
 export function createCloth({ left, width, height, cell, foldWidth }) {
   const cols = Math.round(width / cell) + 1, rows = Math.round(height / cell) + 1, n = cols * rows;
-  const home = new Float32Array(n * 3), now = new Float32Array(n * 3), before = new Float32Array(n * 3);
+  const home = new Float64Array(n * 3), now = new Float64Array(n * 3), before = new Float64Array(n * 3);
 
   // Threads as [a, b, rest length, pull, push]. Along and across they do not
   // stretch; on the bias they give, which is what makes silk drape. None of them
@@ -39,7 +39,7 @@ export function createCloth({ left, width, height, cell, foldWidth }) {
       if (r > 1) thread(a - 2 * cols, a, 0, 0.05);
     }
   }
-  const pairs = Int32Array.from(ends), trait = Float32Array.from(traits);
+  const pairs = Int32Array.from(ends), trait = Float64Array.from(traits);
   // No point gets further from its place on the bar than the sheet is long there.
   const length = new Float32Array(n);
 
@@ -102,9 +102,11 @@ export function createCloth({ left, width, height, cell, foldWidth }) {
     for (let k = 0, t = 0; k < pairs.length; k += 2, t += 3) {
       const a = pairs[k], b = pairs[k + 1];
       const dx = now[b] - now[a], dy = now[b + 1] - now[a + 1], dz = now[b + 2] - now[a + 2];
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, off = d - trait[t];
+      const d2 = dx * dx + dy * dy + dz * dz, rest = trait[t];
+      if (d2 > rest * rest && !trait[t + 1]) continue; // it only pushes
+      const d = Math.sqrt(d2) || 1e-6, off = d - rest;
       const s = (off * (off > 0 ? trait[t + 1] : trait[t + 2])) / d;
-      const wa = a < top ? 0 : b < top ? 1 : 0.5, wb = b < top ? 0 : 1 - wa;
+      const wa = a < top ? 0 : 0.5, wb = 1 - wa;
       now[a] += dx * s * wa; now[a + 1] += dy * s * wa; now[a + 2] += dz * s * wa;
       now[b] -= dx * s * wb; now[b + 1] -= dy * s * wb; now[b + 2] -= dz * s * wb;
     }
