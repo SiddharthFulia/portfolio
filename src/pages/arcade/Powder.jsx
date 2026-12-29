@@ -22,8 +22,9 @@
 //   processing cells that already stepped this frame.
 //
 // Rendering:
-//   ImageData buffer at 1px-per-cell resolution, blit once per frame via
-//   putImageData, and CSS scaled 5× — vastly cheaper than 16 000 fillRects.
+//   ImageData buffer at 1px-per-cell resolution, put into a small canvas once
+//   per frame and drawn enlarged over a night sky, which is vastly cheaper than
+//   16 000 fillRects. Fire is drawn once more, blurred, as the light it gives.
 //   Deterministic per-cell noise gives a subtle grain; fire + steam
 //   additionally shimmer per frame for animation.
 //
@@ -31,11 +32,19 @@
 //   Save / load canvas as base64 to localStorage. Two slots.
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import ToolList from '../../components/arcade/ToolList'
+import fillCanvas from '../../components/arcade/fillCanvas'
+import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { drawGlow, pick } from '../../components/arcade/scenery'
 import { strokeCells } from '../../components/arcade/strokeCells'
+import { useUpright } from '../../components/arcade/turnBoard'
+import useWide from '../../components/arcade/useWide'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import './powder/powder.css'
 
 const RULES = [
   { heading: 'What this is', body: 'A falling-sand cellular automaton. Every pixel in a 160×100 grid holds a material; a physics step moves them about 31 times a second (half that on Easy, double on Hard) according to per-material rules and cross-material interactions.' },
@@ -60,9 +69,12 @@ const CUSTOM_SCHEMA = {
   simSpeed:     { label: 'Sim speed',    min: 0.3, max: 3.0, step: 0.1, default: 1.0 },
 }
 
-const COLS = 160
-const ROWS = 100
+// The box is 160 x 100 grains, and on an upright phone 100 x 160: as many, so
+// all else stays the same. shapeBox() is called before a box is filled anew.
+let COLS = 160
+let ROWS = 100
 const SIZE = COLS * ROWS
+const shapeBox = (tall) => { [COLS, ROWS] = tall ? [100, 160] : [160, 100] }
 
 // Material ids
 const EMPTY = 0, SAND = 1, WATER = 2, FIRE = 3, STEAM = 4, PLANT = 5, SALT = 6, WALL = 7, POWDER = 8
@@ -86,29 +98,51 @@ function startScene(g) {
   g.fill(EMPTY)
   const put = (x0, y0, x1, y1, m) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) g[idx(x, y)] = m }
   put(0, ROWS - 1, COLS - 1, ROWS - 1, WALL)
-  put(10, 60, 12, ROWS - 1, WALL)
-  put(72, 60, 74, ROWS - 1, WALL)
-  put(13, 74, 71, ROWS - 2, WATER)
-  for (const [x, h] of [[24, 10], [27, 17], [31, 7], [54, 13], [58, 20], [61, 9]]) put(x, ROWS - 1 - h, x + 1, ROWS - 2, PLANT)
-  for (let i = 0; i < 26; i++) {
-    put(92 + i, 14 + i, 94 + i, 15 + i, WALL)
-    put(150 - i, 14 + i, 152 - i, 15 + i, WALL)
-    if (i > 3) put(95 + i, 14 + i, 149 - i, 14 + i, SAND)
+  const [left, right, high, water, plants, x0, x1, y0, deep] = COLS > ROWS
+    ? [10, 74, 60, 74, [[24, 10], [27, 17], [31, 7], [54, 13], [58, 20], [61, 9]], 92, 152, 14, 26]
+    : [4, 58, 118, 131, [[14, 10], [17, 17], [21, 7], [40, 13], [44, 20], [47, 9]], 50, 98, 42, 20]
+  put(left, high, left + 2, ROWS - 1, WALL)
+  put(right - 2, high, right, ROWS - 1, WALL)
+  put(left + 3, water, right - 3, ROWS - 2, WATER)
+  for (const [x, h] of plants) put(x, ROWS - 1 - h, x + 1, ROWS - 2, PLANT)
+  for (let i = 0; i < deep; i++) {
+    put(x0 + i, y0 + i, x0 + 2 + i, y0 + 1 + i, WALL)
+    put(x1 - 2 - i, y0 + i, x1 - i, y0 + 1 + i, WALL)
+    if (i > 3) put(x0 + 3 + i, y0 + i, x1 - 3 - i, y0 + i, SAND)
   }
 }
 
-// Per-cell shading. Deterministic seed keeps still cells from flickering.
-function shade(mat, i, tick) {
-  const base = MAT_BY_ID[mat]?.base
-  if (!base) return [11, 11, 18]
+// Colour of a cell. The seed keeps still cells from flickering; `lit` is for
+// cells with air above them, which catch the light.
+function shade(mat, i, tick, lit) {
+  const { base } = MAT_BY_ID[mat]
   const shimmer = mat === FIRE || mat === STEAM
-  const seed = shimmer ? (i * 2654435761 + tick * 374761393) : (i * 2654435761)
-  const h = ((seed >>> 0) % 40) - 20
-  return [
-    Math.max(0, Math.min(255, base[0] + (mat === FIRE ? h * 0.6 : h * 0.18))),
-    Math.max(0, Math.min(255, base[1] + h * 0.18)),
-    Math.max(0, Math.min(255, base[2] + h * 0.18)),
-  ]
+  const h = (((shimmer ? i * 2654435761 + tick * 374761393 : i * 2654435761) >>> 0) % 40) - 20 + (lit ? (mat === WATER ? 190 : 90) : 0)
+  return [base[0] + h * (mat === FIRE ? 0.6 : 0.22), base[1] + h * (mat === FIRE ? 1.6 : 0.22), base[2] + h * 0.22, mat === WATER ? 225 : mat === STEAM ? 130 : 255]
+}
+
+const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })
+
+// Night over the dunes, behind everything that is empty.
+function paintNight(g, w, h) {
+  const sky = g.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#0c1033')
+  sky.addColorStop(0.6, '#2b2c69')
+  sky.addColorStop(1, '#5a3f7c')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, h)
+  g.fillStyle = '#ffffff'
+  for (let i = 0; i < 90; i++) { g.globalAlpha = 0.2 + pick(i + 7) * 0.7; g.beginPath(); g.arc(pick(i) * w, pick(i + 200) * h * 0.6, 0.6 + pick(i + 90) * 1.1, 0, Math.PI * 2); g.fill() }
+  g.globalAlpha = 1
+  drawGlow(g, w * 0.13, h * 0.17, h * 0.3, '214, 222, 255', 0.5)
+  g.fillStyle = '#eef0ff'
+  g.beginPath(); g.arc(w * 0.13, h * 0.17, h * 0.045, 0, Math.PI * 2); g.fill()
+  for (const [base, high, wide, shift, color] of [[0.8, 0.09, 0.19, 1, '#3d3068'], [0.9, 0.1, 0.27, 3, '#2a2350']]) {
+    g.fillStyle = color
+    g.beginPath(); g.moveTo(0, h)
+    for (let x = 0; x <= w + 8; x += 8) g.lineTo(x, h * base - h * high * Math.sin(x / (w * wide) + shift))
+    g.lineTo(w + 8, h); g.fill()
+  }
 }
 
 export default function Powder() {
@@ -118,7 +152,9 @@ export default function Powder() {
   const drawRef   = useRef(null)
   const tickRef   = useRef(0)
   const rafRef    = useRef(0)
-  const imageDataRef = useRef(null)
+  const roomRef   = useRef(null)          // size on screen and the pictures to draw with
+  const wide      = useWide()
+  const upright   = useUpright()
 
   const [material, setMaterial] = useState(SAND)
   const [brush, setBrush]       = useState(4)
@@ -138,32 +174,57 @@ export default function Powder() {
   const sfx = useMemo(() => getSfx(), [])
   useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
-  useEffect(() => { startScene(gridRef.current) }, [])
+  // The first scene follows a phone that is turned, until something is painted.
+  const [tall, setTall] = useState(false)
+  const touchedRef = useRef(false)
+  const shape = (upright) => { shapeBox(upright); setTall(upright) }
+  useEffect(() => {
+    if (touchedRef.current) return
+    shape(upright)
+    startScene(gridRef.current)
+  }, [upright])
 
   // ── Render ──
   const paint = useCallback(() => {
-    const c = canvasRef.current
-    if (!c) return
-    const ctx = c.getContext('2d')
-    if (!ctx) return
-    if (!imageDataRef.current) imageDataRef.current = ctx.createImageData(COLS, ROWS)
-    const img = imageDataRef.current
-    const data = img.data
-    const g = gridRef.current
-    const tick = tickRef.current
-
+    const room = roomRef.current
+    if (!room) return
+    if (room.cells?.width !== COLS) Object.assign(room, { cells: sheet(COLS, ROWS), fire: sheet(COLS, ROWS), light: sheet(Math.round(COLS / 8), Math.round(ROWS / 8)), img: new ImageData(COLS, ROWS), hot: new ImageData(COLS, ROWS) })
+    const { ctx, w, h, night, cells, fire, light, img, hot } = room
+    const g = gridRef.current, tick = tickRef.current
+    let burning = false
     for (let i = 0; i < SIZE; i++) {
-      const m = g[i]
-      const j = i * 4
-      if (m === EMPTY) {
-        data[j] = 11; data[j + 1] = 11; data[j + 2] = 18; data[j + 3] = 255
-      } else {
-        const s = shade(m, i, tick)
-        data[j] = s[0]; data[j + 1] = s[1]; data[j + 2] = s[2]; data[j + 3] = 255
-      }
+      const m = g[i], j = i * 4
+      hot.data[j + 3] = 0
+      if (m === EMPTY) { img.data[j + 3] = 0; continue }
+      const s = shade(m, i, tick, i >= COLS && g[i - COLS] === EMPTY && m !== FIRE && m !== STEAM)
+      img.data[j] = s[0]; img.data[j + 1] = s[1]; img.data[j + 2] = s[2]; img.data[j + 3] = s[3]
+      if (m !== FIRE) continue
+      burning = true
+      hot.data[j] = 255; hot.data[j + 1] = 130; hot.data[j + 2] = 40; hot.data[j + 3] = 255
     }
-    ctx.putImageData(img, 0, 0)
+    cells.getContext('2d').putImageData(img, 0, 0)
+    ctx.imageSmoothingEnabled = true
+    ctx.drawImage(night, 0, 0, w, h)
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(cells, 0, 0, w, h)
+    if (!burning) return
+    fire.getContext('2d').putImageData(hot, 0, 0)
+    const small = light.getContext('2d')
+    small.clearRect(0, 0, light.width, light.height)
+    small.drawImage(fire, 0, 0, light.width, light.height)
+    ctx.imageSmoothingEnabled = true
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.drawImage(light, 0, 0, w, h)
+    ctx.globalCompositeOperation = 'source-over'
   }, [])
+
+  useEffect(() => fillCanvas(canvasRef.current, (w, h, k) => {
+    const ctx = canvasRef.current.getContext('2d'), night = sheet(w * k, h * k)
+    night.getContext('2d').scale(k, k)
+    paintNight(night.getContext('2d'), w, h)
+    roomRef.current = { ...roomRef.current, ctx, w, h, night }
+    paint()
+  }), [paint])
 
   // ── Simulation ──
   const step = useCallback(() => {
@@ -375,6 +436,7 @@ export default function Powder() {
     e.preventDefault()
     const p = posFromEvent(e); if (!p) return
     drawRef.current = { erase: e.button === 2 || e.ctrlKey, at: p }
+    touchedRef.current = true
     paintBrush(p.x, p.y, drawRef.current.erase ? EMPTY : material)
   }
   const onMove = (e) => {
@@ -388,17 +450,19 @@ export default function Powder() {
 
   // ── Save / load / clear ──
   const clearAll = () => {
+    shape(upright)
+    touchedRef.current = true
     gridRef.current.fill(0)
     ageRef.current.fill(0)
     const g = gridRef.current
     for (let x = 0; x < COLS; x++) g[idx(x, ROWS - 1)] = WALL
     tickRef.current = 0
   }
-  const restart = () => { clearAll(); startScene(gridRef.current) }
+  const restart = () => { clearAll(); startScene(gridRef.current); touchedRef.current = false }
   const saveCanvas = (slot = 1) => {
     try {
       const bin = String.fromCharCode.apply(null, gridRef.current)
-      localStorage.setItem(`sid-powder-slot-${slot}`, btoa(bin))
+      localStorage.setItem(`sid-powder-slot-${slot}`, (COLS < ROWS ? 'tall:' : '') + btoa(bin))
       setFlash(`Saved to slot ${slot}`)
       setTimeout(() => setFlash(''), 1500)
       sfx.coin()
@@ -408,7 +472,9 @@ export default function Powder() {
     const raw = localStorage.getItem(`sid-powder-slot-${slot}`)
     if (!raw) { setFlash(`Slot ${slot} empty`); setTimeout(() => setFlash(''), 1500); return }
     try {
-      const bin = atob(raw)
+      const bin = atob(raw.replace('tall:', ''))
+      shape(raw.startsWith('tall:'))
+      touchedRef.current = true
       const g = gridRef.current
       for (let i = 0; i < SIZE; i++) g[i] = bin.charCodeAt(i) || 0
       setFlash(`Loaded slot ${slot}`)
@@ -416,6 +482,32 @@ export default function Powder() {
       sfx.pop()
     } catch { setFlash('Load failed'); setTimeout(() => setFlash(''), 1500) }
   }
+
+  const SIZES = [1, 2, 4, 8, 12]
+  const materials = (
+    <ToolList
+      label="Materials" cols={5} pairs
+      items={[
+        ...palette.map((m) => ({ id: m.id, name: m.name, art: <span className="pw-swatch" style={{ '--c': `rgb(${m.base})` }} />, on: material === m.id, onPick: () => setMaterial(m.id) })),
+        { id: 'eraser', name: 'Eraser', art: <span className="pw-swatch" data-none />, on: material === EMPTY, onPick: () => setMaterial(EMPTY) },
+        ...(wide ? [{ id: 'clear', name: 'Clear all', art: <Trash2 size={20} aria-hidden="true" />, onPick: clearAll }] : []),
+        ...(wide ? [] : [{ id: 'brush', name: `Brush ${brush}`, hint: 'Size of the brush', art: <span className="pw-brush"><i style={{ width: 4 + brush * 1.6, height: 4 + brush * 1.6 }} /></span>, onPick: () => setBrush(SIZES.find((n) => n > brush) ?? SIZES[0]) }]),
+      ]}
+    />
+  )
+  const pictures = (
+    <>
+      <div className="game-tools" style={{ '--cols': 2 }}>
+        {[1, 2].map((n) => (
+          <Fragment key={n}>
+            <Button onClick={() => saveCanvas(n)}>Save {n}</Button>
+            <Button onClick={() => loadCanvas(n)}>Load {n}</Button>
+          </Fragment>
+        ))}
+      </div>
+      {!wide && <div className="game-tools" style={{ '--cols': 1 }}><Button variant="danger" onClick={clearAll}>Clear all</Button></div>}
+    </>
+  )
 
   return (
     <GameShell
@@ -448,100 +540,33 @@ export default function Powder() {
         { key: 'Drag',    label: 'Continuous paint' },
         { key: 'Space',   label: 'Pause (you can keep painting)' },
       ]}
+      footer={wide ? (
+        <div className="tool-group pw-tools">
+          {materials}
+          <div className="tool-slider">
+            <div><span>Brush</span><b>{brush}</b></div>
+            <Slider min={1} max={12} value={brush} onChange={setBrush} accent="amber" ariaLabelForHandle="Size of the brush" />
+          </div>
+          {pictures}
+        </div>
+      ) : <div className="tool-group">{pictures}</div>}
     >
-      <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
-        <div className="flex-1 min-w-0">
-          <div className="relative rounded-xl overflow-hidden border border-line bg-[#0b0b12]">
-            <canvas
-              ref={canvasRef}
-              width={COLS}
-              height={ROWS}
-              onContextMenu={(e) => e.preventDefault()}
-              onPointerDown={onDown}
-              onPointerMove={onMove}
-              onPointerUp={onUp}
-              onPointerCancel={onUp}
-              onPointerLeave={onUp}
-              style={{
-                width: '100%',
-                aspectRatio: `${COLS} / ${ROWS}`,
-                imageRendering: 'pixelated',
-                display: 'block',
-                cursor: 'crosshair',
-                touchAction: 'none',
-              }}
-            />
-          </div>
-
-          <div className="mt-3 p-3 rounded-xl bg-white/5 border border-line">
-            <div className="flex justify-between text-xs text-ink-1/60 mb-1">
-              <span>Brush size</span>
-              <span className="text-fuchsia-300 font-mono">{brush}px</span>
-            </div>
-            <Slider min={1} max={12} value={brush} onChange={setBrush} accent="fuchsia" />
-          </div>
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <canvas
+            ref={canvasRef}
+            aria-label="The box of sand"
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            onPointerLeave={onUp}
+            style={{ ...(tall ? fitBoard(100, 160) : fitBoard(160, 100)), cursor: 'crosshair', touchAction: 'none' }}
+          />
+          {flash && <p className="board-note" role="status">{flash}</p>}
         </div>
-
-        <div className="w-full lg:w-72 shrink-0 space-y-3">
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Materials</div>
-            <div className="game-tools">
-              {palette.map((m) => {
-                const active = material === m.id
-                const [r, g, b] = m.base
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setMaterial(m.id)}
-                    aria-pressed={active}
-                    className="game-tool flex items-center gap-2"
-                  >
-                    <span
-                      className="w-4 h-4 rounded-sm border border-white/20"
-                      style={{ background: `rgb(${r},${g},${b})` }}
-                    />
-                    <span>{m.name}</span>
-                  </button>
-                )
-              })}
-              <button
-                type="button"
-                onClick={() => setMaterial(EMPTY)}
-                aria-pressed={material === EMPTY}
-                className="game-tool flex items-center gap-2 col-span-2"
-              >
-                <span className="w-4 h-4 rounded-sm border border-white/20 bg-[#0b0b12]" />
-                <span>Eraser</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Canvas</div>
-            <div className="game-tools">
-              {[1, 2].map((n) => (
-                <Fragment key={n}>
-                  <Button onClick={() => saveCanvas(n)}>Save {n}</Button>
-                  <Button onClick={() => loadCanvas(n)}>Load {n}</Button>
-                </Fragment>
-              ))}
-              <Button variant="danger" className="col-span-2" onClick={clearAll}>Clear</Button>
-            </div>
-            {flash && <div className="mt-2 text-xs text-emerald-300">{flash}</div>}
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Interactions</div>
-            <ul className="space-y-1">
-              <li>· fire + water → steam</li>
-              <li>· water + salt → salt dissolves</li>
-              <li>· plant + water → plant grows</li>
-              <li>· fire + plant / powder → burns</li>
-              <li>· steam cools → water</li>
-            </ul>
-          </div>
-        </div>
+        {!wide && <div className="tool-dock">{materials}</div>}
       </div>
     </GameShell>
   )

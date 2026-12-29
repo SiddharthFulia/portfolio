@@ -1,0 +1,10 @@
+/* Powder: the box of sand at full height, materials in the rail or the dock. */
+.pw-swatch { width: 24px; height: 24px; border: 1px solid rgb(255 255 255 / 0.28); border-radius: 7px; background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.55), transparent 46%), radial-gradient(rgb(0 0 0 / 0.2) 22%, transparent 24%) 0 0 / 5px 5px, var(--c); }
+.pw-swatch[data-none] { background: linear-gradient(45deg, transparent 46%, #ff6b6b 46% 54%, transparent 54%), #10142c; }
+.pw-brush { display: grid; place-items: center; width: 26px; height: 26px; border: 1px dashed rgb(255 255 255 / 0.35); border-radius: 50%; }
+.pw-brush > i { border-radius: 50%; background: #ffd98a; }
+.pw-tools > .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pw-tools .tool { gap: 7px; padding-right: 4px; font-size: 0.8125rem; }
+.tool-slider { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgb(var(--surface-1-c) / 0.7); font-size: 0.8125rem; }
+.tool-slider > div:first-child { display: flex; justify-content: space-between; }
+.tool-slider b { font-variant-numeric: tabular-nums; }
