@@ -7,11 +7,12 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { message } from 'antd'
-import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad } from '../ui'
 import { Arrive } from '../redesign/motion'
 import { Dialog, Notice, SearchField, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
 import { fetchMTG } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { CARD_ART } from './cardArt'
 import './explore.css'
 
 // Two-sided cards keep art, mana cost and rules text per face: lift the front.
@@ -38,23 +39,29 @@ function Symbol({ code }) {
 }
 
 const FRAMES = { W: '#e9e3c8', U: '#9cc4e4', B: '#a39ca4', R: '#e59c83', G: '#9dc69a' }
-const frameOf = ({ color_identity: c = [] }) => (c.length > 1 ? '#dcc275' : FRAMES[c[0]] || '#c3c8ce')
 
-/** A card: its name and type on a plain frame until the picture has come, and for good if it never does. */
-function Face({ card, large, lazy, className = '' }) {
-  const [gone, setGone] = useState(false)
+/** A card as far as it is known without its picture: name, kind, rules and a landscape of its colour. */
+function Plain({ card }) {
+  const { color_identity: colours = [] } = card
+  const { art } = CARD_ART[colours[0]] || CARD_ART.W
   return (
-    <span className={`mtg-card relative block aspect-[488/680] overflow-hidden ${className}`} style={{ background: frameOf(card) }}>
-      <span aria-hidden className="absolute inset-0 flex flex-col gap-1.5 p-[9%] text-left leading-tight text-[#1c1712]">
-        <span className="text-[0.9375rem] font-semibold">{card.name}</span>
-        <span className="text-sm">{card.type_line}</span>
-        <span className="mt-auto line-clamp-6 text-sm">{card.oracle_text}</span>
+    <span className="block h-full w-full bg-[#14110f] p-[4.5%] [container-type:size]">
+      <span className="flex h-full flex-col gap-[2.5%] overflow-hidden rounded-[3cqw] p-[4.5%] text-left leading-tight text-[#1c1712]" style={{ background: colours.length > 1 ? '#dcc275' : FRAMES[colours[0]] || '#c3c8ce' }}>
+        <span className="line-clamp-2 shrink-0 text-[clamp(0.8125rem,7cqw,1.75rem)] font-semibold">{card.name}</span>
+        <svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice" className="block w-full shrink-0 rounded-[1.5cqw] [@container_(max-width:11rem)]:h-0 [@container_(max-width:11rem)]:flex-1" style={colours.length ? undefined : { filter: 'grayscale(1)' }} dangerouslySetInnerHTML={{ __html: art }} />
+        <span className="line-clamp-2 shrink-0 text-[clamp(0.75rem,5.6cqw,1.375rem)] font-medium">{card.type_line}</span>
+        <span className="min-h-0 flex-1 overflow-hidden rounded-[1.5cqw] bg-white/45 p-[4%] text-[clamp(0.75rem,5.2cqw,1.25rem)] leading-snug [@container_(max-width:11rem)]:hidden">{card.oracle_text}</span>
       </span>
-      {!gone && (
-        <img src={(large && card.image_uris.large) || card.image_uris.normal || card.image_uris.small} alt={large ? card.name : ''} loading={lazy ? 'lazy' : undefined}
-          onError={() => setGone(true)} width={488} height={680} className="absolute inset-0 h-full w-full" />
-      )}
     </span>
+  )
+}
+
+function Face({ card, large, lazy, className = '' }) {
+  return (
+    <OutsidePicture
+      src={(large && card.image_uris.large) || card.image_uris.normal || card.image_uris.small} alt={large ? card.name : ''} loading={lazy ? 'lazy' : undefined}
+      width={488} height={680} className={`mtg-card ${className}`} fallback={<Plain card={card} />}
+    />
   )
 }
 
