@@ -26,8 +26,8 @@ import useWide from '../../components/arcade/useWide'
 import { drawFlag, drawRider, drawTracks, drawValley, paintSky } from './line-rider/art'
 
 const RULES = [
-  { heading: 'Goal', body: 'Draw a track with your finger or the mouse, then press Play. The sledder starts at the green flag and rides your lines. Your score is how far it gets before it falls out of the picture.' },
-  { heading: 'Controls', body: 'The first button under the board switches between three tools. Drawing: hold and drag to lay down a track line. Erasing: click any line to remove it. Panning: drag to move the view. Play starts the sledder; Stop or Restart returns to the editor. Space toggles play/pause once the sledder is rolling.' },
+  { heading: 'Goal', body: 'Draw a track with your finger or the mouse, then press "Send the rider". The sledder starts at the red flag and rides your lines. Your score is how far it gets before it falls out of the world.' },
+  { heading: 'Controls', body: 'There are three tools. Draw: hold and drag to lay down a track line. Erase: touch any line to remove it. Move: drag the picture to see another part of the valley. "Send the rider" starts the sledder ("Ride" on a phone); Stop or Restart returns to the editor. Space toggles play/pause once the sledder is rolling.' },
   { heading: 'Sledder physics', body: 'Two-particle body (front foot + back foot) linked by a rigid rod, plus a head particle attached above the midpoint. Verlet integration keeps stacks stable. Collisions with your lines push the sledder out along the surface normal with a little bounce (0.15), and each contact keeps 99.9% of its speed on Easy, 99.5% on Medium and 98.5% on Hard.' },
   { heading: 'Track tips', body: 'Downhill slopes build speed. Long flat drops let the sledder settle before impacting. Loop-the-loops work if you build enough entry speed. Very sharp angles can bounce the sledder chaotically — smoother curves preserve momentum.' },
   { heading: 'Saving', body: 'Your track is saved in this browser and is still there after a reload. Press Clear to start fresh.' },
@@ -496,7 +496,7 @@ export default function LineRider() {
       controls={[
         { key: 'Draw', label: 'Drag to sketch a line' },
         { key: 'Erase', label: 'Touch a line to remove it' },
-        { key: 'Play', label: 'Send the rider' },
+        { key: 'Space', label: 'Send or stop the rider' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}

@@ -28,10 +28,10 @@ const BEST_KEY = 'sid-arcade-whack-best'
 
 const RULES = [
   { heading: 'Goal', body: 'Tap moles the instant they pop up. A round lasts 60 seconds, 90 on Easy and 45 on Hard, and the points you have at the end are your score.' },
-  { heading: 'Controls', body: 'Tap or click each mole. Empty taps count as a whiff — they break your combo. On mobile every mole is a full-sized touch target with `touch-action: manipulation` for zero click delay.' },
+  { heading: 'Controls', body: 'Tap or click each mole. Empty taps count as a whiff — they break your combo. On a phone every hole is a full-sized target and answers at once.' },
   { heading: 'Scoring', body: 'Regular mole hit = 100, golden mole hit = 300 (rare), plus 20 for every hit already in your combo.\nTapping an empty hole resets the combo to 0. A mole that gets away costs you nothing.' },
   { heading: 'Difficulty ramp', body: 'Level ticks up every 8 seconds, up to 9. Each level shortens the spawn interval and the visible window. From level 6 onward the grid grows from 3×3 to 5×5.' },
-  { heading: 'Feel', body: 'Every hit spawns a flash and shows the points it paid. Golden hits add a subtle screen shake (skipped if prefers-reduced-motion). Empty-tap "whiffs" have their own dry SFX so you know what went wrong.' },
+  { heading: 'Feel', body: 'Every hit shows the points it paid. Golden hits shake the picture a little, unless your device asks for less motion. A tap on an empty hole has its own dry sound.' },
   { heading: 'Difficulty', body: 'Easy = long pop-ups (2 s), slow spawns (1.2 s), 20% golden rate, 90-second timer. Hard = 400 ms pop-ups, spawns every 350 ms, 3% golden rate, 45 s timer. Custom exposes pop duration, spawn frequency, golden rate, and game duration.' },
 ]
 
