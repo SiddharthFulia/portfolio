@@ -1,7 +1,8 @@
-// The pictures on the wall of the library. One renderer, never on the page
-// itself, takes a still of each model when its tile comes near the screen; the
-// still is kept in memory and in the browser's cache, so a model's file is read
-// once. The same renderer turns the one model that is pointed at.
+// The pictures on the wall of the library. For most models they come with the
+// site (scripts/model-stills.mjs), so nobody reads megabytes to see a wall. Of
+// the others one renderer, never on the page itself, takes a still when the tile
+// comes near the screen; it is kept in memory and in the browser's cache, so a
+// model's file is read once. The same renderer turns the one that is pointed at.
 //
 //   const studio = openStudio()
 //   const drop = studio.want(row, (still) => …)   { url, hue }, or null when there can be none
@@ -13,22 +14,25 @@ import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurS
 import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js'
 import { LAMPS, LENS, fit, giveSurface, softBox, stand, standUp } from './meshFrame'
 import { resolveGlbUrl } from './meshUrl'
+import HUES from '../../data/modelStills.json'
 
 const SIDE = 720          // pixels of a still
 const HEAVY = 4e6         // a larger file is not loaded for a still
+const LIGHT = 8e5         // a larger one does not turn by itself on a phone
 const READY = 6           // models kept ready to be turned
 const KEEP = 300          // stills in the browser's cache
 const SHELF = 'model-stills'
 const LOOK = 1            // raise it when stills are to look different: the old ones are left behind
 const QUIET = '#8d84b4'   // the wall behind a model without a colour of its own
 
-const seen = new Map()    // jobId -> { url, hue } of this visit
+// jobId -> { url, hue }: what comes with the site, then what this visit took.
+const seen = new Map(Object.entries(HUES).map(([id, hue]) => [id, { url: `/samples/3d/library/${id}.webp`, hue }]))
 
 const saving = () => {
   const line = navigator.connection
   return !!line && (line.saveData || /2g/.test(line.effectiveType || ''))
 }
-export const canDraw = (row) => !!row.glbUrl && row.bytes > 0 && row.bytes <= HEAVY && !saving()
+export const canDraw = (row) => seen.has(row.jobId) || (!!row.glbUrl && row.bytes > 0 && row.bytes <= HEAVY && !saving())
 // Stands in for a model that is not there: a block nobody has cut yet, one that
 // is being worked on, or one that broke. Asked for like a model.
 const BLOCKS = { processing: 'working', failed: 'broken' }
@@ -316,6 +320,10 @@ export function openStudio() {
 
     turn(row, canvas, { once = false, onStart, onEnd } = {}) {
       turning?.end()
+      if (!row.block && !models.has(row.jobId) && (saving() || (once && row.bytes > LIGHT))) {
+        queueMicrotask(() => onEnd?.())
+        return () => {}
+      }
       const me = { row, raf: 0, over: false, end() { me.over = true; cancelAnimationFrame(me.raf); if (turning === me) turning = null } }
       turning = me
       load(row).then((m) => {
