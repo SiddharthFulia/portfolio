@@ -23,10 +23,18 @@ import notify from '../../utils/notify'
 import useQueryState from '../../hooks/useQueryState'
 import { saveFile } from '../../lib/saveFile'
 import { resolveGlbUrl } from './MeshViewerCanvas'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { CountLine } from '../redesign/ui/CountRoll'
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '30', '50', '100']
 const DEFAULT_PAGE_SIZE = 20
-const STATUSES = ['all', 'queued', 'processing', 'completed', 'failed']
+const STATUSES = [
+  { key: 'all', label: 'All' },
+  { key: 'queued', label: 'Queued' },
+  { key: 'processing', label: 'Processing', hue: 'var(--cat-eng)' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'failed', label: 'Failed', hue: 'var(--rose)' },
+]
 
 function fmtBytes(n) {
   if (!n) return '—'
@@ -268,22 +276,10 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
           <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-1">
             Mesh library
           </h3>
-          <span className="text-[10px] text-ink-3 font-mono">
-            {total.toLocaleString()} job{total === 1 ? '' : 's'}
-          </span>
+          <CountLine count={total} unit={['job', 'jobs']} />
         </div>
-        <div className="flex items-center gap-1 flex-wrap">
-          {STATUSES.map(s => (
-            <button key={s}
-              onClick={() => { setStatusFilter(s); setPage(1) }}
-              className={`max-sm:min-h-[44px] text-[10px] px-2 py-1 rounded-md border transition-colors ${
-                statusFilter === s
-                  ? 'border-amber-400/60 bg-amber-500/12 text-accent'
-                  : 'border-line text-ink-2 hover:border-gray-700'
-              }`}>
-              {s}
-            </button>
-          ))}
+        <div className="flex min-w-0 items-center gap-2 flex-wrap">
+          <CategoryRail small label="Mesh status" options={STATUSES} value={statusFilter} onChange={(s) => { setStatusFilter(s); setPage(1) }} />
           <button onClick={load}
             className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded-md border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
             <ReloadOutlined /> Refresh
