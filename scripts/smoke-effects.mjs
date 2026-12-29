@@ -401,11 +401,11 @@ const EFFECTS = [
   { name: 'machine', path: '/machine', watch: '.mc-canvas',
     async live(page, ok) {
       ok('the card is live after landing', await until(page, () => !!document.querySelector('.mc[data-ready]')) && await moving(page))
-      const power = page.locator('.mc-hold__button'), isOn = (v) => until(page, (w) => document.querySelector('.mc-hold__button').getAttribute('aria-pressed') === w, String(v))
+      const power = page.locator('.mc-hold__button'), isOn = (v) => until(page, (w) => document.querySelector('.mc-hold__button').dataset.on === w, String(v))
       const box = await power.boundingBox()
       await page.mouse.move(box.x + 30, box.y + 30)
       await page.mouse.down(); await page.waitForTimeout(350); await page.mouse.up()
-      ok('letting go early leaves it off, and says why', await until(page, () => /Keep holding/.test(document.querySelector('.mc-hold__hint').textContent)) && await power.getAttribute('aria-pressed') === 'false')
+      ok('letting go early leaves it off, and says why', await until(page, () => /Keep holding/.test(document.querySelector('.mc-hold__hint').textContent)) && await power.getAttribute('data-on') === 'false')
       await page.waitForTimeout(600)
       await page.mouse.down()
       ok('holding switches it on', await isOn(true))
@@ -419,7 +419,7 @@ const EFFECTS = [
       ok('scrolling takes it apart and names all parts', await until(page, () => [...document.querySelectorAll('.mc-column li')].filter((li) => li.style.opacity === '1').length === 12))
       const drawing = page.locator('.mc-blueprint')
       await drawing.click()
-      ok('the drawing can be switched on', await drawing.getAttribute('aria-pressed') === 'true')
+      ok('the drawing can be switched on', await until(page, () => /metal/.test(document.querySelector('.mc-blueprint').textContent)))
       await page.locator('.mc-build').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
       await page.waitForTimeout(500)
       const held = await page.evaluate(() => window.__fx.frames)

@@ -67,7 +67,7 @@ export default function Machine() {
               <div className='mc-actions'>
                 <HoldButton ref={ringEl} on={on} still={still} onHold={press} onToggle={toggle} />
                 {!still && (
-                  <Button variant='subtle' className='mc-sound' icon={<SoundOutlined />} aria-pressed={soundOn} onClick={switchSound}>
+                  <Button variant='subtle' className='mc-sound' icon={<SoundOutlined />} onClick={switchSound}>
                     Sound {soundOn ? 'on' : 'off'}
                   </Button>
                 )}
@@ -96,7 +96,7 @@ export default function Machine() {
           <div className='mc-pin'>
             <div className='mc-wrap mc-apart__head'>
               <Title accent='piece by piece'>Taken apart,</Title>
-              <Button variant='secondary' className='mc-blueprint' aria-pressed={blueprint} onClick={switchBlueprint}>
+              <Button variant='secondary' className='mc-blueprint' onClick={switchBlueprint}>
                 {blueprint ? 'Show the metal' : 'Show the drawing'}
               </Button>
             </div>

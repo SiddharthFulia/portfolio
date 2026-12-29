@@ -35,7 +35,7 @@ const HoldButton = forwardRef(function HoldButton({ on, still, onHold, onToggle 
 
   return (
     <div className='mc-hold'>
-      <Button variant='bare' className='mc-hold__button' aria-pressed={on} {...holding}
+      <Button variant='bare' className='mc-hold__button' data-on={on} {...holding}
         onClick={(e) => { if (still || e.detail === 0) onToggle(); }}>
         <span ref={ring} className='mc-ring' aria-hidden>
           <span><i /></span><span><i /></span>

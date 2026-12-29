@@ -91,7 +91,7 @@ export function useMachine({ story, canvas, ring, labels, soundOn }) {
         sizes.observe(canvas.current);
         sizes.observe(story.current);
         fit();
-        seen = new IntersectionObserver(([e]) => made.setSeen(e.isIntersecting));
+        seen = new IntersectionObserver((entries) => made.setSeen(entries.at(-1).isIntersecting));
         seen.observe(story.current);
         followPointer(made, signal);
         if (held.current) made.hold(true); // pressed before it was there

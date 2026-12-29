@@ -40,7 +40,7 @@
 .mc-ring i { position: absolute; inset: 0; border: 3px solid var(--rose); border-radius: 0 24px 24px 0; border-left: 0; transform: rotate(-180deg); transform-origin: 0 50%; border-color: #f6b23c var(--rose) var(--rose); }
 .mc-ring > span + span i { border: 3px solid var(--rose); border-right: 0; border-radius: 24px 0 0 24px; transform-origin: 100% 50%; border-color: var(--fuchsia) var(--rose) var(--rose); }
 .mc-ring svg { position: absolute; inset: 12px; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.mc-hold__button[aria-pressed="true"] .mc-ring { background: var(--grad); color: #1a1206; box-shadow: none; }
+.mc-hold__button[data-on="true"] .mc-ring { background: var(--grad); color: #1a1206; box-shadow: none; }
 
 /* ── Scenes that hold still while the page moves on ── */
 .mc:not([data-still]) .mc-close { height: 230svh; }
