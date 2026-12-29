@@ -526,9 +526,9 @@ export async function getDeepfakeStatus(jobId) {
     return { data: data?.data || null, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function listDeepfakeJobs({ status, kind, limit = 24 } = {}) {
+export async function listDeepfakeJobs({ status, kind, page = 1, limit = 24 } = {}) {
   try {
-    const data = await get(ENDPOINTS.DEEPFAKE_LIST, { status, kind, limit }, { timeout: 8000 });
+    const data = await get(ENDPOINTS.DEEPFAKE_LIST, { status, kind, page, limit }, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }

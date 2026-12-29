@@ -12,7 +12,7 @@ import { submitDeepfakeJob, getDeepfakeStatus, listDeepfakeJobs, fileToDataUrl }
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import { WorkerPulse, WorkerWait } from '../components/ui'
+import { AutoLoad, Bone, WorkerPulse, WorkerWait, useAutoLoad } from '../components/ui'
 import EmptyState from '../components/redesign/studio/EmptyState'
 
 // /deepfake — Vault-gated lane. Behind the same sid-vault-token gate as
@@ -67,27 +67,21 @@ function DeepfakeInner() {
   const pollRef = useRef(null)
   // Library state — past saved deepfakes (face-swap images + voice-any audio).
   // Loads on mount and refreshes after each successful submission.
-  const [library, setLibrary] = useState([])
   const [libraryFilter, setLibraryFilter] = useQueryState('lib', 'all', { allowed: ['all', 'face-swap', 'voice-any'] })
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
   useEffect(() => { document.title = 'Persona Studio · Sid' }, [])
   useEffect(() => () => { if (pollRef.current) pollRef.current() }, [])
 
-  // Pull the library on mount + after every successful submission. Filter
-  // is applied server-side via the `kind` query param when set.
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      const { data } = await listDeepfakeJobs({
-        kind: libraryFilter === 'all' ? undefined : libraryFilter,
-        limit: 60,
-      })
-      if (cancelled) return
-      setLibrary(data?.items || [])
-    })()
-    return () => { cancelled = true }
-  }, [libraryFilter, libraryRefresh])
+  // The library, newest first; refreshed after every successful submission.
+  // Filter is applied server-side via the `kind` query param when set.
+  const library = useAutoLoad({
+    key: libraryFilter, id: (it) => it.jobId, size: 24, again: libraryRefresh,
+    load: async ({ page, limit }) => {
+      const { data, error } = await listDeepfakeJobs({ kind: libraryFilter === 'all' ? undefined : libraryFilter, page, limit })
+      return error ? { error } : { items: data?.items || [], total: data?.total }
+    },
+  })
 
   const startPolling = (jobId) => {
     if (pollRef.current) pollRef.current()
@@ -404,7 +398,7 @@ function DeepfakeInner() {
 
         {/* Library — past deepfakes (Vault-gated, persisted in deepfake_jobs). */}
         <DeepfakeLibrary
-          items={library}
+          feed={library}
           filter={libraryFilter} setFilter={setLibraryFilter}
         />
       </div>
@@ -413,7 +407,7 @@ function DeepfakeInner() {
 }
 
 // ─── Library panel ─────────────────────────────────────────────
-function DeepfakeLibrary({ items, filter, setFilter }) {
+function DeepfakeLibrary({ feed, filter, setFilter }) {
   const fmtDate = (iso) => {
     if (!iso) return ''
     const d = new Date(iso)
@@ -443,14 +437,17 @@ function DeepfakeLibrary({ items, filter, setFilter }) {
         </div>
       </div>
 
-      {items.length === 0 ? (
-        <EmptyState
-          title="Nothing yet"
-          hint="Your generated face-swaps land here with source + target previews once a job finishes."
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {items.map(item => (
+      <AutoLoad
+        feed={feed} unit={['item', 'items']} first={6} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+        skeleton={<><Bone className="h-44 w-full !rounded-none" /><div className="space-y-1.5 px-3 py-2"><Bone className="h-2.5 w-1/3" /><Bone className="h-2.5 w-1/2" /></div></>}
+        empty={
+          <EmptyState
+            title="Nothing yet"
+            hint="Your generated face-swaps land here with source + target previews once a job finishes."
+          />
+        }
+      >
+          {feed.items.map(item => (
             <div key={item.jobId}
               className="rounded-lg border border-line bg-surface-1/40 overflow-hidden hover:border-accent-rose/40 transition-colors">
               {item.kind === 'face-swap' && item.outputUrl ? (
@@ -483,8 +480,7 @@ function DeepfakeLibrary({ items, filter, setFilter }) {
               </div>
             </div>
           ))}
-        </div>
-      )}
+      </AutoLoad>
     </section>
   )
 }
