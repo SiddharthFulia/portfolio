@@ -7,18 +7,27 @@
 //   4. Masonry grid of result cards
 //   5. Detail modal — HD image + full description + keywords + credit
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchMediaSearch, fetchMediaAsset, debounce } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Arrive, Overlay } from '../redesign/motion'
+import { fetchMediaSearch, fetchMediaAsset } from '../../api/nasa'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { AutoLoad, Bone, useAutoLoad } from '../ui'
+import { ModuleHero, StatCard, SectionHeader, FilterChips } from './ModuleShell'
+import { Overlay } from '../redesign/motion'
 
 const SUGGESTIONS = ['nebula', 'mars', 'hubble', 'earth', 'saturn', 'jupiter', 'astronaut', 'apollo', 'galaxy', 'space station']
 
 // Each result lists the same asset in several sizes, tagged by `rel`.
 const linkOf = (item, rel) => item?.links?.find(l => l.rel === rel)?.href
 const thumbOf = (item) => linkOf(item, 'preview') || item?.links?.[0]?.href
+// The size of the picture, so its card has its height before the picture is here.
+const shapeOf = (item) => {
+  const { width, height } = item.links.find(l => l.width && l.height && l.rel === 'preview') || item.links.find(l => l.width && l.height) || {}
+  return { aspectRatio: width ? `${width} / ${height}` : '4 / 3' }
+}
+
+const PAGE = 24
+const REACH = 10_000 // the library answers no further than this
 
 const DetailModal = ({ item, onClose }) => {
   const data = item?.data?.[0]
@@ -133,62 +142,33 @@ const NASAMediaSearch = () => {
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') || 'nebula')
   const [mediaType, setMediaType] = useState('image')
-  const [results, setResults] = useState([])
-  const [totalHits, setTotalHits] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-  const [page, setPage] = useState(1)
+  const [asked, setAsked] = useState(query.trim())
   const [selectedItem, setSelectedItem] = useState(null)
-  const [updated, setUpdated] = useState(null)
-  const abortRef = useRef(null)
 
-  const search = useCallback(async (q, type, pg, append = false) => {
-    if (!q.trim()) return
-    if (abortRef.current) abortRef.current.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    if (!append) setLoading(true)
-    setError(null)
+  const feed = useAutoLoad({
+    key: `${mediaType}|${asked}`, id: (item) => item.data[0].nasa_id, endless: true,
+    load: async ({ page, signal }) => {
+      const { data, error } = await fetchMediaSearch({ q: asked, media_type: mediaType, page, page_size: PAGE }, { signal })
+      if (!data?.collection) return { error: error || 'No answer' }
+      const hits = data.collection.metadata?.total_hits || 0
+      const done = page * PAGE >= Math.min(hits, REACH)
+      return {
+        items: (data.collection.items || []).filter(item => item.data?.[0] && thumbOf(item)),
+        total: done ? null : hits, // some have no picture, so the end counts what is shown
+        done,
+        meta: { hits, updated: new Date() },
+      }
+    },
+  })
+  const results = feed.items
+  const totalHits = feed.meta?.hits
+  const first = feed.busy && !results.length
 
-    const { data, error: err } = await fetchMediaSearch(
-      { q, media_type: type, page: pg, page_size: 24 },
-      { signal: controller.signal }
-    )
-    if (controller.signal.aborted) return
-    if (err) { setError(err); setLoading(false); return }
-    if (data?.collection) {
-      const items = data.collection.items || []
-      setResults(prev => append ? [...prev, ...items] : items)
-      setTotalHits(data.collection.metadata?.total_hits || 0)
-      setUpdated(new Date())
-    }
-    setLoading(false)
-  }, [])
-
-  const debouncedSearch = useMemo(
-    () => debounce((q) => { setPage(1); search(q, mediaType, 1) }, 400),
-    [search, mediaType]
-  )
-
-  useEffect(() => {
-    setPage(1)
-    search(query, mediaType, 1)
-    return () => { if (abortRef.current) abortRef.current.abort() }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mediaType])
-
-  const onInput = (e) => {
-    setQuery(e.target.value)
-    debouncedSearch(e.target.value)
-  }
-  const onSuggest = (s) => {
-    setQuery(s); setPage(1); search(s, mediaType, 1)
-  }
-  const loadMore = () => {
-    const next = page + 1
-    setPage(next)
-    search(query, mediaType, next, true)
-  }
+  // Searches while typing; Enter and the suggestions do not wait.
+  const ask = (q) => { if (q.trim()) setAsked(q.trim()) }
+  const typed = useDebouncedValue(query, 400)
+  useEffect(() => { ask(typed) }, [typed])
+  const onSuggest = (s) => { setQuery(s); ask(s) }
 
   // Top NASA center in the currently-loaded results (fun bonus telemetry)
   const topCenter = useMemo(() => {
@@ -207,7 +187,7 @@ const NASAMediaSearch = () => {
       <ModuleHero
         title="Media Library"
         subtitle="Search the full NASA Image & Video Library — hundreds of thousands of stills and clips from every mission, telescope, and centre. Click any card for the HD version."
-        updated={updated}
+        updated={feed.meta?.updated}
         accent="blue"
       />
 
@@ -215,22 +195,22 @@ const NASAMediaSearch = () => {
       <div>
         <SectionHeader>Live telemetry</SectionHeader>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="blue"    label="Match count" value={totalHits ? totalHits.toLocaleString() : '—'} ctx={`for "${query}"`} loading={loading && results.length === 0} />
-          <StatCard tone="cyan"    label="Loaded"      value={results.length}  ctx="on this page"       loading={loading && results.length === 0} />
+          <StatCard tone="blue"    label="Match count" value={totalHits ? totalHits.toLocaleString() : '—'} ctx={`for "${query}"`} loading={first} />
+          <StatCard tone="cyan"    label="Loaded"      value={results.length}  ctx="scroll for more"    loading={first} />
           <StatCard tone="violet"  label="Media type"  value={mediaType[0].toUpperCase() + mediaType.slice(1)} ctx="image or video"     loading={false} />
-          <StatCard tone="emerald" label="Top centre"  value={topCenter || '—'} ctx="most-represented NASA facility" loading={loading && results.length === 0} />
+          <StatCard tone="emerald" label="Top centre"  value={topCenter || '—'} ctx="most-represented NASA facility" loading={first} />
         </div>
       </div>
 
       {/* Search + filters */}
       <div>
         <SectionHeader>Search the archive</SectionHeader>
-        <form onSubmit={(e) => { e.preventDefault(); setPage(1); search(query, mediaType, 1) }} className="space-y-3">
+        <form onSubmit={(e) => { e.preventDefault(); ask(query) }} className="space-y-3">
           <div className="relative">
             <input
               type="search"
               value={query}
-              onChange={onInput}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Try nebula, hubble, saturn, apollo…"
               aria-label="Search NASA media library"
               className="w-full px-4 py-3 pl-10 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500/50 transition-colors"
@@ -259,31 +239,31 @@ const NASAMediaSearch = () => {
         </div>
       </div>
 
-      <FriendlyError error={error} onRetry={() => search(query, mediaType, 1)} />
-
-      {loading && results.length === 0 && (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="searching NASA archives…" />
-        </div>
-      )}
-
-      {results.length > 0 && (
-        <>
-          <Arrive how="photo" watch={results}>
-          <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 space-y-3">
-            {results.map((item, i) => {
-              const data = item.data?.[0]
+      <AutoLoad
+        feed={feed} how="photo" layout="masonry" first={12}
+        className="gap-3 [--cols:2] sm:[--cols:3] lg:[--cols:4]"
+        unit={mediaType === 'video' ? ['video', 'videos'] : ['image', 'images']}
+        skeleton={<Bone className="aspect-[4/3] w-full" />}
+        empty={
+          <div className="luxe-card p-6 text-center">
+            <p className="text-ink-2 font-semibold mb-1">No matches for "{asked}"</p>
+            <p className="text-ink-3 text-sm">Try a broader term or one of the suggestion chips above.</p>
+          </div>
+        }
+      >
+            {results.map((item) => {
+              const data = item.data[0]
               const link = thumbOf(item)
-              if (!data || !link) return null
               return (
                 <button
-                  key={`${data.nasa_id || i}`}
+                  key={data.nasa_id}
                   onClick={() => setSelectedItem(item)}
-                  className="w-full break-inside-avoid group relative rounded-xl overflow-hidden border border-line hover:border-blue-500/40 transition-[border-color] duration-300 block text-left"
+                  className="w-full group relative rounded-xl overflow-hidden border border-line hover:border-blue-500/40 transition-[border-color] duration-300 block text-left"
                 >
                   <img
                     src={link}
                     alt={data.title}
+                    style={shapeOf(item)}
                     className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                     loading="lazy"
                     onError={(e) => { e.currentTarget.style.display = 'none' }}
@@ -298,29 +278,7 @@ const NASAMediaSearch = () => {
                 </button>
               )
             })}
-          </div>
-          </Arrive>
-
-          {results.length < totalHits && (
-            <div className="text-center pt-4">
-              <button
-                onClick={loadMore}
-                disabled={loading}
-                className="luxe-press tap-44 px-6 py-3 rounded-xl border border-line bg-surface-1/60 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-40 text-sm font-semibold"
-              >
-                {loading ? 'Loading…' : `Load more (${results.length} of ${totalHits.toLocaleString()})`}
-              </button>
-            </div>
-          )}
-        </>
-      )}
-
-      {!loading && results.length === 0 && !error && query && (
-        <div className="luxe-card p-6 text-center">
-          <p className="text-ink-2 font-semibold mb-1">No matches for "{query}"</p>
-          <p className="text-ink-3 text-sm">Try a broader term or one of the suggestion chips above.</p>
-        </div>
-      )}
+      </AutoLoad>
 
       {selectedItem && <DetailModal item={selectedItem} onClose={() => setSelectedItem(null)} />}
     </div>
