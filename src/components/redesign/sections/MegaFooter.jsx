@@ -125,10 +125,10 @@ export default function MegaFooter() {
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <button
               onClick={copy}
-              className="flex items-center gap-3 rounded-full border border-line-strong px-6 py-4 text-[16px] font-medium transition-colors hover:bg-ink-1/5"
+              className="flex max-w-full items-center gap-2 rounded-full border border-line-strong px-4 py-4 text-[clamp(13px,4.2vw,16px)] font-medium transition-colors hover:bg-ink-1/5 sm:gap-3 sm:px-6"
             >
-              {EMAIL}
-              <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-ink">{copied ? "Copied ✓" : "Copy"}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{EMAIL}</span>
+              <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-ink">{copied ? "Copied ✓" : "Copy"}</span>
             </button>
             <Link to="/contact" className="rounded-full px-6 py-4 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink-1">
               Or use the form →
