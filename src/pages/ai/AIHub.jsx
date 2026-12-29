@@ -14,7 +14,7 @@ const byId = Object.fromEntries(AI_STUDIOS.map((s) => [s.id, s]));
 
 // The studios a question is about, by the words people use for their tools.
 const WORDS = AI_STUDIOS.map((s) => [s.id, `${s.name} ${s.tools.map((t) => `${t.name} ${t.keywords || ""}`).join(" ")}`.toLowerCase().split(/[^a-z0-9]+/)]);
-const SKIP = new Set(["the", "and", "for", "you", "your", "with", "from", "that", "this", "can", "make", "turn", "into", "ask", "any"]);
+const SKIP = new Set(["the", "and", "for", "you", "your", "with", "from", "that", "this", "can", "make", "turn", "into", "ask", "any", "free"]);
 
 function studiosFor(text) {
   const asked = text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => (w.length > 2 || w === "3d") && !SKIP.has(w));
