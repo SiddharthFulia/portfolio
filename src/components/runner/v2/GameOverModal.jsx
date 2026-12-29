@@ -65,7 +65,7 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
       onCancel={wrap(onClose)}
       footer={null}
       centered
-      maskClosable={false}
+      mask={{ closable: false }}
       width={420}
       title={null}
       afterClose={() => {

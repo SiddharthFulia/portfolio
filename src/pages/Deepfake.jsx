@@ -374,7 +374,7 @@ function DeepfakeInner() {
             <Alert
               type="error"
               showIcon
-              message="Deepfake failed"
+              title="Deepfake failed"
               description={error}
               action={
                 <button onClick={generate}
