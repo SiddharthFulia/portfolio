@@ -3,8 +3,10 @@
 // the pages themselves use. Import it lazily: nothing here is needed at first load.
 import { CATEGORIES as GAME_CATEGORIES, PLAYABLE_GAMES } from "../components/arcade/gameRegistry.js";
 import { CATEGORIES as TOPIC_CATEGORIES, TOPICS } from "../components/algorithms/topics.js";
+import { CHESS_MODES, CHESS_PARTS } from "./chessModes.js";
 import { LAB_CATEGORIES, LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
+import { OSINT_CATEGORIES, OSINT_TOOLS } from "./osintTools.js";
 import { ROUTES } from "./routes.js";
 
 const group = (label, items) => ({ label, items });
@@ -34,7 +36,24 @@ export const COLLECTIONS = {
   })))],
 };
 
-/** The same entries in one flat list, for searching. */
-export const COLLECTION_ITEMS = Object.values(COLLECTIONS).flatMap((groups) => groups.flatMap((g) => g.items)).filter((i) => i.kind !== "Page");
+/** Parts of a page that has no drawer, by the path of that page. Only the search lists them. */
+export const EXTRAS = {
+  "/osint": OSINT_TOOLS.map((t) => ({
+    path: `/osint?tool=${t.id}`, title: t.title, blurb: t.desc, kind: "Lookup", media: "osint",
+    keywords: `osint lookup ${t.id} ${OSINT_CATEGORIES.find((c) => c.slug === t.cat).label}`,
+  })),
+  "/chess": [
+    ...CHESS_MODES.filter((m) => m.id !== "standard").map((m) => ({
+      path: `/chess?variant=${m.id}`, title: m.name, blurb: m.rules, kind: "Chess", media: "chess", keywords: "chess variant mode",
+    })),
+    ...CHESS_PARTS.map((p) => ({ path: `/chess?tab=${p.id}`, title: p.title, blurb: p.desc, kind: "Chess", media: "chess", keywords: p.keywords })),
+  ],
+};
+
+/** Everything behind the drawers and the extras in one flat list, for searching. */
+export const COLLECTION_ITEMS = [
+  ...Object.values(COLLECTIONS).flatMap((groups) => groups.flatMap((g) => g.items)).filter((i) => i.kind !== "Page"),
+  ...Object.values(EXTRAS).flat(),
+];
 
 export const countOf = (id) => COLLECTIONS[id].reduce((n, g) => n + g.items.filter((i) => i.kind !== "Page").length, 0);
