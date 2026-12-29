@@ -437,10 +437,9 @@ export default function Pinball() {
       ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H)
 
       drawScore(ctx, s.score, W / 2 - 55, 25, 13, 22)
-      ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 11px monospace'
-      ctx.fillText(`BALLS ${s.ballsLeft}`, 28, 78)
+      ctx.font = 'bold 14px monospace'
       // Shown for four seconds after the old best is beaten.
-      if (s.newHigh > 0 && s.newHigh < 240 && (s.reduced || s.newHigh % 40 < 28)) { ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center'; ctx.fillText('NEW HIGH', W / 2, 62); ctx.textAlign = 'left' }
+      if (s.newHigh > 0 && s.newHigh < 240 && (s.reduced || s.newHigh % 40 < 28)) { ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center'; ctx.fillText('New high score', W / 2, 62); ctx.textAlign = 'left' }
       else if (s.tilted > 0) { ctx.fillStyle = '#fb7185'; ctx.fillText('TILT!', W / 2 - 15, 60) }
 
       ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3; ctx.lineCap = 'round'
