@@ -27,6 +27,7 @@ const PAGES = [
   { path: "/chess", title: "Chess", blurb: `Play the engine or a friend in ${COUNTS.chess} modes, solve puzzles`, cat: "eng", featured: true, keywords: "stockfish engine analysis openings fen pgn 960 atomic crazyhouse" },
   { path: "/qr", title: "QR Compiler", blurb: "Reed–Solomon QR studio, artistic and scan-tested", cat: "eng" },
   { path: "/pathfinding", title: "City Pathfinding", blurb: "A* and Dijkstra on real OpenStreetMap cities", cat: "eng" },
+  { path: "/machine", title: "The Machine", blurb: "The graphics card behind this site, taken apart in 3D", cat: "eng", added: "2026-12-30", keywords: "gpu rtx 5090 graphics card hardware worker 3d exploded view blueprint" },
 
   // Science & simulations
   { path: "/science", title: "Cosmos", tab: "Cosmos · NASA hub", blurb: `Space, live from NASA: ${COUNTS.science} feeds`, cat: "sim", featured: true, drawer: "science" },
@@ -61,7 +62,7 @@ export const VAULT_PAGES = [
 // What it is, in two to four plain words: the line under the name in the menu.
 const WHAT = {
   "/about": "Work and research", "/projects": "Things I shipped", "/contact": "Say hello",
-  "/chess": "Play, solve, analyze", "/qr": "QR codes that scan", "/pathfinding": "Routes on real maps",
+  "/chess": "Play, solve, analyze", "/qr": "QR codes that scan", "/pathfinding": "Routes on real maps", "/machine": "The card, taken apart",
   "/science": "Live from NASA", "/explore": "Memes, dogs, cards",
   "/physics": "Chaos you can drag", "/chernobyl": "Run the reactor", "/atoms": "Nuclear physics",
   "/runner": "Steer with your hand", "/hand": "Draw in the air", "/gesture-memes": "Faces into memes", "/gesture-hammy": "He copies you",
