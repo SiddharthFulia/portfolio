@@ -8,7 +8,7 @@ import "./category-rail.css";
 
 const MOST_MARKS = 24;
 
-export default function CategoryHead({ title, count, total = count, unit: [one, many], hue = "var(--accent)", about, titleClass = "text-[1.4rem] sm:text-[1.6rem]", className = "" }) {
+export default function CategoryHead({ title, count, total = count, unit: [one, many], hue = "var(--accent)", about, className = "" }) {
   return (
     <div className={`cat-head ${className}`}>
       <div className="min-w-0">
@@ -17,7 +17,7 @@ export default function CategoryHead({ title, count, total = count, unit: [one, 
             {Array.from({ length: total }, (_, i) => <i key={i} data-off={i >= count || undefined} />)}
           </span>
         )}
-        <h2 className={`cat-head-title ${titleClass}`}>
+        <h2 className="cat-head-title text-h2">
           {title}
           <span aria-hidden className="cat-head-count"><CountRoll value={count} /></span>
           <span className="sr-only">, {count === total ? "" : `${count} of `}{total} {total === 1 ? one : many}</span>
