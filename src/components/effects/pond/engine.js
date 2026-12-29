@@ -195,7 +195,7 @@ export async function startPond({ root, box, gone, onFail }) {
     if (hand && t - hand.t < 160) {
       const way = Math.hypot(x - hand.x, y - hand.y);
       stroke = push ? [stroke[0], stroke[1], x, y] : [hand.x, hand.y, x, y];
-      push = clamp((way / Math.max(8, t - hand.t)) * 1.7, 0.5, 3.4);
+      push = clamp((way / Math.max(8, t - hand.t)) * 3, 0.9, 3.8);
       stirred = clock; walked += way;
       reach(x, y);
       if (walked > 130) { walked = 0; drop(x, y, 7, 12); }

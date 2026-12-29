@@ -4,7 +4,7 @@
 // takes no clicks. A heading with the class "pond-over" lies under the water
 // and bends with it while a ring passes.
 //
-// Started after the first paint. Reduced motion, weak devices and browsers
+// Started once the heading is in. Reduced motion, weak devices and browsers
 // without float textures get rings carved in stone instead.
 import { useEffect, useRef, useState } from 'react';
 import { afterPaint } from '../afterPaint';
@@ -23,9 +23,11 @@ export default function PondRipple() {
     let gone = false, stop = null;
     const cancel = afterPaint(async () => {
       try {
-        const { startPond } = await import('./engine');
+        const root = layer.current.parentElement, { startPond } = await import('./engine');
+        // The words come in first: compiling the shaders meanwhile would hold them up.
+        await Promise.allSettled((root.querySelector('h1')?.getAnimations({ subtree: true }) || []).map((a) => a.finished));
         if (gone) return;
-        const end = await startPond({ root: layer.current.parentElement, box: box.current, gone: () => gone, onFail: () => setFailed(true) });
+        const end = await startPond({ root, box: box.current, gone: () => gone, onFail: () => setFailed(true) });
         if (gone) end?.(); else stop = end;
       } catch { if (!gone) setFailed(true); }
     });
