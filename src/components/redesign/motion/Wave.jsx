@@ -6,8 +6,7 @@
 //
 // `onLevel(0…1)` follows the loudness while it plays (0 when it stops).
 // Files that cannot be read or are very long simply keep their plain player.
-// `peaks` (80 heights, 0 to 100) draws a known sound without reading its file;
-// `lazy` keeps a flat line until the sound is played, for long lists.
+// `peaks` (80 heights, 0 to 100) draws a known sound without reading its file.
 import { Children, cloneElement, useEffect, useRef, useState } from 'react'
 import { inView, play, still } from './play'
 
@@ -35,7 +34,7 @@ async function measure(src, signal) {
   return peaks.map((p) => (p / top) ** 0.8)
 }
 
-export default function Wave({ src, onLevel, peaks: given, lazy = false, className = 'h-14 mb-2', children }) {
+export default function Wave({ src, onLevel, peaks: given, className = 'h-14 mb-2', children }) {
   const [peaks, setPeaks] = useState(null) // null: reading, false: no wave
   const box = useRef(null)
   const audio = useRef(null)
@@ -47,19 +46,15 @@ export default function Wave({ src, onLevel, peaks: given, lazy = false, classNa
     setPeaks(null)
     if (!src || navigator.connection?.saveData) { setPeaks(false); return undefined }
     const stop = new AbortController()
-    const read = () => {
-      turn = turn.then(async () => {
-        if (stop.signal.aborted) return
-        try {
-          const found = await measure(src, stop.signal)
-          if (!stop.signal.aborted) setPeaks(found)
-        } catch { if (!stop.signal.aborted) setPeaks(false) }
-      })
-    }
-    if (lazy) audio.current?.addEventListener('play', read, { once: true, signal: stop.signal })
-    else read()
+    turn = turn.then(async () => {
+      if (stop.signal.aborted) return
+      try {
+        const found = await measure(src, stop.signal)
+        if (!stop.signal.aborted) setPeaks(found)
+      } catch { if (!stop.signal.aborted) setPeaks(false) }
+    })
     return () => stop.abort()
-  }, [src, given, lazy])
+  }, [src, given])
 
   useEffect(() => {
     const el = box.current
