@@ -100,3 +100,20 @@
 .st-more > summary > svg { flex: none; width: 18px; height: 18px; margin-left: auto; color: rgb(var(--ink-2-c)); transition: transform 260ms var(--ease-out); }
 .st-more[open] > summary > svg { transform: rotate(180deg); }
 .st-more[open] > summary > .st-note { opacity: 0; }
+
+/* ── Before and after ────────────────────────────────────────────── */
+@property --cut { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+.st-compare { --cut: 50%; touch-action: pan-y; cursor: ew-resize; user-select: none; }
+.st-compare[data-cover] { width: 100%; height: 100%; aspect-ratio: auto; }
+.st-compare > img { pointer-events: none; object-fit: fill; }
+.st-compare[data-cover] > img { object-fit: cover; }
+.st-compare > img + img { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.st-compare > i { position: absolute; z-index: 2; top: 0; bottom: 0; left: var(--cut); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 18px rgb(0 0 0 / 0.5); pointer-events: none; }
+.st-compare > i > b { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; color: #17130a; background: #fff; box-shadow: 0 6px 22px rgb(0 0 0 / 0.45); transition: scale 240ms cubic-bezier(0.34, 1.5, 0.64, 1); }
+.st-compare > i svg { width: 22px; height: 22px; }
+.st-compare:active > i > b { scale: 1.12; }
+.st-compare > input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.st-compare:has(input:focus-visible) > i > b { outline: 3px solid rgb(var(--accent-c)); outline-offset: 3px; }
+.st-tag { position: absolute; z-index: 3; top: 14px; padding: 7px 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; background: rgb(14 14 19 / 0.68); pointer-events: none; }
+.st-tag[data-side="left"] { left: 14px; }
+.st-tag[data-side="right"] { right: 14px; }
