@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import TouchPad from '../../components/arcade/TouchPad'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -733,6 +734,9 @@ export default function Pacman() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={(
+        <TouchPad dirs={['left', 'right', 'up', 'down']} onDir={(dir, down) => { if (down) nudge(dir) }} />
+      )}
       controls={[
         { key: 'Arrows', label: 'Move' },
         { key: 'WASD',   label: 'Move' },
@@ -745,15 +749,6 @@ export default function Pacman() {
           className="max-w-full max-h-[70vh]"
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
-      </div>
-
-      <div className="sm:hidden grid grid-cols-3 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
-        <div />
-        <button type="button" onPointerDown={() => nudge('up')}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
-        <div />
-        <button type="button" onPointerDown={() => nudge('left')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onPointerDown={() => nudge('down')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
-        <button type="button" onPointerDown={() => nudge('right')} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
       </div>
     </GameShell>
   )
