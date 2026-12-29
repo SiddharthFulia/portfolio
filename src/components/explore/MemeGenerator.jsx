@@ -1,4 +1,4 @@
-// Meme Generator — pick a template, add top/bottom text, download PNG.
+// Meme Generator: the editor first, all templates below it.
 //
 // Rendering is client-side via <canvas>: we paint the template image
 // onto a <canvas>, stroke Impact-style text with a black outline for
@@ -9,11 +9,11 @@
 // proxy; 100 stable slugs, sorted by popularity.
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { Input, Modal, message } from 'antd'
-import { SearchOutlined, DownloadOutlined, CopyOutlined, EditOutlined } from '@ant-design/icons'
+import { message } from 'antd'
 import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
-import AnimatedCard from './AnimatedCard'
-import { Roll, play } from '../redesign/motion'
+import { play } from '../redesign/motion'
+import { Field, Notice, SearchField, SectionHeader, Stage, StageWait, fieldClass } from '../science/ModuleShell'
+import Tile from './Tile'
 import { fetchMemes } from '../../api/nasa'
 
 // Render a captioned meme onto a <canvas> at native resolution.
@@ -78,11 +78,13 @@ const MemeGenerator = () => {
   const feed = useAutoLoad({ key: 'templates', load: loadMemes })
   const memes = feed.items
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState(null)
+  const [picked, setPicked] = useState(null)
+  const selected = picked || memes[0]
   const [topText, setTopText] = useState('')
   const [bottomText, setBottomText] = useState('')
   const [imgFailed, setImgFailed] = useState(false)
 
+  const stage = useRef(null)
   const imgRef = useRef(null)
   const canvasRef = useRef(null)
 
@@ -100,11 +102,10 @@ const MemeGenerator = () => {
 
   useEffect(() => { render() }, [render])
 
-  const openEditor = (m) => {
-    setSelected(m)
-    setTopText('')
-    setBottomText('')
+  const choose = (m) => {
+    setPicked(m)
     setImgFailed(false)
+    stage.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
   const download = () => {
@@ -125,125 +126,65 @@ const MemeGenerator = () => {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(selected.url)
-      message.success('Template URL copied')
+      message.success('Link copied')
     } catch {
       message.error('Could not copy')
     }
   }
 
+  const guide = 'pointer-events-none absolute inset-x-0 text-center text-[clamp(1.25rem,4vw,2.25rem)] font-black uppercase tracking-tight text-white/60 [text-shadow:0_2px_8px_#000]'
+
   return (
-    <div className="space-y-6">
-      <Input
-        placeholder="Search memes by name…"
-        prefix={<SearchOutlined className="text-ink-3" />}
-        allowClear size="large"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-      />
-      <p className="text-xs text-ink-3 -mt-3">
-        Pick any template, add top and bottom captions, then download the finished PNG.
-      </p>
-
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-        <span className="text-ink-3"><Roll quiet value={filtered.length} /> templates</span>
-      </div>
-
-      <AutoLoad
-        feed={shown} how="photo" unit={['template', 'templates']}
-        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
-        skeleton={<><Bone className="aspect-square w-full !rounded-none" /><div className="space-y-1.5 p-2"><Bone className="h-3 w-3/4" /><Bone className="h-2 w-1/3" /></div></>}
-        empty={
-          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-            <p className="text-ink-2 text-sm">No templates match that filter.</p>
-          </div>
-        }
-      >
-            {shown.items.map(m => (
-              <AnimatedCard key={m.id} tiltAmount={10} onClick={() => openEditor(m)}
-                className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
-                <div className="relative">
-                  <img src={m.url} alt={m.name} loading="lazy"
-                    className="w-full aspect-square object-cover" />
-                  <div data-theme="dark" className="absolute inset-0 opacity-0 hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
-                    <span className="text-ink-1 text-xs font-bold flex items-center gap-1">
-                      <EditOutlined /> Caption it
-                    </span>
+    <div className="space-y-10">
+      {(selected || feed.busy) && (
+        <div ref={stage} className="scroll-mt-24">
+          <Stage label="Your meme" className={selected ? '' : 'min-h-[26rem]'}>
+            {selected ? (
+              <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(20rem,1fr)]">
+                <div className="flex min-h-[18rem] items-center justify-center bg-black/60 p-4 sm:min-h-[26rem] sm:p-8">
+                  {/* Hidden source image, drawn onto the canvas; crossOrigin so
+                      the result can be saved. */}
+                  <img ref={imgRef} src={selected.url} alt="" crossOrigin="anonymous" onLoad={render} onError={() => setImgFailed(true)} className="hidden" />
+                  {imgFailed ? <p className="p-6 text-center text-body text-ink-2">This picture did not load. Try another one.</p> : (
+                    <div className="relative">
+                      <canvas ref={canvasRef} role="img" aria-label={[selected.name, topText, bottomText].filter(Boolean).join('. ')} className="block h-auto max-h-[62dvh] max-w-full rounded-lg" />
+                      {!topText && <span aria-hidden className={`${guide} top-[5%]`}>Your top line</span>}
+                      {!bottomText && <span aria-hidden className={`${guide} bottom-[5%]`}>Your bottom line</span>}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col justify-center gap-5 p-6 sm:p-10">
+                  <h2 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-ink-1 sm:text-[2rem]">{selected.name}</h2>
+                  <Field label="Top"><input className={fieldClass} value={topText} onChange={(e) => setTopText(e.target.value)} maxLength={120} placeholder="So you tested it" /></Field>
+                  <Field label="Bottom"><input className={fieldClass} value={bottomText} onChange={(e) => setBottomText(e.target.value)} maxLength={120} placeholder="On your machine?" /></Field>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <Button variant="primary" className="min-h-[48px] !rounded-full !px-6 !font-semibold" disabled={imgFailed} onClick={download}>Download the picture</Button>
+                    <Button variant="secondary" className="min-h-[48px] !rounded-full !px-6" onClick={copyLink}>Copy template link</Button>
                   </div>
                 </div>
-                <div className="p-2">
-                  <p className="text-ink-1 text-[11px] font-semibold break-words leading-tight">{m.name}</p>
-                  <p className="text-ink-3 text-[9px]">{m.box_count} text box{m.box_count !== 1 ? 'es' : ''}</p>
-                </div>
-              </AnimatedCard>
-            ))}
-      </AutoLoad>
-
-      {/* Editor modal */}
-      <Modal
-        open={!!selected}
-        onCancel={() => setSelected(null)}
-        footer={null}
-        width={640}
-        centered
-        destroyOnClose
-      >
-        {selected && (
-          <div>
-            <h3 className="text-lg font-bold text-ink-1 mb-1">{selected.name}</h3>
-            <p className="text-ink-3 text-[11px] mb-4">
-              {selected.width}×{selected.height} · {selected.box_count} text box{selected.box_count !== 1 ? 'es' : ''}
-            </p>
-
-            <div className="rounded-lg overflow-hidden bg-black/40 border border-line mb-4">
-              {/* Hidden source image (used by canvas draw); crossOrigin for
-                  same-origin PNG export. */}
-              <img
-                ref={imgRef}
-                src={selected.url}
-                alt=""
-                crossOrigin="anonymous"
-                onLoad={render}
-                onError={() => setImgFailed(true)}
-                className="hidden"
-              />
-              {imgFailed && <p className="p-6 text-center text-xs text-ink-2">This template image did not load. Try another one.</p>}
-              <canvas ref={canvasRef} className="w-full h-auto" />
-            </div>
-
-            <div className="space-y-3 mb-4">
-              <div>
-                <Input
-                  placeholder="TOP TEXT"
-                  size="large"
-                  value={topText}
-                  onChange={e => setTopText(e.target.value)}
-                  maxLength={120}
-                />
-                <p className="text-[10px] text-ink-3 mt-1">Impact-style outline, auto-wraps if too long.</p>
               </div>
-              <div>
-                <Input
-                  placeholder="BOTTOM TEXT"
-                  size="large"
-                  value={bottomText}
-                  onChange={e => setBottomText(e.target.value)}
-                  maxLength={120}
-                />
-                <p className="text-[10px] text-ink-3 mt-1">Painted from the bottom-up so it always fits.</p>
-              </div>
-            </div>
+            ) : <StageWait>Fetching the templates</StageWait>}
+          </Stage>
+        </div>
+      )}
 
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" icon={<DownloadOutlined />} onClick={download}>
-                Download PNG
-              </Button>
-              <Button variant="secondary" icon={<CopyOutlined />} onClick={copyLink}>
-                Copy template URL
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      <section>
+        <SectionHeader>Pick a picture</SectionHeader>
+        <SearchField value={search} onChange={setSearch} label="Search templates" placeholder="Drake, cat, button" className="mb-5" />
+        <AutoLoad
+          feed={shown} how="photo" unit={['template', 'templates']}
+          layout="masonry" className="gap-3 [--cols:2] sm:gap-4 sm:[--cols:3] lg:[--cols:4]"
+          skeleton={<><Bone className="aspect-[4/3] w-full !rounded-none" /><div className="p-4"><Bone className="h-4 w-3/4" /></div></>}
+          empty={<Notice title={`No template called "${search}"`} action="Show all templates" onAction={() => setSearch('')} />}
+        >
+          {shown.items.map(m => (
+            <Tile key={m.id} onClick={() => choose(m)} aria-pressed={selected?.id === m.id} className={selected?.id === m.id ? 'outline outline-2 -outline-offset-2 outline-accent' : ''}>
+              <span className="block overflow-hidden"><img src={m.url} alt="" width={m.width} height={m.height} loading="lazy" className="h-auto w-full transition-transform duration-500 ease-out group-hover:scale-105" /></span>
+              <span className="block break-words px-4 py-3 text-body font-medium leading-snug text-ink-1">{m.name}</span>
+            </Tile>
+          ))}
+        </AutoLoad>
+      </section>
     </div>
   )
 }
