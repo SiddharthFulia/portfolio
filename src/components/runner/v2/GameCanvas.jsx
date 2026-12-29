@@ -3,7 +3,7 @@
 // and handles the responsive camera/lane-width adjustment so the playing
 // field never gets cut off on phones.
 
-import { forwardRef, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import Track from './Track'
 import Player from './Player'
@@ -36,10 +36,8 @@ function useIsPortrait() {
   return isPortrait
 }
 
-const GameCanvas = forwardRef(function GameCanvas({ playerRef: externalPlayerRef }, ref) {
+export default function GameCanvas({ playerRef }) {
   const isPortrait = useIsPortrait()
-  const internalPlayerRef = useRef(null)
-  const playerRef = externalPlayerRef || internalPlayerRef
   const spawnerRef = useRef(null)
   const speedRef = useRef(0)
 
@@ -85,11 +83,9 @@ const GameCanvas = forwardRef(function GameCanvas({ playerRef: externalPlayerRef
       <LoopHost playerRef={playerRef} spawnerRef={spawnerRef} speedRef={speedRef} />
     </Canvas>
   )
-})
+}
 
 function LoopHost({ playerRef, spawnerRef, speedRef }) {
   useGameLoop({ playerRef, spawnerRef, speedRef })
   return null
 }
-
-export default GameCanvas

@@ -185,8 +185,6 @@ export async function bohrEnergy(Z, n) {
 // ────── Derived quantities (pure JS on top of the WASM B) ──────
 // Cheap arithmetic — no reason to round-trip these through WASM.
 
-const B_He4 = 28.296  // MeV, IAEA AME2020 canonical value
-
 /** β⁻ Q value (MeV). Uses WASM binding energies. */
 export async function betaMinusQ(Z, A) {
   const M = await loadAtomsWasm()

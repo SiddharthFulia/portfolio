@@ -10,14 +10,6 @@
 // Chess960-style castling rights tag (X-FEN: rooks' files in
 // uppercase/lowercase, not KQkq) so Stockfish + chess.js can both consume it.
 
-const PIECES = {
-  K: 'k',
-  Q: 'q',
-  R: 'r',
-  B: 'b',
-  N: 'n',
-}
-
 function randInt(n) {
   return Math.floor(Math.random() * n)
 }
