@@ -14,6 +14,7 @@
 //   - Save/load track to localStorage under 'linerider-track'.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { fitBoard } from '../../components/arcade/fitBoard'
@@ -625,11 +626,7 @@ export default function LineRider() {
         </div>
       }
       overlay={status === 'over' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold text-rose-300">Sledder fell!</div>
-          <div className="text-ink-1/70 text-sm">Distance {distance}px · Best {best}px</div>
-          <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Back to editor</button>
-        </div>
+        <GameOverlay title="The sledder fell" stats={[['Distance', distance.toLocaleString()], ['Best', best.toLocaleString()]]} action="Back to drawing" onAction={reset} />
       ) : null}
     >
       <canvas
