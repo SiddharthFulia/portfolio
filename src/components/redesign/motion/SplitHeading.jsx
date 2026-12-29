@@ -13,7 +13,9 @@
 //
 // The tails of g, p and y hang out of a tight line. The mask reaches past its
 // box for them, and so does each word, since a gradient only paints inside its
-// own box. Lines are balanced, so no word of an accent stands alone. The negative margins keep the layout as if none of it were there.
+// own box. The negative margins keep the layout as if none of it were there.
+//
+// Lines are balanced, so an accent is not torn apart where the line breaks.
 import { useLayoutEffect, useRef } from "react";
 import { onScreen, play } from "./play";
 
