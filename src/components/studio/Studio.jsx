@@ -36,7 +36,7 @@ export function Heading({ title, intro }) {
   return (
     <header>
       <SplitHeading text={title} />
-      <p className="mt-4 max-w-[62ch] text-base leading-relaxed text-ink-2 sm:text-lg">{intro}</p>
+      <p className="mt-4 [text-wrap:pretty] max-w-[62ch] text-base leading-relaxed text-ink-2 sm:text-lg">{intro}</p>
     </header>
   )
 }
