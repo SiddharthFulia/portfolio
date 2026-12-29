@@ -236,5 +236,5 @@ export const jsonCompare = {
       text: writeTree({ a: patch.map((p) => ({ o: Object.entries(p).map(([k, v]) => [`"${k}"`, k === "value" ? v : JSON.stringify(v)]) })) }, "  ", true),
       note: list.length > 500 ? `The first 500 of ${count(list.length)} differences are drawn. The patch has all of them.` : null,
     };
-  }, async ({ list, stats, ...answer }) => (list && typeof document !== "undefined" ? { ...answer, top: await show("Changes", { list, stats }) } : { ...answer, stats })),
+  }, async ({ list, stats, ...answer }) => (list && typeof document !== "undefined" ? { ...answer, picture: await show("Changes", { list, stats }) } : { ...answer, stats })),
 };

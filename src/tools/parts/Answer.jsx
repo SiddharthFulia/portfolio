@@ -1,5 +1,6 @@
 // What a text tool or a calculator gives back. Everything is optional:
 //   big    { value, label, note }          the one number people came for
+//   picture  any React element, directly under it
 //   text   the result as text, with copy and save
 //   stats  [[label, value], …]             small facts in one row
 //   rows   [[label, value, note?], …]      a list, each value can be copied
@@ -60,7 +61,7 @@ export function TextOut({ text, label = "Result", file = "result.txt", mono, typ
   );
 }
 
-export default function Answer({ big, top, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, type }) {
+export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, type }) {
   return (
     <div className="tl-answer" aria-live="polite">
       {big && (
@@ -71,7 +72,7 @@ export default function Answer({ big, top, text, stats, rows, table, chart, chip
           {big.copy !== false && <CopyButton text={String(big.copy ?? big.value)} variant="ghost" />}
         </div>
       )}
-      {top}
+      {picture}
       {text != null && <TextOut text={text} label={label} file={file} mono={mono} type={type} />}
       {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {chart && <Chart {...chart} />}

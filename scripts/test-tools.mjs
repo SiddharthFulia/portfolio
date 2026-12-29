@@ -32,7 +32,7 @@ for (const slug of Object.keys(cases)) if (!TOOLS.some((t) => t.slug === slug)) 
 
 const brief = (x) => { const s = typeof x === 'string' ? x : JSON.stringify(x) ?? String(x); return s.length > 160 ? `${s.slice(0, 160)}…` : s }
 const main = (r) => (typeof r === 'string' ? r : r?.text ?? r?.big?.value)
-const words = (r) => { const seen = new Set(); return JSON.stringify(r, (k, v) => { if (k === 'node') return undefined; if (typeof v === 'number' && !Number.isFinite(v)) return 'NaN'; if (typeof v === 'object' && v) { if (seen.has(v)) return undefined; seen.add(v) } return v }) ?? '' }
+const words = (r) => { const seen = new Set(); return JSON.stringify(r, (k, v) => { if (k === 'node' || k === 'picture') return undefined; if (typeof v === 'number' && !Number.isFinite(v)) return 'NaN'; if (typeof v === 'object' && v) { if (seen.has(v)) return undefined; seen.add(v) } return v }) ?? '' }
 const BROKEN = /\bNaN\b|\bundefined\b|\[object |\bInfinity\b|Invalid Date/
 
 const LONG = 'The quick brown fox, 12.5 % of "them", jumps over\tthe lazy dog & <b>friends</b>.\n'.repeat(2500)

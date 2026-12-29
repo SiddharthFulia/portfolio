@@ -100,7 +100,7 @@ export const fileChecksum = {
       ...(sums.length && { big: { value: bad ? "Not the same" : good ? "The same" : "Nothing to compare", note: bad ? "The file was changed or not downloaded completely. Get it again, and from the right page." : good ? `${good === 1 ? "The file is" : `All ${good} files are`} exactly what the checksum was made from.` : "The list has other names than your files.", copy: false } }),
       list: rows, text: rows.map((r) => `${r.value}  ${r.name}`).join("\n"), label: "As sha256sum writes it", mono: true, file: `${kind.toUpperCase()}SUMS`,
     };
-  }, async (r) => ({ ...r, top: await show("Sums", { list: r.list }) })),
+  }, async (r) => ({ ...r, picture: await show("Sums", { list: r.list }) })),
 };
 
 export const findEqualFiles = {

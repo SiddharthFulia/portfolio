@@ -168,7 +168,7 @@ export const csvCompare = {
       list: list.slice(0, 300), note: notes, stats: [["Rows changed", count(changed)], ["New", count(n("new"))], ["Gone", count(n("gone"))], ["Same", count(same)]],
       table: { head: ["What", "Where", "Before", "After"], rows: list.map((d) => [d.kind, d.path, d.before ?? "", d.after ?? ""]), file: "changes.csv" },
     };
-  }, async ({ list, stats, ...answer }) => (list && typeof document !== "undefined" ? { ...answer, top: await show("Changes", { list, stats }) } : { ...answer, stats })),
+  }, async ({ list, stats, ...answer }) => (list && typeof document !== "undefined" ? { ...answer, picture: await show("Changes", { list, stats }) } : { ...answer, stats })),
 };
 
 // ── Rows and columns the other way round ───────────────────────
@@ -211,7 +211,7 @@ export const csvStats = {
       table: { head: ["Column", "Holds", "Filled", "Empty", "Different", "Smallest", "Largest", "Average", "Median", "Sum", "Spread", "Most often"], rows: all.map((c) => [c.name, c.type, c.filled, c.empty, c.distinct, n(c.min), n(c.max), n(c.mean), n(c.median), n(c.sum), n(c.spread), c.top[0]?.[1] > 1 ? `${c.top[0][0]} (${c.top[0][1]})` : ""]), file: "columns.csv" },
       note: "Spread is the standard deviation of a sample.",
     };
-  }, async ({ columns, ...answer }) => ({ ...answer, top: await show("ColumnCards", { columns }) })),
+  }, async ({ columns, ...answer }) => ({ ...answer, picture: await show("ColumnCards", { columns }) })),
 };
 
 // ── Group and sum ──────────────────────────────────────────────

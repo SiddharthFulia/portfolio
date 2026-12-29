@@ -83,6 +83,6 @@ export const passwordStrength = {
   async compute({ password }) {
     if (!password) problem("Type a password to see how long it lasts.");
     const { bits, parts } = measure(password), long = [...password].length;
-    return { big: { value: wordFor(bits), note: `${Math.round(bits)} bits, ${long} sign${long === 1 ? "" : "s"}`, copy: false }, top: await show("Pieces", { bits, parts }), parts, rows: guessRows(bits), note: advice(bits, parts, long) || undefined };
+    return { big: { value: wordFor(bits), note: `${Math.round(bits)} bits, ${long} sign${long === 1 ? "" : "s"}`, copy: false }, picture: await show("Pieces", { bits, parts }), parts, rows: guessRows(bits), note: advice(bits, parts, long) || undefined };
   },
 };

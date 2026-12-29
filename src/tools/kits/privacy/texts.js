@@ -29,7 +29,7 @@ export const hashText = {
       list: sums.map(([name, b]) => ({ name, value: form === "base64" ? b64(b) : hex(b), ...(hit?.[0] === name && { note: "the one you know", good: true }) })),
       note: `${count(bytes.length, "byte")} in UTF-8. MD5 and SHA-1 can be forged, so use them only to find mistakes. No checksum is a safe way to store a password.`,
     };
-  }, async (r) => ({ ...r, top: await show("Sums", { list: r.list }) })),
+  }, async (r) => ({ ...r, picture: await show("Sums", { list: r.list }) })),
 };
 
 const KEYS = { text: utf8, hex: (s) => { const t = s.replace(/^0x|[\s:]/gi, ""); if (/[^0-9a-f]/i.test(t) || t.length % 2) problem("The key is not hexadecimal: pairs of 0 to 9 and a to f."); return Uint8Array.from(t.match(/../g) ?? [], (x) => parseInt(x, 16)); }, base64: (s) => { try { return Uint8Array.from(atob(s.trim().replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)); } catch { problem("The key is not Base64."); } } };
@@ -49,7 +49,7 @@ export const hmacGenerator = {
     if (!raw.length) problem("Type the key that both sides know.");
     const k = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash }, false, ["sign"]), mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, utf8(text))), want = cleanSum(known);
     const list = [["Hexadecimal", hex(mac)], ["Base64", b64(mac)], ["Base64 for addresses", b64(mac).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")]].map(([name, value]) => ({ name, value }));
-    return { ...(want && { big: { value: same(mac, want) ? "The same" : "Not the same", note: same(mac, want) ? "The message was signed with this key and not changed." : "Another key, another checksum, or a message that is not the same to the last space.", copy: false } }), list, top: await show("Sums", { list }) };
+    return { ...(want && { big: { value: same(mac, want) ? "The same" : "Not the same", note: same(mac, want) ? "The message was signed with this key and not changed." : "Another key, another checksum, or a message that is not the same to the last space.", copy: false } }), list, picture: await show("Sums", { list }) };
   },
 };
 
