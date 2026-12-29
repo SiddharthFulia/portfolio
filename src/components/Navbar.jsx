@@ -8,9 +8,9 @@ import { useTheme } from "../hooks/useTheme";
 import { openPalette } from "./redesign/nav/CommandPalette";
 import { AI_HOME, AI_STUDIOS, matchAI } from "../data/aiStudios";
 
-// New SF crimson logo lives under public/ — referenced by absolute
-// path so Vite serves it directly and we avoid bundling a 2 MB PNG.
-const LOGO_SRC = "/logo-sf.png";
+// Small copy of public/logo-sf.png (2 MB) for the menu bar: 44 px on screen,
+// 192 px wide so it stays sharp on dense screens.
+const LOGO_SRC = "/logo-sf-nav.webp";
 
 const Navbar = () => {
   const { pathname, search } = useLocation();
