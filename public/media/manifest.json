@@ -883,7 +883,8 @@
     "poster": {
       "dark": "/media/codex-nine-mens-morris.dark.webp",
       "light": "/media/codex-nine-mens-morris.light.webp"
-    }
+    },
+    "video": "/media/codex-nine-mens-morris.webm"
   },
   "ai-hub": {
     "title": "AI Studios",

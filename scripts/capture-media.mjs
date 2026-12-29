@@ -4,8 +4,13 @@
 //   SKIP_BUILD=1 node scripts/capture-media.mjs    reuse existing dist/
 //   FILTER=chess node scripts/capture-media.mjs    only targets whose slug matches
 //   POSTERS_ONLY=1 node scripts/capture-media.mjs  skip the video loops
-//   GAME_LOOPS=1 node scripts/capture-media.mjs    also record loops for the
-//                                                  55 Codex games (slow)
+//   GAMES=1 node scripts/capture-media.mjs         also the posters of the
+//                                                  55 Codex games
+//   GAME_LOOPS=1 node scripts/capture-media.mjs    games with loops (slow)
+//
+// Games are left out unless asked for: their pictures in public/media were
+// taken in the middle of real play, and this script only starts a game and taps
+// the arrow keys. Add FILTER=codex-<slug> to do one new game.
 //
 // What it produces (public/media/):
 //   {slug}.dark.webp   1600×1000 poster, dark theme (full settle + game kick)
@@ -20,9 +25,9 @@
 //     has one (so a moved page keeps its files), otherwise a slug of its path
 //   - every science/explore sub-module (posters only)
 //   - every Codex game in src/components/arcade/gameRegistry.js at
-//     /codex/<slug> → codex-<slug>. Posters only by default (GAME_LOOPS=1 to
-//     record); the dark poster is nudged into motion first (Start/Play click,
-//     Enter/Space).
+//     /codex/<slug> → codex-<slug>, with GAMES=1 or GAME_LOOPS=1. The dark
+//     poster is nudged into motion first (Start/Play click, Enter). Never
+//     Space: it is the pause key in most games.
 //   - passionfruit: a still of https://getpassionfruit.com, one theme. If the
 //     site is unreachable the script writes a branded SVG cover instead and
 //     points the manifest at it.
@@ -49,6 +54,7 @@ const BASE = `http://localhost:${PORT}`
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 const POSTERS_ONLY = process.env.POSTERS_ONLY === '1'
 const GAME_LOOPS = process.env.GAME_LOOPS === '1'
+const GAMES = GAME_LOOPS || process.env.GAMES === '1'
 const FILTER = process.env.FILTER || ''
 const LOOP_SECONDS = 5
 const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024
@@ -95,7 +101,7 @@ function buildTargets() {
     seen.add(slug)
     targets.push({ slug, url: r.path, title: r.title, kind: 'route' })
   }
-  for (const g of parseGames()) {
+  for (const g of GAMES ? parseGames() : []) {
     const slug = `codex-${g.slug}`
     if (seen.has(slug)) continue
     seen.add(slug)
@@ -169,13 +175,18 @@ async function settle(page, kind) {
   await sleep(kind === 'game' ? 1500 : 2500)
 }
 
-// Nudge a game into motion: visible Start/Play button, else Enter + Space,
-// then hold arrows so attract/record frames aren't a frozen board.
+// Nudge a game into motion: visible Start/Play button and Enter, then arrows so
+// record frames aren't a frozen board. Space would pause most games.
+async function resumeGame(page) {
+  const btn = page.getByRole('button', { name: 'Resume game' })
+  try { if (await btn.isVisible()) await btn.click({ timeout: 800 }) } catch { /* not paused */ }
+}
+
 async function kickGame(page) {
   const btn = page.locator('button', { hasText: /^(start|play|begin|new game)/i }).first()
   try { if (await btn.isVisible({ timeout: 800 })) await btn.click() } catch { /* no button */ }
   await page.keyboard.press('Enter').catch(() => {})
-  await page.keyboard.press('Space').catch(() => {})
+  await resumeGame(page)
 }
 
 async function wiggle(page, ms) {
@@ -184,6 +195,7 @@ async function wiggle(page, ms) {
   let i = 0
   while (Date.now() < end) {
     await page.keyboard.press(keys[i++ % keys.length]).catch(() => {})
+    await resumeGame(page)
     await sleep(350)
   }
 }
