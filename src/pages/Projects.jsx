@@ -105,7 +105,7 @@ const Projects = () => {
           </h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-2">
             {flagships.length} flagship builds — published research and a full chess
-            platform — plus {ossRepos.length} open-source tools, grouped by what they do.
+            platform — plus {ossRepos.length} <span className="whitespace-nowrap">open-source</span> tools, grouped by what they do.
           </p>
           <p className="mt-3 text-[15px] tabular-nums text-ink-2">
             <CountUp to={TOTAL} /> projects · <CountUp to={publications.length} /> research papers

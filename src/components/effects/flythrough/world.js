@@ -209,7 +209,7 @@ export function createWorld(canvas) {
   function tag({ it, o, x, q, fade }, t, centre) {
     if (cam.W < 1000 || !it.label) return;
     const off = x - centre;
-    if (Math.abs(off) + it.w * 0.55 < half * 0.9) return; // inner columns: no free side
+    if (Math.abs(off) < 1 || Math.abs(off) + it.w * 0.55 < half * 0.9) return; // full width or inner column: no free side
     const a = smooth(0.78, 0.92, t) * fade * (1 - smooth(60, 420, q)) * (1 - smooth(1700, 2700, -q));
     if (a < 0.01) return;
     const side = Math.sign(off);

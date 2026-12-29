@@ -197,9 +197,10 @@ function step(now) {
     // Half in view, or a moment after it peeked in: the edge sets off.
     if (it.hold === null) {
       const shown = (Math.min(r.bottom, H) - r.top) / r.height;
+      if (it.wait && shown < 0.1) continue; // the next scroll looks again
       busy = true;
       it.since ??= now;
-      if (it.wait && shown < 0.5 && (shown < 0.1 || now - it.since < LINGER)) continue;
+      if (it.wait && shown < 0.5 && now - it.since < LINGER) continue;
       it.hold = now + Math.round(r.left / r.width) * 95;
     }
     busy = true;

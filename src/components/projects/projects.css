@@ -145,7 +145,7 @@
 .oss-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .oss-card:hover .oss-link svg { transform: translate(2px, -2px); color: rgb(var(--accent-c)); }
 .oss-link:focus-visible { outline: none; }
-.oss-link:focus-visible::after { outline: 2px solid rgb(var(--accent-c)); outline-offset: -3px; border-radius: var(--radius); }
+.oss-link:focus-visible::after { outline: 2px solid rgb(var(--accent-c)); outline-offset: -3px; border-radius: var(--luxe-radius); }
 .oss-about { margin-top: 6px; font-size: 14.5px; line-height: 1.55; color: rgb(var(--ink-2-c)); }
 .oss-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; font-size: 13.5px; }
 .oss-share { position: relative; z-index: 2; flex: none; margin-right: -12px; }
@@ -185,6 +185,8 @@ html[data-fly] .oss-link::after { display: none; }
   .oss-lead .oss-about { margin-top: 14px; font-size: 16px; line-height: 1.6; }
 }
 @media (min-width: 1240px) {
+  .oss-lead .oss-name { font-size: 32px; line-height: 1.08; }
+  .oss-lead .oss-about { margin-top: 16px; font-size: 17.5px; }
   /* Room for what it is built with as a short list. */
   .oss-lead .oss-foot { flex-direction: column; align-items: stretch; padding-top: 16px; font-size: 15px; }
   .oss-lead .pj-stack { flex-direction: column; margin-left: 0; clip-path: none; }

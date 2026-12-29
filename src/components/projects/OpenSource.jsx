@@ -7,15 +7,19 @@ import Marks from "./Marks";
 import ShareButtons from "./ShareButtons";
 import Stack from "./Stack";
 
-const LARGE = "(min-width: 1280px) 760px, (min-width: 1024px) 64vw, 92vw";
-const HALF = "(min-width: 1280px) 560px, (min-width: 640px) 46vw, 92vw";
+// How wide the picture gets, so the browser fetches the right file.
+const sizesFor = (look) => {
+  const lead = look.includes("oss-lead");
+  const wide = lead ? "760px" : look.includes("oss-half") ? "560px" : "380px";
+  return `(min-width: 1280px) ${wide}, (min-width: 640px) ${lead ? "92vw" : "46vw"}, ${look.includes("oss-small") ? "136px" : "92vw"}`;
+};
 
 function OssCard({ repo, hue, look }) {
   const cut = repo.name.lastIndexOf("-") + 1;
   return (
     <div data-fly="tile" data-fly-label={repo.name} data-fly-hue={hue} data-travel={repo.name} className={`oss ${look}`}>
       <GlassCard hue={hue} className="oss-card">
-        <CardPicture id={`repos/${repo.name}`} hue={hue} className="oss-picture" sizes={look.includes("oss-lead") ? LARGE : look.includes("oss-half") ? HALF : undefined}>
+        <CardPicture id={`repos/${repo.name}`} hue={hue} className="oss-picture" sizes={sizesFor(look)}>
           <SourceCode hue={hue} />
         </CardPicture>
         <div className="oss-text">
