@@ -4,6 +4,7 @@ import { Button } from '../ui'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { generateImage, geminiVision } from '../../api/ai'
 import { analyzeFace } from '../../api/face'
+import { Arrive, Result } from '../redesign/motion'
 
 const IMAGE_PROVIDERS = [
   { id: 'cloudflare', label: '⚡ Instant', desc: 'Sub-second' },
@@ -288,6 +289,7 @@ const FaceLab = () => {
       ) : (
         <div className="space-y-4">
           {/* Original + result side by side */}
+          <Arrive watch={!!result}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
               {selectedFilter !== 'none' && faceData ? (
@@ -300,13 +302,14 @@ const FaceLab = () => {
 
             {result && (
               <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
-                <img src={result} alt="AI Generated" className="w-full max-h-80 object-contain" />
+                <Result on={result} how="scan"><img src={result} alt="AI Generated" className="w-full max-h-80 object-contain" /></Result>
                 <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">AI Generated</div>
                 <Button size="small" icon={<DownloadOutlined />} className="!absolute top-2 right-2"
                   onClick={() => download(result, `face-${selectedStyle}.png`)}>Save</Button>
               </div>
             )}
           </div>
+          </Arrive>
 
           <div className="flex gap-2">
             <Button size="small" onClick={() => { setImage(null); setResult(null); setFaceData(null); setDescription(null); setError(null); setSelectedFilter('none') }}>
@@ -349,9 +352,9 @@ const FaceLab = () => {
                 {/* Style picker */}
                 <div>
                   <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">Style</p>
-                  <div className="flex flex-wrap gap-2">
+                  <div data-mo-tabs className="flex flex-wrap gap-2">
                     {STYLES.map(s => (
-                      <button key={s.id} onClick={() => setSelectedStyle(s.id)}
+                      <button key={s.id} aria-pressed={selectedStyle === s.id} onClick={() => setSelectedStyle(s.id)}
                         className={`px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors ${
                           selectedStyle === s.id ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-1'
                         }`}>{s.label}</button>
@@ -362,9 +365,9 @@ const FaceLab = () => {
                 {/* Provider picker */}
                 <div>
                   <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {IMAGE_PROVIDERS.map(p => (
-                      <button key={p.id} onClick={() => setImageProvider(p.id)}
+                      <button key={p.id} aria-pressed={imageProvider === p.id} onClick={() => setImageProvider(p.id)}
                         className={`p-2.5 rounded-lg border text-left transition-colors ${
                           imageProvider === p.id
                             ? 'border-accent bg-accent/10'
@@ -389,9 +392,9 @@ const FaceLab = () => {
             key: 'filter', label: 'Face Filters',
             children: (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
+                <div data-mo-tabs className="flex flex-wrap gap-2">
                   {FILTERS.map(f => (
-                    <button key={f.id} onClick={() => setSelectedFilter(f.id)} disabled={!faceData && f.id !== 'none'}
+                    <button key={f.id} aria-pressed={selectedFilter === f.id} onClick={() => setSelectedFilter(f.id)} disabled={!faceData && f.id !== 'none'}
                       className={`px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors ${
                         selectedFilter === f.id ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-1 disabled:opacity-40 disabled:cursor-not-allowed'
                       }`}>{f.label}</button>
@@ -410,7 +413,7 @@ const FaceLab = () => {
       )}
 
       {error && (
-        <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
+        <div className="mo-unfold p-4 bg-surface-2/60 border border-line-strong rounded-xl">
           {/503|disabled|unavailable|GEMINI_DISABLED|not configured/i.test(error) ? (
             <>
               <p className="text-accent text-sm font-semibold">Auto face description is offline</p>
