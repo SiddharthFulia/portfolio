@@ -1038,6 +1038,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     <li key={h.jobId}>
                       <button
                         onClick={() => restoreFromHistory(h)}
+                        title={h.prompt}
                         disabled={isWorking}
                         className="max-sm:min-h-[44px] w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors disabled:opacity-50">
                         <span className="text-accent mr-1.5">●</span>

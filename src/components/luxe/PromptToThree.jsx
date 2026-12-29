@@ -391,7 +391,7 @@ export default function PromptToThree() {
               {SAMPLE_PROMPTS.map(s => (
                 <button key={s} onClick={() => { setPrompt(s); generate(s) }}
                   disabled={loading}
-                  className="luxe-btn luxe-btn-ghost text-[11px] px-2.5 py-1.5">
+                  className="luxe-btn luxe-btn-ghost text-[11px] px-2.5 py-1.5 !whitespace-normal text-left">
                   {s}
                 </button>
               ))}
@@ -406,7 +406,7 @@ export default function PromptToThree() {
             <ul className="space-y-1.5">
               {history.map((h, i) => (
                 <li key={i}>
-                  <button onClick={() => { setScene(h.scene); setSelectedIndex(-1) }}
+                  <button onClick={() => { setScene(h.scene); setSelectedIndex(-1) }} title={h.prompt}
                     className="w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors">
                     {h.prompt}
                   </button>
