@@ -20,6 +20,7 @@ import PourScroll from "../../effects/pour";
 const LightsOut = lazy(() => import("../../effects/flashlight/LightsOut").catch(() => ({ default: () => null })));
 
 const EMAIL = "siddharthfulia7@gmail.com";
+const KOFI_URL = "https://ko-fi.com/siddharthfulia";
 // Under a finger 44 px high, under a mouse as dense as text.
 const LINK = "footer-link flex min-h-[44px] items-center text-[15px] text-ink-2 transition-colors hover:text-ink-1 max-md:leading-snug md:inline-block md:min-h-0 md:py-1 md:text-[14px]";
 
@@ -176,6 +177,7 @@ export default function MegaFooter() {
               <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className={LINK}>Resume</a></li>
               <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className={LINK}>GitHub</a></li>
               <li><a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer" className={LINK}>LinkedIn</a></li>
+              <li><a href={KOFI_URL} target="_blank" rel="noreferrer" className={LINK}>Buy me a coffee</a></li>
             </ul>
           </div>
         </nav>

@@ -2,11 +2,11 @@ import emailjs from "@emailjs/browser";
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Form, Input, ConfigProvider, theme as antdTheme } from "antd";
 import { motion, useReducedMotion } from "framer-motion";
-import qrcode from "qrcode-generator";
 import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
 
 import { notice } from "../lib/notice";
 import { Button } from "../components/ui";
+import Kofi from "../components/Kofi";
 import Reveal from "../components/redesign/motion/Reveal";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import HyperspaceHero from "../components/effects/hyperspace/HyperspaceHero";
@@ -16,65 +16,12 @@ import { Arrive, Fill, still } from "../components/redesign/motion";
 import "../styles/bench.css";
 import { followText } from "../components/effects/follow-text";
 
-// ─── Support / Buy me a coffee ────────────────────────────────────
-// Ko-fi only. UPI was removed at the user's request — the tip jar is
-// international-only now.
-const KOFI_URL = 'https://ko-fi.com/siddharthfulia';
 const EMAIL = 'siddharthfulia7@gmail.com';
 
 // Read a channel token ("R G B") and format it comma-separated so both
 // antd's color parser and THREE.Color accept it. Re-resolved per render
 // (cheap — getComputedStyle on <html>), re-run on theme flips.
 const chan = (name) => cssVar(name).trim().split(/\s+/).join(', ');
-
-// Tiny QR canvas — same qrcode-generator lib the /qr studio uses,
-// but stripped down to plain square modules at a fixed size. Redraws
-// whenever the payload changes. The draw colours are canvas-internal
-// scanner requirements (QR must stay dark-on-light in BOTH themes or
-// phone cameras fail) — not UI chrome, so they stay literal here.
-function SupportQR({ payload, size = 200, fg = '#0a0a0e', bg = '#ffffff' }) {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !payload) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    canvas.style.width = `${size}px`;
-    canvas.style.height = `${size}px`;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, size, size);
-    try {
-      // 0 = auto-fit version; 'H' = 30% ECC so a screenshot survives
-      // camera glare + moderate cropping.
-      const qr = qrcode(0, 'H');
-      qr.addData(payload);
-      qr.make();
-      const N = qr.getModuleCount();
-      const margin = 4;                // quiet zone in modules
-      const total = N + margin * 2;
-      const cell = size / total;
-      const origin = margin * cell;
-      ctx.fillStyle = fg;
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (!qr.isDark(r, c)) continue;
-          ctx.fillRect(origin + c * cell, origin + r * cell, cell + 0.5, cell + 0.5);
-        }
-      }
-    } catch { /* payload too long / unsupported — leave the empty canvas */ }
-  }, [payload, size, fg, bg]);
-  return (
-    <div
-      className='shrink-0 overflow-hidden rounded-2xl'
-      style={{ width: size, height: size }}
-    >
-      <canvas ref={canvasRef} className='block' />
-    </div>
-  );
-}
 
 const { useForm } = Form;
 
@@ -609,7 +556,9 @@ const Contact = () => {
             </div>
           </div>
 
-          <div className='mt-24'>
+          <Kofi className='mt-20' />
+
+          <div className='mt-20'>
             <h2 className='text-h2 font-semibold'>Or reach me <span className='serif-accent text-grad'>directly</span></h2>
             <div className='mt-8 flex flex-wrap items-center gap-x-6 gap-y-4'>
               <a href={`mailto:${EMAIL}`} className='min-w-0 py-2 font-serif text-[clamp(1.75rem,4.6vw,4rem)] italic leading-tight underline decoration-accent/50 decoration-1 underline-offset-[0.18em] transition-colors hover:text-accent [overflow-wrap:anywhere]'>
@@ -636,40 +585,10 @@ const Contact = () => {
             </Arrive>
           </div>
 
-          <SupportPanel />
         </div>
       </section>
     </ConfigProvider>
   );
 };
-
-// ─── Support / Buy me a coffee ───────────────────────────────────
-// Ko-fi only: the code to scan, a button that opens it and one that copies it.
-function SupportPanel() {
-  const copyShare = async () => {
-    try {
-      await navigator.clipboard.writeText(KOFI_URL);
-      notice.success('Ko-fi link copied');
-    } catch { notice.error('Could not copy'); }
-  };
-
-  return (
-    <Reveal y={20} className='mt-20 flex flex-col gap-8 rounded-3xl bg-surface-1 p-6 sm:flex-row sm:items-center sm:gap-10 sm:p-9'>
-      <SupportQR payload={KOFI_URL} size={168} />
-      <div className='min-w-0'>
-        <h2 className='text-h2 font-semibold'>
-          Buy me a <span className='serif-accent text-grad'>coffee</span>
-        </h2>
-        <p className='mt-3 max-w-[52ch] text-body text-ink-2'>
-          Once or every month, it keeps the experiments running. Scan the code or open Ko-fi.
-        </p>
-        <div className='mt-6 flex flex-wrap gap-3'>
-          <Button href={KOFI_URL} target='_blank' rel='noreferrer' className='!min-h-[48px] !px-6'>Open Ko-fi</Button>
-          <Button variant='ghost' onClick={copyShare} className='!min-h-[48px]'>Copy link</Button>
-        </div>
-      </div>
-    </Reveal>
-  );
-}
 
 export default Contact;
