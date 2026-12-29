@@ -14,6 +14,7 @@ import GlassCard from "../ui/GlassCard";
 import SplitHeading from "../motion/SplitHeading";
 import { Arrive, Roll } from "../motion";
 import Marquee from "../ui/Marquee";
+import PourScroll from "../../effects/pour";
 
 // After the page: the footer is in the first download, the button it needs is not.
 const LightsOut = lazy(() => import("../../effects/flashlight/LightsOut").catch(() => ({ default: () => null })));
@@ -81,7 +82,8 @@ export default function MegaFooter() {
   const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   return (
-    <footer className="relative overflow-hidden border-t border-line">
+    <footer className="pour-foot relative isolate overflow-clip border-t border-line">
+      <PourScroll />
       {/* ── Keep exploring ── */}
       <div className="mx-auto max-w-container px-6 pt-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -117,7 +119,7 @@ export default function MegaFooter() {
       </div>
 
       {/* ── Statement + email ── */}
-      <div className="mt-20 border-t border-line">
+      <div data-waterline className="mt-20 border-t border-line">
         <Marquee
           decorative
           className="py-5 text-[clamp(2.5rem,8vw,7rem)] font-extrabold tracking-tight text-ink-1/[0.06]"
