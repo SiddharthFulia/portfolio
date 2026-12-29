@@ -162,7 +162,7 @@ const QuoteWall = () => {
     <div className="space-y-8">
       <div ref={top} className="scroll-mt-24">
         {one ? <Spoken q={one} kept={favs.has(sig(one))} onKeep={() => toggleFav(one)} onNext={() => { setPicked(null); setTurn(n => n + 1) }} />
-          : !feed.error && <Stage label="One quote" className="min-h-[32rem] lg:min-h-[35rem]"><StageWait>Looking for the right words</StageWait></Stage>}
+          : feed.busy && <Stage label="One quote" className="min-h-[32rem] lg:min-h-[35rem]"><StageWait>Looking for the right words</StageWait></Stage>}
       </div>
 
       <div className="space-y-4">

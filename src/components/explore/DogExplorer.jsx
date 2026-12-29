@@ -136,7 +136,7 @@ const Dog = memo(function Dog({ url, large, named, onOpen }) {
 })
 
 const DogExplorer = () => {
-  const [breeds, setBreeds] = useState([])
+  const [breeds, setBreeds] = useState([]) // null when the names did not come
   const [selectedBreed, setSelectedBreed] = useState(null)
   const [round, setRound] = useState(0)
   const [selected, setSelected] = useState(null)
@@ -154,7 +154,7 @@ const DogExplorer = () => {
 
   useEffect(() => {
     fetchDogBreeds().then(({ data }) => {
-      if (!data?.message) return
+      if (!data?.message) { setBreeds(null); return }
       setBreeds(Object.entries(data.message)
         .flatMap(([breed, subs]) => (FIRST.includes(breed) || breed === 'danishswedish' ? subs : ['', ...subs]).map((sub) => (sub ? `${breed}/${sub}` : breed)))
         .map((value) => ({ value, label: nameOf(value) }))
@@ -170,16 +170,16 @@ const DogExplorer = () => {
 
   return (
     <div className="space-y-10">
-      <Guess breeds={breeds} onBreed={showBreed} />
+      {breeds && <Guess breeds={breeds} onBreed={showBreed} />}
 
       <section ref={wall} className="scroll-mt-28">
         <SectionHeader className="!items-center" trailing={
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Select
               showSearch allowClear size="large" placeholder="Any breed" aria-label="Breed" className="!h-12 sm:w-72"
-              value={selectedBreed} onChange={breed => setSelectedBreed(breed || null)} options={breeds}
+              value={selectedBreed} onChange={breed => setSelectedBreed(breed || null)} options={breeds || []}
               filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-              notFoundContent="No breed of that name"
+              notFoundContent={breeds ? 'No breed of that name' : 'The list of breeds did not load'}
             />
             <Button variant="secondary" className="min-h-[48px] !rounded-xl !px-6 !text-base" onClick={() => setRound(n => n + 1)}>Shuffle</Button>
           </div>

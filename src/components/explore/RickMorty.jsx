@@ -126,7 +126,7 @@ const RickMorty = () => {
 
   return (
     <div className="space-y-8">
-      {(guest || !feed.error) && (
+      {(guest || feed.busy) && (
         <Stage label="The portal" className="bg-[radial-gradient(60%_90%_at_24%_50%,#0f3a1f,transparent_75%)]">
           <div className="grid items-center gap-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div className="flex justify-center p-8 pb-4 sm:p-12 lg:min-h-[30rem]"><Portal character={guest} className="w-[min(100%,24rem)]" /></div>

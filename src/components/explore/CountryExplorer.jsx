@@ -198,7 +198,7 @@ const CountryExplorer = () => {
   return (
     <div className="space-y-8">
       {country ? <World country={country} countries={countries} shapes={shapes} byCode={byCode} onPick={setPicked} onAny={() => setPicked(anyOf(countries.filter((c) => c.code !== country.code)))} />
-        : !feed.error && <Stage label="One country" className="min-h-[40rem]"><StageWait>Unfolding the map</StageWait></Stage>}
+        : feed.busy && <Stage label="One country" className="min-h-[40rem]"><StageWait>Unfolding the map</StageWait></Stage>}
 
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row">

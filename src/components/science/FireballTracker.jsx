@@ -297,7 +297,7 @@ const FireballTracker = () => {
         updated={updated}
         loading={loading}
         facts={[
-          { label: ranged ? 'in these dates' : 'since 1988', value: fireballs.length },
+          { label: ranged ? 'in these dates' : 'since 1988', value: error ? null : fireballs.length },
           { label: 'biggest one', value: largest ? tntOf(largest) : null },
           { label: 'average speed', value: avgVel ? `${avgVel.toFixed(1)} km/s` : null },
         ]}

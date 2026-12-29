@@ -281,7 +281,7 @@ const SpaceWeather = () => {
     if (Array.isArray(f.data)) setFlares(f.data)
     if (Array.isArray(s.data)) setStorms(s.data)
     if (Array.isArray(c.data)) setCmes(c.data)
-    setUpdated(new Date())
+    if ([f, s, c].some((r) => Array.isArray(r.data))) setUpdated(new Date())
     setLoading(false)
   }, [])
 

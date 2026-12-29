@@ -220,9 +220,9 @@ const EarthEvents = () => {
         updated={updated}
         loading={loading}
         facts={[
-          { label: 'wildfires', value: byCategory.wildfires || 0 },
-          { label: 'volcanoes', value: byCategory.volcanoes || 0 },
-          { label: 'storms', value: byCategory.severeStorms || 0 },
+          { label: 'wildfires', value: error ? null : byCategory.wildfires || 0 },
+          { label: 'volcanoes', value: error ? null : byCategory.volcanoes || 0 },
+          { label: 'storms', value: error ? null : byCategory.severeStorms || 0 },
         ]}
       />
 

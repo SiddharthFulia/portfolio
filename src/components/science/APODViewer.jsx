@@ -118,11 +118,15 @@ const DaysBefore = ({ date, onPick }) => {
     if (!near) return undefined
     const stop = new AbortController()
     ;(async () => {
-      for (const day of list.split(',').filter(Boolean)) {
+      const asked = list.split(',').filter(Boolean)
+      for (const [i, day] of asked.entries()) {
         const { data, error } = await fetchAPOD({ date: day }, { signal: stop.signal })
         if (stop.signal.aborted) return
         setFound((f) => ({ ...f, [day]: data || { failed: true } }))
-        if (error && /429|rate/i.test(error)) return
+        if (error && /429|rate/i.test(error)) { // no use asking for the rest
+          setFound((f) => ({ ...Object.fromEntries(asked.slice(i).map((d) => [d, { failed: true }])), ...f }))
+          return
+        }
       }
     })()
     return () => stop.abort()

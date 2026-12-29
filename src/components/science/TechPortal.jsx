@@ -85,8 +85,8 @@ const TechPortal = () => {
         live={false}
         loading={loading && !patents.length}
         facts={[
-          { label: patents.length === 1 ? 'invention found' : 'inventions found', value: patents.length },
-          { label: fields === 1 ? 'field' : 'fields', value: fields },
+          { label: patents.length === 1 ? 'invention found' : 'inventions found', value: feed.error ? null : patents.length },
+          { label: fields === 1 ? 'field' : 'fields', value: feed.error ? null : fields },
         ]}
       />
 

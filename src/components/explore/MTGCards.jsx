@@ -136,7 +136,7 @@ const MTGCards = () => {
 
   return (
     <div className="space-y-8">
-      {(dealt.length > 0 || !feed.error) && (
+      {(dealt.length > 0 || feed.busy) && (
         <Stage label="Your hand" className="bg-[radial-gradient(70%_110%_at_50%_100%,#3a2413,transparent_75%)]">
           {dealt.length ? (
             <Arrive watch={dealt} how="deal">
