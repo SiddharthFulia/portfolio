@@ -3,7 +3,7 @@
 // and nothing is heard while the sound is switched off.
 export function createSound(on) {
   let ctx = null, noise, air, airPitch, hum, humPitch, charging, chargePitch, out;
-  let quiet = 0;
+  let heard = 0; // the last time there was something to hear
 
   function start() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -25,8 +25,11 @@ export function createSound(on) {
     charging = gain(out); chargePitch = voice('triangle', charging);
   }
 
+  const wake = () => { heard = performance.now(); if (ctx?.state === 'suspended') ctx.resume(); };
+
   function burst(pitch, length, loud, q = 1.2) {
     if (!ctx || !on) return;
+    wake();
     const t = ctx.currentTime, src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = noise; filter.type = 'bandpass'; filter.frequency.value = pitch; filter.Q.value = q;
     g.gain.setValueAtTime(loud, t); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
@@ -40,15 +43,16 @@ export function createSound(on) {
     frame(power, speed) {
       if (!ctx) return;
       const turns = power * Math.min(1, Math.max(speed, 0.12));
-      if (turns < 0.004) { if (++quiet === 20) ctx.suspend(); if (quiet >= 20) return; } else { if (quiet >= 20 && on) ctx.resume(); quiet = 0; }
+      if (on && turns > 0.004) wake();
+      else if (performance.now() - heard > 1500) { if (ctx.state === 'running') ctx.suspend(); return; }
       glide(air.gain, turns ** 1.4 * 0.16); glide(airPitch.frequency, 160 + turns * 620);
       glide(hum.gain, turns * 0.05); glide(humPitch, 34 + turns * 74);
     },
     /** The page is hidden or left the picture. frame() wakes it up again. */
-    sleep() { if (ctx) { quiet = 20; ctx.suspend(); } },
-    press(down) { start(); quiet = 0; ctx?.resume(); if (down) burst(1900, 0.03, 0.5); else burst(900, 0.05, 0.25); },
-    charge(v) { if (ctx) { glide(charging.gain, on ? v * 0.05 : 0, 0.03); glide(chargePitch, 70 + v * v * 260, 0.03); } },
-    power(v) { quiet = 0; burst(v ? 240 : 140, 0.22, 1.3, 0.8); burst(2600, 0.04, 0.35); },
+    sleep() { ctx?.suspend(); },
+    press(down) { start(); if (down) burst(1900, 0.03, 0.5); else burst(900, 0.05, 0.25); },
+    charge(v) { if (ctx) { if (v && on) wake(); glide(charging.gain, on ? v * 0.05 : 0, 0.03); glide(chargePitch, 70 + v * v * 260, 0.03); } },
+    power(v) { burst(v ? 240 : 140, 0.22, 1.3, 0.8); burst(2600, 0.04, 0.35); },
     part(order) { burst(700 + order * 1500, 0.045, 0.22, 3); },
     tick() { burst(3400, 0.018, 0.12, 4); },
     set(v) { on = v; if (ctx) glide(out.gain, v ? 0.5 : 0, 0.05); },
