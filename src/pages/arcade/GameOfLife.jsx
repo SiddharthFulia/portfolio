@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { strokeCells } from '../../components/arcade/strokeCells'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -356,7 +357,7 @@ export default function GameOfLife() {
     const alive = aliveRef.current, age = ageRef.current
     const i = p.y * COLS + p.x
     const mode = e.button === 2 ? 'erase' : 'add'
-    drawingRef.current = mode
+    drawingRef.current = { mode, at: p }
     alive[i] = mode === 'add' ? 1 : 0
     age[i]   = mode === 'add' ? 1 : 0
     setPop(countPop())
@@ -372,11 +373,11 @@ export default function GameOfLife() {
     e.preventDefault()
     if (!p) return
     const alive = aliveRef.current, age = ageRef.current
-    const i = p.y * COLS + p.x
-    const on = drawingRef.current === 'add'
-    if (!!alive[i] === on) return
-    alive[i] = on ? 1 : 0
-    age[i]   = on ? 1 : 0
+    const on = drawingRef.current.mode === 'add' ? 1 : 0
+    const cells = strokeCells(drawingRef.current.at, p)
+    if (!cells.length) return
+    for (const c of cells) alive[c.y * COLS + c.x] = age[c.y * COLS + c.x] = on
+    drawingRef.current.at = p
     setPop(countPop())
     paint()
   }
