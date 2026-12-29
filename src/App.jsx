@@ -13,8 +13,7 @@ import VaultModal from './components/VaultModal';
 // Both respect prefers-reduced-motion (SmoothScroll no-ops). Inner scroll
 // areas (chat list, chess side panels, Monaco, Analyze stdout) are opted out
 // via `data-lenis-prevent`. Route changes themselves use the plain CSS
-// .page-fade-in (see <PageFade> below) — the old AnimatePresence gradient
-// curtain was deleted 2026-12.
+// .page-fade-in (see <PageFade> below).
 import SmoothScroll from './components/redesign/motion/SmoothScroll';
 import ScrollProgress from './components/redesign/ui/ScrollProgress';
 import CommandPalette from './components/redesign/nav/CommandPalette';
@@ -290,7 +289,7 @@ const ConditionalFooter = () => {
 };
 
 /* ── Conditional navbar ──
- * The site's main <Navbar /> is `absolute top-0 z-50`. Every arcade
+ * The site's main <Navbar /> is fixed at the top, z-50. Every arcade
  * (Codex) game mounts its own <GameShell> with a sticky top bar at
  * z-30 — so without a route-gate here, the site Navbar bleeds THROUGH
  * the shell header and its icons overlap the "Resume" button. Fix:
@@ -399,14 +398,13 @@ const RoutesWithBoundary = ({ children }) => {
 };
 
 /* ── Page fade ──
- * Replaces the old AnimatePresence + gradient-curtain PageTransition
- * (deleted 2026-12). The new page gets a single 180ms opacity fade-in
+ * The new page gets a single 180ms opacity fade-in
  * on mount via the .page-fade-in CSS keyframe (tokens.css) — there is
  * NO exit animation, so the outgoing page never lingers on screen.
  * prefers-reduced-motion kills the keyframe in CSS, so reduced-motion
  * users get an instant swap.
  *
- * Keyed on the TOP-LEVEL path segment (same rule the curtain used):
+ * Keyed on the TOP-LEVEL path segment:
  * moving within a section (/algorithms/arrays → /algorithms/graphs
  * shared shell, /codex → /codex/tetris) keeps the subtree mounted and
  * doesn't replay the fade. */

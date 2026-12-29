@@ -396,10 +396,9 @@
 .border-line-strong  { border-color: var(--luxe-border-hi); }
 .hover\:border-line-strong:hover { border-color: var(--luxe-border-hi); }
 
-/* (The old body.theme-light patch layer was deleted — the theme now
-   flips at the token level: --luxe-* and the Tailwind semantic colours
-   all resolve through the channels in tokens.css, so no per-class
-   !important overrides are needed.) */
+/* The theme flips at the token level: --luxe-* and the Tailwind semantic
+   colours all resolve through the channels in tokens.css, so no per-class
+   !important overrides are needed. */
 
 /* ── Mobile viewport height fix ───────────────────────────────
    Tailwind's `h-screen` compiles to `100vh` which on mobile ignores the

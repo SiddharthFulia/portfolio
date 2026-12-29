@@ -17,8 +17,7 @@
 // touches them, so we side-step Vite's module-graph analysis with a
 // `/* @vite-ignore */` dynamic import.
 //
-// Public JS API — mirrors what the old atomsCore.js exported so the
-// UI in Atoms.jsx can call these without reshaping its state:
+// Public JS API, as the UI in Atoms.jsx calls it:
 //
 //   sampleOrbital(n, l, m, N)        → Promise<Float32Array(3·N)>
 //   semiEmpiricalMass(Z, A)          → Promise<number>  (MeV, total B)
