@@ -30,6 +30,7 @@ import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
 import { ThinkingOrb } from 'thinking-orbs'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { TOUCH } from '../components/aiVideo/touch'
@@ -1641,33 +1642,16 @@ const JobsTab = ({ refreshKey }) => {
   }
 
   const filters = [
-    { v: 'all',        label: 'All',        n: data.counts ? (data.counts.queued + data.counts.processing + data.counts.completed + data.counts.failed) : null },
-    { v: 'queued',     label: 'Queued',     n: data.counts?.queued },
-    { v: 'processing', label: 'Processing', n: data.counts?.processing },
-    { v: 'completed',  label: 'Completed',  n: data.counts?.completed },
-    { v: 'failed',     label: 'Failed',     n: data.counts?.failed },
+    { key: 'all',        label: 'All',        count: data.counts ? (data.counts.queued + data.counts.processing + data.counts.completed + data.counts.failed) : undefined },
+    { key: 'queued',     label: 'Queued',     count: data.counts?.queued },
+    { key: 'processing', label: 'Processing', count: data.counts?.processing, hue: 'var(--cat-eng)' },
+    { key: 'completed',  label: 'Completed',  count: data.counts?.completed },
+    { key: 'failed',     label: 'Failed',     count: data.counts?.failed, hue: 'var(--rose)' },
   ]
 
   return (
     <div className="space-y-5">
-      {/* Filter chips */}
-      <div className="flex items-center gap-2 flex-wrap">
-        {filters.map(f => {
-          const active = statusFilter === f.v
-          const meta = JOB_STATUS_META[f.v]
-          return (
-            <button key={f.v} type="button" aria-pressed={active} onClick={() => { setStatusFilter(f.v); setPage(1) }}
-              className={`flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-                active
-                  ? meta ? meta.chip : 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
-                  : 'bg-[color:var(--luxe-surface-hi)]/60 hover:bg-[color:var(--luxe-surface-hi)] text-ink-2 border-transparent hover:border-line-strong'
-              }`}>
-              <span>{f.label}</span>
-              {f.n != null && <span className="text-[10px] opacity-70 font-mono">({f.n})</span>}
-            </button>
-          )
-        })}
-      </div>
+      <CategoryRail small marks={false} label="Job status" unit={['job', 'jobs']} options={filters} value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1) }} />
 
       {/* Multi-select action bar — only when there's at least one
           selected, so the bar doesn't clutter the page on a fresh
@@ -1849,11 +1833,11 @@ const LibraryTab = ({ refreshKey }) => {
   // physical 5090, but the BE now persists the original FE provider on the
   // job's Cloudinary context so we can split them visually here.
   const filters = [
-    { v: 'all',       label: 'All' },
-    { v: 'zsky',      label: 'ZSky' },
-    { v: 'optimized', label: 'Studio Turbo' },
-    { v: 'local',     label: 'Studio Max' },
-    { v: 'worker',    label: 'GPU Worker' },
+    { key: 'all',       label: 'All' },
+    { key: 'zsky',      label: 'ZSky' },
+    { key: 'optimized', label: 'Studio Turbo' },
+    { key: 'local',     label: 'Studio Max' },
+    { key: 'worker',    label: 'GPU Worker' },
   ]
 
   const allOnPageSelected = data.items.length > 0 && data.items.every(it => selectedIds.has(it.videoId))
@@ -1861,17 +1845,7 @@ const LibraryTab = ({ refreshKey }) => {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap">
-          {filters.map(f => (
-            <button key={f.v} type="button" aria-pressed={filter === f.v} onClick={() => { setFilter(f.v); setPage(1) }}
-              className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg transition-colors ${
-                filter === f.v ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40'
-                                : 'bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 border border-transparent'
-              }`}>
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <CategoryRail small label="Made with" options={filters} value={filter} onChange={(v) => { setFilter(v); setPage(1) }} />
         <div className="flex items-center gap-2 flex-wrap">
           {!selectMode ? (
             <>
