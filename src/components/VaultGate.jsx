@@ -85,8 +85,8 @@ export function VaultLoginPanel({ label = 'Unlock vault', subtitle, onUnlocked }
           autoFocus
         />
         {error && (
-          <p role="alert" className="mo-nudge text-rose-400 text-xs mt-2 text-center font-medium flex items-center justify-center gap-1">
-            <span aria-hidden>✗</span>{error}
+          <p role="alert" className="mo-nudge text-rose-400 text-xs mt-2 text-center font-medium">
+            {error}
           </p>
         )}
         <Button type="primary" size="large" block onClick={submit}
