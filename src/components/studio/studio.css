@@ -30,6 +30,7 @@
   border-radius: 16px;
   background: rgb(var(--bg-c) / 0.5);
 }
+[data-theme="light"] .studio textarea.ant-input { background: rgb(var(--surface-1-c)); }
 .studio .ant-input-textarea-show-count { margin-bottom: 0; }
 .studio .ant-input-textarea-show-count .ant-input-data-count {
   bottom: 8px; inset-inline-end: 14px;
@@ -89,6 +90,17 @@
 .st-choice:has(input:checked) > p { grid-template-rows: 1fr; opacity: 1; }
 .st-choice:has(input:focus-visible) { outline: 2px solid rgb(var(--accent-c)); outline-offset: -3px; border-radius: 18px; }
 @media (hover: hover) { .st-choice:not(:has(input:checked)):hover { background: rgb(var(--ink-1-c) / 0.04); } }
+
+/* One thing to agree to or to leave out. */
+.st-tick.ant-checkbox-wrapper { display: flex; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 18px; background: rgb(var(--bg-c) / 0.35); transition: background-color 180ms; }
+.st-tick .ant-checkbox { align-self: flex-start; margin-top: 1px; }
+.st-tick .ant-checkbox { width: 22px; height: 22px; border-radius: 7px; }
+.st-tick .ant-checkbox-checked, .st-tick .ant-checkbox-checked:hover { background: rgb(var(--accent-c)) !important; border-color: rgb(var(--accent-c)) !important; }
+.st-tick .ant-checkbox-checked::after { border-color: rgb(var(--accent-ink-c)); }
+.st-tick .ant-checkbox + span { padding-inline: 14px 0; }
+.st-tick b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.5; color: rgb(var(--ink-1-c)); }
+.st-tick b + span { display: block; margin-top: 2px; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.st-tick.ant-checkbox-wrapper-checked { background: rgb(var(--accent-c) / 0.1); }
 
 /* A dialog that uses these parts outside the page. */
 .studio.st-dialog { color: rgb(var(--ink-1-c)); }
