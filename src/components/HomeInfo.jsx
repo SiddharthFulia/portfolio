@@ -6,10 +6,9 @@ const HomeInfo = ({ currentStage }) => {
     return (
       <h1 className='sm:text-xl sm:leading-snug text-center neo-brutalism-blue py-4 px-8 text-ink-1 mx-5'>
         Hi, I'm
-        <span className='font-semibold mx-2 text-ink-1'>Siddharth</span>
-        👋
+        <span className='font-semibold ml-2 text-ink-1'>Siddharth</span>
         <br />
-        A Founding Engineer & ML Researcher from Mumbai 🇮🇳
+        A Founding Engineer & ML Researcher from Mumbai
       </h1>
     );
 

@@ -127,11 +127,8 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
 
       {route && !isRotating && navProgress > 0 && (
         <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 pointer-events-none">
-          <span
-            className="text-xs text-ink-1/80 font-medium"
-            style={{ textShadow: "0 1px 4px rgba(0,0,0,0.5)" }}
-          >
-            Auto-redirecting in {Math.max(0, Math.ceil((AUTO_NAV_DELAY - navProgress * AUTO_NAV_DELAY / 100) / 1000))}s...
+          <span className="rounded-full bg-black/60 px-3.5 py-1.5 text-[14px] font-medium text-white">
+            Taking you there in {Math.max(0, Math.ceil((AUTO_NAV_DELAY - navProgress * AUTO_NAV_DELAY / 100) / 1000))} s
           </span>
           <div className="w-40 h-1 bg-white/30 rounded-full overflow-hidden">
             <div
