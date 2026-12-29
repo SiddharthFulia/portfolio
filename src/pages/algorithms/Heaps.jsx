@@ -13,9 +13,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, OperationLog, readInt,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Choice, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { HEAP_INSERT_CODE, HEAP_EXTRACT_CODE, HEAP_INSERT_SAMPLES, HEAP_EXTRACT_SAMPLES } from './code/Heaps'
@@ -92,7 +93,7 @@ function heapPositions(arr) {
 }
 
 function HeapTree({ frame }) {
-  if (!frame || frame.arr.length === 0) return <div className="text-ink-3 text-xs p-4">(empty heap)</div>
+  if (!frame || frame.arr.length === 0) return <p className="grid min-h-[200px] place-items-center text-ink-2">The heap is empty. Insert a value.</p>
   const raw = heapPositions(frame.arr)
   const w = 340, h = Math.max(120, (Math.floor(Math.log2(frame.arr.length)) + 1) * 52 + 20)
   const pos = raw.map(p => ({ ...p, x: p.x * w }))
@@ -102,22 +103,22 @@ function HeapTree({ frame }) {
         const l = 2 * p.i + 1, r = 2 * p.i + 2
         return (
           <g key={`e-${p.i}`}>
-            {l < frame.arr.length && <line x1={p.x} y1={p.y} x2={pos[l].x} y2={pos[l].y} stroke="#4b5563" />}
-            {r < frame.arr.length && <line x1={p.x} y1={p.y} x2={pos[r].x} y2={pos[r].y} stroke="#4b5563" />}
+            {l < frame.arr.length && <line x1={p.x} y1={p.y} x2={pos[l].x} y2={pos[l].y} stroke="var(--edge)" />}
+            {r < frame.arr.length && <line x1={p.x} y1={p.y} x2={pos[r].x} y2={pos[r].y} stroke="var(--edge)" />}
           </g>
         )
       })}
       {pos.map(p => {
         const isTouch = p.i === frame.touch
         const inSwap = frame.swap && (p.i === frame.swap[0] || p.i === frame.swap[1])
-        const tone = isTouch ? { fill: '#78350f', stroke: '#fbbf24', text: '#fef3c7' }
-                  : inSwap ? { fill: '#4c1d95', stroke: '#a78bfa', text: '#ede9fe' }
-                  : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
+        const tone = isTouch ? { fill: 'var(--hot)', stroke: 'var(--accent)', text: 'var(--cell-ink)' }
+                  : inSwap ? { fill: 'var(--mark)', stroke: 'var(--cat-sim)', text: 'var(--cell-ink)' }
+                  : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
         return (
           <motion.g key={`n-${p.i}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
             <circle r={15} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
-            <text y={4} textAnchor="middle" fontSize={11} fill={tone.text} fontFamily="ui-monospace">{frame.arr[p.i]}</text>
-            <text y={-19} textAnchor="middle" fontSize={8} fill="#6b7280" fontFamily="ui-monospace">{p.i}</text>
+            <text y={4} textAnchor="middle" fontSize={11} fill={tone.text} fontFamily="var(--font-mono)">{frame.arr[p.i]}</text>
+            <text y={-19} textAnchor="middle" fontSize={10} fill="rgb(var(--ink-2-c))" fontFamily="var(--font-mono)">{p.i}</text>
           </motion.g>
         )
       })}
@@ -128,7 +129,7 @@ function HeapTree({ frame }) {
 function HeapArrayStrip({ frame }) {
   if (!frame) return null
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap justify-center gap-1">
       {frame.arr.map((v, i) => {
         const isTouch = i === frame.touch
         const inSwap = frame.swap && (i === frame.swap[0] || i === frame.swap[1])
@@ -136,15 +137,15 @@ function HeapArrayStrip({ frame }) {
           <motion.div
             key={i}
             layout
-            className="w-10 h-11 flex flex-col items-center justify-center rounded border font-mono text-xs"
+            className="flex h-14 w-12 flex-col items-center justify-center rounded-xl border-2 font-mono text-lg leading-tight"
             style={{
-              background: isTouch ? '#78350f' : inSwap ? '#4c1d95' : '#111827',
-              borderColor: isTouch ? '#fbbf24' : inSwap ? '#a78bfa' : '#4b5563',
-              color: isTouch ? '#fef3c7' : inSwap ? '#ede9fe' : '#f3f4f6',
+              background: isTouch ? 'var(--hot)' : inSwap ? 'var(--mark)' : 'var(--cell)',
+              borderColor: isTouch ? 'var(--accent)' : inSwap ? 'var(--cat-sim)' : 'var(--cell-line)',
+              color: isTouch ? 'var(--cell-ink)' : inSwap ? 'var(--cell-ink)' : 'var(--cell-ink)',
             }}
           >
             <span>{v}</span>
-            <span className="text-[9px] text-ink-3">{i}</span>
+            <span className="text-sm text-ink-2">{i}</span>
           </motion.div>
         )
       })}
@@ -158,7 +159,7 @@ export default function Heaps() {
   const [insertVal, setInsertVal] = useState('3')
   const [frames, setFrames] = useState([{ arr: [2, 5, 4, 15, 10, 9, 8, 22], msg: 'ready' }])
   const [mode, setMode] = useState('insert')
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
   const activeLine = useMemo(() => {
@@ -213,7 +214,35 @@ export default function Heaps() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <HeapTree frame={current} />
+          <div className="mt-3">
+            <p className="mb-2 text-center text-sm text-ink-2">The same heap as an array</p>
+            <HeapArrayStrip frame={current} />
+          </div>
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="On top">
+            <Choice options={[['min', 'Smallest'], ['max', 'Largest']]} value={isMin ? 'min' : 'max'} onChange={(k) => { if ((k === 'min') !== isMin) doToggle() }} />
+          </Field>
+          <Field label="Insert" quiet>
+            <TextInput value={insertVal} onChange={setInsertVal} name="value" />
+            <Button onClick={doInsert}>Insert</Button>
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={doExtract}>Take the {isMin ? 'smallest' : 'largest'}</Button>
+            <Button variant="subtle" onClick={doReset}>Start over</Button>
+          </div>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>binary heap</b> is a complete binary tree that satisfies the
           heap property: in a <b>min-heap</b>, every node is &le; its children;
@@ -241,37 +270,6 @@ export default function Heaps() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <HeapTree frame={current} />
-          <div className="mt-3">
-            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Array backing store</div>
-            <HeapArrayStrip frame={current} />
-          </div>
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-          <Field label="Type" helper="Toggle rebuilds the heap in O(n).">
-            <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={isMin ? 'primary' : 'ghost'} size="small" onClick={() => !isMin && doToggle()}>Min-Heap</Button>
-              <Button variant={isMin ? 'ghost' : 'primary'} size="small" onClick={() => isMin && doToggle()}>Max-Heap</Button>
-            </div>
-          </Field>
-          <Field label="Insert" helper="Append + sift-up.">
-            <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
-          </Field>
-          <Button variant="accent" size="small" onClick={doExtract}>Extract {isMin ? 'Min' : 'Max'}</Button>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Heap</Button>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode
         title={`Implementation — ${mode === 'extract' ? 'extract min' : 'insert (min-heap)'}${isMin ? '' : ' — for a max-heap flip every <'}`}
         code={mode === 'extract' ? HEAP_EXTRACT_CODE : HEAP_INSERT_CODE}
@@ -295,6 +293,7 @@ export default function Heaps() {
           next" is the semantic, there's a heap. Heapsort is a heap-based
           in-place O(n log n) sort with O(1) extra space.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
