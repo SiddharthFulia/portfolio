@@ -87,7 +87,8 @@ const ImageModal = ({ src, preview, title, onClose }) => {
           </div>
         </div>
 
-        <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/75 p-1.5 ring-1 ring-white/20" onClick={(e) => e.stopPropagation()}>
+        {/* placed with translate: the site's press effect on round elements replaces transform */}
+        <div className="absolute bottom-5 left-1/2 flex [translate:-50%] items-center gap-1 rounded-full bg-black/75 p-1.5 ring-1 ring-white/20" onClick={(e) => e.stopPropagation()}>
           <Button variant="subtle" aria-label="Zoom out" className="min-h-[44px] !w-11 !rounded-full !p-0 !text-xl" onClick={() => zoomTo((z) => z / 1.35)}>−</Button>
           <span className="w-16 text-center text-body tabular-nums text-ink-1" aria-live="polite">{Math.round(view.zoom * 100)}%</span>
           <Button variant="subtle" aria-label="Zoom in" className="min-h-[44px] !w-11 !rounded-full !p-0 !text-xl" onClick={() => zoomTo((z) => z * 1.35)}>+</Button>
