@@ -58,6 +58,19 @@ const particles = (ctx, W, H, t, count, draw) => {
   }
 }
 
+// Drawn, not typed: phones turn the characters into emojis. 24 units wide, made once.
+const shapes = {}
+const drawShape = (ctx, d, x, y, size) => {
+  shapes[d] ??= new Path2D(d)
+  ctx.save()
+  ctx.translate(x - size / 2, y - size / 2)
+  ctx.scale(size / 24, size / 24)
+  ctx.fill(shapes[d])
+  ctx.restore()
+}
+const HEART = 'M12 21C5.5 16.5 2 12.7 2 8.5A5.5 5.5 0 0 1 12 5.3 5.5 5.5 0 0 1 22 8.5c0 4.2-3.5 8-10 12.5Z'
+const LEAF = 'M3 21c0-3 1.5-5.5 4-8C6 6 11 2.5 21 3c.5 10-3 15-9.5 14.5 2-3.5 4-6 6-8.5-5 2.5-9.5 6.5-12.5 12Z'
+
 // ── FILTERS catalog (exactly 50) ───────────────────────────────────────
 export const FILTERS = [
   // ═══ RETRO (8) ═══
@@ -467,12 +480,11 @@ export const FILTERS = [
     id: 'hearts', name: 'Hearts', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(255, 90, 150, 0.85)'
-      ctx.font = '20px serif'
       particles(ctx, W, H, t, 80, (c, i, _s, sx) => {
         const x = (sx + Math.sin(t / 500 + i) * 14 + W) % W
         const y = (H - ((rand(i, 13) * H + t * (0.08 + rand(i, 14) * 0.1)) % H))
         c.globalAlpha = 0.5 + rand(i, 15) * 0.5
-        c.fillText('♥', x, y)
+        drawShape(c, HEART, x, y, 18)
       })
       ctx.globalAlpha = 1
     },
@@ -495,14 +507,13 @@ export const FILTERS = [
   {
     id: 'leaves', name: 'Leaves', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
-      ctx.font = '18px serif'
       const cols = ['#d97706', '#b45309', '#92400e', '#65a30d']
       particles(ctx, W, H, t, 80, (c, i, _s, sx) => {
         const x = (sx + Math.sin(t / 350 + i) * 36 + W) % W
         const y = (rand(i, 16) * H + t * (0.06 + rand(i, 17) * 0.08)) % H
         c.fillStyle = cols[i % cols.length]
         c.save(); c.translate(x, y); c.rotate(Math.sin(t / 400 + i))
-        c.fillText('❦', 0, 0); c.restore()
+        drawShape(c, LEAF, 0, 0, 18); c.restore()
       })
     },
   },
