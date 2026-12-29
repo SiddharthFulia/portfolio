@@ -1,7 +1,5 @@
 // Longest Increasing Subsequence — O(n^2) DP + O(n log n) patience sort.
 // Both variants are runnable end-to-end.
-const SAMPLE = "[10, 9, 2, 5, 3, 7, 101, 18]  // expected LIS length 4 (e.g. 2,3,7,101)";
-
 export const CODE = {
   dp: {
     pseudo: `lis_dp(a):

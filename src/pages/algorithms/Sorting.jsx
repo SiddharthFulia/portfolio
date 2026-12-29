@@ -225,7 +225,7 @@ function useRace(baseArray, running, speed) {
     setStates({ ...st })
     let running2 = true
     const STEPS_PER_FRAME_BASE = 12
-    function tick(t) {
+    function tick() {
       if (!running2) return
       const now = performance.now()
       const elapsed = now - startRef.current
@@ -270,7 +270,7 @@ function DetailMode({ pick, base }) {
     setFrames(out)
   }, [pick, base])
   const [idx, setIdx] = useState(0)
-  const { i, reset, speed, controls } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })

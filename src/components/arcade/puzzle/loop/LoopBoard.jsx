@@ -47,7 +47,7 @@ export default function LoopBoard({ g, marks, lines, won, tool, note, cursor, pa
 
   // A loop that closed while something is still open, or a point where lines branch.
   const loose = useMemo(() => new Set(won ? [] : lines.rings.flat()), [won, lines])
-  const pieces = g.out.map((out, v) => out.reduce((m, e, d) => (e >= 0 && marks[e] === LINE ? m | (1 << d) : m), 0))
+  const pieces = g.out.map((out) => out.reduce((m, e, d) => (e >= 0 && marks[e] === LINE ? m | (1 << d) : m), 0))
   const paths = pieces.map((mask, v) => (mask ? halves(mask, v, g.cols) : ''))
   const crosses = marks.map((m, e) => (m === CROSS ? crossPath(g, e) : '')).join('')
   const loop = won ? lines.rings[0] : null
