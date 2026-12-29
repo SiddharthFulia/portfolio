@@ -386,11 +386,11 @@ export const projects = [
     },
     {
         name: 'rife-frame-bridge',
-        description: 'RIFE-based frame interpolation pipeline. Bridges low-fps generations to smooth 60fps with edge-aware blending.',
+        description: 'Python wrapper around RIFE frame interpolation. Doubles or quadruples a video\'s frame rate, or draws a frame between two images.',
         link: 'https://github.com/SiddharthFulia/rife-frame-bridge',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
-        stack: ['RIFE', '60fps', 'Edge-aware blend'],
+        stack: ['RIFE', 'PyTorch', '2x / 4x fps'],
     },
     // ── 3D / Splat ──
     {
