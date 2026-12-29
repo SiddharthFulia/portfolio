@@ -132,21 +132,14 @@ export default function AgentPlan({
     },
   }
 
-  // Status → status badge classes (dark theme — bg-tinted with light text)
-  const statusBadgeClass = (status) => {
-    switch (status) {
-      case 'completed':
-        return 'bg-green-500/20 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-green-500/30'
-      case 'in-progress':
-        return 'bg-blue-500/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-blue-500/30'
-      case 'need-help':
-        return 'bg-yellow-500/20 text-accent border border-yellow-500/30'
-      case 'failed':
-        return 'bg-red-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-red-500/30'
-      default:
-        return 'bg-surface-2 text-ink-2 border border-line'
-    }
+  // Status → its colour and its word
+  const STATUS = {
+    completed: ['text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]', 'Done'],
+    'in-progress': ['text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]', 'Working'],
+    'need-help': ['text-accent', 'Needs help'],
+    failed: ['text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]', 'Failed'],
   }
+  const WAITING = ['text-ink-3', 'Waiting']
 
   const renderStatusIcon = (status, size = 'task') => {
     const cls = size === 'task' ? 'h-4 w-4' : 'h-3.5 w-3.5'
@@ -232,13 +225,13 @@ export default function AgentPlan({
 
                         <div className="flex flex-shrink-0 items-center space-x-2 text-xs">
                           <motion.span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${statusBadgeClass(task.status)}`}
+                            className={`text-xs font-semibold ${(STATUS[task.status] || WAITING)[0]}`}
                             variants={statusBadgeVariants}
                             initial="initial"
                             animate="animate"
                             key={task.status}
                           >
-                            {task.status}
+                            {(STATUS[task.status] || WAITING)[1]}
                           </motion.span>
                         </div>
                       </motion.div>
