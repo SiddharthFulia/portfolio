@@ -34,8 +34,8 @@ const RULES = [
   { heading: 'Controls', body: 'Arrow keys / WASD move Pac-Man. On mobile, swipe in the direction you want to travel. Pac-Man queues your next turn — pressing early is safe. Space pauses; R restarts.' },
   { heading: 'Scoring', body: 'Dot = 10. Power pellet = 50. Fruit bonus = 100–500 depending on level. Eating ghosts while a power pellet is active pays 200 → 400 → 800 → 1600, so chaining all four is worth 3000 total.' },
   { heading: 'Ghost AI', body: 'Blinky (red) chases Pac-Man\'s current tile.\nPinky (pink) targets 4 tiles ahead of your facing direction.\nInky (cyan) uses Blinky + a pivot 2 tiles in front of you to plot a mirror.\nClyde (orange) chases when far, scatters to bottom-left when within 8 tiles.' },
-  { heading: 'Modes', body: 'Ghosts alternate scatter (flee to corners) and chase (target you) every few seconds. Eating a power pellet flips them to Frightened — they reverse and turn edible for a shrinking window. Eaten ghosts revert to eye-only and route back to the house.' },
-  { heading: 'Extras', body: 'Row 14 has tunnels — leaving one side wraps to the other, faster than a ghost can follow. Extra life at 10,000 points. Speed and ghost mode timings tighten every level.' },
+  { heading: 'Modes', body: 'Ghosts scatter to their corners for 7 s, chase you for 20 s, scatter once more for 7 s, then chase until the level ends. Eating a power pellet flips them to Frightened — they reverse and turn edible for a shrinking window. Eaten ghosts revert to eye-only and route back to the house.' },
+  { heading: 'Extras', body: 'Row 14 has tunnels — leaving one side brings you in on the other. Extra life at 10,000 points. Everyone gets faster and power pellets get shorter every level.' },
   { heading: 'Difficulty', body: 'Easy slows ghosts, extends power-mode to 12 s, and releases the ghost house one at a time. Hard speeds ghosts, shortens power-mode to 4 s, and releases everyone almost immediately. Custom tunes ghost speed, pellet duration, and release delay.' },
 ]
 
@@ -281,6 +281,7 @@ export default function Pacman() {
     s.modeTimer = 0
     s.frightTimer = 0
     s.fruit = null
+    s.fruitAt = 0
     s.fruitTimer = 0
     s.level += 1
     s.startCountdown = 90
@@ -402,6 +403,7 @@ export default function Pacman() {
             s.startCountdown = 60
             s.mode = 'chase'
             s.modeTimer = 0
+            s.dotsEatenThisLife = 0
           }
         }
         return
@@ -448,7 +450,7 @@ export default function Pacman() {
           s.pelletsLeft--
           s.score += 50
           s.mode = 'frightened'
-          s.frightTimer = Math.max(2, cfgRef.current.powerDuration - s.level * 0.5)
+          s.frightTimer = Math.max(2, cfgRef.current.powerDuration - (s.level - 1) * 0.5)
           s.chainMul = 1
           for (const g of s.ghosts) if (g.mode === 'normal') {
             g.mode = 'frightened'
@@ -457,8 +459,9 @@ export default function Pacman() {
           if (soundOn) sfx.pop()
         }
         const eaten = s.totalPellets - s.pelletsLeft
-        if ((eaten === 70 || eaten === 170) && !s.fruit) {
-          s.fruit = { x: 13.5, y: 17, value: 100 + s.level * 20 }
+        if ((eaten === 70 || eaten === 170) && !s.fruit && s.fruitAt !== eaten) {
+          s.fruitAt = eaten // once each, not again while he stands still
+          s.fruit = { x: 13.5, y: 17, value: Math.min(500, 100 * s.level) }
           s.fruitTimer = 10
         }
       }
