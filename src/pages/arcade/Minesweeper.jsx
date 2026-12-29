@@ -493,7 +493,13 @@ function MinesweeperGrid({ w, h, board, revealed, flags, triggered, status,
   onLeftClick, onRightClick, onChord, onPointerDown, onPointerUp, onPointerCancel, onMouseDown }) {
   // Auto-size for mobile: shrink cell when board is very wide, and let the
   // small board fit a 320px phone (wider boards scroll inside their frame)
-  const fit = Math.floor((window.innerWidth - 70) / w) - 1
+  const [vw, setVw] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const onResize = () => setVw(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const fit = Math.floor((vw - 70) / w) - 1
   const cell = w > 20 ? 22 : w > 12 ? 26 : Math.min(30, Math.max(24, fit))
   return (
     <div
