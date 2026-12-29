@@ -31,10 +31,10 @@ const RAILS = 16
 
 const RULES = [
   { heading: 'Goal', body: 'Survive waves of enemies climbing up the tunnel toward you. Every level clears when the wave is empty. Enemies that reach the rim kill you on contact.' },
-  { heading: 'Controls', body: '← → / A D — slide the claw around the rim.\nSpace / ↑ / W — fire down a rail (zap-line).\nShift / Z / ZAP button — superzapper: wipes every enemy on-screen. One per level, rare bonus grants extra ones.' },
-  { heading: 'Enemies', body: 'Flipper — climbs its rail, occasionally hops sideways to a neighbour. Deadly at the rim.\nTanker — slow-mover that splits into two flippers when it reaches the rim.\nSpiker — plants a growing axial spike; the spike blocks bullets and kills on rail-touch.\nFuseball — bounces vertically, wraps around, can also kill at the rim.' },
-  { heading: 'Superzappers', body: 'Superzappers are your panic button — one is stocked at the start of each level. Every few levels a bonus superzap drops from a killed enemy. Save them for fuseball swarms and spike-choked levels.' },
-  { heading: 'Scoring', body: 'Flipper = 150, Tanker = 100 (+bonus splits), Spiker = 50 + 1/segment of spike, Fuseball = 250-500 depending on speed. Extra life at 20,000.' },
+  { heading: 'Controls', body: '← → / A D — slide the claw around the rim.\nSpace / ↑ / W — fire down a rail (zap-line).\nShift / Z / ZAP button — superzapper: wipes every enemy on-screen. You start with 1 (3 on Easy) and earn one more with every level.' },
+  { heading: 'Enemies', body: 'Flipper — climbs its rail, occasionally hops sideways to a neighbour. Deadly at the rim.\nTanker — slow-mover that splits into two flippers when shot or when it reaches the rim.\nSpiker — leaves a spike growing up its rail. Shoot it down: it stops your bullets, and near the rim it kills you.\nFuseball — climbs in jerks and jumps between rails. Deadly at the rim.' },
+  { heading: 'Superzappers', body: 'Superzappers are your panic button — every cleared level gives you one more. A zap kills every enemy but leaves the spikes standing. Save them for fuseball swarms.' },
+  { heading: 'Scoring', body: 'Flipper = 150, Tanker = 100, Spiker = 50, Fuseball = 250, each hit on a spike = 5. Extra life at 20,000.' },
   { heading: 'Perspective', body: 'The tunnel is drawn as thin vector lines with a vanishing point at centre-screen. Depth z ∈ [0,1] scales enemies as they crawl up. Bullets travel from rim (z=1) inward.' },
   { heading: 'Difficulty', body: 'Easy = slow enemies, wide beam, extra superzappers. Hard = fast enemies, thin beam, long superzap cooldown. Custom exposes enemy speed multiplier, superzapper stock, superzap cooldown and beam width (a wider beam also catches enemies a little further off).' },
 ]
@@ -70,12 +70,10 @@ const project = (rail, z) => {
   return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r }
 }
 
-// Player centre on rail edge (between rail and rail+1)
+// The claw glides between rails; on a whole number it sits on that rail, where
+// its shots and the enemies are.
 const projectPlayer = (railPos, z) => {
-  const iA = Math.floor(railPos) % RAILS
-  const iB = (iA + 1) % RAILS
-  const t = railPos - Math.floor(railPos)
-  const a = RAIL_ANGLES[iA] * (1 - t) + RAIL_ANGLES[iB] * t
+  const a = (railPos / RAILS) * Math.PI * 2 - Math.PI / 2
   const r = CENTRE_R + (RIM_R - CENTRE_R) * z
   return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r, angle: a }
 }
@@ -383,6 +381,14 @@ export default function Tempest() {
       if (s.shake > 0) s.shake *= 0.9
       if (s.chromatic > 0) s.chromatic *= 0.92
 
+      if (!s.extraLife && s.score >= 20000) {
+        s.extraLife = true
+        s.lives += 1
+        setLives(s.lives)
+        s.popups.push({ rail: Math.round(s.playerRail) % RAILS, z: 0.9, text: 'EXTRA LIFE', ttl: 70, color: '#ffe066' })
+        if (soundOn) sfx.win()
+      }
+
       setScore(s.score)
     }
 
@@ -498,7 +504,7 @@ export default function Tempest() {
       }
 
       // Player claw at rim
-      const pl = projectPlayer(s.playerRail + 0.5, 1)
+      const pl = projectPlayer(s.playerRail, 1)
       ctx.strokeStyle = '#ffe066'
       ctx.lineWidth = 3
       const clawSize = 26
