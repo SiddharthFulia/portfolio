@@ -16,17 +16,15 @@ const BackToTop = () => {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  if (!show) return null
-
   return (
     <button
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="glass-surface fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50
+      className={`glass-surface fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50
                  w-11 h-11 sm:w-12 sm:h-12 rounded-full
                  text-ink-2 hover:text-accent
                  active:scale-[0.96]
-                 transition-colors duration-200
-                 flex items-center justify-center"
+                 transition-[color,opacity,transform,visibility] duration-200 motion-reduce:transition-none
+                 flex items-center justify-center ${show ? '' : 'invisible opacity-0 translate-y-4'}`}
       aria-label="Back to top"
     >
       <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
