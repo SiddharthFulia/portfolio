@@ -16,6 +16,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 
 const RULES = [
   { heading: 'Goal', body: 'Slide the numbered tiles until two matching numbers touch, merging into their sum. Keep merging until you build the target tile (default 2048) — reach it and you win, but you can keep playing to chase 4096, 8192 and beyond.' },
@@ -354,20 +355,10 @@ export default function Twenty48() {
       ownEndScreen
     >
       <div className="flex flex-col items-center gap-4 p-3 sm:p-6">
-        <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:whitespace-nowrap">
-          <button
-            onClick={() => newGame(4)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===4 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-          >4×4 Classic</button>
-          <button
-            onClick={() => newGame(5)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===5 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-          >5×5 Endless</button>
-          <button
-            onClick={undo}
-            disabled={!history.length}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
-          >Undo</button>
+        <div className="game-tools w-full max-w-sm" style={{ '--cols': 3 }}>
+          <Button variant={size === 4 ? 'tonal' : 'secondary'} aria-pressed={size === 4} onClick={() => newGame(4)}>4×4 Classic</Button>
+          <Button variant={size === 5 ? 'tonal' : 'secondary'} aria-pressed={size === 5} onClick={() => newGame(5)}>5×5 Endless</Button>
+          <Button onClick={undo} disabled={!history.length}>Undo</Button>
         </div>
 
         <div
@@ -451,11 +442,11 @@ export default function Twenty48() {
         </div>
 
         <div className="text-center max-w-md">
-          <div className="text-ink-1/50 text-xs">
-            Slide the whole board with arrow keys or swipe. Equal tiles combine. Reach {cfg.target} to trigger the win pop — keep going for higher stacks.
+          <div className="text-ink-2 text-sm">
+            Swipe or use the arrow keys. Equal tiles merge. Reach {cfg.target}, then keep going.
           </div>
           {!anyMovesLeft && status !== 'over' && (
-            <div className="text-rose-300 text-xs mt-2">No moves left — press R to reset.</div>
+            <div className="text-rose-300 text-xs mt-2">No moves left.</div>
           )}
         </div>
       </div>
