@@ -17,11 +17,13 @@
 
 import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, OperationLog, TONE,
+import { CloseOutlined } from '@ant-design/icons'
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Choice, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  TONE,
 } from '../../components/algorithms'
-import { Button, Slider } from '../../components/ui'
+import { Button } from '../../components/ui'
 import { HASH_CHAIN_CODE, HASH_PROBE_CODE, HASH_CHAIN_SAMPLES, HASH_PROBE_SAMPLES } from './code/HashTables'
 
 const INITIAL_CAP = 8
@@ -194,21 +196,21 @@ function rehashProbe(state, newCap) {
 function ChainViz({ state, touch }) {
   const table = state?.table ?? []
   return (
-    <div className="grid grid-cols-2 gap-1.5">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {table.map((chain, i) => {
         const hi = i === touch
         return (
           <div
             key={i}
-            className="flex items-start gap-1.5 p-1.5 rounded-md border transition-colors"
+            className="flex min-h-[60px] items-center gap-3 rounded-2xl border-2 px-3 py-2 transition-colors"
             style={{
-              background: hi ? '#78350f' : '#0b1220',
-              borderColor: hi ? '#fbbf24' : '#374151',
+              background: hi ? 'var(--hot)' : 'var(--cell)',
+              borderColor: hi ? 'var(--accent)' : 'var(--cell-line)',
             }}
           >
-            <div className="text-[10px] font-mono text-ink-2 w-4 text-right">{i}</div>
+            <div className="w-5 text-right font-mono text-base text-ink-2">{i}</div>
             <div className="flex-1 flex flex-wrap gap-1">
-              {chain.length === 0 && <span className="text-[10px] text-ink-3">∅</span>}
+              {chain.length === 0 && <span className="text-sm text-ink-2">free</span>}
               <AnimatePresence>
                 {chain.map((e, j) => (
                   <motion.span
@@ -217,7 +219,7 @@ function ChainViz({ state, touch }) {
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.6, opacity: 0 }}
-                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 ${TONE.emerald} break-all`}
+                    className={`break-all rounded-lg bg-[var(--good)] px-2 py-1 font-mono text-base text-ink-1`}
                   >
                     {e.k}:{e.v}
                   </motion.span>
@@ -234,7 +236,7 @@ function ChainViz({ state, touch }) {
 function ProbeViz({ state, touch }) {
   const arr = state?.arr ?? []
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2">
       {arr.map((e, i) => {
         const hi = i === touch
         const filled = e && e !== TOMB
@@ -242,16 +244,16 @@ function ProbeViz({ state, touch }) {
         return (
           <div
             key={i}
-            className="w-16 rounded-md border p-1.5 text-center transition-colors"
+            className="min-h-[64px] rounded-2xl border-2 p-2 text-center transition-colors"
             style={{
-              background: hi ? '#78350f' : filled ? '#0b1220' : tomb ? '#3f0e1e' : 'transparent',
-              borderColor: hi ? '#fbbf24' : filled ? '#4b5563' : tomb ? '#7f1d1d' : '#374151',
+              background: hi ? 'var(--hot)' : filled ? 'var(--cell)' : tomb ? 'var(--bad)' : 'transparent',
+              borderColor: hi ? 'var(--accent)' : filled ? 'var(--cell-line)' : tomb ? 'var(--bad)' : 'var(--line-strong)',
               borderStyle: filled || tomb ? 'solid' : 'dashed',
             }}
           >
-            <div className="text-[9px] text-ink-3 font-mono">{i}</div>
-            {filled && <div className={`text-[10px] font-mono ${TONE.emerald} truncate`} title={`${e.k}:${e.v}`}>{e.k}:{e.v}</div>}
-            {tomb && <div className={`text-[10px] font-mono ${TONE.rose}`}>✗</div>}
+            <div className="font-mono text-sm text-ink-2">{i}</div>
+            {filled && <div className={`truncate font-mono text-base text-ink-1`} title={`${e.k}:${e.v}`}>{e.k}:{e.v}</div>}
+            {tomb && <div className={`text-base ${TONE.rose}`}><CloseOutlined aria-label="deleted" /></div>}
           </div>
         )
       })}
@@ -286,7 +288,7 @@ export default function HashTables() {
   const load = state.size / state.cap
   const [frames, setFrames] = useState([{ ...state, msg: 'ready' }])
   const [op, setOp] = useState('insert') // insert | get | delete
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
   // The snippets are insert(), so get / delete frames have no line.
@@ -350,7 +352,55 @@ export default function HashTables() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          {mode === 'chain'
+            ? <ChainViz state={current} touch={current?.touch} />
+            : <ProbeViz state={current} touch={current?.touch} />}
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="When two keys share a slot">
+            <Choice
+              options={[['chain', 'Chain them'], ['probe', 'Next free slot']]} value={mode}
+              onChange={(k) => { setMode(k); setFrames([{ ...(k === 'chain' ? chain : probe), msg: 'ready' }]); engine.reset() }}
+            />
+          </Field>
+
+          <Field label="Insert" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={insertKey} onChange={setInsertKey} name="key" maxLength={16} />
+              <TextInput value={insertVal} onChange={setInsertVal} name="value" maxLength={8} />
+            </div>
+            <Button onClick={doInsert}>Insert</Button>
+          </Field>
+
+          <Field label="Get" quiet>
+            <TextInput value={getKey} onChange={setGetKey} name="key" maxLength={16} />
+            <Button onClick={doGet}>Get</Button>
+          </Field>
+
+          <Field label="Delete" quiet>
+            <TextInput value={delKey} onChange={setDelKey} name="key" maxLength={16} />
+            <Button onClick={doDelete}>Delete</Button>
+          </Field>
+
+          <Field label="How full it is" value={`${Math.round(load * 100)}%`}>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-ink-1/10">
+              <div className="h-full origin-left rounded-full bg-[var(--rose)] transition-transform duration-500" style={{ transform: `scaleX(${Math.min(1, load)})` }} />
+            </div>
+            <Button onClick={doRehash} disabled={state.cap >= MAX_CAP} className="mt-2 w-full">
+              {state.cap >= MAX_CAP ? `Largest size (${MAX_CAP})` : 'Double the slots'}
+            </Button>
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>hash table</b> maps keys to values in expected O(1). It uses a
           hash function to compute a bucket index from the key, then stores the
@@ -381,55 +431,6 @@ export default function HashTables() {
         </ul>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <div className="mb-3 flex gap-2 justify-center">
-            <Button variant={mode === 'chain' ? 'primary' : 'ghost'} size="small" onClick={() => { setMode('chain'); setFrames([{ ...chain, msg: 'ready' }]); engine.reset() }}>Separate Chaining</Button>
-            <Button variant={mode === 'probe' ? 'primary' : 'ghost'} size="small" onClick={() => { setMode('probe'); setFrames([{ ...probe, msg: 'ready' }]); engine.reset() }}>Open Addressing</Button>
-          </div>
-          {mode === 'chain'
-            ? <ChainViz state={current} touch={current?.touch} />
-            : <ProbeViz state={current} touch={current?.touch} />}
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="Insert" helper="Key + value pair.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={insertKey} onChange={setInsertKey} placeholder="key" maxLength={16} />
-              <TextInput value={insertVal} onChange={setInsertVal} placeholder="val" maxLength={8} />
-            </div>
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
-          </Field>
-
-          <Field label="Get" helper="Follows the hash → bucket path.">
-            <TextInput value={getKey} onChange={setGetKey} placeholder="key" maxLength={16} />
-            <Button variant="ghost" size="small" onClick={doGet} className="mt-1.5 w-full">Get</Button>
-          </Field>
-
-          <Field label="Delete" helper={mode === 'probe' ? 'Leaves a tombstone.' : 'Removes from chain.'}>
-            <TextInput value={delKey} onChange={setDelKey} placeholder="key" maxLength={16} />
-            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete</Button>
-          </Field>
-
-          <Field label="Load factor" helper="size / capacity — higher = more collisions.">
-            <div className="flex gap-2 items-center">
-              <div className="flex-1"><Slider accent="rose" min={0} max={1} step={0.05} value={load} disabled /></div>
-              <span className={`text-xs font-mono ${TONE.rose}`}>{load.toFixed(2)}</span>
-            </div>
-            <Button variant="accent" size="small" onClick={doRehash} disabled={state.cap >= MAX_CAP} className="mt-1.5 w-full">
-              {state.cap >= MAX_CAP ? `Largest Size (${MAX_CAP})` : 'Rehash (×2)'}
-            </Button>
-          </Field>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode
         title={mode === 'chain' ? 'Implementation — chaining insert' : 'Implementation — linear-probe insert'}
         code={mode === 'chain' ? HASH_CHAIN_CODE : HASH_PROBE_CODE}
@@ -453,7 +454,8 @@ export default function HashTables() {
           hash tables. Bloom filters and cuckoo hashing are hash-table
           variants tuned for space or worst-case guarantees.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
 

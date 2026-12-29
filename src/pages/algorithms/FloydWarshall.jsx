@@ -9,11 +9,12 @@
 // path is highlighted as a bridge.
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber } from 'antd'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Now, Legend, Chip, MultiLangCode, ComplexityTable, RealWorldCard,
+  lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
+import { Slider } from '../../components/ui'
 
 function mulberry32(seed) {
   let a = (seed | 0) || 1
@@ -259,18 +260,16 @@ const activeLinesFor = lineMap(CODE, {
 
 function Matrix({ dist, k, changed }) {
   const n = dist.length
-  const cellSize = 40
   return (
-    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-3'>
-      <table className='text-xs font-mono border-collapse'>
+    <div className='overflow-x-auto pb-1' tabIndex={0} role='region' aria-label='Shortest way between every two nodes'>
+      <table className='cell-table'>
         <thead>
           <tr>
-            <th className='px-1 py-1' />
+            <th />
             {Array.from({ length: n }, (_, j) => (
               <th
                 key={j}
-                className={`px-2 py-1 text-center font-medium ${j === k ? TONE.amber : 'text-ink-1/60'}`}
-                style={{ minWidth: cellSize }}
+                className={j === k ? '!text-accent' : undefined}
               >
                 {j}
               </th>
@@ -281,7 +280,7 @@ function Matrix({ dist, k, changed }) {
           {dist.map((row, i) => (
             <tr key={i}>
               <th
-                className={`px-2 py-1 text-center font-medium ${i === k ? TONE.amber : 'text-ink-1/60'}`}
+                className={i === k ? '!text-accent' : undefined}
               >
                 {i}
               </th>
@@ -289,14 +288,13 @@ function Matrix({ dist, k, changed }) {
                 const isChanged = changed.has(`${i}-${j}`)
                 const inCol = j === k
                 const inRow = i === k
-                let cls = 'bg-ink-1/[0.04] text-ink-1/85'
-                if (isChanged) cls = 'bg-emerald-400/30 text-ink-1 border-emerald-300/60'
-                else if (inRow || inCol) cls = 'bg-amber-400/10 text-ink-1'
+                let cls = ''
+                if (isChanged) cls = 'cell-good'
+                else if (inRow || inCol) cls = '!bg-[var(--hot)]'
                 return (
                   <td
                     key={j}
-                    className={`px-2 py-1 text-center border border-ink-1/[0.06] ${cls}`}
-                    style={{ minWidth: cellSize, height: 32 }}
+                    className={`cell ${cls}`}
                   >
                     {v >= INF / 2 ? '∞' : v}
                   </td>
@@ -317,15 +315,38 @@ export default function FloydWarshall() {
   const dist0 = useMemo(() => genGraph(n, density, seed), [n, density, seed])
   const frames = useMemo(() => fwFrames(dist0), [dist0])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [dist0])
   const f = frames[idx] || frames[0]
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <Matrix dist={f.dist} k={f.k} changed={f.changed} />
+          <Now>{f.msg}</Now>
+          <Legend>
+            <Chip tone='amber'>node on the way</Chip>
+            <Chip tone='emerald'>shorter way found</Chip>
+            <Chip tone='gray'>unchanged</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Nodes'>
+            <IntInput min={3} max={9} value={n} onChange={setN} />
+          </Field>
+          <Field label='How many are connected' value={`${Math.round(density * 100)}%`}>
+            <Slider accent='amber' min={0.1} max={0.9} step={0.05} value={density} onChange={setDensity} tooltip={{ open: false }} ariaLabelForHandle='How many are connected' />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Floyd–Warshall computes shortest paths between <b>every</b>{' '}
           pair of vertices in <TeX tex='O(V^3)' /> time and{' '}
@@ -347,32 +368,6 @@ export default function FloydWarshall() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <Matrix dist={f.dist} k={f.k} changed={f.changed} />
-          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
-            step {i + 1}/{frames.length} · {f.msg}
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Node count'>
-            <IntInput min={3} max={9} value={n} onChange={setN} />
-          </Field>
-          <Field label='Edge density' helper='Probability of any (i,j) edge.'>
-            <InputNumber min={0.1} max={0.9} step={0.05} value={density} onChange={v => v !== null && setDensity(v)} className='w-full' />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='amber'>current k row/col</Chip>
-            <Chip tone='emerald'>updated cell</Chip>
-            <Chip tone='gray'>unchanged</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='Floyd–Warshall — all-pairs shortest paths' code={CODE} samples={FW_SAMPLES} activeLines={activeLinesFor(f?.phase)} />
 
       <ComplexityTable rows={[
@@ -382,9 +377,9 @@ export default function FloydWarshall() {
         { op: 'BFS × V (unweighted)', best: 'O(V(V+E))', avg: 'O(V(V+E))', worst: 'O(V(V+E))', space: 'O(V+E)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Path reconstruction</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Path reconstruction</h2>
+        <p>
           Distances alone aren't a route. To reconstruct the path, keep
           a second matrix <TeX tex='next[i][j]' /> — the first node on
           the shortest path from <TeX tex='i' /> to <TeX tex='j' />.
@@ -394,9 +389,9 @@ export default function FloydWarshall() {
         </p>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Related APSP algorithms</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section className='topic-extra topic-prose'>
+        <h2>Related APSP algorithms</h2>
+        <ul>
           <li>
             <b>Johnson's algorithm</b> — <TeX tex='O(V^2 \log V + VE)' />{' '}
             on sparse graphs. Uses Bellman–Ford once to reweight
@@ -430,6 +425,7 @@ export default function FloydWarshall() {
           <TeX tex='dist[i][i] < 0' /> after the algorithm finishes, the
           graph has one.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

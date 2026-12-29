@@ -1,44 +1,20 @@
-// StepControls — universal transport bar every algorithm page uses.
+// StepControls — the transport every topic uses: play, step, a track to drag
+// along, speed. Takes what useStepEngine returns: <StepControls {...engine.controls} />
 //
-// Props (built to match `useStepEngine`'s return shape 1:1):
-//   playing      — boolean
-//   onPlay       — () => void
-//   onPause      — () => void
-//   onStep       — (dir: 1 | -1) => void
-//   onReset      — () => void
-//   speed        — 0.25 → 4
-//   onSpeed      — (n) => void
-//   canStepBack  — optional dim guard
-//   canStepNext  — optional dim guard
-//   canPlay      — optional dim guard, false while there is nothing to play
+//   playing, onPlay, onPause, onReset
+//   onStep(dir)              1 or -1
+//   step, steps, onSeek(n)   the track; left out when there is nothing to seek
+//   speed, onSpeed           0.25 to 4
+//   canStepBack, canStepNext, canPlay
 //
-// Keyboard: Space = play/pause · ← / → = step · R = reset.
+// Keyboard: Space plays and pauses, the arrow keys step, R starts over.
 // Ignored while an <input>/<textarea> has focus so parameter editors
 // don't lose keystrokes, and with Ctrl / Cmd / Alt held so browser
 // shortcuts (Ctrl+R, Alt+Left) keep working.
 
 import { useEffect } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { CaretRightFilled, PauseOutlined, ReloadOutlined, StepBackwardOutlined, StepForwardOutlined } from '@ant-design/icons'
 import { Button, Slider } from '../ui'
-import { TAP, SLIDER_TAP } from './tap'
-import {
-  CaretRightOutlined,
-  PauseOutlined,
-  StepBackwardOutlined,
-  StepForwardOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons'
-
-// Play/Pause icon crossfade. AnimatePresence + mode="wait" swaps the two
-// icons over ~90ms of opacity + tiny scale — reads as a snappy transport
-// change without the wobble of a full spring. framer-motion is already
-// pulled in elsewhere on the site, so this adds no bundle weight.
-const iconVariants = {
-  initial: { opacity: 0, scale: 0.7 },
-  animate: { opacity: 1, scale: 1 },
-  exit:    { opacity: 0, scale: 0.7 },
-}
-const iconTransition = { duration: 0.09, ease: 'easeOut' }
 
 // Does the focused element need this key itself?
 const ownsKey = (el, e) => {
@@ -49,7 +25,7 @@ const ownsKey = (el, e) => {
   if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable || role === 'textbox') return true
   if (tag === 'INPUT' && !toggle) return true
   // Arrows move a slider thumb or a radio group.
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return role === 'slider' || el.type === 'radio'
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return role === 'slider' || role === 'radio' || role === 'tab' || el.type === 'radio'
   // Space presses a control reached with Tab. After a mouse click the
   // button keeps focus, but there Space still means play / pause.
   if (e.code === 'Space') return el.type === 'checkbox' || (tag === 'BUTTON' && el.matches(':focus-visible'))
@@ -62,16 +38,16 @@ export default function StepControls({
   onPause,
   onStep,
   onReset,
+  onSeek,
+  step = 0,
+  steps = 0,
   speed = 1,
   onSpeed,
   canStepBack = true,
   canStepNext = true,
   canPlay = true,
 }) {
-  const togglePlay = () => {
-    if (playing) return onPause?.()
-    return onPlay?.()
-  }
+  const togglePlay = () => (playing ? onPause?.() : onPlay?.())
 
   useEffect(() => {
     const onKey = (e) => {
@@ -90,95 +66,29 @@ export default function StepControls({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onPlay, onPause, playing, onStep, onReset])
 
-  const speedLabel = speed >= 1 ? `${speed.toFixed(2).replace(/\.?0+$/, '')}x` : `${speed}x`
-
+  const side = '!min-h-[48px] !min-w-[44px] !px-0'
   return (
-    <div className="luxe-card p-3 sm:p-4 rounded-2xl border border-line bg-ink-1/[0.02] backdrop-blur">
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+    <div>
+      <div className="flex items-center gap-2">
+        <Button className={side} disabled={!canStepBack} onClick={() => onStep?.(-1)} icon={<StepBackwardOutlined />} title="Step back (left arrow)" aria-label="Step back" />
         <Button
-          variant="ghost"
-          size="small"
-          className={TAP}
-          disabled={!canStepBack}
-          onClick={() => onStep?.(-1)}
-          icon={<StepBackwardOutlined />}
-          title="Step back (Left arrow)"
-          aria-label="Step back"
-        />
-        <Button
-          variant={playing ? 'danger' : 'primary'}
-          className={TAP}
-          onClick={togglePlay}
-          disabled={!canPlay && !playing}
-          icon={
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={playing ? 'pause' : 'play'}
-                variants={iconVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={iconTransition}
-                style={{ display: 'inline-flex' }}
-              >
-                {playing ? <PauseOutlined /> : <CaretRightOutlined />}
-              </motion.span>
-            </AnimatePresence>
-          }
-          title="Play / Pause (Space)"
-          aria-label={playing ? 'Pause' : 'Play'}
+          variant="primary" className="!min-h-[48px] min-w-0 flex-1" onClick={togglePlay} disabled={!canPlay && !playing}
+          icon={playing ? <PauseOutlined className="mo-pop" /> : <CaretRightFilled className="mo-pop" />} title="Play and pause (space bar)"
         >
           {playing ? 'Pause' : 'Play'}
         </Button>
-        <Button
-          variant="ghost"
-          size="small"
-          className={TAP}
-          disabled={!canStepNext}
-          onClick={() => onStep?.(+1)}
-          icon={<StepForwardOutlined />}
-          title="Step forward (Right arrow)"
-          aria-label="Step forward"
-        />
-        <Button
-          variant="subtle"
-          size="small"
-          className={TAP}
-          onClick={onReset}
-          icon={<ReloadOutlined />}
-          title="Reset (R)"
-        >
-          Reset
-        </Button>
-
-        <div className="flex-1 min-w-[140px] flex items-center gap-2 pl-1 sm:pl-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-ink-3 shrink-0">Speed</span>
-          <div className={`flex-1 min-w-0 ${SLIDER_TAP}`}>
-            <Slider
-              accent="amber"
-              min={0.25}
-              max={4}
-              step={0.25}
-              value={speed}
-              onChange={onSpeed}
-              tooltip={{ formatter: (v) => `${v}x` }}
-            />
-          </div>
-          <span className="text-[10.5px] font-mono text-accent shrink-0 w-14 text-right">
-            {speedLabel}
-          </span>
-        </div>
+        <Button className={side} disabled={!canStepNext} onClick={() => onStep?.(+1)} icon={<StepForwardOutlined />} title="Step forward (right arrow)" aria-label="Step forward" />
+        <Button className={side} onClick={onReset} icon={<ReloadOutlined />} title="Start over (R)" aria-label="Reset" />
       </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-ink-3 leading-snug">
-        <span className="font-bold uppercase tracking-widest text-ink-3">Shortcuts</span>
-        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">Space</kbd>
-        <span className="text-ink-3">Play/pause</span>
-        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">←</kbd>
-        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">→</kbd>
-        <span className="text-ink-3">Step</span>
-        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">R</kbd>
-        <span className="text-ink-3">Reset</span>
+      {onSeek && steps > 1 && (
+        <div className="mt-3">
+          <p className="flex justify-between text-sm"><span className="text-ink-2">Step</span><span className="font-medium">{step + 1} of {steps}</span></p>
+          <Slider accent="amber" min={0} max={steps - 1} step={1} value={step} onChange={onSeek} tooltip={{ open: false }} ariaLabelForHandle="Step" />
+        </div>
+      )}
+      <div className="mt-2">
+        <p className="flex justify-between text-sm"><span className="text-ink-2">Speed</span><span className="font-medium">{speed}x</span></p>
+        <Slider accent="gray" min={0.25} max={4} step={0.25} value={speed} onChange={onSpeed} tooltip={{ open: false }} ariaLabelForHandle="Speed" />
       </div>
     </div>
   )

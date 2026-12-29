@@ -1,4 +1,8 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback } from 'react'
+import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button } from '../ui'
+import CopyButton from './CopyButton'
+import { Act, Choice, Deck, Dial, Label } from './kit'
 
 const PRESETS = [
   { name: 'Sunset', colors: ['#ff6b6b', '#feca57', '#ff9ff3'], angle: 135 },
@@ -23,8 +27,6 @@ const GradientGenerator = () => {
   const [colors, setColors] = useState(['#6366f1', '#ec4899', '#f59e0b'])
   const [angle, setAngle] = useState(135)
   const [gradType, setGradType] = useState('linear') // linear | radial | conic
-  const [copied, setCopied] = useState(false)
-  const previewRef = useRef()
 
   const addColor = () => {
     if (colors.length >= 6) return
@@ -48,14 +50,6 @@ const GradientGenerator = () => {
     return `linear-gradient(${angle}deg, ${stops})`
   }, [colors, angle, gradType])
 
-  const copyCSS = () => {
-    const css = `background: ${getGradientCSS()};`
-    navigator.clipboard.writeText(css).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
-
   const applyPreset = (preset) => {
     setColors([...preset.colors])
     setAngle(preset.angle)
@@ -73,135 +67,46 @@ const GradientGenerator = () => {
     setAngle(Math.floor(Math.random() * 360))
   }
 
+  const css = `background: ${getGradientCSS()};`
   return (
-    <div className="space-y-5">
-      {/* Preview */}
-      <div
-        ref={previewRef}
-        className="w-full h-56 rounded-xl border border-gray-700 transition-[background] duration-500"
-        style={{ background: getGradientCSS() }}
-      />
-
-      {/* Gradient type selector */}
-      <div className="flex gap-2">
-        {['linear', 'radial', 'conic'].map(t => (
-          <button
-            key={t}
-            onClick={() => setGradType(t)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-[background-color,color,box-shadow] ${
-              gradType === t
-                ? 'bg-indigo-600 text-ink-1 shadow-lg shadow-indigo-600/30'
-                : 'bg-surface-2 text-ink-2 hover:bg-gray-700 hover:text-ink-1'
-            }`}
-          >
-            {t.charAt(0).toUpperCase() + t.slice(1)}
-          </button>
-        ))}
-      </div>
-
-      {/* Angle slider */}
-      {gradType !== 'radial' && (
-        <div>
-          <label className="text-xs text-ink-2 mb-1 block">
-            {gradType === 'conic' ? 'Start Angle' : 'Direction'}: {angle}°
-          </label>
-          <input
-            type="range"
-            min="0"
-            max="360"
-            value={angle}
-            onChange={e => setAngle(Number(e.target.value))}
-            className="w-full h-2 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-          />
-        </div>
-      )}
-
-      {/* Color stops */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-ink-2">Color Stops ({colors.length}/6)</span>
-          <button
-            onClick={addColor}
-            disabled={colors.length >= 6}
-            className="text-xs px-3 py-1 bg-surface-2 hover:bg-gray-700 text-cyan-400 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-          >
-            + Add Color
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {colors.map((c, i) => (
-            <div key={i} className="flex items-center gap-2 bg-surface-2/60 rounded-lg px-3 py-2 border border-gray-700">
-              <input
-                type="color"
-                value={c.startsWith('#') ? c : '#6366f1'}
-                onChange={e => updateColor(i, e.target.value)}
-                className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
-              />
-              <input
-                type="text"
-                value={c}
-                onChange={e => updateColor(i, e.target.value)}
-                className="w-20 bg-surface-1 text-ink-1 text-xs font-mono px-2 py-1 rounded border border-gray-700 focus:border-indigo-500 focus:outline-none"
-              />
-              {colors.length > 2 && (
-                <button
-                  onClick={() => removeColor(i)}
-                  className="text-ink-3 hover:text-red-400 text-sm transition-colors"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
+    <Deck
+      side={
+        <>
+          <Choice label="Kind" options={['linear', 'radial', 'conic'].map((k) => ({ key: k, label: k.charAt(0).toUpperCase() + k.slice(1) }))} value={gradType} onChange={setGradType} cell={80} />
+          {gradType !== 'radial' && <Dial label={gradType === 'conic' ? 'Starts at' : 'Direction'} say={`${angle}°`} min={0} max={360} value={angle} onChange={setAngle} />}
+          <div>
+            <Label say={`${colors.length} of 6`}>Colours</Label>
+            <ul className="space-y-2">
+              {colors.map((c, i) => (
+                <li key={i} className="flex items-center gap-3">
+                  <input type="color" aria-label={`Colour ${i + 1}`} value={/^#[0-9a-f]{6}$/i.test(c) ? c : '#6366f1'} onChange={(e) => updateColor(i, e.target.value)} className="lab-ink h-12 w-12 shrink-0 cursor-pointer" />
+                  <input type="text" aria-label={`Colour ${i + 1} as text`} value={c} spellCheck={false} onChange={(e) => updateColor(i, e.target.value)} className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-line-strong bg-bg px-4 font-mono text-base text-ink-1 focus:border-accent focus:outline-none" />
+                  {colors.length > 2 && <Act variant="ghost" className="!w-12 !shrink-0 !px-0" icon={<CloseOutlined />} aria-label={`Remove colour ${i + 1}`} onClick={() => removeColor(i)} />}
+                </li>
+              ))}
+            </ul>
+            <Act className="mt-3 w-full" icon={<PlusOutlined />} onClick={addColor} disabled={colors.length >= 6}>Add colour</Act>
+          </div>
+          <Act onClick={randomize}>Surprise me</Act>
+        </>
+      }
+    >
+      <div className="flex h-full flex-col gap-5">
+        <div className="lab-shot min-h-[300px] flex-1 rounded-2xl lg:min-h-[380px]" style={{ background: getGradientCSS() }} />
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6" role="group" aria-label="Ready-made gradients">
+          {PRESETS.map((p) => (
+            <Button key={p.name} variant="bare" onClick={() => applyPreset(p)} className="group rounded-xl text-center text-[15px] font-medium text-ink-1">
+              <span aria-hidden className="mb-2 block h-14 rounded-xl transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transform-none" style={{ background: `linear-gradient(${p.angle}deg, ${p.colors.join(', ')})` }} />
+              {p.name}
+            </Button>
           ))}
         </div>
-      </div>
-
-      {/* Presets */}
-      <div>
-        <span className="text-xs text-ink-2 mb-2 block">Presets</span>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map(p => (
-            <button
-              key={p.name}
-              onClick={() => applyPreset(p)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-surface-2 hover:bg-gray-700 rounded-lg transition-colors group"
-            >
-              <div
-                className="w-4 h-4 rounded-full border border-gray-600"
-                style={{ background: `linear-gradient(135deg, ${p.colors.join(', ')})` }}
-              />
-              <span className="text-xs text-ink-2 group-hover:text-ink-1">{p.name}</span>
-            </button>
-          ))}
-          <button
-            onClick={randomize}
-            className="px-3 py-1.5 bg-surface-2 hover:bg-gray-700 text-yellow-400 rounded-lg text-xs font-semibold transition-colors"
-          >
-            Randomize
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-bg p-5">
+          <code className="min-w-0 flex-1 basis-60 break-words font-mono text-[15px] leading-relaxed text-ink-1">{css}</code>
+          <CopyButton getText={() => css} label="Copy CSS" />
         </div>
       </div>
-
-      {/* CSS output */}
-      <div className="bg-surface-1 rounded-xl border border-gray-700 p-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-ink-3 font-mono">CSS Output</span>
-          <button
-            onClick={copyCSS}
-            className={`text-xs px-3 py-1 rounded-lg font-semibold transition-[background-color,color] ${
-              copied
-                ? 'bg-green-600 text-ink-1'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-ink-1'
-            }`}
-          >
-            {copied ? 'Copied!' : 'Copy CSS'}
-          </button>
-        </div>
-        <code className="text-sm text-cyan-300 font-mono break-all">
-          background: {getGradientCSS()};
-        </code>
-      </div>
-    </div>
+    </Deck>
   )
 }
 

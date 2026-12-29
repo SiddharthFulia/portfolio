@@ -3,8 +3,8 @@
 //
 // Verifies:
 //   1. Page loads without pageerror.
-//   2. Language tab bar contains Python + an "Analyze" chip.
-//   3. Clicking Python then Analyze surfaces the "Trace this code" CTA.
+//   2. Language tab bar contains Python, and there is a "Step through" button.
+//   3. Clicking Python then "Step through" surfaces the "Trace this code" CTA.
 //   4. Clicking Trace runs the Pyodide tracer end-to-end and shows
 //      the transport bar + a non-zero step count.
 //
@@ -50,17 +50,17 @@ await step('DPKnapsack page loads without pageerror', async () => {
   }
 })
 
-await step('Language tab bar shows Python + Analyze chip', async () => {
-  const analyzeBtn = page.getByRole('button', { name: /Analyze/i }).first()
+await step('Language tab bar shows Python + Step through', async () => {
+  const analyzeBtn = page.getByRole('button', { name: /Step through/i }).first()
   await analyzeBtn.waitFor({ state: 'visible', timeout: 4000 })
-  const pyBtn = page.getByRole('button', { name: /^Python$/ }).first()
+  const pyBtn = page.getByRole('tab', { name: /^Python$/ }).first()
   await pyBtn.waitFor({ state: 'visible', timeout: 4000 })
 })
 
-await step('Switch to Python and open Analyze tab', async () => {
-  await page.getByRole('button', { name: /^Python$/ }).first().click()
+await step('Switch to Python and open the tracer', async () => {
+  await page.getByRole('tab', { name: /^Python$/ }).first().click()
   await page.waitForTimeout(200)
-  await page.getByRole('button', { name: /Analyze/i }).first().click()
+  await page.getByRole('button', { name: /Step through/i }).first().click()
   await page.waitForTimeout(500)
   // "Trace this code" CTA visible
   await page.getByRole('button', { name: /Trace this code/i }).waitFor({ state: 'visible', timeout: 4000 })

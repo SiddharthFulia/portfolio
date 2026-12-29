@@ -11,9 +11,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog, readInt, svgTone,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard, readInt, svgTone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { DSU_CODE, DSU_SAMPLES } from './code/DSU'
@@ -118,24 +119,24 @@ function ForestSVG({ parent, rank, touch }) {
   const { positions, w, h } = useMemo(() => layoutForest(parent), [parent])
   const byId = new Map(positions.map(p => [p.id, p]))
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
+    <svg viewBox={`0 0 ${w} ${h}`} className="max-h-[380px] w-full">
       {positions.map(p => {
         const par = parent[p.id]
         if (par === p.id) return null
         const parentPos = byId.get(par); if (!parentPos) return null
-        return <line key={`e-${p.id}`} x1={p.x} y1={p.y} x2={parentPos.x} y2={parentPos.y} stroke="#4b5563" strokeWidth={1.5} />
+        return <line key={`e-${p.id}`} x1={p.x} y1={p.y} x2={parentPos.x} y2={parentPos.y} stroke="var(--edge)" strokeWidth={1.5} />
       })}
       {positions.map(p => {
         const isRoot = parent[p.id] === p.id
         const isTouch = p.id === touch
-        const tone = isTouch ? { fill: '#78350f', stroke: '#fbbf24', text: '#fef3c7' }
-                  : isRoot   ? { fill: '#064e3b', stroke: '#34d399', text: '#d1fae5' }
-                  : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
+        const tone = isTouch ? { fill: 'var(--hot)', stroke: 'var(--accent)', text: 'var(--cell-ink)' }
+                  : isRoot   ? { fill: 'var(--good)', stroke: 'var(--cat-game)', text: 'var(--cell-ink)' }
+                  : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
         return (
           <motion.g key={`n-${p.id}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
             <circle r={14} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
-            <text y={4} textAnchor="middle" fontSize={10} fill={tone.text} fontFamily="ui-monospace">{p.id}</text>
-            {isRoot && <text y={-19} textAnchor="middle" fontSize={8} fill={svgTone('#34d399')} fontFamily="ui-monospace">r={rank[p.id]}</text>}
+            <text y={4} textAnchor="middle" fontSize={10} fill={tone.text} fontFamily="var(--font-mono)">{p.id}</text>
+            {isRoot && <text y={-19} textAnchor="middle" fontSize={10} fill={svgTone('var(--cat-game)')} fontFamily="var(--font-mono)">rank {rank[p.id]}</text>}
           </motion.g>
         )
       })}
@@ -160,7 +161,7 @@ export default function DSU() {
   const [a, setA] = useState('6'); const [b, setB] = useState('0')
   const [fx, setFx] = useState('7')
   const [frames, setFrames] = useState([{ ...dsu, msg: 'ready' }])
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doUnion() })
   const current = frames[engine.i] || dsu
 
   const readId = (text) => readInt(text, 0, N - 1)
@@ -202,7 +203,35 @@ export default function DSU() {
   })).size, [current])
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <ForestSVG parent={current.parent || dsu.parent} rank={current.rank || dsu.rank} touch={current.touch} />
+          <Facts><Fact label="Elements">{N}</Fact><Fact label="Separate sets">{numSets}</Fact></Facts>
+          <Now err={current?.err || current?.ok === false}>{current.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Union" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={a} onChange={setA} name="a" />
+              <TextInput value={b} onChange={setB} name="b" />
+            </div>
+            <Button onClick={doUnion}>Union</Button>
+          </Field>
+
+          <Field label="Find" quiet>
+            <TextInput value={fx} onChange={setFx} name="x" />
+            <Button onClick={doFind}>Find</Button>
+          </Field>
+
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           <b>Union-Find</b> (a.k.a. DSU) maintains a collection of disjoint sets
           with two operations: <code>find(x)</code> returns the "root" of x's
@@ -228,40 +257,6 @@ export default function DSU() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <ForestSVG parent={current.parent || dsu.parent} rank={current.rank || dsu.rank} touch={current.touch} />
-          <div className="mt-3 flex gap-2 flex-wrap justify-center">
-            <Chip tone="amber">n = {N}</Chip>
-            <Chip tone="fuchsia">disjoint sets: {numSets}</Chip>
-          </div>
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="Union" helper="Merges two sets by rank.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={a} onChange={setA} placeholder="a" />
-              <TextInput value={b} onChange={setB} placeholder="b" />
-            </div>
-            <Button variant="primary" size="small" onClick={doUnion} className="mt-1.5 w-full">Union</Button>
-          </Field>
-
-          <Field label="Find" helper="Compresses the path from x to root.">
-            <TextInput value={fx} onChange={setFx} placeholder="x" />
-            <Button variant="ghost" size="small" onClick={doFind} className="mt-1.5 w-full">Find</Button>
-          </Field>
-
-          <Button variant="subtle" size="small" onClick={doReset}>Reset DSU</Button>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode
         title="Implementation — find + union"
         code={DSU_CODE}
@@ -286,6 +281,7 @@ export default function DSU() {
           type inference (Hindley-Milner). Percolation simulations in
           physics use it.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

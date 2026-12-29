@@ -16,9 +16,10 @@
 // this is a real implementation, not brute force in a wig.
 
 import { useEffect, useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  RealWorldCard, lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
 
 // ─── Seeded RNG ────────────────────────────────────────────────
@@ -124,12 +125,12 @@ function layoutTree(treeNodes) {
   }
   const positions = new Array(treeNodes.length)
   let leafX = 0
-  const LEAF_W = 60
-  const LEVEL_H = 60
+  const LEAF_W = 42
+  const LEVEL_H = 74
   function place(id) {
     const kids = children.get(id) || []
     if (!kids.length) {
-      positions[id] = { x: leafX * LEAF_W + 30, y: treeNodes[id].depth * LEVEL_H + 30 }
+      positions[id] = { x: leafX * LEAF_W + 22, y: treeNodes[id].depth * LEVEL_H + 30 }
       leafX++
       return positions[id].x
     }
@@ -139,9 +140,9 @@ function layoutTree(treeNodes) {
     return mid
   }
   place(0)
-  const width = leafX * LEAF_W + 60
+  const width = leafX * LEAF_W + 2
   const maxDepth = Math.max(...treeNodes.map(n => n.depth))
-  const height = (maxDepth + 1) * LEVEL_H + 60
+  const height = maxDepth * LEVEL_H + 60
   return { positions, width, height }
 }
 
@@ -435,7 +436,7 @@ function PointCloud({ points, frame }) {
   }
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className='w-full h-auto max-h-[420px]'>
-      <rect x={0} y={0} width={W} height={H} fill='#0b0b0f' rx={8} />
+      <rect x={0} y={0} width={W} height={H} fill='rgb(var(--ink-1-c) / 0.05)' rx={14} />
       {/* strip band */}
       {frame?.kind === 'strip' && (
         <rect
@@ -443,8 +444,8 @@ function PointCloud({ points, frame }) {
           y={0}
           width={sx(frame.midX + frame.delta) - sx(frame.midX - frame.delta)}
           height={H}
-          fill='#fbbf2411'
-          stroke='#fbbf24'
+          fill='rgb(var(--accent-c) / 0.08)'
+          stroke='var(--accent)'
           strokeDasharray='3 3'
         />
       )}
@@ -453,7 +454,7 @@ function PointCloud({ points, frame }) {
         <line
           x1={sx(frame.soFar.a.x)} y1={sy(frame.soFar.a.y)}
           x2={sx(frame.soFar.b.x)} y2={sy(frame.soFar.b.y)}
-          stroke='#34d399' strokeWidth={2}
+          stroke='var(--cat-game)' strokeWidth={2}
         />
       )}
       {/* current check */}
@@ -461,15 +462,15 @@ function PointCloud({ points, frame }) {
         <line
           x1={sx(frame.a.x)} y1={sy(frame.a.y)}
           x2={sx(frame.b.x)} y2={sy(frame.b.y)}
-          stroke='#fb7185' strokeWidth={1.5} strokeDasharray='4 3'
+          stroke='var(--rose)' strokeWidth={1.5} strokeDasharray='4 3'
         />
       )}
       {points.map(p => (
         <circle
           key={p.id}
           cx={sx(p.x)} cy={sy(p.y)}
-          r={activeIds.has(p.id) ? 5 : 3}
-          fill={activeIds.has(p.id) ? '#fbbf24' : '#94a3b8'}
+          r={activeIds.has(p.id) ? 6 : 4}
+          fill={activeIds.has(p.id) ? 'var(--accent)' : 'var(--cell-line)'}
         />
       ))}
     </svg>
@@ -487,7 +488,7 @@ function RecursionTree({ treeNodes, layout, frame }) {
       {treeNodes.map(n => {
         if (n.parent === -1) return null
         const a = positions[n.parent], b = positions[n.id]
-        return <line key={`e-${n.id}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke='#334155' strokeWidth={1.5} />
+        return <line key={`e-${n.id}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke='var(--edge)' strokeWidth={1.5} />
       })}
       {treeNodes.map(n => {
         const p = positions[n.id]
@@ -496,12 +497,12 @@ function RecursionTree({ treeNodes, layout, frame }) {
         return (
           <g key={n.id}>
             <circle
-              cx={p.x} cy={p.y} r={14}
-              fill={isActive ? '#fbbf24' : isLeaf ? '#0f766e' : '#1f2937'}
-              stroke={isActive ? '#fef3c7' : isLeaf ? '#34d399' : '#64748b'}
+              cx={p.x} cy={p.y} r={16}
+              fill={isActive ? 'var(--accent)' : isLeaf ? 'var(--good)' : 'var(--cell)'}
+              stroke={isActive ? 'var(--cell-ink)' : isLeaf ? 'var(--cat-game)' : 'var(--cell-line)'}
               strokeWidth={2}
             />
-            <text x={p.x} y={p.y + 3} textAnchor='middle' fontSize={9} fontFamily='ui-monospace, monospace' fill={isActive ? '#000' : '#e5e7eb'}>
+            <text x={p.x} y={p.y + 4} textAnchor='middle' fontSize={12} fontFamily='var(--font-mono)' fill={isActive ? 'rgb(var(--accent-ink-c, 20 16 8))' : 'var(--cell-ink)'}>
               {n.hi - n.lo}
             </text>
           </g>
@@ -518,8 +519,8 @@ export default function DivideConquer() {
   const { result, frames, treeNodes } = useMemo(() => closestPairFrames(points), [points])
   const layout = useMemo(() => layoutTree(treeNodes), [treeNodes])
   const [frameIdx, setFrameIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setFrameIdx,
   })
   // Reset when inputs change
@@ -529,7 +530,41 @@ export default function DivideConquer() {
   const activeLines = activeLinesFor(frame?.kind)
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+            <div>
+              <p className='mb-3 font-semibold'>How the work is split</p>
+              <RecursionTree treeNodes={treeNodes} layout={layout} frame={frame} />
+            </div>
+            <div>
+              <p className='mb-3 font-semibold'>The points</p>
+              <PointCloud points={points} frame={frame} />
+            </div>
+          </div>
+          <Now>{frame?.msg}</Now>
+          <Facts>
+            <Fact label='Closest pair so far' tone='emerald'>{frame?.soFar ? frame.soFar.d.toFixed(3) : '–'}</Fact>
+            <Fact label='Closest of all'>{result.d.toFixed(3)}</Fact>
+          </Facts>
+          <Legend>
+            <Chip tone='amber'>divide</Chip>
+            <Chip tone='emerald'>base case</Chip>
+            <Chip tone='fuchsia'>combine</Chip>
+            <Chip tone='rose'>strip check</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Points'>
+            <IntInput min={4} max={80} value={n} onChange={setN} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           <b>Divide & Conquer</b> attacks a big problem by chopping it into
           smaller versions of itself, solving each recursively, then merging
@@ -545,7 +580,7 @@ export default function DivideConquer() {
           Theorem.
         </p>
         <p>
-          The concrete example below is <b>closest pair of points</b> — a
+          The example above is <b>closest pair of points</b> — a
           brute check is <TeX tex='O(n^2)' />, but Shamos & Hoey's D&C
           strategy is <TeX tex='O(n\log n)' />. Sort by x, split at the
           median, recurse on each half, then combine by only checking a
@@ -555,45 +590,6 @@ export default function DivideConquer() {
           the way up removes the extra log.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div>
-              <div className='text-xs text-ink-1/50 mb-2'>Recursion tree (label = subarray size)</div>
-              <RecursionTree treeNodes={treeNodes} layout={layout} frame={frame} />
-            </div>
-            <div>
-              <div className='text-xs text-ink-1/50 mb-2'>Point cloud (green = closest pair so far)</div>
-              <PointCloud points={points} frame={frame} />
-            </div>
-          </div>
-          <div className='mt-3 text-xs text-ink-1/60 font-mono'>
-            step {i + 1}/{frames.length} · {frame?.msg || '—'} · closest so far
-            {' '}<span className={TONE.emerald}>
-              {frame?.soFar ? frame.soFar.d.toFixed(3) : '—'}
-            </span>
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Point count' helper='More points = deeper recursion tree.'>
-            <IntInput min={4} max={80} value={n} onChange={setN} />
-          </Field>
-          <Field label='Seed' helper='Same seed = same random cloud.'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='flex flex-wrap gap-1.5 pt-2 border-t border-line'>
-            <Chip tone='amber'>divide</Chip>
-            <Chip tone='emerald'>base case</Chip>
-            <Chip tone='fuchsia'>combine</Chip>
-            <Chip tone='rose'>strip check</Chip>
-          </div>
-          <div className='pt-2 text-xs text-ink-1/70 font-mono'>
-            answer d = <span className={TONE.emerald}>{result.d.toFixed(3)}</span>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode title='Closest pair — divide & conquer' code={CODE} samples={DC_SAMPLES} activeLines={activeLines} />
 
@@ -616,6 +612,7 @@ export default function DivideConquer() {
           call is independent, so map-reduce / Rust's Rayon / OpenMP just
           fan the calls out to threads.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

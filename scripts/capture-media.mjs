@@ -10,6 +10,7 @@
 //   TOPICS=1 node scripts/capture-media.mjs        the 30 topics of /algorithms
 //   BASE=http://localhost:3000 node scripts/...    a server that already runs
 //   FFMPEG=<path> node scripts/...                 when it is not on PATH
+//   OUT=<folder> node scripts/...                  somewhere else, to try it out
 //
 // Games are left out unless asked for: their pictures in public/media were
 // taken in the middle of real play, and this script only starts a game and taps
@@ -54,7 +55,7 @@ import { PAGE_SHOTS, TOPIC_SHOTS, frameDrawing, hands, mock } from './media-shot
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
-const OUT = path.join(ROOT, 'public', 'media')
+const OUT = process.env.OUT || path.join(ROOT, 'public', 'media')
 const TMP = path.join(os.tmpdir(), 'sid-capture')
 const PORT = Number(process.env.PREVIEW_PORT || 4173)
 const BASE = process.env.BASE || `http://localhost:${PORT}`
@@ -211,7 +212,10 @@ async function stageTopic(page, shot) {
   await page.locator('section[aria-label="Interactive visualiser"]').first().waitFor()
   await page.evaluate(() => document.fonts.ready)
   await sleep(1200)
-  await shot.prep?.(hands(page))
+  // Drawings start by themselves: back to the first step, so both themes match.
+  const s = hands(page)
+  await s.press('Reset').catch(() => {}) // the race has no such button
+  await shot.prep?.(s)
   await sleep(600)
   const { w, h, k } = await page.evaluate(frameDrawing, { ...shot, prep: undefined })
   await sleep(500)

@@ -20,7 +20,7 @@
 //   Users can still Step + Scrub manually.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Tooltip } from 'antd'
+import { CaretRightFilled, ReloadOutlined, WarningFilled } from '@ant-design/icons'
 import { Button } from '../../ui'
 import VariablesPanel from './VariablesPanel'
 import TransportBar from './TransportBar'
@@ -49,9 +49,15 @@ const IDENT_RE = /([A-Za-z_][A-Za-z0-9_]*)/g
 
 function CodePane({ code, activeLine, locals, onHoverVar, onLeaveVar }) {
   const lines = useMemo(() => code.replace(/\t/g, '  ').split('\n'), [code])
+  const box = useRef(null)
+  // Keep the running line in the middle of the pane; the page itself stays put.
+  useEffect(() => {
+    const pane = box.current, row = pane?.querySelector('[data-running]')
+    if (row) pane.scrollTop = row.offsetTop - pane.offsetTop - pane.clientHeight / 2
+  }, [activeLine])
   return (
-    <div data-theme="dark" className="bg-[#08080b]/80 border border-line rounded-lg overflow-hidden">
-      <pre className="text-[12.5px] leading-6 font-mono overflow-x-auto py-3 text-ink-1">
+    <div data-theme="dark" className="overflow-hidden rounded-2xl bg-bg">
+      <pre ref={box} data-lenis-prevent tabIndex={0} className="max-h-[480px] overflow-auto py-4 font-mono text-sm leading-6 text-ink-1">
         {lines.map((raw, i) => {
           const lineNo = i + 1
           const isActive = activeLine === lineNo
@@ -71,14 +77,11 @@ function CodePane({ code, activeLine, locals, onHoverVar, onLeaveVar }) {
           return (
             <div
               key={i}
-              className={`flex items-start gap-3 px-4 border-l-2 transition-colors ${
-                isActive
-                  ? 'bg-amber-500/15 border-amber-400'
-                  : 'border-transparent hover:bg-ink-1/[0.015]'
-              }`}
+              data-running={isActive || undefined}
+              className={`flex w-max min-w-full items-start gap-4 px-4 transition-colors ${isActive ? 'bg-accent/20' : ''}`}
             >
               <span className={`select-none w-7 text-right shrink-0 ${
-                isActive ? 'text-accent font-bold' : 'text-ink-3'
+                isActive ? 'text-accent font-medium' : 'text-ink-3'
               }`}>{lineNo}</span>
               <span className="flex-1 whitespace-pre">
                 {parts.map((p, j) => {
@@ -237,67 +240,37 @@ export default function Analyze({ code, lang, topicSlug }) {
   // Not-supported branch first (C, C++, Java, Rust, pseudo).
   if (!supported) {
     return (
-      <div className="p-6 bg-ink-1/[0.03] border border-line rounded-lg">
-        <div className="max-w-lg mx-auto text-center space-y-2">
-          <p className="text-sm font-bold text-accent uppercase tracking-widest">
-            Step-through coming soon
-          </p>
-          <p className="text-sm text-ink-2 leading-relaxed">
-            Line-by-line variable capture for <span className="font-mono text-ink-1">{lang}</span> needs
-            a debugger backend (GDB / JDB / rustc-lldb) that we're still wiring up.
-          </p>
-          <p className="text-sm text-ink-2 leading-relaxed">
-            For now, switch to the <span className="font-bold text-accent">Python</span> tab — it
-            runs entirely in your browser via WASM, no server round-trip.
-          </p>
-        </div>
-      </div>
+      <p className="py-10 text-center text-body text-ink-2">Only Python and JavaScript can be stepped through. Pick the Python tab.</p>
     )
   }
 
   // Idle: user hasn't clicked Trace yet.
   if (status === 'idle') {
     return (
-      <div className="p-6 bg-ink-1/[0.03] border border-line rounded-lg">
-        <div className="max-w-2xl mx-auto space-y-4">
-          <div className="text-center space-y-2">
-            <p className="text-sm font-bold text-accent uppercase tracking-widest">
-              Analyze — step through the code
-            </p>
-            <p className="text-sm text-ink-2 leading-relaxed">
-              Click <span className="font-bold text-ink-1">Trace</span> to run the {normalized === 'python' ? 'Python' : 'JavaScript'} code with a line-by-line tracer. You'll see every executed line, every variable, and be able to hover any identifier in the code to see its current value.
-            </p>
-          </div>
-          <div className="bg-ink-1/[0.03] border border-line rounded-lg p-3 space-y-2">
-            <label htmlFor="analyze-demo-call" className="block text-[10px] font-bold text-ink-2 uppercase tracking-wider">
-              Demo call {normalized === 'python' ? '(Python)' : '(JavaScript)'}
-              <span className="ml-2 font-normal normal-case tracking-normal text-ink-3">— appended to the code before tracing</span>
-            </label>
-            <textarea
-              id="analyze-demo-call"
-              value={demoCall}
-              onChange={e => setDemoCall(e.target.value.slice(0, 2048))}
-              rows={4}
-              spellCheck={false}
-              placeholder={normalized === 'python' ? 'print(my_function(1, 2, 3))' : 'console.log(myFn(1, 2, 3));'}
-              className="w-full text-[12px] font-mono bg-surface-2/60 border border-line rounded-md px-2 py-1.5 text-ink-1 placeholder-ink-3 focus:outline-none focus:border-amber-400/50 resize-y"
-            />
-            <p className="text-[10px] text-ink-3 leading-relaxed">
-              The reference code already ends with a small demo, so you can trace it as it is.
-              Add a call here to step through your own input as well.
-            </p>
-          </div>
-          <div className="text-center space-y-2">
-            <Button variant="primary" size="middle" onClick={runTrace}>
-              ▶ Trace this code
-            </Button>
-            <p className="text-[11px] text-ink-3 leading-relaxed">
-              {normalized === 'python'
-                ? 'Runs in-browser via Pyodide (CPython in WASM). Cold load ~5-10s the first time, instant thereafter.'
-                : 'Runs in-browser via NeilFraser/JS-Interpreter (ES5 only — no arrows / let / async).'
-              }
-            </p>
-          </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:gap-10">
+        <div>
+          <h3 className="text-h3 font-semibold">Watch it run, line by line</h3>
+          <p className="mt-2 text-body text-ink-2">
+            Every line that runs is recorded with all its variables. Play it, drag through it, or point at a name in the code to see its value.
+          </p>
+          <Button variant="primary" className="mt-5 !min-h-[48px]" onClick={runTrace} icon={<CaretRightFilled />}>
+            Trace this code
+          </Button>
+          <p className="mt-3 text-sm text-ink-2">
+            {normalized === 'python' ? 'Python is fetched once, which takes 5 to 10 seconds.' : 'Older JavaScript only: no arrow functions, let or async.'}
+          </p>
+        </div>
+        <div>
+          <label htmlFor="analyze-demo-call" className="mb-1.5 block text-sm font-medium">Your own call, added at the end (optional)</label>
+          <textarea
+            id="analyze-demo-call"
+            value={demoCall}
+            onChange={e => setDemoCall(e.target.value.slice(0, 2048))}
+            rows={5}
+            spellCheck={false}
+            placeholder={normalized === 'python' ? 'print(my_function(1, 2, 3))' : 'console.log(myFn(1, 2, 3));'}
+            className="w-full resize-y rounded-xl border border-line-strong bg-ink-1/[0.03] px-3.5 py-2.5 font-mono text-base text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+          />
         </div>
       </div>
     )
@@ -306,14 +279,12 @@ export default function Analyze({ code, lang, topicSlug }) {
   // Loading Pyodide / interpreter, or actively tracing.
   if (status === 'loading' || status === 'tracing') {
     return (
-      <div className="p-8 bg-ink-1/[0.03] border border-line rounded-lg text-center space-y-3">
+      <div className="grid min-h-[240px] place-content-center justify-items-center gap-3 text-center" role="status">
         {!reducedMotion && (
-          <div className="w-8 h-8 mx-auto rounded-full border-2 border-amber-400/40 border-t-amber-400 animate-spin" />
+          <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-accent/25 border-t-accent" />
         )}
-        <p className="text-sm font-bold text-accent uppercase tracking-widest">
-          {status === 'loading' ? 'Loading runtime' : 'Tracing execution'}
-        </p>
-        <p className="text-sm text-ink-2 max-w-md mx-auto">{statusMsg}</p>
+        <p className="text-h3 font-semibold">{status === 'loading' ? 'Loading runtime' : 'Tracing execution'}</p>
+        <p className="max-w-md text-sm text-ink-2">{statusMsg}</p>
       </div>
     )
   }
@@ -321,55 +292,38 @@ export default function Analyze({ code, lang, topicSlug }) {
   // Error state.
   if (status === 'error') {
     return (
-      <div className="p-6 bg-rose-500/5 border border-rose-400/30 rounded-lg space-y-3">
-        <p className="text-sm font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] uppercase tracking-widest">Trace failed</p>
-        <pre className="text-[12px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] bg-ink-1/[0.03] border border-rose-400/20 rounded px-3 py-2 whitespace-pre-wrap break-words">
+      <div role="alert">
+        <p className="tone-rose text-h3 font-semibold">The trace stopped</p>
+        <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-2xl bg-[color-mix(in_srgb,var(--rose)_10%,transparent)] px-5 py-4 font-mono text-sm text-ink-1">
           {statusMsg || 'Unknown error'}
         </pre>
-        <div>
-          <Button variant="secondary" size="small" onClick={runTrace}>Retry</Button>
-        </div>
+        <Button className="mt-4 !min-h-[44px]" onClick={runTrace}>Try again</Button>
       </div>
     )
   }
 
   // Ready — show the full step-through UI.
   return (
-    <div className="space-y-3">
-      {/* Meta banner */}
-      <div className="flex flex-wrap items-center gap-3 px-3 py-2 bg-ink-1/[0.02] border border-line rounded-lg">
-        <span className="text-[11px] font-mono text-ink-2">
-          <span className="font-bold text-ink-1">{frames.length}</span> frames captured
-        </span>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <p className="text-h3 font-semibold">{frames.length} steps recorded</p>
         {capped && (
-          <Tooltip title="Trace was capped at 5000 steps to prevent runaway execution. This is usually caused by an infinite loop — inspect the frames before the cap to see what happened.">
-            <span className="text-[11px] font-bold text-accent cursor-help">⚠ capped at 5000</span>
-          </Tooltip>
+          <p className="flex items-center gap-2 text-sm text-ink-1"><WarningFilled className="text-accent" /> Stopped at 5000. The code may loop forever.</p>
         )}
-        {output && (
-          <span className="text-[11px] font-mono text-ink-2">
-            stdout: <span className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">{output.length}b</span>
-          </span>
-        )}
-        <div className="ml-auto flex items-center gap-2">
-          <Button variant="ghost" size="small" onClick={runTrace}>Re-trace</Button>
-        </div>
+        <Button className="ml-auto !min-h-[44px]" onClick={runTrace} icon={<ReloadOutlined />}>Trace again</Button>
       </div>
 
-      {/* stdout preview when non-empty */}
       {output && (
-        <div className="bg-ink-1/[0.03] border border-line rounded-lg overflow-hidden">
-          <div className="px-3 py-1.5 bg-ink-1/[0.02] border-b border-line">
-            <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-ink-1">Stdout</span>
-          </div>
-          <pre data-lenis-prevent className="text-[12px] font-mono text-ink-1 px-3 py-2 max-h-24 overflow-auto whitespace-pre-wrap break-words">
+        <div>
+          <p className="mb-1.5 text-sm font-medium">What it printed</p>
+          <pre data-lenis-prevent tabIndex={0} className="max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-ink-1/[0.05] px-5 py-3 font-mono text-sm text-ink-1">
             {output}
           </pre>
         </div>
       )}
 
       {/* Main body: code + variables */}
-      <div className="grid grid-cols-1 lg:grid-cols-[2fr,1fr] gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-4">
         <CodePane
           code={effectiveCode}
           activeLine={activeLine}
@@ -384,7 +338,6 @@ export default function Analyze({ code, lang, topicSlug }) {
           returnValue={current?.return}
           exception={current?.exception}
           step={step}
-          total={frames.length}
         />
       </div>
 

@@ -1,0 +1,101 @@
+/* The /algorithms topic pages: the drawing on its ground, the long texts, and
+   the distance between the sections. */
+
+.topic-body > * + * { margin-top: 72px; }
+.topic-body > .topic-stage + .topic-stage { margin-top: 20px; }
+
+/* The ground the drawings stand on. */
+.topic-viz {
+  background: radial-gradient(rgb(var(--ink-1-c) / 0.09) 1px, transparent 1.5px) 0 0 / 22px 22px;
+}
+.topic-stage > :first-child { border-radius: 24px 24px 0 0; }
+.topic-stage > :only-child { border-radius: 24px; }
+@media (min-width: 1280px) { .topic-stage > :first-child:not(:only-child) { border-radius: 24px 0 0 24px; } }
+
+.topic-prose > * { break-inside: avoid; }
+.topic-prose > p:has(+ :is(ol, ul)) { break-after: avoid; }
+.topic-prose > * + * { margin-top: 1em; }
+.topic-prose :is(b, strong) { font-weight: 600; color: rgb(var(--ink-1-c)); }
+.topic-prose code {
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+  background: rgb(var(--ink-1-c) / 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: rgb(var(--ink-1-c));
+}
+.topic-prose ul { list-style: disc; padding-left: 1.2em; }
+.topic-prose ol { list-style: decimal; padding-left: 1.4em; }
+.topic-prose li + li { margin-top: 0.45em; }
+.topic-prose li::marker { color: var(--accent); }
+.topic-prose :is(h3, h4) { font-size: 1.125rem; font-weight: 600; color: rgb(var(--ink-1-c)); }
+
+/* An input and its button share a line; two inputs get the button below them. */
+.topic-field { display: flex; flex-wrap: wrap; gap: 8px; }
+.topic-field > * { flex: 1 1 100%; min-width: 0; }
+.topic-field > .topic-input:has(+ .ant-btn) { flex: 1 1 120px; }
+.topic-field > .topic-input + .ant-btn { flex: 0 0 104px; }
+.topic-controls .ant-btn { min-height: 44px; font-size: 15px; }
+.topic-controls :is(.ant-input-number) { min-height: 44px; border-radius: 12px; }
+.topic-controls .ant-input-number-input { height: 42px; font-family: var(--font-mono); font-size: 16px; }
+
+/* Controls below a full-width drawing stand in columns. */
+.topic-wide > aside { border-left: 0; border-top: 1px solid var(--line); }
+@media (min-width: 768px) {
+  .topic-wide .topic-controls { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 40px; align-items: end; }
+  .topic-wide .topic-controls > * { margin: 0; }
+  .topic-even > * + * { border-left: 1px solid var(--line); }
+}
+.topic-wide > :first-child:not(:only-child) { border-radius: 24px 24px 0 0 !important; }
+.topic-even > * { border-radius: 24px; }
+
+/* The pieces the drawings are made of. One set for both themes; the pages name
+   a state (hot, good, bad …), never a colour of their own. */
+.topic-stage {
+  --cell: color-mix(in srgb, rgb(var(--surface-1-c)) 86%, rgb(var(--ink-1-c)));
+  --cell-line: rgb(var(--ink-1-c) / 0.42);
+  --cell-ink: rgb(var(--ink-1-c));
+  --edge: rgb(var(--ink-1-c) / 0.3);
+  --hot: color-mix(in srgb, var(--accent) 34%, rgb(var(--surface-1-c)));
+  --good: color-mix(in srgb, var(--cat-game) 34%, rgb(var(--surface-1-c)));
+  --bad: color-mix(in srgb, var(--rose) 36%, rgb(var(--surface-1-c)));
+  --cool: color-mix(in srgb, var(--cat-eng) 34%, rgb(var(--surface-1-c)));
+  --mark: color-mix(in srgb, var(--cat-sim) 38%, rgb(var(--surface-1-c)));
+}
+.cell {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--cell);
+  color: var(--cell-ink);
+  font-family: var(--font-mono);
+  transition: background-color 180ms, box-shadow 180ms;
+}
+.cell-hot { background: var(--hot); box-shadow: inset 0 0 0 2px var(--accent); }
+.cell-good { background: var(--good); box-shadow: inset 0 0 0 1.5px var(--cat-game); }
+.cell-bad { background: var(--bad); box-shadow: inset 0 0 0 2px var(--rose); }
+.cell-cool { background: var(--cool); box-shadow: inset 0 0 0 1.5px var(--cat-eng); }
+.cell-mark { background: var(--mark); box-shadow: inset 0 0 0 1.5px var(--cat-sim); }
+.cell-off { background: rgb(var(--ink-1-c) / 0.05); color: rgb(var(--ink-3-c)); }
+
+/* Tables of cells. */
+.cell-table { margin-inline: auto; border-collapse: separate; border-spacing: 4px; font-family: var(--font-mono); font-size: 0.9375rem; }
+.cell-table th { min-width: 34px; font-weight: 500; color: rgb(var(--ink-2-c)); }
+.cell-table td { min-width: 34px; height: 34px; padding: 0 6px; text-align: center; display: table-cell; }
+@media (min-width: 640px) {
+  .cell-table { font-size: 1rem; }
+  .cell-table :is(th, td) { min-width: 42px; }
+  .cell-table td { height: 40px; }
+}
+
+/* Further reading below the main text: heading on the left, text on the right. */
+.topic-extra { padding-top: 28px; border-top: 1px solid var(--line); font-size: 1rem; line-height: 1.65; color: rgb(var(--ink-2-c)); }
+.topic-body > .topic-extra + .topic-extra { margin-top: 40px; }
+.topic-extra > h2 { font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; color: rgb(var(--ink-1-c)); }
+@media (min-width: 1024px) {
+  .topic-extra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 48px; align-content: start; }
+  .topic-extra > h2 { grid-row: 1 / span 12; }
+  .topic-extra > :not(h2) { grid-column: 2; }
+  .topic-extra > h2 + * { margin-top: 0; }
+}
+[data-theme='light'] .topic-stage { --cell: color-mix(in srgb, rgb(var(--surface-1-c)) 92%, rgb(var(--ink-1-c))); }

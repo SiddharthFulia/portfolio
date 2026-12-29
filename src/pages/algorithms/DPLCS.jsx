@@ -8,10 +8,10 @@
 // Backtrack from dp[m][n] to reconstruct the LCS string.
 
 import { useEffect, useMemo, useState } from 'react'
-import { Input } from 'antd'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, TextInput, Now, Facts, Fact, Legend, Chip, MultiLangCode,
+  ComplexityTable, RealWorldCard, lineMap,
 } from '../../components/algorithms'
 
 function buildFrames(A, B) {
@@ -250,37 +250,34 @@ const activeLinesFor = lineMap(CODE, {
 })
 
 function DPGrid({ A, B, dp, cur }) {
-  const cellW = 28, cellH = 24
   const backHit = new Set()
   if (cur?.chosen) cur.chosen.forEach(c => backHit.add(`${c.i}-${c.j}`))
   return (
-    <div className='overflow-auto rounded-lg border border-line bg-surface-2/60 p-2'>
-      <table className='text-[10px] sm:text-xs font-mono border-collapse'>
+    <div className='overflow-x-auto pb-1' tabIndex={0} role='region' aria-label='Longest match for each pair of beginnings'>
+      <table className='cell-table'>
         <thead>
           <tr>
-            <th className='px-1.5 py-1' />
-            <th className='px-1.5 py-1 text-ink-1/60'>ε</th>
+            <th /><th aria-label='nothing yet' />
             {B.split('').map((c, j) => (
-              <th key={j} className='px-1.5 py-1 text-ink-1/70 text-center' style={{ minWidth: cellW }}>{c}</th>
+              <th key={j} className='!text-ink-1'>{c}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {dp.map((row, i) => (
             <tr key={i}>
-              <td className='px-1.5 py-1 text-ink-1/70'>{i === 0 ? 'ε' : A[i - 1]}</td>
+              <th className='!text-ink-1'>{i === 0 ? '' : A[i - 1]}</th>
               {row.map((v, j) => {
                 const isCur = cur?.i === i && cur?.j === j
                 const isBack = backHit.has(`${i}-${j}`)
-                let cls = 'bg-ink-1/[0.04] text-ink-1/85 border border-ink-1/[0.06]'
-                if (isBack) cls = 'bg-amber-400/25 text-ink-1 border border-amber-300/60'
-                if (isCur && cur?.phase === 'fill') cls = cur.match ? 'bg-emerald-400/40 text-ink-1 border-2 border-emerald-300' : 'bg-cyan-400/30 text-ink-1 border-2 border-cyan-300'
-                if (isCur && cur?.phase === 'back') cls = 'bg-rose-400/40 text-ink-1 border-2 border-rose-300'
+                let cls = ''
+                if (isBack) cls = 'cell-hot'
+                if (isCur && cur?.phase === 'fill') cls = cur.match ? 'cell-good' : 'cell-cool'
+                if (isCur && cur?.phase === 'back') cls = 'cell-bad'
                 return (
                   <td
                     key={j}
-                    className={`px-1.5 py-1 text-center ${cls}`}
-                    style={{ minWidth: cellW, height: cellH }}
+                    className={`cell ${cls}`}
                   >
                     {v}
                   </td>
@@ -299,15 +296,39 @@ export default function DPLCS() {
   const [B, setB] = useState('GAC')
   const { frames, lcs, length } = useMemo(() => buildFrames(A, B), [A, B])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [A, B])
   const f = frames[idx] || frames[0]
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <DPGrid A={A} B={B} dp={f.dp} cur={f} />
+          <Now>{f.msg}</Now>
+          <Facts><Fact label='In common' tone='emerald'>{lcs || 'nothing'}</Fact><Fact label='Length'>{length}</Fact></Facts>
+          <Legend>
+            <Chip tone='emerald'>letters match</Chip>
+            <Chip tone='cyan'>better neighbour</Chip>
+            <Chip tone='rose'>way back</Chip>
+            <Chip tone='amber'>chosen path</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='First word'>
+            <TextInput value={A} onChange={v => setA(v.toUpperCase().slice(0, 10))} />
+          </Field>
+          <Field label='Second word'>
+            <TextInput value={B} onChange={v => setB(v.toUpperCase().slice(0, 10))} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A subsequence of a string keeps some characters in order but
           drops others. The <b>Longest Common Subsequence</b> of two
@@ -330,33 +351,6 @@ export default function DPLCS() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <DPGrid A={A} B={B} dp={f.dp} cur={f} />
-          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
-            step {i + 1}/{frames.length} · {f.msg}
-          </div>
-          <div className={`mt-1 text-xs ${TONE.emerald} font-mono`}>
-            LCS length = {length} · LCS = "{lcs}"
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='String A' helper='Up to 10 chars for a readable grid.'>
-            <Input value={A} onChange={e => setA(e.target.value.toUpperCase().slice(0, 10))} />
-          </Field>
-          <Field label='String B'>
-            <Input value={B} onChange={e => setB(e.target.value.toUpperCase().slice(0, 10))} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='emerald'>match (diag)</Chip>
-            <Chip tone='cyan'>max (up/left)</Chip>
-            <Chip tone='rose'>backtrack</Chip>
-            <Chip tone='amber'>chosen path</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='Longest Common Subsequence' code={CODE} samples={LCS_SAMPLES} activeLines={activeLinesFor(f?.kind ? `${f.phase}-${f.kind}` : f?.phase)} />
 
       <ComplexityTable rows={[
@@ -366,21 +360,21 @@ export default function DPLCS() {
         { op: 'Bit-parallel Myers',     best: 'O(mn/w)',       avg: 'O(mn/w)',      worst: 'O(mn/w)',      space: 'O(m)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Space optimisations</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Space optimisations</h2>
+        <p>
           The full grid is <TeX tex='O(mn)' /> memory, but if you only
           need the LCS <i>length</i> (not the string itself) you can get
           away with <TeX tex='O(\min(m,n))' /> by rolling two rows.
         </p>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+        <p>
           <b>Hirschberg's algorithm</b> keeps the string reconstruction
           alive in linear space via a clever divide-and-conquer:
           compute LCS length from both ends, meet in the middle, recurse
           on the two halves. Same <TeX tex='O(mn)' /> time,{' '}
           <TeX tex='O(\min(m,n))' /> space.
         </p>
-        <p className='text-sm text-ink-2 leading-relaxed'>
+        <p>
           <b>Bit-parallel Myers</b> packs each row into 64-bit words and
           uses SIMD-friendly bit operations to get{' '}
           <TeX tex='O(mn / w)' /> where <TeX tex='w' /> is the machine
@@ -388,9 +382,9 @@ export default function DPLCS() {
         </p>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Related DP recurrences</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section className='topic-extra topic-prose'>
+        <h2>Related DP recurrences</h2>
+        <ul>
           <li>
             <b>Edit distance (Levenshtein)</b> — same grid shape;{' '}
             <TeX tex='dp[i][j] = \min(dp[i-1][j] + 1,\ dp[i][j-1] + 1,\ dp[i-1][j-1] + \text{cost})' />.
@@ -422,6 +416,7 @@ export default function DPLCS() {
           phone: autocorrect looks for smallest-edit fixes (a related
           DP over Levenshtein distance).
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

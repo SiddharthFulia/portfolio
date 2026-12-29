@@ -1,4 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import { still } from '../redesign/motion'
+import { Act, Choice, Deck, Dial, Facts, Legend } from './kit'
 
 const ALGOS = ['Bubble', 'Selection', 'Insertion', 'Quick', 'Merge']
 const N = 70
@@ -9,12 +11,22 @@ const genBars = () =>
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 const COMPLEXITY = {
-  Bubble:    { time: 'O(n²)',      space: 'O(1)',       note: 'Stable · Simple' },
-  Selection: { time: 'O(n²)',      space: 'O(1)',       note: 'Unstable · Simple' },
-  Insertion: { time: 'O(n²)',      space: 'O(1)',       note: 'Stable · Good for small n' },
-  Quick:     { time: 'O(n log n)', space: 'O(log n)',   note: 'Unstable · Fast in practice' },
-  Merge:     { time: 'O(n log n)', space: 'O(n)',       note: 'Stable · Divide & conquer' },
+  Bubble:    { time: 'n²',      space: '1',     note: 'Neighbours swap until nothing is out of place. Easy to read, slow to run.' },
+  Selection: { time: 'n²',      space: '1',     note: 'It looks for the smallest bar left and puts it in front. Very few swaps.' },
+  Insertion: { time: 'n²',      space: '1',     note: 'Each bar slides back to its place, as you would sort cards in your hand.' },
+  Quick:     { time: 'n log n', space: 'log n', note: 'It splits the bars around one of them, then sorts both sides the same way.' },
+  Merge:     { time: 'n log n', space: 'n',     note: 'It sorts small groups and zips them together. Equal bars keep their order.' },
 }
+
+// Bars wait in a dim version of their colour and light up once they are in place.
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
+const STOPS = [[251, 191, 36], [244, 63, 94], [217, 70, 239]]
+const barColor = (val, lit) => {
+  const t = (val / 100) * 2, k = Math.min(1, Math.floor(t))
+  const c = mix(STOPS[k], STOPS[k + 1], t - k)
+  return `rgb(${(lit ? c : mix([34, 34, 48], c, 0.42)).join(' ')})`
+}
+const COMPARING = '#ffffff', PIVOT = '#22d3ee'
 
 const SortingVisualizer = () => {
   const [bars, setBars] = useState(genBars)
@@ -23,6 +35,9 @@ const SortingVisualizer = () => {
   const [speed, setSpeed] = useState(60)
   const [stats, setStats] = useState({ comparisons: 0, swaps: 0 })
   const stopRef = useRef(false)
+
+  const speedRef = useRef(speed)
+  speedRef.current = speed
 
   useEffect(() => () => { stopRef.current = true }, [])
 
@@ -38,7 +53,7 @@ const SortingVisualizer = () => {
     setRunning(true)
     const arr = bars.map(b => ({ ...b, state: 'idle' }))
     let comps = 0, swps = 0
-    const delay = () => sleep(Math.max(2, 110 - speed))
+    const delay = () => sleep(Math.max(2, 110 - speedRef.current))
     const upd = () => setBars([...arr])
     const swap = (i, j) => { ;[arr[i], arr[j]] = [arr[j], arr[i]]; swps++; setStats(s => ({ ...s, swaps: swps })) }
     const cmp = () => { comps++; setStats(s => ({ ...s, comparisons: comps })) }
@@ -109,60 +124,49 @@ const SortingVisualizer = () => {
 
     arr.forEach(b => (b.state = stopRef.current ? 'idle' : 'sorted')); upd()
     setRunning(false)
-  }, [bars, algo, speed])
+  }, [bars, algo])
 
-  const color = s => ({ idle: '#1d4ed8', comparing: '#fbbf24', sorted: '#10b981', pivot: '#f43f5e' }[s] ?? '#1d4ed8')
+  // It sorts by itself once as you arrive.
+  const runRef = useRef(run)
+  runRef.current = run
+  useEffect(() => {
+    if (still()) return undefined
+    const id = setTimeout(() => runRef.current(), 700)
+    return () => clearTimeout(id)
+  }, [])
+
   const cx = COMPLEXITY[algo]
+  const toggle = () => {
+    if (running) stopRef.current = true
+    else run()
+  }
 
   return (
-    <div className='bg-surface-1 rounded-xl p-6'>
-      <div className='flex flex-wrap gap-2 mb-5 items-center'>
-        {ALGOS.map(a => (
-          <button key={a} onClick={() => { if (!running) { setAlgo(a); reset() } }}
-            disabled={running && algo !== a}
-            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-[background-color,color]
-              ${algo === a ? 'bg-cyan-500 text-black' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
-            {a} Sort
-          </button>
-        ))}
-        <div className='ml-auto flex items-center gap-2 text-xs text-ink-2'>
-          Speed <input type='range' min={5} max={100} value={speed} onChange={e => setSpeed(+e.target.value)}
-            disabled={running} className='w-20 accent-cyan-500' />
+    <Deck
+      side={
+        <>
+          <Choice label='Method' options={ALGOS} value={algo} onChange={(a) => { if (!running) { setAlgo(a); reset() } }} cell={92} />
+          <p className='min-h-[72px] text-[15px] leading-relaxed text-ink-2'>{cx.note}</p>
+          <Dial label='Speed' say={`${speed}%`} min={5} max={100} value={speed} onChange={setSpeed} />
+          <div className='grid grid-cols-2 gap-3'>
+            <Act variant='primary' onClick={toggle}>{running ? 'Stop' : 'Sort'}</Act>
+            <Act onClick={reset} disabled={running}>Shuffle</Act>
+          </div>
+          <Facts items={[['Comparisons', stats.comparisons.toLocaleString()], ['Swaps', stats.swaps.toLocaleString()]]} />
+          <Facts items={[['Steps for n bars', cx.time], ['Extra memory', cx.space]]} />
+        </>
+      }
+    >
+      <div className='flex h-full flex-col gap-5'>
+        <div className='lab-shot flex min-h-[300px] flex-1 items-end gap-[2px] overflow-hidden rounded-2xl bg-bg px-3 pt-6 sm:px-5 lg:min-h-[460px]'>
+          {bars.map((b, i) => (
+            <div key={i} className='min-w-0 flex-1 rounded-t-[3px]'
+              style={{ height: `${b.val}%`, background: b.state === 'comparing' ? COMPARING : b.state === 'pivot' ? PIVOT : barColor(b.val, b.state === 'sorted') }} />
+          ))}
         </div>
-        <button onClick={reset} disabled={running}
-          className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
-          Shuffle
-        </button>
-        <button onClick={running ? () => { stopRef.current = true } : run}
-          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-[background-color,color]
-            ${running ? 'bg-red-500 text-ink-1 hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
-          {running ? '■ Stop' : '▶ Sort'}
-        </button>
+        <Legend items={[[barColor(50, false), 'Waiting'], [COMPARING, 'Being compared'], [PIVOT, 'Pivot'], [barColor(50, true), 'In place']]} />
       </div>
-
-      <div className='flex items-end gap-px rounded-lg overflow-hidden' style={{ height: '260px' }}>
-        {bars.map((b, i) => (
-          <div key={i} className='flex-1 rounded-t-sm'
-            style={{ height: `${b.val}%`, backgroundColor: color(b.state), transition: 'height 0.04s' }} />
-        ))}
-      </div>
-
-      <div className='flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-ink-2 items-center'>
-        <span>Comparisons: <strong className='text-cyan-400'>{stats.comparisons.toLocaleString()}</strong></span>
-        <span>Swaps: <strong className='text-yellow-400'>{stats.swaps.toLocaleString()}</strong></span>
-        <span className='ml-auto text-xs text-ink-3'>
-          Time: <span className='text-ink-1'>{cx.time}</span> · Space: <span className='text-ink-1'>{cx.space}</span> · {cx.note}
-        </span>
-      </div>
-
-      <div className='flex flex-wrap gap-x-5 gap-y-1 mt-3 text-xs text-ink-3'>
-        {[['#1d4ed8', 'Unsorted'], ['#fbbf24', 'Comparing'], ['#10b981', 'Sorted'], ['#f43f5e', 'Pivot']].map(([c, l]) => (
-          <span key={l} className='flex items-center gap-1.5'>
-            <span className='w-3 h-3 rounded-sm inline-block' style={{ background: c }} />{l}
-          </span>
-        ))}
-      </div>
-    </div>
+    </Deck>
   )
 }
 

@@ -10,10 +10,10 @@
 // still relaxable, we've found a negative cycle.
 
 import { useEffect, useMemo, useState } from 'react'
-import { Switch } from 'antd'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, linkEngines, Field, Toggle, Now, Lane, MultiLangCode, ComplexityTable,
+  RealWorldCard, IntInput, SeedInput, TONE, fitBox,
 } from '../../components/algorithms'
 import { CODE as SP_CODE, DIJKSTRA_SAMPLES, BELLMAN_SAMPLES } from './code/DijkstraBellman'
 
@@ -132,21 +132,33 @@ function bellmanFordFrames(n, edges, start) {
   return { frames, dist, negCycle }
 }
 
-const showDist = (dist) => dist.map(d => (d >= INF ? '∞' : d)).join(', ')
+// The shortest way known so far, node by node.
+function Distances({ dist }) {
+  return (
+    <ul className='mt-4 flex flex-wrap gap-1' aria-label='Distance from the start'>
+      {dist.map((d, i) => (
+        <li key={i} className='min-w-[42px] flex-1 rounded-lg bg-ink-1/[0.05] py-1.5 text-center'>
+          <span className='block text-sm text-ink-2'>{i}</span>
+          <span className={`block font-mono text-base font-medium ${d >= INF ? 'text-ink-3' : TONE.emerald}`}>{d >= INF ? '∞' : d}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
   const isVisited = (id) => frame?.visited?.has(id)
-  const toneColor = tone === 'amber' ? '#fbbf24' : '#22d3ee'
-  const rimColor = tone === 'amber' ? '#f59e0b' : '#0891b2'
+  const toneColor = tone === 'amber' ? 'var(--accent)' : 'var(--cat-eng)'
+  const rimColor = tone === 'amber' ? 'var(--accent)' : 'var(--cat-eng)'
   return (
-    <svg viewBox='0 0 400 320' className='w-full h-auto max-h-[320px]'>
+    <svg viewBox={fitBox(nodes)} className='h-auto max-h-[380px] w-full'>
       {/* edges */}
       {edges.map((e, i) => {
         const a = nodes[e.from], b = nodes[e.to]
         const dx = b.x - a.x, dy = b.y - a.y
         const len = Math.hypot(dx, dy) || 1
         const nx = dx / len, ny = dy / len
-        const t = 18
+        const t = 23
         const x2 = b.x - nx * t, y2 = b.y - ny * t
         const isInTree = frame?.parent?.[e.to] === e.from
         const isCur = frame?.u === e.from && frame?.v === e.to
@@ -159,7 +171,7 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
           <g key={i}>
             <line
               x1={a.x} y1={a.y} x2={x2} y2={y2}
-              stroke={isCur ? '#fb7185' : isInTree ? toneColor : negFlag ? '#f97316' : '#334155'}
+              stroke={isCur ? 'var(--rose)' : isInTree ? toneColor : negFlag ? 'var(--rose)' : 'var(--edge)'}
               strokeWidth={isCur ? 2.4 : isInTree ? 2 : 1}
               opacity={isCur ? 1 : 0.9}
               markerEnd='url(#arrow)'
@@ -167,14 +179,14 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
             <rect
               x={lx - 10}
               y={ly - 8}
-              width={20} height={14} rx={3}
-              fill='#0f172a' stroke={negFlag ? '#f97316' : '#475569'}
+              width={20} height={16} rx={6}
+              fill='rgb(var(--surface-1-c))'
             />
             <text
               x={lx}
-              y={ly + 3}
-              textAnchor='middle' fontSize={9} fontFamily='ui-monospace, monospace'
-              fill={negFlag ? '#fdba74' : '#e5e7eb'}
+              y={ly + 4}
+              textAnchor='middle' fontSize={11} fontFamily='var(--font-mono)'
+              fill={negFlag ? 'var(--rose)' : 'var(--cell-ink)'}
             >
               {e.w}
             </text>
@@ -183,7 +195,7 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
       })}
       <defs>
         <marker id='arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'>
-          <path d='M 0 0 L 10 5 L 0 10 z' fill='#94a3b8' />
+          <path d='M 0 0 L 10 5 L 0 10 z' fill='var(--cell-line)' />
         </marker>
       </defs>
       {/* nodes */}
@@ -192,22 +204,22 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
         return (
         <g key={n.id}>
           <circle
-            cx={n.x} cy={n.y} r={16}
-            fill={isLit ? toneColor : isVisited(n.id) ? '#052e2b' : '#1f2937'}
-            stroke={frame?.u === n.id ? rimColor : isVisited(n.id) ? toneColor : '#64748b'}
+            cx={n.x} cy={n.y} r={21}
+            fill={isLit ? (tone === 'amber' ? 'var(--hot)' : 'var(--cool)') : isVisited(n.id) ? 'var(--good)' : 'var(--cell)'}
+            stroke={frame?.u === n.id ? rimColor : isVisited(n.id) ? toneColor : 'var(--cell-line)'}
             strokeWidth={frame?.u === n.id ? 3 : 1.5}
           />
           <text
-            x={n.x} y={n.y - 4}
-            textAnchor='middle' fontSize={10} fontFamily='ui-monospace, monospace'
-            fill={isLit ? '#0b0b0f' : '#e5e7eb'}
+            x={n.x} y={n.y - 6}
+            textAnchor='middle' fontSize={11} fontFamily='var(--font-mono)'
+            fill='var(--cell-ink)'
           >
             {n.id}
           </text>
           <text
-            x={n.x} y={n.y + 8}
-            textAnchor='middle' fontSize={9} fontFamily='ui-monospace, monospace'
-            fill={isLit ? '#0b0b0f' : '#34d399'}
+            x={n.x} y={n.y + 10}
+            textAnchor='middle' fontSize={15} fontWeight={600} fontFamily='var(--font-mono)'
+            fill='var(--cell-ink)'
           >
             {(frame?.dist?.[n.id] ?? INF) >= INF ? '∞' : frame.dist[n.id]}
           </text>
@@ -231,8 +243,8 @@ export default function DijkstraBellman() {
   const dj = useMemo(() => dijkstraFrames(n, edges, start), [n, edges, start])
   const bf = useMemo(() => bellmanFordFrames(n, edges, start), [n, edges, start])
 
-  const djEng = useStepEngine({ frameCount: dj.frames.length })
-  const bfEng = useStepEngine({ frameCount: bf.frames.length })
+  const djEng = useStepEngine({ frames: dj.frames })
+  const bfEng = useStepEngine({ frames: bf.frames })
 
   useEffect(() => { djEng.reset(); bfEng.reset() /* eslint-disable-next-line */ }, [n, edges, start])
 
@@ -244,7 +256,44 @@ export default function DijkstraBellman() {
     : false
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+            <div>
+              <Lane name='Dijkstra' step={djEng.i} of={dj.frames.length} />
+              <GraphSVG nodes={nodes} edges={edges} frame={djF} tone='amber' />
+              <Distances dist={djF.dist} />
+            </div>
+            <div>
+              <Lane name='Bellman–Ford' step={bfEng.i} of={bf.frames.length} />
+              <GraphSVG nodes={nodes} edges={edges} frame={bfF} tone='cyan' />
+              <Distances dist={bfF.dist} />
+            </div>
+          </div>
+          <Now err={!!disagreement || !!bfF.negCycle}>
+            {bfF.negCycle ? 'A loop that gets cheaper every round: there is no shortest way.'
+              : disagreement ? 'Dijkstra is wrong here: a negative weight came too late for it.'
+              : 'Shortest way from the start to every node'}
+          </Now>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...linkEngines(djEng, bfEng)} />
+          <Field label='Nodes'>
+            <IntInput min={4} max={10} value={n} onChange={setN} />
+          </Field>
+          <Field label='Extra lines'>
+            <IntInput min={0} max={12} value={extra} onChange={setExtra} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          <Field label='Start node'>
+            <IntInput min={0} max={n - 1} value={start} onChange={setStart} />
+          </Field>
+          <Toggle label='Negative weights' helper='Dijkstra then gives wrong answers.' value={allowNeg} onChange={setAllowNeg} />
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Both algorithms compute single-source shortest paths, but with
           different trade-offs.
@@ -264,7 +313,7 @@ export default function DijkstraBellman() {
           you've found one. Runtime: <TeX tex='O(V \cdot E)' />.
         </p>
         <p>
-          Toggle "allow negative edges" and watch what happens: Dijkstra
+          Switch on "Negative weights" and watch what happens: Dijkstra
           confidently returns wrong distances, while Bellman–Ford keeps
           working (or flags a negative cycle if one exists).
         </p>
@@ -276,54 +325,6 @@ export default function DijkstraBellman() {
           negative cycle it never stops.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div>
-              <div className='text-xs text-ink-1/60 mb-1'>
-                Dijkstra · step {djEng.i + 1}/{dj.frames.length}
-                {allowNeg && <span className={`ml-2 ${TONE.rose}`}>(may be wrong with negative edges)</span>}
-              </div>
-              <GraphSVG nodes={nodes} edges={edges} frame={djF} tone='amber' />
-              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
-                dist: [{showDist(djF.dist)}]
-              </div>
-            </div>
-            <div>
-              <div className='text-xs text-ink-1/60 mb-1'>Bellman–Ford · step {bfEng.i + 1}/{bf.frames.length}</div>
-              <GraphSVG nodes={nodes} edges={edges} frame={bfF} tone='cyan' />
-              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
-                dist: [{showDist(bfF.dist)}]
-                {bfF.negCycle && <span className={`ml-2 ${TONE.rose}`}>· negative cycle detected!</span>}
-              </div>
-            </div>
-          </div>
-          {disagreement && (
-            <div className={`mt-3 text-xs ${TONE.rose} font-mono bg-rose-500/10 border border-rose-500/30 rounded-md p-2`}>
-              Dijkstra disagrees with Bellman–Ford on at least one node — that's the negative-edge failure mode.
-            </div>
-          )}
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Nodes'>
-            <IntInput min={4} max={10} value={n} onChange={setN} />
-          </Field>
-          <Field label='Extra edges'>
-            <IntInput min={0} max={12} value={extra} onChange={setExtra} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <Field label='Start node'>
-            <IntInput min={0} max={n - 1} value={start} onChange={setStart} />
-          </Field>
-          <Field label='Allow negative edges' helper='Dijkstra will silently give wrong answers.'>
-            <Switch checked={allowNeg} onChange={setAllowNeg} />
-          </Field>
-          <StepControls {...linkEngines(djEng, bfEng)} />
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode title='Dijkstra (priority queue)' code={SP_CODE.dijkstra} samples={DIJKSTRA_SAMPLES} activeLines={{ pseudo: djF.line }} />
       <MultiLangCode title='Bellman–Ford (with negative-cycle detection)' code={SP_CODE.bellman} samples={BELLMAN_SAMPLES} activeLines={{ pseudo: bfF.line }} />
@@ -348,6 +349,7 @@ export default function DijkstraBellman() {
           money), and any graph problem with negative "costs" (rewards,
           discounts).
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

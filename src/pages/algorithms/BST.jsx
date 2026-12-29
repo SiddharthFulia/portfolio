@@ -15,9 +15,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, OperationLog, readInt,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { BST_INSERT_CODE, BST_DELETE_CODE, BST_INSERT_SAMPLES, BST_DELETE_SAMPLES } from './code/BST'
@@ -139,30 +140,33 @@ function edges(root) {
 /* ---------- render ---------- */
 
 function TreeSVG({ root, current, path, title }) {
-  if (!root) return <div className="text-ink-3 text-xs p-3">(empty)</div>
+  if (!root) return <p className="grid min-h-[200px] place-items-center text-ink-2">The tree is empty. Insert a value.</p>
   const pos = layout(root)
   const ed = edges(root)
-  const w = Math.max(320, Math.max(...pos.map(p => p.x)) + 30)
+  const xs = pos.map(p => p.x)
+  const span = Math.max(...xs) - Math.min(...xs) + 60
+  const w = Math.max(320, span)
+  const left = Math.min(...xs) - 30 - (w - span) / 2 // the tree stands in the middle
   const h = Math.max(180, Math.max(...pos.map(p => p.y)) + 40)
   const pathSet = new Set(path || [])
   return (
     <div>
-      {title && <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">{title}</div>}
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
+      {title && <p className="mb-3 text-h3 font-semibold">{title}</p>}
+      <svg viewBox={`${left} 0 ${w} ${h}`} className="max-h-[430px] w-full">
         {ed.map((e, i) => (
           <line key={i} x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y}
-                stroke={pathSet.has(e.to.v) ? '#fbbf24' : '#4b5563'} strokeWidth={pathSet.has(e.to.v) ? 2 : 1.5} />
+                stroke={pathSet.has(e.to.v) ? 'var(--accent)' : 'var(--edge)'} strokeWidth={pathSet.has(e.to.v) ? 2 : 1.5} />
         ))}
         {pos.map(p => {
           const isCur = p.v === current
           const isPath = pathSet.has(p.v) && !isCur
-          const t = isCur ? { fill: '#78350f', stroke: '#fbbf24', text: '#fef3c7' }
-                  : isPath ? { fill: '#4c1d95', stroke: '#a78bfa', text: '#ede9fe' }
-                  : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
+          const t = isCur ? { fill: 'var(--hot)', stroke: 'var(--accent)', text: 'var(--cell-ink)' }
+                  : isPath ? { fill: 'var(--mark)', stroke: 'var(--cat-sim)', text: 'var(--cell-ink)' }
+                  : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
           return (
             <motion.g key={`${p.v}-${p.x}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
               <circle r={16} fill={t.fill} stroke={t.stroke} strokeWidth={2} />
-              <text y={4} textAnchor="middle" fontSize={11} fill={t.text} fontFamily="ui-monospace">{p.v}</text>
+              <text y={4} textAnchor="middle" fontSize={11} fill={t.text} fontFamily="var(--font-mono)">{p.v}</text>
             </motion.g>
           )
         })}
@@ -191,7 +195,7 @@ export default function BST() {
   const [root, setRoot] = useState(() => [50, 30, 70, 20, 40, 60, 80].reduce((r, v) => insertBST(r, v), null))
   const [mode, setMode] = useState('insert')
   const [frames, setFrames] = useState([{ msg: 'ready', path: [], current: null }])
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
   const [insertVal, setInsertVal] = useState('45')
@@ -248,7 +252,50 @@ export default function BST() {
   const balanced = buildBalanced(sorted)
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <TreeSVG
+            root={current && 'root' in current ? current.root : root}
+            current={current?.current}
+            path={current?.path}
+            
+          />
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Insert" quiet>
+            <TextInput value={insertVal} onChange={setInsertVal} name="value" />
+            <Button onClick={doInsert}>Insert</Button>
+          </Field>
+
+          <Field label="Search" quiet>
+            <TextInput value={searchVal} onChange={setSearchVal} name="value" />
+            <Button onClick={doSearch}>Search</Button>
+          </Field>
+
+          <Field label="Delete" quiet>
+            <TextInput value={delVal} onChange={setDelVal} name="value" />
+            <Button onClick={doDelete}>Delete</Button>
+          </Field>
+
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <VisualiserSection even>
+        <VizPanel>
+          <TreeSVG root={skewed} title={`Inserted in order: ${heightOf(skewed)} levels`} />
+        </VizPanel>
+        <VizPanel>
+          <TreeSVG root={balanced} title={`Middle value first: ${heightOf(balanced)} levels`} />
+        </VizPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>Binary Search Tree</b> is a binary tree with an ordering
           invariant: for every node <code>x</code>, all values in the left
@@ -270,58 +317,12 @@ export default function BST() {
         <p>
           The catch: a BST's speed depends entirely on staying{' '}
           <b>balanced</b>. Insert values in sorted order and you get a
-          right-skewed "linked list" — every search is O(n). The side-by-side
-          panel below inserts the same 7 values two ways: naively (skewed) and
-          with midpoint construction (balanced). The height difference is
+          right-skewed "linked list" — every search is O(n). The two trees
+          above hold the same 7 values: inserted in order, and with the
+          middle value first. The difference in height is
           exactly why AVL / Red-Black exist.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <TreeSVG
-            root={current && 'root' in current ? current.root : root}
-            current={current?.current}
-            path={current?.path}
-            title="live tree"
-          />
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="Insert" helper="Walks left / right to find its slot.">
-            <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
-          </Field>
-
-          <Field label="Search" helper="O(log n) if balanced, O(n) if skewed.">
-            <TextInput value={searchVal} onChange={setSearchVal} placeholder="value" />
-            <Button variant="ghost" size="small" onClick={doSearch} className="mt-1.5 w-full">Search</Button>
-          </Field>
-
-          <Field label="Delete" helper="Three-case algorithm, no rotations.">
-            <TextInput value={delVal} onChange={setDelVal} placeholder="value" />
-            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete</Button>
-          </Field>
-
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Tree</Button>
-        </ControlsPanel>
-      </VisualiserSection>
-
-      <VisualiserSection>
-        <VizPanel>
-          <TreeSVG root={skewed} title={`Skewed — inserted in sorted order — height ${heightOf(skewed)}`} />
-        </VizPanel>
-        <VizPanel>
-          <TreeSVG root={balanced} title={`Balanced — midpoint construction — height ${heightOf(balanced)}`} />
-        </VizPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title={mode === 'delete' ? 'Implementation — delete' : 'Implementation — insert'}
@@ -346,6 +347,7 @@ export default function BST() {
           runnable tasks, Java's <code>TreeMap</code>, and
           C++ <code>std::map</code>.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

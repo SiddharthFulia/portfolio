@@ -14,13 +14,11 @@
 // No BE. Everything runs in the browser.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Segmented, Switch, Tooltip, InputNumber, Input, Progress, Upload } from 'antd'
-import { AutoLoad, Bone, Slider, Button, useAutoLoad } from '../components/ui'
+import { Popconfirm, Segmented, Switch, Tooltip, Input, InputNumber, Progress, Upload } from 'antd'
+import { AutoLoad, Bone, Button, useAutoLoad } from '../components/ui'
 import {
-  ScanOutlined, ThunderboltFilled, ReloadOutlined, DownloadOutlined,
-  UploadOutlined, InfoCircleOutlined, CheckCircleFilled, CloseCircleFilled,
-  ExperimentOutlined, DeleteOutlined, PictureOutlined, BulbOutlined,
-  AppstoreOutlined, RadarChartOutlined,
+  ThunderboltFilled, ReloadOutlined, DownloadOutlined, PlusOutlined, CopyOutlined,
+  CheckCircleFilled, CloseCircleFilled, DeleteOutlined,
 } from '@ant-design/icons'
 import katex from 'katex'
 import qrcode, { applyMask, codewordMap, functionModules } from '../lib/qrcode'
@@ -35,8 +33,11 @@ import TattooStudio from '../components/qr/TattooStudio'
 import VisionStudio from '../components/qr/VisionStudio'
 import useQueryState from '../hooks/useQueryState'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import { cssVar } from '../components/redesign/theme'
-import { Roll, play } from '../components/redesign/motion'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import { Roll } from '../components/redesign/motion'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Colour, DamageCurve, Field, MiniCode, SaveButton, SliderNum, Tiles } from '../components/qr/parts'
+import '../styles/bench.css'
 import { beforeSweep } from '../components/qr/sweep'
 
 // URL-safe slug helpers for the top-level tab + payload kind. Segmented
@@ -70,16 +71,19 @@ function Tex({ src, display, className = '' }) {
 }
 function Sym({ tex, help, className = '' }) {
   return (
-    <Tooltip title={help} placement='top' overlayStyle={{ maxWidth: 380 }}>
+    <Tooltip title={help} placement='top' styles={{ root: { maxWidth: 380 } }}>
       <span
         className={`katex-host inline-block cursor-help border-b border-dashed border-line-strong hover:border-accent ${className}`}
         dangerouslySetInnerHTML={{ __html: renderTex(tex) }}
       />
     </Tooltip>
   )
-}
-function FieldHelp({ children }) {
-  return <p className='text-[11px] text-ink-2 mt-1 leading-snug'>{children}</p>
+}function Term({ help, children }) {
+  return (
+    <Tooltip title={help} styles={{ root: { maxWidth: 380 } }}>
+      <span tabIndex={0} className='cursor-help border-b border-dashed border-line-strong text-ink-1 hover:border-accent'>{children}</span>
+    </Tooltip>
+  )
 }
 
 // ─── Symbol glossary at physics-major depth ─────────────────────────
@@ -154,9 +158,29 @@ function encodePayload(kind, fields) {
 // ─── Cell / eye shape enumerations ──────────────────────────────────
 const CELL_SHAPES = ['Square', 'Rounded', 'Dot', 'Diamond', 'Cross', 'Star']
 const EYE_SHAPES  = ['Square', 'Rounded', 'Leaf', 'Circle']
-const ECC_LEVELS  = ['L', 'M', 'Q', 'H']
 const ECC_BUDGET  = { L: 0.07, M: 0.15, Q: 0.25, H: 0.30 }
 const BLEND_MODES = ['Normal', 'Multiply', 'Overlay', 'Screen']
+
+const STUDIOS = [
+  { key: '2D Editor', label: 'Editor' },
+  { key: '3D Scenes', label: '3D scene' },
+  { key: 'Tattoo Studio', label: 'From a tattoo' },
+  { key: 'Vision Studio', label: 'From a picture' },
+]
+const KIND_NAMES = { URL: 'Link', vCard: 'Contact', Geo: 'Place' }
+const STYLE_TABS = ['Shape', 'Colour', 'Pictures', 'Strength'].map((key) => ({ key, label: key }))
+const DAMAGE_LEVELS = Array.from({ length: 21 }, (_, i) => i * 2)
+
+// Ready-made looks. Every one of them reads at every error-correction level.
+const LOOKS = [
+  { name: 'Orchid', cellShape: 'Rounded', eyeShape: 'Rounded', eyeInnerShape: 'Rounded', fgColor: '#0a0a0e', fgColor2: '#d946ef', bgColor: '#ffffff', gradientOn: true, gradientType: 'linear', gradientAngle: 135, gap: 0.08, radius: 60 },
+  { name: 'Print', cellShape: 'Square', eyeShape: 'Square', eyeInnerShape: 'Square', fgColor: '#0a0a0e', fgColor2: '#0a0a0e', bgColor: '#ffffff', gradientOn: false, gradientType: 'linear', gradientAngle: 135, gap: 0, radius: 0 },
+  { name: 'Ember', cellShape: 'Dot', eyeShape: 'Circle', eyeInnerShape: 'Circle', fgColor: '#7c1d12', fgColor2: '#e11d48', bgColor: '#fff6ee', gradientOn: true, gradientType: 'linear', gradientAngle: 60, gap: 0.06, radius: 100 },
+  { name: 'Lagoon', cellShape: 'Rounded', eyeShape: 'Leaf', eyeInnerShape: 'Circle', fgColor: '#0b7285', fgColor2: '#0b3558', bgColor: '#effcfb', gradientOn: true, gradientType: 'radial', gradientAngle: 135, gap: 0.04, radius: 100 },
+  { name: 'Moss', cellShape: 'Rounded', eyeShape: 'Circle', eyeInnerShape: 'Leaf', fgColor: '#14532d', fgColor2: '#3f6212', bgColor: '#f7fbe9', gradientOn: true, gradientType: 'linear', gradientAngle: 90, gap: 0, radius: 100 },
+  { name: 'Gilt', cellShape: 'Square', eyeShape: 'Leaf', eyeInnerShape: 'Leaf', fgColor: '#5b3408', fgColor2: '#a15c07', bgColor: '#fffaeb', gradientOn: true, gradientType: 'linear', gradientAngle: 200, gap: 0.1, radius: 0 },
+]
+const LOOK_KEYS = Object.keys(LOOKS[0]).filter((k) => k !== 'name')
 
 // A finder pattern lives in the top-left, top-right, bottom-left 7×7 corner.
 // The decoder needs those corners intact; we detect membership so we can
@@ -666,23 +690,25 @@ function scanCanvas(canvas) {
   return { ok: !!res, data: res?.data || '', ms }
 }
 
-// Try scan at 0/90/180/270 rotations for robustness.
+// A second look for what the first one misses: half the size, where gaps
+// between cells close the way they do in a camera picture, then that turned
+// by 90, 180 and 270 degrees.
 function scanCanvasRobust(canvas) {
   const first = scanCanvas(canvas)
   if (first.ok) return { ...first, tries: 1 }
-  // Rotate copies to try again.
-  const rots = [90, 180, 270]
-  for (let i = 0; i < rots.length; i++) {
-    const rc = document.createElement('canvas')
-    rc.width = canvas.width; rc.height = canvas.height
-    const rctx = rc.getContext('2d')
-    rctx.translate(rc.width / 2, rc.height / 2)
-    rctx.rotate((rots[i] * Math.PI) / 180)
-    rctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2)
-    const r = scanCanvas(rc)
-    if (r.ok) return { ...r, tries: 2 + i }
+  const side = Math.round(canvas.width / 2)
+  for (let turn = 0; turn < 4; turn++) {
+    const c = document.createElement('canvas')
+    c.width = side; c.height = side
+    const ctx = c.getContext('2d')
+    ctx.imageSmoothingQuality = 'high'
+    ctx.translate(side / 2, side / 2)
+    ctx.rotate((turn * Math.PI) / 2)
+    ctx.drawImage(canvas, -side / 2, -side / 2, side, side)
+    const r = scanCanvas(c)
+    if (r.ok) return { ...r, tries: 2 + turn }
   }
-  return { ...first, tries: 4 }
+  return { ...first, tries: 5 }
 }
 
 // ─── Damage sim: paint N random blobs of alternating colour ────────
@@ -765,50 +791,68 @@ function fileToImage(file) {
   })
 }
 
-// ─── Small UI blocks ────────────────────────────────────────────────
-function Row({ label, help, tex, children }) {
-  return (
-    <div>
-      <div className='flex items-center justify-between mb-1'>
-        <div className='text-xs uppercase tracking-wide text-ink-2 flex items-center gap-1.5'>
-          {tex
-            ? <Tooltip title={help} overlayStyle={{ maxWidth: 380 }}>
-                <span className='katex-host cursor-help border-b border-dashed border-line-strong'
-                  dangerouslySetInnerHTML={{ __html: renderTex(tex) }} />
-              </Tooltip>
-            : <span>{label}</span>}
-          {help && !tex
-            ? <Tooltip title={help} overlayStyle={{ maxWidth: 380 }}>
-                <InfoCircleOutlined className='text-ink-2 text-[10px]' />
-              </Tooltip>
-            : null}
-        </div>
-      </div>
-      {children}
-    </div>
-  )
+// ─── Pictures of the choices ────────────────────────────────────────
+const Art = ({ svg, size = 30, box = 30 }) => (
+  <svg viewBox={`0 0 ${box} ${box}`} width={size} height={size} fill='currentColor' aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
+)
+const PATCH = [[0, 0], [0, 2], [1, 0], [1, 1], [2, 1], [2, 2]]
+const cellTiles = (radius) => CELL_SHAPES.map((s) => ({
+  value: s, label: s, art: <Art svg={PATCH.map(([r, c]) => svgModule(c * 10, r * 10, 10, s, radius, 0.08)).join('')} />,
+}))
+const EYE_TILES = EYE_SHAPES.map((s) => ({
+  value: s, label: s,
+  art: <Art svg={`<mask id='eye-${s}'><g fill='#fff'>${svgEye(0, 0, 30, s, 0.28)}</g><g fill='#000'>${svgEye(4.5, 4.5, 21, s, 0.3)}</g></mask><rect width='30' height='30' mask='url(#eye-${s})'/>`} />,
+}))
+const CORE_TILES = EYE_SHAPES.map((s) => ({ value: s, label: s, art: <Art size={20} svg={svgEye(0, 0, 30, s, 0.28)} /> }))
+
+// The eight patterns of the standard, drawn from their own formulas.
+const MASKS = [
+  (i, j) => (i + j) % 2, (i) => i % 2, (i, j) => j % 3, (i, j) => (i + j) % 3,
+  (i, j) => ((i >> 1) + Math.floor(j / 3)) % 2, (i, j) => ((i * j) % 2) + ((i * j) % 3),
+  (i, j) => (((i * j) % 2) + ((i * j) % 3)) % 2, (i, j) => (((i + j) % 2) + ((i * j) % 3)) % 2,
+]
+const MASK_TILES = [
+  { value: -1, label: 'Best fit', art: <ThunderboltFilled className='text-lg' /> },
+  ...MASKS.map((f, n) => ({
+    value: n, label: String(n),
+    art: <Art box={12} svg={Array.from({ length: 144 }, (_, k) => (f(Math.floor(k / 12), k % 12) === 0 ? `<rect x='${k % 12}' y='${Math.floor(k / 12)}' width='1' height='1'/>` : '')).join('')} />,
+  })),
+]
+const ECC_TILES = [['L', 'Low'], ['M', 'Medium'], ['Q', 'Strong'], ['H', 'Highest']].map(([value, label]) => ({
+  value, label, art: <span className='text-xl font-semibold tabular-nums'>{Math.round(ECC_BUDGET[value] * 100)}%</span>,
+}))
+
+// A saved code without a stored picture is drawn from its settings.
+function SavedCode({ row }) {
+  const paint = useCallback((canvas) => {
+    const st = row.styleConfig || {}
+    const md = buildQR(row.payload, 0, ECC_BUDGET[st.ecc] ? st.ecc : 'H')
+    if (md) renderQR(canvas, { ...LOOKS[0], ...st, pxSize: 120, bgImageOn: false, logoOn: false }, md, null, null)
+  }, [row])
+  return <MiniCode paint={paint} />
 }
 
-function SliderNum({ min, max, step = 1, value, onChange, accent = 'amber' }) {
+// One picture that can go into the code: a slot to fill, then its settings.
+function PictureSlot({ title, note, image, on, onToggle, upload, onClear, children }) {
   return (
-    <div className='flex items-center gap-3'>
-      <div className='flex-1'>
-        <Slider min={min} max={max} step={step} value={value} onChange={onChange} accent={accent} />
+    <div className={`flex gap-4 sm:gap-5 ${image ? 'md:col-span-2' : ''}`}>
+      <Upload {...upload}>
+        <Button
+          variant='bare' aria-label={`${image ? 'Change' : 'Choose'} the picture for: ${title}`}
+          className='grid h-[88px] w-[88px] place-items-center overflow-hidden rounded-2xl bg-surface-1 text-xl text-ink-2 shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-surface-2 hover:text-accent'
+        >
+          {image ? <img src={image.src} alt='' className='h-full w-full object-cover' /> : <PlusOutlined />}
+        </Button>
+      </Upload>
+      <div className='min-w-0 flex-1'>
+        <div className='flex min-h-[32px] items-center gap-3'>
+          <h3 className='text-base font-semibold text-ink-1'>{title}</h3>
+          {image && onToggle && <Switch checked={on} onChange={onToggle} aria-label={`Show: ${title}`} />}
+          {image && <Button variant='subtle' className='ml-auto !w-11 !px-0 max-sm:!min-h-[44px]' icon={<DeleteOutlined />} aria-label={`Remove: ${title}`} onClick={onClear} />}
+        </div>
+        {!image && <p className='text-sm leading-snug text-ink-2'>{note}</p>}
+        {image && <div className='mo-unfold space-y-3 pt-1'>{children}</div>}
       </div>
-      <InputNumber
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(v) => onChange(v ?? min)}
-        size='small'
-        // reject alphabets — accept only digits and optional minus/decimal
-        parser={(v) => {
-          const s = String(v ?? '').replace(/[^\d.-]/g, '')
-          return s === '' ? min : Number(s)
-        }}
-        className='w-20'
-      />
     </div>
   )
 }
@@ -833,6 +877,8 @@ export default function QRCompiler() {
   // Payload input is shared, so switching tabs keeps whatever was typed.
   // topTab + payloadKind + ecc mirror into ?tab= / ?payload= / ?ecc= so
   // reloading (and shared deep-links) land on the same tab + payload kind.
+  const [styleTab, setStyleTab] = useState('Shape')
+  const [pngScale, setPngScale] = useState(1)
   const [topTab, setTopTab] = useQueryState('tab', '2D Editor', {
     parse: unslugTab,
     serialize: slugTab,
@@ -932,12 +978,11 @@ export default function QRCompiler() {
   // Optimizer
   const [optRunning, setOptRunning] = useState(false)
   const [optProgress, setOptProgress] = useState(0)
-  const [optBest, setOptBest] = useState(null)
+  const [optBest, setOptBest] = useState(null)   // { ok } says whether it reads
 
   // Canvas
   const canvasRef = useRef(null)
   const drawnRef  = useRef([])     // what the picture on screen was made of
-  const sweepRef  = useRef(null)   // small chart
 
   // History — BE-backed: the caller's rows from /api/qr-saves. `saving`
   // disables the Save-to-Library button while a request is in flight.
@@ -1027,7 +1072,7 @@ export default function QRCompiler() {
       ctx.font = '14px system-ui, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(payload ? 'Payload does not fit this version' : 'Enter a payload above', pxSize / 2, pxSize / 2)
+      ctx.fillText(payload ? 'Too long for this version' : 'Type something to begin', pxSize / 2, pxSize / 2)
       setScan({ ok: false, data: '', ms: 0, tries: 0 })
       return
     }
@@ -1067,35 +1112,43 @@ export default function QRCompiler() {
   // Diagnostic reason for a broken scan.
   const brokenReason = useMemo(() => {
     if (scan.ok) return ''
-    if (!payload) return 'No payload to encode.'
+    if (!payload) return 'Type something to put into the code.'
     if (!matrixData) {
       return version > 0
-        ? `The payload does not fit version ${version} at ECC ${ecc}. Set the version to 0 (auto), pick a higher one, or lower the ECC level.`
-        : `The payload is too long for a QR code at ECC ${ecc}. Shorten it or lower the ECC level.`
+        ? `The content does not fit version ${version} at this strength. Set the version to 0, pick a higher one, or lower the strength.`
+        : `The content is too long for a QR code at this strength. Shorten it or lower the strength.`
     }
     const budget = ECC_BUDGET[ecc] * 100
-    if (logoOn && logoPct > budget) {
-      return `Logo covers ${logoPct}% of the QR, more than the ${budget.toFixed(0)}% ECC budget for level ${ecc}. Bump ECC to H or shrink the logo.`
+    if (logoOn && logoImg && logoPct > budget) {
+      return `Logo covers ${logoPct}% of the QR, more than the ${budget.toFixed(0)}% this strength can repair. Raise the strength or shrink the logo.`
     }
     if (damagePct > budget) {
-      return `${damagePct}% simulated damage exceeds the ${budget.toFixed(0)}% ECC budget for level ${ecc}.`
+      return `${damagePct}% simulated damage is more than the ${budget.toFixed(0)}% this strength can repair.`
     }
     if (damagePct > 0) {
-      return `This ${damagePct}% damage pattern broke more codewords than ECC ${ecc} can repair. Lower it or try a new random pattern.`
+      return `This ${damagePct}% damage pattern hit more than this strength can repair. Lower it or try new scratches.`
     }
-    if (bgImageOn && bgImageAlpha > 0.55) {
-      return `Background image opacity (${(bgImageAlpha * 100).toFixed(0)}%) is drowning cell contrast. Try lowering α or Screen blend.`
+    if (bgImageOn && bgImage && bgImageAlpha > 0.55) {
+      return `Background image opacity (${(bgImageAlpha * 100).toFixed(0)}%) hides the cells. Lower it, or blend with Screen.`
     }
     return 'The decoder could not read this design. Raise the contrast between foreground and background, or pick a fuller cell shape and a smaller gap.'
-  }, [scan.ok, payload, version, matrixData, ecc, logoOn, logoPct, damagePct, bgImageOn, bgImageAlpha])
+  }, [scan.ok, payload, version, matrixData, ecc, logoOn, logoImg, logoPct, damagePct, bgImageOn, bgImage, bgImageAlpha])
 
-  // ─── Damage sweep — a 0→40% simulation series drawn to a tiny chart.
-  const runSweep = useCallback(() => {
-    if (!matrixData) return
+  // ─── Damage curve ─────────────────────────────────────────────────
+  // The current design is scratched at every level from 0 to 40 percent, twice
+  // each with different scratches, and read back. One level per tick, so the
+  // page stays responsive. It runs while the chart is on screen and starts
+  // again when the design changes.
+  const sweepBox = useRef(null)
+  const [sweepSeen, setSweepSeen] = useState(false)
+  const sweptFor = useRef(null)
+  const sweepRun = useRef(0)
+  const runSweep = useCallback(async () => {
+    if (!matrixData) { setSweep([]); return }
+    const run = ++sweepRun.current
     const off = document.createElement('canvas')
-    off.width = 480; off.height = 480
     const cfg = {
-      pxSize: 240,
+      pxSize: 360,
       cellShape, eyeShape, eyeInnerShape,
       fgColor, bgColor, gradientOn, gradientType, gradientAngle, fgColor2,
       gap, radius,
@@ -1104,74 +1157,43 @@ export default function QRCompiler() {
       bakeMask,
       silhouetteGrid,
     }
-    // Match device-pixel scaling so scanCanvas has enough resolution.
-    const dpr = 2
-    off.width  = cfg.pxSize * dpr
-    off.height = cfg.pxSize * dpr
-    off.style.width = cfg.pxSize + 'px'
-    off.style.height = cfg.pxSize + 'px'
-    const pts = []
-    for (let d = 0; d <= 40; d += 2) {
-      // Fresh render each iteration.
-      renderQR(off, cfg, matrixData, null, logoImg)
-      if (d > 0) applyDamage(off, d, damageSeed + d, matrixData.N)
-      const r = scanCanvasRobust(off)
-      pts.push({ d, ok: r.ok ? 1 : 0 })
+    const points = []
+    for (const d of DAMAGE_LEVELS) {
+      const tries = d ? 2 : 1
+      let ok = 0
+      for (let k = 0; k < tries; k++) {
+        renderQR(off, cfg, matrixData, null, logoImg)
+        if (d) applyDamage(off, d, damageSeed + d + k * 97, matrixData.N)
+        ok += scanCanvasRobust(off).ok ? 1 : 0
+        await new Promise((r) => setTimeout(r, 0))
+        if (run !== sweepRun.current) return
+      }
+      points.push({ d, ok: ok / tries })
+      setSweep([...points])
     }
-    setSweep(pts)
-    drawSweep(pts)
-    play(sweepRef.current, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: 600, easing: 'cubic-bezier(0.4, 0, 0.3, 1)' })
   }, [
     matrixData, cellShape, eyeShape, eyeInnerShape,
     fgColor, bgColor, gradientOn, gradientType, gradientAngle, fgColor2,
     gap, radius, bgImageAlpha, blendMode, logoOn, logoPct, logoPad, logoRound,
     logoImg, bakeMask, silhouetteGrid, damageSeed,
   ])
-
-  function drawSweep(pts) {
-    const c = sweepRef.current
-    if (!c) return
-    const w = c.width = c.clientWidth * 2
-    const h = c.height = 160 * 2
-    const ctx = c.getContext('2d')
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, w, h)
-    // Resolve theme tokens at draw time so the chart matches both themes.
-    const inkCh   = cssVar('--ink-3-c') || '148 155 170'
-    const labelCh = cssVar('--ink-2-c') || '180 186 200'
-    const lineCol = cssVar('--accent') || '#fbbf24'
-    const okCol   = cssVar('--cat-game') || '#34d399'
-    const badCol  = cssVar('--rose') || '#fb7185'
-    // Axes
-    ctx.strokeStyle = `rgb(${inkCh} / 0.3)`
-    ctx.lineWidth = 2
-    ctx.beginPath(); ctx.moveTo(50, 10); ctx.lineTo(50, h - 30); ctx.lineTo(w - 10, h - 30); ctx.stroke()
-    // Line
-    if (!pts.length) return
-    ctx.strokeStyle = lineCol
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    pts.forEach((p, i) => {
-      const x = 50 + (p.d / 40) * (w - 60)
-      const y = 10 + (1 - p.ok) * (h - 40)
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
-    })
-    ctx.stroke()
-    // Dots
-    pts.forEach((p) => {
-      const x = 50 + (p.d / 40) * (w - 60)
-      const y = 10 + (1 - p.ok) * (h - 40)
-      ctx.fillStyle = p.ok ? okCol : badCol
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill()
-    })
-    // Labels
-    ctx.fillStyle = `rgb(${labelCh} / 0.9)`
-    ctx.font = '20px system-ui'
-    ctx.fillText('0%', 40, h - 6)
-    ctx.fillText('40% damage', w - 180, h - 6)
-    ctx.fillText('✗', 20, h - 20)
-    ctx.fillText('✓', 20, 24)
-  }
+  useEffect(() => {
+    if (!sweepBox.current) return
+    const io = new IntersectionObserver(([e]) => setSweepSeen(e.isIntersecting))
+    io.observe(sweepBox.current)
+    return () => io.disconnect()
+  }, [topTab])
+  useEffect(() => {
+    if (!sweepSeen || sweptFor.current === runSweep) return
+    const t = setTimeout(() => { sweptFor.current = runSweep; runSweep() }, 350)
+    return () => clearTimeout(t)
+  }, [sweepSeen, runSweep])
+  useEffect(() => () => { sweepRun.current++ }, [])
+  const safeUpTo = useMemo(() => {
+    if (sweep.length < DAMAGE_LEVELS.length) return null
+    const first = sweep.findIndex((p) => p.ok < 1)
+    return first < 0 ? 40 : first === 0 ? -1 : sweep[first - 1].d
+  }, [sweep])
 
   // ─── Auto-optimize — brute grid search over the levers that matter.
   const runOptimize = useCallback(async () => {
@@ -1196,13 +1218,11 @@ export default function QRCompiler() {
       const cfg = {
         pxSize: 300,
         cellShape: t.sh,
-        eyeShape: 'Rounded', eyeInnerShape: 'Rounded',
-        fgColor: '#0a0a0e', bgColor: '#ffffff',
-        gradientOn: t.gr, gradientType: 'linear', gradientAngle: 135,
-        fgColor2: '#d946ef',
-        gap: 0.06, radius: 60,
+        eyeShape, eyeInnerShape, fgColor, bgColor,
+        gradientOn: t.gr, gradientType, gradientAngle, fgColor2,
+        gap, radius,
         bgImageOn: false, bgImageAlpha: 0.3, blendMode: 'Multiply',
-        logoOn: logoOn, logoPct, logoPad: true, logoRound: true,
+        logoOn, logoPct, logoPad, logoRound,
         bakeMask: null,
       }
       renderQR(off, cfg, md, null, logoImg)
@@ -1216,20 +1236,23 @@ export default function QRCompiler() {
         (t.gr ? 5 : 0) +
         (t.sh === 'Rounded' ? 3 : t.sh === 'Dot' ? 2 : 0) +
         (md.version === 0 ? 1 : Math.max(0, 8 - md.version))    // prefer smaller
-      if (!best || score > best.score) best = { ...t, score, N: md.N, version: md.version, ecc: t.e }
+      if (!best || score > best.score) best = { ...t, ok: cleanScan.ok, score, N: md.N, version: md.version, ecc: t.e }
       setOptProgress(((i + 1) / trials.length) * 100)
       // Yield periodically so React updates the progress bar.
       if (i % 4 === 0) await new Promise((r) => setTimeout(r, 4))
     }
     setOptBest(best)
-    if (best) {
+    if (best?.ok) {
       setVersion(best.v)
       setEcc(best.e)
       setCellShape(best.sh)
       setGradientOn(best.gr)
     }
     setOptRunning(false)
-  }, [payload, logoOn, logoPct, logoImg])
+  }, [
+    payload, logoOn, logoPct, logoPad, logoRound, logoImg,
+    eyeShape, eyeInnerShape, fgColor, bgColor, gradientType, gradientAngle, fgColor2, gap, radius,
+  ])
 
   // ─── Downloads ─────────────────────────────────────────────────────
   const downloadPNG = useCallback((scaleMul = 1) => {
@@ -1357,14 +1380,9 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
     bgImageOn, bgImageAlpha, blendMode, payloadKind, payload, fields,
   ])
 
-  const saveToLibrary = useCallback(async () => {
-    if (!payload) { notice.warning('Nothing to save — enter a payload first'); return }
-    // Simple prompt for the title. Keeps the surface small and dodges
-    // building a modal for a one-field ask. Empty title is allowed;
-    // Cancel (null) means don't save.
-    const answer = window.prompt('Give this QR a title (optional)', '')
-    if (answer === null) return
-    const title = answer.trim().slice(0, 120)
+  const saveToLibrary = useCallback(async (name = '') => {
+    if (!payload) { notice.warning('Nothing to save yet. Type something first.'); return }
+    const title = name.trim().slice(0, 120)
     setSaving(true)
     try {
       const png = bakePreviewDataUrl()
@@ -1461,152 +1479,83 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
     } catch { notice.error('Could not copy') }
   }
 
-  // ─── Payload input UI switch ───────────────────────────────────────
+  // ─── What goes into the code ───────────────────────────────────────
+  const put = (key) => (e) => { const v = e?.target ? e.target.value : e ?? 0; setFields((f) => ({ ...f, [key]: v })) }
+  const line = (key, label, placeholder, more = {}) => {
+    const { note, className, area, ...props } = more
+    const Box = area ? Input.TextArea : props.password ? Input.Password : Input
+    delete props.password
+    return (
+      <Field label={label} note={note} className={className}>
+        <Box size='large' value={fields[key]} onChange={put(key)} placeholder={placeholder} aria-label={label} {...(area ? { autoSize: { minRows: 3, maxRows: 8 } } : {})} {...props} />
+      </Field>
+    )
+  }
+  const number = (key, label, props = {}) => (
+    <Field label={label}>
+      <InputNumber size='large' className='!w-full' value={fields[key]} onChange={put(key)} step={0.0001} aria-label={label} {...props} />
+    </Field>
+  )
   const renderPayloadFields = () => {
     switch (payloadKind) {
       case 'URL':
-        return (
-          <div>
-            <Input value={fields.url} onChange={(e) => setFields({ ...fields, url: e.target.value })}
-              placeholder='https://siddharthfulia.com' />
-            <FieldHelp>Full URL including scheme. Modern scanners will open the link on tap; if you omit https:// most add it silently.</FieldHelp>
-          </div>
-        )
+        return line('url', 'Address', 'https://siddharthfulia.com', { inputMode: 'url' })
       case 'Text':
-        return (
-          <div>
-            <Input.TextArea rows={3} value={fields.text}
-              onChange={(e) => setFields({ ...fields, text: e.target.value })} />
-            <FieldHelp>Free-form UTF-8. Anything &gt; ~1500 chars will bump the required QR version above 20 and start looking dense.</FieldHelp>
-          </div>
-        )
+        return line('text', 'Text', 'Anything you like', { area: true, note: 'Longer text makes a denser code. It starts to look crowded at about 1,500 characters.' })
       case 'Wi-Fi':
         return (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            <div>
-              <Input value={fields.ssid} onChange={(e) => setFields({ ...fields, ssid: e.target.value })} placeholder='SSID' />
-              <FieldHelp>Network name (SSID). Case-sensitive; special characters are auto-escaped to spec.</FieldHelp>
-            </div>
-            <div>
-              <Input.Password value={fields.password}
-                onChange={(e) => setFields({ ...fields, password: e.target.value })} placeholder='Password' />
-              <FieldHelp>Pre-shared key. Ignored for open networks. Escape rules: backslash, semicolon, comma, colon.</FieldHelp>
-            </div>
-            <div>
-              <Segmented value={fields.auth}
-                onChange={(v) => setFields({ ...fields, auth: v })}
-                options={['WPA', 'WEP', 'nopass']} block />
-              <FieldHelp>WPA covers WPA2/WPA3 (99% of home nets). WEP is legacy. `nopass` = open.</FieldHelp>
-            </div>
-            <div className='flex items-center gap-3 pt-1'>
-              <Switch checked={fields.hidden}
-                onChange={(v) => setFields({ ...fields, hidden: v })} />
-              <div>
-                <div className='text-sm'>Hidden SSID</div>
-                <FieldHelp>Set true only if the AP does not broadcast its SSID beacon.</FieldHelp>
-              </div>
-            </div>
+          <div className='grid gap-5 sm:grid-cols-2'>
+            {line('ssid', 'Network name', 'Home')}
+            {line('password', 'Password', 'Password', { password: true, disabled: fields.auth === 'nopass' })}
+            <Field label='Security'>
+              <Segmented size='large' value={fields.auth} onChange={put('auth')} options={['WPA', 'WEP', { label: 'Open', value: 'nopass' }]} block />
+            </Field>
+            <Field label='Hidden network' note='Only if the router does not show its name.'>
+              <Switch checked={fields.hidden} onChange={(v) => setFields((f) => ({ ...f, hidden: v }))} aria-label='Hidden network' />
+            </Field>
           </div>
         )
       case 'vCard':
         return (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            <div>
-              <Input value={fields.name} onChange={(e) => setFields({ ...fields, name: e.target.value })} placeholder='Full name' />
-              <FieldHelp>Rendered as FN in vCard 3.0. Line breaks are stripped for scanner compatibility.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.org} onChange={(e) => setFields({ ...fields, org: e.target.value })} placeholder='Company' />
-              <FieldHelp>ORG field. Optional but improves iOS Contacts hydration.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.title} onChange={(e) => setFields({ ...fields, title: e.target.value })} placeholder='Job title' />
-              <FieldHelp>TITLE field. Shows under the person's name on the "Add Contact" sheet.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.phone} onChange={(e) => setFields({ ...fields, phone: e.target.value })} placeholder='Phone' />
-              <FieldHelp>Include country code (E.164). Encoded as TEL;TYPE=CELL for one-tap dialling.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.email} onChange={(e) => setFields({ ...fields, email: e.target.value })} placeholder='Email' />
-              <FieldHelp>Encoded as EMAIL. Multiple emails need extra lines — omitted from this playground.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.url} onChange={(e) => setFields({ ...fields, url: e.target.value })} placeholder='Website' />
-              <FieldHelp>URL field. Usually rendered as a tappable link on the contact card.</FieldHelp>
-            </div>
+          <div className='grid gap-5 sm:grid-cols-2'>
+            {line('name', 'Name', 'Full name')}
+            {line('org', 'Company', 'Company')}
+            {line('title', 'Job title', 'Job title')}
+            {line('phone', 'Phone', '+91…', { inputMode: 'tel' })}
+            {line('email', 'Email', 'name@example.com', { inputMode: 'email' })}
+            {line('url', 'Website', 'https://…', { inputMode: 'url' })}
           </div>
         )
       case 'SMS':
         return (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            <div>
-              <Input value={fields.phone} onChange={(e) => setFields({ ...fields, phone: e.target.value })} placeholder='+91…' />
-              <FieldHelp>Include country code. Encoded as SMSTO:…: which triggers the OS compose sheet.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.message} onChange={(e) => setFields({ ...fields, message: e.target.value })} placeholder='Message body' />
-              <FieldHelp>Prefilled body. Not all keyboards preserve emoji through the scanner intent — test on target OS.</FieldHelp>
-            </div>
+          <div className='grid gap-5 sm:grid-cols-2'>
+            {line('phone', 'Phone', '+91…', { inputMode: 'tel', note: 'With the country code.' })}
+            {line('message', 'Message', 'What the text says')}
           </div>
         )
       case 'Email':
         return (
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
-            <div>
-              <Input value={fields.to} onChange={(e) => setFields({ ...fields, to: e.target.value })} placeholder='to@…' />
-              <FieldHelp>TO field. Multiple addresses need the mailto: form instead — use URL kind for that.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.subject} onChange={(e) => setFields({ ...fields, subject: e.target.value })} placeholder='Subject' />
-              <FieldHelp>SUB field. Kept short — long subjects push QR version up.</FieldHelp>
-            </div>
-            <div className='md:col-span-3'>
-              <Input.TextArea rows={3} value={fields.body}
-                onChange={(e) => setFields({ ...fields, body: e.target.value })} placeholder='Body' />
-              <FieldHelp>BODY field. Multi-line supported; newlines are encoded verbatim.</FieldHelp>
-            </div>
+          <div className='grid gap-5 sm:grid-cols-2'>
+            {line('to', 'To', 'name@example.com', { inputMode: 'email' })}
+            {line('subject', 'Subject', 'Subject')}
+            {line('body', 'Message', 'What the mail says', { area: true, className: 'sm:col-span-2' })}
           </div>
         )
       case 'Geo':
         return (
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
-            <div>
-              <InputNumber value={fields.lat} onChange={(v) => setFields({ ...fields, lat: v ?? 0 })}
-                step={0.0001} className='w-full' placeholder='Latitude' />
-              <FieldHelp>WGS-84 latitude. Positive = north.</FieldHelp>
-            </div>
-            <div>
-              <InputNumber value={fields.lon} onChange={(v) => setFields({ ...fields, lon: v ?? 0 })}
-                step={0.0001} className='w-full' placeholder='Longitude' />
-              <FieldHelp>WGS-84 longitude. Positive = east.</FieldHelp>
-            </div>
-            <div>
-              <InputNumber value={fields.zoom} onChange={(v) => setFields({ ...fields, zoom: v ?? 0 })}
-                min={0} max={22} className='w-full' placeholder='Zoom' />
-              <FieldHelp>Google's `?z=` param (0 world, 22 building). Ignored by Apple Maps but harmless.</FieldHelp>
-            </div>
+          <div className='grid gap-5 sm:grid-cols-3'>
+            {number('lat', 'Latitude')}
+            {number('lon', 'Longitude')}
+            {number('zoom', 'Zoom', { step: 1, min: 0, max: 22 })}
           </div>
         )
       case 'UPI':
         return (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            <div>
-              <Input value={fields.pa} onChange={(e) => setFields({ ...fields, pa: e.target.value })} placeholder='merchant@upi' />
-              <FieldHelp>Payee address (`pa`). NPCI-standard UPI VPA.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.pn} onChange={(e) => setFields({ ...fields, pn: e.target.value })} placeholder='Merchant name' />
-              <FieldHelp>Payee name (`pn`). Shown on the payer's confirm screen.</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.am} onChange={(e) => setFields({ ...fields, am: e.target.value })} placeholder='Amount' />
-              <FieldHelp>Amount (`am`) in INR. Leave blank for "buyer chooses".</FieldHelp>
-            </div>
-            <div>
-              <Input value={fields.tn} onChange={(e) => setFields({ ...fields, tn: e.target.value })} placeholder='Note' />
-              <FieldHelp>Transaction note (`tn`). Shown as memo in the recipient's ledger.</FieldHelp>
-            </div>
+          <div className='grid gap-5 sm:grid-cols-2'>
+            {line('pa', 'UPI address', 'merchant@upi')}
+            {line('pn', 'Name', 'Merchant name')}
+            {line('am', 'Amount in rupees', '199.00', { inputMode: 'decimal', note: 'Leave it empty and the payer chooses.' })}
+            {line('tn', 'Note', 'What it is for')}
           </div>
         )
       default: return null
@@ -1625,688 +1574,419 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
     accept: 'image/*',
   })
 
+  // ─── Ready-made looks ──────────────────────────────────────────────
+  const now = { cellShape, eyeShape, eyeInnerShape, fgColor, fgColor2, bgColor, gradientOn, gradientType, gradientAngle, gap, radius }
+  const wearing = LOOKS.find((l) => LOOK_KEYS.every((k) => l[k] === now[k]))?.name
+  const lookTiles = useMemo(() => LOOKS.map((l) => ({
+    ...l,
+    paint: (canvas) => { if (matrixData) renderQR(canvas, { ...l, pxSize: 120 }, matrixData, null, null) },
+  })), [matrixData])
+  const wear = (l) => {
+    setCellShape(l.cellShape); setEyeShape(l.eyeShape); setEyeInnerShape(l.eyeInnerShape)
+    setFgColor(l.fgColor); setFgColor2(l.fgColor2); setBgColor(l.bgColor)
+    setGradientOn(l.gradientOn); setGradientType(l.gradientType); setGradientAngle(l.gradientAngle)
+    setGap(l.gap); setRadius(l.radius)
+  }
+
+  // Tattoo Studio and Vision Studio hand over a style, a content and pictures.
+  const applyStudioStyle = (state, opts, kindOf) => {
+    if (state.cellShape)     setCellShape(state.cellShape)
+    if (state.eyeShape)      setEyeShape(state.eyeShape)
+    if (state.eyeInnerShape) setEyeInnerShape(state.eyeInnerShape)
+    if (state.fgColor)       setFgColor(state.fgColor)
+    if (state.fgColor2)      setFgColor2(state.fgColor2)
+    if (state.bgColor)       setBgColor(state.bgColor)
+    if (typeof state.gradientOn === 'boolean') setGradientOn(state.gradientOn)
+    if (state.gradientType)  setGradientType(state.gradientType)
+    if (state.gradientAngle != null) setGradientAngle(state.gradientAngle)
+    if (state.ecc)           setEcc(state.ecc)
+    if (opts?.payload) {
+      setPayloadKind(kindOf(opts.payload))
+      setFields((f) => ({ ...f, url: opts.payload, text: opts.payload }))
+    }
+    // The picture goes in twice: as the logo in the middle, and woven into
+    // the cells through the spare error correction.
+    if (opts?.image) {
+      const img = new Image()
+      img.onload = () => {
+        setLogoOn(true)
+        setLogoImg(img)
+        setLogoPct(22)
+        setLogoRound(true)
+        setLogoPad(true)
+        setBakeImg(img)
+        setBakeInfluence(55)
+      }
+      img.src = opts.image
+    }
+    // With a silhouette the code takes the shape of the subject.
+    if (opts?.silhouetteMask) {
+      setSilhouetteMask(opts.silhouetteMask)
+      setSilhouetteOn(true)
+    } else {
+      setSilhouetteOn(false)
+    }
+    if (opts?.subjectThumbnail) setSubjectThumbnail(opts.subjectThumbnail)
+    if (Array.isArray(opts?.palette)) setTattooPalette(opts.palette)
+    setTopTab(opts?.jumpTo === '3D Scenes' ? '3D Scenes' : '2D Editor')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const copyPayload = async () => {
+    try { await navigator.clipboard.writeText(payload); notice.success('Copied') } catch { notice.error('Could not copy') }
+  }
+
+  const contents = (
+    <section aria-labelledby='qr-content'>
+      <h2 id='qr-content' className='mb-4 text-h2 font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>says</span></h2>
+      <CategoryRail
+        label='Kind of content' value={payloadKind} onChange={setPayloadKind} small
+        options={PAYLOAD_TYPES.map((key) => ({ key, label: KIND_NAMES[key] || key }))}
+      />
+      <div key={payloadKind} className='mo-rise mt-6'>{renderPayloadFields()}</div>
+      {payloadKind !== 'URL' && payloadKind !== 'Text' && (
+        <div className='mt-5 flex items-start gap-2'>
+          <p data-lenis-prevent className='max-h-24 min-w-0 flex-1 overflow-y-auto whitespace-pre-wrap break-all font-mono text-sm leading-relaxed text-ink-2'>{payload}</p>
+          <Button variant='subtle' className='!min-h-[44px] !w-11 !px-0' icon={<CopyOutlined />} onClick={copyPayload} aria-label='Copy the encoded text' />
+        </div>
+      )}
+    </section>
+  )
+
+  const styleControls = {
+    Shape: (
+      <>
+        <Field label='Cells' help='How each dark cell is drawn. A reader only looks at the middle of a cell, so the shape is yours. Cross and star cover less: use them with the highest strength.'>
+          <Tiles label='Cells' value={cellShape} onChange={setCellShape} options={cellTiles(radius)} />
+        </Field>
+        <div className='grid gap-8 md:grid-cols-2'>
+          <Field label='Corners' help='The three large squares a reader looks for first. They may bend, but must stand out clearly from the background.'>
+            <Tiles label='Corners' value={eyeShape} onChange={setEyeShape} options={EYE_TILES} className='grid-cols-4' />
+          </Field>
+          <Field label='Corner centres'>
+            <Tiles label='Corner centres' value={eyeInnerShape} onChange={setEyeInnerShape} options={CORE_TILES} className='grid-cols-4' />
+          </Field>
+          <Field label='Space between cells' help='Above about 15 percent some readers begin to miss cells.'>
+            <SliderNum label='Space between cells' min={0} max={30} value={Math.round(gap * 100)} onChange={(v) => setGap(v / 100)} accent='rose' unit='%' />
+          </Field>
+          <Field label='Roundness' note={cellShape === 'Rounded' ? undefined : 'Works with rounded cells.'}>
+            <SliderNum label='Roundness' min={0} max={100} value={radius} onChange={setRadius} accent='violet' unit='%' />
+          </Field>
+        </div>
+      </>
+    ),
+    Colour: (
+      <>
+        <div className='grid gap-3 sm:grid-cols-3'>
+          <Colour label='Cells' value={fgColor} onChange={setFgColor} />
+          <Colour label='Second colour' value={fgColor2} onChange={setFgColor2} disabled={!gradientOn} />
+          <Colour label='Background' value={bgColor} onChange={setBgColor} />
+        </div>
+        <div className='grid gap-8 md:grid-cols-2'>
+          <Field label='Blend the two colours' help='What counts for a reader is the difference in brightness to the background, so keep both colours dark or both light.'>
+            <div className='flex items-center gap-4'>
+              <Switch checked={gradientOn} onChange={setGradientOn} aria-label='Blend the two colours' />
+              <Segmented value={gradientType} onChange={setGradientType} disabled={!gradientOn}
+                options={[{ label: 'Straight', value: 'linear' }, { label: 'From the centre', value: 'radial' }]} />
+            </div>
+          </Field>
+          <Field label='Direction' note={gradientOn && gradientType === 'linear' ? undefined : 'Works with a straight blend.'}>
+            <SliderNum label='Direction' min={0} max={360} value={gradientAngle} onChange={setGradientAngle} accent='fuchsia' unit='°' />
+          </Field>
+        </div>
+      </>
+    ),
+    Pictures: (
+      <div className='grid gap-x-10 gap-y-9 md:grid-cols-2'>
+        <PictureSlot
+          title='Logo in the middle' note={`Safe up to about ${(ECC_BUDGET[ecc] * 100).toFixed(0)}% of the width at this strength.`}
+          image={logoImg} on={logoOn} onToggle={setLogoOn} onClear={() => { setLogoImg(null); setLogoOn(false) }}
+          upload={uploadHandler((img) => { setLogoImg(img); setLogoOn(true) })}
+        >
+          <SliderNum label='Logo size' min={5} max={40} value={logoPct} onChange={setLogoPct} unit='%' />
+          <div className='flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-1'>
+            <label className='flex min-h-[32px] cursor-pointer items-center gap-2'><Switch size='small' checked={logoPad} onChange={setLogoPad} /> Border</label>
+            <label className='flex min-h-[32px] cursor-pointer items-center gap-2'><Switch size='small' checked={logoRound} onChange={setLogoRound} /> Rounded</label>
+          </div>
+        </PictureSlot>
+        <PictureSlot
+          title='Behind the cells' note='A photo that shines through the code.'
+          image={bgImage} on={bgImageOn} onToggle={setBgImageOn} onClear={() => { setBgImage(null); setBgImageOn(false) }}
+          upload={uploadHandler((img) => { setBgImage(img); setBgImageOn(true) })}
+        >
+          <SliderNum label='How strongly the picture shows' min={0} max={100} value={Math.round(bgImageAlpha * 100)} onChange={(v) => setBgImageAlpha(v / 100)} accent='cyan' unit='%' />
+          <Segmented size='small' value={blendMode} onChange={setBlendMode} options={BLEND_MODES} disabled={!bgImageOn} />
+        </PictureSlot>
+        <PictureSlot
+          title='Woven into the cells' note='The cells themselves turn into the picture, as far as error correction allows.'
+          image={bakeImg} onClear={() => setBakeImg(null)} upload={uploadHandler(setBakeImg)}
+        >
+          <SliderNum label='How much of the picture' min={0} max={100} value={bakeInfluence} onChange={setBakeInfluence} accent='fuchsia' unit='%' />
+          <p className='text-sm text-ink-2'>The highest strength leaves the most room for it.</p>
+        </PictureSlot>
+        <div className='flex gap-4'>
+          <span className='grid h-[88px] w-[88px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface-1 shadow-[inset_0_0_0_1px_var(--line)]'>
+            {silhouetteMask ? <img src={silhouetteMask} alt='Cut-out shape' className='h-full w-full object-contain' /> : <Art size={40} svg={svgEye(3, 1, 24, 'Leaf')} />}
+          </span>
+          <div className='min-w-0 flex-1'>
+            <div className='flex min-h-[32px] items-center gap-3'>
+              <h3 className='text-base font-semibold text-ink-1'>Cut to a shape</h3>
+              <Switch checked={silhouetteOn} onChange={setSilhouetteOn} disabled={!silhouetteMask} aria-label='Cut to a shape' />
+              {silhouetteMask && <Button variant='subtle' className='ml-auto !w-11 !px-0 max-sm:!min-h-[44px]' icon={<DeleteOutlined />} aria-label='Remove the shape' onClick={() => { setSilhouetteMask(null); setSilhouetteOn(false) }} />}
+            </div>
+            <p className='text-sm leading-snug text-ink-2'>
+              {silhouetteMask ? 'The code takes the outline of the subject. The parts a reader needs always stay.' : 'Load a photo under From a tattoo or From a picture first. Its outline arrives here.'}
+            </p>
+          </div>
+        </div>
+      </div>
+    ),
+    Strength: (
+      <>
+        <Field label='How much damage it can repair' help={HELP.budget}>
+          <Tiles label='Strength' value={ecc} onChange={setEcc} options={ECC_TILES} className='grid-cols-4' />
+        </Field>
+        <div className='grid gap-8 md:grid-cols-2'>
+          <Field label='Size of the grid' help={HELP.ver} note={version ? undefined : 'At 0 the smallest version that fits is used.'}>
+            <SliderNum label='Version' min={0} max={40} value={version} onChange={setVersion} accent='emerald' />
+          </Field>
+          <Field label='Let it choose' note={optBest && !optBest.ok ? 'None of them reads with these colours. Raise the contrast and try again.' : optBest ? `Picked ${optBest.sh.toLowerCase()} cells, strength ${optBest.e}, ${optBest.gr ? 'with' : 'without'} a blend, ${optBest.N} × ${optBest.N}.` : 'Tries 48 designs, damages each one and keeps the toughest.'}>
+            <div className='flex min-h-[44px] items-center gap-4'>
+              <Button icon={<ThunderboltFilled />} className='!min-h-[44px]' loading={optRunning} disabled={!payload || optRunning} onClick={runOptimize}>Find the toughest</Button>
+              {optRunning && <Progress percent={Math.round(optProgress)} strokeColor='var(--accent)' railColor='rgb(var(--surface-2-c))' className='!m-0 flex-1' />}
+            </div>
+          </Field>
+        </div>
+        <Field label='Mask' help={HELP.mask}>
+          <Tiles label='Mask' value={maskChoice} onChange={setMaskChoice} options={MASK_TILES} className='grid-cols-3 sm:grid-cols-9' />
+        </Field>
+      </>
+    ),
+  }
+
+  const glow = gradientOn ? fgColor2 : fgColor
+  const stage = (
+    <div className='relative lg:sticky lg:top-24'>
+      <div className='relative mx-auto w-full max-w-[420px] lg:max-w-[min(420px,46vh)]'>
+        {/* The code lights the page in its own colour. */}
+        <div aria-hidden className='absolute -inset-10 rounded-full opacity-40 blur-3xl transition-colors duration-500' style={{ background: `radial-gradient(closest-side, ${glow}, transparent)` }} />
+        <div className='relative overflow-hidden rounded-3xl p-2 shadow-[0_40px_80px_-32px_rgb(0_0_0/0.7),inset_0_0_0_1px_rgb(var(--ink-1-c)/0.14)] sm:p-3' style={{ background: bgColor }}>
+          <canvas ref={canvasRef} role='img' aria-label={`QR code: ${payload || 'empty'}`} className='block !h-auto !w-full' />
+        </div>
+      </div>
+
+      <div className='mx-auto mt-6 max-w-[420px]'>
+        <div className='flex items-start justify-between gap-4' aria-live='polite'>
+          <div className='min-w-0'>
+            <div key={scan.ok} className='mo-pop flex origin-left items-center gap-2.5 text-xl font-semibold text-ink-1'>
+              {scan.ok ? <CheckCircleFilled style={{ color: 'var(--cat-game)' }} /> : <CloseCircleFilled style={{ color: 'var(--rose)' }} />}
+              {scan.ok ? 'It scans' : 'It does not scan'}
+            </div>
+            {scan.ok
+              ? <p className='truncate text-sm text-ink-2' title={scan.data}>Reads “{scan.data}”</p>
+              : <p className='text-sm leading-snug text-ink-2'>{brokenReason}</p>}
+          </div>
+          {matrixData && (
+            <p className='shrink-0 text-right text-sm leading-relaxed tabular-nums text-ink-2'>
+              <Roll quiet value={matrixData.N} /> × <Roll quiet value={matrixData.N} /> cells<br />
+              {scan.ok ? <>read in {scan.ms.toFixed(0)} ms{scan.tries > 1 ? `, try ${scan.tries}` : ''}</> : <>version <Roll quiet value={matrixData.version} /></>}
+            </p>
+          )}
+        </div>
+
+        <Field
+          label='Scratch it' className='mt-5'
+          aside={<Button variant='subtle' size='small' className='max-sm:!min-h-[44px]' icon={<ReloadOutlined />} disabled={!damagePct} onClick={() => setDamageSeed((s) => s + 1)}>New scratches</Button>}
+        >
+          <SliderNum label='Damage' min={0} max={40} value={damagePct} onChange={setDamagePct} accent='rose' unit='%' />
+        </Field>
+
+        <div className='mt-5 flex flex-wrap items-stretch gap-2'>
+          <Button variant='primary' className='!min-h-[48px] flex-1 !px-5 !text-base' icon={<DownloadOutlined />} onClick={() => downloadPNG(pngScale)} disabled={!matrixData}>PNG</Button>
+          <Button className='!min-h-[48px] !px-5' onClick={downloadSVG} disabled={!matrixData} title='Lines instead of pixels. Without logo, photo and cut-out.'>SVG</Button>
+          <SaveButton className='!min-h-[48px] !px-5' saving={saving} disabled={!payload || saving} onSave={saveToLibrary}>Save</SaveButton>
+        </div>
+        <div className='mt-3 flex items-center justify-between gap-3'>
+          <span className='text-sm text-ink-2'>PNG, {pxSize * pngScale} px wide</span>
+          <Segmented size='small' value={pngScale} onChange={setPngScale} options={[1, 2, 4, 8].map((n) => ({ label: `${n}×`, value: n }))} aria-label='PNG size' />
+        </div>
+      </div>
+    </div>
+  )
+
   // ─── Render ───────────────────────────────────────────────────────
   return (
-    <div className='relative min-h-screen bg-bg text-ink-1 overflow-hidden'>
+    <div className='bench relative min-h-screen overflow-x-clip bg-bg text-ink-1'>
       <AmbientBackdrop hues={['var(--cat-tool)', 'var(--fuchsia)', 'var(--accent)']} />
-      {/* Hero strip */}
-      <div className='relative max-w-7xl mx-auto pt-28 px-4 md:px-6 pb-4 min-w-0'>
-        <div className='glass-surface rounded-card p-5 md:p-6'>
-          <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-4'>
-            <div className='min-w-0'>
-              <h1 className='text-3xl md:text-5xl font-semibold tracking-tight text-ink-1 break-words'>
-                Compile a <span className='serif-accent text-grad'>scannable</span> QR
-              </h1>
-              <p className='text-[15px] md:text-base text-ink-2 mt-2 max-w-3xl leading-relaxed'>
-                Reed–Solomon ECC gives us a 7–30% pixel budget to break —
-                spend it on a logo, gradient, image bake-in, or all three.
-                Every render is scan-tested live.
-              </p>
-            </div>
-            <div className='flex flex-wrap items-center gap-2'>
-              <span className='inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-xs text-ink-2'>
-                <AppstoreOutlined className='text-accent' />
-                {matrixData
-                  ? <>v<Roll quiet value={matrixData.version} /> · <Roll quiet value={matrixData.N} />×<Roll quiet value={matrixData.N} /> · ECC <Roll quiet value={ecc} /></>
-                  : <>—</>}
-              </span>
-              <span key={scan.ok} className={`mo-pop inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs border
-                ${scan.ok
-                  ? 'border-accent-emerald/30 bg-accent-emerald/10 text-accent-emerald'
-                  : 'border-rose-brand/30 bg-rose-brand/10 text-rose-brand'}`}>
-                {scan.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
-                {scan.ok ? 'Scannable' : 'Broken'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Payload input row */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-5'>
-          <div className='flex items-center gap-2 mb-3'>
-            <h2 className='font-bold text-lg'>1. Payload</h2>
-            <Tooltip title='Any string the scanner sees. Each type below is just a well-known convention for encoding the string so the OS knows what to do with it (open browser, join Wi-Fi, save contact, …).' overlayStyle={{ maxWidth: 380 }}>
-              <InfoCircleOutlined className='text-ink-2' />
-            </Tooltip>
-          </div>
-          <Segmented value={payloadKind} onChange={setPayloadKind}
-            options={PAYLOAD_TYPES} block />
-          <div className='mt-4'>{renderPayloadFields()}</div>
-          <div className='mt-4'>
-            <div className='text-xs uppercase tracking-wide text-ink-2 mb-1'>Encoded string (what actually goes into the QR)</div>
-            <Input.TextArea
-              rows={2}
-              value={payload}
-              readOnly
-              className='!font-mono !text-[12px]'
+      <div className='relative mx-auto grid max-w-container grid-cols-1 gap-x-16 gap-y-10 px-4 pb-24 page-top sm:px-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr]'>
+      <header className={topTab === '2D Editor' ? 'lg:col-span-7' : 'lg:col-span-12'}>
+        <SplitHeading as='h1' text='Compile a *scannable* QR' className='text-4xl font-semibold leading-[1.02] tracking-tight text-ink-1 sm:text-5xl' />
+        <p className='mt-3 max-w-xl text-body text-ink-2'>Bend its shapes, colours and pictures as far as you dare. A real reader checks it after every change.</p>
+        <div className='mt-7'>
+          <CategoryRail label='Ways to make a code' kind='tabs' panelId='qr-studio' value={topTab} onChange={setTopTab} options={STUDIOS} />
+        </div>
+      </header>
+
+        {topTab === '3D Scenes' && (
+          <div id='qr-studio' role='tabpanel' className='mo-from-right lg:col-span-12'>
+            <QRScenes3D
+              matrixData={matrixData}
+              ecc={ecc}
+              payload={payload}
+              silhouetteMask={silhouetteMask}
+              subjectThumbnail={subjectThumbnail}
+              palette={tattooPalette}
+              contents={contents}
             />
-            <FieldHelp>This is the exact byte string handed to the RS encoder. Copy it into any online decoder for a sanity check.</FieldHelp>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Top-level view switch: 2D Editor vs 3D Scenes.
-          The payload above is shared, so encoding once shows up in both. */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-3'>
-          <Segmented
-            block
-            value={topTab}
-            onChange={setTopTab}
-            options={['2D Editor', '3D Scenes', 'Tattoo Studio', 'Vision Studio']}
-          />
-          <p className='text-[11px] text-ink-2 mt-2 leading-snug px-1'>
-            2D Editor gives you every classic knob — cell shapes, gradients, ECC, logo overlay, damage sim. 3D Scenes reinterprets the same matrix as an isometric world. Tattoo Studio reads a tattoo photo and auto-styles a QR from its palette, motifs, and energy. Vision Studio scans any image entirely offline — dominant colours, OCR text, composition metadata — and auto-fills the editor from what it sees.
-          </p>
-        </div>
-      </div>
-
-      {topTab === '3D Scenes' && (
-        <div className='mo-from-right max-w-7xl mx-auto px-4 md:px-6 pb-16'>
-          <QRScenes3D
-            matrixData={matrixData}
-            ecc={ecc}
-            payload={payload}
-            silhouetteMask={silhouetteMask}
-            subjectThumbnail={subjectThumbnail}
-            palette={tattooPalette}
-          />
-        </div>
-      )}
-
-      {topTab === 'Tattoo Studio' && (
-        <div className='mo-from-right max-w-7xl mx-auto px-4 md:px-6 pb-16'>
-          <TattooStudio
-            currentPayload={payload}
-            onApplyStyle={(state, opts) => {
-              // Wire the Gemini-suggested style into the 2D editor's own
-              // React state. We flip cell + eye shapes, foreground gradient,
-              // and ECC so the user immediately sees a live QR that echoes
-              // the tattoo. gradientOn = true forces the two-colour rendering
-              // path so both hex codes matter.
-              if (state.cellShape)     setCellShape(state.cellShape)
-              if (state.eyeShape)      setEyeShape(state.eyeShape)
-              if (state.eyeInnerShape) setEyeInnerShape(state.eyeInnerShape)
-              if (state.fgColor)       setFgColor(state.fgColor)
-              if (state.fgColor2)      setFgColor2(state.fgColor2)
-              if (typeof state.gradientOn === 'boolean') setGradientOn(state.gradientOn)
-              if (state.gradientType)  setGradientType(state.gradientType)
-              if (state.gradientAngle != null) setGradientAngle(state.gradientAngle)
-              if (state.ecc)           setEcc(state.ecc)
-              // Optional payload swap when the user opted in.
-              if (opts?.payload) {
+        {topTab === 'Tattoo Studio' && (
+          <div id='qr-studio' role='tabpanel' className='mo-from-right space-y-16 lg:col-span-12'>
+            <TattooStudio
+              currentPayload={payload}
+              onApplyStyle={(state, opts) => applyStudioStyle(state, opts, () => 'URL')}
+              onUsePayload={(p) => {
+                // Just swap the content without switching tabs.
                 setPayloadKind('URL')
-                setFields((f) => ({ ...f, url: opts.payload, text: opts.payload }))
-              }
-              // Bake the tattoo image into the QR — logo overlay + halftone
-              // through ECC waste. Same treatment as Vision Studio.
-              if (opts?.image) {
-                const img = new Image()
-                img.onload = () => {
-                  setLogoOn(true)
-                  setLogoImg(img)
-                  setLogoPct(22)
-                  setLogoRound(true)
-                  setLogoPad(true)
-                  setBakeImg(img)
-                  setBakeInfluence(55)
-                }
-                img.src = opts.image
-              }
-              // Silhouette mask — when present, the QR takes the SHAPE of
-              // the extracted subject. Toggle flips on automatically; the
-              // panel in the 2D editor lets the user disable it.
-              if (opts?.silhouetteMask) {
-                setSilhouetteMask(opts.silhouetteMask)
-                setSilhouetteOn(true)
-              } else {
-                setSilhouetteOn(false)
-              }
-              // Subject thumbnail — RGBA cutout on transparent BG. Feeds the
-              // 3D "Ink Relief" theme's tattoo background plane texture.
-              if (opts?.subjectThumbnail) setSubjectThumbnail(opts.subjectThumbnail)
-              // Stash the palette so the 3D "Tattoo Bloom" theme can tint
-              // its bloom columns with the tattoo's own dominant colours.
-              if (Array.isArray(opts?.palette)) setTattooPalette(opts.palette)
-              // Jump to whichever surface the caller asked for. Defaults to
-              // the 2D editor so the redraw is visible.
-              setTopTab(opts?.jumpTo === '3D Scenes' ? '3D Scenes' : '2D Editor')
-            }}
-            onUsePayload={(p) => {
-              // Just swap the payload without switching tabs.
-              setPayloadKind('URL')
-              setFields((f) => ({ ...f, url: p, text: p }))
-            }}
-          />
-        </div>
-      )}
-
-      {topTab === 'Vision Studio' && (
-        <div className='mo-from-right max-w-7xl mx-auto px-4 md:px-6 pb-16'>
-          <VisionStudio
-            currentPayload={payload}
-            onApplyStyle={(state, opts) => {
-              // Same wiring as Tattoo Studio's onApplyStyle — the shape is
-              // identical so both tabs share the parent's editor state.
-              if (state.cellShape)     setCellShape(state.cellShape)
-              if (state.eyeShape)      setEyeShape(state.eyeShape)
-              if (state.eyeInnerShape) setEyeInnerShape(state.eyeInnerShape)
-              if (state.fgColor)       setFgColor(state.fgColor)
-              if (state.fgColor2)      setFgColor2(state.fgColor2)
-              if (state.bgColor)       setBgColor(state.bgColor)
-              if (typeof state.gradientOn === 'boolean') setGradientOn(state.gradientOn)
-              if (state.gradientType)  setGradientType(state.gradientType)
-              if (state.gradientAngle != null) setGradientAngle(state.gradientAngle)
-              if (state.ecc)           setEcc(state.ecc)
-              if (opts?.payload) {
-                // OCR payloads are almost always text — if they look like
-                // a URL we still route through the URL slot so the editor's
-                // qr-string type is a canonical URL.
-                const looksLikeUrl = /^https?:\/\//i.test(opts.payload)
-                setPayloadKind(looksLikeUrl ? 'URL' : 'Text')
-                setFields((f) => ({ ...f, url: opts.payload, text: opts.payload }))
-              }
-              // Load the actual image the user uploaded to Vision Studio
-              // into BOTH the centre logo overlay AND the image bake-in
-              // machinery. The centre logo gives the strong visual anchor;
-              // the halftone bake spreads the image ink through the ECC
-              // waste pixels so the QR reads as the picture even at a
-              // glance. Both are protected by ECC H (30% redundancy) which
-              // is what the suggested state pins by default.
-              if (opts?.image) {
-                const img = new Image()
-                img.onload = () => {
-                  setLogoOn(true)
-                  setLogoImg(img)
-                  setLogoPct(22)      // slightly bigger than the default
-                  setLogoRound(true)
-                  setLogoPad(true)
-                  setBakeImg(img)
-                  setBakeInfluence(55) // moderate — leaves finder patterns intact
-                }
-                img.src = opts.image
-              }
-              if (opts?.silhouetteMask) {
-                setSilhouetteMask(opts.silhouetteMask)
-                setSilhouetteOn(true)
-              } else {
-                setSilhouetteOn(false)
-              }
-              if (opts?.subjectThumbnail) setSubjectThumbnail(opts.subjectThumbnail)
-              if (Array.isArray(opts?.palette)) setTattooPalette(opts.palette)
-              setTopTab(opts?.jumpTo === '3D Scenes' ? '3D Scenes' : '2D Editor')
-            }}
-          />
-        </div>
-      )}
-
-      {topTab === '2D Editor' && (<>
-
-      {/* Style controls */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-5'>
-          <div className='flex items-center gap-2 mb-3'>
-            <h2 className='font-bold text-lg'>2. Style &amp; encoding</h2>
+                setFields((f) => ({ ...f, url: p, text: p }))
+              }}
+            />
+            <div className='max-w-3xl'>{contents}</div>
           </div>
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'>
-            <Row label='Cell shape' help='How each dark module is rendered. Square is spec-canonical; the others are aesthetic choices — the decoder does not care, as long as the centroid falls inside the module box.'>
-              <Segmented block value={cellShape} onChange={setCellShape} options={CELL_SHAPES} />
-              <FieldHelp>Rounded / Dot look premium; Cross &amp; Star reduce coverage — pair with H-level ECC.</FieldHelp>
-            </Row>
-            <Row label='Eye (finder) shape' help='The three corner 7×7 finder patterns. jsQR / ZXing look for the 1:1:3:1:1 run-length signature — the shape can bend but must preserve overall contrast.'>
-              <Segmented block value={eyeShape} onChange={setEyeShape} options={EYE_SHAPES} />
-              <FieldHelp>Circle / Leaf soften the corners. Rounded is the safest deviation from spec.</FieldHelp>
-            </Row>
-            <Row label='Eye inner shape' help='The 3×3 solid core of each finder pattern.'>
-              <Segmented block value={eyeInnerShape} onChange={setEyeInnerShape} options={EYE_SHAPES} />
-              <FieldHelp>Match it to the outer shape for coherence, or contrast it to focus the eye.</FieldHelp>
-            </Row>
+        )}
 
-            <Row label='Foreground'>
-              <div className='flex items-center gap-3'>
-                <input type='color' value={fgColor} onChange={(e) => setFgColor(e.target.value)}
-                  className='h-9 w-14 rounded border border-line bg-transparent' />
-                <span className='text-sm font-mono text-ink-2'>{fgColor}</span>
-              </div>
-              <FieldHelp>Dark modules colour. Anything with sufficient contrast against the background will scan — most decoders threshold at ~40% luminance delta.</FieldHelp>
-            </Row>
-            <Row label='Background'>
-              <div className='flex items-center gap-3'>
-                <input type='color' value={bgColor} onChange={(e) => setBgColor(e.target.value)}
-                  className='h-9 w-14 rounded border border-line bg-transparent' />
-                <span className='text-sm font-mono text-ink-2'>{bgColor}</span>
-              </div>
-              <FieldHelp>Light modules + the quiet-zone margin. Some scanners require a bright bg — dark-on-dark rarely reads.</FieldHelp>
-            </Row>
-            <Row label='Gradient' help='XORs a linear or radial gradient onto the foreground. Every module still resolves to a single luminance for the decoder, so contrast is what matters.'>
-              <div className='flex items-center gap-3'>
-                <Switch checked={gradientOn} onChange={setGradientOn} />
-                <Segmented size='small' value={gradientType} onChange={setGradientType}
-                  options={['linear', 'radial']} disabled={!gradientOn} />
-                <input type='color' value={fgColor2} onChange={(e) => setFgColor2(e.target.value)}
-                  disabled={!gradientOn}
-                  className='h-8 w-12 rounded border border-line bg-transparent disabled:opacity-40' />
-              </div>
-              <div className='mt-2 opacity-90'>
-                <SliderNum min={0} max={360} value={gradientAngle} onChange={setGradientAngle} accent='fuchsia' />
-              </div>
-              <FieldHelp>Angle in degrees for linear gradients; ignored for radial.</FieldHelp>
-            </Row>
-
-            <Row label='Module gap (%)' help='Whitespace between modules. Great for the Dot / Diamond aesthetic; over ~15% starts eating the module boundary and can fool the decoder.'>
-              <SliderNum min={0} max={30} step={1} value={Math.round(gap * 100)}
-                onChange={(v) => setGap(v / 100)} accent='rose' />
-              <FieldHelp>0 = touching modules (safest); 30% = maximum breathing room.</FieldHelp>
-            </Row>
-            <Row label='Corner radius (%)' help='Only takes effect for the Rounded cell shape.'>
-              <SliderNum min={0} max={100} value={radius} onChange={setRadius} accent='violet' />
-              <FieldHelp>0 = razor-sharp; 100 = full pill / dot. Applied per module, not to the whole QR.</FieldHelp>
-            </Row>
-            <Row label='Background image' help='Renders under the QR at a chosen opacity + blend mode. Increases visual richness but eats ECC budget.'>
-              <div className='flex flex-wrap items-center gap-3'>
-                <Switch checked={bgImageOn} onChange={setBgImageOn} />
-                <Upload {...uploadHandler((img) => { setBgImage(img); setBgImageOn(true) })}>
-                  <Button size='small' variant='ghost' icon={<UploadOutlined />}>Upload</Button>
-                </Upload>
-                <Segmented size='small' value={blendMode} onChange={setBlendMode}
-                  options={BLEND_MODES} disabled={!bgImageOn} />
-              </div>
-              <div className='mt-2'>
-                <SliderNum min={0} max={100} value={Math.round(bgImageAlpha * 100)}
-                  onChange={(v) => setBgImageAlpha(v / 100)} accent='cyan' />
-              </div>
-              <FieldHelp>α ≤ 40% keeps most scanners happy; Multiply darkens, Screen brightens, Overlay does both.</FieldHelp>
-            </Row>
-
-            <Row label='Logo overlay' help='Centred image, size expressed as a % of the QR box. Beyond the ECC budget = broken scan (the panel tells you).'>
-              <div className='flex flex-wrap items-center gap-3'>
-                <Switch checked={logoOn} onChange={setLogoOn} />
-                <Upload {...uploadHandler((img) => { setLogoImg(img); setLogoOn(true) })}>
-                  <Button size='small' variant='ghost' icon={<UploadOutlined />}>Upload</Button>
-                </Upload>
-                <div className='flex items-center gap-2 text-xs text-ink-2'>
-                  <Switch size='small' checked={logoPad} onChange={setLogoPad} /> pad
-                  <Switch size='small' checked={logoRound} onChange={setLogoRound} /> round
-                </div>
-              </div>
-              <div className='mt-2'>
-                <SliderNum min={5} max={40} value={logoPct} onChange={setLogoPct} accent='amber' />
-              </div>
-              <FieldHelp>Size %. Stay ≤ {(ECC_BUDGET[ecc] * 100).toFixed(0)}% for the current ECC ({ecc}) or bump ECC.</FieldHelp>
-            </Row>
-
-            <Row label='Silhouette mask' help='Extract a subject silhouette from Vision or Tattoo Studio, then clip the QR to that shape. Finder / alignment / timing modules always render so the code still scans.'>
-              <div className='flex items-center gap-3'>
-                <Switch checked={silhouetteOn} onChange={setSilhouetteOn} disabled={!silhouetteMask} />
-                <span className='text-xs text-ink-2'>
-                  {silhouetteMask
-                    ? 'Constrain QR modules to the extracted subject shape'
-                    : 'Analyse an image in Vision or Tattoo Studio first'}
-                </span>
-              </div>
-              {silhouetteMask && (
-                <div className='mt-2 flex items-center gap-3'>
-                  <img
-                    src={silhouetteMask}
-                    className='w-24 h-24 rounded border border-line bg-black/40 object-contain'
-                    alt='Silhouette mask'
-                  />
-                  <Button
-                    size='small'
-                    variant='ghost'
-                    icon={<DeleteOutlined />}
-                    onClick={() => { setSilhouetteMask(null); setSilhouetteOn(false) }}>
-                    Clear
-                  </Button>
-                </div>
-              )}
-              <FieldHelp>Modules render only where the mask is dark. Finder + alignment patterns always render so the QR still scans.</FieldHelp>
-            </Row>
-
-            <Row label='QR version (0 = auto)' tex='v' help={HELP.ver}>
-              <SliderNum min={0} max={40} value={version} onChange={setVersion} accent='emerald' />
-              <FieldHelp>0 lets the encoder pick the smallest version that fits. Manual override useful for consistent physical print sizing.</FieldHelp>
-            </Row>
-
-            <Row label='ECC level' tex='B' help={HELP.budget}>
-              <Segmented block value={ecc} onChange={setEcc} options={ECC_LEVELS} />
-              <FieldHelp>Higher ECC = more redundancy = safer with logo overlay but denser QR. H spends 30% of codewords on parity.</FieldHelp>
-            </Row>
-
-            <Row label='Mask pattern' tex='f(i,j)' help={HELP.mask}>
-              <Segmented block value={maskChoice} onChange={setMaskChoice}
-                options={[{ label: 'Auto', value: -1 }, ...[0,1,2,3,4,5,6,7].map((n) => ({ label: String(n), value: n }))]} />
-              <FieldHelp>Auto lets the encoder choose the mask that minimises the QR "penalty score" (spec §8.8.2). Manual override is for visual A/B.</FieldHelp>
-            </Row>
+        {topTab === 'Vision Studio' && (
+          <div id='qr-studio' role='tabpanel' className='mo-from-right space-y-16 lg:col-span-12'>
+            <VisionStudio
+              currentPayload={payload}
+              // Text read from a picture may be anything; a web address still goes in as one.
+              onApplyStyle={(state, opts) => applyStudioStyle(state, opts, (p) => (/^https?:\/\//i.test(p) ? 'URL' : 'Text'))}
+            />
+            <div className='max-w-3xl'>{contents}</div>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Preview + scan */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-4'>
-          <div className='glass-surface rounded-card p-5 lg:col-span-2'>
-            <div className='flex items-center justify-between mb-3'>
-              <h2 className='font-bold text-lg'>3. Live preview</h2>
-              <span className='text-[11px] text-ink-2'>DPR-aware canvas</span>
-            </div>
-            <div className='flex justify-center py-2'>
-              {/* Lit plinth — glow ring + pedestal around the live canvas.
-                  bgColor stays as the inner backing: it IS the QR's quiet zone. */}
-              <div
-                className='relative rounded-2xl p-3 border border-line-strong'
-                style={{
-                  background: 'linear-gradient(180deg, rgb(var(--surface-2-c) / 0.7), rgb(var(--bg-c) / 0.6))',
-                  boxShadow: `0 0 0 1px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 25%, transparent), 0 18px 48px -18px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 45%, transparent)`,
-                }}>
-                <div className='relative rounded-lg overflow-hidden' style={{ background: bgColor }}>
-                  <canvas ref={canvasRef} className='block max-w-full !h-auto' />
-                </div>
-                <div
-                  aria-hidden
-                  className='absolute -bottom-2 left-1/2 -translate-x-1/2 h-2 w-3/4 rounded-full blur-md opacity-60'
-                  style={{ background: `color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 55%, transparent)` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className='glass-surface rounded-card p-5'>
-            <div className='flex items-center justify-between mb-3'>
-              <h2 className='font-bold text-lg'>4. Live scan-test</h2>
-              <ScanOutlined className='text-accent text-lg' />
-            </div>
-            <div className={`rounded-lg p-4 border
-              ${scan.ok
-                ? 'border-accent-emerald/40 bg-accent-emerald/10'
-                : 'border-rose-brand/40 bg-rose-brand/10'}`}>
-              <div key={scan.ok} className='mo-pop origin-left flex items-center gap-2 text-lg font-bold'>
-                {scan.ok
-                  ? <><CheckCircleFilled className='text-accent-emerald' /> Scannable</>
-                  : <><CloseCircleFilled className='text-rose-brand' /> Broken</>}
-              </div>
-              <div data-lenis-prevent className='text-[12px] font-mono break-all mt-2 opacity-80 max-h-24 overflow-y-auto'>
-                {scan.ok ? scan.data : (brokenReason || 'Decoder returned null.')}
-              </div>
-            </div>
-
-            <div className='grid grid-cols-3 gap-2 mt-4 text-center'>
-              <div className='bg-surface-2 border border-line rounded-xl p-2'>
-                <div className='text-[10px] uppercase text-ink-2'>Decode ms</div>
-                <div className='font-mono font-bold text-accent'>{scan.ms.toFixed(1)}</div>
-              </div>
-              <div className='bg-surface-2 border border-line rounded-xl p-2'>
-                <div className='text-[10px] uppercase text-ink-2'>Tries</div>
-                <div className='font-mono font-bold text-accent-fuchsia'><Roll quiet value={scan.tries} /></div>
-              </div>
-              <div className='bg-surface-2 border border-line rounded-xl p-2'>
-                <div className='text-[10px] uppercase text-ink-2'>Budget</div>
-                <div className='font-mono font-bold text-accent-emerald'><Roll quiet value={(ECC_BUDGET[ecc] * 100).toFixed(0)} />%</div>
-              </div>
-            </div>
-
-            <div className='mt-4 text-[11px] text-ink-2 leading-relaxed'>
-              We feed the canvas ImageData into <span className='font-mono'>jsQR</span>, retry at 90°/180°/270° for robustness, and report the raw decoded bytes.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Damage simulator */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-5'>
-          <div className='flex items-center justify-between mb-3'>
-            <h2 className='font-bold text-lg'>5. Damage simulator</h2>
-            <RadarChartOutlined className='text-rose-brand text-lg' />
-          </div>
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
-            <div>
-              <Row label='Simulated damage (%)' help='We overlay random black/white blobs so their combined area equals the requested percentage. The three corner eyes stay clean, because error correction does not cover them. Decoder is re-run after every change.'>
-                <SliderNum min={0} max={40} value={damagePct} onChange={setDamagePct} accent='rose' />
-                <FieldHelp>Sweep this to see the RS ceiling in action. Well below the ECC budget the scan survives; near it, decoding fails abruptly. The exact point depends on where the blobs land.</FieldHelp>
-              </Row>
-              <div className='mt-4 flex gap-2 flex-wrap'>
-                <Button variant='primary' icon={<ExperimentOutlined />} onClick={runSweep} disabled={!matrixData}>
-                  Run 0→40% sweep
-                </Button>
-                <Button variant='ghost' onClick={() => setDamageSeed((s) => s + 1)}>
-                  New random pattern
-                </Button>
-              </div>
-            </div>
-            <div>
-              <div className='text-[11px] uppercase text-ink-2 mb-2'>Decodes ✓ vs damage %</div>
-              <canvas ref={sweepRef} className='w-full h-40 block' />
-              {!sweep.length && (
-                <div className='text-[11px] text-ink-2 mt-1'>
-                  Press "Run 0→40% sweep" to plot the RS survival curve for the current config.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Image bake-in */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-5'>
-          <div className='flex items-center justify-between mb-3'>
-            <h2 className='font-bold text-lg'>6. Image bake-in</h2>
-            <PictureOutlined className='text-accent-fuchsia text-lg' />
-          </div>
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
-            <div>
-              <p className='text-sm text-ink-2 leading-relaxed'>
-                Drop an image. We sample it to <Sym tex='N \times N' help='The QR module grid at the current version. e.g. version 8 = 49×49 cells.' /> greyscale, then rewrite a share of the codewords to follow the image, inside the <Sym tex='B' help={HELP.budget} /> budget. Finder, timing and alignment patterns are preserved.
-              </p>
-              <div className='mt-3 flex items-center gap-3'>
-                <Upload {...uploadHandler(setBakeImg)}>
-                  <Button variant='accent' icon={<UploadOutlined />}>Upload silhouette</Button>
-                </Upload>
-                {bakeImg && (
-                  <Button variant='ghost' onClick={() => setBakeImg(null)} icon={<DeleteOutlined />}>
-                    Clear
-                  </Button>
-                )}
-              </div>
-              <div className='mt-4'>
-                <Row label='Image influence (%)' help='Scales the number of codewords we are allowed to rewrite, from 0 (pure QR) to 100 (full ECC waste budget).'>
-                  <SliderNum min={0} max={100} value={bakeInfluence} onChange={setBakeInfluence} accent='fuchsia' />
-                  <FieldHelp>ECC H gives the image the most room. At L or M only a hint of it shows.</FieldHelp>
-                </Row>
-              </div>
-            </div>
-            <div className='text-[12px] leading-relaxed text-ink-2 space-y-2'>
-              <div className='font-bold text-ink-1'>Algorithm</div>
-              <div>1. Sample the drop image at the <Sym tex='N \times N' help='current QR module grid' /> resolution using cover-fit + luma <Tex src='(0.299R + 0.587G + 0.114B)' />.</div>
-              <div>2. Group the body cells into their 8-module codewords (skipping finder / timing / alignment) and score how much matching the image would reduce each codeword's <Tex src='|I_{desired} - I_{current}|' /> residual.</div>
-              <div>3. Sort by score and take the top <Tex src='\lfloor 0.9\,B\,\eta\,n \rfloor'/> of the <Sym tex='n' help={HELP.n} /> codewords (η = influence, safety factor 0.9). A damaged codeword costs the same whether one module is wrong or all eight, so each picked one follows the image completely.</div>
-              <div>4. The renderer overrides those cells; RS decoding still succeeds because we stay under <Sym tex='t' help={HELP.t} /> symbol errors, and the result is decoded once and trimmed if needed.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Optimizer */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-5'>
-          <div className='flex items-center justify-between mb-3'>
-            <h2 className='font-bold text-lg'>7. Auto-optimize</h2>
-            <BulbOutlined className='text-accent text-lg' />
-          </div>
-          <div className='flex flex-col md:flex-row md:items-center gap-4'>
-            <Button variant='primary' size='large' icon={<ThunderboltFilled />}
-              loading={optRunning} disabled={!payload || optRunning} onClick={runOptimize}>
-              Run grid search
-            </Button>
-            <div className='flex-1'>
-              <Progress percent={Math.round(optProgress)} status={optRunning ? 'active' : 'normal'} strokeColor='var(--accent)' trailColor='rgb(var(--surface-2-c))' />
-              <FieldHelp>
-                Sweeps QR version × ECC × cell shape × gradient. Scores each candidate on (a) clean scan, (b) scan under 20% damage, (c) small size, (d) style preservation. Best pick is auto-applied.
-              </FieldHelp>
-              {optBest && (
-                <div className='mo-unfold text-xs text-accent-emerald mt-2 font-mono'>
-                  Picked: v{optBest.v || 'auto'} · ECC {optBest.e} · {optBest.sh} · gradient {optBest.gr ? 'on' : 'off'} · N={optBest.N} · score {optBest.score}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Download row */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-5'>
-          <div className='flex items-center justify-between mb-3'>
-            <h2 className='font-bold text-lg'>8. Export</h2>
-          </div>
-          <div className='flex flex-wrap gap-2'>
-            <Button variant='primary' icon={<DownloadOutlined />} onClick={() => downloadPNG(1)} disabled={!matrixData}>
-              PNG
-            </Button>
-            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(2)} disabled={!matrixData}>PNG 2×</Button>
-            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(4)} disabled={!matrixData}>PNG 4×</Button>
-            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(8)} disabled={!matrixData}>PNG 8×</Button>
-            <Button variant='accent' icon={<DownloadOutlined />} onClick={downloadSVG} disabled={!matrixData}>SVG</Button>
-            <Button variant='success' loading={saving} disabled={!payload || saving} onClick={saveToLibrary}>
-              Save to my library
-            </Button>
-          </div>
-          <FieldHelp>
-            SVG keeps cell and eye shapes, colours, gradient and image bake-in. For a logo, background image or silhouette mask, use PNG at the resolution you need.
-          </FieldHelp>
-        </div>
-      </div>
-
-      {/* Theory panel */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='glass-surface rounded-card p-5'>
-          <h2 className='font-bold text-lg mb-3'>9. How this works</h2>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6 text-[13px] leading-relaxed text-ink-2'>
-            <div className='space-y-3'>
-              <div>
-                <div className='text-ink-1 font-bold mb-1'>Reed–Solomon over <Sym tex='GF(2^8)' help={HELP.gf} /></div>
-                Every QR codeword is a polynomial over the 256-element field. The singleton bound gives us{' '}
-                <Tex src='n = k + 2t' display /> so the encoder appends <Sym tex='2t' help={HELP.t} /> parity bytes and can correct up to{' '}
-                <Sym tex='t' help={HELP.t} /> byte errors anywhere in the block.
-              </div>
-              <div>
-                <div className='text-ink-1 font-bold mb-1'>ECC → correctable fraction</div>
-                Level <Sym tex='L' help={HELP.L} /> keeps <Tex src='k/n \approx 0.93' />, level <Sym tex='H' help={HELP.H} /> pushes <Tex src='k/n \approx 0.70' />. That gap is the pixel budget we spend on logos and image bakes.
-              </div>
-              <div>
-                <div className='text-ink-1 font-bold mb-1'>Galois arithmetic sample</div>
-                Because the multiplicative group is cyclic of order 255,{' '}
-                <Tex src='\alpha^{7} \cdot \alpha^{12} = \alpha^{19} = \alpha^{19 \bmod 255}' display />
-                every product reduces to one of 255 log entries — the reason RS encoders ship an antilog table.
-              </div>
-            </div>
-            <div className='space-y-3'>
-              <div>
-                <div className='text-ink-1 font-bold mb-1'>Masking</div>
-                After data + ECC bits fill the matrix the encoder XORs one of eight mask functions{' '}
-                <Sym tex='f(i,j)' help={HELP.mask} /> to break up long same-colour runs. The chosen mask minimises a 4-term "penalty score" the spec defines (runs, blocks, finder-like patterns, dark-ratio bias).
-              </div>
-              <div>
-                <div className='text-ink-1 font-bold mb-1'>Why you can put a logo on it</div>
-                <ol className='list-decimal ml-4 mt-1 space-y-1 text-ink-2'>
-                  <li>The decoder locates the three <Sym tex='F' help={HELP.finder} /> patterns and computes a perspective transform — a logo dead-centre never touches them.</li>
-                  <li>Every module the logo hides is an erasure the RS decoder can fill from parity, up to the <Sym tex='B' help={HELP.budget} /> budget.</li>
-                  <li>Higher ECC = more parity = larger safe logo. H-level gives ~30%.</li>
-                  <li>Same idea powers the image-bake panel: we flip cells within the budget instead of blindly overlaying.</li>
-                </ol>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* History — BE-backed shareable library. Each row has a public
-          share URL at /qr/s/:id. Public toggle + delete are owner-only
-          (identified by the X-QR-Owner fingerprint header). */}
-      <div className='max-w-7xl mx-auto px-4 md:px-6 pb-16'>
-        <div className='glass-surface rounded-card p-5'>
-          <div className='flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3'>
-            <div>
-              <h2 className='font-bold text-lg'>10. My library</h2>
-              <FieldHelp>
-                Saved QRs live on the server so you can share them by URL. Only your browser can edit or delete these — no login required.
-              </FieldHelp>
-            </div>
-            <div className='flex gap-2'>
-              <Button variant='ghost' icon={<ReloadOutlined />} onClick={() => refreshHistory()}>
-                Refresh
-              </Button>
-              <Button variant='primary' loading={saving} disabled={!payload || saving} onClick={saveToLibrary}>
-                Save current
-              </Button>
-            </div>
-          </div>
-          <AutoLoad
-            feed={saves} unit={['QR code', 'QR codes']} first={3} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'
-            skeleton={<div className='space-y-2.5 p-3'><Bone className='h-2.5 w-1/5' /><Bone className='h-3.5 w-3/5' /><Bone className='h-3 w-full' /><Bone className='h-6 w-4/5' /></div>}
-            empty={
-              <div className='text-sm text-ink-2 py-6 text-center'>
-                Nothing saved yet. Hit "Save current" or "Save to my library" (in the Export panel) to create your first shareable QR.
-              </div>
-            }
-          >
-            {saves.items.map((h) => (
-              <div key={h.id} className='glass-surface rounded-card p-3 flex flex-col gap-2 group'>
-                <div className='flex items-start justify-between gap-2'>
-                  <div className='min-w-0'>
-                    <span className='text-[10px] uppercase tracking-widest text-accent font-bold'>
-                      {(KIND_FROM_BE[h.payloadKind] || h.payloadKind).toUpperCase()}
-                    </span>
-                    <div className='font-bold text-sm line-clamp-2 leading-tight' title={h.title || 'Untitled'}>
-                      {h.title || 'Untitled'}
-                    </div>
+        {topTab === '2D Editor' && (
+          <>
+              <div className='pt-2 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1'>{stage}</div>
+              <div id='qr-studio' role='tabpanel' className='min-w-0 space-y-14 lg:col-span-7 lg:row-start-2'>
+                {contents}
+                <section aria-labelledby='qr-style'>
+                  <h2 id='qr-style' className='mb-4 text-h2 font-semibold text-ink-1'>How it <span className='serif-accent text-grad'>looks</span></h2>
+                  <div className='grid grid-cols-3 gap-3 sm:grid-cols-6'>
+                    {lookTiles.map((l) => (
+                      <Button key={l.name} variant='bare' aria-pressed={wearing === l.name} onClick={() => wear(l)} className='group text-center'>
+                        <span
+                          className={`block overflow-hidden rounded-xl p-1 transition-[transform,box-shadow] duration-200 group-hover:-translate-y-1 motion-reduce:transform-none
+                            ${wearing === l.name ? 'shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--accent)]' : 'shadow-[0_0_0_1px_var(--line)]'}`}
+                          style={{ background: l.bgColor }}
+                        >
+                          <MiniCode paint={l.paint} />
+                        </span>
+                        <span className={`mt-2.5 block text-sm ${wearing === l.name ? 'font-medium text-ink-1' : 'text-ink-2'}`}>{l.name}</span>
+                      </Button>
+                    ))}
                   </div>
-                  {h.hasPng && h.pngDataUrl && (
-                    <img
-                      src={h.pngDataUrl}
-                      alt=''
-                      className='w-12 h-12 rounded object-cover bg-white shrink-0'
-                    />
-                  )}
+                  <div className='mt-8'>
+                    <CategoryRail label='Style settings' kind='tabs' panelId='qr-style-panel' small value={styleTab} onChange={setStyleTab} options={STYLE_TABS} />
+                  </div>
+                  <div id='qr-style-panel' role='tabpanel' key={styleTab} className='mo-rise mt-7 space-y-8'>{styleControls[styleTab]}</div>
+                </section>
+                <section ref={sweepBox} aria-labelledby='qr-damage'>
+                  <h2 id='qr-damage' className='text-h2 font-semibold text-ink-1'>How much can it <span className='serif-accent text-grad'>lose?</span></h2>
+                  <div className='mb-7 mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
+                    <p className='max-w-md text-body text-ink-2' aria-live='polite'>
+                      {safeUpTo == null ? 'Scratching your design and reading it back, level by level.'
+                        : safeUpTo < 0 ? 'This design does not read even without a scratch.'
+                        : safeUpTo >= 40 ? 'Your design still reads with 40% of it scratched.'
+                        : `Your design reads safely with up to ${safeUpTo}% of it scratched. Press a bar to try it on the code.`}
+                    </p>
+                    <Button className='!min-h-[44px]' icon={<ReloadOutlined />} onClick={() => setDamageSeed((s) => s + 1)} disabled={!matrixData}>Test again</Button>
+                  </div>
+                  <DamageCurve points={sweep} levels={DAMAGE_LEVELS} value={damagePct} onPick={setDamagePct} />
+                </section>
+              </div>
+
+            <section aria-labelledby='qr-theory' className='mt-14 lg:col-span-12'>
+              <h2 id='qr-theory' className='text-h2 font-semibold text-ink-1'>Why a broken code still <span className='serif-accent text-grad'>reads</span></h2>
+              <div className='mt-8 grid gap-x-16 gap-y-10 text-body leading-relaxed text-ink-2 md:grid-cols-2'>
+                <div>
+                  <h3 className='mb-2 text-h3 font-semibold text-ink-1'>Spare bytes</h3>
+                  A code carries more than your text. For every <Sym tex='2t' help={HELP.t} /> spare bytes a reader can repair <Sym tex='t' help={HELP.t} /> wrong ones, wherever they sit. This is Reed–Solomon coding, with sums in <Sym tex='GF(2^8)' help={HELP.gf} />.
+                  <Tex src='n = k + 2t' display className='mt-4 text-ink-1' />
                 </div>
-                <div className='font-mono text-[11px] break-all opacity-70 line-clamp-2'>
-                  {h.payload}
+                <div>
+                  <h3 className='mb-2 text-h3 font-semibold text-ink-1'>A budget to spend</h3>
+                  Level <Sym tex='L' help={HELP.L} /> keeps 7% spare, level <Sym tex='H' help={HELP.H} /> keeps 30%. Everything on this page that breaks the rules, a logo, a photo, a scratch, is paid from that <Term help={HELP.budget}>budget</Term>.
+                  <Tex src='\tfrac{k}{n} \approx 0.93 \;\to\; 0.70' display className='mt-4 text-ink-1' />
                 </div>
-                <div className='flex items-center justify-between text-[10px] text-ink-2'>
-                  <span>{h.views} view{h.views === 1 ? '' : 's'}</span>
-                  <span>{new Date(h.createdAt).toLocaleDateString()}</span>
+                <div>
+                  <h3 className='mb-2 text-h3 font-semibold text-ink-1'>Why the logo sits in the middle</h3>
+                  A reader first finds the three <Term help={HELP.finder}>corner squares</Term> and straightens the picture with them. They are not covered by the repair, so nothing may touch them. The middle is the safest place to lose.
                 </div>
-                <div className='pt-1 flex flex-wrap gap-1'>
-                  <Button size='small' variant='subtle' onClick={() => restoreHistory(h)}>
-                    Restore
-                  </Button>
-                  <Link to={`/qr/s/${h.id}`}>
-                    <Button size='small' variant='ghost'>Open</Button>
-                  </Link>
-                  <Button size='small' variant='ghost' onClick={() => copyShareLink(h.id)}>
-                    Copy link
-                  </Button>
-                  <Button
-                    size='small'
-                    variant={h.public ? 'secondary' : 'subtle'}
-                    onClick={() => togglePublicHistory(h.id, !h.public)}>
-                    {h.public ? 'Public' : 'Private'}
-                  </Button>
-                  <Button size='small' variant='danger' icon={<DeleteOutlined />}
-                    onClick={() => deleteHistory(h.id)}>
-                    Delete
-                  </Button>
+                <div>
+                  <h3 className='mb-2 text-h3 font-semibold text-ink-1'>How a photo gets in</h3>
+                  The picture is reduced to the <Sym tex='N \times N' help='The grid of cells. Version 8, for example, has 49 × 49.' /> cells. The bytes that look least like it are rewritten to match, up to 90% of the budget, and the result is read back once. A <Term help={HELP.mask}>mask</Term> on top only keeps large areas from turning one colour.
                 </div>
               </div>
-            ))}
-          </AutoLoad>
-        </div>
-      </div>
+            </section>
 
-      </>)}
+            {/* Saved codes live on the server, each with a page at /qr/s/:id. This
+                browser's key decides who may change or delete them. */}
+            <section aria-labelledby='qr-library' className='mt-14 lg:col-span-12'>
+              <div className='mb-7 flex flex-wrap items-end justify-between gap-4'>
+                <div>
+                  <h2 id='qr-library' className='text-h2 font-semibold text-ink-1'>Your <span className='serif-accent text-grad'>library</span></h2>
+                  <p className='mt-1 text-body text-ink-2'>Every saved code gets its own page to share. Only this browser can change or delete it.</p>
+                </div>
+                <div className='flex gap-2'>
+                  <Button variant='subtle' className='!min-h-[44px]' icon={<ReloadOutlined />} onClick={() => refreshHistory()}>Refresh</Button>
+                  <SaveButton className='!min-h-[44px]' icon={<PlusOutlined />} saving={saving} disabled={!payload || saving} onSave={saveToLibrary}>Save this one</SaveButton>
+                </div>
+              </div>
+              <AutoLoad
+                feed={saves} unit={['QR code', 'QR codes']} first={3} className='grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
+                skeleton={<div className='flex gap-4'><Bone className='h-28 w-28' /><div className='flex-1 space-y-2.5'><Bone className='h-4 w-3/5' /><Bone className='h-3 w-full' /><Bone className='h-3 w-2/5' /></div></div>}
+                empty={
+                  <div className='flex items-center gap-6 py-4'>
+                    <span className='block h-24 w-24 shrink-0 rotate-[-4deg] overflow-hidden rounded-2xl p-1.5 opacity-90 shadow-luxe' style={{ background: lookTiles[2].bgColor }}><MiniCode paint={lookTiles[2].paint} /></span>
+                    <p className='max-w-sm text-body text-ink-2'>Nothing here yet. Save the design above and it lands here, ready to share or to change later.</p>
+                  </div>
+                }
+              >
+                {saves.items.map((h) => (
+                  <article key={h.id} className='flex flex-col gap-4 rounded-3xl bg-surface-1 p-4 shadow-[inset_0_0_0_1px_var(--line)]'>
+                    <div className='flex gap-4'>
+                      <Link to={`/qr/s/${h.id}`} className='block h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-white transition-transform duration-200 hover:scale-[1.03] motion-reduce:transform-none' aria-label={`Open ${h.title || 'Untitled'}`}>
+                        {h.hasPng && h.pngDataUrl ? <img src={h.pngDataUrl} alt='' className='h-full w-full object-cover' /> : <SavedCode row={h} />}
+                      </Link>
+                      <div className='min-w-0'>
+                        <h3 className='line-clamp-2 text-base font-semibold leading-snug text-ink-1' title={h.title || 'Untitled'}>{h.title || 'Untitled'}</h3>
+                        <p className='mt-1 line-clamp-2 break-all text-sm leading-snug text-ink-2'>{h.payload}</p>
+                        <p className='mt-1.5 text-sm tabular-nums text-ink-2'>
+                          {KIND_NAMES[KIND_FROM_BE[h.payloadKind]] || KIND_FROM_BE[h.payloadKind] || h.payloadKind}, {h.views} view{h.views === 1 ? '' : 's'}, {new Date(h.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className='mt-auto flex flex-wrap items-center gap-1.5'>
+                      <Button className='max-sm:!min-h-[44px]' onClick={() => { restoreHistory(h); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</Button>
+                      <Button className='max-sm:!min-h-[44px]' variant='subtle' onClick={() => copyShareLink(h.id)}>Copy link</Button>
+                      <label className='ml-auto flex min-h-[32px] cursor-pointer items-center gap-2 text-sm text-ink-2'>
+                        <Switch size='small' checked={h.public} onChange={(v) => togglePublicHistory(h.id, v)} /> Public
+                      </label>
+                      <Popconfirm title='Delete this code?' description='Its page stops working too.' okText='Delete' cancelText='Keep' okButtonProps={{ danger: true }} onConfirm={() => deleteHistory(h.id)}>
+                        <Button variant='subtle' className='!w-9 !px-0 max-sm:!min-h-[44px] max-sm:!w-11' icon={<DeleteOutlined />} aria-label={`Delete ${h.title || 'Untitled'}`} />
+                      </Popconfirm>
+                    </div>
+                  </article>
+                ))}
+              </AutoLoad>
+            </section>
+          </>
+        )}
+      </div>
     </div>
   )
 }

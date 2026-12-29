@@ -5,12 +5,11 @@
 // visceral. Race mode: both start at t=0 and we track total steps.
 
 import { useEffect, useMemo, useState } from 'react'
-import { Segmented } from 'antd'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, linkEngines, Field, Choice, MultiLangCode, ComplexityTable, RealWorldCard,
+  IntInput, SeedInput,
 } from '../../components/algorithms'
-import { Button } from '../../components/ui'
 import { CODE as SEARCHING_CODE, SEARCHING_LINEAR_SAMPLES, SEARCHING_BINARY_SAMPLES } from './code/Searching'
 
 function mulberry32(seed) {
@@ -64,18 +63,17 @@ function* binarySearch(arr, target) {
 // ─── Row viz ─────────────────────────────────────────
 function ArrayRow({ arr, target, cur, kind }) {
   return (
-    <div className='flex flex-wrap gap-0.5'>
+    <div className='grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5'>
       {arr.map((v, i) => {
         const probe = kind === 'linear' ? cur?.i : cur?.mid
         const inWindow = kind === 'binary' && cur && i >= cur.lo && i <= cur.hi
         const isProbe = probe === i
-        const background = isProbe ? (cur.found ? '#34d399' : '#fbbf24') : inWindow ? '#475569' : '#1e293b'
-        const color = isProbe ? '#0b0b0f' : v === target ? '#fbbf24' : '#e5e7eb'
+        const out = kind === 'binary' ? cur && !inWindow : cur && i < cur.i
+        const state = isProbe ? (cur.found ? 'cell-good' : 'cell-hot') : out ? 'cell-off' : ''
         return (
           <div
             key={i}
-            className='w-7 h-8 rounded-sm flex items-center justify-center font-mono text-[10px]'
-            style={{ background, color }}
+            className={`cell h-11 text-base ${state} ${v === target ? 'underline decoration-accent decoration-2 underline-offset-4' : ''}`}
           >
             {v}
           </div>
@@ -110,8 +108,8 @@ export default function Searching() {
   const linFrames = useFrames(linearSearch, arr, target)
   const binFrames = useFrames(binarySearch, arr, target)
 
-  const lin = useStepEngine({ frameCount: linFrames.length })
-  const bin = useStepEngine({ frameCount: binFrames.length })
+  const lin = useStepEngine({ frames: linFrames })
+  const bin = useStepEngine({ frames: binFrames })
 
   useEffect(() => { lin.reset(); bin.reset() /* eslint-disable-next-line */ }, [n, seed, target])
 
@@ -121,7 +119,38 @@ export default function Searching() {
   const both = linkEngines(lin, bin)
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          {(mode === 'race' || mode === 'linear') && (
+            <div className='mb-8'>
+              <p className='mb-3 flex flex-wrap items-baseline gap-x-3'><b className='text-h3 font-semibold'>One by one</b><span className='font-mono text-ink-2'>{linCur?.steps ?? 0} looks</span><Verdict cur={linCur} /></p>
+              <ArrayRow arr={arr} target={target} cur={linCur} kind='linear' />
+            </div>
+          )}
+          {(mode === 'race' || mode === 'binary') && (
+            <div className='mb-2'>
+              <p className='mb-3 flex flex-wrap items-baseline gap-x-3'><b className='text-h3 font-semibold'>Always the middle</b><span className='font-mono text-ink-2'>{binCur?.steps ?? 0} looks</span><Verdict cur={binCur} /></p>
+              <ArrayRow arr={arr} target={target} cur={binCur} kind='binary' />
+            </div>
+          )}
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...both} />
+          <Field label='Search'>
+            <Choice cell={76} options={[['race', 'Both'], ['linear', 'Linear'], ['binary', 'Binary']]} value={mode} onChange={setMode} />
+          </Field>
+          <Field label='Numbers'>
+            <IntInput min={4} max={64} value={n} onChange={setN} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          <Field label='Look for' helper={arr.includes(target) ? 'It is in there.' : 'It is not in there.'}>
+            <IntInput min={0} max={1000} value={target} onChange={setTarget} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Linear search reads every element in turn — it works on any
           array. Binary search halves the search space every step but
@@ -130,61 +159,10 @@ export default function Searching() {
           comparisons, so 1 million items resolves in 20 steps.
         </p>
         <p>
-          Watch the pointers move below. The array is sorted ascending;
-          binary jumps to the midpoint of the current lo/hi window,
+          The array is sorted ascending; binary jumps to the midpoint of the current lo/hi window,
           shrinks it, and repeats. Linear walks it left-to-right.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <div className='flex flex-wrap items-center gap-2 mb-3'>
-            <Segmented
-              options={[
-                { label: 'Race both', value: 'race' },
-                { label: 'Linear only', value: 'linear' },
-                { label: 'Binary only', value: 'binary' },
-              ]}
-              value={mode} onChange={setMode}
-            />
-          </div>
-          {(mode === 'race' || mode === 'linear') && (
-            <div className='mb-4'>
-              <div className='text-xs text-ink-1/60 mb-1'>Linear search · steps <span className={`font-mono ${TONE.amber}`}>{linCur?.steps ?? 0}</span><Verdict cur={linCur} /></div>
-              <ArrayRow arr={arr} target={target} cur={linCur} kind='linear' />
-            </div>
-          )}
-          {(mode === 'race' || mode === 'binary') && (
-            <div className='mb-2'>
-              <div className='text-xs text-ink-1/60 mb-1'>Binary search · steps <span className={`font-mono ${TONE.cyan}`}>{binCur?.steps ?? 0}</span><Verdict cur={binCur} /></div>
-              <ArrayRow arr={arr} target={target} cur={binCur} kind='binary' />
-            </div>
-          )}
-          <div className='mt-3 flex gap-2 flex-wrap'>
-            <Button variant='primary' onClick={both.onPlay}>{mode === 'race' ? 'Play Both' : 'Play'}</Button>
-            <Button variant='ghost' onClick={both.onPause}>Pause</Button>
-            <Button variant='subtle' onClick={both.onReset}>Reset</Button>
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Array size' helper='Values are distinct and pre-sorted.'>
-            <IntInput min={4} max={64} value={n} onChange={setN} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <Field label='Target' helper='Enter a value that may or may not exist.'>
-            <IntInput min={0} max={1000} value={target} onChange={setTarget} />
-          </Field>
-          <div className='flex flex-wrap gap-1.5 text-[11px] text-ink-1/60'>
-            <Chip tone='amber'>{arr.includes(target) ? 'target present' : 'target missing'}</Chip>
-            <Chip tone='gray'>binary needs at most {Math.floor(Math.log2(n)) + 1} steps</Chip>
-          </div>
-          <div className='pt-2'>
-            <StepControls {...both} />
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
 
       {(mode === 'race' || mode === 'linear') && (
         <MultiLangCode title='Linear Search' code={SEARCHING_CODE.linear} samples={SEARCHING_LINEAR_SAMPLES} />
@@ -200,9 +178,9 @@ export default function Searching() {
         { op: 'Exponential (bounded)', best: 'O(1)',    avg: 'O(\\log n)',   worst: 'O(\\log n)',   space: 'O(1)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Binary search gotchas</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section className='topic-extra topic-prose'>
+        <h2>Binary search gotchas</h2>
+        <ul>
           <li>
             <b>Off-by-one</b> — the <TeX tex='lo <= hi' /> vs{' '}
             <TeX tex='lo < hi' /> distinction depends on whether you
@@ -230,14 +208,14 @@ export default function Searching() {
         </ul>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Binary search on the answer</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Binary search on the answer</h2>
+        <p>
           A meta-pattern that shows up often in interviews: if the
           predicate "can we finish in ≤ X time" is monotone in X, you
           can binary-search on X even without a sorted array.
         </p>
-        <p className='text-sm text-ink-2 leading-relaxed'>
+        <p>
           Classic examples: "minimum capacity to ship packages within D
           days", "smallest divisor with sum ≤ threshold", "aggressive
           cows on a fence". All reduce to{' '}
@@ -260,6 +238,7 @@ export default function Searching() {
           scan), or when you also need to <i>process</i> each element
           (average, sum, first-match with side effects).
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

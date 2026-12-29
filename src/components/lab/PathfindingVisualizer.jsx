@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import GestureHint from '../ui/GestureHint'
+import { still } from '../redesign/motion'
+import { Act, Choice, Deck, Facts, Legend, Say } from './kit'
 
 const ROWS = 22, COLS = 48
 const START = [11, 4], END = [11, 43]
@@ -7,17 +9,27 @@ const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]]
 // The wall the hint draws, cell by cell
 const SKETCH = [[8, 20], [7, 20], [6, 21], [6, 22], [7, 23], [8, 23], [9, 24], [10, 24], [11, 25], [12, 25], [13, 26], [14, 26], [15, 27], [15, 28], [14, 29], [13, 29]]
 
-const initGrid = () =>
+// Two walls to go around, so the first search has something to solve
+const FIRST = new Set([...Array(15).keys()].flatMap((i) => [`${i + 1},16`, `${i + 6},30`]))
+
+const initGrid = (walls = new Set()) =>
   Array.from({ length: ROWS }, (_, r) =>
-    Array.from({ length: COLS }, (_, c) => ({ r, c, wall: false, state: 'idle', parent: null })))
+    Array.from({ length: COLS }, (_, c) => ({ r, c, wall: walls.has(`${r},${c}`), state: 'idle', parent: null })))
 
 const heuristic = ([r1, c1], [r2, c2]) => Math.abs(r1 - r2) + Math.abs(c1 - c2)
 const sleep = ms => new Promise(res => setTimeout(res, ms))
 const isStart = (r, c) => r === START[0] && c === START[1]
 const isEnd = (r, c) => r === END[0] && c === END[1]
 
+const NOTES = {
+  'A*': 'It always tries the cell that looks closest to the goal, and still finds the shortest way.',
+  BFS: 'It spreads out evenly like water. The first way it finds is a shortest one, but it looks almost everywhere.',
+  DFS: 'It runs one way as far as it can before it turns back. It gets there, but rarely by a short way.',
+}
+const COLORS = { idle: '#15151d', wall: '#5b6070', open: '#7c3a5c', closed: '#3a2348', path: '#fbbf24', start: '#34d399', end: '#fb7185' }
+
 const PathfindingVisualizer = () => {
-  const [grid, setGrid] = useState(initGrid)
+  const [grid, setGrid] = useState(() => initGrid(FIRST))
   const [algo, setAlgo] = useState('A*')
   const [running, setRunning] = useState(false)
   const [stats, setStats] = useState({ visited: 0, pathLen: 0, found: null })
@@ -157,42 +169,38 @@ const PathfindingVisualizer = () => {
   }
 
   const cellBg = cell => {
-    if (isStart(cell.r, cell.c)) return '#10b981'
-    if (isEnd(cell.r, cell.c)) return '#f43f5e'
-    if (cell.wall) return '#374151'
-    return { idle: '#111827', open: '#1e3a5f', closed: '#1e40af55', path: '#fbbf24' }[cell.state] ?? '#111827'
+    if (isStart(cell.r, cell.c)) return COLORS.start
+    if (isEnd(cell.r, cell.c)) return COLORS.end
+    return cell.wall ? COLORS.wall : COLORS[cell.state] ?? COLORS.idle
   }
 
-  return (
-    <div className='bg-surface-1 rounded-xl p-6'>
-      <div className='flex flex-wrap gap-2 mb-4 items-center'>
-        {['A*', 'BFS', 'DFS'].map(a => (
-          <button key={a} onClick={() => setAlgo(a)} disabled={running && algo !== a}
-            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-[background-color,color] disabled:opacity-40
-              ${algo === a ? 'bg-cyan-500 text-black' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
-            {a}
-          </button>
-        ))}
-        <span className='ml-3 -my-1 inline-flex h-10 items-center'>
-          <GestureHint
-            id='lab-walls' of={gridRef} steps={['draw']} bare
-            say='Drag across the grid to draw walls.'
-            act={sketch}
-          />
-        </span>
-        <div className='ml-auto flex gap-2'>
-          <button onClick={reset}
-            className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
-            Reset
-          </button>
-          <button onClick={run} disabled={running}
-            className='px-4 py-1.5 bg-cyan-500 text-black rounded-lg text-sm font-bold hover:bg-cyan-400 disabled:opacity-40'>
-            {running ? 'Running…' : '▶ Visualize'}
-          </button>
-        </div>
-      </div>
+  // It searches by itself once as you arrive.
+  const runLatest = useRef(run)
+  runLatest.current = run
+  useEffect(() => {
+    if (still()) return undefined
+    const id = setTimeout(() => runLatest.current(), 700)
+    return () => clearTimeout(id)
+  }, [])
 
-      <div ref={gridRef} className='rounded-lg overflow-hidden border border-line cursor-crosshair select-none'
+  return (
+    <Deck
+      side={
+        <>
+          <Choice label='Method' options={['A*', 'BFS', 'DFS']} value={algo} onChange={(a) => { if (!running) setAlgo(a) }} cell={76} />
+          <p className='text-[15px] leading-relaxed text-ink-2'>{NOTES[algo]}</p>
+          <div className='grid grid-cols-2 gap-3'>
+            <Act variant='primary' onClick={run} disabled={running}>{running ? 'Searching' : 'Find a way'}</Act>
+            <Act onClick={reset}>Clear</Act>
+          </div>
+          <Facts items={[['Cells tried', stats.visited], ['Steps on the way', stats.pathLen || '0']]} />
+          <Say tone={stats.found ? 'good' : stats.found === false ? 'bad' : 'plain'}>
+            {stats.found ? 'Found a way' : stats.found === false ? 'The walls leave no way' : ''}
+          </Say>
+        </>
+      }
+    >
+      <div ref={gridRef} role='img' aria-label='Grid with a start, a goal and walls' className='lab-shot cursor-crosshair select-none overflow-hidden rounded-2xl bg-bg'
         style={{ touchAction: 'none' }}
         onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); paintWall(e) }}
         onPointerMove={e => { if (paintRef.current !== null) paintWall(e) }}
@@ -201,40 +209,25 @@ const PathfindingVisualizer = () => {
         {grid.map((row, r) => (
           <div key={r} className='flex'>
             {row.map((cell, c) => (
-              <div key={c}
-                className='relative flex-1 transition-colors duration-75 data-[sketch]:!bg-gray-700'
-                style={{ paddingBottom: `${100 / COLS}%`, backgroundColor: cellBg(cell) }}>
-                {isStart(r, c) && (
-                  <span className='absolute inset-0 flex items-center justify-center text-[7px] font-black text-black'>S</span>
-                )}
-                {isEnd(r, c) && (
-                  <span className='absolute inset-0 flex items-center justify-center text-[7px] font-black text-ink-1'>E</span>
-                )}
+              <div key={c} className={`group relative flex-1 ${isStart(r, c) || isEnd(r, c) ? 'z-10' : ''}`} style={{ paddingBottom: `${100 / COLS}%` }}>
+                <i
+                  className={`absolute transition-colors duration-100 ${isStart(r, c) || isEnd(r, c) ? '-inset-[35%] rounded-full shadow-[0_0_0_3px_rgba(255,255,255,0.9)]' : 'inset-[0.5px] rounded-[2px] group-data-[sketch]:!bg-[#5b6070]'}`}
+                  style={{ backgroundColor: cellBg(cell) }}
+                />
               </div>
             ))}
           </div>
         ))}
       </div>
-
-      <div className='flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-ink-2 items-center'>
-        <span>Visited: <strong className='text-cyan-400'>{stats.visited}</strong></span>
-        <span>Path: <strong className='text-yellow-400'>{stats.pathLen || '—'}</strong> steps</span>
-        {stats.found === false && <span className='text-red-400 font-semibold'>No path found!</span>}
-        <span className='ml-auto text-xs text-ink-3'>
-          {algo === 'A*' && '✓ Optimal · Manhattan heuristic'}
-          {algo === 'BFS' && '✓ Optimal · Explores layer by layer'}
-          {algo === 'DFS' && '✗ Not optimal · Goes deep first'}
-        </span>
+      <div className='mt-4 flex min-h-[44px] flex-wrap items-center justify-between gap-x-8 gap-y-2'>
+        <Legend items={[[COLORS.start, 'Start'], [COLORS.end, 'Goal'], [COLORS.wall, 'Wall'], [COLORS.closed, 'Tried'], [COLORS.open, 'Next'], [COLORS.path, 'The way']]} />
+        <GestureHint
+          id='lab-walls' of={gridRef} steps={['draw']} bare
+          say='Drag across the grid to draw walls.'
+          act={sketch}
+        />
       </div>
-
-      <div className='flex flex-wrap gap-x-5 gap-y-1 mt-2 text-xs text-ink-3'>
-        {[['#10b981', 'Start'], ['#f43f5e', 'End'], ['#374151', 'Wall'], ['#1e40af55', 'Visited'], ['#fbbf24', 'Path']].map(([c, l]) => (
-          <span key={l} className='flex items-center gap-1.5'>
-            <span className='w-3 h-3 rounded-sm inline-block' style={{ background: c }} />{l}
-          </span>
-        ))}
-      </div>
-    </div>
+    </Deck>
   )
 }
 

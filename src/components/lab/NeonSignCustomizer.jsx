@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 import { Slider } from '../ui'
 import { CustomizerShell, Field, SwatchRow, hexToRgba } from './CodeExportPanel'
+import { Words } from './kit'
 
 const COLORS = [
   { name: 'Cyan',    value: '#22d3ee' },
@@ -100,7 +101,7 @@ const NeonSignCustomizer = () => {
   return (
     <CustomizerShell
       preview={
-        <div className='relative flex h-full min-h-[240px] items-center justify-center overflow-hidden rounded-[12px] border border-line bg-[#0a0a0e] px-4'>
+        <div className='relative flex h-full min-h-[300px] items-center justify-center overflow-hidden rounded-2xl bg-bg px-4'>
           <span
             className='text-center'
             style={{
@@ -128,16 +129,7 @@ const NeonSignCustomizer = () => {
       }
       controls={
         <>
-          <Field label='Sign text' value={`${params.text.length}/24`}>
-            <input
-              type='text'
-              value={text}
-              maxLength={24}
-              onChange={(e) => setText(e.target.value)}
-              placeholder='OPEN LATE'
-              className='w-full min-h-[44px] px-4 rounded-full bg-surface-2 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 transition-colors text-sm font-mono'
-            />
-          </Field>
+          <Words label='Sign' say={`${params.text.length}/24`} value={text} maxLength={24} onChange={setText} placeholder='OPEN LATE' />
           <SwatchRow label='Neon color' options={COLORS} value={color} onChange={setColor} />
           <Field label='Glow intensity' value={`${glow.toFixed(1)}×`}>
             <Slider accent='amber' min={0.4} max={2} step={0.1} value={glow} onChange={setGlow} />
@@ -148,7 +140,7 @@ const NeonSignCustomizer = () => {
         </>
       }
       files={files}
-      note='Zero-JS effect — the CSS-only tab is all you need. The flicker is a single keyframe animation.'
+      note='No JavaScript needed: the CSS alone does it all.'
     />
   )
 }

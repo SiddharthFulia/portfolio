@@ -21,22 +21,19 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { InputNumber, Input, Tag, Progress } from 'antd'
+import { InputNumber, Input, Progress, Segmented, Select } from 'antd'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Slider, Button } from '../components/ui'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import GestureHint from '../components/ui/GestureHint'
+import PlaceIcon from '../components/pathfinding/PlaceIcon'
+import SearchPicture from '../components/pathfinding/SearchPicture'
 import {
-  PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
-  ThunderboltFilled, EnvironmentFilled,
-  AimOutlined, SwapOutlined, ExpandOutlined,
-  EyeOutlined, EyeInvisibleOutlined,
-  ExperimentOutlined, ClearOutlined, HistoryOutlined,
-  StopFilled, ClockCircleOutlined, GlobalOutlined,
-  FullscreenOutlined, FullscreenExitOutlined,
-  SearchOutlined, CheckCircleFilled, LoadingOutlined,
-  CompassOutlined, CarOutlined, BranchesOutlined,
-  BulbOutlined, DownloadOutlined, CloseOutlined,
+  CaretRightFilled, PauseOutlined, ThunderboltFilled, AimOutlined, SwapOutlined, ExpandOutlined,
+  EyeOutlined, EyeInvisibleOutlined, ClearOutlined, HistoryOutlined, StopFilled, GlobalOutlined,
+  FullscreenOutlined, FullscreenExitOutlined, SearchOutlined, CheckCircleFilled, LoadingOutlined,
+  CompassOutlined, BulbOutlined, DownloadOutlined, CloseOutlined, RetweetOutlined, StarFilled,
+  SortAscendingOutlined, SortDescendingOutlined, ExportOutlined, TagOutlined, TagFilled,
 } from '@ant-design/icons'
 import { get as apiGet, post as apiPost } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
@@ -46,6 +43,7 @@ import { LuxeLoader } from '../components/loaders'
 import { useSiteTheme, cssVar, cssRgb, currentTheme } from '../components/redesign/theme'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { Arrive, Roll } from '../components/redesign/motion'
+import '../styles/bench.css'
 
 // Reduced-motion — evaluated once at module load. Every fancy animation
 // gates on this so we never fire vestibular/seizure-risky motion on
@@ -79,10 +77,10 @@ function buildMapPalette() {
   const warm   = cssVar('--cat-tool') || '#f472b6'
   return {
     bg: cssRgb('--bg-c'),
-    road: cssRgb('--ink-1-c', light ? 0.13 : 0.06),
-    visited: cssRgb('--ink-2-c', light ? 0.45 : 0.35),
-    frontierF: pfAlpha(cool, 0.55),
-    frontierB: pfAlpha(warm, 0.55),
+    road: cssRgb('--ink-1-c', light ? 0.2 : 0.15),
+    // Roads the search has reached, from the first to the latest.
+    litF: ['--cat-eng', '--cat-ai', '--fuchsia', '--rose', '--accent'].map((k) => cssVar(k) || cool),
+    litB: ['--rose', '--fuchsia', '--cat-ai', '--cat-eng', '--cat-game'].map((k) => cssVar(k) || warm),
     frontierHot: pfAlpha(cool, 0.9),
     frontierGlow: pfAlpha(cool, 0.8),
     alt: [cssRgb('--ink-3-c', 0.55), cssRgb('--ink-3-c', 0.35)],
@@ -1057,51 +1055,51 @@ const ALGO_MAP = new Map(ALGOS.map((a) => [a.key, a]))
 const ALGO_META = {
   dijkstra: {
     categories: ['optimal', 'exploratory', 'classic'],
-    tagline: 'Textbook shortest path. Explores every node with cost lower than the target. Optimal but slow on large graphs.',
+    tagline: 'Spreads evenly in every direction, like a ripple. Always the shortest way, but it looks at almost everything.',
   },
   astar: {
     categories: ['fastest', 'optimal', 'classic'],
-    tagline: 'Dijkstra with a heuristic bias toward the goal. Optimal when the heuristic is admissible (never over-estimates).',
+    tagline: 'Dijkstra with a sense of direction: it prefers streets that lead towards the goal. Still always the shortest way.',
   },
   bidirectional: {
     categories: ['optimal'],
-    tagline: 'Two Dijkstra searches — one from start, one from end. They meet in the middle, usually doing about half the work.',
+    tagline: 'Two ripples, one from each end. They meet in the middle after about half the work.',
   },
   bidiAstar: {
     categories: ['fastest', 'optimal'],
-    tagline: 'Bidirectional A* (Pohl). Two heuristic-guided frontiers converge — the fastest optimal choice on long routes.',
+    tagline: 'Two searches that lean towards each other. The quickest way to a shortest route across a whole city.',
   },
   idaStar: {
     categories: ['optimal', 'memory'],
-    tagline: 'Iterative-deepening A* — trades time for memory. Runs A* repeatedly with a growing f-cost cutoff.',
+    tagline: 'Goes deep, gives up at a limit, then starts again with a higher one. Needs almost no memory and a lot of patience.',
   },
   greedy: {
     categories: ['suboptimal'],
-    tagline: 'Greedy best-first — pure heuristic, no cost accounting. Very fast, but often finds a longer-than-optimal path.',
+    tagline: 'Always takes the street that points at the goal. Very fast, and often a detour.',
   },
   uniform: {
     categories: ['optimal', 'exploratory'],
-    tagline: 'Uniform-cost search — Dijkstra without a visited set, using lazy deletion. Optimal but explores widely.',
+    tagline: 'Dijkstra without a list of finished crossings. It throws away old entries when they come up again.',
   },
   fringe: {
     categories: ['optimal'],
-    tagline: 'Fringe Search — IDA*-alike with a two-list threshold sweep. Optimal, memory-friendlier than A*.',
+    tagline: 'Like IDA*, but it remembers its edge between rounds, so it does not start over.',
   },
   beam: {
     categories: ['memory', 'suboptimal'],
-    tagline: 'Beam search with fixed width (32). Keeps only the top-w frontier nodes — fast + low-memory, but can miss the optimal path.',
+    tagline: 'Keeps only the 32 most promising crossings at each step. Fast and small, and it can miss the best way.',
   },
   jps: {
     categories: ['fastest', 'optimal'],
-    tagline: 'JPS-highway — A* on a graph with degree-2 chains contracted into single edges. Massive speedup on highway networks.',
+    tagline: 'A* on a map where long roads without side streets count as one step. Made for highways.',
   },
   bfs: {
     categories: ['exploratory', 'classic'],
-    tagline: 'Breadth-first search — expands level by level. Optimal by hop count, but ignores real edge weights (not km-optimal).',
+    tagline: 'Goes crossing by crossing. The way with the fewest crossings, not the fewest kilometres.',
   },
   dfs: {
     categories: ['memory', 'exploratory'],
-    tagline: 'Depth-first probe — dives deep along one branch before backing up. Almost never optimal, but uses very little memory.',
+    tagline: 'Follows one road to its end before it tries another. Almost never the shortest way.',
   },
 }
 
@@ -1163,23 +1161,23 @@ const CATEGORY_MEMBERS = (() => {
 // road graphs (5-30km viewport). Never returns null; falls back to A*.
 function autoPickAlgo(straightKm) {
   if (!Number.isFinite(straightKm) || straightKm <= 0) {
-    return { key: 'astar', reason: 'A* — safe default when distance is unknown.' }
+    return { key: 'astar', reason: 'A* is a safe choice while the distance is unknown.' }
   }
   if (straightKm < 5) {
     return {
       key: 'bfs',
-      reason: `BFS — short-distance route (${straightKm.toFixed(1)} km), hop-count search converges fast with minimal setup.`,
+      reason: `BFS, because ${straightKm.toFixed(1)} km is short: counting crossings is quick here.`,
     }
   }
   if (straightKm <= 30) {
     return {
       key: 'astar',
-      reason: `A* — medium-distance route (${straightKm.toFixed(1)} km), heuristic-guided is the fastest optimal choice for this range.`,
+      reason: `A*, because at ${straightKm.toFixed(1)} km a sense of direction saves the most work.`,
     }
   }
   return {
     key: 'bidiAstar',
-    reason: `Bidi A* — long-distance route (${straightKm.toFixed(1)} km), both-ends search wins big on cross-city runs.`,
+    reason: `Bidi A*, because ${straightKm.toFixed(1)} km is far: two searches meet halfway.`,
   }
 }
 
@@ -1202,9 +1200,33 @@ function makeGenerator(key, graph, revAdj, src, dst) {
   }
 }
 
-// Async runner — spins the generator to completion off the animation loop, for
-// Run-All. Returns {name, path, visited, edgesRelaxed, ms, pathKm, found,
-// iterations}. Chunks work across microtasks so it can be raced against Promise.race([...timeout]).
+// Every crossing that can be reached from the middle of the city. Road data has
+// loose ends (islands, private roads); pins chosen for the visitor stay off them.
+function reachable(entry) {
+  if (entry.reach) return entry.reach
+  const { nodes, adj, bbox } = entry
+  let best = []
+  const mid = nearestNode(nodes, (bbox.south + bbox.north) / 2, (bbox.west + bbox.east) / 2)
+  const ids = [...nodes.keys()]
+  for (const from of [mid, ids[ids.length >> 2], ids[ids.length >> 1], ids[(ids.length * 3) >> 2]]) {
+    if (from == null) continue
+    const seen = new Set([from]), list = [from]
+    for (let i = 0; i < list.length; i++) for (const { to } of adj.get(list[i]) || []) if (!seen.has(to) && nodes.has(to)) { seen.add(to); list.push(to) }
+    if (list.length > best.length) best = list
+    if (best.length > nodes.size * 0.4) break
+  }
+  return (entry.reach = best)
+}
+
+// The way an algorithm found, from what its generator returned.
+function routeOf(key, result, src, dst) {
+  if (key === 'bidirectional' || key === 'bidiAstar') return reconstructBidi(result.prevF, result.prevB, src, dst, result.meet)
+  const way = reconstruct(result.prev, src, dst)
+  return key === 'jps' ? expandContractedPath(way, result.meta) : way
+}
+
+// Runs a search to its end off the animation loop, in chunks across
+// microtasks so it can be raced against Promise.race([...timeout]).
 // Yields every `chunk` iterations via setTimeout(0) so the UI stays
 // responsive and a wall-clock cap can win the race even for an algorithm
 // that would otherwise burn a whole thread.
@@ -1294,53 +1316,17 @@ const TRENDING_SLUGS = ['mumbai', 'delhi', 'bangalore', 'chennai', 'kolkata']
 // icon shown in the on-canvas skeleton overlay. The last stage ('ready')
 // is decorative — the overlay unmounts once it's reached.
 const LOAD_STAGES = [
-  { key: 'fetch',     label: 'Fetching graph',      hint: 'streaming from server cache' },
-  { key: 'decode',    label: 'Decoding',            hint: 'gunzip + JSON parse' },
-  { key: 'project',   label: 'Projecting',          hint: 'plate carrée + batched Path2D' },
-  { key: 'ready',     label: 'Ready',               hint: '' },
+  { key: 'fetch',     label: 'Fetching roads' },
+  { key: 'decode',    label: 'Unpacking' },
+  { key: 'project',   label: 'Drawing' },
+  { key: 'ready',     label: 'Ready' },
 ]
-
-// ─── SliderRow — Physics-style typed slider + numeric input ────
-function SliderRow({ label, value, min, max, step = 1, unit = '', onChange, help }) {
-  const clamp = (v) => {
-    if (v == null || Number.isNaN(v)) return min
-    const c = Math.max(min, Math.min(max, v))
-    return Math.round(c / step) * step
-  }
-  return (
-    <div>
-      <div className='flex items-center justify-between text-[11px] mb-0.5'>
-        <span className='text-fg-muted'>{label}</span>
-        <span className='font-mono text-accent'>{value}{unit}</span>
-      </div>
-      <div className='flex items-center gap-2'>
-        <div className='flex-1'>
-          <Slider
-            min={min} max={max} step={step}
-            value={value}
-            onChange={(v) => onChange(clamp(v))}
-            tooltip={{ open: false }}
-          />
-        </div>
-        <InputNumber
-          size='small'
-          min={min} max={max} step={step}
-          value={value}
-          controls={false}
-          onChange={(v) => onChange(clamp(Number(v)))}
-          onBlur={(e) => onChange(clamp(Number(e.target.value)))}
-          className='w-20'
-        />
-      </div>
-      {help && <p className='text-[11px] text-fg-muted leading-snug mt-1'>{help}</p>}
-    </div>
-  )
-}
 
 // ─── Main component ──────────────────────────────────────────
 export default function Pathfinding() {
   const [status, setStatus] = useState('boot') // boot | catalog | fetching | ready | error
   const [errMsg, setErrMsg] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [algo, setAlgo] = useState('dijkstra')
   // Category filter — null = show all. Clicking a chip filters the algo
   // picker to that category's members. Auto-select is applied inside the
@@ -1370,9 +1356,7 @@ export default function Pathfinding() {
   // → project → ready. `loadStage` is a numeric index into LOAD_STAGES.
   const [loadStage, setLoadStage] = useState(0)
 
-  // Command palette — Cmd+K style city switcher. Replaces the flat grouped
-  // <Select> which forced users to scan 150+ options. Opens on click or
-  // ⌘K / Ctrl+K.
+  // The list of cities, opened by its button or P.
   const [paletteOpen, setPaletteOpen] = useState(false)
 
   // Recent cities — persisted in localStorage. Trims to last 5, dedups by
@@ -1480,7 +1464,7 @@ export default function Pathfinding() {
   const [aiLoading, setAiLoading]       = useState(false)
   const [aiRecs, setAiRecs]             = useState([])          // [{name, kind, reason, area, rating?, price?, url?, walking_minutes?}]
   const [aiSources, setAiSources]       = useState([])          // [url, …] — cited by the AI's web search (empty if the fallback LLM path was used)
-  const [aiWebSearchUsed, setAiWebSearchUsed] = useState(false) // true when compound actually invoked its search tool — powers the 🌐 chip
+  const [aiWebSearchUsed, setAiWebSearchUsed] = useState(false) // true when compound actually invoked its search tool — says where the tips come from
   const [aiPickBusy, setAiPickBusy]     = useState({})          // { [idx_which]: true }
 
   // ── Live location (browser geolocation) ──
@@ -1496,9 +1480,17 @@ export default function Pathfinding() {
   const genRef          = useRef(null)
   const visitedSetRef   = useRef(new Set())
   const visitedListRef  = useRef([])
+  const frontierRef     = useRef(new Set())
   const pathRef         = useRef(null)
   const startTsRef      = useRef(0)
   const rafRef          = useRef(null)
+  const tickRef         = useRef(null)
+  const drawRef         = useRef(null)
+  const baseLayerRef    = useRef(null)
+  const litLayerRef     = useRef(null)
+  const litRef          = useRef({})
+  const settleRef       = useRef(null)
+  const fitToPinsRef    = useRef(null)
   const bidiSideRef     = useRef(new Map())
   // Mirror `running` into a ref so the RAF closure sees the LATEST
   // value on every tick, not the one captured when the frame was
@@ -1529,7 +1521,7 @@ export default function Pathfinding() {
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [attempt])
 
   // ── Load a city's graph, from in-memory cache if we've seen it ──
   //
@@ -1611,11 +1603,12 @@ export default function Pathfinding() {
     bboxRef.current = entry.bbox
     setCitySlug(slug)
     setCityMeta(entry.meta)
-    const ids = [...entry.nodes.keys()]
-    if (ids.length) {
-      const s = ids[Math.floor(ids.length * 0.25)]
-      const d = ids[Math.floor(ids.length * 0.75)]
-      setSrc(s); setDst(d)
+    const ids = reachable(entry)
+    if (ids.length > 1) {
+      // The first pin is in the middle, the second a good ride away from it.
+      const a = entry.nodes.get(ids[0]), far = haversine({ lat: entry.bbox.south, lng: a.lng }, { lat: entry.bbox.north, lng: a.lng }) * 0.2
+      const goal = ids.find((id) => haversine(a, entry.nodes.get(id)) > far)
+      setSrc(ids[0]); setDst(goal ?? ids[ids.length - 1])
     } else {
       setSrc(null); setDst(null)
     }
@@ -1695,19 +1688,24 @@ export default function Pathfinding() {
     }
     projRef.current = { xOf, yOf, baseXOf, baseYOf, dpr, w, h, scale, cosLat, offX, offY, bbW, bbH }
 
-    // Batch the base road network into ONE Path2D IN BASE COORDINATES.
-    // We then translate + scale via ctx.setTransform at draw time so we
-    // don't have to rebuild the Path2D every zoom event.
-    const base = new Path2D()
+    // The streets, each once, in 24 × 24 tiles of base coordinates: zoomed in,
+    // only the tiles on screen are drawn.
+    const base = { tiles: new Map(), big: g.adj.size > 60000 }
     for (const [u, edges] of g.adj) {
       const nu = g.nodes.get(u)
       if (!nu) continue
       const ux = baseXOf(nu.lng), uy = baseYOf(nu.lat)
+      const key = Math.floor((ux / w) * 24) + ' ' + Math.floor((uy / h) * 24)
+      let tile = base.tiles.get(key)
+      if (!tile) base.tiles.set(key, tile = { path: new Path2D(), x0: ux, y0: uy, x1: ux, y1: uy })
       for (const { to: v } of edges) {
         const nv = g.nodes.get(v)
-        if (!nv) continue
-        base.moveTo(ux, uy)
-        base.lineTo(baseXOf(nv.lng), baseYOf(nv.lat))
+        if (!nv || (u > v && g.adj.get(v)?.some((e) => e.to === u))) continue
+        const vx = baseXOf(nv.lng), vy = baseYOf(nv.lat)
+        tile.path.moveTo(ux, uy)
+        tile.path.lineTo(vx, vy)
+        tile.x0 = Math.min(tile.x0, ux, vx); tile.x1 = Math.max(tile.x1, ux, vx)
+        tile.y0 = Math.min(tile.y0, uy, vy); tile.y1 = Math.max(tile.y1, uy, vy)
       }
     }
     basePathRef.current = base
@@ -1717,15 +1715,25 @@ export default function Pathfinding() {
   // ── Rebuild generator whenever algo / src / dst / city changes ──
   useEffect(() => {
     if (status !== 'ready' || src == null || dst == null) return
+    const again = tele.done && !REDUCE_MOTION
     resetRun()
+    if (again) setRunning(true)   // a new pin or algorithm answers at once
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, citySlug, algo, src, dst])
+
+  // A city opens with a search already spreading through it.
+  useEffect(() => {
+    if (status !== 'ready') return
+    const t = setTimeout(() => { fitToPinsRef.current(900); if (!REDUCE_MOTION) setRunning(true) }, 500)
+    return () => clearTimeout(t)
+  }, [status, citySlug])
 
   function resetRun() {
     const g = graphRef.current
     if (!g) return
     visitedSetRef.current = new Set()
     visitedListRef.current = []
+    frontierRef.current = new Set([src])
     pathRef.current = null
     bidiSideRef.current = new Map()
     startTsRef.current = 0
@@ -1739,13 +1747,15 @@ export default function Pathfinding() {
 
   function requestFrame() {
     if (rafRef.current) return
-    rafRef.current = requestAnimationFrame(tick)
+    // through a ref: a running search must see a new speed, algorithm or pin at once
+    rafRef.current = requestAnimationFrame((ts) => tickRef.current(ts))
   }
 
   // ── Main tick — advance the generator N steps then repaint. ──
   // Reads runningRef (not the closured `running`) so Pause flipping
   // state immediately halts the generator on the next frame, without
   // waiting for the closure to be recreated by a re-render.
+  tickRef.current = tick
   function tick(ts) {
     rafRef.current = null
     const isRunning = runningRef.current
@@ -1786,17 +1796,7 @@ export default function Pathfinding() {
     draw()
 
     if (doneNow) {
-      let path = null
-      if (resultNow?.found) {
-        if (algo === 'bidirectional' || algo === 'bidiAstar') {
-          path = reconstructBidi(resultNow.prevF, resultNow.prevB, src, dst, resultNow.meet)
-        } else if (algo === 'jps') {
-          const raw = reconstruct(resultNow.prev, src, dst)
-          path = expandContractedPath(raw, resultNow.meta)
-        } else {
-          path = reconstruct(resultNow.prev, src, dst)
-        }
-      }
+      const path = resultNow?.found ? routeOf(algo, resultNow, src, dst) : null
       pathRef.current = path
       runningRef.current = false
       setRunning(false)
@@ -1872,6 +1872,7 @@ export default function Pathfinding() {
   // page ends it.
   useEffect(() => () => {
     pathRef.current = null
+    clearTimeout(settleRef.current)
     if (traceRafRef.current) cancelAnimationFrame(traceRafRef.current)
     traceRafRef.current = null
   }, [])
@@ -1891,6 +1892,31 @@ export default function Pathfinding() {
   }, [siteTheme])
 
   // ── Rendering ──
+  // A canvas as large as the map, kept until the view or the theme changes.
+  // While a large city is being moved the old picture moves along; it is drawn
+  // sharp again once the hand rests.
+  function layer(ref, { tx, ty, zoom, dpr }, like, palette, content, paint) {
+    const l = ref.current ||= { canvas: document.createElement('canvas') }
+    const moved = l.tx !== tx || l.ty !== ty || l.zoom !== zoom
+    const same = l.palette === palette && l.content === content && l.canvas.width === like.width && l.canvas.height === like.height
+    const now = performance.now()
+    if (moved && (l.toX !== tx || l.toY !== ty || l.toZoom !== zoom)) { Object.assign(l, { toX: tx, toY: ty, toZoom: zoom, since: now }) }
+    const ctx = canvasRef.current.getContext('2d')
+    if (moved && same && basePathRef.current?.big && now - l.since < 130) {
+      const k = zoom / l.zoom
+      ctx.setTransform(k, 0, 0, k, dpr * (tx - l.tx * k), dpr * (ty - l.ty * k))
+      clearTimeout(settleRef.current)
+      settleRef.current = setTimeout(() => drawRef.current?.(), 140)
+    } else {
+      if (moved || !same) { l.canvas.width = like.width; l.canvas.height = like.height; l.ctx = l.canvas.getContext('2d') }   // also clears it
+      l.ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * tx, dpr * ty)
+      paint(l.ctx, moved || !same)
+      Object.assign(l, { tx, ty, zoom, palette, content })
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+    }
+    ctx.drawImage(l.canvas, 0, 0)
+  }
+  drawRef.current = draw
   function draw() {
     const canvas = canvasRef.current
     const proj = projRef.current
@@ -1909,36 +1935,46 @@ export default function Pathfinding() {
 
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * tx, dpr * ty)
 
-    if (basePathRef.current) {
-      ctx.lineWidth = 0.6 / zoom
-      ctx.strokeStyle = P.road
-      ctx.stroke(basePathRef.current)
-    }
+    // The road network and the lit roads each keep a layer of their own, so a
+    // frame of the search only adds the roads that are new.
+    const view = { tx, ty, zoom, dpr }
+    layer(baseLayerRef, view, canvas, P, basePathRef.current, (to, all) => {
+      if (!all || !basePathRef.current) return
+      to.lineWidth = 0.7 / zoom
+      to.strokeStyle = P.road
+      const x0 = -tx / zoom, y0 = -ty / zoom, x1 = x0 + w / zoom, y1 = y0 + h / zoom
+      for (const t of basePathRef.current.tiles.values()) if (t.x1 >= x0 && t.x0 <= x1 && t.y1 >= y0 && t.y0 <= y1) to.stroke(t.path)
+    })
 
-    // Visited (settled) — subtle dots.
     const visited = visitedListRef.current
     if (visited.length) {
-      const dotR = 1.4 / zoom
-      const batchWhite = new Path2D()
-      const batchF = new Path2D()
-      const batchB = new Path2D()
-      for (let i = 0; i < visited.length; i++) {
-        const id = visited[i]
-        const n = g.nodes.get(id)
+      const lit = litRef.current
+      if (lit.list !== visited || lit.base !== basePathRef.current) Object.assign(lit, { list: visited, base: basePathRef.current, upto: 0, all: null })
+      const fresh = {}
+      lit.all ||= {}
+      for (; lit.upto < visited.length; lit.upto++) {
+        const id = visited[lit.upto], n = g.nodes.get(id)
         if (!n) continue
+        const side = bidiSideRef.current.get(id) === 'B' ? 'litB' : 'litF'
+        const key = side + Math.min(4, Math.floor(5 * Math.sqrt(lit.upto / g.nodes.size)))
+        const paths = [fresh[key] ||= new Path2D(), lit.all[key] ||= new Path2D()]
         const x = baseXOf(n.lng), y = baseYOf(n.lat)
-        const side = bidiSideRef.current.get(id)
-        const p = side === 'F' ? batchF : side === 'B' ? batchB : batchWhite
-        p.moveTo(x + dotR, y)
-        p.arc(x, y, dotR, 0, Math.PI * 2)
+        for (const { to } of g.adj.get(id) || []) {
+          const m = g.nodes.get(to)
+          if (m) for (const p of paths) { p.moveTo(x, y); p.lineTo(baseXOf(m.lng), baseYOf(m.lat)) }
+        }
       }
-      ctx.fillStyle = P.visited
-      ctx.fill(batchWhite)
-      ctx.fillStyle = P.frontierF
-      ctx.fill(batchF)
-      ctx.fillStyle = P.frontierB
-      ctx.fill(batchB)
+      ctx.globalAlpha = pathRef.current ? 0.42 : 0.85
+      layer(litLayerRef, view, canvas, P, lit.all, (to, all) => {
+        const paths = all ? lit.all : fresh
+        to.lineWidth = 1.1 / zoom
+        for (const key in paths) { to.strokeStyle = P[key.slice(0, 4)][key[4]]; to.stroke(paths[key]) }
+      })
+      ctx.globalAlpha = 1
+    }
+    ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * tx, dpr * ty)
 
+    if (visited.length) {
       // Animated search frontier — the most recent settles glow in the
       // cool hue so the expanding wavefront reads as a living edge.
       // Presentation only: reads the same visited list the algorithms
@@ -2082,7 +2118,7 @@ export default function Pathfinding() {
         if (traceRafRef.current) cancelAnimationFrame(traceRafRef.current)
         traceRafRef.current = requestAnimationFrame(() => {
           traceRafRef.current = null
-          draw()
+          drawRef.current()
         })
       }
     }
@@ -2440,7 +2476,7 @@ export default function Pathfinding() {
     return sx >= M && sy >= M && sx <= (w - M) && sy <= (h - M)
   }, [])
 
-  const fitToPins = useCallback(() => {
+  const fitToPins = useCallback((dur = 300) => {
     const proj = projRef.current
     const g = graphRef.current
     if (!proj || !g) return
@@ -2468,7 +2504,7 @@ export default function Pathfinding() {
       const targetScale = 3
       const p = pts[0]
       const tx = w / 2 - p.x * targetScale
-      const ty = h / 2 - p.y * targetScale
+      const ty = (h - 60) / 2 - p.y * targetScale
       target = { tx, ty, scale: targetScale }
     } else {
       // Both pins — bbox around them with 10% padding on each side.
@@ -2484,17 +2520,16 @@ export default function Pathfinding() {
       const rawH = Math.max(1, maxY - minY)
       const bboxW = Math.max(rawW, 40)   // 40 px minimum span
       const bboxH = Math.max(rawH, 40)
-      // Fit bbox inside 80% of the canvas (10% padding each side).
-      const padFactor = 0.8
-      const scaleX = (w * padFactor) / bboxW
-      const scaleY = (h * padFactor) / bboxH
+      // Keep both pins clear of the controls: 90 px above, 170 px below.
+      const scaleX = (w * 0.76) / bboxW
+      const scaleY = Math.max(120, h - 260) / bboxH
       const targetScale = Math.min(scaleX, scaleY, 20)  // cap at 20× so we don't over-zoom on two nearby suburbs
       const clampedScale = Math.max(0.5, targetScale)
       // Bbox centre in base coords.
       const cx = (minX + maxX) / 2
       const cy = (minY + maxY) / 2
       const tx = w / 2 - cx * clampedScale
-      const ty = h / 2 - cy * clampedScale
+      const ty = 90 + Math.max(120, h - 260) / 2 - cy * clampedScale
       target = { tx, ty, scale: clampedScale }
     }
 
@@ -2515,7 +2550,6 @@ export default function Pathfinding() {
 
     const from = { ...cur }
     const t0 = performance.now()
-    const dur = 300
     const ease = (t) => 1 - Math.pow(1 - t, 3)   // easeOutCubic
     const step = (now) => {
       // On a busy page a frame can carry a time from before the start; below 0
@@ -2535,6 +2569,8 @@ export default function Pathfinding() {
     }
     fitRafRef.current = requestAnimationFrame(step)
   }, [src, dst])
+
+  fitToPinsRef.current = fitToPins
 
   // Auto-fit whenever src / dst change AND at least one pin is off-screen.
   // Guarded by status === 'ready' + projection existing so the very first
@@ -2606,14 +2642,16 @@ export default function Pathfinding() {
     return () => window.removeEventListener('keydown', onKey)
   }, [toggleFullscreen])
 
-  // Command palette shortcut: ⌘K / Ctrl+K. Works even while a form
-  // field is focused — this is a global "search cities" invocation, not
-  // an in-field command, so we intentionally don't suppress on input.
+  // Keyboard shortcut: `P` opens the list of cities. Ctrl+K belongs to the
+  // site's own search, which opened at the same time.
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+      const tag = e.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === 'p' || e.key === 'P') {
         e.preventDefault()
-        setPaletteOpen((p) => !p)
+        setPaletteOpen(true)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -2623,8 +2661,8 @@ export default function Pathfinding() {
   function randomize() {
     const g = graphRef.current
     if (!g) return
-    const ids = [...g.nodes.keys()]
-    if (!ids.length) return
+    const ids = reachable(cityCacheRef.current.get(citySlug) || { ...g, bbox: bboxRef.current })
+    if (ids.length < 2) return
     const s = ids[Math.floor(Math.random() * ids.length)]
     let d = ids[Math.floor(Math.random() * ids.length)]
     if (d === s) d = ids[(ids.indexOf(s) + Math.floor(ids.length / 2)) % ids.length]
@@ -3053,7 +3091,7 @@ export default function Pathfinding() {
     } catch { /* private mode */ }
   }
 
-  async function useMyLocation(which) {
+  async function pinMyLocation(which) {
     if (status !== 'ready') {
       notify.info('Graph still loading — try again in a moment.', { title: 'Not ready', key: 'pf-geo-notready' })
       return
@@ -3195,12 +3233,11 @@ export default function Pathfinding() {
       }
     } else if (e.key === 'Escape') {
       setOpen(false)
-    } else if (e.key === 'Tab') {
-      // Tab cycles From ↔ To without jumping to browser chrome.
+    } else if (e.key === 'Tab' && !e.shiftKey && which === 'from') {
+      // From → To in one step. From there Tab goes on as usual, so the
+      // keyboard is never caught between the two fields.
       e.preventDefault()
-      const nextInput = which === 'from' ? 'to' : 'from'
-      const el = document.getElementById(`pf-composer-${nextInput}`)
-      if (el) el.focus()
+      document.getElementById('pf-composer-to')?.focus()
     }
   }
 
@@ -3415,7 +3452,7 @@ export default function Pathfinding() {
   // BE catalogue order. The whole memo also produces a flat lookup for
   // the currently-loaded city so the "loaded" pill above the map can
   // render the state name without a second Map lookup.
-  const { cityOptions, currentCityLabel, currentCityState, statesCount, citiesCount } = useMemo(() => {
+  const { cityOptions, currentCityLabel, currentCityState, citiesCount } = useMemo(() => {
     const list = cities || []
     const byState = new Map()
     for (const c of list) {
@@ -3437,495 +3474,82 @@ export default function Pathfinding() {
       cityOptions: groups,
       currentCityLabel: current?.name || null,
       currentCityState: current?.state || null,
-      statesCount: byState.size,
       citiesCount: list.length,
     }
   }, [cities, citySlug])
-  const fetchedIso = cityMeta?.fetched_at ? `${new Date(cityMeta.fetched_at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : null
-  const currentCenterLabel = cityMeta?.center
-    ? `${cityMeta.center.lat.toFixed(4)}°N · ${cityMeta.center.lng.toFixed(4)}°E`
-    : '—'
-
-  // Timeout slider steps — labelled preset marks. Value 0 = "no limit".
-  // Store in ms; display in seconds. Slider is stepwise (marks-only) so
-  // the label reads exactly what the user picked.
-  const TIMEOUT_MARKS = [
-    { ms: 5000,  label: '5s' },
-    { ms: 10000, label: '10s' },
-    { ms: 30000, label: '30s' },
-    { ms: 60000, label: '60s' },
-    { ms: 0,     label: '∞' },
-  ]
 
   // ─── Render ────────────────────────────────────────────────
+  const ready = status === 'ready'
+  const noPins = src == null || dst == null
+  const cityName = cityMeta?.name || currentCityLabel || 'the city'
+  const start = () => { if (tele.done) resetRun(); setRunning(true) }
+  const closeAi = () => { setAiOpen(false); setAiRecs([]); setAiSources([]); setAiWebSearchUsed(false) }
+  const clampSpeed = (v) => setSpeed(Math.max(1, Math.min(500, Math.round(Number(v) || 1))))
+  const hasRoute = tele.done && tele.found && tele.pathKm > 0
+  const locate = (which) => (
+    <Button
+      variant='subtle'
+      onClick={() => pinMyLocation(which)}
+      disabled={!ready || geoBusy[which]}
+      loading={geoBusy[which]}
+      icon={<AimOutlined />}
+      className='!h-[48px] !w-[48px] shrink-0'
+      title='Use where I am'
+      aria-label={which === 'from' ? 'Start where I am' : 'End where I am'}
+    />
+  )
+
   return (
-    <div className='min-h-screen bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-28 pb-16 px-3 sm:px-6'
-         style={{ fontVariantNumeric: 'tabular-nums' }}>
-      <div className='max-w-7xl mx-auto'>
-        <header className='mb-6'>
-          <SplitHeading
-            as='h1'
-            className='text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.98]'
-          >
+    <div className='bench relative min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1 page-top' style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <div className='mx-auto grid max-w-[1520px] grid-cols-1 gap-x-8 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(340px,430px)_minmax(0,1fr)]'>
+        <header>
+          <SplitHeading as='h1' className='text-4xl font-semibold leading-[1.02] tracking-tight text-ink-1 xl:text-[2.75rem]'>
             {`${inWords(ALGOS.length)} algorithms, *one city map*`}
           </SplitHeading>
-          <p className='text-sm sm:text-base text-ink-2 mt-2 max-w-3xl leading-relaxed'>
-            A*, Dijkstra and {inWords(ALGOS.length - 2).toLowerCase()} rivals racing through live road-network graphs — pick a city,
-            tap to set start and end, and watch the search frontier breathe.
+          <p className='mt-4 max-w-md text-body text-ink-2'>
+            Real streets of {citiesCount || 150} cities. Every street that lights up is one the search had to look at.
           </p>
-          <p className='font-mono text-[11px] uppercase tracking-widest text-ink-3 mt-2'>
-            {citiesCount || 50}+ cities · {statesCount || 35}+ states &amp; UTs · {ALGOS.length} algorithms
-          </p>
-        </header>
-
-        {/* City picker — command palette (Cmd+K). The old flat grouped
-            Select forced users to scan 150+ options; the palette pulls
-            recents + trending to the top, does fuzzy state + city
-            matching, and closes on Escape / outside click. */}
-        <div className='luxe-glass p-3 mb-3'>
-          <div className='flex items-center justify-between mb-2 gap-2 flex-wrap'>
-            <p className='eyebrow-mono text-accent font-bold flex items-center gap-2'>
-              <GlobalOutlined /> City
-            </p>
-            {currentCityLabel && (
-              <motion.span
-                key={citySlug || 'none'}
-                initial={REDUCE_MOTION ? false : { opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-400/40 bg-amber-400/10 text-accent'
-                title='Currently loaded city'
-              >
-                <motion.span
-                  className='w-1.5 h-1.5 rounded-full bg-accent'
-                  animate={REDUCE_MOTION ? undefined : { opacity: [0.4, 1, 0.4] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-                />
-                {currentCityLabel}
-                {currentCityState && (
-                  <span className='text-accent font-mono font-normal'>· {currentCityState}</span>
-                )}
-              </motion.span>
-            )}
-          </div>
-          <button
-            type='button'
+          <Button
+            variant='bare'
             onClick={() => setPaletteOpen(true)}
             disabled={status === 'catalog' || !cityOptions.length}
-            className='w-full flex items-center gap-3 px-4 py-2.5 rounded-lg border border-line bg-surface-elevated hover:border-amber-400/60 hover:bg-ink-1/[0.04] transition text-left disabled:opacity-40 disabled:cursor-not-allowed group'
+            title='Change the city (P)'
+            className='group mt-6 flex min-h-[64px] w-full items-center gap-4 rounded-2xl bg-surface-1 px-4 text-left shadow-[inset_0_0_0_1px_var(--line)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--accent)] disabled:opacity-50'
           >
-            <SearchOutlined className='text-fg-muted group-hover:text-accent transition' />
-            <span className='flex-1 text-sm text-fg-muted'>
-              Search city or state<span className='hidden sm:inline'>… try "kera", "koch", "mum"</span>
+            <GlobalOutlined className='text-xl text-accent' />
+            <span className='min-w-0 flex-1'>
+              <span key={citySlug} className='mo-rise block truncate text-h3 font-semibold'>{currentCityLabel || 'Pick a city'}</span>
+              {currentCityState && <span className='block truncate text-sm text-ink-2'>{currentCityState}</span>}
             </span>
-            <kbd className='hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-ink-1/10 text-[10px] font-mono text-fg-muted'>
-              <span>⌘</span>K
-            </kbd>
-          </button>
-          <p className='text-[11px] text-fg-muted mt-2 leading-snug'>
-            {citiesCount || 50}+ cities across {statesCount || 35}+ states &amp; UTs · press
-            <kbd className='mx-1 px-1 py-0.5 rounded border border-line bg-ink-1/[0.06] text-[10px] font-mono text-accent'>⌘K</kbd>
-            or click above · recent + trending pinned to the top.
-          </p>
-        </div>
+            <span className='text-sm font-medium text-ink-2 transition-colors group-hover:text-ink-1'>Change</span>
+          </Button>
+        </header>
 
-        {/* Area search — Google-Maps-style dual composer */}
-        <div className='luxe-glass p-3 mb-3'>
-          <div className='flex items-center justify-between mb-2 gap-2 flex-wrap'>
-            <p className='eyebrow-mono text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-bold'>Area search</p>
-            <div className='flex items-center gap-1.5 flex-wrap'>
-              <Button
-                variant='accent'
-                size='small'
-                icon={<BulbOutlined />}
-                onClick={() => setAiOpen((s) => !s)}
-                disabled={status !== 'ready'}
-                title='Ask AI for real place suggestions'
-              >
-                Ask AI
-              </Button>
-              <Button
-                variant='subtle'
-                size='small'
-                icon={showLabels ? <EyeOutlined /> : <EyeInvisibleOutlined />}
-                onClick={() => setShowLabels((s) => !s)}
-                aria-pressed={showLabels}
-              >
-                Labels
-              </Button>
-            </div>
-          </div>
-
-          {/* Ask AI popover — inline card, works as a bottom-sheet on mobile */}
-          <AnimatePresence>
-            {aiOpen && (
-              <motion.div
-                key='pf-ai-popover'
-                initial={REDUCE_MOTION ? false : { opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={REDUCE_MOTION ? { opacity: 0 } : { opacity: 0, y: -6, transition: { duration: 0.2 } }}
-                transition={{ duration: 0.24 }}
-                className='mb-3 rounded-lg border border-violet-500/30 bg-violet-950/20 p-3'
-              >
-                <div className='flex items-center justify-between mb-2 gap-2'>
-                  <p className='text-[12px] font-bold text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] flex items-center gap-1.5'>
-                    <BulbOutlined /> What are you looking for?
-                  </p>
-                  <button
-                    type='button'
-                    onClick={() => { setAiOpen(false); setAiRecs([]); setAiSources([]); setAiWebSearchUsed(false); }}
-                    className='text-fg-muted hover:text-ink-1 p-1 rounded'
-                    title='Close'
-                  >
-                    <CloseOutlined />
-                  </button>
-                </div>
-                <div className='flex flex-col sm:flex-row gap-2 items-stretch sm:items-start'>
-                  <Input.TextArea
-                    value={aiQuery}
-                    onChange={(e) => setAiQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if ((e.key === 'Enter' && (e.metaKey || e.ctrlKey))
-                          || (e.key === 'Enter' && !e.shiftKey)) {
-                        e.preventDefault()
-                        if (!aiLoading) runAiSuggest()
-                      }
-                    }}
-                    autoSize={{ minRows: 2, maxRows: 4 }}
-                    placeholder={`e.g. "good italian restaurants near ${currentCityLabel || 'Bandra'}", "quiet cafe with wifi", "big park to walk in"`}
-                    disabled={aiLoading}
-                    className='!text-sm flex-1'
-                    maxLength={300}
-                  />
-                  <Button
-                    variant='primary'
-                    size='small'
-                    onClick={runAiSuggest}
-                    loading={aiLoading}
-                    icon={aiLoading ? <LoadingOutlined /> : <ThunderboltFilled />}
-                    className='shrink-0 self-stretch sm:self-start'
-                  >
-                    {aiLoading ? 'Searching the web…' : 'Suggest'}
-                  </Button>
-                </div>
-
-                {aiRecs.length > 0 && (
-                  <div className='mt-3 mb-1.5 flex items-center gap-2 flex-wrap'>
-                    {aiWebSearchUsed ? (
-                      <span
-                        className='inline-flex items-center gap-1 rounded-full border border-cyan-400/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] text-[10.5px] font-mono font-bold px-2 py-0.5'
-                        title='These places were verified against live web search results'
-                      >
-                        <span aria-hidden='true'>🌐</span> web-verified
-                      </span>
-                    ) : (
-                      <span
-                        className='inline-flex items-center gap-1 rounded-full border border-fg-muted/30 bg-ink-1/[0.05] text-fg-muted text-[10.5px] font-mono font-bold px-2 py-0.5'
-                        title='Search unavailable — these are from the model’s training knowledge, may be less current'
-                      >
-                        <span aria-hidden='true'>💭</span> from memory
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {aiRecs.length > 0 && (
-                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
-                    {aiRecs.map((r, i) => (
-                      <div
-                        key={`${r.name}-${i}`}
-                        className='rounded-lg border border-line/70 bg-ink-1/[0.05] p-2.5 flex flex-col gap-1.5'
-                      >
-                        <div className='flex items-start gap-2 min-w-0'>
-                          <span className='text-lg leading-none'>{KIND_ICON[r.kind] || '📍'}</span>
-                          <div className='min-w-0 flex-1'>
-                            <div className='flex items-center gap-1.5 flex-wrap'>
-                              <span className='text-[13px] font-bold text-ink-1 truncate' title={r.name}>{r.name}</span>
-                              {typeof r.rating === 'number' && (
-                                <span
-                                  className='inline-flex items-center gap-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-accent text-[10px] font-mono font-bold px-1.5 py-0.5 leading-none'
-                                  title={`Rated ${r.rating.toFixed(1)} out of 5`}
-                                >
-                                  <span aria-hidden='true'>★</span>{r.rating.toFixed(1)}
-                                </span>
-                              )}
-                              {r.price && (
-                                <span
-                                  className='inline-flex items-center rounded bg-emerald-500/15 border border-emerald-400/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-[10px] font-mono font-bold px-1.5 py-0.5 leading-none'
-                                  title={`Price range: ${r.price}`}
-                                >
-                                  {r.price}
-                                </span>
-                              )}
-                            </div>
-                            <div className='text-[10.5px] text-fg-muted uppercase tracking-wide font-mono flex items-center gap-1.5 mt-0.5 flex-wrap'>
-                              <span>{r.kind || 'place'}</span>
-                              {r.area && <span className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] normal-case'>· {r.area}</span>}
-                              {typeof r.walking_minutes === 'number' && (
-                                <span className='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] normal-case' title={`${r.walking_minutes} min walk`}>
-                                  · {r.walking_minutes}m walk
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          {r.url && (
-                            <a
-                              href={r.url}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                              onClick={(e) => e.stopPropagation()}
-                              className='shrink-0 text-fg-muted hover:text-ink-1 p-1 rounded transition-colors'
-                              title={`Open reference: ${r.url}`}
-                              aria-label={`Open reference for ${r.name}`}
-                            >
-                              <span aria-hidden='true' className='text-[13px]'>↗</span>
-                            </a>
-                          )}
-                        </div>
-                        {r.reason && (
-                          <p className='text-[11.5px] text-fg-muted leading-snug' title={r.reason}>
-                            {r.reason}
-                          </p>
-                        )}
-                        <div className='flex items-center gap-1.5 pt-1'>
-                          <Button
-                            variant='secondary'
-                            size='small'
-                            onClick={() => pickAiRec(r, 'from')}
-                            loading={!!aiPickBusy[`${r.name}_from`]}
-                            className='flex-1'
-                          >
-                            <span className='inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 align-middle' />
-                            Set as From
-                          </Button>
-                          <Button
-                            variant='secondary'
-                            size='small'
-                            onClick={() => pickAiRec(r, 'to')}
-                            loading={!!aiPickBusy[`${r.name}_to`]}
-                            className='flex-1'
-                          >
-                            <span className='inline-block w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5 align-middle' />
-                            Set as To
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Sources strip — favicons + hostname chips linking to
-                    the pages the AI cited when it searched for these
-                    places. Hidden when the fallback LLM path was used
-                    (no web search → no sources). Wraps on mobile. */}
-                {aiSources.length > 0 && (
-                  <div className='mt-3 pt-2.5 border-t border-violet-500/20'>
-                    <p className='text-[10.5px] font-bold text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] uppercase tracking-wider font-mono mb-1.5'>
-                      Sources · verified with recent web data
-                    </p>
-                    <div className='flex flex-wrap gap-1.5'>
-                      {aiSources.map((url, i) => {
-                        let host = ''
-                        try { host = new URL(url).hostname.replace(/^www\./, '') } catch { host = url }
-                        return (
-                          <a
-                            key={`${url}-${i}`}
-                            href={url}
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            className='inline-flex items-center gap-1.5 rounded-md border border-line/60 bg-ink-1/[0.06] hover:bg-ink-1/10 hover:border-violet-400/50 transition-colors px-2 py-1 text-[11px] text-fg-muted hover:text-ink-1 font-mono max-w-full'
-                            title={url}
-                          >
-                            <img
-                              src={`https://www.google.com/s2/favicons?domain=${host}&sz=32`}
-                              alt=''
-                              width={12}
-                              height={12}
-                              loading='lazy'
-                              className='rounded-sm shrink-0'
-                              onError={(e) => { e.currentTarget.style.display = 'none' }}
-                            />
-                            <span className='truncate' title={host}>{host}</span>
-                          </a>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <p className='text-[10.5px] text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] leading-snug mt-2 font-mono'>
-                  Recommendations are AI hints — we then match each name against real neighbourhood places for accurate coordinates. Enter to submit · 5 requests/min.
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Stacked composer — From on top, To below, Swap on the right */}
-          <div className='flex flex-col sm:flex-row gap-2 items-stretch sm:items-start'>
-            <div className='flex-1 space-y-2 min-w-0'>
-              {/* From */}
-              <div className='flex items-start gap-1.5'>
-                <div className='flex-1 min-w-0'>
-                  <ComposerRow
-                    id='pf-composer-from'
-                    which='from'
-                    iconDot='bg-emerald-400'
-                    iconRing='ring-emerald-400/30'
-                    placeholder='From: type a landmark, area or suburb'
-                    value={fromQuery}
-                    onChange={(v) => onPlaceInput('from', v)}
-                    onFocus={() => setFromOpen(true)}
-                    onBlur={() => setTimeout(() => setFromOpen(false), 120)}
-                    onKeyDown={(e) => onComposerKeyDown('from', e)}
-                    open={fromOpen}
-                    suggestions={fromSuggestions}
-                    recents={fromRecents}
-                    highlight={fromHighlight}
-                    setHighlight={setFromHighlight}
-                    onPick={(p) => onPickSuggestion('from', p)}
-                    query={fromQuery}
-                    srcNodeLatLng={null}
-                    disabled={status !== 'ready'}
-                    helper='Type any landmark, area or suburb across every state.'
-                  />
-                </div>
-                <Button
-                  variant='subtle'
-                  size='small'
-                  onClick={() => useMyLocation('from')}
-                  disabled={status !== 'ready' || geoBusy.from}
-                  loading={geoBusy.from}
-                  icon={geoBusy.from ? <LoadingOutlined /> : <AimOutlined />}
-                  className='shrink-0 min-w-[44px] min-h-[44px] mt-0.5'
-                  title='Use my current location'
-                  aria-label='Use my location for From'
-                >
-                  <span className='sr-only'>Use my location</span>
-                </Button>
-              </div>
-              {/* To */}
-              <div className='flex items-start gap-1.5'>
-                <div className='flex-1 min-w-0'>
-                  <ComposerRow
-                    id='pf-composer-to'
-                    which='to'
-                    iconDot='bg-rose-500'
-                    iconRing='ring-rose-400/30'
-                    placeholder='To: type a landmark, area or suburb'
-                    value={toQuery}
-                    onChange={(v) => onPlaceInput('to', v)}
-                    onFocus={() => setToOpen(true)}
-                    onBlur={() => setTimeout(() => setToOpen(false), 120)}
-                    onKeyDown={(e) => onComposerKeyDown('to', e)}
-                    open={toOpen}
-                    suggestions={toSuggestions}
-                    recents={toRecents}
-                    highlight={toHighlight}
-                    setHighlight={setToHighlight}
-                    onPick={(p) => onPickSuggestion('to', p)}
-                    query={toQuery}
-                    srcNodeLatLng={
-                      src != null && graphRef.current?.nodes.get(src)
-                        ? graphRef.current.nodes.get(src)
-                        : null
-                    }
-                    disabled={status !== 'ready'}
-                    helper='Type any landmark, area or suburb across every state.'
-                  />
-                </div>
-                <Button
-                  variant='subtle'
-                  size='small'
-                  onClick={() => useMyLocation('to')}
-                  disabled={status !== 'ready' || geoBusy.to}
-                  loading={geoBusy.to}
-                  icon={geoBusy.to ? <LoadingOutlined /> : <AimOutlined />}
-                  className='shrink-0 min-w-[44px] min-h-[44px] mt-0.5'
-                  title='Use my current location'
-                  aria-label='Use my location for To'
-                >
-                  <span className='sr-only'>Use my location</span>
-                </Button>
-              </div>
-            </div>
-            <Button
-              variant='secondary'
-              size='small'
-              icon={<SwapOutlined />}
-              onClick={swapFromTo}
-              disabled={status !== 'ready' || (src == null && dst == null)}
-              className='self-end sm:self-center shrink-0'
-              title='Swap From ↔ To'
-            >
-              Swap
-            </Button>
-          </div>
-          <p className='text-[11px] text-fg-muted leading-snug mt-2'>
-            Enter on <span className='text-accent'>To</span> runs the search ·
-            <span className='text-accent'> ↑ / ↓</span> browse suggestions ·
-            <span className='text-accent'> Tab</span> jumps From ↔ To ·
-            <span className='text-accent'> C</span> clears paths.
-          </p>
-        </div>
-
-        {/* Layout — canvas ~60% desktop, right panel ~40%; stacks on mobile. */}
-        <div className='grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-4'>
-          {/* ── Canvas panel ── */}
-          {/*
-            Fullscreen: the wrapper becomes the browser's :fullscreen element.
-            When fullscreen, the base :fullscreen selector (below) forces
-            100vw × 100vh + black bg. The :not(:fullscreen) sibling controls
-            remain visible in-page too — the two variants are exclusive.
-          */}
+        {/* ── The map ── */}
+        <div className='lg:col-start-2 lg:row-span-2 lg:row-start-1'>
           <div
             ref={canvasWrapRef}
-            className={`pf-canvas-wrap luxe-glass overflow-hidden relative -mx-3 rounded-none sm:mx-0 sm:rounded-2xl ${isFullscreen ? 'pf-canvas-fs' : ''}`}
-            style={isFullscreen ? undefined : { height: 'min(78vh, 720px)', minHeight: '400px' }}
+            className={`pf-canvas-wrap relative -mx-4 h-[72svh] min-h-[460px] overflow-hidden bg-bg sm:mx-0 sm:rounded-3xl sm:shadow-[inset_0_0_0_1px_var(--line),0_40px_90px_-50px_rgb(0_0_0/0.8)] lg:sticky lg:top-24 lg:h-[calc(100svh-7.5rem)] ${isFullscreen ? 'pf-canvas-fs' : ''}`}
           >
             <AnimatePresence>
-              {(status === 'catalog' || status === 'fetching' || status === 'boot' || status === 'error') && (
+              {!ready && (
                 <motion.div
                   key='pf-load-overlay'
                   initial={REDUCE_MOTION ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={REDUCE_MOTION ? { opacity: 0 } : { opacity: 0, transition: { duration: 0.4 } }}
-                  className='absolute inset-0 flex flex-col items-center justify-center gap-4 z-10 bg-bg/50 backdrop-blur-sm'
+                  className='absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 bg-bg/70 px-6 text-center'
                 >
                   {status === 'error' ? (
                     <>
-                      <div className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-sm font-bold'>Couldn't load the city graph — try again</div>
-                      <div className='text-[11px] font-mono text-fg-muted max-w-md text-center px-6'>{errMsg}</div>
+                      <p className='text-h3 font-semibold'>The map of {cityName} did not load</p>
+                      <p className='max-w-sm text-sm text-ink-2'>{errMsg}</p>
+                      <Button className='!min-h-[48px]' onClick={() => (cities.length ? loadCity(citySlug) : setAttempt((n) => n + 1))}>Try again</Button>
                     </>
                   ) : (
                     <>
-                      {/* City-name pill — renders INSTANTLY on switch so the
-                          user sees they've picked the right city before the
-                          graph decode finishes. */}
-                      {currentCityLabel && (
-                        <motion.div
-                          initial={REDUCE_MOTION ? false : { y: -8, opacity: 0 }}
-                          animate={{ y: 0, opacity: 1 }}
-                          transition={{ duration: 0.25 }}
-                          className='inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border border-amber-400/40 bg-amber-400/10 text-accent'
-                        >
-                          <CompassOutlined />
-                          {currentCityLabel}
-                          {currentCityState && (
-                            <span className='text-accent font-mono font-normal'>· {currentCityState}</span>
-                          )}
-                        </motion.div>
-                      )}
-                      <LuxeLoader
-                        variant='city'
-                        size='md'
-                        label={status === 'catalog' ? 'Loading city catalogue…' : 'Loading city graph…'}
-                      />
-                      {/* Progressive stages — 4-dot ladder that ticks on as
-                          each pipeline step completes. Skipped if we're
-                          still bootstrapping the catalogue. */}
-                      {status === 'fetching' && (
-                        <ProgressStages stage={loadStage} />
-                      )}
+                      <LuxeLoader variant='city' size='md' label={status === 'fetching' ? `Loading the streets of ${currentCityLabel || cityName}` : 'Loading the list of cities'} />
+                      {status === 'fetching' && <ProgressStages stage={loadStage} />}
                     </>
                   )}
                 </motion.div>
@@ -3933,6 +3557,8 @@ export default function Pathfinding() {
             </AnimatePresence>
             <canvas
               ref={canvasRef}
+              role='img'
+              aria-label={`Road map of ${cityName}`}
               onMouseDown={onCanvasMouseDown}
               onMouseMove={onCanvasMouseMove}
               onMouseUp={onCanvasMouseUp}
@@ -3949,16 +3575,14 @@ export default function Pathfinding() {
             />
             <GestureHint
               id='city-map' of={canvasRef} steps={['tap', 'drag', 'zoom']} over
-              className='!bottom-[128px] !left-auto !right-2 md:!bottom-11'
+              className='!bottom-[190px] sm:!bottom-[150px]'
               say='Click the map to place the start and the end. Drag to move it, scroll to zoom.'
               sayTouch='Tap the map to place the start and the end. Drag to move it, pinch to zoom.'
-              ready={status === 'ready'}
+              ready={ready}
               act={mapNudge}
             />
-            {/* Pulse rings at src + dst while computing — screen-space
-                overlays so we don't churn the canvas draw path just for
-                a decorative flourish. Positions come from the current
-                projection + transform. Hidden if reduced-motion. */}
+            {/* Rings around both pins while the search runs, placed over the
+                canvas so the map isn't drawn again for them. */}
             {running && !tele.done && !REDUCE_MOTION && (() => {
               const g = graphRef.current
               const proj = projRef.current
@@ -3980,701 +3604,415 @@ export default function Pathfinding() {
                 </div>
               )
             })()}
-            {/* Legend — hidden in fullscreen to reclaim real estate. */}
-            {!isFullscreen && (
-              <div className='absolute top-14 sm:top-2 left-2 flex flex-wrap gap-2 text-[10px] font-mono text-ink-2 px-3 py-1.5 rounded-lg glass-surface'>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--cat-game)' }} /> Start</span>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--rose)' }} /> End</span>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--cat-eng)' }} /> Visited</span>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--accent)' }} /> Path</span>
-              </div>
-            )}
-            {/* Zoom controls — in-page only; fullscreen has its own overlay. */}
-            {!isFullscreen && (
-              <div className='absolute top-2 right-2 flex items-center gap-1 text-[10px] font-mono glass-surface px-2 py-1 rounded-md'>
-                <span className='text-fg-muted'>zoom {transform.scale.toFixed(2)}×</span>
-                <button
-                  type='button'
-                  onClick={() => setShowLabels((s) => !s)}
-                  className={`ml-1 px-1.5 py-0.5 rounded hover:bg-ink-1/10 inline-flex items-center gap-1 ${showLabels ? 'text-accent' : 'text-fg-muted'}`}
-                  title={showLabels ? 'Hide POI labels' : 'Show POI labels'}
-                  aria-pressed={showLabels}
-                >
-                  {showLabels ? <EyeOutlined /> : <EyeInvisibleOutlined />} Labels
-                </button>
-                <button
-                  type='button'
-                  onClick={resetView}
-                  className='ml-1 px-1.5 py-0.5 rounded hover:bg-ink-1/10 text-accent'>
-                  <ExpandOutlined /> reset
-                </button>
-                <button
-                  type='button'
-                  onClick={fitToPins}
-                  disabled={src == null && dst == null}
-                  className='px-1.5 py-0.5 rounded hover:bg-ink-1/10 text-accent disabled:opacity-40 disabled:cursor-not-allowed'
-                  title='Fit start + end into view'
-                >
-                  <AimOutlined /> fit
-                </button>
-                <button
-                  type='button'
-                  onClick={toggleFullscreen}
-                  className='px-1.5 py-0.5 rounded hover:bg-ink-1/10 text-accent'
-                  title='Fullscreen (F)'
-                >
-                  <FullscreenOutlined />
-                </button>
-              </div>
-            )}
-            {!isFullscreen && (
-              <div className='hidden sm:block absolute bottom-2 right-2 text-[10px] font-mono text-ink-2 glass-surface px-2 py-1 rounded-md'>
-                {currentCenterLabel}
-              </div>
-            )}
 
-            {/* ── Floating glass control deck — bottom-left on desktop,
-                docks full-width at the bottom on mobile. A compact mirror
-                of the core controls so the map can run full-bleed without
-                losing city / algorithm / speed / run / clear. ── */}
-            {!isFullscreen && (
-              <div className='absolute inset-x-2 bottom-2 sm:inset-x-auto sm:left-3 sm:bottom-3 sm:max-w-[420px] z-20 space-y-1.5'>
-                {tele.done && tele.found && tele.pathKm > 0 && (
-                  <div className='glass-surface rounded-lg px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono w-fit'>
-                    <span className='font-bold text-accent'>{tele.pathKm.toFixed(2)} km</span>
-                    <span className='text-ink-2'>{tele.visited.toLocaleString()} nodes explored</span>
-                    <span className='text-ink-2'>{tele.ms} ms</span>
-                  </div>
-                )}
-                <div className='glass-surface rounded-xl p-2 flex flex-wrap items-center gap-1.5'>
-                  <Button
-                    variant='secondary'
-                    size='small'
-                    icon={<GlobalOutlined />}
-                    onClick={() => setPaletteOpen(true)}
-                    disabled={status === 'catalog' || !cityOptions.length}
-                    className='max-w-[150px] min-h-[44px] sm:min-h-[36px]'
-                    title='Change city (⌘K)'
-                  >
-                    <span className='truncate' title={currentCityLabel || 'Pick city'}>{currentCityLabel || 'Pick city'}</span>
-                  </Button>
-                  <select
-                    value={algo}
-                    onChange={(e) => setAlgo(e.target.value)}
-                    disabled={running}
-                    aria-label='Algorithm'
-                    className='min-h-[44px] sm:min-h-[36px] px-2 rounded-lg border border-line bg-surface-2/70 text-xs text-ink-1 focus:outline-none'
-                  >
-                    {ALGOS.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
-                  </select>
-                  <div className='flex items-center gap-1.5 flex-1 min-w-[110px] px-1'>
-                    <span className='text-[10px] font-mono text-ink-3 shrink-0'>speed</span>
-                    <Slider className='flex-1 !my-0' min={1} max={500} value={speed} onChange={setSpeed} tooltip={{ open: false }} aria-label='Steps per frame' />
-                  </div>
-                  {running ? (
-                    <Button
-                      variant='danger'
-                      size='small'
-                      icon={<StopFilled />}
-                      onClick={() => setRunning(false)}
-                      className='min-h-[44px] sm:min-h-[36px]'
-                    >
-                      Stop
-                    </Button>
-                  ) : (
-                    <Button
-                      variant='primary'
-                      size='small'
-                      icon={<PlayCircleFilled />}
-                      onClick={() => setRunning(true)}
-                      disabled={status !== 'ready' || tele.done || src == null || dst == null}
-                      className='min-h-[44px] sm:min-h-[36px]'
-                      title={src == null || dst == null ? 'Set start + end first (tap the map)' : 'Run the search'}
-                    >
-                      Run
-                    </Button>
-                  )}
-                  <Button
-                    variant='subtle'
-                    size='small'
-                    onClick={clearPaths}
-                    disabled={status !== 'ready'}
-                    className='min-h-[44px] sm:min-h-[36px]'
-                  >
-                    Clear
-                  </Button>
-                </div>
-              </div>
-            )}
+            {/* What the next tap on the map places */}
+            <div role='group' aria-label='The next tap places' className='glass-surface absolute left-3 top-3 z-20 flex rounded-2xl p-1'>
+              {[['src', 'Start', 'var(--cat-game)'], ['dst', 'End', 'var(--rose)']].map(([key, name, hue]) => (
+                <Button
+                  key={key}
+                  variant='bare'
+                  aria-pressed={placeMode === key}
+                  onClick={() => setPlaceMode(key)}
+                  title={`The next tap on the map places the ${name.toLowerCase()}`}
+                  className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${placeMode === key ? 'bg-ink-1/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'}`}
+                >
+                  <span className='h-2.5 w-2.5 rounded-full' style={{ background: hue }} />{name}
+                </Button>
+              ))}
+            </div>
 
-            {/* ── Fullscreen overlays ── */}
-            {/* Top-right: fullscreen toggle + fit-view button. */}
-            {isFullscreen && (
-              <div className='absolute top-3 right-3 z-[60] flex items-center gap-1 text-[11px] font-mono glass-surface px-2 py-1.5 rounded-lg shadow-2xl'>
-                <button
-                  type='button'
-                  onClick={() => setShowLabels((s) => !s)}
-                  className={`px-2 py-1 rounded hover:bg-ink-1/10 inline-flex items-center gap-1 ${showLabels ? 'text-accent' : 'text-fg-muted'}`}
-                  title={showLabels ? 'Hide POI labels' : 'Show POI labels'}
-                  aria-pressed={showLabels}
-                >
-                  {showLabels ? <EyeOutlined /> : <EyeInvisibleOutlined />} <span className='hidden sm:inline'>Labels</span>
-                </button>
-                <button
-                  type='button'
-                  onClick={fitToPins}
-                  disabled={src == null && dst == null}
-                  className='px-2 py-1 rounded hover:bg-ink-1/10 text-accent disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1'
-                  title='Fit start + end into view'
-                >
-                  <AimOutlined /> <span className='hidden sm:inline'>fit</span>
-                </button>
-                <button
-                  type='button'
-                  onClick={resetView}
-                  className='px-2 py-1 rounded hover:bg-ink-1/10 text-accent inline-flex items-center gap-1'
-                  title='Reset zoom + pan'
-                >
-                  <ExpandOutlined /> <span className='hidden sm:inline'>reset</span>
-                </button>
-                <button
-                  type='button'
-                  onClick={toggleFullscreen}
-                  className='px-2 py-1 rounded hover:bg-ink-1/10 text-accent inline-flex items-center gap-1'
-                  title='Exit fullscreen (F or Esc)'
-                >
-                  <FullscreenExitOutlined /> <span className='hidden sm:inline'>exit</span>
-                </button>
-              </div>
-            )}
-            {/* Bottom-right: current algorithm, elapsed time, Stop. */}
-            {isFullscreen && (
-              <div className='absolute bottom-3 right-3 z-[60] flex items-center gap-2 text-[11px] font-mono glass-surface px-3 py-2 rounded-lg shadow-2xl'>
-                <span className='inline-flex items-center gap-1.5'>
-                  <span className='w-1.5 h-1.5 rounded-full' style={{ background: info.color }} />
-                  <span className='text-fg-primary'>{info.name}</span>
-                </span>
-                <span className='text-fg-muted'>·</span>
-                <span className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>{tele.ms} ms</span>
+            <div role='group' aria-label='Map view' className='glass-surface absolute right-3 top-3 z-20 flex rounded-2xl p-1'>
+              <MapButton label={showLabels ? 'Hide place names' : 'Show place names'} aria-pressed={showLabels} on={showLabels} onClick={() => setShowLabels((v) => !v)}>
+                {showLabels ? <TagFilled /> : <TagOutlined />}
+              </MapButton>
+              <MapButton label='Show both pins' disabled={src == null && dst == null} onClick={() => fitToPins()}><AimOutlined /></MapButton>
+              <MapButton label={`Whole city, now at ${transform.scale.toFixed(1)} times`} onClick={resetView}><ExpandOutlined /></MapButton>
+              <MapButton label={isFullscreen ? 'Leave full screen (F)' : 'Full screen (F)'} onClick={toggleFullscreen}>
+                {isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+              </MapButton>
+            </div>
+
+            {/* Everything that drives the search, in one place */}
+            <div className='absolute inset-x-3 bottom-3 z-20 mx-auto max-w-[820px]'>
+              {tele.visited > 0 && (
+                <p className='glass-surface mb-2 flex w-fit flex-wrap items-baseline gap-x-4 rounded-2xl px-4 py-2 text-sm text-ink-2' aria-live='off'>
+                  {hasRoute && <span className='text-base font-semibold text-ink-1'>{tele.pathKm.toFixed(2)} km</span>}
+                  <span><span className='font-semibold text-ink-1'>{tele.visited.toLocaleString()}</span> crossings searched</span>
+                  <span>{(tele.ms / 1000).toFixed(1)} s</span>
+                </p>
+              )}
+              <div className='glass-surface flex flex-wrap items-center gap-2 rounded-2xl p-2'>
                 {running ? (
-                  <button
-                    type='button'
-                    onClick={() => setRunning(false)}
-                    className='ml-1 px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-rose-500/40 inline-flex items-center gap-1'
-                    title='Stop'
-                  >
-                    <StopFilled /> stop
-                  </button>
+                  <Button className='!min-h-[48px] !min-w-[116px]' icon={<PauseOutlined />} onClick={() => setRunning(false)}>Pause</Button>
                 ) : (
-                  <button
-                    type='button'
-                    onClick={() => setRunning(true)}
-                    disabled={status !== 'ready' || tele.done || src == null || dst == null}
-                    className='ml-1 px-2 py-0.5 rounded bg-amber-400/20 hover:bg-amber-400/30 text-accent border border-amber-400/40 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1'
-                    title='Play'
-                  >
-                    <PlayCircleFilled /> play
-                  </button>
-                )}
-              </div>
-            )}
-            {/* Bottom-left in fullscreen: mini legend + zoom readout. On
-                small screens the legend collapses to a zoom-only pill. */}
-            {isFullscreen && (
-              <div className='absolute bottom-3 left-3 z-[60] text-[10px] font-mono text-ink-2 glass-surface px-2 py-1 rounded-md'>
-                <span className='hidden sm:inline'>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--cat-game)' }} /> start</span>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--rose)' }} /> end</span>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--cat-eng)' }} /> visited</span>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--accent)' }} /> path</span>
-                  ·
-                </span>
-                <span className='ml-1'>zoom {transform.scale.toFixed(2)}×</span>
-              </div>
-            )}
-          </div>
-
-          {/* ── Right control panel ── */}
-          <div className='space-y-3'>
-            {/* Run All */}
-            <div className='luxe-glass p-3'>
-              <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-bold'>Race the field</p>
-
-              {/* Per-algorithm timeout picker — 5s / 10s / 30s / 60s / ∞. */}
-              <div className='mb-3'>
-                <div className='flex items-center justify-between text-[11px] font-mono mb-1.5'>
-                  <span className='text-fg-muted flex items-center gap-1.5'>
-                    <ClockCircleOutlined /> Per-algorithm timeout
-                  </span>
-                  <span className='text-accent font-bold'>
-                    {algoTimeoutMs === 0 ? 'No limit' : `${algoTimeoutMs / 1000}s`}
-                  </span>
-                </div>
-                <div className='flex flex-wrap gap-1'>
-                  {TIMEOUT_MARKS.map((m) => (
-                    <button
-                      key={m.ms}
-                      type='button'
-                      onClick={() => setAlgoTimeoutMs(m.ms)}
-                      disabled={runAllBusy}
-                      className={`px-2 py-1 rounded-md text-[11px] font-mono border transition ${
-                        algoTimeoutMs === m.ms
-                          ? 'border-amber-400 bg-amber-400/10 text-accent'
-                          : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
-                      } disabled:opacity-40 disabled:cursor-not-allowed`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Primary action — swap to Stop while a batch is in flight. */}
-              {runAllBusy ? (
-                <Button
-                  variant='danger'
-                  block
-                  onClick={stopRunAll}
-                  icon={<StopFilled />}
-                >
-                  Stop — abort remaining algorithms
-                </Button>
-              ) : (
-                <Button
-                  variant='primary'
-                  block
-                  onClick={runAll}
-                  disabled={status !== 'ready' || src == null || dst == null}
-                  icon={<ExperimentOutlined />}
-                >
-                  Run all algorithms
-                </Button>
-              )}
-
-              {batchProgress && (
-                <div className='mo-unfold mt-2'>
-                  <div className='flex items-center justify-between text-[11px] font-mono text-fg-muted mb-1'>
-                    <span>
-                      Running <span className='text-accent'>{batchProgress.current + 1}/{batchProgress.total}</span>
-                      {batchProgress.currentName && (
-                        <> · <span className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>{batchProgress.currentName}</span></>
-                      )}
-                    </span>
-                    <span>
-                      elapsed <span className='text-accent'>{batchProgress.elapsedSec}s</span>
-                      {batchProgress.capMs ? (
-                        <> / {batchProgress.capMs / 1000}s cap</>
-                      ) : (
-                        <> · no limit</>
-                      )}
-                    </span>
-                  </div>
-                  <Progress
-                    percent={Math.round((batchProgress.current / batchProgress.total) * 100)}
-                    showInfo={false}
-                    strokeColor={{ '0%': '#f59e0b', '100%': '#e11d48' }}
-                    trailColor='rgba(255,255,255,0.08)'
-                    size='small'
-                  />
-                </div>
-              )}
-              <p className='text-[11px] text-fg-muted leading-snug mt-2'>
-                Runs every algorithm with the per-algorithm cap you pick above (∞ = no cap — only Stop breaks it).
-                Table + coloured overlays appear once every algorithm has settled or been stopped.
-              </p>
-            </div>
-
-            {/* Algorithm picker */}
-            <div className='luxe-glass p-3'>
-              <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold'>Algorithm</p>
-
-              {/* Quick preset filters. Choosing one filters the algo list and
-                  picks the top-ranked algo in it; choosing it again clears. */}
-              <CategoryRail
-                small
-                marks={false}
-                cell={156}
-                label='Kind of algorithm'
-                unit={['algorithm', 'algorithms']}
-                value={selectedCategory || 'all'}
-                onChange={(key) => {
-                  if (key !== 'all') { handleCategoryClick(key); return }
-                  setSelectedCategory(null)
-                  setAutoPickReason('')
-                }}
-                options={[
-                  { key: 'all', label: 'All', count: ALGOS.length, wide: true },
-                  ...CATEGORIES.map((cat) => ({ key: cat.key, label: cat.label, title: cat.hint, count: CATEGORY_MEMBERS[cat.key]?.length || 0 })),
-                ]}
-                className='mb-3'
-              />
-
-              {/* Auto-pick reason chip — shown after the "Auto pick" button
-                  runs. Explains why this algo was picked for this route. */}
-              {autoPickReason && (
-                <motion.div
-                  initial={REDUCE_MOTION ? false : { opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className='mb-2 flex items-start gap-2 px-2 py-1.5 rounded-md bg-violet-500/10 border border-violet-400/30 text-[11px] text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'
-                >
-                  <BulbOutlined className='text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] mt-0.5' />
-                  <span className='leading-snug'>
-                    <span className='font-bold text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'>Auto picked</span> — {autoPickReason}
-                  </span>
-                  <button
-                    type='button'
-                    onClick={() => setAutoPickReason('')}
-                    className='ml-auto text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] hover:text-ink-1'
-                    title='Dismiss'
-                  >
-                    <CloseOutlined />
-                  </button>
-                </motion.div>
-              )}
-
-              <Arrive watch={filteredAlgos.map((a) => a.key).join()}>
-              <div data-mo-tabs className='flex flex-wrap gap-1'>
-                {filteredAlgos.map((a) => (
-                  <button
-                    key={a.key}
-                    type='button'
-                    aria-pressed={algo === a.key}
-                    onClick={() => { setAlgo(a.key); setAutoPickReason('') }}
-                    className={`px-2 py-1 rounded-md text-[11px] font-mono border transition ${
-                      algo === a.key
-                        ? 'border-amber-400 bg-amber-400/10 text-accent'
-                        : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
-                    }`}
-                    style={algo === a.key ? { boxShadow: `0 0 0 1px ${a.color}55` } : undefined}
-                  >
-                    <span className='inline-block w-2 h-2 rounded-full mr-1.5 align-middle' style={{ background: a.color }} />
-                    {a.name}
-                  </button>
-                ))}
-              </div>
-              </Arrive>
-
-              {/* Per-algo one-line description — plain-English tagline from
-                  ALGO_META. Sits below the picker so it's always in view
-                  when the user picks a new algo. */}
-              {infoMeta?.tagline && (
-                <div key={algo} className='mo-rise mt-2 px-2 py-1.5 rounded-md bg-cyan-500/5 border border-cyan-400/20 text-[11px] leading-snug text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
-                  {infoMeta.tagline}
-                </div>
-              )}
-
-              <div className='mt-2 text-[11px] leading-snug text-fg-muted'>
-                <span className='text-accent font-semibold'>{info.name}</span> · {info.tc}
-                <div className='mt-0.5 text-fg-dim'>{info.desc}</div>
-              </div>
-              <p className='text-[11px] text-fg-muted leading-snug mt-1'>
-                {selectedCategory
-                  ? `Showing ${filteredAlgos.length} of ${ALGOS.length} algorithms in this category.`
-                  : 'Twelve options — optimal, heuristic, bidirectional, iterative-deepening, and beam variants.'}
-              </p>
-            </div>
-
-            {/* Controls */}
-            <div className='luxe-glass p-3 space-y-3'>
-              <p className='eyebrow-mono text-accent font-bold'>Controls</p>
-              <div>
-                <div className='flex flex-wrap items-center gap-2'>
                   <Button
                     variant='primary'
-                    size='small'
-                    icon={running ? <PauseCircleFilled /> : <PlayCircleFilled />}
-                    onClick={() => setRunning(r => !r)}
-                    disabled={status !== 'ready' || tele.done || src == null || dst == null}
+                    className='!min-h-[48px] !min-w-[116px]'
+                    icon={<CaretRightFilled />}
+                    onClick={start}
+                    disabled={!ready || noPins}
+                    title={noPins ? 'Place a start and an end first' : undefined}
                   >
-                    {running ? 'Pause' : 'Play'}
+                    {tele.done ? 'Run again' : tele.visited ? 'Go on' : 'Run'}
                   </Button>
-                  <Button
-                    variant='accent'
-                    size='small'
-                    icon={<BulbOutlined />}
-                    onClick={handleAutoPick}
-                    disabled={status !== 'ready' || src == null || dst == null}
-                    title='Pick the best algo for your route (heuristic — reads straight-line distance)'
-                  >
-                    Auto pick
-                  </Button>
-                  <Button
-                    variant='secondary'
-                    size='small'
-                    icon={<ReloadOutlined />}
-                    onClick={resetRun}
-                    disabled={status !== 'ready'}
-                  >
-                    Reset
-                  </Button>
-                  <Button
-                    variant='ghost'
-                    size='small'
-                    icon={<ClearOutlined />}
-                    onClick={clearPaths}
-                    disabled={status !== 'ready'}
-                    title='Shortcut: C'
-                  >
-                    Clear paths
-                  </Button>
-                  <Button
-                    variant='secondary'
-                    size='small'
-                    icon={<SwapOutlined />}
-                    onClick={randomize}
-                    disabled={status !== 'ready'}
-                  >
-                    Random
-                  </Button>
-                  <Button
-                    variant='subtle'
-                    size='small'
-                    icon={<ExpandOutlined />}
-                    onClick={resetView}
-                  >
-                    Fit view
-                  </Button>
-                  <Button
-                    variant='subtle'
-                    size='small'
-                    icon={<AimOutlined />}
-                    onClick={fitToPins}
-                    disabled={src == null && dst == null}
-                    title='Fit start + end into view'
-                  >
-                    Fit pins
-                  </Button>
-                  <Button
-                    variant='subtle'
-                    size='small'
-                    icon={isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
-                    onClick={toggleFullscreen}
-                    title='Shortcut: F'
-                  >
-                    {isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-                  </Button>
-                </div>
-                <p className='text-[11px] text-fg-muted leading-snug mt-1'>
-                  Play/Pause animation. Reset clears state. Clear paths (or press <span className='text-accent'>C</span>) wipes overlays and the comparison table but keeps your pins. Random picks a fresh start/end pair. Press <span className='text-accent'>F</span> for fullscreen.
-                </p>
-              </div>
-
-              <SliderRow
-                label='Steps per frame'
-                value={speed}
-                min={1} max={500} step={1}
-                onChange={setSpeed}
-                help='Nodes expanded per animation frame. Higher = faster traversal.'
-              />
-
-              <div className='text-[11px] text-fg-muted'>
-                Click on the map to place
-                <button
-                  type='button'
-                  onClick={() => setPlaceMode('src')}
-                  className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'src' ? 'bg-emerald-500/20 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-dim hover:text-fg-muted'}`}>
-                  <EnvironmentFilled /> start
-                </button>
-                or
-                <button
-                  type='button'
-                  onClick={() => setPlaceMode('dst')}
-                  className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'dst' ? 'bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-dim hover:text-fg-muted'}`}>
-                  <AimOutlined /> end
-                </button>
-                — next click auto-swaps.
-              </div>
-            </div>
-
-            {/* Telemetry */}
-            <div className='luxe-glass p-3'>
-              <div className='flex items-center gap-2 mb-2'>
-                <ThunderboltFilled className='text-accent' />
-                <p className='eyebrow-mono text-accent font-bold'>Live telemetry</p>
-              </div>
-              <div className='grid grid-cols-2 gap-2 text-xs'>
-                <Metric label='Algorithm' value={info.name} color='text-accent' />
-                <Metric label='Time complexity' value={info.tc} color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' mono />
-                <Metric label='Nodes visited' value={tele.visited.toLocaleString()} color='text-ink-1' />
-                <Metric label='Elapsed' value={`${tele.ms} ms`} color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' />
-                <Metric label='Path length' value={tele.pathKm ? <Roll value={`${tele.pathKm.toFixed(2)} km`} /> : '—'} color='text-accent' />
-                <Metric label='Path nodes' value={tele.pathN ? <Roll value={tele.pathN.toLocaleString()} /> : '—'} color='text-ink-1' />
-              </div>
-              {/* Ambient details — surface only once a route is found. Gives
-                  the map a "Google-Maps card" feel: est. drive minutes,
-                  turn count, alternate route notice. */}
-              {tele.found && tele.pathKm > 0 && (
-                <motion.div
-                  initial={REDUCE_MOTION ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, ease: 'easeOut' }}
-                  className='mt-3 flex flex-wrap items-center gap-2 text-[11px] font-mono'
-                >
-                  <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-400/10 border border-amber-400/30 text-accent'>
-                    <CarOutlined />
-                    <span className='font-bold'>{tele.pathKm.toFixed(1)} km</span>
-                    <span className='text-accent'>·</span>
-                    <span>~<Roll value={tele.minutes || estimateDriveMinutes(tele.pathKm)} /> min drive</span>
-                  </span>
-                  <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-cyan-400/10 border border-cyan-400/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
-                    <BranchesOutlined />
-                    <span><Roll value={tele.turns || 0} /> turns</span>
-                  </span>
-                  {altPaths.length > 0 && (
-                    <span className='mo-pop inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-400/10 border border-slate-400/30 text-slate-300'>
-                      <span className='w-2 h-2 rounded-full bg-slate-400/60' style={{ boxShadow: 'inset 0 0 0 1px rgba(148,163,184,0.9)' }} />
-                      <span>{altPaths.length} alternate {altPaths.length === 1 ? 'route' : 'routes'}</span>
-                    </span>
-                  )}
-                </motion.div>
-              )}
-              <div className='mt-2 text-[10px] font-mono text-fg-muted'>
-                Graph:&nbsp;
-                {graphRef.current
-                  ? <>V = <span className='text-accent'>{graphRef.current.nodes.size.toLocaleString()}</span>
-                        &nbsp;· deg-avg&nbsp;
-                    <span className='text-accent'>
-                      {(() => {
-                        let e = 0
-                        for (const arr of graphRef.current.adj.values()) e += arr.length
-                        return (e / graphRef.current.nodes.size).toFixed(1)
-                      })()}
-                    </span></>
-                  : '—'}
-                {tele.done && (
-                  <span className={`ml-2 ${tele.found ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}`}>
-                    {tele.found ? '✓ path found' : '✗ no path'}
-                  </span>
                 )}
-              </div>
-
-              {/* Export & navigation — appears once a path has been found. */}
-              {tele.found && pathRef.current && (
-                <div className='mo-rise mt-3 pt-3 border-t border-line/60'>
-                  <p className='eyebrow-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold mb-2 text-[10.5px]'>
-                    Take this route with you
-                  </p>
-                  <div className='flex flex-col sm:flex-row gap-1.5'>
-                    <Button
-                      variant='primary'
-                      size='small'
-                      icon={<CompassOutlined />}
-                      onClick={openInGoogleMaps}
-                      className='flex-1'
-                      title='Open turn-by-turn directions in a new tab'
-                    >
-                      Open in Google Maps
-                    </Button>
-                    <Button
-                      variant='secondary'
-                      size='small'
-                      icon={<DownloadOutlined />}
-                      onClick={exportPathAsJson}
-                      className='flex-1'
-                      title='Download the full path as JSON'
-                    >
-                      Export as JSON
-                    </Button>
-                  </div>
-                  <p className='text-[10.5px] text-fg-muted leading-snug mt-1.5 font-mono'>
-                    Maps opens origin → destination for driving directions. JSON contains every coordinate along the computed path.
-                  </p>
+                <Select
+                  value={algo}
+                  onChange={(key) => { setAlgo(key); setAutoPickReason('') }}
+                  aria-label='Algorithm'
+                  className='!h-[48px] min-w-[150px] flex-1 sm:flex-none sm:basis-[180px]'
+                  placement='topLeft'
+                  listHeight={300}
+                  getPopupContainer={() => canvasWrapRef.current || document.body}
+                  popupRender={(menu) => <div data-lenis-prevent>{menu}</div>}
+                  options={ALGOS.map((a) => ({
+                    value: a.key,
+                    label: <span className='flex items-center gap-2'><span className='h-2.5 w-2.5 shrink-0 rounded-full' style={{ background: a.color }} />{a.name}</span>,
+                  }))}
+                />
+                <div className='flex min-w-[210px] flex-1 items-center gap-1 pl-2'>
+                  <span className='text-sm text-ink-2'>Speed</span>
+                  <Slider className='flex-1' min={1} max={500} value={speed} onChange={setSpeed} tooltip={{ open: false }} ariaLabelForHandle='Crossings per frame' />
+                  <InputNumber min={1} max={500} value={speed} controls={false} onChange={(v) => v != null && clampSpeed(v)} aria-label='Crossings per frame, as a number' className='!w-[58px]' />
                 </div>
-              )}
+                <div className='flex'>
+                  <MapButton label='Two new places' disabled={!ready} onClick={randomize}><RetweetOutlined /></MapButton>
+                  <MapButton label='Clear the map (C)' disabled={!ready} onClick={clearPaths}><ClearOutlined /></MapButton>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Comparison table */}
-        {enrichedRows.length > 0 && (
-          <div className='luxe-glass p-3 mt-4'>
-            <div className='flex items-center justify-between mb-2 flex-wrap gap-2'>
-              <p className='eyebrow-mono text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-bold'>Comparison</p>
-              <div className='text-[11px] text-fg-muted'>
-                Toggle any row's <EyeOutlined /> to hide/show its coloured path overlay on the map.
+        {/* ── The column beside it ── */}
+        <div className='min-w-0 space-y-12'>
+          <section aria-label='Route'>
+            <div className='flex items-stretch gap-1'>
+              <div className='min-w-0 flex-1 space-y-2'>
+                <div className='flex gap-1'>
+                  <ComposerRow
+                    id='pf-composer-from'
+                    which='from'
+                    hue='var(--cat-game)'
+                    placeholder='From a place or area'
+                    value={fromQuery}
+                    onChange={(v) => onPlaceInput('from', v)}
+                    onFocus={() => setFromOpen(true)}
+                    onBlur={() => setTimeout(() => setFromOpen(false), 120)}
+                    onKeyDown={(e) => onComposerKeyDown('from', e)}
+                    open={fromOpen}
+                    suggestions={fromSuggestions}
+                    recents={fromRecents}
+                    highlight={fromHighlight}
+                    setHighlight={setFromHighlight}
+                    onPick={(p) => onPickSuggestion('from', p)}
+                    query={fromQuery}
+                    srcNodeLatLng={null}
+                    disabled={!ready}
+                  />
+                  {locate('from')}
+                </div>
+                <div className='flex gap-1'>
+                  <ComposerRow
+                    id='pf-composer-to'
+                    which='to'
+                    hue='var(--rose)'
+                    placeholder='To a place or area'
+                    value={toQuery}
+                    onChange={(v) => onPlaceInput('to', v)}
+                    onFocus={() => setToOpen(true)}
+                    onBlur={() => setTimeout(() => setToOpen(false), 120)}
+                    onKeyDown={(e) => onComposerKeyDown('to', e)}
+                    open={toOpen}
+                    suggestions={toSuggestions}
+                    recents={toRecents}
+                    highlight={toHighlight}
+                    setHighlight={setToHighlight}
+                    onPick={(p) => onPickSuggestion('to', p)}
+                    query={toQuery}
+                    srcNodeLatLng={(src != null && graphRef.current?.nodes.get(src)) || null}
+                    disabled={!ready}
+                  />
+                  {locate('to')}
+                </div>
               </div>
+              <Button
+                variant='subtle'
+                icon={<SwapOutlined rotate={90} />}
+                onClick={swapFromTo}
+                disabled={!ready || (src == null && dst == null)}
+                className='!h-auto !w-[44px] shrink-0'
+                title='Swap start and end'
+                aria-label='Swap start and end'
+              />
             </div>
-            <div className='overflow-x-auto'>
-              <table className='w-full text-xs font-mono border-collapse'>
-                <thead>
-                  <tr className='text-fg-muted border-b border-line'>
-                    <th className='text-left px-2 py-1.5'>Show</th>
-                    <th className='text-left px-2 py-1.5'>Algorithm</th>
-                    <ThHeader label='Visited'  k='visited'      sortKey={sortKey} sortDir={sortDir} onClick={toggleSort} />
-                    <ThHeader label='Relaxed'  k='edgesRelaxed' sortKey={sortKey} sortDir={sortDir} onClick={toggleSort} />
-                    <ThHeader label='km'       k='pathKm'       sortKey={sortKey} sortDir={sortDir} onClick={toggleSort} />
-                    <ThHeader label='Steps'    k='iterations'   sortKey={sortKey} sortDir={sortDir} onClick={toggleSort} />
-                    <ThHeader label='ms'       k='ms'           sortKey={sortKey} sortDir={sortDir} onClick={toggleSort} />
-                    <ThHeader label='vs opt.'  k='ratio'        sortKey={sortKey} sortDir={sortDir} onClick={toggleSort} />
-                    <th className='text-left px-2 py-1.5'>Verdict</th>
-                  </tr>
-                </thead>
-                <Arrive how='row' watch={sortedRows.map((r) => r.key).join()}>
-                <tbody>
-                  {sortedRows.map((r) => {
-                    const isHidden = !!hidden[r.key]
-                    return (
-                      <tr key={r.key} className='border-b border-line/60 hover:bg-ink-1/[0.02]'>
-                        <td className='px-2 py-1.5'>
-                          <button
-                            type='button'
-                            onClick={() => setHidden((h) => ({ ...h, [r.key]: !h[r.key] }))}
-                            className='text-fg-muted hover:text-ink-1'
-                            title={isHidden ? 'Show overlay' : 'Hide overlay'}
-                          >
-                            {isHidden ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                          </button>
-                        </td>
-                        <td className='px-2 py-1.5'>
-                          <span className='inline-flex items-center gap-1.5'>
-                            <span className='w-2 h-2 rounded-full' style={{ background: r.color }} />
-                            <span className='text-fg-primary'>{r.name}</span>
-                          </span>
-                        </td>
-                        <td className='px-2 py-1.5 text-right text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>{r.visited.toLocaleString()}</td>
-                        <td className='px-2 py-1.5 text-right text-fg-muted'>{r.edgesRelaxed?.toLocaleString?.() ?? '—'}</td>
-                        <td className='px-2 py-1.5 text-right text-accent'>{r.found ? r.pathKm.toFixed(2) : '—'}</td>
-                        <td className='px-2 py-1.5 text-right text-fg-muted'>{r.iterations.toLocaleString()}</td>
-                        <td className='px-2 py-1.5 text-right text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>{r.ms.toFixed(0)}</td>
-                        <td className='px-2 py-1.5 text-right'>{r.ratio ? r.ratio.toFixed(3) : '—'}</td>
-                        <td className='px-2 py-1.5'>
-                          <VerdictBadge v={r.verdict} timedOut={r.timedOut} stopped={r.stopped} />
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-                </Arrive>
-              </table>
-            </div>
-            <p className='text-[11px] text-fg-muted leading-snug mt-2'>
-              vs opt. = Dijkstra's path length ÷ this path length. 1.000 means shortest; below means suboptimal.
-            </p>
-          </div>
-        )}
 
-        {/* City meta — below the canvas as spec'd. No endpoint strings. */}
-        {cityMeta && (
-          <div className='luxe-glass p-3 mt-4'>
-            <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold'>Current city</p>
-            <div className='grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs'>
-              <Metric label='Name'        value={cityMeta.name} color='text-accent' />
-              <Metric label='Nodes'       value={<Roll quiet value={cityMeta.node_count?.toLocaleString?.() ?? '—'} />} color='text-ink-1' />
-              <Metric label='Edges'       value={<Roll quiet value={cityMeta.edge_count?.toLocaleString?.() ?? '—'} />} color='text-ink-1' />
-              <Metric label='Cache size'  value={cityMeta.kb ? `${cityMeta.kb.toLocaleString()} KB` : '—'} color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' mono />
-              <Metric label='Fetched at'  value={fetchedIso ?? '—'} color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' mono />
+            <Button className='mt-3 !min-h-[44px]' icon={<BulbOutlined />} onClick={() => (aiOpen ? closeAi() : setAiOpen(true))} disabled={!ready} aria-expanded={aiOpen}>
+              Ask AI where to go
+            </Button>
+
+            <AnimatePresence>
+              {aiOpen && (
+                <motion.div
+                  key='pf-ai'
+                  initial={REDUCE_MOTION ? false : { opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={REDUCE_MOTION ? { opacity: 0 } : { opacity: 0, y: -6, transition: { duration: 0.2 } }}
+                  transition={{ duration: 0.24 }}
+                  className='mt-3 rounded-3xl bg-surface-1 p-4'
+                >
+                  <div className='mb-2 flex items-center justify-between gap-2'>
+                    <label htmlFor='pf-ai-query' className='text-sm font-medium'>What are you looking for?</label>
+                    <MapButton label='Close' onClick={closeAi}><CloseOutlined /></MapButton>
+                  </div>
+                  <Input.TextArea
+                    id='pf-ai-query'
+                    value={aiQuery}
+                    onChange={(e) => setAiQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' && (e.metaKey || e.ctrlKey))
+                          || (e.key === 'Enter' && !e.shiftKey)) {
+                        e.preventDefault()
+                        if (!aiLoading) runAiSuggest()
+                      }
+                    }}
+                    autoSize={{ minRows: 2, maxRows: 4 }}
+                    placeholder={`Good Italian food near ${currentCityLabel || 'Bandra'}`}
+                    disabled={aiLoading}
+                    maxLength={300}
+                  />
+                  <Button variant='secondary' className='mt-2 !min-h-[44px]' onClick={runAiSuggest} loading={aiLoading} icon={<ThunderboltFilled />}>
+                    {aiLoading ? 'Searching the web' : 'Suggest places'}
+                  </Button>
+
+                  {aiRecs.length > 0 && (
+                    <>
+                      <p className='mt-5 flex items-center gap-2 text-sm text-ink-2'>
+                        {aiWebSearchUsed ? <GlobalOutlined /> : <HistoryOutlined />}
+                        {aiWebSearchUsed ? 'Checked against a web search' : 'From the model’s memory, so it may be out of date'}
+                      </p>
+                      <ul className='mt-1 divide-y divide-line'>
+                        {aiRecs.map((r, i) => (
+                          <li key={`${r.name}-${i}`} className='py-4'>
+                            <div className='flex items-start gap-3'>
+                              <PlaceIcon kind={r.kind} className='mt-1 text-lg' style={{ color: kindColor(r.kind) }} />
+                              <div className='min-w-0 flex-1'>
+                                <p className='font-semibold'>
+                                  {r.url
+                                    ? <a href={r.url} target='_blank' rel='noopener noreferrer' className='underline decoration-line-strong underline-offset-4 hover:decoration-accent'>{r.name} <ExportOutlined className='text-xs' /></a>
+                                    : r.name}
+                                </p>
+                                <p className='text-sm text-ink-2'>
+                                  {[String(r.kind || 'place').replace(/_/g, ' '), r.area, typeof r.walking_minutes === 'number' && `${r.walking_minutes} min walk`, r.price].filter(Boolean).join(', ')}
+                                  {typeof r.rating === 'number' && <span title={`${r.rating.toFixed(1)} out of 5`}> <StarFilled className='text-accent' /> {r.rating.toFixed(1)}</span>}
+                                </p>
+                                {r.reason && <p className='mt-1 text-sm text-ink-2'>{r.reason}</p>}
+                                <div className='mt-2 flex gap-2'>
+                                  <Button className='!min-h-[44px]' onClick={() => pickAiRec(r, 'from')} loading={!!aiPickBusy[`${r.name}_from`]}>Start here</Button>
+                                  <Button className='!min-h-[44px]' onClick={() => pickAiRec(r, 'to')} loading={!!aiPickBusy[`${r.name}_to`]}>Go here</Button>
+                                </div>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+
+                  {aiSources.length > 0 && (
+                    <div className='border-t border-line pt-3'>
+                      <p className='text-sm font-medium'>Read for this</p>
+                      <div className='mt-1 flex flex-wrap gap-x-4'>
+                        {aiSources.map((url, i) => {
+                          let host = ''
+                          try { host = new URL(url).hostname.replace(/^www\./, '') } catch { host = url }
+                          return (
+                            <a key={`${url}-${i}`} href={url} target='_blank' rel='noopener noreferrer' title={url} className='inline-flex min-h-[36px] max-w-full items-center gap-2 text-sm text-ink-2 hover:text-ink-1'>
+                              <img
+                                src={`https://www.google.com/s2/favicons?domain=${host}&sz=32`}
+                                alt='' width={14} height={14} loading='lazy' className='shrink-0 rounded-sm'
+                                onError={(e) => { e.currentTarget.style.display = 'none' }}
+                              />
+                              <span className='truncate'>{host}</span>
+                            </a>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  <p className='mt-3 text-sm text-ink-2'>Each name is looked up on the map before a pin is set.</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* What came out */}
+            <div className='mt-8 min-h-[148px]'>
+              {hasRoute ? (
+                <div className='mo-rise'>
+                  <p className='text-5xl font-semibold tracking-tight'><Roll value={tele.pathKm.toFixed(2)} /> <span className='text-h3 text-ink-2'>km</span></p>
+                  <p className='mt-2 text-body text-ink-2'>
+                    About <Roll value={tele.minutes || estimateDriveMinutes(tele.pathKm)} /> minutes by car, with <Roll value={tele.turns || 0} /> turns over <Roll value={tele.pathN.toLocaleString()} /> crossings.
+                    {altPaths.length > 0 && <> The dashed {altPaths.length === 1 ? 'line is another way' : `lines are ${altPaths.length} other ways`}.</>}
+                  </p>
+                  <div className='mt-4 flex flex-wrap gap-2'>
+                    <Button className='!min-h-[44px]' icon={<CompassOutlined />} onClick={openInGoogleMaps}>Open in Google Maps</Button>
+                    <Button className='!min-h-[44px]' icon={<DownloadOutlined />} onClick={exportPathAsJson} title='Every coordinate along the way'>JSON</Button>
+                  </div>
+                </div>
+              ) : tele.done ? (
+                <div className='mo-rise'>
+                  <p className='text-h3 font-semibold'>{info.name} found no way between the two pins.</p>
+                  <p className='mt-2 text-body text-ink-2'>One of them may stand on a road that is cut off from the rest.</p>
+                  <Button className='mt-4 !min-h-[44px]' icon={<RetweetOutlined />} onClick={randomize}>Two new places</Button>
+                </div>
+              ) : (
+                <>
+                  <p className='text-5xl font-semibold tracking-tight'>{tele.visited.toLocaleString()}</p>
+                  <p className='mt-2 text-body text-ink-2'>{running ? 'crossings searched so far, and counting.' : tele.visited ? 'crossings searched before the pause.' : 'crossings searched. Press Run on the map.'}</p>
+                </>
+              )}
             </div>
-            <p className='text-[11px] text-fg-muted leading-snug mt-2'>
-              Loaded from cache · shared server-side across every visitor, so nobody re-fetches the raw
-              city graph after the first time this city is warmed.
+          </section>
+
+          {/* ── Which search ── */}
+          <section aria-labelledby='pf-ways'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h2 id='pf-ways' className='text-h2 font-semibold'>Ways to <span className='serif-accent text-grad'>search</span></h2>
+              <Button variant='subtle' className='!min-h-[44px]' icon={<BulbOutlined />} onClick={handleAutoPick} disabled={!ready || noPins} title='Chosen by the distance between the pins'>Pick for me</Button>
+            </div>
+            <CategoryRail
+              small
+              marks={false}
+              label='Kind of algorithm'
+              unit={['algorithm', 'algorithms']}
+              value={selectedCategory || 'all'}
+              onChange={(key) => {
+                if (key !== 'all') { handleCategoryClick(key); return }
+                setSelectedCategory(null)
+                setAutoPickReason('')
+              }}
+              options={[
+                { key: 'all', label: 'All', count: ALGOS.length },
+                ...CATEGORIES.map((cat) => ({ key: cat.key, label: cat.label, title: cat.hint, count: CATEGORY_MEMBERS[cat.key]?.length || 0 })),
+              ]}
+              className='mt-3'
+            />
+            {autoPickReason && (
+              <div className='mo-rise mt-3 flex items-center gap-2 text-sm'>
+                <BulbOutlined className='text-accent' />
+                <span className='flex-1'>{autoPickReason}</span>
+                <MapButton label='Close' onClick={() => setAutoPickReason('')}><CloseOutlined /></MapButton>
+              </div>
+            )}
+            <Arrive watch={filteredAlgos.map((a) => a.key).join()}>
+              <div data-mo-tabs className='mt-3 grid grid-cols-2 gap-2 min-[420px]:grid-cols-3'>
+                {filteredAlgos.map((a) => (
+                  <Button
+                    key={a.key}
+                    variant='bare'
+                    aria-pressed={algo === a.key}
+                    onClick={() => { setAlgo(a.key); setAutoPickReason('') }}
+                    className={`overflow-hidden rounded-2xl bg-surface-1 text-left transition-shadow ${algo === a.key ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : 'shadow-[inset_0_0_0_1px_var(--line)] hover:shadow-[inset_0_0_0_1px_var(--ink-3)]'}`}
+                  >
+                    <SearchPicture algo={a.key} makeGenerator={makeGenerator} routeOf={routeOf} replay={algo === a.key} className='aspect-[16/10] p-1' />
+                    <span className='flex min-h-[40px] items-center px-3 pb-2 text-sm font-medium leading-tight'>{a.name}</span>
+                  </Button>
+                ))}
+              </div>
+            </Arrive>
+            <p key={algo} className='mo-rise mt-4 min-h-[72px] text-body text-ink-2'>
+              <span className='font-semibold text-ink-1'>{info.name}.</span> {infoMeta?.tagline} <span className='whitespace-nowrap font-mono text-sm'>{info.tc}</span>
             </p>
-          </div>
-        )}
+          </section>
+
+          {/* ── All of them ── */}
+          <section aria-labelledby='pf-race'>
+            <h2 id='pf-race' className='text-h2 font-semibold'>Race all <span className='serif-accent text-grad'>twelve</span></h2>
+            <p className='mt-2 text-body text-ink-2'>Same pins, at full speed, one after the other. Each way found is drawn in its own colour.</p>
+            <p id='pf-limit' className='mt-4 text-sm font-medium'>Give up on one after</p>
+            <Segmented
+              block
+              size='large'
+              aria-labelledby='pf-limit'
+              className='mt-2'
+              value={algoTimeoutMs}
+              onChange={setAlgoTimeoutMs}
+              disabled={runAllBusy}
+              options={[{ value: 5000, label: '5 s' }, { value: 10000, label: '10 s' }, { value: 30000, label: '30 s' }, { value: 60000, label: '60 s' }, { value: 0, label: 'Never' }]}
+            />
+            {runAllBusy ? (
+              <Button variant='danger' className='mt-3 !min-h-[48px]' block onClick={stopRunAll} icon={<StopFilled />}>Stop the race</Button>
+            ) : (
+              <Button className='mt-3 !min-h-[48px]' block onClick={runAll} disabled={!ready || noPins} icon={<ThunderboltFilled />}>Start the race</Button>
+            )}
+            {batchProgress && (
+              <div className='mo-unfold mt-3'>
+                <div className='flex justify-between gap-3 text-sm text-ink-2'>
+                  <span><span className='font-medium text-ink-1'>{batchProgress.currentName || 'Starting'}</span>, {batchProgress.current + 1} of {batchProgress.total}</span>
+                  <span>{batchProgress.elapsedSec} s</span>
+                </div>
+                <Progress
+                  percent={Math.round((batchProgress.current / batchProgress.total) * 100)}
+                  showInfo={false}
+                  strokeColor={{ '0%': 'var(--accent)', '100%': 'var(--rose)' }}
+                  railColor='rgb(var(--ink-1-c) / 0.1)'
+                />
+              </div>
+            )}
+
+            {sortedRows.length > 0 && (
+              <div className='mt-6'>
+                <div className='flex items-center gap-1'>
+                  <span className='text-sm text-ink-2'>Sorted by</span>
+                  <Select
+                    variant='borderless'
+                    className='!h-[44px] min-w-[150px]'
+                    aria-label='Sort by'
+                    value={sortKey}
+                    onChange={toggleSort}
+                    options={[['ms', 'time'], ['pathKm', 'length'], ['visited', 'crossings searched'], ['edgesRelaxed', 'streets compared'], ['iterations', 'steps'], ['ratio', 'how close to the best']].map(([value, label]) => ({ value, label }))}
+                  />
+                  <MapButton label={sortDir === 'asc' ? 'Smallest first' : 'Largest first'} onClick={() => toggleSort(sortKey)}>
+                    {sortDir === 'asc' ? <SortAscendingOutlined /> : <SortDescendingOutlined />}
+                  </MapButton>
+                </div>
+                <Arrive how='row' watch={sortedRows.map((r) => r.key).join()}>
+                  <ul className='divide-y divide-line'>
+                    {sortedRows.map((r) => {
+                      const off = !!hidden[r.key]
+                      return (
+                        <li key={r.key} className='flex items-center gap-2 py-2'>
+                          <MapButton label={off ? `Show the way ${r.name} found` : `Hide the way ${r.name} found`} aria-pressed={!off} onClick={() => setHidden((h) => ({ ...h, [r.key]: !h[r.key] }))}>
+                            {off ? <EyeInvisibleOutlined /> : <EyeOutlined style={{ color: r.color }} />}
+                          </MapButton>
+                          <div className={`min-w-0 flex-1 ${off ? 'opacity-60' : ''}`}>
+                            <div className='flex items-baseline justify-between gap-2'>
+                              <span className='font-medium'>{r.name}</span>
+                              <span className='shrink-0 text-sm'><Verdict row={r} /></span>
+                            </div>
+                            <p className='text-sm text-ink-2'>
+                              {r.found && <><span className='text-ink-1'>{r.pathKm.toFixed(2)} km</span> in </>}<span className='text-ink-1'>{r.ms.toFixed(0)} ms</span>, {r.visited.toLocaleString()} crossings, {r.edgesRelaxed?.toLocaleString?.() ?? 'no'} streets, {r.iterations.toLocaleString()} steps
+                            </p>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </Arrive>
+              </div>
+            )}
+          </section>
+
+          {cityMeta && (
+            <p className='border-t border-line pt-5 text-sm text-ink-2'>
+              {cityMeta.name} has <Roll quiet value={cityMeta.node_count?.toLocaleString?.() ?? '0'} /> crossings and <Roll quiet value={cityMeta.edge_count?.toLocaleString?.() ?? '0'} /> street pieces
+              {cityMeta.kb ? ` in ${cityMeta.kb.toLocaleString()} KB` : ''}{cityMeta.center ? `, centred on ${cityMeta.center.lat.toFixed(4)}° N, ${cityMeta.center.lng.toFixed(4)}° E` : ''}.
+              {cityMeta.fetched_at ? ` Taken from OpenStreetMap on ${new Date(cityMeta.fetched_at).toLocaleDateString()}.` : ' Data from OpenStreetMap.'}
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Cmd+K command palette — rendered outside the max-w-7xl wrapper so
-          the backdrop can span the full viewport. */}
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -4687,13 +4025,7 @@ export default function Pathfinding() {
         }}
       />
 
-      {/*
-        Fullscreen styling — the wrapper is the :fullscreen element (via
-        requestFullscreen on canvasWrapRef). We force 100vw × 100vh + a
-        solid black bg so nothing behind bleeds through. On mobile the
-        floating overlays already collapse their labels via sm:inline
-        classes above.
-      */}
+      {/* The map fills the screen when the browser makes it full screen. */}
       <style>{`
         .pf-canvas-wrap:fullscreen,
         .pf-canvas-wrap:-webkit-full-screen {
@@ -4701,6 +4033,7 @@ export default function Pathfinding() {
           height: 100vh !important;
           max-width: none !important;
           max-height: none !important;
+          margin: 0 !important;
           background: var(--bg) !important;
           border-radius: 0 !important;
         }
@@ -4717,12 +4050,18 @@ export default function Pathfinding() {
   )
 }
 
-function Metric({ label, value, color, mono }) {
+// A square icon button on the map and in the lists.
+function MapButton({ label, on, children, ...rest }) {
   return (
-    <div className='rounded-lg border border-line bg-surface-elevated px-3 py-2'>
-      <div className='text-[10px] uppercase tracking-widest text-fg-muted'>{label}</div>
-      <div className={`text-sm ${mono ? 'font-mono' : 'font-mono font-semibold'} ${color} tabular-nums [overflow-wrap:anywhere]`}>{value}</div>
-    </div>
+    <Button
+      variant='bare'
+      title={label}
+      aria-label={label}
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-base transition-colors hover:bg-ink-1/10 hover:text-ink-1 disabled:opacity-40 ${on ? 'text-accent' : 'text-ink-2'}`}
+      {...rest}
+    >
+      {children}
+    </Button>
   )
 }
 
@@ -4757,47 +4096,24 @@ function PulseRing({ x, y, color }) {
   )
 }
 
-function ThHeader({ label, k, sortKey, sortDir, onClick }) {
-  const active = sortKey === k
-  return (
-    <th
-      className='text-right px-2 py-1.5 cursor-pointer select-none hover:text-fg-primary'
-      onClick={() => onClick(k)}
-    >
-      {label}
-      {active && <span className='ml-1 text-accent'>{sortDir === 'asc' ? '↑' : '↓'}</span>}
-    </th>
-  )
+// How a finished racer did, in words and in one colour.
+function Verdict({ row: r }) {
+  const [text, hue] = r.stopped || r.verdict === 'stopped' ? ['stopped', 'var(--ink-3)']
+    : r.timedOut ? ['ran out of time', 'var(--ink-3)']
+      : r.verdict === 'optimal' ? ['shortest way', 'var(--cat-game)']
+        : r.verdict === 'failed' ? ['no way found', 'var(--rose)']
+          : [r.ratio ? `${((1 / r.ratio - 1) * 100).toFixed(1)}% longer` : 'longer', r.verdict === 'near-optimal' ? 'var(--accent)' : 'var(--rose)']
+  return <span className='inline-flex items-center gap-1.5'><span className='h-2 w-2 rounded-full' style={{ background: hue }} />{text}</span>
 }
 
-function VerdictBadge({ v, timedOut, stopped }) {
-  // `stopped` beats `timedOut` — a user-initiated abort is a stronger
-  // signal than the hitting the wall-clock cap. Rose ("magenta") tag
-  // is distinct from volcano (timeout) and red (failed).
-  if (stopped || v === 'stopped') return <Tag color='magenta' className='!m-0'>stopped</Tag>
-  if (timedOut) return <Tag color='volcano' className='!m-0'>timeout</Tag>
-  if (v === 'optimal') return <Tag color='green' className='!m-0'>optimal</Tag>
-  if (v === 'near-optimal') return <Tag color='gold' className='!m-0'>near-opt</Tag>
-  if (v === 'suboptimal') return <Tag color='orange' className='!m-0'>suboptimal</Tag>
-  return <Tag color='red' className='!m-0'>failed</Tag>
-}
-
-// ─── Autocomplete composer row ─────────────────────────────────
-// Google-Maps-style: labelled coloured dot, big text input, floating
-// suggestion dropdown, keyboard nav, recents fallback when empty +
-// focused. Suggestion rows show a kind-icon on the left, highlighted
-// name in the middle, kind + city small muted below, and a distance
-// chip on the right when a source pin is set.
-//
-// The dropdown is portalled to document.body and absolutely positioned
-// from the input's getBoundingClientRect() — otherwise ancestor
-// containers with backdrop-blur / transform / opacity create their own
-// stacking context and the popover gets trapped underneath the canvas
-// even at z-index: 999. Position is recomputed on scroll + resize.
+// ─── One end of the route ──────────────────────────────────────
+// A text field with a list of places under it. The list is portalled to the
+// body, because the map's stacking context would cover it otherwise, and it
+// follows its field on scroll and resize.
 function ComposerRow({
-  id, which, iconDot, iconRing, placeholder, value, onChange, onFocus, onBlur,
+  id, which, hue, placeholder, value, onChange, onFocus, onBlur,
   onKeyDown, open, suggestions, recents, highlight, setHighlight,
-  onPick, query, srcNodeLatLng, disabled, helper,
+  onPick, query, srcNodeLatLng, disabled,
 }) {
   const showRecents = !value && open && recents.length > 0
   const list = showRecents ? recents : suggestions
@@ -4812,11 +4128,7 @@ function ComposerRow({
       const el = inputWrapRef.current
       if (!el) return
       const r = el.getBoundingClientRect()
-      setRect({
-        left: r.left,
-        top: r.bottom + 4,   // 4px = mt-1
-        width: r.width,
-      })
+      setRect({ left: r.left, top: r.bottom + 6, width: r.width })
     }
     measure()
     window.addEventListener('scroll', measure, true)
@@ -4828,39 +4140,28 @@ function ComposerRow({
   }, [showList, list.length])
 
   return (
-    <div className='relative'>
-      <div className='relative' ref={inputWrapRef}>
-        <span className={`absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full ${iconDot} ring-4 ${iconRing}`} />
-        <Input
-          id={id}
-          allowClear
-          size='middle'
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          onKeyDown={onKeyDown}
-          disabled={disabled}
-          className='!pl-10 !text-sm'
-        />
-      </div>
+    <div className='relative min-w-0 flex-1' ref={inputWrapRef}>
+      <Input
+        id={id}
+        allowClear
+        aria-label={placeholder}
+        placeholder={placeholder}
+        prefix={<span className='mr-2 h-3 w-3 rounded-full' style={{ background: hue, boxShadow: `0 0 0 4px color-mix(in srgb, ${hue} 25%, transparent)` }} />}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
+        disabled={disabled}
+        className='!h-[48px] !rounded-xl !px-4 !text-base'
+      />
       {showList && rect && typeof document !== 'undefined' && createPortal(
         <div
-          className='mo-unfold max-h-80 overflow-y-auto rounded-lg border border-line bg-bg/95 backdrop-blur shadow-2xl'
-          style={{
-            position: 'fixed',
-            left: rect.left,
-            top: rect.top,
-            width: rect.width,
-            zIndex: 2000,
-          }}
+          data-lenis-prevent
+          className='mo-unfold max-h-80 overflow-y-auto rounded-2xl border border-line-strong bg-bg p-1 shadow-2xl'
+          style={{ position: 'fixed', left: rect.left, top: rect.top, width: rect.width, zIndex: 2000 }}
         >
-          {showRecents && (
-            <div className='px-3 py-1.5 text-[10px] font-mono uppercase text-fg-muted border-b border-line/60 flex items-center gap-1.5'>
-              <HistoryOutlined /> Recent
-            </div>
-          )}
+          {showRecents && <p className='flex items-center gap-2 px-3 py-2 text-sm text-ink-2'><HistoryOutlined /> Used before</p>}
           {list.map((p, i) => (
             <SuggestionRow
               key={`${which}-${p.name}-${i}`}
@@ -4875,68 +4176,9 @@ function ComposerRow({
         </div>,
         document.body,
       )}
-      {helper && <p className='text-[11px] text-fg-muted leading-snug mt-1'>{helper}</p>}
     </div>
   )
 }
-
-// Kind → emoji glyph. Kept as a plain lookup so unknown kinds fall
-// through to a neutral pin without runtime cost. Building-tier kinds
-// (hospital, school, university, mall, office, library, theatre,
-// cinema, generic building) were added Sep 2026 when the BE places
-// index was widened beyond suburbs + landmarks.
-const KIND_ICON = {
-  // Places
-  landmark: '📍', suburb: '🏘️', neighbourhood: '🏙️', quarter: '🏙️',
-  square: '⛲', town: '🏛️', village: '🏡', hamlet: '🏡',
-  city_block: '🏙️', locality: '🏘️',
-  // Buildings + offices
-  building: '🏗️', office: '🏢',
-  // Health
-  hospital: '🏥', pharmacy: '💊', veterinary: '🐾',
-  // Education
-  school: '🏫', university: '🎓', kindergarten: '🎨', library: '📚',
-  // Culture / entertainment
-  museum: '🏛️', gallery: '🖼️', theatre: '🎭', cinema: '🎬',
-  arts_centre: '🎨', casino: '🎰', nightclub: '🪩', venue: '🎤',
-  entertainment: '🎉', artwork: '🖼️',
-  // Food + drink
-  restaurant: '🍽️', cafe: '☕', fast_food: '🍔', bar: '🍸',
-  food_court: '🍱', ice_cream: '🍨',
-  // Shopping
-  mall: '🛍️', supermarket: '🛒', clothing: '👕', electronics: '💻',
-  grocery: '🥬', bookshop: '📖', alcohol: '🍷', sports_shop: '⚽',
-  hardware: '🔨', auto_shop: '🚗', beauty: '💄', shop: '🛒',
-  // Finance
-  bank: '🏦', atm: '💳',
-  // Transport
-  fuel: '⛽', charging_station: '🔌', bus_station: '🚌', taxi: '🚕',
-  parking: '🅿️', ferry_terminal: '⛴️', transport_service: '🛻',
-  airport: '✈️', heliport: '🚁', train_station: '🚉',
-  tram_stop: '🚊', metro: '🚇',
-  // Hospitality
-  hotel: '🏨', camp_site: '⛺',
-  // Fitness + wellness
-  gym: '💪', spa: '🧖', pool: '🏊', sports_centre: '🏟️',
-  stadium: '🏟️', ice_rink: '⛸️', golf: '⛳', marina: '⛵',
-  // Nature + outdoors
-  park: '🌳', playground: '🛝', beach: '🏖️', viewpoint: '👀',
-  zoo: '🦁', theme_park: '🎢', aquarium: '🐠', leisure: '🎯',
-  // Public services
-  police: '👮', fire_station: '🚒', post_office: '📮',
-  courthouse: '⚖️', townhall: '🏛️', embassy: '🏛️',
-  community_centre: '🤝', marketplace: '🏪', place_of_worship: '⛪',
-  childcare: '👶', social_facility: '🤲', shelter: '🏠',
-  // Workspace
-  coworking: '💼',
-  // Historic
-  castle: '🏰', monument: '🗿', ruins: '🏛️', manor: '🏛️',
-  historic: '🏺',
-  // Utilities / landmarks
-  lighthouse: '🗼', tower: '🗼', bridge: '🌉', windmill: '🌬️',
-  observatory: '🔭', fountain: '⛲', clock: '🕰️', information: 'ℹ️',
-}
-function iconForKind(k) { return KIND_ICON[k] || '📌' }
 
 // Fill colour for the tiny POI dot next to each label. Grouped by
 // category so users can at-a-glance tell transit from hospitality from
@@ -5009,82 +4251,39 @@ function kmBetween(a, b) {
 function SuggestionRow({ p, q, active, onMouseEnter, onMouseDown, srcNodeLatLng }) {
   const km = srcNodeLatLng ? kmBetween(srcNodeLatLng, { lat: p.lat, lng: p.lng }) : null
   return (
-    <button
-      type='button'
+    <Button
+      variant='bare'
       onMouseEnter={onMouseEnter}
       onMouseDown={onMouseDown}
-      className={`w-full text-left px-3 py-2 flex items-center gap-2 border-b border-line/40 last:border-b-0 transition ${
-        active ? 'bg-amber-400/10' : 'hover:bg-ink-1/[0.04]'
-      }`}
+      className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left ${active ? 'bg-ink-1/10' : ''}`}
     >
-      <span className='text-base leading-none shrink-0 w-6 text-center'>{iconForKind(p.kind)}</span>
-      <span className='flex-1 min-w-0'>
-        <span className='block text-sm text-fg-primary break-words'>
-          <HighlightedName name={p.name} q={q} />
-        </span>
-        <span className='block text-[11px] text-fg-muted truncate'>
-          <span className='uppercase font-mono'>{p.kind || 'place'}</span>
-          {p.city_name && <span className='mx-1 text-fg-dim'>·</span>}
-          {p.city_name && <span>{p.city_name}</span>}
-        </span>
+      <PlaceIcon kind={p.kind} className='text-lg' style={{ color: kindColor(p.kind) }} />
+      <span className='min-w-0 flex-1'>
+        <span className='block break-words text-base text-ink-1'><HighlightedName name={p.name} q={q} /></span>
+        <span className='block truncate text-sm text-ink-2'>{[String(p.kind || 'place').replace(/_/g, ' '), p.city_name].filter(Boolean).join(', ')}</span>
       </span>
-      {km != null && (
-        <span className='text-[10px] font-mono px-1.5 py-0.5 rounded bg-ink-1/[0.05] text-fg-muted shrink-0'>
-          {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}
-        </span>
-      )}
-    </button>
+      {km != null && <span className='shrink-0 text-sm text-ink-2'>{km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}</span>}
+    </Button>
   )
 }
 
-// ─── ProgressStages ─────────────────────────────────────────────
-// Google-Maps-style progressive loader: a 4-step ladder that ticks on
-// as fetch → decode → project → ready completes. The active step
-// pulses; completed steps lock into a solid check; upcoming steps are
-// muted.
+// The three steps between choosing a city and seeing it.
 function ProgressStages({ stage }) {
   return (
-    <div className='flex items-center gap-2 text-[11px] font-mono'>
-      {LOAD_STAGES.slice(0, 3).map((s, i) => {
-        const done = stage > i
-        const active = stage === i
-        return (
-          <div key={s.key} className='flex items-center gap-2'>
-            <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border transition ${
-              done ? 'border-emerald-400/40 bg-emerald-400/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-                : active ? 'border-amber-400/60 bg-amber-400/10 text-accent'
-                : 'border-line bg-surface-elevated text-fg-muted'
-            }`}>
-              {done ? (
-                <CheckCircleFilled className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' />
-              ) : active ? (
-                <motion.span
-                  animate={REDUCE_MOTION ? undefined : { rotate: 360 }}
-                  transition={{ duration: 1, ease: 'linear', repeat: Infinity }}
-                  className='inline-flex'
-                >
-                  <LoadingOutlined />
-                </motion.span>
-              ) : (
-                <span className='w-2.5 h-2.5 rounded-full bg-ink-1/10' />
-              )}
-              <span className='font-bold'>{s.label}</span>
-            </div>
-            {i < 2 && (
-              <span className={`h-px w-4 ${done ? 'bg-emerald-400/40' : 'bg-ink-1/10'}`} />
-            )}
-          </div>
-        )
-      })}
-    </div>
+    <ol className='flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm'>
+      {LOAD_STAGES.slice(0, 3).map((s, i) => (
+        <li key={s.key} className={`flex items-center gap-2 ${stage >= i ? 'text-ink-1' : 'text-ink-3'}`}>
+          {stage > i ? <CheckCircleFilled style={{ color: 'var(--cat-game)' }} /> : stage === i ? <LoadingOutlined className='text-accent' /> : <span className='h-2 w-2 rounded-full bg-ink-1/25' />}
+          {s.label}
+        </li>
+      ))}
+    </ol>
   )
 }
 
 // ─── CommandPalette ─────────────────────────────────────────────
-// Cmd+K style city switcher. Big search input, recent + trending
-// pinned at the top when empty, fuzzy state+city search when typing,
-// keyboard nav (↑/↓ + Enter), Escape to close, click-outside to
-// close. Portalled to body so nothing behind stacks over it.
+// The list of cities (also on P): recent and large ones first, everything
+// by state below, found by city or state name, with arrow keys and Enter.
 function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPick }) {
   const [q, setQ] = useState('')
   const [hi, setHi] = useState(0)
@@ -5137,7 +4336,7 @@ function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPi
         }))
       const outSections = []
       if (recentList.length) outSections.push({ label: 'Recent', icon: <HistoryOutlined />, items: recentList })
-      if (trending.length)   outSections.push({ label: 'Trending', icon: <ThunderboltFilled />, items: trending })
+      if (trending.length)   outSections.push({ label: 'Biggest road maps', icon: <ThunderboltFilled />, items: trending })
       for (const g of groupedSections) outSections.push(g)
       const flat = outSections.flatMap((s) => s.items)
       return { sections: outSections, items: flat }
@@ -5159,7 +4358,7 @@ function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPi
     const outSections = []
     if (cityMatches.length) {
       outSections.push({
-        label: `Cities matching "${q}"`,
+        label: 'Cities',
         items: cityMatches.slice(0, 20),
       })
     }
@@ -5210,29 +4409,27 @@ function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPi
           exit={REDUCE_MOTION ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           onClick={(e) => e.stopPropagation()}
-          className='w-full max-w-xl rounded-xl border border-line bg-bg/95 backdrop-blur shadow-2xl overflow-hidden'
+          role='dialog'
+          aria-modal='true'
+          aria-label='Choose a city'
+          className='w-full max-w-xl overflow-hidden rounded-3xl border border-line-strong bg-bg shadow-2xl'
         >
-          {/* Search row */}
-          <div className='flex items-center gap-3 px-4 py-3 border-b border-line/60'>
-            <SearchOutlined className='text-accent text-lg' />
+          <div className='flex items-center gap-3 border-b border-line px-5 transition-colors focus-within:border-accent'>
+            <SearchOutlined className='text-lg text-accent' />
             <input
               ref={inputRef}
               value={q}
               onChange={(e) => { setQ(e.target.value); setHi(0) }}
               onKeyDown={onKeyDown}
-              placeholder='Search city or state…'
-              className='flex-1 bg-transparent border-none outline-none text-fg-primary text-base placeholder-fg-muted'
+              aria-label='City or state'
+              placeholder='City or state'
+              className='h-16 min-w-0 flex-1 border-none bg-transparent text-lg text-ink-1 !shadow-none !outline-none placeholder:text-ink-3'
             />
-            <kbd className='hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-ink-1/10 text-[10px] font-mono text-fg-muted'>
-              esc
-            </kbd>
+            <MapButton label='Close (Esc)' onClick={onClose}><CloseOutlined /></MapButton>
           </div>
-          {/* Results list */}
-          <div className='max-h-[60vh] overflow-y-auto py-1'>
+          <div data-lenis-prevent className='max-h-[60vh] overflow-y-auto p-2'>
             {items.length === 0 ? (
-              <div className='px-4 py-6 text-center text-[11px] font-mono text-fg-muted'>
-                No cities match "{q}".
-              </div>
+              <p className='px-4 py-10 text-center text-body text-ink-2'>No city or state is called “{q}”.</p>
             ) : (
               <PaletteSections
                 sections={sections}
@@ -5242,15 +4439,6 @@ function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPi
                 currentSlug={currentSlug}
               />
             )}
-          </div>
-          {/* Footer */}
-          <div className='flex items-center justify-between gap-2 px-4 py-2 border-t border-line/60 text-[10px] font-mono text-fg-muted bg-ink-1/[0.04]'>
-            <span className='flex items-center gap-2'>
-              <span><kbd className='px-1 py-0.5 rounded border border-line bg-ink-1/10 text-accent'>↑↓</kbd> navigate</span>
-              <span><kbd className='px-1 py-0.5 rounded border border-line bg-ink-1/10 text-accent'>↵</kbd> select</span>
-              <span className='hidden sm:inline'><kbd className='px-1 py-0.5 rounded border border-line bg-ink-1/10 text-accent'>esc</kbd> close</span>
-            </span>
-            <span>{items.length} {items.length === 1 ? 'match' : 'matches'}</span>
           </div>
         </motion.div>
       </motion.div>
@@ -5274,42 +4462,24 @@ function PaletteSections({ sections, hi, setHi, onPick, currentSlug }) {
   return (
     <div ref={listRef}>
       {sections.map((sec, si) => (
-        <div key={`${sec.label}-${si}`}>
-          <div className='px-4 pt-2 pb-1 text-[10px] font-mono uppercase tracking-widest text-fg-muted flex items-center gap-1.5'>
-            {sec.icon}
-            {sec.label}
-          </div>
+        <div key={`${sec.label}-${si}`} className='pb-2'>
+          <p className='flex items-center gap-2 px-3 pb-1 pt-3 text-sm font-medium text-ink-2'>{sec.icon}{sec.label}</p>
           {sec.items.map((c) => {
             const idx = flatIndex++
-            const active = idx === hi
             const current = c.slug === currentSlug
             return (
-              <button
+              <Button
                 key={c.slug}
-                type='button'
+                variant='bare'
                 data-idx={idx}
                 onMouseEnter={() => setHi(idx)}
                 onMouseDown={(e) => { e.preventDefault(); onPick(c.slug) }}
-                className={`w-full text-left px-4 py-2 flex items-center gap-3 transition ${
-                  active ? 'bg-amber-400/10' : 'hover:bg-ink-1/[0.03]'
-                }`}
+                onClick={(e) => { if (e.detail === 0) onPick(c.slug) }}
+                className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left ${idx === hi ? 'bg-ink-1/10' : ''}`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${current ? 'bg-accent' : 'bg-ink-1/20'}`} />
-                <span className='flex-1 min-w-0'>
-                  <span className='block text-sm text-fg-primary truncate'>
-                    {c.name}
-                    {current && (
-                      <span className='ml-2 text-[10px] font-mono text-accent uppercase'>· loaded</span>
-                    )}
-                  </span>
-                  <span className='block text-[11px] text-fg-muted truncate font-mono'>
-                    {c.state || '—'}
-                  </span>
-                </span>
-                {active && (
-                  <span className='text-[10px] font-mono text-accent'>↵</span>
-                )}
-              </button>
+                <span className='min-w-0 flex-1 truncate text-base'>{c.name}{sec.label !== c.state && c.state && <span className='text-ink-2'>, {c.state}</span>}</span>
+                {current && <span className='text-sm text-accent'>on the map</span>}
+              </Button>
             )
           })}
         </div>

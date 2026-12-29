@@ -1,4 +1,4 @@
-// RealWorldCard — where the algorithm shows up in production.
+// RealWorldCard — where you meet the topic outside a textbook.
 //
 //   <RealWorldCard>
 //     <p>Every language's dynamic array — Python's <code>list</code>…</p>
@@ -6,16 +6,10 @@
 
 export default function RealWorldCard({ children }) {
   return (
-    <section
-      className="luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5"
-      aria-label="Where you see it"
-    >
-      <div className="flex items-baseline justify-between mb-4 pb-2 border-b border-ink-1/[0.06]">
-        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent">Real world</p>
-        <span className="text-[10px] uppercase tracking-[0.2em] text-ink-3">Where you see it</span>
-      </div>
-
-      <div className="text-ink-2 leading-relaxed space-y-3">
+    <section aria-labelledby="topic-world" className="relative overflow-hidden rounded-3xl bg-surface-1 p-6 shadow-[inset_0_0_0_1px_var(--line)] sm:p-9">
+      <div aria-hidden className="absolute -right-24 -top-32 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(var(--accent-c)/0.2),transparent_70%)]" />
+      <h2 id="topic-world" className="relative text-h2 font-semibold">Where you <span className="serif-accent text-grad">meet it</span></h2>
+      <div className="topic-prose relative mt-4 max-w-[72ch] text-body text-ink-2">
         {children}
       </div>
     </section>

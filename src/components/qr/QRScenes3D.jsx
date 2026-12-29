@@ -32,15 +32,14 @@
 //   • renders to an offscreen 720×720 canvas
 //   • feeds the ImageData to jsQR, retrying at 90/180/270°
 //   • restores the artistic scene for the next iso frame
-// A "Debug frame" button dumps that offscreen buffer as PNG so we can
+// The "Reader view" button saves that offscreen buffer as PNG so we can
 // inspect exactly what jsQR is decoding.
 
 import { useEffect, useRef, useState } from 'react'
-import { Segmented, Switch, Tooltip, Progress } from 'antd'
+import { Segmented, Switch, Tooltip } from 'antd'
 import { Button, Slider } from '../ui'
 import {
   CheckCircleFilled, CloseCircleFilled, DownloadOutlined,
-  InfoCircleOutlined, BugOutlined,
 } from '@ant-design/icons'
 import * as THREE from 'three'
 import jsQR from 'jsqr'
@@ -1377,7 +1376,7 @@ function decodeWithRotations(img, expected) {
 }
 
 // ─── The React component ──────────────────────────────────────────────
-export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = null, subjectThumbnail = null, palette = null }) {
+export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = null, subjectThumbnail = null, palette = null, contents = null }) {
   const [theme, setTheme] = useState('Tree Garden')
 
   // When a silhouette mask arrives (user clicked "View as 3D scene" in
@@ -2110,222 +2109,140 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
     setView((v) => (v === 'Iso' ? 'Top' : 'Iso'))
   }
 
+  const stateWord = scanRes.ok ? 'Reads from above' : scanRes.reason === 'pending' ? 'Checking' : 'Does not read from above'
+
   return (
-    <div className='flex flex-col gap-4'>
-      {/* Theme + season pickers */}
-      <div className='luxe-glass p-5'>
-        <div className='flex items-center gap-2 mb-3'>
-          <h2 className='font-bold text-lg'>Theme</h2>
-          <Tooltip title='Each theme reinterprets the QR matrix as a different 3D landscape. Dark and light cells drive procedurally different geometry, so every payload gives you a unique scene.' overlayStyle={{ maxWidth: 380 }}>
-            <InfoCircleOutlined className='text-ink-2' />
-          </Tooltip>
-        </div>
-        <Segmented block value={theme} onChange={setTheme} options={THEMES} />
-        <p className='text-[11px] text-ink-2 mt-2 leading-snug'>
-          Tree Garden raises stone tiles from the QR grid; Voxel City builds towers from dark cells; Crystal Cave forests them with glowing columns; Fractal Forest sprouts low-poly trees; Tattoo Bloom extrudes a tattoo silhouette out of the QR floor, coloured by the tattoo&apos;s own palette; Ink Relief lays the tattoo cutout as a displaced background plane with QR modules floating above as raised pillars casting soft shadows.
-        </p>
-        {theme === 'Tattoo Bloom' && !silhouetteMask && (
-          <div className='mt-2 rounded-md border border-accent-fuchsia/25 bg-accent-fuchsia/[0.06] px-3 py-2'>
-            <p className='text-[11px] leading-snug text-ink-2'>
-              <span className='font-bold'>No silhouette yet.</span> Upload a tattoo in Vision Studio and hit &ldquo;Use this style&rdquo; — the extracted mask will extrude here as a topographical bloom. Right now the scene renders as a plain QR floor.
-            </p>
-          </div>
-        )}
-        {theme === 'Ink Relief' && !subjectThumbnail && (
-          <div className='mt-2 rounded-md border border-accent/25 bg-accent/[0.06] px-3 py-2'>
-            <p className='text-[11px] leading-snug text-ink-2'>
-              <span className='font-bold'>No tattoo cutout yet.</span> Upload a tattoo in Vision or Tattoo Studio and push it to 3D — the extracted subject textures the background plane, the mask drives its displacement, and the QR sits above as raised pillars.
-            </p>
-          </div>
-        )}
-
-        {theme === 'Ink Relief' && subjectThumbnail && (
-          <div className='mt-4'>
-            <div className='flex items-baseline justify-between mb-1'>
-              <h3 className='font-bold text-sm'>Tattoo faintness</h3>
-              <span className='text-[11px] text-ink-2 font-mono'>{tattooFaintness}%</span>
-            </div>
-            <Slider
-              min={0}
-              max={100}
-              step={1}
-              value={tattooFaintness}
-              onChange={setTattooFaintness}
-              accent='amber'
+    <div className='grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-12'>
+      <div className='min-w-0 lg:col-span-7 lg:col-start-6 lg:row-start-1'>
+        <div className='lg:sticky lg:top-24'>
+          <div className='relative w-full overflow-hidden rounded-3xl bg-surface-2 shadow-luxe' style={{ aspectRatio: '1 / 1', maxHeight: 'min(82vh, 760px)' }}>
+            <canvas
+              ref={canvasRef}
+              onClick={onCanvasClick}
+              aria-label='The code as a landscape. Press it to change between the slanted view and the view from above.'
+              className='block h-full w-full cursor-pointer'
             />
-            <p className='text-[11px] text-ink-2 mt-2 leading-snug'>
-              Drag down until the QR scans reliably on your phone. Lower = fainter tattoo, more module contrast, safer scan. Higher = stronger tattoo, artistic read wins but the decoder may miss the code. Try 20-35% first; bump higher only if you don't need a phone to scan it.
-            </p>
+            {!scenePresent && !webglError && (
+              <div className='absolute inset-0 grid place-items-center px-6 text-center text-body text-ink-2'>
+                Type something for the code to say and the scene builds itself.
+              </div>
+            )}
+            {webglError && (
+              <div data-lenis-prevent className='absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-auto px-6 py-8 text-center'>
+                <h3 className='text-h3 font-semibold text-ink-1'>3D is not available right now</h3>
+                <p className='max-w-sm text-sm leading-relaxed text-ink-2'>
+                  The browser could not start its 3D drawing. Close other tabs with 3D or games, check that hardware acceleration is on, or leave private mode, then try again.
+                </p>
+                <div className='mt-2 flex flex-wrap justify-center gap-2'>
+                  <Button variant='primary' className='!min-h-[44px]' onClick={() => setWebglRetry((n) => n + 1)}>Try again</Button>
+                  <Button className='!min-h-[44px]' onClick={() => window.location.reload()}>Reload the page</Button>
+                </div>
+                <p className='max-w-sm break-all text-sm text-ink-2'>{webglError}</p>
+              </div>
+            )}
+            {transitionPct > 0 && (
+              <div aria-hidden className='pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-black/20'>
+                <div className='h-full origin-left' style={{ background: 'var(--grad)', transform: `scaleX(${transitionPct / 100})` }} />
+              </div>
+            )}
           </div>
-        )}
 
-        <div className='mt-4'>
-          <h3 className='font-bold text-sm mb-2'>Season / mood</h3>
-          <Segmented
-            block
-            value={season}
-            onChange={setSeason}
-            options={SEASONS[theme]}
-          />
-          <p className='text-[11px] text-ink-2 mt-2 leading-snug'>
-            Switches the whole palette — sky, ambient, ground and accent geometry all re-tint together. State stays in sync with the theme so mismatches auto-correct.
-          </p>
-        </div>
-      </div>
-
-      {/* Camera + toggles */}
-      <div className='luxe-glass p-5'>
-        <div className='flex items-center gap-2 mb-3'>
-          <h2 className='font-bold text-lg'>Camera</h2>
-        </div>
-        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-          <div>
-            <div className='text-xs uppercase tracking-wide text-ink-2 mb-1'>View</div>
+          <div className='mt-5 flex flex-wrap items-center gap-x-5 gap-y-3'>
             <Segmented
-              block
               value={view}
               onChange={setView}
-              options={[
-                { label: 'Isometric', value: 'Iso' },
-                { label: 'Top-down (scan)', value: 'Top' },
-              ]}
+              options={[{ label: 'Slanted', value: 'Iso' }, { label: 'From above', value: 'Top' }]}
             />
-            <p className='text-[11px] text-ink-2 mt-1 leading-snug'>
-              Top-down flattens the scene to the QR silhouette so the code is scannable in-camera. Tap the canvas to toggle — the camera eases between poses over ~750ms with an easeInOutCubic curve.
-            </p>
-          </div>
-          <div>
-            <div className='text-xs uppercase tracking-wide text-ink-2 mb-1'>Auto-rotate camera</div>
-            <div className='flex items-center gap-3'>
-              <Switch
-                checked={autoRotate}
-                onChange={setAutoRotate}
-                disabled={view === 'Top' || transitionPct > 0}
-              />
-              <span className='text-sm text-ink-2'>
-                {view === 'Top'
-                  ? 'Disabled in top-down view'
-                  : transitionPct > 0
-                    ? 'Paused during transition'
-                    : 'One revolution ≈ 14s'}
-              </span>
+            <label className='flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-ink-1'>
+              <Switch checked={autoRotate} onChange={setAutoRotate} disabled={view === 'Top' || transitionPct > 0} /> Turn slowly
+            </label>
+            <div className='flex gap-2 sm:ml-auto'>
+              <Button variant='primary' className='!min-h-[44px]' icon={<DownloadOutlined />} onClick={download}>PNG</Button>
+              <Tooltip title='Exactly what the reader sees: flat black and white cells from above.'>
+                <Button className='!min-h-[44px]' onClick={downloadDebugFrame} disabled={!debugPngUrl}>Reader view</Button>
+              </Tooltip>
             </div>
-            <p className='text-[11px] text-ink-2 mt-1 leading-snug'>
-              Auto-rotate only applies to the isometric camera. The top-down view is static so jsQR can lock on cleanly.
-            </p>
           </div>
+
+          <div className='mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1' aria-live='polite'>
+            <span key={stateWord} className='mo-pop inline-flex origin-left items-center gap-2 text-lg font-semibold text-ink-1'>
+              {scanRes.ok ? <CheckCircleFilled style={{ color: 'var(--cat-game)' }} /> : scanRes.reason === 'pending' ? null : <CloseCircleFilled style={{ color: 'var(--rose)' }} />}
+              {stateWord}
+            </span>
+            <span className='text-sm tabular-nums text-ink-2'>
+              {matrixData ? `${matrixData.N} × ${matrixData.N} cells, ` : ''}{instanceTotal.toLocaleString()} pieces, strength {ecc}
+            </span>
+          </div>
+          {!scanRes.ok && scanRes.reason && scanRes.reason !== 'pending' && <p className='mt-1 text-sm text-ink-2'>Reason: {scanRes.reason}.</p>}
         </div>
       </div>
 
-      {/* Canvas + status */}
-      <div className='luxe-glass p-5'>
-        <div className='flex items-center justify-between mb-3 gap-2 flex-wrap'>
-          <h2 className='font-bold text-lg'>3D scene</h2>
-          <div className='flex items-center gap-2 flex-wrap'>
-            <Tooltip
-              title={
-                scanRes.ok
-                  ? `jsQR decoded at ${scanRes.rot ?? 0}°. Contrast ${Math.round(scanRes.contrast ?? 0)}/255, ${scanRes.pxPerModule ?? '?'} px per module.`
-                  : scanRes.reason
-                    ? `Reason: ${scanRes.reason}. Contrast ${Math.round(scanRes.contrast ?? 0)}/255, ${scanRes.pxPerModule ?? '?'} px per module.`
-                    : 'Scanning…'
-              }
-            >
-              <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs border cursor-help
-                ${scanRes.ok
-                  ? 'border-accent-emerald/30 bg-accent-emerald/10 text-accent-emerald'
-                  : 'border-rose-brand/30 bg-rose-brand/10 text-rose-brand'}`}>
-                {scanRes.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
-                {scanRes.ok ? 'Top-down scans' : 'Top-down broken'}
-              </span>
-            </Tooltip>
-            <span className='inline-flex items-center gap-2 rounded-full border border-line bg-ink-1/[0.04] px-3 py-1 text-xs'>
-              {instanceTotal.toLocaleString()} mesh instances
-            </span>
-            <Button size='small' variant='ghost' icon={<BugOutlined />} onClick={downloadDebugFrame} disabled={!debugPngUrl}>
-              Debug frame
-            </Button>
-            <Button size='small' variant='ghost' icon={<DownloadOutlined />} onClick={download}>
-              PNG
-            </Button>
-          </div>
-        </div>
-        <div className='relative w-full rounded-lg overflow-hidden bg-surface-2' style={{ aspectRatio: '1 / 1' }}>
-          <canvas
-            ref={canvasRef}
-            onClick={onCanvasClick}
-            className='block w-full h-full cursor-pointer'
-          />
-          {!scenePresent && !webglError && (
-            <div className='absolute inset-0 flex items-center justify-center text-ink-2 text-sm'>
-              Enter a payload in the 2D Editor tab to render the scene.
-            </div>
-          )}
-          {webglError && (
-            <div data-lenis-prevent className='absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 py-8 overflow-auto'>
-              <div className='text-4xl'>{'◇'}</div>
-              <div className='font-bold text-base'>3D isn't available right now</div>
-              <div className='text-ink-2 text-xs max-w-sm leading-snug'>
-                Your browser couldn't start a WebGL renderer. Common causes:
-              </div>
-              <ul className='text-ink-2 text-[11px] max-w-sm leading-snug text-left list-disc pl-6 space-y-1'>
-                <li>Too many tabs open with 3D/games — close a few and retry.</li>
-                <li>Hardware acceleration is off — check <span className='font-mono'>chrome://settings/system</span>.</li>
-                <li>Private / incognito mode with strict GPU blocking.</li>
-                <li>Older mobile browser without WebGL2.</li>
-              </ul>
-              <div className='flex flex-wrap gap-2 justify-center mt-2'>
-                <Button variant='primary' size='small' onClick={() => setWebglRetry((n) => n + 1)}>
-                  Retry
+      <div className='min-w-0 space-y-12 lg:col-span-5 lg:row-start-1'>
+        <section aria-labelledby='qr-world'>
+          <h2 id='qr-world' className='mb-4 text-h2 font-semibold text-ink-1'>Its <span className='serif-accent text-grad'>world</span></h2>
+          <div role='group' aria-label='World' className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2'>
+            {THEMES.map((name) => {
+              const on = name === theme
+              const c = PALETTES[name]?.[on && SEASONS[name].includes(season) ? season : SEASONS[name][0]] || {}
+              return (
+                <Button
+                  key={name} variant='bare' aria-pressed={on} onClick={() => setTheme(name)}
+                  className={`overflow-hidden rounded-2xl text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 motion-reduce:transform-none
+                    ${on ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : 'shadow-[inset_0_0_0_1px_var(--line-strong)]'}`}
+                >
+                  <WorldArt colours={c} />
+                  <span className={`block px-3 py-2.5 text-sm font-medium ${on ? 'text-ink-1' : 'text-ink-2'}`}>{name}</span>
                 </Button>
-                <Button variant='ghost' size='small' onClick={() => window.location.reload()}>
-                  Full reload
-                </Button>
+              )
+            })}
+          </div>
+          {theme === 'Tattoo Bloom' && !silhouetteMask && (
+            <p className='mo-unfold mt-3 text-sm leading-relaxed text-ink-2'>
+              This one grows out of the outline of a tattoo. Load a photo under From a tattoo or From a picture and press “Use this style”. Until then it shows the plain floor.
+            </p>
+          )}
+          {theme === 'Ink Relief' && !subjectThumbnail && (
+            <p className='mo-unfold mt-3 text-sm leading-relaxed text-ink-2'>
+              This one lays a tattoo under the code. Load a photo under From a tattoo or From a picture and send it to 3D.
+            </p>
+          )}
+          {theme === 'Ink Relief' && subjectThumbnail && (
+            <div className='mo-unfold mt-5'>
+              <div className='mb-1 flex items-baseline justify-between text-sm font-medium text-ink-1'>
+                <span>Strength of the tattoo</span><span className='tabular-nums text-ink-2'>{tattooFaintness}%</span>
               </div>
-              <div className='text-[10px] text-ink-2 font-mono opacity-60 max-w-sm break-all'>{webglError}</div>
+              <Slider min={0} max={100} step={1} value={tattooFaintness} onChange={setTattooFaintness} accent='amber' aria-label='Strength of the tattoo' />
+              <p className='mt-1 text-sm text-ink-2'>Between 20 and 35% most phones still read it.</p>
             </div>
           )}
-          {transitionPct > 0 && (
-            <div className='absolute bottom-3 left-3 md:w-56 w-[calc(100%-1.5rem)] pointer-events-none'>
-              <div className='rounded-md bg-surface-1/90 px-3 py-2 border border-line'>
-                <div className='text-[10px] uppercase tracking-wide text-ink-2 mb-1'>
-                  Camera transition
-                </div>
-                <Progress
-                  percent={transitionPct}
-                  showInfo={false}
-                  strokeColor={{ from: 'var(--accent)', to: 'var(--rose)' }}
-                  trailColor='rgb(var(--surface-2-c))'
-                  size='small'
-                />
-              </div>
-            </div>
-          )}
-        </div>
-        <div className='mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-center'>
-          <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-ink-2'>Theme</div>
-            <div className='font-mono font-bold text-accent text-xs truncate' title={theme}>{theme}</div>
-          </div>
-          <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-ink-2'>Season</div>
-            <div className='font-mono font-bold text-accent-fuchsia text-xs truncate' title={season}>{season}</div>
-          </div>
-          <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-ink-2'>ECC</div>
-            <div className='font-mono font-bold text-accent-emerald text-xs'>{ecc}</div>
-          </div>
-          <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-ink-2'>Grid</div>
-            <div className='font-mono font-bold text-accent-cyan text-xs'>
-              {matrixData ? `${matrixData.N}×${matrixData.N}` : '—'}
-            </div>
-          </div>
-        </div>
-        <p className='text-[11px] text-ink-2 mt-3 leading-relaxed'>
-          The iso view is fully artistic — trees, towers, crystals, lights. The scan check runs on a separate offscreen pass that hides all that geometry and renders the QR as pure black-and-white cells with a 4-module quiet zone, then feeds it to jsQR at four rotations. Hit the "Debug frame" button to download exactly what the scanner sees.
-        </p>
+        </section>
+
+        <section aria-labelledby='qr-season'>
+          <h3 id='qr-season' className='mb-3 text-h3 font-semibold text-ink-1'>Season</h3>
+          <Segmented block size='large' value={season} onChange={setSeason} options={SEASONS[theme]} />
+        </section>
+
+        {contents}
       </div>
     </div>
+  )
+}
+
+// A tile's picture: the ground, the light and the blocks of that world.
+function WorldArt({ colours }) {
+  const { sky, ground, tileDark: a, tileLight: c } = colours
+  const b = colours.leaf || colours.buildingLight || colours.crystal || c || ground
+  const blocks = [[18, 26, 14, a], [36, 18, 22, b], [58, 28, 12, c || b], [74, 21, 19, b]]
+  return (
+    <svg viewBox='0 0 100 46' className='block w-full' aria-hidden preserveAspectRatio='xMidYMid slice'>
+      <rect width='100' height='46' fill={sky} />
+      <path d='M0 36 50 28 100 36V46H0Z' fill={ground} />
+      {blocks.map(([x, y, h, fill], i) => (
+        <g key={i} fill={fill}>
+          <path d={`M${x} ${y}l5-2.5 5 2.5v${h}l-5 2.5-5-2.5Z`} />
+          <path d={`M${x + 5} ${y + 2.5}l5-2.5v${h}l-5 2.5Z`} fill='#000' opacity='0.28' />
+        </g>
+      ))}
+    </svg>
   )
 }

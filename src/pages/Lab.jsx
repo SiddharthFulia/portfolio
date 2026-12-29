@@ -1,18 +1,23 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useState, useLayoutEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Input } from 'antd'
+import { ArrowLeftOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
+import { Button } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
-import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import CountUp from '../components/redesign/ui/CountUp'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
+import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import { Arrive } from '../components/redesign/motion'
+import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import LabCluster from '../components/effects/momentum/LabCluster'
 import { COUNTS } from '../data/counts'
 import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
+import '../styles/bench.css'
+import '../styles/lab.css'
 
 /* ─────────────────────────────────────────────────────────────────
  * Merged Lab page — was two pages (/lab + /creative). Now one home
@@ -109,80 +114,85 @@ const COMPONENTS = {
 }
 const DEMOS = LAB_DEMOS.map((d) => ({ ...d, Comp: COMPONENTS[d.id] }))
 
-/* ── Loader ── */
-const Loader = () => (
-  <div className='flex items-center justify-center py-24'>
-    <div className='flex flex-col items-center gap-3'>
-      <div className='w-10 h-10 border-2 border-accent border-t-transparent rounded-full animate-spin motion-reduce:animate-none' />
-      <span className='text-ink-3 text-sm'>Loading demo…</span>
-    </div>
-  </div>
-)
+const DEMO_UNIT = ['demo', 'demos']
+const hueOf = (demo) => CATEGORIES.find((c) => c.id === demo.cat)?.hue
 
-const Tag = ({ children }) => (
-  <span className='px-2 py-0.5 bg-surface-2 text-ink-3 text-caption rounded-md font-mono border border-line'>
-    {children}
-  </span>
-)
-
-/* ── Full-view card (opens when a demo is clicked) ── */
-const DemoFrame = ({ demo, onClose }) => {
+/* ── The open demo: its name, the way back, the ones before and after it,
+ * and the demo itself on a stage. ── */
+function OpenDemo({ demo, onOpen, onClose }) {
   const Comp = demo.Comp
   const Customizer = CUSTOMIZERS[demo.id]
-  const cat = CATEGORIES.find(c => c.id === demo.cat)
+  const at = DEMOS.indexOf(demo)
+  const before = DEMOS[(at + DEMOS.length - 1) % DEMOS.length]
+  const after = DEMOS[(at + 1) % DEMOS.length]
+  const words = demo.title.split(' ')
+  const last = words.pop()
   return (
-    <div className='mo-unfold rounded-card overflow-hidden border border-line bg-surface-1'>
-      <div className='flex flex-wrap items-center gap-2 px-5 py-3 bg-surface-2 border-b border-line'>
-        <span className='text-ink-1 font-semibold text-sm'>{demo.title}</span>
-        <span className='inline-flex items-center gap-1.5 text-caption font-mono px-2 py-0.5 rounded-full border border-line text-ink-2'>
-          <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: cat?.hue }} />
-          {cat?.label}
-        </span>
-        <div className='flex gap-1.5 flex-wrap ml-1'>
-          {demo.tags.map(t => <Tag key={t}>{t}</Tag>)}
-          {Customizer && (
-            <span className='px-2 py-0.5 bg-accent/10 text-accent text-caption rounded-md font-mono border border-accent/30'>
-              Exportable
-            </span>
-          )}
+    <section aria-label={demo.title}>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <Button variant='ghost' className='!min-h-[44px] !px-4' icon={<ArrowLeftOutlined />} onClick={onClose}>All demos</Button>
+        <div className='flex gap-2'>
+          <Button className='!min-h-[44px] !w-11 !px-0' icon={<ArrowLeftOutlined />} aria-label={`Previous demo: ${before.title}`} title={before.title} onClick={() => onOpen(before.id)} />
+          <Button className='!min-h-[44px] !px-4' onClick={() => onOpen(after.id)} aria-label={`Next demo: ${after.title}`}>
+            <span className='max-sm:hidden'>{after.title}</span> <ArrowRightOutlined aria-hidden />
+          </Button>
         </div>
-        <button
-          type='button'
-          onClick={onClose}
-          className='ml-auto inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 text-xs font-semibold text-ink-2 transition-colors hover:border-accent hover:text-ink-1'
-        >
-          Close
-        </button>
       </div>
-      {/* Demos are drawn for a dark stage, so the body stays dark in both themes. */}
-      <div className='p-4 bg-bg text-ink-1' data-theme='dark'>
-        <Suspense fallback={<Loader />}>
+      <h1 className='mt-4 text-h1 font-semibold tracking-tight'>
+        {words.join(' ')} <span className='serif-accent text-grad'>{last}</span>
+      </h1>
+      <p className='mb-7 mt-3 max-w-[60ch] text-body text-ink-2'>{demo.desc}</p>
+      {/* Demos are drawn for a dark stage, so it stays dark in both themes.
+          scripts/card-shots.mjs finds the demo by data-theme and p-4. */}
+      <div className='lab-demo rounded-3xl bg-surface-1 p-4 text-ink-1 sm:p-6' data-theme='dark'>
+        <Suspense fallback={<div role='status' aria-label='Loading' className='grid min-h-[60vh] place-items-center'><CardPicture id={`lab/${demo.id}`} hue={hueOf(demo)} className='max-w-3xl rounded-2xl opacity-40' /></div>}>
           <Comp />
           {Customizer && <Customizer />}
         </Suspense>
       </div>
-    </div>
+    </section>
   )
 }
 
-const DEMO_UNIT = ['demo', 'demos']
+/* ── One card. On wide screens `wide` takes two columns, below that the first
+ * of an odd number does, so that no row ends in a gap. ── */
+function DemoCard({ demo, wide, on, cat }) {
+  return (
+    <GlassCard
+      as={Link}
+      to={`/lab?${cat === 'all' ? '' : `cat=${cat}&`}exp=${demo.id}`}
+      hue={hueOf(demo)}
+      data-card={demo.id}
+      aria-current={on || undefined}
+      className={`flex h-full min-w-0 flex-col ${on ? 'ring-2 ring-accent' : ''}`}
+    >
+      <CardPicture id={`lab/${demo.id}`} hue={hueOf(demo)} className={wide ? 'lg:aspect-auto lg:min-h-0 lg:flex-1' : ''} sizes={wide ? '(min-width: 1024px) 760px, 46vw' : '(min-width: 1024px) 380px, 46vw'} />
+      <div className={`flex min-w-0 flex-col p-3.5 sm:p-5 ${wide ? '' : 'flex-1'}`}>
+        <h3 className='break-words text-base font-semibold leading-tight transition-colors group-hover:text-accent sm:text-lg'>{demo.title}</h3>
+        <p className='mt-2 hidden break-words text-[15px] leading-normal text-ink-2 sm:block'>{demo.desc}</p>
+      </div>
+    </GlassCard>
+  )
+}
+const isWide = (i, n) => (n % 3 === 2 ? i === 0 : n % 3 === 1 && n > 1 ? i === 0 || i === n - 1 : false)
 
 /* ─────────────────────────────────────────────────────────────────
  * Main Lab page
  * ─────────────────────────────────────────────────────────────── */
+const CAT_IDS = ['all', ...CATEGORIES.map((c) => c.id)]
+const DEMO_IDS = DEMOS.map((d) => d.id)
+const asIs = (s) => s
+
 const Lab = () => {
+  const navigate = useNavigate()
+  const lenis = useLenis()
   // Category filter + which demo is open both survive reload via ?cat=&exp=.
   // `query` is transient search-box text and stays local — no URL noise.
-  const CAT_IDS  = useMemo(() => ['all', ...CATEGORIES.map(c => c.id)], [])
-  const DEMO_IDS = useMemo(() => DEMOS.map(d => d.id), [])
   const [activeCat, setActiveCat] = useQueryState('cat', 'all', { allowed: CAT_IDS })
-  const [query, setQuery]         = useState('')
-  const [openId, setOpenId]       = useQueryState('exp', null, {
-    allowed: DEMO_IDS,
-    parse: (s) => s,
-    serialize: (v) => v == null ? '' : String(v),
-  })
-  const contentRef = useRef(null)
+  const [query, setQuery] = useState('')
+  // Opening a demo is a step in the history: Back closes it again.
+  const [openId, setOpenId] = useQueryState('exp', null, { allowed: DEMO_IDS, parse: asIs, serialize: (v) => v ?? '', replace: false })
+  const activeDemo = openId ? DEMOS.find((d) => d.id === openId) : null
 
   // What the search leaves, over all categories: the row counts these.
   const matching = useMemo(() => {
@@ -193,26 +203,20 @@ const Lab = () => {
       d.tags.some(t => t.toLowerCase().includes(q)))
   }, [query])
   const filtered = useMemo(() => matching.filter(d => activeCat === 'all' || d.cat === activeCat), [matching, activeCat])
+  const groups = useMemo(() => CATEGORIES.map((c) => ({ ...c, items: filtered.filter((d) => d.cat === c.id) })).filter((g) => g.items.length), [filtered])
 
-  const activeDemo = openId ? DEMOS.find(d => d.id === openId) : null
-
-  // A link straight to a demo (/lab?exp=matrix, from the Workbench or a share)
-  // lands on it: the open demo sits below the whole grid, far off screen.
-  const { key: visit } = useLocation()
-  const clicked = useRef(0) // a click on a card scrolls by itself, gently
-  useEffect(() => {
-    if (!openId || Date.now() - clicked.current < 1000) return undefined
-    const t = setTimeout(() => contentRef.current?.scrollIntoView({ block: 'start' }), 120)
-    return () => clearTimeout(t)
-  }, [openId, visit])
-
-  const openDemo = (id) => {
-    clicked.current = Date.now()
-    setOpenId(prev => prev === id ? null : id)
-    setTimeout(() => {
-      contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 60)
-  }
+  // An open demo takes the top of the page. Closing it goes back to its card.
+  const last = useRef(openId)
+  useLayoutEffect(() => {
+    const was = last.current
+    last.current = openId
+    if (was === openId) return
+    const card = openId ? null : document.querySelector(`[data-card="${was}"]`)
+    const top = card ? card.getBoundingClientRect().top + window.scrollY - window.innerHeight / 3 : 0
+    if (lenis) lenis.scrollTo(top, { immediate: true, force: true })
+    else window.scrollTo({ top, behavior: 'instant' })
+    card?.focus({ preventScroll: true })
+  }, [openId, lenis])
 
   const catOptions = useMemo(() => [
     { key: 'all', label: 'All', whole: true, count: matching.length, total: DEMOS.length },
@@ -224,196 +228,90 @@ const Lab = () => {
   ], [matching])
 
   return (
-    <div className='relative isolate min-h-screen bg-bg text-ink-1'>
+    <div className='bench relative isolate min-h-screen bg-bg pb-24 text-ink-1'>
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-sim)', 'var(--cat-eng)']} />
-      {/* ── Header ── */}
       <header className='relative isolate'>
-        <div className='mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-6'>
-          <SplitHeading
-            as='h1'
-            className='text-h1 font-semibold tracking-tight text-ink-1'
-            text='The interactive *lab*'
-          />
-          <Reveal>
-            <p className='text-ink-2 mt-5 text-body max-w-2xl lg:max-w-lg xl:max-w-2xl leading-relaxed'>
-              Every browser-native experiment on the site, one page. Motion, shaders, particles,
-              physics, algorithms, games &amp; data — {DEMOS.length} hand-built demos, lazy-loaded on click,
-              all rendered locally in your browser with zero server calls.
-            </p>
-          </Reveal>
-
-          {/* Stats, with the shape cluster beside them (right of the whole intro on desktop) */}
-          <div className='flex'>
-            <Reveal delay={0.05}>
-              <div className='flex flex-col lg:flex-row gap-x-10 gap-y-6 mt-8'>
-                <div>
-                  <div className='text-3xl font-semibold tabular-nums text-ink-1'>
-                    <CountUp to={DEMOS.length} />
-                  </div>
-                  <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Demos</div>
-                </div>
-                <div>
-                  <div className='text-3xl font-semibold tabular-nums text-ink-1'>
-                    <CountUp to={CATEGORIES.length} />
-                  </div>
-                  <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Categories</div>
-                </div>
-              </div>
-            </Reveal>
-            <LabCluster
-              focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
-              focusHue={CATEGORIES.find(c => c.id === activeCat)?.hue}
-              className='relative -mr-6 h-[270px] min-w-0 flex-1 sm:h-[360px] lg:absolute lg:bottom-[150px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mr-0 lg:h-auto lg:w-[min(43%,640px)]'
-            />
-          </div>
-
-          {/* Search + filters */}
-          <Reveal delay={0.1} className='mt-10 space-y-5'>
-            {/* Search bar */}
-            <div>
-              <label htmlFor='lab-search' className='block text-xs font-semibold text-ink-2 mb-1.5'>
-                Search demos
-              </label>
-              <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
-                <input
-                  id='lab-search'
-                  type='search'
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder='Try "particles", "matrix", "sort"…'
-                  className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
-                />
-                <CountLine count={filtered.length} total={DEMOS.length} unit={DEMO_UNIT} />
-              </div>
-              <p className='text-caption text-ink-3 mt-1.5'>
-                Filter by title, tag or description — instant, no submit.
+        <div className='mx-auto max-w-container px-4 pb-6 pt-28 sm:px-6 lg:px-8'>
+          {activeDemo ? (
+            <>
+              <OpenDemo key={activeDemo.id} demo={activeDemo} onOpen={setOpenId} onClose={() => setOpenId(null)} />
+              <h2 className='mt-24 text-h2 font-semibold'>More to <span className='serif-accent text-grad'>play with</span></h2>
+            </>
+          ) : (
+            <div className='lg:min-h-[330px] lg:pt-6'>
+              <h1 className='text-h1 font-semibold tracking-tight'>
+                The interactive <span className='serif-accent text-grad'>lab</span>
+              </h1>
+              <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
+                {DEMOS.length} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.
               </p>
+              <LabCluster
+                focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
+                focusHue={CATEGORIES.find(c => c.id === activeCat)?.hue}
+                className='relative -mx-4 h-[290px] min-w-0 sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[110px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
+              />
             </div>
+          )}
 
-            <CategoryRail label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} />
+          <Reveal delay={0.05} className={activeDemo ? 'mt-7' : 'mt-6'}>
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
+              <Input
+                size='large'
+                allowClear
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder='Search demos, e.g. particles'
+                prefix={<SearchOutlined className='text-ink-3' />}
+                className='!min-h-[52px] !max-w-md !rounded-2xl !border-line-strong !bg-surface-1 !text-ink-1'
+                aria-label='Search demos'
+              />
+              <CountLine count={filtered.length} total={DEMOS.length} unit={DEMO_UNIT} className='shrink-0' />
+            </div>
+            <CategoryRail label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} className='mt-5' />
           </Reveal>
         </div>
       </header>
 
-      {/* ── Grid ── */}
-      <div className='cv-auto-lg mx-auto max-w-container px-6 pb-10'>
-        {filtered.length === 0 ? (
-          <div className='mo-rise text-center py-16 rounded-card border border-line bg-surface-1 mt-6 p-8'>
-            <p className='text-ink-1 font-semibold mb-1'>Nothing matches those filters</p>
-            <p className='text-ink-3 text-sm mb-5'>Try a different category, or clear the search.</p>
-            <button
-              type='button'
-              onClick={() => { setActiveCat('all'); setQuery('') }}
-              className='inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent'
-            >
-              Reset filters
-            </button>
-          </div>
-        ) : (
-          <Arrive watch={filtered}>
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-            {filtered.map((d) => {
-              const cat = CATEGORIES.find(c => c.id === d.cat)
-              const isOpen = openId === d.id
-              return (
-                <div key={d.id} className='h-full'>
-                  <GlassCard
-                    as='button'
-                    type='button'
-                    onClick={() => openDemo(d.id)}
-                    hue={cat?.hue}
-                    className={`flex h-full w-full min-w-0 flex-col text-left ${
-                      isOpen ? 'ring-1 ring-accent/60' : ''
-                    }`}
-                  >
-                    <CardPicture id={`lab/${d.id}`} hue={cat?.hue} className='border-b border-line' />
-
-                    <div className='flex w-full min-w-0 flex-1 flex-col p-4 sm:p-5'>
-                      <div className='flex items-baseline justify-between gap-3'>
-                        <h3 className='min-w-0 text-ink-1 font-semibold text-[15px] leading-snug break-words'>
-                          {d.title}
-                        </h3>
-                        <span className='inline-flex shrink-0 items-center gap-1.5 text-caption text-ink-3'>
-                          <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: cat?.hue }} />
-                          {cat?.label}
-                        </span>
-                      </div>
-
-                      <p className='mt-1.5 mb-4 text-ink-2 text-body leading-relaxed break-words'>
-                        {d.desc}
-                      </p>
-
-                      <div className='mt-auto flex items-center justify-between gap-3 pt-3 border-t border-line'>
-                        <div className='flex gap-1.5 flex-wrap min-w-0'>
-                          {CUSTOMIZERS[d.id] && (
-                            <span className='text-caption text-accent bg-accent/10 px-1.5 py-0.5 rounded-md border border-accent/30'>
-                              Export
-                            </span>
-                          )}
-                          {d.tags.slice(0, 2).map(t => (
-                            <span key={t} className='text-caption text-ink-3 bg-surface-2 px-1.5 py-0.5 rounded-md border border-line'>
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                        <span className={`shrink-0 text-xs font-semibold transition-colors ${
-                          isOpen ? 'text-accent' : 'text-ink-3 group-hover:text-ink-1'
-                        }`}>
-                          {isOpen ? 'Close ←' : 'Open →'}
-                        </span>
-                      </div>
+      {/* ── The demos, category by category ── */}
+      <div className='mx-auto max-w-container px-4 pt-8 sm:px-6 lg:px-8'>
+        {groups.map((g) => (
+          <section key={g.id} className='cv-auto-lg mb-16' aria-label={g.label}>
+            <Reveal>
+              <CategoryHead className='mb-6' titleClass='text-h2' title={g.label} count={g.items.length} total={DEMOS.filter((d) => d.cat === g.id).length} unit={DEMO_UNIT} hue={g.hue} />
+            </Reveal>
+            <Arrive watch={g.items}>
+              <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5'>
+                {g.items.map((d, i) => {
+                  const wide = isWide(i, g.items.length)
+                  return (
+                    <div key={d.id} className={`h-full min-w-0 ${wide ? 'lg:col-span-2' : ''} ${i === 0 && g.items.length % 2 ? 'max-lg:col-span-2' : ''}`}>
+                      <DemoCard demo={d} wide={wide} on={openId === d.id} cat={activeCat} />
                     </div>
-                  </GlassCard>
-                </div>
-              )
-            })}
+                  )
+                })}
+              </div>
+            </Arrive>
+          </section>
+        ))}
+
+        {filtered.length === 0 && (
+          <div className='mo-rise grid min-h-[320px] place-content-center place-items-center gap-6 text-center'>
+            <p className='text-h3 font-semibold'>{query ? <>Nothing here is called “{query}”.</> : 'Nothing in this category.'}</p>
+            <Button className='!min-h-[48px] !px-6' onClick={() => { setActiveCat('all'); setQuery('') }}>Show all demos</Button>
           </div>
-          </Arrive>
         )}
 
-        {/* Cross-link to DSA tutorials */}
-        <Reveal delay={0.1}>
-          <div className='mt-8 rounded-card border border-line bg-surface-1 px-5 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4'>
-            <div className='min-w-0 flex-1'>
-              <p className='text-ink-1 font-semibold text-sm'>Looking for DSA tutorials?</p>
-              <p className='text-ink-2 text-body mt-1 leading-relaxed'>
-                {COUNTS.algorithms} scrubbable algorithm visualisers with KaTeX-typeset proofs and a real-world use case live on the Algorithms hub.
-              </p>
+        {/* The longer, step-by-step ones live on their own hub. */}
+        <Reveal>
+          <div className='flex flex-col items-start justify-between gap-6 rounded-3xl bg-surface-1 p-6 sm:flex-row sm:items-center sm:p-9'>
+            <div>
+              <h2 className='text-h2 font-semibold'>Every <span className='serif-accent text-grad'>algorithm</span>, step by step</h2>
+              <p className='mt-3 max-w-[54ch] text-body text-ink-2'>{COUNTS.algorithms} topics you can scrub back and forth, each with its code and its proof.</p>
             </div>
-            <Link
-              to='/algorithms'
-              className='inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent'
-            >
-              Open Algorithms
-            </Link>
+            <Button href='/algorithms' onClick={(e) => { if (e.defaultPrevented || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/algorithms') }} className='!min-h-[48px] shrink-0 !px-6'>Open Algorithms</Button>
           </div>
         </Reveal>
       </div>
-
-      {/* ── Active demo view ── */}
-      {activeDemo && (
-        <div ref={contentRef} className='mx-auto max-w-container px-6 pb-24'>
-          <div className='pt-8 pb-6'>
-            <div className='flex items-center gap-3 mb-1'>
-              <h2 className='text-2xl font-semibold tracking-tight text-ink-1'>
-                {activeDemo.title}
-              </h2>
-              <button
-                type='button'
-                onClick={() => setOpenId(null)}
-                className='ml-auto inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 text-sm font-semibold text-ink-2 transition-colors hover:border-accent hover:text-ink-1'
-              >
-                Close section
-              </button>
-            </div>
-            <p className='text-ink-2 text-body'>{activeDemo.desc}</p>
-            <div className='mt-5 h-px bg-line' />
-          </div>
-          <DemoFrame key={activeDemo.id} demo={activeDemo} onClose={() => setOpenId(null)} />
-        </div>
-      )}
-
-      {!activeDemo && <div className='pb-24' />}
     </div>
   )
 }

@@ -9,12 +9,12 @@
 //
 // Exports:
 //   useAccidentReplay(controls) — engine hook (play/pause/restart/abort)
-//   ReplayPanel  — transport + phase list + progress
+//   ReplayPanel  — transport and the night as a track you can jump along
 //   ReplayCaption — caption card overlaid on the core map
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
-  PauseOutlined, PlayCircleFilled, ReloadOutlined, StopOutlined, HistoryOutlined,
+  PauseOutlined, PlayCircleFilled, ReloadOutlined, StopOutlined,
 } from '@ant-design/icons'
 import { Button } from '../ui'
 
@@ -151,6 +151,15 @@ export function useAccidentReplay(controls) {
     setStatus('playing')
   }, [tick])
 
+  // Start at a chosen moment of the night.
+  const jump = useCallback((id) => {
+    const i = Math.max(0, SEGMENTS.findIndex((s) => s.id === id))
+    start()
+    firedRef.current = i > SEGMENTS.findIndex((s) => s.action === 'az5')
+    clockRef.current.base = SEGMENTS[i].tStart
+    tick()
+  }, [start, tick])
+
   const abort = useCallback(() => {
     stopTimer()
     setStatus('idle')
@@ -172,74 +181,42 @@ export function useAccidentReplay(controls) {
     pause,
     resume,
     abort,
+    jump,
     restart: start,
   }
 }
 
+// The night as one track: every part as long as it takes, each a button.
 export function ReplayPanel({ replay }) {
-  const { status, segments, segIdx, elapsed, total } = replay
-  const pct = Math.min(100, (elapsed / total) * 100)
+  const { status, segments, segIdx, elapsed } = replay
+  const idle = status === 'idle'
   return (
-    <div className='glass-surface rounded-card p-4'>
-      <div className='flex flex-wrap items-center gap-x-3 gap-y-1 mb-3'>
-        <HistoryOutlined className='text-accent' aria-hidden />
-        <p className='eyebrow'>Replay · the night of 26 April 1986</p>
-        <span className='ml-auto text-[10px] font-mono text-ink-3 tabular-nums'>
-          {status === 'idle' ? 'scripted · frontend only' : `${elapsed.toFixed(0)}s / ${total}s`}
-        </span>
-      </div>
-
-      {/* phase rail — all phases visible, current highlighted */}
-      <ol className='flex flex-wrap gap-1.5 mb-3' aria-label='Replay phases'>
-        {segments.map((s, i) => {
-          const isNow = status !== 'idle' && i === segIdx
-          const past = status !== 'idle' && i < segIdx
-          return (
-            <li
-              key={s.id}
-              aria-current={isNow ? 'step' : undefined}
-              className={`rounded-full border px-2.5 py-1 text-[10px] font-mono transition-colors
-                ${isNow ? 'border-accent text-accent bg-accent/10'
-                  : past ? 'border-line text-ink-3 line-through decoration-ink-3/60'
-                  : 'border-line text-ink-2'}`}
-            >
-              {i + 1} · {s.title}
-            </li>
-          )
-        })}
-      </ol>
-
-      <div className='h-1 rounded-full bg-surface-2 border border-line overflow-hidden mb-3' aria-hidden>
-        <div className='h-full rounded-full' style={{ width: `${pct}%`, background: 'var(--grad)' }} />
-      </div>
-
+    <div className='min-w-0 flex-1'>
       <div className='flex flex-wrap items-center gap-2'>
-        {status === 'idle' && (
-          <Button variant='primary' onClick={replay.start} icon={<PlayCircleFilled />}>
-            Replay the night
-          </Button>
-        )}
-        {status === 'playing' && (
-          <Button onClick={replay.pause} icon={<PauseOutlined />}>Pause</Button>
-        )}
-        {status === 'paused' && (
-          <Button variant='primary' onClick={replay.resume} icon={<PlayCircleFilled />}>Resume</Button>
-        )}
-        {status !== 'idle' && (
-          <Button onClick={replay.restart} icon={<ReloadOutlined />}>Restart</Button>
-        )}
-        {replay.active && (
-          <Button variant='danger' onClick={replay.abort} icon={<StopOutlined />}>
-            Abort · manual control
-          </Button>
-        )}
-        {status === 'done' && (
-          <Button variant='ghost' onClick={replay.abort}>Back to manual control</Button>
-        )}
-        <span className='ml-auto text-[11px] text-ink-3'>
-          Drives the same sliders you can move by hand — abort any time.
-        </span>
+        {idle && <Button variant='primary' className='!min-h-[48px]' onClick={replay.start} icon={<PlayCircleFilled />}>Replay the night</Button>}
+        {status === 'playing' && <Button className='!min-h-[48px]' onClick={replay.pause} icon={<PauseOutlined />}>Pause</Button>}
+        {status === 'paused' && <Button variant='primary' className='!min-h-[48px]' onClick={replay.resume} icon={<PlayCircleFilled />}>Resume</Button>}
+        {!idle && <Button className='!min-h-[48px]' onClick={replay.restart} icon={<ReloadOutlined />}>Restart</Button>}
+        {!idle && <Button className='!min-h-[48px]' onClick={replay.abort} icon={<StopOutlined />}>Take over by hand</Button>}
       </div>
+      <ol className='mt-1 flex gap-1' aria-label='The night in eight parts'>
+        {segments.map((s, i) => (
+          <li key={s.id} style={{ flexGrow: s.dur, flexBasis: 0 }}>
+            <Button
+              variant='bare' title={s.title} aria-label={`${s.clock}, ${s.title}`} aria-current={!idle && i === segIdx ? 'step' : undefined}
+              onClick={() => replay.jump(s.id)}
+              className='group flex h-11 w-full items-center'
+            >
+              <span className='h-2 w-full overflow-hidden rounded-full bg-ink-1/20 transition-colors group-hover:bg-ink-1/40'>
+                <span
+                  className='block h-full origin-left bg-[linear-gradient(90deg,var(--accent),var(--rose))]'
+                  style={{ transform: `scaleX(${idle ? 0 : Math.max(0, Math.min(1, (elapsed - s.tStart) / s.dur))})` }}
+                />
+              </span>
+            </Button>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
@@ -249,7 +226,7 @@ export function ReplayCaption({ replay }) {
   if (!replay.active && !replay.done) return null
   const seg = replay.segment
   return (
-    <div className='pointer-events-none absolute inset-x-2 bottom-2'>
+    <div className='pointer-events-none absolute inset-x-0 bottom-0'>
       <AnimatePresence mode='wait'>
         <motion.div
           key={seg.id}
@@ -257,13 +234,13 @@ export function ReplayCaption({ replay }) {
           animate={{ opacity: 1, y: 0 }}
           exit={reduce ? undefined : { opacity: 0, y: -6 }}
           transition={{ duration: reduce ? 0 : 0.3 }}
-          className='glass-surface rounded-xl px-3 py-2'
+          className='glass-surface mx-auto max-w-md rounded-2xl px-4 py-3'
           role='status'
           aria-live='polite'
         >
-          <p className='text-[10px] font-mono text-accent tabular-nums'>{seg.clock}</p>
-          <p className='text-xs font-semibold text-ink-1'>{seg.title}</p>
-          <p className='text-[11px] text-ink-2 leading-snug'>{seg.caption}</p>
+          <p className='text-h3 font-semibold'>{seg.title}</p>
+          <p className='text-sm text-accent'>{seg.clock}</p>
+          <p className='mt-1 text-sm leading-snug text-ink-2'>{seg.caption}</p>
         </motion.div>
       </AnimatePresence>
     </div>

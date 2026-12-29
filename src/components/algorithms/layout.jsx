@@ -1,33 +1,25 @@
 // Layout wrappers + small primitives shared by every topic page.
 //
-// VisualiserSection — the two-column band between the hero and the
-//   explainer. Wraps a <VizPanel> + <ControlsPanel>.
-// VizPanel          — the big animated canvas / stack / grid on the left.
-// ControlsPanel     — the parameter surface on the right (form + buttons).
-// Field             — labelled slot with a helper line under it.
-// TextInput         — bare-bones text input styled to match antd dark.
-// FormNote          — one-line reason why an input was not accepted.
-// Chip              — small colour-tinted tag.
-// OperationLog      — auto-scrolling list of frame messages, active row
-//                     highlighted amber.
-//
-// Panel titles are bold. No leading em-dash. Mobile stacks in a single
-// column under `xl:`.
+//   VisualiserSection   the stage: a VizPanel and a ControlsPanel
+//   Field, TextInput, Choice, Toggle, FormNote   the controls
+//   Now, Facts, Fact, Legend, Chip, OperationLog what stands under the drawing
 
-import { useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
+import { Switch } from 'antd'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { TONE } from './tones'
 
 /* ── Layout wrappers ─────────────────────────────────────── */
 
-// Two-column split kicks in at `xl:` (1280px+) so mid-range laptop widths
-// (1024–1279px) get the full-width single column instead of a squeezed
-// ~320px control rail that clips long chip legends. On xl+ the rail
-// takes `minmax(300px, 360px)` — always wide enough to fit
-// two full uppercase chips per row without truncation.
-export function VisualiserSection({ children }) {
+// One stage: the drawing on the left, what steers it on the right. Below
+// `xl:` the controls come under the drawing.
+//   wide   the drawing takes the full width, the controls stay below it
+//   even   two drawings side by side
+export function VisualiserSection({ wide = false, even = false, children }) {
   return (
     <section
       aria-label="Interactive visualiser"
-      className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-4 xl:gap-6 my-6"
+      className={`topic-stage grid grid-cols-1 rounded-3xl bg-surface-1 shadow-[inset_0_0_0_1px_var(--line),0_40px_80px_-60px_rgb(0_0_0/0.7)] ${wide ? 'topic-wide' : even ? 'topic-even md:grid-cols-2' : 'xl:grid-cols-[minmax(0,1fr)_340px]'}`}
     >
       {children}
     </section>
@@ -48,7 +40,7 @@ const PANEL_TAP = [
 
 export function VizPanel({ children, className = '' }) {
   return (
-    <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 min-w-0 overflow-hidden ${PANEL_TAP} ${className}`}>
+    <div className={`topic-viz min-w-0 overflow-hidden p-4 sm:p-7 ${PANEL_TAP} ${className}`}>
       {children}
     </div>
   )
@@ -56,14 +48,8 @@ export function VizPanel({ children, className = '' }) {
 
 export function ControlsPanel({ children }) {
   return (
-    // `sticky` sits here and not on the card: .luxe-card sets position:
-    // relative, which would win and push the panel over the next section.
-    <aside className="min-w-0 xl:sticky xl:top-20 xl:self-start">
-      <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 space-y-3 min-w-0 overflow-hidden ${PANEL_TAP}`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-1 border-b border-ink-1/[0.06]">
-          <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent min-w-0 break-words">Controls</p>
-          <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-ink-3 whitespace-nowrap">Panel</span>
-        </div>
+    <aside className="min-w-0 border-t border-line xl:border-l xl:border-t-0" aria-label="Controls">
+      <div className={`topic-controls min-w-0 space-y-6 p-4 sm:p-6 xl:sticky xl:top-20 ${PANEL_TAP}`}>
         {children}
       </div>
     </aside>
@@ -72,44 +58,76 @@ export function ControlsPanel({ children }) {
 
 /* ── Form primitives ─────────────────────────────────────── */
 
-export function Field({ label, helper, children }) {
+// The controls inside a field are named after it for screen readers.
+const FieldName = createContext(undefined)
+export const useFieldName = () => useContext(FieldName)
+
+//   quiet   the button beside the input already says what it does; the name is
+//           for screen readers only
+export function Field({ label, value, helper, quiet = false, children }) {
   return (
-    <div className="space-y-1.5">
-      {label && (
-        <label className="block text-[10.5px] font-bold text-ink-1 uppercase tracking-[0.14em]">
-          {label}
-        </label>
+    <div role="group" aria-label={typeof label === 'string' ? label : undefined}>
+      {label && !quiet && (
+        <p className="mb-1.5 flex justify-between gap-3 text-sm font-medium text-ink-1">
+          {label}{value != null && <span className="font-mono">{value}</span>}
+        </p>
       )}
-      {children}
-      {helper && (
-        <p className="text-[11px] text-ink-3 leading-snug mt-1">{helper}</p>
-      )}
+      <FieldName.Provider value={typeof label === 'string' ? label : undefined}>
+        <div className="topic-field">{children}</div>
+      </FieldName.Provider>
+      {helper && <p className="mt-1.5 text-sm leading-snug text-ink-2">{helper}</p>}
     </div>
   )
 }
 
-// Ultra-thin text input styled for the algorithms theme.
-// Used sparingly — for things like "insert 42 at index 3" fields.
-// Prefer antd <InputNumber /> for numeric inputs on more complex pages.
-export function TextInput({ value, onChange, placeholder, type = 'text', disabled = false, className = '', ...rest }) {
+// `name` stands inside the field, so it can still be read once it is filled in.
+export function TextInput({ value, onChange, name, disabled = false, className = '', ...rest }) {
+  const field = useFieldName()
   return (
-    <input
-      type={type}
-      value={value ?? ''}
-      onChange={(e) => onChange?.(e.target.value)}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={`w-full px-2.5 py-1.5 rounded-md bg-ink-1/[0.03] border border-line text-ink-1 text-sm font-mono placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
-      {...rest}
+    <label className={`topic-input flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-line-strong bg-ink-1/[0.03] px-3 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30 ${disabled ? 'opacity-50' : ''} ${className}`}>
+      {name && <span className="shrink-0 text-sm text-ink-2">{name}</span>}
+      <input
+        type="text"
+        value={value ?? ''}
+        onChange={(e) => onChange?.(e.target.value)}
+        disabled={disabled}
+        aria-label={[field, name].filter(Boolean).join(', ') || undefined}
+        className="w-full min-w-0 self-stretch bg-transparent font-mono text-base text-ink-1 outline-none"
+        {...rest}
+      />
+    </label>
+  )
+}
+
+// One of a few: options as [key, label].
+export function Choice({ options, value, onChange, label, cell = 118 }) {
+  const field = useFieldName()
+  return (
+    <CategoryRail
+      label={label ?? field} marks={false} small cell={cell}
+      options={options.map(([key, text]) => ({ key, label: text }))}
+      value={value} onChange={onChange}
     />
   )
 }
+
+export function Toggle({ label, value, onChange, helper }) {
+  return (
+    <label className="block cursor-pointer">
+      <span className="flex min-h-[44px] items-center justify-between gap-4 text-sm font-medium text-ink-1">
+        {label}<Switch checked={value} onChange={onChange} aria-label={label} />
+      </span>
+      {helper && <span className="block text-sm leading-snug text-ink-2">{helper}</span>}
+    </label>
+  )
+}
+
 
 // One-line reason why an input was not accepted.
 export function FormNote({ children }) {
   if (!children) return null
   return (
-    <p role="status" className="text-[11px] leading-snug text-[color-mix(in_srgb,var(--rose)_55%,rgb(var(--ink-1-c)))]">
+    <p role="status" className="text-sm leading-snug text-[color-mix(in_srgb,var(--rose)_55%,rgb(var(--ink-1-c)))]">
       {children}
     </p>
   )
@@ -117,28 +135,76 @@ export function FormNote({ children }) {
 
 /* ── Chip — tag pill in a themed colour ──────────────────── */
 
-const CHIP_TONES = {
-  amber:   'bg-accent/10 text-accent border-accent/30',
-  cyan:    'bg-[color-mix(in_srgb,var(--cat-eng)_12%,transparent)] text-[color-mix(in_srgb,var(--cat-eng)_55%,rgb(var(--ink-1-c)))] border-[color-mix(in_srgb,var(--cat-eng)_30%,transparent)]',
-  rose:    'bg-[color-mix(in_srgb,var(--rose)_12%,transparent)] text-[color-mix(in_srgb,var(--rose)_55%,rgb(var(--ink-1-c)))] border-[color-mix(in_srgb,var(--rose)_30%,transparent)]',
-  fuchsia: 'bg-[color-mix(in_srgb,var(--fuchsia)_12%,transparent)] text-[color-mix(in_srgb,var(--fuchsia)_55%,rgb(var(--ink-1-c)))] border-[color-mix(in_srgb,var(--fuchsia)_30%,transparent)]',
-  emerald: 'bg-[color-mix(in_srgb,var(--cat-game)_12%,transparent)] text-[color-mix(in_srgb,var(--cat-game)_55%,rgb(var(--ink-1-c)))] border-[color-mix(in_srgb,var(--cat-game)_30%,transparent)]',
-  violet:  'bg-[color-mix(in_srgb,var(--cat-sim)_12%,transparent)] text-[color-mix(in_srgb,var(--cat-sim)_55%,rgb(var(--ink-1-c)))] border-[color-mix(in_srgb,var(--cat-sim)_30%,transparent)]',
-  gray:    'bg-ink-1/[0.04] text-ink-2 border-line',
-  neutral: 'bg-ink-1/[0.04] text-ink-2 border-line',
+/* ── Under the drawing ───────────────────────────────────── */
+
+const HUES = {
+  amber: 'var(--accent)', cyan: 'var(--cat-eng)', rose: 'var(--rose)', fuchsia: 'var(--fuchsia)',
+  emerald: 'var(--cat-game)', violet: 'var(--cat-sim)', gray: 'rgb(var(--ink-3-c))',
 }
 
-// `max-w-full` + `break-words` fallback: if a single chip ever grows
-// past its container (e.g. a narrow sidebar at 1024px), the label
-// wraps internally instead of clipping under the panel edge.
-export function Chip({ tone = 'gray', children }) {
-  const t = CHIP_TONES[tone] || CHIP_TONES.gray
+// What a colour in the drawing means.
+export function Legend({ children }) {
+  return <div className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2">{children}</div>
+}
+export function Chip({ tone = 'amber', children }) {
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border max-w-full break-words ${t}`}>
+    <span className="inline-flex items-center gap-2 text-sm text-ink-1">
+      <i aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: HUES[tone] ?? HUES.amber }} />
       {children}
     </span>
   )
 }
+
+// What the current step does, in words.
+export function Now({ children, err = false }) {
+  return <p className={`mx-auto mt-5 min-h-[3.2em] max-w-[60ch] text-center text-body font-medium sm:min-h-[1.6em] ${err ? TONE.rose : 'text-ink-1'}`}>{children}</p>
+}
+
+// Heading of one of two algorithms that run side by side.
+export function Lane({ name, step, of }) {
+  return (
+    <p className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+      <b className="text-h3 font-semibold">{name}</b>
+      <span className="text-sm text-ink-2">step {step + 1} of {of}</span>
+    </p>
+  )
+}
+
+// A row of names that fills up, such as the visiting order. `slots` keeps the
+// room for all of them from the start, so nothing below moves.
+export function Row({ label, items = [], slots = 0, tone = 'amber' }) {
+  const hue = HUES[tone] ?? HUES.amber
+  return (
+    <div className="mt-4 min-w-0">
+      <p className="mb-1.5 text-sm text-ink-2">{label}</p>
+      <ul className="flex min-h-[32px] flex-wrap gap-1">
+        {Array.from({ length: Math.max(slots, items.length) }, (_, i) => (
+          <li
+            key={i}
+            className="grid h-8 min-w-[30px] place-items-center rounded-lg px-1.5 font-mono text-sm text-ink-1 transition-colors duration-200"
+            style={{ background: i < items.length ? `color-mix(in srgb, ${hue} 24%, transparent)` : 'rgb(var(--ink-1-c) / 0.05)' }}
+          >
+            {items[i]}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// Numbers worth reading: <Facts><Fact label="Sets">5</Fact></Facts>
+export function Facts({ children }) {
+  return <dl className="mt-5 flex flex-wrap justify-center gap-x-10 gap-y-3 text-center">{children}</dl>
+}
+export function Fact({ label, tone, children }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-sm text-ink-2">{label}</dt>
+      <dd className={`mt-0.5 break-words font-mono text-xl font-medium ${TONE[tone] ?? 'text-ink-1'}`}>{children}</dd>
+    </div>
+  )
+}
+
 
 /* ── OperationLog — scrolling frame message history ──────── */
 
@@ -149,24 +215,29 @@ export function OperationLog({ frames = [], activeFrame = 0 }) {
   const listRef = useRef(null)
   const rowRefs = useRef({})
 
+  // Moves the list only: scrollIntoView would pull the whole page back here.
   useEffect(() => {
+    const list = listRef.current
     const row = rowRefs.current[activeFrame]
-    if (!row || !listRef.current) return
-    const listRect = listRef.current.getBoundingClientRect()
-    const rowRect = row.getBoundingClientRect()
-    if (rowRect.top < listRect.top || rowRect.bottom > listRect.bottom) {
-      row.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (!row || !list) return
+    const top = row.offsetTop - list.offsetTop
+    if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTo({ top: top - list.clientHeight / 2, behavior: 'smooth' })
     }
   }, [activeFrame])
 
-  if (!frames.length) return null
+  // One line says no more than the text under the drawing already does.
+  if (frames.length < 2) return null
 
   return (
     <div
       ref={listRef}
-      className="rounded-lg border border-line bg-surface-2/70 overflow-y-auto text-[11px] font-mono"
-      style={{ maxHeight: 160 }}
-      aria-label="Operation log"
+      className="topic-log mx-auto mt-5 max-w-[640px] overflow-y-auto rounded-2xl bg-bg/70 py-2 text-sm"
+      style={{ maxHeight: 190 }}
+      data-lenis-prevent
+      tabIndex={0}
+      role="log"
+      aria-label="What happened, step by step"
     >
       {frames.map((f, i) => {
         const active = i === activeFrame
@@ -175,20 +246,12 @@ export function OperationLog({ frames = [], activeFrame = 0 }) {
           <div
             key={i}
             ref={(el) => { rowRefs.current[i] = el }}
-            className={`flex items-baseline gap-2 px-3 py-1 border-l-2 transition-colors duration-150 ${
-              active
-                ? 'bg-accent/10 border-accent text-ink-1'
-                : err
-                  ? 'border-[color-mix(in_srgb,var(--rose)_40%,transparent)] text-[var(--rose)]'
-                  : 'border-transparent text-ink-2'
+            className={`flex items-baseline gap-3 px-4 py-1.5 transition-colors duration-150 ${
+              active ? 'bg-accent/10 font-medium text-ink-1' : err ? 'text-[color-mix(in_srgb,var(--rose)_70%,rgb(var(--ink-1-c)))]' : i < activeFrame ? 'text-ink-2' : 'text-ink-3'
             }`}
           >
-            <span className={`shrink-0 w-6 text-right ${active ? 'text-accent' : 'text-ink-3'}`}>
-              {i}
-            </span>
-            <span className="flex-1 whitespace-pre-wrap break-words">
-              {f?.msg ?? ''}
-            </span>
+            <span className={`w-5 shrink-0 text-right ${active ? 'text-accent' : 'text-ink-3'}`}>{i + 1}</span>
+            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{f?.msg ?? ''}</span>
           </div>
         )
       })}

@@ -3,16 +3,17 @@ import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 
 import { Form, Input, ConfigProvider, theme as antdTheme } from "antd";
 import { motion, useReducedMotion } from "framer-motion";
 import qrcode from "qrcode-generator";
+import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
 
 import { notice } from "../lib/notice";
 import { Button } from "../components/ui";
 import Reveal from "../components/redesign/motion/Reveal";
-import MagneticButton from "../components/redesign/ui/MagneticButton";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import HyperspaceHero from "../components/effects/hyperspace/HyperspaceHero";
 import { useSiteTheme, cssVar } from "../components/redesign/theme";
 import { getTier } from "../lib/perfTier";
-import { Arrive, still } from "../components/redesign/motion";
+import { Arrive, Fill, still } from "../components/redesign/motion";
+import "../styles/bench.css";
 
 // ─── Support / Buy me a coffee ────────────────────────────────────
 // Ko-fi only. UPI was removed at the user's request — the tip jar is
@@ -66,8 +67,8 @@ function SupportQR({ payload, size = 200, fg = '#0a0a0e', bg = '#ffffff' }) {
   }, [payload, size, fg, bg]);
   return (
     <div
-      className='overflow-hidden rounded-xl border border-line shadow-elevated'
-      style={{ width: size + 2, height: size + 2 }}
+      className='shrink-0 overflow-hidden rounded-2xl'
+      style={{ width: size, height: size }}
     >
       <canvas ref={canvasRef} className='block' />
     </div>
@@ -79,12 +80,9 @@ const { useForm } = Form;
 // Solid, so the tunnel never runs behind anything you read or fill in.
 const CARD = 'glass-surface rounded-card !bg-surface-1 ![backdrop-filter:none] ![-webkit-backdrop-filter:none]';
 
-// Direct channels — labeled rows so the actual handles + email are
-// visible at a glance, not buried behind icons.
-const CHANNEL_ROW =
-  'min-h-[56px] flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 transition-colors hover:border-line hover:bg-ink-1/[0.04] group/row';
+// Every channel with its handle written out, large enough to read and press.
 const CHANNEL_ICON =
-  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2 text-ink-2 transition-colors group-hover/row:border-line-strong group-hover/row:text-accent';
+  'grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink-1/[0.07] text-ink-1 transition-[color,transform] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:text-accent motion-reduce:transform-none [&_svg]:h-5 [&_svg]:w-5';
 
 const CHANNELS = [
   {
@@ -132,7 +130,7 @@ const CHANNELS = [
     ),
   },
   {
-    label: 'Work · Private',
+    label: 'GitHub, for work',
     value: '@Sid-passion',
     href: 'https://github.com/Sid-passion',
     external: true,
@@ -151,7 +149,7 @@ const EMAIL_ICON = (
 );
 
 // The quickest ways to reach me, on the first screen. Every channel, with its
-// handle, is in the Direct channels card.
+// handle, is written out further down.
 const QUICK_LINKS = [
   { label: 'Email', href: `mailto:${EMAIL}`, icon: EMAIL_ICON },
   ...['WhatsApp', 'Phone', 'LinkedIn', 'GitHub'].map((label) => CHANNELS.find((c) => c.label === label)),
@@ -200,7 +198,7 @@ const FoxScene = lazy(async () => {
 
 // Plinth = two stacked ellipse tiers + an accent light pool, so the model
 // reads as staged, not floating. Hidden below lg, where he is not loaded at all.
-function FoxStage({ currentAnimation, accentLight }) {
+function FoxStage({ currentAnimation, accentLight, children }) {
   const box = useRef(null);
   const reduce = useReducedMotion();
   const [ready, setReady] = useState(false);
@@ -222,7 +220,8 @@ function FoxStage({ currentAnimation, accentLight }) {
 
   return (
     <div className='hidden lg:block'>
-      <div ref={box} className='relative h-[420px]'>
+      <div ref={box} className='relative h-[460px]'>
+        {children}
         {/* base tier */}
         <div
           aria-hidden
@@ -246,10 +245,27 @@ function FoxStage({ currentAnimation, accentLight }) {
           </Suspense>
         )}
       </div>
-      <p className='mt-2 text-center text-caption text-ink-3'>
-        He walks when you type. <span className='serif-accent'>Try it.</span>
-      </p>
     </div>
+  );
+}
+
+// What the fox says: he asks for whatever is still missing and answers what you
+// type. Only decoration, the form has its own labels and messages.
+const isEmail = (s) => /^\S+@\S+\.\S+$/.test(s);
+function foxLine({ name = '', email = '', message = '' }, field, state) {
+  if (state) return { sending: 'Running with it.', sent: 'Delivered. Thank you.', failed: 'I dropped it. Try again?' }[state];
+  const first = name.trim().split(/\s+/)[0].slice(0, 16);
+  if (field === 'name' || !first) return first.length > 1 ? `Hello, ${first}.` : 'Hi. What is your name?';
+  if (field === 'email' || !isEmail(email.trim())) return isEmail(email.trim()) ? 'Got it. I can find you there.' : `Where do I write back, ${first}?`;
+  if (message.trim().length < 10) return 'And what is on your mind?';
+  return field === 'message' ? 'I am listening.' : 'Ready when you are.';
+}
+function FoxSays({ form, field, state }) {
+  const line = foxLine(Form.useWatch([], form) ?? {}, field, state);
+  return (
+    <p aria-hidden key={line} className='mo-pop absolute left-1/2 top-9 z-10 w-max max-w-[300px] -translate-x-1/2 rounded-3xl bg-surface-2 px-6 py-3.5 text-center text-lg font-medium shadow-elevated after:absolute after:-bottom-1.5 after:left-1/2 after:h-4 after:w-4 after:rotate-45 after:rounded-[3px] after:bg-surface-2'>
+      {line}
+    </p>
   );
 }
 
@@ -279,7 +295,7 @@ function postLetter(card) {
 function SuccessCard({ onReset }) {
   const reduce = useReducedMotion();
   return (
-    <Reveal y={16} className='glass-surface rounded-card p-6 text-center sm:p-10'>
+    <Reveal y={16} className={`${CARD} grid min-h-[460px] place-items-center p-6 text-center sm:p-10`}>
       <div className='flex flex-col items-center' role='status'>
         <div className='relative mb-5'>
           {!reduce && (
@@ -309,18 +325,16 @@ function SuccessCard({ onReset }) {
             </svg>
           </div>
         </div>
-        <h2 className='text-h2 font-extrabold tracking-tight'>
+        <h2 className='text-h2 font-semibold'>
           Message <span className='serif-accent text-grad'>sent.</span>
         </h2>
-        <p className='mt-3 max-w-md leading-relaxed text-ink-2'>
-          Thanks for reaching out — I'll get back to you within 24 hours.
-          In the meantime, feel free to connect on any of the channels alongside.
+        <p className='mt-3 max-w-md text-body text-ink-2'>
+          Thank you. I will answer within 24 hours.
         </p>
         <Button
           variant='secondary'
           onClick={onReset}
-          className='!mt-8 !min-h-[48px] !rounded-full !px-6 !text-[15px]'
-          style={{ color: 'var(--text-1)', borderColor: 'var(--line-strong)' }}
+          className='!mt-8 !min-h-[48px] !px-6'
         >
           Send another message
         </Button>
@@ -331,22 +345,27 @@ function SuccessCard({ onReset }) {
 
 // Watches the fields by itself, so a keystroke re-renders this button and not
 // the whole page with the tunnel and the fox running on it.
+// It says what is missing and fills up with every answer, then turns solid.
 function SendButton({ form, loading, onFocus, onBlur }) {
-  const values = Form.useWatch([], form);
-  const empty = !values?.name?.trim() || !values?.email?.trim() || !values?.message?.trim();
+  const { name, email, message } = Form.useWatch([], form) ?? {};
+  const missing = [[name, 'Your name first'], [email, 'Your email next'], [message, 'Now the message']].filter(([v]) => !v?.trim());
+  const empty = missing.length > 0;
   return (
-    <Button
-      variant='primary'
-      htmlType='submit'
-      loading={loading}
-      disabled={empty}
-      block
-      onFocus={onFocus}
-      onBlur={onBlur}
-      className='!min-h-[52px] !rounded-full !text-[16px] !font-semibold'
-    >
-      {loading ? 'Sending…' : 'Send message'}
-    </Button>
+    <div className={`relative overflow-hidden rounded-xl ${empty ? 'bg-ink-1/[0.08]' : ''}`}>
+      {empty && <div aria-hidden className='absolute inset-0'><Fill pct={((3 - missing.length) / 3) * 100} className='h-full bg-accent/30' /></div>}
+      <Button
+        variant='primary'
+        htmlType='submit'
+        loading={loading}
+        disabled={empty}
+        block
+        onFocus={onFocus}
+        onBlur={onBlur}
+        className={`relative !min-h-[56px] !rounded-xl !text-lg !font-semibold ${empty ? '!border-0 !bg-transparent !bg-none !text-ink-1 !opacity-100 !shadow-none' : ''}`}
+      >
+        {loading ? 'Sending' : empty ? missing[0][1] : 'Send message'}
+      </Button>
+    </div>
   );
 }
 
@@ -356,6 +375,7 @@ const Contact = () => {
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [currentAnimation, setCurrentAnimation] = useState("idle");
+  const [field, setField] = useState(null); // the one being filled in
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [foxFits] = useState(hasWebGL);
   const writing = currentAnimation === "walk"; // the fox walks, the tunnel eases off
@@ -363,8 +383,8 @@ const Contact = () => {
   const reduce = useReducedMotion();
   const formCard = useRef(null);
 
-  const handleFocus = () => setCurrentAnimation("walk");
-  const handleBlur  = () => setCurrentAnimation("idle");
+  const handleFocus = (e) => { setCurrentAnimation("walk"); setField(e.target.id); };
+  const handleBlur  = () => { setCurrentAnimation("idle"); setField(null); };
 
   // antd theme resolved from the live design tokens so inputs flip with
   // html[data-theme] instead of being locked to one palette.
@@ -374,6 +394,7 @@ const Contact = () => {
       algorithm: mode === 'light' ? antdTheme.defaultAlgorithm : antdTheme.darkAlgorithm,
       token: {
         colorPrimary: accent,
+        colorError: mode === 'light' ? '#c2263a' : '#ff7a88', // readable as text on the card
         colorBgContainer: `rgb(${chan('--surface-1-c')})`,
         colorBorder: `rgba(${chan('--line-c')}, ${mode === 'light' ? 0.22 : 0.18})`, // visible at rest
         colorText: `rgb(${chan('--ink-1-c')})`,
@@ -424,7 +445,7 @@ const Contact = () => {
       form.resetFields();
     } catch (err) {
       console.error(err);
-      setErrorMsg("Message failed to send. Please email directly or try again.");
+      setErrorMsg("The message did not go through. Try again, or");
       setCurrentAnimation("idle");
     } finally {
       setLoading(false);
@@ -447,15 +468,14 @@ const Contact = () => {
 
   return (
     <ConfigProvider theme={antConfig}>
-      <section className='relative min-h-screen overflow-x-clip bg-bg text-ink-1'>
+      <section className='bench relative min-h-screen overflow-x-clip bg-bg text-ink-1'>
         <AmbientBackdrop />
         <HyperspaceHero slow={writing}>
-          <h1 className='text-[clamp(2.5rem,4.4vw,4rem)] font-extrabold leading-[1.05] tracking-tight'>
+          <h1 className='text-[clamp(2.5rem,4.4vw,4rem)] font-semibold leading-[1.05] tracking-tight'>
             Get in <span className='serif-accent text-grad pr-[0.06em]'>touch</span>
           </h1>
-          <p className='mx-auto mt-4 leading-relaxed text-ink-2'>
-            Let's build something great together. Drop a note and I'll get back within 24 hours
-            — or reach me directly on any of the channels below.
+          <p className='mx-auto mt-4 text-body text-ink-2'>
+            Write me a note and I will answer within 24 hours.
           </p>
           <ul className='mt-6 flex flex-wrap justify-center gap-2.5'>
             {QUICK_LINKS.map((l) => (
@@ -471,8 +491,8 @@ const Contact = () => {
 
         <div className='relative mx-auto max-w-container px-4 pb-24 sm:px-6'>
 
-          {/* Two-column layout: form + tip jar left, fox + channels right */}
-          <div className='grid grid-cols-1 items-start gap-10 lg:grid-cols-5 lg:gap-14'>
+          {/* The form, and the fox who talks you through it. */}
+          <div className='grid grid-cols-1 items-center gap-10 lg:grid-cols-5 lg:gap-14'>
             {/* ── Form column ───────────────────────────────────────── */}
             <div className='lg:col-span-3'>
               {submitted ? (
@@ -487,8 +507,9 @@ const Contact = () => {
                     autoComplete='off'
                     onFieldsChange={() => { if (errorMsg) setErrorMsg(""); }}
                   >
+                    <div className='grid gap-x-4 sm:grid-cols-2'>
                     <Form.Item
-                      label={<span className='eyebrow'>Name</span>}
+                      label='Name'
                       name='name'
                       rules={[
                         { required: true, message: 'Please tell me your name' },
@@ -497,7 +518,7 @@ const Contact = () => {
                     >
                       <Input
                         size='large'
-                        className='min-h-[48px] text-[16px]'
+                        className='min-h-[52px] text-[16px]'
                         placeholder='Your name'
                         onFocus={handleFocus}
                         onBlur={handleBlur}
@@ -505,7 +526,7 @@ const Contact = () => {
                     </Form.Item>
 
                     <Form.Item
-                      label={<span className='eyebrow'>Email</span>}
+                      label='Email'
                       name='email'
                       rules={[
                         { required: true, message: 'I need an email to reply to' },
@@ -514,15 +535,17 @@ const Contact = () => {
                     >
                       <Input
                         size='large'
-                        className='min-h-[48px] text-[16px]'
+                        className='min-h-[52px] text-[16px]'
                         placeholder='your@email.com'
                         onFocus={handleFocus}
                         onBlur={handleBlur}
                       />
                     </Form.Item>
 
+                    </div>
+
                     <Form.Item
-                      label={<span className='eyebrow'>Message</span>}
+                      label='Message'
                       name='message'
                       className='!mb-9' // room for the counter above the button
                       rules={[
@@ -531,9 +554,9 @@ const Contact = () => {
                       ]}
                     >
                       <Input.TextArea
-                        rows={5}
+                        rows={6}
                         className='text-[16px]'
-                        placeholder='What are you working on? What would you like to build together?'
+                        placeholder='What are you working on?'
                         onFocus={handleFocus}
                         onBlur={handleBlur}
                         showCount
@@ -560,8 +583,8 @@ const Contact = () => {
                         <span>
                           {errorMsg}{' '}
                           <a href={`mailto:${EMAIL}`} className='font-semibold text-accent underline underline-offset-2'>
-                            Email me directly
-                          </a>
+                            email me directly
+                          </a>.
                         </span>
                       </motion.div>
                     )}
@@ -572,79 +595,47 @@ const Contact = () => {
                   </Form>
                 </div>
               )}
-
-              {/* Support / Buy me a coffee — Ko-fi tip jar. Lives under the
-                  form so on desktop it sits beside the Direct channels card
-                  instead of stacking below it in the right rail. */}
-              <div className='mt-6'>
-                <SupportPanel />
-              </div>
             </div>
 
-            {/* ── Right rail: staged fox, direct channels ───────────── */}
-            <div className='flex flex-col gap-6 lg:col-span-2'>
+            <div className='lg:col-span-2'>
               {foxFits && (
                 <IfItLoads>
-                  <FoxStage currentAnimation={currentAnimation} accentLight={accentLight} />
+                  <FoxStage currentAnimation={currentAnimation} accentLight={accentLight}>
+                    <FoxSays form={form} field={field} state={loading ? 'sending' : submitted ? 'sent' : errorMsg ? 'failed' : null} />
+                  </FoxStage>
                 </IfItLoads>
               )}
-
-              {/* Direct channels */}
-              <div className={`${CARD} p-5 sm:p-6`}>
-                <p className='eyebrow mb-4'>Direct channels</p>
-                <Arrive how='right'>
-                <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1'>
-                  {/* Email — row + dedicated copy button */}
-                  <div className={`${CHANNEL_ROW} sm:col-span-2 lg:col-span-1`}>
-                    <span className={CHANNEL_ICON}>
-                      {EMAIL_ICON}
-                    </span>
-                    <a href={`mailto:${EMAIL}`} className='flex min-h-[44px] min-w-0 flex-1 flex-col justify-center'>
-                      <span className='text-[10px] uppercase tracking-wider text-ink-3'>Email</span>
-                      <span className='text-sm leading-snug text-ink-2 [overflow-wrap:anywhere] transition-colors group-hover/row:text-ink-1'>
-                        {EMAIL.split('@')[0]}@<wbr />{EMAIL.split('@')[1]}
-                      </span>
-                    </a>
-                    <Button
-                      variant='subtle'
-                      shape='circle'
-                      onClick={copyEmail}
-                      aria-label={copiedEmail ? 'Email copied' : 'Copy email address'}
-                      className='!flex !min-h-[44px] !w-11 !shrink-0 !items-center !justify-center !rounded-full !border !border-line hover:!border-line-strong'
-                      icon={copiedEmail ? (
-                        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round' className='mo-pop text-accent-emerald'>
-                          <polyline points='20 6 9 17 4 12' />
-                        </svg>
-                      ) : (
-                        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                          <rect x='9' y='9' width='13' height='13' rx='2' />
-                          <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-                        </svg>
-                      )}
-                    />
-                  </div>
-
-                  {CHANNELS.map((c) => (
-                    <a
-                      key={c.label}
-                      href={c.href}
-                      {...(c.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-                      className={CHANNEL_ROW}
-                    >
-                      <span className={CHANNEL_ICON}>{c.icon}</span>
-                      <span className='flex min-w-0 flex-col'>
-                        <span className='text-[10px] uppercase tracking-wider text-ink-3'>{c.label}</span>
-                        <span className='text-sm leading-snug text-ink-2 [overflow-wrap:anywhere] transition-colors group-hover/row:text-ink-1'>
-                          {c.value}
-                        </span>
-                      </span>
-                    </a>
-                  ))}
-                </div>
-                </Arrive>
-              </div>
             </div>
           </div>
+
+          <div className='mt-24'>
+            <h2 className='text-h2 font-semibold'>Or reach me <span className='serif-accent text-grad'>directly</span></h2>
+            <div className='mt-8 flex flex-wrap items-center gap-x-6 gap-y-4'>
+              <a href={`mailto:${EMAIL}`} className='min-w-0 py-2 font-serif text-[clamp(1.75rem,4.6vw,4rem)] italic leading-tight underline decoration-accent/50 decoration-1 underline-offset-[0.18em] transition-colors hover:text-accent [overflow-wrap:anywhere]'>
+                {EMAIL.split('@')[0]}<wbr />@{EMAIL.split('@')[1]}
+              </a>
+              <Button onClick={copyEmail} className='!min-h-[48px] !px-5' icon={copiedEmail ? <CheckOutlined className='mo-pop text-accent-emerald' /> : <CopyOutlined />}>
+                {copiedEmail ? 'Email copied' : 'Copy email'}
+              </Button>
+            </div>
+            <Arrive how='right'>
+              <ul className='mt-8 grid gap-x-10 border-t border-line sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 xl:gap-x-6'>
+                {CHANNELS.map((c) => (
+                  <li key={c.label} className='border-b border-line'>
+                    <a href={c.href} {...(c.external ? { target: '_blank', rel: 'noreferrer' } : {})} className='group flex min-h-[88px] items-center gap-4 py-4 xl:flex-col xl:items-start xl:py-6'>
+                      <span aria-hidden className={CHANNEL_ICON}>{c.icon}</span>
+                      <span className='min-w-0'>
+                        <span className='block text-[15px] text-ink-2'>{c.label}</span>
+                        <span className='block text-lg font-semibold leading-snug [overflow-wrap:anywhere] transition-colors group-hover:text-accent'>{c.value}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Arrive>
+          </div>
+
+          <SupportPanel />
         </div>
       </section>
     </ConfigProvider>
@@ -652,8 +643,7 @@ const Contact = () => {
 };
 
 // ─── Support / Buy me a coffee ───────────────────────────────────
-// Single Ko-fi tip jar. QR + copy link + open button, glass chrome,
-// stacked vertically so it slots into the right rail.
+// Ko-fi only: the code to scan, a button that opens it and one that copies it.
 function SupportPanel() {
   const copyShare = async () => {
     try {
@@ -663,40 +653,20 @@ function SupportPanel() {
   };
 
   return (
-    <Reveal y={20} delay={0.12} className='glass-surface rounded-card p-5 sm:p-6'>
-      <p className='eyebrow'>Support</p>
-      <h2 className='mt-3 text-h3 font-extrabold tracking-tight'>
-        Buy me a <span className='serif-accent text-grad'>coffee</span>
-      </h2>
-      <p className='mt-2 leading-relaxed text-ink-2'>
-        One-off tips or monthly membership — either helps keep the experiments running.
-      </p>
-
-      <div className='mt-5 flex justify-center'>
-        <SupportQR payload={KOFI_URL} size={180} />
+    <Reveal y={20} className='mt-20 flex flex-col gap-8 rounded-3xl bg-surface-1 p-6 sm:flex-row sm:items-center sm:gap-10 sm:p-9'>
+      <SupportQR payload={KOFI_URL} size={168} />
+      <div className='min-w-0'>
+        <h2 className='text-h2 font-semibold'>
+          Buy me a <span className='serif-accent text-grad'>coffee</span>
+        </h2>
+        <p className='mt-3 max-w-[52ch] text-body text-ink-2'>
+          Once or every month, it keeps the experiments running. Scan the code or open Ko-fi.
+        </p>
+        <div className='mt-6 flex flex-wrap gap-3'>
+          <Button href={KOFI_URL} target='_blank' rel='noreferrer' className='!min-h-[48px] !px-6'>Open Ko-fi</Button>
+          <Button variant='ghost' onClick={copyShare} className='!min-h-[48px]'>Copy link</Button>
+        </div>
       </div>
-
-      <div className='mt-5 break-all rounded-xl border border-line bg-surface-2 px-4 py-3 text-center font-mono text-[12px] text-ink-2'>
-        {KOFI_URL}
-      </div>
-
-      <div className='mt-4 flex flex-wrap items-center justify-center gap-3'>
-        <MagneticButton as='a' href={KOFI_URL} target='_blank' rel='noreferrer' className='min-h-[44px]'>
-          Open Ko-fi
-        </MagneticButton>
-        <Button
-          variant='secondary'
-          onClick={copyShare}
-          className='!min-h-[44px] !rounded-full !px-5 !text-[15px]'
-          style={{ color: 'var(--text-1)', borderColor: 'var(--line-strong)' }}
-        >
-          Copy link
-        </Button>
-      </div>
-
-      <p className='mt-4 text-center text-caption leading-snug text-ink-3'>
-        Every scan is optional — thank you for reading this far.
-      </p>
     </Reveal>
   );
 }

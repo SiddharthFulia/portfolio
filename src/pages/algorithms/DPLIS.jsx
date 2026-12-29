@@ -10,9 +10,10 @@
 //   Length of LIS = number of piles at end.
 
 import { useEffect, useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, linkEngines, Field, Facts, Fact, Legend, Chip, Lane, MultiLangCode,
+  ComplexityTable, RealWorldCard, IntInput, SeedInput,
 } from '../../components/algorithms'
 import { CODE as LIS_CODE, LIS_DP_SAMPLES, LIS_PATIENCE_SAMPLES } from './code/DPLIS'
 
@@ -110,65 +111,55 @@ const PATIENCE_LINE = { 'new-pile': 5, replace: 7, done: 8 }
 
 // ─── Rendering ─────────────────────────────────
 function DPPanel({ a, frame }) {
-  const cellW = 34
   return (
-    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-3'>
-      <div className='flex gap-1 mb-2'>
+    <div>
+      <div className='grid grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1.5'>
         {a.map((v, i) => {
           const isI = frame?.i === i
           const isJ = frame?.j === i
           const isPath = frame?.path?.includes(i)
           const cls =
-            isPath ? 'bg-amber-400/30 border-amber-300 text-ink-1' :
-            isI ? 'bg-rose-400/30 border-rose-300 text-ink-1' :
-            isJ ? 'bg-cyan-400/30 border-cyan-300 text-ink-1' :
-            'bg-ink-1/[0.05] border-ink-1/15 text-ink-1/85'
+            isPath ? 'cell-hot' :
+            isI ? 'cell-bad' :
+            isJ ? 'cell-cool' : ''
           return (
-            <div key={i} className={`rounded border font-mono text-xs flex items-center justify-center ${cls}`} style={{ width: cellW, height: cellW }}>
-              {v}
+            <div key={i}>
+              <div className={`cell h-11 text-base ${cls}`}>{v}</div>
+              <p className='mt-1 text-center font-mono text-sm text-ink-2'>{frame?.dp?.[i] ?? '–'}</p>
             </div>
           )
         })}
       </div>
-      <div className='flex gap-1'>
-        {(frame?.dp || []).map((v, i) => (
-          <div key={i} className={`rounded border font-mono text-[10px] flex items-center justify-center bg-ink-1/[0.04] border-line text-ink-1`} style={{ width: cellW, height: 22 }}>
-            {v}
-          </div>
-        ))}
-      </div>
-      <div className='text-[10px] text-ink-1/60 mt-1 font-mono'>dp[i]</div>
+      <p className='mt-1 text-sm text-ink-2'>Below each number: the longest run that ends there.</p>
     </div>
   )
 }
 
 function PatiencePanel({ a, frame }) {
   return (
-    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-3'>
-      <div className='flex gap-1 mb-3'>
+    <div>
+      <div className='grid grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1.5'>
         {a.map((v, i) => {
           const isI = frame?.i === i
           const isPath = frame?.path?.includes(i)
           const cls =
-            isPath ? 'bg-amber-400/30 border-amber-300 text-ink-1' :
-            isI ? 'bg-rose-400/30 border-rose-300 text-ink-1' :
-            'bg-ink-1/[0.05] border-ink-1/15 text-ink-1/85'
+            isPath ? 'cell-hot' :
+            isI ? 'cell-bad' : ''
           return (
-            <div key={i} className={`rounded border font-mono text-xs w-8 h-8 flex items-center justify-center ${cls}`}>
+            <div key={i} className={`cell h-11 text-base ${cls}`}>
               {v}
             </div>
           )
         })}
       </div>
-      <div className='flex gap-2 items-end'>
+      <div className='mt-5 flex min-h-[230px] items-start gap-2'>
         {(frame?.piles || []).map((pile, k) => (
-          <div key={k} className='flex flex-col-reverse gap-1'>
+          <div key={k} className='mo-pop min-w-0 max-w-[56px] flex-1 [&>*+*]:-mt-4'>
             {pile.map((c, m) => (
-              <div key={m} className='rounded border font-mono text-xs w-8 h-8 flex items-center justify-center bg-fuchsia-400/15 border-fuchsia-300/40 text-ink-1'>
+              <div key={m} className='cell h-14 content-start pt-1.5 text-base shadow-[inset_0_0_0_1.5px_var(--cat-sim),0_-6px_12px_-8px_rgb(0_0_0/0.6)] !bg-[var(--mark)] !transition-none'>
                 {c}
               </div>
             ))}
-            <div className='text-[9px] text-ink-1/60 font-mono text-center'>{k}</div>
           </div>
         ))}
       </div>
@@ -183,8 +174,8 @@ export default function DPLIS() {
   const dp = useMemo(() => dpFrames(a), [a])
   const pat = useMemo(() => patienceFrames(a), [a])
 
-  const dpEng = useStepEngine({ frameCount: dp.length })
-  const patEng = useStepEngine({ frameCount: pat.length })
+  const dpEng = useStepEngine({ frames: dp })
+  const patEng = useStepEngine({ frames: pat })
 
   useEffect(() => { dpEng.reset(); patEng.reset() /* eslint-disable-next-line */ }, [a])
 
@@ -192,7 +183,37 @@ export default function DPLIS() {
   const patF = pat[patEng.i] || pat[0]
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+            <div>
+              <Lane name='Compare all, n²' step={dpEng.i} of={dp.length} />
+              <DPPanel a={a} frame={dpF} />
+              <Facts><Fact label='Longest so far' tone='emerald'>{Math.max(1, ...(dpF?.dp || [1]))}</Fact></Facts>
+            </div>
+            <div>
+              <Lane name='Piles of cards, n log n' step={patEng.i} of={pat.length} />
+              <PatiencePanel a={a} frame={patF} />
+              <Facts><Fact label='Piles, the same length' tone='emerald'>{patF?.piles?.length || 0}</Fact></Facts>
+            </div>
+          </div>
+          <Legend>
+            <Chip tone='rose'>number at hand</Chip>
+            <Chip tone='cyan'>compared with</Chip>
+            <Chip tone='amber'>the longest run</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...linkEngines(dpEng, patEng)} />
+          <Field label='Numbers'>
+            <IntInput min={4} max={16} value={n} onChange={setN} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Given a sequence, find the longest strictly increasing
           subsequence. For <TeX tex='[10, 9, 2, 5, 3, 7, 101, 18]' /> the
@@ -215,41 +236,6 @@ export default function DPLIS() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div>
-              <div className='text-xs text-ink-1/60 mb-1'>DP · O(n²) · step {dpEng.i + 1}/{dp.length}</div>
-              <DPPanel a={a} frame={dpF} />
-              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
-                length {Math.max(1, ...(dpF?.dp || [1]))}
-              </div>
-            </div>
-            <div>
-              <div className='text-xs text-ink-1/60 mb-1'>Patience · O(n log n) · step {patEng.i + 1}/{pat.length}</div>
-              <PatiencePanel a={a} frame={patF} />
-              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
-                piles {patF?.piles?.length || 0}
-              </div>
-            </div>
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Array size'>
-            <IntInput min={4} max={16} value={n} onChange={setN} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <StepControls {...linkEngines(dpEng, patEng)} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='rose'>current i</Chip>
-            <Chip tone='cyan'>compare j</Chip>
-            <Chip tone='amber'>reconstructed LIS</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='LIS — O(n²) DP' code={LIS_CODE.dp} samples={LIS_DP_SAMPLES} activeLines={{ pseudo: DP_LINE[dpF.kind] }} />
       <MultiLangCode title='LIS — Patience O(n log n)' code={LIS_CODE.patience} samples={LIS_PATIENCE_SAMPLES} activeLines={{ pseudo: PATIENCE_LINE[patF.kind] }} />
 
@@ -271,6 +257,7 @@ export default function DPLIS() {
           count equal the LIS length. Aldous and Diaconis tell the story in
           a well-known 1999 survey.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

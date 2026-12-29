@@ -722,14 +722,15 @@ button:focus-visible:not(:disabled) {
 /* Slider handle — grows subtly when hovered / dragged so users see
    the interactive affordance. antd's default is a static circle. */
 .ant-slider-handle {
-  transition: transform 120ms ease-out, box-shadow 180ms ease-out !important;
+  transition: scale 120ms ease-out, box-shadow 180ms ease-out !important;
 }
+/* scale, not transform: antd centres the knob on its value with a transform. */
 .ant-slider-handle:hover,
 .ant-slider-handle:focus {
-  transform: scale(1.15) !important;
+  scale: 1.15;
 }
 .ant-slider-handle.ant-slider-handle-dragging {
-  transform: scale(1.25) !important;
+  scale: 1.25;
 }
 
 /* Pills / chips — anything using rounded-full presses inward. Covers
@@ -823,7 +824,7 @@ button:focus-visible:not(:disabled) {
   .ant-slider-handle:hover,
   .ant-slider-handle:focus,
   .ant-slider-handle.ant-slider-handle-dragging {
-    transform: none !important;
+    scale: none;
   }
 }
 

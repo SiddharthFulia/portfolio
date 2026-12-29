@@ -15,9 +15,10 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { STACK_CORE_CODE, STACK_BRACKETS_CODE, STACK_CORE_SAMPLES, STACK_BRACKETS_SAMPLES } from './code/Stacks'
@@ -85,8 +86,8 @@ function StackViz({ frame, mode }) {
   if (!frame) return null
   const { stack, cursor, input = '' } = frame
   return (
-    <div className="w-full min-h-[280px] flex flex-col items-center justify-end py-4">
-      <div className="w-40 flex flex-col-reverse items-stretch relative border-x border-b border-ink-1/15 rounded-b-md bg-ink-1/[0.04]" style={{ minHeight: 220 }}>
+    <div className="w-full min-h-[340px] flex flex-col items-center justify-end py-4">
+      <div className="relative flex w-56 max-w-full flex-col-reverse items-stretch rounded-b-3xl border-x-2 border-b-2 border-ink-1/25 bg-ink-1/[0.03] p-1.5" style={{ minHeight: 296 }}>
         <AnimatePresence>
           {stack.map((v, i) => {
             const isTop = i === stack.length - 1
@@ -98,11 +99,11 @@ function StackViz({ frame, mode }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -30, scale: 0.85 }}
                 transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-                className="mx-1 my-0.5 py-1.5 text-center font-mono text-sm rounded-md border"
+                className="my-1 rounded-xl border-2 py-2.5 text-center font-mono text-xl"
                 style={{
-                  background: isTop ? '#78350f' : '#111827',
-                  borderColor: isTop ? '#fbbf24' : '#4b5563',
-                  color: isTop ? '#fef3c7' : '#e5e7eb',
+                  background: isTop ? 'var(--hot)' : 'var(--cell)',
+                  borderColor: isTop ? 'var(--accent)' : 'var(--cell-line)',
+                  color: isTop ? 'var(--cell-ink)' : 'var(--cell-ink)',
                 }}
               >
                 {v}
@@ -111,12 +112,11 @@ function StackViz({ frame, mode }) {
           })}
         </AnimatePresence>
         {stack.length === 0 && (
-          <div className="py-8 text-center text-xs text-ink-3">(empty)</div>
+          <div className="py-10 text-center text-base text-ink-2">Empty</div>
         )}
       </div>
-      <div className="mt-2 text-[10px] text-ink-3 uppercase tracking-widest">stack — LIFO</div>
       {mode === 'brackets' && (
-        <div className="mt-4 max-w-full break-all text-center font-mono text-sm text-ink-1">
+        <div className="mt-5 max-w-full break-all text-center font-mono text-2xl tracking-wider text-ink-1">
           {input.split('').map((c, i) => (
             <span
               key={i}
@@ -127,13 +127,7 @@ function StackViz({ frame, mode }) {
           ))}
         </div>
       )}
-      <div className="mt-2 flex gap-2 flex-wrap justify-center">
-        <Chip tone="amber">size: {stack.length}</Chip>
-        <Chip tone="fuchsia">top: {stack[stack.length - 1] ?? 'null'}</Chip>
-        {frame.match === 'ok' && <Chip tone="emerald">match</Chip>}
-        {frame.match === 'bad' && <Chip tone="rose">mismatch</Chip>}
-        {frame.ok === false && <Chip tone="rose">invalid</Chip>}
-      </div>
+      <Facts><Fact label="Height">{stack.length}</Fact><Fact label="On top">{stack[stack.length - 1] ?? '–'}</Fact></Facts>
     </div>
   )
 }
@@ -145,7 +139,7 @@ export default function Stacks() {
   const [mode, setMode] = useState('stack') // stack | brackets
   const [frames, setFrames] = useState([{ stack: [12, 34, 55], msg: 'ready' }])
 
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doBracket() })
   const current = frames[engine.i]
 
   const activeLine = current?.line ?? -1
@@ -176,7 +170,38 @@ export default function Stacks() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <StackViz frame={current} mode={mode} />
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Push" quiet>
+            <TextInput value={pushVal} onChange={setPushVal} name="value" maxLength={12} />
+            <Button onClick={doPush}>Push</Button>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={doPop}>Pop</Button>
+            <Button onClick={doPeek}>Peek</Button>
+          </div>
+
+          <Field label="Bracket matcher" quiet>
+            <TextInput value={brackets} onChange={setBrackets} placeholder="({[()]})" maxLength={60} />
+            <Button onClick={doBracket}>
+              Check
+            </Button>
+          </Field>
+
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>stack</b> is a LIFO (Last-In-First-Out) collection. Only two
           things happen: <code>push</code> puts something on top,{' '}
@@ -194,7 +219,7 @@ export default function Stacks() {
           <b>Bracket matching</b> is the canonical stack demo. Walk the string:
           push every opener, and when you see a closer, pop and check.
           If the pop doesn't match — invalid. If the stack is non-empty at the
-          end — unbalanced. Try mixing valid + broken input in the box below.
+          end — unbalanced.
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li><b>Invariant:</b> <code>top</code> always points at the last pushed
@@ -203,42 +228,6 @@ export default function Stacks() {
             fixed-size stacks also have "overflow" when push exceeds capacity.</li>
         </ul>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <StackViz frame={current} mode={mode} />
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="Push" helper="Adds a new top element in O(1).">
-            <TextInput value={pushVal} onChange={setPushVal} placeholder="value" maxLength={12} />
-            <Button variant="primary" size="small" onClick={doPush} className="mt-1.5 w-full">Push</Button>
-          </Field>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <Button variant="danger" size="small" onClick={doPop}>Pop</Button>
-            <Button variant="ghost" size="small" onClick={doPeek}>Peek</Button>
-          </div>
-
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="Bracket matcher" helper="() [] {} — must nest correctly.">
-            <TextInput value={brackets} onChange={setBrackets} placeholder="({[()]})" maxLength={60} />
-            <Button variant="accent" size="small" onClick={doBracket} className="mt-1.5 w-full">
-              Check Brackets
-            </Button>
-          </Field>
-
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Stack</Button>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title={mode === 'brackets' ? 'Implementation — bracket matcher' : 'Implementation — stack ops'}
@@ -263,6 +252,7 @@ export default function Stacks() {
           value stack. DFS = a stack instead of a queue. And every compiler
           uses a symbol-table stack to track lexical scopes.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

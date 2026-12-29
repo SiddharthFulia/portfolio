@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '../ui'
+import { Act, Deck, Facts, Label, Say } from './kit'
 
 const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
 
@@ -57,6 +59,8 @@ const TicTacToe = () => {
   const [thinking, setThinking] = useState(false)
   const [lastAI, setLastAI] = useState(null)
   const [log, setLog] = useState([])
+  const gone = useRef(false)
+  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
 
   const w = winner(board)
   const winLine = WINS.find(([a, b, c]) => board[a] && board[a] === board[b] && board[a] === board[c])
@@ -64,18 +68,19 @@ const TicTacToe = () => {
   const click = async i => {
     if (board[i] || w || thinking) return
     const nb = [...board]; nb[i] = 'X'
-    setBoard(nb); setLog(['You played → cell ' + (i + 1)])
+    setBoard(nb); setLog(l => [...l, `You took square ${i + 1}`])
 
     const w1 = winner(nb)
     if (w1) { setScores(s => ({ ...s, [w1]: (s[w1] || 0) + 1 })); return }
 
     setThinking(true)
     await new Promise(r => setTimeout(r, 500))
+    if (gone.current) return
     const move = bestMove([...nb])
     if (move !== -1) {
       nb[move] = 'O'; setLastAI(move)
       setBoard([...nb])
-      setLog(l => [...l, 'AI played → cell ' + (move + 1) + ' (score: optimal)'])
+      setLog(l => [...l, `The computer took square ${move + 1}`])
       const w2 = winner(nb)
       if (w2) setScores(s => ({ ...s, [w2]: (s[w2] || 0) + 1 }))
     }
@@ -84,88 +89,53 @@ const TicTacToe = () => {
 
   const reset = () => { setBoard(Array(9).fill(null)); setLastAI(null); setLog([]) }
 
+  const say = thinking ? 'The computer is thinking'
+    : w === 'draw' ? 'A draw. That is as good as it gets.'
+    : w === 'X' ? 'You won. That should not be possible.'
+    : w === 'O' ? 'The computer wins' : 'Your turn'
+
   return (
-    <div className='bg-surface-1 rounded-xl p-6 flex flex-col lg:flex-row gap-8'>
-
-      {/* Board */}
-      <div className='flex flex-col items-center gap-4 flex-shrink-0'>
-        <div className='text-sm h-6 text-center'>
-          {thinking && <span className='text-yellow-400 animate-pulse'>🤖 AI computing optimal move…</span>}
-          {!thinking && !w && <span className='text-ink-2'>Your turn — you are <span className='text-cyan-400 font-bold'>X</span></span>}
-          {w === 'draw' && <span className='text-ink-2 font-semibold'>Draw — try harder!</span>}
-          {w === 'X' && <span className='text-cyan-400 font-bold'>You won! (this shouldn't happen 😮)</span>}
-          {w === 'O' && <span className='text-rose-400 font-bold'>AI wins — as always 🤖</span>}
-        </div>
-
-        <div className='grid grid-cols-3 gap-2'>
-          {board.map((cell, i) => (
-            <button key={i} onClick={() => click(i)}
-              className={`w-20 h-20 rounded-xl text-4xl font-black select-none transition-[background-color,box-shadow,transform,color] duration-150
-                ${winLine?.includes(i) ? 'bg-emerald-900 ring-2 ring-emerald-400 scale-105' :
-                  i === lastAI ? 'bg-rose-950 ring-1 ring-rose-600' : 'bg-surface-2 hover:bg-gray-750'}
-                ${!cell && !w && !thinking ? 'hover:scale-105 cursor-pointer' : 'cursor-default'}
-                ${cell === 'X' ? 'text-cyan-400' : 'text-rose-400'}`}>
-              {cell || (thinking ? '' : '')}
-            </button>
-          ))}
-        </div>
-
-        {w && (
-          <button onClick={reset}
-            className='px-6 py-2 bg-cyan-500 text-black rounded-lg font-bold hover:bg-cyan-400 transition-[background-color]'>
-            Play Again
-          </button>
-        )}
-
-        <div className='flex gap-8 mt-1'>
-          <div className='text-center'><div className='text-cyan-400 text-3xl font-black'>{scores.X}</div><div className='text-ink-3 text-xs mt-1'>You (X)</div></div>
-          <div className='text-center'><div className='text-ink-2 text-3xl font-black'>{scores.draw || 0}</div><div className='text-ink-3 text-xs mt-1'>Draw</div></div>
-          <div className='text-center'><div className='text-rose-400 text-3xl font-black'>{scores.O || 0}</div><div className='text-ink-3 text-xs mt-1'>AI (O)</div></div>
-        </div>
-      </div>
-
-      {/* Explanation */}
-      <div className='flex-1 flex flex-col gap-4'>
-        <div className='bg-surface-2 rounded-xl p-5'>
-          <h3 className='text-cyan-400 font-bold text-base mb-2'>🧠 Minimax + Alpha-Beta Pruning</h3>
-          <p className='text-ink-2 text-sm leading-relaxed'>
-            The AI is <strong className='text-ink-1'>mathematically unbeatable</strong>. It explores every possible future game state using
-            the Minimax algorithm and picks the move with the highest guaranteed score.
-          </p>
-          <div className='mt-3 grid grid-cols-2 gap-2 text-xs'>
-            <div className='bg-surface-1 rounded-lg p-3'>
-              <div className='text-cyan-400 font-semibold mb-1'>MAX (AI turn)</div>
-              <div className='text-ink-2'>Picks move with highest score — AI plays best</div>
-            </div>
-            <div className='bg-surface-1 rounded-lg p-3'>
-              <div className='text-rose-400 font-semibold mb-1'>MIN (Your turn)</div>
-              <div className='text-ink-2'>Assumes you play perfectly — worst case for AI</div>
-            </div>
-            <div className='bg-surface-1 rounded-lg p-3'>
-              <div className='text-yellow-400 font-semibold mb-1'>α-β Pruning</div>
-              <div className='text-ink-2'>Skips branches that can't improve — ~60% faster</div>
-            </div>
-            <div className='bg-surface-1 rounded-lg p-3 font-mono text-xs'>
-              <div className='text-green-400'>O wins → +10</div>
-              <div className='text-rose-400'>X wins → −10</div>
-              <div className='text-ink-2'>Draw  →   0</div>
-            </div>
+    <Deck
+      side={
+        <>
+          <Facts items={[['You', scores.X], ['Draws', scores.draw || 0], ['Computer', scores.O || 0]]} />
+          <Act variant='primary' onClick={reset} disabled={thinking || !board.some(Boolean)}>{w ? 'Play again' : 'Start over'}</Act>
+          <div>
+            <Label>Why it never loses</Label>
+            <p className='text-[15px] leading-relaxed text-ink-2'>
+              Before each move the computer plays every possible rest of the game to its end and counts 10 for a win, 0 for a
+              draw and minus 10 for a loss, a little less the longer it takes. It expects you to play just as well, and picks
+              the move with the best result. Lines that cannot beat the best one so far are skipped, which is known as
+              alpha-beta pruning.
+            </p>
           </div>
-          <p className='text-ink-3 text-xs mt-3'>
-            9! = 362,880 possible games · α-β prunes ~60% · result is always optimal
-          </p>
-        </div>
-
-        {log.length > 0 && (
-          <div className='bg-surface-2 rounded-xl p-4'>
-            <div className='text-ink-3 text-xs font-semibold mb-2 uppercase tracking-widest'>Move log</div>
-            {log.map((l, i) => (
-              <div key={i} className='text-xs text-ink-2 font-mono'>{l}</div>
+          <div>
+            <Label>Moves</Label>
+            <ol className='min-h-[56px] space-y-1 text-[15px] text-ink-2'>
+              {log.length ? log.map((l, i) => <li key={i}>{l}</li>) : <li>No move yet</li>}
+            </ol>
+          </div>
+        </>
+      }
+    >
+      <div className='grid h-full place-items-center rounded-2xl bg-bg px-4 py-6 sm:py-8'>
+        <div className='w-full max-w-[440px]'>
+          <Say className='mb-5 text-center !text-2xl' tone={w === 'O' ? 'bad' : w === 'X' ? 'good' : thinking ? 'busy' : 'plain'}>{say}</Say>
+          <div className='lab-board grid grid-cols-3 gap-2 sm:gap-3'>
+            {board.map((cell, i) => (
+              <Button key={i} variant='bare' onClick={() => click(i)} aria-label={`Square ${i + 1}, ${cell ? (cell === 'X' ? 'yours' : 'the computer') : 'empty'}`}
+                className={`!grid aspect-square w-full !place-items-center rounded-2xl transition-[background-color,transform,filter] duration-200 ${winLine?.includes(i) ? 'bg-accent-rose/30' : i === lastAI ? 'bg-surface-2 ring-2 ring-line-strong' : 'bg-surface-2'} ${!cell && !w && !thinking ? 'hover:brightness-125 active:scale-95' : '!cursor-default'}`}>
+                {cell && (
+                  <svg viewBox='0 0 40 40' className='mo-pop h-1/2 w-1/2' fill='none' stroke={cell === 'X' ? 'rgb(var(--accent-c))' : '#22d3ee'} strokeWidth='5' strokeLinecap='round' aria-hidden>
+                    {cell === 'X' ? <path d='M7 7l26 26M33 7L7 33' /> : <circle cx='20' cy='20' r='14' />}
+                  </svg>
+                )}
+              </Button>
             ))}
           </div>
-        )}
+        </div>
       </div>
-    </div>
+    </Deck>
   )
 }
 

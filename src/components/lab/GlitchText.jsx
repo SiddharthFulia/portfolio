@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { Act, Choice, Deck, Dial, Screen, Words, fit } from './kit'
 
 const FONT_OPTIONS = [
   { name: 'Mono', value: "'Courier New', monospace" },
@@ -17,7 +18,7 @@ const THEMES = [
 const GlitchText = () => {
   const [text, setText] = useState('GLITCH')
   const [intensity, setIntensity] = useState(50)
-  const [fontSize, setFontSize] = useState(64)
+  const [fontSize, setFontSize] = useState(120)
   const [fontIdx, setFontIdx] = useState(0)
   const [themeIdx, setThemeIdx] = useState(0)
   const [glitching, setGlitching] = useState(true)
@@ -123,15 +124,8 @@ const GlitchText = () => {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const rect = canvas.parentElement.getBoundingClientRect()
-    canvas.width = rect.width
-    canvas.height = 220
-
-    const handleResize = () => {
-      const r = canvas.parentElement.getBoundingClientRect()
-      canvas.width = r.width
-      canvas.height = 220
-    }
+    const handleResize = () => fit(canvas)
+    handleResize()
     window.addEventListener('resize', handleResize)
     animRef.current = requestAnimationFrame(draw)
     return () => {
@@ -141,96 +135,22 @@ const GlitchText = () => {
   }, [draw])
 
   return (
-    <div className="space-y-4">
-      {/* Canvas */}
-      <div className="rounded-xl overflow-hidden border border-gray-700">
-        <canvas ref={canvasRef} className="w-full block" />
-      </div>
-
-      {/* Text input */}
-      <div>
-        <label className="text-xs text-ink-2 mb-1 block">Your Text</label>
-        <input
-          type="text"
-          value={text}
-          onChange={e => setText(e.target.value.toUpperCase())}
-          maxLength={20}
-          placeholder="TYPE SOMETHING..."
-          className="w-full bg-surface-1 text-ink-1 text-lg font-mono px-4 py-3 rounded-xl border border-gray-700 focus:border-pink-500 focus:outline-none focus:ring-1 focus:ring-pink-500/30 transition-colors"
-        />
-      </div>
-
-      {/* Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Glitch Intensity</span>
-            <span className="text-xs text-pink-400 font-mono">{intensity}%</span>
-          </div>
-          <input
-            type="range" min="0" max="100" value={intensity}
-            onChange={e => setIntensity(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-pink-500"
-          />
-        </div>
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Font Size</span>
-            <span className="text-xs text-pink-400 font-mono">{fontSize}px</span>
-          </div>
-          <input
-            type="range" min="24" max={120} value={fontSize}
-            onChange={e => setFontSize(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-pink-500"
-          />
-        </div>
-      </div>
-
-      {/* Font + theme selectors */}
-      <div className="flex flex-wrap gap-2">
-        {FONT_OPTIONS.map((f, i) => (
-          <button
-            key={f.name}
-            onClick={() => setFontIdx(i)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color] ${
-              fontIdx === i ? 'bg-pink-600 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
-            }`}
-          >
-            {f.name}
-          </button>
-        ))}
-        <div className="w-px bg-gray-700 mx-1" />
-        <button
-          onClick={() => setGlitching(g => !g)}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-            glitching ? 'bg-red-600 text-ink-1' : 'bg-surface-2 text-ink-2'
-          }`}
-        >
-          {glitching ? 'Glitch ON' : 'Glitch OFF'}
-        </button>
-      </div>
-
-      {/* Themes */}
-      <div className="flex flex-wrap gap-2">
-        {THEMES.map((th, i) => (
-          <button
-            key={th.name}
-            onClick={() => setThemeIdx(i)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-[background-color,color,border-color] ${
-              themeIdx === i
-                ? 'bg-gray-700 text-ink-1 border border-gray-500'
-                : 'bg-surface-2 text-ink-3 hover:text-ink-2 border border-transparent'
-            }`}
-          >
-            <div className="flex gap-0.5">
-              <div className="w-2 h-2 rounded-full" style={{ background: th.color }} />
-              <div className="w-2 h-2 rounded-full" style={{ background: th.glitch1 }} />
-            </div>
-            {th.name}
-          </button>
-        ))}
-      </div>
-    </div>
+    <Deck
+      side={
+        <>
+          <Words label="Your word" say={`${text.length}/20`} value={text} onChange={(v) => setText(v.toUpperCase())} maxLength={20} placeholder="Type something" />
+          <Choice label="Look" options={THEMES.map((th, i) => ({ key: i, label: th.name, swatch: `linear-gradient(120deg, ${th.color} 45%, ${th.glitch1} 55%)` }))} value={themeIdx} onChange={setThemeIdx} cell={124} />
+          <Choice label="Typeface" options={FONT_OPTIONS.map((f, i) => ({ key: i, label: f.name }))} value={fontIdx} onChange={setFontIdx} cell={124} />
+          <Dial label="Damage" say={`${intensity}%`} min={0} max={100} value={intensity} onChange={setIntensity} />
+          <Dial label="Size" say={`${fontSize} px`} min={24} max={200} value={fontSize} onChange={setFontSize} />
+          <Act variant={glitching ? 'secondary' : 'primary'} onClick={() => setGlitching((g) => !g)}>{glitching ? 'Hold still' : 'Glitch again'}</Act>
+        </>
+      }
+    >
+      <Screen>
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      </Screen>
+    </Deck>
   )
 }
 

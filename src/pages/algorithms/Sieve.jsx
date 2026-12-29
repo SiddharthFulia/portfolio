@@ -5,9 +5,10 @@
 // Composites fade; primes glow.
 
 import { useEffect, useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  RealWorldCard, lineMap, IntInput,
 } from '../../components/algorithms'
 
 // ─── Analytic helpers (twin primes, primorial, PNT check) ────
@@ -189,25 +190,25 @@ const activeLinesFor = lineMap(CODE, {
 })
 
 function Grid({ state, p, mark, n }) {
-  const cols = n <= 100 ? 10 : n <= 400 ? 20 : 25
+  const cols = n <= 100 ? 12 : n <= 400 ? 15 : 20
   return (
-    <div className='overflow-auto rounded-lg border border-line bg-surface-2/60 p-2'>
+    <div>
       <div
         className='grid gap-1'
         // up to `cols` columns, fewer where a three-digit number would not fit
-        style={{ gridTemplateColumns: `repeat(auto-fill, minmax(max(1.6rem, calc((100% - ${(cols - 1) * 0.25}rem) / ${cols} - 0.5px)), 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(auto-fill, minmax(max(2rem, calc((100% - ${(cols - 1) * 0.25}rem) / ${cols} - 0.5px)), 1fr))` }}
       >
         {state.map((s, i) => {
           if (i < 2) return null
           const cls =
-            s === 'prime' ? 'bg-amber-400/25 text-ink-1 border-amber-300/60' :
-            s === 'composite' ? 'bg-ink-1/[0.02] text-ink-1/25 line-through border-ink-1/[0.06]' :
-            'bg-ink-1/[0.05] text-ink-1/80 border-line'
-          const ring = i === p ? 'ring-2 ring-emerald-300' : i === mark ? 'ring-2 ring-rose-400' : ''
+            s === 'prime' ? '!bg-[var(--hot)] font-medium' :
+            s === 'composite' ? 'cell-off line-through' :
+            ''
+          const ring = i === p ? 'cell-good' : i === mark ? 'cell-bad' : ''
           return (
             <div
               key={i}
-              className={`aspect-square flex items-center justify-center rounded border font-mono text-[10px] sm:text-xs ${cls} ${ring}`}
+              className={`cell aspect-square !rounded-lg text-sm ${cls} ${ring}`}
             >
               {i}
             </div>
@@ -222,8 +223,8 @@ export default function Sieve() {
   const [n, setN] = useState(120)
   const frames = useMemo(() => buildSieve(n), [n])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [n])
@@ -235,7 +236,35 @@ export default function Sieve() {
   const density = n > 1 ? (finalCount / (n - 1)) * 100 : 0
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <Grid state={f.state} p={f.p} mark={f.mark} n={n} />
+          <Now>{f.msg}</Now>
+          <Facts>
+            <Fact label='Primes so far' tone='amber'>{primeCount}</Fact>
+            <Fact label='In all'>{finalCount}</Fact>
+            <Fact label='Guess, N / ln N'>{pntEst}</Fact>
+            <Fact label='Share'>{density.toFixed(1)}%</Fact>
+            <Fact label='Twins'>{twins.length}</Fact>
+            <Fact label='Stops at √N'>{Math.floor(Math.sqrt(n))}</Fact>
+          </Facts>
+          <Legend>
+            <Chip tone='amber'>prime</Chip>
+            <Chip tone='gray'>not checked yet</Chip>
+            <Chip tone='emerald'>its multiples go</Chip>
+            <Chip tone='rose'>being crossed out</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Numbers up to'>
+            <IntInput min={10} max={600} value={n} onChange={setN} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Around 240 BC Eratosthenes of Cyrene noticed that if you list
           all integers from 2 to N and repeatedly cross out multiples of
@@ -258,73 +287,20 @@ export default function Sieve() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <Grid state={f.state} p={f.p} mark={f.mark} n={n} />
-          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
-            step {i + 1}/{frames.length} · {f.msg} · primes so far
-            <span className={`${TONE.amber} ml-1`}>{primeCount}</span>
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='N (upper bound)' helper='All integers from 2 to N are sieved.'>
-            <IntInput min={10} max={600} value={n} onChange={setN} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='amber'>prime</Chip>
-            <Chip tone='gray'>pending</Chip>
-            <Chip tone='rose'>crossed</Chip>
-          </div>
-          <div className='pt-2 text-xs text-ink-1/60'>
-            √N ≈ <span className={`font-mono ${TONE.emerald}`}>{Math.floor(Math.sqrt(n))}</span> — sieve stops here.
-          </div>
-          <div className='pt-2 mt-2 border-t border-line space-y-1'>
-            <div className='text-[10px] uppercase tracking-widest text-ink-1/60'>stats</div>
-            <div className='text-xs font-mono flex justify-between'>
-              <span className='text-ink-1/60'>π(N) exact</span>
-              <span className={TONE.amber}>{finalCount}</span>
-            </div>
-            <div className='text-xs font-mono flex justify-between'>
-              <span className='text-ink-1/60'>N / ln(N)</span>
-              <span className={TONE.emerald}>{pntEst}</span>
-            </div>
-            <div className='text-xs font-mono flex justify-between'>
-              <span className='text-ink-1/60'>density</span>
-              <span className={TONE.cyan}>{density.toFixed(1)}%</span>
-            </div>
-            <div className='text-xs font-mono flex justify-between'>
-              <span className='text-ink-1/60'>twin primes</span>
-              <span className={TONE.fuchsia}>{twins.length}</span>
-            </div>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
-      {/* Extra deep-dive panel */}
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Twin primes so far</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-3'>
-          Two primes that differ by exactly 2 (like 11 &amp; 13 or 41 &amp; 43)
-          form a <b>twin pair</b>. The Twin Prime Conjecture — still open
-          — claims infinitely many exist. Below is every twin pair
-          discovered up to <TeX tex='N' />.
+      <section>
+        <h2 className='text-h2 font-semibold'>Primes that come <span className='serif-accent text-grad'>in twos</span></h2>
+        <p className='mt-4 max-w-[62ch] text-body text-ink-2'>
+          Two primes that differ by exactly 2, like 11 and 13, are twins.
+          Nobody has proved yet that they never run out. These are all of them up to {n}.
         </p>
-        <div className='flex flex-wrap gap-1.5'>
-          {twins.length === 0
-            ? <span className='text-xs text-ink-1/60 italic'>no twin primes in this range yet</span>
-            : twins.map(([a, b]) => (
-                <span key={a} className='rounded border border-fuchsia-500/40 bg-fuchsia-500/10 text-ink-1 font-mono text-xs px-2 py-0.5'>
-                  ({a}, {b})
-                </span>
-              ))
-          }
-        </div>
+        <ul className='mt-6 flex flex-wrap gap-2'>
+          {twins.map(([a, b]) => <li key={a} className='rounded-xl bg-[color-mix(in_srgb,var(--fuchsia)_16%,transparent)] px-3.5 py-2 font-mono text-base'>{a}, {b}</li>)}
+        </ul>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Variations</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section>
+        <h2 className='text-h2 font-semibold'>Two <span className='serif-accent text-grad'>variants</span></h2>
+        <ul className='topic-prose mt-4 max-w-[72ch] space-y-3 text-body text-ink-2'>
           <li>
             <b>Linear (Euler) sieve</b> — each composite is crossed by
             its <i>smallest</i> prime factor exactly once, giving{' '}
@@ -371,6 +347,7 @@ export default function Sieve() {
           generation, and hashcash-style proof-of-work touches primality
           testing — but always probabilistic, never sieve.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

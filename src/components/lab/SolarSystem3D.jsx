@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { MinusOutlined, PlusOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
 import GestureHint from '../ui/GestureHint'
 import WebGLBoundary from '../WebGLBoundary'
+import { Act, Legend } from './kit'
 
 const PLANETS = [
   { name: 'Mercury', r: 0.3,  dist: 3,   speed: 4.7,  color: '#b5b5b5', emissive: '#333' },
@@ -188,28 +188,20 @@ const SolarSystem3D = () => {
   }, [])
 
   return (
-    <div className='bg-surface-1 rounded-xl overflow-hidden'>
-      <div className='relative'>
-        <div ref={mountRef} className='w-full cursor-grab active:cursor-grabbing' style={{ height: '520px', touchAction: 'pan-y' }} />
+    <div>
+      <div className='relative overflow-hidden rounded-2xl bg-bg'>
+        <div ref={mountRef} className='h-[62svh] min-h-[420px] w-full cursor-grab active:cursor-grabbing' style={{ touchAction: 'pan-y' }} />
         <GestureHint
           id='lab-solar' of={mountRef} steps={['drag']} over
           say='Drag to turn the solar system. The buttons zoom.'
           act={(_, x, y) => { nudgeRef.current = [x, y] }}
         />
         <div className='absolute bottom-4 right-4 flex gap-2'>
-          <Button icon={<MinusOutlined />} aria-label='Zoom out' onClick={() => zoomBy(1 / 1.3)} />
-          <Button icon={<PlusOutlined />} aria-label='Zoom in' onClick={() => zoomBy(1.3)} />
+          <Act className='!w-12 !px-0' icon={<MinusOutlined />} aria-label='Zoom out' onClick={() => zoomBy(1 / 1.3)} />
+          <Act className='!w-12 !px-0' icon={<PlusOutlined />} aria-label='Zoom in' onClick={() => zoomBy(1.3)} />
         </div>
       </div>
-      <div className='px-5 py-3 border-t border-line flex flex-wrap gap-4'>
-        {PLANETS.map(p => (
-          <span key={p.name} className='flex items-center gap-1.5 text-xs text-ink-2'>
-            <span className='w-2.5 h-2.5 rounded-full inline-block' style={{ background: p.color }} />
-            {p.name}
-          </span>
-        ))}
-        <span className='ml-auto text-xs text-ink-3'>Real orbital speed ratios</span>
-      </div>
+      <Legend className='mt-5' items={PLANETS.map((p) => [p.color, p.name])} />
     </div>
   )
 }

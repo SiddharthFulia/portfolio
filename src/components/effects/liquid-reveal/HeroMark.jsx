@@ -25,11 +25,8 @@ export default function HeroMark() {
           style={{ width: pct(MARK.w / MARK.cw), left: pct(-MARK.x / MARK.cw), top: pct(-MARK.y / MARK.ch) }}
         />
       </div>
-      <div className="mt-3 flex min-h-[44px] items-center gap-4 text-[14px] leading-relaxed text-ink-3">
-        <p>
-          There is a working drawing under this page.{" "}
-          <span className={CALM_ONLY}>Press Blueprint to see it.</span>
-        </p>
+      <div className="mt-3 flex min-h-[44px] items-center gap-4 text-[15px] leading-relaxed text-ink-2">
+        <p className={CALM_ONLY}>Press Blueprint to see how this page is drawn.</p>
         <span data-lr-skip className={LIQUID_ONLY}>
           <GestureHint id="about-drawing" of={root} steps={['sweep']} bare say="Move across it, or press Blueprint." />
         </span>

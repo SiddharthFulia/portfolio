@@ -105,7 +105,7 @@ const ParticleCanvas = () => {
   }, [])
 
   return (
-    <div className='relative rounded-xl overflow-hidden' style={{ height: '500px', '--sweep-x': `${SWEEP[0]}px`, '--sweep-y': `${SWEEP[1]}px` }}>
+    <div className='relative h-[62svh] min-h-[420px] overflow-hidden rounded-2xl' style={{ '--sweep-x': `${SWEEP[0]}px`, '--sweep-y': `${SWEEP[1]}px` }}>
       <GestureHint
         id='lab-particles' of={canvasRef} steps={['sweep']} over bare className='inset-0 items-center'
         say='Move the cursor over the particles to push them away.' sayTouch='Move a finger over the particles to push them away.'

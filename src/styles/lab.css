@@ -1,0 +1,11 @@
+/* The demos on /lab (pages/Lab.jsx, components/lab/kit.jsx). They stand on a
+   dark stage in both themes, so antd's own light colours must not show. */
+.lab-demo { color-scheme: dark; }
+.lab-demo .ant-slider .ant-slider-rail { background: rgb(var(--ink-1-c) / 0.16) !important; }
+
+/* The colour field: a disc of the colour itself. */
+.lab-ink { appearance: none; border: 0; padding: 0; background: none; }
+.lab-ink::-webkit-color-swatch-wrapper { padding: 0; }
+.lab-ink::-webkit-color-swatch { border: 2px solid var(--line-strong); border-radius: 999px; }
+.lab-ink::-moz-color-swatch { border: 2px solid var(--line-strong); border-radius: 999px; }
+.lab-ink:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 999px; }

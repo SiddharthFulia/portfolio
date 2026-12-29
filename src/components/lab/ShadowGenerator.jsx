@@ -1,4 +1,8 @@
 import { useState, useCallback } from 'react'
+import { PlusOutlined } from '@ant-design/icons'
+import { Button } from '../ui'
+import CopyButton from './CopyButton'
+import { Act, Choice, Deck, Dial, Ink } from './kit'
 
 const PRESETS = [
   { name: 'Soft Lift', shadows: [{ x: 0, y: 10, blur: 30, spread: -5, color: '#00000040', inset: false }] },
@@ -23,6 +27,8 @@ const PRESETS = [
   ]},
 ]
 
+const cssOf = (shadows) => shadows.map((s) => `${s.inset ? 'inset ' : ''}${s.x}px ${s.y}px ${s.blur}px ${s.spread}px ${s.color}`).join(',\n    ')
+
 const DEFAULT_SHADOW = { x: 0, y: 8, blur: 24, spread: 0, color: '#22d3ee60', inset: false }
 
 const ShadowGenerator = () => {
@@ -31,184 +37,85 @@ const ShadowGenerator = () => {
   const [boxColor, setBoxColor] = useState('#1f2937')
   const [borderRadius, setBorderRadius] = useState(16)
   const [boxSize, setBoxSize] = useState(180)
-  const [copied, setCopied] = useState(false)
+  const [picked, setPicked] = useState(0)
 
   const addShadow = () => {
     if (shadows.length >= 6) return
     setShadows(prev => [...prev, { ...DEFAULT_SHADOW, color: '#a855f740' }])
+    setPicked(shadows.length)
   }
 
   const removeShadow = (i) => {
     if (shadows.length <= 1) return
     setShadows(prev => prev.filter((_, idx) => idx !== i))
+    setPicked(Math.max(0, i - 1))
   }
 
   const updateShadow = (i, key, val) => {
     setShadows(prev => prev.map((s, idx) => idx === i ? { ...s, [key]: val } : s))
   }
 
-  const getCSS = useCallback(() => {
-    return shadows.map(s =>
-      `${s.inset ? 'inset ' : ''}${s.x}px ${s.y}px ${s.blur}px ${s.spread}px ${s.color}`
-    ).join(',\n    ')
-  }, [shadows])
-
-  const copyCSS = () => {
-    const css = `box-shadow: ${getCSS()};`
-    navigator.clipboard.writeText(css).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
+  const getCSS = useCallback(() => cssOf(shadows), [shadows])
 
   const applyPreset = (preset) => {
     setShadows(preset.shadows.map(s => ({ ...s })))
+    setPicked(0)
   }
 
+  const css = `box-shadow: ${getCSS()};`
+  const s = shadows[picked] ?? shadows[0]
+  const set = (key) => (val) => updateShadow(picked, key, val)
   return (
-    <div className="space-y-5">
-      {/* Preview */}
-      <div
-        className="w-full h-64 rounded-xl border border-gray-700 flex items-center justify-center transition-colors duration-300"
-        style={{ background: bgColor }}
-      >
-        <div
-          className="transition-[width,height,background,border-radius,box-shadow] duration-300 flex items-center justify-center"
-          style={{
-            width: boxSize,
-            height: boxSize,
-            background: boxColor,
-            borderRadius,
-            boxShadow: getCSS(),
-          }}
-        >
-          <span className="text-ink-2 text-xs font-mono">Preview</span>
+    <Deck
+      side={
+        <>
+          <div>
+            <Choice label="Shadow" options={shadows.map((_, i) => ({ key: i, label: `No. ${i + 1}` }))} value={picked} onChange={setPicked} cell={84} />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Act icon={<PlusOutlined />} onClick={addShadow} disabled={shadows.length >= 6}>Add</Act>
+              <Act variant="ghost" onClick={() => removeShadow(picked)} disabled={shadows.length < 2}>Remove</Act>
+            </div>
+          </div>
+          <Dial label="Sideways" say={`${s.x} px`} min={-50} max={50} value={s.x} onChange={set('x')} />
+          <Dial label="Down" say={`${s.y} px`} min={-50} max={50} value={s.y} onChange={set('y')} />
+          <Dial label="Blur" say={`${s.blur} px`} min={0} max={100} value={s.blur} onChange={set('blur')} />
+          <Dial label="Spread" say={`${s.spread} px`} min={-30} max={30} value={s.spread} onChange={set('spread')} />
+          <div className="grid grid-cols-2 items-center gap-3">
+            <Ink label="Colour" value={s.color.slice(0, 7)} onChange={(v) => updateShadow(picked, 'color', v + s.color.slice(7))} />
+            <Act aria-pressed={s.inset} onClick={() => updateShadow(picked, 'inset', !s.inset)}>{s.inset ? 'Inside' : 'Outside'}</Act>
+          </div>
+        </>
+      }
+    >
+      <div className="flex h-full flex-col gap-5">
+        <div className="lab-shot grid min-h-[340px] flex-1 place-items-center rounded-2xl transition-colors duration-300" style={{ background: bgColor }}>
+          <div
+            className="transition-[width,height,background,border-radius,box-shadow] duration-300"
+            style={{ width: boxSize, height: boxSize, background: boxColor, borderRadius, boxShadow: getCSS() }}
+          />
         </div>
-      </div>
-
-      {/* Presets */}
-      <div>
-        <span className="text-xs text-ink-2 mb-2 block">Presets</span>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map(p => (
-            <button
-              key={p.name}
-              onClick={() => applyPreset(p)}
-              className="px-3 py-1.5 bg-surface-2 hover:bg-gray-700 rounded-lg text-xs text-ink-2 hover:text-ink-1 transition-colors"
-            >
+        <div className="grid items-center gap-x-8 gap-y-4 sm:grid-cols-2">
+          <Dial label="Box size" say={`${boxSize} px`} min={80} max={260} value={boxSize} onChange={setBoxSize} />
+          <Dial label="Corners" say={`${borderRadius} px`} min={0} max={130} value={borderRadius} onChange={setBorderRadius} />
+          <Ink label="Behind it" value={bgColor} onChange={setBgColor} />
+          <Ink label="The box" value={boxColor} onChange={setBoxColor} />
+        </div>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6" role="group" aria-label="Ready-made shadows">
+          {PRESETS.map((p) => (
+            <Button key={p.name} variant="bare" onClick={() => applyPreset(p)} className="group rounded-xl text-center text-[15px] font-medium leading-tight text-ink-1">
+              <span aria-hidden className="mb-2 grid h-20 place-items-center overflow-hidden rounded-xl" style={{ background: '#232b3b' }}>
+                <span className="h-9 w-9 rounded-lg transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none" style={{ background: '#33405a', boxShadow: cssOf(p.shadows) }} />
+              </span>
               {p.name}
-            </button>
+            </Button>
           ))}
         </div>
-      </div>
-
-      {/* Box controls */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div>
-          <label className="text-xs text-ink-2 mb-1 block">Background</label>
-          <input type="color" value={bgColor} onChange={e => setBgColor(e.target.value)}
-            className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
-        </div>
-        <div>
-          <label className="text-xs text-ink-2 mb-1 block">Box Color</label>
-          <input type="color" value={boxColor} onChange={e => setBoxColor(e.target.value)}
-            className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
-        </div>
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Radius</span>
-            <span className="text-xs text-cyan-400 font-mono">{borderRadius}px</span>
-          </div>
-          <input type="range" min="0" max="90" value={borderRadius}
-            onChange={e => setBorderRadius(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
-        </div>
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Size</span>
-            <span className="text-xs text-cyan-400 font-mono">{boxSize}px</span>
-          </div>
-          <input type="range" min="80" max="260" value={boxSize}
-            onChange={e => setBoxSize(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-bg p-5">
+          <code className="min-w-0 flex-1 basis-60 whitespace-pre-wrap break-words font-mono text-[15px] leading-relaxed text-ink-1">{css}</code>
+          <CopyButton getText={() => css} label="Copy CSS" />
         </div>
       </div>
-
-      {/* Shadow layers */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-ink-2">Shadow Layers ({shadows.length}/6)</span>
-          <button
-            onClick={addShadow}
-            disabled={shadows.length >= 6}
-            className="text-xs px-3 py-1 bg-surface-2 hover:bg-gray-700 text-cyan-400 rounded-lg disabled:opacity-30 transition-colors"
-          >
-            + Add Layer
-          </button>
-        </div>
-
-        {shadows.map((s, i) => (
-          <div key={i} className="bg-surface-1/80 rounded-xl border border-gray-700 p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-ink-3 font-mono">Layer {i + 1}</span>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => updateShadow(i, 'inset', !s.inset)}
-                  className={`text-xs px-2 py-0.5 rounded ${s.inset ? 'bg-purple-600 text-ink-1' : 'bg-surface-2 text-ink-3'}`}
-                >
-                  Inset
-                </button>
-                {shadows.length > 1 && (
-                  <button onClick={() => removeShadow(i)} className="text-xs text-red-400 hover:text-red-300">Remove</button>
-                )}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              {[
-                { label: 'X', key: 'x', min: -50, max: 50 },
-                { label: 'Y', key: 'y', min: -50, max: 50 },
-                { label: 'Blur', key: 'blur', min: 0, max: 100 },
-                { label: 'Spread', key: 'spread', min: -30, max: 30 },
-              ].map(ctrl => (
-                <div key={ctrl.key}>
-                  <div className="flex justify-between mb-0.5">
-                    <span className="text-[10px] text-ink-3">{ctrl.label}</span>
-                    <span className="text-[10px] text-ink-2 font-mono">{s[ctrl.key]}</span>
-                  </div>
-                  <input type="range" min={ctrl.min} max={ctrl.max} value={s[ctrl.key]}
-                    onChange={e => updateShadow(i, ctrl.key, Number(e.target.value))}
-                    className="w-full h-1 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
-                </div>
-              ))}
-              <div>
-                <span className="text-[10px] text-ink-3 block mb-0.5">Color</span>
-                <input type="color" value={s.color.slice(0, 7)}
-                  onChange={e => updateShadow(i, 'color', e.target.value + s.color.slice(7))}
-                  className="w-full h-6 rounded cursor-pointer bg-transparent border border-gray-700" />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* CSS output */}
-      <div className="bg-surface-1 rounded-xl border border-gray-700 p-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-ink-3 font-mono">CSS Output</span>
-          <button
-            onClick={copyCSS}
-            className={`text-xs px-3 py-1 rounded-lg font-semibold transition-[background-color,color] ${
-              copied ? 'bg-green-600 text-ink-1' : 'bg-indigo-600 hover:bg-indigo-500 text-ink-1'
-            }`}
-          >
-            {copied ? 'Copied!' : 'Copy CSS'}
-          </button>
-        </div>
-        <code className="text-xs text-cyan-300 font-mono break-all whitespace-pre-wrap">
-          box-shadow: {getCSS()};
-        </code>
-      </div>
-    </div>
+    </Deck>
   )
 }
 

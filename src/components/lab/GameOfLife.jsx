@@ -1,6 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import { CaretRightFilled, PauseOutlined } from '@ant-design/icons'
+import { still } from '../redesign/motion'
+import { Act, Deck, Dial, Facts, Label } from './kit'
 
-const ROWS = 45, COLS = 90
+const ROWS = 68, COLS = 90
 const CELL = 10
 
 const empty = () => Array.from({ length: ROWS }, () => new Uint8Array(COLS))
@@ -80,6 +83,13 @@ const GameOfLife = () => {
     runGame()
   }
 
+  // It runs by itself as you arrive.
+  useEffect(() => {
+    if (still()) return undefined
+    const id = setTimeout(() => { setRunning(true); runGame() }, 500)
+    return () => clearTimeout(id)
+  }, [runGame])
+
   const clearGrid = () => { stop(); setGrid(empty()); setGen(0) }
   const randomize = () => { stop(); setGrid(rand()); setGen(0) }
   const stepOnce = () => {
@@ -122,44 +132,32 @@ const GameOfLife = () => {
   const population = grid.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0)
 
   return (
-    <div className='bg-surface-1 rounded-xl p-6'>
-      <div className='flex flex-wrap gap-2 mb-4 items-center'>
-        <button onClick={toggleRun}
-          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-[background-color,color]
-            ${running ? 'bg-red-500 text-ink-1 hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
-          {running ? '⏸ Pause' : '▶ Play'}
-        </button>
-        <button onClick={stepOnce} disabled={running}
-          className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
-          Step
-        </button>
-        <button onClick={randomize} className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
-          Random
-        </button>
-        <button onClick={clearGrid} className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
-          Clear
-        </button>
-
-        <div className='w-px h-5 bg-gray-700' />
-
-        {Object.keys(PRESETS).map(name => (
-          <button key={name} onClick={() => addPreset(name)}
-            className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-xs hover:bg-gray-700 hover:text-gray-200'>
-            + {name}
-          </button>
-        ))}
-
-        <div className='flex items-center gap-2 text-xs text-ink-2 ml-auto'>
-          Speed <input type='range' min={1} max={100} value={speed}
-            onChange={e => setSpeed(+e.target.value)} className='w-20 accent-cyan-500' />
-        </div>
-      </div>
-
+    <Deck
+      side={
+        <>
+          <div className='grid grid-cols-2 gap-3'>
+            <Act variant='primary' className='col-span-2' icon={running ? <PauseOutlined /> : <CaretRightFilled />} onClick={toggleRun}>{running ? 'Pause' : 'Play'}</Act>
+            <Act onClick={stepOnce} disabled={running}>One step</Act>
+            <Act onClick={randomize}>Random</Act>
+          </div>
+          <Dial label='Speed' min={1} max={100} value={speed} onChange={setSpeed} />
+          <div>
+            <Label>Drop in a pattern</Label>
+            <div className='grid grid-cols-2 gap-3'>
+              {Object.keys(PRESETS).map((name) => <Act key={name} onClick={() => addPreset(name)}>{name}</Act>)}
+              <Act variant='danger' onClick={clearGrid}>Clear</Act>
+            </div>
+          </div>
+          <Facts items={[['Generation', gen.toLocaleString('en-US')], ['Cells alive', population.toLocaleString('en-US')]]} />
+          <p className='text-[15px] leading-relaxed text-ink-2'>Three neighbours bring a cell to life, two or three keep it alive, and with any other number it dies.</p>
+        </>
+      }
+    >
       <canvas
         ref={canvasRef}
         width={COLS * CELL}
         height={ROWS * CELL}
-        className='rounded-lg w-full cursor-crosshair'
+        className='w-full cursor-crosshair rounded-2xl'
         style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); paint(e) }}
         onPointerMove={e => { if (paintRef.current !== null) paint(e) }}
@@ -167,14 +165,7 @@ const GameOfLife = () => {
         onPointerCancel={endPaint}
       />
 
-      <div className='flex flex-wrap gap-x-6 mt-3 text-sm text-ink-2 items-center'>
-        <span>Generation: <strong className='text-cyan-400'>{gen.toLocaleString()}</strong></span>
-        <span>Population: <strong className='text-emerald-400'>{population.toLocaleString()}</strong></span>
-        <span className='ml-auto text-xs text-ink-3'>
-          3 rules · Birth on 3 neighbours · Survival on 2–3 · Death otherwise
-        </span>
-      </div>
-    </div>
+    </Deck>
   )
 }
 

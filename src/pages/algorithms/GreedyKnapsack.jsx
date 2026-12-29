@@ -10,9 +10,10 @@
 // "capacity used" bar.
 
 import { useEffect, useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  RealWorldCard, lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -221,20 +222,20 @@ const activeLinesFor = lineMap(CODE, {
 // ─── Chart ───────────────────────────────────
 function RatioChart({ items, frame, capacity }) {
   if (!items.length) return null
-  const W = 380
-  const H = 220
-  const pad = 20
+  const W = 520
+  const H = 230
+  const pad = 64
   const barW = (W - pad * 2) / items.length
   const maxRatio = Math.max(...items.map(it => it.value / it.weight))
   return (
-    <svg viewBox={`0 0 ${W} ${H + 60}`} className='w-full h-auto max-h-[420px]'>
+    <svg viewBox={`0 0 ${W} ${H + 78}`} className='w-full h-auto max-h-[420px]'>
       {items.map((it, i) => {
         const ratio = it.value / it.weight
         const barH = (ratio / maxRatio) * (H - 20)
         const takeFrac = frame?.taken?.[it.id] ?? 0
         const isCur = frame?.cur === i
         const takenH = barH * takeFrac
-        const fill = isCur ? '#fbbf24' : takeFrac > 0 ? '#34d399' : '#475569'
+        const fill = isCur ? 'var(--accent)' : takeFrac > 0 ? 'var(--cat-game)' : 'var(--cell-line)'
         return (
           <g key={it.id}>
             <rect
@@ -242,7 +243,7 @@ function RatioChart({ items, frame, capacity }) {
               y={H - barH}
               width={barW - 4}
               height={barH}
-              fill='#334155'
+              fill='var(--cell-line)'
               opacity={0.5}
             />
             <rect
@@ -251,27 +252,30 @@ function RatioChart({ items, frame, capacity }) {
               width={barW - 4}
               height={takenH}
               fill={fill}
-              stroke={isCur ? '#fef3c7' : 'none'}
+              stroke={isCur ? 'var(--cell-ink)' : 'none'}
               strokeWidth={isCur ? 1.5 : 0}
             />
-            <text x={pad + i * barW + barW / 2} y={H + 12} fontSize={7} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='ui-monospace, monospace'>
-              v={it.value}
+            <text x={pad + i * barW + barW / 2} y={H + 14} fontSize={11} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='var(--font-mono)'>
+              {it.value}
             </text>
-            <text x={pad + i * barW + barW / 2} y={H + 22} fontSize={7} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='ui-monospace, monospace'>
-              w={it.weight}
+            <text x={pad + i * barW + barW / 2} y={H + 27} fontSize={11} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='var(--font-mono)'>
+              {it.weight}
             </text>
-            <text x={pad + i * barW + barW / 2} y={H + 32} fontSize={8} textAnchor='middle' fill='rgb(var(--accent-c))' fontFamily='ui-monospace, monospace'>
+            <text x={pad + i * barW + barW / 2} y={H + 41} fontSize={12} textAnchor='middle' fill='rgb(var(--accent-c))' fontFamily='var(--font-mono)'>
               {ratio.toFixed(1)}
             </text>
           </g>
         )
       })}
+      {[['worth', 14], ['weighs', 27], ['per weight', 41]].map(([name, y]) => (
+        <text key={name} x={0} y={H + y} fontSize={11} fill='rgb(var(--ink-2-c))'>{name}</text>
+      ))}
       {/* Capacity bar */}
-      <text x={pad} y={H + 50} fontSize={9} fill='rgb(var(--ink-1-c))' fontFamily='ui-monospace, monospace'>
-        capacity: {frame?.used?.toFixed(1) || 0} / {capacity}
+      <text x={0} y={H + 70} fontSize={12} fill='rgb(var(--ink-1-c))' fontFamily='var(--font-mono)'>
+        Bag {frame?.used?.toFixed(1) || 0} of {capacity}
       </text>
-      <rect x={pad + 120} y={H + 42} width={200} height={8} fill='#1f2937' rx={2} />
-      <rect x={pad + 120} y={H + 42} width={Math.min(200, (frame?.used || 0) / capacity * 200)} height={8} fill='#34d399' rx={2} />
+      <rect x={130} y={H + 61} width={W - 130 - pad} height={10} fill='var(--cell)' rx={5} />
+      <rect x={130} y={H + 61} width={Math.min(1, (frame?.used || 0) / capacity) * (W - 130 - pad)} height={10} fill='var(--cat-game)' rx={5} />
     </svg>
   )
 }
@@ -283,8 +287,8 @@ export default function GreedyKnapsack() {
   const items = useMemo(() => genItems(n, seed), [n, seed])
   const frames = useMemo(() => buildFrames(items, capacity), [items, capacity])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [n, seed, capacity])
@@ -292,7 +296,31 @@ export default function GreedyKnapsack() {
   const rendered = f?.sorted || items
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <RatioChart items={rendered} frame={f} capacity={capacity} />
+          <Now>{f?.kind === 'frac' ? `Only ${Math.round(f.frac * 100)}% of this one still fits` : 'Best value per weight first'}</Now>
+          <Facts><Fact label='Value in the bag' tone='emerald'>{f?.gain?.toFixed(2) || '0'}</Fact></Facts>
+          <Legend>
+            <Chip tone='amber'>current</Chip>
+            <Chip tone='emerald'>taken</Chip>
+            <Chip tone='gray'>skipped</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Items'>
+            <IntInput min={3} max={15} value={n} onChange={setN} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          <Field label='Capacity'>
+            <IntInput min={5} max={50} value={capacity} onChange={setCapacity} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           You have a knapsack of capacity <TeX tex='C' /> and a set of
           items each with weight and value. You may take fractions of
@@ -311,38 +339,6 @@ export default function GreedyKnapsack() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <RatioChart items={rendered} frame={f} capacity={capacity} />
-          <div className='mt-2 text-xs text-ink-1/70 font-mono'>
-            step {i + 1}/{frames.length} · gain
-            <span className={`${TONE.emerald} ml-1`}>{f?.gain?.toFixed(2) || '0'}</span>
-          </div>
-          {f?.kind === 'frac' && (
-            <div className={`text-xs ${TONE.amber} font-mono mt-1`}>
-              taking fraction {f.frac.toFixed(2)} of item · v/w = {(f.sorted[f.cur].value / f.sorted[f.cur].weight).toFixed(2)}
-            </div>
-          )}
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Item count'>
-            <IntInput min={3} max={15} value={n} onChange={setN} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <Field label='Capacity' helper='Total weight the sack can hold.'>
-            <IntInput min={5} max={50} value={capacity} onChange={setCapacity} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='flex gap-1.5 flex-wrap'>
-            <Chip tone='amber'>current</Chip>
-            <Chip tone='emerald'>taken</Chip>
-            <Chip tone='gray'>skipped</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='Fractional knapsack' code={CODE} samples={GK_SAMPLES} activeLines={activeLinesFor(f?.kind)} />
 
       <ComplexityTable rows={[
@@ -351,9 +347,9 @@ export default function GreedyKnapsack() {
         { op: '0/1 Knapsack (DP)',                 best: 'O(nC)',        avg: 'O(nC)',        worst: 'O(nC)',        space: 'O(nC)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Why greedy is optimal here</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Why greedy is optimal here</h2>
+        <p>
           Exchange argument. Suppose in some optimal solution{' '}
           <TeX tex='O' /> we take fraction <TeX tex='f_i' /> of item{' '}
           <TeX tex='i' /> and fraction <TeX tex='f_j' /> of item{' '}
@@ -364,15 +360,15 @@ export default function GreedyKnapsack() {
           so <TeX tex='O' /> improves — contradiction. So any optimal
           takes the higher ratios first.
         </p>
-        <p className='text-sm text-ink-2 leading-relaxed'>
+        <p>
           Formally: sorting maximises the LP relaxation. The trick fails
           in 0/1 knapsack because we can't move weight continuously.
         </p>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Faster: median-of-medians</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Faster: median-of-medians</h2>
+        <p>
           Sorting is <TeX tex='O(n \log n)' />, but the answer only
           cares about a single "cut" in the ratio order — the pivot
           where we run out of capacity. A weighted median (
@@ -380,7 +376,7 @@ export default function GreedyKnapsack() {
           without a full sort, giving <b>linear-time</b> fractional
           knapsack.
         </p>
-        <p className='text-sm text-ink-2 leading-relaxed'>
+        <p>
           Practical impact: irrelevant for a handful of items, huge for
           a billion — think ad-server bidding, real-time cargo
           reallocation.
@@ -398,6 +394,7 @@ export default function GreedyKnapsack() {
           In competitive-programming, fractional knapsack is often the
           upper bound used to prune 0/1 branch-and-bound.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

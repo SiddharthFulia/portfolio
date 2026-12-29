@@ -8,9 +8,9 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard,
-  Field, TextInput, FormNote, Chip, TONE,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, Field, TextInput, FormNote,
+  Now, MultiLangCode, ComplexityTable, RealWorldCard,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { TRIES_CODE, TRIES_SAMPLES } from './code/Tries'
@@ -110,7 +110,7 @@ function TrieSVG({ root, walkPath, activeIdx }) {
   const h = Math.max(160, Math.max(...positions.map(p => p.y)) + 30)
   const highlighted = new Set(walkPath.slice(0, activeIdx + 1))
   return (
-    <svg viewBox={`0 0 ${totalW} ${h}`} className="w-full">
+    <svg viewBox={`0 0 ${totalW} ${h}`} className="max-h-[460px] w-full">
       {positions.map(p => p.childKeys.map(k => {
         const child = byNode.get(p.node.children[k])
         if (!child) return null
@@ -118,11 +118,7 @@ function TrieSVG({ root, walkPath, activeIdx }) {
         return (
           <g key={`e-${p.x}-${p.y}-${k}`}>
             <line x1={p.x} y1={p.y} x2={child.x} y2={child.y}
-                  stroke={edgeActive ? '#fbbf24' : '#4b5563'} strokeWidth={edgeActive ? 2 : 1.4} />
-            <text x={(p.x + child.x) / 2} y={(p.y + child.y) / 2 - 4} fontSize={9}
-                  textAnchor="middle" fill={edgeActive ? 'rgb(var(--accent-c))' : 'rgb(var(--ink-2-c))'} fontFamily="ui-monospace">
-              {k}
-            </text>
+                  stroke={edgeActive ? 'var(--accent)' : 'var(--edge)'} strokeWidth={edgeActive ? 2 : 1.4} />
           </g>
         )
       }))}
@@ -130,15 +126,15 @@ function TrieSVG({ root, walkPath, activeIdx }) {
         const isActive = highlighted.has(p.node) && p.node === walkPath[activeIdx]
         const onPath = highlighted.has(p.node) && !isActive
         const term = p.node.terminal
-        const tone = isActive ? { fill: '#78350f', stroke: '#fbbf24', text: '#fef3c7' }
-                  : onPath   ? { fill: '#4c1d95', stroke: '#a78bfa', text: '#ede9fe' }
-                  : term     ? { fill: '#064e3b', stroke: '#34d399', text: '#d1fae5' }
-                  : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
+        const tone = isActive ? { fill: 'var(--hot)', stroke: 'var(--accent)', text: 'var(--cell-ink)' }
+                  : onPath   ? { fill: 'var(--mark)', stroke: 'var(--cat-sim)', text: 'var(--cell-ink)' }
+                  : term     ? { fill: 'var(--good)', stroke: 'var(--cat-game)', text: 'var(--cell-ink)' }
+                  : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
         return (
           <motion.g key={`n-${p.x}-${p.y}-${p.key}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
             <circle r={13} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
-            {term && <circle r={17} fill="none" stroke="#34d399" strokeWidth={1} strokeDasharray="2 2" />}
-            <text y={4} textAnchor="middle" fontSize={10} fill={tone.text} fontFamily="ui-monospace">
+            {term && <circle r={17} fill="none" stroke="var(--cat-game)" strokeWidth={1} strokeDasharray="2 2" />}
+            <text y={4} textAnchor="middle" fontSize={13} fill={tone.text} fontFamily="var(--font-mono)">
               {p.key === '·' ? '·' : p.key}
             </text>
           </motion.g>
@@ -184,7 +180,37 @@ export default function Tries() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <TrieSVG root={root} walkPath={walk.path} activeIdx={activeIdx} />
+          <Now err={!walk.matched}>
+            {!walk.matched ? `No word starts with "${typed}"` : exists ? `"${typed}" is a word` : `"${typed}" starts ${suggestions.length === 1 ? 'one word' : `${suggestions.length} words`}`}
+          </Now>
+          <div className="mt-3 flex min-h-[36px] flex-wrap justify-center gap-1.5">
+            {suggestions.map(w => (
+              <span key={w} className="rounded-lg bg-[color-mix(in_srgb,var(--cat-game)_18%,transparent)] px-2.5 py-1 font-mono text-base text-ink-1"><b className="font-medium text-accent">{w.slice(0, typed.length)}</b>{w.slice(typed.length)}</span>
+            ))}
+          </div>
+        </VizPanel>
+
+        <ControlsPanel>
+          <Field label="Start typing a word">
+            <TextInput value={prefix} onChange={setPrefix} maxLength={12} />
+          </Field>
+          <Field label="Word" quiet>
+            <TextInput value={word} onChange={setWord} name="word" maxLength={12} />
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={doInsert}>Add word</Button>
+              <Button onClick={doRemove}>Remove</Button>
+            </div>
+          </Field>
+          <FormNote>{note}</FormNote>
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>trie</b> (retrieval tree) stores a set of strings so that any
           prefix walk goes through the same nodes. Each edge is a character;
@@ -206,45 +232,6 @@ export default function Tries() {
           collapse chains of single-child nodes.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <TrieSVG root={root} walkPath={walk.path} activeIdx={activeIdx} />
-          <div className="mt-3 flex gap-2 flex-wrap justify-center">
-            <Chip tone={walk.matched ? 'emerald' : 'rose'}>
-              prefix {walk.matched ? 'in trie' : 'broken'}
-            </Chip>
-            <Chip tone={exists ? 'amber' : 'gray'}>
-              {exists ? 'whole word' : 'not a whole word'}
-            </Chip>
-            <Chip tone="fuchsia">{suggestions.length} completions</Chip>
-          </div>
-          <div className="mt-3 rounded-lg border border-line bg-ink-1/[0.04] p-2 max-h-32 overflow-auto">
-            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Autocomplete under "{typed}"</div>
-            <div className="flex flex-wrap gap-1">
-              {suggestions.length === 0 && <span className="text-xs text-ink-3">no words</span>}
-              {suggestions.map(w => (
-                <span key={w} className={`text-xs font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 ${TONE.emerald}`}>{w}</span>
-              ))}
-            </div>
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <Field label="Prefix (live)" helper="Walk lights up as you type.">
-            <TextInput value={prefix} onChange={setPrefix} placeholder="ap" maxLength={12} />
-          </Field>
-          <Field label="Word" helper="For insert / remove.">
-            <TextInput value={word} onChange={setWord} placeholder="carbon" maxLength={12} />
-            <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-              <Button variant="primary" size="small" onClick={doInsert}>Insert Word</Button>
-              <Button variant="danger" size="small" onClick={doRemove}>Remove Word</Button>
-            </div>
-          </Field>
-          <FormNote>{note}</FormNote>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Trie</Button>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title="Implementation — trie insert / search"
@@ -270,6 +257,7 @@ export default function Tries() {
           Snort) builds a trie of patterns and adds failure links for
           O(n + z) matching.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

@@ -7,9 +7,10 @@
 // Users can click on the canvas to add points, then Run to compute.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  RealWorldCard, lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import GestureHint from '../../components/ui/GestureHint'
@@ -293,20 +294,20 @@ function Canvas({ points, frame, onClick, ghost }) {
       className='w-full h-auto max-h-[420px] cursor-crosshair'
       onClick={onClick}
     >
-      <rect x={0} y={0} width={W} height={H} fill='#0b0b0f' rx={8} />
+      <rect x={0} y={0} width={W} height={H} fill='rgb(var(--ink-1-c) / 0.05)' rx={14} />
       {/* lower */}
       {frame?.hullLower?.length >= 2 && (
-        <path d={path(frame.hullLower)} stroke='#22d3ee' strokeWidth={2} fill='none' />
+        <path d={path(frame.hullLower)} stroke='var(--cat-eng)' strokeWidth={2} fill='none' />
       )}
       {/* upper */}
       {frame?.hullUpper?.length >= 2 && (
-        <path d={path(frame.hullUpper)} stroke='#a78bfa' strokeWidth={2} fill='none' />
+        <path d={path(frame.hullUpper)} stroke='var(--cat-sim)' strokeWidth={2} fill='none' />
       )}
       {/* final polygon */}
       {frame?.hull && (
         <path
           d={path(frame.hull.concat([frame.hull[0]]))}
-          stroke='#fbbf24'
+          stroke='var(--accent)'
           strokeWidth={2.5}
           fill='#fbbf2422'
         />
@@ -320,11 +321,11 @@ function Canvas({ points, frame, onClick, ghost }) {
             key={i}
             cx={p.x} cy={H - p.y}
             r={isCur ? 6 : 4}
-            fill={isCur ? '#fbbf24' : isPopped ? '#fb7185' : '#e5e7eb'}
+            fill={isCur ? 'var(--accent)' : isPopped ? 'var(--rose)' : 'var(--cell-ink)'}
           />
         )
       })}
-      {ghost && <circle cx={ghost.x} cy={ghost.y} r={4} fill='#e5e7eb' className='animate-pulse' />}
+      {ghost && <circle cx={ghost.x} cy={ghost.y} r={4} fill='var(--cell-ink)' className='animate-pulse' />}
     </svg>
   )
 }
@@ -344,8 +345,8 @@ export default function ConvexHull() {
   }, [shown])
   const { frames, hull } = useMemo(() => hullFrames(points), [points])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [points])
@@ -361,7 +362,39 @@ export default function ConvexHull() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          {/* The board is 400 units wide and at most 420px high: min() is its scale. */}
+          <div ref={boardRef} className='relative [container-type:inline-size]' style={{ '--sx': spot.x - W / 2, '--sy': spot.y }}>
+            <Canvas points={points} frame={f} onClick={handleCanvasClick} ghost={shown && spot} />
+            <GestureHint
+              id='hull-point' of={boardRef} steps={['tap']} over bare
+              className='!bottom-auto !left-[calc(50%+var(--sx)*min(1.3125px,0.25cqw))] !right-auto !top-[calc(var(--sy)*min(1.3125px,0.25cqw))] -translate-x-1/2 -translate-y-1/2'
+              say='Click the canvas to add a point.' sayTouch='Tap the canvas to add a point.'
+              act={() => setShown(true)}
+            />
+          </div>
+          <Now>{f?.msg}</Now>
+          <Facts><Fact label='Points'>{points.length}</Fact><Fact label='Corners of the hull' tone='amber'>{hull.length}</Fact></Facts>
+          <Legend>
+            <Chip tone='cyan'>lower chain</Chip>
+            <Chip tone='violet'>upper chain</Chip>
+            <Chip tone='amber'>final hull</Chip>
+            <Chip tone='rose'>popped</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Points'>
+            <IntInput min={4} max={40} value={n} onChange={setN} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          <Button className='w-full' disabled={!extra.length} onClick={() => setExtra([])}>Remove the {extra.length || ''} points I added</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           The convex hull of a point set is the smallest convex polygon
           that contains every point. Think of a rubber band snapped
@@ -382,43 +415,6 @@ export default function ConvexHull() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          {/* The board is 400 units wide and at most 420px high: min() is its scale. */}
-          <div ref={boardRef} className='relative [container-type:inline-size]' style={{ '--sx': spot.x - W / 2, '--sy': spot.y }}>
-            <Canvas points={points} frame={f} onClick={handleCanvasClick} ghost={shown && spot} />
-            <GestureHint
-              id='hull-point' of={boardRef} steps={['tap']} over bare
-              className='!bottom-auto !left-[calc(50%+var(--sx)*min(1.3125px,0.25cqw))] !right-auto !top-[calc(var(--sy)*min(1.3125px,0.25cqw))] -translate-x-1/2 -translate-y-1/2'
-              say='Click the canvas to add a point.' sayTouch='Tap the canvas to add a point.'
-              act={() => setShown(true)}
-            />
-          </div>
-          <div className='mt-2 text-xs text-ink-1/70 font-mono'>
-            step {i + 1}/{frames.length} · {f?.msg}
-          </div>
-          <div className={`mt-1 text-xs ${TONE.amber} font-mono`}>
-            hull vertices: {hull.length}
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Random point count'>
-            <IntInput min={4} max={40} value={n} onChange={setN} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <Button variant='ghost' onClick={() => setExtra([])}>Clear Clicked Points ({extra.length})</Button>
-          <StepControls {...controls} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='cyan'>lower chain</Chip>
-            <Chip tone='violet'>upper chain</Chip>
-            <Chip tone='amber'>final hull</Chip>
-            <Chip tone='rose'>popped</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='Convex hull — Andrew monotone chain' code={CODE} samples={CH_SAMPLES} activeLines={activeLinesFor(f?.phase)} />
 
       <ComplexityTable rows={[
@@ -428,22 +424,22 @@ export default function ConvexHull() {
         { op: 'Chan\'s algorithm',     best: 'O(n \\log h)', avg: 'O(n \\log h)', worst: 'O(n \\log h)', space: 'O(n)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Cross-product test cheatsheet</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Cross-product test cheatsheet</h2>
+        <p>
           Given three points O, A, B, the signed area of triangle
           OAB is <TeX tex='\tfrac12((A_x - O_x)(B_y - O_y) - (A_y - O_y)(B_x - O_x))' />.
         </p>
-        <ul className='text-sm text-ink-2 space-y-1 list-disc list-inside'>
+        <ul>
           <li><b>Positive</b> → OAB is a counter-clockwise (left) turn — keep it.</li>
           <li><b>Zero</b> → the three points are collinear. Convention varies: strict hull skips them.</li>
           <li><b>Negative</b> → clockwise (right) turn — pop the last hull vertex.</li>
         </ul>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Variations</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section className='topic-extra topic-prose'>
+        <h2>Variations</h2>
+        <ul>
           <li>
             <b>Graham scan</b> — sort by polar angle around the
             lowest point, then sweep with the same right-turn test.
@@ -483,6 +479,7 @@ export default function ConvexHull() {
           vector geometry, and the α-shape family generalises hulls to
           concave outlines.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

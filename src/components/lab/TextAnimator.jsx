@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { Act, Choice, Deck, Dial, Ink, Words } from './kit'
 
 const EFFECTS = [
   { name: 'Typewriter', id: 'typewriter' },
@@ -82,7 +83,7 @@ const TextAnimator = () => {
     const base = {
       display: 'inline-block',
       fontFamily: "'Courier New', monospace",
-      fontSize: 'clamp(1.5rem, 4vw, 3rem)',
+      fontSize: `clamp(1.5rem, ${(100 / (Math.max(6, text.length) * 0.7)).toFixed(1)}cqw, 6.5rem)`,
       fontWeight: 700,
       transition: 'color 0.3s ease, transform 0.3s ease, opacity 0.3s ease, text-shadow 0.3s ease, filter 0.3s ease, border-right 0.3s ease',
       whiteSpace: char === ' ' ? 'pre' : 'normal',
@@ -182,12 +183,21 @@ const TextAnimator = () => {
   const displayText = effect === 'scramble' ? scrambleChars : text.split('')
 
   return (
-    <div className="space-y-5">
-      {/* Preview */}
-      <div
-        ref={displayRef}
-        className="w-full min-h-[140px] rounded-xl border border-gray-700 bg-surface-1/80 flex items-center justify-center p-6 overflow-hidden"
-      >
+    <Deck
+      side={
+        <>
+          <Words label="Your words" say={`${text.length}/30`} value={text} onChange={setText} maxLength={30} placeholder="Hello World!" />
+          <Choice label="Effect" options={EFFECTS.map((e) => ({ key: e.id, label: e.name }))} value={effect} onChange={setEffect} />
+          <Dial label="Speed" say={`${speed}%`} min={10} max={100} value={speed} onChange={setSpeed} />
+          <div className="grid grid-cols-2 gap-3">
+            <Ink label="First" value={color1} onChange={setColor1} />
+            <Ink label="Second" value={color2} onChange={setColor2} />
+          </div>
+          <Act variant="primary" onClick={startAnimation}>{playing ? 'Restart' : 'Play'}</Act>
+        </>
+      }
+    >
+      <div ref={displayRef} className="lab-words grid h-full min-h-[300px] w-full place-items-center overflow-hidden rounded-2xl bg-bg p-6 [container-type:inline-size] lg:min-h-[480px]">
         <div className="flex flex-wrap justify-center">
           {(effect === 'typewriter' ? text.split('') : displayText).map((char, i) => (
             <span key={`${i}-${effect}-${tick > 0}`} style={getLetterStyle(char, i)}>
@@ -196,67 +206,7 @@ const TextAnimator = () => {
           ))}
         </div>
       </div>
-
-      {/* Text input */}
-      <input
-        type="text"
-        value={text}
-        onChange={e => setText(e.target.value)}
-        maxLength={30}
-        placeholder="Type your text..."
-        className="w-full bg-surface-1 text-ink-1 text-base font-mono px-4 py-3 rounded-xl border border-gray-700 focus:border-cyan-500 focus:outline-none transition-colors"
-      />
-
-      {/* Effect selector */}
-      <div className="flex flex-wrap gap-2">
-        {EFFECTS.map(e => (
-          <button
-            key={e.id}
-            onClick={() => setEffect(e.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] ${
-              effect === e.id
-                ? 'bg-purple-600 text-ink-1 shadow-lg shadow-purple-600/30'
-                : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
-            }`}
-          >
-            {e.name}
-          </button>
-        ))}
-      </div>
-
-      {/* Controls */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <div className="flex justify-between mb-1">
-            <span className="text-xs text-ink-2">Speed</span>
-            <span className="text-xs text-purple-400 font-mono">{speed}%</span>
-          </div>
-          <input type="range" min="10" max="100" value={speed}
-            onChange={e => setSpeed(Number(e.target.value))}
-            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-purple-500" />
-        </div>
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <label className="text-xs text-ink-2 mb-1 block">Color 1</label>
-            <input type="color" value={color1} onChange={e => setColor1(e.target.value)}
-              className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
-          </div>
-          <div className="flex-1">
-            <label className="text-xs text-ink-2 mb-1 block">Color 2</label>
-            <input type="color" value={color2} onChange={e => setColor2(e.target.value)}
-              className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
-          </div>
-        </div>
-        <div className="flex items-end">
-          <button
-            onClick={startAnimation}
-            className="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-purple-600 text-ink-1 hover:opacity-90 transition-opacity shadow-lg shadow-purple-600/20"
-          >
-            {playing ? 'Restart' : 'Play Animation'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Deck>
   )
 }
 

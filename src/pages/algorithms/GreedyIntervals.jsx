@@ -9,9 +9,10 @@
 // step, either accept (glow amber) or reject (fade gray).
 
 import { useEffect, useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  RealWorldCard, lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -211,21 +212,21 @@ function Timeline({ intervals, frame, span }) {
   return (
     <svg viewBox={`0 0 ${W} ${rows * rowH + 20}`} className='w-full h-auto max-h-[500px]'>
       {/* time axis */}
-      <line x1={10} x2={W - 10} y1={rows * rowH + 8} y2={rows * rowH + 8} stroke='#334155' strokeWidth={1} />
+      <line x1={10} x2={W - 10} y1={rows * rowH + 8} y2={rows * rowH + 8} stroke='var(--edge)' strokeWidth={1} />
       {Array.from({ length: span + 1 }, (_, i) => (
         <g key={i}>
-          <line x1={scale(i)} x2={scale(i)} y1={rows * rowH + 6} y2={rows * rowH + 12} stroke='#475569' />
-          {i % 5 === 0 && <text x={scale(i)} y={rows * rowH + 18} fontSize={7} textAnchor='middle' fill='rgb(var(--ink-2-c))'>{i}</text>}
+          <line x1={scale(i)} x2={scale(i)} y1={rows * rowH + 6} y2={rows * rowH + 12} stroke='var(--edge)' />
+          {i % 5 === 0 && <text x={scale(i)} y={rows * rowH + 18} fontSize={10} textAnchor='middle' fill='rgb(var(--ink-2-c))'>{i}</text>}
         </g>
       ))}
       {/* current-lastEnd marker */}
       {frame && frame.lastEnd != null && isFinite(frame.lastEnd) && (
-        <line x1={scale(frame.lastEnd)} x2={scale(frame.lastEnd)} y1={0} y2={rows * rowH + 4} stroke='#34d399' strokeDasharray='2 2' />
+        <line x1={scale(frame.lastEnd)} x2={scale(frame.lastEnd)} y1={0} y2={rows * rowH + 4} stroke='var(--cat-game)' strokeDasharray='2 2' />
       )}
       {intervals.map((iv, r) => {
         const isAccepted = frame?.accepted?.includes(iv.id)
         const isCur = frame?.cur === r
-        const fill = isAccepted ? '#fbbf24' : isCur ? '#fb7185' : '#475569'
+        const fill = isAccepted ? 'var(--accent)' : isCur ? 'var(--rose)' : 'var(--cell-line)'
         // Short bars cannot hold their label: put it beside them.
         const label = `[${iv.start},${iv.end})`
         const labelW = label.length * 5.5 + 6
@@ -245,8 +246,8 @@ function Timeline({ intervals, frame, span }) {
             />
             <text
               x={inside ? x1 + 3 : left ? x1 - 3 : x2 + 3} y={r * rowH + 15}
-              textAnchor={left ? 'end' : 'start'} fontSize={9} fontFamily='ui-monospace, monospace'
-              fill={inside && (isAccepted || isCur) ? '#0b0b0f' : 'rgb(var(--ink-1-c))'}
+              textAnchor={left ? 'end' : 'start'} fontSize={11} fontFamily='var(--font-mono)'
+              fill={inside && (isAccepted || isCur) ? 'var(--accent-ink)' : 'rgb(var(--ink-1-c))'}
             >
               {label}
             </text>
@@ -264,8 +265,8 @@ export default function GreedyIntervals() {
   const input = useMemo(() => genIntervals(n, seed, span), [n, seed, span])
   const frames = useMemo(() => buildFrames(input), [input])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [n, seed, span])
@@ -273,7 +274,32 @@ export default function GreedyIntervals() {
   const rendered = f?.sorted || input
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <Timeline intervals={rendered} frame={f} span={span} />
+          <Now>{f?.msg}</Now>
+          <Facts><Fact label='Fit in' tone='emerald'>{f?.accepted?.length || 0} of {n}</Fact></Facts>
+          <Legend>
+            <Chip tone='amber'>accepted</Chip>
+            <Chip tone='rose'>current</Chip>
+            <Chip tone='gray'>rejected</Chip>
+            <Chip tone='emerald'>free again</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Meetings'>
+            <IntInput min={4} max={20} value={n} onChange={setN} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          <Field label='Length of the day'>
+            <IntInput min={10} max={60} value={span} onChange={setSpan} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Given a set of intervals, pick the largest subset such that no
           two overlap. The greedy strategy: sort by <b>end time</b>, scan
@@ -293,36 +319,6 @@ export default function GreedyIntervals() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <Timeline intervals={rendered} frame={f} span={span} />
-          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
-            step {i + 1}/{frames.length} · {f?.msg}
-          </div>
-          <div className={`mt-1 text-xs ${TONE.emerald} font-mono`}>
-            accepted: {f?.accepted?.length || 0} intervals
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Interval count' helper='More intervals = more conflicts.'>
-            <IntInput min={4} max={20} value={n} onChange={setN} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <Field label='Time span' helper='Total width of the schedule.'>
-            <IntInput min={10} max={60} value={span} onChange={setSpan} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='amber'>accepted</Chip>
-            <Chip tone='rose'>current</Chip>
-            <Chip tone='gray'>rejected</Chip>
-            <Chip tone='emerald'>lastEnd</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='Interval scheduling (greedy)' code={CODE} samples={GI_SAMPLES} activeLines={activeLinesFor(f?.kind)} />
 
       <ComplexityTable rows={[
@@ -332,9 +328,9 @@ export default function GreedyIntervals() {
         { op: 'Brute force (2^n)', best: 'O(2^n)', avg: 'O(2^n)', worst: 'O(2^n)', space: 'O(n)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Why does "sort by end time" work?</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Why does "sort by end time" work?</h2>
+        <p>
           Exchange argument. Let <TeX tex='I_1' /> be the earliest-finishing
           interval. Let <TeX tex='O' /> be an optimal solution. If <TeX tex='I_1 \notin O' />,
           take the first interval <TeX tex='I' /> in <TeX tex='O' /> and swap it for{' '}
@@ -345,9 +341,9 @@ export default function GreedyIntervals() {
         </p>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Failure modes</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section className='topic-extra topic-prose'>
+        <h2>Failure modes</h2>
+        <ul>
           <li>
             <b>Sort by start time</b> — fails on{' '}
             <TeX tex='\{[0, 10), [1, 2), [3, 4)\}' />: you'd take the
@@ -385,6 +381,7 @@ export default function GreedyIntervals() {
           real-time tasks is the same shape of algorithm applied to
           preemptive jobs.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

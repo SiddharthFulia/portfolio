@@ -55,10 +55,11 @@ export default function AlgorithmsShell() {
     >
       <Suspense fallback={<PageBoot />}>
         {reduce ? (
-          <Outlet />
+          <div className="topic-body"><Outlet /></div>
         ) : (
           <motion.div
             key={location.pathname}
+            className="topic-body"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}

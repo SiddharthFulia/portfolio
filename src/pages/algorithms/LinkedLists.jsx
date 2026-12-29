@@ -14,9 +14,10 @@
 //     next.prev; head/tail edges are handled explicitly.
 
 import { useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog, readInt,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Choice, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { motion } from 'framer-motion'
@@ -162,13 +163,13 @@ function ListViz({ frame, doubly }) {
     ? order.map(id => frame.nodes.find(n => n.id === id))
     : toArray(frame.nodes, links, frame.headId)
   const head = list.find(n => n.id === frame.headId)
-  const W = 92
+  const W = 100
   return (
     <div className="w-full min-h-[240px] flex flex-col items-center justify-center py-6">
       {list.length === 0 && <div className="text-ink-3 text-sm">empty list — head → null</div>}
       <div className="flex items-center gap-0 flex-wrap justify-center">
         {list.length > 1 && links[list[0].id].next == null && (
-          <div className="mr-2 text-ink-3 font-mono text-xs">null ←</div>
+          <div className="mr-2 font-mono text-sm text-ink-2">null ←</div>
         )}
         {list.map((n, i) => {
           const isTouch = n.id === frame.touch
@@ -178,39 +179,34 @@ function ListViz({ frame, doubly }) {
               <motion.div
                 layout
                 transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-                className="relative border rounded-lg flex items-center justify-center font-mono text-sm"
+                className="relative flex items-center justify-center rounded-2xl border-2 font-mono text-xl"
                 style={{
                   width: W,
-                  height: 52,
-                  background: isTouch ? '#78350f' : '#111827',
-                  borderColor: isTouch ? '#fbbf24' : '#4b5563',
+                  height: 68,
+                  background: isTouch ? 'var(--hot)' : 'var(--cell)',
+                  borderColor: isTouch ? 'var(--accent)' : 'var(--cell-line)',
                   boxShadow: isTouch ? '0 0 22px rgba(251,191,36,0.45)' : 'none',
                 }}
               >
                 <div className="flex items-baseline gap-1">
-                  <span className={isTouch ? 'text-amber-100' : 'text-gray-100'}>{n.v}</span>
-                  <span className="text-[9px] text-ink-3">#{i}</span>
+                  <span className={'text-ink-1'}>{n.v}</span>
+                  
                 </div>
               </motion.div>
               {gap && (
                 <div className="flex flex-col items-center px-1">
-                  <span className={gap.next === '←' ? 'text-accent' : 'text-ink-3'}>{gap.next}</span>
-                  {doubly && <span className="text-ink-3 -mt-1">{gap.prev}</span>}
+                  <span className={gap.next === '←' ? 'text-xl text-accent' : 'text-xl text-ink-2'}>{gap.next}</span>
+                  {doubly && <span className="-mt-2 text-xl text-ink-2">{gap.prev}</span>}
                 </div>
               )}
             </div>
           )
         })}
         {list.length > 0 && links[list[list.length - 1].id].next == null && (
-          <div className="ml-2 text-ink-3 font-mono text-xs">→ null</div>
+          <div className="ml-2 font-mono text-sm text-ink-2">→ null</div>
         )}
       </div>
-      <div className="mt-4 flex gap-2 flex-wrap justify-center">
-        <Chip tone="amber">head: {head?.v ?? 'null'}</Chip>
-        <Chip tone="fuchsia">tail: {list[list.length - 1]?.v ?? 'null'}</Chip>
-        <Chip tone={doubly ? 'cyan' : 'gray'}>{doubly ? 'doubly' : 'singly'}</Chip>
-        <Chip tone="emerald">length: {list.length}</Chip>
-      </div>
+      <Facts><Fact label="First">{head?.v ?? '–'}</Fact><Fact label="Last">{list[list.length - 1]?.v ?? '–'}</Fact><Fact label="Length">{list.length}</Fact></Facts>
     </div>
   )
 }
@@ -237,7 +233,7 @@ export default function LinkedLists() {
 
   const [frames, setFrames] = useState([snap(nodes, links, headId, 'ready')])
   const [mode, setMode] = useState('insert') // insert | delete | reverse
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doInsert() })
   const current = frames[engine.i]
 
   const activeLine = useMemo(() => {
@@ -306,7 +302,41 @@ export default function LinkedLists() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <ListViz frame={current} doubly={doubly} />
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Links">
+            <Choice options={[['one', 'One way'], ['two', 'Both ways']]} value={doubly ? 'two' : 'one'} onChange={(k) => pickType(k === 'two')} />
+          </Field>
+
+          <Field label="Insert" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={insertIdx} onChange={setInsertIdx} name="index" />
+              <TextInput value={insertVal} onChange={setInsertVal} name="value" />
+            </div>
+            <Button onClick={doInsert}>Insert</Button>
+          </Field>
+
+          <Field label="Delete" quiet>
+            <TextInput value={delIdx} onChange={setDelIdx} name="index" />
+            <Button onClick={doDelete}>Delete</Button>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={doReverse}>Reverse</Button>
+            <Button variant="subtle" onClick={doReset}>Start over</Button>
+          </div>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A linked list stores each element in its own <b>node</b> along with a{' '}
           <b>pointer</b> to the next node. The nodes don't have to live next to
@@ -334,46 +364,6 @@ export default function LinkedLists() {
         </ul>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <ListViz frame={current} doubly={doubly} />
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="List type" helper="Doubly stores an extra prev pointer.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={doubly ? 'ghost' : 'primary'} size="small" onClick={() => pickType(false)}>Singly</Button>
-              <Button variant={doubly ? 'primary' : 'ghost'} size="small" onClick={() => pickType(true)}>Doubly</Button>
-            </div>
-          </Field>
-
-          <Field label="Insert" helper="0 = head, length = tail.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={insertIdx} onChange={setInsertIdx} placeholder="index" />
-              <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
-            </div>
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert at Index</Button>
-          </Field>
-
-          <Field label="Delete" helper="Rewires the neighbour(s).">
-            <TextInput value={delIdx} onChange={setDelIdx} placeholder="index" />
-            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete at Index</Button>
-          </Field>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <Button variant="accent" size="small" onClick={doReverse}>Reverse List</Button>
-            <Button variant="subtle" size="small" onClick={doReset}>Reset List</Button>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode
         title={mode === 'reverse' ? 'Implementation — reverse (singly)' : 'Implementation — insertAt (singly)'}
         code={mode === 'reverse' ? LL_REVERSE_CODE : LL_INSERT_CODE}
@@ -398,6 +388,7 @@ export default function LinkedLists() {
           Lisp/Scheme cons cells, functional immutable structures (linked
           "spines" over persistent trees), and hash-table separate chaining.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

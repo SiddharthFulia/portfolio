@@ -12,10 +12,10 @@
 // π[j-1] flashes.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Input } from 'antd'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, TextInput, Now, Facts, Fact, Legend, Chip, MultiLangCode,
+  ComplexityTable, RealWorldCard, lineMap,
 } from '../../components/algorithms'
 
 // ─── Compute failure function ──────────────────────────
@@ -296,10 +296,10 @@ const activeLinesFor = lineMap(CODE, {
 
 // ─── Row renderer ────────────────────────────────
 // Both rows sit in one scroll box so they can never slide out of line.
-const CELL = 'w-[var(--cell)] h-[var(--cell)] shrink-0 rounded border font-mono text-xs sm:text-sm flex items-center justify-center'
+const CELL = 'w-[var(--cell)] h-[var(--cell)] shrink-0 cell text-base sm:text-lg'
 
 function PatternUnderText({ text, pat, frame }) {
-  const { i, j, start, at, kind } = frame
+  const { i, start, at, kind } = frame
   const boxRef = useRef(null)
   // Keep the compared character in view on narrow screens.
   useEffect(() => {
@@ -308,23 +308,22 @@ function PatternUnderText({ text, pat, frame }) {
   }, [i])
   return (
     <div>
-      <div className='text-[10px] uppercase tracking-wider text-ink-1/60 mb-1'>alignment (i={i}, j={j})</div>
-      <div ref={boxRef} className='relative overflow-x-auto pb-2 [--cell:1.75rem] sm:[--cell:2rem]'>
+      <div ref={boxRef} className='relative overflow-x-auto pb-2 [--cell:2.25rem] sm:[--cell:2.75rem]'>
         <div className='flex gap-1 w-max'>
           {text.split('').map((c, k) => (
             <div key={k} data-active={k === i ? '' : undefined} className={`${CELL} ${
-              kind === 'match' && k >= start && k <= i ? 'bg-emerald-400/30 border-emerald-300/60 text-ink-1'
-                : k === i ? 'bg-amber-400/30 border-amber-300/70 text-ink-1'
-                : 'bg-ink-1/[0.03] border-line text-ink-1/80'
+              kind === 'match' && k >= start && k <= i ? 'cell-good'
+                : k === i ? 'cell-hot'
+                : ''
             }`}>{c}</div>
           ))}
         </div>
         <div className='flex gap-1 mt-1 w-max' style={{ paddingLeft: `calc(${start} * (var(--cell) + 0.25rem))` }}>
           {pat.split('').map((c, k) => (
             <div key={k} className={`${CELL} ${
-              kind === 'match' ? 'bg-emerald-400/30 border-emerald-300/60 text-ink-1'
-                : k === at ? 'bg-rose-400/30 border-rose-300/70 text-ink-1'
-                : `bg-ink-1/[0.03] border-fuchsia-500/25 ${TONE.fuchsia}`
+              kind === 'match' ? 'cell-good'
+                : k === at ? 'cell-bad'
+                : ''
             }`}>{c}</div>
           ))}
         </div>
@@ -335,30 +334,28 @@ function PatternUnderText({ text, pat, frame }) {
 
 function FailureTable({ pat, pi, highlight }) {
   return (
-    <div className='overflow-x-auto mt-3'>
-      <div className='text-[10px] uppercase tracking-wider text-ink-1/60 mb-1'>failure function π</div>
-      <table className='text-xs sm:text-sm font-mono border-collapse'>
+    <div className='mt-7 overflow-x-auto'>
+      <p className='mb-1 text-center text-sm text-ink-2'>After a miss, how much of the pattern still fits</p>
+      <table className='cell-table'>
         <tbody>
           <tr>
-            <td className='px-2 py-1 text-ink-1/50'>i</td>
+            <th scope='row' className='pr-2 text-right'>place</th>
             {pat.split('').map((_, i) => (
-              <td key={i} className='px-2 py-1 border border-line text-ink-1/60 text-center'>{i}</td>
+              <th key={i}>{i}</th>
             ))}
           </tr>
           <tr>
-            <td className='px-2 py-1 text-ink-1/50'>pat[i]</td>
+            <th scope='row' className='pr-2 text-right'>letter</th>
             {pat.split('').map((c, i) => (
-              <td key={i} className='px-2 py-1 border border-line text-ink-1/85 text-center'>{c}</td>
+              <td key={i} className='cell'>{c}</td>
             ))}
           </tr>
           <tr>
-            <td className='px-2 py-1 text-ink-1/50'>π[i]</td>
+            <th scope='row' className='pr-2 text-right'>fits</th>
             {pi.map((v, i) => (
               <td
                 key={i}
-                className={`px-2 py-1 border text-center ${
-                  highlight === i ? 'bg-amber-400/30 border-amber-300/70 text-ink-1' : `border-line ${TONE.emerald}`
-                }`}
+                className={`cell ${highlight === i ? 'cell-hot' : ''}`}
               >
                 {v}
               </td>
@@ -377,8 +374,8 @@ export default function KMP() {
   const { pi } = useMemo(() => buildFailureFrames(pat || 'a'), [pat])
   const { frames, matches } = useMemo(() => buildSearchFrames(text, pat, pi), [text, pat, pi])
   const [idx, setIdx] = useState(0)
-  const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+  const { reset, controls } = useStepEngine({
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [text, pat])
@@ -388,7 +385,36 @@ export default function KMP() {
   const jumpTargetPi = f?.kind === 'jump' ? f.from - 1 : null
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <div className='space-y-3'>
+            <PatternUnderText text={text} pat={pat} frame={f} />
+            {pat && <FailureTable pat={pat} pi={pi} highlight={jumpTargetPi} />}
+          </div>
+          <Now>{f.msg}</Now>
+          <Facts>
+            <Fact label='Found so far' tone='emerald'>{matchesSoFar}</Fact>
+            {frames.length > 0 && <Fact label='All places'>{matches.length > 0 ? matches.join(', ') : 'not in the text'}</Fact>}
+          </Facts>
+          <Legend>
+            <Chip tone='amber'>text pointer i</Chip>
+            <Chip tone='rose'>pattern pointer j</Chip>
+            <Chip tone='emerald'>match</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Look in'>
+            <TextInput value={text} onChange={v => setText(v.slice(0, 60))} />
+          </Field>
+          <Field label='Look for'>
+            <TextInput value={pat} onChange={v => setPat(v.slice(0, 15))} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Naive string search wastes work. When you mismatch at some
           position, you slide the pattern one step and start over —
@@ -408,38 +434,6 @@ export default function KMP() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <div className='space-y-3'>
-            <PatternUnderText text={text} pat={pat} frame={f} />
-            {pat && <FailureTable pat={pat} pi={pi} highlight={jumpTargetPi} />}
-          </div>
-          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
-            step {frames.length ? i + 1 : 0}/{frames.length} · {f.msg} · matches so far
-            <span className={`${TONE.emerald} ml-1`}>[{matchesSoFar}]</span>
-          </div>
-          {frames.length > 0 && (
-            <div className={`mt-2 text-xs ${TONE.emerald} font-mono`}>
-              {matches.length > 0 ? `all matches: [${matches.join(', ')}]` : 'the pattern does not occur in the text'}
-            </div>
-          )}
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Text' helper='The haystack to search.'>
-            <Input value={text} onChange={e => setText(e.target.value.slice(0, 60))} />
-          </Field>
-          <Field label='Pattern' helper='Try "aabaabaaa" against text "aabaabaaaabaabaaa" — π shows off.'>
-            <Input value={pat} onChange={e => setPat(e.target.value.slice(0, 15))} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='amber'>text pointer i</Chip>
-            <Chip tone='rose'>pattern pointer j</Chip>
-            <Chip tone='emerald'>match</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='KMP — failure function + search' code={CODE} samples={KMP_SAMPLES} activeLines={activeLinesFor(f?.kind)} />
 
       <ComplexityTable rows={[
@@ -450,9 +444,9 @@ export default function KMP() {
         { op: 'Boyer–Moore',       best: 'O(n/m)',    avg: 'O(n)',    worst: 'O(nm)',   space: 'O(m + \\sigma)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Why π is what it is</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Why π is what it is</h2>
+        <p>
           <TeX tex='\pi[i]' /> = length of the longest proper prefix of{' '}
           <TeX tex='pat[0..i]' /> that is also a suffix of it. When the
           text pointer <TeX tex='i' /> and pattern pointer <TeX tex='j' />{' '}
@@ -463,7 +457,7 @@ export default function KMP() {
           prefix aligns with the same suffix, and continue at{' '}
           <TeX tex='j = \pi[j-1]' />.
         </p>
-        <p className='text-sm text-ink-2 leading-relaxed'>
+        <p>
           Amortised cost: each character in the text is only ever
           compared O(1) times per phase (any run of failed comparisons
           decreases <TeX tex='j' /> monotonically, so total decreases ≤
@@ -471,9 +465,9 @@ export default function KMP() {
         </p>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Related string algorithms</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section className='topic-extra topic-prose'>
+        <h2>Related string algorithms</h2>
+        <ul>
           <li>
             <b>Z-algorithm</b> — computes the "Z-array" where{' '}
             <TeX tex='Z[i]' /> is the length of the longest substring
@@ -520,6 +514,7 @@ export default function KMP() {
           <TeX tex='O(n+m)' /> worst-case guarantee is what makes it a
           fixture in interview problems and formal analysis.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

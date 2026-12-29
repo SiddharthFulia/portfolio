@@ -14,9 +14,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, OperationLog, readInt,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Choice, Now, OperationLog, MultiLangCode, ComplexityTable, RealWorldCard,
+  readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { SEG_QUERY_CODE, SEG_UPDATE_CODE, SEG_QUERY_SAMPLES, SEG_UPDATE_SAMPLES } from './code/SegmentTrees'
@@ -133,21 +134,21 @@ function SegSVG({ seg, arr, activeNode, take, skip }) {
       {positioned.map(p => {
         const parent = byNode.get(p.node >> 1)
         if (!parent) return null
-        return <line key={`e-${p.node}`} x1={parent.x} y1={parent.y} x2={p.x} y2={p.y} stroke="#4b5563" strokeWidth={1.4} />
+        return <line key={`e-${p.node}`} x1={parent.x} y1={parent.y} x2={p.x} y2={p.y} stroke="var(--edge)" strokeWidth={1.4} />
       })}
       {positioned.map(p => {
         const isActive = p.node === activeNode
         const isTake = take && take.has(p.node)
         const isSkip = skip && skip.has(p.node)
-        const tone = isActive ? { fill: '#78350f', stroke: '#fbbf24', text: '#fef3c7' }
-                  : isTake   ? { fill: '#064e3b', stroke: '#34d399', text: '#d1fae5' }
-                  : isSkip   ? { fill: '#3f0e1e', stroke: '#f43f5e', text: '#ffe4e6' }
-                  : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
+        const tone = isActive ? { fill: 'var(--hot)', stroke: 'var(--accent)', text: 'var(--cell-ink)' }
+                  : isTake   ? { fill: 'var(--good)', stroke: 'var(--cat-game)', text: 'var(--cell-ink)' }
+                  : isSkip   ? { fill: 'var(--bad)', stroke: 'var(--rose)', text: 'var(--cell-ink)' }
+                  : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
         return (
           <motion.g key={`n-${p.node}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
             <rect x={-24} y={-14} width={48} height={28} rx={5} fill={tone.fill} stroke={tone.stroke} strokeWidth={1.5} />
-            <text y={-2} textAnchor="middle" fontSize={9} fill={tone.text} fontFamily="ui-monospace">[{p.lo},{p.hi}]</text>
-            <text y={9} textAnchor="middle" fontSize={10} fontWeight="bold" fill={tone.text} fontFamily="ui-monospace">{seg[p.node]}</text>
+            <text y={-2} textAnchor="middle" fontSize={9} fill={tone.text} fontFamily="var(--font-mono)">[{p.lo},{p.hi}]</text>
+            <text y={9} textAnchor="middle" fontSize={10} fontWeight="bold" fill={tone.text} fontFamily="var(--font-mono)">{seg[p.node]}</text>
           </motion.g>
         )
       })}
@@ -163,15 +164,15 @@ function ArrayStrip({ arr, hi }) {
         return (
           <div
             key={i}
-            className="w-10 h-11 flex flex-col items-center justify-center rounded border font-mono text-xs"
+            className="flex h-14 w-12 flex-col items-center justify-center rounded-xl border-2 font-mono text-lg leading-tight"
             style={{
-              background: inR ? '#78350f' : '#111827',
-              borderColor: inR ? '#fbbf24' : '#4b5563',
-              color: inR ? '#fef3c7' : '#f3f4f6',
+              background: inR ? 'var(--hot)' : 'var(--cell)',
+              borderColor: inR ? 'var(--accent)' : 'var(--cell-line)',
+              color: inR ? 'var(--cell-ink)' : 'var(--cell-ink)',
             }}
           >
             <span>{v}</span>
-            <span className="text-[9px] text-ink-3">{i}</span>
+            <span className="text-sm text-ink-2">{i}</span>
           </div>
         )
       })}
@@ -191,7 +192,7 @@ export default function SegmentTrees() {
   const [uv, setUv] = useState('10')
   const [mode, setMode] = useState('query')
   const [frames, setFrames] = useState([{ msg: 'ready' }])
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doQuery() })
   const current = frames[engine.i]
 
   const [pendingSeg, setPendingSeg] = useState(null)
@@ -257,7 +258,51 @@ export default function SegmentTrees() {
   }, [frames, engine.i])
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <SegSVG
+            seg={current?.seg || seg}
+            arr={arr}
+            activeNode={current?.node}
+            take={takeSet}
+            skip={skipSet}
+          />
+          <div className="mt-3">
+            <p className="mb-2 text-center text-sm text-ink-2">The array it is built on</p>
+            <ArrayStrip arr={current?.arr || arr} hi={current?.range} />
+          </div>
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="What to ask for">
+            <Choice options={[[OP_SUM, 'Sum'], [OP_MIN, 'Smallest']]} value={op} onChange={pickOp} />
+          </Field>
+
+          <Field label="Query" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={ql} onChange={setQl} name="from" />
+              <TextInput value={qh} onChange={setQh} name="to" />
+            </div>
+            <Button onClick={doQuery}>Query</Button>
+          </Field>
+
+          <Field label="Point update" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={ui} onChange={setUi} name="index" />
+              <TextInput value={uv} onChange={setUv} name="value" />
+            </div>
+            <Button onClick={doUpdate}>Update</Button>
+            <Button onClick={commit} disabled={!pendingArr}>Keep the change</Button>
+          </Field>
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>segment tree</b> supports range queries (sum, min, max, gcd, …)
           + point updates in O(log n) each. It stores an associative reduction
@@ -284,55 +329,6 @@ export default function SegmentTrees() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <SegSVG
-            seg={current?.seg || seg}
-            arr={arr}
-            activeNode={current?.node}
-            take={takeSet}
-            skip={skipSet}
-          />
-          <div className="mt-3">
-            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Backing array</div>
-            <ArrayStrip arr={current?.arr || arr} hi={current?.range} />
-          </div>
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-          <Field label="Reduction" helper="Tree rebuilds when you switch.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={op === OP_SUM ? 'primary' : 'ghost'} size="small" onClick={() => pickOp(OP_SUM)}>Range Sum</Button>
-              <Button variant={op === OP_MIN ? 'primary' : 'ghost'} size="small" onClick={() => pickOp(OP_MIN)}>Range Min</Button>
-            </div>
-          </Field>
-
-          <Field label="Query" helper="Inclusive range [ql, qh].">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={ql} onChange={setQl} placeholder="ql" />
-              <TextInput value={qh} onChange={setQh} placeholder="qh" />
-            </div>
-            <Button variant="primary" size="small" onClick={doQuery} className="mt-1.5 w-full">Query</Button>
-          </Field>
-
-          <Field label="Point update" helper="A preview until you commit. The next operation commits it too.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={ui} onChange={setUi} placeholder="idx" />
-              <TextInput value={uv} onChange={setUv} placeholder="val" />
-            </div>
-            <Button variant="accent" size="small" onClick={doUpdate} className="mt-1.5 w-full">Update</Button>
-            <Button variant="success" size="small" onClick={commit} disabled={!pendingArr} className="mt-1.5 w-full">Commit Update</Button>
-          </Field>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Array</Button>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode
         title={mode === 'update' ? 'Implementation — point update' : 'Implementation — range query'}
         code={mode === 'update' ? SEG_UPDATE_CODE : SEG_QUERY_CODE}
@@ -355,6 +351,7 @@ export default function SegmentTrees() {
           bounding-volume hierarchy, with the same divide-and-cover
           structure.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

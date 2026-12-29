@@ -26,11 +26,16 @@
 //   * Auto-pauses when we reach the last frame.
 //   * `onFrame` fires on every mutation of i, useful when the caller
 //     wants to mirror the index into some other state (rarely needed).
-//   * Respects `prefers-reduced-motion` by defaulting to no auto-play.
+//   * `frames`: pass the list itself and a new one plays by itself, so an
+//     operation or a changed input shows its effect without a press on Play.
+//   * A page plays once when it opens. `demo` is the operation to open with,
+//     for pages that start with nothing to play.
+//   * With reduced motion nothing plays by itself.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { still } from '../redesign/motion'
 
-export default function useStepEngine({ frameCount = 0, onFrame, initialSpeed = 1 } = {}) {
+export default function useStepEngine({ frames, frameCount = frames?.length ?? 0, demo, onFrame, initialSpeed = 1 } = {}) {
   const [i, setI] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(initialSpeed)
@@ -70,30 +75,68 @@ export default function useStepEngine({ frameCount = 0, onFrame, initialSpeed = 
     return () => cancelAnimationFrame(rafRef.current)
   }, [playing, speed, frameCount])
 
+  const untouched = useRef(true)
+  const soon = useRef(0) // a new list that is about to play
+  const taken = useCallback(() => { untouched.current = false; clearTimeout(soon.current) }, [])
   const play  = useCallback(() => {
+    taken()
     if (frameCount === 0) return
     if (iRef.current >= frameCount - 1) { setI(0); iRef.current = 0 }
     setPlaying(true)
-  }, [frameCount])
-  const pause = useCallback(() => setPlaying(false), [])
+  }, [frameCount, taken])
+  const pause = useCallback(() => { taken(); setPlaying(false) }, [taken])
   const step  = useCallback((dir = 1) => {
+    taken()
     setPlaying(false)
     setI((v) => {
       const nxt = Math.max(0, Math.min(frameCount - 1, v + dir))
       return nxt
     })
-  }, [frameCount])
+  }, [frameCount, taken])
   const reset = useCallback(() => { setPlaying(false); setI(0); iRef.current = 0 }, [])
   const goTo  = useCallback((n) => {
     const nxt = Math.max(0, n)
+    taken()
     setPlaying(false); setI(nxt); iRef.current = nxt
+  }, [taken])
+
+  const latest = useRef(null)
+  latest.current = { play, demo, count: frameCount }
+  // On opening: the demo, or what is there. Whoever touches the page first wins.
+  useEffect(() => {
+    if (still()) return undefined
+    const touched = () => { untouched.current = false }
+    window.addEventListener('pointerdown', touched, { once: true })
+    window.addEventListener('keydown', touched, { once: true })
+    const t = setTimeout(() => {
+      if (!untouched.current) return
+      const { demo, count, play } = latest.current
+      if (demo) demo()
+      else if (count > 1) play()
+    }, 900)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('pointerdown', touched)
+      window.removeEventListener('keydown', touched)
+    }
   }, [])
+  // A new list of frames plays from its start. The short wait keeps a slider
+  // that is still moving from starting it over and over.
+  const seen = useRef(frames)
+  useEffect(() => {
+    if (seen.current === frames) return undefined
+    seen.current = frames
+    if (still() || latest.current.count < 2) return undefined
+    soon.current = setTimeout(() => { setI(0); iRef.current = 0; setPlaying(true) }, 220)
+    return () => clearTimeout(soon.current)
+  }, [frames])
 
   const atEnd = i >= frameCount - 1
   // Spread these on <StepControls>. Buttons with nothing to step through are off.
   const controls = {
-    playing, onPlay: play, onPause: pause, onStep: step, onReset: reset, speed, onSpeed: setSpeed,
+    playing, onPlay: play, onPause: pause, onStep: step, onReset: () => { taken(); reset() }, speed, onSpeed: setSpeed,
     canPlay: frameCount > 1, canStepBack: i > 0, canStepNext: !atEnd,
+    step: i, steps: frameCount, onSeek: goTo,
   }
   return { i, playing, atEnd, play, pause, step, reset, goTo, speed, setSpeed, controls }
 }
@@ -109,11 +152,14 @@ export function linkEngines(...engines) {
     },
     onPause: () => engines.forEach(e => e.pause()),
     onStep:  (dir) => engines.forEach(e => e.step(dir)),
-    onReset: () => engines.forEach(e => e.reset()),
+    onReset: () => engines.forEach(e => e.controls.onReset()),
     speed: engines[0].speed,
     onSpeed: (v) => engines.forEach(e => e.setSpeed(v)),
     canPlay: engines.some(e => e.controls.canPlay),
     canStepBack: engines.some(e => e.controls.canStepBack),
     canStepNext: engines.some(e => e.controls.canStepNext),
+    step: Math.max(...engines.map(e => e.i)),
+    steps: Math.max(...engines.map(e => e.controls.steps)),
+    onSeek: (n) => engines.forEach(e => e.goTo(Math.min(n, e.controls.steps - 1))),
   }
 }

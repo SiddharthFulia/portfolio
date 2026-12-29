@@ -6,6 +6,7 @@
 //   STILLS=1 ...                                  skip the hover clips
 //   MASTERS=<dir> ...                             also keep full-size PNGs there
 //   SEED=7 ...                                    another random start
+//   OUT=<dir> ...                                 write there instead of public/cards
 //
 // A shot in card-shots.mjs is a photo to crop, a drawing, or a page. A page shot
 // opens the real page, pins one element over the whole 16:9 viewport and drives
@@ -24,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { SHOTS } from './card-shots.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const OUT = path.join(ROOT, 'public', 'cards')
+const OUT = process.env.OUT || path.join(ROOT, 'public', 'cards')
 const BASE = process.env.BASE || 'http://localhost:3000'
 const FFMPEG = process.env.FFMPEG || 'ffmpeg'
 const FPS = 20
@@ -154,6 +155,15 @@ async function capture(browser, id, shot, tmp) {
       Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(e, v)
       e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
     }, [sel, String(value), n]),
+    // Moves one of the site's sliders, by its label, with the keys it listens to
+    slide: (name, value) => page.evaluate(([label, v]) => {
+      const e = document.querySelector(`[data-shot-root] [role=slider][aria-label="${label}"]`)
+      if (!e) throw new Error(`no slider "${label}"`)
+      const now = () => Number(e.getAttribute('aria-valuenow'))
+      const key = (keyCode) => e.dispatchEvent(new KeyboardEvent('keydown', { keyCode, which: keyCode, bubbles: true }))
+      const up = now() < v
+      for (let i = 0; i < 2000 && (up ? now() < v : now() > v); i++) key(up ? 39 : 37)
+    }, [name, value]),
     move: async (x, y) => { at.x = x; at.y = y; await page.mouse.move(x * w, y * h) },
     press: async (x, y) => { await page.mouse.click(x * w, y * h) },
     // Jumps CSS animations ahead without playing them
@@ -163,9 +173,11 @@ async function capture(browser, id, shot, tmp) {
     fitSvg: (pad = 40) => page.evaluate((p) => {
       const svg = document.querySelector('[data-shot]')
       let [x1, y1, x2, y2] = [1e9, 1e9, -1e9, -1e9]
+      const toDrawing = svg.getScreenCTM().inverse() // nodes are placed by transforms
       for (const c of svg.querySelectorAll('circle')) {
-        const b = c.getBBox()
-        x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height)
+        const b = c.getBoundingClientRect()
+        const [a, z] = [new DOMPoint(b.left, b.top), new DOMPoint(b.right, b.bottom)].map((q) => q.matrixTransform(toDrawing))
+        x1 = Math.min(x1, a.x); y1 = Math.min(y1, a.y); x2 = Math.max(x2, z.x); y2 = Math.max(y2, z.y)
       }
       svg.setAttribute('viewBox', `${x1 - p} ${y1 - p} ${x2 - x1 + 2 * p} ${y2 - y1 + 2 * p}`)
     }, pad),

@@ -18,11 +18,11 @@
 
 /** By topic slug. A topic without a line gets its panel as it opens. */
 export const TOPIC_SHOTS = {
-  arrays: { prep: async (s) => { await s.press('Insert at Index'); await s.next(3) } },
-  'linked-lists': { prep: async (s) => { await s.press('Reverse List'); await s.next(4) } },
-  stacks: { prep: async (s) => { for (const v of [71, 8]) { await s.fill('Push', v); await s.press('Push'); await s.next(4) } } },
-  queues: { stage: 'svg', prep: async (s) => { for (const v of [44, 55, 66]) { await s.fill('Enqueue', v); await s.press('Enqueue'); await s.next(4) } await s.press('Dequeue'); await s.next(4) } },
-  'hash-tables': { stage: ':scope > :nth-child(2)', width: 430, prep: async (s) => { for (const [k, v] of [['rust', 12], ['tony', 5], ['dennis', 8], ['barbara', 6]]) { await s.fill('Insert', k); await s.fill('Insert', v, 1); await s.press('Insert'); await s.next(6) } } },
+  arrays: { prep: async (s) => { await s.press('Insert'); await s.next(3) } },
+  'linked-lists': { prep: async (s) => { await s.press('Reverse'); await s.next(4) } },
+  stacks: { prep: async (s) => { for (const v of [71, 8]) { await s.fill('Push, value', v); await s.press('Push'); await s.next(4) } } },
+  queues: { stage: 'svg', prep: async (s) => { for (const v of [44, 55, 66]) { await s.fill('Enqueue, value', v); await s.press('Enqueue'); await s.next(4) } await s.press('Dequeue'); await s.next(4) } },
+  'hash-tables': { width: 430, prep: async (s) => { for (const [k, v] of [['rust', 12], ['tony', 5], ['dennis', 8], ['barbara', 6]]) { await s.fill('Insert, key', k); await s.fill('Insert, value', v); await s.press('Insert'); await s.next(6) } } },
   graphs: { stage: 'svg' },
   trees: { stage: 'svg', prep: async (s) => { await s.press('Level-order'); await s.next(5) } },
   bst: { stage: 'svg', prep: async (s) => { await s.press('Search'); await s.next(2) } },
@@ -34,14 +34,14 @@ export const TOPIC_SHOTS = {
   dsu: { stage: 'svg', prep: async (s) => { await s.press('Union'); await s.next(3) } },
   mst: { stage: 'svg', prep: (s) => s.next(8) },
   'divide-conquer': { stage: ':scope > :first-child > :first-child svg', prep: (s) => s.next(34) },
-  sorting: { stage: ':scope > :nth-child(2)', hide: ':scope > :nth-child(5)', prep: async (s) => { await s.fill('Array size', 64); await s.freezeWhen(() => +/Bubble Sort.*?cmp (\d+)/s.exec(document.body.textContent)?.[1] >= 150); await s.press('Run Race'); await s.wait(2500) } },
-  searching: { stage: 'panel', hide: ':scope > .mb-3, :scope > .mt-3', width: 480, prep: async (s) => { await s.fill('Array size', 14); await s.next(2) } },
-  sieve: { width: 330, prep: async (s) => { await s.fill('N (upper bound)', 60); await s.next(40) } },
-  kmp: { prep: async (s) => { await s.fill('Text', 'ababcababab'); await s.next(9) } },
+  sorting: { hide: ':scope > :nth-child(5)', prep: async (s) => { await s.fill('Numbers', 64); /* a new row starts a new race */ await s.freezeWhen(() => +/Bubble[^]*?(\d+) compared/.exec(document.querySelector('.topic-viz').textContent)?.[1] >= 150); await s.wait(2500) } },
+  searching: { stage: 'panel', width: 480, prep: async (s) => { await s.fill('Numbers', 14); await s.next(2) } },
+  sieve: { width: 330, prep: async (s) => { await s.fill('Numbers up to', 60); await s.next(40) } },
+  kmp: { prep: async (s) => { await s.fill('Look in', 'ababcababab'); await s.next(9) } },
   'greedy-intervals': { stage: 'svg', prep: (s) => s.next(9) },
   'greedy-knapsack': { stage: 'svg', prep: (s) => s.next(5) },
   'dp-knapsack': { prep: (s) => s.next(44) },
-  'dp-lcs': { prep: async (s) => { await s.fill('String A', 'AGCATG'); await s.fill('String B', 'GACTAGC'); await s.next(38) } },
+  'dp-lcs': { prep: async (s) => { await s.fill('First word', 'AGCATG'); await s.fill('Second word', 'GACTAGC'); await s.next(38) } },
   'dp-lis': { stage: ':scope > :first-child > :last-child > :nth-child(2)', prep: (s) => s.next(8) },
   'convex-hull': { stage: 'svg', prep: (s) => s.next(44) },
   'graph-traversal': { stage: 'svg', prep: (s) => s.next(7) },
@@ -152,14 +152,13 @@ export function hands(page, scope = 'main, #root') {
       window.requestAnimationFrame = (fn) => draw((t) => { if (!(still ||= reached())) fn(t) })
     }, test.toString()),
     next: async (n = 1) => { for (let i = 0; i < n; i++) { if (!(await press('Step forward'))) break; await page.waitForTimeout(40) } },
-    fill: async (label, value, n = 0) => {
-      await page.evaluate(([text, v, i]) => {
-        const box = [...document.querySelectorAll('label')].find((l) => l.textContent.trim() === text)?.parentElement
-        const field = box?.querySelectorAll('input, textarea')[i]
+    fill: async (name, value) => {
+      await page.evaluate(([text, v]) => {
+        const field = [...document.querySelectorAll('input, textarea')].find((f) => f.getAttribute('aria-label') === text)
         if (!field) throw new Error(`no field "${text}"`)
         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set.call(field, v)
         field.dispatchEvent(new Event('input', { bubbles: true }))
-      }, [label, String(value), n])
+      }, [name, String(value)])
       await page.waitForTimeout(60)
     },
   }
@@ -180,9 +179,7 @@ export async function frameDrawing({ stage, hide, width, zoom = 1, at = [0.5, 0.
     html, body { overflow: hidden !important; background: rgb(var(--surface-1-c)) !important }
     body *, body *::before, body *::after { visibility: hidden !important }
     [data-shot], [data-shot] *, [data-shot]::before, [data-shot] *::before, [data-shot] *::after { visibility: visible !important }
-    [data-shot] { position: fixed !important; left: 0 !important; top: 0 !important; width: ${width}px !important; max-width: none !important; margin: 0 !important; transform-origin: 0 0 !important; transform: none !important; background: none !important; border-color: transparent !important; box-shadow: none !important; overflow: visible !important }
-    /* Named without a fallback in the drawings, so Windows would show Times. */
-    [data-shot] text[font-family="ui-monospace"] { font-family: "Geist Mono", ui-monospace, monospace !important }`
+    [data-shot] { position: fixed !important; left: 0 !important; top: 0 !important; width: ${width}px !important; max-width: none !important; margin: 0 !important; transform-origin: 0 0 !important; transform: none !important; background: none !important; border-color: transparent !important; box-shadow: none !important; overflow: visible !important }`
   document.head.append(rules)
   if (hide) for (const e of el.querySelectorAll(hide)) e.style.setProperty('display', 'none', 'important')
 

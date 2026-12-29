@@ -52,7 +52,7 @@ export function loadAtomsWasm() {
     // analysis can't resolve it against the module graph (which
     // would otherwise fail the build since /wasm/atoms.js is a
     // public/ static asset, not a bundled module).
-    const url = '/wasm/' + 'atoms.js'
+    const url = window.location.origin + '/wasm/atoms.js'
     const factory = await import(/* @vite-ignore */ url)
     const M = await factory.default({
       // Tell Emscripten where to grab the .wasm binary from. Without

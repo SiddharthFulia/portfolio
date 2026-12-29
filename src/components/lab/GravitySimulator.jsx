@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import GestureHint from '../ui/GestureHint'
+import { CaretRightFilled, PauseOutlined } from '@ant-design/icons'
+import { Act, Facts } from './kit'
 
 const G = 500
 const MAX_BODIES = 12
@@ -165,21 +167,9 @@ const GravitySimulator = () => {
   const reset = () => seedRef.current()
 
   return (
-    <div className='bg-surface-1 rounded-xl overflow-hidden'>
-      <div className='flex flex-wrap gap-3 p-4 items-center border-b border-line'>
-        <button onClick={togglePause}
-          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-[background-color,color]
-            ${paused ? 'bg-cyan-500 text-black' : 'bg-gray-700 text-ink-2 hover:bg-gray-600'}`}>
-          {paused ? '▶ Resume' : '⏸ Pause'}
-        </button>
-        <button onClick={reset} className='px-3 py-1.5 bg-gray-700 text-ink-2 rounded-lg text-sm hover:bg-gray-600'>
-          Reset
-        </button>
-        <span className='text-ink-2 text-sm'>Bodies: <strong className='text-cyan-400'>{bodyCount}</strong> / {MAX_BODIES}</span>
-        <span className='text-ink-3 text-xs ml-auto'>{bodyCount >= MAX_BODIES ? 'Limit reached: press Reset to start again' : 'Gravity pulls all bodies together'}</span>
-      </div>
-      <div className='relative'>
-        <canvas ref={canvasRef} className='block w-full cursor-crosshair' style={{ height: '480px', background: '#03070c' }} />
+    <div>
+      <div className='relative overflow-hidden rounded-2xl'>
+        <canvas ref={canvasRef} className='block h-[62svh] min-h-[420px] w-full cursor-crosshair' style={{ background: '#03070c' }} />
         {/* It clicks at 60% / 60%, and its first click really adds a body there. */}
         <GestureHint
           id='lab-gravity' of={canvasRef} steps={['tap']} over bare className='!bottom-auto !left-[60%] !right-auto !top-[60%] -translate-x-1/2 -translate-y-1/2'
@@ -187,8 +177,15 @@ const GravitySimulator = () => {
           act={() => { spawnRef.current?.(0.6, 0.6); spawnRef.current = null }}
         />
       </div>
-      <div className='px-4 py-2 text-xs text-ink-3 border-t border-line'>
-        N-body gravity simulation · F = G·m₁·m₂/r² · Subtle field vectors shown · Trails show orbital history
+      <div className='mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-5'>
+        <Facts items={[[`bodies, ${MAX_BODIES} at most`, bodyCount]]} />
+        <p className='max-w-[48ch] flex-1 text-[15px] leading-relaxed text-ink-2' aria-live='polite'>
+          {bodyCount >= MAX_BODIES ? 'The sky is full. Start again to add more.' : 'Every body pulls on every other one, and the pull fades with the square of the distance.'}
+        </p>
+        <div className='flex gap-3'>
+          <Act variant='primary' icon={paused ? <CaretRightFilled /> : <PauseOutlined />} onClick={togglePause}>{paused ? 'Go on' : 'Pause'}</Act>
+          <Act onClick={reset}>Start again</Act>
+        </div>
       </div>
     </div>
   )
