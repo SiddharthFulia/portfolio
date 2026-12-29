@@ -9,7 +9,8 @@ import Button from '../components/ui/Button'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
-import Reveal, { RevealGroup } from '../components/redesign/motion/Reveal'
+import Reveal from '../components/redesign/motion/Reveal'
+import { Arrive } from '../components/redesign/motion'
 
 const hueFor = (r) => CATEGORIES.find((c) => c.id === r.cat)?.hue ?? 'var(--accent)'
 const catLabel = (r) => CATEGORIES.find((c) => c.id === r.cat)?.label ?? 'Page'
@@ -75,7 +76,7 @@ export default function NotFound() {
 
         {/* Results — every match rendered at once */}
         {results.length === 0 ? (
-          <div className="glass-surface mt-10 rounded-card p-8 text-center">
+          <div className="glass-surface mt-10 rounded-card p-8 text-center mo-rise">
             <p className="font-mono text-sm text-ink-2">
               Nothing matches &ldquo;{q}&rdquo;.
             </p>
@@ -84,9 +85,10 @@ export default function NotFound() {
             </p>
           </div>
         ) : (
-          <RevealGroup stagger={0.03} className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Arrive watch={results}>
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((r) => (
-              <Reveal.Item key={`${r.path}-${r.title}`}>
+              <div key={`${r.path}-${r.title}`}>
                 <GlassCard as={Link} to={r.path} hue={hueFor(r)} className="flex h-full flex-col gap-2 p-5">
                   <span className="flex items-center gap-2">
                     <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: hueFor(r) }} />
@@ -96,9 +98,10 @@ export default function NotFound() {
                   <span className="text-[13px] leading-snug text-ink-3">{r.blurb}</span>
                   <span className="mt-auto pt-1 font-mono text-[11px] text-ink-3">{r.path}</span>
                 </GlassCard>
-              </Reveal.Item>
+              </div>
             ))}
-          </RevealGroup>
+          </div>
+          </Arrive>
         )}
       </div>
     </div>
