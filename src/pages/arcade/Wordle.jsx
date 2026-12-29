@@ -507,7 +507,8 @@ function Tile({ letter, mark, flipping, delay, typing }) {
     mark ? bg :
     letter ? '#6b7280' :
     '#374151'
-  const size = 56
+  // five tiles and their gaps always fit the card, down to a 320px phone
+  const size = 'min(56px, calc((100vw - 90px) / 5))'
   const half = mark ? 'wordle-flip' : ''
   return (
     <div
@@ -574,13 +575,14 @@ function Key({ label, onPress, state }) {
   return (
     <button
       onClick={onPress}
-      className="rounded-md font-bold text-xs sm:text-sm select-none active:scale-95 transition-transform"
+      className={`rounded-md font-bold select-none active:scale-95 transition-transform ${wide ? 'text-[0.625rem]' : 'text-xs'} sm:text-sm`}
       style={{
         background: bg,
         color: fg,
         height: 48,
-        minWidth: wide ? 56 : 30,
-        flex: wide ? '1 0 auto' : '1 1 0',
+        minWidth: 0,
+        padding: 0,
+        flex: wide ? '1.8 1 0' : '1 1 0',
         maxWidth: wide ? 80 : 44,
         textTransform: label.length === 1 ? 'uppercase' : 'none',
         border: '1px solid rgba(255,255,255,0.06)',
