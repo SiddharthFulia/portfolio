@@ -1,0 +1,37 @@
+/* The lookup desk (/osint): one field, a board of keys that light up when they
+   can answer, and the reports. Colours come from tokens.css; --hue is the
+   category of a key or a report. */
+
+.osint { --hue: var(--accent); --hue-text: color-mix(in srgb, var(--hue) 52%, var(--text-1)); }
+.osint :is([style*="--hue"], [data-theme]) { --hue-text: color-mix(in srgb, var(--hue) 52%, var(--text-1)); }
+
+.osint .ant-btn { font-family: inherit; }
+/* A button that is a row of a list: its text wraps. The site keeps buttons on one line. */
+.osint .osint-row.ant-btn { justify-content: flex-start; white-space: normal !important; text-align: left; line-height: 1.4; }
+.osint .osint-row.ant-btn > span { min-width: 0; flex: 1; }
+
+/* ── The field ── */
+.osint-field {
+  position: relative; display: flex; align-items: center; height: 4rem; padding: 0 0.5rem 0 1.25rem; border-radius: 1.25rem;
+  background: rgb(var(--surface-1-c)); color: var(--text-1);
+  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 2px 6px rgb(0 0 0 / 0.12), 0 24px 48px -32px rgb(0 0 0 / 0.5);
+  transition: box-shadow 200ms;
+}
+.osint-field:focus-within { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 5px rgb(var(--accent-c) / 0.18); }
+.osint-field input {
+  flex: 1; min-width: 0; height: 100%; padding: 0 0.875rem; background: none; outline: none !important; color: inherit;
+  font-size: 1.125rem; font-weight: 500; letter-spacing: -0.01em;
+}
+.osint-field input::-webkit-search-cancel-button { display: none; }
+.osint-field input::placeholder { color: rgb(var(--ink-3-c)); opacity: 1; font-weight: 400; }
+.osint-ghost {
+  position: absolute; left: 3.5rem; right: 9.5rem; top: 0; height: 100%; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  pointer-events: none; font-size: 1.125rem; font-weight: 500; letter-spacing: -0.01em; color: rgb(var(--ink-2-c));
+}
+.osint-ghost::after { content: ""; width: 2px; height: 1.4em; margin-left: 2px; border-radius: 1px; background: var(--accent); }
+@media (min-width: 640px) {
+  .osint-field { height: 4.75rem; padding: 0 0.75rem 0 1.5rem; border-radius: 1.5rem; }
+  .osint-field input, .osint-ghost { font-size: 1.5rem; }
+  .osint-ghost { left: 4rem; }
+}
+
