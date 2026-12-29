@@ -17,7 +17,7 @@ import MediaPoster from "../media/MediaPoster";
 // size: "xl" (2x2), "wide" (2x1), "tall" (1x2), "sm" (1x1)
 export const PROJECTS = [
   { title: "Chess Platform", tag: "Live · Interactive", size: "xl", href: "/chess", media: "/media/chess.mp4", poster: "/media/chess.jpg",
-    blurb: "Stockfish 17 in WASM, 10 variants, 3,700 openings, 100k puzzles with per-user Elo, online play with clocks.", stack: ["WASM", "Web Workers", "SQLite"] },
+    blurb: "An engine in WASM, 10 variants, 3,700 openings, 100k puzzles with per-user Elo, online play with clocks.", stack: ["WASM", "Web Workers", "SQLite"] },
   { title: "Cinema", tag: "AI · Local 5090", size: "tall", href: "/ai/video?tab=cinema", media: "/media/cinema.mp4", poster: "/media/cinema.jpg",
     blurb: "Prompt → shot list → render queue → stitched film.", stack: ["ComfyUI", "Wan", "FFmpeg"] },
   { title: "GrabPhisher", tag: "Research · Published", size: "sm", href: "https://github.com/", poster: null,

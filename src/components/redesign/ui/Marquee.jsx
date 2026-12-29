@@ -1,6 +1,6 @@
 // Infinite marquee whose speed + direction react to scroll velocity.
 //
-// <Marquee items={["React", "Three.js", "Stockfish WASM", "RabbitMQ", "ComfyUI"]} />
+// <Marquee items={["React", "Three.js", "WebAssembly", "RabbitMQ", "ComfyUI"]} />
 // <Marquee items={logos} renderItem={(l) => <img src={l.src} alt={l.alt} className="h-6" />} />
 import { motion, useScroll, useVelocity, useSpring, useTransform, useMotionValue, useAnimationFrame, useReducedMotion } from "framer-motion";
 import { useRef } from "react";
