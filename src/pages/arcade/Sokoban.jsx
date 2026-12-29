@@ -523,10 +523,14 @@ export default function Sokoban() {
         ctx.moveTo(px + cellPx - 6, py + 6); ctx.lineTo(px + 6, py + cellPx - 6)
         ctx.stroke()
         if (onTarget) {
-          ctx.fillStyle = '#fef3c7'
-          ctx.font = 'bold 12px system-ui'
-          ctx.textAlign = 'center'
-          ctx.fillText('✓', px + cellPx/2, py + cellPx/2 + 4)
+          const mx = px + cellPx/2, my = py + cellPx/2, u = cellPx * 0.14
+          ctx.strokeStyle = '#fef3c7'
+          ctx.lineWidth = Math.max(2.5, cellPx * 0.08)
+          ctx.lineCap = ctx.lineJoin = 'round'
+          ctx.beginPath()
+          ctx.moveTo(mx - u * 1.3, my); ctx.lineTo(mx - u * 0.3, my + u); ctx.lineTo(mx + u * 1.4, my - u)
+          ctx.stroke()
+          ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'
         }
       }
 
