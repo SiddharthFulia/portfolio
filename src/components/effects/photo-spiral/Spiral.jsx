@@ -49,21 +49,32 @@ export default function Spiral() {
 
   useEffect(() => {
     if (calm) return undefined;
-    let stop = null, wanted = false, timer = 0;
+    let stop = null, wanted = false, close = false, timer = 0;
     const leave = () => { clearTimeout(timer); wanted = false; stop?.(); stop = null; };
-    const near = new IntersectionObserver(([e]) => {
-      clearTimeout(timer);
-      // Gives the context back soon after leaving, at once when really far away.
-      if (!e.isIntersecting) { if (wanted) timer = setTimeout(leave, 2500); return; }
+    const start = () => {
       if (wanted) return;
       wanted = true;
       import('./engine')
         .then((m) => { if (wanted && !stop) stop = m.mount({ track: track.current, ...els.current }, { onFail: giveUp }); })
         .catch(() => { if (wanted) giveUp(); });
-    }, { rootMargin: '100% 0px' });
+    };
+    // Gives the context back soon after leaving, also when the page rests at the
+    // top (on a large screen that is near), and at once when really far away.
+    const check = () => {
+      clearTimeout(timer);
+      if (close) start();
+      const resting = window.scrollY === 0 && track.current.getBoundingClientRect().top >= window.innerHeight;
+      if (wanted && (!close || resting)) timer = setTimeout(leave, 2500);
+    };
+    const near = new IntersectionObserver(([e]) => { close = e.isIntersecting; check(); }, { rootMargin: '100% 0px' });
     const far = new IntersectionObserver(([e]) => { if (!e.isIntersecting) leave(); }, { rootMargin: '200% 0px' });
+    const moves = ['wheel', 'touchmove', 'scroll'];
     near.observe(track.current); far.observe(track.current);
-    return () => { near.disconnect(); far.disconnect(); leave(); };
+    moves.forEach((type) => window.addEventListener(type, check, { passive: true }));
+    return () => {
+      near.disconnect(); far.disconnect(); leave();
+      moves.forEach((type) => window.removeEventListener(type, check));
+    };
   }, [calm]);
 
   const remember = () => {
