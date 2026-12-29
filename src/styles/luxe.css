@@ -528,6 +528,9 @@
 :where(.ant-btn.ant-btn-sm) { min-height: 24px; }
 @media (pointer: coarse) {
   :where(.ant-btn, .sid-btn, .luxe-btn, .ant-btn.ant-btn-sm, .ant-btn.ant-btn-lg) { min-height: 44px; }
+  /* The same for the fields next to them. */
+  :where(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-affix-wrapper, .ant-select, .ant-picker) { min-height: 44px; }
+  :where(.ant-input-number, .ant-input-number-affix-wrapper) { align-items: center; }
 }
 /* The answers under a dialog also in any narrow window. */
 @media (max-width: 767px) {
