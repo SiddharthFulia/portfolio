@@ -34,18 +34,21 @@ const RULES = [
   { heading: 'Board', body: '121 holes arranged as a six-pointed star. Only two opposite triangles are used: you start at the bottom, the AI at the top. The hexagon in the middle belongs to nobody.' },
   { heading: 'Movement', body: 'Two move types:\n• Step: slide one piece to an adjacent empty node.\n• Jump: hop over an adjacent piece (either colour) to the empty node directly beyond, in a straight line. Jumps chain — after landing, you may keep jumping until you decide to stop or no more jumps are legal.\nA turn is a single step OR a single jump chain — not both.' },
   { heading: 'No back-out rule', body: 'Once a piece has fully entered the target triangle, it cannot leave. This prevents "shuttling" pieces to block the opponent forever.' },
-  { heading: 'AI strategy', body: 'Greedy BFS — for each piece the AI enumerates every reachable node in a single move (adjacent + all jump-chain destinations). Each move is scored by distance-closer-to-target + bonus for jumps + penalty for backing out of goal. Higher lookahead ply searches the opponent\'s best response.' },
-  { heading: 'Difficulty', body: 'Easy uses 1-ply greedy (fast, sometimes short-sighted). Medium also looks at your best answer to each of its moves. Hard weighs twice as many moves and prefers long jump chains, and the holes are tinted in four tones: jumps always land on the same tone they started from. Custom exposes AI lookahead, jump-chain style and the tints.' },
+  { heading: 'AI strategy', body: 'Greedy BFS — for each piece the AI enumerates every reachable node in a single move (adjacent + all jump-chain destinations). Each move is scored by distance-closer-to-target + bonus for jumps + penalty for backing out of goal. From Medium on it also takes your best answer into account.' },
+  { heading: 'Difficulty', body: 'Easy uses 1-ply greedy (fast, sometimes short-sighted). Medium also looks at your best answer to each of its moves. Hard weighs twice as many moves and prefers long jump chains, and the holes are tinted in four tones: jumps always land on the same tone they started from. Master weighs three times as many. Custom exposes AI strength, jump-chain style and the tints.' },
 ]
 
 const DIFFICULTIES = {
   Easy:   { aiLookahead: 1, chainStyle: 0, hexColorMode: false },
   Medium: { aiLookahead: 2, chainStyle: 0, hexColorMode: false },
   Hard:   { aiLookahead: 3, chainStyle: 1, hexColorMode: true  },
+  Master: { aiLookahead: 4, chainStyle: 1, hexColorMode: true  },
 }
 
+const MODES = [...Object.keys(DIFFICULTIES), 'Custom']
+
 const CUSTOM_SCHEMA = {
-  aiLookahead:  { label: 'AI lookahead ply',       min: 1, max: 3, step: 1, default: 2 },
+  aiLookahead:  { label: 'AI strength',            min: 1, max: 4, step: 1, default: 2 },
   chainStyle:   { label: 'Prefer long chains (0/1)', min: 0, max: 1, step: 1, default: 1 },
   hexColorMode: { label: 'Hex colour mode (0/1)',  min: 0, max: 1, step: 1, default: 0 },
 }
@@ -318,7 +321,7 @@ const HIT_R = 19 // half the distance between two holes: the largest circles tha
 const HEX_TINTS = ['rgba(251,191,36,0.4)', 'rgba(52,211,153,0.4)', 'rgba(167,139,250,0.45)', 'rgba(148,163,184,0.45)']
 
 export default function ChineseCheckers() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('chinese-checkers'))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('chinese-checkers', 'Medium', MODES))
   const [customValues, setCustomValues] = useState(() => savedCustom('chinese-checkers', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
@@ -327,7 +330,7 @@ export default function ChineseCheckers() {
   const [state, setState] = useState(() => initialState())
   const [depth, setDepth] = useState(2)
   useEffect(() => {
-    if (shellCfg.aiLookahead) setDepth(Math.max(1, Math.min(3, Math.round(shellCfg.aiLookahead))))
+    if (shellCfg.aiLookahead) setDepth(Math.max(1, Math.min(4, Math.round(shellCfg.aiLookahead))))
   }, [shellCfg.aiLookahead])
   const [aiThinking, setAiThinking] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
@@ -413,7 +416,6 @@ export default function ChineseCheckers() {
       scoreLabel={vsAI ? 'You home' : 'Blue home'}
       bestLabel={vsAI ? 'AI home' : 'Red home'}
       trackBest={false}
-      level={depth}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((s) => !s)}
@@ -441,7 +443,7 @@ export default function ChineseCheckers() {
       rules={RULES}
       difficulty={shellDifficulty}
       onDifficultyChange={setShellDifficulty}
-      difficultyModes={['Easy', 'Medium', 'Hard', 'Custom']}
+      difficultyModes={MODES}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
@@ -450,19 +452,7 @@ export default function ChineseCheckers() {
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
               <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· look-ahead {depth}</span></p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {[1, 2, 3, 4].map((d) => (
-                <Button
-                  key={d}
-                  variant={depth === d ? 'primary' : 'ghost'}
-                  size="small"
-                  onClick={() => setDepth(d)}
-                >
-                  {d === 1 ? 'Easy' : d === 2 ? 'Medium' : d === 3 ? 'Hard' : 'Master'}
-                </Button>
-              ))}
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· {depth === 1 ? 'takes a good move without looking further' : `weighs your best answer to its ${6 * (depth - 1)} best moves`}</span></p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant={vsAI ? 'primary' : 'ghost'} size="small" onClick={() => { setVsAI(true); resetGame() }}>
@@ -475,7 +465,7 @@ export default function ChineseCheckers() {
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
           <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
-            Move one step to an empty hole next to you, or jump over any piece, as often as you can in one turn. First side to fill the opposite triangle wins. From Medium on, the AI also weighs your best answer to each of its moves.
+            Move one step to an empty hole next to you, or jump over any piece, as often as you can in one turn. First side to fill the opposite triangle wins.
           </p>
         </div>
       }
