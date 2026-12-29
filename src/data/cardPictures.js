@@ -67,4 +67,29 @@ export const CARD_PICTURES = {
   'explore/dogs': 'still', // "Ottawa dog", Anita Peeples on Unsplash via Wikimedia Commons. CC0
   'explore/countries': 'still',
   'explore/quotes': 'still',
+
+  // Open source: scripts/repo-cards.mjs makes all of these. The remark names what
+  // comes out of the tool itself; without one the picture is a model of what it does
+  'repos/groq-llm-router': 'clip',
+  'repos/realism-prompt-engine': 'clip', // its preset names
+  'repos/rag-cinematic': 'clip', // its sample script, as its parser splits it
+  'repos/rag-codebase-search': 'clip', // its chunks of its own code
+  'repos/prompt-arena': 'clip',
+  'repos/face-consistency-toolkit': 'clip',
+  'repos/comfyui-job-queue': 'clip',
+  'repos/wan-i2v-cli': 'clip',
+  'repos/comfy-workflow-builder': 'clip', // its graph
+  'repos/ffmpeg-edit-server': 'clip', // its render
+  'repos/scene-cut-detector': 'clip', // its cuts
+  'repos/video-poster-frames': 'clip', // its contact sheet and its pick
+  'repos/vfx-grain-lavfi': 'clip', // its Super 16 grain
+  'repos/kinetic-text-ffmpeg': 'clip', // its render
+  'repos/webcodecs-mp4-stitcher': 'clip', // its joined file
+  'repos/rife-frame-bridge': 'clip',
+  'repos/handflow-3d': 'clip',
+  'repos/gaussian-splat-cache': 'clip', // its byte ranges
+  'repos/splat-trimmer': 'clip', // its box and what it kept
+  'repos/scroll-cinematic-hero': 'clip', // the component in a page
+  'repos/vault-context-react': 'clip',
+  'repos/gsap-chapter-reel': 'clip', // the component in a page
 }
