@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Input } from 'antd'
 import { Button } from '../ui'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { generateImage, geminiVision } from '../../api/ai'
 import { analyzeFace } from '../../api/face'
+import useImageTools from '../../hooks/useImageTools'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import CameraPermission from './CameraPermission'
 import Compare from './Compare'
@@ -59,6 +61,10 @@ const FaceLab = () => {
   const [description, setDescription] = useState(null)
   const [describing, setDescribing] = useState(false)
   const [imageProvider, setImageProvider] = useState('cloudflare')
+  const navigate = useNavigate()
+  const { make, check } = useImageTools()
+  const speeds = IMAGE_PROVIDERS.filter((p) => make.providers.includes(p.key))
+  const provider = speeds.some((p) => p.key === imageProvider) ? imageProvider : speeds[0]?.key
   const fileRef = useRef(null)
   const videoRef = useRef(null)
   const captureCanvasRef = useRef(null)
@@ -159,15 +165,18 @@ const FaceLab = () => {
       setDescription(desc)
     }
 
-    const style = STYLES.find(s => s.id === selectedStyle)
-    const prompt = `Portrait of a person who looks exactly like this: ${desc.slice(0, 600)}. Style: ${style.prompt}. IMPORTANT: match the skin tone, ethnicity, and facial features exactly as described.`
-
-    const { data, error: err } = await generateImage(prompt, { provider: imageProvider })
-    if (err) setError(err)
-    else if (data?.image) setResult(data.image)
-    else setError('The model sent no image back. Try again.')
+    const { data, error: err } = await generateImage(portrait(desc), { provider })
+    if (data?.image) setResult(data.image)
+    else { setError(err || 'The model sent no image back. Try again.'); check() }
     setLoading(false)
   }
+
+  const portrait = (desc) => {
+    const style = STYLES.find(s => s.id === selectedStyle)
+    return `Portrait of a person who looks exactly like this: ${desc.slice(0, 600)}. Style: ${style.prompt}. IMPORTANT: match the skin tone, ethnicity, and facial features exactly as described.`
+  }
+  // The same words on the graphics card, under "Make one".
+  const onCard = () => navigate('/ai/image?tab=t2i', { state: { words: portrait(description || 'a person') } })
 
   // Detect face for filters
   const detectForFilters = async () => {
@@ -302,13 +311,22 @@ const FaceLab = () => {
                   disabled={describing}
                   className="!mt-1 !rounded-2xl !p-4 !text-[15px]"
                 />
-                <CategoryRail small marks={false} label="Speed" options={IMAGE_PROVIDERS} value={imageProvider} onChange={setImageProvider} className="mt-4" />
+                {speeds.length > 1 && <CategoryRail small marks={false} label="Speed" options={speeds} value={provider} onChange={setImageProvider} className="mt-4" />}
+                {!make.ok && !error && (
+                  <p role="status" className="mo-unfold mt-4 rounded-2xl bg-accent/10 px-4 py-3 text-[15px] leading-snug text-ink-1">
+                    {make.kind === 'allowance' ? 'The free pictures are used up for now.' : 'The hosted painter is out of service right now.'} My own graphics card can paint it instead, under Make one. The words go along, and the result is shown in the public library.
+                  </p>
+                )}
                 {offline && <p role="status" className="mo-unfold mt-4 rounded-2xl bg-accent/10 px-4 py-3 text-[15px] leading-snug text-ink-1">The automatic description is offline. Write a few words about the person yourself and it still works.</p>}
 
                 <div className="mt-auto pt-5">
-                  <Button variant="primary" block onClick={image ? generateStyled : () => take(SAMPLE_URL)} loading={loading} disabled={describing} className="min-h-[48px] text-base font-semibold">
-                    {loading ? 'Painting' : image ? `Paint it as ${style?.label}` : 'Use this painting'}
-                  </Button>
+                  {image && !make.ok && !loading ? (
+                    <Button variant="primary" block onClick={onCard} disabled={describing} className="min-h-[48px] text-base font-semibold">Paint it on my graphics card</Button>
+                  ) : (
+                    <Button variant="primary" block onClick={image ? generateStyled : () => take(SAMPLE_URL)} loading={loading} disabled={describing} className="min-h-[48px] text-base font-semibold">
+                      {loading ? 'Painting' : image ? `Paint it as ${style?.label}` : 'Use this painting'}
+                    </Button>
+                  )}
                   <p className="mt-2 text-[13px] leading-snug text-ink-3">The portrait is painted from the description, so it looks like the person but is not an exact copy.</p>
                 </div>
               </>
