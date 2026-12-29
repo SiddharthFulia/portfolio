@@ -559,6 +559,56 @@ const EFFECTS = [
       await page.waitForTimeout(1500)
       ok('the letters stay still', await page.locator('.ft').count() === 0)
     } },
+  { name: 'sunset', path: '/chernobyl', watch: '.sunset-canvas',
+    async live(page, ok) {
+      ok('the river moves on landing', await moving(page))
+      const theme = (t) => until(page, (t) => document.documentElement.dataset.theme === t, t)
+      await page.evaluate(() => localStorage.setItem('sid-theme', 'light'))
+      await page.reload()
+      ok('it starts by day in the light theme', await theme('light') && await moving(page))
+      const day = await page.evaluate(() => window.__fx.last)
+      await page.locator('a[href="#rx-night"]').click()
+      ok('the link to the night turns the page dark', await theme('dark') && await until(page, (d) => window.__fx.last !== d && Math.abs(document.getElementById('rx-night').getBoundingClientRect().top) < innerHeight / 2, day))
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+      ok('scrolling back brings the day back', await theme('light'))
+      await page.locator('[aria-label^="AZ-5"]').click()
+      ok('AZ-5 still changes the reactor', await until(page, () => /Meltdown|Shut down|Running/.test(document.getElementById('control-room').textContent)))
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+      await theme('dark')
+      ok('a link out of the night', await follows(page, page.locator('footer a[href="/about"]').first()))
+      ok('the next page has its own theme again', await theme('light'))
+    },
+    async calm(page, ok) {
+      ok('still pictures instead', await until(page, () => [...document.querySelectorAll('.sunset-still')].some((i) => i.naturalWidth > 0)) && await page.locator('.sunset-canvas').count() === 0)
+      const night = () => page.evaluate(() => +document.querySelectorAll('.sunset-still')[3].style.opacity)
+      const before = await night()
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+      await page.waitForTimeout(400)
+      ok('they still change from evening to night', before === 0 && await night() === 1)
+    } },
+  { name: 'book-flip', path: '/chess-classic', watch: '.bk-sheet[data-on] .bk-strip',
+    async live(page, ok) {
+      ok('the cover opens on landing', await until(page, () => !document.querySelector('.bk-lid')))
+      const place = (t) => until(page, (t) => document.querySelector('.bk-place').textContent.startsWith(t) && !('turning' in document.querySelector('.book').dataset), t)
+      const shown = (id) => until(page, (id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.top < innerHeight / 2 }, id)
+      await page.keyboard.press('ArrowRight')
+      ok('an arrow key turns a page', await moving(page) && await place('Pages 3 and 4') && await shown('alpha-beta'))
+      await page.mouse.move(720, 450)
+      await page.mouse.wheel(0, 120)
+      ok('so does a bit of scrolling', await place('Pages 5 and 6'))
+      await page.getByRole('button', { name: 'Previous page' }).click()
+      ok('and the button turns it back', await place('Pages 3 and 4'))
+      await page.evaluate(() => { location.hash = '#piece-square-tables' })
+      ok('a link to a chapter opens it', await place('Pages 7 and 8') && await shown('piece-square-tables'))
+      await page.locator('.bk-skip').click()
+      ok('the link below leads to the board', await until(page, () => Math.abs(document.getElementById('engine').getBoundingClientRect().top) < 200))
+      ok('the last page links to /chess', await follows(page, page.locator('.bk-shelf a[href="/chess"]')))
+    },
+    async calm(page, ok) {
+      ok('open at once, no sheet in the air', await page.locator('.bk-lid, .bk-sheet').count() === 0)
+      await page.keyboard.press('ArrowRight')
+      ok('the pages simply change', await until(page, () => document.querySelector('.bk-place').textContent.startsWith('Pages 3 and 4')) && await page.locator('.bk-sheet').count() === 0)
+    } },
   { name: 'workbench', path: '/lab',
     async live(page, ok) {
       const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
