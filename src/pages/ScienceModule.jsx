@@ -1,13 +1,13 @@
 // ScienceModule — per-module wrapper for /science/:module.
 //
-// Every module owns its own hero (via ModuleHero from ModuleShell). This
-// wrapper just handles: lazy import, the "back to Cosmos" link, and the
-// Suspense fallback (branded LuxeLoader).
+// Every module owns its own hero, with the way back to /science in it (via
+// ModuleHero from ModuleShell). This wrapper only loads the module.
 
 import { lazy, Suspense } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { LuxeLoader } from '../components/loaders'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { TopRow } from '../components/science/ModuleShell'
 
 /* ── Lazy imports ── */
 const COMPONENTS = {
@@ -52,26 +52,17 @@ const ScienceModule = () => {
   }
 
   return (
-    <div className="relative isolate min-h-screen bg-bg text-ink-1">
+    <div className="data-page relative isolate min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)']} />
-      <div className="max-w-6xl mx-auto px-6 pt-28 sm:pt-32 pb-4">
-        <Link
-          to="/science"
-          className="inline-flex items-center gap-2 tap-44 -ml-2 px-2 text-ink-3 hover:text-ink-1 text-sm font-medium transition-colors mb-2"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-          </svg>
-          All feeds
-        </Link>
-      </div>
-
-      <div className="max-w-6xl mx-auto px-6 pb-24">
+      <div className="max-w-container mx-auto px-5 sm:px-6 pt-24 sm:pt-[6.5rem] pb-24">
         <Suspense
           fallback={
-            <div className="py-24 flex items-center justify-center">
-              <LuxeLoader variant="cosmos" size="lg" label="tuning the feed…" />
-            </div>
+            <>
+              <TopRow />
+              <div className="flex min-h-[60vh] items-center justify-center">
+                <LuxeLoader variant="cosmos" size="lg" label="Opening the feed" />
+              </div>
+            </>
           }
         >
           <Component />

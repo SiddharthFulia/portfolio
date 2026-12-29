@@ -410,7 +410,7 @@ const Science = () => {
   }, [t.apod.data, t.epic.data, t.iss.data])
 
   return (
-    <div className="relative isolate min-h-screen bg-bg text-ink-1">
+    <div className="data-page relative isolate min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)', 'var(--cat-sim)']} />
       {/* Hero, with the telemetry row docked at its foot */}
       <Hero t={t} />

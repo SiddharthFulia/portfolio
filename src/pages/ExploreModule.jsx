@@ -59,7 +59,7 @@ const ExploreModule = () => {
   }
 
   return (
-    <div className="relative isolate min-h-screen bg-bg text-ink-1">
+    <div className="data-page relative isolate min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={[meta.hue, 'var(--accent)']} />
       <div className="relative max-w-6xl mx-auto px-6 pt-28 sm:pt-32 pb-6">
         <Link to="/explore" className="relative inline-flex items-center gap-2 tap-44 -ml-2 px-2 text-ink-3 hover:text-ink-1 text-sm font-medium transition-colors mb-4">

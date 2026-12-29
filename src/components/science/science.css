@@ -1,0 +1,16 @@
+/* What the science pages move, beyond the shared motion set. */
+
+/* The ring around the chosen place on a map. */
+.ev-ping { transform-box: fill-box; transform-origin: center; animation: ev-ping 1800ms var(--ease-out) 3; }
+@keyframes ev-ping { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.ev-ping { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ev-ping { animation: none; opacity: 0.8; } }
+
+/* The Sun and the aurora sit on black without the frame and lettering of their
+   source pictures. */
+.sw-disc { -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 66%); mask-image: radial-gradient(circle, #000 58%, transparent 66%); }
+.sw-disc[data-feed="storms"] { -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 68%); mask-image: radial-gradient(circle, #000 60%, transparent 68%); }
+.sw-disc[data-feed="cmes"] { -webkit-mask-image: radial-gradient(circle, #000 48%, transparent 66%); mask-image: radial-gradient(circle, #000 48%, transparent 66%); }
+
+/* antd controls in the typeface of the page around them. */
+.data-page :is(.sid-btn, .ant-input, .ant-select, .ant-picker) { font-family: inherit; }
