@@ -131,6 +131,7 @@ function World({ country, countries, shapes, onFlag, byCode, onPick, onAny }) {
           </WorldMap>
         </NameTag>
       </Stage>
+      <p className="mt-3 px-1 text-sm text-ink-2">Outlines: Natural Earth for India, public domain</p>
     </div>
   )
 }
