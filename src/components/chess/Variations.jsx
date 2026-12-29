@@ -1,5 +1,5 @@
 // Top-N candidate moves from /api/chess/analyze.
-// Stockfish returns PV as UCI strings ("e2e4"). We convert each PV to SAN
+// The engine returns PV as UCI strings ("e2e4"). We convert each PV to SAN
 // via a sandbox chess.js instance so the user sees "♕d3" instead of
 // "d1d3" — much more readable.
 //
@@ -10,12 +10,7 @@
 
 import { Chess } from 'chess.js'
 import { buildVariantGame } from '../../lib/variantGame'
-
-const fmtScore = (s) => {
-  if (!s) return '—'
-  if (s.type === 'mate') return `M${Math.abs(s.value)}${s.value > 0 ? '' : '⁻'}`
-  return `${s.value >= 0 ? '+' : ''}${(s.value / 100).toFixed(2)}`
-}
+import { fmtScore } from './EvalBar'
 
 // Piece glyph by SAN. SAN starts with K/Q/R/B/N for non-pawn moves; pawn
 // moves have no piece letter. We use white-piece unicode regardless of
@@ -49,44 +44,23 @@ function uciPVToSAN(chess, uciList) {
   return out
 }
 
+const DOTS = ['#10b981', '#3b82f6', '#8b5cf6']   // same order and colours as the arrows
+
 export default function Variations({ variations, chess }) {
   if (!variations || variations.length === 0) return null
   return (
-    <div className="glass-surface rounded-2xl p-3">
-      <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">
-        Top {variations.length} moves
-      </p>
-      <ul className="space-y-1.5">
-        {variations.map(v => {
-          const sanPv = chess ? uciPVToSAN(chess, v.pv) : []
-          const headColour = sanPv[0]?.color === 'b' ? 'text-ink-2' : 'text-accent'
-          return (
-            <li key={v.rank} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-accent font-mono w-4 text-right">{v.rank}.</span>
-                <span className={`flex-1 font-semibold ${headColour} truncate`}>
-                  {/* First move pops with a slightly larger font so the
-                      eye lands on it before the PV continuation. */}
-                  <span className="text-[14px] mr-1">{sanPv[0]?.display || v.pv[0]}</span>
-                  <span className="text-ink-3 text-[10px] font-mono">
-                    {sanPv.slice(1, 5).map(m => m.display).join(' ')}
-                  </span>
-                </span>
-                <span className={`font-bold tabular-nums text-xs ${
-                  v.score?.value > 0 ? 'text-accent-emerald'
-                  : v.score?.value < 0 ? 'text-accent-rose'
-                  : 'text-ink-2'
-                }`}>
-                  {fmtScore(v.score)}
-                </span>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      <p className="text-[9px] text-ink-3 mt-2 leading-snug">
-        Top-3 candidate arrows drawn on the board · opacity drops by rank.
-      </p>
-    </div>
+    <ol className="space-y-px" aria-label="Best moves">
+      {variations.map((v, i) => {
+        const line = chess ? uciPVToSAN(chess, v.pv) : []
+        return (
+          <li key={v.rank} className="flex min-h-[30px] items-center gap-2 rounded-md px-1.5 text-[13px] odd:bg-surface-2/50">
+            <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: DOTS[i] || 'rgb(var(--ink-3-c))' }} />
+            <span className="w-11 shrink-0 font-mono text-[12px] font-semibold tabular-nums text-ink-1">{fmtScore(v.score) || '–'}</span>
+            <span key={line[0]?.display} className="gb-rise shrink-0 font-semibold text-ink-1">{line[0]?.display || v.pv[0]}</span>
+            <span className="min-w-0 truncate text-[12px] text-ink-2">{line.slice(1, 6).map(m => m.display).join(' ')}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
