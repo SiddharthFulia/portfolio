@@ -16,24 +16,29 @@
 // The maze is a 28-col × 31-row grid stored as a string per row:
 //   # wall, . dot, o power pellet, - door, ' ' empty
 //
-// Rendering: 16px cells, pac drawn as an arc that opens/closes each frame,
-// ghost sprites as chunky pixel bodies with pupils that track direction.
-// A subtle horizontal scanline overlay keeps the CRT feel.
+// Rendering: cells of 16 units. Neighbouring wall tiles melt into one block
+// with a bright rounded edge (painted once per board size); Pac-Man and the
+// ghosts are a little wider than a tile, as on the old machine.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
+import { backdrop, glow, say } from '../../components/arcade/canvasArt'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const COLS = 28
 const ROWS = 31
 const CELL = 16
+const W = COLS * CELL
+const H = ROWS * CELL
 
 const RULES = [
   { heading: 'Goal', body: 'Eat every dot and power pellet on the maze without being caught by a ghost. Clearing all dots advances to the next, faster level.' },
-  { heading: 'Controls', body: 'Arrow keys / WASD move Pac-Man. On mobile, swipe in the direction you want to travel. Pac-Man queues your next turn — pressing early is safe. Space pauses; R restarts.' },
+  { heading: 'Controls', body: 'Arrow keys / WASD move Pac-Man. On mobile, use the arrows or swipe anywhere on the board in the direction you want to travel. Pac-Man queues your next turn — pressing early is safe. Space pauses; R restarts.' },
   { heading: 'Scoring', body: 'Dot = 10. Power pellet = 50. Fruit bonus = 100–500 depending on level. Eating ghosts while a power pellet is active pays 200 → 400 → 800 → 1600, so chaining all four is worth 3000 total.' },
   { heading: 'Ghost AI', body: 'Blinky (red) chases Pac-Man\'s current tile.\nPinky (pink) targets 4 tiles ahead of your facing direction.\nInky (cyan) uses Blinky + a pivot 2 tiles in front of you to plot a mirror.\nClyde (orange) chases when far, scatters to bottom-left when within 8 tiles.' },
   { heading: 'Modes', body: 'Ghosts scatter to their corners for 7 s, chase you for 20 s, scatter once more for 7 s, then chase until the level ends. Eating a power pellet flips them to Frightened — they reverse and turn edible for a shrinking window. Eaten ghosts revert to eye-only and route back to the house.' },
@@ -113,7 +118,7 @@ const SCATTER_CORNERS = {
 }
 const GHOST_COLORS = {
   blinky: '#ff3b3b',
-  pinky:  '#ffb8de',
+  pinky:  '#ff9ed2',
   inky:   '#37e0ff',
   clyde:  '#ff9d3a',
 }
@@ -125,6 +130,99 @@ const GHOST_SPAWN = {
 }
 const FRIGHT_COLOR = '#2033ff'
 const FRIGHT_END_COLOR = '#ffffff'
+
+// All walls as one shape: a bar of `thick` along every row and column of wall
+// tiles, and full blocks where four of them meet.
+const wallShape = (g, thick) => {
+  const at = (x, y) => MAZE[y]?.[x] === TILE.WALL
+  g.beginPath()
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!at(x, y)) continue
+      const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2
+      g.moveTo(cx + thick / 2, cy)
+      g.arc(cx, cy, thick / 2, 0, Math.PI * 2)
+      if (at(x + 1, y)) g.rect(cx, cy - thick / 2, CELL, thick)
+      if (at(x, y + 1)) g.rect(cx - thick / 2, cy, thick, CELL)
+      if (at(x + 1, y) && at(x, y + 1) && at(x + 1, y + 1)) g.rect(cx, cy, CELL, CELL)
+    }
+  }
+  g.fill()
+}
+const mazeWalls = backdrop((g) => {
+  const floor = g.createLinearGradient(0, 0, 0, H)
+  floor.addColorStop(0, '#070817'); floor.addColorStop(1, '#0a0720')
+  g.fillStyle = floor; g.fillRect(0, 0, W, H)
+  glow(g, W / 2, H * 0.46, 250, '#3b2fb0', 0.4)
+  const lit = g.createLinearGradient(0, 0, W, H)
+  lit.addColorStop(0, '#5aa2ff'); lit.addColorStop(0.5, '#6f6bff'); lit.addColorStop(1, '#b06bff')
+  g.shadowColor = '#4f6bff'
+  g.shadowBlur = 7 * g.canvas.width / W
+  g.fillStyle = lit
+  wallShape(g, 10)
+  g.shadowBlur = 0
+  const inner = g.createLinearGradient(0, 0, 0, H)
+  inner.addColorStop(0, '#151c58'); inner.addColorStop(1, '#1d1350')
+  g.fillStyle = inner
+  wallShape(g, 7)
+  // The door of the ghost house.
+  g.fillStyle = '#ffb8de'
+  MAZE.forEach((row, y) => [...row].forEach((c, x) => { if (c === TILE.DOOR) g.fillRect(x * CELL - 0.5, y * CELL + CELL / 2 - 1.4, CELL + 1, 2.8) }))
+})
+
+// Radius of Pac-Man and the ghosts: the lanes are wider than their tile.
+const BODY = 9
+const drawPac = (ctx, x, y, from, to) => {
+  glow(ctx, x, y, 24, '#ffd23f', 0.32)
+  const skin = ctx.createRadialGradient(x - 3, y - 4, 1, x, y, BODY)
+  skin.addColorStop(0, '#fff6b8'); skin.addColorStop(0.55, '#ffdb3d'); skin.addColorStop(1, '#f2a30f')
+  ctx.fillStyle = skin
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, BODY, from, to); ctx.closePath(); ctx.fill()
+}
+const drawGhost = (ctx, g, x, y, color) => {
+  if (color) {
+    glow(ctx, x, y, 22, color, 0.35)
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(x, y - 0.5, BODY, Math.PI, 0)
+    const foot = y + BODY
+    ctx.lineTo(x + BODY, foot)
+    // Three feet, waving.
+    const wave = Math.sin(g.wobble * 2) * 1.2
+    for (let i = 0; i < 6; i++) ctx.lineTo(x + BODY - (i + 1) * 3 + (i < 5 ? wave * 0.5 : 0), foot - (i % 2 ? 0 : 3.4))
+    ctx.closePath(); ctx.fill()
+    const sheen = ctx.createLinearGradient(x - BODY, y - BODY, x + BODY, y + BODY)
+    sheen.addColorStop(0, 'rgba(255,255,255,0.42)'); sheen.addColorStop(0.45, 'rgba(255,255,255,0)'); sheen.addColorStop(1, 'rgba(0,0,30,0.28)')
+    ctx.fillStyle = sheen; ctx.fill()
+  }
+  if (g.mode === 'frightened') {
+    ctx.fillStyle = ctx.strokeStyle = color === FRIGHT_END_COLOR ? '#ff425c' : '#ffd9c2'
+    ctx.beginPath(); ctx.arc(x - 3, y - 2, 1.5, 0, Math.PI * 2); ctx.arc(x + 3, y - 2, 1.5, 0, Math.PI * 2); ctx.fill()
+    ctx.lineWidth = 1.2
+    ctx.beginPath(); ctx.moveTo(x - 5, y + 4)
+    for (let i = 1; i <= 5; i++) ctx.lineTo(x - 5 + i * 2, y + (i % 2 ? 2.4 : 4))
+    ctx.stroke()
+    return
+  }
+  const { dx, dy } = DIRS[g.dir]
+  for (const side of [-3.6, 3.6]) {
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath(); ctx.ellipse(x + side + dx, y - 2 + dy, 2.8, 3.5, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#1b2bb8'
+    ctx.beginPath(); ctx.arc(x + side + dx * 2.4, y - 2 + dy * 2.8, 1.7, 0, Math.PI * 2); ctx.fill()
+  }
+}
+const drawCherries = (ctx, x, y) => {
+  glow(ctx, x, y, 22, '#ff425c', 0.4)
+  ctx.strokeStyle = '#7ed957'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(x - 3.6, y + 2); ctx.quadraticCurveTo(x - 2, y - 5, x + 4, y - 8); ctx.quadraticCurveTo(x + 2.4, y - 3, x + 4, y + 3); ctx.stroke()
+  for (const [cx, cy] of [[x - 4, y + 4], [x + 4, y + 5]]) {
+    ctx.fillStyle = '#e11d48'
+    ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,0.65)'
+    ctx.beginPath(); ctx.arc(cx - 1.4, cy - 1.5, 1.1, 0, Math.PI * 2); ctx.fill()
+  }
+}
 
 const parseMaze = () => MAZE.map((row) => row.split(''))
 
@@ -217,6 +315,7 @@ const newGhost = (name, baseRelease = 30) => ({
 
 export default function Pacman() {
   const canvasRef = useRef(null)
+  const areaRef = useRef(null)
   const rafRef = useRef(0)
 
   const [status, setStatus] = useState('ready')
@@ -319,9 +418,11 @@ export default function Pacman() {
     if (status === 'ready') setStatus('playing')
   }, [status])
 
-  // Swipe on the maze — the arrow pad below it only shows on phones.
+  useEffect(() => sharpCanvas(canvasRef.current, W, H), [])
+
+  // Swipe anywhere on the stage — the arrow pad below it only shows on phones.
   useEffect(() => {
-    const canvas = canvasRef.current; if (!canvas) return
+    const area = areaRef.current
     let from = null
     const down = (e) => { from = [e.clientX, e.clientY] }
     const move = (e) => {
@@ -332,12 +433,12 @@ export default function Pacman() {
       from = [e.clientX, e.clientY]
     }
     const up = () => { from = null }
-    canvas.addEventListener('pointerdown', down)
-    canvas.addEventListener('pointermove', move)
+    area.addEventListener('pointerdown', down)
+    area.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     return () => {
-      canvas.removeEventListener('pointerdown', down)
-      canvas.removeEventListener('pointermove', move)
+      area.removeEventListener('pointerdown', down)
+      area.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
     }
   }, [nudge])
@@ -345,8 +446,6 @@ export default function Pacman() {
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const W = COLS * CELL, H = ROWS * CELL
-    canvas.width = W; canvas.height = H
 
     let last = performance.now()
     let frame = 0
@@ -358,7 +457,7 @@ export default function Pacman() {
       // Slow frames are cut up, so nobody skips a tile centre and leaves the maze.
       const parts = Math.max(1, Math.ceil(dt / 0.018))
       for (let i = 0; i < parts && status === 'playing'; i++) step(dt / parts, frame)
-      draw(ctx, W, H, frame, reduced)
+      draw(ctx, frame, reduced)
       rafRef.current = requestAnimationFrame(loop)
     }
 
@@ -558,132 +657,67 @@ export default function Pacman() {
       }
     }
 
-    const draw = (ctx, W, H, f, reduced) => {
+    const draw = (ctx, f, reduced) => {
       const s = state.current; if (!s) return
       ctx.save()
       if (!reduced && s.shake > 0.1) {
         ctx.translate((Math.random() - 0.5) * s.shake * 0.4, (Math.random() - 0.5) * s.shake * 0.4)
       }
-      ctx.fillStyle = '#05050a'
-      ctx.fillRect(0, 0, W, H)
+      mazeWalls(ctx, W, H)
 
+      ctx.fillStyle = '#ffe7b5'
+      ctx.beginPath()
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < COLS; x++) {
-          const c = s.grid[y][x]
-          if (c === TILE.WALL) {
-            ctx.fillStyle = '#111a5a'
-            ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2)
-            ctx.strokeStyle = '#3652ff'
-            ctx.lineWidth = 1
-            ctx.strokeRect(x * CELL + 1.5, y * CELL + 1.5, CELL - 3, CELL - 3)
-          } else if (c === TILE.DOT) {
-            ctx.fillStyle = '#fce8b0'
-            ctx.fillRect(x * CELL + CELL/2 - 1, y * CELL + CELL/2 - 1, 2, 2)
-          } else if (c === TILE.POWER) {
-            const pulse = 3 + Math.sin(f * 0.15) * 1
-            ctx.fillStyle = '#ffcf5a'
-            ctx.beginPath()
-            ctx.arc(x * CELL + CELL/2, y * CELL + CELL/2, pulse, 0, Math.PI * 2)
-            ctx.fill()
-          } else if (c === TILE.DOOR) {
-            ctx.fillStyle = '#ffb8de'
-            ctx.fillRect(x * CELL, y * CELL + CELL/2 - 1, CELL, 2)
-          }
+          if (s.grid[y][x] !== TILE.DOT) continue
+          const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2
+          ctx.moveTo(cx + 1.7, cy)
+          ctx.arc(cx, cy, 1.7, 0, Math.PI * 2)
+        }
+      }
+      ctx.fill()
+      const pulse = reduced ? 5 : 4.6 + Math.sin(f * 0.12) * 1.1
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (s.grid[y][x] !== TILE.POWER) continue
+          const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2
+          glow(ctx, cx, cy, pulse * 3, '#ffc84a', 0.6)
+          ctx.fillStyle = '#fff0c4'
+          ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.fill()
         }
       }
 
-      if (s.fruit) {
-        const fx = s.fruit.x * CELL + CELL/2
-        const fy = s.fruit.y * CELL + CELL/2
-        ctx.fillStyle = '#ff425c'
-        ctx.beginPath(); ctx.arc(fx, fy, 6, 0, Math.PI*2); ctx.fill()
-        ctx.fillStyle = '#3ba55c'
-        ctx.fillRect(fx - 1, fy - 8, 2, 4)
-      }
+      if (s.fruit) drawCherries(ctx, s.fruit.x * CELL + CELL / 2, s.fruit.y * CELL + CELL / 2)
 
       const pac = s.pac
       const px = pac.x * CELL + CELL/2
       const py = pac.y * CELL + CELL/2
       const ang = DIRS[pac.dir].ang
       if (pac.alive) {
-        const mouth = Math.abs(Math.sin(pac.mouth * Math.PI))
-        ctx.fillStyle = '#ffe066'
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.arc(px, py, CELL/2 - 1, ang + mouth * 0.5, ang - mouth * 0.5 + Math.PI * 2)
-        ctx.closePath()
-        ctx.fill()
-      } else {
-        const t = Math.min(1, pac.deathT / 1.2)
-        ctx.fillStyle = '#ffe066'
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.arc(px, py, CELL/2 - 1, -Math.PI/2 + t * Math.PI, -Math.PI/2 - t * Math.PI + Math.PI * 2)
-        ctx.closePath()
-        ctx.fill()
+        const open = Math.abs(Math.sin(pac.mouth * Math.PI)) * 0.72
+        drawPac(ctx, px, py, ang + open, ang - open + Math.PI * 2)
+      } else if (pac.deathT < 1.2) {
+        const t = pac.deathT / 1.2
+        drawPac(ctx, px, py, -Math.PI / 2 + t * Math.PI, -Math.PI / 2 - t * Math.PI + Math.PI * 2)
       }
 
       for (const g of s.ghosts) {
         const gx = g.x * CELL + CELL/2
         const gy = g.y * CELL + CELL/2
-        const body = g.mode === 'eyes' ? 'transparent' :
+        const body = g.mode === 'eyes' ? null :
                      g.mode === 'frightened'
                        ? (s.frightTimer < 2 && Math.floor(f/6) % 2 ? FRIGHT_END_COLOR : FRIGHT_COLOR)
                        : GHOST_COLORS[g.name]
-        if (body !== 'transparent') {
-          ctx.fillStyle = body
-          ctx.beginPath()
-          ctx.arc(gx, gy - 1, CELL/2 - 1, Math.PI, 0)
-          const y0 = gy + CELL/2 - 2
-          const zig = 3
-          const step = (CELL - 2) / (zig * 2)
-          for (let i = 0; i < zig * 2; i++) {
-            const dx = -(CELL/2 - 1) + i * step
-            const dy = i % 2 === 0 ? 2 : 0
-            ctx.lineTo(gx + dx + step, y0 - dy)
-          }
-          ctx.lineTo(gx - (CELL/2 - 1), gy - 1)
-          ctx.closePath()
-          ctx.fill()
-        }
-        const gd = DIRS[g.dir]
-        const eyeOffset = 1.5
-        const pupilOffX = gd.dx * eyeOffset
-        const pupilOffY = gd.dy * eyeOffset
-        ctx.fillStyle = '#ffffff'
-        ctx.beginPath(); ctx.arc(gx - 3, gy - 2, 2.5, 0, Math.PI*2); ctx.fill()
-        ctx.beginPath(); ctx.arc(gx + 3, gy - 2, 2.5, 0, Math.PI*2); ctx.fill()
-        ctx.fillStyle = g.mode === 'frightened' ? '#ffcf5a' : '#0a0f4f'
-        ctx.beginPath(); ctx.arc(gx - 3 + pupilOffX, gy - 2 + pupilOffY, 1.3, 0, Math.PI*2); ctx.fill()
-        ctx.beginPath(); ctx.arc(gx + 3 + pupilOffX, gy - 2 + pupilOffY, 1.3, 0, Math.PI*2); ctx.fill()
+        drawGhost(ctx, g, gx, gy, body)
       }
 
-      ctx.font = 'bold 11px monospace'
-      ctx.textAlign = 'center'
       for (const p of s.popups) {
-        ctx.fillStyle = p.color
-        ctx.globalAlpha = Math.min(1, p.ttl / 40)
-        ctx.fillText(p.text, p.x * CELL + CELL/2, p.y * CELL - (40 - p.ttl) * 0.4)
+        ctx.globalAlpha = Math.min(1, p.ttl / 25)
+        say(ctx, p.text, p.x * CELL + CELL/2, p.y * CELL - (40 - p.ttl) * 0.4, p.color, 13)
       }
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = '#ffe066'
-      for (let i = 0; i < s.lives - 1; i++) {
-        const lx = 12 + i * 18
-        const ly = H - 12
-        ctx.beginPath()
-        ctx.moveTo(lx, ly)
-        ctx.arc(lx, ly, 6, 0.4, Math.PI * 2 - 0.4)
-        ctx.closePath()
-        ctx.fill()
-      }
-
-      if (s.startCountdown > 0) {
-        ctx.font = 'bold 16px monospace'
-        ctx.fillStyle = '#ffe066'
-        ctx.textAlign = 'center'
-        ctx.fillText('READY!', 13.5 * CELL, 17.5 * CELL)
-      }
+      if (s.startCountdown > 0) say(ctx, 'Ready!', W / 2, 17.5 * CELL + 6, '#ffe066', 19, 800)
 
       ctx.restore()
 
@@ -691,18 +725,12 @@ export default function Pacman() {
         ctx.save()
         ctx.globalCompositeOperation = 'screen'
         ctx.globalAlpha = 0.35
-        ctx.drawImage(canvas, s.chromatic * 0.3, 0)
+        ctx.drawImage(canvas, s.chromatic * 0.3, 0, W, H)
         ctx.fillStyle = '#ff2244'
         ctx.globalAlpha = 0.15
         ctx.fillRect(0, 0, W, H)
         ctx.restore()
       }
-
-      ctx.save()
-      ctx.globalAlpha = 0.08
-      ctx.fillStyle = '#000'
-      for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1)
-      ctx.restore()
     }
 
     rafRef.current = requestAnimationFrame(loop)
@@ -741,15 +769,11 @@ export default function Pacman() {
       controls={[
         { key: 'Arrows', label: 'Move' },
         { key: 'WASD',   label: 'Move' },
-        { key: 'P',      label: 'Pause' },
+        { key: 'Space',  label: 'Pause' },
       ]}
     >
-      <div className="w-full flex items-center justify-center p-2">
-        <canvas
-          ref={canvasRef}
-          className="max-w-full max-h-[70vh]"
-          style={{ imageRendering: 'pixelated', touchAction: 'none' }}
-        />
+      <div ref={areaRef} className="stage-board touch-none">
+        <canvas ref={canvasRef} style={fitBoard(W, H)} />
       </div>
       {status === 'ready' && <StartHint low tap="Press an arrow to start" keys="Press an arrow key to start" />}
     </GameShell>
