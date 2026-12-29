@@ -55,34 +55,35 @@ export default function Board({ grid, marks, sel, down, wrong, won, onCell, onRu
   }
 
   return (
-    <div className="kk-board" style={{ '--w': w, '--h': h }}>
-      <div role="grid" aria-label="Kakuro" tabIndex={0} aria-activedescendant={won ? undefined : `kk-${sel}`} className="kk-grid" data-turn={down ? 'down' : 'across'} data-won={won ? '' : undefined} onClick={press}>
-        {Array.from({ length: h }, (_, r) => (
-          <div role="row" key={r} className="contents">
-            {Array.from({ length: w }, (_, c) => {
-              const i = r * w + c
-              if (runsAt[i].length) {
-                return (
-                  <Cell
-                    key={c} i={i} w={w} digit={marks.d[i]} notes={marks.p[i]} order={r + c} chosen={!won && i === sel}
-                    across={place(across, i)} down={place(downRun, i)} bad={Boolean(twice(i)) || wrong.includes(i)}
-                  />
-                )
-              }
+    <div
+      role="grid" aria-label="Kakuro" tabIndex={0} aria-activedescendant={won ? undefined : `kk-${sel}`} className="kk-grid" style={{ '--w': w, '--h': h }}
+      data-turn={down ? 'down' : 'across'} data-won={won ? '' : undefined} onClick={press}
+    >
+      {Array.from({ length: h }, (_, r) => (
+        <div role="row" key={r} className="contents">
+          {Array.from({ length: w }, (_, c) => {
+            const i = r * w + c
+            if (runsAt[i].length) {
               return (
-                <div key={c} role="gridcell" className="kk-black" data-clue={clues[i] ? '' : undefined}>
-                  {clues[i]?.map((run) => (
-                    <Clue
-                      key={run.id} id={run.id} sum={run.sum} down={run.down} length={run.cells.length} lit={run === across || run === downRun}
-                      state={read[run.id].done ? 'done' : read[run.id].broken ? 'broken' : 'open'}
-                    />
-                  ))}
-                </div>
+                <Cell
+                  key={c} i={i} w={w} digit={marks.d[i]} notes={marks.p[i]} order={r + c} chosen={!won && i === sel}
+                  across={place(across, i)} down={place(downRun, i)} bad={Boolean(twice(i)) || wrong.includes(i)}
+                />
               )
-            })}
-          </div>
-        ))}
-      </div>
+            }
+            return (
+              <div key={c} role="gridcell" className="kk-black" data-clue={clues[i] ? '' : undefined}>
+                {clues[i]?.map((run) => (
+                  <Clue
+                    key={run.id} id={run.id} sum={run.sum} down={run.down} length={run.cells.length} lit={run === across || run === downRun}
+                    state={read[run.id].done ? 'done' : read[run.id].broken ? 'broken' : 'open'}
+                  />
+                ))}
+              </div>
+            )
+          })}
+        </div>
+      ))}
     </div>
   )
 }
