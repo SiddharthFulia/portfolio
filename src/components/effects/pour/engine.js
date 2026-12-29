@@ -4,7 +4,9 @@
 import { onThemeChange, currentTheme } from '../../redesign/theme';
 import { getTier } from '../../../lib/perfTier';
 import { blend, buildPrograms, closeGL, openGL, sharpness, token, watchPace } from '../gl';
-import { DOTS, STREAM, TILE, WATER } from './shaders';
+import { TILE, paintTile } from '../lightTile';
+import { wordBoxes } from '../wordBoxes';
+import { DOTS, STREAM, WATER } from './shaders';
 import { createSurface } from './surface';
 
 const CONTENT = 1200;     // px the footer's words are wide at most
@@ -12,7 +14,8 @@ const FALL = 260, GRAVITY = 1500; // px/s at the edge, px/s² below it
 const ROWS = 60;          // of the stream
 const REMEMBER = 220;     // steps of 1/60 s the stream knows what was poured
 const DROPS = 60, BUBBLES = 46;
-const LIMIT = { dark: 0.135, light: 0.33 }; // see readable() in shaders.js
+const FLOATS = 6;         // per corner of a shape
+const LIMIT = { dark: 0.125, light: 0.33 }; // see readable() in shaders.js
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const near = (from, to, dt, time) => from + (to - from) * (1 - Math.exp(-dt / time));
@@ -33,39 +36,21 @@ export async function startPour({ foot, box, gone, onFail }) {
   if (!kit) { if (gl) closeGL(canvas, gl); if (!gone()) onFail(); return null; }
   box.append(canvas);
 
-  /* ── What never changes on the graphics card ── */
-  const quad = gl.createBuffer(), live = gl.createBuffer(), plain = gl.createVertexArray(), shapes = gl.createVertexArray();
-  gl.bindVertexArray(plain);
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const live = gl.createBuffer(), shapes = gl.createVertexArray();
+  paintTile(gl, kit.tile.program);
   gl.bindVertexArray(shapes);
   gl.bindBuffer(gl.ARRAY_BUFFER, live);
   gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, FLOATS * 4, 0);
   gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8);
-
-  const TILE_SIZE = 512, tile = gl.createTexture(), target = gl.createFramebuffer();
-  gl.bindTexture(gl.TEXTURE_2D, tile);
-  gl.texStorage2D(gl.TEXTURE_2D, 10, gl.RGBA8, TILE_SIZE, TILE_SIZE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tile, 0);
-  gl.viewport(0, 0, TILE_SIZE, TILE_SIZE);
-  gl.useProgram(kit.tile.program);
-  gl.bindVertexArray(plain);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, FLOATS * 4, 8);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   /* ── Where things are; read when something changes, never per frame ── */
   const surface = createSurface();
   let W = 1, H = 1, windowH = 1, footTop = 0, footH = 1, ratio = 1, most = 2, scroll = window.scrollY;
-  let streamX = 0, thick = 1, words = [], buffer = new Float32Array(1);
+  let streamX = 0, thick = 1, glowing = [], words = [], hush = new Float32Array(0), buffer = new Float32Array(1);
   const measure = () => {
     const r = box.parentElement.getBoundingClientRect();
     scroll = window.scrollY; windowH = window.innerHeight; footTop = r.top + scroll; footH = r.height;
@@ -74,9 +59,11 @@ export async function startPour({ foot, box, gone, onFail }) {
     const margin = Math.max(0, (W - CONTENT) / 2) + 24;
     streamX = W - margin + Math.min(margin / 2, 110);
     thick = clamp(margin / 5, 7, 15);
-    words = [...foot.querySelectorAll('.text-grad')].map((el) => ({ el, bottom: el.getBoundingClientRect().bottom - r.top, wet: null }));
+    glowing = [...foot.querySelectorAll('.text-grad')].map((el) => ({ el, bottom: el.getBoundingClientRect().bottom - r.top, wet: null }));
+    words = wordBoxes(foot).map((w) => ({ top: w.top - r.top, bottom: w.bottom - r.top, left: w.left, right: w.right }));
     surface.resize(W);
-    buffer = new Float32Array((surface.count * 6 + ROWS * 2 + DROPS + BUBBLES) * 5);
+    if (hush.length !== surface.count) hush = new Float32Array(surface.count);
+    buffer = new Float32Array((surface.count * 6 + ROWS * 2 + DROPS + BUBBLES) * FLOATS);
     ratio = sharpness(W, H, most);
     const w = Math.round(W * ratio), h = Math.round(H * ratio);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -158,9 +145,17 @@ export async function startPour({ foot, box, gone, onFail }) {
     }
     // The gradient words turn plain a moment before the liquid reaches them.
     const line = canvasTop + H - level;
-    for (const w of words) {
+    for (const w of glowing) {
       const wet = line < top + w.bottom + 34;
       if (w.wet !== wet) { w.wet = wet; w.el.toggleAttribute('data-wet', wet); }
+    }
+    // The bright rim fades where it passes behind words.
+    const fade = 1 - Math.exp(-dt / 0.09), dx = surface.gap;
+    const met = words.filter((w) => top + w.bottom > line - 60 && top + w.top < line + 60);
+    for (let i = 0; i < hush.length; i++) {
+      const y = canvasTop + surfaceAt(i * dx);
+      const over = met.some((w) => i * dx > w.left - 16 && i * dx < w.right + 16 && y > top + w.top - 22 && y < top + w.bottom + 22);
+      hush[i] += ((over ? 1 : 0) - hush[i]) * fade;
     }
   }
 
@@ -194,13 +189,13 @@ export async function startPour({ foot, box, gone, onFail }) {
 
   /* ── The picture ── */
   let end = 0;
-  const vertex = (x, y, a, b, c) => { buffer[end++] = x; buffer[end++] = y; buffer[end++] = a; buffer[end++] = b; buffer[end++] = c; };
+  const vertex = (x, y, a, b, c, d = 0) => { buffer[end++] = x; buffer[end++] = y; buffer[end++] = a; buffer[end++] = b; buffer[end++] = c; buffer[end++] = d; };
   const swell = (x, layer) => (layer === 0
     ? (3.6 + 8 * busy) * Math.sin(x * 0.0105 - breath * 1.5) + (2 + 4 * busy) * Math.sin(x * 0.023 + breath * 2.1)
     : (6 + 9 * busy) * Math.sin(x * (0.0075 + layer * 0.002) + breath * (layer === 1 ? 1.15 : -0.95) + layer * 2));
 
   function layer(which) {
-    const n = surface.count, dx = surface.gap, lift = which * (9 + 6 * busy), from = end / 5;
+    const n = surface.count, dx = surface.gap, lift = which * (9 + 6 * busy), from = end / FLOATS;
     let left = 0;
     for (let i = 0; i < n; i++) {
       const x = i * dx, up = surface.at(i) * (1 - which * 0.32) + swell(x, which) + lift;
@@ -208,8 +203,8 @@ export async function startPour({ foot, box, gone, onFail }) {
       left = up;
       const bottom = which ? Math.min(H, y + 130 + lift) : H;
       const froth = clamp(Math.abs(surface.speed(i)) / 260 + busy * 0.35 + Math.exp(-(((x - streamX) / 60) ** 2)) * poured[head]);
-      vertex(x, y - 3, -3, slope, froth);
-      vertex(x, Math.max(bottom, y), Math.max(bottom, y) - y, slope, froth);
+      vertex(x, y - 3, -3, slope, froth, hush[i]);
+      vertex(x, Math.max(bottom, y), Math.max(bottom, y) - y, slope, froth, hush[i]);
     }
     return [from, n * 2];
   }
@@ -219,21 +214,19 @@ export async function startPour({ foot, box, gone, onFail }) {
     const hidden = level > H + 60; // the surface has passed the top
     const back = hidden ? [] : [layer(2), layer(1)], front = layer(0);
     const x0 = streamAt(H), stop = hidden ? 0 : Math.max(0, surfaceAt(x0));
-    const strip = [end / 5, ROWS * 2];
+    const strip = [end / FLOATS, ROWS * 2];
     for (let i = 0; i < ROWS; i++) {
       const y = (stop + 50) * (i / (ROWS - 1)) ** 1.7, w = widthAt(y), x = streamAt(y), out = w + 1.5, t = fallen(y) * 1.6 - time * 1.6;
       vertex(x - out, y, -out, w, t); vertex(x + out, y, out, w, t);
     }
-    const falling = [end / 5, drops.length];
+    const falling = [end / FLOATS, drops.length];
     for (const p of drops) vertex(p.x, p.y, p.r, 1, 0);
-    const rising = [end / 5, bubbles.length];
+    const rising = [end / FLOATS, bubbles.length];
     for (const p of bubbles) vertex(p.x, p.y, p.r, clamp(p.age * 4) * 0.9, 1);
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (level < 0.5 && !flow) return;
-    gl.bindVertexArray(shapes);
-    gl.bindBuffer(gl.ARRAY_BUFFER, live);
     gl.bufferData(gl.ARRAY_BUFFER, buffer.subarray(0, end), gl.DYNAMIC_DRAW);
     const use = ({ program, u }) => {
       gl.useProgram(program);
@@ -292,7 +285,7 @@ export async function startPour({ foot, box, gone, onFail }) {
     foot.removeEventListener('pointermove', onMove);
     foot.removeEventListener('touchmove', onFinger);
     foot.removeEventListener('pointerdown', onPress);
-    words.forEach((w) => w.el.removeAttribute('data-wet'));
+    glowing.forEach((w) => w.el.removeAttribute('data-wet'));
     canvas.removeEventListener('webglcontextlost', lost);
     closeGL(canvas, gl);
   };

@@ -51,7 +51,7 @@ export const blend = (a, b, share) => a.map((v, i) => v + (b[i] - v) * share);
 /** Pixels of the canvas per CSS pixel. */
 export function sharpness(w, h, most = 2) {
   const limit = getTier() === 'mid' ? 1.25 : Math.min(w, h) < 600 ? 1.75 : 2;
-  return Math.min(window.devicePixelRatio || 1, limit, most, Math.sqrt(4.4e6 / (w * h)));
+  return Math.min(window.devicePixelRatio || 1, limit, most, Math.sqrt(6.2e6 / (w * h)));
 }
 
 // Told the length of every frame. When they stay slow for two seconds, `coarser`

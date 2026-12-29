@@ -8,9 +8,6 @@
 :root .pour-foot, [data-theme="dark"] .pour-foot { --ink-2-c: 236 232 240; --ink-3-c: 236 232 240; }
 [data-theme="light"] .pour-foot { --ink-2-c: 46 36 48; --ink-3-c: 46 36 48; }
 .pour-foot :focus-visible { outline-color: rgb(var(--ink-1-c)); }
-/* In the dark the bright rim of the surface passes behind white words: they keep a little shade of their own. */
-:root:not([data-theme="light"]) .pour-foot { text-shadow: 0 0 2px rgb(24 4 16 / 0.85), 0 0 5px rgb(24 4 16 / 0.7); }
-.pour-foot :is(.text-grad, [aria-hidden]) { text-shadow: none; }
 .pour-foot .text-grad { transition: color 260ms; }
 .pour-foot .text-grad[data-wet] { color: rgb(var(--ink-1-c)); }
 
@@ -35,7 +32,7 @@
 .pour-sea {
   --from: 0px;
   inset: calc(var(--waterline) + 44px) 0 0;
-  background: radial-gradient(90% 520px at 24% 0, color-mix(in srgb, var(--cat-ai) 22%, transparent), transparent), linear-gradient(172deg, var(--a), var(--b) 26%, var(--c) 62%, var(--d) 96%);
+  background: radial-gradient(90% 520px at 24% 0, color-mix(in srgb, var(--cat-ai) 15%, transparent), transparent), linear-gradient(172deg, var(--a), var(--b) 26%, var(--c) 62%, var(--d) 96%);
   -webkit-mask: var(--wave) var(--from) 0 / 900px 60px repeat-x, linear-gradient(#000 0 0) 0 60px no-repeat;
   mask: var(--wave) var(--from) 0 / 900px 60px repeat-x, linear-gradient(#000 0 0) 0 60px no-repeat;
 }
