@@ -21,6 +21,7 @@ import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import { saveFile } from '../lib/saveFile'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
@@ -1122,6 +1123,14 @@ function useTilt(maxTiltDeg = 8) {
 }
 
 // Flat workflow card.
+const FAMILIES = [
+  { key: 'all',     label: 'All' },
+  { key: 'img2img', label: 'Image → Image' },
+  { key: 't2i',     label: 'Text → Image' },
+  { key: 'both',    label: 'Both' },
+  { key: 'upscale', label: 'Upscale' },
+]
+
 function WorkflowCard({ workflow: w, active, onSelect }) {
   // Family → fully-spelled Tailwind classes (JIT can't see interpolated strings)
   const familyChip = w.family === 'upscale' ? 'bg-accent-emerald/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
@@ -1522,27 +1531,7 @@ function GenerateSection({
                 {/* Family filter chips — quick categorisation of the
                     workflow list. Hidden in t2iMode (already filtered). */}
                 {!t2iMode && setFamilyFilter && (
-                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface-1/60 border border-line">
-                    {[
-                      { id: 'all',     label: 'All' },
-                      { id: 'img2img', label: 'Image → Image' },
-                      { id: 't2i',     label: 'Text → Image' },
-                      { id: 'both',    label: 'Both' },
-                      { id: 'upscale', label: 'Upscale' },
-                    ].map(c => {
-                      const active = familyFilterProp === c.id
-                      return (
-                        <button key={c.id} onClick={() => setFamilyFilter(c.id)}
-                          className={`max-sm:min-h-[44px] text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-colors ${
-                            active
-                              ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))]'
-                              : 'text-ink-2 hover:text-ink-1 hover:bg-surface-2/60'
-                          }`}>
-                          {c.label}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  <CategoryRail small label="Kind of workflow" options={FAMILIES} value={familyFilterProp} onChange={setFamilyFilter} />
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 [perspective:1200px]">
@@ -1908,11 +1897,11 @@ function ImageLibrary({ refreshKey }) {
   }
 
   const filters = [
-    { v: 'completed',  label: 'Completed',  n: data.counts?.completed },
-    { v: 'processing', label: 'Processing', n: data.counts?.processing },
-    { v: 'queued',     label: 'Queued',     n: data.counts?.queued },
-    { v: 'failed',     label: 'Failed',     n: data.counts?.failed },
-    { v: 'all',        label: 'All',        n: null },
+    { key: 'completed',  label: 'Completed',  count: data.counts?.completed },
+    { key: 'processing', label: 'Processing', count: data.counts?.processing, hue: 'var(--cat-eng)' },
+    { key: 'queued',     label: 'Queued',     count: data.counts?.queued },
+    { key: 'failed',     label: 'Failed',     count: data.counts?.failed, hue: 'var(--rose)' },
+    { key: 'all',        label: 'All',        count: data.counts?.completed == null ? undefined : ['completed', 'processing', 'queued', 'failed'].reduce((n, s) => n + (data.counts[s] || 0), 0) },
   ]
 
   const loggedIn = !!getVaultToken()
@@ -1970,22 +1959,7 @@ function ImageLibrary({ refreshKey }) {
         )}
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap">
-        {filters.map(f => {
-          const active = filter === f.v
-          return (
-            <button key={f.v} onClick={() => setFilter(f.v)}
-              className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-                active
-                  ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
-                  : 'bg-surface-2/60 hover:bg-surface-2 text-ink-2 border-transparent hover:border-line-strong'
-              }`}>
-              <span>{f.label}</span>
-              {f.n != null && <span className="text-[10px] opacity-70 font-mono">({f.n})</span>}
-            </button>
-          )
-        })}
-      </div>
+      <CategoryRail small marks={false} label="Image status" unit={['image', 'images']} options={filters} value={filter} onChange={setFilter} />
 
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
