@@ -56,7 +56,8 @@
   transition: --rail-pick 420ms ease-out, opacity 240ms;
 }
 .rail-marker[data-on="true"] { opacity: 1; }
-[data-theme="light"] .rail-marker {
+/* Not on a dark stage inside a light page (the lab demos): its text stays light. */
+[data-theme="light"] .rail-marker:not([data-theme="dark"] *) {
   background:
     radial-gradient(120% 95% at 24% 118%, color-mix(in srgb, var(--rail-pick) 30%, transparent), transparent 72%),
     #fff;
@@ -118,7 +119,7 @@
   transform-origin: bottom;
   transition: transform 360ms var(--ease-out), opacity 260ms;
 }
-[data-theme="light"] .rail-marks > i { background: color-mix(in srgb, var(--hue) 78%, #000); }
+[data-theme="light"] .rail-marks > i:not([data-theme="dark"] *) { background: color-mix(in srgb, var(--hue) 78%, #000); }
 .rail[data-whole] .rail-marks > i { opacity: 1; transform: scaleY(0.62); }
 .rail-option[data-chosen] .rail-marks > i {
   opacity: 1;
