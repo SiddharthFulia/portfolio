@@ -172,13 +172,14 @@ export default function ImageStage({
   )
 }
 
-/** Pictures made here before: choosing one brings its words and its shape. */
+/** Pictures made here before: choosing one brings its words. The keys are the
+ *  places, not the pictures, so the focus stays when two of them change places. */
 export function Made({ items, value, onPick }) {
   return (
     <Arrive>
       <div className="st-made mt-4">
-        {items.map((m) => (
-          <Button key={m.id} variant="subtle" aria-pressed={value === m.id} aria-label={`Start from ${m.name}`} title={m.name} onClick={(e) => onPick(m, e.currentTarget)}>
+        {items.map((m, i) => (
+          <Button key={i} variant="subtle" aria-pressed={value === undefined ? undefined : value === m.id} aria-label={`Start from ${m.name}`} title={m.name} onClick={(e) => onPick(m, e.currentTarget)}>
             <img src={`/cards/image/${m.id}-s.webp`} alt="" width="280" height="160" />
           </Button>
         ))}
