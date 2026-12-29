@@ -172,6 +172,7 @@ nav.vt-navbar:active { transform: none; }
 
 /* Amber glass: switched on (playing, menu open), and Resume, the main button. */
 .glass-tint::before { background: rgb(var(--accent-c) / 0.16); }
+.glass-lit, .glass-lit:hover { color: color-mix(in srgb, var(--accent) 80%, var(--text-1)); }
 @media (hover: hover) { .glass-bulb:hover { color: color-mix(in srgb, var(--accent) 80%, var(--text-1)); } }
 .glass-amber, .glass-amber:hover { color: var(--accent-ink); }
 .glass-amber {
@@ -187,6 +188,9 @@ nav.vt-navbar:active { transform: none; }
   box-shadow: inset 0 0 7px 0 rgb(255 248 225 / 0.45), inset 0 -5px 8px -6px rgb(255 248 225 / 0.8), 0 8px 22px -6px var(--accent);
 }
 .glass-amber > .glass-edge { opacity: 0.6; }
+
+/* A finger gets 44px to hit on the 36px music button of the phone header. */
+.glass-reach { position: absolute; inset: -4px; border-radius: 999px; }
 
 /* tokens.css shortens every transition to 0.01ms here, which is still one frame
    in the old place. */

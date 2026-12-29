@@ -237,10 +237,8 @@ const Navbar = () => {
 
 const MusicBtn = ({ playing, toggleMusic }) => (
   <button onClick={toggleMusic}
-    className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-[color,background-color,border-color] duration-300 shrink-0 ${
-      playing
-        ? 'bg-accent/15 text-accent'
-        : 'bg-ink-1/[0.04] text-ink-3 hover:text-ink-2 hover:bg-ink-1/[0.08]'
+    className={`glass-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+      playing ? 'glass-tint glass-lit' : 'text-ink-2'
     }`}
     aria-label={playing ? 'Pause music' : 'Play music'}
     title={playing ? 'Pause music' : 'Play music'}>
@@ -259,6 +257,8 @@ const MusicBtn = ({ playing, toggleMusic }) => (
         <circle cx="8" cy="18" r="4" /><path d="M12 18V2l7 4" />
       </svg>
     )}
+    <GlassEdge />
+    <span aria-hidden className="glass-reach lg:hidden" />
   </button>
 );
 
