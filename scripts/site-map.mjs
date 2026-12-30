@@ -3,8 +3,9 @@
 // them to sitemap.xml (scripts/site-plugin.mjs), which names one file for each
 // part of the site: Search Console then counts each part on its own.
 //
-// There is no lastmod: the host builds from a clone with only the last ten
-// commits, so the real date of an older page is not known there.
+// lastmod is when the text of a page last changed (scripts/changes.mjs). Search
+// engines only believe it while it is always true, so a page whose time is not
+// known has none.
 import { existsSync, readFileSync } from 'node:fs'
 import { COLLECTION_ITEMS } from '../src/data/collections.js'
 import { SITE } from '../src/data/heads.js'
@@ -28,13 +29,13 @@ export function pictureOf(place) {
 const PARTS = { tools: 'tools', codex: 'games', algorithms: 'learn', science: 'science' }
 const xml = (tag, spaces, rows) => `<?xml version="1.0" encoding="UTF-8"?>\n<${tag} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${spaces}>\n${rows.join('\n')}\n</${tag}>\n`
 
-/** File name → content: sitemap.xml and the parts it names. */
-export function sitemapFiles() {
+/** File name → content: sitemap.xml and the parts it names. `changed`: address → when, or nothing. */
+export function sitemapFiles(changed = () => null) {
   const parts = {}
   for (const place of [{ path: '/' }, ...PLACES]) {
     const picture = pictureOf(place)
     const image = picture ? `<image:image><image:loc>${SITE}${picture.file}</image:loc></image:image>` : ''
-    ;(parts[PARTS[place.path.split('/')[1]] ?? 'pages'] ??= []).push(`  <url><loc>${SITE}${place.path}</loc>${image}</url>`)
+    ;(parts[PARTS[place.path.split('/')[1]] ?? 'pages'] ??= []).push(`  <url><loc>${SITE}${place.path}</loc>${changed(place.path) ? `<lastmod>${changed(place.path)}</lastmod>` : ''}${image}</url>`)
   }
   const files = Object.entries(parts).map(([part, rows]) => [`sitemap-${part}.xml`, xml('urlset', ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', rows)])
   return Object.fromEntries([['sitemap.xml', xml('sitemapindex', '', files.map(([name]) => `  <sitemap><loc>${SITE}/${name}</loc></sitemap>`))], ...files])

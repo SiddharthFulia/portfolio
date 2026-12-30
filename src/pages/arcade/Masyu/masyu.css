@@ -1,17 +1,21 @@
-/* A necklace: pearls threaded on a sea-coloured cord, which gleam one after
-   another when the string closes. */
-.is-masyu { --cord: 45 196 214; background: radial-gradient(110% 95% at 50% 0%, #15303a, #0d1c24 58%, #0a1319); }
-.masyu-cells rect { fill: transparent; stroke: rgb(170 226 238 / 0.09); stroke-width: 0.7; }
-.masyu-cells .masyu-frame { fill: none; stroke: rgb(170 226 238 / 0.2); }
-.pearl { pointer-events: none; }
-.pearl-body, .pearl-shine { transition: opacity 220ms ease; }
-.pearl[data-kind='white'] .pearl-body { fill: url(#pearl-white); }
-.pearl[data-kind='black'] .pearl-body { fill: url(#pearl-black); stroke: rgb(214 212 232 / 0.75); stroke-width: 1.5; }
-.pearl-shine { fill: #fff; opacity: 0.85; }
-.pearl[data-kind='black'] .pearl-shine { opacity: 0.4; }
-.pearl[data-state='met'] .pearl-body { opacity: 0.45; }
-.pearl[data-state='met'] .pearl-shine { opacity: 0.15; }
-.pearl[data-state='broken'] .pearl-body { stroke: var(--rose); stroke-width: 3; }
-.is-masyu[data-won] .pearl-body { opacity: 1; }
-.pearl-gleam { fill: url(#pearl-halo); opacity: 0; animation: pearl-gleam 520ms ease-in-out both; }
-@keyframes pearl-gleam { 0%, 100% { opacity: 0; } 40% { opacity: 0.9; } }
+/* The jeweller's table: what there is to say is written on an ivory tag. */
+.desk[data-theme='salon'] { background: #1a151e; }
+.desk[data-theme='salon'] .desk-slip {
+  border-radius: 8px; color: #33101f; font-weight: 600;
+  background: radial-gradient(120% 90% at 20% 0%, #fffefa, #f8efe6 60%, #ead9cd);
+  box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 4px #f6ece4, inset 0 0 0 5px #c8963e, 5px 10px 20px -4px rgb(0 0 0 / 0.9);
+}
+.desk[data-theme='salon'] .desk-slip .ant-btn { border-color: rgb(110 34 66 / 0.6) !important; color: #33101f !important; }
+.desk[data-theme='salon'] .desk-result .nb-label { color: #98214e; }
+.desk[data-theme='salon'] .desk-result .nb-was { color: #5e4350; }
+.desk[data-theme='salon'] .desk-tools .rail { background: rgb(24 12 22 / 0.88); border-color: rgb(240 196 110 / 0.34); }
+.desk[data-theme='salon'] .desk-side > .desk-key { border-color: rgb(240 196 110 / 0.34) !important; background: rgb(24 12 22 / 0.86) !important; }
+.desk[data-theme='salon'] .desk-side > .desk-key:hover:not(:disabled) { background: rgb(92 26 58 / 0.94) !important; }
+.desk[data-theme='salon'] .desk-side > .desk-key:disabled { color: rgb(255 230 238 / 0.55) !important; }
+.desk[data-theme='salon'] .desk-side > .desk-rare { background: rgb(24 12 22 / 0.7) !important; color: #ffeef3 !important; }
+
+/* With height to spare it hangs from a gold cord through a hole. */
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) {
+  .desk[data-theme='salon'] .desk-slip { padding-top: 26px; transform: rotate(-0.6deg); }
+  .desk[data-theme='salon'] .desk-slip::before { top: 9px; left: 50%; width: 13px; height: 13px; border-radius: 50%; transform: translateX(-50%); background: #1a151e; box-shadow: 0 0 0 2.5px #d9a749, 0 0 0 3.5px #7a4c12, inset 0 2px 3px rgb(0 0 0 / 0.9); }
+}

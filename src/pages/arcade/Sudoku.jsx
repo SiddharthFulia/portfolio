@@ -1,578 +1,177 @@
-// Sudoku — generator + solver + full solve-support UI.
+// /codex/sudoku: a wall of glazed tiles in a sunny courtyard, with gaps in it.
 //
-// Generation strategy:
-//   1) Build a full valid 9x9 solved board via randomised backtracking.
-//      To avoid deterministic output we shuffle 1..9 at every recursive
-//      step. Constraint checks use pre-computed row/col/box bit masks
-//      for O(1) validity.
-//   2) Punch holes symmetrically until we hit the target clue count for
-//      the chosen difficulty. After each removal we solve the board with
-//      the *counting solver* — if there are ≥2 solutions we back out and
-//      pick a different pair. Guarantees a unique solution.
+//   sudoku/engine.js      dealing and checking; scripts/test-sudoku.mjs plays it
+//   sudoku/useSudoku.js   one game: clock, best time, notes, hints, undo
+//   sudoku/painter.js     puts it on the wall, with wall.js, tiles.js, strokes.js
+//   sudoku/rules.js       words and settings
 //
-// Difficulty → clue count (empirical guideline):
-//   easy    ~40
-//   medium  ~32
-//   hard    ~26
-//   expert  ~23   (still uniquely solvable)
-//
-// UI features:
-//   • Row / col / 3×3 box highlight for the selected cell
-//   • Same-digit highlight (light up every 7 if 7 is selected)
-//   • Conflict highlight (red glow when entering a digit that violates
-//     row/col/box); the *given* remains unchanged
-//   • Pencil marks — small candidates 1..9 per cell (toggle mode)
-//   • Undo/redo stack
-//   • Timer + hint system (3 hints, reveals the correct digit for the
-//     currently selected empty cell; solved via internal solver)
-//   • Confetti burst on win
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Lightbulb, Plus, Redo2, Undo2 } from 'lucide-react'
-import GameOverlay from '../../components/arcade/GameOverlay'
+// Every wall has exactly one solution. It is dealt in a worker: Expert looks for
+// half a second for a wall with as few tiles as it can.
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { Eraser, Lightbulb, PencilLine, Plus, Redo2, Undo2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
-import NumberPad from '../../components/arcade/puzzle/NumberPad'
-import { Tool } from '../../components/arcade/puzzle/PuzzleBar'
-import PuzzleStage from '../../components/arcade/puzzle/PuzzleStage'
+import NewBest from '../../components/arcade/NewBest'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { getSfx } from '../../components/arcade/sfx'
+import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
+import { Button } from '../../components/ui'
+import { CELLS, boxOf, clashes, colOf, rowOf } from './sudoku/engine'
+import makePainter from './sudoku/painter'
+import { CONTROLS, CUSTOM_SCHEMA, DIFFICULTIES, MODES, RULES } from './sudoku/rules'
+import useSudoku, { clock } from './sudoku/useSudoku'
 import './sudoku/sudoku.css'
 
-const RULES = [
-  { heading: 'Goal', body: 'Fill the 9×9 grid so that every row, every column and each of the nine 3×3 boxes contain the digits 1–9 exactly once. The puzzle you start with is guaranteed to have a unique solution.' },
-  { heading: 'Controls', body: 'Click / tap a cell to select it. Type 1–9 or use the number bar to enter a digit. Delete or 0 clears. Toggle pencil mode (P) to jot small candidates instead. Ctrl/Cmd + Z undoes, Shift-Z redoes. Arrow keys move the selection.' },
-  { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher, and each difficulty has a best time of its own. There is no per-move scoring — this is a race against yourself and the clock.' },
-  { heading: 'Conflict feedback', body: 'When you enter a digit that clashes with the row, column or box, that digit glows red. The clue cells you start with are locked and cannot be changed.' },
-  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard and Expert. A hint fills in the cell you picked, or the next empty one if you picked none. Used hints do not refund.' },
-  { heading: 'Pencil marks', body: 'Pencil mode paints small candidate digits into a cell without committing. Useful for tracking twins, triples and X-wings. In Custom mode you can auto-fill all pencils on generation.' },
-  { heading: 'Difficulty', body: 'Easy leaves ~40 clues, a large hint budget and visible timer. Hard leaves ~26 clues, only 1 hint and hides the timer. Expert goes down to 23 clues. Custom exposes clue count, hint budget, timer visibility and pencil-mark auto-fill.' },
+const STEP = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }
+const px = ({ x, y, w, h, size }) => ({ left: x, top: y, width: w ?? size, height: h ?? size })
+const TOOLS = [
+  { name: 'Notes', Icon: PencilLine, act: 'notes', full: 'Notes (P)' },
+  { name: 'Erase', Icon: Eraser, act: 'erase', quick: true, full: 'Erase (0)' },
+  { name: 'Hint', Icon: Lightbulb, act: 'hint', full: 'Hint (H)', can: (g) => g.hints > 0 },
+  { name: 'Undo', Icon: Undo2, act: 'undo', quick: true, full: 'Undo (Z)', can: (g) => g.past.length > 0 },
+  { name: 'Redo', Icon: Redo2, act: 'redo', quick: true, full: 'Redo (Y)', can: (g) => g.future.length > 0 },
+  { name: 'New', Icon: Plus, act: 'begin', full: 'New puzzle' },
 ]
 
-const DIFFICULTY_MODES = ['Easy', 'Medium', 'Hard', 'Expert', 'Custom']
-
-const PRESET_DIFFICULTIES = {
-  Easy:   { clueCount: 40, hintBudget: 6, timerVisible: true,  pencilAuto: false },
-  Medium: { clueCount: 32, hintBudget: 3, timerVisible: true,  pencilAuto: false },
-  Hard:   { clueCount: 26, hintBudget: 1, timerVisible: false, pencilAuto: false },
-  Expert: { clueCount: 23, hintBudget: 1, timerVisible: false, pencilAuto: false },
-}
-
-const CUSTOM_SCHEMA = {
-  clueCount:    { label: 'Clue count',       min: 23, max: 45, step: 1, default: 32 },
-  hintBudget:   { label: 'Hint budget',      min: 0,  max: 10, step: 1, default: 3 },
-  timerVisible: { label: 'Show the clock', min: 0, max: 1, step: 1, default: 1 },
-  pencilAuto:   { label: 'Fill in the notes', min: 0, max: 1, step: 1, default: 0 },
-}
-
-const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-
-const N = 9
-const BOX = 3
-
-const rowOf = (i) => (i / N) | 0
-const colOf = (i) => i % N
-const boxOf = (i) => (Math.floor(rowOf(i) / BOX) * BOX) + Math.floor(colOf(i) / BOX)
-
-function newMasks() {
-  return { rows: new Uint16Array(N), cols: new Uint16Array(N), boxes: new Uint16Array(N) }
-}
-
-function maskFrom(board) {
-  const m = newMasks()
-  for (let i = 0; i < N * N; i++) {
-    const v = board[i]
-    if (v) {
-      const bit = 1 << (v - 1)
-      m.rows[rowOf(i)] |= bit
-      m.cols[colOf(i)] |= bit
-      m.boxes[boxOf(i)] |= bit
-    }
-  }
-  return m
-}
-
-function shuffle(arr) {
-  const a = [...arr]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = (Math.random() * (i + 1)) | 0
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
-
-function fillSolution(board) {
-  const m = maskFrom(board)
-  const solve = (i) => {
-    while (i < N * N && board[i] !== 0) i++
-    if (i === N * N) return true
-    const used = m.rows[rowOf(i)] | m.cols[colOf(i)] | m.boxes[boxOf(i)]
-    for (const v of shuffle([1,2,3,4,5,6,7,8,9])) {
-      const bit = 1 << (v - 1)
-      if (!(used & bit)) {
-        board[i] = v
-        m.rows[rowOf(i)] |= bit
-        m.cols[colOf(i)] |= bit
-        m.boxes[boxOf(i)] |= bit
-        if (solve(i + 1)) return true
-        board[i] = 0
-        m.rows[rowOf(i)] &= ~bit
-        m.cols[colOf(i)] &= ~bit
-        m.boxes[boxOf(i)] &= ~bit
-      }
-    }
-    return false
-  }
-  solve(0)
-  return board
-}
-
-function countSolutions(board, limit = 2) {
-  const b = new Int8Array(board)
-  const m = maskFrom(b)
-  let count = 0
-  const solve = (i) => {
-    if (count >= limit) return
-    while (i < N * N && b[i] !== 0) i++
-    if (i === N * N) { count++; return }
-    const used = m.rows[rowOf(i)] | m.cols[colOf(i)] | m.boxes[boxOf(i)]
-    for (let v = 1; v <= 9; v++) {
-      const bit = 1 << (v - 1)
-      if (!(used & bit)) {
-        b[i] = v
-        m.rows[rowOf(i)] |= bit
-        m.cols[colOf(i)] |= bit
-        m.boxes[boxOf(i)] |= bit
-        solve(i + 1)
-        b[i] = 0
-        m.rows[rowOf(i)] &= ~bit
-        m.cols[colOf(i)] &= ~bit
-        m.boxes[boxOf(i)] &= ~bit
-        if (count >= limit) return
-      }
-    }
-  }
-  solve(0)
-  return count
-}
-
-const CLUES_BY_DIFF = { easy: 40, medium: 32, hard: 26, expert: 23 }
-
-// One pass of digging stops at whatever clue count that shuffle allows (often
-// 26-28), so low targets take the best of a few boards.
-function generatePuzzle(difficultyOrClueCount) {
-  const until = performance.now() + 500
-  let best = null
-  do {
-    const next = digPuzzle(difficultyOrClueCount)
-    if (!best || next.clues < best.clues) best = next
-  } while (best.clues > best.target && performance.now() < until)
-  return best
-}
-
-function digPuzzle(difficultyOrClueCount) {
-  const clueTarget = typeof difficultyOrClueCount === 'number'
-    ? Math.max(17, Math.min(45, difficultyOrClueCount))
-    : (CLUES_BY_DIFF[difficultyOrClueCount] ?? 32)
-  const solution = fillSolution(new Int8Array(N * N))
-  const puzzle = new Int8Array(solution)
-  const indices = shuffle([...Array(N * N).keys()])
-  let remaining = N * N
-  for (const i of indices) {
-    if (remaining <= clueTarget) break
-    const mirror = N * N - 1 - i
-    if (puzzle[i] === 0) continue
-    const saveA = puzzle[i], saveB = puzzle[mirror]
-    puzzle[i] = 0
-    if (i !== mirror) puzzle[mirror] = 0
-    if (countSolutions(puzzle, 2) === 1) {
-      remaining -= (i === mirror) ? 1 : 2
-    } else {
-      puzzle[i] = saveA
-      puzzle[mirror] = saveB
-    }
-  }
-  return { puzzle, solution, clues: remaining, target: clueTarget }
-}
-
-
 export default function Sudoku() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('sudoku', 'Medium', DIFFICULTY_MODES))
-  const [customValues, setCustomValues] = useState(() => savedCustom('sudoku', CUSTOM_SCHEMA))
-  const shellCfg = useMemo(
-    () => shellDifficulty === 'Custom' ? customValues : PRESET_DIFFICULTIES[shellDifficulty] || PRESET_DIFFICULTIES.Medium,
-    [shellDifficulty, customValues],
-  )
-  const difficulty = shellDifficulty.toLowerCase()
-  const [puzzle, setPuzzle] = useState(null)
-  const [solution, setSolution] = useState(null)
-  const [board, setBoard] = useState(null)
-  const [pencils, setPencils] = useState(null)
-  const [selected, setSelected] = useState(null)
-  const [pencilMode, setPencilMode] = useState(false)
-  const [history, setHistory] = useState([])
-  const [future, setFuture] = useState([])
-  const [hintsLeft, setHintsLeft] = useState(3)
-  const [seconds, setSeconds] = useState(0)
-  const [status, setStatus] = useState('ready')
-  const [paused, setPaused] = useState(false)
+  const [mode, setMode] = useState(() => savedDifficulty('sudoku', 'Medium', MODES))
+  const [custom, setCustom] = useState(() => savedCustom('sudoku', CUSTOM_SCHEMA))
+  const cfg = useMemo(() => (mode === 'Custom' ? custom : DIFFICULTIES[mode]), [mode, custom])
+  const { game, chosen, notes, status, paused, seconds, best, record, hands } = useSudoku(mode, cfg)
   const [soundOn, toggleSound] = useSound()
-  const [generating, setGenerating] = useState(true)
-  const [confetti, setConfetti] = useState(false)
-  const [best, setBest] = useState(0)
-  const [record, setRecord] = useState(null)
-  const sfxRef = useRef(getSfx())
-  const timerRef = useRef(0)
-
+  const [plan, setPlan] = useState(null)
+  const canvas = useRef(null), painter = useRef(null)
+  const won = status === 'won', off = !game || won || paused
 
   useEffect(() => {
-    try { setBest(Number(localStorage.getItem(`arcade.sudoku.best.${difficulty}`)) || 0) } catch {}
-  }, [difficulty])
+    painter.current = makePainter(canvas.current, setPlan)
+    return () => painter.current.stop()
+  }, [])
+  useEffect(() => { painter.current.show({ game, chosen, notes, won, blank: paused }) }, [game, chosen, notes, won, paused])
 
-  const startNew = useCallback((diff) => {
-    setGenerating(true)
-    setRecord(null)
-    setTimeout(() => {
-      // Prefer explicit shell clue count when set; fall back to legacy difficulty string.
-      const clueOrDiff = diff === 'expert' ? diff : shellCfg.clueCount
-      const { puzzle: p, solution: s } = generatePuzzle(clueOrDiff)
-      setPuzzle(new Int8Array(p))
-      setSolution(new Int8Array(s))
-      setBoard(new Int8Array(p))
-      const pencils = new Uint16Array(N * N)
-      if (shellCfg.pencilAuto) {
-        // Auto-fill every empty cell with all legal candidates.
-        const m = maskFrom(p)
-        for (let i = 0; i < N * N; i++) {
-          if (p[i]) continue
-          const used = m.rows[rowOf(i)] | m.cols[colOf(i)] | m.boxes[boxOf(i)]
-          pencils[i] = (~used) & 0x1ff
-        }
-      }
-      setPencils(pencils)
-      setHistory([])
-      setFuture([])
-      setHintsLeft(shellCfg.hintBudget ?? 3)
-      setSeconds(0)
-      setSelected(40)
-      setPencilMode(false)
-      setStatus('playing')
-      setPaused(false)
-      setGenerating(false)
-      setConfetti(false)
-    }, 30)
-  }, [shellCfg])
-
-  useEffect(() => { startNew(difficulty) }, [difficulty, startNew])
-
+  // The card waits until the last tile lies: both in one frame would make a phone stumble.
+  const [card, setCard] = useState(false)
   useEffect(() => {
-    if (status !== 'playing' || paused) { clearInterval(timerRef.current); return }
-    timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000)
-    return () => clearInterval(timerRef.current)
-  }, [status, paused])
+    if (!won) { setCard(false); return undefined }
+    const id = setTimeout(() => setCard(true), 500)
+    return () => clearTimeout(id)
+  }, [won])
 
-  const isGiven = useCallback((i) => puzzle && puzzle[i] !== 0, [puzzle])
-
-  const conflictsAt = useCallback((i, val) => {
-    if (!board || !val) return []
-    const r = rowOf(i), c = colOf(i), b = boxOf(i)
-    const bad = []
-    for (let j = 0; j < N * N; j++) {
-      if (j === i) continue
-      if (board[j] !== val) continue
-      if (rowOf(j) === r || colOf(j) === c || boxOf(j) === b) bad.push(j)
-    }
-    return bad
-  }, [board])
-
-  const isComplete = useCallback((b) => {
-    if (!b || !solution) return false
-    for (let i = 0; i < N * N; i++) if (b[i] !== solution[i]) return false
-    return true
-  }, [solution])
-
-  const pushHistory = useCallback(() => {
-    if (!board || !pencils) return
-    setHistory((h) => [{ board: new Int8Array(board), pencils: new Uint16Array(pencils) }, ...h].slice(0, 100))
-    setFuture([])
-  }, [board, pencils])
-
-  const setCell = useCallback((i, val, solve = false) => {
-    if (!board || isGiven(i)) return
-    if (pencilMode && val > 0 && !solve) {
-      pushHistory()
-      const p = new Uint16Array(pencils)
-      p[i] ^= 1 << (val - 1)
-      setPencils(p)
-      sfxRef.current.chirp()
-      return
-    }
-    pushHistory()
-    const b = new Int8Array(board)
-    b[i] = val
-    setBoard(b)
-    if (val > 0) {
-      const p = new Uint16Array(pencils)
-      p[i] = 0
-      setPencils(p)
-      sfxRef.current.pop()
-    } else {
-      sfxRef.current.chirp()
-    }
-
-    if (isComplete(b)) {
-      setStatus('won')
-      setConfetti(true)
-      sfxRef.current.win()
-      const prev = best
-      const s = seconds
-      if (!prev || s < prev) {
-        setBest(s)
-        setRecord({ label: 'New best time', was: prev ? clock(prev) : null })
-        try { localStorage.setItem(`arcade.sudoku.best.${difficulty}`, String(s)) } catch {}
-      }
-    }
-  }, [board, pencils, isGiven, pencilMode, pushHistory, isComplete, best, seconds, difficulty])
-
-  const undo = useCallback(() => {
-    if (!history.length) return
-    const [prev, ...rest] = history
-    setFuture((f) => [{ board: new Int8Array(board), pencils: new Uint16Array(pencils) }, ...f])
-    setBoard(prev.board)
-    setPencils(prev.pencils)
-    setHistory(rest)
-    sfxRef.current.chirp()
-  }, [history, board, pencils])
-
-  const redo = useCallback(() => {
-    if (!future.length) return
-    const [next, ...rest] = future
-    setHistory((h) => [{ board: new Int8Array(board), pencils: new Uint16Array(pencils) }, ...h])
-    setBoard(next.board)
-    setPencils(next.pencils)
-    setFuture(rest)
-    sfxRef.current.chirp()
-  }, [future, board, pencils])
-
-  const useHint = useCallback(() => {
-    if (hintsLeft <= 0 || !solution || !board) return
-    // The chosen cell, or the next empty one if that needs no help.
-    const open = selected !== null && !isGiven(selected) && board[selected] !== solution[selected]
-    const at = open ? selected : board.findIndex((v) => !v)
-    if (at < 0) return
-    setSelected(at)
-    setCell(at, solution[at], true) // a hint is never a pencil mark
-    setHintsLeft((h) => h - 1)
-    sfxRef.current.coin()
-  }, [hintsLeft, selected, solution, board, isGiven, setCell])
-
+  const at = useRef(chosen)
+  at.current = chosen
   useEffect(() => {
     const onKey = (e) => {
-      if (status === 'won' || paused || generating || e.ctrlKey && !/^[zy]$/i.test(e.key)) return
-      const k = e.key
-      if (k >= '1' && k <= '9') { if (selected !== null) setCell(selected, parseInt(k, 10)); return }
-      if (k === '0' || k === 'Backspace' || k === 'Delete') { if (selected !== null) setCell(selected, 0); return }
-      if (k === 'p' || k === 'P') return setPencilMode((m) => !m)
-      if (k === 'h' || k === 'H') return useHint()
-      if (k === 'z' && !e.shiftKey) return undo()
-      if (k === 'y' || k === 'Y' || k === 'Z') return redo()
-      if (selected === null) return
-      let ns = selected
-      if (k === 'ArrowLeft')  ns = Math.max(0, selected - 1)
-      else if (k === 'ArrowRight') ns = Math.min(N * N - 1, selected + 1)
-      else if (k === 'ArrowUp')    ns = Math.max(0, selected - N)
-      else if (k === 'ArrowDown')  ns = Math.min(N * N - 1, selected + N)
-      if (ns !== selected) { setSelected(ns); e.preventDefault() }
+      const { key } = e
+      if (e.altKey || ((e.ctrlKey || e.metaKey) && !/^[zy]$/i.test(key))) return
+      if (STEP[key]) { const to = at.current + STEP[key]; e.preventDefault(); hands.choose(Math.max(0, Math.min(CELLS - 1, to))); return }
+      if (e.repeat) return
+      if (/^[1-9]$/.test(key)) hands.digit(Number(key))
+      else if (key === '0' || key === 'Backspace' || key === 'Delete') hands.erase()
+      else if (key === 'p' || key === 'P') hands.notes()
+      else if (key === 'h' || key === 'H') hands.hint()
+      else if (key === 'z') hands.undo()
+      else if (/^[yYZ]$/.test(key)) hands.redo()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selected, setCell, useHint, undo, redo, status, paused, generating])
+  }, [hands])
 
-  const selectedValue = selected !== null && board ? board[selected] : 0
-  const selectedRow = selected !== null ? rowOf(selected) : -1
-  const selectedCol = selected !== null ? colOf(selected) : -1
-  const selectedBox = selected !== null ? boxOf(selected) : -1
-  const selectedConflicts = useMemo(
-    () => selected !== null ? conflictsAt(selected, selectedValue) : [],
-    [selected, selectedValue, conflictsAt]
-  )
+  const left = useMemo(() => { const n = Array(10).fill(9); if (game) for (const v of game.board) n[v]--; return n }, [game])
+  const empty = game ? game.board.filter((v) => !v).length : 0
+  const twin = game && chosen >= 0 ? clashes(game.board, chosen)[0] : undefined
+  const says = !game ? 'The wall is being set.'
+    : twin !== undefined ? `There is another ${game.board[chosen]} in this ${rowOf(twin) === rowOf(chosen) ? 'row' : colOf(twin) === colOf(chosen) ? 'column' : 'box'}.`
+      : notes ? 'Notes are on: digits go in as chalk.'
+        : !game.past.length ? 'Choose a gap, then a tile for it.'
+          : empty ? `${empty} ${empty === 1 ? 'gap' : 'gaps'} to go.` : 'All gaps are full, but not all is right.'
 
-  const remaining = useMemo(() => {
-    const counts = new Array(10).fill(9)
-    if (!board) return counts
-    for (let i = 0; i < N * N; i++) if (board[i]) counts[board[i]] -= 1
-    return counts
-  }, [board])
-
-  const timeStr = useMemo(() => {
-    const m = Math.floor(seconds / 60).toString().padStart(2, '0')
-    const s = (seconds % 60).toString().padStart(2, '0')
-    return `${m}:${s}`
-  }, [seconds])
-
-  const bestStr = useMemo(() => {
-    if (!best) return '—'
-    const m = Math.floor(best / 60).toString().padStart(2, '0')
-    const s = (best % 60).toString().padStart(2, '0')
-    return `${m}:${s}`
-  }, [best])
-
-  const timerVisible = shellCfg.timerVisible !== 0 && shellCfg.timerVisible !== false
-
-  // One line about the chosen cell, or how far the puzzle is.
-  const empty = board ? board.reduce((n, v) => n + (v ? 0 : 1), 0) : 0
-  const clash = selectedConflicts.map((j) => (rowOf(j) === selectedRow ? 'row' : colOf(j) === selectedCol ? 'column' : 'box'))[0]
-  const says = clash ? `There is another ${selectedValue} in this ${clash}.`
-    : pencilMode ? 'Notes are on: digits go in small.'
-      : `${empty} ${empty === 1 ? 'cell' : 'cells'} to go.`
-
-  const grid = (
-    <div className="sdk" role="group" aria-label="Sudoku, 9 by 9">
-      {board && Array.from({ length: N * N }).map((_, i) => {
-        const r = rowOf(i), c = colOf(i)
-        const given = isGiven(i)
-        const val = board[i]
-        const isSelected = i === selected
-        const inLine = r === selectedRow || c === selectedCol || boxOf(i) === selectedBox
-        const sameDigit = selectedValue > 0 && val === selectedValue && !isSelected
-        const isConflict = selectedConflicts.includes(i)
-        const isError = !isSelected && val > 0 && !given && solution && val !== solution[i]
-        const p = pencils ? pencils[i] : 0
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={() => setSelected(i)}
-            className="sdk-cell"
-            aria-label={`Row ${r + 1}, column ${c + 1}, ${val || 'empty'}`}
-            aria-pressed={isSelected}
-            data-look={isSelected ? 'chosen' : isConflict ? 'clash' : sameDigit ? 'same' : inLine ? 'line' : undefined}
-            data-ink={given ? 'given' : isError ? 'wrong' : undefined}
-            style={{ gridArea: `${r + 1 + Math.floor(r / BOX)} / ${c + 1 + Math.floor(c / BOX)}` }}
-          >
-            {val > 0 ? val : p ? (
-              <span className="sdk-notes">{Array.from({ length: 9 }, (_, j) => <i key={j}>{(p & (1 << j)) ? j + 1 : ''}</i>)}</span>
-            ) : null}
-          </button>
-        )
-      })}
-
-      {generating && (
-        <div className="sdk-cover">
-          <span className="w-4 h-4 border-2 border-cyan-300 border-t-transparent rounded-full animate-spin" />
-          Generating unique puzzle…
-        </div>
-      )}
-
-      {status === 'won' && !generating && (
-        <GameOverlay won title="Solved" stats={[['Time', timeStr], ['Best time', clock(best)]]} action="New puzzle" onAction={() => startNew(difficulty)} />
-      )}
-
-      {/* Nobody solves on while the clock stands still. */}
-      {paused && !generating && status === 'playing' && <div className="sdk-cover" data-dense="" />}
-    </div>
-  )
+  // On pointerdown: the tile lies in the wall when the finger comes up again.
+  const press = (act) => ({ onPointerDown: (e) => { if (!e.button) act() }, onClick: (e) => { if (!e.detail) act() } })
+  const showsClock = Boolean(cfg.timerVisible)
 
   return (
     <GameShell
+      slug="sudoku"
       title="Sudoku"
       goal="Every row, column and box holds 1 to 9 once."
       category="Puzzle"
-      score={timerVisible ? timeStr : '—'}
-      best={bestStr}
+      hue="#f0b32c"
+      score={showsClock ? clock(seconds) : null}
+      best={best ? clock(best) : '—'}
       scoreLabel="Time"
       bestLabel="Best time"
       trackBest={false}
       newBest={record}
       ownEndScreen
-      status={status === 'won' ? 'won' : (paused ? 'paused' : (generating ? 'ready' : 'playing'))}
-      numbers={[{ label: 'Hints left', value: hintsLeft }]}
+      status={paused && !won ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={() => startNew(difficulty)}
-      onPause={() => setPaused((p) => !p)}
-      controls={[
-        { key: '1-9', label: 'Enter digit' },
-        { key: '0 / ⌫', label: 'Erase' },
-        { key: 'P', label: 'Pencil mode' },
-        { key: 'H', label: 'Hint' },
-        { key: 'Z / Y', label: 'Undo / Redo' },
-        { key: '↑↓←→', label: 'Move cursor' },
-      ]}
+      onRestart={hands.begin}
+      onPause={hands.pause}
+      onModeRestart={() => {}} // useSudoku deals a new wall for a new difficulty
+      controls={CONTROLS}
       rules={RULES}
-      difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
-      onModeRestart={() => {}} // the effect on `difficulty` already deals a new board
-      difficultyModes={DIFFICULTY_MODES}
+      difficulty={mode}
+      onDifficultyChange={setMode}
+      difficultyModes={MODES}
       customSchema={CUSTOM_SCHEMA}
-      customValues={customValues}
-      onCustomChange={setCustomValues}
+      customValues={custom}
+      onCustomChange={setCustom}
     >
-      <PuzzleStage board={grid}>
-        <div className="puzzle-bar">
-          <div className="puzzle-status sdk-status" role="status">{says}</div>
-          <NumberPad
-            left={remaining} notes={pencilMode} disabled={status === 'won' || paused || generating} onNotes={() => setPencilMode((v) => !v)}
-            onDigit={(n) => selected !== null && setCell(selected, n)} onErase={() => selected !== null && setCell(selected, 0)}
-          />
-          <div className="puzzle-buttons">
-            <Tool icon={Undo2} name="Undo" onClick={undo} disabled={!history.length || status === 'won'} />
-            <Tool icon={Redo2} name="Redo" onClick={redo} disabled={!future.length || status === 'won'} />
-            <Tool icon={Lightbulb} name="Hint" full={`Hint, ${hintsLeft} left`} onClick={useHint} disabled={hintsLeft === 0 || status === 'won' || paused || generating} />
-            <Tool icon={Plus} name="New" full="New puzzle" onClick={() => startNew(difficulty)} disabled={generating} />
-          </div>
-        </div>
-      </PuzzleStage>
-      {confetti && <Confetti onDone={() => setConfetti(false)} />}
+      <div className="sdk" data-wide={plan?.wide || undefined} data-small={plan?.small || undefined}>
+        <canvas ref={canvas} data-scenery style={fillStage} aria-hidden="true" />
+        {plan && (
+          <>
+            <Cells plan={plan} game={game} chosen={chosen} hidden={paused} choose={hands.choose} />
+            {won ? card && (
+              <div className="sdk-end" style={px(plan.end)} role="status">
+                <NewBest row={!plan.wide} />
+                <h2>Solved in {clock(Math.max(1, seconds))}</h2>
+                {!record && <p>Your best time is {clock(best)}.</p>}
+                <Button variant="primary" size="large" onClick={hands.begin}>New puzzle</Button>
+              </div>
+            ) : (
+              <>
+                <p className="sdk-plate" role="status" data-bad={twin !== undefined || undefined} style={px(plan.plate)}><span>{says}</span></p>
+                <div role="group" aria-label={notes ? 'Digits for notes' : 'Tiles'}>
+                  {plan.tilesAt.map((place, k) => {
+                    const n = k + 1, letGo = () => painter.current.press(0)
+                    return (
+                      <Button key={n} variant="bare" className="sdk-key" style={px(place)} disabled={off || !left[n]} aria-label={`${notes ? 'Note' : 'Tile'} ${n}, ${left[n]} left`}
+                        onPointerDown={(e) => { if (!e.button) { painter.current.press(n); hands.digit(n) } }} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onClick={(e) => { if (!e.detail) hands.digit(n) }} />
+                    )
+                  })}
+                </div>
+                {TOOLS.map(({ name, Icon, act, quick, can, full }) => plan.toolsAt[name] && (
+                  <Button key={name} variant="bare" className="sdk-tool" style={px(plan.toolsAt[name])} disabled={name === 'New' ? !game : off || !(can?.(game) ?? true)} title={full}
+                    aria-label={name === 'Hint' ? `Hint, ${game?.hints ?? 0} left` : full} aria-pressed={name === 'Notes' ? notes : undefined}
+                    {...(quick ? press(hands[act]) : { onClick: hands[act] })}>
+                    <Icon size="1.3em" aria-hidden="true" /><span>{name}{name === 'Hint' && game?.hints > 0 && <b>{game.hints}</b>}</span>
+                  </Button>
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </div>
     </GameShell>
   )
 }
 
-function Confetti({ onDone }) {
-  const pieces = useMemo(() => {
-    return Array.from({ length: 80 }, (_, i) => ({
-      id: i,
-      x: 50 + (Math.random() - 0.5) * 20,
-      y: 50 + (Math.random() - 0.5) * 20,
-      dx: (Math.random() - 0.5) * 80,
-      dy: -Math.random() * 60 - 20,
-      rot: Math.random() * 360,
-      dr: (Math.random() - 0.5) * 720,
-      color: ['#f59e0b','#f43f5e','#a855f7','#22d3ee','#4ade80','#facc15'][(Math.random()*6)|0],
-      shape: Math.random() > 0.5 ? 'sq' : 'rect',
-    }))
-  }, [])
-  useEffect(() => {
-    const t = setTimeout(() => onDone?.(), 2200)
-    return () => clearTimeout(t)
-  }, [onDone])
+// The cells: buttons without a look of their own, for fingers and screen readers.
+function Cells({ plan, game, chosen, hidden, choose }) {
+  const { C, joint } = plan, [x, y] = plan.at(0), lines = `repeat(3, ${C}px)`, grid = `${lines} ${joint}px ${lines} ${joint}px ${lines}`
+  const cellOf = (e) => Number(e.target.closest('[data-i]')?.dataset.i ?? -1)
+  // Who came here with Tab stays on the cell the arrows choose.
+  const box = useRef(null)
+  useEffect(() => { if (box.current.querySelector(':focus-visible')) box.current.querySelector(`[data-i="${chosen}"]`)?.focus() }, [chosen])
   return (
-    <div className="sdk-confetti fixed inset-0 pointer-events-none z-40">
-      {pieces.map((p) => (
-        <div
-          key={p.id}
-          style={{
-            position: 'absolute',
-            left: `${p.x}%`,
-            top: `${p.y}%`,
-            width: p.shape === 'sq' ? 10 : 6,
-            height: p.shape === 'sq' ? 10 : 16,
-            background: p.color,
-            transform: `rotate(${p.rot}deg)`,
-            borderRadius: 2,
-            animation: `sudoku-conf 2.2s cubic-bezier(.4,0,.2,1) forwards`,
-            '--dx': `${p.dx}vw`,
-            '--dy': `${p.dy}vh`,
-            '--dr': `${p.dr}deg`,
-          }}
-        />
-      ))}
-      <style>{`
-        @keyframes sudoku-conf {
-          0%   { transform: translate(0,0) rotate(0); opacity: 1; }
-          100% { transform: translate(var(--dx), calc(80vh + var(--dy))) rotate(var(--dr)); opacity: 0; }
-        }
-      `}</style>
+    <div ref={box} role="group" aria-label="Sudoku, 9 by 9" className="sdk-cells" style={{ left: x, top: y, gridTemplateColumns: grid, gridTemplateRows: grid }}
+      onPointerDown={(e) => { if (!e.button) choose(cellOf(e)) }} onClick={(e) => { if (!e.detail) choose(cellOf(e)) }}>
+      {Array.from({ length: CELLS }, (_, i) => <Cell key={i} i={i} value={hidden ? 'covered' : game?.board[i] || 'empty'} on={i === chosen} />)}
     </div>
   )
 }
+const Cell = memo(function Cell({ i, value, on }) {
+  const r = rowOf(i), c = colOf(i)
+  return <button type="button" data-i={i} tabIndex={on ? 0 : -1} aria-pressed={on} className="sdk-cell" aria-label={`Row ${r + 1}, column ${c + 1}, box ${boxOf(i) + 1}, ${value}`} style={{ gridArea: `${r + 1 + Math.floor(r / 3)} / ${c + 1 + Math.floor(c / 3)}` }} />
+})

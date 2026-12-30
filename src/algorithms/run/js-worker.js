@@ -65,10 +65,10 @@ self.onmessage = (first) => {
     const global = eval
     let run
     try {
-      const kit = global(`(() => { ${support}\nreturn { TreeNode: typeof TreeNode === 'undefined' ? 0 : TreeNode, ListNode: typeof ListNode === 'undefined' ? 0 : ListNode, plain, tree: typeof treeOf === 'undefined' ? 0 : treeOf, list: typeof listOf === 'undefined' ? 0 : listOf } })()`)
+      const kit = global(`(() => { ${support}\nreturn { TreeNode: typeof TreeNode === 'undefined' ? 0 : TreeNode, ListNode: typeof ListNode === 'undefined' ? 0 : ListNode, plain, tree: typeof treeOf === 'undefined' ? 0 : treeOf, list: typeof listOf === 'undefined' ? 0 : listOf, ring: typeof ringOf === 'undefined' ? 0 : ringOf } })()`)
       if (kit.TreeNode) self.TreeNode = kit.TreeNode
       if (kit.ListNode) self.ListNode = kit.ListNode
-      const given = (type, v) => { const base = type.replace(/(\[\])+$/, ''); return base !== 'tree' && base !== 'list' ? v : type === base ? kit[base](v) : v.map((x) => given(type.slice(0, -2), x)) }
+      const given = (type, v) => { const base = type.replace(/(\[\])+$/, ''); return base === 'ring' ? kit.ring(v.cells, v.back) : base !== 'tree' && base !== 'list' ? v : type === base ? kit[base](v) : v.map((x) => given(type.slice(0, -2), x)) }
       const guarded = global(`(() => { ${guard}\nreturn guard })()`)(code, {})
       room = output
       end = now() + limit
@@ -76,9 +76,13 @@ self.onmessage = (first) => {
       if (typeof it !== 'function') return say({ kind: 'whole', fault: 'missing', printed })
       run = (input) => {
         const args = call.takes.map(([k, type]) => given(type, input[k]))
-        if (!call.calls) return kit.plain(it(...args))
+        if (!call.calls) {
+          const held = call.stays.map((key) => { const x = args[call.takes.findIndex(([k]) => k === key)]; return [key, x, stringify(kit.plain(x))] })
+          const got = stringify(kit.plain(it(...args)))
+          return [got, held.find(([, x, was]) => stringify(kit.plain(x)) !== was)?.[0]]
+        }
         const one = new it(...args)
-        return input[call.calls].map(([verb, ...rest]) => kit.plain(one[verb](...rest)))
+        return [stringify(input[call.calls].map(([verb, ...rest]) => kit.plain(one[verb](...rest))))]
       }
     } catch (error) {
       if (error instanceof SyntaxError && !lineOf(error)) return say({ kind: 'whole', fault: 'spelling', text: `${error.message}`.slice(0, 300), line: await whereIsIt(code), printed })
@@ -92,8 +96,8 @@ self.onmessage = (first) => {
       end = start + limit
       let out
       try {
-        const text = stringify(run(inputs[i])) ?? 'null'
-        out = text.length > answer ? { fault: 'loud' } : { text }
+        const [text = 'null', changed] = run(inputs[i])
+        out = text.length > answer ? { fault: 'loud' } : { text, changed }
       } catch (error) { out = told(error) }
       const ms = now() - start
       end = Infinity

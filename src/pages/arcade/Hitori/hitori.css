@@ -1,37 +1,23 @@
-/* Paper tiles on a dark tray. A shaded tile sinks out of sight and leaves its
-   number faintly in the tray; a tile known to stay is ringed in ink. */
-.is-hitori {
-  --paper: color-mix(in oklab, rgb(var(--accent-c)) 9%, #f7f3ea); --pen: color-mix(in oklab, var(--cat-eng) 42%, #0c3a5c); --alarm: color-mix(in oklab, var(--rose) 82%, #5a0018);
-  --rim: max(4px, min(100cqw, 100cqh) * 0.012); --s: calc(min(100cqw, 100cqh) - 2 * var(--rim));
-  border-radius: calc(var(--s) * 0.02); background: #15151d; box-shadow: 0 0 0 var(--rim) #15151d, 0 0 0 calc(var(--rim) + 1px) rgb(255 255 255 / 0.12), 0 30px 50px -26px #000;
+/* The tea room: what there is to say stands on handmade paper with a red seal. */
+.desk[data-theme='tearoom'] { background: #6d5630; }
+.desk[data-theme='tearoom'] .desk-slip {
+  border-radius: 3px; color: #2a1810; font-weight: 600;
+  background:
+    radial-gradient(60% 40% at 18% 80%, rgb(168 128 70 / 0.16), transparent 70%), repeating-linear-gradient(94deg, rgb(140 104 52 / 0.07) 0 1px, transparent 1px 11px), repeating-linear-gradient(3deg, rgb(140 104 52 / 0.05) 0 1px, transparent 1px 7px),
+    linear-gradient(168deg, #fffaf0, #f5e9d0 60%, #e9d8b6);
+  box-shadow: inset 4px 0 0 #b3281c, inset 5.5px 0 0 #d9a94a, 5px 9px 16px -4px rgb(30 12 4 / 0.8);
 }
-.is-hitori .shade-cell { color: rgb(var(--ink-3-c)); font-weight: 600; }
-.is-hitori .shade-cell::before { content: ''; position: absolute; inset: 2%; border-radius: 10%; background: rgb(var(--bg-c)); box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.06); }
-.is-hitori .shade-cell > i {
-  inset: 2%; border-radius: 10%; background: linear-gradient(165deg, #fffdf8, var(--paper) 60%); box-shadow: inset 0 calc(var(--cell) * -0.03) 0 rgb(80 60 20 / 0.16), 0 3px 6px -2px rgb(0 0 0 / 0.55);
-  transition: opacity 200ms ease, transform 240ms var(--ease-out);
+.desk[data-theme='tearoom'] .desk-slip .ant-btn { border-color: rgb(90 40 16 / 0.6) !important; color: #2a1810 !important; }
+.desk[data-theme='tearoom'] .desk-result .nb-label { color: #a01d12; }
+.desk[data-theme='tearoom'] .desk-result .nb-was { color: #5c4630; }
+.desk[data-theme='tearoom'] .desk-tools .rail { background: rgb(38 14 12 / 0.9); border-color: rgb(240 200 130 / 0.3); }
+.desk[data-theme='tearoom'] .desk-side > .desk-key { border-color: rgb(240 200 130 / 0.3) !important; background: rgb(38 14 12 / 0.88) !important; }
+.desk[data-theme='tearoom'] .desk-side > .desk-key:hover:not(:disabled) { background: rgb(84 26 18 / 0.95) !important; }
+.desk[data-theme='tearoom'] .desk-side > .desk-key:disabled { color: rgb(255 232 204 / 0.55) !important; }
+.desk[data-theme='tearoom'] .desk-side > .desk-rare { background: rgb(38 14 12 / 0.74) !important; color: #fdeeda !important; }
+
+/* With height to spare it lies flat and carries the seal. */
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) {
+  .desk[data-theme='tearoom'] .desk-slip { transform: rotate(0.5deg); }
+  .desk[data-theme='tearoom'] .desk-slip::before { top: auto; bottom: 9px; left: auto; right: 10px; width: 19px; height: 19px; border-radius: 3px; transform: rotate(-3deg); box-shadow: none; background: linear-gradient(#f7ecd6, #f7ecd6) 4px 4px / 11px 1.5px no-repeat, linear-gradient(#f7ecd6, #f7ecd6) 4px 9px / 11px 1.5px no-repeat, linear-gradient(#f7ecd6, #f7ecd6) 4px 14px / 11px 1.5px no-repeat, linear-gradient(#f7ecd6, #f7ecd6) 9px 4px / 1.5px 11px no-repeat, #b3281c; }
 }
-.is-hitori .gone > i { opacity: 0; transform: scale(0.72); }
-.is-hitori .shade-cell > span { transition: transform 240ms var(--ease-out); }
-.is-hitori .gone > span { transform: scale(0.82); }
-
-/* Numbers that still repeat are full ink, the rest have settled. */
-.is-hitori .calm { color: #6b6458; }
-.is-hitori .again { color: #1d1a16; font-weight: 750; }
-.is-hitori .stay > span::before {
-  content: ''; position: absolute; left: 50%; top: 50%; width: calc(1em * 1.72); height: calc(1em * 1.72); margin: calc(1em * -0.86) 0 0 calc(1em * -0.86); border: max(2px, calc(var(--cell) * 0.028)) solid var(--pen); border-radius: 50%;
-  animation: hitori-ring 200ms var(--ease-out) both;
-}
-@keyframes hitori-ring { from { opacity: 0; transform: scale(1.35); } }
-
-.is-hitori .bad:not(.gone) { color: var(--alarm); }
-.is-hitori .bad:not(.gone) > i { background: linear-gradient(165deg, #fff3f2, #fbd9d8 60%); }
-.is-hitori .bad.stay > span::before { border-color: var(--alarm); }
-.is-hitori .bad.gone { color: color-mix(in oklab, var(--rose) 70%, white); }
-.is-hitori .bad.gone::before { background: color-mix(in oklab, var(--rose) 34%, rgb(var(--bg-c))); }
-
-/* Solved: the tiles that stay lift once, corner to corner. */
-.is-hitori[data-won] .calm { color: #2a2620; }
-.is-hitori[data-won] .stay > span::before { opacity: 0; animation: none; }
-.is-hitori[data-won] .shade-cell:not(.gone) > i { animation: hitori-lift 520ms calc((var(--r) + var(--c)) * 40ms) var(--ease-in-out); }
-@keyframes hitori-lift { 45% { transform: translateY(-9%); } }

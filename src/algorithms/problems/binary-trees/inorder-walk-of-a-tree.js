@@ -19,11 +19,11 @@ export default {
 
   task: [
     'Draw a binary tree so that no node stands above another one, and read the values from left to right. That is the order asked for.',
-    'You get the `root`. Return the values in this order: for every node first all of its left part, then the node, then all of its right part. An empty tree gives an empty list. The tree should be the same afterwards as before. The tests compare only the list, so that part is up to you.',
+    'You get the `root`. Return the values in this order: for every node first all of its left part, then the node, then all of its right part. An empty tree gives an empty list. When you are done, the tree has to be the same as before. The tests look at that too.',
   ],
   call: {
     name: 'valuesInOrder',
-    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -1000, max: 1000, least: 0, upTo: 50000, most: 11 } },
+    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -1000, max: 1000, least: 0, upTo: 50000, most: 11, stays: true } },
     gives: 'int[]',
   },
   examples: [
@@ -450,6 +450,29 @@ function valuesInOrder(root) {
 `,
     },
     {
+      name: 'Leaves the borrowed arrows in the tree',
+      js: `
+function valuesInOrder(root) {
+  const result = [];
+  let node = root;
+  while (node) {
+    if (node.left) {
+      let before = node.left;
+      while (before.right && before.right !== node) before = before.right;
+      if (!before.right) {
+        before.right = node;
+        node = node.left;
+        continue;
+      }
+    }
+    result.push(node.value);
+    node = node.right;
+  }
+  return result;
+}
+`,
+    },
+    {
       name: 'Does not go left again below a right child',
       js: `
 function valuesInOrder(root) {
@@ -469,7 +492,7 @@ function valuesInOrder(root) {
     { title: 'Writing down on the way down', text: 'A node is passed before its left part, but it is not due yet. Written down at once, the root comes first, and that is the order called preorder.', wrong: 'Writes a node down before its left part', shows: { root: [2, 1, 3] } },
     { title: 'Sorting', text: 'Only in a search tree the values come out in rising order. In any other tree the order depends on where the nodes hang, not on what they hold.', wrong: 'Sorts the values', shows: { root: [1, 2] } },
     { title: 'Forgetting the left part of a right child', text: 'When you step to a right child, it is a new start: go to the left from there as far as you can. Otherwise everything that hangs on that side is lost.', wrong: 'Does not go left again below a right child', shows: { root: [1, null, 3, 2] } },
-    { title: 'Leaving borrowed arrows behind', text: 'An arrow that is not removed makes a circle in the tree. The next one who walks through it may never come to an end. The tests here do not notice it, because the list is right all the same.' },
+    { title: 'Leaving borrowed arrows behind', text: 'An arrow that is not removed makes a circle in the tree. The next one who walks through it may never come to an end. The list you return is right all the same, so this is easy to overlook.', wrong: 'Leaves the borrowed arrows in the tree', shows: { root: [2, 1, 3] } },
   ],
   questions: [
     { q: 'What is this order good for?', a: 'In a search tree it gives the values sorted, from the smallest to the largest. So it is used to check a search tree, to find the k-th smallest value and to go from one value to the next.' },

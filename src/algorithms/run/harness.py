@@ -109,6 +109,8 @@ def _harness():
         return guarded(work)
 
     def given(kind, value):
+        if kind == "ring":
+            return state["kit"]["ring_of"](value["cells"], value["back"])
         if kind.endswith("[]") and kind.startswith(("tree", "list")):
             return [given(kind[:-2], v) for v in value]
         return state["kit"][kind + "_of"](value) if kind in ("tree", "list") else value
@@ -117,13 +119,16 @@ def _harness():
         def work():
             call, data, plain = state["call"], state["inputs"][i], state["kit"]["plain"]
             args = [given(kind, data[key]) for key, kind in call["takes"]]
+            held = [(key, x, dumps(plain(x))) for (key, _), x in zip(call["takes"], args) if key in call["stays"]]
             it = state["it"](*args)
             if call.get("calls"):
                 got = [plain(getattr(it, call["does"][verb])(*rest)) for verb, *rest in data[call["calls"]]]
             else:
                 got = plain(it)
             text = dumps(got, separators=(",", ":"))
-            return {"fault": "loud"} if len(text) > state["answer"] else {"text": text}
+            if len(text) > state["answer"]:
+                return {"fault": "loud"}
+            return {"text": text, "changed": next((key for key, x, was in held if dumps(plain(x)) != was), None)}
 
         return guarded(work)
 

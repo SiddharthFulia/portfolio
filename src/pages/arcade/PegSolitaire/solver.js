@@ -1,4 +1,4 @@
-import { CENTRE, HOLES, JUMPS } from './engine'
+import { CENTRE, HOLES, JUMPS } from './engine.js'
 
 // Can this position still end with one peg in the centre, and how?
 //

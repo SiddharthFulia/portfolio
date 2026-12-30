@@ -1,6 +1,6 @@
-import pickFresh from '../../../components/arcade/puzzle/pickFresh'
-import { LEVELS } from './levels'
-import { solve } from './solver'
+import pickFresh from '../../../components/arcade/puzzle/pickFresh.js'
+import { LEVELS } from './levels.js'
+import { solve } from './solver.js'
 
 const SIZE = { Easy: 7, Medium: 9, Hard: 10 }
 
@@ -30,8 +30,9 @@ export function turn({ n, isles }, way) {
   return { n, isles: isles.map(spin).sort((a, b) => a[0] - b[0] || a[1] - b[1]) }
 }
 
-export function deal(mode, random = Math.random) {
-  const list = LEVELS[mode]
-  const puzzle = turn(unpack(SIZE[mode], list[pickFresh('bridges-hashi', mode, list.length, random)]), Math.floor(random() * 8))
+// Map no. `id` of a level, turned or mirrored in one of eight ways.
+export function open(mode, id, way) {
+  const puzzle = turn(unpack(SIZE[mode], LEVELS[mode][id]), way)
   return { ...puzzle, answer: solve(puzzle).answer }
 }
+export const deal = (mode, random = Math.random) => open(mode, pickFresh('bridges-hashi', mode, LEVELS[mode].length, random), Math.floor(random() * 8))

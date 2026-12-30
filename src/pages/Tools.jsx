@@ -30,7 +30,7 @@ import { toolbox } from "../tools/work/online";
 import { stopAfter } from "../lib/stopAfter";
 import WishPill from "../tools/wish/Pill";
 import WishWindow from "../tools/wish/Window";
-import { AskFor, AskLink, Coffee, NotIt, WayIn } from "../tools/wish/parts";
+import { AskFor, AskLink, NotIt, WayIn } from "../tools/wish/parts";
 import { useWish } from "../tools/wish/useWish";
 import YourWork from "../tools/YourWork";
 import "../styles/picked.css";
@@ -163,7 +163,7 @@ function Hub() {
         <header className="tl-hero" data-busy={!!(list || answer) || undefined}>
           <div data-wish-way className="min-w-0">
             <SplitHeading as="h1" className="text-h1" text="Tools for the *job at hand*" />
-            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} of them<span className="max-sm:hidden">, for PDFs, pictures, video, text and code</span>. Nearly all work inside your browser, so your files stay on your device.</p>
+            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} free tools<span className="max-sm:hidden"> for PDFs, pictures, video, text and code</span>, without an account. Nearly all work inside your browser, so your files stay on your device.</p>
             <form role="search" onSubmit={submit} className="tl-find">
               <Search size={20} aria-hidden />
               <input ref={field} value={query} onChange={(e) => type(e.target.value)} placeholder="What do you need to do?" aria-label="What do you need to do?" enterKeyHint="search" maxLength={300} autoComplete="off" />
@@ -196,7 +196,7 @@ function Hub() {
             {shown === ALL ? <>{!wide && <Board stars={stars} />}<YourWork early /><Overview onPick={pick} /><YourWork /></> : <Shelf key={shown} shelf={shelfAt(shown)} stars={stars} />}
           </div>
         </div>
-        <div data-wish-way className="tl-foot"><Coffee /><AskLink onAsk={wish.ask}>Missing a tool? Ask for it</AskLink></div>
+        <div data-wish-way className="tl-foot"><AskLink onAsk={wish.ask}>Missing a tool? Ask for it</AskLink></div>
       </div>
       <WishPill open={wish.open} list={list} onAsk={wish.ask} />
       <WishWindow open={wish.open} onClose={wish.close} />

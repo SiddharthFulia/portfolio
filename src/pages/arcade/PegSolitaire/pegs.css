@@ -1,37 +1,26 @@
-/* Peg Solitaire: glass marbles in a dark dish, coloured like a sunset. */
-.pegs { display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 50%; box-shadow: 0 30px 60px -34px #000; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.pegs .dish-rim { fill: none; stroke: rgb(255 255 255 / 0.09); stroke-width: 0.05; }
-.pegs .hole { outline: none; }
-.pegs .cup { fill: url(#peg-cup); stroke: rgb(255 255 255 / 0.07); stroke-width: 0.025; }
-.pegs .target { fill: none; stroke: rgb(var(--accent-c)); stroke-width: 0.035; stroke-dasharray: 0.09 0.0828; opacity: 0.8; }
-.pegs .landing { fill: rgb(var(--accent-c)); opacity: 0; transform: scale(0.4); transition: opacity 140ms ease, transform 180ms ease; }
-.pegs .landing[data-on] { opacity: 0.85; transform: none; }
-.pegs .landing[data-near] { opacity: 1; transform: scale(1.7); }
-.pegs .lit { fill: none; stroke: rgb(var(--ink-1-c)); stroke-width: 0.045; animation: peg-lit 1.3s ease-out both; }
-@keyframes peg-lit { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
-.pegs .hole-cursor { fill: none; stroke: rgb(var(--ink-1-c)); stroke-width: 0.045; }
+/* Peg Solitaire: a plate of macarons on the table of a pastry shop. The picture is
+   one canvas under everything (painter.js); the bar is a menu card on the table. */
+.peg-table { position: relative; width: 100cqw; height: 100cqh; overflow: hidden; background: #b3d5c3; }
+.peg-table > canvas { position: absolute; inset: 0; }
+.peg-puzzle { position: relative; }
+.peg-board { position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 50%; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.peg-board[data-won] { cursor: default; }
+.peg-hole.peg-hole { position: absolute; width: calc(100% / 7.64); height: calc(100% / 7.64); padding: 0; border: 0; background: none; cursor: inherit; touch-action: none; }
 
-.pegs .peg { pointer-events: none; transition: transform 230ms cubic-bezier(0.3, 0.7, 0.3, 1), opacity 160ms 110ms ease; }
-.pegs .peg > * { transform-box: fill-box; transform-origin: center; transition: transform 200ms ease; }
-.pegs .peg-shade { fill: #000; opacity: 0.4; }
-.pegs .peg-shine { fill: #fff; opacity: 0.75; }
-.pegs .peg[data-picked] > * { transform: scale(1.14); }
-.pegs .peg[data-drag] { transition: none; }
-.pegs .peg[data-dull] { opacity: 0.55; }
-.pegs .peg[data-gone] { opacity: 0; }
-.pegs .peg[data-gone] > * { transform: scale(0.3); transition-delay: 90ms; }
-/* Two names for one hop, so every jump starts it afresh. */
-.pegs .peg-hop[data-hop='1'] { animation: peg-hop-a 230ms ease-out; }
-.pegs .peg-hop[data-hop='0'] { animation: peg-hop-b 230ms ease-out; }
-@keyframes peg-hop-a { 45% { transform: scale(1.3); } }
-@keyframes peg-hop-b { 45% { transform: scale(1.3); } }
-
-.pegs[data-won] { cursor: default; }
-.pegs .ripple { fill: none; stroke: rgb(var(--accent-c)); stroke-width: 0.06; transform-box: fill-box; transform-origin: center; animation: peg-ripple 900ms 160ms ease-out both; }
-@keyframes peg-ripple { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(7); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .pegs .landing, .pegs .peg, .pegs .peg > * { transition: none; }
-  .pegs .peg-hop[data-hop] { animation: none; }
-  .pegs .lit { animation: none; }
-  .pegs .ripple { animation: none; opacity: 0; }
+.peg-card { position: relative; z-index: 1; display: flex; flex: none; width: 100%; max-width: 36rem; padding: 7px 9px 9px; border-radius: 10px; background: linear-gradient(165deg, #fffdf8, #f8ece6); box-shadow: inset 0 0 0 3px #fffdf8, inset 0 0 0 4px #d9b25c, 0 1px 0 #cfa9a4, 2px 8px 18px rgb(24 62 50 / 0.45); }
+.peg-card .puzzle-bar { width: 100%; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; }
+.peg-card .puzzle-status { min-height: 46px; color: #4d2632; font-weight: 500; }
+.peg-card .puzzle-won strong, .peg-card .nb-label { color: #7a1f3d; }
+.peg-card .nb-was { color: #6a4550; }
+.peg-card .puzzle-tool.puzzle-tool.ant-btn { border-color: #5d1730 !important; background: linear-gradient(#a93b60, #8a2749); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 0 #5d1730; color: #fff !important; }
+.peg-card .puzzle-tool.puzzle-tool.ant-btn:hover:not(:disabled) { background: linear-gradient(#bb4a70, #993153); color: #fff; }
+.peg-card .puzzle-tool.puzzle-tool.ant-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 0 #5d1730; }
+.peg-card .puzzle-tool.puzzle-tool.ant-btn:disabled { border-color: #cfaab1 !important; background: linear-gradient(#f3e2e0, #ead3d2); box-shadow: none; color: #75495a !important; opacity: 1; }
+.peg-card .puzzle-tool.puzzle-tool.ant-btn:focus-visible { outline: 3px solid #1f5a48; outline-offset: 2px; }
+@container stage (max-aspect-ratio: 1199 / 1000) { .peg-card { width: calc(100% - 4px); } }
+@container stage (min-aspect-ratio: 6 / 5) {
+  .peg-card { flex: 1 0 13rem; max-width: 19rem; padding: 14px; }
 }
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) { .peg-card { padding: 20px 18px 18px; } .peg-card .puzzle-status { min-height: 104px; font-size: 17px; } }
+@container stage (min-aspect-ratio: 6 / 5) and (max-height: 479.98px) { .peg-card { padding: 10px; } }
+@media (prefers-reduced-motion: reduce) { .peg-card .puzzle-tool.puzzle-tool.ant-btn:active:not(:disabled) { transform: none; } }

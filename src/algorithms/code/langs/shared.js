@@ -18,20 +18,23 @@ export const snake = (name) => name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()
 export const isClass = (problem) => problem.call.kind === 'class'
 export const inner = (type) => type.slice(0, -2)
 export const real = (v) => (Number.isInteger(v) ? `${v}.0` : String(v))
-export const isNode = (type) => /^(tree|list)/.test(type)
+export const isNode = (type) => /^(tree|list|ring)/.test(type)
 
 /** Does any type of the problem have this base? */
 export const uses = (problem, base) => {
   const { takes, gives, does = {} } = problem.call
   return [...Object.values(takes).map((t) => t.type), gives, ...Object.values(does).flatMap(({ takes: t = {}, gives: g }) => [...Object.values(t), g])].some((t) => t && t !== 'void' && typeOf(t).base === base)
 }
-/** The named parts of a language, without those for nodes the problem has none of. */
-export const some = (lang, problem, names, between = '\n') => names.filter((n) => !isNode(n) || uses(problem, n.slice(0, 4))).map((n) => lang.parts[n]).join(between)
+/** The named parts of a language, without those for nodes the problem has none of. A ring is made of the nodes of a list. */
+const needs = (problem, name) => !isNode(name) || uses(problem, name.slice(0, 4)) || (/^list(Show)?$/.test(name) && uses(problem, 'ring'))
+export const some = (lang, problem, names, between = '\n') => names.filter((n) => needs(problem, n)).map((n) => lang.parts[n]).join(between)
 
 /** The arguments of a call as source: findPair(new int[]{2, 7}, 9). */
 export const given = (lang, problem, input) => Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls').map(([key, t]) => lang.value(t.type, input[key]))
 /** [key, type] of what a solution, or the constructor of a class, takes. */
 export const fieldsOf = (problem) => Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls').map(([k, t]) => [k, t.type])
+/** The names of the arguments that have to be the same after the call (stays: true). */
+export const stays = (problem) => (isClass(problem) ? [] : fieldsOf(problem).map(([k]) => k).filter((k) => problem.call.takes[k].stays))
 /** The calls made on a class: [["push", 4], ["min"]]. */
 export const verbs = (problem, input) => input[Object.keys(problem.call.takes).find((k) => problem.call.takes[k].type === 'calls')]
 export const verbCall = (lang, problem, [verb, ...args], name = verb) => `${name}(${Object.values(problem.call.does[verb].takes ?? {}).map((t, i) => lang.value(t, args[i])).join(', ')})`

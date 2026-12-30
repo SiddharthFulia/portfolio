@@ -3,7 +3,7 @@
 // and copied; only the water moves by itself.
 import { glow, seeded } from '../../../components/arcade/canvasArt'
 import { pick, wrap } from '../../../components/arcade/scenery'
-import { WATER } from './rules.js'
+import { GOAL, WATER } from './rules.js'
 
 export const SHORE = 498
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -15,7 +15,7 @@ export const HOURS = [
   { from: 8,  sky: ['#191f57', '#553784', '#b25592', '#f29a92'], hills: ['#734b93', '#4a3777', '#28235a'], mist: '#b9659a', water: ['#a75f97', '#4c3c80', '#171841'], paper: ['#b9a3c4', '#7b6796'], wood: '#2c1638', lamp: null, cloud: ['#d77f9f', '#4a3179'], stars: 45 },
   { from: 18, sky: ['#070d2e', '#112a5a', '#26588a', '#74a8bd'], hills: ['#2f5a84', '#1d3f69', '#0f2549'], mist: '#4d8aaa', water: ['#3d7596', '#1b426d', '#091433'], paper: ['#9fb4cb', '#5d7799'], wood: '#16203f', lamp: { x: 0.7, y: 132, r: 30, color: '#f6f3df', halo: '#a9cfe6' }, cloud: ['#3d6e95', '#173762'], stars: 130 },
   { from: 32, sky: ['#040820', '#0a2140', '#11485a', '#2c8078'], hills: ['#1c5160', '#12374b', '#081e33'], mist: '#2c7f7b', water: ['#23716f', '#123f55', '#050d22'], paper: ['#93bdb8', '#4d7f86'], wood: '#0d2338', lamp: null, cloud: ['#1d5a66', '#0c2c42'], stars: 170, aurora: true },
-  { from: 50, sky: ['#39559b', '#8f7cbd', '#f0a0ad', '#ffe0ba'], hills: ['#9d86b8', '#6f6aa6', '#474d87'], mist: '#f5bcb8', water: ['#ecb4b6', '#8a78ac', '#37457f'], paper: ['#efd3d6', '#b79bb6'], wood: '#4a2347', lamp: { x: 0.32, y: 440, r: 34, color: '#fff6d8', halo: '#ffcf9d' }, cloud: ['#ffd3c4', '#a184bb'], stars: 12 },
+  { from: GOAL, sky: ['#39559b', '#8f7cbd', '#f0a0ad', '#ffe0ba'], hills: ['#9d86b8', '#6f6aa6', '#474d87'], mist: '#f5bcb8', water: ['#ecb4b6', '#8a78ac', '#37457f'], paper: ['#efd3d6', '#b79bb6'], wood: '#4a2347', lamp: { x: 0.32, y: 440, r: 34, color: '#fff6d8', halo: '#ffcf9d' }, cloud: ['#ffd3c4', '#a184bb'], stars: 12 },
   { from: 70, sky: ['#3f9bd4', '#83c9e6', '#c9ecea', '#fff2cc'], hills: ['#93c6cd', '#63a5b3', '#357c92'], mist: '#dcf2e4', water: ['#b3e0e0', '#55a7b8', '#1c6a86'], paper: ['#fff1dc', '#d9c3b4'], wood: '#7a2836', lamp: { x: 0.76, y: 150, r: 34, color: '#fffbe6', halo: '#fff0b5' }, cloud: ['#ffffff', '#bfe0ea'], stars: 0 },
 ]
 export const hourOf = (score) => HOURS.findLastIndex((h) => score % 100 >= h.from)
