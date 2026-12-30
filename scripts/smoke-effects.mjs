@@ -1257,7 +1257,7 @@ const EFFECTS = [
       ok('and gone at once', await until(page, () => !document.querySelector('dialog.wish')))
       await page.waitForTimeout(1300)
       await page.mouse.move(700, 500)
-      for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 300); await page.waitForTimeout(40) }
+      for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 300); await page.waitForTimeout(40) }
       const width = () => page.evaluate(() => { const b = document.querySelector('.wp[data-on] .wp-away'); return b && getComputedStyle(b).opacity === '1' })
       ok('the floating way in does not change its size', await until(page, () => !!document.querySelector('.wp[data-on]')) && await width())
     } },
