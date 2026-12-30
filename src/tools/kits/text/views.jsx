@@ -295,7 +295,7 @@ export function Spelled({ tiles, lang }) {
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
   return (
     <div className="tx-stack">
-      <ul className="tx-spelled">{tiles.slice(0, 300).map((t, i) => (t ? <li key={i}><b>{t[0]}</b><span>{t[1]}</span></li> : <li key={i} className="tx-gap" />))}</ul>
+      <div className="tx-spelled">{byWords(tiles.slice(0, 300), (t) => !t).map((w) => <ul key={w[0][1]}>{w.map(([t, i]) => <li key={i}><b>{t[0]}</b><span>{t[1]}</span></li>)}</ul>)}</div>
       {"speechSynthesis" in window && <div className="tl-actions"><Button variant="secondary" onClick={say} icon={<Volume2 size={16} aria-hidden />}>Listen</Button></div>}
     </div>
   );

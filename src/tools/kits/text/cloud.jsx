@@ -83,7 +83,7 @@ function Page({ def, tool, work }) {
 
   const drop = (word) => work.set({ gone: [...gone, word] });
   return (
-    <div className="tl-bench" data-form>
+    <div className="tl-bench tx-cloudy" data-form>
       <div className="tl-panel">
         <div className="tl-in">
           <div className="tl-panel-head"><label htmlFor={`${tool.slug}-in`} className="tl-label">Your words</label><span className="tl-tools">

@@ -89,7 +89,6 @@
 .tx-morse span { display: grid; justify-items: center; align-content: center; gap: 0.4rem; min-width: 46px; border: 1px solid var(--line); border-radius: 13px; padding: 0.45rem 0.6rem; transition: background 0.12s, border-color 0.12s; }
 .tx-morse span[data-on] { border-color: var(--cat-ai); background: color-mix(in srgb, var(--cat-ai) 22%, transparent); }
 .tx-morse i { display: flex; gap: 4px; } .tx-morse em { width: 7px; height: 7px; border-radius: 9px; background: var(--cat-ai); } .tx-morse em[data-long] { width: 19px; }
-.tx-gap { width: 1.2rem; }
 .tx-dots > div { gap: 0.8rem 0.35rem; }
 .tx-dots span { display: grid; justify-items: center; gap: 0.15rem; } .tx-dots i { display: flex; }
 .tx-dots b { font-size: 0.875rem; font-weight: 500; color: var(--text-2); }
@@ -115,8 +114,8 @@
 .tx-numerals { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .tx-numerals li { display: grid; justify-items: center; gap: 0.2rem; min-width: 5rem; border: 1px solid var(--line-strong); border-radius: 16px; padding: 0.8rem 1rem; background: linear-gradient(170deg, color-mix(in srgb, var(--cat-ai) 15%, transparent), transparent 70%); }
 .tx-numerals b { font-family: var(--font-serif); font-size: 2.25rem; font-weight: 400; line-height: 1.15; } .tx-numerals span { font-variant-numeric: tabular-nums; color: var(--text-2); }
-.tx-numerals li + li { position: relative; } .tx-numerals li + li::before { content: "+"; position: absolute; left: -0.72rem; top: 50%; translate: 0 -50%; font-weight: 600; color: var(--text-2); }
-.tx-numerals[data-apart] li + li::before { content: "\00b7"; left: -0.5rem; }
+.tx-numerals li:not(:last-child) { position: relative; } .tx-numerals li:not(:last-child)::after { content: "+"; position: absolute; right: -0.75rem; top: 50%; translate: 0 -50%; font-weight: 600; color: var(--text-2); }
+.tx-numerals[data-apart] li:not(:last-child)::after { content: "\00b7"; right: -0.45rem; }
 .tx-cheque { display: grid; gap: 1rem; border: 1px solid var(--line-strong); border-radius: 18px; padding: 1.1rem 1.25rem 0.9rem; background: repeating-linear-gradient(-32deg, transparent 0 9px, color-mix(in srgb, var(--cat-eng) 7%, transparent) 9px 10px), linear-gradient(170deg, color-mix(in srgb, var(--cat-eng) 13%, transparent), color-mix(in srgb, var(--cat-game) 9%, transparent)); }
 .tx-cheque p { display: flex; align-items: flex-end; gap: 0.75rem; } .tx-cheque p > i { flex: 1; border-bottom: 1px solid var(--text-3, var(--line-strong)); } .tx-cheque p > span { font-size: 0.875rem; color: var(--text-2); }
 .tx-cheque p:first-child > i { flex: 0 0 8.5rem; } .tx-cheque p:first-child { justify-content: flex-end; }
@@ -129,9 +128,9 @@
 .tx-ends i { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--cat-eng) var(--part), rgb(var(--ink-1-c) / 0.12) var(--part)); }
 .tx-tiles span { display: grid; justify-items: center; min-width: 46px; border: 1px solid var(--line-strong); border-radius: 13px; padding: 0.35rem 0.5rem 0.45rem; background: linear-gradient(170deg, color-mix(in srgb, var(--cat-ai) 13%, transparent), transparent 75%); }
 .tx-tiles b { font-size: 1.375rem; font-weight: 650; line-height: 1.3; color: var(--text-1); } .tx-tiles span { font-variant-numeric: tabular-nums; color: var(--text-2); }
-.tx-spelled { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.tx-spelled li:not(.tx-gap) { display: grid; min-width: 6.4rem; border: 1px solid var(--line-strong); border-radius: 15px; padding: 0.55rem 0.9rem 0.65rem; }
-.tx-spelled b { font-size: 1.625rem; font-weight: 650; line-height: 1.2; } .tx-spelled span { color: var(--text-2); } .tx-spelled .tx-gap { width: 1rem; }
+.tx-spelled { display: flex; flex-wrap: wrap; gap: 1rem 2rem; } .tx-spelled ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tx-spelled li { display: grid; min-width: 6.4rem; border: 1px solid var(--line-strong); border-radius: 15px; padding: 0.55rem 0.9rem 0.65rem; }
+.tx-spelled b { font-size: 1.625rem; font-weight: 650; line-height: 1.2; } .tx-spelled span { color: var(--text-2); }
 @media (prefers-reduced-motion: reduce) { .tx-turn, .tx-turn text, .tx-letters i, .tx-rhythm > i, .tx-gauge i, .tx-scale b { transition: none; } }
 
 /* Writing Markdown, tables */
@@ -174,6 +173,7 @@
 /* The word cloud */
 .tx-file { display: inline-flex; min-height: 44px; align-items: center; gap: 0.45rem; border-radius: 11px; padding: 0 0.7rem; font-size: 0.875rem; font-weight: 500; color: var(--text-2); cursor: pointer; }
 .tx-file:hover { color: var(--text-1); background: rgb(var(--ink-1-c) / 0.06); } .tx-file:focus-within { outline: 2px solid var(--accent); } .tx-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+@media (max-width: 899px) { .tx-cloudy > :last-child { order: -1; } }
 .tx-cloud { display: block; width: 100%; max-height: 74vh; border: 1px solid var(--line); border-radius: 16px; }
 .tx-cloud text { cursor: pointer; transition: opacity 0.15s; } .tx-cloud g:hover text:not(:hover) { opacity: 0.45; }
 

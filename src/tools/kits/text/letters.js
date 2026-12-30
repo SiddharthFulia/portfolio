@@ -63,7 +63,7 @@ export const formula = (t) => t.replace(/\^(?:\(([^()]*)\)|\{([^{}]*)\}|([-+]?[0
   .replace(/_(?:\(([^()]*)\)|\{([^{}]*)\}|([0-9a-z]+))/gi, (_, p, q, r) => small(p ?? q ?? r, SUB)).replace(/(?<=[A-Z)\]][a-z]?)\d+/g, (d) => small(d, SUB)).replace(/(?<=[₀-₉A-Za-z)])([+-])(?=$|[\s.,;)])/g, (s) => SUPER[s]);
 export const smallLetters = {
   kind: "text",
-  input: { label: "Your words", sample: "H2O at 10^3 m, Mc_2 Donald", demo: true },
+  input: { label: "Your words", sample: "H2O, CO2 and E = mc^2", demo: true },
   run(text) {
     const t = text.slice(0, 5000), missing = (map) => [...new Set(t.replace(/\s/g, ""))].filter((c) => !map[c] && !map[c.toLowerCase()]).length > 0;
     const items = [["Small capitals", small(t.toLowerCase(), SMALLCAPS)], ["Raised", small(t, SUPER, true)], ["Lowered", small(t, SUB, true)], ["As a formula", formula(t)]];
