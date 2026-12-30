@@ -45,7 +45,7 @@ await Promise.all([0, 1, 2].map(async () => {
       for (const begin of [() => (touch ? page.touchscreen.tap(...at) : page.mouse.click(...at)), () => page.keyboard.press('Enter'), () => page.keyboard.press('Space'), () => page.keyboard.press('ArrowUp'), () => page.keyboard.press('Space', { delay: 700 })]) {
         if (!await pause.count() || await pause.first().isEnabled()) break
         await begin()
-        await page.waitForTimeout(250)
+        for (let wait = 0; wait < 8 && !await pause.first().isEnabled(); wait++) await page.waitForTimeout(100) // a busy PC takes its time
       }
       if (await pause.count() && !await pause.first().isEnabled()) out.push('did not start, so its pause was not tried')
       if (await pause.count() && await pause.first().isEnabled()) {
