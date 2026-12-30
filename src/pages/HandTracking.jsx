@@ -91,8 +91,8 @@ export default function HandTracking() {
                     <>
                       {running ? (
                         <>
-                          <Button variant="secondary" icon={<CameraOff size={18} />} onClick={stop} className="min-h-[44px] px-5">Stop camera</Button>
-                          {touch && <Button variant="ghost" icon={<SwitchCamera size={18} />} onClick={cam.flip} className="min-h-[44px] px-4">Switch camera</Button>}
+                          <Button variant="secondary" icon={<CameraOff size={18} />} onClick={stop} className="min-h-[44px] px-4 sm:px-5">Stop camera</Button>
+                          {touch && <Button variant="ghost" icon={<SwitchCamera size={18} />} onClick={cam.flip} className="min-h-[44px] px-3 sm:px-4">Switch camera</Button>}
                         </>
                       ) : cam.state === 'error' ? (
                         <Button variant="secondary" icon={<ArrowLeft size={18} />} onClick={stop} className="min-h-[44px] px-5">Back to the painting</Button>
