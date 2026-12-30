@@ -7,7 +7,7 @@
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SRGBColorSpace, Vector3,
 } from 'three'
-import brush from './brush'
+import brush, { within } from './brush'
 import drawGrain from './grain'
 import { gulls, pigeons, sealife } from './life'
 import paint, { clock } from './paint'
@@ -151,9 +151,9 @@ export default function makeWorld(stage) {
     if (i === 2) solid.defines = { ...solid.defines, CAUSTIC: '' }
     if (i === 1) p.draw(b, glows, shades); else p.draw(b, glows, panes, extra, shafts)
     const add = (geometry, material, set = {}) => { const m = Object.assign(new Mesh(geometry, material), { frustumCulled: false, matrixAutoUpdate: false }, set); group.add(m); return m }
-    add(b.geometry(), solid, { receiveShadow: true })
+    const long = [add(b.geometry(true), solid, { receiveShadow: true })]
     let outside = null
-    if (extra.count) outside = add(extra.geometry(), solid)
+    if (extra.count) long.push(outside = add(extra.geometry(true), solid))
     if (panes.count) {
       const glass = paint(stage, grain, { ...p.paint, transparent: true, opacity: p.glass, depthWrite: false, side: 2 })
       add(panes.geometry(), glass, { renderOrder: 3 })
@@ -166,14 +166,15 @@ export default function makeWorld(stage) {
     if (i === 2) live.push(sealife(stage, grain, p.paint))
     for (const l of live) group.add(...l.parts)
     scene.add(group)
-    built[i] = { group, outside, live, fresh: true }
+    built[i] = { group, long, outside, live, fresh: true }
     return built[i]
   }
 
   // Which light it is: between two places it changes over some metres.
-  const between = (at) => {
+  const LIGHT = [[122, 158], [140, 152], [150, 160]], SKY = [[122, 158], [142.5, 146], [150, 160]]
+  const between = (at, when) => {
     const n = Math.floor(at / LONG), i = ((n % 3) + 3) % 3, into = at - n * LONG
-    const [from, to] = [[122, 158], [140, 152], [150, 160]][i]
+    const [from, to] = when[i]
     const k = Math.max(0, Math.min(1, (into - from) / (to - from)))
     return [i, (i + 1) % 3, k * k * (3 - 2 * k)]
   }
@@ -200,10 +201,12 @@ export default function makeWorld(stage) {
         p.group.position.z = gone - k * LONG
         // every second time round, left and right change places
         p.group.scale.x = Math.floor(k / 3) % 2 ? -1 : 1
-        if (p.outside) p.outside.visible = gone - eye - k * LONG > -8
+        const here = gone - eye - k * LONG
+        for (const m of p.long) within(m.geometry, here - 1, here + PLACES[i].paint.far + 6)
+        if (p.outside) p.outside.visible = here > -17
         for (const l of p.live) l.update(now, gone - k * LONG, speed)
       }
-      const [a, b, k] = between(gone), A = PLACES[a], B = PLACES[b], ta = tints[a], tb = tints[b]
+      const [a, b, k] = between(gone, LIGHT), A = PLACES[a], B = PLACES[b], ta = tints[a], tb = tints[b]
       sun.color.lerpColors(ta.sun, tb.sun, k)
       sun.intensity = A.power + (B.power - A.power) * k
       sun.position.set(...A.from.map((v, i) => v + (B.from[i] - v) * k)).add(sun.target.position)
@@ -218,7 +221,7 @@ export default function makeWorld(stage) {
       now3.airSeen.lerpVectors(ta.airSeen, tb.airSeen, k)
       now3.sheen.lerpColors(ta.sheen, tb.sheen, k)
       // the sky waits until the camera is under a roof
-      const [c, d, s] = between(gone - eye)
+      const [c, d, s] = between(gone - eye, SKY)
       sky.mix(PLACES[c].sky, PLACES[d].sky, s)
     },
     dispose() { grain.dispose() },

@@ -6,10 +6,32 @@
 //   b.soft(x, y, z, w, h, d, r)  the same with rounded edges
 //   b.tone = (x, y, z) => 0.8    darker or lighter from place to place
 //   b.at(matrix, () => { … })    everything inside is moved and turned
-//   b.geometry()
+//   b.geometry()                 geometry(true): sorted along z, for within() below
 import { BufferAttribute, BufferGeometry, Color, Matrix4, Vector3 } from 'three'
 
 const tint = new Color(), v = new Vector3(), n = new Vector3()
+
+// Only what lies between two distances along the way is drawn.
+const SLICE = 4
+export function within(geometry, from, to) {
+  const { slices } = geometry, last = slices.length - 1, a = Math.max(0, Math.min(last, Math.floor(from / SLICE))), b = Math.max(a, Math.min(last, Math.ceil(to / SLICE)))
+  geometry.setDrawRange(slices[a], slices[b] - slices[a])
+}
+// The triangles in the order of their far ends; answers where each slice begins.
+function sortAlong(idx, pos) {
+  const key = new Uint16Array(idx.length / 3)
+  let most = 0
+  for (let i = 0; i < key.length; i++) {
+    key[i] = Math.max(0, Math.floor(-Math.min(pos[idx[i * 3] * 3 + 2], pos[idx[i * 3 + 1] * 3 + 2], pos[idx[i * 3 + 2] * 3 + 2]) / SLICE))
+    most = Math.max(most, key[i])
+  }
+  const slices = new Uint32Array(most + 2), was = idx.slice()
+  for (const k of key) slices[k + 1] += 3
+  for (let i = 1; i < slices.length; i++) slices[i] += slices[i - 1]
+  const next = slices.slice()
+  key.forEach((k, i) => { for (let c = 0; c < 3; c++) idx[next[k]++] = was[i * 3 + c] })
+  return slices
+}
 
 export default function brush() {
   const pos = [], nor = [], col = [], uv = [], look = [], idx = []
@@ -170,8 +192,9 @@ export default function brush() {
       }
       return b
     },
-    geometry() {
+    geometry(along) {
       const out = new BufferGeometry()
+      if (along) out.slices = sortAlong(idx, pos)
       out.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
       out.setAttribute('normal', new BufferAttribute(new Int8Array(nor.map((x) => Math.round(x * 127))), 3, true))
       out.setAttribute('color', new BufferAttribute(new Uint16Array(col.map((x) => Math.min(65535, Math.max(0, Math.round(x * 65535))))), 3, true))
