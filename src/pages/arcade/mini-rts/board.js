@@ -448,6 +448,7 @@ export default function makeBoard(canvas, host) {
     if (e.type === 'keyup') { delete held[key]; return }
     if (typing(e)) return
     if (WAY[key]) e.preventDefault()
+    if ((mode === 'won' || mode === 'over') && key === 'Enter' && !e.repeat && !e.target.closest?.('button, a')) { begin(); return }
     if (!playing()) return
     if (WAY[key]) { walk(key, e.repeat && (held.runs = (held.runs ?? 0) + 1) > 6 ? 2 : 1); if (!e.repeat) held.runs = 0; tellAll(); return }
     if (e.repeat || (key === 'Enter' && e.target.closest?.('button'))) return
