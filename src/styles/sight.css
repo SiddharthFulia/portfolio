@@ -97,6 +97,22 @@
 .sight-pose.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
 .sight-pose[data-on="true"].sid-btn { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
+/* ── A hand camera: the wait for it, and the pointer it leads ───────── */
+.hand-wait {
+  position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 20px; text-align: center; background: rgb(7 7 12 / 0.72);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.hand-bar { position: relative; display: block; width: min(260px, 70%); height: 6px; margin-top: 18px; overflow: hidden; border-radius: 6px; background: rgb(255 255 255 / 0.18); }
+.hand-bar > i { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform 240ms var(--ease-out); }
+.hand-bar[data-open] > i { animation: hand-open 1.6s ease-in-out infinite alternate; }
+@keyframes hand-open { from { opacity: 0.25; } to { opacity: 0.9; } }
+.sight-note[data-hint] { left: 50%; bottom: 50%; translate: -50% 50%; padding: 12px 20px; font-size: 16px; font-weight: 600; text-align: center; background: rgb(10 10 14 / 0.78); width: max-content; border-radius: 20px; }
+.hand-pointer { position: fixed; left: 0; top: 0; z-index: 90; width: 0; height: 0; opacity: 0; pointer-events: none; transition: transform 45ms linear, opacity 160ms; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.7)); }
+.hand-pointer > span { position: absolute; left: -24px; top: -24px; display: grid; width: 48px; height: 48px; place-items: center; }
+.hand-target { position: fixed; left: 0; top: 0; z-index: 89; opacity: 0; pointer-events: none; border: 2.5px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); transition: transform 130ms var(--ease-out), width 130ms var(--ease-out), height 130ms var(--ease-out), opacity 130ms; }
+@media (prefers-reduced-motion: reduce) { .hand-bar[data-open] > i { animation: none; opacity: 0.7; } .hand-target, .hand-pointer { transition: none; } }
+
 /* ── A choice shown as the thing itself ────────────────────────────── */
 .sight-choice.sid-btn { display: block; width: 100%; height: auto !important; padding: 6px 4px 10px !important; border-radius: 18px !important; background: rgb(var(--ink-1-c) / 0.045); }
 .sight-choice.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
