@@ -674,4 +674,5 @@ class RangeMinimum {
     { q: 'Can a Fenwick tree do this?', a: 'Not in the usual form. It works out a range as the difference of two beginnings, and a minimum cannot be subtracted. It is enough when all questions begin at the first place and numbers only fall.' },
     { q: 'How do I find the place of the smallest number as well?', a: 'Let each part keep the place instead of the number, and compare the numbers at these two places when you go up. The answer is then a place, and the list tells you its value.' },
   ],
+  related: ['parts-of-a-segment-tree-for-a-range', 'range-sums-while-values-change', 'add-to-a-range-ask-for-a-range'],
 }

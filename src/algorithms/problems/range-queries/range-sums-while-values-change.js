@@ -833,4 +833,5 @@ class RangeSums {
     { q: 'Why not use running totals?', a: 'They are the best choice as long as nothing changes. But a new number at the beginning changes every total behind it, and with many corrections that takes as long as adding up each time.' },
     { q: 'Can the tree be built faster than by n insertions?', a: 'Yes. n insertions cost n log n. Going through the cells once and passing each sum on to the next larger cell takes only n steps, as in the code above.' },
   ],
+  related: ['cells-of-a-fenwick-tree-for-a-sum', 'parts-of-a-segment-tree-for-a-range', 'smallest-value-in-a-range-with-changes', 'add-to-a-range-ask-for-a-range'],
 }

@@ -383,4 +383,5 @@ function cellsFor(k) {
     { q: 'Which cells change when a number of the list changes?', a: 'All that cover it. You find them by adding the lowest 1 instead of taking it away: from 5 to 6, then to 8, then to 16, until the list ends.' },
     { q: 'How do I get a sum from the 4th to the 9th number?', a: 'Work out the sum of the first 9 and take away the sum of the first 3. Both are beginnings, so each is a short walk like this one.' },
   ],
+  related: ['range-sums-while-values-change', 'parts-of-a-segment-tree-for-a-range'],
 }

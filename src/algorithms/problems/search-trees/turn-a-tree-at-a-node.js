@@ -506,4 +506,5 @@ function turnRight(root, value) {
     { q: 'Can the old tree be kept?', a: 'Yes. Make new nodes for the two that turn and for all on the way up to the root, and use everything else in both trees. This is how lists of versions and undo steps are often stored.' },
     { q: 'Does it also work for trees that are not search trees?', a: 'The arrows can be moved in any binary tree, and reading it from left to right gives the same order as before. Only the search for the node needs another way there.' },
   ],
+  related: ['insert-into-a-balanced-tree', 'balanced-search-tree-from-a-sorted-list', 'is-it-a-search-tree'],
 }

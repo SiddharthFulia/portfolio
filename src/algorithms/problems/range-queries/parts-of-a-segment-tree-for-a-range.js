@@ -498,4 +498,5 @@ function partsOf(n, first, last) {
     { q: 'What if n is not a power of two?', a: 'Then the halves differ by one place, and it still works: cut in the middle and go on. The parts are only less regular, so the rule with the multiples does not hold any more. Many programs fill the list up to a power of two instead.' },
     { q: 'Is the shortest list of parts always unique?', a: 'Yes. For each place there is exactly one largest stored part that contains it and fits into the range. These largest parts together are the answer.' },
   ],
+  related: ['smallest-value-in-a-range-with-changes', 'cells-of-a-fenwick-tree-for-a-sum', 'add-to-a-range-ask-for-a-range'],
 }

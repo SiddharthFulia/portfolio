@@ -519,4 +519,5 @@ function insertValue(root, value) {
     { q: 'What about a number that is there already?', a: 'Here that is ruled out. In practice you either leave the tree as it is, or count in each node how often its value was added.' },
     { q: 'How do I keep the tree from growing into a chain?', a: 'Use a tree that balances itself. It inserts in the same way, then notes the heights on the way back up and turns nodes where one side got too deep.' },
   ],
+  related: ['search-in-a-search-tree', 'insert-into-a-balanced-tree', 'turn-a-tree-at-a-node'],
 }

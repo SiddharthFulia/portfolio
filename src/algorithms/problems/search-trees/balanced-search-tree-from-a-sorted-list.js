@@ -454,4 +454,5 @@ function buildTree(nums) {
     { q: 'And if numbers are added later?', a: 'Then the tree may become crooked again. Either you build it anew from time to time, or you take a tree that sets itself right after each insertion by turning a few nodes.' },
     { q: 'Is the list itself not good enough for searching?', a: 'For searching only, yes: halving the sorted list visits the same numbers as the walk down this tree. The tree is worth it when numbers come and go, because in a list all later ones would have to move.' },
   ],
+  related: ['is-it-a-search-tree', 'search-in-a-search-tree', 'insert-into-a-balanced-tree'],
 }

@@ -299,4 +299,5 @@ function contains(root, target) {
     { q: 'How do I keep a tree flat?', a: 'If values arrive in rising order, a plain search tree becomes a chain. Balanced trees turn a few nodes after each insert, so that the height stays near the logarithm of their number.' },
     { q: 'Loop or recursion?', a: 'Both visit the same nodes. The loop needs no extra memory. The recursion reads a little more like the rule itself, but it keeps an open call for every level.' },
   ],
+  related: ['insert-into-a-search-tree', 'is-it-a-search-tree', 'balanced-search-tree-from-a-sorted-list'],
 }

@@ -576,4 +576,5 @@ class WordStore {
     { q: 'Should a node hold a map or an array of 26 places?', a: 'The array is quicker and simple when only the letters a to z occur, but most of its places stay empty. A map needs room only for letters that are there, and it takes any sign.' },
     { q: 'How would a word be deleted?', a: 'Take the mark away at its last node. Then go back up and remove every node that has neither a mark nor children, because no other word uses it.' },
   ],
+  related: ['count-words-with-a-given-beginning', 'suggest-words-while-typing'],
 }

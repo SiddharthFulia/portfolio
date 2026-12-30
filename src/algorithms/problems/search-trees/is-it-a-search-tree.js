@@ -495,4 +495,5 @@ function isSearchTree(root) {
     { q: 'Which way is better, the bounds or the reading in order?', a: 'Both look at every node once. The bounds follow the rule directly and are easy to remember. Reading in order needs only the value before and gives you the sorted values on the way.' },
     { q: 'Can the check stop early?', a: 'Yes, all three ways end at the first value that is in the wrong place. For a tree that is right, every node has to be seen, because the last one could be the mistake.' },
   ],
+  related: ['search-in-a-search-tree', 'insert-into-a-search-tree', 'balanced-search-tree-from-a-sorted-list'],
 }

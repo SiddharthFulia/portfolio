@@ -778,4 +778,5 @@ class WateredBeds {
     { q: 'Can the smallest number of a range be found like this?', a: 'With the waiting parts, yes: if all beds of a part get 3 more, its smallest number is 3 larger too. With the two events not, since a smallest number is no difference of two beginnings.' },
     { q: 'Why is it called lazy?', a: 'Because the work is put off until somebody needs it. Many amounts are never handed on down to the single beds, and several that wait at the same part become one.' },
   ],
+  related: ['parts-of-a-segment-tree-for-a-range', 'cells-of-a-fenwick-tree-for-a-sum', 'range-sums-while-values-change', 'smallest-value-in-a-range-with-changes'],
 }
