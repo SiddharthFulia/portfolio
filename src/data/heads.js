@@ -8,18 +8,21 @@ import { ALIASES, ROUTES, routeAt } from "./routes.js";
 
 export const SITE = "https://www.siddharthfulia.com";
 
+/** What the owner of the site is. Every page that says it takes it from here; in a sentence it is "full-stack AI engineer". */
+export const ROLE = "Full-Stack AI Engineer";
+
 export const HOME_HEAD = {
-  title: "Siddharth Fulia · AI Engineer",
-  about: "AI engineer in Mumbai. AI tools, a chess platform, browser games, simulations and experiments, all built by hand and free to use.",
+  title: `Siddharth Fulia · ${ROLE}`,
+  about: `Full-stack AI engineer in Mumbai. AI studios, a chess platform, ${COUNTS.codex} browser games and ${COUNTS.tools} tools, all built by hand and free to use.`,
 };
 
 // The browser tab and the blue line of a search result: what one can do on the
 // page, in the words people search for. The name of the page is its heading.
 // Up to 42 characters, so that the name of the site still fits behind it.
 const TITLES = {
-  "/about": "About Siddharth Fulia, AI engineer in Mumbai",
+  "/about": `About Siddharth Fulia, ${ROLE} in Mumbai`,
   "/projects": "Projects by Siddharth Fulia: AI, chess, open source",
-  "/contact": "Contact Siddharth Fulia, AI engineer in Mumbai",
+  "/contact": `Contact Siddharth Fulia, ${ROLE} in Mumbai`,
   "/tools": `${COUNTS.tools} free online tools: PDF, images, text`,
   "/ai": "Free AI tools: chat, video, images, audio",
   "/ai/chat": "AI chat with a team of agents, free",
@@ -89,9 +92,9 @@ const named = (title) => (title.includes("Siddharth") ? title : fit(`${title} ·
 // What a search result says about a page whose sentence in the menu is too short
 // for that. 50 to 160 characters, and only what the page really has.
 const ABOUT = {
-  "/about": "Founding engineer at Passionfruit, working from Mumbai. Work experience, published research, and 186th in the world in Meta Hacker Cup 2025.",
+  "/about": "Full-stack AI engineer in Mumbai, founding engineer at Passionfruit. Work experience, published research, and 186th in the world in Meta Hacker Cup 2025.",
   "/projects": "Shipped work by Siddharth Fulia: published research, a full chess platform and open-source tools for AI, video and the web.",
-  "/contact": "Write to Siddharth Fulia, AI engineer in Mumbai: a contact form, email, GitHub and LinkedIn. Answers come within 24 hours.",
+  "/contact": "Write to Siddharth Fulia, full-stack AI engineer in Mumbai: a contact form, email, GitHub and LinkedIn. Answers come within 24 hours.",
   "/ai": "Free AI tools in the browser: chat with a team of agents, make video, pictures, sound and 3D, and find out what is in a photo.",
   "/ai/summarize": "Paste an article, a chat or your notes and get the point of it in two to five sentences. Free to use.",
   "/ai/video": "Write a sentence or bring a photo and get a short video clip, rendered in the cloud or on an RTX 5090. Free to use.",

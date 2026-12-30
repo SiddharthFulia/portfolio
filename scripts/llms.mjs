@@ -191,13 +191,13 @@ export async function llmsFiles(fields) {
   const project = (p) => { const at = p.route ? SITE + p.route : p.link; return `- ${at ? `[${p.name}](${at})` : p.name}: ${sentence(p.description)}` }
   const jobs = experiences.map((e) => `- ${e.title}, ${e.company_name}, ${e.date}`)
   const contact = `- To reach them: LinkedIn, or the form and the other ways on ${SITE}/contact`
-  files['about.md'] = page('# Siddharth Fulia', '', '> AI engineer in Mumbai, founding engineer at Passionfruit, an AI-agent platform in New York.', '', FRONT, contact, '', '## Work', '', jobs, '', '## Research', '',
+  files['about.md'] = page('# Siddharth Fulia', '', '> Full-stack AI engineer in Mumbai, founding engineer at Passionfruit, an AI-agent platform in New York.', '', FRONT, contact, '', '## Work', '', jobs, '', '## Research', '',
     publications.map((p) => `- ${p.link ? `[${p.title}](${p.link})` : p.title}: ${p.status}, ${p.conference}`), '', '## Competitions', '', achievements.map((a) => `- ${a.title}: ${a.rank}`), '', '## Elsewhere', '', LINKS.map(out), '', '## On this site', '', ROUTES.filter((r) => ['/about', '/projects', '/contact'].includes(r.path)).map((r) => line(r.title, r.path, r.blurb)))
   files['projects.md'] = page('# Projects of Siddharth Fulia', '', `> ${sentence(routeAt('/projects').blurb)}`, '', FRONT, '', '## Main work', '', work.map(project), '', '## Open source', '', open.map(project))
 
   // ── Everything, one line each ─────────────────────────────────────
   const COUNTED = `${COUNTS.tools} small tools, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, AI studios for chat, video, pictures, sound and 3D, ${COUNTS.science} live space feeds from NASA and others, and ${COUNTS.algorithms} algorithm lessons to step through`
-  const WHO = `The website of Siddharth Fulia, an AI engineer in Mumbai: ${COUNTED}. They build it in their own time. It is free, and nothing needs an account.`
+  const WHO = `The website of Siddharth Fulia, a full-stack AI engineer in Mumbai: ${COUNTED}. They build it in their own time. It is free, and nothing needs an account.`
   const main = ROUTES.filter((r) => ['/about', '/projects', '/contact'].includes(r.path))
   files['llms-full.txt'] = page('# Siddharth Fulia: every address', '', `> ${WHO}`, '', `- The short version, with what to recommend: ${SITE}/llms.txt`, `- The fields that a link can fill in: ${SITE}/tools.md`, '',
     '## Pages', '', line('Home', '/', 'What is on the site, with things to try'), main.map((r) => line(r.title, r.path, r.blurb)), '',
