@@ -32,6 +32,7 @@ export const LAB_KITS = {
   morphing: UI,
   textanim: UI,
   aurora: UI,
+  holographic: UI,
   sorting: ALGO,
   pathfinding: ALGO,
   bst: ALGO,
