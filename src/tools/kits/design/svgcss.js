@@ -22,7 +22,7 @@ export const svgToCss = {
   kind: "text",
   input: { label: "Your SVG", sample: SAMPLE, mono: true, placeholder: "<svg …>", accept: ".svg,image/svg+xml,text/*" },
   fields: [
-    { id: "as", label: "Use it as", type: "choice", options: [["back", "Background"], ["mask", "Shape in one colour"], ["url", "Only the address"]] },
+    { id: "as", label: "Use it as", type: "choice", options: [["back", "In its colours"], ["mask", "In one colour"], ["url", "Only the address"]] },
     { id: "color", label: "Colour", type: "color", default: "#e11d48", when: (v) => v.as === "mask" },
     { id: "own", label: "currentColor becomes", type: "color", default: "#111827", when: (v) => v.as !== "mask", hint: "A background does not know the colour of the text around it." },
     { id: "tile", label: "Repeat it", type: "switch", when: (v) => v.as === "back" },

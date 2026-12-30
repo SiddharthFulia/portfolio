@@ -85,6 +85,7 @@ function toJson(sets, { nest, plain }) {
   return sets.length === 1 ? build(sets[0][1]) : Object.fromEntries(sets.map(([sel, list]) => [sel.replace(/^:root$/, "root"), build(list)]));
 }
 
+const SIGN = { scss: "$", less: "@" }; // how a variable starts there
 const SAMPLE = `{
   "color": {
     "$type": "color",
@@ -107,7 +108,7 @@ export const designTokens = {
   kind: "text",
   input: { label: "Tokens as JSON, or CSS with variables", sample: SAMPLE, mono: true, placeholder: "{ \"color\": { \"ink\": \"#1b1a22\" } }\n\nor\n\n:root { --color-ink: #1b1a22; }", accept: ".json,.css,.scss,text/*" },
   fields: [
-    { id: "to", label: "JSON becomes", type: "choice", options: [["css", "CSS"], ["scss", "SCSS"], ["tailwind", "Tailwind"], ["js", "JS"]] },
+    { id: "to", label: "JSON becomes", type: "choice", options: [["css", "CSS variables"], ["scss", "SCSS"], ["less", "Less"], ["tailwind", "Tailwind 4 theme"], ["js", "JavaScript"], ["json", "Flat JSON"]] },
     { id: "prefix", label: "Before every name", type: "text", placeholder: "none", default: "" },
     { id: "keep", label: "Links between tokens stay links", type: "switch", default: true },
     { id: "nest", label: "CSS becomes JSON", type: "choice", options: [["all", "Each word a level"], ["first", "By the first word"], ["flat", "One flat list"]] },
@@ -125,9 +126,10 @@ export const designTokens = {
     try { json = JSON.parse(t); } catch (e) { const at = /position (\d+)/.exec(e.message)?.[1], line = at ? t.slice(0, Number(at)).split("\n").length : /line (\d+)/.exec(e.message)?.[1]; problem(`This JSON has a mistake${line ? ` in line ${line}` : ""}: look for a missing comma, quote or bracket.`); }
     if (!isObject(json)) problem("The tokens have to be inside { }, with a name for each.");
     const tokens = flatten(json), { names, find, settle, typeOf } = named(tokens, prefix), links = tokens.filter((x) => JSON.stringify(x.value).includes("{")).length;
-    const value = (i) => { const ref = (name) => { const k = find(name, tokens[i].path.join(".")); settle(k, [i]); return to === "scss" ? `$${names[k]}` : `var(--${names[k]})`; }; return keep && to !== "js" ? css(tokens[i].value, typeOf(i), ref) : settle(i); };
+    const value = (i) => { const ref = (name) => { const k = find(name, tokens[i].path.join(".")); settle(k, [i]); return SIGN[to] ? `${SIGN[to]}${names[k]}` : `var(--${names[k]})`; }; return keep && to !== "js" && to !== "json" ? css(tokens[i].value, typeOf(i), ref) : settle(i); };
     const lines = tokens.map((x, i) => [names[i], value(i), x.note.replace(/\s+/g, " ").replace(/\*\//g, "")]);
-    const out = to === "scss" ? lines.map(([n, v, c]) => `$${n}: ${v};${c ? ` // ${c}` : ""}`).join("\n") : to === "js" ? `export const tokens = ${JSON.stringify(Object.fromEntries(lines.map(([n, v]) => [n, v])), null, 2)};` : `${to === "tailwind" ? "@theme" : ":root"} {\n${lines.map(([n, v, c]) => `  --${n}: ${v};${c ? ` /* ${c} */` : ""}`).join("\n")}\n}`;
+    const flat = () => JSON.stringify(Object.fromEntries(lines.map(([n, v]) => [n, v])), null, 2);
+    const out = SIGN[to] ? lines.map(([n, v, c]) => `${SIGN[to]}${n}: ${v};${c ? ` // ${c}` : ""}`).join("\n") : to === "json" ? flat() : to === "js" ? `export const tokens = ${flat()};` : `${to === "tailwind" ? "@theme" : ":root"} {\n${lines.map(([n, v, c]) => `  --${n}: ${v};${c ? ` /* ${c} */` : ""}`).join("\n")}\n}`;
     const colors = tokens.map((_, i) => settle(i)).filter((v) => readColor(v));
     return { text: out, stats: [["Tokens", String(tokens.length)], ["Colours", String(colors.length)], ["Links", String(links)]], ...(colors.length ? { colors: [...new Set(colors)].slice(0, 24) } : {}) };
   },
