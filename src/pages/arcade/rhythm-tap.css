@@ -1,3 +1,5 @@
 /* The choice of a track on the card before a concert. */
 .rail.rt-tracks { width: 100%; max-width: 24rem; }
 @container (max-height: 460px) and (min-width: 540px) { .rail.rt-tracks { max-width: none; } }
+/* On a low stage the buttons need the room, and the score stands beside or above it. */
+@container (max-height: 460px) { .game-overlay dl.rt-sum { display: none; } }

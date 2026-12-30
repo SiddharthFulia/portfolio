@@ -105,10 +105,11 @@ export default function RhythmTap() {
       won={got}
       title={!got ? (sum.goal - sum.hits < 5 ? 'Almost' : 'The song got away') : !sum.counts.miss ? 'Not one note missed' : TRACKS.every(isWon) ? 'The whole concert is yours' : 'The song is yours'}
       text={got ? `${sum.hits} of ${sum.all} notes: ${sum.counts.perfect} perfect, ${sum.counts.great} great, ${sum.counts.good} good.` : `${sum.hits} of ${sum.all} notes. ${sum.goal - sum.hits} more and the song is yours.`}
-      stats={[['Score', sum.score.toLocaleString()], ['Longest run', sum.most]]}
       action={got && !last ? `Next: ${TRACKS[pick + 1].name}` : 'Play it again'} onAction={got && !last ? playNext : () => board.current.begin()}
       other={got && !last ? 'Play it again' : 'Another track'} onOther={got && !last ? () => board.current.begin() : toReady}
-    />
+    >
+      <dl className="rt-sum"><div><dt>Score</dt><dd>{sum.score.toLocaleString()}</dd></div><div><dt>Longest run</dt><dd>{sum.most}</dd></div></dl>
+    </GameOverlay>
   ) : null
 
   return (
