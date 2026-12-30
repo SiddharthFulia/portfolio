@@ -14,6 +14,12 @@ export const COUNTDOWN = ticks(3);
 // Steps a hit may look back at most: 27. They are 150 ms of the line and the 60 ms by
 // which a page shows the others later, so that they move smoothly.
 export const REWIND = Math.floor(210 / STEP_MS);
+/**
+ * How far back this player can really see the others, whatever their page claims: the
+ * way there and back as the SERVER measured it, two pictures, and a little for an
+ * uneven line. `every`: steps from one picture to the next.
+ */
+export const mostSeen = (tripMs, every) => Math.min(REWIND, Math.ceil(tripMs / STEP_MS) + 2 * every + 5);
 export const EARLY = 40;               // steps an input may be ahead of the server
 export const BACK_WITHIN = ticks(30);   // a seat is kept this long for somebody whose line is gone
 

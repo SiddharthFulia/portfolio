@@ -1,16 +1,19 @@
 // Is a slow line a disadvantage? Two computer players of the same strength, one 20 ms
 // away, one 150 ms, each sees the match through the page's own prediction and answers
 // over its line. The time is made up.
-//   node scripts/test-rooms-fair.mjs <game> [duels] [far, in ms] [near]
+//   node scripts/test-rooms-fair.mjs <game> [duels] [far, in ms] [near] [trick]
+// trick: what the second player ("far") tries. `lie`: says it saw the others as late as
+// possible. `hold`: answers the server's pings 200 ms later than it could. `both`: both.
 import { Reader, Writer, diff } from '../src/components/play/shared/codec.js'
 import { GAMES, cleanOptions } from '../src/components/play/shared/games/list.js'
-import { BIN, REWIND, STEP_MS, wholeTick } from '../src/components/play/shared/protocol.js'
+import { BIN, STEP_MS, mostSeen, wholeTick } from '../src/components/play/shared/protocol.js'
 import { Track } from '../src/components/play/shared/track.js'
 import makeClock from '../src/components/play/net/clock.js'
 import makeLive from '../src/components/play/net/live.js'
 
-const [id = 'glass-hockey', duels = 200, far = 150, near = 20] = process.argv.slice(2)
+const [id = 'glass-hockey', duels = 200, far = 150, near = 20, trick = ''] = process.argv.slice(2)
 const { default: rules } = await import(`../src/components/play/shared/games/${id}.js`)
+const PROBE = 0x7f // the server's own ping, which a browser answers by itself
 const every = 128 / GAMES[id].hz
 const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 
@@ -29,7 +32,7 @@ const SEEN = {
   },
 }[id]
 
-function duel(seed, delays, level) {
+function duel(seed, delays, level, tricky) {
   const random = dice(seed), T0 = 1000 + random() * 50
   const serverTick = (now) => now / STEP_MS + T0
   const pipe = (delay) => { const q = []; let free = 0; return { put(now, m) { free = Math.max(free, now + delay / 2 + random() * delay * 0.06); q.push({ at: free, m }) }, get(now) { return q.length && q[0].at <= now ? q.shift().m : null } } }
@@ -39,15 +42,20 @@ function duel(seed, delays, level) {
     const up = pipe(delay), down = pipe(delay), clock = makeClock()
     const live = makeLive({ clock, send: (b) => { up.put(now, b); return true }, seat, seats: 2, at, options: {} })
     live.rules = rules
-    return { up, down, clock, live, track: new Track(rules.input.neutral), margin: 127, mind: { level, rand: seed * 31 + seat }, phase: Math.floor(random() * 16), thinks: 0 }
+    return { up, down, clock, live, track: new Track(rules.input.neutral), margin: 127, trips: [], mind: { level, rand: seed * 31 + seat }, phase: Math.floor(random() * 16), thinks: 0 }
   })
   const w = new Writer(), w2 = new Writer(16384)
   let done = at - 1, before = null, result = null
+  const held = []
   for (now = 0; !result; now++) {
     for (const p of people) for (let m; (m = p.up.get(now));) {
       const r = new Reader(m), kind = r.u8()
       if (kind === BIN.PING) { const t = serverTick(now); p.down.put(now, new Writer(16).u8(BIN.PONG).u32(r.u32()).u32(Math.floor(t)).u8((t % 1) * 256).i8(p.margin).bytes()); p.margin = 127; continue }
-      const tick = wholeTick(r.u16(), done), seen = Math.min(REWIND, r.u8())
+      if (kind === PROBE) { p.trips.push(now - r.u32()); if (p.trips.length > 8) p.trips.shift(); continue }
+      const tick = wholeTick(r.u16(), done), claim = r.u8()
+      const trip = [...p.trips].sort((a, b) => a - b)[p.trips.length >> 1] ?? 0
+      const seen = Math.min((trick === 'lie' || trick === 'both') && p === people[tricky] ? 255 : claim, mostSeen(trip, every))
+      seens[p === people[tricky] ? 'far' : 'near'].push(seen)
       p.margin = Math.min(p.margin, Math.max(-100, tick - done - 1))
       p.track.push(Math.max(tick, done + 1), { ...rules.input.read(r), seen })
     }
@@ -66,8 +74,10 @@ function duel(seed, delays, level) {
     people.forEach((p, i) => {
       for (let m; (m = p.down.get(now));) {
         const r = new Reader(m), kind = r.u8()
-        if (kind === BIN.PONG) { p.clock.pong(r.u32(), r.u32() + r.u8() / 256, now); p.live.margin(r.i8()) } else p.live.message(kind, r, m.length, now)
+        if (kind === PROBE) { if ((trick === 'hold' || trick === 'both') && i === tricky) held.push({ at: now + 200, m }); else p.up.put(now, m) } else if (kind === BIN.PONG) { p.clock.pong(r.u32(), r.u32() + r.u8() / 256, now); p.live.margin(r.i8()) } else p.live.message(kind, r, m.length, now)
       }
+      if (now % 1000 === 0) p.down.put(now, new Writer(8).u8(PROBE).u32(now).bytes())
+      if (i === tricky && held[0]?.at <= now) p.up.put(now, held.shift().m)
       if (now % 1000 === 7 * i || (now < 500 && now % 80 === 7 * i)) p.up.put(now, new Writer(8).u8(BIN.PING).u32(now).bytes())
       if ((now + p.phase) % 16) return
       const f = p.live.frame(now)
@@ -75,15 +85,16 @@ function duel(seed, delays, level) {
     })
     if (now > 20 * 60000) return null
   }
-  if (state.ribbons) state.ribbons.forEach((r, i) => { const k = delays[i] === +far ? 'far' : 'near'; falls[k][0] += r.falls; falls[k][1] += r.points })
+  if (state.ribbons) state.ribbons.forEach((r, i) => { const k = i === tricky ? 'far' : 'near'; falls[k][0] += r.falls; falls[k][1] += r.points })
   return result.places.filter((p) => p.place === 1).map((p) => p.seat)
 }
 
-const falls = { near: [0, 0], far: [0, 0] }
+const falls = { near: [0, 0], far: [0, 0] }, seens = { near: [], far: [] }
 const t0 = performance.now(), wins = { near: 0, far: 0, both: 0, none: 0 }
 for (let n = 0; n < duels; n++) {
-  const swap = n % 2, w = duel(n + 1, swap ? [+far, +near] : [+near, +far], 2 + (Math.floor(n / 2) % 2))
+  const swap = n % 2, w = duel(n + 1, swap ? [+far, +near] : [+near, +far], 2 + (Math.floor(n / 2) % 2), swap ? 0 : 1)
   if (!w) wins.none++; else if (w.length > 1) wins.both++; else wins[(w[0] === 0) === !swap ? 'near' : 'far']++
 }
 const n = wins.near + wins.far, share = wins.far / n, spread = 1.96 * Math.sqrt(0.25 / n)
-console.log(`${id}: ${duels} duels, ${near} ms against ${far} ms: ${JSON.stringify(wins)}${falls.near[0] ? `, falls and points ${JSON.stringify(falls)}` : ''}; the far one won ${(share * 100).toFixed(1)} % (chance alone: 50 +- ${(spread * 100).toFixed(1)}), ${((performance.now() - t0) / 1000).toFixed(0)} s`)
+const middle = (l) => l.sort((a, b) => a - b)[l.length >> 1]
+console.log(`${id}${trick && ` (${trick})`}: rewound by ${middle(seens.near)} and ${middle(seens.far)} steps, ${duels} duels, ${near} ms against ${far} ms: ${JSON.stringify(wins)}${falls.near[0] ? `, falls and points ${JSON.stringify(falls)}` : ''}; the far one won ${(share * 100).toFixed(1)} % (chance alone: 50 +- ${(spread * 100).toFixed(1)}), ${((performance.now() - t0) / 1000).toFixed(0)} s`)
