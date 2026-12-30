@@ -50,7 +50,7 @@ function ToolDrawer({ drawer, isHere, onPoint, onClose, onBack }) {
         <ul aria-label="Shelves" className="wb-rack-shelves" data-lenis-prevent>
           {shelves.map((s) => (
             <li key={s.id}>
-              <button type="button" data-wb-item aria-pressed={s.id === at} onClick={() => setAt(s.id)} {...(wide ? over(s.id) : {})} className="wb-rack-shelf" style={{ "--h": s.hue }}>
+              <button type="button" data-wb-item aria-pressed={s.id === at} onClick={() => setAt(s.id)} {...(wide ? over(s.id) : {})} className="wb-rack-shelf picked-glass" style={{ "--pick": s.hue, "--h": s.hue }}>
                 <Sign shelf={s.id} />
                 <span className="min-w-0 flex-1">{s.label}</span>
                 <span className="wb-rack-count">{s.items.length}</span>

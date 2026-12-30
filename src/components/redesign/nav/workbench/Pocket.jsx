@@ -94,7 +94,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
 
       <div className="wb-thumb">
         {PARTS.map((p) => (
-          <button key={p.id} type="button" onClick={() => jump(p.id)} aria-pressed={!covered && part === p.id} className="wb-jump">{p.label}</button>
+          <button key={p.id} type="button" onClick={() => jump(p.id)} aria-pressed={!covered && part === p.id} className="wb-jump picked-glass">{p.label}</button>
         ))}
         <button type="button" onClick={onClose} aria-label="Close the menu" className="wb-jump ml-auto !min-w-[48px] justify-center !px-0"><CloseOutlined className="text-[15px]" /></button>
       </div>
