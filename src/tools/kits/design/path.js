@@ -105,7 +105,8 @@ export function split(list, i) {
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], put = (...parts) => [...list.slice(0, i), ...parts, ...list.slice(i + 1)];
   if (["L", "H", "V", "Z"].includes(s.c)) { const m = mid(s.from, s.to); return put({ c: "L", p: m }, s.c === "Z" ? { c: "Z", p: [] } : { c: "L", p: s.to }); }
   const [c] = toCurves(list.slice(0, i + 1)).slice(-1), P = [s.from, c.p.slice(0, 2), c.p.slice(2, 4), c.p.slice(4)], a = mid(P[0], P[1]), b = mid(P[1], P[2]), d = mid(P[2], P[3]), ab = mid(a, b), bd = mid(b, d), m = mid(ab, bd);
-  const next = list[i + 1], rest = next && (next.c === "S" || next.c === "T") ? toCurves(list.slice(0, i + 2)).slice(-1) : next ? [next] : [];
+  // a step joined to this one gets the handle it had written out
+  const next = list[i + 1], own = next && walk(list)[i + 1].own, rest = own ? [{ c: next.c === "S" ? "C" : "Q", p: [...own, ...next.p] }] : next ? [next] : [];
   return [...list.slice(0, i), { c: "C", p: [...a, ...ab, ...m] }, { c: "C", p: [...bd, ...d, ...P[3]] }, ...rest, ...list.slice(i + 2)];
 }
 

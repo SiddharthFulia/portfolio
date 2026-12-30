@@ -23,6 +23,7 @@ const TW = { "flex-start": "start", "flex-end": "end", center: "center", "space-
 const flexTw = (s) => ["flex", { "row-reverse": "flex-row-reverse", column: "flex-col", "column-reverse": "flex-col-reverse" }[s.dir], s.wrap && "flex-wrap", s.justify !== "flex-start" && `justify-${TW[s.justify]}`, s.align !== "stretch" && `items-${TW[s.align]}`, s.wrap && s.content !== "stretch" && `content-${TW[s.content]}`, s.gap && `gap-[${s.gap}px]`].filter(Boolean).join(" ");
 const flat = { dir: "row", wrap: false, justify: "flex-start", align: "stretch", content: "stretch", gap: 12, at: 0, wide: 100 };
 export const flexboxPlayground = studio({
+  allow: { at: [0, 3], wide: [20, 100] },
   start: { ...flat, justify: "space-between", align: "center", items: [thing(90, 70), thing(120, 110), thing(70, 54), thing(100, 84)] },
   tall: true, hint: "Press a box, or pull the edge on the right",
   presets: [["Menu bar", { ...flat, justify: "space-between", align: "center", items: [thing(110, 48), thing(64, 36, { grow: 0 }), thing(64, 36), thing(64, 36)] }], ["In the middle", { ...flat, justify: "center", align: "center", items: [thing(170, 110)] }], ["Side and page", { ...flat, items: [thing(90, 120, { shrink: 0, basis: "120px" }), thing(90, 120, { grow: 1, basis: "0" })] }], ["Tags", { ...flat, wrap: true, align: "flex-start", content: "flex-start", gap: 10, items: [84, 130, 60, 104, 150, 72, 118, 92, 64].map((w) => thing(w, 40)) }], ["Cards", { ...flat, wrap: true, gap: 16, items: Array.from({ length: 5 }, () => thing(90, 90, { grow: 1, basis: "150px" })) }], ["Column", { ...flat, dir: "column", align: "center", justify: "center", items: [thing(160, 44), thing(220, 60), thing(110, 40)] }]],
@@ -78,6 +79,7 @@ const ident = (t) => t.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").rep
 export function areasText(s) { const map = s.rows.map(() => s.cols.map(() => ".")); for (const a of s.areas) for (let r = a.r; r < a.r + a.h; r++) for (let c = a.c; c < a.c + a.w; c++) map[r][c] = ident(a.name); const wide = Math.max(...map.flat().map((x) => x.length)); return map.map((r) => `"${r.map((x) => x.padEnd(wide)).join(" ").trimEnd()}"`).join("\n    "); }
 const freeName = (areas) => { for (let i = areas.length + 1; ; i++) if (!areas.some((a) => ident(a.name) === `box-${i}`)) return `box-${i}`; };
 export const cssGridMaker = studio({
+  allow: { at: [0, 4] },
   start: { ...PAGES[0][1], at: 2 },
   tall: true, hint: "Pull a corner, or draw over empty cells",
   presets: PAGES.map(([n, p]) => [n, { at: 0, ...p }]),
@@ -209,9 +211,11 @@ const LOCK = `<meta http-equiv="Content-Security-Policy" content="default-src 'n
 export const locked = (html) => { const m = /^\s*(<!doctype[^>]*>)?\s*(<html[^>]*>)?\s*(<head[^>]*>)?/i.exec(html); return `${m[0]}${LOCK}${html.slice(m[0].length)}`; };
 function Frame({ html, w, h, room, scripts, name }) {
   const k = Math.min(1, room / w);
-  return <div className="ds-frame-box" style={{ width: w * k, height: h * k }}><iframe title={`The page, ${name}`} sandbox={scripts ? "allow-scripts" : ""} srcDoc={html} loading="lazy" style={{ width: w, height: h, scale: String(k) }} /></div>;
+  return <div className="ds-frame-box" style={{ width: w * k, height: h * k }}><iframe key={String(scripts)} title={`The page, ${name}`} sandbox={scripts ? "allow-scripts" : ""} srcDoc={html} loading="lazy" style={{ width: w, height: h, scale: String(k) }} /></div>;
 }
 export const responsivePreview = studio({
+  allow: { width: [240, 2560], show: ["one", "all"] },
+  arrive: () => ({ html: SAMPLE, scripts: false }), // a link never brings a page of its own
   start: { html: SAMPLE, width: 820, show: "one", scripts: false },
   bare: true, flow: true, wide: true,
   Stage: ({ s, set }) => {
