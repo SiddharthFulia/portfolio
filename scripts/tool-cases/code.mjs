@@ -177,7 +177,7 @@ export default {
     { with: { from: "hex", secret: "key", body: "The quick brown fox jumps over the lazy dog", hash: "SHA-1", got: "" }, want: "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9" },
     { with: { got: "sha256=00" }, want: (r) => found(r)[0][0] === "bad" },
     // openssl dgst -sha256 -hmac "key"; a text field can't hold CR LF, so the page tries that itself
-    { with: { from: "hex", secret: "key", body: "a\nb", got: "31cbb0be80d9f0bbc3f7f0ff7bd1b7d9cd7b3f8d3ea9f8f7d4c1e3f0b9b9a5b1" }, want: finds("bad", /differ/) },
+    { with: { from: "hex", secret: "key", body: "a\nb", got: "d1d6972138aebdd495dc168e0f801b5aaa29d8252364a095905f540b4b839d3b" }, want: finds("warn", /one change.*CR LF/) },
     { with: { from: "hex", secret: "key ", body: "The quick brown fox jumps over the lazy dog", hash: "SHA-1", got: "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9" }, want: finds("warn", /one change.*secret has no space/) },
     { with: { from: "stripe" }, error: /Stripe-Signature/ },
     { with: { from: "slack", time: "" }, error: /timestamp/ },
@@ -328,7 +328,7 @@ export default {
     await page.waitForFunction(() => document.querySelector("#rx-pattern").value.startsWith("^#("));
   } }],
   "cron-times": [{ do: async (page, { assert }) => {
-    const { nextTimes, readCron, sayCron, crontabLine } = await import("../../src/tools/kits/code/cron-read.js");
+    const { nextTimes, onClock, readCron, sayCron, crontabLine } = await import("../../src/tools/kits/code/cron-read.js"), { moment, wall } = await import("../../src/tools/kits/math/zones.js");
     const next = (line, n = 3) => nextTimes(readCron(line), [2026, 12, 30, 12, 0], n).map((t) => `${t.y}-${t.m}-${t.d} ${t.h}:${t.min}`).join(", ");
     // Worked out on a calendar: 30 December 2026 is a Wednesday
     assert.equal(next("30 9 * * 1-5"), "2026-12-31 9:30, 2027-1-1 9:30, 2027-1-4 9:30");
@@ -338,6 +338,9 @@ export default {
     assert.equal(sayCron(readCron("*/15 9-17 * * mon-fri")), "Every 15 minutes from 09:00 to 17:59, from Monday to Friday.");
     assert.equal(crontabLine(["0", "0", "*", "*", "*"], "date +%F", "x.log"), "0 0 * * * date +\\%F >> x.log 2>&1");
     for (const [line, why] of [["60 * * * *", /0 to 59/], ["* * * *", /4 parts/], ["0 22-6 * * *", /22-23,0-6/], ["0 0 L * *", /Linux does not/]]) assert.throws(() => readCron(line), why);
+    // The nights the clocks change, as Windows knows them: 28 March and 31 October 2027 in Berlin
+    const night = (from) => { const t = onClock(nextTimes(readCron("30 2 * * *"), from, 1)[0], "Europe/Berlin", moment, wall); return `${new Date(t.ms).toISOString().slice(0, 16)} ${t.odd}`; };
+    assert.deepEqual([night([2027, 3, 28, 0, 0]), night([2027, 10, 31, 0, 0]), night([2027, 11, 1, 0, 0])], ["2027-03-28T01:30 gone", "2027-10-31T00:30 twice", "2027-11-01T01:30 "]);
     const line = page.getByLabel("Cron line");
     await line.fill("0 6,18 * * *");
     assert.match(await page.locator(".cd-cron-say").innerText(), /At 06:00 and 18:00, every day/);
@@ -346,6 +349,9 @@ export default {
     assert.equal(await page.locator(".cd-next li").count(), 8);
     await press(page, "Every 5 minutes");
     assert.equal(await line.inputValue(), "*/5 * * * *");
+    await page.getByRole("radio", { name: "Another place" }).click();
+    await page.getByLabel("Place", { exact: true }).selectOption({ label: "Tokyo" });
+    await page.getByText("The next times in Tokyo").waitFor();
     await line.fill("0 0 31 2 *"); await page.getByText(/never runs/).waitFor();
     await line.fill("99 * * * *"); await page.getByText(/does not exist/).waitFor();
   } }],
@@ -365,6 +371,7 @@ export default {
     { in: "build/\n!build/keep.txt", second: "build/keep.txt", want: (r) => found(r)[0][0] === "no" && /folder above it is ignored/.test(r.note) }, // gitignore(5)
     { in: "a/**/b", second: "a/b\na/x/b\na/x/y/b\na/bb", want: (r) => found(r).map((l) => l[0]).join() === "no,no,no,yes" },
     { in: "tmp/", second: "tmp\ntmp/", want: (r) => found(r).map((l) => l[0]).join() === "yes,no" }, // a slash at the end means a folder
+    { in: "\\!keep\n\\#note", second: "!keep\n#note\nsrc/!keep\nkeep", want: (r) => found(r).map((l) => l[0]).join() === "no,no,no,yes" }, // git check-ignore says the same
     { in: "*.log", second: "", error: /Write some files/ },
   ],
   "jsonpath-tester": [ // RFC 9535, the examples of its tables
@@ -385,6 +392,7 @@ export default {
     { with: { range: ">=2.0.0-beta.1", list: "2.0.0-beta.2\n2.1.0-beta.1" }, want: "2.0.0-beta.2" },
     { with: { range: "^2", list: "3.0.0\n2.0" }, want: (r) => r.big.value === "None" && found(r).some((l) => /not a whole/.test(l[2])) },
     { with: { range: "latest" }, error: /no version/ },
+    { with: { range: "^1.2.0 ||  >" }, error: /After > comes a version/ },
   ],
   // ── Between browser and server ──
   "url-parser": [

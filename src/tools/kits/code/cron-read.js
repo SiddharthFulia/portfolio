@@ -92,6 +92,11 @@ export function nextTimes(c, from, n = 10, most = 366 * 9) {
   }
   return out;
 }
+/** What the clocks of a place do to a time that was read off a calendar: when it really is, and "gone" or "twice". */
+export function onClock(t, zone, at, wallOf) {
+  const ms = at(zone, t.y, t.m, t.d, t.h * 60 + t.min), same = (x) => { const w = wallOf(zone, x); return w.h === t.h && w.min === t.min && w.d === t.d; };
+  return { ms, odd: !same(ms) ? "gone" : same(ms + 36e5) || same(ms + 18e5) ? "twice" : "" };
+}
 /** Seven days from today, 24 numbers each: how often it runs in that hour. */
 export function weekOf(c, from) {
   return Array.from({ length: 7 }, (_, k) => {
