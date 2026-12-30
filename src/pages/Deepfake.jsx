@@ -12,6 +12,7 @@ import { submitDeepfakeJob, getDeepfakeStatus, listDeepfakeJobs, fileToDataUrl }
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { AutoLoad, Bone, WorkerPulse, WorkerWait, useAutoLoad } from '../components/ui'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import { followText } from '../components/effects/follow-text'
@@ -187,17 +188,11 @@ function DeepfakeInner() {
         </header>
 
         {/* Tabs */}
-        <div className="flex items-center gap-2 mb-6 flex-wrap">
-          {[
-            { id: 'face-swap', label: 'Face Swap', icon: <SmileOutlined /> },
-            { id: 'voice-any', label: 'Voice (any)', icon: <AudioOutlined /> },
-          ].map(t => (
-            <button key={t.id} onClick={() => { setTab(t.id); setJob(null); setError(null) }}
-              className={`luxe-btn text-xs sm:text-sm inline-flex items-center gap-2 ${tab === t.id ? 'luxe-btn-primary' : 'luxe-btn-secondary'}`}>
-              {t.icon}{t.label}
-            </button>
-          ))}
-        </div>
+        <CategoryRail kind="tabs" label="Persona tools" className="mb-6" value={tab} onChange={(id) => { setTab(id); setJob(null); setError(null) }}
+          options={[
+            { key: 'face-swap', label: <span className="inline-flex items-center gap-2"><SmileOutlined aria-hidden />Face Swap</span> },
+            { key: 'voice-any', label: <span className="inline-flex items-center gap-2"><AudioOutlined aria-hidden />Voice (any)</span> },
+          ]} />
 
         {tab === 'face-swap' ? (
           <section className="grid sm:grid-cols-2 gap-4 mb-6">
