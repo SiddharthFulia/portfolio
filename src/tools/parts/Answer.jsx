@@ -1,13 +1,12 @@
 // What a text tool or a calculator gives back. Everything is optional:
 //   big    { value, label, note }          the one number people came for
-//   picture  any React element, directly under it
+//   picture  any React element, directly under it: a drawing, a list to look at
 //   text   the result as text, with copy and save
 //   stats  [[label, value], …]             small facts in one row
 //   rows   [[label, value, note?], …]      a list, each value can be copied
 //   table  { head: [...], rows: [[...]], file: "name.csv" }
 //   chart  see Charts.jsx      chips [[text, to copy?], …]
 //   colors ["#aabbcc", …]      node  any React element      note  a sentence
-//   top    any React element, shown before the text
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { CopyButton, SaveButton, copyText } from "./actions";
