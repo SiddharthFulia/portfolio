@@ -16,6 +16,7 @@ import { BUMPERS, FLIPPERS, H, MULTI, TILT_STEPS, W, newGame, nudge, step, towar
 import { DIAL, LANES, OTHER_AT, SCORE, STARS, SUN, lampsOf, paintRoom, paintTable } from './table.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+const finger = window.matchMedia('(pointer: coarse)')
 const near = (v, to, by) => (Math.abs(to - v) < 0.004 ? to : v + (to - v) * Math.min(1, by))
 
 export default function makeBoard(canvas, area, host) {
@@ -114,6 +115,7 @@ export default function makeBoard(canvas, area, host) {
       strike('wood', 0.7, { size: 1.6 })
       if (spare === 1) announce('One more and it tilts', 1, { size: 20, color: '#ffd0bd', life: 60 })
     },
+    loop() { announce(finger.matches ? 'Stuck? Swipe up' : 'Stuck? Push with N', 2, { size: 22, life: 130 }) },
     tilt(side) {
       push(side)
       look.news = null

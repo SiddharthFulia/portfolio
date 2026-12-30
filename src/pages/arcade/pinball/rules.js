@@ -51,6 +51,9 @@ export const FLIPPERS = [
   { x: W - 130, y: 610, len: FLIPPER_LEN, rest: Math.PI - 0.5, active: Math.PI + 0.7 },
 ]
 
+// A ball that only goes from one slingshot to the other can do so for ever.
+export const LOOP = 14
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 // Where a circle touches a line: direction out of it, how deep, and the spot.
@@ -72,6 +75,7 @@ export function newGame(cfg, any = Math.random) {
     nudges: [], tilted: 0,
     multi: 0, from: 0, next: cfg.multiballScore,
     hits: 0, banks: 0,
+    loop: 0, // slingshots in a row without anything else
   }
   putBall(s)
   return s
@@ -84,6 +88,8 @@ function putBall(s) {
 
 // How far it is to the next multiball, 0 to 1.
 export const towards = (s) => (s.multi >= MULTI ? 1 : clamp((s.score - s.from) / (s.next - s.from), 0, 1))
+
+const touchesRail = ({ x, y }) => WALLS.some((w) => touch(...w, x, y, BALL_R)) || SLINGS.some((w) => touch(...w, x, y, BALL_R))
 
 function collide(s, ball, tell) {
   const push = ([nx, ny, pen]) => { ball.x += nx * pen; ball.y += ny * pen; return ball.vx * nx + ball.vy * ny }
@@ -105,7 +111,9 @@ function collide(s, ball, tell) {
     ball.vx += kick * hit[0]; ball.vy += kick * hit[1]
     if (into <= 1.5) return
     s.score += 25
+    s.loop += 1
     tell('sling', i, hit[3], hit[4], into)
+    if (s.loop === LOOP) tell('loop')
   })
   BUMPERS.forEach(([bx, by, br, points], i) => {
     const dx = ball.x - bx, dy = ball.y - by, d = Math.hypot(dx, dy)
@@ -116,6 +124,7 @@ function collide(s, ball, tell) {
     ball.vy = ny * 9 + ball.vy * 0.2
     s.score += points
     s.hits += 1
+    s.loop = 0
     tell('bumper', i, bx + nx * br, by + ny * br)
   })
   s.targets.forEach((t, i) => {
@@ -136,6 +145,7 @@ function collide(s, ball, tell) {
     const power = s.cfg.flipperPower || 1
     ball.vx += -(hit[4] - y) * turn * 0.9 * power
     ball.vy += (hit[3] - x) * turn * 0.9 * power
+    s.loop = 0
     if (Math.abs(turn) > 0.05) tell('flip', i, hit[3], hit[4], Math.abs(turn))
     else if (along < -0.6) tell('rubber', i, hit[3], hit[4], -along)
   })
@@ -144,6 +154,7 @@ function collide(s, ball, tell) {
 // A push against the machine. Too many of them in four seconds and it tilts.
 export function nudge(s, tell) {
   if (s.over) return
+  s.loop = 0
   s.nudges = s.nudges.filter((t) => s.time - t < NUDGE_STEPS)
   s.nudges.push(s.time)
   const tilts = s.nudges.length >= (s.cfg.tiltThreshold || 3)
@@ -179,9 +190,14 @@ export function step(s, hands, tell) {
     ball.vy += GRAVITY
     ball.vx *= AIR; ball.vy *= AIR
     const speed = Math.hypot(ball.vx, ball.vy), subs = speed > 8 ? 3 : speed > 4 ? 2 : 1
+    // A flipper can throw it further in one of these than it is wide. It then
+    // looks for rails on the way, or it would be on the other side of them.
     for (let sub = 0; sub < subs; sub++) {
-      ball.x += ball.vx / subs; ball.y += ball.vy / subs
-      collide(s, ball, tell)
+      const parts = Math.max(1, Math.ceil(Math.hypot(ball.vx, ball.vy) / subs / BALL_R - 0.01))
+      for (let part = 1; part <= parts; part++) {
+        ball.x += ball.vx / subs / parts; ball.y += ball.vy / subs / parts
+        if (part === parts || touchesRail(ball)) collide(s, ball, tell)
+      }
     }
     if (ball.y <= H + 30) continue
     s.balls.splice(i, 1)
