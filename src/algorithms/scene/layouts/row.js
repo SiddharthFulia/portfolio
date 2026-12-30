@@ -34,12 +34,12 @@ export function follow(states) {
 }
 
 export const row = {
-  plan(states, W, { bars = false, index = true } = {}) {
+  plan(states, W, { bars = false, index = true } = {}, rows = states) {
     const all = states.map((s) => list(s.cells))
-    const ends = states.flatMap((s) => Object.values(s.at ?? {}).filter((i) => i !== null && i !== undefined))
+    const ends = rows.flatMap((s) => Object.values(s.at ?? {}).filter((i) => i !== null && i !== undefined))
     const before = ends.includes(-1) ? 1 : 0
-    const slots = before + Math.max(1, most(states, (s) => list(s.cells).length + (s.shift ?? 0)), ...ends.map((i) => i + 1))
-    const letters = longest(all.flat())
+    const slots = before + Math.max(1, most(rows, (s) => list(s.cells).length + (s.shift ?? 0)), ...ends.map((i) => i + 1))
+    const letters = most(rows, (s) => longest(list(s.cells)))
     const least = Math.max(28, letters * 8 + 10)
     const w = clamp((W - (slots - 1) * GAP) / slots, least, Math.max(least, 50))
     const h = bars ? 128 : clamp(w, 36, 48)

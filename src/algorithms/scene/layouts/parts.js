@@ -1,15 +1,16 @@
 // What the layouts share. A layout turns the state of a view into shapes with
 // plain numbers; Canvas.jsx draws them and moves them from step to step.
 //
-//   plan(states, W, look)  what stays the same over all steps: sizes, scales, h
-//   draw(state, plan)      the shapes of one step
+//   plan(states, W, look, rows)  what stays the same over all steps: sizes, scales, h.
+//                          `rows` are the states of all rows in the picture
+//   draw(state, plan)      the shapes of one step. names.js finds room for the names
 //
 // Shape: { k key, t type, v numbers that move, text, tone, … }
 //   cell  [x, y, w, h]          a box, x y is its corner
 //   node  [x, y, r]             a circle with its middle
 //   edge  [x1, y1, x2, y2, bend]
 //   band  [x, y, w, h]          a soft field behind things
-//   tag   [x, y]                a name with a tip that points up at x y
+//   tag   [x, y]                a name with a tip that points up at x y, in a mono font
 //   text  [x, y]
 //   pill  [x, y]                a number on a line, on a ground of its own
 import { word } from '../words.js'
@@ -27,16 +28,21 @@ export function tones(tone = {}) {
   return (id) => of.get(String(id))
 }
 
-/** Pointers that stand at the same place go below each other: [name, place, lane]. */
-export function lanes(at = {}) {
-  const used = new Map()
-  return Object.entries(at).filter(([, i]) => i !== null && i !== undefined).map(([name, i]) => {
-    const lane = used.get(String(i)) ?? 0
-    used.set(String(i), lane + 1)
-    return [name, i, lane]
-  })
+/** Pointers that stand at the same place go below each other: [name, place, lane]. With a
+    `scale` so do those that are too near for two names, seen that none may leave the picture. */
+export function lanes(at = {}, scale) {
+  const half = (name) => wide(name, 13) / 2, spot = (name, i) => clamp(scale.at(i), half(name) + 1, scale.w - half(name) - 1)
+  const out = []
+  for (const [name, i] of Object.entries(at)) {
+    if (i === null || i === undefined) continue
+    const meets = ([other, j]) => (scale ? half(name) + half(other) + 3 - Math.abs(spot(name, i) - spot(other, j)) > Math.min(half(name), half(other)) : String(i) === String(j))
+    let lane = 0
+    while (out.some((o) => o[2] === lane && meets(o))) lane++
+    out.push([name, i, lane])
+  }
+  return out
 }
-export const laneCount = (states) => most(states, (s) => most(lanes(s.at), ([, , l]) => l + 1))
+export const laneCount = (states, scale) => most(states, (s) => most(lanes(s.at, scale), ([, , l]) => l + 1))
 
 export const TAG = 23 // height of one line of pointer names
 

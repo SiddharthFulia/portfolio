@@ -4,13 +4,13 @@
 //
 //   <Stage player={usePlayer(frames)} views={approach.views} strip={…}>
 //     strip   shown under the sentence on small screens: the lines of code of the step
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ListOrdered, Pause, Play, RotateCcw } from 'lucide-react'
 import { Button, Slider } from '../../components/ui'
 import { still } from '../../components/redesign/motion'
 import { useMedia } from '../../components/swarm/lib/hooks'
 import Canvas, { useWidth } from '../scene/Canvas'
-import { LAYOUTS, NARROW } from '../scene/layouts'
+import { LAYOUTS, NARROW, rowsOf } from '../scene/layouts'
 import { word } from '../scene/words'
 import Rich from './Rich'
 
@@ -21,16 +21,16 @@ const SPEEDS = [1, 1.5, 2, 0.5]
 // three lines of text have to stay in sight with it. Letters get no smaller than this.
 const REST = 292, SMALLEST = 0.82
 const fitting = (parts, width) => {
-  const tall = parts.reduce((sum, p) => sum + LAYOUTS[p.view.type].plan(p.states, width, p.view).h + 46, 0)
+  const rows = rowsOf(parts), tall = parts.reduce((sum, p) => sum + LAYOUTS[p.view.type].plan(p.states, width, p.view, p.view.type === 'row' ? rows : undefined).h + 46, 0)
   return Math.max(SMALLEST, Math.min(1, (window.innerHeight - REST) / tall))
 }
 
-function View({ view, states, state, scale, ms }) {
+function View({ view, states, state, ...look }) {
   const [box, width] = useWidth()
   return (
     <div className="alg-view" data-narrow={NARROW.has(view.type) || undefined} style={state ? undefined : { visibility: 'hidden' }}>
       <p className="alg-label">{view.label}</p>
-      <div ref={box}><Canvas view={view} states={states} state={state ?? states[0]} width={width} scale={scale} ms={ms} /></div>
+      <div ref={box}><Canvas view={view} states={states} state={state ?? states[0]} width={width} {...look} /></div>
     </div>
   )
 }
@@ -48,6 +48,8 @@ export default function Stage({ player, views, strip, sticky = false }) {
   // On a phone the bar at the bottom has one row, and what is needed least stands below it.
   const small = useMedia('(max-width: 559px)')
   const parts = useMemo(() => Object.entries(views).map(([name, view]) => ({ name, view, states: frames.map((f) => f.views[name]).filter(Boolean) })).filter((p) => p.states.length), [views, frames])
+  const rows = useMemo(() => rowsOf(parts), [parts]), mates = useRef(new Set()).current
+  const kin = parts.filter((p) => p.view.type === 'row').length > 1 ? { rows, mates } : {}
   const tones = useMemo(() => usedTones(frames), [frames])
   const names = useMemo(() => [...new Set(frames.flatMap((f) => Object.keys(f.vars)))], [frames])
   // Room for the longest sentence, so that nothing below it jumps.
@@ -67,7 +69,7 @@ export default function Stage({ player, views, strip, sticky = false }) {
   return (
     <div className="alg-stage topic-stage" ref={player.place}>
       <div className="alg-ground topic-viz">
-        <div ref={space} className="alg-views">{parts.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} scale={scale} ms={ms} />)}</div>
+        <div ref={space} className="alg-views">{parts.map((p) => <View key={p.name} view={p.view} states={p.states} state={frame.views[p.name]} scale={scale} ms={ms} {...(p.view.type === 'row' && kin)} />)}</div>
         {!small && legend}
       </div>
       <div className="alg-below">

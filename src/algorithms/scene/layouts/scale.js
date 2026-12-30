@@ -6,12 +6,12 @@ import { word } from '../words.js'
 import { TAG, clamp, laneCount, lanes, most, tones } from './parts.js'
 
 const STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 100000, 1000000]
-function scale(from, to, x0, x1) {
+function scale(from, to, x0, x1, w) {
   const room = Math.max(1, to - from)
   const each = STEPS.find((s) => ((x1 - x0) / room) * s >= Math.max(24, String(to).length * 8 + 10)) ?? room
   const ticks = []
   for (let t = Math.ceil(from / each) * each; t <= to; t += each) ticks.push(t)
-  return { at: (v) => x0 + ((v - from) / room) * (x1 - x0), ticks, each: (x1 - x0) / room }
+  return { w, at: (v) => x0 + ((v - from) / room) * (x1 - x0), ticks, each: (x1 - x0) / room }
 }
 const axis = (p, y) => [
   { k: 'axis', t: 'edge', faint: true, v: [p.x0 - 8, y, p.x1 + 8, y, 0] },
@@ -20,7 +20,7 @@ const axis = (p, y) => [
     { k: `n${n}`, t: 'text', text: n, size: 11.5, v: [p.on.at(n), y + 18] },
   ]),
 ]
-const names = (s, p, y) => lanes(s.at).map(([name, i, lane]) => ({ k: `at-${name}`, t: 'tag', text: name, lane, v: [p.on.at(i), y + lane * TAG] }))
+const names = (s, p, y) => lanes(s.at, p.on).map(([name, i, lane]) => ({ k: `at-${name}`, t: 'tag', text: name, lane, v: [p.on.at(i), y + lane * TAG] }))
 
 const BAR = 26, STEP = 32
 const lineOf = (s, i) => s.row?.[i] ?? i
@@ -30,9 +30,10 @@ export const intervals = {
     const from = Math.min(...all, Infinity), to = Math.max(...all, -Infinity)
     const x0 = 14, x1 = W - 14
     const rows = Math.max(1, most(states, (s) => most(s.bars.map((_, i) => lineOf(s, i) + 1), (x) => x)))
-    const tags = laneCount(states)
+    const on = scale(Number.isFinite(from) ? from : 0, Number.isFinite(to) ? to : 1, x0, x1, W)
+    const tags = laneCount(states, on)
     const foot = rows * STEP + 8
-    return { w: W, x0, x1, foot, on: scale(Number.isFinite(from) ? from : 0, Number.isFinite(to) ? to : 1, x0, x1), h: foot + 24 + tags * TAG + (tags ? 6 : 0) }
+    return { w: W, x0, x1, foot, on, h: foot + 24 + tags * TAG + (tags ? 6 : 0) }
   },
   draw(s, p) {
     const tone = tones(s.tone), out = axis(p, p.foot)
@@ -51,8 +52,8 @@ export const intervals = {
 export const line = {
   plan(states, W) {
     const from = Math.min(...states.map((s) => s.from)), to = Math.max(...states.map((s) => s.to))
-    const x0 = 16, x1 = W - 16, tops = states.some((s) => s.span) ? 26 : 14
-    return { w: W, x0, x1, y: tops, on: scale(from, to, x0, x1), h: tops + 26 + laneCount(states) * TAG }
+    const x0 = 16, x1 = W - 16, tops = states.some((s) => s.span) ? 26 : 14, on = scale(from, to, x0, x1, W)
+    return { w: W, x0, x1, y: tops, on, h: tops + 26 + laneCount(states, on) * TAG }
   },
   draw(s, p) {
     const tone = tones(s.tone), out = []

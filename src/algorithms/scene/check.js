@@ -1,6 +1,8 @@
 // What can be wrong with a step. For scripts/test-algorithms.mjs only.
 import { LAYOUTS } from './layouts/index.js'
+import { BAND_SIZE, TAG_SIZE } from './layouts/names.js'
 import { kidsOf } from './layouts/nodes.js'
+import { wide } from './layouts/parts.js'
 
 export const TONES = ['now', 'pair', 'good', 'bad', 'kept', 'gone']
 const COMMON = ['tone', 'at']
@@ -30,6 +32,8 @@ export function checkState(type, s) {
   for (const k of Object.keys(s)) if (!COMMON.includes(k) && !KEYS[type].includes(k)) bad(`"${k}" means nothing to a ${type}`)
   const n = count[type]?.(s)
   if (count[type] && n === undefined) return [...out, `a ${type} needs ${KEYS[type][0]}`]
+  const main = s[KEYS[type][0]]
+  if (!Array.isArray(main) && !['line', 'map'].includes(type) && !(type === 'row' && typeof main === 'string')) return [...out, `${KEYS[type][0]} is no list`]
   for (const [tone, ids] of Object.entries(s.tone ?? {})) {
     if (!TONES.includes(tone)) bad(`unknown tone "${tone}"`)
     if (!Array.isArray(ids)) { bad(`tone ${tone} needs a list`); continue }
@@ -70,11 +74,19 @@ export function checkState(type, s) {
   return out
 }
 
+// The names of a step with the room they take: [text, left, right, line]
+const nameOf = ({ t, text, v }) => {
+  if (t === 'band') return [text, v[0] + v[4], v[0] + v[4] + wide(text, BAND_SIZE), v[1] + v[5]]
+  const half = wide(text, TAG_SIZE) / 2
+  return [text, v[0] + v[2] - half, v[0] + v[2] + half, v[1]]
+}
+
 /** Draws every step at a width: nothing may be NaN, outside its place or on top of another.
-    With `random` input, numbers on crossing edges may meet now and then. */
-export function checkDrawing(view, states, W, random = false) {
+    `rows`: the states of all rows in the picture. With `random` input, numbers on crossing
+    edges may meet now and then. */
+export function checkDrawing(view, states, W, { rows, random = false } = {}) {
   const layout = LAYOUTS[view.type], out = new Set()
-  const plan = layout.plan(states, W, view)
+  const plan = layout.plan(states, W, view, rows)
   if (!(plan.w >= W && plan.h > 0 && plan.h < 720)) out.add(`it is ${Math.round(plan.w)} by ${Math.round(plan.h)} large, at a width of ${W}`)
   if (plan.w > 2.6 * W && W < 400) out.add(`it is ${(plan.w / W).toFixed(1)} times as wide as a phone`)
   for (const s of states) {
@@ -87,6 +99,13 @@ export function checkDrawing(view, states, W, random = false) {
       const box = q.t === 'cell' || q.t === 'pair' || q.t === 'band' ? [x, y, x + w, y + h] : q.t === 'node' ? [x - w, y - w, x + w, y + w] : [x, y, x, y]
       if (box[0] < -8 || box[1] < -4 || box[2] > plan.w + 8 || box[3] > plan.h + 4) out.add(`${q.t} ${q.k} is outside its picture (${box.map(Math.round)}) of ${Math.round(plan.w)} by ${Math.round(plan.h)}`)
     }
+    const names = shapes.filter((q) => q.t === 'tag' || (q.t === 'band' && q.text)).map(nameOf)
+    names.forEach(([text, left, right, line], i) => {
+      if (left < -1 || right > plan.w + 1) out.add(`the name ${text} does not fit into the picture`)
+      const other = names.slice(i + 1).find((b) => Math.abs(b[3] - line) < 13 && Math.min(right, b[2]) - Math.max(left, b[1]) > 0)
+      if (other) out.add(`the names ${text} and ${other[0]} lie on each other`)
+    })
+    for (const q of shapes) if (q.t === 'tag' && !q.lane && Math.abs(q.v[3]) > 14) out.add(`the name ${q.text} stands too far from its place, there are too many names side by side`)
     const nodes = shapes.filter((q) => q.t === 'node' && q.v[2] > 8)
     nodes.forEach((a, i) => nodes.slice(i + 1).forEach((b) => { if (Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < a.v[2] + b.v[2] - 1) out.add(`nodes ${a.k} and ${b.k} touch`) }))
     const pills = random ? [] : shapes.filter((q) => q.t === 'pill')

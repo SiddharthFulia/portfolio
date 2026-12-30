@@ -6,6 +6,7 @@
 // straight into the DOM, so a step does not render sixty times.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LAYOUTS } from './layouts/index.js'
+import { BAND_SIZE, TAG_SIZE } from './layouts/names.js'
 import { wide } from './layouts/parts.js'
 
 const ease = (t) => 1 - (1 - t) ** 3
@@ -39,12 +40,20 @@ const put = {
   },
   node(el, [x, y, r]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`); el.firstChild.setAttribute('r', num(r)) },
   edge(el, v) { el.firstChild.setAttribute('d', edgePath(v)); if (el.children[1]) el.children[1].setAttribute('d', el.dataset.stop ? `M${num(v[2])} ${num(v[3] - 7)}V${num(v[3] + 7)}` : headPath(v)) },
-  band(el, [x, y, w, h]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`); el.firstChild.setAttribute('width', num(Math.max(0, w))); el.firstChild.setAttribute('height', num(Math.max(0, h))) },
+  band(el, [x, y, w, h, tx, ty]) {
+    el.setAttribute('transform', `translate(${num(x)} ${num(y)})`)
+    el.firstChild.setAttribute('width', num(Math.max(0, w))); el.firstChild.setAttribute('height', num(Math.max(0, h)))
+    el.children[1]?.setAttribute('x', num(tx)); el.children[1]?.setAttribute('y', num(ty))
+  },
   tube(el, [x, y, w, h]) { el.firstChild.setAttribute('d', el.dataset.open ? `M${x} ${y}H${num(x + w)}M${x} ${num(y + h)}H${num(x + w)}` : `M${num(x + w)} ${y}H${x + 12}Q${x} ${y} ${x} ${y + 12}V${num(y + h - 12)}Q${x} ${num(y + h)} ${x + 12} ${num(y + h)}H${num(x + w)}`) },
   poly(el, v) { el.firstChild.setAttribute('points', v.map(num).join(' ')) },
-  tag(el, [x, y]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`) },
+  text(el, [x, y]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`) },
+  tag(el, [x, y, beside, foot]) {
+    put.text(el, [x, y]); el.lastChild.setAttribute('x', num(beside))
+    if (el.children[1]) el.firstChild.setAttribute('d', `M${num(foot - 5)} ${el.dataset.down ? -6 : 6}L0 0L${num(foot + 5)} ${el.dataset.down ? -6 : 6}Z`)
+  },
 }
-put.text = put.pill = put.tag
+put.pill = put.text
 
 const LETTER = (size) => ({ fontSize: size, dy: '0.355em' })
 const Body = ({ s }) => {
@@ -65,13 +74,13 @@ const Body = ({ s }) => {
     )
     case 'node': return <><circle className="alg-fill" /><text className="alg-ink" textAnchor="middle" {...LETTER(s.size ?? 14)}>{s.text}</text></>
     case 'edge': return <><path className="alg-line" />{(s.arrow || s.stop) && <path className={s.stop ? 'alg-line' : 'alg-arrow'} />}</>
-    case 'band': return <><rect rx="12" className="alg-band" />{s.text && <text x="9" y="14" fontSize="12.5" className="alg-name">{s.text}</text>}</>
+    case 'band': return <><rect rx="12" className="alg-band" />{s.text && <text fontSize={BAND_SIZE} className="alg-name">{s.text}</text>}</>
     case 'tube': return <path className="alg-tube" />
     case 'poly': return <polygon className="alg-band" />
     case 'tag': return (
       <>
-        {!s.lane && <path d={s.down ? 'M-5 -6L0 0L5 -6Z' : 'M-5 6L0 0L5 6Z'} className="alg-tip" />}
-        <text y={s.down ? -10 : 19} textAnchor="middle" fontSize="13" className="alg-name">{s.text}</text>
+        {!s.lane && <path className="alg-tip" />}
+        <text y={s.down ? -10 : 19} textAnchor="middle" fontSize={TAG_SIZE} className="alg-name">{s.text}</text>
       </>
     )
     case 'pill': {
@@ -84,7 +93,7 @@ const Body = ({ s }) => {
 const LOOK = ['t', 'text', 'value', 'tone', 'hue', 'ground', 'size', 'split', 'lane', 'queen', 'strong']
 const Shape = memo(function Shape({ s, gone, hold }) {
   return (
-    <g ref={(el) => hold(s.k, gone, el)} className={gone ? 'alg-gone' : 'alg-new'} data-tone={s.tone} data-hue={s.hue} data-ground={s.ground} data-faint={s.faint || undefined} data-dash={s.dash || undefined} data-open={s.open || undefined} data-stop={s.stop || undefined}>
+    <g ref={(el) => hold(s.k, gone, el)} className={gone ? 'alg-gone' : 'alg-new'} data-tone={s.tone} data-hue={s.hue} data-ground={s.ground} data-faint={s.faint || undefined} data-dash={s.dash || undefined} data-open={s.open || undefined} data-stop={s.stop || undefined} data-down={s.down || undefined}>
       <Body s={s} />
     </g>
   )
@@ -102,10 +111,11 @@ export function useWidth() {
   return [box, w]
 }
 
-/** `scale` below 1 draws it smaller, with more in a row. */
-export default function Canvas({ view, states, state, width, scale = 1, ms = 380 }) {
+/** `scale` below 1 draws it smaller, with more in a row. `rows` are the states of all rows in
+    the picture, `mates` a Set they share when there are several: they are pushed sideways as one. */
+export default function Canvas({ view, states, rows, mates, state, width, scale = 1, ms = 380 }) {
   const layout = LAYOUTS[view.type]
-  const plan = useMemo(() => (width ? layout.plan(states, width / scale, view) : null), [layout, states, width, scale, view])
+  const plan = useMemo(() => (width ? layout.plan(states, width / scale, view, rows) : null), [layout, states, rows, width, scale, view])
   const shapes = useMemo(() => (plan ? layout.draw(state, plan) : []), [layout, state, plan])
 
   // What the step before had and this one has not stays for a moment, and fades.
@@ -153,13 +163,27 @@ export default function Canvas({ view, states, state, width, scale = 1, ms = 380
 
   // A drawing that is wider than the page follows what the step is about.
   const over = plan && plan.w * scale > width + 1
+  const me = useRef({ box: null, at: [] }).current
+  useEffect(() => {
+    if (!over || !mates) return undefined
+    const box = scroller.current
+    const along = () => {
+      if (Math.abs(box.scrollLeft - me.put) < 1.5) return // only the echo of a mate
+      me.put = undefined
+      for (const m of mates) if (m !== me) { m.box.scrollLeft = box.scrollLeft; m.put = m.box.scrollLeft }
+    }
+    me.box = box
+    mates.add(me); box.addEventListener('scroll', along, { passive: true })
+    return () => { mates.delete(me); box.removeEventListener('scroll', along) }
+  }, [mates, over, me])
   useEffect(() => {
     if (!over) return
-    const at = shapes.filter((s) => (s.tone === 'now' || s.t === 'tag') && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
+    me.at = shapes.filter((s) => (s.tone === 'now' || s.t === 'tag') && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
+    const all = mates ? [...mates] : [me], at = all.flatMap((m) => m.at)
     if (!at.length) return
-    const box = scroller.current, left = Math.min(...at) * scale, right = (Math.max(...at) + 50) * scale
+    const box = mates ? all[0].box : scroller.current, left = Math.min(...at) * scale, right = (Math.max(...at) + 50) * scale
     if (left < box.scrollLeft + 16 || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, (left + right) / 2 - box.clientWidth / 2), behavior: ms < 60 ? 'auto' : 'smooth' })
-  }, [shapes, over, scale, ms])
+  }, [shapes, over, scale, ms, mates, me])
 
   if (!plan) return null
   return (
