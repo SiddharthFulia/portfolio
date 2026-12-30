@@ -29,7 +29,7 @@ export default function NotFound() {
 
   // Every game, demo, topic and module too, once their lists are here.
   const [more, setMore] = useState([])
-  useEffect(() => { import('../data/collections').then((m) => setMore(m.COLLECTION_ITEMS), () => {}) }, [])
+  useEffect(() => { import('../data/collections').then((m) => m.withWords()).then(setMore, () => {}) }, [])
   const results = useMemo(() => (q.trim() ? search(q, [...ROUTES, ...more]).slice(0, 60) : ROUTES), [q, more])
 
   const surprise = (e) => {

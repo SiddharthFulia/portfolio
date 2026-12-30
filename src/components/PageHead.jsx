@@ -22,11 +22,11 @@ export default function PageHead() {
     put({ title, about });
     if (!inside) return undefined;
     let here = true;
-    import("../data/collections").then(({ COLLECTION_ITEMS }) => {
-      const item = COLLECTION_ITEMS.find((i) => i.path === inside);
+    import("../data/collections").then((m) => (drawer === "tools" ? m.withWords() : m.COLLECTION_ITEMS)).then((all) => {
+      const item = all.find((i) => i.path === inside);
       if (here && item) put(itemHead(item, { name }));
     }, () => {});
     return () => { here = false; };
-  }, [pathname, title, about, inside, name]);
+  }, [pathname, title, about, drawer, inside, name]);
   return null;
 }

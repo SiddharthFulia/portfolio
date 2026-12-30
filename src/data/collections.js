@@ -8,7 +8,7 @@ import { LAB_CATEGORIES, LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
 import { OSINT_CATEGORIES, OSINT_TOOLS } from "./osintTools.js";
 import { TOOL_CATEGORIES } from "../tools/categories.js";
-import { OWN_TOOLS } from "../tools/registry.js";
+import { TOOL_NAMES } from "../tools/names.js";
 import { ROUTES } from "./routes.js";
 import { hueFor } from "./workbench.js";
 
@@ -22,8 +22,8 @@ const SCIENCE_LABELS = { imagery: "Pictures", weather: "Weather", objects: "Pass
 
 /** Drawer id → labelled groups of entries. */
 export const COLLECTIONS = {
-  tools: TOOL_CATEGORIES.map((c) => group(c.label, OWN_TOOLS.filter((t) => t.cat === c.id).map((t) => ({
-    path: t.path, title: t.name, blurb: t.about, kind: "Tool", icon: t.slug, hue: c.hue, keywords: `tool ${c.label} ${t.words ?? ""}`,
+  tools: TOOL_CATEGORIES.map((c) => group(c.label, TOOL_NAMES.filter(([, , cat]) => cat === c.id).map(([slug, title]) => ({
+    path: `/tools/${slug}`, title, blurb: `One of the tools for ${c.label.toLowerCase()}`, kind: "Tool", icon: slug, hue: c.hue, keywords: `tool ${c.label}`,
   })))).filter((g) => g.items.length),
   codex: GAME_CATEGORIES.map((c) => group(c, PLAYABLE_GAMES.filter((g) => g.category === c).map((g) => ({
     path: `/codex/${g.slug}`, title: g.title, blurb: g.desc, kind: "Game", media: `codex-${g.slug}`, keywords: `game ${c}`,
@@ -64,3 +64,14 @@ export const COLLECTION_ITEMS = [
 ];
 
 export const countOf = (id) => COLLECTIONS[id].reduce((n, g) => n + g.items.filter((i) => i.kind !== "Page").length, 0);
+
+let words = null;
+/** The sentence and the search words of each tool, written into the entries above. For whoever opens a search. */
+export const withWords = () => (words ??= import("../tools/registry.js").then(({ toolAt }) => {
+  for (const item of COLLECTIONS.tools.flatMap((g) => g.items)) {
+    const tool = toolAt(item.icon);
+    item.blurb = tool.about;
+    item.keywords += ` ${tool.words ?? ""}`;
+  }
+  return COLLECTION_ITEMS;
+}).catch((err) => { words = null; throw err; }));

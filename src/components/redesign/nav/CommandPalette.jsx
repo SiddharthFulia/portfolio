@@ -47,7 +47,7 @@ export default function CommandPalette() {
   useEffect(() => { if (open) { setQ(""); setActive(0); setTimeout(() => inputRef.current?.focus(), 10); } }, [open]);
 
   useEffect(() => {
-    if (open) import("../../../data/collections").then((m) => setMore(m.COLLECTION_ITEMS), () => {});
+    if (open) import("../../../data/collections").then((m) => m.withWords()).then(setMore, () => {});
   }, [open]);
 
   const results = useMemo(() => {

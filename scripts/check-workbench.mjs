@@ -20,7 +20,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { AI_STUDIOS, LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
 import { CHESS_MODES, CHESS_PARTS } from '../src/data/chessModes.js'
-import { COLLECTIONS, COLLECTION_ITEMS, EXTRAS, countOf } from '../src/data/collections.js'
+import { COLLECTIONS, COLLECTION_ITEMS, EXTRAS, countOf, withWords } from '../src/data/collections.js'
 import { COUNTS } from '../src/data/counts.js'
 import { HOME_HEAD, headFor } from '../src/data/heads.js'
 import { LAB_DEMOS } from '../src/data/labDemos.js'
@@ -148,6 +148,7 @@ for (const t of OSINT_TOOLS) if (!OSINT_CATEGORIES.some((c) => c.slug === t.cat)
 for (const d of DRAWERS) if (countOf(d.id) !== COUNTS[d.id]) fail(`${d.id}: ${COUNTS[d.id]} exist, the drawer shows ${countOf(d.id)}. A category without a group?`)
 
 // ── The search finds each thing by its own name ──────────────────────
+await withWords()
 const everything = [...ROUTES, ...VAULT_PAGES, ...COLLECTION_ITEMS]
 for (const r of everything) if (search(r.title, everything)[0]?.title !== r.title) fail(`searching “${r.title}” does not find it first`)
 same('the search', everything.map((r) => r.path), listed.keys())

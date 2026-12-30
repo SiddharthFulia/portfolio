@@ -2,7 +2,7 @@
 // drawer, stepping back with Escape, and walking between tools with the arrows.
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { COLLECTION_ITEMS } from "../../../../data/collections";
+import { COLLECTION_ITEMS, withWords } from "../../../../data/collections";
 import { ROUTES, VAULT_PAGES, search } from "../../../../data/routes";
 import { DRAWERS, LIGHTS_OUT } from "../../../../data/workbench";
 import { canDarken, lightsOut } from "../../../effects/flashlight/lights";
@@ -15,7 +15,10 @@ export function useBench({ onClose, field }) {
   const [query, setQuery] = useState("");
   const [pulled, setPulled] = useState(null);
   const darkens = canDarken(useLocation());
-  const results = useMemo(() => (query.trim() ? search(query, darkens ? [...EVERYTHING, LIGHTS_OUT] : EVERYTHING).slice(0, MOST) : null), [query, darkens]);
+  const [whole, setWhole] = useState(false);
+  useEffect(() => { withWords().then(() => setWhole(true), () => {}); }, []);
+  // `whole`: the words of the tools have arrived, so the same question can find more
+  const results = useMemo(() => (query.trim() ? search(query, darkens ? [...EVERYTHING, LIGHTS_OUT] : EVERYTHING).slice(0, MOST) : null), [query, darkens, whole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (entry) => { onClose(); if (entry === LIGHTS_OUT) lightsOut(); else navigate(entry.path); };
   const back = () => { setQuery(""); setPulled(null); };
