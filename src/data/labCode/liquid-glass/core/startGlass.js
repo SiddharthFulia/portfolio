@@ -56,7 +56,8 @@ export function startGlass(lens, { zoom = 1.4, rim = 45 } = {}) {
     }
     picture.setAttribute('href', drawMap(width, height, rim))
     shift.setAttribute('scale', `${Math.max(width, height) * (1 - 1 / zoom)}`)
-    lens.style.backdropFilter = `url(#${id}) saturate(1.2)`
+    // The filter takes whole pixels, which leaves steps. Half a pixel of blur hides them.
+    lens.style.backdropFilter = `url(#${id}) blur(0.5px) saturate(1.2)`
   }
 
   // Where it was left, if it only starts again with other settings.
