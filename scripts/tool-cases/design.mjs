@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { delta2000, readColor, contrast, difference, seenBy, toOklch, apca } from '../../src/tools/kits/design/color.js'
 import { linearOf, spring, bezierAt } from '../../src/tools/kits/design/easing.js'
 import { boundsOf, parsePath, smooth, split, toCurves, writePath } from '../../src/tools/kits/design/path.js'
+import { PHONES } from '../../src/tools/kits/design/measures.js'
 import { fluidCss } from '../../src/tools/kits/design/typesizes.js'
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -570,7 +571,7 @@ export default {
   ],
   'phone-safe-areas': [
     // the published insets: iPhone 15 upright 59 and 34, lying 59 at the sides and 21 below
-    { do: async (page) => { const r = await rows(page); assert.deepEqual([r.Screen, r.Top, r.Bottom, r['Free part']], ['393 × 852 pt', '59 pt', '34 pt', '393 × 759 pt']); await page.getByLabel('Lying').click(); const l = await rows(page); assert.deepEqual([l.Screen, l.Top, l.Bottom, l.Sides], ['852 × 393 pt', '0 pt', '21 pt', '59 pt']); assert.equal((await code(page, 'All as CSV')).split('\n').length, 13); assert.match(await code(page, 'HTML'), /viewport-fit=cover/) } },
+    { do: async (page) => { const r = await rows(page); assert.deepEqual([r.Screen, r.Top, r.Bottom, r['Free part']], ['393 × 852 pt', '59 pt', '34 pt', '393 × 759 pt']); await page.getByLabel('Lying').click(); const l = await rows(page); assert.deepEqual([l.Screen, l.Top, l.Bottom, l.Sides], ['852 × 393 pt', '0 pt', '21 pt', '59 pt']); assert.equal((await code(page, 'All as CSV')).split('\n').length, PHONES.length + 1, 'every phone and a head'); assert.match(await code(page, 'HTML'), /viewport-fit=cover/) } },
     { with: { at: '99' }, do: async (page) => assert.doesNotMatch(await page.locator('.tl-page').innerText(), /NaN|undefined/) },
   ],
   'design-tokens': [
