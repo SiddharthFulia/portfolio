@@ -61,6 +61,12 @@ function crossed(pose, wide) {
 /** frame: { hands, face, pose } */
 export function hamGesture({ hands, face, pose }, wide) {
   const near = (p, q) => gap(p, q, wide) / face.width
+  const [a, b] = hands.map(middle), apart = b && face ? near(a, b) : 0, y = b && (a.y + b.y) / 2
+  // Two hands that touch belong together, whatever each of them does with its thumb.
+  if (b && face && apart <= 0.9 && !hands.some(pointing)) {
+    if (near({ x: (a.x + b.x) / 2, y }, face.mouth) < 1) return 'thinking'
+    if ((y - face.center.y) / face.width > 0.9) return 'hug'
+  }
   for (const h of hands) {
     if (h.pinching && !folded(h)) {
       if (face && near(middle(h), face.center) < 1.3) return 'glasses'
@@ -74,13 +80,10 @@ export function hamGesture({ hands, face, pose }, wide) {
     }
     if (pointing(h)) return face && near(h.points[8], face.mouth) < 0.6 ? 'finger_mouth' : 'nerd'
   }
-  if (hands.length >= 2 && face) {
-    const [a, b] = hands.map(middle), apart = near(a, b), y = (a.y + b.y) / 2
-    if (apart > 0.9 && [a, b].every((p) => near(p, face.center) < 1.4 && Math.abs(p.y - face.center.y) / face.width < 0.8)) return 'shy'
-    if (apart <= 0.9 && near({ x: (a.x + b.x) / 2, y }, face.mouth) < 1) return 'thinking'
-    if (apart <= 0.9 && (y - face.center.y) / face.width > 0.9) return 'hug'
-  }
+  if (apart > 0.9 && [a, b].every((p) => near(p, face.center) < 1.4 && Math.abs(p.y - face.center.y) / face.width < 0.8)) return 'shy'
   if (pose && crossed(pose, wide)) return 'cross_arms'
+  // Two open hands held up bend the elbows as well.
+  if (b && hands.every((h) => h.gesture === 'open')) return 'two_hands'
   if (pose && bent(pose, wide)) return 'bicep'
   if (hands.length >= 2) return 'two_hands'
   if (face && face.pitch > NODDED) return 'sad'
@@ -96,6 +99,8 @@ export function steady(ms = 160, rest = 500, calm = 'default') {
     if (gesture !== now && t - list[0].t >= long) {
       const late = list.filter((x) => t - x.t <= long)
       if (late.filter((x) => x.gesture === gesture).length >= late.length * 0.75) now = gesture
+      // Nothing holds, but what was there is gone.
+      else if (t - list[0].t >= rest && !list.some((x) => x.gesture === now)) now = calm
     }
     return now
   }

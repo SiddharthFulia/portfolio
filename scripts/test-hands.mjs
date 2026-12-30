@@ -207,8 +207,8 @@ function follow(film, opts = {}) {
     default: [{ hands: [] }, { hands: [], pose: body() }], side_eye: [{ hands: [], face: { ...face, yaw: 25 } }], sad: [{ hands: [], face: { ...face, pitch: 22 } }],
     thumbs_up: [{ hands: [up] }], thumbs_down: [{ hands: [down] }], nerd: [{ hands: [ready({ ...away, fingers: POINT })] }], finger_mouth: [{ hands: [tipAt(0.51, 0.52, { fingers: POINT })] }],
     fist_by_head: [{ hands: [ready({ x: 0.64, y: 0.42, fingers: FIST })] }], glasses: [{ hands: [pinched({ x: 0.58, y: 0.42 })] }],
-    shy: [{ hands: [ready({ x: 0.4, y: 0.46, side: 'left' }), ready({ x: 0.6, y: 0.46 })] }], thinking: [{ hands: [ready({ x: 0.46, y: 0.62, side: 'left' }), ready({ x: 0.54, y: 0.62 })] }],
-    hug: [{ hands: [ready({ x: 0.46, y: 0.85, side: 'left' }), ready({ x: 0.54, y: 0.85 })] }], two_hands: [{ hands: [ready({ x: 0.12, y: 0.6, side: 'left' }), ready({ x: 0.88, y: 0.6 })] }],
+    shy: [{ hands: [ready({ x: 0.4, y: 0.46, side: 'left' }), ready({ x: 0.6, y: 0.46 })] }], thinking: [{ hands: [ready({ x: 0.46, y: 0.62, side: 'left' }), ready({ x: 0.54, y: 0.62 })] }, { hands: [ready({ x: 0.46, y: 0.62, side: 'left', fingers: THUMB }), ready({ x: 0.54, y: 0.62, fingers: THUMB })] }],
+    hug: [{ hands: [ready({ x: 0.46, y: 0.85, side: 'left' }), ready({ x: 0.54, y: 0.85 })] }], two_hands: [{ hands: [ready({ x: 0.12, y: 0.6, side: 'left' }), ready({ x: 0.88, y: 0.6 })], pose: null }, { hands: [ready({ x: 0.12, y: 0.4, side: 'left' }), ready({ x: 0.88, y: 0.4 })], pose: body({ 13: [0.8, 0.75], 15: [0.85, 0.5], 14: [0.2, 0.75], 16: [0.15, 0.5] }) }],
     cross_arms: [{ hands: [], pose: body({ 15: [0.47, 0.9], 16: [0.53, 0.9] }) }], bicep: [{ hands: [], pose: body({ 13: [0.75, 0.75], 15: [0.72, 0.5] }) }],
   })
   ok('fifteen hamsters, each for its gesture', !wrong.length, wrong.map(([a, b]) => `${a} read as ${b}`).join(', '))
@@ -216,6 +216,10 @@ function follow(film, opts = {}) {
   const settle = steady(160, 500), seen = []
   for (let t = 0; t < 2000; t += 33) seen.push(settle(t < 400 ? 'default' : t < 1000 ? (Math.floor(t / 33) % 6 ? 'fist' : 'nerd') : 'default', t))
   ok('a gesture has to last before the picture changes, one wrong reading changes nothing', !seen.includes('nerd') && seen.includes('fist') && seen.at(-1) === 'default')
+  const restless = steady(160, 500), mixed = ['shy', 'nerd', 'default', 'two_hands']
+  let last
+  for (let t = 0; t < 2000; t += 33) last = restless(t < 500 ? 'fist' : mixed[Math.floor(t / 33) % 4], t)
+  ok('a gesture that is gone does not stay when nothing clear follows', last === 'default')
   const remember = lastFace(1200)
   remember(face, 0)
   ok('a face behind a hand is remembered for a moment, not longer', remember(null, 1000).face === face && remember(null, 1300).face === null)
