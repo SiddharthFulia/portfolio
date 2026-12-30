@@ -39,7 +39,7 @@ export default {
   examples: [
     { in: { n: 8, friends: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [2, 6], [4, 5], [6, 5]], sender: 0, receiver: 5 }, out: 3, why: '0 hands it to 2, 2 to 6, and 6 to 5. The ways over 3 and 4 also arrive, but they are longer.' },
     { in: { n: 4, friends: [[1, 0], [2, 1], [3, 2]], sender: 0, receiver: 3 }, out: 3, why: 'There is only one way, over 1 and 2. Friendship goes in both directions, so the order in a pair means nothing.' },
-    { in: { n: 5, friends: [[0, 1], [1, 2], [3, 4]], sender: 0, receiver: 4 }, out: -1, why: 'The note gets to 1 and 2 at most. Neither of them knows 3 or 4.' },
+    { in: { n: 5, friends: [[2, 0], [1, 2], [4, 3]], sender: 0, receiver: 4 }, out: -1, why: 'The note gets to 1 and 2 at most. Neither of them knows 3 or 4.' },
   ],
   limits: [
     { is: '1 to 50,000 people', so: 'The number of different ways through such a crowd has thousands of digits. They cannot be tried one after the other.' },
