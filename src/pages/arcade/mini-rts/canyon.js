@@ -1,6 +1,5 @@
 // The canyon: sand between red walls, palms, boulders, gold and dead trees. Seen from
-// above at a slant, the sun on the left. `field` is { w, h, cols, rows, kind(c, r) } as it
-// lies on the screen: on an upright phone it is turned.
+// above at a slant, the sun on the left. `field` is { w, h, cols, rows, kind(c, r) }.
 //
 //   paintGround(g, view, field)      the floor and the walls around it
 //   paintRow(g, field, r)            what stands on row r: palms and boulders
