@@ -1259,5 +1259,13 @@
       "light": "/media/machine.light.webp"
     },
     "video": "/media/machine.webm"
+  },
+  "lodge": {
+    "title": "The Lodge",
+    "poster": {
+      "dark": "/media/lodge.dark.webp",
+      "light": "/media/lodge.light.webp"
+    },
+    "video": "/media/lodge.webm"
   }
 }
