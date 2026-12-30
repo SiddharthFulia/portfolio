@@ -6,8 +6,8 @@
 //   * A marble that has reached the point across stays in it.
 //   * Who has all ten marbles there first has won.
 //
-// The computer looks at every move of every marble and scores how much nearer it
-// brings the marble; from Medium on it also looks at the best answer.
+// The computer counts how far each side still has to go. On Easy it plays one of the
+// three moves that bring a marble furthest, from Medium on it thinks ahead.
 
 export const EMPTY = 0
 export const HUMAN = 1
@@ -64,26 +64,20 @@ function generateBoard() {
   const nodesById = nodes.map((n, i) => ({ ...n, i }))
   const keyToId = new Map(nodesById.map((n) => [n.key, n.i]))
 
-  // Adjacency — six unit directions in cube coords.
+  // The neighbour in each of the six directions, -1 at the edge.
   const DIRS = [
     [+1, -1, 0], [+1, 0, -1], [0, +1, -1],
     [-1, +1, 0], [-1, 0, +1], [0, -1, +1],
   ]
-  const adj = nodesById.map(() => [])
-  for (const n of nodesById) {
-    for (const [dx, dy, dz] of DIRS) {
-      const k = `${n.x + dx},${n.y + dy},${n.z + dz}`
-      const id = keyToId.get(k)
-      if (id !== undefined) adj[n.i].push(id)
-    }
-  }
+  const next = nodesById.map((n) => DIRS.map(([dx, dy, dz]) => keyToId.get(`${n.x + dx},${n.y + dy},${n.z + dz}`) ?? -1))
+  const adj = next.map((list) => list.filter((i) => i >= 0))
 
   // Triangle sets — identify the top and bottom triangle nodes for the
   // 2-player start/goal.
   const topTriangle = nodesById.filter((n) => n.z <= -5).map((n) => n.i)
   const bottomTriangle = nodesById.filter((n) => n.z >= 5).map((n) => n.i)
 
-  return { nodes: nodesById, adj, topTriangle, bottomTriangle, keyToId, DIRS }
+  return { nodes: nodesById, next, adj, topTriangle, bottomTriangle }
 }
 
 export const BOARD = generateBoard()
@@ -115,18 +109,11 @@ export function reachableFrom(board, from) {
   const queue = [{ node: from, path: [from] }]
   while (queue.length > 0) {
     const { node, path } = queue.shift()
-    for (let d = 0; d < BOARD.DIRS.length; d++) {
-      const [dx, dy, dz] = BOARD.DIRS[d]
-      const n = BOARD.nodes[node]
-      const midKey = `${n.x + dx},${n.y + dy},${n.z + dz}`
-      const midId = BOARD.keyToId.get(midKey)
-      if (midId === undefined) continue
-      if (board[midId] === EMPTY) continue    // must jump over a piece
-      const landKey = `${n.x + 2 * dx},${n.y + 2 * dy},${n.z + 2 * dz}`
-      const landId = BOARD.keyToId.get(landKey)
-      if (landId === undefined) continue
-      if (board[landId] !== EMPTY) continue
-      if (visited.has(landId)) continue
+    for (let d = 0; d < 6; d++) {
+      const mid = BOARD.next[node][d]
+      if (mid < 0 || board[mid] === EMPTY) continue    // must jump over a piece
+      const landId = BOARD.next[mid][d]
+      if (landId < 0 || board[landId] !== EMPTY || visited.has(landId)) continue
       visited.add(landId)
       const newPath = [...path, landId]
       results.push({ to: landId, isJump: true, path: newPath })
@@ -163,96 +150,70 @@ function cubeDistance(a, b) {
   return (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z)) / 2
 }
 
-// Centroid of the AI's goal (bottom-most row = bottom of bottom triangle).
-const AI_GOAL_CENTROID = (() => {
-  // Bottom-most row is the lowest z. Take the deepest node.
-  const deepest = BOARD.bottomTriangle.reduce((m, i) => {
-    const n = BOARD.nodes[i]
-    return n.z > m.z ? n : m
-  }, BOARD.nodes[BOARD.bottomTriangle[0]])
-  return { x: deepest.x, y: deepest.y, z: deepest.z }
-})()
-const HUMAN_GOAL_CENTROID = (() => {
-  const deepest = BOARD.topTriangle.reduce((m, i) => {
-    const n = BOARD.nodes[i]
-    return n.z < m.z ? n : m
-  }, BOARD.nodes[BOARD.topTriangle[0]])
-  return { x: deepest.x, y: deepest.y, z: deepest.z }
-})()
-
-// Score a single move from the AI's perspective — higher = better.
-export function scoreMove(board, from, move, side, longChains) {
-  const centroid = side === AI ? AI_GOAL_CENTROID : HUMAN_GOAL_CENTROID
-  const fromNode = BOARD.nodes[from]
-  const toNode   = BOARD.nodes[move.to]
-  const beforeDist = cubeDistance(fromNode, centroid)
-  const afterDist  = cubeDistance(toNode, centroid)
-  const progress = beforeDist - afterDist
-  let score = progress * 10
-  // Bonus for jumps (they cover more ground).
-  if (move.isJump) score += longChains ? 3 * (move.path.length - 1) : 3
-  // Penalty for moving BACK toward own home.
-  if (progress < 0) score -= 5
-  // Penalty for pulling a piece OUT of the goal triangle once it's inside.
-  const goalTri = side === AI ? BOARD.bottomTriangle : BOARD.topTriangle
-  if (goalTri.includes(from) && !goalTri.includes(move.to)) score -= 30
-  // Big bonus for LANDING in the goal triangle.
-  if (!goalTri.includes(from) && goalTri.includes(move.to)) score += 15
-  return score
+// How far all marbles of a side still have to go: each to the free hole of the goal
+// that lies furthest in, and three steps more as long as it is not home. At home a
+// marble does well to move on inwards and make room for the next.
+const FURTHEST_IN = { [HUMAN]: [...BOARD.topTriangle].sort((a, b) => BOARD.nodes[a].z - BOARD.nodes[b].z), [AI]: [...BOARD.bottomTriangle].sort((a, b) => BOARD.nodes[b].z - BOARD.nodes[a].z) }
+const IN_GOAL = { [HUMAN]: new Set(BOARD.topTriangle), [AI]: new Set(BOARD.bottomTriangle) }
+const APART = BOARD.nodes.map((a) => BOARD.nodes.map((b) => cubeDistance(a, b)))
+export function toGo(board, side) {
+  const to = APART[FURTHEST_IN[side].find((i) => board[i] === EMPTY) ?? FURTHEST_IN[side][0]]
+  let sum = 0
+  for (let i = 0; i < board.length; i++) if (board[i] === side) sum += IN_GOAL[side].has(i) ? 0.25 * (8 - Math.abs(BOARD.nodes[i].z)) : 3 + to[i]
+  return sum
 }
 
-// Pick a move for `side` using greedy BFS scoring. Higher `depth` uses
-// a shallow 2-ply look-ahead — after each candidate, we simulate the
-// opponent's best greedy response and adjust. `seen` hears the moves it looks at
-// closely.
-export function pickAiMove(state, side, depth, longChains, seen) {
-  const candidates = []
-  for (let i = 0; i < state.board.length; i++) {
-    if (state.board[i] !== side) continue
-    const moves = reachableFrom(state.board, i)
-    for (const m of moves) {
-      const s = scoreMove(state.board, i, m, side, longChains)
-      candidates.push({ from: i, move: m, score: s })
+// Every move of `side` with the state after it and what that is worth to the side,
+// the best first and only the first `wide` of them.
+function bestOf(state, side, longChains, wide) {
+  const other = side === AI ? HUMAN : AI, list = [], theirs = toGo(state.board, other)
+  for (let from = 0; from < state.board.length; from++) {
+    if (state.board[from] !== side) continue
+    for (const move of reachableFrom(state.board, from)) {
+      const next = applyMove(state, from, move.to, move.path)
+      list.push({ from, move, next, score: next.winner ? 1000 : theirs - toGo(next.board, side) + (longChains && move.isJump ? 0.3 * (move.path.length - 1) : 0) })
     }
   }
-  if (candidates.length === 0) return null
-  candidates.sort((a, b) => b.score - a.score)
+  return list.sort((a, b) => b.score - a.score).slice(0, wide)
+}
 
-  if (depth <= 1) {
-    // Pure greedy — pick the best one, with a small random tie-break
-    // among the top 3 to avoid perfectly repetitive play.
-    const topThree = candidates.slice(0, Math.min(3, candidates.length))
-    topThree.forEach((c) => seen?.({ from: c.from, to: c.move.to }))
-    return topThree[Math.floor(Math.random() * topThree.length)]
+// Alpha-beta over those best moves, `deep` moves ahead: what the state is worth to
+// the side whose turn it is.
+function ahead(state, side, deep, longChains, low, high) {
+  if (state.winner) return -1000 - deep
+  const other = side === AI ? HUMAN : AI
+  if (!deep) return toGo(state.board, other) - toGo(state.board, side)
+  let best = -Infinity
+  for (const m of bestOf(state, side, longChains, WIDE)) {
+    best = Math.max(best, -ahead(m.next, other, deep - 1, longChains, -high, -Math.max(low, best)))
+    if (best >= high) break
   }
+  return best
+}
+const WIDE = 10 // so many moves are thought through each time
 
-  // Depth-2: for the top K candidates, simulate opponent response and
-  // score net progress.
-  const K = 6 * (depth - 1)
-  const top = candidates.slice(0, K)
-  const opponent = side === AI ? HUMAN : AI
-  let best = { score: -Infinity, cand: top[0] }
-  for (const cand of top) {
-    const next = applyMove(state, cand.from, cand.move.to, cand.move.path)
-    if (next.winner === (side === AI ? 'ai' : 'human')) {
-      // Instant win — grab it.
-      return cand
-    }
-    // Opponent's best greedy response.
-    let bestOppScore = -Infinity
-    for (let j = 0; j < next.board.length; j++) {
-      if (next.board[j] !== opponent) continue
-      const moves = reachableFrom(next.board, j)
-      for (const m of moves) {
-        const s = scoreMove(next.board, j, m, opponent)
-        if (s > bestOppScore) bestOppScore = s
+// The computer's move. With `depth` 1 one of its three best, unless one wins; else it looks that many
+// moves ahead, and in `slips` of ten turns it overlooks the best and plays the next
+// best, but never when the best one wins. `roll` (0 to 1) says which turn this is.
+// `seen` hears the moves it looks at closely.
+export function pickAiMove(state, side, depth, longChains, slips, roll, seen) {
+  if (depth > 1) {
+    const think = (list) => {
+      let best = null, top = -Infinity
+      for (const m of list) {
+        const score = -ahead(m.next, side === AI ? HUMAN : AI, depth - 1, longChains, -Infinity, -top)
+        if (score > top) { top = score; best = m; seen?.({ from: m.from, to: m.move.to }) }
       }
+      return best
     }
-    // Net = our score minus opponent's best response.
-    const netScore = cand.score - bestOppScore * 0.75
-    if (netScore > best.score) { best = { score: netScore, cand }; seen?.({ from: cand.from, to: cand.move.to }) }
+    const all = bestOf(state, side, longChains, WIDE), first = think(all)
+    const best = first && !first.next.winner && all.length > 1 && roll * 10 < slips ? think(all.filter((m) => m !== first)) : first
+    return best && { from: best.from, move: best.move }
   }
-  return best.cand
+  const three = bestOf(state, side, longChains, 3)
+  three.forEach((m) => seen?.({ from: m.from, to: m.move.to }))
+  const best = three[0]?.next.winner ? three[0] : three[Math.floor(roll * three.length)]
+  return best ? { from: best.from, move: best.move } : null
 }
 
 // Row 1 is the upper point; holes count from the left.
