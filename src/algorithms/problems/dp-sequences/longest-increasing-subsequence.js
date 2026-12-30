@@ -17,7 +17,7 @@ export default {
   ],
   call: {
     name: 'longestRise',
-    takes: { nums: { type: 'int[]', label: 'Numbers', min: -1000000, max: 1000000, least: 1, upTo: 100000, most: 12 } },
+    takes: { nums: { type: 'int[]', label: 'Numbers', min: -1000000, max: 1000000, least: 1, upTo: 50000, most: 12 } },
     gives: 'int',
   },
   examples: [
@@ -26,7 +26,7 @@ export default {
     { in: { nums: [3, 3, 3] }, out: 1, why: 'Equal numbers do not rise.' },
   ],
   limits: [
-    { is: '1 to 100,000 numbers', so: 'Looking back at all earlier numbers for each one is 5 billion steps. That is too slow.' },
+    { is: '1 to 50,000 numbers', so: 'Looking back at all earlier numbers for each one is more than a billion steps. That is too slow.' },
     { is: 'Each number between -1,000,000 and 1,000,000', so: 'Too many different values to keep a counter for each.' },
   ],
   hints: [
@@ -53,7 +53,7 @@ export default {
     { name: 'Equal numbers between', in: { nums: [2, 2, 3, 3, 4, 4] } },
     { name: 'Smallest and largest', in: { nums: [-1000000, 0, 1000000, -1000000, 1000000] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random: (r, n = r.int(1, 11)) => ({ nums: r.ints(n, -9, Math.min(1000000, Math.max(30, 5 * n))) }),
   worst: (n) => ({ nums: Array.from({ length: n }, (_, i) => i) }),
 
@@ -62,7 +62,7 @@ export default {
       id: 'best-ending-here',
       name: 'The best that ends at each place',
       time: 'O(n²)', space: 'O(n)',
-      cost: 'For each number all earlier ones are looked at. For 100,000 numbers that is five billion comparisons.',
+      cost: 'For each number all earlier ones are looked at. For 50,000 numbers that is more than a billion comparisons.',
       idea: [
         'Ask a smaller question for each place: how long is the best selection whose last number stands right here? It is one longer than the best selection that ends at an earlier, smaller number.',
         'Fill in these answers from left to right in a list `best`. The largest of them is the answer to the whole question.',
@@ -156,7 +156,7 @@ int longestRise(const vector<int>& nums) {
       id: 'smallest-tails',
       name: 'Keep the smallest last numbers',
       time: 'O(n log n)', space: 'O(n)',
-      cost: 'One binary search per number. For 100,000 numbers that is under two million steps.',
+      cost: 'One binary search per number. For 50,000 numbers that is under a million steps.',
       idea: [
         'Among all selections of the same length, the one with the smallest last number is the most useful: more numbers can still follow it. Keep only this last number for each length, in a list `tails`.',
         'For each new number find the first tail that is not smaller, by binary search, and replace it. If every tail is smaller, append the number: there is now a selection that is one longer.',

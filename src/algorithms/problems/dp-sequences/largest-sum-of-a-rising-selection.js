@@ -54,6 +54,7 @@ export default {
     { name: 'Rising all the way', in: { weights: [1, 2, 3, 4, 5] } },
     { name: 'All equal', in: { weights: [6, 6, 6] } },
     { name: 'One heavy weight beats many', in: { weights: [1, 2, 3, 50, 4, 5] } },
+    { name: 'Two heavy ones before three light ones', in: { weights: [30, 31, 1, 2, 3] } },
     { name: 'The best one ends early', in: { weights: [10, 20, 30, 1, 2, 3] } },
     { name: 'Two rises that cross', in: { weights: [10, 1, 11, 2, 12, 3] } },
     { name: 'Lightest and heaviest', in: { weights: [1, 50000, 2, 49999] } },
