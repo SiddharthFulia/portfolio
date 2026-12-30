@@ -362,7 +362,7 @@ function python(lines, { place, out, problem, code }, cut) {
   return !!found.length || !!fatal || (cut && traced && ended);   // cut off before the last line, which names the error
 }
 
-function javascript(lines, { place, out, problem }, language) {
+function javascript(lines, { place, out, problem }, language, cut) {
   // A compiled .js has other lines than the TypeScript it was made from.
   const at = (path, ...n) => { const spot = place(path.replace(/^file:\/\//, ''), ...n); return spot?.line && language === 'typescript' && !/\.ts$/.test(path) ? { said: '' } : spot; };
   let head = null, error = null, found = false, broken = false;
@@ -381,6 +381,12 @@ function javascript(lines, { place, out, problem }, language) {
       i += mark;
       if (!spot?.line && spot && lines[i + 1] === '') i += /^</.test(start[2]) ? 0 : 1;
       continue;
+    }
+    if (cut && start && i >= lines.length - 3) {                // the line of code was too long to come through whole
+      const spot = at(start[2], start[3]);
+      if (start[1]) out.push(start[1]);
+      if (spot?.line) out.push(first(spot.said));
+      if (spot) { found = true; continue; }
     }
     const frame = /^(\s+)at (?:(.*?) \(|(async) )?((?:file:\/\/)?[^\s()]+?):(\d+):(\d+)\)?( \{)?(,)?$/.exec(l), spot = frame && at(frame[4], frame[5], frame[6]);
     const tail = !spot && /^\s+at /.test(l) && /(\((?:<anonymous>|native|index \d+)\)|\))( \{)?(,)?$/.exec(l);
@@ -612,7 +618,7 @@ export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code,
     mute = !rest.some((l) => l.trim());
     switch (language) {
       case 'python': known = python(rest, sheet, keepers > 0); break;
-      case 'javascript': case 'typescript': ({ found: known, broken } = javascript(rest, sheet, language)); break;
+      case 'javascript': case 'typescript': ({ found: known, broken } = javascript(rest, sheet, language, keepers > 0)); break;
       case 'java': known = java(rest, sheet); break;
       case 'go': known = go(rest, sheet, ran); break;
       case 'rust': known = rust(rest, sheet); break;
