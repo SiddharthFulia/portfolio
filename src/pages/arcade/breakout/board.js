@@ -147,6 +147,7 @@ export default function makeBoard(canvas, area, host) {
       b.soft = b.soft > 0.03 ? b.soft * 0.74 ** n : 0
       const trail = b.trail ??= [], far = 5 + Math.hypot(b.vx, b.vy) * 1.7
       if (b.stuck) { trail.length = 0; continue }
+      if (trail.length > 1 && trail.at(-1).t - trail.at(-2).t < 0.9) trail.pop() // a fast screen makes no longer list
       trail.push({ x: b.x, y: b.y, t: look.born })
       while (trail.length && look.born - trail[0].t > far) trail.shift()
     }
@@ -250,7 +251,7 @@ export default function makeBoard(canvas, area, host) {
     for (const b of s.bricks) if (b.alive && live(b)) blockAt(b, came(b), few)
     ctx.globalCompositeOperation = 'lighter'
     if (!still) for (const l of lights) { const t = 1 - l.t / l.life; glow(ctx, l.x, l.y, l.r * (1.1 - t * 0.3), l.color, t * 0.85) }
-    for (const b of s.balls) if (!b.stuck) glow(ctx, b.x, b.y, 88, '#ffb45c', 0.22) // it lights what it passes
+    for (const b of s.balls.slice(0, 3)) if (!b.stuck) glow(ctx, b.x, b.y, 88, '#ffb45c', 0.22) // it lights what it passes
     ctx.globalCompositeOperation = 'source-over'
 
     pieces.draw(ctx, hall.hue)
