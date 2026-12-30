@@ -91,7 +91,7 @@ export default {
       *steps({ cards, goal }) {
         const n = cards.length, line = lineOf(cards, goal)
         let best = cards[0] + cards[1] + cards[2]
-        yield { at: 'begin', say: `Begin with the first three cards: ${plus(...cards.slice(0, 3))} = ${best}. That is ${off(best, goal)}.`, vars: { goal, best }, cards: { cells: cards, tone: { good: [0, 1, 2] } }, sums: line(best) }
+        yield { at: 'begin', say: `Wanted is the sum closest to ${goal}. Begin with the first three cards: ${plus(...cards.slice(0, 3))} = ${best}. That is ${off(best, goal)}.`, vars: { goal, best }, cards: { cells: cards, tone: { good: [0, 1, 2] } }, sums: line(best) }
         for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
           if (k === 2) continue
           const sum = cards[i] + cards[j] + cards[k], better = closer(sum, best, goal), old = best
@@ -197,7 +197,7 @@ int nearestSum(const vector<int>& cards, int goal) {
       *steps({ cards, goal }) {
         const sorted = inOrder(cards), n = sorted.length, line = lineOf(cards, goal)
         let best = sorted[0] + sorted[1] + sorted[2]
-        yield { at: 'sort', say: `Put the cards in order and begin with the first three, ${plus(...sorted.slice(0, 3))} = ${best}. That is ${off(best, goal)}.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: [0, 1, 2] } }, sums: line(best) }
+        yield { at: 'sort', say: `Wanted is the sum closest to ${goal}. Put the cards in order and begin with the first three, ${plus(...sorted.slice(0, 3))} = ${best}. That is ${off(best, goal)}.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: [0, 1, 2] } }, sums: line(best) }
         for (let i = 0; i < n - 2; i++) for (let j = i + 1; j < n - 1; j++) {
           const need = goal - sorted[i] - sorted[j]
           let k = j + 1
@@ -333,7 +333,7 @@ int nearestSum(vector<int> cards, int goal) {
       *steps({ cards, goal }) {
         const sorted = inOrder(cards), n = sorted.length, line = lineOf(cards, goal)
         let best = sorted[0] + sorted[1] + sorted[2]
-        yield { at: 'sort', say: `Put the cards in order. The first three make ${best}, ${off(best, goal)}. That is the sum to beat.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: [0, 1, 2] } }, sums: line(best) }
+        yield { at: 'sort', say: `Wanted is the sum closest to ${goal}. Put the cards in order. The first three make ${best}, ${off(best, goal)}. That is the sum to beat.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: [0, 1, 2] } }, sums: line(best) }
         for (let i = 0; i < n - 2; i++) {
           let lo = i + 1, hi = n - 1
           while (lo < hi) {
@@ -341,7 +341,7 @@ int nearestSum(vector<int> cards, int goal) {
             if (better) best = sum
             yield {
               at: ['add', ...(better ? ['better'] : []), move],
-              say: `${plus(sorted[i], sorted[lo], sorted[hi])} = ${sum}, ${off(sum, goal)}${better ? ' and the best so far' : ''}. ${move === 'small' ? `Too small, so ${sorted[lo]} goes and lo moves up.` : move === 'large' ? `Too large, so ${sorted[hi]} goes and hi moves down.` : 'Nothing can be closer.'}`,
+              say: `${plus(sorted[i], sorted[lo], sorted[hi])} = ${sum}, ${off(sum, goal)}${better ? ' and the best so far' : ''}. ${move === 'small' ? `Too small even with ${sorted[hi]}, the largest one left, so ${sorted[lo]} goes.` : move === 'large' ? `Too large even with ${sorted[lo]}, the smallest one left, so ${sorted[hi]} goes.` : 'Nothing can be closer.'}`,
               vars: { goal, best, sum },
               sorted: { cells: sorted, at: { i, lo, hi }, tone: { gone: range(0, n).filter((x) => x !== i && (x < lo || x > hi)), now: [i], ...(better ? { good: [lo, hi] } : { pair: [lo, hi] }) } },
               sums: line(best, sum, better ? { good: [sum] } : { bad: sum === best ? [] : [sum] }),

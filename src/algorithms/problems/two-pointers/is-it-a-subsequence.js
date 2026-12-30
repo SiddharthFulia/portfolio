@@ -101,6 +101,7 @@ export default {
           } else yield draw('leave', `The word needs ${word[i]}, here is ${sign[j]}. It has to go.`, i, j, { bad: [j] })
           return yield* fits(i, j + 1)
         }
+        yield { at: 'begin', say: word ? `Wanted are the letters of ${word} on the sign, in this order. Everything else on the sign has to go.` : 'The word has no letters, so nothing has to be found on the sign.', vars: { i: 0, j: 0 }, word: { cells: word, at: { i: 0 } }, sign: { cells: sign, at: { j: 0 } } }
         const answer = yield* fits(0, 0)
         if (!answer) yield { at: 'begin', say: 'Every way has been tried, and none spells the word. The answer is false.', vars: {}, word: { cells: word }, sign: { cells: sign, tone: { gone: range(0, m) } } }
         return answer
@@ -175,7 +176,7 @@ bool canSpell(const string& word, const string& sign) {
         const places = new Map(), taken = []
         for (const [j, c] of [...sign].entries()) places.set(c, [...(places.get(c) ?? []), j])
         const pairs = () => [...places].map(([c, list]) => [c, list.join(', ')])
-        yield { at: 'list', say: sign ? 'Go along the sign once and write down for each letter where it stands.' : 'The sign is empty, so there is no place to write down.', vars: {}, word: { cells: word }, sign: { cells: sign }, places: { pairs: pairs() } }
+        yield { at: 'list', say: sign ? 'Wanted are the letters of the word, in this order. To find them quickly, write down for each letter where it stands on the sign.' : 'The sign is empty, so there is no place to write down.', vars: {}, word: { cells: word }, sign: { cells: sign }, places: { pairs: pairs() } }
         let next = 0
         for (let i = 0; i < word.length; i++) {
           const c = word[i], j = (places.get(c) ?? []).find((x) => x >= next), from = next, key = places.has(c) ? [c] : []
@@ -185,7 +186,7 @@ bool canSpell(const string& word, const string& sign) {
           }
           taken.push(j)
           next = j + 1
-          yield { at: ['search', 'jump'], say: `The first ${c} from place ${from} on stands at ${j}. Take it and go on behind it, at place ${next}.`, vars: { i, next }, word: { cells: word, at: { i }, tone: { good: range(0, i + 1) } }, sign: { cells: sign, at: { next }, tone: { good: [...taken], gone: range(0, j).filter((x) => !taken.includes(x)) } }, places: { pairs: pairs(), tone: { now: key } } }
+          yield { at: ['search', 'jump'], say: `The first ${c} from place ${from} on stands at ${j}. A later one would only leave less of the sign. Go on at place ${next}.`, vars: { i, next }, word: { cells: word, at: { i }, tone: { good: range(0, i + 1) } }, sign: { cells: sign, at: { next }, tone: { good: [...taken], gone: range(0, j).filter((x) => !taken.includes(x)) } }, places: { pairs: pairs(), tone: { now: key } } }
         }
         yield { at: 'end', say: word ? 'Every letter of the word has its place. The answer is true.' : 'The word has no letters, so nothing can be missing. The answer is true.', vars: { next }, word: { cells: word, tone: { good: range(0, word.length) } }, sign: { cells: sign, tone: { good: [...taken] } }, places: { pairs: pairs() } }
         return true
@@ -287,12 +288,12 @@ bool canSpell(const string& word, const string& sign) {
         const n = word.length, m = sign.length, taken = []
         let i = 0
         const draw = (at, say, j, tone = {}) => ({ at, say, vars: { i, j }, word: { cells: word, at: { i }, tone: { good: range(0, i), ...(i < n ? { now: [i] } : {}) } }, sign: { cells: sign, at: { j }, tone: { good: [...taken], gone: range(0, j).filter((x) => !taken.includes(x)), ...tone } } })
-        yield draw('begin', n ? `The finger i stands on ${word[0]}, the first letter that is wanted.` : 'The word is empty, nothing is wanted.', 0)
+        yield draw('begin', n ? `Wanted are the letters of ${word}, in this order. The finger i stands on the ${word[0]}, the first one to look for.` : 'The word is empty, nothing is wanted.', 0)
         for (let j = 0; j < m && i < n; j++) {
           if (sign[j] === word[i]) {
             taken.push(j)
             i++
-            yield draw('match', `Place ${j} shows ${sign[j]}, just what is wanted. Keep it. ${i < n ? `Next we need ${word[i]}.` : 'That was the last letter.'}`, j)
+            yield draw('match', `Place ${j} shows ${sign[j]}, just what is wanted. Keep it${sign.indexOf(sign[j], j + 1) > 0 ? ', waiting for a later one would only leave less' : ''}. ${i < n ? `Next we need ${word[i]}.` : 'That was the last letter.'}`, j)
           } else yield draw('look', `Place ${j} shows ${sign[j]}, but ${word[i]} is wanted. Take it off.`, j, { bad: [j] })
         }
         yield i === n
