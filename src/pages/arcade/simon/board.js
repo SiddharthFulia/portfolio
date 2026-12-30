@@ -155,7 +155,7 @@ export default function makeBoard(canvas, host) {
       ctx.globalAlpha = 1
       extras(g, x)
       if (still > 0.02) quiver(g, shake, a, still)
-      if (free && over === i && g.glow < 0.4) { ctx.strokeStyle = 'rgba(255,240,206,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(g.x, g.y, lay.scale * 0.275, lay.scale * 0.275 * SLANT * 1.15, 0, 0, 7); ctx.stroke() }
+      if (free && over === i && g.glow < 0.4) { ctx.strokeStyle = 'rgba(255,240,206,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(g.x, g.y, lay.scale * lay.disc * 1.1, lay.scale * lay.disc * 1.1 * SLANT * 1.15, 0, 0, 7); ctx.stroke() }
       if (host.current.keyed) number(g, i, free)
     })
     drawSpoon()

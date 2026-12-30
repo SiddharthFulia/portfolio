@@ -10,15 +10,18 @@ const fade = (g, x0, y0, x1, y1, ...stops) => { const l = g.createLinearGradient
 export function layBar(w, h, count) {
   const two = w < h * 1.02, rows = two ? 2 : 1, each = count / rows
   const counter = h * (two ? 0.72 : 0.67), front = h * 0.925, floor = two ? h * 0.845 : h * 0.815, shelf = h * 0.455
-  const room = Math.min((w * 0.95) / each, h * 0.44), high = two ? h * 0.285 : h * 0.555
-  const names = ORDER[count]
-  // All in one scale, so large that the widest still has air beside it.
-  const scale = Math.min(high, ...names.map((n) => (room * 0.82) / (wideOf(n) * KINDS[n].high)))
+  const names = ORDER[count], disc = count === 6 ? 0.2 : 0.25 // radius of the light under a glass
+  // All in one scale, as large as the fullest row allows. A slim glass takes less room.
+  const need = (name) => Math.max(wideOf(name) * KINDS[name].high, disc * 2.1) + 0.05, rowOf = (i) => Math.floor(i / each)
+  const long = Array.from({ length: rows }, (_, r) => names.reduce((sum, name, i) => sum + (rowOf(i) === r ? need(name) : 0), 0))
+  const scale = Math.min(two ? h * 0.285 : h * 0.555, ...long.map((l) => (w * 0.97) / l))
+  const air = long.map((l) => Math.min(scale * 0.24, (w * 0.97 - l * scale) / each)), from = long.map((l, r) => (w - l * scale - air[r] * each) / 2)
   const glasses = names.map((name, i) => {
-    const row = Math.floor(i / each), c = i % each, tall = scale * KINDS[name].high
-    return { name, tint: KINDS[name].tint, x: w / 2 + (c - (each - 1) / 2) * room, y: two && row === 0 ? shelf : floor, w: tall * (wideOf(name) + 0.03), h: tall, row }
+    const row = rowOf(i), wide = need(name) * scale + air[row], x = from[row] + wide / 2, tall = scale * KINDS[name].high
+    from[row] += wide
+    return { name, tint: KINDS[name].tint, x, y: two && row === 0 ? shelf : floor, w: tall * (wideOf(name) + 0.03), h: tall, row }
   })
-  return { w, h, two, counter, front, floor, shelf, room, scale, glasses, sign: { x: w / 2, y: two ? h * 0.085 : h * 0.115, size: Math.min(h * 0.085, w * 0.085, 64) } }
+  return { w, h, two, counter, front, floor, shelf, disc, scale, glasses, sign: { x: w / 2, y: two ? h * 0.085 : h * 0.115, size: Math.min(h * 0.085, w * 0.085, 64) } }
 }
 export function glassAt(lay, x, y) {
   const row = lay.two && y > (lay.shelf + lay.floor - lay.scale) / 2 ? 1 : 0
@@ -107,7 +110,7 @@ export function paintBar(g, lay) {
   }
   // The round lights the glasses stand on, still off.
   for (const { x, y, tint } of lay.glasses) {
-    const r = lay.scale * 0.25, ry = r * SLANT * 1.15
+    const r = lay.scale * lay.disc, ry = r * SLANT * 1.15
     g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.ellipse(x, y + 2, r * 1.12, ry * 1.2, 0, 0, 7); g.fill()
     g.fillStyle = fade(g, x - r, 0, x + r, 0, [0, '#ffe6ab'], [0.35, '#c2893a'], [1, '#6a4114']); g.beginPath(); g.ellipse(x, y, r * 1.06, ry * 1.1, 0, 0, 7); g.fill()
     g.fillStyle = `rgb(${tint.map((v) => Math.round(34 + v * 0.16)).join(',')})`; g.beginPath(); g.ellipse(x, y, r * 0.96, ry * 0.97, 0, 0, 7); g.fill()
