@@ -27,7 +27,7 @@ const FRAMES = {
   reversi: [18, 14, 64],
   'nine-mens-morris': [18, 14, 64],
   pinball: [24, 3, 52],
-  'doodle-jump': [20, 26, 60],
+  'doodle-jump': [19, 8, 62],
   'icy-tower': [22, 34, 56],
   flappy: [8, 14, 78],
   pacman: [19, 30, 62],
