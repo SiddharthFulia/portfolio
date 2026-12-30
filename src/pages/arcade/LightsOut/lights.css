@@ -1,26 +1,52 @@
-/* Lamps behind smoked glass, set in a dark housing. */
-.lights {
-  --s: min(100cqw, 100cqh);
-  display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); gap: calc(var(--s) * 0.019);
-  width: var(--s); height: var(--s); padding: calc(var(--s) * 0.027); border-radius: calc(var(--s) * 0.055); touch-action: manipulation;
-  background: radial-gradient(120% 100% at 50% 0%, #1b1a22, #0d0d13 75%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 2px 0 rgb(255 255 255 / 0.05), 0 26px 50px -30px #000;
-}
-.light {
-  position: relative; border-radius: 22%; cursor: pointer;
-  background: radial-gradient(circle at 50% 34%, #37343d, #232129 55%, #19181f);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 -4px 10px rgb(0 0 0 / 0.35), 0 calc(var(--s) * 0.012) calc(var(--s) * 0.024) calc(var(--s) * -0.012) #000;
-  transition: transform 140ms ease;
-}
-/* The lit face is a separate layer, so turning on and off only fades. */
-.light::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 260ms ease;
-  background: radial-gradient(circle at 50% 38%, #fff3cf 0%, #ffd675 30%, rgb(var(--accent-c)) 62%, #c9761b 100%);
-  box-shadow: 0 0 calc(var(--s) * 0.05) -2px rgb(var(--accent-c) / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.5);
-}
-.light[data-on]::before { opacity: 1; transition-duration: 120ms; }
-.light:active { transform: scale(0.94); }
-.light[data-cursor] { outline: 3px solid rgb(var(--ink-1-c)); outline-offset: 2px; }
-.lights[data-won] .light { cursor: default; }
-@media (hover: hover) { .lights:not([data-won]) .light:hover { transform: translateY(-2px); } }
-@media (prefers-reduced-motion: reduce) { .light, .light::before { transition: none; } .light:hover, .light:active { transform: none !important; } }
+/* The street of Lights Out: what the sheets of Street.jsx do not draw. Where
+   things stand is worked out in house.js. */
+.lo-stage { position: relative; width: 100cqw; height: 100cqh; overflow: hidden; background: #101a3c; user-select: none; -webkit-user-select: none; }
+.lo-stage > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Evening and night are both there; the last light decides which one is seen. */
+.lo-stars, .lo-moon, .lo-sleep, .lo-evening { transition: opacity 0.9s ease; }
+.lo-moon, .lo-sleep { opacity: 0; }
+.lo-moon { transform: translateY(60%); transition: opacity 0.9s ease, transform 2.4s cubic-bezier(0.2, 0.75, 0.25, 1); }
+.lo-stage[data-night] > :is(.lo-stars, .lo-moon, .lo-sleep) { opacity: 1; transition-delay: 0.35s; transition-duration: 1.8s; }
+.lo-stage[data-night] > .lo-moon { transform: none; transition-duration: 1.6s, 2.8s; }
+.lo-stage[data-night] > .lo-evening { opacity: 0; transition-delay: 0.35s; transition-duration: 1.4s; }
+
+.lo-grid { position: absolute; display: grid; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); overflow: hidden; touch-action: manipulation; }
+.lo-cell { min-width: 0; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.lo-stage[data-night] .lo-cell { cursor: default; }
+.lo-cell[data-cursor] { box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px rgb(8 12 36 / 0.75); border-radius: 8px; }
+.lo-stage:not([data-night]) .lo-cell:active { background: rgb(255 255 255 / 0.16); }
+.lo-cross { position: absolute; top: 0; left: 0; width: calc(300% / var(--n)); height: calc(300% / var(--n)); fill: rgb(255 255 255 / 0.05); stroke: rgb(255 255 255 / 0.85); stroke-width: 3; stroke-linejoin: round; opacity: 0; pointer-events: none; }
+.lo-cross path { vector-effect: non-scaling-stroke; }
+.lo-cross[data-on] { opacity: 1; }
+
+/* An enamel sign and a brass board of bells. */
+.lo-panel { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 16px 8px 6px; container-type: inline-size; }
+.lo-stage[data-wide] .lo-panel { justify-content: center; gap: clamp(8px, 3cqh, 24px); padding: calc(17cqh + clamp(16px, 4cqh, 34px)) 14px 10px; }
+.lo-sign { display: grid; flex: 0 1 auto; width: 100%; max-width: 440px; min-height: 40px; place-items: center; padding: 6px 14px; border: 2px solid #f4f1e4; border-radius: 9px; outline: 2px solid #123a86; background: linear-gradient(168deg, #2f63bd, #194a9d 45%, #123a86); box-shadow: 0 4px 10px rgb(3 6 24 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.4); text-align: center; text-wrap: balance; font: 600 14px / 1.3 Poppins, sans-serif; color: #fff; }
+/* The result stands in one row on a phone, one below the other on the pier. */
+.lo-sign[data-won] { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
+.lo-stage[data-wide] .lo-sign[data-won] { flex-direction: column; gap: 8px; text-align: center; }
+.lo-stage:not([data-wide]) .nb-was { display: none; }
+.lo-stage:not([data-wide]) .nb-mark { width: 46px; }
+.lo-sign strong { display: block; font-size: 1.12em; font-weight: 700; }
+.lo-sign .nb-label { color: #ffe08a; }
+.lo-sign .nb-was { color: #dbe6ff; }
+.lo-stage[data-wide] .lo-sign { min-height: clamp(48px, 15cqh, 108px); padding: 10px 14px; font-size: clamp(14px, 6.2cqw, 18px); }
+.lo-bells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 440px; padding: 5px; border-radius: 11px; background: linear-gradient(135deg, #f0d48d, #b88a3e 32%, #e3c077 55%, #916a28); box-shadow: 0 5px 12px rgb(3 6 24 / 0.6), inset 0 1px 0 #fff3c9, inset 0 0 0 1px rgb(70 44 8 / 0.6); }
+.lo-bell { display: flex; min-width: 0; min-height: 50px; flex-direction: column-reverse; align-items: center; justify-content: space-evenly; gap: 2px; padding: 3px 2px; border-radius: 8px; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.lo-name { width: 94%; padding: 1px 2px; border-radius: 3px; background: linear-gradient(#fffbe9, #f3e2b4); box-shadow: inset 0 0 0 1px rgb(80 50 10 / 0.55); overflow: hidden; white-space: nowrap; font: 600 clamp(11.5px, 3.2cqw, 14px) / 1.35 Poppins, sans-serif; color: #2b1a08; }
+.lo-push { display: grid; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fffdf4, #e9ddc2 55%, #b9a680); box-shadow: 0 0 0 2.5px #5d4214, 0 2px 4px 2px rgb(50 30 0 / 0.45); color: #2b1a08; transition: transform 0.08s; }
+.lo-bell:disabled { cursor: default; }
+.lo-bell:disabled .lo-name { color: #6b5a3c; }
+.lo-bell:disabled .lo-push { background: #b9a377; color: #6a5328; }
+.lo-bell:active:not(:disabled) .lo-push { transform: scale(0.88); }
+.lo-bell[data-next] .lo-push { background: radial-gradient(circle at 38% 30%, #ffffe8, #ffd35a 50%, #e29a1e); box-shadow: 0 0 0 2.5px #5d4214, 0 0 14px 4px rgb(255 214 100 / 0.85); }
+@media (hover: hover) { .lo-bell:hover:not(:disabled) { background: rgb(255 250 220 / 0.34); } }
+.lo-bell:focus-visible { outline: 3px solid #14285e; outline-offset: -2px; }
+.lo-stage[data-wide] .lo-bells { grid-template-columns: 1fr; gap: 2px; padding: 8px; }
+.lo-stage[data-wide] .lo-bell { min-height: 44px; flex-direction: row; justify-content: space-between; gap: 12px; padding: 0 10px 0 6px; }
+.lo-stage[data-wide] .lo-name { flex: 1; width: auto; padding: 4px 10px; font-size: 15px; text-align: left; }
+@container stage (min-height: 560px) { .lo-stage[data-wide] .lo-bell { min-height: 54px; } .lo-stage[data-wide] .lo-push { width: 34px; height: 34px; } .lo-stage[data-wide] .lo-name { padding: 7px 12px; } }
+@container stage (max-height: 380px) { .lo-stage[data-wide] .lo-panel { padding-top: calc(17cqh + 14px); gap: 7px; padding-bottom: 5px; } .lo-stage[data-wide] .lo-sign { padding: 4px 10px; min-height: 0; font-size: 13px; } .lo-stage[data-wide] .lo-bells { padding: 4px; gap: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .lo-stage > canvas, .lo-push { transition: none; } .lo-moon { transform: none; } }
