@@ -1,6 +1,6 @@
 // An array or a string: { cells, at: { i: 3 }, tone, span: { window: [2, 5] }, shift, ids }
 import { word } from '../words.js'
-import { TAG, clamp, laneCount, lanes, longest, most, tones } from './parts.js'
+import { TAG, clamp, fitting, laneCount, lanes, longest, most, tones } from './parts.js'
 
 const GAP = 4
 const list = (cells) => (typeof cells === 'string' ? [...cells] : cells ?? [])
@@ -52,7 +52,7 @@ export const row = {
       w: w0, cell: w, tall: h, top, spans, ids, bars, index, before,
       left: (w0 - total) / 2 + before * (w + GAP),
       high: bars ? Math.max(1, ...all.flat().filter((x) => typeof x === 'number')) : 0,
-      size: clamp(w * 0.4, 13, 16),
+      size: fitting(clamp(w * 0.4, 13, 16), letters, w),
       h: top + h + (bars && index ? 18 : 0) + laneCount(states) * TAG + 8,
     }
   },

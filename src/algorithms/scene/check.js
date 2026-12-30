@@ -111,6 +111,7 @@ export function checkDrawing(view, states, W, { rows, random = false } = {}) {
     const pills = random ? [] : shapes.filter((q) => q.t === 'pill')
     pills.forEach((a, i) => {
       if (nodes.some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < b.v[2] + 4)) out.add(`the number ${a.text} of an edge lies on a node`)
+      for (const q of shapes) if (q.halo && Math.abs(q.v[1] - 4 - a.v[1]) < 12 && Math.abs(q.v[0] + (q.start ? 1 : q.end ? -1 : 0) * wide(q.text, q.size) / 2 - a.v[0]) < wide(q.text, q.size) / 2 + 8) out.add(`the note ${q.text} lies on the number ${a.text} of an edge`)
       if (pills.slice(i + 1).some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < 15)) out.add(`the number ${a.text} of an edge lies on another number`)
     })
   }

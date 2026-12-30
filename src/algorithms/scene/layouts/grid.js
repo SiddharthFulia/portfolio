@@ -2,7 +2,7 @@
 //   { rows: [[…]], top: [names], left: [names], tone: { now: [[r, c]] }, arrows: [[[r, c], [r, c]]] }
 // look  "table" (default)   "map": "#" is a wall   "board": chequered, "Q" is a queen
 import { word } from '../words.js'
-import { clamp, longest, most, tones } from './parts.js'
+import { clamp, fitting, longest, most, tones } from './parts.js'
 
 export const grid = {
   plan(states, W, { look = 'table' } = {}) {
@@ -12,12 +12,12 @@ export const grid = {
     const left = names.length ? longest(names) * 8 + 12 : 0
     const top = states.some((s) => s.top) ? 22 : 2
     const gap = look === 'board' ? 0 : look === 'map' ? 2 : 3
-    const least = Math.max(look === 'board' ? 30 : 26, longest(states.flatMap((s) => s.rows.flat())) * 7.6 + 8)
+    const letters = Math.max(1, longest(states.flatMap((s) => s.rows.flat()))), least = Math.max(look === 'board' ? 30 : 26, letters * 7.6 + 8)
     const size = clamp((W - left - (cols - 1) * gap) / cols, least, Math.max(least, look === 'board' ? 52 : 44))
     const tall = look === 'table' ? clamp(size, 28, 38) : size
     const total = left + cols * size + (cols - 1) * gap
     const w = Math.max(W, total)
-    return { w, look, left: (w - total) / 2 + left, side: left, top, size, tall, gap, font: clamp(size * 0.42, 12, 15), h: top + lines * (tall + gap) + 4 }
+    return { w, look, left: (w - total) / 2 + left, side: left, top, size, tall, gap, font: fitting(clamp(size * 0.42, 12, 15), letters, size), h: top + lines * (tall + gap) + 4 }
   },
   draw(s, p) {
     const tone = tones(s.tone), out = []

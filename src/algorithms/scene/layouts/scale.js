@@ -3,7 +3,7 @@
 //   line       { from, to, points: [5, 9], at: { x: 4 }, span: { left: [0, 4] }, tone: { good: [5] } }
 //   plane      { points: [[x, y]], lines: [[i, j]], shape: [i, j, k], tone }
 import { word } from '../words.js'
-import { TAG, clamp, laneCount, lanes, most, tones } from './parts.js'
+import { TAG, beside, clamp, laneCount, lanes, most, tones, wide } from './parts.js'
 
 const STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 100000, 1000000]
 function scale(from, to, x0, x1, w) {
@@ -70,7 +70,12 @@ export const plane = {
     const xs = all.map((q) => q[0]), ys = all.map((q) => q[1])
     const x = Math.min(...xs), y = Math.min(...ys), dx = Math.max(1, Math.max(...xs) - x), dy = Math.max(1, Math.max(...ys) - y)
     const H = clamp(W * 0.62, 220, 340), k = Math.min((W - 60) / dx, (H - 52) / dy)
-    return { w: W, h: H, x: (v) => W / 2 + (v - x - dx / 2) * k, y: (v) => H / 2 - (v - y - dy / 2) * k }
+    const p = { w: W, h: H, x: (v) => W / 2 + (v - x - dx / 2) * k, y: (v) => H / 2 - (v - y - dy / 2) * k, named: new Map() }
+    const places = [...new Map(all.map((q) => [q.join(), q])).values()], lines = new Map()
+    for (const s of states) for (const [a, b] of [...(s.lines ?? []), ...(s.shape ?? []).map((i, n, list) => [i, list[(n + 1) % list.length]])]) { const ends = [s.points[a], s.points[b]]; lines.set(ends.join(), { t: 'edge', v: ends.flatMap((q) => [p.x(q[0]), p.y(q[1])]) }) }
+    const spots = places.map((q) => ({ x: p.x(q[0]), y: p.y(q[1]), r: 7, half: wide(q.join(', '), 11) / 2 }))
+    beside(spots, [...lines.values()], { w: W, order: ['above', 'below', 'right', 'left'], size: 11 }).forEach((way, i) => p.named.set(places[i].join(), way))
+    return p
   },
   draw(s, p) {
     const tone = tones(s.tone), at = (i) => [p.x(s.points[i][0]), p.y(s.points[i][1])]
@@ -79,7 +84,8 @@ export const plane = {
     for (const [a, b, look] of s.lines ?? []) out.push({ k: `l${a}-${b}`, t: 'edge', tone: look, v: [...at(a), ...at(b), 0] })
     s.points.forEach((q, i) => {
       out.push({ k: `p${i}`, t: 'node', tone: tone(i), v: [...at(i), 7] })
-      out.push({ k: `n${i}`, t: 'text', text: `${q[0]}, ${q[1]}`, size: 11, v: [at(i)[0], at(i)[1] - 12] })
+      const { dx, dy, start, end } = p.named.get(q.join()), [x, y] = at(i)
+      out.push({ k: `n${i}`, t: 'text', text: `${q[0]}, ${q[1]}`, size: 11, start, end, v: [x + dx, y + dy] })
     })
     return out
   },

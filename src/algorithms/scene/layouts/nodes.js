@@ -6,7 +6,7 @@
 //   sets   { parent: [0, 0, 2], names, notes, at, tone }     disjoint sets as a forest
 //   graph  { nodes: ["A", "B"], edges: [[0, 1, weight]], pos, notes, at, tone, paths: { good: [[0, 1]] } }
 import { word } from '../words.js'
-import { TAG, between, clamp, laneCount, lanes, longest, most, tones } from './parts.js'
+import { TAG, beside, between, clamp, laneCount, lanes, longest, most, tones, wide } from './parts.js'
 import { place } from './graph.js'
 
 const H = 40
@@ -220,7 +220,11 @@ export const graph = {
     apart(at, 2 * r + 8 + (notes ? 12 : 0), r + 3, W - r - 3)
     const up = r + 4 + above - Math.min(...at.map((q) => q.y))
     for (const q of at) q.y += up
-    return { w: W, r, at, directed, h: Math.max(...at.map((q) => q.y)) + side }
+    const p = { w: W, r, at, directed, h: Math.max(...at.map((q) => q.y)) + side }
+    if (!notes) return p
+    const words = at.map(({ x, y }, i) => ({ x, y, r, half: wide(states.reduce((a, s) => { const b = word(s.notes?.[i] ?? ''); return b.length > a.length ? b : a }, ''), 12.5) / 2 }))
+    const order = states.some((s) => s.at) ? ['below', 'right', 'left'] : undefined // pointers stand above
+    return { ...p, noted: beside(words, graph.draw({ nodes: big.nodes, edges: big.edges }, p), { w: W, order }) }
   },
   draw(s, p) {
     const tone = tones(s.tone), edgeTone = tones(s.paths), out = []
@@ -250,7 +254,9 @@ export const graph = {
     s.nodes.forEach((name, i) => {
       const { x, y } = p.at[i]
       out.push({ k: `n${i}`, t: 'node', text: word(name), size: 14, tone: tone(i), v: [x, y, p.r] })
-      if (s.notes?.[i] !== undefined) out.push({ k: `o${i}`, t: 'text', text: word(s.notes[i]), size: 12.5, strong: true, halo: true, v: [x, y + p.r + 14] })
+      if (s.notes?.[i] === undefined) return
+      const { dx, dy, start, end } = p.noted[i]
+      out.push({ k: `o${i}`, t: 'text', text: word(s.notes[i]), size: 12.5, strong: true, halo: true, start, end, v: [x + dx, y + dy] })
     })
     for (const [name, i, lane] of lanes(s.at)) out.push({ k: `at-${name}`, t: 'tag', text: name, down: true, lane, v: [p.at[i].x, p.at[i].y - p.r - 2 - lane * TAG] })
     return out
