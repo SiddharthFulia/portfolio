@@ -9,7 +9,11 @@
 //   who.forgets()             true one time in twenty
 //   who.press(now)            false while the last key is less than 200 ms ago
 //
-//   table(play, modes, rounds)   play(cfg, seed) → { won, seconds, more }; prints how often it was won
+//   table(play, modes, rounds)   play(cfg, seed, chance) → { won, seconds, more }
+//       prints how often it was won, and beside it how far somebody gets who
+//       presses keys at random (chance). Ends with 1 if Easy is won in less than
+//       80 % of the rounds, Medium not in 30 to 70 %, Hard never, or if chance
+//       does nearly as well as the player.
 export const LATE = 0.25, APART = 0.2, FORGETS = 1 / 20
 
 export const dice = (seed) => {
@@ -39,13 +43,16 @@ export function human(seed) {
   }
 }
 
+const share = (list) => list.filter((r) => r.won).length / list.length * 100
 const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1]
 export function table(play, modes, rounds = 200) {
-  const won = {}
+  const won = {}, wrong = []
   for (const [name, cfg] of Object.entries(modes)) {
-    const all = Array.from({ length: rounds }, (_, i) => play(cfg, 7 + i * 13)), wins = all.filter((r) => r.won)
-    won[name] = Math.round(wins.length / rounds * 100)
-    console.log(`${name.padEnd(8)} won ${String(won[name]).padStart(3)} % of ${rounds}   a win takes ${wins.length ? Math.round(middle(wins.map((r) => r.seconds))) : '-'} s, a round lost ${wins.length < rounds ? Math.round(middle(all.filter((r) => !r.won).map((r) => r.seconds))) : '-'} s${all[0].more === undefined ? '' : `   in the middle ${middle(all.map((r) => r.more))}`}`)
+    const all = Array.from({ length: rounds }, (_, i) => play(cfg, 7 + i * 13)), blind = Array.from({ length: rounds }, (_, i) => play(cfg, 7 + i * 13, true)), wins = all.filter((r) => r.won)
+    won[name] = Math.round(share(all))
+    if (share(blind) > won[name] / 4 || middle(blind.map((r) => r.more)) >= middle(all.map((r) => r.more))) wrong.push(`${name}: chance does nearly as well`)
+    console.log(`${name.padEnd(8)} won ${String(won[name]).padStart(3)} % of ${rounds}   a win takes ${wins.length ? Math.round(middle(wins.map((r) => r.seconds))) : '-'} s, a round lost ${wins.length < rounds ? Math.round(middle(all.filter((r) => !r.won).map((r) => r.seconds))) : '-'} s   gets to ${middle(all.map((r) => r.more))}   by chance: won ${Math.round(share(blind))} %, gets to ${middle(blind.map((r) => r.more))}`)
   }
-  return won
+  if (won.Easy < 80 || won.Medium < 30 || won.Medium > 70 || won.Hard === 0) wrong.push('Easy 80 % or more, Medium 30 to 70 %, Hard more than none')
+  if (wrong.length) { console.log(`FAIL: ${wrong.join(' · ')}`); process.exitCode = 1 }
 }

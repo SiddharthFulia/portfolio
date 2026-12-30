@@ -7,7 +7,7 @@ import { DIFFICULTIES, GOAL, HALF, W, WALL, newRun, step } from '../src/pages/ar
 
 const LEFT = WALL + HALF, RIGHT = W - WALL - HALF
 
-export function play(cfg, seed) {
+export function play(cfg, seed, chance) {
   const who = human(seed), s = newRun(cfg, seed), log = []
   const hands = { left: false, right: true, up: true }, did = [] // which way it steered lately
   let now = 0, turnAt = Infinity, to = 1
@@ -29,12 +29,12 @@ export function play(cfg, seed) {
     // Jump is held all the time. The arrows change just after the kick, because
     // too early means not to reach the wall: a little off each time, now and
     // then far off or a beat too late.
-    if (turnAt === Infinity) {
+    if (chance) { if (who.press(now)) { to = Math.floor(who.any() * 3) - 1; hands.up = who.any() < 0.5 } } else if (turnAt === Infinity) {
       let n = 0
       while (n < 14 && (to > 0 ? reckon(old, n).x < RIGHT - 6 : reckon(old, n).x > LEFT + 6)) n++
       if (n < 14) turnAt = now + n / 60 + 0.08 + who.off(0.045, 0.12) + (who.forgets() ? 0.25 : 0)
     }
-    if (now >= turnAt && who.press(now)) { to = -to; turnAt = Infinity }
+    if (!chance && now >= turnAt && who.press(now)) { to = -to; turnAt = Infinity }
     hands.left = to < 0; hands.right = to > 0
     did.push(to)
     step(s, 1 / 60, hands, tell)
@@ -42,7 +42,4 @@ export function play(cfg, seed) {
   return { won: s.floor >= GOAL, seconds: now, more: s.floor, log }
 }
 
-if (process.argv[1]?.endsWith('test-icy-tower.mjs')) {
-  const won = table(play, DIFFICULTIES, Number(process.argv[2]) || 200)
-  if (won.Easy < 80 || won.Medium < 30 || won.Medium > 70 || !won.Hard) { console.log('FAIL: Easy 80 % or more, Medium 30 to 70 %, Hard more than none'); process.exit(1) }
-}
+if (process.argv[1]?.endsWith('test-icy-tower.mjs')) table(play, DIFFICULTIES, Number(process.argv[2]) || 200)
