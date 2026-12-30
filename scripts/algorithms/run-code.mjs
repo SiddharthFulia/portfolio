@@ -49,7 +49,7 @@ const CHANCES = 25
 export function countWork(p, code, input) {
   const box = vm.createContext({ console: { log() {} } })
   vm.runInContext(COUNTED + `${support('js', p)}\n${guard(withoutMarks(code).text, { calls: true })}`, box)
-  const [first, value] = expression('js', p, input)
+  const [first, value] = expression('js', p, input, { apart: true })
   vm.runInContext(`var __value = () => { ${first}; __n = 0; ${value}; return __n }`, box)
   // A solution that rolls dice needs more work one time and less the next.
   const runs = /\bMath\.random\b/.test(code) ? CHANCES : 1

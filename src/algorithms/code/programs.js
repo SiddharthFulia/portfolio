@@ -19,10 +19,10 @@ export const canBuild = (lang) => !!languageOf(lang).build
 /** The node classes a solution may use, for the visitor to read. */
 export const helpers = (lang, problem) => { const l = languageOf(lang); return l.parts ? some(l, problem, ['tree', 'list']).trim() : '' }
 
-/** For the languages that run in the browser: what to run first, the expression whose value is the answer, and one that names the argument which has changed and should not have. */
-export function expression(lang, problem, input) {
+/** For the languages that run in the browser: what to run first, the expression whose value is the answer, and one that names the argument which has changed and should not have. `apart`: all arguments are made before, so that only the call itself is measured. */
+export function expression(lang, problem, input, { apart = false } = {}) {
   const l = languageOf(lang), all = given(l, problem, input), args = all.join(', '), own = lang === 'python' ? snake : (x) => x
-  const same = stays(problem)
+  const same = apart && !isClass(problem) ? fieldsOf(problem).map(([k]) => k) : stays(problem)
   if (same.length) {
     const keys = fieldsOf(problem).map(([k]) => k), held = (k) => `${k}__`, list = `[${same.map((k) => held(k)).join(', ')}]`, names = JSON.stringify(same)
     const first = keys.flatMap((k, i) => (same.includes(k) ? [`${lang === 'python' ? '' : 'var '}${held(k)} = ${all[i]}`] : [])), call = `${own(problem.call.name)}(${keys.map((k, i) => (same.includes(k) ? held(k) : all[i])).join(', ')})`
