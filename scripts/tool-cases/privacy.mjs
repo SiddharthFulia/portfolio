@@ -254,6 +254,8 @@ const CASES = {
     { files: ["photo.jpg", "notes.txt", "photo.jpg"], with: { name: "my:files.zip" }, check: async (out, { zip, file }) => { assert.equal(out[0].name, "my-files.zip"); const z = await zip(out[0].bytes); assert.equal(Object.keys(z).length, 3); const { buffer, name } = file("notes.txt"); assert.ok(Buffer.from(z[name]).equals(buffer)); } },
   ],
   "open-zip": [
+    // four bytes of the end mark stand in the comment as well
+    { do: async (page) => { const { zipSync } = await import("fflate"); const z = Buffer.from(zipSync({ "a.txt": Buffer.from("1") })), note = Buffer.from("PK\x05\x06 and more text behind it"); z.writeUInt16LE(note.length, z.length - 2); await put(page, ["c.zip", Buffer.concat([z, note])]); await page.getByRole("button", { name: /a\.txt/ }).first().waitFor(); } },
     { do: async (page, { assert: is, save }) => {
       const { zipSync } = await import("fflate");
       await put(page, ["x.zip", zipSync({ "readme.txt": Buffer.from("Hello <b>zip</b>"), docs: { "a b.txt": Buffer.from("inside"), deep: { "c.txt": Buffer.from("deeper") } } })]);

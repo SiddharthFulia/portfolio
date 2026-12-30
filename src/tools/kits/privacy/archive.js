@@ -15,7 +15,8 @@ const WAYS = { 1: "shrink", 6: "implode", 9: "Deflate64", 12: "bzip2", 14: "LZMA
 async function readZip(blob) {
   const back = Math.min(blob.size, 65557 + 20), tail = await bytesAt(blob, blob.size - back, blob.size), t = view(tail);
   let end = -1;
-  for (let i = tail.length - 22; i >= 0; i--) if (t.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  // the same four bytes can stand in the comment behind it, so the one whose comment ends with the file counts first
+  for (let i = tail.length - 22; i >= 0; i--) if (t.getUint32(i, true) === 0x06054b50) { if (i + 22 + t.getUint16(i + 20, true) === tail.length) { end = i; break; } if (end < 0) end = i; }
   if (end < 0) problem("The end of this ZIP is missing, and with it the list of files. It was probably not downloaded completely.");
   let many = t.getUint16(end + 10, true), size = t.getUint32(end + 12, true), from = t.getUint32(end + 16, true), endAt = blob.size - back + end;
   if (t.getUint16(end + 4, true) !== 0 && t.getUint16(end + 4, true) !== 0xffff) problem("This ZIP was cut into several files. Put them together first.");
