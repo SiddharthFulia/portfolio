@@ -59,7 +59,7 @@ export const AI_RUNS = {
 
 /** What other pages need, by path. */
 export const NEEDS = {
-  '/runner': 'Needs a camera.',
+  '/runner': 'Steered by hand it needs a camera, whose picture stays on the device. Keys, mouse and touch work too.',
   '/hand': 'Needs a camera. Its picture stays on the device.',
   '/gesture-memes': 'Needs a camera.',
   '/gesture-hammy': 'Needs a camera.',

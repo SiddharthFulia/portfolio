@@ -89,7 +89,7 @@ export const FOCUS = {
   qr: [24, 16, 2],
   machine: [68, 58, 1.6],
   pathfinding: [18, 16, 2],
-  runner: [53, 22, 2.4],
+  runner: [74, 50, 1.7],
   hand: [52, 78, 2.6],
   osint: [28, 16, 2],
   "yt-dl": [36, 23, 2],

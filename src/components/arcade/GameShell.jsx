@@ -257,6 +257,9 @@ export default function GameShell({
   category = 'Arcade',       // one of gameRegistry.CATEGORIES
   score = 0,                 // null when nothing is counted
   best,                      // optional — shell tracks its own if unset
+  follow,                    // a score that changes many times a second: follow(set) is
+                             // called once and returns its end; set(n) draws the number
+                             // alone. `score` is then only given at a pause or an end
   scoreLabel = 'Score',      // what the two stat tiles really show, e.g.
   bestLabel = 'Best',        // 'Time' / 'Best time' or 'You' / 'AI'
   trackBest = true,          // false when a bigger `score` isn't better —
@@ -582,7 +585,7 @@ export default function GameShell({
             {panel ?? (
               <GamePanel
                 heading={heading} name={name} goal={goal} onRules={hasRules ? openRules : undefined} film={hasFilm(resolvedSlug)}
-                score={score} scoreLabel={scoreLabel} best={toBeat} bestLabel={bestLabel} numbers={rows} way={way}
+                score={score} follow={follow} scoreLabel={scoreLabel} best={toBeat} bestLabel={bestLabel} numbers={rows} way={way}
               />
             )}
             {hasDifficulty && (
