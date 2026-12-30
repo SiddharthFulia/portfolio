@@ -53,10 +53,11 @@ export const ROOMS = [
     id: 'workshop', name: 'workshop', short: 'Workshop',
     says: 'Small machines get taken apart here, and most of them get put back together.',
     alt: 'A heavy workbench with wood shavings and a clock under two lamps, spruce trees outside',
-    links: [page('/lab'), page('/algorithms')],
+    links: [page('/tools'), page('/lab'), page('/algorithms')],
     top: 0.22, deep: [0.8, 1 / 40, 1],
     ways: { lounge: { turn: 1 }, study: { turn: -1 }, attic: { turn: 1 }, fire: { turn: 1 } },
     spots: [
+      { says: 'Tools', at: [0.314, 0.42, 1.8], to: '/tools' },
       { says: 'Lab', at: [0.69, 0.42, 1.8], to: '/lab' },
       { says: 'Algorithms', at: [0.497, 0.625, 2.2], to: '/algorithms' },
     ],
