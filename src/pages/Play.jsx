@@ -1,0 +1,145 @@
+// /play — the living room of the site: open tables with the people who sit there.
+// Where somebody waits, a lamp burns. One walks up to a table and is in; or sets a
+// table of one's own and sends the link.
+//
+// Only what is really there is shown. Nobody there: the lamp burns over a table
+// where one sits oneself, beside a free seat.
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Input } from 'antd'
+import { Link2, Shirt } from 'lucide-react'
+import Avatar from '../components/play/characters/AvatarPicture'
+import { useMeInRooms, useMine } from '../components/play/characters/mine'
+import { SHELF } from '../components/play/games'
+import LineNote from '../components/play/lobby/LineNote'
+import OpenTable from '../components/play/lobby/OpenTable'
+import { canJoin, codeIn } from '../components/play/lobby/say'
+import TableCard from '../components/play/lobby/TableCard'
+import useName from '../components/play/lobby/useName'
+import { rooms, useRooms, useRoomsLine } from '../components/play/net/link'
+import { GAMES } from '../components/play/shared/games/list.js'
+import { PEOPLE } from '../components/play/shared/look.js'
+import { Mini, Table } from '../components/play/stage/Scene'
+import { Arrive } from '../components/redesign/motion'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Button } from '../components/ui'
+import { notice } from '../lib/notice'
+import '../components/play/lobby/lobby.css'
+
+const today = SHELF[Math.floor(Date.now() / 864e5) % SHELF.length], quick = SHELF.find((id) => GAMES[id].kind === 'turns') ?? today // against the computer
+
+function JoinBox({ onCode }) {
+  const [text, setText] = useState(''), [wrong, setWrong] = useState(false)
+  const go = (e) => { e.preventDefault(); const code = codeIn(text); if (code) onCode(code); else setWrong(true) }
+  return (
+    <form onSubmit={go} className="max-w-[440px]">
+      <div className="flex gap-2">
+        <Input size="large" prefix={<Link2 size={17} aria-hidden className="text-ink-3" />} value={text} onChange={(e) => { setText(e.target.value); setWrong(false) }} placeholder="Join with a link or code" aria-label="Join with a link or code" aria-invalid={wrong} aria-describedby="join-why" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="!min-h-[44px]" />
+        <Button htmlType="submit" size="large" className="!min-h-[44px]">Join</Button>
+      </div>
+      <p id="join-why" role="status" className="mt-1.5 min-h-[20px] text-sm text-ink-2">{wrong && 'That is no link to a table. Codes have six letters and digits.'}</p>
+    </form>
+  )
+}
+
+/** A game on the shelf: press it and set the table. */
+function ShelfItem({ id, onPick }) {
+  const [near, setNear] = useState(false), { name, goal } = GAMES[id]
+  return (
+    <Button variant="bare" onClick={() => onPick(id)} onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)} className="spot spot-press !flex h-full w-full !items-stretch text-left">
+      <span className="spot-view !aspect-[3/2]"><Mini game={id} live={near} /></span>
+      <span className="spot-plate !block flex-1">
+        <span className="block font-semibold text-ink-1">{name}</span>
+        <span className="mt-0.5 block text-sm leading-snug text-ink-2">{goal}</span>
+      </span>
+    </Button>
+  )
+}
+
+export default function Play() {
+  useRoomsLine()
+  useMeInRooms()
+  const { line, lobby, full, room, code, no } = useRooms(), { me } = useMine(), navigate = useNavigate()
+  const [named, dressing, dress] = useName(), [setting, setSetting] = useState(null), [opening, setOpening] = useState(null)
+
+  useEffect(() => { rooms.lobby(true); return () => rooms.lobby(false) }, [])
+  useEffect(() => { if (opening && room) navigate(`/play/${code}`, { state: opening }) }, [opening, room, code, navigate])
+  useEffect(() => {
+    if (!opening || no?.to !== 'open') return
+    setOpening(null)
+    notice.warning(no.say)
+  }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const open = (what, then) => named(() => { rooms.me(me.name, me.look); setSetting(null); if (rooms.open(what)) setOpening(then); else notice.warning('There is no line to the rooms at the moment.') })
+  const set = useCallback((game, computer) => setSetting({ game, computer }), [])
+
+  const on = line === 'on', tables = useMemo(() => [...(lobby ?? [])].filter((c) => GAMES[c.game]).sort((a, b) => canJoin(b) - canJoin(a)), [lobby])
+  const [first, ...others] = tables, empty = on && lobby && !tables.length, waiting = tables.filter(canJoin).length
+  const mySeat = useMemo(() => [{ name: me.name, look: me.look, here: true }, null], [me])
+
+  return (
+    <main className="min-h-screen bg-bg text-ink-1">
+      <section className="hall overflow-hidden pb-10 pt-28 lg:pb-14 lg:pt-32">
+        <div className="hall-scene" aria-hidden />
+        <div className="mx-auto grid max-w-container items-center gap-x-10 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div>
+            <SplitHeading text="Come in, *take a seat*" className="text-h1" />
+            <p className="mt-4 max-w-[46ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. You need no account, only a name.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button variant="primary" size="large" className="!min-h-[48px]" disabled={!on || full} loading={!!opening} onClick={() => set(today, false)}>Open a table</Button>
+              <Button size="large" className="!min-h-[48px]" disabled={!on || full} onClick={() => set(quick, true)}>Play the computer</Button>
+            </div>
+            {full && on && <p role="status" className="mt-3 max-w-[46ch] text-sm text-ink-2">Every table is taken at the moment. You can still sit down where a seat is free, or look on.</p>}
+            <div className="mt-5"><JoinBox onCode={(c) => navigate(`/play/${c}`)} /></div>
+            <div className="mt-4 flex items-center gap-3">
+              <Avatar look={me.look} size={72} crop="bust" />
+              <div>
+                <p className="text-sm text-ink-2">{me.name ? <>You are <b className="font-semibold text-ink-1">{me.name}</b></> : <>This is you, as {PEOPLE[me.look.who].name}</>}</p>
+                <Button variant="subtle" className="!-ml-2 !min-h-[44px]" icon={<Shirt size={17} aria-hidden />} onClick={dress}>Change clothes</Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <LineNote line={line} className="mb-4" />
+            {first ? <TableCard key={first.id} card={first} live /> : (
+              <div className={`spot ${empty ? '' : 'spot-dark'}`}>
+                <div className="spot-view"><Table game={today} seats={empty ? mySeat : [null, null]} live={!!empty} /></div>
+                <div className="spot-plate !block" role="status">
+                  {empty ? (
+                    <>
+                      <p className="font-semibold text-ink-1">Nobody is waiting right now</p>
+                      <p className="mt-0.5 text-sm text-ink-2">Set a table and send a friend the link, or warm up against the computer.</p>
+                    </>
+                  ) : <p className="text-sm text-ink-2">{on ? 'Looking who is there' : 'Nobody can sit down yet'}</p>}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-container px-4 pb-24 sm:px-6">
+        {others.length > 0 && (
+          <section className="pt-12">
+            <h2 className="text-h2">More tables</h2>
+            <p className="mt-1 text-sm text-ink-2" role="status">{waiting === 1 ? 'At one table a seat is free.' : `At ${waiting} tables a seat is free.`}</p>
+            <ul className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {others.map((c) => <li key={c.id}><Arrive><TableCard card={c} live={others.length < 3} /></Arrive></li>)}
+            </ul>
+          </section>
+        )}
+        <section className="pt-12">
+          <h2 className="text-h2">What shall we play?</h2>
+          <p className="mt-1 text-sm text-ink-2">Take one from the shelf and the table is yours.</p>
+          <ul className="mt-5 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-4">
+            {SHELF.map((id) => <li key={id}><ShelfItem id={id} onPick={(g) => set(g, false)} /></li>)}
+          </ul>
+        </section>
+      </div>
+
+      {setting && <OpenTable {...setting} busy={!!opening} onOpen={open} onClose={() => setSetting(null)} />}
+      {dressing}
+    </main>
+  )
+}

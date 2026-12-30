@@ -3,7 +3,7 @@
 import { Color, DoubleSide, DynamicDrawUsage, InstancedMesh, MeshStandardMaterial, Object3D, Plane, PlaneGeometry, Raycaster, Vector2, Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
 import { TPS } from '../../shared/protocol.js'
-import { POINTS, RUSH, radius as radiusFor, thick } from '../../shared/games/ribbon-arena.js'
+import { POINTS, RUSH, fresh, radius as radiusFor, thick } from '../../shared/games/ribbon-arena.js'
 import makeRibbon from './ribbon'
 import buildStage, { makeLights } from './stage'
 import * as sounds from './sounds'
@@ -185,7 +185,7 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
     for (let p = 0; p < a.c; p++) { const j = (a.h - p + POINTS) % POINTS; add(a.px[j], a.py[j]) }
     if (n < 2) add(h.x - Math.cos(h.a) * 0.3, h.y - Math.sin(h.a) * 0.3)
     h.trail = line.slice(0, n * 2)
-    ribbons[i].lay(line, n, h.len, thick(h.len), t, { calm: !!a.calm, rush: a.rush })
+    ribbons[i].lay(line, n, h.len, thick(h.len), t, { calm: !!a.calm, rush: a.rush, fresh: fresh(a.rush) })
   }
 
   function frame(dt, now) {
