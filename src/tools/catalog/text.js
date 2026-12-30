@@ -64,4 +64,10 @@ export default [
   // ── Reading and listening ──
   { slug: "read-aloud", name: "Read text aloud", about: "Your device reads a text out loud and marks each word as it goes.", kit: "text/voice", words: "text to speech tts voice listen speak", takes: ["text"], also: ["media"] },
   { slug: "speed-reader", name: "Speed reader", about: "One word at a time at the same place, as fast as you like.", kit: "text/reader", words: "rsvp read faster words per minute", takes: ["text"] },
+  // ── Letters to play with ──
+  { slug: "fancy-letters", name: "Fancy text generator", about: "Your words in twenty-two styles to copy into a profile or a message.", kit: "text/letters", words: "fonts bold italic cursive unicode stylish instagram letters", star: true, short: "Fancy text", also: ["social"] },
+  { slug: "upside-down", name: "Upside down text", about: "Words that stand on their head, or look into a mirror.", kit: "text/letters", words: "flip text turned mirror inverted letters" },
+  { slug: "small-letters", name: "Superscript and small caps", about: "Raised, lowered and small capital letters, and formulas such as H₂O.", kit: "text/letters", words: "subscript tiny text small capitals exponent formula" },
+  { slug: "glitch-text", name: "Glitch text", about: "Letters overgrown with marks, as weak or as strong as you want, and back.", kit: "text/letters", words: "zalgo cursed creepy corrupted text" },
+  { slug: "letter-banner", name: "Big letters from text", about: "Words drawn large with blocks or signs, for the top of a program or a message.", kit: "text/letters", words: "ascii art banner block letters header", also: ["code"] },
 ];

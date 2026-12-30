@@ -302,4 +302,29 @@ export default {
   "speed-reader": [
     { do: async (page) => { await textIn(page, "Your text", "One two three. Four five."); const flash = page.locator(".tx-flash"); const word = async () => (await flash.innerText()).replace(/\s/g, ""); assert.equal(await word(), "One"); await page.getByRole("button", { name: "Next sentence" }).click(); assert.equal(await word(), "Four"); await page.getByRole("button", { name: "Sentence back" }).click(); await flash.press(" "); await page.getByText("Word 5 of 5").waitFor({ timeout: 5000 }); assert.equal(await word(), "five.") } },
   ],
+  // ── Letters to play with ──
+  "fancy-letters": [
+    { in: "Az 09", want: (r) => style("Bold")(r) === "𝐀𝐳 𝟎𝟗" && style("Double lines")(r) === "𝔸𝕫 𝟘𝟡" && style("Script")(r) === "𝒜𝓏 09" && style("In circles")(r) === "Ⓐⓩ ⓪⑨" },
+    { in: "h C é", want: (r) => style("Italic")(r).startsWith("ℎ") && style("Old German")(r).includes("ℭ") && style("Bold")(r).normalize("NFD").endsWith("𝐞\u0301") },
+    { in: "𝐇𝐢 🅷🅸", want: (r) => style("Plain again")(r) === "Hi HI" },
+  ],
+  "upside-down": [
+    { in: "hey?", want: (r) => style("Upside down")(r) === "¿ʎǝɥ" && style("Backwards")(r) === "?yeh" },
+    { in: "a\nb", want: (r) => style("Upside down")(r) === "q\nɐ" },
+  ],
+  "small-letters": [
+    { in: "H2SO4", want: (r) => style("As a formula")(r) === "H₂SO₄" },
+    { in: "x^2 + a_1", want: (r) => style("As a formula")(r) === "x² + a₁" && style("Raised")(r).startsWith("ˣ") },
+    { in: "abc", want: (r) => style("Small capitals")(r) === "ᴀʙᴄ" },
+  ],
+  "glitch-text": [
+    { in: "Hi", want: (r) => r.text.replace(/\p{M}/gu, "") === "Hi" && r.text.length > 5 },
+    { in: "H\u0300\u0301\u0302i\u0316\u0334", with: { off: true }, want: "Hi" },
+    { in: "Hi", with: { where: "up", how: 12 }, want: (r) => !/[\u0316-\u0338]/.test(r.text) },
+  ],
+  "letter-banner": [
+    { in: "I", with: { look: "own", sign: "*" }, want: (r) => r.art === "***\n *\n *\n *\n***" },
+    { in: "漢", want: (r) => /no drawing for 漢/.test(r.note) },
+    { in: "L", with: { look: "half", front: "//" }, want: (r) => r.art.split("\n").length === 3 && r.art.startsWith("// █") },
+  ],
 };
