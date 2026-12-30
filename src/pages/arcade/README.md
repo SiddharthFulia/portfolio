@@ -69,6 +69,24 @@ Rules of thumb for structured games:
   `{state, mode, customValues}`, calls `engine.step()` in a
   `requestAnimationFrame` loop, and passes everything to `<GameShell>`.
 
+## The shared parts of the two runners
+
+`src/components/arcade/runner/` draws the people and the stage of Subway Runner
+and Temple Runner. Each file explains its use in its first lines.
+
+- `stage.js`: one canvas, one WebGL context, light, fog, quality that adapts. It
+  returns null without WebGL; the game then shows a card.
+- `castView.js` with `CastPicker.jsx`: choosing a figure, and the camera from
+  there to the run. The choice is kept in `codex.<slug>.figure`.
+- `figures.js`: a person that moves. `folk.js` holds build and running style,
+  `people.js` the clothes, `moves.js` the moves, `cloth.js` everything that swings.
+- `bodies.worker.js` models the bodies when the page opens, there are no model
+  files. Wait for `cast.here` before the run begins.
+- `pickups.js`, `PowerUps.jsx`, `auras.js`: a power-up on the track, in the
+  corner of the screen and on the figure.
+
+---
+
 ## Naming conventions
 
 - Filename is `PascalCase.jsx` — e.g. `SpaceInvaders.jsx`,
