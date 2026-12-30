@@ -19,7 +19,7 @@ const TRY = [
 const ICONS = [ArrowLeft, ArrowRight, ArrowUp, ArrowDown]
 const FURTHER = ['A little further to the left.', 'A little further to the right.', 'A little higher, and quicker.', 'A little lower, and quicker.']
 const HINTS = {
-  none: 'No hand to be seen yet. Show the camera your palm.',
+  none: 'No hand to be seen yet. Show your palm, not in front of your face.',
   dark: 'It is too dark to see your hand. Turn on a light in front of you.',
   near: 'A little further away from the camera.',
   far: 'A little closer to the camera.',
@@ -133,7 +133,8 @@ export default function HandCoach({ hand, status, run, onReady, onKeys, onAgain 
         const g = shown(step, t, quiet)
         ghost = { points: drawnHand(s.rest.x + g.x * s.size, s.rest.y - g.y * s.size, s.size, aspect), alpha: 0.8 * g.seen }
       } else if (phase === 'find' && !s.seen) {
-        ghost = { points: drawnHand(aspect / 2, 0.58, Math.min(0.17, aspect * 0.2), aspect), alpha: quiet ? 0.6 : 0.45 + 0.2 * Math.sin(t * 2.6) }
+        // In an upright picture the face takes the middle, and a hand before a face is hard to find.
+        ghost = { points: drawnHand(aspect / 2, aspect < 1 ? 0.72 : 0.58, Math.min(0.17, aspect * 0.2), aspect), alpha: quiet ? 0.6 : 0.45 + 0.2 * Math.sin(t * 2.6) }
       }
       paintHand(c, {
         W, H, to: onto(glass.current, film.current), aspect, s, rules: steer.rules, borders: steer.borders, soft, ghost,
