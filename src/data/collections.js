@@ -15,7 +15,7 @@ import { hueFor } from "./workbench.js";
 const group = (label, items) => ({ label, items });
 
 const TOPIC_HUE = hueFor(ROUTES.find((r) => r.drawer === "algorithms"));
-const topic = (t) => ({ path: `/algorithms/${t.slug}`, title: t.title, what: t.complexity, blurb: t.summary, kind: "Algorithm", hue: TOPIC_HUE, media: `algorithms-${t.slug}`, keywords: t.tags.join(" ") });
+const topic = (t) => ({ path: `/algorithms/${t.slug}`, title: t.title, what: t.complexity, blurb: t.summary, head: t.head, about: t.about, kind: "Algorithm", hue: TOPIC_HUE, media: `algorithms-${t.slug}`, keywords: t.tags.join(" ") });
 const inside = (id) => ROUTES.filter((r) => r.inside === id).map((r) => ({ ...r, kind: "Page" }));
 
 const SCIENCE_LABELS = { imagery: "Pictures", weather: "Weather", objects: "Passing by", missions: "Missions" };
@@ -67,10 +67,11 @@ export const countOf = (id) => COLLECTIONS[id].reduce((n, g) => n + g.items.filt
 
 let words = null;
 /** The sentence and the search words of each tool, written into the entries above. For whoever opens a search. */
-export const withWords = () => (words ??= import("../tools/registry.js").then(({ toolAt }) => {
+export const withWords = () => (words ??= import("../tools/registry.js").then(({ toolAt, whereOf }) => {
   for (const item of COLLECTIONS.tools.flatMap((g) => g.items)) {
     const tool = toolAt(item.icon);
     item.blurb = tool.about;
+    item.where = whereOf(tool);
     item.keywords += ` ${tool.words ?? ""}`;
   }
   return COLLECTION_ITEMS;
