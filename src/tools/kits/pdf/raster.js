@@ -1,6 +1,7 @@
 // Pages as pictures, and back: drawing them, putting pictures on pages, and a
 // layer of text that can't be seen but can be searched and copied.
 import { canvas, toBlob } from "../../parts/pictures.js";
+import { point, times } from "./paint.js";
 
 const MOST_PIXELS = 16e6; // a phone gives up above this
 
@@ -14,6 +15,34 @@ export async function drawPage(pdf, i, { scale = 1, width, back = "#ffffff" } = 
   await page.render({ ...(/^rgba/.test(back) ? { canvas: null, canvasContext: c.getContext("2d") } : { canvas: c }), viewport, background: back }).promise;
   page.cleanup();
   return Object.assign(c, { W: one.width, H: one.height, scale });
+}
+
+const seeThrough = (img) => {
+  if (img?.bitmap) { const c = canvas(24, 24), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img.bitmap, 0, 0, 24, 24); const { data } = x.getImageData(0, 0, 24, 24); for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return true; return false; }
+  if (img?.data && img.kind === 3) for (let i = 3; i < img.data.length; i += 4 * 97) if (img.data[i] < 250) return true;
+  return false;
+};
+/** Where the photos and drawings of a page lie, as corners from the bottom left: [[[x, y] × 4], …]. Without small signs, see-through logos, and a scan that is the whole page. */
+export async function picturesAt(pdf, i) {
+  const { OPS } = await import("pdfjs-dist"), page = await pdf.getPage(i + 1), view = page.getViewport({ scale: 1 }), { fnArray, argsArray } = await page.getOperatorList(), out = [], stack = [];
+  const find = (id) => Promise.race([new Promise((ok) => (id.startsWith("g_") ? page.commonObjs : page.objs).get(id, ok)), new Promise((ok) => setTimeout(ok, 3000))]);
+  let m = [1, 0, 0, 1, 0, 0];
+  for (let n = 0; n < fnArray.length; n++) {
+    const a = argsArray[n], op = fnArray[n];
+    if (op === OPS.save || op === OPS.beginGroup) stack.push(m);
+    else if (op === OPS.restore || op === OPS.endGroup || op === OPS.paintFormXObjectEnd || op === OPS.endAnnotation) m = stack.pop() ?? m;
+    else if (op === OPS.transform) m = times(a, m);
+    else if (op === OPS.paintFormXObjectBegin) { stack.push(m); if (a[0]) m = times(a[0], m); }
+    else if (op === OPS.beginAnnotation) { stack.push(m); m = times(a[3] ?? [1, 0, 0, 1, 0, 0], a[2] ?? [1, 0, 0, 1, 0, 0]); }
+    else if (op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject) {
+      const all = times(m, view.transform), c = [[0, 0], [1, 0], [1, 1], [0, 1]].map((p) => point(all, ...p)), area = Math.abs(c.reduce((s, [x, y], k) => { const [u, v] = c[(k + 1) % 4]; return s + x * v - u * y; }, 0)) / 2;
+      const img = typeof a[0] === "string" ? await find(a[0]) : a[0];
+      if (area < 1200 || (img?.width ?? 99) < 32 || (img?.height ?? 99) < 32 || area > 0.85 * view.width * view.height || seeThrough(img)) continue;
+      out.push(c.map(([x, y]) => [x, view.height - y]));
+    }
+  }
+  page.cleanup();
+  return out;
 }
 
 /** The words of a page with their places as seen, from the bottom left: { str, x, y, w, size, angle, rtl, eol }. */

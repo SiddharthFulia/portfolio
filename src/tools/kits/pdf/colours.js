@@ -3,7 +3,7 @@ import { baseName } from "../../parts/files.js";
 import { openPdf, readPdf, savePdf } from "../../parts/pdf.js";
 import { count, small } from "./marks.js";
 import { burnNotes, painter } from "./paint.js";
-import { drawPage, picturePage } from "./raster.js";
+import { drawPage, picturePage, picturesAt } from "./raster.js";
 
 const PDF = { kind: "files", saving: false, large: true, accept: ".pdf,application/pdf", many: true, each: true, title: "Drop a PDF here" };
 
@@ -21,13 +21,13 @@ export async function asPictures(file, dpi, change, { progress, signal, quality 
   } finally { pdf.destroy(); }
   return out;
 }
-/** Lays colours over everything on the pages, with the ways a PDF can mix them. */
-async function layers(file, list) {
+/** Lays colours over everything on the pages, with the ways a PDF can mix them. `spots(i)` gives the places that are turned back first. */
+async function layers(file, list, spots) {
   const doc = await openPdf(file), ink = await painter(doc);
-  for (const page of doc.getPages()) {
+  for (const [i, page] of doc.getPages().entries()) {
     await burnNotes(page, (kind) => !["Widget", "Link"].includes(kind));
     const under = ink.sheet(page); under.rect(0, 0, under.W, under.H, { fill: "#ffffff" }); under.end({ behind: true });
-    const s = ink.sheet(page); for (const [fill, blend] of list) s.rect(0, 0, s.W, s.H, { fill, blend }); s.end();
+    const s = ink.sheet(page); for (const [k, [fill, blend]] of list.entries()) { s.rect(0, 0, s.W, s.H, { fill, blend }); if (!k && spots) s.shapes(await spots(i), { fill, blend }); } s.end();
   }
   return doc;
 }
@@ -56,6 +56,14 @@ export function tone(c, map) {
 const NIGHT = { dark: [["#ffffff", "Difference"]], soft: [["#ffffff", "Difference"], ["#cfcfcf", "Multiply"], ["#1c1c22", "Lighten"]], sepia: [["#f6ead2", "Multiply"]], green: [["#dcefdc", "Multiply"]] };
 export const darkPdf = {
   ...PDF, auto: small,
-  fields: [{ id: "look", label: "Paper", type: "choice", options: [["soft", "Dark grey"], ["dark", "Black"], ["sepia", "Cream"], ["green", "Pale green"]], hint: "On dark paper photos look like negatives, everything is turned round." }],
-  async run(file, { look }) { const doc = await layers(file, NIGHT[look]); return { blob: await savePdf(doc), name: `${baseName(file.name)}-${look === "sepia" ? "cream" : look === "green" ? "green" : "dark"}.pdf`, note: count(doc.getPageCount()) }; },
+  fields: [
+    { id: "look", label: "Paper", type: "choice", options: [["soft", "Dark grey"], ["dark", "Black"], ["sepia", "Cream"], ["green", "Pale green"]] },
+    { id: "pics", label: "Pictures keep their colours", type: "switch", default: true, hint: "A scan is one picture for each page: it is turned round with everything on it.", when: (v) => ["soft", "dark"].includes(v.look) },
+  ],
+  async run(file, { look, pics }, { signal }) {
+    const pdf = pics && ["soft", "dark"].includes(look) ? await readPdf(file) : null;
+    let doc;
+    try { doc = await layers(file, NIGHT[look], pdf && ((i) => (signal.aborted ? [] : picturesAt(pdf, i)))); } finally { pdf?.destroy(); }
+    return { blob: await savePdf(doc), name: `${baseName(file.name)}-${look === "sepia" ? "cream" : look === "green" ? "green" : "dark"}.pdf`, note: count(doc.getPageCount()) };
+  },
 };
