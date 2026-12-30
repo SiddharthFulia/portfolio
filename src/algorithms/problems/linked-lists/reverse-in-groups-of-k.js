@@ -179,7 +179,7 @@ ListNode* reverseGroups(ListNode* head, int k) {
       time: 'O(n)', space: 'O(k)',
       cost: 'Each node goes onto the stack once and comes off once. The stack never holds more than one group.',
       idea: [
-        'Put node after node onto a stack until k of them lie there. Taken off again they come in the opposite order, and that is what the arm does.',
+        'Put node after node onto a stack, a pile that is emptied from the top, until k of them lie there. Taken off again they come in the opposite order, and that is what the arm does.',
         'Hang each node you take off behind `end`, the last node that is in its final place. In front of the belt stands a gate, a node of your own, so that `end` has a place to begin.',
         'If the belt ends before the stack is full, do not take anything off. Hang the lowest node of the stack behind `end`. The others still follow it.',
       ],

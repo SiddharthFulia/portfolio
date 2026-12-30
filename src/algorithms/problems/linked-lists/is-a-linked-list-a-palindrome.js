@@ -33,7 +33,7 @@ export default {
   ],
   hints: [
     'The first bead has to be compared with the last one, the second one with the last but one. Which of the two is hard to reach?',
-    'A stack gives things back in the opposite order. How much of the list has to lie on it?',
+    'A stack, a pile that is emptied from the top, gives things back in the opposite order. How much of the list has to lie on it?',
     'You could also make the back half walkable from its end. What has to happen to its arrows, and what do you owe the list afterwards?',
   ],
   asks: {

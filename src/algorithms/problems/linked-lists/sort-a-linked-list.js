@@ -35,7 +35,7 @@ export default {
   hints: [
     'Two lists that are in order are quickly made into one: always take the smaller of the two first nodes. How do you get lists that are in order?',
     'A list with a single node is in order. So cut until only single nodes are left, and merge on the way back.',
-    'The cutting itself needs no recursion. Begin with single nodes and merge neighbours: first pieces of 1, then of 2, then of 4.',
+    'You need no function that calls itself for this. Begin with single nodes and merge neighbours: first pieces of 1, then of 2, then of 4.',
   ],
   asks: {
     views: { list: { type: 'list', label: 'the letters' } },

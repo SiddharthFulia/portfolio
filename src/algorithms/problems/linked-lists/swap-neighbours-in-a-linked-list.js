@@ -29,7 +29,7 @@ export default {
     { in: { head: [] }, out: [], why: 'Nobody is in the line.' },
   ],
   limits: [
-    { is: '0 to 100,000 dancers', so: 'That is up to 50,000 pairs. A recursion with one call for each pair is too deep in most languages.' },
+    { is: '0 to 100,000 dancers', so: 'That is up to 50,000 pairs. A recursion, a function that calls itself, would need one open call for each pair. That is too deep in most languages.' },
     { is: 'Numbers from 0 to 1,000', so: 'Numbers may repeat, so they do not tell two nodes apart.' },
   ],
   hints: [
