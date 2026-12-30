@@ -69,7 +69,7 @@ export default function PlayRoom() {
     setTimeout(() => rooms.ready(true), 150 * given.seats.length + 250)
   }, [given, intent])
 
-  useEffect(() => { if (inside && no && no.to !== 'join') notice.info(no.say, { duration: 5 }) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (inside && no && !['join', 'me'].includes(no.to)) notice.info(no.say, { duration: 5 }) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!room) return
     const others = room.seats.filter((s) => s && s.pid !== room.you).map((s) => s.name), ask = room.asks?.[0]
