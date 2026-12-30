@@ -180,7 +180,7 @@ int bestRound(const vector<int>& points) {
       *steps({ points }) {
         const n = points.length, ends = Array(n).fill('')
         let here = points[0], best = points[0], from = 0
-        yield { at: 'plain', say: `First the plain list, without the seam. At station 0 the best total is ${here}.`, vars: { here, best }, points: { cells: points, at: { i: 0 }, span: { plain: [0, 0] }, tone: { good: [0] } }, ends: { cells: ends } }
+        yield { at: 'plain', say: `A stretch lies inside the list, or it runs over the seam. First look for the best one inside the list. At station 0 its total is ${here}.`, vars: { here, best }, points: { cells: points, at: { i: 0 }, span: { plain: [0, 0] }, tone: { good: [0] } }, ends: { cells: ends } }
         for (let i = 1; i < n; i++) {
           const old = here, x = points[i], fresh = old <= 0
           here = fresh ? x : old + x
@@ -320,7 +320,7 @@ int bestRound(const vector<int>& points) {
         const n = points.length
         let total = 0, high = 0, low = 0, best = points[0], worst = points[0], highFrom = 0, lowFrom = 0, cut = [0, 0], top = [0, 0]
         const pairs = () => [['total', total], ['best', best], ['worst', worst]]
-        yield { at: 'begin', say: 'In one walk find the total, the largest sum of a plain stretch and the smallest one.', vars: { total }, points: { cells: points }, sums: { pairs: pairs() } }
+        yield { at: 'begin', say: 'A stretch over the seam leaves out a plain stretch in the middle. So look for the best plain stretch, and for the worst one, which is best left out.', vars: { total }, points: { cells: points }, sums: { pairs: pairs() } }
         for (let i = 0; i < n; i++) {
           const x = points[i]
           total += x

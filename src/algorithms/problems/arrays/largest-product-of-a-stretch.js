@@ -183,7 +183,7 @@ int bestProduct(const vector<int>& factors) {
       *steps({ factors }) {
         const n = factors.length
         let best = factors[0], fromLeft = 1, fromRight = 1, startL = 0, startR = n - 1
-        yield { at: 'begin', say: `Two walks begin, one at each end. The best starts with the first factor, ${best}.`, vars: { best }, factors: { cells: factors, at: { left: 0, right: n - 1 } }, products: { pairs: [['from left', 1], ['from right', 1]] } }
+        yield { at: 'begin', say: `If all factors together are negative, one end has to be cut off. That can be the right or the left one, so walk from both. The best starts with ${best}.`, vars: { best }, factors: { cells: factors, at: { left: 0, right: n - 1 } }, products: { pairs: [['from left', 1], ['from right', 1]] } }
         for (let i = 0; i < n; i++) {
           const j = n - 1 - i, oldL = fromLeft || 1, oldR = fromRight || 1
           if (!fromLeft) startL = i
@@ -278,7 +278,7 @@ int bestProduct(const vector<int>& factors) {
         let high = factors[0], low = factors[0], best = factors[0]
         highs[0] = high
         lows[0] = low
-        yield { at: 'begin', say: `Only one stretch ends at machine 0, the ${high} alone. It is the largest and the smallest at once.`, vars: { high, low, best }, factors: { cells: factors, at: { i: 0 }, tone: { good: [0] } }, high: { cells: highs, tone: { good: [0] } }, low: { cells: lows, tone: { now: [0] } } }
+        yield { at: 'begin', say: `Keep the largest and the smallest product that end here. A negative factor can turn the smallest into the largest. At machine 0 both are ${high}.`, vars: { high, low, best }, factors: { cells: factors, at: { i: 0 }, tone: { good: [0] } }, high: { cells: highs, tone: { good: [0] } }, low: { cells: lows, tone: { now: [0] } } }
         for (let i = 1; i < n; i++) {
           const x = factors[i], a = high * x + 0, b = low * x + 0
           high = Math.max(x, a, b)
