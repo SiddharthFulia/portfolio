@@ -19,6 +19,12 @@ export const LEVELS = [{ key: 1, label: 'Gentle' }, { key: 2, label: 'Good' }, {
 export const inARow = (names) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 export const seatsLine = (n) => (n === 1 ? 'One free seat' : `${n} free seats`)
 
+/** How long the lines of these people are: "30 ms", "30 to 120 ms". */
+export function delays(seats) {
+  const ms = seats.filter((s) => s?.ms != null).map((s) => s.ms), least = Math.min(...ms), most = Math.max(...ms)
+  return ms.length ? `${least === most ? '' : `${least} to `}${most} ms` : ''
+}
+
 /** May somebody sit down here now? */
 export const canJoin = ({ game, seats, status }) => seats.some((s) => !s) && (status === 'gather' || status === 'result' || (GAMES[game]?.late && status === 'playing'))
 

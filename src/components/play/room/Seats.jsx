@@ -21,6 +21,7 @@ function Person({ p, seat, room, away, isHidden, onHide }) {
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <b className="min-w-0 truncate font-semibold text-ink-1">{p.name}</b>
+          {p.ms != null && <span className="text-xs tabular-nums text-ink-2" title={`${p.ms} ms to the server and back`}>{p.ms} ms</span>}
           {mine && <Tag>You</Tag>}
           {p.pid === room.host && <Tag Icon={Crown}>Host</Tag>}
           {bot && <Tag Icon={Cpu}>Computer</Tag>}
