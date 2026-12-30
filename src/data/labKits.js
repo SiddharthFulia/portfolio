@@ -35,6 +35,7 @@ export const LAB_KITS = {
   holographic: UI,
   silk: UI,
   shatter: UI,
+  'photo-spiral': UI,
   magnetic: UI,
   cube: UI,
   gradient: UI,

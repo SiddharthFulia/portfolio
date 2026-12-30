@@ -1,0 +1,30 @@
+.stage {
+  position: relative;
+  height: min(80vh, 640px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0a0a0e;
+  cursor: grab;
+  touch-action: pan-y; /* a finger turns it sideways and still scrolls the page */
+  user-select: none;
+}
+.stage:active { cursor: grabbing; }
+
+.tube { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+.tube > * { position: absolute; border-radius: 8px; }
+
+/* The light at the end hides where the pictures stop, and the rim outside is dark. */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle,
+      #fff,
+      var(--light) calc(var(--radius) * 0.255),
+      color-mix(in srgb, var(--light) 50%, transparent) calc(var(--radius) * 0.27),
+      transparent calc(var(--radius) * 0.7)
+    ),
+    radial-gradient(circle, transparent calc(var(--radius) * 0.7), #0a0a0eb3 calc(var(--radius) * 1.25));
+}

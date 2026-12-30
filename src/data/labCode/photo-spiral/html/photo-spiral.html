@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo spiral</title>
+<style>
+  body { margin: 0; background: #0a0a0e; }
+
+  /* @include core/PhotoSpiral.module.css */
+  .stage { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- Pictures on a spiral, seen from inside. It turns by itself, with the scroll and with a drag. -->
+<div class="stage" aria-hidden="true">
+  <div class="tube"></div>
+</div>
+
+<script>
+  const settings = {
+    round: 14,        // pictures in one turn
+    speed: 1,         // of its own slow movement, 0 is none
+    light: '#ffd9a0', // at the far end
+  }
+  const ROWS = 8 // of pictures, from the front into the light
+
+  // @include core/pictures.js
+
+  /* @include core/startSpiral.js */
+
+  const stage = document.querySelector('.stage')
+  stage.style.setProperty('--light', settings.light)
+  for (let i = 0; i < settings.round * ROWS; i++) {
+    const picture = document.createElement('div')
+    picture.style.background = PICTURES[i % PICTURES.length]
+    stage.firstElementChild.append(picture)
+  }
+  startSpiral(stage, { ...settings, repeat: PICTURES.length })
+</script>
+</body>
+</html>
