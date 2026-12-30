@@ -294,14 +294,14 @@ vector<int> inBoth(vector<int> a, vector<int> b) {
       ],
       right: 'At the start the set holds every value of `a` once. A number of `b` is listed exactly when it is found there, so it is in both lists. Because it is taken out at that moment, the same value can never be listed again, however often `b` repeats it.',
       use: 'The usual choice for lists in no order. If the first list stays the same and many others are compared with it, build its set only once.',
-      views: { a: { type: 'row', label: 'a' }, left: { type: 'set', label: 'left: values of a not found yet' }, b: { type: 'row', label: 'b' }, found: { type: 'row', label: 'found', index: false } },
+      views: { left: { type: 'set', label: 'left: values of a not found yet' }, b: { type: 'row', label: 'b' }, found: { type: 'row', label: 'found', index: false } },
       *steps({ a, b }) {
         const left = new Set(a), found = []
-        yield { at: 'set', say: left.size < a.length ? `Put the first list into a set. ${a.length} numbers, but only ${left.size} different values.` : 'Put the first list into a set, so that each value can be looked up in one step.', a: { cells: a, tone: { now: range(0, a.length) } }, left: { cells: left }, b: { cells: b }, found: { cells: found } }
+        yield { at: 'set', say: `The first list is ${list(a) === 'nothing' ? 'empty, and so is the set' : `${list(a)}. ${left.size < a.length ? `Put it into a set: ${a.length} numbers, but only ${left.size} different ${left.size === 1 ? 'value' : 'values'}` : 'Put it into a set, where each value can be looked up in one step'}`}.`, left: { cells: left }, b: { cells: b }, found: { cells: found } }
         for (let j = 0; j < b.length; j++) {
           const y = b[j], hit = left.has(y)
           const low = (tone) => ({ cells: b, at: { y: j }, tone: { gone: range(0, j), ...tone } })
-          yield { at: 'look', say: hit ? `Is ${y} in the set? Yes, so it is in both lists.` : `Is ${y} in the set? No. ${found.includes(y) ? 'It was listed before and taken out.' : 'The first list does not have it.'}`, vars: { y }, a: { cells: a, tone: { kept: range(0, a.length) } }, left: { cells: left, tone: { good: hit ? [y] : [] } }, b: low({ [hit ? 'good' : 'bad']: [j] }), found: { cells: found } }
+          yield { at: 'look', say: hit ? `Is ${y} in the set? Yes, so it is in both lists.` : `Is ${y} in the set? No. ${found.includes(y) ? 'It was listed before and taken out.' : 'The first list does not have it.'}`, vars: { y }, left: { cells: left, tone: { good: hit ? [y] : [] } }, b: low({ [hit ? 'good' : 'bad']: [j] }), found: { cells: found } }
           if (!hit) continue
           left.delete(y)
           found.push(y)

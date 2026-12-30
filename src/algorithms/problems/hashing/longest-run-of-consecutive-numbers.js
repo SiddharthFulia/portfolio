@@ -84,9 +84,9 @@ export default {
           while (nums.includes(nums[i] + length)) length++
           const places = range(0, length).map((k) => (k ? nums.indexOf(nums[i] + k) : i))
           const more = length > best
-          yield { at: 'start', say: `Start a row with the ${nums[i]} at place ${i}. Is there a ${nums[i] + 1} in the pile?`, vars: { i, best }, nums: { cells: nums, at: { i }, tone: { now: [i] } } }
+          yield { at: 'start', say: `Start a row with the ${nums[i]} at place ${i}. Is there a ${nums[i] + 1} in the pile?`, vars: { x: nums[i], best }, nums: { cells: nums, at: { x: i }, tone: { now: [i] } } }
           best = Math.max(best, length)
-          yield { at: ['next', 'best'], say: length === 1 ? `No. ${nums[i]} stays alone${more ? ', and a row of 1 is the best so far.' : `, the best is still ${best}.`}` : `Yes, and on it goes: ${run(nums[i], length)}. There is no ${nums[i] + length}. ${more ? `A row of ${length}, the best so far.` : `The best is still ${best}.`}`, vars: { i, length, best }, nums: { cells: nums, at: { i }, tone: { [more ? 'good' : 'pair']: places } } }
+          yield { at: ['next', 'best'], say: length === 1 ? `No. ${nums[i]} stays alone${more ? ', and a row of 1 is the best so far.' : `, the best is still ${best}.`}` : `Yes, and on it goes: ${run(nums[i], length)}. There is no ${nums[i] + length}. ${more ? `A row of ${length}, the best so far.` : `The best is still ${best}.`}`, vars: { x: nums[i], length, best }, nums: { cells: nums, at: { x: i }, tone: { [more ? 'good' : 'pair']: places } } }
         }
         yield { at: 'end', say: nums.length ? `Every card had its turn. The longest row has ${count(best, 'card')}.` : 'The pile is empty, so the answer is 0.', vars: { best }, nums: { cells: nums } }
         return best

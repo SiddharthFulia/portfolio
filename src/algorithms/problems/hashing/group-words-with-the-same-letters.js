@@ -29,7 +29,7 @@ export default {
     valid: ({ words }) => (words.some((w) => !/^[a-z]{1,100}$/.test(w)) ? 'Words: 1 to 100 small letters from a to z in each.' : undefined),
   },
   examples: [
-    { in: { words: ['gum', 'too', 'low', 'mug', 'tot', 'owl'] }, out: [['gum', 'mug'], ['too'], ['low', 'owl'], ['tot']], why: '“too” and “tot” both use t and o, but one has two o and the other two t. So each of them stays alone.' },
+    { in: { words: ['gum', 'too', 'low', 'mug', 'tot', 'owl'] }, out: [['gum', 'mug'], ['too'], ['tot'], ['low', 'owl']], why: '“too” and “tot” both use t and o, but one has two o and the other two t. So each of them stays alone.' },
     { in: { words: ['arc', 'car', 'arc'] }, out: [['arc', 'car', 'arc']], why: 'All three are made of a, c and r. The word that was given twice is listed twice.' },
     { in: { words: ['ink'] }, out: [['ink']], why: 'A single word is a group as well.' },
   ],
@@ -47,10 +47,10 @@ export default {
     views: { words: { type: 'row', label: 'words' }, groups: { type: 'grid', label: 'groups' } },
     *steps({ words }) {
       yield { say: `You get a list of ${words.length} words.`, words: { cells: words } }
-      yield { say: 'gum and mug use the same letters g, m and u. They belong in one group.', words: { cells: words, tone: { good: [0, 3] } } }
-      yield { say: 'too and tot use the same two letters, but too has two o and tot has two t. They do not belong together.', words: { cells: words, tone: { bad: [1, 4] } } }
-      yield { say: 'low and owl form the next group.', words: { cells: words, tone: { good: [2, 5] } } }
-      yield { say: 'Asked for are all groups, also those with one word. In which order they are listed does not matter.', words: { cells: words }, groups: { rows: [['gum', 'mug'], ['too'], ['low', 'owl'], ['tot']] } }
+      yield { say: 'gum and mug use the same letters g, m and u. They belong in one group.', words: { cells: words, tone: { good: [0, 3] } }, groups: { rows: [['gum', 'mug']], tone: { good: [[0, 0], [0, 1]] } } }
+      yield { say: 'too and tot use the same two letters, but too has two o and tot has two t. They do not belong together.', words: { cells: words, tone: { bad: [1, 4] } }, groups: { rows: [['gum', 'mug'], ['too'], ['tot']], tone: { bad: [[1, 0], [2, 0]] } } }
+      yield { say: 'low and owl form the next group.', words: { cells: words, tone: { good: [2, 5] } }, groups: { rows: [['gum', 'mug'], ['too'], ['tot'], ['low', 'owl']], tone: { good: [[3, 0], [3, 1]] } } }
+      yield { say: 'Asked for are all groups, also those with one word. In which order they are listed does not matter.', words: { cells: words }, groups: { rows: [['gum', 'mug'], ['too'], ['tot'], ['low', 'owl']], tone: {} } }
     },
   },
   cases: [
@@ -87,7 +87,7 @@ export default {
       ],
       right: 'All words of a group have the same letters, so the first one speaks for the whole group. Two groups never have the same letters, because the second one would only have been opened if its word had matched no group before it. So each word finds its one right group or shows that there is none yet.',
       use: 'When there are only a few groups, or when you can tell whether two things match but cannot give them a label.',
-      views: { words: { type: 'row', label: 'words' }, groups: { type: 'map', label: 'groups: first word → all its words' } },
+      views: { words: { type: 'row', label: 'words' }, groups: { type: 'map', label: 'groups: number → words' } },
       *steps({ words }) {
         const groups = [], drawn = () => groups.map((g, i) => [`${i}`, g.join(', ')])
         yield { at: 'begin', say: 'There are no groups yet.', words: { cells: words }, groups: { pairs: drawn() } }
@@ -236,7 +236,7 @@ vector<vector<string>> groupWords(const vector<string>& words) {
         for (let i = 0; i < words.length; i++) {
           const word = words[i], label = inOrder(word), there = groups.get(label)
           const look = (tone) => ({ cells: words, at: { word: i }, tone: { gone: range(0, i), ...tone } })
-          yield { at: 'label', say: `${word} in alphabetical order is ${label}. ${there ? `That label is in the map, with ${together(there)}.` : 'No word had that label before.'}`, vars: { word, label }, words: look({ now: [i] }), groups: { pairs: pairs(groups), tone: { pair: there ? [label] : [] } } }
+          yield { at: 'label', say: `${word === label ? `The letters of ${word} are in alphabetical order already, so the label is ${label}` : `${word} in alphabetical order is ${label}`}. ${there ? `That label is in the map, with ${together(there)}.` : 'No word had that label before.'}`, vars: { word, label }, words: look({ now: [i] }), groups: { pairs: pairs(groups), tone: { pair: there ? [label] : [] } } }
           groups.set(label, [...(there ?? []), word])
           yield { at: 'put', say: there ? `Put ${word} next to ${there.length === 1 ? 'it' : 'them'}.` : `Open a group for ${label} and put ${word} in.`, vars: { word, label }, words: look({ kept: [i] }), groups: { pairs: pairs(groups), tone: { [there ? 'good' : 'now']: [label] } } }
         }
