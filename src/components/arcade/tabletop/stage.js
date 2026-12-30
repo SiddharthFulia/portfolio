@@ -69,7 +69,7 @@ export default function makeStage(canvas, box, { sized, draw }) {
     // Where a mouse or a finger is, in the units of the board.
     at(e) { const r = canvas.getBoundingClientRect(); return [view.left + (e.clientX - r.left) * view.dot, view.top + (e.clientY - r.top) * view.dot] },
     // A picture as large as (w x h) units on this screen, to keep something that stands still.
-    layer(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * view.k)); c.height = Math.max(1, Math.ceil(h * view.k)); const q = c.getContext('2d'); q.scale(view.k, view.k); return [c, q] },
+    layer(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * view.k - 0.01)); c.height = Math.max(1, Math.ceil(h * view.k - 0.01)); const q = c.getContext('2d'); q.scale(view.k, view.k); return [c, q] },
     close() { over = true; cancelAnimationFrame(raf); sizes.disconnect(); sight.disconnect(); document.removeEventListener('visibilitychange', back) },
   }
 }
