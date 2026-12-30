@@ -13,7 +13,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Flag, Handshake } from 'lucide-react'
 import { Button } from '../../ui'
-import useSound from '../../arcade/useSound'
 import { VIEWS } from '../games'
 import { rooms } from '../net/link.js'
 import { rulesOf } from '../net/rules.js'
@@ -94,7 +93,6 @@ export default function Table({ room, table, me, figure, children }) {
   const look = SIDES[game], View = VIEWS[game], rules = useRules(game)
   const [ahead, send] = useAhead(rules, table, me, options.clock, round)
   const [aside, setAside] = useState(null)
-  useSound() // on or off, as in all games
 
   // The last position stays while the next game is set up, and after a reload there is an empty board.
   const kept = useRef({}), blank = useMemo(() => rules && { n: 0, view: rules.create({ options, seed: 1, first: 0 }), turn: -1, left: null, since: 0, offer: -1, last: null }, [rules, options])
