@@ -8,7 +8,7 @@
 //                                            for `times` in breakout/levels.js
 import { LEVELS, PER_HALL, hitsIn, rowsOf, timeFor } from '../src/pages/arcade/breakout/levels.js'
 import { BALL_R, DIFFICULTIES, LIVES, MOST_LIVES, PADDLE_Y, POWERS, W, newRun, starsNow, step, toLevel, waiting } from '../src/pages/arcade/breakout/rules.js'
-import { dice, fair, human, middle, monkey } from './human-player.mjs'
+import { dice, fair, middle, monkey, player } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more && ` (${more})`}`) }
@@ -73,7 +73,7 @@ function person(s, me) {
 // A round is a hall: its five walls one after the other, with the same three
 // lives. In the game losing them costs one wall, not the hall.
 fair(ok, DIFFICULTIES, (cfg, seed, who) => {
-  const first = (seed % (LEVELS.length / PER_HALL)) * PER_HALL, s = newRun(first, cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...still }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right', 'go'])
+  const first = (seed % (LEVELS.length / PER_HALL)) * PER_HALL, s = newRun(first, cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...still }, plays = who ? person(s, player(any, who)) : monkey(any, ['left', 'right', 'go'])
   let i = 0
   for (; i < 60 * 3600 && !s.over; i++) {
     if (who) plays(i, hands); else plays(hands)

@@ -1,12 +1,70 @@
-// Players for the tests that ask whether a game can be won: one like a person,
-// and one who only hits the keys. The beginner
-//   - sees everything a quarter of a second late, and guesses how things go on
-//   - presses at most five keys a second, and lets go a little early or late
-//   - looks at the next three dangers only, and one in twenty it never notices
-//   - aims a little off, one time in ten far off
-// Somebody with practice is quicker and steadier (DECENT).
+// Players for the tests that ask whether a game can be won, with the limits of a
+// person: they see everything a quarter of a second late, press at most five keys
+// a second, are never exact, now and then far off, and overlook something one time
+// in twenty. Beside them somebody who presses keys at random: whoever wins like
+// that has not won anything.
 //
-//   const me = human(any, who)     any: its own dice, not those of the game
+//   human(seed) and table(…)   for games that go from one decision to the next
+//   player(any, who), monkey(…) and fair(…)   for games in which keys are held
+//
+//   const who = human(seed)
+//   who.see(now, picture)     the picture of 250 ms ago; `now` in seconds
+//   who.off(few, many)        how far off, this time
+//   who.forgets()             true one time in twenty
+//   who.press(now)            false while the last key is less than 200 ms ago
+//
+//   table(play, modes, rounds)   play(cfg, seed, chance) → { won, seconds, more }
+//       prints how often it was won, and beside it how far somebody gets who
+//       presses keys at random (chance). Ends with 1 if Easy is won in less than
+//       80 % of the rounds, Medium not in 30 to 70 %, Hard never, or if chance
+//       does nearly as well as the player.
+export const LATE = 0.25, APART = 0.2, FORGETS = 1 / 20
+
+export const dice = (seed) => {
+  let a = (Math.imul(seed + 1, 0x9E3779B1) ^ 0x5bd1e995) | 0
+  return () => {
+    a = (a + 0x6D2B79F5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+export const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1]
+
+export function human(seed) {
+  const any = dice(seed), seen = []
+  let last = -1
+  const bell = () => Math.sqrt(-2 * Math.log(1 - any())) * Math.cos(2 * Math.PI * any())
+  return {
+    any,
+    see(now, picture) {
+      seen.push([now, picture])
+      while (seen.length > 1 && seen[1][0] <= now - LATE + 1e-9) seen.shift()
+      return seen[0][1]
+    },
+    off: (few, many) => bell() * (any() < FORGETS ? many : few),
+    forgets: () => any() < FORGETS,
+    press(now) { if (now - last < APART) return false; last = now; return true },
+  }
+}
+
+const share = (list) => list.filter((r) => r.won).length / list.length * 100
+export function table(play, modes, rounds = 200) {
+  const won = {}, wrong = []
+  for (const [name, cfg] of Object.entries(modes)) {
+    const all = Array.from({ length: rounds }, (_, i) => play(cfg, 7 + i * 13)), blind = Array.from({ length: rounds }, (_, i) => play(cfg, 7 + i * 13, true)), wins = all.filter((r) => r.won)
+    won[name] = Math.round(share(all))
+    if (share(blind) > won[name] / 4 || middle(blind.map((r) => r.more)) >= middle(all.map((r) => r.more))) wrong.push(`${name}: chance does nearly as well`)
+    console.log(`${name.padEnd(8)} won ${String(won[name]).padStart(3)} % of ${rounds}   a win takes ${wins.length ? Math.round(middle(wins.map((r) => r.seconds))) : '-'} s, a round lost ${wins.length < rounds ? Math.round(middle(all.filter((r) => !r.won).map((r) => r.seconds))) : '-'} s   gets to ${middle(all.map((r) => r.more))}   by chance: won ${Math.round(share(blind))} %, gets to ${middle(blind.map((r) => r.more))}`)
+  }
+  if (won.Easy < 80 || won.Medium < 30 || won.Medium > 70 || won.Hard === 0) wrong.push('Easy 80 % or more, Medium 30 to 70 %, Hard more than none')
+  if (wrong.length) { console.log(`FAIL: ${wrong.join(' · ')}`); process.exitCode = 1 }
+}
+
+// The beginner looks at the next three dangers only and aims a little off, one
+// time in ten far off. Somebody with practice is quicker and steadier (DECENT).
+//
+//   const me = player(any, who)    any: its own dice, not those of the game
 //   const seen = me.see(look)      once a step. look() copies what there is to
 //                                  see; back comes the copy from 250 ms ago, or
 //                                  null in the first moment
@@ -21,12 +79,9 @@
 //   me.down                        { name: true } for the keys that are down now
 export const BEGINNER = { late: 15, gap: 12, miss: 0.05, off: 1 } // steps of 1/60 s
 export const DECENT = { late: 12, gap: 8, miss: 0.01, off: 0.5 }
-
-export const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
-export const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1]
 const bell = (any) => any() + any() + any() + any() - 2 // -2 to 2, mostly near 0
 
-export function human(any, who = BEGINNER) {
+export function player(any, who = BEGINNER) {
   const pictures = [], known = new WeakMap(), until = {}, down = {}
   let now = 0, free = 0
   const me = {
@@ -66,7 +121,7 @@ export function human(any, who = BEGINNER) {
   return me
 }
 
-// Five times a second some key, for some time. Whoever wins like this has not won anything.
+// Five times a second some key, for some time.
 export function monkey(any, names) {
   const until = {}, down = {}
   let now = 0

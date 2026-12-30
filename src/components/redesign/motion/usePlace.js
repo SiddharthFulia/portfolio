@@ -33,14 +33,16 @@ export const backTo = (key) => placeOf(key)[1] || 0;
 
 /** A page can know better where it stands: inside `data-own-place` it puts itself in place. */
 const standsItself = (top) => { const own = document.querySelector("[data-own-place]"); return !!own && top < own.getBoundingClientRect().bottom + window.scrollY - window.innerHeight; };
+/** How far down the page it stands. Not by its box on the screen: a card that is just arriving is still some pixels below its place. */
+const downTo = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
 /** [name, how far down the page] of the thing to hold, seen from a press or from the page. */
 const heldBy = (press) => {
-  const seen = (el) => { const { top, bottom } = el.getBoundingClientRect(); return bottom > 0 && top < window.innerHeight ? [el.dataset.stay, top + window.scrollY, Math.abs(top + bottom - window.innerHeight)] : null; };
+  const seen = (el) => { const { top, bottom } = el.getBoundingClientRect(); return bottom > 0 && top < window.innerHeight ? [el.dataset.stay, downTo(el), Math.abs(top + bottom - window.innerHeight)] : null; };
   const pressed = press?.closest?.("[data-stay]");
   const all = pressed ? [seen(pressed)] : [...document.querySelectorAll("[data-stay]")].map(seen);
   return all.filter(Boolean).sort((a, b) => a[2] - b[2])[0]?.slice(0, 2) ?? null;
 };
-const heldAt = ([name, below]) => { const el = document.querySelector(`[data-stay="${CSS.escape(name)}"]`); return el && el.getBoundingClientRect().top + window.scrollY - below; };
+const heldAt = ([name, below]) => { const el = document.querySelector(`[data-stay="${CSS.escape(name)}"]`); return el && downTo(el) - below; };
 const tallEnough = (top) => !document.querySelector("[data-page-boot]") && document.documentElement.scrollHeight - window.innerHeight >= top - 1;
 
 export default function usePlace(lenis) {

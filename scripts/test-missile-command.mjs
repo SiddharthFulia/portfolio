@@ -4,7 +4,7 @@
 //
 //   node scripts/test-missile-command.mjs
 import { AGAIN, CITIES, DIFFICULTIES, GOAL, GROUND, PAYS, REACH, SILOS, W, newRun, standing, step, toCome } from '../src/pages/arcade/missile/rules.js'
-import { dice, fair, human, middle } from './human-player.mjs'
+import { dice, fair, middle, player } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
@@ -62,7 +62,7 @@ function person(s, me) {
 // Clicks somewhere on the field, five times a second.
 const clicks = (any) => { let i = 0; return (hands) => { hands.fire = hands.fresh = i++ % 12 === 0; if (hands.fire) { hands.x = any() * W; hands.y = any() * GROUND } } }
 fair(ok, DIFFICULTIES, (cfg, seed, who) => {
-  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet }, plays = who ? person(s, human(any, who)) : clicks(any)
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet }, plays = who ? person(s, player(any, who)) : clicks(any)
   let i = 0
   for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
   return { won: s.won, seconds: i / 60 }

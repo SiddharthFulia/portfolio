@@ -4,7 +4,7 @@
 //
 //   node scripts/test-galaga.mjs
 import { BESIDE, COLS, DIFFICULTIES, GOAL, LIVES, ROOM, SAFE, SECOND_FOR, SHIP_Y, H, W, kindOf, left, newRun, slot, step, toStage } from '../src/pages/arcade/galaga/rules.js'
-import { dice, fair, human, middle, monkey } from './human-player.mjs'
+import { dice, fair, middle, monkey, player } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
@@ -62,7 +62,7 @@ function person(s, me) {
   }
 }
 fair(ok, DIFFICULTIES, (cfg, seed, who) => {
-  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...still, fire: true }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right'])
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...still, fire: true }, plays = who ? person(s, player(any, who)) : monkey(any, ['left', 'right'])
   let i = 0
   for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
   return { won: s.won, seconds: i / 60 }

@@ -12,7 +12,10 @@ export default function usePaint(n, begin, paint) {
   useEffect(() => {
     const el = board.current, hold = (e) => { if (e.cancelable) e.preventDefault() }
     el.addEventListener('touchstart', hold, { passive: false })
-    return () => el.removeEventListener('touchstart', hold)
+    // The board may change its size during a stroke, when the note beside it does.
+    const size = new ResizeObserver(() => { if (stroke.current) stroke.current.box = el.getBoundingClientRect() })
+    size.observe(el)
+    return () => { el.removeEventListener('touchstart', hold); size.disconnect() }
   }, [])
 
   const visit = (s, x, y) => {

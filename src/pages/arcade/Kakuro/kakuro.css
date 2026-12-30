@@ -1,71 +1,86 @@
-/* Each clue throws a beam along its run: blue across, violet down. Where the
-   two lit runs meet is the chosen cell, in amber. */
-.kk { --across: #38c6ee; --down: #a78bfa; --bad: #fb7185; }
-.kk-grid { --cell: min(100cqw / var(--w), 100cqh / var(--h)); display: grid; grid-template: repeat(var(--h), var(--cell)) / repeat(var(--w), var(--cell)); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.kk-grid:focus { outline: none; }
-.kk-grid:focus-visible { outline: 2px solid rgb(var(--ink-1-c) / 0.35); outline-offset: 4px; border-radius: 12px; }
+/* The cash register. The board: clear cells over the picture, a border of brass
+   `--rim` cells wide around them. */
+.kk-frame { --cell: min(100cqw / (var(--w) + 2 * var(--rim)), 100cqh / (var(--h) + 2 * var(--rim))); padding: calc(var(--cell) * var(--rim)); }
+.kk-field { display: grid; grid-template: repeat(var(--h), var(--cell)) / repeat(var(--w), var(--cell)); outline: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.kk-field[data-won] { cursor: default; }
+.kk-black { position: relative; cursor: default; }
+.kk-black > div { position: absolute; inset: 0; cursor: pointer; }
+.kk-sum-across { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.kk-sum-down { clip-path: polygon(0 0, 100% 100%, 0 100%); }
 
-.kk-cell {
-  position: relative; margin: 1px; border-radius: 18%; cursor: pointer; overflow: hidden; isolation: isolate;
-  display: grid; place-items: center; color: rgb(var(--ink-1-c)); outline: none;
-  background: linear-gradient(165deg, #31313f, #262632);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 1px 2px rgb(0 0 0 / 0.5);
+/* What stands beside it: paper from the slot, the keys, and four more keys. */
+.desk[data-theme='till'] { background: #1d5a45; }
+.desk[data-theme='till'] .desk-side { grid-template: 'slip slip slip slip slip slip' 58px 'tools tools tools tools tools tools' 106px 'undo redo hint check new show' 46px / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px 5px; }
+.desk[data-theme='till'] .desk-slip {
+  --tooth: 7px; overflow: hidden; padding: 4px 12px 10px; border-radius: 0; color: #1e2a26; font-weight: 600; box-shadow: none;
+  background: linear-gradient(90deg, rgb(196 60 60 / 0.35), rgb(196 60 60 / 0.35)) 9px 0 / 1px 100% no-repeat, linear-gradient(180deg, rgb(20 30 24 / 0.42), transparent 13px), repeating-linear-gradient(180deg, transparent 0 21px, rgb(60 130 150 / 0.17) 21px 22px), linear-gradient(100deg, #fffef8, #f6f1e2 70%, #e9e2cd);
+  /* Torn off along a row of teeth. */
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 0.5px) no-repeat, conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
 }
-/* The beams are two layers that only fade. They light up cell by cell, away
-   from the clue, and grow fainter as they go. The run in turn is the brighter. */
-.kk-grid { --pa: 0.4; --pd: 0.24; }
-.kk-grid[data-turn='down'] { --pa: 0.22; --pd: 0.46; }
-.kk-cell::before, .kk-cell::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 160ms ease; }
-.kk-cell::before { background: var(--across); }
-.kk-cell::after { background: var(--down); }
-.kk-cell[data-across]::before { opacity: calc(var(--pa) * (1 - var(--a) * 0.06)); transition-delay: calc(var(--a) * 22ms); }
-.kk-cell[data-down]::after { opacity: calc(var(--pd) * (1 - var(--d) * 0.06)); transition-delay: calc(var(--d) * 22ms); }
-.kk-cell[data-chosen] { outline: 2.5px solid rgb(var(--accent-c)); outline-offset: -2.5px; box-shadow: 0 0 18px -2px rgb(var(--accent-c) / 0.6); z-index: 1; }
-.kk-grid :is(.kk-cell:not([data-chosen], [data-bad]), .kk-clue):focus-visible { outline: none; }
-.kk-digit { font: 600 calc(var(--cell) * 0.56) / 1 var(--font-sans); font-variant-numeric: tabular-nums; animation: kk-in 170ms var(--ease-out); }
-@keyframes kk-in { from { opacity: 0; transform: scale(0.6); } }
-.kk-cell[data-bad] .kk-digit { color: var(--bad); }
-.kk-cell[data-bad]:not([data-chosen]) { outline: 1.5px solid rgb(251 113 133 / 0.65); outline-offset: -1.5px; }
-.kk-notes { position: absolute; inset: 6%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; }
-.kk-notes i { font: 500 max(9px, calc(var(--cell) * 0.23)) / 1 var(--font-sans); font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c) / 0.78); }
+.desk[data-theme='till'] .desk-slip .ant-btn { border-color: rgb(20 60 46 / 0.6) !important; color: #173a2d !important; }
+.desk[data-theme='till'] .desk-result .nb-label { color: #8f1620; }
+.desk[data-theme='till'] .desk-result .nb-was { color: #4a5550; }
+.desk[data-theme='till'] .desk-side > .desk-key { border: 1px solid #6e4511 !important; border-radius: 10px; background: linear-gradient(180deg, #1d2b26, #0b1512) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1.5px #c9973c, 0 3px 5px rgb(0 10 6 / 0.7); }
+.desk[data-theme='till'] .desk-side > .desk-key:hover:not(:disabled) { background: linear-gradient(180deg, #2c4a3f, #13261f) !important; }
+.desk[data-theme='till'] .desk-side > .desk-key:disabled { color: rgb(236 246 236 / 0.55) !important; }
+.desk[data-theme='till'] .desk-side > .desk-rare { flex-direction: column; background: rgb(4 24 17 / 0.62) !important; color: #f2f7ea !important; }
+.desk[data-theme='till'] .desk-side > :is(.desk-key, .desk-rare) { font-size: 12px; }
 
-/* A black cell holds up to two clues, either side of a diagonal. */
-.kk-black { position: relative; margin: 1px; border-radius: 18%; background: rgb(255 255 255 / 0.024); }
-.kk-black[data-clue] { overflow: hidden; background: linear-gradient(to top right, transparent calc(50% - 0.7px), rgb(255 255 255 / 0.24) 50%, transparent calc(50% + 0.7px)) #14141c; transform: scaleX(1); }
-.kk-black[data-clue]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); pointer-events: none; }
-.kk-clue { position: absolute; inset: 0; cursor: pointer; outline: none; color: rgb(var(--ink-1-c) / 0.88); }
-.kk-clue-across { clip-path: polygon(0 0, 100% 0, 100% 100%); }
-.kk-clue-down { clip-path: polygon(0 0, 100% 100%, 0 100%); }
-.kk-clue::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 160ms ease; background: var(--across); }
-.kk-clue-down::before { background: var(--down); }
-.kk-clue[data-lit]::before { opacity: calc(var(--pa) + 0.12); }
-.kk-clue-down[data-lit]::before { opacity: calc(var(--pd) + 0.12); }
-.kk-clue b { position: absolute; font: 650 max(11px, calc(var(--cell) * 0.31)) / 1 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; transition: opacity 200ms ease; }
-.kk-clue-across b { top: 11%; right: 9%; }
-.kk-clue-down b { bottom: 11%; left: 9%; }
-.kk-clue[data-state='done'] b { opacity: 0.36; }
-.kk-clue[data-state='broken'] b { color: var(--bad); }
-
-/* The digit sets that still fit the lit run. */
-.kk-sets { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.kk-sets > b { margin-right: 4px; font-weight: 650; color: #38c6ee; }
-.kk-sets[data-down] > b { color: #b7a1fb; }
-.kk-set { display: inline-flex; gap: 2px; padding: 2px 5px; border-radius: 6px; background: rgb(255 255 255 / 0.07); color: rgb(var(--ink-1-c)); font-size: 12.5px; line-height: 1.35; }
+/* The sets of digits that still fit. */
+.kk-sets { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 9px; font-variant-numeric: tabular-nums; }
+.kk-sets > b { font-weight: 750; color: #8f1620; }
+.kk-set { letter-spacing: 0.05em; }
 .kk-set i { font-style: normal; }
-.kk-set i[data-used] { opacity: 0.4; }
-.kk-no { color: #fb7185; }
+.kk-set i[data-used] { color: #646a5e; font-weight: 500; text-decoration: line-through; }
+.kk-no { color: #a3101c; }
 
-@media (hover: hover) { .kk-grid:not([data-won]) .kk-cell:not([data-chosen]):hover { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.28); } }
+/* Keys of bone in rings of brass. */
+.desk[data-theme='till'] .number-pad { display: grid; height: 100%; padding: 4px 3px; grid-template: 1fr 1fr / repeat(5, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 6px 5px; transition: opacity 260ms ease 420ms; }
+.desk[data-theme='till'] .desk-tools[inert] .number-pad { opacity: 0; }
+.desk[data-theme='till'] .number-pad .ant-btn { height: 100%; min-width: 0; min-height: 0; padding: 0; line-height: 1; border: 0 !important; border-radius: 999px; box-shadow: 0 0 0 2px #2b1602, 0 0 0 4px #d6a445, 0 0 0 5px #6e4511, 0 5px 6px 3px rgb(0 0 0 / 0.55), inset 0 3px 4px rgb(255 255 255 / 0.9), inset 0 -4px 6px rgb(120 86 30 / 0.45); transition: transform 90ms ease, box-shadow 90ms ease; }
+.desk[data-theme='till'] .number-pad .number-key { background: radial-gradient(circle at 42% 30%, #fffdf4, #f4e9cc 58%, #d6c49a) !important; color: #21150a !important; font-size: 21px; font-weight: 700; }
+.desk[data-theme='till'] .number-pad[data-notes] .number-key { color: #1b4e3b !important; font-size: 16px; }
+.desk[data-theme='till'] .number-pad .number-notes { grid-area: 1 / 6; background: radial-gradient(circle at 42% 26%, #3a7d63, #17503c 60%, #0c3125) !important; color: #fffbea !important; box-shadow: 0 0 0 2px #2b1602, 0 0 0 4px #d6a445, 0 0 0 5px #6e4511, 0 5px 6px 3px rgb(0 0 0 / 0.55), inset 0 2px 3px rgb(255 255 255 / 0.35); }
+.desk[data-theme='till'] .number-pad[data-notes] .number-notes { background: radial-gradient(circle at 42% 26%, #ffe08a, #f0b53a 60%, #c07f16) !important; color: #2a1602 !important; }
+.desk[data-theme='till'] .number-pad .number-erase { grid-area: 2 / 5 / auto / span 2; background: radial-gradient(circle at 42% 26%, #c8414a, #951c28 60%, #640d17) !important; color: #fff6f2 !important; box-shadow: 0 0 0 2px #2b1602, 0 0 0 4px #d6a445, 0 0 0 5px #6e4511, 0 5px 6px 3px rgb(0 0 0 / 0.55), inset 0 2px 3px rgb(255 255 255 / 0.35); }
+.desk[data-theme='till'] .number-pad .ant-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.desk[data-theme='till'] .number-pad .ant-btn:active:not(:disabled) { transform: translateY(3px) scale(0.97); }
+.desk[data-theme='till'] .number-pad .ant-btn:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
 
-/* Solved: the digits lift one after another from the top left corner. */
-.kk-grid[data-won] :is(.kk-cell, .kk-clue) { cursor: default; }
-.kk-grid[data-won] .kk-cell { animation: kk-won 460ms calc(var(--o) * 42ms) var(--ease-out) both; }
-.kk-grid[data-won] .kk-cell::before { background: rgb(var(--accent-c)); animation: kk-glow 600ms calc(var(--o) * 42ms) ease-out both; }
-.kk-grid[data-won] .kk-digit { animation: none; color: color-mix(in oklab, #ffcb6b, #f0a0f7 calc(var(--o) * 7%)); }
-@keyframes kk-won { 0% { transform: none; } 40% { transform: translateY(-9%) scale(1.06); } 100% { transform: none; } }
-@keyframes kk-glow { 0% { opacity: 0; } 35% { opacity: 0.75; } 100% { opacity: 0.06; } }
-@media (prefers-reduced-motion: reduce) {
-  .kk-cell::before, .kk-cell::after, .kk-clue::before { transition: none; }
-  .kk-digit, .kk-grid[data-won] .kk-cell { animation: none; }
-  .kk-grid[data-won] .kk-cell::before { animation: none; opacity: 0.06; }
+/* The end: the paper gets longer, the drawer is open where the keys were. */
+.desk[data-theme='till'][data-over] .desk-slip { grid-row: slip; z-index: 1; height: 98px; }
+.desk[data-theme='till'] .desk-side > .desk-again { grid-area: undo / 1 / undo / -1; }
+.desk[data-theme='till'] .desk-result { flex-direction: row; }
+.desk[data-theme='till'] .desk-result .nb-row { flex-direction: column; gap: 2px; font-size: 14px; white-space: nowrap; }
+.desk[data-theme='till'] .desk-result .nb-row .nb-mark { width: 44px; }
+
+@container stage (max-width: 419px) and (max-height: 520px) {
+  .desk[data-theme='till'] .desk-side { grid-template-rows: 44px 94px 42px; gap: 8px 4px; }
+  .desk[data-theme='till'] .desk-slip { padding-bottom: 7px; line-height: 1.2; }
+  .desk[data-theme='till'] .desk-slip .ant-btn { height: 44px; margin: -4px 0 -7px; border-color: transparent !important; text-decoration: underline; text-underline-offset: 3px; }
+  .desk[data-theme='till'] .desk-side > .desk-rare > .ant-btn-icon, .desk[data-theme='till'] .desk-side > .desk-rare svg { display: none; }
 }
+@container stage (min-aspect-ratio: 6 / 5) {
+  .desk[data-theme='till'] .desk-side { grid-template: 'slip slip slip slip' 76px 'tools tools tools tools' 106px 'undo redo hint check' 44px 'new new show show' 44px / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 9px 5px; }
+  .desk[data-theme='till'] .desk-slip { font-size: 13.5px; line-height: 1.25; }
+  .desk[data-theme='till'] .desk-side > .desk-rare { flex-direction: row; }
+  .desk[data-theme='till'] .desk-side > .desk-again { grid-row: undo; }
+}
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) {
+  .desk[data-theme='till'] .desk-side { grid-template-rows: 116px 196px 50px 38px; gap: 14px 8px; }
+  .desk[data-theme='till'] .desk-slip { margin-bottom: 0; padding: 14px 16px 16px; transform: none; font-size: 15px; }
+  .desk[data-theme='till'] .desk-slip::before { display: none; }
+  .desk[data-theme='till'][data-over] .desk-slip { height: 124px; }
+  .desk[data-theme='till'] .desk-result .nb-row .nb-mark { width: 56px; }
+  .desk[data-theme='till'] .number-pad { padding: 9px 8px; grid-template: repeat(3, 1fr) 0.8fr / repeat(6, minmax(0, 1fr)); gap: 11px 14px; }
+  .desk[data-theme='till'] .number-pad .number-key { grid-column: span 2; justify-self: center; width: min(100%, 74px); min-width: 0; min-height: 0; font-size: 22px; }
+  .desk[data-theme='till'] .number-pad :is(.number-notes, .number-erase) { grid-area: auto / span 3; font-size: 15px; }
+}
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 640px) {
+  .desk[data-theme='till'] .desk-side { grid-template-rows: 150px 250px 56px 42px; }
+  .desk[data-theme='till'] .desk-slip { font-size: 16px; }
+  .desk[data-theme='till'][data-over] .desk-slip { height: 158px; }
+  .desk[data-theme='till'] .desk-result .nb-row .nb-mark { width: 74px; }
+  .desk[data-theme='till'] .number-pad .number-key { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .desk[data-theme='till'] :is(.number-pad, .number-pad .ant-btn) { transition: none; } }

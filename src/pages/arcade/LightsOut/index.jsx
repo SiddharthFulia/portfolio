@@ -1,26 +1,29 @@
-// /codex/lights-out: press a light, it and its neighbours flip. All off wins.
+// /codex/lights-out: a house at night. A press switches the light in that window
+// and in the ones beside it; when all are dark, the street sleeps.
+import { useEffect } from 'react'
 import GameShell from '../../../components/arcade/GameShell'
-import PuzzleBar from '../../../components/arcade/puzzle/PuzzleBar'
-import PuzzleStage from '../../../components/arcade/puzzle/PuzzleStage'
 import useCursor from '../../../components/arcade/puzzle/useCursor'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
+import Bells from './Bells'
 import { deal, press, solve, solved, start } from './engine'
+import Street from './Street'
 import './lights.css'
 
 const RULES = [
-  { heading: 'Goal', body: 'Turn every light off.' },
-  { heading: 'Pressing', body: 'A press flips that light and the ones above, below, left and right of it. The order of presses never matters, and pressing the same light twice cancels out.' },
-  { heading: 'A method that works', body: 'Chase the lights: press directly below every lit cell in the top row, then do the same for the next row, and so on. Only the bottom row is left. Press a few lights in the top row and chase again until it clears too.' },
-  { heading: 'Controls', body: 'Click or tap a light, or move with the arrow keys and press Enter.\nZ undoes, Y redoes, H gives a hint, N deals a new board.' },
-  { heading: 'Difficulty', body: 'Easy is 4×4, Medium 5×5 and Hard 6×6. Every board can be solved, and the fewest presses needed is shown next to the buttons.' },
+  { heading: 'Goal', body: 'Switch off the light in every window of the house.' },
+  { heading: 'Pressing', body: 'A press switches the light in that window and in the ones above, below, left and right of it: lit ones go dark, dark ones light up. The order of presses never matters, and pressing the same window twice cancels out.' },
+  { heading: 'A method that works', body: 'Go down floor by floor: press directly below every lit window of the top row, then do the same for the next row, and so on. Only the bottom row is left. Press a few windows in the top row and go down again until it clears too.' },
+  { heading: 'Controls', body: 'Click or tap a window, or move with the arrow keys and press Enter.\nZ undoes, Y redoes, H gives a hint, N builds a new house.' },
+  { heading: 'Difficulty', body: 'Easy is a house of 4×4 windows, Medium 5×5 and Hard 6×6. Every house can go dark, and the blue sign says how many presses that needs at least.' },
 ]
+const CONTROLS = [{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Press' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]
 
 export default function LightsOut() {
   const game = usePuzzle({ slug: 'lights-out', deal, start, solved, rank: 'moves' })
   const { puzzle: { n, fewest }, marks: lights, won } = game
   const cursor = useCursor(n, n)
 
-  const flip = (i) => { if (won) return; game.sfx.pop(); game.play((now) => press(n, now, i)) }
+  const flip = (i) => { if (!won) game.play((now) => press(n, now, i)) }
   const hint = () => {
     const todo = solve(n, lights)
     game.hint((now) => press(n, now, todo[0]), todo.length > 1 ? `Pressed row ${Math.floor(todo[0] / n) + 1}, column ${(todo[0] % n) + 1}. ${todo.length - 1} to go.` : '')
@@ -29,31 +32,19 @@ export default function LightsOut() {
     onHint: hint,
     more: (key, e) => { if (!cursor.key(key, e) && key === 'enter' && cursor.on) { e.preventDefault(); flip(cursor.r * n + cursor.c) } },
   })
+  // An arrow that is held goes on from window to window.
+  const { key: move } = cursor
+  useEffect(() => {
+    const onKey = (e) => { if (e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('[role="dialog"]')) move(e.key.toLowerCase(), e) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [move])
 
-  const board = (
-    <div role="grid" aria-label="Lights" className="lights" style={{ '--n': n }} data-won={won || undefined}>
-      {Array.from({ length: n }, (_, r) => (
-        <div role="row" key={r} className="contents">
-          {Array.from({ length: n }, (_, c) => {
-            const i = r * n + c
-            return (
-              <button
-                type="button" role="gridcell" key={c} className="light" tabIndex={-1}
-                data-on={lights[i] ? '' : undefined} data-cursor={cursor.on && cursor.r === r && cursor.c === c ? '' : undefined}
-                aria-label={`Row ${r + 1}, column ${c + 1}, ${lights[i] ? 'on' : 'off'}`}
-                onClick={() => { cursor.point(r, c); flip(i) }}
-              />
-            )
-          })}
-        </div>
-      ))}
-    </div>
-  )
   return (
-    <GameShell title="Lights Out" goal="Switch every light off." rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Press' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
-      <PuzzleStage board={board}>
-        <PuzzleBar game={game} onHint={hint} status={`This board can be cleared in ${fewest} presses.`} />
-      </PuzzleStage>
+    <GameShell title="Lights Out" goal="Switch every light off." rules={RULES} controls={CONTROLS} {...game.shell}>
+      <Street n={n} lights={lights} won={won} cursor={cursor} onPress={(r, c) => { cursor.point(r, c); flip(r * n + c) }}>
+        <Bells game={game} status={`The house can go dark in ${fewest} presses.`} onHint={hint} />
+      </Street>
     </GameShell>
   )
 }

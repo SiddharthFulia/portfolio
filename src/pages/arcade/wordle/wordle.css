@@ -1,0 +1,92 @@
+/* The station hall of Wordle: what the sheets of Hall.jsx do not draw. Where
+   things stand is worked out in places.js. */
+.wd-stage { position: relative; width: 100cqw; height: 100cqh; overflow: hidden; background: #16302f; user-select: none; -webkit-user-select: none; }
+.wd-stage > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.wd-tile { position: absolute; pointer-events: none; }
+.wd-signal { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #ff4a34; box-shadow: 0 0 calc(var(--s) * 1.1) #ff3b26, 0 calc(var(--s) * 1.45) 0 #16241d; }
+.wd-signal[data-go] { background: #2a1512; box-shadow: 0 calc(var(--s) * 1.45) 0 #46f090, 0 calc(var(--s) * 1.45) calc(var(--s) * 1.3) #2fe07e; }
+.wd-hands { position: absolute; }
+.wd-hands i { position: absolute; bottom: 0; left: calc(var(--r) * -0.045); width: calc(var(--r) * 0.09); height: calc(var(--r) * 0.52); border-radius: 99px; background: #1d1712; transform-origin: 50% 100%; }
+.wd-hands i + i { left: calc(var(--r) * -0.03); width: calc(var(--r) * 0.06); height: calc(var(--r) * 0.8); }
+.wd-hands::after { content: ''; position: absolute; width: calc(var(--r) * 0.16); aspect-ratio: 1; border-radius: 50%; background: #7a2320; transform: translate(-50%, -50%); }
+
+/* The machine. */
+.wd-machine { position: absolute; display: flex; flex-direction: column; align-items: center; padding-top: var(--rim); container-type: inline-size; }
+.wd-slip { width: min(82%, 460px); height: var(--say); padding: 0 6px; overflow: hidden; margin-top: 2px; }
+.wd-slip > span { display: grid; height: calc(100% - 7px); place-items: center; padding: 2px 10px; border-radius: 0 0 4px 4px; background: linear-gradient(#c9b78f, #f7edd4 26%, #fdf6e4); box-shadow: 0 3px 5px rgb(0 0 0 / 0.45); font: 600 clamp(0.8125rem, 3.4cqw, 1.0625rem) / 1.15 Poppins, sans-serif; text-align: center; color: #33180f; animation: wd-slip 0.24s ease-out; }
+.wd-slip > span[data-no] { color: #9b1c16; }
+.wd-keys { width: 100%; padding: 0 calc(var(--rim) * 0.75); touch-action: manipulation; -webkit-touch-callout: none; }
+.wd-keys > div { display: flex; }
+.wd-keys > div[data-middle] { padding-inline: 4.7%; }
+/* The keys touch each other: the gap between them is drawn inside the buttons,
+   so there is no spot that does nothing. */
+.wd-key { flex: 1 1 0; min-width: 0; height: var(--key); padding: 3px clamp(1.5px, 0.5cqw, 3.5px) 5px; -webkit-tap-highlight-color: transparent; }
+.wd-key[data-kind] { flex-grow: 1.55; }
+.wd-key > span {
+  --cap: radial-gradient(120% 90% at 50% 12%, #fffaf0 0%, #f5e8cb 58%, #dcc697 100%);
+  position: relative; display: grid; height: 100%; place-items: center;
+  border: 1.5px solid #c59a4b; border-radius: clamp(7px, 1.9cqw, 12px);
+  background: var(--cap); color: #2c130d;
+  box-shadow: 0 3px 0 #7a5522, 0 5px 7px rgb(0 0 0 / 0.55), inset 0 1.5px 0 rgb(255 255 255 / 0.85), inset 0 -3px 5px rgb(120 80 20 / 0.22);
+  font: 700 clamp(1.0625rem, 4.5cqw, 1.625rem) / 1 Poppins, sans-serif; text-transform: uppercase;
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.wd-key[data-kind] > span { --cap: linear-gradient(#f6dc9a, #cf9f4c 55%, #a9792f); border-color: #7d5820; font-size: clamp(0.8125rem, 2.9cqw, 1.0625rem); text-transform: none; }
+.wd-key[data-ready] > span { --cap: linear-gradient(#fff1bd, #ffc84f 55%, #e39a22); box-shadow: 0 3px 0 #7a5522, 0 0 16px rgb(255 190 70 / 0.75), inset 0 1.5px 0 #fff; }
+.wd-key[data-mark='g'] > span { --cap: linear-gradient(#2a9a62, #17784a); border-color: #0c4a2d; color: #fff; box-shadow: 0 3px 0 #0b3f27, 0 5px 7px rgb(0 0 0 / 0.5), inset 0 1.5px 0 rgb(255 255 255 / 0.4); }
+.wd-key[data-mark='y'] > span { --cap: linear-gradient(#fbcd52, #e3a21e); border-color: #8a5e0c; color: #241700; box-shadow: 0 3px 0 #7d540a, 0 5px 7px rgb(0 0 0 / 0.5), inset 0 1.5px 0 rgb(255 255 255 / 0.6); }
+.wd-key[data-mark='x'] > span { --cap: linear-gradient(#2b1112, #36181a); border-color: #57302b; color: #b99a90; transform: translateY(2px); box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.6); }
+.wd-key:active > span { transform: translateY(3px); box-shadow: 0 0 0 #7a5522, inset 0 2px 5px rgb(0 0 0 / 0.35); }
+@media (hover: hover) { .wd-key:hover > span { filter: brightness(1.07); } }
+.wd-key:focus-visible, .wd-plate:focus-visible { outline: none; }
+.wd-key:focus-visible > span, .wd-plate:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.wd-key svg:not(.lucide) { position: absolute; top: 3px; right: 3px; width: clamp(9px, 2.4cqw, 13px); fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+@container stage (max-height: 480px) { .wd-key:is([data-mark='g'], [data-mark='y']) > span { padding-top: 7px; } .wd-key svg:not(.lucide) { top: 2px; } }
+
+/* The plates under the keys, and those on the ticket. */
+.wd-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.wd-machine > .wd-act { flex: 1; min-height: var(--act); padding-top: calc(var(--rim) * 0.5); }
+.wd-plate { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 10px; padding: 0 18px; border: 1.5px solid #c59a4b; border-radius: 10px; background: linear-gradient(#5a1417, #3b0c0f); box-shadow: inset 0 1px 0 rgb(255 220 180 / 0.3), 0 2px 4px rgb(0 0 0 / 0.45); font: 600 0.9375rem / 1.1 Poppins, sans-serif; color: #fbe9c8; cursor: pointer; touch-action: manipulation; }
+.wd-plate:disabled { opacity: 0.55; cursor: default; }
+.wd-plate:active:not(:disabled) { transform: translateY(1px); }
+@media (hover: hover) { .wd-plate:hover:not(:disabled) { filter: brightness(1.18); } }
+.wd-lever { position: relative; width: 36px; height: 20px; border: 1.5px solid #c59a4b; border-radius: 99px; background: #180506; }
+.wd-lever::after { content: ''; position: absolute; top: 1.5px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6dc, #cba35a 60%, #8b6426); transition: transform 0.16s; }
+[aria-pressed='true'] > .wd-lever { background: #1f8f57; }
+[aria-pressed='true'] > .wd-lever::after { transform: translateX(16px); }
+
+/* The ticket at the end. */
+.wd-ticket { position: absolute; inset: calc(var(--rim) * 0.62 + 5px) 0 calc(var(--rim) * 0.8); display: flex; justify-content: center; overflow: hidden; padding: 0 10px 8px; }
+.wd-paper {
+  --ink-1-c: 44 19 13; --ink-2-c: 92 58 40; --accent: #a8480f; --stamp: #a3231c;
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 2.4cqw, 16px); width: min(100%, 520px); padding: 10px 26px 12px 60px; text-align: center; color: rgb(var(--ink-1-c));
+  background:
+    radial-gradient(circle at 21px 50%, #4a0f12 8px, #0000 8.7px),
+    linear-gradient(90deg, #0000 41px, rgb(70 40 20 / 0.55) 41px 42.5px, #0000 42.5px) 0 0 / 100% 9px,
+    linear-gradient(90deg, var(--stamp) 42px, #0000 42px),
+    linear-gradient(#cdbb94, #f9efd7 9%, #fdf7e7 60%, #f0e2c1);
+  -webkit-mask: radial-gradient(circle at 100% 50%, #0000 4px, #000 4.6px) 0 0 / 100% 14px;
+  mask: radial-gradient(circle at 100% 50%, #0000 4px, #000 4.6px) 0 0 / 100% 14px;
+  animation: wd-ticket 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.wd-ticket[data-won] > .wd-paper { --stamp: #1c7d4c; }
+.wd-paper h2 { font: 800 clamp(1.6rem, 7.4cqw, 2.75rem) / 1.08 Poppins, sans-serif; letter-spacing: 0.01em; }
+.wd-paper p { margin-top: 4px; font-size: clamp(0.9375rem, 3cqw, 1.125rem); color: rgb(var(--ink-2-c)); }
+.wd-paper .nb-row { justify-content: center; }
+/* Held sideways a phone has a low machine: the ticket keeps to three short lines. */
+@container stage (max-height: 400px) {
+  .wd-paper { gap: 5px; padding: 6px 18px 7px 52px; }
+  .wd-paper h2 { font-size: 1.5rem; }
+  .wd-paper p { margin-top: 1px; font-size: 0.9375rem; }
+  .wd-paper .nb-mark { width: 34px; }
+  .wd-paper .nb-was { display: none; }
+  .wd-paper .wd-act { flex-wrap: nowrap; gap: 8px; }
+  .wd-paper .wd-plate { min-height: 44px; padding: 0 12px; white-space: nowrap; }
+}
+.wd-paper .wd-plate { min-height: 48px; flex: 0 1 auto; padding: 0 clamp(14px, 4cqw, 24px); }
+.wd-paper .wd-plate:first-child { border-color: #7d5820; background: linear-gradient(#ffe39a, #f0b43c 55%, #d18f22); box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgb(60 30 0 / 0.4); font-weight: 700; color: #2c130d; }
+.wd-paper :focus-visible { outline-color: #2c130d; }
+
+@keyframes wd-slip { from { transform: translateY(-100%); } }
+@keyframes wd-ticket { from { transform: translateY(-104%); } }
+@media (prefers-reduced-motion: reduce) { .wd-slip > span, .wd-paper { animation: none; } .wd-lever::after { transition: none; } }

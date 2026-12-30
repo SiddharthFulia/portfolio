@@ -3,7 +3,7 @@
 // human-player.mjs, who look for a way round what is in between.
 //   node scripts/test-golf.mjs
 import { BALL_R, DIFFICULTIES, FRICTION, HOLES, MAX_POWER, PAR, REST, called, newRound, parSoFar, rolls, shoot, step, toHole, windOf } from '../src/pages/arcade/golf/rules.js'
-import { dice, fair, human } from './human-player.mjs'
+import { dice, fair, player } from './human-player.mjs'
 
 let bad = 0
 const check = (what, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${more ? ` (${more})` : ''}`) }
@@ -75,7 +75,7 @@ function person(s, me) {
   return [Math.atan2(y - from[1] - wind[1] * d * 1.5, x - from[0] - wind[0] * d * 1.5) + me.off(0.04), Math.max(1.2, Math.min(21, hard * (1 + me.off(0.15))))]
 }
 fair(check, DIFFICULTIES, (cfg, seed, who) => {
-  const s = newRound(cfg, dice(seed * 7919)), any = dice(seed + 3), me = who && human(any, who)
+  const s = newRound(cfg, dice(seed * 7919)), any = dice(seed + 3), me = who && player(any, who)
   let i = 0, still = 0
   for (; i < 60 * 1800 && !s.over; i++) {
     if (!rolls(s) && !s.holed && ++still > 60) { still = 0; const [a, p] = who ? person(s, me) : [any() * 6.3, 2 + any() * 20]; shoot(s, Math.cos(a) * p, Math.sin(a) * p) }

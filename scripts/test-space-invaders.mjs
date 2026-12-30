@@ -4,7 +4,7 @@
 //
 //   node scripts/test-space-invaders.mjs
 import { ALL, BUNKER_Y, CELL_H, CELL_W, DIFFICULTIES, GOAL, GUN_W, GUN_Y, PIECE, ROOM, SAFE, UFO_PAYS, W, left, newRun, step, toWave } from '../src/pages/arcade/space-invaders/rules.js'
-import { dice, fair, human, middle, monkey } from './human-player.mjs'
+import { dice, fair, middle, monkey, player } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
@@ -61,7 +61,7 @@ function person(s, me) {
   }
 }
 fair(ok, DIFFICULTIES, (cfg, seed, who) => {
-  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet, fire: true }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right'])
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet, fire: true }, plays = who ? person(s, player(any, who)) : monkey(any, ['left', 'right'])
   let i = 0
   for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
   return { won: s.won, seconds: i / 60 }

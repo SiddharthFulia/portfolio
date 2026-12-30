@@ -48,6 +48,7 @@ const read = (file) => readFileSync(root + file, 'utf8')
 const LEFT_OUT = {
   ...Object.fromEntries(Object.entries(ALIASES).map(([from, to]) => [from, `second address of ${to}`])),
   '/': 'home page: the logo in the header',
+  '/algorithms/problems': 'goes to /algorithms, where the sections are',
   '/arcade/:slug': 'old address, goes to the same game in /codex',
   '/ai/video/cinema': 'old address, goes to Cinema on /ai/video',
   '/ai/:legacyId': 'old chat links',

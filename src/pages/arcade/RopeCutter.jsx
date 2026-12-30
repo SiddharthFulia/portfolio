@@ -1,510 +1,175 @@
-// RopeCutter.jsx — verlet rope physics, swipe to cut. 15 puzzle levels.
+// Rope Cutter: a greenhouse in the morning. A heavy flower bulb hangs on twines
+// from iron hooks and has to fall into the clay pot, past drops of water that
+// make it bloom. Fifteen bulbs, fifteen flowers, from late winter to summer.
 //
-// Physics approach: Verlet integration.
-//   - Each rope is a chain of point-particles connected by distance constraints.
-//   - Verlet position update: new = pos + (pos - prev) * damping + accel
-//     (no explicit velocity — implicit from position history).
-//   - Distance constraints solved iteratively (4 iterations/frame) by
-//     projecting each constrained pair back to rest length.
-//   - Anchor particles have inv-mass 0 → they don't move.
-//   - Candy is attached to the rope's tail; monster below waits for it.
-//   - Stars are collectibles the candy passes through.
-//   - Bubbles rise, capturing the candy and floating it up until popped.
-
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Star } from 'lucide-react'
-import GameOverlay from '../../components/arcade/GameOverlay'
+//   rope-cutter/rules.js     levels, twine, bubbles and the way the bulb falls; scripts/test-ropes.mjs plays it
+//   rope-cutter/board.js     hands, loop, picture and sound around the rules
+//   rope-cutter/house.js     the greenhouse and the garden outside
+//   rope-cutter/parts.js     hooks, twine, bulb, water, bubbles, shears
+//   rope-cutter/flowers.js   the fifteen flowers and the pot
+//   rope-cutter/progress.js  what is kept in this browser
+//
+// This file is the frame around it: panel, rules, level map, the card at the end.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Droplet } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
-import { fixedSteps } from '../../components/arcade/fixedSteps'
+import LevelMap from '../../components/arcade/LevelMap'
+import StartHint from '../../components/arcade/StartHint'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
-import { drawBubble, drawCandy, drawCut, drawMonster, drawPeg, drawRopes, drawStar, paintCave } from './rope-cutter/art'
+import { fillStage } from '../../components/arcade/stageCanvas'
+import useGameKeys from '../../components/arcade/useGameKeys'
 import useSound from '../../components/arcade/useSound'
+import makeBoard from './rope-cutter/board'
+import { drawFlower, drawPot } from './rope-cutter/flowers'
+import { SEASONS, seasonOf } from './rope-cutter/house'
+import { OLD_BEST, loadProgress, readBest, saveProgress } from './rope-cutter/progress'
+import { CUSTOM_SCHEMA, DIFFICULTIES, LEVELS } from './rope-cutter/rules'
 
 const RULES = [
-  { heading: 'Goal', body: 'Get the candy into the monster\'s mouth by cutting ropes at the right moment. Collect stars on the way for bonus points.' },
-  { heading: 'Controls', body: 'Swipe across a rope with the mouse (or finger on touch) to cut it. The cut only registers if the swipe actually crosses the rope. Space pauses. Cutting is unlimited — you can cut every rope on the level if you want.' },
-  { heading: 'Rope physics', body: 'Ropes are simulated as verlet chains of particles with distance constraints (solved 6 iterations per frame for stability). Anchors have infinite mass — they don\'t move. Cut a segment and the two halves fall independently under gravity.' },
-  { heading: 'Bubbles & stars', body: 'A bubble hangs still until the candy touches it, then carries the candy up. Tap it or swipe through it to pop it and drop the candy. Stars are three collectibles per level — passing the candy through them awards 1 star each. Stars are optional; not every level gives up all three.' },
-  { heading: 'Monster', body: 'The monster waits at the bottom (or wherever the level places it). Candy landing within its mouth radius (45, 30 or 22 px on Easy, Medium and Hard) is eaten — level complete. Miss the monster and the level fails.' },
-  { heading: 'Scoring', body: 'Level clear: 1000 pts. Each star collected: 500 pts, and 500 more if you then clear the level. Retrying a level takes back the stars of the failed try. All 15 levels form a single tournament run.' },
-  { heading: 'Difficulty', body: 'Easy uses longer ropes, a lighter candy and a wider monster mouth. Hard uses shorter ropes, a heavier candy and a narrower mouth. Custom exposes rope length, candy weight and monster mouth width.' },
+  { heading: 'Goal', body: 'Cut the twines so that the bulb falls into the pot. There it grows, and the next level opens.' },
+  { heading: 'Cutting', body: 'Swipe across a twine with the mouse button held down, or with a finger. You may cut as many as you like. The bulb hangs on all twines of a level, so what you cut first decides which way it swings.' },
+  { heading: 'With keys', body: '← and → choose a twine or a bubble, Enter or Space cuts it. P pauses, M opens the map.' },
+  { heading: 'Water', body: 'Each level has three drops of water. The bulb takes a drop when it touches it: 500 points at once and 500 more when it lands in the pot. With more water more flowers come up. Not every drop can be reached, and with longer or shorter twines it is another one.' },
+  { heading: 'Bubbles', body: 'From level 4 on soap bubbles hang in the air. One that the bulb touches carries it up. Tap the bubble or swipe through it, and the bulb falls from there. At the top it bursts by itself.' },
+  { heading: 'Points', body: 'A bulb in the pot pays 1,000. If it falls past the pot, you try the level again and the drops of the failed try do not count. The map keeps the most drops of each flower.' },
+  { heading: 'Difficulty', body: 'Easy has longer twines, a lighter bulb and a wide pot. Hard has short twines, a heavy bulb and a narrow pot. Custom sets all three.' },
 ]
+const CONTROLS = [
+  { key: 'Swipe', label: 'Cut a twine, pop a bubble' },
+  { key: '← →', label: 'Choose' },
+  { key: 'Enter', label: 'Cut' },
+  { key: 'M', label: 'All levels' },
+  { key: 'P', label: 'Pause' },
+]
+const MODES = ['Easy', 'Medium', 'Hard', 'Custom']
+const ALL = LEVELS.length
+const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
 
-const DIFFICULTIES = {
-  Easy:   { ropeSegMul: 1.4, candyWeight: 0.8, mouthWidth: 45 },
-  Medium: { ropeSegMul: 1.0, candyWeight: 1.0, mouthWidth: 30 },
-  Hard:   { ropeSegMul: 0.7, candyWeight: 1.4, mouthWidth: 22 },
+const Water = (props) => <Droplet {...props} style={props['data-off'] ? undefined : { color: '#5cc0f5' }} />
+
+// A flower in its pot, small, for the map. Until it has grown one sees the sprout.
+function Pot({ level, heads }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const c = ref.current, g = c.getContext('2d')
+    c.width = 200; c.height = 256
+    g.translate(100, 162); g.scale(1.9, 1.9)
+    drawPot(g, 24, true); drawFlower(g, level, heads ? 1 : 0.3, heads || 1); drawPot(g, 24)
+  }, [level, heads])
+  return <svg viewBox="0 0 100 128" aria-hidden="true"><foreignObject width="100" height="128"><canvas ref={ref} style={{ display: 'block', width: 100, height: 128 }} /></foreignObject></svg>
 }
 
-const CUSTOM_SCHEMA = {
-  ropeSegMul:    { label: 'Rope segments ×',    min: 0.5, max: 2,   step: 0.1, default: 1.0 },
-  candyWeight:   { label: 'Candy weight ×',     min: 0.5, max: 2,   step: 0.1, default: 1.0 },
-  mouthWidth:    { label: 'Monster mouth (px)', min: 15,  max: 60,  step: 1,   default: 30 },
-}
-
-const W = 600
-const H = 500
-const GRAVITY = 0.35
-const DAMPING = 0.99
-const AIR = 0.995
-const CONSTRAINT_ITER = 6
-const CANDY_R = 14
-
-const mkParticle = (x, y, pinned = false) => ({
-  x, y, px: x, py: y, pinned, inv: pinned ? 0 : 1,
-})
-
-const mkConstraint = (a, b, restOverride = null) => ({
-  a, b, rest: restOverride !== null ? restOverride : Math.hypot(a.x - b.x, a.y - b.y), cut: false,
-})
-
-// ── Levels ──────────────────────────────────────────────────────────────────
-// Each level: { ropes: [{ anchor: [x,y], length: n, spacing: 20, angle: deg }],
-//               monster: [x,y], stars: [[x,y], ...], bubbles: [[x,y,r], ...] }
-// Where the monster sits on each level. The ropes hang at pseudo-random
-// places, so a fixed centre spot left some levels out of the candy's reach.
-const MONSTER_X = [300, 240, 300, 170, 300, 300, 410, 340, 275, 300, 210, 345, 175, 300, 330]
-
-const LEVELS = Array.from({ length: 15 }, (_, i) => {
-  const seed = i * 7 + 3
-  const rand = (n) => ((Math.sin(seed + n) + 1) / 2)
-  const ropes = []
-  const numRopes = 1 + (i % 3)
-  for (let r = 0; r < numRopes; r++) {
-    const anchorX = 100 + rand(r) * (W - 200)
-    const anchorY = 40 + rand(r + 10) * 100
-    ropes.push({
-      anchor: [anchorX, anchorY],
-      length: 6 + Math.floor(rand(r + 20) * 6),
-      spacing: 15,
-    })
-  }
-  // Monster position
-  const monster = [MONSTER_X[i], H - 60]
-  // Stars: 3 per level in random-ish positions
-  const stars = []
-  for (let s = 0; s < 3; s++) {
-    stars.push([
-      100 + rand(s + 100) * (W - 200),
-      160 + rand(s + 200) * (H - 260),
-    ])
-  }
-  // Bubbles: harder levels get more
-  const bubbles = []
-  if (i >= 3) {
-    const nBub = Math.min(3, Math.floor(i / 3))
-    for (let b = 0; b < nBub; b++) {
-      bubbles.push([100 + rand(b + 300) * (W - 200), 100 + rand(b + 400) * (H - 200), 30])
-    }
-  }
-  return { ropes, monster, stars, bubbles }
-})
+const mapOf = ({ open, got }) => SEASONS.map(({ name, hue, from }) => ({
+  name, hue,
+  levels: LEVELS.slice(from, from + 5).map((level, k) => {
+    const i = from + k, done = got[i] !== undefined
+    return { name: level.name, art: <Pot level={i} heads={done ? got[i] + 1 : 0} />, locked: i >= open, done, note: got[i] ? count(got[i], 'drop') : undefined }
+  }),
+}))
 
 export default function RopeCutter() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('rope-cutter'))
-  const [customValues, setCustomValues] = useState(() => savedCustom('rope-cutter', CUSTOM_SCHEMA))
-  const cfg = useMemo(
-    () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
-    [shellDifficulty, customValues],
-  )
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
+  const [progress, setProgress] = useState(loadProgress)
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('rope-cutter'))
+  const [custom, setCustom] = useState(() => savedCustom('rope-cutter', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
+  const [status, setStatus] = useState('playing') // playing | paused | over | won
+  const [ui, setUi] = useState({ level: progress.last, score: 0, got: 0, caught: false, touched: false })
+  const [best, setBest] = useState(readBest)
+  const [map, setMap] = useState(false)
+  const [room, setRoom] = useState(true) // for the hint on the board
+  const [soundOn, toggleSound] = useSound()
+  const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
 
-  const canvasRef = useRef(null)
-  const viewRef = useRef(null)
-  const drawRef = useRef(null)
-  const stateRef = useRef({
-    particles: [],
-    constraints: [],
-    candy: null,
-    monster: [0, 0],
-    stars: [],
-    bubbles: [],
-    swipe: null,
-    cutTrail: [],
-    particlesFx: [],
-    reduced: false,
-    shake: 0,
-    holed: false,
-    monsterMouthOpen: 0,
-    starsCollected: 0,
-    won: false,
+  const { level } = ui, { name } = LEVELS[level]
+  const go = (to) => { setMap(false); board.current.begin(to) }
+  const again = () => go(level)
+  const retry = () => { setMap(false); board.current.retry() }
+  const openMap = useCallback(() => { board.current.pause(); setMap(true) }, [])
+  host.current = {
+    cfg, shut: map, got: progress.got,
+    onMode: setStatus,
+    onShow: setUi,
+    onNote: setRoom,
+    onLevel: (i) => setProgress((p) => ({ ...p, open: Math.max(p.open, i + 1), last: i })),
+    onClear: (i, drops) => setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, i + 2)), got: { ...p.got, [i]: Math.max(p.got[i] ?? 0, drops) } })),
+    onAgain: () => (status === 'over' ? retry() : go(0)),
+  }
+  useEffect(() => { saveProgress(progress) }, [progress])
+  const first = useRef(progress.last)
+  useEffect(() => {
+    board.current = makeBoard(canvasRef.current, areaRef.current, host)
+    board.current.begin(first.current)
+    return () => board.current.close()
+  }, [])
+  useEffect(() => {
+    if (ui.score <= best) return
+    setBest(ui.score)
+    try { localStorage.setItem(OLD_BEST, String(ui.score)) } catch { /* private window */ }
+  }, [ui.score, best])
+  useGameKeys((key) => {
+    if (key === 'm') { if (map) setMap(false); else openMap() } else if (key === 'escape' && map) setMap(false)
   })
 
-  const [level, setLevel] = useState(0)
-  const [score, setScore] = useState(0)
-  const [best, setBest] = useState(0)
-  const [status, setStatus] = useState('playing')
-  const [paused, setPaused] = useState(false)
-  const [soundOn, toggleSound] = useSound()
-  const [stars, setStars] = useState(0)
+  const numbers = useMemo(() => [{ label: 'Water', value: ui.got, of: 3, Icon: Water }], [ui.got])
+  const done = Object.keys(progress.got).length, drops = Object.values(progress.got).reduce((a, b) => a + b, 0)
+  const way = useMemo(() => ({
+    dots: LEVELS.map((_, i) => ({ done: progress.got[i] !== undefined, open: i < progress.open, here: i === level })),
+    text: `${done} of ${ALL} in bloom`,
+    onOpen: openMap,
+  }), [progress, done, level, openMap])
 
-  const audioRef = useRef(null)
-  const beep = useCallback((f, d, t = 'sine', v = 0.05) => {
-    if (!soundOn) return
-    try {
-      if (!audioRef.current) audioRef.current = new (window.AudioContext || window.webkitAudioContext)()
-      const ctx = audioRef.current
-      const osc = ctx.createOscillator(); const g = ctx.createGain()
-      osc.type = t; osc.frequency.value = f
-      g.gain.setValueAtTime(v, ctx.currentTime)
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d)
-      osc.connect(g).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + d)
-    } catch {}
-  }, [soundOn])
-
-  useEffect(() => {
-    try { const b = +(localStorage.getItem('rope-best') || 0); if (b) setBest(b) } catch {}
-  }, [])
-  useEffect(() => {
-    if (score <= best) return
-    setBest(score)
-    try { localStorage.setItem('rope-best', String(score)) } catch {}
-  }, [score, best])
-
-  const nextTimer = useRef(0)
-  useEffect(() => () => clearTimeout(nextTimer.current), [])
-
-  const loadLevel = useCallback((idx) => {
-    const s = stateRef.current
-    const L = LEVELS[idx]
-    s.particles = []
-    s.constraints = []
-    // Create candy first — shared by all ropes
-    const candy = mkParticle(W / 2, H / 2)
-    candy.inv = 1 / (cfgRef.current.candyWeight || 1)
-    s.candy = candy
-    s.particles.push(candy)
-    // Build each rope, tail attached to candy
-    L.ropes.forEach(r => {
-      const anchor = mkParticle(r.anchor[0], r.anchor[1], true)
-      s.particles.push(anchor)
-      let prev = anchor
-      const chain = []
-      const n = Math.max(3, Math.round(r.length * (cfgRef.current.ropeSegMul || 1)))
-      for (let i = 1; i <= n; i++) {
-        const px = r.anchor[0] + (candy.x - r.anchor[0]) * (i / n)
-        const py = r.anchor[1] + (candy.y - r.anchor[1]) * (i / n)
-        const p = mkParticle(px, py)
-        s.particles.push(p)
-        chain.push(p)
-        s.constraints.push(mkConstraint(prev, p, r.spacing))
-        prev = p
-      }
-      // Attach last to candy
-      s.constraints.push(mkConstraint(prev, candy, r.spacing))
-    })
-    s.monster = [...L.monster]
-    s.stars = L.stars.map(([x, y]) => ({ x, y, taken: false }))
-    s.bubbles = L.bubbles.map(([x, y, r]) => ({ x, y, r, active: true, holding: false }))
-    s.starsCollected = 0
-    s.holed = false
-    s.won = false
-    s.monsterMouthOpen = 0
-    clearTimeout(nextTimer.current)
-    setLevel(idx)
-    setStars(0)
-    setStatus('playing')
-  }, [])
-
-  const reset = useCallback(() => {
-    setScore(0)
-    setPaused(false)
-    loadLevel(0)
-  }, [loadLevel])
-
-  useEffect(() => { reset() }, [reset])
-
-  // The canvas covers the stage; the world in it keeps its W x H units.
-  useEffect(() => {
-    const view = viewRef.current = stageCanvas(canvasRef.current, W, H, { box: [44, 22, 512, 512], up: 0.5, redraw: () => drawRef.current?.() })
-    return view.stop
-  }, [])
-
-  // Swipe / cut input
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const s = stateRef.current
-    const getPt = (e) => viewRef.current.at(e)
-    // Tapping a bubble or swiping through it pops it.
-    const popBubblesAt = (x, y) => {
-      s.bubbles.forEach(b => {
-        if (!b.active) return
-        if (Math.hypot(b.x - x, b.y - y) < b.r) {
-          b.active = false
-          b.holding = false
-          addFx(b.x, b.y, 15, '#67e8f9')
-          beep(880, 0.1, 'triangle', 0.05)
-        }
-      })
-    }
-    const down = (e) => {
-      e.preventDefault()
-      const [x, y] = getPt(e)
-      s.swipe = { x, y, prevX: x, prevY: y }
-      s.cutTrail = [{ x, y, life: 15 }]
-      popBubblesAt(x, y)
-    }
-    const move = (e) => {
-      if (!s.swipe) return
-      e.preventDefault()
-      const [x, y] = getPt(e)
-      const px = s.swipe.x, py = s.swipe.y
-      s.swipe.prevX = px; s.swipe.prevY = py
-      s.swipe.x = x; s.swipe.y = y
-      s.cutTrail.push({ x, y, life: 15 })
-      if (s.cutTrail.length > 20) s.cutTrail.shift()
-      // Try cut any constraint intersecting this swipe segment
-      s.constraints.forEach(c => {
-        if (c.cut) return
-        const seg1 = [px, py, x, y]
-        const seg2 = [c.a.x, c.a.y, c.b.x, c.b.y]
-        if (segIntersect(seg1, seg2)) {
-          c.cut = true
-          beep(600 + Math.random() * 200, 0.05, 'triangle', 0.05)
-        }
-      })
-      popBubblesAt(x, y)
-    }
-    const up = () => { s.swipe = null }
-    const segIntersect = (s1, s2) => {
-      const [ax, ay, bx, by] = s1
-      const [cx, cy, dx, dy] = s2
-      const denom = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
-      if (Math.abs(denom) < 0.0001) return false
-      const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / denom
-      const u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / denom
-      return t >= 0 && t <= 1 && u >= 0 && u <= 1
-    }
-    const addFx = (x, y, n, color) => {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2
-        const sp = 1 + Math.random() * 3
-        s.particlesFx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 25, color })
-      }
-    }
-    canvas.addEventListener('mousedown', down)
-    canvas.addEventListener('mousemove', move)
-    window.addEventListener('mouseup', up)
-    canvas.addEventListener('touchstart', down, { passive: false })
-    canvas.addEventListener('touchmove', move, { passive: false })
-    canvas.addEventListener('touchend', up)
-    return () => {
-      canvas.removeEventListener('mousedown', down)
-      canvas.removeEventListener('mousemove', move)
-      window.removeEventListener('mouseup', up)
-      canvas.removeEventListener('touchstart', down)
-      canvas.removeEventListener('touchmove', move)
-      canvas.removeEventListener('touchend', up)
-    }
-  }, [beep])
-
-  useEffect(() => {
-    let raf
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const view = viewRef.current
-    const ctx = canvas.getContext('2d')
-    const s = stateRef.current
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    s.reduced = mq.matches
-
-    const addFx = (x, y, n, color) => {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2
-        const sp = 1 + Math.random() * 3
-        s.particlesFx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 25, color })
-      }
-    }
-
-    const step = () => {
-      // Verlet integration
-      s.particles.forEach(p => {
-        if (p.pinned) return
-        const vx = (p.x - p.px) * DAMPING * AIR
-        const vy = (p.y - p.py) * DAMPING * AIR
-        p.px = p.x; p.py = p.y
-        p.x += vx
-        p.y += vy + GRAVITY
-      })
-
-      // Bubble mechanic: if candy is inside an active bubble, mark holding.
-      // Bubbles rise, dragging candy up.
-      const candy = s.candy
-      s.bubbles.forEach(b => {
-        if (!b.active) return
-        const d = Math.hypot(candy.x - b.x, candy.y - b.y)
-        if (d < b.r && !b.holding) {
-          // Only attach if no other bubble already holds
-          if (!s.bubbles.some(o => o.holding)) b.holding = true
-        }
-        if (b.holding) {
-          // Move bubble up, drag candy
-          b.y -= 0.8
-          candy.px = candy.x
-          candy.py = candy.y
-          candy.x = b.x
-          candy.y = b.y
-          if (b.y < 30) { b.active = false; b.holding = false }
-        }
-      })
-
-      // Constraint solve (Verlet distance constraints)
-      for (let iter = 0; iter < CONSTRAINT_ITER; iter++) {
-        s.constraints.forEach(c => {
-          if (c.cut) return
-          const dx = c.b.x - c.a.x, dy = c.b.y - c.a.y
-          const d = Math.hypot(dx, dy) || 0.001
-          const diff = (d - c.rest) / d
-          const invA = c.a.inv
-          const invB = c.b.inv
-          const total = invA + invB
-          if (total === 0) return
-          const kx = dx * 0.5 * diff
-          const ky = dy * 0.5 * diff
-          c.a.x += kx * (invA / total) * 2
-          c.a.y += ky * (invA / total) * 2
-          c.b.x -= kx * (invB / total) * 2
-          c.b.y -= ky * (invB / total) * 2
-        })
-      }
-
-      // Bounds
-      s.particles.forEach(p => {
-        if (p.pinned) return
-        if (p.x < 0) { p.x = 0; p.px = p.x + 1 }
-        if (p.x > W) { p.x = W; p.px = p.x - 1 }
-      })
-
-      // Stars: check candy overlap
-      s.stars.forEach(st => {
-        if (st.taken) return
-        if (Math.hypot(candy.x - st.x, candy.y - st.y) < CANDY_R + 12) {
-          st.taken = true
-          s.starsCollected++
-          setStars(sc => sc + 1)
-          setScore(sc => sc + 500)
-          addFx(st.x, st.y, 15, '#fbbf24')
-          beep(1200, 0.15, 'triangle', 0.06)
-        }
-      })
-
-      // Monster catch (candy falls into mouth)
-      const [mx, my] = s.monster
-      if (Math.hypot(candy.x - mx, candy.y - my) < (cfgRef.current.mouthWidth || 30) && !s.holed) {
-        s.holed = true
-        s.monsterMouthOpen = 20
-        addFx(mx, my, 20, '#fb923c')
-        if (!s.reduced) s.shake = 8
-        beep(400, 0.3, 'sawtooth', 0.08)
-        setScore(sc => sc + 1000 + s.starsCollected * 500)
-        nextTimer.current = setTimeout(() => {
-          if (level + 1 >= LEVELS.length) {
-            setStatus('won')
-          } else {
-            loadLevel(level + 1)
-          }
-        }, 1000)
-      }
-
-      // Failure: candy off screen without being caught
-      if (candy.y > H + 60 && !s.holed) {
-        setStatus('over')
-      }
-
-      // Cut trail decay
-      s.cutTrail = s.cutTrail.filter(t => { t.life--; return t.life > 0 })
-
-      // Fx particles
-      s.particlesFx = s.particlesFx.filter(p => {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--
-        return p.life > 0
-      })
-
-      if (s.shake > 0) s.shake *= 0.87
-      if (s.monsterMouthOpen > 0) s.monsterMouthOpen--
-    }
-
-    const draw = () => {
-      const [mx, my] = s.monster
-      const cave = () => view.stamp(ctx, 'cave', mx, (g) => paintCave(g, view, mx, my + 38))
-      cave()
-      ctx.save()
-      if (s.shake > 0.5 && !s.reduced) {
-        ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake)
-        cave()
-      }
-
-      const candy = s.candy
-      const near = candy && !s.holed ? Math.max(0, 1 - Math.hypot(candy.x - mx, candy.y - my) / 170) : 0
-      drawMonster(ctx, mx, my, s.holed ? null : candy, Math.max(near, s.monsterMouthOpen / 20))
-
-      drawRopes(ctx, s.constraints)
-      s.particles.forEach(p => { if (p.pinned) drawPeg(ctx, p.x, p.y) })
-
-      const sway = s.reduced ? 0 : Math.sin(performance.now() / 600) * 0.16
-      s.stars.forEach((st, i) => { if (!st.taken) drawStar(ctx, st.x, st.y, i % 2 ? sway : -sway) })
-      if (candy && !s.holed) drawCandy(ctx, candy.x, candy.y, CANDY_R)
-      s.bubbles.forEach(b => { if (b.active) drawBubble(ctx, b) })
-      drawCut(ctx, s.cutTrail)
-
-      s.particlesFx.forEach(p => {
-        ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 25))
-        ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill()
-      })
-      ctx.globalAlpha = 1
-      ctx.restore()
-    }
-
-    drawRef.current = draw
-    const steps = fixedSteps()
-    const loop = (now) => {
-      for (let n = steps(now); n > 0; n--) if (!paused && status === 'playing') step()
-      draw()
-      raf = requestAnimationFrame(loop)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [paused, status, level, score, best, stars, loadLevel, beep])
+  const end = status === 'won' ? {
+    title: done === ALL ? 'All fifteen are in bloom' : 'The last bulb has grown',
+    text: done === ALL ? `The sill is full, from the snowdrop to the canna. They got ${count(drops, 'drop')} of water.` : `${done} of ${ALL} flowers stand on the sill. The map shows which are missing.`,
+    action: 'All levels', onAction: openMap, other: 'Again from level 1', onOther: () => go(0),
+  } : {
+    title: 'Past the pot',
+    text: ui.got ? `The bulb had ${count(ui.got, 'drop')} of water and missed the pot.` : 'The bulb missed the pot. Try to cut another twine first.',
+    action: 'Try again', onAction: retry, other: 'All levels', onOther: openMap,
+  }
 
   return (
     <GameShell
+      slug="rope-cutter"
       title="Rope Cutter"
-      goal="Cut the ropes so that the sweet falls into the monster's mouth."
+      goal={`${room ? 'Cut' : 'Swipe across'} the twines so that the bulb falls into the pot.`}
+      heading={`Level ${level + 1} of ${ALL}`}
+      name={name}
+      way={way}
+      hue={SEASONS[seasonOf(level)].hue}
       category="Physics"
-      score={score}
+      score={ui.score}
       best={best}
-      level={`${level + 1} of ${LEVELS.length}`}
-      status={paused ? 'paused' : status}
+      numbers={numbers}
+      status={status}
+      pausedCover={!map}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onPause={() => setPaused(p => !p)}
-      onRestart={reset}
-      numbers={[{ label: 'Stars', value: stars, of: 3, Icon: Star }]}
-      controls={[
-        { key: 'Swipe', label: 'Cut a rope' },
-        { key: 'Swipe bubble', label: 'Pop it' },
-        { key: 'Goal', label: 'Feed candy to the monster' },
-      ]}
+      pauseKey="P"
+      onPause={() => { if (!map) board.current.toggle() }}
+      onRestart={again}
       rules={RULES}
-      difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
-      difficultyModes={['Easy', 'Medium', 'Hard', 'Custom']}
+      difficulty={difficulty}
+      onDifficultyChange={setDifficulty}
+      difficultyModes={MODES}
       customSchema={CUSTOM_SCHEMA}
-      customValues={customValues}
-      onCustomChange={setCustomValues}
-      overlay={status === 'won' ? (
-        <GameOverlay won title="The monster is full" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={reset} />
-      ) : status === 'over' ? (
-        <GameOverlay title="The candy is lost" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Retry level" onAction={() => { setScore((sc) => sc - stars * 500); loadLevel(level) }} />
+      customValues={custom}
+      onCustomChange={setCustom}
+      controls={CONTROLS}
+      end={end}
+      overlay={map ? (
+        <LevelMap parts={mapOf(progress)} here={level} summary={`${done} of ${ALL} in bloom`} onPick={go} onClose={() => setMap(false)} />
       ) : null}
     >
-      <canvas
-        ref={canvasRef}
-        style={fillStage}
-      />
+      <div ref={areaRef} className="stage-board touch-none select-none">
+        <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label={`Level ${level + 1}, ${name}. Swipe across a twine to cut it, or choose one with the arrow keys and press Enter.`} />
+        {status === 'playing' && room && !ui.touched && !map && (
+          <div className="absolute w-max pointer-events-none [&_.start-hint]:static [&_.start-hint]:p-0 [&_.start-hint>div]:max-w-none [&_.start-hint>div]:px-4 [&_.start-hint>div]:py-2" style={{ left: 'var(--note-x)', top: 'var(--note-y)', maxWidth: 'var(--note-wide)', transform: 'translate(var(--note-shift), -50%)' }}>
+            <StartHint tap="Swipe across a twine" keys="Swipe across a twine, or use the arrow keys" />
+          </div>
+        )}
+      </div>
+      <p className="sr-only" role="status">{ui.caught ? `The ${name.toLowerCase()} grows, with ${count(ui.got, 'drop')} of water.` : ''}</p>
     </GameShell>
   )
 }

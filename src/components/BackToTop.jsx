@@ -11,11 +11,18 @@ const BackToTop = () => {
 
   useEffect(() => {
     // Not on a game page: its bottom bar keeps Restart in this very corner. And
-    // not while a stage that uses the corner itself ([data-own-corner]) fills the screen.
-    const taken = () => document.querySelector('[data-own-corner]')?.getBoundingClientRect().bottom >= window.innerHeight - 8
+    // not while something that uses the corner itself ([data-own-corner]) lies in it or
+    // is about to: fading out takes a moment, and the page moves on meanwhile.
+    const soon = 110
+    const taken = () => [...document.querySelectorAll('[data-own-corner]')].some((el) => {
+      const r = el.getBoundingClientRect()
+      return r.bottom > window.innerHeight - 72 - soon && r.top < window.innerHeight - 16 + soon && r.right > window.innerWidth - 72
+    })
     const onScroll = () => setShow(window.scrollY > 400 && !/^\/codex\/./.test(window.location.pathname) && !taken())
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const grown = new ResizeObserver(onScroll) // what comes in late moves the rest without a scroll
+    grown.observe(document.body)
+    return () => { window.removeEventListener('scroll', onScroll); grown.disconnect() }
   }, [])
 
   return (

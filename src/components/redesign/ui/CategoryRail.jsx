@@ -24,6 +24,7 @@
 //          never under that many px, for narrow panels; wide: true gives an
 //          option a line of its own
 // marks    false: numbers only
+// bare     names only, in small type and close together, where numbers would cost a line
 // tiles    options as tiles with an icon ({ icon: <Image /> }), in even rows; on a
 //          phone the icon stands above the name. Goes with cell.
 // small    keeps the type at 14 px on wide screens too
@@ -108,14 +109,14 @@ function Marks({ option, parts, most }) {
 }
 
 export default function CategoryRail({
-  label, options, value, onChange, kind = "filter", unit = ["item", "items"], cell, marks = true, tiles = false, small = false, tight = false, upright = false, panelId, className = "",
+  label, options, value, onChange, kind = "filter", unit = ["item", "items"], cell, marks = true, tiles = false, small = false, tight = false, upright = false, bare = false, panelId, className = "",
 }) {
   const box = useRef(null);
   const strip = useRef(null);
   const glass = useRef(null);
   const at = options.findIndex((o) => o.key === value);
   const role = ROLES[kind];
-  const counted = options.some((o) => o.count != null);
+  const counted = !bare && options.some((o) => o.count != null);
   const parts = options.filter((o) => !o.whole);
   const most = Math.max(1, ...parts.map((o) => o.total ?? o.count ?? 0));
   const withMarks = counted && marks && !tiles;
@@ -149,10 +150,10 @@ export default function CategoryRail({
       range.selectNodeContents(el.querySelector(".rail-line"));
       return Math.ceil(range.getBoundingClientRect().width);
     });
-    s.style.gridTemplateColumns = tight ? columns(widths, cell, s.clientWidth - 6, 5) : columns(widths, cell, s.clientWidth - 2 * EDGE, ROOM);
+    s.style.gridTemplateColumns = tight ? columns(widths, cell, s.clientWidth - 6, 5) : columns(widths, cell, s.clientWidth - 2 * EDGE, bare ? 3 : ROOM);
     const across = +/^repeat\((\d+)/.exec(s.style.gridTemplateColumns)?.[1];
     s.toggleAttribute("data-alone", across > 1 && widths.length % across === 1);
-  }, [cell, tight, tiles]);
+  }, [cell, tight, tiles, bare]);
 
   const labels = options.map((o) => (typeof o.label === "string" ? o.label : o.key)).join("|");
   const first = useRef(true);
@@ -227,6 +228,7 @@ export default function CategoryRail({
       data-small={small || tight || undefined}
       data-tight={tight || undefined}
       data-upright={upright || undefined}
+      data-bare={bare || undefined}
       data-tiles={tiles || undefined}
       data-grid={cell ? "" : undefined}
       data-whole={(at >= 0 && options[at].whole) || undefined}
@@ -267,7 +269,7 @@ export default function CategoryRail({
               {tiles && <span aria-hidden className="rail-icon">{o.icon}</span>}
               <span className="rail-line">
                 <span>{o.label}</span>
-                {o.count != null && <CountRoll value={o.count} digits={(o.total ?? o.count).toLocaleString("en-US").length} className="rail-count" />}
+                {o.count != null && !bare && <CountRoll value={o.count} digits={(o.total ?? o.count).toLocaleString("en-US").length} className="rail-count" />}
               </span>
               {withMarks && <Marks option={o} parts={parts} most={most} />}
             </Button>

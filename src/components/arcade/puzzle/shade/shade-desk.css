@@ -1,0 +1,7 @@
+/* The clear cells over the picture of a shading puzzle (ShadeDesk.jsx). */
+.shade-frame { --s: min(100cqw, 100cqh); width: var(--s); height: var(--s); padding: calc(var(--s) * var(--rim)); }
+.shade-field {
+  display: grid; width: 100%; height: 100%; grid-template: repeat(var(--n), minmax(0, 1fr)) / repeat(var(--n), minmax(0, 1fr)); outline: none; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.shade-field[data-won] { cursor: default; touch-action: auto; }
