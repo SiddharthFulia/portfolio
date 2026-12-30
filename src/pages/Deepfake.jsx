@@ -415,22 +415,8 @@ function DeepfakeLibrary({ feed, filter, setFilter }) {
         <h2 className="text-lg font-bold text-ink-1">
           Your private library
         </h2>
-        <div className="flex items-center gap-1.5">
-          {[
-            { id: 'all',        label: 'All', icon: null },
-            { id: 'face-swap',  label: 'Face', icon: <SmileOutlined /> },
-            { id: 'voice-any',  label: 'Voice', icon: <AudioOutlined /> },
-          ].map(f => (
-            <button key={f.id} onClick={() => setFilter(f.id)}
-              className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors inline-flex items-center gap-1 ${
-                filter === f.id
-                  ? 'border-accent-rose/60 bg-accent-rose/10 text-accent-rose'
-                  : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1'
-              }`}>
-              {f.icon}{f.label}
-            </button>
-          ))}
-        </div>
+        <CategoryRail small label="Show from the library" value={filter} onChange={setFilter}
+          options={[{ key: 'all', label: 'All' }, { key: 'face-swap', label: 'Face' }, { key: 'voice-any', label: 'Voice' }]} />
       </div>
 
       <AutoLoad
