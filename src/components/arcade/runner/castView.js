@@ -1,0 +1,90 @@
+// The chosen figure in the scene, and the camera from the choosing to the run.
+//
+//   const cast = makeCast(stage, { id })
+//   cast.choose(id, dir)      another one steps in, from the side of the arrow
+//   cast.start({ swing })     it turns and runs, the camera swings behind it;
+//                             swing: false for the next run after a crash
+//   cast.wait()               back to the choosing
+//   each frame:
+//     cast.root               the game moves it: position.x and position.y
+//     cast.update(dt, pose)   while it is being chosen, the figure does what it likes
+//     cast.aim(dt, { x, y, z, tx, ty, tz, fov })   where the game wants its camera
+//   cast.choosing             nobody runs yet
+import { Group, MathUtils, Vector3 } from 'three'
+import { makeFigure } from './figures'
+
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+const ease = (t) => t * t * (3 - 2 * t)
+const SWING = 1.15 // seconds
+
+export default function makeCast(stage, { id }) {
+  const root = new Group()
+  stage.scene.add(root)
+  const made = new Map()
+  const get = (who) => {
+    if (!made.has(who)) made.set(who, makeFigure(who))
+    return made.get(who)
+  }
+  let figure = get(id), choosing = true, k = 0, swinging = 0
+  let came = 1, side = 1
+  root.add(figure.root)
+  const at = new Vector3(), to = new Vector3(), near = new Vector3(), look = new Vector3()
+
+  // The camera stays on the side where it will follow the run, so the world
+  // ahead is the background and the figure turns round to the player. It fills
+  // the free part of the picture: left of the words, on a tall stage above them.
+  const shot = () => {
+    const { w, h } = stage.size, tall = h > w * 0.95
+    near.set(tall ? -0.5 : -0.2, 1.05, tall ? 4.1 : 3.7)
+    look.set(tall ? 0 : 0.55, tall ? 0.5 : 0.8, 0)
+  }
+
+  return {
+    root,
+    get figure() { return figure },
+    get choosing() { return choosing },
+    choose(next, dir = 1) {
+      const other = get(next)
+      if (other === figure) return
+      root.remove(figure.root)
+      figure = other
+      root.add(figure.root)
+      side = dir
+      came = 0
+    },
+    start({ swing = true } = {}) {
+      choosing = false
+      swinging = swing && !calm.matches ? SWING : 0.001
+    },
+    wait() { choosing = true; k = 0; root.position.set(0, 0, 0) },
+    update(dt, pose) {
+      if (!choosing && k < 1) k = Math.min(1, k + dt / swinging)
+      came = Math.min(1, came + dt / 0.45)
+      const turned = choosing ? 1 : 1 - ease(Math.min(1, k * 1.6))
+      figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * 1.6
+      figure.root.position.x = (1 - ease(came)) * side * -0.5
+      figure.update(dt, choosing ? { move: 'idle' } : pose)
+    },
+    aim(dt, chase) {
+      const { camera } = stage
+      at.set(chase.x, chase.y, chase.z)
+      to.set(chase.tx, chase.ty, chase.tz)
+      let { fov } = chase
+      if (k < 1) {
+        shot()
+        const e = ease(k)
+        // round the figure, not through it
+        const a = Math.atan2(near.x, near.z), b = Math.atan2(at.x, at.z)
+        const angle = a + MathUtils.euclideanModulo(b - a, Math.PI * 2) * e
+        const r = MathUtils.lerp(Math.hypot(near.x, near.z), Math.hypot(at.x, at.z), e)
+        at.set(Math.sin(angle) * r, MathUtils.lerp(near.y, at.y, e), Math.cos(angle) * r)
+        to.lerpVectors(look, to, e)
+        fov = MathUtils.lerp(38, fov, e)
+      }
+      camera.position.copy(at)
+      camera.lookAt(to)
+      if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() }
+    },
+    dispose() { made.forEach((f) => f.dispose()); stage.scene.remove(root) },
+  }
+}

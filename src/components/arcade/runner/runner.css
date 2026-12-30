@@ -1,0 +1,52 @@
+/* Over the scene of the two runners: choosing a figure, and the power-ups. */
+.cast-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  touch-action: none;
+  animation: overlay-in 0.3s ease-out both;
+}
+.cast-card {
+  position: absolute;
+  right: clamp(16px, 7cqw, 110px);
+  bottom: 50%;
+  display: grid;
+  gap: 14px;
+  width: min(20rem, 44cqw);
+  transform: translateY(50%);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
+}
+.cast-words { min-height: 7.4rem; display: flex; flex-direction: column; justify-content: flex-end; }
+.cast-words h2 { font-family: Poppins, sans-serif; font-size: clamp(2rem, 6cqw, 3.5rem); font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: #fff; }
+.cast-words p { margin-top: 10px; font-size: 1rem; line-height: 1.4; color: rgb(255 255 255 / 0.9); text-wrap: pretty; }
+.cast-row { display: flex; align-items: center; gap: 4px; margin-left: -8px; }
+.cast-arrow { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: rgb(8 8 14 / 0.42); }
+.cast-arrow:hover { background: rgb(8 8 14 / 0.7); }
+.cast-dots { display: flex; }
+.cast-dots button { display: grid; place-items: center; width: 34px; height: 44px; }
+.cast-dots i { width: 9px; height: 9px; border-radius: 9px; background: rgb(255 255 255 / 0.5); transition: width 0.2s ease-out, background 0.2s; }
+.cast-dots [aria-pressed="true"] i { width: 24px; background: #fff; }
+.cast-card .cast-go { min-height: 56px; border-radius: 16px; font-size: 1.125rem; font-weight: 700; text-shadow: none; }
+
+@container stage (max-aspect-ratio: 95/100) {
+  .cast-card { inset: auto 16px 16px; width: auto; transform: none; gap: 10px; justify-items: center; text-align: center; }
+  .cast-words { min-height: 0; }
+  .cast-row { margin: 0; }
+  .cast-card .cast-go { width: 100%; }
+}
+
+.powers { position: absolute; top: 14px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
+.power { display: grid; justify-items: center; gap: 4px; }
+.power b { padding: 2px 10px; border-radius: 99px; background: rgb(8 8 14 / 0.72); font-size: 0.9375rem; font-weight: 700; color: #fff; }
+.power-ring { display: block; width: clamp(64px, 11cqmin, 92px); }
+.power svg { display: block; width: 100%; }
+.power-disc { fill: rgb(8 8 14 / 0.72); }
+.power-way { fill: none; stroke: rgb(255 255 255 / 0.2); stroke-width: 5; }
+.power-left { fill: none; stroke: var(--power); stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--round); stroke-dashoffset: var(--gone, 0); }
+.power[data-last] .power-left { stroke: #fff; }
+.power[data-last] b { background: #fff; color: #14121c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cast-pick { animation: none; }
+  .cast-dots i { transition: none; }
+}
