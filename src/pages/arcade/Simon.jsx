@@ -98,7 +98,7 @@ export default function Simon() {
       status={mode}
       end={card}
       numbers={[
-        { label: 'Notes', value: notes > goal ? notes : `${notes} of ${goal}`, Icon: Music, bar: notes / goal },
+        { label: 'Notes', value: notes > goal ? `${notes}` : `${notes} of ${goal}`, Icon: Music, bar: notes / goal },
         ...(cfg.again ? [{ label: 'Second tries', value: now.again, of: cfg.again, Icon: Repeat, gold: true }] : []),
         { label: 'Longest row', value: longest },
       ]}
