@@ -26,8 +26,18 @@ function chain(g, c, tones) {
 }
 const RED = ['#ffd9d2', '#ff4a4f', '#b3101f', '#4a0010']
 
+// Light around the closed chain, painted small so that it is soft when enlarged.
+function glow(ring, n) {
+  const q = 10, img = document.createElement('canvas'), g = img.getContext('2d')
+  img.width = img.height = n * q
+  g.beginPath(); for (const p of ring) g.lineTo((p % n + 0.5) * q, (Math.floor(p / n) + 0.5) * q); g.closePath()
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,190,170,0.06)'
+  for (let k = 0; k < 10; k++) { g.lineWidth = q * (1.15 - k * 0.11); g.stroke() }
+  return img
+}
+
 export default function makeNecklace(sfx) {
-  let puzzle = null, known = [], turns = [], won = 0, made = null, set = [], stops = []
+  let puzzle = null, known = [], turns = [], won = 0, made = null, set = [], stops = [], halo = null
 
   const look = (s, now) => {
     if (s.puzzle !== puzzle) { puzzle = s.puzzle; known = s.marks; turns = []; won = 0; set = s.states.map((x) => (x === 'met' ? -9999 : 0)) }
@@ -42,7 +52,7 @@ export default function makeNecklace(sfx) {
       won = now + 420
       // The light starts at a pearl, and every pearl rings when it passes.
       const at = Math.max(0, s.ring.findIndex((p) => s.puzzle.clues[p]))
-
+      halo = glow(s.ring, s.puzzle.n)
       stops = s.ring.map((_, k) => s.ring[(at + k) % s.ring.length])
       let k = 0
       if (!s.calm) stops.forEach((p, j) => { if (s.puzzle.clues[p]) { sfx.beep({ freq: NOTES[k % 5] * 2 ** (1 + Math.floor(k / 5) * 0.5), type: 'sine', dur: 0.32, gain: 0.035, delay: 0.42 + (LAP / 1000) * soft(j / stops.length) }); k++ } })
@@ -76,13 +86,12 @@ export default function makeNecklace(sfx) {
 
     // The velvet goes dark around the closed chain, which has a glow of its own.
     if (won) {
-      const dim = v.calm ? 1 : soft(part(won, 900, now)), way = new Path2D()
-      s.ring.forEach((p, k) => (k ? way.lineTo(...at(p)) : way.moveTo(...at(p))))
-      way.closePath()
+      const dim = v.calm ? 1 : soft(part(won, 900, now))
       g.fillStyle = `rgba(44,4,30,${0.5 * dim})`
       g.fillRect(x0 - c * 0.5, y0 - c * 0.5, n * c, n * c)
-      g.lineJoin = 'round'
-      for (const [wide, alpha] of [[0.95, 0.1], [0.72, 0.12], [0.5, 0.14], [0.3, 0.16]]) { g.strokeStyle = `rgba(255,190,170,${alpha * dim})`; g.lineWidth = c * wide; g.stroke(way) }
+      g.globalAlpha = dim; g.imageSmoothingQuality = 'high'
+      g.drawImage(halo, x0 - c * 0.5, y0 - c * 0.5, n * c, n * c)
+      g.globalAlpha = 1
       if (dim < 1) busy = true
     }
     if (told) {
