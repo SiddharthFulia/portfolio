@@ -27,9 +27,11 @@ export function testsOf(problem) {
 export const countTests = ({ examples, cases = [], large = [], worst }) => examples.length + cases.length + SMALL + large.length * (worst ? 2 : 1)
 
 const FEW = 40
-function smaller(t, least = FEW, share = 0.6) {
-  const size = Math.max(least, Math.floor(t.size * share))
-  return { ...t, size, input: t.make(size), want: undefined, name: t.name.replace(/size .*/, `size ${size.toLocaleString('en-US')}`) }
+// Another size is another input, and not each one keeps the rules of the task: some look for the next one that does.
+function smaller({ call }, t, least = FEW, share = 0.6) {
+  let size = Math.max(least, Math.floor(t.size * share)), input = t.make(size)
+  while (size > least && call.valid?.(input)) input = t.make(--size)
+  return { ...t, size, input, want: undefined, name: t.name.replace(/size .*/, `size ${size.toLocaleString('en-US')}`) }
 }
 
 // The public compiler service takes a program of 20 KB with all tests in it.
@@ -45,9 +47,9 @@ export function fitTests(lang, problem, code, tests) {
     const top = list.reduce((a, t) => (t.size && t.size > (a?.size ?? FEW) ? t : a), null)
     const grid = top ? null : list.reduce((a, t) => (t.size > GRID.least && letters(t) > (a ? letters(a) : GRID.letters) ? t : a), null)
     if (grid) {
-      list = list.map((t) => (t === grid ? smaller(t, GRID.least) : t))
+      list = list.map((t) => (t === grid ? smaller(problem, t, GRID.least) : t))
     } else if (top) {
-      list = list.map((t) => (t === top ? smaller(t) : t))
+      list = list.map((t) => (t === top ? smaller(problem, t) : t))
     } else if (list.length > problem.examples.length) list = list.slice(0, -1)
     else return null
   }
@@ -63,7 +65,7 @@ export function fitAnswers(problem, tests) {
   const long = tests.map((t) => JSON.stringify(t.want ?? null).length), room = ROOM.all - ROOM.prints - ROOM.error - ROOM.end - 5
   if (long.reduce((sum, n) => sum + Math.max(ROOM.least, Math.ceil(n * 1.2) + 5), 0) <= room) return null
   const can = (t) => t.size > SHOWN.least, free = tests.map((_, i) => i).filter((i) => tests[i].group !== 'sample' && tests[i].group !== 'own')
-  if (free.some((i) => can(tests[i]) && long[i] > SHOWN.long)) return tests.map((t, i) => (can(t) && long[i] > SHOWN.long ? smaller(t, SHOWN.least, Math.max(0.05, Math.min(0.8, SHOWN.long / long[i]))) : t))
+  if (free.some((i) => can(tests[i]) && long[i] > SHOWN.long)) return tests.map((t, i) => (can(t) && long[i] > SHOWN.long ? smaller(problem, t, SHOWN.least, Math.max(0.05, Math.min(0.8, SHOWN.long / long[i]))) : t))
   if (!free.length) return null
   const top = free.reduce((a, i) => (long[i] > long[a] ? i : a))
   return tests.filter((_, i) => i !== top)

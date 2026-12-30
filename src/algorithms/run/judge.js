@@ -40,6 +40,7 @@ export async function judge({ lang, problem, code, tests, onTest, onLoad, signal
     if (fault) return { ...t, ...rest, text, fault, status: fault === 'slow' || fault === 'ended' ? 'slow' : fault === 'loud' ? 'loud' : 'error' }
     if (mark !== undefined) {
       if (!canMark(problem)) return { ...t, ...rest, status: 'loud', fault: 'long' }
+      if (t.want === undefined) return { ...t, ...rest, status: 'unknown' }
       const right = isRight(problem, { mark }, t.want)
       return { ...t, ...rest, ...(right && { got: t.want }), status: right ? 'right' : 'wrong' }
     }

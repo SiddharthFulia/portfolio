@@ -335,6 +335,8 @@ for (const p of asked) for (const lang of ['java', 'cpp']) {
   const all = testsOf(p), fits = await testsFor(lang, p, withoutMarks(a.code[lang]).text, all, (list) => runJs(p, a.code.js, list.map((t) => t.input)).map((r, i) => ({ ...list[i], want: r.out })))
   if (!fits) { fail(p.slug, `${lang}: the code and the tests do not fit into 20 KB`); continue }
   if (all.some((t) => t.group === 'large') && !fits.some((t) => t.group === 'large')) fail(p.slug, `${lang}: no large test is left, their inputs or answers are too long`)
+  const odd = fits.find((t) => p.call.valid?.(t.input))
+  if (odd) fail(p.slug, `${lang}: “${odd.name}” breaks the rules of the task: ${p.call.valid(odd.input)}`)
   jobs[lang].push({ key: `${p.slug}/${a.id}, a visitor's tests`, p, a, inputs: fits.map((t) => t.input), wants: fits.map((t) => t.want), room: ROOM.all })
 }
 // Problems made up for this script: every type, a class, trees and linked lists.

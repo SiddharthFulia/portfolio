@@ -50,7 +50,7 @@ const Detail = memo(function Detail({ test, problem, lang, printed = test.printe
     ['Input', cut(spoken(problem, test.input))],
     test.want !== undefined && ['Wanted', cut(spell(test.want))],
     test.got !== undefined && ['Got', cut(spell(test.got))],
-    test.got === undefined && test.long && ['Got', `A different answer, too long to show here (${test.long.toLocaleString('en-US')} letters)`],
+    test.got === undefined && test.long && ['Got', `${test.status === 'wrong' ? 'A different answer' : 'An answer'}, too long to show here (${test.long.toLocaleString('en-US')} letters)`],
     test.fault && ['What happened', faultSaid(test, lang)],
     printed?.trim() && ['Printed', cut(printed.trimEnd(), 4000)],
   ].filter(Boolean)

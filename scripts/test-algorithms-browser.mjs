@@ -31,23 +31,26 @@ const say = (ok, text) => { if (!ok) bad++; if (!ok || !names.length) console.lo
 /* ── The compiler service, on this machine ── */
 let service = 'compile'
 const bin = (name) => `${COMPILERS}/${name}/${readdirSync(`${COMPILERS}/${name}`)[0]}/bin`
-// The server keeps this many letters of what a program prints
-const KEPT = 60000
+// A program that prints more is killed at once, and most of what it said is lost
+const KEPT = 1024
 // status is null when it did not end in time or could not start
 const start = (exe, args, cwd, { env, timeout = 25000 } = {}) => new Promise((done) => {
   execFile(exe, args, { cwd, env, timeout, encoding: 'utf8', maxBuffer: 2 ** 26, windowsHide: true }, (error, stdout, stderr) => done({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr }))
 })
 // Like the real service: Java is one step that starts the first class of the file, what a
-// compiler says comes twice, and after 3 seconds it is over (here 9, this machine is busy).
+// compiler says comes twice, a program may print about 1,000 letters in all, and after
+// 3 seconds it is over (here 18, this machine is busy).
+const killed = (stdout) => { tooLoud++; return { stdout: stdout.slice(0, 100), stderr: 'Sandbox keeper received fatal signal 6\n', exit_code: 134, runtime_ms: 700, compile_output: '', limits: { run_timeout_ms: 3000 } } }
+let tooLoud = 0
 async function compile({ language, code }) {
   const java = language === 'java', at = mkdtempSync(`${tmpdir()}/algo-page-`), env = java ? process.env : { ...process.env, PATH: `${bin('gcc')};${process.env.PATH}` }
-  const file = `file0.code.${java ? 'java' : 'cpp'}`, told = (r, stderr = r.stderr) => ({ stdout: r.stdout.length > KEPT ? `${r.stdout.slice(0, KEPT)}\n[Shortened here.]` : r.stdout, stderr, exit_code: r.status ? 1 : r.status ?? 1, runtime_ms: r.status === null ? 3200 : 900, compile_output: r.status ? stderr : '', limits: { run_timeout_ms: 3000 } })
+  const file = `file0.code.${java ? 'java' : 'cpp'}`, told = (r, stderr = r.stderr) => Buffer.byteLength(r.stdout) > KEPT ? killed(r.stdout) : ({ stdout: r.stdout, stderr, exit_code: r.status ? 1 : r.status ?? 1, runtime_ms: r.status === null ? 3200 : 900, compile_output: r.status ? stderr : '', limits: { run_timeout_ms: 3000 } })
   try {
     writeFileSync(`${at}/${file}`, code)
-    if (java) return told(await start(`${bin('jdk')}/java.exe`, ['--source', '15', '-Xss1m', file], at, { env, timeout: 9000 }))
+    if (java) return told(await start(`${bin('jdk')}/java.exe`, ['--source', '15', '-Xss1m', file], at, { env, timeout: 18000 }))
     const made = await start(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', file], at, { env })
     if (made.status) return told(made, `${made.stderr}chmod: cannot access 'a.out': No such file or directory\n`.repeat(2))
-    return told(await start(`${at}/main.exe`, [], at, { env, timeout: 9000 }))
+    return told(await start(`${at}/main.exe`, [], at, { env, timeout: 18000 }))
   } finally { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) }
 }
 const posted = []
@@ -311,6 +314,16 @@ if (!names.length) {
     say(await page.locator('.alg-editor [data-err]').count() === 1, `${lang}: the line is marked`)
     await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, '$1 for (int i = 0; ; i = 1 - i) if (i > 1) break;')); await press('Run')
     say(await ends('too slow', 30000) && /Stopped after 3 seconds/.test(await page.locator('.alg-detail').textContent()), `${lang}, an endless loop: ${await page.locator('.alg-detail').textContent()}`)
+    // A solution that prints a lot must not cost any answers.
+    await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, lang === 'java' ? '$1 for (int i = 0; i < 500; i++) System.out.println("step " + i);' : '$1 for (int i = 0; i < 500; i++) { cout << "step " << i << endl; printf("more\\n"); }').replace(/^/, lang === 'java' ? '' : '#include <cstdio>\n#include <iostream>\n')); await press('Submit')
+    say(await ends(`Solved. All ${total} tests`), `${lang}, a solution that prints a lot: ${await status.textContent()}`)
+    await page.locator('.alg-test').first().click()
+    say(/Printed.*step 0[\s\S]*more letters/.test(await page.locator('.alg-detail').textContent()), `${lang}, its prints: ${(await page.locator('.alg-detail').textContent()).slice(-160)}`)
+    // Wrong only where the answer is too long to be printed.
+    const primes = all.find((x) => x.slug === 'all-primes-up-to-n')
+    await page.goto(`${BASE}/algorithms/${primes.slug}?lang=${lang}`); await editor.waitFor()
+    await put(withoutMarks(primes.approaches.at(-1).code[lang]).text.replace(/(primesUpTo\([^)]*\)\s*\{)/, '$1 if (n > 2000) n /= 2;')); await press('Submit')
+    say(await ends('tests are right. .*wrong') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
   }
   for (const [is, text] of [[500, 'did not answer properly'], [429, 'You have used your runs for now\\.( Try again in 38 seconds\\.)? JavaScript and Python run'], [503, 'having a rest. The next try is possible in 2 minutes. JavaScript and Python run'], ['dead', 'Could not reach the code runner'], ['silent', 'does not answer right now']]) {
     service = is
@@ -375,5 +388,6 @@ if (!names.length) {
   say(await lively.locator('.alg-page').count() === 0 && lively.errors.every((e) => /status of 404/.test(e)), `an unknown address: ${await lively.locator('h1').textContent()}`)
 }
 await browser.close()
+if (COMPILERS) say(!tooLoud, `${tooLoud} programs printed more than ${KEPT} letters`)
 console.log(bad ? `\n${bad} thing(s) to mend.` : 'All right.')
 process.exit(bad ? 1 : 0)
