@@ -394,7 +394,7 @@ export default function Codex() {
                 <Arrive watch={[...games, ...soon]}>
                 <div className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {[...games, ...soon].map((g) => (
-                    <div key={g.slug} className="h-full">
+                    <div key={g.slug} data-stay={g.slug} className="h-full">
                       <GameCard game={g} best={bestBySlug[g.slug]} />
                     </div>
                   ))}
