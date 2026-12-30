@@ -266,4 +266,30 @@ export default {
     { in: "# A\n## B b!\n## B b\n```\n# not\n```", want: "- [A](#a)\n  - [B b!](#b-b)\n  - [B b](#b-b-1)" },
     { in: "no headings", error: /# and a space/ },
   ],
+  // ── Writing ──
+  "placeholder-text": [
+    { with: { n: "2", kind: "latin" }, want: (r) => r.text.split("\n\n").length === 2 && r.text.startsWith("Lorem ipsum dolor sit amet, consectetur") },
+    { with: { unit: "w", n: "37" }, want: (r) => r.text.split(/\s+/).length === 37 },
+    { with: { unit: "s", n: "7" }, want: (r) => r.text.match(/\.(?=\s|$)/g).length === 7 },
+    { with: { n: "many" }, error: /whole number/ },
+  ],
+  notepad: [
+    { do: async (page) => {
+      await textIn(page, "Your note", "Milk\nand eggs"); await page.getByRole("button", { name: "New note" }).click(); await textIn(page, "Your note", "Second thing");
+      assert.deepEqual(await page.locator(".tx-notes li b").allInnerTexts(), ["Second thing", "Milk"]);
+      await textIn(page, "Search your notes", "EGGS"); assert.deepEqual(await page.locator(".tx-notes li b").allInnerTexts(), ["Milk"]); await textIn(page, "Search your notes", "");
+      await page.waitForTimeout(900); await page.reload(); await page.getByText("Milk", { exact: true }).click(); assert.equal(await page.getByLabel("Your note", { exact: true }).inputValue(), "Milk\nand eggs");
+      await page.getByRole("button", { name: "Remove" }).click(); assert.deepEqual(await page.locator(".tx-notes li b").allInnerTexts(), ["Second thing"]); await page.getByRole("button", { name: "Bring the removed note back" }).click(); assert.equal(await page.locator(".tx-notes li").count(), 2) } },
+  ],
+  "word-cloud": [
+    { do: async (page, help) => { await textIn(page, "Your words", "sea sea sea boat boat the the the the wind Sea's"); await page.locator(".tx-cloud text", { hasText: "wind" }).waitFor(); const t = await page.locator(".tx-cloud text").evaluateAll((l) => l.map((e) => [e.lastChild.data, Number(e.getAttribute("font-size"))])); assert.deepEqual(t.map((x) => x[0]), ["sea", "boat", "wind"]); assert(t[0][1] > t[1][1] && t[1][1] > t[2][1]);
+      await page.waitForFunction(() => !document.querySelector('[aria-label="Download as PNG"]').disabled); const p = await help.image((await help.save(page.getByRole("button", { name: "Download as PNG" }))).bytes); assert.deepEqual([p.width, p.height], [2400, 1520]); assert.deepEqual(p.at(3, 3).slice(0, 3), [243, 248, 251]);
+      const s = (await help.save(page.getByRole("button", { name: "Download as SVG" }))).bytes.toString(); assert.match(s, />sea<\/text>/) } },
+    { do: async (page) => { await page.locator(".tx-cloud text").first().waitFor(); const b = await page.locator(".tx-cloud text").evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom] })); const box = await page.locator(".tx-cloud").evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom] }); assert(b.length > 25, `only ${b.length} words`); assert(b.every((r) => r[0] >= box[0] - 2 && r[2] <= box[2] + 2), "a word leaves the picture") } },
+  ],
+  "typing-test": [
+    { do: async (page) => { await page.getByRole("radio", { name: "15 s" }).click(); const f = page.locator(".tx-typing textarea"), want = (await f.getAttribute("aria-label")).replace("Type this: ", ""); await f.focus(); await f.pressSequentially(want.slice(0, 59)); await f.pressSequentially("\u00a4"); await page.getByText("words a minute", { exact: false }).last().waitFor({ timeout: 20_000 }); await page.locator(".tl-big-value").waitFor({ timeout: 20_000 });
+      // 59 right letters in 15 seconds: 59 / 5 / 0.25 = 47.2 words a minute, 59 of 60 are right
+      assert.equal(await page.locator(".tl-big-value").innerText(), "47 words a minute"); assert.match(await page.locator(".tl-stats").innerText(), /98%/) } },
+  ],
 };
