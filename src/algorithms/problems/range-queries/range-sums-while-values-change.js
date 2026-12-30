@@ -224,11 +224,11 @@ class RangeSums {
             total += whole ? blocks[block] : nums[i]
             const bar = whole ? n + block : i
             i += whole ? width : 1
-            yield draw(whole ? 'block' : 'single', `${was === a ? `sum ${a} ${b}: ` : ''}${whole ? `the block from place ${was} to ${i - 1} lies in the range as a whole. Take its ${blocks[block]} at once.` : `${was % width ? `place ${was} lies inside of a block` : 'the block that begins here goes too far'}. Take the single ${nums[was]}.`}`.replace(/^./, (c) => (was === a ? c : c.toUpperCase())), { i, total }, { good: used, now: [bar] }, { first: a, last: b + 1 })
+            yield draw(whole ? 'block' : 'single', `${was === a ? `sum ${a} ${b}: ` : ''}${whole ? `the block from place ${was} to ${i - 1} lies in the range as a whole. Take its ${blocks[block]} at once.` : `${was % width ? `place ${was} lies inside of a block` : 'the block that begins here goes too far'}. Take the single ${nums[was]}.`}`.replace(/^./, (c) => (was === a ? c : c.toUpperCase())), { i, total }, { good: used, now: [bar] }, { begins: a, ends: b + 1 })
             used.push(bar)
           }
           out.push(total)
-          yield draw('answer', `${used.length === 1 ? 'One part covers' : `${used.length} parts cover`} the ${b === a ? 'range' : `${b - a + 1} places`}. The answer is ${total}.`, { total }, { good: used }, { first: a, last: b + 1 })
+          yield draw('answer', `${used.length === 1 ? 'One part covers' : `${used.length} parts cover`} the ${b === a ? 'range' : `${b - a + 1} places`}. The answer is ${total}.`, { total }, { good: used }, { begins: a, ends: b + 1 })
         }
         return out
       },
@@ -374,7 +374,7 @@ class RangeSums {
         'A correction writes the number and then goes up, adding the two children anew at each level.',
         'A question starts with the parts `lo` and `hi` at both ends of the range. If `lo` is a right child, its parent reaches too far to the left, so take `lo` alone and move on by one. The same at the other end, if `hi` is a left child. Then go up one level.',
       ],
-      right: 'Between `lo` and `hi` always lies what is still missing in the answer. A part is taken alone only when its parent would stick out of the range. After that both ends fit the next level, so going up loses nothing and counts nothing twice.',
+      right: 'Between `lo` and `hi` always lies what is still missing in the answer. A part is taken alone only when its parent would stick out of the range. After that both ends fit the next level, so going up loses nothing and counts nothing twice. If both ends stand on the same part, only one of the two rules can take it, because a part is either a left or a right child.',
       use: 'When the sum is only one of many things you may be asked for. The same tree works for the smallest, the largest or the greatest common divisor of a range.',
       views: { parts: { type: 'intervals', label: 'numbers at the bottom, sums of two above' } },
       *steps({ nums, calls }) {
@@ -390,12 +390,12 @@ class RangeSums {
           return { at, say, vars, parts: { bars: shown.map((i) => [from(i), to(i), `${cells[i]}`]), row: shown.map(levelOf), tone: { gone: spot(spare), ...Object.fromEntries(Object.entries(tone).map(([t, list]) => [t, spot(list)])) }, at: marks } }
         }
         nums.forEach((x, i) => { cells[size + i] = x })
-        yield draw('leaves', `The ${numbers(nums.length)} form the lowest level.${size > nums.length ? ` Zeros fill it up to ${size}.` : ''}`, { size })
+        yield draw('leaves', `The ${numbers(nums.length)} form the lowest level.${size > nums.length ? ` Zeros fill it up to ${size}.` : ''}`, {})
         for (let i = size - 1; i > 0; i--) {
           cells[i] = cells[2 * i] + cells[2 * i + 1]
           if (i !== 2 ** levelOf(i)) continue
           built = levelOf(i)
-          yield draw('build', i === 1 ? 'The last two sums make the sum of the whole list. It is the top of the tree.' : `Above each two neighbours stands their sum. These parts cover ${size / 2 ** levelOf(i)} places each.`, { size }, { good: range(i, 2 * i) })
+          yield draw('build', i === 1 ? 'The last two sums make the sum of the whole list. It is the top of the tree.' : `Above each two neighbours stands their sum. These parts cover ${size / 2 ** levelOf(i)} places each.`, {}, { good: range(i, 2 * i) })
         }
         for (const [verb, a, b] of calls) {
           if (verb === 'set') {
@@ -413,7 +413,7 @@ class RangeSums {
             continue
           }
           let lo = a + size, hi = b + size, total = 0
-          const used = [], marks = { first: a, last: b + 1 }
+          const used = [], marks = { begins: a, ends: b + 1 }
           yield draw('ends', `sum ${a} ${b}: ${a === b ? 'both ends stand at the same number' : 'stand at the numbers at both ends'}.`, { lo, hi, total }, { now: [lo, hi] }, marks)
           while (lo <= hi) {
             let taken = false
@@ -422,7 +422,7 @@ class RangeSums {
               yield draw('left', lo === 1 ? `Both ends are at the top, which covers the whole list. Take its ${cells[1]}.` : `The left end is a right child, its parent would reach out of the range. Take ${cells[lo]} for ${place(lo)}.`, { lo, hi, total }, { good: used, now: [lo] }, marks)
               lo++
             }
-            if (lo <= hi && hi % 2 === 0) {
+            if (hi % 2 === 0) {
               total += cells[hi]; used.push(hi); taken = true
               yield draw('right', `The right end is a left child, its parent would reach too far. Take ${cells[hi]} for ${place(hi)}.`, { lo, hi, total }, { good: used, now: [hi] }, marks)
               hi--
@@ -460,7 +460,7 @@ class RangeSums:
             if lo % 2 == 1:
                 total += self.cells[lo]                 #@ left
                 lo += 1                                 #@ left
-            if lo <= hi and hi % 2 == 0:
+            if hi % 2 == 0:
                 total += self.cells[hi]                 #@ right
                 hi -= 1                                 #@ right
             lo, hi = lo // 2, hi // 2                   #@ level
@@ -489,7 +489,7 @@ class RangeSums {
     let lo = first + this.size, hi = last + this.size, total = 0;   //@ ends
     while (lo <= hi) {
       if (lo % 2 === 1) total += this.cells[lo++];      //@ left
-      if (lo <= hi && hi % 2 === 0) total += this.cells[hi--];   //@ right
+      if (hi % 2 === 0) total += this.cells[hi--];      //@ right
       lo = lo >> 1;                                     //@ level
       hi = hi >> 1;                                     //@ level
     }
@@ -526,7 +526,7 @@ class RangeSums {
     int lo = first + size, hi = last + size, total = 0;     //@ ends
     while (lo <= hi) {
       if (lo % 2 == 1) total += cells[lo++];                //@ left
-      if (lo <= hi && hi % 2 == 0) total += cells[hi--];    //@ right
+      if (hi % 2 == 0) total += cells[hi--];                //@ right
       lo /= 2;                                              //@ level
       hi /= 2;                                              //@ level
     }
@@ -565,7 +565,7 @@ class RangeSums {
     int lo = first + size, hi = last + size, total = 0;     //@ ends
     while (lo <= hi) {
       if (lo % 2 == 1) total += cells[lo++];                //@ left
-      if (lo <= hi && hi % 2 == 0) total += cells[hi--];    //@ right
+      if (hi % 2 == 0) total += cells[hi--];                //@ right
       lo /= 2;                                              //@ level
       hi /= 2;                                              //@ level
     }
@@ -612,7 +612,7 @@ class RangeSums {
             out.push(null)
             continue
           }
-          const plus = [], minus = [], marks = { first: a, last: b + 1 }
+          const plus = [], minus = [], marks = { begins: a, ends: b + 1 }
           const walk = function* (count, used, minusSign) {
             let total = 0
             for (let i = count; i > 0; i -= lowest(i)) {
@@ -625,7 +625,7 @@ class RangeSums {
           }
           const upTo = yield* walk(b + 1, plus, false), before = yield* walk(a, minus, true)
           out.push(upTo - before)
-          yield draw('answer', a ? `Take away what comes before place ${a}: ${upTo} − ${before} = ${upTo - before}. That is the answer.` : `Nothing comes before place 0, so nothing is taken away. The answer is ${upTo}.`, { answer: upTo - before }, { good: plus, bad: minus }, marks)
+          yield draw('answer', a ? `Take away what comes before place ${a}: ${upTo} − ${before} = ${upTo - before}. That is the answer.` : `Nothing comes before place 0, so nothing is taken away. The answer is ${upTo}.`, { total: upTo - before }, { good: plus, bad: minus }, marks)
         }
         return out
       },
