@@ -55,8 +55,8 @@ export default {
   about: 'In 2[ab3[c]] a number says how often its brackets are repeated, and brackets may stand inside brackets. Write it all out.',
 
   task: [
-    'A knitting pattern is written down in a short form. Small letters are stitches, and `3[ab]` means that everything in the brackets comes three times: ababab. Brackets may contain other brackets with their own number.',
-    'You get the short form as `text`. Return the pattern written out in full, with letters only. The short form is always correct: each number stands directly before an opening bracket, each bracket has a number and is closed, and none is empty.',
+    'A drummer writes down a rhythm in a short form. Small letters are strokes on different drums, and `3[ab]` means that everything in the brackets comes three times: ababab. Brackets may contain other brackets with their own number.',
+    'You get the short form as `text`. Return the rhythm written out in full, with letters only. The short form is always correct: each number stands directly before an opening bracket, each bracket has a number and is closed, and none is empty.',
   ],
   call: {
     name: 'writeOut',
@@ -87,12 +87,12 @@ export default {
       yield draw('The 3 belongs to the brackets right behind it. They hold c, so this part is ccc.', { now: [4], pair: [5, 7], good: [6] }, 'ccc', [0, 1, 2])
       yield draw('The 2 belongs to the outer brackets. They hold b and then ccc, and all of that comes twice.', { now: [1], pair: [2, 8], good: [3, 4, 5, 6, 7] }, 'bcccbccc', range(0, 8))
       yield draw('The a is not repeated. A number has nothing to do with what stands before it.', { bad: [0], now: [1] })
-      yield draw('Asked for is the whole pattern, with a in front and d at the end, and without numbers or brackets.', { good: [0, 9] }, 'abcccbcccd', [0, 9])
+      yield draw('Asked for is the whole rhythm, with a in front and d at the end, and without numbers or brackets.', { good: [0, 9] }, 'abcccbcccd', [0, 9])
     },
   },
   cases: [
     { name: 'Empty text', in: { text: '' } },
-    { name: 'Only letters', in: { text: 'knit' } },
+    { name: 'Only letters', in: { text: 'drum' } },
     { name: 'Three inside each other', in: { text: '2[a2[b2[c]]]' } },
     { name: 'Letters behind an inner bracket', in: { text: '2[3[a]b]' } },
     { name: 'A bracket right inside a bracket', in: { text: '2[3[x]]' } },

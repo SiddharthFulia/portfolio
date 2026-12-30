@@ -16,9 +16,9 @@ function sink(heap, i) {
 
 export default {
   rank: 70,
-  title: 'Merge k sorted lists',
+  title: 'Many sorted lists into one',
   known: ['k-way merge', 'tournament of lists'],
-  also: ['merge sorted arrays with a heap', 'external merge'],
+  also: ['merge k sorted lists', 'merge sorted arrays with a heap', 'external merge'],
   level: 'hard',
   tags: ['heap', 'divide and conquer', 'sorting'],
   topics: ['heaps', 'divide-conquer', 'sorting'],
