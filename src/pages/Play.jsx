@@ -5,7 +5,7 @@
 // Only what is really there is shown. Nobody there: the lamp burns over a table
 // where one sits oneself, beside a free seat.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Input } from 'antd'
 import { Link2, Shirt } from 'lucide-react'
 import Avatar from '../components/play/characters/AvatarPicture'
@@ -23,9 +23,9 @@ import { Mini, Table } from '../components/play/stage/Scene'
 import { Arrive } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { Button } from '../components/ui'
-import { notice } from '../lib/notice'
 import '../components/play/lobby/lobby.css'
 
+const NO_LINE = 'There is no line to the rooms at the moment. We keep trying.'
 const today = SHELF[Math.floor(Date.now() / 864e5) % SHELF.length], quick = SHELF.find((id) => GAMES[id].kind === 'turns') ?? today // against the computer
 
 function JoinBox({ onCode }) {
@@ -59,26 +59,26 @@ function ShelfItem({ id, onPick }) {
 export default function Play() {
   useRoomsLine()
   useMeInRooms()
-  const { line, lobby, full, room, code, no } = useRooms(), { me } = useMine(), navigate = useNavigate()
-  const [named, dressing, dress] = useName(), [setting, setSetting] = useState(null), [opening, setOpening] = useState(null)
+  const { line, lobby, full, room, code, no } = useRooms(), { me } = useMine(), navigate = useNavigate(), { state: asked } = useLocation()
+  const [named, dressing, dress] = useName(), [setting, setSetting] = useState(asked?.set ?? null), [opening, setOpening] = useState(null), [why, setWhy] = useState('')
 
   useEffect(() => { rooms.lobby(true); return () => rooms.lobby(false) }, [])
   useEffect(() => { if (opening && room) navigate(`/play/${code}`, { state: opening }) }, [opening, room, code, navigate])
-  useEffect(() => {
-    if (!opening || no?.to !== 'open') return
-    setOpening(null)
-    notice.warning(no.say)
-  }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The dialog stays until the table is there, so that a refusal is read where they clicked.
+  const stay = (say) => { setOpening(null); setWhy(say) }
+  useEffect(() => { if (opening && no?.to === 'open') stay(no.say) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (opening && line !== 'on') stay(NO_LINE) }, [line]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (asked?.set) navigate('/play', { replace: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = (what, then) => named(() => { rooms.me(me.name, me.look); setSetting(null); if (rooms.open(what)) setOpening(then); else notice.warning('There is no line to the rooms at the moment.') })
-  const set = useCallback((game, computer) => setSetting({ game, computer }), [])
+  const open = (what, then) => named(({ name, look }) => { rooms.me(name, look); setWhy(''); if (rooms.open(what)) setOpening(then); else stay(NO_LINE) })
+  const set = useCallback((game, computer) => { setWhy(''); setSetting({ game, computer }) }, [])
 
   const on = line === 'on', tables = useMemo(() => [...(lobby ?? [])].filter((c) => GAMES[c.game]).sort((a, b) => canJoin(b) - canJoin(a)), [lobby])
   const [first, ...others] = tables, empty = on && lobby && !tables.length, waiting = tables.filter(canJoin).length
   const mySeat = useMemo(() => [{ name: me.name, look: me.look, here: true }, null], [me])
 
   return (
-    <main className="min-h-screen bg-bg text-ink-1">
+    <div className="min-h-screen bg-bg text-ink-1">
       <section className="hall overflow-hidden pb-10 pt-28 lg:pb-14 lg:pt-32">
         <div className="hall-scene" aria-hidden />
         <div className="mx-auto grid max-w-container items-center gap-x-10 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -138,8 +138,8 @@ export default function Play() {
         </section>
       </div>
 
-      {setting && <OpenTable {...setting} busy={!!opening} onOpen={open} onClose={() => setSetting(null)} />}
+      {setting && <OpenTable {...setting} busy={!!opening} why={why} onOpen={open} onClose={() => setSetting(null)} />}
       {dressing}
-    </main>
+    </div>
   )
 }

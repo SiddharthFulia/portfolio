@@ -11,6 +11,14 @@ import Seats from './Seats'
 import { Asks, Invite, Rules } from './Side'
 import { place } from '../lobby/say'
 
+/** Where the names go. Heads close together: every other name stands a line higher, and none is wider than its place. */
+function namePlaces(spots) {
+  const row = spots.map((_, i) => i).sort((a, b) => spots[a].x - spots[b].x), gap = Math.min(...row.slice(1).map((i, n) => spots[i].x - spots[row[n]].x)), close = gap < 0.3
+  return spots.map(({ x, y }, i) => {
+    const up = close && row.indexOf(i) % 2 === 1
+    return { left: `${x * 100}%`, top: `max(${close && !up ? 62 : 34}px, calc(${y * 100}% - ${up ? 28 : 0}px))`, maxWidth: close ? `min(9.5rem, ${gap * 200 - 1}%)` : undefined }
+  })
+}
 
 /** How it ended, in a few words. */
 function headline(result, me) {
@@ -26,11 +34,11 @@ export default function Around({ room, code, me, look, result, looks, away, said
   const waitsFor = room.seats.filter((s) => s && !s.bot && !s.ready && s.pid !== room.you).map((s) => s.name), least = Math.min(...g.seats)
   const people = useMemo(() => ended && [...result.places].sort((a, b) => a.place - b.place).map((p) => ({ ...p, look: looks[p.seat] ?? room.seats[p.seat]?.look })), [ended, result]) // eslint-disable-line react-hooks/exhaustive-deps
   const points = ended && people.some((p) => p.score) // a board game has a winner and no points
-  const last = said.at(-1), tags = ended ? people : room.seats
+  const last = said.at(-1), tags = ended ? people : room.seats, places = spots?.length === tags.length && namePlaces(spots)
   const hint = me < 0 ? 'You are looking on. Take a free seat to play along.' : !enough ? (least > taken ? (room.isOpen ? 'One more has to sit down. Send the link, or wait who walks in.' : 'One more has to sit down. Send them the link.') : 'This game needs another number of players. Add one, or change the seats.') : mine?.ready ? (waitsFor.length ? `Waiting for ${waitsFor.join(' and ')}` : 'Here we go') : 'It begins when everybody is ready'
 
   return (
-    <main className="room hall min-h-screen">
+    <div className="room hall min-h-screen">
       <div className="hall-scene" aria-hidden />
       <div className="mx-auto max-w-container px-4 pb-32 pt-4 sm:px-6 lg:pb-16">
         <header className="flex min-h-[48px] items-center gap-3">
@@ -43,9 +51,9 @@ export default function Around({ room, code, me, look, result, looks, away, said
             <div className="room-stage">
               {ended ? <Podium people={people} onSpots={setSpots} />
                 : <Table game={room.game} seats={room.seats.map((s) => s && { name: `${s.pid}`, look: s.look, ready: s.ready, here: s.here || s.bot > 0 })} live said={last && { seat: last.seat, name: last.move, i: last.i }} onSpots={setSpots} />}
-              {spots?.length === tags.length && tags.map((s, i) => {
-                const at = { left: `${spots[i].x * 100}%`, top: `max(34px, ${spots[i].y * 100}%)` }, words = s && last?.seat === (ended ? s.seat : i) ? last : null
-                if (s) return <span key={i} aria-hidden className="room-tag" data-ready={s.ready || undefined} data-said={words && !words.move ? '' : undefined} style={at}>{words && !words.move ? words.what : s.name}</span>
+              {places && tags.map((s, i) => {
+                const at = places[i], words = s && last?.seat === (ended ? s.seat : i) ? last : null, says = words && !words.move
+                if (s) return <span key={i} aria-hidden className="room-tag" data-ready={s.ready || undefined} data-said={says ? '' : undefined} style={says ? { ...at, maxWidth: undefined } : at}>{says ? words.what : s.name}</span>
                 return <Button key={i} variant="bare" className="room-free" aria-label={me < 0 ? 'Sit down here' : 'Move to this seat'} style={{ left: at.left, top: `${(spots[i].foot - 0.06) * 100}%` }} onClick={() => rooms.sit(i)}><Plus size={22} aria-hidden /></Button>
               })}
             </div>
@@ -71,6 +79,6 @@ export default function Around({ room, code, me, look, result, looks, away, said
           </aside>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

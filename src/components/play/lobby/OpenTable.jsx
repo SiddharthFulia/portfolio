@@ -1,6 +1,6 @@
 // Setting a table: which game, for how many, how long, who may come.
 //
-//   <OpenTable game="chess" computer onClose onOpen={(room, { bots }) => …} />
+//   <OpenTable game="chess" computer why="All rooms are taken…" onClose onOpen={(room, { bots }) => …} />
 import { useState } from 'react'
 import { Modal } from 'antd'
 import CategoryRail from '../../redesign/ui/CategoryRail'
@@ -18,7 +18,7 @@ const Row = ({ label, value, onChange, options, cell = 92 }) => (
   </div>
 )
 
-export default function OpenTable({ game: first, computer = false, busy, onOpen, onClose }) {
+export default function OpenTable({ game: first, computer = false, busy, why, onOpen, onClose }) {
   const [game, setGame] = useState(first), g = GAMES[game]
   const [seats, setSeats] = useState(g.seats[0]), [options, setOptions] = useState(() => cleanOptions(game)), [door, setDoor] = useState(computer ? 'computer' : 'open'), [watch, setWatch] = useState(true), [level, setLevel] = useState(2)
   const pick = (id) => { setGame(id); setSeats(GAMES[id].seats[0]); setOptions(cleanOptions(id)) }
@@ -41,7 +41,10 @@ export default function OpenTable({ game: first, computer = false, busy, onOpen,
           <Row label="Who plays with you" value={door} onChange={setDoor} options={[{ key: 'open', label: 'Anybody' }, { key: 'link', label: 'Who has the link' }, { key: 'computer', label: 'The computer' }]} cell={128} />
           {door === 'computer' ? <Row label="How well it plays" value={level} onChange={setLevel} options={LEVELS} cell={84} />
             : <CategoryRail kind="toggle" label="Watching" value={watch ? 'watch' : null} onChange={() => setWatch(!watch)} options={[{ key: 'watch', label: watch ? 'Others may watch' : 'Nobody may watch' }]} small marks={false} />}
-          <div className="open-table-go"><Button variant="primary" size="large" block loading={busy} className="!min-h-[48px]" onClick={open}>{door === 'computer' ? 'Sit down and play' : 'Open the table'}</Button></div>
+          <div className="open-table-go">
+            <p role="alert" className={why ? 'mb-3 text-sm text-ink-1' : 'sr-only'}>{why}</p>
+            <Button variant="primary" size="large" block loading={busy} className="!min-h-[48px]" onClick={open}>{door === 'computer' ? 'Sit down and play' : 'Open the table'}</Button>
+          </div>
         </div>
       </div>
     </Modal>

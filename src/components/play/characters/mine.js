@@ -56,6 +56,12 @@ export const mine = {
   },
 }
 
+/** The rooms have this character just as it is here. */
+export function isKept(c, chars) {
+  const there = chars?.find((t) => t.slot === c.slot)
+  return !!there && there.name === c.name && JSON.stringify(cleanLook(there.look)) === JSON.stringify(c.look)
+}
+
 /** Tells the rooms who I am, and brings both lists together once a connection stands. */
 export function useMeInRooms() {
   const { me } = useMine(), { chars } = useRooms()
@@ -66,6 +72,6 @@ export function useMeInRooms() {
     for (const c of missing) if (gone.includes(c.slot)) rooms.drop(c.slot)
     const back = missing.filter((c) => !gone.includes(c.slot)).slice(0, MOST - list.length)
     if (back.length) put({ list: [...list, ...back.map((c) => ({ slot: c.slot, name: c.name, look: cleanLook(c.look) }))] })
-    for (const l of list) { const there = chars.find((c) => c.slot === l.slot); if (l.name && (!there || there.name !== l.name || JSON.stringify(cleanLook(there.look)) !== JSON.stringify(l.look))) rooms.save(l) }
+    for (const l of list) if (l.name && !isKept(l, chars)) rooms.save(l)
   }, [chars])
 }

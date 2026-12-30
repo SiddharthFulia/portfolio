@@ -13,6 +13,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { notice } from '../../lib/notice'
 import { inARow, optionsLine, place } from '../play/lobby/say'
 import { GAMES } from '../play/shared/games/list.js'
+import { bare } from '../play/shared/names.js'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import { moreRooms } from './moreRooms'
@@ -79,7 +80,7 @@ const ms = (n) => `${n.toFixed(1)} ms`
 /** May ROOMS_LIVE be raised? The answer first, then the ten seconds it rests on, then the hardest hours. */
 function More({ days, limits }) {
   if (!days) return <Bone className="mt-3 h-32" />
-  const hard = days.hard ?? [], { answer, why, hour } = moreRooms(hard, limits)
+  const hard = (days.hard ?? []).filter((h) => h.live), { answer, why, hour } = moreRooms(hard, limits)
   const facts = hour && [['Live rooms', hour.live], ['People in them', hour.people], ['Of one processor core', percent(hour.load)], ['99 of 100 steps late by less than', ms(hour.late99)], ['Longest delay', ms(hour.longest)], ['Pictures a second', hour.rate], ['Memory', `${Math.round(hour.memory / 1048576)} MB`]]
   return (
     <>
@@ -130,7 +131,7 @@ function Match({ m }) {
 
 export default function RoomsTab() {
   const [now, setNow] = useState(null), [err, setErr] = useState(''), [span, setSpan] = useState(30), [days, setDays] = useState(null)
-  const [game, setGame] = useState(''), [date, setDate] = useState(''), [query, setQuery] = useState(''), q = useDebouncedValue(query.trim(), 300), [name, setName] = useState(''), [turn, setTurn] = useState(0)
+  const [game, setGame] = useState(''), [date, setDate] = useState(''), [query, setQuery] = useState(''), typed = useDebouncedValue(query.trim(), 300), short = !!typed && bare(typed).length < 2, q = short ? '' : typed, [name, setName] = useState(''), [turn, setTurn] = useState(0)
 
   const loadNow = useCallback(async () => { const { data, error } = await adminRooms(); setErr(error ?? ''); if (data) setNow({ rooms: [], ...data }) }, [])
   useEffect(() => { loadNow(); const t = setInterval(() => { if (!document.hidden) loadNow() }, 5000); return () => clearInterval(t) }, [loadNow])
@@ -185,11 +186,13 @@ export default function RoomsTab() {
 
       <section aria-label="Matches" className={`${BOX} p-4`}>
         <h3 className="text-sm font-semibold text-ink-1">Matches</h3>
+        <p className="mt-1 text-sm text-ink-2">After 90 days the names of the players are taken out.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-[180px_170px_minmax(0,1fr)]">
           <Select size="large" value={game} onChange={setGame} aria-label="Game" options={[{ value: '', label: 'All games' }, ...Object.entries(GAMES).map(([value, g]) => ({ value, label: g.name }))]} />
           <Input size="large" type="date" value={date} max={day(0)} onChange={(e) => setDate(e.target.value)} aria-label="Day" />
-          <Input size="large" allowClear prefix={<SearchOutlined aria-hidden />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="A player's name" aria-label="A player's name" />
+          <Input size="large" allowClear prefix={<SearchOutlined aria-hidden />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="A player's name" aria-label="A player's name" aria-describedby="rooms-short" />
         </div>
+        <p id="rooms-short" role="status" className={short ? 'mt-2 text-sm text-ink-1' : 'sr-only'}>{short && 'Two letters of a name at least. Until then every match is listed.'}</p>
         <AutoLoad feed={feed} as="ul" className="mt-2 divide-y divide-line" unit={['match', 'matches']} skeleton={<li className="py-3"><Bone className="h-10" /></li>} empty={<p className="py-10 text-center text-sm text-ink-2">{game || date || q ? 'No match like that.' : 'Nobody has played a match yet.'}</p>}>
           {feed.items.map((m) => <Match key={m.id} m={m} />)}
         </AutoLoad>
