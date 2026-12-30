@@ -229,7 +229,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
 
   return {
     stage, begin,
-    get here() { return cast.figure.here },
+    get here() { return cast.here },
     choose: (next, dir) => cast.choose(next, dir),
     start(swing) { cast.start({ swing }); sounds.start() },
     wait() { cast.wait() },

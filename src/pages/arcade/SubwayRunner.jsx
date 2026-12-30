@@ -209,6 +209,13 @@ export default function SubwayRunner() {
     return () => clearTimeout(id)
   }, [end])
 
+  // Without this Chrome swallows the tap that follows a quick swipe.
+  useEffect(() => {
+    const canvas = canvasRef.current, hold = (e) => e.preventDefault()
+    canvas.addEventListener('touchmove', hold, { passive: false })
+    return () => canvas.removeEventListener('touchmove', hold)
+  }, [turn])
+
   // A finger that has gone far enough counts at once, not when it is lifted.
   const finger = useRef(null)
   const onDown = (e) => { skip(); finger.current = { x: e.clientX, y: e.clientY, id: e.pointerId } }
