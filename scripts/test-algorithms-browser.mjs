@@ -99,7 +99,7 @@ const LOOK = () => {
     if (box('.alg-editor').height < 120) out.push(`the editor is ${Math.round(box('.alg-editor').height)} px high`)
     if (box('.alg-samples').top > innerHeight - 80) out.push('no sample is in sight beside the editor')
   }
-  for (const svg of main.querySelectorAll('svg.alg-svg')) if (svg.getBoundingClientRect().width < 40) out.push('an empty drawing')
+  for (const svg of main.querySelectorAll('svg.alg-svg')) if (svg.checkVisibility() && svg.getBoundingClientRect().width < 40) out.push('an empty drawing')
   return [...new Set(out)]
 }
 const look = async (path, name) => {
