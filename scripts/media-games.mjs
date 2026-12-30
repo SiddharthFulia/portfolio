@@ -78,7 +78,7 @@ export const GAME_SHOTS = {
   'line-rider': {
     how: {
       seconds: 12,
-      lines: [[0, 'Draw a line from the ramp down to the flag.'], [4.6, 'Space sends the rider. He slides along your line.'], [9, 'At the flag, with all three stars.']],
+      lines: [[0, 'Draw a line from the ramp down to the flag.'], [4.6, 'Space sends the rider. He slides along your line.'], [8.4, 'At the flag, with all three stars.']],
       touch: ['Draw a line from the ramp down to the flag.', 'Press Send the rider. He slides along your line.', 'At the flag, with all three stars.'],
       play: (s, hand, n) => {
         const way = [[78, 92], [190, 162], [300, 232], [400, 286], [486, 310]], r = document.querySelector('.lr-board canvas').getBoundingClientRect(), k = Math.min(r.width / 624, r.height / 410)
@@ -111,8 +111,8 @@ export const GAME_SHOTS = {
     ready: (s) => s.time > 60,
     still: 70,
     how: {
-      seconds: 15,
-      lines: [[0, 'Draw a road: nobody builds without one.'], [3.4, 'Homes, shops and industry go beside it.'], [8, 'Wind turbines give them power.'], [11, 'Now they move in. With 80 people it is a village.']],
+      seconds: 14,
+      lines: [[0, 'Draw a road: nobody builds without one.'], [3, 'Homes, shops and industry go beside it.'], [7.3, 'Wind turbines give them power.'], [9.2, 'Now they move in. With 80 people it is a village.']],
       touch: ['Pick Road and draw one: nobody builds without it.', 'Homes, shops and industry go beside it.', 'Wind turbines give them power.', 'Now they move in. With 80 people it is a village.'],
       play: (s, hand, n) => {
         const at = (c, r) => hand.spot([-14, -26, 830, 516], (c + 0.5) * 20, (r + 0.5) * 20)
@@ -124,7 +124,7 @@ export const GAME_SHOTS = {
           if (n > from && n <= to) hand.mouse('move', ...at(c + (c2 - c) * soft, r + (r2 - r) * soft))
           if (n === to) { hand.mouse('up', ...at(c2, r2)); s.was = at(c2, r2) }
         }
-        if (n > 560 && n <= 610) { const u = (n - 560) / 50; hand.mouse('move', s.was[0] + (1420 - s.was[0]) * u, s.was[1] + (930 - s.was[1]) * u) }
+        if (n > 560 && n <= 610) { const u = (n - 560) / 50; hand.mouse('move', s.was[0] + (at(24, 13)[0] - s.was[0]) * u, s.was[1] + (at(24, 13)[1] - s.was[1]) * u) }
       },
     },
   },
