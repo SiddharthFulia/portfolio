@@ -20,7 +20,7 @@ const LANDS = { trip: 0.37, flip: 0.34, plow: 0.12, drop: 0.27, splat: 0.42, sid
 // Where the head and the chest are in the end, seen from the runner's place, and
 // from where one sees the face: degrees round them (0 is from behind), how high, how far.
 const SEEN = {
-  trip: { at: (f) => [0, 0.42, -f.gap - f.size.deep - 1.75], round: 116, up: 1.1, far: 2.4 },
+  trip: { at: (f) => [0, 0.42, -f.gap - f.size.deep - 1.75], round: 132, up: 1.05, far: 2.8 },
   flip: { at: () => [0, 0.34, 0.35], round: 88, up: 1.95, far: 1.85 },
   splat: { at: () => [0, 0.66, 0.2], round: 82, up: 1.15, far: 2.4, turn: 1.05 },
   plow: { at: (f) => [-f.side * 0.3, 0.6, 0.42], round: 20, up: 1.15, far: 2.5 },
