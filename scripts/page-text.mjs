@@ -166,7 +166,7 @@ export const SAYS = {
   '/ai/video/lipsync': [['LatentSync 1.5', 'The sharpest mouth.'], ['MuseTalk', 'Twice as fast, with a slightly softer mouth.'], ['LivePortrait', 'Takes a video of a face instead of a voice. The portrait copies its expressions.']],
   '/pathfinding': ['Every street that lights up is one the search had to look at.'],
   '/physics': ['Sixty of them start a thousandth of a radian apart. For a few seconds you see one. Then they stop agreeing.', 'Falling turns height into movement and back. Without friction the sum stays flat, which also shows that the arithmetic holds.'],
-  '/hand': ['The camera picture never leaves this device.'],
+  '/hand': ['The camera is only used to find your hand. Its picture never leaves this device.'],
   '/yt-dl': ['Any YouTube video, or only its sound. The file leaves the server as soon as you have saved it.', '4K when YouTube has it. These files are large.'],
 }
 
