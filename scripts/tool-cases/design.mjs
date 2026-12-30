@@ -655,6 +655,7 @@ export default {
       const look = page.locator('.ds-tokens'); await look.waitFor(); assert.deepEqual(await look.locator('section').evaluateAll((l) => l.map((e) => e.dataset.kind)), ['color', 'size', 'font', 'shadow', 'curve']); assert.match(await look.innerText(), /color-button\s+is color-accent/)
       await field(page, 'Tokens as JSON, or CSS with variables').fill(':root { --ink: #111; --link: var(--ink); --gap: 1.5rem }'); await page.waitForTimeout(300); assert.equal(await field(page, 'JSON becomes').count(), 0); assert.ok(await page.getByText('One flat list').count()); assert.equal(await look.locator('[data-kind=color] li').count(), 2)
     } },
+    { in: '{"size":{"$type":"dimension","a":{"$value":{"value":8,"unit":"px"}},"b":{"$value":"{size.a}"}}}', want: (r) => r.stats.find((x) => x[0] === 'Links')[1] === '1' },
     { in: '{"color":{"$type":"color","ink":{"$value":"#111111"},"link":{"$value":"{color.ink}"}},"space":{"small":{"$type":"dimension","$value":{"value":8,"unit":"px"}}}}', want: ':root {\n  --color-ink: #111111;\n  --color-link: var(--color-ink);\n  --space-small: 8px;\n}' },
     { in: '{"color":{"ink":{"value":"#111"},"link":{"value":"{color.ink.value}"}},"ease":[0.4,0,0.2,1]}', with: { to: 'scss', prefix: 'ds', keep: false }, want: '$ds-color-ink: #111;\n$ds-color-link: #111;\n$ds-ease: cubic-bezier(0.4, 0, 0.2, 1);' },
     { in: '{"color":{"ink":{"$value":"#111","$description":"Text"},"link":{"$value":"{color.ink}"}}}', with: { to: 'less' }, want: '@color-ink: #111; // Text\n@color-link: @color-ink;' },

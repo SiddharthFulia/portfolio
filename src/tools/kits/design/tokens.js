@@ -165,7 +165,7 @@ export const designTokens = {
     let json;
     try { json = JSON.parse(t); } catch (e) { const at = /position (\d+)/.exec(e.message)?.[1], line = at ? t.slice(0, Number(at)).split("\n").length : /line (\d+)/.exec(e.message)?.[1]; problem(`This JSON has a mistake${line ? ` in line ${line}` : ""}: look for a missing comma, quote or bracket.`); }
     if (!isObject(json)) problem("The tokens have to be inside { }, with a name for each.");
-    const tokens = flatten(json), { names, find, settle, typeOf } = named(tokens, prefix), links = tokens.filter((x) => JSON.stringify(x.value).includes("{")).length;
+    const tokens = flatten(json), { names, find, settle, typeOf } = named(tokens, prefix), links = tokens.filter((x) => /\{[^{}":,]+\}/.test(JSON.stringify(x.value))).length;
     const value = (i) => { const ref = (name) => { const k = find(name, tokens[i].path.join(".")); settle(k, [i]); return SIGN[to] ? `${SIGN[to]}${names[k]}` : `var(--${names[k]})`; }; return keep && to !== "js" && to !== "json" ? css(tokens[i].value, typeOf(i), ref) : settle(i); };
     const lines = tokens.map((x, i) => [names[i], value(i), x.note.replace(/\s+/g, " ").replace(/\*\//g, "")]);
     const flat = () => JSON.stringify(Object.fromEntries(lines.map(([n, v]) => [n, v])), null, 2);
