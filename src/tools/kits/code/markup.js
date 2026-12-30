@@ -19,14 +19,15 @@ const SPACE = /[ \t\n\r\f]/;
 
 export function parseMarkup(src) {
   const root = { tag: "#root", children: [], from: 0 }, stack = [root], notes = [];
+  let i = 0;
   const top = () => stack.at(-1);
   const inSvg = () => stack.some((n) => n.tag === "svg" || n.tag === "math");
   const add = (node) => { top().children.push(node); return node; };
+  const addText = (text, to) => { const last = top().children.at(-1); if (last?.tag === "#text" && !last.raw) { last.text += text; last.to = to; } else add({ tag: "#text", text, from: i, to }); };
   const pop = (to) => { const n = stack.pop(); n.to = to; n.inner ??= [n.openTo, to]; return n; };
-  let i = 0;
   while (i < src.length) {
     const lt = src.indexOf("<", i);
-    if (lt !== i) { const to = lt < 0 ? src.length : lt; add({ tag: "#text", text: src.slice(i, to), from: i, to }); i = to; continue; }
+    if (lt !== i) { const to = lt < 0 ? src.length : lt; addText(src.slice(i, to), to); i = to; continue; }
     if (src.startsWith("<!--", i)) { const end = src.indexOf("-->", i + 4), to = end < 0 ? src.length : end + 3; add({ tag: "#comment", text: src.slice(i, to), from: i, to }); i = to; continue; }
     if (src.startsWith("<![CDATA[", i) && inSvg()) { const end = src.indexOf("]]>", i), to = end < 0 ? src.length : end + 3; add({ tag: "#text", text: src.slice(i, to), from: i, to, raw: true }); i = to; continue; }
     if (/^<[!?]/.test(src.slice(i, i + 2))) { const end = src.indexOf(">", i), to = end < 0 ? src.length : end + 1; add({ tag: "#doctype", text: src.slice(i, to), from: i, to }); i = to; continue; }
@@ -41,7 +42,7 @@ export function parseMarkup(src) {
       } else { add({ tag: "#stray", text: close[0], from: i, to }); if (notes.length < 5) notes.push(`</${close[1]}> in line ${lineAt(src, i)} closes nothing.`); }
       i = to; continue;
     }
-    if (!/^<[a-zA-Z]/.test(src.slice(i, i + 2))) { add({ tag: "#text", text: "<", from: i, to: i + 1 }); i += 1; continue; }
+    if (!/^<[a-zA-Z]/.test(src.slice(i, i + 2))) { addText("<", i + 1); i += 1; continue; }
     // ── an opening tag, with its attributes
     const from = i;
     i += 1;
@@ -68,6 +69,7 @@ export function parseMarkup(src) {
       i = quote ? end + 1 : end;
     }
     if (!done) problem(`The tag <${name.slice(0, 30)}> in line ${lineAt(src, from)} has no > at its end.`, [from, from + 1]);
+    if (tag === "form" && notes.length < 5 && stack.some((n) => n.tag === "form")) notes.push(`<form> in line ${lineAt(src, from)} is inside another form. Browsers leave the inner one out.`);
     for (const [who, what, until] of CLOSES) {
       if (!who.has(tag) || inSvg()) continue;
       let k = stack.length - 1;
@@ -102,13 +104,15 @@ export const isText = (n) => n.tag === "#text";
 export const blank = (s) => /^[ \t\n\r\f]*$/.test(s);
 export const squeeze = (s) => s.replace(/[ \t\n\r\f]+/g, " ");
 /** Whether spaces around an element can never be seen: a block, or an inline one that begins and ends with a block. */
-export function standsAlone(n, parent) {
+export function standsAlone(n, parent) { if (!alone.has(n)) alone.set(n, asksAlone(n, parent)); return alone.get(n); }
+const alone = new WeakMap(); // asked again by every element around it
+function asksAlone(n, parent) {
   if (n.tag === "#doctype") return true;
   if (n.tag.startsWith("#")) return false;
   if (parent?.svg && !["text", "tspan", "textpath", "a"].includes(parent.tag) && n.svg) return true;
   if (["picture", "video", "audio", "object", "select", "datalist"].includes(parent?.tag) && ["source", "track", "param", "option", "optgroup"].includes(n.tag)) return true;
   if (BLOCK.has(n.tag) && !n.svg) return true;
-  if (n.svg || n.void || ["button", "select", "textarea"].includes(n.tag)) return false;
+  if (n.svg || n.void || ["button", "select", "textarea", "video", "audio", "picture", "object", "canvas", "iframe", "datalist"].includes(n.tag)) return false;
   const inside = n.children.filter((c) => !(isText(c) && blank(c.text)) && c.tag !== "#comment");
   return inside.length > 0 && standsAlone(inside[0], n) && standsAlone(inside.at(-1), n);
 }

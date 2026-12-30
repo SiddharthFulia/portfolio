@@ -2,7 +2,7 @@
 // it renames, reorders or shortens anything: only what is never shown changes.
 import { problem } from "../../problem.js";
 import { count, lineAt, utf8 } from "./common.js";
-import { parseCss, writeCss } from "./css-text.js";
+import { parseCss, slashes, writeCss } from "./css-text.js";
 import { SILENT, blank, isText, parseMarkup, squeeze, standsAlone } from "./markup.js";
 import { tidySql } from "./sql-text.js";
 
@@ -16,36 +16,70 @@ const GAP = "\0"; // a space that may become a line end
 const openTag = (n) => `<${n.name}${n.attrs.map((a) => ` ${a[2]}`).join("")}${n.self ? (n.svg ? "/>" : " />") : ">"}`;
 const kept = (n, small) => !small || n.tag !== "#comment" || /^<!--(\[if|<!|!|#)/i.test(n.text);
 
+// Between two Chinese or Japanese characters, or beside a <wbr>, some browsers show
+// a space but no line end. There the one never becomes the other.
+const LINE = "\x01", WIDE = /[\u200b\u2e80-\u9fff\uf900-\ufaff\ufe30-\ufe4f\uff01-\uff60\uffe0-\uffe6\u{20000}-\u{3ffff}]/u;
+const plain = (s) => s.replaceAll(GAP, " ").replaceAll(LINE, "\n");
+const lastOf = (s) => { const t = s.replace(/[ \t\n\r\f]+$/, ""); return t ? [...t.slice(-2)].at(-1) : ""; };
+const firstOf = (s) => String.fromCodePoint(s.trimStart().codePointAt(0) ?? 32).trim();
+function beside(n, parent, way) {
+  if (n.tag === "wbr") return "\u200b";
+  if (isText(n)) return way < 0 ? lastOf(n.text) : firstOf(n.text);
+  if (way && n.children) for (const c of way < 0 ? [...n.children].reverse() : n.children) { const got = beside(c, n, way); if (got) return got; }
+  return "";
+}
+const places = new WeakMap();
+function spaced(n, parent) {
+  if (parent && !places.has(parent)) places.set(parent, new Map(parent.children.map((c, i) => [c, i])));
+  const at = places.get(parent)?.get(n) ?? 0, near = [-1, 1].map((d) => parent?.children[at + d]).map((x) => (x && !standsAlone(x, parent) ? x : null));
+  if (!WIDE.test(n.text) && !near.some((x) => x?.tag === "wbr")) return squeeze(n.text).replace(/ /g, GAP);
+  const bits = n.text.split(/([ \t\n\r\f]+)/);
+  return bits.map((bit, i) => {
+    if (i % 2 === 0) return bit;
+    const a = bits[i - 1] ? lastOf(bits[i - 1]) : near[0] ? beside(near[0], parent, -1) : "", b = bits[i + 1] ? firstOf(bits[i + 1]) : near[1] ? beside(near[1], parent, 1) : "";
+    return a && b && (a === "\u200b" || b === "\u200b" || (WIDE.test(a) && WIDE.test(b))) ? (bit.includes("\n") ? LINE : " ") : GAP;
+  }).join("");
+}
+
+/** Without the spaces at its end, or at its start. */
+const cutEnd = (s) => (s.endsWith(GAP) ? s.replace(/\0+$/, "") : s), cutStart = (s) => (s.startsWith(GAP) ? s.replace(/^\0+/, "") : s);
+
 function writer(src, { small, step, css }) {
-  const inline = (n, parent) => {
-    if (isText(n)) return n.raw ? n.text : squeeze(n.text).replace(/ /g, GAP);
+  const known = new Map(); // an element is asked for its text by everything around it
+  const inline = (n, parent) => { if (!known.has(n)) known.set(n, inlineOf(n, parent)); return known.get(n); };
+  const inlineOf = (n, parent) => {
+    if (isText(n)) return n.raw ? n.text : spaced(n, parent);
     if (n.tag.startsWith("#")) return kept(n, small) ? n.text : "";
     if (n.tag === "pre" || n.tag === "textarea") return openTag(n) + src.slice(...n.inner) + (n.closeRaw ?? "");
     const raw = n.children[0]?.tag === "#raw" ? n.children[0].text : null;
     if (raw != null) return openTag(n) + (small && css && n.tag === "style" ? css(raw) : raw) + (n.closeRaw ?? "");
     const loose = ["svg", "select", "button", "picture", "video", "audio"].includes(n.tag) || standsAlone(n, parent);
     let s = content(n);
-    if (loose) s = s.replace(/^\0+|\0+$/g, "");
+    if (loose) s = cutStart(cutEnd(s));
     return openTag(n) + s + (n.closeRaw ?? "");
   };
   /** The children in one piece; spaces beside blocks are gone, the others are GAP. */
   const content = (n) => {
-    let s = "", edge = false;
+    const out = [];
+    let edge = false, gap = false; // the last piece was a block; it ends with a space
     for (const c of n.children) {
       const alone = standsAlone(c, n);
       let part = inline(c, n);
-      if (alone) s = s.replace(/\0+$/, "");
-      else if (edge) part = part.replace(/^\0+/, "");
-      if (s.endsWith(GAP)) part = part.replace(/^\0+/, "");
-      s += part;
-      if (part) edge = alone;
+      if (alone) { while (out.length) { const t = cutEnd(out.pop()); if (t) { out.push(t); break; } } gap = false; }
+      if (gap || (edge && !alone)) part = cutStart(part);
+      if (!part) continue;
+      out.push(part);
+      edge = alone;
+      gap = part.endsWith(GAP);
     }
-    return s;
+    return out.join("");
   };
   const fill = (s, before) => { // long lines end where a space was
     const rows = [];
     let row = "";
-    for (const word of s.split(GAP)) { if (row && before.length + row.length + 1 + word.split("\n")[0].length > WIDTH) { rows.push(row); row = word; } else row = row ? `${row} ${word}` : word; }
+    for (const word of s.split(GAP).flatMap((w) => w.split(LINE).flatMap((x, i) => (i ? [LINE, x] : [x])))) {
+      if (word === LINE) { if (row) rows.push(row); row = ""; continue; }
+      if (row && before.length + row.length + 1 + word.split("\n")[0].length > WIDTH) { rows.push(row); row = word; } else row = row ? `${row} ${word}` : word; }
     if (row) rows.push(row);
     return rows.map((r) => before + r).join("\n");
   };
@@ -54,7 +88,7 @@ function writer(src, { small, step, css }) {
   /** An element that may stand on lines of its own. */
   const block = (n, parent, before) => {
     if (n.tag.startsWith("#")) return before + n.text;
-    const one = inline(n, parent).replace(/\0/g, " ");
+    const one = plain(inline(n, parent));
     if (n.tag === "pre" || n.tag === "textarea" || n.children[0]?.tag === "#raw" || n.void) return before + (n.void ? longTag(n, before) : one);
     const deep = n.children.some((c) => standsAlone(c, n));
     if (!deep && before.length + one.length <= WIDTH && !one.includes("\n")) return before + one;
@@ -65,16 +99,15 @@ function writer(src, { small, step, css }) {
   };
   /** The children on lines: blocks each on their own, runs of the rest filled. */
   const lines = (n, before) => {
-    const rows = [];
-    let run = "";
-    const end = () => { const s = run.replace(/^\0+|\0+$/g, ""); if (s) rows.push(fill(s, before)); run = ""; };
+    const rows = [], open = (next) => !next || standsAlone(next, n) || (isText(next) && /^[ \t\n\r\f]/.test(next.text));
+    let run = [], gap = true; // nothing yet, or it ends with a space
+    const end = () => { const s = cutStart(cutEnd(run.join(""))); if (s) rows.push(fill(s, before)); run = []; gap = true; };
     n.children.forEach((c, i) => {
       if (standsAlone(c, n)) { end(); rows.push(block(c, n, before)); return; }
-      const next = n.children[i + 1];
-      const free = (!run || run.endsWith(GAP)) || !next || standsAlone(next, n) || (isText(next) && /^[ \t\n\r\f]/.test(next.text));
-      const clean = (!run || run.endsWith(GAP)) && (!next || standsAlone(next, n) || (isText(next) && /^[ \t\n\r\f]/.test(next.text)));
-      if ((SILENT.has(c.tag) || c.tag === "#comment") ? free : clean && HOLDS.has(c.tag) && inline(c, n).length + before.length > WIDTH) { end(); rows.push(block(c, n, before)); return; }
-      run += run.endsWith(GAP) ? inline(c, n).replace(/^\0+/, "") : inline(c, n);
+      const after = open(n.children[i + 1]);
+      if (c.tag === "noscript" ? gap && after : SILENT.has(c.tag) || c.tag === "#comment" ? gap || after : gap && after && HOLDS.has(c.tag) && inline(c, n).length + before.length > WIDTH) { end(); rows.push(block(c, n, before)); return; }
+      const part = gap && run.length ? cutStart(inline(c, n)) : inline(c, n);
+      if (part) { run.push(part); gap = part.endsWith(GAP); }
     });
     end();
     return rows.filter(Boolean).join("\n");
@@ -99,7 +132,7 @@ export const minifyHtml = {
   run(text, { css }) {
     const { root, notes } = parseMarkup(text);
     const shrink = (s) => { try { return writeCss(parseCss(s), { small: true }); } catch { return s; } };
-    const out = writer(text, { small: true, css: css ? shrink : null }).content(root).replace(/^\0+|\0+$/g, "").replace(/\0/g, " ");
+    const out = plain(writer(text, { small: true, css: css ? shrink : null }).content(root).replace(/^\0+|\0+$/g, ""));
     return { text: out, stats: smaller(text, out), note: notes[0] ?? "Spaces and comments go, nothing else. If your CSS sets white-space: pre on an element, check that place." };
   },
 };
@@ -109,19 +142,20 @@ const cssInput = { demo: true, label: "CSS", sample: "/* Buttons */\n.button,a.b
 export const formatCss = {
   kind: "text", input: cssInput, fields: [INDENT],
   output: { label: "Tidy", file: "style.css", lang: "css", type: "text/css" },
-  run: (text, { indent }) => { const tree = parseCss(text); let rules = 0; const see = (l) => l.forEach((n) => { if (n.kind === "rule") { rules += 1; see(n.inside); } }); see(tree); return { text: writeCss(tree, { indent: pad(indent) }), stats: [["Rules", count(rules)], ["Size", `${count(utf8(text).length)} bytes`]] }; },
+  run: (text, { indent }) => { const tree = parseCss(text); let rules = 0; const see = (l) => l.forEach((n) => { if (n.kind === "rule") { rules += 1; see(n.inside); } }); see(tree); return { text: writeCss(tree, { indent: pad(indent) }), stats: [["Rules", count(rules)], ["Size", `${count(utf8(text).length)} bytes`]], note: slashes(text) || undefined }; },
 };
 export const minifyCss = {
   kind: "text", input: cssInput, fields: [{ id: "stay", label: "Keep comments that start with /*!", type: "switch", default: true }],
   output: { label: "Smaller", file: "style.min.css", lang: "css", type: "text/css" },
-  run(text, { stay }) { const out = writeCss(parseCss(text), { small: true, stay }); return { text: out, stats: smaller(text, out), note: "Only spaces, comments and the last semicolons go. Colours, numbers and the order stay as you wrote them." }; },
+  run(text, { stay }) { const out = writeCss(parseCss(text), { small: true, stay }); return { text: out, stats: smaller(text, out), note: slashes(text) || "Only spaces, comments and the last semicolons go. Colours, numbers and the order stay as you wrote them." }; },
 };
 
 // ── XML ────────────────────────────────────────────────────────
 const XML = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE(?:[^[>"']|"[^"]*"|'[^']*'|\[[\s\S]*?\]\s*(?=>))*>|<\/?[^\s<>/!?=]+(?:\s+[^\s=<>/]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*\/?>|[^<]+|</g;
 export function parseXml(src) {
   const root = { name: "", inside: [] }, stack = [root];
-  let at = 0;
+  let at = 0, line = 1, end = src.indexOf("\n"); // the line of an element, counted along the way
+  const lineHere = () => { while (end >= 0 && end < at) { line += 1; end = src.indexOf("\n", end + 1); } return line; };
   const wrong = (text, to = at + 1) => problem(`Line ${lineAt(src, at)}: ${text}`, [at, to]);
   for (const m of src.matchAll(XML)) {
     const t = m[0], here = stack.at(-1);
@@ -152,7 +186,7 @@ export function parseXml(src) {
     if (twice) wrong(`<${name}> has the attribute ${twice} twice.`, at + t.length);
     if (!/^[\p{L}_:][\p{L}\p{N}\p{M}_:.\-·]*$/u.test(name)) wrong(`${name} can't be the name of an element. A name starts with a letter.`, at + t.length);
     if (stack.length === 1 && root.inside.some((n) => n.name)) wrong(`a second root element, <${name}>. XML has exactly one.`, at + t.length);
-    const tag = t.replace(/\s+(?=\/?>$)/, ""), node = { name, line: lineAt(src, at), tag: tag.replace(/\s+([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g, " $1=$2"), inside: [], keep: /xml:space\s*=\s*["']preserve/.test(t) };
+    const tag = t.replace(/\s+(?=\/?>$)/, ""), node = { name, line: lineHere(), tag: tag.replace(/\s+([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g, " $1=$2"), inside: [], keep: /xml:space\s*=\s*["']preserve/.test(t) };
     here.inside.push(node);
     if (!t.endsWith("/>")) stack.push(node); else node.self = true;
     if (stack.length > 1000) wrong("more than 1,000 elements inside each other.");

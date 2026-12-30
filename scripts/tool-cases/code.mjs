@@ -1,5 +1,7 @@
 // Known answers for the developer shelf. Where they come from is said next to them.
 const B = "\\";
+const MEGA = (s, n = 1e6) => s.repeat(Math.ceil(n / s.length)); // a big file: an answer that takes more than two seconds fails
+const ROWS = `<table>${MEGA('<tr class="r"><td><a href="/t">Tea &amp; cake</a></td><td> <em>x</em> y <b>z</b></td></tr>\n')}</table>`;
 const has = (...parts) => (r) => parts.every((p) => (p instanceof RegExp ? p.test(r.text) : r.text.includes(p)));
 
 /** The findings shown with an answer: [state, title, sentence]. */
@@ -186,6 +188,12 @@ export default {
     { in: "<p>a<b>b</b>c</p>", with: { indent: "tab" }, want: "<p>a<b>b</b>c</p>\n" }, // no space where there was none
     { in: "<div><b>x</div>", want: (r) => /<b> in line 1 is not closed/.test(r.note) },
     { in: '<a href="x>y</a>', error: /quote after href=.*never ends/ },
+    { in: "<p>a <video><source src=x></video> b</p>", want: "<p>a <video><source src=x></video> b</p>\n" }, // the space beside a video is seen
+    { in: "a<noscript>b</noscript>c", want: "a<noscript>b</noscript>c\n" },
+    { in: "<p>漢字\n漢字 漢字</p>", want: "<p>\n  漢字\n  漢字 漢字\n</p>\n" }, // between these a line end is no space in Firefox
+    { in: "<p>x<wbr>\ny<wbr> z</p>", want: "<p>\n  x<wbr>\n  y<wbr> z\n</p>\n" },
+    { in: "<form><form></form>", want: (r) => /inside another form/.test(r.note) },
+    { in: ROWS, want: (r) => r.text.endsWith("</table>\n") }, { in: `<p>${MEGA("word <b>x</b> ")}</p>`, want: (r) => r.text.length > 1e6 }, { in: MEGA("<"), want: (r) => r.text.length > 1e6 },
   ],
   "minify-html": [
     { in: "<div>\n  <p>a  <b>b</b>\n c</p>\n  <!-- x -->\n  <p> d </p>\n</div>", want: "<div><p>a <b>b</b> c</p><p>d</p></div>" },
@@ -194,6 +202,7 @@ export default {
     { in: "<style>\na { b: c; }\n</style>", want: "<style>a{b:c}</style>" },
     { in: "<style>\na { b: c; }\n</style>", with: { css: false }, want: "<style>\na { b: c; }\n</style>" },
     { in: "<script>let a = 1", error: /never closed/ },
+    { in: ROWS, want: (r) => r.text.length < ROWS.length }, { in: MEGA("The quick <b>fox</b>, 12.5 %.\n"), want: (r) => r.text.length > 9e5 },
   ],
   "format-css": [
     { in: "a,b>c{color:red;background:url(x;y.png)}", want: "a,\nb > c {\n  color: red;\n  background: url(x;y.png);\n}\n" },
@@ -201,6 +210,11 @@ export default {
     { in: 'a::before{content:"}, { ;"}', want: 'a::before {\n  content: "}, { ;";\n}\n' },
     { in: "a{b:c}}", error: /one } too many in line 1/ },
     { in: "a{\nb:c", error: /{ in line 1 is never closed/ },
+    { in: ".\\31  li{a:b}", want: ".\\31  li {\n  a: b;\n}\n" }, // the first space ends the escape, the second one means inside
+    { in: "a{b:c}\n// why\nd{e:f}", want: (r) => r.text.includes("\n// why\nd {") && /Line 2 has a comment with \/\//.test(r.note) },
+    { in: ".a-#{$i}{b:#{$x}}", want: ".a-#{$i} {\n  b: #{$x};\n}\n" },
+    { in: "<style>a{}</style>", error: /Paste only the CSS/ },
+    { in: MEGA("a{", 2e5), error: /More than 200/ }, { in: MEGA(".a>b, .c { color : red }\n"), want: (r) => r.text.length > 1e6 },
   ],
   "minify-css": [
     { in: "/* x */\na , b > c {\n  margin : 0 auto ;\n  width: calc( 1px + 2px ) !important;\n}\n", want: "a,b>c{margin:0 auto;width:calc(1px + 2px)!important}" },
@@ -209,6 +223,8 @@ export default {
     { in: "/*! (c) me */ a{--x: ;b:1px/**/2px}", want: "/*! (c) me */a{--x: ;b:1px 2px}" },
     { in: "/*! (c) me */ a{b:c}", with: { stay: false }, want: "a{b:c}" },
     { in: "a{b:'c}", error: /never ends/ },
+    { in: ".\\31  li{a:b}", want: ".\\31  li{a:b}" },
+    { in: "a{b:c;// x\nd:e}", want: "a{b:c;// x\nd:e}" },
   ],
   "format-xml": [
     { in: "<a><b x='1'>t</b><c/></a>", want: "<a>\n  <b x='1'>t</b>\n  <c/>\n</a>\n" },
@@ -219,6 +235,7 @@ export default {
     { in: "<a/><b/>", error: /second root/ },
     { in: '<a x="1" x="2"/>', error: /twice/ },
     { in: "<a x=1/>", error: /quotes/ },
+    { in: `<r>${MEGA('<a x="1"><b>t</b></a>')}</r>`, want: (r) => r.text.length > 1e6 },
   ],
   "format-sql": [
     { in: "select a,b from t where x=1 and y between 2 and 3", want: "SELECT a, b\nFROM t\nWHERE x = 1\n  AND y BETWEEN 2 AND 3\n" },
