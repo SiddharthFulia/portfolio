@@ -12,7 +12,7 @@ export default function CastPicker({ game, value, onChange, onStart }) {
   const people = CASTS[game]
   const now = Math.max(0, people.findIndex((p) => p.id === value))
   const { name, line } = people[now]
-  const live = useRef({})
+  const live = useRef({}), pad = useRef(null)
   live.current = {
     go: onStart,
     step: (d) => onChange(people[(now + d + people.length) % people.length].id, d),
@@ -36,9 +36,17 @@ export default function CastPicker({ game, value, onChange, onStart }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
+  // After a quick flick Chrome swallows the next tap, unless the movement is taken here.
+  useEffect(() => {
+    const el = pad.current, take = (e) => { if (e.cancelable) e.preventDefault() }
+    el.addEventListener('touchmove', take, { passive: false })
+    return () => el.removeEventListener('touchmove', take)
+  }, [])
+
   const from = useRef(null)
   return (
     <div
+      ref={pad}
       className="cast-pick"
       onPointerDown={(e) => { from.current = e.target.closest('button') ? null : [e.clientX, e.clientY] }}
       onPointerUp={(e) => {
