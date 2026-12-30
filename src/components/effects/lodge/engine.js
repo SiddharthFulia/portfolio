@@ -186,14 +186,15 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     const dim = isTall(W, H) ? ramp(p, 0.5, 0.8) : ramp(p, 0.9, 1);
     if (shade.at !== dim) { shade.at = dim; shade.style.opacity = dim; }
     title(p, !inside || p < 0.5, a && a.view === view('house') ? a : null, { W, H });
-    if (!walk) border();
+    if (!walk) border(goal);
     watch(real);
   };
 
-  // The scroll takes you in, and out again.
-  const border = () => {
-    if (!inside && p > 0.985) { inside = true; here = 'lounge'; say.arrived(true); }
-    else if (inside && p < 0.93) {
+  // The scroll takes you in, and out again: once the page and the camera, which
+  // trails it, have both passed the line.
+  const border = (goal) => {
+    if (!inside && Math.min(p, goal) > 0.985) { inside = true; here = 'lounge'; say.arrived(true); }
+    else if (inside && Math.max(p, goal) < 0.93) {
       inside = false;
       if (here !== 'lounge') go(here, 'house', { turn: 1 });
       here = 'lounge';
@@ -299,7 +300,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     ro.observe(stage); ro.observe(track); io.observe(stage);
     wake();
     say.ready();
-    if (startRoom) { say.at(startRoom); await need('house'); }
+    if (startRoom) await need('house');
     warm();
   })().catch(() => { if (!dead) say.failed(); });
 

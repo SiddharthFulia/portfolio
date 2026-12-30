@@ -42,6 +42,7 @@ export default function Walk({ room, onFail }) {
   useEffect(() => {
     const quit = new AbortController(), { signal } = quit;
     const start = afterPaint(() => {
+      const { room: from } = live.current;
       walk.current = createWalk(
         { canvas: canvas.current, stage: stage.current, shade: shade.current, track: track.current, spots: () => spots.current, run: () => way.current.offsetHeight, card: () => stage.current.querySelector('.lodge-card'), title: (...a) => moveTitle(sky.current, name.current, intro.current, ...a) },
         {
@@ -49,8 +50,7 @@ export default function Walk({ room, onFail }) {
             setReady(true);
             // Somebody may have walked on while the pictures were loading.
             const { room: now } = live.current;
-            if (!now) walk.current.leave();
-            else if (now !== began && (began || now !== 'lounge')) walk.current.enter(now);
+            if (now && now !== from && (from || now !== 'lounge')) walk.current.enter(now);
           },
           failed: () => live.current.onFail(),
           at: (id) => { setShown(id); setBusy(null); },
@@ -61,7 +61,7 @@ export default function Walk({ room, onFail }) {
             if (inside !== !!live.current.room) to(inside ? 'lounge' : null, { replace: true });
           },
         },
-        { room: began, lite: window.matchMedia('(hover: none)').matches || getTier() !== 'high' },
+        { room: from, lite: window.matchMedia('(hover: none)').matches || getTier() !== 'high' },
       );
     });
     // A hand on the wheel or the screen stops you on the way in or out: then
@@ -73,7 +73,7 @@ export default function Walk({ room, onFail }) {
     };
     for (const type of ['wheel', 'touchstart']) window.addEventListener(type, stop, { passive: true, signal });
     return () => { start(); quit.abort(); walk.current?.destroy(); walk.current = null; };
-  }, [to, scrollTo, began]);
+  }, [to, scrollTo]);
 
   // The room decides where the page stands, not the place the browser remembers.
   useEffect(() => {
@@ -110,7 +110,7 @@ export default function Walk({ room, onFail }) {
   // ready; one frame up there keeps this jump out of the layout shifts.
   useEffect(() => {
     if (!live.current.room) return undefined;
-    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => scrollTo(track.current.offsetTop + way.current.offsetHeight + 2)); });
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => { if (live.current.room) scrollTo(track.current.offsetTop + way.current.offsetHeight + 2); }); });
     return () => cancelAnimationFrame(raf);
   }, [lenis, scrollTo]);
 
