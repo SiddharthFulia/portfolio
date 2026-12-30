@@ -28,6 +28,7 @@ import ToolCard, { Cards, useFavourites } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
 import { stopAfter } from "../lib/stopAfter";
+import WishPill from "../tools/wish/Pill";
 import WishWindow from "../tools/wish/Window";
 import { AskFor, AskLink, Coffee, NotIt, WayIn } from "../tools/wish/parts";
 import { useWish } from "../tools/wish/useWish";
@@ -197,6 +198,7 @@ function Hub() {
         </div>
         <div data-wish-way className="tl-foot"><Coffee /><AskLink onAsk={wish.ask}>Missing a tool? Ask for it</AskLink></div>
       </div>
+      <WishPill open={wish.open} list={list} onAsk={wish.ask} />
       <WishWindow open={wish.open} onClose={wish.close} />
       {over && !wish.open && <div className="tl-over" aria-hidden><p>Drop it, and I show you what can be done with it</p></div>}
     </div>

@@ -1,0 +1,70 @@
+/* The floating way in (Pill.jsx). From 640px on it stands on the left, where no
+   card has a button; on a phone beside "Back to top", next to the thumb.
+
+   Two pieces of the same long capsule meet in its straight middle. To close, the
+   left one slides along under the right one, so the round ends and the rim keep
+   their shape and nothing is laid out again. */
+.wp {
+  --h: 2.75rem;
+  --w: 12.75rem;
+  --by: calc(var(--w) - var(--h));
+  --room: 2rem; /* for the shadow */
+  position: fixed;
+  z-index: 45;
+  right: calc(1.25rem + 2.75rem + 0.625rem);
+  bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  width: var(--w);
+  height: var(--h);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(1rem);
+  transition: transform 0.4s var(--ease-out), translate 0.42s var(--ease-out), opacity 0.2s, visibility 0s 0.2s;
+}
+.wp[data-on] { visibility: visible; opacity: 1; transform: none; transition: transform 0.4s var(--ease-out), translate 0.42s var(--ease-out), opacity 0.25s, visibility 0s; }
+
+.wp-part { position: absolute; top: calc(var(--room) * -1); bottom: calc(var(--room) * -1); overflow: hidden; }
+.wp-part[data-end="left"] { left: calc(var(--room) * -1); right: calc(var(--h) / 2); }
+.wp-part[data-end="right"] { right: calc(var(--room) * -1); width: calc(var(--room) + var(--h) / 2); }
+.wp-part > i {
+  position: absolute;
+  top: var(--room);
+  width: calc(var(--w) + 2 * var(--room));
+  height: var(--h);
+  border-radius: 999px;
+  background: rgb(var(--surface-1-c) / 0.74);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: var(--slab-in), 0 7px 14px -6px rgb(0 0 0 / 0.65), 0 2px 5px rgb(0 0 0 / 0.2);
+}
+[data-theme="light"] .wp-part > i { background: rgb(var(--surface-1-c) / 0.8); box-shadow: var(--slab-in), 0 7px 14px -6px rgb(20 18 24 / 0.3), 0 2px 5px rgb(20 18 24 / 0.08); }
+.wp-part[data-end="left"] > i { left: var(--room); transition: translate 0.42s var(--ease-out); }
+.wp-part[data-end="right"] > i { right: var(--room); }
+
+.wp-ask { position: absolute; inset: 0; display: flex; align-items: center; gap: 0.6rem; border-radius: 999px; padding-left: calc((var(--h) - 20px) / 2); font-size: 0.9375rem; font-weight: 600; color: var(--text-1); }
+.wp-ask::before { content: ""; position: absolute; inset: 0 2.75rem 0 0; border-radius: 999px; }
+.wp-ask .wi-blank { color: rgb(var(--accent-words-c)); transition: translate 0.42s var(--ease-out); }
+.wp-ask span { white-space: nowrap; transition: opacity 0.22s 0.1s, translate 0.42s var(--ease-out); }
+.wp-ask:focus-visible { border-radius: 999px; }
+.wp-away { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 2.75rem; height: 100%; border-radius: 999px; color: var(--text-2); transition: opacity 0.2s 0.1s, color 0.15s; }
+.wp-away:hover { color: var(--text-1); }
+.wp-away:focus-visible { border-radius: 999px; outline-offset: -3px; }
+.wp[data-on] .wp-ask::before, .wp[data-on] .wp-away { pointer-events: auto; } /* :is() takes no ::before */
+
+@media (min-width: 640px) { .wp { --h: 3rem; --w: 13.25rem; left: max(1.5rem, env(safe-area-inset-left, 0px)); right: auto; bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wp[data-small]:not(:has(:focus-visible)) :is(.wp-part[data-end="left"] > i, .wi-blank, .wp-ask span) { translate: var(--by); }
+  .wp[data-small]:not(:has(:focus-visible)) .wp-ask span { opacity: 0; transition: opacity 0.1s, translate 0.42s var(--ease-out); }
+  .wp[data-small]:not(:has(:focus-visible)) .wp-ask::before { inset: 0 0 0 var(--by); }
+  .wp[data-small]:not(:has(:focus-visible)) .wp-away { opacity: 0; pointer-events: none; transition-delay: 0s; }
+}
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .wp[data-small]:not(:has(:focus-visible)) { translate: calc(var(--by) * -1); }
+}
+/* Without motion it stays open: a thing that jumps between two sizes is no rest either. */
+@media (prefers-reduced-motion: reduce) { .wp { transform: none; } }
+html[data-tier="low"] .wp, html[data-tier="low"] .wp * { transition: none; }
+html[data-tier="low"] .wp-part > i { background: rgb(var(--surface-1-c)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) { .wp-part > i { background: rgb(var(--surface-1-c)) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (forced-colors: active) { .wp { border: 1px solid ButtonText; border-radius: 999px; background: Canvas; } .wp-part { display: none; } }
