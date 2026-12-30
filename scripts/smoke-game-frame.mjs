@@ -1,0 +1,62 @@
+// The frame every game stands in (GameShell.jsx, GamePanel.jsx), in all games
+// and at five sizes: the goal is in sight before the first move, nothing is cut
+// off or wider than the screen, Pause shows one card and "Go on" takes it away.
+//
+//   BASE_URL=http://localhost:4173 node scripts/smoke-game-frame.mjs [slug …]
+import fs from 'node:fs'
+import { chromium } from 'playwright'
+
+const BASE = process.env.BASE_URL || 'http://localhost:4173'
+const SIZES = [[1440, 900], [1366, 650], [390, 844], [360, 640], [844, 390]]
+const all = [...fs.readFileSync(new URL('../src/components/arcade/gameRegistry.js', import.meta.url), 'utf8').matchAll(/slug: '([\w-]+)'/g)].map((m) => m[1])
+const games = process.argv.length > 2 ? process.argv.slice(2) : all
+
+const browser = await chromium.launch({ channel: 'chrome' })
+const queue = games.flatMap((game) => SIZES.map((size) => [game, size]))
+let bad = 0
+
+const frame = () => {
+  const seen = (e) => { const r = e?.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden' }
+  const out = [], $ = (s) => document.querySelector(s), stage = $('.game-stage').getBoundingClientRect()
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`the page is ${document.documentElement.scrollWidth} wide`)
+  if (![...document.querySelectorAll('.gp-goal, .game-says, .lr-goal')].some(seen)) out.push('no goal in sight')
+  if (stage.width < innerWidth * 0.5 || Math.min(stage.bottom, innerHeight) - Math.max(stage.top, 0) < innerHeight * 0.45) out.push(`the board shows ${Math.round(stage.width)} x ${Math.round(Math.min(stage.bottom, innerHeight) - stage.top)}`)
+  for (const e of document.querySelectorAll('.gp *, .game-says, .game-bar *')) if (seen(e) && !e.closest('svg') && e.clientWidth && e.scrollWidth > e.clientWidth + 2 && !e.matches('.gp-head p')) out.push(`cut: ${e.className} "${e.textContent.slice(0, 24)}"`)
+  return out
+}
+
+await Promise.all([0, 1, 2].map(async () => {
+  while (queue.length) {
+    const [game, [width, height]] = queue.shift(), touch = Math.min(width, height) < 700 && width < 1000, out = []
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+    const page = await context.newPage()
+    page.on('pageerror', (e) => { if (!/Failed to fetch/.test(e.message)) out.push(`error: ${e.message.slice(0, 120)}`) })
+    try {
+      await page.goto(`${BASE}/codex/${game}`)
+      await page.waitForSelector('.game-stage', { timeout: 20000 })
+      await page.waitForTimeout(700)
+      out.push(...await page.evaluate(frame))
+      const start = page.locator('.game-overlay-go')
+      if (await start.count()) await start.first().click()
+      const pause = page.locator('.game-shell button[aria-label^="Pause"]')
+      if (await pause.count() && await pause.first().isEnabled()) {
+        await pause.first().click()
+        await page.waitForTimeout(450)
+        const cards = await page.locator('.game-overlay').count()
+        if (cards !== 1) out.push(`${cards} cards after Pause`)
+        else {
+          const box = await page.locator('.game-overlay-in').boundingBox(), stage = await page.locator('.game-stage').boundingBox()
+          if (box.y < stage.y - 1 || box.y + box.height > stage.y + stage.height + 1) out.push('the pause card is taller than the board')
+          await page.locator('.game-overlay-go').click()
+          await page.waitForTimeout(450)
+          if (await page.locator('.game-overlay').count()) out.push('"Go on" left the card')
+        }
+      }
+    } catch (e) { out.push(e.message.split('\n')[0].slice(0, 140)) }
+    if (out.length) { bad++; console.log(`FAIL ${game} ${width}x${height}: ${[...new Set(out)].join(' | ')}`) }
+    await context.close()
+  }
+}))
+await browser.close()
+console.log(`${games.length} games at ${SIZES.length} sizes, ${bad} with findings`)
+process.exit(bad ? 1 : 0)
