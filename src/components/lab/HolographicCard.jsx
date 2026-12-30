@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react'
+import { ROLE } from '../../data/heads'
 
 const STATS = [
   { label: 'React', value: 97 },
@@ -266,7 +267,7 @@ const HolographicCard = () => {
               className="mt-1 text-[15px] font-medium"
               style={{ color: 'rgba(90,225,255,0.95)' }}
             >
-              Full Stack Engineer
+              {ROLE}
             </p>
           </div>
 

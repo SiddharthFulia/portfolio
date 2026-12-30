@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { arrow } from "../assets/icons";
+import { ROLE } from "../data/heads";
 
 const HomeInfo = ({ currentStage }) => {
   if (currentStage === 1)
@@ -8,7 +9,7 @@ const HomeInfo = ({ currentStage }) => {
         Hi, I'm
         <span className='font-semibold ml-2 text-ink-1'>Siddharth</span>
         <br />
-        A Founding Engineer & ML Researcher from Mumbai
+        {ROLE} from Mumbai
       </h1>
     );
 
@@ -44,7 +45,7 @@ const HomeInfo = ({ currentStage }) => {
     return (
       <div className='info-box'>
         <p className='font-medium sm:text-xl text-center'>
-          Looking for a founding engineer or ML dev? <br /> I'm just a message away
+          Looking for a full-stack AI engineer? <br /> I'm just a message away
         </p>
         <Link to='/contact' className='neo-brutalism-white neo-btn'>
           Let's talk
