@@ -46,7 +46,7 @@ function Playground({ work }) {
         <Fields fields={[{ id: "part", label: "Write", type: "choice", options: PARTS }]} values={work.state} onChange={(v) => work.set(v)} />
         <textarea key={part} className="tl-input tl-area cd-editor" aria-label={PARTS.find((p) => p[0] === part)[1]} value={text[part]} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={(e) => edit({ [part]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); start(); return; } indent(e, (v) => edit({ [part]: v })); }} />
         <div className="tl-actions mt-4"><Button variant="primary" icon={<Play size={16} aria-hidden />} onClick={start}>Run</Button>{run && !gone && <Button variant="secondary" icon={<CircleStop size={16} aria-hidden />} onClick={() => end("stopped")}>Stop</Button>}<SaveButton blob={() => new Blob([pageOf(text)], { type: "text/html" })} name="page.html" label="Save as a page" variant="secondary" /><CopyButton text={() => pageOf(text)} label="Copy all" variant="ghost" /></div>
-        <p className="tl-hint mt-3">HTML and CSS show at once. A script you changed starts with Run or Ctrl+Enter.</p>
+        <p className="tl-hint mt-3">HTML and CSS show at once. A script you changed starts with Run or Ctrl+Enter. Tab writes spaces; press Escape first and it leads on to the buttons.</p>
         <Fields className="mt-4" fields={[{ id: "net", label: "Let it load from the internet", type: "switch", hint: "For pictures, fonts and scripts from other addresses. Those servers then see your visit." }]} values={work.state} onChange={edit} />
       </div>
       <div className="tl-panel cd-stage">

@@ -135,7 +135,7 @@ export const fetchToCurl = {
     if (show && r.method !== "HEAD") out.push("-i");
     r.headers.forEach(([k, v]) => out.push(`-H ${shell(v.join("") === "" ? `${k};` : [`${k}: `, ...v])}`));
     if (r.body) out.push(`--data-raw ${shell(r.body)}`);
-    const names = [...new Set([r.url, r.body ?? [], ...r.headers.map((h) => h[1])].flat().filter((p) => typeof p === "object").map((p) => p.name))];
-    return { text: `${out.join(one ? " " : " \\\n  ")}\n`, stats: [["Method", r.method], ["Headers", String(r.headers.length)]], note: [names.length ? `Set ${names.join(" and ")} in your shell first, for example ${names[0]}='…'.` : "", ...r.notes].filter(Boolean).join(" ") || undefined };
+    const holes = [r.url, r.body ?? [], ...r.headers.map((h) => h[1])].flat().filter((p) => typeof p === "object"), names = [...new Set(holes.map((p) => p.name))], bare = [...new Set(holes.filter((p) => p.bare).map((p) => p.name))], whole = r.body?.length === 1 && r.body[0].bare, and = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0]);
+    return { text: `${out.join(one ? " " : " \\\n  ")}\n`, stats: [["Method", r.method], ["Headers", String(r.headers.length)]], note: [names.length ? `Set ${and(names)} in your shell first, for example ${names[0]}=${whole ? "'{ … }'" : bare.includes(names[0]) ? `'"…"'` : "'…'"}.` : "", bare.length && !whole ? `${and(bare)} ${bare.length > 1 ? "stand" : "stands"} for JSON, so a text needs its own quotes there: '"Ada"'.` : "", ...r.notes].filter(Boolean).join(" ") || undefined };
   },
 };

@@ -19,11 +19,14 @@ function reader(t, start) {
     while (t[i] !== q) {
       if (i >= t.length || (q !== "`" && t[i] === "\n")) stop("A text is not closed.");
       if (t[i] === "\\") s += escape();
-      else if (q === "`" && t.startsWith("${", i)) { const from = i + 2; let deep = 1; i = from; while (i < t.length && deep) { if (t[i] === "{") deep += 1; if (t[i] === "}") deep -= 1; i += 1; } out.push(s, { name: shellName(t.slice(from, i - 1).trim()) }); s = ""; }
+      else if (q === "`" && t.startsWith("${", i)) { const from = i + 2; let deep = 1; i = from; while (i < t.length && deep) { if (t[i] === "{") deep += 1; if (t[i] === "}") deep -= 1; i += 1; } const w = t.slice(from, i - 1).trim(); if (known.has(w)) s += known.get(w); else { out.push(s, { name: shellName(w) }); s = ""; } }
       else { s += t[i]; i += 1; }
     }
     i += 1; out.push(s); return { pieces: out.filter((p) => p !== "") };
   };
+  // const id = 5 above the call is as good as 5 in it
+  const known = new Map([...t.matchAll(/(?:^|[;{}\n])[ \t]*const\s+([\w$]+)\s*=\s*("[^"\\\n]*"|'[^'\\\n]*'|-?\d+(?:\.\d+)?|true|false)[ \t]*(?=;|\n|$)/g)].map((m) => [m[1], /^["']/.test(m[2]) ? m[2].slice(1, -1) : JSON.parse(m[2])]));
+  const named = (w) => (!known.has(w) ? { pieces: [{ name: shellName(w) }] } : typeof known.get(w) === "string" ? { pieces: [known.get(w)] } : { value: known.get(w) });
   /** Any value. Texts are { pieces }, unknown things { pieces: [{ name }] }. */
   const value = () => {
     space(); const c = t[i];
@@ -31,7 +34,7 @@ function reader(t, start) {
     if (c === undefined) stop("Something is missing at the end.");
     if (c === '"' || c === "'" || c === "`") v = text();
     else if (c === "{") {
-      i += 1; const o = []; while (!eat("}")) { space(); let k; if (t.startsWith("...", i)) stop("I can't see what ... brings in. Write it out."); if (/["']/.test(t[i] ?? "")) k = plain(text()); else if (eat("[")) stop("A name in [ ] can't be read. Write it out."); else { const m = /^[\w$]+/.exec(t.slice(i, i + 200)); if (!m) stop("Here a name was expected."); k = m[0]; i += k.length; } o.push([k, eat(":") ? value() : { pieces: [{ name: shellName(k) }] }]); if (!eat(",")) { need("}"); break; } } v = { object: o };
+      i += 1; const o = []; while (!eat("}")) { space(); let k; if (t.startsWith("...", i)) stop("I can't see what ... brings in. Write it out."); if (/["']/.test(t[i] ?? "")) k = plain(text()); else if (eat("[")) stop("A name in [ ] can't be read. Write it out."); else { const m = /^[\w$]+/.exec(t.slice(i, i + 200)); if (!m) stop("Here a name was expected."); k = m[0]; i += k.length; } o.push([k, eat(":") ? value() : named(k)]); if (!eat(",")) { need("}"); break; } } v = { object: o };
     } else if (c === "[") { i += 1; const list = []; while (!eat("]")) { list.push(value()); if (!eat(",")) { need("]"); break; } } v = { list }; }
     else {
       const num = /^-?(?:\d[\d_]*\.?\d*|\.\d+)(?:e[+-]?\d+)?/i.exec(t.slice(i, i + 60)), word = /^(?:new\s+)?[\w$]+(?:\??\.[\w$]+|\[[^\]\n]{0,40}\])*/.exec(t.slice(i, i + 300));
@@ -49,7 +52,7 @@ function reader(t, start) {
           else if (w === "encodeURIComponent" && args[0]?.pieces?.every((p) => typeof p === "string")) v = { pieces: [encodeURIComponent(args[0].pieces.join(""))] };
           else if (w === "new FormData") stop("What is in a FormData can't be seen from this call.");
           else v = { pieces: [{ name: shellName(w) }] };
-        } else v = { pieces: [{ name: shellName(w) }] };
+        } else v = named(w);
       }
     }
     if (eat(".toString()")) { /* a text already */ }
@@ -59,7 +62,7 @@ function reader(t, start) {
   const plain = (v) => asPieces(v).map((p) => (typeof p === "string" ? p : `\${${p.name}}`)).join("");
   const asPieces = (v) => (v?.pieces ? v.pieces : v && "value" in v ? [String(v.value)] : stop("Here a text was expected."));
   const join = (list) => list.reduce((out, p) => { if (typeof p === "string" && typeof out.at(-1) === "string") out[out.length - 1] += p; else out.push(p); return out; }, []);
-  const json = (v) => join(!v ? ["null"] : "value" in v ? [JSON.stringify(v.value)] : v.none ? ["null"] : v.pieces ? (v.pieces.length === 1 && typeof v.pieces[0] !== "string" ? v.pieces : ['"', ...v.pieces.map((p) => (typeof p === "string" ? JSON.stringify(p).slice(1, -1) : p)), '"']) : v.list ? ["[", ...v.list.flatMap((x, k) => [k ? "," : "", ...json(x)]), "]"] : ["{", ...v.object.filter(([, x]) => !x.none).flatMap(([k, x], n) => [n ? "," : "", `${JSON.stringify(k)}:`, ...json(x)]), "}"]);
+  const json = (v) => join(!v ? ["null"] : "value" in v ? [JSON.stringify(v.value)] : v.none ? ["null"] : v.pieces ? (v.pieces.length === 1 && typeof v.pieces[0] !== "string" ? [{ ...v.pieces[0], bare: true }] : ['"', ...v.pieces.map((p) => (typeof p === "string" ? JSON.stringify(p).slice(1, -1) : p)), '"']) : v.list ? ["[", ...v.list.flatMap((x, k) => [k ? "," : "", ...json(x)]), "]"] : ["{", ...v.object.filter(([, x]) => !x.none).flatMap(([k, x], n) => [n ? "," : "", `${JSON.stringify(k)}:`, ...json(x)]), "}"]);
   const query = (v) => join(!v ? [] : v.pieces ? v.pieces : (v.object ?? v.list?.map((x) => [plain(x.list?.[0]), x.list?.[1]]) ?? []).flatMap(([k, x], n) => [n ? "&" : "", new URLSearchParams([[k, ""]]).toString(), ...asPieces(x).map((p) => (typeof p === "string" ? new URLSearchParams([["", p]]).toString().slice(1) : p))]));
   return { value, eat, need, plain, asPieces, join };
 }

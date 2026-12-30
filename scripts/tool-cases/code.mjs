@@ -728,6 +728,7 @@ export default {
     { in: "const res = await fetch(\"https://api.example.com/v1/orders\", { method: \"POST\", headers: { \"Content-Type\": \"application/json\", Authorization: `Bearer ${token}` }, body: JSON.stringify({ tea: \"Assam\", bags: 2 }), });", want: "curl https://api.example.com/v1/orders \\\n  -L \\\n  -H 'Content-Type: application/json' \\\n  -H \"Authorization: Bearer ${TOKEN}\" \\\n  --data-raw '{\"tea\":\"Assam\",\"bags\":2}'\n" },
     { in: "fetch('https://example.com/a b', { method: 'delete', redirect: 'manual' })", with: { one: true }, want: "curl 'https://example.com/a b' -X DELETE\n" },
     { in: "fetch(\"https://example.com\", { method: \"POST\", body: new URLSearchParams({ q: \"it's 5 & more\" }) })", want: has("--data-raw q=it%27s+5+%26+more", "application/x-www-form-urlencoded") },
+    { in: "const id = 5;\nconst kind = 'green';\nfetch(`https://a.example/${id}/${kind}`, { method: 'POST', body: JSON.stringify({ id, name: userName, note: `for ${who}` }) })", want: (r) => has("curl https://a.example/5/green ", '--data-raw "{\\"id\\":5,\\"name\\":${USER_NAME},\\"note\\":\\"for ${WHO}\\"}"')(r) && /^Set USER_NAME and WHO in .*USER_NAME stands for JSON.*'"Ada"'/.test(r.note) },
     { in: "axios.get('x')", error: /no fetch\( in it/ },
     { in: "fetch(\"https://example.com\", options)", error: /settings.*name/ },
     { in: "fetch(\"https://example.com\", { headers: { \"a\": \"b }", error: /not closed.*line 1/ },
@@ -859,7 +860,7 @@ export default {
   "chmod-calculator": [{ do: async (page, { assert }) => { // all 4,096 modes were compared with stat.filemode of python
     const { readMode, letters, symbolic, umaskFor } = await import("../../src/tools/kits/code/modes.js");
     assert.equal(letters(0o755), "rwxr-xr-x"); assert.equal(letters(0o4750), "rwsr-x---"); assert.equal(letters(0o1777), "rwxrwxrwt"); assert.equal(letters(0o2644), "rw-r-Sr--"); assert.equal(symbolic(0o755), "u=rwx,go=rx");
-    assert.equal(readMode("-rw-r--r--"), 0o644); assert.equal(readMode("u+x,go-r", 0o644), 0o700); assert.equal(readMode("a=r", 0o777), 0o444); assert.equal(umaskFor(0o755, true), "022"); assert.equal(umaskFor(0o755, false), null);
+    assert.equal(readMode("-rw-r--r--"), 0o644); assert.equal(readMode("u+x,go-r", 0o644), 0o700); assert.equal(readMode("a=r", 0o777), 0o444); assert.equal(readMode("+w", 0o444), 0o644); assert.equal(readMode("+x", 0o644), 0o755); assert.equal(readMode("a+w", 0o444), 0o666); // + without a letter keeps to the umask assert.equal(umaskFor(0o755, true), "022"); assert.equal(umaskFor(0o755, false), null);
     await page.getByRole("button", { name: "Everybody else: run", exact: true }).click(); await page.getByText("754", { exact: true }).waitFor(); await page.getByText("chmod 754 file").waitFor();
     const field = page.getByLabel("Type it instead"); await field.fill("o+w"); await page.getByText("Everybody on this machine can change it").waitFor(); await field.fill("789"); await page.getByText("Each digit goes from 0 to 7").waitFor();
   } }],
@@ -891,6 +892,7 @@ export default {
     await code.fill("location = 'data:text/plain,elsewhere'"); await press(page, "Run"); await page.waitForTimeout(2500); assert.ok(await gone.count() || await inside.locator("body").innerText() !== "elsewhere");
     await code.fill("let n = 0;\nwhile (true) { n += 1; }"); await press(page, "Run"); await gone.getByText(/line 2 ran for three seconds/).waitFor({ timeout: 15000 });
     await code.fill("setInterval(() => console.log('tick'), 50)"); assert.equal(await gone.count(), 0); await say.getByText("The script waits for Run.").waitFor(); await press(page, "Run"); await say.getByText("tick").first().waitFor(); await press(page, "Stop"); await gone.getByText("Stopped").waitFor();
+    await code.focus(); await page.keyboard.press("Tab"); assert.match(await code.inputValue(), /  /); await page.keyboard.press("Escape"); await page.keyboard.press("Tab"); assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Run"); // nobody is caught in the field
     // scripts in the HTML wait as well
     await page.getByRole("radio", { name: "HTML" }).click(); await page.getByLabel("HTML", { exact: true }).last().fill("<b>calm</b><script>document.body.append('ran')</script>"); await inside.getByText("calm").waitFor(); assert.equal(await page.locator("iframe.cd-frame").getAttribute("sandbox"), ""); assert.equal(await inside.locator("body").innerText(), "calm");
     await press(page, "Run"); await inside.getByText("ran").waitFor();
@@ -901,7 +903,7 @@ export default {
     const size = () => page.locator(".cd-shot canvas").evaluate((c) => [c.width, c.height]); const [w, h] = await size(); assert.ok(w > 900 && h > 600, `${w} ${h}`);
     await page.getByRole("radio", { name: "1x" }).click(); await page.waitForTimeout(300); const [w1] = await size(); assert.ok(Math.abs(w / 2 - w1) < 2);
     const wait = page.waitForEvent("download"); await press(page, "Download the picture"); assert.equal((await wait).suggestedFilename(), "steep.js.png");
-    await page.getByLabel("Code", { exact: true }).fill(""); await page.getByText("Paste some code on the left").waitFor();
+    await page.getByLabel("Code", { exact: true }).fill(""); await page.getByText("Paste some code and it becomes").waitFor();
   } }],
   // ── Weigh and describe ──
   "css-specificity": [ // Selectors 4, 17: the examples there

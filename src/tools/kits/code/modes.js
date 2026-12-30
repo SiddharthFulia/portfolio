@@ -25,9 +25,9 @@ export function readMode(text, now = 0o644) {
   if (/^[ugoa]*(?:[-+=][rwxXst]*)+(?:,[ugoa]*(?:[-+=][rwxXst]*)+)*$/.test(s)) {
     let n = now;
     for (const part of s.split(",")) for (const [, who, ops] of part.matchAll(/^([ugoa]*)((?:[-+=][rwxXst]*)+)$/g)) for (const [, op, what] of ops.matchAll(/([-+=])([rwxXst]*)/g)) {
-      const on = who === "" || who.includes("a") ? "ugo" : who; let bits = 0, area = 0;
+      const on = who === "" || who.includes("a") ? "ugo" : who; let bits = 0, area = 0; // without a letter in front chmod leaves out what the umask forbids, mostly 022
       WHO.forEach(([w], i) => { if (!on.includes(w)) return; const sh = 6 - 3 * i; area |= (7 << sh) | (i < 2 ? EXTRA[i][0] : 0); for (const [c, , v] of WHAT) if (what.includes(c) || (c === "x" && what.includes("X") && n & 0o111)) bits |= v << sh; if (what.includes("s") && i < 2) bits |= EXTRA[i][0]; });
-      if (on.includes("o") || who.includes("a")) area |= 0o1000; if (what.includes("t") && (who === "" || /[ao]/.test(who))) bits |= 0o1000;
+      if (on.includes("o") || who.includes("a")) area |= 0o1000; if (what.includes("t") && (who === "" || /[ao]/.test(who))) bits |= 0o1000; if (who === "") bits &= ~0o022;
       n = op === "+" ? n | bits : op === "-" ? n & ~bits : (n & ~area) | bits;
     }
     return n;
