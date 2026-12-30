@@ -1,16 +1,17 @@
 // Plays every level of Breakout (src/pages/arcade/breakout) with the rules of
 // the game and an ordinary player: he follows the ball, aims at a block about
-// every second time and is never exact. No browser and no build.
+// every second time and is never exact. The three of human-player.mjs show
+// whether a hall can be won with the lives there are. No browser and no build.
 //
 //   node scripts/test-breakout.mjs           what has to hold, a line each
 //   node scripts/test-breakout.mjs times     seconds per level and difficulty,
 //                                            for `times` in breakout/levels.js
 import { LEVELS, PER_HALL, hitsIn, rowsOf, timeFor } from '../src/pages/arcade/breakout/levels.js'
 import { BALL_R, DIFFICULTIES, LIVES, MOST_LIVES, PADDLE_Y, POWERS, W, newRun, starsNow, step, toLevel, waiting } from '../src/pages/arcade/breakout/rules.js'
+import { dice, fair, human, middle, monkey } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more && ` (${more})`}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const still = { left: false, right: false, to: null, fire: false, go: false }
 
 function play(level, cfg, seed, { dt = 1, tell = () => {} } = {}) {
@@ -30,7 +31,6 @@ function play(level, cfg, seed, { dt = 1, tell = () => {} } = {}) {
   }
   return s
 }
-const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
 const runs = (level, cfg, n, how) => Array.from({ length: n }, (_, i) => play(level, cfg, 11 + i * 977 + level * 31, how))
 
 if (process.argv[2] === 'times') {
@@ -46,6 +46,42 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   ok(`${mode}: every level can be cleared`, all.flat().every((s) => s.cleared))
   ok(`${mode}: the third star is neither a gift nor out of reach`, quick.every((q) => q >= 0.2 && q <= 0.85), quick.map((q) => `${Math.round(q * 100)}`).join(' ') + ' of 100')
 }
+
+/* ── Can it be won? ──────────────────────────────── */
+// Moves the mouse to where the lowest ball is going to come down; from time to
+// time it takes the ball with one end of the paddle. While no ball comes down it
+// catches what falls.
+function person(s, me) {
+  const look = () => ({ balls: s.balls.map((b) => ({ of: b, x: b.x, y: b.y, vx: b.vx, vy: b.vy })), gifts: s.powers.map((q) => ({ of: q, x: q.x, y: q.y })) })
+  const fold = (x) => { const w = W - 2 * BALL_R, m = (((x - BALL_R) % (2 * w)) + 2 * w) % (2 * w); return BALL_R + (m > w ? 2 * w - m : m) } // off the walls
+  let mouse = W / 2, to = W / 2, off = 0, up = true
+  return (i, hands) => {
+    const seen = me.see(look), slow = s.slowT > 0 ? 0.6 : 1
+    hands.go = false
+    if (seen && i % 6 === 0 && !me.slips()) {
+      const lands = (b) => (PADDLE_Y - b.y) / (b.vy * slow), [low] = me.next(seen.balls.filter((b) => b.vy > 0 && b.y < 590), lands)
+      if (waiting(s) || s.paddle.laserT > 0) hands.go = me.tap('go')
+      if (low) {
+        if (up) { up = false; off = me.off(8) + (me.any() < 0.4 ? (me.any() - 0.5) * s.paddle.w * 0.5 : 0) }
+        to = fold(low.x + low.vx * slow * lands(low)) + off
+      } else { up = true; to = me.next(seen.gifts, (q) => -q.y)[0]?.x ?? seen.balls[0]?.x ?? W / 2 }
+    }
+    mouse += Math.max(-24, Math.min(24, to - mouse))
+    hands.to = mouse
+  }
+}
+// A round is a hall: its five walls one after the other, with the same three
+// lives. In the game losing them costs one wall, not the hall.
+fair(ok, DIFFICULTIES, (cfg, seed, who) => {
+  const first = (seed % (LEVELS.length / PER_HALL)) * PER_HALL, s = newRun(first, cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...still }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right', 'go'])
+  let i = 0
+  for (; i < 60 * 3600 && !s.over; i++) {
+    if (who) plays(i, hands); else plays(hands)
+    step(s, 1, hands, () => {})
+    if (s.cleared) { if (s.level + 1 === first + PER_HALL) return { won: true, seconds: i / 60 }; toLevel(s, s.level + 1) }
+  }
+  return { won: false, seconds: i / 60 }
+}, { level: { Medium: [30, 90] } })
 
 /* ── The rules ───────────────────────────────────── */
 const { Medium } = DIFFICULTIES
