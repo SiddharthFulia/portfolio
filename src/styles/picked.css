@@ -1,0 +1,22 @@
+/* What is chosen or switched on where a CategoryRail doesn't fit: rows of a list,
+   tiles, several at once. The same glass as its marker, lit from below.
+     class picked-glass   on a button with aria-pressed or aria-checked; --pick is its colour
+     --picked, --picked-line, --picked-in   the same for a kit's own style sheet
+   A tile that is a picture keeps its ring: the glass would lie behind it. */
+:root, [data-theme="dark"], .picked-glass {
+  --picked: radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--pick, var(--accent)) 40%, transparent), transparent 72%), var(--glass-fill);
+  --picked-line: rgb(var(--ink-1-c) / 0.42);
+  --picked-in: var(--glass-in);
+}
+[data-theme="light"], [data-theme="light"] .picked-glass:not([data-theme="dark"] *) {
+  --picked: radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--pick, var(--accent)) 32%, transparent), transparent 72%), linear-gradient(#fff, #fff);
+  --picked-line: rgb(var(--ink-1-c) / 0.28);
+  --picked-in: inset 0 0 8px 1px rgb(20 18 24 / 0.06);
+}
+.picked-glass.picked-glass:is([aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--picked) !important;
+  box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in) !important;
+}
+@media (forced-colors: active) {
+  .picked-glass:is([aria-pressed="true"], [aria-checked="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
+}
