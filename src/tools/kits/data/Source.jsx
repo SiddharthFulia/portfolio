@@ -5,6 +5,7 @@ import { Button } from "../../../components/ui";
 import { notice } from "../../../lib/notice";
 import DropZone from "../../parts/DropZone";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { TextIn } from "../../parts/TextTool";
 import { textOfFile } from "./jobs.js";
 import "./data.css";
@@ -38,7 +39,7 @@ export default function Source({ tool, work, sample, title, accept, paste: paste
       </div>
       {facts && !bad && <p className="tl-hint">{name ? <b className="text-ink-1">{name}: </b> : input === sample ? "An example: " : ""}{facts}</p>}
       {book?.note && !bad && <Note>{book.note}</Note>}
-      {book?.sheets?.length > 1 && <div className="dt-pick" role="group" aria-label="Sheets of the workbook">{book.sheets.map((s) => <Button variant="bare" key={s} aria-pressed={s === book.sheet} disabled={busy} onClick={() => take(book.file, s)}>{s}</Button>)}</div>}
+      {book?.sheets?.length > 1 && <Pick row className="self-start" label="Sheets of the workbook" options={book.sheets.map((s) => [s, s])} value={book.sheet} onChange={(s) => !busy && take(book.file, s)} />}
       {open && <TextIn input={field} tool={tool} value={input} onChange={(v) => set(v)} />}
       {bad && <Note kind="error">{saying(bad)}</Note>}
       {bad && help}

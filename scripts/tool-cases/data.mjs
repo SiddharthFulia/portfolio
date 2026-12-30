@@ -101,7 +101,7 @@ const CASES = {
     { do: async (page, { assert }) => {
       await drop(page, "year.xlsx", writeXlsx([{ name: "Sales", rows: [["m", "n"], ["Jan", "1"], ["Feb", "2"]] }, { name: "Costs", rows: [["what", "n"], ["Rent", "900"]] }]));
       await page.getByText("year.xlsx, Sales:").waitFor();
-      await page.getByRole("group", { name: "Sheets of the workbook" }).getByRole("button", { name: "Costs" }).click();
+      await page.getByRole("radiogroup", { name: "Sheets of the workbook" }).getByRole("radio", { name: "Costs" }).click();
       await page.getByText("year.xlsx, Costs:").waitFor(); await page.getByRole("cell", { name: "Rent" }).waitFor();
       assert.equal(await page.locator(".dt-grid [role=rowheader]").first().innerText(), "2");
     } },
