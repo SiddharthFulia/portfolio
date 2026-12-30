@@ -280,4 +280,54 @@ export default {
     { with: { from: "1", to: "10", n: "10" }, want: (r) => r.text.split(/\D+/).map(Number).filter(Boolean).sort((a, b) => a - b).join() === "1,2,3,4,5,6,7,8,9,10" },
     { with: { from: "1", to: "3", n: "9" }, error: /.+/ },
   ],
+
+  // ── Dates: python datetime
+  "days-between-dates": [
+    { with: { from: "2024-01-31", to: "2024-03-01" }, want: "30 days" },
+    { with: { from: "2024-02-29", to: "2025-02-28", both: true }, want: "366 days" },
+    { with: { from: "2026-03-10", to: "2026-03-01" }, want: both("9 days", { "Monday to Friday": "7" }) },
+    { with: { from: "1500-01-01", to: "2000-01-01" }, want: "182,621 days" },
+    { with: { from: "2025-02-30", to: "2026-01-01" }, error: /28 days/ },
+    { with: { from: "" }, error: /first date/ },
+  ],
+  "add-days-to-date": [
+    { with: { from: "2026-12-30", n: "90" }, want: "Tuesday, 30 March 2027" },
+    { with: { from: "2026-01-31", n: "1", unit: "m" }, want: "Saturday, 28 February 2026" },
+    { with: { from: "2024-02-29", n: "1", unit: "y" }, want: "Friday, 28 February 2025" },
+    { with: { from: "2026-12-25", n: "5", unit: "b" }, want: "Friday, 1 January 2027" },
+    { with: { from: "2026-12-26", n: "5", unit: "b", way: "back" }, want: "Monday, 21 December 2026" },
+    { with: { n: "1.5" }, error: /whole/ },
+  ],
+  "working-days": [
+    { with: { from: "2026-12-01", to: "2026-12-31", holidays: "25 December 2026\n2026-12-26" }, want: both("22", { "Holidays on working days": "1" }) },
+    { with: { from: "2026-12-01", to: "2026-12-31", off: "fri" }, want: "23" },
+    { with: { holidays: "xmas" }, error: /2026-12-25/ },
+  ],
+  "age-calculator": [
+    { with: { born: "1995-06-15", at: "2026-12-30" }, want: both("31 years, 6 months and 15 days", { "In days": "11,521", "Born on a": "Thursday" }) },
+    { with: { born: "2004-02-29", at: "2025-02-28" }, want: "21 years" },
+    { with: { born: "2000-01-31", at: "2026-03-01" }, want: "26 years, 1 month and 1 day" },
+    { with: { born: "2030-01-01", at: "2026-01-01" }, error: /later/ },
+  ],
+  "birthday-facts": [
+    { want: both("Thursday", { "Star sign": "Gemini", "Chinese year of the": "Pig" }) },
+    { with: { born: "1990-01-20" }, want: rows({ "Chinese year of the": "Snake" }) },  // the year of the horse began on 27 January 1990
+    { with: { born: "" }, error: /birth/ },
+  ],
+  "week-number": [
+    { with: { date: "2027-01-01" }, want: both("Week 53", { "By the American count": "week 1", "Written as": "2026-W53" }) },
+    { with: { date: "2024-12-30" }, want: rows({ "Written as": "2025-W01" }) },
+    { with: { way: "week", week: "1", year: "2026" }, want: "29 Dec 2025 to 4 Jan 2026" },
+    { with: { way: "week", week: "53", year: "2025" }, error: /only 52/ },
+  ],
+  "day-of-the-week": [
+    { want: "Sunday" },                                                   // 20 July 1969, the first people on the moon
+    { with: { date: "2000-02-29" }, want: "Tuesday" },
+    { with: { date: "1900-02-29" }, error: /28 days/ },
+  ],
+  "leap-years": [
+    { with: { year: "1900" }, want: (r) => r.big.value === "No leap year" },
+    { with: { year: "2000", to: "2020" }, want: (r) => r.big.value === "A leap year" && r.text === "2000, 2004, 2008, 2012, 2016, 2020" },
+    { with: { year: "x" }, error: /year/ },
+  ],
 };

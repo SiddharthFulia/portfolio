@@ -52,4 +52,14 @@ export default [
   { slug: "card-draw-odds", name: "Card draw odds", about: "The chance to have the card you need in your hand, for any deck.", kit: "math/chance", words: "probability deck hypergeometric poker hand ace trading cards" },
   { slug: "lottery-odds", name: "Lottery odds", about: "The chance to win any lottery, and how many years that takes.", kit: "math/chance", words: "jackpot probability win 6 of 49 numbers" },
   { slug: "random-number-generator", name: "Random numbers", about: "One or many between two limits, drawn fairly, with or without repeats.", kit: "math/chance", words: "random number generator rng draw raffle pick", star: true },
+
+  // Dates
+  { slug: "days-between-dates", name: "Days between dates", about: "Days, weeks, months and working days between two dates.", kit: "math/dates", words: "date difference how many days duration count", star: true },
+  { slug: "add-days-to-date", name: "Add days to a date", about: "What date is 90 days from now? Also weeks, months, years and working days, and back.", kit: "math/dates", words: "date calculator plus minus days from today deadline after before" },
+  { slug: "working-days", name: "Working days", about: "Count working days between two dates, with your own holidays and weekend taken out.", kit: "math/dates", words: "business days weekdays networkdays holidays office" },
+  { slug: "age-calculator", name: "Age calculator", about: "The exact age in years, months and days, on any day, and a life drawn in weeks.", kit: "math/dates", words: "how old birthday date of birth years months days", star: true },
+  { slug: "birthday-facts", name: "Birthday facts", about: "The weekday you were born on, the moon that night, and round days still to come.", kit: "math/dates", words: "born star sign zodiac billion seconds 10000 days" },
+  { slug: "week-number", name: "Week number", about: "The number of the week for a date, and the days of any week.", kit: "math/dates", words: "calendar week iso kw what week is it" },
+  { slug: "day-of-the-week", name: "Day of the week", about: "Which weekday any date was or will be, with its month.", kit: "math/dates", words: "weekday what day was date monday sunday" },
+  { slug: "leap-years", name: "Leap years", about: "Is it a leap year, why, and which ones come next.", kit: "math/dates", words: "29 february 366 days gregorian" },
 ];

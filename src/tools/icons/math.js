@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, ChartScatter, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Equal, EqualApproximately, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Briefcase, Cake, CalendarDays, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Equal, EqualApproximately, Gift, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -41,4 +41,12 @@ export default {
   "card-draw-odds": Spade,
   "lottery-odds": Ticket,
   "random-number-generator": Dices,
+  "days-between-dates": CalendarRange,
+  "add-days-to-date": CalendarPlus,
+  "working-days": Briefcase,
+  "age-calculator": Cake,
+  "birthday-facts": Gift,
+  "week-number": CalendarDays,
+  "day-of-the-week": CalendarSearch,
+  "leap-years": CalendarSync,
 };
