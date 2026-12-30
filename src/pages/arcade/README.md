@@ -24,11 +24,21 @@ src/pages/arcade/
 
 - The whole game — rules, engine, sprites, UI — lives in one component.
 - Use `<GameShell>` from `src/components/arcade/GameShell.jsx`.
+- Pass `goal`: what to do, in one sentence. It stands in the panel, and on a
+  small phone on the board until the first move.
+- Pass `score` and `numbers={[{ label, value, of, Icon, bar, low }]}`, at most
+  four, only what a player looks at while playing. `Icon: Heart` draws lives.
+  A game with levels adds `heading`, `name` and `way`, and opens `LevelMap`.
 - Pass `rules` (array of `{heading, body}`) so the shell surfaces a `?`
   button that opens the rulebook modal.
 - Pass `difficulty` + `onDifficultyChange` so the shell renders the
-  segmented picker + top-bar pill and persists the choice to
+  segmented picker and persists the choice to
   `codex.<slug>.difficulty`.
+
+- Hits, catches and wins: `makeFeel()` from `feel.js` (sparks, rings, words, a
+  knock; quiet for people who asked for less motion) and `getSfx().play(…)`.
+  Mute is `useSound()`, one switch for all games.
+- Check it with `BASE_URL=… node scripts/smoke-game-frame.mjs <slug>`.
 
 ### Structured (folder)
 
