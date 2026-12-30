@@ -365,7 +365,7 @@ async function captureGame(browser, target) {
   for (const theme of ['dark', 'light']) poster[theme] = `/media/${target.slug}.${theme}.webp`
   const picture = path.join(OUT, `${target.slug}.dark.webp`)
   // A card shows it at half its size or smaller: there the last of these still looks like the first.
-  for (const [quality, sharp] of [[82, 1600], [60, 1600], [45, 1200], [35, 1000]]) {
+  for (const [quality, sharp] of [[82, 1600], [60, 1600], [45, 1200], [35, 1000], [20, 1000]]) {
     ffmpeg(['-i', path.join(dir, 'still.png'), '-vf', `scale=${sharp}:-2:flags=lanczos,scale=1600:1000`, '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', String(quality), picture])
     if (statSync(picture).size <= 36_000) break
   }
