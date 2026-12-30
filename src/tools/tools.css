@@ -72,6 +72,7 @@
 @supports (field-sizing: content) { .tl-answer > :is(.tl-big, figure, div, svg, ul, ol) + .tl-out .tl-out-text { min-height: 3.5rem; max-height: 30rem; field-sizing: content; } }
 .tl-out .tl-actions { margin-top: 0.9rem; }
 .tl-paint { overflow: auto; max-height: 34rem; white-space: pre; tab-size: 4; line-height: 1.6; }
+.tl-paint[data-wrap] { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 639px) { .tl-paint { font-size: 0.875rem; } }
 .tl-p-k { color: color-mix(in srgb, var(--cat-tool) 62%, var(--text-1)); }
 .tl-p-s, .tl-p-d { color: color-mix(in srgb, var(--cat-game) 62%, var(--text-1)); }
