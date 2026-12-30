@@ -119,9 +119,9 @@ const HATS = {
     h.add({ cell: 0.0075, color: TINT, rough: 0.12, shapes: row(n, (i) => ball('head', at(i, 0.036, 0.012), 0.0125, 0.003)) })
   },
   party(h, { tall }) {
-    const lean = 0.16, y = tall - 0.03, n = 14
+    const lean = 0.16, y = tall - 0.03, n = 24
     const spot = (r, up, a) => { const x = sin(a) * r + 0.035, p = up; return h.skullAt(x * cos(lean) + p * sin(lean), y + p * cos(lean) - x * sin(lean), cos(a) * r + 0.0 - p * 0.05) }
-    h.net(n, 28, (u, v) => { const a = u * PI * 2; return [...spot(0.1 * (1 - v) + 0.003, v * 0.255, a), sin(a), 0.35, cos(a)] }, 'head', {
+    h.net(n, 48, (u, v) => { const a = u * PI * 2; return [...spot(0.1 * (1 - v) + 0.003, v * 0.255, a), sin(a), 0.35, cos(a)] }, 'head', {
       rough: 0.5,
       color: (u, v) => { const k = (v * 5 + u) % 1; return k < 0.5 ? rgb(TINT) : k < 0.56 || k > 0.94 ? rgb('#fff3d6') : rgb('#f6b23c') },
     })
@@ -138,11 +138,14 @@ const HATS = {
     const tip = h.string('head', pts.slice(4).map((p) => p.slice(0, 3)), { stiff: 0.09, wind: 0.5, weight: 0.5, thick: 0 })
     h.tube(pts, (r) => (r < 4 ? 'head' : tip[min(tip.length - 1, r - 4)]), { color: night, rough: 0.8, sides: 26 })
     h.add({ cell: 0.011, color: '#ffd76a', rough: 0.4, glow: 0.35, shapes: [ball(tip[tip.length - 1], pts[7].slice(0, 3), 0.021, 0.004)] })
-    // stars that lie on the cloth
-    for (const [a, k, s] of [[PI + 0.35, 1.5, 0.03], [PI - 0.7, 1.1, 0.02], [PI - 0.15, 2.7, 0.02], [0.6, 1.6, 0.03], [-0.9, 1.3, 0.024], [1.9, 1.8, 0.022]]) {
-      const i = Math.floor(k), f = k - i, c = [0, 1, 2, 3].map((j) => pts[i][j] + (pts[i + 1][j] - pts[i][j]) * f), n = [sin(a), 0.42, cos(a)], w = [cos(a), 0, -sin(a)]
-      h.net(1, 10, (u, v, r, q) => { const b = u * PI * 2, R = v * s * (q % 2 ? 0.45 : 1); return [c[0] + n[0] * (c[3] + 0.004) + w[0] * sin(b) * R, c[1] + cos(b) * R, c[2] + n[2] * (c[3] + 0.004) + w[2] * sin(b) * R + 0.0, ...n] }, 'head', { color: '#ffd76a', rough: 0.4, glow: 0.35 })
-    }
+    // stars in the cloth
+    h.add({
+      cell: 0.0085, color: '#ffd76a', rough: 0.4, glow: 0.6,
+      shapes: row(15, (i) => {
+        const a = i * 2.39996, k = 0.5 + (i / 15) * 3.6, j = Math.floor(k), f = k - j, c = [0, 1, 2, 3].map((q) => pts[j][q] + (pts[j + 1][q] - pts[j][q]) * f)
+        return ball('head', [c[0] + sin(a) * c[3] * 0.99, c[1], c[2] + cos(a) * c[3] * 0.99], 0.0085 + 0.004 * (i % 3), 0.002)
+      }),
+    })
   },
   ears(h, { ring: r, tall }) {
     const w = max(0.18, r + 0.004), band = (a) => h.skullAt(sin(a) * w, 0.02 + cos(a) * (tall - 0.012), 0.0)
