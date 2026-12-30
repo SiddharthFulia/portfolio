@@ -8,7 +8,7 @@
 //   scene.begin()   everything is made; the promise ends when the picture runs
 //   scene.here      the chosen runner has a body
 //   scene.stage, scene.dispose()
-import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three'
 import makeCast from '../../../components/arcade/runner/castView'
 import { CALM_CARD, HITS } from '../../../components/arcade/runner/hits'
 import makePickup from '../../../components/arcade/runner/pickups'
@@ -127,7 +127,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     cam.ty = (tall ? 1.0 : 1.25) + high * 0.3
     cam.tz = -7
     cam.fov = (tall ? 60 : 54) + wide
-    const round = down ? fall.look(cam, tall, still) : 0
+    const round = down ? fall.look(cam, tall, still, body()) : 0
     cast.aim(dt, cam)
 
     // ── the way ──
@@ -159,6 +159,14 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     wind.blow(still || !playing ? 0 : clamp((speed - 13) / 9) * 0.1 + boost * 0.5, flow)
   }
 
+  // Between the head and the hips, in the world.
+  const middle = new Vector3(), found = [0, 0, 0]
+  function body() {
+    const { root, spots } = cast.figure, rig = root.children[0]
+    rig.updateWorldMatrix(true, false)
+    return middle.copy(spots.head).lerp(spots.hips, 0.3).applyMatrix4(rig.matrixWorld).toArray(found)
+  }
+
   // The run is over: what was hit, where it stands, and what else stands about.
   function lands(run, speed) {
     const { hit, side, into } = crash, kind = into.type === 'low' ? 0 : 1, where = into.where ?? 0
@@ -174,7 +182,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     const taken = (l) => l < 0 || l > 2 ? 0.55 : run.obstacles.some((o) => o.lane === l && o !== into && Math.abs(o.z - into.z) * M < 2.4) ? 0.1 : 2.1
     wreck.hit({ kind, where, hit, side: fall.side, force: clamp(fall.speed / 11, 0.8, 1.3), dx: clamp(x - lane, -0.45, 0.45), high: fall.high, x: lane, room: { left: taken(into.lane - 1), right: taken(into.lane + 1) } })
     sounds.crash(hit)
-    bits.dust(10, { x, y: 0.4, z: -0.3, speed: 2.4, size: 0.3, life: 0.8 })
+    bits.dust(10, { x, y: fall.high + (kind ? 1.1 : 0.4), z: -0.3, speed: 2.4, size: 0.3, life: 0.8 })
     if (where === 2) bits.bubbles(14, { x, y: fall.high + 1, z: -0.2, wide: 3, tall: 0.5 })
   }
   // The body comes down.

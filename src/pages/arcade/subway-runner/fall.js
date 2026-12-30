@@ -5,7 +5,8 @@
 //   fall.step(dt, still)   → seconds the fall itself moves on
 //   fall.ran               metres they still ran, fall.z where the thing stands
 //   fall.touched, fall.real (seconds since then), fall.age (the same in the time of the fall)
-//   fall.look(cam, tall, still, base)   turns the camera of the run into that of the fall
+//   fall.look(cam, tall, still, body)   turns the camera of the run into that of the fall;
+//                          body: where the head is now, the eye follows it
 import { slowly } from '../../../components/arcade/runner/hits.js'
 
 const { sin, cos, min, max, abs, exp, PI } = Math
@@ -19,12 +20,12 @@ const LANDS = { trip: 0.37, flip: 0.34, plow: 0.12, drop: 0.27, splat: 0.42, sid
 // Where the head and the chest are in the end, seen from the runner's place, and
 // from where one sees the face: degrees round them (0 is from behind), how high, how far.
 const SEEN = {
-  trip: { at: (f) => [0, 0.42, -f.gap - f.size.deep - 1.75], round: 104, up: 1.1, far: 2.5 },
-  flip: { at: () => [0, 0.34, 0.3], round: 64, up: 1.75, far: 2.15 },
+  trip: { at: (f) => [0, 0.42, -f.gap - f.size.deep - 1.75], round: 116, up: 1.1, far: 2.4 },
+  flip: { at: () => [0, 0.34, 0.35], round: 88, up: 1.95, far: 1.85 },
   splat: { at: () => [0, 0.66, 0.2], round: 82, up: 1.15, far: 2.4, turn: 1.05 },
   plow: { at: (f) => [-f.side * 0.3, 0.6, 0.42], round: 20, up: 1.15, far: 2.5 },
-  drop: { at: () => [0, 0.36, 0.5], round: 64, up: 1.75, far: 2.15 },
-  side: { at: (f) => [-f.side * 1.15, 0.4, 0], round: 106, up: 1.35, far: 2.5 },
+  drop: { at: () => [0, 0.36, 0.55], round: 88, up: 1.95, far: 1.85 },
+  side: { at: (f) => [-f.side * 1.15, 0.4, 0], round: 128, up: 1.3, far: 2.4 },
 }
 const WALL = 3.3 // the camera stays between the platforms
 const LOW = 0.85, HIGH = [0.85, 2.85]
@@ -33,7 +34,7 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
   const gap = GAP[hit], front = into.z * M - size.front
   // Beside the thing they come level with it; else they stop in front of it.
   const to = hit === 'side' ? clamp(-into.z * M, -0.3, 0.3) : -(gap + size.front)
-  let since = 0, seen = null
+  let since = 0, seen = null, eye = null, last = 0
   const f = {
     hit, side, into, kind, where, size, gap, x, high, lane, speed,
     ran: 0, z: shown, real: 0, age: 0, touched: false, landed: false,
@@ -44,6 +45,7 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
     facts: () => ({ side: f.side, top: size.top, under: size.under, wall: hit === 'side' ? gap : -gap, deep: size.deep, high: f.high, speed }),
     step(dt, still) {
       since += dt
+      last = dt
       if (!f.touched) {
         const k = wait > 0 ? clamp(since / wait) : 1
         f.ran = min(runs, speed * since)
@@ -62,16 +64,19 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
     },
     /** How far they have turned towards the camera, sitting there. */
     get turned() { return seen ? -seen.s * seen.turn * smooth((f.age - f.lands) / 0.3) : 0 },
-    look(cam, tall, still) {
-      const k = still ? (f.real > 0.12 ? 1 : 0) : smooth((f.real - 0.03) / 0.62), { p, focus, lift } = seen
-      const kick = still ? 0 : exp(-f.real * 13), stuck = hit === 'splat' ? (f.high + 0.4) * (1 - smooth((f.age - 0.12) / 0.3)) : 0
+    look(cam, tall, still, body) {
+      const k = still ? (f.real > 0.12 ? 1 : 0) : smooth((f.real - 0.03) / 0.62), { p, lift } = seen
+      const kick = still ? 0 : exp(-f.real * 13)
+      // the head goes about; the eye takes it easier
+      eye ??= [...body]
+      for (let i = 0; i < 3; i++) eye[i] += (body[i] - eye[i]) * (still ? 1 : 1 - exp(-20 * last))
       cam.x += (p[0] - cam.x) * k + kick * sin(f.real * 70) * 0.07
       cam.y += (p[1] - cam.y) * k + (still ? 0 : lift * sin(k * PI)) - kick * cos(f.real * 60) * 0.13
       cam.z += (p[2] - cam.z) * k - kick * 0.4
       const t = still ? k : smooth(f.real / 0.45)
-      cam.tx += (focus[0] - cam.tx) * t
-      cam.ty += (focus[1] + stuck - (tall ? 0.3 : 0.08) - cam.ty) * t
-      cam.tz += (focus[2] - cam.tz) * t
+      cam.tx += (eye[0] - cam.tx) * t
+      cam.ty += (eye[1] - (tall ? 0.3 : 0.06) - cam.ty) * t
+      cam.tz += (eye[2] - cam.tz) * t
       cam.fov += ((tall ? 56 : 48) - cam.fov) * k
       return k
     },

@@ -15,7 +15,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
-const { sin, cos, exp, PI, min, max, abs } = Math
+const { sin, cos, exp, PI, min, max, abs, sign } = Math
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v))
 const soft = (t) => { t = clamp(t); return t * t * (3 - 2 * t) }
 const bell = (d, wide) => exp(-(d * d) / (wide * wide))
@@ -93,7 +93,7 @@ export default function makeWreck({ things, bits, sounds }) {
   // ── the six things: what happens at which moment, and how it moves ──
   const lamps = (owner, when, fast = 1) => ['lampL', 'lampR'].forEach((name, i) => {
     const o = i ? 1 : -1, off = when[i]
-    if (off !== null) loosen(name, owner, off, [o * (0.7 + 0.3 * w.force) * fast, 2.6 + i * 0.5, 0.5 - i * 0.7], { land: () => sounds.thing('lamp') })
+    if (off !== null) loosen(name, owner, off, [o * (0.7 + 0.3 * w.force) * fast, 2.6 + i * 0.5, w.hit === 'side' ? 1.3 : 0.5 - i * 0.7], { land: () => sounds.thing('lamp') })
     else w.loose[name] = { owner, at: Infinity }
   })
   const lampsMove = (dt) => { flies('lampL', dt); flies('lampR', dt); flickers('lampL', 0.75); flickers('lampR', 1.15) }
@@ -118,8 +118,10 @@ export default function makeWreck({ things, bits, sounds }) {
   const FLAT = 0.3, ROUND = 0.86 // half as thick, and as wide, as the drum is
   const drum = {
     begin({ hit, side, room }) {
-      w.way = hit === 'side' ? side : room.left > room.right ? -1 : 1
-      w.far = min(2, max(0, (w.way < 0 ? room.left : room.right) - 0.1))
+      // away from who looks, if there is room
+      const beside = (way) => (way < 0 ? room.left : room.right)
+      w.way = hit === 'side' ? side : beside(-side) > 1 || beside(-side) >= beside(side) ? -side : side
+      w.far = min(2, max(0, beside(w.way) - 0.1))
       w.up = { trip: 0.42, plow: 0.16, side: 0.03, drop: Infinity }[hit]
       if (w.far < 0.6 || calm.matches) w.up = Infinity
       const off = w.up < 9 ? w.up + 0.06 : null
@@ -141,7 +143,7 @@ export default function makeWreck({ things, bits, sounds }) {
   const pipe = {
     begin({ hit, side }) {
       const off = { trip: 0.3, side: 0.05, plow: 0.05, drop: Infinity }[hit]
-      loosen('wheel', 'pipe', off, [-side * 1.5, 4.6, 1.1], { r: 0.05, flat: true, land: () => sounds.thing('wheel') })
+      loosen('wheel', 'pipe', off, hit === 'side' ? [side * 1.2, 3.8, 1.8] : [-side * 1.5, 4.6, 1.1], { r: 0.05, flat: true, land: () => sounds.thing('wheel') })
       lamps('pipe', [hit === 'trip' ? 0.34 : 0.08, null], 0.8)
       w.jet = off < 9 ? off : 0.1
       w.jetX = off < 9 ? 0 : -side * 0.55
@@ -189,10 +191,11 @@ export default function makeWreck({ things, bits, sounds }) {
       w.hy = hit === 'splat' ? clamp(w.high + 1.15, 1.25, 1.95) : 1.2
       after(0, () => sounds.thing('cloth', w.force))
       ;[0.15, 0.27, 0.4].forEach((at, i) => {
-        const [x, z] = SPOTS[i], [px, , pz] = w.parts[`tin${i}`].turns, takes = 0.6
+        const [x, at0] = SPOTS[i], z = sign(x) === side && at0 > 0 ? -1 : at0, [px, , pz] = w.parts[`tin${i}`].turns, takes = 0.6
         loosen(`tin${i}`, 'frame', at, [(x - px) / takes, 0.4, (z - pz) / takes], { r: 0.11, land: (o) => {
           sounds.thing('tin', 0.8 + i * 0.15)
           w[`spot${i}`] = w.t
+          w[`away${i}`] = z - at0
           w.parts[`spot${i}`].mesh.visible = true
           bits.drops(20, { x: w.x + x, y: 0.15, z: w.z + z, color: TINS[i], size: 0.06, up: 3.4, speed: 2.1, life: 0.75 })
           o.vx *= 0.7; o.vz += 0.5
@@ -216,7 +219,7 @@ export default function makeWreck({ things, bits, sounds }) {
       for (let i = 0; i < 3; i++) {
         flies(`tin${i}`, dt)
         const since = w[`spot${i}`]
-        if (since !== undefined) put(`spot${i}`, { s: 0.25 + 0.75 * (1 - exp(-(t - since) * 7)) })
+        if (since !== undefined) put(`spot${i}`, { z: w[`away${i}`], s: 0.25 + 0.75 * (1 - exp(-(t - since) * 7)) })
       }
     },
   }
