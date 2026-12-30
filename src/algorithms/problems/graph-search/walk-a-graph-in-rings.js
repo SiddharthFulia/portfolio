@@ -104,22 +104,22 @@ export default {
       *steps({ near, start }) {
         const nodes = nodesOf(near), edges = pairsOf(near), day = near.map(() => -1), days = [[start]]
         day[start] = 0
-        const draw = (at, say, fresh = [], before = []) => ({
-          at, say, vars: { day: days.length - 1 },
+        const draw = (at, say, vars, fresh = [], before = []) => ({
+          at, say, vars,
           graph: { nodes, edges, tone: { good: nodes.filter((i) => day[i] >= 0), pair: before, now: fresh }, paths: { now: edges.filter(([a, b]) => (fresh.includes(a) && before.includes(b)) || (fresh.includes(b) && before.includes(a))) }, notes: Object.fromEntries(nodes.filter((i) => day[i] >= 0).map((i) => [i, day[i]])) },
           days: { pairs: table(days), tone: { good: days.map((_, d) => d), now: fresh.length ? [days.length - 1] : [] } },
         })
-        yield draw('begin', `Day 0: you are at hut ${start}. For the other huts no day is known.`, [start])
+        yield draw('begin', `Day 0: you are at hut ${start}. For the other huts no day is known.`, {}, [start])
         for (;;) {
           const d = days.length, before = days[d - 1], fresh = nodes.filter((hut) => day[hut] < 0 && near[hut].some((other) => day[other] === d - 1))
           if (!fresh.length) {
             const left = nodes.filter((i) => day[i] < 0)
-            yield { ...draw('end', left.length ? `Day ${d}: look through all huts. ${list(left)} ${left.length === 1 ? 'has' : 'have'} no neighbour from day ${d - 1}, so nothing new comes, also not later.` : `Day ${d}: every hut has its day already. That was all.`, [], before) }
+            yield draw('end', left.length ? `Day ${d}: look through all huts. ${list(left)} ${left.length === 1 ? 'has' : 'have'} no neighbour from day ${d - 1}, so nothing new comes, also not later.` : `Day ${d}: every hut has its day already. That was all.`, { today: d }, [], before)
             return days
           }
           for (const hut of fresh) day[hut] = d
           days.push(fresh)
-          yield draw('look', `Day ${d}: look through all huts without a day. ${list(fresh)} ${fresh.length === 1 ? 'has' : 'have'} a neighbour from day ${d - 1}.`, fresh, before)
+          yield draw('look', `Day ${d}: look through all huts without a day. ${list(fresh)} ${fresh.length === 1 ? 'has' : 'have'} a neighbour from day ${d - 1}.`, { today: d }, fresh, before)
         }
       },
       code: {
@@ -241,15 +241,15 @@ vector<vector<int>> hutsByDay(const vector<vector<int>>& near, int start) {
         let today = [start], tomorrow = []
         found[start] = true
         const draw = (at, say, tone = {}, paths = {}) => ({
-          at, say, vars: { today: days.length - 1 },
+          at, say, vars: { today },
           graph: { nodes, edges, tone: { good: days.flat(), pair: tomorrow, ...tone }, paths },
           days: { pairs: table(days), tone: { good: days.map((_, d) => d) } }, tomorrow: { cells: tomorrow, tone: { pair: tomorrow } },
         })
-        yield { ...draw('begin', `The list of day 0 holds only ${start}. Mark it as found.`, { now: [start] }), vars: { today: 0 } }
+        yield draw('begin', `The list of day 0 holds only ${start}. Mark it as found.`, { now: [start] })
         while (today.length) {
           days.push(today)
           tomorrow = []
-          yield draw('day', `Write down day ${days.length - 1}: ${list(today)}. Now ask ${today.length === 1 ? 'this hut' : 'these huts one by one'} for new neighbours.`)
+          yield draw('day', `Write down day ${days.length - 1}: ${list(today)}. Now ask ${today.length === 1 ? 'this hut' : 'these huts one by one'} for new neighbours.`, { now: today })
           for (const hut of today) {
             const fresh = near[hut].filter((x) => !found[x])
             for (const other of fresh) { found[other] = true; tomorrow.push(other) }
