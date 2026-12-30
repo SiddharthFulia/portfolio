@@ -19,7 +19,7 @@
 //   7. Kills the preview, exits 0 when every page passed, 1 when one failed
 //      or was not tested
 //
-//   BASE=http://localhost:3000 node scripts/...    a server that already runs
+//   BASE=http://localhost:3190 node scripts/...    a server that already runs
 //   ONLY=qr,ai/chat node scripts/...               only these pages
 //
 // A page where no click landed is NOT TESTED, never a pass. A page that hit
