@@ -25,12 +25,12 @@ const m = new Matrix4(), v = new Vector3()
 
 export default function makeContact({ geometry, tips, bind, bones, spots, solve, rig }) {
   const P = geometry.attributes.position.array, I = geometry.attributes.skinIndex.array, W = geometry.attributes.skinWeight.array
-  const picked = tips.map((i) => {
+  const FACE = /^(eye|lid|low|brow|lip|pinch|grit|howl)/, picked = tips.map((i) => {
     let k = 0
     for (let j = 1; j < 4; j++) if (W[i * 4 + j] > W[i * 4 + k]) k = j
     const bone = I[i * 4 + k]
     return { bone, group: group(bone), x: P[i * 3], y: P[i * 3 + 1], z: P[i * 3 + 2], i: [0, 1, 2, 3].map((j) => I[i * 4 + j]), w: [0, 1, 2, 3].map((j) => W[i * 4 + j]) }
-  })
+  }).filter((p) => !FACE.test(BONES[p.bone])) // small, and never the first to touch
   const body = picked.filter((p) => p.group < OTHER), others = new Map()
   for (const p of picked) if (p.bone >= BONES.length) { if (!others.has(p.bone)) others.set(p.bone, []); others.get(p.bone).push(p) }
   const back = bind.map((b) => b.clone().invert()), now = bind.map(() => new Float32Array(16))
