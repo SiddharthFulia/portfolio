@@ -56,7 +56,7 @@ export default {
     { name: 'The right numbers in the wrong order', in: { numbers: [8, 6, 4, 2], step: 2 } },
     { name: 'The same number twice in between', in: { numbers: [1, 2, 2, 3, 3, 4], step: 1 } },
     { name: 'A second start further back', in: { numbers: [2, 3, 1, 2, 3, 4], step: 1 } },
-    { name: 'Below zero is nobody', in: { numbers: [0, 3, 1, 6], step: 4 } },
+    { name: 'The first number comes last', in: { numbers: [5, 0, 3, 1], step: 4 } },
     { name: 'Down to zero', in: { numbers: [1000, 40, 0, 20], step: -1000 } },
     { name: 'A step of a thousand', in: { numbers: [500, 1500, 700, 2500], step: 1000 } },
     { name: 'All equal and step 0', in: { numbers: [6, 6, 6, 6], step: 0 } },
