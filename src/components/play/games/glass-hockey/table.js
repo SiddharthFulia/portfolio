@@ -118,7 +118,7 @@ void main() {
   col += na * (a.g * 0.9 + a.r * (0.16 + uScore.x * 0.5)) + nb * (b.g * 0.9 + b.r * (0.16 + uScore.y * 0.5));
 
   float f = mirror(V.y);
-  col = col * (1.0 - f) + room(reflect(-V, vec3(0.0, 1.0, 0.0))) * f;
+  col = col * (1.0 - f) + room(reflect(-V, vec3(0.0, 1.0, 0.0)), 1.0) * f;
   col *= smoothstep(0.004, -0.010, inside) * 0.55 + 0.45;
   gl_FragColor = vec4(col, 1.0 - smoothstep(-soft, soft, shape));
   ${OUT}
@@ -146,7 +146,7 @@ void main() {
   run *= exp(-t * 0.35);
   float lines = exp(-pow((abs(vWay.y) - 0.80) / 0.13, 2.0));
   vec2 d = vP - uPuck.xy; float near = uPuck.z * exp(-dot(d, d) * 130.0), hit = hits(vP, 160.0);
-  vec3 col = tint * (0.05 + 0.62 * lines) + room(reflect(-V, N)) * f * 1.5;
+  vec3 col = tint * (0.05 + 0.62 * lines) + room(reflect(-V, N), 0.0) * f * 1.5;
   col += tint * 0.12 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.0);
   col += uPuckTint * (near * (0.35 + 1.5 * lines) + hit * (0.5 + 2.2 * lines));
   col += goalTint() * run * (0.9 + 3.6 * lines) + vec3(1.0) * pow(run, 3.0) * lines * 1.4;
@@ -214,7 +214,7 @@ void main() {
   vec3 upper = vec3(0.005, 0.0065, 0.010) + tint * 0.10 * exp(d * 34.0) + lit * edge * (0.85 + 1.6 * run);
   float low = clamp(-vHeight / ${THICK.toFixed(3)}, 0.0, 1.0);
   vec3 side = tint * (0.10 + 0.55 * exp(-low * 7.0) + 0.42 * exp(-pow((low - 0.93) / 0.05, 2.0))) * (1.0 + run);
-  vec3 col = mix(side, upper, top) + room(reflect(-V, N)) * f * mix(0.9, 0.8, top);
+  vec3 col = mix(side, upper, top) + room(reflect(-V, N), top) * f * mix(0.9, 0.8, top);
   gl_FragColor = vec4(col, 1.0);
   ${OUT}
 }`
@@ -238,7 +238,8 @@ export default function makeTable(light, look, goal) {
 
   const shape = new Shape(), steps = 0.006
   const a = x - steps, b = y - steps, q = r - steps
-  shape.moveTo(-a + q, -b); shape.lineTo(a - q, -b); shape.absarc(a - q, -b + q, q, -Math.PI / 2, 0)
+  // Begun on a straight side: in a corner the seam would show.
+  shape.moveTo(0, -b); shape.lineTo(a - q, -b); shape.absarc(a - q, -b + q, q, -Math.PI / 2, 0)
   shape.lineTo(a, b - q); shape.absarc(a - q, b - q, q, 0, Math.PI / 2)
   shape.lineTo(-a + q, b); shape.absarc(-a + q, b - q, q, Math.PI / 2, Math.PI)
   shape.lineTo(-a, -b + q); shape.absarc(-a + q, -b + q, q, Math.PI, Math.PI * 1.5)

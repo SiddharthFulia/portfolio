@@ -34,13 +34,14 @@ float lamp(vec2 c, vec2 at, vec2 b, float turn) {
   float s = sin(turn), k = cos(turn); c -= at; c = vec2(k * c.x - s * c.y, s * c.x + k * c.y);
   return smoothstep(0.09, -0.05, roundBox(c, b, 0.05));
 }
-// What a ray that leaves the glass in this direction sees of the room.
-vec3 room(vec3 d) {
+// What a ray that leaves the glass in this direction sees of the room. In a large flat
+// piece the lamps are thin and faint, else they would lie over half the table.
+vec3 room(vec3 d, float flat_) {
   vec2 c = d.xz / max(d.y, 0.05);
   float up = smoothstep(0.0, 0.25, d.y);
   vec3 col = mix(vec3(0.010, 0.012, 0.020), vec3(0.030, 0.036, 0.055), up);
-  col += vec3(1.0, 0.93, 0.82) * 5.0 * up * lamp(c, vec2(-0.72, -0.42), vec2(0.10, 0.85), 0.5);
-  col += vec3(0.72, 0.86, 1.0) * 2.2 * up * lamp(c, vec2(0.95, -0.75), vec2(0.05, 0.6), -0.35);
+  col += vec3(1.0, 0.93, 0.82) * mix(5.0, 1.0, flat_) * up * lamp(c, vec2(-0.72, -0.42), vec2(mix(0.10, 0.004, flat_), 0.85), 0.5);
+  col += vec3(0.72, 0.86, 1.0) * mix(2.2, 0.8, flat_) * up * lamp(c, vec2(0.95, -0.75), vec2(mix(0.05, 0.004, flat_), 0.6), -0.35);
   col += vec3(0.5, 0.55, 0.7) * 0.5 * exp(-pow((d.y - 0.12) * 9.0, 2.0));
   return col;
 }

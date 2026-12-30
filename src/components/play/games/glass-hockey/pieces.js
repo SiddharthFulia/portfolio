@@ -24,7 +24,7 @@ void main() {
   vec2 to = uPuck.xy - uAt.xy; float d = length(to);
   float faces = clamp(dot(normalize(vP + 1e-5), to / max(d, 1e-4)), 0.0, 1.0);
   col += uPuckTint * uPuck.z * faces * faces * exp(-max(0.0, d - 0.117) * 16.0) * (0.14 + 0.5 * step(0.06, r)) * (1.0 - top);
-  col += room(reflect(-V, N)) * f * 1.35 + uTint * uStruck * 0.10;
+  col += room(reflect(-V, N), 0.0) * f * 1.35 + uTint * uStruck * 0.10;
   gl_FragColor = vec4(col, 1.0);
   ${OUT}
 }`
@@ -54,7 +54,7 @@ void main() {
   float ring = exp(-pow((r - 0.0375) / 0.0024, 2.0)) * step(0.012, h), side = smoothstep(0.0425, 0.0448, r);
   vec3 hot = mix(uPuckTint, vec3(1.0), 0.55);
   vec3 col = uPuckTint * (0.05 + 0.30 * pow(1.0 - up, 2.0)) + hot * uLit * (ring * 2.6 + side * 0.85 + arms * 0.62);
-  col += room(reflect(-V, N)) * f * 1.2;
+  col += room(reflect(-V, N), 0.0) * f * 1.2;
   gl_FragColor = vec4(col, 1.0);
   ${OUT}
 }`
