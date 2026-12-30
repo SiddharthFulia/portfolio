@@ -1,5 +1,5 @@
 // Between two dates, on from one, and what is special about a day.
-import { circle, line, path, picture, rect, text } from "./draw.js";
+import { circle, h as el, line, path, picture, rect, text } from "./draw.js";
 import { MONTHS, WEEK, addMonths, between, day, dayNumber, fromNumber, iso, isLeap, isoWeek, isoWeeks, monthDays, say, short, today, weekday } from "./days.js";
 import { steps } from "./fractions.js";
 import { moonAt, phaseName } from "./moon.js";
@@ -55,17 +55,19 @@ export const daysBetweenDates = {
 const WEEKENDS = { sat: [6, 0], fri: [5, 6], sun: [0], none: [] }, WEEKEND = { id: "off", label: "Weekend", type: "choice", options: [["sat", "Sat, Sun"], ["fri", "Fri, Sat"], ["sun", "Sunday"], ["none", "None"]], wide: true };
 function readDates(t) {
   return new Set(String(t).split(/[\n;,]+/).map((s) => s.trim()).filter(Boolean).map((s) => {
-    const a = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), b = s.match(/^(\d{1,2})[. ]+(?:(\d{1,2})[. ]+|([a-z]+)\.?\s+)(\d{4})$/i), m = b?.[3] ? MONTHS.findIndex((x) => x.toLowerCase().startsWith(b[3].toLowerCase().slice(0, 3))) + 1 : b?.[2];
+    const a = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), b = s.match(/^(\d{1,2})[./ -]+(?:(\d{1,2})[./ -]+|([a-z]+)[.,]?[\s-]+)(\d{4})$/i), m = b?.[3] ? MONTHS.findIndex((x) => x.toLowerCase().startsWith(b[3].toLowerCase().slice(0, 3))) + 1 : b?.[2];
     const p = a ? a.slice(1).map(Number) : b && m ? [Number(b[4]), Number(m), Number(b[1])] : null;
     if (!p) problem(`Write holidays like 2026-12-25 or 25 December 2026. “${s.slice(0, 30)}” is something else.`);
+    if (p[1] > 12) problem(`Write the day first, then the month: “${s.slice(0, 30)}” has no month ${p[1]}.`);
     return day(`${String(p[0]).padStart(4, "0")}-${String(p[1]).padStart(2, "0")}-${String(p[2]).padStart(2, "0")}`);
   }));
 }
+const months = (n) => { const { y, m } = fromNumber(n); return y * 12 + m; };
 export const workingDays = {
   kind: "form",
   fields: [
     { id: "from", label: "First day", type: "date", default: now }, { id: "to", label: "Last day", type: "date", default: iso(addMonths(today(), 1)) }, WEEKEND,
-    { id: "holidays", label: "Holidays, one in each line", type: "area", rows: 3, default: "", placeholder: "2027-01-01", hint: "They differ from place to place, so only the ones you write are taken out." },
+    { id: "holidays", label: "Holidays, one in each line", type: "area", rows: 3, default: "", placeholder: "2027-01-01", hint: "Such as 2027-01-26, 26/01/2027 or 26 January 2027, the day first. Only the ones you write are taken out." },
     { id: "hours", label: "Hours in a day", type: "number", default: "8" },
   ],
   compute({ from, to, off, holidays, hours }) {
@@ -73,10 +75,10 @@ export const workingDays = {
     if (b - a > 400_000) problem("Up to a thousand years at once, please.");
     const free = WEEKENDS[off], days = readDates(holidays), h = need(hours, "Write the hours of a working day, for example 8.", { min: 0, max: 24 });
     let work = 0, rest = 0, feast = 0; const marks = {};
-    for (let n = a; n <= b; n++) { if (free.includes(weekday(n))) rest++; else if (days.has(n)) feast++; else { work++; if (n - a < 40) marks[n] = "fill"; continue; } if (n - a < 40) marks[n] = "tint"; }
+    for (let n = a; n <= b; n++) { if (free.includes(weekday(n))) rest++; else if (days.has(n)) feast++; else { work++; if (n - a < 99) marks[n] = "fill"; continue; } if (n - a < 99) marks[n] = "tint"; }
     return {
       big: { label: "Working days, first and last included", value: fmt(work), note: `${fmt(work * h)} hours` },
-      picture: monthPicture(a, marks, { title: `Working days in the month of ${say(a)}` }),
+      picture: el("div", { className: "ma-months" }, Array.from({ length: Math.min(3, months(b) - months(a) + 1) }, (_, i) => el("div", { key: i }, monthPicture(addMonths(a - fromNumber(a).d + 1, i), marks)))),
       rows: [["Days altogether", fmt(b - a + 1)], ["Free by the week", fmt(rest)], ["Holidays on working days", fmt(feast)], ["From", say(a)], ["To", say(b)]],
     };
   },

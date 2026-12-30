@@ -40,3 +40,31 @@
 .ma-frac > :last-child { padding-inline: 0.25em; }
 .ma-matrices { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 0.9rem; font-size: 1.125rem; }
 .ma-matrix { display: inline-grid; gap: 0.35rem 1.1rem; padding: 0.55rem 0.9rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; border: solid var(--accent); border-width: 0 2.5px; border-radius: 12px; background: rgb(var(--accent-c) / 0.07); overflow-x: auto; max-width: 100%; }
+
+/* ── All units on one page ── */
+.ma-units { align-items: start; }
+.ma-kinds { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ma-kinds button { min-height: 44px; padding: 0 0.95rem; border-radius: 999px; border: 1px solid var(--line); background: rgb(var(--ink-1-c) / 0.04); color: var(--text-2); font-size: 0.9375rem; font-weight: 600; transition: background 0.18s, color 0.18s; }
+.ma-kinds button:hover { color: var(--text-1); }
+.ma-kinds button[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+.ma-unit { display: grid; gap: 0.5rem; }
+.ma-unit > input { font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ma-unit > input[data-got] { color: var(--accent); }
+.ma-swap { margin: 1rem 0; min-height: 44px; }
+.ma-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.4rem; margin-top: 1rem; }
+.ma-all button { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.9rem; border-radius: 12px; border: 1px solid var(--line); text-align: left; font-size: 0.9375rem; color: var(--text-2); }
+.ma-all button:hover:not(:disabled) { border-color: var(--accent); }
+.ma-all button[aria-pressed="true"] { border-color: var(--accent); background: rgb(var(--accent-c) / 0.1); }
+.ma-all button:disabled { opacity: 0.55; cursor: default; }
+.ma-all b { color: var(--text-1); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+
+/* ── Months side by side ── */
+.ma-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem 1.5rem; }
+
+/* ── The moon ── */
+.ma-night { fill: #23212c; stroke: rgb(255 255 255 / 0.14); stroke-width: 1; }
+.ma-moon { fill: #f3ead3; }
+.ma-glow { fill: #f3d9a0; filter: blur(14px); }
+.ma-crater { fill: #000; opacity: 0.07; }
+[data-theme="light"] .ma-night { fill: #3b3948; }
+.ma-gap { fill: var(--surface-1); opacity: 0.8; }

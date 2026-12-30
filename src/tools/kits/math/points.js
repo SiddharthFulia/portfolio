@@ -1,5 +1,5 @@
 // Two points, and vectors.
-import { circle, graph, line, path, picture, poly, text } from "./draw.js";
+import { circle, fitted, graph, line, path, picture, poly, text } from "./draw.js";
 import { parseQ, toNumber } from "./rational.js";
 import { fixed, need, problem, show } from "./say.js";
 

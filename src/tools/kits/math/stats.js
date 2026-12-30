@@ -32,7 +32,7 @@ function dots(d, marks, band) {
       many ? heap.map((k, i) => rect(X(d.low + ((d.high - d.low) * i) / bins) + 1, base - (k / tops) * 104, ((d.high - d.low) / span) * ((w - 48) / bins) - 2, (k / tops) * 104, "fill", { rx: 3, style: { opacity: 0.75 } }))
         : d.a.map((x) => { const at = Math.round(X(x) / (r * 1.7)), k = used.get(at) ?? 0; used.set(at, k + 1); return circle(X(x), base - r - 2 - k * r * 2.05, r, "fill", { style: { opacity: 0.8 } }); }),
       text(X(d.low), 178, show(d.low, 6), { cls: "t2" }), d.high > d.low && text(X(d.high), 178, show(d.high, 6), { cls: "t2" }),
-      marks.map(([name, x, hue], i) => { const px = X(x), end = px > w - 90, start = px < 90; return [line(px, 24 + i * 19, px, base, "ink", { style: { stroke: hue } }), text(end ? px - 6 : start ? px + 6 : px + 6, 15 + i * 19, `${name} ${show(x, 6)}`, { anchor: end ? "end" : "start" })]; }),
+      marks.map(([name, x, hue], i) => { const px = X(x), end = px > 90 && (px > w - 90 || marks.some((m) => m[1] > x && X(m[1]) - px < 110)), start = !end; return [line(px, 24 + i * 19, px, base, "ink", { style: { stroke: hue } }), text(end ? px - 6 : start ? px + 6 : px + 6, 15 + i * 19, `${name} ${show(x, 6)}`, { anchor: end ? "end" : "start" })]; }),
     ];
   });
 }
