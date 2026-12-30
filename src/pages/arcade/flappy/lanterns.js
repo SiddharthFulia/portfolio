@@ -28,7 +28,7 @@ const MOTIFS = [
 function paintBox(g, n, kind, lit) {
   const { paper, wood } = HOURS[n], w = GATE_W, h = BOX
   g.fillStyle = wood
-  g.fillRect(0, 0, w, h + 0.6)
+  g.fillRect(0, 0, w, h)
   const c = lit ? g.createRadialGradient(w / 2, h * 0.56, 2, w / 2, h / 2, w * 0.56) : g.createLinearGradient(0, 0, w, 0)
   if (lit) { c.addColorStop(0, '#fff4c8'); c.addColorStop(0.4, '#ffc766'); c.addColorStop(1, '#ec7429') } else { c.addColorStop(0, paper[1]); c.addColorStop(0.62, paper[0]); c.addColorStop(1, paper[1]) }
   g.fillStyle = c
@@ -113,6 +113,9 @@ export function drawGate(ctx, view, stamp, g, x, now) {
     if (t > 0) { const was = ctx.globalAlpha; ctx.globalAlpha = was * t; stamp(ctx, `lit${n}-${k}`, x, y, w, BOX, (c) => paintBox(c, n, k, true)); ctx.globalAlpha = was }
   }
   const bright = glowAt(1)
+  // Every piece covers one canvas pixel of the next. Side by side they would leave a hairline of the
+  // lake wherever rounding, a canvas on half a pixel or the swing opens the joint.
+  const k = ctx.canvas.width / view.w, whole = (v) => Math.round(v * k) / k, one = 1 / k, step = whole(BOX) - one
 
   // Hung from above, and it swings a little when the bird has gone by.
   ctx.save()
@@ -120,13 +123,13 @@ export function drawGate(ctx, view, stamp, g, x, now) {
     const a = 0.021 * Math.exp(-since / 60) * Math.sin(since / 11)
     ctx.translate(x + w / 2, -260); ctx.rotate(a); ctx.translate(-x - w / 2, 260)
   }
-  for (let y = g.top - ROOF - BOX, i = 0; y > view.top - BOX; y -= BOX, i++) box(i, y)
+  for (let y = whole(g.top - ROOF) - step, i = 0; y > view.top - BOX; y -= step, i++) box(i, y)
   stamp(ctx, 'roof-down', x - 4, g.top - ROOF, w + 8, ROOF, (c) => paintRoof(c, n, true))
   ctx.restore()
 
   // Standing in the water.
-  const all = Math.floor((WATER - 6 - g.low - ROOF) / BOX), foot = g.low + ROOF + all * BOX
-  for (let i = 0; i < all; i++) box(i, g.low + ROOF + i * BOX)
+  const all = Math.floor((WATER - 6 - g.low - ROOF) / BOX), from = whole(g.low) + whole(ROOF) - one, foot = from + all * step
+  for (let i = 0; i < all; i++) box(i, from + i * step)
   const high = Math.round(FRONT + 4 - foot)
   stamp(ctx, `stone${high}`, x, foot, w, high, (c) => paintStone(c, high))
   stamp(ctx, 'roof', x - 4, g.low, w + 8, ROOF, (c) => paintRoof(c, n, false))
