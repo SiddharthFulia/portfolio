@@ -17,7 +17,7 @@ export default {
   ],
   call: {
     name: 'isRepeated',
-    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 100000, most: 12 } },
+    takes: { text: { type: 'string', label: 'Text', least: 1, upTo: 100000, most: 10 } },
     gives: 'bool',
   },
   examples: [
@@ -36,11 +36,11 @@ export default {
   asks: {
     views: { text: { type: 'row', label: 'text' } },
     *steps({ text }) {
-      const draw = (say, tone = {}, span = {}) => ({ say, text: { cells: text, tone, span } })
+      const draw = (say, tone = {}) => ({ say, text: { cells: text, tone } })
       yield draw('You get a text. Is it one shorter piece, laid down several times?')
       yield draw('“co” is no such piece. After it comes “us”, not another “co”.', { pair: [0, 1], bad: [2, 3] })
-      yield draw('“cou” cannot be it either. Two copies have 6 letters, three have 9, and the text has 8.', { bad: [6, 7] }, { one: [0, 2], two: [3, 5] })
-      yield draw('“cous” fits: after the first copy comes a second one, and nothing is left over.', { good: range(0, 8) }, { one: [0, 3], two: [4, 7] })
+      yield draw('“cou” cannot be it either. Two copies have 6 letters, three have 9, and the text has 8.', { pair: [0, 1, 2], now: [3, 4, 5], bad: [6, 7] })
+      yield draw('“cous” fits: after the first copy comes a second one, and nothing is left over.', { pair: range(0, 4), good: range(4, 8) })
       yield draw('Asked for is only yes or no. Here it is true. The whole text as a single copy would not count.', { good: range(0, 8) })
     },
   },
@@ -54,10 +54,10 @@ export default {
     { name: 'Even counts, but cut off', in: { text: 'aabbaabbaa' } },
     { name: 'A piece with a repeat inside', in: { text: 'aabaabaab' } },
     { name: 'The third copy is cut off', in: { text: 'abcabcab' } },
-    { name: 'Capital letters', in: { text: 'Bobo' } },
+    { name: 'Capital letters', in: { text: 'AaaA' } },
   ],
   large: [1000, 100000],
-  random(r, n = r.int(1, 12)) {
+  random(r, n = r.int(1, 10)) {
     if (r.chance(0.2)) return { text: r.word(n, 'ab') }
     const sizes = range(1, (n >> 1) + 1).filter((d) => n % d === 0 && (n < 20 || d > 5)), size = sizes.length ? r.pick(sizes) : n
     const text = [...r.word(size, r.pick(['aab', 'abc'])).repeat(n / size)]
@@ -91,7 +91,7 @@ export default {
           let i = length
           while (i < n && text[i] === text[i - length]) i++
           const all = i === n
-          yield { at: all ? ['length', 'same', 'yes'] : ['length', 'same'], say: all ? `Pieces of ${letters(length)}: every letter is equal to the one ${length} before it. The text is “${text.slice(0, length)}” ${n / length} times, so the answer is true.` : `Pieces of ${letters(length)}: ${text[i]} at place ${i} should be ${text[i - length]}, like the letter ${length === 1 ? 'right' : `${length} places`} before it. So “${text.slice(0, length)}” is not the piece.`, vars: { length, i: all ? '-' : i }, text: { cells: text, at: all ? {} : { i }, tone: all ? { good: range(0, n) } : { pair: range(length, i), bad: [i] } }, moved: { cells: text.slice(0, n - length), shift: length, tone: all ? { good: range(0, n - length) } : { pair: range(0, i - length), bad: [i - length] } } }
+          yield { at: all ? ['length', 'same', 'yes'] : ['length', 'same'], say: all ? `Pieces of ${letters(length)}: every letter is equal to the one ${length} before it. The text is “${text.slice(0, length)}” ${n / length} times, so the answer is true.` : `Pieces of ${letters(length)}: ${text[i]} at place ${i} should be ${text[i - length]}, like the letter ${length === 1 ? 'right' : `${length} places`} before it. So “${text.slice(0, length)}” is not the piece.`, vars: all ? { length } : { length, i }, text: { cells: text, at: all ? {} : { i }, tone: all ? { good: range(0, n) } : { pair: range(length, i), bad: [i] } }, moved: { cells: text.slice(0, n - length), shift: length, tone: all ? { good: range(0, n - length) } : { pair: range(0, i - length), bad: [i - length] } } }
           if (all) return true
         }
         yield { at: 'no', say: n === 1 ? 'A text of one letter has no shorter piece. The answer is false.' : `A longer piece would not fit in twice. No length worked, so the answer is false.`, text: { cells: text, at: {}, tone: {} }, moved: { cells: '', shift: 0, tone: {} } }

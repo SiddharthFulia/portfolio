@@ -174,15 +174,15 @@ string commonBeginning(const vector<string>& words) {
         function* shared(low, high) {
           if (low === high) return words[low].length
           const mid = (low + high) >> 1
-          const part = (a, b) => (a === b ? `word ${a}` : `words ${a} to ${b}`)
-          yield { at: 'split', say: high - low === 1 ? `Only two words are left here, “${words[low]}” and “${words[high]}”. Each one alone is its own answer.` : `Split into ${part(low, mid)} and ${part(mid + 1, high)}. Each part gets its own answer first.`, vars: { low, mid, high }, words: { ...shape(words), tone: { now: range(low, mid + 1).flatMap((row) => range(0, words[row].length).map((k) => [row, k])), pair: range(mid + 1, high + 1).flatMap((row) => range(0, words[row].length).map((k) => [row, k])) } }, found: { pairs: [...found], tone: {} } }
+          const part = (a, b) => (a === b ? `word ${a}` : `words ${a} ${b - a === 1 ? 'and' : 'to'} ${b}`)
+          yield { at: 'split', say: high - low === 1 ? `Only two words are left here, “${words[low]}” and “${words[high]}”. Each one alone is its own answer.` : `Split the list: on one side ${part(low, mid)}, on the other ${part(mid + 1, high)}. Each part gets its own answer first.`, vars: { low, mid, high }, words: { ...shape(words), tone: { now: range(low, mid + 1).flatMap((row) => range(0, words[row].length).map((k) => [row, k])), pair: range(mid + 1, high + 1).flatMap((row) => range(0, words[row].length).map((k) => [row, k])) } }, found: { pairs: [...found], tone: {} } }
           const left = yield* shared(low, mid), right = yield* shared(mid + 1, high)
           const a = words[low].slice(0, left), b = words[mid + 1].slice(0, right), most = Math.min(left, right)
           let k = 0
           while (k < most && a[k] === b[k]) k++
           const key = name(low, high)
           found.set(key, a.slice(0, k) || '(empty)')
-          yield { at: high - low === 1 ? ['single', 'join'] : 'join', say: `Join ${quoted(a)} and ${quoted(b)}. ${k < most ? (k ? `After “${a.slice(0, k)}” they differ, ${a[k]} against ${b[k]}` : `${a[0]} and ${b[0]} differ at once, so nothing is shared`) : a === b ? 'They are the same' : most ? `The shorter one ends after ${letters(most)}` : 'Nothing can be shared with it'}. Words ${low} to ${high} share ${quoted(a.slice(0, k))}.`, vars: { low, mid, high, k }, words: { ...shape(words), tone: { good: cells(low, high, k), bad: k < most ? [[low, k], [mid + 1, k]] : [] } }, found: { pairs: [...found], tone: { now: [key] } } }
+          yield { at: high - low === 1 ? ['single', 'join'] : 'join', say: `Join ${quoted(a)} and ${quoted(b)}. ${k < most ? (k ? `After “${a.slice(0, k)}” they differ, ${a[k]} against ${b[k]}` : `${a[0]} and ${b[0]} differ at once, so nothing is shared`) : a === b ? 'They are the same' : most ? `The shorter one ends after ${letters(most)}` : 'Nothing can be shared with it'}. Words ${low} ${high - low === 1 ? 'and' : 'to'} ${high} share ${quoted(a.slice(0, k))}.`, vars: { low, mid, high, k }, words: { ...shape(words), tone: { good: cells(low, high, k), bad: k < most ? [[low, k], [mid + 1, k]] : [] } }, found: { pairs: [...found], tone: { now: [key] } } }
           return k
         }
         const n = words.length, k = yield* shared(0, n - 1)

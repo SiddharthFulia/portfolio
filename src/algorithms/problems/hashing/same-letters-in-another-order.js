@@ -45,7 +45,7 @@ export default {
       yield { say: 'You get two words. Think of the letters as tiles.', a: { cells: a }, b: { cells: b } }
       yield { say: 'Can the second word be laid with the tiles of the first? The tiles may be moved around freely.', a: { cells: a }, b: { cells: b } }
       yield { say: 'The first word has two e, so the second must have two as well. One e would not do.', a: { cells: a, tone: { pair: [2, 3] } }, b: { cells: b, tone: { pair: [2, 3] } } }
-      yield { say: 'At place 1 there is a t above and an l below. That is no harm, places do not count.', a: { cells: a, tone: { bad: [1] } }, b: { cells: b, tone: { bad: [1] } } }
+      yield { say: 'At place 1 there is a t above and an l below. That is no harm, places do not count.', a: { cells: a, tone: { now: [1] } }, b: { cells: b, tone: { now: [1] } } }
       yield { say: 'Every tile finds its use: s, t, l and twice e. The answer is true.', a: { cells: a, tone: { good: range(0, 5) } }, b: { cells: b, tone: { good: range(0, 5) } } }
     },
   },

@@ -17,7 +17,7 @@ export default {
   ],
   call: {
     name: 'longestBorders',
-    takes: { word: { type: 'string', label: 'Word', least: 1, upTo: 20000, most: 12 } },
+    takes: { word: { type: 'string', label: 'Word', least: 1, upTo: 20000, most: 10 } },
     gives: 'int[]',
   },
   examples: [
@@ -59,7 +59,7 @@ export default {
     { name: 'Capital letters', in: { word: 'AnanAn' } },
   ],
   large: [1000, 20000],
-  random(r, n = r.int(1, 12)) {
+  random(r, n = r.int(1, 10)) {
     if (n < 5 || r.chance(0.4)) return { word: r.word(n, r.pick(['ab', 'aab', 'aaabc'])) }
     // one piece again and again, with a few letters changed
     const piece = r.word(r.int(1, n > 20 ? 40 : 4), 'aab'), word = [...piece.repeat(Math.ceil(n / piece.length)).slice(0, n)]
@@ -83,7 +83,7 @@ export default {
       views: { word: { type: 'row', label: 'word' }, front: { type: 'row', label: 'its first letters, laid under the end', index: false }, border: { type: 'row', label: 'border of each beginning', index: false } },
       *steps({ word }) {
         const n = word.length, border = [0]
-        const draw = (i, size, tone, low, now) => ({ word: { cells: word, tone: { ...tone, gone: range(i + 1, n) } }, front: { cells: word.slice(0, size), shift: i + 1 - size, tone: low }, border: { cells: [...border], tone: now ? { [now]: [border.length - 1] } : {} } })
+        const draw = (i, size, tone, low, now) => ({ vars: { i, length: size }, word: { cells: word, tone: { ...tone, gone: range(i + 1, n) } }, front: { cells: word.slice(0, size), shift: i + 1 - size, tone: low }, border: { cells: [...border], tone: now ? { [now]: [border.length - 1] } : {} } })
         yield { at: 'start', say: `“${word[0]}” has only one letter, so there is nothing shorter to be its start and its end. Write 0.`, ...draw(0, 0, { now: [0] }, {}, 'now') }
         for (let i = 1; i < n; i++) {
           const all = word.slice(0, i + 1)

@@ -27,7 +27,7 @@ export default {
   call: {
     name: 'findWord',
     takes: {
-      text: { type: 'string', label: 'Text', least: 1, upTo: 100000, most: 12 },
+      text: { type: 'string', label: 'Text', least: 1, upTo: 100000, most: 10 },
       word: { type: 'string', label: 'Word', least: 1, upTo: 50000, most: 8 },
     },
     gives: 'int',
@@ -70,7 +70,7 @@ export default {
     { name: 'Capital letters', in: { text: 'an An', word: 'An' } },
   ],
   large: [1000, 100000],
-  random(r, n = r.int(1, 12)) {
+  random(r, n = r.int(1, 10)) {
     const text = r.word(n, r.pick(n > 20 ? ['aaab', 'abcd'] : ['ab', 'aab', 'aaabc'])), long = n > 20 ? n >> 4 : r.int(1, Math.min(n, 5))
     const from = r.int(n > 20 ? n >> 1 : 0, n - long)
     return { text, word: r.chance(n > 20 ? 0.7 : 0.4) ? text.slice(from, from + long) : r.word(n > 20 ? long : r.int(1, 5), 'aab') }
