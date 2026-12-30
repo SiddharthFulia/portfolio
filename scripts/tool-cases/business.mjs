@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+
+const day = (d) => new Date(d).toISOString().slice(0, 10);
+const stat = (r, name) => r.stats.find(([k]) => k === name)?.[1];
+/** Presses PDF and reads the pages back. */
+const pdfWords = async (page, { save, words }) => { const f = await save(page.getByRole("button", { name: "PDF", exact: true })); assert.match(f.name, /\.pdf$/); return { name: f.name, pages: await words(f.bytes), bytes: f.bytes }; };
+const fill = async (page, values) => { for (const [label, v] of Object.entries(values)) await page.getByLabel(label, { exact: true }).fill(v); };
+/** Spaces are left out: the reader puts one wherever the font changes. */
+const says = (text, ...parts) => { const flat = text.replace(/\s+/g, ""); for (const p of parts) assert.ok(flat.includes(p.replace(/\s+/g, "")), `the PDF does not say "${p}": ${flat.slice(0, 700)}`); };
+const has = (r, name, value) => { assert.equal(stat(r, name), value, `${name}: ${stat(r, name)}`); return true; };
+
+export default {
+  "make-invoice": [
+    // 3 x 33.335 = 100.005 becomes 100.01; 10% off is shared out over both rates; by hand: 90.01 x 19% = 17.10, 44.98 x 7% = 3.15
+    { do: async (page, help) => {
+      await page.getByRole("button", { name: "Empty page" }).click();
+      await fill(page, { From: "Müller & Søn\nWeg 1", Customer: "Ann\nRoad 2", "Description, line 1": "First", "Quantity, line 1": "3", "Price, line 1": "33.335", "VAT %, line 1": "19" });
+      await page.getByRole("button", { name: "Add a line" }).click();
+      await fill(page, { "Description, line 2": "Second", "Quantity, line 2": "2", "Price, line 2": "24,99", "VAT %, line 2": "7", "Discount on everything": "10" });
+      const { pages, name } = await pdfWords(page, help);
+      assert.equal(name, "Invoice INV-0001.pdf"); assert.equal(pages.length, 1);
+      says(pages[0], "Müller & Søn", "33.335", "100.01", "49.98", "149.99", "-15.00", "VAT 19% on 90.01", "17.10", "VAT 7% on 44.98", "3.15", "155.24");
+    } },
+    // other alphabets and a sign that PDF fonts don't have are real text too; CGST and SGST are rounded one by one
+    { do: async (page, help) => {
+      await page.getByRole("button", { name: "Empty page" }).click();
+      await fill(page, { From: "हिन्दी प्रकाशन\n東京", "Price, line 1": "123410.10", "VAT %, line 1": "5" });
+      await page.getByLabel("Currency", { exact: true }).selectOption("INR"); await page.getByLabel("Numbers", { exact: true }).selectOption("in");
+      await page.getByText("Show it as two halves").click(); await page.getByText("Write the total in words").click();
+      const { pages } = await pdfWords(page, help);
+      says(pages[0], "हिन्दी", "東京", "₹1,23,410.10", "CGST 2.5% on 1,23,410.10", "₹3,085.25", "₹1,29,580.60", "One lakh twenty-nine thousand five hundred eighty rupees and sixty paise");
+    } },
+    { do: async (page, help) => { // long lists go on to a second page, and the design changes
+      for (let i = 0; i < 24; i++) await page.getByRole("button", { name: "Add a line" }).click();
+      for (let i = 4; i <= 27; i++) await page.getByLabel(`Description, line ${i}`, { exact: true }).fill(`Row ${i}`);
+      await page.getByRole("radio", { name: "Side" }).click();
+      const { pages } = await pdfWords(page, help); assert.equal(pages.length, 2); says(pages[1], "Page 2 of 2", "2,688.00");
+    } },
+    { do: async (page) => { await page.getByRole("button", { name: "Empty page" }).click(); await page.getByRole("button", { name: "PDF", exact: true }).click(); await page.getByText("The page is still empty").waitFor(); } },
+    { do: async (page) => { await fill(page, { Number: "A-099" }); await page.getByRole("button", { name: "Next one" }).click(); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((i) => i.value === "A-100")); assert.equal(await page.getByLabel("Customer", { exact: true }).inputValue(), ""); } },
+  ],
+  "make-receipt": [
+    { do: async (page, help) => { const { pages, bytes } = await pdfWords(page, help); says(pages[0], "Corner Coffee", "2 x 18.90", "37.80", "42.05", "Forty-two and 05/100"); assert.ok(Math.abs((await help.pdf(bytes)).getPage(0).getWidth() - 226.77) < 0.1, "80 mm wide"); } },
+    { do: async (page, help) => { await page.getByRole("radio", { name: "Band" }).click(); await page.getByRole("radio", { name: "In the prices" }).click(); await page.getByLabel("Rate for every line", { exact: true }).fill("20"); const { pages } = await pdfWords(page, help); says(pages[0], "Received", "42.05", "including VAT 20%", "7.01"); } },
+  ],
+  "make-quote": [
+    { do: async (page, help) => {
+      says((await pdfWords(page, help)).pages[0], "Quote", "Q-0018", "Valid until", "2,078.40", "Signature, date"); // (960 + 540 + 232) x 1.2
+      await page.getByRole("button", { name: "Invoice", exact: true }).click(); await page.waitForURL(/make-invoice/); await page.getByLabel("Description, line 2", { exact: true }).waitFor();
+      says((await pdfWords(page, help)).pages[0], "Invoice", "Oak worktop, 3.2 m", "2,078.40", "Q-0018");
+    } },
+  ],
+  "purchase-order": [{ do: async (page, help) => says((await pdfWords(page, help)).pages[0], "Purchase order", "Supplier", "Deliver to", "0.42", "105.00", "51.60", "156.60") }],
+  "delivery-note": [{ do: async (page, help) => { const { pages } = await pdfWords(page, help); says(pages[0], "Delivery note", "Ordered", "Delivered", "24", "18", "Received in good order"); } }],
+  "credit-note": [{ do: async (page, help) => says((await pdfWords(page, help)).pages[0], "Credit note", "INV-0042", "49.00", "9.80", "Total credit", "58.80") }],
+  "pay-statement": [{ do: async (page, help) => { await page.getByLabel("Amount, line 4", { exact: true }).fill("142.55"); says((await pdfWords(page, help)).pages[0], "Pay statement", "2,998.50", "-554.85", "Net pay", "2,443.65"); } }],
+  "business-card": [
+    { do: async (page, help) => { const { pages } = await pdfWords(page, help); assert.equal(pages[0].split("Furniture maker").length - 1, 10); } },
+    { with: { print: "shop", design: "dark" }, do: async (page, help) => { const { bytes } = await pdfWords(page, help), p = (await help.pdf(bytes)).getPage(0); assert.ok(Math.abs(p.getWidth() - (91 * 72) / 25.4) < 0.01 && Math.abs(p.getHeight() - (61 * 72) / 25.4) < 0.01, "85 x 55 mm and 3 mm around"); } },
+    { with: { name: "", company: "" }, do: async (page) => { await page.getByText("Write a name or a company").waitFor(); } },
+  ],
+  "write-letter": [{ do: async (page, help) => { await page.getByLabel("Letter", { exact: true }).fill("A sentence that goes on.\n".repeat(90)); const { pages } = await pdfWords(page, help); assert.ok(pages.length >= 2); says(pages[0], "Shelves for your new shop", "Harbour Books Ltd"); says(pages.at(-1), "Kind regards", "Robin Example"); } }],
+  "make-certificate": [
+    { with: { names: "Ada\nGrace\nŁukasz Żółć" }, do: async (page, help) => { const { pages } = await pdfWords(page, help); assert.equal(pages.length, 3); says(pages[2], "Łukasz Żółć", "Certificate of completion"); } },
+    { with: { names: " " }, do: async (page) => { await page.getByText("Write the name of the person").waitFor(); } },
+  ],
+  "name-badges": [{ with: { people: "Ada Example, Speaker\nBob" }, do: async (page, help) => says((await pdfWords(page, help)).pages[0], "Ada", "Example", "Speaker", "Bob") }],
+  "label-sheet": [{ with: { sheet: "21", skip: 20, copies: 1 }, do: async (page, help) => { const { pages } = await pdfWords(page, help); assert.equal(pages.length, 2); says(pages[0], "Harbour Books Ltd"); says(pages[1], "Ada Example", "Grace Sample"); } }],
+  "price-tags": [{ with: { list: "Mug ; £12.75 ; £15.00 ; Blue" }, do: async (page, help) => says((await pdfWords(page, help)).pages[0], "Mug", "£12", "75", "£15.00", "Blue") }],
+  "door-sign": [{ do: async (page, help) => says((await pdfWords(page, help)).pages[0], "We are", "open", "10 to 16", "closed") }],
+  "barcode-generator": [
+    // read back from the picture: bars and gaps of an EAN-13 whose modules are printed in the standard's own example
+    { with: { kind: "ean13", text: "590123412345" }, do: async (page, { save, image }) => {
+      const f = await save(page.getByRole("button", { name: "Picture" })), p = await image(f.bytes), y = Math.round(p.height * 0.4), row = Array.from({ length: p.width }, (_, x) => p.at(x, y)[0] < 128);
+      const from = row.indexOf(true), to = row.lastIndexOf(true) + 1, k = (to - from) / 95;
+      assert.equal(Array.from({ length: 95 }, (_, i) => (row[Math.floor(from + (i + 0.5) * k)] ? 1 : 0)).join(""), "10100010110100111011001100100110111101001110101010110011011011001000010101110010011101000100101");
+    } },
+    { with: { kind: "ean13", text: "5901234123450" }, do: async (page) => { await page.getByText("should be 7").waitFor(); } },
+    { with: { kind: "code39", text: "naïve" }, do: async (page) => { await page.getByText("Use Code 128 for anything else").waitFor(); } },
+  ],
+  "email-signature": [{ with: { name: "Ann <b>X</b>", contact: "ann@site.example\n+44 20 0000\nsite.example\njavascript:alert(1)" }, do: async (page) => {
+    const html = await page.locator("iframe").getAttribute("srcdoc"); assert.match(html, /mailto:ann@site\.example/); assert.match(html, /tel:\+44200000/); assert.match(html, /https:&#47;|https:\/\/site\.example/); assert.ok(!/href="javascript/i.test(html) && !html.includes("<b>X</b>"));
+    await page.getByRole("button", { name: "Copy the signature" }).click(); await page.getByRole("button", { name: "Copied" }).waitFor();
+    assert.match(await page.evaluate(async () => (await (await navigator.clipboard.read())[0].getType("text/html")).text()), /ann@site/);
+  } }],
+  "simple-agreement": [{ with: { kind: "secret", a: "Firm A, Road 1", b: "Firm B, Road 2" }, do: async (page, help) => { const { pages } = await pdfWords(page, help); says(pages[0], "Agreement on confidentiality", "Firm A, Road 1", "Firm A and Firm B want to talk"); } }],
+  "margin-and-markup": [
+    { with: { know: "price", cost: "80", price: "100" }, want: (r) => has(r, "Margin", "20%") && has(r, "Markup", "25%") && r.big.value === "20%" },
+    { with: { know: "margin", cost: "60", margin: "40" }, want: "100.00" }, // 60 / 0.6
+    { with: { know: "markup", cost: "60", markup: "50" }, want: "90.00" },
+    { with: { know: "cost", price: "50", margin: "30" }, want: "35.00" },
+    { with: { know: "price", cost: "10", price: "8" }, want: (r) => r.big.value === "-25%" && /loses/.test(r.note) },
+    { with: { know: "margin", margin: "100" }, error: /less than 100/ },
+  ],
+  "discounts-in-a-row": [
+    { with: { price: "100", list: "20, 10" }, want: (r) => r.big.value === "72.00" && /28%/.test(r.big.note) },
+    { with: { price: "100", list: "12,5 10" }, want: "78.75" }, // 12.5% written with a comma, then 10%
+    { with: { price: "250", list: "20 10 5", tax: "20" }, want: "205.20" }, // 250 x 0.8 x 0.9 x 0.95 x 1.2
+    { with: { list: "ten" }, error: /can't read/ },
+  ],
+  "commission-calculator": [
+    { with: { sales: "30000", steps: "0: 5%\n10000: 7%\n25000: 10%" }, want: "2,050.00" }, // 500 + 1050 + 500
+    { with: { sales: "30000", steps: "0: 5%\n10000: 7%\n25000: 10%", how: "all" }, want: "3,000.00" },
+    { with: { sales: "500", steps: "1000: 5" }, want: "0.00" },
+    { with: { steps: "from ten" }, error: /can't read/ },
+  ],
+  "quantity-prices": [
+    { with: { qty: "95" }, want: (r) => r.big.value === "855.00" && /Ordering 100 instead costs 800\.00/.test(r.note) },
+    { with: { qty: "95", how: "part" }, want: "904.00" }, // 49 at 10 and 46 at 9
+    { with: { qty: "120", how: "part" }, want: "1,108.00" }, // 49 x 10 + 50 x 9 + 21 x 8
+    { with: { qty: "0.5" }, error: /smallest step/ },
+  ],
+  "freelance-rate": [
+    { with: { net: "30000", tax: "25", costs: "6000", off: 7, days: 5, hours: 5 }, want: "40.89" }, // (40000 + 6000) / (45 x 25)
+    { with: { tax: "100" }, error: /less than 100/ },
+  ],
+  "project-price": [
+    { with: { tasks: "Design: 10-20\nBuild 30", rate: "50", extra: "100", spare: 20, off: "" }, want: "2,800.00" }, // 45 h x 1.2 x 50 + 100
+    { with: { tasks: "Design: 10", rate: "50", extra: "", spare: 0, off: "10" }, want: "450.00" },
+    { with: { tasks: "Design" }, error: /hours in "Design"/ },
+  ],
+  "break-even": [
+    { with: { fixed: "10000", price: "50", each: "30", plan: "600" }, want: (r) => r.big.value === "500 pieces" && has(r, "Result with 600", "2,000.00") },
+    { with: { fixed: "100", price: "3", each: "0" }, want: "34 pieces" },
+    { with: { price: "5", each: "6" }, error: /never cover/ },
+  ],
+  "runway-calculator": [
+    { with: { cash: "100000", out: "10000", in: "", growth: "", more: "" }, want: "10 months" },
+    { with: { cash: "25", out: "10", in: "0", growth: "0", more: "0" }, want: "2.5 months" },
+    { with: { cash: "100", out: "10", in: "10", growth: "0", more: "0" }, want: "Over 10 years" },
+    { with: { cash: "a lot" }, error: /how much money/ },
+  ],
+  "growth-rate": [
+    { with: { from: "100", to: "200", time: "5" }, want: (r) => r.big.value === "14.87%" && has(r, "Doubles in", "5 years") },
+    { with: { from: "100", to: "50", time: "1" }, want: "-50%" },
+    { with: { how: "row", row: "100 110 121", unit: "month" }, want: (r) => r.big.value === "10%" && has(r, "In a year at this pace", "213.8%") }, // 1.1^12 = 3.138
+    { with: { from: "0" }, error: /above zero/ },
+  ],
+  "customer-value": [
+    { with: { pays: "50", margin: "80", churn: "5", spent: "2000", won: "10" }, want: (r) => r.big.value === "800.00" && has(r, "Value to cost", "4.0 : 1") && has(r, "Paid back after", "5 months") },
+    { with: { churn: "0" }, error: /more than 0/ },
+  ],
+  "mrr-forecast": [
+    { with: { now: "1000", fresh: "0", grow: "0", churn: "10", up: "0", months: 3 }, want: "729.00" },
+    { with: { now: "1000", fresh: "100", grow: "10", churn: "5", up: "2", months: 3 }, want: "1,234.46" }, // worked out in python
+    { with: { churn: "120" }, error: /0 to 100/ },
+  ],
+  "ab-test": [ // the values are from math.erfc in python
+    { with: { na: "1000", ca: "100", nb: "1000", cb: "130" }, want: (r) => r.big.value === "p = 0.0355" && r.big.label === "B is better" && has(r, "z", "2.103") },
+    { with: { na: "1000", ca: "100", nb: "1000", cb: "130", sure: "99" }, want: (r) => r.big.label === "Not decided yet" },
+    { with: { na: "200", ca: "20", nb: "200", cb: "30" }, want: "p = 0.1306" },
+    { with: { na: "1000", ca: "100", nb: "1000", cb: "100" }, want: "p = 1.0000" },
+    { with: { na: "10", ca: "20" }, error: /More people/ },
+  ],
+  "return-on-investment": [
+    { with: { cost: "1000", flows: "500\n400\n300\n100", rate: "10" }, want: (r) => r.big.value === "30%" && has(r, "Worth today (NPV)", "78.82") && has(r, "A year (IRR)", "14.49%") && has(r, "Money back after", "2.4 years") },
+    { with: { cost: "100", flows: "110", rate: "" }, want: (r) => has(r, "A year (IRR)", "10%") },
+    { with: { flows: "" }, error: /at least one year/ },
+  ],
+  "reorder-point": [
+    { with: { use: "20", lead: "7", most: "30", late: "10", order: "50", hold: "2", now: "500" }, want: (r) => r.big.value === "300 are left" && /160/.test(r.big.note) && has(r, "Order each time", "604") && has(r, "Next order", "in 10 days") }, // sqrt(2 x 7300 x 50 / 2) = 604.15
+    { with: { most: "1" }, error: /busiest/ },
+  ],
+  "depreciation-calculator": [
+    { with: { cost: "10000", rest: "1000", years: 5 }, want: "1,800.00" },
+    { with: { cost: "10000", rest: "1000", years: 5, how: "double" }, want: (r) => { assert.deepEqual(r.table.rows.map((x) => x[1]), ["4,000.00", "2,400.00", "1,440.00", "864.00", "296.00"]); return true; } },
+    { with: { cost: "10000", rest: "1000", years: 5, how: "digits" }, want: (r) => { assert.deepEqual(r.table.rows.map((x) => x[1]), ["3,000.00", "2,400.00", "1,800.00", "1,200.00", "600.00"]); return true; } },
+    { with: { cost: "100", rest: "200" }, error: /less than it cost/ },
+  ],
+  "employee-cost": [
+    { with: { pay: "40000", tax: "20", extra: "1000", desk: "100", once: "", hours: 40, off: 30 }, want: (r) => r.big.value === "50,200.00" && has(r, "For each hour of work", "27.28") }, // 50200 / 1840
+    { with: { pay: "" }, error: /gross pay/ },
+  ],
+  "payment-terms": [
+    { with: { date: "2026-01-31", days: 30, off: "2", early: 10 }, want: (r) => r.big.copy === "2026-03-02" && has(r, "Not using it costs", "37.2% a year") && /44\.6%/.test(r.note) },
+    { with: { date: "2028-01-10", terms: "month", days: 29 }, want: (r) => r.big.copy === "2028-02-29" },
+    { with: { date: "2026-01-10", terms: "fixed", on: 31 }, want: (r) => r.big.copy === "2026-02-28" },
+    { with: { date: "2026-01-10", terms: "fixed", on: 31, move: true }, want: (r) => r.big.copy === "2026-03-02" }, // the 28th is a Saturday
+    { with: { date: "" }, error: /Choose the date/ },
+  ],
+  "late-payment-interest": [
+    { with: { amount: "1000", due: "2026-03-01", paid: "2026-03-31", rate: "8" }, want: (r) => r.big.value === "6.58" && has(r, "To pay altogether", "1,006.58") },
+    { with: { amount: "1000", due: "2026-03-01", paid: "2026-03-31", rate: "9", basis: "360", fee: "40" }, want: (r) => r.big.value === "7.50" && has(r, "To pay altogether", "1,047.50") },
+    { with: { due: day("2026-03-10"), paid: day("2026-03-01") }, want: (r) => r.big.label === "Not late" },
+    { with: { amount: "" }, error: /Write the amount/ },
+  ],
+};
