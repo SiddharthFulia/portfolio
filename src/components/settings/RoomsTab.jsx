@@ -103,6 +103,7 @@ export default function RoomsTab() {
           <p className="mt-1 text-sm text-ink-2">
             {!now ? 'Asking the server.' : now.on === false ? 'The rooms are switched off.' : `${count(now.connections ?? 0, 'browser', 'browsers')} connected, ${count(now.rooms.length, 'room', 'rooms')} open.${now.tick?.late99 != null ? ` 99 of 100 steps are less than ${now.tick.late99.toFixed(1)} ms late.` : ''}`}
           </p>
+          {now?.addresses === false && <p className="mt-1 text-sm text-ink-2">Addresses unknown: nginx sends no X-Real-IP for /ws/, so the limits for one address are off.</p>}
         </div>
         <Button className="!min-h-[44px]" icon={<ReloadOutlined aria-hidden />} onClick={() => { loadNow(); setTurn((n) => n + 1) }}>Refresh</Button>
       </div>
