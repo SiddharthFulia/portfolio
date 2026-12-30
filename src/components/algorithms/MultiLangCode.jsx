@@ -33,16 +33,12 @@ import { Result } from '../redesign/motion'
 // bundle. Only algorithms-page visitors download this chunk.
 const MonacoEditorPanel = lazy(() => import('./MonacoEditorPanel'))
 
-// Analyze tab (step-through debugger) — Pyodide + js-interpreter are
-// both CDN-loaded on first Trace click, so this chunk stays tiny and
-// out of the main graph.
+// Analyze tab (step-through debugger) — Pyodide is fetched on the first
+// Trace click, so this chunk stays tiny and out of the main graph.
 const Analyze = lazy(() => import('./Analyze'))
 
-// Languages the Analyze tab supports in-browser today. Python via
-// Pyodide, JavaScript via NeilFraser/JS-Interpreter (ES5). C / C++ /
-// Java / Rust would need a GDB backend — the tab still opens on those,
-// but shows a "coming soon" panel.
-const ANALYZE_SUPPORTED = new Set(['python', 'js', 'javascript'])
+// Languages the Analyze tab can step through, in the browser.
+const ANALYZE_SUPPORTED = new Set(['python'])
 
 const TABS = [
   { key: 'pseudo', label: 'Pseudocode', name: 'pseudocode', monacoLang: 'plaintext', ext: 'txt' },
@@ -119,7 +115,9 @@ function readSavedCode(slot, lang) {
   try { return window.localStorage?.getItem(codeKey(slot, lang)) ?? null }
   catch { return null }
 }
+const MOST_SAVED = 100_000 // a huge paste must not fill the room that everything saved here shares
 function writeSavedCode(slot, lang, value) {
+  if (value.length > MOST_SAVED) return clearSavedCode(slot, lang)
   try { window.localStorage?.setItem(codeKey(slot, lang), value) }
   catch { /* private mode or quota */ }
 }
@@ -444,7 +442,7 @@ export default function MultiLangCode({
     setSource(canonical)
   }, [slot, lang, canonical])
 
-  // The debugger knows Python and JavaScript. From any other language it opens
+  // The debugger knows Python. From any other language it opens
   // with the Python version of the same code.
   const canTrace = ANALYZE_SUPPORTED.has(lang) || available.some(t => t.key === 'python')
   const toggleTrace = () => {
@@ -478,14 +476,13 @@ export default function MultiLangCode({
     }
     if (runTab === 'info') {
       const lines = [infoLine(runResult)]
-      if (runResult.limits) {
-        lines.push(
-          `Runtime cap: ${(runResult.limits.run_timeout_ms || 0) / 1000}s`,
-          `Compile cap: ${(runResult.limits.compile_timeout_ms || 0) / 1000}s`,
-          `Memory cap: ${Math.round((runResult.limits.memory_bytes || 0) / 1024 / 1024)} MB`,
-          `Source cap: ${Math.round((runResult.limits.source_bytes || 0) / 1024)} KB`,
-        )
-      }
+      const { run_timeout_ms: run, compile_timeout_ms: compile, memory_bytes: memory, source_bytes: size } = runResult.limits || {}
+      lines.push(
+        run && `Runtime cap: ${run / 1000}s`,
+        compile && `Compile cap: ${compile / 1000}s`,
+        memory && `Memory cap: ${Math.round(memory / 1024 / 1024)} MB`,
+        size && `Source cap: ${Math.round(size / 1024)} KB`,
+      )
       return lines.filter(Boolean).join('\n')
     }
     return ''
@@ -602,8 +599,9 @@ export default function MultiLangCode({
 
             <p className="text-sm text-ink-2" role="status">
               {lang === 'pseudo' ? 'Pseudocode is for reading. Pick a language to run it.'
+                : source.length > MOST_SAVED ? 'This is too long to run or to be saved.'
                 : isDirty ? 'Your edits stay in this browser.'
-                : 'Runs in a sandbox: 5 seconds, 256 MB, ten runs a minute.'}
+                : 'Runs in a sandbox: about 3 seconds, ten runs a minute.'}
             </p>
           </div>
         )}

@@ -91,13 +91,13 @@ export async function post(endpoint, body = {}, options = {}) {
 
   if (!res.ok) {
     let msg = `Request failed: ${res.status}`;
-    let data = null;
+    let data = null, code, retryAfterMs;
     try {
       const b = await res.json();
       if (b?.message) msg = unparsed(b.message);
-      data = b?.data;
+      ({ data, code, retryAfterMs } = b ?? {});
     } catch {}
-    const err = new Error(msg);
+    const err = Object.assign(new Error(msg), { code, retryAfterMs });
     err.status = res.status;
     err.data = data; // e.g. { kind: 'busy' } from the picture tools
     throw err;
