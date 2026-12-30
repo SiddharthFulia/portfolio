@@ -52,7 +52,7 @@ function Page({ work }) {
         {!own && <p className="tl-hint">An example. It goes away with your first post.</p>}
       </div>
       <div className="tl-panel">
-        <div className="tl-panel-head"><h2>{day ? dayName(day) : monthName(ym)}</h2><div className="tl-tools"><Button variant="primary" onClick={fresh} icon={<Plus size={16} aria-hidden />}>Post</Button><Button variant="ghost" onClick={() => { setEdit(null); setMany({ from: day ?? now, weeks: "4", days: [1, 3], time: "09:00", net: "Instagram", ideas: "" }); }} icon={<Repeat size={16} aria-hidden />}>Series</Button></div></div>
+        <div className="tl-panel-head"><h2>{day ? dayName(day) : monthName(ym)}</h2><div className="tl-actions"><Button variant="primary" onClick={fresh} icon={<Plus size={16} aria-hidden />}>Post</Button><Button variant="ghost" onClick={() => { setEdit(null); setMany({ from: day ?? now, weeks: "4", days: [1, 3], time: "09:00", net: "Instagram", ideas: "" }); }} icon={<Repeat size={16} aria-hidden />}>Series</Button></div></div>
         {error && <Note kind="error">{saying(error)}</Note>}
         {edit && (
           <form className="tx-edit" onSubmit={save}>
