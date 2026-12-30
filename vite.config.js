@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import siteLists from './scripts/site-plugin.mjs'
+import siteLists, { iconSet } from './scripts/site-plugin.mjs'
 
 export default defineConfig({
-  plugins: [react(), siteLists()],
+  plugins: [react(), siteLists(), iconSet()],
   assetsInclude: ['**/*.glb'],
   base: '/',
   // Only index.html is an entry. Without this the dev server also crawls the

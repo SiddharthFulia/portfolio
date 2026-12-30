@@ -4,6 +4,9 @@
 //                        "55 games" does not download the list of games
 //   src/tools/names.js   becomes the bare names, for the same reason
 //   sitemap.xml          is written next to index.html
+//   src/tools/icons/     gets icons of its own (iconSet, at the end)
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { build } from 'esbuild'
 
@@ -24,6 +27,30 @@ export default function siteLists() {
     async generateBundle() {
       const { sitemapXml } = await import(here('./site-map.mjs').href)
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml() })
+    },
+  }
+}
+
+// An icon that several pages use becomes a file of its own, half a kilobyte each.
+// The lists in src/tools/icons name so many of them that /tools had to ask for
+// seventy files. With "?set" they get copies that nothing else uses, and those
+// end up together in one file.
+export function iconSet() {
+  const all = path.join(path.dirname(createRequire(import.meta.url).resolve('lucide-react/package.json')), 'dist/esm').replaceAll('\\', '/')
+  const files = new Map()
+  const fileOf = (name) => {
+    if (!files.size) for (const [, names, file] of readFileSync(`${all}/lucide-react.mjs`, 'utf8').matchAll(/export \{([^}]+)\} from '\.\/(icons\/[^']+)'/g)) for (const [, n] of names.matchAll(/default as (\w+)/g)) files.set(n, file)
+    if (!files.has(name)) throw new Error(`lucide-react has no icon ${name}`)
+    return `${all}/${files.get(name)}?set`
+  }
+  return {
+    name: 'icon-set',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\/src\/tools\/icons\/\w+\.js$/.test(id)) return null
+      return { code: code.replace(/import \{([^}]+)\} from "lucide-react";/, (_, names) => names.split(',').map((n) => n.trim()).filter(Boolean)
+        .map((n) => { const [name, as = name] = n.split(/\s+as\s+/); return `import ${as} from "${fileOf(name)}";` }).join('\n')), map: null }
     },
   }
 }
