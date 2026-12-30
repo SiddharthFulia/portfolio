@@ -9,6 +9,7 @@
     { "source": "/learn", "destination": "/algorithms", "permanent": true },
     { "source": "/creative", "destination": "/lab", "permanent": true },
     { "source": "/arcade", "destination": "/codex", "permanent": true },
+    { "source": "/coffee", "destination": "/contact#coffee", "permanent": true },
     { "source": "/arcade/:slug", "destination": "/codex/:slug", "permanent": true },
     { "source": "/simple-game/:id", "destination": "/simple-game", "permanent": true },
     { "source": "/ai/:id(cv_[^/]+)", "destination": "/ai/chat/:id", "permanent": true },
