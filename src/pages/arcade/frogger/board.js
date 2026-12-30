@@ -385,7 +385,7 @@ export default function makeBoard(canvas, host) {
   heard.forEach(([target, what, does]) => target.addEventListener(what, does))
 
   begin()
-  raf = requestAnimationFrame((t) => { last = t; draw(); frame(t) })
+  raf = requestAnimationFrame((t) => { last = t; frame(t); draw() })
   return {
     begin, press,
     toggle: () => { letGo(); if (mode === 'playing') setMode('paused'); else if (mode === 'paused') setMode('playing') },

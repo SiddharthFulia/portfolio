@@ -289,7 +289,7 @@ export default function makeBoard(canvas, host) {
   heard.forEach(([target, what, does]) => target.addEventListener(what, does))
 
   begin()
-  raf = requestAnimationFrame((t) => { last = t; draw(); frame(t) })
+  raf = requestAnimationFrame((t) => { last = t; frame(t); draw() })
   return {
     begin, steer, toggle,
     close() { cancelAnimationFrame(raf); view.stop(); heard.forEach(([target, what, does]) => target.removeEventListener(what, does)) },
