@@ -137,6 +137,7 @@ function frames(s, name = "move") {
   return `@keyframes ${name} {\n${all.map((x) => `  ${x.at}% {${[on.translate && ` translate: ${x.x ? `${x.x}px` : "0"} ${x.y ? `${x.y}px` : "0"};`, on.scale && ` scale: ${x.scale};`, on.rotate && ` rotate: ${x.turn}deg;`, on.opacity && ` opacity: ${round(x.opacity / 100, 2)};`, on.radius && ` border-radius: ${x.radius}px;`, on.color && ` background: ${safe(x.color)};`].filter(Boolean).join("")} }`).join("\n")}\n}`;
 }
 export const keyframesMaker = studio({
+  allow: { at: [0, 4] },
   start: { at: 0, count: "infinite", way: "normal", ...LOOKS[0][1] },
   hint: "Pull the box: that is the step you picked", hintAt: { bottom: "auto", top: "0.9rem" }, tall: true,
   presets: LOOKS.map(([n, p]) => [n, { at: 0, way: "normal", ...p }]),

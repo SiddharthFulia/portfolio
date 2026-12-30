@@ -17,7 +17,7 @@ export function svgIn(text) {
   return { svg, w, h, scripts: /<script|\son\w+\s*=/i.test(svg), outside: /(?:href|url\()\s*=?\s*["'(]*https?:/i.test(svg.replace(/xmlns(:\w+)?\s*=\s*["'][^"']*["']/g, "")) };
 }
 
-const SAMPLE = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M12 21C7 17 3 13.5 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 4.500-4 8-9 12Z"/>\n</svg>';
+const SAMPLE = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M12 21C7 17 3 13.5 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 4.5-4 8-9 12Z"/>\n</svg>';
 export const svgToCss = {
   kind: "text",
   input: { label: "Your SVG", sample: SAMPLE, mono: true, placeholder: "<svg …>", accept: ".svg,image/svg+xml,text/*" },

@@ -20,6 +20,7 @@ const NAME = { linear: "srgb-linear" };
 const mixed = (s, t, space = s.space) => mix(read(s.a), read(s.b), t, space);
 export const mixColors = studio({
   start: { a: "#2563eb", b: "#facc15", at: 50, space: "oklch", steps: 7 },
+  allow: { space: WAYS.map((w) => w[0]), steps: [3, 12] },
   hint: "Pull the knob", hintAt: { bottom: "4.8rem" },
   Stage: ({ s, set }) => {
     const now = hex(mixed(s, s.at / 100)), ink = inkOn(read(now));
@@ -115,6 +116,7 @@ export const StopFields = ({ s, set }) => {
 };
 
 export const gradientMaker = studio({
+  allow: { kind: ["linear", "radial", "conic"], angle: [0, 359], at: [0, 2] },
   start: flow(["#ff5f6d", "#ffc371"], { stops: [stop("#ff4d6d", 0), stop("#ff9e5e", 48), stop("#ffe38a", 100)] }),
   hint: "Pull the knob to turn it, press the strip for a new colour", hintAt: { bottom: "auto", top: "0.9rem" },
   presets: [["Peach", flow(["#ff4d6d", "#ff9e5e", "#ffe38a"])], ["Lagoon", flow(["#0b3c5d", "#1f9e9e", "#b8f2c9"], { angle: 160 })], ["Berry", flow(["#3a0ca3", "#b5179e", "#ff7096"], { angle: 45 })], ["Halo", flow(["#fff3d6", "#ffb35c", "#c2410c"], { kind: "radial", x: 50, y: 0 })], ["Wheel", flow(["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#af52de", "#ff3b30"], { kind: "conic", angle: 0, space: "srgb" })], ["Rings", { ...flow(["#14213d", "#fca311"], { kind: "radial", again: true, space: "srgb" }), stops: [stop("#14213d", 0), stop("#14213d", 4), stop("#fca311", 4), stop("#fca311", 8)] }], ["Night", flow(["#0b1026", "#312e81", "#7c3aed", "#fda4af"], { angle: 200 })]],
@@ -165,6 +167,7 @@ function drawMesh(s, w, h) {
   return c;
 }
 export const meshGradient = studio({
+  allow: { at: [0, 3] },
   start: { back: "#fff1e6", at: 0, spots: [spot(18, 22, "#ff7eb3", 58), spot(82, 14, "#ffc75f", 52), spot(74, 78, "#7a5cff", 60), spot(22, 86, "#3ec6e0", 52)] },
   hint: "Pull the colours around",
   presets: [
@@ -207,6 +210,7 @@ const textCss = (s) => {
 };
 const FLOW = "@keyframes flow {\n  to { background-position: -200% 0; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .title { animation: none; }\n}";
 export const gradientText = studio({
+  allow: { at: [0, 2], angle: [0, 359], face: FACES.map((f) => f[0]), kind: ["linear"] },
   start: { text: "Make it shine", face: FACES[0][0], size: 96, back: "#0f0f16", moves: false, seconds: 6, ...flow(["#f6b23c", "#f43f5e", "#d946ef"], { angle: 100 }) },
   presets: [["Ember", { ...flow(["#f6b23c", "#f43f5e", "#d946ef"], { angle: 100 }), back: "#0f0f16" }], ["Sea", { ...flow(["#0ea5e9", "#22d3ee", "#a7f3d0"], { angle: 90 }), back: "#0b1622" }], ["Metal", { ...flow(["#6b7280", "#f3f4f6", "#9ca3af", "#e5e7eb", "#4b5563"], { angle: 170 }), back: "#111114" }], ["Ink", { ...flow(["#1e1b4b", "#7c3aed"], { angle: 90 }), back: "#faf7ff" }], ["Gold", { ...flow(["#7c4a03", "#f4d27a", "#b7791f", "#fdf0c0", "#8a5a0b"], { angle: 100 }), back: "#17120a", face: FACES[1][0] }]],
   Thumb: ({ s }) => <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: s.back }}><b style={{ fontFamily: s.face, fontSize: 30, lineHeight: 1.1, ...styled(textCss({ ...s, moves: false })) }}>Aa</b></span>,

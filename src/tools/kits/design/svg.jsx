@@ -34,6 +34,7 @@ const KIND = { M: "Start", L: "Line", H: "Level line", V: "Upright line", C: "Cu
 const color = (v) => (String(v).trim().toLowerCase() === "none" ? "none" : safe(v));
 const pathSvg = (s, digits = s.digits) => { const [x, y, w, h] = s.box, bounds = boundsOf(s.list), pad = s.width / 2, tight = [bounds[0] - pad, bounds[1] - pad, bounds[2] + s.width, bounds[3] + s.width].map((v) => round(v, digits)), view = s.tight ? tight : [x, y, w, h]; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.join(" ")}">\n  <path d="${writePath(s.list, { digits, short: true })}" fill="${color(s.fill)}"${s.width ? ` stroke="${color(s.stroke)}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round"` : ""}/>\n</svg>`; };
 export const svgPathEditor = studio({
+  allow: { at: [0, 7] },
   start: { ...PATHS[0][1], digits: 1, snap: false, tight: true },
   tall: true, hint: "Pull the points: round ones bend the line",
   presets: PATHS,
@@ -154,6 +155,7 @@ const shapesOf = (Icon) => Icon?.render?.({}, null)?.props?.iconNode ?? [];
 const iconSvg = (s, nodes) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s.size}" height="${s.size}" viewBox="0 0 24 24" fill="none" stroke="${s.plain ? "currentColor" : safe(s.color)}" stroke-width="${s.line}" stroke-linecap="${s.square ? "butt" : "round"}" stroke-linejoin="${s.square ? "miter" : "round"}">\n${nodes.map(([tag, { key, ...a }]) => `  <${tag} ${Object.entries(a).map(([k, v]) => `${k.replace(/([A-Z])/g, "-$1").toLowerCase()}="${v}"`).join(" ")}/>`).join("\n")}\n</svg>`;
 const PAGE = 180;
 export const iconFinder = studio({
+  allow: { name: START_ICONS },
   start: { find: "", name: "Sailboat", size: 24, line: 2, color: "#e11d48", square: false, plain: true },
   bare: true, flow: true,
   Stage: ({ s, set, live, tell }) => {

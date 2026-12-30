@@ -29,6 +29,7 @@ const loader = (s) => { const [inside, rules, frames] = LOADERS[s.kind][1](s.siz
 const alone = (css, name) => css.replace(/\.loader/g, `.${name}`).replace(/(@keyframes |animation: )([a-z]+)/g, `$1${name}-$2`);
 const Loader = ({ s, name, ...rest }) => { const l = loader(s); return <><style>{alone(l.css, name)}</style><div className={name} {...rest}>{l.words}{Array.from({ length: l.count }, (_, i) => <i key={i} />)}</div></>; };
 export const cssLoaders = studio({
+  allow: { kind: Object.keys(LOADERS) },
   start: { kind: "comet", size: 88, line: 10, color: "#7c5cff", back: "#ffffff", time: 1 },
   presets: Object.entries(LOADERS).map(([k, [name]]) => [name, { kind: k }]),
   Thumb: ({ s }) => <Loader s={{ ...s, color: "#7c5cff", size: s.kind === "skeleton" ? 12 : s.kind === "line" ? 20 : 30, line: s.kind === "skeleton" ? 3 : 4 }} name={`dsl-${s.kind}`} />,

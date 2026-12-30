@@ -105,6 +105,7 @@ export const contrastChecker = studio({
 // ── Pairs of a palette ─────────────────────────────────────────
 const colorsOf = (list) => list.map((t) => ({ t, c: readColor(t) })).filter((x) => x.c).map((x) => ({ ...x, h: hex({ ...x.c, a: 1 }) }));
 export const colorPairs = studio({
+  allow: { least: ["3", "4.5", "7"] },
   start: { colors: ["#1f1235", "#5b2a86", "#e84a8a", "#ffb35c", "#ffe9c9", "#ffffff"], least: "4.5" },
   bare: true, flow: true,
   Stage: ({ s }) => {
@@ -199,6 +200,7 @@ function Eyes({ s, work }) {
   return <div className="ds-eyes">{VIEWS.map(([eye, label, about]) => { const [l, a] = (s.much === "weak" && WEAK[eye]) || [label, about]; return <Seen key={eye ?? "all"} base={base} eye={eye} much={s.much} label={l} about={a} name={file ? baseName(file.name) : "picture"} />; })}</div>;
 }
 export const colorBlindness = studio({
+  allow: { much: ["none", "weak"] },
   start: { much: "none", colors: ["#d92b2b", "#3f8f3a", "#f5b21a", "#2f6bff", "#7a3ff2"] },
   bare: true, flow: true,
   Stage: Eyes,

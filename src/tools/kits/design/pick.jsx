@@ -50,6 +50,7 @@ const OK_HUES = ofHues((h) => hex(oklch(0.72, Math.min(0.19, mostChroma(0.72, h)
 export const CHECKS = "repeating-conic-gradient(#d9d9de 0 25%, #ffffff 0 50%) 0 0 / 12px 12px";
 
 export const colorPicker = studio({
+  allow: { mode: ["ok", "hsv"] },
   start: { color: "#ff7a45", mode: "ok", hue: null, kept: [] },
   hint: "Pull the ring around", hintAt: { bottom: "auto", top: "1.5rem", left: "auto", right: "1.5rem", translate: "none" },
   Stage: ({ s, set }) => {
@@ -89,12 +90,12 @@ export const colorPicker = studio({
     );
   },
   Controls: ({ s, set }) => {
-    const c = readColor(s.color), typed = s.color.startsWith("color(srgb") ? hex(c) : s.color, now = c ?? GREY, back = hex({ ...now, a: 1 }), [name, , far] = nearestNames(now, 1)[0];
+    const c = readColor(s.color), typed = s.color.startsWith("color(srgb") ? hex(c) : s.color, now = c ?? GREY, back = hex({ ...now, a: 1 }), [name, known] = nearestNames(now, 1)[0];
     const drop = async () => { try { const r = await new window.EyeDropper().open(); set({ color: r.sRGBHex, hue: null }); } catch { /* closed without choosing */ } };
     return (
       <>
         <div data-out style={{ display: "grid", alignContent: "end", gap: 2, minHeight: 104, borderRadius: 18, padding: "0.8rem 1rem", color: inkOn(now.a < 0.5 ? readColor("#fff") : now), background: `linear-gradient(${hex(now)}, ${hex(now)}), ${CHECKS}` }}>
-          <b style={{ fontSize: "1.5rem", lineHeight: 1.1 }}>{back}</b><span style={{ fontSize: "0.9375rem" }}>{far < 0.5 ? name : `close to ${name}`}</span>
+          <b style={{ fontSize: "1.5rem", lineHeight: 1.1 }}>{back}</b><span style={{ fontSize: "0.9375rem" }}>{known === back ? name : `close to ${name}`}</span>
         </div>
         <Fields values={{ typed, mode: s.mode }} onChange={(v) => set(v.mode !== s.mode ? { mode: v.mode, hue: null } : { color: v.typed, hue: null })} fields={[
           { id: "typed", label: "Any notation", type: "text", placeholder: "#ff8800, rgb(…), oklch(…), orange" }, { id: "mode", label: "Field", type: "choice", options: [["ok", "OKLCH"], ["hsv", "Classic"]], hint: s.mode === "ok" ? "Every height is equally light to the eye. The empty part is out of reach for a normal screen." : undefined },
@@ -127,7 +128,7 @@ export const colorNames = studio({
       <>
         <Fields values={s} onChange={set} fields={[{ id: "color", label: "Your colour", type: "color" }]} />
         {!c && <Note kind="error">That is not a colour I know. Write it like #ff8800 or rgb(255 136 0).</Note>}
-        <p className="ds-say">{near[0][2] < 0.5 ? <>It has a name: <b>{near[0][0]}</b>.</> : <>The nearest name is <b>{near[0][0]}</b>{near[0][2] < 3 ? ", and you would hardly see the difference." : near[0][2] < 10 ? ", a close relative." : ", though it is clearly another colour."}</>}</p>
+        <p className="ds-say">{c && near[0][1] === hex(c) ? <>It has a name: <b>{near[0][0]}</b>.</> : <>The nearest name is <b>{near[0][0]}</b>{near[0][2] < 3 ? ", and you would hardly see the difference." : near[0][2] < 10 ? ", a close relative." : ", though it is clearly another colour."}</>}</p>
         <Group title="Nearest">
           <Rows list={near.map(([n, v]) => [v, n])} />
         </Group>

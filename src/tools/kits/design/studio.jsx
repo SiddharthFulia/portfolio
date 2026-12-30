@@ -25,16 +25,21 @@ import { Button } from "../../../components/ui";
 import { CopyButton, copyText, saveBlob } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
+import { decode } from "../../parts/pictures.js";
+import { notice } from "../../../lib/notice";
 import "./ds.css";
 
-const inAddress = (start, arrive) => (search) => {
+const inAddress = ({ start, arrive, allow = {}, fields }) => (search) => {
   const asked = new URLSearchParams(search), out = {};
+  // what a setting may be: the ends of its slider or its choices; `allow` says it for settings that are not in `fields`
+  let list = []; try { list = (typeof fields === "function" ? fields(start, { files: [] }, {}) : fields) ?? []; } catch { /* they need the work */ }
+  const may = (k) => allow[k] ?? (({ type, min, max, options } = {}) => (type === "slider" ? [min, max] : type === "choice" ? options.map((o) => o[0]) : null))(list.find((f) => f.id === k));
   for (const [k, was] of Object.entries(start)) {
     const v = asked.get(k)?.slice(0, 2000);
     if (v == null) continue;
-    if (typeof was === "number") { if (v !== "" && Number.isFinite(Number(v))) out[k] = Number(v); }
+    if (typeof was === "number") { const [lo, hi] = may(k) ?? [0, Math.max(100, was * 10)], n = Math.min(hi, Math.max(lo, Number(v))); if (v !== "" && Number.isFinite(n)) out[k] = Number.isInteger(was) && Number.isInteger(lo) ? Math.round(n) : n; }
     else if (typeof was === "boolean") out[k] = !["", "0", "false", "no"].includes(v);
-    else if (typeof was === "string") out[k] = v;
+    else if (typeof was === "string") { if (may(k)?.includes(v) ?? true) out[k] = v; }
     else if (Array.isArray(was) && was.every((x) => typeof x === "string")) out[k] = v.split(/,(?![^(]*\))/).filter(Boolean).slice(0, 12);
   }
   return Object.keys(out).length ? { ...start, ...out, ...arrive?.(out, start) } : null;
@@ -106,6 +111,9 @@ export const GoOn = ({ links }) => (
   </nav>
 );
 export const withColor = (hex) => [[`/tools/color-shades?color=${encodeURIComponent(hex)}`, "Its shades"], [`/tools/contrast-checker?back=${encodeURIComponent(hex)}`, "Contrast"], [`/tools/color-palette?base=${encodeURIComponent(hex)}`, "Colours that fit"], [`/tools/mix-colors?a=${encodeURIComponent(hex)}`, "Mix it"]];
+
+/** For a DropZone: keeps the picture when it is one, and says so when it is not. */
+export const openPicture = (work, then) => async (files) => { try { (await decode(files[0])).close?.(); work.setFiles(files); then?.(); } catch (e) { notice.warning(saying(e)); } };
 
 /** Values to copy: [[label, value], …]. */
 export function Rows({ list }) {
@@ -196,7 +204,7 @@ function Studio({ spec, tool, work }) {
   );
 }
 
-export const studio = (spec) => ({ kind: "page", start: spec.start, given: inAddress(spec.start, spec.arrive), titleOf: spec.titleOf, many: spec.many, Page: function DesignPage(props) { return <Studio spec={spec} {...props} />; } });
+export const studio = (spec) => ({ kind: "page", start: spec.start, given: inAddress(spec), titleOf: spec.titleOf, many: spec.many, Page: function DesignPage(props) { return <Studio spec={spec} {...props} />; } });
 
 // ── CSS as text and as a style ─────────────────────────────────
 const camel = (k) => (k.startsWith("--") ? k : k.replace(/^-(webkit|moz)-/, (_, v) => `${v[0].toUpperCase()}${v.slice(1)}-`).replace(/-(\w)/g, (_, c) => c.toUpperCase()));

@@ -55,7 +55,8 @@ function Scene({ colors }) {
 const again = (s) => ({ colors: makePalette({ many: s.colors.length, rule: s.rule, keep: s.colors.map((c, i) => (s.kept.includes(i) ? c : null)) }) });
 export const colorPalette = studio({
   start: { colors: ["#1c2541", "#fdf0dc", "#ef6f5e", "#f4b544", "#3a8d8b"], kept: [], rule: "free", base: "" },
-  arrive: (asked) => { const base = readColor(asked.base); return asked.colors ? { colors: asked.colors.map(readColor).filter(Boolean).map((c) => hex({ ...c, a: 1 })).slice(0, 10), kept: [] } : base ? { colors: makePalette({ many: 5, rule: "split", base: hex({ ...base, a: 1 }) }), kept: [2], rule: "split" } : {}; },
+  allow: { rule: RULES.map((r) => r[0]) },
+  arrive: (asked, start) => { const base = readColor(asked.base); const own = asked.colors?.map(readColor).filter(Boolean).map((c) => hex({ ...c, a: 1 })).slice(0, 10) ?? []; return own.length ? { colors: own, kept: [] } : asked.colors ? { colors: start.colors, kept: [] } : base ? { colors: makePalette({ many: 5, rule: "split", base: hex({ ...base, a: 1 }) }), kept: [2], rule: "split" } : {}; },
   flow: true,
   Stage: ({ s, set, jump }) => {
     const { colors, kept } = s;

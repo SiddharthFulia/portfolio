@@ -26,6 +26,7 @@ const BOXES = [
 const at = (s) => Math.min(s.at, s.list.length - 1);
 export const boxShadow = studio({
   hint: "Pull the dot: it is the shadow you picked",
+  allow: { at: [0, 1] },
   start: { list: [layer(0, 2, 6, 0, 12), layer(0, 24, 48, -12, 32, "#1e1b4b")], at: 1, card: "#ffffff", back: "#e6e9f2", radius: 24 },
   presets: BOXES,
   Thumb: ({ s }) => <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: s.back }}><i style={{ width: 30, height: 22, borderRadius: Math.min(9, s.radius / 3), background: s.card, boxShadow: s.list.map((l) => boxLayer({ ...l, x: l.x / 3, y: l.y / 3, blur: l.blur / 3, spread: l.spread / 3 })).join(",") }} /></span>,
@@ -102,6 +103,7 @@ const long = (n, color) => Array.from({ length: n }, (_, i) => word(i + 1, i + 1
 const FACES = [["Work Sans, system-ui, sans-serif", "Sans"], ["Instrument Serif, Georgia, serif", "Serif"], ["Geist Mono, Consolas, monospace", "Mono"], ["Impact, Haettenschweiler, sans-serif", "Heavy"]];
 const textCss = (s) => ({ color: safe(s.color), "text-shadow": joined(s.list.filter((l) => !l.off).map((l) => `${px(l.x)} ${px(l.y)} ${px(l.blur)} ${tint(l.color, l.alpha)}`)) });
 export const textShadow = studio({
+  allow: { at: [0, 2], face: FACES.map((f) => f[0]) },
   start: { text: "Good night", face: FACES[0][0], size: 84, color: "#fff7ed", back: "#160f24", at: 1, list: [word(0, 0, 6, 100, "#ff5d8f"), word(0, 0, 22, 90, "#ff2d78"), word(0, 0, 60, 80, "#c026d3")] },
   presets: [
     ["Neon", { color: "#fff7ed", back: "#160f24", list: [word(0, 0, 6, 100, "#ff5d8f"), word(0, 0, 22, 90, "#ff2d78"), word(0, 0, 60, 80, "#c026d3")], at: 0 }],
@@ -155,6 +157,7 @@ export function neumorphCss({ color, size, radius, far, blur, strength, shape, l
 const soft = (list) => ({ far: 16, blur: 34, strength: 60, radius: 56, shape: "flat", light: "nw", size: 210, ...list });
 export const neumorphic = studio({
   hint: "Press it",
+  allow: { light: ["nw", "ne", "sw", "se"] },
   start: { color: "#e0e5ec", ...soft({}), on: false },
   presets: [["Cloud", { color: "#e0e5ec", ...soft({}) }], ["Peach", { color: "#f7d9c9", ...soft({ shape: "round", radius: 90 }) }], ["Mint", { color: "#c9e8dc", ...soft({ shape: "hollow", far: 12, blur: 26 }) }], ["Night", { color: "#2a2d36", ...soft({ strength: 45, radius: 40 }) }], ["Dent", { color: "#dfe1f0", ...soft({ shape: "pressed", radius: 105 }) }], ["Plum", { color: "#4b3462", ...soft({ strength: 50, shape: "round", radius: 105 }) }]],
   Thumb: ({ s }) => { const c = neumorphCss({ ...s, size: 30, radius: s.radius / 6, far: 3, blur: 6 }); return <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: s.color }}><i style={styled(c)} /></span>; },

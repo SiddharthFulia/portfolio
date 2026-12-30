@@ -10,7 +10,7 @@ import { hex, oklch, readColor, safe, write } from "./color.js";
 import { Handle, between, round, useSize } from "./drag";
 import Layers, { patch } from "./layers";
 import { SCENE, sceneUrl } from "./scene.js";
-import { rule, studio, styled, tailwind } from "./studio";
+import { rule, studio, styled, tailwind, openPicture } from "./studio";
 import { TILES, TWO_INKS, cssUrl, tile } from "./tiles.js";
 
 const faint = (color, percent) => write({ ...(readColor(color) ?? { r: 255, g: 255, b: 255 }), a: percent / 100 }, "rgb");
@@ -39,7 +39,7 @@ export const glass = studio({
       </div>
     );
   },
-  Controls: ({ work }) => <DropZone small accept="image/*" open={(f) => work.setFiles(f)} title={work.files.length ? "Another picture" : "Your picture behind it"} note="" />,
+  Controls: ({ work }) => <DropZone small accept="image/*" open={openPicture(work)} title={work.files.length ? "Another picture" : "Your picture behind it"} note="" />,
   fields: [
     { id: "blur", label: "Blur behind it", type: "slider", min: 0, max: 40, unit: " px" }, { id: "fill", label: "How milky", type: "slider", min: 0, max: 90, unit: "%" }, { id: "vivid", label: "Colours behind it", type: "slider", min: 0, max: 250, unit: "%" },
     { id: "edge", label: "Edge", type: "slider", min: 0, max: 100, unit: "%" }, { id: "shine", label: "Light on top", type: "slider", min: 0, max: 100, unit: "%" }, { id: "shadow", label: "Shadow", type: "slider", min: 0, max: 80, unit: "%" }, { id: "radius", label: "Corners", type: "slider", min: 0, max: 60, unit: " px" },
@@ -55,6 +55,7 @@ const FILTERS = { brightness: ["Brightness", 0, 250, "%", 100], contrast: ["Cont
 const f = (type, value) => ({ type, value });
 export const filterCss = (s) => s.list.filter((x) => !x.off).map((x) => `${x.type}(${x.value}${FILTERS[x.type][3]})`).join(" ") || "none";
 export const cssFilters = studio({
+  allow: { at: [0, 3] },
   start: { list: [f("contrast", 112), f("saturate", 135), f("hue-rotate", -12), f("brightness", 104)], at: 1, line: 50, behind: false },
   hint: "Pull the line: before on the left, after on the right",
   presets: [["Warm", { list: [f("sepia", 28), f("saturate", 150), f("brightness", 105)] }], ["Cold", { list: [f("hue-rotate", -28), f("saturate", 80), f("brightness", 108)] }], ["Old film", { list: [f("sepia", 55), f("contrast", 88), f("brightness", 110), f("saturate", 90)] }], ["Ink", { list: [f("grayscale", 100), f("contrast", 145)] }], ["Night", { list: [f("brightness", 62), f("contrast", 118), f("saturate", 70), f("hue-rotate", 14)] }], ["Acid", { list: [f("hue-rotate", 110), f("saturate", 210)] }], ["Negative", { list: [f("invert", 100), f("hue-rotate", 180)] }]].map(([n, p]) => [n, { ...p, at: 0 }]),
@@ -73,7 +74,7 @@ export const cssFilters = studio({
     const at = Math.min(s.at, s.list.length - 1), x = s.list[at], [label, min, max, unit] = FILTERS[x.type];
     return (
       <>
-        <DropZone small accept="image/*" open={(files) => work.setFiles(files)} title={work.files.length ? "Another picture" : "Try it on your picture"} note="" />
+        <DropZone small accept="image/*" open={openPicture(work)} title={work.files.length ? "Another picture" : "Try it on your picture"} note="" />
         <Layers title="Filters, first to last" word="filter" list={s.list} at={at} set={set} make={(list) => { const type = Object.keys(FILTERS).find((k) => !list.some((o) => o.type === k)) ?? "contrast"; return f(type, { blur: 4, "hue-rotate": 40, sepia: 40, grayscale: 40, invert: 20 }[type] ?? 130); }} name={(o) => <>{FILTERS[o.type][0]} <small>{o.value}{FILTERS[o.type][3] === "deg" ? "°" : ` ${FILTERS[o.type][3]}`}</small></>} />
         <Fields values={x} onChange={(v) => set({ list: patch(s.list, at, v.type === x.type ? v : f(v.type, FILTERS[v.type][4])) })} fields={[{ id: "type", label: "Filter", type: "choice", options: Object.entries(FILTERS).map(([k, [n]]) => [k, n]) }, { id: "value", label, type: "slider", min, max, unit: unit === "deg" ? "°" : ` ${unit}` }]} />
       </>

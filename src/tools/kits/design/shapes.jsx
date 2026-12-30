@@ -8,7 +8,7 @@ import useUrl from "../../parts/useUrl";
 import { hex, oklch, safe } from "./color.js";
 import { Handle, between, follow, round } from "./drag";
 import { SCENE, sceneUrl } from "./scene.js";
-import { rule, studio, styled, tailwind } from "./studio";
+import { rule, studio, styled, tailwind, openPicture } from "./studio";
 
 const pct = (v) => between(round(v), 0, 100);
 
@@ -112,13 +112,14 @@ export const clipPath = studio({
   },
   Controls: ({ s, work }) => (
     <>
-      <DropZone small accept="image/*" open={(f) => work.setFiles(f)} title={work.files.length ? "Another picture" : "Try it on your picture"} note="" />
+      <DropZone small accept="image/*" open={openPicture(work)} title={work.files.length ? "Another picture" : "Try it on your picture"} note="" />
       <p className="tl-hint">{s.kind === "polygon" ? "Double click a point, or press Delete, to take it away." : "Pull the middle to move it and the edge to change its size."}</p>
     </>
   ),
   fields: (s) => [{ id: "kind", label: "Shape", type: "choice", options: [["polygon", "Points"], ["circle", "Circle"], ["ellipse", "Ellipse"], ["inset", "Frame"]] }, ...(s.kind === "inset" ? [{ id: "round", label: "Corners", type: "slider", min: 0, max: 180, unit: " px" }] : []), { id: "ghost", label: "Show what is cut away", type: "switch" }],
   code: (s) => [["CSS", `clip-path: ${clipCss(s)};`], ["SVG", CutSvg(s)], ["Tailwind", tailwind({ "clip-path": clipCss(s) })]],
   saves: (s, work) => [["PNG", `${work.files[0] ? baseName(work.files[0].name) : "picture"}-cut.png`, () => cutPng(s, work.files[0])]],
+  note: "The percentages follow the box: this star is made for a square one. On a wide picture it gets wide.",
   titleOf: (s, files) => files[0]?.name ?? clipCss(s),
 });
 
