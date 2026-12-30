@@ -21,6 +21,7 @@ export default function GlassSlab({ bar, away }) {
     if (!canBend()) return undefined;
     let size = "";
     const watch = new ResizeObserver(() => {
+      if (!bar.current) return; // the header has just left the page
       const width = bar.current.offsetWidth, height = bar.current.offsetHeight;
       if (size === (size = `${width} ${height}`)) return;
       setGlass({ map: drawSlab(width, height), width, height });
