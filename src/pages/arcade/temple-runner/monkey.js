@@ -38,12 +38,15 @@ function body() {
   const tube = (rings, sides = 10) => {
     const first = pos.length / 3, dir = new Vector3(), u = new Vector3(), w = new Vector3()
     rings.forEach((ring, i) => {
-      dir.copy(rings[Math.min(i + 1, rings.length - 1)].p).sub(rings[Math.max(i - 1, 0)].p).normalize()
+      const after = rings[Math.min(i + 1, rings.length - 1)], before = rings[Math.max(i - 1, 0)]
+      dir.copy(after.p).sub(before.p)
+      const slope = (after.r - before.r) / dir.length() // round ends look backwards, not sideways
+      dir.normalize()
       u.set(1, 0, 0).addScaledVector(dir, -dir.x).normalize()
       w.crossVectors(dir, u)
       for (let k = 0; k <= sides; k++) {
         const a = (k / sides) * Math.PI * 2, r = ring.r, c = Math.cos(a), s = Math.sin(a)
-        const n = new Vector3().addScaledVector(u, c).addScaledVector(w, s * (ring.flat ?? 1)).normalize()
+        const n = new Vector3().addScaledVector(u, c).addScaledVector(w, s * (ring.flat ?? 1)).normalize().addScaledVector(dir, -slope).normalize()
         v.copy(ring.p).addScaledVector(u, c * r).addScaledVector(w, s * r * (ring.flat ?? 1))
         const up = n.y * 0.5 + 0.5
         push(v.x, v.y, v.z, n, up < 0.32 && ring.belly ? ring.belly : ring.color, 0.62 + 0.38 * up, ring.bones)
