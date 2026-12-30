@@ -74,7 +74,8 @@ export function pagesOf(text, total) {
     const m = /^(\d*)(-?)(\d*)$/.exec(part);
     if (!m || (!m[1] && !m[3])) problem(`I can't read "${part}". Write pages like 1-3, 5, 8-.`);
     const from = m[1] ? Number(m[1]) : 1, to = m[2] ? (m[3] ? Number(m[3]) : total) : from;
-    if (from < 1 || to < 1 || from > total || to > total) problem(`There ${total === 1 ? "is only 1 page" : `are only ${total} pages`}, so ${part} does not exist.`);
+    if (from < 1 || to < 1) problem(`The first page is 1, so ${part} does not exist.`);
+    if (from > total || to > total) problem(`There ${total === 1 ? "is only 1 page" : `are only ${total} pages`}, so ${part} does not exist.`);
     return from <= to ? all.slice(from - 1, to) : all.slice(to - 1, from).reverse();
   });
 }

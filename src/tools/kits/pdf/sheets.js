@@ -80,6 +80,7 @@ export const posterPdf = {
   ],
   async run([file], { page, across, paper, lap, marks }) {
     const doc = await openPdf(file), no = num(page), out = await fresh(), ink = await painter(out), white = 6 * MM, over = lap * MM;
+    if (!page.trim()) problem("Write the number of the page.");
     if (!Number.isInteger(no) || no < 1 || no > doc.getPageCount()) problem(`There is no page "${page}". This file has ${count(doc.getPageCount())}.`);
     const u = await uprightPage(out, doc.getPage(no - 1));
     if (!u.ref) problem("That page is empty.");
