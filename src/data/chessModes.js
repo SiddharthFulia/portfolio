@@ -35,5 +35,5 @@ export const CHESS_MODES = [
 export const CHESS_PARTS = [
   { id: 'puzzles', title: 'Chess puzzles', desc: 'Tactics that get harder as you get better.', keywords: 'tactics training rating' },
   { id: 'online', title: 'Chess with a friend', desc: 'Start a match, send the link, play live with clocks.', keywords: 'online multiplayer live match lobby' },
-  { id: 'saved', title: 'Saved chess games', desc: 'Every game you kept, move by move.', keywords: 'replay history pgn' },
+  { id: 'saved', title: 'Saved chess games', desc: 'The games this browser kept, move by move.', keywords: 'replay history pgn' },
 ]

@@ -1,5 +1,6 @@
 // Saved games. Every game is a small board with its last position; point at it
-// (or focus it) and it plays its last moves. Lists rows from /api/chess/games.
+// (or focus it) and it plays its last moves. Lists rows from /api/chess/games:
+// the ones this browser saved, or everybody's while the vault is open.
 //
 // Rows from a bulk PGN upload share a `collection` and get their own heading
 // that folds away. Refreshes when refreshKey changes (after a save).
@@ -19,6 +20,9 @@ import { TIME_CONTROLS } from './TimeControl'
 import { modeOf } from './variants'
 import { positionsOf, sanToUci } from '../../lib/chessTrack'
 import FAMOUS, { famousMoves } from '../../lib/famousGames'
+import { keyStays } from '../../lib/browserKey'
+import { plain } from '../../lib/plainError'
+import { useVault } from '../../contexts/VaultContext'
 import { chessListGames, chessUpdateGame, chessDeleteGame } from '../../api/ai'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -44,6 +48,12 @@ function filmOf(row) {
     ? positionsOf({ mode: 'standard', startFen: from, moves: g.history({ verbose: true }).map(m => m.lan) })
     : positionsOf({ mode: 'standard', moves: sanToUci(g.history()) })
 }
+
+// Whose games the list holds, as the server says it.
+const whose = (scope) => (scope === 'everyone' ? 'The vault is open, so these are the games of everybody.'
+  : scope !== 'browser' ? null
+  : keyStays('chess') ? "Saved games belong to this browser: another device doesn't show them."
+  : 'This browser keeps no data, so saved games leave this list with a reload.')
 
 const RESULT = { '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'Draw' }
 // Old rows carry the engine's own name; everybody sees "the engine".
@@ -102,40 +112,51 @@ const Heading = ({ name, count, open, onToggle, ...rest }) => (
 )
 
 export default function SavedGames({ refreshKey, onLoad, onPlay }) {
+  const { isUnlocked } = useVault()
   const [items, setItems] = useState(null)
+  const [scope, setScope] = useState(null)
   const [error, setError] = useState(null)
   const [find, setFind] = useState('')
   const [modal, modalHolder] = Modal.useModal()
   const [toast, toastHolder] = message.useMessage()
+  const countRef = useRef(null)
+  const turn = useRef(0)
   const refetch = useCallback(async () => {
+    const mine = ++turn.current
     // One PGN upload can hold a hundred games. All of them are asked for, so the
     // search and the headings are complete; the boards come while scrolling.
     const rows = new Map()
     for (;;) {
       const { data, error: err } = await chessListGames({ limit: PAGE, offset: rows.size })
-      if (err) { setError(err); setItems([]); return }
+      if (mine !== turn.current) return
+      if (err) { setError(plain(err)); setItems([]); return }
       const had = rows.size
       for (const row of data?.items || []) rows.set(row.id, row)
+      setScope(data?.scope ?? null)
       if (rows.size === had || rows.size >= (data?.total ?? 0)) break
     }
     setError(null)
     setItems([...rows.values()])
   }, [])
-  useEffect(() => { refetch() }, [refreshKey, refetch])
+  // The list is another one once the vault opens or closes.
+  useEffect(() => { refetch() }, [refreshKey, refetch, isUnlocked])
 
-  // Deleting can't be undone, so it asks twice; Enter never deletes.
-  const remove = (row) => {
-    const ask = (title, content, okText, onOk) => modal.confirm({ title, content, okText, okButtonProps: { danger: true }, cancelText: 'Keep it', centered: true, focusable: { autoFocusButton: 'cancel' }, onOk })
-    ask(`Delete "${row.name}"?`, `${Math.ceil((row.moveCount || 0) / 2)} moves, ${(RESULT[row.result] || 'not finished').toLowerCase()}.`, 'Continue', () => {
-      // Not awaited by the dialog: a locked vault asks for its password in a
-      // dialog of its own, which has to be on top.
-      ask('Delete it for good?', 'There is no way to get this game back.', 'Delete', () => { erase(row) })
-    })
-  }
+  // Deleting can't be undone, so it asks first; Enter keeps the game.
+  const remove = (row) => modal.confirm({
+    title: `Delete "${row.name}"?`,
+    content: `${Math.ceil((row.moveCount || 0) / 2)} moves, ${(RESULT[row.result] || 'not finished').toLowerCase()}. There is no way to get this game back.`,
+    okText: 'Delete', okButtonProps: { danger: true, className: '!min-h-[44px]' }, cancelText: 'Keep it', cancelButtonProps: { className: '!min-h-[44px]' },
+    centered: true, focusable: { autoFocusButton: 'cancel' },
+    // Not awaited by the dialog: a server that wants the vault for this asks for
+    // the password in a dialog of its own, which has to be on top.
+    onOk: () => { erase(row) },
+  })
   const erase = async (row) => {
     const { error: err } = await chessDeleteGame(row.id)
     if (err) toast.error(/unauthor|vault|401/i.test(err) ? 'Only the owner can delete games. Unlock the vault in Settings first.' : `Not deleted: ${err}`)
-    refetch()
+    await refetch()
+    // The button that was pressed is gone, so the keyboard goes on from the top of the list.
+    if (document.activeElement === document.body) countRef.current?.focus({ preventScroll: true })
   }
 
   const shelves = useMemo(() => {
@@ -185,6 +206,7 @@ export default function SavedGames({ refreshKey, onLoad, onPlay }) {
         <div>
           <h2 className="text-h2">Keep the games worth keeping</h2>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">Press Save during a game or after it. It shows up here as a small board that plays its last moves when you point at it.</p>
+          {whose(scope) && <p className="mt-2 text-[14px] leading-relaxed text-ink-2">{whose(scope)}</p>}
           <Button variant="primary" onClick={onPlay} className="mt-5 !min-h-[44px] !rounded-xl !px-5 !font-semibold">Play a game</Button>
         </div>
       </section>
@@ -194,7 +216,10 @@ export default function SavedGames({ refreshKey, onLoad, onPlay }) {
     <div className="mt-2 space-y-8">
       {modalHolder}{toastHolder}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[14px] text-ink-2">{items.length} saved {items.length === 1 ? 'game' : 'games'}. Point at one to see how it ended, open it to play on.</p>
+        <div className="min-w-0 text-[14px] leading-relaxed text-ink-2">
+          <p ref={countRef} tabIndex={-1} className="focus:outline-none">{items.length} saved {items.length === 1 ? 'game' : 'games'}. Point at one to see how it ended, open it to play on.</p>
+          {whose(scope) && <p>{whose(scope)}</p>}
+        </div>
         <label className="relative w-full sm:w-64">
           <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-2" />
           <input type="search" value={find} onChange={e => setFind(e.target.value)} placeholder="Find a game" aria-label="Find a game"
