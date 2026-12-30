@@ -756,8 +756,11 @@ const EFFECTS = [
       await to(1)
       await page.waitForTimeout(1200)
       const words = page.locator('.pour-foot h2 .text-grad[data-word]').last()
-      const at = await words.boundingBox()
-      if (at) { await page.mouse.move(at.x - 60, at.y + 10); await page.mouse.move(at.x + 20, at.y + at.height / 2, { steps: 12 }) }
+      for (let i = 0; i < 4 && !(await words.evaluate((el) => el.closest('h2').dataset.ft === 'on')); i++) { // on a busy computer the page is still settling
+        const at = await words.boundingBox()
+        if (at) { await page.mouse.move(at.x - 60, at.y + 10); await page.mouse.move(at.x + 20, at.y + at.height / 2, { steps: 12 }) }
+        await page.waitForTimeout(400)
+      }
       const colours = () => page.evaluate(() => { const h = document.querySelector('.pour-foot h2:has([data-word])'), of = (el) => getComputedStyle(el).webkitTextFillColor; return { on: h.dataset.ft, ink: getComputedStyle(h).color, letters: [...new Set([...h.querySelectorAll('.ft-grad')].map(of))] } })
       ok('its last words are plain in the liquid, also while they turn', await until(page, () => { const h = document.querySelector('.pour-foot h2:has([data-word])'), l = [...h.querySelectorAll('.ft-grad')]; return h.dataset.ft === 'on' && l.length > 4 && l.every((el) => getComputedStyle(el).webkitTextFillColor === getComputedStyle(h).color) }), JSON.stringify(await colours()))
       ok('a link under the liquid works', await follows(page, page.locator('footer a[href="/about"]').first()))
