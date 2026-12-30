@@ -8,7 +8,7 @@
 //
 // Needs a build that is served; never the live site. No request leaves this machine
 // but the fonts: the files of Pyodide and the compiler service are answered here.
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -29,21 +29,21 @@ const say = (ok, text) => { if (!ok) bad++; if (!ok || !names.length) console.lo
 let service = 'compile'
 const bin = (name) => `${COMPILERS}/${name}/${readdirSync(`${COMPILERS}/${name}`)[0]}/bin`
 // The server keeps this many letters of what a program prints
-const kept = ({ stdout, stderr }) => ({ stdout: stdout.length > 60000 ? `${stdout.slice(0, 60000)}\n[Shortened here.]` : stdout, stderr })
-function compile({ language, code }) {
-  const at = mkdtempSync(`${tmpdir()}/algo-page-`), run = (exe, args, more) => spawnSync(exe, args, { cwd: at, encoding: 'utf8', timeout: 20000, ...more })
+const KEPT = 60000
+// status is null when it did not end in time or could not start
+const start = (exe, args, cwd, { env, timeout = 25000 } = {}) => new Promise((done) => {
+  execFile(exe, args, { cwd, env, timeout, encoding: 'utf8', maxBuffer: 2 ** 26, windowsHide: true }, (error, stdout, stderr) => done({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr }))
+})
+async function compile({ language, code }) {
+  const java = language === 'java', at = mkdtempSync(`${tmpdir()}/algo-page-`), env = java ? process.env : { ...process.env, PATH: `${bin('gcc')};${process.env.PATH}` }
   try {
-    if (language === 'java') {
-      writeFileSync(`${at}/Main.java`, code)
-      const made = run(`${bin('jdk')}/javac.exe`, ['--release', '15', '-Xlint:-options', 'Main.java'])
-      if (made.status) return { ran: false, stdout: '', stderr: made.stderr }
-      return { ran: true, ...kept(run(`${bin('jdk')}/java.exe`, ['Main'], { timeout: 6000 })) }
-    }
-    writeFileSync(`${at}/main.cpp`, code)
-    const env = { ...process.env, PATH: `${bin('gcc')};${process.env.PATH}` }, made = run(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', 'main.cpp'], { env })
+    writeFileSync(`${at}/${java ? 'Main.java' : 'main.cpp'}`, code)
+    const made = await (java ? start(`${bin('jdk')}/javac.exe`, ['--release', '15', '-Xlint:-options', 'Main.java'], at) : start(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', 'main.cpp'], at, { env }))
+    if (made.status === null) return null
     if (made.status) return { ran: false, stdout: '', stderr: made.stderr }
-    return { ran: true, ...kept(run(`${at}/main.exe`, [], { env, timeout: 6000 })) }
-  } finally { rmSync(at, { recursive: true, force: true }) }
+    const { stdout, stderr } = await start(java ? `${bin('jdk')}/java.exe` : `${at}/main.exe`, java ? ['Main'] : [], at, { env, timeout: 6000 })
+    return { ran: true, stdout: stdout.length > KEPT ? `${stdout.slice(0, KEPT)}\n[Shortened here.]` : stdout, stderr }
+  } finally { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) }
 }
 const posted = []
 // The refusals of routes/codeRun, one that says when to come back and one that leaves it to the page
@@ -55,8 +55,10 @@ async function answer(route) {
   if (service === 'dead') return route.abort()
   if (service === 'silent') return undefined
   if (service !== 'compile') return route.fulfill({ status: service, headers, json: { status: false, data: null, ...NO[service] } })
-  const { ran, stdout, stderr } = compile(body)
-  return route.fulfill({ headers, json: { status: 200, data: { ok: ran, stdout: stdout ?? '', stderr: ran ? stderr ?? '' : '', compile_output: ran ? '' : stderr, exit_code: ran ? 0 : 1 } } })
+  const made = await compile(body)
+  if (!made) return route.fulfill({ status: 500, headers, json: { status: false, data: null } }).catch(() => {})
+  const { ran, stdout, stderr } = made
+  return route.fulfill({ headers, json: { status: 200, data: { ok: ran, stdout: stdout ?? '', stderr: ran ? stderr ?? '' : '', compile_output: ran ? '' : stderr, exit_code: ran ? 0 : 1 } } }).catch(() => {}) // the page may have stopped waiting
 }
 
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -153,7 +155,7 @@ say(!bad, `${problems.length} pages at 1440, 1024, 390 and 360 px`)
 {
   const langs = ['js', ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])], rest = [...problems]
   const before = bad
-  let handed = 0
+  let handed = 0, again = 0
   await Promise.all([0, 1].map(async () => {
     const page = await open()
     for (let p = rest.shift(); p; p = rest.shift()) for (const lang of langs) {
@@ -161,16 +163,21 @@ say(!bad, `${problems.length} pages at 1440, 1024, 390 and 360 px`)
       if (!code) continue
       await page.goto(`${BASE}/algorithms/${p.slug}?lang=${lang}`)
       await page.locator('.alg-editor textarea').fill(withoutMarks(code).text)
-      await page.getByRole('button', { name: 'Submit', exact: true }).first().click()
-      await page.waitForSelector('.alg-status[data-kind]', { timeout: 90000 }).catch(() => {})
-      const said = await status.textContent()
+      let said = ''
+      // The stand-in is slow when this machine has much to do, which says nothing about the page
+      for (let n = 0; n < 4 && (!n || /does not answer/.test(said)); n++) {
+        if (n) again++
+        await page.getByRole('button', { name: 'Submit', exact: true }).first().click()
+        await page.waitForSelector('.alg-status[data-kind]', { timeout: 90000 }).catch(() => {})
+        said = await status.textContent()
+      }
       handed++
       if (!/Solved\. All \d+ tests are right/.test(said)) say(false, `${p.slug}, ${lang}: our last solution is not accepted: ${said}`)
     }
     for (const t of new Set(page.errors)) say(false, `while handing in: ${t}`)
     await page.context().close()
   }))
-  say(bad === before, `our solution was handed in ${handed} times: ${problems.length} problems in ${langs.join(', ')}`)
+  say(bad === before, `our solution was handed in ${handed} times: ${problems.length} problems in ${langs.join(', ')}${again ? `. The stand-in for the compiler service was too slow ${again} times and was asked again` : ''}`)
 }
 
 /* ── The panel and the player, on one problem ── */
