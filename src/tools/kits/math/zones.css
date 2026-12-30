@@ -27,6 +27,7 @@
 .ma-day i[data-at="night"], .ma-key i[data-at="night"] { background: rgb(var(--ink-1-c) / 0.1); color: var(--text-2); }
 .ma-good { margin-top: 1.25rem; padding: 0.9rem 1rem; border-radius: 14px; background: rgb(var(--accent-c) / 0.1); color: var(--text-1); line-height: 1.5; }
 .ma-good button { min-height: 44px; padding: 0 0.35rem; font-weight: 650; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.ma-turn { margin-top: 0.75rem; line-height: 1.5; color: var(--text-1); }
 .ma-key { display: flex; gap: 1.1rem; margin-top: 0.75rem; font-size: 0.875rem; color: var(--text-2); }
 .ma-key span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .ma-key i { width: 1rem; height: 1rem; border-radius: 5px; }

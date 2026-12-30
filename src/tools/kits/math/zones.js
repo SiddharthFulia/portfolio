@@ -15,6 +15,21 @@ export function moment(zone, y, m, d, minutes) {
   const both = [...new Set([before, after])].map((o) => [flat - o * 60000, o]).filter(([t, o]) => offset(zone, t) === o).map(([t]) => t);
   return both.length ? Math.min(...both) : flat - before * 60000;
 }
+const next = (zone, y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d + 1)); return moment(zone, t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), 0); };
+/** The minutes a day has there: 1380 or 1500 when the clocks change. */
+export const dayLong = (zone, y, m, d) => Math.round((next(zone, y, m, d) - moment(zone, y, m, d, 0)) / 60000);
+/** Whether the clocks there change between two moments: by how many minutes, and when. */
+export function turn(zone, from, to) {
+  const a = offset(zone, from), b = offset(zone, to); if (a === b) return null;
+  let lo = from, hi = to; while (hi - lo > 60000) { const mid = lo + Math.max(1, Math.floor((hi - lo) / 120000)) * 60000; if (offset(zone, mid) === a) lo = mid; else hi = mid; }
+  return { by: b - a, at: hi };
+}
+/** When the working hours of all of them overlap: [[from, to], …], on the clocks of the first place. */
+export function together(list, y, m, d, from, to) {
+  const { zone } = list[0], base = moment(zone, y, m, d, 0), long = dayLong(zone, y, m, d), ok = [], says = (t) => { const w = wall(zone, base + t * 60000); return w.h * 60 + w.min; };
+  for (let t = 0; t < long; t += 15) if (list.every((p) => { const w = wall(p.zone, base + t * 60000), x = w.h * 60 + w.min; return x >= from * 60 && x < to * 60; })) { if (ok.at(-1)?.[1] === t) ok.at(-1)[1] = t + 15; else ok.push([t, t + 15]); }
+  return ok.map(([a, b]) => [says(a), b >= long ? 1440 : says(b)]);
+}
 export const sign = (min) => { const a = Math.abs(min); return `${min < 0 ? "-" : "+"}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, "0")}` : ""}`; };
 export const known = (zone) => { try { return !!reader(zone); } catch { return false; } };
 
