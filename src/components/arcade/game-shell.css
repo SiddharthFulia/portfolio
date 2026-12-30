@@ -115,6 +115,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
   overflow-y: auto;
   border-radius: inherit;
   overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom; /* a swipe that outlives the round must not go back a page */
   container-type: size;
   background: color-mix(in srgb, rgb(var(--bg-c)) 46%, transparent);
   -webkit-backdrop-filter: blur(1.5px);
