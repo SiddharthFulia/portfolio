@@ -17,6 +17,9 @@ export default {
     { in: "今日は天気がいい。", want: (r) => Number(r.big.value) >= 4 && of(r.stats, "Characters") === "9" },
     { in: "One. Two three!\n\nFour?", want: (r) => of(r.stats, "Sentences") === "3" && of(r.stats, "Paragraphs") === "2" && of(r.stats, "Lines") === "3" },
     { in: Array(480).fill("word").join(" "), want: (r) => /^2 min/.test(r.big.note) },
+    { in: "The price is Rs. 500. Buy it now. Dr. A. Rao of the U.S. Army said so at 5 p.m. yesterday.", want: (r) => of(r.stats, "Sentences") === "3" },
+    { in: "No. That is wrong. See No. 5.", want: (r) => of(r.stats, "Sentences") === "3" },
+    { in: "डॉ. शर्मा आए। रु. ५०० दिए।", want: (r) => of(r.stats, "Sentences") === "2" && r.big.value === "6" },
   ],
   "character-counter": [
     { in: "👨‍👩‍👧 é", want: "3" },
@@ -32,6 +35,9 @@ export default {
   "letter-frequency": [
     { in: "Banana, É!", want: (r) => r.table.rows.map((x) => x.slice(0, 2).join("")).join() === "a3,b1,e1,n2" },
     { in: "zzy", with: { order: "often" }, want: (r) => r.table.rows[0].join() === "z,2,66.7%" },
+    { in: "Йога", want: (r) => r.table.rows.some((x) => x[0] === "й") },
+    { in: "한국", want: (r) => r.table.rows.length === 2 },
+    { in: "किताब", want: (r) => r.table.rows.map((x) => x[0]).sort().join() === ["कि", "ता", "ब"].sort().join() },
   ],
   "word-list": [
     { in: "The cat and THE dog", want: "and\ncat\ndog\nthe" },

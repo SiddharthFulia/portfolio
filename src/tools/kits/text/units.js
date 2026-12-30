@@ -27,20 +27,24 @@ export function wordsAt(text) {
 }
 export const words = (text) => wordsAt(text).map((w) => w.word);
 
-const SHORT = /(?:^|[\s("'\u201c])(?:Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|e\.g|i\.e|cf|No|Nr|Fig|Vol|approx|Inc|Ltd|Co|Dept|Gen|Col|Lt|Capt|z\.B|bzw|usw|\p{Lu})\.\s*$/u;
+const SHORT = /(?:^|[\s("'\u201c])(?:Mr|Mrs|Ms|Dr|Prof|Smt|Shri|Sri|St|Sr|Jr|vs|e\.g|i\.e|cf|approx|Inc|Ltd|Pvt|Co|Dept|Gen|Col|Lt|Capt|z\.B|bzw|(?:\p{Lu}\.)*\p{Lu}|डॉ|डा|श्री|प्रो|कु)\.\s*$/u;
+// these end no sentence when a number follows: No. 5, Rs. 500, रु. 500
+const NUMBERED = /(?:^|[\s("'\u201c])(?:Nos?|Nr|Fig|Vol|Rs|Re|Art|Sec|Ch|pp?|रु)\.\s*$/iu;
 /** Sentences with their place. "Dr. Smith" does not end one. */
 export function sentences(text) {
   const out = [];
   let open = null;
   for (const s of bySentence.segment(text)) {
     if (open) open.text += s.segment; else open = { text: s.segment, at: s.index };
-    if (SHORT.test(s.segment) && !/\n\s*$/.test(s.segment)) continue;
+    if ((SHORT.test(s.segment) || (NUMBERED.test(s.segment) && /^\p{Nd}/u.test(text.slice(s.index + s.segment.length, s.index + s.segment.length + 2)))) && !/\n\s*$/.test(s.segment)) continue;
     if (/[\p{L}\p{N}]/u.test(open.text)) out.push(open);
     open = null;
   }
   if (open && /[\p{L}\p{N}]/u.test(open.text)) out.push(open);
   return out;
 }
+/** Digits of every alphabet as 0 to 9: "५००" becomes "500". Places in the text stay the same. */
+export const plainDigits = (t) => (/[^\p{ASCII}]/u.test(t) ? t.replace(/(?![0-9])[\u0000-\uffff]/gu, (c) => { if (!/\p{Nd}/u.test(c)) return c; let n = 0; for (let i = c.charCodeAt(0) - 1; n < 9 && /\p{Nd}/u.test(String.fromCharCode(i)); i--) n += 1; return String(n); }) : t);
 export const paragraphs = (text) => text.replace(/\r\n?/g, "\n").split(/\n\s*\n/).filter((p) => p.trim());
 
 /** "3 min 20 s" */

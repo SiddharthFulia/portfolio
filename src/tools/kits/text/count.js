@@ -99,7 +99,9 @@ export const letterFrequency = {
   run(text, { order, fold }) {
     const t = text.toLowerCase(), n = new Map();
     let all = 0;
-    for (const c of fold ? t.normalize("NFD").replace(/\p{M}/gu, "") : letters(t)) if (/^\p{L}/u.test(c)) { n.set(c, (n.get(c) ?? 0) + 1); all += 1; }
+    // é is e and ά is α, but й is a letter of its own, and कि would be another word without its sign
+    const base = (c) => (/^[\p{Script=Latin}\p{Script=Greek}]/u.test(c) ? c.normalize("NFD")[0] : c.replace(/[\u0591-\u05c7\u064b-\u0652\u0670]/g, ""));
+    for (const x of letters(t)) { const c = fold ? base(x) : x; if (/^\p{L}/u.test(c)) { n.set(c, (n.get(c) ?? 0) + 1); all += 1; } }
     if (!all) problem("There are no letters in this text yet.");
     const latin = [...n.keys()].filter((c) => USUAL[c[0]]).length > n.size / 2;
     if (latin) for (const c of Object.keys(USUAL)) if (!n.has(c)) n.set(c, 0);
