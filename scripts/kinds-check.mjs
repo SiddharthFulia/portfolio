@@ -9,6 +9,7 @@
 // deep     where the page has the row, if that is further down
 // cards    what a kind holds, one element each. As many as the row says there are.
 // address  what the address holds in front of the name of a kind; without it the first one is on show
+// room     in which windows there is a row; in the others a list to choose from (select)
 // stuck    the row goes along under the header; pressed there, the new list starts right below it
 // search   the field that looks through all kinds, and a word that several of them have
 export const PAGES = [
@@ -20,9 +21,9 @@ export const PAGES = [
   { path: '/projects', label: 'Show projects', cards: '.kind-panel [data-fly="tile"]', address: '?type=', stuck: true },
   { path: '/osint', label: 'Kind of lookup', cards: '.osint-board .osint-key:not([data-key="more"])', address: '#', stuck: true, search: ['What do you want to look up?', 'example.com'] },
   { path: '/osint?view=directory', label: 'Price', address: '&price=' },
-  { path: '/osint?view=directory', label: 'Subject', address: '&shelf=', wide: true },
+  { path: '/osint?view=directory', label: 'Subject', address: '&shelf=', room: (w, h) => w >= 640 && h > 800, select: '.osint-subject select' },
   { path: '/lab', label: 'Category', cards: '.kind-panel [data-card]', address: '?cat=', stuck: true, search: ['Search demos', 'wave'] },
-  { path: '/', label: 'Categories', address: '?cat=', stuck: 768, deep: '#workbench' },
+  { path: '/', label: 'Categories', address: '?cat=', stuck: true, deep: '#workbench' },
   { path: '/explore', label: 'Layout', address: null },
 ]
 export const SIZES = [[1440, 900], [1366, 650], [1024, 768], [768, 1024], [844, 390], [390, 844], [360, 640]]
@@ -37,7 +38,8 @@ function tools() {
     const f = window.filmed = { start, moved: 0, wide: 0, foot: false, had: foot(), stop: false }
     const look = () => {
       const r = window.row(label); if (r) f.moved = Math.max(f.moved, Math.abs(r.getBoundingClientRect().top - start))
-      f.wide = Math.max(f.wide, document.documentElement.scrollWidth - innerWidth); f.foot ||= !f.had && foot()
+      f.wide = Math.max(f.wide, document.documentElement.scrollWidth - document.documentElement.clientWidth); // innerWidth grows on a phone with what sticks out
+      f.foot ||= !f.had && foot()
       if (!f.stop) requestAnimationFrame(look)
     }
     look()
@@ -60,8 +62,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
   const jobs = PAGES.filter((p) => !only || only.includes(p.path)).flatMap((page) => sizes.flatMap((size) => themes.map((theme) => ({ page, size, theme }))))
   const host = await launch()
 
-  async function one({ page: { path, label, cards, address, stuck, wide, search, own, old, deep }, size: [w, h], theme }) {
-    if (wide && w < 640) return
+  async function one({ page: { path, label, cards, address, stuck, room, select, search, own, old, deep }, size: [w, h], theme }) {
     const at = `${path}${PAGES.filter((x) => x.path === path).length > 1 ? ` ${label}` : ''} ${w}x${h} ${theme}`, touch = w < 1000
     const ctx = await host.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, colorScheme: theme })
     await ctx.route((url) => url.origin !== ORIGIN, (route) => route.abort())
@@ -81,6 +82,16 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
     // a row further down the page: a quarter of the window from the top
     const bring = async () => { if (deep) { await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label); await wait(700) } }
     try {
+      if (room && !room(w, h)) { // the list: the page stays where it is, and the address follows
+        await p.goto(BASE + path); const list = p.locator(select); await list.waitFor({ timeout: 25_000 }); await wait(1400)
+        const top = () => list.evaluate((l) => l.getBoundingClientRect().top), was = await top(), third = await list.locator('option').nth(2).getAttribute('value')
+        await list.selectOption(third); await wait(900); did.presses++
+        if (Math.abs(await top() - was) > 0.5) faults.moved.push(`${at}, the list moved ${(await top() - was).toFixed(1)} px`)
+        if (new URL(p.url()).searchParams.get(address.slice(1, -1)) !== third) faults.address.push(`${at}: ${p.url()}`)
+        await p.reload(); await list.waitFor({ timeout: 25_000 }); did.returns++
+        if (await list.inputValue() !== third) faults.back.push(`${at}: reload, the list says ${await list.inputValue()}`)
+        await ctx.close(); return
+      }
       await open(path + (deep ?? ''))
       const names = await p.evaluate((l) => [...window.row(l).querySelectorAll('.rail-option')].map((o) => (o.getAttribute('aria-label') || o.title || o.textContent).replace(/,.*/, '').trim()), label)
       const keys = names.length
@@ -126,7 +137,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       if (touch) await p.evaluate(() => document.activeElement.blur()) // a finger goes on, not the keyboard
 
       // From far down: the row is stuck, the next list starts right under it. With the header away and there
-      if (stuck === true || w >= stuck) {
+      if (stuck) {
         for (const [turn, i] of [...new Set([keys - 1, 1, Math.floor(keys / 2)])].slice(0, full ? 3 : 2).entries()) {
           // Sections that were never on the screen only have an estimated height: again, until it holds.
           // The box is looked up while the row is there: on a phone /tools has only a button that far down.
@@ -162,7 +173,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
 
       // The address brings it back, with the place on the page: reload, and Back from another page
       await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await wait(400)
-      if (address && !wide) {
+      if (address) {
         await bring()
         const i = Math.min(2, keys - 1)
         await by(i)(); await wait(500)
