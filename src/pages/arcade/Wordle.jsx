@@ -1,324 +1,170 @@
-// Wordle — 5-letter word guessing puzzle.
+// /codex/wordle: find a word of five letters, on the departure board of an old
+// station and the keys of its ticket machine.
 //
-// Design notes:
-//   • Two word pools: ANSWERS (~2300 common words used as puzzle
-//     solutions) and VALID_GUESSES (~7000+ combined pool that also
-//     accepts obscure words as guesses but never as answers).
-//   • Letter classification uses Wordle's canonical two-pass rule:
-//     1) mark exact matches as green, decrement their remaining-count
-//        from the answer's letter multiset
-//     2) for each remaining guess letter, mark yellow if there's still
-//        one available in the multiset; else gray
-//     This correctly handles duplicates (e.g. answer=CANAL, guess=NAANA
-//     highlights only the appropriate N's and A's).
-//   • Tile flip: 5 tiles flip left→right with 320ms stagger. The colour is
-//     on the back of the tile, so a guessed tile stays turned over for good.
-//     Nothing else (border, keyboard) gives the colour away before that.
-//   • Keyboard state is aggregated across all attempts — a letter
-//     is green if ever green, else yellow if ever yellow, else gray.
-//   • Hard mode: revealed hints must be re-used in subsequent guesses.
-//   • Streak persists across sessions in localStorage. A streak breaks
-//     on a loss OR skipping (Give up).
-//   • Share button generates the emoji grid the classic Wordle way.
+// engine.js has the rules, Hall.jsx the picture. This file is the game around
+// them: what is typed, when a row has turned, streak and hard mode.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Delete } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
-import NewBest from '../../components/arcade/NewBest'
-import { Button } from '../../components/ui'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { getSfx } from '../../components/arcade/sfx'
-import './wordle.css'
-import { ANSWERS, VALID_GUESSES, VALID_GUESS_COUNT } from './wordleWords'
 import useSound from '../../components/arcade/useSound'
+import { Button } from '../../components/ui'
+import { COLS, keyMarks, markGuess, pickAnswer, refusal, shareText } from './wordle/engine'
+import Hall from './wordle/Hall'
+import { Keys, MARK_WORDS, Slip, Ticket } from './wordle/Machine'
+import { REVEAL_MS } from './wordle/panel'
+import { CONTROLS, CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './wordle/rules'
+import sounds from './wordle/sounds'
+import './wordle/wordle.css'
 
-const RULES = [
-  { heading: 'Goal', body: 'Guess the hidden five-letter word in as few attempts as possible. You have 6 tries by default. The word is drawn from a curated list of common English words.' },
-  { heading: 'Controls', body: 'Type letters with your keyboard (or tap the on-screen keyboard). Enter submits a completed row. Backspace erases. You cannot submit an incomplete or non-dictionary word.' },
-  { heading: 'Feedback tiles', body: 'After each guess, tiles flip to reveal how close you were:\n• Green — right letter, right position.\n• Yellow — right letter, wrong position.\n• Grey — letter is not in the word.\nDuplicates are handled the canonical way — you only get yellow for as many copies of a letter as remain unmatched.' },
-  { heading: 'Keyboard aggregation', body: 'The on-screen keyboard colours accumulate across attempts. A letter marked green never downgrades. This lets you cross out or lock in letters at a glance.' },
-  { heading: 'Streaks & sharing', body: 'Your streak of solved words is kept between visits. A loss or "Give up" resets it. The share button produces the classic emoji grid you can paste anywhere.' },
-  { heading: 'Hard mode', body: 'When hard mode is on, every green tile MUST appear in the same position in every subsequent guess, and every yellow letter MUST be included. This bans "spam guessing" for information.' },
-  { heading: 'Difficulty', body: 'Easy gives 8 attempts, Medium 6; both accept obscure words. Hard gives only 4, turns on hard mode, and rejects any word not in the answer list. Custom exposes attempts, hard mode, and dictionary strictness.' },
-]
+const read = (key) => { try { return localStorage.getItem(`arcade.wordle.${key}`) } catch { return null } }
+const keep = (key, value) => { try { localStorage.setItem(`arcade.wordle.${key}`, String(value)) } catch { /* private mode */ } }
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const DIFFICULTIES = {
-  Easy:   { attempts: 8, hardMode: false, strictDict: false },
-  Medium: { attempts: 6, hardMode: false, strictDict: false },
-  Hard:   { attempts: 4, hardMode: true,  strictDict: true },
-}
-
-const CUSTOM_SCHEMA = {
-  attempts:   { label: 'Attempts',              min: 3, max: 10, step: 1, default: 6 },
-  hardMode:   { label: 'Hints must be used',       min: 0, max: 1,  step: 1, default: 0 },
-  strictDict: { label: 'Only common words', min: 0, max: 1, step: 1, default: 0 },
-}
-
-const DEFAULT_ROWS = 6
-const COLS = 5
-const FLIP_MS = 320 // one tile
-
-const KEYBOARD_ROWS = [
-  ['q','w','e','r','t','y','u','i','o','p'],
-  ['a','s','d','f','g','h','j','k','l'],
-  ['ENTER','z','x','c','v','b','n','m','BACK'],
-]
-
-// Classify a single guess against the answer. Returns 5-char string of
-// 'g' (green), 'y' (yellow), 'x' (gray).
-function classifyGuess(guess, answer) {
-  const g = guess.toLowerCase()
-  const a = answer.toLowerCase()
-  const result = ['x','x','x','x','x']
-  const remaining = {}
-  // First pass: greens + build letter counts of un-matched answer letters.
-  for (let i = 0; i < COLS; i++) {
-    if (g[i] === a[i]) {
-      result[i] = 'g'
-    } else {
-      remaining[a[i]] = (remaining[a[i]] || 0) + 1
-    }
-  }
-  // Second pass: yellows if letter still available.
-  for (let i = 0; i < COLS; i++) {
-    if (result[i] === 'g') continue
-    const ch = g[i]
-    if (remaining[ch] > 0) {
-      result[i] = 'y'
-      remaining[ch]--
-    }
-  }
-  return result.join('')
-}
-
-// Aggregate keyboard states: green beats yellow beats gray beats unseen.
-function keyboardStateFrom(history) {
-  const state = {}
-  for (const { guess, mark } of history) {
-    for (let i = 0; i < guess.length; i++) {
-      const ch = guess[i]
-      const m = mark[i]
-      const cur = state[ch]
-      if (m === 'g') state[ch] = 'g'
-      else if (m === 'y' && cur !== 'g') state[ch] = 'y'
-      else if (!cur) state[ch] = 'x'
-    }
-  }
-  return state
-}
-
-// Given a history so far, extract the required constraints for hard mode
-// (positions that must be a specific letter + set of letters that must
-// appear somewhere).
-function hardModeRequirements(history) {
-  const musts = ['','','','','']
-  const mustContain = new Map() // letter → minimum count
-  for (const { guess, mark } of history) {
-    const counts = {}
-    for (let i = 0; i < guess.length; i++) {
-      if (mark[i] === 'g') musts[i] = guess[i]
-      if (mark[i] === 'g' || mark[i] === 'y') counts[guess[i]] = (counts[guess[i]] || 0) + 1
-    }
-    for (const [ch, n] of Object.entries(counts)) {
-      mustContain.set(ch, Math.max(mustContain.get(ch) || 0, n))
-    }
-  }
-  return { musts, mustContain }
-}
-
-function violatesHardMode(guess, req) {
-  for (let i = 0; i < COLS; i++) {
-    if (req.musts[i] && req.musts[i] !== guess[i]) return `Position ${i + 1} must be ${req.musts[i].toUpperCase()}`
-  }
-  for (const [ch, n] of req.mustContain) {
-    let count = 0
-    for (const c of guess) if (c === ch) count++
-    if (count < n) return `Must contain ${ch.toUpperCase()}${n > 1 ? ` × ${n}` : ''}`
-  }
-  return null
-}
-
-function pickAnswer() {
-  return ANSWERS[(Math.random() * ANSWERS.length) | 0]
-}
-
-const MARK_TO_EMOJI = { g: '🟩', y: '🟨', x: '⬛' }
+const newGame = () => ({ answer: pickAnswer(), history: [], typed: '', status: 'playing', turning: -1 }) // turning: the row whose flaps are still moving
+const face = (letter = '', mark = '') => ({ letter: letter.toUpperCase(), mark })
 
 export default function Wordle() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('wordle'))
-  const [customValues, setCustomValues] = useState(() => savedCustom('wordle', CUSTOM_SCHEMA))
-  const shellCfg = useMemo(
-    () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
-    [shellDifficulty, customValues],
-  )
-  const ROWS = Math.max(3, Math.min(10, Math.round(shellCfg.attempts || DEFAULT_ROWS)))
+  const [mode, setMode] = useState(() => savedDifficulty('wordle'))
+  const [custom, setCustom] = useState(() => savedCustom('wordle', CUSTOM_SCHEMA))
+  const set = mode === 'Custom' ? custom : DIFFICULTIES[mode] || DIFFICULTIES.Medium
+  const tries = Math.max(3, Math.min(10, Math.round(set.attempts || 6)))
 
-  const [answer, setAnswer] = useState(() => pickAnswer())
-  const [history, setHistory] = useState([])          // [{ guess, mark }]
-  const [current, setCurrent] = useState('')
-  const [status, setStatus] = useState('playing')     // playing | won | over
-  const [shake, setShake] = useState(false)
-  const [flash, setFlash] = useState(null)
-  const [hardMode, setHardMode] = useState(() => {
-    try { return localStorage.getItem('arcade.wordle.hard') === '1' } catch { return false }
-  })
-  // Shell "Hard" / "Custom.hardMode=1" wins over the toggle.
-  useEffect(() => {
-    const shellHard = !!(shellCfg.hardMode && shellCfg.hardMode !== 0)
-    if (shellHard !== hardMode) setHardMode(shellHard)
-  }, [shellCfg.hardMode]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [streak, setStreak] = useState(() => {
-    try { return Number(localStorage.getItem('arcade.wordle.streak')) || 0 } catch { return 0 }
-  })
-  const [best, setBest] = useState(() => {
-    try { return Number(localStorage.getItem('arcade.wordle.best-streak')) || 0 } catch { return 0 }
-  })
-  const [soundOn, toggleSound] = useSound()
+  const [game, setGame] = useState(newGame)
+  const [says, setSays] = useState(null) // why a guess was not taken
   const [paused, setPaused] = useState(false)
-  const [confetti, setConfetti] = useState(false)
+  const [soundOn, toggleSound] = useSound()
+  const [streak, setStreak] = useState(() => Number(read('streak')) || 0)
+  const [best, setBest] = useState(() => Number(read('best-streak')) || 0)
   const [copied, setCopied] = useState(false)
-  const [flippingRow, setFlippingRow] = useState(-1)
-  const sfxRef = useRef(getSfx())
-  const flipTimer = useRef(0)
-  const flashTimer = useRef(0)
-  useEffect(() => () => { clearTimeout(flipTimer.current); clearTimeout(flashTimer.current) }, [])
+  const board = useRef(null), timers = useRef({}), next = useRef(null)
 
-  useEffect(() => {
-    try { localStorage.setItem('arcade.wordle.hard', hardMode ? '1' : '0') } catch {}
-  }, [hardMode])
+  // The difficulty decides about hard mode when it changes. Until then the
+  // switch on the machine counts, also after a reload.
+  const setHardBy = !!set.hardMode
+  const [hard, setHard] = useState(() => setHardBy || read('hard') === '1')
+  const was = useRef(setHardBy)
+  useEffect(() => { if (was.current !== setHardBy) { was.current = setHardBy; setHard(setHardBy) } }, [setHardBy])
+  useEffect(() => keep('hard', hard ? 1 : 0), [hard])
 
-  const kbdState = useMemo(() => keyboardStateFrom(flippingRow >= 0 ? history.slice(0, flippingRow) : history), [history, flippingRow])
-  const hardReq  = useMemo(() => hardModeRequirements(history), [history])
+  const { answer, history, typed, status, turning } = game, over = status !== 'playing'
+  const rows = Math.max(tries, history.length + (over ? 0 : 1)) // the tries can be changed in the middle of a word
 
-  const showFlash = useCallback((text) => {
-    setFlash({ text, id: Date.now() })
-    setShake(true)
-    clearTimeout(flashTimer.current)
-    setTimeout(() => setShake(false), 500)
-    flashTimer.current = setTimeout(() => setFlash(null), 1800)
-  }, [])
+  // What the handlers read, so they never act on an older picture of the game.
+  const live = useRef(null)
+  live.current = { game, paused, hard, common: !!set.strictDict, tries, streak, best }
 
-  const submit = useCallback(() => {
-    if (status !== 'playing' || paused || flippingRow >= 0) return
-    if (current.length !== COLS) {
-      showFlash('Not enough letters')
-      sfxRef.current.hit()
-      return
+  const hands = useMemo(() => {
+    const change = (next) => { live.current.game = { ...live.current.game, ...next }; setGame(live.current.game) }
+    const endStreak = () => { setStreak(0); keep('streak', 0) }
+    const tell = (text) => {
+      setSays({ text, no: true, id: Date.now() })
+      clearTimeout(timers.current.says)
+      timers.current.says = setTimeout(() => setSays(null), 2200)
     }
-    const g = current.toLowerCase()
-    const answerSet = new Set(ANSWERS)
-    const strict = !!(shellCfg.strictDict && shellCfg.strictDict !== 0)
-    const passesDict = strict ? answerSet.has(g) : VALID_GUESSES.has(g)
-    if (!passesDict) {
-      showFlash(strict ? 'Not a common word' : 'Not in word list')
-      sfxRef.current.hit()
-      return
-    }
-    if (hardMode) {
-      const v = violatesHardMode(g, hardReq)
-      if (v) { showFlash(v); sfxRef.current.hit(); return }
-    }
-    const mark = classifyGuess(g, answer)
-    const newHistory = [...history, { guess: g, mark }]
-    setHistory(newHistory)
-    setCurrent('')
-    setFlippingRow(newHistory.length - 1)
-    // The outcome waits until the last tile has turned.
-    const flipDur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : COLS * FLIP_MS + 200
-    flipTimer.current = setTimeout(() => {
-      setFlippingRow(-1)
+
+    // The outcome waits until the last flap has stopped.
+    const turned = () => {
+      const { game: { history }, tries, streak, best } = live.current, { mark } = history.at(-1)
       if (mark === 'ggggg') {
-        setStatus('won')
-        setConfetti(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-        sfxRef.current.win()
-        const nextStreak = streak + 1
-        setStreak(nextStreak)
-        try { localStorage.setItem('arcade.wordle.streak', String(nextStreak)) } catch {}
-        if (nextStreak > best) {
-          setBest(nextStreak)
-          try { localStorage.setItem('arcade.wordle.best-streak', String(nextStreak)) } catch {}
-        }
-      } else if (newHistory.length >= ROWS) {
-        setStatus('over')
-        sfxRef.current.death()
-        setStreak(0)
-        try { localStorage.setItem('arcade.wordle.streak', '0') } catch {}
-      } else {
-        sfxRef.current.pop()
-      }
-    }, flipDur)
-  }, [status, paused, current, hardMode, hardReq, history, answer, showFlash, streak, best, shellCfg, ROWS, flippingRow])
+        change({ turning: -1, status: 'won' })
+        sounds.won()
+        board.current?.cheer(history.length - 1)
+        setStreak(streak + 1)
+        keep('streak', streak + 1)
+        if (streak + 1 > best) { setBest(streak + 1); keep('best-streak', streak + 1) }
+      } else if (history.length >= tries) {
+        change({ turning: -1, status: 'over' })
+        sounds.lost()
+        endStreak()
+      } else change({ turning: -1 })
+    }
 
-  // Typing goes on while a row turns; only Enter waits for it.
-  const type = useCallback((ch) => {
-    if (status !== 'playing' || paused) return
-    if (current.length >= COLS) return
-    setCurrent((c) => c + ch.toLowerCase())
-    sfxRef.current.chirp()
-  }, [status, paused, current])
+    const enter = () => {
+      const { game: { answer, history, typed, turning }, hard, common } = live.current
+      if (turning >= 0) return
+      const no = refusal(typed, history, { hard, common })
+      if (no) { tell(no); sounds.no(); board.current?.rattle(history.length); return }
+      setSays(null)
+      change({ history: [...history, { guess: typed, mark: markGuess(typed, answer) }], typed: '', turning: history.length })
+      clearTimeout(timers.current.turn)
+      if (calm()) turned()
+      else timers.current.turn = setTimeout(turned, REVEAL_MS)
+    }
 
-  const backspace = useCallback(() => {
-    if (status !== 'playing' || paused) return
-    setCurrent((c) => c.slice(0, -1))
-    sfxRef.current.chirp()
-  }, [status, paused])
-
-  const reset = useCallback(() => {
-    clearTimeout(flipTimer.current) // a row still flipping must not end the new game
-    setAnswer(pickAnswer())
-    setHistory([])
-    setCurrent('')
-    setStatus('playing')
-    setFlippingRow(-1)
-    setConfetti(false)
-    setCopied(false)
+    return {
+      // Typing goes on while a row turns; only Enter waits for it.
+      press(key) {
+        const { game: { typed, status }, paused } = live.current
+        if (status !== 'playing' || paused) return
+        if (key === 'enter') { enter(); return }
+        if (key === 'back' ? !typed : typed.length >= COLS) return
+        sounds.key()
+        change({ typed: key === 'back' ? typed.slice(0, -1) : typed + key })
+      },
+      giveUp() {
+        const { status, turning } = live.current.game
+        if (status !== 'playing' || turning >= 0) return // the row may be the right word
+        change({ status: 'over', typed: '' })
+        sounds.lost()
+        endStreak()
+      },
+      again() {
+        clearTimeout(timers.current.turn) // a row still turning must not end the new game
+        live.current.game = newGame()
+        setGame(live.current.game)
+        setSays(null)
+        setCopied(false)
+        setPaused(false)
+      },
+    }
   }, [])
-
-  const giveUp = useCallback(() => {
-    if (status !== 'playing' || flippingRow >= 0) return // the row may be the right word
-    setStatus('over')
-    sfxRef.current.death()
-    setStreak(0)
-    try { localStorage.setItem('arcade.wordle.streak', '0') } catch {}
-  }, [status, flippingRow])
+  // Once the ticket is out, Enter goes on with the next word.
+  useEffect(() => {
+    if (!over) return undefined
+    const id = setTimeout(() => next.current?.focus({ preventScroll: true }), 650)
+    return () => clearTimeout(id)
+  }, [over])
+  useEffect(() => { const t = timers.current; return () => Object.values(t).forEach(clearTimeout) }, [])
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 'Enter') { e.preventDefault(); submit(); return }
-      if (e.key === 'Backspace') { e.preventDefault(); backspace(); return }
-      if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); type(e.key); return }
+      if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || document.querySelector('[role="dialog"]')) return
+      const key = e.key === 'Enter' ? 'enter' : e.key === 'Backspace' ? 'back' : /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : null
+      // At the end Enter belongs to the button that has the focus.
+      if (!key || live.current.paused || live.current.game.status !== 'playing') return
+      e.preventDefault()
+      if (!(e.repeat && key === 'enter')) hands.press(key)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [submit, backspace, type])
+  }, [hands])
 
-  const shareText = useMemo(() => {
-    const attempts = status === 'won' ? history.length : 'X'
-    const lines = [`Wordle · Codex  ${attempts}/${ROWS}${hardMode ? '*' : ''}`]
-    for (const { mark } of history) {
-      lines.push(mark.split('').map((m) => MARK_TO_EMOJI[m]).join(''))
-    }
-    return lines.join('\n')
-  }, [history, status, hardMode])
+  const show = useMemo(() => ({
+    rows: Array.from({ length: rows }, (_, r) => Array.from({ length: COLS }, (_, c) => (history[r] ? face(history[r].guess[c], history[r].mark[c]) : face(r === history.length ? typed[c] : '')))),
+    word: Array.from(answer, (ch) => face(over ? ch : '?')),
+    lamps: Array.from({ length: rows }, (_, r) => (r < history.length ? (r < history.length - 1 || !over ? 'used' : status === 'won' ? 'won' : 'lost') : r === history.length && !over ? 'now' : 'off')),
+  }), [rows, history, typed, answer, over, status])
 
-  const doShare = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ text: shareText, title: 'Wordle Result' })
-        return
-      }
-    } catch (err) {
-      if (err.name === 'AbortError') return // the user closed the share sheet
-    }
-    try {
-      await navigator.clipboard.writeText(shareText)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1400)
-    } catch (_) { /* clipboard blocked */ }
+  const seen = turning >= 0 ? history.slice(0, turning) : history // what the player can already see
+  const marks = useMemo(() => keyMarks(seen), [seen.length, answer]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tile = (r, c) => {
+    const letter = (history[r]?.guess ?? (r === history.length ? typed : ''))[c]
+    return letter ? `${letter.toUpperCase()}${seen[r] ? `, ${MARK_WORDS[seen[r].mark[c]]}` : ''}` : 'empty'
   }
+  const left = tries - seen.length
+  const slip = says ?? (turning >= 0 ? null : { id: seen.length, text: !seen.length ? `Guess the five-letter word in ${tries} tries.` : left > 1 ? `${left} tries left` : 'Last try' })
 
-  const over = status === 'won' || status === 'over'
+  const share = useCallback(async () => {
+    const text = shareText(history, { won: status === 'won', rows: tries, hard })
+    if (navigator.share) try { await navigator.share({ text, title: 'Wordle Result' }); return } catch (e) { if (e.name === 'AbortError') return } // the player closed the share sheet
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      clearTimeout(timers.current.copied)
+      timers.current.copied = setTimeout(() => setCopied(false), 1400)
+    } catch { /* clipboard blocked */ }
+  }, [history, status, tries, hard])
 
   return (
     <GameShell
@@ -331,193 +177,40 @@ export default function Wordle() {
       bestLabel="Best streak"
       restartKey={false}
       ownEndScreen
-      status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
-      numbers={[{ label: 'Attempts', value: `${history.length} of ${ROWS}` }, { label: 'Word list', value: VALID_GUESS_COUNT.toLocaleString() }]}
+      status={over ? status : paused ? 'paused' : 'playing'}
+      numbers={[{ label: 'Attempts', value: history.length, of: tries }]}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={reset}
+      onRestart={hands.again}
       onPause={() => setPaused((p) => !p)}
-      controls={[
-        { key: 'A-Z', label: 'Type' },
-        { key: 'Enter', label: 'Submit' },
-        { key: 'Bksp', label: 'Undo letter' },
-      ]}
+      controls={CONTROLS}
       rules={RULES}
-      difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
+      difficulty={mode}
+      onDifficultyChange={setMode}
       difficultyModes={['Easy', 'Medium', 'Hard', 'Custom']}
       customSchema={CUSTOM_SCHEMA}
-      customValues={customValues}
-      onCustomChange={setCustomValues}
+      customValues={custom}
+      onCustomChange={setCustom}
     >
-      <div className="stage-row wd">
-        <div className="stage-board">
-          <div className={`wd-board ${shake ? 'wd-shake' : ''}`} style={{ '--rows': ROWS }}>
-            {Array.from({ length: ROWS }).map((_, r) => {
-              const hist = history[r]
-              const inputRow = r === history.length && status === 'playing'
-              const flipping = flippingRow === r
-              return (
-                <div key={r} className="wd-row">
-                  {Array.from({ length: COLS }).map((_, c) => {
-                    let letter = ''
-                    let mark = null
-                    if (hist) { letter = hist.guess[c]?.toUpperCase() || ''; mark = hist.mark[c] }
-                    else if (inputRow) letter = current[c]?.toUpperCase() || ''
-                    return (
-                      <Tile
-                        key={c}
-                        letter={letter}
-                        mark={mark}
-                        flipping={flipping}
-                        delay={c * FLIP_MS}
-                        typing={inputRow && letter && !mark}
-                      />
-                    )
-                  })}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="stage-side wd-side">
-          {over ? (
-            <div className="flex flex-col items-center gap-3 px-3 py-2 text-center">
-              <NewBest row />
-              <div role="status">
-                <h2 className={`font-poppins text-3xl font-black ${status === 'won' ? 'text-grad' : 'text-ink-1'}`}>{status === 'won' ? `Got it in ${history.length}` : answer.toUpperCase()}</h2>
-                <p className="mt-1 text-ink-2">{status === 'won' ? `${streak} in a row` : 'was the word. Your streak starts again.'}</p>
-              </div>
-              <div className="flex flex-wrap justify-center gap-2">
-                <Button variant="primary" size="large" className="!min-h-[48px] min-w-[10rem] !font-bold" onClick={reset}>New word</Button>
-                <Button size="large" className="!min-h-[48px]" onClick={doShare}>{copied ? 'Copied' : 'Share result'}</Button>
-              </div>
+      <Hall rows={rows} show={show} board={board} marks={tile} train={status === 'won' ? 'stops' : over ? 'passes' : ''}>
+        {over ? (
+          <Ticket won={status === 'won'} title={status === 'won' ? `Got it in ${history.length}` : answer.toUpperCase()} text={status === 'won' ? `${streak} in a row` : 'was the word. Your streak starts again.'}>
+            <Button ref={next} variant="bare" className="wd-plate" onClick={hands.again}>New word</Button>
+            <Button variant="bare" className="wd-plate" onClick={share}>{copied ? 'Copied' : 'Share result'}</Button>
+          </Ticket>
+        ) : (
+          <>
+            <Slip says={slip} />
+            <Keys marks={marks} ready={typed.length === COLS} onKey={hands.press} />
+            <div className="wd-act">
+              <Button variant="bare" className="wd-plate" onClick={() => setHard((v) => !v)} disabled={history.length > 0} aria-pressed={hard} title={history.length > 0 ? 'Only before the first guess' : undefined}>
+                <span className="wd-lever" aria-hidden="true" />Hard mode
+              </Button>
+              <Button variant="bare" className="wd-plate" onClick={hands.giveUp} disabled={turning >= 0}>Give up</Button>
             </div>
-          ) : (
-            <>
-              {/* What a guess was refused for. The line has its own place, so it
-                  never covers a button or a letter. */}
-              <p role="status" className="wd-say">
-                {flash ? <span key={flash.id} className="wd-flash">{flash.text}</span>
-                  : history.length === 0 && status === 'playing' ? `Guess the five-letter word in ${ROWS} tries.` : null}
-              </p>
-              {/* The keys touch each other: the gaps between them are drawn inside
-                  the buttons, so there is no spot that does nothing. */}
-              <div className="touch-manipulation">
-                {KEYBOARD_ROWS.map((row, i) => (
-                  <div key={i} className="flex justify-center" style={i === 1 ? { paddingInline: '5%' } : undefined}>
-                    {row.map((k) => (
-                      <Key
-                        key={k}
-                        label={k}
-                        onPress={() => {
-                          if (k === 'ENTER') submit()
-                          else if (k === 'BACK') backspace()
-                          else type(k)
-                        }}
-                        state={kbdState[k]}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button className="!min-h-[44px]" variant={hardMode ? 'tonal' : 'secondary'} onClick={() => setHardMode((v) => !v)} disabled={history.length > 0} aria-pressed={hardMode} title={history.length > 0 ? 'Only before the first guess' : undefined}>
-                  Hard mode: {hardMode ? 'on' : 'off'}
-                </Button>
-                <Button className="!min-h-[44px]" onClick={giveUp} disabled={flippingRow >= 0}>Give up</Button>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {confetti && <WordleConfetti onDone={() => setConfetti(false)} />}
-
+          </>
+        )}
+      </Hall>
     </GameShell>
-  )
-}
-
-// Dark letters on the bright tiles, light ones on grey: both stay readable.
-const MARK_COLORS = {
-  g: { bg: '#22c55e', ink: '#04170b' },
-  y: { bg: '#eab308', ink: '#1c1403' },
-  x: { bg: '#3b4252', ink: '#fff' },
-}
-const MARK_WORDS = { g: 'right spot', y: 'wrong spot', x: 'not in the word' }
-
-function Tile({ letter, mark, flipping, delay, typing }) {
-  const { bg, ink } = MARK_COLORS[mark] || {}
-  return (
-    <div className="wd-tile" role="img" aria-label={letter ? `${letter}${mark ? `, ${MARK_WORDS[mark]}` : ''}` : 'empty'}>
-      <div className="wd-turn" data-done={mark ? true : undefined} style={{ transition: flipping ? `transform ${FLIP_MS}ms ease-in-out ${delay}ms` : undefined }}>
-        <div className={`wd-face ${typing ? 'wd-type' : ''}`} data-full={letter ? true : undefined}>{letter}</div>
-        <div className="wd-face wd-back" style={{ background: bg, color: ink }}>{letter}</div>
-      </div>
-    </div>
-  )
-}
-
-function Key({ label, onPress, state }) {
-  const wide = label === 'ENTER' || label === 'BACK'
-  // A letter that is out steps back; every other key stays bright.
-  const { bg, ink } = state === 'x' ? { bg: '#1d212b', ink: '#8b93a5' } : MARK_COLORS[state] || { bg: '#565b6b', ink: '#fff' }
-  return (
-    <button
-      type="button"
-      className="wd-key"
-      data-wide={wide || undefined}
-      aria-label={label === 'BACK' ? 'Delete letter' : label === 'ENTER' ? 'Enter' : `${label}${state ? `, ${MARK_WORDS[state]}` : ''}`}
-      onClick={onPress}
-    >
-      <span style={{ background: bg, color: ink }}>{label === 'BACK' ? <Delete size={22} aria-hidden="true" /> : label === 'ENTER' ? 'Enter' : label}</span>
-    </button>
-  )
-}
-
-function WordleConfetti({ onDone }) {
-  const pieces = useMemo(() => {
-    return Array.from({ length: 60 }, (_, i) => ({
-      id: i,
-      x: 50 + (Math.random() - 0.5) * 30,
-      dx: (Math.random() - 0.5) * 100,
-      dy: -Math.random() * 60 - 20,
-      rot: Math.random() * 360,
-      dr: (Math.random() - 0.5) * 720,
-      color: ['#22c55e','#eab308','#f43f5e','#a855f7','#22d3ee','#f59e0b'][(Math.random()*6)|0],
-    }))
-  }, [])
-  useEffect(() => {
-    const t = setTimeout(() => onDone?.(), 2200)
-    return () => clearTimeout(t)
-  }, [onDone])
-  return (
-    <div className="fixed inset-0 pointer-events-none z-40">
-      {pieces.map((p) => (
-        <div
-          key={p.id}
-          style={{
-            position: 'absolute',
-            left: `${p.x}%`,
-            top: '30%',
-            width: 8, height: 12,
-            background: p.color,
-            borderRadius: 2,
-            transform: `rotate(${p.rot}deg)`,
-            animation: 'wordle-conf 2.2s cubic-bezier(.4,0,.2,1) forwards',
-            '--dx': `${p.dx}vw`,
-            '--dy': `${p.dy}vh`,
-            '--dr': `${p.dr}deg`,
-          }}
-        />
-      ))}
-      <style>{`
-        @keyframes wordle-conf {
-          0%   { transform: translate(0,0) rotate(0); opacity: 1; }
-          100% { transform: translate(var(--dx), calc(80vh + var(--dy))) rotate(var(--dr)); opacity: 0; }
-        }
-      `}</style>
-    </div>
   )
 }

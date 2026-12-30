@@ -25,5 +25,3 @@ export const VALID_GUESSES = (() => {
   for (const w of EXTRAS) set.add(w)
   return set
 })()
-
-export const VALID_GUESS_COUNT = VALID_GUESSES.size
