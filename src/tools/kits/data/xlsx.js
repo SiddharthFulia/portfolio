@@ -37,6 +37,8 @@ export function dayOf(serial, kind, from1904) {
 }
 const column = (ref) => { let n = 0; for (let i = 0; i < ref.length; i++) { const c = ref.charCodeAt(i) & 95; if (c < 65 || c > 90) break; n = n * 26 + c - 64; } return n - 1; };
 
+/** Whether a file is a workbook by its first bytes: a ZIP, or the old format. A text can begin with P or \u041f as well. */
+export const isBook = (b) => (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4) || (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0);
 /** [{ name, hidden, rows: [[text]] }] */
 export function readXlsx(bytes, name = "This file") {
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) problem(`${name} is an old Excel file (.xls), or it is locked with a password. Open it in a spreadsheet and save it as .xlsx without a password.`);

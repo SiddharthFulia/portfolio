@@ -88,9 +88,11 @@ export function makeRows(cols, seed, from, to, empty = 0) {
   return rows;
 }
 export const headOf = (cols) => { const seen = new Map(); return cols.map(({ kind, name }) => { const base = name.trim() || kind, n = (seen.get(base) ?? 0) + 1; seen.set(base, n); return n > 1 ? `${base}_${n}` : base; }); };
+/** How many rows somebody typed: 1000, 1,000 and 1.000 are the same. */
+export const rowsOf = (v) => { const s = String(v).trim(); return /^\d{1,3}([\s,.']\d{3})+$/.test(s) ? Number(s.replace(/\D/g, "")) : /^\d+$/.test(s) ? Number(s) : NaN; };
 /** The whole table as text, or as a workbook. */
 export function makeFile({ cols, seed, count, empty, to, table }) {
-  const n = Number(String(count).replace(/[\s,.']/g, ""));
+  const n = rowsOf(count);
   if (!Number.isInteger(n) || n < 1) problem("Write how many rows you want, for example 100.");
   if (n > 200000) problem("200,000 rows are the most this makes at once.");
   const head = headOf(cols), rows = makeRows(cols, seed, 0, n, empty);

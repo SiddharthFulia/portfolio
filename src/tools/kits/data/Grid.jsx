@@ -19,7 +19,7 @@ export default function Grid({ head, rows, kinds, sort, onSort, picked, onPick, 
   useEffect(() => { box.current.scrollTop = 0; }, [rows]);
   const wide = useMemo(() => head.map((h, i) => { let n = h.length + 4; for (let k = 0; k < Math.min(rows.length, 120); k++) n = Math.max(n, (rows[k][i] ?? "").length); return Math.min(320, Math.max(84, n * 8.4 + 34)); }), [head, rows]);
   const first = Math.max(0, Math.floor(view.top / ROW) - MORE), last = Math.min(rows.length, Math.ceil((view.top + view.tall) / ROW) + MORE);
-  const cols = `${String(rows.length).length * 9 + 26}px ${wide.map((w) => `minmax(${Math.round(w)}px, ${Math.round(w)}fr)`).join(" ")}`;
+  const cols = `${String(rows.length ? line(rows.length - 1) : 0).length * 9 + 35}px ${wide.map((w) => `minmax(${Math.round(w)}px, ${Math.round(w)}fr)`).join(" ")}`;
   const word = find.trim().toLowerCase();
   const mark = (c) => {
     if (!word) return c;
@@ -29,7 +29,7 @@ export default function Grid({ head, rows, kinds, sort, onSort, picked, onPick, 
   return (
     <div ref={box} className="tl-table dt-grid" role="table" aria-label="Table" aria-rowcount={rows.length + 1} aria-colcount={head.length} tabIndex={0} style={{ maxHeight: height, "--cols": cols }} onScroll={(e) => setView({ top: e.currentTarget.scrollTop, tall: e.currentTarget.clientHeight })}>
       <div role="rowgroup" className="dt-grid-head"><div role="row" className="dt-grid-row">
-        <span role="columnheader" className="dt-grid-n"><span className="sr-only">Line</span></span>
+        <span role="columnheader" className="dt-grid-n"><span className="sr-only">Row</span></span>
         {head.map((h, i) => {
           const Icon = ICONS[kinds?.[i]?.type] ?? Type, on = sort?.by === h;
           return (

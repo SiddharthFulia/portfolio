@@ -12,9 +12,13 @@ import "./data.css";
 /** work.state.input is the text, work.state.name the name of its file. */
 export default function Source({ tool, work, sample, title, accept, paste: pasteLabel = "Paste", input: field, facts, error, help, empty, onNew }) {
   const { input, name } = work.state;
-  const [open, setOpen] = useState(false), [wrong, setWrong] = useState(null), [busy, setBusy] = useState(false);
-  const set = (text, file = "") => { setWrong(null); onNew?.(); work.set({ input: text, name: file }); };
-  const take = async (file) => { setBusy(true); try { set(await textOfFile(file), file.name); } catch (e) { setWrong(e); } setBusy(false); };
+  const [open, setOpen] = useState(false), [wrong, setWrong] = useState(null), [busy, setBusy] = useState(false), [book, setBook] = useState(null);
+  const set = (text, file = "", from = null) => { setWrong(null); setBook(from); onNew?.(); work.set({ input: text, name: file }); };
+  const take = async (file, want) => {
+    setBusy(true);
+    try { const { text, sheet, sheets } = await textOfFile(file, want), several = sheets?.length > 1; set(text, several ? `${file.name}, ${sheet}` : file.name, several ? { file, sheet, sheets } : null); } catch (e) { setWrong(e); }
+    setBusy(false);
+  };
   // a file that was dropped on the page of all tools is handed over as a file
   const first = work.files[0], taker = useRef(take);
   taker.current = take;
@@ -33,6 +37,7 @@ export default function Source({ tool, work, sample, title, accept, paste: paste
         </span>
       </div>
       {facts && !bad && <p className="tl-hint">{name ? <b className="text-ink-1">{name}: </b> : input === sample ? "An example: " : ""}{facts}</p>}
+      {book && <div className="dt-pick" role="group" aria-label="Sheets of the workbook">{book.sheets.map((s) => <button key={s} type="button" aria-pressed={s === book.sheet} disabled={busy} onClick={() => take(book.file, s)}>{s}</button>)}</div>}
       {open && <TextIn input={field} tool={tool} value={input} onChange={(v) => set(v)} />}
       {bad && <Note kind="error">{saying(bad)}</Note>}
       {bad && help}

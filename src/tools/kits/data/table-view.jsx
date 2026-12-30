@@ -8,7 +8,7 @@ import Grid from "./Grid";
 import TableIn, { useTable } from "./TableIn";
 import { TABLE } from "./convert.js";
 import { count } from "./slow.js";
-import { numberOf, writeCsv } from "./table.js";
+import { numberOf, rowNumber, writeCsv } from "./table.js";
 
 const SAMPLE = `country,capital,people (millions),area (km2),coast,joined UN
 ${["India,New Delhi,1428.6,3287263,yes,1945-10-30", "China,Beijing,1410.7,9596961,yes,1945-10-24", "United States,Washington,334.9,9833517,yes,1945-10-24", "Brazil,Brasília,216.4,8515767,yes,1945-10-24", "Japan,Tokyo,124.5,377975,yes,1956-12-18", "Ethiopia,Addis Ababa,126.5,1104300,no,1945-11-13", "Germany,Berlin,84.5,357592,yes,1973-09-18", "Kenya,Nairobi,55.1,580367,yes,1963-12-16", "Argentina,Buenos Aires,46.7,2780400,yes,1945-10-24", "Nepal,Kathmandu,30.9,147516,no,1955-12-14", "Australia,Canberra,26.6,7692024,yes,1945-11-01", "Switzerland,Bern,8.8,41285,no,2002-09-10", "Iceland,Reykjavík,0.4,103000,yes,1946-11-19"].join("\n")}`;
@@ -76,11 +76,11 @@ export const csvViewer = {
               </ul>
             )}
             <p className="tl-hint" role="status">{order.length === table.rows.length ? `All ${count(order.length, "row")}` : `${count(order.length)} of ${count(table.rows.length, "row")}`}{state.sort && table.head.includes(state.sort.by) ? `, sorted by ${state.sort.by}` : ""}. Press a name to sort, a row to read it.</p>
-            {view.head.length > 0 && <Grid {...view} sort={state.sort} onSort={(sort) => set({ sort })} picked={row} onPick={setRow} find={q} line={(i) => order[i] + 2} />}
+            {view.head.length > 0 && <Grid {...view} sort={state.sort} onSort={(sort) => set({ sort })} picked={row} onPick={setRow} find={q} line={(i) => rowNumber(table, order[i])} />}
             {row !== null && order[row] !== undefined && (
               <div className="dt-record">
                 <div className="tl-panel-head">
-                  <h2 className="tl-label">Line {count(order[row] + 2)}</h2>
+                  <h2 className="tl-label">Row {count(rowNumber(table, order[row]))}</h2>
                   <span className="tl-tools">
                     <Button variant="subtle" disabled={row === 0} onClick={() => setRow(row - 1)} aria-label="Row before" icon={<ChevronLeft size={18} aria-hidden />} />
                     <Button variant="subtle" disabled={row === order.length - 1} onClick={() => setRow(row + 1)} aria-label="Next row" icon={<ChevronRight size={18} aria-hidden />} />

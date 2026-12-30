@@ -2,7 +2,7 @@
 import { problem } from "../../problem.js";
 import { count, show, slow } from "./slow.js";
 import { TABLE_TYPES } from "./convert.js";
-import { columnAt, columnField, lookAt, names, numberOf, readTable } from "./table.js";
+import { columnAt, columnField, lookAt, names, numberOf, readTable, rowNumber } from "./table.js";
 
 const ORDERS = "order,customer,city,product,amount,day\n1001,Ada,London,Tea,12.50,2024-03-01\n1002,Alan,Paris,Coffee,9.80,2024-03-01\n1003,Ada,London,Coffee,19.60,2024-03-02\n1004,Grace,New York,Tea,25.00,2024-03-04\n1005,Alan,Paris,Tea,12.50,2024-03-05\n1006,Mary,London,Cups,48.00,2024-03-07\n1007,Grace,New York,Coffee,9.80,2024-03-08\n1008,Ada,London,Tea,12.50,2024-03-09";
 const tableIn = (sample = ORDERS, more = {}) => ({ label: "Your table", mono: true, accept: TABLE_TYPES, sample, placeholder: "Paste a CSV, cells from a spreadsheet or a JSON list.", ...more });
@@ -84,7 +84,7 @@ export const csvDuplicates = {
     const stats = [["Rows", count(t.rows.length)], ["There more than once", count(many.length)], ["Rows too many", count(extra)]];
     if (what === "first") { const out = new Set(many.flatMap((g) => g.slice(1))); return { stats, table: { head: t.head, rows: t.rows.filter((_, k) => !out.has(k)), file: "without-doubles.csv" } }; }
     if (!many.length) return { big: { value: "No doubles", note: `${count(t.rows.length, "row")}, and every one is there once${i >= 0 ? ` in ${t.head[i]}` : ""}.` } };
-    return { stats, table: { head: ["Line", "Group", ...t.head], rows: many.flatMap((g, n) => g.map((k) => [k + 2, n + 1, ...t.rows[k]])), file: "doubles.csv" }, note: "Line is the line in your table, with the names as line 1." };
+    return { stats, table: { head: ["Row", "Group", ...t.head], rows: many.flatMap((g, n) => g.map((k) => [rowNumber(t, k), n + 1, ...t.rows[k]])), file: "doubles.csv" }, note: t.json ? "Row is the place in the list, the first entry is 1." : "Row is the number a spreadsheet shows, the names are row 1." };
   }),
 };
 
@@ -151,7 +151,7 @@ export const csvCompare = {
     const keyed = name !== undefined;
     const index = (t) => { const i = t.head.indexOf(name), m = new Map(), n = new Map(); t.rows.forEach((r, k) => { const base = keyed ? plain(r[i]) : JSON.stringify(shared.map((h) => plain(r[t.head.indexOf(h)]))); const c = (n.get(base) ?? 0) + 1; n.set(base, c); m.set(c > 1 ? `${base}\u0000${c}` : base, k); }); return m; };
     const p = index(a), q = index(b), list = [], cells = shared.map((h) => [h, a.head.indexOf(h), b.head.indexOf(h)]);
-    const label = (t, k) => (keyed ? `${name} ${t.rows[k][t.head.indexOf(name)]}` : `line ${k + 2}`), line = (t, k) => t.rows[k].filter(Boolean).join(", ");
+    const label = (t, k) => (keyed ? `${name} ${t.rows[k][t.head.indexOf(name)]}` : `row ${rowNumber(t, k)}`), line = (t, k) => t.rows[k].filter(Boolean).join(", ");
     let changed = 0, same = 0;
     for (const [id, k] of p) {
       if (!q.has(id)) { list.push({ kind: "gone", path: label(a, k), before: line(a, k) }); continue; }

@@ -5,15 +5,14 @@ import { problem } from "../../problem.js";
 import { readText } from "./encoding.js";
 import { count, slowFiles } from "./slow.js";
 import { SEPS, names, readTable, writeCsv } from "./table.js";
-import { readXlsx, writeXlsx } from "./xlsx.js";
+import { isBook, readXlsx, writeXlsx } from "./xlsx.js";
 
 const CSV = ".csv,.tsv,.txt,.json,text/csv,application/json";
 const SEP = { id: "sep", label: "Separator", type: "choice", options: SEPS };
 const csvBlob = (s, bom) => new Blob([bom ? "\ufeff" : "", s], { type: "text/csv" });
-const isZip = (bytes) => bytes[0] === 0x50 && bytes[1] === 0x4b;
-/** The table in a file, CSV or Excel. A mistake says which file it is in. */
+/** The table in a file, CSV or Excel. A mistake says which file it is in, `only` which sheet of several was read. */
 function tableIn({ name, bytes }) {
-  if (isZip(bytes) || bytes[0] === 0xd0) { const s = readXlsx(bytes, name).find((x) => x.rows.length); if (!s) problem(`${name} is empty.`); return { head: names(s.rows[0], s.rows[0].length), rows: s.rows.slice(1), sep: "," }; }
+  if (isBook(bytes)) { const all = readXlsx(bytes, name).filter((x) => x.rows.length), s = all.find((x) => !x.hidden) ?? all[0]; if (!s) problem(`${name} is empty.`); return { head: names(s.rows[0], s.rows[0].length), rows: s.rows.slice(1), sep: ",", only: all.length > 1 ? `Only the sheet ${s.name} of ${name} was read, it has ${all.length} with something in them.` : null }; }
   try { return readTable(readText(bytes, "auto", name).text); } catch (e) { if (e.name === "Problem" && !e.message.startsWith(name)) problem(`${name}: ${e.message[0].toLowerCase()}${e.message.slice(1)}`); throw e; }
 }
 const preview = (head, rows) => ({ head, rows: rows.slice(0, 200), file: "preview.csv" });
@@ -38,7 +37,7 @@ export const mergeCsv = {
     const partly = [...found.values()].filter((e) => e.n < tables.length).map((e) => e.name);
     return [
       { blob: csvBlob(writeCsv(head, rows, { sep })), name: "merged.csv", note: `${count(rows.length, "row")}, ${count(head.length, "column")}` },
-      { table: preview(head, rows), note: partly.length ? `Not in every file: ${partly.slice(0, 12).join(", ")}${partly.length > 12 ? " and more" : ""}.` : null },
+      { table: preview(head, rows), note: [partly.length && `Not in every file: ${partly.slice(0, 12).join(", ")}${partly.length > 12 ? " and more" : ""}.`, ...tables.map((t) => t.only)].filter(Boolean).slice(0, 6).join(" ") || null },
     ];
   }),
 };
@@ -68,7 +67,8 @@ export const splitCsv = {
       if (t.rows.length / size > 500) problem(`That would make ${count(Math.ceil(t.rows.length / size))} files; 500 are the most. Put more rows into each.`);
       for (let i = 0; i < t.rows.length; i += size) parts.push([String(parts.length + 1).padStart(String(Math.ceil(t.rows.length / size)).length, "0"), t.rows.slice(i, i + size)]);
     }
-    return parts.map(([k, r]) => ({ blob: csvBlob(writeCsv(t.head, r, { sep })), name: `${base}-${k}.csv`, note: count(r.length, "row") }));
+    const out = parts.map(([k, r]) => ({ blob: csvBlob(writeCsv(t.head, r, { sep })), name: `${base}-${k}.csv`, note: count(r.length, "row") }));
+    return t.only ? [...out, { note: t.only }] : out;
   }),
 };
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { writeXlsx } from "../../src/tools/kits/data/xlsx.js";
 // A function in `want` may be made of asserts alone.
 
 const T = "name,city,amount\nAda,London,10\nBob,Paris,20\nCy,London,5";
@@ -84,6 +85,19 @@ const CASES = {
 
   // ── Tables ─────────────────────────────────────────────────────
   "csv-viewer": [
+    // a text may begin with the first letter of a workbook, P, or with a Cyrillic one
+    { do: async (page) => {
+      await drop(page, "a.csv", "Product,price\nTea,4\n"); await page.getByText("1 row, 2 columns").waitFor(); await page.getByRole("columnheader", { name: "Product" }).waitFor();
+      await drop(page, "b.csv", "\u0413\u043e\u0440\u043e\u0434;n\n\u041a\u0438\u0435\u0432;4\n\u041b\u044c\u0432\u043e\u0432;5\n"); await page.getByText("2 rows, 2 columns").waitFor(); await page.getByText("\u041b\u044c\u0432\u043e\u0432").waitFor();
+    } },
+    // a workbook with several sheets says which one is shown, and the others are one press away
+    { do: async (page, { assert }) => {
+      await drop(page, "year.xlsx", writeXlsx([{ name: "Sales", rows: [["m", "n"], ["Jan", "1"], ["Feb", "2"]] }, { name: "Costs", rows: [["what", "n"], ["Rent", "900"]] }]));
+      await page.getByText("year.xlsx, Sales:").waitFor();
+      await page.getByRole("group", { name: "Sheets of the workbook" }).getByRole("button", { name: "Costs" }).click();
+      await page.getByText("year.xlsx, Costs:").waitFor(); await page.getByRole("cell", { name: "Rent" }).waitFor();
+      assert.equal(await page.locator(".dt-grid [role=rowheader]").first().innerText(), "2");
+    } },
     { do: async (page, { assert, save }) => {
       await type(page, "name,n\nb,10\na,9\nc,\nd,100");
       await page.getByRole("columnheader", { name: "n", exact: true }).getByRole("button").click();
@@ -165,6 +179,9 @@ const CASES = {
   ],
   "csv-duplicates": [
     { in: "a,b\n1,x\n2,y\n1,x\n1,X", with: { show: "first" }, want: rows([["1", "x"], ["2", "y"]]) },
+    // rows as a spreadsheet counts them: a cell with a line break is one row, an empty line is one as well
+    { in: 'a,b\n1,"x\ny"\n\n2,y\n1,"x\ny"', want: rows([["2", "1", "1", "x\ny"], ["5", "1", "1", "x\ny"]]) },
+    { in: '[{"a":1},{"a":2},{"a":1}]', want: rows([["1", "1", "1"], ["3", "1", "1"]]) },
     { in: "a,b\n1,x\n2,y\n1,x\n1,X", with: { show: "first", caps: true }, want: rows([["1", "x"], ["2", "y"], ["1", "X"]]) },
   ],
   "join-csv": [
@@ -185,6 +202,11 @@ const CASES = {
     { in: "a,b\n1,2", with: { sep: "|", always: true, end: true }, want: '"a"|"b"\r\n"1"|"2"' },
   ],
   "merge-csv": [
+    { do: async (page) => {
+      const input = page.locator(".tl-page input[type=file]").first(), book = Buffer.from(writeXlsx([{ name: "One", rows: [["a"], ["1"]] }, { name: "Two", rows: [["a"], ["2"]] }]));
+      await input.setInputFiles([{ name: "P.csv", mimeType: "", buffer: Buffer.from("PKW,a\nVW,3") }, { name: "b.xlsx", mimeType: "", buffer: book }]);
+      await page.getByText("Only the sheet One of b.xlsx was read, it has 2").waitFor(); await page.getByText("2 rows, 2 columns").waitFor();
+    } },
     { files: ["table.csv", "data.json"], with: { from: "1" }, check: (out) => /^[^\n]*,File\n/.test(String(out[0].bytes)) && String(out[0].bytes).includes("data.json") },
     { do: async (page, { assert, save }) => {
       const input = page.locator(".tl-page input[type=file]").first();

@@ -123,23 +123,25 @@ export function readTable(text, { sep = "auto", head = true, keepEmpty = false, 
       if (/^\s*\{/.test(text) && lines.length > 1) { try { lines.forEach(checkJson); tree = { a: lines.map(readTree) }; } catch { /* a mistake in the JSON, say it */ } }
       if (!tree && /^\s*(\{|\[\s*[{["])/.test(text)) throw e;
     }
-    if (tree) return tableOfTree(tree, lists);
+    if (tree) return { ...tableOfTree(tree, lists), json: true };
   }
   let from = 0;
   const said = /^\ufeff?sep=(.)\r?\n/i.exec(text); // the hint Excel writes
   if (said) from = said[0].length;
   const body = from ? text.slice(from) : text;
   const s = sep !== "auto" ? sep : said ? said[1] : guessSep(body);
-  let all = parseCsv(body, s);
-  if (!keepEmpty) all = all.filter((r) => r.length > 1 || r[0].trim());
+  let all = parseCsv(body, s), at = null;
+  if (!keepEmpty) { const kept = [], where = []; all.forEach((r, i) => { if (r.length > 1 || r[0].trim()) { kept.push(r); where.push(i + 1); } }); if (kept.length < all.length) { all = kept; at = where.slice(head ? 1 : 0); } }
   if (!all.length) problem("There is no table in this text yet.");
   let wide = 0;
   for (const r of all) if (r.length > wide) wide = r.length;
   const first = head ? all[0] : [];
   const rows = head ? all.slice(1) : all;
   for (const r of rows) while (r.length < wide) r.push("");
-  return { head: names(first, wide), rows, sep: s };
+  return { head: names(first, wide), rows, sep: s, at };
 }
+/** The number a spreadsheet shows in front of a row: the names are row 1, and empty rows count as well. */
+export const rowNumber = (t, k) => (t.at ? t.at[k] : k + (t.json ? 1 : 2));
 
 /** A cell, in quotes only where it needs them. */
 export function csvCell(v, sep = ",", always = false) {

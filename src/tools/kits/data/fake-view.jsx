@@ -6,7 +6,7 @@ import { copyText, saveBlob } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
 import Grid from "./Grid";
-import { KINDS, SETS, fakeFile, headOf, makeRows } from "./fake.js";
+import { KINDS, SETS, fakeFile, headOf, makeRows, rowsOf } from "./fake.js";
 import { count as counted } from "./slow.js";
 import { notice } from "../../../lib/notice";
 import "./data.css";
@@ -22,7 +22,7 @@ export const fakeData = {
   Page: function Fake({ work }) {
     const { state } = work, { cols, seed, empty } = state;
     const [busy, setBusy] = useState(false), [wrong, setWrong] = useState(null);
-    const made = useMemo(() => { try { const wanted = Number(String(state.count).replace(/[\s,.']/g, "")) || SHOWN; return { head: headOf(cols), rows: makeRows(cols, seed, 0, Math.max(1, Math.min(SHOWN, wanted)), empty).map((r) => r.map((v) => (v === null ? "" : String(v)))), kinds: cols.map((c) => ({ type: ["id", "int", "price", "bell", "age", "lat", "lng"].includes(c.kind) ? "number" : ["day", "when"].includes(c.kind) ? "date" : c.kind === "yes" ? "yes or no" : "text" })) }; } catch (error) { return { error }; } }, [cols, seed, empty, state.count]);
+    const made = useMemo(() => { try { const wanted = rowsOf(state.count) || SHOWN; return { head: headOf(cols), rows: makeRows(cols, seed, 0, Math.max(1, Math.min(SHOWN, wanted)), empty).map((r) => r.map((v) => (v === null ? "" : String(v)))), kinds: cols.map((c) => ({ type: ["id", "int", "price", "bell", "age", "lat", "lng"].includes(c.kind) ? "number" : ["day", "when"].includes(c.kind) ? "date" : c.kind === "yes" ? "yes or no" : "text" })) }; } catch (error) { return { error }; } }, [cols, seed, empty, state.count]);
     const set = (next) => { setWrong(null); work.set(next); };
     const change = (i, next) => set({ cols: cols.map((c, k) => (k === i ? { ...c, ...next } : c)) });
     const swap = (i, k) => { const l = [...cols]; [l[i], l[k]] = [l[k], l[i]]; set({ cols: l }); };
