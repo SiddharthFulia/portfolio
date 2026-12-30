@@ -32,11 +32,9 @@
 .ng-rule { fill: none; stroke: var(--rule); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .ng-rule-strong { stroke: var(--rule-strong); stroke-width: 1.6px; }
 
+.ng-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ng-cell { position: relative; background: none; cursor: inherit; touch-action: none; }
 .ng-cell, .ng-cell:focus-visible { outline: none; }
-/* Shading and cross are always there, and the pencil goes over them or back. */
-.ng-cell::before, .ng-cell::after { content: ''; position: absolute; inset: 0; background: 0 0 / 100% 100%; clip-path: var(--undrawn); transition: clip-path 140ms ease-in var(--turn, 0ms); }
-.ng-cell[data-mark='1']::before, .ng-cell[data-mark='2']::after { clip-path: var(--drawn); transition: clip-path 210ms ease-out var(--turn, 0ms); }
 .ng-cursor { position: absolute; z-index: 4; left: 0; top: 0; width: var(--cell); height: var(--cell); transform: translate(calc(var(--c) * var(--cell)), calc(var(--r) * var(--cell))); border-radius: 2px; box-shadow: 0 0 0 max(2.5px, calc(var(--cell) * 0.05)) var(--red), 0 0 0 max(4px, calc(var(--cell) * 0.08)) var(--paper-lit); }
 
 /* What moves over the sheet lies in layers of their own size: a change there is
@@ -91,7 +89,7 @@
 @keyframes ng-name { from { opacity: 0; clip-path: inset(-20% 60% -20% 40%); } to { clip-path: inset(-20% 0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ng-cell.ng-cell::before, .ng-cell.ng-cell::after, .ng-clue span, .ng-clue span::after, .ng-frame[data-won] :is(.ng-rows, .ng-columns, .ng-field) { transition: none; }
+  .ng-clue span, .ng-clue span::after, .ng-frame[data-won] :is(.ng-rows, .ng-columns, .ng-field) { transition: none; }
   .ng-settle { display: none; }
   .ng-picture, .ng-caption { animation-duration: 1ms; animation-delay: 0ms; }
 }

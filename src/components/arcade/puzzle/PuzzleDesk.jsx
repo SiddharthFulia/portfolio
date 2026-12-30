@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { Check, Eye, Lightbulb, Plus, Redo2, Undo2 } from 'lucide-react'
 import { Button } from '../../ui'
 import fillCanvas from '../fillCanvas'
@@ -12,9 +12,14 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 // What the shared moves of a puzzle on paper sound like: usePuzzle({ sounds: ON_PAPER }).
 export const ON_PAPER = { undo: 'rub', redo: 'pencil', clear: 'rub', fresh: 'paper' }
 
-const Key = ({ area, icon: Icon, children, ...rest }) => (
-  <Button className="desk-key" style={{ gridArea: area }} icon={<Icon size={20} strokeWidth={2.1} aria-hidden="true" />} {...rest}><span>{children}</span></Button>
-)
+// Marks change with every cell a finger crosses, these buttons hardly ever: with
+// handlers that stay the same they are not drawn again.
+const Key = memo(function Key({ area, icon: Icon, children, ...rest }) {
+  return <Button className="desk-key" style={{ gridArea: area }} icon={<Icon size={20} strokeWidth={2.1} aria-hidden="true" />} {...rest}><span>{children}</span></Button>
+})
+const Rare = memo(function Rare({ area, icon: Icon, ...rest }) {
+  return <Button variant="subtle" className="desk-rare" style={{ gridArea: area }} icon={<Icon size={16} aria-hidden="true" />} {...rest} />
+})
 
 // A puzzle one solves with a pencil: a sheet of paper on a table that fills the
 // whole stage, a slip beside it with what just happened, and what one needs in
@@ -65,8 +70,8 @@ export default function PuzzleDesk({ game: p, board, shape = 1, tools, goal, sta
             <Key area="redo" icon={Redo2} onClick={p.redo} disabled={!p.canRedo}>Redo</Key>
             {onHint && <Key area="hint" icon={Lightbulb} onClick={onHint} disabled={p.won}>Hint</Key>}
             {onCheck && <Key area="check" icon={Check} onClick={onCheck} disabled={p.won || !p.moves}>Check</Key>}
-            <Button variant="subtle" className="desk-rare" style={{ gridArea: 'new' }} icon={<Plus size={16} aria-hidden="true" />} onClick={p.newPuzzle}>{again[1]}</Button>
-            {onSolution && <Button variant="subtle" className="desk-rare" style={{ gridArea: 'show' }} icon={<Eye size={16} aria-hidden="true" />} onClick={onSolution} disabled={p.won}>Solution</Button>}
+            <Rare area="new" icon={Plus} onClick={p.newPuzzle}>{again[1]}</Rare>
+            {onSolution && <Rare area="show" icon={Eye} onClick={onSolution} disabled={p.won}>Solution</Rare>}
           </>
         )}
       </div>

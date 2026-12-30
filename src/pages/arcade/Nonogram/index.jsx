@@ -1,5 +1,5 @@
 // /codex/nonogram: fill cells by their run lengths to uncover a picture.
-import { useEffect, useRef, useState } from 'react'
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../../components/arcade/GameShell'
 import pickFresh from '../../../components/arcade/puzzle/pickFresh'
 import PuzzleDesk, { ON_PAPER } from '../../../components/arcade/puzzle/PuzzleDesk'
@@ -25,6 +25,14 @@ const CONTROLS = [
 ]
 const GOAL = 'Fill the cells the numbers describe, and a picture appears.'
 const LESSONS = 3 // so many moves the first puzzle points at
+
+// The frame around the game is full of buttons, and none of them changes while a
+// finger draws. So it is drawn again only for what it shows itself, and what lies
+// in it comes past it.
+const Frame = memo(GameShell), Inside = createContext(null)
+const Table = () => useContext(Inside)
+const TABLE = <Table />, NOTHING = () => {}
+const TOOLS = [[FILL, 'Fill'], [CROSS, 'Cross']].map(([key, name]) => ({ key, label: <span className="ng-tool"><i data-tool={key} />{name}</span> }))
 
 const isDone = (p, marks, l) => String(runsOf(cellsOf(p, l).map((i) => marks[i]))) === String(p.clues[l])
 const doneLines = (p, marks) => p.clues.filter((_, l) => isDone(p, marks, l)).length
@@ -128,22 +136,27 @@ export default function Nonogram() {
     },
   })
 
+  // The same functions for the buttons all the time, with the newest behind them.
+  const newest = useRef(null)
+  newest.current = { hint, check, solution, again: game.newPuzzle, restart: game.shell.onRestart, mode: game.shell.onDifficultyChange }
+  const [press] = useState(() => Object.fromEntries(Object.keys(newest.current).map((name) => [name, (...said) => newest.current[name](...said)])))
+  const tools = useMemo(() => <CategoryRail small label="Tool" cell={64} value={tool} onChange={setTool} options={TOOLS} />, [tool])
+
   const { across, down } = measure(puzzle)
   const slower = game.best != null && game.seconds > game.best ? game.seconds - game.best : 0
   return (
-    <GameShell title="Nonogram" goal={GOAL} rules={RULES} controls={CONTROLS} hue="#e9ad62" {...game.shell}>
+    <Inside.Provider value={<>
       <PuzzleDesk
-        game={game} shape={across / down} ending={ENDING} again={['Next picture', 'New']} onHint={hint} onCheck={check} onSolution={solution}
+        game={{ ...game, newPuzzle: press.again }} shape={across / down} ending={ENDING} again={['Next picture', 'New']} onHint={press.hint} onCheck={press.check} onSolution={press.solution}
         board={<Board puzzle={puzzle} marks={marks} won={won} tool={tool} told={told} lesson={leading?.shown} cursor={cursor} run={run?.marks === marks && !won ? run : null} onPaint={lay} onStart={() => { cursor.point(cursor.r, cursor.c); setRun(null) }} />}
         goal={GOAL} status={leading ? leading.step.why : `A picture of ${w} by ${h} cells.`}
         action={leading && !game.message && <Button onClick={leave}>Skip</Button>}
         note={<>{!game.revealed && slower > 0 && `${slower} ${slower === 1 ? 'second' : 'seconds'} off your best`}<span className="sr-only">The picture: {puzzle.name}.</span></>}
-        tools={<CategoryRail
-          small label="Tool" cell={64} value={tool} onChange={setTool}
-          options={[[FILL, 'Fill'], [CROSS, 'Cross']].map(([key, name]) => ({ key, label: <span className="ng-tool"><i data-tool={key} />{name}</span> }))}
-        />}
+        tools={tools}
       />
       <div aria-live="polite" className="sr-only">{spoken}</div>
-    </GameShell>
+    </>}>
+      <Frame title="Nonogram" goal={GOAL} rules={RULES} controls={CONTROLS} hue="#e9ad62" {...game.shell} onRestart={press.restart} onDifficultyChange={press.mode} onModeRestart={NOTHING}>{TABLE}</Frame>
+    </Inside.Provider>
   )
 }

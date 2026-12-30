@@ -6,8 +6,6 @@
   --paper: #f1e7d3; --paper-lit: #fbf5e7; --paper-dim: #d9caad;
   --print: #2b2630; --print-soft: #5c5446; --rule: rgb(86 72 58 / 0.34); --rule-strong: rgb(58 46 40 / 0.78);
   --lead: #36333e; --blue: #1a51a8; --red: #b01f31; --marker: rgb(255 186 56 / 0.34);
-  /* A mark before and after the pencil went over it, from the top left. */
-  --undrawn: polygon(0 0, 0 0, 0 0); --drawn: polygon(0 0, 210% 0, 0 210%);
   position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px;
   height: 100%; padding: var(--edge); overflow: clip; background: #1d120c;
 }

@@ -1,11 +1,11 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { asImage, crossing, shading } from '../../../components/arcade/puzzle/pencil'
-import { speck } from '../../../components/arcade/sprite'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { crossing, shading } from '../../../components/arcade/puzzle/pencil'
 import Loupe from '../../../components/arcade/puzzle/Loupe'
 import LyingPencil, { pencilCursor } from '../../../components/arcade/puzzle/LyingPencil'
 import Sheet from '../../../components/arcade/puzzle/Sheet'
 import { cellsOf, clueState, CROSS, FILL, lineName, runsOf } from './engine'
 import Finale from './Finale'
+import lead from './lead'
 import Reason from './Reason'
 import { lineOf, paint, runAt, toolOf } from './stroke'
 
@@ -14,32 +14,26 @@ const SMALL = 34 // px: under that a finger covers more than one cell
 const HOLD = 230 // ms on such a cell until the loupe comes
 const CURSORS = { [FILL]: pencilCursor('lead'), [CROSS]: pencilCursor('blue') }
 
-// Nine ways to shade a cell and five to cross one, so that no two next to each
-// other look printed. A style sheet, because as variables on 150 cells these
-// long pictures would be read anew with every change.
-const SHADES = Array.from({ length: 9 }, (_, k) => asImage([shading(0, 0, k, 7, 0.12), '#6b6774', 0.2], [shading(0, 0, k + 300, 12, 0.07), '#36333e', 0.085]))
-const CROSSES = Array.from({ length: 5 }, (_, k) => asImage([crossing(0, 0, k), '#837a6c', 0.065]))
-const LOOKS = [...SHADES.map((x, k) => `.ng-cell[data-shade='${k}']::before{background-image:${x}}`), ...CROSSES.map((x, k) => `.ng-cell[data-cross='${k}']::after{background-image:${x}}`)].join('')
-const some = (i, n) => Math.floor(speck(i, 3) * n)
-
 // `line` holds one digit per cell, so a row draws again only when it changes.
-// `turns` says how long each changed cell waits for the one before it, in ms.
-const Row = memo(function Row({ r, w, line, turns, wrong }) {
-  const wait = turns ? turns.split(',') : null
+const Row = memo(function Row({ r, w, line, wrong }) {
   return (
     <div role="row" className="contents">
-      {[...line].map((mark, c) => {
-        const i = r * w + c
-        return (
-          <button
-            key={c} type="button" role="gridcell" tabIndex={-1} className="ng-cell" id={`ng-${i}`} data-i={i} data-mark={mark}
-            data-shade={some(i, 9)} data-cross={some(i, 5)} style={wait?.[c] > 0 ? { '--turn': `${wait[c]}ms` } : undefined}
-            aria-label={`Row ${r + 1}, column ${c + 1}, ${SAY[mark]}${wrong[c] === '1' ? ', wrong' : ''}`}
-          />
-        )
-      })}
+      {[...line].map((mark, c) => (
+        <button
+          key={c} type="button" role="gridcell" tabIndex={-1} className="ng-cell" id={`ng-${r * w + c}`} data-i={r * w + c} data-mark={mark}
+          aria-label={`Row ${r + 1}, column ${c + 1}, ${SAY[mark]}${wrong[c] === '1' ? ', wrong' : ''}`}
+        />
+      ))}
     </div>
   )
+})
+
+// What the pencil left on the sheet, under the cells.
+const Marks = memo(function Marks({ w, h, marks, wait }) {
+  const canvas = useRef(null), pencil = useRef(null)
+  useLayoutEffect(() => { pencil.current = lead(canvas.current, w, h); return pencil.current.close }, [w, h])
+  useLayoutEffect(() => pencil.current.set(marks, wait), [marks, wait])
+  return <canvas ref={canvas} className="ng-marks" aria-hidden="true" />
 })
 
 // The cells around the one in the loupe, in its own units.
@@ -160,7 +154,6 @@ export default function Board({ puzzle, marks, won, tool, told, lesson, cursor, 
   const at = won ? null : cursor.on ? cursor.r * w + cursor.c : aim
   const [r, c] = at != null ? [Math.floor(at / w), at % w] : [-1, -1]
   const digits = (l) => cellsOf(puzzle, l).map((i) => marks[i]).join('')
-  const turnsOf = (row) => { const some = step.wait?.slice(row * w, row * w + w); return some?.some(Boolean) ? some.join(',') : '' }
   const flags = (set, row) => Array.from({ length: w }, (_, k) => (set?.includes(row * w + k) ? '1' : '0')).join('')
   const { type, gx, gy, across, down: deep } = measure(puzzle)
   const shown = won ? null : told ?? lesson, count = drawn ?? run
@@ -171,7 +164,6 @@ export default function Board({ puzzle, marks, won, tool, told, lesson, cursor, 
       of={puzzle} className="ng-frame" data-won={won ? '' : undefined}
       style={{ '--w': w, '--h': h, '--gx': gx, '--gy': gy, '--type': type, '--across': across, '--deep': deep, '--rim': RIM }}
     >
-      <style>{LOOKS}</style>
       <div className="ng-corner">{!won && <Preview w={w} h={h} marks={marks} />}</div>
       <div className="ng-layer">{at != null && <><i className="ng-band ng-band-row" style={{ '--n': r }} /><i className="ng-band ng-band-column" style={{ '--n': c }} /></>}</div>
       <div key={`c${step.sheet}`} className="ng-columns">{clues.slice(h).map((clue, k) => <Clue key={k} name={lineName(puzzle, h + k)} clue={clue} line={digits(h + k)} lit={shown?.line === h + k} />)}</div>
@@ -180,7 +172,8 @@ export default function Board({ puzzle, marks, won, tool, told, lesson, cursor, 
         ref={field} className="ng-field" role="grid" aria-label={`Picture, ${h} rows and ${w} columns`} tabIndex={0} aria-activedescendant={cursor.on ? `ng-${at}` : undefined} style={{ cursor: won ? undefined : CURSORS[tool] }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={(e) => e.pointerType === 'mouse' && !stroke.current && setAim(null)} onClick={click} onContextMenu={(e) => e.preventDefault()}
       >
-        {Array.from({ length: h }, (_, k) => <Row key={`${step.sheet}-${k}`} r={k} w={w} line={digits(k)} turns={turnsOf(k)} wrong={flags(told?.wrong, k)} />)}
+        <Marks key={step.sheet} w={w} h={h} marks={step.marks} wait={step.wait} />
+        {Array.from({ length: h }, (_, k) => <Row key={k} r={k} w={w} line={digits(k)} wrong={flags(told?.wrong, k)} />)}
         <div className="ng-layer">
           <i className="sheet-tooth" />
           <svg className="ng-rules" viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path className="ng-rule" d={rules(false)} /><path className="ng-rule ng-rule-strong" d={rules(true)} /></svg>
