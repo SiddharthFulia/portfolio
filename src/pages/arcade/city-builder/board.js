@@ -46,7 +46,7 @@ export default function makeBoard(canvas, host) {
   let town = 0, ground = 0, moving = new Set()
   const rowOf = new Map()
   const everything = () => { town += 1; ground += 1; for (const row of rows) { row.old = true; for (const i of row.list) rowOf.set(i, row) } }
-  const changed = (i, flat = true) => { town += 1; if (flat) ground += 1; moving.add(i); if (rowOf.has(i)) rowOf.get(i).old = true }
+  const changed = (i, flat = true) => { town += 1; if (flat) ground += 1; moving.add(i); if (rowOf.has(i)) rowOf.get(i).old = true; const front = view.turned ? i - 1 : i + COLS; if (rowOf.has(front)) rowOf.get(front).old = true }
   const view = stageCanvas(canvas, W, H, { box: [-14, -26, W + 30, H + 36], turn: true, redraw: () => { layout(); draw(); show(true) } })
   const night = document.createElement('canvas'), dim = night.getContext('2d'), shine = document.createElement('canvas')
   let shineOf = ''
@@ -348,7 +348,7 @@ export default function makeBoard(canvas, host) {
       if (!isZone(kind) || hidden[i]) return
       const stage = stageOf(s.density[i])
       if (stage < 2) return
-      const [x, y] = spots[i], far = Math.min(27, HIGH[kind][stage - 2] * hour.long * 0.8)
+      const [x, y] = spots[i], far = Math.min(30, HIGH[kind][stage - 2] * roomOf(i) * hour.long * 0.8)
       g.moveTo(x - 6, y + 8); g.lineTo(x + 6.6, y + 8.4); g.lineTo(x + 7 + far, y + 6 - far * 0.18); g.lineTo(x + 8 + far, y - 1 - far * 0.18); g.lineTo(x + 9, y + 1); g.closePath()
     })
     g.fill('nonzero')
@@ -360,7 +360,9 @@ export default function makeBoard(canvas, host) {
     cloud: [[0, 'rgba(40,60,80,0.8)'], [0.55, 'rgba(40,60,80,0.55)'], [1, 'rgba(40,60,80,0)']],
   }
   const puff = (x, y, r, kind) => ctx.drawImage(art.keep(`puff-${kind}`, 72, 72, [36, 36], (g) => { const l = g.createRadialGradient(0, 0, 0, 0, 0, 35); PUFFS[kind].forEach(([at, c]) => l.addColorStop(at, c)); g.fillStyle = l; g.beginPath(); g.arc(0, 0, 35, 0, 7); g.fill() }), x - r, y - r, r * 2, r * 2)
-  const house = (g, x, y, kind, stage, which, dark) => art.put(g, x, y, `house-${kind}-${stage}-${which}${dark ? '-lit' : ''}`, 30, 62, [13, 51], (q) => drawHouse(q, kind, stage, which, dark))
+  const house = (g, x, y, kind, stage, which, k = 1, dark = false) => art.put(g, x, y + 8, `house-${kind}-${stage}-${which}-${k}${dark ? '-lit' : ''}`, 30 * k, 62 * k, [13 * k, 59 * k], (q) => { q.scale(k, k); q.translate(0, -8); drawHouse(q, kind, stage, which, dark) })
+  // A house with open land behind it is built a size larger.
+  const roomOf = (i) => { const c = i % COLS, r = Math.floor(i / COLS), [bc, br] = view.turned ? [c + 1, r] : [c, r - 1]; return !onMap(bc, br) || s.map[br * COLS + bc] === GRASS ? 1.28 : 1 }
   const whichOf = (i) => Math.floor(luck(i, 8) * 3)
   const UP = [0, 0, 18, 27, 41] // how far a house of each stage goes up from the middle of its tile
   const stands = (i) => { const stage = isZone(s.map[i]) ? stageOf(s.density[i]) : 0; return stage > 1 ? stage : 0 }
@@ -378,7 +380,7 @@ export default function makeBoard(canvas, host) {
       else if (lamp) add(x, 22, (g) => art.put(g, ...lamp, 'lamp', 10, 18, [4, 15], drawLamp))
       else if (hidden[i]) continue
       else if (kind === POWER) { row.mills.push(i); add(x, 28, (g) => art.put(g, x, y, 'turbine', 24, 38, [10, 27], drawTurbine)) }
-      else if (stage) { if (kind === WORKS) row.works.push(i); if (!moving.has(i)) add(x, UP[stage], (g) => house(g, x, y, kind, stage, whichOf(i))) }
+      else if (stage) { if (kind === WORKS) row.works.push(i); if (!moving.has(i)) add(x, UP[stage] * 1.35, (g) => house(g, x, y, kind, stage, whichOf(i), roomOf(i))) }
     }
     row.c ??= document.createElement('canvas')
     row.w = things.length ? 1 : 0
@@ -398,13 +400,13 @@ export default function makeBoard(canvas, host) {
       const stage = moving.has(i) && !hidden[i] ? stands(i) : 0
       if (!stage) continue
       const size = sizeOf(i)
-      ctx.save(); ctx.translate(spots[i][0], spots[i][1] + 8); ctx.scale(2 - Math.max(0.8, Math.min(1.1, size)), size); house(ctx, 0, -8, s.map[i], stage, whichOf(i)); ctx.restore()
+      ctx.save(); ctx.translate(spots[i][0], spots[i][1] + 8); ctx.scale(2 - Math.max(0.8, Math.min(1.1, size)), size); house(ctx, 0, -8, s.map[i], stage, whichOf(i), roomOf(i)); ctx.restore()
     }
     for (const i of row.mills) { ctx.save(); ctx.translate(...spots[i]); drawBlades(ctx, calm.matches ? 0.4 : t * 1.7 + i * 1.3); ctx.restore() }
     if (!calm.matches) for (const i of row.works) if (s.powered[i]) for (const [sx, sy] of SMOKE[stands(i) - 2]?.[whichOf(i)] ?? []) for (let n = 0; n < 2; n++) {
-      const u = (t * 0.2 + luck(i, 7) + n / 2) % 1
+      const u = (t * 0.2 + luck(i, 7) + n / 2) % 1, k = roomOf(i)
       ctx.globalAlpha = (1 - u) * 0.8 * Math.min(1, u * 8) * (1 - hour.lamps * 0.4)
-      puff(spots[i][0] + sx + u * u * 13, spots[i][1] + sy - 1 - u * 17, 1.8 + u * 6, 'smoke')
+      puff(spots[i][0] + sx * k + u * u * 13, spots[i][1] + 8 + (sy - 8) * k - 1 - u * 17, 1.8 + u * 6, 'smoke')
     }
     ctx.globalAlpha = 1
   }
@@ -430,9 +432,9 @@ export default function makeBoard(canvas, host) {
       const kind = s.map[i], stage = stageOf(s.density[i])
       if (!isZone(kind) || stage < 2 || hidden[i]) continue
       g.globalCompositeOperation = 'destination-out'
-      house(g, ...spots[i], kind, stage, whichOf(i))
+      house(g, ...spots[i], kind, stage, whichOf(i), roomOf(i))
       g.globalCompositeOperation = 'source-over'
-      if (s.powered[i]) house(g, ...spots[i], kind, stage, whichOf(i), true)
+      if (s.powered[i]) house(g, ...spots[i], kind, stage, whichOf(i), roomOf(i), true)
     }
   }
   const darken = (hour) => {
@@ -446,8 +448,8 @@ export default function makeBoard(canvas, host) {
       const q = shine.getContext('2d')
       q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, h); lay(q)
       q.globalCompositeOperation = 'lighter'
-      for (const [x, y] of lights) glow(q, x, y - 1, 36, '#ffb870', 0.5)
-      s.map.forEach((kind, i) => { if (isZone(kind) && s.powered[i] && stageOf(s.density[i]) > 1) glow(q, spots[i][0], spots[i][1], 26, kind === SHOPS ? '#ffcf9a' : '#ffae66', 0.4) })
+      for (const [x, y] of lights) glow(q, x, y - 1, 38, '#ffa24e', 0.5)
+      s.map.forEach((kind, i) => { if (isZone(kind) && s.powered[i] && stageOf(s.density[i]) > 1) glow(q, spots[i][0], spots[i][1], 26, kind === SHOPS ? '#ffbf7e' : '#ff9d50', 0.42) })
     }
     dim.setTransform(1, 0, 0, 1, 0, 0)
     dim.globalCompositeOperation = 'source-over'
@@ -512,7 +514,7 @@ export default function makeBoard(canvas, host) {
     const r = Math.max(5.2, 7.5 * view.dot), shown = [] // on a small picture one sign speaks for its neighbours
     for (let i = 0; i < need.length; i++) {
       if (!need[i] || need[i] > 2 || hidden[i] || !isZone(s.map[i])) continue
-      const stage = stageOf(s.density[i]), [x, y0] = spots[i], y = y0 - (stage > 1 ? HIGH[s.map[i]][stage - 2] : 4) + (calm.matches ? 0 : Math.sin(t * 3 + i) * 0.8)
+      const stage = stageOf(s.density[i]), [x, y0] = spots[i], y = y0 - (stage > 1 ? HIGH[s.map[i]][stage - 2] * roomOf(i) : 4) + (calm.matches ? 0 : Math.sin(t * 3 + i) * 0.8)
       if (shown.some(([k, sx, sy]) => k === need[i] && Math.hypot(sx - x, sy - y0) < r * 2.1)) continue
       shown.push([need[i], x, y0])
       art.put(ctx, x, y, `need-${need[i]}-${Math.round(r * 10)}`, r * 2.6, r * 2.6, [r * 1.3, r * 1.3], (g) => {
