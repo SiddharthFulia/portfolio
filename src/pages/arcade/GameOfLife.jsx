@@ -32,6 +32,7 @@ import { strokeCells } from '../../components/arcade/strokeCells'
 import { useUpright } from '../../components/arcade/turnBoard'
 import useWide from '../../components/arcade/useWide'
 import { Button, Slider } from '../../components/ui'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { getSfx } from '../../components/arcade/sfx'
 import '../../components/arcade/tools.css'
 import './powder/powder.css'
@@ -516,9 +517,10 @@ export default function GameOfLife() {
         <div className="tool-group">
           {wide && run}
           {wide && (
-            <div className="game-tools" style={{ '--cols': 2 }}>
-              {names.map((p) => <Button key={p} className="!px-1" variant={armedPattern === p ? 'tonal' : 'secondary'} aria-pressed={armedPattern === p} onClick={() => setArmed(p === armedPattern ? null : p)}>{p}</Button>)}
-            </div>
+            <CategoryRail
+              small label="Patterns" cell={52} value={armedPattern} onChange={(p) => setArmed(p === armedPattern ? null : p)}
+              options={[...names.filter((p) => p.length < 11), ...names.filter((p) => p.length > 10)].map((p) => ({ key: p, label: p, wide: p.length > 10 }))}
+            />
           )}
           {more}
         </div>
