@@ -164,11 +164,11 @@ function borderRule() {
 // Second idea: a quick movement away from the rest position is one step, the way
 // back is not. It gets the same rest position, speeds and care as the rule in use.
 function flickRule() {
-  const steer = makeSteer({ out: 99 })
+  const steer = makeSteer()
   let set = false, away = 0, last = -9
   return {
     read(f) {
-      const out = steer.read(f), s = steer.state
+      const out = steer.read(f).filter((e) => e.type !== 'lane'), s = steer.state
       if (!set && f.t > 1) set = steer.settle()
       if (!set || !s.seen) return out
       const x = s.x + clamp(s.vx * 0.055, -0.4, 0.4)
