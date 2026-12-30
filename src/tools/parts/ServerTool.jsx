@@ -51,7 +51,7 @@ function Job({ job, onDrop }) {
           <span className="tl-hint">
             {job.status === "queued" && (job.position > 1 ? `${job.position - 1} before you` : "Next in line")}
             {job.status === "running" && `Working, ${Math.round(job.progress * 100)}%`}
-            {job.status === "done" && `${sizeOf(job.outBytes)}. Deleted from the server ${when(job.expiresAt)}`}
+            {job.status === "done" && `${sizeOf(job.outBytes)}. Kept until ${when(job.expiresAt)}`}
             {job.status === "failed" && (job.error || "It could not be done.")}
           </span>
         </span>
