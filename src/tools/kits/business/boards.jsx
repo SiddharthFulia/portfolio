@@ -1,12 +1,12 @@
 // Drawings for thinking and planning: SWOT, business model, org chart, mind map, funnel.
 import { problem } from "../../problem.js";
 import { box, placeDown, placeSide, treeOf } from "./outline.js";
-import { PAPER, Page, hexOf, inkOn, mix, wordsIn, wrap } from "./paper.js";
+import { HERE, PAPER, Page, hexOf, inkOn, mix, wordsIn, wrap } from "./paper.js";
 import { maker } from "./parts";
 
 const INK = "#16151c", SOFT = "#5d5b68";
 const sheet = (v) => { const [a, b] = PAPER[v.paper ?? "a4"]; return new Page(b, a); };
-const paper = { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["letter", "Letter"], ["a3", "A3"]] };
+const paper = { id: "paper", label: "Paper", type: "choice", default: HERE, options: [["a4", "A4"], ["letter", "Letter"], ["a3", "A3"]] };
 const area = (id, label, rows, value, o = {}) => ({ id, label, type: "area", rows, default: value, ...o });
 
 /** A card with a heading and points, the letters as large as they can be. */
@@ -78,7 +78,10 @@ export const orgChart = maker({
     const root = many ? { text: "", kids: roots, ghost: true } : roots[0];
     const parts = (n) => { const i = n.text.indexOf(","); return i < 0 ? [n.text, ""] : [n.text.slice(0, i).trim(), n.text.slice(i + 1).trim()]; };
     const size = (n) => { if (n.ghost) return [0, 0]; const [a, b] = parts(n); n.a = wrap(a, 120, { size: 11, bold: true }); n.b = b ? wrap(b, 120, { size: 9 }) : []; return [144, 20 + n.a.length * 14 + n.b.length * 11.5]; };
-    const [p, k, ox, oy] = fitted(v, placeDown(root, size, 14, 34), v.title, 0.25), X = (x) => ox + x * k, Y = (y) => oy + y * k;
+    // people side by side, or in columns where that makes the letters larger
+    const [pw, ph] = [sheet(v).w - 60, sheet(v).h - 102], scale = ([x0, y0, x1, y1]) => Math.min(1.5, pw / (x1 - x0), ph / (y1 - y0));
+    let stand = 5; for (const n of [4, 3, 2]) if (scale(placeDown(root, size, 14, 34, n)) > scale(placeDown(root, size, 14, 34, stand)) * 1.08) stand = n;
+    const [p, k, ox, oy] = fitted(v, placeDown(root, size, 14, 34, stand), v.title, 0.25), X = (x) => ox + x * k, Y = (y) => oy + y * k;
     const wires = (n) => {
       if (!n.ghost && n.kids.length) {
         const cx = X(n.x + n.w / 2), from = Y(n.y + n.h), o = { stroke: mix(tone, "#ffffff", 0.55), lw: 1.2 * k };

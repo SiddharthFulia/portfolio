@@ -1,7 +1,7 @@
 // Whole pages: certificates, signs for the door, letters on own paper and
 // simple agreements.
 import { problem } from "../../problem.js";
-import { PAPER, Page, hexOf, inkOn, mix, sizeFor, sizeForBox, wordsIn, wrap } from "./paper.js";
+import { HERE, PAPER, Page, hexOf, inkOn, mix, sizeFor, sizeForBox, wordsIn, wrap } from "./paper.js";
 import { maker } from "./parts";
 import { DATE_STYLES, dateText } from "./paperwork.js";
 
@@ -56,7 +56,7 @@ export const makeCertificate = maker({
     { id: "by", label: "From", type: "text", default: "Northlight Studio" }, { id: "date", label: "Date", type: "date", default: today() },
     { id: "sign1", label: "Signed by", type: "text", default: "Ada Example, Workshop lead" }, { id: "sign2", label: "And by", type: "text", default: "Grace Sample, Studio manager" },
     { id: "design", label: "Design", type: "choice", options: [["fine", "Engraved"], ["plain", "Modern"], ["night", "Night"]], wide: true }, { id: "color", label: "Colour", type: "color", default: "#9a6a12" },
-    { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["letter", "Letter"]] }, { id: "seal", label: "Seal", type: "switch", default: true },
+    { id: "paper", label: "Paper", type: "choice", default: HERE, options: [["a4", "A4"], ["letter", "Letter"]] }, { id: "seal", label: "Seal", type: "switch", default: true },
   ],
   name: (v) => `Certificate ${rows(v.names)[0] ?? ""}`, png: 2.5,
   draw(v) {
@@ -73,7 +73,7 @@ export const doorSign = maker({
     { id: "big", label: "Large words", type: "text", default: "We are open", wide: true },
     { id: "text", label: "Below it", hint: "Two parts with a comma between them stand left and right, like Monday, 9 to 18.", type: "area", rows: 6, default: "Monday to Friday, 9 to 18\nSaturday, 10 to 16\nSunday, closed" },
     { id: "foot", label: "Small line", type: "text", default: "Please ring if the door is locked: 0000 000000", wide: true },
-    { id: "way", label: "Page", type: "choice", options: [["tall", "Upright"], ["wide", "Sideways"]] }, { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["a5", "A5"], ["a3", "A3"], ["letter", "Letter"]] },
+    { id: "way", label: "Page", type: "choice", options: [["tall", "Upright"], ["wide", "Sideways"]] }, { id: "paper", label: "Paper", type: "choice", default: HERE, options: [["a4", "A4"], ["a5", "A5"], ["a3", "A3"], ["letter", "Letter"]] },
     { id: "color", label: "Colour", type: "color", default: "#0f766e" }, { id: "full", label: "Colour the whole page", type: "switch", default: true },
   ],
   pictures: [{ id: "logo", label: "Logo or picture", edge: 900 }],
@@ -128,7 +128,7 @@ export const writeLetter = maker({
     { id: "body", label: "Letter", type: "area", rows: 10, default: "Dear Ms Sample,\n\nthank you for showing us your shop on Tuesday. We measured both walls again and can build the shelves in solid oak, as you wished, in the week of 18 January.\n\nThe drawing is enclosed. If you would like the lowest board to be deeper, please tell us by Friday, so that we can order the wood in time.\n\nWe look forward to working with you." },
     { id: "close", label: "Closing", type: "text", default: "Kind regards" }, { id: "sign", label: "Name", type: "text", default: "Robin Example" },
     { id: "design", label: "Design", type: "choice", options: [["plain", "Plain"], ["band", "Band"], ["serif", "Classic"]], wide: true }, { id: "color", label: "Colour", type: "color", default: "#1f3a5f" },
-    { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["letter", "Letter"]] }, { id: "size", label: "Letters", type: "slider", min: 9, max: 13, default: 11, unit: " pt" },
+    { id: "paper", label: "Paper", type: "choice", default: HERE, options: [["a4", "A4"], ["letter", "Letter"]] }, { id: "size", label: "Letters", type: "slider", min: 9, max: 13, default: 11, unit: " pt" },
   ],
   pictures: [{ id: "logo", label: "Logo", edge: 600 }, { id: "hand", label: "Picture of your signature", edge: 500 }],
   name: (v) => `Letter ${v.subject || rows(v.to)[0] || ""}`,
@@ -178,14 +178,20 @@ const TEXTS = {
   photo: ["Permission to use pictures", (v) => `# 1. The pictures\n${v.a} (the photographer) takes or took pictures of ${v.b} (the person shown). Occasion: ${v.what}.\n\n# 2. What is allowed\nThe person shown agrees that the photographer publishes the pictures for the purpose named above, in print and online, and may crop them and correct their colours. Changes that alter what they say about the person need a new permission.\n\n# 3. What is not allowed\nThe pictures are not sold on to others and not used in a way that harms the person's reputation.\n\n# 4. Payment\nFor this the person shown receives ${v.money}.\n\n# 5. Time\nThe permission starts on ${v.from} and ends on ${v.until}. The person shown can take it back in writing for the future; copies already printed may be used up.\n\n# 6. Under age\nIf the person shown is under age, a parent or guardian signs as well.`],
   loan: ["Agreement on a private loan", (v) => `# 1. The loan\n${v.a} (the lender) lends ${v.b} (the borrower) ${v.money}. Purpose: ${v.what}.\n\n# 2. Paying out\nThe money is paid on ${v.from}. The borrower confirms having received it.\n\n# 3. Interest\nNo interest is charged, unless both sides write a rate here by hand: ______ % a year.\n\n# 4. Paying back\nThe borrower pays the whole amount back by ${v.until}. Earlier payments, whole or in part, are allowed at any time and cost nothing extra.\n\n# 5. If a payment is late\nThe borrower tells the lender in good time, and both agree on a new date in writing. If no agreement is reached within 30 days, the lender can ask for the whole remaining amount at once.\n\n# 6. Receipts\nThe lender confirms every payment in writing.`],
 };
+// for each kind: what is asked, an example, and the money if there is any
+const ABOUT = {
+  service: ["The work", "design and building of oak shelves for the shop, as in the drawing of 15 December 2026", "2,400.00 plus tax"], secret: ["What you talk about", "a shared shop in Bristol and the costs of running it"],
+  rent: ["What is lent", "one table saw with two blades, serial number 0000", "35.00 for each day"], photo: ["Occasion and purpose", "a morning in the workshop, for the website of the studio", "80.00"], loan: ["What it is for", "a van for deliveries", "2,400.00"],
+};
 export const simpleAgreement = maker({
   fields: [
     { id: "kind", label: "About", type: "choice", wide: true, options: [["service", "Work or a service"], ["secret", "Keeping something confidential"], ["rent", "Lending or renting out equipment"], ["photo", "Pictures of a person"], ["loan", "A private loan"], ["own", "My own text"]] },
     { id: "a", label: "First side", type: "area", rows: 3, default: "Northlight Studio, 12 Example Street, London E1 0AA", hint: "Provider, owner, photographer or lender" }, { id: "b", label: "Second side", type: "area", rows: 3, default: "Harbour Books Ltd, 7 Sample Quay, Bristol BS1 0AB" },
-    { id: "what", label: "What it is about", type: "area", rows: 3, default: "design and building of oak shelves for the shop, as in the drawing of 15 December 2026", when: (v) => v.kind !== "own" },
-    { id: "money", label: "Money", type: "text", default: "2,400.00 plus tax", when: (v) => !["own", "secret"].includes(v.kind) }, { id: "from", label: "From", type: "date", default: today(), when: (v) => v.kind !== "own" }, { id: "until", label: "Until", type: "date", default: today().replace(/^\d+/, (y) => Number(y) + 1).replace("02-29", "02-28"), when: (v) => v.kind !== "own" },
+    ...Object.entries(ABOUT).map(([kind, [label, value]]) => ({ id: `what_${kind}`, label, type: "area", rows: 3, default: value, when: (v) => v.kind === kind })),
+    ...Object.entries(ABOUT).filter(([, x]) => x[2]).map(([kind, [, , value]]) => ({ id: `money_${kind}`, label: kind === "loan" ? "Amount" : "Money", type: "text", default: value, when: (v) => v.kind === kind })),
+    { id: "from", label: "From", type: "date", default: today(), when: (v) => v.kind !== "own" }, { id: "until", label: "Until", type: "date", default: today().replace(/^\d+/, (y) => Number(y) + 1).replace("02-29", "02-28"), when: (v) => v.kind !== "own" },
     { id: "title", label: "Title", type: "text", when: (v) => v.kind === "own", default: "Agreement", wide: true }, { id: "text", label: "Text", hint: "A line that starts with # is a heading.", type: "area", rows: 10, when: (v) => v.kind === "own", default: "# 1. What we agree\nWrite here what each side does.\n\n# 2. Time\nWrite here from when until when." },
-    { id: "place", label: "Place", type: "text", default: "London" }, { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["letter", "Letter"]] },
+    { id: "place", label: "Place", type: "text", default: "London" }, { id: "paper", label: "Paper", type: "choice", default: HERE, options: [["a4", "A4"], ["letter", "Letter"]] },
   ],
   name: (v) => (v.kind === "own" ? v.title : TEXTS[v.kind][0]),
   titleOf: (s) => `${s.values.kind === "own" ? s.values.title : TEXTS[s.values.kind]?.[0]} ${s.values.b.split(",")[0]}`,
@@ -193,7 +199,7 @@ export const simpleAgreement = maker({
     const flat = (s) => rows(s).join(", ");
     const a = flat(v.a), b = flat(v.b);
     if (!a || !b) problem("Write both sides, each with name and address.");
-    const says = { ...v, a: a.split(",")[0], b: b.split(",")[0], what: flat(v.what).replace(/\.$/, "") || "____________________", money: v.money.trim() || "____________________", from: dateText(v.from) || "______________", until: dateText(v.until) || "______________" };
+    const says = { ...v, a: a.split(",")[0], b: b.split(",")[0], what: flat(v[`what_${v.kind}`] ?? "").replace(/\.$/, "") || "____________________", money: (v[`money_${v.kind}`] ?? "").trim() || "____________________", from: dateText(v.from) || "______________", until: dateText(v.until) || "______________" };
     const [title, text] = v.kind === "own" ? [v.title, v.text] : [TEXTS[v.kind][0], TEXTS[v.kind][1](says)];
     const [W, H] = PAPER[v.paper], M = 72, st = { size: 10.5, font: "serif", lead: 1.5 }, pages = [], bottom = H - 76, room = W - 2 * M;
     const next = () => { const p = new Page(W, H); pages.push(p); return [p, 66]; };
@@ -209,5 +215,5 @@ export const simpleAgreement = maker({
     pages.forEach((q, i) => q.text(`Page ${i + 1} of ${pages.length}`, W / 2, H - 40, { size: 8.5, font: "serif", align: "center", color: GREY }));
     return pages;
   },
-  about: "This is a neutral starting point in plain words and no legal advice. Laws differ, and for anything that matters somebody who knows yours should read it before you sign.",
+  about: "This is a starting point in plain words and no legal advice. It may not be valid or complete where you live, so have somebody who knows your law read it before you sign.",
 });

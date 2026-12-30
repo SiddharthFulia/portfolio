@@ -19,12 +19,12 @@ export function treeOf(text, most = 300) {
   return roots;
 }
 
-/** Places boxes from top to bottom. Every node gets x, y (its top left corner); size(node) -> [w, h]. A row of more than four people without anybody below them stands in a column. */
-export function placeDown(root, size, gapX, gapY) {
+/** Places boxes from top to bottom. Every node gets x, y (its top left corner); size(node) -> [w, h]. A row of `stand` people or more without anybody below them stands in a column. */
+export function placeDown(root, size, gapX, gapY, stand = 5) {
   const measure = (n) => {
     [n.w, n.h] = size(n);
     n.kids.forEach(measure);
-    n.stack = n.kids.length > 4 && n.kids.every((k) => !k.kids.length);
+    n.stack = n.kids.length >= stand && n.kids.every((k) => !k.kids.length);
     n.span = !n.kids.length ? n.w : n.stack ? Math.max(n.w, Math.max(...n.kids.map((k) => k.w)) + gapX * 1.5) : Math.max(n.w, n.kids.reduce((s, k) => s + k.span, 0) + gapX * (n.kids.length - 1));
   };
   const put = (n, x, y) => {
