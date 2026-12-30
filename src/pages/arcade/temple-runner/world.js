@@ -78,7 +78,8 @@ export default function makeWorld(look) {
   const spots = makeSpots(look, SPOTS)
   let nextSpot = 0
   group.add(spots.mesh)
-  const glow = (spot) => { spots.set(nextSpot, spot); nextSpot = (nextSpot + 1) % SPOTS }
+  const shines = new Float32Array(SPOTS).fill(-1e9)
+  const glow = (spot) => { spots.set(nextSpot, spot); shines[nextSpot] = laying + BEHIND; nextSpot = (nextSpot + 1) % SPOTS }
 
   let built = 0, tiles = 0, seed = 1, turning = [], here = 0, laying = 0
 
@@ -204,6 +205,13 @@ export default function makeWorld(look) {
     }
   }
 
+  // The path winds: what is left standing would come into sight once more.
+  const tidy = () => {
+    for (const { mesh, many, until } of Object.values(pools)) for (let i = 0; i < many; i++) if (until[i] < here && until[i] > -1e8) { until[i] = -1e9; mesh.setMatrixAt(i, none); mesh.instanceMatrix.needsUpdate = true }
+    for (let i = 0; i < SPOTS; i++) if (shines[i] < here && shines[i] > -1e8) { shines[i] = -1e9; spots.hide(i) }
+    turning = turning.filter((w) => pools.wheel.until[w.i] > -1e8)
+  }
+
   const wipe = (all) => {
     for (const { mesh, many, until, thing } of Object.values(pools)) {
       if (thing && !all) continue
@@ -213,6 +221,7 @@ export default function makeWorld(look) {
       until.fill(-1e9)
     }
     for (let i = 0; i < SPOTS; i++) spots.hide(i)
+    shines.fill(-1e9)
     turning = []
   }
 
@@ -239,6 +248,7 @@ export default function makeWorld(look) {
     grow(s, sure) {
       here = s
       const goal = Math.min(s + AHEAD, sure - 1)
+      if (built < goal) tidy()
       for (let guard = 0; built < goal && guard < 60; guard++) {
         const leg = way.legAt(built + 0.01)
         laying = built + TILE

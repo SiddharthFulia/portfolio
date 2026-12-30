@@ -32,6 +32,13 @@ const TIMES = [
   },
 ]
 
+// Halfway from one to the next. Straight from teal to apricot would be grey.
+const BETWEEN = [
+  { haze: rgb('#f6cf8f'), sky: rgb('#4a86a8'), deep: rgb('#7a7358') },
+  { haze: rgb('#a4557e'), sky: rgb('#2a1c56'), deep: rgb('#4a3a66') },
+  { haze: rgb('#f0b39c'), sky: rgb('#3d5f9a'), deep: rgb('#4f6d7c') },
+]
+
 // Four kinds of noise in one small picture that repeats: grain, blotches, large
 // fields, and the light that falls through leaves.
 function grain() {
@@ -201,6 +208,7 @@ ${is('path') ? `uniform vec4 uHoles[${HOLES}]; uniform vec4 uTurnWay; uniform ve
     const a = TIMES[Math.floor(k) % 3], b = TIMES[Math.ceil(k) % 3], t = k % 1
     for (const [name, key] of [['haze', 'uHaze'], ['sky', 'uSky'], ['deep', 'uDeep'], ['disc', 'uDisc'], ['moss', 'uMoss']]) u[key].value.lerpColors(a[name], b[name], t)
     const num = (key) => a[key] + (b[key] - a[key]) * t
+    for (const [name, key] of [['haze', 'uHaze'], ['sky', 'uSky'], ['deep', 'uDeep']]) u[key].value.lerp(BETWEEN[Math.floor(k) % 3][name], 2.8 * t * (1 - t))
     u.uGlow.value.lerpColors(a.glow, b.glow, t).multiplyScalar(num('glowBy'))
     u.uShine.value.lerpColors(a.sun, b.sun, t).multiplyScalar(num('power'))
     u.uLamp.value = num('lamp')
@@ -234,7 +242,7 @@ ${is('path') ? `uniform vec4 uHoles[${HOLES}]; uniform vec4 uTurnWay; uniform ve
     },
     update(dt, still) {
       if (!still) u.uTime.value += dt
-      if (at < to) { at = Math.min(to, at + dt / 7); mix(at); if (at === to) { at %= 3; to = at } return true }
+      if (at < to) { at = Math.min(to, at + dt / 4.5); mix(at); if (at === to) { at %= 3; to = at } return true }
       return false
     },
     dispose() { u.uGrain.value.dispose() },
