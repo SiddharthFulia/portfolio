@@ -1,5 +1,6 @@
 // Numbers with a check digit: cards, bank accounts, books, goods, cars.
 import { problem } from "../../problem.js";
+import { barcodeFrom, bookFrom, carFrom } from "./lands.js";
 
 const digits = (s) => s.replace(/[\s.\-–‑]+/g, "");
 const spaced = (s, ...at) => { let out = "", i = 0; for (const n of at) { out += (out ? " " : "") + s.slice(i, i + n); i += n; } return out + (i < s.length ? (out ? " " : "") + s.slice(i) : ""); };
@@ -14,7 +15,7 @@ const NETS = [
 ];
 export const cardNumberCheck = {
   kind: "form",
-  fields: [{ id: "number", label: "Card number", type: "text", default: "4111 1111 1111 1111", mono: true, wide: true }],
+  fields: [{ id: "number", keys: "numeric", label: "Card number", type: "text", default: "4111 1111 1111 1111", wide: true }],
   about: "Whether the number is written correctly, nothing more. Nobody can see here whether the card exists. Never type the three digits of the back anywhere but in a shop you trust.",
   compute({ number }) {
     const s = digits(number);
@@ -49,7 +50,7 @@ export const mod97 = (s) => { let r = 0; for (const c of s) { const v = parseInt
 const checkOf = (code, rest) => String(98 - mod97(`${rest}${code}00`)).padStart(2, "0");
 export const ibanCheck = {
   kind: "form",
-  fields: [{ id: "iban", label: "IBAN", type: "text", default: "GB33 BUKB 2020 1555 5555 55", mono: true, wide: true }],
+  fields: [{ id: "iban", label: "IBAN", type: "text", default: "GB33 BUKB 2020 1555 5555 55", wide: true }],
   about: "Whether the number is written correctly, nothing more. Compare the name of the owner in your bank before you pay.",
   compute({ iban }) {
     const s = iban.replace(/^\s*iban[:\s]*/i, "").replace(/[\s.\-–]+/g, "").toUpperCase();
@@ -70,10 +71,9 @@ export const ibanCheck = {
 // ── Books ──────────────────────────────────────────────────────
 export const ean = (s) => (10 - ([...s].reverse().reduce((n, c, i) => n + Number(c) * (i % 2 ? 1 : 3), 0) % 10)) % 10; // for a number without its check digit
 const ten = (s) => { const r = (11 - ([...s].reduce((n, c, i) => n + Number(c) * (10 - i), 0) % 11)) % 11; return r === 10 ? "X" : String(r); };
-const GROUPS = [["978", [["0", "English"], ["1", "English"], ["2", "French"], ["3", "German"], ["4", "Japan"], ["5", "Russia and neighbours"], ["600", "Iran"], ["601", "Kazakhstan"], ["602", "Indonesia"], ["603", "Saudi Arabia"], ["604", "Vietnam"], ["605", "Turkey"], ["606", "Romania"], ["607", "Mexico"], ["612", "Peru"], ["614", "Lebanon"], ["615", "Hungary"], ["617", "Ukraine"], ["618", "Greece"], ["65", "Brazil"], ["7", "China"], ["80", "Czechia and Slovakia"], ["81", "India"], ["82", "Norway"], ["83", "Poland"], ["84", "Spain"], ["85", "Brazil"], ["86", "Balkans"], ["87", "Denmark"], ["88", "Italy"], ["89", "Korea"], ["90", "Netherlands"], ["91", "Sweden"], ["92", "international organisations"], ["93", "India"], ["94", "Netherlands"], ["950", "Argentina"], ["951", "Finland"], ["952", "Finland"], ["953", "Croatia"], ["954", "Bulgaria"], ["955", "Sri Lanka"], ["957", "Taiwan"], ["960", "Greece"], ["961", "Slovenia"], ["962", "Hong Kong"], ["963", "Hungary"], ["964", "Iran"], ["965", "Israel"], ["966", "Ukraine"], ["967", "Malaysia"], ["968", "Mexico"], ["969", "Pakistan"], ["970", "Mexico"], ["971", "Philippines"], ["972", "Portugal"], ["973", "Romania"], ["974", "Thailand"], ["975", "Turkey"], ["977", "Egypt"], ["978", "Nigeria"], ["979", "Indonesia"], ["981", "Singapore"], ["983", "Malaysia"], ["984", "Bangladesh"], ["986", "Taiwan"], ["987", "Argentina"], ["988", "Hong Kong"], ["989", "Portugal"]]], ["979", [["8", "United States"], ["10", "France"], ["11", "Korea"], ["12", "Italy"], ["13", "Spain"]]]];
 export const isbnCheck = {
   kind: "form",
-  fields: [{ id: "isbn", label: "ISBN", type: "text", default: "0-306-40615-2", mono: true, wide: true, hint: "The one with 10 or with 13 signs. The last one may be missing." }],
+  fields: [{ id: "isbn", label: "ISBN", type: "text", default: "0-306-40615-2", wide: true, hint: "The one with 10 or with 13 signs. The last one may be missing." }],
   compute({ isbn }) {
     const s = digits(isbn.replace(/^\s*isbn(?:-1[03])?[:\s]*/i, "")).toUpperCase();
     if (!s) problem("Type the ISBN from the back of a book.");
@@ -82,23 +82,22 @@ export const isbnCheck = {
     const old = s.length < 11, body = old ? s.slice(0, 9) : s.slice(0, 12);
     if (!old && !/^97[89]/.test(body)) problem("An ISBN with 13 digits begins with 978 or 979. This may be the number of something else: try the barcode check.");
     const right = old ? ten(body) : String(ean(body)), given = s.length === 10 || s.length === 13 ? s[s.length - 1] : null, good = given === null || given === right;
-    const core = old ? body : body.slice(3), long = `${old ? `978${core}` : body}`, prefix = long.slice(0, 3), group = GROUPS.find(([p]) => p === prefix)[1].filter(([g]) => core.startsWith(g)).pop();
+    const core = old ? body : body.slice(3), long = `${old ? `978${core}` : body}`, prefix = long.slice(0, 3), music = long.startsWith("9790"), from = bookFrom(long);
     return {
       big: { value: given === null ? body + right : good ? "Written correctly" : "There is a mistake in it", note: given === null ? `The last sign is ${right}.` : good ? undefined : `The last sign should be ${right}, and is ${given}. One of the others can be wrong as well.`, copy: given === null },
-      rows: [...(good ? [["ISBN with 13 digits", long + ean(long)], ["ISBN with 10 signs", prefix === "978" ? core + ten(core) : "there is none for numbers that begin with 979"]] : []), ...(group ? [["Language or country", group[1], "of the publisher"]] : [])],
+      rows: [...(good ? [["ISBN with 13 digits", long + ean(long)], ["ISBN with 10 signs", prefix === "978" ? core + ten(core) : "there is none for numbers that begin with 979"]] : []), ...(good || given === null ? [["Language or country", music ? "sheet music" : from ?? "not given out so far", music ? "this is an ISMN, the same kind of number for music" : from ? "where the publisher got the number, not the language of the book" : undefined]] : [])],
     };
   },
 };
 
 // ── Goods ──────────────────────────────────────────────────────
-const LANDS = [[0, 19, "United States and Canada"], [20, 29, "numbers for use inside one shop"], [30, 39, "United States"], [40, 49, "numbers for use inside one shop"], [50, 59, "coupons"], [60, 139, "United States and Canada"], [200, 299, "numbers for use inside one shop"], [300, 379, "France and Monaco"], [380, 380, "Bulgaria"], [383, 383, "Slovenia"], [385, 385, "Croatia"], [387, 387, "Bosnia and Herzegovina"], [389, 389, "Montenegro"], [400, 440, "Germany"], [450, 459, "Japan"], [460, 469, "Russia"], [470, 470, "Kyrgyzstan"], [471, 471, "Taiwan"], [474, 474, "Estonia"], [475, 475, "Latvia"], [476, 476, "Azerbaijan"], [477, 477, "Lithuania"], [478, 478, "Uzbekistan"], [479, 479, "Sri Lanka"], [480, 480, "Philippines"], [481, 481, "Belarus"], [482, 482, "Ukraine"], [484, 484, "Moldova"], [485, 485, "Armenia"], [486, 486, "Georgia"], [487, 487, "Kazakhstan"], [489, 489, "Hong Kong"], [490, 499, "Japan"], [500, 509, "United Kingdom"], [520, 521, "Greece"], [528, 528, "Lebanon"], [529, 529, "Cyprus"], [530, 530, "Albania"], [531, 531, "North Macedonia"], [535, 535, "Malta"], [539, 539, "Ireland"], [540, 549, "Belgium and Luxembourg"], [560, 560, "Portugal"], [569, 569, "Iceland"], [570, 579, "Denmark"], [590, 590, "Poland"], [594, 594, "Romania"], [599, 599, "Hungary"], [600, 601, "South Africa"], [603, 603, "Ghana"], [604, 604, "Senegal"], [608, 608, "Bahrain"], [609, 609, "Mauritius"], [611, 611, "Morocco"], [613, 613, "Algeria"], [615, 615, "Nigeria"], [616, 616, "Kenya"], [618, 618, "Ivory Coast"], [619, 619, "Tunisia"], [620, 620, "Tanzania"], [621, 621, "Syria"], [622, 622, "Egypt"], [624, 624, "Libya"], [625, 625, "Jordan"], [626, 626, "Iran"], [627, 627, "Kuwait"], [628, 628, "Saudi Arabia"], [629, 629, "United Arab Emirates"], [640, 649, "Finland"], [690, 699, "China"], [700, 709, "Norway"], [729, 729, "Israel"], [730, 739, "Sweden"], [740, 740, "Guatemala"], [741, 741, "El Salvador"], [742, 742, "Honduras"], [743, 743, "Nicaragua"], [744, 744, "Costa Rica"], [745, 745, "Panama"], [746, 746, "Dominican Republic"], [750, 750, "Mexico"], [754, 755, "Canada"], [759, 759, "Venezuela"], [760, 769, "Switzerland and Liechtenstein"], [770, 771, "Colombia"], [773, 773, "Uruguay"], [775, 775, "Peru"], [777, 777, "Bolivia"], [778, 779, "Argentina"], [780, 780, "Chile"], [784, 784, "Paraguay"], [786, 786, "Ecuador"], [789, 790, "Brazil"], [800, 839, "Italy, San Marino and the Vatican"], [840, 849, "Spain and Andorra"], [850, 850, "Cuba"], [858, 858, "Slovakia"], [859, 859, "Czechia"], [860, 860, "Serbia"], [865, 865, "Mongolia"], [867, 867, "North Korea"], [868, 869, "Turkey"], [870, 879, "Netherlands"], [880, 881, "South Korea"], [884, 884, "Cambodia"], [885, 885, "Thailand"], [888, 888, "Singapore"], [890, 890, "India"], [893, 893, "Vietnam"], [896, 896, "Pakistan"], [899, 899, "Indonesia"], [900, 919, "Austria"], [930, 939, "Australia"], [940, 949, "New Zealand"], [955, 955, "Malaysia"], [958, 958, "Macau"], [977, 977, "magazines"], [978, 979, "books"], [990, 999, "coupons"]];
 /** UPC-E, the short one of small packs, back to its 12 digits. */
 export const longUpc = (s) => { const [n, a, b, c, d, e, f] = s.slice(0, 7); return f < "3" ? `${n}${a}${b}${f}0000${c}${d}${e}` : f === "3" ? `${n}${a}${b}${c}00000${d}${e}` : f === "4" ? `${n}${a}${b}${c}${d}00000${e}` : `${n}${a}${b}${c}${d}${e}0000${f}`; };
 const KINDS = { 8: "EAN-8", 12: "UPC-A", 13: "EAN-13", 14: "GTIN-14, for boxes" };
 export const eanCheck = {
   kind: "form",
   fields: [
-    { id: "code", label: "Number under the barcode", type: "text", default: "4006381333931", mono: true, wide: true },
+    { id: "code", keys: "numeric", label: "Number under the barcode", type: "text", default: "4006381333931", wide: true },
     { id: "short", label: "It is a short UPC-E", type: "switch", default: false, when: (v) => /^[01]\d{7}$/.test(digits(v.code)), hint: "The narrow barcode on small packs from the United States." },
     { id: "missing", label: "The last digit is missing", type: "switch", default: false, hint: "Then I work it out." },
   ],
@@ -109,10 +108,10 @@ export const eanCheck = {
     const long = missing ? s.length + 1 : s.length;
     if (!KINDS[long]) problem(`These numbers have 8, 12, 13 or 14 digits${missing ? " with the last one" : ""}. This one has ${long}.`);
     const upce = short && long === 8 && /^[01]/.test(s), given = missing ? null : s[s.length - 1], body = upce ? longUpc(s) : missing ? s : s.slice(0, -1), right = String(ean(body)), good = given === null || given === right, all = body + right;
-    const full = all.padStart(13, "0"), three = Number(all.length === 14 ? all.slice(1, 4) : all.length === 8 ? all.slice(0, 3) : full.slice(0, 3)), land = LANDS.find(([a, b]) => three >= a && three <= b);
+    const full = all.padStart(13, "0"), three = all.length === 14 ? all.slice(1, 4) : all.length === 8 ? all.slice(0, 3) : full.slice(0, 3), { land, use } = all.length === 8 && three < "100" ? {} : barcodeFrom(three);
     return {
       big: { value: missing ? (upce ? s + right : all) : good ? "Written correctly" : "There is a mistake in it", note: missing ? `The last digit is ${right}.` : good ? undefined : `The last digit should be ${right}, and is ${given}. One of the others can be wrong as well.`, copy: missing },
-      rows: [["Kind", upce ? "UPC-E" : KINDS[long]], ...(good && upce ? [["As UPC-A", all]] : []), ...(good ? [["With 14 digits", all.padStart(14, "0")]] : []), ...(land && !(all.length === 8 && three < 100) ? [["Number given out in", land[2], "where the company is registered, not where it was made"]] : [])],
+      rows: [["Kind", upce ? "UPC-E" : KINDS[long]], ...(good && upce ? [["As UPC-A", all]] : []), ...(good ? [["With 14 digits", all.padStart(14, "0")]] : []), ...(good && use ? [["Kept for", use]] : good && land ? [["Number given out in", land, "where the company is registered, not where it was made"]] : [])],
     };
   },
 };
@@ -121,10 +120,9 @@ export const eanCheck = {
 const VALUE = Object.fromEntries([..."0123456789"].map((c) => [c, +c]).concat([..."ABCDEFGH"].map((c, i) => [c, i + 1]), [..."JKLMN"].map((c, i) => [c, i + 1]), [["P", 7], ["R", 9]], [..."STUVWXYZ"].map((c, i) => [c, i + 2])));
 const WEIGHT = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2], YEARS = "ABCDEFGHJKLMNPRSTVWXY123456789";
 export const vinDigit = (s) => { const r = [...s].reduce((n, c, i) => n + VALUE[c] * WEIGHT[i], 0) % 11; return r === 10 ? "X" : String(r); };
-const REGIONS = [[/^[1457]/, "United States"], [/^2/, "Canada"], [/^3[A-W]/, "Mexico"], [/^J/, "Japan"], [/^K[L-R]/, "South Korea"], [/^L/, "China"], [/^M[A-E]/, "India"], [/^MZ/, "India"], [/^M[F-K]/, "Indonesia"], [/^M[L-R]/, "Thailand"], [/^P[L-R]/, "Malaysia"], [/^RF/, "Taiwan"], [/^S[A-M]/, "United Kingdom"], [/^S[N-T]/, "Germany"], [/^SU/, "Poland"], [/^TM/, "Czechia"], [/^TR/, "Hungary"], [/^UU/, "Romania"], [/^U5/, "Slovakia"], [/^VA|^V[B-E]/, "Austria"], [/^VF|^VR|^VN/, "France"], [/^V[S-W]/, "Spain"], [/^W/, "Germany"], [/^X[L-R]/, "Netherlands"], [/^X[4T]/, "Russia"], [/^YS|^YV/, "Sweden"], [/^Y[A-E]/, "Belgium"], [/^Z[A-R]/, "Italy"], [/^9[A-E3-9]/, "Brazil"], [/^8[A-E]/, "Argentina"], [/^NM|^NL/, "Turkey"], [/^AA|^A[B-H]/, "South Africa"], [/^6/, "Australia"]];
 export const vinCheck = {
   kind: "form",
-  fields: [{ id: "vin", label: "Vehicle number (VIN)", type: "text", default: "1M8GDM9AXKP042788", mono: true, wide: true, hint: "17 signs, on the papers, behind the windscreen or in the door frame." }],
+  fields: [{ id: "vin", label: "Vehicle number (VIN)", type: "text", default: "1M8GDM9AXKP042788", wide: true, hint: "17 signs, on the papers, behind the windscreen or in the door frame." }],
   about: "It says whether the number can be right. Whether a car was stolen or in an accident is only known to the authorities and paid services.",
   compute({ vin }) {
     const s = vin.replace(/[\s-]+/g, "").toUpperCase();
@@ -132,10 +130,10 @@ export const vinCheck = {
     const odd = /[^A-HJ-NPR-Z0-9]/.exec(s);
     if (odd) problem(/[IOQ]/.test(odd[0]) ? `The letter ${odd[0]} is never used in these numbers. It is probably a ${odd[0] === "I" ? 1 : 0}.` : `"${odd[0]}" can't be in a vehicle number.`);
     if (s.length !== 17) problem(`A vehicle number has 17 signs. This one has ${s.length}.${s.length < 17 ? " Cars from before 1981 can have shorter ones." : ""}`);
-    const right = vinDigit(s), good = s[8] === right, must = /^[1-5]|^L|^7/.test(s), i = YEARS.indexOf(s[9]), now = new Date().getFullYear() + 1, years = i < 0 ? [] : [1980 + i, 2010 + i, 2040 + i].filter((y) => y <= now), first = /^[1-5]/.test(s) && /\d/.test(s[6]) ? years.slice(0, 1) : years.length > 1 && /^[1-5]/.test(s) ? years.slice(1) : years, land = REGIONS.find(([r]) => r.test(s));
+    const right = vinDigit(s), good = s[8] === right, must = /^[1-57HL]/.test(s), i = YEARS.indexOf(s[9]), now = new Date().getFullYear() + 1, years = i < 0 ? [] : [1980 + i, 2010 + i, 2040 + i].filter((y) => y <= now), first = /^[1-5]/.test(s) && /\d/.test(s[6]) ? years.slice(0, 1) : years.length > 1 && /^[1-5]/.test(s) ? years.slice(1) : years, land = carFrom(s);
     return {
       big: { value: good ? "Written correctly" : must ? "There is a mistake in it" : "Can't be checked", note: good ? undefined : must ? `Sign 9 should be ${right}, and is ${s[8]}. Another sign can be wrong as well.` : "Sign 9 is a check digit only in North America and China. Here it is not used, so read the number twice.", copy: false },
-      rows: [["Built in", land?.[1] ?? "not known to me"], ["Company", s.slice(0, 3), "a code of the maker"], ["Model year", first.length ? first.join(" or ") : "not in the number", first.length && !must ? "many makers in Europe leave it out" : undefined], ["Factory", s[10]], ["Number of the car", s.slice(11)], ["Check digit", s[8], good ? "fits the rest" : undefined]],
+      rows: [["Maker registered in", land ?? "no country has this code", land && "the car itself may have been built elsewhere"], ["Company", s.slice(0, 3), "a code of the maker"], ["Model year", first.length ? first.join(" or ") : "not in the number", first.length ? (must ? "of a car or a light truck; it can differ for buses, heavy trucks and trailers" : "many makers outside North America leave it out") : undefined], ["Factory", s[10]], ["Number of the car", s.slice(11)], ["Check digit", s[8], good ? "fits the rest" : undefined]],
     };
   },
 };
