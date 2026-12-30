@@ -82,7 +82,7 @@ export default {
   ],
   limits: [
     { is: '0 to 20,000 values, none twice', so: 'So a value says exactly which node is meant. With equal values there could be several trees.' },
-    { is: 'At most 500 levels', so: 'Searching the second note for every root can take up to 500 times 20,000 steps, and a recursion, a function that calls itself, has at most 500 open calls.', met: ({ preorder, inorder }) => levelsOf(preorder, inorder) === 500 },
+    { is: 'At most 500 levels', so: 'Searching the second note for every root can take 500 times 20,000 steps. A recursion (a function that calls itself) is no problem at this depth.', met: ({ preorder, inorder }) => levelsOf(preorder, inorder) === 500 },
     { is: 'Values between -20,000 and 20,000', so: 'They are names here. Which one is larger says nothing about the tree.', met: ({ preorder }) => preorder.includes(-20000) && preorder.includes(20000) },
   ],
   hints: [

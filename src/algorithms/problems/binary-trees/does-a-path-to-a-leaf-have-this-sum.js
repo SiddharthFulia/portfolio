@@ -54,7 +54,7 @@ export default {
   ],
   limits: [
     { is: '0 to 20,000 chambers', so: 'There can be 10,000 ways out. Adding up each of them from the top repeats most of the work.' },
-    { is: 'At most 500 levels', so: 'A recursion, a function that calls itself, has at most 500 open calls. All four languages allow that.', met: ({ root }) => levels(root) === 500 },
+    { is: 'At most 500 levels', so: 'If a function calls itself for every level (a recursion), 500 calls are open at most. That is allowed everywhere.', met: ({ root }) => levels(root) === 500 },
     { is: 'Values from -1,000 to 1,000, a target from -500,000 to 500,000', so: 'The sum can go up and down on the way. Having too many coins is no reason to give up.', met: ({ root, target }) => target === 500000 && root[0] === 1000 },
   ],
   hints: [

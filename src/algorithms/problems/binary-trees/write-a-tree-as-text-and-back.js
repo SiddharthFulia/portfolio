@@ -92,7 +92,7 @@ export default {
   ],
   limits: [
     { is: 'Up to 3,000 nodes, in the tree and in each text', so: 'A tree with n nodes has n + 1 gaps. So a text has up to 6,001 words.' },
-    { is: 'At most 500 levels', so: 'A recursion, a function that calls itself, has at most 500 open calls here.', met: ({ calls }) => calls.some(([, text]) => text && parse(text).most === 500) },
+    { is: 'At most 500 levels', so: 'You may let a function call itself for each part of the tree. This is called a recursion, and at this depth it is safe.', met: ({ calls }) => calls.some(([, text]) => text && parse(text).most === 500) },
     { is: 'Values between -1,000 and 1,000', so: 'A word can be a minus with four digits. Cut the text at the `/` and do not go letter by letter.', met: ({ root }) => root.includes(-1000) && root.includes(1000) },
   ],
   hints: [
