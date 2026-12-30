@@ -2,7 +2,7 @@
 // what is hit, what counts. Distances ahead of the runner (`z`) are in steps of
 // 50 m of score; an obstacle is at the runner when its z is 0.
 //
-//   const run = newRun(seed)
+//   const run = newRun(seed)      newRun(seed, true): the first thing on the way is one single obstacle
 //   changeLane(run, -1)   jump(run)   slide(run)
 //   for (const e of step(run, dt, cfg)) …   what happened in this step
 import { levelAt } from './rules.js'
@@ -22,7 +22,7 @@ const mulberry32 = (a) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-export const newRun = (seed = (Math.random() * 0xffffffff) >>> 0) => ({
+export const newRun = (seed = (Math.random() * 0xffffffff) >>> 0, easy = false) => ({
   rand: mulberry32(seed),
   seed,
   alive: true,
@@ -33,7 +33,8 @@ export const newRun = (seed = (Math.random() * 0xffffffff) >>> 0) => ({
   obstacles: [],    // { lane, z, type: 'low' | 'high' }
   coins: [],        // { lane, z, h }
   pickups: [],      // { lane, z, type }
-  spawnZ: 60,       // how far to go until the next pattern
+  spawnZ: 10,       // how far to go until the next pattern; the first one is at the runner after 2,500 m
+  easy,
   distance: 0,
   speed: 220,       // metres of score a second
   score: 0,
@@ -133,7 +134,8 @@ export function step(s, dt, cfg) {
 }
 
 function spawn(s, { coinDensity, powerupChance }) {
-  const { rand } = s, r = rand(), far = 40
+  const { rand } = s, r = rand() * (s.easy ? 0.35 : 1), far = 40
+  s.easy = false
   const lane = () => (rand() * 3) | 0
   const block = () => (rand() < 0.5 ? 'low' : 'high')
   const row = (n, coin) => { for (let i = 0; i < Math.max(1, Math.round(n * coinDensity)); i++) s.coins.push(coin(i)) }

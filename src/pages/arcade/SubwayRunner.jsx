@@ -67,7 +67,7 @@ export default function SubwayRunner() {
 
   const begin = useCallback((swing) => {
     const L = live.current
-    L.run = newRun()
+    L.run = newRun(undefined, !read(KNOWN_KEY))
     L.due = L.told = 0
     L.best = { from: readBest(), beaten: false }
     L.status = 'playing'
