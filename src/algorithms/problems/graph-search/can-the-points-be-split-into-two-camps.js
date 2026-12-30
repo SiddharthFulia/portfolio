@@ -171,8 +171,8 @@ bool twoTents(int n, const vector<vector<int>>& quarrels) {
     {
       id: 'groups-with-opposites',
       name: 'Put all enemies of a child together',
-      time: 'O(n + m · α(n))', space: 'O(n)',
-      cost: 'Each of the m quarrels means at most two climbs and one joining, and these take α(n) steps on average. α(n) never gets above 4 in practice.',
+      time: 'O(n + m log n)', space: 'O(n)',
+      cost: 'Each of the m quarrels means a few climbs. As every climb shortens the way it takes, one costs at most about log n steps on average, and mostly far fewer.',
       idea: [
         'With two tents, all children who quarrel with the same one have to be in the same tent, the other one. So for each child remember one enemy, and when a second comes, join the two into one group: these stay together.',
         'The groups are kept as trees in which each child knows a parent, and the top stands for the whole group. If the two of a quarrel are in one group already, they would have to share a tent. Then it is impossible.',
