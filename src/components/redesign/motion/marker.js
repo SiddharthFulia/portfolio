@@ -50,7 +50,7 @@ function travel(row, from, start, to, oldInk, frame) {
   const anchored = rowStyle.position !== 'static'
   const left = end.left - box.left - row.clientLeft + row.scrollLeft + (anchored ? 0 : row.offsetLeft + row.clientLeft - row.scrollLeft)
   const top = end.top - box.top - row.clientTop + row.scrollTop + (anchored ? 0 : row.offsetTop + row.clientTop - row.scrollTop)
-  mark.style.cssText = `position:absolute;margin:0;padding:0;pointer-events:none;box-sizing:border-box;z-index:1;left:${left}px;top:${top}px;width:${end.width}px;height:${end.height}px;border-radius:${look.borderRadius};border:${look.borderTopWidth} solid ${look.borderTopColor};box-shadow:${look.boxShadow};transform-origin:0 0;${frame ? '' : `background:${look.backgroundColor} ${look.backgroundImage === 'none' ? '' : look.backgroundImage};`}`
+  mark.style.cssText = `position:absolute;margin:0;padding:0;pointer-events:none;box-sizing:border-box;z-index:1;left:${left}px;top:${top}px;width:${end.width}px;height:${end.height}px;border-radius:${look.borderRadius};border:${look.borderTopWidth} solid ${look.borderTopColor};box-shadow:${look.boxShadow};transform-origin:0 0;${frame ? '' : `background-color:${look.backgroundColor};background-image:${look.backgroundImage};`}`
   // Width by clipping a copy would cut the round ends, so the size is animated
   // on this one absolutely placed element; nothing around it is laid out again.
   const timing = { duration: 300, easing: EASE }
