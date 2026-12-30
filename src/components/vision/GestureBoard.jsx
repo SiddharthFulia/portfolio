@@ -54,7 +54,7 @@ export default function GestureBoard({ gestures, seen, pictureOf, cam, numbers }
   return (
     <>
       <section ref={pair} className="sight-card scroll-mt-28 overflow-hidden" aria-label="You and the answer">
-        <div className="grid gap-px bg-line sm:grid-cols-2">
+        <div className="hand-pair grid gap-px bg-line sm:grid-cols-2" data-upright={cam.upright || undefined}>
           <div className="sight-stage !rounded-none" data-theme="dark" style={{ aspectRatio: '4 / 3' }}>
             {!running && <Puppet pose={shown.pose} label={`How to do it: ${shown.how}`} className="sight-fill" />}
             <HandPicture cam={cam} />

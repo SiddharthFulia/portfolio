@@ -5,13 +5,14 @@
 //   filters  50 effects that follow the fingertip                  Filters.jsx
 //   laser    light between two hands       components/vision/laser/Laser.jsx
 // Until a camera runs, every mode works on the two painted hands.
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Camera, CameraOff, SwitchCamera } from 'lucide-react'
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { still } from '../components/redesign/motion'
 import { Bench, Stage, Toggle } from '../components/vision/Stage'
 import { HandPicture, HandWords } from '../components/vision/hand/HandCamera'
 import { SkeletonLayer, SkeletonPanel } from '../components/vision/hand/Skeleton'
@@ -59,12 +60,12 @@ export default function HandTracking() {
   const pen = usePen(), cursor = useCursor(), filter = useFilter()
   const [finger, setFinger] = useState(-1)             // brought out on the painted hands
   const [blank, setBlank] = useState(false)            // the drawing without the picture
-  const [upright, setUpright] = useState(false)        // a phone gives an upright picture
-  const { stop, running } = cam
+  const { stop, running } = cam, bench = useRef(null)
 
   // The laser has a camera of its own.
   useEffect(() => { if (laser) stop() }, [laser, stop])
-  useEffect(() => { const v = cam.video.current; setUpright(running && v.videoHeight > v.videoWidth) }, [running, cam.video])
+  // On a small screen the whole picture comes into view once it runs.
+  useEffect(() => { if (running) bench.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [running])
 
   const bare = mode === 'draw' && blank, effect = mode === 'filters' && filter.vhs ? 'url(#hand-vhs)' : undefined
 
@@ -83,9 +84,9 @@ export default function HandTracking() {
 
         <div id="hand-mode" role="tabpanel" aria-label={current.label} className="mt-5">
           {laser ? <Suspense fallback={null}><Laser /></Suspense> : (
-            <Bench
+            <div className="hand-bench"><Bench steady={mode === 'filters'}
               stage={
-                <Stage ratio={upright ? '3 / 4' : '16 / 10'} aria-label={running ? 'Your camera' : 'Example: the Creation of Adam'}
+                <div ref={bench} className="h-full scroll-mt-24"><Stage ratio={cam.upright ? '3 / 4' : '16 / 10'} aria-label={running ? 'Your camera' : 'Example: the Creation of Adam'}
                   dock={
                     <>
                       {running ? (
@@ -113,7 +114,7 @@ export default function HandTracking() {
                 {mode === 'filters' && <FilterLayer cam={cam} filter={filter} />}
                 {cam.state === 'off' && mode === 'view' && <p className="sight-note">Michelangelo, 1512, read by this tool</p>}
                 <HandWords cam={cam} />
-              </Stage>
+              </Stage></div>
               }
               panel={
                 mode === 'view' ? <SkeletonPanel cam={cam} finger={finger} setFinger={setFinger} most={most} />
@@ -121,7 +122,7 @@ export default function HandTracking() {
                     : mode === 'cursor' ? <CursorPanel cam={cam} cursor={cursor} />
                       : <FilterPanel cam={cam} filter={filter} />
               }
-            />
+            /></div>
           )}
         </div>
       </div>

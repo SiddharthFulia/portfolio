@@ -69,15 +69,15 @@ export function SkeletonPanel({ cam, finger, setFinger, most }) {
   return (
     <Panel aria-label="Skeleton">
       <div className="flex items-center gap-5">
-        <HandTwin fingers={live ? now?.fingers : finger < 0 ? GESTURE_HANDS.open : { [FINGERS[finger]]: true }} pinch={now?.pinch} mirror={now?.side === 'left'} label={headline} className="h-[150px] w-[120px] flex-none" />
+        <HandTwin fingers={live ? now?.fingers : finger < 0 ? GESTURE_HANDS.open : { [FINGERS[finger]]: true }} pinch={now?.pinch} mirror={now?.side === 'left'} label={headline} className="aspect-[4/5] h-[clamp(104px,17svh,150px)] flex-none" />
         <div className="min-w-0">
           <p key={headline} className="mo-pop text-[30px] font-bold leading-[1.05] tracking-tight">{headline}</p>
           <p className="mt-2 text-[15px] text-ink-2">{!live ? '21 points on each' : !now ? 'Hold one up to the camera' : `Your ${now.side} hand${now.count > 1 ? `, and ${now.count - 1} more` : ''}`}</p>
         </div>
       </div>
-      <dl className="mt-6 border-t border-line text-[16px]">
+      <dl className="mt-5 border-t border-line text-[16px]">
         {FINGERS.map((f, i) => (
-          <div key={f} className="flex items-center gap-3 border-b border-line py-3" onPointerEnter={() => setFinger(i)} onPointerLeave={() => setFinger(-1)}>
+          <div key={f} className="flex items-center gap-3 border-b border-line py-[clamp(6px,calc(1.9svh-7.5px),12px)]" onPointerEnter={() => setFinger(i)} onPointerLeave={() => setFinger(-1)}>
             <span aria-hidden className="h-3 w-3 flex-none rounded-full" style={{ background: FINGER_HUES[f] }} />
             <dt className="flex-1 text-ink-2">{NAMES[f]}</dt>
             <dd className="font-semibold text-ink-1">{!live ? '4 points' : !now ? '–' : now.fingers[f] ? 'Out' : 'Folded'}</dd>

@@ -4,6 +4,7 @@
 //   <video ref={cam.video} /><canvas ref={cam.sheet} />     both filling the same box, object-fit: cover
 //   cam.start(); cam.stop(); cam.flip()
 //   cam.state 'off' | 'asking' | 'loading' | 'running' | 'error'; cam.reason, cam.part
+//   cam.upright   the picture is higher than wide, as on a phone
 //   cam.hint  'none' no hand for three seconds, 'dark' too little light to find one, or null
 //   useEffect(() => cam.listen(({ hands, …frame }, at) => {…}), [cam.listen])     at: point → CSS pixels of the box
 //
@@ -22,6 +23,7 @@ export default function useHands({ hands = 2, also = NONE } = {}) {
   const video = useRef(null), sheet = useRef(null), it = useRef(null), ears = useRef(new Set())
   const [cam, setCam] = useState(OFF)
   const [hint, setHint] = useState(null)
+  const [upright, setUpright] = useState(false)
 
   const listen = useCallback((fn) => { ears.current.add(fn); return () => ears.current.delete(fn) }, [])
 
@@ -57,7 +59,8 @@ export default function useHands({ hands = 2, also = NONE } = {}) {
         if (frame.hands.length) last = frame.t
         const next = frame.hands.length || (last && frame.t - last < LOST) ? null : frame.light < DARK ? 'dark' : 'none'
         if (next !== said) { said = next; setHint(next) }
-        const at = onto(video.current, video.current)
+        const v = video.current, at = onto(v, v)
+        setUpright(v.videoHeight > v.videoWidth)
         for (const fn of ears.current) fn(frame, at)
       },
     })
@@ -66,5 +69,5 @@ export default function useHands({ hands = 2, also = NONE } = {}) {
   const flip = useCallback(() => it.current?.flip(), [])
   useEffect(() => () => { it.current?.stop(); it.current = null }, [])
 
-  return { video, sheet, ...cam, hint, running: cam.state === 'running', waiting: cam.state === 'asking' || cam.state === 'loading', start, stop, flip, listen }
+  return { video, sheet, ...cam, hint, upright: upright && cam.state === 'running', running: cam.state === 'running', waiting: cam.state === 'asking' || cam.state === 'loading', start, stop, flip, listen }
 }
