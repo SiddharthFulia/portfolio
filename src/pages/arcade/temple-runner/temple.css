@@ -25,9 +25,9 @@
 .tr-breath { position: absolute; left: calc(var(--tall, 120px) * 0.3); top: calc(var(--tall, 120px) * -0.52); display: grid; justify-items: center; height: calc(var(--tall, 120px) * 0.95); min-height: 74px; opacity: 0; transition: opacity 0.25s; }
 .tr-breath[data-on] { opacity: 1; }
 .tr-breath svg:first-child { height: 100%; overflow: visible; }
-.tr-breath path { fill: none; stroke: rgb(8 12 18 / 0.68); stroke-width: 9; stroke-linecap: round; }
-.tr-breath .tr-left { stroke: #8fe388; stroke-width: 5.5; stroke-dasharray: var(--left, 1) 2; }
-.tr-breath[data-low] .tr-left { stroke: #ff8a70; }
+.tr-breath svg:first-child path { fill: none; stroke: rgb(8 12 18 / 0.68); stroke-width: 9; stroke-linecap: round; }
+.tr-breath svg:first-child .tr-left { stroke: #8fe388; stroke-width: 5.5; stroke-dasharray: var(--left, 1) 2; }
+.tr-breath[data-low] svg:first-child .tr-left { stroke: #ff8a70; }
 .tr-breath > svg:last-child { padding: 1px; border-radius: 50%; background: rgb(8 12 18 / 0.68); color: #8fe388; }
 .tr-breath[data-low] > svg:last-child { color: #ff8a70; }
 
