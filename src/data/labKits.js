@@ -22,11 +22,19 @@ export const KITS = [
 ]
 
 const UI = ['react', 'tailwind', 'next', 'vue', 'svelte', 'angular', 'html']
+const ALGO = ['javascript', 'typescript', 'python', 'java', 'cpp']
 
 /** Demo id → the kits it has. */
 export const LAB_KITS = {
   marquee: UI,
   warp: UI,
+  sorting: ALGO,
+  pathfinding: ALGO,
+  bst: ALGO,
+  rbtree: ALGO,
+  heap: ALGO,
+  graph: ALGO,
+  dp: ALGO,
 }
 
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []
