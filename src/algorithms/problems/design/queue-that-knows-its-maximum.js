@@ -257,7 +257,8 @@ class Belt {
 class Belt:
     def __init__(self):
         self.first = []                          #@ begin
-        self.second = []                         # pairs: weight, largest up to here
+        # pairs: weight, largest up to here
+        self.second = []
         self.newest = 0                          #@ begin
 
     def load(self, kg):
@@ -282,7 +283,8 @@ class Belt:
 class Belt {
   constructor() {
     this.first = [];                             //@ begin
-    this.second = [];                            // each with the largest up to here
+    // each with the largest up to here
+    this.second = [];
     this.newest = 0;                             //@ begin
   }
   load(kg) {
@@ -313,7 +315,8 @@ import java.util.*;
 
 class Belt {
   private final Deque<Integer> first = new ArrayDeque<>();   //@ begin
-  private final Deque<int[]> second = new ArrayDeque<>();    // weight, largest up to here
+  // weight, largest up to here
+  private final Deque<int[]> second = new ArrayDeque<>();
   private int newest = 0;                        //@ begin
 
   void load(int kg) {
@@ -349,7 +352,8 @@ using namespace std;
 
 class Belt {
   vector<int> first;                             //@ begin
-  vector<pair<int, int>> second;                 // weight, largest up to here
+  // weight, largest up to here
+  vector<pair<int, int>> second;
   int newest = 0;                                //@ begin
 
   int noted() {
@@ -457,7 +461,8 @@ class Belt:
         return self.hopes[0]                     #@ ask
 `,
         js: `
-class Queue {                                    // a list that remembers its front
+// a list that remembers its front
+class Queue {
   constructor() {
     this.items = [];
     this.front = 0;

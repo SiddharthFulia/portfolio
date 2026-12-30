@@ -644,7 +644,8 @@ class TallyStore:
             self.fewest += 1                     #@ up
 `,
         js: `
-class Row {                                      // a ring, the row itself is the guard
+// a ring, the row itself is the guard
+class Row {
   constructor() {
     this.next = this.back = this;
   }

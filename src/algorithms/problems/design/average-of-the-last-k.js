@@ -220,7 +220,8 @@ class LastValues:
 class LastValues {
   constructor(k) {
     this.k = k;                                  //@ begin
-    this.numbers = [];                           // the queue begins at place first
+    // the queue begins at place first
+    this.numbers = [];
     this.first = 0;                              //@ begin
     this.sum = 0;                                //@ begin
   }

@@ -302,7 +302,8 @@ class Solution {
 #include <vector>
 using namespace std;
 
-struct Part { char sign; int value; };           // sign 0 means a number
+// sign 0 means a number
+struct Part { char sign; int value; };
 
 int flat(const vector<Part>& parts, int from, int to) {
   vector<int> terms = {parts[from].value};       //@ term

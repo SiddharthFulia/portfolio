@@ -324,7 +324,8 @@ class Sheet:
             return False                         #@ no-undo
         change = self.done.pop()                 #@ undo
         cell, before, after = change             #@ undo
-        self.cells[cell] = before                # -1 stands for empty here too
+        # -1 stands for empty here too
+        self.cells[cell] = before
         self.undone.append(change)               #@ undo
         return True
 
@@ -355,7 +356,8 @@ class Sheet {
   undo() {
     if (!this.done.length) return false;         //@ no-undo
     const change = this.done.pop();              //@ undo
-    this.cells.set(change.cell, change.before);  // -1 stands for empty here too
+    // -1 stands for empty here too
+    this.cells.set(change.cell, change.before);
     this.undone.push(change);                    //@ undo
     return true;
   }
@@ -390,7 +392,8 @@ class Sheet {
   boolean undo() {
     if (done.isEmpty()) return false;            //@ no-undo
     int[] change = done.pop();                   //@ undo
-    cells.put(change[0], change[1]);             // -1 stands for empty here too
+    // -1 stands for empty here too
+    cells.put(change[0], change[1]);
     undone.push(change);                         //@ undo
     return true;
   }
@@ -431,7 +434,8 @@ class Sheet {
     if (done.empty()) return false;              //@ no-undo
     Change change = done.back();                 //@ undo
     done.pop_back();                             //@ undo
-    cells[change.cell] = change.before;          // -1 stands for empty here too
+    // -1 stands for empty here too
+    cells[change.cell] = change.before;
     undone.push_back(change);                    //@ undo
     return true;
   }

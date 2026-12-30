@@ -542,7 +542,8 @@ class Feed:
         self.follows[a].discard(b)               #@ unfollow
 
     def newest(self, person):
-        heap = []                                # the smallest comes first, so -time
+        # the smallest comes first, so -time
+        heap = []
         for who in [person, *self.follows[person]]:   #@ fill
             mine = self.notes[who]               #@ fill
             if mine:                             #@ fill
@@ -672,7 +673,8 @@ class Feed {
   int show, time = 0;                            //@ begin
   unordered_map<int, vector<pair<int, int>>> notes;   //@ begin
   unordered_map<int, set<int>> follows;          //@ begin
-  using Heap = priority_queue<array<int, 4>>;    // time, note, member, place in the list
+  // time, note, member, place in the list
+  using Heap = priority_queue<array<int, 4>>;
 
   void put(Heap& heap, int who, int i) {
     if (i >= 0) heap.push({notes[who][i].first, notes[who][i].second, who, i});
