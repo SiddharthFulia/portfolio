@@ -79,7 +79,7 @@ export default {
         const draw = (at, say, places, tone = {}) => ({ at, say, flags: { cells, next: chain(n), at: places, tone } })
         let node = 0
         while (node + 2 < n) {
-          yield draw('walk', `Stand at ${cells[node]} and walk to the last flag. ${n - node - 1} steps lead to ${cells[n - 1]}.`, { node, last: n - 1 }, { good: from(0, node), now: [node], pair: [n - 1] })
+          yield draw('walk', `${node ? `Behind ${cells[node]} the last flag has to come again. Walk there` : `Behind ${cells[0]} the last flag has to come, and only a walk along the whole string leads there`}: ${n - node - 1} steps to ${cells[n - 1]}.`, { node, last: n - 1 }, { good: from(0, node), now: [node], pair: [n - 1] })
           cells.splice(node + 1, 0, cells.pop())
           yield draw('tie', `Untie ${cells[node + 1]} at the end and tie it in behind ${cells[node]}. Now ${cells[n - 1]} is the last one.`, { node, last: node + 1 }, { good: from(0, node + 1), pair: [node + 1] })
           node += 2
@@ -170,7 +170,7 @@ ListNode* foldList(ListNode* head) {
         const draw = (at, say, tone = {}, more = {}) => ({ at, say, vars: { left, right }, nodes: { cells, at: left <= right ? { left, right } : {}, tone: { kept: [...from(0, left), ...from(right + 1, n)], ...tone } }, flags: { cells: tied, next: chain(tied.length), tone: more } })
         if (!n) { yield draw('collect', 'There is no flag, so the array stays empty.'); yield draw('end', 'Return the empty list.'); return [] }
         tied.push(cells[0])
-        yield draw('collect', `Collect ${n === 1 ? 'the only node' : `all ${n} nodes`} in an array. The new string begins with ${cells[0]}.`, { now: from(0, n) }, { good: [0] })
+        yield draw('collect', `Flags are needed from both ends in turn. In an array both ends can be reached, so collect ${n === 1 ? 'the only node' : `all ${n} nodes`}. The new string begins with ${cells[0]}.`, { now: from(0, n) }, { good: [0] })
         while (left < right) {
           const a = left, b = right
           left++
@@ -283,13 +283,13 @@ ListNode* foldList(ListNode* head) {
         const next = chain(n)
         let slow = 0, fast = 0
         const flat = (at, say, places, tone = {}) => ({ at, say, flags: { cells, next, row: cells.map(() => 0), at: places, tone } })
-        yield flat('half', `Both walkers start at ${cells[0]}. slow takes one step at a time, fast two.`, { slow, fast })
+        yield flat('half', `The back half is needed from its end, so its arrows have to be turned. Where does it begin? slow takes one step at a time, fast two.`, { slow, fast })
         while (fast + 2 < n) { slow++; fast += 2; yield flat('half', `slow is at ${cells[slow]}, fast at ${cells[fast]}.`, { slow, fast }) }
         const half = slow + 1, size = n - half
         next[slow] = null
         yield flat('cut', half < n ? `fast cannot go two steps further. So ${cells[slow]} is the end of the front half. Cut behind it.` : 'fast cannot go on, and there is nothing behind slow. The back half is empty.', { slow }, { now: from(0, half), pair: from(half, n) })
         for (let i = half; i < n; i++) next[i] = i > half ? i - 1 : null
-        if (size) yield flat('turn', size > 1 ? `Turn the arrows of the back half. It begins with ${cells[n - 1]} now.` : `The back half is only ${cells[half]}. Turning it changes nothing.`, { front: 0, back: n - 1 }, { now: from(0, half), pair: from(half, n) })
+        if (size) yield flat('turn', size > 1 ? `Turn the arrows of the back half. Now its flags come in the order you need. The first one is ${cells[n - 1]}.` : `The back half is only ${cells[half]}. Turning it changes nothing.`, { front: 0, back: n - 1 }, { now: from(0, half), pair: from(half, n) })
         // Folded: the back half lies below the front half, each flag under its partner.
         const lay = [...cells.slice(0, half), ...cells.slice(half).reverse()], row = lay.map((_, i) => (i < half ? 0 : 1)), to = lay.map((_, i) => (i === half - 1 || i === n - 1 ? null : i + 1)), done = []
         const fold = (at, say, places, tone = {}) => ({ at, say, flags: { cells: lay, next: to, row, at: places, tone: { good: done, ...tone } } })
