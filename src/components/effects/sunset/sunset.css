@@ -43,6 +43,8 @@ html.has-sunset { transition: none; }
   border-radius: 28px;
   box-shadow: inset 0 0 0 1px var(--line), 0 30px 70px -40px rgb(20 12 24 / 0.55);
 }
+/* Light by choice, at night: less of the dark sky may shine through. */
+.is-night[data-theme='light'] :is(.sky-card, .sky-sheets > section) { background: rgb(var(--surface-1-c) / 0.95); }
 [data-theme='dark'] .sky-card, [data-theme='dark'] .sky-sheets > section { background: rgb(var(--bg-c) / 0.8); box-shadow: inset 0 0 0 1px var(--line), 0 30px 70px -40px #000; }
 
 /* The sections of the page: a sheet each, with open sky between them. */
@@ -50,7 +52,10 @@ html.has-sunset { transition: none; }
 .sky-sheets > section { scroll-margin-top: 6rem; padding: 1.5rem 1.125rem; }
 @media (min-width: 640px) { .sky-sheets { padding-inline: 1.5rem; } .sky-sheets > section { padding: 2.25rem; } }
 .sky-clear { display: flex; align-items: flex-start; min-height: 92svh; }
+/* Words on the open sky. The moon passes behind them, so a thin cloud covers it there. */
 .sky-end { align-self: start; min-height: 74svh; color: rgb(232 233 240); }
+.sky-end span { position: relative; display: block; isolation: isolate; }
+.sky-end span::before { content: ''; position: absolute; inset: -0.5rem; z-index: -1; background: rgb(9 12 30 / 0.78); filter: blur(12px); }
 @media (prefers-reduced-transparency: reduce) { .sky-card, .sky-sheets > section { background: rgb(var(--surface-1-c)) !important; } }
 
 /* Warnings are small red words; on a card with the sky behind it they need more ink. */

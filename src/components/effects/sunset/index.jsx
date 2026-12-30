@@ -1,6 +1,7 @@
 // Sunset: a sky behind a whole page. Scrolling down makes it evening, then
 // night with stars; scrolling back up brings the day back. After sunset the
-// page itself, its cards and its text change to the dark theme.
+// page itself, its cards and its text change to the dark theme, unless the
+// visitor presses a theme button there: then it stays as chosen until the day.
 //
 //   <div className='relative'>          the page, taller than the window
 //     <SunsetSky sunset={ref} />        ref: the part during which the sun sets
@@ -70,6 +71,7 @@ export default function SunsetSky({ sunset }) {
       const at = momentAt(table, window.scrollY), theme = chosenTheme()
       now.current = { at, theme }
       holdTheme(at >= DARK_FROM ? 'dark' : null)
+      document.documentElement.classList.toggle('is-night', at >= DARK_FROM)
       stills.current.forEach((img, i) => {
         if (!img) return
         const [, , only, from, to] = STILLS[i]
@@ -89,7 +91,7 @@ export default function SunsetSky({ sunset }) {
       window.removeEventListener('resize', measure)
       window.removeEventListener('themechange', update)
       holdTheme(null)
-      document.documentElement.classList.remove('has-sunset')
+      document.documentElement.classList.remove('has-sunset', 'is-night')
     }
   }, [sunset, calm])
 

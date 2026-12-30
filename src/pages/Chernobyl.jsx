@@ -677,7 +677,7 @@ export default function Chernobyl() {
         </section>
 
         <p className='sky-end max-w-md text-body'>
-          Two people died in the night of the explosion, and 28 more of radiation sickness within three months. Pripyat was evacuated on 27 April. The town is still empty.
+          <span>Two people died in the night of the explosion, and 28 more of radiation sickness within three months. Pripyat was evacuated on 27 April. The town is still empty.</span>
         </p>
       </div>
     </div>
