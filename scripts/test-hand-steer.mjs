@@ -292,6 +292,12 @@ if (isMain) {
   expect('a hand that was closed all the time', play((t) => [still(1, 'right', 0, 0, 0.1)], 4), '')
   expect('gone downwards out of the picture', play((t) => (t > 2.12 && t < 2.6 ? [] : [still(1, 'right', 0, -1.4 * (glide((t - 2) / 0.2) - glide((t - 2.6) / 0.3)))]), 5), 'slide')
 
+  {
+    const steer = makeSteer()
+    for (let t = 0; t < 1; t += 1 / 30) steer.read({ t, aspect: 16 / 9, hands: [still(1, 'left', -3.6, -1.6, 0.4), ...(t > 0.3 ? [still(2, 'right', 0, 0)] : [])] })
+    expect('the hand that is held up, not the one that lay there first', String(steer.state.id), '2')
+  }
+
   // Somebody who means nothing: the runner must do nothing. Leaning over by up to
   // eight tenths of a hand every few seconds may be taken for a lane now and then.
   for (const idle of ['calm', 'leans']) {

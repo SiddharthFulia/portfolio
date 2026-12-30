@@ -100,12 +100,19 @@ export function makeSteer(own) {
 
   function choose(hands, aspect) {
     if (!hands.length) return null
+    // Before the middle is taken it is the hand that is held up, not one that lies
+    // at the edge of the picture and happened to be seen first.
+    if (!s.ready) {
+      const held = (h) => { const p = place(h, aspect); return (h.open > 0.55) + (p.x > h.size && p.x < aspect - h.size && p.y > h.size && p.y < 1 - h.size * 0.7) + h.size + (h.id === s.id ? 0.3 : 0) }
+      const best = hands.reduce((a, b) => (held(b) > held(a) ? b : a))
+      if (best.id !== s.id) { track = []; s.size = 0; others.clear() }
+      return best
+    }
     const mine = hands.find((h) => h.id === s.id)
     if (mine) {
       for (const h of hands) if (h !== mine) others.add(h.id)
       return mine
     }
-    if (s.id == null) return biggest(hands)
     // The tracker gave the hand a new number: take the one that fits, never one
     // that was there beside it.
     const free = hands.filter((h) => !others.has(h.id))
