@@ -109,7 +109,7 @@ const pairs = (t) => Object.fromEntries(t.split(" ").map((p) => [p[0], p.slice(1
 // Russian, Ukrainian, Bulgarian, Serbian and Greek, as passports and maps write them
 const SOUND = pairs("аa бb вv гg дd еe ёe жzh зz иi йy кk лl мm нn оo пp рr сs тt уu фf хkh цts чch шsh щshch ъ ыy ьx эe юyu яya іi їi єye ґg ђdj јj љlj њnj ћc џdz αa βv γg δd εe ζz ηi θth ιi κk λl μm νn ξx οo πp ρr σs ςs τt υy φf χch ψps ωo");
 SOUND.ъ = SOUND.ь = "";
-const sound = (s) => s.replace(/ου/g, "ou").replace(/ού/g, "ou").replace(/[\p{Script=Cyrillic}\p{Script=Greek}]\p{M}*/gu, (c) => SOUND[c] ?? SOUND[c.normalize("NFD")[0]] ?? c);
+export const sound = (s) => s.replace(/ου/g, "ou").replace(/ού/g, "ou").replace(/[\p{Script=Cyrillic}\p{Script=Greek}]\p{M}*/gu, (c) => SOUND[c] ?? SOUND[c.normalize("NFD")[0]] ?? c);
 const FILLERS = new Set("a an the of in on at to for and or is are was with by from".split(" "));
 export const slugMaker = {
   kind: "text",

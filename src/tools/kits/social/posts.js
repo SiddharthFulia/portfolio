@@ -70,7 +70,7 @@ export function tagsOf(text) {
     if (!said) continue;
     const words = said.replace(/^#+/, "").split(/[^\p{L}\p{M}\p{N}_\u200c\u200d]+/u).filter(Boolean);
     const tag = words.map((w, i) => (i && words.length > 1 ? w[0].toLocaleUpperCase() + w.slice(1) : w)).join("");
-    if (!tag || /^[\d_]+$/.test(tag)) bad.push(said); else good.push(tag);
+    if (!tag || /^[\p{Nd}_]+$/u.test(tag)) bad.push(said); else good.push(tag);
   }
   return { good, bad };
 }
@@ -79,7 +79,7 @@ export const hashtagCleaner = {
   input: { label: "Your hashtags, or words with commas", demo: true, sample: "#Travel #travel #slow-travel #2027 #harbour, #Lisbon #lisbon! #\u6c96\u7e04 #ferry #photooftheday #ferry" },
   fields: [
     { id: "case", label: "Letters", type: "choice", options: [["keep", "As they are"], ["small", "small"], ["each", "EachWord"]], wide: true },
-    { id: "most", label: "Keep at most", type: "number", default: "", placeholder: "all of them", hint: "Instagram asks for few that fit: five are plenty." },
+    { id: "most", label: "Keep at most", type: "number", default: "", placeholder: "all of them", hint: "Instagram allows five in a post." },
     { id: "line", label: "One on each line", type: "switch" },
     { id: "sort", label: "Sort them", type: "switch" },
   ],
@@ -94,7 +94,7 @@ export const hashtagCleaner = {
     const all = list.length; list = list.slice(0, Math.floor(Math.min(most, all)));
     if (v.sort) list.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
     const out = list.map((t) => `#${t}`);
-    return { text: out.join(v.line ? "\n" : " "), picture: h(Tags, { list: out }), stats: [["Hashtags", many(out.length)], ["Doubles gone", many(good.length - all)], ["Characters", many(out.join(" ").length)]], note: [bad.length && `${bad.slice(0, 5).join(", ")} can't be ${bad.length === 1 ? "a hashtag" : "hashtags"}: one needs a letter.`, all > 30 && !(most <= 30) && "Instagram takes no more than 30 in one post."].filter(Boolean).join(" ") || null };
+    return { text: out.join(v.line ? "\n" : " "), picture: h(Tags, { list: out }), stats: [["Hashtags", many(out.length)], ["Doubles gone", many(good.length - all)], ["Characters", many(out.join(" ").length)]], note: [bad.length && `${bad.slice(0, 5).join(", ")} can't be ${bad.length === 1 ? "a hashtag" : "hashtags"}: one needs a letter.`, out.length > 5 && "Instagram said in December 2025 that a post may have five hashtags. For there, keep the five that fit best."].filter(Boolean).join(" ") || null };
   },
 };
 

@@ -1,7 +1,9 @@
 // What a name may look like on each network. Only the rules: whether a name is
 // still free is something only the network knows.
 import { problem } from "../../problem.js";
-import { letters, lines, plural } from "../text/units.js";
+import { sound } from "../text/cases.js";
+import { fromHindi } from "../text/hindi.js";
+import { letters, lines, plainDigits, plural } from "../text/units.js";
 import { Rules, h } from "./view.js";
 
 const L = "letters a to z", D = "digits";
@@ -32,11 +34,11 @@ export function wrongWith(name, [, least, most, one, , more]) {
   if (odd.length) return `no ${odd.slice(0, 3).map((c) => SIGNS[c] ?? (/\p{Lu}/u.test(c) && !one.test("A") && one.test("a") ? "capitals" : c)).filter((c, i, l) => l.indexOf(c) === i).join(", ")}`;
   return more.find(([re]) => re.test(name))?.[1] ?? null;
 }
-const plain = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/\u00df/g, "ss").replace(/\u00f8/gi, "o").replace(/\u0142/gi, "l").replace(/\u00e6/gi, "ae").toLowerCase().replace(/[^a-z0-9]/g, "");
+const plain = (s) => plainDigits(sound(fromHindi(s.toLowerCase()))).normalize("NFD").replace(/\p{M}/gu, "").replace(/\u00df/g, "ss").replace(/\u00f8/gi, "o").replace(/\u0142/gi, "l").replace(/\u00e6/gi, "ae").toLowerCase().replace(/[^a-z0-9]/g, "");
 /** Names close to the one that was written that every network takes. */
 export function ideasFor(name) {
   const words = name.trim().split(/[\s._-]+/).map(plain).filter(Boolean), all = words.join(""), out = [];
-  if (!all) return [];
+  if (!/[a-z]/.test(all)) return [];
   const add = (s) => { const t = s.slice(0, 15); if (RULES.every((r) => !wrongWith(t, r)) && !out.includes(t)) out.push(t); };
   add(all); if (words.length > 1) { add(words[0][0] + words.slice(1).join("")); add(words[0] + words.at(-1)); add(words.map((w) => w.slice(0, 5)).join("")); }
   ["hello", "its", "the"].forEach((p) => add(p + all)); ["hq", "online", "daily"].forEach((p) => add(all.slice(0, 15 - p.length) + p));
@@ -48,12 +50,12 @@ export const usernameCheck = {
   run(text) {
     const names = [...new Set(lines(text).map((l) => l.trim().replace(/^@/, "")).filter(Boolean))].slice(0, 6);
     if (!names.length) problem("Write a name first.");
-    const table = names.map((n) => RULES.map((r) => wrongWith(n, r))), good = table.map((t) => t.filter((x) => !x).length), best = good.indexOf(Math.max(...good));
+    const table = names.map((n) => RULES.map((r) => wrongWith(n, r))), good = table.map((t) => t.filter((x) => !x).length), best = good.indexOf(Math.max(...good)), ideas = ideasFor(names[best]);
     return {
       big: { label: "Fits best", value: names[best], note: good[best] === RULES.length ? "Its form is fine on every one of these networks." : `Allowed on ${good[best]} of ${RULES.length} networks.` },
       picture: h(Rules, { names, nets: RULES.map((r) => r[0]), table }),
-      chips: ideasFor(names[best]).map((x) => [x, x]),
-      note: `These are only the rules for how a name may look. Whether it is still free you see when you register. ${good[best] === RULES.length ? "Similar names" : `${plural(ideasFor(names[best]).length, "name")} close to it`} that fit everywhere are above.`,
+      chips: ideas.map((x) => [x, x]),
+      note: `These are only the rules for how a name may look. Whether it is still free you see when you register.${ideas.length ? ` ${good[best] === RULES.length ? "Similar names" : `${plural(ideas.length, "name")} close to it`} that fit everywhere ${ideas.length === 1 ? "is" : "are"} above.` : ""}`,
     };
   },
 };

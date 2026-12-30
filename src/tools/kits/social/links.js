@@ -105,7 +105,7 @@ export const chatLink = {
       to = m; link = `mailto:${m.replace(/%/g, "%25").replace(/\?/g, "%3F").replace(/&/g, "%26")}${q ? `?${q}` : ""}`;
     }
     const long = link.length > 1800;
-    return { picture: h(Chat, { link, to, text: t, app: v.app, subject: v.app === "mail" ? v.subject.trim() : "" }), text: `<a href="${escapeHtml(link)}">${escapeHtml(v.word.trim() || "Write to me")}</a>`, label: "For your own page", mono: true, file: "link.html", note: long ? "This link is very long, and some programs cut it. Shorten the message." : v.app === "sms" ? "Text message links work on phones." : null };
+    return { picture: h(Chat, { link, to, text: t, app: v.app, subject: v.app === "mail" ? v.subject.trim() : "" }), text: `<a href="${escapeHtml(link)}">${escapeHtml(v.word.trim() || "Write to me")}</a>`, label: "For your own page", mono: true, file: "link.html", note: long ? "This link is very long, and some programs cut it. Shorten the message." : (v.app === "wa" || v.app === "sms") && to.startsWith("+") && !/^\s*(\+|00)/.test(v.phone) ? `Is the code of the country in it? The link is for ${to}.` : v.app === "sms" ? "Text message links work on phones." : null };
   },
 };
 
