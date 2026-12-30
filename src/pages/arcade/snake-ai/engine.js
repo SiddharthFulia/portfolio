@@ -89,7 +89,8 @@ export function round(w, { visionDist }) {
   return any
 }
 export function nextGeneration(w, { foodCount, mutationRate }) {
-  for (const s of w.pop) s.fitness = 2 ** s.score + s.steps * 0.02 - s.hungry * 0.005
+  // Steps only decide between those who ate the same: going in circles must not beat an apple.
+  for (const s of w.pop) s.fitness = 2 ** s.score + s.steps * 0.002 - s.hungry * 0.0005
   w.pop.sort((a, b) => b.fitness - a.fitness)
   const [first] = w.pop, average = w.pop.reduce((n, s) => n + s.score, 0) / w.pop.length, record = first.score > w.best.score
   w.latest = { genome: first.genome, log: first.log, score: first.score, gen: w.gen }
