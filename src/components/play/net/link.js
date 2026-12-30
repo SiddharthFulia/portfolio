@@ -7,7 +7,8 @@
 //
 //   line     idle, connecting, on, lost and off (nobody has
 //            ever answered; both try again by themselves), old (the page has to be reloaded)
-//   no       the last refusal { to, code, say, n }     left   why one is out of a room { why, code }
+//   no       the last refusal { to, code, say, n }     left   why one is out of a room { why, say, code, game }
+//   unkept   why a name or a character was not taken { code, say }, or null
 //   said     { who, n, i } of the last reaction        asks   in room, for the host
 import { useEffect, useSyncExternalStore } from 'react'
 import { Reader, Writer } from '../shared/codec.js'
@@ -35,7 +36,7 @@ export function browserKey() {
 const seatOf = (code) => { try { return sessionStorage.getItem(SEAT + code) || undefined } catch { return undefined } }
 const keepSeat = (code, token) => { try { if (token) sessionStorage.setItem(SEAT + code, token); else sessionStorage.removeItem(SEAT + code) } catch { /* private mode */ } }
 
-const START = { line: 'idle', full: false, name: '', chars: null, lobby: null, room: null, wait: null, table: null, live: null, result: null, code: null, said: null, no: null, left: null }
+const START = { line: 'idle', full: false, name: '', chars: null, lobby: null, room: null, wait: null, table: null, live: null, result: null, code: null, said: null, no: null, unkept: null, left: null }
 let state = START
 const listeners = new Set()
 const set = (change) => { state = { ...state, ...change }; listeners.forEach((f) => f()) }
@@ -55,6 +56,8 @@ let lobbyWanted = false
 const ready = () => socket?.readyState === WebSocket.OPEN
 const tell = (t, fields) => socket.send(JSON.stringify({ t, ...fields }))
 const send = (t, fields) => { if (!greeted || !ready()) return false; tell(t, fields); return true }
+// At the door the host decides about a name, so it stays as it is until they have answered.
+const tellMe = () => { if (me.name && !state.wait) send('me', me) }
 const sendBytes = (bytes) => { if (!ready() || socket.bufferedAmount > 4096) return false; socket.send(bytes); return true }
 
 const pingBytes = new Writer(8)
@@ -134,7 +137,9 @@ const HEARD = {
       if (place?.code) keepSeat(code, seatOf(place.code))
       place = { code, watch: place?.watch }
     }
+    const asked = !!state.wait
     set({ room: m, code, wait: null, left: null, ...(m.status === 'gather' && { live: null, table: null, result: null }) })
+    if (asked) tellMe()
   },
   seat: (m) => { if (place) keepSeat(place.code, m.token) },
   begin(m) {
@@ -148,19 +153,19 @@ const HEARD = {
   end(m) { state.live?.finish(); set({ result: m.result }) },
   said: (m) => set({ said: { who: m.who, n: m.n, i: ++count } }),
   table: (m) => set({ table: m }),
-  chars: (m) => set({ chars: m.list }),
+  chars: (m) => set({ chars: m.list, unkept: null }),
   left(m) {
     // Another tab sits on the seat now. This one can take it back with join().
     if (place && m.why !== 'elsewhere') keepSeat(place.code, null)
-    const code = place?.code
+    const code = place?.code, game = state.room?.game
     place = null
-    set({ room: null, wait: null, live: null, table: null, left: { why: m.why, code } })
+    set({ room: null, wait: null, live: null, table: null, left: { why: m.why, say: m.say, code, game } })
   },
   no(m) {
     if (m.code === 'OLD') set({ line: 'old' })
     // Also after a broken line, when the room did not outlive it: nothing of it stays on the page.
     if (m.to === 'join') { if (place) keepSeat(place.code, null); place = null; set({ room: null, wait: null, live: null, table: null, result: null }) }
-    set({ no: { to: m.to, code: m.code, say: m.say, n: ++count } })
+    if (m.to === 'me' || m.to === 'save') { if (m.code !== 'BUSY') set({ unkept: { code: m.code, say: m.say } }) } else set({ no: { to: m.to, code: m.code, say: m.say, n: ++count } })
   },
 }
 const heard = (m) => HEARD[m.t]?.(m)
@@ -180,7 +185,7 @@ export const useRoomsLine = () => useEffect(hold, [])
 
 export const rooms = {
   /** Who I am: for the next connection, and at once for this one. */
-  me(name, look) { me = { name, look }; send('me', me) },
+  me(name, look) { me = { name, look }; tellMe() },
   lobby(on) { lobbyWanted = on; if (!on) set({ lobby: null }); send('lobby', { on }) },
   open: (room) => { place = null; return send('open', room) },
   join(code, { watch = false } = {}) {

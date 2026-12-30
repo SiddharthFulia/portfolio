@@ -13,7 +13,8 @@ import { anyLook, BAGS, cleanLook, COLOURS, colourOf, HATS, PEOPLE, WHO, WINS } 
 import { LIMITS } from '../shared/protocol.js'
 import { picture, show, works } from '../stage/studio'
 import Avatar, { Bust, useCalm } from './AvatarPicture'
-import { mine, useMine } from './mine'
+import { useRooms } from '../net/link'
+import { isKept, mine, useMine } from './mine'
 import makePortrait from './portrait'
 import makeThing from './thing'
 import './maker.css'
@@ -136,7 +137,7 @@ function Stage({ look, gesture, gaze }) {
 }
 
 function Room({ onClose, needName }) {
-  const { list, at, me } = useMine(), { look, name } = me
+  const { list, at, me } = useMine(), { look, name } = me, { chars, unkept } = useRooms(), refused = unkept && name && !isKept(me, chars)
   const [tab, setTab] = useState('who'), [typed, setTyped] = useState(name), [gesture, setGesture] = useState({ n: 0 }), [gaze, setGaze] = useState({ n: 0 }), [asked, setAsked] = useState(false)
   useEffect(() => { setTyped(me.name) }, [me.slot]) // eslint-disable-line react-hooks/exhaustive-deps
   const { why } = cleanName(typed), wrong = (typed || asked) && why
@@ -213,6 +214,7 @@ function Room({ onClose, needName }) {
           {list.length < LIMITS.characters && <li><Button variant="bare" aria-label="One more character" title="One more character" onClick={mine.add} className="dress-tile !grid h-[70px] w-[70px] !place-items-center !content-center text-ink-2"><Plus size={22} aria-hidden /></Button></li>}
         </ul>
         <div className="dress-foot">
+          <p role="status" className={refused ? 'w-full text-sm text-ink-1' : 'sr-only'}>{refused && `${unkept.say}${unkept.code === 'FULL' ? ' You can play as this one all the same.' : ''}`}</p>
           <Button variant="primary" size="large" block className="!min-h-[48px]" onClick={done}>{needName ? 'That is me' : 'Done'}</Button>
         </div>
       </div>

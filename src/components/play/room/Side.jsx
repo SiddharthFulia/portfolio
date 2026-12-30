@@ -9,6 +9,7 @@ import { linkTo, optionName, optionsLine, optionValue } from '../lobby/say'
 import { rooms } from '../net/link'
 import { GAMES } from '../shared/games/list.js'
 
+export const wish = (ask) => (ask.watch ? 'wants to watch' : 'wants to play')
 /** Somebody stands at the door of a closed room. Only the host gets these. */
 export function Asks({ asks }) {
   if (!asks?.length) return null
@@ -17,7 +18,7 @@ export function Asks({ asks }) {
       {asks.map((a) => (
         <li key={a.pid} className="ask">
           <Avatar look={a.look} size={56} crop="bust" pose={{ move: 'stand', react: 'wave', at: 0.95 }} />
-          <p className="min-w-[120px] flex-1 text-sm text-ink-1"><b className="font-semibold">{a.name}</b> wants to come in</p>
+          <p className="min-w-[120px] flex-1 text-sm text-ink-1"><b className="font-semibold">{a.name}</b> {wish(a)}</p>
           <Button variant="primary" className="!min-h-[44px]" onClick={() => rooms.answer(a.pid, true)}>Let them in</Button>
           <Button className="!min-h-[44px]" onClick={() => rooms.answer(a.pid, false)}>No</Button>
         </li>
