@@ -4156,7 +4156,7 @@ function ComposerRow({
         onBlur={onBlur}
         onKeyDown={onKeyDown}
         disabled={disabled}
-        className='!min-h-[48px] !rounded-xl !px-4 !text-base [&_input]:!min-h-0'
+        className='!min-h-[48px] !rounded-xl !px-4 !text-base'
       />
       {showList && rect && typeof document !== 'undefined' && createPortal(
         <div
