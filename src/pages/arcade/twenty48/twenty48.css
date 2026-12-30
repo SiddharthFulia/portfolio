@@ -1,0 +1,23 @@
+/* 2048: one canvas over the whole stage (twenty48/board.js). Only the block with
+   Undo lies on it, placed by the measures of the board. */
+.t48 { position: relative; width: 100cqw; height: 100cqh; touch-action: none; user-select: none; }
+.t48-undo.t48-undo {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  border: 1px solid #1f0f05;
+  border-radius: 10px;
+  background: linear-gradient(#6d4730, #4a2d1b);
+  box-shadow: inset 0 1px 0 rgb(255 236 206 / 0.4), 0 3px 0 #26130a, 0 9px 16px rgb(46 24 8 / 0.42);
+  color: #ffefd2;
+  font-family: Poppins, sans-serif;
+  font-weight: 600;
+  transition: transform 0.09s, box-shadow 0.09s, filter 0.15s;
+}
+.t48-undo:hover:not(:disabled) { filter: brightness(1.14); }
+.t48-undo:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 rgb(255 236 206 / 0.3), 0 1px 0 #26130a, 0 4px 8px rgb(46 24 8 / 0.42); }
+.t48-undo.t48-undo:disabled { color: #d9bd9b; cursor: default; }
+.t48-undo b { min-width: 1.5em; border-radius: 6px; background: rgb(18 7 0 / 0.5); padding: 0.05em 0.4em; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .t48-undo { transition: none; } .t48-undo:active:not(:disabled) { transform: none; } }
