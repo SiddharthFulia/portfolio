@@ -18,7 +18,9 @@ uniform vec2 uBox; uniform float uTime; uniform vec4 uRings[3]; uniform vec3 uLu
 out float vAcross, vT; out vec3 vColor; flat out vec4 vSize; flat out vec4 vLight;
 ${NOISE}
 float jag(float x, float seed){ float i = floor(x), f = x - i; return mix(hash(vec2(i, seed)), hash(vec2(i + 1., seed)), f) * 2. - 1.; }
-float bolt(float t, float seed, float k){ return jag(t * k, seed) + .5 * jag(t * k * 2.3, seed + 3.) + .28 * jag(t * k * 5.1, seed + 9.); }
+// Short bolts leave out the small corners, which would only be a tangle there.
+float bolt(float t, float seed, float k){ float far = distance(aEnds.xy, aEnds.zw) / k;
+  return jag(t * k, seed) + .5 * smoothstep(3., 9., far / 2.3) * jag(t * k * 2.3, seed + 3.) + .28 * smoothstep(3., 9., far / 5.1) * jag(t * k * 5.1, seed + 9.); }
 float wave(float t){
   float amp = aSize.z, k = aSize.w, go = uTime * aMove.x, seed = aMove.y; int kind = int(aMove.z + .5);
   if (kind == 1) return amp * ((noise(vec2(t * k * 1.7 - go, seed)) - .5) * 2.4 + (noise(vec2(t * k * 4.3 - go * 2.3, seed + 9.)) - .5) * .8);
@@ -37,9 +39,9 @@ vec2 way(float t){
   return p;
 }
 void main(){
-  float t = aAlong.x, e = .004;
+  float t = aAlong.x, e = aMove.z > 2.5 ? .016 : .004;
   vec2 p = way(t), d = way(min(1., t + e)) - way(max(0., t - e));
-  float wide = aSize.x * 3.2 + aSize.y * 4.;
+  float wide = min(aSize.x * 3.2 + aSize.y * 4., 7. + distance(aEnds.xy, aEnds.zw) * .4);   // a short thread is not wider than long
   p += normalize(vec2(-d.y, d.x) + 1e-6) * aAlong.y * wide;
   vAcross = aAlong.y * wide; vT = t; vColor = mix(aFrom, aTo, t); vSize = vec4(aSize.xy, wide, aMove.w); vLight = vec4(aLight.xyz, aMove.y);
   gl_Position = vec4(p.x / uBox.x * 2. - 1., 1. - p.y / uBox.y * 2., 0, 1);
@@ -95,7 +97,7 @@ void main(){ vHow = aHow; vColor = aColor; gl_Position = vec4(aPlace.x / uBox.x 
   fragment: `${HEAD}
 in vec2 vHow; in vec4 vColor; out vec4 o;
 void main(){ float d = abs(vHow.x), w = max(vHow.y, .4), edge = max(0., 1. - d / (w * 7.));
-  o = vec4((vColor.rgb * exp(-d / w * .7) * .8 * edge + mix(vColor.rgb, vec3(1), .8) * exp(-d * d / (w * w)) * 1.6) * vColor.a, 0); }`,
+  o = vec4((vColor.rgb * exp(-d / w * .7) * .8 * edge + mix(vColor.rgb, vec3(1), .5) * exp(-d * d / (w * w)) * 1.3) * vColor.a, 0); }`,
 }
 
 const PLANE = `${HEAD}

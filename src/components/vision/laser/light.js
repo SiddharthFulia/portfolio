@@ -118,7 +118,7 @@ export function openPainter(canvas) {
       // The fingertip glows from inside, as if one held a lamp in it.
       spot(t.x - t.dir.x * t.size * 0.1, t.y - t.dir.y * t.size * 0.1, t.dir.x * t.size * 0.42, t.dir.y * t.size * 0.42, t.size * 0.17, 3, 0, c, t.power * (0.35 + 0.6 * hot))
     }
-    for (const c of scene.charges) spot(c.x, c.y, 0, 0, c.size * (0.42 + 0.5 * c.level), 4, c.level, look.colors[1], c.power * (0.8 + 1.5 * c.level))
+    for (const c of scene.charges) spot(c.x, c.y, 0, 0, c.size * (0.6 + 0.45 * c.level), 4, c.level, look.colors[1], c.power * (1.1 + 1.7 * c.level))
     for (const r of scene.rings) { const k = (1 - r.age) ** 1.5; spot(r.x, r.y, 0, 0, r.r, 2, (5 + 13 * r.strength) * (0.5 + 0.9 * r.age), look.colors[(r.id + 1) % 5], k * (0.7 + 1.1 * r.strength)) }
     dust?.each((x, y, vx, vy, size, c, g) => spot(x, y, vx, vy, size, 1, 0, look.colors[c], g))
     for (const l of scene.trails) band(l.points, look, time)
@@ -132,9 +132,11 @@ export function openPainter(canvas) {
       const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)]
       const n = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / n, ny = (b.x - a.x) / n
       run += Math.hypot(p.x - a.x, p.y - a.y)
-      const w = (1 + 2.4 * p.left ** 2) * Math.min(1, (points.length - 1 - i) / 3 + 0.4), out = w * 7
+      // At a sharp turn the band gets narrow instead of throwing a spike.
+      const turn = i && i < points.length - 1 ? Math.max(0.15, ((p.x - a.x) * (b.x - p.x) + (p.y - a.y) * (b.y - p.y)) / (Math.hypot(p.x - a.x, p.y - a.y) * Math.hypot(b.x - p.x, b.y - p.y) || 1)) : 1
+      const w = (1 + 2.4 * p.left ** 2) * turn * Math.min(1, (points.length - 1 - i) / 3 + 0.4), out = w * 7
       const k = (run / 210) % 5, f = Math.floor(k), s = k - f, c1 = look.colors[f], c2 = look.colors[(f + 1) % 5], c = c1.map((v, j) => v + (c2[j] - v) * s)
-      const g = p.left ** 1.4 * 1.5 * (i === 0 ? 0 : 1)
+      const g = p.left ** 1.4 * 1.1 * (i === 0 ? 0 : 1)
       if (!i && nLine) put(p.x, p.y, 0, 1, c, 0)
       put(p.x + nx * out, p.y + ny * out, out, w, c, g); put(p.x - nx * out, p.y - ny * out, -out, w, c, g)
     })

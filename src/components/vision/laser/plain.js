@@ -54,6 +54,7 @@ export function openPlain(canvas) {
       c.globalCompositeOperation = 'lighter'; c.lineCap = c.lineJoin = 'round'
       for (const b of scene.beams) {
         let n = 0
+        c.globalAlpha = 1
         look.strands(b, Math.min(1.7, Math.max(0.55, b.size / 150)), (s) => { if (b.power > 0.01 && n++ < 4) thread(b, s, look.colors[(b.finger + (s.shift ?? 0) + 5) % 5], time, n > 1 ? 1 : 0) })
         orb((b.a.x + b.b.x) / 2, (b.a.y + b.b.y) / 2, b.size * 1.5, look.colors[b.finger], 0.2 * b.near * b.power)
       }
