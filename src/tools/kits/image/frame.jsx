@@ -8,7 +8,7 @@ import { canvas } from "../../parts/pictures";
 import { problem } from "../../problem";
 import useUrl from "../../parts/useUrl";
 import { RATIOS, Ratios, ratioOf } from "./CropBox";
-import { EXT, cover, drawn, fileOf, fontOf, sameAs } from "./lib";
+import { EXT, cover, drawn, fileOf, fontOf, keepAs, onlyFirst, sayAll } from "./lib";
 import { Desk, Open, Save, Stage, useExample, useLive, usePicture, zipOf } from "./parts";
 import { studio } from "./Studio";
 import Fields from "../../parts/Fields";
@@ -133,10 +133,10 @@ function SplitPage({ def, tool, work }) {
     return c;
   }, [small, key]);
   const make = async (signal) => {
-    const p = pieces(pic.width, pic.height, v), n = p.cols * p.rows, kind = v.to === "same" ? sameAs(file) : v.to, list = [];
+    const p = pieces(pic.width, pic.height, v), n = p.cols * p.rows, keep = v.to === "same" ? keepAs(file, pic) : { to: v.to }, kind = keep.to, list = [];
     for (let i = 0; i < n; i++) { signal.throwIfAborted(); const no = names(v, n, i); list.push({ no, name: `${baseName(file.name)}-${no}.${EXT[kind]}`, blob: await fileOf(crop(pic, p.x + (i % p.cols) * p.w, p.y + Math.floor(i / p.cols) * p.h, p.w, p.h), kind) }); }
     list.sort((a, b) => Number(a.no) - Number(b.no)); setParts(list);
-    return { blob: await zipOf(list), name: `${baseName(file.name)}-pieces.zip`, note: `${n} pieces of ${p.w} × ${p.h} px` };
+    return { blob: await zipOf(list), name: `${baseName(file.name)}-pieces.zip`, note: sayAll(`${n} pieces of ${p.w} × ${p.h} px`, keep.note, await onlyFirst(file)) };
   };
   const fields = def.fields.filter((f) => f.id !== "to");
   return (

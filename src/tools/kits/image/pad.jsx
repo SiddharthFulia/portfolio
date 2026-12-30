@@ -4,7 +4,7 @@ import { Eraser, Pen, Redo2, Trash2, Undo2 } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import { canvas } from "../../parts/pictures";
-import { drawn, fileOf } from "./lib";
+import { drawn, fileOf, kinds } from "./lib";
 import { Desk, Save, arrows } from "./parts";
 
 // ── Strokes ──
@@ -113,5 +113,5 @@ function DrawingPage({ def, work }) {
   );
 }
 export const drawingPad = { kind: "page", start: { strokes: [], steps: [], gone: [] }, titleOf: (s) => (s.strokes.length ? `Drawing with ${s.strokes.length} lines` : ""), Page: DrawingPage, fields: [
-  { id: "color", label: "Colour", type: "color", default: "#16161c" }, { id: "width", label: "Width", type: "slider", min: 1, max: 80, default: 7 }, { id: "lively", label: "Thinner when fast, like ink", type: "switch", default: true }, { id: "mirror", label: "Mirror left and right", type: "switch" }, { id: "paper", label: "Paper", type: "choice", options: [["wide", "Wide"], ["square", "Square"], ["tall", "Tall"]] }, { id: "back", label: "Colour of the paper", type: "color", default: "#ffffff" }, { id: "size", label: "Width of the picture", type: "choice", options: [["2000", "2000 px"], ["1000", "1000 px"], ["4000", "4000 px"]] }, { id: "clear", label: "Save without the paper", type: "switch", hint: "Only PNG can be see-through.", when: (v) => v.to === "png" }, { id: "to", label: "Save as", type: "choice", options: [["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]] },
+  { id: "color", label: "Colour", type: "color", default: "#16161c" }, { id: "width", label: "Width", type: "slider", min: 1, max: 80, default: 7 }, { id: "lively", label: "Thinner when fast, like ink", type: "switch", default: true }, { id: "mirror", label: "Mirror left and right", type: "switch" }, { id: "paper", label: "Paper", type: "choice", options: [["wide", "Wide"], ["square", "Square"], ["tall", "Tall"]] }, { id: "back", label: "Colour of the paper", type: "color", default: "#ffffff" }, { id: "size", label: "Width of the picture", type: "choice", options: [["2000", "2000 px"], ["1000", "1000 px"], ["4000", "4000 px"]] }, { id: "clear", label: "Save without the paper", type: "switch", hint: "Only PNG can be see-through.", when: (v) => v.to === "png" }, { id: "to", label: "Save as", type: "choice", options: kinds(["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]) },
 ] };

@@ -5,7 +5,7 @@ import { canvas, toBlob } from "../../parts/pictures";
 import useUrl from "../../parts/useUrl";
 import { problem } from "../../problem";
 import { RATIOS } from "./CropBox";
-import { cover, drawn, fileOf, fontOf, ready } from "./lib";
+import { asNumber, cover, drawn, fileOf, fontOf, kinds, ready } from "./lib";
 import { Pan } from "./shape";
 import { studio } from "./Studio";
 
@@ -94,10 +94,10 @@ export const placeholderImage = {
   kind: "form",
   fields: [
     { id: "w", label: "Width", type: "number", default: "1200", unit: "px" }, { id: "h", label: "Height", type: "number", default: "630", unit: "px" }, { id: "words", label: "Words on it", type: "text", placeholder: "The size", wide: true },
-    { id: "look", label: "Look", type: "choice", options: [["plain", "One colour"], ["fade", "Two colours"], ["cross", "Crossed"], ["grid", "Grid"]], wide: true }, { id: "a", label: "Colour", type: "color", default: "#2b2937" }, { id: "b", label: "Second colour", type: "color", default: "#7c5cff", when: (v) => v.look === "fade" }, { id: "ink", label: "Words", type: "color", default: "#f3f1f8" }, { id: "to", label: "Save as", type: "choice", options: [["svg", "SVG"], ["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]], wide: true },
+    { id: "look", label: "Look", type: "choice", options: [["plain", "One colour"], ["fade", "Two colours"], ["cross", "Crossed"], ["grid", "Grid"]], wide: true }, { id: "a", label: "Colour", type: "color", default: "#2b2937" }, { id: "b", label: "Second colour", type: "color", default: "#7c5cff", when: (v) => v.look === "fade" }, { id: "ink", label: "Words", type: "color", default: "#f3f1f8" }, { id: "to", label: "Save as", type: "choice", options: kinds(["svg", "SVG"], ["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]), wide: true },
   ],
   async compute({ w, h, words, look, a, b, ink, to }) {
-    const W = Math.round(Number(w)), H = Math.round(Number(h)); if (!(W >= 1 && W <= 8000 && H >= 1 && H <= 8000)) problem("Write a width and a height from 1 to 8000.");
+    const W = Math.round(asNumber(w)), H = Math.round(asNumber(h)); if (!(W >= 1 && W <= 8000 && H >= 1 && H <= 8000)) problem("Write a width and a height from 1 to 8000.");
     const text = words.trim() || `${W} × ${H}`, px = Math.max(6, Math.min(W / Math.max(text.length * 0.62, 4), H * 0.26, 220)), step = Math.max(16, Math.round(Math.min(W, H) / 8)), line = Math.max(1, Math.min(W, H) / 320);
     const art = { plain: "", fade: "", cross: `<path d="M0 0L${W} ${H}M${W} 0L0 ${H}" stroke="${ink}" stroke-opacity=".28" stroke-width="${line}"/>`, grid: `<path d="${Array.from({ length: Math.floor(W / step) }, (_, i) => `M${(i + 1) * step} 0V${H}`).join("")}${Array.from({ length: Math.floor(H / step) }, (_, i) => `M0 ${(i + 1) * step}H${W}`).join("")}" stroke="${ink}" stroke-opacity=".16" stroke-width="${line}"/>` }[look], ground = look === "fade" ? `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>` : `<rect width="${W}" height="${H}" fill="${a}"/>`;
     if (![a, b, ink].every((c) => /^#[0-9a-f]{6}$/i.test(c))) problem("Write colours like #2b2937.");

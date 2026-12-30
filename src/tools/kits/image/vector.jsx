@@ -10,7 +10,7 @@ import { baseName, sizeOf } from "../../parts/files";
 import useUrl from "../../parts/useUrl";
 import { problem } from "../../problem";
 import { drawSvg, readSvg } from "./convert";
-import { fileOf } from "./lib";
+import { asNumber, fileOf, kinds } from "./lib";
 import { Desk, Save } from "./parts";
 import { colorsIn, num, recolor, row, scaleOf, shortColor, shortPath, shortTransform } from "./svgtext";
 
@@ -80,7 +80,7 @@ function ViewerPage({ def, work }) {
   const sent = work.files[0], { setFiles } = work; useEffect(() => { if (sent) { take([sent]); setFiles([]); } }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useMemo(() => { try { if (!text.trim()) return {}; const { doc, root, width, height } = readSvg(text), all = [...root.getElementsByTagName("*")]; return { width, height, box: root.getAttribute("viewBox"), count: all.length, colors: colorsIn(text), outside: [...new XMLSerializer().serializeToString(doc).matchAll(/(?:href|src)=["'](https?:[^"']+)|url\(\s*["']?(https?:[^"')]+)/g)].length, script: !!root.querySelector("script"), own: new XMLSerializer().serializeToString(doc) }; } catch (e) { return { error: e }; } }, [text]);
   const blob = useMemo(() => (seen.own ? new Blob([seen.own], { type: "image/svg+xml" }) : null), [seen.own]), url = useUrl(blob), swap = (c, to) => work.set((s) => ({ ...s, text: recolor(s.text, { [c]: to }) }));
-  const make = async () => { const name = state.name || "drawing"; if (v.to === "svg") return { blob: new Blob([text], { type: "image/svg+xml" }), name: `${name}.svg`, width: Math.round(seen.width), height: Math.round(seen.height) }; const W = Math.round(Number(v.width)); if (!(W >= 1 && W <= 12000)) problem("Write a width from 1 to 12000."); const H = Math.max(1, Math.round((W * seen.height) / seen.width)); return { blob: await fileOf(await drawSvg(text, W, H), v.to, { back: v.to === "jpeg" ? "#ffffff" : undefined }), name: `${name}-${W}.${v.to === "jpeg" ? "jpg" : v.to}`, width: W, height: H }; };
+  const make = async () => { const name = state.name || "drawing"; if (v.to === "svg") return { blob: new Blob([text], { type: "image/svg+xml" }), name: `${name}.svg`, width: Math.round(seen.width), height: Math.round(seen.height) }; const W = Math.round(asNumber(v.width)); if (!(W >= 1 && W <= 12000)) problem("Write a width from 1 to 12000."); const H = Math.max(1, Math.round((W * seen.height) / seen.width)); return { blob: await fileOf(await drawSvg(text, W, H), v.to, { back: v.to === "jpeg" ? "#ffffff" : undefined }), name: `${name}-${W}.${v.to === "jpeg" ? "jpg" : v.to}`, width: W, height: H }; };
   return (
     <Desk side={<>
       <div className="tl-panel im-open"><DropZone small accept=".svg,image/svg+xml" open={take} title="Open an SVG" note="" />
@@ -99,4 +99,4 @@ function ViewerPage({ def, work }) {
     </Desk>
   );
 }
-export const svgViewer = { kind: "page", start: { text: SAMPLE, name: "" }, titleOf: (s) => s.name || "", Page: ViewerPage, fields: [{ id: "to", label: "Save as", type: "choice", options: [["svg", "SVG"], ["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]] }, { id: "width", label: "Width", type: "number", default: "1024", unit: "px", when: (v) => v.to !== "svg" }] };
+export const svgViewer = { kind: "page", start: { text: SAMPLE, name: "" }, titleOf: (s) => s.name || "", Page: ViewerPage, fields: [{ id: "to", label: "Save as", type: "choice", options: kinds(["svg", "SVG"], ["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]) }, { id: "width", label: "Width", type: "number", default: "1024", unit: "px", when: (v) => v.to !== "svg" }] };

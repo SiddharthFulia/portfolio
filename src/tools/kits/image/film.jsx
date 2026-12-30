@@ -7,6 +7,7 @@ import { canvas, decode, toBlob } from "../../parts/pictures";
 import useUrl from "../../parts/useUrl";
 import { problem } from "../../problem";
 import { board } from "./board";
+import { isMoving } from "./formats";
 import { measureGif, retime } from "./gif";
 import { call, cover, drawn, pixelsOf } from "./lib";
 import { Samples, zipOf } from "./parts";
@@ -61,8 +62,13 @@ const fits = (w, h, n) => { if (w * h * n * 4 > 900e6) problem(`${n} pictures of
 export async function readFilm(file, most = 2000) {
   const b = await bytesOf(file);
   if (String.fromCharCode(...b.subarray(0, 3)) === "GIF") { const m = measureGif(b); fits(m.width, m.height, m.count); const g = await call("readGif", { bytes: b, most }, [], FULL).catch(() => problem("That GIF is damaged.")); if (!g.frames.length) problem("There is no picture in that GIF."); return { ...g, frames: g.frames.map((f) => ({ ms: (f.delay < 2 ? 10 : f.delay) * 10, data: f.data })) }; }
-  const Reader = window.ImageDecoder; if (!(await Reader?.isTypeSupported(file.type))) { await decode(file); problem("This browser can only take GIF files apart."); }
-  const d = new Reader({ data: b, type: file.type }); try { await d.tracks.ready; await d.completed; } catch { problem("That file is not a picture this browser can open."); }
+  const Reader = window.ImageDecoder;
+  if (!(await Reader?.isTypeSupported(file.type || "image/webp").catch(() => false))) {
+    const pic = await decode(file); if (isMoving(b)) problem("This browser can only take GIF files apart. Chrome, Edge and Firefox can do this one too.");
+    return { width: pic.width, height: pic.height, loops: 0, clear: true, frames: [{ ms: 100, data: pixelsOf(pic).data }] };
+  }
+  // both promises fail for a damaged file, and both have to be waited for
+  const d = new Reader({ data: b, type: file.type || "image/webp" }); try { await Promise.all([d.tracks.ready, d.completed]); } catch { problem("That file is not a picture this browser can open."); }
   const n = Math.min(most, d.tracks.selectedTrack?.frameCount ?? 1), frames = []; let W = 0, H = 0;
   for (let i = 0; i < n; i++) { const { image } = await d.decode({ frameIndex: i }); W = image.displayWidth; H = image.displayHeight; if (!i) fits(W, H, n); const c = canvas(W, H); c.getContext("2d").drawImage(image, 0, 0); frames.push({ ms: (image.duration ?? 100000) / 1000, data: pixelsOf(c).data }); image.close(); }
   d.close(); return { width: W, height: H, loops: 0, clear: true, frames };
@@ -77,7 +83,7 @@ export const gifToFrames = {
   fields: [{ id: "what", label: "Save as", type: "choice", options: [["each", "Single pictures"], ["sheet", "One sheet"]] }, { id: "every", label: "Take every", type: "slider", min: 1, max: 20, default: 1, show: (n) => (Number(n) === 1 ? "picture" : `${n}${n === 2 ? "nd" : n === 3 ? "rd" : "th"} picture`) }],
   async run([file], { what, every }, { progress, signal }) {
     const { width: W, height: H, frames: all } = await readFilm(file), frames = all.filter((_, i) => i % every === 0), name = baseName(file.name), pad = String(all.length).length, seconds = all.reduce((n, f) => n + f.ms, 0) / 1000;
-    const facts = { stats: [["Pictures", all.length], ["Size", `${W} × ${H} px`], ["Length", `${seconds.toFixed(1)} s`], ["Per second", seconds ? (all.length / seconds).toFixed(1) : "0"]], note: all.length === 1 ? "This file has a single picture, it doesn't move." : null };
+    const facts = { stats: all.length === 1 ? [["Pictures", 1], ["Size", `${W} × ${H} px`]] : [["Pictures", all.length], ["Size", `${W} × ${H} px`], ["Length", `${seconds.toFixed(1)} s`], ["Per second", seconds ? (all.length / seconds).toFixed(1) : "0"]], note: all.length === 1 ? "This file has a single picture, it doesn't move." : null };
     if (what === "sheet") { const cols = Math.ceil(Math.sqrt((frames.length * H) / W)) || 1, rows = Math.ceil(frames.length / cols), k = Math.min(1, 12000 / (cols * W), 12000 / (rows * H)), w = Math.round(W * k), h = Math.round(H * k), c = canvas(cols * w, rows * h), x = c.getContext("2d"); frames.forEach((f, i) => x.drawImage(show(f, W, H), (i % cols) * w, Math.floor(i / cols) * h, w, h)); return [facts, { blob: await toBlob(c), name: `${name}-sheet.png`, note: `${cols} × ${rows} pictures of ${w} × ${h} px` }]; }
     const out = []; for (const [i, f] of frames.entries()) { if (signal.aborted) return null; out.push({ blob: await toBlob(show(f, W, H)), name: `${name}-${String(i * every + 1).padStart(pad, "0")}.png`, n: i * every + 1, at: all.slice(0, i * every).reduce((n, g) => n + g.ms, 0) / 1000 }); progress((i + 1) / frames.length); }
     if (out.length === 1) return [facts, out[0]];

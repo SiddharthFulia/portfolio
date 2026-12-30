@@ -25,11 +25,11 @@ import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import { decode } from "../../parts/pictures";
 import { startValues } from "../../parts/values";
-import { drawn, fileOf, named, pixels, sameAs } from "./lib";
+import { drawn, fileOf, keepAs, kinds, named, onlyFirst, pixels, sayAll } from "./lib";
 import { Desk, Open, Presets, Save, Stage, useExample, useLive, usePicture } from "./parts";
 
-const ANY = { id: "to", label: "Save as", type: "choice", options: [["same", "As it was"], ["jpeg", "JPG"], ["png", "PNG"], ["webp", "WebP"]] };
-const CLEAR = { id: "to", label: "Save as", type: "choice", options: [["png", "PNG"], ["webp", "WebP"]] };
+const ANY = { id: "to", label: "Save as", type: "choice", options: kinds(["same", "As it was"], ["jpeg", "JPG"], ["png", "PNG"], ["webp", "WebP"]) };
+const CLEAR = { id: "to", label: "Save as", type: "choice", options: kinds(["png", "PNG"], ["webp", "WebP"]) };
 
 export function studio(def) {
   return { kind: "page", many: true, ...def, fields: [...(def.fields ?? []), def.saveAs ? { ...ANY, options: def.saveAs } : def.clear ? CLEAR : ANY], Page: StudioPage };
@@ -52,9 +52,9 @@ function StudioPage({ def, tool, work }) {
   const before = useMemo(() => (small ? drawn(small, small.width, small.height) : null), [small]);
 
   const make = async (f, p, signal) => {
-    const c = await def.draw(fit(p, def.most), v, context(true, signal, f, p)), kind = to === "same" || !to ? (def.clear ? "png" : sameAs(f)) : to;
+    const c = await def.draw(fit(p, def.most), v, context(true, signal, f, p)), keep = to !== "same" && to ? { to } : def.clear ? { to: "png" } : keepAs(f, c), kind = keep.to;
     signal.throwIfAborted();
-    return { blob: await (def.files?.[kind]?.(c, v) ?? fileOf(c, kind, { dpi: c.dpi })), name: def.fileName?.(v, kind) ?? named(f, def.tag, kind), width: c.width, height: c.height };
+    return { blob: await (def.files?.[kind]?.(c, v) ?? fileOf(c, kind, { dpi: c.dpi })), name: def.fileName?.(v, kind) ?? named(f, def.tag, kind), width: c.width, height: c.height, note: sayAll(keep.note, files.length ? await onlyFirst(f) : "") };
   };
   const start = startValues(def.fields, tool.preset), moved = def.fields.some((f) => f.id !== "to" && v[f.id] !== start[f.id]);
   const fields = def.fields.filter((f) => f.id !== "to" && !f.hidden), saves = def.fields.filter((f) => f.id === "to" && f.options.length > 1);

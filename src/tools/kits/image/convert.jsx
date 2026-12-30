@@ -5,8 +5,9 @@ import { canvas, decode, encode, toBlob } from "../../parts/pictures";
 import useUrl from "../../parts/useUrl";
 import { problem } from "../../problem";
 import { dpiOf, kindOfPicture, setDpi } from "./formats";
-import { call, cover, drawn, EXT, fileOf, pixelsOf, sameAs } from "./lib";
+import { asNumber, call, cover, drawn, EXT, fileOf, keepAs, kinds, onlyFirst, pixelsOf, sayAll } from "./lib";
 import { Samples } from "./parts";
+import { IconSizes, TwoPrints } from "./views";
 
 const bytesOf = async (f) => new Uint8Array(await f.arrayBuffer());
 const pictures = { kind: "files", accept: "image/*", many: true, each: true, auto: true, Before: Samples };
@@ -29,8 +30,8 @@ export const convertImage = {
   ],
   async run(file, { to, quality: q, back: color }) {
     const pic = await decode(file), c = drawn(pic, pic.width, pic.height); pic.close();
-    const blob = to === "gif" ? await gifOf(c) : await fileOf(c, to, { quality: q / 100, back: color }), moves = file.type === "image/gif" && (await call("readGif", { bytes: await bytesOf(file), most: 2 }, []).catch(() => null))?.frames.length > 1;
-    return { blob: to === "tiff" ? await unseen(blob) : blob, name: `${baseName(file.name)}.${EXT[to]}`, note: `${to === "ico" ? "16, 32, 48 and 256 px" : `${c.width} × ${c.height} px`}${moves ? ". The first picture of the animation" : ""}` };
+    const blob = to === "gif" ? await gifOf(c) : await fileOf(c, to, { quality: q / 100, back: color });
+    return { blob: to === "tiff" ? await unseen(blob) : blob, name: `${baseName(file.name)}.${EXT[to]}`, note: sayAll(to === "ico" ? "16, 32, 48 and 256 px in one file" : `${c.width} × ${c.height} px`, await onlyFirst(file)), node: blob.list && <IconSizes list={blob.list} /> };
   },
 };
 
@@ -54,19 +55,20 @@ export async function drawSvg(text, W, H) {
 export const svgToPng = {
   kind: "files", accept: ".svg,image/svg+xml", many: true, each: true, auto: true, title: "Open your SVG",
   fields: [
-    { id: "width", label: "Width", type: "number", default: "1024", unit: "px", hint: "The height follows." }, { id: "to", label: "Save as", type: "choice", options: [["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"], ["ico", "ICO"]] },
+    { id: "width", label: "Width", type: "number", default: "1024", unit: "px", hint: "The height follows." }, { id: "to", label: "Save as", type: "choice", options: kinds(["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"], ["ico", "ICO"]) },
     { id: "behind", label: "Colour behind it", type: "switch", when: (v) => v.to !== "jpeg" }, { id: "back", label: "Colour", type: "color", default: "#ffffff", when: (v) => v.behind || v.to === "jpeg" },
   ],
   async run(file, { width, to, behind, back: color }) {
-    const W = Math.round(Number(width)); if (!(W >= 1 && W <= 12000)) problem("Write a width from 1 to 12000.");
+    const W = Math.round(asNumber(width)); if (!(W >= 1 && W <= 12000)) problem("Write a width from 1 to 12000.");
     const text = await file.text(), size = readSvg(text), H = Math.max(1, Math.round((W * size.height) / size.width)); if (W * H > 80e6) problem("That is more than 80 megapixels. Choose a smaller width.");
     const c = await drawSvg(text, W, H), done = behind ? drawn(c, W, H, { back: color }) : c;
-    return { blob: await fileOf(done, to, { back: color, quality: 0.95 }), name: `${baseName(file.name)}-${W}.${EXT[to]}`, note: `${W} × ${H} px` };
+    const blob = await fileOf(done, to, { back: color, quality: 0.95 });
+    return { blob, name: `${baseName(file.name)}-${W}.${EXT[to]}`, note: blob.list ? "16, 32, 48 and 256 px in one file" : `${W} × ${H} px`, node: blob.list && <IconSizes list={blob.list} /> };
   },
 };
 
 // ── Size ──
-const number = (s, name, most = 16000) => { const n = Number(String(s).replace(",", ".")); if (!(n >= 1 && n <= most)) problem(`Write a number from 1 to ${most} for the ${name}.`); return Math.round(n); };
+const number = (s, name, most = 16000) => { const n = asNumber(s); if (!(n >= 1 && n <= most)) problem(`Write a number from 1 to ${most} for the ${name}.`); return Math.round(n); };
 /** What comes out: { w, h } of the picture and { W, H } of the file. */
 export function newSize(w, h, v) {
   if (v.how === "percent") return { W: Math.max(1, Math.round((w * v.percent) / 100)), H: Math.max(1, Math.round((h * v.percent) / 100)) };
@@ -84,17 +86,17 @@ export const resizeImage = {
     { id: "width", label: "Width", type: "number", default: "1200", unit: "px", when: (v) => v.how === "px" }, { id: "height", label: "Height", type: "number", default: "", placeholder: "follows", unit: "px", when: (v) => v.how === "px" },
     { id: "fit", label: "When the shape differs", type: "choice", options: [["inside", "Fit inside"], ["cut", "Cut off"], ["pad", "Add edges"], ["stretch", "Stretch"]], when: both, wide: true },
     { id: "percent", label: "Percent", type: "slider", min: 1, max: 400, default: 50, unit: "%", when: (v) => v.how === "percent" }, { id: "edge", label: "Longest side", type: "number", default: "1600", unit: "px", when: (v) => v.how === "edge" }, { id: "larger", label: "Also make small pictures larger", type: "switch", when: (v) => v.how === "edge" },
-    { id: "to", label: "Save as", type: "choice", options: [["same", "As it was"], ["jpeg", "JPG"], ["png", "PNG"], ["webp", "WebP"]], wide: true }, quality((v) => v.to !== "png"), back((v) => v.to === "jpeg" || (both(v) && v.fit === "pad")),
+    { id: "to", label: "Save as", type: "choice", options: kinds(["same", "As it was"], ["jpeg", "JPG"], ["png", "PNG"], ["webp", "WebP"]), wide: true }, quality((v) => v.to !== "png"), back((v) => v.to === "jpeg" || (both(v) && v.fit === "pad")),
   ],
   async run(file, v) {
-    const pic = await decode(file), { W, H, fit } = newSize(pic.width, pic.height, v), to = v.to === "same" ? sameAs(file) : v.to; if (W * H > 80e6) problem("That is more than 80 megapixels, too much for a browser.");
+    const pic = await decode(file), { W, H, fit } = newSize(pic.width, pic.height, v), keep = v.to === "same" ? keepAs(file, pic) : { to: v.to }, { to } = keep; if (W * H > 80e6) problem("That is more than 80 megapixels, too much for a browser.");
     let c;
     if (fit === "cut" || fit === "pad") {
       const k = (fit === "cut" ? Math.max : Math.min)(W / pic.width, H / pic.height), small = drawn(pic, pic.width * k, pic.height * k); c = canvas(W, H); const x = c.getContext("2d");
       if (fit === "cut") cover(x, small, 0, 0, W, H); else { x.fillStyle = v.back; x.fillRect(0, 0, W, H); x.drawImage(small, Math.round((W - small.width) / 2), Math.round((H - small.height) / 2)); }
     } else c = drawn(pic, W, H);
     const from = `${pic.width} × ${pic.height}`; pic.close();
-    return { blob: await fileOf(c, to, { quality: v.quality / 100, back: v.back }), name: `${baseName(file.name)}-${W}x${H}.${EXT[to]}`, note: `${W} × ${H} px, was ${from}` };
+    return { blob: await fileOf(c, to, { quality: v.quality / 100, back: v.back }), name: `${baseName(file.name)}-${W}x${H}.${EXT[to]}`, note: sayAll(`${W} × ${H} px, was ${from}`, keep.note, await onlyFirst(file)) };
   },
 };
 
@@ -103,10 +105,12 @@ export const compressImage = {
   fields: [
     { id: "how", label: "Aim for", type: "choice", options: [["quality", "Quality"], ["size", "File size"]] },
     { id: "quality", label: "Quality", type: "slider", min: 10, max: 95, default: 72, unit: "%", when: (v) => v.how === "quality" }, { id: "kb", label: "At most", type: "slider", min: 20, max: 2000, step: 10, default: 300, unit: " KB", when: (v) => v.how === "size" },
-    { id: "to", label: "Save as", type: "choice", options: [["webp", "WebP"], ["jpeg", "JPG"]] }, { id: "edge", label: "Longest side", type: "choice", options: [["0", "As it is"], ["2560", "2560 px"], ["1600", "1600 px"], ["1080", "1080 px"]] },
+    { id: "to", label: "Save as", type: "choice", options: kinds(["webp", "WebP"], ["jpeg", "JPG"]) }, { id: "edge", label: "Longest side", type: "choice", options: [["0", "As it is"], ["2560", "2560 px"], ["1600", "1600 px"], ["1080", "1080 px"]] }, back((v) => v.to === "jpeg"),
   ],
-  async run(file, { how, quality: q, kb, to, edge }) {
-    const pic = await decode(file), k = Number(edge) ? Math.min(1, Number(edge) / Math.max(pic.width, pic.height)) : 1, type = `image/${to}`, back2 = to === "jpeg" ? "#ffffff" : null, most = kb * 1000;
+  async run(file, { how, quality: q, kb, to, edge, back: color }) {
+    // each time a JPG or WebP is written anew it loses a little, so one that is light enough is left alone
+    if (how === "size" && !Number(edge) && file.type === `image/${to}` && file.size <= kb * 1000) { const p = await decode(file), note = `${p.width} × ${p.height} px. Under ${kb} KB already, so it stays as it was`; p.close(); return { blob: file, name: file.name, note }; }
+    const pic = await decode(file), k = Number(edge) ? Math.min(1, Number(edge) / Math.max(pic.width, pic.height)) : 1, type = `image/${to}`, back2 = to === "jpeg" ? color : null, most = kb * 1000;
     let c = drawn(pic, pic.width * k, pic.height * k, { back: back2 }), blob = await toBlob(c, type, how === "quality" ? q / 100 : 0.92);
     // first less quality, then fewer pixels, until it fits
     for (let pass = 0; how === "size" && blob.size > most && pass < 9; pass++) {
@@ -115,18 +119,17 @@ export const compressImage = {
       if (best) { blob = best; break; }
       blob = await toBlob(c, type, 0.3); const less = Math.min(0.85, Math.sqrt(most / blob.size) * 1.15); c = drawn(pic, Math.max(16, c.width * less), Math.max(16, c.height * less), { back: back2 });
     }
-    pic.close();
-    const note = `${c.width} × ${c.height} px`;
+    const size = `${c.width} × ${c.height} px`, fewer = c.width < Math.round(pic.width * k) - 1, was = `${Math.round(pic.width * k)} × ${Math.round(pic.height * k)}`, larger = !Number(edge) && blob.size >= file.size, first = await onlyFirst(file); pic.close();
     // a file that was small already is not made larger
-    if (how === "quality" && !Number(edge) && blob.size >= file.size && file.type === type) return { blob: file, name: file.name, note: `${note}. It can't get smaller at this quality, so it stays as it was` };
-    return { blob, name: `${baseName(file.name)}-small.${EXT[to]}`, note };
+    if (larger && (file.type === type || to === "webp")) return { blob: file, name: file.name, note: `${size}. ${file.type === type ? "It can't get smaller at this quality" : "As WebP it would be larger"}, so it stays as it was` };
+    return { blob, name: `${baseName(file.name)}-small.${EXT[to]}`, note: sayAll(size, blob.size > most && how === "size" ? `It does not get down to ${kb} KB` : fewer ? `Less quality was not enough for ${kb} KB, so it has fewer pixels too: it was ${was}` : "", larger ? "Larger than before: JPG doesn't suit this picture" : "", first) };
   },
 };
 
 // ── Several sizes for a website ──
 export const responsiveImages = {
   ...pictures, many: false, each: false,
-  fields: [{ id: "widths", label: "Widths", type: "text", default: "400, 800, 1200, 1600", wide: true }, { id: "to", label: "Save as", type: "choice", options: [["webp", "WebP"], ["jpeg", "JPG"], ["png", "PNG"]] }, quality((v) => v.to !== "png"), { id: "alt", label: "What the picture shows", type: "text", placeholder: "For people who can't see it", wide: true }, { id: "sizes", label: "How wide it is on the page", type: "text", default: "(max-width: 700px) 100vw, 700px", wide: true }],
+  fields: [{ id: "widths", label: "Widths", type: "text", default: "400, 800, 1200, 1600", wide: true }, { id: "to", label: "Save as", type: "choice", options: kinds(["webp", "WebP"], ["jpeg", "JPG"], ["png", "PNG"]) }, quality((v) => v.to !== "png"), { id: "alt", label: "What the picture shows", type: "text", placeholder: "For people who can't see it", wide: true }, { id: "sizes", label: "How wide it is on the page", type: "text", default: "(max-width: 700px) 100vw, 700px", wide: true }],
   async run([file], { widths, to, quality: q, alt, sizes }) {
     const asked = [...new Set((widths.match(/\d+/g) ?? []).map(Number).filter((n) => n >= 16 && n <= 8000))].sort((a, b) => a - b); if (!asked.length) problem("Write the widths as numbers, such as 400, 800, 1200."); if (asked.length > 12) problem("Twelve sizes at most.");
     const pic = await decode(file), list = asked.filter((w) => w <= pic.width), name = baseName(file.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "picture", out = [], safe = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); const left = asked.length - list.length; if (left && list.at(-1) !== pic.width) list.push(pic.width); // the largest there is
@@ -167,10 +170,11 @@ export const setDpiTool = {
   ...pictures,
   fields: [{ id: "dpi", label: "Dots per inch", type: "choice", options: [["300", "300, print"], ["600", "600, fine print"], ["150", "150, posters"], ["96", "96, screen"], ["72", "72, old screens"], ["own", "Another number"]] }, { id: "own", label: "Number", type: "number", default: "240", unit: "dpi", when: (v) => v.dpi === "own" }],
   async run(file, { dpi, own }) {
-    const n = dpi === "own" ? Math.round(Number(own)) : Number(dpi); if (!(n >= 1 && n <= 9999)) problem("Write a number from 1 to 9999.");
+    const n = dpi === "own" ? Math.round(asNumber(own)) : Number(dpi); if (!(n >= 1 && n <= 9999)) problem("Write a number from 1 to 9999.");
     const b = await bytesOf(file), pic = await decode(file), { width: w, height: h } = pic, was = dpiOf(b), done = setDpi(b, n), cm = (px) => ((px / n) * 2.54).toFixed(1), kind = kindOfPicture(b);
     // other kinds of files have no place for it, so they become a PNG
     const blob = done ? new Blob([done], { type: TYPES[kind] }) : new Blob([setDpi(await bytesOf(await encode(pic)), n)], { type: "image/png" }); pic.close();
-    return { blob, name: `${baseName(file.name)}-${n}dpi.${done ? EXT[kind] : "png"}`, note: `${w} × ${h} px print as ${cm(w)} × ${cm(h)} cm. Before: ${was ? `${Math.round(was)} dpi` : "nothing written"}` };
+    return { blob, name: `${baseName(file.name)}-${n}dpi.${done ? EXT[kind] : "png"}`, node: <TwoPrints file={file} w={w} h={h} was={was} now={n} />,
+      note: sayAll(`${w} × ${h} px print as ${cm(w)} × ${cm(h)} cm`, done ? "" : "Saved as PNG, because this kind of file has no place for the number", dpi === "own" && asNumber(own) !== n ? `Only whole numbers can be written, so ${n}` : "", await onlyFirst(done ? null : file)) };
   },
 };

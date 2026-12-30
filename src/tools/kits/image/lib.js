@@ -1,8 +1,8 @@
 // Between the page and the worker, and between files and canvases.
 import { baseName } from "../../parts/files.js";
-import { canvas, decode, toBlob } from "../../parts/pictures.js";
+import { WRITES_WEBP, canvas, decode, toBlob } from "../../parts/pictures.js";
 import { problem } from "../../problem.js";
-import { setDpi, writeBmp, writeIco, writeTiff } from "./formats.js";
+import { isMoving, setDpi, writeBmp, writeIco, writeTiff } from "./formats.js";
 
 // ── The worker. Previews and full pictures each have their own: a full one is
 // stopped when the settings change, a preview is soon done. ──
@@ -60,8 +60,25 @@ export function hasClear(c) { const { data } = pixelsOf(c.width * c.height > 1e6
 
 // ── Files ──
 export const EXT = { jpeg: "jpg", png: "png", webp: "webp", gif: "gif", bmp: "bmp", tiff: "tiff", ico: "ico" };
-/** What a file should become when "As it was" is chosen. */
-export const sameAs = (file) => ({ "image/jpeg": "jpeg", "image/png": "png", "image/webp": "webp" })[file?.type] ?? "png";
+/** The kinds somebody can choose from. WebP is not among them in a browser that can't write it. */
+export const kinds = (...list) => list.filter(([id]) => id !== "webp" || WRITES_WEBP);
+const CALLED = { gif: "GIF", bmp: "BMP", webp: "WebP", avif: "AVIF", heic: "HEIC", heif: "HEIC", tiff: "TIFF", jxl: "JPEG XL", "svg+xml": "SVG" };
+/** What a file becomes when "As it was" is chosen, and a word about it when no browser can write that kind: { to, note }. */
+export function keepAs(file, c) {
+  const kind = file?.type.split("/")[1] ?? "";
+  if (kind === "jpeg" || kind === "png" || (kind === "webp" && WRITES_WEBP)) return { to: kind, note: "" };
+  // these are made for photos, and a photo as PNG would be many times larger
+  const to = ["avif", "heic", "heif", "tiff", "jxl", "webp"].includes(kind) && !hasClear(c) ? "jpeg" : "png";
+  return { to, note: CALLED[kind] ? `${CALLED[kind]} becomes ${to === "jpeg" ? "JPG" : "PNG"}` : "" };
+}
+/** Of an animation only the first picture is worked on. That has to be said. */
+export async function onlyFirst(file) {
+  if (!/gif|png|webp|avif/.test(file?.type)) return "";
+  return isMoving(new Uint8Array(await file.arrayBuffer())) ? "Only the first picture of the animation" : "";
+}
+/** A number as people write it: 12,5 is 12.5. */
+export const asNumber = (s) => Number(String(s).trim().replace(",", "."));
+export const sayAll = (...list) => list.filter(Boolean).join(". ");
 export async function fileOf(c, to, { quality = 0.92, back = "#ffffff", dpi } = {}) {
   if (to === "bmp" || to === "tiff") { const img = pixelsOf(c), clear = hasClear(c); return new Blob([(to === "bmp" ? writeBmp : writeTiff)(img, { clear, dpi })], { type: `image/${to}` }); }
   if (to === "ico") return icon(c);
@@ -78,7 +95,7 @@ export async function icon(pic, sizes = [16, 32, 48, 256]) {
     c.getContext("2d").drawImage(drawn(pic, w, h), Math.round((size - w) / 2), Math.round((size - h) / 2));
     list.push({ size, png: new Uint8Array(await (await toBlob(c)).arrayBuffer()) });
   }
-  return new Blob([writeIco(list)], { type: "image/x-icon" });
+  return Object.assign(new Blob([writeIco(list)], { type: "image/x-icon" }), { list });
 }
 export const named = (file, tag, to) => `${baseName(file.name)}${tag ? `-${tag}` : ""}.${EXT[to] ?? to}`;
 

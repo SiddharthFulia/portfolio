@@ -1,5 +1,6 @@
 // Picture files that a canvas can't write, and the resolution inside PNG and JPG.
 // Plain bytes, no DOM.
+import { measureGif } from "./gif.js";
 
 export const crc32 = (() => {
   const T = Uint32Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
@@ -54,6 +55,16 @@ export function kindOfPicture(b) {
   if (["II*\0", "MM\0*"].includes(ascii(b, 0, 4))) return "tiff";
   if (ascii(b, 4, 4) === "ftyp") return /avi[fs]/.test(ascii(b, 8, 4)) ? "avif" : "heic";
   return null;
+}
+/** Whether several pictures follow each other in it. */
+export function isMoving(b) {
+  const kind = kindOfPicture(b);
+  if (kind === "gif") return measureGif(b).count > 1;
+  if (kind === "webp") return ascii(b, 12, 4) === "VP8X" && (b[20] & 2) > 0;
+  if (kind === "avif") return ascii(b, 8, 4) === "avis";
+  // the note about an animation stands before the first pixels
+  if (kind === "png") { const v = new DataView(b.buffer, b.byteOffset, b.byteLength); for (let at = 8; at + 8 <= b.length;) { const type = ascii(b, at + 4, 4); if (type === "acTL") return true; if (type === "IDAT") return false; at += 12 + v.getUint32(at); } }
+  return false;
 }
 /** The chunks of a PNG: [{ type, at, size, data }]. */
 export function pngChunks(b) {

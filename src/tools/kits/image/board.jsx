@@ -17,10 +17,10 @@ import { decode } from "../../parts/pictures";
 import useUrl from "../../parts/useUrl";
 import { startValues } from "../../parts/values";
 import { readSvg } from "./convert";
-import { drawn, example, fileOf } from "./lib";
+import { drawn, example, fileOf, kinds } from "./lib";
 import { Desk, Save, Stage, useLive } from "./parts";
 
-const KINDS = [["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]];
+const KINDS = kinds(["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]);
 export const board = (def) => ({ kind: "page", many: true, least: 2, most: 60, ...def, fields: [...(def.fields ?? []), { id: "to", label: "Save as", type: "choice", options: def.saveAs ?? KINDS }], Page: Board });
 
 /** vectors: an SVG counts as large as it says itself, although it is drawn finer than that. */
