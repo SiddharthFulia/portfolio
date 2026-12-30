@@ -323,7 +323,7 @@ export const GAME_SHOTS = {
     seed: 4,
     peek: /cfg:\w+,any:\w+,score:0,left:/,
     play: (s, hand) => {
-      hand.key('Space', s.waiting && s.pull < 26)
+      hand.key('Space', s.waiting && s.pull < 27)
       const near = (left) => s.balls.some((b) => b.vy > 0 && b.y > 578 && b.y < 640 && (left ? b.x > 135 && b.x < 212 : b.x > 208 && b.x < 285))
       hand.key('ArrowLeft', near(true))
       hand.key('ArrowRight', near(false))
@@ -335,7 +335,7 @@ export const GAME_SHOTS = {
       lines: [[0, 'Hold Space and let go: the ball is launched.'], [3.4, 'The left and right arrow keys move the flippers.'], [7, 'Bumpers and targets pay points and light the dial.'], [11, 'While the lamp below is lit, a lost ball comes back.']],
       touch: ['Hold and let go: the ball is launched.', 'Press the left or the right half for the flippers.', 'Bumpers and targets pay points and light the dial.', 'While the lamp below is lit, a lost ball comes back.'],
       play: (s, hand, n) => {
-        hand.key('Space', s.waiting && n > 40 && s.pull < 26)
+        hand.key('Space', s.waiting && n > 40 && s.pull < 27)
         const near = (left) => s.balls.some((b) => b.vy > 0 && b.y > 578 && b.y < 640 && (left ? b.x > 135 && b.x < 212 : b.x > 208 && b.x < 285))
         for (const [key, left] of [['ArrowLeft', true], ['ArrowRight', false]]) { if (near(left)) (s.held ??= {})[key] = n + 9; hand.key(key, (s.held?.[key] ?? 0) > n) }
       },
@@ -353,8 +353,8 @@ export const GAME_SHOTS = {
       if (t > 8 && t < 170) hand.mouse('move', ...at(300 - 80 * pull, 330 + 4 * pull))
       if (t === 170) { hand.mouse('up', ...at(220, 334)); hand.mouse('move', 1598, 2) }
     },
-    ready: (s, n) => n === 156,
-    still: 134,
+    ready: (s, n) => n === 172,
+    still: 126,
     how: {
       seconds: 13,
       lines: [[0, 'Drag back. The dots show the way of the stone.'], [2.8, 'Let go, and it flies.'], [5, 'Pull further, and it flies harder.'], [8.8, 'Break every jar to let the fireflies out.']],
