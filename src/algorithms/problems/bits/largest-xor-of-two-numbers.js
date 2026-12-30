@@ -43,7 +43,7 @@ export default {
       yield draw('Five cards. Each number is the sum of its stripes: 9 is 8 + 1, and 20 is 16 + 4.', cards, cards, {})
       yield draw('Lay down 14 and 20. Both have the stripe worth 4, so it does not count.', [14, 20, null], [14, 20, 'points'], { bad: [[0, 2], [1, 2]] })
       yield draw('The stripes worth 16, 8 and 2 are on one card only. That makes 26 points.', [14, 20, 26], [14, 20, 'points'], { bad: line(2, [2]), pair: line(2, [0, 1, 3]) })
-      yield draw('These are the two highest cards, but not the best pair. 9 and 20 share nothing and make 29.', [9, 20, 29], [9, 20, 'points'], { good: line(2, [0, 1, 2, 4]) })
+      yield draw('14 and 20 are the two highest cards, but not the best pair. 9 and 20 share no stripe and make 29.', [9, 20, 29], [9, 20, 'points'], { good: line(2, [0, 1, 2, 4]) })
       yield draw('No other two cards make more. Return the points, 29, and not the cards.', [9, 20, 29], [9, 20, 'points'], { good: line(2, range(0, 5)) })
     },
   },
