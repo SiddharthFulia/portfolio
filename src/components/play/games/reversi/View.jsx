@@ -12,16 +12,14 @@ const SPOTS = Array.from({ length: N * N }, (_, i) => [(i % N) + 0.5, Math.floor
 const PLATE = 96, NONE = []
 
 export default function View({ table, room, me, send, end, round }) {
-  const { view: v, n } = table, you = me < 0 || me === v.first ? 1 : 2, scene = useRef(null), top = useRef(n)
+  const { view: v, n } = table, you = me < 0 || me === v.first ? 1 : 2, scene = useRef(null)
   const mine = room.status === 'playing' && !end && table.turn === me && me >= 0
   const legal = useMemo(() => (mine ? legalMoves(v.board, you) : NONE), [mine, v, you])
   const make = useMemo(() => (canvas, box) => makeScene(canvas, box, { bare: true, you, plate: PLATE }), [you])
   const winner = end ? (end.winner < 0 ? EMPTY : end.winner === v.first ? 1 : 2) : null
 
-  const back = n < top.current
-  useEffect(() => { top.current = n }, [n])
   const shown = useMemo(() => ({
-    game: round, board: v.board, legal, mine, back, move: v.last && { who: v.last.side, i: v.last.i, flips: v.last.flips, id: `${round}-${n}` },
+    game: round, board: v.board, legal, mine, move: v.last && { who: v.last.side, i: v.last.i, flips: v.last.flips, id: n },
     thrown: { 1: v.laid[0], 2: v.laid[1] }, over: winner === null ? null : { winner },
   }), [round, n, v, legal, mine, winner]) // eslint-disable-line react-hooks/exhaustive-deps
 

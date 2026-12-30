@@ -13,7 +13,7 @@ const PLATE = 96, NONE = []
 const ROWS = Array.from({ length: 7 }, (_, y) => Array.from({ length: 7 }, (_, x) => NODE_POS.findIndex(([a, b]) => a === x && b === y)))
 
 export default function View({ table, room, me, send, end, round }) {
-  const { view: v, n } = table, { board } = v, you = me < 0 || me === v.first ? 1 : 2, scene = useRef(null), top = useRef(n), pulled = useRef(false)
+  const { view: v, n } = table, { board } = v, you = me < 0 || me === v.first ? 1 : 2, scene = useRef(null), pulled = useRef(false)
   const [pick, setPick] = useState(-1)
   const mine = room.status === 'playing' && !end && table.turn === me && me >= 0
   const take = mine && Boolean(v.mustRemove), placing = v.placed[you === 1 ? 'human' : 'ai'] < 9
@@ -23,12 +23,11 @@ export default function View({ table, room, me, send, end, round }) {
   const make = useMemo(() => (canvas, box) => makeScene(canvas, box, { bare: true, you, plate: PLATE }), [you])
   const winner = end ? (end.winner < 0 ? 0 : end.winner === v.first ? 1 : 2) : null
 
-  const back = n < top.current
-  useEffect(() => { top.current = n; setPick(-1) }, [n, round])
+  useEffect(() => { setPick(-1) }, [n, round])
   const mills = useMemo(() => MILLS.flatMap((_, mi) => [1, 2].filter((side) => isMillFormed(board, mi, side)).map((side) => [mi, side])), [board])
   const shown = useMemo(() => ({
     game: round, step: n, board, placed: [v.placed.human, v.placed.ai], does: v.does && { ...v.does, pulled: v.does.side === you && v.does.type === 'move' && pulled.current },
-    mills, mine, placing, free, movable, pick, take, last: v.last, back, over: winner === null ? null : { winner },
+    mills, mine, placing, free, movable, pick, take, last: v.last, over: winner === null ? null : { winner },
   }), [round, n, v, mills, mine, placing, free, movable, pick, take, winner, you]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const over = useLater(winner !== null, 1000)

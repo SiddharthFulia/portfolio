@@ -2,7 +2,7 @@
 // tells it and moves the stones there; it decides nothing.
 //
 //   const scene = makeScene(canvas, BOX)
-//   scene.set({ game, board, move, legal, mine, thrown, over, back })    back: a move was refused, the stones go back without a word
+//   scene.set({ game, board, move, legal, mine, thrown, over })    move.id grows with every move; a smaller one: moves were taken back
 //   scene.think(i)    the computer looks at square i, null: it is done
 //   scene.point({ x, y, spot, down, by })    where the player points
 //
@@ -260,8 +260,8 @@ export default function makeScene(canvas, box, { bare = false, you = BLACK, plat
   const set = (next) => {
     state = next
     if (shown.game !== next.game) deal(next, shown.game === undefined)
-    else if (next.move && next.move.id !== shown.move && !next.back) play(next)
-    else if (stones.some((s, i) => (s?.side ?? EMPTY) !== next.board[i])) for (let i = 0; i < stones.length; i++) stones[i] = next.board[i] === EMPTY ? null : newStone(next.board[i], i)
+    else if (next.move && !(next.move.id <= shown.move)) play(next)
+    if (stones.some((s, i) => (s?.side ?? EMPTY) !== next.board[i])) for (let i = 0; i < stones.length; i++) stones[i] = next.board[i] === EMPTY ? null : newStone(next.board[i], i)
     if (next.over && !shown.over) {
       const from = next.move ? mid(next.move.i) : [N / 2, N / 2], t = Math.max(stage.clock, quiet) + 220
       if (!calm.matches) stones.forEach((s, i) => { if (s && s.side === next.over.winner) s.hop = t + Math.hypot(mid(i)[0] - from[0], mid(i)[1] - from[1]) * 62 })

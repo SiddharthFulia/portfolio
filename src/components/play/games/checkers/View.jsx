@@ -13,7 +13,7 @@ const PLATE = 96, NONE = [], FREE = { from: -1, via: [] }
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 
 export default function View({ table, room, me, send, end, round }) {
-  const { view: v, n } = table, you = me < 0 || me === v.first ? 1 : 2, scene = useRef(null), top = useRef(n)
+  const { view: v, n } = table, you = me < 0 || me === v.first ? 1 : 2, scene = useRef(null)
   const board = useMemo(() => v.board, [v.board.join()]) // eslint-disable-line react-hooks/exhaustive-deps -- the server's copy of the same board is not another one
   const [pick, setPick] = useState(FREE) // the piece in the hand, and squares it has to pass
   const mine = room.status === 'playing' && !end && table.turn === me && me >= 0
@@ -24,11 +24,11 @@ export default function View({ table, room, me, send, end, round }) {
   const make = useMemo(() => (canvas, box) => makeScene(canvas, box, { bare: true, you, plate: PLATE }), [you])
   const winner = end ? (end.winner < 0 ? 0 : end.winner === v.first ? 1 : 2) : null
 
-  const back = n < top.current, pulled = useRef(false)
-  useEffect(() => { top.current = n; setPick(FREE) }, [n, round])
+  const pulled = useRef(false)
+  useEffect(() => { setPick(FREE) }, [n, round])
   const shown = useMemo(() => ({
-    game: round, board, kind: 'wood', mine, must, pick: pick.from, moves: pick.from < 0 ? legal : goals, back,
-    move: v.last && { ...v.last, pulled: v.last.side === you && pulled.current, id: `${round}-${n}` }, over: winner === null ? null : { winner },
+    game: round, board, kind: 'wood', mine, must, pick: pick.from, moves: pick.from < 0 ? legal : goals,
+    move: v.last && { ...v.last, pulled: v.last.side === you && pulled.current, id: n }, over: winner === null ? null : { winner },
   }), [round, n, v, mine, must, pick.from, legal, goals, winner, you]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const over = useLater(winner !== null, 1000)

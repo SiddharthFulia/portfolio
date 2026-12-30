@@ -14,7 +14,7 @@ import { TURNED, homeOf, pointOf, sideAt, waysFrom } from '../../shared/games/ch
 const COLORS = ['free', 'blue', 'red', 'green', 'amber', 'violet', 'pearl'], NONE = new Map()
 
 export default function View({ table, room, me, send, end, round }) {
-  const { view: v, n } = table, you = me < 0 || me >= v.seats ? 1 : sideAt(v, me), scene = useRef(null), top = useRef(n), pulled = useRef(false)
+  const { view: v, n } = table, you = me < 0 || me >= v.seats ? 1 : sideAt(v, me), scene = useRef(null), pulled = useRef(false)
   const [pick, setPick] = useState(-1) // holes are counted as this player sees them
   const point = pointOf(v, you), there = TURNED[point], here = useMemo(() => { const l = []; there.forEach((i, j) => { l[i] = j }); return l }, [there])
   const mine = room.status === 'playing' && !end && table.turn === me && me >= 0
@@ -31,11 +31,10 @@ export default function View({ table, room, me, send, end, round }) {
   }, [v.seats, here]) // eslint-disable-line react-hooks/exhaustive-deps
   const winner = end ? (end.winner < 0 ? 0 : sideAt(v, end.winner)) : null
 
-  const back = n < top.current
-  useEffect(() => { top.current = n; setPick(-1) }, [n, round])
+  useEffect(() => { setPick(-1) }, [n, round])
   const move = useMemo(() => v.last && { side: v.last.side, path: v.last.path.map((i) => here[i]), pulled: v.last.side === you && pulled.current }, [n, round, here]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => ({
-    game: round, step: n, board, move, mine, turn: you, pick, goals, movable, home, tints: false, begun: n >= v.seats, back, over: winner === null ? null : { winner },
+    game: round, step: n, board, move, mine, turn: you, pick, goals, movable, home, tints: false, begun: n >= v.seats, over: winner === null ? null : { winner },
   }), [round, n, board, move, mine, you, pick, goals, movable, home, v.seats, winner]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const over = useLater(winner !== null, 1000)

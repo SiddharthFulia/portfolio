@@ -227,7 +227,7 @@ export default function makeScene(canvas, box, { bare: room = false, goals: home
     const first = shown.game === undefined, was = state
     state = next
     if (first) { next.board.forEach((v, i) => { if (v) at[i] = marble(v, i) }); queueMicrotask(() => sized(stage.view)) } else if (shown.game !== next.game) deal(next.board)
-    else if (next.step !== shown.step && next.move && !next.back) play(next.move, was.home)
+    else if (next.step > shown.step && next.move) play(next.move, was.home)
     // After a broken line, a move that was refused, or somebody who has left with their marbles.
     if (room && next.board.some((v, i) => v !== (at[i]?.side ?? 0))) deal(next.board, true)
     if (next.over && !shown.over && !room && lively()) for (let i = 0; i < 16; i++) meteors.push({ at: Math.max(stage.clock, quiet) + 300 + i * 170, x: chance(i + next.step), y: chance(i * 3 + next.step) * 0.7 })

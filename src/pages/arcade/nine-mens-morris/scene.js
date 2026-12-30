@@ -2,7 +2,7 @@
 // draws what the page tells it and moves the stones there; it decides nothing.
 //
 //   const scene = makeScene(canvas, BOX)
-//   scene.set({ game, step, board, does, mills, mine, free, pick, take, over, back })    back: a move was refused, the stones go back
+//   scene.set({ game, step, board, does, mills, mine, free, pick, take, over })
 //   scene.think(i)    the computer looks at point i, null: it is done
 //   scene.point({ x, y, spot, down, dragged, by })    where the player points
 //
@@ -216,7 +216,7 @@ export default function makeScene(canvas, box, { bare = false, you = HUMAN, plat
     const first = shown.game === undefined
     state = next
     if (first) { deal(true); queueMicrotask(() => sized(stage.view)) } else if (shown.game !== next.game) deal(false)
-    else if (next.step !== shown.step && next.does && !next.back) play(next.does)
+    else if (next.step > shown.step && next.does) play(next.does)
     if (next.placed && next.board.some((v, i) => v !== (points[i]?.side ?? 0))) sort(next.board, first ? 0 : 260)
     shown = { game: next.game, step: next.step, settled: false }
     stage.wake()

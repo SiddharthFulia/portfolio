@@ -2,7 +2,7 @@
 // page tells it and moves the pieces there; it decides nothing.
 //
 //   const scene = makeScene(canvas, BOX)
-//   scene.set({ game, board, kind, pick, moves, mine, must, move, over, back })    back: a move was refused, the pieces go back
+//   scene.set({ game, board, kind, pick, moves, mine, must, move, over })    move.id grows with every move; a smaller one: moves were taken back
 //   scene.think(i)    the computer looks at its piece on square i, null: it is done
 //   scene.point({ x, y, spot, down, dragged, by })    where the player points
 //
@@ -289,8 +289,12 @@ export default function makeScene(canvas, box, { bare = false, you = RED, plate:
       const n = sort(next.board, 420, 260)
       if (n) sounds.sweep(n)
       gust = 0.8
-    } else if (next.move && next.move.id !== shown.move && !next.back) play(next.move, next.move.pulled)
-    else if (next.board !== was.board) { if (sort(next.board, 260)) sounds.put(false, calm.matches ? 0 : 0.24, 0.8) }
+    } else {
+      if (next.move && !(next.move.id <= shown.move)) play(next.move, next.move.pulled)
+      // Taken back or refused, or more than one move happened while the line was broken.
+      const right = men.length === next.board.filter(Boolean).length && next.board.every((v, i) => !v || men.some((m) => m.spot === i && m.side === sideOf(v)))
+      if (!right && sort(next.board, 260)) sounds.put(false, calm.matches ? 0 : 0.24, 0.8)
+    }
     if (was && was.kind !== next.kind) { lain = null; order(stage.view) }
     if (bare && next.over && !shown.over && !calm.matches) for (const m of men) if (m.side === next.over.winner) m.hop = Math.max(stage.clock, quiet) + 250 + Math.hypot(m.x - N / 2, m.y - N / 2) * 70
     if (!bare && next.over && !shown.over && next.over.winner === 'human' && lively()) for (let i = 0; i < 26; i++) falling.push({ at: Math.max(stage.clock, quiet) + 200 + i * 110, x: stage.view.left + Math.random() * stage.view.w, kind: i % 4, size: 0.8 + Math.random() * 0.6, a: Math.random() * TAU, way: 2 + Math.random() * 3, to: null })
