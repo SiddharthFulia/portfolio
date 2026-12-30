@@ -156,14 +156,23 @@ export default function makeBoard(canvas, host) {
     const left = p.x + LEAF_W / 2 < W / 2, x = left ? p.x + 2 : p.x + LEAF_W - 2, to = left ? -36 : W + 36, y = p.y + 8 + (p.look?.dip ?? 0)
     ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + (to - x) * 0.4, y + 20, to + (x - to) * 0.25, y + 12, to, y + 46); ctx.stroke()
   }
-  const best = () => { // where the best climb so far ended
-    if (!record || beaten || fall) return
+  const bestAt = () => { // where the best climb so far ended
     const y = H * 0.4 + s.up - (record - s.bonus) * 10
-    if (y < view.top - 30 || y > view.bottom + 20) return
+    return !record || beaten || fall || y < view.top - 30 || y > view.bottom + 20 ? null : y
+  }
+  const best = () => {
+    const y = bestAt()
+    if (y === null) return
     ctx.strokeStyle = '#5a1233'; ctx.lineWidth = 1.6
     ctx.beginPath(); ctx.moveTo(-30, y - 11); ctx.quadraticCurveTo(W / 2, y + 14, W + 30, y - 11); ctx.stroke()
     for (let i = 0; i < 15; i++) { const x = 6 + i * 27.4, q = (x - W / 2) / (W / 2 + 14), fy = y + 2 - q * q * 10; ctx.fillStyle = ['#ff7694', '#ffd34d', '#5fe0ff', '#8ce070'][i % 4]; ctx.beginPath(); ctx.moveTo(x - 9, fy); ctx.lineTo(x + 9, fy); ctx.lineTo(x, fy + 15); ctx.fill() }
-    say(ctx, `Best ${record}`, W / 2, y - 6, '#ffffff', 17, 800)
+  }
+  const bestWord = () => { // over the leaves, and in the widest gap between them
+    const y = bestAt()
+    if (y === null) return
+    const near = s.leaves.filter((p) => p.alive && p.type !== 'moving' && p.y > y - 34 && p.y < y + 14).map((p) => p.x + LEAF_W / 2)
+    const free = (x) => Math.min(130, ...near.map((n) => Math.abs(n - x)))
+    say(ctx, `Best ${record}`, [W / 2, W * 0.25, W * 0.75, 54, W - 54].reduce((a, x) => (free(x) > free(a) ? x : a)), y - 6, '#ffffff', 17, 800)
   }
   const gauge = () => { // how long the gift still lasts
     const part = s.powerT / LASTS[s.power], y = s.y - 20
@@ -205,6 +214,7 @@ export default function makeBoard(canvas, host) {
       for (const m of s.bugs) if (m.alive) drawBug(ctx, m, now)
       ctx.restore()
     }
+    bestWord()
     for (const o of loose) {
       ctx.globalAlpha = Math.min(1, (o.life - o.t) / 20)
       if (o.kind === 'half') drawHalf(ctx, stamp, o.side, o.x, o.y, o.a)
