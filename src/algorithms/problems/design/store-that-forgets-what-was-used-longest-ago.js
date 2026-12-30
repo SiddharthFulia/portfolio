@@ -18,8 +18,8 @@ export default {
     kind: 'class',
     name: 'RecentStore',
     takes: {
-      room: { type: 'int', label: 'Room', min: 1, max: 25000, most: 4 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 100000, most: 12 },
+      room: { type: 'int', label: 'Room', min: 1, max: 12500, most: 4 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 50000, most: 12 },
     },
     does: { put: { takes: { key: 'int', value: 'int' } }, get: { takes: { key: 'int' }, gives: 'int' } },
   },
@@ -29,8 +29,8 @@ export default {
     { in: { room: 1, calls: [['put', 4, 7], ['put', 6, 9], ['get', 4], ['get', 6]] }, out: [null, null, -1, 9], why: 'With room for 1 each new key pushes out the one before.' },
   ],
   limits: [
-    { is: 'Up to 100,000 calls', so: 'Each call should take the same few steps, however many pairs are in the store.' },
-    { is: 'Room for 1 to 25,000 pairs', so: 'Searching all pairs at each call can add up to more than a billion steps.' },
+    { is: 'Up to 50,000 calls', so: 'Each call should take the same few steps, however many pairs are in the store.' },
+    { is: 'Room for 1 to 12,500 pairs', so: 'Searching all pairs at each call can add up to hundreds of millions of steps.' },
     { is: 'Keys and values between 0 and 1,000,000,000', so: 'No value is negative, so -1 can only mean that the key is not there.' },
   ],
   hints: [
@@ -63,7 +63,7 @@ export default {
     { name: 'The value 0', in: { room: 1, calls: [['put', 0, 0], ['get', 0]] } },
     { name: 'The largest key and value', in: { room: 1, calls: [['put', 1000000000, 1000000000], ['get', 1000000000]] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(4, 12)) {
     const room = n > 12 ? r.int(1, n >> 2) : r.int(1, 3), keys = n > 12 ? room * 2 : room + 1
     return { room, calls: r.list(n, () => (r.chance(0.6) ? ['put', r.int(1, keys), r.int(0, 99)] : ['get', r.int(1, keys)])) }

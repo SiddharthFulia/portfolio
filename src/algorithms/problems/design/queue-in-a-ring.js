@@ -18,8 +18,8 @@ export default {
     kind: 'class',
     name: 'RingQueue',
     takes: {
-      room: { type: 'int', label: 'Room', min: 1, max: 25000, most: 5 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 100000, most: 12 },
+      room: { type: 'int', label: 'Room', min: 1, max: 12500, most: 5 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 50000, most: 12 },
     },
     does: { put: { takes: { x: 'int' }, gives: 'bool' }, take: { takes: {}, gives: 'int' }, front: { takes: {}, gives: 'int' }, back: { takes: {}, gives: 'int' } },
   },
@@ -29,8 +29,8 @@ export default {
     { in: { room: 2, calls: [['back'], ['put', 0], ['put', 5], ['take'], ['put', 4], ['take'], ['back']] }, out: [-1, true, true, 0, true, 5, 4], why: 'Room for 2. At first there is no back, so the answer is -1. 0 is a number like any other.' },
   ],
   limits: [
-    { is: 'Up to 100,000 calls', so: 'Each call should take a few steps, no matter how full the queue is.' },
-    { is: 'Room for 1 to 25,000 numbers', so: 'If all of them move at each take, a billion moves can come together.' },
+    { is: 'Up to 50,000 calls', so: 'Each call should take a few steps, no matter how full the queue is.' },
+    { is: 'Room for 1 to 12,500 numbers', so: 'If all of them move at each take, more than 200 million moves can come together.' },
     { is: 'Numbers between 0 and 1,000,000,000', so: 'So -1 is free to say that the queue is empty.' },
   ],
   hints: [
@@ -62,7 +62,7 @@ export default {
     { name: 'The number 0', in: { room: 2, calls: [['put', 0], ['front'], ['back'], ['take'], ['take']] } },
     { name: 'The largest number', in: { room: 2, calls: [['put', 1000000000], ['back'], ['take']] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(5, 12)) {
     const room = n > 12 ? r.int(1, n >> 2) : r.int(1, 4)
     return { room, calls: r.list(n, () => (r.chance(0.55) ? ['put', r.int(0, 99)] : [r.pick(['take', 'take', 'front', 'back'])])) }

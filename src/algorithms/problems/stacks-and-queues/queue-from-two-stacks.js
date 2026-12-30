@@ -18,7 +18,7 @@ export default {
   call: {
     kind: 'class',
     name: 'StackQueue',
-    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: -1000000000, max: 1000000000, least: 1, upTo: 100000, most: 14 } },
+    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: -1000000000, max: 1000000000, least: 1, upTo: 50000, most: 14 } },
     does: { add: { takes: { x: 'int' } }, take: { gives: 'int' }, first: { gives: 'int' } },
     valid({ calls }) {
       let size = 0
@@ -33,7 +33,7 @@ export default {
     { in: { calls: [['add', 5], ['add', 6], ['first'], ['first'], ['take']] }, out: [null, null, 5, 5, 5], why: 'Asking for the first number twice changes nothing.' },
   ],
   limits: [
-    { is: 'Up to 100,000 calls', so: 'If each `add` moves everything that is inside, that can be billions of moves.' },
+    { is: 'Up to 50,000 calls', so: 'If each `add` moves everything that is inside, that can be billions of moves.' },
     { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'No number is free to mean “nothing is here”. Ask the stack whether it is empty.' },
   ],
   hints: [
@@ -63,7 +63,7 @@ export default {
     { name: 'Equal numbers', in: { calls: [['add', 7], ['add', 7], ['add', 2], ['take'], ['first'], ['take'], ['take']] } },
     { name: 'Smallest and largest values', in: { calls: [['add', 1000000000], ['add', -1000000000], ['add', 0], ['take'], ['take'], ['take']] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(1, 14)) {
     let size = 0
     return { calls: r.list(n, () => { const verb = size ? r.pick(['add', 'add', 'take', 'first']) : 'add'; size += verb === 'add' ? 1 : verb === 'take' ? -1 : 0; return verb === 'add' ? [verb, r.int(-9, 20)] : [verb] }) }

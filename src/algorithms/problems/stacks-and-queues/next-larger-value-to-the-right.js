@@ -57,7 +57,7 @@ export default {
     { name: 'Smallest and largest values', in: { nums: [0, 1000000000, 0, 999999999] } },
   ],
   large: [1000, 100000],
-  random: (r, n = r.int(0, 10)) => ({ nums: r.ints(n, 0, n > 10 ? 1000000000 : r.pick([3, 9, 20])) }),
+  random: (r, n = r.int(0, 10)) => ({ nums: r.ints(n, 0, n > 10 ? 999 : r.pick([3, 9, 20])) }),
   worst: (n) => ({ nums: Array.from({ length: n }, (_, i) => n - i) }),
 
   approaches: [

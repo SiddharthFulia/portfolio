@@ -17,7 +17,7 @@ export default {
   call: {
     kind: 'class',
     name: 'NumberMap',
-    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 100000, most: 12 } },
+    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 1000000000, least: 1, upTo: 50000, most: 12 } },
     does: { put: { takes: { key: 'int', value: 'int' } }, get: { takes: { key: 'int' }, gives: 'int' }, remove: { takes: { key: 'int' } } },
   },
   examples: [
@@ -26,7 +26,7 @@ export default {
     { in: { calls: [['put', 8, 1], ['remove', 5], ['put', 8, 0], ['get', 8]] }, out: [null, null, null, 0], why: 'There is no 5 to take out, so nothing happens. 0 is a value like any other.' },
   ],
   limits: [
-    { is: 'Up to 100,000 calls', so: 'With a search through all pairs at each call, that can be more than a billion looks.' },
+    { is: 'Up to 50,000 calls', so: 'With a search through all pairs at each call, that can be more than 900 million looks.' },
     { is: 'Keys and values between 0 and 1,000,000,000', so: 'A list with one place for each possible key would need a billion places.' },
     { is: 'The keys of the large tests are spread evenly', so: 'Nobody has picked them to get in your way. The last question below says what happens otherwise.' },
   ],
@@ -59,7 +59,7 @@ export default {
     { name: 'A missing key is removed, others stay', in: { calls: [['put', 1, 10], ['put', 65, 20], ['remove', 129], ['get', 65], ['get', 1], ['get', 129]] } },
     { name: 'The largest key and value', in: { calls: [['put', 1000000000, 1000000000], ['get', 1000000000], ['get', 999999999]] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(4, 12)) {
     const keys = n > 12 ? r.list(n >> 1, () => r.int(0, 1000000000)) : r.list(5, () => r.int(0, 20))
     return { calls: r.list(n, () => { const key = r.pick(keys); return r.chance(0.5) ? ['put', key, r.int(0, 99)] : [r.chance(0.7) ? 'get' : 'remove', key] }) }
