@@ -1,5 +1,6 @@
 // Passwords, passphrases, PINs and random bytes, made with the browser's own random numbers.
 import { problem } from "../../problem.js";
+import { num } from "../../parts/numbers.js";
 import { hex } from "./hashes.js";
 import { WORDS } from "./words.js";
 
@@ -20,7 +21,10 @@ export const passwordGenerator = {
     const all = sets.join("");
     let word;
     do word = Array.from({ length }, () => all[pick(all.length)]).join(""); while (!sets.every((s) => [...s].some((c) => word.includes(c))));
-    const bits = Math.floor(length * Math.log2(all.length));
+    // words without a capital, a number or a sign are thrown away, so there are a few less than all
+    let share = 0;
+    for (let k = 0; k < 2 ** sets.length; k++) { const out = sets.filter((_, i) => k & (1 << i)); share += (out.length % 2 ? -1 : 1) * (1 - out.join("").length / all.length) ** length; }
+    const bits = Math.floor(length * Math.log2(all.length) + Math.log2(share));
     return { big: { value: word, note: `${bits} bits: ${bits < 60 ? "fine for something unimportant" : bits < 90 ? "strong" : "out of reach for any computer"}` }, note: "Letters that look alike, such as l, 1, I, O and 0, are left out." };
   },
 };
@@ -76,6 +80,8 @@ export function easyPin(p) {
   if (p.length === 6) return date(p.slice(0, 2), p.slice(2, 4)) || date(p.slice(2, 4), p.slice(0, 2)) || date(p.slice(4), p.slice(2, 4));
   return p.length === 8 && /^(19|20)\d\d|(19|20)\d\d$/.test(p);
 }
+/** How many PINs of 4 to 8 digits are left without the easy ones: counted one by one. */
+export const PINS_LEFT = { 4: 8600, 5: 97888, 6: 910461, 7: 9984934, 8: 96010614 };
 const date = (day, month) => +day >= 1 && +day <= 31 && +month >= 1 && +month <= 12;
 
 export const pinGenerator = {
@@ -87,8 +93,8 @@ export const pinGenerator = {
   ],
   compute({ length, many, good }) {
     const make = () => { for (;;) { const p = Array.from({ length }, () => pick(10)).join(""); if (!good || !easyPin(p)) return p; } };
-    const list = Array.from({ length: many }, make), all = 10 ** length;
-    const note = `One of ${all.toLocaleString("en-US")}. After three tries somebody has it with a chance of 1 in ${Math.round(all / 3).toLocaleString("en-US")}.`;
+    const list = Array.from({ length: many }, make), all = 10 ** length, left = good ? PINS_LEFT[length] ?? all : all, about = good && !PINS_LEFT[length];
+    const note = `One of ${about ? "about " : ""}${left.toLocaleString("en-US")}. After three tries somebody has it with a chance of 1 in ${Math.round(left / 3).toLocaleString("en-US")}.`;
     return { big: { value: list[0], note }, ...(many > 1 && { text: list.join("\n"), label: "All of them", mono: true, file: "pins.txt" }), note: "A PIN is only safe where the tries are counted, such as on a phone or a bank card. Use a password for files." };
   },
 };
@@ -101,7 +107,7 @@ export const randomBytes = {
     { id: "form", label: "Written as", type: "choice", options: [["hex", "Hexadecimal"], ["base64", "Base64"], ["url", "Base64 for addresses"], ["list", "Numbers"], ["bin", "Bits"], ["c", "List for a program"]] },
   ],
   compute({ count, form }) {
-    const n = Number(count);
+    const n = num(count);
     if (!Number.isInteger(n) || n < 1 || n > 65536) problem("Type a whole number from 1 to 65,536.");
     const b = crypto.getRandomValues(new Uint8Array(n));
     const text = form === "hex" ? hex(b) : form === "list" ? [...b].join(", ") : form === "c" ? `[${Array.from(b, (x) => `0x${hex([x])}`).join(", ")}]` : form === "bin" ? Array.from(b, (x) => x.toString(2).padStart(8, "0")).join(" ")

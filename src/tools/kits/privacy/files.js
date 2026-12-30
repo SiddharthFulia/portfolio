@@ -1,6 +1,7 @@
 // Tools for files of any kind.
 import { Zip, ZipDeflate, ZipPassThrough, gzipSync, Gzip } from "fflate";
 import { baseName, extOf, sizeOf } from "../../parts/files.js";
+import { num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 import { gunzip, openArchive } from "./archive.js";
 import { lock, unlock, toBase64 } from "./crypt.js";
@@ -124,6 +125,8 @@ export const findEqualFiles = {
 
 // ── Cut and join ───────────────────────────────────────────────
 const UNIT = { KB: 1e3, MB: 1e6, GB: 1e9 };
+// "film.mp4.*" would take a film.mp4 in the same folder as one of the parts, so the commands name the numbers
+const inShell = (name) => `'${name.replaceAll("'", "'\\''")}'`;
 export const splitFile = {
   kind: "files", each: true, verb: "Cut it",
   fields: [
@@ -136,14 +139,14 @@ export const splitFile = {
   nothing: "The parts appear here. Put them together again with Join files, or without any page: see the note under the parts.",
   async run(one, { how, size, unit, parts }) {
     if (!one.size) problem("This file is empty.");
-    const each = how === "size" ? Math.round(Number(size) * UNIT[unit]) : Math.ceil(one.size / Number(parts));
+    const each = how === "size" ? Math.round(num(size) * UNIT[unit]) : Math.ceil(one.size / num(parts));
     if (!(each >= 1)) problem("Type how large a part should be.");
-    if (how === "parts" && !(Number.isInteger(Number(parts)) && parts >= 2)) problem("Type a whole number of parts, 2 or more.");
+    if (how === "parts" && !(Number.isInteger(num(parts)) && num(parts) >= 2)) problem("Type a whole number of parts, 2 or more.");
     const n = Math.ceil(one.size / each);
     if (n < 2) problem(`The file has ${sizeOf(one.size)} and fits into one part already. Choose a smaller size.`);
     if (n > 999) problem(`That would be ${n.toLocaleString("en-US")} parts. Choose a larger size, 999 parts are the most.`);
     const names = Array.from({ length: n }, (_, i) => `${one.name}.${String(i + 1).padStart(3, "0")}`);
-    return [...names.map((name, i) => ({ blob: one.slice(i * each, (i + 1) * each, "application/octet-stream"), name })), { rows: [["Join on Windows", `copy /b "${one.name}.*" "${one.name}"`, "in the folder of the parts"], ["Join on Mac and Linux", `cat "${one.name}".* > "${one.name}"`]] }];
+    return [...names.map((name, i) => ({ blob: one.slice(i * each, (i + 1) * each, "application/octet-stream"), name })), { rows: [["Join on Windows", `copy /b ${Array.from({ length: Math.floor(n / 100) + 1 }, (_, i) => `"${one.name}.${i}*"`).join("+")} "${one.name}"`, "in the folder of the parts"], ["Join on Mac and Linux", `cat ${inShell(one.name)}.[0-9][0-9][0-9] > ${inShell(one.name)}`]] }];
   },
 };
 const partOf = (name) => /^(.*?)(?:\.part|\.z|part|[._ -])(\d{1,4})$/i.exec(name) ?? /^(.*?)[ ._-]*\(?(?:part\s*)?(\d{1,4})\)?(\.[^.]+)$/i.exec(name);

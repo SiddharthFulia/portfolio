@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import privacy from "../../src/tools/catalog/privacy.js";
 import { IBANS, lengthOfIban } from "../../src/tools/kits/privacy/checks.js";
+import { PINS_LEFT, easyPin } from "../../src/tools/kits/privacy/passwords.js";
 import { WORDS } from "../../src/tools/kits/privacy/words.js";
 // A function in `want` may be made of asserts alone.
 
@@ -86,6 +87,10 @@ const CASES = {
   ],
   "pin-generator": [
     { with: { length: 4 }, want: (r) => /^\d{4}$/.test(r.big.value) && !/^(1234|0000|19..|20..)$/.test(r.big.value) },
+    // the chance it names counts the PINs that are really left
+    { with: { length: 4 }, want: (r) => { let left = 0; for (let i = 0; i < 1e4; i++) left += !easyPin(String(i).padStart(4, "0")); assert.equal(left, PINS_LEFT[4]); assert.equal(r.big.note, "One of 8,600. After three tries somebody has it with a chance of 1 in 2,867."); } },
+    { with: { length: 5 }, want: () => { let left = 0; for (let i = 0; i < 1e5; i++) left += !easyPin(String(i).padStart(5, "0")); assert.equal(left, PINS_LEFT[5]); } },
+    { with: { length: 4, good: false }, want: (r) => /One of 10,000\./.test(r.big.note) }, { with: { length: 10 }, want: (r) => /One of about 10,000,000,000\./.test(r.big.note) },
     { with: { length: 6, many: 10 }, want: (r) => r.text.split("\n").length === 10 && r.text.split("\n").every((p) => /^\d{6}$/.test(p)) },
   ],
   "password-strength": [
@@ -115,7 +120,7 @@ const CASES = {
   ],
   "random-bytes": [
     { with: { count: "16" }, want: /^[0-9a-f]{32}$/ }, { with: { count: "3", form: "bin" }, want: /^([01]{8} ?){3}$/ }, { with: { count: "10000", form: "base64" }, want: (r) => Buffer.from(r.text, "base64").length === 10000 },
-    { with: { count: "32", form: "url" }, want: /^[\w-]{43}$/ }, { with: { count: "0" }, error: /from 1 to/ },
+    { with: { count: "32", form: "url" }, want: /^[\w-]{43}$/ }, { with: { count: "0" }, error: /from 1 to/ }, { with: { count: "1,000" }, want: (r) => r.text.length === 2000 }, { with: { count: "1.5" }, error: /whole number/ },
   ],
   "key-pair-generator": [
     { with: { kind: "ed25519", form: "ssh" }, want: (r) => /^-----BEGIN OPENSSH PRIVATE KEY-----/.test(r.text) && /\nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[\w+/]{43}\n$/.test(r.text) },
@@ -302,6 +307,7 @@ const CASES = {
   ],
   "download-time": [
     { with: { size: "1", unit: "GB", speed: "100", loss: 0 }, want: "1 min 20 s" }, { with: { size: "4.7", unit: "GB", speed: "50", loss: 0 }, want: "12 min 32 s" }, { with: { size: "10", unit: "MB", speed: "10", per: "8e6", loss: 0 }, want: "1 s" }, { with: { size: "" }, error: /size of the file/ },
+    { with: { size: "1,500", unit: "MB", speed: "100", loss: 0 }, want: "2 min" }, { with: { size: "1,5", unit: "GB", speed: "100", loss: 0 }, want: "2 min" },
   ],
   "card-number-check": [
     { with: { number: "4111-1111-1111-1111" }, want: big("Written correctly", "Visa") }, { with: { number: "378282246310005" }, want: big("Written correctly", "American Express", "3782 822463 10005") },
@@ -316,14 +322,16 @@ const CASES = {
   "isbn-check": [
     { with: { isbn: "ISBN 978-0-306-40615-7" }, want: big("Written correctly", "0306406152", "English") }, { with: { isbn: "0-8044-2957-X" }, want: big("Written correctly", "9780804429573") },
     { with: { isbn: "978030640615" }, want: "9780306406157" }, { with: { isbn: "0306406153" }, want: big("There is a mistake in it", "should be 2") }, { with: { isbn: "12345" }, error: /10 or 13 signs/ }, { with: { isbn: "4006381333931" }, error: /begins with 978/ },
+    { with: { isbn: "978621961902" }, want: has("Philippines") }, { with: { isbn: "978992840052" }, want: has("Albania") }, { with: { isbn: "978999186551" }, want: has("Faroe Islands") }, { with: { isbn: "979860240545" }, want: has("United States") }, { with: { isbn: "979026000043" }, want: has("sheet music") }, { with: { isbn: "978670000000" }, want: has("not given out so far") },
   ],
   "ean-check": [
     { with: { code: "4006381333931" }, want: big("Written correctly", "EAN-13", "Germany") }, { with: { code: "03600029145", missing: true }, want: "036000291452" }, { with: { code: "04252614", short: true }, want: big("Written correctly", "UPC-E", "042100005264") },
     { with: { code: "73513537" }, want: big("Written correctly", "EAN-8") }, { with: { code: "4006381333932" }, want: big("There is a mistake in it", "should be 1") }, { with: { code: "123" }, error: /8, 12, 13 or 14/ },
+    { with: { code: "383000000000", missing: true }, want: (r) => has("Slovenia")(r) }, { with: { code: "607000000000", missing: true }, want: has("Oman") }, { with: { code: "977000000000", missing: true }, want: has("Kept for", "magazines") }, { with: { code: "210000000000", missing: true }, want: has("inside one shop") }, { with: { code: "050000000000", missing: true }, want: (r) => !/Kept for|given out/.test(all(r)) || has("Kept for")(r) },
   ],
   "vin-check": [
     { with: { vin: "1M8GDM9AXKP042788" }, want: big("Written correctly", "United States", "1989") }, { with: { vin: "1M8GDM9A1KP042788" }, want: big("There is a mistake in it", "should be X") },
-    { with: { vin: "WVWZZZ1JZXW000001" }, want: big("Can't be checked", "Germany") }, { with: { vin: "1M8GDM9AXKPO42788" }, error: /letter O is never used/ }, { with: { vin: "1M8" }, error: /has 3/ },
+    { with: { vin: "WVWZZZ1JZXW000001" }, want: big("Can't be checked", "Maker registered in", "Germany") }, { with: { vin: "VF1AA000000000000" }, want: has("France") }, { with: { vin: "TMBAA000000000000" }, want: has("Czechia") }, { with: { vin: "6FPAA000000000000" }, want: has("Australia") }, { with: { vin: "7A8AA000000000000" }, want: has("United States") }, { with: { vin: "Y6DAA000000000000" }, want: has("Ukraine") }, { with: { vin: "9ZZAA000000000000" }, want: has("no country has this code") }, { with: { vin: "1M8GDM9AXKPO42788" }, error: /letter O is never used/ }, { with: { vin: "1M8" }, error: /has 3/ },
   ],
   "test-card-numbers": [{ want: has("4242 4242 4242 4242", "3782 822463 10005", "never pay") }, { with: { what: "ibans" }, want: has("GB29 NWBK 6016 1331 9268 19") }],
 };

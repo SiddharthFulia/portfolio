@@ -1,5 +1,6 @@
 // Small forms: sharing a secret, keys, how long a file takes.
 import { sizeOf } from "../../parts/files.js";
+import { num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 import { toBase64 } from "./crypt.js";
 import { hashOf } from "./hashes.js";
@@ -79,7 +80,7 @@ export const downloadTime = {
   ],
   about: "Eight bits are one byte: a line of 50 Mbit/s brings 6.25 MB in a second at best.",
   compute({ size, unit, speed, per, loss }) {
-    const bytes = Number(String(size).replace(",", ".")) * SIZES[unit], rate = Number(String(speed).replace(",", ".")) * Number(per) * (1 - loss / 100);
+    const bytes = num(size) * SIZES[unit], rate = num(speed) * Number(per) * (1 - loss / 100);
     if (!(bytes > 0)) problem("Type the size of the file."); if (!(rate > 0)) problem("Type how fast the line is.");
     if (bytes > 1e21 || rate > 1e18) problem("Nothing is that large or that fast yet. Look at the units again.");
     return { big: { value: spellTime((bytes * 8) / rate), note: `${sizeOf(Math.round(bytes))} at ${sizeOf(Math.round(rate / 8))} a second`, copy: false }, table: { head: ["Line", "Speed", "Time"], rows: LINES.map(([n, r]) => [n, r >= 1e9 ? `${r / 1e9} Gbit/s` : `${r / 1e6} Mbit/s`, spellTime((bytes * 8) / (r * (1 - loss / 100)))]) } };

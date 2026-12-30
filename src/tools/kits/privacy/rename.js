@@ -1,5 +1,6 @@
 // New names for many files, from a pattern.
 import { baseName } from "../../parts/files.js";
+import { num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 import { slow } from "./slow.js";
 
@@ -21,7 +22,7 @@ const FOLD = { ß: "ss", æ: "ae", Æ: "AE", ø: "o", Ø: "O", œ: "oe", Œ: "OE
 export function newNames(files, v) {
   let find = null;
   if (v.find) { try { find = v.regex ? new RegExp(v.find, "gu") : v.find; } catch { problem("This regular expression is not complete. Look for a bracket that is never closed."); } }
-  const start = Number(v.start || 1); if (!Number.isInteger(start) || start < 0) problem("The numbers have to begin at a whole number.");
+  const start = num(v.start || 1); if (!Number.isInteger(start) || start < 0) problem("The numbers have to begin at a whole number.");
   const unknown = /\{(?!(?:name|n|date|ext)\})[^}]*\}/.exec(v.pattern); if (unknown) problem(`I don't know ${unknown[0]}. There are {name}, {n}, {date} and {ext}.`);
   if (!v.pattern.trim()) problem("Type a new name, such as {name} or Holiday {n}.");
   const out = files.map((f, i) => {
