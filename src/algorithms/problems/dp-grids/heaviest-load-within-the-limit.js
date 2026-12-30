@@ -15,6 +15,7 @@ const decisions = (trucks, limit) => {
     return id
   }
   add(0, 0)
+  kids[0].push(null) // three places: the leaves share the width, and an only child stands straight below
   return { load, next, kids }
 }
 
@@ -40,7 +41,7 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { trucks: [7, 3, 5, 3], limit: 9 }, out: 8, why: '3 + 5 = 8. No selection weighs exactly 9, and with the 7 on board nothing else fits.' },
+    { in: { trucks: [7, 3, 5, 7], limit: 9 }, out: 8, why: '3 + 5 = 8. No selection weighs exactly 9, and with a 7 on board nothing else fits.' },
     { in: { trucks: [6, 5], limit: 9 }, out: 6, why: 'Together they weigh 11, and that is too much. So the heavier one crosses alone.' },
     { in: { trucks: [12, 10], limit: 9 }, out: 0, why: 'Both are too heavy, and the ferry crosses empty.' },
   ],
@@ -59,9 +60,9 @@ export default {
       const draw = (say, tone = {}) => ({ say, trucks: { cells: trucks, tone } })
       yield draw('Four trucks wait. The ferry may carry 9 tonnes.')
       yield draw('7 + 3 is 10. That is only 1 tonne too much, but too much is not allowed.', { bad: [0, 1] })
-      yield draw('The 7 alone is allowed. After that nothing else fits.', { pair: [0] })
+      yield draw('A 7 alone is allowed. After that nothing else fits.', { pair: [0] })
       yield draw('3 + 5 = 8 is heavier. The trucks need not stand next to each other, and the ferry need not be full.', { good: [1, 2] })
-      yield draw('9 would need a third 3, but there are only two. So return 8.', { good: [1, 2] })
+      yield draw('Three times the 3 would be 9, but this truck is there only once. So return 8.', { good: [1, 2] })
     },
   },
   cases: [
@@ -115,7 +116,7 @@ export default {
           yield draw(fits ? ['leave', 'take'] : 'leave', `${t ? `${tonnes(t)} on board` : 'The ferry is empty'}. The ${i ? 'next' : 'first'} truck weighs ${x}. ${fits ? `If it stays, the load is still ${t}. If it drives on, it is ${t + x}.` : `That would make ${t + x}, more than ${limit}, so it has to stay.`}`, { [fits ? 'now' : 'bad']: [id] })
           way.push(id)
           let top = 0
-          for (const k of kids[id]) top = Math.max(top, yield* go(k))
+          for (const k of kids[id]) if (k !== null) top = Math.max(top, yield* go(k))
           way.pop()
           done.push(id)
           return top

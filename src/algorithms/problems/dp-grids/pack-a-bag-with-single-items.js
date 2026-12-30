@@ -2,7 +2,9 @@ const upTo = (n) => Array.from({ length: Math.max(0, n) }, (_, i) => i)
 const sumOf = (xs) => xs.reduce((s, x) => s + x, 0)
 const kg = (n) => (n === 1 ? '1 kilo' : `${n} kilos`)
 const are = (n) => (n === 1 ? 'is' : 'are')
-const named = (parcels) => parcels.map(([kilos, pay]) => `${kilos} kg: ${pay}`)
+// Each parcel is a column: its kilos above, its euros below
+const views = { kilos: { type: 'row', label: 'kilos of each parcel', index: false }, pay: { type: 'row', label: 'euros it brings', index: false } }
+const show = (parcels, tone) => ({ kilos: { cells: parcels.map((p) => p[0]), tone }, pay: { cells: parcels.map((p) => p[1]), tone } })
 // The best pay for each limit from 0 up, after each parcel: row 0 is the table without any parcel
 const rowsOf = (parcels, limit) => {
   const rows = [Array(limit + 1).fill(0)]
@@ -53,9 +55,9 @@ export default {
     'Fill a table with one row for each parcel. If you want to manage with one row, think about the direction in which you fill it.',
   ],
   asks: {
-    views: { parcels: { type: 'row', label: 'parcels, kilos: euros', index: false } },
+    views,
     *steps({ parcels }) {
-      const draw = (say, tone = {}) => ({ say, parcels: { cells: named(parcels), tone } })
+      const draw = (say, tone = {}) => ({ say, ...show(parcels, tone) })
       yield draw('Four parcels, each with its weight and its pay. The bag holds 7 kilos.')
       yield draw('The one with the highest pay brings 21, but then only 1 kilo is free.', { pair: [2] })
       yield draw('The 5 kilos for 20 euros pay best per kilo. After that 2 kilos are free, and nothing fits.', { pair: [1] })
@@ -92,11 +94,11 @@ export default {
       ],
       right: 'Every load is one row of decisions, one for each parcel. The function tries both decisions each time, so it goes through every load that is not too heavy, and keeps the larger result. Nothing is counted twice, because after a decision this parcel is never looked at again.',
       use: 'For up to 20 parcels. It needs no table, so it also works when the weights are huge or no whole numbers.',
-      views: { parcels: { type: 'row', label: 'parcels, kilos: euros', index: false } },
+      views,
       *steps({ parcels, limit }) {
         let top = 0, loads = 0
         const n = parcels.length
-        const draw = (at, say, taken, i, vars, tone = {}) => ({ at, say, vars: { ...vars, best: top }, parcels: { cells: named(parcels), tone: { gone: upTo(i).filter((k) => !taken.includes(k)), good: taken, ...tone } } })
+        const draw = (at, say, taken, i, vars, tone = {}) => ({ at, say, vars: { ...vars, best: top }, ...show(parcels, { gone: upTo(i).filter((k) => !taken.includes(k)), good: taken, ...tone }) })
         yield draw('ride', `Go through the parcels from left to right. Up to ${kg(limit)} may come along.`, [], 0, { free: limit })
         function* from(i, free, taken) {
           if (i === n) {
@@ -115,7 +117,7 @@ export default {
           return Math.max(leave, pay + (yield* from(i + 1, free - kilos, [...taken, i])))
         }
         const answer = yield* from(0, limit, [])
-        yield draw('ride', `${loads} loads were tried. The best one brings ${answer} euros.`, [], 0, { free: limit })
+        yield draw('ride', `${loads} loads were tried. The best one brings ${answer} euros.`, packed(parcels, rowsOf(parcels, limit), limit), 0, { free: limit })
         return answer
       },
       code: {

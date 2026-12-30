@@ -8,7 +8,7 @@ const tableOf = (episodes, ride) => {
   for (const x of episodes) { const old = can.at(-1); can.push(old.map((v, s) => v || (s >= x && old[s - x]))) }
   return can
 }
-const marks = (row) => row.map((v) => (v ? 'yes' : ''))
+const marks = (row) => row.map((v) => (v ? '✓' : ''))
 
 export default {
   rank: 140,
@@ -179,7 +179,7 @@ bool fillsExactly(const vector<int>& episodes, int ride) {
       views: { table: { type: 'grid', label: 'sums that can be made' } },
       *steps({ episodes, ride }) {
         const can = tableOf(episodes, ride), n = episodes.length, rows = can.map((row, i) => (i ? row.map(() => '') : marks(row)))
-        const draw = (at, say, tone = {}, arrows = []) => ({ at, say, table: { rows, top: upTo(ride + 1), left: ['none', ...episodes], tone, arrows } })
+        const draw = (at, say, tone = {}, arrows = []) => ({ at, say, table: { rows, top: upTo(ride + 1), left: ['–', ...episodes], tone, arrows } })
         yield draw('begin', 'Without any episode only the sum 0 can be made.', { good: [[0, 0]] })
         for (let i = 1; i <= n; i++) {
           const x = episodes[i - 1], old = can[i - 1]

@@ -24,7 +24,9 @@ const callsFor = (first, second, cut = false) => {
     return id
   }
   add(0, 0)
-  return size[0] > 45 && !cut ? callsFor(first, second, true) : { at, kids, size }
+  if (size[0] > 45 && !cut) return callsFor(first, second, true)
+  while (kids[0].length < 3) kids[0].push(null) // three places: the leaves share the width, and an only child stands straight below
+  return { at, kids, size }
 }
 // The two words, with what is dealt with already in grey
 const rests = (first, second, i, j, look) => {
@@ -120,7 +122,7 @@ export default {
           seen.add(key)
           cells[id] = `${n - i},${m - j}`
           calls++
-          if (again && !kids[id].length) {
+          if (again && !kids[id].length) { // stands for all its calls
             calls += size[id] - 1
             notes[id] = off[i][j]
             yield draw(['same', 'off'], `${quoted(a)} and ${quoted(b)} were asked for before, but nobody wrote the ${notes[id]} down. So ${size[id]} calls are made once more.`, id, 'now', { bad: [id] })
@@ -138,7 +140,7 @@ export default {
             const x = yield* ask(kids[id][0]), y = yield* ask(kids[id][1])
             waiting.pop()
             notes[id] = 1 + Math.min(x, y)
-            yield draw('less', `Back at ${quoted(a)} and ${quoted(b)}. Without the ${first[i]} it is ${x} more, without the ${second[j]} ${y} more. The smaller one and this letter make ${notes[id]}.`, id, 'now', { good: [id], now: kids[id] })
+            yield draw('less', `Back at ${quoted(a)} and ${quoted(b)}. Without the ${first[i]} it is ${x} more, without the ${second[j]} ${y} more. The smaller one and this letter make ${notes[id]}.`, id, 'now', { good: [id], now: kids[id].filter((k) => k !== null) })
           }
           done.push(id)
           return notes[id]
@@ -479,7 +481,7 @@ int fewestOff(const string& first, const string& second) {
       views: { first: words.first, second: { type: 'row', label: 'second', index: false }, best: { type: 'row', label: 'best: letters that stay on' } },
       *steps({ first, second }) {
         const n = first.length, m = second.length, best = Array(m + 1).fill(0)
-        const draw = (at, say, vars, i, j, tone = {}) => ({ at, say, vars, first: { cells: first, tone: i === undefined ? {} : { kept: upTo(i), now: [i] } }, second: { cells: second, shift: 1, tone: j === undefined ? {} : { now: [j - 1] } }, best: { cells: best, tone } })
+        const draw = (at, say, vars, i, j, tone = {}) => ({ at, say, vars, first: { cells: first, shift: 1, tone: i === undefined ? {} : { kept: upTo(i), now: [i] } }, second: { cells: second, shift: 1, tone: j === undefined ? {} : { now: [j - 1] } }, best: { cells: best, tone } })
         yield draw('begin', 'As long as no letter of the first sign was looked at, none can stay on: only zeros.', {}, undefined, undefined, { good: upTo(m + 1) })
         for (const i of upTo(n)) {
           let corner = 0

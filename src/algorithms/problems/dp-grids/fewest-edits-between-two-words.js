@@ -240,9 +240,9 @@ def fewest_edits(word, goal):
             if word[i - 1] == goal[j - 1]:
                 table[i][j] = table[i - 1][j - 1]                   #@ same
             else:
-                table[i][j] = 1 + min(table[i - 1][j],              #@ best
-                                      table[i][j - 1],              #@ best
-                                      table[i - 1][j - 1])          #@ best
+                delete, insert = table[i - 1][j], table[i][j - 1]
+                replace = table[i - 1][j - 1]
+                table[i][j] = 1 + min(delete, insert, replace)      #@ best
     return table[n][m]                                              #@ end
 `,
         js: `
@@ -319,7 +319,7 @@ int fewestEdits(const string& word, const string& goal) {
       ],
       right: 'Before cell `j` is changed, `row[j]` still belongs to the row above, `row[j - 1]` to the current one, and `diagonal` holds what stood in `row[j - 1]` before it was changed. These are exactly the three neighbours from the table, so the same numbers come out.',
       use: 'When only the number is asked for. For long words choose the shorter one as the row, the distance is the same in both directions.',
-      views: { row: { type: 'grid', label: 'row: fewest moves for each beginning of the goal' } },
+      views: { row: { type: 'grid', label: 'row: moves to each beginning of the goal' } },
       *steps({ word, goal }) {
         const m = goal.length, row = upTo(m + 1), top = ['', ...goal]
         const draw = (at, say, vars, tone = {}) => ({ at, say, vars, row: { rows: [row], top, tone: Object.fromEntries(Object.entries(tone).map(([k, js]) => [k, js.map((j) => [0, j])])) } })
