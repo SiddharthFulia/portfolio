@@ -8,7 +8,7 @@ import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { LANGUAGES, languageOf, withoutMarks } from '../code/languages.js'
 import { canBuild, program } from '../code/programs.js'
 import { dice, problemWith } from '../code/values.js'
-import { runSteps } from '../scene/run.js'
+import { MOST_STEPS, runSteps } from '../scene/run.js'
 import { spell } from '../scene/words'
 import CodeView, { CodeStrip } from './CodeView'
 import Fields, { readAll, typedAll } from './OwnTests'
@@ -29,22 +29,30 @@ function Workbench({ problem, way, lang, onLang, onOpen }) {
   const drawable = useMemo(() => examples.map((e, i) => [e, i]).filter(([e]) => !problemWith(call, e.in)), [examples, call])
 
   const take = (key, input) => { setChosen({ key, input }); setTexts(typedAll(call, input)); setWrong(null) }
-  const own = () => { const { input, ...no } = readAll(call, texts, true); if (input) setChosen({ key: 'own', input }); setWrong(input ? null : no) }
+  const own = () => {
+    const { input, ...no } = readAll(call, texts, true)
+    if (!input) { setWrong(no); return }
+    const { tooLong, error } = runSteps(way, input)
+    if (tooLong || error) setWrong({ wrong: tooLong ? `That takes more than ${MOST_STEPS} steps to show. Take a smaller input.` : 'This input cannot be drawn. Take another one.' })
+    else { setChosen({ key: 'own', input }); setWrong(null) }
+  }
   const file = () => (canBuild(shown) ? program(shown, problem, text, examples.map((e) => e.in), { wants: examples.map((e) => e.out) }) : text)
 
   return (
     <div className="alg-bench">
-      <div className="alg-left">
-        <Stage player={player} views={way.views} sticky strip={<CodeStrip code={text} lang={shown} lit={lit} />} />
-        <p className="alg-answer" data-on={player.i === player.last || undefined}>Answer <b>{spell(answer)}</b></p>
-      </div>
-      <div className="alg-right">
-        <div className="alg-bar"><CategoryRail label="Language of the code" options={LANGUAGES.filter((l) => way.code[l.id]).map((l) => ({ key: l.id, label: l.name }))} value={shown} onChange={onLang} small /></div>
-        <CodeView code={text} lang={shown} lit={lit} label={`${way.name} in ${languageOf(shown).name}`} />
-        <div className="alg-tools">
-          <CopyButton text={() => text} />
-          <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={() => saveFile(`${shown === 'java' ? 'Main' : `${problem.slug}-${way.id}`}.${languageOf(shown).ext}`, file())} title="A file that runs the samples">Download</Button>
-          {languageOf(shown).runs && <Button className="!min-h-[44px]" icon={<Pencil size={16} />} onClick={() => onOpen(text, shown)}>Open in the editor</Button>}
+      <div className="alg-both">
+        <div className="alg-left">
+          <Stage player={player} views={way.views} sticky strip={<CodeStrip code={text} lang={shown} lit={lit} />} />
+          <p className="alg-answer" data-on={player.i === player.last || undefined}>Answer <b>{spell(answer)}</b></p>
+        </div>
+        <div className="alg-right">
+          <div className="alg-bar"><CategoryRail label="Language of the code" options={LANGUAGES.filter((l) => way.code[l.id]).map((l) => ({ key: l.id, label: l.name }))} value={shown} onChange={onLang} small /></div>
+          <CodeView code={text} lang={shown} lit={lit} label={`${way.name} in ${languageOf(shown).name}`} />
+          <div className="alg-tools">
+            <CopyButton text={() => text} />
+            <Button className="!min-h-[44px]" icon={<Download size={17} />} onClick={() => saveFile(`${shown === 'java' ? 'Main' : `${problem.slug}-${way.id}`}.${languageOf(shown).ext}`, file())} title="A file that runs the samples">Download</Button>
+            {languageOf(shown).runs && <Button className="!min-h-[44px]" icon={<Pencil size={16} />} onClick={() => onOpen(text, shown)}>Open in the editor</Button>}
+          </div>
         </div>
       </div>
       <div className="alg-input">
