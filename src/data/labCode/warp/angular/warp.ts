@@ -1,5 +1,5 @@
-// Stars that stretch into light at the press of a button. Angular 17.3 or newer, no packages needed.
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, signal, viewChild } from '@angular/core'
+// Stars that stretch into light at the press of a button. Angular 20 or newer, no packages needed.
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, signal, viewChild } from '@angular/core'
 import { startWarp } from './startWarp'
 
 @Component({
@@ -28,11 +28,12 @@ export class Warp {
   private flight?: ReturnType<typeof startWarp>
 
   constructor() {
-    // Only in the browser, once the canvas is there.
-    afterNextRender(() => {
-      this.flight = startWarp(this.canvas().nativeElement, { stars: this.stars(), cruise: this.cruise(), warp: this.warp() })
+    // Runs once the canvas is on the page, only in a browser, and again when a setting changes.
+    afterRenderEffect((onCleanup) => {
+      const flight = startWarp(this.canvas().nativeElement, { stars: this.stars(), cruise: this.cruise(), warp: this.warp() })
+      this.flight = flight
+      onCleanup(() => flight.stop())
     })
-    inject(DestroyRef).onDestroy(() => this.flight?.stop())
   }
 
   protected toggle() {
