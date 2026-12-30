@@ -166,28 +166,29 @@ vector<int> matchLengths(const string& text) {
       ],
       right: 'Inside the stretch the text and its beginning are the same letters. If the twin stops before the end, the letter that stopped it stands inside the stretch too, so i stops at the same letter. If it does not stop before, all letters up to `right` agree for certain, and comparing goes on from there one by one. In both cases the number is what a comparison from the start would give.',
       use: 'For searching a word: write the word, a sign that occurs nowhere and the text into one row. Where the number is as long as the word, there is a copy.',
-      views: { text: { type: 'row', label: 'text' }, match: { type: 'row', label: 'letters that agree with the start', index: false } },
+      views: { text: { type: 'row', label: 'text' }, copy: { type: 'row', label: 'its beginning, laid below', index: false }, match: { type: 'row', label: 'letters that agree with the beginning' } },
       *steps({ text }) {
         const n = text.length, match = [n]
         let left = 0, right = 0
-        yield { at: 'begin', say: `At place 0 all ${n} ${n === 1 ? 'letter agrees' : 'letters agree'}. No other stretch is known yet, so the next place is compared from the start.`.replace('all 1 letter agrees', 'the one letter agrees'), vars: { left, right }, text: { cells: text }, match: { cells: match, tone: { now: [0] } } }
+        // The beginning of the text below place `from`, as far as `size` letters
+        const laid = (from, size, tone = {}, at = {}) => ({ cells: text.slice(0, size), shift: from, tone, at })
+        yield { at: 'begin', say: n === 1 ? 'Wanted for each place: how many letters from there on agree with the beginning. There is one place, and it agrees with itself.' : `Wanted for each place: how many letters from there on agree with the beginning. At place 0 all ${n} do.`, vars: { left, right }, text: { cells: text }, copy: laid(0, n), match: { cells: match, tone: { now: [0] } } }
         for (let i = 1; i < n; i++) {
           const inside = i < right, twin = i - left, sure = inside ? Math.min(right - i, match[twin]) : 0
-          const stretch = right > left ? { known: [left, right - 1] } : {}
+          const known = right > left ? { known: [left, right - 1] } : {}
           let k = sure
           const ready = inside && match[twin] < right - i
-          if (inside) yield { at: 'twin', say: ready ? `Place ${i} lies in the known stretch. Its twin at the start is place ${twin} with ${match[twin]}, and that ends inside the stretch. So ${match[twin]} it is, nothing is read.` : `Place ${i} lies in the known stretch, its twin ${twin} has ${match[twin]}. That reaches the end of the stretch, so ${letters(sure)} ${sure === 1 ? 'is' : 'are'} certain. Read on behind it.`, vars: { i, left, right }, text: { cells: text, at: { i, twin }, span: stretch, tone: { kept: [...range(twin, twin + sure), ...range(i, i + sure)] } }, match: { cells: match, tone: { pair: [twin] } } }
+          if (inside) yield { at: 'twin', say: ready ? `Below place ${i} lies letter ${twin} of the beginning. What follows both is the same, so its number ${match[twin]} holds here too. Nothing is read.` : `Below place ${i} lies letter ${twin} of the beginning, with the number ${match[twin]}. That reaches the end of the known stretch: ${letters(sure)} ${sure === 1 ? 'is' : 'are'} certain, read on behind.`, vars: { i, left, right }, text: { cells: text, at: { i }, span: known, tone: { kept: range(i, i + sure), now: sure ? [] : [i] } }, copy: laid(left, right - left, { pair: sure ? range(twin, twin + sure) : [twin] }, { twin }), match: { cells: match, tone: { pair: [twin] } } }
           while (i + k < n && text[k] === text[i + k]) k++
           match.push(k)
-          const end = i + k === n, far = i + k > right, more = k - sure
+          const end = i + k === n, far = i + k > right, more = k - sure, stop = end ? 'the text ends' : `${text[i + k]} and ${text[k]} differ`
           if (far) { left = i; right = i + k }
-          const found = `${more ? `${letters(more)} more ${more === 1 ? 'agrees' : 'agree'}, then` : ready ? 'Here'  : inside ? 'But' : ''} ${end ? 'the text ends' : `${text[i + k]} and ${text[k]} differ`}`.trim()
-          const say = inside
-            ? ready ? `Write ${k} below place ${i}. The stretch stays the one that reaches farthest.` : `${found}. Write ${k}.${far ? ` This stretch reaches place ${right - 1}, farther than the old one, so keep it.` : ''}`
-            : `Place ${i} lies in no known stretch. From the start: ${k ? `${letters(k)} ${k === 1 ? 'agrees' : 'agree'}, then ${end ? 'the text ends' : `${text[i + k]} and ${text[k]} differ`}. Write ${k} and keep the stretch` : `${text[i]} and ${text[0]} differ. Write 0`}.`
-          yield { at: far && k ? ['compare', 'write', 'keep'] : ['compare', 'write'], say, vars: { i, left, right }, text: { cells: text, at: { i }, span: right > left ? { known: [left, right - 1] } : {}, tone: { good: [...range(0, k), ...range(i, i + k)], bad: ready || end ? [] : [k, i + k] } }, match: { cells: match, tone: { now: [i] } } }
+          const say = ready ? `Write ${k} below place ${i}. The stretch stays the one that reaches farthest.`
+            : inside ? `Now the beginning lies below place ${i}. ${more ? `${letters(more)} more ${more === 1 ? 'agrees' : 'agree'}, then ${stop}` : `Behind the stretch ${stop}`}. Write ${k}.${far ? ' This stretch reaches farther than the old one, so keep it.' : ''}`
+              : `Nothing is known about place ${i}, so lay the beginning below it. ${k ? `${letters(k)} ${k === 1 ? 'agrees' : 'agree'}, then ${stop}. Write ${k} and keep this stretch` : `${text[i]} and ${text[0]} differ. Write 0`}.`
+          yield { at: far && k ? ['compare', 'write', 'keep'] : ['compare', 'write'], say, vars: { i, left, right }, text: { cells: text, at: { i }, span: right > left ? { known: [left, right - 1] } : {}, tone: { good: range(i, i + k), bad: ready || end ? [] : [i + k] } }, copy: ready ? laid(left, right - left) : laid(i, end ? k : k + 1, { good: range(0, k), bad: end ? [] : [k] }), match: { cells: match, tone: { now: [i] } } }
         }
-        yield { at: 'end', say: 'Every place has its number. No letter was found equal a second time, so this took at most one such step for each letter.', vars: {}, text: { cells: text, at: {}, span: {}, tone: {} }, match: { cells: match, tone: { good: range(0, n) } } }
+        yield { at: 'end', say: 'Every place has its number. A letter that was found equal once was never compared a second time.', vars: {}, text: { cells: text, at: {}, span: {}, tone: {} }, copy: laid(0, 0), match: { cells: match, tone: { good: range(0, n) } } }
         return match
       },
       code: {
