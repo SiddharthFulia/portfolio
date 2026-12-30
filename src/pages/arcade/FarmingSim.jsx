@@ -38,7 +38,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Cloud, CloudRain, Flower2, Leaf, Snowflake, Sun } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
-import ToolList, { ToolArt } from '../../components/arcade/ToolList'
+import ToolList, { Picked, ToolArt } from '../../components/arcade/ToolList'
 import fillCanvas from '../../components/arcade/fillCanvas'
 import useWide from '../../components/arcade/useWide'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -464,10 +464,11 @@ export default function FarmingSim() {
                 return (
                   <div key={id} className="farm-seed" data-off={!grows || undefined}>
                     <Button variant="bare" className="farm-pick" aria-pressed={selectedSeed === id} onClick={() => pickSeed(id)} title={`Grows in ${c.seasons.join(' and ')}, ${c.time} hours, sells for ${c.sell}`}>
+                      {selectedSeed === id && <Picked />}
                       <span className="tool-art">{picture(FRUIT[id])}{seeds[id] > 0 && <span className="tool-badge">{seeds[id]}</span>}</span>
                       <span className="farm-words"><b>{c.name}</b><span>{grows ? `${c.time} h, sells for ${c.sell}` : `not in ${season.name.toLowerCase()}`}</span></span>
                     </Button>
-                    <Button size="small" variant="success" disabled={gold < c.seed} onClick={() => buySeed(id)} aria-label={`Buy a ${c.name.toLowerCase()} seed for ${c.seed} gold`}>Buy {c.seed}</Button>
+                    <Button variant="success" className="!min-h-[44px] !px-2" disabled={gold < c.seed} onClick={() => buySeed(id)} aria-label={`Buy a ${c.name.toLowerCase()} seed for ${c.seed} gold`}>Buy {c.seed}</Button>
                   </div>
                 )
               })}
