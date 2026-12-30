@@ -279,7 +279,7 @@ int longestCommon(const string& a, const string& b) {
       ],
       right: 'Each cell is worked out from the same three neighbours as in the full table: above and diagonally above from the old row, left from the new one. So every number is the same, only the place where it is stored changes.',
       use: 'When only the length is asked for and the words are long. If you make `b` the shorter word, the rows get as short as possible.',
-      views: { b: { type: 'row', label: 'b', index: false }, rows: { type: 'grid', label: 'the two rows, one column for each beginning of b' } },
+      views: { b: { type: 'row', label: 'b', index: false }, rows: { type: 'grid', label: 'two rows, a column for each beginning of b' } },
       *steps({ a, b }) {
         const m = b.length, top = ['', ...b]
         let above = Array(m + 1).fill(0)

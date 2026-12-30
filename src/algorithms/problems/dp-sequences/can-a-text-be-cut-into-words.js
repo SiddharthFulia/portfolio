@@ -107,14 +107,14 @@ export default {
       ],
       right: 'If the text can be cut, the first piece is one of the words, and it is tried. The rest behind it can then be cut as well, so the search finds that too. It says no only after every word that fits has been tried at the front and has failed.',
       use: 'For short texts. For anything longer it needs a memory, and then it turns into the next way.',
-      views: { text: { type: 'row', label: 'text' }, pieces: { type: 'row', label: 'pieces so far', index: false } },
+      views: { text: { type: 'row', label: 'text' }, pieces: { type: 'map', label: 'pieces so far, each with its first place' } },
       *steps({ text, words }) {
         const n = text.length, pieces = [], asked = new Map()
         let calls = 0
         const draw = (at, say, tone = {}, bad = false) => {
           let from = 0
           const old = pieces.map((w) => { const place = range(from, from + w.length); from += w.length; return place })
-          return { at, say, vars: { start: from }, text: { cells: text, tone: { kept: old.slice(0, -1).flat(), pair: old.at(-1) ?? [], ...tone } }, pieces: { cells: pieces, tone: { [bad ? 'bad' : 'pair']: pieces.length ? [pieces.length - 1] : [] } } }
+          return { at, say, vars: { start: from }, text: { cells: text, tone: { kept: old.slice(0, -1).flat(), pair: old.at(-1) ?? [], ...tone } }, pieces: { pairs: pieces.map((w, i) => [old[i][0], w]), tone: { [bad ? 'bad' : 'pair']: old.length ? [old.at(-1)[0]] : [] } } }
         }
         function* cutFrom(start) {
           calls++

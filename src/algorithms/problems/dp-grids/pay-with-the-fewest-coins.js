@@ -343,7 +343,7 @@ int fewestCoins(const vector<int>& coins, int amount) {
       ],
       right: 'The last coin of the best payment has some value, and before it the amount was smaller by just that. This smaller amount is paid with as few coins as possible, and its entry is finished, since the row is filled from left to right. All coins are compared, so the right last coin is among them.',
       use: 'The usual answer: short, without a queue, and afterwards the row holds the number for every smaller amount as well.',
-      views: { coins: { type: 'set', label: 'coins' }, fewest: { type: 'row', label: 'fewest coins for each amount, ∞ means no way' } },
+      views: { coins: { type: 'set', label: 'coins' }, fewest: { type: 'row', label: 'fewest coins by amount, ∞ if no way' } },
       *steps({ coins, amount }) {
         const fewest = [0]
         const draw = (at, say, vars, tone, used = []) => ({ at, say, vars, coins: { cells: coins, tone: { pair: used } }, fewest: { cells: fewest, tone } })
