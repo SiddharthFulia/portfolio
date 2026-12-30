@@ -33,6 +33,7 @@ import { DRAWERS, FOCUS, PICKS, SHELVES } from '../src/data/workbench.js'
 import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
 import { OWN_TOOLS } from '../src/tools/registry.js'
 import { outOfOrder } from '../src/tools/shelves.js'
+import { LOWEST } from '../src/lib/chessBeginner.js'
 import { PREFETCHED, importerFor } from '../src/lib/routePrefetch.js'
 import { collect, thingsIn } from './photo-spiral-list.mjs'
 import { AI_RUNS, ASKED, FILLED, NEEDS, OWN_ADDRESS, llmsFiles } from './llms.mjs'
@@ -240,7 +241,7 @@ const lists = await llmsFiles(new Map(fields))
 const quotedIn = (file, look) => [...read(file).matchAll(look)].map((m) => m[1])
 const MAY = {
   '/tools?find': () => true,
-  '/chess?elo': (v) => +v >= 1320 && +v <= 3190 && read('src/pages/Chess.jsx').includes('Math.min(3190, Math.max(1320'),
+  '/chess?elo': (v) => +v >= LOWEST && +v <= 3190 && read('src/pages/Chess.jsx').includes('Math.min(3190, Math.max(LOWEST'),
   '/ai/audio?kind': (v) => KINDS.some((k) => k.value === v),
   '/ai/vision?tool': (v) => quotedIn('src/pages/FaceDetection.jsx', /\{ id: '(\w+)', label/g).includes(v),
 }
