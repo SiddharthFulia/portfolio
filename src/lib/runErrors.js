@@ -571,8 +571,11 @@ export function withoutKeeper(stderr) {
 
 export const withNote = (text, note) => (text && note ? `${text}${text.endsWith('\n') ? '' : '\n'}${note}` : text || note);
 
+// Where the message about endless recursion lists hundreds of calls.
+const LONG_FALL = /^(?:java|go|csharp)$/;
+
 const SAYS = {
-  loud: (letters) => `The program was stopped because it printed too much. The service that runs it lets about ${upTo(letters)} through in all, error messages included, so print less and run it again.`,
+  loud: (letters, deep) => `The program was stopped because it printed too much. The service that runs it lets about ${upTo(letters)} through in all, error messages included${deep ? '. If your code prints little, look for a function that calls itself without end: the message for that alone is longer.' : ', so print less and run it again.'}`,
   slow: (seconds) => `The program was stopped because it was not done after ${seconds} seconds, which is all the time it gets.`,
   cut: (letters) => `The rest of the message is missing: the service that runs the code lets about ${upTo(letters)} through.`,
   quiet: () => 'The program ended with an error code and left no message.',
@@ -654,7 +657,7 @@ export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code,
     if (!known) problem({}, 'error', signal.replace(/ \(core dumped\)$/, ''));
   }
 
-  const note = ended === 'broken' ? SAYS.broken() : ended === 'loud' ? SAYS.loud(letters) : ended === 'slow' ? SAYS.slow(seconds)
+  const note = ended === 'broken' ? SAYS.broken() : ended === 'loud' ? SAYS.loud(letters, LONG_FALL.test(language) && stdout.length < letters / 2) : ended === 'slow' ? SAYS.slow(seconds)
     : keepers ? SAYS.cut(letters) : ended === 'error' && !signal && !known && (!words || mute) ? SAYS.quiet() : '';
   const failedNow = ended === 'compile' || ended === 'error', seen = new Set();
   const problems = found.filter((p) => {
