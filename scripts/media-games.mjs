@@ -16,6 +16,8 @@
 //   play(s, hand, n)   before every frame n
 //             hand.key('ArrowLeft', down) · hand.tap('Space')
 //             hand.mouse('move' | 'down' | 'up', x, y)   on the 1600 x 1000 picture
+//             hand.spot(box, x, y)   where a spot of the game's world is on it;
+//             `box` is the one the board gives to stageCanvas()
 //   ready(s, n)        true: the filming starts with this frame
 //   after   so many frames later, 0 if not said
 //   still   which of the 150 frames of the clip is the picture on the card
@@ -27,6 +29,141 @@ import { STAGE_ONLY } from './media-shots.mjs'
 const MODE = (slug, mode) => ({ [`codex.${slug}.difficulty`]: JSON.stringify(mode) })
 
 export const GAME_SHOTS = {
+  // Rows of houses along five streets on both banks, then time goes by.
+  'city-builder': {
+    store: MODE('city-builder', 'Easy'),
+    peek: /map:\w+\(\),density:/,
+    play: (s, hand, n) => {
+      const at = (c, r) => hand.spot([-14, -26, 830, 516], (c + 0.5) * 20, (r + 0.5) * 20), rows = [2, 7, 12, 17, 22]
+      s.plan ??= [
+        ...rows.map((r) => [2, 1, r, 36, r]), ...[9, 18, 28].map((c) => [2, c, 1, c, 23]),
+        ...rows.flatMap((r) => [0, 10, 19, 26, 35, 37].map((c) => [3, c, c % 37 ? r + (r > 20 ? -1 : 1) : r, c, c % 37 ? r + (r > 20 ? -1 : 1) : r])),
+        ...rows.flatMap((r, k) => [[1, 8], [10, 17], [19, 27], [29, 36]].flatMap(([a, z], m) => [-1, 1].filter((side) => r + side < 23).map((side) => [+['4454', '4465', '4544', '6445', '4554'][(k + (side > 0 ? 2 : 0)) % 5][(m + (side > 0)) % 4], a, r + side, z, r + side]))),
+      ]
+      if (n % 2 || !s.plan.length) return
+      const [tool, c, r, c2, r2] = s.plan.shift()
+      hand.tap(`Digit${tool}`)
+      hand.mouse('move', ...at(c, r)); hand.mouse('down', ...at(c, r)); hand.mouse('move', ...at(c2, r2)); hand.mouse('up', ...at(c2, r2))
+      if (!s.plan.length) hand.mouse('move', 1598, 2)
+    },
+    ready: (s) => s.time > 60,
+    still: 70,
+  },
+  // The eighth lane in one stroke, three times off the edge and once off a stone.
+  golf: {
+    store: MODE('golf', 'Medium'),
+    peek: /cfg:\w+,any:\w+,total:/,
+    play: (s, hand) => {
+      const go = [[[18, 0]], [[17.1, 13.85]], [[22, 0]], [[8.61, 2.63], [2.05, 5.64]], [[18.86, 11.33]], [[14.85, -14.85], [13.38, 14.86]], [[18, 0]], [[15.14, -15.96]]][s.i]?.[s.strokes]
+      if (!go || s.holed || Math.hypot(s.ball.vx, s.ball.vy) > 0.1) { s.aim = 0; return }
+      const t = (s.aim = (s.aim ?? 0) + 1), pull = 8 * Math.min(1, Math.max(0, (t - 24) / 60)) ** 0.7, at = (x, y) => hand.spot([9, 9, 622, 402], 320 - x * pull, 210 - y * pull)
+      if (t === 24) hand.mouse('down', ...at(0, 0))
+      if (t > 24) hand.mouse('move', ...at(...go))
+      if (t === 104) hand.mouse('up', ...at(...go))
+    },
+    ready: (s) => s.i === 7 && s.aim === 1,
+    still: 66,
+  },
+  pinball: {
+    store: MODE('pinball', 'Easy'),
+    seed: 4,
+    peek: /cfg:\w+,any:\w+,score:0,left:/,
+    play: (s, hand) => {
+      hand.key('Space', s.waiting && s.pull < 26)
+      const near = (left) => s.balls.some((b) => b.vy > 0 && b.y > 578 && b.y < 640 && (left ? b.x > 135 && b.x < 212 : b.x > 208 && b.x < 285))
+      hand.key('ArrowLeft', near(true))
+      hand.key('ArrowRight', near(false))
+    },
+    ready: (s) => s.multi > 0 && s.balls.length > 1,
+    still: 12,
+  },
+  // Fills nine columns and keeps the tenth free, until a long piece clears four rows.
+  tetris: {
+    store: MODE('tetris', 'Medium'),
+    peek: /cfg:\w+,any:\w+,count:0,board:/,
+    play: (s, hand, n) => {
+      if (s.clearing || s.over || n % 4) return
+      const p = s.piece, middle = p.type === 'I' || p.type === 'O' ? 1 : 0
+      if (s.planned !== p.id) {
+        s.planned = p.id
+        s.from = n
+        s.to = null
+        let cells = { I: [[-1, 0], [0, 0], [1, 0], [2, 0]], O: [[0, 0], [1, 0], [0, 1], [1, 1]], T: [[0, -1], [-1, 0], [0, 0], [1, 0]], S: [[0, -1], [1, -1], [-1, 0], [0, 0]], Z: [[-1, -1], [0, -1], [0, 0], [1, 0]], L: [[1, -1], [-1, 0], [0, 0], [1, 0]], J: [[-1, -1], [-1, 0], [0, 0], [1, 0]] }[p.type]
+        for (let rot = 0; rot < 4; rot++, cells = cells.map(([x, y]) => [middle - y, x])) for (let x = -1; x < 11; x++) {
+          const lies = (y) => cells.map(([a, b]) => [x + a, y + b]), hits = (y) => lies(y).some(([c, r]) => c < 0 || c > 9 || r > 21 || (r >= 0 && s.board[r][c]))
+          let y = p.y
+          if (hits(y) || (p.type !== 'I' && lies(y).some(([c]) => c === 9))) continue
+          while (!hits(y + 1)) y++
+          const b = s.board.map((row) => row.map(Boolean))
+          for (const [c, r] of lies(y)) if (r >= 0) b[r][c] = true
+          const full = b.filter((row) => row.every(Boolean)).length, tall = Array.from({ length: 9 }, (_, c) => 22 - [...b, Array(10).fill(true)].findIndex((row) => row[c]))
+          const holes = tall.reduce((sum, h, c) => sum + b.slice(22 - h).filter((row) => !row[c]).length, 0), rough = tall.slice(1).reduce((sum, h, c) => sum + Math.abs(h - tall[c]), 0)
+          const v = (full === 4 ? 40 : -1.5 * full) - 0.51 * tall.reduce((a, h) => a + h) - 3 * holes - 0.18 * rough
+          if (!s.to || v > s.to.v) s.to = { v, rot, x, full }
+        }
+      }
+      if (!s.to || (s.to.full === 4 && n < s.from + 70)) return
+      if (p.rot !== s.to.rot) hand.tap('ArrowUp')
+      else if (p.x !== s.to.x) hand.tap(p.x > s.to.x ? 'ArrowLeft' : 'ArrowRight')
+      else hand.tap('Space')
+    },
+    ready: (s) => s.to?.full === 4,
+    still: 29,
+  },
+  'tower-defense': {
+    store: MODE('tower-defense', 'Medium'),
+    seed: 6,
+    peek: /cfg:\w+,any:\w+,gold:/,
+    play: (s, hand, n) => {
+      if (n % 15) return
+      // which tower, column, row, how often made better
+      const plan = [[2, 8, 7, 0], [1, 8, 5, 0], [3, 6, 8, 0], [1, 10, 8, 1], [4, 8, 6, 0], [2, 11, 8, 1], [3, 6, 8, 1], [4, 11, 6, 1], [1, 8, 5, 2], [2, 13, 4, 1], [4, 8, 6, 2], [3, 11, 5, 1], [1, 15, 4, 1], [2, 8, 7, 2], [4, 15, 6, 1], [1, 4, 4, 1], [3, 17, 8, 1]]
+      const next = plan.find(([, c, r, up]) => !(s.towers.find((t) => t.c === c && t.r === r)?.tier >= up))
+      if (next) {
+        const [key, c, r] = next, stands = s.towers.find((t) => t.c === c && t.r === r), cost = [[40, 60, 110], [70, 90, 150], [55, 80, 140], [90, 120, 190]][key - 1][stands ? stands.tier + 1 : 0]
+        const at = hand.spot([-12, -28, 794, 478], (c + 0.5) * 36, (r + 0.5) * 36)
+        if (s.gold > cost) {
+          if (!stands) hand.tap(`Digit${key}`)
+          hand.mouse('move', ...at); hand.mouse('down', ...at); hand.mouse('up', ...at)
+          if (stands) hand.tap('KeyU')
+          hand.tap('Escape')
+        }
+      }
+      if (!s.on && s.towers.length > 2) hand.tap('Space')
+    },
+    ready: (s) => s.wave > 5 && s.foes.length > 8 && s.foes.some((e) => e.at > 11),
+    still: 38,
+  },
+  twenty48: {
+    store: MODE('twenty48', 'Medium'),
+    peek: /cfg:\w+,any:\w+,size:/,
+    play: (s, hand, n) => {
+      if (n % 13) return
+      const line = [0, 1, 2, 3], WAYS = { ArrowLeft: (a, b) => a * 4 + b, ArrowRight: (a, b) => a * 4 + 3 - b, ArrowUp: (a, b) => b * 4 + a, ArrowDown: (a, b) => (3 - b) * 4 + a }
+      const slide = (v, place) => {
+        const to = Array(16).fill(0)
+        for (const a of line) {
+          const row = line.map((b) => v[place(a, b)]).filter(Boolean)
+          for (let k = 0; k < row.length; k++) if (row[k] === row[k + 1]) row.splice(k, 2, 2 * row[k])
+          row.forEach((x, b) => { to[place(a, b)] = x })
+        }
+        return to.some((x, i) => x !== v[i]) && to
+      }
+      // The largest in the corner, the others behind it as a snake, and room.
+      const worth = (v) => v.reduce((sum, x, i) => { const a = i >> 2, b = i % 4; return sum + (x ? x * 0.6 ** (a * 4 + (a % 2 ? 3 - b : b)) : 6) }, 0)
+      const ways = (v) => Object.entries(WAYS).map(([key, w]) => [key, slide(v, w)]).filter(([, to]) => to)
+      // What a board is worth once a new tile lies somewhere, the average of a few places.
+      const after = (v, deep) => {
+        const free = v.flatMap((x, i) => (x ? [] : [i])), some = free.filter((_, i) => i % Math.ceil(free.length / 4) === 0)
+        return some.reduce((sum, i) => { const w = v.with(i, 2), on = ways(w); return sum + (!on.length ? -999 : deep ? Math.max(...on.map(([, to]) => after(to, deep - 1))) : worth(w)) }, 0) / some.length
+      }
+      const [best] = ways(s.cells.map((t) => t?.value ?? 0)).map(([key, to]) => [key, after(to, 1)]).sort((a, b) => b[1] - a[1])
+      if (best) hand.tap(best[0])
+    },
+    ready: (s) => [512, 256, 128, 64, 32].every((v) => s.cells.some((t) => t?.value === v)),
+    after: 30,
+    still: 69,
+  },
   breakout: {
     seed: 8,
     peek: /cfg:\w+,any:/,
@@ -225,6 +362,10 @@ export function clockwork(seed) {
       const type = `pointer${what}`, on = document.elementFromPoint(x, y) ?? document.body
       on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: what === 'move' ? -1 : 0, buttons: what === 'up' ? 0 : 1, bubbles: true, cancelable: true }))
     },
+  }
+  hand.spot = ([bx, by, bw, bh], x, y) => {
+    const r = document.querySelector('.stage-board canvas').getBoundingClientRect(), k = Math.min(r.width / bw, r.height / bh)
+    return [r.left + r.width / 2 + (x - bx - bw / 2) * k, r.top + r.height / 2 + (y - by - bh / 2) * k]
   }
   const door = new MessageChannel()
   const breathe = (ms) => new Promise((go) => { if (ms) { const end = real() + ms, wait = () => (real() < end ? paint(wait) : go()); wait() } else { door.port1.onmessage = go; door.port2.postMessage(0) } })

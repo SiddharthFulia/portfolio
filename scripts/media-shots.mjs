@@ -65,7 +65,7 @@ const day = (n) => new Date(Date.UTC(2026, 11, n, 9)).toISOString()
 const mb = (n) => Math.round(n * 1024 * 1024)
 
 /** A page of /codex without the frame around the game. */
-export const STAGE_ONLY = '.game-bar, .game-rail, .game-foot, .game-touch, .lr-dock { display: none !important } .game-shell { height: 100vh } .game-body { display: block; padding: 0 } .game-stage { height: 100vh; border-radius: 0; box-shadow: none } #back-to-top, [data-app-dock] { display: none !important }'
+export const STAGE_ONLY = '.game-bar, .game-rail, .game-foot, .game-touch, .lr-dock, .tool-dock { display: none !important } .game-shell { height: 100vh } .game-body { display: block; padding: 0 } .game-stage { height: 100vh; border-radius: 0; box-shadow: none } #back-to-top, [data-app-dock] { display: none !important }'
 
 /**
  * By slug of a page that opens empty.
