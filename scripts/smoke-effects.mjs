@@ -285,6 +285,33 @@ const EFFECTS = [
         return Math.abs(window.pillOf(r).left - last.getBoundingClientRect().left) < 1
       }))
     } },
+  // A page nobody touches leaves the device alone: no loop that runs for nothing.
+  { name: 'rest', path: '/tools',
+    async live(page, ok) {
+      await page.evaluate(() => {
+        const raf = window.requestAnimationFrame.bind(window)
+        window.__asked = 0
+        window.requestAnimationFrame = (f) => { if (f.name !== 'look') window.__asked++; return raf(f) } // look: the recorder above
+      })
+      const asked = async (ms) => { await page.evaluate(() => { window.__asked = 0 }); await page.waitForTimeout(ms); return page.evaluate(() => window.__asked) }
+      await page.waitForTimeout(3000)
+      const idle = await asked(2000)
+      ok('at rest it asks for at most a dozen frames a second', idle <= 24, `${idle} in 2 s`)
+      await page.mouse.move(700, 450)
+      const from = await page.evaluate(() => scrollY)
+      await page.mouse.wheel(0, 600)
+      const seen = []
+      for (let i = 0; i < 12; i++) { seen.push(await page.evaluate(() => Math.round(scrollY))); await page.waitForTimeout(60) }
+      ok('the wheel still glides', new Set(seen).size >= 3 && seen.at(-1) > from + 300, seen.join(' '))
+      await page.waitForTimeout(1500)
+      const after = await asked(2000)
+      ok('and it rests again afterwards', after <= 24, `${after} in 2 s`)
+    },
+    async calm(page, ok) {
+      await page.mouse.move(700, 450)
+      await page.mouse.wheel(0, 600)
+      ok('the wheel scrolls without a glide', await until(page, () => scrollY > 300))
+    } },
   { name: 'headlines', path: '/ai/audio', alone: true, // nine windows at a time
     live: (page, ok) => headlines(ok),
     async calm(page, ok) {
