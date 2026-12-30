@@ -19,6 +19,7 @@ import Watching from './Watching'
 import { Finished, Pair } from './Views'
 
 const CHUNK_SIZE = 4 * 1024 * 1024
+const MAX_BYTES = 2 * 1024 ** 3   // the server stops there too
 
 const isVideoFile = (f) => f.type?.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi)$/i.test(f.name || '')
 
@@ -73,6 +74,10 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
   const handleFile = async (f) => {
     if (!isVideoFile(f)) {
       notice.error('That file is not a video. Try an mp4, webm or mov.')
+      return
+    }
+    if (f.size > MAX_BYTES) {
+      notice.error(`That video is ${fmtBytes(f.size)}. One video can be up to 2 GB.`)
       return
     }
     const run = ++runRef.current
