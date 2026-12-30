@@ -59,7 +59,7 @@
 .cf-hand[data-down] > .cf-piece { scale: 0.92; }
 .cf-hand[data-full] > .cf-piece { opacity: 0.45; }
 .cf-hand[data-first] > .cf-piece { animation: cf-take 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.3) both, cf-hover 1.5s ease-in-out 0.3s infinite; }
-.cf-hand[data-who='2'] > .cf-piece { animation: cf-take 0.16s ease-out both, cf-doubt 0.5s ease-in-out 0.12s infinite; }
+.cf-hand[data-theirs] > .cf-piece { animation: cf-take 0.16s ease-out both, cf-doubt 0.5s ease-in-out 0.12s infinite; }
 @keyframes cf-take { from { opacity: 0; transform: translateY(-0.4em) scale(0.8); } }
 @keyframes cf-hover { 50% { transform: translateY(0.07em); } }
 @keyframes cf-doubt { 25% { transform: translateX(-0.05em) rotate(-5deg); } 75% { transform: translateX(0.05em) rotate(5deg); } }
@@ -71,7 +71,8 @@
 .cf-gate[data-open] { animation: cf-gate 0.95s ease-in-out both; }
 @keyframes cf-gate { 0%, 100% { transform: none; } 14%, 72% { transform: translateX(0.5em); } }
 .cf-gone[data-is='pour'] .cf-disc { animation: cf-pour calc(0.95s + var(--w) * 0.25s) linear calc((5 - var(--r)) * 28ms + var(--w) * 60ms) both; }
-.cf-gone[data-is='pour'] .cf-disc[data-who='2'] { --way: -1; }
+.cf-gone[data-is='pour'] .cf-disc[data-who='2'], .cf-gone[data-red] .cf-disc[data-who='1'] { --way: -1; }
+.cf-gone[data-red] .cf-disc[data-who='2'] { --way: 1; }
 @keyframes cf-pour {
   0% { transform: none; animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); }
   26% { transform: translate(calc(var(--way, 1) * 0.1em), calc((5.33 - var(--r)) * 1em)) rotate(calc(var(--way, 1) * 14deg)); animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1); }
