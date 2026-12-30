@@ -66,7 +66,7 @@
 .rail[data-wrap]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 4px; }
 .rail[data-wrap] .rail-more { display: none !important; }
 .rail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cell)), 1fr)); }
-.rail-grid .rail-option[data-wide] { grid-column: 1 / -1; }
+.rail-grid .rail-option[data-wide], .rail-grid[data-alone] > .rail-option:last-child { grid-column: 1 / -1; }
 .rail[data-grid]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 0; }
 .rail[data-upright] { width: auto !important; }
 .rail[data-upright] .rail-strip { grid-auto-flow: row; grid-auto-columns: auto !important; -webkit-mask-image: none; mask-image: none; }
