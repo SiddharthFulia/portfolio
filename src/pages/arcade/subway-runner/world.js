@@ -26,8 +26,8 @@ export const PLACES = [
     paint: { air: '#4f7689', near: 34, far: 150, sheen: '#7fb0c9', lamp: '#ff9f4a', power: 1.35, lamps: LAMPS, reach: 0.13 }, glass: 0.13 },
   { draw: bridge, sky: SKIES.bridge, sun: '#ffdfb0', power: 2.5, from: [6.6, 12, 3.2], above: '#a9d4ea', below: '#c79a72', fill: 1.5, rim: '#ffe2b0', rimPower: 1.1, bulb: '#ffcf8a', bulbs: 0,
     paint: { air: '#f9d3a8', near: 50, far: 230, sheen: '#ffe9cc', lamp: '#ffc27a', power: 0, lamps: LAMPS }, glass: 0 },
-  { draw: tunnel, sky: SKIES.tunnel, sun: '#8fd2ff', power: 1.25, from: [1.5, 14, 1], above: '#5ea9dc', below: '#1f3d5c', fill: 1.7, rim: '#ffb866', rimPower: 1.2, bulb: '#ffb866', bulbs: 1,
-    paint: { air: '#0c4a78', near: 20, far: 92, sheen: '#6fc4e6', lamp: '#ff9c48', power: 1.6, lamps: RINGS, reach: 0.09, drops: 0.6 }, glass: 0.1 },
+  { draw: tunnel, sky: SKIES.tunnel, sun: '#d6ecff', power: 1.5, from: [1.5, 14, 1], above: '#5ea9dc', below: '#1f3d5c', fill: 1.7, rim: '#ffb866', rimPower: 1.2, bulb: '#ffb866', bulbs: 1,
+    paint: { air: '#0c4a78', near: 20, far: 92, sheen: '#6fc4e6', lamp: '#ff9c48', power: 1.6, lamps: RINGS, reach: 0.09, drops: 0.6, water: ['#1c78b4', '#6fd0f0'] }, glass: 0.1 },
 ]
 
 const glowMesh = (stage, list) => {
@@ -75,6 +75,33 @@ const shadeMesh = (stage, list) => {
   return m
 }
 
+const shaftMesh = (stage, list) => {
+  const pos = [], at = [], idx = []
+  list.forEach(([x, y, z, x1, y1, z1, w], i) => {
+    pos.push(x - w * 0.6, y, z, x + w * 0.6, y, z, x1 + w, y1, z1, x1 - w, y1, z1)
+    at.push(-1, 1, i, 1, 1, i, 1, 0, i, -1, 0, i)
+    idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3)
+  })
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  g.setAttribute('at', new BufferAttribute(new Float32Array(at), 3))
+  g.setIndex(idx)
+  const m = new Mesh(g, stage.bend(new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending, side: 2, uniforms: { uTime: clock },
+    vertexShader: `#include <common>
+      attribute vec3 at; varying vec3 vAt; varying float vFar;
+      void main() { vAt = at; vec3 transformed = position;
+        #include <project_vertex>
+        vFar = -mvPosition.z; }`,
+    fragmentShader: `uniform float uTime; varying vec3 vAt; varying float vFar;
+      void main() { float e = 1.0 - vAt.x * vAt.x; float k = e * e * vAt.y * (1.0 - 0.6 * vAt.y * vAt.y) * (0.6 + 0.4 * sin(uTime * 0.7 + vAt.z * 2.1)) * (1.0 - smoothstep(45.0, 90.0, vFar)) * smoothstep(4.0, 12.0, vFar);
+        gl_FragColor = vec4(vec3(0.42, 0.78, 0.95) * k * 0.55, 1.0); }`,
+  })))
+  m.frustumCulled = false
+  m.renderOrder = 2
+  return m
+}
+
 const seaMesh = (stage) => {
   const g = new PlaneGeometry(560, 300, 28, 30)
   g.rotateX(-Math.PI / 2)
@@ -119,10 +146,10 @@ export default function makeWorld(stage) {
 
   const build = (i) => {
     if (built[i]) return built[i]
-    const p = PLACES[i], group = new Group(), glows = [], b = brush(), panes = brush(), extra = brush(), shades = [], live = []
+    const p = PLACES[i], group = new Group(), glows = [], b = brush(), panes = brush(), extra = brush(), shades = [], shafts = [], live = []
     const solid = paint(stage, grain, p.paint)
-    if (i === 2) { solid.defines = { ...solid.defines, CAUSTIC: '' }; solid.side = 0 }
-    if (i === 1) p.draw(b, glows, shades); else p.draw(b, glows, panes, extra)
+    if (i === 2) solid.defines = { ...solid.defines, CAUSTIC: '' }
+    if (i === 1) p.draw(b, glows, shades); else p.draw(b, glows, panes, extra, shafts)
     const add = (geometry, material, set = {}) => { const m = Object.assign(new Mesh(geometry, material), { frustumCulled: false, matrixAutoUpdate: false }, set); group.add(m); return m }
     add(b.geometry(), solid, { receiveShadow: true })
     let outside = null
@@ -133,6 +160,7 @@ export default function makeWorld(stage) {
     }
     if (glows.length) group.add(glowMesh(stage, glows))
     if (shades.length) group.add(shadeMesh(stage, shades))
+    if (shafts.length) group.add(shaftMesh(stage, shafts))
     if (i === 0) live.push(pigeons(stage, grain, p.paint))
     if (i === 1) { group.add(seaMesh(stage)); live.push(gulls(stage, grain, p.paint)) }
     if (i === 2) live.push(sealife(stage, grain, p.paint))

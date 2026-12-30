@@ -9,7 +9,7 @@ const seen = (hex) => { const c = {}; new Color(hex).getRGB(c, SRGBColorSpace); 
 
 export const clock = { value: 0 }
 
-export default function paint(stage, grain, { air, near = 30, far = 130, sheen = '#8fb4c8', lamp = '#ffb566', power = 0, lamps = [4.3, 4.2, 12, 0], reach = 0.16, drops = 0, ...rest } = {}) {
+export default function paint(stage, grain, { air, near = 30, far = 130, sheen = '#8fb4c8', lamp = '#ffb566', power = 0, lamps = [4.3, 4.2, 12, 0], reach = 0.16, drops = 0, water, ...rest } = {}) {
   const material = new MeshLambertMaterial({ vertexColors: true, fog: true, ...rest })
   const own = {
     uGrain: { value: grain }, uTime: clock,
@@ -18,6 +18,11 @@ export default function paint(stage, grain, { air, near = 30, far = 130, sheen =
     uLamp: { value: new Color(lamp).multiplyScalar(power) },
     uLamps: { value: new Vector4(...lamps) }, // x and height, distance between two, where the first stands
     uReach: { value: reach }, uDrops: { value: drops },
+  }
+  if (water) { // under the sea the haze is brighter towards the surface, like the sky dome there
+    material.defines = { ...material.defines, WATER: '' }
+    own.uMid = { value: seen(water[0]) }
+    own.uTop = { value: seen(water[1]) }
   }
   stage.bend(material)
   const bent = material.onBeforeCompile
@@ -50,7 +55,10 @@ export default function paint(stage, grain, { air, near = 30, far = 130, sheen =
       .replace('#include <common>', `#include <common>
         uniform highp sampler2DArray uGrain; uniform vec3 uAir, uSheen, uLamp; uniform vec4 uLamps;
         uniform float uNear, uFar, uReach, uTime, uDrops;
-        varying vec2 vGrain; varying vec3 vLook, vPlace, vOut; flat varying float vOn;`)
+        varying vec2 vGrain; varying vec3 vLook, vPlace, vOut; flat varying float vOn;
+        #ifdef WATER
+          uniform vec3 uMid, uTop;
+        #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 bits = texture(uGrain, vec3(vGrain, vOn)).rgb;
         diffuseColor.rgb *= bits * 2.0;`)
@@ -68,7 +76,12 @@ export default function paint(stage, grain, { air, near = 30, far = 130, sheen =
       .replace('#include <envmap_fragment>', `float graze = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
         outgoingLight = mix(outgoingLight, uSheen, vLook.y * smoothstep(0.25, 0.5, bits.g) * (0.05 + 0.75 * graze * graze * graze));`)
       .replace('#include <fog_fragment>', `float mist = smoothstep(uNear, uFar, vFogDepth) * (1.0 - 0.45 * min(1.0, vLook.x));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir, mist);`)
+        vec3 haze = uAir;
+        #ifdef WATER
+          float up = dot(viewMatrix[1].xyz, -normalize(vViewPosition));
+          haze = mix(mix(haze, uMid, smoothstep(0.0, 0.3, up)), uTop, smoothstep(0.22, 0.85, up));
+        #endif
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, mist);`)
   }
   material.customProgramCacheKey = () => 'paint'
   material.own = own

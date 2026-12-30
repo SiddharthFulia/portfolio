@@ -9,7 +9,7 @@ export const RINGS = [3.35, 5.1, 8.1212, -14]
 const line = arch(WIDE, FOOT, TOP, 24)
 
 /** `out` is what lies outside the glass: seen only from within. */
-export default function tunnel(b, glows, panes, out) {
+export default function tunnel(b, glows, panes, out, shafts) {
   const r = random(991), [g0, g1] = GLASS
   floor(b, r)
   for (const [from, to] of [[0, g0], [g1, -LONG]]) {
@@ -42,6 +42,8 @@ export default function tunnel(b, glows, panes, out) {
     panes.look('#8fd0ea').band(line.map(([x, y]) => [x * 1.01, y, a]), line.map(([x, y]) => [x * 1.01, y, c]))
     for (const s of [-1, 1]) wall(panes, s, FOOT - 0.5, FOOT, a, c)
   })
+  // light that comes down through the water, in slanting sheets
+  for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, x = s * (8 + r() * 16), z = -20 - i * 8 - r() * 5, w = 1.2 + r() * 2.6; shafts.push([x + 5, 17, z, x, -2.5, z - 2, w]) }
   sea(out, r)
 }
 
@@ -58,6 +60,8 @@ function lamp(b, glows, x, y, z, hang) {
 }
 
 function floor(b, r) {
+  // the kerb where the platforms begin
+  for (const s of [-1, 1]) b.look('#6a6f72', { on: CONCRETE, per: 0.4 }).box(s * 4.25, -1, 0.1, 1.94, 1.26, 0.24, 'dbr')
   along(0, -LONG, 5, (z, d) => {
     b.look('#3f4c58', { on: CONCRETE, per: 0.4, gloss: 0.3 }).face([-3.3, -0.04, z + d / 2], [3.3, -0.04, z + d / 2], [3.3, -0.04, z - d / 2], [-3.3, -0.04, z - d / 2])
     for (const s of [-1, 1]) {
