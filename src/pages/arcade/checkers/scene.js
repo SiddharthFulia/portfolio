@@ -17,6 +17,7 @@ import * as sounds from './sounds'
 const { RIM } = paint
 export const BOX = { x: -RIM, y: -RIM, w: N + RIM * 2, h: N + RIM * 2 }
 const STEP_MS = 235, HOP_MS = 215 // one step, one jump of a chain
+const OWN_MS = 280 // all jumps of your chain together: the answer must not wait for them
 const FLY_MS = 380 // a taken piece to its stack
 const HIGH = 0.095 // a piece on top of another lies so much higher on the picture
 const RED = 1, DARK = 2
@@ -28,7 +29,7 @@ export default function makeScene(canvas, box) {
   const bakery = makeBakery(() => new Worker(new URL('./bake.worker.js', import.meta.url), { type: 'module' }), paint, 'checkers')
   const pics = {}
   let men = [], piles = { [RED]: [], [DARK]: [] } // the pieces, and the taken ones in their stacks
-  let state = null, shown = {}, point = null, quiet = 0, looked = -1, ghost = 0
+  let state = null, shown = {}, point = null, quiet = 0, landed = 0, looked = -1, ghost = 0
   let rest = null, lain = null, shadeLayer = null, spots = { piles: {}, leaves: [] }, sparks = [], gust = 0, shake = null
   const tit = { x: -1.6, y: 2, a: 0, hop: null, peck: -9999, next: 0 }
   let falling = [], nextLeaf = 2500
@@ -209,7 +210,7 @@ export default function makeScene(canvas, box) {
     const t = stage.clock, m = men.find((x) => x.spot === move.from), still = calm.matches
     if (!m) return
     const dark = m.side === DARK, jump = move.taken.length > 0, end = move.path.at(-1), pts = move.path.map(mid)
-    const ms = pulled ? 95 : jump ? HOP_MS : STEP_MS
+    const ms = pulled ? 95 : !jump ? STEP_MS : dark ? HOP_MS : Math.min(HOP_MS, OWN_MS / pts.length)
     m.spot = end
     m.up = 0
     let last = 0
@@ -219,13 +220,14 @@ export default function makeScene(canvas, box) {
       list.forEach((_, i) => sounds.put(dark, (ms * (i + 1) - 12) / 1000, jump ? 1 : 0.85))
       if (!jump && !pulled) sounds.slide()
       last = ms * list.length
+      landed = t + last
       if (move.crowned) { m.lid = t + last + 70; sounds.crown((last + 70 + 190) / 1000); m.way.land = () => { m.king = true } }
     }
     move.taken.forEach((i, n) => {
       const gone = men.find((x) => x.spot === i && x !== m)
       if (!gone) return
       men = men.filter((x) => x !== gone)
-      const at = pulled ? n * 70 : HOP_MS * (n + 0.55)
+      const at = pulled ? n * 70 : ms * (n + 0.55)
       sounds.take(n, still ? 0 : at / 1000)
       stack(gone, t + at, !still && FLY_MS)
       last = Math.max(last, at + FLY_MS * 0.6)
@@ -416,7 +418,7 @@ export default function makeScene(canvas, box) {
     stage,
     set,
     get pointed() { return point?.by },
-    get left() { return Math.max(0, quiet - stage.clock) }, // until the last move has come to rest
+    get left() { return Math.max(0, landed - stage.clock) }, // until the piece of the last move stands
     point(p) { point = p; stage.wake() },
     think(i) { looked = i ?? -1; if (i !== null && !calm.matches) hopTo(i); stage.wake() },
     no(i) { shake = calm.matches ? null : { spot: i, at: stage.clock }; stage.wake() },
