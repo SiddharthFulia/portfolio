@@ -230,16 +230,18 @@ bool hasPathWithSum(TreeNode* root, int target) {
       ],
       right: 'A way from here to a leaf has the sum `target` exactly if the part behind this chamber has the sum `target` minus its value. This part goes through the left or the right passage, and both are asked. For a leaf there is no further part, so the remainder has to be 0. A gap is not a leaf, so it gives `false`.',
       use: 'The usual way. The function is a few lines long, and the same thought answers how many ways there are or which one is the cheapest.',
-      views: { tree: { type: 'tree', label: 'the cave' } },
+      views: { tree: { type: 'tree', label: 'the cave, below: the number wanted there' } },
       *steps({ root: cells, target }) {
         const kids = kidsOf(cells), done = [], open = []
-        const draw = (at, say, vars, tone = {}) => ({ at, say, vars, tree: { cells, tone: { kept: done, pair: open, ...tone } } })
+        const wants = {} // what is wanted in each chamber on the way
+        const draw = (at, say, vars, tone = {}) => ({ at, say, vars, tree: { cells, tone: { kept: done, pair: open, ...tone }, notes: { ...wants } } })
         if (!cells.length) { yield draw('gap', 'There is no chamber, so there is no exit either: false.', { target }); return false }
         function* ask(i, wanted) {
           const rest = wanted - cells[i], leaf = kids[i].every((k) => k === null)
+          wants[i] = wanted
           if (leaf) {
             yield draw(['rest', 'leaf'], `In ${cells[i]} you want ${wanted}. This leaves ${rest}, and here is a ladder. ${rest === 0 ? 'Nothing is missing: true.' : 'It should be 0, so not this way.'}`, { target: wanted, rest }, rest === 0 ? { good: [...open, i], pair: [] } : { bad: [i] })
-            if (rest) done.push(i)
+            if (rest) { done.push(i); delete wants[i] }
             return rest === 0
           }
           yield draw('rest', i === 0 ? `Wanted is a way out with ${wanted} coins. The hall counts ${cells[0]}, so the rest of the way has to bring ${rest}.` : `In ${cells[i]} you want ${wanted}. ${wanted} ${cells[i] < 0 ? `+ ${-cells[i]}` : `- ${cells[i]}`} = ${rest}, so this has to come from below.`, { target: wanted, rest }, { now: [i] })
@@ -251,6 +253,7 @@ bool hasPathWithSum(TreeNode* root, int target) {
           open.pop()
           done.push(i)
           yield draw('down', `Below ${cells[i]} no way brings ${rest}: false.`, { target: wanted, rest }, { bad: [i] })
+          delete wants[i]
           return false
         }
         return yield* ask(0, target)
