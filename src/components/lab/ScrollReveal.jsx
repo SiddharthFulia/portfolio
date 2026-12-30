@@ -42,7 +42,8 @@ const ScrollReveal = () => {
         </>
       }
     >
-      <div tabIndex={0} role='region' aria-label='Pictures to scroll through' data-lenis-prevent className='lab-reveal h-[min(72svh,640px)] overflow-y-auto rounded-2xl'>
+      {/* At its end the page scrolls on: a finger would be stuck in it on a phone. */}
+      <div tabIndex={0} role='region' aria-label='Pictures to scroll through' data-lenis-prevent className='lab-reveal h-[min(72svh,640px)] overflow-y-auto !overscroll-auto rounded-2xl'>
         <div ref={page} className={styles.page}>
           <h2 data-reveal='words'>Scroll on</h2>
           <Picture art='dunes' name='Evening dunes' wide />
