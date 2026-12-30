@@ -230,7 +230,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       cast.update(dt, pose)
       bits.update(dt)
       shine(dt)
-      if (!cheering) chase.update(dt, { run, s, x, speed, live, put, end, calm: still })
+      if (!cheering) chase.update(dt, { run, s, x, speed, live, put, trees: world.trees, end, calm: still })
 
       const { tall } = stage.size, fast = Math.min(1, speed / 14)
       pull = near(pull, end ? 0.5 : Math.max(0, Math.min(1, (chase.close - 0.2) / 0.12)), 2.4, dt)

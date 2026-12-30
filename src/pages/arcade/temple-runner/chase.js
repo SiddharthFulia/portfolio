@@ -3,7 +3,7 @@
 // stretches out a hand. A corner or a gem throws it back head over heels.
 //
 //   const chase = makeChase(look, { onCall })     onCall('far' | 'near' | 'close' | 'yelp' | 'step', how loud)
-//   chase.update(dt, { run, s, x, speed, live, put, end, calm })
+//   chase.update(dt, { run, s, x, speed, live, put, trees, end, calm })
 //       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t } after the end
 //   chase.comes(lane)    the runner has stumbled there
 //   chase.shown      0..1, as far as one sees it now (the rules jump, it runs)
@@ -43,7 +43,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
       if (shown > NEAR) { tumbling = 0.5; onCall('yelp', shown) }
       back += much
     },
-    update(dt, { run, s, x: runnerX, speed, live, put, end, calm }) {
+    update(dt, { run, s, x: runnerX, speed, live, put, trees, end, calm }) {
       let at, y = 0, move = 'run', reach = 0
       shown = near(shown, run.monkey > 0 ? 0.3 + 0.7 * run.monkey : 0, run.monkey > 0 ? 5 : 1.6, dt)
       back = near(back, 0, 1.3, dt)
@@ -71,7 +71,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
           // Seen now and then, out in the trees.
           wait -= dt
           const clear = (a) => Math.abs((a ?? 1e9) - s) > 22
-          if (seen < 0 && wait < 0 && clear(run.turnDir ? s + run.turnIn * 1.1 : undefined) && !calm) { seen = 0; side = -side; onCall('far', 1) }
+          if (seen < 0 && wait < 0 && trees(s) && trees(s + 14) && clear(run.turnDir ? s + run.turnIn * 1.1 : undefined) && !calm) { seen = 0; side = -side; onCall('far', 1) }
           if (seen >= 0) {
             seen += dt / 2.7
             const leaps = seen * 4, k = leaps % 1

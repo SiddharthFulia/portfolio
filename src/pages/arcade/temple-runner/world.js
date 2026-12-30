@@ -181,6 +181,8 @@ export default function makeWorld(look) {
 
   const setWay = (name, i, s, scale, kind) => { pools[name].way.setXYZ(i, s, scale, kind); pools[name].way.needsUpdate = true }
 
+  const placeOf = (leg) => PLACES[(leg.i + (seed % 4) * (leg.i > 0 ? 1 : 0)) % 4]
+
   function tile(leg, s, scale) {
     const k = Math.round((s - leg.from) / TILE), rnd = dice(seed + leg.i * 7919 + k * 131), name = `tile${tiles % 3}`
     way.at(s, 0, p)
@@ -188,8 +190,7 @@ export default function makeWorld(look) {
     setWay(name, i, s, scale, 0)
     tiles += 1
     if (leg.i === 0 && s < 4) return // room for the one who is being chosen
-    const place = PLACES[(leg.i + (seed % 4) * (leg.i > 0 ? 1 : 0)) % 4]
-    dress[place](rnd, s, k, dice(seed + leg.i)() < 0.5 ? -1 : 1)
+    dress[placeOf(leg)](rnd, s, k, dice(seed + leg.i)() < 0.5 ? -1 : 1)
     // the wood below, up to its crowns in mist
     for (let n = 0; n < 3; n++) {
       const x = (n % 2 ? 1 : -1) * rnd.in(5.5, 34)
@@ -229,6 +230,7 @@ export default function makeWorld(look) {
     group, way, spots, pools, put,
     take(name, i) { const { mesh, until } = pools[name]; until[i] = -1e9; mesh.setMatrixAt(i, none); mesh.instanceMatrix.needsUpdate = true },
     get built() { return built },
+    trees: (s) => placeOf(way.legAt(s)) === 'garden',
     reset(n) {
       seed = n % 100000
       way.clear()
