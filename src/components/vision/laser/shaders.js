@@ -118,7 +118,7 @@ export const ROOM = { names: ['aCorner'], vertex: PLANE, fragment: `${HEAD}
 in vec2 vUv; out vec4 o;
 uniform sampler2D uPicture, uLight, uNear, uFar; uniform vec2 uBox; uniform vec4 uRect; uniform float uMirror, uDark, uHas, uTime, uGrain, uScale, uLit, uLamp; uniform vec4 uRings[3];
 ${NOISE}
-vec3 seen(vec2 p){ vec2 uv = (p - uRect.xy) / uRect.zw; if (uMirror > .5) uv.x = 1. - uv.x; return pow(texture(uPicture, uv).rgb, vec3(2.2)); }
+vec3 seen(vec2 p){ vec2 uv = (p - uRect.xy) / uRect.zw; if (uMirror > .5) uv.x = 1. - uv.x; return pow(texture(uPicture, uv).rgb, vec3(2.2)) * smoothstep(1.16, 1., uv.y); }
 float grey(vec2 p){ vec2 uv = (p - uRect.xy) / uRect.zw; if (uMirror > .5) uv.x = 1. - uv.x; return dot(textureLod(uPicture, uv, 2.).rgb, vec3(.3, .6, .1)); }
 void main(){
   vec2 p = vec2(vUv.x, 1. - vUv.y) * uBox;

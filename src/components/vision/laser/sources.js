@@ -50,7 +50,7 @@ export function makePuppets() {
     /** The keys: both a little closer, apart, up or down. */
     nudge(dx, dy) { idle = false; const x = Math.min(0.49, Math.max(0.05, want[0].x + dx)), y = Math.min(0.92, Math.max(0.1, want[0].y + dy)); want[0] = { x, y }; want[1] = { x: 1 - x, y } },
     pinch(on) { press.fill(on ? 1 : 0) },
-    /** wide: the shape of the picture the shares belong to. */
+    /** wide: the shape of the stage the shares belong to. */
     look(now, wide, moving = true) {
       const dt = before === null ? 0 : Math.min(0.1, (now - before) / 1000)
       before = now
@@ -63,7 +63,7 @@ export function makePuppets() {
         const o = at[1 - i], left = p.x < o.x || (p.x === o.x && !i)
         // The fingers point at the other hand, a little upwards.
         const lean = Math.atan2(p.y - o.y, (o.x - p.x) * wide || (left ? 1e-3 : -1e-3))
-        return makeHand({ id: i + 1, x: p.x, y: p.y, size: 0.15, wide, side: left ? 'left' : 'right', turn: left ? -1 : 1, angle: lean - Math.PI / 2 + (left ? 0.25 : -0.25), pinch: held[i] })
+        return makeHand({ id: i + 1, x: p.x, y: p.y, size: Math.min(0.2, 0.15 * wide), wide, side: left ? 'left' : 'right', turn: left ? -1 : 1, angle: lean - Math.PI / 2 + (left ? 0.25 : -0.25), pinch: held[i] })
       })
     },
   }

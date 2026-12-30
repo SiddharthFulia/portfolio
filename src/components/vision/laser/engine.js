@@ -41,7 +41,7 @@ export function makeEngine({ box, video, painting, onSay }) {
   if (!painter) sheet(openPlain)
 
   let mode = 'painting', look = lookOf('prism'), W = 1, H = 1, seen = true, frame = 0, before = 0, closed = false
-  let room = [0, 0, 0], answered = -1, heardAt = -1e9, shown = -1, turned = 0, bright = 0.5, watch = 0, hands = null, mirrored = true
+  let room = [0, 0, 0], grown = 0, answered = -1, heardAt = -1e9, shown = -1, turned = 0, bright = 0.5, watch = 0, hands = null, mirrored = true
   let level = getTier() === 'low' ? 2 : getTier() === 'mid' ? 1 : 0, times = [], calm = 0, lure = { x: 0, y: 0, pull: 0, want: 0 }
   let said = {}, hint = null, hintAt = 0, away = 0, clock = 0, keepPainting = true, rest = 0, pinched = false, settled = 0
   const stats = { late: 0, pictures: 0 }
@@ -56,12 +56,16 @@ export function makeEngine({ box, video, painting, onSay }) {
   }
 
   // The painting covers the stage, moved so that the light has the upper half and
-  // the words the lower one. Upright it ends above the words, in the dark.
+  // the words the lower one. Upright it ends above the words, in the dark, and
+  // grows over the whole stage once they are gone.
   function paintingAt() {
-    const tall = H > W * 1.05, k = tall ? Math.max(W / PAINT.w, (0.72 * H) / PAINT.h) : Math.max(W / PAINT.w, H / PAINT.h) * 1.16
-    const w = PAINT.w * k, h = PAINT.h * k, put = (at, eye, size, room) => Math.min(0, Math.max(room - size, at * room - eye * size))
-    const x = put(tall ? 0.5 : 0.56, PAINT.eye.x, w, W), y = tall ? Math.min(0, 0.25 * H - PAINT.eye.y * h) : put(0.35, PAINT.eye.y, h, H)
-    return { rect: { x, y, w, h }, at: (p) => ({ x: x + p.x * w, y: y + p.y * h }) }
+    const place = (tall) => {
+      const k = tall ? Math.max(W / PAINT.w, (0.72 * H) / PAINT.h) : Math.max(W / PAINT.w, H / PAINT.h) * 1.16
+      const w = PAINT.w * k, h = PAINT.h * k, put = (at, eye, size, room) => Math.min(0, Math.max(room - size, at * room - eye * size))
+      return { x: put(H > W * 1.05 ? 0.5 : 0.56, PAINT.eye.x, w, W), y: tall ? Math.min(0, 0.25 * H - PAINT.eye.y * h) : put(0.35, PAINT.eye.y, h, H), w, h }
+    }
+    const a = place(H > W * 1.05), b = place(false), rect = Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + (b[k] - a[k]) * grown]))
+    return { rect, at: (p) => ({ x: rect.x + p.x * rect.w, y: rect.y + p.y * rect.h }) }
   }
   function cameraAt() {
     const at = onto(box, video), a = at({ x: 0, y: 0 }), b = at({ x: 1, y: 1 })
@@ -93,10 +97,11 @@ export function makeEngine({ box, video, painting, onSay }) {
   }
 
   function step(now, dt, real = true) {
-    const wide = mode === 'camera' ? cameraAt() : paintingAt()
+    grown += ((mode === 'puppets' ? 1 : 0) - grown) * (still.matches ? 1 : 1 - Math.exp(-dt / 0.3))
+    const wide = mode === 'camera' ? cameraAt() : mode === 'puppets' ? { ...paintingAt(), at: (p) => ({ x: p.x * W, y: p.y * H }) } : paintingAt()
     let T = now
     if (mode === 'painting') light.feed({ t: now, hands: painted }, now)
-    else if (mode === 'puppets') light.feed({ t: now, hands: puppets.look(now, wide.rect.w / wide.rect.h, !still.matches) }, now)
+    else if (mode === 'puppets') light.feed({ t: now, hands: puppets.look(now, W / H, !still.matches) }, now)
     else T = choose(now)
     const scene = mode === 'camera' && said.camera !== 'running' ? NONE : light.step(now, T, wide.at)
     if (!still.matches) dust.step(scene, look, dt)
@@ -168,7 +173,7 @@ export function makeEngine({ box, video, painting, onSay }) {
       onState(state, reason, part) {
         if (mine && mine !== hands) return
         settled = performance.now() + 2500
-        if (state === 'error') { endCamera('error', reason); return }
+        if (state === 'error') { endCamera('error', reason); show('painting'); return }
         if (state === 'loading' || state === 'running') { mirrored = hands?.mirrored ?? true; show('camera') }
         say({ camera: state, reason, part, mirrored })
       },
@@ -194,7 +199,7 @@ export function makeEngine({ box, video, painting, onSay }) {
   measure(); bring()
 
   const inPicture = (e) => { const r = box.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
-  const share = (p) => { const { rect } = paintingAt(); return { x: (p.x - rect.x) / rect.w, y: (p.y - rect.y) / rect.h } }
+  const share = (p) => ({ x: p.x / W, y: p.y / H })                // hands without a camera live on the stage itself
 
   const engine = {
     show, camera,
