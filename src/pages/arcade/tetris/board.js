@@ -6,7 +6,7 @@
 //   board.toggle()      pause, go on          board.key(name)   a key was pressed
 //
 // modes: ready (the first piece hangs in the chute), playing, paused, over
-import { glow, stamps } from '../../../components/arcade/canvasArt'
+import { glow, say, stamps } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
@@ -44,7 +44,7 @@ export default function makeBoard(canvas, area, host) {
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const begin = (wait) => {
     s = newGame(host.current.cfg)
-    look = { x: s.piece.x, y: seenAt(s) - 1, turned: 0, hot: 1, sag: 0, vs: 0, side: 0, vside: 0, drop: Array(ALL).fill(0), fast: Array(ALL).fill(0), bits: [], runs: [], trails: [], fill: 0, flare: 0, queue: 0, held: 0, cold: 0, danger: 0, swept: 0, said: -999, saidY: H }
+    look = { x: s.piece.x, y: seenAt(s) - 1, turned: 0, hot: 1, sag: 0, vs: 0, side: 0, vside: 0, drop: Array(ALL).fill(0), fast: Array(ALL).fill(0), bits: [], runs: [], trails: [], fill: 0, flare: 0, queue: 0, held: 0, cold: 0, danger: 0, swept: 0, words: null, risen: null }
     held.dir = 0; held.down = false
     feel.clear()
     setMode(wait ? 'ready' : 'playing')
@@ -94,14 +94,10 @@ export default function makeBoard(canvas, area, host) {
       look.swept = cells.reduce((m, [cx]) => m + cx, 0) / 4
       for (const row of rows) for (let c = 0; c < COLS; c++) feel.sparks((c + 0.5) * C, (row - ABOVE + 0.5) * C, { color: [flame[0], flame[1], GLASS[s.board[row][c].type][0]], n: n === 4 ? 3 : 2, speed: 2.2 + n * 0.5, size: 2.2, life: 30, fall: 0.07 })
       if (!calm.matches) rows.forEach((row, i) => [0, 1].forEach((side) => look.runs.push({ side, y: (row - ABOVE + 0.5) * C, v: 1, wait: 60 + (n - i) * 40 })))
-      // The words rise from the row; the next ones begin higher while these are still there.
+      // The words rise from the row and take the place of the last ones. A new level is told above them.
       const words = tSpin ? `${tSpin === 1 ? 'Small ' : ''}T-spin${n ? ` ${['', 'single', 'double', 'triple'][n]}` : ''}` : LINES[n], extra = [again && 'Back to back', combo > 0 && `${combo + 1} in a row`].filter(Boolean).join(', ')
-      const life = big ? 84 : 58, fresh = time - look.said < 620, first = (n ? rows[0] : cells[0][1]) - ABOVE
-      const y = Math.max(110, Math.min(first * C - (extra ? 34 : 12), fresh ? look.saidY - 44 : H))
-      look.said = time; look.saidY = y
-      if (words) feel.say(x, y - 28, words, { color: flame[1], size: big ? 40 : 29, life })
-      feel.say(x, y, `+${won.toLocaleString()}`, { color: '#ffffff', size: 22, life })
-      if (extra) feel.say(x, y + 22, extra, { color: '#ffffff', size: 16, life })
+      const first = (n ? rows[0] : cells[0][1]) - ABOVE, rises = look.risen || s.lines % 10 + n >= 10
+      look.words = { t: 0, life: big ? 1400 : 970, y: Math.max(rises ? H * 0.48 : 110, first * C - (extra ? 34 : 12)), lines: [[words, -28, flame[1], big ? 40 : 29], [`+${won.toLocaleString()}`, 0, '#ffffff', 22], [extra, 22, '#ffffff', 16]].filter(([text]) => text) }
       look.flare = Math.max(look.flare, n === 4 ? 1 : 0.18 + n * 0.1)
       if (n === 4) { feel.knock(2.2); sfx.buzz(45); [523, 659, 784, 1047, 1319].forEach((f, i) => sfx.beep({ freq: f, type: 'triangle', dur: 0.5, gain: 0.06, delay: i * 0.045 })); sfx.noise({ dur: 0.6, gain: 0.07, filterFreq: 5200, sweep: -4200 }) } else if (n) {
         const from = Math.min(10, Math.max(0, combo) * 2)
@@ -122,7 +118,7 @@ export default function makeBoard(canvas, area, host) {
     level(n) {
       sfx.level()
       look.flare = 0.8; look.fill = 1; look.emptied = true
-      feel.say(W / 2, H * 0.3, `Level ${n}`, { color: flameOf(n)[1], size: 44, life: 90 })
+      look.risen = { t: 0, life: 1500, y: H * 0.3, lines: [[`Level ${n}`, 0, flameOf(n)[1], 44]] }
       feel.ring(W / 2, H * 0.3 - 14, { color: flameOf(n)[0], r: 150, life: 40, width: 5 })
       show(true)
     },
@@ -212,6 +208,7 @@ export default function makeBoard(canvas, area, host) {
     look.queue = Math.max(0, look.queue - dt / 150)
     look.held = Math.max(0, look.held - dt / 190)
     look.flare = Math.max(0, look.flare - dt / 1100)
+    for (const what of ['words', 'risen']) if (look[what] && (look[what].t += dt) >= look[what].life) look[what] = null
     for (const b of look.bits) b.t += dt
     look.bits = look.bits.filter((b) => b.t < 190)
     for (const b of look.trails) b.t += dt
@@ -257,6 +254,12 @@ export default function makeBoard(canvas, area, host) {
   const label = (text, x, y, size, align = 'left', color = '#c3cbd8') => {
     ctx.font = `600 ${Math.max(size, 12 * view.dot)}px Poppins, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'
     ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillText(text, x, y + 1.2); ctx.fillStyle = color; ctx.fillText(text, x, y)
+  }
+  const spoken = ({ t, life, y, lines }) => {
+    const part = t / life, up = calm.matches ? 0 : (1 - (1 - part) ** 2) * 46, grown = calm.matches ? 1 : Math.min(1, 0.7 + t / 380)
+    ctx.globalAlpha = Math.min(1, (1 - part) / 0.3)
+    for (const [text, down, color, size] of lines) say(ctx, text, W / 2, y + down - up, color, size * grown, 800)
+    ctx.globalAlpha = 1
   }
   // A piece on show: in the middle of x, y, its cells `size` large.
   const shownPiece = (type, x, y, size, alpha = 1) => {
@@ -393,6 +396,8 @@ export default function makeBoard(canvas, area, host) {
     drawGauge(ctx, flame, look.fill, time, still)
     racks(flame)
     feel.after(ctx)
+    if (look.words) spoken(look.words)
+    if (look.risen) spoken(look.risen)
   }
 
   const pause = () => { if (mode === 'playing' && !s.over) setMode('paused') }
