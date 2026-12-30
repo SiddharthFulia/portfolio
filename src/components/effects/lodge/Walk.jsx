@@ -75,12 +75,6 @@ export default function Walk({ room, onFail }) {
     return () => { start(); quit.abort(); walk.current?.destroy(); walk.current = null; };
   }, [to, scrollTo]);
 
-  // The room decides where the page stands, not the place the browser remembers.
-  useEffect(() => {
-    window.history.scrollRestoration = 'manual';
-    return () => { window.history.scrollRestoration = 'auto'; };
-  }, []);
-
   // ── The address says where you are ──
   const first = useRef(true);
   useEffect(() => {
@@ -110,7 +104,10 @@ export default function Walk({ room, onFail }) {
   // ready; one frame up there keeps this jump out of the layout shifts.
   useEffect(() => {
     if (!live.current.room) return undefined;
-    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => { if (live.current.room) scrollTo(track.current.offsetTop + way.current.offsetHeight + 2); }); });
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => {
+      const end = track.current.offsetTop + way.current.offsetHeight;
+      if (live.current.room && window.scrollY < end + window.innerHeight * 0.7) scrollTo(end + 2); // further down somebody was reading
+    }); });
     return () => cancelAnimationFrame(raf);
   }, [lenis, scrollTo]);
 
@@ -126,7 +123,7 @@ export default function Walk({ room, onFail }) {
 
   const here = ROOMS.find((r) => r.id === shown);
   return (
-    <section ref={track} className="lodge-track" aria-label="A walk through the lodge">
+    <section ref={track} className="lodge-track" data-own-place={room ? '' : undefined} aria-label="A walk through the lodge">
       <div ref={stage} className="lodge-stage" data-own-corner data-theme="dark" data-in={!!room} data-ready={ready}>
         {!ready && <Picture place={ROOMS.find((r) => r.id === room) ?? HOUSE} eager className="lodge-first" />}
         <canvas ref={canvas} aria-hidden className="lodge-canvas" />

@@ -27,6 +27,8 @@ const placeOf = (key) => (returning() ? read().find(([k]) => k === key)?.[1] : n
 /** How far down somebody is brought back to in this entry of the history. */
 export const backTo = (key) => placeOf(key)[1] || 0;
 
+/** A page can know better where it stands: inside `data-own-place` it puts itself in place. */
+const standsItself = (top) => { const own = document.querySelector("[data-own-place]"); return !!own && top < own.getBoundingClientRect().bottom + window.scrollY - window.innerHeight; };
 const tallEnough = (top) => !document.querySelector("[data-page-boot]") && document.documentElement.scrollHeight - window.innerHeight >= top - 1;
 
 export default function usePlace(lenis) {
@@ -62,7 +64,7 @@ export default function usePlace(lenis) {
     else {
       // Where to, or null as long as the page isn't there yet
       const goal = was === address
-        ? () => (tallEnough(left) ? left : null)
+        ? () => (!tallEnough(left) ? null : standsItself(left) ? window.scrollY : left)
         : id && !samePage
           ? () => { const el = document.getElementById(id); return el && el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0); }
           : null;

@@ -737,7 +737,9 @@ const EFFECTS = [
       await page.goBack()
       ok('Back walks back to the study', await stands('study'))
       // The labels drift with the picture, so a plain click: Playwright would wait for them to stop.
-      const label = await page.locator('.lodge-spot[href="/projects"]').boundingBox()
+      const spot = page.locator('.lodge-spot[href="/projects"]')
+      ok('and the room shows its labels again', await spot.waitFor({ timeout: 4000 }).then(() => true, () => false))
+      const label = await spot.boundingBox()
       await page.mouse.click(label.x + 22, label.y + 22)
       ok('a label in the room opens its page', await until(page, () => location.pathname === '/projects' && !!document.querySelector('h1')))
       await page.goBack()
