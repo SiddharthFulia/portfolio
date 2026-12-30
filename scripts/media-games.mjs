@@ -804,18 +804,21 @@ export const GAME_SHOTS = {
           return
         }
         if (n % 40) return
+        // Whoever is picked twice is let go, and a house goes where the mouse is: so first
+        // nobody is picked, and the mouse leaves the map afterwards.
+        const send = (key, to) => { hand.tap('Escape'); hand.tap('Escape'); hand.tap(key); press(to, 2); hand.mouse('leave', ...to) }
         const workers = mine.filter((u) => u.type === 'peasant'), idle = workers.filter((u) => u.task === 'idle'), has = (type) => s.buildings.some((b) => b.side === 'player' && b.type === type)
         if (me.camp) {
           if (army.some((u) => u.task !== 'idle')) return
-          if (army.some((u) => Math.hypot(u.x - me.camp[0], u.y - me.camp[1]) > 60)) { hand.tap('KeyW'); press(spot(...me.camp), 2); return }
+          if (army.some((u) => Math.hypot(u.x - me.camp[0], u.y - me.camp[1]) > 60)) { send('KeyW', spot(...me.camp)); return }
           hand.tap('Escape'); me.at = [innerWidth * 0.55, innerHeight * 0.75]; hand.mouse('move', ...me.at); window.camp = true
         } else if (idle.length) {
           const kind = workers.filter((u) => u.target?.type === 'wood').length * 2 < workers.length ? 'wood' : 'gold'
           const [node] = s.nodes.filter((k) => k.amount > 0 && k.type === kind).sort((a, b) => Math.hypot(a.c - 3, a.r - 3) - Math.hypot(b.c - 3, b.r - 3))
-          hand.tap('KeyQ'); press(spot((node.c + 0.5) * 22, (node.r + 0.5) * 22), 2)
+          send('KeyQ', spot((node.c + 0.5) * 22, (node.r + 0.5) * 22))
         } else if (army.length > 8) {
           me.camp = [(castle.c - 9) * 22, (castle.r + 1) * 22]
-          hand.tap('KeyW'); press(spot(...me.camp), 2)
+          send('KeyW', spot(...me.camp))
         } else if (mine.length >= 5 + 6 * s.buildings.filter((b) => b.side === 'player' && b.type === 'farm').length) { if (s.gold > 40 && s.wood > 20) { hand.tap('KeyB'); hand.tap('Enter') } } else if (workers.length < 5) hand.tap('Digit1')
         else if (!has('barracks')) { if (s.gold > 80 && s.wood > 40) { hand.tap('KeyV'); hand.tap('Enter') } } else hand.tap(`Digit${2 + (army.length % 3)}`)
       }),
