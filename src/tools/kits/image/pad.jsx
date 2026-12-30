@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Eraser, Pen, Redo2, Trash2, Undo2 } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
+import Pick from "../../parts/Pick";
 import { canvas } from "../../parts/pictures";
 import { drawn, fileOf, kinds } from "./lib";
 import { Desk, Save, arrows, letGo } from "./parts";
@@ -104,7 +105,7 @@ function DrawingPage({ def, work }) {
   const make = async () => { const W = Number(v.size), H = Math.round(W * shape), c = paintStrokes(canvas(W, H), state.strokes, v.lively), kind = v.to, done = kind === "png" && v.clear ? c : drawn(c, W, H, { back: v.back }); return { blob: await fileOf(done, kind), name: `drawing.${kind === "jpeg" ? "jpg" : kind}`, width: W, height: H }; };
   return (
     <Desk side={<div className="tl-panel im-set">
-      <div className="im-row" role="group" aria-label="Pen or eraser"><Button variant="bare" className="im-chip" aria-pressed={!erase} onClick={() => setErase(false)}><Pen size={17} aria-hidden />Pen</Button><Button variant="bare" className="im-chip" aria-pressed={erase} onClick={() => setErase(true)}><Eraser size={17} aria-hidden />Eraser</Button></div>
+      <Pick label="Pen or eraser" options={[[false, "Pen", Pen], [true, "Eraser", Eraser]]} value={erase} onChange={setErase} />
       <Colors list={PAINT} value={v.color} onPick={(color) => { setErase(false); set({ ...v, color }); }} own /><Fields fields={def.fields.filter((f) => !["color", "to"].includes(f.id))} values={v} onChange={set} />
     </div>}>
       <div className="tl-panel im-stage"><Paper strokes={state.strokes} shape={shape} lively={v.lively} mirror={v.mirror} back={v.back} pen={{ c: v.color, w: ((erase ? 2.2 : 1) * v.width) / 1000, ...(erase && { e: 1 }) }} onStroke={steps.add} label="Draw here">{!state.strokes.length && <span aria-hidden className="im-paper-hint">Draw something</span>}</Paper><Steps steps={steps} /></div>

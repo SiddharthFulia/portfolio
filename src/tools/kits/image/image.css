@@ -63,11 +63,9 @@
 .im-reset { justify-self: start; min-height: 44px; margin: -0.4rem 0 -0.4rem -0.9rem; }
 
 /* ── Chips and small pictures to choose from ── */
-.im-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.im-presets button, .im-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 13px; padding: 0 0.85rem; font-size: 0.9375rem; font-weight: 600; color: var(--text-2); transition: color 0.15s, border-color 0.15s, background 0.15s; }
-.im-presets button:hover, .im-chip:hover { color: var(--text-1); }
-.im-presets button[aria-pressed="true"], .im-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--text-1); background: rgb(var(--accent-c) / 0.13); }
-.im-presets i { width: 26px; height: 18px; border-radius: 6px; }
+.im-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 13px; padding: 0 0.85rem; font-size: 0.9375rem; font-weight: 600; color: var(--text-2); transition: color 0.15s, border-color 0.15s; }
+.im-chip:hover { color: var(--text-1); }
+.im-chip[aria-pressed="true"] { border-color: var(--picked-line); color: var(--text-1); background: var(--picked); box-shadow: var(--picked-in); }
 .im-looks { display: grid; gap: 0.6rem 0.5rem; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); }
 .im-looks button { display: grid; gap: 0.3rem; justify-items: center; border-radius: 13px; padding: 3px 3px 5px; font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
 .im-looks canvas, .im-looks img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 11px; background: rgb(var(--ink-1-c) / 0.08); }
@@ -103,7 +101,7 @@
 .im-ratios i { display: block; border: 2px solid currentColor; border-radius: 4px; }
 .im-ratios i[data-free] { border-style: dashed; }
 .im-ratios button:hover { color: var(--text-1); background: rgb(var(--ink-1-c) / 0.05); }
-.im-ratios button[aria-pressed="true"] { border-color: var(--accent); color: var(--text-1); background: rgb(var(--accent-c) / 0.13); }
+.im-ratios button[aria-pressed="true"] { border-color: var(--picked-line); color: var(--text-1); background: var(--picked); box-shadow: var(--picked-in); }
 .im-four { display: grid; gap: 0.8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .im-lines { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(255 255 255 / 0.5) 1px, transparent 0) 0 0 / 100% 12.5%, linear-gradient(90deg, rgb(255 255 255 / 0.5) 1px, transparent 0) 0 0 / 12.5% 100%; mix-blend-mode: difference; }
 .im-quad { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
@@ -136,7 +134,7 @@
 .im-nine { display: grid; gap: 4px; grid-template-columns: repeat(3, 44px); }
 .im-nine button { display: grid; place-items: center; height: 44px; border-radius: 10px; background: rgb(var(--ink-1-c) / 0.07); }
 .im-nine i { width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); }
-.im-nine button:hover i { background: var(--text-1); } .im-nine button[aria-pressed="true"] { background: rgb(var(--accent-c) / 0.2); } .im-nine button[aria-pressed="true"] i { background: var(--accent); scale: 1.4; }
+.im-nine button:hover i { background: var(--text-1); } .im-nine button[aria-pressed="true"] { background: var(--picked); box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in); } .im-nine button[aria-pressed="true"] i { background: var(--accent); scale: 1.4; }
 .im-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .im-tabs .im-chip span { max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .im-tabs .ant-btn { min-height: 44px; border-radius: 13px; }
@@ -194,7 +192,7 @@
 .im-order b { position: absolute; top: 4px; left: 4px; min-width: 20px; border-radius: 7px; padding: 0 5px; font-size: 0.75rem; line-height: 20px; text-align: center; color: #fff; background: rgb(10 10 14 / 0.75); }
 .im-file-name { flex: 1; min-width: 5rem; overflow: hidden; font-size: 0.9375rem; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
 .im-plans { display: flex; flex-wrap: wrap; gap: 0.4rem; } .im-plans button { width: 52px; height: 52px; border: 1px solid transparent; border-radius: 12px; padding: 5px; color: var(--text-2); } .im-plans rect { fill: currentColor; opacity: 0.75; }
-.im-plans button:hover { color: var(--text-1); } .im-plans button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: rgb(var(--accent-c) / 0.13); }
+.im-plans button:hover { color: var(--text-1); } .im-plans button[aria-pressed="true"] { border-color: var(--picked-line); color: var(--accent); background: var(--picked); box-shadow: var(--picked-in); }
 .im-cell { position: absolute; z-index: 1; cursor: grab; touch-action: none; } .im-cell:active { cursor: grabbing; } .im-cell:hover { box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7); } .im-cell:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 
 /* ── Icons, windows, passport ── */

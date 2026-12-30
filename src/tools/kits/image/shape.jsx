@@ -1,7 +1,8 @@
 // The shape of a picture: cropping, turning, flipping, flattening, cutting out.
 import { useEffect, useRef } from "react";
-import { FlipHorizontal2, FlipVertical2, RotateCcw, RotateCw } from "lucide-react";
+import { RotateCcw, RotateCw } from "lucide-react";
 import { Button } from "../../../components/ui";
+import Pick from "../../parts/Pick";
 import { canvas } from "../../parts/pictures";
 import { problem } from "../../problem";
 import CropBox, { Ratios, ratioOf, shaped } from "./CropBox";
@@ -99,7 +100,7 @@ export const rotateImage = studio({
 
 export const flipImage = studio({
   sample: "robot", tag: "mirrored", split: true,
-  Controls: ({ v, set }) => <div className="im-tools">{[["x", "Left and right", FlipHorizontal2], ["y", "Top and bottom", FlipVertical2], ["both", "Both", null]].map(([id, name, Icon]) => <Button variant="bare" key={id} className="im-chip" aria-pressed={v.way === id} onClick={() => set({ ...v, way: id })}>{Icon && <Icon size={17} aria-hidden />}{name}</Button>)}</div>,
+  Controls: ({ v, set }) => <Pick label="Mirror" options={[["x", "Left and right"], ["y", "Top and bottom"], ["both", "Both"]]} value={v.way} onChange={(way) => set({ ...v, way })} />,
   fields: [{ id: "way", label: "Mirror", type: "choice", options: [["x", "Left and right"], ["y", "Top and bottom"], ["both", "Both"]], hidden: true }],
   draw(pic, { way }) {
     const c = canvas(pic.width, pic.height), x = c.getContext("2d"), a = way !== "y", b = way !== "x";
@@ -191,7 +192,7 @@ const Under = ({ small, work }) => {
 };
 const cutter = (sample, shape) => studio({
   sample, tag: "cut", clear: true, many: false, Over: Under, said: () => "Drag the picture to move it. Pinch or use the slider to come closer.",
-  Controls: shape === "circle" ? undefined : ({ v, set }) => <div className="im-presets" role="group" aria-label="Shape">{Object.entries(SHAPES).map(([id, [name]]) => <Button variant="bare" key={id} aria-pressed={v.shape === id} onClick={() => set({ ...v, shape: id })}>{name}</Button>)}</div>,
+  Controls: shape === "circle" ? undefined : ({ v, set }) => <Pick label="Shape" options={Object.entries(SHAPES).map(([id, [name]]) => [id, name])} value={v.shape} onChange={(id) => set({ ...v, shape: id })} />,
   fields: [
     { id: "shape", label: "Shape", type: "choice", default: shape, options: Object.entries(SHAPES).map(([id, [n]]) => [id, n]), hidden: true },
     { id: "zoom", label: "Closer", type: "slider", min: 100, max: 500, default: 100, unit: "%" }, { id: "x", label: "Across", type: "slider", min: 0, max: 1, step: 0.001, default: 0.5, hidden: true }, { id: "y", label: "Down", type: "slider", min: 0, max: 1, step: 0.001, default: 0.5, hidden: true },

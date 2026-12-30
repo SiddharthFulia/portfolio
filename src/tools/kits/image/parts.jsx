@@ -10,6 +10,7 @@ import Fields from "../../parts/Fields";
 import { sizeOf } from "../../parts/files";
 import { FileRow } from "../../parts/FilesTool";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { decode } from "../../parts/pictures";
 import useUrl from "../../parts/useUrl";
 import { EXAMPLES, copyPicture, drawn, example } from "./lib";
@@ -236,11 +237,13 @@ export function Save({ ready, show, demo, make, deps, pixels = 0, all, fields, v
 
 /** The columns of a stage: what is opened and set on one side, the picture and saving on the other. On a phone the picture stays in view while you move the sliders. */
 export const Desk = ({ side, children, ...rest }) => <div className="im-desk" {...rest}><div className="im-side">{side}</div><div className="im-main">{children}</div></div>;
-/** Chips for whole sets of values. */
+/** Whole sets of values to choose from. */
 export function Presets({ list, v, set, label = "Ready made" }) {
+  const swatch = (name, colors) => <span className="inline-flex items-center gap-2"><i aria-hidden className="h-[18px] w-[26px] rounded-md" style={{ background: `linear-gradient(90deg, ${colors.join(", ")})` }} />{name}</span>;
   return (
-    <div className="im-presets" role="group" aria-label={label}>
-      {list.map(([name, values, colors]) => <Button variant="bare" key={name} aria-pressed={Object.entries(values).every(([k, x]) => v[k] === x)} onClick={() => set({ ...v, ...values })}>{colors && <i aria-hidden style={{ background: `linear-gradient(90deg, ${colors.join(", ")})` }} />}{name}</Button>)}
-    </div>
+    <Pick
+      label={label} options={list.map(([name, , colors]) => [name, colors ? swatch(name, colors) : name])}
+      value={list.find(([, values]) => Object.entries(values).every(([k, x]) => v[k] === x))?.[0]} onChange={(name) => set({ ...v, ...list.find(([n]) => n === name)[1] })}
+    />
   );
 }

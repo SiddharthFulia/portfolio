@@ -12,6 +12,7 @@ import { EXT, cover, drawn, fileOf, fontOf, keepAs, onlyFirst, sayAll } from "./
 import { Desk, Open, Save, Stage, useExample, useLive, usePicture, zipOf } from "./parts";
 import { studio } from "./Studio";
 import Fields from "../../parts/Fields";
+import Pick from "../../parts/Pick";
 
 // ── Frames ──
 const wide = (v) => v.width / 100;
@@ -26,7 +27,7 @@ const FRAMES = {
 };
 export const frameImage = studio({
   sample: "mountain", tag: "framed",
-  Controls: ({ v, set }) => <div className="im-presets" role="group" aria-label="Frame">{Object.entries(FRAMES).map(([id, [name, p]]) => <Button variant="bare" key={id} aria-pressed={v.style === id} onClick={() => set({ ...v, ...p, style: id })}>{name}</Button>)}</div>,
+  Controls: ({ v, set }) => <Pick label="Frame" options={Object.entries(FRAMES).map(([id, [name]]) => [id, name])} value={v.style} onChange={(id) => set({ ...v, ...FRAMES[id][1], style: id })} />,
   fields: [
     { id: "style", label: "Frame", type: "choice", options: Object.entries(FRAMES).map(([id, [n]]) => [id, n]), default: "mat", hidden: true },
     { id: "width", label: "Width", type: "slider", min: 1, max: 30, step: 0.5, default: 14, unit: "%" }, { id: "color", label: "Colour", type: "color", default: "#f8f5ee" },

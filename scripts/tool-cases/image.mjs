@@ -223,7 +223,7 @@ export default {
   // Words on pictures
   "text-on-image": [
     { do: async (page, help) => { // a magenta label around the words, right in the middle of the picture
-      await open(page, help, "photo.jpg"); await page.getByLabel("Your words", { exact: true }).fill("Hello there"); await page.getByRole("button", { name: "Label", exact: true }).click(); await page.getByLabel("Second colour", { exact: true }).fill("#ff00ff"); await page.getByRole("radio", { name: "PNG" }).click();
+      await open(page, help, "photo.jpg"); await page.getByLabel("Your words", { exact: true }).fill("Hello there"); await page.getByRole("radio", { name: "Label", exact: true }).click(); await page.getByLabel("Second colour", { exact: true }).fill("#ff00ff"); await page.getByRole("radio", { name: "PNG" }).click();
       const p = await result(page, help); let left = 999, right = 0, top = 999, bottom = 0;
       for (let y = 0; y < 400; y++) for (let x = 0; x < 640; x++) { const [r, g, b] = p.at(x, y); if (r > 245 && g < 12 && b > 245) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); } }
       help.assert.ok(right - left > 150 && Math.abs((left + right) / 2 - 320) < 3 && Math.abs((top + bottom) / 2 - 200) < 3, `${left} to ${right}, ${top} to ${bottom}`);
@@ -416,7 +416,7 @@ export default {
   "compare-images": [
     { do: async (page, { file, assert }) => { // the same picture twice, then one with a square on it
       const input = () => page.locator(".tl-page input[type=file]").first(); await input().setInputFiles([file("photo.jpg"), { ...file("photo.jpg"), name: "again.jpg" }]); await page.getByText("No pixel is different.").waitFor();
-      await page.getByRole("button", { name: "Changes", exact: true }).click(); await page.getByText("Red is different").waitFor(); await page.getByRole("button", { name: "Remove again.jpg" }).click();
+      await page.getByRole("radio", { name: "Changes", exact: true }).click(); await page.getByText("Red is different").waitFor(); await page.getByRole("button", { name: "Remove again.jpg" }).click();
       await page.locator(".tl-page input[type=file]").last().setInputFiles(file("tall.webp")); await page.getByText(/The sizes differ: 640 × 400 and 200 × 600 px/).waitFor(); assert.match(await page.locator(".im-set [role=status]").innerText(), /[6-9]\d\.\d% of the picture is different/);
     } },
     { do: async (page, { assert }) => { // one changed pixel in a large picture is not lost, though the stage shows a small copy
@@ -425,7 +425,7 @@ export default {
       await page.locator(".tl-page input[type=file]").first().setInputFiles([files[0], files[2]]); await page.getByText(/Less than 0\.1% of the picture is different, all of it between 50% and 50% across/).waitFor();
       await page.getByRole("button", { name: "Remove 2.png" }).click(); await page.locator(".tl-page input[type=file]").last().setInputFiles(files[1]); await page.getByText("apart from the small changes that are ignored").waitFor(); assert.match(await status.innerText(), /^No pixel is different, apart/);
     } },
-    { phone: true, do: async (page) => { await page.getByRole("slider", { name: "First and second picture" }).focus(); for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft"); for (const n of ["Fade", "Side by side", "Changes"]) await page.getByRole("button", { name: n, exact: true }).click(); } },
+    { phone: true, do: async (page) => { await page.getByRole("slider", { name: "First and second picture" }).focus(); for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft"); for (const n of ["Fade", "Side by side", "Changes"]) await page.getByRole("radio", { name: n, exact: true }).click(); } },
   ],
   "similar-images": [
     { do: async (page, help) => { // the photo, a smaller copy of it as PNG, and two that have nothing to do with it
@@ -556,7 +556,7 @@ export default {
     { do: async (page, help) => { // a line on the left, seen on both sides; then rubbed out in the middle
       const pad = page.locator(".im-paper canvas"); await page.getByLabel("Mirror left and right").check(); await page.getByLabel("Thinner when fast, like ink").uncheck(); await pad.scrollIntoViewIfNeeded(); const go = async (points) => { const b = await pad.boundingBox(), [[x, y], ...rest] = points.map(([p, q]) => [b.x + p * b.width, b.y + q * b.height]); await page.mouse.move(x, y); await page.mouse.down(); for (const [p, q] of rest) await page.mouse.move(p, q); await page.mouse.up(); };
       await go(line(0.25, 0.2, 0.25, 0.8)); let p = await result(page, help); help.assert.deepEqual([p.name, p.width, p.height], ["drawing.png", 2000, 1250]); near(help.assert, p.at(500, 600), [22, 22, 28], 2); near(help.assert, p.at(1500, 600), [22, 22, 28], 2, "in the mirror"); near(help.assert, p.at(1000, 600), WHITE, 0);
-      await page.getByRole("button", { name: "Eraser" }).click(); await go(line(0.2, 0.5, 0.3, 0.5)); p = await result(page, help); near(help.assert, p.at(500, 625), WHITE, 0, "rubbed out"); near(help.assert, p.at(1500, 625), WHITE, 0); near(help.assert, p.at(500, 400), [22, 22, 28], 2);
+      await page.getByRole("radio", { name: "Eraser" }).click(); await go(line(0.2, 0.5, 0.3, 0.5)); p = await result(page, help); near(help.assert, p.at(500, 625), WHITE, 0, "rubbed out"); near(help.assert, p.at(1500, 625), WHITE, 0); near(help.assert, p.at(500, 400), [22, 22, 28], 2);
       await page.keyboard.press("Control+z"); p = await result(page, help); near(help.assert, p.at(500, 625), [22, 22, 28], 2, "one step back"); await page.keyboard.press("Control+Shift+z"); p = await result(page, help); near(help.assert, p.at(500, 625), WHITE, 0, "and forwards");
     } },
     { phone: true, do: async (page, help) => { await finger(page, page.locator(".im-paper canvas"), line(0.2, 0.2, 0.8, 0.8)); const p = await result(page, help); help.assert.ok(p.at(1000, 625)[0] < 60); } },
@@ -582,6 +582,6 @@ export default {
       await page.getByLabel("Another colour for red").fill("#0000ff"); help.assert.match(await area.inputValue(), /<rect id="red" width="40" height="20" fill="#0000ff"\/>/); await page.getByText("PNG", { exact: true }).click(); const p = await result(page, help); help.assert.deepEqual([p.name, p.width, p.height], ["drawing-1024.png", 1024, 512]); near(help.assert, p.at(900, 100), [0, 0, 255], 1); near(help.assert, p.at(256, 256), [0, 255, 0], 1); help.assert.notEqual(await page.title(), "no");
       await area.fill("<svg><rect></svg>"); await page.getByText(/That SVG has a mistake in it/).waitFor();
     } },
-    { phone: true, do: async (page, help) => { await page.locator(".tl-page input[type=file]").setInputFiles(help.file("drawing.svg")); await page.getByText("120 × 80").waitFor(); await page.getByRole("button", { name: "Dark", exact: true }).click(); help.assert.equal((await help.save(page.locator(".im-out").getByRole("button", { name: "Download" }))).name, "drawing.svg"); } },
+    { phone: true, do: async (page, help) => { await page.locator(".tl-page input[type=file]").setInputFiles(help.file("drawing.svg")); await page.getByText("120 × 80").waitFor(); await page.getByRole("radio", { name: "Dark", exact: true }).click(); help.assert.equal((await help.save(page.locator(".im-out").getByRole("button", { name: "Download" }))).name, "drawing.svg"); } },
   ],
 };
