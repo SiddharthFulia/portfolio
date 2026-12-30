@@ -35,7 +35,7 @@
 .im-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; }
 .im-under > .tl-hint { flex: 1 1 14rem; }
 .im-under .ant-btn { min-height: 44px; margin-left: auto; touch-action: none; }
-@media (max-width: 639px) { .im-under > .tl-hint { font-size: 0.8125rem; } }
+@media (max-width: 639px) { .im-under > .tl-hint { flex-basis: 8rem; font-size: 0.8125rem; } .im-under { flex-wrap: nowrap; } }
 
 /* ── Things to drag ── */
 .im-dot { position: absolute; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; cursor: grab; touch-action: none; }

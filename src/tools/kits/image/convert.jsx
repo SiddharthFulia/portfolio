@@ -171,7 +171,7 @@ export const setDpiTool = {
   fields: [{ id: "dpi", label: "Dots per inch", type: "choice", options: [["300", "300, print"], ["600", "600, fine print"], ["150", "150, posters"], ["96", "96, screen"], ["72", "72, old screens"], ["own", "Another number"]] }, { id: "own", label: "Number", type: "number", default: "240", unit: "dpi", when: (v) => v.dpi === "own" }],
   async run(file, { dpi, own }) {
     const n = dpi === "own" ? Math.round(asNumber(own)) : Number(dpi); if (!(n >= 1 && n <= 9999)) problem("Write a number from 1 to 9999.");
-    const b = await bytesOf(file), pic = await decode(file), { width: w, height: h } = pic, was = dpiOf(b), done = setDpi(b, n), cm = (px) => ((px / n) * 2.54).toFixed(1), kind = kindOfPicture(b);
+    const b = await bytesOf(file), pic = await decode(file), { width: w, height: h } = pic, was = dpiOf(b), done = setDpi(b, n), cm = (px) => String(Math.round((px / n) * 25.4) / 10), kind = kindOfPicture(b);
     // other kinds of files have no place for it, so they become a PNG
     const blob = done ? new Blob([done], { type: TYPES[kind] }) : new Blob([setDpi(await bytesOf(await encode(pic)), n)], { type: "image/png" }); pic.close();
     return { blob, name: `${baseName(file.name)}-${n}dpi.${done ? EXT[kind] : "png"}`, node: <TwoPrints file={file} w={w} h={h} was={was} now={n} />,

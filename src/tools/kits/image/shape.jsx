@@ -6,7 +6,7 @@ import { canvas } from "../../parts/pictures";
 import { problem } from "../../problem";
 import CropBox, { Ratios, ratioOf, shaped } from "./CropBox";
 import { PAGE_CORNERS } from "./examples";
-import { drawn } from "./lib";
+import { asNumber, drawn } from "./lib";
 import { Dot, arrows, boxOf } from "./parts";
 import { studio } from "./Studio";
 
@@ -35,7 +35,7 @@ function CropSet({ v, state, work, width, height }) {
   };
   const px = width ? exact(state.box, width, height) : null;
   const typed = (key, text) => {
-    const n = Math.round(Number(text)); if (!text || !Number.isFinite(n) || n < 0 || n === px[key]) return;
+    const n = Math.round(asNumber(text)); if (!text || !Number.isFinite(n) || n < 0 || n === px[key]) return;
     const b = { ...px, [key]: n }; b.w = Math.max(1, Math.min(b.w, width)); b.h = Math.max(1, Math.min(b.h, height));
     if (key === "x" || key === "y") { b.x = Math.min(b.x, width - 1); b.y = Math.min(b.y, height - 1); b.w = Math.min(b.w, width - b.x); b.h = Math.min(b.h, height - b.y); } else { b.x = Math.min(b.x, width - b.w); b.y = Math.min(b.y, height - b.h); }
     work.set((s) => ({ ...s, values: ratioOf(v.ratio, v.own) ? { ...v, ratio: "free" } : v, box: { x: b.x / width, y: b.y / height, w: b.w / width, h: b.h / height } }));

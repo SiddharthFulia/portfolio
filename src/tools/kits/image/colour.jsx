@@ -122,7 +122,7 @@ export function factsOf(h) {
   return { mean, median, dark, bright, verdict };
 }
 function Histogram({ def, tool, work }) {
-  const { files, state } = work, v = state.values, file = useExample(files[0], "mountain"), { small, error, width, height } = usePicture(file), one = (n) => `${n < 0.05 ? 0 : n.toFixed(1)}%`;
+  const { files, state } = work, v = state.values, file = useExample(files[0], "mountain"), { small, error, width, height } = usePicture(file), one = (n) => (n > 0 && n < 0.05 ? "under 0.1%" : `${n ? n.toFixed(1) : 0}%`);
   const h = useMemo(() => (small ? histogram(pixelsOf(small)) : null), [small]), shown = useMemo(() => small && drawn(small, small.width, small.height), [small]), f = h && factsOf(h);
   const lists = !h ? [] : v.show === "light" ? [["l", h.l]] : v.show === "all" ? [["l", h.l], ["r", h.r], ["g", h.g], ["b", h.b]] : [["r", h.r], ["g", h.g], ["b", h.b]];
   // single high columns, such as a white background, would press everything else flat

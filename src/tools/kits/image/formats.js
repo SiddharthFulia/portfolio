@@ -63,7 +63,7 @@ export function isMoving(b) {
   if (kind === "webp") return ascii(b, 12, 4) === "VP8X" && (b[20] & 2) > 0;
   if (kind === "avif") return ascii(b, 8, 4) === "avis";
   // the note about an animation stands before the first pixels
-  if (kind === "png") { const v = new DataView(b.buffer, b.byteOffset, b.byteLength); for (let at = 8; at + 8 <= b.length;) { const type = ascii(b, at + 4, 4); if (type === "acTL") return true; if (type === "IDAT") return false; at += 12 + v.getUint32(at); } }
+  if (kind === "png") { const v = new DataView(b.buffer, b.byteOffset, b.byteLength); for (let at = 8; at + 8 <= b.length;) { const type = ascii(b, at + 4, 4); if (type === "acTL") return v.getUint32(at + 8) > 1; if (type === "IDAT") return false; at += 12 + v.getUint32(at); } }
   return false;
 }
 /** The chunks of a PNG: [{ type, at, size, data }]. */
