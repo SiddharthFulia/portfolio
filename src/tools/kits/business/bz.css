@@ -1,0 +1,65 @@
+/* The Business shelf of /tools. Paper stays white in both themes. */
+.bz-pages { display: grid; gap: 1.25rem; justify-items: center; }
+.bz-sheet { display: block; width: 100%; max-width: max(calc(var(--w) * 1.35px), 26rem); max-height: 78vh; height: auto; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 14px 40px -14px rgb(0 0 0 / 0.5); }
+/* On a phone the drawing comes first, so that it is seen while the fields are filled in. */
+@media (max-width: 899px) { .bz-maker > .tl-panel:last-child { order: -1; } .bz-maker .bz-sheet { width: auto; max-width: 100%; max-height: 52vh; } }
+.bz-area { fill: transparent; cursor: pointer; transition: fill 0.15s; }
+.bz-area:hover { fill: rgb(246 178 60 / 0.16); }
+.bz-picture { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.45rem; }
+.bz-picture img { width: auto; height: 48px; max-width: 120px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line-strong); padding: 3px; }
+.bz-picture .ant-btn { min-height: 48px; }
+
+/* Documents */
+.bz-doc { display: grid; gap: 1rem; margin-top: 0.9rem; grid-template-columns: minmax(0, 1fr); }
+.bz-doc-form { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.bz-doc-view { min-width: 0; }
+.bz-tabs { position: sticky; top: 4.5rem; z-index: 5; border-radius: 17px; background: var(--bg); }
+@media (min-width: 1000px) {
+  .bz-doc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .bz-doc-view { position: sticky; top: 5.5rem; }
+  .bz-tabs { display: none; }
+}
+@media (max-width: 999px) { .bz-doc[data-tab="form"] .bz-doc-view, .bz-doc[data-tab="page"] .bz-doc-form { display: none; } }
+.bz-doc-view .tl-panel { display: grid; gap: 1rem; }
+.bz-doc-view .bz-sheet { max-height: none; }
+.bz-doc-view .bz-pages { max-height: min(66vh, 52rem); overflow-y: auto; margin: -0.5rem; padding: 0.5rem; }
+@media (max-width: 999px) { .bz-doc-view .bz-pages { max-height: none; } }
+.bz-group > h2 { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin-bottom: 0.9rem; font-size: var(--fs-h3); font-weight: 650; }
+.bz-items { display: grid; }
+.bz-item { display: grid; gap: 0.6rem; border-bottom: 1px solid var(--line); padding-block: 0.9rem; }
+.bz-item:first-child { padding-top: 0; }
+.bz-item-what { display: flex; gap: 0.25rem; }
+.bz-item-what .tl-input { flex: 1; min-width: 0; resize: none; field-sizing: content; min-height: 48px; max-height: 14rem; }
+.bz-item-what .ant-btn { flex: none; width: 40px; min-width: 40px; min-height: 44px; padding: 0; }
+.bz-item-nums { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); align-items: end; }
+.bz-mini { min-width: 0; }
+.bz-mini > span { display: block; margin-bottom: 0.2rem; font-size: 0.8125rem; color: var(--text-2); }
+.bz-mini .tl-input { padding-inline: 0.75rem; }
+.bz-mini output { display: flex; align-items: center; justify-content: flex-end; min-height: 48px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bz-looks { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
+.bz-look { display: grid; gap: 0.35rem; justify-items: center; border-radius: 12px; padding: 0.35rem 0.35rem 0.45rem; font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
+.bz-look .bz-sheet { max-height: none; pointer-events: none; box-shadow: 0 0 0 1px var(--line-strong); }
+.bz-look > span { display: block; width: 100%; aspect-ratio: 1 / 1.3; overflow: hidden; border-radius: 6px; }
+.bz-look:hover { color: var(--text-1); background: rgb(var(--ink-1-c) / 0.05); }
+.bz-look[aria-checked="true"] { color: var(--text-1); background: rgb(var(--accent-c) / 0.16); box-shadow: inset 0 0 0 2px var(--accent); }
+.bz-inks { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.bz-ink { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.bz-ink i { width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); transition: scale 0.18s var(--ease-out); }
+.bz-ink[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--c); }
+.bz-ink:hover i { scale: 1.12; }
+.bz-inks input[type="color"] { width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: 50%; padding: 6px; background: none; cursor: pointer; }
+.bz-inks input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.bz-inks input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.bz-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: 1.0625rem; font-weight: 600; }
+.bz-sum b { font-size: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bz-group .ant-btn { min-height: 44px; }
+.bz-top { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.bz-top .tl-hint { flex: 1 1 14rem; }
+.bz-flash { animation: bz-flash 0.9s var(--ease-out); }
+@keyframes bz-flash { 0%, 40% { box-shadow: 0 0 0 4px rgb(var(--accent-c) / 0.45); } }
+
+/* Email signature */
+.bz-mail { border: 1px solid var(--line); border-radius: 16px; padding: 1.4rem 1.4rem 0.6rem; font: 15px/1.6 Arial, Helvetica, sans-serif; color: #222; background: #fff; }
+.bz-mail[data-dark] { color: #e8e8ea; background: #1b1b1f; }
+.bz-mail p { margin-bottom: 0.9rem; }
+.bz-mail iframe { display: block; width: 100%; height: 13.5rem; border: 0; }
