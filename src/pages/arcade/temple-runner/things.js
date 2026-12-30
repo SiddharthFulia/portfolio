@@ -134,8 +134,8 @@ export function jade() {
   return f.build()
 }
 
-// The same disc lying over a hole, as wide as the path is there.
-export const bridge = () => jade().scale(2.45, 2.45, 1).rotateX(-Math.PI / 2)
+// The same disc lying over a hole, wide and flat.
+export const bridge = () => jade().scale(2.55, 2.55, 0.36).rotateX(-Math.PI / 2)
 
 // Hangs over the path where the best run so far has ended.
 export function garland() {

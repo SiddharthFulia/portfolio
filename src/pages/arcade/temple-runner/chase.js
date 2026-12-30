@@ -4,7 +4,7 @@
 //
 //   const chase = makeChase(look, { onCall })     onCall('far' | 'near' | 'close' | 'yelp' | 'step', how loud)
 //   chase.update(dt, { run, s, x, speed, live, put, trees, end, calm })
-//       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t } after the end
+//       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t, side } after the end
 //   chase.comes(lane)    the runner has stumbled there
 //   chase.shown      0..1, as far as one sees it now (the rules jump, it runs)
 import makeMonkey from './monkey'
@@ -44,7 +44,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
       back += much
     },
     update(dt, { run, s, x: runnerX, speed, live, put, trees, end, calm }) {
-      let at, y = 0, move = 'run', reach = 0
+      let at, y = 0, move = 'run', reach = 0, turned = 0
       shown = near(shown, run.monkey > 0 ? 0.3 + 0.7 * run.monkey : 0, run.monkey > 0 ? 5 : 1.6, dt)
       back = near(back, 0, 1.3, dt)
       tumbling = Math.max(0, tumbling - dt)
@@ -59,11 +59,12 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
         const { cause, t } = end, caught = cause === 'monkey'
         from ??= { d: Math.min(5, mix(BEHIND, shown) + back), x, t0: t }
         const e = ramp(0, caught ? 0.34 : 1.15, t - from.t0)
-        const to = caught ? { d: 0.62, x: runnerX } : { d: cause === 'gap' ? 1.5 : 1.2, x: runnerX * 0.4 }
+        const to = caught ? { d: 0.62, x: runnerX } : cause === 'gap' ? { d: 0.35, x: runnerX + end.side * 1.45 } : { d: 1.2, x: runnerX * 0.4 }
         at = put(s - (from.d + (to.d - from.d) * e), from.x + (to.x - from.x) * e)
         move = e < 1 ? (caught ? 'leap' : 'run') : caught ? 'hold' : 'peer'
         y = caught ? Math.sin(e * Math.PI) * 0.7 : 0
         speed = 9
+        if (cause === 'gap') turned = end.side * 1.1 * ramp(0.6, 1, e) // beside the hole, looking in
         if (e === 1 && !from.told) { from.told = true; onCall(caught ? 'close' : 'near', 1) }
       } else {
         const d = mix(BEHIND, shown) + back, inn = ramp(0.36, 0.56, shown)
@@ -105,7 +106,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
       root.visible = !!at
       if (!at) return
       root.position.set(at.x, y, at.z)
-      root.rotation.y = at.yaw + (mode === 'sit' ? 2.75 : 0)
+      root.rotation.y = at.yaw + (mode === 'sit' ? 2.75 : turned)
       monkey.update(dt, { move, speed, reach })
     },
     dispose: monkey.dispose,

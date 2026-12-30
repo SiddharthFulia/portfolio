@@ -4,7 +4,8 @@
 //   scene.add(figure.root)            stands on y = 0 and runs towards -z
 //   figure.update(dt, { move, speed, t, lean, turn, powers, hit, scare, sore })   every frame
 //   figure.warm()                     shows everything it can ever show once, for the shaders
-//   figure.saved()                    the shield has held: it bursts
+//   figure.saved()                    the shield has held: its outer layer bursts
+//   figure.aura.tint({ shield: '#4fd6a0' })   other colours for magnet, shield, boost, sprint
 //   figure.ready                      a promise: the body is modelled beside the page
 //   figure.dust.set('#c9b79a')        the colour of the ground its shoes kick up
 //   figure.lamp = 0.8                 light on the figure alone, from the camera's side
@@ -41,10 +42,10 @@ import { blend, differ, makeRig, newPose } from './rig'
 
 export { CASTS } from './casts'
 
-const SOFT = { idle: 0.4, run: 0.16, jump: 0.09, slide: 0.13, land: 0.06, stumble: 0.12, cheer: 0.25, caught: 0.12, brink: 0.1, plunge: 0.1 }
+const SOFT = { idle: 0.4, run: 0.16, jump: 0.09, slide: 0.13, land: 0.06, stumble: 0.12, caught: 0.12, brink: 0.1, plunge: 0.1 }
 const CHALK = { ayla: true } // the bag on her back
 const NO_FLOOR = { plunge: 1, brink: 1 }
-const SOFT_HIT = 0.032
+const SOFT_HIT = 0.032, SOFT_CALM = 0.24
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const NONE = {}, HOME = { age: -1 }
 const REST = 0.9 // seconds of quiet between two things a waiting figure does
@@ -121,18 +122,18 @@ export function makeFigure(id) {
     else if (kind === 'jump') moves.jump(next, calls)
     else if (kind === 'slide') moves.slide(next, calls)
     else if (kind === 'stumble') moves.stumble(next, calls)
-    else if (kind === 'cheer') moves.cheer(next, calls)
     else if (HITS[kind]) {
-      (calls.calm && HITS[kind].card && !NO_FLOOR[kind] ? falls.calmly : falls[kind])(next, calls)
+      (calls.calm && HITS[kind].card && !NO_FLOOR[kind] && kind !== 'caught' ? falls.calmly : falls[kind])(next, calls)
       if (!NO_FLOOR[kind]) next.body.y -= at.y // wherever the game has the root
     } else { moves.run(next, calls); moves.land(next, landed) }
     // a hand that holds nothing keeps the last spot, so letting go is no jump
     for (let i = 0; i < 2; i++) if (!next.arm[i].hold) { const a = next.arm[i], b = shown.arm[i]; a.hx = b.hx; a.hy = b.hy; a.hz = b.hz }
   }
 
-  const v = new Vector3(), chalkFrom = new Vector3(...J.hips), crown = new Vector3(), seen = { spots, at, crown, scale: J.high / 1.55 }
+  const v = new Vector3(), chalkFrom = new Vector3(...J.hips), crown = new Vector3(), lies = new Vector3(), seen = { spots, at, crown, lies, scale: J.high / 1.55 }
   const figure = {
     root, ready, get here() { return !!mesh }, height: J.high, wide: FOLK[id].wide ?? 0.86, rim: look.edge, dust: aura.dust, spots,
+    aura: { tint: aura.tint },
     update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, powers = NONE, hit = NONE, scare = 0, sore = false } = {}) {
       now += dt
       age += dt
@@ -140,7 +141,7 @@ export function makeFigure(id) {
       glum += dt
       const kind = want === 'land' ? 'run' : want
       root.getWorldPosition(at)
-      calls.speed = speed; calls.scare = scare; calls.sore = sore; calls.calm = calm.matches
+      calls.speed = speed; calls.scare = scare; calls.sore = sore; calls.calm = calm.matches; calls.kind = kind
       const crash = kind in HITS
       if (kind === 'run' || kind === 'stumble' || kind === 'stub' || kind === 'smack') calls.phase = (calls.phase + dt / moves.stride(max(speed, 0.5), st)) % 1
       if (want !== move) {
@@ -149,6 +150,7 @@ export function makeFigure(id) {
           Object.assign(struck, { side: 1, top: undefined, under: undefined, wall: 0, deep: 0, high: max(0, at.y), blocks: '' }, USUAL[kind], hit)
           if (kind === 'splat' || kind === 'drop') struck.high = hit.high ?? max(0, at.y)
           struck.side = struck.side < 0 ? -1 : 1
+          if (calm.matches && struck.blocks === 'over') struck.blocks = 'ahead' // they sit down in front of it
           calls.hit = struck
           jolted = 0
         }
@@ -166,7 +168,7 @@ export function makeFigure(id) {
         }
       }
       pose(kind, t)
-      blend(shown, next, off, 1 - ease(age / (SOFT[want] ?? SOFT_HIT)))
+      blend(shown, next, off, 1 - ease(age / (SOFT[want] ?? (calls.calm ? SOFT_CALM : SOFT_HIT))))
       const over = crash && !!HITS[kind].card
       if (crash) { const k = 1 - ease(age / 0.014); for (const f in shown.face) shown.face[f] = next.face[f] + off.face[f] * k } // pain is quick
       if (crash) glum = 0
@@ -205,6 +207,7 @@ export function makeFigure(id) {
       if (crash && hang && !calls.calm && (jolted === 0 || (jolted === 1 && over && age > (lands(kind, struck) ?? 9)))) {
         jolted++
         if (kind !== 'plunge' && kind !== 'brink') {
+          if (jolted === 2) { v.copy(spots.hips).applyMatrix4(rig.matrix); aura.thud(at.x + v.x, v.z) }
           hang.jolt(struck.side * -1.2, 3.4, kind === 'trip' ? -3 : 2.4)
           if (CHALK[id] && over) { v.set(0, J.hips[1] + 0.02, 0.17).sub(chalkFrom).applyQuaternion(spots.hipsQ).add(spots.hips).applyMatrix4(rig.matrix); aura.chalk(at.x + v.x, at.y + v.y, v.z) }
         }
@@ -212,6 +215,7 @@ export function makeFigure(id) {
       hang?.(dt, spots, at, root.rotation.y, going)
       if (over && !NO_FLOOR[kind]) contact?.lay(-at.y, struck)
       seen.powers = powers; seen.move = kind; seen.speed = going; seen.landed = landed; seen.high = max(0, at.y)
+      if (over) { lies.copy(spots.hips).applyMatrix4(rig.matrix); lies.y = kind === 'plunge' || (kind === 'brink' && age > struck.edge) ? -1 : 0 } else lies.set(0, 0, 0)
       seen.dizzy = min(1, shown.face.cross / 0.3)
       if (seen.dizzy > 0) { crown.set(0, 0.165 * J.big, 0).applyQuaternion(spots.headQ).add(spots.head).applyMatrix4(rig.matrix); crown.y += 0.25 * J.big }
       aura.update(dt, seen)

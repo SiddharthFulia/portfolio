@@ -213,24 +213,6 @@ export function stumble(p, c) {
   Object.assign(p.face, { lid: 1 + 0.18 * k, lift: k, open: lerp(p.face.open, 0.75, k), smile: lerp(p.face.smile, -0.4, k), frown: -0.5 * k })
 }
 
-export function cheer(p, { age, J, st }) {
-  idle(p, { age, J, st })
-  const T = 0.86, n = Math.floor(age / T), t = (age % T) / T, h = 0.24 * max(0, sin(clamp((t - 0.24) / 0.58) * PI)), b = p.body
-  b.hy = h + key(t, [0, -0.1, 0.18, -0.14, 0.32, 0, 0.8, 0, 0.92, -0.11, 1, -0.1])
-  b.pitch = key(t, [0, 0.16, 0.18, 0.26, 0.4, -0.12, 0.8, 0, 1, 0.16])
-  b.hipPitch = b.pitch * 0.5
-  b.headPitch = -0.12
-  b.spin = st.jump === 'split' ? TAU * (ease((t - 0.2) / 0.6) + n) : 0
-  const fold = sin(clamp((t - 0.3) / 0.45) * PI)
-  for (let i = 0; i < 2; i++) {
-    const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i], lead = (n + i) % 2
-    l.y = h + (lead ? 0.17 : 0.05) * max(0, fold); l.z = -0.07 + (lead ? 0.12 : 0) * max(0, fold); l.pitch = 1.1 * max(0, fold); l.toe = 0
-    r.swing = key(t, [0, 0.9, 0.18, 0.2, 0.4, 2.75, 0.8, 2.4, 1, 0.9])
-    r.out = 0.4; r.elbow = key(t, [0, 1.6, 0.18, 1.3, 0.4, 0.35, 0.8, 0.8, 1, 1.6]); r.curl = 1; r.shrug = 0.6; r.twist = 0
-  }
-  Object.assign(p.face, { smile: 1, open: 0.65, lift: 0.7, lid: 0.95 })
-}
-
 // ── standing ────────────────────────────────────────────────────────
 export function idle(p, { age, J, st }) {
   const b = p.body, breath = sin(age * 1.7), over = sin(age * 0.62)
