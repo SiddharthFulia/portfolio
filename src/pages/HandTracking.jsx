@@ -30,7 +30,7 @@ const MODES = [
   { key: 'laser',   label: 'Laser',    hue: 'var(--rose)',     blurb: 'Light from fingertip to fingertip, with sound.' },
 ]
 const HINTS = {
-  view: 'It is only used to find your hand. The picture never leaves this device.',
+  view: 'The camera is only used to find your hand. Its picture never leaves this device.',
   draw: 'Or draw on the picture with the mouse or a finger.',
   cursor: 'Move over the picture to try it.',
   filters: 'Move over the picture to steer it.',
