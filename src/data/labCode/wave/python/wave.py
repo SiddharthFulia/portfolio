@@ -22,10 +22,12 @@ SHAPES = {
 WIDTH, HEIGHT = 1000, 560
 x = np.arange(0, WIDTH + 2, 2)
 
+
 def heights(i, time):
     """Layer i at a moment: lower, narrower and a little ahead of the one before."""
     phase = x * 0.02 * FREQUENCY * (1 + i * 0.3) + time + i * 0.5
     return AMPLITUDE * (1 - i * 0.2) * SHAPES[SHAPE](phase / (2 * np.pi) % 1)
+
 
 figure, axes = plt.subplots(figsize=(10, 5.6), facecolor=BACKGROUND)
 figure.subplots_adjust(0, 0, 1, 1)
@@ -45,6 +47,7 @@ for i in range(LAYERS):
     lines.append((glow, line))
     areas += axes.fill(x, x * 0, color=COLOR, alpha=0.1 * opacity, linewidth=0)
 
+
 def draw(frame):
     for i, (glow, line) in enumerate(lines):
         y = heights(i, frame / 30 * 1.2 * SPEED)
@@ -52,6 +55,7 @@ def draw(frame):
         line.set_ydata(y)
         # Down the right side and back along the bottom closes the area below the wave.
         areas[i].set_xy([*zip(x, y), (WIDTH, HEIGHT), (0, HEIGHT)])
+
 
 # Without a name it would be thrown away at once and nothing would move.
 animation = FuncAnimation(figure, draw, interval=1000 / 30, cache_frame_data=False)

@@ -155,8 +155,7 @@ export function startParticles(canvas: HTMLCanvasElement, {
   })
   watcher.observe(canvas)
 
-  // One signal takes all listeners away again.
-  const { signal } = ended
+  const { signal } = ended // one signal takes all listeners away again
   canvas.addEventListener('pointerdown', press, { signal })
   canvas.addEventListener('pointermove', follow, { signal })
   canvas.style.touchAction = mode === 'trail' ? 'none' : 'pan-y' // else a finger scrolls the page

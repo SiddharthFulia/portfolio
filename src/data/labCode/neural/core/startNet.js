@@ -63,8 +63,7 @@ export function startNet(canvas, { count = 140, reach = 130, push = 120 } = {}) 
 
   const follow = (event) => { pointer.x = event.offsetX; pointer.y = event.offsetY }
   const forget = () => { pointer.x = pointer.y = -9999 }
-  // One signal takes all listeners away again.
-  const { signal } = ended
+  const { signal } = ended // one signal takes all listeners away again
   canvas.addEventListener('pointerdown', follow, { signal })
   canvas.addEventListener('pointermove', follow, { signal })
   canvas.addEventListener('pointerleave', forget, { signal })

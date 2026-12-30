@@ -9,6 +9,7 @@ SPEED = 20  # rows a second
 # Half-width katakana: the usual ones take two cells each and would push the columns apart.
 GLYPHS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
+
 def nearest(color):
     """The terminal's own number for the colour that comes closest to a hex colour."""
     parts = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
@@ -17,6 +18,7 @@ def nearest(color):
     # The numbers from 16 to 231 are a cube: six steps of red, of green and of blue.
     red, green, blue = (max(0, (part - 35) // 40) for part in parts)
     return 16 + 36 * red + 6 * green + blue
+
 
 def rain(screen):
     curses.curs_set(0)
@@ -46,5 +48,6 @@ def rain(screen):
             put(row - length, column, " ")
             gone = row - length > height
             drops[column] = (random.randint(-height // 2, 0), length) if gone else (row + 1, length)
+
 
 curses.wrapper(rain)
