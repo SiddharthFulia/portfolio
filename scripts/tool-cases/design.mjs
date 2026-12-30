@@ -205,6 +205,12 @@ export default {
   ],
   // ── Gradients ──────────────────────────────────────────────
   'gradient-maker': [
+    { do: async (page, help) => { // the SVG, also of one that repeats, turns or has see-through colours, is the CSS
+      const both = async (what) => { const size = { width: 600, height: 400 }, p = await empty(page, `body { height: 400px; ${await code(page, 'CSS')} }`, '', size), a = await shoot(p); await p.setContent(`<style>html { background: #fff } body { margin: 0 } svg { display: block }</style>${await code(page, 'SVG')}`); const far = await apart(help, a, await shoot(p)); await p.close(); assert.ok(far < 2, `${what}: ${far}`) }
+      await preset(page, 'Rings'); await both('rings'); await option(page, 'Straight'); await both('straight rings'); await option(page, 'Round')
+      await page.locator('[aria-label^="Stop 1,"]').focus(); await field(page, 'Place').fill('2'); await both('rings that start later')
+      await preset(page, 'Peach'); for (const way of ['RGB', 'OKLab']) { await option(page, way); await page.locator('[aria-label^="Stop 1,"]').focus(); await field(page, 'Colour').fill('#ff000000'); await both(`see-through, ${way}`) }
+    } },
     { do: async (page, help) => { // the CSS looks the same in an empty page as on the stage, and so does the SVG
       const css = await code(page, 'CSS'), box = await page.locator('[data-out]').boundingBox(), size = { width: Math.round(box.width), height: Math.round(box.height) }
       const p = await empty(page, `body { height: 100vh; ${css} }`, '', size), a = await shoot(p)
@@ -218,12 +224,6 @@ export default {
       await option(page, 'RGB'); await page.getByRole('button', { name: '90°', exact: true }).click(); await press(page, 'Remove')
       for (const [i, c] of [[1, '#000000'], [2, '#ffffff']]) { await page.locator(`.ds-side .ds-handle, .ds-strip .ds-handle`).filter({ hasNot: page.locator('b') }).and(page.locator(`[aria-label^="Stop ${i},"]`)).first().focus(); await field(page, 'Colour').fill(c); await field(page, 'Place').fill(i === 1 ? '0' : '100') }
       const css = await code(page, 'CSS'); assert.match(css, /background: linear-gradient\(90deg, #000000 0%, #ffffff 100%\);/)
-    } },
-    { do: async (page, help) => { // the SVG, also of one that repeats, turns or has see-through colours, is the CSS
-      const both = async (what) => { const size = { width: 600, height: 400 }, p = await empty(page, `body { height: 400px; ${await code(page, 'CSS')} }`, '', size), a = await shoot(p); await p.setContent(`<style>html { background: #fff } body { margin: 0 } svg { display: block }</style>${await code(page, 'SVG')}`); const far = await apart(help, a, await shoot(p)); await p.close(); assert.ok(far < 2, `${what}: ${far}`) }
-      await preset(page, 'Rings'); await both('rings'); await option(page, 'Straight'); await both('straight rings'); await option(page, 'Round')
-      await page.locator('[aria-label^="Stop 1,"]').focus(); await field(page, 'Place').fill('2'); await both('rings that start later')
-      await preset(page, 'Peach'); for (const way of ['RGB', 'OKLab']) { await option(page, way); await page.locator('[aria-label^="Stop 1,"]').focus(); await field(page, 'Colour').fill('#ff000000'); await both(`see-through, ${way}`) }
     } },
     { do: async (page) => { await field(page, 'Colour').fill('#ff'); await says(page, /not finished/) } },
   ],
@@ -240,6 +240,9 @@ export default {
     { do: async (page) => { await field(page, 'Colour 1').fill('nope'); assert.doesNotMatch(await code(page, 'CSS'), /nope|NaN|undefined/) } },
   ],
   'gradient-text': [
+    { do: async (page) => { // a flowing one starts again without a seam only from left to right
+      await page.getByLabel('Let it flow').click(); assert.match(await code(page, 'CSS'), /linear-gradient\(90deg/); assert.equal(await page.getByRole('slider', { name: 'Angle' }).count(), 0)
+    } },
     { do: async (page) => same(page, await code(page, 'CSS'), '.title', ['background-image', 'background-clip', 'color', '-webkit-text-fill-color'], {}) },
     { do: async (page) => { await page.getByLabel('Let it flow').click(); const css = await code(page, 'CSS'); assert.match(css, /@keyframes/); assert.match(css, /prefers-reduced-motion/); const p = await empty(page, css, '<h1 class="title">Words</h1>'); await p.emulateMedia({ reducedMotion: 'no-preference' }); assert.equal(await p.locator('.title').evaluate((e) => e.getAnimations().length), 1); await p.close() } },
     { do: async (page) => { await field(page, 'Words').fill(''); assert.match(await page.locator('[data-out]').innerText(), /\w/); await field(page, 'Words').fill('<b>x</b>'); assert.equal(await page.locator('[data-out]').innerText(), '<b>x</b>') } },
@@ -254,9 +257,6 @@ export default {
       await press(page, 'Remove shadow 2'); assert.match(await code(page, 'CSS'), /box-shadow:\s+0 2px 6px rgb\(0 0 0 \/ 0\.12\);/); await press(page, 'Hide shadow 1'); assert.match(await code(page, 'CSS'), /box-shadow: none/)
     } },
     { do: async (page) => { await field(page, 'Colour').fill('hotpin'); assert.doesNotMatch(await code(page, 'CSS'), /hotpin|NaN/); await same(page, await code(page, 'CSS'), '.box', ['box-shadow']) } },
-    { do: async (page) => { // a flowing one starts again without a seam only from left to right
-      await page.getByLabel('Let it flow').click(); assert.match(await code(page, 'CSS'), /linear-gradient\(90deg/); assert.equal(await page.getByRole('slider', { name: 'Angle' }).count(), 0)
-    } },
   ],
   'smooth-shadow': [
     { do: async (page) => { // as many layers as asked for, each softer and farther; the light from above throws it down
@@ -282,10 +282,6 @@ export default {
   ],
   // ── Shapes ─────────────────────────────────────────────────
   'border-radius': [
-    { do: async (page) => { assert.equal(await code(page, 'CSS'), 'border-radius: 38% 62% / 58% 32% 68% 42%;'); await same(page, await code(page, 'Whole shape'), '.shape', ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius']) } },
-    { do: async (page) => { await key(page.getByRole('button', { name: /^Top edge/ }), 'ArrowRight', 2); assert.equal(await code(page, 'CSS'), 'border-radius: 40% 60% 38% 62% / 58% 32% 68% 42%;'); for (const kind of ['Corners', 'All eight']) { await option(page, kind); await same(page, await code(page, 'Whole shape'), '.shape', ['border-top-left-radius', 'border-bottom-right-radius', 'border-bottom-left-radius']) } } },
-    { do: async (page) => { await field(page, 'Colour').fill('green-ish'); assert.match(await code(page, 'Whole shape'), /background: #\w{6};/) } },
-  ],
     { do: async (page, help) => { // the whole shape, as it stands on the stage
       for (const name of ['Pebble', 'Leaf', 'Pill']) { await preset(page, name); await pasted(page, help, await code(page, 'Whole shape'), '<div class="shape"></div>') }
     } },
@@ -293,16 +289,20 @@ export default {
       await preset(page, 'Leaf'); await field(page, 'Top left').fill('12'); assert.equal(await code(page, 'CSS'), 'border-radius: 12px 160px 0;'); await page.getByLabel('All corners the same').click(); assert.equal(await code(page, 'CSS'), 'border-radius: 12px;')
       await field(page, 'Every corner').fill('x'); assert.doesNotMatch(await code(page, 'CSS'), /NaN/)
     } },
+    { do: async (page) => { assert.equal(await code(page, 'CSS'), 'border-radius: 38% 62% / 58% 32% 68% 42%;'); await same(page, await code(page, 'Whole shape'), '.shape', ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius']) } },
+    { do: async (page) => { await key(page.getByRole('button', { name: /^Top edge/ }), 'ArrowRight', 2); assert.equal(await code(page, 'CSS'), 'border-radius: 40% 60% 38% 62% / 58% 32% 68% 42%;'); for (const kind of ['Corners', 'All eight']) { await option(page, kind); await same(page, await code(page, 'Whole shape'), '.shape', ['border-top-left-radius', 'border-bottom-right-radius', 'border-bottom-left-radius']) } } },
+    { do: async (page) => { await field(page, 'Colour').fill('green-ish'); assert.match(await code(page, 'Whole shape'), /background: #\w{6};/) } },
+  ],
   'clip-path': [
-    { do: async (page) => { // a regular hexagon has its corners at 0, 25, 75 and 100 % and at 6.7 and 93.3 %
-      assert.equal(await code(page, 'CSS'), 'clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);'); await same(page, `.x { ${await code(page)} }`, '.x', ['clip-path'])
-    } },
-    { do: async (page, help) => { // your picture, cut into a diamond: see-through in the corners, the picture in the middle
     { do: async (page, help) => { // a frame with round corners: the CSS, the SVG and the picture are one
       await preset(page, 'Frame'); const size = { width: 400, height: 400 }, red = '<style>body { background: #fff } .x { width: 400px; height: 400px; background: #d00 }</style>', p = await empty(page, `.x { ${await code(page, 'CSS')} }`, `${red}<div class="x"></div>`, size), a = await shoot(p)
       const svg = (await code(page, 'SVG')).replace(/<img[\s\S]*$/, ''); await p.setContent(`<style>body { margin: 0 }</style>${red}${svg}<div class="x" style="clip-path: url(#cut)"></div>`); assert.ok(await apart(help, a, await shoot(p)) < 0.6); await p.close()
       const pic = await help.image((await save(page, help, 'PNG')).bytes), n = pic.width, shot = await help.image(a); for (const [x, y] of [[0.09, 0.11], [0.1, 0.13], [0.5, 0.11], [0.91, 0.89], [0.12, 0.2]]) assert.equal(pic.at(Math.round(x * n), Math.round(y * n))[3] > 128, shot.at(Math.round(x * 400), Math.round(y * 400))[1] < 128, `${x} ${y}`)
     } },
+    { do: async (page) => { // a regular hexagon has its corners at 0, 25, 75 and 100 % and at 6.7 and 93.3 %
+      assert.equal(await code(page, 'CSS'), 'clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);'); await same(page, `.x { ${await code(page)} }`, '.x', ['clip-path'])
+    } },
+    { do: async (page, help) => { // your picture, cut into a diamond: see-through in the corners, the picture in the middle
       await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Diamond')
       const { name, bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b)
       assert.equal(name, 'photo-cut.png'); assert.deepEqual([pic.width, pic.height], [400, 400], 'the middle of it as a square')
@@ -324,14 +324,14 @@ export default {
     { with: { to: 'sideways' }, do: async (page) => assert.doesNotMatch(await code(page, 'Borders'), /NaN|undefined/) },
   ],
   'speech-bubble': [
-    { do: async (page, help) => { // the same bubble in an empty page
-      const box = await page.locator('[data-out]').boundingBox(), html = await code(page, 'HTML'), css = await code(page, 'CSS')
-      const p = await empty(page, `${css} body { padding: 60px; font-family: system-ui } .bubble { width: ${Math.round(box.width)}px }`, html)
-      const parts = (loc) => loc.evaluate((e) => ['::before', '::after'].map((x) => { const s = getComputedStyle(e, x); return [s.content, s.clipPath, s.width, s.height, s.backgroundColor].join() }))
     { do: async (page) => { // a flat bubble with large corners: the tail keeps to its middle and does not hang below it
       await field(page, 'Words').first().fill('Yes'); await option(page, 'Right'); for (const [name, n] of [['Corners', 40], ['Size of the tail', 30]]) await key(page.getByRole('slider', { name }), 'ArrowRight', n)
       const p = await empty(page, `${await code(page, 'CSS')} body { padding: 80px }`, await code(page, 'HTML')), r = await p.locator('.bubble').evaluate((e) => { const s = getComputedStyle(e, '::after'); return { tall: e.clientHeight, top: parseFloat(s.top) } }); await p.close(); close([r.top], [r.tall / 2], 1)
     } },
+    { do: async (page, help) => { // the same bubble in an empty page
+      const box = await page.locator('[data-out]').boundingBox(), html = await code(page, 'HTML'), css = await code(page, 'CSS')
+      const p = await empty(page, `${css} body { padding: 60px; font-family: system-ui } .bubble { width: ${Math.round(box.width)}px }`, html)
+      const parts = (loc) => loc.evaluate((e) => ['::before', '::after'].map((x) => { const s = getComputedStyle(e, x); return [s.content, s.clipPath, s.width, s.height, s.backgroundColor].join() }))
       assert.deepEqual(await parts(p.locator('.bubble')), await parts(page.locator('[data-out]'))); assert.match(await p.locator('.bubble').innerText(), /harbour at seven/)
       const pic = await help.image(await shoot(p)); assert.ok(pic.at(60 + 30, 60 + 30)[0] > 200); await p.close()
     } },
@@ -343,14 +343,14 @@ export default {
     { do: async (page, help) => { await page.locator('.tl-page input[type=file]').setInputFiles(help.file('broken.png')); await page.waitForTimeout(400); assert.match(await page.locator('body').innerText(), /not a picture/) } },
   ],
   'css-filters': [
-    { do: async (page) => { assert.equal(await code(page, 'CSS'), 'filter: contrast(112%) saturate(135%) hue-rotate(-12deg) brightness(104%);'); await same(page, `.x { ${await code(page)} }`, '.x', ['filter'], { out: 'img[data-out]' }) } },
-    { do: async (page, help) => { // invert turns red into cyan and white into black; the picture and the CSS agree
-      await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Negative')
-      const { name, bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b); assert.equal(name, 'photo-filtered.png'); assert.equal(pic.width, 640)
     { do: async (page, help) => { // a blur is as strong in a large picture as on the stage
       await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Ink'); await field(page, 'Filter').selectOption('blur'); await page.getByRole('slider', { name: 'Blur' }).waitFor(); await key(page.getByRole('slider', { name: 'Blur' }), 'ArrowRight', 16)
       assert.match(await code(page, 'CSS'), /blur\(20px\)/); const pic = await help.image((await save(page, help, 'PNG')).bytes); assert.equal(pic.width, 640)
     } },
+    { do: async (page) => { assert.equal(await code(page, 'CSS'), 'filter: contrast(112%) saturate(135%) hue-rotate(-12deg) brightness(104%);'); await same(page, `.x { ${await code(page)} }`, '.x', ['filter'], { out: 'img[data-out]' }) } },
+    { do: async (page, help) => { // invert turns red into cyan and white into black; the picture and the CSS agree
+      await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Negative')
+      const { name, bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b); assert.equal(name, 'photo-filtered.png'); assert.equal(pic.width, 640)
       const p = await empty(page, `img { display: block; ${await code(page, 'CSS')} }`, `<img src="data:image/jpeg;base64,${help.file('photo.jpg').buffer.toString('base64')}">`, { width: 640, height: 400 }); await p.waitForTimeout(200)
       const shot = await help.image(await shoot(p)); await p.close()
       for (const [x, y] of [[100, 100], [500, 100], [100, 300], [500, 300]]) close(pic.at(x, y).slice(0, 3), shot.at(x, y).slice(0, 3), 4, 'CSS and picture')
@@ -358,16 +358,16 @@ export default {
     { do: async (page, help) => { await page.locator('.tl-page input[type=file]').setInputFiles(help.file('broken.png')); await page.waitForTimeout(400); assert.match(await page.locator('body').innerText(), /not a picture/) } },
   ],
   'css-patterns': [
-    { do: async (page, help) => { // each pattern: the tile fits itself without a seam, and the CSS looks like the stage
-      const names = await page.locator('.ds-presets button').evaluateAll((l) => l.map((b) => b.title)); assert.ok(names.length >= 10)
-      for (const n of names) {
-        await preset(page, n); await page.waitForTimeout(80)
     { do: async (page, help) => { // the ones that need no SVG: gradients only, and the same picture
       for (const kind of ['dots', 'offset', 'stripes', 'lines', 'grid', 'checks']) {
         await page.goto(page.url().split('?')[0] + `?kind=${kind}&size=30&line=5`); await page.locator('.ds-code').waitFor(); const shot = async (tab) => { const p = await empty(page, `${await code(page, tab)} .pattern { height: 100vh }`, '<div class="pattern"></div>', { width: 407, height: 311 }), s = await shoot(p); await p.close(); return s }
         const far = await apart(help, await shot('CSS'), await shot('Gradients only')); assert.ok(far < 3.5, `${kind}: ${far}`)
       }
     } },
+    { do: async (page, help) => { // each pattern: the tile fits itself without a seam, and the CSS looks like the stage
+      const names = await page.locator('.ds-presets button').evaluateAll((l) => l.map((b) => b.title)); assert.ok(names.length >= 10)
+      for (const n of names) {
+        await preset(page, n); await page.waitForTimeout(80)
         const css = await code(page, 'CSS'), [w, h] = css.match(/width='([\d.]+)' height='([\d.]+)'/).slice(1).map(Number)
         const p = await empty(page, `${css} .pattern { width: 400px; height: 400px }`, '<div class="pattern"></div>', { width: 400, height: 400 }), pic = await help.image(await shoot(p)); await p.close()
         let off = 0, most = 0
@@ -474,6 +474,11 @@ export default {
   ],
   // ── Layout ─────────────────────────────────────────────────
   'flexbox-playground': [
+    { do: async (page, help) => { // the whole page: boxes in the sizes and colours of the stage; and the classes for Tailwind know the boxes with a will of their own
+      await preset(page, 'Side and page'); const html = await code(page, 'Whole page'), p = await page.context().newPage(); await p.setViewportSize({ width: 800, height: 500 }); await p.setContent(html)
+      const r = await p.evaluate(() => [...document.querySelectorAll('.row > *')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), getComputedStyle(e).backgroundColor] })); await p.close(); assert.deepEqual(r.map((x) => x[0]), [120, 800 - 16 - 24 - 12 - 120]); assert.equal(r[0][1], 'rgb(255, 138, 92)')
+      assert.match(await code(page, 'Tailwind'), /<div class="flex gap-\[12px\]">\s+<div class="flex-\[0_0_120px\]">1<\/div>\s+<div class="flex-\[1_1_0\]">2/)
+    } },
     { do: async (page) => { // every ready-made one stands in an empty page as it does on the stage
       for (const name of await page.locator('.ds-presets button').evaluateAll((l) => l.map((b) => b.title))) {
         await preset(page, name); await page.waitForTimeout(600)
@@ -486,11 +491,7 @@ export default {
     { do: async (page) => { const n = () => page.locator('.ds-flexitem').count(), was = await n(); await press(page, 'Add'); assert.equal(await n(), was + 1); for (let i = 0; i < was; i++) await page.getByRole('button', { name: /^Remove box/ }).click(); assert.equal(await n(), 1); assert.ok(await page.getByRole('button', { name: /^Remove box/ }).isDisabled(), 'the last box stays') } },
   ],
   'css-grid-maker': [
-    { do: async (page, help) => { // the whole page: boxes in the sizes and colours of the stage; and the classes for Tailwind know the boxes with a will of their own
-      await preset(page, 'Side and page'); const html = await code(page, 'Whole page'), p = await page.context().newPage(); await p.setViewportSize({ width: 800, height: 500 }); await p.setContent(html)
-      const r = await p.evaluate(() => [...document.querySelectorAll('.row > *')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), getComputedStyle(e).backgroundColor] })); await p.close(); assert.deepEqual(r.map((x) => x[0]), [120, 800 - 16 - 24 - 12 - 120]); assert.equal(r[0][1], 'rgb(255, 138, 92)')
-      assert.match(await code(page, 'Tailwind'), /<div class="flex gap-\[12px\]">\s+<div class="flex-\[0_0_120px\]">1<\/div>\s+<div class="flex-\[1_1_0\]">2/)
-    } },
+    { do: async (page) => { await field(page, 'Name').fill('<b>Grid'); assert.match(await code(page, 'HTML'), /class="b-grid">&lt;b>Grid</); await field(page, 'Name').fill('Grid'); assert.match(await code(page, 'With names'), /\.grid-1 \{ grid-area: grid-1; \}/) } },
     { do: async (page) => { // with names and with lines: the same places in an empty page
       for (const name of ['Page', 'Bento', 'Dashboard', 'Magazine']) {
         await preset(page, name); const at = async (tab) => { const p = await empty(page, `${await code(page, tab)} .grid { width: 900px; height: 600px }`, await code(page, 'HTML')), r = await p.evaluate(() => [...document.querySelector('.grid').children].map((c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) })); await p.close(); return r }
@@ -503,7 +504,6 @@ export default {
     } },
     { do: async (page) => { await field(page, 'Column 1').fill('wide'); await says(page, /A column or row says “wide”/); await field(page, 'Column 1').fill('200px'); await field(page, 'Name').fill('nav'); await says(page, /Two areas are called “nav”/) } },
   ],
-    { do: async (page) => { await field(page, 'Name').fill('<b>Grid'); assert.match(await code(page, 'HTML'), /class="b-grid">&lt;b>Grid</); await field(page, 'Name').fill('Grid'); assert.match(await code(page, 'With names'), /\.grid-1 \{ grid-area: grid-1; \}/) } },
   'aspect-ratio': [
     { do: async (page) => { for (const [size, a, b] of [['1920 x 1080', 16, 9], ['1366x768', 683, 384], ['3440 by 1440', 43, 18], ['1080 × 1350', 4, 5], ['2.39 1', 239, 100]]) { await field(page, 'Which ratio is this size?').fill(size); assert.match(await code(page, 'CSS'), new RegExp(`aspect-ratio: ${a} / ${b};`), size) } } },
     { do: async (page) => { await field(page, 'Width').fill('1280'); assert.equal(await field(page, 'Height').inputValue(), '720'); await field(page, 'Height').fill('540'); assert.equal(await field(page, 'Width').inputValue(), '960'); assert.match(await code(page, 'Older browsers'), /padding-top: 56\.25%/) } },
@@ -605,6 +605,10 @@ export default {
     { do: async (page) => { await page.getByLabel('Find an icon').fill('qqxz'); await page.getByText('No icon is called that').waitFor() } },
   ],
   'svg-to-css': [
+    { do: async (page) => { // the drawing is to be seen at once, on a light and on a dark page
+      const pic = page.locator('.ds-asicon'); await pic.waitFor(); assert.ok((await pic.boundingBox()).height > 100); assert.equal(await pic.locator('figure').count(), 2); assert.ok((await pic.locator('i').last().boundingBox()).width > 60)
+      await option(page, 'In one colour'); await field(page, 'Colour').fill('blurple'); await page.waitForTimeout(200); assert.match(await page.locator('.tl-note').first().innerText(), /not a colour I know/)
+    } },
     { in: '<svg viewBox="0 0 10 20"><path d="M0 0h10v20z" fill="#f00"/></svg>', want: (r) => r.text.includes('width: 10px;\n  height: 20px;') && r.text.includes("%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20'%3E%3Cpath d='M0 0h10v20z' fill='%23f00'/%3E%3C/svg%3E") },
     { in: '<?xml version="1.0"?><!-- made by hand --><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor"><g/></svg>', with: { as: 'mask', color: 'teal' }, want: (r) => /background: teal;/.test(r.text) && /mask: url\("data:image\/svg\+xml,/.test(r.text) && !/by hand|currentColor/.test(r.text) },
     { in: '<svg width="5" height="5"><text>100% &amp; "so"</text></svg>', with: { as: 'url' }, want: /100%25 (%26|&)amp; 'so'/ },
@@ -638,6 +642,10 @@ export default {
     { with: { at: '99' }, do: async (page) => assert.doesNotMatch(await page.locator('.tl-page').innerText(), /NaN|undefined/) },
   ],
   'design-tokens': [
+    { do: async (page) => { // to look at, and only the settings that count for what was pasted
+      const look = page.locator('.ds-tokens'); await look.waitFor(); assert.deepEqual(await look.locator('section').evaluateAll((l) => l.map((e) => e.dataset.kind)), ['color', 'size', 'font', 'shadow', 'curve']); assert.match(await look.innerText(), /color-button\s+is color-accent/)
+      await field(page, 'Tokens as JSON, or CSS with variables').fill(':root { --ink: #111; --link: var(--ink); --gap: 1.5rem }'); await page.waitForTimeout(300); assert.equal(await field(page, 'JSON becomes').count(), 0); assert.ok(await page.getByText('One flat list').count()); assert.equal(await look.locator('[data-kind=color] li').count(), 2)
+    } },
     { in: '{"color":{"$type":"color","ink":{"$value":"#111111"},"link":{"$value":"{color.ink}"}},"space":{"small":{"$type":"dimension","$value":{"value":8,"unit":"px"}}}}', want: ':root {\n  --color-ink: #111111;\n  --color-link: var(--color-ink);\n  --space-small: 8px;\n}' },
     { in: '{"color":{"ink":{"value":"#111"},"link":{"value":"{color.ink.value}"}},"ease":[0.4,0,0.2,1]}', with: { to: 'scss', prefix: 'ds', keep: false }, want: '$ds-color-ink: #111;\n$ds-color-link: #111;\n$ds-ease: cubic-bezier(0.4, 0, 0.2, 1);' },
     { in: '{"color":{"ink":{"$value":"#111","$description":"Text"},"link":{"$value":"{color.ink}"}}}', with: { to: 'less' }, want: '@color-ink: #111; // Text\n@color-link: @color-ink;' },

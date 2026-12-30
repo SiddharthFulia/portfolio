@@ -1,7 +1,8 @@
 // Design tokens: JSON (the format of the W3C group, of Style Dictionary, or plain) to CSS
 // variables and the like, and CSS variables back to JSON.
+import { createElement as el } from "react";
 import { problem } from "../../problem.js";
-import { readColor, write } from "./color.js";
+import { hex, inkOn, over, readColor, write } from "./color.js";
 
 const kebab = (t) => String(t).replace(/([a-z\d])([A-Z])/g, "$1-$2").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").toLowerCase();
 const isObject = (v) => v && typeof v === "object" && !Array.isArray(v);
@@ -85,7 +86,43 @@ function toJson(sets, { nest, plain }) {
   return sets.length === 1 ? build(sets[0][1]) : Object.fromEntries(sets.map(([sel, list]) => [sel.replace(/^:root$/, "root"), build(list)]));
 }
 
+// ── To look at ─────────────────────────────────────────────────
+// These styles travel with the picture: this kit has no stage, so ds.css is not on the page.
+const LOOK = `.ds-tokens { display: grid; gap: 1.1rem; } .ds-tokens section { display: grid; gap: 0.55rem; min-width: 0; } .ds-tokens ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.75rem; }
+.ds-tokens li { display: grid; align-content: start; gap: 0.45rem; min-width: 0; font-size: 0.875rem; line-height: 1.3; } .ds-tokens li b { display: block; font-weight: 600; overflow-wrap: anywhere; color: var(--text-1); } .ds-tokens li small { display: block; font-size: 0.8125rem; overflow-wrap: anywhere; color: var(--text-2); } .ds-tokens i { font-style: normal; }
+.ds-tokens [data-kind="color"] i { display: grid; align-items: end; justify-items: start; height: 64px; padding: 0.4rem 0.6rem; border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.14); } .ds-tokens em { font-style: normal; font-size: 0.8125rem; font-weight: 600; }
+.ds-tokens [data-kind="size"] ul { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; } .ds-tokens [data-kind="size"] li { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); align-items: center; gap: 1rem; } .ds-tokens [data-kind="size"] i { order: 2; height: 18px; min-width: 1px; border-radius: 5px; background: var(--accent); } .ds-tokens [data-kind="size"] li span { display: flex; justify-content: space-between; gap: 0.75rem; }
+.ds-tokens [data-kind="font"] ul, .ds-tokens [data-kind="shadow"] ul, .ds-tokens [data-kind="curve"] ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .ds-tokens [data-kind="font"] i { font-size: 1.5rem; line-height: 1.25; } .ds-tokens [data-kind="shadow"] li { gap: 0.9rem; padding: 1rem; border-radius: 16px; background: #f4f3f7; } .ds-tokens [data-kind="shadow"] li b { color: #1b1a22; } .ds-tokens [data-kind="shadow"] li small { color: #57555f; } .ds-tokens [data-kind="shadow"] i { height: 56px; border-radius: 12px; background: #ffffff; }
+.ds-tokens [data-kind="curve"] svg { width: 84px; height: 96px; color: var(--accent); }`;
+const WHITE = readColor("#ffffff"), MOST = 24;
+const pixels = (v) => { const m = /^(-?\d*\.?\d+)(px|rem|em)$/.exec(v); return m ? Number(m[1]) * (m[2] === "px" ? 1 : 16) : null; };
+/** What the tokens are, as things: swatches, lengths, letters, shadows, curves. `list` is [[name, value, type, points to?]]. */
+function shown(list) {
+  const kind = (k, title, draw) => {
+    const mine = list.filter((t) => sortOf(t) === k);
+    return mine.length ? [el("section", { key: k, "data-kind": k }, el("h3", { className: "tl-label" }, title), el("ul", null, mine.slice(0, MOST).map((t, i) => el("li", { key: `${t[0]}${i}` }, ...draw(t)))), mine.length > MOST ? el("p", { className: "tl-hint" }, `And ${mine.length - MOST} more, all of them in the result.`) : null)] : [];
+  };
+  const text = (name, value) => el("span", { key: "t" }, el("b", null, name), el("small", null, value)), longest = Math.max(1, ...list.map(([, v]) => pixels(v) ?? 0));
+  const all = [
+    ...kind("color", "Colours", ([name, v, , to]) => { const c = readColor(v); return [el("i", { key: "i", style: { background: `linear-gradient(${hex(c)}, ${hex(c)}), repeating-conic-gradient(#d9d9de 0 25%, #ffffff 0 50%) 0 0 / 12px 12px`, color: inkOn(over(c, WHITE)) } }, to ? el("em", null, "link") : null), text(name, to ? `is ${to}` : v)]; }),
+    ...kind("size", "Sizes", ([name, v]) => { const n = pixels(v); return [el("i", { key: "i", style: { width: longest <= 220 ? Math.max(1, n) : `${Math.max(1, (100 * n) / longest)}%` } }), text(name, v)]; }),
+    ...kind("font", "Letters", ([name, v]) => [el("i", { key: "i", style: { fontFamily: v } }, "Harbour 1928"), text(name, v)]),
+    ...kind("shadow", "Shadows", ([name, v]) => [el("i", { key: "i", style: { boxShadow: v } }), text(name, v)]),
+    ...kind("curve", "Motion", ([name, v]) => { const [x1, y1, x2, y2] = v.match(/-?\d*\.?\d+/g).map((n) => Number(n) * 100), d = `M0 100C${x1} ${100 - y1} ${x2} ${100 - y2} 100 0`; return [el("i", { key: "i" }, el("svg", { viewBox: "-6 -46 112 192", "aria-hidden": true }, el("path", { d, fill: "none", stroke: "currentColor", strokeWidth: 5, strokeLinecap: "round" }))), text(name, v)]; }),
+  ];
+  return all.length ? el("div", { className: "ds-tokens" }, el("style", { key: "look" }, LOOK), all) : null;
+}
+function sortOf([, v, type]) {
+  if (readColor(v)) return "color";
+  if (pixels(v) != null && pixels(v) >= 0) return "size";
+  if (type === "fontFamily" || /(^|,)\s*(sans-serif|serif|monospace|system-ui)$/.test(v)) return "font";
+  if (/^cubic-bezier\(([-\d.]+,\s*){3}[-\d.]+\)$/.test(v)) return "curve";
+  if (type === "shadow" || /^(inset )?(-?[\d.]+(px|rem)?\s+){2,4}(#|rgb|hsl|oklch|color)/.test(v)) return "shadow";
+  return null;
+}
+
 const SIGN = { scss: "$", less: "@" }; // how a variable starts there
+const fromCss = (text) => /\S/.test(text) && !/^\s*[[{]/.test(text);
 const SAMPLE = `{
   "color": {
     "$type": "color",
@@ -102,17 +139,19 @@ const SAMPLE = `{
   "font": {
     "title": { "$type": "fontFamily", "$value": ["Work Sans", "sans-serif"] }
   },
+  "shadow": { "card": { "$type": "shadow", "$value": { "offsetX": 0, "offsetY": 12, "blur": 28, "spread": -8, "color": "#1b1a2266" } } },
   "ease": { "soft": { "$type": "cubicBezier", "$value": [0.16, 1, 0.3, 1] } }
 }`;
 export const designTokens = {
   kind: "text",
-  input: { label: "Tokens as JSON, or CSS with variables", sample: SAMPLE, mono: true, placeholder: "{ \"color\": { \"ink\": \"#1b1a22\" } }\n\nor\n\n:root { --color-ink: #1b1a22; }", accept: ".json,.css,.scss,text/*" },
-  fields: [
-    { id: "to", label: "JSON becomes", type: "choice", options: [["css", "CSS variables"], ["scss", "SCSS"], ["less", "Less"], ["tailwind", "Tailwind 4 theme"], ["js", "JavaScript"], ["json", "Flat JSON"]] },
-    { id: "prefix", label: "Before every name", type: "text", placeholder: "none", default: "" },
-    { id: "keep", label: "Links between tokens stay links", type: "switch", default: true },
-    { id: "nest", label: "CSS becomes JSON", type: "choice", options: [["all", "Each word a level"], ["first", "By the first word"], ["flat", "One flat list"]] },
-    { id: "plain", label: "Plain JSON without types", type: "switch" },
+  input: { label: "Tokens as JSON, or CSS with variables", sample: SAMPLE, mono: true, demo: true, accept: ".json,.css,.scss,text/*" },
+  // only what counts for this side: JSON becomes something, or CSS becomes JSON
+  fields: (text) => [
+    { id: "to", label: "JSON becomes", type: "choice", options: [["css", "CSS variables"], ["scss", "SCSS"], ["less", "Less"], ["tailwind", "Tailwind 4 theme"], ["js", "JavaScript"], ["json", "Flat JSON"]], when: () => !fromCss(text) },
+    { id: "prefix", label: "Before every name", type: "text", placeholder: "none", default: "", when: () => !fromCss(text) },
+    { id: "keep", label: "Links between tokens stay links", type: "switch", default: true, when: (v) => !fromCss(text) && v.to !== "js" && v.to !== "json" },
+    { id: "nest", label: "CSS becomes JSON", type: "choice", options: [["all", "Each word a level"], ["first", "By the first word"], ["flat", "One flat list"]], when: () => fromCss(text) },
+    { id: "plain", label: "Plain JSON without types", type: "switch", when: () => fromCss(text) },
   ],
   output: { label: "Result", file: "tokens.txt", mono: true },
   run(text, { to = "css", prefix = "", keep = true, nest = "all", plain = false }) {
@@ -120,7 +159,8 @@ export const designTokens = {
     if (!/^[[{]/.test(t)) {
       const sets = variablesIn(t), n = sets.reduce((a, [, l]) => a + l.length, 0);
       if (!n) problem("This is neither JSON nor CSS with variables. A variable looks like --color-ink: #1b1a22;");
-      return { text: JSON.stringify(toJson(sets, { nest, plain }), null, 2), stats: [["Tokens", String(n)], ["Groups in the CSS", String(sets.length)]] };
+      const all = new Map(sets.flatMap(([, l]) => l)), end = (v, deep = 0) => { const m = /^var\(\s*--([\w-]+)\s*\)$/.exec(v); return m && all.has(m[1]) && deep < 20 ? end(all.get(m[1]), deep + 1) : v; };
+      return { node: shown(sets.flatMap(([, l]) => l.map(([k, v]) => [k, end(v), undefined, end(v) !== v ? /--([\w-]+)/.exec(v)[1] : null]))), text: JSON.stringify(toJson(sets, { nest, plain }), null, 2), stats: [["Tokens", String(n)], ["Groups in the CSS", String(sets.length)]] };
     }
     let json;
     try { json = JSON.parse(t); } catch (e) { const at = /position (\d+)/.exec(e.message)?.[1], line = at ? t.slice(0, Number(at)).split("\n").length : /line (\d+)/.exec(e.message)?.[1]; problem(`This JSON has a mistake${line ? ` in line ${line}` : ""}: look for a missing comma, quote or bracket.`); }
@@ -130,7 +170,8 @@ export const designTokens = {
     const lines = tokens.map((x, i) => [names[i], value(i), x.note.replace(/\s+/g, " ").replace(/\*\//g, "")]);
     const flat = () => JSON.stringify(Object.fromEntries(lines.map(([n, v]) => [n, v])), null, 2);
     const out = SIGN[to] ? lines.map(([n, v, c]) => `${SIGN[to]}${n}: ${v};${c ? ` // ${c}` : ""}`).join("\n") : to === "json" ? flat() : to === "js" ? `export const tokens = ${flat()};` : `${to === "tailwind" ? "@theme" : ":root"} {\n${lines.map(([n, v, c]) => `  --${n}: ${v};${c ? ` /* ${c} */` : ""}`).join("\n")}\n}`;
-    const colors = tokens.map((_, i) => settle(i)).filter((v) => readColor(v));
-    return { text: out, stats: [["Tokens", String(tokens.length)], ["Colours", String(colors.length)], ["Links", String(links)]], ...(colors.length ? { colors: [...new Set(colors)].slice(0, 24) } : {}) };
+    const real = tokens.map((_, i) => settle(i)), colors = real.filter((v) => readColor(v));
+    const goal = (x) => (typeof x.value === "string" ? /^\{([^{}]+)\}$/.exec(x.value)?.[1].trim().replace(/\.value$/, "") : null);
+    return { node: shown(tokens.map((x, i) => [names[i], real[i], typeOf(i), goal(x) && names[find(goal(x), "")]])), text: out, stats: [["Tokens", String(tokens.length)], ["Colours", String(colors.length)], ["Links", String(links)]] };
   },
 };
