@@ -116,7 +116,7 @@ const DONE = '.tl-result, .tl-result-line, .tl-answer, .tl-panel .tl-note[data-k
 async function use(tool, c, page) {
   const help = helpFor(page)
   await page.goto(`${BASE}/tools/${tool.slug}${c.with ? `?${new URLSearchParams(c.with)}` : ''}`)
-  await page.locator('.tl-bench, .tl-panel').first().waitFor({ timeout: 20_000 })
+  await page.locator('.tl-page h1').waitFor({ timeout: 20_000 }) // not a panel: a page of its own may have none
   await page.waitForFunction(() => !document.querySelector('.tl-page [aria-label="Loading"]'))
   if (c.do) { if (await c.do(page, help) === false) throw new Error('is not as it should be'); return }
   await page.locator('.tl-page input[type=file]').first().setInputFiles(c.files.map(file))
