@@ -1,0 +1,139 @@
+// The values that go into a solution and come out of it: types, reading what a
+// visitor typed, comparing answers.
+//
+// Types: int long double bool string char, with [] for lists (int[], int[][]);
+// tree (level by level, null for a gap), list (a linked list, written as a list).
+import { spell } from '../scene/words.js'
+
+export const typeOf = (type) => { const base = type.replace(/(\[\])+$/, ''); return { base, depth: (type.length - base.length) / 2 } }
+const NUMBER = { int: 'whole number', long: 'whole number', double: 'number' }
+const NAMES = { int: 'whole number', long: 'whole number', double: 'number', bool: 'true or false', string: 'text', char: 'single letter', tree: 'tree', list: 'list of whole numbers' }
+
+const EXAMPLE = { int: '4, 8, 15', long: '4, 8, 15', double: '1.5, 2', string: 'red, blue', char: 'a, b, c', bool: 'true, false' }
+export const hintOf = (type) => {
+  const { base, depth } = typeOf(type)
+  if (base === 'tree') return 'Level by level, null for a gap: 8, 3, 10, null, 6'
+  if (base === 'list') return 'Such as 4, 8, 15'
+  return depth === 2 ? 'Such as [1, 4], [2, 6]' : depth ? `Such as ${EXAMPLE[base]}` : ''
+}
+
+/** How an input is written into its field. A plain list goes without its outer brackets. */
+export function typed(type, value) {
+  const { base, depth } = typeOf(type)
+  const words = (v) => (Array.isArray(v) ? v.map(words).join(', ') : v === null ? 'null' : String(v))
+  if (base === 'tree' || base === 'list' || depth === 1) return words(value)
+  if (type === 'calls') return value.map(([name, ...args]) => [name, ...args.map(spell)].join(' ')).join(', ')
+  if (depth) return value.map((row) => `[${words(row)}]`).join(', ')
+  return words(value)
+}
+
+const fail = (text) => { throw new Error(text) }
+function one(base, text, name) {
+  const t = text.trim()
+  if (base in NUMBER) {
+    if (!/^-?\d+(\.\d+)?$/.test(t) || (base !== 'double' && t.includes('.'))) fail(t ? `“${t}” is not a ${NUMBER[base]}.` : `${name} is empty.`)
+    const n = Number(t)
+    if (base === 'int' && Math.abs(n) > 2147483647) fail(`${t} is too large for a 32-bit number.`)
+    return n
+  }
+  if (base === 'bool') return /^(true|yes|1)$/i.test(t) ? true : /^(false|no|0)$/i.test(t) ? false : fail(`“${t}” is neither true nor false.`)
+  const plain = /^(["']).*\1$/s.test(t) ? t.slice(1, -1) : t
+  if (base === 'char' && [...plain].length !== 1) fail(`“${plain}” is not a single letter.`)
+  if (!/^[\x20-\x7e]*$/.test(plain)) fail('Only plain letters, digits and signs work here.')
+  return plain
+}
+// Splits at the commas (or spaces, for numbers) that are not inside brackets or quotes.
+function parts(text, spaces) {
+  const out = []
+  let depth = 0, quote = '', from = 0
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quote) { if (c === quote) quote = '' } else if (c === '"') quote = c
+    else if (c === '[' || c === '(') depth++
+    else if (c === ']' || c === ')') depth--
+    else if (!depth && (c === ',' || (spaces && /\s/.test(c)))) { out.push(text.slice(from, i)); from = i + 1 }
+    if (depth < 0) fail('There is a closing bracket too many.')
+  }
+  if (depth) fail('A bracket is not closed.')
+  out.push(text.slice(from))
+  return out.map((p) => p.trim()).filter((p) => p || !spaces)
+}
+const open = (t) => (/^\[.*\]$/s.test(t) ? t.slice(1, -1).trim() : t)
+
+/** What was typed, as a value. Throws a sentence for the visitor. */
+export function parse(type, text, name = 'This field') {
+  const { base, depth } = typeOf(type), t = text.trim()
+  if (type === 'calls') return t ? parts(t).map((c) => { const [verb, ...args] = c.split(/[\s(]+/).filter(Boolean); return [verb, ...args.map((a) => { const x = a.replace(/\)$/, ''); return /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : x.replace(/^"|"$/g, '') })] }) : []
+  if (base === 'tree') { const list = open(t) ? parts(open(t), true).map((x) => (/^(null|none|-|#)$/i.test(x) ? null : one('int', x, name))) : []; while (list.at(-1) === null) list.pop(); return list }
+  if (base === 'list') return parse('int[]', text, name)
+  if (!depth) return base === 'string' ? one(base, t, name) : one(base, t, name)
+  const numbers = base in NUMBER || base === 'bool' || base === 'char'
+  if (depth === 1) { const inner = open(t); return inner ? parts(inner, numbers).map((x) => one(base, x, name)) : [] }
+  // [[1, 2], [3]] and [1, 2], [3] both mean the same.
+  const inner = /^\[\s*\[/.test(t) ? open(t) : t
+  return inner ? parts(inner, true).map((x) => (/^\[.*\]$/s.test(x) ? parse(type.slice(0, -2), x, name) : fail('Put each row in brackets, such as [1, 4], [2, 6].'))) : []
+}
+
+const sizes = (v) => (Array.isArray(v) ? [v.length, ...v.filter(Array.isArray).map((x) => x.length)] : typeof v === 'string' ? [v.length] : [])
+/** A sentence when an input is outside what the task (or the diagram) takes, else nothing. */
+export function problemWith(call, input, drawn = true) {
+  for (const [key, field] of Object.entries(call.takes)) {
+    const name = field.label ?? key, value = input[key]
+    const numbers = [value].flat(3).filter((x) => typeof x === 'number')
+    if (numbers.some((x) => x < (field.min ?? -1e9) || x > (field.max ?? 1e9))) return `${name}: only numbers from ${field.min ?? 'minus a billion'} to ${field.max ?? 'a billion'}.`
+    if (field.letters && typeof value === 'string' && !new RegExp(`^[${field.letters}]*$`).test(value)) return `${name}: ${field.lettersSay ?? `only ${field.letters}`}.`
+    const [size] = sizes(value)
+    if (size !== undefined && size < (field.least ?? 0)) return `${name}: at least ${field.least}, please.`
+    if (drawn && size > (field.most ?? 12)) return `${name}: at most ${field.most ?? 12} fit into the diagram.`
+  }
+  return call.valid?.(input)
+}
+
+const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)))
+const equal = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => equal(x, b[i])) : near(a ?? null, b ?? null))
+const sorted = (v) => [...v].sort((a, b) => { const [x, y] = [JSON.stringify(a), JSON.stringify(b)]; return x < y ? -1 : x > y ? 1 : 0 })
+/**
+ * Is it the right answer? `same` of the problem says what counts:
+ *   nothing        exactly the same
+ *   "any order"    a list whose order does not matter
+ *   "any order inside too"   neither does the order in each of its lists
+ *   (got, want, input) => true   for tasks with several right answers
+ */
+export function sameAnswer(problem, got, want, input) {
+  const { same, call } = problem
+  if (got === null && /^(tree|list)$/.test(call.gives)) got = [] // no first node: an empty one
+  if (typeof same === 'function') { try { return !!same(got, want, input) } catch { return false } }
+  if (!same || !Array.isArray(got) || !Array.isArray(want)) return equal(got, want)
+  if (same === 'any order inside too') return equal(sorted(got.map((x) => (Array.isArray(x) ? sorted(x) : x))), sorted(want.map((x) => (Array.isArray(x) ? sorted(x) : x))))
+  return equal(sorted(got), sorted(want))
+}
+
+/** Numbers by a fixed rule, so that a test can be repeated. */
+export function dice(seed) {
+  let s = (seed * 2654435761) >>> 0 || 1
+  const next = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 }
+  for (let i = 0; i < 4; i++) next()
+  const int = (a, b) => a + Math.floor(next() * (b - a + 1))
+  const r = {
+    int,
+    chance: (p) => next() < p,
+    pick: (list) => list[int(0, list.length - 1)],
+    list: (n, f) => Array.from({ length: n }, (_, i) => f(i)),
+    ints: (n, a, b) => Array.from({ length: n }, () => int(a, b)),
+    word: (n, letters = 'abc') => Array.from({ length: n }, () => letters[int(0, letters.length - 1)]).join(''),
+    shuffle: (list) => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = int(0, i); [out[i], out[j]] = [out[j], out[i]] } return out },
+    // a binary tree of n values, level by level
+    tree: (n, f = () => int(1, 99)) => {
+      if (!n) return []
+      const out = [f()]
+      let made = 1, at = 0
+      while (made < n) {
+        for (let i = at, end = out.length; i < end; i++) { at = i + 1; if (out[i] === null) continue; for (let side = 0; side < 2; side++) { const put = made < n && next() < 0.72; out.push(put ? f() : null); if (put) made++ } }
+        if (!out.slice(at).some((x) => x !== null)) { out[out.length - 1] = f(); made++ }
+      }
+      while (out.at(-1) === null) out.pop()
+      return out
+    },
+  }
+  return r
+}
