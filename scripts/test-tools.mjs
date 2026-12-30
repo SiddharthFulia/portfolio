@@ -95,7 +95,8 @@ for (const tool of tools) {
     const at = `${brief(c.in ?? '')} ${c.with ? brief(c.with) : ''}`
     for (const k of Object.keys(c.with ?? {})) if (!(k in reset(def, tool))) fail(tool, `a case sets ${k}, and there is no such field`)
     try {
-      const { r } = await run(def, kind, c.in ?? '', { ...reset(def, tool), ...c.with }, c.second ?? '')
+      const { r, ms } = await run(def, kind, c.in ?? '', { ...reset(def, tool), ...c.with }, c.second ?? '')
+      if (ms > 2000) fail(tool, `${at}: took ${Math.round(ms)} ms`)
       if (c.error) { fail(tool, `${at}: answered ${brief(r)} instead of an error`); continue }
       const got = main(r)
       const good = typeof c.want === 'function' ? await c.want(r) : c.want instanceof RegExp ? c.want.test(String(got)) : String(got) === String(c.want)
