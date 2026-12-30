@@ -10,7 +10,7 @@ export const RULES = [
   { heading: 'Magnet and shield', body: 'Now and then one of them lies on the path. Each lasts 10 seconds, and you can have both at once. The magnet, a dark horseshoe, pulls in coins and gems from every lane. The shield, a green disc of jade, takes one rock or one vine for you, so that you do not stumble, or carries you over one hole. Pick up the same one again and its time is added, up to 20 seconds, and a second shield holds twice. At a missed corner no shield helps.' },
   { heading: 'The monkey', body: 'One stumble and it is right behind you. Stumble again while it is close, and it has you. The orange arc beside the runner shows how long it stays: when the arc is empty, it gives up and goes back into the trees. On Easy that takes 5 seconds, on Medium 15, on Hard 20.' },
   { heading: 'Sprint', body: 'You are faster for as long as your breath lasts, and a monkey that is close gives up sooner. The green arc beside the runner shows how much is left. When it is empty, let go and wait.' },
-  { heading: 'Missions', body: 'Every run has three missions, picked at random. Each one you complete makes you 2% faster in every later run, up to 30%. That is saved in this browser.' },
+  { heading: 'Missions', body: 'Every run has three missions, picked at random. Each one you complete makes you 2% faster in every later run, up to 30%.' },
   { heading: 'Levels', body: 'Every 5,000 m is a new level: day turns to dusk, then night, then a new day.' },
   { heading: 'Difficulty', body: 'Easy starts slowly and never gets as fast as the others, with few corners and a strong sprint. Hard starts fast, with many corners, more in the way and a weaker sprint. Custom lets you set all four; the monkey stays as long as on Medium.' },
 ]
