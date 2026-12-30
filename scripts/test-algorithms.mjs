@@ -166,7 +166,8 @@ for (const p of sound) {
   const wants = inputs.map((x, i) => (i < examples.length ? p.examples[i].out : simple[i].out))
   wantOf.set(p, { inputs, wants })
   const right = (got, i) => sameAnswer(p, got, wants[i], inputs[i])
-  if (new Set(wants.map((w) => JSON.stringify(w))).size < 4) bad('the random inputs give fewer than four different answers')
+  if (call.gives === 'bool') { const yes = wants.slice(named.length).filter(Boolean).length; if (Math.min(yes, random.length - yes) < random.length / 10) bad(`${yes} of ${random.length} random inputs give true. At least a tenth has to give each answer`) }
+  else if (new Set(wants.map((w) => JSON.stringify(w))).size < 4) bad('the random inputs give fewer than four different answers')
 
   for (const a of p.approaches) {
     const say = (t) => bad(`${a.id}: ${t}`)

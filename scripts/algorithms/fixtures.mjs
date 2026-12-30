@@ -1,7 +1,17 @@
 // Small tasks made up to test the program builder: every type, a class, node types.
 const one = (slug, call, examples, code) => ({ slug, title: slug, call, examples, approaches: [{ id: 'only', code }] })
 
+// A task that gives back what it gets, for each type an answer can have.
+const ECHO = [
+  ['bool', 'boolean', 'bool', [true, false]], ['double', 'double', 'double', [0.1, 1e9, -2.5]], ['long', 'long', 'long long', [9007199254740991, -9000000000]], ['char', 'char', 'char', ['x', '"']],
+  ['bool[]', 'boolean[]', 'vector<bool>', [[true, false], []]], ['double[]', 'double[]', 'vector<double>', [[0.5, 3], []]], ['long[]', 'long[]', 'vector<long long>', [[9000000000], []]],
+  ['string[]', 'String[]', 'vector<string>', [['a "b"', '', 'c, d'], []]], ['string[][]', 'String[][]', 'vector<vector<string>>', [[['a'], []], []]], ['int[][]', 'int[][]', 'vector<vector<int>>', [[[1], [], [2, 3]], []]],
+].map(([type, java, cpp, values]) => one(`fixture-echo-${type}`, { name: 'echo', takes: { x: { type } }, gives: type }, values.map((x) => ({ in: { x }, out: x })), {
+  python: 'def echo(x):\n    return x', js: 'const echo = (x) => x', java: `class Solution {\n  static ${java} echo(${java} x) {\n    return x;\n  }\n}`, cpp: `#include <string>\n#include <vector>\nusing namespace std;\n${cpp} echo(${cpp} x) { return x; }`,
+}))
+
 export const FIXTURES = [
+  ...ECHO,
   one('fixture-types', { name: 'mixAll', takes: { a: { type: 'string' }, b: { type: 'bool' }, c: { type: 'double' }, d: { type: 'long' }, e: { type: 'char' }, f: { type: 'string[]' }, g: { type: 'int[][]' }, h: { type: 'string[][]' }, i: { type: 'double[]' } }, gives: 'string' },
     [{ in: { a: 'say "hi" \\', b: true, c: 2, d: 9000000000, e: 'x', f: ['a', 'b'], g: [[1, 2], []], h: [['a', 'b'], ['c', 'd']], i: [0.5, 2] }, out: 'say "hi" \\x|2|2|2|2' }],
     {
