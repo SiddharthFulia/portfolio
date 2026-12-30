@@ -18,6 +18,7 @@
 // wrong (problem("…")) within two seconds, and never show NaN, undefined or [object Object].
 import { existsSync } from 'node:fs'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
+import { num, readAs, splitNumbers } from '../src/tools/parts/numbers.js'
 import { startValues } from '../src/tools/parts/values.js'
 import { OWN_TOOLS, TOOLS, exportName, findTools } from '../src/tools/registry.js'
 
@@ -34,6 +35,14 @@ const brief = (x) => { const s = typeof x === 'string' ? x : JSON.stringify(x) ?
 const main = (r) => (typeof r === 'string' ? r : r?.text ?? r?.big?.value)
 const words = (r) => { const seen = new Set(); return JSON.stringify(r, (k, v) => { if (k === 'node' || k === 'picture' || k === 'lead') return undefined; if (typeof v === 'number' && !Number.isFinite(v)) return 'NaN'; if (typeof v === 'object' && v) { if (seen.has(v)) return undefined; seen.add(v) } return v }) ?? '' }
 const BROKEN = /\bNaN\b|\bundefined\b|\[object |\bInfinity\b|Invalid Date/
+
+// ── Numbers as people type them, for every field that holds one
+const TYPED = { '1,00,000': 100000, '12,34,567.89': 1234567.89, '₹ 1,50,000': 150000, 'Rs. 500/-': 500, '1,234': 1234, '0,125': 0.125, '-0,125': -0.125, '0,5': 0.5, '12,5': 12.5, '1.234': 1.234, '1.234.567': 1234567, '1.234,56': 1234.56, '1,234.56': 1234.56, '1.234.567,89': 1234567.89,
+  '-5': -5, '\u22125': -5, '- 5': -5, '-$50': -50, '1e3': 1000, '2,5e-3': 0.0025, '50%': 50, '5 €': 5, '12 500,75': 12500.75, "1'000": 1000, '१,२३,४५६.७८': 123456.78, '٣٫٥': 3.5, '২৫০': 250, '૧૨': 12, '１２３': 123, 1e6: 1000000,
+  '': NaN, ' ': NaN, abc: NaN, '-': NaN, '--5': NaN, "5'9": NaN, '1 1': NaN, '1/2': NaN, '1,2,3': NaN, '1.2.3': NaN, '1,23,45': NaN, '1e999': NaN }
+for (const [text, want] of Object.entries(TYPED)) if (!Object.is(num(text), want)) problems.push(`num("${text}") is ${num(text)}, not ${want}`)
+for (const [text, comma, want] of [['1,234', false, 'Read as 1234, not 1.234'], ['1.234', true, 'Read as 1.234, not 1234'], ['1.234', false, ''], ['0,125', false, ''], ['1,00,000', false, ''], ['12,5', true, ''], ['abc', true, '']]) if (readAs(text, comma) !== want) problems.push(`readAs("${text}") says "${readAs(text, comma)}"`)
+for (const [text, want] of [['100,200,300', 3], ['1,200 1,350', 2], ['1,5; 2,5', 2], ['4, 8, 15', 3], ['1,2,3\n4,5,6', 6], ['', 0]]) if (splitNumbers(text).length !== want) problems.push(`splitNumbers("${text}") gives ${splitNumbers(text)}`)
 
 const LONG = 'The quick brown fox, 12.5 % of "them", jumps over\tthe lazy dog & <b>friends</b>.\n'.repeat(2500)
 const ODD = ['\u0000', ' ', '\n\n\n', '💥 naïve Ünï 漢字 العربية', '<script>alert(1)</script>', '{"a": [1, 2', '%E0%A4%A', '-0', '1e999', '../../etc/passwd', 'a'.repeat(5000), LONG]

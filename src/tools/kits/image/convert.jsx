@@ -109,8 +109,9 @@ export const compressImage = {
   ],
   async run(file, { how, quality: q, kb, to, edge, back: color }) {
     // each time a JPG or WebP is written anew it loses a little, so one that is light enough is left alone
-    if (how === "size" && !Number(edge) && file.type === `image/${to}` && file.size <= kb * 1000) { const p = await decode(file), note = `${p.width} × ${p.height} px. Under ${kb} KB already, so it stays as it was`; p.close(); return { blob: file, name: file.name, note }; }
-    const pic = await decode(file), k = Number(edge) ? Math.min(1, Number(edge) / Math.max(pic.width, pic.height)) : 1, type = `image/${to}`, back2 = to === "jpeg" ? color : null, most = kb * 1000;
+    const side = String(edge).trim() ? number(edge, "longest side", 20000) : 0;
+    if (how === "size" && !side && file.type === `image/${to}` && file.size <= kb * 1000) { const p = await decode(file), note = `${p.width} × ${p.height} px. Under ${kb} KB already, so it stays as it was`; p.close(); return { blob: file, name: file.name, note }; }
+    const pic = await decode(file), k = side ? Math.min(1, side / Math.max(pic.width, pic.height)) : 1, type = `image/${to}`, back2 = to === "jpeg" ? color : null, most = kb * 1000;
     let c = drawn(pic, pic.width * k, pic.height * k, { back: back2 }), blob = await toBlob(c, type, how === "quality" ? q / 100 : 0.92);
     // first less quality, then fewer pixels, until it fits
     for (let pass = 0; how === "size" && blob.size > most && pass < 9; pass++) {
@@ -119,7 +120,7 @@ export const compressImage = {
       if (best) { blob = best; break; }
       blob = await toBlob(c, type, 0.3); const less = Math.min(0.85, Math.sqrt(most / blob.size) * 1.15); c = drawn(pic, Math.max(16, c.width * less), Math.max(16, c.height * less), { back: back2 });
     }
-    const size = `${c.width} × ${c.height} px`, fewer = c.width < Math.round(pic.width * k) - 1, was = `${Math.round(pic.width * k)} × ${Math.round(pic.height * k)}`, larger = !Number(edge) && blob.size >= file.size, first = await onlyFirst(file); pic.close();
+    const size = `${c.width} × ${c.height} px`, fewer = c.width < Math.round(pic.width * k) - 1, was = `${Math.round(pic.width * k)} × ${Math.round(pic.height * k)}`, larger = !side && blob.size >= file.size, first = await onlyFirst(file); pic.close();
     // a file that was small already is not made larger
     if (larger && (file.type === type || to === "webp")) return { blob: file, name: file.name, note: `${size}. ${file.type === type ? "It can't get smaller at this quality" : "As WebP it would be larger"}, so it stays as it was` };
     return { blob, name: `${baseName(file.name)}-small.${EXT[to]}`, note: sayAll(size, blob.size > most && how === "size" ? `It does not get down to ${kb} KB` : fewer ? `Less quality was not enough for ${kb} KB, so it has fewer pixels too: it was ${was}` : "", larger ? "Larger than before: JPG doesn't suit this picture" : "", first) };

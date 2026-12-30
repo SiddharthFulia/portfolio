@@ -1,4 +1,5 @@
 // Two points, and vectors.
+import { splitNumbers } from "../../parts/numbers.js";
 import { circle, fitted, graph, line, path, picture, poly, text } from "./draw.js";
 import { parseQ, toNumber } from "./rational.js";
 import { fixed, need, problem, show } from "./say.js";
@@ -21,7 +22,7 @@ export const distanceAndSlope = {
 };
 
 const vector = (t, which) => {
-  const p = String(t).replace(/[()[\]<>]/g, " ").trim().split(/[\s,;]+/).filter(Boolean).map((s) => { const q = parseQ(s); return q ? toNumber(q) : NaN; });
+  const p = splitNumbers(String(t).replace(/[()[\]<>]/g, " ")).map((s) => { const q = parseQ(s); return q ? toNumber(q) : NaN; });
   if (p.length < 2 || p.length > 3 || p.some((x) => !(Math.abs(x) <= 1e9))) problem(`Write the ${which} vector as two or three numbers, for example 3, 4 or 1, 0, 2.`);
   return p;
 };

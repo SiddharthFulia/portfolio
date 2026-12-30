@@ -1,6 +1,7 @@
 // Cutting the edges of pages: a box that is dragged, or the white around the print.
 import { useEffect, useRef, useState } from "react";
 import { baseName } from "../../parts/files";
+import { num } from "../../parts/numbers";
 import { openPdf, pagesOf, readPdf, savePdf } from "../../parts/pdf";
 import { problem } from "../../problem";
 import Board from "./Board";
@@ -26,7 +27,7 @@ const grown = (b, gap, W, H) => { const x = Math.max(0, b.x - gap), y = Math.max
 
 function Stage({ files: [file], values, set }) {
   const [now, setNow] = useState(null), [white, setWhite] = useState(null), W = now?.W ?? 595, H = now?.H ?? 842, own = values.how === "white";
-  const [l, t, r, b] = SIDES.map((s) => (Number(values[s]) || 0) * MM), latest = useRef(set); latest.current = set;
+  const [l, t, r, b] = SIDES.map((s) => (num(values[s]) || 0) * MM), latest = useRef(set); latest.current = set;
   useEffect(() => { if (!own || !now) return undefined; let here = true; setWhite(null); inkBox(now.pdf, now.page).then((x) => here && setWhite(x)).catch(() => {}); return () => { here = false; }; }, [own, now]);
   const box = own ? white && grown(white, Number(values.gap) * MM, W, H) : { x: l, y: t, w: Math.max(4, W - l - r), h: Math.max(4, H - t - b) };
   const it = {
@@ -47,7 +48,7 @@ export const cropPdf = {
   ],
   async run([file], v, { progress, signal }) {
     const doc = await openPdf(file), pages = doc.getPages(), list = pagesOf(v.pages, pages.length), white = v.how === "white", pdf = white ? await readPdf(file) : null;
-    const [l, t, r, b] = SIDES.map((s) => { const n = Number(String(v[s]).replace(",", ".")); return Number.isFinite(n) && n >= 0 ? n * MM : problem(`"${v[s]}" is not a size in millimetres.`); });
+    const [l, t, r, b] = SIDES.map((s) => { const n = String(v[s]).trim() ? num(v[s]) : 0; return n >= 0 ? n * MM : problem(`"${v[s]}" is not a size in millimetres.`); });
     if (!white && !(l + t + r + b)) return null;
     let empty = 0;
     try {

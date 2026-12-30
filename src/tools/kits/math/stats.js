@@ -1,12 +1,12 @@
 // Averages, spread, the normal curve and how sure a sample is.
 import { circle, graph, line, picture, rect, text } from "./draw.js";
 import { below, bell, tBeyond, tFor, zOf } from "./special.js";
+import { splitNumbers } from "../../parts/numbers.js";
 import { fixed, need, num, problem, show } from "./say.js";
 
 /** Numbers from a text: lines, spaces, semicolons or commas between them. */
 export function numbersIn(input, example = "4, 8, 15, 16, 23, 42") {
-  const s = String(input).trim(), spaced = /[\s;]/.test(s.replace(/,\s+/g, ",")) || /,\s/.test(s);
-  const parts = s.split(/[;\n\t]+|\s+/).flatMap((t) => { const c = t.replace(/^,+|,+$/g, ""); return !c.includes(",") || /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(c) || (spaced && /^-?\d+,\d+$/.test(c)) ? [c] : c.split(","); }).filter(Boolean);
+  const parts = splitNumbers(input);
   if (!parts.length) problem(`Write some numbers, for example ${example}.`);
   if (parts.length > 100_000) problem("Up to 100,000 numbers, please.");
   return parts.map((p) => { const n = num(p); if (Number.isNaN(n)) problem(`“${p.slice(0, 30)}” is not a number I can use. Take it out or correct it.`); return n; });

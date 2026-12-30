@@ -1,5 +1,6 @@
 // Fractions, common divisors and prime numbers, all exact.
 import { circle, h, line, picture, rect, text } from "./draw.js";
+import { plainNumber, splitNumbers } from "../../parts/numbers.js";
 import { add, decimal, div, gcd, mixed, mul, parseQ, str, sub, toNumber } from "./rational.js";
 import { count, list, problem, raised, show } from "./say.js";
 
@@ -97,7 +98,7 @@ export const factorWords = (list) => list.map(([p, k]) => (k > 1 ? `${p}${raised
 
 const grouped = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 export function wholeNumber(text, sentence, digits = 20) {
-  const s = String(text ?? "").trim().replace(/[\s,_']/g, "");
+  const s = plainNumber(text).replace(/\.0*$/, "");
   if (!/^\+?\d+$/.test(s) || s.replace(/^\+?0*/, "").length > digits) problem(sentence);
   return BigInt(s.replace("+", ""));
 }
@@ -145,7 +146,7 @@ export const gcdAndLcm = {
   kind: "form",
   fields: [{ id: "list", label: "Whole numbers", type: "text", default: "84, 120", wide: true, hint: "Two or more, with a comma or a space between them" }],
   compute({ list: typed }) {
-    const words = String(typed).split(/[\s,;]+/).filter(Boolean);
+    const words = splitNumbers(typed);
     if (words.length < 2 || words.length > 20) problem("Write two or more whole numbers, for example 84, 120.");
     const ns = words.map((s) => wholeNumber(s, `“${s.slice(0, 30)}” is not a whole number above zero with at most 18 digits.`, 18));
     if (ns.includes(0n)) problem("Zero has no smallest common multiple with other numbers. Take it out of the list.");

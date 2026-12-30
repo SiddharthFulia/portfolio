@@ -1,4 +1,5 @@
 // Equations, systems of them, matrices and complex numbers.
+import { splitNumbers } from "../../parts/numbers.js";
 import { circle, graph, h, line, path, picture, text } from "./draw.js";
 import { P, names, parse, polynomial, run, zeroP } from "./expr.js";
 import { steps } from "./fractions.js";
@@ -155,7 +156,7 @@ function lineGraph(ls, at, [nx, ny]) {
 
 // ── Matrices ───────────────────────────────────────────────────
 function readMatrix(t, name) {
-  const rows = String(t).split(/[\n;]/).map((l) => l.replace(/[[\]()]/g, " ").trim()).filter(Boolean).map((l) => l.split(/[\s,]+/).filter(Boolean));
+  const rows = String(t).split(/[\n;]/).map((l) => l.replace(/[[\]()]/g, " ").trim()).filter(Boolean).map(splitNumbers);
   if (!rows.length) problem(`Matrix ${name} is empty. Write one row in each line, for example 1 2.`);
   if (rows.some((r) => r.length !== rows[0].length)) problem(`The rows of matrix ${name} don't all have the same length. Write 0 where nothing is.`);
   if (rows.length > 8 || rows[0].length > 8) problem("Matrices up to 8 by 8, please.");

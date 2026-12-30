@@ -1,4 +1,5 @@
 // Exact fractions with whole numbers of any length: { n, d }, d > 0, in lowest terms.
+import { latin, plainNumber } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 
 const abs = (b) => (b < 0n ? -b : b);
@@ -28,9 +29,9 @@ export function toNumber({ n, d }) {
   return Number(n >> cut) / Number(d >> cut);
 }
 
-/** "3/4", "1 1/2", "-0.125", "2.5e3", "0.(3)", "1½", "50%". null when it is none of these. */
+/** "3/4", "1 1/2", "-0.125", "2.5e3", "0.(3)", "1½", "50%" and every way num() reads. null when it is none of these. */
 export function parseQ(text) {
-  let s = String(text ?? "").trim().replace(/[\u2212\u2013]/g, "-").replace(/\u2044/g, "/").replace(/(\d)?([\u00bc-\u00be\u2150-\u215e])/g, (_, a, c) => `${a ? `${a} ` : ""}${c.normalize("NFKD").replace("\u2044", "/")}`);
+  let s = latin(text).trim().replace(/\u2044/g, "/").replace(/(\d)?([\u00bc-\u00be\u2150-\u215e])/g, (_, a, c) => `${a ? `${a} ` : ""}${c.normalize("NFKD").replace("\u2044", "/")}`);
   if (!s || s.length > 120) return null;
   let by = 1n;
   if (s.endsWith("%")) { by = 100n; s = s.slice(0, -1).trim(); }
@@ -40,11 +41,9 @@ export function parseQ(text) {
   if (m) return BigInt(m[3]) === 0n ? null : Q(sign * (BigInt(m[1] ?? 0) * BigInt(m[3]) + BigInt(m[2])), BigInt(m[3]) * by);
   m = s.match(/^([\d.,]+)\s*\/\s*([\d.,]+)$/);
   if (m) { const a = parseQ(m[1]), b = parseQ(m[2]); return a && b && b.n ? Q(sign * a.n * b.d, a.d * b.n * by) : null; }
-  if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replaceAll(",", "");
-  s = s.replace(",", ".");
-  m = s.match(/^(\d*)\.(\d*)\((\d+)\)$/);
+  m = s.match(/^(\d*)[.,](\d*)\((\d+)\)$/);
   if (m) { const k = 10n ** BigInt(m[2].length), nines = 10n ** BigInt(m[3].length) - 1n; return Q(sign * (BigInt(`${m[1] || 0}${m[2]}`) * nines + BigInt(m[3])), k * nines * by); }
-  m = s.match(/^(\d*)\.?(\d*)(?:e([-+]?\d{1,3}))?$/i);
+  m = plainNumber(s).match(/^(\d*)\.?(\d*)(?:e([-+]?\d{1,3}))?$/i);
   if (!m || (!m[1] && !m[2])) return null;
   if (Math.abs(Number(m[3] ?? 0)) > 100) return null;
   const e = Number(m[3] ?? 0) - m[2].length, n = sign * BigInt(`${m[1]}${m[2]}`);

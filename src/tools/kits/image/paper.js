@@ -1,9 +1,10 @@
 // How large a picture can be printed, and how many pixels a print needs.
 import { createElement } from "react";
+import { num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 
 const PAPER = [["9 × 13 cm", 9, 13], ["10 × 15 cm", 10.16, 15.24], ["13 × 18 cm", 12.7, 17.78], ["A5", 14.8, 21], ["Letter", 21.59, 27.94], ["A4", 21, 29.7], ["A3", 29.7, 42], ["50 × 70 cm", 50, 70], ["A1", 59.4, 84.1], ["A0", 84.1, 118.9]];
-const count = (s, name) => { const n = Number(String(s).replace(",", ".").replace(/\s/g, "")); if (!(n > 0 && n <= 200000)) problem(`Write the ${name} as a number.`); return n; };
+const count = (s, name) => { const n = num(s); if (!(n > 0 && n <= 200000)) problem(`Write the ${name} as a number.`); return n; };
 const fmt = (n, d = 1) => n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 });
 const SAY = [[280, "Sharp, also from close up"], [200, "Good, hardly anybody sees a difference"], [140, "Fine on a wall, soft in the hand"], [90, "Only from two metres away"], [0, "Too few pixels, it looks blurred"]];
 export const sayDpi = (dpi) => SAY.find(([n]) => dpi >= n)[1];

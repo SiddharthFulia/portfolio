@@ -56,6 +56,8 @@ export default {
 
   // ── Fractions and whole numbers
   "fraction-calculator": [
+    { with: { a: "0,5", b: "1/4", op: "add" }, want: "3/4" },
+    { with: { a: "१/२", b: "−1/4", op: "add" }, want: "1/4" },
     { want: "2 1/6" },
     { with: { op: "sub" }, want: "5/6" },
     { with: { op: "mul" }, want: "1" },
@@ -76,6 +78,8 @@ export default {
     { with: { a: "half" }, error: /for example/ },
   ],
   "prime-factors": [
+    { with: { n: "1,00,000" }, want: "2⁵ × 5⁵" },
+    { with: { n: "1,5" }, error: /whole number/ },
     { want: both("2³ × 3² × 5", { "Sum of its divisors": "1,170", "Prime before": "359", "Prime after": "367" }) },
     { with: { n: "18446744073709551557" }, want: "A prime number" },       // the largest prime below 2^64
     { with: { n: "10000000016000000063" }, want: "19 × 17837 × 29506968117721" },
@@ -87,6 +91,8 @@ export default {
     { with: { n: "3.5" }, error: /whole number/ },
   ],
   "gcd-and-lcm": [
+    { with: { list: "84, 1,200" }, want: "12" },
+    { with: { list: "84,120,300" }, want: "12" },
     { want: both("12", { "Smallest common multiple": "840" }) },
     { with: { list: "1071 462 21" }, want: "21" },
     { with: { list: Array.from({ length: 20 }, (_, i) => i + 1).join(",") }, want: rows({ "Smallest common multiple": "232,792,560" }) },
@@ -96,6 +102,8 @@ export default {
 
   // ── Numbers
   "round-numbers": [
+    { with: { x: "0,125", places: 2 }, want: "0.13" },
+    { with: { x: "₹1,20,000.456/-", places: 1 }, want: "120,000.5" },
     { want: "1,234.57" },
     { with: { x: "2.5", places: 0 }, want: both("3", { "To even": "2", Up: "3", Down: "2", "Cut off": "2" }) },
     { with: { x: "-2.5", places: 0 }, want: both("-3", { "To even": "-2", Up: "-2", Down: "-3", "Cut off": "-2" }) },
@@ -105,6 +113,8 @@ export default {
     { with: { x: "abc" }, error: /number to round/ },
   ],
   "scientific-notation": [
+    { with: { x: "0,125" }, want: "1.25 × 10⁻¹" },
+    { with: { x: "1.234.567,8" }, want: "1.2345678 × 10⁶" },
     { want: "4.56 × 10⁻⁵" },
     { with: { x: "299792458" }, want: both("2.99792458 × 10⁸", { "E notation": "2.99792458e8" }) },
     { with: { x: "6.022 x 10^23" }, want: rows({ "As it is written out": "602,200,000,000,000,000,000,000" }) },
@@ -162,6 +172,8 @@ export default {
     { with: { eqs: "x + y" }, error: /.+/ },
   ],
   "matrix-calculator": [
+    { with: { op: "det", a: "1,5 2,5\n1 3" }, want: "2" },
+    { with: { op: "det", a: "1,2\n3,4" }, want: "-2" },
     { want: /0\s+4\s*\n\s*-1\s+12/ },
     { with: { op: "det" }, want: "1" },
     { with: { op: "inv", a: "2 1\n5 3" }, want: /3\s+-1\s*\n\s*-5\s+2/ },
@@ -212,6 +224,7 @@ export default {
     { with: { x1: "1", y1: "1", x2: "1", y2: "1" }, error: /same/ },
   ],
   "vector-calculator": [
+    { with: { a: "1,5; 2,5", b: "2; 4" }, want: rows({ "Dot product": "13" }) },
     { want: both("(5, 4)", { "Dot product": "7", "Cross product": "11", "Angle between them": "57.5288°" }) },
     { with: { a: "1 2 3", b: "4 5 6" }, want: rows({ "Dot product": "32", "Cross product": "(-3, 6, -3)" }) },
     { with: { a: "1 2 3", b: "4 5" }, error: /.+/ },
@@ -219,6 +232,11 @@ export default {
 
   // ── Statistics: python statistics and mpmath
   "average-calculator": [
+    { with: { list: "100,200,300" }, want: "200" },
+    { with: { list: "1.234,50 2.345,50" }, want: "1,790" },
+    { with: { list: "0,25; 0,125" }, want: "0.1875" },
+    { with: { list: "1,200\n1,400" }, want: "1,300" },
+    { with: { list: "१० २० ३०" }, want: "20" },
     { want: both("16.57142857", { "Median, the one in the middle": "15", "Lower and upper quarter": "8 and 19.5", "Geometric mean": "12.89703154" }) },
     { with: { list: "1\n2\n3\n4" }, want: both("2.5", { "Median, the one in the middle": "2.5" }) },
     { with: { list: "no numbers" }, error: /number/ },

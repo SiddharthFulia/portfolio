@@ -77,7 +77,7 @@ export async function onlyFirst(file) {
   return isMoving(new Uint8Array(await file.arrayBuffer())) ? "Only the first picture of the animation" : "";
 }
 /** A number as people write it: 12,5 is 12.5. */
-export const asNumber = (s) => Number(String(s).trim().replace(",", "."));
+export { num as asNumber } from "../../parts/numbers.js";
 export const sayAll = (...list) => list.filter(Boolean).join(". ");
 export async function fileOf(c, to, { quality = 0.92, back = "#ffffff", dpi } = {}) {
   if (to === "bmp" || to === "tiff") { const img = pixelsOf(c), clear = hasClear(c); return new Blob([(to === "bmp" ? writeBmp : writeTiff)(img, { clear, dpi })], { type: `image/${to}` }); }

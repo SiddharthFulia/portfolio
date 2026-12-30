@@ -1,4 +1,5 @@
 // Rounding, notation, powers, logarithms, counting and sequences.
+import { latin, plainNumber } from "../../parts/numbers.js";
 import { arc, circle, graph, h, line, path, picture, rect, text } from "./draw.js";
 import { isPrime } from "./fractions.js";
 import { decimal, parseQ, toNumber } from "./rational.js";
@@ -62,7 +63,7 @@ export const scientificNotation = {
   fields: [{ id: "x", label: "Number", type: "text", default: "0.0000456", wide: true, hint: "Both ways: 299792458, 4.56e-5, 6.022 x 10^23 or 5 × 10³" }],
   compute({ x }) {
     const LOW = /[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+/g, down = (s) => [...s].map((c) => ({ "\u207b": "-", "\u00b9": 1, "\u00b2": 2, "\u00b3": 3 }[c] ?? c.charCodeAt(0) - 0x2070)).join("");
-    const s = String(x).trim().replace(/[\u2212\u2013]/g, "-").replace(/(?<=10)([\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+)/, (m) => `^${m}`).replace(LOW, down).replace(/[\s_]/g, "").replace(/^([-+]?)10\^/, "$11x10^").replace(/[x\u00d7*\u00b7]10\^?\(?([-+]?\d+)\)?$/i, "e$1").replace(/(\d),(?=\d{3}(\D|$))/g, "$1").replace(",", ".");
+    const s = plainNumber(latin(x).trim().replace(/(?<=10)([\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+)/, (m) => `^${m}`).replace(LOW, down).replace(/[\s_]/g, "").replace(/^([-+]?)10\^/, "$11x10^").replace(/[x\u00d7*\u00b7]10\^?\(?([-+]?\d+)\)?$/i, "e$1"));
     const m = s.match(/^([-+]?)(\d*)\.?(\d*)(?:e([-+]?\d{1,4}))?$/i);
     if (!m || (!m[2] && !m[3])) problem("Write a number, for example 0.0000456, 4.56e-5 or 6.022 x 10^23.");
     const all = `${m[2]}${m[3]}`, digits = all.replace(/^0+/, ""), sign = m[1] === "-" ? "-" : "";
