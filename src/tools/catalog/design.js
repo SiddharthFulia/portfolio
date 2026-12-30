@@ -34,4 +34,8 @@ export default [
   { slug: "spring-easing", name: "Spring animation", about: "A real spring as plain CSS: pull the box, let go and copy the linear() for it.", kit: "design/motion", words: "bounce stiffness damping mass framer motion easing physics" },
   { slug: "keyframes-maker", name: "Keyframes maker", about: "Build a CSS animation step by step on a line of time and see it run.", kit: "design/motion", words: "css animation timeline bounce shake fade generator" },
   { slug: "transform-3d", name: "3D transform", about: "Turn a card or a cube in space with the mouse and copy the transform.", kit: "design/motion", words: "css rotate perspective isometric skew tilt" },
+  { slug: "flexbox-playground", name: "Flexbox playground", about: "Real boxes in a real flex container: pull its edge, press a box and see what each word does.", kit: "design/layout", words: "css flex justify-content align-items wrap grow shrink center generator" },
+  { slug: "css-grid-maker", name: "CSS grid maker", about: "Draw the areas of a page with the mouse, name them and copy the grid.", kit: "design/layout", words: "css grid-template-areas columns rows layout generator bento", star: true, short: "CSS grid" },
+  { slug: "aspect-ratio", name: "Aspect ratio calculator", about: "Find the missing side, or the ratio of a size, and pull a frame into shape.", kit: "design/layout", words: "16:9 4:3 width height proportion screen video image css" },
+  { slug: "responsive-preview", name: "Page in every screen size", about: "Paste the HTML of your page and pull it from phone to desktop, or see all sizes at once.", kit: "design/layout", words: "responsive viewport tester mobile tablet breakpoints html preview", takes: ["text"] },
 ];
