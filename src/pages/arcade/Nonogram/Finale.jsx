@@ -26,7 +26,7 @@ function spark(g, x, y, k, size) {
 
 // Coloured by hand: each colour in one go over all its cells, with strokes of a
 // lighter and a darker pencil that run on from cell to cell.
-function colour(g, k, w, h, cells, ink) {
+function colour(g, k, cells, ink) {
   g.save()
   g.beginPath()
   for (const c of cells) g.rect(c.x * k, c.y * k, k, k)
@@ -34,10 +34,11 @@ function colour(g, k, w, h, cells, ink) {
   g.fill()
   g.clip()
   g.lineCap = 'round'
-  const seed = parseInt(ink.slice(1), 16) % 997
-  for (let n = 0; n < (w + h) * 5; n++) {
+  const seed = parseInt(ink.slice(1), 16) % 997, sums = cells.map((c) => c.x + c.y), rows = cells.map((c) => c.y)
+  const top = Math.min(...rows), low = Math.max(...rows) + 1
+  for (let n = Math.min(...sums) * 5; n < (Math.max(...sums) + 2) * 5; n++) {
     const s = n / 5 + (speck(seed, n) - 0.5) * 0.3
-    for (let at = speck(seed, n, 1) * -1.5; at < h; at += 0.5 + speck(n, at) * 1.2) {
+    for (let at = top - speck(seed, n, 1) * 1.5; at < low; at += 0.5 + speck(n, at) * 1.2) {
       const long = 0.8 + speck(seed, n, at) * 2.6, light = speck(n, seed, at + 1) > 0.42
       g.strokeStyle = light ? 'rgba(255,255,255,0.11)' : 'rgba(50,14,40,0.07)'
       g.lineWidth = k * (0.03 + speck(n, at, 4) * 0.05)
@@ -70,8 +71,8 @@ export default memo(function Finale({ puzzle }) {
     const cells = [...art].map((ch, i) => ({ i, x: i % w, y: Math.floor(i / w), ink: ch === '.' ? null : inkOf(ch), eye: ch === 'k', spark: ch !== '.' && alone(art, w, i) }))
     const [ground, gg] = sheetOf(canvas.width, canvas.height), [figure, fg] = sheetOf(canvas.width, canvas.height)
     const body = cells.filter((c) => c.ink && !c.spark)
-    colour(gg, k, w, h, cells, PAPER[paper])
-    for (const ink of new Set(body.map((c) => c.ink))) colour(fg, k, w, h, body.filter((c) => c.ink === ink), ink)
+    // One colour per frame, while the last mark is still being looked at.
+    const pots = [() => colour(gg, k, cells, PAPER[paper]), ...[...new Set(body.map((c) => c.ink))].map((ink) => () => colour(fg, k, body.filter((c) => c.ink === ink), ink))]
     const sparks = cells.filter((c) => c.spark), free = cells.filter((c) => !c.ink).map((c) => c.i)
     // An eye closes in the colour that surrounds it most.
     const eyes = ALIVE.includes(name) ? cells.filter((c) => c.eye).map((c) => {
@@ -95,14 +96,16 @@ export default memo(function Finale({ puzzle }) {
       for (const c of sparks) { g.fillStyle = c.ink; spark(g, c.x * k, c.y * k, k, calm.matches ? 1 : 0.86 + 0.14 * Math.sin(t * 2.4 + c.i)) }
       if (t % 4.3 > 1.5 && t % 4.3 < 1.64) for (const c of eyes) { g.fillStyle = c.lid; g.fillRect(c.x * k, c.y * k, k, k) }
     }
-    if (calm.matches) { whole(1.3); return undefined }
+    if (calm.matches) { pots.forEach((mix) => mix()); whole(1.3); return undefined }
 
-    let frame = 0, begun = 0, before = 0, seen = true
+    let frame = 0, first = 0, begun = 0, before = 0, seen = true
     const from = (c) => WAIT + ((c.x + c.y) / (w + h - 2)) * SWEEP + speck(c.i, 6) * 90
     const last = WAIT + SWEEP + STROKE + 100
     const tick = (now) => {
       frame = requestAnimationFrame(tick)
-      begun ||= now
+      if (pots.length) { pots.shift()(); if (now - (first ||= now) < WAIT || pots.length) return }
+      if (now - first < WAIT) return
+      begun ||= now - WAIT
       const t = now - begun
       if (t < last) {
         for (const c of cells) {
