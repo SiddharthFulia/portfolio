@@ -3,9 +3,10 @@
 // geometry with colours at its corners, so it costs one draw call. Here are
 // also the parts all people have: head, face, hands, shoes, plain clothes.
 import { APART, B, bindings, BONES, joints, S } from './joints'
-import { ball, block, chain, egg, limb, melt, onto, ring, side, skinOf, tin } from './solid'
+import { ball, block, chain, egg, fewer, limb, melt, onto, ring, side, skinOf, tin } from './solid'
 
-const { abs, cos, exp, hypot, max, min, PI, sin } = Math
+const { abs, cos, exp, max, min, PI, sin, sqrt } = Math
+const hypot = (x, y, z = 0) => sqrt(x * x + y * y + z * z)
 const tones = new Map()
 // '#rrggbb' as the light it stands for
 const light = (v) => (v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
@@ -58,17 +59,21 @@ export default function makeBuilder(body) {
     add({ color, rough = 0.85, glow = 0, skin = 0, weave = 0, ao = true, grow, ...layer }) {
       const shapes = layer.shapes.flat(3).map((s) => ({ ...s, bone: typeof s.bone === 'string' ? B[s.bone] : s.bone }))
       const cuts = layer.cuts?.flat(2)
-      const part = skinOf({ ...layer, shapes, cuts })
+      let part = skinOf({ ...layer, shapes, cuts })
+      const paint = typeof color === 'function' ? part.pos.flatMap((x, i) => (i % 3 ? [] : color(x, part.pos[i + 1], part.pos[i + 2], part.nor[i], part.nor[i + 1], part.nor[i + 2]))) : null
+      part = fewer(part, max(0.05, (layer.cell ?? 0.022) * 3), skin || weave === 7 ? 0.925 : 0.86, paint) // faces and hairlines stay fine
       if (grow) {
-        const C = J.skull, f = part.f
+        const C = J.skull, { f, guess } = part
         for (let i = 0; i < part.pos.length; i++) part.pos[i] = C[i % 3] + (part.pos[i] - C[i % 3]) * grow
-        part.f = (x, y, z) => f(C[0] + (x - C[0]) / grow, C[1] + (y - C[1]) / grow, C[2] + (z - C[2]) / grow) * grow
+        const small = (g) => (x, y, z) => g(C[0] + (x - C[0]) / grow, C[1] + (y - C[1]) / grow, C[2] + (z - C[2]) / grow) * grow
+        part.f = small(f)
+        part.guess = small(guess)
       }
       if (ao) {
         const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
         shapes.forEach(({ box }) => { for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], box[i]); hi[i] = max(hi[i], box[i + 3]) } })
         if (grow) for (let i = 0; i < 3; i++) { lo[i] = J.skull[i] + (lo[i] - J.skull[i]) * grow; hi[i] = J.skull[i] + (hi[i] - J.skull[i]) * grow }
-        fields.push({ f: part.f, lo, hi })
+        fields.push({ guess: part.guess, lo, hi, from: pos.length / 3, to: (pos.length + part.pos.length) / 3 })
       }
       push(part, color, rough, glow, skin, weave)
       return part.f
@@ -162,30 +167,49 @@ export default function makeBuilder(body) {
     both: (make) => [0, 1].map(make),
 
     finish() {
-      // Soft dark where parts lie close to each other, baked into the colours.
-      const near = (x, y, z) => {
+      // The distance to the nearest part, for corner i to the parts it does not belong to.
+      const near = (x, y, z, i = -1) => {
         let d = 1
-        for (const { f, lo, hi } of fields) {
+        for (const { guess, lo, hi, from, to } of fields) {
+          if (i >= from && i < to) continue
           const out = max(lo[0] - x, x - hi[0], lo[1] - y, y - hi[1], lo[2] - z, z - hi[2])
-          if (out < d) d = min(d, out > 0.05 ? out : f(x, y, z))
+          if (out < d) d = min(d, out > 0.03 ? out : guess(x, y, z) + max(0, out))
         }
         return d
       }
-      for (let i = 0; i < pos.length; i += 3) {
+      // What lies deep in another part is never seen: a scalp under the hair, a shirt under the vest.
+      const many = pos.length / 3, seen = new Int32Array(many).fill(-1), deep = new Uint8Array(many)
+      for (let i = 0; i < many; i++) deep[i] = bone[i * 4] < BONES.length && near(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], i) < -0.013 ? 1 : 0
+      const faces = [], keep = []
+      for (let t = 0; t < idx.length; t += 3) {
+        if (deep[idx[t]] && deep[idx[t + 1]] && deep[idx[t + 2]]) continue
+        for (let k = 0; k < 3; k++) {
+          const i = idx[t + k]
+          if (seen[i] < 0) { seen[i] = keep.length; keep.push(i) }
+          faces.push(seen[i])
+        }
+      }
+      const only = (list, size, Kind = Float32Array) => {
+        const out = new Kind(keep.length * size)
+        keep.forEach((i, n) => { for (let k = 0; k < size; k++) out[n * size + k] = list[i * size + k] })
+        return out
+      }
+      const position = only(pos, 3), normal = only(nor, 3), color = only(col, 3), stuff = only(surf, 3)
+      // Soft dark where parts lie close to each other, baked into the colours.
+      for (let i = 0; i < position.length; i += 3) {
+        const [x, y, z] = [position[i], position[i + 1], position[i + 2]], skin = stuff[i + 2] > 0
         let dark = 0
-        for (const [r, k] of [[0.018, 7], [0.045, 3.4], [0.1, 1.5]]) dark += max(0, r - near(pos[i] + nor[i] * r, pos[i + 1] + nor[i + 1] * r, pos[i + 2] + nor[i + 2] * r)) * k
-        if (surf[i + 2] > 0) for (const e of J.eye) dark *= 0.4 + 0.6 * smooth(0.045, 0.085, hypot(pos[i] - e[0], pos[i + 1] - e[1], pos[i + 2] - e[2])) // rested eyes
+        for (const [r, k] of [[0.018, 7], [0.045, 3.4], [0.1, 1.5]]) dark += max(0, r - near(x + normal[i] * r, y + normal[i + 1] * r, z + normal[i + 2] * r)) * k
+        if (skin) for (const e of J.eye) dark *= 0.4 + 0.6 * smooth(0.045, 0.085, hypot(x - e[0], y - e[1], z - e[2])) // rested eyes
         const lit = 1 - min(0.58, dark)
         // skin stays warm in its own shadow
-        const warm = surf[i + 2] > 0 ? 0.3 : 0.06
-        col[i] *= lit + (1 - lit) * warm
-        col[i + 1] *= lit
-        col[i + 2] *= lit + (1 - lit) * (surf[i + 2] > 0 ? 0 : 0.06)
+        color[i] *= lit + (1 - lit) * (skin ? 0.3 : 0.06)
+        color[i + 1] *= lit
+        color[i + 2] *= lit + (1 - lit) * (skin ? 0 : 0.06)
       }
-      const F = (list) => new Float32Array(list), I = pos.length / 3 > 65535 ? Uint32Array : Uint16Array
       return {
-        position: F(pos), normal: F(nor), color: F(col), surf: F(surf), rest: F(rest),
-        skinIndex: new Uint8Array(bone), skinWeight: F(weight), index: new I(idx), bind, strings, round: J.round,
+        position, normal, color, surf: stuff, rest: only(rest, 4), skinIndex: only(bone, 4, Uint8Array), skinWeight: only(weight, 4),
+        index: new (keep.length > 65535 ? Uint32Array : Uint16Array)(faces), bind, strings, round: J.round,
       }
     },
   }
