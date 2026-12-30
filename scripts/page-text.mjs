@@ -223,7 +223,7 @@ export const SAYS = {
   '/explore/mtg': ['Draw a hand at random, or look for a card by its name, its type or the words on it.', ['Search cards', 'Dragon, or type:planeswalker']],
   '/explore/memes': ['Type on a picture and take it with you. Your words never leave this browser.', ['Your top line', 'So you tested it'], ['Your bottom line', 'On your machine?'], ['Pick a picture', 'Drake, cat, button']],
   '/explore/food': ['Dishes from many kitchens, each with its ingredients, the steps and often a video.', ['Search recipes', 'Curry, pie, pancakes']],
-  '/explore/dogs': ['Photos of more than a hundred breeds, sent in by the people who live with them.', ['Guess the breed', 'Which breed is this?']],
+  '/explore/dogs': ['Photos of more than a hundred breeds', ['Guess the breed', 'Which breed is this?']],
   '/explore/countries': ['Touch the map to land somewhere, then walk from neighbour to neighbour.', ['Search countries', 'A country or its capital'], 'Capitals work too, such as Lima.', 'Outlines: Natural Earth for India, public domain'],
   '/explore/quotes': ['Lines worth keeping. The ones you mark with a heart stay in this browser.', ['Search quotes', 'A word or an author']],
 }
