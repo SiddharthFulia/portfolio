@@ -514,4 +514,46 @@ export default {
     { with: { use: "```js\n1\n```" }, want: has("````sh\n```js") }, // a longer fence around a fence
     { with: { name: "" }, error: /name of the project/ },
   ],
+  // ── For the server ──
+  "dockerfile-maker": [
+    { want: (r) => has("COPY package.json package-lock.json ./\nRUN npm ci", "USER node", "EXPOSE 3000", 'CMD ["node", "server.js"]')(r) && (r.text.match(/^FROM /gm) ?? []).length === 2 },
+    { with: { kind: "python", port: "8080", start: "" }, want: has('CMD ["gunicorn", "-b", "0.0.0.0:8080", "app:app"]') },
+    { with: { start: "npm run migrate && node server.js" }, want: has('CMD ["sh","-c","npm run migrate && node server.js"]') }, // needs a shell
+    { with: { kind: "static", out: "./build/" }, want: has("COPY --from=build /app/build /usr/share/nginx/html", "EXPOSE 80\n") },
+    { with: { port: "70000" }, error: /1 to 65535/ },
+    { with: { kind: "rust", bin: "a b" }, error: /letters, digits/ },
+  ],
+  "compose-maker": [
+    { want: has("services:\n  app:\n    build: .\n", "DATABASE_URL: \"postgres://app:${DB_PASSWORD}@db:5432/app\"", "condition: service_healthy", "\nvolumes:\n  db:\n  redis:\n") },
+    { with: { db: "none", redis: false }, want: "services:\n  app:\n    build: .\n    restart: unless-stopped\n    ports:\n      - \"3000:3000\"\n" },
+    { with: { from: "image", image: " " }, error: /name of the image/ },
+  ],
+  "docker-run-to-compose": [
+    { in: "docker run -dp 8080:80 -v data:/data --name web nginx:stable", want: "services:\n  web:\n    image: nginx:stable\n    container_name: web\n    ports:\n      - \"8080:80\"\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n" },
+    { in: "sudo docker run --rm -it -v \"$(pwd)\":/app -w /app -e A='b c' -e TOKEN node:24 sh -c 'echo $HOME && ls'", want: has("      - .:/app\n", "- A=b c\n", "      - TOKEN\n", "      - sh\n      - \"-c\"\n      - \"echo $$HOME && ls\"\n", "tty: true") },
+    { in: "docker run --network host --restart=on-failure:3 busybox", want: has("network_mode: host", "restart: on-failure:3") },
+    { in: "docker build .", error: /starts with docker run/ },
+    { in: "docker run -p 80:80", error: /no image/ },
+    { in: "docker run -e 'A=1 nginx", error: /never closed/ },
+  ],
+  "nginx-config": [
+    { want: (r) => has("return 301 https://example.com$request_uri;", "proxy_pass http://127.0.0.1:3000;", "ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;")(r) && r.text.split("{").length === r.text.split("}").length && (r.text.match(/^server \{/gm) ?? []).length === 3 },
+    { with: { ws: true, tls: false, www: false }, want: has("map $http_upgrade $connection_upgrade {", "proxy_set_header Upgrade $http_upgrade;", /^server \{\n {4}listen 80;/m) },
+    { with: { kind: "app", host: "HTTPS://Tea.Example.com/shop" }, want: has("server_name tea.example.com;", "try_files $uri $uri/ /index.html;") },
+    { with: { host: "my site" }, error: /Write the domain/ },
+    { with: { kind: "files", root: "/var/www; rm" }, error: /without spaces/ },
+  ],
+  "systemd-unit": [ // systemd.service(5), systemd.timer(5)
+    { want: has("[Service]\nType=simple\nUser=shop\nWorkingDirectory=/srv/shop\nEnvironment=NODE_ENV=production\n", "ExecStart=/usr/bin/node /srv/shop/server.js\nRestart=on-failure", "[Install]\nWantedBy=multi-user.target") },
+    { with: { kind: "timer", when: "own", own: "Sun *-*-* 04:00:00" }, want: (r) => has("Type=oneshot")(r) && !/\[Install\]/.test(r.text) && /OnCalendar=Sun \*-\*-\* 04:00:00/.test(r.node.props.children.props.text) },
+    { with: { env: "NOTE=100% \"tea\"" }, want: has('Environment="NOTE=100%% \\"tea\\""') },
+    { with: { cmd: "node server.js" }, error: /whole path/ },
+    { with: { cmd: "/bin/a | /bin/b" }, error: /no shell/ },
+  ],
+  "ssh-config": [ // ssh_config(5)
+    { want: "Host shop\n    HostName 203.0.113.10\n    User deploy\n    IdentityFile ~/.ssh/id_ed25519\n    IdentitiesOnly yes\n    LocalForward 5433 localhost:5432\n    ServerAliveInterval 60\n    ServerAliveCountMax 3\n" },
+    { with: { port: "2222", key: "", tunnel: "", alive: false, jump: "gate" }, want: "Host shop\n    HostName 203.0.113.10\n    User deploy\n    Port 2222\n    ProxyJump gate\n" },
+    { with: { tunnel: "5433" }, error: /like 5433 localhost:5432/ },
+    { with: { host: "" }, error: /address of the server/ },
+  ],
 };

@@ -69,4 +69,11 @@ export default [
   { slug: "gitignore-maker", name: "Gitignore maker", about: "Switch on what you work with and get one .gitignore without doubles.", kit: "code/project", words: "git ignore generator template node python java macos" },
   { slug: "license-texts", name: "Open source licence texts", about: "MIT, ISC, BSD, zlib and others with your name in them, and what each one allows.", kit: "code/project", words: "license licence mit bsd apache isc unlicense generator open source" },
   { slug: "readme-maker", name: "README maker", about: "The parts a reader looks for, filled in and written as Markdown.", kit: "code/project", words: "readme markdown generator template github documentation" },
+  // For the server
+  { slug: "dockerfile-maker", name: "Dockerfile maker", about: "A small image in two steps for Node, Python, Go, Java or Rust, with its .dockerignore.", kit: "code/server", words: "docker container image multi stage build dockerignore generator" },
+  { slug: "compose-maker", name: "Docker Compose maker", about: "Your program with a database, Redis and a mail catcher in one compose.yaml.", kit: "code/server", words: "docker compose yaml postgres mysql mongodb redis stack generator" },
+  { slug: "docker-run-to-compose", name: "docker run to Compose", short: "run to Compose", about: "Turns a long docker run command into a compose.yaml you can keep.", kit: "code/server", words: "docker run convert composerize yaml podman command", secret: true },
+  { slug: "nginx-config", name: "nginx config maker", about: "A site for nginx: files, an app or a program on a port, with https and the address it should have.", kit: "code/server", words: "nginx server block reverse proxy ssl lets encrypt websocket php generator" },
+  { slug: "systemd-unit", name: "systemd service maker", about: "Keeps a program running on Linux, or runs it at times, with the commands to switch it on.", kit: "code/server", words: "systemd unit service timer daemon linux cron generator" },
+  { slug: "ssh-config", name: "SSH config maker", about: "A short name for a server, with its key, its port and the tunnels you need.", kit: "code/server", words: "ssh config host tunnel port forward jump proxyjump key generator" },
 ];

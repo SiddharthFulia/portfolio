@@ -1,6 +1,7 @@
 // The pictures of this shelf, shown by show("Name", { … }) in common.js. Every
 // text in them is plain text to React, whatever the visitor typed.
 import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
+import { TextOut } from "../../parts/Answer";
 import "./code.css";
 
 const HUES = ["var(--cat-eng)", "var(--cat-ai)", "var(--cat-game)", "var(--cat-tool)", "var(--cat-sim)", "#fb8a5c", "#6ea8fe"];
@@ -119,7 +120,7 @@ function Snippets({ title, text, url, site, image, alt, color }) {
   );
 }
 
-const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets };
+const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;
