@@ -322,4 +322,52 @@ export default {
     { do: async (page, help) => { await put(page, BOOK); const title = page.getByLabel("Title", { exact: true }); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((e) => e.value === "A small book")); await title.fill("\u0141\u00f3d\u017a \u6f22\u5b57"); await page.getByLabel("Author").fill(""); await button(page, "Save the details").click(); const d = await help.pdf((await result(page, help)).bytes); help.assert.equal(d.getTitle(), "\u0141\u00f3d\u017a \u6f22\u5b57"); help.assert.equal(d.getAuthor(), undefined); help.assert.equal(d.getSubject(), "Testing") } },
     { do: async (page, help) => { await put(page, BOOK); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((e) => e.value === "A small book")); await button(page, "Save the details").click(); await page.getByText(/Nothing is different yet/).waitFor() } },
   ],
+  "pdf-to-jpg": [
+    // 72 dpi: a point is a pixel
+    { files: ["three.pdf"], with: { dpi: 72 }, check: async (out, { image, assert }) => { assert.deepEqual(out.map((o) => o.name), ["three-1.jpg", "three-2.jpg", "three-3.jpg"]); const p = await image(out[1].bytes, "image/jpeg"); assert.deepEqual([p.width, p.height], [612, 792]); alike(p.at(120, 792 - 90), [255, 102, 0]); alike(p.at(400, 400), [255, 255, 255], 3); } },
+    { files: ["three.pdf"], with: { dpi: 72, long: true, pages: "1-2" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, "image/jpeg"); assert.equal(p.width, 612); near(p.height, 842 * 612 / 595 + 792, 2); alike(p.at(120, p.height - 90), [255, 102, 0]); } },
+    { files: [TURNED], with: { dpi: 72 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, "image/jpeg"); assert.deepEqual([p.width, p.height], [300, 400]); alike(p.at(8, 8), [255, 0, 0]); } },
+    { files: ["one.pdf"], with: { pages: "2" }, error: /1 page/ },
+  ],
+  "pdf-to-png": [
+    { files: ["one.pdf"], with: { dpi: 72, clear: true }, check: async ([r], { image, assert }) => { assert.equal(r.name, "one.png"); const p = await image(r.bytes); assert.equal(p.at(400, 400)[3], 0); alike(p.at(120, 842 - 90), [255, 102, 0], 2); } },
+    { files: ["locked.pdf"], error: /locked/ },
+  ],
+  "jpg-to-pdf": [
+    { files: ["photo.jpg", "tall.webp"], with: { margin: 0 }, check: async ([r], help) => { const s = await sizes(help, r); help.assert.equal(s.length, 2); near(s[0][0], 841.89, 0.1); near(s[1][0], 595.28, 0.1); alike(await seen(help.page, 0, 0.3, 0.3), [255, 0, 0]); alike(await seen(help.page, 0, 0.7, 0.3), [0, 255, 0]); } },
+    // a JPG that is upright goes in without being written again
+    { files: ["photo.jpg"], with: { paper: "fit", margin: 0 }, check: async ([r], { pdf, file, assert }) => { assert.ok(Buffer.from(r.bytes).includes(file("photo.jpg").buffer)); const [p] = (await pdf(r.bytes)).getPages(); near(p.getWidth(), 640 * 72 / 150, 0.1); } },
+    { files: ["photo.jpg", "logo.png", "drawing.svg", "tall.webp"], with: { per: "4" }, check: async ([r], { pdf, assert }) => assert.equal((await pdf(r.bytes)).getPageCount(), 1) },
+    { files: ["broken.jpg"], error: /not a picture/ },
+  ],
+  "scan-to-pdf": [
+    // yellowish paper in a shadow from left to right with a dark line: white and black afterwards
+    { do: async (page, help) => {
+      const b64 = await page.evaluate(async () => { const c = Object.assign(document.createElement("canvas"), { width: 900, height: 1200 }), x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 900, 0); g.addColorStop(0, "#8f887a"); g.addColorStop(1, "#ece4d0"); x.fillStyle = g; x.fillRect(0, 0, 900, 1200); x.fillStyle = "#2a2a30"; x.fillRect(100, 600, 700, 8); const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.95)); return btoa(Array.from(new Uint8Array(await b.arrayBuffer()), (v) => String.fromCharCode(v)).join("")) });
+      await put(page, { name: "letter.jpg", mimeType: "image/jpeg", buffer: Buffer.from(b64, "base64") }); await result(page, help);
+      const box = [0.5, 0.5]; for (const fx of [0.12, 0.5, 0.88]) { const c = await seen(page, 0, fx, 0.3); if (Math.min(...c) < 240) throw new Error(`the paper is ${c}`) } void box;
+      let dark = 255; for (let y = 0.48; y < 0.53; y += 0.002) dark = Math.min(dark, Math.max(...await seen(page, 0, 0.3, y))); if (dark > 90) throw new Error(`the line is only ${dark}`);
+    } },
+    { files: ["broken.png"], error: /not a picture/ },
+  ],
+  "extract-pdf-images": [
+    { files: [PHOTO], check: async (out, { image, assert }) => { assert.equal(out.length, 2); const big = await image(out[0].bytes); assert.deepEqual([big.width, big.height], [2400, 1600]); alike(big.at(1200, 800), [127, 127, 120], 14); const half = await image(out[1].bytes); assert.equal(half.at(50, 100)[3], 0); assert.equal(half.at(350, 100)[3], 255); } },
+    { do: async (page, help) => { const d = await PDFDocument.create(), jpg = help.file("photo.jpg").buffer, i = await d.embedJpg(jpg); d.addPage([640, 400]).drawImage(i, { x: 0, y: 0, width: 640, height: 400 }); await put(page, { name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) }); await button(page, "Take the pictures out").click(); const r = await result(page, help); help.assert.ok(Buffer.from(r.bytes).equals(jpg)) } },
+    { files: ["one.pdf"], error: /no pictures/ },
+  ],
+  "compress-pdf": [
+    { files: [PHOTO], with: { level: "medium" }, check: async ([r], { page, assert }) => { assert.ok(r.bytes.length < PHOTO.buffer.length / 5, `${r.bytes.length} of ${PHOTO.buffer.length}`); await at(r, "A page with photos"); alike(await seen(page, 0, (60 + 240) / 595, 1 - (420 + 160) / 842), [127, 127, 120], 16); alike(await seen(page, 0, (60 + 50) / 595, 1 - 275 / 842), [255, 255, 255], 3); const big = (await PDFDocument.load(r.bytes)).context.enumerateIndirectObjects().map(([, o]) => o.dict?.lookup?.(PDFName.of("Width"))?.asNumber?.() ?? 0); assert.ok(Math.max(...big) <= 1684); } },
+    { files: [PHOTO], with: { how: "pics", level: "strong" }, check: async ([r], { words, assert }) => { assert.match((await words(r.bytes))[0], /A page with photos/); assert.ok(r.bytes.length < 200000); } },
+    { files: ["locked.pdf"], error: /locked/ },
+  ],
+  "repair-pdf": [
+    // the end of the file is missing, and with it the list of where everything is
+    { do: async (page, help) => { const b = help.file("three.pdf").buffer, d = await PDFDocument.load(b), plain = Buffer.from(await d.save({ useObjectStreams: false })), cut = plain.subarray(0, plain.lastIndexOf("xref") - 1); await put(page, { name: "cut.pdf", mimeType: "application/pdf", buffer: cut }); await button(page, "Repair").click(); help.assert.deepEqual(await help.words((await result(page, help)).bytes), ["Page 1", "Page 2", "Page 3"]) } },
+    { do: async (page, help) => { const d = await PDFDocument.load(help.file("three.pdf").buffer), b = Buffer.from(await d.save({ useObjectStreams: false })), s = b.toString("latin1").replace(/startxref\n\d+/, "startxref\n99999"); await put(page, { name: "wrong.pdf", mimeType: "application/pdf", buffer: Buffer.from(s, "latin1") }); await button(page, "Repair").click(); help.assert.equal((await help.pdf((await result(page, help)).bytes)).getPageCount(), 3) } },
+    { files: ["broken.pdf"], error: /not a PDF/ },
+  ],
+  "flatten-pdf": [
+    { files: [FORM], check: async ([r], { pdf, words, assert }) => { const d = await pdf(r.bytes); assert.equal(d.getForm().getFields().length, 0); assert.match((await words(r.bytes))[1], /kept/); assert.equal(d.getPage(1).node.Annots()?.size() ?? 0, 0); } },
+    { files: ["one.pdf"], error: /flat already/ },
+  ],
 };
