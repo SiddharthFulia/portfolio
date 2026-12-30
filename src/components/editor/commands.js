@@ -129,6 +129,7 @@ const typing = (el) => el?.isContentEditable || el?.tagName === 'TEXTAREA' || el
 const ownKeys = (el) => {
   if (!el?.closest) return '';
   if (el.closest('[role=slider], [role=separator], input[type=radio], [role=menu], [role=listbox]')) return 'arrows';
+  if (el.closest('[role=radio], [role=tab]') && el.matches(':focus-visible')) return 'arrows'; // after a click they step through the video
   if (el.closest('button, a[href], [role=button], input, summary') && el.matches(':focus-visible')) return 'press';
   return '';
 };
