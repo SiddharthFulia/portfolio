@@ -87,15 +87,18 @@ export default {
       use: 'As long as the number of steps is small. It is also the part that every faster way needs: one correct step.',
       views: { before: { type: 'row', label: 'the row before' }, now: { type: 'row', label: 'the row now' } },
       *steps({ lamps, seconds: k }) {
-        let state = lamps
+        let state = lamps, again = null
+        const first = new Map([[lamps.join(), 0]])
         yield { at: 'begin', say: `Looked for: the row after ${seconds(k)}. Now ${said(state)}.`, vars: { second: 0 }, before: { cells: lamps.map(() => '') }, now: { cells: lit(state), tone: { now: onAt(state) } } }
         for (let t = 1; t <= k; t++) {
           const old = state
           state = next(old)
-          const off = onAt(old).length && !onAt(state).length
-          yield { at: ['step', 'rule'], say: `Second ${t}: ${onAt(state).length ? `${onAt(state).length === 1 ? 'lamp' : 'lamps'} ${words(onAt(state))} had exactly one lit neighbour and ${onAt(state).length === 1 ? 'is' : 'are'} on.` : off ? 'no lamp had exactly one lit neighbour. All go off.' : 'all lamps stay off.'}`, vars: { second: t }, before: { cells: lit(old), tone: { pair: onAt(old) } }, now: { cells: lit(state), tone: { good: onAt(state) } } }
+          const off = onAt(old).length && !onAt(state).length, known = first.get(state.join())
+          if (known === undefined) first.set(state.join(), t)
+          else again ??= t
+          yield { at: ['step', 'rule'], say: known !== undefined ? `Second ${t}: ${said(state)}. That is the row of second ${known} again.` : `Second ${t}: ${onAt(state).length ? `${onAt(state).length === 1 ? 'lamp' : 'lamps'} ${words(onAt(state))} had exactly one lit neighbour and ${onAt(state).length === 1 ? 'is' : 'are'} on.` : off ? 'no lamp had exactly one lit neighbour. All go off.' : 'all lamps stay off.'}`, vars: { second: t }, before: { cells: lit(old), tone: { pair: onAt(old) } }, now: { cells: lit(state), tone: { good: onAt(state) } } }
         }
-        yield { at: 'end', say: `${seconds(k)} ${k === 1 ? 'has' : 'have'} passed: ${said(state)}.${k > 8 ? ' Did you see the same rows come again and again?' : ''}`, vars: { second: k }, before: { cells: lamps.map(() => '') }, now: { cells: lit(state), tone: { good: range(0, state.length) } } }
+        yield { at: 'end', say: `${seconds(k)} ${k === 1 ? 'has' : 'have'} passed: ${said(state)}.${again && k > again ? ` Since second ${again} no new row has come.` : ''}`, vars: { second: k }, before: { cells: lamps.map(() => '') }, now: { cells: lit(state), tone: { good: range(0, state.length) } } }
         return state
       },
       code: {
