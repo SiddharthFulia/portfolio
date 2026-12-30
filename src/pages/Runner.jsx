@@ -372,7 +372,7 @@ export default function Runner() {
   ) : status === 'over' && end ? (
     <GameOverlay
       title={end.run.won ? 'You made it' : `${end.run.score.toLocaleString()} points`} won={end.run.won} text={end.text}
-      stats={[...(end.run.won ? [['Points', end.run.score.toLocaleString()]] : []), ['Distance', `${Math.floor(metres(end.run)).toLocaleString()} m`], ['Coins', end.run.coins], ['Best', best.toLocaleString()]]}
+      stats={[end.run.won ? ['Points', end.run.score.toLocaleString()] : ['Coins', end.run.coins], ['Distance', `${Math.floor(metres(end.run)).toLocaleString()} m`], ['Best', best.toLocaleString()]]}
       action={end.run.revived ? 'Run again' : 'Go on with a shield'} onAction={() => (end.run.revived ? begin() : goOn())}
       other={end.run.revived ? null : 'Run again'} onOther={() => begin()}
     >

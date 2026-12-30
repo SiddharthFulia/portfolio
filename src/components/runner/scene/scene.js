@@ -206,8 +206,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     for (const c of run.gold) {
       if (c.gone) continue
       c.z = way - c.at
-      if (c.z > 4) continue
-      const k = born(c, dt)
+      if (c.z > 2.4) continue
+      const k = born(c, dt) * (1 - smooth(clamp((c.z - 0.6) / 1.8))) // gone before it is large beside the camera
       if (k < 0.02) continue
       const pull = Math.min(1, c.pull ?? 0) ** 2, high = mix(COIN_Y + c.y + (k - 1) * 0.8, y + 0.95, pull), at = mix(laneX(c.lane), x, pull)
       c.z = mix(c.z, -0.2, pull)
