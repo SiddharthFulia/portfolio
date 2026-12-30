@@ -61,4 +61,7 @@ export default [
   { slug: "notepad", name: "Notepad", about: "Notes that are saved while you type and stay in this browser.", kit: "text/notes", words: "notes online editor write scratchpad memo" },
   { slug: "word-cloud", name: "Word cloud", about: "A picture of the words in a text; the more often, the larger.", kit: "text/cloud", words: "tag cloud wordcloud generator picture words", takes: ["text"], star: true, short: "Word cloud" },
   { slug: "typing-test", name: "Typing speed test", about: "How many words a minute you type, and which letters you miss.", kit: "text/typing", words: "wpm typing practice keyboard speed" },
+  // ── Reading and listening ──
+  { slug: "read-aloud", name: "Read text aloud", about: "Your device reads a text out loud and marks each word as it goes.", kit: "text/voice", words: "text to speech tts voice listen speak", takes: ["text"], also: ["media"] },
+  { slug: "speed-reader", name: "Speed reader", about: "One word at a time at the same place, as fast as you like.", kit: "text/reader", words: "rsvp read faster words per minute", takes: ["text"] },
 ];

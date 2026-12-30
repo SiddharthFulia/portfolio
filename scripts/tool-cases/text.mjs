@@ -292,4 +292,14 @@ export default {
       // 59 right letters in 15 seconds: 59 / 5 / 0.25 = 47.2 words a minute, 59 of 60 are right
       assert.equal(await page.locator(".tl-big-value").innerText(), "47 words a minute"); assert.match(await page.locator(".tl-stats").innerText(), /98%/) } },
   ],
+  // ── Reading and listening ──
+  "read-aloud": [
+    { do: async (page) => {
+      await page.addInitScript(() => { const said = window.said = [], v = [["Ada", "en-GB", true], ["Cloudy", "en-US", false], ["Lena", "de-DE", true]].map(([name, lang, localService]) => ({ name, lang, localService, voiceURI: name })); Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { constructor(t) { this.text = t } } }); Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => v, cancel() {}, pause() {}, resume() {}, speak(u) { said.push([u.voice.name, u.text]); setTimeout(() => u.onboundary({ name: "word", charIndex: 0, charLength: 3 }), 100); setTimeout(() => u.onend({}), 1800) } } }) });
+      await page.reload(); await textIn(page, "Your text", "Der Tee ist kalt. Das ist schade."); assert.deepEqual(await page.locator("#tx-voice option").evaluateAll((l) => l.map((o) => o.value)), ["Ada", "Lena"]);
+      await page.getByRole("button", { name: "Read it out" }).click(); await page.locator(".tx-aloud mark", { hasText: "Der" }).waitFor(); await page.locator(".tx-aloud mark", { hasText: "Das" }).waitFor(); await page.getByRole("button", { name: "Read it out" }).waitFor(); assert.deepEqual((await page.evaluate(() => window.said)).map(([v, t]) => [v, t.trim()]), [["Lena", "Der Tee ist kalt."], ["Lena", "Das ist schade."]]) } },
+  ],
+  "speed-reader": [
+    { do: async (page) => { await textIn(page, "Your text", "One two three. Four five."); const flash = page.locator(".tx-flash"); const word = async () => (await flash.innerText()).replace(/\s/g, ""); assert.equal(await word(), "One"); await page.getByRole("button", { name: "Next sentence" }).click(); assert.equal(await word(), "Four"); await page.getByRole("button", { name: "Sentence back" }).click(); await flash.press(" "); await page.getByText("Word 5 of 5").waitFor({ timeout: 5000 }); assert.equal(await word(), "five.") } },
+  ],
 };

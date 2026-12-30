@@ -3,7 +3,7 @@ import {
   ArrowDownAZ, ArrowLeftRight, Asterisk, AtSign, Blend, BookA, Braces, CaseSensitive, ChartColumnBig, ChartNoAxesColumn, Cloud, CodeXml, Columns3,
   Combine, EyeOff, FileCode2, FileType, Filter, FoldVertical, Gauge, GitCompareArrows, Hash, Heading, Keyboard, Languages, LetterText, Link, List,
   ListEnd, ListOrdered, ListPlus, ListTree, ListX, Music2, NotebookPen, PenLine, Phone, PilcrowRight, Quote, RemoveFormatting, Repeat, ReplaceAll,
-  Scissors, Sigma, Smile, Space, Sparkles, Table2, Tags, Tally5, Unlink, WholeWord, WrapText,
+  Scissors, Sigma, Smile, Space, Sparkles, Speech, Table2, Tags, Tally5, Unlink, WholeWord, WrapText, Zap,
 } from "lucide-react";
 
 export default {
@@ -60,4 +60,6 @@ export default {
   notepad: NotebookPen,
   "word-cloud": Cloud,
   "typing-test": Keyboard,
+  "read-aloud": Speech,
+  "speed-reader": Zap,
 };
