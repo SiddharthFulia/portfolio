@@ -2,17 +2,22 @@
 import { useEffect } from 'react'
 import { getSfx } from '../../arcade/sfx'
 
+const MARK = 'Your move · '
+
 export default function useTurnTitle(on) {
   useEffect(() => {
     if (!on) return undefined
-    let was = null
     const look = () => {
-      if (document.hidden && was === null) { was = document.title; document.title = `Your move · ${was}` }
-      if (!document.hidden && was !== null) { document.title = was; was = null }
+      const { title } = document, marked = title.startsWith(MARK)
+      if (document.hidden && !marked) document.title = MARK + title
+      if (!document.hidden && marked) document.title = title.slice(MARK.length)
     }
     look()
     if (document.hidden) getSfx().level()
+    // The page may set a title of its own meanwhile: the mark goes before that one too.
+    const watch = new MutationObserver(look)
+    watch.observe(document.head, { childList: true, characterData: true, subtree: true })
     document.addEventListener('visibilitychange', look)
-    return () => { document.removeEventListener('visibilitychange', look); if (was !== null) document.title = was }
+    return () => { watch.disconnect(); document.removeEventListener('visibilitychange', look); if (document.title.startsWith(MARK)) document.title = document.title.slice(MARK.length) }
   }, [on])
 }

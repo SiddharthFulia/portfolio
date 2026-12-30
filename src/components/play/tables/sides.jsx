@@ -1,8 +1,9 @@
 // What the frame has to know about a game to show its two players: the colours of the
 // mat, what the pieces of either side are called and look like, and what a player has
-// got so far. side 1 is who began, 2 the other one.
+// got so far. side 1 is who began, 2 the other one; with more players they follow in turn.
 import { DISCS } from '../../arcade/BoardTable'
 import { chosenPieces } from '../games/chess/pieces'
+import { homeOf } from '../shared/games/chinese-checkers.js'
 import { stonesOf } from '../shared/games/nine-mens-morris.js'
 
 const SLATE = { ...DISCS.dark, '--hi': '#8b98a6', '--mid': '#3b4652', '--low': '#141a21' }
@@ -10,8 +11,8 @@ const PEARL = { ...DISCS.light, '--hi': '#ffffff', '--mid': '#f1e8d8', '--low': 
 const RED = { ...DISCS.red, '--hi': '#ff8a74', '--mid': '#d8302a', '--low': '#8f1410' }
 const UMBER = { ...DISCS.dark, '--hi': '#8d7a6c', '--mid': '#3d3029', '--low': '#1a120e' }
 
-const TERRA = { '--hi': '#ffc08a', '--mid': '#ef6a26', '--low': '#a42a0e', '--edge': '#571205' }
-const LAPIS = { '--hi': '#8fb0ff', '--mid': '#2a52cc', '--low': '#101f63', '--edge': '#070d30' }
+const glass = (hi, mid, low, edge) => ({ '--hi': hi, '--mid': mid, '--low': low, '--edge': edge })
+const TERRA = glass('#ffc08a', '#ef6a26', '#a42a0e', '#571205'), LAPIS = glass('#8fb0ff', '#2a52cc', '#101f63', '#070d30')
 
 const START = { p: 8, n: 2, b: 2, r: 2, q: 1 }, WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 const count = (fen) => { const n = {}; for (const c of fen.split(' ')[0]) n[c] = (n[c] ?? 0) + 1; return n }
@@ -45,6 +46,14 @@ export const SIDES = {
   checkers: {
     mat: ['#1d4438', '#4d8a6a', '#e8d3a0'], names: ['Red', 'Dark'], discs: [RED, UMBER],
     Got: Count('pieces', (view, side) => view.board.filter((v) => v && (v > 2 ? 2 : 1) === side).length),
+  },
+  'chinese-checkers': {
+    mat: ['#1c2352', '#4a64b8', '#ecc878'], names: ['Blue', 'Red', 'Green', 'Amber', 'Violet', 'Pearl'],
+    discs: [
+      glass('#d8f4ff', '#45b4f2', '#0f4aa0', '#06215a'), glass('#ffd9d2', '#f0465c', '#8c0a28', '#460414'), glass('#e2ffd6', '#46c96f', '#0d6a34', '#04341a'),
+      glass('#fff3c4', '#f8b92e', '#a35606', '#552a02'), glass('#f3dcff', '#a869f0', '#4c1a94', '#260a50'), glass('#ffffff', '#dfe6f2', '#8794ae', '#4c566c'),
+    ],
+    Got: Count('of ten marbles home', homeOf),
   },
   'nine-mens-morris': {
     mat: ['#3a3450', '#7d6b9a', '#e8cfa8'], names: ['Orange', 'Blue'], discs: [TERRA, LAPIS],

@@ -1,4 +1,5 @@
-// The table two people sit at, one frame for every game of turns. The game itself is in
+// The table people sit at, one frame for every game of turns, for two and for up to six
+// (then the others sit side by side in small places). The game itself is in
 // games/<id>/View.jsx; around it are the players with their clocks, and what they can do
 // besides moving: offer a draw, give up.
 //
@@ -31,9 +32,9 @@ function useRules(game) {
 }
 
 /** Offering a draw and giving up, and what the other one offers. */
-function Acts({ offer, me, other, bot, n }) {
+function Acts({ offer, me, other, two, n }) {
   const [asks, setAsks] = useState(false), [seen, setSeen] = useState(-1), stay = useRef(null), flag = useRef(null)
-  const theirs = offer === 1 - me && seen !== n
+  const theirs = offer >= 0 && offer !== me && seen !== n
   useEffect(() => { if (asks) stay.current?.focus() }, [asks])
   const close = () => { setAsks(false); requestAnimationFrame(() => flag.current?.focus()) }
 
@@ -53,11 +54,13 @@ function Acts({ offer, me, other, bot, n }) {
   )
   return (
     <div className="tb-acts">
-      {!bot && <Button onClick={() => rooms.offer()} disabled={offer === me} icon={<Handshake size={18} aria-hidden="true" />}>{offer === me ? 'Draw offered' : 'Offer a draw'}</Button>}
+      {two && <Button onClick={() => rooms.offer()} disabled={offer === me} icon={<Handshake size={18} aria-hidden="true" />}>{offer === me ? 'Draw offered' : 'Offer a draw'}</Button>}
       <Button ref={flag} onClick={() => setAsks(true)} icon={<Flag size={18} aria-hidden="true" />}>Give up</Button>
     </div>
   )
 }
+
+const PLACES = [null, 'Has won', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth']
 
 const Chair = () => (
   <svg className="tb-chair" viewBox="0 0 120 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -70,9 +73,9 @@ const Chair = () => (
   </svg>
 )
 
-function Place({ at, side, look, seat, name, away, first, on, won, note, view, figure, children }) {
+function Place({ at, side, look, seat, name, away, out, first, on, won, note, view, figure, children }) {
   return (
-    <section className="tb-place" data-at={at} data-on={on || undefined} data-away={away || undefined} data-won={won || undefined} aria-label={at === 'mine' ? `Your side, ${look.names[side - 1]}` : name}>
+    <section className="tb-place" data-at={at} data-out={out || undefined} data-on={on || undefined} data-away={away || undefined} data-won={won || undefined} aria-label={at === 'mine' ? `Your side, ${look.names[side - 1]}` : name}>
       {figure ? <div className="tb-niche"><Chair />{figure(seat)}</div> : null}
       <div className="tb-plate">
         <div className="tb-who">
@@ -99,7 +102,7 @@ export default function Table({ room, table, me, figure, children }) {
   const shown = ahead ?? (kept.current.game === game ? kept.current.ahead : blank)
 
   const playing = status === 'playing', whole = Number(options.clock.split('+')[0]) * 60_000
-  const first = shown?.view.first ?? 0, bottom = me >= 0 && me < 2 ? me : first
+  const first = shown?.view.first ?? 0, seats = shown?.view.seats ?? 2, many = seats > 2, bottom = me >= 0 && me < seats ? me : first
   const turn = playing && shown ? shown.turn : -1, myTurn = turn >= 0 && turn === me
   useTurnTitle(myTurn)
 
@@ -108,28 +111,29 @@ export default function Table({ room, table, me, figure, children }) {
     const over = result ?? (rules && shown && status !== 'countdown' ? rules.over(shown.view) : null)
     if (!over) return null
     const best = over.places.filter((p) => p.place === 1)
-    return { winner: best.length === 1 ? best[0].seat : -1, note: over.note }
+    return { winner: best.length === 1 ? best[0].seat : -1, note: over.note, places: over.places }
   }, [result, rules, shown, status])
 
   // Names stay for who has left after the game.
   const names = useRef([])
   const place = (seat) => {
-    const at = seat === bottom ? 'mine' : 'theirs', side = seat === first ? 1 : 2, m = room.seats[seat]
+    const at = seat === bottom ? 'mine' : 'theirs', side = ((seat - first + seats) % seats) + 1, m = room.seats[seat], out = Boolean(shown.view.out?.includes(side))
     const name = names.current[seat] = m?.name || result?.places.find((p) => p.seat === seat)?.name || names.current[seat] || (seat === me ? 'You' : 'Free seat')
     const away = m && !m.here, own = look.note?.(shown.view, side)
-    const note = end ? (end.winner === seat ? 'Has won' : end.winner < 0 ? 'A draw' : look.names[side - 1])
-      : away ? 'Has no connection right now' : own ? own : shown.n < 1 && seat === first ? `${look.names[side - 1]}, begins` : m?.bot && turn === seat ? 'Thinking' : look.names[side - 1]
+    const note = end ? (end.winner === seat ? 'Has won' : many ? PLACES[end.places.find((p) => p.seat === seat)?.place] ?? '' : end.winner < 0 ? 'A draw' : look.names[side - 1])
+      : out ? 'Plays no more' : away ? 'Has no connection right now' : own ? own : shown.n < 1 && seat === first ? `${look.names[side - 1]}, begins` : m?.bot && turn === seat ? 'Thinking' : look.names[side - 1]
     return (
-      <Place at={at} side={side} look={look} seat={seat} name={name} away={away} on={turn === seat} won={end?.winner === seat} first={!end && shown.n < 1 && seat === first} note={note} view={shown.view} figure={figure}>
+      <Place key={seat} at={at} side={side} look={look} seat={seat} name={name} away={away} out={out} on={turn === seat} won={end?.winner === seat} first={!end && shown.n < 1 && seat === first} note={note} view={shown.view} figure={figure}>
         <Timer left={shown.left?.[seat] ?? whole} since={shown.since} running={turn === seat && !end} of={whole} name={name} ticks={seat === me} />
       </Place>
     )
   }
-  const plays = me >= 0 && me < 2 && playing && !end && shown
+  const others = Array.from({ length: seats - 1 }, (_, i) => (bottom + 1 + i) % seats)
+  const plays = shown && me >= 0 && me < seats && playing && !end && !shown.view.out?.includes(((me - first + seats) % seats) + 1)
 
   return (
     <div className="tb" data-table="" data-game={game} data-standing={look.standing || undefined}>
-      <div className="tb-in" data-turn={turn < 0 ? undefined : turn === bottom ? 'mine' : 'theirs'}>
+      <div className="tb-in" data-many={many || undefined} data-turn={turn < 0 ? undefined : turn === bottom ? 'mine' : 'theirs'}>
         {!look.standing && <Ground mat={look.mat} />}
         <i className="tb-lamp" data-at="theirs" /><i className="tb-lamp" data-at="mine" />
         <div className="tb-board">
@@ -139,10 +143,10 @@ export default function Table({ room, table, me, figure, children }) {
             </AsideAt.Provider>
           )}
         </div>
-        {shown && place(1 - bottom)}
+        {shown && (many ? <div className="tb-others">{others.map(place)}</div> : place(others[0]))}
         <div ref={setAside} className="tb-aside" />
         {shown && place(bottom)}
-        <div className="tb-foot">{plays ? <Acts offer={shown.offer} me={me} other={room.seats[1 - me]?.name || 'The other player'} bot={!!room.seats[1 - me]?.bot} n={shown.n} /> : end || !playing ? children : null}</div>
+        <div className="tb-foot">{plays ? <Acts offer={shown.offer} me={me} other={room.seats[shown.offer]?.name || 'The other player'} two={!many && !room.seats[others[0]]?.bot} n={shown.n} /> : end || !playing ? children : null}</div>
       </div>
     </div>
   )
