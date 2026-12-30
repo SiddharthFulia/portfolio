@@ -12,8 +12,6 @@ const FRAMES = {
   twenty48: [4, 0, 65],
   sudoku: [4, 19, 60],
   minesweeper: [7, 20, 60],
-  wordle: [1, 1, 60],
-  'lights-out': [5, 36, 60],
   'peg-solitaire': [7, 20, 60],
   'rush-hour': [3, 22, 60],
   sokoban: [20, 18, 60],
