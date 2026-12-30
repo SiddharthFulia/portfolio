@@ -63,7 +63,7 @@ function Copy({ text }) {
   useEffect(() => { if (!done) return undefined; const t = setTimeout(() => setDone(false), 1400); return () => clearTimeout(t) }, [done])
   return (
     <Button
-      className="!min-h-[44px]" data-success={done ? 'true' : undefined} icon={done ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />}
+      className="ml-auto !min-h-[44px]" data-success={done ? 'true' : undefined} icon={done ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />}
       onClick={() => navigator.clipboard?.writeText(text).then(() => setDone(true), () => {})} aria-label="Copy the text of the result"
     >
       {done ? 'Copied' : 'Copy'}
@@ -90,7 +90,7 @@ function Errors({ errors, stale, onLine }) {
             <li key={i}>
               <Button
                 variant="bare" onClick={(e) => onLine(p, e)} aria-label={`${whereIs(p)}: ${p.message}. Show it in the editor`} title="Show it in the editor"
-                className="group grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--rose)_10%,transparent)] focus-visible:rounded-2xl focus-visible:!outline-offset-[-3px] sm:grid-cols-[8rem_1fr_auto] sm:items-baseline sm:px-5"
+                className="group grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--rose)_10%,transparent)] focus-visible:rounded-2xl focus-visible:!outline-accent focus-visible:!outline-offset-[-3px] sm:grid-cols-[8rem_1fr_auto] sm:items-baseline sm:px-5"
               >
                 <span className="flex items-baseline gap-2 whitespace-nowrap text-sm">
                   <b className="tone-rose font-semibold tabular-nums">Line {p.line}</b>
@@ -104,7 +104,7 @@ function Errors({ errors, stale, onLine }) {
         })}
       </ul>
       {errors.length > FEW && (
-        <Button variant="subtle" block className="!min-h-[44px] !rounded-none border-t !border-t-[color-mix(in_srgb,var(--rose)_22%,transparent)] focus-visible:!rounded-2xl focus-visible:!outline-offset-[-3px]" onClick={() => { folded.current = all; setAll(!all) }} aria-expanded={all}>
+        <Button variant="subtle" block className="!min-h-[44px] !rounded-none border-t !border-t-[color-mix(in_srgb,var(--rose)_22%,transparent)] focus-visible:!rounded-2xl focus-visible:!outline-accent focus-visible:!outline-offset-[-3px]" onClick={() => { folded.current = all; setAll(!all) }} aria-expanded={all}>
           {all ? 'Show fewer' : `Show all ${errors.length}`}
         </Button>
       )}
