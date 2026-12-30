@@ -1,0 +1,50 @@
+// Plays Rope Cutter without a picture: node scripts/test-ropes.mjs
+// Every level can be won on each difficulty, no round goes on for ever once all
+// twines are cut, and points are paid as the rules say.
+import { BULB_R, DIFFICULTIES, DROP_R, H, LEVELS, W, cut, holds, newLevel, pop, snip, step } from '../src/pages/arcade/rope-cutter/rules.js'
+
+let bad = 0
+const ok = (what, good, more = '') => { if (!good) bad++; console.log(`${good ? 'ok  ' : 'FAIL'} ${what}${more ? ` (${more})` : ''}`) }
+const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
+const quiet = () => {}
+
+for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
+  const won = LEVELS.map(() => 0), most = LEVELS.map(() => 0), tries = 400
+  let steps = 0, odd = 0
+  for (const i of LEVELS.keys()) for (let g = 0; g < tries || (!won[i] && g < 6000); g++) {
+    const any = dice(97 + g * 7919 + i * 131), s = newLevel(i, cfg), patience = 0.004 + any() * 0.03
+    let n = 0, earned = 0
+    const tell = (what, a) => { if (what === 'drop') earned += 500; if (what === 'caught') earned += 1000 + a * 500 }
+    while (!s.over && n++ < 6000) {
+      if (!s.caught && (any() < patience || n > 900)) {
+        const twines = s.twines.map((_, r) => r).filter((r) => holds(s, r)), bubbles = s.bubbles.filter((b) => b.whole), pick = Math.floor(any() * (twines.length + bubbles.length))
+        if (pick < twines.length) { const mine = s.links.filter((l) => l.twine === twines[pick]); snip(mine[Math.floor(any() * mine.length)], tell) } else if (bubbles.length) { const b = bubbles[pick - twines.length]; if (b.holds || any() < 0.2) pop(s, b.x, b.y, tell) }
+      }
+      step(s, tell)
+      if (!s.points.every((p) => Number.isFinite(p.x + p.y))) { odd++; break }
+    }
+    steps += n
+    if (s.over === 'grown') { won[i]++; most[i] = Math.max(most[i], s.got) }
+    if (!s.over || s.score !== earned || (s.over === 'grown') !== s.caught || s.got > 3) odd++
+  }
+  ok(`${mode}: all rounds end as they should`, !odd, `${steps} steps`)
+  ok(`${mode}: every level can be won`, won.every(Boolean), `by chance ${won.map((n) => Math.round((n / tries) * 100)).join(', ')} of 100; most drops ${most.join(' ')}`)
+}
+
+{ // cutting
+  const s = newLevel(0, DIFFICULTIES.Medium)
+  for (let n = 0; n < 600; n++) step(s, quiet)
+  ok('the twine holds the bulb', !s.over && s.bulb.y < H - 100 && holds(s, 0), `bulb at ${s.bulb.y.toFixed(0)}`)
+  const mid = s.links[4]
+  cut(s, mid.a.x - 40, mid.a.y - 40, mid.a.x - 30, mid.a.y - 30, quiet); ok('a stroke beside it cuts nothing', holds(s, 0))
+  cut(s, 0, (mid.a.y + mid.b.y) / 2, W, (mid.a.y + mid.b.y) / 2, quiet); ok('a stroke across it cuts', !holds(s, 0))
+  let n = 0; while (!s.over && n++ < 600) step(s, quiet)
+  ok('then the level ends', !!s.over, `${s.over} after ${n} steps`)
+}
+{ // a drop needs a touch
+  const s = newLevel(0, DIFFICULTIES.Medium), d = s.drops[0]
+  Object.assign(s.bulb, { x: d.x + BULB_R + DROP_R + 4, y: d.y, px: d.x + BULB_R + DROP_R + 4, py: d.y }); for (const l of s.links) l.cut = true
+  step(s, quiet); ok('a drop beside the bulb stays', !d.taken); Object.assign(s.bulb, { x: d.x, y: d.y, px: d.x, py: d.y }); step(s, quiet); ok('one that it touches is taken', d.taken && s.score === 500)
+}
+console.log(bad ? `${bad} failed` : 'all good')
+process.exit(bad ? 1 : 0)

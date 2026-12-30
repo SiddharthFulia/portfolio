@@ -29,7 +29,7 @@ const RULES = [
   { heading: 'Goal', body: 'Cut the twines so that the bulb falls into the pot. There it grows, and the next level opens.' },
   { heading: 'Cutting', body: 'Swipe across a twine with the mouse button held down, or with a finger. You may cut as many as you like. The bulb hangs on all twines of a level, so what you cut first decides which way it swings.' },
   { heading: 'With keys', body: '← and → choose a twine or a bubble, Enter or Space cuts it. P pauses, M opens the map.' },
-  { heading: 'Water', body: 'Each level has three drops of water. The bulb takes a drop when it touches it: 500 points at once and 500 more when it lands in the pot. With more water more flowers come up.' },
+  { heading: 'Water', body: 'Each level has three drops of water. The bulb takes a drop when it touches it: 500 points at once and 500 more when it lands in the pot. With more water more flowers come up. Not every drop can be reached, and with longer or shorter twines it is another one.' },
   { heading: 'Bubbles', body: 'From level 4 on soap bubbles hang in the air. One that the bulb touches carries it up. Tap the bubble or swipe through it, and the bulb falls from there. At the top it bursts by itself.' },
   { heading: 'Points', body: 'A bulb in the pot pays 1,000. If it falls past the pot, you try the level again and the drops of the failed try do not count. The map keeps the most drops of each flower.' },
   { heading: 'Difficulty', body: 'Easy has longer twines, a lighter bulb and a wide pot. Hard has short twines, a heavy bulb and a narrow pot. Custom sets all three.' },
@@ -43,6 +43,7 @@ const CONTROLS = [
 ]
 const MODES = ['Easy', 'Medium', 'Hard', 'Custom']
 const ALL = LEVELS.length
+const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
 
 const Water = (props) => <Droplet {...props} style={props['data-off'] ? undefined : { color: '#5cc0f5' }} />
 
@@ -62,7 +63,7 @@ const mapOf = ({ open, got }) => SEASONS.map(({ name, hue, from }) => ({
   name, hue,
   levels: LEVELS.slice(from, from + 5).map((level, k) => {
     const i = from + k, done = got[i] !== undefined
-    return { name: level.name, art: <Pot level={i} heads={done ? got[i] + 1 : 0} />, locked: i >= open, done, note: done ? `${got[i]} of 3` : undefined }
+    return { name: level.name, art: <Pot level={i} heads={done ? got[i] + 1 : 0} />, locked: i >= open, done, note: got[i] ? count(got[i], 'drop') : undefined }
   }),
 }))
 
@@ -117,11 +118,11 @@ export default function RopeCutter() {
 
   const end = status === 'won' ? {
     title: done === ALL ? 'All fifteen are in bloom' : 'The last bulb has grown',
-    text: done === ALL ? `The sill is full. They got ${drops} of ${ALL * 3} drops of water.` : `${done} of ${ALL} flowers stand on the sill. The map shows which are missing.`,
+    text: done === ALL ? `The sill is full, from the snowdrop to the canna. They got ${count(drops, 'drop')} of water.` : `${done} of ${ALL} flowers stand on the sill. The map shows which are missing.`,
     action: 'All levels', onAction: openMap, other: 'Again from level 1', onOther: () => go(0),
   } : {
     title: 'Past the pot',
-    text: ui.got ? `The bulb had ${ui.got} of 3 drops and missed the pot.` : 'The bulb missed the pot. Try to cut another twine first.',
+    text: ui.got ? `The bulb had ${count(ui.got, 'drop')} of water and missed the pot.` : 'The bulb missed the pot. Try to cut another twine first.',
     action: 'Try again', onAction: retry, other: 'All levels', onOther: openMap,
   }
 
@@ -155,7 +156,7 @@ export default function RopeCutter() {
       controls={CONTROLS}
       end={end}
       overlay={map ? (
-        <LevelMap parts={mapOf(progress)} here={level} summary={<><Droplet size={18} aria-hidden="true" /> {drops} of {ALL * 3} drops</>} onPick={go} onClose={() => setMap(false)} />
+        <LevelMap parts={mapOf(progress)} here={level} summary={`${done} of ${ALL} in bloom`} onPick={go} onClose={() => setMap(false)} />
       ) : null}
     >
       <div ref={areaRef} className="stage-board touch-none select-none">
@@ -166,7 +167,7 @@ export default function RopeCutter() {
           <StartHint tap="Swipe across a twine" keys="Swipe across a twine, or use the arrow keys" />
         </div>
       )}
-      <p className="sr-only" role="status">{ui.caught ? `The ${name.toLowerCase()} grows, with ${ui.got} of 3 drops.` : ''}</p>
+      <p className="sr-only" role="status">{ui.caught ? `The ${name.toLowerCase()} grows, with ${count(ui.got, 'drop')} of water.` : ''}</p>
     </GameShell>
   )
 }

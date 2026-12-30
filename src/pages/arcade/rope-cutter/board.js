@@ -77,7 +77,7 @@ export default function makeBoard(canvas, area, host) {
       NOTES.slice(0, 3 + got).forEach((at, i) => strike('bell', 0.55, { at, delay: 0.42 + i * 0.11 }))
       knock(1.6); feel.sparks(s.pot[0], s.pot[1], { color: ['#5a3b22', '#8a6540', '#3a2415'], n: 26, speed: 3.2, size: 2.6, life: 34, fall: 0.14, dir: -Math.PI / 2, wide: 2.2 })
       feel.say(s.pot[0], s.pot[1] - 40, `+${(1000 + got * 500).toLocaleString()}`, { color: '#ffe7a3', size: Math.max(20, 18 * view.dot), life: 70 })
-      look.sign = { t: calm.matches ? 0 : -36, title: `${LEVELS[s.i].name} in bloom`, text: got ? `${got} of 3 drops of water` : 'It grew without a drop', life: 200 }
+      look.sign = { t: calm.matches ? 0 : -36, title: `${LEVELS[s.i].name} in bloom`, text: got ? `With ${got} ${got === 1 ? 'drop' : 'drops'} of water` : 'It grew without a drop', life: 200 }
       host.current.onClear(s.i, got)
     },
     over(how) {
