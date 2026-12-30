@@ -212,4 +212,25 @@ export default {
     { in: "ab", with: { times: "3", between: "\n" }, want: "ab\nab\nab" },
     { in: "ab", with: { times: "-1" }, error: /number/ },
   ],
+  // ── Picking things out ──
+  "extract-emails": [
+    { in: "Write to Ada.L@Example.com, ada.l@example.com or <x+y@mail.co.uk>.", want: "ada.l@example.com\nx+y@mail.co.uk" },
+    { in: "info [at] example [dot] org", want: "info@example.org" },
+    { in: "a@b, @name, 10@ night", want: (r) => !r.text },
+  ],
+  "extract-links": [
+    { in: "See https://example.com/a_(b), http://x.org. and www.test.de!", want: "https://example.com/a_(b)\nhttp://x.org\nhttps://www.test.de" },
+    { in: "https://www.example.com/a?b=1 https://example.org/c", with: { site: true }, want: /example\.com\n.*example\.org/ },
+  ],
+  "extract-phone-numbers": [
+    { in: "Call +44 20 7946 0958 or (555) 010-9999, not 2027-01-05.", want: (r) => /\+44/.test(r.text) && !/2027/.test(r.text) },
+  ],
+  "extract-numbers": [
+    { in: "3 apples, -2.5 degrees, 1,250 people", want: (r) => r.text === "3\n-2.5\n1250" && of(r.stats, "Sum") === "1,250.5" },
+    { in: "1.250,50 Euro", with: { marks: "eu" }, want: "1250.5" },
+  ],
+  "extract-hashtags": [
+    { in: "Hi #Sea #sea @anna! C# and mail a@b.de #über_2027", want: "#Sea\n#über_2027" },
+    { in: "Hi #Sea @anna", with: { what: "@", bare: true }, want: "anna" },
+  ],
 };

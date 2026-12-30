@@ -43,4 +43,10 @@ export default [
   { slug: "split-text", name: "Split a long text", about: "Cuts a text into parts by length or by number, at the end of a sentence.", kit: "text/lists", words: "chunk divide parts pieces limit characters messages", takes: ["text"] },
   { slug: "reverse-text", name: "Reverse text", about: "Backwards by letters, by words or by lines, with emojis left whole.", kit: "text/lines", words: "backwards flip mirror words lines order" },
   { slug: "repeat-text", name: "Repeat text", about: "The same words as often as you like, with a sign or a line between.", kit: "text/lines", words: "multiply duplicate copy times repeater" },
+  // ── Picking things out ──
+  { slug: "extract-emails", name: "Extract email addresses", about: "Every email address of a text as a clean list, without doubles.", kit: "text/extract", words: "find emails mail addresses list collect", takes: ["text", "csv"] },
+  { slug: "extract-links", name: "Extract links", about: "Every web address of a text or a page as a list.", kit: "text/extract", words: "find urls website hyperlinks collect", takes: ["text"] },
+  { slug: "extract-phone-numbers", name: "Extract phone numbers", about: "Phone numbers out of any text, all in one form if you give the country code.", kit: "text/extract", words: "find telephone mobile numbers list contacts", takes: ["text", "csv"] },
+  { slug: "extract-numbers", name: "Extract numbers", about: "All numbers of a text, with their sum and average.", kit: "text/extract", words: "find digits sum add up amounts total", takes: ["text", "csv"] },
+  { slug: "extract-hashtags", name: "Extract hashtags and mentions", about: "Every #tag and @name of a text, once or as often as they come.", kit: "text/extract", words: "find hashtags mentions handles tags collect", also: ["social"] },
 ];
