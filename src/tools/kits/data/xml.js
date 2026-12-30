@@ -32,7 +32,7 @@ export function readXml(source) {
       i = end;
       continue;
     }
-    if (text.startsWith("<!--", i)) { if (/^-?>/.test(text.slice(i + 4, i + 6))) fail("this comment is not written properly. It begins with <!-- and ends with -->."); i += 4; jump("-->", "this comment is never closed."); continue; }
+    if (text.startsWith("<!--", i)) { i += 4; jump("-->", "this comment is never closed."); continue; }
     if (text.startsWith("<![CDATA[", i)) { const from = i + 9; if (now === top) fail("text outside of an element does not belong here."); jump("]]>", "this CDATA is never closed."); now.kids.push({ raw: text.slice(from, i - 3) }); continue; }
     if (text.startsWith("<?", i)) { jump("?>", "this <? is never closed."); continue; }
     if (/^<!DOCTYPE/i.test(text.slice(i, i + 9))) {
