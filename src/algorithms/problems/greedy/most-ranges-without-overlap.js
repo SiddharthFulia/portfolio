@@ -60,6 +60,7 @@ export default {
     { name: 'The same request three times', in: { ranges: [[3, 5], [3, 5], [3, 5]] } },
     { name: 'Inside each other', in: { ranges: [[0, 9], [1, 8], [2, 7], [3, 6]] } },
     { name: 'Skipped ones must not block', in: { ranges: [[0, 4], [3, 8], [5, 9], [7, 12]] } },
+    { name: 'One, two and three digits', in: { ranges: [[9, 10], [100, 101], [10, 100]] } },
     { name: 'First and last possible time', in: { ranges: [[0, 1000000], [0, 1], [999999, 1000000]] } },
   ],
   large: [20000],

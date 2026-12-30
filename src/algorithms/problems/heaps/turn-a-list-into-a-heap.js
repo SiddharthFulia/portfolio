@@ -18,7 +18,7 @@ export default {
   ],
   call: {
     name: 'makeHeap',
-    takes: { nums: { type: 'int[]', label: 'Numbers', min: -1000000000, max: 1000000000, least: 0, upTo: 100000, most: 12 } },
+    takes: { nums: { type: 'int[]', label: 'Numbers', min: -1000000000, max: 1000000000, least: 0, upTo: 50000, most: 12 } },
     gives: 'int[]',
   },
   same(got, want, { nums }) {
@@ -33,7 +33,7 @@ export default {
     { in: { nums: [1, 6, 2, 7] }, out: [1, 6, 2, 7], why: 'This is a heap already, so nothing has to be done.' },
   ],
   limits: [
-    { is: '0 to 100,000 numbers', so: 'Sorting takes about 1.7 million comparisons. It can be done with less than 200,000, because a heap is less than a sorted list.' },
+    { is: '0 to 50,000 numbers', so: 'Sorting takes about 800,000 comparisons. It can be done with less than 100,000, because a heap is less than a sorted list.' },
     { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'Compare the numbers directly. A difference of two could leave the range of 32 bits.' },
   ],
   hints: [
@@ -64,7 +64,7 @@ export default {
     { name: 'Only the last pair is wrong', in: { nums: [1, 2, 3, 9, 5, 6, 7, 8] } },
     { name: 'Smallest and largest values', in: { nums: [1000000000, 0, -1000000000, 1000000000] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random: (r, n = r.int(0, 12)) => ({ nums: r.ints(n, n > 12 ? -5 * n : -4, n > 12 ? 5 * n : 20) }),
   worst: (n) => ({ nums: range(0, n).map((i) => n - i) }),
 

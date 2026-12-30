@@ -18,7 +18,7 @@ export default {
   call: {
     kind: 'class',
     name: 'MinHeap',
-    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: -1000000000, max: 1000000000, least: 1, upTo: 100000, most: 14 } },
+    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: -1000000000, max: 1000000000, least: 1, upTo: 50000, most: 14 } },
     does: { add: { takes: { x: 'int' } }, take: { gives: 'int' } },
     valid({ calls }) {
       let size = 0
@@ -38,7 +38,7 @@ export default {
     { in: { calls: [['add', 1], ['take'], ['add', 8], ['add', -2], ['take']] }, out: [null, 1, null, null, -2], why: 'The store was empty in between. It starts again with 8, and -2 is smaller than 8.' },
   ],
   limits: [
-    { is: '1 to 100,000 calls', so: 'With 50,000 numbers inside, a search at every take comes to more than a billion steps.' },
+    { is: '1 to 50,000 calls', so: 'With 25,000 numbers inside, a search at every take comes to more than 300 million steps.' },
     { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'Any number can be the smallest one, so do not mark an empty place with a number.' },
   ],
   hints: [
@@ -67,7 +67,7 @@ export default {
     { name: 'Emptied and filled again', in: { calls: [['add', 3], ['add', 1], ['take'], ['take'], ['add', 8], ['add', 2], ['take'], ['take']] } },
     { name: 'Smallest and largest numbers', in: { calls: [['add', 1000000000], ['add', -1000000000], ['add', 0], ['take'], ['take'], ['take']] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(1, 14)) {
     let size = 0
     const far = Math.min(1000000000, Math.max(12, 5 * n))

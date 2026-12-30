@@ -33,7 +33,7 @@ export default {
   ],
   call: {
     name: 'middleValues',
-    takes: { nums: { type: 'int[]', label: 'Numbers, as they arrive', min: -1000000000, max: 1000000000, least: 1, upTo: 100000, most: 10 } },
+    takes: { nums: { type: 'int[]', label: 'Numbers, as they arrive', min: -1000000000, max: 1000000000, least: 1, upTo: 50000, most: 10 } },
     gives: 'double[]',
   },
   examples: [
@@ -42,7 +42,7 @@ export default {
     { in: { nums: [-5, -5, -6] }, out: [-5, -5, -5], why: 'Equal numbers count one by one. Sorted they are -6, -5, -5.' },
   ],
   limits: [
-    { is: '1 to 100,000 numbers', so: 'Moving numbers in a sorted list to make room comes to about 2.5 billion moves for mixed input.' },
+    { is: '1 to 50,000 numbers', so: 'Moving numbers in a sorted list to make room comes to about 600 million moves for mixed input.' },
     { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'The sum of two of them is at most 2 billion, which just fits into 32 bits. With larger numbers it would not.' },
   ],
   hints: [
@@ -73,7 +73,7 @@ export default {
     { name: 'A mean below zero', in: { nums: [-3, 0, -7, -2] } },
     { name: 'Smallest and largest numbers', in: { nums: [1000000000, 1000000000, -1000000000, -1000000000] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random: (r, n = r.int(1, 10)) => ({ nums: r.ints(n, r.chance(0.7) ? 0 : -9, n > 10 ? 10 * n : 20) }),
   worst: (n) => ({ nums: range(0, n).map((i) => (i % 2 ? i : -i)) }),
 

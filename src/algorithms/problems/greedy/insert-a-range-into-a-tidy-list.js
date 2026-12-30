@@ -19,7 +19,7 @@ export default {
   call: {
     name: 'insertRange',
     takes: {
-      closed: { type: 'int[][]', label: 'Closed so far', min: 0, max: 1000000, least: 0, upTo: 100000, most: 6 },
+      closed: { type: 'int[][]', label: 'Closed so far', min: 0, max: 1000000, least: 0, upTo: 20000, most: 6 },
       added: { type: 'int[]', label: 'New stretch', min: 0, max: 1000000, least: 2, upTo: 2, most: 2 },
     },
     gives: 'int[][]',
@@ -37,7 +37,7 @@ export default {
     { in: { closed: [[0, 4], [7, 9]], added: [4, 7] }, out: [[0, 9]], why: 'It has the point 4 in common with one and the point 7 with the other.' },
   ],
   limits: [
-    { is: '0 to 100,000 closed stretches', so: 'Walking over all of them once is quick. Sorting them again takes about 17 times as many steps, for a list that was in order already.' },
+    { is: '0 to 20,000 closed stretches', so: 'Walking over all of them once is quick. Sorting them again can take about 14 times as many steps, for a list that was in order already.' },
     { is: 'Every position between 0 and 1,000,000', so: 'Whole numbers that fit into any type.' },
   ],
   hints: [
@@ -70,7 +70,7 @@ export default {
     { name: 'The last one reaches further', in: { closed: [[0, 1], [3, 5], [7, 20]], added: [4, 8] } },
     { name: 'It begins in one and ends in a gap', in: { closed: [[1, 5], [9, 11]], added: [3, 7] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 20000],
   random(r, n = r.int(0, 6)) {
     const closed = []
     let at = r.int(0, 3)

@@ -56,6 +56,7 @@ export default {
     { name: 'The same beginning', in: { appointments: [[8, 9], [3, 5], [3, 4]] } },
     { name: 'The long one meets the last', in: { appointments: [[0, 20], [30, 31], [19, 25]] } },
     { name: 'Backwards, without gaps', in: { appointments: [[9, 12], [6, 9], [3, 6], [0, 3]] } },
+    { name: 'One, two and three digits', in: { appointments: [[9, 10], [100, 101], [10, 100]] } },
     { name: 'First and last possible time', in: { appointments: [[999999, 1000000], [0, 999999]] } },
   ],
   large: [1000, 20000],

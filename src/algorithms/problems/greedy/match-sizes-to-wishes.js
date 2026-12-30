@@ -57,6 +57,7 @@ export default {
     { name: 'The long piece is needed later', in: { wishes: [20, 90], pieces: [95, 25] } },
     { name: 'Short pieces first', in: { wishes: [50, 60], pieces: [10, 20, 30, 55, 65] } },
     { name: 'One, two and three digits', in: { wishes: [100, 9, 10], pieces: [100, 10, 9] } },
+    { name: 'A wish with more digits than the pieces', in: { wishes: [5, 10], pieces: [6, 7] } },
     { name: 'Smallest and largest length', in: { wishes: [1000000, 1], pieces: [1, 1000000] } },
   ],
   large: [1000, 20000],
@@ -85,14 +86,14 @@ export default {
           let best = -1
           const fits = range(0, pieces.length).filter((i) => !taken.includes(i) && pieces[i] >= wishes[c])
           for (const i of fits) if (best < 0 || pieces[i] < pieces[best]) best = i
-          const draw = (at, say, tone, own = 'now') => ({ at, say, vars: { wish: wishes[c], satisfied: happy.length }, wishes: { cells: wishes, tone: { kept: happy.filter((i) => i !== c), [own]: [c] } }, pieces: { cells: pieces, tone: { gone: taken.filter((i) => i !== best), ...tone } } })
+          const draw = (at, say, tone, own = 'now') => ({ at, say, vars: { wish: wishes[c], satisfied: happy.length }, wishes: { cells: wishes, tone: { kept: happy.filter((i) => i !== c), [own]: [c] } }, pieces: { cells: pieces, tone: { kept: taken.filter((i) => i !== best), ...tone } } })
           yield draw('search', !fits.length ? `The child wants ${wishes[c]}. No piece in the box is that long any more.` : fits.length === 1 ? `The child wants ${wishes[c]}. Only the piece of ${pieces[best]} is long enough.` : `The child wants ${wishes[c]}. ${fits.length} pieces are long enough, and ${pieces[best]} is the shortest of them.`, { pair: fits })
           if (best < 0) continue
           taken.push(best)
           happy.push(c)
           yield draw('give', `Hand over the piece of ${pieces[best]}. ${happy.length === 1 ? 'One child is' : `${happy.length} children are`} satisfied.`, { good: [best] }, 'good')
         }
-        yield { at: 'end', say: wishes.length ? `Everyone has had a turn. ${happy.length} of ${wishes.length} got a piece.` : 'Nobody wants string, so the answer is 0.', vars: { satisfied: happy.length }, wishes: { cells: wishes, tone: { good: happy } }, pieces: { cells: pieces, tone: { gone: taken } } }
+        yield { at: 'end', say: wishes.length ? `Everyone has had a turn. ${happy.length} of ${wishes.length} got a piece.` : 'Nobody wants string, so the answer is 0.', vars: { satisfied: happy.length }, wishes: { cells: wishes, tone: { good: happy } }, pieces: { cells: pieces, tone: { kept: taken } } }
         return happy.length
       },
       code: {
@@ -190,7 +191,7 @@ int mostSatisfied(const vector<int>& wishes, const vector<int>& pieces) {
       *steps({ wishes, pieces }) {
         const wants = [...wishes].sort((a, b) => a - b), has = [...pieces].sort((a, b) => a - b), used = [], short = []
         let w = 0
-        const draw = (at, say, i, a = {}, b = {}) => ({ at, say, vars: { satisfied: w }, wishes: { cells: wants, at: { w: w < wants.length ? w : null }, tone: { kept: range(0, w), ...a } }, pieces: { cells: has, at: { i: i ?? null }, tone: { kept: used, gone: short, ...b } } })
+        const draw = (at, say, i, a = {}, b = {}) => ({ at, say, vars: { satisfied: at === 'give' ? w + 1 : w }, wishes: { cells: wants, at: { w: w < wants.length ? w : null }, tone: { kept: range(0, w), ...a } }, pieces: { cells: has, at: { i: i ?? null }, tone: { kept: used, gone: short, ...b } } })
         yield draw('sort', wants.length ? `Sort both lists. The smallest wish is ${wants[0]}.` : 'There are no wishes, so nothing can be handed out.')
         for (let i = 0; i < has.length && w < wants.length; i++) {
           if (has[i] >= wants[w]) {

@@ -36,7 +36,7 @@ export default {
       const odd = lists.find((list) => list.some((x, i) => i && x < list[i - 1]))
       if (odd) return `[${odd.slice(0, 8).join(', ')}${odd.length > 8 ? ', …' : ''}] is not sorted from small to large.`
       const all = lists.reduce((n, list) => n + list.length, 0)
-      if (all > 100000) return `Together the lists hold ${all.toLocaleString('en-US')} values, 100,000 are allowed.`
+      if (all > 50000) return `Together the lists hold ${all.toLocaleString('en-US')} values, 50,000 are allowed.`
     },
   },
   examples: [
@@ -45,8 +45,8 @@ export default {
     { in: { lists: [[], []] }, out: [], why: 'There are lists, but no values.' },
   ],
   limits: [
-    { is: '0 to 10,000 lists', so: 'Looking at the front of every list for each value of the result is a billion steps in the worst case.' },
-    { is: 'At most 100,000 values in all lists together', met: ({ lists }) => lists.reduce((n, list) => n + list.length, 0) === 100000, so: 'With log k instead of k that is about 1.4 million comparisons.' },
+    { is: '0 to 10,000 lists', so: 'Looking at the front of every list for each value of the result is half a billion steps in the worst case.' },
+    { is: 'At most 50,000 values in all lists together', met: ({ lists }) => lists.reduce((n, list) => n + list.length, 0) === 50000, so: 'With log k instead of k that is about 700,000 comparisons.' },
     { is: 'Each value between -1,000,000,000 and 1,000,000,000', so: 'Do not use a very large number as a mark for the end of a list. It could be a real value.' },
   ],
   hints: [
@@ -75,7 +75,7 @@ export default {
     { name: 'One long and many short lists', in: { lists: [[0, 2, 4, 6, 8, 10], [3], [5], [1], [7]] } },
     { name: 'Smallest and largest values', in: { lists: [[-1000000000, 1000000000], [1000000000], [-1000000000, 0]] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n) {
     if (n === undefined) return { lists: r.list(r.int(0, 5), () => r.ints(r.int(0, 4), -4, 15).sort((a, b) => a - b)) }
     const lists = r.list(Math.ceil(n / 40), () => [])
@@ -83,8 +83,8 @@ export default {
     return { lists: lists.map((list) => list.sort((a, b) => a - b)) }
   },
   worst(n) {
-    const k = Math.ceil(n / 10)
-    return { lists: range(0, k).map((i) => range(0, 10).map((c) => c * k + ((i * 7) % k)).filter((x) => x < n)) }
+    const k = Math.ceil(n / 5)
+    return { lists: range(0, k).map((i) => range(0, 5).map((c) => c * k + ((i * 7) % k)).filter((x) => x < n)) }
   },
 
   approaches: [

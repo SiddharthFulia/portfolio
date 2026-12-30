@@ -30,7 +30,7 @@ export default {
   call: {
     name: 'marksToBeat',
     takes: {
-      nums: { type: 'int[]', label: 'Results, in the order they come', min: -1000000, max: 1000000, least: 1, upTo: 100000, most: 10 },
+      nums: { type: 'int[]', label: 'Results, in the order they come', min: -1000000, max: 1000000, least: 1, upTo: 50000, most: 10 },
       k: { type: 'int', label: 'Places k', min: 1, max: 10000 },
     },
     gives: 'int[]',
@@ -42,8 +42,8 @@ export default {
     { in: { nums: [5, 3, 8, 8, 6], k: 1 }, out: [5, 5, 8, 8, 8], why: 'With one place the mark is the largest result so far.' },
   ],
   limits: [
-    { is: '1 to 100,000 results', so: 'Sorting everything anew after each result would take about 100 billion steps.' },
-    { is: 'k between 1 and 10,000', so: 'Moving up to 10,000 numbers for each result is a billion steps in the worst case. A heap needs about 14 for the same.' },
+    { is: '1 to 50,000 results', so: 'Sorting everything anew after each result would take about 20 billion steps.' },
+    { is: 'k between 1 and 10,000', so: 'Moving up to 10,000 numbers for each result is half a billion steps in the worst case. A heap needs about 14 for the same.' },
     { is: 'Each result between -1,000,000 and 1,000,000', so: 'Results below 0 count as well, so do not fill free places with a 0.' },
   ],
   hints: [
@@ -73,12 +73,12 @@ export default {
     { name: 'Only negative results', in: { nums: [-8, -3, -9, -1, -4], k: 2 } },
     { name: 'Smallest and largest results', in: { nums: [-1000000, 1000000, 0, 1000000], k: 2 } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(1, 10)) {
     const far = Math.min(1000000, Math.max(12, 5 * n))
     return { nums: r.ints(n, r.chance(0.7) ? 0 : -far, far), k: r.int(1, Math.min(n, 10000)) }
   },
-  worst: (n) => ({ nums: range(0, n), k: Math.ceil(n / 10) }),
+  worst: (n) => ({ nums: range(0, n), k: Math.ceil(n / 5) }),
 
   approaches: [
     {

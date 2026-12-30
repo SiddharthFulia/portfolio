@@ -42,10 +42,10 @@ export default {
     *steps({ prices }) {
       const draw = (say, tone = {}, vars = {}) => ({ say, vars, prices: { cells: prices, tone } })
       yield draw('Five things with their prices. You have 30.', {}, { money: 30 })
-      yield draw('14 and 8 cost 22. That works, and it makes two things.', { good: [2, 3] }, { spent: 22, things: 2 })
-      yield draw('22 and 8 use up the 30 to the last coin. That is still only two things, so it is no better.', { pair: [0, 3] }, { spent: 30, things: 2 })
-      yield draw('5, 6, 8 and 14 would be four things, but they cost 33.', { bad: [1, 2, 3, 4] }, { spent: 33, things: 4 })
-      yield draw('Three are possible, for example 14, 5 and 8. More than three never fit, so the answer is 3.', { good: [1, 2, 3] }, { spent: 27, things: 3 })
+      yield draw('14 and 8 cost 22. That works, and it makes two things.', { good: [2, 3] }, { money: 30, spent: 22, things: 2 })
+      yield draw('22 and 8 use up the 30 to the last coin. That is still only two things, so it is no better.', { pair: [0, 3] }, { money: 30, spent: 30, things: 2 })
+      yield draw('5, 6, 8 and 14 would be four things, but they cost 33.', { bad: [1, 2, 3, 4] }, { money: 30, spent: 33, things: 4 })
+      yield draw('Three are possible, for example 14, 5 and 8. More than three never fit, so the answer is 3.', { good: [1, 2, 3] }, { money: 30, spent: 27, things: 3 })
     },
   },
   cases: [

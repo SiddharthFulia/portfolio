@@ -100,7 +100,7 @@ export default {
       *steps({ sacks, limit }) {
         const price = sacks.map((s) => s[1] / s[0]), used = [], pieces = [], places = range(0, sacks.length)
         let room = limit, value = 0
-        const draw = (at, say, tone = {}, last) => ({ at, say, vars: { room, total: show(value) }, sacks: table(sacks, places, { gone: used.filter((i) => !tone.now?.includes(i)), ...tone }), bag: packed(pieces, last ? { [last]: [pieces.length - 1] } : { kept: range(0, pieces.length) }) })
+        const draw = (at, say, tone = {}, last) => ({ at, say, vars: { room, total: show(value) }, sacks: table(sacks, places, { kept: used.filter((i) => !tone.now?.includes(i)), ...tone }), bag: packed(pieces, last ? { [last]: [pieces.length - 1] } : { kept: range(0, pieces.length) }) })
         yield draw('price', sacks.length ? `Divide each value by its weight. That gives the price of a kilo, for sack 0 it is ${show(price[0])}.` : 'There is no sack, so there is nothing to put in.')
         while (room > 0 && used.length < sacks.length) {
           let best = -1
