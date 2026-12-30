@@ -1,5 +1,5 @@
 export const RULES = [
-  { heading: 'Goal', body: 'Fill the catch book: ten kinds of fish in four waters. Every catch brings XP, and XP opens deeper water and better lures. With the tenth kind the book is full, and you can fish on for as long as you like. Your log is kept.' },
+  { heading: 'Goal', body: 'Fill the catch book: ten kinds of fish in four waters. Every catch brings XP, and XP opens deeper water and better lures. With the tenth kind the book is full, and you can fish on for as long as you like.' },
   { heading: 'Cast', body: 'Hold on the water. A marker runs down to show how deep the lure will go, and which fish take it there. Dark shapes are fish you have not caught yet. Let go to cast.' },
   { heading: 'Strike', body: 'Fish come from both sides and look at the lure. When one bites, a ring runs down for half a second. Press before it is gone.' },
   { heading: 'Reel in', body: 'Turn left, right, left, right. Each right turn brings the fish 8 m nearer and takes 6 % off the line. The same side twice adds 15 %. The fish pulls all the time, a heavy one harder. At 100 % the line snaps. Under 5 % it goes slack and the fish gets off, unless it is within 30 m.\nHolding turns by itself, about five times a second. That is enough for every fish on Easy and Medium, if you start at once.' },

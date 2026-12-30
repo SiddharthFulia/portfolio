@@ -37,7 +37,7 @@ import './line-rider/line-rider.css'
 
 const RULES = [
   { heading: 'What to do', body: 'Bring the rider to the black and white flag. He cannot steer: he slides wherever your line takes him. Draw it from the end of the wooden ramp, press "Send the rider" and watch. If he falls, your drawing stays and you mend it.' },
-  { heading: 'Levels', body: 'There are 24 levels in four parts. Reaching the flag opens the next one. The stars are extra: he collects them on his way. The map shows every level, and you can go back to any that is open. What you have reached and drawn is kept in this browser.' },
+  { heading: 'Levels', body: 'There are 24 levels in four parts. Reaching the flag opens the next one. The stars are extra: he collects them on his way. The map shows every level, and you can go back to any that is open.' },
   { heading: 'Drawing', body: 'Hold and drag to draw. A line that begins or ends near the ramp, the ground or another line catches on to it. The eraser takes away just the piece you rub over. Undo, Redo and Clear do what they say. In orange air lines melt, there he has to fly.' },
   { heading: 'Lines', body: 'He rides on the upper side of a line. The red line pushes him on, the violet one throws him back up and the green one slows him down. A coloured line only appears in the levels that have one, and its ink is short. Drawn along the ground, it paints the ground.' },
   { heading: 'Falling', body: 'A steep drop onto flat ground is too hard for him. Let the line run the way he falls and he lands softly. After two tries without luck, "Show me" draws a solution and rides it. Your own drawing is still there afterwards.' },
