@@ -129,6 +129,31 @@
 .tl-compare input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
 .tl-compare:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* The pages of a PDF */
+.tl-pdf { min-width: 0; transition: opacity 0.2s; }
+.tl-pdf[data-stale] { opacity: 0.6; }
+.tl-pdf-page { position: relative; display: block; overflow: hidden; width: 100%; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 6px 18px -8px rgb(0 0 0 / 0.5); }
+.tl-pdf-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tl-pdf[data-one] .tl-pdf-page { width: min(100%, 34rem, calc(72vh * var(--ratio))); margin-inline: auto; }
+.tl-pdf-big { margin-bottom: 1.25rem; }
+.tl-pdf-big .tl-pdf-page { width: min(100%, calc(74vh * var(--ratio))); margin-inline: auto; }
+.tl-pdf-big .tl-actions { margin-top: 0.4rem; color: var(--text-2); }
+.tl-pdf-big .ant-btn { width: 44px; padding: 0; }
+.tl-pdf-grid { display: grid; gap: 0.9rem 0.8rem; align-items: end; grid-template-columns: repeat(auto-fill, minmax(min(28%, 8.5rem), 1fr)); max-height: min(72vh, 46rem); overflow-y: auto; margin: -0.4rem; padding: 0.4rem; }
+.tl-pdf-grid button { display: block; width: 100%; min-height: 44px; color: var(--text-2); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.tl-pdf-grid button > span:last-child { display: block; padding-top: 0.35rem; text-align: center; }
+.tl-pdf-grid .tl-pdf-page { transition: box-shadow 0.15s; }
+.tl-pdf-grid button:is(:hover, :focus-visible, [aria-current]) .tl-pdf-page { box-shadow: 0 0 0 3px var(--accent); }
+.tl-pdf-cover { flex: none; width: 52px; min-height: 52px; }
+
+/* A view of the files beside the settings of a tool: on a phone it comes first */
+.tl-bench[data-stage] > .tl-stage { order: -1; }
+@media (min-width: 900px) {
+  .tl-bench[data-stage] { grid-template-columns: minmax(19rem, 4fr) minmax(0, 8fr); grid-template-rows: auto 1fr; align-items: start; }
+  .tl-bench[data-stage] > .tl-stage { order: 0; grid-column: 2; grid-row: 1 / 3; }
+  .tl-bench[data-stage] .tl-results { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ── Answers ────────────────────────────────────────────────── */
 .tl-answer { display: grid; gap: 1.4rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .tl-big { display: grid; justify-items: start; gap: 0.35rem; }
@@ -159,7 +184,7 @@
 .tl-table th { position: sticky; top: 0; text-align: left; font-weight: 600; background: var(--surface-2); }
 .tl-table th, .tl-table td { padding: 0.65rem 0.9rem; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .tl-table td { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
-.tl-table td[data-num] { text-align: right; font-variant-numeric: tabular-nums; }
+.tl-table :is(td, th)[data-num] { text-align: right; font-variant-numeric: tabular-nums; }
 .tl-table-box .tl-actions { margin-top: 0.9rem; }
 .tl-bars { display: grid; gap: 0.55rem; }
 .tl-bars li { display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr auto; align-items: center; gap: 0.75rem; font-size: 0.9375rem; }
