@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronUp, ChevronsLeftRight, Hand, Keyboard, MoveDown, MoveHorizontal, MoveUp, Pointer, Trophy } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronDown, ChevronUp, ChevronsLeftRight, Hand, Heart, Keyboard, MoveDown, MoveHorizontal, MoveUp, Pointer, Trophy } from 'lucide-react'
 import GameOverlay from '../components/arcade/GameOverlay'
 import GameShell from '../components/arcade/GameShell'
 import CastPicker from '../components/arcade/runner/CastPicker'
@@ -19,7 +19,7 @@ import useSound from '../components/arcade/useSound'
 import HandCoach from '../components/runner/hand/HandCoach'
 import useHandSteer from '../components/runner/hand/useHandSteer'
 import Ranks, { NameField, readName, saveName } from '../components/runner/Ranks'
-import { change, clear, goTo, jump, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../components/runner/rules'
+import { change, clear, goalOf, goTo, jump, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../components/runner/rules'
 import { LONG, PLACES } from '../components/runner/scene/places'
 import makeSounds from '../components/runner/sounds'
 import { submitGameScore } from '../api/ai'
@@ -28,6 +28,8 @@ import '../components/runner/hand-runner.css'
 
 const BEST_KEY = 'sid-runner-highscore', LEVEL_KEY = 'sid-runner-difficulty', KNOWN_KEY = 'codex.hand-runner.known'
 const MODES = Object.values(LEVELS).map((l) => l.label)
+const MARK = 25 // so many metres at a time the way to the goal is told
+const TRIPS = ['once', 'twice', 'three times']
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 const read = (key) => { try { return localStorage.getItem(key) } catch { return null } }
@@ -45,10 +47,12 @@ const CONTROLS = [
 ]
 
 const RULES = [
+  { heading: 'Goal', body: 'Run through sea, gardens and northern light: once on Easy (1,200 m), twice on Medium and Classic (2,400 m), three times on Hard (3,600 m). After that the run goes on for as long as you like.' },
+  { heading: 'Lives', body: 'Three, on Hard two. A hit takes one and clears the way for a moment.' },
   { heading: 'With your hand', body: 'The camera watches one hand. Hold it left, in the middle or right: the runner takes that lane. Lift it quickly to jump, lower it quickly to slide. The picture is looked at in your browser and goes nowhere else.' },
   { heading: 'What stands in the way', body: 'Amber with arrows up: jump over it. Blue with arrows down: slide under it. Rose with arrows to the sides: go round it. There is always a free lane.' },
   { heading: 'Points', body: 'One for every metre, 50 for a coin. A shield takes one hit for you, for five seconds.' },
-  { heading: 'Go on', body: 'Once in every run you can go on from where you fell, with a shield. The list marks such runs.' },
+  { heading: 'Go on', body: 'Once in every run you can go on from where you fell, with a shield and one life. The list marks such runs.' },
   { heading: 'Four speeds', body: 'Easy, Medium and Hard get faster up to a limit of their own: 18, 24 and 32 metres a second. Classic starts slowly and has none.' },
 ]
 
@@ -62,6 +66,8 @@ export default function Runner() {
   const [handOn, setHandOn] = useState(false)
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest)
+  const [way, setWay] = useState(0)
+  const [lives, setLives] = useState(LEVELS[level].lives)
   const [shield, setShield] = useState(null)
   const [place, setPlace] = useState(null)     // the place just reached
   const [off, setOff] = useState(false)        // the run has really begun: scene and runner are there
@@ -76,7 +82,7 @@ export default function Runner() {
 
   // What the loop reads: always of this moment, never of the last render.
   const live = useRef(null)
-  if (!live.current) live.current = { run: newRun(level), due: 0, told: 0, pace: 1, hold: false, scene: null, from: readBest(), near: -1 }
+  if (!live.current) live.current = { run: newRun(level), due: 0, told: 0, pace: 1, hold: false, scene: null, from: readBest(), near: -1, mark: 0 }
   const L = live.current
   L.status = status
   L.level = level
@@ -86,7 +92,13 @@ export default function Runner() {
   // Points and coins change many times a second: they are drawn without the page around them.
   const followPoints = useCallback((set) => { live.current.points = set; return () => { live.current.points = null } }, [])
   const followCoins = useCallback((set) => { live.current.coins = set; return () => { live.current.coins = null } }, [])
-  const count = useCallback((points, coins) => { setScore(points); live.current.points?.(points); live.current.coins?.(coins) }, [])
+  const count = useCallback((run) => {
+    setScore(run.score)
+    setWay(live.current.mark = Math.floor(metres(run)))
+    setLives(run.lives)
+    live.current.points?.(run.score)
+    live.current.coins?.(run.coins)
+  }, [])
 
   const act = useCallback((what, lane) => {
     const L = live.current, { run } = L
@@ -129,9 +141,9 @@ export default function Runner() {
     const L = live.current, practice = how === 'hand'
     send()
     if (how) setHandOn(practice)
-    L.run = newRun(L.level, { practice })
+    L.run = newRun(L.level, { practice, byHand: how ? practice : L.run.byHand })
     Object.assign(L, { due: 0, told: 0, pace: 1, hold: false, from: readBest(), near: -1, status: practice ? 'practice' : 'playing' })
-    count(0, 0)
+    count(L.run)
     setShield(null)
     setEnd(null)
     setSent(null)
@@ -152,7 +164,7 @@ export default function Runner() {
     L.hold = false
     L.pace = 1
     setHandOn(false)
-    count(0, 0)
+    count(L.run)
     setShield(null)
     setEnd(null)
     setPlace(null)
@@ -177,6 +189,7 @@ export default function Runner() {
     L.pace = 1
     L.status = 'playing'
     clear(run, 0.8)
+    setLives(run.lives)
     L.scene?.happened({ type: 'revive' }, run)
     setEnd(null)
     setShield({ kind: 'shield', left: SHIELD_S })
@@ -203,6 +216,8 @@ export default function Runner() {
       else if (e.type === 'gift') { setShield({ kind: 'shield', left: SHIELD_S - (run.id % 9) * 1e-4 }); sounds.gift() }
       else if (e.type === 'spent') { setShield(null); sounds.spent() }
       else if (e.type === 'saved') sounds.saved()
+      else if (e.type === 'hurt') { setLives(run.lives); sounds.hurt() }
+      else if (e.type === 'won') { L.near = Math.floor(run.way / LONG); setPlace({ n: 'won', name: 'You made it' }); sounds.won() }
       else if (e.type === 'close') sounds.close()
       else if (e.type === 'land') sounds.land()
       else if (e.type === 'jump') sounds.jump()
@@ -213,7 +228,7 @@ export default function Runner() {
         L.unsent = { score: run.score, distance: Math.floor(metres(run)), difficulty: run.level, revived: run.revived }
         if (run.revived) send()
         sounds.crash()
-        count(run.score, run.coins)
+        count(run)
         setShield(null)
         setPlace(null)
         setStatus('over')
@@ -233,6 +248,8 @@ export default function Runner() {
         if (!L.told) setOff(true)
         if (here !== L.near && !run.practice) { L.near = here; setPlace({ n: here, name: PLACES[here % PLACES.length].name }) }
         if (run.alive && now - L.told > 110) { L.told = now; L.points?.(run.score) }
+        const m = metres(run)
+        if (m - L.mark >= MARK) setWay(L.mark = Math.floor(m / MARK) * MARK)
       }
       return { run, rest: L.due, status: L.status, pace: L.pace, hand: L.hand }
     }
@@ -266,7 +283,7 @@ export default function Runner() {
 
   useEffect(() => {
     if (!place) return undefined
-    const id = setTimeout(() => setPlace(null), 2600)
+    const id = setTimeout(() => setPlace(null), place.n === 'won' ? 5000 : 2600)
     return () => clearTimeout(id)
   }, [place])
 
@@ -344,12 +361,14 @@ export default function Runner() {
   const going = status === 'playing' || status === 'practice'
   const teaching = learnt && off && !handOn && status === 'playing' && !shield && score < 900 && !(learnt.side && learnt.jump && learnt.slide)
 
+  const goal = goalOf(level), part = Math.min(1, way / goal)
+
   const overlay = list ? (
     <Ranks level={level} name={name} mine={L.mine} sent={sent} onName={sign} onRetry={send} onClose={() => setList(null)} />
   ) : status === 'over' && end ? (
     <GameOverlay
-      title={`${end.run.score.toLocaleString()} points`} text={end.text}
-      stats={[['Distance', `${Math.floor(metres(end.run)).toLocaleString()} m`], ['Coins', end.run.coins], ['Best', best.toLocaleString()]]}
+      title={end.run.won ? 'You made it' : `${end.run.score.toLocaleString()} points`} won={end.run.won} text={end.text}
+      stats={[...(end.run.won ? [['Points', end.run.score.toLocaleString()]] : []), ['Distance', `${Math.floor(metres(end.run)).toLocaleString()} m`], ['Coins', end.run.coins], ['Best', best.toLocaleString()]]}
       action={end.run.revived ? 'Run again' : 'Go on with a shield'} onAction={() => (end.run.revived ? begin() : goOn())}
       other={end.run.revived ? null : 'Run again'} onOther={() => begin()}
     >
@@ -373,10 +392,11 @@ export default function Runner() {
     <GameShell
       slug="hand-runner"
       title="Hand Runner"
-      goal="Run as far as you can: jump over, slide under, go round."
+      goal={`Run ${goal.toLocaleString()} m: jump over, slide under, go round.`}
       category="Runner"
       score={score} follow={followPoints}
       best={best}
+      numbers={[{ label: 'Goal', value: part < 1 ? `${goal.toLocaleString()} m` : 'Reached', bar: part }]}
       status={status === 'practice' ? 'playing' : status}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
@@ -412,8 +432,13 @@ export default function Runner() {
         </>
       )}
       <Coins at={coinRef} follow={followCoins} off={status === 'ready' || Boolean(trouble)} />
+      {status !== 'ready' && !trouble && <Lives left={lives} of={LEVELS[level].lives} />}
       {status !== 'ready' && <PowerUps items={shield ? [{ ...shield, of: SHIELD_S }] : []} still={!going} />}
-      {place && status === 'playing' && <p className="hr-place" key={place.n} role="status">{place.name}</p>}
+      {place && status === 'playing' && (
+        <p className="hr-place" key={place.n} data-won={place.n === 'won' || undefined} role="status">
+          {place.name}{place.n === 'won' && <span>Run on for as long as you like</span>}
+        </p>
+      )}
       {going && !off && !trouble && <p className="hr-wait" role="status">Getting ready</p>}
       {teaching && (
         <ul className="hr-teach" aria-hidden="true">
@@ -422,7 +447,7 @@ export default function Runner() {
           <Lesson done={learnt.slide} text="Slide">{touch ? <MoveDown size={24} /> : <ArrowDown size={22} />}</Lesson>
         </ul>
       )}
-      <HandCoach hand={hand} status={status} run={runs} onReady={ready} onKeys={() => { ready(); setHandOn(false) }} onAgain={() => begin()} />
+      <HandCoach hand={hand} status={status} run={runs} onReady={ready} onKeys={() => { ready(); L.run.byHand = false; setHandOn(false) }} onAgain={() => begin()} />
     </GameShell>
   )
 }
@@ -433,13 +458,21 @@ function Coins({ at, follow, off }) {
   return <p ref={at} className="hr-coins" data-off={off || undefined} aria-label={`${n} coins`}><i aria-hidden="true" /><b key={n}>{n}</b></p>
 }
 
+const Lives = ({ left, of }) => (
+  <p className="hr-lives" role="img" aria-label={`${left} of ${of} lives`}>
+    {Array.from({ length: of }, (_, i) => <Heart key={i} size={22} data-gone={i >= left || undefined} aria-hidden />)}
+  </p>
+)
+
 const Lesson = ({ done, text, children }) => (
   <li data-done={done || undefined}><span>{done ? <Check size={22} /> : children}</span>{text}</li>
 )
 
 // One true thing about this run.
 function says(run, from) {
-  const { score, way, close } = run
+  const { score, way, close, level } = run, past = Math.floor(metres(run)) - goalOf(level)
+  if (run.won) return `Through all three places ${TRIPS[LEVELS[level].trips - 1]}${past > 0 ? `, and ${past.toLocaleString()} m more` : ''}.`
+  if (past > -200) return `The goal was only ${-past} m away.`
   if (score > from) return from > 0 ? `${(score - from).toLocaleString()} more than ever before.` : 'Your first run is on the books.'
   if (from - score < from * 0.1) return `Only ${(from - score + 1).toLocaleString()} points short of your best.`
   const next = Math.ceil(LONG - (way % LONG)), n = Math.floor(way / LONG)

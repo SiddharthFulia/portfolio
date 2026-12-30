@@ -10,7 +10,7 @@
 // Keys: at most five a second. The hand is slower: arm, camera and model take a
 // third of a second together (measured 0.25, on a slow machine 0.35), at most two
 // movements a second, one in thirty is not understood and one in sixty is taken for
-// another. Twice a minute the hand is gone, for a moment or for seconds; after 1.1 s
+// another. Twice a minute the hand is gone, for a moment or for seconds; after 1.5 s
 // the run waits for it, as in the game.
 //
 // Whoever finds the game too hard changes the game, not these numbers.
@@ -53,10 +53,10 @@ export function play({ level, seed, who = 'person', by = 'keys', most = 400, aga
     seen.push({ way: run.way, speed: run.speed, things: run.things.filter((o) => !o.gone).map((o) => ({ o, z: o.at - run.way })), gold: run.gold.filter((c) => !c.gone).map((c) => ({ lane: c.lane, z: c.at - run.way })) })
     const view = seen.length > LATE / STEP ? seen.shift() : null
 
-    // the hand leaves the picture; after 1.1 s the world glides to a stop until it is back
+    // the hand leaves the picture; after 1.5 s the world glides to a stop until it is back
     if (arm.lost && !gone && rand() < (arm.lost / 60) * STEP) { gone = t; back = t + (rand() < 0.7 ? 0.2 + rand() * 0.8 : 1.6 + rand() * 3); due.length = 0 }
     if (gone && t >= back) { if (away) { if (away === 1) { away = t; clear(run, 1.3) } if (t - away > 1.26) { away = 0; gone = 0 } } else gone = 0; wish = run.lane }
-    else if (gone && t - gone > 1.1) away = 1
+    else if (gone && t - gone > 1.5) away = 1
     pace = away ? Math.max(0, pace - STEP / 0.45) : Math.min(1, pace + STEP / 0.6)
 
     // a movement that was not understood is seen on the runner, and made again

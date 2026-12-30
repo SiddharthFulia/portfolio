@@ -22,7 +22,7 @@ export const GRAVITY = 22
 export const JUMP_S = (2 * JUMP_V) / GRAVITY
 export const SLIDE_S = 0.6
 export const SHIELD_S = 5
-export const HURT_S = 1.8        // after a hit nothing can be hit for so long
+export const HURT_S = 1.5        // after a hit the way is free for so long
 export const COIN = 50          // points
 export const FIRST_S = 2.8      // seconds of free way at the start
 const DIVE_V = 20               // a slide asked for in the air pulls down
@@ -127,7 +127,7 @@ export const gapAt = (level, speed, byHand = false) => LONGEST + (LEVELS[level].
 /** So far ahead there are things. */
 export const sight = (run) => Math.max(95, run.speed * 3)
 
-/** Free way for so many seconds: after a rest nobody runs straight into something. */
+/** Free way for so many seconds: after a rest or a hit nobody runs straight into something. */
 export function clear(run, seconds) {
   const to = run.way + run.speed * seconds
   for (const o of run.things) if (!o.gone && o.at - o.reach < to) { o.gone = true; o.away = true }
@@ -178,11 +178,10 @@ export function step(run, pace = 1) {
       if (side >= WIDE ? side < WIDE + CLOSE : o.kind === 'low' && run.y > LOW && run.y < LOW + 0.28) { run.close += 1; events.push({ type: 'close', by: o }) }
     }
     if (side >= WIDE || (o.kind === 'low' && run.y > LOW) || (o.kind === 'high' && run.slide > 0)) continue
-    if (run.hurt > 0) continue
     o.gone = true
     if (run.shield > 0) { events.push({ type: 'saved', from: o }); continue }
     run.lives -= 1
-    if (run.lives > 0) { run.hurt = HURT_S; events.push({ type: 'hurt', by: o }); continue }
+    if (run.lives > 0) { run.hurt = HURT_S; clear(run, HURT_S); events.push({ type: 'hurt', by: o }); continue }
     run.alive = false
     events.push({ type: 'crash', into: o })
     return events

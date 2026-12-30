@@ -10,11 +10,11 @@
 //   scene.choose(id, dir)     scene.start(swing)     scene.wait()     scene.happened(event)
 //   scene.counter             where the coins fly to, on the screen, -1 … 1
 //   scene.here                the chosen runner has a body
-import { Vector3 } from 'three'
+import { Color, Vector3 } from 'three'
 import makeCast from '../../arcade/runner/castView'
 import makePickup from '../../arcade/runner/pickups'
 import makeStage from '../../arcade/runner/stage'
-import { JUMP_V, LANE, SLIDE_S } from '../rules'
+import { HURT_S, JUMP_V, LANE, SLIDE_S } from '../rules'
 import makeAir, { seen } from './air'
 import { sparks } from './glow'
 import makeMotes from './motes'
@@ -31,7 +31,7 @@ const smooth = (t) => t * t * (3 - 2 * t)
 const laneX = (lane) => (lane - 1) * LANE
 const HUES = Object.fromEntries(Object.entries({ ...TINTS, gold: '#ffc65a', shield: '#6fe3ff' }).map(([k, v]) => [k, seen(v)]))
 const SIGN = Object.fromEntries(Object.entries(HUES).map(([k, v]) => [k, { r: v.x, g: v.y, b: v.z }]))
-const COIN_Y = 0.72
+const COIN_Y = 0.72, SORE = new Color('#ff3d6e'), STUMBLE_S = 0.7
 
 export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const stage = makeStage(canvas, { fov: 55, onFrame: frame, onLost })
@@ -111,7 +111,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     y = ended ? toward(y, 0, 9, dt) : Math.max(0, run.y + (moving ? run.vy * rest : 0))
     landed += dt
     const inAir = run.y > 0
-    pose.move = ended ? 'fall' : status === 'ready' ? 'idle' : run.slide > 0 ? 'slide' : inAir ? 'jump' : landed < 0.16 ? 'land' : pace < 0.06 ? 'idle' : 'run'
+    pose.move = ended ? 'fall' : status === 'ready' ? 'idle' : run.slide > 0 ? 'slide' : inAir ? 'jump' : run.hurt > HURT_S - STUMBLE_S ? 'stumble' : landed < 0.16 ? 'land' : pace < 0.06 ? 'idle' : 'run'
     pose.speed = moving ? Math.max(speed, pace > 0.06 ? 3 : 0) : 0
     pose.t = run.slide > 0 ? 1 - run.slide / SLIDE_S : inAir ? clamp((run.vy + JUMP_V) / (-2 * JUMP_V) + 1) : 0
     pose.lean = toward(pose.lean, clamp(run.vx / 8, -1, 1) + (hand?.seen ? clamp(hand.x, -1, 1) * 0.12 : 0), 18, dt)
@@ -119,7 +119,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     pose.power = run.shield > 0 ? 'shield' : null
     pose.left = run.shield
     cast.figure.dust.copy(air.now.dust)
-    cast.figure.rim.lerp(air.now.rim, 1 - Math.exp(-4 * dt))
+    cast.figure.rim.lerp(run.hurt > 0 ? SORE : air.now.rim, 1 - Math.exp((run.hurt > 0 ? -14 : -4) * dt))
     cast.root.position.set(x, y, 0)
     if (status !== 'paused') cast.update(dt, pose)
 
@@ -261,6 +261,15 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
         bits.shards(34, { ...at, wide: 1.4, tall: 1.2, speed: 5, hue: [TINTS[e.from.kind], '#ffffff'], size: 0.15, ride: 0.5 })
         bits.burst(24, { ...at, speed: 6, hue: ['#8fe9ff', '#ffffff'], ride: 0.4 })
         bits.ring({ x, y: 1, z: -0.3, size: 0.7, hue: '#8fe9ff', ride: 0 })
+      } else if (e.type === 'hurt') {
+        shake = 0.85
+        vdip = -1.6
+        const at = { x: laneX(e.by.lane), y: { low: 0.4, high: 1.7, wall: 1.2 }[e.by.kind], z: -0.6 }, hue = TINTS[e.by.kind]
+        bits.shards(26, { ...at, wide: 1.2, tall: 1, hue: [hue, '#ffffff'], speed: 4.4, ride: 0.6 })
+        bits.burst(18, { ...at, hue, speed: 4.5, ride: 0.5 })
+        bits.ring({ ...at, size: 0.5, hue: '#ff6d8f', ride: 0 })
+      } else if (e.type === 'won') {
+        for (const s of [-1, 1]) bits.burst(70, { x: s * 3.4, y: 1.2, z: -5, wide: 1.4, tall: 1, speed: 3.6, up: 9, fall: 7, life: 1.9, size: 0.13, hue: ['#ffd98a', '#ffffff', '#ff9ec2', '#9fe6ff'], ride: 0.25 })
       } else if (e.type === 'crash') {
         shake = 1
         over = 0
