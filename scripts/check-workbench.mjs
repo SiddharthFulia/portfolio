@@ -292,11 +292,12 @@ for (const [key, value] of robots) {
   else if (/^(dis)?allow$/i.test(key)) groups.at(-1)?.rules.push([key.toLowerCase(), value])
 }
 const crawlers = groups.flatMap((g) => g.names)
+// The closed pages say noindex themselves, and a list of them here would only point there.
+for (const { path } of VAULT_PAGES) if (read('public/robots.txt').includes(path)) fail(`public/robots.txt names ${path}`)
 if (!crawlers.includes('*')) fail('public/robots.txt has no group for everybody')
 crawlers.filter((n, i) => crawlers.indexOf(n) !== i).forEach((n) => fail(`public/robots.txt names ${n} twice`))
 for (const g of groups) {
   const closed = g.rules.filter(([key, value]) => key === 'disallow' && value).map(([, value]) => value), who = `the group of ${g.names[0]}`
-  for (const { path } of VAULT_PAGES) if (!closed.includes(path)) fail(`public/robots.txt: ${who} does not close ${path}`)
   // the longest rule wins, and nothing here is longer than the address of a page
   for (const p of [...sitemapPaths(), ...Object.keys(lists).map((f) => `/${f}`), '/sitemap.xml']) if (closed.some((c) => p.startsWith(c))) fail(`public/robots.txt: ${who} forbids ${p}`)
 }

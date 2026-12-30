@@ -2,11 +2,8 @@
 
 User-agent: *
 Allow: /
-Disallow: /deepfake
-Disallow: /settings
 
-# Search engines and AI assistants, welcome by name. A crawler that finds its
-# name here reads only this group, so the two closed pages are in it again.
+# Search engines and AI assistants, welcome by name.
 User-agent: GPTBot
 User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
@@ -33,7 +30,5 @@ User-agent: Amzn-SearchBot
 User-agent: Amzn-User
 User-agent: CCBot
 Allow: /
-Disallow: /deepfake
-Disallow: /settings
 
 Sitemap: https://www.siddharthfulia.com/sitemap.xml
