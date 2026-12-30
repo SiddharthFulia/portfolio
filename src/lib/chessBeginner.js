@@ -23,7 +23,7 @@ export function pickBeginner(variations, { elo, fen }, any = Math.random) {
   if (best.is - second.is >= 150 && taken(fen, best.v.pv[0].slice(2, 4))) return best.v
   // In hundredths of a pawn: what the move may give away against the best one.
   const low = (OWN_SCALE - elo) / (OWN_SCALE - LOWEST) // 1 at the lowest level, 0 where the engine takes over
-  const most = any() < 0.35 + 0.5 * low ? 250 + 650 * low : 40 + 110 * low
+  const most = any() < 0.42 + 0.43 * low ? 330 + 570 * low : 55 + 95 * low
   const some = all.filter((m) => best.is - m.is <= most)
   return some[Math.floor(any() * some.length)].v
 }

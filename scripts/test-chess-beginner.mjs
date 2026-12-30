@@ -118,7 +118,7 @@ async function play(elo, who, seed) {
 
 say('uci')
 const [, , only, games = 100, one] = process.argv
-for (const [elo, who, least, most] of [[400, 'beginner', 80, 100], [1100, 'practised', 30, 70], [1310, 'practised', 1, 100], [1320, 'practised', 1, 100]]) {
+for (const [elo, who, least, most] of [[400, 'beginner', 80, 100], [1200, 'practised', 30, 70], [1310, 'practised', 1, 100], [1320, 'practised', 1, 100]]) {
   if (only && +only !== elo && only !== 'all') continue
   const won = {}
   for (const name of one ? [one] : Object.keys(PEOPLE)) {
