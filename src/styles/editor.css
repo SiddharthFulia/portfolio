@@ -62,8 +62,7 @@
 /* ── Tools on the left, settings on the right ────────────────── */
 .ed-rail { grid-area: rail; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; border-right: 1px solid var(--line); background: var(--ed-panel); overflow-y: auto; }
 .ed .ant-btn.ed-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 54px; min-height: 48px; flex: 0 1 54px; padding: 4px 2px; border-radius: 10px; font-size: 11px; font-weight: 500; line-height: 1.1; color: rgb(var(--ink-2-c)); white-space: nowrap; }
-.ed .ed-chips .ant-btn[aria-pressed="true"] { color: var(--ed-on-ink) !important; }
-.ed .ed-tab[aria-pressed="true"] { background: var(--ed-on) !important; color: var(--ed-on-ink) !important; }
+.ed .ed-tab[aria-pressed="true"] { background: var(--picked) !important; box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in) !important; color: rgb(var(--ink-1-c)) !important; }
 /* On low windows all eight tools stay in view. */
 @media (min-width: 760px) and (max-height: 800px) { .ed-rail { gap: 0; padding-block: 5px; } .ed .ed-rail .ant-btn.ed-tab { height: 45px; min-height: 40px; flex-basis: 45px; gap: 2px; } }
 .ed-side { grid-area: side; min-height: 0; overflow: hidden auto; padding: 14px 14px 28px; border-right: 1px solid var(--line); background: var(--ed-panel); display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -77,9 +76,9 @@
 .ed-error { display: block; padding: 8px 11px; border-radius: 9px; background: color-mix(in srgb, var(--rose) 12%, transparent); color: color-mix(in srgb, var(--rose) 60%, rgb(var(--ink-1-c))); font-size: 12.5px; line-height: 1.45; }
 .ed-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-.ed-tabs { position: sticky; top: -10px; z-index: 3; display: flex; gap: 2px; margin: -10px -14px 0; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--ed-panel); }
-.ed .ed-tabs .ant-btn { flex: 1; flex-direction: column; gap: 3px; height: 46px; min-width: 0; padding: 0 2px; font-size: 11px; line-height: 1.1; }
-.ed .ed-tabs [aria-selected="true"] { background: var(--ed-on) !important; color: var(--ed-on-ink) !important; }
+.ed-tabs { position: sticky; top: -10px; z-index: 3; margin: -10px -14px 0; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--ed-panel); }
+.ed-tabs .rail-option.rail-option.rail-option.rail-option { min-height: 44px; font-size: 11px; }
+.ed-tabs .rail-line > span > span { display: grid; justify-items: center; gap: 3px; line-height: 1.1; }
 .ed-tabpanel { display: flex; flex-direction: column; gap: 4px; }
 .ed-section { border-bottom: 1px solid var(--line); padding-bottom: 6px; border-radius: 8px; }
 .ed-section:last-child { border-bottom: 0; }
@@ -111,17 +110,11 @@
 .ed .ant-slider .ant-slider-handle::after, .ed-dialog .ant-slider .ant-slider-handle::after { background: rgb(var(--ink-1-c)); box-shadow: 0 0 0 2px rgb(var(--accent-c)); }
 .ed-range .ant-slider { grid-column: 1 / -1; margin: 3px 6px 5px; }
 
-.ed-choice { min-width: 0; border: 0; padding: 0; margin: 0; }
-.ed-choice legend, .ed-pick label, .ed-color > label { font-size: 12.5px; color: rgb(var(--ink-2-c)); }
-.ed-choice legend { margin-bottom: 6px; padding: 0; }
-.ed-choice > div { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--ed-field); max-width: 100%; }
-.ed-choice[data-wide] > div { display: flex; }
-.ed-choice[data-wide] label { flex: 1; }
-.ed-choice label { position: relative; display: grid; place-items: center; min-width: 32px; min-height: 30px; padding: 0 9px; border-radius: 7px; font-size: 12.5px; font-weight: 500; color: rgb(var(--ink-2-c)); cursor: pointer; white-space: nowrap; }
-.ed-choice label:hover { color: rgb(var(--ink-1-c)); }
-.ed-choice label[data-on] { background: var(--ed-panel); color: rgb(var(--ink-1-c)); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 3px rgb(0 0 0 / 0.16); }
-.ed-choice input, .ed-formats input, .ed-toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-.ed-choice label:has(:focus-visible), .ed-formats label:has(:focus-visible) { outline: 2px solid rgb(var(--accent-c)); outline-offset: 1px; }
+.ed-choice { min-width: 0; }
+.ed-choice > p, .ed-pick label, .ed-color > label { font-size: 12.5px; color: rgb(var(--ink-2-c)); }
+.ed-choice > p { margin-bottom: 6px; }
+.ed-formats input, .ed-toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.ed-formats label:has(:focus-visible) { outline: 2px solid rgb(var(--accent-c)); outline-offset: 1px; }
 
 .ed-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; cursor: pointer; }
 .ed-toggle b { display: block; font-size: 12.5px; font-weight: 500; }
@@ -142,8 +135,6 @@
 .ed-pick select:hover { border-color: var(--line-strong); }
 .ed-pick option { background: rgb(var(--surface-1-c)); color: rgb(var(--ink-1-c)); }
 .ed-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.ed-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.ed .ed-chips .ant-btn { padding-inline: 0; }
 .ed-keyrow { display: flex; align-items: center; gap: 4px; }
 .ed-keyrow > :nth-child(2) { flex: 1; }
 .ed-words, .ed-field textarea, .ed-captions textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--ed-field); color: inherit; font: 14px/1.45 var(--font-sans); resize: vertical; }
@@ -156,7 +147,7 @@
 .ed-shapes button > span { display: grid; place-items: center; height: 32px; }
 .ed-shapes b { font-weight: 500; }
 .ed-shapes small { color: rgb(var(--ink-2-c)); font-size: 11px; }
-.ed-shapes [data-on] { border-color: rgb(var(--accent-c)); background: var(--ed-on); }
+.ed-shapes [data-on] { border-color: var(--picked-line); background: var(--picked); box-shadow: var(--picked-in); }
 .ed-ratio { display: block; border: 1.5px solid currentColor; border-radius: 3px; opacity: 0.8; }
 
 /* ── Tiles ───────────────────────────────────────────────────── */
@@ -431,7 +422,7 @@ input.ed-track-name { height: 26px; padding: 0 6px; border: 0; border-radius: 6p
 .ed-formats { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; border: 0; margin: 0; padding: 0; }
 .ed-formats label { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; cursor: pointer; }
 .ed-formats label:hover { border-color: var(--line-strong); }
-.ed-formats [data-on] { border-color: rgb(var(--accent-c)); background: var(--ed-on); }
+.ed-formats [data-on] { border-color: var(--picked-line); background: var(--picked); box-shadow: var(--picked-in); }
 .ed-formats svg { flex: none; color: rgb(var(--ink-2-c)); }
 .ed-formats b { display: block; font-size: 13px; font-weight: 600; }
 .ed-formats small { color: rgb(var(--ink-2-c)); font-size: 12px; }
@@ -501,7 +492,6 @@ input.ed-track-name { height: 26px; padding: 0 6px; border: 0; border-radius: 6p
   .ed-range { min-height: 58px; }
   .ed-num input { height: 36px; width: 68px; font-size: 16px; }
   .ed-reset, .ed-keydot { width: 40px; height: 40px; }
-  .ed-choice label { min-height: 42px; }
   .ed-pick select { height: 44px; font-size: 16px; }
   .ed-swatch { width: 56px; height: 40px; }
   .ed .ant-btn:not(.ed-icon):not(.ed-tab) { min-height: 44px !important; }

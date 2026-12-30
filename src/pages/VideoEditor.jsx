@@ -14,6 +14,7 @@ import { dropDraft } from "../lib/editor/saver";
 import { handOver } from "../lib/editor/handoff";
 import { ACCEPT } from "../lib/editor/probe";
 import { notice } from "../lib/notice";
+import "../styles/picked.css";
 import "../styles/editor.css";
 import { followText } from "../components/effects/follow-text";
 

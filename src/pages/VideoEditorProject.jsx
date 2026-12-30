@@ -9,6 +9,7 @@ import { normaliseDoc } from "../lib/editor/doc";
 import { dropDraft, judgeDraft, readDraft } from "../lib/editor/saver";
 import { takeOver } from "../lib/editor/handoff";
 import { uploads } from "../lib/editor/uploads";
+import "../styles/picked.css";
 import "../styles/editor.css";
 
 export default function VideoEditorProject() {

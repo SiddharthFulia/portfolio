@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Tooltip } from 'antd';
 import { RotateCcw, X } from 'lucide-react';
 import { Button, Slider } from '../ui';
+import CategoryRail from '../redesign/ui/CategoryRail';
 import { clamp, round } from '../../lib/editor/doc';
 
 /** Icon-only button. `label` is its name and tooltip, `keys` the shortcut shown with it. `quiet` keeps the tooltip shut. */
@@ -88,19 +89,12 @@ export function KeyDot({ on, here, toggle, label }) {
 }
 
 export function Choice({ label, value, options, onChange, wide, hideLabel }) {
-  const name = useId();
   return (
-    <fieldset className="ed-choice" data-wide={wide || undefined}>
-      <legend className={hideLabel ? 'sr-only' : ''}>{label}</legend>
-      <div>
-        {options.map((o) => (
-          <label key={o.value} data-on={value === o.value || undefined} title={o.title}>
-            <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} aria-label={o.icon ? o.label : undefined} />
-            {o.icon ? <o.icon size={16} strokeWidth={1.75} aria-hidden="true" /> : <span>{o.label}</span>}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <div className="ed-choice" data-wide={wide || undefined}>
+      {!hideLabel && <p aria-hidden="true">{label}</p>}
+      <CategoryRail tight label={label} cell={wide ? 32 : undefined} value={value} onChange={onChange}
+        options={options.map((o) => ({ key: o.value, title: o.title, ...(o.icon ? { name: o.label, label: <o.icon size={16} strokeWidth={1.75} aria-hidden="true" /> } : { label: o.label }) }))} />
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import {
   AlignCenter, AlignLeft, AlignRight, CaseUpper, ChevronLeft, ChevronRight, Crop, FlipHorizontal2, FlipVertical2, Gauge, Image, Italic, Maximize2, Move, Pipette, RotateCw, Snowflake, SlidersHorizontal, Sparkles, Trash2, Type, Unlink, Volume2,
 } from 'lucide-react';
 import { Button } from '../ui';
+import CategoryRail from '../redesign/ui/CategoryRail';
 import { Choice, Color, IconBtn, Pick, Range, Section, Toggle } from './ui';
 import { useEditor, useKit, useTime } from './ctx';
 import { NO_COLOR, SHAPES, allClips, clipLength, isWords, near, round, seconds, shapeOf } from '../../lib/editor/doc';
@@ -49,7 +50,6 @@ export default function Inspector({ only, phone }) {
   const items = selected(state);
   const tabs = tabsFor(items, state.media);
   const tab = only || (tabs.includes(state.tab) ? state.tab : tabs[0]);
-  const box = useRef(null);
   if (!items.length) return <Project />;
   const { clip } = items[0];
   const Body = { text: Words, drawing: Drawing, picture: Picture, colour: Colour, effects: Effects, motion: Motion, speed: Speed, sound: Sound }[tab];
@@ -57,18 +57,9 @@ export default function Inspector({ only, phone }) {
   return (
     <>
       {!phone && (
-        <div className="ed-tabs" role="tablist" aria-label="Settings of the clip" ref={box}
-          onKeyDown={(e) => {
-            const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-            if (!by) return;
-            e.preventDefault(); e.stopPropagation();
-            const next = tabs[(tabs.indexOf(tab) + by + tabs.length) % tabs.length];
-            store.set({ tab: next });
-            requestAnimationFrame(() => box.current?.querySelector('[aria-selected=true]')?.focus());
-          }}>
-          {tabs.map((t) => { const { label, icon: Icon } = TABS[t]; return (
-            <Button key={t} role="tab" variant="subtle" aria-selected={t === tab} aria-controls="ed-tabpanel" tabIndex={t === tab ? 0 : -1} onClick={() => store.set({ tab: t })}><Icon size={16} strokeWidth={1.75} aria-hidden="true" /><span>{label}</span></Button>
-          ); })}
+        <div className="ed-tabs">
+          <CategoryRail kind="tabs" tight cell={44} label="Settings of the clip" panelId="ed-tabpanel" value={tab} onChange={(t) => store.set({ tab: t })}
+            options={tabs.map((t) => { const { label, icon: Icon } = TABS[t]; return { key: t, label: <span><Icon size={16} strokeWidth={1.75} aria-hidden="true" />{label}</span> }; })} />
         </div>
       )}
       {items.length > 1 && <p className="ed-target">{items.length} clips selected. Changes go to all of them.</p>}
@@ -192,15 +183,14 @@ function Effects({ clip }) {
 
 // ── Speed and movement ─────────────────────────────────────────
 
+const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 4];
 function SpeedBody({ clip }) {
   const { actions } = useKit();
   if (clip.freeze > 0) return <p className="ed-note">This is a still picture. Pull its edges on the timeline to make it longer or shorter.</p>;
   return (
     <>
       <Range label="Speed" value={Math.log2(clip.speed)} min={-2} max={2} step={0.01} reset={0} unit="×" show={(v) => round(2 ** v, 2)} read={(n) => Math.log2(Math.max(0.25, n))} onChange={(v) => actions.speed(round(2 ** v, 3))} />
-      <div className="ed-chips" role="group" aria-label="Speed">
-        {[0.25, 0.5, 1, 1.5, 2, 4].map((v) => <Button key={v} size="small" variant={near(clip.speed, v, 0.004) ? 'tonal' : 'secondary'} aria-pressed={near(clip.speed, v, 0.004)} onClick={() => actions.speed(v)}>{v}×</Button>)}
-      </div>
+      <Choice label="Speeds" hideLabel wide value={SPEEDS.find((v) => near(clip.speed, v, 0.004))} options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))} onChange={actions.speed} />
       <p className="ed-note">Now {seconds(clipLength(clip))} long.</p>
       <Toggle label="Play backwards" checked={clip.reverse} onChange={() => actions.reverse()} />
       <Button block icon={<Snowflake size={16} aria-hidden="true" />} onClick={() => actions.freeze()}>Freeze the frame at the playhead</Button>
