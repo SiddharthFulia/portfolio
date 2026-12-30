@@ -78,19 +78,37 @@ async function kitsOf(tools) {
 const said = (s) => (typeof s === 'string' || typeof s === 'number' ? String(s).replace(/\s+/g, ' ').trim() : '')
 const MOST = 40
 /** A setting as [name, what it can be]. */
-function setting(f, values) {
+function setting(f, values, open) {
   const unit = said(typeof f.unit === 'function' ? f.unit(values) : f.unit), names = f.options?.map((o) => said(o[1])).filter(Boolean) ?? []
-  const may = f.type === 'choice' ? names.slice(0, MOST).join(names.some((n) => n.includes(',')) ? '; ' : ', ') + (names.length > MOST ? ` and ${names.length - MOST} more` : '') : f.type === 'slider' ? `${f.min} to ${f.max}${/^[%°]/.test(unit) || !unit ? unit : ` ${unit}`}` : ''
+  const may = f.type === 'choice' ? names.slice(0, MOST).join(names.some((n) => n.includes(',')) ? '; ' : ', ') + (names.length > MOST ? ` and ${names.length - MOST} more` : '') : f.type === 'slider' && !open ? `${f.min} to ${f.max}${/^[%°]/.test(unit) || !unit ? unit : ` ${unit}`}` : ''
   return [said(f.label), [may, said(f.hint)].filter(Boolean).join('. ')]
 }
 /** What a setting starts with, in the words of the page. */
 function starts(f, values) {
   const v = values[f.id], unit = said(typeof f.unit === 'function' ? f.unit(values) : f.unit)
-  if (v === '' || v == null || v === false || ['color', 'file', 'password'].includes(f.type)) return ''
+  if ((v === '' && f.type !== 'choice') || v == null || v === false || ['color', 'file', 'password'].includes(f.type)) return ''
   if (f.type === 'switch') return said(f.label)
   if (f.type === 'choice') return `${said(f.label)}: ${said(f.options.find(([k]) => k === v)?.[1])}`
   return `${said(f.label)}: ${typeof f.show === 'function' ? said(f.show(v, values)) : `${String(v).split('\n').join(', ')}${/^[%°]/.test(unit) || !unit ? unit : ` ${unit}`}`}`
 }
+
+const TRIES = 3
+/** Other values for a setting: of a number a tenth more, as round as people write numbers, of a choice the next few. */
+function others(f, value) {
+  if (f.type === 'choice') return f.options.map(([k]) => k).filter((k) => k !== value).slice(0, TRIES)
+  if (f.type === 'switch') return [!value]
+  const v = Number(value)
+  if (!['number', 'slider'].includes(f.type) || value === '' || !(v > 0)) return []
+  const size = 10 ** (Math.floor(Math.log10(v * 1.1)) - 1), grid = Math.max(f.step || (Number.isInteger(v) ? 1 : 0), size)
+  const near = (x) => Number((Math.round(x / grid) * grid).toPrecision(12)), more = Math.max(near(v * 1.1), Number((v + grid).toPrecision(12)))
+  const next = f.max != null && more > f.max ? near(v / 1.1) : more
+  return next === v || next < (f.min ?? 0) ? [] : [f.type === 'number' ? String(next) : next]
+}
+
+/** These say what the example is, or only move it sideways: another value would make nonsense of it, or nothing to see. */
+const FIXED = /^(Direction|What to do|It is now cut by|Split at|Indent)/
+/** The settings on the screen, each with its other values, in the order of the kinds. */
+const changes = (fields, values, kinds) => kinds.flatMap((kind) => fields.filter((f) => f.type === kind && !f.hidden && !FIXED.test(f.label) && (!f.when || f.when(values)))).flatMap((f) => others(f, values[f.id]).map((next) => [f, next]))
 
 const NAMES = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'" }
 const GROUP = new Set('li tr p label option button h1 h2 h3 h4 legend dt dd figcaption'.split(' '))
@@ -122,7 +140,7 @@ const FEW = 12
 function answered(r, draw) {
   if (typeof r === 'string') r = { text: r }
   const cells = (row) => row.map((c) => (typeof c === 'number' ? c.toLocaleString('en-US', { maximumFractionDigits: 6 }) : said(c)))
-  const more = [r.lead, r.node].filter(Boolean).flatMap((x) => { try { return textsIn(draw(x)).map(line) } catch { return [] } })
+  const more = [r.lead, r.node].filter(Boolean).flatMap((x) => { try { return textsIn(draw(x)).map((parts) => line(parts.filter((s) => s !== 'Copy'))) } catch { return [] } })
   const text = typeof r.text === 'string' ? r.text.trim() : ''
   return {
     big: r.big && [said(r.big.label), said(r.big.value), said(r.big.note)],
@@ -138,7 +156,7 @@ async function tell(slugs) {
   const { kitAt, values: V, createElement, renderToStaticMarkup } = await kitsOf(tools)
   const out = {}
   for (const tool of tools) {
-    const def = kitAt.get(tool.kit.split('#')[0])[exportName(tool)], own = (out[tool.slug] = { settings: [], example: null, words: [], wrong: [] })
+    const def = kitAt.get(tool.kit.split('#')[0])[exportName(tool)], own = (out[tool.slug] = { kind: def.kind, settings: [], example: null, words: [], wrong: [] })
     const attempt = async (what, run) => { try { await run() } catch (e) { own.wrong.push(`${what}: ${e.message}`) } }
     const sample = def.input?.sample ?? '', second = def.second?.sample ?? ''
     let fields = [], values = {}
@@ -149,17 +167,41 @@ async function tell(slugs) {
       const days = ['2026-03-02', '2026-06-15', '2026-09-28', '2026-12-04']
       for (const f of fields) if (typeof f.default === 'function' && ['date', 'datetime', 'month'].includes(f.type)) { const day = days.shift(); values[f.id] = f.type === 'month' ? day.slice(0, 7) : f.type === 'date' ? day : `${day}T09:30` }
       if (tool.preset && def.kind !== 'form' && def.kind !== 'text') own.starts = fields.filter((f) => f.id in tool.preset && !f.hidden).map((f) => starts(f, values)).filter(Boolean)
-      own.settings = fields.filter((f) => !f.hidden && said(f.label)).map((f) => setting(f, values))
-      own.drop = [def.title, def.note, def.types].map(said).filter(Boolean)
+      own.settings = fields.filter((f) => !f.hidden && said(f.label)).map((f) => setting(f, values, ['form', 'text'].includes(def.kind)))
+      own.drop = [def.title, def.note, def.types, ...(def.kind === 'text' ? [def.input?.label, def.second?.label, !def.input?.demo && def.nothing] : [])].map(said).filter(Boolean)
       if (typeof def.about === 'string') own.about = said(def.about)
     })
     if (def.kind === 'form' && !def.again) await attempt('example', async () => {
       const r = await def.compute(values, 0)
       if (!r.again) own.example = { from: fields.filter((f) => !f.hidden && (!f.when || f.when(values))).map((f) => starts(f, values)).filter(Boolean), ...answered(r, renderToStaticMarkup) }
+      // what the answer becomes when one setting is another one: numbers first, then choices
+      if (!own.example?.big?.[1]) return
+      const [label, value, note] = own.example.big
+      own.tries = []
+      for (const [f, next] of changes(fields, values, ['number', 'slider', 'choice'])) {
+        if (own.tries.length === TRIES) return
+        try {
+          const now = { ...values, [f.id]: next }, { big } = await def.compute(now, 0), [called, is, more] = [big?.label, big?.value, big?.note].map(said)
+          if (is && is !== value) own.tries.push([starts(f, now), is, called === label ? (more === note ? '' : more) : called])
+        } catch { /* a value this tool does not take */ }
+      }
     })
     if (def.kind === 'text' && sample && (!def.second || second)) await attempt('example', async () => {
       const r = await def.run(sample, values, second)
-      if (!r.again) own.example = { in: [sample, second].filter(Boolean), ...answered(r, renderToStaticMarkup) }
+      own.demo = !!def.input.demo
+      own.labels = { in: [def.input.label ?? 'Your text', def.second?.label], out: said(r.label ?? def.output?.label ?? 'Result') }
+      if (r.again) return
+      own.example = { in: [sample, second].filter(Boolean), ...answered(r, renderToStaticMarkup) }
+      // and what other settings make of the same example
+      const gives = (x) => (typeof x === 'string' ? x : x.big ? said(x.big.value) : typeof x.text === 'string' ? x.text : '').trim(), was = new Set([gives(r)])
+      own.tries = []
+      for (const [f, next] of changes(fields, values, ['choice', 'switch', 'slider', 'number'])) {
+        if (own.tries.length === TRIES) return
+        try {
+          const now = { ...values, [f.id]: next }, other = await def.run(sample, now, second), is = other.again ? '' : gives(other)
+          if (is && !was.has(is)) { was.add(is); own.tries.push([f.type === 'switch' && !next ? `${said(f.label)}: off` : starts(f, now), is.slice(0, 2000)]) }
+        } catch { /* a setting that doesn't fit the example */ }
+      }
     })
     if (def.kind === 'page') await attempt('page', () => {
       const none = () => {}
@@ -176,15 +218,17 @@ const inWorld = async (world, slugs) => JSON.parse((await promisify(execFile)(pr
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 let all
-/** slug → { settings: [[name, may]], starts, drop, about, example, words, wrong }. The words that many tools share, such as "Save as", are left out. */
+/** slug → { kind, settings: [[name, may]], starts, drop, about, example, tries, words, wrong }. The words that many tools share, such as "Save as", are left out.
+    seen: the settings a page of its own shows as soon as it opens; told: so does it with `about`; demo: a text tool shows its example until somebody writes. */
 export const toolTexts = () => (all ??= inWorld(0, []).then(async (one) => [one, await inWorld(1, [])]).then(([one, two]) => { // one after the other: a build has little memory to spare
   const on = new Map()
   for (const { words } of Object.values(one)) for (const w of words) on.set(line(w), (on.get(line(w)) ?? 0) + 1)
   // a line with the time of day in it keeps the rest of its parts
   const both = (a, b) => { const lines = new Set(b.map(line)), parts = new Set(b.flat()); return a.map((w) => (lines.has(line(w)) ? w : w.filter((x) => parts.has(x)))).filter((w) => w.some((x) => WORDS.test(x))).map(line) }
   return new Map(Object.entries(one).map(([slug, a]) => {
-    const b = two[slug], said = new Set(a.settings.flatMap(([name, may]) => [name, ...may.split(/[,;] |\. /)]))
-    return [slug, { ...a, settings: a.settings.filter((s, i) => same(s, b.settings[i])), example: same(a.example, b.example) ? a.example : null, words: both(a.words, b.words).filter((w) => !(on.get(w) > 3) && !said.has(w) && !NO_NEWS.test(w)) }]
+    const b = two[slug], said = new Set(a.settings.flatMap(([name, may]) => [name, ...may.split(/[,;] |\. /)])), shown = new Set(a.words.flat())
+    return [slug, { ...a, settings: a.settings.filter((s, i) => same(s, b.settings[i])), example: same(a.example, b.example) ? a.example : null, tries: same([a.example, a.tries], [b.example, b.tries]) ? a.tries ?? [] : [],
+      seen: a.settings.map(([name]) => name).filter((name) => shown.has(name)), told: a.kind === 'form' || shown.has(a.about), words: both(a.words, b.words).filter((w) => !(on.get(w) > 3) && !said.has(w) && !NO_NEWS.test(w)) }]
   }))
 }))
 
