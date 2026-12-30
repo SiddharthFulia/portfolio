@@ -31,7 +31,7 @@ const CUSTOM_SCHEMA = {
   falseStartPenalty: { label: 'Penalty for too early (ms)', min: 0, max: 500, step: 25, default: 100 },
 }
 
-const GOALS = { single: 'Press the moment the balloon bursts.', sequence: 'Press the moment each balloon bursts.', stroop: 'Choose the colour of the balloon, not the word on it.' }
+const GOALS = { single: 'Press the moment the balloon bursts.', sequence: 'Press the moment each balloon bursts.', stroop: 'Choose the colour of the balloon, not the word.' }
 const fmt = (ms) => (ms == null ? '—' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`)
 const read = (mode) => { try { return Number(localStorage.getItem(KEY(mode))) || null } catch { return null } }
 const save = (mode, ms) => { try { localStorage.setItem(KEY(mode), String(ms)) } catch { /* private window */ } }

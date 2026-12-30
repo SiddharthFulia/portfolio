@@ -101,10 +101,11 @@ export default function makeBoard(canvas, host) {
   }
 
   // ── Where the photos lie ──
-  const card = (w) => ({ w, h: w * 0.92 * 0.72 + w * 0.04 + w * 0.19 })
+  // A print: the photo and below it a strip for the time, which stays readable on a small one.
+  const strip = (w) => Math.max(15, w * 0.19), card = (w) => ({ w, h: w * 0.7024 + strip(w) }), across = (h) => Math.min(h / 0.8924, (h - 15) / 0.7024)
   function slot(i) {
     const n = Math.max(1, run?.goal ?? 1), low = lay.h - lay.table, rows = lay.tall && n > 5 ? 2 : 1, each = Math.ceil(n / rows)
-    const w = Math.min((lay.w * 0.94) / each - 6, ((low * (lay.tall ? 0.66 : 0.58)) / rows - 6) / 0.9, 150), h = card(w).h
+    const w = Math.min((lay.w * 0.94) / each - 6, across((low * (lay.tall ? 0.66 : 0.58)) / rows - 6), 150), h = card(w).h
     return { x: lay.w / 2 + (i % each - (Math.min(each, n - Math.floor(i / each) * each) - 1) / 2) * (w + 6), y: lay.h - 6 - (rows - 1 - Math.floor(i / each) + 0.5) * (h + 6), w, turn: ((i * 37) % 7 - 3) * 0.008 }
   }
   const wide = () => lay.w > lay.h * 1.3
@@ -117,7 +118,7 @@ export default function makeBoard(canvas, host) {
   function sheet(i) {
     const area = big(), W = area.w, H = card(area.w).h, n = prints.length
     let cols = 1, size = 0
-    for (let c = 1; c <= n; c++) { const s = Math.min(W / c - 8, (H / Math.ceil(n / c) - 8) / 0.9); if (s > size) { size = s; cols = c } }
+    for (let c = 1; c <= n; c++) { const s = Math.min(W / c - 8, across(H / Math.ceil(n / c) - 8)); if (s > size) { size = s; cols = c } }
     const rows = Math.ceil(n / cols), row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), h = card(size).h
     return { x: area.x + (i % cols - (inRow - 1) / 2) * (size + 8), y: area.y + (row - (rows - 1) / 2) * (h + 8), w: size, turn: ((i * 37) % 7 - 3) * 0.007 }
   }
@@ -213,7 +214,7 @@ export default function makeBoard(canvas, host) {
     ctx.shadowColor = 'transparent'
     ctx.drawImage(p.pic, -inner / 2, -h / 2 + m, inner, inner * 0.72)
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = Math.max(0.5, w * 0.002); ctx.strokeRect(-inner / 2, -h / 2 + m, inner, inner * 0.72)
-    if (w >= 48) { ctx.fillStyle = '#23262e'; ctx.font = `700 ${Math.max(12, w * (w > 200 ? 0.082 : 0.15))}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.text, 0, h / 2 - w * 0.095) }
+    if (w >= 48) { const size = Math.max(12, w * (w > 200 ? 0.082 : 0.13)); ctx.fillStyle = '#23262e'; ctx.font = `700 ${size}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.text, 0, h / 2 - strip(w) / 2 + size * 0.08) }
     ctx.restore()
   }
 
