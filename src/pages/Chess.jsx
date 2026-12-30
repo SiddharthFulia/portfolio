@@ -45,6 +45,8 @@ import { uciToMove, ENGINE_SUPPORTED_MODES } from '../lib/variantGame'
 import { generate960Fen } from '../lib/chess960'
 import { gameFor, materialOf, placement, uciSquares } from '../lib/chessTrack'
 import { FIRST, famousGame } from '../lib/famousGames'
+import { plain } from '../lib/plainError'
+import { notForLong, tooLong } from '../lib/savedGames'
 import { pgnResult, reasonOf, resultOf, timeResult } from '../lib/chessResult'
 import { LOWEST, OWN_SCALE } from '../lib/chessBeginner'
 import { localPlay, localAnalyze, localBeginner, localEngineAwake } from '../lib/stockfishLocal'
@@ -586,10 +588,13 @@ export default function ChessPage() {
     const name = saveName.trim()
     if (!name) return
     const movesUci = uciHistory(game)
+    // Variant rows are replayed from startFen + movesUci.
+    const pgn = USES_CHESSJS.has(mode) ? gamePgn() : `[Variant "${mode}"]\n${movesUci.join(' ')}`
+    const refused = tooLong(pgn)
+    if (refused) { setSaveModalOpen(false); say(`Not saved: ${refused}`, 'error'); return }
     const { error: err } = await chessSaveGame({
       name,
-      // Variant rows are replayed from startFen + movesUci.
-      pgn: USES_CHESSJS.has(mode) ? gamePgn() : `[Variant "${mode}"]\n${movesUci.join(' ')}`,
+      pgn,
       fen: game.fen(),
       side: vsEngine ? playerColor : null,
       mode: `${mode}/${engineMode}`,
@@ -604,8 +609,13 @@ export default function ChessPage() {
       movesUci: movesUci.join(' '),
     })
     setSaveModalOpen(false)
-    if (err) say(`Not saved: ${err}`, 'error')
-    else { say(`Saved as "${name}"`); setSavedRefresh(k => k + 1) }
+    if (err) say(plain(`Not saved: ${err}`), 'error')
+    else {
+      const warning = notForLong()
+      if (warning) say(`Saved as "${name}". ${warning}`, 'error')
+      else say(`Saved as "${name}"`)
+      setSavedRefresh(k => k + 1)
+    }
   }
   const loadSavedGame = (row) => {
     const variant = MODES.some(m => m.id === row.variant) ? row.variant : 'standard'
@@ -939,7 +949,7 @@ export default function ChessPage() {
       >
         <div className="space-y-3 py-2">
           <p className="text-[13px] text-ink-2">
-            {Math.ceil(history.length / 2)} moves, {over ? 'finished' : 'still going'}. You find it under Saved.
+            {Math.ceil(history.length / 2)} moves, {over ? 'finished' : 'still going'}. You find it under Saved, in this browser.
           </p>
           <Input
             size="large"
