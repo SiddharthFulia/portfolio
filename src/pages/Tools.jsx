@@ -25,6 +25,7 @@ import ToolCard, { Cards, useFavourites, useRoom } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
 import { bringWords } from "../tools/wish/draft";
+import { stopAfter } from "../lib/stopAfter";
 import Wish from "../tools/wish/Wish";
 import YourWork from "../tools/YourWork";
 import "../styles/picked.css";
@@ -44,7 +45,7 @@ function useHelper() {
     setAnswer({ question, state: "asking", picks: [] });
     const own = findTools(question).slice(0, 5).map((tool) => ({ tool }));
     try {
-      const { picks, say } = await toolbox("/help", { method: "POST", body: { question }, signal: AbortSignal.any([ctl.signal, AbortSignal.timeout(14_000)]) });
+      const { picks, say } = await toolbox("/help", { method: "POST", body: { question }, signal: stopAfter(14_000, ctl.signal) });
       const known = picks.map((p) => ({ tool: toolAt(p.slug), why: p.why })).filter((p) => p.tool);
       setAnswer({ question, state: "done", say, picks: known.length ? known : own, none: !known.length });
     } catch (e) {

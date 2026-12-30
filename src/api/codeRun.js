@@ -12,6 +12,7 @@
 import { post } from './request'
 import { ENDPOINTS } from './endpoints'
 import { plain } from '../lib/plainError'
+import { stopAfter } from '../lib/stopAfter'
 
 const MOST_CODE = 20 * 1024     // bytes, as on the server
 const MOST_SHOWN = 65_000       // characters, a little more than the server sends
@@ -43,14 +44,14 @@ const no = (error, more) => ({ data: null, error, ...more })
 
 export async function runCode({ language, code, stdin = '', signal } = {}) {
   if (new Blob([code]).size > MOST_CODE) return no('The code is too long. The limit is 20 KB.', { code: 'TOO_LARGE' })
-  const late = AbortSignal.timeout(WAIT)
+  const stop = stopAfter(WAIT, signal)
   try {
-    const answer = await post(ENDPOINTS.CODE_RUN, { language, code, stdin }, { signal: signal ? AbortSignal.any([signal, late]) : late })
+    const answer = await post(ENDPOINTS.CODE_RUN, { language, code, stdin }, { signal: stop })
     const data = read(answer, language)
     return data ? { data, error: null } : no('The answer could not be read. Try again in a minute.')
   } catch (err) {
     if (signal?.aborted) return no(null, { aborted: true })
-    if (late.aborted) return no('No answer came within 30 seconds. Try again in a minute.')
+    if (stop.aborted) return no('No answer came within 30 seconds. Try again in a minute.')
     // A dead connection throws TypeError('Failed to fetch').
     if (err instanceof TypeError) return no('Could not reach the code runner. Check your connection and try again.')
     return no(plain(err?.message) || 'The code could not be run just now. Try again in a minute.', { code: err?.code, retryAfterMs: err?.retryAfterMs })
