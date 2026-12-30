@@ -30,22 +30,27 @@ export async function runThere({ lang, problem, code, inputs, signal }) {
   signal?.removeEventListener('abort', stop)
   if (signal?.aborted) return { results, stopped: true }
   if (typeof (data?.stdout ?? data?.stderr ?? data?.compile_output) !== 'string') return { results, fault: refusal(no) }
-  const stdout = String(data.stdout ?? ''), stderr = String(data.stderr ?? ''), compiler = String(data.compile_output ?? '')
+  // What a crash prints arrives in compile_output too; only a compiler says "error:".
+  const stdout = String(data.stdout ?? ''), stderr = tidy(data.stderr), compiler = /\berror: /.test(data.compile_output) ? tidy(data.compile_output) : ''
+  const late = data.runtime_ms >= (data.limits?.run_timeout_ms ?? Infinity) || data.exit_code === 137
   const read = readPrinted(stdout.replaceAll('\r', ''), inputs.length, token)
   if (read.results.every((r) => !r) && !stdout.includes(`@@${token}`)) {
     if (compiler.trim()) return { results, fault: { fault: 'compile', text: cut(ownLines(compiler, lang)), line: lineIn(compiler, lang) } }
-    return { results, fault: { fault: /time|killed/i.test(stderr) || data.exit_code === 137 ? 'slow' : 'crash', text: cut(stderr) }, printed: cut(read.printed, 16384) }
+    return { results, fault: { fault: late ? 'slow' : 'crash', text: cut(stderr) }, printed: cut(read.printed, 16384) }
   }
   // It stopped in the middle: the first test without an answer is the one.
   const first = read.results.findIndex((r) => !r)
   read.results.forEach((r, i) => {
     if (r) results[i] = r.error ? { fault: /StackOverflow/.test(r.error) ? 'deep' : /OutOfMemory|bad_alloc/.test(r.error) ? 'memory' : 'error', text: cut(r.error.replace(/ \(line \d+\)$/, '')), line: +(r.error.match(/ \(line (\d+)\)$/)?.[1] ?? 0) || undefined } : { value: r.out, ms: r.ms }
-    else if (i === first) results[i] = { fault: 'ended', text: cut(stderr) }
+    else if (i === first) results[i] = late ? { fault: 'slow' } : { fault: 'ended', text: cut(stderr) }
   })
   return { results, printed: cut(read.printed, 16384) }
 }
 
+// The sandbox goes on after a compiler has failed, and says so in lines of its own.
+const tidy = (text) => String(text ?? '').replace(/^(?:chmod: [\s\S]*|error: compilation failed\s*)$/m, '')
+
 // Compilers call the file by the name they were given; the visitor only knows their code.
-const NAMES = { java: /(?:\S*[\\/])?(\w+)\.java:(\d+):/, cpp: /(?:\S*[\\/])?your-code:(\d+):/ }
-const ownLines = (text, lang) => text.replaceAll('\r', '').split('\n').map((l) => (lang === 'java' ? l.replace(/^(?:\S*[\\/])?\w+\.java:(\d+):/, 'Line $1:') : l.replace(/^(?:\S*[\\/])?your-code:(\d+):(\d+):/, 'Line $1:'))).filter((l) => !/^\S*: In (function|member function)|^In file included/.test(l)).join('\n').trim()
+const NAMES = { java: /(?:\S*[\\/])?([\w.]+)\.java:(\d+):/, cpp: /(?:\S*[\\/])?your-code:(\d+):/ }
+const ownLines = (text, lang) => text.replaceAll('\r', '').split('\n').map((l) => (lang === 'java' ? l.replace(/^(?:\S*[\\/])?[\w.]+\.java:(\d+):/, 'Line $1:') : l.replace(/^(?:\S*[\\/])?your-code:(\d+):(\d+):/, 'Line $1:'))).filter((l) => !/^\S*: In (function|member function)|^In file included/.test(l)).join('\n').trim()
 const lineIn = (text, lang) => { const m = text.match(NAMES[lang]); return m ? +m[m.length - 1] : undefined }

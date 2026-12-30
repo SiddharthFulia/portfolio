@@ -5,6 +5,16 @@ const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', c
 const type = (t) => { const { base, depth } = typeOf(t); return TYPES[base] + '[]'.repeat(depth) }
 const blank = (t) => { const { base, depth } = typeOf(t); return depth ? `new ${TYPES[base]}[0]${'[]'.repeat(depth - 1)}` : EMPTY[base] }
 
+// The sandbox starts the first class of the file, so Main has to stand before the
+// solution. It goes behind the last import on the same line: no line moves.
+const MAIN = 'public class Main { public static void main(String[] args) { Runs.main(args); } }'
+function mainFirst(code) {
+  const next = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?:import|package)\s[^;]*;/y
+  let at = 0
+  for (let m; (m = next.exec(code));) if (/^[ip]/.test(m[0])) at = next.lastIndex
+  return `${code.slice(0, at)}${at ? ' ' : ''}${MAIN} ${code.slice(at)}`
+}
+
 const self = {
   id: 'java', name: 'Java', ext: 'java', runs: 'server', note: '//',
   type,
@@ -92,13 +102,13 @@ const self = {
         System.out.println("\\n@@${token} " + i + " " + took + " " + Page.show(got));
       } catch (Throwable e) {
         String where = "";
-        for (StackTraceElement s : e.getStackTrace()) if (!s.getClassName().startsWith("java.") && !s.getClassName().equals("Main")) { where = " (line " + s.getLineNumber() + ")"; break; }
+        for (StackTraceElement s : e.getStackTrace()) if (!s.getClassName().startsWith("java.") && !s.getClassName().endsWith("Runs")) { where = " (line " + s.getLineNumber() + ")"; break; }
         System.out.println("\\n@!${token} " + i + " " + e.toString().replace('\\n', ' ') + where);
       }
       System.out.flush();
     }`
     const pick = wants ? '' : `  static Object run(int i) {\n    switch (i) {\n${inputs.map((_, i) => `      case ${i}: return run${i}();`).join('\n')}\n      default: return null;\n    }\n  }\n`
-    return `${code}\n\n// ── ${wants ? 'Runs the examples' : 'Added by the page'} ──\n${some(self, problem, ['tree', 'list'])}class Page {\n${some(self, problem, ['treeOf', 'listOf'])}  static String show(Object x) {\n${some(self, problem, ['treeShow', 'listShow', 'show'])}  }\n}\n\npublic class Main {\n${each.join('\n')}\n${pick}\n  public static void main(String[] args) {\n${main}\n  }\n}\n`
+    return `${mainFirst(code)}\n\n// ── ${wants ? 'Runs the examples' : 'Added by the page'} ──\n${some(self, problem, ['tree', 'list'])}class Page {\n${some(self, problem, ['treeOf', 'listOf'])}  static String show(Object x) {\n${some(self, problem, ['treeShow', 'listShow', 'show'])}  }\n}\n\nclass Runs {\n${each.join('\n')}\n${pick}\n  public static void main(String[] args) {\n${main}\n  }\n}\n`
   },
   starter(problem) {
     const { call } = problem, list = (of) => of.map(([k, t]) => `${type(t)} ${k}`).join(', ')

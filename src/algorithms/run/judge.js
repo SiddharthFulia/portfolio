@@ -54,7 +54,7 @@ const refused = (text, wait) => `${text || 'The compiler service takes no more r
 
 /** One plain sentence for what stopped a run. */
 export function faultSaid({ fault, text, line, wait }, lang) {
-  const at = line ? ` in line ${line}` : '', seconds = (LIMITS.test[lang] ?? 5000) / 1000
+  const at = line ? ` in line ${line}` : '', seconds = (LIMITS.test[lang] ?? 3000) / 1000
   switch (fault) {
     case 'slow': return `Stopped after ${seconds} seconds${at}. Is there a loop that never ends?`
     case 'ended': return `It ended here without an answer: too slow, too much memory, or a crash.${text ? ` ${text}` : ''}`

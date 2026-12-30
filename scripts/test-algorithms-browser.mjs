@@ -37,15 +37,17 @@ const KEPT = 60000
 const start = (exe, args, cwd, { env, timeout = 25000 } = {}) => new Promise((done) => {
   execFile(exe, args, { cwd, env, timeout, encoding: 'utf8', maxBuffer: 2 ** 26, windowsHide: true }, (error, stdout, stderr) => done({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr }))
 })
+// Like the real service: Java is one step that starts the first class of the file, what a
+// compiler says comes twice, and after 3 seconds it is over (here 9, this machine is busy).
 async function compile({ language, code }) {
   const java = language === 'java', at = mkdtempSync(`${tmpdir()}/algo-page-`), env = java ? process.env : { ...process.env, PATH: `${bin('gcc')};${process.env.PATH}` }
+  const file = `file0.code.${java ? 'java' : 'cpp'}`, told = (r, stderr = r.stderr) => ({ stdout: r.stdout.length > KEPT ? `${r.stdout.slice(0, KEPT)}\n[Shortened here.]` : r.stdout, stderr, exit_code: r.status ? 1 : r.status ?? 1, runtime_ms: r.status === null ? 3200 : 900, compile_output: r.status ? stderr : '', limits: { run_timeout_ms: 3000 } })
   try {
-    writeFileSync(`${at}/${java ? 'Main.java' : 'main.cpp'}`, code)
-    const made = await (java ? start(`${bin('jdk')}/javac.exe`, ['--release', '15', '-Xlint:-options', 'Main.java'], at) : start(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', 'main.cpp'], at, { env }))
-    if (made.status === null) return null
-    if (made.status) return { ran: false, stdout: '', stderr: made.stderr }
-    const { stdout, stderr } = await start(java ? `${bin('jdk')}/java.exe` : `${at}/main.exe`, java ? ['Main'] : [], at, { env, timeout: 6000 })
-    return { ran: true, stdout: stdout.length > KEPT ? `${stdout.slice(0, KEPT)}\n[Shortened here.]` : stdout, stderr }
+    writeFileSync(`${at}/${file}`, code)
+    if (java) return told(await start(`${bin('jdk')}/java.exe`, ['--source', '15', '-Xss1m', file], at, { env, timeout: 9000 }))
+    const made = await start(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', file], at, { env })
+    if (made.status) return told(made, `${made.stderr}chmod: cannot access 'a.out': No such file or directory\n`.repeat(2))
+    return told(await start(`${at}/main.exe`, [], at, { env, timeout: 9000 }))
   } finally { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) }
 }
 const posted = []
@@ -58,10 +60,8 @@ async function answer(route) {
   if (service === 'dead') return route.abort()
   if (service === 'silent') return undefined
   if (service !== 'compile') return route.fulfill({ status: service, headers, json: { status: false, data: null, ...NO[service] } })
-  const made = await compile(body)
-  if (!made) return route.fulfill({ status: 500, headers, json: { status: false, data: null } }).catch(() => {})
-  const { ran, stdout, stderr } = made
-  return route.fulfill({ headers, json: { status: 200, data: { ok: ran, stdout: stdout ?? '', stderr: ran ? stderr ?? '' : '', compile_output: ran ? '' : stderr, exit_code: ran ? 0 : 1 } } }).catch(() => {}) // the page may have stopped waiting
+  const data = await compile(body)
+  return route.fulfill({ headers, json: { status: true, data } }).catch(() => {}) // the page may have stopped waiting
 }
 
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -309,6 +309,8 @@ if (!names.length) {
     await put(good(lang).replace(';', '')); await press('Run')
     say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
     say(await page.locator('.alg-editor [data-err]').count() === 1, `${lang}: the line is marked`)
+    await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, '$1 for (int i = 0; ; i = 1 - i) if (i > 1) break;')); await press('Run')
+    say(await ends('too slow', 30000) && /Stopped after 3 seconds/.test(await page.locator('.alg-detail').textContent()), `${lang}, an endless loop: ${await page.locator('.alg-detail').textContent()}`)
   }
   for (const [is, text] of [[500, 'did not answer properly'], [429, 'You have used your runs for now\\.( Try again in 38 seconds\\.)? JavaScript and Python run'], [503, 'having a rest. The next try is possible in 2 minutes. JavaScript and Python run'], ['dead', 'Could not reach the code runner'], ['silent', 'does not answer right now']]) {
     service = is
