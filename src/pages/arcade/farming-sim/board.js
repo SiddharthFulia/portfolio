@@ -13,7 +13,7 @@ import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { album } from '../tower-defense/solid'
 import { drawFruit, drawRow, ROWS_OF, TALL } from './crops'
-import { BEDS, clear, COLS, CROP_IDS, CROPS, DAY_HOURS, dayOf, hourPasses, hoursLeft, newFarm, nextFor, opened, ROWS, seasonOf, SEASONS, sell, work, worth, yearOf } from './engine'
+import { BEDS, clear, COLS, CROP_IDS, CROPS, DAY_HOURS, dayOf, GIFT, gift, hourPasses, hoursLeft, NAMES, newFarm, newName, nextFor, opened, ROWS, seasonOf, SEASONS, sell, work, worth, yearOf } from './engine'
 import { bedAt, bedBox, drawSails, HORIZON, LANE, lightOf, paintBed, paintLand, paintNight, paintSky, place, planOf, POND, spotsOf } from './land'
 import { drawCloud, drawDuck, drawGull, drawHen, drawTool, drawTractor } from './movers'
 
@@ -166,7 +166,7 @@ export default function makeBoard(canvas, host) {
     if (!now && at - told < 90) return
     told = at
     const season = seasonOf(farm.hour), basket = CROP_IDS.filter((id) => farm.inventory[id] > 0).map((id) => [id, farm.inventory[id]])
-    tell('panel', { gold: farm.gold, season: season.id, day: dayOf(farm.hour), weather: farm.weather })
+    tell('panel', { gold: farm.gold, season: season.id, day: dayOf(farm.hour), weather: farm.weather, rank: farm.rank })
     tell('dock', { season: season.id, purse: Math.min(DEAREST, farm.gold), seed, seeds: farm.seeds, basket, worth: worth(farm) })
     tell('words', { advice: mode === 'playing' ? advice() : null, tip: tipOf(), undo: Boolean(was) && fresh, winter: season.id === 'winter' && !asleep })
   }
@@ -209,6 +209,16 @@ export default function makeBoard(canvas, host) {
     show(true)
     return true
   }
+  const tellNews = (text) => { news = { text, until: t + 9 } }
+  const rise = () => {
+    const name = newName(farm)
+    if (!name) return
+    const [x, y] = [(view.left + view.right) / 2, (view.top + view.bottom) / 2 - 40], last = farm.rank === NAMES.length - 1
+    tellNews(last ? 'An estate. You have made it, there is nothing larger' : `${NAMES[farm.rank][0].toLocaleString()} gold: ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()} now`)
+    feel.say(x, y, name, { color: '#fff3c4', size: 40, life: 150 })
+    feel.sparks(x, y, { color: ['#ffd65a', '#f2766b', '#8fd07a', '#ffffff'], n: last ? 90 : 50, speed: 4.6, size: 3, fall: 0.05, life: 70 })
+    ;[523, 659, 784, 1047, ...(last ? [1319, 1568] : [])].forEach((freq, i) => sfx.beep({ freq, type: 'triangle', dur: 0.4, gain: 0.07, delay: 0.3 + i * 0.12 }))
+  }
   const goSell = () => {
     if (mode !== 'playing') return
     const by = { ...farm.inventory }, gold = sell(farm)
@@ -223,7 +233,7 @@ export default function makeBoard(canvas, host) {
     ;[0, 0.07, 0.14, 0.21].slice(0, gold > 60 ? 4 : 2).forEach((delay, i) => sfx.beep({ freq: [988, 1175, 1319, 1568][i], type: 'triangle', dur: 0.14, gain: 0.06, delay }))
     if (truck.at === 'home') { truck.at = 'out'; truck.v = 0; for (let i = 0; i < 9; i++) sfx.beep({ freq: 74 + i * 3, type: 'sawtooth', dur: 0.05, gain: 0.05, delay: 0.1 + i * (0.12 - i * 0.006) }) } else load = []
     flying = []
-    keep(); show(true)
+    rise(); keep(); show(true)
   }
   const pick = (id) => { awake = true; seed = id; sfx.tick(); show(true) }
   const sleep = () => { if (seasonOf(farm.hour).id === 'winter' && mode === 'playing') { asleep = true; aim = null; show(true) } }
@@ -237,6 +247,8 @@ export default function makeBoard(canvas, host) {
       grown[i] = t + luck(i, farm.hour) * 0.25
       if (b.stage === 3) { const [x, y, s] = middle(i); feel.sparks(x, y - TALL[b.seedId] * 0.6 * s, { color: ['#fff6cf', '#ffe07a'], n: 8, speed: 1.6, size: 2.2, fall: 0.01, life: 44 }); ring('ripe', 160, () => [1047, 1319].forEach((freq, k) => sfx.beep({ freq, type: 'sine', dur: 0.14, gain: 0.025, delay: k * 0.07 }))) }
     })
+    const given = gift(farm, host.current.cfg.cropCount)
+    if (given) { seed = given; tellNews(`A neighbour brings you ${GIFT} ${CROPS[given].name.toLowerCase()} seeds`); ring('gift', 0, () => [659, 880].forEach((freq, i) => sfx.beep({ freq, type: 'triangle', dur: 0.2, gain: 0.05, delay: i * 0.1 }))) }
     if (!day) return
     if (wet === 'rain' && farm.weather === 'sun' && to.id !== 'winter') bow = t
     if (to === from) return

@@ -23,6 +23,7 @@ export default function makeSounds() {
     saved() { [2400, 3100, 3700, 2900].forEach((freq, i) => s.beep({ freq, type: 'sine', dur: 0.24, gain: 0.035, delay: i * 0.035 })); s.noise({ dur: 0.34, gain: 0.11, filterFreq: 5200, sweep: -3400, filter: 'bandpass', filterQ: 0.6 }); s.beep({ freq: 150, type: 'sine', dur: 0.2, gain: 0.12, sweep: -70 }); s.buzz(35) },
     crash() { s.beep({ freq: 130, type: 'sine', dur: 0.32, gain: 0.17, sweep: -85 }); s.noise({ dur: 0.3, gain: 0.13, filterFreq: 1100, sweep: -850 }); s.noise({ dur: 0.5, gain: 0.05, filterFreq: 2600, sweep: -1900, delay: 0.08 }); s.buzz(60) },
     place(i) { [[392, 523, 659], [440, 587, 740], [330, 440, 554]][i].forEach((freq, k) => s.beep({ freq, type: 'triangle', dur: 0.5, gain: 0.05, delay: k * 0.09 })) },
+    won() { [392, 523, 659, 784, 1047, 1319, 1568].forEach((freq, i) => s.beep({ freq, type: 'triangle', dur: 0.5, gain: 0.07, delay: 0.3 + i * 0.09 })); s.buzz(30) },
     best() { [523, 659, 784, 1047, 1319].forEach((freq, i) => s.beep({ freq, type: 'triangle', dur: 0.4, gain: 0.07, delay: i * 0.08 })) },
   }
 }

@@ -3,6 +3,7 @@
 
 .game-play > .sr-place { position: absolute; z-index: 4; bottom: 20px; left: 50%; width: max-content; translate: -50% 0; display: grid; justify-items: center; padding: 10px 22px 12px; border-radius: 18px; background: rgb(8 18 30 / 0.72); font-family: Poppins, sans-serif; font-size: clamp(1.5rem, 6cqmin, 2.5rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #fff; pointer-events: none; animation: sr-place 2.6s ease-out both; }
 .sr-place span { font-family: 'Work Sans', sans-serif; font-size: 0.9375rem; font-weight: 700; letter-spacing: 0; color: #ffd48a; }
+.game-play > .sr-place[data-won] { animation-duration: 5s; }
 /* Beside the runner where there is room, below on a tall stage. */
 @container stage (min-aspect-ratio: 1 / 1) {
   .game-play > .sr-place { left: 20px; translate: none; justify-items: start; }

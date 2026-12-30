@@ -17,7 +17,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
 import { changeLane, jump, newRun, POWER_S, slide, step } from './subway-runner/engine'
-import { CUSTOM_SCHEMA, DIFFICULTIES, levelAt, PLACE_NAMES, RULES } from './subway-runner/rules'
+import { CUSTOM_SCHEMA, DIFFICULTIES, goalOf, levelAt, PLACE_NAMES, RULES } from './subway-runner/rules'
 import makeSounds from './subway-runner/sounds'
 import './subway-runner/subway-runner.css'
 
@@ -29,6 +29,7 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const read = (key) => { try { return localStorage.getItem(key) } catch { return null } }
 const write = (key, v) => { try { localStorage.setItem(key, String(v)) } catch { /* private mode */ } }
 const readBest = () => parseInt(read(BEST_KEY) || '0', 10) || 0
+const timesOf = ({ trips = 2 }) => ['once', 'twice', 'three times'][trips - 1]
 
 const CONTROLS = [
   { key: '← / →', label: 'Switch lane' },
@@ -123,6 +124,7 @@ export default function SubwayRunner() {
       else if (e.type === 'saved') { setPower(null); sounds.saved() }
       else if (e.type === 'land') sounds.land()
       else if (e.type === 'level') { const i = (e.level - 1) % 3; setPlace({ level: e.level, name: PLACE_NAMES[i] }); sounds.place(i) }
+      else if (e.type === 'won') { setPlace({ level: 'won', name: 'You made it' }); sounds.won() }
       else if (e.type === 'crash') {
         const { from } = L.best, beaten = run.score > from
         L.best = { from, beaten }
@@ -169,7 +171,7 @@ export default function SubwayRunner() {
 
   useEffect(() => {
     if (!place) return undefined
-    const id = setTimeout(() => setPlace(null), 2600)
+    const id = setTimeout(() => setPlace(null), place.level === 'won' ? 5000 : 2600)
     return () => clearTimeout(id)
   }, [place])
 
@@ -178,7 +180,7 @@ export default function SubwayRunner() {
     if (status !== 'over') return undefined
     const L = live.current, { run, best: { from, beaten } } = L
     let id = 0
-    L.show = () => { clearTimeout(id); L.show = null; setEnd({ score: run.score, coins: run.coinCount, text: says(run, from, beaten) }) }
+    L.show = () => { clearTimeout(id); L.show = null; setEnd({ score: run.score, coins: run.coinCount, won: run.won, text: says(run, from, beaten, L.cfg) }) }
     id = setTimeout(() => L.show?.(), calm.matches ? 500 : beaten ? 3000 : 1350)
     return () => { clearTimeout(id); L.show = null }
   }, [status])
@@ -241,7 +243,7 @@ export default function SubwayRunner() {
 
   const overlay = status === 'over' && end ? (
     <GameOverlay
-      title="Crashed" text={end.text}
+      title={end.won ? 'You made it' : 'Crashed'} won={end.won} text={end.text}
       stats={[['Distance', `${end.score.toLocaleString()} m`], ['Best', `${best.toLocaleString()} m`], ['Coins', end.coins]]}
       action="Run again" onAction={() => begin(false)} other="Choose a runner" onOther={wait}
     />
@@ -257,10 +259,11 @@ export default function SubwayRunner() {
 
   const teaching = learnt && off && status === 'playing' && !power && score < 3600 && !(learnt.side && learnt.jump && learnt.slide)
 
+  const goal = goalOf(L.cfg), part = Math.min(1, score / goal)
   return (
     <GameShell
       title="Subway Runner"
-      goal="Run as far as you can: switch lanes, jump, slide."
+      goal={`Run the whole line ${timesOf(L.cfg)}: Subway, Bridge, Tunnel.`}
       category="Runner"
       score={score}
       best={best}
@@ -280,14 +283,16 @@ export default function SubwayRunner() {
       onCustomChange={setCustomValues}
       ownEndScreen
       overlay={overlay}
-      numbers={[{ label: 'Coins', value: coins }]}
+      numbers={[{ label: 'Goal', value: part < 1 ? `${goal.toLocaleString()} m` : 'Reached', bar: part }, { label: 'Coins', value: coins }]}
       controls={CONTROLS}
     >
       <canvas key={turn} ref={canvasRef} style={fillStage} className="sr-canvas" aria-label="A runner on three tracks, seen from behind" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { finger.current = null }} />
       {status === 'ready' && !trouble && <CastPicker game="subway" value={figure} onChange={choose} onStart={() => begin(true)} />}
       {status !== 'ready' && <PowerUps items={power ? [{ ...power, of: POWER_S }] : []} still={status === 'paused'} />}
       {place && status === 'playing' && (
-        <p className="sr-place" key={place.level} role="status"><span>Level {place.level}</span>{place.name}</p>
+        <p className="sr-place" key={place.level} data-won={place.level === 'won' || undefined} role="status">
+          <span>{place.level === 'won' ? `The whole line, ${timesOf(L.cfg)}` : `Level ${place.level}`}</span>{place.name}{place.level === 'won' && <span>Run on for as long as you like</span>}
+        </p>
       )}
       {status === 'playing' && !off && !trouble && <p className="sr-wait" role="status">Getting ready</p>}
       {teaching && (
@@ -306,7 +311,8 @@ const Lesson = ({ done, text, children }) => (
 )
 
 // One true thing about this run.
-function says(run, from, beaten) {
+function says(run, from, beaten, cfg) {
+  if (run.won) { const past = run.score - goalOf(cfg); return `The whole line ${timesOf(cfg)}${past > 0 ? `, and ${past.toLocaleString()} m more` : ''}.` }
   if (beaten) return from > 0 ? `${(run.score - from).toLocaleString()} m farther than ever before.` : 'Your first run is in the book.'
   const left = from - run.score
   if (left < from * 0.12) return `Only ${left.toLocaleString()} m short of your best.`

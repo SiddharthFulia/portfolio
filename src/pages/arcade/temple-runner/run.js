@@ -9,7 +9,7 @@
 // much z lies behind, so `gone + z` is a fixed place on the path.
 // `turnIn` counts down to the next corner. While `turnDir` is 0 nobody knows
 // yet where that corner goes, or it has been answered already.
-import { levelAt } from './rules.js'
+import { goalOf, levelAt } from './rules.js'
 
 export const PACE = 0.02      // z per metre on the score
 export const SPAWN_Z = 40     // things appear this far ahead
@@ -22,6 +22,7 @@ export const SLIDE_S = 0.6
 // `monkey` goes from 1 down to 0. A second stumble before that ends the run.
 export const TRIP_S = 0.9     // so long after a stumble nothing else counts as one
 const STAYS_S = 15            // Custom has no slider for it
+const TOP_SPEED = 600         // on Easy less
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0
@@ -57,7 +58,7 @@ export function newRun(seed = (Math.random() * 0xffffffff) >>> 0, speedBonus = 0
   const missions = threeMissions(rand)
   return {
     rand, seed, speedBonus, missions,
-    alive: true, end: null, events: [],
+    alive: true, won: false, end: null, events: [],
     lane: 1, height: 0, fall: 0, slide: 0,
     obstacles: [], coins: [], gems: [], // { lane, z }, obstacles with type: gap, vine or rock
     turnIn: 40 + rand() * 30, turnDir: 0, spawnIn: 40,
@@ -210,12 +211,13 @@ export function step(run, dt, cfg) {
     run.events.push({ type: 'mission', mission: m })
   }
 
-  run.speed = Math.min(600, cfg.baseSpeed + run.distance * 0.14)
+  run.speed = Math.min(cfg.topSpeed ?? TOP_SPEED, cfg.baseSpeed + run.distance * 0.14)
 
   const level = levelAt(run.distance)
   if (level > run.level) {
     run.level = level
     run.events.push({ type: 'level', level })
   }
+  if (!run.won && run.distance >= goalOf(cfg)) { run.won = true; run.events.push({ type: 'won' }) }
   run.score = Math.max(run.score, Math.floor(run.distance))
 }

@@ -1,7 +1,7 @@
 // Temple Runner: what the rules window says, the difficulties and their sliders.
 
 export const RULES = [
-  { heading: 'Goal', body: 'Run as far as you can over the bridges of a ruined city, with a monkey behind you. A hole or a missed corner ends the run at once, and so does stumbling twice while the monkey is close.' },
+  { heading: 'Goal', body: 'Run over the bridges of a ruined city until the sun comes up again, with a monkey behind you. That is 15,000 m on Easy. On Medium and Custom it is the second morning, at 30,000 m, on Hard the third, at 45,000 m. Then the run goes on for as long as you like. A hole or a missed corner ends the run at once, and so does stumbling twice while the monkey is close.' },
   { heading: 'Keys', body: '← → or A D: change lane, and turn at a corner.\n↑, W or Space: jump. ↓ or S: slide.\nHold Shift: sprint.' },
   { heading: 'Touch', body: 'Swipe left or right to change lane or to turn, up to jump, down to slide. A tap jumps too. Hold a finger still to sprint.' },
   { heading: 'Corners', body: 'You see a corner from afar: the path ends at a stone ring, and arrows on the ground show where it goes on. When the arrows turn green, press or swipe that way.' },
@@ -11,19 +11,23 @@ export const RULES = [
   { heading: 'Sprint', body: 'You are faster for as long as your breath lasts, and a monkey that is close gives up sooner. The green arc beside the runner shows how much is left. When it is empty, let go and wait.' },
   { heading: 'Missions', body: 'Every run has three missions, picked at random. Each one you complete makes you 2% faster in every later run, up to 30%.' },
   { heading: 'Levels', body: 'Every 5,000 m is a new level: day turns to dusk, then night, then a new day.' },
-  { heading: 'Difficulty', body: 'Easy starts slowly, with few corners and a strong sprint. Hard starts fast, with many corners, more in the way and a weaker sprint. Custom lets you set all four; the monkey stays as long as on Medium.' },
+  { heading: 'Difficulty', body: 'Easy starts slowly and never gets as fast as the others, with few corners and a strong sprint. Hard starts fast, with many corners, more in the way and a weaker sprint. Custom lets you set all four; the monkey stays as long as on Medium.' },
 ]
 
 export const LEVEL_M = 5000
 export const levelAt = (metres) => 1 + Math.floor(metres / LEVEL_M)
 
+// Won is a run that has seen the morning, on the harder levels more than one:
+// day, dusk and night are three levels.
+export const goalOf = ({ mornings = 2 }) => mornings * 3 * LEVEL_M
+
 // Missions make every later run faster. Past this it would be too fast to play.
 export const MAX_SPEED_BONUS = 0.3
 
 export const DIFFICULTIES = {
-  Easy:   { baseSpeed: 210, turnRate: 0.4, obstacleInterval: 28, sprintBonus: 1.6, monkeyStays: 5 },
-  Medium: { baseSpeed: 260, turnRate: 0.7, obstacleInterval: 22, sprintBonus: 1.4, monkeyStays: 15 },
-  Hard:   { baseSpeed: 320, turnRate: 1.1, obstacleInterval: 15, sprintBonus: 1.2, monkeyStays: 20 },
+  Easy:   { baseSpeed: 210, topSpeed: 420, turnRate: 0.35, obstacleInterval: 28, sprintBonus: 1.6, monkeyStays: 5, mornings: 1 },
+  Medium: { baseSpeed: 260, turnRate: 0.7, obstacleInterval: 22, sprintBonus: 1.4, monkeyStays: 15, mornings: 2 },
+  Hard:   { baseSpeed: 320, turnRate: 1.1, obstacleInterval: 15, sprintBonus: 1.2, monkeyStays: 20, mornings: 3 },
 }
 
 export const CUSTOM_SCHEMA = {

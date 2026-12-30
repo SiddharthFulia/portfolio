@@ -97,8 +97,12 @@ export default function makeBoard(canvas, host) {
       got = keepCatch(sea, log); keep()
       picture(got.species, 'big', bigOf(got.species))
       splash(boat + 74, 0, 1); feel.knock(1.4)
-      ;[523, 659, 784, 1047, ...(got.first ? [1319, 1568] : [])].forEach((freq, i) => sfx.beep({ freq, type: 'triangle', dur: 0.22, gain: 0.07, delay: 0.12 + i * 0.08 }))
+      ;[523, 659, 784, 1047, ...(got.first ? [1319, 1568] : []), ...(got.full ? [2093, 1568, 2093] : [])].forEach((freq, i) => sfx.beep({ freq, type: 'triangle', dur: 0.22, gain: 0.07, delay: 0.12 + i * 0.08 }))
       sfx.buzz(30)
+      if (got.full) {
+        news = { text: 'The catch book is full: all ten kinds. You have made it, fish on for as long as you like', until: t + 12 }
+        feel.sparks((view.left + view.right) / 2, view.top + view.h * 0.42, { color: ['#ffd65a', '#f2766b', '#8fdccf', '#ffffff'], n: 90, speed: 5, size: 3, fall: 0.05, life: 80 })
+      }
     }
     show(true)
   }

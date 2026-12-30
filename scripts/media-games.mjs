@@ -270,6 +270,23 @@ const toTheStars = (s, hand, n) => {
 }
 
 export const GAME_SHOTS = {
+  // Its card is in media-shots.mjs.
+  'line-rider': {
+    how: {
+      seconds: 12,
+      lines: [[0, 'Draw a line from the ramp down to the flag.'], [4.6, 'Space sends the rider. He slides along your line.'], [8.4, 'At the flag, with all three stars.']],
+      touch: ['Draw a line from the ramp down to the flag.', 'Press Send the rider. He slides along your line.', 'At the flag, with all three stars.'],
+      play: (s, hand, n) => {
+        const way = [[78, 92], [190, 162], [300, 232], [400, 286], [486, 310]], r = document.querySelector('.lr-board canvas').getBoundingClientRect(), k = Math.min(r.width / 624, r.height / 410)
+        const at = (x, y) => [r.left + r.width / 2 + (x - 320) * k, r.top + (r.height - 410 * k) * 0.56 + (y + 14) * k]
+        if (n > 10 && n <= 45) { const u = (n - 10) / 35, [x, y] = at(...way[0]); hand.mouse('move', 500 + (x - 500) * u, 700 + (y - 700) * u) }
+        if (n === 55) hand.mouse('down', ...at(...way[0]))
+        if (n > 55 && n <= 225) { const u = (n - 55) / 170, far = u * u * (3 - 2 * u) * 4, i = Math.min(3, Math.floor(far)), [a, b] = [way[i], way[i + 1]]; hand.mouse('move', ...at(a[0] + (b[0] - a[0]) * (far - i), a[1] + (b[1] - a[1]) * (far - i))) }
+        if (n === 230) hand.mouse('up', ...at(...way[4]))
+        if (n === 290) hand.tap('Space')
+      },
+    },
+  },
   // Rows of houses along five streets on both banks, then time goes by.
   'city-builder': {
     store: MODE('city-builder', 'Easy'),
@@ -289,6 +306,23 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.time > 60,
     still: 70,
+    how: {
+      seconds: 14,
+      lines: [[0, 'Draw a road: nobody builds without one.'], [3, 'Homes, shops and industry go beside it.'], [7.3, 'Wind turbines give them power.'], [9.2, 'Now they move in. With 80 people it is a village.']],
+      touch: ['Pick Road and draw one: nobody builds without it.', 'Homes, shops and industry go beside it.', 'Wind turbines give them power.', 'Now they move in. With 80 people it is a village.'],
+      play: (s, hand, n) => {
+        const at = (c, r) => hand.spot([-14, -26, 830, 516], (c + 0.5) * 20, (r + 0.5) * 20)
+        for (const [from, to, key, c, r, c2, r2] of [[50, 140, 2, 12, 13, 24, 13], [205, 270, 4, 12, 12, 19, 12], [300, 350, 5, 12, 14, 16, 14], [380, 430, 6, 20, 12, 24, 12], [480, 482, 3, 18, 14, 18, 14], [520, 522, 3, 22, 14, 22, 14]]) {
+          const u = Math.min(1, Math.max(0, (n - from) / (to - from))), soft = u * u * (3 - 2 * u)
+          if (n === from - 26) hand.tap(`Digit${key}`)
+          if (n >= from - 26 && n < from) { s.was ??= [1500, 900]; const v = (n - from + 27) / 26, [x, y] = at(c, r); hand.mouse('move', s.was[0] + (x - s.was[0]) * v, s.was[1] + (y - s.was[1]) * v) }
+          if (n === from) hand.mouse('down', ...at(c, r))
+          if (n > from && n <= to) hand.mouse('move', ...at(c + (c2 - c) * soft, r + (r2 - r) * soft))
+          if (n === to) { hand.mouse('up', ...at(c2, r2)); s.was = at(c2, r2) }
+        }
+        if (n > 560 && n <= 610) { const u = (n - 560) / 50; hand.mouse('move', s.was[0] + (at(24, 13)[0] - s.was[0]) * u, s.was[1] + (at(24, 13)[1] - s.was[1]) * u) }
+      },
+    },
   },
   // The eighth lane in one stroke, three times off the edge and once off a stone.
   golf: {
@@ -683,6 +717,19 @@ export const GAME_SHOTS = {
     play: (s, hand, n) => { if (n > 5 && n < 9) hand.tap('Equal') },
     ready: (s, n) => n > 60 * 150,
     still: 70,
+    how: {
+      seconds: 14,
+      lines: [[0, 'Nobody steers: these snakes teach themselves.'], [4, 'Plus makes the training faster, minus slower.'], [8.5, 'Press a small box to see its snake in the large one.']],
+      touch: ['Nobody steers: these snakes teach themselves.', 'The slider sets how fast they train.', 'Tap a small box to see its snake in the large one.'],
+      from: (s, n) => n > 60 * 60,
+      play: (s, hand, n) => {
+        const t = n - 60 * 60
+        if (t === 260 || t === 310) hand.tap('Equal')
+        if (t > 440 && t <= 530) { const u = (t - 440) / 90, soft = u * u * (3 - 2 * u); hand.mouse('move', 1500 - 420 * soft, 900 - 700 * soft) }
+        if (t === 545) hand.mouse('down', 1080, 200)
+        if (t === 550) hand.mouse('up', 1080, 200)
+      },
+    },
   },
   // A rich start, an army of each kind, and off to the red castle.
   'mini-rts': {
@@ -710,6 +757,24 @@ export const GAME_SHOTS = {
     play: (s, hand, n) => hand.key('Space', n > 20),
     ready: (s, n) => n > 60 * 12,
     still: 70,
+    how: {
+      seconds: 15,
+      lines: [[0, 'Press the rock, or hold it. Every stroke is gold.'], [5, 'Gold buys helpers: press a room that says Buy.'], [7.2, 'They dig on by themselves, also while you are away.'], [10.8, '1,000 gold in all is the third of nine goals.']],
+      store: { ...MODE('idle-miner', 'Easy'), 'sid-idle-miner-v1': JSON.stringify({ gold: 86, totalEarned: 962, totalClicks: 300, totalBought: 6, owned: { wooden: 6 }, prestigeMult: 1, prestiges: 0, unlocked: { 'first-swing': true, 'first-pickaxe': true } }) },
+      play: (s, hand, n) => {
+        const middle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4] }
+        const go = (from, to, a, b) => { if (n > from && n <= to) { const u = (n - from) / (to - from), soft = u * u * (3 - 2 * u); hand.mouse('move', a[0] + (b[0] - a[0]) * soft, a[1] + (b[1] - a[1]) * soft) } }
+        const rock = [1330, 790], room = middle(document.querySelector('.mine-room[aria-label^="Stone"]'))
+        go(10, 50, [1000, 940], rock)
+        if (n === 60) hand.mouse('down', ...rock)
+        if (n === 300) hand.mouse('up', ...rock)
+        go(305, 360, rock, room)
+        if (n === 372) hand.mouse('down', ...room)
+        if (n === 380) hand.mouse('up', ...room)
+        go(420, 470, room, rock)
+        if (n === 480) hand.mouse('down', ...rock)
+      },
+    },
   },
   // A summer morning: harvest the first rows, and the tractor comes for it.
   'farming-sim': {
@@ -724,6 +789,25 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.step === 12,
     still: 70,
+    how: {
+      seconds: 14,
+      lines: [[0, 'Draw over the beds: first comes the hoe.'], [3, 'Once more for water, and again to plant.'], [7, 'What is ripe comes in the same way.'], [10, 'S sells it all. With 1,000 gold it is a small farm.']],
+      touch: ['Draw over the beds: first comes the hoe.', 'Once more for water, and again to plant.', 'What is ripe comes in the same way.', 'Press Sell all. With 1,000 gold it is a small farm.'],
+      store: { ...MODE('farming-sim', 'Easy'), 'sid-farming-sim-v1': JSON.stringify({ tiles: Array.from({ length: 36 }, (_, i) => (i < 30 ? { kind: 'planted', seedId: ['tomato', 'wheat', 'carrot', 'wheat', 'tomato'][Math.floor(i / 6)], stage: i < 24 ? 2 - (Math.floor(i / 6) % 2) : 3, progress: i < 24 ? 0.2 : 1, wetness: 0.95 } : { kind: 'grass' })), inventory: {}, seeds: { tomato: 6 }, gold: 890, hour: 32, weather: 'sun' }) },
+      play: (s, hand, n) => {
+        // The middle of a bed, as in farming-sim/land.js.
+        const at = (c, r) => { const k = 1 / (1 + ((1 / 0.74 - 1) / 6) * (5.5 - r)); return hand.spot([180, 0, 640, 600], 500 + (c - 2.5) * 100 * k, 534 - ((534 - 198) / 0.26) * (1 - k)) }
+        const go = (from, to, a, b) => { if (n > from && n <= to) { const u = (n - from) / (to - from), soft = u * u * (3 - 2 * u); hand.mouse('move', a[0] + (b[0] - a[0]) * soft, a[1] + (b[1] - a[1]) * soft) } }
+        go(10, 45, [1500, 940], at(0, 5))
+        for (const [from, to, c, c2, r] of [[55, 150, 0, 5, 5], [190, 280, 5, 0, 5], [315, 405, 0, 5, 5], [470, 560, 5, 0, 4]]) {
+          if (n === from) hand.mouse('down', ...at(c, r))
+          go(from, to, at(c, r), at(c2, r))
+          if (n === to + 6) hand.mouse('up', ...at(c2, r))
+        }
+        go(425, 455, at(5, 5), at(5, 4))
+        if (n === 640) hand.tap('KeyS')
+      },
+    },
   },
   // Out deep, one bites, thirteen turns of the reel, and there it is.
   'fishing-sim': {
@@ -740,6 +824,19 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.phase === 'hook',
     still: 68,
+    how: {
+      seconds: 16,
+      lines: [[0, 'Hold Space: the longer, the deeper. Let go to cast.'], [3, 'Wait until a fish takes the lure, then press Space.'], [9, 'Left, right, left, right: that brings it in.'], [11.4, 'The tenth kind fills the catch book.']],
+      touch: ['Hold on the water: the longer, the deeper.', 'Wait until a fish takes the lure, then tap.', 'Left, right, left, right: that brings it in.', 'The tenth kind fills the catch book.'],
+      store: { ...MODE('fishing-sim', 'Easy'), 'sid-fishing-sim-v1': JSON.stringify({ xp: 2600, casts: 74, encyclopedia: Object.fromEntries(['minnow', 'perch', 'bass', 'trout', 'catfish', 'tuna', 'grouper', 'shark', 'anglerfish'].map((k) => [k, { count: 1, best: 1 }])), lure: 'jig' }) },
+      play: (s, hand, n) => {
+        if (n === 50) hand.key('Space')
+        if (n > 50 && s.phase === 'aim' && s.power > 0.74) hand.key('Space', false)
+        if (s.phase === 'hook' && s.clock > 0.25) hand.tap('Space')
+        if (s.phase !== 'reel') s.pulls = 0
+        else if (++s.pulls % 11 === 0) hand.tap(s.side === 'L' ? 'ArrowLeft' : 'ArrowRight')
+      },
+    },
   },
   reversi: { store: MODE('reversi', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 8, still: 60, how: { seconds: 14, lines: [[0, 'Put a stone where it traps stones of the other colour.'], [5, 'Everything between two of your stones turns over.'], [10, 'The corners can never be turned back.']] } },
   checkers: { store: MODE('checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 8, still: 60 },
