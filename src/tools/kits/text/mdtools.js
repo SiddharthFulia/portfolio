@@ -9,6 +9,9 @@ export const SAMPLE = "# Lemon cake\n\nA cake for **eight people**. It keeps for
 const SHELL = (title, body) => `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width">\n<title>${title.replace(/[<&]/g, "")}</title>\n</head>\n<body>\n${body}\n</body>\n</html>`;
 const titleOf = (md) => { const h = readMarkdown(md).kids.find((b) => b.t === "h"); return h ? wordsOf(inline(h.text)) : "Document"; };
 
+/** What became of links that run code, for `seen` of markdownToHtmlText. */
+export const linksGone = ({ links: n }) => (n ? `${n === 1 ? "One link" : `${many(n)} links`} that would run code when pressed ${n === 1 ? "is" : "are"} now plain text.` : "");
+
 export const markdownToHtml = {
   kind: "text",
   input: { label: "Your Markdown", sample: SAMPLE, demo: true, mono: true },
@@ -19,7 +22,7 @@ export const markdownToHtml = {
   output: { label: "HTML", file: "page.html", mono: true, type: "text/html" },
   run(text, { ids, whole }) {
     const seen = {}, html = markdownToHtmlText(text, { ids, seen });
-    const note = [seen.links && `${seen.links === 1 ? "One link" : `${many(seen.links)} links`} that would run code when pressed ${seen.links === 1 ? "is" : "are"} now plain text.`, seen.code && "Your Markdown has HTML in it that can run code. It stays as it was written, so look at it before you put it on a site."].filter(Boolean).join(" ");
+    const note = [linksGone(seen), seen.code && "Your Markdown has HTML in it that can run code. It stays as it was written, so look at it before you put it on a site."].filter(Boolean).join(" ");
     return { text: whole ? SHELL(titleOf(text), html) : html, note: note || null };
   },
 };

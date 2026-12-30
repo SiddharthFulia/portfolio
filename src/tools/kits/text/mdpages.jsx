@@ -9,7 +9,7 @@ import { CopyButton, SaveButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import { many, words } from "./units";
 import { markdownToHtmlText, readMarkdown } from "./markdown";
-import { SAMPLE } from "./mdtools";
+import { SAMPLE, linksGone } from "./mdtools";
 import { tableFrom, tableOut } from "./mdtable";
 import "./text.css";
 
@@ -52,10 +52,10 @@ function mark(box, what) {
 }
 
 /** What the preview holds back, and what it fetches. */
-function Sleeping({ body }) {
+function Sleeping({ body, seen }) {
   const real = body.replace(/<code[\s>][\s\S]*?<\/code>/gi, ""), runs = /<(script|iframe|object|embed|form|meta|link|base)\b|<[^>]+\son\w+\s*=|(href|src|action)\s*=\s*["']?\s*(javascript|vbscript):/i.test(real), web = /<img[^>]+src\s*=\s*["']?https:/i.test(real);
-  if (!runs && !web) return null;
-  return <p className="tl-hint" role="status">{runs && "Your text brings scripts or forms along. They sleep in this preview, and wake up in the page you download or paste. "}{web && "Its pictures come from their own addresses, and those see that somebody fetches them."}</p>;
+  if (!runs && !web && !seen.links) return null;
+  return <p className="tl-hint" role="status">{seen.links > 0 && `${linksGone(seen)} `}{runs && "Your text brings scripts or forms along. They sleep in this preview, and wake up in the page you download or paste. "}{web && "Its pictures come from their own addresses, and those see that somebody fetches them."}</p>;
 }
 
 // Chrome can open a page at a place by itself. Elsewhere the page gets an address of its own, and the place is its end.
@@ -75,7 +75,7 @@ function Preview({ def, tool, work }) {
   const { text = "", look = "paper" } = work.state, box = useRef(null), file = useRef(null);
   const [caret, setCaret] = useState(0), shown = text || SAMPLE, slow = useDeferredValue(shown);
   const [pages, setPages] = useState(["", ""]), [front, setFront] = useState(0);
-  const body = useMemo(() => markdownToHtmlText(slow, { ids: true }), [slow]);
+  const [body, seen] = useMemo(() => { const said = {}; return [markdownToHtmlText(slow, { ids: true, seen: said }), said]; }, [slow]);
   // Two frames: the new page is loaded behind the old one, so that nothing flickers
   useEffect(() => {
     const id = setTimeout(() => {
@@ -111,7 +111,7 @@ function Preview({ def, tool, work }) {
         <div className="tx-sheet">
           {pages.map((html, i) => <Sheet key={i} html={html} data-front={i === front || undefined} aria-hidden={i !== front} tabIndex={i === front ? 0 : -1} onLoad={() => { if (html && i !== front) setFront(i); }} />)}
         </div>
-        {text && <Sleeping body={body} />}
+        {text && <Sleeping body={body} seen={seen} />}
         <div className="tl-actions">
           <CopyButton variant="primary" text={body} label="Copy HTML" />
           <SaveButton variant="secondary" label="Page" aria-label="Download as a page" name="page.html" blob={() => new Blob([pageOf(body, { css: LOOKS[look][1] }, title)], { type: "text/html" })} />
