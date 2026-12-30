@@ -435,6 +435,36 @@ export default {
     { do: async (page, help) => { await page.goto(`${page.url()}?from=2028-01&language=de-DE&first=sun`); const w = await help.words((await result(page, help)).bytes); help.assert.equal(w.length, 1); help.assert.match(w[0], /M\u00e4rz/); help.assert.equal((w[0].match(/\b29\b/g)).length, 12) } },
     { do: async (page) => { await page.getByLabel("Days with a note").fill("2027-02-30 Never"); await page.getByText(/can't read the day/).waitFor() } },
   ],
+  "organize-pdf": [
+    { do: async (page, help) => {
+      await put(page, help.file("three.pdf")); await sheet(page, 3).click(); await button(page, "Earlier").click(); await button(page, "Earlier").click(); await button(page, "Turn right").click(); await button(page, "Empty page").click();
+      const r = await organized(page, help, 4), d = await help.pdf(r.bytes);
+      help.assert.deepEqual(await help.words(r.bytes), ["Page 3", "", "Page 1", "Page 2"]); help.assert.equal(d.getPage(0).getRotation().angle, 90); help.assert.deepEqual((await sizes(help, r))[1].map(Math.round), [595, 842]);
+    } },
+    // dragged with the mouse behind the last page; one step back brings the old order
+    { do: async (page, help) => {
+      await put(page, help.file("three.pdf")); const [a, b] = [await sheet(page, 1).boundingBox(), await sheet(page, 3).boundingBox()];
+      await page.mouse.move(a.x + 30, a.y + 40); await page.mouse.down(); await page.mouse.move(b.x + 20, b.y + 40, { steps: 5 }); await page.mouse.move(b.x + b.width * 0.8, b.y + 44, { steps: 5 }); await page.mouse.up();
+      help.assert.deepEqual(await help.words((await organized(page, help, 3, /^Place 3: page 1/)).bytes), ["Page 2", "Page 3", "Page 1"]); help.assert.equal(await page.locator('.pf-sheet[aria-pressed="true"]').count(), 0);
+      await button(page, "Undo").click(); help.assert.deepEqual(await help.words((await organized(page, help, 3, /^Place 1: page 1/)).bytes), ["Page 1", "Page 2", "Page 3"]);
+    } },
+    // with a finger: held for a moment it lifts the page, a quick stroke only scrolls
+    { phone: true, do: async (page, help) => {
+      await put(page, help.file("three.pdf")); await sheet(page, 3).scrollIntoViewIfNeeded(); const c = await page.context().newCDPSession(page), [a, b] = [await sheet(page, 1).boundingBox(), await sheet(page, 2).boundingBox()];
+      const touch = (type, x, y) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }), from = [a.x + a.width / 2, a.y + a.height / 2], to = [b.x + b.width * 0.85, b.y + b.height / 2];
+      const stroke = async (hold) => { await touch("touchStart", ...from); await page.waitForTimeout(hold); for (let i = 1; i <= 8; i++) { await touch("touchMove", from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8); await page.waitForTimeout(16); } await touch("touchEnd"); };
+      await stroke(0); await page.waitForTimeout(300); help.assert.match(await sheet(page, 1).getAttribute("aria-label"), /page 1$/);
+      await stroke(450); help.assert.deepEqual(await help.words((await organized(page, help, 3, /^Place 2: page 1/)).bytes), ["Page 2", "Page 1", "Page 3"]);
+    } },
+    // pages of two files mixed, the form of the first one still works, and its bookmark-free neighbour comes along
+    { do: async (page, help) => {
+      await put(page, FORM, help.file("one.pdf")); await sheet(page, 4).click(); await button(page, "Earlier").click(); await sheet(page, 3).click(); await sheet(page, 1).click({ modifiers: [] }); await button(page, "Double").click();
+      const r = await organized(page, help, 5), d = await help.pdf(r.bytes), w = await help.words(r.bytes);
+      help.assert.equal(d.getForm().getTextField("second").getText(), "kept"); help.assert.equal(w.findIndex((t) => /^Page 1/.test(t)), 3); help.assert.equal(w.filter((t) => /^Application/.test(t)).length, 2);
+    } },
+    { do: async (page, help) => { await put(page, BOOK); await sheet(page, 1).focus(); await page.keyboard.press("Alt+ArrowRight"); await sheet(page, 5).focus(); await page.keyboard.press("Delete"); const r = await organized(page, help, 5); help.assert.deepEqual(first(await help.words(r.bytes)), ["More of chapter 1.", "Beginnings", "The middle part", "More of chapter 2.", "More of chapter 3."]); help.assert.doesNotMatch(await everything(await help.pdf(r.bytes)), /of chapter 3, written/); } },
+    { do: async (page, help) => { await put(page, help.file("three.pdf")); await button(page, "Choose all").click(); await button(page, "Delete").click(); await page.locator(".tl-panel .tl-note[data-kind=error]", { hasText: "Every page is deleted" }).waitFor(); void help; } },
+  ],
   "sign-pdf": [
     // drawn with the mouse: the ink in the file is where it lies on the board
     { do: async (page, help) => {

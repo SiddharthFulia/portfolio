@@ -1,6 +1,7 @@
 export default [
   { slug: "merge-pdf", name: "Merge PDFs", about: "Join several PDF files into one, in the order you choose.", kit: "pdf/pages", words: "combine join together documents", takes: ["pdf"], star: true, short: "Merge PDFs" },
   { slug: "split-pdf", name: "Split a PDF", about: "Into single pages, equal parts, chapters, or wherever you tap.", kit: "pdf/choose", words: "divide separate cut apart ranges chapters size burst", takes: ["pdf"], star: true },
+  { slug: "organize-pdf", name: "Organize PDF pages", about: "All pages on a table: drag, turn, double, delete, and mix pages of several files.", kit: "pdf/organize", words: "reorder rearrange sort move arrange pages insert blank page thumbnails", takes: ["pdf"], star: true },
   { slug: "extract-pdf-pages", name: "Extract PDF pages", about: "Tap the pages you want and get a new PDF with only those.", kit: "pdf/choose", words: "take out save some select keep odd even", takes: ["pdf"] },
   { slug: "delete-pdf-pages", name: "Delete PDF pages", about: "Tap the pages that should go. What was on them is really gone from the file.", kit: "pdf/choose", words: "remove drop erase", takes: ["pdf"] },
   { slug: "rotate-pdf", name: "Rotate a PDF", about: "Turn all pages, the odd or even ones, or only those you tap.", kit: "pdf/choose", words: "turn sideways upside down landscape portrait orientation", takes: ["pdf"] },
