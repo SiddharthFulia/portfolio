@@ -37,7 +37,7 @@ export default {
 
   task: [
     'You go into a cave with an empty purse. The entrance hall is the `root`, and from each chamber at most two passages lead further down. The value of a chamber says how many coins you find there. If it is negative, you have to pay that many, on credit if need be.',
-    'Only a chamber without a passage further down has a ladder to the outside. You never turn round. Return `true` if you can come out with exactly `target` coins, else `false`. A cave without any chamber gives `false`.',
+    'Only a chamber without a passage further down, a leaf of the tree, has a ladder to the outside. You never turn round. Return `true` if you can come out with exactly `target` coins, else `false`. A cave without any chamber gives `false`.',
   ],
   call: {
     name: 'hasPathWithSum',
@@ -54,7 +54,7 @@ export default {
   ],
   limits: [
     { is: '0 to 20,000 chambers', so: 'There can be 10,000 ways out. Adding up each of them from the top repeats most of the work.' },
-    { is: 'At most 500 levels', so: 'A recursion has at most 500 open calls, that is fine in all four languages.', met: ({ root }) => levels(root) === 500 },
+    { is: 'At most 500 levels', so: 'A recursion, a function that calls itself, has at most 500 open calls. All four languages allow that.', met: ({ root }) => levels(root) === 500 },
     { is: 'Values from -1,000 to 1,000, a target from -500,000 to 500,000', so: 'The sum can go up and down on the way. Having too many coins is no reason to give up.', met: ({ root, target }) => target === 500000 && root[0] === 1000 },
   ],
   hints: [

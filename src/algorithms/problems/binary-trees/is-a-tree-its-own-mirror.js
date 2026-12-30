@@ -43,7 +43,7 @@ export default {
   about: 'Do the left and the right side of a binary tree match like two wings, in their shape and in their values?',
 
   task: [
-    'A binary tree is drawn on a sheet of paper. Fold the sheet along a line that runs from top to bottom through the root. Does every node of the left side come to lie on a node of the right side with the same value, with none left over?',
+    'A binary tree is drawn on a sheet of paper. Fold the sheet along a line that runs from top to bottom through the root, the node on top. Does every node of the left side come to lie on a node of the right side with the same value, with none left over?',
     'You get the `root`. Return `true` if it is so, else `false`. An empty tree and a tree with only a root count as `true`.',
   ],
   call: {
@@ -59,7 +59,7 @@ export default {
   ],
   limits: [
     { is: '0 to 20,000 nodes', so: 'Each node has one partner, so 10,000 comparisons are enough.' },
-    { is: 'At most 300 levels', so: 'A recursion goes down 300 calls. All four languages allow that.', met: ({ root }) => root.length > 1000 && root.length < 2000 && depth(nest(root)) === 300 },
+    { is: 'At most 300 levels', so: 'A recursion, a function that calls itself, goes down 300 calls. All four languages allow that.', met: ({ root }) => root.length > 1000 && root.length < 2000 && depth(nest(root)) === 300 },
   ],
   hints: [
     'Which node has to lie on the left child of the root? And which one on the left child of that child?',

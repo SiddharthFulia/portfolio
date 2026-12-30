@@ -58,7 +58,7 @@ export default {
   task: [
     'On a blackboard was a binary tree, and no value occurred twice. Before it was wiped off, two pupils copied the values, each in an order of their own.',
     'The first one wrote each node down before all that hangs below it: the node, then its left part, then its right part. This is `preorder`. The second one wrote first the left part, then the node, then the right part. This is `inorder`.',
-    'Build the tree again and return its root. Both notes come from the same tree, so there is exactly one answer.',
+    'Build the tree again and return its root, the node on top. Both notes come from the same tree, so there is exactly one answer.',
   ],
   call: {
     name: 'rebuildTree',
@@ -82,7 +82,7 @@ export default {
   ],
   limits: [
     { is: '0 to 20,000 values, none twice', so: 'So a value says exactly which node is meant. With equal values there could be several trees.' },
-    { is: 'At most 500 levels', so: 'Searching the second note for every root can take up to 500 times 20,000 steps, and a recursion has at most 500 open calls.', met: ({ preorder, inorder }) => levelsOf(preorder, inorder) === 500 },
+    { is: 'At most 500 levels', so: 'Searching the second note for every root can take up to 500 times 20,000 steps, and a recursion, a function that calls itself, has at most 500 open calls.', met: ({ preorder, inorder }) => levelsOf(preorder, inorder) === 500 },
     { is: 'Values between -20,000 and 20,000', so: 'They are names here. Which one is larger says nothing about the tree.', met: ({ preorder }) => preorder.includes(-20000) && preorder.includes(20000) },
   ],
   hints: [
@@ -349,7 +349,7 @@ TreeNode* rebuildTree(vector<int> preorder, vector<int> inorder) {
       cost: 'Every node is put on the stack once and taken off at most once, and the place in the second note only moves forward. The stack holds at most one node per level.',
       idea: [
         'Take the values from the first note one after the other. As long as you only go down to the left, each new one hangs on the left of the one before. The second note says when that is over: its first value is the node at which the way to the left ends.',
-        'Keep a stack of the nodes whose right side is still open. If the top one is the node that is due in the second note, its left part is complete. Take it off, go one place on in the second note, and look at the new top one.',
+        'Keep a stack, a pile that is emptied from the top, with the nodes whose right side is still open. If the top one is the node that is due in the second note, its left part is complete. Take it off, go one place on in the second note, and look at the new top one.',
         'The next value then hangs on the right of the node taken off last. If none was taken off, it hangs on the left of the top one.',
       ],
       right: 'In the second note a node is due when its whole left part is through. So as long as the top one is not due, its left part is not finished, and the next value of the first note can only be there. If it is due, the next value lies to the right of it or of a node above. All nodes that are due one after the other have no right part, except the last of them. So the new value belongs there.',
