@@ -203,7 +203,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         if (it && e.pulled && !calm()) flights.push({ pool: it.pool, i: it.i, x: it.x, y, z: it.z, turn: it.turn, t: 0, long: 0.26 })
         else { if (it) world.take(it.pool, it.i); throwAt(x, y, -0.2, e.type === 'gem' ? GEM : COIN) }
       } else if (e.type === 'knock') { // the rock flies aside, the vines swing and tear
-        const it = drop(e.thing), away = e.thing.lane > 1 ? -1 : 1
+        const it = drop(e.thing), away = (e.thing.lane > 1 ? -1 : 1) * (run.alive ? 1 : -1) // at the end not in front of the camera
         hurt = e.thing.type === 'vine' ? 'smack' : 'stub'
         pose.hit = { side: away, speed: run.pace * METRE }
         kick = 1
@@ -233,8 +233,9 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       } else if (e.type === 'carried') { fright = 0.75; cast.figure.saved?.(); throwAt(x, 0.1, -0.8, JADE)
       } else if (e.type === 'end') {
         const speed = run.pace * METRE
-        end = { cause: e.cause, hit: e.hit, t: 0, real: 0, s: run.gone * METRE, speed, high: run.height * UP, edge: Math.max(0.42, Math.min(0.6, EDGE / speed)) }
+        end = { cause: e.cause, hit: e.hit, t: 0, real: 0, s: run.gone * METRE, speed, high: run.height * UP, side: 1, edge: Math.max(0.42, Math.min(0.6, EDGE / speed)) }
         side = e.cause === 'corner' && corner ? corner.dir : x > 0.5 ? -1 : 1
+        end.side = side
         pose.hit = { side: e.cause === 'monkey' ? side : -side, speed, edge: end.edge, hang: HANGS } // they turn towards the camera
         kick = e.cause === 'monkey' ? 1 : 0.4
         if (e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 9, size: 0.4, life: 0.6, speed: 3, up: 1.4, wide: 0.7 }) // little: the face is to be seen
