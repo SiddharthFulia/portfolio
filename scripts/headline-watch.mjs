@@ -97,8 +97,9 @@ export function watchHeadlines() {
     return out
   }
 
+  // Right after a frame is painted: during it, an effect may not have caught up yet.
+  const frame = (now) => { requestAnimationFrame(frame); setTimeout(look, 0, now) }
   const look = (now) => {
-    requestAnimationFrame(look)
     if (now - last < 30) return
     last = now
     if (path !== location.pathname) window.__headsFresh()
@@ -128,5 +129,5 @@ export function watchHeadlines() {
       }
     }
   }
-  requestAnimationFrame(look)
+  requestAnimationFrame(frame)
 }
