@@ -44,7 +44,7 @@ export default function makeBoard(canvas, area, host) {
   const begin = () => {
     s = newRun(host.current.cfg)
     look = { words: null, flash: [], ghosts: [], pay: [], once: null, kick: [0, 0, 0], barrel: [0, 0, 0], short: [0, 0, 0], quick: 0 }
-    aim.x = W / 2; aim.y = 250; aim.push = 0
+    aim.x = W / 2; aim.y = 170; aim.push = 0
     t = 0
     fire.clear(); arena.feel.clear()
     arena.set('ready')
@@ -68,7 +68,11 @@ export default function makeBoard(canvas, area, host) {
       fire.smoke(o.x0 + (o.vx / 6.4) * 20, o.y0 - 14, 9, 0.2)
       sfx.noise({ dur: 0.34, gain: 0.055, filterFreq: 700, sweep: 2600, filter: 'bandpass' }); sfx.beep({ freq: 170, type: 'triangle', dur: 0.12, gain: 0.05, sweep: -80 })
     },
-    empty(silo) { const i = silo ? s.silos.indexOf(silo) : -1; for (let j = 0; j < 3; j++) if (i < 0 || i === j) look.short[j] = 60; sfx.beep({ freq: 170, type: 'square', dur: 0.05, gain: 0.04 }); sfx.beep({ freq: 130, type: 'square', dur: 0.07, gain: 0.04, delay: 0.07 }) },
+    empty(silo) {
+      const i = silo ? s.silos.indexOf(silo) : -1
+      if (look.short[Math.max(0, i)]) return // said once a second, however long one holds on
+      for (let j = 0; j < 3; j++) if (i < 0 || i === j) look.short[j] = 60; sfx.beep({ freq: 170, type: 'square', dur: 0.05, gain: 0.04 }); sfx.beep({ freq: 130, type: 'square', dur: 0.07, gain: 0.04, delay: 0.07 })
+    },
     blast(b) {
       b.seed = Math.floor(Math.random() * 50)
       const o = s.shots.find((q) => q.dead && q.x === b.x && q.y === b.y)
@@ -112,9 +116,14 @@ export default function makeBoard(canvas, area, host) {
   const tell = (what, ...more) => on[what](...more)
 
   /* ── Hands ───────────────────────────────────────── */
-  const aim = { x: W / 2, y: 250, push: 0 }
+  const aim = { x: W / 2, y: 170, push: 0 }
   // Even a press shorter than one frame counts.
-  const press = (key) => { const n = KEYS.indexOf(key.toLowerCase()); if (n >= 0 && arena.mode === 'playing') { look.once = n; return } arena.press(key) }
+  const press = (key) => {
+    const n = KEYS.indexOf(key.toLowerCase())
+    if (n < 0) { arena.press(key); return }
+    if (arena.mode === 'ready') arena.set('playing')
+    if (arena.mode === 'playing') look.once = n
+  }
   const point = () => {
     const { hand } = arena
     if (hand.x === null || (hand.x === look.hx && hand.y === look.hy && !hand.down)) return // the keys have taken over
@@ -191,8 +200,8 @@ export default function makeBoard(canvas, area, host) {
     // What is left in it: a light for each shot, and the number.
     const of = s.cfg.siloAmmo, row = of > 10 ? Math.ceil(of / 2) : of, gap = 36 / row, low = o.ammo <= 3
     for (let j = 0; j < of; j++) { ctx.fillStyle = j >= o.ammo ? 'rgba(120,200,196,0.16)' : low ? '#ffb45a' : '#9dfff0'; ctx.fillRect(o.x - 18 + (j % row) * gap + gap * 0.14, GROUND - 13 + Math.floor(j / row) * 4.6, gap * 0.72, of > 10 ? 3.6 : 8.2) }
-    const short = look.short[i] / 60, size = Math.max(25, 17 * view.dot) * (1 + short * 0.35)
-    say(ctx, o.ammo ? String(o.ammo) : 'Empty', o.x, WATER + size * 1.02, o.ammo > 3 ? '#d8fff6' : o.ammo ? '#ffc27a' : '#ff9a84', o.ammo ? size : size * 0.72, 800)
+    const short = look.short[i] / 60, size = Math.max(25, 17 * view.dot) * (1 + short * (o.ammo ? 0.35 : 0.14))
+    say(ctx, o.ammo ? String(o.ammo) : 'Empty', o.x, WATER + size * 1.02, o.ammo > 3 ? '#d8fff6' : o.ammo ? '#ffc27a' : '#ff9a84', o.ammo ? size : size * 0.66, 800)
   }
   const banner = ({ text, more, color, t: gone, life }) => {
     const x = view.left + view.w / 2, y = 268, k = calm.matches ? 1 : 0.75 + 0.25 * spring(gone / 16), room = view.w / (text.length * 0.64)
