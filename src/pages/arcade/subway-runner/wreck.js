@@ -122,7 +122,7 @@ export default function makeWreck({ things, bits, sounds }) {
       const beside = (way) => (way < 0 ? room.left : room.right)
       w.way = hit === 'side' ? side : beside(-side) > 1 || beside(-side) >= beside(side) ? -side : side
       w.far = min(2, max(0, beside(w.way) - 0.1))
-      w.up = { trip: 0.42, plow: 0.16, side: 0.03, drop: Infinity }[hit]
+      w.up = { trip: 0.42, plow: 0.16, side: 0.34, drop: Infinity }[hit] // when nobody is over it any more, nor the camera
       if (w.far < 0.6 || calm.matches) w.up = Infinity
       const off = w.up < 9 ? w.up + 0.06 : null
       lamps('drum', off ? [off, off + 0.05] : hit === 'drop' ? [null, null] : [0.05, 0.3], 0.7)
@@ -197,7 +197,7 @@ export default function makeWreck({ things, bits, sounds }) {
           w[`spot${i}`] = w.t
           w[`away${i}`] = z - at0
           w.parts[`spot${i}`].mesh.visible = true
-          bits.drops(20, { x: w.x + x, y: 0.15, z: w.z + z, color: TINS[i], size: 0.06, up: 3.4, speed: 2.1, life: 0.75 })
+          bits.drops(20, { x: w.x + x, y: 0.15, z: w.z + z, color: TINS[i], size: 0.055, up: 2.8, speed: 1.6, life: 0.7 })
           o.vx *= 0.7; o.vz += 0.5
         } })
         after(at + 0.08, () => bits.drops(6, { x: w.x + px, y: 2.2, z: w.z + pz, color: TINS[i], up: 0.6, speed: 0.6 }))
