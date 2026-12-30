@@ -393,10 +393,8 @@ export default function PromptToThree() {
             ready={!loading && !sel && !trouble}
             act={nudge}
           />
-          <div className="absolute right-3 top-3 z-[2] flex gap-1.5">
-            <Button variant="ghost" className="on-stage" icon={<AimOutlined />} aria-label="Back to the middle" title="Back to the middle" onClick={() => setView(viewOf(scene.meshes, narrow))} />
-            <Button variant="ghost" className="on-stage" icon={<PlusOutlined />} disabled={loading} onClick={addMesh}>Add a shape</Button>
-          </div>
+          <Button variant="ghost" className="on-stage absolute left-3 top-3 z-[2]" icon={<AimOutlined />} aria-label="Back to the middle" title="Back to the middle" onClick={() => setView(viewOf(scene.meshes, narrow))} />
+          <Button variant="ghost" className="on-stage absolute right-3 top-3 z-[2]" icon={<PlusOutlined />} disabled={loading} onClick={addMesh}>Add a shape</Button>
           {loading && <p role="status" className="sight-note flex items-center gap-2.5"><span aria-hidden className="scene-build"><i /><i /><i /></span>Placing the shapes</p>}
           {trouble && (
             <div role="alert" className="scene-trouble mo-rise">
