@@ -4,9 +4,9 @@
 // Controls:
 //   • ← → / A D    — rotate
 //   • ↑ / W        — thrust
-//   • Z / Enter    — fire
+//   • Space / Z    — fire, hold to keep firing
 //   • X / Shift    — hyperspace (2s cooldown, ~10% chance of self-destruct)
-//   • Space        — pause (shell)
+//   • P            — pause (shell)
 //
 // Every rock is an irregular polygon with its own craters, lit from the
 // upper left. Rocks, ship and saucer keep a bright outline from the vector
@@ -25,7 +25,7 @@ import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Destroy every asteroid on screen without letting one collide with your ship. Clearing all rocks spawns the next wave with one more rock than the last.' },
-  { heading: 'Controls', body: '← / → or A / D rotate. ↑ or W applies thrust — your ship keeps its inertia so plan your stops. Z or Enter fires (small cooldown). X or Shift triggers hyperspace: you jump to a random point with a ~10% chance of self-destructing on arrival. The universe wraps at every edge.' },
+  { heading: 'Controls', body: '← / → or A / D rotate. ↑ or W applies thrust — your ship keeps its inertia so plan your stops. Space or Z fires; hold it to keep firing. X or Shift triggers hyperspace: you jump to a random point with a ~10% chance of self-destructing on arrival. The universe wraps at every edge.' },
   { heading: 'Rock sizes & scoring', body: 'Large rocks split into two mediums, mediums split into two smalls, smalls vanish.\n• Large = 20 pts\n• Medium = 50 pts\n• Small = 100 pts\n• Large saucer = 200 pts\n• Small saucer = 1,000 pts' },
   { heading: 'Saucer', body: 'A saucer crosses the screen about every 20 seconds and shoots at you. The large one aims loosely. From wave 3, or 6,000 points, the small one takes its place and aims right at you. Shoot it before it leaves the screen.' },
   { heading: 'Lives & invulnerability', body: 'You start with 3 lives. Respawning gives ~2 seconds of blinking invulnerability. Zero lives ends the game.' },
@@ -230,19 +230,21 @@ export default function Asteroids() {
       if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') s.keys.left = true
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') s.keys.right = true
       if (e.key === 'ArrowUp'    || e.key === 'w' || e.key === 'W') s.keys.thrust = true
-      if (e.code === 'KeyZ' || e.code === 'Enter') { s.keys.fire = true; e.preventDefault() }
+      if (['Space', 'KeyZ', 'Enter'].includes(e.code)) s.keys.fire = true
       if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') s.keys.hyper = true
     }
     const ku = (e) => {
       if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') s.keys.left = false
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') s.keys.right = false
       if (e.key === 'ArrowUp'    || e.key === 'w' || e.key === 'W') s.keys.thrust = false
-      if (e.code === 'KeyZ' || e.code === 'Enter') s.keys.fire = false
+      if (['Space', 'KeyZ', 'Enter'].includes(e.code)) s.keys.fire = false
       if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { s.keys.hyper = false; s.hyperKeyLatch = false }
     }
+    const letGo = () => { for (const k of Object.keys(s.keys)) s.keys[k] = false }
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
-    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku) }
+    window.addEventListener('blur', letGo)
+    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', letGo) }
   }, [])
 
   useEffect(() => {
@@ -547,13 +549,14 @@ export default function Asteroids() {
       numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
       soundOn={soundOn} onSoundToggle={toggleSound}
       onRestart={reset}
+      pauseKey="P"
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
       controls={[
         { key: '← →', label: 'Rotate' },
         { key: '↑ / W', label: 'Thrust' },
-        { key: 'Z', label: 'Fire' },
+        { key: 'Space', label: 'Hold to fire' },
         { key: 'X', label: 'Hyperspace' },
-        { key: 'Space', label: 'Pause' },
+        { key: 'P', label: 'Pause' },
       ]}
       mobile={mobilePad}
       rules={RULES}

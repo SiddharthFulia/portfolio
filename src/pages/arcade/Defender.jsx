@@ -30,6 +30,7 @@ import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 
 const CANVAS_W = 720
@@ -38,7 +39,7 @@ const WORLD_W = 3600
 
 const RULES = [
   { heading: 'Goal', body: 'Defend the humans on the planet surface from descending landers. Each wave repopulates enemies; lose every human and mutants keep coming.' },
-  { heading: 'Controls', body: '← → / A D — face and thrust.\n↑ / ↓ — climb / dive.\nSpace / Z — fire forward.\nB — smart bomb (kills every enemy on-screen; limited).\nH — hyperspace (jump to a random place; 3 per game, 15% chance to crash).' },
+  { heading: 'Controls', body: '← → / A D — face and thrust.\n↑ / ↓ — climb / dive.\nSpace / Z — fire forward. Hold it to keep shooting, also while you fly.\nB — smart bomb (kills every enemy on-screen; limited).\nH — hyperspace (jump to a random place; 3 per game, 15% chance to crash).' },
   { heading: 'Enemies', body: 'Lander — descends toward a human and grabs it. Carries the human up; if it reaches the top, the human is converted into a mutant.\nMutant — fast swarm enemy with no grab behaviour, aims straight at the player.\nHuman — walks the surface. Waves arms when abducted. Dies from a fall of more than 3 tiles if you shot the carrying lander mid-air.' },
   { heading: 'Radar', body: 'The strip at the top shows the entire world at reduced scale. Landers are red dots, mutants purple, humans amber, and your ship is the cyan square. Use it to spot abduction attempts far offscreen.' },
   { heading: 'Scoring', body: 'Lander = 150. Mutant = 250. Catch a falling human in mid-air = 500. Clearing a wave gives one extra smart bomb, up to 5.' },
@@ -171,7 +172,6 @@ export default function Defender() {
   const [soundOn, toggleSound] = useSound()
 
   const state = useRef(null)
-  const keys = useRef({})
   const sfx = useMemo(() => getSfx(), [])
 
   const seedWave = useCallback((lvl) => {
@@ -276,23 +276,12 @@ export default function Defender() {
     }
   }, [soundOn, sfx, status])
 
-  useEffect(() => {
-    const down = (e) => {
-      keys.current[e.key] = true
-      if (e.key === ' ' || e.key === 'z' || e.key === 'Z') fire()
-      if (e.key === 'b' || e.key === 'B') smartBomb()
-      if (e.key === 'h' || e.key === 'H') hyperspace()
-      if (status === 'ready') setStatus('playing')
-      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault()
-    }
-    const up = (e) => { keys.current[e.key] = false }
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-    }
-  }, [status, fire, smartBomb, hyperspace])
+  const keys = useHeldKeys((key) => {
+    if (key === ' ' || key === 'z') fire()
+    if (key === 'b') smartBomb()
+    if (key === 'h') hyperspace()
+    if (status === 'ready') setStatus('playing')
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
@@ -348,16 +337,17 @@ export default function Defender() {
       }
 
       s.cooldown = Math.max(0, s.cooldown - 1)
+      if (keys.current[' '] || keys.current.z) fire()
       s.warpCd = Math.max(0, (s.warpCd || 0) - dt)
 
       const accel = 900
-      if (keys.current.ArrowUp || keys.current.w || keys.current.W) s.player.vy -= accel * dt
-      if (keys.current.ArrowDown || keys.current.s || keys.current.S) s.player.vy += accel * dt
-      if (keys.current.ArrowLeft || keys.current.a || keys.current.A) {
+      if (keys.current.ArrowUp || keys.current.w) s.player.vy -= accel * dt
+      if (keys.current.ArrowDown || keys.current.s) s.player.vy += accel * dt
+      if (keys.current.ArrowLeft || keys.current.a) {
         s.player.dir = -1
         s.player.vx -= accel * dt
       }
-      if (keys.current.ArrowRight || keys.current.d || keys.current.D) {
+      if (keys.current.ArrowRight || keys.current.d) {
         s.player.dir = 1
         s.player.vx += accel * dt
       }
@@ -753,7 +743,7 @@ export default function Defender() {
         <TouchPad
           dirs={['left', 'right', 'up', 'down']} onDir={touchHold}
           actions={[
-            { label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: fire },
+            { label: 'Fire', icon: Crosshair, tone: 'fire', onPress: fire, onHold: (on) => { keys.current[' '] = on } },
             { label: 'Bomb', icon: Bomb, tone: 'rare', onPress: smartBomb },
             { label: 'Warp', icon: Sparkles, tone: 'rare', onPress: hyperspace },
           ]}
@@ -761,7 +751,7 @@ export default function Defender() {
       )}
       controls={[
         { key: 'Arrows', label: 'Fly' },
-        { key: 'Space',  label: 'Fire' },
+        { key: 'Space',  label: 'Hold to fire' },
         { key: 'B',      label: 'Smart Bomb' },
         { key: 'H',      label: 'Hyperspace' },
         { key: 'P',      label: 'Pause' },

@@ -27,6 +27,7 @@ import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 
 const COLS = 30
@@ -165,7 +166,6 @@ export default function Centipede() {
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const state = useRef(null)
-  const keys = useRef({})
   const sfx = useMemo(() => getSfx(), [])
 
   const reset = useCallback(() => {
@@ -197,44 +197,24 @@ export default function Centipede() {
 
   useEffect(() => { reset() }, [reset])
 
-  useEffect(() => {
-    const down = (e) => {
-      keys.current[e.key] = true
-      if (e.key === ' ') {
-        const s = state.current; if (!s) return
-        if (s.cooldown <= 0 && (status === 'playing' || status === 'ready')) {
-          s.bullets.push({ x: s.player.x, y: s.player.y - 0.4, vy: -0.9 })
-          s.cooldown = 6
-          if (soundOn) sfx.laser()
-        }
-      }
-      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault()
-      if (status === 'ready') setStatus('playing')
-    }
-    const up = (e) => { keys.current[e.key] = false }
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-    }
-  }, [status, soundOn, sfx])
+  const fire = useCallback(() => {
+    if (status !== 'playing' && status !== 'ready') return
+    const s = state.current; if (!s || s.cooldown > 0) return
+    s.bullets.push({ x: s.player.x, y: s.player.y - 0.4, vy: -0.9 })
+    s.cooldown = 6
+    if (soundOn) sfx.laser()
+    if (status === 'ready') setStatus('playing')
+  }, [soundOn, sfx, status])
+
+  const keys = useHeldKeys((key) => {
+    if (key === ' ') fire()
+    if (status === 'ready') setStatus('playing')
+  })
 
   const touchHold = (dir, v) => {
     keys.current[{ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[dir]] = v
     if (v && status === 'ready') setStatus('playing')
   }
-  const touchFire = () => {
-    if (status !== 'playing' && status !== 'ready') return
-    const s = state.current; if (!s) return
-    if (s.cooldown <= 0) {
-      s.bullets.push({ x: s.player.x, y: s.player.y - 0.4, vy: -0.9 })
-      s.cooldown = 6
-      if (soundOn) sfx.laser()
-    }
-    if (status === 'ready') setStatus('playing')
-  }
-
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -292,12 +272,13 @@ export default function Centipede() {
       if (s.startCountdown > 0) { s.startCountdown--; return }
 
       s.cooldown = Math.max(0, s.cooldown - 1)
+      if (keys.current[' ']) fire()
 
       const speed = 0.22
-      if (keys.current.ArrowLeft || keys.current.a || keys.current.A) s.player.x -= speed
-      if (keys.current.ArrowRight || keys.current.d || keys.current.D) s.player.x += speed
-      if (keys.current.ArrowUp || keys.current.w || keys.current.W) s.player.y -= speed
-      if (keys.current.ArrowDown || keys.current.s || keys.current.S) s.player.y += speed
+      if (keys.current.ArrowLeft || keys.current.a) s.player.x -= speed
+      if (keys.current.ArrowRight || keys.current.d) s.player.x += speed
+      if (keys.current.ArrowUp || keys.current.w) s.player.y -= speed
+      if (keys.current.ArrowDown || keys.current.s) s.player.y += speed
       s.player.x = clamp(s.player.x, 0, COLS - 1)
       s.player.y = clamp(s.player.y, PLAYER_ZONE_TOP + 0.5, ROWS - 1.5)
 
@@ -642,11 +623,11 @@ export default function Centipede() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       mobile={(
-        <TouchPad dirs={['left', 'right', 'up', 'down']} onDir={touchHold} actions={[{ label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: touchFire }]} />
+        <TouchPad dirs={['left', 'right', 'up', 'down']} onDir={touchHold} actions={[{ label: 'Fire', icon: Crosshair, tone: 'fire', onPress: fire, onHold: (on) => { keys.current[' '] = on } }]} />
       )}
       controls={[
         { key: 'Arrows', label: 'Move' },
-        { key: 'Space',  label: 'Fire' },
+        { key: 'Space',  label: 'Hold to fire' },
         { key: 'P',      label: 'Pause' },
       ]}
     >

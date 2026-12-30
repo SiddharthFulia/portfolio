@@ -4,7 +4,7 @@
 //
 // Controls:
 //   • ← → / A D           — move ship
-//   • Z / Enter / ↑       — fire laser (Space reserved for pause)
+//   • Space / ↑ / Z       — fire, hold to keep firing
 //   • Touch buttons       — mobile
 //
 // Sprite atlas: aliens, cannon and saucer are small letter grids with
@@ -23,7 +23,7 @@ import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Wipe out every alien in the 5×11 grid before they either reach your line or blast you with bombs. Clearing all 55 aliens rolls the next wave.' },
-  { heading: 'Controls', body: '← / → or A / D moves your cannon. Z, ↑ or Enter fires; hold it to keep firing. At most two of your shots are in the air at once, so a miss costs you time. Space pauses. Touch users get on-screen buttons.' },
+  { heading: 'Controls', body: '← / → or A / D moves your cannon. Space, ↑ or Z fires; hold it to keep firing. At most two of your shots are in the air at once, so a miss costs you time. P pauses. Touch users get on-screen buttons.' },
   { heading: 'Scoring', body: 'Top row (small squid) = 30 pts. Middle rows (crab) = 20 pts. Bottom rows (octopus) = 10 pts. The pink UFO pays 50, 100, 150 or 300, you never know which.' },
   { heading: 'Bunkers', body: 'Four green bunkers sit above the player. They erode with every bullet (yours OR alien bombs) that hits them, so use them sparingly.' },
   { heading: 'Alien behaviour', body: 'The whole formation shifts side-to-side and steps down when it hits a wall. Aliens speed up as their numbers thin out. From level 3, some bombs are "smart bombs" that home in on you.' },
@@ -241,16 +241,18 @@ export default function SpaceInvaders() {
     const kd = (e) => {
       if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') s.keys.left = true
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') s.keys.right = true
-      if (e.code === 'KeyZ' || e.code === 'Enter' || e.code === 'ArrowUp') { s.keys.fire = true; e.preventDefault() }
+      if (['Space', 'KeyZ', 'Enter', 'ArrowUp'].includes(e.code)) s.keys.fire = true
     }
     const ku = (e) => {
       if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') s.keys.left = false
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') s.keys.right = false
-      if (e.code === 'KeyZ' || e.code === 'Enter' || e.code === 'ArrowUp') s.keys.fire = false
+      if (['Space', 'KeyZ', 'Enter', 'ArrowUp'].includes(e.code)) s.keys.fire = false
     }
+    const letGo = () => { for (const k of Object.keys(s.keys)) s.keys[k] = false }
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
-    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku) }
+    window.addEventListener('blur', letGo)
+    return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', letGo) }
   }, [])
 
   // Main loop.
@@ -516,11 +518,12 @@ export default function SpaceInvaders() {
       numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
       soundOn={soundOn} onSoundToggle={toggleSound}
       onRestart={reset}
+      pauseKey="P"
       onPause={() => setStatus((s) => s === 'paused' ? 'playing' : (s === 'playing' ? 'paused' : s))}
       controls={[
         { key: '← →', label: 'Move' },
-        { key: 'Z', label: 'Fire' },
-        { key: 'Space', label: 'Pause' },
+        { key: 'Space', label: 'Hold to fire' },
+        { key: 'P', label: 'Pause' },
       ]}
       mobile={mobilePad}
       rules={RULES}

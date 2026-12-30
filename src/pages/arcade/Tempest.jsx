@@ -31,13 +31,14 @@ import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 
 const RAILS = 16
 
 const RULES = [
   { heading: 'Goal', body: 'Survive waves of enemies climbing up the tunnel toward you. Every level clears when the wave is empty. Enemies that reach the rim kill you on contact.' },
-  { heading: 'Controls', body: '← → / A D — slide the claw around the rim.\nSpace / ↑ / W — fire down a rail (zap-line).\nShift / Z / ZAP button — superzapper: wipes every enemy on-screen. You start with 1 (3 on Easy) and earn one more with every level.' },
+  { heading: 'Controls', body: '← → / A D — slide the claw around the rim.\nSpace / ↑ / W — fire down a rail. Hold it to keep shooting, also while you move.\nShift / Z / ZAP button — superzapper: wipes every enemy on-screen. You start with 1 (3 on Easy) and earn one more with every level.' },
   { heading: 'Enemies', body: 'Flipper — climbs its rail, occasionally hops sideways to a neighbour. Deadly at the rim.\nTanker — slow-mover that splits into two flippers when shot or when it reaches the rim.\nSpiker — leaves a spike growing up its rail. Shoot it down: it stops your bullets, and near the rim it kills you.\nFuseball — climbs in jerks and jumps between rails. Deadly at the rim.' },
   { heading: 'Superzappers', body: 'Superzappers are your panic button — every cleared level gives you one more. A zap kills every enemy but leaves the spikes standing. Save them for fuseball swarms.' },
   { heading: 'Scoring', body: 'Flipper = 150, Tanker = 100, Spiker = 50, Fuseball = 250, each hit on a spike = 5. Extra life at 20,000.' },
@@ -198,7 +199,6 @@ export default function Tempest() {
   const [soundOn, toggleSound] = useSound()
 
   const state = useRef(null)
-  const keys = useRef({})
   const sfx = useMemo(() => getSfx(), [])
 
   const reset = useCallback(() => {
@@ -225,24 +225,6 @@ export default function Tempest() {
   }, [])
 
   useEffect(() => { reset() }, [reset])
-
-  useEffect(() => {
-    const down = (e) => {
-      keys.current[e.key] = true
-      if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) fire()
-      if (['Shift', 'z', 'Z'].includes(e.key)) superzap()
-      if (['ArrowLeft','ArrowRight','ArrowUp',' ','Shift'].includes(e.key)) e.preventDefault()
-      if (status === 'ready') setStatus('playing')
-    }
-    const up = (e) => { keys.current[e.key] = false }
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status])
 
   const fire = useCallback(() => {
     if (status !== 'playing' && status !== 'ready') return
@@ -271,6 +253,12 @@ export default function Tempest() {
     s.chromatic = 20
     if (soundOn) sfx.boom()
   }, [soundOn, sfx, status])
+
+  const keys = useHeldKeys((key) => {
+    if (key === ' ' || key === 'ArrowUp' || key === 'w') fire()
+    if (key === 'Shift' || key === 'z') superzap()
+    if (status === 'ready') setStatus('playing')
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
@@ -315,11 +303,12 @@ export default function Tempest() {
       if (s.startCountdown > 0) { s.startCountdown--; return }
 
       s.cooldown = Math.max(0, s.cooldown - 1)
+      if (keys.current[' '] || keys.current.ArrowUp || keys.current.w) fire()
       s.superzapCd = Math.max(0, (s.superzapCd || 0) - dt)
 
       const railSpeed = 6 * dt
-      if (keys.current.ArrowLeft || keys.current.a || keys.current.A) s.playerRail = (s.playerRail - railSpeed + RAILS) % RAILS
-      if (keys.current.ArrowRight || keys.current.d || keys.current.D) s.playerRail = (s.playerRail + railSpeed) % RAILS
+      if (keys.current.ArrowLeft || keys.current.a) s.playerRail = (s.playerRail - railSpeed + RAILS) % RAILS
+      if (keys.current.ArrowRight || keys.current.d) s.playerRail = (s.playerRail + railSpeed) % RAILS
 
       // Bullets travel outward (z decreases from rim to far)
       for (const b of s.bullets) b.z += b.vz
@@ -614,14 +603,14 @@ export default function Tempest() {
         <TouchPad
           dirs={['left', 'right']} onDir={touchHold}
           actions={[
-            { label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: fire },
+            { label: 'Fire', icon: Crosshair, tone: 'fire', onPress: fire, onHold: (on) => { keys.current[' '] = on } },
             { label: 'Zap', icon: Zap, tone: 'rare', onPress: superzap },
           ]}
         />
       )}
       controls={[
         { key: '← →',   label: 'Rotate' },
-        { key: 'Space', label: 'Fire' },
+        { key: 'Space', label: 'Hold to fire' },
         { key: 'Shift', label: 'Superzap' },
         { key: 'P',     label: 'Pause' },
       ]}

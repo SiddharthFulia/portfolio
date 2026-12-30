@@ -38,6 +38,7 @@ import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 
 const CANVAS_W = 480
@@ -47,7 +48,7 @@ const FORMATION_ROWS = 5
 
 const RULES = [
   { heading: 'Goal', body: 'Shoot down every enemy in the formation before they wipe you out. Each stage refills the grid with a mix of bosses, fighters and drones.' },
-  { heading: 'Controls', body: '← → / A D — move the fighter left/right along the bottom of the screen.\nSpace / ↑ / W — fire (hold back between shots; the dual fighter fires two at once).\nP pauses; R restarts.' },
+  { heading: 'Controls', body: '← → / A D — move the fighter left/right along the bottom of the screen.\nSpace / ↑ / W — fire. Hold it to keep shooting, also while you move. The dual fighter fires two at once.\nP pauses; R restarts.' },
   { heading: 'Formation', body: 'Enemies enter along cubic bezier paths and settle into a 5×10 grid: row 0 mixes bosses (worth more, take 2 hits) with fighters, rows 1-4 are fighters. The grid sways left/right hypnotically.' },
   { heading: 'Dive attacks', body: 'From formation, enemies periodically break out and dive at you along a looping bezier trajectory. Diving enemies also drop bullets. Higher stages send more divers at once.' },
   { heading: 'Tractor beam', body: 'A boss diving directly overhead may unfurl a pink tractor beam. Getting caught costs a life, and the boss carries your fighter off. Shoot that boss to free it: for 20 seconds you fly a "dual fighter" that fires two shots at once.' },
@@ -211,7 +212,6 @@ export default function Galaga() {
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const state = useRef(null)
-  const keys = useRef({})
   const sfx = useMemo(() => getSfx(), [])
 
   const reset = useCallback(() => {
@@ -265,23 +265,6 @@ export default function Galaga() {
 
   useEffect(() => { reset() }, [reset])
 
-  useEffect(() => {
-    const down = (e) => {
-      keys.current[e.key] = true
-      if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) fire()
-      if (['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key)) e.preventDefault()
-      if (status === 'ready') setStatus('playing')
-    }
-    const up = (e) => { keys.current[e.key] = false }
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status])
-
   const fire = useCallback(() => {
     if (status !== 'playing' && status !== 'ready') return
     const s = state.current; if (!s) return
@@ -292,6 +275,11 @@ export default function Galaga() {
     if (soundOn) sfx.laser()
     if (status === 'ready') setStatus('playing')
   }, [soundOn, sfx, status])
+
+  const keys = useHeldKeys((key) => {
+    if (key === ' ' || key === 'ArrowUp' || key === 'w') fire()
+    if (status === 'ready') setStatus('playing')
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
@@ -348,11 +336,12 @@ export default function Galaga() {
       }
 
       s.cooldown = Math.max(0, s.cooldown - 1)
+      if (keys.current[' '] || keys.current.ArrowUp || keys.current.w) fire()
 
       // Player movement
       const spd = 240
-      if (keys.current.ArrowLeft || keys.current.a || keys.current.A) s.player.x -= spd * dt
-      if (keys.current.ArrowRight || keys.current.d || keys.current.D) s.player.x += spd * dt
+      if (keys.current.ArrowLeft || keys.current.a) s.player.x -= spd * dt
+      if (keys.current.ArrowRight || keys.current.d) s.player.x += spd * dt
       s.player.x = clamp(s.player.x, 24, CANVAS_W - 24 - (s.player.dual ? 20 : 0))
 
       // Dual timer
@@ -690,11 +679,11 @@ export default function Galaga() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       mobile={(
-        <TouchPad dirs={['left', 'right']} onDir={touchHold} actions={[{ label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: fire }]} />
+        <TouchPad dirs={['left', 'right']} onDir={touchHold} actions={[{ label: 'Fire', icon: Crosshair, tone: 'fire', onPress: fire, onHold: (on) => { keys.current[' '] = on } }]} />
       )}
       controls={[
         { key: '← →',   label: 'Move' },
-        { key: 'Space', label: 'Fire' },
+        { key: 'Space', label: 'Hold to fire' },
         { key: 'P',     label: 'Pause' },
       ]}
     >
