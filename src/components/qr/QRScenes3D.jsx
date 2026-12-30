@@ -36,8 +36,9 @@
 // inspect exactly what jsQR is decoding.
 
 import { useEffect, useRef, useState } from 'react'
-import { Segmented, Switch, Tooltip } from 'antd'
+import { Switch, Tooltip } from 'antd'
 import { Button, Slider } from '../ui'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import {
   CheckCircleFilled, CloseCircleFilled, DownloadOutlined,
 } from '@ant-design/icons'
@@ -2148,10 +2149,9 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
           </div>
 
           <div className='mt-5 flex flex-wrap items-center gap-x-5 gap-y-3'>
-            <Segmented
-              value={view}
-              onChange={setView}
-              options={[{ label: 'Slanted', value: 'Iso' }, { label: 'From above', value: 'Top' }]}
+            <CategoryRail
+              small label='Seen' value={view} onChange={setView}
+              options={[{ key: 'Iso', label: 'Slanted' }, { key: 'Top', label: 'From above' }]}
             />
             <label className='flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-ink-1'>
               <Switch checked={autoRotate} onChange={setAutoRotate} disabled={view === 'Top' || transitionPct > 0} /> Turn slowly
@@ -2219,7 +2219,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
 
         <section aria-labelledby='qr-season'>
           <h3 id='qr-season' className='mb-3 text-h3 font-semibold text-ink-1'>Season</h3>
-          <Segmented block size='large' value={season} onChange={setSeason} options={SEASONS[theme]} />
+          <CategoryRail small cell={64} label='Season' value={season} onChange={setSeason} options={SEASONS[theme].map((key) => ({ key, label: key }))} />
         </section>
 
         {contents}

@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Upload } from 'antd'
 import { Button } from '../ui'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import {
   ThunderboltFilled, CameraOutlined, PictureOutlined,
   CopyOutlined, DownloadOutlined, ReloadOutlined,
@@ -790,26 +791,11 @@ export default function VisionStudio({ onApplyStyle }) {
             </div>
 
             {/* Payload mode toggle */}
-            <div data-mo-tabs className='flex flex-wrap gap-2 mb-4'>
-              <PayloadModeButton
-                active={payloadMode === 'auto'}
-                onClick={() => setPayloadMode('auto')}
-                icon={<ThunderboltFilled />}
-                label='Auto'
-              />
-              <PayloadModeButton
-                active={payloadMode === 'url'}
-                onClick={() => setPayloadMode('url')}
-                icon={<LinkOutlined />}
-                label='A link'
-              />
-              <PayloadModeButton
-                active={payloadMode === 'vcard'}
-                onClick={() => setPayloadMode('vcard')}
-                icon={<IdcardOutlined />}
-                label='A contact'
-              />
-            </div>
+            <CategoryRail
+              small className='mb-4' label='What the code holds' value={payloadMode} onChange={setPayloadMode}
+              options={[['auto', 'Auto', ThunderboltFilled], ['url', 'A link', LinkOutlined], ['vcard', 'A contact', IdcardOutlined]]
+                .map(([key, name, Icon]) => ({ key, label: <span className='inline-flex items-center gap-2'><Icon aria-hidden />{name}</span> }))}
+            />
 
             {/* Manual URL input when the mode is URL */}
             {payloadMode === 'url' && (
@@ -907,22 +893,5 @@ function AestheticPill({ label }) {
     <span className='px-3 py-1 rounded-full bg-surface-2 border border-line text-sm capitalize'>
       {label}
     </span>
-  )
-}
-
-function PayloadModeButton({ active, onClick, icon, label }) {
-  return (
-    <Button variant='bare'
-      aria-pressed={active}
-      onClick={onClick}
-      className={
-        'inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors ' +
-        (active
-          ? 'border-accent bg-accent/10 text-ink-1'
-          : 'bg-ink-1/[0.03] border-line text-ink-2 hover:text-ink-1 hover:border-line-strong')
-      }>
-      {icon}
-      {label}
-    </Button>
   )
 }

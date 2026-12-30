@@ -14,7 +14,7 @@
 // No BE. Everything runs in the browser.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Popconfirm, Segmented, Switch, Tooltip, Input, InputNumber, Progress, Upload } from 'antd'
+import { Popconfirm, Switch, Tooltip, Input, InputNumber, Progress, Upload } from 'antd'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../components/ui'
 import {
   ThunderboltFilled, ReloadOutlined, DownloadOutlined, PlusOutlined, CopyOutlined,
@@ -40,8 +40,8 @@ import { Colour, DamageCurve, Field, MiniCode, SaveButton, SliderNum, Tiles } fr
 import '../styles/bench.css'
 import { beforeSweep } from '../components/qr/sweep'
 
-// URL-safe slug helpers for the top-level tab + payload kind. Segmented
-// values include spaces / mixed-case — the URL wants kebab-case.
+// URL-safe slug helpers for the top-level tab + payload kind. Their
+// keys include spaces / mixed-case — the URL wants kebab-case.
 const TOP_TABS_LIST = ['2D Editor', '3D Scenes', 'Tattoo Studio', 'Vision Studio']
 const slugTab   = (t) => t.toLowerCase().replace(/\s+/g, '-')
 const unslugTab = (s) => TOP_TABS_LIST.find(t => slugTab(t) === s) || '2D Editor'
@@ -861,7 +861,7 @@ function PictureSlot({ title, note, image, on, onToggle, upload, onClear, childr
 // Was localStorage-only; moved to a real store so users can share saved
 // QRs at /qr/s/:id. Nothing else in this module knows about the network:
 // the client + owner-key helpers live in src/api/qrSaves.js and
-// src/lib/qrOwnerKey.js. This map bridges the FE Segmented values
+// src/lib/qrOwnerKey.js. This map bridges the FE kinds
 // (`URL`, `Wi-Fi`, `vCard`) with the BE's lowercase kind column.
 const KIND_TO_BE = {
   URL: 'url', Text: 'text', 'Wi-Fi': 'wifi', vCard: 'vcard',
@@ -1508,7 +1508,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
             {line('ssid', 'Network name', 'Home')}
             {line('password', 'Password', 'Password', { password: true, disabled: fields.auth === 'nopass' })}
             <Field label='Security'>
-              <Segmented size='large' value={fields.auth} onChange={put('auth')} options={['WPA', 'WEP', { label: 'Open', value: 'nopass' }]} block />
+              <CategoryRail small cell={56} label='Security' value={fields.auth} onChange={put('auth')} options={[{ key: 'WPA', label: 'WPA' }, { key: 'WEP', label: 'WEP' }, { key: 'nopass', label: 'Open' }]} />
             </Field>
             <Field label='Hidden network' note='Only if the router does not show its name.'>
               <Switch checked={fields.hidden} onChange={(v) => setFields((f) => ({ ...f, hidden: v }))} aria-label='Hidden network' />
@@ -1686,8 +1686,8 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
           <Field label='Blend the two colours' help='What counts for a reader is the difference in brightness to the background, so keep both colours dark or both light.'>
             <div className='flex items-center gap-4'>
               <Switch checked={gradientOn} onChange={setGradientOn} aria-label='Blend the two colours' />
-              <Segmented value={gradientType} onChange={setGradientType} disabled={!gradientOn}
-                options={[{ label: 'Straight', value: 'linear' }, { label: 'From the centre', value: 'radial' }]} />
+              <CategoryRail small label='Kind of blend' value={gradientOn ? gradientType : null} onChange={(v) => { setGradientType(v); setGradientOn(true) }}
+                options={[{ key: 'linear', label: 'Straight' }, { key: 'radial', label: 'From the centre' }]} />
             </div>
           </Field>
           <Field label='Direction' note={gradientOn && gradientType === 'linear' ? undefined : 'Works with a straight blend.'}>
@@ -1715,7 +1715,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
           upload={uploadHandler((img) => { setBgImage(img); setBgImageOn(true) })}
         >
           <SliderNum label='How strongly the picture shows' min={0} max={100} value={Math.round(bgImageAlpha * 100)} onChange={(v) => setBgImageAlpha(v / 100)} accent='cyan' unit='%' />
-          <Segmented size='small' value={blendMode} onChange={setBlendMode} options={BLEND_MODES} disabled={!bgImageOn} />
+          <CategoryRail small cell={64} label='How the picture mixes with the colours' value={blendMode} onChange={setBlendMode} options={BLEND_MODES.map((key) => ({ key, label: key }))} />
         </PictureSlot>
         <PictureSlot
           title='Woven into the cells' note='The cells themselves turn into the picture, as far as error correction allows.'
@@ -1808,7 +1808,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
         </div>
         <div className='mt-3 flex items-center justify-between gap-3'>
           <span className='text-sm text-ink-2'>PNG, {pxSize * pngScale} px wide</span>
-          <Segmented size='small' value={pngScale} onChange={setPngScale} options={[1, 2, 4, 8].map((n) => ({ label: `${n}×`, value: n }))} aria-label='PNG size' />
+          <CategoryRail small label='PNG size' value={pngScale} onChange={setPngScale} options={[1, 2, 4, 8].map((n) => ({ key: n, label: `${n}×` }))} />
         </div>
       </div>
     </div>
