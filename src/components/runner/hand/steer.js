@@ -93,6 +93,7 @@ export function makeSteer(own) {
   let calmAt = null, restAt = null, restX = 0, fastest = 0      // since when the hand is calm; when and where it last rested, its speed since
   let heldAt = null            // when the hand went up or down and has not come back yet
   let openAt = -9, closed = 0  // when the hand was last clearly open, and for how many readings it has been closed
+  let fist = -9                // when the hand that closed for a slide was last seen closed
   let fired = { jump: -9, slide: -9 }
   let events = []
   const others = new Map()     // hands beside this one: for how many readings they were clearly somewhere else
@@ -192,7 +193,13 @@ export function makeSteer(own) {
     // An elbow on the table lets the hand sink when it goes sideways: that is no slide.
     if (Math.abs(s.vy) < r.quick || Math.abs(s.vy) < r.steep * Math.abs(s.vx) || swing < r.swing || swing < 0.6 * Math.abs(x - from.x)) return
     const more = back ? 0.12 : 0
-    if (from !== used && (s.vy > 0 ? ay > r.up + more : ay < -r.down - more)) { used = from; heldAt = now; act(s.vy > 0 ? 'jump' : 'slide') }
+    if (from !== used && (s.vy > 0 ? ay > r.up + more : ay < -r.down - more)) {
+      used = from
+      // A hand that opens again after a slide looks for a moment as if it went down.
+      if (s.vy < 0 && now - fist < 0.3) return
+      heldAt = now
+      act(s.vy > 0 ? 'jump' : 'slide')
+    }
   }
 
   // The rest position goes along with the person, never with a movement.
@@ -302,8 +309,9 @@ export function makeSteer(own) {
       // closed for a moment, and so does a single bad reading; where readings are
       // rare one has to be enough.
       closed = hand.open < 0.2 ? closed + 1 : 0
+      if (closed && t - fist < 0.3) fist = t
       if (hand.open > 0.6) openAt = t
-      else if ((closed > 1 || (closed && dt > 0.09)) && Math.abs(v.x) < 3 && t - openAt < 0.6) { openAt = -9; act('slide') }
+      else if ((closed > 1 || (closed && dt > 0.09)) && Math.abs(v.x) < 3 && t - openAt < 0.6) { openAt = -9; fist = t; act('slide') }
 
       drift(dt)
       return events
@@ -331,7 +339,7 @@ export function makeSteer(own) {
     forget() {
       Object.assign(s, { seen: false, lost: false, ready: false, lane: 1, x: 0, y: 0, vx: 0, vy: 0, at: null, size: 0, rest: null, id: null, side: null, act: null, actAt: -9 })
       others.clear()
-      track = []; seenAt = backAt = heldAt = calmAt = restAt = null; person = makePerson(r); trough = peak = { x: 0, y: 0 }; openAt = -9; fired = { jump: -9, slide: -9 }
+      track = []; seenAt = backAt = heldAt = calmAt = restAt = null; person = makePerson(r); trough = peak = { x: 0, y: 0 }; openAt = fist = -9; fired = { jump: -9, slide: -9 }
     },
   }
 }

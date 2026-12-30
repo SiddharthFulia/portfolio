@@ -300,6 +300,8 @@ if (isMain) {
   expect('the same with eight readings a second', play((t) => [still(1, 'right', -0.66 * held(t), 1.6 * held(t))], 6, 1 / 8), 'jump')
   expect('from the left to the middle with seven readings a second', play((t) => [still(1, 'right', -1.1 * (glide((t - 2) / 0.2) - glide((t - 4) / 0.15)), 0)], 6, 1 / 7), 'lane 0, lane 1')
   expect('a fist', play((t) => [still(1, 'right', 0, 0, 1 - 0.95 * (glide((t - 2) / 0.15) - glide((t - 2.6) / 0.2)))], 5), 'slide')
+  expect('a fist that seems to drop while it opens', play((t) => [still(1, 'right', 0, t > 2.6 && t < 2.68 ? -0.6 : 0, 1 - 0.95 * (glide((t - 2) / 0.15) - glide((t - 2.55) / 0.1)))], 5), 'slide')
+  expect('a fist, and then the hand goes down', play((t) => [still(1, 'right', 0, -1.2 * (glide((t - 3.4) / 0.2) - glide((t - 4) / 0.3)), 1 - 0.95 * (glide((t - 2) / 0.15) - glide((t - 2.6) / 0.2)))], 6), 'slide, slide')
   expect('a fist with six readings a second', play((t) => [still(1, 'right', 0, 0, 1 - 0.95 * (glide((t - 2) / 0.15) - glide((t - 2.3) / 0.2)))], 5, 1 / 6), 'slide')
   expect('a hand that was closed all the time', play((t) => [still(1, 'right', 0, 0, 0.1)], 4), '')
   expect('gone downwards out of the picture', play((t) => (t > 2.12 && t < 2.6 ? [] : [still(1, 'right', 0, -1.4 * (glide((t - 2) / 0.2) - glide((t - 2.6) / 0.3)))]), 5), 'slide')
