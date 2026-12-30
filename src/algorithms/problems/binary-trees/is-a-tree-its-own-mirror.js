@@ -123,7 +123,8 @@ export default {
         const draw = (at, say, tone = {}, mark, some) => ({ at, say, tree: { cells, kids, root: cells.length ? 0 : null, tone: { kept: done, ...tone } }, ...(mark ? { copy: { cells, kids: some ?? turned, root: cells.length ? 0 : null, tone: { kept: met, ...mark } } } : {}) })
         if (!cells.length) { yield draw('gap', 'The tree is empty, and so is its mirror image. They are equal: true.', {}, {}); return true }
         yield draw('copy', `What would a mirror show? Make a copy with left and right swapped at every node. At the root ${cells[0]} the right child comes to the left.`, { now: [0] }, { now: [0] }, kids.map((k, i) => (i ? [null, null] : turned[0])))
-        if (kids.slice(1).some((k) => k.some((x) => x !== null))) yield draw('copy', 'Do the same at every node below it. Now the whole mirror image stands there.', {}, {})
+        const under = (i) => (i === null ? [] : [i, ...under(kids[i][0]), ...under(kids[i][1])]), sides = { pair: under(kids[0][0]), kept: under(kids[0][1]) }
+        if (kids.slice(1).some((k) => k.some((x) => x !== null))) yield draw('copy', 'Do the same at every node below it. In the mirror the left side stands on the right. Is it still the same picture?', sides, sides)
         function* equal(i, j) {
           if (i === null && j === null) return true
           if (i === null || j === null) {
