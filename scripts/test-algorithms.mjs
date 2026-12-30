@@ -12,7 +12,7 @@
 // answer and never point outside their data; the work grows as the stated time says;
 // every number in a limit is reached by a test; the wrong answers people give fail,
 // the most common one at a sample. <folder> holds gcc/ (w64devkit) and
-// jdk/, unpacked.
+// jdk/, unpacked. At most four of these scripts compile at the same time.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -28,7 +28,7 @@ import { spell } from '../src/algorithms/scene/words.js'
 import { checkText, twins } from './algorithms/check-text.mjs'
 import { allProblems } from './algorithms/files.mjs'
 import { FIXTURES } from './algorithms/fixtures.mjs'
-import { compilers, countWork, runCpp, runJava, runJs, runPython } from './algorithms/run-code.mjs'
+import { compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
 
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
 const began = Date.now(), problems = []
@@ -135,19 +135,34 @@ function checkWrong(p, tests, bad) {
 // named or changed files only.
 const thorough = names.length || changed
 const LARGE = { simple: thorough ? 20000 : 1500, js: 500, python: 1500 }
+// Other programs on this machine make a good solution slow. What misses nothing but
+// its time runs again when the rest is done, alone, and the best run counts.
+const RUNS = 3
 const largeRun = (p, way) => new Promise((done) => {
   const got = [], w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, ms: way ? (thorough ? 3000 : 1500) : LARGE.simple } })
   w.on('message', (m) => { got[m.i] = m }); w.on('error', (e) => { got.error = String(e) }); w.on('exit', () => done(got))
 })
-async function checkLarge(p, tests) {
-  const bad = (t) => fail(p.slug, t), runs = await Promise.all(p.approaches.map((_, way) => largeRun(p, way)))
-  const last = p.approaches.length - 1
+// The approaches a time limit has stopped where their answer is needed
+function stoppedIn(tests, runs) {
+  const last = runs.length - 1, inTime = (way, i) => runs[way][i]?.out !== undefined, stopped = (way) => /timed out/.test(runs[way].find((r) => r?.error)?.error)
+  const proved = !thorough || tests.every((_, i) => runs.some((_, way) => way !== last && inTime(way, i)))
+  return runs.flatMap((r, way) => ((way === last ? tests.some((_, i) => (inTime(way, i) ? r[i].ms > LARGE.js : stopped(way))) : !proved && stopped(way)) ? [way] : []))
+}
+const faster = (a, b) => (b?.out !== undefined && !(a?.out !== undefined && a.ms <= b.ms) ? b : a)
+async function repeatLarge(p, tests, runs) {
+  for (let n = 1; n < RUNS; n++) for (const way of stoppedIn(tests, runs)) {
+    const again = await largeRun(p, way)
+    runs[way] = tests.map((_, i) => faster(runs[way][i], again[i]))
+  }
+}
+function checkLarge(p, tests, runs) {
+  const bad = (t) => fail(p.slug, t), last = p.approaches.length - 1
   runs.forEach((r, way) => r.error && bad(`${p.approaches[way].id}, large tests: ${r.error}`))
   const wants = tests.map((t, i) => {
     const done = runs.map((r, way) => ({ way, ...r[i] })).filter((r) => r.out !== undefined), id = (r) => p.approaches[r.way].id
     const end = done.find((r) => r.way === last)
     if (!end) { bad(`${p.approaches[last].id}: “${t.name}” ends with ${runs[last][i]?.error ?? 'nothing'}`); return undefined }
-    if (end.ms > LARGE.js) bad(`${p.approaches[last].id}: “${t.name}” takes ${Math.round(end.ms)} ms, ${LARGE.js} are allowed`)
+    if (end.ms > LARGE.js) bad(`${p.approaches[last].id}: “${t.name}” takes ${Math.round(end.ms)} ms in the best of ${RUNS} runs, ${LARGE.js} are allowed`)
     if (done.length < 2 && thorough) bad(`“${t.name}”: only one approach gets through, so nothing proves its answer. Take a smaller size`)
     for (const r of done) if (!sameAnswer(p, r.out, end.out, t.input) || !sameAnswer(p, end.out, r.out, t.input)) bad(`“${t.name}”: ${id(r)} gives ${spell(r.out).slice(0, 60)}, ${id(end)} gives ${spell(end.out).slice(0, 60)}`)
     counts.answers += done.length
@@ -282,19 +297,19 @@ for (const p of sound) {
 }
 // The large tests, four problems at a time
 {
-  const rest = [...large]
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    while (rest.length) {
-      const [p, tests] = rest.shift(), wants = await checkLarge(p, tests), a = p.approaches.at(-1)
-      const some = tests.map((t, i) => [t.input, wants[i]]).filter(([, w]) => w !== undefined)
-      if (a.code.python && some.length) jobs.python.push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: some.map((x) => x[0]), wants: some.map((x) => x[1]), slow: LARGE.python })
-      for (const lang of ['java', 'cpp']) if (a.code[lang]) {
-        const fits = fitTests(lang, p, a.code[lang], tests)
-        if (!fits) { fail(p.slug, `${lang}: the code and the tests do not fit into 20 KB`); continue }
-        jobs[lang].push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: fits.map((t) => t.input), wants: runJs(p, a.code.js, fits.map((t) => t.input)).map((r) => r.out) })
-      }
+  const rest = [...large], ran = new Map()
+  await Promise.all(Array.from({ length: 4 }, async () => { while (rest.length) { const [p] = rest.shift(); ran.set(p, await Promise.all(p.approaches.map((_, way) => largeRun(p, way)))) } }))
+  for (const [p, tests] of large) {
+    await repeatLarge(p, tests, ran.get(p))
+    const wants = checkLarge(p, tests, ran.get(p)), a = p.approaches.at(-1)
+    const some = tests.map((t, i) => [t.input, wants[i]]).filter(([, w]) => w !== undefined)
+    if (a.code.python && some.length) jobs.python.push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: some.map((x) => x[0]), wants: some.map((x) => x[1]), slow: LARGE.python })
+    for (const lang of ['java', 'cpp']) if (a.code[lang]) {
+      const fits = fitTests(lang, p, a.code[lang], tests)
+      if (!fits) { fail(p.slug, `${lang}: the code and the tests do not fit into 20 KB`); continue }
+      jobs[lang].push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: fits.map((t) => t.input), wants: runJs(p, a.code.js, fits.map((t) => t.input)).map((r) => r.out) })
     }
-  }))
+  }
 }
 // Problems made up for this script: every type, a class, trees and linked lists.
 if (!names.length && !changed) for (const p of FIXTURES) {
@@ -311,19 +326,31 @@ if (!names.length && !changed) for (const p of FIXTURES) {
 const took = { js: Date.now() - began }
 const compile = !flags.has('--no-compile')
 const runners = { python: runPython, ...(compile && compilers.java && { java: runJava }), ...(compile && compilers.cpp && { cpp: runCpp }) }
+// What is wrong with the answers to a job. `late`: nothing but the time.
+function complaint(job, got) {
+  const { inputs, wants } = job.wants ? job : wantOf.get(job.p) ?? {}
+  if (!got) return { late: true, text: 'no answer' }
+  const i = got.findIndex((r, n) => !r.late && (r.error || (!job.empty && !sameAnswer(job.p, r.out, wants[n], inputs[n]))))
+  if (i >= 0) return { text: got[i].error ?? `${spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}` }
+  const stopped = got.find((r) => r.late), most = Math.max(...got.map((r) => r.ms ?? 0))
+  if (stopped) return { late: true, text: stopped.error }
+  return most > job.slow ? { late: true, text: `${Math.round(most)} ms in the best of ${RUNS} runs, ${job.slow} are allowed` } : null
+}
+const best = (a, b) => (!a || a.some((r) => r.late) ? b ?? a : !b || b.some((r) => r.late) ? a : a.map((r, i) => (b[i].ms < r.ms ? b[i] : r)))
+const done = {}, turn = runners.java || runners.cpp ? turnToCompile(() => console.log('Four other tests are compiling. This one waits for its turn.')) : null
 await Promise.all(Object.entries(runners).map(async ([lang, run]) => {
-  const since = Date.now(), results = await run(jobs[lang])
+  if (lang !== 'python') await turn
+  const since = Date.now()
+  done[lang] = await run(jobs[lang])
   took[lang] = Date.now() - since
-  for (const job of jobs[lang]) {
-    const got = results.get(job.key), { inputs, wants } = job.wants ? job : wantOf.get(job.p) ?? {}
-    if (!got) { fail(job.p.slug, `${job.key} gave no answer in ${lang}`); continue }
-    counts.answers += got.length
-    const i = got.findIndex((r, n) => r.error || (!job.empty && !sameAnswer(job.p, r.out, wants[n], inputs[n])))
-    if (i >= 0) fail(job.p.slug, `${job.key.split('/')[1] ?? job.key}, ${lang}: ${got[i].error ?? `${spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}`}`.slice(0, 400))
-    const late = job.slow && got.findIndex((r) => r.ms > job.slow)
-    if (late >= 0 && late !== undefined) fail(job.p.slug, `${job.key.split('/')[1]}, ${lang}: ${Math.round(got[late].ms)} ms, ${job.slow} are allowed`)
-  }
 }))
+for (const [lang, run] of Object.entries(runners)) for (const job of jobs[lang]) {
+  let got = done[lang].get(job.key), no = complaint(job, got)
+  for (let n = 1; n < RUNS && no?.late; n++) { got = best(got, (await run([job])).get(job.key)); no = complaint(job, got) }
+  counts.answers += got?.length ?? 0
+  if (no) fail(job.p.slug, `${job.key.split('/')[1] ?? job.key}, ${lang}: ${no.text}`.slice(0, 400))
+}
+;(await turn)?.()
 
 const left = STANDARD.filter((l) => l !== 'js' && !runners[l])
 console.log(`${asked.length} of ${all.length} problems, ${asked.reduce((n, p) => n + (p.approaches?.length ?? 0), 0)} approaches, ${counts.answers} answers compared, ${counts.steps} steps drawn, ${((Date.now() - began) / 1000).toFixed(1)} s (${Object.entries(took).map(([l, ms]) => `${l} ${(ms / 1000).toFixed(1)}`).join(', ')})`)

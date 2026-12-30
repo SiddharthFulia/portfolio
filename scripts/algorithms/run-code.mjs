@@ -2,9 +2,10 @@
 // machine, Java and C++ with portable compilers (COMPILERS=<folder> with jdk/ and
 // gcc/ in it). Many solutions go into one start, so that it stays quick.
 //
-// A job is { key, p, a, inputs }; the answer to it is a list of { out } or { error }.
+// A job is { key, p, a, inputs }; the answer to it is a list of { out } or { error },
+// with late: true where it may only have been too slow.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import path from 'node:path'
 import vm from 'node:vm'
@@ -87,7 +88,7 @@ export async function runPython(jobs) {
   await pool(cut(jobs, Math.max(4, Math.ceil(jobs.length / LANES))).map((list, i) => [list, i]), async ([list, i]) => {
     writeFileSync(`${at}/${i}.json`, JSON.stringify(list.map((j) => ({ key: j.key, code: `import json\n${support('python', j.p)}\n${withoutMarks(j.a.code.python).text}`, calls: j.inputs.map((x) => expression('python', j.p, x)) }))))
     const { out, err } = await start('python', ['-I', `${at}/run.py`, `${at}/${i}.json`], { env: { ...process.env, PYTHONIOENCODING: 'utf-8' } })
-    for (const [, key, text] of out.matchAll(/^## (.+)\r?\n(\[.*\])?/gm)) results.set(key, text ? JSON.parse(text) : [{ error: `did not end within 20 seconds, or broke Python: ${err.slice(0, 200)}` }])
+    for (const [, key, text] of out.matchAll(/^## (.+)\r?\n(\[.*\])?/gm)) results.set(key, text ? JSON.parse(text) : [{ error: `did not end within 20 seconds, or broke Python: ${err.slice(0, 200)}`, late: true }])
   })
   rmSync(at, { recursive: true, force: true })
   return results
@@ -97,8 +98,29 @@ const HOME = process.env.COMPILERS
 const inside = (name) => HOME && existsSync(`${HOME}/${name}`) ? `${HOME}/${name}/${readdirSync(`${HOME}/${name}`)[0]}/bin` : null
 export const compilers = { java: inside('jdk'), cpp: inside('gcc') }
 
+// Several people may test at once, and compiling takes the whole machine. A turn is a
+// folder beside the compilers. One not touched for two minutes was left behind.
+const TURNS = 4
+export async function turnToCompile(waits) {
+  const home = path.join(HOME, '..', 'slots-test')
+  mkdirSync(home, { recursive: true })
+  for (let round = 0; ; round++) {
+    for (let i = 1; i <= TURNS; i++) {
+      const at = path.join(home, `${i}`)
+      try { if (Date.now() - statSync(at).mtimeMs > 120000) rmdirSync(at) } catch { /* free, or somebody was quicker */ }
+      try { mkdirSync(at) } catch { continue }
+      const hold = setInterval(() => utimesSync(at, new Date(), new Date()), 20000).unref()
+      const free = () => { clearInterval(hold); process.off('exit', free); rmSync(at, { recursive: true, force: true }) }
+      process.on('exit', free)
+      return free
+    }
+    if (!round) waits()
+    await new Promise((next) => { setTimeout(next, 1000) })
+  }
+}
+
 const sorted = (text, jobs, results, silent) => {
-  for (const part of text.split(/^## /m).slice(1)) { const [n, ...rest] = part.split('\n'); const job = jobs[+n]; results.set(job.key, readPrinted(rest.join('\n').replaceAll('\r', ''), job.inputs.length).results.map((r) => r ?? { error: silent })) }
+  for (const part of text.split(/^## /m).slice(1)) { const [n, ...rest] = part.split('\n'); const job = jobs[+n]; results.set(job.key, readPrinted(rest.join('\n').replaceAll('\r', ''), job.inputs.length).results.map((r) => r ?? { error: silent, late: true })) }
 }
 export async function runJava(jobs) {
   const at = folder('java'), results = new Map(), exe = (name) => `${compilers.java}/${name}.exe`
@@ -134,7 +156,7 @@ export async function runCpp(jobs) {
       await Promise.all(list.map((j, i) => build([j], `${name}_${i}`)))
       return
     }
-    const ran = await start(`${at}/${name}.exe`, [], { env, ms: 60000 })
+    const ran = await start(`${at}/${name}.exe`, [], { env, ms: Math.min(3, list.length) * 20000 })
     sorted(ran.out, list, results, 'no answer: it crashed or did not end')
   }
   await pool(cut(jobs, Math.max(3, Math.min(10, Math.ceil(jobs.length / LANES)))).map((list, i) => [list, `t${i}`]), ([list, name]) => build(list, name))
