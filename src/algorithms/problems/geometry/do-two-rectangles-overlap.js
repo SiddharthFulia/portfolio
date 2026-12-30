@@ -55,7 +55,7 @@ export default {
   asks: {
     views: { wall: { type: 'plane', label: 'the wall with two posters' } },
     *steps({ a, b }) {
-      yield { say: 'The first poster reaches from 1 to 6 across and from 1 to 5 upwards. The second reaches from 4 to 9 and from 3 to 7.', wall: wall(a, b) }
+      yield { say: 'One poster reaches from 1 to 6 across and from 1 to 5 upwards, the other from 4 to 9 and from 3 to 7. Do they share some area?', wall: wall(a, b) }
       yield { say: 'If the second one hung at 6 to 11, its left edge would touch the right edge of the first. That hides nothing and does not count.', wall: wall(a, [6, 3, 11, 7], { looks: ['bad', 'bad'] }) }
       yield { say: 'But it hangs at 4 to 9. The coloured part belongs to both posters, so one hides a part of the other.', wall: wall(a, b, { more: [4, 3, 6, 5] }) }
       yield { say: 'The answer is true. How large the shared part is does not matter, as long as it has some area.', wall: wall(a, b, { more: [4, 3, 6, 5], looks: ['good', 'good'] }) }
@@ -184,6 +184,7 @@ bool postersOverlap(const vector<int>& a, const vector<int>& b) {
           ['beside', a[2], b[0], 'the first ends at', 'the second begins at', 'to the right of the first', 0], ['beside', b[2], a[0], 'the second ends at', 'the first begins at', 'to the left of the first', 0],
           ['above', a[3], b[1], 'the first ends at height', 'the second begins at height', 'above the first', 1], ['above', b[3], a[1], 'the second ends at height', 'the first begins at height', 'below the first', 1],
         ]
+        yield { at: 'beside', say: 'Overlapping has many forms, but there are only four ways to miss: the second one hangs right of the first, left of it, above it or below it. Try all four.', vars: {}, ...draw({}, {}) }
         for (const [i, [at, end, begin, ends, begins, where, way]] of tests.entries()) {
           const miss = end <= begin, done = i >= 2
           yield { at, say: `Is the second one completely ${where}? ${ends[0].toUpperCase()}${ends.slice(1)} ${end}, ${begins} ${begin}. ${miss ? `${end === begin ? 'They only touch' : 'There is a gap'}, so the answer is false.` : 'No.'}`, vars: { end, begin }, ...draw(way ? both : { [miss ? 'bad' : 'now']: [0, 1] }, way ? { [miss ? 'bad' : 'now']: [0, 1] } : done ? both : {}) }
@@ -243,7 +244,7 @@ bool postersOverlap(const vector<int>& a, const vector<int>& b) {
       views: { wall: { type: 'plane', label: 'the posters and the part they share' } },
       *steps({ a, b }) {
         const left = Math.max(a[0], b[0]), right = Math.min(a[2], b[2]), bottom = Math.max(a[1], b[1]), top = Math.min(a[3], b[3])
-        yield { at: 'left', say: `The posters begin at ${a[0]} and at ${b[0]} from the left. From ${left} on there can be both.`, vars: { left }, wall: wall(a, b, { tone: { now: a[0] === left ? [0, 3] : [4, 7] } }) }
+        yield { at: 'left', say: `Where could a shared part be? The posters begin at ${a[0]} and at ${b[0]} from the left. From ${left} on there can be both.`, vars: { left }, wall: wall(a, b, { tone: { now: a[0] === left ? [0, 3] : [4, 7] } }) }
         yield { at: 'right', say: `They end at ${a[2]} and at ${b[2]}. After ${right} one of them is over.`, vars: { left, right }, wall: wall(a, b, { tone: { now: a[2] === right ? [1, 2] : [5, 6] } }) }
         yield { at: 'bottom', say: `Upwards they begin at ${a[1]} and at ${b[1]}, so the shared part begins at ${bottom}.`, vars: { left, right, bottom }, wall: wall(a, b, { tone: { now: a[1] === bottom ? [0, 1] : [4, 5] } }) }
         yield { at: 'top', say: `They end at ${a[3]} and at ${b[3]}, so the shared part ends at ${top}.`, vars: { left, right, bottom, top }, wall: wall(a, b, { tone: { now: a[3] === top ? [2, 3] : [6, 7] } }) }

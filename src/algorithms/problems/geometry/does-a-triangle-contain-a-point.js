@@ -2,7 +2,6 @@ const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a +
 const turn = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) || 0
 const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a))
 const name = (p) => `(${p[0]}, ${p[1]})`
-const inside = ([a, b, c], p) => { const t = [turn(a, b, p), turn(b, c, p), turn(c, a, p)]; return Math.min(...t) >= 0 || Math.max(...t) <= 0 }
 const cut = (x) => Math.round(x * 10) / 10
 const SIDES = [[0, 1], [1, 2], [2, 0]]
 
@@ -58,8 +57,8 @@ export default {
   asks: {
     views: { map: { type: 'plane', label: 'the bed between three posts, and the beans' } },
     *steps(input) {
-      yield { say: 'Three posts stand at (1, 1), (9, 3) and (3, 9). The string around them marks the bed.', map: bed(input, [], { shape: [0, 1, 2] }) }
-      yield { say: 'Five beans fell down. The one at (5, 4) lies in the bed, so it gets a true.', map: bed(input, [], { tone: { good: [3] } }) }
+      yield { say: 'Three posts stand at (1, 1), (9, 3) and (3, 9). The string around them marks the bed. Which of the five beans lie in it?', map: bed(input, [], { shape: [0, 1, 2] }) }
+      yield { say: 'The bean at (5, 4) lies in the bed, so it gets a true.', map: bed(input, [], { tone: { good: [3] } }) }
       yield { say: '(6, 6) lies exactly under the string, and (9, 3) at a post. Both belong to the bed.', map: bed(input, [], { tone: { good: [3, 4], now: [7] } }) }
       yield { say: '(7, 7) is no further right or up than the posts, but beyond the string. It does not count, and neither does (5, 1).', map: bed(input, [], { tone: { good: [3, 4, 7], bad: [5, 6] } }) }
       yield { say: 'The answer has one entry for each bean, in their order: true, true, false, false, true.', map: bed(input, [true, true, false, false, true]) }
@@ -104,7 +103,7 @@ export default {
       views: { map: { type: 'plane', label: 'threads from the bean to the three posts' } },
       *steps(input) {
         const { corners, beans } = input, [a, b, c] = corners, out = [], whole = Math.abs(turn(a, b, c))
-        yield { at: 'whole', say: `Twice the area of the bed is ${whole}. The doubled area avoids halves.`, vars: { whole }, map: bed(input, out, { shape: [0, 1, 2] }) }
+        yield { at: 'whole', say: `Three triangles lead from a bean to the sides. Inside the bed they fill it exactly, outside they need more room. Twice the area of the bed is ${whole}.`, vars: { whole }, map: bed(input, out, { shape: [0, 1, 2] }) }
         for (const [i, p] of beans.entries()) {
           const parts = [turn(a, b, p), turn(b, c, p), turn(c, a, p)].map(Math.abs), sum = parts[0] + parts[1] + parts[2]
           yield { at: ['parts', 'compare'], say: `${name(p)}: ${parts.join(' + ')} = ${sum}. ${sum === whole ? `That is just the bed${parts.includes(0) ? ', with a part of size 0: the bean is on the edge' : ''}. Inside.` : `That is ${sum - whole} more than the bed, so the bean lies outside.`}`, vars: { whole, sum }, map: bed(input, out, { lines: [0, 1, 2].map((k) => [k, i + 3, sum === whole ? 'good' : 'bad']), tone: { now: [i + 3] } }) }
@@ -201,7 +200,7 @@ vector<bool> beansInBed(const vector<Point>& corners, const vector<Point>& beans
       views: { map: { type: 'plane', label: 'first along one side, then beside the other' } },
       *steps(input) {
         const { corners, beans } = input, [a, b, c] = corners, out = [], raw = turn(a, b, c), sign = raw < 0 ? -1 : 1, whole = raw * sign
-        yield { at: 'whole', say: `Start at ${name(a)}. One side leads to ${name(b)}, the other to ${name(c)}. Twice the area between them is ${whole}.`, vars: { whole }, map: bed(input, out, { lines: [[0, 1, 'now'], [0, 2, 'pair']] }) }
+        yield { at: 'whole', say: `Every place can be reached from ${name(a)} by a share of the way to ${name(b)} and a share of the way to ${name(c)}. A full share is ${whole} here.`, vars: { whole }, map: bed(input, out, { lines: [[0, 1, 'now'], [0, 2, 'pair']] }) }
         for (const [i, p] of beans.entries()) {
           const s = -turn(a, c, p) * sign || 0, t = turn(a, b, p) * sign || 0, yes = s >= 0 && t >= 0 && s + t <= whole
           const mid = [cut(a[0] + (b[0] - a[0]) * s / whole), cut(a[1] + (b[1] - a[1]) * s / whole)]

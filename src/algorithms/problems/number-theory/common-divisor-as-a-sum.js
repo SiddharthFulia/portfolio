@@ -1,4 +1,3 @@
-const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const gcd = (a, b) => (b ? gcd(b, a % b) : a)
 const put = (n) => (n < 0 ? `(${n})` : `${n}`)
 const often = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`)

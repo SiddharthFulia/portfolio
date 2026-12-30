@@ -100,7 +100,7 @@ export default {
             yield { at: ['area', 'bent'], say: `${name(points[i])}, ${name(points[j])}, ${name(points[k])}: twice the area is ${Math.abs(t)}. These three stand in no row, so all of them cannot either: false.`, vars: { i, j, k, area: t }, ground: { points, shape: { of: [i, j, k], tone: 'bad' }, tone: { bad: [i, j, k] } } }
             return false
           }
-          yield { at: 'area', say: `${name(points[i])}, ${name(points[j])}, ${name(points[k])}: the area is 0, so these three stand in one row.`, vars: { i, j, k, area: 0 }, ground: { points, lines: [[i, j, 'pair'], [j, k, 'pair']], tone: { now: [i, j, k] } } }
+          yield { at: 'area', say: `${k === 2 && j === 1 && !i ? 'Do any three stakes make a triangle? ' : ''}${name(points[i])}, ${name(points[j])}, ${name(points[k])}: the area is 0, so these three stand in one row.`, vars: { i, j, k, area: 0 }, ground: { points, lines: [[i, j, 'pair'], [j, k, 'pair']], tone: { now: [i, j, k] } } }
         }
         yield { at: 'end', say: n < 3 ? `There ${n === 1 ? 'is only one stake' : 'are only two stakes'}, so there is no group of three that could bend: true.` : 'No group of three makes a triangle. All stakes stand in one row: true.', vars: {}, ground: { points, tone: { good: range(0, n) } } }
         return true

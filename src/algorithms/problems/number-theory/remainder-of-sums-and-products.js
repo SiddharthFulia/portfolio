@@ -1,6 +1,5 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const SIGN = { '+': '+', '-': '-', '*': '·' }
-const DOES = { '+': 'add', '-': 'take away', '*': 'multiply by' }
 const restOf = (n, m) => ((n % m) + m) % m
 const inBrackets = (n) => (n < 0 ? `(${n})` : `${n}`)
 // The calculation as a row: the first number, then sign and number of each step
