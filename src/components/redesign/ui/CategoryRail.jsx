@@ -20,8 +20,9 @@
 //          "toggle"            one option that is on or off
 // count    leave it out for a row without numbers
 // total    when a search lowers the count: the marks that fall away stay as shadows
-// cell     a grid of cells at least that many px wide instead of one line, for
-//          narrow panels; wide: true gives an option a line of its own
+// cell     equal cells in as many columns as the longest label leaves room for,
+//          never under that many px, for narrow panels; wide: true gives an
+//          option a line of its own
 // marks    false: numbers only
 // small    keeps the type at 14 px on wide screens too
 //
@@ -42,6 +43,23 @@ const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const MOST_MARKS = 16; // above that a bar says more than a comb
 const MOST_FINE = 36;  // the same for the thin marks of "All"
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// How many columns: all in one line if they fit, else full lines without a
+// leftover option at the end, as long as that doesn't make it much taller.
+const ROOM = 10; // least px on each side of a label
+function columns(widths, least, room) {
+  const n = widths.length;
+  const cell = Math.max(least, ...widths.map((w) => w + 2 * ROOM));
+  if (n * cell <= room) return `repeat(${n}, minmax(0, 1fr))`;
+  if (widths.every((w) => w + 2 * ROOM >= 44) && widths.reduce((sum, w) => sum + w + 2 * ROOM, 0) <= room) return `repeat(${n}, auto)`;
+  let best = 1;
+  let lowest = Infinity;
+  for (let c = Math.max(1, Math.min(n, Math.floor(room / cell))); c > 0; c--) {
+    const rows = Math.ceil(n / c);
+    const cost = rows + ((rows * c - n) / c) * 1.5;
+    if (cost < lowest) { best = c; lowest = cost; }
+  }
+  return `repeat(${best}, minmax(0, 1fr))`;
+}
 const plural = (n, [one, many]) => (n === 1 ? one : many);
 
 const spoken = ({ label, count, total = count }, unit) =>
@@ -123,7 +141,25 @@ export default function CategoryRail({
     if (el && s.scrollWidth > s.clientWidth) s.scrollTo({ left: el.offsetLeft - (s.clientWidth - el.offsetWidth) / 2, behavior: still() ? "auto" : behavior });
   }, [at]);
 
+  // Before the marker is placed: it needs the final cells.
+  const fit = useCallback(() => {
+    if (!cell) return;
+    const range = document.createRange();
+    const widths = items().filter((el) => !el.dataset.wide).map((el) => {
+      range.selectNodeContents(el.querySelector(".rail-line"));
+      return Math.ceil(range.getBoundingClientRect().width);
+    });
+    strip.current.style.gridTemplateColumns = columns(widths, cell, strip.current.clientWidth);
+  }, [cell]);
+
+  const labels = options.map((o) => (typeof o.label === "string" ? o.label : o.key)).join("|");
   const first = useRef(true);
+  useLayoutEffect(fit, [fit, labels]);
+  useLayoutEffect(() => {
+    let there = true;
+    if (cell) document.fonts?.ready.then(() => { if (there) { fit(); place(false); } });
+    return () => { there = false; };
+  }, [cell, fit]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     place(!first.current);
     bring(first.current ? "auto" : "smooth");
@@ -141,6 +177,7 @@ export default function CategoryRail({
     };
     let width = s.clientWidth;
     const sizes = new ResizeObserver(() => {
+      if (s.clientWidth !== width) fit();
       place(false);
       if (s.clientWidth !== width) bring("auto");
       width = s.clientWidth;
@@ -152,7 +189,7 @@ export default function CategoryRail({
     s.addEventListener("scroll", ends, { passive: true });
     ends();
     return () => { sizes.disconnect(); s.removeEventListener("scroll", ends); };
-  }, [at, place, bring, options.length]);
+  }, [at, place, bring, fit, options.length]);
 
   const onKeyDown = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || kind === "toggle") return;
