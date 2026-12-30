@@ -9,8 +9,10 @@
 // redirect or a rewrite in vercel.json, and all others are answered with 404.
 // Pages that hardly anything links to, that say too little or nearly the same as
 // another one are found by check-index.mjs.
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
 import { HOME_HEAD, SITE, headFor } from '../src/data/heads.js'
 import { ALIASES, VAULT_PAGES } from '../src/data/routes.js'
@@ -168,6 +170,14 @@ need(ANNOUNCED === SITE && read(`public/${KEY}.txt`) === KEY, `public/${KEY}.txt
   need(same(changedBy(news, B), [one, two]) && same(changedSince(news, first), [one, two]) && news.pages[one][1] === days[1], 'changes.mjs: a page that changed and one that is gone are not the news of that version')
   need(same(changedBy(later, B), [one, two]) && !changedBy(later, C).length && later.pages[one][1] === days[1], 'changes.mjs: the next version forgets when a page changed')
   need(message([one, one]).urlList.length === 1 && message([one]).urlList[0] === SITE + one, 'announce.mjs: an address is there twice or has another form')
+
+  // The script itself. Its fetch is replaced before it starts, so nothing can leave this computer: what it would send is printed.
+  const fake = `data:text/javascript,${encodeURIComponent(`globalThis.fetch = async (url, o) => { if (o.method === 'POST') console.log('SENT ' + o.body); return new Response(o.method === 'POST' ? '' : url.endsWith('.txt') ? '${KEY}' : process.env.LIST) }`)}`
+  const sent = (LIST, args, ANNOUNCE) => spawnSync(process.execPath, ['--import', fake, fileURLToPath(new URL('scripts/announce.mjs', root)), ...args], { env: { ...process.env, LIST, ANNOUNCE }, encoding: 'utf8', timeout: 15_000 }).stdout.split('\n').filter((line) => line.startsWith('SENT ')).map((line) => JSON.parse(line.slice(5)).urlList.join(' ')).join(' and ')
+  const small = (page, gone) => JSON.stringify({ commit: B, earlier: [A], gone: { '/gone': B, ...gone }, pages: { '/': ['1'], '/new': ['2', days[1], B], '/older': ['3', days[0], A], ...page } }), news2 = `${SITE}/new ${SITE}/gone`
+  need(sent(small(), ['--send'], 'on') === news2, 'announce.mjs: it does not send the pages of the version that is live, once and nothing else')
+  for (const odd of ['//evil.example/x', '.evil.example/x', '@evil.example/x', '/../x', '/tools?x=1', '/app.html', '']) need(!sent(small({ [odd]: ['4', days[1], B] }), ['--send'], 'on') && !sent(small({}, { [odd]: B }), ['--send'], 'on'), `announce.mjs: it sends "${odd}", which is not an address of this site`)
+  for (const broken of ['<!doctype html>', '[]', '{"pages":{}}', `{"commit":"${B}","pages":[["1","${days[1]}","${B}"]]}`]) need(!sent(broken, ['--send'], 'on'), `announce.mjs: it makes a message out of ${broken}`)
 }
 
 console.log(`${pages.length} public addresses, each with a title, a description and a text of its own${dist ? `, all of them written in ${dist}` : ''}`)

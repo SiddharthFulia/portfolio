@@ -30,8 +30,14 @@ const SAYS = {
 export const changedBy = (list, commit) => [...Object.entries(list.pages).filter(([, [, , c]]) => c && c === commit).map(([path]) => path), ...Object.entries(list.gone ?? {}).filter(([, c]) => c === commit).map(([path]) => path)]
 /** The addresses that differ between two lists. */
 export const changedSince = (list, old) => [...Object.entries(list.pages).filter(([path, [print]]) => old.pages[path]?.[0] !== print).map(([path]) => path), ...Object.keys(old.pages).filter((path) => !list.pages[path])]
-/** The message, as IndexNow wants it. */
-export const message = (paths) => ({ host: new URL(SITE).host, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: [...new Set(paths)].map((path) => SITE + path) })
+/** How the site writes an address; the sitemap has no other (check-heads.mjs). ".evil.example" behind the name of the site would be another site. */
+export const ADDRESS = /^\/$|^(\/[a-z0-9-]+)+$/
+/** The message, as IndexNow wants it. A list with anything else in it is broken: then there is none. */
+export const message = (paths) => {
+  const odd = paths.find((path) => !ADDRESS.test(path))
+  if (odd !== undefined) throw new Error(`${JSON.stringify(odd)} is not an address of this site. The list is broken, so nothing is sent.`)
+  return { host: new URL(SITE).host, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: [...new Set(paths)].map((path) => SITE + path) }
+}
 
 const get = (path) => fetch(SITE + path, { signal: AbortSignal.timeout(15_000), headers: { 'User-Agent': 'announce.mjs (IndexNow)' } })
 
@@ -56,6 +62,7 @@ async function main(args) {
   const file = (name) => JSON.parse(readFileSync(name, 'utf8'))
   const commit = after('--deployment')?.slice(0, 8)
   const list = after('--list') ? file(after('--list')) : await liveList(commit)
+  if (!list?.pages?.['/']) throw new Error('This is not a list of pages, so nothing is sent.')
   const paths = after('--before') ? changedSince(list, file(after('--before'))) : changedBy(list, commit ?? list.commit)
   const { urlList, ...rest } = message(paths)
   console.log(`${Object.keys(list.pages).length} pages in version ${list.commit || 'without a commit'}, ${urlList.length} to announce`)
