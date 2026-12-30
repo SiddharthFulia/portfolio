@@ -13,7 +13,7 @@ export function close() { if (loops) for (const k in loops) loops[k]?.stop(); lo
 
 // After every picture: how much moved in the last step.
 export function hear(did, now) {
-  if (!loops) return
+  if (!loops || document.hidden) return
   const want = { fire: Math.min(1, did.fire / 260), water: Math.min(1, did.water / 170), grains: Math.min(1, did.grains / 260) }
   for (const k in near) near[k] += (want[k] - near[k]) * 0.12
   loops.fire?.to(near.fire * 0.085, 260 + near.fire * 420)

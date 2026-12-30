@@ -79,7 +79,7 @@ export default function makeBoard(canvas, host) {
     const erase = held.Delete || held.Backspace, far = gone * 0.055
     const x = Math.max(0, Math.min(box.cols - 1, (over.fx ?? over.x) + dx * far)), y = Math.max(0, Math.min(box.rows - 1, (over.fy ?? over.y) + dy * far))
     over = { x: Math.round(x), y: Math.round(y), fx: x, fy: y }
-    if (held.Enter || erase) { pour(hand ? [...strokeCells(hand.at, over), over] : [over]); hand = { erase, at: over } }
+    if (held.Enter || erase) { const way = hand ? strokeCells(hand.at, over) : [over]; if (way.length) pour(way); hand = { erase, at: over } }
     if (dx || dy) fresh = true
   }
   const menu = (e) => e.preventDefault()
@@ -104,10 +104,12 @@ export default function makeBoard(canvas, host) {
     if (drew) picture?.pace(now - last)
     last = now
     if (keyed && over && Object.keys(held).length) byKeys(gone)
-    else if (hand && running && mat() !== WALL) pour([hand.at]) // held still it goes on pouring
     if (hand) sound.pour(mat(), now)
     if (running) due = Math.min(4, due + (gone / STEP) * speed)
-    while (running && due >= 1) { step(box, gravity); due--; fresh = stirred = true }
+    while (running && due >= 1) {
+      if (hand && mat() !== WALL) pour([hand.at, hand.at]) // held still it goes on pouring, on every screen as fast
+      step(box, gravity); due--; fresh = stirred = true
+    }
     if (running) sound.hear(box.did, now); else sound.quiet()
     drew = fresh || (running && !calm.matches)
     if (drew) { draw(now); fresh = false }
