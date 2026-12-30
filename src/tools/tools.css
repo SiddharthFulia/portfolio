@@ -70,6 +70,7 @@
 .tl-select option { color: var(--text-1); background: var(--surface-1); }
 .tl-area { display: block; resize: vertical; }
 .tl-area[data-mono], .tl-code { font-family: var(--font-mono); font-size: 0.9375rem; }
+@media (pointer: coarse) { textarea.tl-area[data-mono] { font-size: 1rem; } } /* a phone zooms into anything smaller */
 .tl-in-text, .tl-out-text { min-height: clamp(13rem, 34vh, 22rem); }
 /* beside a long result the field uses the room it has */
 @media (min-width: 900px) { .tl-bench[data-two]:not([data-fields="last"]) > .tl-panel > .tl-in { display: flex; flex: 1; flex-direction: column; } .tl-bench[data-two]:not([data-fields="last"]) .tl-in-text { flex: 1; max-height: 44rem; } }
