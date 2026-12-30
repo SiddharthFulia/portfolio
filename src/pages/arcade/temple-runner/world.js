@@ -79,6 +79,7 @@ export default function makeWorld(look) {
   pool('shield', things.jade(), look.charm, 3, { casts: true, thing: true })
   pool('bridge', things.bridge(), look.coin, 2, { thing: true })
   pool('chip', things.chip(), look.slate, 20, { thing: true })
+  pool('sprig', green.vine(4, 0.42), look.leaf, 30, { thing: true })
   pool('garland', things.garland(), look.leaf, 1, { casts: true, thing: true })
 
   const spots = makeSpots(look, SPOTS)

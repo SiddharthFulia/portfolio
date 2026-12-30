@@ -80,20 +80,24 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
     bits.burst(at.x, y, at.z, how)
   }
   // Pieces that fly, bounce once and are gone: { pool, i } of something in world.js.
-  const fling = (piece) => { pieces.push({ turn: 0, tilt: 0, roll: 0, t: 0, life: 0.9, size: 1, ...piece }) }
-  const chips = (at, y, many, push) => {
+  const fling = (piece) => { pieces.push({ turn: 0, tilt: 0, roll: 0, t: 0, life: 0.9, size: 1, fall: 14, ...piece }) }
+  const LEAFY = { pool: 'sprig', fall: 5, up: 0.8, life: 1 }
+  const chips = (at, y, many, push, { pool = 'chip', fall = 14, up = 2.6, life = 0.75 } = {}) => {
     if (calm()) return
     for (let k = 0; k < many; k++) {
       const a = (k / many) * 6.28 + now * 7, v = 2.2 + ((k * 7) % 5) * 0.55, size = 0.7 + ((k * 3) % 4) * 0.3
-      fling({ pool: 'chip', i: world.put('chip', at.x, y, at.z, a, size), x: at.x, y, z: at.z, vx: Math.cos(a) * v + push.x, vy: 2.6 + ((k * 5) % 4) * 0.7, vz: Math.sin(a) * v + push.z, spin: 9 + k, life: 0.75 + (k % 3) * 0.15, size })
+      const high = pool === 'chip' ? y : y + ((k * 5) % 7) * 0.17, off = pool === 'chip' ? 0 : 0.5
+      const px = at.x + Math.cos(a) * off, pz = at.z + Math.sin(a) * off
+      fling({ pool, fall, i: world.put(pool, px, high, pz, a, size), x: px, y: high, z: pz, vx: Math.cos(a) * v + push.x, vy: up + ((k * 5) % 4) * 0.7, vz: Math.sin(a) * v + push.z, turn: a, spin: (pool === 'chip' ? 9 : 4) + (k % 6), life: life + (k % 3) * 0.15, size })
     }
   }
+  const onward = ({ turn }) => ({ x: -Math.sin(turn) * 3, z: -Math.cos(turn) * 3 }) // a little with the runner
   const fly = (dt) => {
     for (let k = pieces.length - 1; k >= 0; k--) {
       const f = pieces[k]
       f.t += dt
       if (f.t > f.life) { world.take(f.pool, f.i); pieces.splice(k, 1); continue }
-      f.vy -= 14 * dt
+      f.vy -= f.fall * dt
       f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt
       if (f.y < 0.08 && f.vy < 0) { f.y = 0.08; f.vy *= -0.38; f.vx *= 0.6; f.vz *= 0.6; f.spin *= 0.5 }
       f.tilt += f.spin * dt; f.roll += f.spin * 0.6 * dt
@@ -117,7 +121,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   }
   const COIN = { color: ['#ffd75e', '#fff3c4'], add: 1.2, n: 5, size: 0.2, life: 0.38, up: 1.8, speed: 1.9, fall: 4 }
   const GEM = { color: ['#e05cff', '#f7c4ff', '#ffffff'], add: 1.2, n: 22, size: 0.3, life: 0.8, up: 3, speed: 3.6, fall: 5 }
-  const LEAVES = { color: ['#48a83f', '#2f8f3c', '#6fb04a', '#ff6f4e'], add: 2, n: 24, size: 0.17, life: 1.2, speed: 2.8, up: 2.2, fall: 3 }
+  const LEAVES = { color: ['#6fb04a', '#ff6f4e', '#ff9070'], add: 2, n: 14, size: 0.1, life: 1, speed: 2.8, up: 2.2, fall: 3 }
   const STONE = { color: ['#4d6a8f', '#33486b', '#7f9bb8'], add: 2, n: 14, size: 0.2, life: 0.8, speed: 4, up: 3.4, fall: 11 }
   const JADE = { color: CHARM.shield, add: 2, n: 18, size: 0.17, life: 0.7, speed: 4.4, up: 2.6, fall: 5 }
 
@@ -129,8 +133,8 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       if (!l) return
       if (l.gone || l.s < s - 4) { for (let k = 0; k < MARKS; k++) marks.hide(first + k); charms[slot] = null; return }
       const [deep, pale, mid] = CHARM[l.kind], beat = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(now * 3 + slot)
-      marks.set(first, { x: l.x, y: 1.05, z: l.z, size: 2.5 + beat * 0.3, color: mid, a: 0.42 })
-      marks.set(first + 1, { x: l.x, y: 0.04, z: l.z, size: 2.3, color: mid, a: 0.75, flat: true })
+      marks.set(first, { x: l.x, y: 1.05, z: l.z, size: 2.6 + beat * 0.3, color: mid, a: 0.5 })
+      marks.set(first + 1, { x: l.x, y: 0.04, z: l.z, size: 2.5, color: deep, a: 0.95, flat: true })
       marks.set(first + 2, { x: l.x, y: 2.5, z: l.z, size: 1.5, color: pale, a: 0.2 + beat * 0.1 })
       for (let k = 3; k < MARKS; k++) {
         const a = (calm() ? 0 : now * (l.kind === 'magnet' ? 1.7 : 1.1)) + k * 1.257, r = 0.68 + 0.12 * Math.sin(now * 2.3 + k * 2)
@@ -142,12 +146,12 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   // The shield lies down over a hole and carries the runner across.
   const layBridge = (run, dt) => {
     const l = end ? null : live.find((g) => g.kind === 'gap' && g.thing.lane === run.lane && g.s - s < 3 && g.s - s > -1.5 && (g.thing.hit || (run.layers > 0 && run.height <= 0)))
-    if (l && span?.l !== l) { if (span) world.take('bridge', span.i); span = { l, k: 0, i: world.put('bridge', l.x, -0.13, l.z, l.turn, 0.01) } }
+    if (l && span?.l !== l) { if (span) world.take('bridge', span.i); span = { l, k: 0, i: world.put('bridge', l.x, 0.03, l.z, l.turn, 0.01) } }
     if (!span) return
     span.k = near(span.k, l ? 1 : 0, l ? 15 : 11, dt)
     if (!l && span.k < 0.03) { world.take('bridge', span.i); marks.hide(MARKS * 3); span = null; return }
-    world.place('bridge', span.i, { x: span.l.x, y: -0.13, z: span.l.z, turn: span.l.turn, size: Math.max(0.01, span.k) })
-    marks.set(MARKS * 3, { x: span.l.x, y: 0.06, z: span.l.z, size: 4.2 * span.k, color: '#8df0c4', a: 0.5, flat: true })
+    world.place('bridge', span.i, { x: span.l.x, y: 0.03, z: span.l.z, turn: span.l.turn, size: Math.max(0.01, span.k) })
+    marks.set(MARKS * 3, { x: span.l.x, y: 0.06, z: span.l.z, size: 5 * span.k, color: '#8df0c4', a: 0.32, flat: true })
   }
   const PETALS = { color: ['#ff7a5c', '#ffb08a', '#ffd9a0', '#fff1d8'], add: 2, size: 0.11, life: 2.2, fall: 1.5, up: 3.4, speed: 2.6 }
 
@@ -203,7 +207,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         if (it && e.pulled && !calm()) flights.push({ pool: it.pool, i: it.i, x: it.x, y, z: it.z, turn: it.turn, t: 0, long: 0.26 })
         else { if (it) world.take(it.pool, it.i); throwAt(x, y, -0.2, e.type === 'gem' ? GEM : COIN) }
       } else if (e.type === 'knock') { // the rock flies aside, the vines swing and tear
-        const it = drop(e.thing), away = e.thing.lane > 1 ? -1 : 1
+        const it = drop(e.thing), away = (e.thing.lane > 1 ? -1 : 1) * (run.alive ? 1 : -1) // at the end not in front of the camera
         hurt = e.thing.type === 'vine' ? 'smack' : 'stub'
         pose.hit = { side: away, speed: run.pace * METRE }
         kick = 1
@@ -213,7 +217,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
           fling({ pool: it.pool, i: it.i, x: it.x, y: 0.1, z: it.z, turn: it.turn, vx: push.x, vy: 4.2, vz: push.z, spin: -7, life: 1.1 })
           chips(it, 0.4, 6, push)
           throwAt(x, 0.35, -0.5, STONE)
-        } else { swings.push({ ...it, t: 0, far: calm() ? 0.5 : 1.25 }); throwAt(x, 1.3, -0.5, LEAVES) }
+        } else { swings.push({ ...it, t: 0, far: calm() ? 0.5 : 1.25 }); throwAt(x, 1.3, -0.5, LEAVES); chips(it, 0.95, 10, onward(it), LEAFY) }
       } else if (e.type === 'stumble') { dip = -0.3; chase.comes(run.lane)
       } else if (e.type === 'power') {
         const it = drop(e.thing)
@@ -228,13 +232,15 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         if (!it) return
         if (it.kind === 'rock') { world.take(it.pool, it.i); chips(it, 0.45, 11, { x: 0, z: 0 }); throwAt(x, 0.4, -0.7, { ...STONE, n: 22 }) } else {
           world.take('vines', it.v)
-          for (const h of [0.9, 1.4, 1.9]) throwAt(x, h, -0.7, { ...LEAVES, n: 16, speed: 4, size: 0.2 })
+          chips(it, 0.8, 26, onward(it), LEAFY)
+          throwAt(x, 1.4, -0.7, { ...LEAVES, n: 22, speed: 4 })
         }
       } else if (e.type === 'carried') { fright = 0.75; cast.figure.saved?.(); throwAt(x, 0.1, -0.8, JADE)
       } else if (e.type === 'end') {
         const speed = run.pace * METRE
-        end = { cause: e.cause, hit: e.hit, t: 0, real: 0, s: run.gone * METRE, speed, high: run.height * UP, edge: Math.max(0.42, Math.min(0.6, EDGE / speed)) }
+        end = { cause: e.cause, hit: e.hit, t: 0, real: 0, s: run.gone * METRE, speed, high: run.height * UP, side: 1, edge: Math.max(0.42, Math.min(0.6, EDGE / speed)) }
         side = e.cause === 'corner' && corner ? corner.dir : x > 0.5 ? -1 : 1
+        end.side = side
         pose.hit = { side: e.cause === 'monkey' ? side : -side, speed, edge: end.edge, hang: HANGS } // they turn towards the camera
         kick = e.cause === 'monkey' ? 1 : 0.4
         if (e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 9, size: 0.4, life: 0.6, speed: 3, up: 1.4, wide: 0.7 }) // little: the face is to be seen
@@ -416,7 +422,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   // a shader would have to be translated in the middle of it.
   let gone = false
   const draw = () => stage.renderer.render(stage.scene, stage.camera)
-  for (const name of ['gap', 'rock0', 'vineGate', 'vines', 'coin', 'gem', 'magnet', 'shield', 'bridge', 'chip', 'garland']) world.put(name, 0, 1, -6)
+  for (const name of ['gap', 'rock0', 'vineGate', 'vines', 'coin', 'gem', 'magnet', 'shield', 'bridge', 'chip', 'sprig', 'garland']) world.put(name, 0, 1, -6)
   marks.set(0, { x: 0, y: 1, z: -6, size: 1 })
   bits.burst(0, 1, -6, { n: 1 })
   bits.update(0)
