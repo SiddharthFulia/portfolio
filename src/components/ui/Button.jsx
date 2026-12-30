@@ -36,7 +36,7 @@
 // All other antd Button props pass through (loading, icon, size, block,
 // shape, href, target, …).
 
-import { forwardRef } from 'react'
+import { cloneElement, forwardRef, isValidElement } from 'react'
 import { Button as AntButton } from 'antd'
 
 // The string baked into Antd's `type` + `danger` props, plus the
@@ -111,6 +111,11 @@ const VARIANTS = {
   },
 }
 
+// antd's icons have names. Beside words that made "bulb Lights out" for a screen
+// reader. Without plain words the icon's name may be the only one, so it stays.
+const inWords = (c) => typeof c === 'string' ? !!c.trim() : Array.isArray(c) && c.some(inWords)
+const beside = (icon, words) => isValidElement(icon) && inWords(words) ? cloneElement(icon, { 'aria-hidden': true }) : icon
+
 // Passes its ref on: tooltips, menus and popovers need the real element.
 const Button = forwardRef(function Button({
   variant = 'secondary',
@@ -119,6 +124,7 @@ const Button = forwardRef(function Button({
   type,                                           // antd `type` if caller insists
   success = false,                                // emerald flash for 400ms (copy / save)
   pending = false,                                // amber pulse for 200ms (fire / submit)
+  icon,
   children,
   ...rest
 }, ref) {
@@ -156,6 +162,7 @@ const Button = forwardRef(function Button({
       aria-label={named ? children : undefined}
       aria-busy={rest.loading ? true : undefined}
       className={`sid-btn ${v.className || ''} ${className}`.trim()}
+      icon={beside(icon, children)}
       {...rest}
     >
       {children}
