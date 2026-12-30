@@ -40,7 +40,7 @@ export default function makeStage(canvas, box, { sized, draw }) {
     canvas.style.top = `${t.top - b.top}px`
     canvas.style.width = `${t.width}px`
     canvas.style.height = `${t.height}px`
-    const next = { k: unit * sharp, dot: 1 / unit, left: box.x - (b.left - t.left) / unit, top: box.y - (b.top - t.top) / unit, w: t.width / unit, h: t.height / unit, px: w, py: h }
+    const next = { k: unit * sharp, dot: 1 / unit, left: box.x - (b.left - t.left) / unit, top: box.y - (b.top - t.top) / unit, w: w / (unit * sharp), h: h / (unit * sharp), px: w, py: h } // whole pixels, or the last row is never filled
     if (canvas.width === w && canvas.height === h && Math.abs(next.k - view.k) < 1e-3 && Math.abs(next.left - view.left) < 1e-3 && Math.abs(next.top - view.top) < 1e-3) return
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     Object.assign(view, next, { right: next.left + next.w, bottom: next.top + next.h, wide: t.width >= t.height })
