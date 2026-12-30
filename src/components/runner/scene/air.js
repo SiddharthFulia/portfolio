@@ -68,6 +68,7 @@ export default function makeAir(stage) {
       uniform float uDisc, uSeas, uStars, uVeil, uNorth; uniform vec3 uVeilTint; varying vec3 vDir;
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(grit(i), grit(i + vec2(1, 0)), f.x), mix(grit(i + vec2(0, 1)), grit(i + vec2(1, 1)), f.x), f.y); }
       float cloudy(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.28 + noise(p * 4.3 + 3.0) * 0.17; }
+      float bay(vec2 p, vec2 at, vec2 wide) { return 1.0 - smoothstep(0.45, 1.22, length((p - at) / wide)); }
       void main() {
         vec3 d = normalize(vDir), c = sky(d); float h = d.y, s = dot(d, uAt);
         if (uStars > 0.01 && h > 0.0) {
@@ -88,11 +89,22 @@ export default function makeAir(stage) {
           }
           c += glow * uNorth * 0.8;
         }
-        float full = smoothstep(1.0 - uDisc * mix(1.5, 1.0, min(1.0, uSeas * 2.0)), 1.0 - uDisc * mix(0.55, 0.965, min(1.0, uSeas * 2.0)), s);
-        if (full > 0.0) {
-          vec3 side = normalize(cross(uAt, vec3(0.0, 1.0, 0.0))); vec2 q = vec2(dot(d, side), d.y - uAt.y) / sqrt(uDisc * 2.0);
-          float ball = sqrt(max(0.0, 1.0 - dot(q, q))), seas = smoothstep(0.25, 0.75, cloudy(q * 2.6 + 4.1)) * 0.7 + 0.3 * noise(q * 9.0 + 2.0);
-          c = mix(c, mix(vec3(1.0, 0.99, 0.94), uGlow, uSeas) * mix(1.12, 1.06 - 0.26 * seas, uSeas) * (0.84 + 0.18 * ball), full);
+        // Measured on the screen, so that it is round also at the side of a wide picture.
+        vec3 eye = mat3(viewMatrix) * d, mid = mat3(viewMatrix) * uAt;
+        if (s > 0.8 && eye.z < 0.0 && mid.z < 0.0) {
+          vec2 q = (eye.xy / eye.z - mid.xy / mid.z) * mid.z / sqrt(uDisc * 2.0); float r = length(q), moon = min(1.0, uSeas * 2.0);
+          float full = 1.0 - smoothstep(mix(0.74, 0.975, moon), mix(1.22, 1.0, moon), r);
+          if (moon > 0.0) c += uGlow * moon * (0.30 * exp(-3.4 * max(0.0, r - 1.0)) + 0.10 * exp(-0.9 * max(0.0, r - 1.0)));
+          if (full > 0.0) {
+            vec2 w = q + (vec2(cloudy(q * 3.1 + 4.1), cloudy(q * 3.1 + 11.7)) - 0.5) * 0.34;
+            float seas = bay(w, vec2(-0.26, 0.48), vec2(0.36, 0.30)) + bay(w, vec2(0.27, 0.44), vec2(0.22, 0.20)) + bay(w, vec2(0.46, 0.14), vec2(0.27, 0.22)) + bay(w, vec2(0.79, 0.32), vec2(0.10, 0.13))
+              + bay(w, vec2(0.70, -0.10), vec2(0.14, 0.21)) + bay(w, vec2(-0.66, 0.16), vec2(0.23, 0.46)) + bay(w, vec2(-0.58, -0.38), vec2(0.15, 0.15)) + bay(w, vec2(-0.22, -0.30), vec2(0.26, 0.20));
+            vec2 ray = q - vec2(-0.08, -0.66); float far = length(ray), a = atan(ray.y, ray.x);
+            float bright = exp(-far * 2.6) * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(a * 7.0 + 2.0 * sin(a * 3.0)), 3.0)) + smoothstep(0.075, 0.04, far) * 0.5;
+            float ground = 1.05 - 0.27 * min(1.0, seas) * (0.80 + 0.35 * cloudy(q * 6.0 + 2.0)) + 0.16 * bright + 0.12 * (noise(q * 15.0 + 5.0) - 0.5) + 0.07 * (noise(q * 31.0) - 0.5);
+            float ball = sqrt(max(0.0, 1.0 - r * r)); vec3 dust = mix(uGlow, uGlow * vec3(0.90, 0.95, 1.06), min(1.0, seas));
+            c = mix(c, mix(vec3(1.0, 0.99, 0.94) * 1.12 * (0.84 + 0.18 * ball), dust * ground * (0.80 + 0.22 * ball + 0.05 * dot(q, vec2(0.6, 0.8))), moon), full);
+          }
         }
         if (uVeil > 0.01 && h > -0.01) {
           vec2 p = vec2(d.x * 2.6, h * 15.0) / (0.55 + h) + vec2(uTime * 0.006, 0.0);
