@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Briefcase, Cake, CalendarDays, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Equal, EqualApproximately, Gift, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Briefcase, Cake, CalendarDays, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Equal, EqualApproximately, Fuel, Gauge, Gift, Grid3x3, Maximize, Move3d, MoveUpRight, Network, Percent, PersonStanding, Proportions, Radical, Receipt, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Thermometer, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Weight, Zap } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -49,4 +49,15 @@ export default {
   "week-number": CalendarDays,
   "day-of-the-week": CalendarSearch,
   "leap-years": CalendarSync,
+  "unit-converter": Ruler,
+  "kg-to-lb": Weight,
+  "cm-to-feet": PersonStanding,
+  "celsius-to-fahrenheit": Thermometer,
+  "km-to-miles": Route,
+  "inches-to-cm": RulerDimensionLine,
+  "litres-to-gallons": Droplets,
+  "kmh-to-mph": Gauge,
+  "square-metres-to-square-feet": Maximize,
+  "kw-to-hp": Zap,
+  "mpg-to-litres-per-100-km": Fuel,
 };

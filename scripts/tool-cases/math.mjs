@@ -330,4 +330,62 @@ export default {
     { with: { year: "2000", to: "2020" }, want: (r) => r.big.value === "A leap year" && r.text === "2000, 2004, 2008, 2012, 2016, 2020" },
     { with: { year: "x" }, error: /year/ },
   ],
+
+  // ── Units: from the legal definitions, with python fractions
+  "unit-converter": [
+    { do: async (page, help) => {
+      const field = (n) => page.getByLabel(n, { exact: true }), sum = () => field("To").inputValue();
+      help.assert((await sum()) === "39.3700787", `100 cm are ${await sum()} inches`);
+      await field("From").fill("2.54"); help.assert((await sum()) === "1", "2.54 cm are an inch");
+      await field("To").fill("12"); help.assert((await field("From").inputValue()) === "30.48", "12 inches are 30.48 cm");
+      await page.getByRole("button", { name: "Temperature", exact: true }).click(); await field("From").fill("-40"); help.assert((await sum()) === "-40", "-40 is the same on both");
+      await field("From").fill("-300"); help.assert(await page.getByText("absolute zero").isVisible(), "says that it is too cold");
+      await page.getByRole("button", { name: "Fuel use", exact: true }).click(); await field("From").fill("8"); help.assert((await sum()) === "29.4018229", `8 l are ${await sum()} mpg`);
+      await page.getByRole("button", { name: "Area", exact: true }).click(); await field("To, unit").selectOption("ac"); await field("From").fill("4046.8564224"); help.assert((await sum()) === "1", "an acre");
+      await page.getByRole("button", { name: "Swap" }).click(); help.assert((await page.getByLabel("From, unit").inputValue()) === "ac", "swapped");
+      await field("From").fill("abc"); help.assert(await page.getByText("Write a number").isVisible(), "asks for a number");
+    } },
+  ],
+  "kg-to-lb": [
+    { want: both("154.3236 lb", { "Stones and pounds": "11 st 0.3 lb" }) },
+    { with: { way: "back", x: "1" }, want: "0.4535924 kg" },
+    { with: { x: "-2" }, error: /kilograms/ },
+  ],
+  "cm-to-feet": [
+    { want: "5 ft 8.9 in" },
+    { with: { cm: "182.88" }, want: "6 ft 0 in" },
+    { with: { cm: "182.8" }, want: "6 ft 0 in" },                         // never 5 ft 12 in
+    { with: { way: "back", ft: "5", inch: "9" }, want: "175.26 cm" },
+    { with: { cm: "tall" }, error: /centimetres/ },
+  ],
+  "celsius-to-fahrenheit": [
+    { want: "68 °F" },
+    { with: { x: "-40" }, want: "-40 °F" },
+    { with: { x: "36.6" }, want: "97.88 °F" },
+    { with: { way: "back", x: "98.6" }, want: "37 °C" },
+    { with: { x: "-300" }, error: /Celsius/ },
+  ],
+  "km-to-miles": [
+    { want: "6.213712 mi" }, { with: { x: "42.195" }, want: "26.21876 mi" }, { with: { way: "back", x: "1" }, want: "1.609344 km" },
+    { with: { x: "far" }, error: /kilometres/ },
+  ],
+  "inches-to-cm": [
+    { want: "68.58 cm" }, { with: { way: "back", x: "10" }, want: both("3.937008 in", { "On a ruler, to a sixteenth": "3 15/16 in" }) },
+    { with: { x: "" }, error: /inches/ },
+  ],
+  "litres-to-gallons": [
+    { want: both("13.2086 gal", { "UK gallons": "10.99846 gal" }) }, { with: { way: "back", x: "1" }, want: "3.785412 l" }, { with: { x: "-1" }, error: /litres/ },
+  ],
+  "kmh-to-mph": [
+    { want: both("62.13712 mph", { "One kilometre takes": "36 s", "Metres per second": "27.77778 m/s" }) }, { with: { way: "back", x: "70" }, want: "112.6541 km/h" }, { with: { x: "?" }, error: /kilometres/ },
+  ],
+  "square-metres-to-square-feet": [
+    { want: both("807.2933 ft²", { "Square yards": "89.69925 yd²" }) }, { with: { way: "back", x: "1,200" }, want: "111.4836 m²" }, { with: { x: "" }, error: /square metres/ },
+  ],
+  "kw-to-hp": [
+    { want: both("134.1022 hp", { "Metric horsepower (PS, CV)": "135.9622 PS" }) }, { with: { way: "back", x: "1" }, want: "0.7456999 kW" }, { with: { x: "x" }, error: /kilowatts/ },
+  ],
+  "mpg-to-litres-per-100-km": [
+    { want: both("7.840486 l/100 km", { "Kilometres per litre": "12.7543 km/l" }) }, { with: { way: "back", x: "5" }, want: "47.04292 mpg (US)" }, { with: { x: "0" }, error: /miles/ },
+  ],
 };

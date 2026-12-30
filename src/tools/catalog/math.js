@@ -62,4 +62,17 @@ export default [
   { slug: "week-number", name: "Week number", about: "The number of the week for a date, and the days of any week.", kit: "math/dates", words: "calendar week iso kw what week is it" },
   { slug: "day-of-the-week", name: "Day of the week", about: "Which weekday any date was or will be, with its month.", kit: "math/dates", words: "weekday what day was date monday sunday" },
   { slug: "leap-years", name: "Leap years", about: "Is it a leap year, why, and which ones come next.", kit: "math/dates", words: "29 february 366 days gregorian" },
+
+  // Units
+  { slug: "unit-converter", name: "Unit converter", about: "Length, weight, temperature, area and fourteen more, both ways, with every unit at once.", kit: "math/Converter", words: "convert units measurement metric imperial length weight pressure energy speed data torque lakh acre guntha", star: true },
+  { slug: "kg-to-lb", name: "Kilograms to pounds", about: "And back, with stones, ounces and a table.", kit: "math/units", words: "kg to lb lbs weight convert pounds to kilograms kilos stone" },
+  { slug: "cm-to-feet", name: "Centimetres to feet and inches", about: "Your height the other way, drawn beside a ruler.", kit: "math/units", words: "cm to feet inches height convert foot ft in how tall" },
+  { slug: "celsius-to-fahrenheit", name: "Celsius to Fahrenheit", about: "And back, on two thermometers side by side, with the points to remember.", kit: "math/units", words: "c to f temperature degrees convert kelvin oven fever" },
+  { slug: "km-to-miles", name: "Kilometres to miles", about: "And back, with the distances of races in the table.", kit: "math/units", words: "km to mi distance convert miles to kilometers marathon" },
+  { slug: "inches-to-cm", name: "Inches to centimetres", about: "And back, to a sixteenth of an inch as on a ruler.", kit: "math/units", words: "inch to cm mm convert screen fraction ruler centimeters" },
+  { slug: "litres-to-gallons", name: "Litres to gallons", about: "American and British gallons, and back.", kit: "math/units", words: "l to gal liters volume convert uk us pints" },
+  { slug: "kmh-to-mph", name: "Km/h to mph", about: "Speed limits and wind, and back, with knots and metres a second.", kit: "math/units", words: "speed convert kph miles per hour knots" },
+  { slug: "square-metres-to-square-feet", name: "Square metres to square feet", about: "The size of a flat or a plot, and back, also in square yards.", kit: "math/units", words: "sqm to sqft area m2 ft2 flat plot carpet gaj" },
+  { slug: "kw-to-hp", name: "Kilowatts to horsepower", about: "And back, for both kinds of horsepower.", kit: "math/units", words: "kw to hp ps bhp engine power convert" },
+  { slug: "mpg-to-litres-per-100-km", name: "Mpg to litres per 100 km", about: "Fuel use both ways, with km per litre, as it is given in India.", kit: "math/units", words: "fuel economy consumption mileage kmpl convert" },
 ];
