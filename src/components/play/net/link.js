@@ -202,7 +202,7 @@ export const rooms = {
   answer: (who, yes) => send('answer', { who, yes }),
   sit: (to) => send('sit', { to }),
   ready: (on) => send('ready', { on }),
-  addBot: (level) => send('bot', { add: level }),
+  addBot(level) { set({ no: null }); return send('bot', { add: level }) },
   dropBot: (seat) => send('bot', { drop: seat }),
   set: (change) => send('set', change),
   kick: (who) => send('kick', { who }),

@@ -1,5 +1,6 @@
 // The seats of a room as a list, below the picture: who sits there, who is ready,
 // what the host can do about it.
+import { useEffect, useRef } from 'react'
 import { Dropdown } from 'antd'
 import { Armchair, Check, Cpu, Crown, EyeOff, MoreHorizontal } from 'lucide-react'
 import { Button } from '../../ui'
@@ -34,12 +35,14 @@ function Person({ p, seat, room, away, isHidden, onHide }) {
   )
 }
 
-export default function Seats({ room, away, isHidden, onHide }) {
-  const host = room.you === room.host, mine = room.seats.findIndex((s) => s?.pid === room.you)
+/** `noBot`: why the computer can't sit down { say }. The first free seat says it, there it would have sat. */
+export default function Seats({ room, away, noBot, isHidden, onHide }) {
+  const host = room.you === room.host, mine = room.seats.findIndex((s) => s?.pid === room.you), first = room.seats.indexOf(null), why = useRef(null)
+  useEffect(() => { why.current?.scrollIntoView({ block: 'nearest' }) }, [noBot])
   return (
     <ul className="grid gap-2 sm:grid-cols-2" aria-label="Seats">
       {room.seats.map((p, i) => (p ? <Person key={p.pid} {...{ p, seat: i, room, away, isHidden, onHide }} /> : (
-        <li key={`free ${i}`} className="seat seat-free">
+        <li key={`free ${i}`} className="seat seat-free flex-wrap">
           <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink-2"><Armchair size={18} aria-hidden />Free seat</span>
           {mine < 0 && <Button className="!min-h-[44px]" onClick={() => rooms.sit(i)}>Sit down</Button>}
           {host && (
@@ -47,6 +50,7 @@ export default function Seats({ room, away, isHidden, onHide }) {
               <Button className="!min-h-[44px]" icon={<Cpu size={16} aria-hidden />}>Add the computer</Button>
             </Dropdown>
           )}
+          {noBot && i === first && <p ref={why} role="alert" className="basis-full scroll-mb-32 pb-1 text-sm text-ink-1">{noBot.say}</p>}
         </li>
       )))}
     </ul>

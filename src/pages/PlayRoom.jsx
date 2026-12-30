@@ -69,16 +69,16 @@ export default function PlayRoom() {
   useEffect(() => { if (inside && here && here !== code) navigate(`/play/${here}`, { replace: true, state: intent }) }, [inside, here]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => rooms.leave(), [])
 
-  // Against the computer: it takes the free seats, and off we go.
-  const set = useRef(false)
+  // Against the computer: it takes the free seats, and off we go. When it can't, the free seat says why.
+  const coming = useRef(null), noBot = no?.to === 'bot' && ['MANY', 'FULL'].includes(no.code) ? no : null
   useEffect(() => {
-    if (!intent?.bots || set.current || !given || given.status !== 'gather' || given.host !== given.you) return
-    set.current = true
-    given.seats.forEach((s, i) => { if (!s) setTimeout(() => rooms.addBot(intent.bots), 150 * i) })
-    setTimeout(() => rooms.ready(true), 150 * given.seats.length + 250)
+    if (!intent?.bots || !given || given.status !== 'gather' || given.host !== given.you) return
+    if (!coming.current) coming.current = given.seats.map((s, i) => !s && setTimeout(() => rooms.addBot(intent.bots), 150 * i))
+    else if (coming.current.length && given.seats.every(Boolean)) { coming.current = []; rooms.ready(true) }
   }, [given, intent])
+  useEffect(() => { if (noBot && coming.current) { coming.current.forEach(clearTimeout); coming.current = [] } }, [noBot])
 
-  useEffect(() => { if (inside && no && no.to !== 'join') notice.info(no.say, { duration: 5 }) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (inside && no && no.to !== 'join' && !noBot) notice.info(no.say, { duration: 5 }) }, [no]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!room) return
     const others = room.seats.filter((s) => s && s.pid !== room.you).map((s) => s.name), ask = room.asks?.[0]
@@ -105,7 +105,7 @@ export default function PlayRoom() {
 
   let view
   if (room && (running || ending)) view = <Frame room={room} me={seat} live={live} table={table} look={me.look} away={away} bubbles={bubbles} onEnd={() => setEnding(false)} onLeave={leave} />
-  else if (room) view = <Around room={room} code={here} me={seat} look={me.look} result={result ?? room.result} looks={looks.current} away={away} said={bubbles} hidden={{ isHidden, toggle }} onLeave={leave} />
+  else if (room) view = <Around room={room} code={here} me={seat} look={me.look} result={result ?? room.result} looks={looks.current} away={away} noBot={noBot} said={bubbles} hidden={{ isHidden, toggle }} onLeave={leave} />
   else if (left && left.why !== 'you') { const [title, text] = LEFT[left.why] ?? LEFT.closed; view = <Door title={title} text={left.say ?? text} look={me.look}>{left.say && left.game && fresh(left.game)}{left.why === 'idle' && again}{left.why === 'elsewhere' && <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Go on here</Button>}{lobby}</Door> }
   else if (no?.to === 'join') { const [title, text] = NO[no.code] ?? ['The door stays shut', no.say]; view = <Door title={title} text={text} look={me.look}>{!['GONE', 'ASKED', 'OLD'].includes(no.code) && again}{lobby}</Door> }
   else if (wait) view = <Door title={`${wait.host} has to let you in`} text={`They see your name at their table. ${GAMES[wait.game]?.name ?? 'The game'} begins when you are there.`} look={me.look} wave={{ name: 'wave', n: 1 }}><Button size="large" className="!min-h-[44px]" onClick={leave}>Go back</Button></Door>

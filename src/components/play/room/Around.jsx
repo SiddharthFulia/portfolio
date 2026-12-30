@@ -28,7 +28,7 @@ function headline(result, me) {
   return `${best.map((p) => p.name).join(' and ')} ${best.length > 1 ? 'win' : 'wins'}`
 }
 
-export default function Around({ room, code, me, look, result, looks, away, said, hidden, onLeave }) {
+export default function Around({ room, code, me, look, result, looks, away, noBot, said, hidden, onLeave }) {
   const [spots, setSpots] = useState(null), g = GAMES[room.game], ended = room.status === 'result' && result
   const mine = room.seats[me], taken = room.seats.filter(Boolean).length, enough = g.late ? taken >= Math.min(...g.seats) : g.seats.includes(taken)
   const waitsFor = room.seats.filter((s) => s && !s.bot && !s.ready && s.pid !== room.you).map((s) => s.name), least = Math.min(...g.seats)
@@ -65,7 +65,7 @@ export default function Around({ room, code, me, look, result, looks, away, said
                 {result.note && <li className="py-3 text-sm text-ink-2">{result.note}</li>}
               </ol>
             )}
-            <Seats room={room} away={away} isHidden={hidden.isHidden} onHide={hidden.toggle} />
+            <Seats room={room} away={away} noBot={noBot} isHidden={hidden.isHidden} onHide={hidden.toggle} />
             <SayBar look={look} />
           </div>
 
