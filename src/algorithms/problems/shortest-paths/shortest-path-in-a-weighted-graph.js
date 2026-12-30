@@ -1,7 +1,8 @@
 export default {
   rank: 6,
   title: 'Shortest path with road lengths',
-  also: ['Dijkstra', 'single-source shortest path', 'weighted graph'],
+  known: ["Dijkstra's algorithm", 'single-source shortest path'],
+  also: ['weighted graph'],
   level: 'medium',
   tags: ['shortest path', 'graph', 'heap', 'greedy'],
   topics: ['dijkstra-bellman', 'graphs', 'heaps'],

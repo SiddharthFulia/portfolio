@@ -1,7 +1,8 @@
 export default {
   rank: 2,
   title: 'Count the connected groups',
-  also: ['connected components', 'union-find', 'disjoint sets', 'number of components in a graph'],
+  known: ['connected components', 'union-find', 'disjoint set union'],
+  also: ['number of components in a graph'],
   level: 'medium',
   tags: ['union-find', 'depth-first search', 'graph'],
   topics: ['dsu', 'graph-traversal', 'graphs'],

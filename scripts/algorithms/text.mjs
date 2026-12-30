@@ -24,6 +24,7 @@ const say = (p, all) => ({
   path: pathOf(p.slug),
   title: p.title,
   about: p.about,
+  known: p.known ?? [],
   level: levelOf(p.level).name,
   tags: p.tags,
   section: { title: SECTION_BY_ID[p.section].title, path: sectionPath(p.section) },

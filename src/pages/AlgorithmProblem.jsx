@@ -93,6 +93,7 @@ function Page({ problem, related, before, after }) {
         <header className="alg-head">
           <h1 className="text-title xl:text-h1">{title.slice(0, cut)}<span className="serif-accent text-grad">{title.slice(cut)}</span></h1>
           <p className="mt-5 max-w-[60ch] text-body text-ink-2">{problem.about}</p>
+          {problem.known?.length > 0 && <p className="mt-2 text-ink-2">Also known as <b className="font-semibold text-ink-1">{problem.known.join(', ')}</b></p>}
           <div className="alg-facts">
             <Level id={problem.level} />
             {solved[slug] && <span className="alg-solved">Solved</span>}

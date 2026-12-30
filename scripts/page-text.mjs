@@ -145,7 +145,7 @@ const TEXT = {
   Problem: async ({ item }) => {
     const t = await problemText(item.path.split('/').at(-1))
     const texts = (list) => list.map((x) => p(rich(x))).join('')
-    return p('Part of ', link(t.section.path, t.section.title), `. Level: ${t.level.toLowerCase()}. Built on ${t.tags.join(', ')}.`)
+    return p('Part of ', link(t.section.path, t.section.title), `. Level: ${t.level.toLowerCase()}. Built on ${t.tags.join(', ')}.${t.known.length ? ` Also known as ${t.known.join(', ')}.` : ''}`)
       + section('The question', texts(t.task), '<h3>Limits</h3>', list(t.limits.map((l) => [rich(l.is), l.so ? ': ' : '', rich(l.so ?? '')])))
       + section('Samples', t.examples.map((e, i) => `<h3>Sample ${i + 1}</h3>${p('Input: ', rich(`\`${e.input}\``))}${p('Output: ', rich(`\`${e.output}\``))}${p(rich(e.why))}`).join(''))
       + section('The first sample, step by step', list(t.asked.map(rich)))

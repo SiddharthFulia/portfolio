@@ -7,12 +7,14 @@ import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
 
-const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
+const FIELDS = ['rank', 'title', 'known', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
 const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
 const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'calls']
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
 const ASKED = /\b(asked (at|by|in)|interviews? at|google|amazon|facebook|microsoft|netflix|bloomberg|uber)\b/i
+// Names that are first of all titles on practice sites: for the search only, never on the page.
+const TITLES = /\b(two|three|four|[234]) ?-?sum\b|\bmin stack\b|house robber|trapping rain|most water|number of islands|jump game|climbing stairs|rotting oranges|longest substring without/i
 const HYPE = /\b(simply|just simply|easily|obviously|of course|blazing|super|awesome|powerful|elegant|beautiful|magic(al)?|delve|leverage|seamless|crucial|ultimate|unleash)\b/i
 const HEADERS = { algorithm: /\b(sort|reverse|min_element|max_element|lower_bound|upper_bound|nth_element|next_permutation|max|min|fill|find|count|unique|remove|all_of|any_of)\s*\(/, unordered_map: /\bunordered_map</, unordered_set: /\bunordered_set</, map: /(?<!unordered_)\b(multi)?map</, set: /(?<!unordered_)\b(multi)?set</, queue: /\b(priority_)?queue</, deque: /\bdeque</, stack: /\bstack</, string: /\bstring\b/, vector: /\bvector</, functional: /\b(function<|greater<|hash<)/, numeric: /\b(iota|accumulate|gcd|lcm|partial_sum)\(/, climits: /\b(INT|LONG|LLONG)_(MAX|MIN)\b/, cmath: /\b(sqrt|pow|floor|ceil|hypot|atan2)\s*\(/, tuple: /\btuple</, list: /(?<!\w)list</, array: /(?<!\w)array</, bitset: /\bbitset</, cstdint: /\bu?int(8|16|32|64)_t\b/, limits: /numeric_limits/, random: /\bmt19937/, memory: /\b(unique|shared)_ptr/, sstream: /stringstream/, optional: /\boptional</, utility: /\bpair</ }
 const SAME = { utility: ['map', 'unordered_map', 'vector', 'queue', 'algorithm', 'set', 'unordered_set', 'string'], algorithm: [] }
@@ -49,6 +51,13 @@ export function checkText(p, slugs) {
   text('about', p.about, 50, 155)
   long('task', p.task, 120, 900)
   ;(p.also ?? []).forEach((t) => text('also', t, 2, 60))
+  ;(p.known ?? []).forEach((t) => {
+    text('known', t, 2, 50)
+    if (/[.,;:!?]$/.test(t)) bad(`known: “${t}” is a name, without a mark at the end`)
+    if (TITLES.test(t)) bad(`known: “${t}” is mainly a title on practice sites. Put it into \`also\``)
+    if ([p.title, ...(p.also ?? [])].some((x) => x.toLowerCase() === t.toLowerCase())) bad(`known: “${t}” is already the title or in \`also\``)
+  })
+  if (p.known && (!p.known.length || p.known.length > 3)) bad('known has 1 to 3 names, or is left out')
   if (p.limits.length < 1 || p.limits.length > 6) bad('1 to 6 limits')
   p.limits.forEach((l, i) => { text(`limit ${i + 1}`, l.is, 4, 100); if (l.so) text(`meaning of limit ${i + 1}`, l.so, 20, 160) })
   if (!p.limits.some((l) => l.so)) bad('at least one limit says with `so` what it means for the solution')

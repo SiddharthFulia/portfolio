@@ -1,7 +1,8 @@
 export default {
   rank: 4,
   title: 'Merge overlapping intervals',
-  also: ['union of intervals', 'combine time ranges'],
+  known: ['union of intervals'],
+  also: ['combine time ranges'],
   level: 'medium',
   tags: ['intervals', 'sorting', 'greedy', 'sweep line'],
   topics: ['greedy-intervals', 'sorting'],

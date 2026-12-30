@@ -1,7 +1,7 @@
 export default {
   rank: 5,
   title: 'Read a tree level by level',
-  also: ['level order traversal', 'breadth-first traversal of a binary tree'],
+  known: ['level order traversal', 'breadth-first traversal'],
   level: 'easy',
   tags: ['tree', 'breadth-first search', 'depth-first search', 'queue'],
   topics: ['trees', 'queues', 'graph-traversal'],

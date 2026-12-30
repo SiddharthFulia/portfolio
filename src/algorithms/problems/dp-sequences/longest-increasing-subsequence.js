@@ -4,7 +4,8 @@ const plural = (n) => (n === 1 ? `${n} number` : `${n} numbers`)
 export default {
   rank: 7,
   title: 'Longest increasing subsequence',
-  also: ['LIS', 'longest rising selection'],
+  known: ['LIS'],
+  also: ['longest rising selection'],
   level: 'medium',
   tags: ['dynamic programming', 'binary search', 'greedy'],
   topics: ['dp-lis', 'searching'],

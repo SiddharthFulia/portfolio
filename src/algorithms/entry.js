@@ -4,7 +4,7 @@ import { bestTime } from './cost.js'
 import { LEVELS, SECTIONS, TECHNIQUES } from './sections.js'
 
 /** A problem as a row of `virtual:algorithms/names`. */
-export const packed = (p) => [p.slug, p.title, SECTIONS.findIndex((s) => s.id === p.section), LEVELS.findIndex((l) => l.id === p.level), p.tags.map((t) => TECHNIQUES.indexOf(t)), bestTime(p.approaches), (p.also ?? []).join(', ')]
+export const packed = (p) => [p.slug, p.title, SECTIONS.findIndex((s) => s.id === p.section), LEVELS.findIndex((l) => l.id === p.level), p.tags.map((t) => TECHNIQUES.indexOf(t)), bestTime(p.approaches), [...(p.known ?? []), ...(p.also ?? [])].join(', ')]
 export const unpacked = ([slug, title, section, level, tags, time, also]) => ({ slug, title, section: SECTIONS[section].id, level: LEVELS[level].id, tags: tags.map((t) => TECHNIQUES[t]), time, also })
 
 export const pathOf = (slug) => `/algorithms/${slug}`
@@ -18,8 +18,8 @@ export function shardOf(slug, n) {
 }
 
 /** A problem and a section as entries of data/collections.js. */
-export const problemPlace = ({ slug, title, about, section, level, tags, also }) => {
+export const problemPlace = ({ slug, title, about, section, level, tags, known, also }) => {
   const { title: home } = SECTIONS.find((s) => s.id === section)
-  return { path: pathOf(slug), title, within: sectionPath(section), what: home, blurb: about ?? `${home}, ${level}`, kind: 'Problem', media: 'algorithms', keywords: `algorithm problem ${level} ${tags.join(' ')} ${[also].flat().join(' ')}` }
+  return { path: pathOf(slug), title, within: sectionPath(section), what: home, blurb: about ?? `${home}, ${level}`, kind: 'Problem', media: 'algorithms', keywords: `algorithm problem ${level} ${tags.join(' ')} ${[known, also].flat().filter(Boolean).join(' ')}` }
 }
 export const sectionPlace = (s) => ({ path: sectionPath(s.id), title: `Problems: ${s.title}`, what: s.title, blurb: s.about, kind: 'Problems', media: 'algorithms', keywords: 'algorithm problems practice' })

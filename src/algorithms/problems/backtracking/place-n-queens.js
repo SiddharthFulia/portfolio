@@ -4,7 +4,7 @@ const upTo = (n) => Array.from({ length: n }, (_, i) => i)
 export default {
   rank: 8,
   title: 'Queens that leave each other alone',
-  also: ['N queens', 'eight queens puzzle'],
+  known: ['N queens', 'eight queens puzzle'],
   level: 'hard',
   tags: ['backtracking', 'recursion', 'bit tricks'],
   topics: ['stacks'],
