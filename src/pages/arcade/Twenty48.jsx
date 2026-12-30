@@ -38,7 +38,7 @@ export default function Twenty48() {
   const [custom, setCustom] = useState(() => savedCustom('twenty48', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty] ?? DIFFICULTIES.Medium
   const [status, setStatus] = useState('playing') // playing | paused | over
-  const [ui, setUi] = useState({ score: 0, size: cfg.size, most: 2, left: 0, reached: false, moves: 0 })
+  const [ui, setUi] = useState({ score: 0, size: cfg.size, most: 2, left: 0, reached: false, moves: 0, seconds: 0 })
   const [bests, setBests] = useState(() => Object.fromEntries([3, 4, 5, 6].map((n) => [n, savedBest(n)])))
   const [place, setPlace] = useState(null)
   const [soundOn, toggleSound] = useSound()
@@ -82,7 +82,8 @@ export default function Twenty48() {
       score={score}
       best={best}
       status={status}
-      result={size === cfg.size ? undefined : null} // another size is another game: not for the scoreboard
+      // For the scoreboard: another size is another game, and one may have begun on an earlier visit.
+      result={size === cfg.size ? { value: score, seconds: ui.seconds } : null}
       end={{
         title: reached ? `You made ${target}` : 'No moves left',
         text: reached ? `The board is full now. The biggest tile says ${most}.` : `The biggest tile says ${most} and is made of ${woodOf(most).name.toLowerCase()}.`,

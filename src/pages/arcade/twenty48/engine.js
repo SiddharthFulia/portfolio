@@ -7,6 +7,7 @@
 //     fresh   { id, value, at }           the new tile
 //     won     sum of the tiles made       reached  true once, when the target is there
 //   undo(s)   one move back, as far as the difficulty allows      stuck(s)   no move is left
+//   s.ms      how long it has been played, over all visits; the board counts it
 //   pack(s)   a running game as plain JSON      unpack(kept, cfg)   the game again, null when it does not fit
 //
 // A place is a number: row * size + column.
@@ -20,7 +21,7 @@ function spawn(s) {
 }
 
 export function newGame(cfg, any = Math.random, size = cfg.size || 4) {
-  const s = { cfg, any, size, count: 0, cells: Array(size * size).fill(null), score: 0, past: [], reached: false, moves: 0 }
+  const s = { cfg, any, size, count: 0, cells: Array(size * size).fill(null), score: 0, past: [], reached: false, moves: 0, ms: 0 }
   spawn(s); spawn(s)
   return s
 }
@@ -66,13 +67,15 @@ export function undo(s) {
 }
 
 const values = (cells) => cells.map((t) => t?.value ?? 0)
-export const pack = (s) => ({ size: s.size, cells: values(s.cells), score: s.score, moves: s.moves, reached: s.reached, past: s.past.map((p) => ({ cells: values(p.cells), score: p.score })) })
+export const pack = (s) => ({ size: s.size, cells: values(s.cells), score: s.score, moves: s.moves, ms: Math.round(s.ms), reached: s.reached, past: s.past.map((p) => ({ cells: values(p.cells), score: p.score })) })
 
 export function unpack(kept, cfg, any = Math.random) {
   const n = kept?.size, count = (v) => Number.isInteger(v) && v >= 0
   const fits = (p) => Array.isArray(p?.cells) && p.cells.length === n * n && count(p.score) && p.cells.some(Boolean) && p.cells.every((v) => v === 0 || (count(v) && v > 1 && Number.isInteger(Math.log2(v))))
   if (!(n >= 3 && n <= 6) || !fits(kept) || !Array.isArray(kept.past) || !kept.past.every(fits)) return null
-  const s = { cfg, any, size: n, count: 0, score: kept.score, moves: count(kept.moves) ? kept.moves : 0, reached: Boolean(kept.reached) }
+  const moves = count(kept.moves) ? kept.moves : 0
+  // A game from before the time was kept: half a second for each move.
+  const s = { cfg, any, size: n, count: 0, score: kept.score, moves, ms: count(kept.ms) ? kept.ms : moves * 500, reached: Boolean(kept.reached) }
   const tiles = (cells) => cells.map((value) => (value ? { id: ++s.count, value } : null))
   s.cells = tiles(kept.cells)
   s.past = kept.past.slice(0, Math.max(0, cfg.undoBudget ?? 5)).map((p) => ({ cells: tiles(p.cells), score: p.score }))
