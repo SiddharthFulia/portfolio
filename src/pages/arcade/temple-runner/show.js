@@ -23,7 +23,8 @@ import makeSpots from './glow'
 import makeSky from './sky'
 import makeWorld, { HOLE } from './world'
 import { HANG } from './things'
-import { JUMP_S, SLIDE_S, TRIP_S, TURN_ROLL, TURN_Z } from './run'
+import { JUMP_S, SLIDE_S, TURN_ROLL, TURN_Z } from './run'
+import { behind, topple } from './view'
 import { ARC, HALF, METRE, ROUND, laneX } from './way'
 
 const UP = 0.92 // metres for one unit of height in the rules
@@ -64,7 +65,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   let s = 0, high = 0, heading = 0, x = 0, vx = 0, dip = 0, wide = 0, landed = 9, jumped = 0, slid = 0
   let waiting = [], live = [], corner = null, end = null, pull = 0, side = 1, ribbon = 0
   let now = 0, kick = 0, fright = 0, hurt = 'stub'
-  let pieces = [], swings = [], flights = [], charms = [null, null, null], span = null, puff = 0, told = 0, dressed = null, follow = 0
+  let pieces = [], swings = [], flights = [], charms = [null, null, null], span = null, puff = 0, told = 0, dressed = null
 
   // Thrown up in front of the camera, but left lying on the land.
   const here = { x: 0, z: 0, turn: 0 }, spotOn = { x: 0, z: 0 }
@@ -82,10 +83,11 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   // Pieces that fly, bounce once and are gone: { pool, i } of something in world.js.
   const fling = (piece) => { pieces.push({ turn: 0, tilt: 0, roll: 0, t: 0, life: 0.9, size: 1, fall: 14, ...piece }) }
   const LEAFY = { pool: 'sprig', fall: 5, up: 0.8, life: 1 }
+  const clear = (lane) => (lane === 1 ? -chase.side : lane > 1 ? -1 : 1) // the side with room, away from the monkey
   const chips = (at, y, many, push, { pool = 'chip', fall = 14, up = 2.6, life = 0.75 } = {}) => {
     if (calm()) return
     for (let k = 0; k < many; k++) {
-      const a = (k / many) * 6.28 + now * 7, v = 2.2 + ((k * 7) % 5) * 0.55, size = 0.7 + ((k * 3) % 4) * 0.3
+      const a = (k / many) * 6.28 + now * 7, v = 2.2 + ((k * 7) % 5) * 0.55, size = (0.7 + ((k * 3) % 4) * 0.3) * (pool === 'chip' ? 1 : 0.7)
       const high = pool === 'chip' ? y : y + ((k * 5) % 7) * 0.17, off = pool === 'chip' ? 0 : 0.5
       const px = at.x + Math.cos(a) * off, pz = at.z + Math.sin(a) * off
       fling({ pool, fall, i: world.put(pool, px, high, pz, a, size), x: px, y: high, z: pz, vx: Math.cos(a) * v + push.x, vy: up + ((k * 5) % 4) * 0.7, vz: Math.sin(a) * v + push.z, turn: a, spin: (pool === 'chip' ? 9 : 4) + (k % 6), life: life + (k % 3) * 0.15, size })
@@ -110,7 +112,10 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       const w = swings[k]
       w.t += dt
       if (w.t > 2.4) { swings.splice(k, 1); continue }
-      world.place('vines', w.v, { x: w.x, y: HANG, z: w.z, turn: w.turn, tilt: w.far * Math.exp(-1.7 * w.t) * Math.sin(w.t * 6.5 + 0.35) })
+      const { off, up, lean } = topple(w.t, w.away), cos = Math.cos(lean), sin = Math.sin(lean), over = off + w.away * HANG * sin
+      const swing = w.far * Math.exp(-1.7 * w.t) * Math.sin(w.t * 6.5 + 0.35)
+      world.place('vineGate', w.i, { x: w.x + off * Math.cos(w.turn), y: up, z: w.z - off * Math.sin(w.turn), turn: w.turn, roll: -w.away * lean })
+      if (w.v >= 0) world.place('vines', w.v, { x: w.x + over * Math.cos(w.turn), y: up + HANG * cos, z: w.z - over * Math.sin(w.turn), turn: w.turn, tilt: swing * cos, roll: -w.away * lean })
     }
     // gold on its way to the magnet
     for (let k = flights.length - 1; k >= 0; k--) {
@@ -172,7 +177,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
     stage, cast, look, world, chase,
     get over() { return !!end && end.real > (calm() ? CALM_CARD : HITS[end.hit].card) },
     fresh(run) {
-      s = heading = x = vx = dip = wide = follow = 0
+      s = heading = x = vx = dip = wide = cam.follow = 0
       landed = 9
       waiting = []; live = []; corner = end = span = null; pull = kick = fright = puff = told = 0
       pieces = []; swings = []; flights = []; charms = [null, null, null]
@@ -207,17 +212,21 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         if (it && e.pulled && !calm()) flights.push({ pool: it.pool, i: it.i, x: it.x, y, z: it.z, turn: it.turn, t: 0, long: 0.26 })
         else { if (it) world.take(it.pool, it.i); throwAt(x, y, -0.2, e.type === 'gem' ? GEM : COIN) }
       } else if (e.type === 'knock') { // the rock flies aside, the vines swing and tear
-        const it = drop(e.thing), away = (e.thing.lane > 1 ? -1 : 1) * (run.alive ? 1 : -1) // at the end not in front of the camera
+        const it = drop(e.thing), away = clear(e.thing.lane) * (run.alive ? 1 : -1) // at the end not in front of the camera
         hurt = e.thing.type === 'vine' ? 'smack' : 'stub'
         pose.hit = { side: away, speed: run.pace * METRE }
         kick = 1
         if (!it) return
         if (it.kind === 'rock') {
-          const cos = Math.cos(it.turn), sin = Math.sin(it.turn), push = { x: away * cos * 3.6 - sin * 2.4, z: -away * sin * 3.6 - cos * 2.4 }
+          const cos = Math.cos(it.turn), sin = Math.sin(it.turn), on = run.alive ? 2.4 : 7, push = { x: away * cos * 3.6 - sin * on, z: -away * sin * 3.6 - cos * on } // at the end well ahead of who stops there
           fling({ pool: it.pool, i: it.i, x: it.x, y: 0.1, z: it.z, turn: it.turn, vx: push.x, vy: 4.2, vz: push.z, spin: -7, life: 1.1 })
           chips(it, 0.4, 6, push)
           throwAt(x, 0.35, -0.5, STONE)
-        } else { swings.push({ ...it, t: 0, far: calm() ? 0.5 : 1.25 }); throwAt(x, 1.3, -0.5, LEAVES); chips(it, 0.95, 10, onward(it), LEAFY) }
+        } else if (run.alive) { swings.push({ ...it, t: 0, away, far: calm() ? 0.5 : 1.25 }); throwAt(x, 1.3, -0.5, LEAVES); chips(it, 0.95, 10, onward(it), LEAFY)
+        } else { // the monkey comes through here
+          world.take(it.pool, it.i); world.take('vines', it.v)
+          chips(it, 1.2, 9, onward(it)); chips(it, 0.95, 14, onward(it), LEAFY)
+        }
       } else if (e.type === 'stumble') { dip = -0.3; chase.comes(run.lane)
       } else if (e.type === 'power') {
         const it = drop(e.thing)
@@ -232,6 +241,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         if (!it) return
         if (it.kind === 'rock') { world.take(it.pool, it.i); chips(it, 0.45, 11, { x: 0, z: 0 }); throwAt(x, 0.4, -0.7, { ...STONE, n: 22 }) } else {
           world.take('vines', it.v)
+          swings.push({ ...it, v: -1, t: 0, away: clear(e.thing.lane), far: 0 })
           chips(it, 0.8, 26, onward(it), LEAFY)
           throwAt(x, 1.4, -0.7, { ...LEAVES, n: 22, speed: 4 })
         }
@@ -239,7 +249,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       } else if (e.type === 'end') {
         const speed = run.pace * METRE
         end = { cause: e.cause, hit: e.hit, t: 0, real: 0, s: run.gone * METRE, speed, high: run.height * UP, side: 1, edge: Math.max(0.42, Math.min(0.6, EDGE / speed)) }
-        side = e.cause === 'corner' && corner ? corner.dir : x > 0.5 ? -1 : 1
+        side = e.cause === 'corner' && corner ? corner.dir : clear(run.lane)
         end.side = side
         pose.hit = { side: e.cause === 'monkey' ? side : -side, speed, edge: end.edge, hang: HANGS } // they turn towards the camera
         kick = e.cause === 'monkey' ? 1 : 0.4
@@ -376,35 +386,29 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       dip = near(dip, 0, 9, dt)
       kick = still ? 0 : near(kick, 0, 9, real)
       if (end && end.cause !== 'gap') {
-        // Round to the front, to see both faces; past a corner to the side the
-        // path takes, and then a look after them.
-        const k = still ? 1 : ease(Math.min(1, end.real / (missed ? 0.75 : 0.85))), a = k * (missed ? 1.75 : 2.35), far = 5 + (tall ? 0.9 : 0) - k * 1.5
+        // Whoever is caught turns round to the monkey: from the side one sees both.
+        // In reduced motion only their head turns, so round to the front. Past a
+        // corner to the side the path takes, and then a look after them.
+        const k = still ? 1 : ease(Math.min(1, end.real / (missed ? 0.75 : 0.85))), turns = !missed && !still
+        const a = k * (missed ? 1.75 : still ? 2.35 : tall ? 1.06 : 1.2), far = 5 + (tall ? 0.9 : 0) - k * (turns ? (tall ? 2.8 : 2.1) : 1.5)
         const down = Math.min(1, falls / 3), quick = still ? 1e3 : 8
         cam.x = x * 0.8 + side * Math.sin(a) * far * (1 - down * 0.45)
+        if (turns) cam.x = Math.max(-2.7, Math.min(2.7, cam.x)) // the lamps stand farther out
         cam.z = Math.cos(a) * far - ahead2 * 0.4
         cam.y = near(cam.y, (tall ? 3.7 : 2.95) - k * (tall ? 2 : 1.45) + down * 2.2, still ? 1e3 : 14, real)
         cam.tx = near(cam.tx, x, quick, real); cam.tz = near(cam.tz, missed ? -ahead2 : 0.3, quick, real)
         cam.ty = near(cam.ty, falls ? Math.max(-8, high * 0.8 + 0.6) : tall ? 0.45 : 0.75, quick, real)
-        cam.fov = near(cam.fov, tall ? 58 : 50, 5, real)
+        cam.fov = near(cam.fov, turns ? (tall ? 64 : 57) : tall ? 58 : 50, 5, real)
       } else if (end) {
-        // Down over the edge of the hole: they look up once more.
-        const quick = still ? 1e3 : 7
+        // Down over the edge of the hole: they look up once more. In reduced
+        // motion they do not turn, so one looks from the other side.
+        const quick = still ? 1e3 : 7, high0 = still ? 2.5 : tall ? 3.6 : 3.1, far = still ? -2.6 : tall ? 2.3 : 1.95
         Object.assign(cam, {
-          x: near(cam.x, x + side * 0.55, quick, real), y: near(cam.y, tall ? 3.6 : 3.1, quick, real), z: near(cam.z, tall ? 2.3 : 1.95, quick, real),
+          x: near(cam.x, x + side * 0.55, quick, real), y: near(cam.y, high0, quick, real), z: near(cam.z, far, quick, real),
           tx: near(cam.tx, x, quick, real), ty: near(cam.ty, Math.max(-7, high * 0.8 + 0.5), 10, real), tz: near(cam.tz, -0.25, quick, real), fov: near(cam.fov, tall ? 60 : 54, 5, real),
         })
       } else {
-        follow = near(follow, x * 0.66, 7, dt)
-        // While it hurts the camera comes nearer and a little to the side.
-        const u = 1 - run.trip / TRIP_S, sore = still || run.trip <= 0 ? 0 : ease(Math.min(1, u / 0.16)) * (1 - ease(Math.max(0, (u - 0.55) / 0.45)))
-        Object.assign(cam, {
-          x: follow + sore * (pose.hit.side ?? 1) * 0.85, tx: follow * 0.86 + x * 0.06,
-          y: near(cam.y, (tall ? 3.7 : 2.95) + pull * 0.75 - sore * 0.45 + (still ? 0 : dip) + Math.max(0, high) * 0.22, 40, dt),
-          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35 - sore * 1.75, 40, dt),
-          ty: near(cam.ty, (tall ? 0.55 : 1.05) + high * 0.12, 40, dt),
-          tz: near(cam.tz, tall ? -6 : -7, 40, dt),
-          fov: near(cam.fov, (tall ? 62 : 56) + wide, 10, dt),
-        })
+        behind(cam, { x, trip: run.trip, vine: hurt === 'smack', side: pose.hit.side, pull, high, dip, wide, tall, calm: still }, dt)
       }
       const shake = kick * 0.075
       if (kick > 0.02) Object.assign(shaken, cam, { x: cam.x + Math.sin(now * 71) * shake, y: cam.y + Math.cos(now * 57) * shake })
