@@ -65,9 +65,9 @@ function Board({ down, tried, faces, held, onTap }) {
         {ROWS.map((row, i) => (
           <p key={i}>
             {row.map(([code, face, wide, , shifted]) => { const own = modifierOf(code), name = faces[code] ?? face; return (
-              <button key={code} type="button" tabIndex={-1} style={{ "--w": wide }} data-down={down.has(code) || held.includes(own) || undefined} data-tried={tried.has(code) || undefined} data-small={name.length > 1 || undefined} aria-label={`${name}${code.endsWith("Right") && own ? ", right" : ""}`} aria-pressed={own ? held.includes(own) : undefined} onClick={() => onTap(code)}>
+              <Button variant="bare" key={code} tabIndex={-1} style={{ "--w": wide }} data-down={down.has(code) || held.includes(own) || undefined} data-tried={tried.has(code) || undefined} data-small={name.length > 1 || undefined} aria-label={`${name}${code.endsWith("Right") && own ? ", right" : ""}`} aria-pressed={own ? held.includes(own) : undefined} onClick={() => onTap(code)}>
                 {shifted && !faces[code] && <small aria-hidden>{shifted}</small>}<span>{name}</span>
-              </button>
+              </Button>
             ); })}
           </p>
         ))}
