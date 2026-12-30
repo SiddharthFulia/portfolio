@@ -24,7 +24,7 @@ export default {
   examples: [
     { in: { text: 'teeter' }, out: 5, why: 't occurs twice and e three times. Only the r at place 5 stands alone.' },
     { in: { text: 'puppet' }, out: 1, why: 'u, e and t all occur once. The u comes first in the text, at place 1.' },
-    { in: { text: 'noon' }, out: -1, why: 'Both letters occur twice, so there is none to find.' },
+    { in: { text: 'mama' }, out: -1, why: 'Both letters occur twice, so there is none to find.' },
     { in: { text: 'Dad' }, out: 0, why: 'D and d are different letters. So the D at place 0 occurs only once.' },
   ],
   limits: [

@@ -64,7 +64,7 @@ export default {
   },
   examples: [
     { in: { root: [40, 20, 50, 10, 30, null, null, 5, 15], value: 20 }, out: [40, 10, 50, 5, 20, null, null, null, null, 15, 30], why: '10 comes up and now hangs below 40. 20 goes down to its right. 15 lies between the two, so it changes from 10 to 20.' },
-    { in: { root: [3, 2, null, 1], value: 3 }, out: [2, 1, 3], why: 'Turned at the root, so the tree has a new root. The chain of three levels becomes a tree with two.' },
+    { in: { root: [8, 6, null, 2], value: 8 }, out: [6, 2, 8], why: 'Turned at the root, so the tree has a new root. The chain of three levels becomes a tree with two.' },
     { in: { root: [7, 4, 9], value: 9 }, out: [7, 4, 9], why: '9 has no left child that could come up.' },
   ],
   limits: [

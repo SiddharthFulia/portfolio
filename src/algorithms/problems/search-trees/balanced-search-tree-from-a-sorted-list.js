@@ -57,7 +57,7 @@ export default {
   },
   examples: [
     { in: { nums: [2, 5, 9, 14, 20, 27] }, out: [9, 2, 20, null, 5, 14, 27], why: 'Six numbers need three levels. 14 as the root would be just as good, with 2, 5 and 9 on its left.' },
-    { in: { nums: [10, 20, 30] }, out: [20, 10, 30], why: 'Three numbers fit into two levels only in this way. With 10 on top there would be three levels.' },
+    { in: { nums: [12, 25, 31] }, out: [25, 12, 31], why: 'Three numbers fit into two levels only in this way. With 12 on top there would be three levels.' },
     { in: { nums: [4] }, out: [4], why: 'A single number is the root.' },
   ],
   limits: [
