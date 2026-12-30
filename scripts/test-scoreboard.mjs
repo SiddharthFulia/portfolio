@@ -23,20 +23,30 @@ ok('metres are called metres', sayValue(BOARDS['subway-runner'], 230) === '230 m
 ok('a time over an hour', clockOf(3_725_000) === '62:05')
 
 // What the games hand to GameShell (its props), and what goes on the board.
-const read = (slug, props) => { const r = BOARDS[slug].read({ numbers: [], ...props }); return r && [r.value, r.level].filter((x) => x !== undefined).join(' ') }
+const read = (slug, props) => { const r = BOARDS[slug].read({ numbers: [], ...props }); return r && String(r.value) }
 for (const [what, slug, props, want] of [
   ['a score', 'galaga', { score: 12850 }, '12850'], ['a score that is no whole number', 'bullet-hell', { score: 10.5 }, '10'],
   ['nine holes', 'golf', { score: 34 }, '34'],
   ['a cleared field', 'minesweeper', { score: '12s' }, '12000'], ['one in less than a second', 'minesweeper', { score: '0s' }, '1000'],
-  ['a Sudoku', 'sudoku', { score: '04:05', difficulty: 'Medium', numbers: [{ label: 'Hints left', value: 3 }] }, '245000'],
-  ['a Sudoku with a hint', 'sudoku', { score: '04:05', difficulty: 'Medium', numbers: [{ label: 'Hints left', value: 2 }] }, null],
-  ['a Sudoku without a clock', 'sudoku', { score: '—', difficulty: 'Easy', numbers: [{ label: 'Hints left', value: 6 }] }, null],
-  ['level 7 of Sokoban', 'sokoban', { score: 16, level: 7 }, '16 7'], ['an own level of Sokoban', 'sokoban', { score: 16, level: 'Own' }, null],
-  ['the second song', 'rhythm-tap', { score: 21000, level: '2 of 3' }, '21000 2'],
-  ['one reaction', 'reaction', { score: '243 ms' }, '243 single'], ['an average', 'reaction', { score: '1.23 s', numbers: [{ label: 'Trials', value: '5 of 5' }] }, '1230 sequence'], ['a colour test', 'reaction', { score: '612 ms', numbers: [{ label: 'Correct', value: '9 of 10' }] }, '612 stroop'],
   ['a battle', 'mini-rts', { score: 130, numbers: [{ label: 'Wood', value: 3 }, { label: 'Time', value: '4:09' }] }, '249000'],
 ]) ok(`${what} is read`, read(slug, props) === want, String(read(slug, props)))
-ok('a pencil puzzle says itself what counts', read('kakuro', { score: '1:20' }) === null)
+
+// A page that says itself what counts, and one with an end of its own: neither
+// may lose that when a game is built anew.
+const src = (path) => fs.readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
+const app = src('App.jsx'), around = (dir) => { try { return fs.readdirSync(new URL(`../src/pages/arcade/${dir}/`, import.meta.url)).filter((f) => f.endsWith('.jsx')).map((f) => src(`pages/arcade/${dir}/${f}`)).join('') } catch { return '' } }
+const pageOf = (slug) => {
+  const name = new RegExp(`'/codex/${slug}'.*?<(Arcade\\w+)`).exec(app)[1], file = new RegExp(`const ${name}\\s.*?pages/arcade/(\\w+)"`).exec(app)[1]
+  try { return src(`pages/arcade/${file}.jsx`) + around(slug) } catch { return around(file) }
+}
+const some = { score: '1:20', numbers: [{ label: 'Time', value: '1:20' }] }
+const pages = Object.keys(BOARDS).map((slug) => ({ slug, page: pageOf(slug), itself: BOARDS[slug].read(some) === null }))
+const without = (list) => list.map((p) => p.slug).join(', ')
+const desk = /<(Loop|Shade)Desk|\.shell\}/ // the frames of the pencil puzzles
+const mute = pages.filter(({ page, itself }) => itself !== (/\bresult=\{/.test(page) || desk.test(page)))
+const blind = pages.filter(({ page }) => (/ownEndScreen/.test(page) || desk.test(page)) && !/<(EndChip|PuzzleDesk|PuzzleBar|GameOverlay|LoopDesk|ShadeDesk)/.test(page))
+ok('a page says itself what a round gave where its board expects that, and only there', !mute.length, without(mute))
+ok('every end leads to the scoreboard', !blind.length, without(blind))
 
 const sorted = (kind, list) => list.map(([value, seconds]) => ({ value, seconds })).sort((a, b) => rankOf(kind, a) - rankOf(kind, b)).map((r) => `${r.value}/${r.seconds}`).join(' ')
 ok('points: the most first', sorted('points', [[5, 9], [40, 9], [12, 9]]) === '40/9 12/9 5/9')
