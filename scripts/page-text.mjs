@@ -158,6 +158,9 @@ export const SAYS = {
   '/yt-dl': ['Any YouTube video, or only its sound. The file leaves the server as soon as you have saved it.', '4K when YouTube has it. These files are large.'],
 }
 
+// The site has two F1 numbers for the work at IIT Patna. Until the owner says which is right, neither is repeated here.
+const settled = (s) => s.replace(/(,| and) \d+(\.\d+)?% F1-score/, '')
+
 const aiPages = (items) => entries(items.map((t) => ({ path: t.path, title: t.name, blurb: t.blurb })))
 
 /** Pages that are not an entry in a collection. */
@@ -165,13 +168,13 @@ const PAGES = {
   '/': () => byCategory.map((c) => section(c.label, entries(c.items))).join(''),
   '/about': async () => {
     const { experiences, publications, achievements, competitiveProgramming } = await constants()
-    return section('Work', experiences.map((e) => `<h3>${esc(e.title)}, ${esc(e.company_name)}</h3>${p(e.date)}${list(e.points)}`).join(''))
+    return section('Work', experiences.map((e) => `<h3>${esc(e.title)}, ${esc(e.company_name)}</h3>${p(e.date)}${list(e.points.map(settled))}`).join(''))
       + section('Research', publications.map((x) => `<h3>${x.link ? link(x.link, x.title) : esc(x.title)}</h3>${p(`${x.status}, ${x.conference}`)}${list(x.highlights)}`).join(''))
       + section('Competitions', list([...achievements.map((a) => `${a.title}: ${a.rank}. ${a.sub}`), ...competitiveProgramming.map((c) => [link(c.profileLink, c.platform), `: rating ${c.rating}, ${c.highlight} ${c.highlightSub}`])]))
   },
   '/projects': async () => {
     const { projects } = await constants()
-    const row = (x) => [x.link ? link(x.link, x.name) : x.name, `: ${x.description}`]
+    const row = (x) => [x.link ? link(x.link, x.name) : x.name, `: ${settled(x.description)}`]
     const main = projects.filter((x) => x.order != null).sort((a, b) => a.order - b.order)
     return section('Main projects', list(main.map(row))) + section('Open source', list(projects.filter((x) => x.order == null).map(row)))
   },

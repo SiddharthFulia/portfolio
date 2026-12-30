@@ -3,9 +3,10 @@
 // canonical address, link preview, structured data and a readable text. The app
 // in all of them is the same one; it starts as before and replaces the text.
 //
-// app.html is the same page without an address: vercel.json hands it out for
-// everything that has no file (one match, one render, the vault, a typing
-// mistake), and search engines are told not to keep those.
+// app.html and 404.html are the same app without an address. vercel.json hands
+// out the first for what has no file but exists (one match, one render, the
+// vault), and the host sends the second, with status 404, for the rest. Search
+// engines are told to keep neither.
 //
 // New entries of the collections need nothing here. What a page says is in
 // page-text.mjs, titles and descriptions are in src/data/heads.js.
@@ -19,6 +20,9 @@ import { toolAt } from '../src/tools/registry.js'
 import { PLAYABLE_GAMES } from '../src/components/arcade/gameRegistry.js'
 import { esc, link, list, p, textOf } from './page-text.mjs'
 import { pictureOf, sitemapPaths } from './site-map.mjs'
+
+/** Second addresses that stay: the hand page opens with the pen at /draw. They name the first as the right one. */
+export const SECOND = { '/draw': '/hand' }
 
 /** Every public page: { path, name, title, about, route, item, trail, picture }. */
 export async function publicPages() {
@@ -73,7 +77,7 @@ const nav = (label, links) => `<nav aria-label="${label}">${links.map(([path, na
 
 const fill = (html, head, text) => {
   if (!HEAD.test(html) || !html.includes(ROOT)) throw new Error('page-heads.mjs: index.html has lost its title block or its empty #root')
-  return html.replace(HEAD, () => head + HIDE + LOOK).replace(ROOT, () => `<div id="root"><div id="plain">${text}</div></div>`)
+  return html.replace(HEAD, () => [head, HIDE, LOOK].join('\n    ')).replace(ROOT, () => `<div id="root"><div id="plain">${text}</div></div>`)
 }
 
 const meta = (key, name, content) => `<meta ${key}="${name}" content="${esc(content)}" />`
@@ -94,19 +98,21 @@ export async function pageHtml(shell, page) {
   return fill(shell, head, `${above}<h1>${esc(name)}</h1>${p(about)}${await textOf(page)}${nav('Main pages', MAIN.filter(([to]) => to !== path))}`)
 }
 
-const appHtml = (shell) => fill(shell, [
-  `<title>${esc(HOME_HEAD.title)}</title>`, meta('name', 'description', HOME_HEAD.about), meta('name', 'robots', 'noindex'),
+const appHtml = (shell, title, heading, words) => fill(shell, [
+  `<title>${esc(title)}</title>`, meta('name', 'description', HOME_HEAD.about), meta('name', 'robots', 'noindex'),
   meta('property', 'og:site_name', 'Siddharth Fulia'), meta('property', 'og:title', HOME_HEAD.title), meta('property', 'og:description', HOME_HEAD.about),
   meta('property', 'og:image', `${SITE}/preview.jpg`), meta('property', 'og:image:width', 1200), meta('property', 'og:image:height', 630), meta('name', 'twitter:card', 'summary_large_image'),
-].join('\n    '), `<h1>This page needs JavaScript</h1>${p('Or there is nothing at this address. These pages can be read without it:')}${list(MAIN.map(([path, name]) => link(path, name)))}`)
+].join('\n    '), `<h1>${heading}</h1>${p(words)}${list(MAIN.map(([path, name]) => link(path, name)))}`)
 
 /** Called when the build is written: one HTML file for each page, next to the built index.html. */
 export async function writePages(dir) {
   const shell = readFileSync(join(dir, 'index.html'), 'utf8')
-  writeFileSync(join(dir, 'app.html'), appHtml(shell))
-  for (const page of await publicPages()) {
-    const folder = join(dir, page.path)
-    if (existsSync(new URL(`../public${page.path}/index.html`, import.meta.url)) && page.path !== '/') throw new Error(`public${page.path}/index.html is in the way of the page ${page.path}`)
+  writeFileSync(join(dir, 'app.html'), appHtml(shell, HOME_HEAD.title, 'This page needs JavaScript', 'It shows one result, one match or something behind a password. These pages can be read without it:'))
+  writeFileSync(join(dir, '404.html'), appHtml(shell, 'Page not found · Sid', 'There is nothing at this address', 'It may have moved. These pages are there:'))
+  const pages = await publicPages()
+  for (const [at, page] of [...pages.map((x) => [x.path, x]), ...Object.entries(SECOND).map(([at, to]) => [at, pages.find((x) => x.path === to)])]) {
+    const folder = join(dir, at)
+    if (at !== '/' && existsSync(new URL(`../public${at}/index.html`, import.meta.url))) throw new Error(`public${at}/index.html is in the way of the page ${at}`)
     mkdirSync(folder, { recursive: true })
     writeFileSync(join(folder, 'index.html'), await pageHtml(shell, page))
   }

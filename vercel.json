@@ -10,13 +10,24 @@
     { "source": "/creative", "destination": "/lab", "permanent": true },
     { "source": "/arcade", "destination": "/codex", "permanent": true },
     { "source": "/arcade/:slug", "destination": "/codex/:slug", "permanent": true },
-    { "source": "/ai/video/cinema", "destination": "/ai/video?tab=cinema", "permanent": true, "missing": [{ "type": "query", "key": "tab" }]},
+    { "source": "/simple-game/:id", "destination": "/simple-game", "permanent": true },
+    { "source": "/ai/:id(cv_[^/]+)", "destination": "/ai/chat/:id", "permanent": true },
+    { "source": "/tools/ai-image", "destination": "/ai/image", "permanent": true },
+    { "source": "/tools/image-to-text", "destination": "/ai/vision", "permanent": true },
+    { "source": "/tools/speech-and-music", "destination": "/ai/audio", "permanent": true },
+    { "source": "/tools/video-editor", "destination": "/ai/video/edit", "permanent": true },
+    { "source": "/tools/download-video", "destination": "/yt-dl", "permanent": true },
+    { "source": "/tools/summarize-text", "destination": "/ai/summarize", "permanent": true },
+    { "source": "/tools/text-from-picture", "destination": "/ai/vision", "permanent": true },
+    { "source": "/tools/domain-lookup", "destination": "/osint", "permanent": true },
+    { "source": "/tools/qr-code", "destination": "/qr", "permanent": true },
+    { "source": "/ai/video/cinema", "destination": "/ai/video?tab=cinema", "permanent": true, "missing": [{ "type": "query", "key": "tab" }] },
     { "source": "/ai/video/cinema", "destination": "/ai/video", "permanent": true },
     { "source": "/ai-video", "destination": "/ai/video", "permanent": true },
     { "source": "/ai-video/:path+", "destination": "/ai/video/:path+", "permanent": true },
     { "source": "/video", "destination": "/ai/video", "permanent": true },
     { "source": "/video/:path+", "destination": "/ai/video/:path+", "permanent": true },
-    { "source": "/cinema", "destination": "/ai/video?tab=cinema", "permanent": true, "missing": [{ "type": "query", "key": "tab" }]},
+    { "source": "/cinema", "destination": "/ai/video?tab=cinema", "permanent": true, "missing": [{ "type": "query", "key": "tab" }] },
     { "source": "/cinema", "destination": "/ai/video", "permanent": true },
     { "source": "/cinema/:path+", "destination": "/ai/video/cinema/:path+", "permanent": true },
     { "source": "/realism", "destination": "/ai/video/realism", "permanent": true },
@@ -57,7 +68,20 @@
     { "source": "/ai-studio/:path+", "destination": "/ai/:path+", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/((?!.*\\.).*)", "destination": "/app.html" }
+    { "source": "/ai/chat/:chatId", "destination": "/app.html" },
+    { "source": "/ai/video/:id", "destination": "/app.html" },
+    { "source": "/ai/video/cinema/:id", "destination": "/app.html" },
+    { "source": "/ai/video/cinema/render/:renderId", "destination": "/app.html" },
+    { "source": "/ai/video/realism/job/:jobId", "destination": "/app.html" },
+    { "source": "/ai/video/lipsync/:id", "destination": "/app.html" },
+    { "source": "/ai/video/edit/p/:id", "destination": "/app.html" },
+    { "source": "/ai/image/:id", "destination": "/app.html" },
+    { "source": "/ai/audio/:id", "destination": "/app.html" },
+    { "source": "/ai/vision/sentinel/r/:id", "destination": "/app.html" },
+    { "source": "/chess/m/:matchId", "destination": "/app.html" },
+    { "source": "/qr/s/:id", "destination": "/app.html" },
+    { "source": "/deepfake", "destination": "/app.html" },
+    { "source": "/settings", "destination": "/app.html" }
   ],
   "headers": [
     {
@@ -91,7 +115,7 @@
       ]
     },
     {
-      "source": "/(index|app)\\.html",
+      "source": "/(index|app|404)\\.html",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
