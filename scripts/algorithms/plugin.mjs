@@ -1,0 +1,60 @@
+// The lists of the algorithm library for the browser, made from the files in
+// src/algorithms/problems when the site is built:
+//
+//   virtual:algorithms/counts       how many there are, by section and level
+//   virtual:algorithms/names        a short row for each (src/algorithms/entry.js)
+//   virtual:algorithms/sections     section → its problems with their sentences
+//   virtual:algorithms/topics       topic page → the problems that belong to it, by the same rows
+//   virtual:algorithms/shards       address → the file of the problem and its neighbours,
+//                                   cut into small files, so that no page has to
+//                                   download the addresses of thousands
+import { bestTime } from '../../src/algorithms/cost.js'
+import { SECTIONS } from '../../src/algorithms/sections.js'
+import { packed, shardOf } from '../../src/algorithms/entry.js'
+import { allProblems } from './files.mjs'
+
+const NAME = 'virtual:algorithms/', INSIDE = '\0algorithms/'
+const PER_SHARD = 48
+const js = JSON.stringify
+
+export default function algorithmLists() {
+  let all
+  const problems = () => (all ??= allProblems())
+  const line = (p) => ({ slug: p.slug, title: p.title, section: p.section, level: p.level, about: p.about, tags: p.tags, time: bestTime(p.approaches), ways: p.approaches.length })
+  const short = ({ slug, title, level, section, about }) => ({ slug, title, level, section, about })
+  const inSection = (list, id) => list.filter((p) => p.section === id)
+
+  const make = {
+    counts: (list) => `export const TOTAL = ${list.length}\nexport const BY_SECTION = ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, inSection(list, s.id).length]).filter(([, n]) => n)))}`,
+    names: (list) => `export default ${js(list.map(packed))}`,
+    sections: (list) => `export default {${SECTIONS.filter((s) => inSection(list, s.id).length).map((s) => `${js(s.id)}: () => import(${js(`${NAME}section/${s.id}`)})`).join(',')}}`,
+    section: (list, id) => `export default ${js(inSection(list, id).map(line))}`,
+    topics: (list) => `export default {${[...new Set(list.flatMap((p) => p.topics ?? []))].map((t) => `${js(t)}: () => import(${js(`${NAME}topic/${t}`)})`).join(',')}}`,
+    topic: (list, slug) => `export default ${js(list.filter((p) => p.topics?.includes(slug)).map(line))}`,
+    shards: (list) => `export default [${Array.from({ length: Math.ceil(list.length / PER_SHARD) || 1 }, (_, k) => `() => import(${js(`${NAME}shard/${k}`)})`).join(',')}]`,
+    shard: (list, k) => {
+      const n = Math.ceil(list.length / PER_SHARD) || 1, at = new Map(list.map((p) => [p.slug, p]))
+      const rows = list.filter((p) => shardOf(p.slug, n) === +k).map((p) => {
+        const row = inSection(list, p.section), i = row.indexOf(p)
+        const around = { section: p.section, related: p.related.map((s) => at.get(s)).filter(Boolean).map(short), before: row[i - 1] && short(row[i - 1]), after: row[i + 1] && short(row[i + 1]) }
+        return `${js(p.slug)}: { load: () => import(${js(p.file)}), ...${js(around)} }`
+      })
+      return `export default {${rows.join(',\n')}}`
+    },
+  }
+
+  return {
+    name: 'algorithm-lists',
+    enforce: 'pre',
+    async resolveId(id, from) {
+      if (id.startsWith(NAME)) return INSIDE + id.slice(NAME.length)
+      if (id.endsWith('/algorithms/places.js')) return this.resolve(id.replace('places.js', 'places.browser.js'), from, { skipSelf: true })
+      return null
+    },
+    async load(id) {
+      if (!id.startsWith(INSIDE)) return null
+      const [what, which] = id.slice(INSIDE.length).split('/')
+      return make[what](await problems(), which)
+    },
+  }
+}
