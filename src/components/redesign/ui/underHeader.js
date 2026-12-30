@@ -5,7 +5,7 @@ const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 // A new list that begins right under its row is a jump up the page, but nobody
 // scrolled: the header stays as it is, there or away, and so the row does too.
 let jumped = { y: NaN, at: 0 };
-export const isJump = (y) => Math.abs(y - jumped.y) < 2 && performance.now() - jumped.at < 600;
+export const isJump = (y) => Math.abs(y - jumped.y) < 2 && performance.now() - jumped.at < 2000; // a slow phone reports it late
 export function jumpTo(top, lenis) {
   lenis?.reset(); // a glide that is still going would carry on from the old place
   window.scrollTo({ top, behavior: "instant" });
