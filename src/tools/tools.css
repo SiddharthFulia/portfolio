@@ -128,7 +128,7 @@
 .tl-compare:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ── Answers ────────────────────────────────────────────────── */
-.tl-answer { display: grid; gap: 1.4rem; min-width: 0; }
+.tl-answer { display: grid; gap: 1.4rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .tl-big { display: grid; justify-items: start; gap: 0.35rem; }
 .tl-big-value { max-width: 100%; font-size: clamp(1.5rem, calc(26rem / max(var(--len), 8)), 3.5rem); font-weight: 650; line-height: 1.08; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @media (max-width: 639px) { .tl-big-value { font-size: clamp(1.35rem, calc(120vw / max(var(--len), 8)), 2.75rem); } }
