@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Popover } from 'antd'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
-import '../redesign/ui/category-rail.css'
+import '../../styles/picked.css'
 import { MODES, modeOf } from './variants'
 
 const SPRING = { type: 'spring', stiffness: 460, damping: 38 }
@@ -22,7 +22,8 @@ function Item({ mode, active, onPick, layoutId }) {
     >
       {active && (
         <motion.span layoutId={layoutId} transition={SPRING} aria-hidden
-          data-on="true" className="rail-marker inset-0" style={{ '--pick': mode.hue }} />
+          className="picked-glass absolute inset-0 -z-10 rounded-xl"
+          style={{ '--pick': mode.hue, background: 'var(--picked)', boxShadow: 'inset 0 0 0 1px var(--picked-line), var(--picked-in)' }} />
       )}
       <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-lg transition-transform duration-200 group-hover:scale-110"
         style={{ color: `color-mix(in srgb, ${mode.hue} 62%, rgb(var(--ink-1-c)))`, background: `color-mix(in srgb, ${mode.hue} 14%, transparent)` }}>
