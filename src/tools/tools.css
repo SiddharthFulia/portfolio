@@ -241,7 +241,7 @@
 .tl-work-none { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin-top: 2.5rem; color: var(--text-2); }
 .tl-work-none .ant-btn { min-height: 44px; }
 .tl-work-grid { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
-.tl-work-grid > ul { max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 24px; padding: 0.5rem; background: color-mix(in srgb, var(--surface-1) 88%, transparent); }
+.tl-work-grid > ul { align-self: start; max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 24px; padding: 0.5rem; background: color-mix(in srgb, var(--surface-1) 88%, transparent); }
 .tl-work-grid li { display: flex; align-items: center; border-radius: 16px; }
 .tl-work-grid li:hover { background: rgb(var(--ink-1-c) / 0.055); }
 .tl-work-grid li > button:first-child { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.9rem; min-height: 64px; padding: 0.5rem 0.6rem; text-align: left; }
@@ -252,6 +252,7 @@
 .tl-keep .tl-actions { margin-top: 1rem; }
 .tl-keep .ant-btn, .tl-code-form .ant-input { min-height: 44px; }
 .tl-keep > .tl-code { border-radius: 14px; padding: 0.9rem 1rem; line-height: 1.7; letter-spacing: 0.04em; color: var(--text-1); background: rgb(var(--bg-c) / 0.6); user-select: all; overflow-wrap: anywhere; }
+.tl-keep .tl-terms { display: grid; gap: 0.375rem; padding-left: 1.125rem; list-style: disc; font-size: 0.9375rem; line-height: 1.5; color: rgb(var(--ink-2-c)); }
 .tl-code-form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
 .tl-code-form .ant-input { flex: 1 1 14rem; width: auto; }
 @media (min-width: 900px) { .tl-work-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }

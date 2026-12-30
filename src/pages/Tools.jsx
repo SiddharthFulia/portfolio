@@ -126,7 +126,7 @@ function Hub() {
               <Button variant="primary" htmlType="submit" disabled={query.trim().length < 3} icon={<ArrowRight size={18} aria-hidden className="tl-find-arrow" />} iconPosition="end">Ask</Button>
             </form>
             {list || answer
-              ? <p className="tl-hint mt-3 sm:px-1">{answer ? "\u00a0" : files ? `${files.length > 1 ? `${files.length} files, the first is ` : ""}${files[0].name}` : `${found.length} ${found.length === 1 ? "tool fits" : "tools fit"}. Press Ask to have your sentence read by the helper.`}</p>
+              ? <p className="tl-hint mt-3 sm:px-1">{answer ? "\u00a0" : files ? `${files.length > 1 ? `${files.length} files, the first is ` : ""}${files[0].name}` : `${found.length} ${found.length === 1 ? "tool fits" : "tools fit"}. Press Ask and an AI reads your sentence, so leave private things out.`}</p>
               : <p className="tl-examples"><span>Try</span>{EXAMPLES.map((x) => <button key={x} type="button" onClick={() => { type(x); ask(x); }}>{x}</button>)}</p>}
           </div>
           {!list && !answer && <Board stars={stars} />}

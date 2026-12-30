@@ -25,12 +25,16 @@ function Keep({ any }) {
       <h3 className="text-h3 font-semibold">{on ? "Kept online too" : "Only in this browser"}</h3>
       {on ? (
         <>
-          <p>Enter this code on another device and your work is there. Whoever has it can open your work, so treat it like a key. What you delete here is deleted online too, and other devices keep the copy they have. The online copy goes 90 days after its last change. Files stay on this device.</p>
+          <p>Enter this code on another device and your work is there. It is the only way to it, for you and for anybody who has it, so keep it like a key.</p>
           <p className="tl-code">{restoreCode()}</p>
+          <ul className="tl-terms">
+            <li>Text and settings stay on our server until 90 days after the last change. Files never go with them.</li>
+            <li>What you delete here is deleted online too. Another device keeps the copy it has.</li>
+          </ul>
           <div className="tl-actions">
             <CopyButton text={restoreCode} label="Copy code" variant="primary" />
             <Button variant="ghost" onClick={turnOff}>Stop</Button>
-            <Popconfirm title="Delete it from the server?" description="What is in this browser stays." okText="Delete" onConfirm={() => run(async () => { await forgetOnline(); turnOff(); }, () => "Deleted from the server.")}><Button variant="ghost" loading={busy}>Delete online copy</Button></Popconfirm>
+            <Popconfirm title="Delete everything from our server?" description="Saved work, video and sound jobs, and their files. What is in this browser stays." okText="Delete" onConfirm={() => run(async () => { await forgetOnline(); turnOff(); }, () => "Everything is deleted from the server.")}><Button variant="ghost" loading={busy}>Delete everything online</Button></Popconfirm>
           </div>
         </>
       ) : (

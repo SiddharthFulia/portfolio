@@ -115,7 +115,7 @@ export default function ServerTool({ def, work }) {
         )}
         {tooLarge && <Note kind="error" className="mt-4">{`This file has ${sizeOf(file.size)}. The server takes up to ${sizeOf(limits.maxBytes)}.`}</Note>}
         {error && <Note kind="error" className="mt-4">{error.message}</Note>}
-        <p className="tl-hint mt-4">Your file goes to our server for this. It is deleted as soon as the job is done, the result after a day, and you can delete both here at any time.{limits && ` ${limits.jobsLeft} of ${limits.jobsPerDay} jobs left today.`}</p>
+        <p className="tl-hint mt-4">Your file goes to our server for this. It is deleted as soon as the job is done and the result after 24 hours, or at once with the bin beside it.{limits && ` ${limits.jobsLeft} of ${limits.jobsPerDay} jobs left today.`}</p>
       </div>
       {(file || jobs.length > 0) && (
         <div className="tl-panel" data-empty={!jobs.length || undefined}>
