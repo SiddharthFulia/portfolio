@@ -175,7 +175,7 @@ export default {
   "chat-link": [
     { with: { phone: "+49 (0)151 2345 6789", text: "Hi & bye" }, want: (r) => r.picture.props.link === "https://wa.me/4915123456789?text=Hi%20%26%20bye" },
     { with: { phone: "", text: "Look" }, want: (r) => r.picture.props.link === "https://wa.me/?text=Look" },
-    { with: { app: "tg", user: "https://t.me/durov", text: "" }, want: (r) => r.picture.props.link === "https://t.me/durov" },
+    { with: { app: "tg", user: "https://t.me/harbour_cafe", text: "" }, want: (r) => r.picture.props.link === "https://t.me/harbour_cafe" },
     { with: { app: "mail", mail: "a@example.com", subject: "Tea?", text: "One\ntwo" }, want: (r) => r.picture.props.link === "mailto:a@example.com?subject=Tea%3F&body=One%0D%0Atwo" && r.text.includes("Tea%3F&amp;body=") },
     { with: { app: "sms", phone: "0044 20 7946 0958", text: "Hi" }, want: (r) => r.picture.props.link === "sms:+442079460958?&body=Hi" },
     { with: { phone: "0151 23456789" }, error: /code of its country/ },
