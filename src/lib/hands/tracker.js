@@ -9,6 +9,13 @@ const PALM = [0, 5, 9, 13, 17]
 
 const palmOf = (p) => ({ x: PALM.reduce((s, i) => s + p[i].x, 0) / 5, y: PALM.reduce((s, i) => s + p[i].y, 0) / 5 })
 
+// Do nearly all of these points lie where that hand is?
+function inside(points, { points: q, size }, wide) {
+  const xs = q.map((p) => p.x), ys = q.map((p) => p.y), my = size * 0.15, mx = my / wide
+  const x0 = Math.min(...xs) - mx, x1 = Math.max(...xs) + mx, y0 = Math.min(...ys) - my, y1 = Math.max(...ys) + my
+  return points.filter((p) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1).length >= 18
+}
+
 // One Euro filter (Casiez, Roussel, Vogel 2012): slow points are smoothed hard,
 // fast ones hardly at all. Lengths are counted in hand sizes.
 const STILL = 1, QUICK = 8, OF_SPEED = 4
@@ -47,12 +54,10 @@ export function makeTracker() {
   return function track(found, t, wide) {
     known = known.filter((h) => t - h.seen <= KEPT)
     const news = found.map((f) => ({ ...f, palm: palmOf(f.points), size: sizeOf(f.points, wide) || 1e-3 }))
-      // The model now and then finds one hand twice, or a small one inside a fist.
-      .filter((a, i, all) => !all.some((b, j) => {
-        if (i === j) return false
-        const d = Math.hypot((a.palm.x - b.palm.x) * wide, a.palm.y - b.palm.y) / b.size
-        return a.size < b.size * 0.65 ? d < 0.8 : d < 0.3 && (b.sure > a.sure || (b.sure === a.sure && j < i))
-      }))
+      // The model now and then finds one hand twice, or a small one inside a hand.
+      .filter((a, i, all) => !all.some((b, j) => i !== j && (a.size < b.size * 0.8
+        ? inside(a.points, b, wide)
+        : Math.hypot((a.palm.x - b.palm.x) * wide, a.palm.y - b.palm.y) < 0.3 * b.size && (b.sure > a.sure || (b.sure === a.sure && j < i)))))
 
     const cost = known.map((h) => {
       const dt = Math.min(0.2, (t - h.seen) / 1000)
