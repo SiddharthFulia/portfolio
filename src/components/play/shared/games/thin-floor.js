@@ -461,7 +461,7 @@ export default {
     w.u32(s.t).u32(s.go).u32(s.end);
     for (const p of s.people) {
       w.u8(p.on | (p.in << 1) | (p.ground << 2) | ((p.by + 1) << 3)).u8(p.late | (p.early << 4)).u8(p.cool).u8(p.stun);
-      w.fix(p.x, 2000).fix(p.y, 2000).fix(p.z, 2000).fix(p.vx, 1500).fix(p.vy, 1500).fix(p.vz, 1500).turn(p.a).i8(p.wx).i8(p.wy);
+      w.fix(p.x, 1500).fix(p.y, 2000).fix(p.z, 1500).fix(p.vx, 1500).fix(p.vy, 1500).fix(p.vz, 1500).turn(p.a).i8(p.wx).i8(p.wy);
       w.u8(p.wins | (p.place << 4)).u8(p.points).u16(p.start);
     }
     for (let i = 0; i < s.tile.length; i++) {
@@ -475,7 +475,7 @@ export default {
     const s = { t: r.u32(), rand: 0, map, rounds: b & 15, round: b >> 4, go: r.u32(), end: r.u32(), won: (c & 15) - 1, done: c >> 4, tile: [], when: [], grown: [], people: [] };
     for (let i = 0; i < n; i++) {
       const f = r.u8(), g = r.u8(), p = { on: f & 1, in: (f >> 1) & 1, ground: (f >> 2) & 1, by: (f >> 3) - 1, late: g & 15, early: g >> 4, cool: r.u8(), stun: r.u8() };
-      Object.assign(p, { x: r.fix(2000), y: r.fix(2000), z: r.fix(2000), vx: r.fix(1500), vy: r.fix(1500), vz: r.fix(1500), a: r.turn(), wx: r.i8(), wy: r.i8() });
+      Object.assign(p, { x: r.fix(1500), y: r.fix(2000), z: r.fix(1500), vx: r.fix(1500), vy: r.fix(1500), vz: r.fix(1500), a: r.turn(), wx: r.i8(), wy: r.i8() });
       const h = r.u8();
       Object.assign(p, { wins: h & 15, place: h >> 4, points: r.u8(), start: r.u16() });
       s.people.push(p);
