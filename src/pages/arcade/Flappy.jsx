@@ -8,7 +8,7 @@
 //   flappy/bird.js       the bird and its feathers
 //
 // This file is the frame around it: panel, rules, cards.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
@@ -16,18 +16,18 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './flappy/board'
-import { CUSTOM_SCHEMA, DIFFICULTIES, MEDALS, medalOf } from './flappy/rules'
+import { CUSTOM_SCHEMA, DIFFICULTIES, GOAL, MEDALS, medalOf } from './flappy/rules'
 
 const BEST_KEY = 'arcade.flappy.best'
 
 const RULES = [
-  { heading: 'Goal', body: 'Fly through the gaps between the lanterns. Every pair you pass lights up and is one point. The round is over when the bird touches a lantern, the water or the top of the sky.' },
+  { heading: 'Goal', body: 'Fly through the gaps between the lanterns until the day breaks: with 50 pairs lit you have won. It goes on after that, for whoever wants more. Every pair is one point, and the round is over when the bird touches a lantern, the water or the top of the sky.' },
   { heading: 'Controls', body: 'Space, ↑, W, a click or a tap beats the wings once. Hold it, and they go on beating: the bird climbs. P pauses, R starts again.' },
   { heading: 'Flying', body: 'Every beat lifts the bird by the same amount, however fast it was falling. Between two beats it falls faster and faster, up to 720 px a second. Short, calm beats hold a height best.' },
   { heading: 'It gets harder', body: 'With every pair the bird flies a little faster, up to 90% more, the pairs come sooner, and the gap gets narrower, by 50 px at most.' },
   { heading: 'The night', body: 'You start at sunset. After 8 pairs it is dusk, after 18 night, after 32 there are northern lights, after 50 the day breaks, after 70 it is morning.' },
-  { heading: 'Medals', body: 'Bronze for 4 pairs, silver for 12, gold for 25, platinum for 40.' },
-  { heading: 'Difficulty', body: 'Easy has a gap of 210 px, a pair every 2 seconds and a lighter bird. Hard has a gap of 130 px, a pair every 1.2 seconds and a heavier bird. Custom lets you set all four.' },
+  { heading: 'Medals', body: 'Bronze for 4 pairs, silver for 12, gold for 25, platinum for 40, and the daybreak medal for the win at 50.' },
+  { heading: 'Difficulty', body: 'Easy has a gap of 210 px, a pair every 2 seconds and a lighter bird. Hard has a gap of 170 px, a pair every 1.5 seconds and a heavier bird. Custom lets you set all four.' },
 ]
 const CONTROLS = [
   { key: 'Space', label: 'Beat the wings' },
@@ -55,10 +55,10 @@ function Medal({ medal, size = 44 }) {
 // One true thing about this round, whichever is nearest.
 function lastWord({ score, was, why }) {
   if (!score) return why === 'water' ? 'The first pair was still ahead. Beat the wings a little sooner.' : 'That was the first pair. Short, calm beats hold a height best.'
+  if (score >= GOAL) return score > GOAL ? `The day broke over the lake, and you lit ${score - GOAL} more.` : 'The day broke over the lake.'
   const next = MEDALS.find((m) => m.at > score)
   if (was > score && was - score <= 3) return `${was - score} short of your best.`
-  if (next) return `${pairs(next.at - score)} more ${next.at - score === 1 ? 'is' : 'are'} the ${next.name.toLowerCase()} medal.`
-  return `${pairs(score)} are lit behind you. There is no higher medal.`
+  return `${pairs(next.at - score)} more ${next.at - score === 1 ? 'is' : 'are'} ${next.at === GOAL ? 'the daybreak, and the win' : `the ${next.name.toLowerCase()} medal`}.`
 }
 
 export default function Flappy() {
@@ -83,16 +83,18 @@ export default function Flappy() {
     return () => board.current.close()
   }, [])
   const again = () => board.current.begin()
+  const numbers = useMemo(() => [{ label: 'Daybreak', value: score < GOAL ? `${GOAL - score} to go` : 'Reached', bar: score / GOAL }], [score])
 
   const medal = status === 'over' && end ? medalOf(end.score) : null
   return (
     <GameShell
       title="Flappy"
-      goal="Fly through the gaps. Every pair of lanterns you pass lights up."
+      goal="Fly through the gaps and light 50 pairs of lanterns, until the day breaks."
       category="Runner"
       hue="#ffb057"
       score={score}
       best={best}
+      numbers={numbers}
       status={status === 'falling' ? 'playing' : status}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
@@ -107,7 +109,7 @@ export default function Flappy() {
       onCustomChange={setCustom}
       controls={CONTROLS}
       overlay={status === 'over' && end ? (
-        <GameOverlay title={end.why === 'water' ? 'Into the lake' : 'Into the lanterns'} text={lastWord(end)} stats={[['Pairs lit', end.score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={again}>
+        <GameOverlay won={end.score >= GOAL} title={end.score >= GOAL ? 'You flew through the night' : end.why === 'water' ? 'Into the lake' : 'Into the lanterns'} text={lastWord(end)} stats={[['Pairs lit', end.score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={again}>
           {medal && <p className="flex items-center gap-3 font-semibold text-ink-1"><Medal medal={medal} />{medal.name} medal</p>}
         </GameOverlay>
       ) : null}

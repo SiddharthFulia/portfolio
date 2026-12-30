@@ -73,7 +73,7 @@ export default function YourWork({ early = false }) {
   if (early !== list.length > 0) return null;
   const open = (w) => { setCurrent(w.tool, w.id); go(w.of.path); };
   if (!list.length && !asked && !isOnline())
-    return <p id="your-work" className="tl-work-none"><span className="flex min-w-0 gap-2.5"><Laptop size={16} className="mt-[0.3em] flex-none" aria-hidden />What you do in a tool is saved in this browser and is here again next time.</span><Button variant="subtle" onClick={() => setAsked(true)}>I have work on another device</Button></p>;
+    return <p id="your-work" className="tl-work-none"><span className="flex min-w-0 gap-2.5"><Laptop size={16} className="mt-[0.3em] flex-none" aria-hidden />Open a tool, and your work in it shows up here.</span><Button variant="subtle" onClick={() => setAsked(true)}>I have work on another device</Button></p>;
   return (
     <section id="your-work" className="tl-work">
       <h2 className="text-h2">Your work</h2>

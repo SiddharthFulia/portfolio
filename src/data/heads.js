@@ -117,7 +117,7 @@ const ABOUT = {
   "/runner": "An endless runner in three lanes. Steer with your hand in front of the camera, with the keyboard or by touch.",
   "/gesture-memes": "Make one of ten gestures at the camera and get the cat picture that fits. Your own picture stays on your device.",
   "/gesture-hammy": "A hamster with fifteen moods that reacts to your face, hands and arms. The camera picture stays on your device.",
-  "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and saved scores.`,
+  "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and best scores.`,
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, and a directory of over 1,000 other OSINT tools.`,
   "/lab": `${COUNTS.lab} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.`,
   "/algorithms": `${COUNTS.algorithms} algorithms step by step, and practice problems with hints, tests and every solution drawn. Run your code in Python, JavaScript, Java or C++.`,

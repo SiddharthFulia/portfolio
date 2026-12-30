@@ -148,7 +148,7 @@ export async function llmsFiles(fields) {
   const where = [
     `- ${own} of the ${OWN_TOOLS.length} tools work in the browser: files and text stay on the visitor's device and are not uploaded.`,
     `- ${onServer.length} send a video or a sound to the site's server, which deletes it after a day: ${names(onServer)}.`,
-    `- ${OWN_TOOLS.filter((t) => t.secret).length} tools for passwords, signatures and other secrets never save what is typed. The others keep earlier work on the visitor's own device.`,
+    `- ${OWN_TOOLS.filter((t) => t.secret).length} tools for passwords, signatures and other secrets never save what is typed.`,
   ]
   const links = [
     `- A search in the address opens the tools that fit: ${SITE}/tools?find=heic`,
