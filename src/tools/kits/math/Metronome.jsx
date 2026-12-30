@@ -63,7 +63,7 @@ export const metronome = {
           <div className="ma-set"><Slider min={20} max={300} value={s.bpm} onChange={tempo} aria-label="Beats a minute" /></div>
           <div className="tl-actions ma-keys">
             <Button variant="primary" className="!min-h-[64px] !px-9" onClick={flip} icon={runs ? <Pause size={19} aria-hidden /> : <Play size={19} aria-hidden />}>{runs ? "Stop" : "Start"}</Button>
-            <button type="button" className="ma-tap" onPointerDown={tap} onClick={(e) => { if (!e.detail) tap(); }}>Tap the tempo<small>{tapped > 1 ? `${tapped} taps` : tapped ? "once more" : "in time with a song"}</small></button>
+            <button type="button" className="ma-tap" onPointerDown={tap} onClick={(e) => { if (!e.detail) tap(); }}>Tap the tempo{" "}<small>{tapped > 1 ? `${tapped} taps` : tapped ? "once more" : "in time with a song"}</small></button>
           </div>
           {silent && <p className="tl-hint" role="status">This browser can't play sounds, so there is nothing to hear.</p>}
           <div className="ma-beat-set">

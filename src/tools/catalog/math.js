@@ -65,10 +65,10 @@ export default [
 
   // Units
   { slug: "unit-converter", name: "Unit converter", about: "Length, weight, temperature, area and fourteen more, both ways, with every unit at once.", kit: "math/Converter", words: "convert units measurement metric imperial length weight pressure energy speed data torque lakh acre guntha", star: true },
-  { slug: "kg-to-lb", name: "Kilograms to pounds", about: "And back, with stones, ounces and a table.", kit: "math/units", words: "kg to lb lbs weight convert pounds to kilograms kilos stone" },
+  { slug: "kg-to-lb", name: "Kilograms to pounds", about: "And back, on a balance, with stones, ounces and a table.", kit: "math/units", words: "kg to lb lbs weight convert pounds to kilograms kilos stone" },
   { slug: "cm-to-feet", name: "Centimetres to feet and inches", about: "Your height the other way, drawn beside a ruler.", kit: "math/units", words: "cm to feet inches height convert foot ft in how tall" },
   { slug: "celsius-to-fahrenheit", name: "Celsius to Fahrenheit", about: "And back, on two thermometers side by side, with the points to remember.", kit: "math/units", words: "c to f temperature degrees convert kelvin oven fever" },
-  { slug: "km-to-miles", name: "Kilometres to miles", about: "And back, with the distances of races in the table.", kit: "math/units", words: "km to mi distance convert miles to kilometers marathon" },
+  { slug: "km-to-miles", name: "Kilometres to miles", about: "And back, on a road with both kinds of posts, and the distances of races.", kit: "math/units", words: "km to mi distance convert miles to kilometers marathon" },
   { slug: "inches-to-cm", name: "Inches to centimetres", about: "And back, to a sixteenth of an inch as on a ruler.", kit: "math/units", words: "inch to cm mm convert screen fraction ruler centimeters" },
   { slug: "litres-to-gallons", name: "Litres to gallons", about: "American and British gallons, and back.", kit: "math/units", words: "l to gal liters volume convert uk us pints" },
   { slug: "kmh-to-mph", name: "Km/h to mph", about: "Speed limits and wind, and back, with knots and metres a second.", kit: "math/units", words: "speed convert kph miles per hour knots" },
@@ -89,7 +89,7 @@ export default [
   { slug: "online-timer", name: "Timer", about: "Set the minutes, and it rings on time, also while you are in another tab.", kit: "math/Timers", words: "countdown timer minutes egg kitchen alarm ring 5 minute 10 minute", star: true },
   { slug: "pomodoro-timer", name: "Pomodoro timer", about: "Work and breaks in turns, with the lengths you like.", kit: "math/Timers", words: "focus 25 minutes study productivity break tomato concentration" },
   { slug: "interval-timer", name: "Interval timer", about: "Rounds of work and rest for training, with a sound at every change.", kit: "math/Timers", words: "tabata hiit workout rounds rest boxing emom circuit gym" },
-  { slug: "metronome", name: "Metronome", about: "A steady beat from 20 to 300, with bars, eighths and triplets.", kit: "math/Metronome", words: "bpm tempo beat music practice click rhythm" },
+  { slug: "metronome", name: "Metronome", about: "A steady beat from 20 to 300, with bars and triplets, or tap the tempo of a song.", kit: "math/Metronome", words: "bpm tap tempo beat music practice click rhythm" },
   { slug: "sunrise-sunset", name: "Sunrise and sunset", about: "When the sun rises and sets on any day, in 65 cities or at your own coordinates.", kit: "math/sky", words: "sun times golden hour dawn dusk day length daylight twilight solar noon" },
   { slug: "moon-phase", name: "Moon phase", about: "How the moon looks on any evening, with the next full and new moons to the minute.", kit: "math/sky", words: "full moon new moon tonight lunar quarter crescent calendar purnima amavasya" },
 
@@ -113,7 +113,7 @@ export default [
   { slug: "calorie-calculator", name: "Calorie calculator", about: "What your body needs in a day, with protein, fat and carbohydrates.", kit: "math/health", words: "calories tdee bmr basal metabolic rate macros protein diet lose weight gain energy" },
   { slug: "body-fat-calculator", name: "Body fat calculator", about: "An estimate from a tape measure: neck, waist and hip.", kit: "math/health", words: "body fat percentage navy method tape lean mass" },
   { slug: "heart-rate-zones", name: "Heart rate zones", about: "Five training zones from your age and your pulse at rest.", kit: "math/training", words: "heart rate pulse zones cardio karvonen maximum training running zone 2 bpm" },
-  { slug: "pace-calculator", name: "Running pace calculator", about: "Pace, speed and splits for a run, and what they mean for other distances.", kit: "math/training", words: "pace running marathon half 10k 5k splits speed min per km mile time race" },
+  { slug: "pace-calculator", name: "Running pace calculator", about: "Pace, speed and splits in kilometres or miles, and what they mean for other distances.", kit: "math/training", words: "pace running marathon half 10k 5k splits speed min per km mile time race" },
   { slug: "one-rep-max", name: "One rep max", about: "The most you could lift once, from a set you did, with weights for training.", kit: "math/training", words: "1rm one repetition maximum bench squat deadlift strength gym lifting epley brzycki" },
   { slug: "sleep-calculator", name: "Sleep calculator", about: "When to go to bed or get up, counted in sleep cycles.", kit: "math/training", words: "sleep cycles bedtime wake up time 90 minutes rem alarm rest" },
   { slug: "due-date-calculator", name: "Due date calculator", about: "The expected birth and the week you are in, from the last period, conception or a transfer.", kit: "math/pregnancy", words: "pregnancy due date weeks pregnant baby birth trimester ivf conception naegele", secret: true },
