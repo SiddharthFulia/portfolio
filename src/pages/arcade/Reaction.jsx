@@ -19,6 +19,7 @@ import NewBest from '../../components/arcade/NewBest'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import useSound from '../../components/arcade/useSound'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import './reaction.css'
 
@@ -82,8 +83,7 @@ const Scale = ({ ms, best }) => (
 
 export default function Reaction() {
   const sfx = useMemo(() => getSfx(), [])
-  const [soundOn, setSoundOn] = useState(true)
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
+  const [soundOn, toggleSound] = useSound()
 
   const [mode, setMode] = useState('single')     // single | sequence | stroop
   const [state, setState] = useState('idle')     // idle | waiting | ready | done | failed
@@ -290,28 +290,11 @@ export default function Reaction() {
     </ol>
   )
 
-  const extraStats = (
-    <>
-      {mode === 'sequence' && (
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Trials</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{trials.length}/{trialLen}</span>
-        </div>
-      )}
-      {mode === 'stroop' && (
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Correct</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">
-            {stroopAcc.correct}/{stroopAcc.correct + stroopAcc.wrong}
-          </span>
-        </div>
-      )}
-    </>
-  )
 
   return (
     <GameShell
       title="Reaction Test"
+      goal="Press as soon as it turns green."
       category="Reflex"
       score={fmt(reactionMs)}
       scoreLabel={mode === 'single' ? 'Your time' : 'Average'}
@@ -321,9 +304,9 @@ export default function Reaction() {
       newBest={record}
       ownEndScreen
       status={state === 'ready' || state === 'waiting' || state === 'early' || (state === 'idle' && trials.length) ? 'playing' : state === 'done' ? 'won' : state === 'failed' ? 'over' : 'ready'}
-      extraStats={extraStats}
+      numbers={mode === 'sequence' ? [{ label: 'Trials', value: `${trials.length} of ${trialLen}` }] : mode === 'stroop' ? [{ label: 'Correct', value: `${stroopAcc.correct} of ${stroopAcc.correct + stroopAcc.wrong}` }] : []}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={restart}
       onModeRestart={() => { clearTimers(); setRecord(null); setTrials([]); setReactionMs(null); setState('idle') }}
       rules={RULES}

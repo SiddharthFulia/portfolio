@@ -22,6 +22,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { pick } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './whack.css'
 
 const BEST_KEY = 'sid-arcade-whack-best'
@@ -128,8 +129,7 @@ const Meadow = memo(function Meadow() {
 
 export default function Whack() {
   const sfx = useMemo(() => getSfx(), [])
-  const [soundOn, setSoundOn] = useState(true)
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
+  const [soundOn, toggleSound] = useSound()
 
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY) || 0))
@@ -309,22 +309,6 @@ export default function Whack() {
 
   const accuracy = hits + misses ? Math.round((hits / (hits + misses)) * 100) : 100
 
-  const extraStats = (
-    <>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-orange-300">×{combo}</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Time</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{(timeLeft / 1000).toFixed(1)}s</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Acc</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{accuracy}%</span>
-      </div>
-    </>
-  )
 
   const overlay = status === 'ready' ? (
     <GameOverlay won title="Whack them all" text="Hit the moles as they pop up. Golden ones pay triple, a miss ends your combo." action={`Start (${cfg.gameLen} s)`} onAction={start} />
@@ -339,14 +323,15 @@ export default function Whack() {
   return (
     <GameShell
       title="Whack-a-Mole"
+      goal="Hit the moles before they duck."
       category="Reflex"
       score={score}
       best={best}
       level={level}
       status={status === 'ready' ? 'ready' : status === 'over' ? 'over' : status}
-      extraStats={extraStats}
+      numbers={[{ label: 'Combo', value: `×${combo}` }, { label: 'Time', value: `${(timeLeft / 1000).toFixed(1)} s` }, { label: 'Accuracy', value: `${accuracy}%` }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onPause={togglePause}
       onRestart={restart}
       onModeRestart={backToReady}

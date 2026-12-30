@@ -29,6 +29,7 @@ import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './rhythm-tap.css'
 
 const BEST_KEY = 'sid-arcade-rhythm-best'
@@ -162,8 +163,7 @@ const fitTrack = (track, { bpmMult, laneCount }) => {
 // A note object at runtime: { id, lane, t, hit, judge, melody }
 export default function RhythmTap() {
   const sfx = useMemo(() => getSfx(), [])
-  const [soundOn, setSoundOn] = useState(true)
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
+  const [soundOn, toggleSound] = useSound()
 
   const [trackIdx, setTrackIdx] = useState(0)
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('rhythm-tap'))
@@ -372,18 +372,6 @@ export default function RhythmTap() {
     return Math.round((j.perfect * 100 + j.great * 75 + j.good * 40) / total)
   })()
 
-  const extraStats = (
-    <>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-orange-300">×{combo}</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Acc</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{accuracy}%</span>
-      </div>
-    </>
-  )
 
   const overlay = status === 'ready' ? (
     <GameOverlay won title="Feel the beat" text={`Hit each note as it crosses the line. ${LANES} lanes: tap them or press ${LANE_LABELS.slice(0, LANES).join(' ')}.`} action={`Play ${track.name}`} onAction={start}>
@@ -435,15 +423,16 @@ export default function RhythmTap() {
   return (
     <GameShell
       title="Rhythm Tap"
+      goal="Press each key as its note meets the line."
       category="Reflex"
       score={score}
       best={best}
       levelLabel="Song level"
-      level={`${track.difficulty}/${TRACKS.length}`}
+      level={`${track.difficulty} of ${TRACKS.length}`}
       status={status === 'over' ? 'won' : status}
-      extraStats={extraStats}
+      numbers={[{ label: 'Combo', value: `×${combo}` }, { label: 'Accuracy', value: `${accuracy}%` }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onPause={status === 'playing' || status === 'paused' ? togglePause : undefined}
       onRestart={restart}
       onModeRestart={() => { setScore(0); setCombo(0); setStatus('ready') }}

@@ -24,6 +24,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import useSound from '../../components/arcade/useSound'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import './simon.css'
 
@@ -77,8 +78,7 @@ const tempoFor = (level, mult = 1) => {
 
 export default function Simon() {
   const sfx = useMemo(() => getSfx(), [])
-  const [soundOn, setSoundOn] = useState(true)
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
+  const [soundOn, toggleSound] = useSound()
 
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('simon'))
   const [customValues, setCustomValues] = useState(() => savedCustom('simon', CUSTOM_SCHEMA))
@@ -222,18 +222,6 @@ export default function Simon() {
 
   useEffect(() => () => { runId.current += 1 }, [])
 
-  const extraStats = (
-    <>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Streak</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-orange-300">{streak}</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Sequence</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{seq.current.length}</span>
-      </div>
-    </>
-  )
 
   // Pads can only change between two games.
   const modeSwitch = (
@@ -249,14 +237,15 @@ export default function Simon() {
   return (
     <GameShell
       title="Simon"
+      goal="Watch the colours, then repeat them."
       category="Reflex"
       score={score}
       ownEndScreen
       level={level}
       status={phase === 'showing' ? 'playing' : status === 'ready' ? 'ready' : status}
-      extraStats={extraStats}
+      numbers={[{ label: 'Streak', value: streak }, { label: 'Notes', value: seq.current.length }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={start}
       onModeRestart={backToReady}
       rules={RULES}
