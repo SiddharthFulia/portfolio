@@ -1,7 +1,8 @@
 // node scripts/test-sokoban.mjs: the rules of Sokoban without a picture.
 import { TURN, WAYS, boxAt, decode, encode, fault, isPlace, isWall, move, parse, solved, starsFor, turned, walkTo } from '../src/pages/arcade/sokoban/engine.js'
 import { LEVELS, PAR } from '../src/pages/arcade/sokoban/levels.js'
-import nextStep from '../src/pages/arcade/sokoban/solver.js'
+import nextStep, { MOST } from '../src/pages/arcade/sokoban/solver.js'
+import makeThinker from '../src/components/arcade/thinker.js'
 
 let good = 0, bad = 0
 const ok = (what, yes, more = '') => { if (yes) good++; else { bad++; console.log('WRONG', what, more) } }
@@ -67,6 +68,9 @@ for (const i of [0, 1, 2, 6, 16]) {
 }
 const corner = parse('#####\n#$ .#\n# @ #\n#####')
 ok('no hint where there is no way', nextStep(corner) === null)
+// Asked as the page asks: the thinker hands over one argument more than the question has.
+const asked = await makeThinker(() => { throw new Error('no worker here') }, nextStep).ask([parse(LEVELS[2][1]), MOST])
+ok('the hint comes through the thinker', same(asked, nextStep(parse(LEVELS[2][1]))) && asked)
 ok('no hint on a solved level', nextStep(parse('#####\n#@* #\n#####')) === null)
 ok('the search gives up in time', nextStep(parse(LEVELS[19][1]), 500) === null)
 ok('crates count one by one', boxAt(room, 3, 2) === 1 && boxAt(room, 1, 1) === -1)

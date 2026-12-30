@@ -2,7 +2,8 @@
 // or null when there is none or it is not found within `most` positions. Every
 // step is tried in the same order (up, right, down, left), so the answer is
 // always the same one. It runs in think.worker.js.
-export default function nextStep({ grid, cols, rows, player, boxes }, most = 200000) {
+export const MOST = 200000
+export default function nextStep({ grid, cols, rows, player, boxes }, most = MOST) {
   // One ring of wall around the drawing saves every check of the edge.
   const w = cols + 2, at = (x, y) => (y + 1) * w + x + 1, wall = new Uint8Array(w * (rows + 2)).fill(1), place = new Uint8Array(wall.length)
   grid.forEach((row, y) => row.forEach((c, x) => { wall[at(x, y)] = c === '#' ? 1 : 0; place[at(x, y)] = c === '.' ? 1 : 0 }))
