@@ -18,6 +18,7 @@ import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 const BOX = 'rounded-lg border border-line bg-bg/60'
 const RED = 'text-sm text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] [overflow-wrap:anywhere]'
 const nameOf = (game) => GAMES[game]?.name ?? game
+const called = (p) => (p.bot && p.name !== 'Computer' ? `${p.name} (computer)` : p.name)
 const when = (at) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const count = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 const long = (s) => (s < 90 ? `${s} s` : `${Math.round(s / 60)} min`)
@@ -31,14 +32,14 @@ function Now({ now, onEnd }) {
   return (
     <ul className="divide-y divide-line">
       {now.rooms.map((r) => {
-        const names = r.seats.filter(Boolean).map((s) => (s.bot ? `${s.name} (computer)` : s.name)).join(', ')
+        const names = r.seats.filter(Boolean).map(called).join(', ')
         return (
           <li key={r.id} className="flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-2 py-2">
             <div className="min-w-[180px] flex-1">
               <p className="text-sm font-semibold text-ink-1">{nameOf(r.game)} <span className="font-normal text-ink-2">{STATUS[r.status] ?? r.status}, {r.isOpen ? 'open' : 'closed'}</span></p>
               <p className="text-xs text-ink-2 [overflow-wrap:anywhere]">{names || 'Nobody on a seat'}. {count(r.people ?? 0, 'person', 'people')} here, {optionsLine(r.options)}</p>
             </div>
-            <Button variant="danger" className="!min-h-[44px]" onClick={() => onEnd(r, names)}>End</Button>
+            <Button variant="danger" className="!min-h-[44px]" onClick={() => onEnd(r)}>End</Button>
           </li>
         )
       })}
@@ -79,14 +80,14 @@ function Match({ m }) {
         <summary className="flex min-h-[56px] cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
           <DownOutlined aria-hidden className="text-xs text-ink-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           <span className="min-w-[180px] flex-1">
-            <span className="block text-sm text-ink-1"><b className="font-semibold">{nameOf(m.game)}</b> {players.map((p) => (p.bot ? `${p.name} (computer)` : p.name)).join(', ')}</span>
+            <span className="block text-sm text-ink-1"><b className="font-semibold">{nameOf(m.game)}</b> {players.map(called).join(', ')}</span>
             <span className="block text-xs text-ink-2">{won(m)}{m.note ? `. ${m.note}` : ''}</span>
           </span>
           <span className="text-right text-xs tabular-nums text-ink-2"><time dateTime={new Date(m.startedAt).toISOString()}>{when(m.startedAt)}</time><br />{long(m.seconds)}</span>
         </summary>
         <div className="pb-4 pl-7 text-sm">
           <ol className="max-w-[420px]" aria-label="Places">
-            {players.map((p) => <li key={p.seat} className="flex min-h-[32px] items-center gap-4"><span className="w-14 text-ink-2">{place(p.place)}</span><span className="min-w-0 flex-1 truncate text-ink-1">{p.name}{p.bot ? ' (computer)' : ''}</span>{points && <span className="tabular-nums text-ink-1">{p.score}</span>}</li>)}
+            {players.map((p) => <li key={p.seat} className="flex min-h-[32px] items-center gap-4"><span className="w-14 text-ink-2">{place(p.place)}</span><span className="min-w-0 flex-1 truncate text-ink-1">{called(p)}</span>{points && <span className="tabular-nums text-ink-1">{p.score}</span>}</li>)}
           </ol>
           <p className="mt-1 text-xs text-ink-2">{m.isOpen ? 'An open table' : 'Only with the link'}{rules && `, ${rules}`}</p>
         </div>
@@ -110,8 +111,8 @@ export default function RoomsTab() {
       return error ? { error } : { items: data.matches, done: !data.more }
     },
   })
-  const end = (r, names) => Modal.confirm({
-    title: `End this room of ${nameOf(r.game)}?`, content: names ? `${names} are sent back to the lobby. A match that runs is not counted.` : 'The room is empty.', okText: 'End it', okButtonProps: { danger: true }, cancelText: 'Keep it', focusable: { autoFocusButton: 'cancel' }, centered: true,
+  const end = (r) => Modal.confirm({
+    title: `End this room of ${nameOf(r.game)}?`, content: r.people ? `This sends ${count(r.people, 'person', 'people')} back to the lobby. A match that runs is not counted.` : 'Nobody is there at the moment.', okText: 'End it', okButtonProps: { danger: true }, cancelText: 'Keep it', focusable: { autoFocusButton: 'cancel' }, centered: true,
     onOk: async () => { const { error } = await adminRoomEnd(r.id); if (error) notice.error(error); else { notice.success('The room is closed'); loadNow() } },
   })
   const remove = () => Modal.confirm({
@@ -126,7 +127,7 @@ export default function RoomsTab() {
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-base font-semibold text-ink-1"><TeamOutlined aria-hidden />Rooms</h2>
           <p className="mt-1 text-sm text-ink-2">
-            {!now ? 'Asking the server.' : now.on === false ? 'The rooms are switched off.' : `${count(now.connections ?? 0, 'browser', 'browsers')} connected, ${count(now.rooms.length, 'room', 'rooms')} open.${now.tick?.late99 != null ? ` 99 of 100 steps are less than ${now.tick.late99.toFixed(1)} ms late.` : ''}`}
+            {!now ? 'Asking the server.' : now.on === false ? 'The rooms are switched off.' : `${count(now.connections ?? 0, 'browser', 'browsers')} connected, ${count(now.rooms.length, 'room', 'rooms')} open.${now.tick?.late99 != null ? (now.tick.late99 < 0.1 ? ' 99 of 100 steps are on time.' : ` 99 of 100 steps are less than ${now.tick.late99.toFixed(1)} ms late.`) : ''}`}
           </p>
           {now?.addresses === false && <p className="mt-1 text-sm text-ink-2">Addresses unknown: nginx sends no X-Real-IP for /ws/, so the limits for one address are off.</p>}
         </div>
