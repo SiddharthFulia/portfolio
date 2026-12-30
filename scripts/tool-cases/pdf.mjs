@@ -463,6 +463,21 @@ export default {
     { do: async (page, help) => { await put(page, help.file("one.pdf")); await button(page, "Signature").click(); await button(page, "From a photo").click(); await page.getByLabel("A photo of your signature").setInputFiles(help.file("photo.jpg")); await page.locator(".tl-note[data-kind=error]", { hasText: "white paper" }).waitFor(); } },
     { do: async (page, help) => { await put(page, help.file("three.pdf")); await button(page, "Date").click(); await page.getByLabel("Text", { exact: true }).fill("Delhi, 5 March 2027"); const box = await share(page, page.locator(".pf-thing")); await page.waitForTimeout(400); const [t] = await at(await result(page, help), "Delhi, 5 March 2027"); near(t.x, box[0] * 595.28, 2); near(t.y, 841.89 * (1 - box[1]) - 12 * 0.9465, 2); near(t.size, 12); } },
   ],
+  "fill-pdf-form": [
+    { do: async (page, help) => {
+      await put(page, FORM); const on = (l) => page.locator(".pf-layer").getByLabel(l, { exact: true }); await on("Name").fill("Ada \u0141\u00f3d\u017a"); await on("Notes").fill("one\ntwo"); await on("Agree").check(); await on("City").selectOption("Oslo"); await button(page, "Next page").click(); await on("Size, large").check(); help.assert.equal(await on("Second").inputValue(), "kept"); await page.waitForTimeout(500);
+      const r = await result(page, help), f = (await help.pdf(r.bytes)).getForm();
+      help.assert.equal(f.getTextField("person.name").getText(), "Ada \u0141\u00f3d\u017a"); help.assert.equal(f.getTextField("notes").getText(), "one\ntwo"); help.assert.equal(f.getCheckBox("agree").isChecked(), true); help.assert.equal(f.getRadioGroup("size").getSelected(), "large"); help.assert.deepEqual(f.getDropdown("city").getSelected(), ["Oslo"]); help.assert.equal(f.getTextField("second").getText(), "kept");
+      const look = await fieldLook(r.bytes), name = look.find((t) => /^Ada/.test(t.str)), two = look.find((t) => t.str === "two"); help.assert.match(name.str, /^Ada \u0141\u00f3d\u017a/); near(name.size, 20); near(name.y, 687, 3); near(two.size, 11); const one = look.find((t) => t.str === "one"); help.assert.ok(one.y > 630 && one.y < 645, `line one at ${one.y}`); help.assert.ok(one.y - two.y > 11 && one.y - two.y < 18, `line two at ${two.y}`); // the file asks for 20 in the one-line field, and the notes begin at the top of their box (650)
+    } },
+    // as a list on a phone, and fixed: no fields are left, the words are on the page
+    { phone: true, do: async (page, help) => {
+      await put(page, FORM); const list = page.locator(".pf-fields"); await list.getByLabel("Name", { exact: true }).fill("Grace"); await list.getByLabel("small", { exact: true }).check(); await list.getByLabel("City", { exact: true }).selectOption("Mumbai"); await page.getByRole("switch", { name: /^Make it fixed/ }).tap(); await page.waitForTimeout(600);
+      const r = await result(page, help), d = await help.pdf(r.bytes), [w] = await help.words(r.bytes); help.assert.equal(d.getForm().getFields().length, 0); help.assert.match(w, /Grace/); help.assert.match(w, /Mumbai/); const [t] = await at(r, "Grace"); near(t.x, 62, 4); near(t.y, 688, 8);
+    } },
+    { do: async (page, help) => { await put(page, FORM); await page.locator(".pf-layer").getByLabel("Name", { exact: true }).fill("\u6771\u4eac"); await page.locator(".tl-panel .tl-note[data-kind=error]", { hasText: "\u6771" }).waitFor(); void help; } },
+    { do: async (page, help) => { await put(page, help.file("one.pdf")); await page.locator(".tl-note", { hasText: "no fields to fill in" }).waitFor(); } },
+  ],
   "write-on-pdf": [
     { do: async (page, help) => {
       await put(page, help.file("three.pdf")); await button(page, "Next page").click(); await button(page, "Text").click(); await tapAt(page, 0.25, 0.5); await page.getByLabel("Text", { exact: true }).fill("Hello \u041c\u0438\u0440"); await button(page, "Box").click(); await dragAt(page, [0.5, 0.25], [0.75, 0.5]); await page.getByText("Filled").click(); await page.waitForTimeout(500);
