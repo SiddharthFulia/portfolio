@@ -18,6 +18,7 @@
 
 import { useEffect, useRef } from 'react'
 import { Button } from '../ui'
+import '../redesign/ui/category-rail.css'
 import './tools.css'
 
 export default function ToolList({ label, items, cols = 4, pairs }) {
@@ -25,6 +26,7 @@ export default function ToolList({ label, items, cols = 4, pairs }) {
     <div className="tools" role="group" aria-label={label} data-pairs={pairs || undefined} data-wide={cols < 4 || undefined} style={{ '--tool-cols': cols }}>
       {items.map(({ id, name, note, art, price, hint, on, disabled, poor, badge, onPick }) => (
         <Button key={id} variant="bare" className="tool" title={hint} aria-pressed={on} disabled={disabled} data-poor={poor || undefined} onClick={onPick}>
+          {on && <Picked />}
           <span className="tool-art">{art}{badge ? <span className="tool-badge">{badge}</span> : null}</span>
           <span className="tool-name">{name}{note && <span className="tool-note">{note}</span>}</span>
           {price != null && <span className="tool-price">{price}</span>}
@@ -33,6 +35,9 @@ export default function ToolList({ label, items, cols = 4, pairs }) {
     </div>
   )
 }
+
+// The glass on what is picked, the same as in the site's switches.
+export const Picked = () => <span aria-hidden="true" className="rail-marker -inset-px" data-on="true" style={{ '--pick': 'var(--accent)', borderRadius: 'inherit' }} />
 
 // The picture of a thing, drawn by the same function that draws it on the
 // board. `view` is how many units of the game the picture shows.

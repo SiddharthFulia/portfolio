@@ -3,6 +3,7 @@
 .tools { display: grid; gap: 4px; }
 .tool {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -18,11 +19,7 @@
   transition: border-color 0.15s, background-color 0.15s;
 }
 .tool:hover:not(:disabled) { border-color: var(--line-strong); background: rgb(var(--surface-2-c)); }
-.tool[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: linear-gradient(90deg, rgb(var(--accent-c) / 0.24), rgb(var(--accent-c) / 0.08));
-  box-shadow: inset 0 0 0 1px rgb(var(--accent-c) / 0.5);
-}
+.tool[aria-pressed='true'] { border-color: transparent; }
 .tool:disabled { cursor: not-allowed; }
 .tool:disabled > * { opacity: 0.42; }
 .tool[data-poor] .tool-price { opacity: 0.55; }
@@ -54,7 +51,6 @@
 .tool-dock .tool-name { flex: none; max-width: 100%; }
 .tool-dock .tool-note { display: none; }
 .tool-dock .tool-price { font-size: 0.75rem; gap: 5px; }
-.tool-dock .tool[aria-pressed='true'] { background: linear-gradient(rgb(var(--accent-c) / 0.26), rgb(var(--accent-c) / 0.08)); }
 
 @media (max-width: 1023px) and (orientation: portrait) {
   .tool-dock .tools[data-wide] .tool { display: grid; grid-template: 'art name' auto 'art price' auto / auto minmax(0, 1fr); align-content: center; gap: 0 8px; min-height: 46px; padding: 2px 8px; text-align: left; }
