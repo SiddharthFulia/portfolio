@@ -467,7 +467,11 @@ const EFFECTS = [
       ok('the Moon gathers on landing', await moving(page))
       const lit = (n) => until(page, (i) => document.querySelectorAll('.dis-note')[i]?.dataset.on === 'true', n)
       ok('it starts at the Moon', await lit(0))
-      await page.evaluate(() => { const s = document.querySelector('.dis-live'); scrollTo({ top: s.offsetHeight - innerHeight, behavior: 'instant' }) })
+      ok('and can be seen', await until(page, () => { // the shares of the picture that are not empty
+        const c = document.querySelector('.dis-canvas canvas'), g = c.getContext('webgl2') ?? c.getContext('webgl')
+        return new Promise((done) => requestAnimationFrame(() => { const w = c.width, h = c.height, px = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0; for (let i = 3; i < px.length; i += 4) n += px[i] > 40; done(n > w * h * 0.03) }))
+      }))
+      await page.evaluate(() => { const b = document.querySelector('.dis-scene').getBoundingClientRect(); scrollTo({ top: scrollY + b.top + b.height / 2 - innerHeight * 0.2, behavior: 'instant' }) })
       ok('scrolling reaches the space station', await lit(2))
       ok('its links work', await follows(page, page.locator('.dis-note a, a.dis-note').first()))
     },
