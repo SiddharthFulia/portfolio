@@ -6,7 +6,7 @@ import Fields from "../../parts/Fields";
 import Note from "../../parts/Note";
 import { clockOf } from "./clock.js";
 import { listen, useAwake, useStream, whyNot } from "./devices.js";
-import { FILM_TYPES, Recordings, SOUND_TYPES, stamp, useRecorder } from "./recording";
+import { FILM_TYPES, Recordings, SOUND_TYPES, keepAnyway, stamp, useRecorder } from "./recording";
 import { canSaveSmall, openSound, saveSound } from "./sound.js";
 import "./md.css";
 
@@ -56,11 +56,12 @@ export const voiceRecorder = {
   Page({ work }) {
     const [stream, open, close] = useStream(), [error, setError] = useState(null), [busy, setBusy] = useState(false), [level, setLevel] = useState(null), latest = useRef(work);
     latest.current = work;
-    const done = async (blob, seconds, ending) => {
+    const done = async (blob, seconds, ending, left) => {
       close(); setBusy(true);
       let file = new File([blob], `${stamp("Voice")}.${ending}`, { type: blob.type });
       // written once more, so that a player knows its length and can jump in it
       try { if (seconds < 1800 && await canSaveSmall()) { const s = await openSound(file), f = await saveSound(s, "m4a", file.name.replace(/\.\w+$/, "")); file = new File([f.blob], f.name, { type: f.blob.type }); } } catch { /* the recording as it came is still fine */ }
+      if (left) { keepAnyway("voice-recorder", "voice recorder", latest.current, file); return; }
       latest.current.setFiles([...latest.current.files, file]); setBusy(false);
     };
     const rec = useRecorder(done);
@@ -92,7 +93,7 @@ export const screenRecorder = {
     const [stream, open, close] = useStream(), [, openMic, closeMic] = useStream(), [error, setError] = useState(null), mix = useRef(null), latest = useRef(work);
     latest.current = work;
     const off = () => { close(); closeMic(); mix.current?.close(); mix.current = null; };
-    const rec = useRecorder((blob, _, ending) => { off(); latest.current.setFiles([...latest.current.files, new File([blob], `${stamp("Screen")}.${ending}`, { type: blob.type })]); });
+    const rec = useRecorder((blob, _, ending, left) => { off(); const file = new File([blob], `${stamp("Screen")}.${ending}`, { type: blob.type }); if (left) keepAnyway("screen-recorder", "screen recorder", latest.current, file); else latest.current.setFiles([...latest.current.files, file]); });
     useEffect(() => () => mix.current?.close(), []);
     const can = !!navigator.mediaDevices?.getDisplayMedia, { values } = work.state;
     const start = async () => {
@@ -144,7 +145,7 @@ export const cameraRecorder = {
   Page({ work }) {
     const [stream, open, close] = useStream(), [error, setError] = useState(null), [left, count, cancel] = useCountdown(), latest = useRef(work), { values } = work.state;
     latest.current = work;
-    const rec = useRecorder((blob, _, ending) => latest.current.setFiles([...latest.current.files, new File([blob], `${stamp("Camera")}.${ending}`, { type: blob.type })]));
+    const rec = useRecorder((blob, _, ending, gone) => { const file = new File([blob], `${stamp("Camera")}.${ending}`, { type: blob.type }); if (gone) keepAnyway("camera-recorder", "camera recorder", latest.current, file); else latest.current.setFiles([...latest.current.files, file]); });
     useAwake(!!stream);
     const show = async (v = values) => { setError(null); try { await open(() => cameraOf(v, v.sound)); } catch (e) { setError(whyNot(e, v.sound ? "both" : "camera")); } };
     const change = (v) => { work.set({ values: v }); if (stream && (v.side !== values.side || v.size !== values.size || v.sound !== values.sound)) show(v); };

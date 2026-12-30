@@ -6,16 +6,24 @@ import { Button } from "../../../components/ui";
 import { saveBlob } from "../../parts/actions";
 import { baseName, extOf, sizeOf } from "../../parts/files.js";
 import useUrl from "../../parts/useUrl";
+import { putFiles, putWork, setCurrent } from "../../work/device";
 import { handOver } from "../../handoff.js";
 import { notice } from "../../../lib/notice";
 import { saying } from "../../parts/Note";
 import { openSound, saveSound } from "./sound.js";
 
-export const FILM_TYPES = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+// avc3 before avc1: when a window gets another size, or a phone is turned, an avc1 film stops playing at that point
+export const FILM_TYPES = ["video/mp4;codecs=avc3.42E01E,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
 export const SOUND_TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm", "audio/mp4"];
 const fits = (list) => list.find((t) => MediaRecorder.isTypeSupported(t));
 
-/** state: idle, running, paused. seconds counts only what was recorded. done(blob, seconds, ending) gets the recording. */
+/** Some players know only avc1. A film that kept its size is one in all but its name, which stands twice at the start of the file. */
+async function plainName(blob) {
+  const head = new Uint8Array(await blob.slice(0, 4096).arrayBuffer());
+  head.forEach((b, i) => { if (b === 0x61 && head[i + 1] === 0x76 && head[i + 2] === 0x63 && head[i + 3] === 0x33) head[i + 3] = 0x31; });
+  return new Blob([head, blob.slice(4096)], { type: blob.type });
+}
+/** state: idle, running, paused. seconds counts only what was recorded. done(blob, seconds, ending, left) gets the recording; left says that the tool was closed in the middle of it. */
 export function useRecorder(done) {
   const [state, setState] = useState("idle"), [seconds, setSeconds] = useState(0), r = useRef(null), finish = useRef(done);
   finish.current = done;
@@ -23,14 +31,35 @@ export function useRecorder(done) {
   useEffect(() => { if (state !== "running") return undefined; const id = setInterval(() => setSeconds(time()), 200); return () => clearInterval(id); }, [state]);
   const start = useCallback((stream, types, bits) => {
     const type = fits(types), rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), ...(bits ? { videoBitsPerSecond: bits } : {}) }), parts = [], s = { rec, before: 0, from: performance.now(), gone: false };
+    const track = stream.getVideoTracks()[0], sizes = new Set(), look = () => { const { width, height } = track?.getSettings() ?? {}; if (width) sizes.add(`${width}x${height}`); }, watch = track && setInterval(look, 400);
+    look();
     rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
-    rec.onstop = () => { const long = time(); r.current = null; if (s.gone) return; setState("idle"); setSeconds(0); const kind = (rec.mimeType || type || "").split(";")[0]; if (parts.length) finish.current(new Blob(parts, { type: kind }), long, kind.includes("mp4") ? (kind.startsWith("audio") ? "m4a" : "mp4") : kind.includes("ogg") ? "ogg" : "webm"); };
+    rec.onstop = async () => {
+      look(); clearInterval(watch);
+      const long = time(); r.current = null; if (!s.gone) { setState("idle"); setSeconds(0); } const kind = (rec.mimeType || type || "").split(";")[0]; if (!parts.length) return;
+      const film = new Blob(parts, { type: kind });
+      finish.current(sizes.size === 1 && kind === "video/mp4" ? await plainName(film) : film, long, kind.includes("mp4") ? (kind.startsWith("audio") ? "m4a" : "mp4") : kind.includes("ogg") ? "ogg" : "webm", s.gone);
+    };
     rec.start(1000); r.current = s; setSeconds(0); setState("running");
   }, []);
   const stop = useCallback(() => { const s = r.current; if (s && s.rec.state !== "inactive") { if (s.from) { s.before += (performance.now() - s.from) / 1000; s.from = 0; } s.rec.stop(); } }, []);
   const pause = useCallback(() => { const s = r.current; if (!s) return; if (s.from) { s.rec.pause(); s.before += (performance.now() - s.from) / 1000; s.from = 0; setSeconds(s.before); setState("paused"); } else { s.rec.resume(); s.from = performance.now(); setState("running"); } }, []);
   useEffect(() => () => { const s = r.current; if (s) { s.gone = true; if (s.rec.state !== "inactive") s.rec.stop(); } }, []);
+  useEffect(() => { // the page itself is about to close: the browser asks first
+    if (state === "idle") return undefined;
+    const ask = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [state]);
   return { state, seconds, start, stop, pause };
+}
+/** The tool was left while it recorded. What there is goes where the tool goes on next time. */
+export async function keepAnyway(slug, name, work, file) {
+  const files = [...work.files, file];
+  if (!(await putFiles(work.id, files))) { saveBlob(file, file.name); notice.info(`You left while recording. It is too large to keep here, so ${file.name} was downloaded.`); return; }
+  await putWork({ id: work.id, tool: slug, title: file.name, data: work.state, updatedAt: Date.now(), hasFiles: true });
+  setCurrent(slug, work.id);
+  notice.info(`You left while recording. What there was is kept in the ${name}.`);
 }
 /** "Voice 2026-01-31 14.05" */
 export const stamp = (what, d = new Date()) => { const two = (n) => String(n).padStart(2, "0"); return `${what} ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`; };
