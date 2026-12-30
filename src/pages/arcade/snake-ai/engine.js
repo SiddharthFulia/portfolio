@@ -1,10 +1,11 @@
 // How the snakes learn, without a picture. Each has a small net that sees eight ways
 // and answers with one of four moves; the best of a generation are the parents of the next.
 //
-//   newWorld(cfg)            { pop, gen, history, averages, best: { genome, score, gen } }
+//   newWorld(cfg)            { pop, gen, history, averages, best, latest }   both: { genome, log, score, gen }
 //   round(w, cfg)            everybody alive takes one step → false when nobody is left
 //   nextGeneration(w, cfg)   → { score, average, record }
-//   newSnake(genome, foods)  stepSnake(s, vision)   look(s, vision)   think(genome, seen)
+//   newSnake(genome, foods, log)  stepSnake(s, vision)   look(s, vision)   think(genome, seen)
+// A net always answers the same, so its places of apples (`log`) are enough to play a run again.
 export const BOARD = 15, STARVE = 220                  // steps without an apple
 export const INPUT = 24, HIDDEN = 12, OUTPUT = 4       // 8 ways x (wall, apple, own body)
 const B1 = INPUT * HIDDEN, W2 = B1 + HIDDEN, B2 = W2 + HIDDEN * OUTPUT
@@ -19,15 +20,18 @@ const mutate = (g, rate) => { for (let i = 0; i < GENOME; i++) if (random() < ra
 
 // A free cell for a new apple, or null when the snake fills the board.
 function freeCell(s) {
+  const known = s.again?.[s.log.length]
+  if (known) return known
   for (let tries = 0; tries < 100; tries++) {
     const x = floor(random() * BOARD), y = floor(random() * BOARD)
     if (!s.body.some((q) => q[0] === x && q[1] === y) && !s.foods.some((q) => q && q[0] === x && q[1] === y)) return [x, y]
   }
   return null
 }
-export function newSnake(genome, foods) {
-  const m = floor(BOARD / 2), s = { genome, body: [[m, m], [m - 1, m], [m - 2, m]], dir: 1, foods: [], alive: true, steps: 0, hungry: 0, score: 0, fitness: 0, end: null }
-  for (let i = 0; i < foods; i++) s.foods.push(freeCell(s))
+const drop = (s, i) => { const cell = freeCell(s); s.foods[i] = cell; if (cell) s.log.push(cell); return cell }
+export function newSnake(genome, foods, again) {
+  const m = floor(BOARD / 2), s = { genome, body: [[m, m], [m - 1, m], [m - 2, m]], dir: 1, foods: [], alive: true, steps: 0, hungry: 0, score: 0, fitness: 0, end: null, log: [], again }
+  for (let i = 0; i < foods; i++) drop(s, i)
   return s
 }
 
@@ -67,9 +71,7 @@ export function stepSnake(s, vision) {
   const i = s.foods.findIndex((f) => f && f[0] === x && f[1] === y)
   if (i >= 0) {
     s.score++; s.hungry = 0
-    const cell = freeCell(s)
-    if (!cell) { s.alive = false; s.end = 'full'; return 'ate' }
-    s.foods[i] = cell
+    if (!drop(s, i)) { s.alive = false; s.end = 'full'; return 'ate' }
   } else s.body.pop()
   s.steps++
   if (++s.hungry > STARVE) { s.alive = false; s.end = 'hunger' }
@@ -79,7 +81,7 @@ export function stepSnake(s, vision) {
 export function newWorld({ popSize, foodCount }) {
   const pop = []
   for (let i = 0; i < popSize; i++) pop.push(newSnake(newGenome(), foodCount))
-  return { pop, gen: 1, history: [], averages: [], best: { genome: pop[0].genome, score: 0, gen: 1 } }
+  return { pop, gen: 1, history: [], averages: [], best: { score: 0 }, latest: null }
 }
 export function round(w, { visionDist }) {
   let any = false
@@ -90,12 +92,12 @@ export function nextGeneration(w, { foodCount, mutationRate }) {
   for (const s of w.pop) s.fitness = 2 ** s.score + s.steps * 0.02 - s.hungry * 0.005
   w.pop.sort((a, b) => b.fitness - a.fitness)
   const [first] = w.pop, average = w.pop.reduce((n, s) => n + s.score, 0) / w.pop.length, record = first.score > w.best.score
-  if (record) w.best = { genome: first.genome.slice(), score: first.score, gen: w.gen }
+  w.latest = { genome: first.genome, log: first.log, score: first.score, gen: w.gen }
+  if (record) w.best = w.latest
   w.history.push(first.score); w.averages.push(average)
   if (w.history.length > 40) { w.history.shift(); w.averages.shift() }
   // The first six are the parents, and the first two go on as they are.
   const parents = w.pop.slice(0, 6).map((s) => s.genome), next = w.pop.slice(0, 2).map((s) => newSnake(s.genome.slice(), foodCount)), one = () => parents[floor(random() * parents.length)]
-  w.leader = first.genome
   while (next.length < w.pop.length) { const a = one(), b = one(); next.push(newSnake(mutate(cross(a, b), mutationRate), foodCount)) }
   w.pop = next
   w.gen++
