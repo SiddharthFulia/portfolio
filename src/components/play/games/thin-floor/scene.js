@@ -53,7 +53,7 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
     const { w, h } = stage.size
     if (!w) return
     // So many metres across and deep at least: a phone held upright sees less to the sides, more ahead.
-    away = Math.max(9.4 / (TALL * (w / h)), Math.min(w, h) < 480 && w > h ? 10.5 / TALL : 12.6 / TALL)
+    away = Math.max(8 / (TALL * (w / h)), Math.min(w, h) < 480 && w > h ? 9 / TALL : 11.2 / TALL)
     high = h > w ? 1.02 : 0.94
   }
 
@@ -178,7 +178,9 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
       spot.set(p.x, p.y + people[i].avatar.height + 0.32, p.z).project(camera)
       el.style.transform = `translate(${((spot.x + 1) / 2) * stage.size.w}px, ${((1 - spot.y) / 2) * stage.size.h}px) translate(-50%, -100%)`
     }
-    el.style.opacity = seen && Math.abs(spot.x) < 1.05 && Math.abs(spot.y) < 1.02 ? 1 : 0
+    // Not behind the line at the top.
+    const covered = (1 - spot.y) * stage.size.h < 130 && Math.abs(spot.x) * stage.size.w < 400
+    el.style.opacity = seen && !covered && Math.abs(spot.x) < 1.05 && Math.abs(spot.y) < 1.02 ? 1 : 0
   }
 
   // The next one who still stands, for somebody who is out or only watches.
