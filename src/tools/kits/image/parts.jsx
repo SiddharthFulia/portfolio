@@ -213,7 +213,7 @@ export function Save({ ready, show, demo, make, deps, pixels = 0, all, fields, v
           {out.state === "error" && <Note kind="error">{saying(out.error)}</Note>}
           {out.state !== "error" && (
             <ul className="tl-results"><li className="tl-result-line">
-              <span className="min-w-0 flex-1"><span className="tl-file-name">{out.name ?? "Your picture"}</span><span className="tl-hint" role="status">{[out.width && `${out.width} × ${out.height} px`, out.blob && !busy ? sizeOf(out.blob.size) : busy ? "working" : null, out.note].filter(Boolean).join(", ") || "The full picture is made when you save it."}</span></span>
+              <span className="min-w-0 flex-1"><span className="tl-file-name">{out.name ?? "Your picture"}</span><span className="tl-hint" role="status">{out.width > 0 && <span className="im-whole">{`${out.width} × ${out.height} px${busy || out.blob ? ", " : ""}`}</span>}{busy ? "working" : out.blob ? <span className="im-whole">{sizeOf(out.blob.size)}</span> : out.width ? null : "The full picture is made when you save it."}{!busy && out.blob && out.note ? `, ${out.note}` : ""}</span></span>
               <span className="im-buttons">
                 {copy && <Button variant="secondary" onClick={copyIt} icon={<Copy size={16} aria-hidden />} aria-label="Copy the picture">Copy</Button>}
                 <Button variant="primary" onClick={save} icon={<Download size={16} aria-hidden />}>{label}</Button>

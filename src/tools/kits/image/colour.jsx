@@ -129,16 +129,17 @@ function Histogram({ def, tool, work }) {
   const top = Math.max(1, ...lists.map(([, l]) => [...l].sort((a, b) => b - a)[4]));
   const csv = () => new Blob([`level,red,green,blue,brightness\n${h.l.map((n, i) => [i, h.r[i], h.g[i], h.b[i], n].join(",")).join("\n")}`], { type: "text/csv" });
   return (
-    <Desk data-loose side={<><Open work={work} sample /><div className="tl-panel im-set"><Fields fields={def.fields} values={v} onChange={(values) => work.set({ values })} />{f && <p>{f.verdict}</p>}</div></>}>
-      <Stage canvas={shown} error={error} label={tool.name} hold={false} />
+    <Desk data-loose side={<><Open work={work} sample /><div className="tl-panel im-set"><Fields fields={def.fields} values={v} onChange={(values) => work.set({ values })} /></div></>}>
       {h && (
-        <div className="tl-panel im-out">
+        <div className="tl-panel im-out im-chart">
+          <p className="im-verdict" role="status">{f.verdict}</p>
           <svg className="im-histo" viewBox="0 0 255 100" preserveAspectRatio="none" role="img" aria-label={`Brightness from black on the left to white on the right. ${f.verdict}`}>{lists.map(([k, l]) => <path key={k} data-k={k} d={`${line(v.log ? l.map((n) => Math.log1p(n)) : l, v.log ? Math.log1p(top) : top)}L255,100L0,100Z`} />)}</svg>
           <div className="im-histo-ends"><span>Black</span><span>White</span></div>
           <dl className="tl-stats">{[["Average", f.mean.toFixed(0)], ["Median", f.median], ["Pure black", one(f.dark)], ["Pure white", one(f.bright)], ["Size", `${width} × ${height}`]].map(([k, t]) => <div key={k}><dt>{k}</dt><dd>{t}</dd></div>)}</dl>
           <div className="tl-actions"><SaveButton variant="secondary" label="Numbers as CSV" blob={csv} name="histogram.csv" /></div>
         </div>
       )}
+      <Stage canvas={shown} error={error} label={tool.name} hold={false} />
     </Desk>
   );
 }
