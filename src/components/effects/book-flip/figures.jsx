@@ -93,7 +93,7 @@ export const OrderFigure = () => (
 )
 
 export const DeepeningFigure = () => (
-  <Figure label='Three searches from the same move: one move deep, then two, then three. The best line of each is tried first in the next.' box='36 8 356 208'>
+  <Figure label='Three searches from the same move: one move deep, then two, then three. The best move of each is tried first in the next.' box='36 8 356 208'>
     {[[70, 62, '1'], [185, 112, '2'], [318, 166, '3']].map(([x, h, n], i) => {
       const w = h * 0.42
       return (

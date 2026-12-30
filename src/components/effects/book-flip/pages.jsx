@@ -1,4 +1,5 @@
 // What is written in the engine book, page by page. `id` is the page's anchor.
+// Its numbers come from scripts/test-chess-engine.mjs.
 import { Link } from 'react-router-dom'
 import {
   AlphaBetaFigure, BoardFigure, CrownFigure, DeepeningFigure, DeltaFigure, KnightFigure, OrderFigure, PathFigure, QuietFigure, TableFigure,
@@ -16,12 +17,12 @@ const CHAPTERS = [
   },
   {
     id: 'move-ordering', title: 'MVV-LVA Ordering', Figure: OrderFigure,
-    text: 'Most Valuable Victim — Least Valuable Attacker. Captures are searched best-first (QxP before PxP) for maximum pruning efficiency.',
+    text: 'Most Valuable Victim, Least Valuable Attacker: the capture of the dearest piece is searched first. When two pieces can take it, the cheaper one goes first.',
     more: 'The sooner a strong move is seen, the more of the others can be cut.',
   },
   {
     id: 'iterative-deepening', title: 'Iterative Deepening', Figure: DeepeningFigure,
-    text: 'Searches depth 1, then 2, then 3... each deeper iteration reuses the best move from the last for superior move ordering.',
+    text: 'It searches one move deep, then two, then three. Each search begins with the best move of the one before. With the order of captures, that spares it 29 of every 100 positions.',
     more: 'Once four seconds have gone by it starts no deeper search and plays the best move it has.',
   },
   {
@@ -31,12 +32,12 @@ const CHAPTERS = [
   },
   {
     id: 'delta-pruning', title: 'Delta Pruning', Figure: DeltaFigure,
-    text: 'In quiescence, skips captures that cannot raise alpha even if the piece is won for free. Reduces node count by 30-50% with zero accuracy loss.',
+    text: 'In quiescence, skips captures that cannot raise alpha even if the piece is won for free. On 240 test positions that saved 13 of every 100 and changed no score, though it can miss a move.',
     more: 'The margin on top of the captured piece is 200 points, two pawns.',
   },
   {
     id: 'piece-square-tables', title: 'Piece-Square Tables', Figure: TableFigure,
-    text: 'Material counting + 6 positional tables (one per piece type) score each position. Knights love the center, rooks love open files, kings stay safe.',
+    text: 'Material counting + 6 positional tables (one per piece type) score each position. Knights love the centre, rooks the seventh row, and kings a corner at home.',
     more: 'This one is for the knight. In the corner it is worth half a pawn less.',
   },
 ]
