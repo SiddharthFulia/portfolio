@@ -39,7 +39,7 @@ export async function runThere({ lang, problem, code, inputs, signal }) {
   const printed = cut(read.printed, 4000) + (read.lost ? `${/[^\n]$/.test(read.printed) ? '\n' : ''}… and ${read.lost.toLocaleString('en-US')} more letters. In Java and C++ only the first ones fit.` : '')
   if (!read.begun) {
     if (compiler.trim()) return { results, fault: { fault: 'compile', text: cut(ownLines(compiler, lang)), line: lineIn(compiler, lang) } }
-    return { results, fault: { fault: late ? 'slow' : 'crash', text: cut(stderr) } }
+    return { results, fault: { fault: late ? 'late' : 'crash', text: cut(stderr) } }
   }
   // It stopped in the middle: the first test without an answer is the one.
   const first = read.results.findIndex((r) => !r)
@@ -51,7 +51,7 @@ export async function runThere({ lang, problem, code, inputs, signal }) {
 }
 
 // The sandbox goes on after a compiler has failed, and says so in lines of its own.
-const tidy = (text) => String(text ?? '').replace(/^(?:chmod: [\s\S]*|error: compilation failed\s*)$/m, '')
+const tidy = (text) => String(text ?? '').replace(/^(?:chmod: [\s\S]*|error: compilation failed\s*)$/m, '').replace(/^Sandbox keeper received.*$/gm, '')
 
 // Compilers call the file by the name they were given; the visitor only knows their code.
 const NAMES = { java: /(?:\S*[\\/])?([\w.]+)\.java:(\d+):/, cpp: /(?:\S*[\\/])?your-code:(\d+):/ }

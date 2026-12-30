@@ -65,6 +65,7 @@ export function faultSaid({ fault, text, line, wait }, lang) {
     case 'slow': return `Stopped after ${seconds} seconds${at}. Is there a loop that never ends?`
     case 'ended': return `It ended here without an answer: too slow, too much memory, or a crash.${text ? ` ${text}` : ''}`
     case 'loud': return 'Stopped: it printed or returned too much.'
+    case 'late': return 'The compiler service took all of its 3 seconds before the first test began. Press again.'
     case 'long': return 'The answer is too long: the compiler service has room for about 1,000 letters in all tests together.'
     case 'deep': return `The calls went too deep${at}. Is the case missing that ends them?`
     case 'memory': return `It ran out of memory${at}.`

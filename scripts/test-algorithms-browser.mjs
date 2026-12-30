@@ -177,7 +177,7 @@ if (!panelOnly && !once) {
       await page.locator('.alg-editor textarea').fill(withoutMarks(code).text)
       let said = ''
       // The stand-in is slow when this machine has much to do, which says nothing about the page
-      for (let n = 0; n < 4 && (!n || /(does|did) not answer/.test(said)); n++) {
+      for (let n = 0; n < 4 && (!n || /(does|did) not answer|before the first test began/.test(said)); n++) {
         if (n) again++
         await page.getByRole('button', { name: 'Submit', exact: true }).first().click()
         await page.waitForSelector('.alg-status[data-kind]', { timeout: 90000 }).catch(() => {})
@@ -308,6 +308,8 @@ if (!names.length) {
   if (COMPILERS) for (const lang of ['java', 'cpp']) {
     service = 'compile'
     await page.goto(`${at}?lang=${lang}`); await editor.waitFor(); await put(good(lang)); posted.length = 0; await press('Submit')
+    await page.waitForSelector('.alg-status[data-kind]', { timeout: 40000 }).catch(() => {}) // this machine may be too busy to compile in time
+    if (/before the first test began/.test(await status.textContent())) { posted.length = 0; await press('Submit') }
     say(await ends(`Solved. All ${total} tests`) && posted.length === 1, `${lang}: ${await status.textContent()} (${posted.length} request, ${posted[0]?.code.length} letters)`)
     await put(good(lang).replace(';', '')); await press('Run')
     say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
