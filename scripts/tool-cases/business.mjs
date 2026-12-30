@@ -73,7 +73,7 @@ export default {
   "barcode-generator": [
     // read back from the picture: bars and gaps of an EAN-13 whose modules are printed in the standard's own example
     { with: { kind: "ean13", text: "590123412345" }, do: async (page, { save, image }) => {
-      const f = await save(page.getByRole("button", { name: "Picture" })), p = await image(f.bytes), y = Math.round(p.height * 0.4), row = Array.from({ length: p.width }, (_, x) => p.at(x, y)[0] < 128);
+      const f = await save(page.getByRole("button", { name: "Picture", exact: true })), p = await image(f.bytes), y = Math.round(p.height * 0.4), row = Array.from({ length: p.width }, (_, x) => p.at(x, y)[0] < 128);
       const from = row.indexOf(true), to = row.lastIndexOf(true) + 1, k = (to - from) / 95;
       assert.equal(Array.from({ length: 95 }, (_, i) => (row[Math.floor(from + (i + 0.5) * k)] ? 1 : 0)).join(""), "10100010110100111011001100100110111101001110101010110011011011001000010101110010011101000100101");
     } },
