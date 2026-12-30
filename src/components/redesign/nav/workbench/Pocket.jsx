@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { BulbFilled, BulbOutlined, CloseCircleFilled, CloseOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button } from "../../../ui";
 import CategoryRail from "../../ui/CategoryRail";
+import { SupportEntry } from "../../../Kofi";
 import { COLLECTION_ITEMS } from "../../../../data/collections";
 import { routeAt, toolRoutes } from "../../../../data/routes";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
@@ -67,6 +68,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
           <section data-part="start" aria-label="Pages">
             <ul className="wb-pages">
               {pages.map((p) => { const r = routeAt(p.to); return <li key={p.to}><Tool entry={{ ...r, title: p.label }} here={isHere(r)} onClose={onClose} /></li>; })}
+              <li><SupportEntry /></li>
             </ul>
             <p id="wbp-picks" className="wb-label mt-4" style={{ "--h": "var(--accent)" }}>Good places to start</p>
             <ul aria-labelledby="wbp-picks" className="wb-pocket-picks">

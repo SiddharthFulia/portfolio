@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Cloud, Laptop, Lock, Plus } from "lucide-react";
-import Kofi from "../components/Kofi";
+import Line from "../components/support/Line";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { Bone, Button } from "../components/ui";
 import { categoryAt } from "./categories";
@@ -82,7 +82,7 @@ const Waiting = () => <div role="status" aria-label="Loading" className="tl-benc
 /** The window opens here, so the work on this page stays as it is. */
 function Missing() {
   const { open, ask, close } = useWish();
-  return <> <AskLink onAsk={ask}>Missing a tool? Ask for it</AskLink><WishWindow open={open} onClose={close} /></>;
+  return <div className="tl-foot"><AskLink onAsk={ask}>Missing a tool? Ask for it</AskLink><WishWindow open={open} onClose={close} /></div>;
 }
 
 export default function ToolPage({ tool }) {
@@ -110,7 +110,7 @@ export default function ToolPage({ tool }) {
         <ul className="tl-grid mt-6">{related.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
         {more.length > 0 && <div className="tl-more"><h2>More in {shelf.label}</h2><ul>{more.map((t) => <li key={t.slug}><Link to={t.path}>{t.name}</Link></li>)}</ul></div>}
       </section>
-      <Kofi small className="mt-16"><Missing /></Kofi>
+      <Missing />
     </>
   );
 
@@ -126,7 +126,7 @@ export default function ToolPage({ tool }) {
           </div>
           <StarButton tool={tool} on={stars.includes(tool.slug)} className="tl-star-big" />
         </header>
-        {got.def && got.tool === tool ? <Bench key={tool.slug} tool={tool} def={got.def}>{notes && <>{notes.length > 0 && <Notes notes={notes} />}{below}</>}</Bench>
+        {got.def && got.tool === tool ? <Bench key={tool.slug} tool={tool} def={got.def}><Line kind="tool" className="tl-after" />{notes && <>{notes.length > 0 && <Notes notes={notes} />}{below}</>}</Bench>
           : got.error ? <div className="tl-panel text-center"><p className="text-ink-2">This tool could not be loaded. Check your connection.</p><Button variant="primary" className="mt-4" onClick={() => setTries((n) => n + 1)}>Try again</Button></div>
           : <Waiting />}
         {got.error && below}

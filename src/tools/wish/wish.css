@@ -88,14 +88,16 @@
 /* always in reach, and on a phone above the keyboard */
 .ws-foot { position: sticky; z-index: 1; bottom: 0; margin: auto calc(var(--edge) * -1) 0; border-top: 1px solid var(--line); padding: 0.85rem var(--edge) max(0.85rem, env(safe-area-inset-bottom, 0px)); background: var(--surface-1); }
 .ws .ws-send { width: 100%; min-height: 52px; border-radius: 14px; font-size: 1.0625rem; font-weight: 600; }
-.ws-private { margin-top: 0.75rem; }
+.ws-hear { margin-top: 0.75rem; }
 .ws .tl-note { margin-bottom: 0.9rem; }
 .ws .tl-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
 .ws-done { justify-content: center; align-items: flex-start; gap: 0.9rem; padding-block: 1.75rem 3rem; }
 .ws-done h3 { outline: none; }
 .ws-done p { max-width: 42ch; color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
 .ws-done .ant-btn { margin-top: 0.6rem; }
-.ws-done .tl-coffee { align-self: stretch; max-width: none; margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: 1.35rem; }
+.ws-done .kofi-spot { align-self: stretch; margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.ws-done .kofi-line { max-width: none; }
+.ws-done .kofi-line button { margin-top: 0; }
 .wish-panel:has(.ws-done) .wish-head p { visibility: hidden; }
 
 @media (max-width: 399px) { .ws-card { gap: 0.7rem; padding: 16px; } .ws-name { font-size: 1rem; } }

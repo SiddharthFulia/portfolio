@@ -512,8 +512,8 @@
 .tl-earlier a { text-decoration: underline; text-underline-offset: 0.25em; }
 
 /* ── Thanks, and what is missing (wish/) ────────────────────── */
-.tl-coffee { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); }
-.tl-coffee .kofi-cup { width: 30px; height: 30px; }
-.tl-coffee .kofi-steam path { animation: none; stroke-dasharray: none; opacity: 0.7; }
-.tl-coffee a, .tl-ask-link { display: inline-block; padding-block: 0.7rem; margin-block: -0.7rem; font-weight: 600; color: var(--text-1); text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.55); text-underline-offset: 0.28em; }
-:is(.tl-coffee a, .tl-ask-link):hover { color: var(--accent); }
+/* The room between a tool and what goes well with it: the line after a result (components/support/Line.jsx) stands in it. */
+.tl-after { height: 5rem; }
+.tl-page .tl-after + * { margin-top: 0; }
+.tl-ask-link { display: inline-block; padding-block: 0.7rem; margin-block: -0.7rem; font-weight: 600; color: var(--text-1); text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.55); text-underline-offset: 0.28em; }
+.tl-ask-link:hover { color: var(--accent); }

@@ -3,13 +3,14 @@
 // be closed, and the position stays underneath.
 import { X, RotateCcw, Search, Save, Box } from 'lucide-react'
 import { Button } from '../ui'
+import Line from '../support/Line'
 import ShapeGlyph from './ShapeGlyph'
 
 export default function ResultCard({ title, reason, tone, game, onClose, onShape, onAgain, againLabel = 'Play again', onAnalyze, onSave, children }) {
   const moves = Math.ceil(game.moves.length / 2)
   const color = tone === 'won' ? '#ffc04d' : tone === 'lost' ? '#ff7d9c' : '#d9d4e8'
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center p-3">
+    <div className="gb-over pointer-events-none absolute inset-0 z-20 grid place-items-center p-3">
       <div role="dialog" aria-label={title}
         className="gb-result pointer-events-auto relative w-full max-w-[340px] overflow-hidden rounded-2xl border border-white/15 bg-[#121019] text-[#f3eefc] shadow-[0_40px_90px_-24px_rgb(0_0_0/0.95)]">
         <div className="relative h-[clamp(84px,17vh,150px)] overflow-hidden bg-[radial-gradient(80%_90%_at_50%_100%,#2d2247,transparent)]">
@@ -31,6 +32,7 @@ export default function ResultCard({ title, reason, tone, game, onClose, onShape
             {onAnalyze && <Button onClick={onAnalyze} icon={<Search size={15} />} className={`gb-dark-btn !min-h-[44px] !rounded-xl ${onAgain ? '' : 'col-span-2'}`}>Analyze</Button>}
             {onSave && <Button onClick={onSave} icon={<Save size={15} />} className="gb-dark-btn col-span-2 !min-h-[44px] !rounded-xl">Save this game</Button>}
           </div>
+          <div data-theme="dark"><Line kind="game" ready className="mt-2 -mb-3 justify-center" /></div>
           {children}
         </div>
         <button type="button" onClick={onClose} aria-label="Close and look at the board"
