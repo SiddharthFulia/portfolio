@@ -98,13 +98,16 @@ export default function PlayRoom() {
     return () => { clearTimeout(t); setEnding(false) }
   }, [running, room?.status])
 
+  // Already in the first moment after the end, so that the board stays the one it was.
+  const ends = ending || (ran.current && room?.status === 'result')
+
   const leave = () => { rooms.leave(); navigate('/play') }
   const lobby = <ButtonLink to="/play" size="large" className="!min-h-[44px]">Back to the lobby</ButtonLink>
   const fresh = (game) => <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => navigate('/play', { state: { set: { game, computer: true } } })}>Set a new table</Button>
   const again = <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Try again</Button>
 
   let view
-  if (room && (running || ending)) view = <Frame room={room} me={seat} live={live} table={table} look={me.look} away={away} bubbles={bubbles} onEnd={() => setEnding(false)} onLeave={leave} />
+  if (room && (running || ends)) view = <Frame room={room} me={seat} live={live} table={table} look={me.look} away={away} bubbles={bubbles} onEnd={() => setEnding(false)} onLeave={leave} />
   else if (room) view = <Around room={room} code={here} me={seat} look={me.look} result={result ?? room.result} looks={looks.current} away={away} noBot={noBot} said={bubbles} hidden={{ isHidden, toggle }} onLeave={leave} />
   else if (left && left.why !== 'you') { const [title, text] = LEFT[left.why] ?? LEFT.closed; view = <Door title={title} text={left.say ?? text} look={me.look}>{left.say && left.game && fresh(left.game)}{left.why === 'idle' && again}{left.why === 'elsewhere' && <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Go on here</Button>}{lobby}</Door> }
   else if (no?.to === 'join') { const [title, text] = NO[no.code] ?? ['The door stays shut', no.say]; view = <Door title={title} text={text} look={me.look}>{!['GONE', 'ASKED', 'OLD'].includes(no.code) && again}{lobby}</Door> }
