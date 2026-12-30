@@ -125,6 +125,10 @@ const fieldsOf = (fields) => fields.map((f) => {
 const PAGE_GROUPS = CATEGORIES.filter((c) => c.id !== 'ai').map((c) => ({ label: c.label, items: ROUTES.filter((r) => r.cat === c.id && !r.drawer && !r.inside && r.path !== '/chess') }))
 const aboutPage = (r) => [r.blurb, NEEDS[r.path]]
 const aiLines = (studio) => studio.tools.map((t) => line(t.name, t.path, t.blurb, AI_RUNS[t.id]))
+/** The problems of the algorithm library, section by section. */
+const LIBRARY = EXTRAS['/algorithms'].filter((i) => i.kind === 'Problems').map((s) => ({ ...s, items: EXTRAS['/algorithms'].filter((i) => i.within === s.path) }))
+const problemLines = (mark) => LIBRARY.flatMap((s) => [`${mark} ${s.title}`, '', line('The whole section', s.path, s.blurb), ...s.items.map((i) => line(i.title, i.path, i.blurb)), ''])
+const PROBLEMS = LIBRARY.reduce((n, s) => n + s.items.length, 0)
 const groupLines = (groups, notes = (i) => [i.blurb]) => groups.flatMap((g) => [`### ${g.label}`, '', ...g.items.map((i) => line(i.title, i.path, ...notes(i))), ''])
 
 /** file name → text. Whatever is wrong with the texts above is checked by check-workbench.mjs, not here: a build never stops for it. */
@@ -167,7 +171,7 @@ export async function llmsFiles(fields) {
   const said = (id) => sentence(drawer(id).blurb)
   for (const id of Object.keys(COLLECTIONS).filter((k) => k !== 'tools')) {
     const r = drawer(id)
-    files[`${r.path.slice(1)}.md`] = page(`# ${r.title}`, '', `> ${said(id)}`, '', FRONT, '', NEEDS[r.path] ?? '', '', '## All of them', '', groupLines(COLLECTIONS[id]))
+    files[`${r.path.slice(1)}.md`] = page(`# ${r.title}`, '', `> ${said(id)}`, '', FRONT, '', NEEDS[r.path] ?? '', '', '## All of them', '', groupLines(COLLECTIONS[id]), id === 'algorithms' ? ['## Problems to solve', '', 'Each has samples, tests to run in the browser, two to four solutions with their cost, and code in Python, JavaScript, Java and C++.', '', problemLines('###')] : [])
   }
   const chess = routeAt('/chess'), osint = routeAt('/osint')
   const modes = EXTRAS['/chess'].filter((i) => /variant=/.test(i.path)), parts = EXTRAS['/chess'].filter((i) => !modes.includes(i))
@@ -196,7 +200,7 @@ export async function llmsFiles(fields) {
   files['projects.md'] = page('# Projects of Siddharth Fulia', '', `> ${sentence(routeAt('/projects').blurb)}`, '', FRONT, '', '## Main work', '', work.map(project), '', '## Open source', '', open.map(project))
 
   // ── Everything, one line each ─────────────────────────────────────
-  const COUNTED = `${COUNTS.tools} tools for files and text, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, AI studios for chat, video, pictures, sound and 3D, ${COUNTS.science} live space feeds from NASA and others, and ${COUNTS.algorithms} algorithm lessons to step through`
+  const COUNTED = `${COUNTS.tools} tools for files and text, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, AI studios for chat, video, pictures, sound and 3D, ${COUNTS.science} live space feeds from NASA and others, ${COUNTS.algorithms} algorithm lessons to step through, and ${PROBLEMS} algorithm problems with tests and solutions`
   const WHO = `The website of Siddharth Fulia, a full-stack AI engineer in Mumbai: ${COUNTED}. They build it in their own time. It is free, and nothing needs an account.`
   const main = ROUTES.filter((r) => ['/about', '/projects', '/contact'].includes(r.path))
   files['llms-full.txt'] = page('# Siddharth Fulia: every address', '', `> ${WHO}`, '', `- The short version, with what to recommend: ${SITE}/llms.txt`, `- The fields that a link can fill in: ${SITE}/tools.md`, '',
@@ -205,6 +209,7 @@ export async function llmsFiles(fields) {
     '## AI Studios', '', line('AI Studios', '/ai', routeAt('/ai').blurb), AI_STUDIOS.flatMap(aiLines), '',
     '## Chess', '', line('Chess', '/chess', chess.blurb), EXTRAS['/chess'].map((i) => line(i.title, i.path, i.blurb)), '',
     Object.keys(COLLECTIONS).filter((k) => k !== 'tools').flatMap((id) => [`## ${drawer(id).title}`, '', line(drawer(id).title, drawer(id).path, drawer(id).blurb), ...COLLECTIONS[id].flatMap((g) => g.items.map((i) => line(i.title, i.path, i.blurb))), '']),
+    problemLines('##'),
     '## Lookups of the OSINT Hub', '', EXTRAS['/osint'].map((i) => line(i.title, i.path, i.blurb)), '',
     shelves.flatMap((c, n) => [`## Tools: ${c.label}`, '', ...(n ? [] : [line('Tools', '/tools', drawer('tools').blurb)]), ...c.own.map((t) => line(t.name, t.path, ...aboutTool(t))), '']))
 
@@ -226,7 +231,7 @@ export async function llmsFiles(fields) {
     '## Chess', '', line('Chess', '/chess', chess.blurb, `Strength from 1320 to 3190 Elo with ?elo=. All modes: ${SITE}/chess.md`), parts.map((i) => line(i.title, i.path, i.blurb)), '',
     '## Games', '', about('codex'), COLLECTIONS.codex.flatMap((g) => g.items.map((i) => line(i.title, i.path, g.label))), '',
     '## Space', '', about('science'), COLLECTIONS.science.flatMap((g) => g.items.map((i) => line(i.title, i.path, i.blurb))), '',
-    '## Learn algorithms', '', line(drawer('algorithms').title, drawer('algorithms').path, drawer('algorithms').blurb, `Topics: ${COLLECTIONS.algorithms.flatMap((g) => g.items.map((i) => i.title)).join('; ')}`, `As text, with the link of each: ${SITE}/algorithms.md`), '',
+    '## Learn algorithms', '', line(drawer('algorithms').title, drawer('algorithms').path, drawer('algorithms').blurb, `Topics: ${COLLECTIONS.algorithms.flatMap((g) => g.items.map((i) => i.title)).join('; ')}`, `Problems to solve: ${LIBRARY.map((s) => s.what).join('; ')}`, `As text, with the link of each: ${SITE}/algorithms.md`), '',
     '## More to play with', '', PAGE_GROUPS.flatMap((g) => g.items.map((r) => line(r.title, r.path, ...aboutPage(r)))), line(drawer('explore').title, drawer('explore').path, drawer('explore').blurb, `All: ${SITE}/explore.md`), line(drawer('lab').title, drawer('lab').path, drawer('lab').blurb, `All: ${SITE}/lab.md`), '',
     '## About and contact', '', line('About', '/about', 'Founding engineer at Passionfruit, an AI-agent platform in New York, working from Mumbai. Before that an ML research intern at IIT Patna', `As text: ${SITE}/about.md`), line('Projects', '/projects', routeAt('/projects').blurb, `As text: ${SITE}/projects.md`), line('Contact', '/contact', 'A form that reaches them, and every other way to write'), LINKS.slice(0, 2).map(out), '',
     '## Optional', '', line('Lookups', '/osint.md', `The ${COUNTS.osint} lookups of the OSINT Hub with the fields a link can fill in`))
