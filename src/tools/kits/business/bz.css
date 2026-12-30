@@ -135,3 +135,5 @@
 .bz-meter-bar i { display: block; height: 100%; border-radius: 8px; background: var(--accent); transform-origin: left; transition: transform 0.2s linear; }
 .bz-meter[data-over] { background: radial-gradient(90% 120% at 50% 0%, rgb(225 29 72 / 0.22), transparent 70%), rgb(var(--ink-1-c) / 0.04); }
 .bz-meter[data-over] .bz-meter-bar i { background: var(--rose); }
+.bz-item .tl-input[aria-invalid="true"] { border-color: var(--rose); }
+.bz-wrong { color: var(--rose); }

@@ -105,6 +105,8 @@ export function cut(text, width, style) {
 }
 
 export const mm = (n) => (n * 72) / 25.4;
+/** Letter where it is the paper in every printer, A4 everywhere else. */
+export const HERE = typeof window !== "undefined" && /-(US|CA|MX|PH|CO|CL|VE|GT|CR)\b/i.test(navigator.language ?? "") && /^(America|US|Canada)\/|^Pacific\/Honolulu$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "") ? "letter" : "a4";
 export const PAPER = { a4: [595.28, 841.89], letter: [612, 792], a5: [419.53, 595.28], a3: [841.89, 1190.55] };
 
 export class Page {

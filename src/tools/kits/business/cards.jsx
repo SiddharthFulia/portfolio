@@ -2,7 +2,7 @@
 // and price tags.
 import qrcode from "qrcode-generator";
 import { problem } from "../../problem.js";
-import { PAPER, Page, hexOf, inkOn, mix, mm, sizeFor, sizeForBox, wordsIn, wrap } from "./paper.js";
+import { HERE, PAPER, Page, hexOf, inkOn, mix, mm, sizeFor, sizeForBox, wordsIn, wrap } from "./paper.js";
 import { maker } from "./parts";
 
 const rows = (s) => String(s ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
@@ -132,7 +132,7 @@ export const nameBadges = maker({
   fields: [
     { id: "people", label: "People, one on each line", hint: "A comma starts the small line: Ada Example, Speaker", type: "area", rows: 7, default: "Ada Example, Speaker\nGrace Sample, Harbour Books\nAlan Placeholder\nKatherine Muster, Team\nEdsger Beispiel, Guest\nRadia Specimen, Speaker\nTim Dummy, Northlight Studio\nBarbara Example, Team" },
     { id: "event", label: "Event", type: "text", default: "Open workshop day" }, { id: "size", label: "Size", type: "choice", options: [["s", "85 x 55 mm"], ["m", "90 x 65 mm"], ["l", "100 x 140 mm"]], wide: true },
-    { id: "color", label: "Colour", type: "color", default: "#4338ca" }, { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["letter", "Letter"]] },
+    { id: "color", label: "Colour", type: "color", default: "#4338ca" }, { id: "paper", label: "Paper", type: "choice", default: HERE, options: [["a4", "A4"], ["letter", "Letter"]] },
   ],
   pictures: [{ id: "logo", label: "Logo", edge: 400 }],
   name: () => "Name badges", png: 3,
@@ -200,7 +200,7 @@ export const priceTags = maker({
   fields: [
     { id: "list", label: "Goods, one on each line", hint: "Name ; price ; old price ; small line. Leave out what you don't need.", type: "area", rows: 8, default: "Oak chopping board ; £24.50 ; ; Made in the workshop\nBeeswax polish, 250 ml ; £8.90 ; £11.00 ; Until Saturday\nLinen tea towel ; £6 ; ; Washes at 60 degrees\nWall clock, walnut ; £79.00 ; £95.00\nEnamel mug ; £12.75\nBread knife ; £34.00" },
     { id: "size", label: "Size", type: "choice", options: [["m", "Shelf"], ["s", "Small"], ["l", "Half a page"]], wide: true },
-    { id: "color", label: "Colour", type: "color", default: "#b91c1c" }, { id: "paper", label: "Paper", type: "choice", options: [["a4", "A4"], ["letter", "Letter"]] },
+    { id: "color", label: "Colour", type: "color", default: "#b91c1c" }, { id: "paper", label: "Paper", type: "choice", default: HERE, options: [["a4", "A4"], ["letter", "Letter"]] },
   ],
   name: () => "Price tags", png: 3,
   draw(v) {

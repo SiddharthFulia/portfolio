@@ -11,6 +11,10 @@ export function dec(v) {
   if (s < 0) { n *= 10n ** BigInt(-s); s = 0; }
   return { n: x < 0 && n > 0n ? -n : n, s };
 }
+/** With points between the thousands, "1.234" is more than a thousand and not one and a bit. */
+export const typed = (v, style) => { const s = String(v ?? "").trim(); return style === "de" && /^[-+]?\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, "") : s; };
+/** A quantity may have its unit: "3 h" -> ["3", "h"]. */
+export const unitOf = (v) => { const s = String(v ?? "").trim(), m = /^([-+]?[\d.,\s'’]*\d)\s*([^\d\s.,%][^\d]{0,11})$/.exec(s); return m ? [m[1], m[2].trim()] : [s, ""]; };
 const ten = (s) => 10n ** BigInt(s);
 /** a / b, rounded to a whole number, half away from zero. */
 export function divide(a, b) {
@@ -24,32 +28,32 @@ const cents = (d, places) => divide(d.n * ten(places), ten(d.s));
 export function share(total, parts) {
   const all = parts.reduce((n, p) => n + p, 0n);
   if (!all) return parts.map((_, i) => (i ? 0n : total));
-  const raw = parts.map((p) => { const x = total * p, q = x / all; return { q, r: x - q * all }; });
+  const up = all < 0n ? -1n : 1n, raw = parts.map((p) => { const x = total * p * up, k = all * up, q = x / k - (x % k < 0n ? 1n : 0n); return { q, r: x - q * k }; }); // rounded down, so what is left is never negative
   let left = total - raw.reduce((n, x) => n + x.q, 0n);
-  const order = raw.map((x, i) => i).sort((a, b) => { const [p, q] = [raw[a].r < 0n ? -raw[a].r : raw[a].r, raw[b].r < 0n ? -raw[b].r : raw[b].r]; return p === q ? a - b : p < q ? 1 : -1; });
-  for (const i of order) { if (!left) break; const step = left > 0n ? 1n : -1n; raw[i].q += step; left -= step; }
+  for (const x of [...raw].sort((a, b) => (a.r === b.r ? 0 : a.r < b.r ? 1 : -1))) { if (!left) break; x.q += 1n; left -= 1n; }
   return raw.map((x) => x.q);
 }
 
 /**
  * The sums of an invoice.
- *   items  [{ qty, price, off, tax }]  as typed; without a price a line is only text
+ *   items  [{ qty, price, off, tax }]  as typed; without a price a line is only text; a quantity may have a unit
+ *   style  how numbers are written, one of NUMBER_STYLES
  *   mode   "add": tax comes on top, "in": the prices include it, "none"
  *   split  each rate as two equal halves (CGST and SGST), each rounded by itself
  *   off    { value, kind: "percent" | "amount" }  a discount on everything, shared out over the tax rates
  * The tax is worked out once for each rate, on the sum of its lines.
  */
-export function sumUp({ items, mode = "none", split = false, off, paid, whole = false, places = 2 }) {
+export function sumUp({ items, mode = "none", split = false, off, paid, whole = false, places = 2, style }) {
   const lines = items.map((i) => {
-    const price = dec(i.price);
+    const price = dec(typed(i.price, style));
     if (!price) return { amount: null, rate: 0 };
-    const qty = String(i.qty ?? "").trim() === "" ? ONE : dec(i.qty) ?? ZERO, less = dec(i.off) ?? ZERO;
+    const qty = String(i.qty ?? "").trim() === "" ? ONE : dec(typed(unitOf(i.qty)[0], style)) ?? ZERO, less = dec(i.off) ?? ZERO;
     // qty x price x (100 - off) / 100, rounded once
     const amount = divide(qty.n * price.n * (100n * ten(less.s) - less.n) * ten(places), ten(qty.s + price.s + less.s) * 100n);
     return { amount, rate: mode === "none" ? 0 : Math.max(0, num(i.tax) || 0) };
   });
   const subtotal = lines.reduce((n, l) => n + (l.amount ?? 0n), 0n);
-  const d = dec(off?.value) ?? ZERO;
+  const d = dec(typed(off?.value, style)) ?? ZERO;
   const discount = off?.kind === "amount" ? cents(d, places) : divide(subtotal * d.n, 100n * ten(d.s));
   const rates = [...new Set(lines.filter((l) => l.amount != null).map((l) => l.rate))].sort((a, b) => a - b);
   const sums = rates.map((r) => lines.reduce((n, l) => n + (l.amount != null && l.rate === r ? l.amount : 0n), 0n));
@@ -63,7 +67,7 @@ export function sumUp({ items, mode = "none", split = false, off, paid, whole = 
   const tax = taxes.reduce((n, t) => n + t.tax, 0n);
   const exact = subtotal - discount + (mode === "add" ? tax : 0n);
   const total = whole ? divide(exact, ten(places)) * ten(places) : exact;
-  const had = cents(dec(paid) ?? ZERO, places);
+  const had = cents(dec(typed(paid, style)) ?? ZERO, places);
   return { lines, subtotal, discount, taxes: taxes.filter((t) => t.rate > 0), tax, net: exact - tax, rounding: total - exact, total, paid: had, due: total - had };
 }
 

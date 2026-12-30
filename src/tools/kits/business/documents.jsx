@@ -6,23 +6,27 @@ import { useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUp, CopyPlus, Eraser, Plus, X } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
+import Note from "../../parts/Note";
 import { putWork, setCurrent } from "../../work/device";
+import { LAKH } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 import PaperView, { Sheet } from "./PaperView";
-import { DATE_STYLES, DESIGNS, KINDS, LANGUAGES, drawDocument, sumsOf, word } from "./paperwork.js";
+import { HERE } from "./paper.js";
+import { DATE_STYLES, DESIGNS, KINDS, LANGUAGES, drawDocument, sumsOf, unread, word } from "./paperwork.js";
 import { PictureField, SavePages } from "./parts";
 import { CURRENCY_OPTIONS, NUMBER_STYLES, amount, placesOf, plainAmount } from "./sums.js";
 
 const day = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const INKS = [["#1f3a5f", "Navy"], ["#0f766e", "Teal"], ["#15803d", "Green"], ["#b45309", "Amber"], ["#b91c1c", "Red"], ["#a21caf", "Plum"], ["#4338ca", "Indigo"], ["#27272a", "Black"]];
 const mine = "Northlight Studio\n12 Example Street\nLondon E1 0AA\nhello@northlight.example", theirs = "Harbour Books Ltd\n7 Sample Quay\nBristol BS1 0AB";
-const style = () => (typeof navigator !== "undefined" && /^(en-IN|hi)/i.test(navigator.language) ? "in" : "en");
+// What is usual where the visitor lives, as far as the browser tells
+const HOME = LAKH ? { numbers: "in", currency: "INR", taxName: "GST", rate: "18" } : HERE === "letter" ? { paper: "letter", dates: "usl", taxName: "Sales tax", rate: "8" } : {};
 const line = (what = "", qty = "", price = "", more = {}) => ({ what, qty, price, tax: "", off: "", ...more });
 
 const COMMON = () => ({
   title: "", number: "", date: day(), due: "", valid: "", deliver: "", ref: "", method: "", period: "", forInvoice: "", from: mine, to: theirs, ship: "",
   items: [], taxMode: "none", taxName: "VAT", rate: "", split: false, half1: "CGST", half2: "SGST", off: "", offKind: "percent", paid: "", whole: false, inWords: false,
-  pay: "", notes: "", foot: "", sign: "", signPic: null, stamp: "", logo: null, design: "clean", color: INKS[0][0], paper: "a4", currency: "", numbers: style(), dates: "long", lang: "en", example: true,
+  pay: "", notes: "", foot: "", sign: "", signPic: null, stamp: "", logo: null, design: "clean", color: INKS[0][0], paper: "a4", currency: "", numbers: "en", dates: "long", lang: "en", example: true,
 });
 const taxed = (items, tax) => items.map((i) => ({ ...i, tax }));
 const START = {
@@ -34,7 +38,10 @@ const START = {
   credit: () => ({ number: "CN-0007", forInvoice: "INV-0042", taxMode: "add", rate: "20", items: taxed([line("Product photos, returned", "2", "24.50")], "20"), notes: "The amount goes back to the account you paid from.", design: "classic", color: INKS[4][0] }),
   pay: () => ({ number: "2026-12", period: new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(new Date()), method: "Bank transfer", to: "Robin Example\nStaff number 14\nDesigner", items: [{ ...line("Basic pay", "", "2850"), side: "earn" }, { ...line("Overtime, 6 hours", "", "148.50"), side: "earn" }, { ...line("Income tax", "", "412.30"), side: "take" }, { ...line("Pension", "", "142.50"), side: "take" }], notes: "A summary for your records. It is not an official payslip.", design: "band", color: INKS[7][0] }),
 };
-const startOf = (kind) => ({ ...COMMON(), ...START[kind]() });
+const startOf = (kind) => {
+  const s = { ...COMMON(), ...START[kind](), ...HOME };
+  return s.taxMode === "none" ? { ...s, rate: "" } : { ...s, items: taxed(s.items, s.rate) };
+};
 const EMPTY = { from: "", to: "", ship: "", items: [line()], pay: "", notes: "", foot: "", sign: "", ref: "", method: "", forInvoice: "", off: "", paid: "", stamp: "", example: false };
 
 const SLUGS = { invoice: "make-invoice", receipt: "make-receipt", quote: "make-quote", order: "purchase-order", delivery: "delivery-note", credit: "credit-note", pay: "pay-statement" };
@@ -61,8 +68,9 @@ function Items({ kind, state, set, sums }) {
   const move = (i, k) => { const l = [...items]; [l[i], l[k]] = [l[k], l[i]]; put(l); };
   const add = (side) => { put([...items, { ...line("", "", "", { tax: items.at(-1)?.tax || state.rate || "" }), ...(side ? { side } : {}) }]); requestAnimationFrame(() => [...(box.current?.querySelectorAll("textarea") ?? [])].at(-1)?.focus()); };
   const shown = (i) => { const l = K.pay ? null : sums?.lines[i]; return l?.amount == null ? "" : plainAmount(l.amount, placesOf(state.currency), state.numbers); };
+  const wrong = unread(kind, state), NAMES = { qty: "quantity", price: K.pay ? "amount" : "price", off: "discount", tax: "tax" };
   const cell = (i, key, label, o = {}) => (
-    <label className="bz-mini"><span>{label}</span><input className="tl-input" id={o.id} inputMode="decimal" autoComplete="off" aria-label={`${label}, line ${i + 1}`} value={items[i][key] ?? ""} placeholder={o.placeholder} onChange={(e) => edit(i, { [key]: e.target.value })} /></label>
+    <label className="bz-mini"><span>{label}</span><input className="tl-input" aria-invalid={wrong.some(([at, name]) => at === i && name === NAMES[key]) || undefined} id={o.id} inputMode="decimal" autoComplete="off" aria-label={`${label}, line ${i + 1}`} value={items[i][key] ?? ""} placeholder={o.placeholder} onChange={(e) => edit(i, { [key]: e.target.value })} /></label>
   );
   const row = (it, i, group) => {
     const at = group.indexOf(i);
@@ -83,6 +91,7 @@ function Items({ kind, state, set, sums }) {
           {K.money && taxMode !== "none" && cell(i, "tax", `${state.taxName || "Tax"} %`)}
           {K.money && <div className="bz-mini"><span>Amount</span><output aria-label={`Amount, line ${i + 1}`}>{shown(i)}</output></div>}
         </div>
+        {wrong.filter(([at]) => at === i).map(([, name, v]) => <p key={name} className="tl-hint bz-wrong">{`I can't read "${v}" as a number, so the ${name} counts as nothing.`}</p>)}
       </li>
     );
   };
@@ -142,6 +151,7 @@ function Editor({ kind, work }) {
   const shown = useDeferredValue(state), K = KINDS[kind], start = useMemo(() => startOf(kind), [kind]);
   const pages = useMemo(() => drawDocument(kind, shown), [kind, shown]);
   const sums = useMemo(() => sumsOf(kind, state), [kind, state]);
+  const wrong = useMemo(() => unread(kind, state), [kind, state]);
   const total = K.money ? (sums.paid && !K.done ? sums.due : sums.total) : K.pay ? sums.total : null;
 
   // a press on the page leads to its field
@@ -221,12 +231,13 @@ function Editor({ kind, work }) {
           <div className="tl-panel">
             {total != null && <p className="bz-sum" aria-live="polite"><span>{K.pay ? "Net pay" : kind === "credit" ? "Total credit" : K.done ? "Received" : sums.paid ? "To pay" : "Total"}</span><b>{amount(total, state.currency, state.numbers)}</b></p>}
             <Looks kind={kind} state={state} set={set} start={start} />
+            {wrong.length > 0 && <Note kind="error">{`Look at ${wrong[0][0] === null ? `the ${wrong[0][1]}` : `line ${wrong[0][0] + 1}`}: I can't read "${wrong[0][2]}" as a number, so it is missing in the total.`}</Note>}
             <PaperView pages={pages} label={name} go={lead} />
             <SavePages name={name} make={() => { if (!state.from.trim() && !state.to.trim() && !state.items.some((i) => i.what.trim() || i.price)) problem("The page is still empty. Fill in a name or a line first."); return drawDocument(kind, state); }}>
               <Button variant="secondary" onClick={next} icon={<CopyPlus size={17} aria-hidden />}>Next one</Button>
             </SavePages>
             {TURNS[kind].length > 0 && <div className="tl-actions"><span className="tl-hint">Make from it:</span>{TURNS[kind].map((t) => <Button key={t} variant="subtle" onClick={() => turn(t)} icon={<ArrowRight size={16} aria-hidden />}>{word(t, "en")}</Button>)}</div>}
-            <p className="tl-hint">Nothing is sent anywhere. {K.money ? "Which facts and tax rates the law asks for differs from country to country; check yours." : ""}</p>
+            <p className="tl-hint">Nothing is sent anywhere. {K.money ? "This adds up what you type and knows no tax rules. What has to be on the page, and which rates apply, differs from country to country." : K.pay ? "This adds up what you type and is no official payslip. What a payslip must show, and what has to be deducted, is set by your law." : ""}</p>
           </div>
         </div>
       </div>

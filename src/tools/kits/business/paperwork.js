@@ -2,7 +2,7 @@
 // in to pages of paper.js.
 import { num } from "../../parts/numbers.js";
 import { PAPER, Page, cut, hexOf, inkOn, mix, sizeFor, widthOf, wordsIn, wrap } from "./paper.js";
-import { amount, amountInWords, placesOf, plainAmount, sumUp } from "./sums.js";
+import { amount, amountInWords, placesOf, plainAmount, sumUp, typed, unitOf } from "./sums.js";
 
 const L = (en, de, fr, es, it, pt, nl) => ({ en, de, fr, es, it, pt, nl });
 export const LANGUAGES = [["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["es", "Español"], ["it", "Italiano"], ["pt", "Português"], ["nl", "Nederlands"]];
@@ -57,15 +57,30 @@ const percent = (r) => `${String(Math.round(r * 1000) / 1000)}%`;
 const lines = (s) => String(s ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
 
 /** Quantity as it was typed, but with the decimal sign of the chosen style. */
-const count = (v, style) => { const n = num(v); if (!String(v ?? "").trim()) return ""; if (!Number.isFinite(n)) return String(v); const [a, b] = String(n).split("."); return plainAmount(BigInt(a), 0, style) + (b ? (["de", "fr"].includes(style) ? "," : ".") + b : ""); };
+const count = (v, style) => {
+  const [s, unit] = unitOf(v), n = num(typed(s, style));
+  if (!s) return "";
+  if (!Number.isFinite(n)) return String(v);
+  const [a, b] = Math.abs(n).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 10 }).split(".");
+  return `${n < 0 ? "-" : ""}${plainAmount(BigInt(a), 0, style)}${b ? (["de", "fr"].includes(style) ? "," : ".") + b : ""}${unit ? ` ${unit}` : ""}`;
+};
+
+/** The numbers nobody can read, as [line or null, name of the field, what is there]. They count as nothing. */
+export function unread(kind, d) {
+  const K = KINDS[kind], out = [], look = (at, name, v) => { const s = String(v ?? "").trim(); if (s && !Number.isFinite(num(typed(s, d.numbers)))) out.push([at, name, s.slice(0, 24)]); };
+  if (!K.money && !K.pay) return out;
+  d.items.forEach((i, k) => { look(k, K.pay ? "amount" : "price", i.price); if (K.pay) return; look(k, "quantity", unitOf(i.qty)[0]); look(k, "discount", i.off); if (d.taxMode !== "none") look(k, "tax", i.tax); });
+  if (K.money) { look(null, "discount on everything", d.off); if (!K.done) look(null, "amount already paid", d.paid); }
+  return out;
+}
 
 export function sumsOf(kind, d) {
   if (KINDS[kind].pay) {
-    const of = (side) => sumUp({ items: d.items.filter((i) => (i.side ?? "earn") === side), places: placesOf(d.currency) });
+    const of = (side) => sumUp({ items: d.items.filter((i) => (i.side ?? "earn") === side), places: placesOf(d.currency), style: d.numbers });
     const earn = of("earn"), take = of("take");
     return { earn, take, total: earn.total - take.total };
   }
-  return sumUp({ items: d.items, mode: d.taxMode, split: d.split && !!d.half1 && !!d.half2, off: { value: d.off, kind: d.offKind }, paid: KINDS[kind].done ? "" : d.paid, whole: d.whole, places: placesOf(d.currency) });
+  return sumUp({ items: d.items, mode: d.taxMode, split: d.split && !!d.half1 && !!d.half2, off: { value: d.off, kind: d.offKind }, paid: KINDS[kind].done ? "" : d.paid, whole: d.whole, places: placesOf(d.currency), style: d.numbers });
 }
 
 export function drawDocument(kind, d) {
@@ -250,7 +265,7 @@ export function drawDocument(kind, d) {
     table(heads, sums.map(([i, l]) => row(i, [l.amount == null ? "" : count(i.qty, d.numbers), l.amount == null ? "" : priceText(i.price, d), ...(off ? [num(i.off) > 0 ? percent(num(i.off)) : ""] : []), ...(taxed ? [l.amount == null ? "" : percent(l.rate)] : []), l.amount == null ? "" : plain(l.amount)])));
     const several = S.discount || S.taxes.length || S.rounding;
     if (several && (d.taxMode !== "in" || S.discount || S.rounding)) add(w("subtotal"), cash(S.subtotal));
-    if (S.discount) add(`${w("off")}${d.offKind === "percent" ? ` ${percent(num(d.off))}` : ""}`, cash(-S.discount));
+    if (S.discount) add(`${w("off")}${d.offKind === "percent" ? ` ${percent(num(typed(d.off, d.numbers)))}` : ""}`, cash(-S.discount));
     const each = (t, say) => (S.taxes.length > 1 || t.half != null || S.discount ? `${say} ${w("on")} ${plain(t.base)}` : say);
     const taxLines = () => S.taxes.forEach((t) => (t.half != null
       ? [d.half1, d.half2].forEach((n) => add(`${d.taxMode === "in" ? `${w("including")} ` : ""}${each(t, `${n} ${percent(t.rate / 2)}`)}`, cash(t.half), { small: d.taxMode === "in" }))
@@ -334,8 +349,8 @@ export function drawDocument(kind, d) {
 }
 // The price as typed when it has more places than the currency (0.0375 for each), else like all amounts.
 function priceText(v, d) {
-  const places = placesOf(d.currency), part = String(num(v)).split(".")[1]?.length ?? 0, k = Math.max(places, Math.min(part, 6));
-  return plainAmount(BigInt(Math.round(num(v) * 10 ** k)), k, d.numbers);
+  const n = num(typed(v, d.numbers)), places = placesOf(d.currency), part = n.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 6 }).split(".")[1]?.length ?? 0, k = Math.max(places, part);
+  return plainAmount(BigInt(Math.round(n * 10 ** k)), k, d.numbers);
 }
 
 // A slip from a till: 80 mm wide, as long as it has to be

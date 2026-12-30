@@ -2,7 +2,7 @@
 import { problem } from "../../problem.js";
 import { CODES, barcode } from "./barcode.js";
 import { onSheets } from "./cards";
-import { PAPER, Page, mm, sizeFor } from "./paper.js";
+import { HERE, PAPER, Page, mm, sizeFor } from "./paper.js";
 import { maker } from "./parts";
 
 function draw(kind, line, { module, high, words }) {
@@ -28,7 +28,7 @@ export const barcodeGenerator = maker({
     { id: "text", label: "Codes, one on each line", hint: "A name can follow after a semicolon: BOX-0042 ; Shelf 3", type: "area", rows: 4, default: "BOX-0042 ; Shelf 3" },
     { id: "module", label: "Thinnest bar", type: "slider", min: 0.2, max: 1, step: 0.01, default: 0.33, unit: " mm" }, { id: "high", label: "Height", type: "slider", min: 5, max: 50, default: 18, unit: " mm" },
     { id: "words", label: "Write the code below the bars", type: "switch", default: true },
-    { id: "paper", label: "Paper for several", type: "choice", options: [["a4", "A4"], ["letter", "Letter"]] },
+    { id: "paper", label: "Paper for several", type: "choice", default: HERE, options: [["a4", "A4"], ["letter", "Letter"]] },
   ],
   name: (v) => `${CODES[v.kind][0]} ${v.text.split(/[;\n]/)[0].trim()}`, png: 8, svg: true,
   draw(v) {
