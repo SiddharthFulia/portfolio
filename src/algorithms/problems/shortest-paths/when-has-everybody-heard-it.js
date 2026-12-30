@@ -25,8 +25,8 @@ const heapBy = (less) => {
 export default {
   rank: 170,
   title: 'When everybody has heard it',
-  known: ["Dijkstra's algorithm", 'network delay time'],
-  also: ['broadcast time', 'signal propagation', 'single source shortest path'],
+  known: ["Dijkstra's algorithm"],
+  also: ['network delay time', 'broadcast time', 'signal propagation', 'single source shortest path'],
   level: 'medium',
   tags: ['shortest path', 'graph', 'heap', 'greedy'],
   topics: ['dijkstra-bellman', 'heaps', 'graphs'],

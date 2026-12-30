@@ -25,8 +25,8 @@ const heapBy = (less) => {
 export default {
   rank: 169,
   title: 'Cheapest way with few stops',
-  known: ['cheapest flights within k stops', 'Bellman-Ford algorithm'],
-  also: ['shortest path with at most k edges', 'at most k stops', 'constrained shortest path'],
+  known: ['Bellman-Ford algorithm', 'constrained shortest path'],
+  also: ['cheapest flights within k stops', 'shortest path with at most k edges', 'at most k stops'],
   level: 'medium',
   tags: ['shortest path', 'dynamic programming', 'heap', 'graph'],
   topics: ['dijkstra-bellman', 'heaps', 'graphs'],

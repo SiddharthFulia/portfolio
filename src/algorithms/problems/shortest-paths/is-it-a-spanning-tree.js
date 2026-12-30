@@ -6,8 +6,7 @@ const lamps = (xs) => `${xs.length === 1 ? 'lamp' : 'lamps'} ${list(xs)}`
 export default {
   rank: 166,
   title: 'Check for a spanning tree',
-  known: ['graph valid tree', 'is it a spanning tree'],
-  also: ['spanning tree weight', 'check for a tree', 'cycle in an undirected graph'],
+  also: ['graph valid tree', 'is it a spanning tree', 'spanning tree weight', 'check for a tree', 'cycle in an undirected graph'],
   level: 'easy',
   tags: ['spanning tree', 'graph', 'union-find', 'depth-first search'],
   topics: ['mst', 'dsu', 'graph-traversal', 'graphs'],

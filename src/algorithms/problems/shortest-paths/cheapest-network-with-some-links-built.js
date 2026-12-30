@@ -137,7 +137,7 @@ def smallest_price(n, built, offers):
     total = 0
     while len(set(group)) > 1:
         useful = [offer for offer in offers      #@ look
-                  if group[offer[0]] != group[offer[1]]]   #@ look
+            if group[offer[0]] != group[offer[1]]]   #@ look
         if not useful:                           #@ none
             return -1                            #@ none
         a, b, price = min(useful, key=lambda offer: offer[2])   #@ look
