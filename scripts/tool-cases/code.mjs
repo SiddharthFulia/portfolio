@@ -737,7 +737,12 @@ export default {
     { with: { what: "number", number: "1700000000123" }, want: (r) => r.big.value === "1700000000" && /milliseconds/.test(r.big.note) && r.rows[2][1] === "2023-11-14T22:13:20.123Z" },
     { with: { what: "date", date: "2038-01-19T03:15", zone: "utc" }, want: (r) => r.big.value === "2147483700" && /32 bits/.test(r.note) },
     { with: { what: "date", date: "2021-01-03T12:00", zone: "utc" }, want: (r) => r.rows[5][1] === "Day 3, week 53 of 2020" }, // ISO 8601 weeks
-    { want: (r) => Math.abs(Number(r.big.value) - Date.now() / 1000) < 3 },
+    { with: { what: "number", number: "-61141392000" }, want: (r) => r.rows[2][1] === "0032-07-04T00:00:00Z" && r.rows[5][1] === "Day 186, week 27" }, // python: date(32, 7, 4).isocalendar()
+    { do: async (page, { assert }) => { // it runs, and holds still when it should
+      const value = page.locator(".cd-clock .tl-big-value"), read = async () => Number(await value.textContent());
+      const a = await read(); assert.ok(Math.abs(a - Date.now() / 1000) < 3); await page.waitForTimeout(1300); assert.ok((await read()) > a);
+      await press(page, "Hold it"); const b = await read(); await page.waitForTimeout(1300); assert.equal(await read(), b);
+    } },
     { with: { what: "number", number: "tomorrow" }, error: /no number/ },
   ],
   "iso-duration": [
@@ -745,6 +750,9 @@ export default {
     { with: { span: "1h 5 min and 7s" }, want: "PT1H5M7S" }, { with: { span: "26:30:00" }, want: (r) => r.rows[3][1] === "P1DT2H30M" }, { with: { span: "P2W" }, want: (r) => r.rows[0][1] === "1,209,600" },
     { with: { span: "P1M" }, want: (r) => r.rows.at(-1)[1] === "Sun, 28 Feb 2027, 09:00" }, // the 31st does not exist there
     { with: { span: "-PT15M" }, want: (r) => r.rows.at(-1)[1] === "Sun, 31 Jan 2027, 08:45" },
+    { with: { span: "90s" }, want: (r) => r.rows[2][1] === "0:01:30" && r.rows.at(-1)[1] === "Sun, 31 Jan 2027, 09:01:30" },
+    { with: { span: "500 ms" }, want: (r) => r.big.value === "PT0.5S" && r.rows[1][1] === "0.000139" && r.rows[2][1] === "0:00:00.5" },
+    { with: { span: "1h30" }, want: "PT1H30M" }, { with: { span: "2 min 5" }, want: "PT2M5S" },
     { with: { span: "P1D2H" }, error: /there has to be a T/ }, { with: { span: "PT" }, error: /After the T/ }, { with: { span: "3 bananas" }, error: /can't be read/ },
   ],
   "date-format": [ // against strftime of python, format of Day.js and ToString of .NET, 1,500 patterns
@@ -753,6 +761,13 @@ export default {
     { with: { lang: "go", pattern: "02.01.06 15:04" }, want: "05.03.27 14:07" },
     { with: { lang: "strf", pattern: "%j" }, want: (r) => r.big.value === "064" && /PHP.*no sign for day of the year/.test(r.note) },
     { with: { lang: "dayjs", pattern: "yyyy-MM" }, error: /You probably mean YYYY/ },
+    { with: { lang: "php", pattern: "l, jS F Y, N, T" }, want: (r) => r.big.value === "Friday, 5th March 2027, 5, UTC" },
+    { with: { lang: "strf", pattern: "%e|%u|%w|%G-W%V|%Z", when: "2027-01-01T00:00" }, want: " 1|5|5|2026-W53|UTC" }, // python on Linux
+    { with: { lang: "go", pattern: "Jan _2 15:04 MST" }, want: "Mar  5 14:07 UTC" }, // time.Stamp
+    { with: { lang: "java", pattern: "uuuu-MM-dd" }, want: "2027-03-05" },
+    { with: { lang: "java", pattern: "YYYY-MM-dd" }, error: /wrong around New Year.*yyyy/ },
+    { with: { lang: "java", pattern: "yyyy-mm-dd" }, want: (r) => /are minutes here/.test(r.note) },
+    { with: { lang: "strf", pattern: "Room 1, %d" }, want: (r) => /Go: no sign for a text that looks like/.test(r.note) },
   ],
   // ── Numbers ──
   "number-bases": [{ do: async (page, { assert }) => {

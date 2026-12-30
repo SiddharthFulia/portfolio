@@ -1,20 +1,20 @@
 // Moments as computers write them: seconds since 1970, spans, and patterns for
 // dates in several languages.
 import { problem } from "../../problem.js";
-import { quoted } from "./common.js";
+import { quoted, show } from "./common.js";
 import { dayOf, fromNow, howLong } from "./when.js";
 
 const DAY = 86400, two = (n, w = 2) => String(n).padStart(w, "0");
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const iso = (sec) => new Date(Math.round(sec * 1000)).toISOString().replace(/\.000Z$/, "Z");
-export const dayOfYear = (d) => Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5) + 1;
-export function isoWeek(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return [t.getUTCFullYear(), Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)]; }
+export const dayOfYear = (d) => { const a = new Date(d), b = new Date(d); a.setUTCHours(0, 0, 0, 0); b.setUTCHours(0, 0, 0, 0); b.setUTCMonth(0, 1); return Math.round((a - b) / 864e5) + 1; };
+export function isoWeek(d) { const t = new Date(d); t.setUTCHours(0, 0, 0, 0); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); const first = new Date(t); first.setUTCMonth(0, 1); return [t.getUTCFullYear(), Math.ceil(((t - first) / 864e5 + 1) / 7)]; }
 
 // ── Unix time ──────────────────────────────────────────────────
 const UNITS = [[1e11, 1, "seconds"], [1e14, 1e3, "milliseconds"], [1e17, 1e6, "microseconds"], [Infinity, 1e9, "nanoseconds"]];
 const CODE = (n) => [["JavaScript", "Math.floor(Date.now() / 1000)", `new Date(${n} * 1000)`], ["Python", "int(time.time())", `datetime.fromtimestamp(${n}, tz=timezone.utc)`], ["PHP", "time()", `date('c', ${n})`], ["Go", "time.Now().Unix()", `time.Unix(${n}, 0)`], ["Java", "Instant.now().getEpochSecond()", `Instant.ofEpochSecond(${n}L)`], ["C#", "DateTimeOffset.UtcNow.ToUnixTimeSeconds()", `DateTimeOffset.FromUnixTimeSeconds(${n})`], ["Ruby", "Time.now.to_i", `Time.at(${n})`], ["Linux", "date +%s", `date -u -d @${n}`], ["macOS", "date +%s", `date -u -r ${n}`], ["PostgreSQL", "extract(epoch from now())", `to_timestamp(${n})`], ["MySQL", "UNIX_TIMESTAMP()", `FROM_UNIXTIME(${n})`], ["SQLite", "unixepoch()", `datetime(${n}, 'unixepoch')`]];
 export const epochTime = {
-  kind: "form", again: "Read the clock again",
+  kind: "form",
   fields: [
     { id: "what", label: "Which moment", type: "choice", options: [["now", "Now"], ["number", "A number"], ["date", "A date"]] },
     { id: "number", label: "Number", type: "text", default: "1700000000", hint: "Seconds, milliseconds, microseconds or nanoseconds: its length tells which.", when: (v) => v.what === "number" },
@@ -30,9 +30,10 @@ export const epochTime = {
     if (what === "date") { const m = /^(\d{4,})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/.exec(date); if (!m) problem("Choose a date and a time."); const p = m.slice(1).map((x) => Number(x ?? 0)); sec = (zone === "utc" ? Date.UTC(p[0], p[1] - 1, ...p.slice(2)) : new Date(p[0], p[1] - 1, ...p.slice(2)).getTime()) / 1000; }
     const d = new Date(Math.round(sec * 1000)); if (Number.isNaN(d.getTime())) problem("That is more than 270,000 years away. No calendar goes that far.");
     const whole = Math.floor(sec), [wy, w] = isoWeek(d);
+    if (what === "now") return { lead: show("Clock", {}), table: { head: ["In", "Asks for it with"], rows: CODE(whole).map((l) => l.slice(0, 2)), file: "unix-time.csv" }, note: "It is the clock of your device. When that one is wrong, this number is wrong too." };
     return {
-      big: { label: "Unix time", value: String(whole), note: what === "now" ? "Seconds since 1 January 1970, at this moment." : `${read ? `Read as ${read}. ` : ""}${fromNow(sec).replace(/^./, (c) => c.toUpperCase())}.` },
-      rows: [["Your time", `${dayOf(sec, here())}`], ["UTC", dayOf(sec)], ["ISO 8601", iso(sec)], ["In an HTTP header", d.toUTCString()], ["Milliseconds", String(Math.round(sec * 1000))], ["Day and week", `Day ${dayOfYear(d)}, week ${w}${wy === d.getUTCFullYear() ? "" : ` of ${wy}`}`]],
+      big: { label: "Unix time", value: String(whole), note: `${read ? `Read as ${read}. ` : ""}${fromNow(sec).replace(/^./, (c) => c.toUpperCase())}.` },
+      rows: [["Your time", dayOf(sec, here()), here().replace(/_/g, " ")], ["UTC", dayOf(sec)], ["ISO 8601", iso(sec)], ["In an HTTP header", d.toUTCString()], ["Milliseconds", String(Math.round(sec * 1000))], ["Day and week", `Day ${dayOfYear(d)}, week ${w}${wy === d.getUTCFullYear() ? "" : ` of ${wy}`}`]],
       table: { head: ["In", "Now", "This moment"], rows: CODE(whole), file: "unix-time.csv" },
       note: whole > 2147483647 ? "It does not fit into 32 bits. They end on 19 January 2038 at 03:14:07 UTC." : what === "number" && read === "seconds" && Math.abs(sec) < 1e8 ? "Such a small number is a moment in the seventies. Is it perhaps a span?" : undefined,
     };
@@ -55,8 +56,8 @@ export function readSpan(text) {
   }
   const c = /^(-)?(?:(\d+)[.\s])?(\d+):([0-5]?\d)(?::([0-5]?\d(?:[.,]\d+)?))?$/.exec(t); if (c) return [c[1] ? -1 : 1, [0, 0, 0, Number(c[2] ?? 0), Number(c[3]), Number(c[4]), num(c[5] ?? "0")]];
   if (/^-?\d+([.,]\d+)?$/.test(t)) return [t[0] === "-" ? -1 : 1, [0, 0, 0, 0, 0, 0, Math.abs(num(t))]];
-  const out = Array(7).fill(0); let rest = t.toLowerCase().replace(/^-/, "").replace(/\b(and|und)\b|,(?!\d)/g, " ");
-  rest = rest.replace(/(\d+(?:[.,]\d+)?)\s*([a-z]+)\.?/g, (all, n, u) => { if (!(u in WORD)) return all; out[WORD[u]] += num(n); return ""; });
+  const out = Array(7).fill(0); let rest = t.toLowerCase().replace(/^-/, "").replace(/\b(and|und)\b|,(?!\d)/g, " ").replace(/(\d\s*)(h|hrs?|hours?|m|mins?|minutes?)(\s*\d+)\s*$/, (all, n, u, next) => `${n}${u}${next}${u[0] === "h" ? "m" : "s"}`); // 1h30
+  rest = rest.replace(/(\d+(?:[.,]\d+)?)\s*([a-zµ]+)\.?/g, (all, n, u) => { if (/^(ms|msecs?|millis|milliseconds?)$/.test(u)) { out[6] += num(n) / 1000; return ""; } if (!(u in WORD)) return all; out[WORD[u]] += num(n); return ""; });
   if (rest.trim() || out.every((n) => !n)) problem(`${quoted(t)} can't be read as a span. Write P1DT2H30M, 1d 2h 30m, 26:30:00 or a number of seconds.${/^p.*\d+[hs]/i.test(t) && !/t/i.test(t) ? " Before hours, minutes and seconds there has to be a T." : ""}`);
   return [t[0] === "-" ? -1 : 1, out];
 }
@@ -71,14 +72,14 @@ export const isoDuration = {
   kind: "form",
   fields: [{ id: "span", label: "Span", type: "text", default: "P1DT2H30M", hint: "P1DT2H30M, 1d 2h 30m, 26:30:00 or a number of seconds" }, { id: "from", label: "Starting on", type: "datetime", default: "2027-01-31T09:00" }],
   compute({ span, from }) {
-    const [sign, p] = readSpan(span), sec = p.reduce((s, n, i) => s + n * SIZE[i], 0), fuzzy = p[0] || p[1], minus = sign < 0 ? "−" : "", h = Math.floor(sec / 3600), rest = sec - h * 3600;
+    const [sign, p] = readSpan(span), left = (s) => (s % 1 ? `${two(Math.floor(s))}${String(Math.round((s % 1) * 1e6) / 1e6).slice(1)}` : two(s)), sec = p.reduce((s, n, i) => s + n * SIZE[i], 0), fuzzy = p[0] || p[1], minus = sign < 0 ? "−" : "", h = Math.floor(sec / 3600), rest = sec - h * 3600;
     if (fuzzy && (p[0] % 1 || p[1] % 1)) problem("Half a month has no fixed length. Write days instead.");
     const words = p.map((n, i) => (n ? `${n.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${n === 1 ? NAMES[i].slice(0, -1) : NAMES[i]}` : "")).filter(Boolean).join(", ") || "no time at all";
     const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(from), end = m && addSpan(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])), sign, p);
     if (end && Number.isNaN(end.getTime())) problem("That is too long for a calendar.");
     return {
       big: { label: "ISO 8601", value: writeIso(sign, p), note: sign < 0 ? `${words}, backwards` : words },
-      rows: [...(fuzzy ? [["In seconds", "Depends on the months in it"]] : [["In seconds", `${minus}${sec.toLocaleString("en-US", { maximumFractionDigits: 6 })}`], ["In hours", `${minus}${(sec / 3600).toLocaleString("en-US", { maximumFractionDigits: 4 })}`], ["On a clock", `${minus}${h}:${two(Math.floor(rest / 60))}:${two(Math.floor(rest % 60))}`], ["Tidied up", writeIso(sign, [0, 0, 0, Math.floor(sec / DAY), Math.floor((sec % DAY) / 3600), Math.floor((sec % 3600) / 60), sec % 60])], ["In words", howLong(sec)]]), ...(end ? [[sign < 0 ? "It started" : "It ends", `${end.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" })}, ${two(end.getUTCHours())}:${two(end.getUTCMinutes())}`]] : [])],
+      rows: [...(fuzzy ? [["In seconds", "Depends on the months in it"]] : [["In seconds", `${minus}${sec.toLocaleString("en-US", { maximumFractionDigits: 6 })}`], ["In hours", `${minus}${(sec / 3600).toLocaleString("en-US", { maximumFractionDigits: sec < 3600 ? 6 : 4 })}`], ["On a clock", `${minus}${h}:${two(Math.floor(rest / 60))}:${left(Math.round((rest % 60) * 1e6) / 1e6)}`], ["Tidied up", writeIso(sign, [0, 0, 0, Math.floor(sec / DAY), Math.floor((sec % DAY) / 3600), Math.floor((sec % 3600) / 60), sec % 60])], ["In words", howLong(sec)]]), ...(end ? [[sign < 0 ? "It started" : "It ends", `${end.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" })}, ${two(end.getUTCHours())}:${two(end.getUTCMinutes())}${end.getTime() % 60000 ? `:${left(end.getUTCSeconds() + end.getUTCMilliseconds() / 1000)}` : ""}`]] : [])],
       note: fuzzy ? "Months and years have no fixed length. A day that the month does not have becomes its last one." : undefined,
     };
   },

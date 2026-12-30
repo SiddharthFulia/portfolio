@@ -17,7 +17,7 @@ import { CopyButton, SaveButton, copyText } from "./actions";
 import Chart from "./Charts";
 import Note from "./Note";
 
-function Value({ children, copy = children, of }) {
+export function Value({ children, copy = children, of }) {
   const [done, setDone] = useState(false);
   const run = async () => { if (await copyText(String(copy))) { setDone(true); setTimeout(() => setDone(false), 1200); } };
   return (

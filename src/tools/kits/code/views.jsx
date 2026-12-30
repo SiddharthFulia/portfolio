@@ -1,9 +1,11 @@
 // The pictures of this shelf, shown by show("Name", { … }) in common.js. Every
 // text in them is plain text to React, whatever the visitor typed.
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Bookmark, Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
-import { TextOut } from "../../parts/Answer";
+import { ArrowRight, Bookmark, Check, CircleAlert, Info, Pause, Play, TriangleAlert, X } from "lucide-react";
+import { Button } from "../../../components/ui";
+import { TextOut, Value } from "../../parts/Answer";
 import { CopyButton } from "../../parts/actions";
+import { dayOf } from "./when.js";
 import "./code.css";
 
 const HUES = ["var(--cat-eng)", "var(--cat-ai)", "var(--cat-game)", "var(--cat-tool)", "var(--cat-sim)", "#fb8a5c", "#6ea8fe"];
@@ -176,6 +178,33 @@ function Ways({ list, label }) {
   );
 }
 
+/** The Unix time as it runs. It holds still while somebody wants to read or copy. */
+function Clock() {
+  const [now, setNow] = useState(() => Date.now()), [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held) return undefined;
+    let id;
+    const tick = () => { setNow(Date.now()); id = setTimeout(tick, 1000 - (Date.now() % 1000)); };
+    tick();
+    return () => clearTimeout(id);
+  }, [held]);
+  const sec = Math.floor(now / 1000), zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return (
+    <div className="cd-clock" aria-live="off" data-held={held || undefined}>
+      <div className="tl-big">
+        <p className="tl-label">Unix time now</p>
+        <p className="tl-big-value" style={{ "--len": "10" }}>{sec}</p>
+        <p className="tl-big-note">Seconds since 1 January 1970, UTC.</p>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton text={String(sec)} variant="ghost" />
+          <Button variant="ghost" className="!min-h-[44px]" onClick={() => setHeld(!held)} icon={held ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}>{held ? "Go on" : "Hold it"}</Button>
+        </div>
+      </div>
+      <ul className="tl-rows">{[["Your time", dayOf(sec, zone), zone.replace(/_/g, " ")], ["UTC", dayOf(sec)], ["ISO 8601", new Date(sec * 1000).toISOString().replace(".000", "")], ["Milliseconds", held ? String(now) : `${sec}000`]].map(([k, v, more]) => <li key={k}><span>{k}{more && <small>{more}</small>}</span><Value>{v}</Value></li>)}</ul>
+    </div>
+  );
+}
+
 function Commands({ list, box }) {
   return (
     <>
@@ -229,7 +258,7 @@ function Shrink({ list }) {
   );
 }
 
-const VIEWS = { Drag, Icon, Shrink, Commands, Ways, Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
+const VIEWS = { Drag, Icon, Shrink, Commands, Ways, Clock, Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;
