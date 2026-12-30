@@ -18,8 +18,4 @@ a.spot:hover, .spot-press:hover { transform: translateY(-4px); border-color: col
 .spot-dark { background: linear-gradient(var(--wall-1), var(--wall-2) 50%, var(--floor-1) 50.3%, var(--floor-2) 92%); }
 .spot-dark::before { opacity: .15; }
 
-/* me, in the light at the door */
-.door { position: relative; min-height: 340px; }
-.door::before { content: ''; position: absolute; inset: 0 8% 0; background: radial-gradient(46% 12% at 50% 90%, color-mix(in srgb, var(--beam) 60%, transparent), transparent), radial-gradient(52% 60% at 50% 46%, color-mix(in srgb, var(--beam) 24%, transparent), transparent 78%); }
-
 @media (prefers-reduced-motion: reduce) { .spot { transition: none; } a.spot:hover, .spot-press:hover { transform: none; } }
