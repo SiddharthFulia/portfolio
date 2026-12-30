@@ -103,6 +103,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
 @media (max-height: 540px) and (min-width: 780px) and (orientation: landscape) {
   .game-bar-goal { display: block; flex: 0 1 auto; min-width: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; text-wrap: balance; color: rgb(var(--ink-1-c)); }
   .game-bar:has(.game-bar-goal) .game-bar-kind, .game-stage > .game-says { display: none; }
+  .game-bar div:has(> h1) { flex: none; } /* the goal gives way, not the title */
 }
 
 /* The card over the board before, between and after a run (GameOverlay.jsx).
