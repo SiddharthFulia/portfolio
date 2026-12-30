@@ -1,0 +1,53 @@
+// What this browser remembers for the scoreboards: who one is there, whether the
+// scores go on the board, and what has been sent, so that nothing is asked or
+// sent twice.
+import { useSyncExternalStore } from 'react'
+import { PEOPLE, isBetter, peopleOf } from './boards.js'
+
+const FIGURE = 'codex.board.figure' // the runners keep their own: codex.<slug>.figure
+const ON = 'codex.board.on' // '1' yes, '0' switched off, nothing: not asked yet
+const SENT = 'codex.board.sent' // { 'flappy|Easy|': { all, week, of: the Monday of that week } }
+
+const read = (key) => { try { return localStorage.getItem(key) } catch { return null } }
+const write = (key, v) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, v) } catch { /* private mode */ } }
+
+const listeners = new Set()
+let now = { figure: PEOPLE.some((p) => p.id === read(FIGURE)) ? read(FIGURE) : PEOPLE[0].id, on: { 1: true, 0: false }[read(ON)] ?? null }
+const set = (change) => { now = { ...now, ...change }; listeners.forEach((f) => f()) }
+const watch = (f) => { listeners.add(f); return () => listeners.delete(f) }
+
+export const useMine = () => useSyncExternalStore(watch, () => now)
+export const chooseFigure = (figure) => { write(FIGURE, figure); set({ figure }) }
+export const switchOn = (on) => { write(ON, on ? '1' : '0'); set({ on }) }
+
+/** Whose name goes on the board: in a runner the figure one runs with. */
+export function figureFor(slug, board, figure = now.figure) {
+  if (!board.cast) return figure
+  const people = peopleOf(board), id = read(`codex.${slug}.figure`)
+  return people.some((p) => p.id === id) ? id : people[0].id
+}
+
+/** The Monday this week began with, in UTC like on the server. */
+export function weekOf(at = Date.now()) {
+  const day = (new Date(at).getUTCDay() + 6) % 7
+  return new Date(at - day * 86400000).toISOString().slice(0, 10)
+}
+
+const nameOfList = ({ game, difficulty, level = '' }) => `${game}|${difficulty}|${level}`
+const allSent = () => { try { return JSON.parse(read(SENT)) || {} } catch { return {} } }
+
+/** Would this result move the own line, for all time or for this week? */
+export function wouldCount(board, list, value) {
+  const old = allSent()[nameOfList(list)]
+  return !old || old.of !== weekOf() || isBetter(board, value, old.week) || isBetter(board, value, old.all)
+}
+export function remember(list, all, week) {
+  write(SENT, JSON.stringify({ ...allSent(), [nameOfList(list)]: { all, week, of: weekOf() } }))
+}
+export const hasSent = () => Object.keys(allSent()).length > 0
+export const forget = () => write(SENT, null)
+/** The server knows no line of ours in this list (any more): the next result counts again. */
+export function notThere(list, span) {
+  const { [nameOfList(list)]: old, ...rest } = allSent()
+  if (old && (span === 'all' || old.of === weekOf())) write(SENT, JSON.stringify(rest))
+}

@@ -51,6 +51,7 @@ export const ENDPOINTS = {
   DEEPFAKE_LIST:        '/api/deepfake/list',
   // Runner game — hand-gesture endless runner
   GAMES_SCORES:         '/api/games/scores',
+  GAMES_BOARD:          '/api/games/board',         // the scoreboards of all other games: GET, POST, DELETE
   // Chess (Stockfish via BE)
   CHESS_BEST_MOVE:      '/api/chess/best-move',
   CHESS_ANALYZE:        '/api/chess/analyze',
