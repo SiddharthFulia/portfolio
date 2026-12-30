@@ -396,9 +396,10 @@ body:has(> * .game-shell) { overflow-x: clip; }
 .game-foot-rest { flex: 1; min-width: 0; container-type: inline-size; }
 .game-foot-rest .kofi-spot { justify-content: center; margin-block: -8px; }
 @container (max-width: 299px) { .game-foot-rest .kofi-spot { display: none; } }
-@media (max-width: 767px) { /* a row of its own, below keys and Restart */
-  .game-foot > div:has(.kofi-spot) { flex-wrap: wrap; justify-content: space-between; }
-  .game-foot-rest:has(.kofi-spot) { order: 1; flex-basis: 100%; }
+@media (max-width: 767px) { /* a row of its own below keys and Restart, always there, so the page keeps its height when the line comes */
+  .game-foot > div { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+  .game-foot > div > :first-child:not(.game-foot-rest) { flex: 1 1 0; }
+  .game-foot-rest { order: 1; flex-basis: 100%; min-height: 28px; }
 }
 .game-foot { margin-top: auto; background: rgb(var(--bg-c) / 0.7); }
 
