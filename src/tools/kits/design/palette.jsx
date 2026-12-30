@@ -1,10 +1,11 @@
 // Many colours: palettes, shades, from words, for charts, and a dark theme.
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { ArrowLeft, ArrowRight, Copy, Lock, LockOpen, Minus, Plus } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { copyText } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import Note from "../../parts/Note";
+import { usePageKeys } from "../../parts/pageKeys";
 import { canvas, toBlob } from "../../parts/pictures.js";
 import { problem } from "../../problem.js";
 import { hex, inkOn, nearestNames, readColor, safe, shades, toOklch, write, contrast } from "./color.js";
@@ -60,11 +61,7 @@ export const colorPalette = studio({
   flow: true,
   Stage: ({ s, set, jump }) => {
     const { colors, kept } = s;
-    useEffect(() => {
-      const key = (e) => { if (e.code === "Space" && !e.target.closest?.("input, textarea, button, a, select, [role=slider]")) { e.preventDefault(); jump(again(s)); } };
-      window.addEventListener("keydown", key);
-      return () => window.removeEventListener("keydown", key);
-    }, [s, jump]);
+    usePageKeys({ space: () => jump(again(s)) });
     const move = (i, k) => { const l = [...colors]; [l[i], l[k]] = [l[k], l[i]]; set({ colors: l, kept: kept.map((x) => (x === i ? k : x === k ? i : x)) }); };
     return (
       <div className="ds-columns ds-ease" data-out>

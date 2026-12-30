@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Pause, Play, Plus } from "lucide-react";
 import { Button, Slider } from "../../../components/ui";
+import { usePageKeys } from "../../parts/pageKeys";
 import { beat, sounds } from "./sound.js";
-import { useAwake, useKeys } from "./Timers";
+import { useAwake } from "./Timers";
 import "./look.css";
 import "./timers.css";
 
@@ -25,7 +26,7 @@ export const metronome = {
     const change = (more) => set((x) => ({ ...x, ...more })), tempo = (n) => change({ bpm: Math.max(20, Math.min(300, Math.round(n))) });
     const flip = () => { sounds(); setRuns((r) => !r); };
     const tap = () => { const t = performance.now(), last = taps.current.at(-1); taps.current = [...(last && t - last < 2000 ? taps.current : []), t].slice(-9); setTapped(taps.current.length); const n = tapTempo(taps.current); if (n) tempo(n); };
-    useAwake(runs); useKeys({ space: flip });
+    useAwake(runs); usePageKeys({ space: flip });
     useEffect(() => {
       if (!runs) { setAt(-1); return undefined; }
       const c = sounds(), planned = [], calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, rod = arm.current; let n = 0, next = 0, side = 1, frame, here = true;

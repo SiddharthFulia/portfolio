@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dices, RotateCcw } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
+import { usePageKeys } from "../../parts/pageKeys";
 import { pick } from "./chance.js";
 import { picture, rect, text } from "./draw.js";
 import { count, fixed, list } from "./say.js";
@@ -29,6 +30,7 @@ export const rollDice = {
     const { state: s, set } = work, sum = s.roll.reduce((a, b) => a + b, 0) + s.plus, thrown = Object.values(s.counts).reduce((a, b) => a + b, 0);
     const setup = (more) => set((x) => { const y = { ...x, ...more }; return { ...y, roll: throwing(y.n, y.sides), counts: {}, last: [], turn: 0 }; });
     const roll = () => set((x) => { const r = throwing(x.n, x.sides), t = r.reduce((a, b) => a + b, 0) + x.plus; return { ...x, roll: r, turn: x.turn + 1, counts: { ...x.counts, [t]: (x.counts[t] ?? 0) + 1 }, last: [t, ...x.last].slice(0, 12) }; });
+    usePageKeys({ space: roll });
     const lo = s.n + s.plus, hi = s.n * s.sides + s.plus, spread = hi - lo + 1, bars = Array.from({ length: Math.min(spread, 121) }, (_, i) => [lo + i, s.counts[lo + i] ?? 0]), top = Math.max(1, ...bars.map((b) => b[1]));
     return (
       <div className="tl-panel ma-timer ma-luck">
@@ -46,18 +48,11 @@ export const rollDice = {
             <p>{`Last: ${s.last.join(", ")}. The average is ${fixed(Object.entries(s.counts).reduce((a, [v, c]) => a + v * c, 0) / thrown, 2)}, and ${fixed((s.n * (s.sides + 1)) / 2 + s.plus, 1)} is to be expected.`}</p>
           </section>
         )}
-        <Space onPress={roll} />
       </div>
     );
   },
 };
 const MOUSE = globalThis.matchMedia?.("(hover: hover)").matches;
-/** The space bar throws, unless something else on the page has it. */
-function Space({ onPress }) {
-  const now = useRef(onPress); now.current = onPress;
-  useEffect(() => { const key = (e) => { if (e.key !== " " || e.repeat || e.target.closest?.("button, a, input, textarea, select, [role=slider], [contenteditable]")) return; e.preventDefault(); now.current(); }; addEventListener("keydown", key); return () => removeEventListener("keydown", key); }, []);
-  return null;
-}
 
 const COIN = { a: "Heads", b: "Tails", side: 0, turn: 0, got: [0, 0], run: 0, best: 0, last: [] };
 export const flipACoin = {
@@ -66,6 +61,7 @@ export const flipACoin = {
     const { state: s, set } = work, [many, setMany] = useState(null), all = s.got[0] + s.got[1], names = [s.a.trim() || "Heads", s.b.trim() || "Tails"], busy = useRef(0), [air, setAir] = useState(false);
     useEffect(() => () => clearTimeout(busy.current), []);
     const flip = () => { const side = pick(2); setMany(null); setAir(true); clearTimeout(busy.current); busy.current = setTimeout(() => setAir(false), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900); set((x) => { const run = x.last[0] === side ? x.run + 1 : 1; return { ...x, side, turn: x.turn + 1, got: x.got.map((n, i) => n + (i === side ? 1 : 0)), run, best: Math.max(x.best, run), last: [side, ...x.last].slice(0, 24) }; }); };
+    usePageKeys({ space: flip });
     const hundred = () => set((x) => { let { run, best } = x, before = x.last[0]; const got = [...x.got], last = [...x.last], now = [0, 0]; for (let i = 0; i < 100; i++) { const side = pick(2); run = side === before ? run + 1 : 1; before = side; best = Math.max(best, run); got[side]++; now[side]++; last.unshift(side); } setMany(now); setAir(false); return { ...x, side: before, turn: x.turn + 1, got, run, best, last: last.slice(0, 24) }; });
     const share = all ? (100 * s.got[0]) / all : 50;
     return (
@@ -83,7 +79,6 @@ export const flipACoin = {
             <p>{`The longest run of one side was ${s.best}.`}</p>
           </section>
         )}
-        <Space onPress={flip} />
       </div>
     );
   },

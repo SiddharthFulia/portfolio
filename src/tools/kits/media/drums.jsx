@@ -4,6 +4,7 @@ import { Download, Eraser, Play, Square, Volume2, VolumeX } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { saveBlob } from "../../parts/actions";
 import Fields from "../../parts/Fields";
+import { usePageKeys } from "../../parts/pageKeys";
 import { playDrum } from "./voices.js";
 import { useAudio } from "./devices.js";
 import { DRUMS, beat } from "./synth.js";
@@ -45,7 +46,7 @@ export const drumMachine = {
     const load = (name) => { const [, bpm, swing, rows] = BEATS[name]; set((s) => ({ ...s, name, rows: rowsOf(rows), quiet: {}, values: { ...s.values, bpm, swing } })); };
     const save = () => saveBlob(new Blob([wavOf([beat(audible(state), Number(state.values.bars))], 44100)], { type: "audio/wav" }), `beat-${state.values.bpm}bpm.wav`);
     const walk = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[e.key]; if (!d) return; const l = [...box.current.querySelectorAll(".md-step")], to = l[l.indexOf(document.activeElement) + d]; if (to) { e.preventDefault(); if (to.offsetParent === null) setPage((p) => 1 - p); requestAnimationFrame(() => to.focus()); } };
-    useEffect(() => { const key = (e) => { if (e.code !== "Space" || e.target.closest("input, textarea, button, a, select")) return; e.preventDefault(); if (clock.current) stop(); else go(); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }); // eslint-disable-line react-hooks/exhaustive-deps
+    usePageKeys({ space: () => { if (clock.current) stop(); else go(); } });
     return (
       <div className="md-page">
         <div className="tl-panel">

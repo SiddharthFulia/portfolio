@@ -526,6 +526,12 @@ export default {
       help.assert((await page.locator(".ma-laps li").count()) === 2, "two laps by key"); await page.waitForTimeout(700); await page.reload(); await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
       help.assert((await page.locator(".ma-laps li").count()) === 2 && /^0:0[1-9]/.test((await page.getByRole("timer").innerText()).trim()), `after a reload it says ${await page.getByRole("timer").innerText()}`);
     } },
+    { do: async (page, help) => { // a clicked button must not take the keys, one reached with Tab has to
+      const laps = () => page.locator(".ma-laps li").count(), runs = () => page.getByRole("button", { name: "Stop", exact: true }).count();
+      await page.getByRole("button", { name: "Start" }).click(); await page.waitForTimeout(150); await page.keyboard.press("Enter"); await page.waitForTimeout(150); await page.keyboard.press("Enter"); help.assert((await laps()) === 2 && (await runs()) === 1, "Enter takes laps after a click");
+      await page.getByRole("button", { name: "Lap", exact: true }).click(); await page.keyboard.press("Space"); help.assert((await laps()) === 3 && (await runs()) === 0, "space stops, and takes no lap");
+      await page.locator(".ma-timer button").first().focus(); await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); help.assert((await laps()) === 0, "Enter on Reset, reached with Tab, resets");
+    } },
   ],
   "online-timer": [
     { do: async (page, help) => {
@@ -542,6 +548,7 @@ export default {
       await page.waitForTimeout(700); await page.reload(); await page.getByRole("button", { name: "Pause" }).waitFor(); help.assert(/^2:(2\d|1\d)$/.test(await left()), `it goes on after a reload: ${await left()}`);
       await page.getByRole("button", { name: "Reset" }).click(); help.assert((await left()) === "1:30", `the extra minute is gone again: ${await left()}`);
     } },
+    { do: async (page, help) => { await page.getByRole("button", { name: "10 min" }).click(); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Pause" }).isVisible(), "space starts it after a click on 10 min"); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Go on" }).isVisible(), "and holds it"); } },
   ],
   "pomodoro-timer": [
     { do: async (page, help) => {
@@ -567,6 +574,7 @@ export default {
       await page.waitForTimeout(200); help.assert((await page.locator(".ma-beats li[data-on]").count()) === 0, "it stops");
       const tap = page.getByRole("button", { name: /Tap the tempo/ }); for (let i = 0; i < 6; i++) { await tap.click(); await page.waitForTimeout(460); }
       const bpm = Number(await page.locator(".ma-bpm b").innerText()); help.assert(bpm > 95 && bpm < 131, `taps half a second apart are ${bpm} beats a minute`);
+      await page.getByRole("button", { name: "One beat faster" }).click(); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Stop", exact: true }).isVisible(), "space starts it after a click"); help.assert(Number(await page.locator(".ma-bpm b").innerText()) === bpm + 1, "and leaves the tempo"); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Start", exact: true }).isVisible(), "and stops it");
     } },
   ],
   "sunrise-sunset": [

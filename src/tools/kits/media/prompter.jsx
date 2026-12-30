@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Expand, Pause, Play, RotateCcw, Shrink } from "lucide-react";
 import { Button, Slider } from "../../../components/ui";
 import Fields from "../../parts/Fields";
+import { useFreeKeys } from "../../parts/pageKeys";
 import { clockOf } from "./clock.js";
 import { useAwake } from "./devices.js";
 import { useCountdown } from "./recorders";
@@ -33,15 +34,16 @@ export const teleprompter = {
     }, [run, place]);
     useEffect(place, [text, values.size, values.margin, big, place]);
     useEffect(() => { const f = () => setBig(document.fullscreenElement === stage.current); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
+    const free = useFreeKeys();
     useEffect(() => {
       const key = (e) => {
-        if (e.target.closest("input, textarea, select, [role=slider]") || (e.target.closest("button") && (e.key === " " || e.key === "Enter")) || e.ctrlKey || e.metaKey) return;
+        if (e.target.closest("input, textarea, select, [role=slider]") || (e.target.closest("button") && (e.key === "Enter" || (e.key === " " && !free(e.target)))) || e.ctrlKey || e.metaKey) return;
         const v = now.current.values;
         if (e.key === " ") now.current.start(); else if (e.key === "ArrowUp" || e.key === "ArrowDown") set((s) => ({ ...s, values: { ...s.values, speed: Math.max(40, Math.min(260, v.speed + (e.key === "ArrowUp" ? 5 : -5))) } })); else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { y.current += e.key === "ArrowLeft" ? -v.size * 1.4 : v.size * 1.4; place(); } else return;
         e.preventDefault();
       };
       window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
-    }, [set, place]);
+    }, [set, place, free]);
     const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.current.requestFullscreen?.().catch(() => {}); };
     const drag = useRef(null), secs = (words / values.speed) * 60;
     return (

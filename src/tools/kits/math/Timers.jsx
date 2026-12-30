@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
+import { usePageKeys } from "../../parts/pageKeys";
 import { startValues } from "../../parts/values";
 import { num } from "./say.js";
 import { ring, soundClock, sounds } from "./sound.js";
@@ -54,15 +55,6 @@ export function Ring({ share, hue = "var(--accent)", children }) {
   );
 }
 
-/** The space bar starts and stops, wherever nothing else wants it. */
-export function useKeys(act) {
-  const now = useRef(act); now.current = act;
-  useEffect(() => {
-    const press = (e) => { const k = e.key === " " ? "space" : e.key === "Enter" ? "enter" : ""; if (!k || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("button, a, input, select, textarea, summary, [role=slider], [role=dialog], [contenteditable=true]")) return; if (now.current[k]) { e.preventDefault(); now.current[k](); } };
-    document.addEventListener("keydown", press);
-    return () => document.removeEventListener("keydown", press);
-  }, []);
-}
 export const clockAt = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 /** What a plan sounds like: [seconds after the start, tune]. Three ticks before each new part, and the last bell five times. */
@@ -103,7 +95,7 @@ function Runner({ plan, state: s, change, done = "Time is up", ticks, children }
     return () => { clearTimeout(first); clearInterval(t); ["visibilitychange", "pointerdown", "keydown"].forEach((e) => document.removeEventListener(e, tap)); clear(); };
   }, [runs, s.from, s.before, s.loud, key]); // eslint-disable-line react-hooks/exhaustive-deps
   const flip = () => { if (!all) return; sounds(); if (over) change({ from: Date.now(), before: 0, more: 0 }); else change(runs ? { from: 0, before: s.before + (Date.now() - s.from) / 1000 } : { from: Date.now() }); };
-  useKeys({ space: flip });
+  usePageKeys({ space: flip });
   return (
     <div className="ma-runner" data-over={over || undefined} data-open={(!runs && !gone) || undefined}>
       <Ring share={over ? 1 : part.secs ? left / part.secs : 0} hue={over ? "var(--rose)" : part.hue}>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Answer from "../../parts/Answer";
+import { useFreeKeys } from "../../parts/pageKeys";
 import { noteTable, paceOf, tempoOf } from "./tempo.js";
 import "./md.css";
 
@@ -19,7 +20,8 @@ export const tapTempo = {
       const t = tempoOf(l); setNow(t && { ...t, n: l.length });
       if (t && l.length >= 4) set({ bpm: Math.round(t.bpm * 10) / 10 });
     }, [set]);
-    useEffect(() => { const key = (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, a, button:not(.md-tap)") || !(e.key.length === 1 || e.key === "Enter")) return; e.preventDefault(); tap(e.timeStamp); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [tap]);
+    const free = useFreeKeys();
+    useEffect(() => { const key = (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !(e.key.length === 1 || e.key === "Enter") || !(e.target.closest(".md-tap") || free(e.target))) return; e.preventDefault(); tap(e.timeStamp); }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [tap, free]);
     const bpm = now ? now.bpm : state.bpm;
     return (
       <div className="tl-bench" data-form>

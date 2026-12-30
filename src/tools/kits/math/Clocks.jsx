@@ -5,11 +5,12 @@ import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import Note from "../../parts/Note";
+import { usePageKeys } from "../../parts/pageKeys";
 import { startValues } from "../../parts/values";
 import { spell } from "./dates.js";
 import { between, day, dayNumber, daysAndRest, fromNumber, iso, say, today } from "./days.js";
 import { count } from "./say.js";
-import { useKeys, useNow, useTab } from "./Timers";
+import { useNow, useTab } from "./Timers";
 import "./look.css";
 import "./timers.css";
 
@@ -42,7 +43,7 @@ export const stopwatch = {
     const laps = s.laps.map((t, i) => ({ n: i + 1, at: t, long: t - (s.laps[i - 1] ?? 0) })), sorted = [...laps].sort((a, b) => a.long - b.long), far = Math.max(...laps.map((l) => l.long), 0.01);
     if (laps.length > 1) { sorted[0].is = "best"; sorted.at(-1).is = "worst"; }
     const flip = () => change(runs ? { from: 0, before: real() } : { from: Date.now() }), lap = () => s.laps.length < 999 && change({ laps: [...s.laps, real()] });
-    useKeys({ space: flip, enter: runs ? lap : undefined });
+    usePageKeys({ space: flip, enter: runs ? lap : undefined });
     return (
       <div className="tl-panel ma-timer">
         <div className="ma-runner">
