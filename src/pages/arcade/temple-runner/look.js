@@ -3,6 +3,7 @@
 //
 //   const look = makeLook()
 //   look.stone  look.path  look.leaf  look.water  look.far      the materials
+//   look.coin turns round and round, look.charm swings, so that its shape is always seen
 //   look.time(level)        1 day, 2 dusk, 3 night, 4 day …     it blends over
 //   look.update(dt, eye, here, turn)
 import {
@@ -107,9 +108,9 @@ uniform float uBend, uTime, uWind; uniform vec3 uHere;
 attribute vec2 fx; varying vec3 vLand; varying vec3 vUp; varying vec2 vFx;
 ${is('path') ? 'attribute vec3 way; varying vec3 vWay; varying vec2 vIn;' : ''}`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-${is('coin') ? 'float spin = uTime * 2.6 + instanceMatrix[3].z * 0.35 + instanceMatrix[3].x * 0.35; mat2 turning = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)); objectNormal.xz = turning * objectNormal.xz;' : ''}`)
+${is('coin', 'charm') ? `float spin = ${is('coin') ? 'uTime * 2.6 + instanceMatrix[3].z * 0.35 + instanceMatrix[3].x * 0.35' : '0.62 * sin(uTime * 2.1 + instanceMatrix[3].x)'}; mat2 turning = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)); objectNormal.xz = turning * objectNormal.xz;` : ''}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-${is('coin') ? 'transformed.xz = turning * transformed.xz; transformed.y += sin(spin * 0.8) * 0.04;' : ''}
+${is('coin', 'charm') ? `transformed.xz = turning * transformed.xz; transformed.y += sin(${is('coin') ? 'spin * 0.8' : 'uTime * 2.6'}) * ${is('coin') ? '0.04' : '0.07'};` : ''}
           vFx = fx; vUp = objectNormal;
           ${is('path') ? 'vWay = way; vIn = position.xz;' : ''}
           vec4 land = vec4(transformed, 1.0);
@@ -165,7 +166,7 @@ ${is('path') ? `uniform vec4 uHoles[${HOLES}]; uniform vec4 uTurnWay; uniform ve
           diffuseColor.rgb *= 0.55 + 0.45 * smoothstep(0.0, 0.16, rim);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.72, 0.42), 0.35 * (1.0 - smoothstep(0.0, 0.1, rim - 0.12)) * step(0.1, rim));
           ` : ''}`)
-        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * vFx.x * uLamp * 2.4;
+        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * vFx.x * ${is('charm') ? 'max(uLamp, 0.62)' : 'uLamp'} * 2.4;
           ${is('path') ? `
           // the stones before a corner: arrows let into the ground, alight once it can be answered
           if (uTurnWay.w != 0.0) {
@@ -230,7 +231,7 @@ ${is('path') ? `uniform vec4 uHoles[${HOLES}]; uniform vec4 uTurnWay; uniform ve
     u, dress,
     stone: lambert('stone'), slate: lambert('slate'), path: lambert('path'),
     leaf: lambert('leaf', { side: DoubleSide }), water: lambert('water', { side: DoubleSide }),
-    coin: lambert('coin'), far: lambert('far'), plain: lambert('plain'),
+    coin: lambert('coin'), charm: lambert('charm'), far: lambert('far'), plain: lambert('plain'),
     power: 1, fill: 1, sunColor: new Color(), above: new Color(), below: new Color(),
     get sun() { return u.uSun.value },
     get hour() { return at },

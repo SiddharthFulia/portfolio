@@ -71,7 +71,7 @@ export function newRun(seed = (Math.random() * 0xffffffff) >>> 0, speedBonus = 0
     luck, // chance of its own for what helps: the course of a seed is the same with and without it
     alive: true, won: false, end: null, events: [],
     lane: 1, height: 0, fall: 0, slide: 0,
-    obstacles: [], coins: [], gems: [], helps: [], // { lane, z }, obstacles with type: gap, vine or rock, helps with type: magnet or shield
+    obstacles: [], coins: [], gems: [], charms: [], // { lane, z }, obstacles with type: gap, vine or rock, charms with type: magnet or shield
     powers: { magnet: 0, shield: 0 }, layers: 0, powerIn: FIRST_POWER[0] + luck() * FIRST_POWER[1], pair: null,
     turnIn: 40 + rand() * 30, turnDir: 0, spawnIn: 40,
     distance: 0, gone: 0, speed: 260, pace: 0, score: 0, level: 1,
@@ -142,7 +142,7 @@ function offer(run, after, cfg) {
   const second = !run.pair && luck() < PAIR
   run.pair = second ? (type === 'magnet' ? 'shield' : 'magnet') : null
   run.powerIn = second ? 0 : NEXT_POWER[0] + luck() * NEXT_POWER[1]
-  run.helps.push(thing)
+  run.charms.push(thing)
   run.events.push({ type: 'spawn', kind: type, thing, at: run.gone + z })
 }
 
@@ -176,7 +176,7 @@ function stumble(run, thing) {
   run.events.push({ type: 'stumble', thing })
 }
 
-function help(run, thing) {
+function take(run, thing) {
   const { type } = thing, again = run.powers[type] > 0
   thing.taken = true
   run.powers[type] = Math.min(POWER_S * 2, run.powers[type] + POWER_S)
@@ -203,7 +203,7 @@ export function step(run, dt, cfg) {
   run.distance += speed * dt
   const far = speed * dt * PACE
   run.gone += far
-  for (const list of [run.obstacles, run.coins, run.gems, run.helps]) for (const thing of list) thing.z -= far
+  for (const list of [run.obstacles, run.coins, run.gems, run.charms]) for (const thing of list) thing.z -= far
   run.spawnIn -= far
   run.powerIn -= far
   if (run.turnIn > 0) run.turnIn -= far
@@ -224,7 +224,7 @@ export function step(run, dt, cfg) {
   run.obstacles = run.obstacles.filter((o) => o.z > -3)
   run.coins = run.coins.filter((c) => c.z > -3 && !c.taken)
   run.gems = run.gems.filter((g) => g.z > -3 && !g.taken)
-  run.helps = run.helps.filter((h) => h.z > -3 && !h.taken)
+  run.charms = run.charms.filter((h) => h.z > -3 && !h.taken)
 
   for (const o of run.obstacles) {
     if (o.hit || o.z > 0.6 || o.z < -0.6 || o.lane !== run.lane) continue
@@ -235,7 +235,7 @@ export function step(run, dt, cfg) {
     if (!run.alive) return
   }
 
-  for (const h of run.helps) if (h.lane === run.lane && h.z > -0.5 && h.z < 0.7) help(run, h)
+  for (const h of run.charms) if (h.lane === run.lane && h.z > -0.5 && h.z < 0.7) take(run, h)
 
   // The magnet takes gold from every lane and height, a little before it is there.
   const pulls = run.powers.magnet > 0

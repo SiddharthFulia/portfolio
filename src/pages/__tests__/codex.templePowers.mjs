@@ -8,10 +8,10 @@ import { DIFFICULTIES } from '../arcade/temple-runner/rules.js'
 
 const cfg = DIFFICULTIES.Medium, DT = 1 / 60
 // A path with nothing on it but what is put there.
-const empty = (run) => { run.obstacles.length = run.coins.length = run.gems.length = run.helps.length = 0; run.turnIn = 99; run.turnDir = 0; run.spawnIn = 99 }
+const empty = (run) => { run.obstacles.length = run.coins.length = run.gems.length = run.charms.length = 0; run.turnIn = 99; run.turnDir = 0; run.spawnIn = 99 }
 const one = (run) => { step(run, DT, cfg); return run.events.splice(0) }
 const wait = (run, seconds) => { const seen = []; for (let f = 0; f < Math.round(seconds * 60) && run.alive; f++) { empty(run); seen.push(...one(run)) } return seen }
-const get = (run, type) => { run.helps.push({ lane: run.lane, z: 0.3, type, taken: false }); return one(run).find((e) => e.type === 'power') }
+const get = (run, type) => { run.charms.push({ lane: run.lane, z: 0.3, type, taken: false }); return one(run).find((e) => e.type === 'power') }
 const meet = (run, type) => { run.obstacles.push({ lane: run.lane, z: 0.3, type }); const seen = one(run); run.obstacles.length = 0; return seen.map((e) => e.type) }
 const row = (run) => { [0, 1, 2].forEach((lane) => run.coins.push({ lane, z: 0.5, h: lane === 2 ? 1.4 : 0, taken: false })); const had = run.coinCount; one(run); run.coins.length = 0; return run.coinCount - had }
 const start = (...types) => { const run = newRun(5); empty(run); one(run); for (const t of types) get(run, t); return run }
@@ -79,7 +79,7 @@ for (const [mode, set] of Object.entries(DIFFICULTIES)) {
         if (f - (last[kind === 'magnet' ? 'shield' : 'magnet'] ?? -1e9) < POWER_S * 60) follow += 1
         last[kind] = f
       }
-      for (const h of run.helps) {
+      for (const h of run.charms) {
         assert.ok(run.obstacles.every((o) => Math.abs(o.z - h.z) >= 5), `${mode} ${seed}: room before and behind`)
         assert.ok(!run.turnDir || Math.abs(run.turnIn - h.z) >= TURN_Z || h.z < 0, `${mode} ${seed}: not at a corner`)
       }

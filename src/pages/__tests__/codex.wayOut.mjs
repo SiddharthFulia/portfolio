@@ -101,7 +101,7 @@ export function replay(game, seed, cfg, keys, { seconds = 600, bonus = 0 } = {})
       const key = keys[i][1]
       if (game === 'subway') { if (key === 'jump') subway.jump(s); else if (key === 'slide') subway.slide(s); else subway.changeLane(s, key) } else if (key === 'jump') temple.jump(s); else if (key === 'slide') temple.slide(s); else temple.steer(s, key)
     }
-    s.coins.length = 0; if (s.pickups) s.pickups.length = 0; else s.gems.length = s.helps.length = 0 // they would change the pace
+    s.coins.length = 0; if (s.pickups) s.pickups.length = 0; else s.gems.length = s.charms.length = 0 // they would change the pace
     if (game === 'subway') subway.step(s, STEP, cfg); else { temple.step(s, STEP, cfg); s.events.length = 0; if (s.monkey) return f * STEP }
   }
   return s.alive ? seconds : f * STEP

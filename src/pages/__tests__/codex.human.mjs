@@ -86,7 +86,7 @@ export function runTemple(seed, cfg, { most = 600, who = 'person', bonus = 0 } =
   const s = temple.newRun(seed, bonus), me = person(seed, who)
   let won = null, f = 0, corner = null
   for (; f < most / STEP && s.alive; f++) {
-    const t = f * STEP, view = me.see({ dangers: look(s.obstacles), gold: look([...s.helps, ...s.gems, ...s.coins]), turn: s.turnDir ? s.turnCount + 1 : 0, dir: s.turnDir, turnIn: s.turnIn })
+    const t = f * STEP, view = me.see({ dangers: look(s.obstacles), gold: look([...s.charms, ...s.gems, ...s.coins]), turn: s.turnDir ? s.turnCount + 1 : 0, dir: s.turnDir, turnIn: s.turnIn })
     if (who === 'random') hit(me, t, [() => temple.steer(s, -1), () => temple.steer(s, 1), () => temple.jump(s), () => temple.slide(s)])
     else if (view && me.may(t)) {
       if (view.turn && corner?.n !== view.turn) corner = { n: view.turn, blind: me.blind(), wait: Math.abs(me.off()) }
