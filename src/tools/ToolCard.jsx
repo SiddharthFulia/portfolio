@@ -12,7 +12,7 @@ export function useFavourites() {
   return list;
 }
 
-const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 300 }) : (fn) => setTimeout(fn, 30);
+const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 100 }) : (fn) => setTimeout(fn, 30);
 const noIdle = window.cancelIdleCallback ?? clearTimeout;
 const FIRST = 36;
 

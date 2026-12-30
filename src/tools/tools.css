@@ -281,7 +281,6 @@
 
 /* A shelf out of sight is not laid out. Its height is guessed from how many tools (--n) it holds. */
 .tl-grid[data-filling] { align-content: start; min-height: calc(var(--n) / var(--across) * var(--row)); }
-.tl-shelf .tl-card { content-visibility: auto; contain-intrinsic-size: auto calc(var(--row) - 8px); }
 .tl-shelf { --across: 3; --row: 121px; scroll-margin-top: 5.5rem; padding-top: 4.5rem; content-visibility: auto; contain-intrinsic-size: auto calc(9rem + var(--n) / var(--across) * var(--row)); }
 @media (max-width: 1023px) { .tl-shelf { --across: 2; } }
 /* On a phone hundreds of sentences are a long way: two tiles in a row, with
