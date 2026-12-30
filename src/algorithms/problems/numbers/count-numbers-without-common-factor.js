@@ -43,17 +43,18 @@ export default {
   asks: {
     views: { ring: { type: 'graph', label: 'the lamps, and the way of the light' } },
     *steps({ n }) {
-      const lamps = range(0, n), fit = range(1, n + 1).filter((k) => common(k, n) === 1), R = 2.6
-      const pos = lamps.map((i) => [R * Math.sin((2 * Math.PI * i) / n), -R * Math.cos((2 * Math.PI * i) / n)])
+      // A ring of 10 is drawn: 18 lamps find no room on a phone
+      const small = 10, lamps = range(0, small), fit = range(1, n + 1).filter((k) => common(k, n) === 1)
+      const pos = lamps.map((i) => [Math.sin((2 * Math.PI * i) / small), -Math.cos((2 * Math.PI * i) / small)])
       const draw = (say, k, tone) => {
-        const seen = k ? lamps.filter((i) => i % common(k, n) === 0) : [0], jumps = k ? seen.map((i) => [i, (i + k) % n]) : []
-        return { say, vars: { n, k: k || '' }, ring: { nodes: lamps, edges: jumps, pos, tone: { [tone]: seen, ...(k && { gone: lamps.filter((i) => !seen.includes(i)) }) }, paths: { [tone]: jumps } } }
+        const seen = k ? lamps.filter((i) => i % common(k, small) === 0) : [0], jumps = k ? seen.map((i) => [i, (i + k) % small]) : []
+        return { say, vars: { k: k || '' }, ring: { nodes: lamps, edges: jumps, pos, tone: { [tone]: seen, ...(k && { gone: lamps.filter((i) => !seen.includes(i)) }) }, paths: { [tone]: jumps } } }
       }
-      yield draw('The ring has 18 lamps, here with the numbers 0 to 17. The light begins at lamp 0.', 0, 'now')
-      yield draw('Jumps of 5 lead to 5, 10, 15, then over the 0 to 2, and so on. All 18 lamps get their turn, so the 5 counts.', 5, 'good')
-      yield draw('With 4 the light is back at 0 after 9 jumps. The odd lamps stay dark, because 2 divides both the 4 and the 18.', 4, 'bad')
-      yield draw('Jumps of 15 see only 6 lamps. 15 and 18 can both be divided by 3, so the light never leaves the multiples of 3.', 15, 'bad')
-      yield draw(`Only ${listed(fit)} have no factor above 1 in common with 18. Return how many these are: ${fit.length}.`, 7, 'good')
+      yield draw('Look at a small ring first, with 10 lamps. The light begins at lamp 0.', 0, 'now')
+      yield draw('Jumps of 3 lead to 3, 6, 9, then over the 0 to 2, and so on. All 10 lamps get their turn, so the 3 counts.', 3, 'good')
+      yield draw('With 4 the light is back at 0 after 5 jumps. The odd lamps stay dark, because 2 divides both the 4 and the 10.', 4, 'bad')
+      yield draw('Jumps of 5 see only two lamps, because 5 divides both numbers. For 10 lamps the 1, 3, 7 and 9 count, that is 4 in all.', 5, 'bad')
+      yield draw(`With 18 lamps ${listed(fit)} have no factor above 1 in common with 18. Return how many these are: ${fit.length}.`, 7, 'good')
     },
   },
   cases: [

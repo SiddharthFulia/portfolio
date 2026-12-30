@@ -6,11 +6,15 @@ const reaches = (n) => walk(n).shown.at(-1) === 1
 const sum = (n) => digitsOf(n).map((d) => `${d} · ${d}`).join(' + ')
 
 // The circle on the right, and the way into it on the left in rows of four
+// (a long way needs the room of a phone: then the circle is a flat one of two rows, and the way winds above it)
 const picture = ({ shown, back }) => {
-  const ring = shown.slice(back), pos = [], R = ring.length > 1 ? 1.35 : 0
-  ring.forEach((_, k) => { const turn = Math.PI * (1 + (2 * k) / ring.length); pos[back + k] = [R + R * Math.cos(turn), R * Math.sin(turn)] })
-  shown.slice(0, back).reverse().forEach((_, k) => { const line = Math.floor(k / 4), i = k % 4; pos[back - 1 - k] = [line % 2 ? i - 4 : -1 - i, -line] })
-  return { nodes: shown.map(String), edges: shown.flatMap((_, i) => (i + 1 < shown.length ? [[i, i + 1]] : ring.length > 1 ? [[i, back]] : [])), pos }
+  const ring = shown.slice(back), pos = [], flat = ring.length > 1 && back > 2, R = ring.length > 1 ? 1.35 : 0
+  ring.forEach((_, k) => { const turn = Math.PI * (1 + (2 * k) / ring.length); pos[back + k] = flat ? (k < 4 ? [k, 0] : [7 - k, 1]) : [R + R * Math.cos(turn), R * Math.sin(turn)] })
+  shown.slice(0, back).reverse().forEach((_, k) => {
+    const line = Math.floor((k + 4) / 6), i = (k + 4) % 6
+    pos[back - 1 - k] = flat ? [k < 2 ? -1 - k : line % 2 ? i - 2 : 3 - i, k < 2 ? 0 : -line] : k < 4 ? [-1 - k, 0] : [k - 8, -1]
+  })
+  return { nodes: shown.map(String), edges: shown.map((_, i) => [i, i + 1 < shown.length ? i + 1 : back]), pos }
 }
 
 export default {

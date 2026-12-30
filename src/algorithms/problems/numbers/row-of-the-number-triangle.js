@@ -30,7 +30,7 @@ export default {
   ],
   call: {
     name: 'waysIntoSlots',
-    takes: { n: { type: 'int', label: 'Rows of pegs', min: 0, max: 50, most: 7 } },
+    takes: { n: { type: 'int', label: 'Rows of pegs', min: 0, max: 50, most: 5 } },
     gives: 'long[]',
   },
   examples: [
@@ -70,7 +70,7 @@ export default {
     { name: 'Eighteen rows', in: { n: 18 } },
   ],
   large: [22, 50],
-  random: (r, n) => ({ n: n ? r.int(Math.ceil(n * 0.9), n) : r.int(0, 7) }),
+  random: (r, n) => ({ n: n ? r.int(Math.ceil(n * 0.9), n) : r.int(0, 5) }),
   worst: (n) => ({ n }),
 
   approaches: [

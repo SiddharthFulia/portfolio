@@ -83,7 +83,7 @@ export default {
       views: { way: { type: 'intervals', label: 'steps from place 0 to n' }, pair: { type: 'grid', label: 'the two numbers that are kept' } },
       *steps({ n, m }) {
         let a = 0, b = 1
-        const draw = (at, say, i, tone, as = 'now') => ({ at, say, vars: { m }, way: { bars: n ? range(0, n).map((k) => [k, k + 1]) : [[0, 0]], row: range(0, Math.max(1, n)).map(() => 0), at: { place: i }, tone }, pair: { rows: [[a, b]], top: ['a', 'b'], left: [`place ${i}`], tone: { [as]: as === 'good' ? [[0, 0]] : [[0, 0], [0, 1]] } } })
+        const draw = (at, say, i, tone, as = 'now') => ({ at, say, vars: { m }, way: { bars: n ? range(0, n).map((k) => [k, k + 1, '']) : [[0, 0, '']], row: range(0, Math.max(1, n)).map(() => 0), at: { place: i }, tone }, pair: { rows: [[a, b]], top: ['a', 'b'], left: [`place ${i}`], tone: { [as]: as === 'good' ? [[0, 0]] : [[0, 0], [0, 1]] } } })
         yield draw('begin', `Wanted is the number at place ${n}. Begin at place 0, where a is 0 and the number after it, b, is 1.`, 0, {})
         for (let i = 1; i <= n; i++) {
           const sum = a + b, old = a
@@ -158,7 +158,7 @@ int displayAt(long long n, int m) {
         const done = [], cells = [[0, 0], [0, 1], [1, 0], [1, 1]]
         const draw = (at, say, next, tone, marks) => ({
           at, say, vars: { left, m },
-          way: { bars: [...done, ...(next ? [next] : [])].length ? [...done, ...(next ? [next] : [])] : [[0, 0]], at: { place }, tone },
+          way: { bars: [...done, ...(next ? [next] : [])].length ? [...done, ...(next ? [next] : [])] : [[0, 0, '']], at: { place }, tone },
           jump: { rows: T, top: ['of a', 'of b'], left: ['new a', 'new b'], tone: marks.jump ? { [marks.jump]: cells } : {} },
           pair: { rows: [[a, b]], top: ['a', 'b'], left: [`place ${place}`], tone: marks.pair ? { [marks.pair]: marks.pair === 'good' ? [[0, 0]] : [[0, 0], [0, 1]] } : {} },
         })
@@ -291,20 +291,22 @@ int displayAt(long long n, int m) {
         const digits = base2(n)
         let a = 0, b = 1, k = 0
         const bars = [], lines = []
-        const draw = (at, say, i, tone, as = 'now') => ({ at, say, vars: { m }, way: { bars: bars.length ? [...bars] : [[0, 0]], row: bars.length ? [...lines] : [0], tone }, digits: { cells: digits, tone: { kept: range(0, i), ...(i >= 0 && i < digits.length && { now: [i] }) } }, pair: { rows: [[a, b]], top: ['a', 'b'], left: [`place ${k}`], tone: { [as]: as === 'good' ? [[0, 0]] : [[0, 0], [0, 1]] } } })
+        const draw = (at, say, i, tone, as = 'now') => ({ at, say, vars: { m }, way: { bars: bars.length ? [...bars] : [[0, 0, '']], row: bars.length ? [...lines] : [0], tone }, digits: { cells: digits, tone: { kept: range(0, i), ...(i >= 0 && i < digits.length && { now: [i] }) } }, pair: { rows: [[a, b]], top: ['a', 'b'], left: [`place ${k}`], tone: { [as]: as === 'good' ? [[0, 0]] : [[0, 0], [0, 1]] } } })
         yield draw('begin', `Wanted is place ${n}, in base two ${digits.join('')}. Begin at place 0 with a = 0 and b = 1, and read the digits from the left.`, -1, {})
         for (const [i, digit] of digits.entries()) {
           const x = a * (2 * b - a + m), y = a * a + b * b, old = [a, b], first = bars.length
           // 2 · b - a can fall below 0 when b is a rest already
           const low = 2 * b - a < 0
           a = x % m; b = y % m
-          if (k) { bars.push([0, k, String(k)], [k, 2 * k, String(k)]); lines.push(i, i) }
+          // The two halves lie side by side, so a name is only written where it has room inside its bar
+          const name = (270 * k) / n > 8 * String(k).length + 10 ? String(k) : ''
+          if (k) { bars.push([0, k, name], [k, 2 * k, name]); lines.push(i, i) }
           k *= 2
           yield draw('double', k ? `Double the place: ${k / 2} becomes ${k}. a = ${old[0]} · (2 · ${old[1]} - ${old[0]}${low ? ` + ${m}` : ''}) = ${rest(low ? x : x - old[0] * m, m)}. b = ${old[0]} · ${old[0]} + ${old[1]} · ${old[1]} = ${rest(y, m)}.` : `Double the place: 0 stays 0, and the pair is still ${a} and ${b}.`, i, { kept: range(0, first), now: range(first, bars.length) })
           if (digit) {
             const sum = a + b, was = a
             a = b; b = sum % m
-            bars.push([k, k + 1]); lines.push(i); k++
+            bars.push([k, k + 1, '']); lines.push(i); k++
             yield draw('one', `The digit is 1, so go one step on to place ${k}. The new a is ${a}, the new b is ${was} + ${a} = ${rest(sum, m)}.`, i, { kept: range(0, first), pair: range(first, bars.length - 1), now: [bars.length - 1] })
           }
         }
