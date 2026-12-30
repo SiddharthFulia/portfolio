@@ -10,7 +10,7 @@
 /* The light of the pointer (lib/cardPointer.js): over the surface, and brighter along the rim. */
 .kofi::before, .kofi::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
 .kofi::before { background: radial-gradient(26rem circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--cat-ai) 20%, transparent), transparent 65%); }
-.kofi::after { inset: -1px; padding: 1.5px; background: radial-gradient(18rem circle at var(--mx, -300px) var(--my, -300px), #ffd894, var(--rose) 45%, transparent 75%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.kofi::after { border-radius: 27px; padding: 1.5px; background: radial-gradient(20rem circle at var(--mx, -300px) var(--my, -300px), #ffd894, var(--cat-ai) 30%, var(--rose) 62%, transparent 85%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 @media (hover: hover) { .kofi:hover::before, .kofi:hover::after { opacity: 1; } }
 
 .kofi-text { margin-top: 0.7rem; max-width: 46ch; text-wrap: pretty; font-size: 1.0625rem; line-height: 1.55; color: var(--text-2); }

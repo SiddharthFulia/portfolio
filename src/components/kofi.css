@@ -12,7 +12,8 @@
   .kofi-btn:hover .kofi-fill { scale: 1; }
   .kofi-btn:hover .kofi-steam { animation: kofi-steam 2.2s ease-in-out 0.8s 2, kofi-steam 1.8s ease-in-out infinite; }
 }
-.kofi-room { min-height: 26rem; }
+.kofi-room { min-height: 24.5rem; }
+@media (min-width: 640px) { .kofi-room { min-height: 20.25rem; } }
 @media (min-width: 900px) { .kofi-room { min-height: 17.5rem; } }
 /* Begins and ends as it rests: drawn. */
 @keyframes kofi-steam { 38% { stroke-dashoffset: -1; opacity: 0; } 39% { stroke-dashoffset: 1; opacity: 0; } }

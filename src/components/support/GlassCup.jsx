@@ -14,13 +14,14 @@ const RUNS_IN = [
 
 export default function GlassCup() {
   const id = useId().replace(/:/g, "");
-  const box = useRef(null), coffee = useRef(null), heart = useRef(null);
+  const box = useRef(null), coffee = useRef(null), heart = useRef(null), steam = useRef(null);
   const seen = useSeen(box);
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
       play(coffee.current, RUNS_IN, { duration: 2600, easing: "ease-in-out" });
+      play(steam.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, delay: 1300 });
       play(heart.current, [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1.18, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 620, delay: 1900 });
     }, { threshold: 0.45 });
     io.observe(box.current);
@@ -38,7 +39,7 @@ export default function GlassCup() {
       </defs>
       <ellipse cx="90" cy="176" rx="78" ry="12" className="cup-plate" />
       <ellipse cx="90" cy="173" rx="46" ry="6" className="cup-shade" />
-      <g className="cup-steam">
+      <g ref={steam} className="cup-steam">
         {["M66 52c-10-12 10-20 0-38", "M90 48c-11-13 11-22 0-42", "M114 52c-10-12 10-20 0-38"].map((d) => <path key={d} d={d} stroke={`url(#${id}s)`} />)}
       </g>
       <path d="M139 84c26-7 40 6 37 24-3 17-20 26-43 27" className="cup-ear" />
