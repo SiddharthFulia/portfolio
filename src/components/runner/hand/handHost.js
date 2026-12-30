@@ -3,12 +3,13 @@
 // read in every frame). useHandSteer puts it into React.
 import { openHands } from '../../../lib/hands'
 import { getSfx } from '../../arcade/sfx'
-import { GAP, makeSteer, reachToRules } from './steer'
+import { makeSteer, reachToRules } from './steer'
 import { hintFor, makeLessons, makeRing } from './lessons'
 
 const KEY = 'sid-runner-hand'
 const NOBODY_S = 90          // s without a hand until the camera goes off
 const DARK = 0.08           // of 1: here the model finds a hand only now and then
+const GONE = 1000            // ms without a hand until a run does not begin; a slow model alone takes 400
 const BEAT = 420             // ms, three of them before the run goes on
 
 export const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
@@ -199,7 +200,7 @@ export function makeHandHost(say) {
       if (now === 'over') { ring.empty(); picture.fill = 0; since = performance.now(); byKeys = false }
       if (now !== 'playing' || before === 'playing' || view.phase !== 'steer' || byKeys) return
       if (!core) { again = steer.state.ready; say.lost(); open() }
-      else if (!steer.state.seen || steer.state.lost || performance.now() - handAt > GAP * 1000) { steer.lose(); wait() }
+      else if (steer.state.lost || performance.now() - handAt > GONE) { steer.lose(); wait() }
       else say.lane(steer.state.lane)
     },
   }

@@ -18,7 +18,7 @@ export const RULES = {
   sink: 0.7,       // ... and the height
 }
 
-export const GAP = 0.3       // s without a hand that change nothing
+const GAP = 0.3       // s without a hand that change nothing
 export const LOST = 1.5      // s without a hand until the game waits
 const COAST = 0.12           // s a fast hand that blurs away is thought on
 const BACK = 0.35            // s a hand has to be there again before it counts
