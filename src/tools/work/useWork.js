@@ -13,7 +13,7 @@
 // Tools marked `secret` keep nothing. `titleOf(state, files)` names the entry.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MOST_FILES, currentOf, getFiles, getWork, putFiles, putWork, setCurrent } from "./device";
-import { sendLater } from "./online";
+import { sendLater, syncSometimes } from "./online";
 
 const newId = () => crypto.randomUUID().replaceAll("-", "").slice(0, 20);
 
@@ -32,8 +32,12 @@ export default function useWork(tool, start, titleOf, given) {
   useEffect(() => {
     if (tool.secret || given) return undefined;
     let here = true;
-    read(currentOf(tool.slug), start).then((kept) => here && setWork((w) => (kept && !w.touched ? kept : { ...w, ready: true })));
-    return () => { here = false; };
+    const show = () => read(currentOf(tool.slug), start).then((kept) => here && setWork((w) => (kept && !w.touched ? kept : { ...w, ready: true })));
+    // Another device may have gone on with it
+    const look = async () => { if (!document.hidden && !latest.current.touched && (await syncSometimes()).includes(currentOf(tool.slug))) show(); };
+    show().then(look);
+    document.addEventListener("visibilitychange", look);
+    return () => { here = false; document.removeEventListener("visibilitychange", look); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool.slug]);
 

@@ -10,7 +10,7 @@ import { CopyButton } from "./parts/actions";
 import { toolAt } from "./registry";
 import { ToolIcon } from "./ToolCard";
 import { dropAll, setCurrent } from "./work/device";
-import { forgetOnline, isCode, isOnline, onOnlineChange, restore, restoreCode, turnOff, turnOn } from "./work/online";
+import { forgetOnline, isCode, isOnline, onOnlineChange, restore, restoreCode, syncSometimes, turnOff, turnOn } from "./work/online";
 
 function Keep({ any }) {
   const [on, setOn] = useState(isOnline);
@@ -25,7 +25,7 @@ function Keep({ any }) {
       <h3 className="text-h3 font-semibold">{on ? "Kept online too" : "Only in this browser"}</h3>
       {on ? (
         <>
-          <p>Enter this code on another device and your work is there. Whoever has it can open your work, so treat it like a key. Work is deleted 90 days after you last changed it. Files stay on this device.</p>
+          <p>Enter this code on another device and your work is there. Whoever has it can open your work, so treat it like a key. What you delete here is deleted online too, and other devices keep the copy they have. The online copy goes 90 days after its last change. Files stay on this device.</p>
           <p className="tl-code">{restoreCode()}</p>
           <div className="tl-actions">
             <CopyButton text={restoreCode} label="Copy code" variant="primary" />
@@ -58,6 +58,12 @@ export default function YourWork() {
   const go = useNavigate();
   const list = useMemo(() => all.map((w) => ({ ...w, of: toolAt(w.tool) })).filter((w) => w.of), [all]);
   const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    const look = () => { if (!document.hidden) syncSometimes(); };
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, []);
   const open = (w) => { setCurrent(w.tool, w.id); go(w.of.path); };
   if (!list.length && !asked && !isOnline())
     return <p id="your-work" className="tl-work-none"><Laptop size={16} aria-hidden />What you do in a tool is saved in this browser and is here again next time.<Button variant="subtle" onClick={() => setAsked(true)}>I have work on another device</Button></p>;

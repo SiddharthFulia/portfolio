@@ -119,7 +119,7 @@ export default function FilesTool({ def, tool, work }) {
     return (
       <div className="tl-panel">
         <DropZone accept={def.accept} many={def.many} open={add} title={def.title} note={def.note} />
-        {work.lostFiles && <Note className="mt-4">Your settings are still here. The files were too large to keep, so open them once more.</Note>}
+        {work.lostFiles && <Note className="mt-4">Your settings are still here. The files are not, so open them once more.</Note>}
         {def.Before && <def.Before />}
       </div>
     );

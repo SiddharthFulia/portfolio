@@ -2,13 +2,14 @@
 // device. Off until somebody turns it on. The key is made here, the server
 // stores only its hash, and it doubles as the restore code. Contract at the top
 // of sid-be routes/toolbox/index.js. Files are never part of this.
-import { allWork, dropWork, getWork, putWork } from "./device";
+import { allWork, currentOf, dropWork, getWork, putWork, setCurrent } from "./device";
 
 const SERVER = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 export const API = `${SERVER}/api/toolbox`;
 const LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford: no I, L, O, U
 const KEY = "sid-tools:key";
 const ON = "sid-tools:online";
+const AGREED = "sid-tools:agreed";
 const MOST = 250 * 1024;
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -47,27 +48,53 @@ export async function turnOn() {
   write(ON, "1"); tell();
   await sync();
 }
-export function turnOff() { write(ON, null); tell(); }
+export function turnOff() { write(ON, null); write(AGREED, null); tell(); }
 
 const small = (w) => new TextEncoder().encode(JSON.stringify(w.data)).length <= MOST;
-const send = (w) => toolbox(`/work/${w.id}`, { method: "PUT", body: { tool: w.tool, title: w.title, data: w.data } });
 
-/** Both sides end up with everything; of two versions the later one wins. */
+// For every piece of work the version both sides last agreed on: [the server's
+// time, this browser's time]. So no two clocks are compared unless both changed.
+const agreed = () => { try { return JSON.parse(read(AGREED)) ?? {}; } catch { return {}; } };
+const agree = (id, pair) => { const all = agreed(); if (pair) all[id] = pair; else delete all[id]; write(AGREED, JSON.stringify(all)); };
+
+async function send(w) {
+  const kept = await toolbox(`/work/${w.id}`, { method: "PUT", body: { tool: w.tool, title: w.title, data: { state: w.data, hasFiles: !!w.hasFiles } } });
+  agree(w.id, [kept.updatedAt, w.updatedAt]);
+}
+async function fetchOne(t) {
+  const { data } = await toolbox(`/work/${t.id}`);
+  await putWork({ id: t.id, tool: t.tool, title: t.title, data: data.state, hasFiles: data.hasFiles, updatedAt: t.updatedAt });
+  agree(t.id, [t.updatedAt, t.updatedAt]);
+  if (!currentOf(t.tool)) setCurrent(t.tool, t.id);
+}
+
+/**
+ * Brings both sides together and returns the ids that came from the server. Of
+ * two changed versions the later one wins. What another device deleted stays in
+ * this browser, but isn't sent again until somebody goes on with it.
+ */
 export async function sync() {
   const [here, { items }] = await Promise.all([allWork(), toolbox("/work")]);
+  const seen = agreed();
   const there = new Map(items.map((i) => [i.id, i]));
+  const fetched = [];
   for (const w of here) {
-    const t = there.get(w.id);
-    if ((!t || Date.parse(t.updatedAt) < w.updatedAt - 2000) && small(w)) await send(w);
+    const t = there.get(w.id), [theirs, mine] = seen[w.id] ?? [];
+    const changedHere = w.updatedAt !== mine, changedThere = t && t.updatedAt !== theirs;
+    if (changedThere && !(changedHere && w.updatedAt > t.updatedAt)) { await fetchOne(t); fetched.push(t.id); }
+    else if (changedHere && small(w)) await send(w);
   }
-  for (const t of items) {
-    const w = here.find((h) => h.id === t.id);
-    const at = Date.parse(t.updatedAt);
-    if (!w || w.updatedAt < at - 2000) {
-      const full = await toolbox(`/work/${t.id}`);
-      await putWork({ id: t.id, tool: t.tool, title: t.title, data: full.data, updatedAt: at });
-    }
-  }
+  const have = new Set(here.map((w) => w.id));
+  for (const t of items) if (!have.has(t.id)) { await fetchOne(t); fetched.push(t.id); }
+  return fetched;
+}
+
+let last = 0;
+/** For every time a page opens or comes back to the front. Quiet, and not more often than needed. */
+export async function syncSometimes() {
+  if (!isOnline() || Date.now() - last < 10_000) return [];
+  last = Date.now();
+  return sync().catch(() => []);
 }
 
 const waiting = new Map();
@@ -84,7 +111,8 @@ export function sendLater(id) {
 
 export async function forget(id) {
   clearTimeout(waiting.get(id));
-  if (isOnline()) await toolbox(`/work/${id}`, { method: "DELETE" });
+  if (isOnline()) await toolbox(`/work/${id}`, { method: "DELETE" }).catch((e) => { if (e.status !== 404) throw e; }); // 404: it never got there
+  agree(id, null);
   await dropWork(id);
 }
 export const forgetOnline = () => toolbox("/work", { method: "DELETE" });
@@ -95,7 +123,7 @@ export async function restore(code) {
   key = cleanCode(code);
   try {
     const { items } = await toolbox("/work");
-    write(KEY, key); write(ON, "1"); tell();
+    write(KEY, key); write(ON, "1"); write(AGREED, null); tell();
     await sync();
     return items.length;
   } catch (e) { key = before; throw e; }
