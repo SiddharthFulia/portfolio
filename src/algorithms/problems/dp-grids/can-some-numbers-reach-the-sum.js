@@ -63,7 +63,7 @@ export default {
     { name: 'All are too long', in: { episodes: [8, 9], ride: 5 } },
     { name: 'Only two middle ones fit', in: { episodes: [7, 4, 2, 4], ride: 8 } },
     { name: 'The longest leaves a gap', in: { episodes: [6, 4, 5], ride: 9 } },
-    { name: 'One minute short', in: { episodes: [3, 4], ride: 8 } },
+    { name: 'Two ways to the sum in between', in: { episodes: [2, 3, 5, 4], ride: 9 } },
     { name: 'First and last', in: { episodes: [2, 6, 6, 3], ride: 5 } },
     { name: 'Enough in total, but nothing fits', in: { episodes: [5, 5, 5], ride: 8 } },
     { name: 'The shortest would be needed twice', in: { episodes: [2, 5, 7], ride: 4 } },
