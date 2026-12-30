@@ -72,7 +72,8 @@ function Sheet({ html, onLoad, ...rest }) {
 }
 
 function Preview({ def, tool, work }) {
-  const { text = "", look = "paper" } = work.state, box = useRef(null), file = useRef(null);
+  // `look` stood beside the text in work saved before
+  const { text = "", values, look = values?.look ?? "paper" } = work.state, box = useRef(null), file = useRef(null);
   const [caret, setCaret] = useState(0), shown = text || SAMPLE, slow = useDeferredValue(shown);
   const [pages, setPages] = useState(["", ""]), [front, setFront] = useState(0);
   const [body, seen] = useMemo(() => { const said = {}; return [markdownToHtmlText(slow, { ids: true, seen: said }), said]; }, [slow]);
@@ -107,7 +108,7 @@ function Preview({ def, tool, work }) {
         <p className="tl-hint">{text ? `${many(words(text).length)} words` : "The page on the other side is an example, until you write."}</p>
       </div>
       <div className="tl-panel">
-        <Fields fields={def.fields} values={{ look }} onChange={(v) => work.set(v)} />
+        <Fields fields={def.fields} values={{ look }} onChange={(v) => work.set({ values: v, look: undefined })} />
         <div className="tx-sheet">
           {pages.map((html, i) => <Sheet key={i} html={html} data-front={i === front || undefined} aria-hidden={i !== front} tabIndex={i === front ? 0 : -1} onLoad={() => { if (html && i !== front) setFront(i); }} />)}
         </div>
@@ -122,7 +123,7 @@ function Preview({ def, tool, work }) {
   );
 }
 export const markdownPreview = {
-  kind: "page", Page: Preview, start: { text: "", look: "paper" },
+  kind: "page", Page: Preview, start: { text: "" },
   titleOf: (s) => s.text.replace(/^[#>\s*-]+/, "").split("\n")[0],
   fields: [{ id: "look", label: "Look", type: "choice", options: Object.entries(LOOKS).map(([k, [name]]) => [k, name]) }],
 };
