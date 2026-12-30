@@ -84,6 +84,7 @@ export function runSubway(seed, cfg, { most = 600, who = 'person' } = {}) {
 
 export function runTemple(seed, cfg, { most = 600, who = 'person', bonus = 0 } = {}) {
   const s = temple.newRun(seed, bonus), me = person(seed, who)
+  const helped = { taken: 0, held: 0, both: 0 } // power-ups, what a shield has held off, seconds with both kinds
   let won = null, f = 0, corner = null
   for (; f < most / STEP && s.alive; f++) {
     const t = f * STEP, view = me.see({ dangers: look(s.obstacles), gold: look([...s.charms, ...s.gems, ...s.coins]), turn: s.turnDir ? s.turnCount + 1 : 0, dir: s.turnDir, turnIn: s.turnIn })
@@ -97,7 +98,12 @@ export function runTemple(seed, cfg, { most = 600, who = 'person', bonus = 0 } =
       } else dodge(me, t, s.lane, view, Math.max(1, s.pace), (o) => o.type === 'vine', { change: (by) => { temple.steer(s, by); me.did(t) }, jump: () => { temple.jump(s); me.did(t) }, slide: () => { temple.slide(s); me.did(t) } })
     }
     temple.step(s, STEP, cfg)
-    for (const e of s.events.splice(0)) if (e.type === 'won') won = t
+    if (s.powers.magnet && s.powers.shield) helped.both += STEP
+    for (const e of s.events.splice(0)) {
+      if (e.type === 'won') won = t
+      if (e.type === 'power') helped.taken += 1
+      if (e.type === 'saved' || e.type === 'carried') helped.held += 1
+    }
   }
-  return { s, seconds: f * STEP, won }
+  return { s, seconds: f * STEP, won, helped }
 }

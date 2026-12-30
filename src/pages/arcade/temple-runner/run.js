@@ -29,10 +29,10 @@ const TOP_SPEED = 600         // on Easy less
 
 export const POWER_S = 10     // how long a magnet or a shield lasts
 export const MAGNET_Z = 3     // so far ahead the magnet takes gold, from all lanes
-const FIRST_POWER = [70, 60]  // z until the first one, at least, and by chance more
-const NEXT_POWER = [330, 160]
-const PAIR = 0.6              // so often the other kind comes soon after
-const ROOM = 5                // z before and behind it without anything else
+const FIRST_POWER = [45, 45]  // z until the first one, at least, and by chance more
+const NEXT_POWER = [400, 180]
+const PAIR = 0.6              // so often the other kind comes soon after, after the first one always
+const ROOM = 4                // z before and behind it without anything else
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0
@@ -72,7 +72,7 @@ export function newRun(seed = (Math.random() * 0xffffffff) >>> 0, speedBonus = 0
     alive: true, won: false, end: null, events: [],
     lane: 1, height: 0, fall: 0, slide: 0,
     obstacles: [], coins: [], gems: [], charms: [], // { lane, z }, obstacles with type: gap, vine or rock, charms with type: magnet or shield
-    powers: { magnet: 0, shield: 0 }, layers: 0, powerIn: FIRST_POWER[0] + luck() * FIRST_POWER[1], pair: null,
+    powers: { magnet: 0, shield: 0 }, layers: 0, powerIn: FIRST_POWER[0] + luck() * FIRST_POWER[1], pair: null, offered: false,
     turnIn: 40 + rand() * 30, turnDir: 0, spawnIn: 40,
     distance: 0, gone: 0, speed: 260, pace: 0, score: 0, level: 1,
     coinCount: 0, gemCount: 0, turnCount: 0, slideCount: 0, jumpCount: 0,
@@ -139,7 +139,8 @@ function offer(run, after, cfg) {
   const { luck, powers } = run
   const type = run.pair ?? (luck() < (powers.magnet === powers.shield ? 0.5 : powers.magnet ? 0.2 : 0.8) ? 'magnet' : 'shield')
   const thing = { lane: (after + 1 + ((luck() * 2) | 0)) % 3, z, type, taken: false }
-  const second = !run.pair && luck() < PAIR
+  const second = !run.pair && (luck() < PAIR || !run.offered)
+  run.offered = true
   run.pair = second ? (type === 'magnet' ? 'shield' : 'magnet') : null
   run.powerIn = second ? 0 : NEXT_POWER[0] + luck() * NEXT_POWER[1]
   run.charms.push(thing)

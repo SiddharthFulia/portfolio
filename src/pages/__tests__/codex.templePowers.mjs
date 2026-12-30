@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { MAGNET_Z, POWER_S, TURN_Z, jump, newRun, steer, step } from '../arcade/temple-runner/run.js'
 import { DIFFICULTIES } from '../arcade/temple-runner/rules.js'
+import { runTemple } from './codex.human.mjs'
 
 const cfg = DIFFICULTIES.Medium, DT = 1 / 60
 // A path with nothing on it but what is put there.
@@ -80,7 +81,7 @@ for (const [mode, set] of Object.entries(DIFFICULTIES)) {
         last[kind] = f
       }
       for (const h of run.charms) {
-        assert.ok(run.obstacles.every((o) => Math.abs(o.z - h.z) >= 5), `${mode} ${seed}: room before and behind`)
+        assert.ok(run.obstacles.every((o) => Math.abs(o.z - h.z) >= 4), `${mode} ${seed}: room before and behind`)
         assert.ok(!run.turnDir || Math.abs(run.turnIn - h.z) >= TURN_Z || h.z < 0, `${mode} ${seed}: not at a corner`)
       }
     }
@@ -89,4 +90,13 @@ for (const [mode, set] of Object.entries(DIFFICULTIES)) {
   assert.ok(helps < gems && helps > gems * 0.2, `${mode}: rarer than gems (${helps} and ${gems})`)
   assert.ok(follow > 20, `${mode}: often the other one follows in time`)
   console.log(`PASS ${mode}: ${(helps / 80).toFixed(1)} a minute, gems ${(gems / 80).toFixed(1)}, ${(follow / 80).toFixed(1)} of them while the other kind still lasts`)
+}
+
+// And do people get something out of them?
+for (const [mode, set] of Object.entries(DIFFICULTIES)) {
+  const runs = Array.from({ length: 60 }, (_, i) => runTemple(i + 1, set, { who: 'decent' })), minutes = runs.reduce((a, r) => a + r.seconds, 0) / 60
+  const sum = (key) => runs.reduce((a, r) => a + r.helped[key], 0), together = runs.filter((r) => r.helped.both > 1).length
+  assert.ok(sum('taken') / minutes > 0.8, `${mode}: they are picked up`)
+  assert.ok(together >= 10, `${mode}: both at once in a good part of the runs (${together} of 60)`)
+  console.log(`PASS ${mode}, practised: ${(sum('taken') / minutes).toFixed(1)} picked up a minute, ${sum('held')} knocks held off in 60 runs, both at once in ${together} of them`)
 }
