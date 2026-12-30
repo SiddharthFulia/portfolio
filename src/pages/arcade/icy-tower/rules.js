@@ -13,17 +13,22 @@ export const W = 400, H = 640
 export const WALL = 30, HALF = 14, FLOOR = 90 // the walls, half a climber, from one floor to the next
 export const EYE = H * 0.45                    // the climber never gets higher on the screen
 const GRAVITY = 1200, RUN = 320, LAG = 100, FRAME = 1 / 60
+export const GOAL = 180 // the floor where the tower ends; it goes on after that
 
+// reach: from how far the hooves still get to a wall when the arrow changed a
+// little early. Whether each level can be won is played out in
+// scripts/test-icy-tower.mjs.
 export const DIFFICULTIES = {
-  Easy:   { scrollBase: 20, wallKick: 300, jump: -750, comboTimeout: 1.5 },
-  Medium: { scrollBase: 30, wallKick: 260, jump: -680, comboTimeout: 1.2 },
-  Hard:   { scrollBase: 45, wallKick: 210, jump: -620, comboTimeout: 1.1 },
+  Easy:   { scrollBase: 20, wallKick: 300, jump: -760, comboTimeout: 1.5, reach: 26 },
+  Medium: { scrollBase: 30, wallKick: 280, jump: -720, comboTimeout: 1.3, reach: 16 },
+  Hard:   { scrollBase: 40, wallKick: 270, jump: -720, comboTimeout: 1.2, reach: 10 },
 }
 export const CUSTOM_SCHEMA = {
   scrollBase:   { label: 'Speed of the lava', min: 15, max: 80,  step: 1,  default: 30 },
   wallKick:     { label: 'Wall-kick strength', min: 150, max: 400, step: 10, default: 260 },
   jump:         { label: 'Jump (lower = higher)', min: -800, max: -500, step: 10, default: -680 },
   comboTimeout: { label: 'Time to the next wall (s)', min: 0.5, max: 2.0, step: 0.1, default: 1.2 },
+  reach:        { label: 'Reach of the hooves (px)', min: 0, max: 30, step: 2, default: 0 },
 }
 
 const mulberry32 = (a) => () => {
@@ -52,7 +57,7 @@ export function newRun(cfg, seed) {
 
 export function step(s, dt, hands, tell) {
   if (s.over) return
-  const { cfg } = s, steer = (hands.left ? -1 : 0) + (hands.right ? 1 : 0), was = s.vy
+  const { cfg } = s, steer = (hands.left ? -1 : 0) + (hands.right ? 1 : 0), was = s.vy, ran = s.vx
   s.time += dt
   // Eased, so the shove of a wall kick is felt before one steers.
   s.vx += (steer * RUN - s.vx) * (1 - (1 - 8 * FRAME) ** (dt / FRAME))
@@ -62,16 +67,21 @@ export function step(s, dt, hands, tell) {
   s.x += s.vx * dt
   s.y += v * dt
 
-  const side = s.x - HALF <= WALL ? -1 : s.x + HALF >= W - WALL ? 1 : 0
+  let side = s.x - HALF <= WALL ? -1 : s.x + HALF >= W - WALL ? 1 : 0
   if (side) s.x = side < 0 ? WALL + HALF : W - WALL - HALF
+  else if (hands.up && ran * s.vx <= 0) { // turned back just before a wall
+    if (ran < 0 && s.wall >= 0 && s.x - HALF - WALL <= cfg.reach) side = -1
+    if (ran > 0 && s.wall <= 0 && W - WALL - HALF - s.x <= cfg.reach) side = 1
+  }
   if (side && (hands.up || s.vy > 60)) {
     const hop = s.wall === side
     s.vx = -side * cfg.wallKick
     s.dir = -side
     s.chain = s.wall === -side && s.since < cfg.comboTimeout ? s.chain + 1 : 1
     s.most = Math.max(s.most, s.chain)
-    // The other wall each time lifts more and more; the same wall twice is a hop.
-    s.vy = cfg.jump * (hop ? 0.35 : 1 + Math.min(5, s.chain) * 0.08)
+    // The other wall each time lifts more and more; the same wall twice is a hop,
+    // which never takes away what the kick before it gave.
+    s.vy = hop ? Math.min(s.vy, cfg.jump * 0.35) : cfg.jump * (1 + Math.min(5, s.chain) * 0.08)
     s.since = 0
     s.wall = side
     tell('kick', side, s.chain, hop)

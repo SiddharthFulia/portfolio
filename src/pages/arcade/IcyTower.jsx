@@ -7,7 +7,7 @@
 //   icy-tower/kid.js     the goat
 //
 // This file is the frame around it: panel, rules, cards.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
@@ -15,19 +15,19 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './icy-tower/board'
-import { CUSTOM_SCHEMA, DIFFICULTIES } from './icy-tower/rules'
+import { CUSTOM_SCHEMA, DIFFICULTIES, GOAL } from './icy-tower/rules'
 import { PLACES, placeOf } from './icy-tower/shaft'
 
 const BEST_KEY = 'arcade.icy.best'
 
 const RULES = [
-  { heading: 'Goal', body: 'Climb as high as you can by kicking off the two walls of ice. The score is the highest floor you reach. The round is over when the lava catches you.' },
+  { heading: 'Goal', body: 'Climb by kicking off the two walls of ice, up to the rim of the tower at floor 180: then you have won. It goes on above it, for whoever wants a higher score. The score is the highest floor you reach, and the round is over when the lava catches you.' },
   { heading: 'Controls', body: '← and → (or A and D) steer, Space, ↑ or W jumps. All of them work for as long as you hold them. With a finger, hold the left or right side to steer, and tap the upper third or flick upwards to jump. P pauses, R starts again.' },
-  { heading: 'Off the wall', body: 'Touch a wall while you hold jump, or while you fall, and the goat kicks off to the other side. The same wall twice in a row gives only a small hop.' },
-  { heading: 'Kicks in a row', body: 'From one wall to the other within 1.2 seconds (1.5 on Easy, 1.1 on Hard) and the row grows: every kick lifts you higher, up to 40% at five in a row. The bells at the top count them, the bar under them is the time you have. Landing on a ledge ends the row, and so does running out of time.' },
-  { heading: 'The lava', body: 'It rises slowly at first (30 pixels a second, 20 on Easy, 45 on Hard) and faster with every floor you climb, up to 140 more. A fast climb leaves it behind, but never far.' },
+  { heading: 'Off the wall', body: 'Touch a wall while you hold jump, or while you fall, and the goat kicks off to the other side. Change the arrow just after the kick, not before it, or the goat turns back too early. The same wall twice in a row gives only a small hop.' },
+  { heading: 'Kicks in a row', body: 'From one wall to the other within 1.3 seconds (1.5 on Easy, 1.2 on Hard) and the row grows: every kick lifts you higher, up to 40% at five in a row. The bells at the top count them, the bar under them is the time you have. Landing on a ledge ends the row, and so does running out of time.' },
+  { heading: 'The lava', body: 'It rises slowly at first (30 pixels a second, 20 on Easy, 40 on Hard) and faster with every floor you climb, up to 140 more. A fast climb leaves it behind, but never far.' },
   { heading: 'The way up', body: 'The ice changes as you climb: the crystal hall begins at floor 25, the frozen waterfall at 60, the ice of old at 110, the rim at 180.' },
-  { heading: 'Difficulty', body: 'Easy has slow lava, strong kicks, more time between the walls and a high jump. Hard has fast lava, weaker kicks, less time and a lower jump. Custom lets you set all four.' },
+  { heading: 'Difficulty', body: 'Easy has slow lava, strong kicks, more time between the walls and hooves that reach the wall from further away. Hard has fast lava, weaker kicks, less time and a shorter reach. Custom lets you set all of it.' },
 ]
 const CONTROLS = [
   { key: '← →', label: 'Steer' },
@@ -42,8 +42,9 @@ const readBest = () => { try { return parseInt(localStorage.getItem(BEST_KEY) ||
 const writeBest = (v) => { try { localStorage.setItem(BEST_KEY, String(v)) } catch { /* private window */ } }
 
 // One true thing about this climb.
-function lastWord({ floor, most, was }) {
+function lastWord({ floor, most, was, won }) {
   const up = (n) => (n === 1 ? 'One floor' : `${n} floors`)
+  if (won) return floor > GOAL ? `You climbed the whole tower, and ${floor === GOAL + 1 ? 'one floor' : `${floor - GOAL} floors`} on top of it.` : 'You climbed the whole tower.'
   if (was > floor && was - floor <= 8) return `${up(was - floor)} short of your best.`
   const i = placeOf(floor), next = PLACES[i + 1]
   if (next && next.from - floor <= 10) return `${up(next.from - floor)} more, and you reach ${next.name}.`
@@ -74,15 +75,17 @@ export default function IcyTower() {
     return () => board.current.close()
   }, [])
   const again = () => board.current.begin()
+  const numbers = useMemo(() => [{ label: 'The rim', value: floor < GOAL ? `${GOAL - floor} to go` : 'Reached', bar: floor / GOAL }], [floor])
 
   return (
     <GameShell
       title="Icy Tower"
-      goal="Kick from wall to wall, up the tower, before the lava catches you."
+      goal="Kick from wall to wall up to the rim, and stay ahead of the lava."
       category="Runner"
       hue="#69bdf0"
       score={floor}
       best={best}
+      numbers={numbers}
       status={status === 'falling' ? 'playing' : status}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
@@ -97,7 +100,7 @@ export default function IcyTower() {
       onCustomChange={setCustom}
       controls={CONTROLS}
       overlay={status === 'over' && end ? (
-        <GameOverlay title="Hot hooves" text={lastWord(end)} stats={[['Floor', end.floor.toLocaleString()], ['Best floor', best.toLocaleString()]]} action="Climb again" onAction={again} />
+        <GameOverlay won={end.won} title={end.won ? 'Up on the rim' : 'Hot hooves'} text={lastWord(end)} stats={[['Floor', end.floor.toLocaleString()], ['Best floor', best.toLocaleString()]]} action="Climb again" onAction={again} />
       ) : null}
     >
       <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label="A goat kid between two walls of ice, lava below. The arrow keys steer it, Space jumps." />

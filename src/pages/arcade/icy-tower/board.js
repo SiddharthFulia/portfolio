@@ -11,7 +11,7 @@ import { pick } from '../../../components/arcade/scenery'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { drawKid, makeKid } from './kid.js'
-import { EYE, FLOOR, H, HALF, W, WALL, newRun, step } from './rules.js'
+import { EYE, FLOOR, GOAL, H, HALF, W, WALL, newRun, step } from './rules.js'
 import { LEDGE_AT, PLACES, makeShaft, paintLedge, placeOf } from './shaft.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -27,7 +27,7 @@ export default function makeBoard(canvas, host) {
   const hands = { left: false, right: false, up: false }, keys = {}, fingers = new Map()
   let s, kid, mode = 'ready', now = 0, last = 0, raf = 0, told = -1
   let place = 0, next = 0, turn = 0, wait = 20 // the place one is in, the one that comes
-  let bits = [], cracks = [], trail = [], fall = null, sign = null, record = 0, beaten = false, flick = 0, lit = 0, growl = 0, knocks = 0
+  let bits = [], cracks = [], trail = [], fall = null, sign = null, record = 0, beaten = false, won = false, flick = 0, lit = 0, growl = 0, knocks = 0
 
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const begin = () => {
@@ -35,7 +35,7 @@ export default function makeBoard(canvas, host) {
     kid = makeKid()
     feel.clear()
     bits = []; cracks = []; trail = []; fall = sign = null
-    place = next = turn = lit = 0; beaten = false; record = host.current.best; told = -1
+    place = next = turn = lit = 0; beaten = won = false; record = host.current.best; told = -1
     setMode('ready')
     show()
   }
@@ -102,7 +102,7 @@ export default function makeBoard(canvas, host) {
       fling('spark', f.to, floeY() + 12, 10, { speed: 3.4, wide: 2.8, size: 3, fallBy: 0.2, color: ['#ffb02e', '#ff6a1f'] })
     }
     if (f.sat && !calm.matches && f.t < JUMP + 260 && Math.random() < 0.16 * n) fling('steam', f.to - f.dir * 16, floeY() - 8, 1, { speed: 1, wide: 0.6, size: 6, fallBy: -0.012, life: 70 })
-    if (mode === 'falling' && f.t > JUMP + SIT) { setMode('over'); host.current.onEnd({ floor: s.floor, most: s.most }) }
+    if (mode === 'falling' && f.t > JUMP + SIT) { setMode('over'); host.current.onEnd({ floor: s.floor, most: s.most, won }) }
   }
   const heatNow = () => s.heat - (fall ? fall.pan * ease(part(fall.t / 30)) : 0)
   const floeY = () => heatNow() - 13 + fall.dip + (calm.matches ? 0 : Math.sin(now / 24) * 1.6) + (1 - ease(part((fall.t - 14) / 24))) * 74
@@ -121,7 +121,12 @@ export default function makeBoard(canvas, host) {
     const near = s.heat - s.y
     if (near < 210 && (growl -= n) < 0) { growl = 46; sfx.noise({ dur: 0.7, gain: 0.05 + 0.08 * part(1 - near / 210), filterFreq: 150, sweep: 60 }) }
     if (placeOf(s.floor) > next) { next = placeOf(s.floor); turn = 0; sign = { text: PLACES[next].name, t: 0 }; sfx.level() }
-    if (!beaten && record > 0 && s.floor > record) { beaten = true; kid.glad = 50; sfx.win(); sign = { text: 'New best', t: 0, gold: true }; snow(X(s.x), s.y, 22, 5) }
+    if (!won && s.floor >= GOAL) { // up on the rim: the win, in the middle of a jump
+      won = true; kid.glad = 160; sign = { text: 'You reached the rim', t: 0, gold: true }
+      sfx.win(); for (let i = 0; i < 6; i++) bell(i + 2, 0.05)
+      for (const side of [0, 1]) fling('shard', shaft.faces[side], s.y - 30, 26, { speed: 9, dir: side ? Math.PI + 0.8 : -0.8, wide: 1.4, size: 5, fallBy: 0.14, life: 110, color: ['#ffd25e', '#ff9fd6', '#8ff5d8', '#ffffff'] })
+    }
+    if (!beaten && record > 0 && s.floor > record && !(won && sign?.gold)) { beaten = true; kid.glad = 50; sfx.win(); sign = { text: 'New best', t: 0, gold: true }; snow(X(s.x), s.y, 22, 5) }
   }
   const frame = (at) => {
     raf = requestAnimationFrame(frame)

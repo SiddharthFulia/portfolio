@@ -6,7 +6,7 @@
 // 400 wide; on a wide stage the shaft is drawn wider: X() says where a place is.
 import { glow, seeded } from '../../../components/arcade/canvasArt'
 import { wrap } from '../../../components/arcade/scenery'
-import { EYE, FLOOR, HALF, W, WALL } from './rules.js'
+import { EYE, FLOOR, GOAL, HALF, W, WALL } from './rules.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -17,7 +17,7 @@ export const PLACES = [
   { from: 25,  name: 'the crystal hall',    deep: '#1a0f42', back: ['#341d78', '#6a3dbd', '#b98cf2'], side: ['#24125c', '#5a37ae', '#b48bf5'], ledge: ['#e2c9ff', '#8757d6'], beam: '#dcb8ff' },
   { from: 60,  name: 'the frozen waterfall', deep: '#042e38', back: ['#0a5560', '#1c918f', '#86e2cd'], side: ['#063f4c', '#148083', '#7fe3d2'], ledge: ['#c4fbe9', '#2f9c98'], beam: '#c5ffee' },
   { from: 110, name: 'the ice of old',      deep: '#2b1430', back: ['#5c2a4d', '#a9566a', '#f0aa91'], side: ['#42203f', '#93465f', '#eda493'], ledge: ['#ffdcc9', '#b5607a'], beam: '#ffd3ad' },
-  { from: 180, name: 'the rim',             deep: '#3d8fcb', back: ['#4d9fd8', '#a4d6f0', '#fff4da'], side: ['#6d9fc9', '#b7d8ee', '#f6fcff'], ledge: ['#ffffff', '#8dbfe2'], beam: '#fff3cf' },
+  { from: GOAL, name: 'the rim',             deep: '#3d8fcb', back: ['#4d9fd8', '#a4d6f0', '#fff4da'], side: ['#6d9fc9', '#b7d8ee', '#f6fcff'], ledge: ['#ffffff', '#8dbfe2'], beam: '#fff3cf' },
 ]
 export const placeOf = (floor) => PLACES.findLastIndex((p) => Math.max(0, floor) >= p.from)
 
