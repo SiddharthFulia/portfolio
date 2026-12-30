@@ -28,15 +28,21 @@ export function useStream() {
 }
 export const listen = (clean) => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: clean, noiseSuppression: clean, autoGainControl: clean } });
 
+/** Many sounds together never get too loud. The browser's own guard makes everything louder by about 3 dB, which is taken back after it. */
+export function guarded(ctx, from) {
+  const guard = ctx.createDynamicsCompressor(), after = ctx.createGain();
+  guard.threshold.value = -9; guard.ratio.value = 12; guard.attack.value = 0.002; guard.release.value = 0.12; after.gain.value = 0.55;
+  from.connect(guard).connect(after).connect(ctx.destination);
+}
+
 /** An AudioContext that starts with the first press and ends with the tool. */
 export function useAudio() {
   const ref = useRef(null);
   useEffect(() => () => { ref.current?.ctx.close(); ref.current = null; }, []);
   return useCallback(async () => {
     if (!ref.current) {
-      const ctx = new AudioContext(), out = ctx.createGain(), guard = ctx.createDynamicsCompressor();
-      guard.threshold.value = -6; guard.ratio.value = 12; guard.attack.value = 0.002; // many sounds together never get too loud
-      out.connect(guard).connect(ctx.destination);
+      const ctx = new AudioContext(), out = ctx.createGain();
+      guarded(ctx, out);
       ref.current = { ctx, out };
     }
     if (ref.current.ctx.state !== "running") await ref.current.ctx.resume();
