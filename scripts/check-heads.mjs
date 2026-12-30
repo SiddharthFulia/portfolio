@@ -10,8 +10,11 @@
 // Pages that hardly anything links to, that say too little or nearly the same as
 // another one are found by check-index.mjs, wrong structured data by check-facts.mjs.
 // The block below a tool is in check-notes.mjs: its HTML says what the visitor sees.
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { load } from 'js-yaml'
 import { LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
 import { HOME_HEAD, SITE, headFor } from '../src/data/heads.js'
 import { ALIASES, VAULT_PAGES } from '../src/data/routes.js'
@@ -164,7 +167,33 @@ need(ANNOUNCED === SITE && read(`public/${KEY}.txt`) === KEY, `public/${KEY}.txt
   const news = newList(changed, again(calm), B, days[1]), later = newList(changed, again(news), C, days[2])
   need(same(changedBy(news, B), [one, two]) && same(changedSince(news, first), [one, two]) && news.pages[one][1] === days[1], 'changes.mjs: a page that changed and one that is gone are not the news of that version')
   need(same(changedBy(later, B), [one, two]) && !changedBy(later, C).length && later.pages[one][1] === days[1], 'changes.mjs: the next version forgets when a page changed')
+  const twice = newList(changed, again(news), B, days[2])
+  need(!changedBy(twice, B).length && newList(changed, again(twice), C, days[2]).pages[one][1] === days[1], 'changes.mjs: a commit that is deployed again has its old news once more, or its pages lose their time')
+  const back = newList(new Map([...changed, [two, other(written.get(two))]]), again(later), B, days[2])
+  need(same(changedBy(back, B), [two]), 'changes.mjs: a commit that goes live once more after a newer one has other news than what is different now')
+  for (const none of ['{"pages":{}}', '{"pages":[]}', '[]']) { let got; try { got = readList(none) } catch { got = null } need(!got, `changes.mjs: it takes ${none} for the list of the live version, and every page would be new`) }
   need(message([one, one]).urlList.length === 1 && message([one]).urlList[0] === SITE + one, 'announce.mjs: an address is there twice or has another form')
+
+  // The script itself. Its fetch is replaced before it starts, so nothing can leave this computer: what it would send is printed.
+  const fake = `data:text/javascript,${encodeURIComponent(`globalThis.fetch = async (url, o) => { if (o.method === 'POST') console.log('SENT ' + o.body); return new Response(o.method === 'POST' ? '' : url.endsWith('.txt') ? '${KEY}' : process.env.LIST) }`)}`
+  const sent = (LIST, args, ANNOUNCE) => spawnSync(process.execPath, ['--import', fake, fileURLToPath(new URL('scripts/announce.mjs', root)), ...args], { env: { ...process.env, LIST, ANNOUNCE }, encoding: 'utf8', timeout: 15_000 }).stdout.split('\n').filter((line) => line.startsWith('SENT ')).map((line) => JSON.parse(line.slice(5)).urlList.join(' ')).join(' and ')
+  const small = (page, gone) => JSON.stringify({ commit: B, earlier: [A], gone: { '/gone': B, ...gone }, pages: { '/': ['1'], '/new': ['2', days[1], B], '/older': ['3', days[0], A], ...page } }), news2 = `${SITE}/new ${SITE}/gone`
+  need(sent(small(), ['--send'], 'on') === news2, 'announce.mjs: it does not send the pages of the version that is live, once and nothing else')
+  need(!sent(small(), ['--send']) && !sent(small(), ['--send'], 'off') && !sent(small(), [], 'on'), 'announce.mjs: it sends although ANNOUNCE is not on, or without --send')
+  for (const odd of ['//evil.example/x', '.evil.example/x', '@evil.example/x', '/../x', '/tools?x=1', '/app.html', '']) need(!sent(small({ [odd]: ['4', days[1], B] }), ['--send'], 'on') && !sent(small({}, { [odd]: B }), ['--send'], 'on'), `announce.mjs: it sends "${odd}", which is not an address of this site`)
+  for (const broken of ['<!doctype html>', '[]', '{"pages":{}}', `{"commit":"${B}","pages":[["1","${days[1]}","${B}"]]}`]) need(!sent(broken, ['--send'], 'on'), `announce.mjs: it makes a message out of ${broken}`)
+}
+{
+  // The action that runs it. What stands between ${{ and }} means the same in JavaScript, as far as it is used here.
+  const { on, permissions, jobs: { announce: job } } = load(read('.github/workflows/announce.yml')), env = job.steps.at(-1).env
+  const says = (words, { event = {}, inputs = {}, run_attempt = '1', first = '7' }) => new Function('github', 'inputs', 'steps', `return ${words.replace(/^\${{|}}$/g, '')}`)({ event_name: event.deployment ? 'deployment_status' : 'workflow_dispatch', event, run_attempt }, inputs, { first: { outputs: { id: first } } })
+  const live = (state, environment) => ({ event: { deployment: { environment, sha: 'a'.repeat(40) }, deployment_status: { state, id: 7 } } })
+  need(says(job.if, live('success', 'Production')) && !says(job.if, live('success', 'Preview')) && !says(job.if, live('failure', 'Production')) && says(job.if, {}), 'announce.yml: it has to run for a version that went live and by hand, and for nothing else')
+  need(says(env.SEND, live('success', 'Production')) && says(env.SEND, { inputs: { send: true } }) && !says(env.SEND, { inputs: { send: false } }), 'announce.yml: a run by hand sends without being told to, or the others do not')
+  need(!says(env.SEND, { ...live('success', 'Production'), first: '6' }) && !says(env.SEND, { ...live('success', 'Production'), run_attempt: '2' }) && !says(env.SEND, { inputs: { send: true }, run_attempt: '2' }), 'announce.yml: a second "success" of one deployment, or a second run, sends the same again')
+  need(env.ANNOUNCE === '${{ vars.ANNOUNCE }}', 'announce.yml: the script has to be told the variable ANNOUNCE as it is')
+  need(!job.steps.some((step) => step.run?.includes('${{')), 'announce.yml: a value of the event may only come as a variable (env), never inside of a command')
+  need(Object.values(permissions).every((x) => x === 'read') && !job.permissions && on.workflow_dispatch, 'announce.yml: it only has to read')
 }
 
 console.log(`${pages.length} public addresses, each with a title, a description and a text of its own${dist ? `, all of them written in ${dist}` : ''}`)

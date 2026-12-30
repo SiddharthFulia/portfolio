@@ -3,8 +3,8 @@
 // Google does not take part, it reads the sitemap.
 //
 //   node scripts/announce.mjs                      what the live version changed. Only shows it
-//   node scripts/announce.mjs --send               and sends it
-//   node scripts/announce.mjs --deployment a1b2c3  what this commit changed; waits until it is live
+//   node scripts/announce.mjs --send               and sends it, but only if the variable ANNOUNCE is "on"
+//   node scripts/announce.mjs --deployment a1b2c3d4  what this commit changed; waits until it is live
 //   node scripts/announce.mjs --before old.json    everything that is different from an older list
 //   node scripts/announce.mjs --list dist/pages.json   reads a file, not the live site
 //
@@ -30,8 +30,14 @@ const SAYS = {
 export const changedBy = (list, commit) => [...Object.entries(list.pages).filter(([, [, , c]]) => c && c === commit).map(([path]) => path), ...Object.entries(list.gone ?? {}).filter(([, c]) => c === commit).map(([path]) => path)]
 /** The addresses that differ between two lists. */
 export const changedSince = (list, old) => [...Object.entries(list.pages).filter(([path, [print]]) => old.pages[path]?.[0] !== print).map(([path]) => path), ...Object.keys(old.pages).filter((path) => !list.pages[path])]
-/** The message, as IndexNow wants it. */
-export const message = (paths) => ({ host: new URL(SITE).host, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: [...new Set(paths)].map((path) => SITE + path) })
+/** How the site writes an address; the sitemap has no other (check-heads.mjs). ".evil.example" behind the name of the site would be another site. */
+export const ADDRESS = /^\/$|^(\/[a-z0-9-]+)+$/
+/** The message, as IndexNow wants it. A list with anything else in it is broken: then there is none. */
+export const message = (paths) => {
+  const odd = paths.find((path) => !ADDRESS.test(path))
+  if (odd !== undefined) throw new Error(`${JSON.stringify(odd)} is not an address of this site. The list is broken, so nothing is sent.`)
+  return { host: new URL(SITE).host, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: [...new Set(paths)].map((path) => SITE + path) }
+}
 
 const get = (path) => fetch(SITE + path, { signal: AbortSignal.timeout(15_000), headers: { 'User-Agent': 'announce.mjs (IndexNow)' } })
 
@@ -53,9 +59,11 @@ async function main(args) {
   const after = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1] }
   const known = ['--send', '--deployment', '--before', '--list'], values = known.slice(1).map(after)
   for (const a of args) if (!known.includes(a) && !values.includes(a)) throw new Error(`${a}? Known are ${known.join(', ')}`)
+  if (args.includes('--deployment') && !/^[0-9a-f]{8,40}$/.test(after('--deployment'))) throw new Error(`--deployment needs a commit, at least its first 8 signs, not ${JSON.stringify(after('--deployment'))}`)
   const file = (name) => JSON.parse(readFileSync(name, 'utf8'))
   const commit = after('--deployment')?.slice(0, 8)
   const list = after('--list') ? file(after('--list')) : await liveList(commit)
+  if (!list?.pages?.['/']) throw new Error('This is not a list of pages, so nothing is sent.')
   const paths = after('--before') ? changedSince(list, file(after('--before'))) : changedBy(list, commit ?? list.commit)
   const { urlList, ...rest } = message(paths)
   console.log(`${Object.keys(list.pages).length} pages in version ${list.commit || 'without a commit'}, ${urlList.length} to announce`)
@@ -63,7 +71,7 @@ async function main(args) {
   if (urlList.length > 50) console.log(`  and ${urlList.length - 50} more`)
   if (!urlList.length) return console.log('Nothing is new, so nothing is sent.')
   if (urlList.length > MOST) throw new Error(`One message holds ${MOST} addresses, these are ${urlList.length}`)
-  if (!args.includes('--send')) return console.log('Only shown, not sent. --send sends it.')
+  if (!args.includes('--send') || process.env.ANNOUNCE !== 'on') return console.log('Only shown, not sent. Sending takes --send, and the variable ANNOUNCE has to be "on".')
 
   const proof = await get(`/${KEY}.txt`)
   if (!proof.ok || (await proof.text()).trim() !== KEY) throw new Error(`${SITE}/${KEY}.txt does not show the key (status ${proof.status}), so the message would be refused. Nothing was sent.`)
@@ -73,4 +81,4 @@ async function main(args) {
   console.log(`Sent ${urlList.length} addresses. ${said}`)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exitCode = 1 })
+if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch((e) => { console.error([e.message, e.cause?.code].filter(Boolean).join(': ')); process.exitCode = 1 })
