@@ -903,6 +903,7 @@ export default function ChessPage() {
         {topTab === 'online' && <LiveGamesLobby onCreate={onChallenge} />}
         {topTab === 'saved' && <SavedGames refreshKey={savedRefresh} onLoad={loadSavedGame} onPlay={() => setTopTab('play')} />}
 
+        <p className="mt-10 text-[13.5px] text-ink-2 min-[1180px]:hidden">Ten ways to play, with an engine or a friend. Free, without an account.</p>
         <Credits />
       </div>
 
