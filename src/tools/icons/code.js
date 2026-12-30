@@ -1,6 +1,6 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  Ampersand, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Bookmark, Braces, CalendarClock, CodeXml, Component, Cookie, DatabaseZap, EyeOff, FileCode2, FileDigit, FoldVertical, FolderSearch, GitCompareArrows, Globe, KeyRound, LetterText, LibraryBig, Link, Link2, MailOpen, MonitorSmartphone, Omega, PackageOpen, Quote, Radar, Regex, ScanText, ScrollText, ShieldPlus, ShieldQuestion, Shrink, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Timer, Waypoints, Webhook,
+  Ampersand, AppWindow, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Bookmark, Bot, BotOff, Boxes, Braces, CalendarClock, CodeXml, Component, Cookie, DatabaseZap, EyeOff, FileCode2, FileDigit, FoldVertical, FolderSearch, GitCompareArrows, Globe, KeyRound, Languages, LetterText, LibraryBig, Link, Link2, MailOpen, MonitorSmartphone, Network, Omega, PackageOpen, Quote, Radar, Regex, ScanText, ScrollText, ShieldPlus, ShieldQuestion, Shrink, Signpost, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Timer, Waypoints, Webhook,
 } from "lucide-react";
 
 export default {
@@ -48,4 +48,11 @@ export default {
   "csp-builder": ShieldPlus,
   "cors-checker": ArrowRightLeft,
   "domain-lookup": Radar,
+  "redirects-maker": Signpost,
+  "robots-tester": Bot,
+  "robots-maker": BotOff,
+  "sitemap-maker": Network,
+  "hreflang-tags": Languages,
+  "meta-tags": AppWindow,
+  "structured-data": Boxes,
 };

@@ -50,4 +50,12 @@ export default [
   { slug: "csp-builder", name: "Content Security Policy builder", about: "Choose what your pages load and get the header for nginx, Apache, Vercel or HTML.", kit: "code/policy", words: "csp generator security header nonce" },
   { slug: "cors-checker", name: "CORS checker", about: "Would the browser let this request through? Every step, and the headers the server lacks.", kit: "code/policy", words: "cross origin preflight options access-control-allow-origin blocked error" },
   { slug: "domain-lookup", name: "Look up a domain", about: "Whois, DNS, certificate and headers of a live site, on a page of its own.", to: "/osint", words: "dns whois ip ssl certificate network lookup" },
+  // Files and tags for a website
+  { slug: "redirects-maker", name: "Redirect rules maker", about: "Old and new addresses in a list, as rules for Apache, nginx, Netlify, Vercel or Next.js.", kit: "code/site", words: "htaccess redirect generator 301 302 rewrite nginx" },
+  { slug: "robots-tester", name: "Robots.txt tester", about: "May this robot visit that page? The line that decides is named.", kit: "code/site", words: "robots txt checker googlebot crawl allow disallow seo" },
+  { slug: "robots-maker", name: "Robots.txt maker", about: "Say what search engines and AI robots may visit, and get the file.", kit: "code/site", words: "robots txt generator crawler gptbot block ai seo" },
+  { slug: "sitemap-maker", name: "Sitemap maker", about: "A list of addresses becomes a clean sitemap.xml, and a sitemap becomes a list.", kit: "code/site", words: "sitemap xml generator seo google urls" },
+  { slug: "hreflang-tags", name: "Hreflang tags", about: "The tags for the languages of a page, with every code checked.", kit: "code/site", words: "language country international seo alternate generator" },
+  { slug: "meta-tags", name: "Meta tags with preview", about: "Title, description and link preview, shown as a search result and as a shared card.", kit: "code/snippets", words: "open graph og twitter card seo generator title description snippet serp" },
+  { slug: "structured-data", name: "Structured data maker", about: "JSON-LD for articles, products, questions, shops, events and recipes.", kit: "code/snippets", words: "schema.org json-ld rich results generator seo faq breadcrumb" },
 ];

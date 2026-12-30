@@ -393,4 +393,65 @@ export default {
     { with: { page: "https://a.example", api: "https://a.example/x" }, want: finds("ok", /Same site/) },
     { with: { page: "shop" }, error: /https:\/\// },
   ],
+  // ── Files and tags for a website ──
+  "redirects-maker": [
+    { in: "/old.html /new", want: "RewriteEngine On\n\nRewriteRule ^old\\.html$ /new [R=301,L]\n" },
+    { in: "/blog/* /news/* 302", with: { to: "nginx" }, want: "rewrite ^/blog/(.*)$ /news/$1 redirect;\n" },
+    { in: "/a /b", with: { to: "nginx", code: "308" }, want: "location = /a { return 308 /b$is_args$args; }\n" },
+    { in: "/blog/* /news/*", with: { to: "netlify" }, want: "/blog/*  /news/:splat  301\n" },
+    { in: "https://x.example/a%20b -> /c#d", want: 'RewriteEngine On\n\nRewriteRule "^a b$" /c#d [R=301,L,NE]\n' }, // without NE the # becomes %23
+    { in: "/blog/* /news/*", with: { to: "vercel" }, want: (r) => JSON.parse(r.text).redirects[0].source === "/blog/:path*" },
+    { in: "/a /b\n/b /c", want: (r) => finds("warn", /takes two steps/)({ node: r.node }) },
+    { in: "/a /b\n/b /a", want: (r) => finds("bad", /lead to each other/)({ node: r.node }) },
+    { in: "/a", error: /Line 1 needs two/ },
+    { in: "/*/x /y", error: /works at the end/ },
+  ],
+  "robots-tester": [ // RFC 9309 and the examples Google gives for the longest rule
+    { in: "user-agent: *\nallow: /p\ndisallow: /", second: "/page\n/x", want: (r) => found(r).map((l) => l[0]).join() === "yes,no" },
+    { in: "user-agent: *\nallow: /folder\ndisallow: /folder", second: "/folder/page", want: (r) => found(r)[0][0] === "yes" }, // a draw
+    { in: "user-agent: *\nallow: /page\ndisallow: /*.htm", second: "/page.htm\n/page.php5", want: (r) => found(r).map((l) => l[0]).join() === "no,yes" },
+    { in: "user-agent: *\nallow: /$\ndisallow: /", second: "/\n/page.htm", want: (r) => found(r).map((l) => l[0]).join() === "yes,no" },
+    { in: "User-agent: a\nUser-agent: googlebot\nDisallow: /x\n\nUser-agent: *\nDisallow: /", second: "/x\n/y", want: (r) => found(r).map((l) => l[0]).join() === "no,yes" }, // its own group only
+    { in: "user-agent: *\ndisallow: /fish*.php$", second: "/fish.php\n/fishheads/catfish.php\n/fish.php?id=1", want: (r) => found(r).map((l) => l[0]).join() === "no,no,yes" },
+    { in: "user-agent: *\ndisallow: /tee-für-zwei", second: "/tee-f%C3%BCr-zwei", want: (r) => found(r)[0][0] === "no" },
+    { in: "Disallow: /", second: "/", error: /no User-agent line/ },
+  ],
+  "robots-maker": [
+    { want: "User-agent: *\nDisallow: /admin/\nDisallow: /cart\nDisallow: /*?sort=\n\nSitemap: https://example.com/sitemap.xml\n" },
+    { with: { who: "no", map: "" }, want: "User-agent: *\nDisallow: /\n" },
+    { with: { not: "", ai: "no" }, want: /^User-agent: \*\nDisallow:\n\nUser-agent: GPTBot\n[\s\S]*\nDisallow: \/\n/ },
+    { with: { not: "https://example.com/admin" }, error: /only the part after the host/ },
+    { with: { map: "sitemap.xml" }, error: /whole address/ },
+  ],
+  "sitemap-maker": [
+    { in: "https://example.com/a?x=1&y=2 2026-11-02", want: '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://example.com/a?x=1&amp;y=2</loc>\n    <lastmod>2026-11-02</lastmod>\n  </url>\n</urlset>\n' },
+    { in: "/ü\n/%C3%BC\n/b", want: (r) => r.stats[0][1] === "2" && r.stats[1][1] === "1" && r.text.includes("<loc>https://example.com/%C3%BC</loc>") },
+    { in: "<urlset><url><loc>https://a.example/?a=1&amp;b=2</loc></url><url><loc> https://a.example/b </loc></url></urlset>", want: "https://a.example/?a=1&b=2\nhttps://a.example/b" },
+    { in: "/a 2026-02-30", error: /no day of the calendar/ },
+    { in: "my page", error: /written %20/ },
+  ],
+  "hreflang-tags": [ // ISO 639-1 and ISO 3166-1
+    { in: "en-gb https://a.example/\nx-default https://a.example/x", want: '<link rel="alternate" hreflang="en-GB" href="https://a.example/">\n<link rel="alternate" hreflang="x-default" href="https://a.example/x">\n' },
+    { in: "en https://a.example/\nen-UK https://a.example/uk", want: (r) => finds("bad", /Write en-GB/)({ node: r.node }) },
+    { in: "zh-hant-tw https://a.example/", with: { as: "header" }, want: 'Link: <https://a.example/>; rel="alternate"; hreflang="zh-Hant-TW"\n' },
+    { in: "uk https://a.example/", want: (r) => r.rows[0][0] === "Ukrainian" },
+    { in: "xx https://a.example/", error: /no language/ },
+    { in: "de", error: /Line 1 needs a language and an address/ },
+  ],
+  "meta-tags": [
+    { with: { title: 'Tea & "Cake"', image: "", site: "", color: "", text: "" }, want: '<title>Tea &amp; &quot;Cake&quot;</title>\n<link rel="canonical" href="https://example.com/teas/green">\n\n<meta property="og:type" content="website">\n<meta property="og:title" content="Tea &amp; &quot;Cake&quot;">\n<meta property="og:url" content="https://example.com/teas/green">\n\n<meta name="twitter:card" content="summary">\n' },
+    { with: { title: "x".repeat(61) }, want: (r) => finds("warn", /title may be cut off/)({ node: r.node }) },
+    { with: { hide: true }, want: /name="robots" content="noindex"/ },
+    { with: { image: "tea.jpg" }, error: /whole address/ },
+    { with: { title: "" }, error: /Write a title/ },
+  ],
+  "structured-data": [
+    { with: { kind: "faq", faq: "Q?\nA </script>" }, want: (r) => !/A <\/script>/.test(r.text) && JSON.parse(r.text.replace(/<\/?script[^>]*>/g, "")).mainEntity[0].acceptedAnswer.text === "A </script>" },
+    { with: { kind: "crumbs", crumbs: "Home https://a.example/\nGreen tea https://a.example/g" }, want: (r) => { const d = JSON.parse(r.text.replace(/<\/?script[^>]*>/g, "")); return d["@type"] === "BreadcrumbList" && d.itemListElement[1].position === 2 && d.itemListElement[1].name === "Green tea"; } },
+    { with: { kind: "product", name: "Assam" }, want: has('"price": "9.20"', '"priceCurrency": "EUR"', "https://schema.org/InStock") },
+    { with: { kind: "recipe" }, want: has('"totalTime": "PT5M"', '"HowToStep"') },
+    { with: { kind: "event", end: "2027-03-19T10:00" }, error: /ends before it starts/ },
+    { with: { kind: "shop", open: "9 to 5" }, error: /Mo-Fr 09:00-18:00/ },
+    { with: { kind: "product", price: "cheap" }, error: /as a number/ },
+  ],
 };

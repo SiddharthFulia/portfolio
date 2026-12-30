@@ -102,7 +102,24 @@ function Keeps({ list, most }) {
   );
 }
 
-const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps };
+/** The page as a search result, and as the card under a shared link. */
+function Snippets({ title, text, url, site, image, alt, color }) {
+  let host = "example.com", path = "";
+  try { const u = new URL(url); host = u.hostname.replace(/^www\./, ""); path = u.pathname.split("/").filter(Boolean).join(" › "); } catch { /* the form says it */ }
+  const cut = (s, n) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, "")} …` : s);
+  return (
+    <div className="cd-snips" data-preview>
+      <figure><figcaption className="tl-label">In a search</figcaption>
+        <div className="cd-hit"><p><i style={{ background: color || undefined }} aria-hidden>{(site || host)[0]?.toUpperCase()}</i><span>{site || host}<small>{host}{path && ` › ${path}`}</small></span></p><b>{cut(title, 60)}</b><span>{cut(text, 155) || "Some words of the page itself."}</span></div>
+      </figure>
+      <figure><figcaption className="tl-label">As a shared link</figcaption>
+        <div className="cd-card"><div className="cd-card-pic" data-none={!image || undefined} style={{ "--h": color || undefined }}><span>{image ? alt || "Your picture" : "No picture"}</span></div><div><small>{host}</small><b>{cut(title, 90)}</b><span>{cut(text, 110)}</span></div></div>
+      </figure>
+    </div>
+  );
+}
+
+const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;
