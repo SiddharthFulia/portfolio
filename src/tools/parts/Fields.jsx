@@ -97,7 +97,7 @@ function Control({ field, value, set, id, about }) {
   if (type === "password") return <Password id={id} value={value} set={set} label={field.label} placeholder={placeholder} />;
   if (type === "choice") return <Choice field={field} value={value} set={set} id={id} />;
   if (type === "slider") return <Slider min={min} max={max} step={step ?? 1} value={Number(value)} onChange={set} aria-label={field.label} />;
-  if (type === "area") return <textarea id={id} aria-describedby={about} className="tl-input tl-area" style={{ "--least": field.least ?? Math.min(field.rows ?? 4, 3) }} rows={field.rows ?? 4} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)} />;
+  if (type === "area") return <textarea id={id} aria-describedby={about} className="tl-input tl-area" data-mono={field.mono || undefined} style={{ "--least": field.least ?? Math.min(field.rows ?? 4, 3) }} rows={field.rows ?? 4} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)} />;
   if (type === "color")
     return (
       <span className="tl-color">

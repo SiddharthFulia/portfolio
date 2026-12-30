@@ -107,8 +107,8 @@ export const robotsMaker = {
   kind: "form",
   fields: [
     { id: "who", label: "Search engines", type: "choice", options: [["yes", "Welcome"], ["no", "Stay out"]] },
-    { id: "not", label: "Folders and pages to leave out", type: "area", rows: 5, default: "/admin/\n/cart\n/*?sort=", hint: "One in a line. * stands for anything, $ for the end.", when: (v) => v.who === "yes" },
-    { id: "yes", label: "Still allowed inside of them", type: "area", rows: 2, default: "", placeholder: "/admin/help", when: (v) => v.who === "yes" },
+    { id: "not", label: "Folders and pages to leave out", type: "area", mono: true, rows: 5, default: "/admin/\n/cart\n/*?sort=", hint: "One in a line. * stands for anything, $ for the end.", when: (v) => v.who === "yes" },
+    { id: "yes", label: "Still allowed inside of them", type: "area", mono: true, rows: 2, default: "", placeholder: "/admin/help", when: (v) => v.who === "yes" },
     { id: "ai", label: "Robots of AI companies", type: "choice", list: true, options: [["yes", "Welcome"], ["no", "Answers yes, training no"], ["all", "Stay out"]], hint: "Some collect text to train models. Others fetch a page when somebody asks about it, and link to it." },
     { id: "map", label: "Address of your sitemap", type: "text", default: "https://example.com/sitemap.xml" },
   ],

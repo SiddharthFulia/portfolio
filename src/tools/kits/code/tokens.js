@@ -65,7 +65,7 @@ export const jwtReader = {
   kind: "text", fieldsAt: "last",
   input: { demo: true, label: "Token", sample: "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", placeholder: "eyJhbGciOi…", mono: true },
   fields: [
-    { id: "key", label: "Key, to check the signature", type: "area", rows: 3, placeholder: "The shared secret, a public key (PEM) or a JWK" },
+    { id: "key", label: "Key, to check the signature", type: "area", mono: true, rows: 3, placeholder: "The shared secret, a public key (PEM) or a JWK" },
     { id: "as", label: "The secret is", type: "choice", options: [["text", "Text"], ["b64", "Base64"]] },
   ],
   output: { label: "What it says", file: "token.json", lang: "json", type: "application/json" },
@@ -99,7 +99,7 @@ export const jwtReader = {
 export const jwtMaker = {
   kind: "form",
   fields: [
-    { id: "payload", label: "What it says", type: "area", rows: 7, default: '{\n  "sub": "1234567890",\n  "name": "Ada Lovelace",\n  "admin": true\n}' },
+    { id: "payload", label: "What it says", type: "area", mono: true, rows: 7, default: '{\n  "sub": "1234567890",\n  "name": "Ada Lovelace",\n  "admin": true\n}' },
     { id: "secret", label: "Secret", type: "text", default: "change-me-please-0123456789abcdef" },
     { id: "alg", label: "Algorithm", type: "choice", options: [["HS256", "HS256"], ["HS384", "HS384"], ["HS512", "HS512"]] },
     { id: "ends", label: "Ends after", type: "choice", options: [["0", "Never"], ["900", "15 minutes"], ["3600", "An hour"], ["86400", "A day"], ["2592000", "30 days"], ["31536000", "A year"]], default: "3600" },
@@ -128,9 +128,9 @@ export const webhookSignature = {
   fields: [
     { id: "from", label: "Sent by", type: "choice", options: Object.entries(SERVICES) },
     { id: "secret", label: "Signing secret", type: "text", default: "It's a Secret to Everybody" },
-    { id: "body", label: "Body, exactly as it arrived", type: "area", rows: 5, default: "Hello, World!" },
+    { id: "body", label: "Body, exactly as it arrived", type: "area", mono: true, rows: 5, default: "Hello, World!" },
     { id: "time", label: "Timestamp", type: "text", when: (v) => v.from === "slack", hint: "From the header X-Slack-Request-Timestamp." },
-    { id: "got", label: "Signature that came with it", type: "area", rows: 3, wide: true, default: "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17", hint: "From the header X-Hub-Signature-256, Stripe-Signature, X-Slack-Signature or X-Shopify-Hmac-Sha256." },
+    { id: "got", label: "Signature that came with it", type: "area", mono: true, rows: 3, wide: true, default: "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17", hint: "From the header X-Hub-Signature-256, Stripe-Signature, X-Slack-Signature or X-Shopify-Hmac-Sha256." },
     { id: "hash", label: "Hash", type: "choice", options: [["SHA-256", "SHA-256"], ["SHA-1", "SHA-1"], ["SHA-512", "SHA-512"]], when: (v) => v.from === "hex" || v.from === "b64" },
   ],
   about: "One changed space or line end in the body gives another signature. Sign the raw body, not JSON that was read and written again.",

@@ -82,7 +82,7 @@ export const snippetMaker = {
   fields: [
     { id: "name", label: "Name", type: "text", default: "Log a value" },
     { id: "prefix", label: "What you type", type: "text", default: "clg" },
-    { id: "body", label: "The code", type: "area", rows: 7, default: "console.log('$1', ${1:value});\n$0" },
+    { id: "body", label: "The code", type: "area", mono: true, rows: 7, default: "console.log('$1', ${1:value});\n$0" },
     { id: "holes", label: "$1 and ${1:name} are places to fill in", type: "switch", default: true, hint: "Off: every $ is an ordinary character." },
     { id: "scope", label: "Only in this language", type: "text", placeholder: "javascript", hint: "Empty: everywhere." },
     { id: "to", label: "Editor", type: "choice", options: [["code", "VS Code"], ["sublime", "Sublime Text"], ["idea", "JetBrains"]] },

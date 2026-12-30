@@ -73,7 +73,7 @@ export const semverChecker = {
   kind: "form",
   fields: [
     { id: "range", label: "Range in your package.json", type: "text", default: "^1.4.0", hint: "^1.4.0, ~1.4.0, 1.x, >=1.2 <2, 1.2 - 1.6, or two of them with ||" },
-    { id: "list", label: "Versions, one in a line", type: "area", rows: 9, default: "1.3.9\n1.4.0\n1.4.7\n1.10.2\n2.0.0-beta.1\n2.0.0" },
+    { id: "list", label: "Versions, one in a line", type: "area", mono: true, rows: 9, default: "1.3.9\n1.4.0\n1.4.7\n1.10.2\n2.0.0-beta.1\n2.0.0" },
     { id: "early", label: "Also take versions like 2.0.0-beta.1", type: "switch" },
   ],
   about: "The rules are those of npm. A version with a dash, such as 2.0.0-beta.1, is an early one and only fits when the range names it.",

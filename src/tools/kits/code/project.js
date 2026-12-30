@@ -69,7 +69,7 @@ const IGNORE = [
 ];
 export const gitignoreMaker = {
   kind: "form",
-  fields: [...IGNORE.map(([id, label, , on]) => ({ id, label, type: "switch", default: !!on })), { id: "own", label: "Your own lines", type: "area", rows: 3, default: "", placeholder: "/uploads/" }],
+  fields: [...IGNORE.map(([id, label, , on]) => ({ id, label, type: "switch", default: !!on })), { id: "own", label: "Your own lines", type: "area", mono: true, rows: 3, default: "", placeholder: "/uploads/" }],
   about: "Lines that are needed twice are written once. Files that git already tracks stay tracked.",
   compute(v) {
     const seen = new Set(), out = [];
@@ -106,10 +106,10 @@ export const readmeMaker = {
     { id: "what", label: "What it is, in one sentence", type: "text", wide: true, default: "A timer for the command line that knows how long each tea needs." },
     { id: "good", label: "What it can do, one in a line", type: "area", rows: 3, default: "Knows 40 kinds of tea\nRings, or sends a message\nWorks without the internet" },
     { id: "need", label: "What it needs", type: "text", default: "Node.js 20 or newer" },
-    { id: "install", label: "Commands to install", type: "area", rows: 2, default: "npm install -g tea-timer" },
-    { id: "use", label: "An example", type: "area", rows: 3, default: "tea-timer green --cups 2" },
+    { id: "install", label: "Commands to install", type: "area", mono: true, rows: 2, default: "npm install -g tea-timer" },
+    { id: "use", label: "An example", type: "area", mono: true, rows: 3, default: "tea-timer green --cups 2" },
     { id: "lang", label: "The example is in", type: "choice", options: [["sh", "Shell"], ["js", "JavaScript"], ["ts", "TypeScript"], ["py", "Python"], ["go", "Go"], ["rust", "Rust"]] },
-    { id: "help", label: "For people who want to help", type: "area", rows: 3, default: "npm install\nnpm test" },
+    { id: "help", label: "For people who want to help", type: "area", mono: true, rows: 3, default: "npm install\nnpm test" },
     { id: "licence", label: "Licence", type: "text", default: "MIT" },
     { id: "toc", label: "List of contents", type: "switch" },
   ],

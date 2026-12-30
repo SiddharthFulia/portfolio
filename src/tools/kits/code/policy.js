@@ -111,9 +111,9 @@ export const corsChecker = {
     { id: "page", label: "The page that asks", type: "text", default: "https://shop.example.com" },
     { id: "api", label: "The address it asks", type: "text", default: "https://api.example.org/teas" },
     { id: "method", label: "Method", type: "choice", options: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"].map((m) => [m, m]), default: "POST" },
-    { id: "headers", label: "Headers the script sets", type: "area", rows: 3, default: "Content-Type: application/json" },
+    { id: "headers", label: "Headers the script sets", type: "area", mono: true, rows: 3, default: "Content-Type: application/json" },
     { id: "cookies", label: "With cookies (credentials: \"include\")", type: "switch" },
-    { id: "answer", label: "Headers of the answer", type: "area", rows: 6, default: "Access-Control-Allow-Origin: https://shop.example.com\nAccess-Control-Allow-Methods: GET, POST" },
+    { id: "answer", label: "Headers of the answer", type: "area", mono: true, rows: 6, default: "Access-Control-Allow-Origin: https://shop.example.com\nAccess-Control-Allow-Methods: GET, POST" },
   ],
   about: "In the developer tools the answer is under Network. When a question before is sent (OPTIONS), it needs these headers too.",
   compute(v) {

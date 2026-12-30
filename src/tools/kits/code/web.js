@@ -12,7 +12,7 @@ const PORTS = { "http:": "80", "https:": "443", "ws:": "80", "wss:": "443", "ftp
 
 export const urlParser = {
   kind: "form",
-  fields: [{ id: "url", label: "Address", type: "area", rows: 3, default: "https://shop.example.com:8443/teas/green%20tea?page=2&sort=price&tag=new&tag=sale#reviews" }],
+  fields: [{ id: "url", label: "Address", type: "area", mono: true, rows: 3, default: "https://shop.example.com:8443/teas/green%20tea?page=2&sort=price&tag=new&tag=sale#reviews" }],
   compute({ url }) {
     const text = url.trim().replace(/\s*\n\s*/g, "").replace(/^(["'`])(.*)\1$/, "$2").replace(/^<(.*)>$/, "$1").trim();
     if (!text) problem("Paste an address, for example https://example.com/tea?page=2.");
@@ -88,7 +88,7 @@ const TOKEN = (t, a) => {
 };
 export const userAgentReader = {
   kind: "form",
-  fields: [{ id: "ua", label: "User agent", type: "area", rows: 4, default: globalThis.document ? globalThis.navigator.userAgent : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", hint: "It starts with the one of your own browser." }],
+  fields: [{ id: "ua", label: "User agent", type: "area", mono: true, rows: 4, default: globalThis.document ? globalThis.navigator.userAgent : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", hint: "It starts with the one of your own browser." }],
   compute({ ua }) {
     const text = ua.trim().replace(/^user-agent:\s*/i, "").replace(/\s+/g, " ").slice(0, 2000);
     if (text.length < 3) problem("Paste a user agent. Yours is in the field when you open this page.");
@@ -195,7 +195,7 @@ const HALF = 60 * 60 * 24;
 export const cacheControl = {
   kind: "form",
   fields: [
-    { id: "header", label: "Cache-Control", type: "area", rows: 2, wide: true, default: "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
+    { id: "header", label: "Cache-Control", type: "area", mono: true, rows: 2, wide: true, default: "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
     { id: "age", label: "Age of the copy when it arrives", type: "number", default: "0", unit: "seconds", hint: "The Age header, when a cache in between had it for a while." },
   ],
   about: "Two copies can exist: one in the browser of the visitor, one in the caches in between, such as a CDN.",

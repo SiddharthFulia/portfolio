@@ -250,7 +250,7 @@ export const responsivePreview = studio({
         <Fields values={s} onChange={set} fields={[{ id: "show", label: "Show", type: "choice", options: [["one", "One width"], ["all", "All at once"]] }, { id: "scripts", label: "Let its scripts run", type: "switch" }]} />
         <p className="tl-hint">Your page runs in a locked frame. Pictures, styles and scripts from other addresses are not loaded, so put what matters into the page.</p>
       </div>
-      <Fields values={s} onChange={set} fields={[{ id: "html", label: "HTML of your page", type: "area", rows: 11 }]} />
+      <Fields values={s} onChange={set} fields={[{ id: "html", label: "HTML of your page", type: "area", mono: true, rows: 11 }]} />
     </>
   ),
   titleOf: (s) => /<title[^>]*>([^<]*)/i.exec(s.html)?.[1].trim() || "Page",
