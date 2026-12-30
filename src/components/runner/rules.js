@@ -7,6 +7,9 @@
 //   for (const e of step(run)) …      what happened in this step
 //   release(run)                      the practice ends, the run begins
 //   revive(run)                       once per run: on from where it ended
+//   step(run, pace)                   pace below 1: the world stands or gathers way. The runner
+//                                     still moves, and nothing can be hit
+//   clear(run, seconds)               takes away what lies so near ahead
 //
 // scripts/test-hand-runner.mjs plays it and proves that every row can be passed.
 
@@ -114,7 +117,13 @@ export const gapAt = (level, speed) => LONGEST + LEVELS[level].calm * speed
 /** So far ahead there are things. */
 export const sight = (run) => Math.max(95, run.speed * 3)
 
-export function step(run) {
+/** Free way for so many seconds: after a rest nobody runs straight into something. */
+export function clear(run, seconds) {
+  const to = run.way + run.speed * seconds
+  for (const o of run.things) if (!o.gone && o.at - o.reach < to) { o.gone = true; o.away = true }
+}
+
+export function step(run, pace = 1) {
   const { events } = run
   events.length = 0
   if (!run.alive) return events
@@ -137,13 +146,16 @@ export function step(run) {
     }
   }
   if (run.slide > 0) run.slide = Math.max(0, run.slide - STEP)
-  if (run.shield > 0) { run.shield -= STEP; if (run.shield <= 0) { run.shield = 0; events.push({ type: 'spent' }) } }
+  if (run.shield > 0) { run.shield -= STEP * pace; if (run.shield <= 0) { run.shield = 0; events.push({ type: 'spent' }) } }
 
-  run.way += run.speed * STEP
+  run.way += run.speed * STEP * pace
   if (run.practice) return events
-  run.speed = Math.min(most, run.speed + accel * STEP)
+  run.speed = Math.min(most, run.speed + accel * STEP * pace)
   while (run.next < run.way + sight(run)) lay(run)
   for (const list of [run.things, run.gold, run.gifts]) while (list.length && list[0].at < run.way - 9) list.shift()
+
+  run.score = Math.floor(metres(run)) + run.coins * COIN
+  if (pace < 1) return events
 
   // what it meets
   for (const o of run.things) {
