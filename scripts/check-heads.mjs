@@ -104,7 +104,7 @@ function check(path, html, page) {
   need(count(html, /<div id="root">/g) === 1 && !/undefined|\[object |NaN/.test(html.split('<div id="root">')[1].replace(/<pre>[\s\S]*?<\/pre>/g, '')), `${path} has a hole in its text`)
   if (!page) return need(html.includes('content="noindex"') && !html.includes('rel="canonical"'), `${path} must stay out of the search results`)
   need(count(html, /rel="canonical"/g) === 1 && html.includes(`<link rel="canonical" href="${SITE}${path}" />`), `${path} needs itself as the one canonical address`)
-  need(!html.includes('noindex'), `${path} is public and says noindex`)
+  need(!/<meta name="robots"[^>]*noindex/.test(html), `${path} is public and says noindex`)
   for (const [, json] of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
     try { need(JSON.parse(json)['@graph'].every((x) => x['@type']), `${path} has structured data without a type`) } catch { wrong.push(`${path} has structured data that is not JSON`) }
   }
