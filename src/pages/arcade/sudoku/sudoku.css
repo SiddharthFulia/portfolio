@@ -1,6 +1,6 @@
 /* Sudoku: the wall is one canvas over the whole stage (sudoku/painter.js). What
    lies on it here is placed by the same plan (sudoku/wall.js). */
-.sdk { --cobalt: #1b3c92; position: relative; width: 100cqw; height: 100cqh; overflow: hidden; user-select: none; -webkit-user-select: none; background: #dfa138; }
+.sdk { --cobalt: #1b3c92; position: relative; width: 100cqw; height: 100cqh; overflow: hidden; contain: content; user-select: none; -webkit-user-select: none; background: #dfa138; }
 .sdk-cells { position: absolute; display: grid; touch-action: manipulation; }
 .sdk-cell, .sdk-key { -webkit-tap-highlight-color: transparent; }
 .sdk-cell:focus-visible, .sdk-key.sdk-key:focus-visible { outline: 3px solid #fff; outline-offset: -5px; border-radius: 8px; }
@@ -39,7 +39,7 @@
 .sdk-end {
   position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px;
   border: 4px solid var(--cobalt); border-radius: 8px; background: linear-gradient(160deg, #16275c, #0f1c46);
-  box-shadow: inset 0 0 0 3px #f4f1e6, 4px 10px 22px rgb(74 34 4 / 0.55); color: #f4f1e6; text-align: center; animation: sdk-end 0.45s 0.9s both;
+  box-shadow: inset 0 0 0 3px #f4f1e6, 4px 10px 22px rgb(74 34 4 / 0.55); color: #f4f1e6; text-align: center; animation: sdk-end 0.45s 0.4s both;
 }
 .sdk-end h2 { margin: 0; font: 800 clamp(20px, 2.6cqw, 28px) / 1.15 Poppins, sans-serif; }
 .sdk-end p { margin: 0; font-size: 15px; }

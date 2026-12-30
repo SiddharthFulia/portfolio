@@ -48,6 +48,14 @@ export default function Sudoku() {
   }, [])
   useEffect(() => { painter.current.show({ game, chosen, notes, won, blank: paused }) }, [game, chosen, notes, won, paused])
 
+  // The card waits until the last tile lies: both in one frame would make a phone stumble.
+  const [card, setCard] = useState(false)
+  useEffect(() => {
+    if (!won) { setCard(false); return undefined }
+    const id = setTimeout(() => setCard(true), 500)
+    return () => clearTimeout(id)
+  }, [won])
+
   const at = useRef(chosen)
   at.current = chosen
   useEffect(() => {
@@ -114,7 +122,7 @@ export default function Sudoku() {
         {plan && (
           <>
             <Cells plan={plan} game={game} chosen={chosen} hidden={paused} choose={hands.choose} />
-            {won ? (
+            {won ? card && (
               <div className="sdk-end" style={px(plan.end)} role="status">
                 <NewBest row={!plan.wide} />
                 <h2>Solved in {clock(Math.max(1, seconds))}</h2>

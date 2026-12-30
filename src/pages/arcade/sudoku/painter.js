@@ -21,7 +21,8 @@ const EMPTY = { game: null, chosen: -1, notes: false, blank: false, won: false }
 
 export default function makePainter(canvas, onPlan) {
   const ctx = canvas.getContext('2d'), tiles = makeTiles(), stamp = stamps(), feel = makeFeel()
-  let plan = null, raf = 0, last = 0, now = 0, seen = EMPTY, faces = [], done = new Set(), pressed = 0, wonAt = 0
+  let pen = ctx // the canvas, or the layer that is being painted
+  let plan = null, raf = 0, last = 0, now = 0, shown = 0, seen = EMPTY, faces = [], done = new Set(), pressed = 0, wonAt = 0
   const moves = new Map()           // cell: how its tile comes, { kind, from, at, ms }
   const gone = [], shines = []      // tiles being taken out, light that runs over a cell
   const blooms = new Map()          // flower: when it opened
@@ -44,6 +45,7 @@ export default function makePainter(canvas, onPlan) {
   const show = (next) => {
     const was = seen, start = performance.now(), fresh = next.game?.puzzle !== was.game?.puzzle
     seen = { ...next }
+    shown++
     if (!next.game) { faces = []; done = new Set(); moves.clear(); blooms.clear(); gone.length = shines.length = 0; feel.clear(); wake(); return }
     const before = faces
     faces = Array.from({ length: CELLS }, (_, i) => faceOf(next, i))
@@ -89,16 +91,16 @@ export default function makePainter(canvas, onPlan) {
   }
 
   /* ── The picture ─────────────────────────────────── */
-  const put = (x, y, scale, C, paint) => { ctx.save(); ctx.translate(x + C / 2, y + C / 2); ctx.scale(scale, scale); ctx.translate(-C / 2, -C / 2); paint(); ctx.restore() }
+  const put = (x, y, scale, C, paint) => { pen.save(); pen.translate(x + C / 2, y + C / 2); pen.scale(scale, scale); pen.translate(-C / 2, -C / 2); paint(); pen.restore() }
   // On a tile the colour goes under the paint of the digit, on mortar over it.
-  const wash = (i, colour) => { const [x, y] = plan.at(i), m = plan.C * 0.022; ctx.globalCompositeOperation = faces[i] ? 'multiply' : 'source-over'; ctx.fillStyle = colour; ctx.beginPath(); ctx.roundRect(x + m, y + m, plan.C - m * 2, plan.C - m * 2, plan.C * 0.05); ctx.fill(); ctx.globalCompositeOperation = 'source-over' }
+  const wash = (i, colour) => { const [x, y] = plan.at(i), m = plan.C * 0.022; pen.globalCompositeOperation = faces[i] ? 'multiply' : 'source-over'; pen.fillStyle = colour; pen.beginPath(); pen.roundRect(x + m, y + m, plan.C - m * 2, plan.C - m * 2, plan.C * 0.05); pen.fill(); pen.globalCompositeOperation = 'source-over' }
 
   const drawTile = (i, f) => {
     const { C } = plan, [x, y] = plan.at(i), m = moves.get(i), t = m ? Math.min(1, (now - m.at) / m.ms) : 1, n = seen.blank ? 0 : f.n
-    const paint = (kind = f.kind) => tiles.tile(ctx, 0, 0, C, n, seen.blank && kind === 'wrong' ? 'own' : kind)
+    const paint = (kind = f.kind) => tiles.tile(pen, 0, 0, C, n, seen.blank && kind === 'wrong' ? 'own' : kind)
     if (!m || t >= 1) { if (m) landed(i, m); put(x, y, 1, C, paint); return }
     if (t < 0) return
-    if (m.kind === 'drop') { ctx.globalAlpha = Math.min(1, t * 3); put(x, y, 1.35 - 0.35 * out(t), C, paint); ctx.globalAlpha = 1 }
+    if (m.kind === 'drop') { pen.globalAlpha = Math.min(1, t * 3); put(x, y, 1.35 - 0.35 * out(t), C, paint); pen.globalAlpha = 1 }
     if (m.kind === 'crack') put(x + Math.sin(t * 19) * C * 0.03 * (1 - t), y, 1, C, () => paint(t < 0.25 ? 'own' : 'wrong'))
   }
   const landed = (i, m) => {
@@ -108,12 +110,14 @@ export default function makePainter(canvas, onPlan) {
     feel.sparks(x + C / 2, y + C * 0.96, { color: ['#e9c9a4', '#b98663', '#fff3dc'], n: 7, speed: C * 0.022, size: C * 0.05, fall: C * 0.0016, life: 20, dir: -Math.PI / 2, wide: 2.8 })
   }
 
-  const drawBoard = () => {
-    const { C, at } = plan, { game, chosen, blank, won } = seen
-    const mark = chosen >= 0 && !blank && !won, value = mark ? game?.board[chosen] : 0
+  const marked = () => seen.chosen >= 0 && !seen.blank && !seen.won
+
+  const drawCells = () => {
+    const { C, at } = plan, { game, chosen, blank } = seen, mark = marked(), value = mark ? game?.board[chosen] : 0
+    view.stamp(pen, 'wall', 'wall', (g) => paintWall(g, plan))
     for (let i = 0; i < CELLS; i++) {
       const f = faces[i], [x, y] = at(i), m = f && moves.get(i)
-      if (!f || m) { tiles.clay(ctx, x, y, C, i * 7 + Math.floor(i / 9)); if (!f && game && !blank && game.notes[i]) tiles.notes(ctx, x, y, C, game.notes[i]) }
+      if (!f || m) { tiles.clay(pen, x, y, C, i * 7 + Math.floor(i / 9)); if (!f && game && !blank && game.notes[i]) tiles.notes(pen, x, y, C, game.notes[i]) }
       if (f && m?.kind !== 'fly') drawTile(i, f)
     }
     if (mark) {
@@ -123,10 +127,15 @@ export default function makePainter(canvas, onPlan) {
         if (i === chosen || game.board[i] !== value) continue
         const bad = clash.has(i), [x, y] = at(i), w = Math.max(2, C * 0.055)
         wash(i, bad ? '#ffb8a6' : '#ffd968')
-        ctx.strokeStyle = bad ? '#c22a14' : '#c98400'; ctx.lineWidth = w; ctx.setLineDash(bad ? [C * 0.14, C * 0.07] : [])
-        ctx.beginPath(); ctx.roundRect(x + w * 0.9, y + w * 0.9, C - w * 1.8, C - w * 1.8, C * 0.05); ctx.stroke(); ctx.setLineDash([])
+        pen.strokeStyle = bad ? '#c22a14' : '#c98400'; pen.lineWidth = w; pen.setLineDash(bad ? [C * 0.14, C * 0.07] : [])
+        pen.beginPath(); pen.roundRect(x + w * 0.9, y + w * 0.9, C - w * 1.8, C - w * 1.8, C * 0.05); pen.stroke(); pen.setLineDash([])
       }
     }
+  }
+
+  // What comes, goes and shines over the cells.
+  const drawChanges = () => {
+    const { C, at } = plan, { game, chosen } = seen
     for (const g of gone) { const t = (now - g.at) / LIFT, [x, y] = at(g.i); if (t < 1) { ctx.globalAlpha = 1 - t; put(x, y - C * 0.16 * out(t), 1 + 0.12 * t, C, () => tiles.tile(ctx, 0, 0, C, g.face.n, g.face.kind)); ctx.globalAlpha = 1 } }
     for (const [f, start] of blooms) {
       const t = Math.min(1, (now - start) / BLOOM), [x, y] = at(f), next = at(f + 10)
@@ -141,7 +150,7 @@ export default function makePainter(canvas, onPlan) {
       light.addColorStop(0, 'rgba(255, 240, 170, 0)'); light.addColorStop(0.5, 'rgba(255, 246, 200, 0.85)'); light.addColorStop(1, 'rgba(255, 240, 170, 0)')
       ctx.fillStyle = light; ctx.fillRect(x, y, C, C); ctx.restore()
     }
-    if (mark) {
+    if (marked()) {
       const t = calm.matches ? 1 : Math.min(1, (now - frame.at) / 80), x = frame.fx + (frame.x - frame.fx) * out(t), y = frame.fy + (frame.y - frame.fy) * out(t), w = Math.max(3, C * 0.085)
       if (!game.board[chosen]) glow(ctx, x + C / 2, y + C / 2, C * 0.75, '#ffcf6a', 0.5)
       for (const [colour, wide] of [['#4b2600', w + 3], ['#ffd043', w]]) { ctx.strokeStyle = colour; ctx.lineWidth = wide; ctx.beginPath(); ctx.roundRect(x, y, C, C, C * 0.09); ctx.stroke() }
@@ -156,15 +165,15 @@ export default function makePainter(canvas, onPlan) {
     if (game) for (const v of game.board) left[v]--
     for (let n = 1; n <= 9; n++) {
       const { x, y, size } = tilesAt[n - 1], many = Math.max(0, left[n]), step = Math.max(1.4, size * 0.032), down = press[n] * size * 0.05
-      if (!many) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#7a4a14'; ctx.beginPath(); ctx.ellipse(x + size / 2, y + size * 0.97, size * 0.4, size * 0.035, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; continue }
-      ctx.fillStyle = 'rgba(80, 38, 6, 0.32)'; ctx.fillRect(x + size * 0.1, y - many * step + size * 0.12, size + many * step, size * 0.88 + many * step)
+      if (!many) { pen.globalAlpha = 0.5; pen.fillStyle = '#7a4a14'; pen.beginPath(); pen.ellipse(x + size / 2, y + size * 0.97, size * 0.4, size * 0.035, 0, 0, 7); pen.fill(); pen.globalAlpha = 1; continue }
+      pen.fillStyle = 'rgba(80, 38, 6, 0.32)'; pen.fillRect(x + size * 0.1, y - many * step + size * 0.12, size + many * step, size * 0.88 + many * step)
       for (let k = many - 1; k > 0; k--) {
         const a = x + k * step, b = y - k * step
-        ctx.fillStyle = '#7d766a'; ctx.beginPath(); ctx.roundRect(a + size * 0.02, b + size * 0.02, size * 0.97, size * 0.97, size * 0.06); ctx.fill()
-        ctx.fillStyle = k % 2 ? '#e6e0d0' : '#f4f0e4'; ctx.beginPath(); ctx.roundRect(a + size * 0.02, b + size * 0.02, size * 0.95, size * 0.95, size * 0.06); ctx.fill()
+        pen.fillStyle = '#7d766a'; pen.beginPath(); pen.roundRect(a + size * 0.02, b + size * 0.02, size * 0.97, size * 0.97, size * 0.06); pen.fill()
+        pen.fillStyle = k % 2 ? '#e6e0d0' : '#f4f0e4'; pen.beginPath(); pen.roundRect(a + size * 0.02, b + size * 0.02, size * 0.95, size * 0.95, size * 0.06); pen.fill()
       }
       put(x, y + down, 1 - press[n] * 0.03, size, () => {
-        if (notes && !blank) { tiles.clay(ctx, 0, 0, size, n); tiles.chalk(ctx, 0, 0, size, n) } else tiles.tile(ctx, 0, 0, size, blank ? 0 : n, 'own')
+        if (notes && !blank) { tiles.clay(pen, 0, 0, size, n); tiles.chalk(pen, 0, 0, size, n) } else tiles.tile(pen, 0, 0, size, blank ? 0 : n, 'own')
       })
     }
   }
@@ -197,9 +206,12 @@ export default function makePainter(canvas, onPlan) {
 
   const draw = () => {
     feel.before(ctx, view)
-    view.stamp(ctx, 'wall', 'wall', (g) => paintWall(g, plan))
-    drawBoard()
-    drawShelf()
+    // Nearly always everything but a tile or two rests: that is one picture then.
+    const rests = [...moves.values()].every((m) => m.kind === 'fly'), shelf = press.every((p) => p === 0 || p === 1)
+    if (rests) view.stamp(ctx, 'rest', `${shown} ${[...moves.keys()]} ${shelf && press}`, (g) => { pen = g; g.canvas.dataset.k = canvas.dataset.k; drawCells(); if (shelf) drawShelf(); pen = ctx })
+    else drawCells()
+    drawChanges()
+    if (!rests || !shelf) drawShelf()
     drawMural()
     drawFlights()
     feel.after(ctx)
