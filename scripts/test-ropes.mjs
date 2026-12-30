@@ -1,11 +1,15 @@
 // Plays Rope Cutter without a picture: node scripts/test-ropes.mjs
 // Every level can be won on each difficulty, no round goes on for ever once all
-// twines are cut, and points are paid as the rules say.
-import { BULB_R, DIFFICULTIES, DROP_R, H, LEVELS, W, cut, holds, newLevel, pop, snip, step } from '../src/pages/arcade/rope-cutter/rules.js'
+// twines are cut, and points are paid as the rules say. Then a person who cuts a
+// little too early or too late plays every level: no level may hang on one exact
+// moment.
+import * as rules from '../src/pages/arcade/rope-cutter/rules.js'
+import { dice, findPlan, play } from './human-cutter.mjs'
+
+const { BULB_R, DIFFICULTIES, DROP_R, H, LEVELS, W, cut, holds, newLevel, pop, snip, step } = rules
 
 let bad = 0
 const ok = (what, good, more = '') => { if (!good) bad++; console.log(`${good ? 'ok  ' : 'FAIL'} ${what}${more ? ` (${more})` : ''}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const quiet = () => {}
 
 for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
@@ -45,6 +49,12 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   const s = newLevel(0, DIFFICULTIES.Medium), d = s.drops[0]
   Object.assign(s.bulb, { x: d.x + BULB_R + DROP_R + 4, y: d.y, px: d.x + BULB_R + DROP_R + 4, py: d.y }); for (const l of s.links) l.cut = true
   step(s, quiet); ok('a drop beside the bulb stays', !d.taken); Object.assign(s.bulb, { x: d.x, y: d.y, px: d.x, py: d.y }); step(s, quiet); ok('one that it touches is taken', d.taken && s.score === 500)
+}
+console.log(`\nwon by a person who knows what to cut, of 100\nlevel   ${LEVELS.map((_, i) => String(i + 1).padStart(5)).join('')}  middle`)
+for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
+  const won = LEVELS.map((_, i) => { const plan = findPlan(rules, i, cfg, dice(11 + i)); return plan ? Array.from({ length: 100 }, (_, g) => play(rules, i, cfg, plan, dice(97 + g * 7919 + i * 131))).filter(Boolean).length : 0 })
+  console.log(`${mode.padEnd(8)}${won.map((n) => String(n).padStart(5)).join('')}${String(Math.round(won.reduce((a, b) => a + b) / won.length)).padStart(8)}`)
+  ok(`${mode}: no level hangs on one exact moment`, won.every((n) => n >= (mode === 'Easy' ? 80 : 60)))
 }
 console.log(bad ? `${bad} failed` : 'all good')
 process.exit(bad ? 1 : 0)
