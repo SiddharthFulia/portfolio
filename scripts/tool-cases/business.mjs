@@ -43,6 +43,10 @@ export default {
       const { pages } = await pdfWords(page, help); assert.equal(pages.length, 2); says(pages[1], "Page 2 of 2", "2,688.00");
     } },
     { do: async (page) => { await page.getByRole("button", { name: "Empty page" }).click(); await page.getByRole("button", { name: "PDF", exact: true }).click(); await page.getByText("The page is still empty").waitFor(); } },
+    { do: async (page) => { // one tab stop for the designs, the arrows go through them
+      const radio = (name) => page.getByRole("radiogroup", { name: "Design" }).getByRole("radio", { name, exact: true }); assert.equal(await page.getByRole("radiogroup", { name: "Design" }).locator("[tabindex='0']").count(), 1);
+      await radio("Clean").focus(); await page.keyboard.press("ArrowRight"); assert.equal(await radio("Band").getAttribute("aria-checked"), "true"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); assert.equal(await radio("Side").getAttribute("aria-checked"), "true"); assert.ok(await radio("Side").evaluate((e) => e === document.activeElement));
+    } },
     { do: async (page, help) => { // a quantity with its unit, and a price nobody can read
       await page.getByRole("button", { name: "Empty page" }).click(); await fill(page, { From: "A", "Description, line 1": "Work", "Quantity, line 1": "3 h", "Price, line 1": "abc" });
       await page.getByText('I can\'t read "abc" as a number').first().waitFor(); assert.equal(await page.getByLabel("Price, line 1", { exact: true }).getAttribute("aria-invalid"), "true");

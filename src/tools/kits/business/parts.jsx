@@ -24,9 +24,18 @@ export async function pictureFrom(file, edge = 700) {
   return { src, w, h };
 }
 async function seeThrough(pic) {
-  const c = new OffscreenCanvas(64, 64), x = c.getContext("2d", { willReadFrequently: true });
+  const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), x = c.getContext("2d", { willReadFrequently: true });
   x.drawImage(pic, 0, 0, 64, 64);
   return x.getImageData(0, 0, 64, 64).data.some((v, i) => i % 4 === 3 && v < 250);
+}
+
+/** Tab stops once at a group of choices, and the arrows go through it: onKeyDown for role="radiogroup". */
+export function arrows(e) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], all = [...e.currentTarget.querySelectorAll("[role=radio]")], i = all.indexOf(document.activeElement);
+  if (!step || i < 0) return;
+  e.preventDefault();
+  const next = all[(i + step + all.length) % all.length];
+  next.focus(); next.click();
 }
 
 export function PictureField({ label, value, onChange, edge, hint }) {

@@ -13,7 +13,7 @@ import { problem } from "../../problem.js";
 import PaperView, { Sheet } from "./PaperView";
 import { HERE } from "./paper.js";
 import { DATE_STYLES, DESIGNS, KINDS, LANGUAGES, drawDocument, sumsOf, unread, word } from "./paperwork.js";
-import { PictureField, SavePages } from "./parts";
+import { arrows, PictureField, SavePages } from "./parts";
 import { CURRENCY_OPTIONS, NUMBER_STYLES, amount, placesOf, plainAmount } from "./sums.js";
 
 const day = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -131,12 +131,12 @@ function Looks({ kind, state, set, start }) {
   const pics = useMemo(() => all.map(([id]) => { try { return drawDocument(kind, { ...small, design: id })[0]; } catch { return drawDocument(kind, { ...start, design: id, color: small.color })[0]; } }), [small, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <div role="radiogroup" aria-label="Design" className="bz-looks">
-        {all.map(([id, name], i) => <Button key={id} variant="bare" role="radio" aria-checked={state.design === id} className="bz-look" onClick={() => set({ design: id })}><span><Sheet page={pics[i]} /></span>{name}</Button>)}
+      <div role="radiogroup" aria-label="Design" className="bz-looks" onKeyDown={arrows}>
+        {all.map(([id, name], i) => <Button key={id} variant="bare" role="radio" aria-checked={state.design === id} tabIndex={state.design === id ? 0 : -1} className="bz-look" onClick={() => set({ design: id })}><span><Sheet page={pics[i]} /></span>{name}</Button>)}
       </div>
       {state.design !== "till" && (
-        <div role="radiogroup" aria-label="Colour" className="bz-inks">
-          {INKS.map(([c, name]) => <Button key={c} variant="bare" role="radio" aria-checked={state.color === c} aria-label={name} title={name} className="bz-ink" style={{ "--c": c }} onClick={() => set({ color: c })}><i /></Button>)}
+        <div role="radiogroup" aria-label="Colour" className="bz-inks" onKeyDown={arrows}>
+          {INKS.map(([c, name], i) => <Button key={c} variant="bare" role="radio" aria-checked={state.color === c} tabIndex={state.color === c || (!i && !INKS.some(([x]) => x === state.color)) ? 0 : -1} aria-label={name} title={name} className="bz-ink" style={{ "--c": c }} onClick={() => set({ color: c })}><i /></Button>)}
           <input type="color" aria-label="Own colour" title="Own colour" value={state.color} onChange={(e) => set({ color: e.target.value })} />
         </div>
       )}

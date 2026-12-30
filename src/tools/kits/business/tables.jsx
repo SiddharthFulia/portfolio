@@ -126,7 +126,7 @@ export const timeSheet = {
           ))}
           <Button variant="secondary" className="self-start" icon={<Plus size={17} aria-hidden />} disabled={s.rows.length > 199} onClick={next}>Next day</Button>
         </div>
-        <div className="tl-panel" aria-live="polite">
+        <div className="tl-panel grid gap-4" aria-live="polite">
           <div className="bz-total">
             <div><p className="tl-label">Together</p><p className="tl-big-value" style={{ "--len": 12 }}>{hm(h.total)}</p><p className="tl-hint">{(h.total / 60).toLocaleString("en-US", { maximumFractionDigits: 2 })} hours</p></div>
             {h.per > 0 && <div><p className="tl-label">Pay</p><p className="tl-big-value" style={{ "--len": 12 }}>{cash(h.pay)}</p></div>}
