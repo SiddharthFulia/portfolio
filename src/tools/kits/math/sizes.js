@@ -16,10 +16,6 @@ export function spoon(v) {
   const n = f === 1 ? w + 1 : w;
   return words ? `${n ? `${n} ` : ""}${words}` : n ? String(n) : fixed(v, 2);
 }
-const kitchen = (v) => {
-  const n = need(String(v).replace(/^(\d+)?\s*(\d+)\/(\d+)$/, (_, a, b, c) => (Number(c) ? String(Number(a ?? 0) + Number(b) / Number(c)) : "")), "Write how much, for example 2, 1/2 or 250.", { above: 0, max: 1e6 });
-  return n;
-};
 export const cupsToGrams = {
   kind: "form",
   fields: [
@@ -27,9 +23,9 @@ export const cupsToGrams = {
     { id: "x", label: "How much", type: "text", default: "2" }, { id: "unit", label: "Measured in", type: "choice", options: MEASURE },
   ],
   compute({ food, x, unit }) {
-    const v = kitchen(x), [name, grams] = FOOD[food], dense = grams / CUP, ml = unit in ML ? v * ML[unit] : (v * GR[unit]) / dense, g = ml * dense, wet = unit in ML;
+    const v = need(x, "Write how much, for example 2, 1/2 or 250.", { above: 0, max: 1e6 }), [name, grams] = FOOD[food], dense = grams / CUP, ml = unit in ML ? v * ML[unit] : (v * GR[unit]) / dense, g = ml * dense, wet = unit in ML;
     return {
-      big: wet ? { label: name, value: g >= 50 ? `${fixed(g, 0)} g` : `${fixed(g, 1)} g`, note: `${show(ml, 3)} ml` } : { label: name, value: ml > CUP / 5 ? `${spoon(ml / CUP)} ${ml / CUP > 1.05 ? "cups" : "cup"}` : ml >= ML.tbsp * 0.95 ? `${spoon(ml / ML.tbsp)} tbsp` : `${spoon(ml / ML.tsp)} tsp`, note: `${show(ml, 3)} ml` },
+      big: wet ? { label: name, value: g >= 50 ? `${fixed(g, 0)} g` : `${fixed(g, 1)} g`, note: `${show(ml, 3)} ml` } : { label: name, value: ml > CUP / 5 ? `${spoon(ml / CUP)} ${ml / CUP > 1.05 ? "cups" : "cup"}` : ml >= ML.tbsp * 0.95 ? `${spoon(ml / ML.tbsp)} tbsp` : `${spoon(ml / ML.tsp)} tsp`, note: `to the nearest spoon or part of a cup, ${show(ml, 3)} ml exactly` },
       picture: jug(ml, g),
       rows: [["Grams", `${fixed(g, 1)} g`], ["Ounces", `${fixed(g / GR.oz, 2)} oz`], ["Cups (US)", spoon(ml / CUP)], ["Cups (250 ml)", spoon(ml / 250)], ["Tablespoons", spoon(ml / ML.tbsp)], ["Teaspoons", spoon(ml / ML.tsp)], ["Millilitres", `${fixed(ml, 0)} ml`]],
       note: food === "water" ? undefined : "How a cup is filled changes its weight by a tenth or more. Flour is meant spooned in and levelled.",
@@ -60,13 +56,13 @@ export const shoeSizes = {
   compute({ know, x }) {
     const v = need(x, "Write your size, for example 42.", { above: 0, max: 100 }), cm = know === "inch" ? v * 2.54 : SHOE[know][1](v);
     if (cm < 20 || cm > 36) problem("This page is for adult feet between 20 and 36 cm. Check whether the size fits the country you chose.");
-    const say = (f) => ({ eu: fixed(halves(SHOE.eu[0](f)), 1), uk: fixed(halves(SHOE.uk[0](f)), 1), usm: fixed(halves(SHOE.usm[0](f)), 1), usw: fixed(halves(SHOE.usw[0](f)), 1) }), s = say(cm);
+    const say = (f) => ({ eu: fixed(halves(SHOE.eu[0](f)), 1), uk: fixed(halves(SHOE.uk[0](f)), 1), usm: fixed(halves(SHOE.usm[0](f)), 1), usw: fixed(halves(SHOE.usw[0](f)), 1) }), s = say(cm), [label, value] = { eu: ["UK, US men or US women", `UK ${s.uk}, US ${s.usm} or ${s.usw}`], uk: ["EU, US men or US women", `EU ${s.eu}, US ${s.usm} or ${s.usw}`], usm: ["EU, UK and US women", `EU ${s.eu}, UK ${s.uk}, US ${s.usw}`], usw: ["EU, UK and US men", `EU ${s.eu}, UK ${s.uk}, US ${s.usm}`] }[know] ?? ["EU, UK, US men or US women", `EU ${s.eu}, UK ${s.uk}, US ${s.usm} or ${s.usw}`];
     return {
-      big: { label: know === "eu" ? "UK, US men and US women" : "EU, UK and US", value: know === "eu" ? `UK ${s.uk}, US ${s.usm} or ${s.usw}` : `EU ${s.eu}, UK ${s.uk}`, note: `for a foot of ${fixed(cm, 1)} cm` },
+      big: { label, value, note: `for a foot of ${fixed(cm, 1)} cm` },
       picture: picture(`The sole of a foot ${fixed(cm, 1)} cm long`, 170, (w) => { const k = Math.min(9, (w - 40) / 31), L = cm * k, x0 = (w - L) / 2, y = 66, p = (a, b) => `${x0 + a * L} ${y + b * L}`; return [path(`M${p(0, 0.02)}C${p(0, -0.16)} ${p(0.16, -0.15)} ${p(0.3, -0.12)}S${p(0.55, -0.12)} ${p(0.7, -0.18)}S${p(0.98, -0.18)} ${p(1, -0.05)}S${p(0.86, 0.19)} ${p(0.68, 0.19)}S${p(0.42, 0.11)} ${p(0.3, 0.13)}S${p(0, 0.17)} ${p(0, 0.02)}Z`, "shape"), line(x0, 124, x0 + L, 124, "ink"), line(x0, 116, x0, 132, "ink"), line(x0 + L, 116, x0 + L, 132, "ink"), Array.from({ length: Math.floor(cm) }, (_, i) => line(x0 + (i + 1) * k, 124, x0 + (i + 1) * k, (i + 1) % 5 ? 120 : 116, "thin")), text(w / 2, 150, `${fixed(cm, 1)} cm, ${fixed(cm / 2.54, 1)} inches`)]; }),
       rows: [["EU", s.eu], ["UK", s.uk], ["US, men", s.usm], ["US, women", s.usw], ["Japan, or Mondopoint", `${fixed(halves(cm), 1)} cm, ${Math.round(halves(cm) * 10)}`]],
-      table: { head: ["Foot in cm", "EU", "UK", "US men", "US women"], rows: Array.from({ length: 19 }, (_, i) => 22 + i / 2).map((f) => { const r = say(f); return [f.toFixed(1), r.eu, r.uk, r.usm, r.usw]; }), file: "shoe-sizes.csv" },
-      note: "Worked out from the length of the foot, as the international standard does. Brands differ by up to a size.",
+      table: { head: ["Foot in cm", "EU", "UK", "US men", "US women"], rows: Array.from({ length: 19 }, (_, i) => 22 + i / 2).map((f) => { const r = say(f); return [`${f.toFixed(1)}${Math.abs(f - cm) < 0.25 || (f - cm === 0.25) ? " (yours)" : ""}`, r.eu, r.uk, r.usm, r.usw]; }), file: "shoe-sizes.csv" },
+      note: "Worked out from the length of the foot, as the international standard does. Brands differ by up to a size, so trust the centimetres on the box most.",
     };
   },
 };
@@ -80,7 +76,7 @@ const SETS = {
   women: { list: WOMEN, head: [["us", "US"], ["uk", "UK"], ["de", "Germany"], ["fr", "France"], ["it", "Italy"], ["bust", "Bust, cm"], ["waist", "Waist, cm"], ["hip", "Hip, cm"]], letter: (r) => letters(r.bust, [82, 90, 98, 107, 119, 131]) },
   men: { list: MEN, head: [["eu", "EU"], ["uk", "UK"], ["us", "US"], ["chest", "Chest, cm"], ["waist", "Waist, cm"]], letter: (r) => letters(r.chest, [86, 94, 102, 110, 118, 129]) },
 };
-const pickFrom = (set) => SETS[set].head.map(([k, l]) => [k, /cm/.test(l) ? l : `${l} size`]);
+const pickFrom = (set) => SETS[set].head.map(([k, l]) => [k, /cm/.test(l) ? l : `${{ Germany: "German", France: "French", Italy: "Italian" }[l] ?? l} size`]);
 export const clothesSizes = {
   kind: "form",
   fields: [

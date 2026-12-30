@@ -389,6 +389,8 @@ export default {
   "kg-to-lb": [
     { want: both("154.3236 lb", { "Stones and pounds": "11 st 0.3 lb" }) },
     { with: { way: "back", x: "1" }, want: "0.4535924 kg" },
+    { with: { x: "1" }, want: (r) => r.big.label === "1 kilogram is" && r.big.value === "2.204623 lb" },
+    { with: { x: "१५.५" }, want: "34.17165 lb" },                       // Hindi digits
     { with: { x: "-2" }, error: /kilograms/ },
   ],
   "cm-to-feet": [
@@ -396,12 +398,15 @@ export default {
     { with: { cm: "182.88" }, want: "6 ft 0 in" },
     { with: { cm: "182.8" }, want: "6 ft 0 in" },                         // never 5 ft 12 in
     { with: { way: "back", ft: "5", inch: "9" }, want: "175.26 cm" },
+    { with: { way: "back", ft: "5'11", inch: "9" }, want: (r) => r.big.value === "180.34 cm" && r.big.label === "5 ft 11 in are" },   // was read as 511 feet
+    { with: { way: "back", ft: "5 ft 9 1/2 in", inch: "" }, want: "176.53 cm" },
+    { with: { way: "back", ft: "six" }, error: /feet/ },
     { with: { cm: "tall" }, error: /centimetres/ },
   ],
   "celsius-to-fahrenheit": [
     { want: "68 °F" },
     { with: { x: "-40" }, want: "-40 °F" },
-    { with: { x: "36.6" }, want: "97.88 °F" },
+    { with: { x: "36.6" }, want: "97.88 °F" }, { with: { x: "\u221240" }, want: "-40 °F" }, { with: { x: "36,6" }, want: "97.88 °F" },
     { with: { way: "back", x: "98.6" }, want: "37 °C" },
     { with: { x: "-300" }, error: /Celsius/ },
   ],
@@ -411,6 +416,7 @@ export default {
   ],
   "inches-to-cm": [
     { want: "68.58 cm" }, { with: { way: "back", x: "10" }, want: both("3.937008 in", { "On a ruler, to a sixteenth": "3 15/16 in" }) },
+    { with: { x: "5 3/4" }, want: both("14.605 cm", { "On a ruler, to a sixteenth": "5 3/4 in", "Feet and inches": "0 ft 5.8 in" }) }, { with: { x: "½" }, want: "1.27 cm" },
     { with: { x: "" }, error: /inches/ },
   ],
   "litres-to-gallons": [
@@ -432,11 +438,12 @@ export default {
     { want: "240 g" },
     { with: { food: "butter", x: "1 1/2" }, want: "341 g" },              // three US sticks, 113.4 g each
     { with: { food: "yeast", x: "7", unit: "g" }, want: "2 1/4 tsp" },    // a packet of dry yeast
-    { with: { food: "sugar", x: "1", unit: "tbsp" }, want: "12.5 g" },
+    { with: { food: "sugar", x: "1", unit: "tbsp" }, want: "12.5 g" }, { with: { food: "sugar", x: "1½" }, want: "300 g" },
     { with: { x: "some" }, error: /how much/ },
   ],
   "shoe-sizes": [
-    { with: { know: "cm", x: "26" }, want: both("EU 41, UK 7.5", { "US, men": "8.5", "US, women": "9.5" }) },  // ISO/TS 19407: 1.5 x 26 + 2 = 41
+    { with: { x: "42 2/3" }, want: (r) => /27.1 cm/.test(r.big.note) }, { with: { know: "uk", x: "8" }, want: "EU 41.5, US 9 or 10" },
+    { with: { know: "cm", x: "26" }, want: both("EU 41, UK 7.5, US 8.5 or 9.5", { "US, men": "8.5", "US, women": "9.5" }) },  // ISO/TS 19407: 1.5 x 26 + 2 = 41
     { want: "UK 8.5, US 9.5 or 10.5" },
     { with: { know: "uk", x: "42" }, error: /country/ },
   ],
