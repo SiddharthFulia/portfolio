@@ -9,6 +9,11 @@ import { useEffect, useRef } from 'react'
 import { Button } from '../ui'
 import NewBest from './NewBest'
 
+// Whether the last thing done in a game was a press of the mouse or a finger.
+let pressed = false
+window.addEventListener('pointerdown', (e) => { pressed = !!e.target.closest?.('.game-shell') }, { capture: true, passive: true })
+window.addEventListener('keydown', () => { pressed = false }, { capture: true, passive: true })
+
 export default function GameOverlay({
   title,
   won = false,       // the title in the site's gradient
@@ -21,7 +26,19 @@ export default function GameOverlay({
   // A finger still busy with the game must not press the button that has just
   // appeared under it.
   const since = useRef(0)
-  useEffect(() => { since.current = performance.now() }, [title])
+  // Who plays with the mouse can go on with Enter. Who plays with keys has the
+  // keys of the game, and may still be holding one.
+  const go = useRef(null)
+  useEffect(() => {
+    since.current = performance.now()
+    if (pressed && !document.activeElement?.matches('input, textarea, select')) go.current?.querySelector('.game-overlay-go')?.focus({ preventScroll: true })
+  }, [title])
+  // One press is one answer: the game does not hear it too, a held key is none.
+  const onKeyDown = (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.stopPropagation()
+    if (e.repeat) e.preventDefault()
+  }
   const settled = () => performance.now() - since.current > 350
   return (
     <div className="game-overlay" data-lenis-prevent>
@@ -36,7 +53,7 @@ export default function GameOverlay({
         )}
         {children}
         {action || other ? (
-          <div className="game-overlay-do">
+          <div ref={go} className="game-overlay-do" onKeyDown={onKeyDown}>
             {action ? <Button variant="primary" size="large" className="game-overlay-go" onClick={() => { if (settled()) onAction?.() }}>{action}</Button> : null}
             {other ? <Button size="large" onClick={() => { if (settled()) onOther?.() }}>{other}</Button> : null}
           </div>
