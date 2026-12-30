@@ -20,6 +20,6 @@ export function shardOf(slug, n) {
 /** A problem and a section as entries of data/collections.js. */
 export const problemPlace = ({ slug, title, about, section, level, tags, also }) => {
   const { title: home } = SECTIONS.find((s) => s.id === section)
-  return { path: pathOf(slug), title, what: home, blurb: about ?? `${home}, ${level}`, kind: 'Problem', media: 'algorithms', keywords: `algorithm problem ${level} ${tags.join(' ')} ${[also].flat().join(' ')}` }
+  return { path: pathOf(slug), title, within: sectionPath(section), what: home, blurb: about ?? `${home}, ${level}`, kind: 'Problem', media: 'algorithms', keywords: `algorithm problem ${level} ${tags.join(' ')} ${[also].flat().join(' ')}` }
 }
 export const sectionPlace = (s) => ({ path: sectionPath(s.id), title: `Problems: ${s.title}`, what: s.title, blurb: s.about, kind: 'Problems', media: 'algorithms', keywords: 'algorithm problems practice' })
