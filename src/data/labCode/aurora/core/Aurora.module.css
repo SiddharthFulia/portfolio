@@ -14,12 +14,14 @@
    doesn't show, and they twinkle in turn. */
 .stars, .stars::after {
   background:
-    radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent),
-    radial-gradient(1px 1px at 31% 71%, #fff, transparent),
-    radial-gradient(1px 1px at 48% 13%, #fff9, transparent),
-    radial-gradient(1.5px 1.5px at 67% 48%, #fffc, transparent),
-    radial-gradient(1px 1px at 79% 88%, #fff9, transparent),
-    radial-gradient(1px 1px at 93% 35%, #fff, transparent);
+    radial-gradient(circle at 12% 22%, #fff 0.8px, transparent 1.7px),
+    radial-gradient(circle at 31% 71%, #fff 0.4px, transparent 1.3px),
+    radial-gradient(circle at 42% 39%, #fffa 0.4px, transparent 1.2px),
+    radial-gradient(circle at 48% 13%, #fff 0.4px, transparent 1.3px),
+    radial-gradient(circle at 67% 48%, #fff 0.7px, transparent 1.6px),
+    radial-gradient(circle at 79% 88%, #fffa 0.4px, transparent 1.2px),
+    radial-gradient(circle at 85% 8%, #fffa 0.4px, transparent 1.2px),
+    radial-gradient(circle at 93% 35%, #fff 0.5px, transparent 1.4px);
   background-size: 307px 263px;
   animation: twinkle 4s ease-in-out infinite alternate;
 }
@@ -29,22 +31,25 @@
   animation-delay: -2s;
 }
 
-/* Five bands of light, one movement. Each band brings its own numbers. */
+/* Five bands of light, one movement. Each band brings its own numbers. The mask makes the
+   folds of a curtain: they sway with their band, and slide over those of the others. */
 .lights { mask-image: linear-gradient(#000 60%, transparent 95%); }
 .lights i {
   position: absolute;
-  inset: var(--top) 0 auto;
+  inset: var(--top) -12% auto; /* wider than the sky, or its ends would show */
   height: var(--height);
   --glow: color-mix(in srgb, var(--color) calc(var(--light) * var(--brightness)), transparent);
   background: linear-gradient(transparent 5%, var(--glow) 50%, transparent 95%);
+  mask-image: repeating-linear-gradient(92deg, #000, #000a 3%, #000 8%, #0008 13%, #000 19%, #000a 22%, #000 27%);
   mix-blend-mode: screen;
-  animation: sway calc(var(--seconds) / var(--pace)) ease-in-out infinite;
+  /* A minute before now: by then the bands are out of step. */
+  animation: sway calc(var(--seconds) / var(--pace)) -60s ease-in-out infinite;
 }
-.lights :nth-child(1) { --color: #10b981; --light: 60%; --top: 5%; --height: 55%; --seconds: 12s; }
-.lights :nth-child(2) { --color: #a855f7; --light: 45%; --top: 10%; --height: 50%; --seconds: 15s; }
-.lights :nth-child(3) { --color: #60a5fa; --light: 38%; --top: 2%; --height: 60%; --seconds: 18s; }
-.lights :nth-child(4) { --color: #f472b6; --light: 32%; --top: 8%; --height: 48%; --seconds: 20s; }
-.lights :nth-child(5) { --color: #14b8a6; --light: 25%; --top: 0%; --height: 52%; --seconds: 22s; }
+.lights :nth-child(1) { --color: #10b981; --light: 55%; --top: 5%; --height: 55%; --seconds: 12s; }
+.lights :nth-child(2) { --color: #a855f7; --light: 42%; --top: 10%; --height: 50%; --seconds: 15s; }
+.lights :nth-child(3) { --color: #60a5fa; --light: 34%; --top: 2%; --height: 60%; --seconds: 18s; }
+.lights :nth-child(4) { --color: #f472b6; --light: 27%; --top: 8%; --height: 48%; --seconds: 20s; }
+.lights :nth-child(5) { --color: #14b8a6; --light: 22%; --top: 0%; --height: 52%; --seconds: 22s; }
 
 /* Two rows of mountains, cut out of a flat colour. */
 .ridge, .ridge::after {
@@ -63,9 +68,9 @@
 }
 
 @keyframes sway {
-  0%, 100% { transform: scaleY(1); opacity: 0.8; }
-  27% { transform: translateY(3%) scaleY(1.3); opacity: 1; }
-  58% { transform: translateY(-2%) scaleY(0.75); opacity: 0.6; }
+  0%, 100% { transform: translateX(-5%); opacity: 0.8; }
+  27% { transform: translate(3%, 3%) scaleY(1.3); opacity: 1; }
+  58% { transform: translate(6%, -2%) scaleY(0.75); opacity: 0.6; }
 }
 @keyframes twinkle {
   from { opacity: 0.9; }

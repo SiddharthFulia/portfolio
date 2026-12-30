@@ -3,26 +3,28 @@
 
 const KEYFRAMES = `
   @keyframes aurora-sway {
-    0%, 100% { transform: scaleY(1); opacity: 0.8 }
-    27% { transform: translateY(3%) scaleY(1.3); opacity: 1 }
-    58% { transform: translateY(-2%) scaleY(0.75); opacity: 0.6 }
+    0%, 100% { transform: translateX(-5%); opacity: 0.8 }
+    27% { transform: translate(3%, 3%) scaleY(1.3); opacity: 1 }
+    58% { transform: translate(6%, -2%) scaleY(0.75); opacity: 0.6 }
   }
   @keyframes aurora-twinkle { from { opacity: 0.9 } to { opacity: 0.35 } }
 `
 
 // Five bands of light, one movement. Each band brings its own numbers.
 const BANDS = [
-  { color: '#10b981', light: 60, top: '5%', height: '55%', seconds: 12 },
-  { color: '#a855f7', light: 45, top: '10%', height: '50%', seconds: 15 },
-  { color: '#60a5fa', light: 38, top: '2%', height: '60%', seconds: 18 },
-  { color: '#f472b6', light: 32, top: '8%', height: '48%', seconds: 20 },
-  { color: '#14b8a6', light: 25, top: '0%', height: '52%', seconds: 22 },
+  { color: '#10b981', light: 55, top: '5%', height: '55%', seconds: 12 },
+  { color: '#a855f7', light: 42, top: '10%', height: '50%', seconds: 15 },
+  { color: '#60a5fa', light: 34, top: '2%', height: '60%', seconds: 18 },
+  { color: '#f472b6', light: 27, top: '8%', height: '48%', seconds: 20 },
+  { color: '#14b8a6', light: 22, top: '0%', height: '52%', seconds: 22 },
 ]
+// The folds of a curtain. They sway with their band, and slide over those of the others.
+const FOLDS = 'repeating-linear-gradient(92deg, #000, #000a 3%, #000 8%, #0008 13%, #000 19%, #000a 22%, #000 27%)'
 
 // Two tiles with the same few dots. Their sizes have no common factor, so the pattern
 // doesn't show, and they twinkle in turn.
-const DOTS = ['1.5px 12% 22%', '1px 31% 71%', '1px 48% 13%', '1.5px 67% 48%', '1px 79% 88%', '1px 93% 35%']
-  .map((dot) => dot.replace(/(\S+) (.+)/, 'radial-gradient($1 $1 at $2, #fff, transparent)'))
+const DOTS = [[12, 22, 0.8], [31, 71, 0.4], [42, 39, 0.3], [48, 13, 0.4], [67, 48, 0.7], [79, 88, 0.3], [85, 8, 0.3], [93, 35, 0.5]]
+  .map(([x, y, size]) => `radial-gradient(circle at ${x}% ${y}%, #fff ${size}px, transparent ${size + 0.9}px)`)
   .join(', ')
 const STARS = 'absolute inset-0 animate-[aurora-twinkle_4s_ease-in-out_infinite_alternate] motion-reduce:animate-none'
 
@@ -38,6 +40,9 @@ const SKY = [
   'relative min-h-[min(62vh,560px)] overflow-hidden rounded-xl',
   '[background:radial-gradient(at_50%_0%,#0c1222,#030712_60%,#010409)]',
 ].join(' ')
+
+// Wider than the sky, or its ends would show. It starts a minute before now: by then the bands are out of step.
+const BAND = 'absolute -inset-x-[12%] animate-[aurora-sway_1s_-60s_ease-in-out_infinite] mix-blend-screen motion-reduce:animate-none'
 
 const glow = ({ color, light }, brightness) =>
   `linear-gradient(transparent 5%, color-mix(in srgb, ${color} ${light * brightness}%, transparent) 50%, transparent 95%)`
@@ -56,8 +61,8 @@ export default function Aurora({
         {BANDS.map(({ top, height, seconds, ...band }) => (
           <div
             key={band.color}
-            className="absolute inset-x-0 animate-[aurora-sway_1s_ease-in-out_infinite] mix-blend-screen motion-reduce:animate-none"
-            style={{ top, height, background: glow(band, brightness), animationDuration: `${seconds / pace}s` }}
+            className={BAND}
+            style={{ top, height, background: glow(band, brightness), maskImage: FOLDS, animationDuration: `${seconds / pace}s` }}
           />
         ))}
       </div>
