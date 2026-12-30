@@ -1,0 +1,395 @@
+// Opens the problem pages of /algorithms in Chrome and uses them.
+//
+//   BASE_URL=http://localhost:4173 node scripts/test-algorithms-browser.mjs            all problems, then the panel
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs pair-with-given-sum            only these: the look, and our solution handed in
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs --panel                         overview, sections and the panel, without the problem pages
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs --once <names>                  every page once on a phone, and Run in Python
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs --submit <names>                only Submit, with our solution in every language
+//   PYODIDE=<folder>     files of Pyodide 0.24.1, to run Python without a download
+//   COMPILERS=<folder>   jdk/ and gcc/: the stand-in for the compiler service then really compiles
+//   SHOTS=<folder>       saves a picture of every page, wide and on a phone
+//
+// Needs a build that is served; never the live site. No request leaves this machine
+// but the fonts: the files of Pyodide and the compiler service are answered here.
+import { execFile } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { SECTIONS } from '../src/algorithms/sections.js'
+import { withoutMarks } from '../src/algorithms/code/languages.js'
+import { countTests } from '../src/algorithms/code/tests.js'
+import { allProblems } from './algorithms/files.mjs'
+
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
+const BASE = process.env.BASE_URL ?? 'http://localhost:4173', { PYODIDE, COMPILERS, SHOTS } = process.env
+const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), panelOnly = process.argv.includes('--panel'), once = process.argv.includes('--once'), submitOnly = process.argv.includes('--submit')
+const all = await allProblems(), problems = panelOnly ? [] : all.filter((p) => !names.length || names.includes(p.slug))
+if (SHOTS) mkdirSync(SHOTS, { recursive: true })
+let bad = 0
+const say = (ok, text) => { if (!ok) bad++; if (!ok || !names.length) console.log(`${ok ? '  ok ' : 'FAIL '} ${text}`) }
+
+/* ── The compiler service, on this machine ── */
+let service = 'compile'
+const bin = (name) => `${COMPILERS}/${name}/${readdirSync(`${COMPILERS}/${name}`)[0]}/bin`
+// A program that prints more is killed at once, and most of what it said is lost
+const KEPT = 1024
+// status is null when it did not end in time or could not start
+const start = (exe, args, cwd, { env, timeout = 25000 } = {}) => new Promise((done) => {
+  execFile(exe, args, { cwd, env, timeout, encoding: 'utf8', maxBuffer: 2 ** 26, windowsHide: true }, (error, stdout, stderr) => done({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr }))
+})
+// Like the real service: Java is one step that starts the first class of the file, what a
+// compiler says comes twice, a program may print about 1,000 letters in all, and after
+// 3 seconds it is over (here 18, this machine is busy).
+const killed = (stdout) => { tooLoud++; return { stdout: stdout.slice(0, 100), stderr: 'Sandbox keeper received fatal signal 6\n', exit_code: 134, runtime_ms: 700, compile_output: '', limits: { run_timeout_ms: 3000 } } }
+let tooLoud = 0
+async function compile({ language, code }) {
+  const java = language === 'java', at = mkdtempSync(`${tmpdir()}/algo-page-`), env = java ? process.env : { ...process.env, PATH: `${bin('gcc')};${process.env.PATH}` }
+  const file = `file0.code.${java ? 'java' : 'cpp'}`, told = (r, stderr = r.stderr) => Buffer.byteLength(r.stdout) > KEPT ? killed(r.stdout) : ({ stdout: r.stdout, stderr, exit_code: r.status ? 1 : r.status ?? 1, runtime_ms: r.status === null ? 3200 : 900, compile_output: r.status ? stderr : '', limits: { run_timeout_ms: 3000 } })
+  try {
+    writeFileSync(`${at}/${file}`, code)
+    if (java) return told(await start(`${bin('jdk')}/java.exe`, ['--source', '15', '-Xss1m', file], at, { env, timeout: 18000 }))
+    const made = await start(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', file], at, { env })
+    if (made.status) return told(made, `${made.stderr}chmod: cannot access 'a.out': No such file or directory\n`.repeat(2))
+    return told(await start(`${at}/main.exe`, [], at, { env, timeout: 18000 }))
+  } finally { try { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) } catch { /* Windows still holds a program that was stopped: the folder stays behind */ } }
+}
+const posted = []
+// The refusals of routes/codeRun, one that says when to come back and one that leaves it to the page
+const NO = { 429: { message: 'You have used your runs for now.', retryAfterMs: 38000 }, 503: { message: 'The sandbox is having a rest. The next try is possible in 2 minutes.', retryAfterMs: 120000 } }
+async function answer(route) {
+  const body = route.request().postDataJSON(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+  if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+  posted.push(body)
+  if (service === 'dead') return route.abort()
+  if (service === 'silent') return undefined
+  if (service !== 'compile') return route.fulfill({ status: service, headers, json: { status: false, data: null, ...NO[service] } })
+  const data = await compile(body)
+  return route.fulfill({ headers, json: { status: true, data } }).catch(() => {}) // the page may have stopped waiting
+}
+
+const browser = await chromium.launch({ channel: 'chrome' })
+async function open({ w = 1440, h = 900, theme = 'dark', still = true, touch = false } = {}) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: still ? 'reduce' : 'no-preference', hasTouch: touch, isMobile: touch, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] })
+  const asked = []
+  await context.route('**/*', (r) => {
+    const url = r.request().url()
+    if (url.startsWith(BASE) || /^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(url) || /^(data|blob):/.test(url)) return r.continue()
+    if (/\/code\/run|\/code-run/.test(url)) return answer(r)
+    const file = PYODIDE && url.startsWith('https://cdn.jsdelivr.net/pyodide/') && `${PYODIDE}/${url.split('/').pop()}`
+    if (file && existsSync(file)) { asked.push('pyodide'); return r.fulfill({ body: readFileSync(file), headers: { 'access-control-allow-origin': '*' } }) }
+    if (url.includes('pyodide')) asked.push('pyodide')
+    return r.abort()
+  })
+  await context.addInitScript((t) => { try { localStorage.setItem('sid-theme', t) } catch { /* the frame of the panel has none */ } }, theme)
+  const page = await context.newPage()
+  page.errors = []; page.asked = asked
+  page.on('pageerror', (e) => page.errors.push(String(e)))
+  page.on('console', (m) => { if (m.type() === 'error' && !/net::|ERR_|status of (429|500|503)|CORS policy/.test(m.text())) page.errors.push(m.text().slice(0, 300)) })
+  return page
+}
+
+/* ── Every page: the look ── */
+const LOOK = () => {
+  const main = document.querySelector('.alg-page'), out = []
+  if (!main) return ['the page did not come']
+  if (document.querySelectorAll('h1').length !== 1) out.push(`${document.querySelectorAll('h1').length} h1`)
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`wider than the window: ${document.documentElement.scrollWidth}`)
+  const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
+  if (innerWidth < 600) for (const el of main.querySelectorAll('button, a[href], input:not([type=hidden]), [role=radio], [role=tab]')) {
+    const r = el.getBoundingClientRect(), box = el.closest('.ant-select, .ant-input-affix-wrapper')?.getBoundingClientRect() ?? r
+    if (seen(el) && !el.closest('p, .alg-facts > span') && box.height < 43.5) out.push(`${Math.round(box.height)} px to press: ${(el.textContent || el.getAttribute('aria-label') || el.tagName).slice(0, 40)}`)
+  }
+  for (const el of main.querySelectorAll('button, input, textarea, select')) if (seen(el) && !el.closest('[aria-hidden=true]') && !(el.textContent.trim() || el.getAttribute('aria-label') || el.labels?.length || el.getAttribute('aria-labelledby'))) out.push(`no name: ${el.outerHTML.slice(0, 80)}`)
+  const slides = (el) => { for (let q = el.parentElement; q && q !== main; q = q.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(q).overflowX)) return true; return false }
+  for (const el of main.querySelectorAll('p, a, li, b, code, dd, th, td, button, h1, h2, h3')) { const r = el.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && seen(el) && !slides(el)) out.push(`cut off at the side: ${el.textContent.slice(0, 40)}`) }
+  if (innerWidth < 768) for (const el of main.querySelectorAll('.alg-code')) if (el.scrollWidth > el.clientWidth + 1) out.push(`code that has to be pushed sideways: ${el.getAttribute('aria-label') ?? 'editor'}`)
+  if (main.dataset.work) {
+    const box = (s) => main.querySelector(s).getBoundingClientRect()
+    if (box('.alg-asks').bottom > innerHeight || box('.alg-try').bottom > innerHeight || box('.alg-outcome').bottom > innerHeight) out.push('question and editor are not on one screen')
+    if (box('.alg-editor').height < 120) out.push(`the editor is ${Math.round(box('.alg-editor').height)} px high`)
+    if (box('.alg-samples').top > innerHeight - 80) out.push('no sample is in sight beside the editor')
+  }
+  for (const ground of main.querySelectorAll('.alg-ground')) {
+    const g = ground.getBoundingClientRect()
+    for (const el of ground.querySelectorAll('.alg-name')) { const r = el.getBoundingClientRect(); if (r.width && !el.closest('.alg-wide') && (r.left < g.left || r.right > g.right)) out.push(`a name in the drawing is cut off: ${el.textContent}`) }
+    for (const el of ground.querySelectorAll('.alg-split')) { const r = el.getBoundingClientRect(), box = el.previousElementSibling.getBoundingClientRect(); if (box.width && (r.left < box.left || r.right > box.right || r.bottom > box.bottom + 1)) out.push('the line of a pair stands outside its box') }
+  }
+  for (const strip of main.querySelectorAll('.alg-strip > [data-on]')) { const n = [...strip.querySelectorAll('[data-n]')].map((x) => x.dataset.n); if (new Set(n).size < n.length) out.push(`the lines under the sentence are there twice: ${n}`)
+    const box = strip.parentElement, less = box.clientHeight > 0 && strip.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom; if (less !== box.hasAttribute('data-more') && box.clientHeight) out.push(`lines under the sentence are hidden without a word: ${n}`) }
+  for (const svg of main.querySelectorAll('svg.alg-svg')) if (svg.checkVisibility() && svg.getBoundingClientRect().width < 40) out.push('an empty drawing')
+  return [...new Set(out)]
+}
+const look = async (path, name) => {
+  for (const [w, theme] of once ? [[390, path.length % 2 ? 'dark' : 'light']] : [[1440, 'dark'], [1024, 'light'], [390, 'dark'], [360, 'light']]) {
+    const page = await open({ w, theme, touch: w < 600, ...(once && { h: 844 }) })
+    await page.goto(BASE + path + (once && name ? '?lang=python' : ''))
+    await page.waitForSelector('.alg-page', { timeout: 15000 }).catch(() => {})
+    await page.waitForTimeout(500)
+    let found = await page.evaluate(LOOK)
+    // Each approach to its end, which draws every view in its last state
+    // and through its steps on a small phone, where names have the least room
+    if (name && w < 1100) for (const tab of await page.getByRole('tab').all()) {
+      await tab.click()
+      const next = page.locator('#solutions').getByRole('slider', { name: 'Step', exact: true })
+      await next.focus()
+      if (w === 360) for (let i = +(await next.getAttribute('aria-valuemax')); i > 1; i--) { await page.keyboard.press('ArrowRight'); if (i % 3 === 0) { await page.waitForTimeout(30); found = found.concat(await page.evaluate(LOOK)) } }
+      await page.keyboard.press('End')
+      await page.waitForTimeout(60)
+      found = found.concat(await page.evaluate(LOOK))
+    }
+    if (name && w === 1440) for (const [width, height] of [[1200, 800], [1440, 900]]) {
+      await page.setViewportSize({ width, height })
+      if (width === 1200) await page.getByRole('button', { name: 'Work side by side' }).first().click()
+      await page.waitForTimeout(150)
+      found = found.concat((await page.evaluate(LOOK)).map((t) => `to work in, ${width} px: ${t}`))
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-work-${width}.png` })
+      if (width === 1440) { await page.getByRole('button', { name: 'Reading view' }).click(); await page.waitForTimeout(150) }
+    }
+    if (once && name) {
+      // The question and the solution have a drawing each. It comes one frame after a change of the approach.
+      await page.waitForFunction(() => ['.alg-question', '#solutions'].every((at) => [...document.querySelectorAll(`${at} svg.alg-svg`)].some((svg) => svg.childElementCount)), null, { timeout: 5000 }).catch(() => found.push('a drawing is missing'))
+      await page.locator('.alg-editor textarea').fill(withoutMarks(all.find((p) => p.slug === name).approaches.at(-1).code.python).text)
+      await page.getByRole('button', { name: 'Run', exact: true }).first().click()
+      await page.waitForFunction(() => /All \d+ are right/.test(document.querySelector('.alg-status')?.textContent ?? ''), null, { timeout: 45000 }).catch(async () => found.push(`Run in Python: ${await page.locator('.alg-status').textContent()}`))
+    }
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${(name ?? path.replaceAll('/', '_'))}-${w}.png`, fullPage: true })
+    for (const t of new Set([...found, ...page.errors])) say(false, `${path} at ${w}: ${t}`)
+    await page.context().close()
+  }
+}
+const looks = problems.map((p) => [`/algorithms/${p.slug}`, p.slug])
+if (!names.length) looks.push(['/algorithms'], ...SECTIONS.filter((s) => all.some((p) => p.section === s.id)).map((s) => [`/algorithms/problems/${s.id}`]))
+if (submitOnly) looks.length = 0
+await Promise.all([0, 1, 2].map(async () => { for (let x = looks.shift(); x; x = looks.shift()) await look(...x) }))
+if (!submitOnly) say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at ${once ? '390 by 844, and Run in Python' : '1440, 1024, 390 and 360 px'}`)
+
+/* ── Our own solution is accepted, on every page and in every language ── */
+if (!panelOnly && !once) {
+  const langs = ['js', ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])], rest = [...problems]
+  const before = bad
+  let handed = 0, again = 0
+  await Promise.all([0, 1, 2].map(async () => {
+    const page = await open()
+    for (let p = rest.shift(); p; p = rest.shift()) for (const lang of langs) {
+      const code = p.approaches.at(-1).code[lang], status = page.locator('.alg-status')
+      if (!code) continue
+      await page.goto(`${BASE}/algorithms/${p.slug}?lang=${lang}`)
+      await page.locator('.alg-editor textarea').fill(withoutMarks(code).text)
+      let said = ''
+      // The stand-in is slow when this machine has much to do, which says nothing about the page
+      for (let n = 0; n < 4 && (!n || /(does|did) not answer|before the first test began/.test(said)); n++) {
+        if (n) again++
+        await page.getByRole('button', { name: 'Submit', exact: true }).first().click()
+        await page.waitForSelector('.alg-status[data-kind]', { timeout: 90000 }).catch(() => {})
+        said = await status.textContent()
+      }
+      handed++
+      if (!/Solved\. All \d+ tests are right/.test(said)) say(false, `${p.slug}, ${lang}: our last solution is not accepted: ${said}`)
+    }
+    for (const t of new Set(page.errors)) say(false, `while handing in: ${t}`)
+    await page.context().close()
+  }))
+  say(bad === before, `our solution was handed in ${handed} times: ${problems.length} problems in ${langs.join(', ')}${again ? `. The stand-in for the compiler service was too slow ${again} times and was asked again` : ''}`)
+}
+
+/* ── The panel and the player, on one problem ── */
+if (!names.length) {
+  const p = all.find((x) => x.slug === 'pair-with-given-sum'), way = p.approaches.find((a) => a.time === 'O(n)')
+  const page = await open(), at = `${BASE}/algorithms/${p.slug}`
+  const editor = page.locator('.alg-editor textarea'), status = page.locator('.alg-status')
+  const press = (name) => page.getByRole('button', { name, exact: true }).first().click()
+  const ends = async (look, ms = 60000) => { try { await page.waitForFunction(([t]) => new RegExp(t).test(document.querySelector('.alg-status')?.textContent ?? ''), [look], { timeout: ms }); return true } catch { return false } }
+  const put = async (code) => { await editor.fill(code) }
+  const good = (lang) => withoutMarks(way.code[lang]).text
+  const total = countTests(p)
+
+  await page.goto(`${at}?lang=js`); await editor.waitFor()
+  await put(good('js')); await press('Run')
+  say(await ends('All 3 are right'), `JavaScript, Run: ${await status.textContent()}`)
+  await press('Submit')
+  say(await ends(`Solved. All ${total} tests`), `JavaScript, Submit: ${await status.textContent()}`)
+  say(await page.evaluate((s) => !!JSON.parse(localStorage.getItem('algo-progress')).solved[s], p.slug), 'solved is kept in the browser')
+  await put('function findPair(nums, target) {\n  return [0, 1]\n}'); await press('Submit')
+  say(await ends('of .* tests are right.*wrong'), `a wrong answer: ${await status.textContent()}`)
+  say(/Wanted.*Got/s.test(await page.locator('.alg-detail').textContent()), 'it shows input, wanted and got')
+  const list = await page.locator('.alg-test').evaluateAll((els) => els.map((el) => el.dataset.status)), sorted = list.lastIndexOf('wrong') < list.indexOf('right')
+  const chosen = page.locator('.alg-test[aria-pressed=true]')
+  say(sorted && await chosen.count() === 1 && await chosen.getAttribute('data-status') === 'wrong', `what failed comes first in the list, and the first is open: ${list.filter((s) => s === 'wrong').length} wrong, then ${list.filter((s) => s === 'right').length} right`)
+  const inSight = (of) => of.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight })
+  say(await inSight(chosen) && await inSight(page.locator('.alg-detail')), 'the first failed test is in sight without scrolling')
+
+  // The view to work in
+  const top = page.locator('.alg-page')
+  await press('Work side by side'); await page.waitForTimeout(200)
+  say(await top.getAttribute('data-work') === 'true' && /return \[0, 1\]/.test(await editor.inputValue()) && await page.locator('.alg-test').count() === total, 'side by side keeps the code and the results')
+  say(await page.locator('#solutions').isHidden() && await inSight(page.locator('.alg-samples figure').first()) && await inSight(page.locator('.alg-editor')), 'question, sample and editor are on one screen, the solutions are not in sight')
+  await page.locator('.alg-hints').getByRole('button', { name: /^Hint 1/ }).click()
+  await page.reload(); await editor.waitFor()
+  say(await top.getAttribute('data-work') === 'true', 'the next page opens in the same view')
+  await page.getByRole('link', { name: 'To the solutions' }).click(); await page.waitForTimeout(300)
+  say(await top.getAttribute('data-work') === null && await inSight(page.locator('#solutions-title')), 'the way to the solutions leads back to the page to read')
+  await put(withoutMarks(p.approaches[0].code.js).text); await press('Submit')
+  say(await ends('too slow|Solved'), `the slow approach: ${await status.textContent()}`)
+  await put('function findPair(nums, target) {\n  while (true) {}\n}'); await press('Run'); await page.waitForTimeout(500); await press('Stop')
+  say(await ends('Stopped', 1500) && await page.locator('iframe[sandbox]').count() === 0, 'Stop ends it and takes the frame away')
+
+  // What is typed and printed stays text.
+  const evil = '<img src=x onerror="window.hit=1"><script>window.hit=1</script>'
+  await put(`function findPair() { console.log(${JSON.stringify(evil)}); throw new Error(${JSON.stringify(evil)}) } // ${evil}`); await press('Run')
+  await ends('error')
+  say((await page.locator('.alg-detail').textContent()).includes(evil) && !(await page.evaluate(() => window.hit || document.querySelector('.alg-page img[src="x"]'))), 'HTML in code, prints and errors stays text')
+  await page.evaluate(() => { const t = document.querySelector('.alg-editor textarea'); t.focus(); t.setSelectionRange(0, t.value.length); const d = new DataTransfer(); d.setData('text', 'x'.repeat(3e6)); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })) })
+  say(/up to 20 KB/.test(await status.textContent()), `3 MB pasted: ${await status.textContent()}`)
+
+  // Reset and back, drafts, languages
+  await put('// mine'); await press('Reset'); await press('Bring mine back')
+  say(await editor.inputValue() === '// mine', 'reset can be taken back')
+  await page.waitForTimeout(600); await page.reload(); await editor.waitFor()
+  say(await editor.inputValue() === '// mine', 'the code is there again after a reload')
+  await page.getByRole('radio', { name: 'Java', exact: true }).first().click()
+  say(/class Solution/.test(await editor.inputValue()) && page.url().includes('lang=java'), 'another language brings its own empty solution and changes the address')
+
+  // Editor keys
+  await page.getByRole('radio', { name: 'JavaScript', exact: true }).first().click()
+  await put(''); await editor.click()
+  await page.keyboard.type('function a() {'); await page.keyboard.press('Enter'); await page.keyboard.type('b(1')
+  const typed = await editor.inputValue()
+  say(typed === 'function a() {\n  b(1)\n}', `brackets and indents while typing: ${JSON.stringify(typed)}`)
+  await page.keyboard.press('Control+/')
+  say((await editor.inputValue()).includes('// b(1)'), 'Ctrl+/ makes a comment')
+  await page.keyboard.press('Control+z')
+  say(await editor.inputValue() === typed, 'and undo takes it back')
+  await page.keyboard.press('Escape'); await page.keyboard.press('Tab')
+  say(await page.evaluate(() => document.activeElement.tagName !== 'TEXTAREA'), 'Escape, then Tab leaves the editor')
+
+  // Own tests
+  await press('Add a test of your own')
+  const own = page.locator('.alg-own')
+  await own.getByLabel('Numbers').fill('1, 2, x7'); await own.getByRole('button', { name: 'Add', exact: true }).click()
+  say(/value 3.*x7.*not a whole number/.test(await own.getByRole('alert').textContent()), `a wrong input: ${await own.getByRole('alert').textContent()}`)
+  await own.getByLabel('Numbers').fill('alert(1)'); await own.getByRole('button', { name: 'Add', exact: true }).click()
+  say(await own.getByRole('alert').count() === 1, `code as input: ${await own.getByRole('alert').textContent()}`)
+  await own.getByLabel('Numbers').fill('5, 6, 7'); await own.getByLabel('Target').fill('13'); await own.getByRole('button', { name: 'Add', exact: true }).click()
+  await put(good('js')); await press('Run')
+  say(await ends('All 4 are right'), `with an own test: ${await status.textContent()}`)
+
+  // Solutions, hints, drawing
+  for (const n of [1, 2]) await page.getByRole('button', { name: new RegExp(`^Hint ${n}`) }).click()
+  say(await page.locator('.alg-hints li[data-open]').count() === 2, 'hints open one after the other')
+  await page.getByRole('tab', { name: way.name }).click()
+  say(page.url().includes(`way=${way.id}`), 'an approach has its own address')
+  const bench = page.locator('.alg-bench'), count = () => bench.locator('.alg-count').textContent()
+  await bench.getByRole('button', { name: 'Step forward' }).click()
+  say((await count()).startsWith('2 /') && await bench.locator('.alg-right [data-lit]').count() > 0, 'a step forward, its lines are lit')
+  await page.evaluate(() => { document.activeElement.blur(); document.querySelector('.alg-bench').scrollIntoView({ block: 'center' }) }); await page.waitForTimeout(300)
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowLeft')
+  say((await count()).startsWith('3 /'), 'the arrow keys step')
+  await bench.getByLabel('Numbers').fill('3, 9, 4'); await bench.getByLabel('Target').fill('7'); await bench.getByRole('button', { name: 'Show this' }).click()
+  await bench.getByRole('slider', { name: 'Step', exact: true }).focus(); await page.keyboard.press('End')
+  say((await bench.locator('.alg-answer').textContent()) === 'Answer [0, 2]', `the drawing takes an own input: ${await bench.locator('.alg-answer').textContent()}`)
+  await bench.getByLabel('Numbers').fill('1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12'); await bench.getByRole('button', { name: 'Show this' }).click()
+  say(/at most 10 fit/.test(await bench.getByRole('alert').textContent()), `too much for the drawing: ${await bench.getByRole('alert').textContent()}`)
+  await bench.getByRole('button', { name: 'Random' }).click()
+  await press('Read all steps as text')
+  say(await page.locator('.alg-steps button').count() === 5, 'the question can be read as text')
+  const [file] = await Promise.all([page.waitForEvent('download'), bench.getByRole('button', { name: 'Download' }).click()])
+  say(/\.js$/.test(file.suggestedFilename()), `download: ${file.suggestedFilename()}`)
+  await bench.getByRole('button', { name: 'Copy' }).click()
+  say((await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r', '') === good('js'), 'copy gives the code without marks')
+  await bench.getByRole('button', { name: 'Open in the editor' }).click(); await page.waitForTimeout(300)
+  say(await editor.inputValue() === good('js'), 'a solution goes into the editor')
+  say(!page.asked.includes('pyodide'), 'Python was not downloaded until now')
+
+  // A link brings the approach and the language, never code.
+  await page.goto(`${at}?way=${way.id}&lang=cpp&code=alert(1)`); await editor.waitFor()
+  say(await page.getByRole('tab', { selected: true }).first().textContent() === way.name && !(await editor.inputValue()).includes('alert'), 'a link opens approach and language, and carries no code')
+
+  // The compiler service
+  if (COMPILERS) for (const lang of ['java', 'cpp']) {
+    service = 'compile'
+    await page.goto(`${at}?lang=${lang}`); await editor.waitFor(); await put(good(lang)); posted.length = 0; await press('Submit')
+    await page.waitForSelector('.alg-status[data-kind]', { timeout: 40000 }).catch(() => {}) // this machine may be too busy to compile in time
+    if (/before the first test began/.test(await status.textContent())) { posted.length = 0; await press('Submit') }
+    say(await ends(`Solved. All ${total} tests`) && posted.length === 1, `${lang}: ${await status.textContent()} (${posted.length} request, ${posted[0]?.code.length} letters)`)
+    await put(good(lang).replace(';', '')); await press('Run')
+    say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
+    say(await page.locator('.alg-editor [data-err]').count() === 1, `${lang}: the line is marked`)
+    await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, '$1 for (int i = 0; ; i = 1 - i) if (i > 1) break;')); await press('Run')
+    say(await ends('too slow', 30000) && /Stopped after 3 seconds/.test(await page.locator('.alg-detail').textContent()), `${lang}, an endless loop: ${await page.locator('.alg-detail').textContent()}`)
+    // A solution that prints a lot must not cost any answers.
+    await put(good(lang).replace(/(findPair\([^)]*\)\s*\{)/, lang === 'java' ? '$1 for (int i = 0; i < 500; i++) System.out.println("step " + i);' : '$1 for (int i = 0; i < 500; i++) { cout << "step " << i << endl; printf("more\\n"); }').replace(/^/, lang === 'java' ? '' : '#include <cstdio>\n#include <iostream>\n')); await press('Submit')
+    say(await ends(`Solved. All ${total} tests`), `${lang}, a solution that prints a lot: ${await status.textContent()}`)
+    await page.locator('.alg-test').first().click()
+    say(/Printed.*step 0[\s\S]*more letters/.test(await page.locator('.alg-detail').textContent()), `${lang}, its prints: ${(await page.locator('.alg-detail').textContent()).slice(-160)}`)
+    // Wrong only where the answer is too long to be printed.
+    const primes = all.find((x) => x.slug === 'all-primes-up-to-n')
+    await page.goto(`${BASE}/algorithms/${primes.slug}?lang=${lang}`); await editor.waitFor()
+    await put(withoutMarks(primes.approaches.at(-1).code[lang]).text.replace(/(primesUpTo\([^)]*\)\s*\{)/, '$1 if (n > 2000) n /= 2;')); await press('Submit')
+    say(await ends('tests are right. .*wrong') && /A different answer, too long to show here/.test(await page.locator('.alg-detail').textContent()), `${lang}, a long wrong answer: ${await status.textContent()} ${(await page.locator('.alg-detail').textContent()).slice(-90)}`)
+  }
+  for (const [is, text] of [[500, 'did not answer properly'], [429, 'You have used your runs for now\\.( Try again in 38 seconds\\.)? JavaScript and Python run'], [503, 'having a rest. The next try is possible in 2 minutes. JavaScript and Python run'], ['dead', 'Could not reach the code runner'], ['silent', 'does not answer right now']]) {
+    service = is
+    await page.goto(`${at}?lang=cpp`); await editor.waitFor(); await put(good('cpp')); await press('Run')
+    say(await ends(text, 40000), `the service says ${is}: ${await status.textContent()}`)
+  }
+  say(await page.getByText('are sent to an outside service').count() === 1, 'it says beside the button that the code is sent away')
+
+  if (PYODIDE) {
+    await page.goto(`${at}?lang=python`); await editor.waitFor()
+    await put(good('python')); await press('Submit')
+    say(await ends(`Solved. All ${total} tests`), `Python: ${await status.textContent()}`)
+    await put('def find_pair(nums, target):\n    while True:\n        pass'); await press('Run')
+    say(await ends('Stopped|slow'), `Python, endless loop: ${await page.locator('.alg-detail').textContent()}`)
+    await page.getByRole('link', { name: 'All algorithms' }).click(); await page.waitForTimeout(600)
+    say(page.workers().length === 0, `${page.workers().length} workers left after leaving the page`)
+  }
+  for (const e of page.errors) say(false, `an error on the page: ${e}`)
+  await page.context().close()
+
+  // A phone: what is typed breaks into lines at the same places as the colours under it
+  const phone = await open({ w: 360, h: 640, touch: true })
+  await phone.goto(`${at}?lang=js`); await phone.waitForSelector('.alg-editor textarea')
+  const long = p.approaches.map((a) => withoutMarks(a.code.java).text).join('\n') + `\n// ${'word '.repeat(40)}\n${'x'.repeat(130)}\n    y`
+  await phone.locator('.alg-editor textarea').fill(long)
+  const [field, colours, sideways] = await phone.evaluate(() => { const t = document.querySelector('.alg-editor textarea'), pre = document.querySelector('.alg-editor pre'), box = document.querySelector('.alg-editor'); t.style.height = '10px'; const h = t.scrollHeight; t.style.height = ''; return [h, pre.scrollHeight, box.scrollWidth - box.clientWidth] })
+  say(Math.abs(field - colours) < 2 && !sideways, `long lines on a phone: the field is ${field} px high, the colours ${colours} px, nothing to push sideways`)
+  const up = phone.locator('button.fixed[aria-label="Back to top"]'), bar = phone.locator('.alg-sticky')
+  await phone.goto(`${BASE}/algorithms/shortest-path-in-a-weighted-graph`); await phone.waitForSelector('#solutions .alg-stage')
+  await phone.evaluate(() => document.querySelector('#solutions .alg-ground').scrollIntoView({ block: 'start' })); await phone.waitForTimeout(400)
+  const [low, under] = await bar.evaluate((el) => { const r = el.getBoundingClientRect(), v = document.querySelector('#solutions .alg-vars').getBoundingClientRect(); return [Math.round(innerHeight - r.bottom), Math.round(r.top - v.bottom)] })
+  say(low >= 0 && under >= 0 && !(low < 60 && await up.isVisible()), `360 by 640: the bar of the player ends ${low} px above the edge, the values ${under} px above the bar, nothing lies on it`)
+  await phone.context().close()
+
+  // The overview: problems and lessons each with their own filter
+  const hub = await open()
+  await hub.goto(`${BASE}/algorithms`); await hub.waitForSelector('.alg-sections')
+  const lessons = () => hub.locator('#lessons a[href^="/algorithms/"]').count(), before = await lessons()
+  const cards = await hub.locator('.alg-sections > li').count(), counted = (await hub.locator('.alg-counts').allTextContents()).join(' ').match(/\d+/g).reduce((a, b) => a + +b, 0)
+  say(cards === new Set(all.map((x) => x.section)).size && counted === all.length, `${cards} sections with ${counted} problems by level`)
+  await hub.evaluate(() => document.querySelector('#problems').scrollIntoView()); await hub.waitForTimeout(900)
+  say(await hub.locator('.alg-sections .alg-picture svg').count() === cards, 'every section has its drawing')
+  await hub.getByRole('radio', { name: /^Hard/ }).first().click(); await hub.waitForSelector('.alg-found')
+  const hard = await hub.locator('.alg-found .alg-problem').count()
+  say(hard === all.filter((x) => x.level === 'hard').length && await lessons() === before, `the filter of the problems leaves ${hard} hard ones and does not touch the ${before} lessons`)
+  // The way back from a problem leads to the same list, and so does the address.
+  await hub.getByLabel('Search lessons and problems').fill('tree'); await hub.waitForTimeout(900)
+  const left = await hub.locator('.alg-found .alg-problem').count(), where = hub.url()
+  await hub.locator('.alg-found .alg-problem a, a.alg-problem').first().click(); await hub.waitForSelector('.alg-editor')
+  await hub.goBack(); await hub.waitForSelector('.alg-found')
+  say(left > 0 && left < hard && hub.url() === where && /level=hard/.test(where) && /q=tree/.test(where) && await hub.locator('.alg-found .alg-problem').count() === left, `search and level are in the address (${where.split('?')[1]}): ${left} problems, and as many after the way back`)
+  for (const e of hub.errors) say(false, `an error on the overview: ${e}`)
+  await hub.context().close()
+
+  // Plays by itself, once, and stands still for those who want that.
+  const calm = await open(), lively = await open({ still: false })
+  for (const x of [calm, lively]) { await x.goto(at); await x.waitForSelector('.alg-stage'); await x.waitForTimeout(6500) }
+  const step = (x) => x.locator('.alg-question .alg-count').textContent()
+  say((await step(calm)).startsWith('1 /'), `with less motion the question stands still: ${await step(calm)}`)
+  say(!(await step(lively)).startsWith('1 /'), `otherwise it plays: ${await step(lively)}`)
+  await lively.goto(`${BASE}/algorithms/constructor`); await lively.waitForTimeout(1200)
+  say(await lively.locator('.alg-page').count() === 0 && lively.errors.every((e) => /status of 404/.test(e)), `an unknown address: ${await lively.locator('h1').textContent()}`)
+}
+await browser.close()
+if (COMPILERS) say(!tooLoud, `${tooLoud} programs printed more than ${KEPT} letters`)
+console.log(bad ? `\n${bad} thing(s) to mend.` : 'All right.')
+process.exit(bad ? 1 : 0)
