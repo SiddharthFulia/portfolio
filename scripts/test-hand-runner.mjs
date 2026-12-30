@@ -6,7 +6,7 @@
 //   4. a careful player whose moves arrive a quarter of a second late never has to crash
 //   5. the small things: a jump asked for early, a slide in the air, the shield, going on once
 import assert from 'node:assert/strict'
-import { change, gapAt, goTo, jump, KINDS, LANE, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../src/components/runner/rules.js'
+import { change, clear, gapAt, goTo, jump, KINDS, LANE, LEVELS, metres, newRun, release, revive, SHIELD_S, slide, step, STEP } from '../src/components/runner/rules.js'
 
 const near = (a, b, share, what) => assert.ok(Math.abs(a - b) <= Math.abs(b) * share, `${what}: ${a} instead of ${b}`)
 const speeds = (level) => { const { speed, most } = LEVELS[level], end = Math.min(most, 80); return Array.from({ length: 9 }, (_, i) => speed + ((end - speed) * i) / 8) }
@@ -143,5 +143,25 @@ for (const level in LEVELS) for (let seed = 1; seed <= 12; seed++) {
   let gifts = 0, m = 0
   for (let seed = 0; seed < 40; seed++) { run = newRun('medium', { seed }); for (let n = 0; n < 60 * 120; n++) { run.shield = Math.max(run.shield, 0.1); for (const e of step(run)) if (e.type === 'gift') gifts++ } m += metres(run) }
   console.log(`5  early jumps, dives, the shield, going on once, the practice; ${gifts} shields on ${Math.round(m / 1000)} km in the middle lane`)
+}
+// 6 ── a hand goes missing in the middle of a run: the world glides to a stop, waits, and starts again
+{
+  let rests = 0
+  for (const level of Object.keys(LEVELS)) for (let seed = 1; seed <= 60; seed++) {
+    const run = newRun(level, { seed })
+    for (let n = 0; n < seed * 37; n++) { run.shield = 1; step(run) }
+    run.shield = 0
+    let pace = 1
+    for (let n = 0; n < 60; n++) { pace = Math.max(0, pace - STEP / 0.45); step(run, pace) }
+    const { way, score } = run, to = run.lane === 2 ? 1 : run.lane + 1
+    goTo(run, to)
+    for (let n = 0; n < 60; n++) step(run, 0)
+    assert.ok(run.alive && run.way === way && run.score === score, 'the world stands')
+    near(run.x, (to - 1) * LANE, 0.02, 'the runner still changes lane')
+    clear(run, 1.3)
+    for (let n = 0; n < 60 * 1.2; n++) { pace = Math.min(1, pace + STEP / 0.6); step(run, pace); assert.ok(run.alive, `${level}, seed ${seed}: hit ${n} steps after the rest`) }
+    rests++
+  }
+  console.log(`6  ${rests} rests: the world stands, the runner still moves, 1.2 s of free way after it`)
 }
 console.log('all good')
