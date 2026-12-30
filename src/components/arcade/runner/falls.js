@@ -144,8 +144,8 @@ export function plow(p, c) {
   b.x = -side * 0.3 * turned; b.z = 0.42 * turned
   b.hy = 0.06 - up + 0.12 * arc(t, back, back + 0.26)
   b.hz = lerp(key(t, [0, 0.02, 0.05, wall + 0.34, back, wall + 0.3]), 0.02, loose)
-  b.hipPitch = key(t, [0, -0.7, 0.05, -0.1, back, 0.05, 0.3, -0.5]); b.pitch = key(t, [0, -0.7, 0.05, 0.55, back, 0.75, 0.3, -0.35, 0.6, 0.1])
-  b.headPitch = key(t, [0, -0.3, 0.05, 0.8, back, 0.95, 0.32, -0.45, 0.6, 0.2]); b.roll = side * 0.35 * arc(t, back, 0.7)
+  b.hipPitch = key(t, [0, -0.7, 0.05, -0.1, back, 0.05, 0.3, -0.5]); b.pitch = key(t, [0, -0.7, 0.05, 0.5, back, 0.6, 0.3, -0.35, 0.6, 0.1])
+  b.headPitch = key(t, [0, -0.3, 0.05, 0.55, back, 0.65, 0.32, -0.45, 0.6, 0.2]); b.roll = side * 0.35 * arc(t, back, 0.7)
   for (let i = 0; i < 2; i++) {
     const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i]
     // both soles on it, the knees at the chin, then the legs fly apart

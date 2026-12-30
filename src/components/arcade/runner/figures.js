@@ -32,7 +32,7 @@ import makeCloth from './cloth'
 import makeContact from './contact'
 import * as falls from './falls'
 import { FOLK } from './folk'
-import { HITS, USUAL } from './hits'
+import { HITS, lands, USUAL } from './hits'
 import { BONES, joints } from './joints'
 import makeLook from './look'
 import makeLoose from './loose'
@@ -42,6 +42,7 @@ import { blend, differ, makeRig, newPose } from './rig'
 export { CASTS } from './casts'
 
 const SOFT = { idle: 0.4, run: 0.16, jump: 0.09, slide: 0.13, land: 0.06, stumble: 0.12, cheer: 0.25, caught: 0.12, brink: 0.1, plunge: 0.1 }
+const CHALK = { ayla: true } // the bag on her back
 const NO_FLOOR = { plunge: 1, brink: 1 }
 const SOFT_HIT = 0.032
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -86,8 +87,8 @@ export function makeFigure(id) {
 
   const at = new Vector3(), next = newPose(), shown = newPose(), off = newPose(), act = newPose(), off2 = newPose()
   const calls = { phase: 0, speed: 0, st, J, t: 0, age: 0, side: 1, hit: NONE, calm: false }
-  const struck = {}, flown = { kind: '', age: -1, floor: 0, sunk: 0, side: 1, calm: false }
-  let move = null, age = 0, landed = 9, side = 1, lean = 0, turn = 0, now = 0, blink = 1.5, glum = 9
+  const struck = {}, flown = { kind: '', age: -1, floor: 0, sunk: 0, side: 1, calm: false, hit: struck }
+  let move = null, age = 0, landed = 9, side = 1, lean = 0, turn = 0, now = 0, blink = 1.5, glum = 9, jolted = 9
 
   const own = moves.OWN[id], rounds = own.filter((x) => typeof x === 'number')
   const total = rounds.reduce((a, d) => a + d + REST, 0) + 1.4
@@ -129,7 +130,7 @@ export function makeFigure(id) {
     for (let i = 0; i < 2; i++) if (!next.arm[i].hold) { const a = next.arm[i], b = shown.arm[i]; a.hx = b.hx; a.hy = b.hy; a.hz = b.hz }
   }
 
-  const crown = new Vector3(), seen = { spots, at, crown, scale: J.high / 1.55 }
+  const v = new Vector3(), chalkFrom = new Vector3(...J.hips), crown = new Vector3(), seen = { spots, at, crown, scale: J.high / 1.55 }
   const figure = {
     root, ready, get here() { return !!mesh }, height: J.high, wide: FOLK[id].wide ?? 0.86, rim: look.edge, dust: aura.dust, spots,
     update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, powers = NONE, hit = NONE, scare = 0, sore = false } = {}) {
@@ -149,6 +150,7 @@ export function makeFigure(id) {
           if (kind === 'splat' || kind === 'drop') struck.high = hit.high ?? max(0, at.y)
           struck.side = struck.side < 0 ? -1 : 1
           calls.hit = struck
+          jolted = 0
         }
         if (want === 'land' || ((kind === 'run' || kind === 'idle') && before === 'jump')) landed = 0
         if (kind === 'jump') side = calls.phase % 1 < 0.5 ? 1 : 0
@@ -199,6 +201,14 @@ export function makeFigure(id) {
         loose.update(dt, flown)
       }
       const going = kind === 'run' || kind === 'jump' || kind === 'slide' || kind === 'stumble' || kind === 'stub' || kind === 'smack' ? speed : 0
+      // what they carry answers: on the touch, and when they come down
+      if (crash && hang && !calls.calm && (jolted === 0 || (jolted === 1 && over && age > (lands(kind, struck) ?? 9)))) {
+        jolted++
+        if (kind !== 'plunge' && kind !== 'brink') {
+          hang.jolt(struck.side * -1.2, 3.4, kind === 'trip' ? -3 : 2.4)
+          if (CHALK[id] && over) { v.set(0, J.hips[1] + 0.02, 0.17).sub(chalkFrom).applyQuaternion(spots.hipsQ).add(spots.hips).applyMatrix4(rig.matrix); aura.chalk(at.x + v.x, at.y + v.y, v.z) }
+        }
+      }
       hang?.(dt, spots, at, root.rotation.y, going)
       if (over && !NO_FLOOR[kind]) contact?.lay(-at.y, struck)
       seen.powers = powers; seen.move = kind; seen.speed = going; seen.landed = landed; seen.high = max(0, at.y)

@@ -649,7 +649,7 @@ export default function makeBuilder(body) {
     h.add({ cell: 0.009, ao: false, color: '#cfa36a', rough: 0.6, shapes: [limb('propR', [c[0], c[1], c[2] + 0.06], [c[0], c[1] - 0.006, c[2] - 0.13], 0.0095, 0.008), egg('propR', [c[0], c[1] - 0.006, c[2] - 0.165], [0.034, 0.018, 0.043], 0.012)], cuts: [egg(0, [c[0], c[1] + 0.012, c[2] - 0.165], [0.026, 0.017, 0.034], 0.006)] })
   }
   /** A kite worn on the back, with two long tails. */
-  h.kite = ({ z, coral, sun, white }) => {
+  h.kite = ({ bone, z, coral, sun, white }) => {
     const top = [0, J.neck[1] + 0.01], low = [0, J.hips[1] - 0.2], half = 0.235, mid = top[1] - (top[1] - low[1]) * 0.36
     const spot = (u, v) => { // u, v in -1 … 1: a diamond with a soft bow
       const s = v > 0 ? 1 - v : 1 + v, x = u * half * s, yy = v > 0 ? mid + (top[1] - mid) * v : mid + (mid - low[1]) * v
@@ -659,16 +659,16 @@ export default function makeBuilder(body) {
       h.net(8, 6, (u, v) => {
         const p = spot(u * sx, v * sy)
         return [p[0], p[1], p[2] + o * 0.003, p[0] * 1.2 * o, 0.05, o]
-      }, 'chest', { color: o < 0 ? white : sx === sy ? sun : coral, rough: 0.65 })
+      }, bone, { color: o < 0 ? white : sx === sy ? sun : coral, rough: 0.65 })
     }
     const edge = [...[0, 1, 2, 3, 4].map((k) => spot(1 - 0.0001, 1 - k / 4)), ...[1, 2, 3, 4, 5, 6].map((k) => spot(1, -k / 6))]
-    for (const s of [-1, 1]) h.tube(edge.map((p) => [p[0] * s, p[1], p[2], 0.0052]), 'chest', { color: white, sides: 5 })
-    h.tube([0, 1, 2, 3, 4].map((k) => { const p = spot(0, 1 - k / 2); return [p[0], p[1], p[2] + 0.006, 0.0065] }), 'chest', { color: '#7a5636', sides: 5 })
-    h.tube([-1, -0.5, 0, 0.5, 1].map((u) => { const p = spot(u, 0); return [p[0], p[1], p[2] + 0.006, 0.0065] }), 'chest', { color: '#7a5636', sides: 5 })
+    for (const s of [-1, 1]) h.tube(edge.map((p) => [p[0] * s, p[1], p[2], 0.0052]), bone, { color: white, sides: 5 })
+    h.tube([0, 1, 2, 3, 4].map((k) => { const p = spot(0, 1 - k / 2); return [p[0], p[1], p[2] + 0.006, 0.0065] }), bone, { color: '#7a5636', sides: 5 })
+    h.tube([-1, -0.5, 0, 0.5, 1].map((u) => { const p = spot(u, 0); return [p[0], p[1], p[2] + 0.006, 0.0065] }), bone, { color: '#7a5636', sides: 5 })
     const from = spot(0, -1)
     for (const [x, n, tone, dark] of [[-0.035, 7, coral, '#d95a3f'], [0.03, 6, sun, '#e0a92c']]) {
       const pts = Array.from({ length: n + 1 }, (_, k) => [from[0] + x * (k / n) * 2.4, from[1] - k * 0.088 * (k > 3 ? 0.5 : 0.62), from[2] + k * 0.062])
-      h.ribbon({ anchor: 'chest', points: pts, wide: [0.026, 0.048], color: tone, back: dark, wind: 1, weight: 0.55, stiff: 0.004, lively: 1.5, thick: 0.003 })
+      h.ribbon({ anchor: bone, points: pts, wide: [0.026, 0.048], color: tone, back: dark, wind: 1, weight: 0.55, stiff: 0.004, lively: 1.5, thick: 0.003 })
     }
   }
 

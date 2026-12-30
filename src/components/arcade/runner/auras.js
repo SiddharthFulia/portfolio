@@ -201,23 +201,24 @@ function makeDust() {
     transparent: true, depthWrite: false, uniforms: u,
     vertexShader: `
       attribute vec4 born, way; uniform float uTime; uniform vec2 uRoot;
-      varying vec2 vAt; varying float vLeft;
+      varying vec2 vAt; varying float vLeft, vWhite;
       void main() {
         float age = (uTime - born.w) / 0.55;
         vLeft = 1.0 - clamp(age, 0.0, 1.0); vAt = position.xy;
         float t = max(age, 0.0) * 0.55, slow = (1.0 - exp(-4.0 * t)) / 4.0;
+        vWhite = step(way.w, 0.0);
         vec3 p = born.xyz + vec3(way.x * slow, way.y * slow, way.z * t);
         p.xy -= uRoot;
         vec4 at = modelViewMatrix * vec4(p, 1.0);
-        at.xy += position.xy * way.w * (0.45 + 1.1 * min(1.0, age)) * step(0.0, age) * step(age, 1.0);
+        at.xy += position.xy * abs(way.w) * (0.45 + 1.1 * min(1.0, age)) * step(0.0, age) * step(age, 1.0);
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `
-      varying vec2 vAt; varying float vLeft; uniform vec3 uColor;
+      varying vec2 vAt; varying float vLeft, vWhite; uniform vec3 uColor;
       void main() {
         float d = 1.0 - dot(vAt, vAt);
         if (d <= 0.0) discard;
-        gl_FragColor = vec4(uColor * (0.8 + 0.25 * vAt.y), d * d * vLeft * vLeft * 0.55);
+        gl_FragColor = vec4(mix(uColor, vec3(1.0), vWhite) * (0.8 + 0.25 * vAt.y), d * d * vLeft * vLeft * (0.55 + 0.3 * vWhite));
         ${END}
       }`,
   }))
@@ -253,6 +254,8 @@ export default function makeAura() {
 
   return {
     group, dust: dust.u.uColor.value,
+    /** A cloud of chalk out of a bag at (x, y, z). */
+    chalk(x, y, z) { for (let k = 0; k < 22; k++) { const a = k * 2.4, s = 0.6 + 1.6 * random(); dust.puff(x + cos(a) * 0.05, y, z + sin(a) * 0.05, cos(a) * s, (0.3 + random()) * 2.4, sin(a) * s * 0.6, -(0.12 + random() * 0.14)) } },
     saved() { if (parts.shield) { burst = 0.001; has.shield = 1 } },
     /** Makes and shows every part for one picture. */
     warm() { for (const k of ['shield', 'magnet', 'boost', 'stars']) { const { shell, mesh, u } = need(k); u.uIn.value = 1; (shell ?? mesh).visible = true } dust.mesh.visible = true },
