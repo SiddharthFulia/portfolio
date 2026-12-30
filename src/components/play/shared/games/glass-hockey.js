@@ -21,8 +21,6 @@ const DRAG = 0.24, REST = 0.03;         // what the air takes away
 const CURVE = 0.028, SPIN = 60, UNWIND = 0.45;
 const SLOPE = 5;                        // behind the goal line it goes down
 
-const FAIR = 0.75, EVEN = 2;             // see slowed()
-
 const DROP = ticks(0.7), CHEER = ticks(1.9);
 const HOLD = ticks(7);                  // so long may the puck stay on one side
 const LONGEST = ticks(360);             // then the better one wins, or the next goal
@@ -189,21 +187,6 @@ function soften(p) {
   p.vy *= k;
 }
 
-// Somebody with a slow line hears of a shot later and has less time to answer it. So
-// the puck flies towards them a little slower: by most of the time they are behind the
-// other side, spread over the way from one goalkeeper to the other.
-function listenToLines(s, inputs) {
-  for (const team of [0, 1]) {
-    let seen = -1;
-    for (let i = team; i < s.m.length; i += 2) if (inputs[i] && s.m[i].on) seen = Math.max(seen, inputs[i].seen || 0);
-    if (seen >= 0) s.late[team] += Math.sign(seen - s.late[team]);
-  }
-}
-function slowed(s) {
-  const p = s.puck, to = p.vy < 0 ? 0 : 1, late = (s.late[to] - s.late[1 - to]) * FAIR - EVEN;
-  return late > 0 ? 1 / (1 + late * DT * length(p.vx, p.vy) * 0.85) : 1;
-}
-
 function goalAt(s, side) {                               // the puck fell in at this end
   const team = side < 0 ? 1 : 0;
   s.score[team]++;
@@ -280,7 +263,7 @@ export default {
   teamOf, wishFor, goalOf,
 
   create({ options, seats, seed }) {
-    const s = { t: 0, rand: seed | 0, goals: options.goals, score: [0, 0], wait: 0, side: 1, held: 0, by: -1, hits: 0, late: [0, 0], puck: null, m: [] };
+    const s = { t: 0, rand: seed | 0, goals: options.goals, score: [0, 0], wait: 0, side: 1, held: 0, by: -1, hits: 0, puck: null, m: [] };
     for (let i = 0; i < seats; i++) {
       const [x, y] = homeOf(i, seats);
       s.m.push({ x, y, vx: 0, vy: 0, tx: x, ty: y, top: 1, on: true });
@@ -299,7 +282,6 @@ export default {
       if (input) { [m[i].tx, m[i].ty] = wished(i, input, m.length); m[i].top = input.top ?? 1; }
       chase(m[i]);
     }
-    if (s.t % 16 === 0) listenToLines(s, inputs);
     const waits = s.wait > 0;
     if (waits) {
       s.wait--;
@@ -308,7 +290,7 @@ export default {
     // In small parts, so that nothing passes through anything at any speed.
     let fastest = length(p.vx, p.vy);
     for (const k of m) fastest = Math.max(fastest, length(k.vx, k.vy) + length(p.vx, p.vy));
-    const parts = 1 + Math.floor((fastest * DT) / 0.016), h = DT / parts, goal = goalOf(s), slow = slowed(s);
+    const parts = 1 + Math.floor((fastest * DT) / 0.016), h = DT / parts, goal = goalOf(s);
     for (let part = 0; part < parts; part++) {
       for (let i = 0; i < m.length; i++) {
         m[i].x += m[i].vx * h;
@@ -316,8 +298,8 @@ export default {
         keepIn(m[i], end(teamOf(i)));
       }
       if (waits) continue;
-      p.x += p.vx * h * slow;
-      p.y += p.vy * h * slow;
+      p.x += p.vx * h;
+      p.y += p.vy * h;
       const before = s.hits;
       mallets(s, false);
       if (s.hits !== before) soften(p);
@@ -355,14 +337,13 @@ export default {
     const p = s.puck;
     w.u8(s.m.length | (s.goals << 4)).u8(s.score[0] | (s.score[1] << 4)).u8(s.wait).u8(s.hits | ((s.by + 1) << 5));
     w.u16(Math.min(65535, s.t)).u8(s.held >> 2).u8((s.side > 0 ? 1 : 0) | s.m.reduce((bits, m, i) => bits | (m.on ? 2 << i : 0), 0));
-    w.fix(p.x, 30000).fix(p.y, 30000).fix(p.vx, 8000).fix(p.vy, 8000).fix(p.w, 500).u8(s.late[0]).u8(s.late[1]);
+    w.fix(p.x, 30000).fix(p.y, 30000).fix(p.vx, 8000).fix(p.vy, 8000).fix(p.w, 500);
     for (const m of s.m) w.fix(m.x, 30000).fix(m.y, 30000).fix(m.vx, 7000).fix(m.vy, 7000).fix(m.tx, 30000).fix(m.ty, 30000).u8(m.top * 200);
   },
   read(r) {
     const a = r.u8(), b = r.u8(), wait = r.u8(), c = r.u8(), t = r.u16(), held = r.u8() << 2, d = r.u8();
-    const s = { t, rand: 0, goals: a >> 4, score: [b & 15, b >> 4], wait, side: d & 1 ? 1 : -1, held, by: (c >> 5) - 1, hits: c & 31, late: null, puck: null, m: [] };
+    const s = { t, rand: 0, goals: a >> 4, score: [b & 15, b >> 4], wait, side: d & 1 ? 1 : -1, held, by: (c >> 5) - 1, hits: c & 31, puck: null, m: [] };
     s.puck = { x: r.fix(30000), y: r.fix(30000), vx: r.fix(8000), vy: r.fix(8000), w: r.fix(500) };
-    s.late = [r.u8(), r.u8()];
     for (let i = 0; i < (a & 15); i++) {
       s.m.push({ x: r.fix(30000), y: r.fix(30000), vx: r.fix(7000), vy: r.fix(7000), tx: r.fix(30000), ty: r.fix(30000), top: r.u8() / 200, on: !!(d & (2 << i)) });
     }
