@@ -50,7 +50,7 @@ const groundPaths = memo((g) => {
       const [ax, ay] = shape[i], [bx, by] = shape[(i + 1) % shape.length]
       if (ay < 0 || by < 0 || Math.abs(ax - bx) < 12) continue
       const x0 = Math.min(ax, bx), wide = Math.abs(ax - bx), n = Math.round(wide / 8)
-      for (let k = 0; k < n; k++) { const x = x0 + (k * wide) / n, w = wide / n; cap.moveTo(x, ay - 5); cap.lineTo(x + w, ay - 5); cap.lineTo(x + w * 0.5, ay + pick(k + x0) * 5 - 1); cap.closePath() }
+      for (let k = 0; k < n; k++) { const x = x0 + (k * wide) / n, w = wide / n; cap.moveTo(x, ay - 2); cap.lineTo(x + w, ay - 2); cap.lineTo(x + w * 0.5, ay + 2 + pick(k + x0) * 6); cap.closePath() }
     }
   }
   return { body, cap, under, lines, tops, high, low, open: Math.max(...shape.map((p) => p[1])) >= FAR }

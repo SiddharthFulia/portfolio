@@ -59,11 +59,12 @@ export default function makeBoard(canvas, now) {
       return
     }
     bits.step()
+    s.shake *= 0.86
     if (!ride) return
     s.was = { x: ride.x, y: ride.y, ux: ride.ux, uy: ride.uy }
     ride.step()
     if (ride.state !== 'crash') rider.step(ride)
-    if (ride.state === 'ride') { bits.spray(ride, p.night); if (ride.ticks % 2) s.way.push([ride.x + ride.ux * 12, ride.y + ride.uy * 12]) }
+    if (ride.state === 'ride') { if (!p.still) bits.spray(ride, p.night); if (ride.ticks % 2) s.way.push([ride.x + ride.ux * 12, ride.y + ride.uy * 12]) }
     for (const e of ride.events) {
       if (e.type === 'land') { rider.land(e.hard); if (!p.still) bits.puff(e.x, e.y, e.hard, p.night) }
       if (e.type === 'star' && !p.still) bits.sparks(e.x, e.y)
@@ -124,7 +125,7 @@ export default function makeBoard(canvas, now) {
     backdrop.draw(ctx, canvas, view, look, night, { x: cam.x - (valley ? 0 : cx), y: cam.y - (valley ? 0 : cy) }, s.sky, { level: !valley, calm })
 
     ctx.translate(cx, cy); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y)
-    if (s.shake > 0.3) { ctx.translate(Math.sin(s.clock * 71) * s.shake * 0.5, Math.cos(s.clock * 83) * s.shake * 0.5); s.shake *= 0.86 }
+    if (s.shake > 0.3) { ctx.translate(Math.sin(s.clock * 71) * s.shake * 0.5, Math.cos(s.clock * 83) * s.shake * 0.5) }
     const hand = s.phase === 'show' ? s.demo : null
     const strokes = hand ? hand.upTo() : s.demo ? s.demo.strokes : p.strokes
 
@@ -148,8 +149,7 @@ export default function makeBoard(canvas, now) {
     if (s.raw && s.raw.length > 1) {
       const live = lay(s.raw, placed(p)), last = s.raw[s.raw.length - 1]
       drawLines(ctx, live.strokes, look, { night, dot: d })
-      if (live.empty && !s.dry) { s.dry = true; bell({ type: 'dry', kind: p.kind }) }
-      if (live.melted && !s.melted) { s.melted = true; bell({ type: 'melt' }) }
+      tell(live, p.kind)
       p.onInk?.(live.strokes.reduce((n, x) => n + lengthOf(curve(x.pts)), 0))
       for (const e of endsOf(world, p.strokes)) if (Math.hypot(e[0] - last[0], e[1] - last[1]) < reach()) drawRing(ctx, e, time, d * 0.8)
     } else if (!ride && !hand && s.hover && p.tool === 'draw') {
@@ -204,11 +204,18 @@ export default function makeBoard(canvas, now) {
 
   const placed = (p) => placeOf(p.valley ? { start: valleyOf([]).start, ground: [], lines: { fast: Infinity, bounce: Infinity, slow: Infinity } } : p.level, p.strokes, p.kind, reach())
   const add = (q) => { const l = s.raw[s.raw.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 1.2) s.raw.push(q) }
+  // Once for each stroke: the ink is gone, or the warm air has melted a piece.
+  const tell = ({ empty, melted }, kind) => {
+    if (empty && !s.dry) { s.dry = true; bell({ type: 'dry', kind }) }
+    if (melted && !s.melted) { s.melted = true; bell({ type: 'melt' }) }
+  }
   const finish = () => {
     const { raw } = s
-    s.raw = null; s.dry = s.melted = false
+    s.raw = null
     if (!raw) return
     const out = lay(raw, placed(now()))
+    tell(out, now().kind)
+    s.dry = s.melted = false
     if (out.strokes.length) now().onDraw(out.strokes, out)
     now().onInk?.(0)
   }
@@ -229,7 +236,7 @@ export default function makeBoard(canvas, now) {
     s.hover = q; s.tip = view.at(e)
     if (p.tool === 'erase') { s.rubbing = true; p.onRub(q, 13 * dot(), true) }
     else if (p.tool === 'move') s.pan = { from: view.at(e), cam: { ...s.cam } }
-    else { s.raw = [q]; s.homing = false; bell({ type: 'pen' }) }
+    else { s.raw = [q]; s.homing = s.dry = s.melted = false; bell({ type: 'pen' }) }
   }
   const middle = () => { const l = [...fingers.values()]; return [l.reduce((n, q) => n + q[0], 0) / l.length, l.reduce((n, q) => n + q[1], 0) / l.length] }
   const move = (e) => {
@@ -275,10 +282,14 @@ export default function makeBoard(canvas, now) {
     } else if (e.key === 'Escape' && s.raw) { s.raw = null; s.pen.down = false; p.onInk?.(0) }
   }
   const blur = () => { if (s.pen) { if (s.raw) finish(); s.pen = null } }
-  const heard = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', out], ['wheel', wheel, { passive: false }], ['keydown', key], ['blur', blur]]
+  const quiet = (e) => e.preventDefault()
+  const heard = [
+    // A quick stroke counts as a swipe, and Chrome then swallows a tap right after
+    // it: the first press on "Send the rider" got lost.
+    ['touchstart', quiet, { passive: false }], ['contextmenu', quiet],
+    ['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', out], ['wheel', wheel, { passive: false }], ['keydown', key], ['blur', blur],
+  ]
   heard.forEach(([name, f, o]) => canvas.addEventListener(name, f, o))
-  const noMenu = (e) => e.preventDefault()
-  canvas.addEventListener('contextmenu', noMenu)
 
   /* ── The clock ───────────────────────────────────── */
 
@@ -325,6 +336,6 @@ export default function makeBoard(canvas, now) {
     reset() { over(); s.pen = null; s.raw = null; s.cam = rest(); s.homing = false },
     view, // for the tests
     toScreen([x, y]) { const [cx, cy] = mid(), r = canvas.getBoundingClientRect(); return [r.left + ((x - s.cam.x) * s.cam.z + cx - view.left) / view.dot, r.top + ((y - s.cam.y) * s.cam.z + cy - view.top) / view.dot] },
-    close() { cancelAnimationFrame(raf); view.stop(); heard.forEach(([name, f, o]) => canvas.removeEventListener(name, f, o)); canvas.removeEventListener('contextmenu', noMenu) },
+    close() { cancelAnimationFrame(raf); view.stop(); heard.forEach(([name, f, o]) => canvas.removeEventListener(name, f, o)) },
   }
 }
