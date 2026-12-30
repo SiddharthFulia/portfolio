@@ -46,6 +46,7 @@ function Table({ head, rows, file = "table.csv" }) {
 }
 
 const MOST_SHOWN = 300_000;
+/** nowrap: a line stays one line and can be moved sideways, for results where the breaks are the point. */
 export function TextOut({ text, label = "Result", file = "result.txt", mono, nowrap, type = "text/plain", actions }) {
   return (
     <div className="tl-out">
@@ -61,7 +62,7 @@ export function TextOut({ text, label = "Result", file = "result.txt", mono, now
   );
 }
 
-export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, nowrap, type }) {
+export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, nowrap, type, actions }) {
   return (
     <div className="tl-answer" aria-live="polite">
       {big && (
@@ -73,7 +74,7 @@ export default function Answer({ big, picture, text, stats, rows, table, chart, 
         </div>
       )}
       {picture}
-      {text != null && <TextOut text={text} label={label} file={file} mono={mono} nowrap={nowrap} type={type} />}
+      {text != null && <TextOut text={text} label={label} file={file} mono={mono} nowrap={nowrap} type={type} actions={actions} />}
       {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {chart && <Chart {...chart} />}
       {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`} data-long={String(v).length > 44 || undefined}><span>{k}{extra && <small>{extra}</small>}</span><Value>{v}</Value></li>)}</ul>}

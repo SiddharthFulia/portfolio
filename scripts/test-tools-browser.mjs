@@ -50,9 +50,10 @@ const first = await (await context(false)).newPage()
 await first.goto('about:blank')
 const file = await toolFiles(first)
 
+// What a preview held back is told by the browser, and is what it is there for.
 const watch = (page, tool, what) => {
   page.on('pageerror', (e) => problems.push(`${tool.slug} (${what}): page error ${e.message}`))
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|CORS/.test(m.text())) problems.push(`${tool.slug} (${what}): ${m.text().slice(0, 240)}`) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|CORS|is sandboxed|Content Security Policy/.test(m.text())) problems.push(`${tool.slug} (${what}): ${m.text().slice(0, 240)}`) })
 }
 const helpFor = (page) => ({
   file, page, assert,

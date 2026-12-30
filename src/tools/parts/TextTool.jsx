@@ -8,6 +8,7 @@
 //     fields: [...],                                   // see Fields.jsx
 //     output: { label: "Sorted", file: "sorted.txt", mono: true },
 //     run: (text, values, second) => "…"               // or an Answer: { text, stats, rows, … }
+//                                                      // again: "Mix again" adds a button that runs it once more, for chance
 //   }
 //
 // `run` may be async, and throws problem("…") for something the visitor can
@@ -15,12 +16,12 @@
 // called while the input is empty, unless `empty: true`. Fields can also be a
 // function of the texts: fields: (text, second) => [...], for columns to choose from.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardPaste, FileUp, LocateFixed, Sparkles, X } from "lucide-react";
+import { ClipboardPaste, FileUp, LocateFixed, RefreshCw, Sparkles, X } from "lucide-react";
 import { Button } from "../../components/ui";
 import { notice } from "../../lib/notice";
 import Answer from "./Answer";
 import Fields from "./Fields";
-import { textFrom } from "./files.js";
+import { NO_TEXT, textFrom } from "./files";
 import Note, { saying } from "./Note";
 
 const BIG = 20 * 1024 * 1024;
@@ -39,10 +40,10 @@ export function TextIn({ input, value, onChange, tool }) {
   const read = async (f) => {
     if (!f) return;
     if (f.size > BIG) { notice.warning(`${f.name} is larger than 20 MB, too much for a text field.`); return; }
-    const read = await textFrom(f);
-    if (!read) { notice.warning(`${f.name} is not a text file.${/\.xls[xmb]?$/i.test(f.name) ? " Excel to CSV opens it." : ""}`); return; }
-    if (read.old) notice.info(`${f.name} is an old Windows text and not UTF-8. Look whether letters such as \u00fc are right.`);
-    onChange(read.text);
+    const got = await textFrom(f);
+    if (!got) { notice.warning(NO_TEXT(f.name)); return; }
+    if (got.old) notice.info(`${f.name} is an old Windows text and not UTF-8. Look whether letters such as \u00fc are right.`);
+    onChange(got.text);
   };
   const paste = async () => {
     try { onChange(await navigator.clipboard.readText()); } catch { notice.info("The browser did not allow reading the clipboard. Press Ctrl+V (or ⌘V) in the field."); }
@@ -70,7 +71,7 @@ export function TextIn({ input, value, onChange, tool }) {
 export default function TextTool({ def, tool, work }) {
   const { input = "", second = "", values } = work.state;
   const [out, setOut] = useState({});
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null), [turn, setTurn] = useState(0);
   const demo = def.input?.demo && input === "" && second === "";
   const has = def.empty || demo || (input !== "" && (!def.second || second !== ""));
 
@@ -85,7 +86,7 @@ export default function TextTool({ def, tool, work }) {
       } catch (e) { if (here) { setError(e); setOut({}); } }
     }, input.length + second.length > 50_000 ? 250 : 0);
     return () => { here = false; clearTimeout(id); };
-  }, [def, input, second, values, has, demo]);
+  }, [def, input, second, values, has, demo, turn]);
 
   const list = useMemo(() => (typeof def.fields === "function" ? def.fields(input, second) : def.fields), [def, input, second]);
   const fields = list?.length > 0 && <Fields fields={list} values={values} onChange={(v) => work.set({ values: v })} />;
@@ -100,7 +101,7 @@ export default function TextTool({ def, tool, work }) {
       </div>
       <div className="tl-panel" data-empty={(!has || !!error) || undefined}>
         {demo && !error && <p className="tl-hint">An example, until you write something of your own.</p>}
-        {has && !error ? <Answer {...def.output} {...out} /> : <p className="tl-nothing">{def.nothing ?? "The result appears here while you type."}</p>}
+        {has && !error ? <Answer {...def.output} {...out} actions={out.again && <Button variant="secondary" onClick={() => setTurn((n) => n + 1)} icon={<RefreshCw size={16} aria-hidden />}>{out.again}</Button>} /> : <p className="tl-nothing">{def.nothing ?? "The result appears here while you type."}</p>}
       </div>
     </div>
   );

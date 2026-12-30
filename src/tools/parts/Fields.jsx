@@ -102,7 +102,7 @@ function Control({ field, value, set, id }) {
   return (
     <span className="tl-with-unit">
       <input
-        id={id} className="tl-input" type={kind} inputMode={type === "number" ? (min < 0 ? "text" : "decimal") : keys} value={value} placeholder={placeholder}
+        id={id} className="tl-input" type={kind} inputMode={keys ?? (type === "number" ? (min < 0 ? "text" : "decimal") : undefined)} value={value} placeholder={placeholder}
         autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)}
       />
       {unit && <span className="tl-unit">{typeof unit === "string" ? unit : null}</span>}
