@@ -16,7 +16,9 @@ import { CATEGORIES, search, toolRoutes } from "../../../data/routes";
 import { DRAWERS, SHELVES, hueFor } from "../../../data/workbench";
 import { Crop, Stage } from "../nav/workbench/pictures";
 import Reveal from "../motion/Reveal";
+import CategoryRail from "../ui/CategoryRail";
 import NewTag from "../ui/NewTag";
+import "../../../styles/picked.css";
 
 const DRAWER_SHELF = {
   id: "drawers", label: "Whole collections", hue: "var(--accent)",
@@ -119,9 +121,9 @@ export default function WorkbenchIndex() {
         </div>
       </Reveal>
 
-      <div className="grid items-start gap-7 md:grid-cols-[210px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14">
+      <div className="grid grid-cols-1 items-start gap-7 md:grid-cols-[210px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14">
         {/* rail */}
-        <aside className="md:sticky md:top-28">
+        <aside className="min-w-0 md:sticky md:top-28">
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -129,7 +131,8 @@ export default function WorkbenchIndex() {
             aria-label="Filter tools"
             className="mb-3.5 w-full rounded-2xl border border-line bg-surface-1 px-4 py-3 text-[16px] outline-none transition-colors placeholder:text-ink-3 focus:border-line-strong"
           />
-          <div role="group" aria-label="Categories" className="flex flex-wrap gap-1.5 md:grid md:gap-1">
+          <CategoryRail className="md:hidden" small label="Categories" value={cat} onChange={setCat} options={tabs.map((t) => ({ key: t.id, label: t.label, count: t.count, hue: t.hue, whole: t.id === "all" }))} />
+          <div role="group" aria-label="Categories" className="hidden gap-1 md:grid">
             {tabs.map((t) => {
               const on = cat === t.id;
               return (
@@ -138,19 +141,12 @@ export default function WorkbenchIndex() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setCat(t.id)}
-                  className={`relative flex min-h-[44px] items-center justify-between gap-2.5 rounded-2xl border border-line px-4 text-left text-[16px] leading-none transition-colors md:min-h-[50px] md:border-transparent md:pl-5 ${on ? "bg-surface-1 text-ink-1" : "text-ink-2 hover:text-ink-1"}`}
+                  style={{ "--pick": t.hue }}
+                  className={`picked-glass flex min-h-[50px] items-center justify-between gap-2.5 rounded-2xl px-4 text-left text-[16px] leading-none transition-colors ${on ? "text-ink-1" : "text-ink-2 hover:text-ink-1"}`}
                 >
-                  <motion.span
-                    aria-hidden
-                    className="absolute bottom-[13px] left-0 top-[13px] hidden w-[3px] origin-center rounded md:block"
-                    style={{ background: t.hue }}
-                    initial={false}
-                    animate={{ scaleY: on ? 1 : 0 }}
-                    transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  />
                   <span>{t.label}</span>
                   {/* same face, size and line as the label, only quieter; right-aligned digits line up down the rail */}
-                  <span className={`tabular-nums transition-colors md:min-w-[2ch] md:text-right ${on ? "text-ink-2" : "text-ink-3"}`}>{t.count}</span>
+                  <span className={`tabular-nums transition-colors min-w-[2ch] text-right ${on ? "text-ink-2" : "text-ink-3"}`}>{t.count}</span>
                 </button>
               );
             })}
