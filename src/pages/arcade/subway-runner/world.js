@@ -151,7 +151,7 @@ export default function makeWorld(stage) {
     if (i === 2) solid.defines = { ...solid.defines, CAUSTIC: '' }
     if (i === 1) p.draw(b, glows, shades); else p.draw(b, glows, panes, extra, shafts)
     const add = (geometry, material, set = {}) => { const m = Object.assign(new Mesh(geometry, material), { frustumCulled: false, matrixAutoUpdate: false }, set); group.add(m); return m }
-    const long = [add(b.geometry(true), solid, { receiveShadow: true })]
+    const street = b.geometry(true), long = [add(street, solid, { receiveShadow: true })], fine = street.fine && add(street.fine, solid)
     let outside = null
     if (extra.count) long.push(outside = add(extra.geometry(true), solid))
     if (panes.count) {
@@ -166,7 +166,7 @@ export default function makeWorld(stage) {
     if (i === 2) live.push(sealife(stage, grain, p.paint))
     for (const l of live) group.add(...l.parts)
     scene.add(group)
-    built[i] = { group, long, outside, live, fresh: true }
+    built[i] = { group, long, fine, outside, live, fresh: true }
     return built[i]
   }
 
@@ -203,6 +203,7 @@ export default function makeWorld(stage) {
         p.group.scale.x = Math.floor(k / 3) % 2 ? -1 : 1
         const here = gone - eye - k * LONG
         for (const m of p.long) within(m.geometry, here - 1, here + PLACES[i].paint.far + 6)
+        if (p.fine) within(p.fine.geometry, here - 1, here + 58)
         if (p.outside) p.outside.visible = here > -17
         for (const l of p.live) l.update(now, gone - k * LONG, speed)
       }

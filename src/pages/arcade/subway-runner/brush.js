@@ -34,10 +34,10 @@ function sortAlong(idx, pos) {
 }
 
 export default function brush() {
-  const pos = [], nor = [], col = [], uv = [], look = [], idx = []
+  const pos = [], nor = [], col = [], uv = [], look = [], idx = [], tiny = []
   const way = [new Matrix4()]
   let r = 1, g = 1, bl = 1, on = 0, glow = 0, gloss = 0, sway = 0, per = 0.5, many = 0
-  let m = way[0]
+  let m = way[0], list = idx
 
   // u and v are metres on the surface; `per` tells how often the grain repeats in one.
   const put = (x, y, z, nx, ny, nz, u, w) => {
@@ -51,7 +51,7 @@ export default function brush() {
     look.push(on, glow, gloss, sway)
     return many++
   }
-  const quad = (a, c, d, e) => { idx.push(a, c, d, a, d, e) }
+  const quad = (a, c, d, e) => { list.push(a, c, d, a, d, e) }
 
   const b = {
     tone: null,
@@ -112,7 +112,7 @@ export default function brush() {
           flip(a * c > 0, id[`y-1${a}${c}`], id[`z-1${a}${c}`], id[`z1${a}${c}`], id[`y1${a}${c}`])
           for (const f of [-1, 1]) {
             const k = `${a}${c}${f}`
-            if (a * c * f > 0) idx.push(id[`x${k}`], id[`y${k}`], id[`z${k}`]); else idx.push(id[`z${k}`], id[`y${k}`], id[`x${k}`])
+            if (a * c * f > 0) list.push(id[`x${k}`], id[`y${k}`], id[`z${k}`]); else list.push(id[`z${k}`], id[`y${k}`], id[`x${k}`])
           }
         }
       }
@@ -139,7 +139,7 @@ export default function brush() {
     /** Eight faces lit as a ball, for things too small to look at. */
     bead(x, y, z, rad, tall = rad) {
       const at = [[1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, 0, 1], [0, 1, 0], [0, -1, 0]].map(([p, q, s]) => put(x + p * rad, y + q * tall, z + s * rad, p, q, s, p, q))
-      for (let i = 0; i < 4; i++) idx.push(at[i], at[(i + 1) % 4], at[4], at[(i + 1) % 4], at[i], at[5])
+      for (let i = 0; i < 4; i++) list.push(at[i], at[(i + 1) % 4], at[4], at[(i + 1) % 4], at[i], at[5])
       return b
     },
     // A tube along points [x, y, z].
@@ -165,8 +165,8 @@ export default function brush() {
     plate(line, z, d, { sides = true, back = false } = {}) {
       const z1 = z + d / 2, z0 = z - d / 2
       const front = line.map(([x, y]) => put(x, y, z1, 0, 0, 1, x, y))
-      for (let i = 2; i < front.length; i++) idx.push(front[0], front[i - 1], front[i])
-      if (back) { const f = line.map(([x, y]) => put(x, y, z0, 0, 0, -1, x, y)); for (let i = 2; i < f.length; i++) idx.push(f[0], f[i], f[i - 1]) }
+      for (let i = 2; i < front.length; i++) list.push(front[0], front[i - 1], front[i])
+      if (back) { const f = line.map(([x, y]) => put(x, y, z0, 0, 0, -1, x, y)); for (let i = 2; i < f.length; i++) list.push(f[0], f[i], f[i - 1]) }
       if (sides) line.forEach((p, i) => { const q = line[(i + 1) % line.length]; b.face([p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], [p[0], p[1], z1]) })
       return b
     },
@@ -192,6 +192,8 @@ export default function brush() {
       }
       return b
     },
+    /** What is drawn inside is too small to be seen from far. */
+    fine(draw) { list = tiny; draw(); list = idx },
     geometry(along) {
       const out = new BufferGeometry()
       if (along) out.slices = sortAlong(idx, pos)
@@ -202,6 +204,12 @@ export default function brush() {
       out.setAttribute('look', new BufferAttribute(new Float32Array(look), 4))
       out.setIndex(new BufferAttribute(many > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1))
       out.computeBoundingSphere()
+      if (tiny.length) {
+        const fine = out.fine = new BufferGeometry()
+        for (const name in out.attributes) fine.setAttribute(name, out.attributes[name])
+        fine.slices = sortAlong(tiny, pos)
+        fine.setIndex(new BufferAttribute(new Uint32Array(tiny), 1))
+      }
       return out
     },
   }

@@ -132,7 +132,7 @@ function house(b, r, w, [color, on], glows, side, z) {
   b.look(trim)
   for (const e of [-1, 0, 1]) b.box(-door * 0.6 + e * (w - 2.3) / 2, 0.55, 0.17, 0.07, 1.74, 0.08, 'db')
   b.box(-door * 0.6, 0.5, 0.2, w - 2.1, 0.09, 0.18, 'b')
-  goods(b, r, -door * 0.6, w - 2.5)
+  b.fine(() => goods(b, r, -door * 0.6, w - 2.5))
   b.look('#2b1f1c').box(dx, 0, 0.13, 0.95, 2.1, 0.06, 'db')
   b.look(light, { glow: 0.8 }).box(dx, 1.05, 0.17, 0.62, 0.85, 0.02, 'b')
   // the awning, in stripes
@@ -153,7 +153,7 @@ function house(b, r, w, [color, on], glows, side, z) {
     for (let i = 0; i < across; i++) window(b, r, -((across - 1) / 2) * gap + i * gap, y, 0.98, tall, trim, balcony)
     if (balcony) {
       b.look('#26343b').box(0, y - 0.55, 0.42, w - 1, 0.08, 0.84, 'b').box(0, y + 0.36, 0.8, w - 1, 0.05, 0.05, 'b')
-      for (let x = -(w - 1) / 2; x <= (w - 1) / 2; x += 0.19) b.box(x, y - 0.5, 0.8, 0.025, 0.88, 0.025, 'dbu')
+      b.fine(() => { for (let x = -(w - 1) / 2; x <= (w - 1) / 2; x += 0.19) b.box(x, y - 0.5, 0.8, 0.025, 0.88, 0.025, 'dbu') })
     }
   }
   gable(b, r, w, high, color, on, trim)
@@ -180,13 +180,15 @@ function window(b, r, x, y, w, h, trim, plain) {
     else if (cloth < 0.7) b.look('#7a4a30', { glow: 0.1 }).box(x + 0.12, y, 0.034, 0.3, h * 0.5, 0.01, 'b').ball(x + 0.12, y + h * 0.58, 0, 0.13, 8)
   } else b.look('#2b4a59', { gloss: 0.9 }).box(x, y, 0.02, w, h, 0.02, 'b')
   b.look(trim)
-  b.box(x, y, 0.05, 0.05, h, 0.04, 'db').box(x, y + h * 0.62, 0.05, w, 0.05, 0.04, 'blr')
+  b.fine(() => b.box(x, y, 0.05, 0.05, h, 0.04, 'db').box(x, y + h * 0.62, 0.05, w, 0.05, 0.04, 'blr'))
   for (const s of [-1, 1]) b.box(x + s * (w / 2 + 0.045), y - 0.02, 0.07, 0.09, h + 0.06, 0.14, 'db')
   b.box(x, y + h, 0.09, w + 0.3, 0.13, 0.2, 'b').box(x, y - 0.1, 0.12, w + 0.26, 0.1, 0.26, 'b')
   if (!plain && r() < 0.32) {
     b.look('#7d4a34').box(x, y - 0.02, 0.2, w * 0.86, 0.17, 0.16, 'db')
-    for (let i = 0; i < 5; i++) b.look(pick(r, ['#5c8a55', '#6f9a5a', '#4a7a55']), { on: LEAF, sway: 0.01 }).bead(x - w * 0.34 + i * w * 0.17, y + 0.2 + r() * 0.05, 0.22, 0.13 + r() * 0.05, 0.16)
-    if (r() < 0.7) for (let i = 0; i < 5; i++) b.look(pick(r, ['#f0b7a0', TOMATO, '#f2dc9a'])).bead(x - w * 0.36 + r() * w * 0.72, y + 0.29 + r() * 0.08, 0.31, 0.05)
+    b.fine(() => {
+      for (let i = 0; i < 5; i++) b.look(pick(r, ['#5c8a55', '#6f9a5a', '#4a7a55']), { on: LEAF, sway: 0.01 }).bead(x - w * 0.34 + i * w * 0.17, y + 0.2 + r() * 0.05, 0.22, 0.13 + r() * 0.05, 0.16)
+      if (r() < 0.7) for (let i = 0; i < 5; i++) b.look(pick(r, ['#f0b7a0', TOMATO, '#f2dc9a'])).bead(x - w * 0.36 + r() * w * 0.72, y + 0.29 + r() * 0.08, 0.31, 0.05)
+    })
   }
 }
 
