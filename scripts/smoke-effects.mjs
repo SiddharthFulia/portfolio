@@ -930,6 +930,93 @@ const EFFECTS = [
       await page.getByPlaceholder(/Search/).fill('sudoku')
       ok('the search on the 404 page finds a game', await follows(page, page.locator('a[href="/codex/sudoku"]').first()))
     } },
+  { name: 'shelves', path: '/tools',
+    async live(page, ok) {
+      const tile = (key) => page.locator('.shelf-tiles').getByRole('tab', { name: new RegExp(`^${key}, `) })
+      const slim = page.locator('.shelf-dock'), one = (name) => until(page, (n) => document.querySelector('.tl-kind')?.getAttribute('aria-label') === n && !!document.querySelector('.tl-shelf .tl-card'), name)
+      const y = () => page.evaluate(() => Math.round(scrollY)), jump = (by) => page.evaluate((n) => scrollBy({ top: n, behavior: 'instant' }), by)
+      // Tiles in sight, in full rows, each name with its number on one line, nothing to swipe
+      const inSight = (box) => page.evaluate((q) => {
+        const row = document.querySelector(`${q} .rail-strip, ${q} .rail-grid`), tiles = [...row.querySelectorAll('.rail-option')], rects = tiles.map((t) => t.getBoundingClientRect())
+        const lines = Map.groupBy(rects, (r) => Math.round(r.top))
+        return tiles.length === 12 && row.scrollWidth <= row.clientWidth && rects.every((r) => r.left >= 0 && r.right <= innerWidth && r.width >= 40 && r.height >= 44)
+          && new Set([...lines.values()].map((l) => l.length)).size === 1 && tiles.every((t) => t.querySelector('.rail-line').offsetHeight < 24 && t.scrollWidth <= t.clientWidth + 1)
+      }, box)
+      for (const [w, h] of [[1440, 900], [1366, 650], [768, 1024], [390, 844], [360, 640], [844, 390]]) {
+        await page.setViewportSize({ width: w, height: h })
+        await page.waitForTimeout(250)
+        ok(`all shelves stand there at ${w}x${h}`, await inSight('.shelf-tiles') && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
+      ok('"All" shows a little of each', await tile('All').getAttribute('aria-selected') === 'true' && await page.locator('.tl-front').count() === 11 && !(await page.locator('.tl-kind .tl-card').count()))
+
+      const title = await page.title(), before = await tile('Business').boundingBox()
+      await tile('Business').click()
+      ok('a shelf shows its tools and no others', await one('Business') && await page.evaluate(() => document.querySelectorAll('.tl-shelf').length === 1 && document.querySelectorAll('.tl-shelf .tl-card').length === +document.querySelector('.shelf-tiles [aria-selected="true"] .rail-count .sr-only').textContent))
+      await page.waitForTimeout(700)
+      ok('and the switch stays under the pointer', JSON.stringify(await tile('Business').boundingBox()) === JSON.stringify(before) && await y() === 0)
+      ok('the address names it, the title stays', await page.evaluate(() => location.hash) === '#business' && await page.title() === title)
+      const pill = await page.evaluate(() => { const at = pillOf(document.querySelector('.shelf-tiles .rail')), to = document.querySelector('.shelf-tiles [aria-selected="true"]').getBoundingClientRect(); return Math.abs(at.left - to.left) + Math.abs(at.right - to.right) })
+      ok('the glass stands on it', pill < 4, `${pill.toFixed(1)} px`)
+
+      await jump(1600)
+      ok('further down the switch is a slim row, with all of them', await until(page, () => getComputedStyle(document.querySelector('.shelf-slim')).visibility === 'visible') && await inSight('.shelf-slim'))
+      await slim.getByRole('tab', { name: /^PDF, / }).click()
+      const start = () => page.evaluate(() => { const row = document.querySelector('.shelf-slim').getBoundingClientRect(), head = document.querySelector('.tl-shelf h2').getBoundingClientRect(); return { free: Math.round(head.top - row.bottom), at: Math.round(head.top), under: Math.round(row.top - document.querySelector('header nav').getBoundingClientRect().bottom) } })
+      await one('PDF'); await page.waitForTimeout(700)
+      const at = await start()
+      ok('a press there brings the new shelf to its start, right under it', at.free > 0 && at.at < 230 && at.under >= 0, JSON.stringify(at))
+
+      await jump(900)
+      await page.waitForTimeout(300)
+      const left = await y(), card = page.locator('.tl-shelf .tl-card > a').nth(24), to = await card.getAttribute('href')
+      await card.evaluate((a) => a.click())
+      await until(page, (p) => location.pathname === p && !document.querySelector('.tl-kind'), to)
+      await page.goBack()
+      ok('Back from a tool comes to the same shelf and the same place', await one('PDF') && await until(page, (n) => Math.abs(scrollY - n) < 3, left), `${left} px`)
+      await page.reload()
+      ok('so does a reload', await one('PDF') && await until(page, (n) => Math.abs(scrollY - n) < 3, left))
+
+      await page.goto(`${BASE}/tools/math`)
+      ok('a link to a shelf opens it at its start', await one('Calculators') && await until(page, () => location.hash === '#math' && scrollY > 200 && Math.abs(document.querySelector('.tl-shelf h2').getBoundingClientRect().top - 160) < 60))
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+      await tile('Calculators').focus()
+      const now = () => page.evaluate(() => `${document.activeElement.getAttribute('aria-label')}|${document.activeElement.getAttribute('aria-selected')}`)
+      const keys = []
+      for (const k of ['ArrowRight', 'ArrowUp', 'Home', 'End']) { await page.keyboard.press(k); keys.push((await now()).replace(/, \d+ tools/, '')) }
+      ok('arrows, Home and End walk through them', keys.join() === 'Business|true,Social|true,All|true,Business|true' && await one('Business'), keys.join())
+      ok('and Tab goes on into the shelf', await page.keyboard.press('Tab').then(() => page.evaluate(() => !!document.activeElement.closest('.tl-kind'))))
+
+      const field = page.locator('.tl-find input')
+      await field.fill('heic')
+      ok('the search looks on every shelf', await until(page, () => document.querySelector('.tl-kinds')?.hidden && document.querySelectorAll('.tl-card a[href="/tools/convert-image"]').length === 1 && location.search === '?find=heic'))
+      await page.getByRole('button', { name: 'Clear' }).click()
+      ok('without words the shelf is back', await one('Business') && await until(page, () => !document.querySelector('.tl-kinds').hidden && location.hash === '#business' && !location.search))
+      await page.evaluate(() => { const files = new DataTransfer(); files.items.add(new File(['x'], 'photo.png', { type: 'image/png' })); for (const t of ['dragenter', 'drop']) window.dispatchEvent(new DragEvent(t, { dataTransfer: files, bubbles: true, cancelable: true })) })
+      ok('a dropped file shows what can be done with it', await until(page, () => /What to do with photo\.png/.test(document.querySelector('.tl-page').textContent) && document.querySelector('.tl-kinds').hidden))
+      await page.getByRole('button', { name: 'Never mind' }).click()
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(`${BASE}/tools#image`)
+      await page.reload()
+      await one('Images')
+      await jump(2500)
+      const button = page.locator('.shelf-now')
+      await until(page, () => getComputedStyle(document.querySelector('.shelf-slim')).visibility === 'visible')
+      await button.click()
+      ok('on a phone a press opens all of them', await button.getAttribute('aria-expanded') === 'true' && await inSight('.shelf-sheet'))
+      await page.keyboard.press('Escape')
+      ok('Esc closes them, the keyboard stays there', await until(page, () => !document.querySelector('.shelf-sheet') && document.activeElement.matches('.shelf-now')))
+      await button.click()
+      await page.locator('.shelf-sheet').getByRole('tab', { name: /^Design, / }).click()
+      await one('Design'); await page.waitForTimeout(700)
+      const phone = await start()
+      ok('and the chosen one starts right below', await page.locator('.shelf-sheet').count() === 0 && phone.free > 0 && phone.at < 230, JSON.stringify(phone))
+    },
+    async calm(page, ok) {
+      await page.locator('.shelf-tiles').getByRole('tab', { name: /^Text, / }).click()
+      ok('the shelf is there at once and nothing moves', await until(page, () => document.querySelectorAll('.tl-shelf .tl-card').length > 60) && await page.evaluate(() => document.querySelector('.tl-kinds').getAnimations({ subtree: true }).length) === 0 && await page.evaluate(() => scrollY) === 0)
+    } },
   // No mail ever leaves: this file answers for the mail service. A build without its
   // keys can't send at all; then the form has to say so. To check the sending as well,
   // build with VITE_APP_EMAILJS_SERVICE_ID, _TEMPLATE_ID and _PUBLIC_KEY set to anything.
