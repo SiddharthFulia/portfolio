@@ -23,7 +23,8 @@ export default function Walk({ room, onFail }) {
   const sky = useRef(null), name = useRef(null), intro = useRef(null), heading = useRef(null), shade = useRef(null);
   const spots = useRef(new Map()), walk = useRef(null), live = useRef({});
   const [ready, setReady] = useState(false);
-  const [shown, setShown] = useState(null); // the room whose card is open
+  const [began] = useState(room);           // where you came in: null is outside
+  const [shown, setShown] = useState(room); // the room whose card is open
   const [busy, setBusy] = useState(null);   // the room you are walking to
   live.current = { room, lenis, onFail };
 
@@ -44,7 +45,13 @@ export default function Walk({ room, onFail }) {
       walk.current = createWalk(
         { canvas: canvas.current, stage: stage.current, shade: shade.current, track: track.current, spots: () => spots.current, run: () => way.current.offsetHeight, card: () => stage.current.querySelector('.lodge-card'), title: (...a) => moveTitle(sky.current, name.current, intro.current, ...a) },
         {
-          ready: () => setReady(true),
+          ready: () => {
+            setReady(true);
+            // Somebody may have walked on while the pictures were loading.
+            const { room: now } = live.current;
+            if (!now) walk.current.leave();
+            else if (now !== began && (began || now !== 'lounge')) walk.current.enter(now);
+          },
           failed: () => live.current.onFail(),
           at: (id) => { setShown(id); setBusy(null); },
           moved: () => scrollTo(track.current.offsetTop + way.current.offsetHeight + 2),
@@ -54,7 +61,7 @@ export default function Walk({ room, onFail }) {
             if (inside !== !!live.current.room) to(inside ? 'lounge' : null, { replace: true });
           },
         },
-        { room: live.current.room, lite: window.matchMedia('(hover: none)').matches || getTier() !== 'high' },
+        { room: began, lite: window.matchMedia('(hover: none)').matches || getTier() !== 'high' },
       );
     });
     // A hand on the wheel or the screen stops you on the way in or out: then
@@ -66,7 +73,7 @@ export default function Walk({ room, onFail }) {
     };
     for (const type of ['wheel', 'touchstart']) window.addEventListener(type, stop, { passive: true, signal });
     return () => { start(); quit.abort(); walk.current?.destroy(); walk.current = null; };
-  }, [to, scrollTo]);
+  }, [to, scrollTo, began]);
 
   // The room decides where the page stands, not the place the browser remembers.
   useEffect(() => {
@@ -79,8 +86,8 @@ export default function Walk({ room, onFail }) {
   useEffect(() => {
     const w = walk.current, el = track.current;
     const top = el.getBoundingClientRect().top + window.scrollY, end = top + way.current.offsetHeight;
-    if (first.current) { first.current = false; if (room) scrollTo(end + 2); return; }
-    if (!w) { scrollTo(room ? end + 2 : top); return; }
+    if (first.current) { first.current = false; return; }
+    if (!w) { setShown(room); scrollTo(room ? end + 2 : top); return; }
     const y = window.scrollY, aside = y < end - 4 || y > end + window.innerHeight * 0.7;
     if (!room) {
       if (!w.inside) return;
@@ -98,8 +105,14 @@ export default function Walk({ room, onFail }) {
     // `shown` only matters at the moment the address changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, scrollTo]);
-  // The site puts every page at its top once its smooth scrolling is ready.
-  useEffect(() => { if (lenis && live.current.room && !walk.current) scrollTo(track.current.offsetTop + way.current.offsetHeight + 2); }, [lenis, scrollTo]);
+  // Who comes in through the address of a room starts at the end of the way. The
+  // site puts every page at its top first, and again once its smooth scrolling is
+  // ready; one frame up there keeps this jump out of the layout shifts.
+  useEffect(() => {
+    if (!live.current.room) return undefined;
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => scrollTo(track.current.offsetTop + way.current.offsetHeight + 2)); });
+    return () => cancelAnimationFrame(raf);
+  }, [lenis, scrollTo]);
 
   // The buttons that brought you here are gone: go on at the new card.
   const moved = useRef(false);
@@ -118,11 +131,12 @@ export default function Walk({ room, onFail }) {
         {!ready && <Picture place={ROOMS.find((r) => r.id === room) ?? HOUSE} eager className="lodge-first" />}
         <canvas ref={canvas} aria-hidden className="lodge-canvas" />
         <div ref={shade} aria-hidden className="lodge-shade" />
-        <div ref={sky} className="lodge-sky">
+        {/* The name and the first words: from here on moveTitle() shows and hides them. */}
+        <div ref={sky} className="lodge-sky" style={began ? { opacity: 0 } : undefined}>
           <h1 ref={name} className="lodge-name">The <span className="serif-accent text-grad">Lodge</span></h1>
         </div>
         <div className="lodge-safe">
-          <div ref={intro} className="lodge-intro">
+          <div ref={intro} className="lodge-intro" style={began ? { opacity: 0, visibility: 'hidden' } : undefined}>
             <p>A cabin in the snow. Every room in it opens a part of this site.</p>
             <Button variant="primary" className="lodge-enter" onClick={() => go('lounge')}>Go inside</Button>
           </div>

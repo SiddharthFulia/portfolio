@@ -22,7 +22,7 @@ export function moveTitle(sky, name, intro, p, out, cam, { W, H }) {
     if (el.shown === a) continue;
     el.shown = a;
     el.style.opacity = a;
-    el.style.visibility = a > 0 ? 'visible' : 'hidden';
+    if (el === intro) el.style.visibility = a > 0 ? 'visible' : 'hidden'; // its button is no Tab stop then
   }
   if (!there || !cam) return;
   cutRoof(sky, W, H);

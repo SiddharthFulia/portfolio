@@ -2,6 +2,8 @@
 // Names in pictures/: <id>-wide and <id>-tall are two cuts of the same square
 // master, <id>-map is its distances (left half) and its cut-out (right half),
 // <id>-plate the land behind the windows, <id>-near the close house front.
+import { breathe } from '../afterPaint';
+
 const FILES = import.meta.glob('./pictures/*.{avif,webp}', { eager: true, as: 'url' });
 const file = (name) => FILES[`./pictures/${name}`];
 
@@ -31,6 +33,11 @@ export async function loadView(place, shape, upload, gone) {
     file(`${place.id}-plate.webp`) && picture(file(`${place.id}-plate.webp`)),
     place.frontCut && picture(filesFor(place.id, 'near')[kind]),
   ]);
-  if (gone()) return null;
-  return { ...place, pic: upload(pic), map: upload(map), plate: plate && upload(plate), front: front && upload(front), shown: shownOf(place, shape), cut: (shape === 'wide' && place.sheet) || shownOf(place, shape) };
+  // One picture a frame: each one keeps the page busy for some milliseconds.
+  const on = {};
+  for (const [name, image] of Object.entries({ pic, map, plate, front })) {
+    if (gone()) return null;
+    if (image) { on[name] = upload(image); await breathe(); }
+  }
+  return { ...place, ...on, shown: shownOf(place, shape), cut: (shape === 'wide' && place.sheet) || shownOf(place, shape) };
 }

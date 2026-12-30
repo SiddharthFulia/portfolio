@@ -16,7 +16,7 @@
 .lodge-first img { position: absolute; left: 50%; top: 50%; max-width: none; width: max(106vw, var(--h) * 1.06 * 16 / 9); aspect-ratio: 16 / 9; object-fit: cover; translate: -50% -50%; }
 
 .lodge-shade { position: absolute; inset: 0; opacity: 0; background: radial-gradient(90% 90% at 0% 100%, rgb(var(--bg-c) / 0.62), transparent 62%); }
-.lodge-stage--calm[data-in="true"] .lodge-shade { opacity: 1; }
+.lodge-stage--calm[data-in="true"] .lodge-shade, .lodge-stage[data-in="true"][data-ready="false"] .lodge-shade { opacity: 1; }
 
 /* ── Outside ── */
 .lodge-sky { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
