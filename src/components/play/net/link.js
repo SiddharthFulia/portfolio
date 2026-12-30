@@ -5,7 +5,8 @@
 //   useRoomsLine()               keeps the connection open while a page needs it
 //   rooms.open({ game, options, isOpen, watch, seats })   rooms.join(code)   rooms.ready(true) …
 //
-//   line     idle, connecting, on, lost (it tries again by itself), old (the page has to be reloaded), off
+//   line     idle, connecting, on, lost and off (nobody has
+//            ever answered; both try again by themselves), old (the page has to be reloaded)
 //   no       the last refusal { to, code, say, n }     left   why one is out of a room { why, code }
 //   said     { who, n, i } of the last reaction        asks   in room, for the host
 import { useEffect, useSyncExternalStore } from 'react'
@@ -46,7 +47,7 @@ const clock = makeClock()
 export const serverTick = () => (clock.ready ? clock.tick() : null)
 export const pingNow = () => ({ ping: Math.round(clock.ping), jitter: Math.round(clock.jitter) })
 
-let socket = null, greeted = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
+let socket = null, greeted = false, answered = false, tries = 0, again = 0, pinger = 0, holders = 0, letGo = 0, count = 0
 let me = { name: '', look: null }
 let place = null       // { code, watch }: where this tab is or wants to be, also through a broken line
 let lobbyWanted = false
@@ -66,7 +67,7 @@ function ping() {
 function connect() {
   clearTimeout(again)
   if (socket || !holders) return
-  set({ line: tries ? 'lost' : 'connecting' })
+  if (!tries) set({ line: 'connecting' })
   let ws
   try { ws = new WebSocket(`${ADDRESS}/ws/rooms`) } catch { return retry() }
   socket = ws
@@ -85,14 +86,14 @@ function connect() {
     greeted = false
     clearInterval(pinger)
     state.live?.release()
-    if (['old', 'off'].includes(state.line)) return
+    if (state.line === 'old') return
     if (holders) retry(); else set({ line: 'idle' })
   }
 }
 
 function retry() {
   socket = null
-  set({ line: 'lost' })
+  set({ line: answered || (tries < 2 && state.line !== 'off') ? 'lost' : 'off' })
   const wait = WAITS[Math.min(tries++, WAITS.length - 1)]
   clearTimeout(again)
   again = setTimeout(connect, wait * (0.8 + Math.random() * 0.4))
@@ -111,7 +112,7 @@ function heardBytes(bytes) {
 const HEARD = {
   welcome(m) {
     tries = 0
-    greeted = true
+    greeted = answered = true
     clock.forget()
     set({ line: 'on', full: m.full, name: m.name, chars: m.chars, no: null })
     ping()
@@ -156,7 +157,7 @@ const HEARD = {
     set({ room: null, wait: null, live: null, table: null, left: { why: m.why, code } })
   },
   no(m) {
-    if (m.code === 'OLD' || m.code === 'OFF') set({ line: m.code.toLowerCase() })
+    if (m.code === 'OLD') set({ line: 'old' })
     if (m.to === 'join') { if (place) keepSeat(place.code, null); place = null; set({ wait: null }) }
     set({ no: { to: m.to, code: m.code, say: m.say, n: ++count } })
   },
