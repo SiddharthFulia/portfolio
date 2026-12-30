@@ -284,7 +284,7 @@ if (!names.length) {
   await phone.locator('.alg-editor textarea').fill(long)
   const [field, colours, sideways] = await phone.evaluate(() => { const t = document.querySelector('.alg-editor textarea'), pre = document.querySelector('.alg-editor pre'), box = document.querySelector('.alg-editor'); t.style.height = '10px'; const h = t.scrollHeight; t.style.height = ''; return [h, pre.scrollHeight, box.scrollWidth - box.clientWidth] })
   say(Math.abs(field - colours) < 2 && !sideways, `long lines on a phone: the field is ${field} px high, the colours ${colours} px, nothing to push sideways`)
-  const up = phone.getByRole('button', { name: 'Back to top' }), bar = phone.locator('.alg-sticky')
+  const up = phone.locator('button.fixed[aria-label="Back to top"]'), bar = phone.locator('.alg-sticky')
   await phone.goto(`${BASE}/algorithms/shortest-path-in-a-weighted-graph`); await phone.waitForSelector('#solutions .alg-stage')
   await phone.evaluate(() => document.querySelector('#solutions .alg-ground').scrollIntoView({ block: 'start' })); await phone.waitForTimeout(400)
   const [low, under] = await bar.evaluate((el) => { const r = el.getBoundingClientRect(), v = document.querySelector('#solutions .alg-vars').getBoundingClientRect(); return [Math.round(innerHeight - r.bottom), Math.round(r.top - v.bottom)] })
