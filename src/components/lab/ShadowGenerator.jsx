@@ -100,7 +100,7 @@ const ShadowGenerator = () => {
           <Ink label="Behind it" value={bgColor} onChange={setBgColor} />
           <Ink label="The box" value={boxColor} onChange={setBoxColor} />
         </div>
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6" role="group" aria-label="Ready-made shadows">
+        <div className="grid grid-cols-3 gap-3 min-[820px]:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6" role="group" aria-label="Ready-made shadows">
           {PRESETS.map((p) => (
             <Button key={p.name} variant="bare" onClick={() => applyPreset(p)} className="group rounded-xl text-center text-[15px] font-medium leading-tight text-ink-1 max-sm:text-[14px]">
               <span aria-hidden className="mb-2 grid h-20 place-items-center overflow-hidden rounded-xl" style={{ background: '#232b3b' }}>
