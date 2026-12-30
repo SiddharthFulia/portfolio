@@ -5,7 +5,7 @@ import { girth } from './paint'
 const TAU = Math.PI * 2
 
 /* ── koi ─────────────────────────────────────────────────────── */
-const PARTS = 15
+const PARTS = 12
 export function makeKoi(coat, at, speed, off) {
   let way = at, swing = at * 3, hurry = 0
   const x = new Float32Array(PARTS + 1), y = new Float32Array(PARTS + 1)
@@ -34,7 +34,7 @@ export function makeKoi(coat, at, speed, off) {
       g.strokeStyle = 'rgb(0 28 36 / 0.16)'
       for (const wide of [0.3, 0.2]) { g.lineWidth = long * wide; g.stroke() }
     },
-    draw(g, skin, long) {
+    draw(g, skin, long, view) {
       const high = long * 0.28, dir = (i) => Math.atan2(y[Math.max(0, i - 1)] - y[Math.min(PARTS, i + 1)], x[Math.max(0, i - 1)] - x[Math.min(PARTS, i + 1)])
       const flap = Math.sin(swing * 0.8)
       const fin = (i, side, size, back, open) => {
@@ -51,7 +51,7 @@ export function makeKoi(coat, at, speed, off) {
         g.restore()
       }
       g.fillStyle = 'rgb(255 236 214 / 0.62)'
-      for (const side of [-1, 1]) { fin(4, side, long * 0.17, 0.4, 0.75); fin(9, side, long * 0.09, 0.4, 0.6) }
+      for (const side of [-1, 1]) { fin(3, side, long * 0.17, 0.4, 0.75); fin(7, side, long * 0.09, 0.4, 0.6) }
       // The tail follows a little later than the body.
       const a = Math.atan2(y[PARTS] - y[PARTS - 2], x[PARTS] - x[PARTS - 2]) + Math.sin(swing - 5) * 0.34, s = long * 0.27
       g.save()
@@ -67,14 +67,13 @@ export function makeKoi(coat, at, speed, off) {
       g.restore()
       if (!skin) return
       const cut = skin.width / PARTS
+      const { k, left, top } = view
       for (let i = PARTS - 1; i >= 0; i--) {
-        const l = Math.hypot(x[i] - x[i + 1], y[i] - y[i + 1])
-        g.save()
-        g.translate(x[i + 1], y[i + 1])
-        g.rotate(Math.atan2(y[i] - y[i + 1], x[i] - x[i + 1]))
+        const dx = x[i] - x[i + 1], dy = y[i] - y[i + 1], l = Math.hypot(dx, dy) || 1, c = k * dx / l, s = k * dy / l
+        g.setTransform(c, s, -s, c, (x[i + 1] - left) * k, (y[i + 1] - top) * k)
         g.drawImage(skin, skin.width - (i + 1) * cut, 0, cut, skin.height, -0.012, -high / 2, l + 0.024, high)
-        g.restore()
       }
+      g.setTransform(k, 0, 0, k, -left * k, -top * k)
     },
   }
 }

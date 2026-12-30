@@ -7,34 +7,26 @@
 //   scene.point({ x, y, spot, down, by })    where the player points
 import makeBakery from '../../../components/arcade/tabletop/bakery'
 import makeStage from '../../../components/arcade/tabletop/stage'
-import { shade } from '../../../components/arcade/tabletop/paint'
-import { getTier } from '../../../lib/perfTier'
+import { TAU, calm, chance, drop, inOut, keyMark, lively, soft, tight } from '../../../components/arcade/tabletop/kit'
 import { lotus, makeDragonfly, makeKoi } from './creatures'
 import { BLACK, EMPTY, N, WHITE } from './engine'
 import * as paint from './paint'
 import * as sounds from './sounds'
 
-export const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 export const DROP_MS = 150 // a stone from the hand to the slab
 const STEP_MS = 55, TURN_MS = 330 // the next stone of a row turns so much later; one turn
 const { RIM, STONE, TURNS } = paint
 export const BOX = { x: -RIM, y: -RIM, w: N + RIM * 2, h: N + RIM * 2 }
 
-const TAU = Math.PI * 2
 const mid = (i) => [(i % N) + 0.5, Math.floor(i / N) + 0.5]
-const inOut = (p) => (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p))
-const chance = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v) }
-const canvasOf = ({ w, h, data }) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(data, w, h), 0, 0); return c }
 
 export default function makeScene(canvas, box) {
   const bakery = makeBakery(() => new Worker(new URL('./bake.worker.js', import.meta.url), { type: 'module' }), paint, 'reversi')
   const pics = {} // what the worker has painted so far
-  const soft = canvasOf(shade(64, 0.3, 0.85)), tight = canvasOf(shade(64, 0.74, 0.62))
-  const lively = () => !calm.matches && getTier() !== 'low'
 
   const stones = new Array(N * N).fill(null) // { side, kind, fall, turns, hop, tilt }
   let leaving = [], rings = [], shown = {}, state = null, point = null, quiet = 0, ghost = 0
-  let ground = null, slab = null, flower = null, bloom = 0, net = null, spots = {}
+  let ground = null, slab = null, rest = null, lain = null, heaps = {}, flower = null, bloom = 0, net = null, spots = {}
   const koi = [makeKoi(0, 0.4, 0.3, 0.1), makeKoi(1, 2.7, 0.24, -0.35), makeKoi(2, 4.6, -0.27, 0.3), makeKoi(0, 5.6, 0.2, 0.5)]
   const fly = makeDragonfly()
 
@@ -79,6 +71,7 @@ export default function makeScene(canvas, box) {
       g.fillStyle = '#efd08c'; g.fillText(t, x + 0.004, y + 0.006)
     }
     slab = c
+    lain = null
   }
   // The net of light, one tile larger than the stage: it is only pushed along.
   const NET = 3.1
@@ -90,6 +83,18 @@ export default function makeScene(canvas, box) {
     const g = c.getContext('2d')
     for (let i = 0; i < many[0]; i++) for (let j = 0; j < many[1]; j++) g.drawImage(pics.net, i * px, j * px, px, px)
     net = { c, w: many[0] * NET, h: many[1] * NET }
+  }
+  // The slab with every stone that lies still on it.
+  const paintRest = (still) => {
+    const size = N + RIM * 2
+    if (!rest || rest.width !== slab.width) { rest = document.createElement('canvas'); rest.width = rest.height = slab.width }
+    const g = rest.getContext('2d'), k = slab.width / size
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.clearRect(0, 0, rest.width, rest.height)
+    g.drawImage(slab, 0, 0)
+    g.setTransform(k, 0, 0, k, RIM * k, RIM * k)
+    for (const p of still) drop(g, p.x, p.y, 0)
+    for (const p of still) face(g, p.side, p.s.kind, p.x, p.y, 1)
   }
   const paintFlower = () => {
     const [c, g] = stage.layer(1.3, 1.3)
@@ -141,6 +146,7 @@ export default function makeScene(canvas, box) {
       const as = names.get(key)
       if (!as) return
       pics[as] = c
+      if (as.startsWith('face')) lain = null
       if (as === 'pond') paintGround(stage.view)
       if (as === 'slab') paintSlab(stage.view)
       if (as === 'net') paintNet(stage.view)
@@ -204,14 +210,6 @@ export default function makeScene(canvas, box) {
     }
     return pose
   }
-  const drop = (g, x, y, z, size = 1) => { // its shadow
-    const far = size * (1 + z * 0.35)
-    g.globalAlpha = 1 - Math.min(0.55, z * 0.5)
-    g.drawImage(soft, x + 0.075 + z * 0.3 - far / 2, y + 0.1 + z * 0.38 - far / 2, far, far)
-    if (z < 0.05) g.drawImage(tight, x + 0.02 - size * 0.46, y + 0.03 - size * 0.46, size * 0.92, size * 0.92)
-    g.globalAlpha = 1
-  }
-
   const newStone = (side, i, fall = null) => ({ side, kind: Math.floor(chance(i) * 3), fall, turns: [], hop: null, tilt: 0 })
 
   // A new game: everything goes back into the bowls, then the first four are laid.
@@ -277,7 +275,7 @@ export default function makeScene(canvas, box) {
       k.lay(cx, cy, a, b, long)
       k.shadow(g, long, 0.2, 0.28)
     }
-    for (let i = 0; i < some; i++) koi[i].draw(g, pics[`koi${koi[i].coat}`], long)
+    for (let i = 0; i < some; i++) koi[i].draw(g, pics[`koi${koi[i].coat}`], long, view)
     if (net) {
       g.globalCompositeOperation = 'lighter'
       const back = (v, size) => ((v % size) + size) % size - size
@@ -326,11 +324,15 @@ export default function makeScene(canvas, box) {
     return false
   }
 
-  const bowls = (g) => {
+  const bowls = (out) => {
     for (const side of [WHITE, BLACK]) {
       const at = spots.bowls[side]
       if (!at || !pics.bowl) continue
-      const [x, y, r] = at, left = Math.max(0, 30 - (state.thrown[side] ?? 0)), size = r * 0.66
+      const [bx, by, r] = at, left = Math.max(0, 30 - (state.thrown[side] ?? 0)), size = r * 0.66, wide = r * 2.9
+      const key = `${left} ${r} ${!!pics[`face${side}2`]} ${!!pics.turn7}`
+      if (heaps[side]?.key === key) { out.drawImage(heaps[side].c, bx - wide / 2, by - wide / 2, wide, wide); continue }
+      const [c, g] = stage.layer(wide, wide), x = wide / 2, y = wide / 2
+      heaps[side] = { key, c }
       g.globalAlpha = 0.75; g.drawImage(soft, x - r * 1.15 + 0.12, y - r * 1.15 + 0.17, r * 2.55, r * 2.55); g.globalAlpha = 1
       g.drawImage(pics.bowl, x - r, y - r, r * 2, r * 2)
       // As full as there are stones left to lay.
@@ -340,6 +342,7 @@ export default function makeScene(canvas, box) {
         g.globalAlpha = 0.7; g.drawImage(soft, px - size * 0.5 + 0.04, py - size * 0.5 + 0.06, size * 1.08, size * 1.08); g.globalAlpha = 1
         turned(g, side, i % 3, Math.floor(chance(i + 7) * 8), chance(i + 2) < 0.6 ? 0.09 : 0.17, px, py, size)
       }
+      out.drawImage(c, bx - wide / 2, by - wide / 2, wide, wide)
     }
   }
 
@@ -348,24 +351,10 @@ export default function makeScene(canvas, box) {
     const alive = lively()
     let busy = water(g, view, t, dt, alive)
     bowls(g)
-    g.drawImage(slab, -RIM, -RIM, N + RIM * 2, N + RIM * 2)
 
-    // Where you may play: grains of gold let into the jade.
     const open = state.mine && t >= quiet, aim = state.mine && point && point.spot >= 0 ? state.legal.find((m) => m.i === point.spot) : null
-    ghost = open ? Math.min(1, ghost + dt / 170) : 0
-    if (open && ghost < 1) busy = true
-    if (open) for (const m of state.legal) {
-      if (m === aim) continue
-      const [x, y] = mid(m.i), s = ghost * (alive ? 1 + 0.07 * Math.sin(t * 0.0032 + x + y) : 1)
-      const f = g.createRadialGradient(x, y, 0, x, y, 0.34 * s)
-      f.addColorStop(0, 'rgb(255 214 120 / 0.55)'); f.addColorStop(1, 'rgb(255 214 120 / 0)')
-      g.fillStyle = f; g.beginPath(); g.arc(x, y, 0.34 * s, 0, TAU); g.fill()
-      g.fillStyle = 'rgb(20 30 10 / 0.6)'; g.beginPath(); g.arc(x + 0.012, y + 0.02, 0.135 * s, 0, TAU); g.fill()
-      g.fillStyle = '#ffd36e'; g.beginPath(); g.arc(x, y, 0.125 * s, 0, TAU); g.fill()
-      g.fillStyle = 'rgb(255 250 226 / 0.85)'; g.beginPath(); g.arc(x - 0.035, y - 0.045, 0.04 * s, 0, TAU); g.fill()
-    }
-
-    const gains = new Set(aim?.flips), up = []
+    const gains = new Set(aim?.flips), up = [], still = []
+    let lies = ''
     stones.forEach((s, i) => {
       if (!s) return
       const pose = poseOf(s, t), want = gains.has(i) ? 1 : 0
@@ -381,16 +370,33 @@ export default function makeScene(canvas, box) {
         pose.z = Math.max(pose.z, s.tilt * 0.1)
       }
       pose.s = s; pose.x = x; pose.y = y; pose.gain = want
-      up.push(pose)
+      if (pose.p === 0 && pose.z === 0) { still.push(pose); lies += i * 3 + pose.side + ' ' } else up.push(pose)
     })
+    if (lies !== lain) { paintRest(still); lain = lies }
+    g.drawImage(rest, -RIM, -RIM, N + RIM * 2, N + RIM * 2)
+
+    // Where you may play: grains of gold let into the jade.
+    ghost = open ? Math.min(1, ghost + dt / 170) : 0
+    if (open && ghost < 1) busy = true
+    if (open) for (const m of state.legal) {
+      if (m === aim) continue
+      const [x, y] = mid(m.i), s = ghost * (alive ? 1 + 0.07 * Math.sin(t * 0.0032 + x + y) : 1)
+      const f = g.createRadialGradient(x, y, 0, x, y, 0.34 * s)
+      f.addColorStop(0, 'rgb(255 214 120 / 0.55)'); f.addColorStop(1, 'rgb(255 214 120 / 0)')
+      g.fillStyle = f; g.beginPath(); g.arc(x, y, 0.34 * s, 0, TAU); g.fill()
+      g.fillStyle = 'rgb(20 30 10 / 0.6)'; g.beginPath(); g.arc(x + 0.012, y + 0.02, 0.135 * s, 0, TAU); g.fill()
+      g.fillStyle = '#ffd36e'; g.beginPath(); g.arc(x, y, 0.125 * s, 0, TAU); g.fill()
+      g.fillStyle = 'rgb(255 250 226 / 0.85)'; g.beginPath(); g.arc(x - 0.035, y - 0.045, 0.04 * s, 0, TAU); g.fill()
+    }
+
     for (const p of up) drop(g, p.x, p.y, p.z)
     up.sort((a, b) => a.z - b.z)
 
     // The last stone laid lies in a ring of gold.
     if (state.move && t >= quiet - 200 && stones[state.move.i]) {
       const [x, y] = mid(state.move.i)
-      g.strokeStyle = 'rgb(20 24 8 / 0.55)'; g.lineWidth = 0.075; g.beginPath(); g.arc(x, y, 0.452, 0, TAU); g.stroke()
-      g.strokeStyle = '#ffd778'; g.lineWidth = 0.042; g.beginPath(); g.arc(x, y, 0.452, 0, TAU); g.stroke()
+      g.strokeStyle = 'rgb(20 24 8 / 0.55)'; g.lineWidth = 0.07; g.beginPath(); g.arc(x, y, 0.464, 0, TAU); g.stroke()
+      g.strokeStyle = '#ffd778'; g.lineWidth = 0.042; g.beginPath(); g.arc(x, y, 0.464, 0, TAU); g.stroke()
     }
     for (const p of up) {
       const s = 1 + p.z * 0.26, x = p.x, y = p.y
@@ -407,8 +413,7 @@ export default function makeScene(canvas, box) {
       if (alive) busy = true
     }
     if (point?.by === 'keys') {
-      const [x, y] = mid(point.spot)
-      for (const [color, wide] of [['rgb(0 0 0 / 0.65)', 0.11], ['#fff', 0.05]]) { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.roundRect(x - 0.47, y - 0.47, 0.94, 0.94, 0.14); g.stroke() }
+      keyMark(g, ...mid(point.spot))
     }
 
     leaving = leaving.filter((s) => t < s.at + 420)
