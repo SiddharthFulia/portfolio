@@ -3,7 +3,7 @@
 //   map            { pairs: [[key, value]], tone: { now: [key] } }
 //   set            { cells, tone: { now: [value] } }
 import { word } from '../words.js'
-import { TAG, longest, most, tones } from './parts.js'
+import { TAG, most, tones } from './parts.js'
 
 const H = 38, GAP = 4, PAD = 6
 const widthOf = (text) => Math.max(38, String(text).length * 8.4 + 18)
@@ -49,21 +49,22 @@ const tube = (open) => ({
 export const stack = tube(false)
 export const queue = tube(true)
 
+const chip = ([k, v]) => widthOf(word(k)) + (v === undefined ? 0 : widthOf(word(v)) - 8)
 const chips = (read) => ({
   plan(states, W) {
-    let lines = 1
+    let lines = 1, widest = 0
     for (const s of states) {
       let x = 0, n = 1
-      for (const [k, v] of read(s)) { const w = widthOf(word(k)) + (v === undefined ? 0 : widthOf(word(v)) - 8); if (x && x + w > W) { x = 0; n++ } x += w + 8 }
+      for (const one of read(s)) { const w = chip(one); widest = Math.max(widest, w); if (x && x + w > W) { x = 0; n++ } x += w + 8 }
       lines = Math.max(lines, n)
     }
-    return { w: Math.max(W, most(states, (s) => longest(read(s).flat()) * 10)), lines, W, h: lines * (H + 8) - 2 }
+    return { w: Math.max(W, widest), lines, W, h: lines * (H + 8) - 2 }
   },
   draw(s, p) {
     const tone = tones(s.tone), out = []
     let x = 0, y = 1
     for (const [k, v] of read(s)) {
-      const kw = widthOf(word(k)), w = kw + (v === undefined ? 0 : widthOf(word(v)) - 8)
+      const kw = widthOf(word(k)), w = chip([k, v])
       if (x && x + w > p.W) { x = 0; y += H + 8 }
       out.push({ k: `k${word(k)}`, t: v === undefined ? 'cell' : 'pair', text: word(k), value: v === undefined ? undefined : word(v), split: kw, size: 14, tone: tone(word(k)), v: [x + 1, y, w - 2, H] })
       x += w + 8

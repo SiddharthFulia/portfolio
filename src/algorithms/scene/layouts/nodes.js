@@ -12,6 +12,9 @@ import { place } from './graph.js'
 const H = 40
 // An end stands on the left when the arrow of the right neighbour comes in on its side.
 const endsLeft = (next, i) => (next[i] ?? null) === null && next[i + 1] === i && next[i - 1] !== i
+// How high an arrow goes that skips boxes, or leads back to its own. All go over the
+// top, the names of the pointers stand below.
+const rise = (places) => 14 + Math.abs(places) * 5
 export const list = {
   plan(states, W) {
     const rowOf = (s, i) => s.row?.[i] ?? 0
@@ -20,12 +23,11 @@ export const list = {
     const least = longest(states.flatMap((s) => s.cells)) * 8.4 + 14
     const pitch = clamp((W - 22) / longestRow, Math.max(34, least) + 20, 92)
     const gap = clamp(pitch * 0.38, 20, 34)
-    const far = (s, i) => { const j = s.next?.[i]; return j === null || j === undefined ? 0 : j - i }
-    const up = most(states, (s) => most(s.cells, (_, i) => (s.next && rowOf(s, i) === rowOf(s, s.next[i]) && far(s, i) > 1 ? 14 + far(s, i) * 5 : 0)))
-    const down = most(states, (s) => most(s.cells, (_, i) => (s.next && rowOf(s, i) === rowOf(s, s.next[i]) && far(s, i) < -1 ? 14 - far(s, i) * 5 : 0)))
+    const skips = (s, i) => { const j = s.next?.[i] ?? null; return j !== null && rowOf(s, i) === rowOf(s, j) && (j === i || Math.abs(j - i) > 1) ? 3 + rise(j - i) : 0 }
+    const up = most(states, (s) => Math.max(0, ...s.cells.map((_, i) => skips(s, i))))
     const total = longestRow * pitch
     const lead = states.some((s) => s.next?.some((_, i) => endsLeft(s.next, i))) ? 16 : 2
-    const w = Math.max(W, total + 2 + lead), step = H + up + Math.max(down, laneCount(states) * TAG + 6) + 10
+    const w = Math.max(W, total + 2 + lead), step = H + up + laneCount(states) * TAG + 16
     return { w, pitch, node: pitch - gap, gap, up, left: Math.max(lead, (w - total) / 2), step, rowOf, h: lines * step }
   },
   draw(s, p) {
@@ -40,9 +42,7 @@ export const list = {
       if (a.r !== b.r) v = [...between({ x: a.x + p.node / 2, y: my }, { x: b.x + p.node / 2, y: b.y + H / 2 }, H / 2 + 5), 0]
       else if (b.c === a.c + 1) v = [a.x + p.node, my - both, b.x - 1, my - both, 0]
       else if (b.c === a.c - 1) v = [a.x, my + both, b.x + p.node + 1, my + both, 0]
-      else if (b.c > a.c) v = [a.x + p.node / 2, a.y, b.x + p.node / 2, b.y - 1, -(14 + (b.c - a.c) * 5) * 1.6]
-      else if (b.c < a.c) v = [a.x + p.node / 2, a.y + H, b.x + p.node / 2, b.y + H + 1, -(14 + (a.c - b.c) * 5) * 1.6]
-      else v = [a.x + p.node * 0.7, a.y + H, a.x + p.node * 0.3, a.y + H + 1, -22]
+      else v = [a.x + p.node * 0.64, a.y, b.x + p.node * 0.36, b.y - 1, ((b.c > a.c ? 1 : -1) * rise(b.c - a.c)) / 0.75]
       out.push({ k: `e${i}`, t: 'edge', arrow: true, tone: hot, v })
     })
     s.cells.forEach((c, i) => out.push({ k: `c${i}`, t: 'cell', round: true, text: word(c), size: 15, tone: tone(i), v: [spot[i].x, spot[i].y, p.node, H] }))
