@@ -71,7 +71,7 @@ export default function BulletHell() {
   const planes = planesOf(cfg), name = figureOf(ui.wave).name, place = PLACES[(ui.wave - 1) % PLACES.length]
   const numbers = useMemo(() => [
     { label: 'Planes', value: planes > 5 ? String(ui.lives) : ui.lives, of: planes, Icon: Send, low: ui.lives === 1 },
-    { label: 'Splashes', value: cfg.bombCount > 3 ? String(ui.bombs) : ui.bombs, of: cfg.bombCount || undefined, Icon: Droplets, gold: true },
+    { label: 'Splashes', value: cfg.bombCount > 2 ? String(ui.bombs) : ui.bombs, of: cfg.bombCount || undefined, Icon: Droplets, gold: true },
     { label: 'Grazed', value: ui.graze },
   ], [ui.lives, ui.bombs, ui.graze, cfg.bombCount, planes])
 
