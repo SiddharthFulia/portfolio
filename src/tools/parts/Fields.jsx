@@ -19,66 +19,24 @@
 // under  true for a setting that only changes how the answer looks: a form shows it under the answer
 //
 // Short numbers, dates and times that follow each other stand side by side where there is little room.
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Slider } from "../../components/ui";
 import { readAs } from "./numbers";
+import Pick from "./Pick";
 
 const MOST_SIDE_BY_SIDE = 5;
 const isList = (f) => f.list || (f.options?.length ?? 0) > MOST_SIDE_BY_SIDE;
-const COLUMNS = { 5: [5, 3, 2, 1], 4: [4, 2, 1], 3: [3, 1], 2: [2, 1] };
-
-/** As many side by side as fit without a broken word or a third line of text. */
-function useColumns(box, options) {
-  const [columns, setColumns] = useState(options.length);
-  const words = options.map(([, label]) => label).join("|");
-  useLayoutEffect(() => {
-    const e = box.current;
-    if (!e) return undefined;
-    let width = 0;
-    const fit = () => {
-      if (e.clientWidth === width || !e.clientWidth) return;
-      width = e.clientWidth;
-      const fits = (n) => { e.style.setProperty("--n", n); return [...e.querySelectorAll("button")].every((b) => b.scrollWidth <= b.clientWidth && b.clientHeight < 56); };
-      const tries = COLUMNS[options.length] ?? [options.length];
-      const best = tries.find(fits) ?? 1;
-      e.style.setProperty("--n", best);
-      setColumns(best);
-    };
-    fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(e);
-    return () => watch.disconnect();
-  }, [words]); // eslint-disable-line react-hooks/exhaustive-deps
-  return columns;
-}
 
 function Choice({ field, value, set, id }) {
-  const box = useRef(null);
-  const columns = useColumns(box, field.options);
   if (isList(field))
     return (
       <select id={id} className="tl-input tl-select" value={value} onChange={(e) => set(e.target.value)}>
         {field.options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
     );
-  const at = Math.max(0, field.options.findIndex(([key]) => key === value));
-  const move = (e) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const next = (at + step + field.options.length) % field.options.length;
-    set(field.options[next][0]);
-    box.current.querySelectorAll("button")[next].focus();
-  };
-  return (
-    <div ref={box} role="radiogroup" aria-labelledby={`${id}-l`} className="tl-choice" onKeyDown={move} style={{ "--n": columns, "--rows": Math.ceil(field.options.length / columns), "--at": at % columns, "--down": Math.floor(at / columns) }}>
-      <i aria-hidden className="tl-choice-mark" />
-      {field.options.map(([key, label], i) => (
-        <Button variant="bare" key={key} role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1} onClick={() => set(key)}>{label}</Button>
-      ))}
-    </div>
-  );
+  const [chosen] = field.options.find(([key]) => key === value) ?? field.options[0];
+  return <Pick className="tl-choice" label={field.label} options={field.options} value={chosen} onChange={set} />;
 }
 
 export function Password({ id, value, set, label = "Password", placeholder }) {

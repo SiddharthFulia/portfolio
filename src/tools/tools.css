@@ -1,6 +1,11 @@
 /* The Tools section: /tools and /tools/<slug>. Colours are the tokens of the
    site; --hue is the colour of a tool's shelf. */
 .tl-page { width: min(100% - 2rem, 1200px); margin-inline: auto; }
+/* One option left over on the last line of a switch takes the whole line, not its first cell. */
+.tl-page .rail-grid[style*="repeat(2,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(2n + 1 of .rail-option),
+.tl-page .rail-grid[style*="repeat(3,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(3n + 1 of .rail-option),
+.tl-page .rail-grid[style*="repeat(4,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(4n + 1 of .rail-option),
+.tl-page .rail-grid[style*="repeat(5,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(5n + 1 of .rail-option) { grid-column: 1 / -1; }
 @media (min-width: 640px) { .tl-page { width: min(100% - 3rem, 1200px); } }
 
 /* ── Small parts ────────────────────────────────────────────── */
@@ -9,6 +14,8 @@
 .tl-label b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .tl-tools, .tl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .tl-actions .ant-btn, .tl-bar .ant-btn { min-height: 44px; }
+/* In a row of nothing but controls every button is as tall as the tallest. */
+.tl-page :is(.tl-actions, .tl-tools, .md-bar, .im-row, .im-tools, .pf-tools, .ds-row, .dt-bar):not(:has(> :not(.ant-btn, .rail, input, select, i, .md-bar-gap))) > .ant-btn { align-self: stretch; }
 .tl-count { margin-left: 0.4rem; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .tl-icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: color-mix(in srgb, var(--hue) 72%, var(--text-1)); background: color-mix(in srgb, var(--hue) 15%, transparent); }
 .tl-icon-big { width: 64px; height: 64px; border-radius: 19px; }
@@ -107,13 +114,6 @@
 .tl-color input[type="color"] { flex: none; width: 52px; height: 48px; border: 1px solid var(--line-strong); border-radius: 14px; padding: 4px; background: none; cursor: pointer; }
 .tl-color input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 9px; }
 .tl-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-
-.tl-choice { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: 1fr; border-radius: 14px; padding: 3px; background: rgb(var(--ink-1-c) / 0.07); }
-.tl-choice button { position: relative; min-height: 44px; border-radius: 11px; padding: 0.3rem 0.35rem; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; color: var(--text-2); transition: color 0.18s; }
-@media (max-width: 479px) { .tl-choice button { padding-inline: 0.1rem; } }
-.tl-choice button:hover, .tl-choice button[aria-checked="true"] { color: var(--text-1); }
-.tl-choice-mark { position: absolute; top: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); height: calc((100% - 6px) / var(--rows, 1)); border-radius: 11px; background: var(--surface-1); box-shadow: 0 1px 0 var(--glass-hi) inset, 0 2px 8px rgb(0 0 0 / 0.18); transform: translate(calc(var(--at) * 100%), calc(var(--down, 0) * 100%)); transition: transform 0.32s var(--ease-out); }
-[data-theme="dark"] .tl-choice-mark { background: rgb(var(--ink-1-c) / 0.15); }
 
 .tl-switch { display: flex; align-items: flex-start; gap: 0.75rem; min-height: 44px; padding-block: 0.6rem; font-weight: 600; font-size: 0.9375rem; cursor: pointer; }
 .tl-switch small { display: block; margin-top: 0.15rem; font-size: 0.875rem; font-weight: 400; color: var(--text-2); }

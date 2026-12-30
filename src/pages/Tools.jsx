@@ -26,6 +26,7 @@ import ToolCard, { Cards, useFavourites, useRoom } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
 import YourWork from "../tools/YourWork";
+import "../styles/picked.css";
 import "../tools/tools.css";
 
 const UNIT = ["tool", "tools"];
