@@ -4,13 +4,16 @@
 //
 //   runThere({ lang, problem, code, inputs, signal }) → the same as runHere
 //
-// Limits of that service: 20 KB of source, a few seconds, ten runs a minute.
+// That service takes 20 KB of source and gives it a few seconds. How often somebody
+// may ask is up to the server: its answer says so in `message`, and that is shown.
 import { ENDPOINTS } from '../../api/endpoints.js'
 import { program, readPrinted } from '../code/programs.js'
 
 // The same for the whole visit: the server keeps the answers to a program it has seen.
 const token = Array.from(crypto.getRandomValues(new Uint32Array(2)), (x) => x.toString(36)).join('')
 const WAIT = 28000
+// Refusals whose sentence tells the visitor more than ours could.
+const SAID = [400, 415, 429, 502, 503]
 const cut = (text, n = 1200) => (text.length > n ? `${text.slice(0, n)}\n…` : text)
 
 export async function runThere({ lang, problem, code, inputs, signal }) {
@@ -18,19 +21,21 @@ export async function runThere({ lang, problem, code, inputs, signal }) {
   const ask = new AbortController(), stop = () => ask.abort()
   const late = setTimeout(stop, WAIT)
   signal?.addEventListener('abort', stop)
-  let data, status = 0
+  let data, no, status = 0
   try {
     const res = await fetch(`${import.meta.env.VITE_BE_URL || ''}${ENDPOINTS.CODE_RUN}`, {
       method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, signal: ask.signal,
       body: JSON.stringify({ language: lang, code: program(lang, problem, code, inputs, { token }), stdin: '' }),
     })
     status = res.status
-    if (res.ok) data = (await res.json())?.data
+    const body = await res.json()
+    if (res.ok) data = body?.data
+    else if (SAID.includes(status)) no = { fault: 'refused', text: typeof body?.message === 'string' ? body.message.slice(0, 300) : '', wait: Number(body?.retryAfterMs) / 1000 || Number(res.headers.get('retry-after')) || 0 }
   } catch { /* no answer, or one that cannot be read */ }
   clearTimeout(late)
   signal?.removeEventListener('abort', stop)
   if (signal?.aborted) return { results, stopped: true }
-  if (!data) return { results, fault: { fault: status === 429 ? 'busy' : status === 413 ? 'full' : 'away' } }
+  if (!data) return { results, fault: no?.text || status === 429 ? { fault: 'refused', ...no } : { fault: status === 413 ? 'full' : 'away' } }
   const stdout = String(data.stdout ?? ''), stderr = String(data.stderr ?? ''), compiler = String(data.compile_output ?? '')
   const read = readPrinted(stdout.replaceAll('\r', ''), inputs.length, token)
   if (read.results.every((r) => !r) && !stdout.includes(`@@${token}`)) {

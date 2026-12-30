@@ -44,13 +44,15 @@ function compile({ language, code }) {
   } finally { rmSync(at, { recursive: true, force: true }) }
 }
 const posted = []
+// The refusals of routes/codeRun, one that says when to come back and one that leaves it to the page
+const NO = { 429: { message: 'You have used your runs for now.', retryAfterMs: 38000 }, 503: { message: 'The sandbox is having a rest. The next try is possible in 2 minutes.', retryAfterMs: 120000 } }
 async function answer(route) {
   const body = route.request().postDataJSON(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
   if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
   posted.push(body)
   if (service === 'dead') return route.abort()
   if (service === 'silent') return undefined
-  if (service !== 'compile') return route.fulfill({ status: service, headers, json: { status: service, message: service === 429 ? 'Too many runs' : 'No' } })
+  if (service !== 'compile') return route.fulfill({ status: service, headers, json: { status: false, data: null, ...(NO[service] ?? { message: 'No' }) } })
   const { ran, stdout, stderr } = compile(body)
   return route.fulfill({ headers, json: { status: 200, data: { ok: ran, stdout: stdout ?? '', stderr: ran ? stderr ?? '' : '', compile_output: ran ? '' : stderr, exit_code: ran ? 0 : 1 } } })
 }
@@ -72,7 +74,7 @@ async function open({ w = 1440, theme = 'dark', still = true, touch = false } = 
   const page = await context.newPage()
   page.errors = []; page.asked = asked
   page.on('pageerror', (e) => page.errors.push(String(e)))
-  page.on('console', (m) => { if (m.type() === 'error' && !/net::|ERR_|status of (401|429)|CORS policy/.test(m.text())) page.errors.push(m.text().slice(0, 300)) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/net::|ERR_|status of (401|429|503)|CORS policy/.test(m.text())) page.errors.push(m.text().slice(0, 300)) })
   return page
 }
 
@@ -223,7 +225,7 @@ if (!names.length) {
     say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
     say(await page.locator('.alg-editor [data-err]').count() === 1, `${lang}: the line is marked`)
   }
-  for (const [is, text] of [[401, 'does not answer right now'], [429, 'Ten runs a minute'], ['dead', 'does not answer right now'], ['silent', 'does not answer right now']]) {
+  for (const [is, text] of [[401, 'does not answer right now'], [429, 'You have used your runs for now. Try again in 38 seconds. JavaScript and Python run'], [503, 'having a rest. The next try is possible in 2 minutes. JavaScript and Python run'], ['dead', 'does not answer right now'], ['silent', 'does not answer right now']]) {
     service = is
     await page.goto(`${at}?lang=cpp`); await editor.waitFor(); await put(good('cpp')); await press('Run')
     say(await ends(text, 40000), `the service says ${is}: ${await status.textContent()}`)

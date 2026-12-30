@@ -47,8 +47,12 @@ export async function judge({ lang, problem, code, tests, onTest, onLoad, signal
   return { tests: out.fault ? [] : judged, fault: out.fault, stopped: out.stopped, printed: out.printed, passed: !out.fault && !out.stopped && judged.every((t) => t.status === 'right') }
 }
 
+const inA = (s) => (s < 90 ? `${Math.ceil(s)} seconds` : s < 5400 ? `${Math.ceil(s / 60)} minutes` : `${Math.ceil(s / 3600)} hours`)
+/** The sentence of the server, and when to come back if it does not say so itself. */
+const refused = (text, wait) => `${text || 'The compiler service takes no more runs right now.'}${wait && !/\b(again|next|wait)\b/i.test(text) ? ` Try again in ${inA(wait)}.` : ''} JavaScript and Python run in your browser as often as you like.`
+
 /** One plain sentence for what stopped a run. */
-export function faultSaid({ fault, text, line }, lang) {
+export function faultSaid({ fault, text, line, wait }, lang) {
   const at = line ? ` in line ${line}` : '', seconds = (LIMITS.test[lang] ?? 5000) / 1000
   switch (fault) {
     case 'slow': return `Stopped after ${seconds} seconds${at}. Is there a loop that never ends?`
@@ -62,7 +66,7 @@ export function faultSaid({ fault, text, line }, lang) {
     case 'large': return `The code may have up to ${LIMITS.code / 1024} KB.`
     case 'full': return 'The code and the samples together are too long for the compiler service, which takes 20 KB.'
     case 'unready': return 'Python could not be loaded. Check the connection and try again, or use JavaScript, which needs nothing.'
-    case 'busy': return 'Ten runs a minute are allowed for this language. Wait a little. JavaScript and Python run in your browser as often as you like.'
+    case 'refused': return refused(text, wait)
     case 'away': return 'The compiler service does not answer right now. JavaScript and Python run in your browser.'
     case 'crash': return `The program crashed.${text ? ` ${text}` : ''}`
     default: return `${text || 'Something went wrong'}${at}`
