@@ -341,7 +341,7 @@ export default function PromptToThree() {
     show(safe); setArrived(Date.now())
     setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
     notify.success(`Built from ${safe.meshes.length} shape${safe.meshes.length === 1 ? '' : 's'}`,
-      { title: 'Your scene is here', placement: window.innerWidth < 1024 ? 'bottomRight' : undefined }) // in one column the stage is at the top
+      { title: 'Your scene is here', placement: window.innerWidth < 1280 ? 'bottomRight' : undefined }) // or it would lie on the stage
   }
 
   // Another scene starts from the front, swaying until a hand takes it.
