@@ -281,11 +281,12 @@ body:has(.rail-dock) { overflow-x: clip; }
 .cat-head { display: flex; flex-direction: column; gap: 8px; }
 .cat-head-marks { --stand: 1; margin-bottom: 12px; height: 14px; opacity: 1; }
 .cat-head-marks > i[data-off] { opacity: 0.2; transform: scaleY(0.4); }
-.cat-head-title { color: rgb(var(--ink-1-c)); }
+.cat-head-title { white-space: nowrap; color: rgb(var(--ink-1-c)); } /* name and number are one line; the sentence beside them gives way */
 .cat-head-count { margin-left: 0.42em; font-weight: 400; color: color-mix(in srgb, rgb(var(--ink-3-c)) 60%, rgb(var(--ink-2-c))); }
 .cat-head-about { font-size: 15px; line-height: 1.6; color: rgb(var(--ink-2-c)); }
 @media (min-width: 640px) {
   .cat-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .cat-head > :first-child { flex: none; }
   .cat-head-about { max-width: 64ch; padding-bottom: 6px; text-align: right; text-wrap: balance; }
 }
 .count-line { font-size: 14px; line-height: 20px; color: rgb(var(--ink-2-c)); }
