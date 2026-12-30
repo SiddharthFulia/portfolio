@@ -9,8 +9,8 @@ import { Podium, Table } from '../stage/Scene'
 import { inWords, SayBar } from './Say'
 import Seats from './Seats'
 import { Asks, Invite, Rules } from './Side'
+import { place } from '../lobby/say'
 
-const place = (n) => ['', 'First', 'Second', 'Third'][n] ?? `${n}th`
 
 /** How it ended, in a few words. */
 function headline(result, me) {

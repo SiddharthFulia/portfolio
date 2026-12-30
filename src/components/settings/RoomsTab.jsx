@@ -6,11 +6,11 @@
 //   • A name can be taken away everywhere: it becomes "Player".
 import { useCallback, useEffect, useState } from 'react'
 import { Input, Modal, Select } from 'antd'
-import { ReloadOutlined, SearchOutlined, TeamOutlined, UserDeleteOutlined } from '@ant-design/icons'
+import { DownOutlined, ReloadOutlined, SearchOutlined, TeamOutlined, UserDeleteOutlined } from '@ant-design/icons'
 import { adminRoomEnd, adminRoomMatches, adminRoomName, adminRooms, adminRoomDays } from '../../api/ai'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { notice } from '../../lib/notice'
-import { inARow, optionsLine } from '../play/lobby/say'
+import { inARow, optionsLine, place } from '../play/lobby/say'
 import { GAMES } from '../play/shared/games/list.js'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
@@ -67,6 +67,31 @@ function Hours({ hours }) {
       </div>
       <div className="mt-1.5 flex justify-between text-xs tabular-nums text-ink-2" aria-hidden>{[0, 6, 12, 18, 23].map((i) => <span key={i}>{clock(bars[i].at)}</span>)}</div>
     </figure>
+  )
+}
+
+/** One match. Opened, it shows the places, the points and how the table was set. */
+function Match({ m }) {
+  const players = [...(m.players ?? [])].sort((a, b) => a.place - b.place || b.score - a.score), points = players.some((p) => p.score), rules = optionsLine(m.options)
+  return (
+    <li>
+      <details className="group">
+        <summary className="flex min-h-[56px] cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 rounded-lg py-2 [&::-webkit-details-marker]:hidden">
+          <DownOutlined aria-hidden className="text-xs text-ink-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          <span className="min-w-[180px] flex-1">
+            <span className="block text-sm text-ink-1"><b className="font-semibold">{nameOf(m.game)}</b> {players.map((p) => (p.bot ? `${p.name} (computer)` : p.name)).join(', ')}</span>
+            <span className="block text-xs text-ink-2">{won(m)}{m.note ? `. ${m.note}` : ''}</span>
+          </span>
+          <span className="text-right text-xs tabular-nums text-ink-2"><time dateTime={new Date(m.startedAt).toISOString()}>{when(m.startedAt)}</time><br />{long(m.seconds)}</span>
+        </summary>
+        <div className="pb-4 pl-7 text-sm">
+          <ol className="max-w-[420px]" aria-label="Places">
+            {players.map((p) => <li key={p.seat} className="flex min-h-[32px] items-center gap-4"><span className="w-14 text-ink-2">{place(p.place)}</span><span className="min-w-0 flex-1 truncate text-ink-1">{p.name}{p.bot ? ' (computer)' : ''}</span>{points && <span className="tabular-nums text-ink-1">{p.score}</span>}</li>)}
+          </ol>
+          <p className="mt-1 text-xs text-ink-2">{m.isOpen ? 'An open table' : 'Only with the link'}{rules && `, ${rules}`}</p>
+        </div>
+      </details>
+    </li>
   )
 }
 
@@ -130,15 +155,7 @@ export default function RoomsTab() {
           <Input size="large" allowClear prefix={<SearchOutlined aria-hidden />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="A player's name" aria-label="A player's name" />
         </div>
         <AutoLoad feed={feed} as="ul" className="mt-2 divide-y divide-line" unit={['match', 'matches']} skeleton={<li className="py-3"><Bone className="h-10" /></li>} empty={<p className="py-10 text-center text-sm text-ink-2">{game || date || q ? 'No match like that.' : 'Nobody has played a match yet.'}</p>}>
-          {feed.items.map((m) => (
-            <li key={m.id} className="flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-1 py-2">
-              <div className="min-w-[200px] flex-1">
-                <p className="text-sm text-ink-1"><b className="font-semibold">{nameOf(m.game)}</b> {(m.players ?? []).map((p) => (p.bot ? `${p.name} (computer)` : p.name)).join(', ')}</p>
-                <p className="text-xs text-ink-2">{won(m)}{m.note ? `. ${m.note}` : ''}</p>
-              </div>
-              <p className="text-right text-xs tabular-nums text-ink-2"><time dateTime={new Date(m.startedAt).toISOString()}>{when(m.startedAt)}</time><br />{long(m.seconds)}</p>
-            </li>
-          ))}
+          {feed.items.map((m) => <Match key={m.id} m={m} />)}
         </AutoLoad>
       </section>
 

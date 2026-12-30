@@ -1,6 +1,6 @@
 /* The dressing room: a person in the light of a lamp, the wardrobe beside them. */
 .dress { --stage: #1b1420; position: relative; display: grid; height: 100%; min-height: 0; grid-template-rows: minmax(0, 42%) minmax(0, 1fr); background: rgb(var(--surface-1-c)); }
-.dress-stage { position: relative; min-height: 0; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none;
+.dress-stage { position: relative; min-height: 0; overflow: hidden; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none;
   background:
     radial-gradient(60% 34% at 50% 88%, color-mix(in srgb, #ffb45c 46%, transparent), transparent 72%),
     radial-gradient(70% 70% at 50% 40%, color-mix(in srgb, #e0557f 26%, transparent), transparent 75%),
