@@ -7,7 +7,7 @@
 //             { label: 'Fuel', value: '62%', bar: 0.62 }]          with a bar
 //   way:     { dots: [{ done, open, here }], text: '4 of 20 done', onOpen }   the button to the level map,
 //            on a phone a small one beside the name
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { ChevronRight, Heart, Map, Star } from 'lucide-react'
 import { Button } from '../ui'
 
@@ -39,7 +39,10 @@ function Row({ label, value, of, Icon, bar, low, gold }) {
 }
 
 // `best` is what to beat in this run, 0 before there is one.
-function Score({ label, value, best, bestLabel }) {
+function Score({ label, value: given, follow, best, bestLabel }) {
+  const [now, setNow] = useState(given)
+  useEffect(() => follow?.(setNow), [follow])
+  const value = follow ? now : given
   const says = useRef(null), was = useRef({ value, at: 0 })
   const number = typeof value === 'number'
   useEffect(() => {
@@ -64,7 +67,7 @@ function Score({ label, value, best, bestLabel }) {
   )
 }
 
-export default memo(function GamePanel({ heading, name, goal, score, scoreLabel, best, bestLabel, numbers, way, onRules }) {
+export default memo(function GamePanel({ heading, name, goal, score, follow, scoreLabel, best, bestLabel, numbers, way, onRules }) {
   const shown = score !== null && score !== undefined
   return (
     <div className="gp" data-count={numbers.length + (shown ? 1 : 0)}>
@@ -72,7 +75,7 @@ export default memo(function GamePanel({ heading, name, goal, score, scoreLabel,
       {goal && <p className="gp-goal">{goal}{onRules && <Button variant="bare" className="gp-rules" onClick={onRules}>How to play</Button>}</p>}
       {(shown || numbers.length > 0) && (
         <div className="gp-count">
-          {shown && <Score label={scoreLabel} value={score} best={best} bestLabel={bestLabel} />}
+          {shown && <Score label={scoreLabel} value={score} follow={follow} best={best} bestLabel={bestLabel} />}
           {numbers.length > 0 && <dl className="gp-rows">{numbers.map((n) => <Row key={n.label} {...n} />)}</dl>}
         </div>
       )}

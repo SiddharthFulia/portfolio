@@ -61,7 +61,6 @@ export default function Runner() {
   const [status, setStatus] = useState('ready')
   const [handOn, setHandOn] = useState(false)
   const [score, setScore] = useState(0)
-  const [coins, setCoins] = useState(0)
   const [best, setBest] = useState(readBest)
   const [shield, setShield] = useState(null)
   const [place, setPlace] = useState(null)     // the place just reached
@@ -83,6 +82,11 @@ export default function Runner() {
   L.level = level
   L.figure = figure
   L.name = name
+
+  // Points and coins change many times a second: they are drawn without the page around them.
+  const followPoints = useCallback((set) => { live.current.points = set; return () => { live.current.points = null } }, [])
+  const followCoins = useCallback((set) => { live.current.coins = set; return () => { live.current.coins = null } }, [])
+  const count = useCallback((points, coins) => { setScore(points); live.current.points?.(points); live.current.coins?.(coins) }, [])
 
   const act = useCallback((what, lane) => {
     const L = live.current, { run } = L
@@ -127,8 +131,7 @@ export default function Runner() {
     if (how) setHandOn(practice)
     L.run = newRun(L.level, { practice })
     Object.assign(L, { due: 0, told: 0, pace: 1, hold: false, from: readBest(), near: -1, status: practice ? 'practice' : 'playing' })
-    setScore(0)
-    setCoins(0)
+    count(0, 0)
     setShield(null)
     setEnd(null)
     setSent(null)
@@ -138,7 +141,7 @@ export default function Runner() {
     setStatus(L.status)
     sounds.start()
     L.scene?.start(Boolean(how))
-  }, [send, sounds])
+  }, [count, send, sounds])
 
   // Back to the choosing of who runs, and the camera goes off.
   const wait = useCallback(() => {
@@ -149,14 +152,13 @@ export default function Runner() {
     L.hold = false
     L.pace = 1
     setHandOn(false)
-    setScore(0)
-    setCoins(0)
+    count(0, 0)
     setShield(null)
     setEnd(null)
     setPlace(null)
     setStatus('ready')
     L.scene?.wait()
-  }, [send])
+  }, [count, send])
 
   // The first seconds with the hand are over: now it counts.
   const ready = useCallback(() => {
@@ -197,7 +199,7 @@ export default function Runner() {
     let gone = false
     const answer = (e) => {
       const { run } = L
-      if (e.type === 'coin') { setCoins(run.coins); sounds.coin(performance.now()) }
+      if (e.type === 'coin') { L.coins?.(run.coins); sounds.coin(performance.now()) }
       else if (e.type === 'gift') { setShield({ kind: 'shield', left: SHIELD_S - (run.id % 9) * 1e-4 }); sounds.gift() }
       else if (e.type === 'spent') { setShield(null); sounds.spent() }
       else if (e.type === 'saved') sounds.saved()
@@ -211,7 +213,7 @@ export default function Runner() {
         L.unsent = { score: run.score, distance: Math.floor(metres(run)), difficulty: run.level, revived: run.revived }
         if (run.revived) send()
         sounds.crash()
-        setScore(run.score)
+        count(run.score, run.coins)
         setShield(null)
         setPlace(null)
         setStatus('over')
@@ -230,7 +232,7 @@ export default function Runner() {
         const now = performance.now(), here = Math.floor(run.way / LONG)
         if (!L.told) setOff(true)
         if (here !== L.near && !run.practice) { L.near = here; setPlace({ n: here, name: PLACES[here % PLACES.length].name }) }
-        if (run.alive && now - L.told > 110) { L.told = now; setScore(run.score) }
+        if (run.alive && now - L.told > 110) { L.told = now; L.points?.(run.score) }
       }
       return { run, rest: L.due, status: L.status, pace: L.pace, hand: L.hand }
     }
@@ -252,7 +254,7 @@ export default function Runner() {
     const box = new ResizeObserver(aim)
     box.observe(canvas)
     return () => { gone = true; box.disconnect(); L.scene?.dispose(); L.scene = null }
-  }, [sounds, send, turn])
+  }, [count, sounds, send, turn])
 
   useEffect(() => () => { send() }, [send])
 
@@ -373,7 +375,7 @@ export default function Runner() {
       title="Hand Runner"
       goal="Follow the path of light: change lanes, jump, slide."
       category="Runner"
-      score={score}
+      score={score} follow={followPoints}
       best={best}
       status={status === 'practice' ? 'playing' : status}
       soundOn={soundOn}
@@ -409,7 +411,7 @@ export default function Runner() {
           </ul>
         </>
       )}
-      <p ref={coinRef} className="hr-coins" data-off={status === 'ready' || trouble || undefined} aria-label={`${coins} coins`}><i aria-hidden="true" /><b key={coins}>{coins}</b></p>
+      <Coins at={coinRef} follow={followCoins} off={status === 'ready' || Boolean(trouble)} />
       {status !== 'ready' && <PowerUps items={shield ? [{ ...shield, of: SHIELD_S }] : []} still={!going} />}
       {place && status === 'playing' && <p className="hr-place" key={place.n} role="status">{place.name}</p>}
       {going && !off && !trouble && <p className="hr-wait" role="status">Getting ready</p>}
@@ -423,6 +425,12 @@ export default function Runner() {
       <HandCoach hand={hand} status={status} onReady={ready} onKeys={() => { ready(); setHandOn(false) }} onAgain={() => begin()} />
     </GameShell>
   )
+}
+
+function Coins({ at, follow, off }) {
+  const [n, setN] = useState(0)
+  useEffect(() => follow(setN), [follow])
+  return <p ref={at} className="hr-coins" data-off={off || undefined} aria-label={`${n} coins`}><i aria-hidden="true" /><b key={n}>{n}</b></p>
 }
 
 const Lesson = ({ done, text, children }) => (
