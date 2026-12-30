@@ -14,15 +14,16 @@ export const TILT_STEPS = 300, NUDGE_STEPS = 240
 export const MULTI = 3 // so often in one game
 
 export const DIFFICULTIES = {
-  Easy:   { ballCount: 5, flipperPower: 1.2, tiltThreshold: 5, multiballScore: 15000 },
-  Medium: { ballCount: 3, flipperPower: 1.0, tiltThreshold: 3, multiballScore: 20000 },
-  Hard:   { ballCount: 2, flipperPower: 0.8, tiltThreshold: 1, multiballScore: 30000 },
+  Easy:   { ballCount: 5, flipperPower: 1.2, tiltThreshold: 5, multiballScore: 8000, saver: 20 },
+  Medium: { ballCount: 4, flipperPower: 1.0, tiltThreshold: 3, multiballScore: 8000, saver: 20 },
+  Hard:   { ballCount: 3, flipperPower: 0.9, tiltThreshold: 1, multiballScore: 8000, saver: 15 },
 }
 export const CUSTOM_SCHEMA = {
   ballCount:      { label: 'Balls',          min: 1,    max: 8,     step: 1,    default: 3 },
   flipperPower:   { label: 'Flipper power',  min: 0.5,  max: 2,     step: 0.1,  default: 1.0 },
   tiltThreshold:  { label: 'Pushes to tilt', min: 1,    max: 8,     step: 1,    default: 3 },
   multiballScore: { label: 'Multiball at',   min: 5000, max: 50000, step: 5000, default: 20000 },
+  saver:          { label: 'Seconds the ball is safe', min: 0, max: 30, step: 5, default: 0 },
 }
 
 export const WALLS = [
@@ -70,6 +71,7 @@ export function newGame(cfg, any = Math.random) {
   const s = {
     cfg, any, score: 0, left: cfg.ballCount, over: false, time: 0,
     balls: [], waiting: false, pull: 0,
+    saver: (cfg.saver || 0) * 60, // steps in which a lost ball comes back, one count for each ball
     flips: FLIPPERS.map((f) => ({ at: f.rest, turn: 0 })),
     targets: TARGETS.map((t) => ({ ...t, hit: false, cooldown: 0 })),
     nudges: [], tilted: 0,
@@ -202,12 +204,15 @@ export function step(s, hands, tell) {
     if (ball.y <= H + 30) continue
     s.balls.splice(i, 1)
     if (s.balls.length) { tell('drain', ball.x, true); continue }
+    if (s.saver > 0) { putBall(s); tell('saved', ball.x); continue }
     s.left -= 1
     s.over = s.left <= 0
+    s.saver = (s.cfg.saver || 0) * 60
     if (!s.over) putBall(s)
     tell('drain', ball.x, false)
   }
 
+  if (!s.waiting && s.saver > 0) s.saver -= 1
   for (const t of s.targets) if (t.cooldown > 0) t.cooldown -= 1
   if (s.targets.every((t) => t.hit)) {
     for (const t of s.targets) t.hit = false

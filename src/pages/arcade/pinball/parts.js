@@ -164,6 +164,16 @@ export default function makeParts() {
       ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - ux * far, b.y - uy * far); ctx.stroke()
     },
 
+    // The lamp in the throat: as long as it is lit, a lost ball comes back.
+    saver(ctx, on) {
+      const x = W / 2, y = 655
+      ctx.fillStyle = '#1b0f0a'; disc(ctx, x, y, 14.5); ctx.fill()
+      ctx.fillStyle = '#54290f'; disc(ctx, x, y, 12); ctx.fill()
+      if (on > 0.02) { glow(ctx, x, y, 40, '#ff9d2e', on * 0.8); ctx.globalAlpha = on; ctx.fillStyle = '#ffc45a'; disc(ctx, x, y, 12); ctx.fill(); ctx.globalAlpha = 1 }
+      ctx.strokeStyle = ctx.fillStyle = on > 0.4 ? '#5a2205' : '#9a5a2c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.arc(x, y, 6, -0.9, Math.PI * 1.25); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(x - 0.4, y - 7.4); ctx.lineTo(x + 7.6, y - 8.6); ctx.lineTo(x + 5.4, y - 0.8); ctx.fill()
+    },
     // The balls that are still to come, in their trough.
     trough(ctx, n, roll) {
       for (let i = 0; i < n; i++) {

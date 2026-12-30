@@ -26,6 +26,7 @@ export default function makeBoard(canvas, area, host) {
   const hands = { left: false, right: false, pull: false }
   let s, look, mode = 'ready', last = 0, raf = 0, ended = 0, shown = '', told = 0, k = 0
 
+  const done = () => mode === 'over' || mode === 'won' // won: the dial was lit once at least
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const begin = () => {
     s = newGame(host.current.cfg)
@@ -123,6 +124,11 @@ export default function makeBoard(canvas, area, host) {
       feel.knock(2.4)
     },
     back() { strike('coil', 0.8); bells([523, 659], 0.08, 0.4) },
+    saved() {
+      look.run = 0; look.rise = calm.matches ? 1 : 0
+      strike('wood', 0.5, { size: 1.3 }); bells([659, 880, 1175], 0.09, 0.6); sfx.buzz(25)
+      announce('Ball saved', 2, { size: 28, life: 70 })
+    },
     drain(x, more) {
       strike('wood', 0.75, { size: 1.3 }); strike('steel', 0.3, { delay: 0.09 }); strike('steel', 0.18, { delay: 0.17 })
       if (more) return
@@ -189,10 +195,10 @@ export default function makeBoard(canvas, area, host) {
     const gone = Math.min(3, (now - last) / (1000 / 60)), steps = due(now)
     last = now
     if (mode === 'paused' || !gone) { roll.to(0); return }
-    if (mode === 'over' && !feel.busy && !look.shine && !look.news && now - ended > 1600) { roll.to(0); return }
+    if (done() && !feel.busy && !look.shine && !look.news && now - ended > 1600) { roll.to(0); return }
     s.cfg = host.current.cfg
     const free = feel.steps(gone)
-    if (mode !== 'over' && free) {
+    if (!done() && free) {
       ;[hands.left, hands.right].forEach((held, i) => { if (held !== was[i]) { was[i] = held; if (s.tilted <= 0) strike(held ? 'coil' : 'wood', held ? 0.5 : 0.16) } })
       for (let i = 0; i < steps && !s.over; i++) {
         for (const b of s.balls) { b.px = b.x; b.py = b.y }
@@ -200,7 +206,7 @@ export default function makeBoard(canvas, area, host) {
         step(s, hands, tell)
       }
       if (hands.pull && s.waiting && s.pull < 26.5 && Math.floor(s.pull / 3) !== look.pull) { look.pull = Math.floor(s.pull / 3); sfx.noise({ dur: 0.03, gain: 0.03 + s.pull * 0.0016, filterFreq: 900 + s.pull * 60, filter: 'bandpass', filterQ: 2 }) }
-      if (s.over) { ended = now; sfx.beep({ freq: 220, type: 'triangle', dur: 0.7, gain: 0.08, sweep: -150 }); bells([523, 440, 349, 262], 0.16, 0.6); setMode('over') }
+      if (s.over) { ended = now; sfx.beep({ freq: 220, type: 'triangle', dur: 0.7, gain: 0.08, sweep: -150 }); bells([523, 440, 349, 262], 0.16, 0.6); setMode(s.multi ? 'won' : 'over') }
     }
     const fast = s.waiting || s.over ? 0 : Math.max(...s.balls.map((b) => Math.hypot(b.vx, b.vy)))
     roll.to(Math.min(0.09, fast * 0.0065), 130 + fast * 26)
@@ -250,6 +256,7 @@ export default function makeBoard(canvas, area, host) {
       if (lost) ctx.restore()
     }
     parts.trough(ctx, Math.max(0, s.left - 1), look.roll)
+    parts.saver(ctx, on * (s.over || !s.saver ? 0 : s.saver > 180 || calm.matches ? 1 : 0.5 + 0.5 * Math.sin(look.t * 0.35)))
     if (look.dark > 0.01) { ctx.fillStyle = `rgba(9,4,6,${look.dark})`; ctx.fillRect(4, -46, W - 8, H + 54) }
     parts.drums(ctx, look.drums, look.shine)
     if (look.shine) glow(ctx, W / 2, SCORE.y + 12, 120, '#ffc23d', look.shine * 0.5)
@@ -278,7 +285,7 @@ export default function makeBoard(canvas, area, host) {
     if (pressed && what === 'pull') e.preventDefault()
     if (what in hands) { hands[what] = pressed; return }
     if (!pressed || e.repeat) return
-    if (what === 'nudge') { if (mode === 'playing') nudge(s, tell) } else if (mode === 'over' && last - ended > 700) host.current.onAgain()
+    if (what === 'nudge') { if (mode === 'playing') nudge(s, tell) } else if (done() && last - ended > 700) host.current.onAgain()
   }
   // The left half of the stage is the left flipper, the right half the right one:
   // two fingers, two flippers. A stroke upwards pushes the machine.
