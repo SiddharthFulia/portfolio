@@ -28,6 +28,6 @@
 
 /* What the row shows. A short list still fills the window below the row, so the
    footer waits further down and doesn't flash by when somebody tries the kinds. */
-.kind-panel { min-height: calc(100vh - var(--row, 72px) - var(--nav-bottom)); padding-top: var(--kind-gap, 2.5rem); }
+.kind-panel { min-height: calc(100vh - var(--row, 72px)); padding-top: var(--kind-gap, 2.5rem); }
 .kind-panel:focus { outline: none; }
 @media (max-width: 639px), (max-height: 480px) { .kind-panel { --kind-gap: 1.75rem; } }
