@@ -407,6 +407,9 @@ export default {
     { do: async (page) => { await field(page, 'Colour').fill('blu'); assert.doesNotMatch(await code(page, 'CSS'), /blu\b|NaN|undefined/) } },
   ],
   'css-button': [
+    { do: async (page) => { // the live one has the size it will have on a page
+      const face = await page.locator('[data-out] button').evaluate((e) => getComputedStyle(e).fontFamily), p = await empty(page, `body { font-family: ${face} } ${await code(page, 'CSS')}`, await code(page, 'HTML')), a = await p.locator('.btn').boundingBox(), b = await page.locator('[data-out] button').boundingBox(); await p.close(); close([a.height], [b.height], 1); close([a.width], [b.width], 2)
+    } },
     { do: async (page) => { // at rest as on the stage; another look under the mouse, from the keyboard and pressed
       const p = await empty(page, `body { padding: 40px } ${await code(page, 'CSS')} .btn { transition: none !important }`, await code(page, 'HTML')), b = p.locator('.btn'), look = () => b.evaluate((e) => { const s = getComputedStyle(e); return [s.background, s.transform, s.translate, s.scale, s.boxShadow, s.filter, s.outline, s.outlineOffset].join('|') })
       const rest = await look(); await b.hover(); const over = await look(); await p.mouse.down(); const down = await look(); await p.mouse.up(); await p.mouse.move(0, 0); await b.blur(); await p.bringToFront(); await p.keyboard.press('Tab'); await b.focus(); const focus = await look()
@@ -495,12 +498,12 @@ export default {
     { do: async (page) => { const n = () => page.locator('.ds-flexitem').count(), was = await n(); await press(page, 'Add'); assert.equal(await n(), was + 1); for (let i = 0; i < was; i++) await page.getByRole('button', { name: /^Remove box/ }).click(); assert.equal(await n(), 1); assert.ok(await page.getByRole('button', { name: /^Remove box/ }).isDisabled(), 'the last box stays') } },
   ],
   'css-grid-maker': [
-    { do: async (page) => { await field(page, 'Name').fill('<b>Grid'); assert.match(await code(page, 'HTML'), /class="b-grid">&lt;b>Grid</); await field(page, 'Name').fill('Grid'); assert.match(await code(page, 'With names'), /\.grid-1 \{ grid-area: grid-1; \}/) } },
-    { do: async (page) => { // with names and with lines: the same places in an empty page
-      for (const name of ['Page', 'Bento', 'Dashboard', 'Magazine']) {
     { do: async (page) => { // a narrow stage draws fixed widths smaller, and says so
       assert.equal(await page.getByText('fixed widths are drawn at').count(), 0); await page.setViewportSize({ width: 390, height: 844 }); await page.getByText('fixed widths are drawn at').waitFor()
     } },
+    { do: async (page) => { await field(page, 'Name').fill('<b>Grid'); assert.match(await code(page, 'HTML'), /class="b-grid">&lt;b>Grid</); await field(page, 'Name').fill('Grid'); assert.match(await code(page, 'With names'), /\.grid-1 \{ grid-area: grid-1; \}/) } },
+    { do: async (page) => { // with names and with lines: the same places in an empty page
+      for (const name of ['Page', 'Bento', 'Dashboard', 'Magazine']) {
         await preset(page, name); const at = async (tab) => { const p = await empty(page, `${await code(page, tab)} .grid { width: 900px; height: 600px }`, await code(page, 'HTML')), r = await p.evaluate(() => [...document.querySelector('.grid').children].map((c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) })); await p.close(); return r }
         const a = await at('With names'); assert.deepEqual(a, await at('With lines'), name); if (name === 'Page') assert.deepEqual(a, [[0, 0, 900, 64], [0, 76, 200, 456], [212, 76, 516, 456], [740, 76, 160, 456], [0, 544, 900, 56]])
       }

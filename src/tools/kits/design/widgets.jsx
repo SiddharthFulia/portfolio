@@ -129,13 +129,14 @@ export function scrollCss(s, name = ".scroll") {
 const bar = (o) => ({ width: 14, radius: 99, gap: 4, thumb: "#8b7cf6", thumb2: "#f472b6", gradient: false, track: false, trackColor: "#ece9fb", paper: "#ffffff", ...o });
 const TALE = ["Every evening at a quarter to seven she climbed the hundred and twelve steps, lit the lamp and wrote one line in the book: wind, sea, ships.", "On quiet days the line was short. On others she needed the margin, and once the back of a letter that had come too late to be answered.", "The lamp has been turning by itself for thirty years now. The book is still there, on the desk by the window, open at a page that says: calm, clear, a red sail far out.", "People who visit turn the pages with one finger, as if the ink could still be wet."];
 const BOATS = ["Anna", "Blue Heron", "Curlew", "Dolores", "Evening Star", "Fulmar", "Gannet", "Halcyon", "Isolde", "Juno", "Kittiwake", "Lady Jane"];
-/** A box to scroll. Where the device hides its scrollbars, one is drawn that looks and moves like it would on a computer. */
+/** A box to scroll. Where scrollbars lie over the page and hide, one is drawn that looks and moves like it would on a computer. */
+const styles = () => CSS.supports("selector(::-webkit-scrollbar)");
 function Scroller({ s, onDrawn, children, ...rest }) {
   const box = useRef(null), [at, setAt] = useState(null);
   useEffect(() => {
     const e = box.current;
     const see = () => {
-      const hidden = CSS.supports("selector(::-webkit-scrollbar)") && e.offsetWidth - e.clientWidth < 4;
+      const hidden = e.offsetWidth - e.clientWidth < 4;
       setAt(hidden && e.scrollHeight > e.clientHeight ? { top: e.scrollTop / e.scrollHeight, tall: e.clientHeight / e.scrollHeight, left: e.scrollLeft / e.scrollWidth, wide: e.clientWidth / e.scrollWidth } : null);
       onDrawn?.(hidden);
     };
@@ -148,7 +149,7 @@ function Scroller({ s, onDrawn, children, ...rest }) {
   const thumb = { borderRadius: Math.max(0, s.radius - s.gap), background: s.gradient ? `linear-gradient(${safe(s.thumb)}, ${safe(s.thumb2)})` : safe(s.thumb) }, track = { borderRadius: s.radius, background: s.track ? safe(s.trackColor) : "transparent" }, both = at && at.wide < 0.995 ? s.width : 0;
   return (
     <div className="ds-scrollbox" style={at ? { "--bar": `${s.width}px` } : undefined}>
-      <div ref={box} className="ds-scroll" tabIndex={0} role="region" style={{ background: safe(s.paper), color: inkOn(read(s.paper)) }} {...rest}>{children}</div>
+      <div ref={box} className="ds-scroll" tabIndex={0} role="region" style={{ background: safe(s.paper), color: inkOn(read(s.paper)), ...(at && !styles() ? { scrollbarWidth: "none" } : {}) }} {...rest}>{children}</div>
       {at && <i aria-hidden data-drawn style={{ top: 0, right: 0, bottom: both, width: s.width, ...track }}><i style={{ left: s.gap, right: s.gap, top: `calc(${at.top * 100}% + ${s.gap}px)`, height: `calc(${at.tall * 100}% - ${2 * s.gap}px)`, ...thumb }} /></i>}
       {both > 0 && <i aria-hidden data-drawn style={{ left: 0, bottom: 0, right: s.width, height: s.width, ...track }}><i style={{ top: s.gap, bottom: s.gap, left: `calc(${at.left * 100}% + ${s.gap}px)`, width: `calc(${at.wide * 100}% - ${2 * s.gap}px)`, ...thumb }} /></i>}
     </div>
@@ -162,7 +163,7 @@ function Scrolls({ s }) {
       <style>{`.ds-scroll { scrollbar-width: auto; } .ds-scroll::-webkit-scrollbar { display: block; }\n${scrollCss(s, ".ds-scroll")}`}</style>
       <Scroller s={s} onDrawn={setDrawn} data-out aria-label="A box to scroll"><div><h3>The lighthouse keeper</h3>{TALE.map((t) => <p key={t}>{t}</p>)}<pre>wind 4, sea 3, ships 7, one red sail, one white, five grey, and a heron on the pier</pre></div></Scroller>
       <Scroller s={s} aria-label="A list to scroll"><ul>{BOATS.map((b) => <li key={b}><i aria-hidden>{b[0]}</i>{b}</li>)}</ul></Scroller>
-      {drawn && <p>This device hides its scrollbars, so these are drawn. On a computer yours look like this.</p>}
+      {drawn && <p>{styles() ? "This device hides its scrollbars, so these are drawn. On a computer yours look like this." : "Firefox keeps its own bar and takes only the colours. These are drawn, as Chrome, Edge and Safari show them."}</p>}
     </div>
   );
 }
