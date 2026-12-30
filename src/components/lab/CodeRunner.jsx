@@ -1,6 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import CategoryRail from '../redesign/ui/CategoryRail'
+import { openCage } from '../../lib/cage'
 import { Act, Label } from './kit'
+import runLines from './runLines.worker.js?raw'
 
 const EXAMPLES = [
   {
@@ -170,43 +172,14 @@ console.log('Built-in: ', JSON.stringify(nested.flat(Infinity)))`,
   },
 ]
 
-// Code runs in a throwaway Web Worker: it cannot touch the page, and an
-// endless loop is cut off instead of freezing the tab.
 const TIME_LIMIT = 5000
-const MAX_LINES = 1000
-const WORKER_SRC = `
-let lines = 0
-const format = a => {
-  if (typeof a === 'string') return a
-  if (a instanceof Error || typeof a === 'function' || typeof a === 'symbol') return String(a)
-  try { return JSON.stringify(a) ?? String(a) } catch { return String(a) }
-}
-const send = (type, args) => {
-  if (++lines <= ${MAX_LINES}) postMessage({ type, text: args.map(format).join(' ') })
-  else if (lines === ${MAX_LINES} + 1) postMessage({ type: 'warn', text: 'Only the first ${MAX_LINES} lines are shown' })
-}
-for (const type of ['log', 'info', 'debug', 'warn', 'error']) console[type] = (...args) => send(type, args)
-addEventListener('error', e => { e.preventDefault(); send('error', [e.message]) })
-addEventListener('unhandledrejection', e => { e.preventDefault(); send('error', [e.reason]) })
-onmessage = async ({ data }) => {
-  const AsyncFunction = (async () => {}).constructor
-  const t0 = performance.now()
-  try { await new AsyncFunction(data)() } catch (e) { send('error', [e]) }
-  postMessage({ time: (performance.now() - t0).toFixed(3) })
-}`
-
-function startWorker(code, onMessage) {
-  const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }))
-  const worker = new Worker(url)
-  URL.revokeObjectURL(url)
-  worker.onmessage = e => onMessage(e.data)
-  worker.postMessage(code)
-  return worker
-}
+const MOST_CODE = 50_000 // characters; more would make the field itself slow
+const MOST_SHOWN = { lines: 1000, letters: 100_000 }
 
 function colorLine(text, type) {
   if (type === 'error') return <span className="text-accent-rose">{text}</span>
   if (type === 'warn')  return <span className="text-accent">{text}</span>
+  if (text.length > 2000) return text
   // colorize numbers and strings
   const parts = []
   const regex = /("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)*')|(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)|(\btrue\b|\bfalse\b|\bnull\b|\bundefined\b)/g
@@ -227,12 +200,16 @@ export default function CodeRunner() {
   const [code, setCode] = useState(EXAMPLES[0].code)
   const [output, setOutput] = useState(null)
   const [running, setRunning] = useState(false)
+  const [tooLong, setTooLong] = useState(false)
   const textareaRef = useRef(null)
-  const jobRef = useRef(null) // { worker, timer } of the current run
+  const jobRef = useRef(null) // { end, timer, flush } of the current run
 
   const stop = useCallback(() => {
-    clearTimeout(jobRef.current?.timer)
-    jobRef.current?.worker.terminate()
+    if (jobRef.current) {
+      clearTimeout(jobRef.current.timer)
+      jobRef.current.end()
+      jobRef.current.flush()
+    }
     jobRef.current = null
     setRunning(false)
   }, [])
@@ -243,24 +220,35 @@ export default function CodeRunner() {
     stop()
     setOutput({ logs: [], time: null })
     setRunning(true)
-    let finished = false
-    const addLine = line => setOutput(o => ({ ...o, logs: [...o.logs, line] }))
-    const worker = startWorker(source, msg => {
-      if (msg.time === undefined) return addLine(msg)
+    let finished = false, waiting = [], soon = null
+    // Many lines come at once: they are drawn together
+    const flush = () => {
+      clearTimeout(soon); soon = null
+      if (!waiting.length) return
+      const lines = waiting
+      waiting = []
+      setOutput(o => ({ ...o, logs: [...o.logs, ...lines] }))
+    }
+    const addLine = (type, text) => { waiting.push({ type, text: String(text) }); soon ??= setTimeout(flush, 50) }
+    const end = openCage(runLines, { code: source, ...MOST_SHOWN }, said => {
+      if (typeof said?.time !== 'number') return addLine(said?.type, said?.text)
       finished = true
+      flush()
       setRunning(false)
-      setOutput(o => ({ ...o, time: msg.time }))
+      setOutput(o => ({ ...o, time: said.time.toFixed(3) }))
     })
-    // The worker stays up until the limit so timers and promises can still log
+    // The code stays there until the limit, so timers and promises can still log
     const timer = setTimeout(() => {
-      if (!finished) addLine({ type: 'error', text: `Stopped after ${TIME_LIMIT / 1000} seconds` })
+      if (!finished) addLine('error', `Stopped after ${TIME_LIMIT / 1000} seconds`)
       stop()
     }, TIME_LIMIT)
-    jobRef.current = { worker, timer }
+    jobRef.current = { end, timer, flush }
   }, [stop])
 
   // The first example has run by the time you look at it.
   useEffect(() => { execute(EXAMPLES[0].code) }, [execute])
+
+  const write = (text) => { setCode(text.slice(0, MOST_CODE)); setTooLong(text.length > MOST_CODE) }
 
   const onKeyDown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); execute(code) }
@@ -268,16 +256,16 @@ export default function CodeRunner() {
       e.preventDefault()
       const start = e.target.selectionStart
       const newVal = code.substring(0, start) + '  ' + code.substring(e.target.selectionEnd)
-      setCode(newVal)
+      write(newVal)
       requestAnimationFrame(() => { if (textareaRef.current) { textareaRef.current.selectionStart = textareaRef.current.selectionEnd = start + 2 } })
     }
   }
 
-  const lines = code.split('\n')
+  const rows = code.split('\n').length
 
   const pick = (label) => {
     const ex = EXAMPLES.find((x) => x.label === label)
-    setCode(ex.code)
+    write(ex.code)
     execute(ex.code)
   }
 
@@ -287,23 +275,23 @@ export default function CodeRunner() {
         <CategoryRail small label="Examples" options={EXAMPLES.map((ex) => ({ key: ex.label, label: ex.label }))} value={EXAMPLES.find((ex) => ex.code === code)?.label ?? ''} onChange={pick} className="max-w-full" />
         <div className="flex gap-3">
           <Act variant="primary" className="!min-w-[110px]" onClick={() => (running ? stop() : execute(code))} title="Ctrl + Enter">{running ? 'Stop' : 'Run'}</Act>
-          <Act onClick={() => { stop(); setCode(''); setOutput(null) }}>Clear</Act>
+          <Act onClick={() => { stop(); write(''); setOutput(null) }}>Clear</Act>
         </div>
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 overflow-hidden rounded-2xl border border-line-strong bg-bg focus-within:border-accent">
-          <div aria-hidden className="min-w-[44px] select-none py-4 pl-3 pr-2 text-right font-mono text-sm leading-6 text-ink-3">
-            {lines.map((_, i) => <div key={i}>{i + 1}</div>)}
+          <div aria-hidden className="min-w-[44px] select-none whitespace-pre py-4 pl-3 pr-2 text-right font-mono text-sm leading-6 text-ink-3">
+            {Array.from({ length: rows }, (_, i) => i + 1).join('\n')}
           </div>
           <textarea
             ref={textareaRef}
             value={code}
             aria-label="Your code"
-            onChange={e => setCode(e.target.value)}
+            onChange={e => write(e.target.value)}
             onKeyDown={onKeyDown}
             spellCheck={false}
             wrap="off"
-            rows={Math.max(lines.length, 14)}
+            rows={Math.max(rows, 14)}
             className="min-w-0 flex-1 resize-none overflow-x-auto bg-transparent py-4 pl-3 pr-4 font-mono text-base leading-6 text-ink-1 focus:outline-none sm:text-sm sm:leading-6"
           />
         </div>
@@ -317,6 +305,7 @@ export default function CodeRunner() {
             ))}
           </div>
           <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
+            {tooLong && <span role="status" className="text-ink-1">Only the first {MOST_CODE.toLocaleString('en-US')} characters fit in here, the rest was left out. </span>}
             Your code runs apart from this page, so it cannot break anything. After five seconds it is stopped.
           </p>
         </div>
