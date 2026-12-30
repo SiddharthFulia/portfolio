@@ -49,7 +49,7 @@ export function TwoPrints({ file, w, h, was, now }) {
 }
 
 // ── The pictures inside an icon file, at their real size ──
-const PLACES = { 16: "Tab, title bar", 32: "Taskbar", 48: "Desktop", 256: "Large icons" };
+const PLACES = { 16: "Tab", 32: "Taskbar", 48: "Desktop", 256: "Large icons" };
 function One({ size, png }) {
   const blob = useMemo(() => new Blob([png], { type: "image/png" }), [png]), url = useUrl(blob);
   return <figure><img src={url} width={size} height={size} alt={`The icon with ${size} pixels`} /><figcaption><b>{`${size} px`}</b>{PLACES[size]}</figcaption></figure>;

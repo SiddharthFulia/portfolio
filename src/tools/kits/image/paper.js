@@ -11,7 +11,7 @@ export const sayDpi = (dpi) => SAY.find(([n]) => dpi >= n)[1];
 export const printSize = {
   kind: "form",
   fields: [
-    { id: "ask", label: "I want to know", type: "choice", options: [["cm", "How large I can print"], ["px", "How many pixels I need"]], wide: true },
+    { id: "ask", label: "I want to know", type: "choice", options: [["cm", "Largest print"], ["px", "Pixels needed"]], wide: true },
     { id: "w", label: "Width of the picture", type: "number", default: "4000", unit: "px", when: (v) => v.ask === "cm" }, { id: "h", label: "Height of the picture", type: "number", default: "3000", unit: "px", when: (v) => v.ask === "cm" },
     { id: "a", label: "Width of the print", type: "number", default: "30", unit: (v) => v.unit, when: (v) => v.ask === "px" }, { id: "b", label: "Height of the print", type: "number", default: "20", unit: (v) => v.unit, when: (v) => v.ask === "px" },
     { id: "unit", label: "Measured in", type: "choice", options: [["cm", "cm"], ["in", "inches"]] },
