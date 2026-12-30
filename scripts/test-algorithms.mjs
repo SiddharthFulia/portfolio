@@ -23,6 +23,7 @@ import { STANDARD } from '../src/algorithms/code/languages.js'
 import { PICTURES } from '../src/algorithms/pictures.js'
 import { SECTIONS } from '../src/algorithms/sections.js'
 import { fitTests, testsOf } from '../src/algorithms/code/tests.js'
+import { LIMITS } from '../src/algorithms/run/limits.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
 import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
 import { powerOf } from '../src/algorithms/cost.js'
@@ -157,6 +158,7 @@ function stoppedIn(tests, runs) {
   const proved = !thorough || tests.every((_, i) => runs.some((_, way) => way !== last && inTime(way, i)))
   return runs.flatMap((r, way) => ((way === last ? tests.some((_, i) => (inTime(way, i) ? r[i].ms > LARGE.js : stopped(way))) : !proved && stopped(way)) ? [way] : []))
 }
+const MOST = LIMITS.answer * 2 / 3
 const faster = (a, b) => (b?.out !== undefined && !(a?.out !== undefined && a.ms <= b.ms) ? b : a)
 async function repeatLarge(p, tests, runs) {
   for (let n = 1; n < RUNS; n++) for (const way of stoppedIn(tests, runs)) {
@@ -172,6 +174,7 @@ function checkLarge(p, tests, runs) {
     const end = done.find((r) => r.way === last)
     if (!end) { bad(`${p.approaches[last].id}: “${t.name}” ends with ${runs[last][i]?.error ?? 'nothing'}`); return undefined }
     if (end.ms > LARGE.js) bad(`${p.approaches[last].id}: “${t.name}” takes ${Math.round(end.ms)} ms in the best of ${RUNS} runs, ${LARGE.js} are allowed`)
+    if (JSON.stringify(end.out).length > MOST) bad(`“${t.name}”: the answer has ${JSON.stringify(end.out).length.toLocaleString('en-US')} letters. The page takes ${LIMITS.answer.toLocaleString('en-US')} and a slower language writes more, so stay under ${MOST.toLocaleString('en-US')}: take a smaller size`)
     if (done.length < 2 && thorough) bad(`“${t.name}”: only one approach gets through, so nothing proves its answer. Take a smaller size`)
     for (const r of done) if (!sameAnswer(p, r.out, end.out, t.input) || !sameAnswer(p, end.out, r.out, t.input)) bad(`“${t.name}”: ${id(r)} gives ${spell(r.out).slice(0, 60)}, ${id(end)} gives ${spell(end.out).slice(0, 60)}`)
     counts.answers += done.length

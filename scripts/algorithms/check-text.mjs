@@ -7,6 +7,11 @@ import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
 
+// Words no function and no parameter can be called by, in at least one of the languages
+const TAKEN = new Set(`and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield
+  arguments case catch const debugger delete do enum eval export extends false function instanceof let new null super switch this throw true typeof var void
+  abstract boolean byte char double final float goto implements int interface long native package private protected public short static strictfp synchronized throws transient volatile
+  auto bool explicit extern friend inline mutable namespace operator register signed sizeof struct template typedef typeid typename union unsigned using virtual xor`.split(/\s+/))
 const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
 const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
@@ -109,6 +114,9 @@ export function checkText(p, slugs) {
   for (const t of types) if (!BASES.includes(typeOf(t).base)) bad(`type "${t}" is unknown`)
   if (!call.name || !Object.keys(call.takes).length || (!call.gives && call.kind !== 'class')) bad('call needs name, takes and gives')
   for (const [k, t] of Object.entries(call.takes)) { text(`label of ${k}`, t.label, 2, 32); if (/\[|tree|list|string/.test(t.type) && t.most === undefined) bad(`${k} needs "most": how many fit into the diagram`) }
+
+  const named = [call.name, ...Object.keys(call.takes), ...Object.entries(call.does ?? {}).flatMap(([verb, d]) => [verb, ...Object.keys(d.takes ?? {})])]
+  for (const n of named) if (TAKEN.has(n)) bad(`"${n}" is a word of one of the four languages and cannot be a name there. Take another one`)
 
   if (p.approaches.length < 2 || p.approaches.length > 4) bad('2 to 4 approaches')
   if (new Set(p.approaches.map((a) => a.id)).size !== p.approaches.length) bad('two approaches have the same id')
