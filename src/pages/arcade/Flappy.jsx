@@ -55,7 +55,7 @@ function Medal({ medal, size = 44 }) {
 // One true thing about this round, whichever is nearest.
 function lastWord({ score, was, why }) {
   if (!score) return why === 'water' ? 'The first pair was still ahead. Beat the wings a little sooner.' : 'That was the first pair. Short, calm beats hold a height best.'
-  if (score >= GOAL) return score > GOAL ? `The day broke over the lake, and you lit ${pairs(score - GOAL)} more.` : 'The day broke over the lake.'
+  if (score >= GOAL) return score > GOAL ? `The day broke over the lake, and you lit ${score - GOAL} more.` : 'The day broke over the lake.'
   const next = MEDALS.find((m) => m.at > score)
   if (was > score && was - score <= 3) return `${was - score} short of your best.`
   return `${pairs(next.at - score)} more ${next.at - score === 1 ? 'is' : 'are'} ${next.at === GOAL ? 'the daybreak, and the win' : `the ${next.name.toLowerCase()} medal`}.`

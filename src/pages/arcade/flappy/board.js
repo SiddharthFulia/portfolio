@@ -164,14 +164,16 @@ export default function makeBoard(canvas, host) {
     ctx.strokeText(s.score, 0, 0); ctx.fillStyle = pop > 0.3 ? '#fff0c4' : '#ffffff'; ctx.fillText(s.score, 0, 0)
     ctx.restore()
     if (m) disc(x + half + size * 0.52, y - size * 0.36, size * 0.3, m)
-    if (!medal || medal.t > 130) return
+    const dawn = medal?.at === GOAL // the win: its words stay longer than the medal, which must not hide a gap
+    if (!medal || medal.t > (dawn ? 200 : 130)) return
     // A medal is shown large, then it goes to its place beside the number.
     const t = medal.t, come = calm.matches ? 1 : Math.min(1, t / 12), go = Math.max(0, Math.min(1, (t - 80) / 25)), ease = go * go * (3 - 2 * go)
     const r = (size * 0.86 * (1 - ease) + size * 0.3 * ease) * (1 + 0.5 * (1 - come) ** 2), my = y + size * 1.35
     glow(ctx, x, my, r * 2.6, medal.tint, 0.7 * (1 - ease))
     ctx.globalAlpha = come
     disc(x + ease * (half + size * 0.52), my + (y - size * 0.36 - my) * ease, r, medal)
-    if (!go) say(ctx, medal.at === GOAL ? 'The day breaks. You won' : `${medal.name} medal`, x, my + r + textSize(ctx, 22) * 1.2, '#ffffff', 22, 800)
+    if (dawn) ctx.globalAlpha = Math.min(come, (200 - t) / 20)
+    if (!go || dawn) say(ctx, dawn ? 'The day breaks. You won' : `${medal.name} medal`, x, my + size * 0.86 * (1 - ease) + textSize(ctx, 22) * 1.2, '#ffffff', 22, 800)
     ctx.globalAlpha = 1
   }
   const burst = (b) => {
