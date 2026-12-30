@@ -409,9 +409,9 @@
 }
 @media (min-width: 1024px) and (max-width: 1279px) and (max-height: 800px) { .tl-examples > button:nth-of-type(n + 2) { display: none; } }
 @media (min-width: 640px) and (max-height: 480px) {
-  .tl-hub { --page-top-base: calc(var(--nav-bottom) + 0.5rem); }
+  .tl-hub { --page-top-base: calc(var(--nav-bottom) + 0.9rem); }
   .tl-hub h1 { font-size: 1.9rem; }
-  .tl-hub h1 + p, .tl-examples { display: none; }
+  .tl-hub h1 + p, .tl-hub .tl-examples { display: none; }
   .tl-hub .tl-find { margin-top: 0.6rem; }
   .tl-find input, .tl-find .ant-btn { height: 44px; }
   .tl-hub .tl-kinds { margin-top: 0.75rem; }
