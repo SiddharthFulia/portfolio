@@ -1,0 +1,40 @@
+# After every version that goes live: which pages are new, changed or gone, and
+# (once the variable ANNOUNCE of this repository is "on") a message to the search
+# engines of IndexNow about just those. What it does is in scripts/announce.mjs.
+#
+#   gh variable set ANNOUNCE --body on      from now on it sends
+#   gh variable delete ANNOUNCE             it only shows again
+#
+# By hand, under Actions: another commit, or sending once.
+name: Announce changed pages
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      deployment:
+        description: Commit of the version. Empty for the one that is live
+        required: false
+      send:
+        description: Send it. Otherwise it is only shown
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/announce.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: node scripts/announce.mjs ${DEPLOYMENT:+--deployment "$DEPLOYMENT"} ${SEND:+--send}
+        env:
+          DEPLOYMENT: ${{ github.event.deployment.sha || inputs.deployment }}
+          SEND: ${{ (inputs.send || (github.event_name == 'deployment_status' && vars.ANNOUNCE == 'on')) && 'yes' || '' }}
