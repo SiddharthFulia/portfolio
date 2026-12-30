@@ -14,6 +14,7 @@ import { useVault } from '../../contexts/VaultContext'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { Button, Slider } from '../ui'
 import { Panel } from '../vision/Stage'
+import '../../styles/picked.css'
 import { PRESETS, CUSTOM_MAX_LABELS, VOCAB_PACKS } from './constants'
 
 const RAIL = PRESETS.map(({ id, label }) => ({ key: id, label }))
@@ -66,16 +67,16 @@ export default function PresetPicker({
         </div>
 
         <h2 className='mt-5 text-[20px] font-bold tracking-tight'>How closely</h2>
-        <CategoryRail small cell={72} label='How closely' options={RAIL} value={preset} onChange={onPreset} marks={false} className='even-cells mt-3' />
+        <CategoryRail small cell={72} label='How closely' options={RAIL} value={preset} onChange={onPreset} marks={false} className='mt-3' />
         <div className='mt-3 min-h-[96px]'>
           <p key={preset} className='mo-rise text-[15px] leading-snug text-ink-2'>{chosen.desc}</p>
           {preset === 'auto' && (
-            <div className='mt-1'>
-              <Slider min={1000} max={5000} step={100} value={budgetMs} onChange={onBudgetMs}
-                ariaLabelForHandle='How far behind it may fall' tooltip={{ formatter: seconds }} />
+            <div className='mt-4'>
               <p className='flex justify-between text-[14px] text-ink-2'>
                 <span>May fall behind by</span><b className='font-semibold tabular-nums text-ink-1'>{seconds(budgetMs)}</b>
               </p>
+              <Slider className='!mb-0' min={1000} max={5000} step={100} value={budgetMs} onChange={onBudgetMs}
+                ariaLabelForHandle='How far behind it may fall' tooltip={{ formatter: seconds }} />
             </div>
           )}
         </div>
@@ -199,7 +200,7 @@ export function CustomObjects({ preset, custom = { labels: [], everything: false
           {VOCAB_PACKS.map((pack) => {
             const active = isPackActive(pack)
             return (
-              <Button key={pack.id} variant='subtle' onClick={() => togglePack(pack)} aria-pressed={active} className='film-pack'>
+              <Button key={pack.id} variant='subtle' onClick={() => togglePack(pack)} aria-pressed={active} className='film-pack picked-glass'>
                 <b>{pack.label}{active && <CheckOutlined aria-hidden className='mo-pop ml-2 !text-[12px]' />}</b>
                 <span>{pack.items.slice(0, 3).join(', ')} and {pack.items.length - 3} more</span>
               </Button>
