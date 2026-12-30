@@ -112,12 +112,12 @@ export const GAMES = [
   { slug: 'whack',           title: 'Whack-a-Mole',        category: 'Reflex',   difficulty: 2, estMinutes: 2, desc: 'Hit the octopuses before they duck.' },
   { slug: 'simon',           title: 'Simon',               category: 'Reflex',   difficulty: 3, estMinutes: 3, desc: 'Repeat the growing colour sequence.' },
   { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for the balloon to burst, then press as fast as you can.' },
-  { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Tap on the beat. Four lanes, cascading notes.' },
+  { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Hit the drums on the beat and play the tune of the band.' },
   { slug: 'bullet-hell',     title: 'Bullet Hell',         category: 'Reflex',   difficulty: 5, estMinutes: 2, desc: 'Weave through hundreds of projectiles.' },
 
   // Simulation Pack (5)
-  { slug: 'game-of-life',    title: 'Game of Life',        category: 'Sim',      difficulty: 2, estMinutes: 5, desc: 'Conway\'s classic. Paint cells, watch generations evolve.' },
-  { slug: 'powder',          title: 'Powder Game',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Falling-sand sim. Sand, water, fire, salt, plant.' },
+  { slug: 'game-of-life',    title: 'Game of Life',        category: 'Sim',      difficulty: 2, estMinutes: 5, desc: 'Conway\'s classic as lichen on a stone. Paint cells and watch them live.' },
+  { slug: 'powder',          title: 'Powder Game',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Sand, water, oil, wood and fire in a glass tank. Pour them together and watch.' },
   { slug: 'idle-miner',      title: 'Idle Miner',          category: 'Sim',      difficulty: 1, estMinutes: 10, desc: 'Auto-mine, buy upgrades, prestige.' },
   { slug: 'farming-sim',     title: 'Farming Sim',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Plant, water, harvest, sell. Seasons cycle.' },
   { slug: 'fishing-sim',     title: 'Fishing Sim',         category: 'Sim',      difficulty: 2, estMinutes: 8, desc: 'Cast, hook, reel. Depth-based species.' },
