@@ -1,7 +1,7 @@
 // Plays the board games of /codex against their computer, without a browser: how
 // often does somebody win who sits down on Easy, Medium or Hard?
 //
-//   node scripts/test-boards.mjs [game] [games per level, 100]
+//   node scripts/test-boards.mjs [game or all] [games per level, 100] [level] [random, beginner, practised or strong]
 //
 // The player is a person, not an engine:
 //   Easy    judges the board after each of its own moves and takes the best one. It does
