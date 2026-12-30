@@ -37,10 +37,10 @@ const DIFFICULTIES = {
 }
 
 const CUSTOM_SCHEMA = {
-  aiDepth:      { label: 'Moves it looks ahead', min: 2, max: 9,  step: 1, default: 6 },
-  moveTimer:    { label: 'Seconds per move, 0 for no limit', min: 0, max: 60, step: 5, default: 20 },
-  undoCount:    { label: 'Undos per game',     min: 0, max: 10, step: 1, default: 1 },
-  showAnalysis: { label: 'It says what it thinks (0 or 1)', min: 0, max: 1, step: 1, default: 0 },
+  aiDepth:      { label: 'Looks ahead', min: 2, max: 9,  step: 1, default: 6 },
+  moveTimer:    { label: 'Seconds, 0 = off', min: 0, max: 60, step: 5, default: 20 },
+  undoCount:    { label: 'Undos', min: 0, max: 10, step: 1, default: 1 },
+  showAnalysis: { label: 'Its opinion, 1 = on', min: 0, max: 1, step: 1, default: 0 },
 }
 
 const CONTROLS = [

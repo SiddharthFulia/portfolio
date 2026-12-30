@@ -6,6 +6,9 @@
 .cf-front { will-change: transform; } /* a disc behind it does not draw it again */
 .cf-in > svg, .cf-board > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 
+/* The numbers of the columns, as the keys and the result name them. */
+.cf-names text { fill: #eef4ff; font: 700 23px Poppins, sans-serif; text-anchor: middle; }
+
 /* A disc: yours has rings, the computer's a diamond, so nobody needs the colour. */
 .cf-piece {
   position: absolute;
@@ -47,7 +50,7 @@
 @keyframes cf-ring { from { opacity: 0; transform: scale(1.5); } }
 
 /* You have won: the lamp burns brighter for a while. */
-.cf-light { position: absolute; inset: -40% -90%; background: radial-gradient(circle at 26% 35%, rgb(255 224 150 / 0.5), rgb(255 200 110 / 0.16) 34%, transparent 62%); opacity: 0; transition: opacity 0.9s ease 0.5s; pointer-events: none; }
+.cf-light { position: absolute; inset: -40% -90%; background: radial-gradient(circle at 26.5% 35.6%, rgb(255 226 160 / 0.42), rgb(255 206 120 / 0.13) 20%, transparent 46%); opacity: 0; transition: opacity 0.9s ease 0.5s; pointer-events: none; }
 .cf-light[data-on] { opacity: 1; }
 
 /* The disc in the hand, above the board. */
@@ -88,5 +91,5 @@
 .cf-col:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgb(0 0 0 / 0.6); }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf-in *, .cf-in .cf-disc.cf-disc.cf-disc { animation: none; transition: none; }
+  .cf-in *, .cf-light { animation: none !important; transition: none !important; }
 }
