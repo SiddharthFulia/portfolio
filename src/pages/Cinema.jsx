@@ -65,7 +65,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   const prevRefreshKeyRef = useRef(refreshKey)
 
   useEffect(() => {
-    if (!embedded) document.title = 'Cinema · Sid'
+    if (!embedded) document.title = 'Cinema · Siddharth Fulia'
   }, [embedded])
 
   // Parent (AIVideo Tabs) bumps `refreshKey` on every tab change so the

@@ -112,7 +112,7 @@ function SettingsInner() {
   const pollValue = useMemo(() => pollUnit === 's' ? pollMs / 1000 : pollMs, [pollMs, pollUnit])
   const minForUnit = pollUnit === 's' ? 0.1 : MIN_POLL_MS
 
-  useEffect(() => { document.title = 'Settings · Sid' }, [])
+  useEffect(() => { document.title = 'Settings · Siddharth Fulia' }, [])
 
   // Each endpoint owns its own overlap guard + loading flag. Fire-and-
   // forget on the tick — no Promise.all gating, no single slow call

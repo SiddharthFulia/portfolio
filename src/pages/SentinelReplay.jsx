@@ -140,7 +140,7 @@ export default function SentinelReplay() {
   // Preserves playhead position across the raw ⇄ annotated src swap.
   const pendingSeekRef = useRef(null)
 
-  useEffect(() => { document.title = 'Sentinel replay · Sid' }, [])
+  useEffect(() => { document.title = 'Sentinel replay · Siddharth Fulia' }, [])
 
   useEffect(() => {
     let cancelled = false

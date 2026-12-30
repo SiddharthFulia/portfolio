@@ -140,7 +140,7 @@ export default function QRShare() {
   const [liveOk, setLiveOk] = useState(null);
   const [liveScan, setLiveScan] = useState(null);
 
-  useEffect(() => { document.title = 'Scan · Sid'; }, []);
+  useEffect(() => { document.title = 'Scan · Siddharth Fulia'; }, []);
 
   useEffect(() => {
     let cancel = false;

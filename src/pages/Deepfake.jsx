@@ -71,7 +71,7 @@ function DeepfakeInner() {
   const [libraryFilter, setLibraryFilter] = useQueryState('lib', 'all', { allowed: ['all', 'face-swap', 'voice-any'] })
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
-  useEffect(() => { document.title = 'Persona Studio · Sid' }, [])
+  useEffect(() => { document.title = 'Persona Studio · Siddharth Fulia' }, [])
   useEffect(() => () => { if (pollRef.current) pollRef.current() }, [])
 
   // The library, newest first; refreshed after every successful submission.

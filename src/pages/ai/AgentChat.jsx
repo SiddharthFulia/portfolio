@@ -65,7 +65,7 @@ export default function AgentChat() {
   }, [thread.created, thread.chatId, chatId, navigate]);
 
   useEffect(() => {
-    if (thread.title) document.title = `${thread.title} · AI Chat · Sid`;
+    if (thread.title) document.title = `${thread.title} · AI Chat · Siddharth Fulia`;
   }, [thread.title, location.key]);
 
   // A share link: take the key out of the address before anything else.

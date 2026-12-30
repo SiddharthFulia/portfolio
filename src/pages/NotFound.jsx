@@ -25,7 +25,7 @@ export default function NotFound() {
   const [q, setQ] = useState('')
 
   // Unknown URLs can share a section's title prefix, so set it per path.
-  useEffect(() => { document.title = 'Page not found · Sid' }, [pathname])
+  useEffect(() => { document.title = 'Page not found · Siddharth Fulia' }, [pathname])
 
   // Every game, demo, topic and module too, once their lists are here.
   const [more, setMore] = useState([])

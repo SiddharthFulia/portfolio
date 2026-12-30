@@ -63,7 +63,7 @@ export default function JobDetailPage({
   const pausedRef = useRef(false)
   useEffect(() => { pausedRef.current = paused }, [paused])
 
-  useEffect(() => { document.title = `${title} · ${id} · Sid` }, [title, id])
+  useEffect(() => { document.title = `${title} · ${id} · Siddharth Fulia` }, [title, id])
 
   // 1s tick for the elapsed timer
   useEffect(() => {
