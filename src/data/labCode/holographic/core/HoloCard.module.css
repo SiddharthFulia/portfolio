@@ -76,11 +76,12 @@
 .kind { margin: 4px 0 20px; color: #5ae1ff; font-size: 15px; text-align: center; }
 
 .stats { display: grid; gap: 12px; margin: 0; }
-.stats div { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.stats div { display: grid; grid-template-columns: 1fr auto; }
 .stats dd { margin: 0; color: #a5b8ff; font-weight: 600; }
 .stats div::after { /* the bar, each a little further around the colour wheel */
   --hue: calc(280 + var(--i) * 30);
   content: '';
+  grid-column: 1 / -1; /* a line of its own, however short the bar */
   width: calc(var(--value) * 1%);
   height: 4px;
   border-radius: 2px;
