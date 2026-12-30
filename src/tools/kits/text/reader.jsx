@@ -32,7 +32,7 @@ function Page({ def, tool, work }) {
     return () => clearTimeout(id);
   }, [on, i, list, speed]);
   useEffect(() => { if (!on && at !== i) work.set({ at: i }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [on]);
-  const jump = (by) => { const s = list[i].s; if (by < 0) { const first = list.findIndex((x) => x.s === s); setNow(first < i - 2 || !s ? first : list.findIndex((x) => x.s === s - 1)); } else { const next = list.findIndex((x) => x.s > s); setNow(next < 0 ? list.length - 1 : next); } };
+  const jump = (by) => { if (!list.length) return; const s = list[i].s; if (by < 0) { const first = list.findIndex((x) => x.s === s); setNow(first < i - 2 || !s ? first : list.findIndex((x) => x.s === s - 1)); } else { const next = list.findIndex((x) => x.s > s); setNow(next < 0 ? list.length - 1 : next); } };
   const play = () => { if (!on && i >= list.length - 1) setNow(0); setOn(!on); };
   const keys = (e) => { const k = { " ": play, ArrowLeft: () => jump(-1), ArrowRight: () => jump(1), ArrowUp: () => work.set({ speed: Math.min(1000, speed + 20) }), ArrowDown: () => work.set({ speed: Math.max(100, speed - 20) }) }[e.key]; if (k) { e.preventDefault(); k(); } };
   const l = letters(list[i]?.w ?? ""), lead = l.findIndex((c) => /[\p{L}\p{N}]/u.test(c)), core = l.filter((c) => /[\p{L}\p{M}\p{N}]/u.test(c)).length, p = Math.min(l.length - 1, Math.max(0, lead) + pivot(core));
@@ -48,7 +48,7 @@ function Page({ def, tool, work }) {
           <Button variant="secondary" size="large" aria-label="Sentence back" onClick={() => jump(-1)} icon={<SkipBack size={18} aria-hidden />} />
           <Button variant="primary" size="large" onClick={play} icon={on ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}>{on ? "Pause" : i && i < list.length - 1 ? "Go on" : "Start"}</Button>
           <Button variant="secondary" size="large" aria-label="Next sentence" onClick={() => jump(1)} icon={<SkipForward size={18} aria-hidden />} />
-          <p className="tl-hint">Word {many(i + 1)} of {many(list.length)}, {duration(left)} left</p>
+          <p className="tl-hint">{list.length ? `Word ${many(i + 1)} of ${many(list.length)}, ${duration(left)} left` : "There is no word in your text yet."}</p>
         </div>
       </div>
       <div className="tl-bench !mt-0" data-two>

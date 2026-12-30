@@ -44,7 +44,7 @@ function Page({ def, work }) {
     if (all > 5) work.set((s) => ({ ...s, log: [...(s.log ?? []), { wpm: out.wpm, exact: out.exact, secs, at: Date.now() }].slice(-60) }));
   };
   const begin = () => {
-    const r = { from: performance.now(), right: 0, wrong: 0, missed: new Map(), marks: [] };
+    const r = { from: performance.now(), right: 0, wrong: 0, seen: 0, missed: new Map(), marks: [] };
     r.timer = setInterval(() => {
       const t = (performance.now() - r.from) / 1000, whole = Math.floor(t);
       if (whole > r.marks.length && whole <= secs) r.marks.push(Math.round(speed(latest.current, whole)));
@@ -58,7 +58,14 @@ function Page({ def, work }) {
     const now = letters(e.target.value.normalize("NFC").replace(/\n/g, " ")).map((c) => plainQuotes(c) || " ").slice(0, target.length);
     if (!now.length && !run.current) return;
     const r = run.current ?? begin();
-    if (now.length > typed.length) for (let i = typed.length; i < now.length; i++) { if (now[i] === target[i]) r.right += 1; else { r.wrong += 1; const k = target[i] === " " ? "Space" : target[i]; r.missed.set(k, (r.missed.get(k) ?? 0) + 1); } }
+    // a letter counts once, when it is finished: \u0915 may still become \u0915\u093f, and \u00b4 an \u00e9
+    r.seen = Math.min(r.seen, now.length);
+    for (; r.seen < now.length; r.seen++) {
+      const i = r.seen, c = now[i], want = target[i];
+      if (c === want) { r.right += 1; continue; }
+      if (i === now.length - 1 && (e.nativeEvent.isComposing || want.normalize("NFD").startsWith(c.normalize("NFD")))) break;
+      const k = want === " " ? "Space" : want; r.wrong += 1; r.missed.set(k, (r.missed.get(k) ?? 0) + 1);
+    }
     setTyped(now);
     const g = now.reduce((n, c, i) => n + (c === target[i]), 0); latest.current = g;
     if (now.length === target.length) finish(r, (performance.now() - r.from) / 1000);

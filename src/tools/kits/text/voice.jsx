@@ -85,6 +85,7 @@ function Page({ tool, work }) {
             {state !== "off" && <Button variant="secondary" size="large" onClick={stop} icon={<Square size={15} aria-hidden />}>Stop</Button>}
           </div>
         )}
+        {!none && used && !used.lang.toLowerCase().startsWith(lang) && <Note>{`Your text looks like ${langName(lang)}, and ${voices.some((v) => v.lang.toLowerCase().startsWith(lang)) ? `this voice speaks ${langName(used.lang)}. Choose another one above.` : "there is no voice for it on this device. Add one in the language settings of your system, and open this page again."}`}</Note>}
         {error && <Note kind="error">{error}</Note>}
         <p className="tl-hint">About {duration((words(shown).length / (165 * rate)) * 60)}. Only voices that are on your device are offered, so the text stays here.</p>
       </div>
