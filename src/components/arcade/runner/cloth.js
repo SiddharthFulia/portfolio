@@ -24,10 +24,10 @@ export default function makeCloth(strings, bind, bones, J) {
   let left = 0, time = 0, fresh = true
   const was = new Vector3()
 
-  return function hang(dt, spots, root, speed) {
+  return function hang(dt, spots, at, back, speed) {
     // the figure itself moves: what hangs stays a little behind
-    v.copy(root.position).sub(was)
-    was.copy(root.position)
+    v.copy(at).sub(was)
+    was.copy(at)
     if (v.lengthSq() > 0.6) v.set(0, 0, 0)
     const slipX = v.x, slipY = v.y
     left = Math.min(left + dt, STEP * 6)
@@ -38,8 +38,7 @@ export default function makeCloth(strings, bind, bones, J) {
     for (const s of all) {
       const anchor = bones[s.anchor].matrix
       q.setFromRotationMatrix(anchor)
-      const back = root.rotation.y // turned to the player there is no wind from the front
-      const wind = speed * Math.cos(back) * s.wind
+      const wind = speed * Math.cos(back) * s.wind // none from the front while turned to the player
       if (fresh) s.p.forEach((p, i) => { p.copy(s.rest[i]).applyMatrix4(anchor); s.o[i].copy(p) })
       else if (steps) for (let i = 1; i < s.n; i++) { s.p[i].x -= slipX * 0.7; s.p[i].y -= slipY * 0.7; s.o[i].x -= slipX * 0.7; s.o[i].y -= slipY * 0.7 }
       s.p[0].copy(s.rest[0]).applyMatrix4(anchor)
