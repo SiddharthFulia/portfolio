@@ -61,7 +61,7 @@ const SHAPES = {
     const moss = new Color('#8fbf5a'), dark = new Color('#5f9442'), stone = new Color('#8b8f8e'), wet = new Color('#4d5a58'), c = new Color()
     return [paint(g, (x, y, z, up) => {
       const r = Math.hypot(x, z)
-      if (up > 0.55 && y > -0.05) return c.copy(moss).lerp(dark, 0.5 + 0.5 * Math.sin(x * 5.1 + Math.sin(z * 6.3) * 1.7) * 0.8 - r * 0.2)
+      if (up > 0.55 && y > -0.05) return c.copy(moss).lerp(dark, 0.2 + 0.25 * r) // the shader grows the moss itself
       return c.copy(stone).lerp(wet, Math.min(1, -y * 1.7))
     })]
   },
@@ -79,14 +79,14 @@ function plate(middle, n) {
   const turn = (g) => g.rotateX(Math.PI / 2) // shape's y becomes z
   const body = turn(new ExtrudeGeometry(outline(cut), { depth: 0.13, bevelEnabled: true, bevelSize: cut, bevelThickness: cut, bevelSegments: 2 })).translate(0, -cut, 0)
   const parts = [paint(body, (x, y) => (y > -0.03 ? '#d9a85a' : '#8a5f2c'))]
-  const inlay = turn(new ExtrudeGeometry(outline(0.2), { depth: 0.004, bevelEnabled: false })).translate(0, 0.006, 0)
+  const inlay = turn(new ExtrudeGeometry(outline(0.2), { depth: 0.004, bevelEnabled: false })).translate(0, 0.012, 0)
   parts.push(paint(inlay, () => '#a8763a'))
-  for (const z of [-0.32, 0, 0.32]) parts.push(paint(new LatheGeometry([[0.055, 0], [0.05, 0.022], [0.028, 0.036], [0, 0.04]].map(([r, y]) => new Vector2(r, y)), 10).toNonIndexed(), () => '#f0cd86').translate(0, 0.008, z * (n > 12 ? 1 : 0.8)))
+  for (const z of [-0.32, 0, 0.32]) parts.push(paint(new LatheGeometry([[0.055, 0], [0.05, 0.022], [0.028, 0.036], [0, 0.04]].map(([r, y]) => new Vector2(r, y)), 10).toNonIndexed(), () => '#f0cd86').translate(0, 0.012, z * (n > 12 ? 1 : 0.8)))
   return parts
 }
 function hub() {
   const g = new LatheGeometry([[0, -0.2], [HUB - GAP - 0.05, -0.2], [HUB - GAP, -0.16], [HUB - GAP, -0.03], [HUB - GAP - 0.03, 0], [1.28, 0], [1.25, 0.012], [1.05, 0.012], [1.02, 0], [0.4, 0], [0.36, 0.03], [0, 0.036]].map(([r, y]) => new Vector2(r, y)), 48)
-  return [paint(g, (x, y, z) => { const r = Math.hypot(x, z); return r < 0.4 ? '#c23b3b' : r > 1.02 && r < 1.28 ? '#f0cd86' : y < -0.03 ? '#8a5f2c' : '#c9964a' })]
+  return [paint(g, (x, y, z) => { const r = Math.hypot(x, z); return r < 0.38 ? '#c23b3b' : r > 1.035 && r < 1.265 ? '#f0cd86' : y < -0.03 ? '#8a5f2c' : '#c9964a' })]
 }
 
 const LOOKS = {
@@ -94,6 +94,19 @@ const LOOKS = {
   orchard: { crack: '#1e2418', glow: '#000000', rough: 0.92, metal: 0 },
   clockwork: { crack: '#1a0d04', glow: '#ff7a1f', rough: 0.38, metal: 0.72 },
 }
+
+// Moss for the top of a stone: thick and thin places, worn away at the edge, here and there a small flower.
+const MOSS = /* glsl */`
+        float soft(vec2 p) { vec2 c = floor(p), f = p - c; f = f * f * (3.0 - 2.0 * f); return mix(mix(dice(c).x, dice(c + vec2(1.0, 0.0)).x, f.x), mix(dice(c + vec2(0.0, 1.0)).x, dice(c + 1.0).x, f.x), f.y); }
+        vec3 moss(vec3 at, float own, vec3 color) {
+          if (at.y < -0.05) return color;
+          vec2 q = at.xz + own * 23.0; float r = length(at.xz), n = 0.5 * soft(q * 2.6) + 0.3 * soft(q * 7.0) + 0.2 * soft(q * 21.0);
+          vec3 c = color * mix(0.62, 1.28, smoothstep(0.28, 0.72, n));
+          c = mix(c, vec3(0.27, 0.29, 0.27), smoothstep(0.80, 0.97, r + 0.22 * (n - 0.5)) * 0.8);
+          vec2 g = q * 2.3, cell = floor(g), who = dice(cell + 7.0); float d = length(g - cell - 0.25 - 0.5 * who);
+          if (who.x > 0.74 && r < 0.78) c = mix(mix(c, who.y > 0.5 ? vec3(0.95, 0.90, 0.86) : vec3(0.93, 0.62, 0.72), smoothstep(0.105, 0.075, d)), vec3(0.95, 0.66, 0.12), smoothstep(0.045, 0.030, d));
+          return c;
+        }`
 
 // aState: how far cracked, a number of its own, how young, how near the end
 function material(name) {
@@ -115,9 +128,11 @@ function material(name) {
           for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 g = near + vec2(float(x), float(y)), r = g + dice(c + g) * 0.86 - f; if (dot(to - r, to - r) > 1e-5) edge = min(edge, dot(0.5 * (to + r), normalize(r - to))); }
           return edge;
         }
-        float broken;`)
+        float broken;
+        ${name === 'orchard' ? MOSS : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         broken = 0.0;
+        ${name === 'orchard' ? 'diffuseColor.rgb = moss(vSpot, vState.y, diffuseColor.rgb);' : ''}
         if (vState.x > 0.001) {
           vec2 q = vSpot.xz * 1.9 + vState.y * 37.0;
           q += 0.10 * vec2(sin(q.y * 5.0), cos(q.x * 6.0));

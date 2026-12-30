@@ -42,16 +42,26 @@ function water({ y, deep, shallow, sky, sun, waves = 1, size = 160, glitter = 1 
         for (int i = 0; i < 6; i++) { float w = dot(p, d) * f + uTime * (0.7 + 0.22 * float(i)); g += d * cos(w + 0.6 * sin(w * 0.5)) * a; d = vec2(d.x * 0.36 - d.y * 0.93, d.x * 0.93 + d.y * 0.36); f *= 1.62; a *= 0.86; }
         return g * uWaves;
       }
+      vec2 dice(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+      // The net of light on moving water: bright where a cell is far from its middle.
+      float net(vec2 p) {
+        vec2 c = floor(p), f = p - c; float d = 2.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), r = g + 0.5 + 0.38 * sin(uTime * 0.8 + 6.28318 * dice(c + g)) - f; d = min(d, dot(r, r)); }
+        return d;
+      }
+      float lines(vec2 p) { return smoothstep(0.30, 0.95, net(p)); }
       void main() {
         vec2 g = slope(vWorld.xz); float ring = 0.0;
         for (int i = 0; i < 6; i++) { vec2 d = vWorld.xz - uDrop[i].xy; float r = length(d), t = uDrop[i].z, w = exp(-pow((r - 0.4 - t * 2.4) / (0.18 + t * 0.2), 2.0)) * exp(-t * 1.5); g += normalize(d + 1e-4) * w * 0.7; ring += w + 0.8 * exp(-r * r * 3.0) * exp(-t * 3.5); }
         vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), V = normalize(cameraPosition - vWorld);
         float f = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0), far = smoothstep(24.0, 70.0, length(vWorld.xz));
         float hill = 0.5 + 0.5 * sin(g.x * 9.0 + g.y * 7.0);
-        vec3 col = mix(uDeep, uShallow, 0.18 + 0.5 * hill * hill) + uShallow * 0.10 * (g.x - g.y) * 4.0;
+        vec3 col = mix(uDeep, uShallow, 0.22 + 0.34 * hill * hill);
+        col += uShallow * (0.75 * lines(vWorld.xz * 0.36 + g * 1.4) + 0.22 * lines(vWorld.xz * 0.85 - g)) * (1.0 - far);
         col = mix(col, uSky, clamp(f * 1.6 + far * 0.55, 0.0, 1.0));
-        float shine = pow(max(dot(reflect(-V, N), uFrom), 0.0), 110.0);
-        col += uSun * shine * 2.6 * uGlitter + uSun * 0.05 * pow(max(dot(reflect(-V, N), uFrom), 0.0), 6.0) * uGlitter;
+        // The sun: small sparks that come and go, not a sheet of white.
+        float toSun = max(dot(reflect(-V, N), uFrom), 0.0), spark = toSun < 0.8 ? 0.0 : 1.0 - smoothstep(0.004, 0.035, net(vWorld.xz * vec2(1.1, 2.2) + g * 3.0 + uTime * 0.12));
+        col += uSun * uGlitter * (1.1 * spark * pow(toSun, 20.0) + 0.10 * pow(toSun, 5.0));
         col = mix(col, vec3(0.92, 0.97, 0.95), clamp(ring, 0.0, 0.85) * 0.75);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -111,7 +121,7 @@ function harbour(floor) {
   group.add(many(new CylinderGeometry(0.17, 0.17, 0.09, 12), matt('#e9e2d2'), posts.map(([x, z]) => [x, 0.0, z])))
   group.add(many(new BoxGeometry(1, 1, 1), light, beams))
   // foam where the posts stand in the water
-  group.add(many(new RingGeometry(0.17, 0.42, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#d9f1ea', transparent: true, opacity: 0.4, depthWrite: false }), posts.map(([x, z], i) => [x, -8.57, z, 0.8 + 0.5 * hash(i)]), { shadow: false }))
+  group.add(many(new RingGeometry(0.17, 0.32, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#d9f1ea', transparent: true, opacity: 0.3, depthWrite: false }), posts.map(([x, z], i) => [x, -8.57, z, 0.8 + 0.5 * hash(i)]), { shadow: false }))
 
   const far = floor.radius
   const boat = (hull, sail, x, z, turn, size) => {
@@ -160,15 +170,27 @@ function orchard(floor) {
   const group = new Group(), far = floor.radius, pond = water({ y: -4.2, deep: '#1d4f4a', shallow: '#4f9a86', sky: '#d9ecd8', sun: '#fff3cf', waves: 0.45, glitter: 0.7 })
   group.add(pond.mesh)
   // The bank: a wide ring of grass that rises away from the water.
-  const bank = new RingGeometry(far + 4.2, far + 46, 72, 10).rotateX(-Math.PI / 2), p = bank.attributes.position, tint = new Float32Array(p.count * 3), c = new Color()
+  const bank = new RingGeometry(far + 4.2, far + 46, 180, 10).rotateX(-Math.PI / 2), p = bank.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), wave = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 9), k = (r - far - 4.2) / 10
+    const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), wave = 1 + 0.06 * Math.sin(a * 5 + 1) + 0.03 * Math.sin(a * 9) + 0.012 * Math.sin(a * 23 + 2), k = (r - far - 4.2) / 10
     p.setXYZ(i, x * wave, -4.45 + 3.4 * (1 - Math.exp(-k * 1.5)) + 0.35 * Math.sin(x * 0.4) * Math.sin(z * 0.37) * Math.min(1, k * 2), z * wave)
-    c.set('#7fae52').lerp(new Color(k < 0.06 ? '#b99b6a' : '#a7cb66'), k < 0.06 ? 0.9 : 0.5 + 0.5 * Math.sin(x * 0.9 + z * 0.6)); tint.set([c.r, c.g, c.b], i * 3)
   }
-  bank.setAttribute('color', new BufferAttribute(tint, 3))
   bank.computeVertexNormals()
-  const lawn = new Mesh(bank, matt('#ffffff', { vertexColors: true }))
+  // Sand at the water, then grass in tufts: drawn per point, the net of the bank is too wide for it.
+  const grass = matt('#ffffff')
+  grass.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = position;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vSpot;
+      float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float soft(vec2 p) { vec2 c = floor(p), f = p - c; f = f * f * (3.0 - 2.0 * f); return mix(mix(dice(c), dice(c + vec2(1.0, 0.0)), f.x), mix(dice(c + vec2(0.0, 1.0)), dice(c + 1.0), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `
+        float n = 0.5 * soft(vSpot.xz * 0.7) + 0.3 * soft(vSpot.xz * 2.6) + 0.2 * soft(vSpot.xz * 8.0);
+        vec3 green = mix(vec3(0.16, 0.36, 0.07), vec3(0.42, 0.62, 0.16), smoothstep(0.25, 0.75, n)), sand = vec3(0.56, 0.42, 0.22) * (0.8 + 0.4 * soft(vSpot.xz * 5.0));
+        diffuseColor.rgb = mix(sand, green, smoothstep(-4.15, -3.95, vSpot.y + 0.5 * (n - 0.5)));`)
+  }
+  grass.customProgramCacheKey = () => 'orchard bank'
+  const lawn = new Mesh(bank, grass)
   lawn.receiveShadow = true
   group.add(lawn)
   const trunks = [], crowns = [], tints = []
@@ -247,8 +269,18 @@ function clockwork(floor) {
   const pillars = Array.from({ length: 12 }, (_, i) => { const a = ((i + 0.5) / 12) * TAU, r = far + 8.4; return [Math.cos(a) * r, -1, Math.sin(a) * r, 1, -a] })
   group.add(many(new CylinderGeometry(0.55, 0.65, 16, 14), matt('#3a2a33'), pillars))
   group.add(many(new CylinderGeometry(0.85, 0.85, 0.5, 14), brass, pillars.flatMap(([x, , z]) => [[x, -4, z], [x, 1.2, z]])))
-  const lamps = pillars.filter((_, i) => i % 2).map(([x, , z]) => [x * 0.93, 2.1, z * 0.93, 0.36])
+  const lamps = pillars.filter((_, i) => i % 2).map(([x, , z]) => [x * 0.955, 2.1, z * 0.955, 0.3])
   group.add(many(new SphereGeometry(1, 16, 12), new MeshBasicMaterial({ color: '#ffd08a' }), lamps, { shadow: false }))
+  // The light around them, always facing the eye.
+  const halo = new BufferGeometry()
+  halo.setAttribute('position', new BufferAttribute(new Float32Array(lamps.flatMap(([x, y, z]) => [x, y, z])), 3))
+  const glow = new Points(halo, new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+    vertexShader: 'void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = 2.6 * projectionMatrix[1][1] * 450.0 / -m.z; }',
+    fragmentShader: 'void main() { float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.62, 0.26) * 0.7 * exp(-r * r * 5.0) * (1.0 - r * r), 1.0); }',
+  }))
+  glow.frustumCulled = false
+  group.add(glow)
   const dust = drift(130, { color: '#ffcf8a', size: 0.075, wide: far * 2.6, high: 14, fall: -0.16, sway: 0.9, glow: true })
   group.add(dust.mesh)
   return {
