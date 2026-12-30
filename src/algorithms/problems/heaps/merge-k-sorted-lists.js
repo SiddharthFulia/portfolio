@@ -102,7 +102,7 @@ export default {
       views: { lists: { type: 'grid', label: 'lists', look: 'table' }, result: { type: 'row', label: 'result', index: false } },
       *steps({ lists }) {
         const at = lists.map(() => 0), result = [], left = lists.map((_, i) => i)
-        const draw = (mark, say, vars, tone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { gone: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])), ...tone } }, result: { cells: result, tone: { good: mark === 'take' ? [result.length - 1] : [] } } })
+        const draw = (mark, say, vars, tone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { kept: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])), ...tone } }, result: { cells: result, tone: { good: mark === 'take' ? [result.length - 1] : [] } } })
         yield draw('begin', lists.length ? `${lists.length} ${lists.length === 1 ? 'list' : 'lists'}, none of them read yet. Each front is at place 0.` : 'There is no list, so there is nothing to merge.', {}, {})
         for (;;) {
           const open = left.filter((i) => at[i] < lists[i].length)
@@ -206,7 +206,7 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
       views: { lists: { type: 'grid', label: 'lists', look: 'table' }, heap: { type: 'heap', label: 'heap of the fronts, as value: list' }, result: { type: 'row', label: 'result', index: false } },
       *steps({ lists }) {
         const at = lists.map(() => 0), heap = [], result = [], left = lists.map((_, i) => i)
-        const draw = (mark, say, vars, tone, heapTone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { gone: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])), ...tone } }, heap: { cells: heap.map(([x, i]) => `${x}: ${i}`), tone: heapTone }, result: { cells: result, tone: { good: mark === 'take' ? [result.length - 1] : [] } } })
+        const draw = (mark, say, vars, tone, heapTone) => ({ at: mark, say, vars, lists: { rows: lists, left, tone: { kept: lists.flatMap((_, i) => range(0, at[i]).map((c) => [i, c])), ...tone } }, heap: { cells: heap.map(([x, i]) => `${x}: ${i}`), tone: heapTone }, result: { cells: result, tone: { good: mark === 'take' ? [result.length - 1] : [] } } })
         lists.forEach((list, i) => { if (list.length) { heap.push([list[0], i]); rise(heap, heap.length - 1) } })
         yield draw('begin', heap.length ? `Put the front of every list into the heap. The smallest, ${heap[0][0]} of list ${heap[0][1]}, is on top.` : 'There is no value in any list, so the heap stays empty.', {}, { now: left.filter((i) => lists[i].length).map((i) => [i, 0]) }, { now: range(0, heap.length) })
         while (heap.length) {
@@ -349,7 +349,7 @@ vector<int> mergeLists(const vector<vector<int>>& lists) {
         const say1 = lists.length === 1 ? 'There is only one list, and it is sorted already.' : ''
         for (let round = 1; lists.length > 1; round++) {
           const next = [], done = []
-          const draw = (at, say, tone, vars = {}) => ({ at, say, vars: { round, ...vars }, lists: { rows: lists, left: lists.map((_, i) => i), tone: { gone: done, ...tone } }, next: { rows: next, left: next.map((_, i) => i), tone: { good: at === 'smaller' || at === 'rest' ? next.length ? [[next.length - 1, next.at(-1).length - 1]].filter(([, c]) => c >= 0) : [] : [] } } })
+          const draw = (at, say, tone, vars = {}) => ({ at, say, vars: { round, ...vars }, lists: { rows: lists, left: lists.map((_, i) => i), tone: { kept: done, ...tone } }, next: { rows: next, left: next.map((_, i) => i), tone: { good: at === 'smaller' || at === 'rest' ? next.length ? [[next.length - 1, next.at(-1).length - 1]].filter(([, c]) => c >= 0) : [] : [] } } })
           yield draw('round', `Round ${round}: ${lists.length} lists. ${lists.length === 2 ? 'Merge the two.' : `Merge them two by two${lists.length % 2 ? ', the last one has no partner' : ''}.`}`, {})
           for (let i = 0; i < lists.length; i += 2) {
             const a = lists[i], b = lists[i + 1]

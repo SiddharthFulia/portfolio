@@ -190,7 +190,7 @@ vector<int> mostFrequent(const vector<int>& nums, int k) {
       views: { counts: { type: 'map', label: 'counts' }, heap: { type: 'heap', label: 'the best so far, as count: value' } },
       *steps({ nums, k }) {
         const counts = countsOf(nums), heap = [], done = []
-        const draw = (at, say, x, tone) => ({ at, say, vars: { k, ...(x === undefined ? {} : { x, count: counts.get(x) }) }, counts: { pairs: counts, tone: { gone: done, now: x === undefined ? [] : [x] } }, heap: { cells: heap.map(([c, v]) => `${c}: ${v}`), tone } })
+        const draw = (at, say, x, tone) => ({ at, say, vars: { k, ...(x === undefined ? {} : { x, count: counts.get(x) }) }, counts: { pairs: counts, tone: { kept: done, now: x === undefined ? [] : [x] } }, heap: { cells: heap.map(([c, v]) => `${c}: ${v}`), tone } })
         yield draw('count', `Walk through all ${nums.length} numbers and count them. There ${counts.size === 1 ? 'is one value' : `are ${counts.size} different values`}.`, undefined, {})
         for (const [x, count] of counts) {
           if (heap.length < k) {
@@ -342,7 +342,7 @@ vector<int> mostFrequent(const vector<int>& nums, int k) {
         const done = []
         for (const [x, count] of counts) {
           buckets[count].push(x)
-          yield draw('throw', `${x} occurs ${times(count)}, so it goes into bucket ${count}${buckets[count].length > 1 ? `, beside ${words(buckets[count].slice(0, -1))}` : ''}.`, { x, count }, { gone: done, now: [x] }, { now: [count] })
+          yield draw('throw', `${x} occurs ${times(count)}, so it goes into bucket ${count}${buckets[count].length > 1 ? `, beside ${words(buckets[count].slice(0, -1))}` : ''}.`, { x, count }, { kept: done, now: [x] }, { now: [count] })
           done.push(x)
         }
         let c = n
