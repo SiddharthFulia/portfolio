@@ -15,10 +15,10 @@ import makeCast from '../../arcade/runner/castView'
 import { HITS } from '../../arcade/runner/hits'
 import makePickup from '../../arcade/runner/pickups'
 import makeStage from '../../arcade/runner/stage'
-import newFall from '../../../pages/arcade/subway-runner/fall'
 import { JUMP_V, LANE, SLIDE_S } from '../rules'
 import makeAir, { seen } from './air'
 import { sparks } from './glow'
+import lastHit from './last'
 import makeMotes from './motes'
 import makePath from './path'
 import { LONG } from './places'
@@ -36,12 +36,6 @@ const HUES = Object.fromEntries(Object.entries({ ...TINTS, gold: '#ffc65a', shie
 const SIGN = Object.fromEntries(Object.entries(HUES).map(([k, v]) => [k, { r: v.x, g: v.y, b: v.z }]))
 const GLOWS = { shield: '#7fe6ff', magnet: '#ff9a70' }
 const COIN_Y = 0.72, SORE = new Color('#ff3d6e'), STUMBLE_S = 0.8
-// metres: from the middle to the front, half the width, height, lower edge, depth, and what stands behind each other in it
-const SIZES = {
-  low: { front: 0.25, half: 0.9, top: 0.66, under: 0, deep: 0.5, all: [0] },
-  high: { front: 0.15, half: 0.98, top: 2.52, under: 1.1, deep: 0.3, all: [0] },
-  wall: { front: 1.9, half: 0.86, top: 2.36, under: 0, deep: 3.75, all: [-1.3, 0, 1.3] },
-}
 
 export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const stage = makeStage(canvas, { fov: 55, onFrame: frame, onLost })
@@ -87,9 +81,9 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, powers: {}, hit: undefined }
   const cam = { x: 0, y: 3, z: 6, tx: 0, ty: 1.2, tz: -7, fov: 55 }
   const counter = [-0.9, 0.86], corner = new Vector3(), middle = new Vector3(), found = [0, 0, 0], fly = [], down = [false, false]
-  let shown = null, was = 0, x = 0, y = 0, dip = 0, vdip = 0, landed = 9, fall = null, sore = null, camX = 0, shake = 0, wide = 0, leadX = 0, lead = 0, here = -1, clock = 0, nudge = 0
+  let shown = null, was = 0, x = 0, y = 0, dip = 0, vdip = 0, landed = 9, fall = null, fell = null, sore = null, camX = 0, shake = 0, wide = 0, leadX = 0, lead = 0, here = -1, clock = 0, nudge = 0
 
-  const reset = (run) => { dip = vdip = shake = wide = nudge = 0; fall = sore = null; pose.hit = undefined; landed = 9; was = run.way; x = run.x; fly.length = 0; here = Math.floor(run.way / LONG); bits.clear() }
+  const reset = (run) => { dip = vdip = shake = wide = nudge = 0; fall = fell = sore = null; pose.hit = undefined; landed = 9; was = run.way; x = run.x; fly.length = 0; here = Math.floor(run.way / LONG); bits.clear() }
 
   function show(way, speed, now) {
     const { place, into } = world.show(way, cam.z)
@@ -104,17 +98,19 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     const { run, rest, status, pace, hand } = tick(real)
     if (run !== shown) { shown = run; reset(run) }
     const still = calm.matches, ended = status === 'over', moving = (status === 'playing' || status === 'practice') && cast.here
-    const before = fall?.touched, dt = fall ? fall.step(real, still) : real, down = Boolean(fall?.touched)
+    const before = fell?.touched, dt = fall ? fall.step(real, still) : real
+    fell = fall ? fall.now(still) : null
+    const down = Boolean(fell?.touched)
     clock += status === 'paused' ? 0 : still ? dt * 0.25 : dt
     air.tick(clock)
 
     const speed = run.speed * pace, extra = moving && run.alive ? rest * speed : 0
-    const way = run.way + extra + (fall?.ran ?? 0), flow = Math.max(-1, way - was)
+    const way = run.way + extra + (fell?.ran ?? 0), flow = Math.max(-1, way - was)
     was = way
 
     // ── the runner ──
-    x = fall ? fall.x : run.x + (moving && run.alive ? run.vx * rest : 0)
-    y = down ? toward(y, 0, 9, dt) : fall ? fall.high : Math.max(0, run.y + (moving ? run.vy * rest : 0))
+    x = fell ? fell.x : run.x + (moving && run.alive ? run.vx * rest : 0)
+    y = down ? toward(y, 0, 9, dt) : fell ? fell.y : Math.max(0, run.y + (moving ? run.vy * rest : 0))
     landed += dt
     const inAir = run.y > 0
     if (sore && status !== 'paused' && (sore.t += dt) > sore.lasts) sore = null
@@ -127,9 +123,9 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     cast.figure.dust.copy(air.now.dust)
     cast.figure.rim.lerp(run.hurt > 0 ? SORE : air.now.rim, 1 - Math.exp((run.hurt > 0 ? -14 : -4) * dt))
     cast.root.position.set(x, y, 0)
-    cast.root.rotation.y = down ? fall.turned : 0
+    cast.root.rotation.y = down ? fell.turned : 0
     if (down && !before) touch(run)
-    if (down && !fall.landed && fall.age >= fall.lands) { fall.landed = true; settle() }
+    if (down && !fall.landed && fell.lies) { fall.landed = true; settle() }
     if (status !== 'paused') cast.update(dt, pose)
 
     // ── the camera: behind and above, a little late, wider when it is fast ──
@@ -173,19 +169,9 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     if (status !== 'paused') bits.update(dt, flow)
   }
 
-  // The run is over: where the thing stands, and what else stands about.
-  function falls({ into, hit, side }, run) {
-    const box = SIZES[into.kind], ahead = into.at - run.way
-    // beside a long block they touch it where they are
-    const off = hit === 'side' ? clamp(ahead, 0.35 - box.front, box.front - 0.35) : 0, z = ahead - off
-    const others = run.things.filter((o) => (o === into ? hit === 'side' : !o.gone) && Math.abs(o.at - run.way) < 8)
-      .flatMap((o) => SIZES[o.kind].all.map((k) => ({ x: laneX(o.lane), z: run.way - o.at + k, low: o.kind === 'low' })))
-    fall = Object.assign(newFall({ hit, side, into: { z, of: into } }, { M: 1, x: run.x, speed: run.speed, kind: into.kind === 'low' ? 0 : 1, where: 0, size: box, lane: laneX(into.lane), high: run.y, sink: -run.vy, shown: -z, others }), { off })
-  }
   function touch(run) {
-    const { of } = fall.into, hue = TINTS[of.kind], at = { x: (x + laneX(of.lane)) / 2, y: of.kind === 'low' ? 0.4 : 1.1 + y, z: -0.4 }
-    fall.aim({ x: cam.x, y: cam.y, z: cam.z }, stage.size.tall)
-    pose.hit = fall.facts()
+    const { of } = fall, hue = TINTS[of.kind], at = { x: (x + laneX(of.lane)) / 2, y: of.kind === 'low' ? 0.4 : 1.1 + y, z: -0.4 }
+    pose.hit = fall.touch(cam, stage.size.tall, calm.matches)
     shake = 0.5
     sounds.crash()
     bits.shards(18, { ...at, hue: [hue, '#ffffff'], speed: 3.2, ride: 0 })
@@ -193,13 +179,13 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     bits.ring({ ...at, size: 0.5, hue, ride: 0 })
     path.step(run.x, 1.6)
   }
-  // The body comes down: the path answers with a ring of light.
   // where the head is, a little towards the hips: the eye follows it
   function body() {
     const { root, spots } = cast.figure, rig = root.children[0]
     rig.updateWorldMatrix(true, false)
     return middle.copy(spots.head).lerp(spots.hips, 0.3).applyMatrix4(rig.matrixWorld).toArray(found)
   }
+  // The body comes down: the path answers with a ring of light.
   function settle() {
     const [fx, , fz] = fall.focus
     sounds.falls()
@@ -222,15 +208,16 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
 
   function obstacles(run, way, dt) {
     for (const o of run.things) {
-      const hit = fall && o === fall.into.of
-      o.z = hit ? fall.z - fall.off : way - o.at
+      const hit = fall && o === fall.of
+      o.z = hit ? fell.z : way - o.at
+      if (fall?.sinks(o)) o.sunk = Math.max(o.sunk ?? 0, fell.sunk)
       if (o.z > 7) continue
       const k = born(o, dt)
       if (k < 0.02) continue
       if (o.gone && o.away) o.sunk = Math.min(1, (o.sunk ?? 0) + dt * 4) // taken away: back into the floor
       if ((o.gone && !o.away && run.alive) || o.sunk >= 1) continue
       // behind the runner it goes back into the floor, out of the way of the camera
-      const s = k * (1 - (o.sunk ?? 0)) * (hit ? 1 : 1 - smooth(clamp((o.z - (o.kind === 'wall' ? 0.5 : 0.15)) / (o.kind === 'wall' ? 2.2 : 1.1)))), shiver = hit && fall.touched && !calm.matches ? Math.sin(fall.age * 70) * Math.exp(-fall.age * 11) * 0.07 : 0, at = laneX(o.lane) + shiver, { z } = o
+      const s = k * (1 - (o.sunk ?? 0)) * (hit ? 1 : 1 - smooth(clamp((o.z - (o.kind === 'wall' ? 0.5 : 0.15)) / (o.kind === 'wall' ? 2.2 : 1.1)))), shiver = hit && fell.touched && !calm.matches ? Math.sin(fell.age * 70) * Math.exp(-fell.age * 11) * 0.07 : 0, at = laneX(o.lane) + shiver, { z } = o
       things.put(o.kind, at, 0, z, 0, 1, Math.max(0.01, s))
       const low = bend.at(z), hue = HUES[o.kind], far = clamp((z + 80) / 60)
       if (z < -1) {
@@ -323,8 +310,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
         for (const s of [-1, 1]) bits.burst(70, { x: s * 3.4, y: 1.2, z: -5, wide: 1.4, tall: 1, speed: 3.6, up: 9, fall: 7, life: 1.9, size: 0.13, hue: ['#ffd98a', '#ffffff', '#ff9ec2', '#9fe6ff'], ride: 0.25 })
       } else if (e.type === 'crash') {
         sore = null
-        falls(e, run)
-      } else if (e.type === 'revive') { fall = null; bits.burst(30, { x, y: 0.9, z: 0, speed: 3.4, up: 2.4, hue: ['#8fe9ff', '#ffffff'], ride: 0 }) }
+        fall = lastHit(e, run)
+      } else if (e.type === 'revive') { fall = fell = null; bits.burst(30, { x, y: 0.9, z: 0, speed: 3.4, up: 2.4, hue: ['#8fe9ff', '#ffffff'], ride: 0 }) }
     },
     dispose() { dead = true; for (const it of Object.values(gives)) it.dispose(); cast.dispose(); stage.dispose() },
   }
