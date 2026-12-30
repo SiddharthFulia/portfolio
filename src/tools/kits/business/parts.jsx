@@ -29,15 +29,6 @@ async function seeThrough(pic) {
   return x.getImageData(0, 0, 64, 64).data.some((v, i) => i % 4 === 3 && v < 250);
 }
 
-/** Tab stops once at a group of choices, and the arrows go through it: onKeyDown for role="radiogroup". */
-export function arrows(e) {
-  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], all = [...e.currentTarget.querySelectorAll("[role=radio]")], i = all.indexOf(document.activeElement);
-  if (!step || i < 0) return;
-  e.preventDefault();
-  const next = all[(i + step + all.length) % all.length];
-  next.focus(); next.click();
-}
-
 export function PictureField({ label, value, onChange, edge, hint }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);

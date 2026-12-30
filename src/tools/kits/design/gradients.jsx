@@ -6,6 +6,7 @@ import Fields from "../../parts/Fields";
 import Note from "../../parts/Note";
 import Pick from "../../parts/Pick";
 import { canvas, toBlob } from "../../parts/pictures.js";
+import { radioKeys } from "../../parts/radioKeys.js";
 import { problem } from "../../problem.js";
 import { hex, inkOn, mix, nearestNames, oklch, readColor, safe, write } from "./color.js";
 import { Dial, Handle, between, follow, round } from "./drag";
@@ -34,8 +35,8 @@ export const mixColors = studio({
   },
   Under: ({ s, set }) => (
     <Group title="The same two colours, six ways">
-      <div className="ds-ways" role="radiogroup" aria-label="Way to mix">{WAYS.map(([k, label, about]) => (
-        <Button key={k} variant="bare" role="radio" aria-checked={s.space === k} onClick={() => set({ space: k })}>
+      <div className="ds-ways" role="radiogroup" aria-label="Way to mix" onKeyDown={radioKeys}>{WAYS.map(([k, label, about]) => (
+        <Button key={k} variant="bare" role="radio" aria-checked={s.space === k} tabIndex={s.space === k ? 0 : -1} onClick={() => set({ space: k })}>
           <span><b>{label}</b><small>{about}</small></span>
           <i aria-hidden>{Array.from({ length: s.steps }, (_, i) => <em key={i} style={{ background: hex(mixed(s, i / (s.steps - 1), k)) }} />)}</i>
         </Button>
