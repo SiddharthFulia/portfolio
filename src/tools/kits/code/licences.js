@@ -77,9 +77,11 @@ OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
-For more information, please refer to <https://unlicense.org>
+For more information, please refer to <https://unlicense.org/>
 `;
-const ZLIB = `Copyright (c) HOLDER
+const ZLIB = `zlib License
+
+Copyright (c) HOLDER
 
 This software is provided 'as-is', without any express or implied
 warranty. In no event will the authors be held liable for any damages
@@ -118,7 +120,7 @@ export const LICENCES = {
   isc: ["ISC", "ISC", `ISC License\n\nCopyright (c) HOLDER\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n${ISC_END}`, true, [USE, "Keep the notice and this text", "No warranty"]],
   bsd2: ["BSD, 2 clauses", "BSD-2-Clause", `BSD 2-Clause License\n\n${BSD_START}${BSD_END}`, true, [USE, "Keep the notice, also in the manual of a program", "No warranty"]],
   bsd3: ["BSD, 3 clauses", "BSD-3-Clause", `BSD 3-Clause License\n\n${BSD_START}\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n${BSD_END}`, true, [USE, "Keep the notice, also in the manual of a program", "No warranty, and no advertising with your name"]],
-  apache: ["Apache 2.0, notice for files", "Apache-2.0", APACHE, true, [`${USE}, with a licence for patents`, "Keep the notices and say what was changed", "No warranty, and no rights to your trade marks"]],
+  apache: ["Apache 2.0", "Apache-2.0", APACHE, true, [`${USE}, with a licence for patents`, "Keep the notices and say what was changed", "No warranty, and no rights to your trade marks"]],
   zlib: ["zlib", "Zlib", ZLIB, true, [USE, "Do not claim to have written it, and mark changes", "No warranty"]],
   "0bsd": ["0BSD", "0BSD", `BSD Zero Clause License\n\nCopyright (c) HOLDER\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted.\n${ISC_END}`, true, [USE, "Nothing", "No warranty"]],
   unlicense: ["Unlicense", "Unlicense", UNLICENSE, false, [USE, "Nothing. You give up your rights", "No warranty"]],

@@ -102,18 +102,20 @@ export const nanoidGenerator = {
     const list = Array.from({ length: many(n) }, () => pickSigns(signs, Number(length))), bits = Number(length) * Math.log2(signs.length);
     // Birthday problem: how many until the chance of a double is one percent
     const until = Math.sqrt(2 * Math.log(1 / 0.99)) * 2 ** (bits / 2), years = until / SECONDS / 31557600;
-    const say = (x) => (x >= 1e15 ? `10${raised(Math.floor(Math.log10(x)))}` : x >= 1e12 ? `${Math.round(x / 1e12)} trillion` : x >= 1e9 ? `${Math.round(x / 1e9)} billion` : x >= 1e6 ? `${Math.round(x / 1e6)} million` : count(Math.round(x)));
+    const say = (x) => (x >= 1e15 ? (([, a, b]) => (a === "1" ? `about 10${raised(Number(b))}` : `about ${a} × 10${raised(Number(b))}`))(/^(\d)e\+(\d+)$/.exec(x.toExponential(0))) : x >= 1e12 ? `${Math.round(x / 1e12)} trillion` : x >= 1e9 ? `${Math.round(x / 1e9)} billion` : x >= 1e6 ? `${Math.round(x / 1e6)} million` : count(Math.round(x)));
     return { text: list.join("\n"), label: plural(list.length, "id"), file: "ids.txt", mono: true, stats: [["Random bits", count(Math.floor(bits))], ["Before one percent chance of a double", say(until)]], note: years < 0.01 ? "Too short for ids that are made again and again. Make them longer, or check for doubles when you save one." : `At 1,000 a second that takes ${years >= 2 ? `${say(years)} years` : `${count(Math.max(1, Math.round(years * 365.25)))} days`}.` };
   },
 };
 
 // ── Read ───────────────────────────────────────────────────────
 const VERSIONS = { 1: "Time and network card", 2: "DCE security", 3: "From a name, with MD5", 4: "Random", 5: "From a name, with SHA-1", 6: "Time, in an order that sorts", 7: "Unix time and random", 8: "Made by its own rules" };
+/** The 128 bits behind 26 signs of Crockford's base 32. */
+const uuidOf = (t) => { let n = 0n; for (const c of t.toUpperCase()) n = n * 32n + BigInt(CROCK.indexOf(c)); return n.toString(16).padStart(32, "0").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-"); };
 const when = (ms, now) => [["Made", dayOf(ms / 1000)], ["That is", fromNow(ms / 1000, now)]];
 export const idReader = {
   kind: "form",
   fields: [
-    { id: "id", label: "Id", type: "text", wide: true, default: "017f22e2-79b0-7cc3-98c4-dc0c0c07398f", hint: "UUID, ULID, a MongoDB ObjectId, or a snowflake of Discord, X or Instagram" },
+    { id: "id", label: "Id", type: "text", wide: true, default: "017f22e2-79b0-7cc3-98c4-dc0c0c07398f", hint: "UUID, ULID, KSUID, TypeID, a MongoDB ObjectId, or a snowflake of Discord, X or Instagram" },
     { id: "from", label: "A long number is from", type: "choice", options: [["discord", "Discord"], ["x", "X"], ["insta", "Instagram"]], when: (v) => /^\s*\d{15,20}\s*$/.test(v.id) },
   ],
   compute({ id, from }) {
@@ -132,12 +134,18 @@ export const idReader = {
         : [[s.slice(0, 13), version === 4 ? "Random" : "Hash"], ["-", ""], [String(version), "Version"], [s.slice(15), version === 4 ? "Random" : "Hash", "and two bits for the variant"]];
       return { big: { label: "This is", value: `UUID version ${version}`, copy: s }, rows: [["Kind", VERSIONS[version]], ...(ms == null ? [] : when(ms)), ["As a number", BigInt(`0x${hex}`).toString()]], node: show("Pieces", { parts }), note: version === 1 ? "Version 1 can give away which machine made it, and when." : undefined };
     }
-    if (/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(t)) { let ms = 0; for (const c of t.slice(0, 10).toUpperCase()) ms = ms * 32 + CROCK.indexOf(c); return { big: { label: "This is", value: "A ULID", copy: t }, rows: when(ms), node: show("Pieces", { parts: [[t.slice(0, 10), "Time", "milliseconds since 1970"], [t.slice(10), "Random", "80 random bits"]] }) }; }
+    const typed = /^([a-z](?:[a-z_]{0,61}[a-z])?)_([0-7][0-9a-hjkmnp-tv-z]{25})$/.exec(t); // TypeID 0.3: a kind, and a UUID in 26 signs
+    if (typed) { const s = uuidOf(typed[2]), ms = parseInt(s.replace(/-/g, "").slice(0, 12), 16), seven = s[14] === "7"; return { big: { label: "This is", value: "A TypeID", copy: t }, rows: [["As a UUID", s], ...(seven ? when(ms) : [])], node: show("Pieces", { parts: [[typed[1], "Kind", "what the id belongs to"], ["_", ""], ...(seven ? [[typed[2].slice(0, 10), "Time", "milliseconds since 1970"], [typed[2].slice(10), "Random", "with the version and the variant"]] : [[typed[2], "The UUID"]])] }) }; }
+    if (/^[0-9A-Za-z]{27}$/.test(t)) { // KSUID: 4 bytes of time and 16 at random, in base 62
+      let n = 0n; for (const c of t) n = n * 62n + BigInt("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".indexOf(c));
+      if (n < 2n ** 160n) { const h = n.toString(16).padStart(40, "0"), s = parseInt(h.slice(0, 8), 16); return { big: { label: "This is", value: "A KSUID", copy: t }, rows: [...when((s + 1400000000) * 1000), ["Time in it", `${count(s)} seconds after 13 May 2014`], ["The random part", h.slice(8)]], note: "KSUIDs sort by time as plain text, to the second." }; }
+    }
+    if (/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(t)) { let ms = 0; for (const c of t.slice(0, 10).toUpperCase()) ms = ms * 32 + CROCK.indexOf(c); return { big: { label: "This is", value: "A ULID", copy: t }, rows: [...when(ms), ["As a UUID", uuidOf(t)]], node: show("Pieces", { parts: [[t.slice(0, 10), "Time", "milliseconds since 1970"], [t.slice(10), "Random", "80 random bits"]] }) }; }
     if (/^[0-9a-f]{24}$/i.test(t)) return { big: { label: "This is", value: "A MongoDB ObjectId", copy: t }, rows: [...when(parseInt(t.slice(0, 8), 16) * 1000), ["Counter", count(parseInt(t.slice(18), 16))]], node: show("Pieces", { parts: [[t.slice(0, 8), "Time", "seconds since 1970"], [t.slice(8, 18), "Random", "one value for each process"], [t.slice(18), "Counter", "one more every time"]] }) };
     if (/^\d{15,20}$/.test(t) && BigInt(t) < 2n ** 64n) {
       const n = BigInt(t), kinds = { discord: ["Discord", 22n, 1420070400000n], x: ["X", 22n, 1288834974657n], insta: ["Instagram", 23n, 1314220021721n] }, [name, bits, epoch] = kinds[from], ms = Number((n >> bits) + epoch);
       return { big: { label: "This is", value: `A snowflake of ${name}`, copy: t }, rows: [...when(ms), ["Milliseconds since its start", (n >> bits).toString()], ["The rest", (n & ((1n << bits) - 1n)).toString()]], note: "Others count from a day of their own. When the date looks wrong, it is from another service." };
     }
-    return problem(UUID.test(t.replace(/[^0-9a-f]/gi, "")) ? "The dashes are not where a UUID has them." : `This is no id I know. It has ${plural([...t].length, "character")}: a UUID has 36, a ULID 26, an ObjectId 24.`);
+    return problem(UUID.test(t.replace(/[^0-9a-f]/gi, "")) ? "The dashes are not where a UUID has them." : `This is no id I know. It has ${plural([...t].length, "character")}: a UUID has 36, a KSUID 27, a ULID 26, an ObjectId 24.`);
   },
 };

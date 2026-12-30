@@ -1,4 +1,6 @@
 // Known answers for the developer shelf. Where they come from is said next to them.
+import { createHash } from "node:crypto";
+
 const B = "\\";
 const MEGA = (s, n = 1e6) => s.repeat(Math.ceil(n / s.length)); // a big file: an answer that takes more than two seconds fails
 const TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"; // secret: your-256-bit-secret
@@ -592,6 +594,9 @@ export default {
   "nanoid-generator": [
     { want: (r) => r.text.split("\n").length === 5 && r.text.split("\n").every((x) => /^[\w-]{21}$/.test(x)) && r.stats[0][1] === "126" }, // 21 signs of 6 bits
     { with: { set: "own", own: "ab", length: 40, n: "1" }, want: /^[ab]{40}$/ },
+    { want: (r) => r.stats[1][1] === "about 1 × 10¹⁸" || r.stats[1][1] === "about 10¹⁸" }, // sqrt(2 ln(1/0.99) 2^126) = 1.31e18
+    { with: { length: 20, set: "letters" }, want: (r) => r.stats[1][1] === "about 10¹⁷" }, // 1.19e17
+    { with: { length: 22, set: "letters" }, want: (r) => r.stats[1][1] === "about 7 × 10¹⁸" }, // 7.36e18
     { with: { set: "own", own: "aaa" }, error: /two different signs/ },
   ],
   "id-reader": [ // the examples of RFC 9562, the ULID specification and the makers
@@ -601,6 +606,9 @@ export default {
     { with: { id: "01ARYZ6S41TSV4RRFFQ69G5FAV" }, want: (r) => r.big.value === "A ULID" && /30 Jul 2016, 22:36:16/.test(r.rows[0][1]) }, // 1469918176385
     { with: { id: "507f1f77bcf86cd799439011" }, want: (r) => r.big.value === "A MongoDB ObjectId" && /17 Oct 2012, 21:13:27/.test(r.rows[0][1]) },
     { with: { id: "175928847299117063" }, want: (r) => /Discord/.test(r.big.value) && /30 Apr 2016, 11:18:25/.test(r.rows[0][1]) },
+    { with: { id: "01ARYZ6S41TSV4RRFFQ69G5FAV" }, want: (r) => r.rows[2][1] === "01563df3-6481-d676-4c61-efb99302bd5b" }, // python: the same number in 32 hex digits
+    { with: { id: "0ujtsYcgvSTl8PAuAdqWYSMnLOv" }, want: (r) => r.big.value === "A KSUID" && /10 Oct 2017, 04:00:47/.test(r.rows[0][1]) && r.rows[3][1] === "b5a1cd34b5f99d1154fb6853345c9735" }, // the example of segmentio/ksuid
+    { with: { id: "user_01h455vb4pex5vsknk084sn02q" }, want: (r) => r.big.value === "A TypeID" && r.rows[0][1] === "01890a5d-ac96-774b-bcce-b302099a8057" && /30 Jun 2023/.test(r.rows[1][1]) }, // valid.yml of the TypeID specification: 01890a5d-ac96-774b-bcce-b302099a8057
     { with: { id: "tea" }, error: /3 characters: a UUID has 36/ },
   ],
   // ── Around a project ──
@@ -611,12 +619,14 @@ export default {
     { with: { kind: "", ticket: "", what: "a..b~c^d:e" }, want: (r) => r.big.value === "a-b-c-d-e" }, // signs git does not take
     { with: { ticket: "", what: "" }, error: /few words/ },
     { with: { from: "my branch" }, error: /does not allow/ },
+    { with: { kind: "", ticket: "HEAD", what: "" }, error: /git keeps for itself/ },
   ],
   "commit-message": [ // conventionalcommits.org 1.0.0
     { with: { why: "", refs: "42, 43" }, want: "feat(cart): let guests order without an account\n\nCloses #42\nCloses #43\n" },
     { with: { why: "", refs: "", scope: "", breaks: "the old address is gone" }, want: "feat!: let guests order without an account\n\nBREAKING CHANGE: the old address is gone\n" },
     { want: (r) => r.text.split("\n").every((l) => l.length <= 72) },
     { with: { what: "Added a search field." }, want: (r) => finds("warn", /as an order/)({ node: r.node }) && finds("warn", /full stop/)({ node: r.node }) },
+    { with: { why: "Closes the gap.\n\n# not a headline" }, want: (r) => finds("warn", /throws such lines away/)({ node: r.node }) },
     { with: { what: "" }, error: /few words/ },
   ],
   "gitignore-maker": [
@@ -627,6 +637,9 @@ export default {
   "license-texts": [ // compared word for word with the texts in the packages acorn, d3-array, tslib, ieee754 and zlib
     { with: { year: "2026", name: "Ada Example" }, want: /^MIT License\n\nCopyright \(c\) 2026 Ada Example\n\nPermission is hereby granted, free of charge/ },
     { with: { kind: "bsd3", name: "$& Co" }, want: has("$& Co", "3. Neither the name of the copyright holder nor the names of its\n   contributors") },
+    { with: { kind: "zlib", name: "Ada" }, want: /^zlib License\n\nCopyright \(c\) \d{4} Ada\n\nThis software is provided 'as-is'/ },
+    { with: { kind: "unlicense" }, want: /refer to <https:\/\/unlicense\.org\/>\n$/ }, // the last line as unlicense.org has it today
+    { with: { kind: "apache", name: "Ada" }, want: (r) => createHash("sha256").update(`\n${r.text}`).digest("hex") === "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30" && /Ada\n\nLicensed under/.test(r.node.props.children.props.text) }, // the file on apache.org
     { with: { kind: "unlicense" }, want: (r) => !/HOLDER\b/.test(r.text.replace("COPYRIGHT HOLDER", "")) && /^This is free and unencumbered software/.test(r.text) },
     { with: { year: "last year" }, error: /four digits/ },
   ],

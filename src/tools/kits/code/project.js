@@ -25,6 +25,7 @@ export const branchName = {
     let tail = words;
     if (room > 0 && tail.length > room) { tail = tail.slice(0, room + 1); tail = tail.includes("-") ? tail.slice(0, tail.lastIndexOf("-")) : tail.slice(0, room); } else if (room <= 0) tail = "";
     const name = (head + tail).replace(/-+$/, "").replace(/\.lock$/i, "-lock");
+    if (name === "HEAD") problem("HEAD is a name that git keeps for itself. Write some words more.");
     return { big: { label: "Branch", value: name }, text: `git switch -c ${name}${base ? ` ${base}` : ""}\ngit push -u origin ${name}\n`, label: "To make it", lang: "shell", file: "branch.txt", note: tail.length < words.length ? "Words at the end were left out to keep it short." : /[^\u0020-\u007e]/.test(name) ? "Git takes these letters, some tools around it do not." : undefined };
   },
 };
@@ -55,6 +56,7 @@ export const commitMessage = {
     if (/^(added|fixed|removed|changed|updated|moved|renamed|improved|created|deleted|adds|fixes|removes|changes|updates|adding|fixing|removing|updating)$/i.test(first)) checks.push(["warn", `Write it as an order, not “${first}”`, "Git itself writes Merge and Revert that way."]);
     if (/^(update|fix|change|stuff|wip|misc|changes)$/i.test(said)) checks.push(["warn", "In a year nobody knows what this was", "Say what was updated or fixed."]);
     if (type && /^[A-Z][a-z]/.test(said)) checks.push(["info", "Small letter after the colon", "Most projects write it small there."]);
+    if (/^#/m.test(text)) checks.push(["warn", "A line starts with #", "The editor of git throws such lines away. git commit -F keeps them."]);
     return { text: `${text}\n`, label: "Commit message", file: "commit.txt", mono: true, nowrap: true, node: show("Checks", { list: checks }), note: "Save it as a file and use git commit -F commit.txt, or paste it into the editor that git commit opens." };
   },
 };
@@ -87,11 +89,12 @@ export const licenseTexts = {
     { id: "name", label: "Who owns it", type: "text", default: "", placeholder: "Your name or your company", when: (v) => LICENCES[v.kind][3] },
   ],
   about: "This is the text and no legal advice. When money or a company is involved, ask a lawyer.",
-  compute({ kind, year, name }) {
+  async compute({ kind, year, name }) {
     const [, spdx, text, needs, [may, must, not]] = LICENCES[kind];
     if (needs && year.trim() && !/^\d{4}(\s*[-,]\s*\d{4})*$/.test(year.trim())) problem("Write the year with four digits, or two years like 2024-2026.");
     const who = `${year.trim()} ${name.trim() || "[your name]"}`.trim();
-    return { text: text.replace("HOLDER", () => who), label: spdx, file: kind === "apache" ? "NOTICE.txt" : kind === "unlicense" ? "UNLICENSE" : "LICENSE", rows: [["Others may", may], ["They must", must], ["They get", not], ["In package.json", `"license": "${spdx}"`]], note: needs && !name.trim() ? "Write your name on the left, it belongs into the text." : kind === "apache" ? "This goes on top of each file. The whole licence is long: get it from apache.org and save it as LICENSE." : undefined };
+    const own = text.replace("HOLDER", () => who), whole = kind === "apache" ? (await import("./licence-apache.js")).default : null;
+    return { text: whole ?? own, label: spdx, mono: true, nowrap: true, node: whole ? show("CodeBox", { text: own, label: "On top of each file, as a comment", file: "header.txt", mono: true, nowrap: true }) : undefined, file: kind === "unlicense" ? "UNLICENSE" : "LICENSE", rows: [["Others may", may], ["They must", must], ["They get", not], ["In package.json", `"license": "${spdx}"`]], note: needs && !name.trim() ? `Write your name above, it belongs into the ${whole ? "lines for each file" : "text"}.` : whole ? "The licence itself stays as it is. Your name goes on top of each file." : undefined };
   },
 };
 
