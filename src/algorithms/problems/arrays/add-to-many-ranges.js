@@ -290,7 +290,7 @@ vector<int> heightsAfter(int sections, const vector<vector<int>>& orders) {
       views: { orders: { type: 'intervals', label: 'orders' }, change: { type: 'row', label: 'change: step to the section before' }, road: { type: 'row', label: 'height of each section', index: false } },
       *steps({ sections, orders }) {
         const bars = barsOf(orders), row = orders.map((_, i) => i), change = Array(sections + 1).fill(0), road = Array(sections).fill('')
-        yield { at: 'boxes', say: `One box per section and one more behind the end, for orders that go up to section ${sections - 1}. All are 0.`, vars: {}, orders: { bars, row }, change: { cells: change }, road: { cells: road } }
+        yield { at: 'boxes', say: 'Inside an order the road is level. It goes up or down only where one begins or ends. So note just that: one box per section, and one more behind the end.', vars: {}, orders: { bars, row }, change: { cells: change }, road: { cells: road } }
         for (let q = 0; q < orders.length; q++) {
           const [first, last, cm] = orders[q], tone = { gone: range(0, q), now: [q] }
           change[first] += cm
@@ -303,7 +303,7 @@ vector<int> heightsAfter(int sections, const vector<vector<int>>& orders) {
           const old = height
           height += change[i]
           road[i] = height
-          yield { at: 'sum', say: `${i ? '' : 'Now add up from the left. '}Section ${i}: ${old} ${change[i] < 0 ? '−' : '+'} ${Math.abs(change[i])} = ${height}.`, vars: { i, height }, orders: { bars, row, at: { i } }, change: { cells: change, at: { i }, tone: { kept: range(0, i), now: [i] } }, road: { cells: road, tone: { good: [i] } } }
+          yield { at: 'sum', say: `${i ? '' : 'Now add up from the left. '}Section ${i}: ${change[i] ? `the road goes ${change[i] < 0 ? 'down' : 'up'} by ${Math.abs(change[i])} here, from ${old} to ${height}` : `no step here, the height is still ${height}`}.`, vars: { i, height }, orders: { bars, row, at: { i } }, change: { cells: change, at: { i }, tone: { kept: range(0, i), now: [i] } }, road: { cells: road, tone: { good: [i] } } }
         }
         yield { at: 'end', say: `These are the heights. The box behind the end is not read, there is no section ${sections}.`, vars: {}, orders: { bars, row }, change: { cells: change, tone: { gone: [sections] } }, road: { cells: road, tone: { good: range(0, sections) } } }
         return road

@@ -241,7 +241,7 @@ int silverScore(const vector<int>& scores) {
       *steps({ scores }) {
         let gold = -1, silver = -1
         const view = (tone, now) => ({ scores: { cells: scores, ...tone }, medals: { pairs: [['gold', gold], ['silver', silver]], tone: now } })
-        yield { at: 'start', say: 'Nothing is read yet. Both numbers start at -1, below every possible score.', vars: { gold, silver }, ...view({}, {}) }
+        yield { at: 'start', say: 'One walk is enough if you always know the two best different scores so far. Both start at -1, below every possible score.', vars: { gold, silver }, ...view({}, {}) }
         for (let i = 0; i < scores.length; i++) {
           const x = scores[i], seen = range(0, i)
           if (x > gold) {
