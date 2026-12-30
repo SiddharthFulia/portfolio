@@ -34,7 +34,8 @@ export async function publicPages() {
     const route = routeAt(path)
     const item = route ? undefined : items.get(path)
     const steps = path === '/' ? [] : path.slice(1).split('/')
-    const trail = ['/', ...steps.map((_, i) => `/${steps.slice(0, i + 1).join('/')}`)].filter((at) => all.has(at)).map((at) => ({ path: at, name: nameOf(at) }))
+    // A problem of the algorithm library lies in its section, which its address does not say.
+    const trail = ['/', ...steps.map((_, i) => `/${steps.slice(0, i + 1).join('/')}`)].flatMap((at) => (at === item?.path && item.within ? [item.within, at] : [at])).filter((at) => all.has(at)).map((at) => ({ path: at, name: nameOf(at) }))
     return { ...head, ...(item && itemHead(item, head)), path, name: path === '/' ? 'Siddharth Fulia' : nameOf(path), route, item, trail, picture: path === '/' ? null : pictureOf(item ?? route) }
   })
 }
@@ -58,7 +59,7 @@ function factsOf(page) {
     ]
   }
   const facts = []
-  if (page.route?.drawer && !item) facts.push({ '@type': 'CollectionPage', ...it, inLanguage: 'en', isPartOf: { '@id': `${SITE}/#site` }, author: AUTHOR })
+  if ((page.route?.drawer && !item) || item?.kind === 'Problems') facts.push({ '@type': 'CollectionPage', ...it, inLanguage: 'en', isPartOf: { '@id': `${SITE}/#site` }, author: AUTHOR })
   if (item?.kind === 'Tool') facts.push({ '@type': 'WebApplication', ...it, applicationCategory: APP_KIND[toolAt(item.icon).cat] ?? 'UtilitiesApplication', ...IN_BROWSER })
   if (item?.kind === 'Game') facts.push({ '@type': ['VideoGame', 'WebApplication'], ...it, applicationCategory: 'GameApplication', genre: PLAYABLE_GAMES.find((g) => path === `/codex/${g.slug}`).category, gamePlatform: 'Web browser', ...IN_BROWSER })
   if (['Algorithm', 'Problem'].includes(item?.kind)) facts.push({ '@type': 'LearningResource', ...it, isAccessibleForFree: true, inLanguage: 'en', author: AUTHOR })

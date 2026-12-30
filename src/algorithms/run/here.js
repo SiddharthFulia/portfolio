@@ -1,0 +1,91 @@
+// Runs JavaScript and Python of a visitor in their own browser:
+//
+//   runHere({ lang, problem, code, inputs, onTest, onLoad, signal })
+//     → { results: [{ text, ms, printed } or { fault, text, line, ms, printed }], fault, stopped }
+//
+// The code runs in a cage (src/lib/cage.js). When its time is up the cage is taken
+// away, and the worker with it. The page itself never runs a line of it.
+import guardSource from '../code/guard.js?raw'
+import { snake, support } from '../code/programs.js'
+import { fieldsOf, isClass } from '../code/langs/shared.js'
+import { openCage } from '../../lib/cage.js'
+import harness from './harness.py?raw'
+import jsWorker from './js-worker.js?raw'
+import { LIMITS } from './limits.js'
+import { pyodideFiles } from './pyodide-files.js'
+import pythonWorker from './python-worker.js?raw'
+
+function place(source, data, files) {
+  const box = { gone: false, hear: null, tell: (m) => end.tell(m), end() { box.gone = true; end() } }
+  let end
+  box.ready = new Promise((ok, no) => {
+    const late = setTimeout(() => no(new Error('late')), 60000)
+    box.hear = (said) => { clearTimeout(late); if (said?.kind === 'ready') ok(box); else no(new Error(said?.text)) }
+    end = openCage(source, data, (said) => box.hear?.(said), files)
+  })
+  return box
+}
+
+/* ── Python stays loaded between two runs ── */
+let kept = null
+async function python(onLoad) {
+  if (kept && !kept.gone) return kept.ready
+  const files = await pyodideFiles(onLoad)
+  onLoad?.(1)
+  kept = place(pythonWorker, { harness, memory: LIMITS.memory }, files)
+  return kept.ready
+}
+export const dropPython = () => { kept?.end(); kept = null }
+
+const jobs = {
+  js: (problem, code, inputs) => ({ code, guard: guardSource.replace(/^export /gm, ''), support: support('js', problem), call: callOf(problem, (x) => x), inputs, limit: LIMITS.test.js, output: LIMITS.output, answer: LIMITS.answer }),
+  python: (problem, code, inputs) => ({ job: JSON.stringify({ code, support: support('python', problem), call: callOf(problem, snake), inputs, output: LIMITS.output, answer: LIMITS.answer }), count: inputs.length, limit: LIMITS.test.python }),
+}
+function callOf(problem, own) {
+  const { call } = problem
+  return {
+    name: isClass(problem) ? call.name : own(call.name), takes: fieldsOf(problem),
+    ...(isClass(problem) && { calls: Object.keys(call.takes).find((k) => call.takes[k].type === 'calls'), does: Object.fromEntries(Object.keys(call.does).map((v) => [v, own(v)])) }),
+  }
+}
+
+export async function runHere({ lang, problem, code, inputs, onTest, onLoad, signal }) {
+  const results = Array(inputs.length).fill(null)
+  if (code.length > LIMITS.code) return { results, fault: { fault: 'large' } }
+  let box
+  try { box = lang === 'python' ? await python(onLoad) : await place(jsWorker).ready } catch (e) { if (lang === 'python') dropPython(); return { results, fault: { fault: 'unready', text: e?.message } } }
+  if (signal?.aborted) { if (lang !== 'python') box.end(); return { results, stopped: true } }
+
+  // Only messages with this word count. It is made for this run and reaches the
+  // worker through the port, before a line of the visitor's code has run.
+  const token = Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) => x.toString(36)).join('')
+  const limit = LIMITS.test[lang] + 900 // the worker stops itself first, and can then name the line
+  return new Promise((done) => {
+    let at = -1, timer
+    const finish = (more = {}, hard = lang !== 'python') => {
+      clearTimeout(timer); clearTimeout(all)
+      signal?.removeEventListener('abort', stop)
+      if (hard) box.end()
+      if (hard && box === kept) kept = null
+      else box.hear = null
+      done({ results, ...more })
+    }
+    const late = () => { if (at < 0) return finish({ fault: { fault: 'slow' } }, true); results[at] = { fault: 'slow', ms: limit }; onTest?.(at, results[at]); return finish({}, true) }
+    const stop = () => finish({ stopped: true }, true)
+    const all = setTimeout(late, LIMITS.whole)
+    const watch = () => { clearTimeout(timer); timer = setTimeout(late, limit) }
+    signal?.addEventListener('abort', stop)
+    box.hear = (data) => {
+      if (data?.token !== token) return
+      if (data.kind === 'whole') { finish({ fault: data }, lang !== 'python' || data.dead) } else if (data.kind === 'start') { at = data.i; watch() } else if (data.kind === 'done') {
+        const { token: _, kind, i, ...result } = data
+        results[i] = result
+        onTest?.(i, result)
+        watch()
+        if (result.dead) finish({}, true)
+      } else if (data.kind === 'end') finish()
+    }
+    watch()
+    box.tell({ token, ...jobs[lang](problem, code, inputs) })
+  })
+}

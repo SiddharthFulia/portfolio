@@ -16,6 +16,7 @@ import { HOME_HEAD, SITE, headFor } from '../src/data/heads.js'
 import { ALIASES, VAULT_PAGES } from '../src/data/routes.js'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { TOOLS } from '../src/tools/registry.js'
+import { allProblems } from './algorithms/files.mjs'
 import { KEY, SITE as ANNOUNCED, changedBy, changedSince, message } from './announce.mjs'
 import { LIST, listText, newList, printOf, readList } from './changes.mjs'
 import { indexTroubles } from './check-index.mjs'
@@ -57,6 +58,7 @@ const redirects = [
   move('/arcade/:slug', '/codex/:slug'),
   move('/simple-game/:id', '/simple-game'),
   move('/laserhands.html', '/hand?mode=laser'),
+  move('/algorithms/problems', '/algorithms'),
   move('/ai/:id(cv_[^/]+)', '/ai/chat/:id'),
   ...TOOLS.filter((t) => t.to).map((t) => move(`/tools/${t.slug}`, t.to)),
   ...TOOL_CATEGORIES.map((c) => move(`/tools/${c.id}`, `/tools#${c.id}`)),
@@ -73,7 +75,7 @@ for (const { source } of rules) need(!pages.some((p) => p.path === source), `ver
 /* ── Every route of the router has an answer ────────────────────────── */
 
 // Free parts that only take what is in a list: each of those has its own file, the rest is a 404.
-const LISTED = ['/science/:module', '/explore/:module', '/tools/:slug']
+const LISTED = ['/science/:module', '/explore/:module', '/tools/:slug', '/algorithms/:slug', '/algorithms/problems/:section']
 const MOVED = { '/ai/:legacyId': '/ai/:id(cv_[^/]+)' } // only cv_… was ever a chat
 const routes = []
 const within = []
@@ -103,10 +105,12 @@ const sources = readdirSync(new URL('src', root), { recursive: true }).filter((f
 for (const [path, words] of Object.entries(SAYS)) for (const s of words.flat()) need(sources.includes(s), `page-text.mjs has a sentence for ${path} that no page says any more: ${s}`)
 
 const count = (html, pattern) => html.match(pattern)?.length ?? 0
+// A problem may be about NaN or undefined, and says so in its file.
+const meant = new Map((await allProblems()).filter((p) => p.means).map((p) => [`/algorithms/${p.slug}`, new RegExp(`\\b(${p.means.join('|')})\\b`, 'g')]))
 function check(path, html, page) {
   need(count(html, /<title>/g) === 1 && count(html, /<meta name="description"/g) === 1, `${path} needs one title and one description`)
   need(count(html, /<h1>/g) === 1, `${path} needs one h1`)
-  need(count(html, /<div id="root">/g) === 1 && !/undefined|\[object |NaN/.test(html.split('<div id="root">')[1].replace(/<pre>[\s\S]*?<\/pre>/g, '')), `${path} has a hole in its text`)
+  need(count(html, /<div id="root">/g) === 1 && !/undefined|\[object |NaN/.test(html.split('<div id="root">')[1].replace(/<pre>[\s\S]*?<\/pre>/g, '').replace(meant.get(path) ?? '', '')), `${path} has a hole in its text`)
   if (!page) return need(html.includes('content="noindex"') && !html.includes('rel="canonical"'), `${path} must stay out of the search results`)
   need(count(html, /rel="canonical"/g) === 1 && html.includes(`<link rel="canonical" href="${SITE}${path}" />`), `${path} needs itself as the one canonical address`)
   need(!/<meta name="robots"[^>]*noindex/.test(html), `${path} is public and says noindex`)
@@ -138,7 +142,7 @@ if (dist) {
     const to = ask(sample(source) + (missing ? '' : '?tab=x')).location
     need(to && !ask(to).location, `${sample(source)} needs more than one step: ${to} → ${to && ask(to).location}`)
   }
-  for (const path of ['/nothing', '/tools/nothing', '/science/nothing', '/ai/nothing', '/codex/tetris/nothing', '/assets/nothing.js']) { const a = ask(path); need(a.status === 404 && a.file === join(dist, '404.html'), `${path} does not exist and is answered with ${a.status}`) }
+  for (const path of ['/nothing', '/tools/nothing', '/science/nothing', '/ai/nothing', '/codex/tetris/nothing', '/algorithms/nothing', '/algorithms/problems/nothing', '/assets/nothing.js']) { const a = ask(path); need(a.status === 404 && a.file === join(dist, '404.html'), `${path} does not exist and is answered with ${a.status}`) }
   const list = readList(readFileSync(join(dist, LIST), 'utf8')), files = sitemapFiles((path) => list.pages[path]?.[1])
   need(same(Object.keys(list.pages), [...written.keys()]), `${LIST} has other addresses than the site`)
   for (const [path, [print, time]] of Object.entries(list.pages)) need(print === printOf(written.get(path) ?? '') && !(Date.parse(time) > Date.now() + 6e4), `${LIST} is wrong about ${path}: another text, or a time that is still to come`)
