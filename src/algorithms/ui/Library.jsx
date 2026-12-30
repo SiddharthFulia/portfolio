@@ -91,7 +91,7 @@ export default memo(function Library({ query }) {
                 <b>{s.title}</b>
                 <span>{s.about}</span>
                 <small>{doneIn[s.id] ? `${doneIn[s.id]} of ${BY_SECTION[s.id]} solved` : `${BY_SECTION[s.id]} ${UNIT[BY_SECTION[s.id] === 1 ? 0 : 1]}`}</small>
-                <Bar done={doneIn[s.id] ?? 0} of={BY_SECTION[s.id]} />
+                {doneIn[s.id] > 0 && <Bar done={doneIn[s.id]} of={BY_SECTION[s.id]} />}
               </Link>
             </li>
           ))}

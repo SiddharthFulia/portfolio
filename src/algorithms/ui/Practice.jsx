@@ -11,7 +11,7 @@ import { useProgress } from './progress'
 
 export const Level = ({ id }) => <span className="alg-level" style={{ '--hue': levelOf(id).hue }}>{levelOf(id).name}</span>
 export const Mark = ({ done }) => <span className="alg-mark" data-done={done || undefined}>{done && <Check size={14} strokeWidth={3} aria-hidden />}<span className="sr-only">{done ? 'Solved. ' : ''}</span></span>
-export const Bar = ({ done, of }) => <span className="alg-done" aria-hidden><i style={{ '--part': of ? done / of : 0 }} /></span>
+export const Bar = ({ done, of }) => <span className="alg-done" aria-hidden style={{ '--part': of ? done / of : 0 }} />
 
 export const Row = memo(function Row({ p, done, note }) {
   return (
