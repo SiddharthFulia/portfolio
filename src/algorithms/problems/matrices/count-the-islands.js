@@ -45,7 +45,7 @@ export default {
     *steps({ chart }) {
       const rows = chart.map((row) => [...row]), draw = (say, tone = {}) => ({ say, chart: { rows, tone } })
       const u = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2]]
-      yield draw('You get a chart. The dark cells are land, everything else is water.')
+      yield draw('You get a chart. The solid cells are land, the framed ones are water.')
       yield draw('Land cells that share a side belong together. These two do.', { pair: [[0, 0], [1, 0]] })
       yield draw('The left and the right arm meet at the bottom. So all of this is one island.', { good: u })
       yield draw('These two touch only at a corner. That does not connect them.', { bad: [[2, 2], [3, 3]] })

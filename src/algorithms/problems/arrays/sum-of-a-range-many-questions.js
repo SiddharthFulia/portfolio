@@ -179,7 +179,7 @@ vector<int> sumRanges(const vector<int>& nums, const vector<vector<int>>& questi
         for (const [q, [from, to]] of questions.entries()) {
           answer[q] = totals[to + 1] - totals[from]
           const less = totals[from] < 0 ? `(${totals[from]})` : totals[from]
-          yield { at: 'ask', say: `Places ${from} to ${to}: the first ${to + 1} make ${totals[to + 1]}, ${from ? `the ${from === 1 ? 'one' : from} before the range ${from === 1 ? 'makes' : 'make'} ${totals[from]}` : 'nothing stands before the range'}. ${totals[to + 1]} − ${less} = ${answer[q]}.`, vars: { from, to }, nums: { cells: nums, span: { range: [from, to] }, tone: { gone: range(0, from), good: range(from, to + 1) } }, totals: { cells: totals, at: { from, 'to + 1': to + 1 }, tone: { bad: [from], good: [to + 1] } }, answer: { cells: answer, tone: { good: [q] } } }
+          yield { at: 'ask', say: `Places ${from} to ${to}: the first ${to + 1} make ${totals[to + 1]}, ${from ? `the ${from === 1 ? 'one' : from} before the range ${from === 1 ? 'makes' : 'make'} ${totals[from]}` : 'nothing stands before the range'}. ${totals[to + 1]} − ${less} = ${answer[q]}.`, vars: { from, to }, nums: { cells: nums, span: { range: [from, to] }, tone: { gone: range(0, from), good: range(from, to + 1) } }, totals: { cells: totals, at: { from, 'to + 1': to + 1 }, tone: { gone: [from], good: [to + 1] } }, answer: { cells: answer, tone: { good: [q] } } }
         }
         yield { at: 'end', say: questions.length ? 'Every question took one subtraction, short range or long.' : 'There is no question, so there are no answers.', vars: {}, nums: { cells: nums }, totals: { cells: totals }, answer: { cells: answer } }
         return answer

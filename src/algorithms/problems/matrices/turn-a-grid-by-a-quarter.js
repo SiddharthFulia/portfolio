@@ -75,7 +75,7 @@ export default {
         for (let r = 0; r < n; r++) {
           const to = n - 1 - r
           grid[r].forEach((x, c) => { turned[c][to] = x })
-          yield { at: 'put', say: `Row ${r} becomes column ${n} − 1 − ${r} = ${to}. Its first number, ${grid[r][0]}, goes to the top.`, vars: { n, r, column: to }, grid: { rows: grid, tone: { gone: all(n).filter((p) => p[0] < r), now: rowOf(n, r) } }, turned: { rows: turned, tone: { good: all(n).filter((p) => p[1] === to) } } }
+          yield { at: 'put', say: `Row ${r} becomes column ${n} − 1 − ${r} = ${to}. Its first number, ${grid[r][0]}, goes to the top.`, vars: { n, r, column: to }, grid: { rows: grid, tone: { kept: all(n).filter((p) => p[0] < r), now: rowOf(n, r) } }, turned: { rows: turned, tone: { good: all(n).filter((p) => p[1] === to) } } }
         }
         yield { at: 'end', say: 'All rows have become columns. The first grid is unchanged.', vars: { n }, grid: { rows: grid }, turned: { rows: turned } }
         return turned

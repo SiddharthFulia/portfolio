@@ -221,27 +221,27 @@ vector<int> readSpiral(const vector<vector<int>>& grid) {
       use: 'The usual way. It needs no marks, and the four loops can be checked one by one.',
       views: { grid: { type: 'grid', label: 'grid' }, read: { type: 'grid', label: 'answer so far, line by line' } },
       *steps({ grid }) {
-        const all = grid.length * grid[0].length, read = [], gone = []
+        const all = grid.length * grid[0].length, read = [], done = []
         let top = 0, bottom = grid.length - 1, left = 0, right = grid[0].length - 1
         yield { at: 'begin', say: `Everything is unread: rows ${top} to ${bottom}, columns ${left} to ${right}.`, vars: { top, bottom, left, right }, grid: { rows: grid }, read: lines([], all) }
         const side = (at, from, to, text, after) => {
           const cells = between(from, to), old = read.length
           read.push(...cells.map(([r, c]) => grid[r][c]))
           after()
-          const state = { at, say: text(), vars: { top, bottom, left, right }, grid: { rows: grid, tone: { gone: [...gone], good: cells }, arrows: cells.length > 1 ? [[from, to]] : [] }, read: lines(read, all, { good: read.map((_, i) => i).slice(old) }) }
-          gone.push(...cells)
+          const state = { at, say: text(), vars: { top, bottom, left, right }, grid: { rows: grid, tone: { kept: [...done], good: cells }, arrows: cells.length > 1 ? [[from, to]] : [] }, read: lines(read, all, { good: read.map((_, i) => i).slice(old) }) }
+          done.push(...cells)
           return state
         }
         while (top <= bottom && left <= right) {
           yield side('across', [top, left], [top, right], () => `Row ${top - 1} from left to right. It is done, so the upper edge moves to ${top}.`, () => { top++ })
           if (top <= bottom) yield side('down', [top, right], [bottom, right], () => `Column ${right + 1} downwards. The right edge moves to ${right}.`, () => { right-- })
-          else { right--; yield { at: 'down', say: 'Below it no row is left, so there is nothing to read downwards.', vars: { top, bottom, left, right }, grid: { rows: grid, tone: { gone: [...gone] } }, read: lines(read, all) } }
+          else { right--; yield { at: 'down', say: 'Below it no row is left, so there is nothing to read downwards.', vars: { top, bottom, left, right }, grid: { rows: grid, tone: { kept: [...done] } }, read: lines(read, all) } }
           if (top <= bottom && left <= right) yield side('back', [bottom, right], [bottom, left], () => `Row ${bottom + 1} is still unread. Read it from right to left, the lower edge moves to ${bottom}.`, () => { bottom-- })
-          else yield { at: 'skipRow', say: top > bottom ? 'No row is left for the way back. Without this check, the last row would be read twice.' : 'No column is left, so there is no way back.', vars: { top, bottom, left, right }, grid: { rows: grid, tone: { gone: [...gone] } }, read: lines(read, all) }
+          else yield { at: 'skipRow', say: top > bottom ? 'No row is left for the way back. Without this check, the last row would be read twice.' : 'No column is left, so there is no way back.', vars: { top, bottom, left, right }, grid: { rows: grid, tone: { kept: [...done] } }, read: lines(read, all) }
           if (left <= right && top <= bottom) yield side('up', [bottom, left], [top, left], () => `Column ${left - 1} is still unread. Read it upwards, the left edge moves to ${left}.`, () => { left++ })
-          else yield { at: 'skipColumn', say: 'For the way up nothing is left either.', vars: { top, bottom, left, right }, grid: { rows: grid, tone: { gone: [...gone] } }, read: lines(read, all) }
+          else yield { at: 'skipColumn', say: 'For the way up nothing is left either.', vars: { top, bottom, left, right }, grid: { rows: grid, tone: { kept: [...done] } }, read: lines(read, all) }
         }
-        yield { at: 'end', say: `The edges have passed each other, so all ${read.length} ${read.length === 1 ? 'tile is' : 'tiles are'} read.`, vars: { top, bottom, left, right }, grid: { rows: grid, tone: { good: gone } }, read: lines(read, all) }
+        yield { at: 'end', say: `The edges have passed each other, so all ${read.length} ${read.length === 1 ? 'tile is' : 'tiles are'} read.`, vars: { top, bottom, left, right }, grid: { rows: grid, tone: { good: done } }, read: lines(read, all) }
         return read
       },
       code: {
