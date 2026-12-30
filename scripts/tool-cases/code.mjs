@@ -192,6 +192,7 @@ export default {
     { in: "a<noscript>b</noscript>c", want: "a<noscript>b</noscript>c\n" },
     { in: "<p>漢字\n漢字 漢字</p>", want: "<p>\n  漢字\n  漢字 漢字\n</p>\n" }, // between these a line end is no space in Firefox
     { in: "<p>x<wbr>\ny<wbr> z</p>", want: "<p>\n  x<wbr>\n  y<wbr> z\n</p>\n" },
+    { in: "a <div hidden>x</div> b", want: "a\n<div hidden>x</div>\nb\n" }, // it is not there, the space around it is
     { in: "<form><form></form>", want: (r) => /inside another form/.test(r.note) },
     { in: ROWS, want: (r) => r.text.endsWith("</table>\n") }, { in: `<p>${MEGA("word <b>x</b> ")}</p>`, want: (r) => r.text.length > 1e6 }, { in: MEGA("<"), want: (r) => r.text.length > 1e6 },
   ],
@@ -202,6 +203,7 @@ export default {
     { in: "<style>\na { b: c; }\n</style>", want: "<style>a{b:c}</style>" },
     { in: "<style>\na { b: c; }\n</style>", with: { css: false }, want: "<style>\na { b: c; }\n</style>" },
     { in: "<script>let a = 1", error: /never closed/ },
+    { in: "<p>a <span hidden>x</span> b</p> <dialog open>c</dialog> <p>d</p>", want: "<p>a <span hidden>x</span> b</p><dialog open>c</dialog><p>d</p>" },
     { in: ROWS, want: (r) => r.text.length < ROWS.length }, { in: MEGA("The quick <b>fox</b>, 12.5 %.\n"), want: (r) => r.text.length > 9e5 },
   ],
   "format-css": [
@@ -256,7 +258,11 @@ export default {
     { in: MEGA("select a, b from t where x = 'it''s' and y in (1,2,3);\n"), want: (r) => r.text.length > 1e6 },
     { in: "select 'x", error: /never ends/ },
   ],
-  "html-to-jsx": [
+  "html-to-jsx": [ // 300 random pieces, compiled and rendered by React, looked like the HTML
+    { in: '<input value="a  b">', want: '<input defaultValue="a  b" />\n' }, // spaces in quotes are text
+    { in: "<b title data-x>a</b>", want: '<b title="" data-x="">a</b>\n' }, // not true
+    { in: '<my-tag class="a" hidden>b</my-tag>', want: '<my-tag class="a" hidden="">b</my-tag>\n' }, // React leaves the names of own elements alone
+    { in: "<pre>\n a</pre>", want: '<pre>{" a"}</pre>\n' }, { in: "a</b>b", want: "<>\n  ab\n</>\n" },
     { in: '<label class="a" for="b">x</label>', want: '<label className="a" htmlFor="b">x</label>\n' },
     { in: '<p style="font-size:2em;--x:1">a<br>{b}</p>', want: '<p style={{ fontSize: "2em", "--x": "1" }}>a<br />&#123;b&#125;</p>\n' },
     { in: "<p>a</p><p>b</p>", want: "<>\n  <p>a</p>\n  <p>b</p>\n</>\n" },

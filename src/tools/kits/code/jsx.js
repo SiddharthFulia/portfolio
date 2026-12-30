@@ -16,11 +16,25 @@ const SVG_TAGS = Object.fromEntries("animateMotion animateTransform clipPath feB
 const NUMBERS = new Set("tabIndex colSpan rowSpan maxLength minLength rows cols size span start".split(" "));
 const ON = new Set("allowfullscreen async autofocus autoplay checked controls default defer disabled formnovalidate hidden inert ismap itemscope loop multiple muted nomodule novalidate open playsinline readonly required reversed selected".split(" "));
 
+const GAP = "\0"; // a space of the page: several in a row are one. Those inside of quotes are text and stay.
+const one = (s) => s.replace(/\0{2,}/g, GAP).replace(/^\0+|\0+$/g, ""), plain = (s) => s.replaceAll(GAP, " ");
 const js = (s) => JSON.stringify(s);
 const words = (s) => s.replace(/[&<>{}\u00a0]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "{": "&#123;", "}": "&#125;", "\u00a0": "&nbsp;" })[c]);
 export function styleObject(text) {
   const rules = text.match(/(?:"[^"]*"|'[^']*'|\((?:"[^"]*"|'[^']*'|[^)"'])*\)|[^;"'(])+/g) ?? [];
   return rules.map((r) => { const k = r.indexOf(":"); if (k < 1) return null; const name = r.slice(0, k).trim(), value = r.slice(k + 1).trim(); if (!name || !value) return null; return `${name.startsWith("--") ? js(name) : camel(name.toLowerCase().replace(/^-ms-/, "ms-"))}: ${js(value)}`; }).filter(Boolean).join(", ");
+}
+
+/** Without what closes nothing. The text before and after it is one text. */
+function whole(n) {
+  const kids = [];
+  for (const c of n.children ?? []) {
+    if (c.tag === "#stray" || c.tag === "#doctype") continue;
+    const last = kids.at(-1);
+    if (isText(c) && !c.raw && last && isText(last) && !last.raw) kids[kids.length - 1] = { ...last, text: last.text + c.text, to: c.to };
+    else kids.push(c.children ? whole(c) : c);
+  }
+  return n.children ? { ...n, children: kids } : n;
 }
 
 function converter(notes, { colors, size } = {}) {
@@ -29,7 +43,7 @@ function converter(notes, { colors, size } = {}) {
     const out = [];
     for (const [raw, value] of n.attrs) {
       const low = raw.toLowerCase();
-      let key = low.startsWith("data-") || low.startsWith("aria-") ? low : PROPS[low] ?? (n.svg || low.includes(":") ? camel(n.svg && !/[-:]/.test(raw) ? raw : low) : low);
+      let key = n.tag.includes("-") && !n.svg ? low : low.startsWith("data-") || low.startsWith("aria-") ? low : PROPS[low] ?? (n.svg || low.includes(":") ? camel(n.svg && !/[-:]/.test(raw) ? raw : low) : low);
       if (/^on[a-z]+$/.test(low)) { say(`${raw} on <${n.name}> was left out. In React it takes a function: ${camel(`on-${low.slice(2)}`)}={() => { … }}.`); continue; }
       if (!/^[a-zA-Z_$][\w$-]*$/.test(key)) { say(`The attribute ${raw} can't be written in JSX and was left out.`); continue; }
       let v = value == null ? null : decodeEntities(value);
@@ -39,7 +53,7 @@ function converter(notes, { colors, size } = {}) {
       if (low === "style") { const o = styleObject(v ?? ""); if (o) out.push(`style={{ ${o} }}`); continue; }
       if (n.tag === "svg" && size === "em" && (low === "width" || low === "height")) continue;
       if (colors && ["fill", "stroke", "stop-color"].includes(low) && v && !/^(none|currentcolor|inherit|transparent|url\(.*)$/i.test(v.trim())) v = "currentColor";
-      if (v == null || (ON.has(low) && (v === "" || v.toLowerCase() === low))) { out.push(ON.has(low) || v == null ? key : `${key}=""`); continue; }
+      if (v == null || (ON.has(low) && (v === "" || v.toLowerCase() === low))) { out.push(ON.has(low) && !n.tag.includes("-") ? key : `${key}=""`); continue; }
       if (NUMBERS.has(key) && /^\d+$/.test(v)) out.push(`${key}={${v}}`);
       else out.push(/["&\n\\{]/.test(v) ? `${key}={${js(v)}}` : `${key}="${v}"`);
     }
@@ -52,11 +66,11 @@ function converter(notes, { colors, size } = {}) {
 
   /** An element with everything in it on one line; spaces at both ends are kept. */
   const inline = (n, parent, pre) => {
-    if (isText(n)) { const t = n.raw ? n.text.slice(9, -3) : decodeEntities(n.text); return pre ? (t ? `{${js(t)}}` : "") : words(squeeze(t.replace(/\u00a0/g, "\u00a0"))); }
+    if (isText(n)) { const t = n.raw ? n.text.slice(9, -3) : decodeEntities(n.text); return pre ? (t ? `{${js(t)}}` : "") : words(squeeze(t).replaceAll(" ", GAP)); }
     if (n.tag === "#comment") return `{/* ${n.text.slice(4, -3).trim().replaceAll("*/", "* /")} */}`;
     if (n.tag === "#doctype" || n.tag === "#stray") return "";
     const { list, inside } = parts(n, parent);
-    if (inside == null) { const s = n.children.map((c) => inline(c, n, pre || n.tag === "pre")).join(""); return n.void || !s ? open(n, list, " />") : `${open(n, list, ">")}${s}</${tagOf(n)}>`; }
+    if (inside == null) { const s = n.children.map((c, i) => inline(n.tag === "pre" && !i && isText(c) ? { ...c, text: c.text.replace(/^\r?\n/, "") } : c, n, pre || n.tag === "pre")).join(""); return n.void || !s ? open(n, list, " />") : `${open(n, list, ">")}${s}</${tagOf(n)}>`; }
     return `${open(n, list, inside ? ">" : " />")}${inside}${inside ? `</${tagOf(n)}>` : ""}`;
   };
   const parts = (n, parent) => {
@@ -72,15 +86,15 @@ function converter(notes, { colors, size } = {}) {
     }
     return { list: attrs(n, parent, extra), inside: null };
   };
-  const fill = (text, before) => { const rows = [""]; for (const w of text.split(" ")) { if (rows.at(-1) && before.length + rows.at(-1).length + w.length + 1 > 100) rows.push(w); else rows[rows.length - 1] += (rows.at(-1) ? " " : "") + w; } return rows.map((r) => before + r).join("\n"); };
+  const fill = (text, before) => { const rows = [""]; for (const w of text.split(GAP)) { if (rows.at(-1) && before.length + rows.at(-1).length + w.length + 1 > 100) rows.push(w); else rows[rows.length - 1] += (rows.at(-1) ? " " : "") + w; } return rows.map((r) => before + r).join("\n"); };
   /** Things in a line, one below the other. JSX drops line ends, so a space that counts is written {" "}. */
   const spread = (kids, parent, before, keepStart, keepEnd) => {
     const rows = [];
     let space = false;
     const gap = () => { if (space) { if (rows.length) rows[rows.length - 1] += '{" "}'; else rows.push(`${before}{" "}`); } space = false; };
     kids.forEach((c, i) => {
-      const s = inline(c, parent), core = s.replace(/^ +| +$/g, "");
-      if (isText(c) && !c.raw) { if (/^ /.test(s) && (rows.length || keepStart)) space = true; if (core) { gap(); rows.push(fill(core, before)); space = / $/.test(s); } return; }
+      const s = inline(c, parent), core = s.replace(/^\0+|\0+$/g, "");
+      if (isText(c) && !c.raw) { if (s.startsWith(GAP) && (rows.length || keepStart)) space = true; if (core) { gap(); rows.push(fill(core, before)); space = s.endsWith(GAP); } return; }
       if (!s) return;
       gap();
       const { list, inside } = c.tag.startsWith("#") ? {} : parts(c, parent);
@@ -95,8 +109,8 @@ function converter(notes, { colors, size } = {}) {
     const rows = [];
     let run = [];
     const end = () => {
-      const one = run.map((c) => inline(c, n)).join("").replace(/ {2,}/g, " ").replace(/^ +| +$/g, "");
-      if (one) rows.push(...(before.length + one.length <= 100 ? [before + one] : spread(run, n, before, false, false)));
+      const s = one(run.map((c) => inline(c, n)).join(""));
+      if (s) rows.push(...(before.length + s.length <= 100 ? [before + s] : spread(run, n, before, false, false)));
       run = [];
     };
     for (const c of n.children) {
@@ -111,11 +125,11 @@ function converter(notes, { colors, size } = {}) {
     const { list, inside } = parts(n, parent);
     if (n.void || inside != null) return `${long(n, list, inside ? ">" : " />", before)}${inside ? `${inside}</${tagOf(n)}>` : ""}`;
     if (n.tag === "pre") return before + inline(n, parent);
-    if (!n.children.some((c) => standsAlone(c, n))) { const s = n.children.map((c) => inline(c, n)).join("").replace(/ {2,}/g, " ").replace(/^ +| +$/g, ""), one = `${before}${open(n, list, s ? ">" : " />")}${s}${s ? `</${tagOf(n)}>` : ""}`; if (one.length <= 100) return one; }
+    if (!n.children.some((c) => standsAlone(c, n))) { const s = one(n.children.map((c) => inline(c, n)).join("")), all = `${before}${open(n, list, s ? ">" : " />")}${s}${s ? `</${tagOf(n)}>` : ""}`; if (all.length <= 100) return all; }
     const rows = lines(n, `${before}  `);
     return rows.length ? `${long(n, list, ">", before)}\n${rows.join("\n")}\n${before}</${tagOf(n)}>` : long(n, list, " />", before);
   };
-  return { lines, block };
+  return { lines: (n, before) => lines(whole(n), before).map(plain), block: (n, parent, before) => plain(block(whole(n), parent, before)) };
 }
 
 const wrap = (rows, many, { component, name, props }) => {

@@ -106,8 +106,11 @@ export const squeeze = (s) => s.replace(/[ \t\n\r\f]+/g, " ");
 /** Whether spaces around an element can never be seen: a block, or an inline one that begins and ends with a block. */
 export function standsAlone(n, parent) { if (!alone.has(n)) alone.set(n, asksAlone(n, parent)); return alone.get(n); }
 const alone = new WeakMap(); // asked again by every element around it
+/** Not there at all until a script shows it: a space beside it is still the space between its neighbours. */
+export const unseen = (n) => !!n.attrs && (n.tag === "dialog" || n.attrs.some((a) => a[0].toLowerCase() === "hidden"));
 function asksAlone(n, parent) {
   if (n.tag === "#doctype") return true;
+  if (unseen(n)) return false;
   if (n.tag.startsWith("#")) return false;
   if (parent?.svg && !["text", "tspan", "textpath", "a"].includes(parent.tag) && n.svg) return true;
   if (["picture", "video", "audio", "object", "select", "datalist"].includes(parent?.tag) && ["source", "track", "param", "option", "optgroup"].includes(n.tag)) return true;

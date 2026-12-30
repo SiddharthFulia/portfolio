@@ -3,7 +3,7 @@
 import { problem } from "../../problem.js";
 import { count, lineAt, utf8 } from "./common.js";
 import { parseCss, slashes, writeCss } from "./css-text.js";
-import { SILENT, blank, isText, parseMarkup, squeeze, standsAlone } from "./markup.js";
+import { SILENT, blank, isText, parseMarkup, squeeze, standsAlone, unseen } from "./markup.js";
 import { tidySql } from "./sql-text.js";
 
 const smaller = (a, b) => { const x = utf8(a).length, y = utf8(b).length; return [["Before", `${count(x)} bytes`], ["After", `${count(y)} bytes`], ["Saved", x ? `${Math.max(0, Math.round(100 - (100 * y) / x))}%` : "0%"]]; };
@@ -88,7 +88,7 @@ function writer(src, { small, step, css }) {
   /** An element that may stand on lines of its own. */
   const block = (n, parent, before) => {
     if (n.tag.startsWith("#")) return before + n.text;
-    const one = plain(inline(n, parent));
+    const one = plain(n.closeRaw ? inline(n, parent) : cutEnd(inline(n, parent)));
     if (n.tag === "pre" || n.tag === "textarea" || n.children[0]?.tag === "#raw" || n.void) return before + (n.void ? longTag(n, before) : one);
     const deep = n.children.some((c) => standsAlone(c, n));
     if (!deep && before.length + one.length <= WIDTH && !one.includes("\n")) return before + one;
@@ -105,7 +105,7 @@ function writer(src, { small, step, css }) {
     n.children.forEach((c, i) => {
       if (standsAlone(c, n)) { end(); rows.push(block(c, n, before)); return; }
       const after = open(n.children[i + 1]);
-      if (c.tag === "noscript" ? gap && after : SILENT.has(c.tag) || c.tag === "#comment" ? gap || after : gap && after && HOLDS.has(c.tag) && inline(c, n).length + before.length > WIDTH) { end(); rows.push(block(c, n, before)); return; }
+      if (c.tag === "noscript" || unseen(c) ? gap && after : SILENT.has(c.tag) || c.tag === "#comment" ? gap || after : gap && after && HOLDS.has(c.tag) && inline(c, n).length + before.length > WIDTH) { end(); rows.push(block(c, n, before)); return; }
       const part = gap && run.length ? cutStart(inline(c, n)) : inline(c, n);
       if (part) { run.push(part); gap = part.endsWith(GAP); }
     });
