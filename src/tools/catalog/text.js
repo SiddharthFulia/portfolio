@@ -78,4 +78,7 @@ export default [
   { slug: "rot13", name: "ROT13", about: "Hides a spoiler by turning the alphabet halfway; twice gives the text back.", kit: "text/codes#caesarCipher", preset: { by: 13 }, words: "rot 13 spoiler encode decode" },
   { slug: "letter-numbers", name: "Letters to numbers", about: "A is 1, B is 2 and so on, both ways, with the sum.", kit: "text/codes", words: "a1z26 alphabet position number code decode" },
   { slug: "pig-latin", name: "Pig Latin translator", about: "English into Igpay Atinlay, with capitals and commas in their places.", kit: "text/codes", words: "language game igpay atinlay" },
+  // ── Numbers in words ──
+  { slug: "numbers-to-words", name: "Numbers to words", about: "Writes a number out, as on a cheque, in thousands or in lakh and crore.", kit: "text/numerals", words: "spell number cheque check amount in words ordinal", also: ["math"] },
+  { slug: "roman-numerals", name: "Roman numerals", about: "Numbers into Roman numerals and back, with how they add up.", kit: "text/numerals", words: "converter roman number date mmxxvi", also: ["math"] },
 ];

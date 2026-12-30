@@ -1,10 +1,10 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  ArrowDownAZ, ArrowLeftRight, Asterisk, AtSign, Binary, Blend, BookA, Braces, CaseSensitive, ChartColumnBig, ChartNoAxesColumn, Cloud, CodeXml,
-  Columns3, Combine, EyeOff, FileCode2, FileType, Filter, FlipVertical2, FoldVertical, Gauge, Ghost, GitCompareArrows, Grip, Hash, Heading, Keyboard,
-  Languages, LetterText, Link, List, ListEnd, ListOrdered, ListPlus, ListTree, ListX, LockKeyhole, Megaphone, Music2, NotebookPen, PenLine, Phone,
-  PiggyBank, PilcrowRight, Quote, Radio, RemoveFormatting, Repeat, ReplaceAll, RotateCw, Rows3, Scissors, Sigma, Smile, Space, Sparkles, Speech,
-  Superscript, Table2, Tags, Tally5, Type, Unlink, WholeWord, WrapText, Zap,
+  ArrowDownAZ, ArrowLeftRight, Asterisk, AtSign, Banknote, Binary, Blend, BookA, Braces, CaseSensitive, ChartColumnBig, ChartNoAxesColumn, Cloud,
+  CodeXml, Columns3, Combine, EyeOff, FileCode2, FileType, Filter, FlipVertical2, FoldVertical, Gauge, Ghost, GitCompareArrows, Grip, Hash, Heading,
+  Keyboard, Landmark, Languages, LetterText, Link, List, ListEnd, ListOrdered, ListPlus, ListTree, ListX, LockKeyhole, Megaphone, Music2, NotebookPen,
+  PenLine, Phone, PiggyBank, PilcrowRight, Quote, Radio, RemoveFormatting, Repeat, ReplaceAll, RotateCw, Rows3, Scissors, Sigma, Smile, Space,
+  Sparkles, Speech, Superscript, Table2, Tags, Tally5, Type, Unlink, WholeWord, WrapText, Zap,
 } from "lucide-react";
 
 export default {
@@ -75,4 +75,6 @@ export default {
   "rot13": LockKeyhole,
   "letter-numbers": Binary,
   "pig-latin": PiggyBank,
+  "numbers-to-words": Banknote,
+  "roman-numerals": Landmark,
 };

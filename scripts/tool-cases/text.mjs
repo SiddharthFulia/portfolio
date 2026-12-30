@@ -365,4 +365,21 @@ export default {
     { in: "Pig Latin is the best, string!", want: "Igpay Atinlay isway ethay estbay, ingstray!" },
     { in: "quiet rhythm", want: "ietquay ythmrhay" },
   ],
+  // ── Numbers in words ──
+  "numbers-to-words": [
+    { with: { n: "1234.56" }, want: (r) => r.big.value === "One thousand two hundred thirty-four point five six" && of(r.rows, "On a cheque") === "One thousand two hundred thirty-four dollars and 56/100" },
+    { with: { n: "1001", and: true, big: false }, want: "one thousand and one" },
+    { with: { n: "12345678", indian: true }, want: "One crore twenty-three lakh forty-five thousand six hundred seventy-eight" },
+    { with: { n: "1.234,50" }, want: "One thousand two hundred thirty-four point five zero" },
+    { with: { n: "-0" }, want: "Zero" },
+    { with: { n: "1999" }, want: (r) => of(r.rows, "As a year") === "Nineteen ninety-nine" && of(r.rows, "In a row") === "One thousand nine hundred ninety-ninth" },
+    { with: { n: "99.999" }, want: (r) => /^One hundred dollars and 00\/100$/.test(of(r.rows, "On a cheque")) },
+    { with: { n: "twelve" }, error: /digits/ },
+  ],
+  "roman-numerals": [
+    { with: { n: "1994" }, want: "MCMXCIV" }, { with: { n: "mmxxvi" }, want: "2,026" }, { with: { n: "3999" }, want: "MMMCMXCIX" },
+    { with: { n: "4000" }, want: "I\u0305V\u0305" },
+    { with: { n: "IIII" }, want: (r) => r.big.value === "4" && /IV/.test(r.note) },
+    { with: { n: "0" }, error: /zero/ }, { with: { n: "ABC" }, error: /A does not fit/ },
+  ],
 };
