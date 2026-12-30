@@ -6,6 +6,10 @@ import { doStep } from "../../src/tools/kits/media/soundEdit.js";
 import { beat, drum, hitsOf, noise, pianoNote } from "../../src/tools/kits/media/synth.js";
 import { chordName, chordNotes, keyChords, nameChord, shapesOf } from "../../src/tools/kits/media/harmony.js";
 import { noteTable, tempoOf } from "../../src/tools/kits/media/tempo.js";
+import { shapeOf, timesOf } from "../../src/tools/kits/media/filmTools.js";
+import { readMp4 } from "../../src/tools/kits/media/box.js";
+import { seenAt } from "../../src/tools/kits/media/slides.js";
+import { cutText, readSubs, wrap } from "../../src/tools/kits/media/subs.js";
 import { through } from "../../src/tools/kits/media/looks.js";
 import { resample, speedAndPitch } from "../../src/tools/kits/media/stretch.js";
 import { frameIn, pulled } from "../../src/tools/kits/media/frames.js";
@@ -79,7 +83,85 @@ async function watchDevices(page) {
 const leaving = (button) => ({ do: async (page) => { const devices = await watchDevices(page); await page.getByRole("button", { name: button, exact: true }).click(); await page.waitForTimeout(900); assert.ok((await devices()).every((s) => s === "live") && (await devices()).length); await page.evaluate(() => { history.pushState({}, "", "/tools"); dispatchEvent(new PopStateEvent("popstate")); }); await page.locator(".tl-page h1").filter({ hasText: /tool/i }).first().waitFor().catch(() => {}); await page.waitForTimeout(700); assert.ok((await devices()).every((s) => s === "ended"), "off when the tool is left"); } });
 const denied = (button, words, name = "NotAllowedError") => ({ do: async (page) => { await page.evaluate((name) => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("", name); }; }, name); await page.getByRole("button", { name: button, exact: true }).click(); await page.getByText(words).waitFor(); } });
 
+// ── Films and subtitles ──────────────────────────────────────────────
+const mp4 = (b) => readMp4(async (a, z) => new Uint8Array(b.subarray(a, z)), b.length);
+/** What a film shows at a time, seen by a player of its own: the colour of one point. */
+const pixel = (page, bytes, t, x, y) => page.evaluate(async ([b64, t, x, y]) => { const v = document.createElement("video"); v.muted = true; v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); await new Promise((r) => { v.onloadeddata = r; }); await new Promise((r) => { const look = (_, m) => (m.mediaTime <= t + 0.002 && t - m.mediaTime < 0.2 ? r() : v.requestVideoFrameCallback(look)); v.requestVideoFrameCallback(look); v.currentTime = t; }); const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext("2d"); g.drawImage(v, 0, 0); return [...g.getImageData(x, y, 1, 1).data].slice(0, 3); }, [bytes.toString("base64"), t, x, y]);
+const alike = (a, b, d, what) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= d), `${what}: ${a}, not ${b}`);
+const plainPicture = async (page, name, colour) => ({ name, mimeType: "image/png", buffer: Buffer.from(await page.evaluate((colour) => { const c = document.createElement("canvas"); c.width = 320; c.height = 180; const x = c.getContext("2d"); x.fillStyle = colour; x.fillRect(0, 0, 320, 180); return c.toDataURL().split(",")[1]; }, colour), "base64") });
+const SRT = "1\n00:00:01,000 --> 00:00:03,500\nHello there.\n\n2\n00:01:00,250 --> 00:01:02,000\n<i>How are you?</i>\nFine.\n";
+
 export default {
+  "subtitle-editor": [
+    { do: async (page, help) => {
+      await page.locator("input[type=file]").first().setInputFiles([help.file("clip.mp4"), { name: "talk.srt", mimeType: "text/plain", buffer: Buffer.from("1\n00:00:00,500 --> 00:00:01,000\nOne\n\n2\n00:00:01,200 --> 00:00:02,400\nTwo <i>and</i> more\n") }]);
+      await page.getByText("2 lines").waitFor(); await page.getByRole("button", { name: /Two and more/ }).click(); await page.locator(".md-say-line i").filter({ hasText: "and" }).waitFor();
+      await page.getByLabel("Start", { exact: true }).fill("1.5"); await page.keyboard.press("Enter"); await page.getByLabel(/^Line 2/).fill("Two and\neven more"); await page.getByRole("button", { name: "Split" }).click(); await page.getByText("3 lines").waitFor(); await page.getByRole("button", { name: "Undo" }).click(); await page.getByText("2 lines").waitFor();
+      const f = await help.save(page.getByRole("button", { name: "SRT", exact: true })); assert.equal(f.name, "talk.srt"); assert.equal(f.bytes.toString("utf8"), "1\n00:00:00,500 --> 00:00:01,000\nOne\n\n2\n00:00:01,500 --> 00:00:02,400\nTwo and\neven more\n");
+      const v = await help.save(page.getByRole("button", { name: "VTT", exact: true })); assert.ok(v.bytes.toString("utf8").startsWith("WEBVTT\n\n00:00:00.500 --> 00:00:01.000\nOne\n"));
+      await page.waitForTimeout(800); await page.reload(); await page.getByText("2 lines").waitFor();
+    } },
+    { do: async (page) => { // pull a line two seconds to the right on the track
+      await page.getByRole("button", { name: "Try it with an example" }).click(); const b = await page.locator(".md-block").nth(1).boundingBox(), w = (await page.locator(".md-track").boundingBox()).width; await page.mouse.move(b.x + b.width / 2, b.y + 20); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + w / 12, b.y + 22, { steps: 4 }); await page.mouse.move(b.x + b.width / 2 + w / 6, b.y + 22, { steps: 4 }); await page.mouse.up();
+      const v = await page.getByLabel("Start", { exact: true }).inputValue(); near(secondsIn(v), 3.8, 0.06, "1.8 + 2"); await page.getByText("overlaps the next one").waitFor(); await page.getByRole("button", { name: "Undo" }).click(); assert.equal(await page.getByLabel("Start", { exact: true }).inputValue(), "0:01.800");
+    } },
+    { do: async (page) => { await page.locator("input[type=file]").first().setInputFiles({ name: "notes.srt", mimeType: "text/plain", buffer: Buffer.from("just words") }); await page.getByText("can't find any times").waitFor(); } },
+  ],
+  "convert-subtitles": [
+    { in: SRT, with: { to: "vtt" }, want: "WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nHello there.\n\n00:01:00.250 --> 00:01:02.000\n<i>How are you?</i>\nFine.\n" }, { in: SRT, with: { to: "txt" }, want: "Hello there.\nHow are you? Fine.\n" }, { in: SRT, with: { to: "csv" }, want: 'Start,End,Text\n00:00:01.000,00:00:03.500,Hello there.\n00:01:00.250,00:01:02.000,"How are you?\nFine."' },
+    { in: "WEBVTT\n\nintro\n00:01.000 --> 00:02.000 align:start\n<v Ann>Hi &amp; bye\n\nNOTE nothing\n", with: { to: "srt" }, want: (r) => /^1\n00:00:01,000 --> 00:00:02,000\nHi/.test(r.text) && !/align|Ann|NOTE|intro/.test(r.text) }, { in: SRT.replace("Hello there.", "[door] Hello there.").replace("<i>How are you?</i>\nFine.", "[music]"), with: { to: "txt", quiet: true }, want: "Hello there.\n" },
+    { in: "0:00:01.000,0:00:02.500\nFrom SBV\n", with: { to: "srt" }, want: "1\n00:00:01,000 --> 00:00:02,500\nFrom SBV\n" }, { in: "[Script Info]\n[Events]\nFormat: Layer, Start, End, Style, Text\nDialogue: 0,0:00:01.50,0:00:02.00,Default,{\\i1}Up, and\\Naway\n", with: { to: "srt" }, want: "1\n00:00:01,500 --> 00:00:02,000\nUp, and\naway\n" },
+    { in: SRT.replace(/\n/g, "\r\n").replace("\r\n\r\n2", "\r\n2"), with: { to: "txt" }, want: "Hello there.\nHow are you? Fine.\n" }, { in: "no times here", error: /can't find any times/ },
+  ],
+  "shift-subtitles": [
+    { in: SRT, with: { how: "shift", by: "1,5" }, want: /00:00:02,500 --> 00:00:05,000[\s\S]*00:01:01,750 --> 00:01:03,500/ }, { in: SRT, with: { how: "shift", by: "-2" }, want: (r) => /^1\n00:00:00,000 --> 00:00:01,500/.test(r.text) && r.text.includes("00:00:58,250") }, { in: SRT, with: { how: "shift", by: "-10" }, want: (r) => /^1\n00:00:50,250/.test(r.text) && /1 subtitle would/.test(r.note) }, { in: SRT, with: { how: "shift", by: "2", after: "0:30" }, want: /00:00:01,000[\s\S]*00:01:02,250/ },
+    { in: SRT, with: { how: "two", a: "2", b: "1:13.1" }, want: /00:00:02,000 --> 00:00:05,000[\s\S]*00:01:13,100/ }, // 71.1 / 59.25 = 1.2: 2 + 2.5 x 1.2 = 5
+    { in: SRT, with: { how: "rate", old: "25", now: "23.976" }, want: /00:01:02,823/ }, // 60.25 x 25 / 23.976024 = 62.8232
+    { in: SRT, with: { how: "shift", by: "soon" }, error: /by how many seconds/ }, { in: SRT, with: { how: "shift", by: "-100" }, error: /before the start/ },
+  ],
+  "check-subtitles": [
+    { in: SRT, want: "Nothing wrong" },
+    { in: "1\n00:00:01,000 --> 00:00:03,000\nOne line\n\n2\n00:00:02,500 --> 00:00:02,700\nThis one has far too many letters for the time it gets here\n\n3\n00:00:09,000 --> 00:00:10,000\n\n", want: (r) => { const t = JSON.stringify(r.table.rows); return /Overlap/.test(t) && /Too fast/.test(t) && /Shown too briefly/.test(t) && /Line too long/.test(t) && r.text.startsWith("1\n00:00:01,000 --> 00:00:02,500\nOne line\n\n2\n00:00:02,500 --> 00:00:05,450\n") && /too many\nletters for/.test(r.text) && !r.text.includes("\n3\n"); } }, // 59 letters at 20 a second take 2.95 seconds
+    { in: "hello", error: /can't find any times/ },
+  ],
+  "text-to-subtitles": [
+    { in: "One two three four five.\n\nYes.", with: { speed: 12 }, want: "1\n00:00:00,000 --> 00:00:02,000\nOne two three four five.\n\n2\n00:00:02,100 --> 00:00:03,300\nYes.\n" }, // 24 letters at 12 a second
+    { in: "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.\nBbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.", with: { how: "total", total: "0:10.1", start: "0" }, want: /00:00:00,000 --> 00:00:05,000[\s\S]*00:00:05,100 --> 00:00:10,100/ },
+    { in: "x", want: () => { const long = "Tonight we go up the mountain, and nobody knows the way to the top of it."; assert.equal(wrap(long), "Tonight we go up the mountain,\nand nobody knows the way to the top of it."); assert.ok(cutText(long.repeat(4)).every((c) => c.split("\n").length <= 2 && c.split("\n").every((l) => l.length <= 42))); assert.equal(readSubs(SRT).cues[1].from, 60.25); return true; } },
+    { in: "Words", with: { how: "total", total: "0:01", start: "0:05" }, error: /end has to come after the start/ },
+  ],
+  slideshow: [
+    { do: async (page, help) => {
+      assert.deepEqual(seenAt(1, 3, 2, 0.5), [[0, 1, 0.4]]); assert.deepEqual(seenAt(2.25, 3, 2, 0.5).map((s) => s.slice(0, 2)), [[0, 1], [1, 0.5]]);
+      await page.locator("input[type=file]").first().setInputFiles([await plainPicture(page, "red.png", "#e00000"), await plainPicture(page, "blue.png", "#0000e0"), help.file("tone.mp3")]);
+      await page.getByRole("button", { name: "Make the film" }).click(); const f = await help.save(page.getByRole("button", { name: "Download" })), i = await mp4(f.bytes), v = i.tracks[0], a = i.tracks[1];
+      assert.deepEqual([v.w, v.h, v.frames, Math.round(v.fps), v.codec, a.codec], [1280, 720, 180, 30, "H.264", "AAC"]); near(a.seconds, 6, 0.06, "the song lasts as long as the film");
+      alike(await pixel(page, f.bytes, 1.5, 640, 360), [224, 0, 0], 12, "red at 1.5 s"); alike(await pixel(page, f.bytes, 3.3, 640, 360), [112, 0, 112], 16, "half way at 3.3 s"); alike(await pixel(page, f.bytes, 5, 640, 360), [0, 0, 224], 12, "blue at 5 s");
+    } },
+    { files: ["photo.jpg", "tall.webp", "logo.png"], with: { shape: "up", seconds: 1, fade: 0, size: "720" }, check: async (out) => { const v = (await mp4(out[0].bytes)).tracks; assert.deepEqual([v.length, v[0].w, v[0].h, v[0].frames], [1, 720, 1280, 90]); } },
+    { files: ["tone.mp3"], error: /at least one picture/ },
+  ],
+  "video-snapshot": [
+    { do: async (page, help) => { // 15 pictures a second: ten steps on from the start is frame ten, in the middle of its time
+      await page.locator("input[type=file]").first().setInputFiles(help.file("clip.mp4")); await page.getByText("15 pictures a second").waitFor(); for (let i = 0; i < 10; i++) { await page.getByRole("button", { name: "One on" }).click(); await page.waitForTimeout(120); } await page.getByRole("button", { name: "Take the picture" }).click();
+      const f = await help.save(page.getByRole("button", { name: "Download" })), p = await help.image(f.bytes); assert.deepEqual([f.name, p.width, p.height], ["clip-at-0-00.70.png", 320, 180]); for (const [x, y] of [[40, 30], [160, 90], [250, 120]]) alike(p.at(x, y).slice(0, 3), await pixel(page, clip, 0.7, x, y), 2, `the point ${x}, ${y}`);
+    } },
+    { do: async (page, help) => { await page.locator("input[type=file]").first().setInputFiles(help.file("broken.mp4")); await page.getByText("can't show").waitFor(); } },
+  ],
+  "video-to-pictures": [
+    { files: ["clip.mp4"], with: { how: "every", every: 1, type: "png" }, check: async (out, help) => { assert.deepEqual(out.map((o) => o.name), ["clip-1-at-0-00.00.png", "clip-2-at-0-01.00.png", "clip-3-at-0-02.00.png"]); const p = await help.image(out[1].bytes); assert.deepEqual([p.width, p.height], [320, 180]); for (const [x, y] of [[40, 30], [160, 90], [250, 120]]) alike(p.at(x, y).slice(0, 3), await pixel(help.page, clip, 1, x, y), 2, `one second, ${x}, ${y}`); assert.ok(!out[0].bytes.equals(out[1].bytes)); } },
+    { files: ["clip.mp4"], with: { how: "count", count: 4, from: "1", to: "2" }, check: (out) => { assert.deepEqual(timesOf({ how: "count", count: 4 }, 1, 2), [1.125, 1.375, 1.625, 1.875]); return out.length === 4 && out[0].name === "clip-1-at-0-01.13.jpg"; } }, { files: ["clip.mp4"], with: { from: "5" }, error: /only 3 seconds long/ }, { files: ["broken.mp4"], error: /can't show/ },
+  ],
+  "contact-sheet": [{ files: ["clip.mp4"], with: { cols: 3, rows: 2, wide: "1280", back: "#00ff00" }, check: async (out, help) => { const p = await help.image(out[0].bytes, "image/jpeg"); assert.deepEqual([p.width, p.height], [1280, 64 + 8 + 2 * (234 + 8)]); alike(p.at(4, 200).slice(0, 3), [0, 255, 0], 12, "the edge"); } }, { files: ["broken.mp4"], error: /can't show/ }],
+  "video-info": [
+    { files: ["clip.mp4"], check: (out) => { for (const s of ["320 x 180", "16:9", "H.264", "AAC", "44,100 Hz, mono", "0:03", "45 pictures"]) assert.ok(out.text.includes(s), `${s} is missing`); assert.equal(shapeOf(1920, 1080), "16:9, wide"); assert.equal(shapeOf(1366, 768), "about 16:9, wide"); assert.equal(shapeOf(1000, 700), "1.43:1"); } },
+    { do: async (page) => { // a recording of the browser itself
+      const b64 = await page.evaluate(async () => { const c = document.createElement("canvas"); c.width = 320; c.height = 240; const x = c.getContext("2d"), id = setInterval(() => { x.fillStyle = `hsl(${Math.random() * 360} 80% 50%)`; x.fillRect(0, 0, 320, 240); }, 30), r = new MediaRecorder(c.captureStream(25), { mimeType: "video/webm;codecs=vp8" }), parts = []; r.ondataavailable = (e) => parts.push(e.data); r.start(); await new Promise((ok) => setTimeout(ok, 1500)); await new Promise((ok) => { r.onstop = ok; r.stop(); }); clearInterval(id); const u = new Uint8Array(await new Blob(parts).arrayBuffer()); let s = ""; for (const v of u) s += String.fromCharCode(v); return btoa(s); });
+      await page.locator("input[type=file]").first().setInputFiles({ name: "screen.webm", mimeType: "video/webm", buffer: Buffer.from(b64, "base64") }); await page.getByText("VP8").waitFor(); const t = await page.locator(".tl-answer").innerText(); assert.match(t, /WebM/); assert.match(t, /320 x 240/); assert.match(t, /0:01/);
+    } },
+    { files: ["broken.mp4"], error: /not a film I can read/ },
+  ],
+
   "sound-editor": [
     { do: async (page, help) => {
       // the steps alone, with samples that can be counted: 1 2 3 4 5 6 7 8 9 10 at ten a second

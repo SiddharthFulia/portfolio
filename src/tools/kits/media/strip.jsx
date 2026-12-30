@@ -2,6 +2,7 @@
 // where it plays. Handles move with the mouse, a finger or the arrow keys.
 import { useEffect, useRef, useState } from "react";
 import { clockOf } from "./clock.js";
+import { seekTo } from "./film.js";
 
 /** Small pictures of a film side by side in one canvas. */
 function usePictures(url, seconds, on) {
@@ -18,7 +19,7 @@ function usePictures(url, seconds, on) {
       if (!here || !c) return;
       const h = 56, w = Math.max(30, Math.round((h * v.videoWidth) / v.videoHeight)), n = Math.max(3, Math.min(16, Math.ceil(c.clientWidth / w))), x = c.getContext("2d");
       c.width = w * n; c.height = h;
-      for (let i = 0; i < n && here; i++) { v.currentTime = Math.min(seconds - 0.05, ((i + 0.5) * seconds) / n); await next("seeked"); x.drawImage(v, i * w, 0, w, h); }
+      for (let i = 0; i < n && here; i++) { await seekTo(v, Math.min(seconds - 0.05, ((i + 0.5) * seconds) / n)); if (here) x.drawImage(v, i * w, 0, w, h); }
     })().catch(() => {});
     return () => { here = false; v.removeAttribute("src"); v.load(); };
   }, [url, seconds, on]);
