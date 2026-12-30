@@ -114,7 +114,7 @@ export default function Breakout() {
   } : {
     text: ui.left > 0 && ui.left <= 10
       ? `Only ${count(ui.left, 'block')} left of "${name}".`
-      : ui.down ? `${count(ui.down, 'block')} broken, ${count(ui.longest, 'hit')} in a row at best.` : 'No block broken. The studs show how many hits one takes.',
+      : ui.down ? `${count(ui.down, 'block')} broken${ui.longest > 2 ? `, ${ui.longest} hits in a row at best` : ''}.` : 'No block broken. The studs show how many hits one takes.',
     action: 'Try again', other: 'All levels', onOther: openMap,
   }
 
