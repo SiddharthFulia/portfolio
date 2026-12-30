@@ -258,7 +258,7 @@ export function makeLight(view) {
       g.setTransform(k, 0, 0, k, -view.left * k, -view.top * k)
       g.globalCompositeOperation = 'lighter'
       const deep = Math.min(rows * 0.95, 0.94 * (1 - (FLOOR - AWAY) / (view.bottom - AWAY)) / 0.06)
-      const [, wy, , wh] = windowOf(rows), sill = wy + wh + 1, falls = new Path2D(), beam = g.createLinearGradient(0, sill, 0, FLOOR)
+      const [, wy, , wh] = windowOf(rows), sill = wy + wh + 1, falls = new Path2D(), rays = [], patch = `rgba(${hall.lit},0.5)`, beam = g.createLinearGradient(0, sill, 0, FLOOR)
       falls.rect(view.left, sill, view.w, FLOOR - sill)
       beam.addColorStop(0, `rgba(${hall.lit},0.06)`); beam.addColorStop(0.5, `rgba(${hall.lit},0.036)`); beam.addColorStop(1, `rgba(${hall.lit},0.012)`)
       for (let r = 0; r < rows; r++) for (let col = 0; col < COLS; col++) {
@@ -268,14 +268,13 @@ export function makeLight(view) {
         const lean = 16 + (rows - r) * 7, a = onFloor(x + lean + 3, d0), b = onFloor(x + lean + 59, d0), e = onFloor(x + lean + 59, d1), f = onFloor(x + lean + 3, d1)
         g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...e); g.lineTo(...f)
         if (light < 1) { g.globalAlpha = 0.3 * (1 - light); g.fillStyle = glass(r, col); g.fill() }
-        if (light > 0) {
-          g.globalAlpha = light; g.fillStyle = `rgba(${hall.lit},0.5)`; g.fill()
-          g.save(); g.clip(falls)
-          g.fillStyle = beam
-          g.beginPath(); g.moveTo(x, y); g.lineTo(x + 62, y); g.lineTo(...onFloor(x + lean + 62, d1)); g.lineTo(...onFloor(x + lean, d1)); g.fill()
-          g.restore()
-        }
+        if (light > 0) { g.globalAlpha = light; g.fillStyle = patch; g.fill(); rays.push([light, x, y, onFloor(x + lean, d1), onFloor(x + lean + 62, d1)]) }
       }
+      g.save()
+      g.clip(falls)
+      g.fillStyle = beam
+      for (const [light, x, y, e, f] of rays) { g.globalAlpha = light; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 62, y); g.lineTo(...f); g.lineTo(...e); g.fill() }
+      g.restore()
       g.globalAlpha = 1
     },
     draw(ctx, strength) {

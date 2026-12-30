@@ -71,6 +71,33 @@ export function drawBlock(ctx, stamp, hall, n, b, x, y, kind) {
   })
 }
 
+// Blocks that stand still lie on one picture and cost one copy a frame. A block
+// that moves (`live`) is lifted off, drawn by itself, and laid back.
+export function makeWall(stamp) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), X = 20, Y = 50, WIDE = 760, HIGH = 300
+  let k = 0, of = null
+  const wipe = (b) => { g.clearRect(b.x - 2, b.y - 1.6, BRICK_W + 4, BRICK_H + 4.4); b.laid = 0 }
+  return {
+    draw(ctx, hall, n, bricks, live) {
+      const scale = Number(ctx.canvas.dataset.k)
+      if (k !== scale || of !== bricks) {
+        k = scale; of = bricks
+        c.width = Math.ceil(WIDE * k); c.height = Math.ceil(HIGH * k); c.dataset.k = k
+        g.setTransform(k, 0, 0, k, -Math.round(X * k), -Math.round(Y * k))
+        for (const b of bricks) b.laid = 0
+      }
+      for (const b of bricks) {
+        const still = b.alive && !live(b)
+        if (b.laid && (!still || b.laid !== b.hp)) wipe(b)
+        if (still && !b.laid) { drawBlock(g, stamp, hall, n, b, b.x, b.y, b.kind); b.laid = b.hp }
+      }
+      // On whole pixels of the board, or all of it would be a little soft.
+      const m = ctx.getTransform(), at = (v, off) => (Math.round(Math.round(v * k) + off) - off) / k
+      ctx.drawImage(c, at(X, m.e), at(Y, m.f), c.width / k, c.height / k)
+    },
+  }
+}
+
 /* ── Pieces of a broken block ────────────────────── */
 const MOST = 150
 export function makePieces() {

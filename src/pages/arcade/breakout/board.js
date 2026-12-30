@@ -9,7 +9,7 @@ import { glow, say, stamps, textSize } from '../../../components/arcade/canvasAr
 import makeFeel from '../../../components/arcade/feel'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
-import { GIFTS, drawBall, drawBlock, drawGift, drawPaddle, drawStar, drawTrail, makePieces } from './glass.js'
+import { GIFTS, drawBall, drawBlock, drawGift, drawPaddle, drawStar, drawTrail, makePieces, makeWall } from './glass.js'
 import { HALLS, makeLight, paintHall, windowOf } from './hall.js'
 import { COLS, hallOf, rowsOf, timeFor } from './levels.js'
 import { FLOOR, H, LAST, LASTS, PADDLE_H, PADDLE_Y, W, newRun, starsNow, steer, step, toLevel, waiting } from './rules.js'
@@ -19,13 +19,13 @@ export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
 const spring = (t) => { const u = Math.max(0, Math.min(1, t)) - 1; return 1 + 2.4 * u ** 3 + 1.4 * u ** 2 } // out, a little too far, back
 
 export default function makeBoard(canvas, area, host) {
-  const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), pieces = makePieces(), stamp = stamps()
+  const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), pieces = makePieces(), stamp = stamps(), wall = makeWall(stamps())
   const view = stageCanvas(canvas, W, H, { box: [-12, -14, W + 24, H + 50], up: 0.34, redraw: () => { draw(); show(true) } })
   const light = makeLight(view)
   const hands = { left: false, right: false, to: null, fire: false, go: false }
   let s, mode = 'ready', last = 0, raf = 0, scale = 0
   let since = 0       // frames since the last block fell
-  let dim = 0, flood = 0, stale = true
+  let dim = 0, flood = 0, stale = true, lit = -9
   let look = null     // what the rules do not know: how the paddle bends, who glows
   let shown = '', told = 0
 
@@ -218,13 +218,24 @@ export default function makeBoard(canvas, area, host) {
       ctx.globalAlpha = 1
     })
   }
+  const blockAt = (b, came, few) => {
+    if (came <= 0) return
+    const x = b.x + (b.jolt ? b.jx * b.jolt * 4 : 0), y = b.y + (b.jolt ? b.jy * b.jolt * 4 : 0) - (came < 1 ? (1 - spring(came)) * 46 : 0)
+    if (came < 1) ctx.globalAlpha = Math.min(1, came * 1.6)
+    if (few) glow(ctx, b.x + b.w / 2, b.y + b.h / 2, 74, '#fff1c2', few * 0.8)
+    drawBlock(ctx, stamp, look.hall, look.n, b, x, y, b.kind)
+    ctx.globalAlpha = 1
+  }
   function draw() {
     if (!look) return
     const k = canvas.width / view.w
     if (k !== scale) { scale = k; canvas.dataset.k = k; stale = true }
     const { hall, n, rows, lights } = look, still = calm.matches
     view.stamp(ctx, 'hall', `${n}-${rows}`, (g) => paintHall(g, view, hall, rows))
-    if (stale) { stale = false; light.paint(hall, rows, (r, c) => look.open[r][c], (r, c) => hall.glass[(look.gaps[r][c]?.maxHp || 1) - 1][1]) }
+    if (stale && (look.born - lit > 2 || look.born < lit || mode === 'paused')) {
+      stale = false; lit = look.born
+      light.paint(hall, rows, (r, c) => look.open[r][c], (r, c) => hall.glass[(look.gaps[r][c]?.maxHp || 1) - 1][1])
+    }
     light.draw(ctx, 0.9)
     if (flood) {
       light.draw(ctx, flood * 0.6)
@@ -233,16 +244,9 @@ export default function makeBoard(canvas, area, host) {
 
     feel.before(ctx, view)
     const few = s.left <= 3 && !s.cleared ? 0.5 + (still ? 0.2 : 0.35 * Math.sin(look.born * 0.12)) : 0
-    for (const b of s.bricks) {
-      if (!b.alive) continue
-      const came = still ? 1 : (look.born - b.wait) / 16
-      if (came <= 0) continue
-      const x = b.x + (b.jolt ? b.jx * b.jolt * 4 : 0), y = b.y + (b.jolt ? b.jy * b.jolt * 4 : 0) - (came < 1 ? (1 - spring(came)) * 46 : 0)
-      if (came < 1) ctx.globalAlpha = Math.min(1, came * 1.6)
-      if (few) glow(ctx, b.x + b.w / 2, b.y + b.h / 2, 74, '#fff1c2', few * 0.8)
-      drawBlock(ctx, stamp, hall, n, b, x, y, b.kind)
-      ctx.globalAlpha = 1
-    }
+    const came = (b) => (still ? 1 : (look.born - b.wait) / 16), live = (b) => !!few || b.jolt > 0 || came(b) < 1
+    wall.draw(ctx, hall, n, s.bricks, live)
+    for (const b of s.bricks) if (b.alive && live(b)) blockAt(b, came(b), few)
     ctx.globalCompositeOperation = 'lighter'
     if (!still) for (const l of lights) { const t = 1 - l.t / l.life; glow(ctx, l.x, l.y, l.r * (1.1 - t * 0.3), l.color, t * 0.85) }
     for (const b of s.balls) if (!b.stuck) glow(ctx, b.x, b.y, 88, '#ffb45c', 0.22) // it lights what it passes
