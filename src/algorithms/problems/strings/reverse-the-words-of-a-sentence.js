@@ -82,7 +82,7 @@ export default {
       views: { sentence: { type: 'row', label: 'sentence' }, words: { type: 'queue', label: 'list of words' } },
       *steps({ sentence }) {
         const words = []
-        yield { at: 'begin', say: 'Read the sentence from left to right. The list of words is still empty.', vars: {}, sentence: { cells: sentence }, words: { cells: words } }
+        yield { at: 'begin', say: 'Look for the words from left to right and put them into a list. Once all are there, the list can be read backwards.', vars: {}, sentence: { cells: sentence }, words: { cells: words } }
         let before = 0
         for (const [from, to, word] of wordsOf(sentence)) {
           words.unshift(word)
@@ -160,7 +160,7 @@ string reverseWords(const string& sentence) {
       *steps({ sentence }) {
         const words = [], n = sentence.length
         let end = n
-        yield { at: 'begin', say: 'Begin behind the last letter. From there everything is read to the left.', vars: { end }, sentence: { cells: sentence, at: { end } }, words: { cells: words } }
+        yield { at: 'begin', say: 'The last word has to come first in the answer. So begin behind the last letter and read to the left.', vars: { end }, sentence: { cells: sentence, at: { end } }, words: { cells: words } }
         for (;;) {
           const old = end
           while (end > 0 && sentence[end - 1] === ' ') end--

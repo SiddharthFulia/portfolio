@@ -176,10 +176,10 @@ long long pressesToOne(long long a, long long m) {
       *steps({ a, m }) {
         const shared = gcd(a, m)
         if (shared > 1) {
-          yield { at: 'none', say: `${a} and ${m} share the factor ${shared}. All places that come to the front are multiples of ${shared}, so the 1 never comes.`, vars: { a, m, shared }, places: table(m, { bad: range(0, m).filter((p) => p % shared === 0) }), power: { rows: [['', '', '']], top: ['exponent', 'square', 'result'] } }
+          yield { at: 'none', say: `${a} and ${m} share the factor ${shared}. All places that come to the front are multiples of ${shared}, so the 1 never comes.`, vars: { a, m, shared }, places: table(m, { bad: range(0, m).filter((p) => p % shared === 0) }), power: { rows: [['', '', '']], top: ['power', 'square', 'result'] } }
           return -1
         }
-        const gone = new Set(), empty = { rows: [['', '', '']], top: ['exponent', 'square', 'result'] }
+        const gone = new Set(), empty = { rows: [['', '', '']], top: ['power', 'square', 'result'] }
         let free = m, rest = m
         yield { at: 'begin', say: `${a} and ${m} have no common factor, so there is an answer. It is a power of ${a}. Which one? That depends on how many places share no factor with ${m}, so count them.`, vars: { free }, places: table(m), power: empty }
         for (let p = 2; rest > 1; p++) {
@@ -197,10 +197,10 @@ long long pressesToOne(long long a, long long m) {
           const old = result
           if (e % 2) result = result * square % m
           rows.push([e, square, result])
-          yield { at: 'power', say: `${e} is ${e % 2 ? `odd, so multiply the result by ${square}: ${old} · ${square} leaves ${result}` : `even, so the result ${result} stays`}.${e > 1 ? ` Then halve ${e} and square ${square}.` : ' This was the last factor.'}`, vars: { exponent: e, square, result }, power: { rows, top: ['exponent', 'square', 'result'], tone: { now: [[rows.length - 1, 2]] } } }
+          yield { at: 'power', say: `${e} is ${e % 2 ? `odd, so multiply the result by ${square}: ${old} · ${square} leaves ${result}` : `even, so the result ${result} stays`}.${e > 1 ? ` Then halve ${e} and square ${square}.` : ' This was the last factor.'}`, vars: { exponent: e, square, result }, power: { rows, top: ['power', 'square', 'result'], tone: { now: [[rows.length - 1, 2]] } } }
           square = square * square % m
         }
-        yield { at: 'power', say: `The rest is ${result}. ${result} · ${a} is ${result * a}, and that is ${m} · ${(result * a - 1) / m} and 1 more.`, vars: { result }, places: table(m, { gone: [...gone], kept: free2.filter((x) => x !== result), good: [result] }), ...(rows.length ? { power: { rows, top: ['exponent', 'square', 'result'], tone: { good: [[rows.length - 1, 2]] } } } : {}) }
+        yield { at: 'power', say: `The rest is ${result}. ${result} · ${a} is ${result * a}, and that is ${m} · ${(result * a - 1) / m} and 1 more.`, vars: { result }, places: table(m, { gone: [...gone], kept: free2.filter((x) => x !== result), good: [result] }), ...(rows.length ? { power: { rows, top: ['power', 'square', 'result'], tone: { good: [[rows.length - 1, 2]] } } } : {}) }
         return result
       },
       code: {

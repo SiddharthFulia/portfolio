@@ -265,7 +265,7 @@ int zerosAtEnd(int n) {
         for (let q = 5; q <= n; q *= 5) powers.push(q)
         let zeros = 0, left = n
         const draw = (at, say, done, tone, vars = {}) => ({ at, say, vars: { ...vars, n: left, zeros }, fives: { rows: tens.length ? [tens, ...powers.map((q, r) => tens.map((k) => (r < done && k % q === 0 ? 1 : '')))] : [['none']], left: tens.length ? ['factor', ...powers.map((q) => `of ${q}`)] : undefined, tone } })
-        yield draw('begin', `Begin with 0 zeros. Every five among the factors 1 to ${n} will give one.`, 0, {})
+        yield draw('begin', `Each five among the factors 1 to ${n} makes one zero at the end. So count the fives, and begin with 0.`, 0, {})
         for (const [r, q] of powers.entries()) {
           const before = left
           left = Math.floor(left / 5)

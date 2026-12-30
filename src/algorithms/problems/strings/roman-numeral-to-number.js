@@ -201,7 +201,7 @@ int romanToNumber(string numeral) {
       *steps({ numeral }) {
         const n = numeral.length, share = Array(n).fill('')
         let number = 0
-        yield { at: 'begin', say: 'The sum begins at 0. Each sign is compared with the one behind it.', vars: { number }, numeral: { cells: numeral }, share: { cells: share } }
+        yield { at: 'begin', say: 'Wanted is the sum, and it begins at 0. Compare each sign with the one behind it: in front of a larger one it is taken off, otherwise it is added.', vars: { number }, numeral: { cells: numeral }, share: { cells: share } }
         for (let i = 0; i < n; i++) {
           const value = VALUE[numeral[i]], next = VALUE[numeral[i + 1]] ?? 0, off = value < next
           number += off ? -value : value

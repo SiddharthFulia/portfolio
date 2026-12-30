@@ -244,9 +244,9 @@ vector<long long> allDivisors(long long n) {
         // Down stand the divisors that were there before the prime, to the right each one times its powers
         let old = [1], powers = [1]
         const column = (c, tone) => ({ [tone]: old.map((_, r) => [r, c]) })
-        const table = (tone) => ({ rows: old.map((x) => powers.map((q) => x * q)), top: powers.map((q) => (q === 1 ? '' : `· ${q}`)), tone })
+        const table = (tone) => ({ rows: old.map((x) => powers.map((q) => x * q)), top: powers.map((q) => (q === 1 ? '' : `·${q}`)), tone })
         const draw = (at, say, tone, power) => ({ at, say, vars: { n: rest, d, ...(power && { power }) }, found: table(tone) })
-        yield draw('begin', 'Without any prime there is only the divisor 1. Begin with that.', column(0, 'now'))
+        yield draw('begin', 'Each divisor is a product of some of the primes in the number. Without any prime it is the 1, so begin with that.', column(0, 'now'))
         for (; d * d <= rest; d++) {
           if (rest % d) { yield draw('try', `${d} does not divide ${rest}. Nothing new comes in.`, {}); continue }
           old = [...found]; powers = [1]

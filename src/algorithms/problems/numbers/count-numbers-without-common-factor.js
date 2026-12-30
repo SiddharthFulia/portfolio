@@ -304,7 +304,7 @@ long long fullRounds(long long n) {
           primes.push(q)
           return draw(at, `${why} Of the ${before} numbers that are left, ${q === 2 ? 'every other one' : `one in ${q}`} is a multiple of ${q}. ${before} - ${before / q} is ${count}.`, { gone: spots(gone), bad: spots(hit) }, { n: rest, p: q })
         }
-        yield draw('begin', `Begin with the count ${n}, as if every number were fine.`, { now: spots(all) }, { n })
+        yield draw('begin', `Begin with the count ${n}, as if every number were fine. Then take off those that share a prime with ${n}.`, { now: spots(all) }, { n })
         for (; p * p <= rest; p++) {
           if (rest % p) { yield draw('look', `${p} does not divide ${rest}. The count stays ${count}.`, { gone: spots(lost()) }, { n: rest, p }); continue }
           yield shrink(p, 'shrink', `${p} divides ${rest}.`)
