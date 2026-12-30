@@ -6,7 +6,7 @@ import Fields from "../../parts/Fields";
 import { canvas } from "../../parts/pictures";
 import Item from "./Item";
 import { drawn, pixels } from "./lib";
-import { boxOf, placeIn } from "./parts";
+import { boxOf, letGo, placeIn } from "./parts";
 import { studio } from "./Studio";
 
 const id = () => Math.random().toString(36).slice(2, 8);
@@ -17,7 +17,7 @@ function Areas({ state, work, v }) {
   const [now, setNow] = useState(null), start = useRef(null);
   const rect = ([x, y], [a, b]) => ({ x: Math.min(x, a), y: Math.min(y, b), w: Math.abs(a - x), h: Math.abs(b - y) });
   const down = (e) => { if (e.button > 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); start.current = placeIn(e, boxOf(e)); setNow({ ...rect(start.current, start.current) }); };
-  const move = (e) => { if (start.current) setNow(rect(start.current, placeIn(e, boxOf(e)))); };
+  const move = (e) => { if (!start.current) return; if (letGo(e)) up(e); else setNow(rect(start.current, placeIn(e, boxOf(e)))); };
   const up = (e) => {
     if (!start.current) return; const r = rect(start.current, placeIn(e, boxOf(e))), p = start.current; start.current = null; setNow(null);
     // a short press on nothing lets go of the chosen area, or puts one there when none is chosen

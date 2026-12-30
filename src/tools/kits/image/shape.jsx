@@ -7,7 +7,7 @@ import { problem } from "../../problem";
 import CropBox, { Ratios, ratioOf, shaped } from "./CropBox";
 import { PAGE_CORNERS } from "./examples";
 import { asNumber, drawn } from "./lib";
-import { Dot, arrows, boxOf } from "./parts";
+import { Dot, arrows, boxOf, letGo } from "./parts";
 import { studio } from "./Studio";
 
 // ── Crop ──
@@ -173,7 +173,7 @@ export function Pan({ label, onPan, onZoom }) {
   const fingers = useRef(new Map()), ref = useRef(null), zoom = useRef(onZoom); zoom.current = onZoom;
   useEffect(() => { const el = ref.current, wheel = (e) => { if (!e.ctrlKey && !el.matches(":focus-visible, :active, :hover")) return; e.preventDefault(); zoom.current?.(Math.exp(-e.deltaY * 0.0015)); }; el.addEventListener("wheel", wheel, { passive: false }); return () => el.removeEventListener("wheel", wheel); }, []);
   const move = (e) => {
-    const all = fingers.current, was = all.get(e.pointerId); if (!was) return;
+    const all = fingers.current, was = all.get(e.pointerId); if (!was) return; if (letGo(e)) { all.delete(e.pointerId); return; }
     const r = boxOf(e).getBoundingClientRect(), now = [e.clientX, e.clientY];
     if (all.size === 1) onPan((now[0] - was[0]) / r.width, (now[1] - was[1]) / r.height);
     else { const other = [...all].find(([id]) => id !== e.pointerId)[1], d = (p) => Math.hypot(p[0] - other[0], p[1] - other[1]) || 1; onZoom?.(d(now) / d(was)); onPan((now[0] - was[0]) / 2 / r.width, (now[1] - was[1]) / 2 / r.height); }

@@ -97,6 +97,12 @@ export function Stage({ canvas, before, split, label = "The result", over, open,
   );
 }
 
+/** A move without a pressed button: the release got lost, outside the window for example. Lets go, so that the next press is not swallowed. */
+export function letGo(e, el = e.currentTarget) {
+  if (e.buttons) return false;
+  if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+  return true;
+}
 /** Follows a pointer from pointerdown on: move gets the way so far as a share of the box. */
 export function follow(e, box, move, end) {
   if (e.button > 0) return;
@@ -104,7 +110,7 @@ export function follow(e, box, move, end) {
   const el = e.currentTarget, id = e.pointerId, r = box.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
   el.setPointerCapture(id);
   el.focus?.({ preventScroll: true });
-  const go = (ev) => { if (ev.pointerId === id) move((ev.clientX - x0) / r.width, (ev.clientY - y0) / r.height, ev, r); };
+  const go = (ev) => { if (ev.pointerId !== id) return; if (letGo(ev, el)) stop(ev); else move((ev.clientX - x0) / r.width, (ev.clientY - y0) / r.height, ev, r); };
   const stop = (ev) => { if (ev.pointerId !== id) return; el.removeEventListener("pointermove", go); el.removeEventListener("pointerup", stop); el.removeEventListener("pointercancel", stop); end?.(); };
   el.addEventListener("pointermove", go); el.addEventListener("pointerup", stop); el.addEventListener("pointercancel", stop);
 }

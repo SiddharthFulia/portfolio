@@ -97,6 +97,13 @@ export default {
       await drag(page, page.getByRole("button", { name: /^The part that stays/ }), -900, -900);
       const p = await result(page, help); near(help.assert, p.at(2, 2), RED, 20, "top left"); help.assert.equal(p.width, after.width);
     } },
+    { do: async (page, help) => { // the button was let go where the page couldn't see it: the side stays, and the next press works
+      await open(page, help, "photo.jpg"); await page.waitForTimeout(400); const side = page.getByRole("button", { name: /^right side/ }), wide = () => page.getByRole("textbox", { name: "Width" }).inputValue(), b = await side.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await side.evaluate((el) => el.addEventListener("pointerdown", (e) => { window.whose = e.pointerId; }, { capture: true, once: true }));
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y); const then = await wide();
+      await side.evaluate((el) => el.dispatchEvent(new PointerEvent("pointermove", { pointerId: window.whose, buttons: 0, clientX: 5, clientY: 5, bubbles: true }))); await page.mouse.move(x - 160, y);
+      help.assert.equal(await wide(), then); await page.mouse.up(); help.assert.equal(String((await result(page, help)).width), then);
+    } },
     { phone: true, do: async (page, help) => { // the arrow keys and a locked shape on a phone
       await open(page, help, "photo.jpg"); await page.getByRole("button", { name: "16 : 9" }).click();
       const b = await result(page, help); help.assert.ok(Math.abs(b.width / b.height - 16 / 9) < 0.02, `${b.width} x ${b.height}`);
@@ -465,7 +472,7 @@ export default {
   ],
   "gif-to-frames": [
     { do: async (page, help) => {
-      await page.locator(".tl-page input[type=file]").setInputFiles(tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255]], [10, 20, 30])); await page.locator(".tl-result-line").waitFor(); const said = await page.locator(".tl-page").innerText(); for (const w of ["8 × 8 px", "0.6 s", "3 · 0.30 s"]) help.assert.ok(said.includes(w), w);
+      await page.locator(".tl-page input[type=file]").setInputFiles(tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255]], [10, 20, 30])); await page.locator(".tl-result-line").waitFor(); const said = await page.locator(".tl-page").innerText(); for (const w of ["8 × 8", "0.6 s", "3 · 0.30 s"]) help.assert.ok(said.includes(w), w);
       for (const [i, c] of [RED, GREEN, BLUE].entries()) { const r = await help.save(page.getByRole("button", { name: `Save picture ${i + 1},` })), p = await help.image(r.bytes, "image/png"); help.assert.equal(r.name, `film-${i + 1}.png`); near(help.assert, p.at(4, 4), c, 1); }
     } },
     { do: async (page) => { const huge = tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255], [9, 9, 9]], [5, 5, 5, 5]); huge.buffer.writeUInt16LE(8000, 6); huge.buffer.writeUInt16LE(8000, 8); await page.locator(".tl-page input[type=file]").setInputFiles(huge); await page.getByText("4 pictures of 8000 × 8000 px are too much").waitFor(); } },

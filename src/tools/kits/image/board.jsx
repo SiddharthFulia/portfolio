@@ -18,7 +18,7 @@ import useUrl from "../../parts/useUrl";
 import { startValues } from "../../parts/values";
 import { readSvg } from "./convert";
 import { drawn, example, fileOf, kinds } from "./lib";
-import { Desk, Save, Stage, useLive } from "./parts";
+import { Desk, Save, Stage, letGo, useLive } from "./parts";
 
 const KINDS = kinds(["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]);
 export const board = (def) => ({ kind: "page", many: true, least: 2, most: 60, ...def, fields: [...(def.fields ?? []), { id: "to", label: "Save as", type: "choice", options: def.saveAs ?? KINDS }], Page: Board });
@@ -57,7 +57,7 @@ const Thumb = ({ file }) => { const url = useUrl(file); return <img src={url} al
 export function Order({ files, setFiles, at, setAt }) {
   const box = useRef(null), from = useRef(null);
   const swap = (i, k) => { if (k < 0 || k >= files.length || i === k) return; const l = [...files], [f] = l.splice(i, 1); l.splice(k, 0, f); setFiles(l); setAt(k); };
-  const move = (e) => { if (from.current === null) return; const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-i]"); if (!el || !box.current.contains(el)) return; const k = Number(el.dataset.i); if (k !== from.current) { swap(from.current, k); from.current = k; } };
+  const move = (e) => { if (from.current === null) return; if (letGo(e)) { stop(); return; } const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-i]"); if (!el || !box.current.contains(el)) return; const k = Number(el.dataset.i); if (k !== from.current) { swap(from.current, k); from.current = k; } };
   const stop = () => { from.current = null; };
   return (
     <div className="im-order">

@@ -5,7 +5,7 @@ import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import { canvas } from "../../parts/pictures";
 import { drawn, fileOf, kinds } from "./lib";
-import { Desk, Save, arrows } from "./parts";
+import { Desk, Save, arrows, letGo } from "./parts";
 
 // ── Strokes ──
 // A stroke is { c colour, w width, e eraser, p: [x, y, force, …] }, places in parts of the width of the paper.
@@ -43,7 +43,7 @@ function Paper({ strokes, onStroke, shape, pen, lively, label, back, line, mirro
   const show = () => { const c = ref.current, x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); x.drawImage(base.current, 0, 0); paintStrokes(c, twins(now.current), lively); };
   const at = (e) => { const r = ref.current.getBoundingClientRect(); return [round((e.clientX - r.left) / r.width), round((e.clientY - r.top) / r.width), e.pointerType === "pen" ? round(e.pressure || 0.01) : 0]; };
   const down = (e) => { if (e.button > 0 || now.current) return; e.preventDefault(); e.currentTarget.focus({ preventScroll: true }); setCross(null); e.currentTarget.setPointerCapture(e.pointerId); now.current = { ...pen, p: at(e), id: e.pointerId }; show(); };
-  const move = (e) => { const s = now.current; if (!s || s.id !== e.pointerId) return; for (const ev of e.nativeEvent.getCoalescedEvents?.() ?? [e]) { const q = at(ev), n = s.p.length; if (Math.hypot(q[0] - s.p[n - 3], q[1] - s.p[n - 2]) > 0.0012) s.p.push(...q); } requestAnimationFrame(() => now.current === s && show()); };
+  const move = (e) => { const s = now.current; if (!s || s.id !== e.pointerId) return; if (letGo(e)) { up(e); return; } for (const ev of e.nativeEvent.getCoalescedEvents?.() ?? [e]) { const q = at(ev), n = s.p.length; if (Math.hypot(q[0] - s.p[n - 3], q[1] - s.p[n - 2]) > 0.0012) s.p.push(...q); } requestAnimationFrame(() => now.current === s && show()); };
   const up = (e) => { const s = now.current; if (!s || s.id !== e.pointerId) return; now.current = null; const { id: _, ...done } = s; onStroke(twins(done)); };
   // without a pointer: the arrow keys move a cross, the space bar puts the pen down and lifts it
   const keys = (e) => {
