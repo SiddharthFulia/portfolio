@@ -27,6 +27,8 @@ const SEEN = {
   drop: { at: () => [0, 0.36, 0.55], round: 88, up: 1.95, far: 1.85 },
   side: { at: (f) => [-f.side * 1.15, 0.4, 0], round: 128, up: 1.3, far: 2.4 },
 }
+// With reduced motion everybody simply sits down in front of it, and the picture changes once.
+const CALM = { ...SEEN.splat }, CUT = 0.12
 const WALL = 3.3 // the camera stays between the platforms
 const LOW = 0.85, HIGH = [0.85, 2.85]
 
@@ -40,7 +42,7 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
     ran: 0, z: shown, real: 0, age: 0, touched: false, landed: false,
     lands: LANDS[hit],
     /** The side from which one will look: the camera has to know before the figure falls. */
-    aim(from, tall) { seen = choose(from, tall); if (hit !== 'side') f.side = seen.s },
+    aim(from, tall, still) { seen = choose(from, tall, still); if (hit !== 'side') f.side = seen.s },
     /** What the figure has to know about the thing. */
     facts: () => ({ side: f.side, top: size.top, under: size.under, wall: hit === 'side' ? gap : -gap, deep: size.deep, high: f.high, speed }),
     step(dt, still) {
@@ -63,9 +65,9 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
       return on
     },
     /** How far they have turned towards the camera, sitting there. */
-    get turned() { return seen ? -seen.s * seen.turn * smooth((f.age - f.lands) / 0.3) : 0 },
+    turned: (still) => (seen ? -seen.s * seen.turn * (still ? Number(f.real > CUT) : smooth((f.age - f.lands) / 0.3)) : 0),
     look(cam, tall, still, body) {
-      const k = still ? (f.real > 0.12 ? 1 : 0) : smooth((f.real - 0.03) / 0.62), { p, lift } = seen
+      const k = still ? (f.real > CUT ? 1 : 0) : smooth((f.real - 0.03) / 0.62), { p, lift } = seen
       const kick = still ? 0 : exp(-f.real * 13)
       // the head goes about; the eye takes it easier
       eye ??= [...body]
@@ -88,8 +90,8 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
   // Nothing may stand where the camera goes, or between it and the face.
   const solid = [...others.map((o) => ({ x: o.x, z: o.z, y: o.low ? [0, LOW] : HIGH, d: 0.8 })), { x: lane, z: to, y: kind ? HIGH : [0, LOW], d: 0.6 }]
   const free = (px, py, pz, room) => solid.every((b) => abs(px - b.x) > 1 + room || py < b.y[0] - room || py > b.y[1] + room || abs(pz - b.z) > b.d + room)
-  const choose = (from, tall) => {
-    const how = SEEN[hit], at = how.at(f), focus = [f.x + at[0], at[1], at[2]], far = how.far * (tall ? 1.3 : 1)
+  const choose = (from, tall, still) => {
+    const how = still ? CALM : SEEN[hit], at = how.at(f), focus = [f.x + at[0], at[1], at[2]], far = how.far * (tall ? 1.3 : 1)
     const near = f.x > 0.5 ? -1 : f.x < -0.5 ? 1 : side // the side with more room
     const sides = hit === 'side' ? [side, side] : [near, -near]
     let best = null

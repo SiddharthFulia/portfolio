@@ -107,7 +107,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     cast.figure.dust.copy(ground.dust)
     cast.figure.rim.lerp(ground.rim, 1 - Math.exp(-4 * dt))
     cast.root.position.set(x, down ? toward(cast.root.position.y, 0, 9, slow) : high, 0)
-    cast.root.rotation.y = down ? fall.turned : 0
+    cast.root.rotation.y = down ? fall.turned(still) : 0
     if (down && !before) touch()
     if (status !== 'paused') cast.update(slow, pose)
 
@@ -177,7 +177,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   }
   function touch() {
     const { hit, kind, where, lane, into } = fall, { run } = crash
-    fall.aim({ x: cam.x, y: cam.y, z: cam.z }, stage.size.tall)
+    fall.aim({ x: cam.x, y: cam.y, z: cam.z }, stage.size.tall, calm.matches)
     pose.hit = fall.facts()
     const taken = (l) => l < 0 || l > 2 ? 0.55 : run.obstacles.some((o) => o.lane === l && o !== into && Math.abs(o.z - into.z) * M < 2.4) ? 0.1 : 2.1
     wreck.hit({ kind, where, hit, side: fall.side, force: clamp(fall.speed / 11, 0.8, 1.3), dx: clamp(x - lane, -0.45, 0.45), high: fall.high, x: lane, room: { left: taken(into.lane - 1), right: taken(into.lane + 1) } })
