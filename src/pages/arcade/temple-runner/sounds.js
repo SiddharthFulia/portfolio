@@ -1,6 +1,5 @@
 // What one hears in the ruins. Coins in a row climb a scale, stone answers with
 // a low knock, and the monkey is heard before it is seen.
-import { CLOSE } from './run'
 import { getSfx } from '../../../components/arcade/sfx'
 
 export default function makeSounds() {
@@ -26,11 +25,12 @@ export default function makeSounds() {
     // the stones before a corner light up
     now() { s.beep({ freq: 784, type: 'triangle', dur: 0.09, gain: 0.05 }); s.beep({ freq: 784, type: 'triangle', dur: 0.09, gain: 0.05, delay: 0.12 }) },
     turned() { [587, 880, 1175].forEach((freq, i) => s.beep({ freq, type: 'triangle', dur: 0.3, gain: 0.05, delay: i * 0.05 })); s.beep({ freq: 98, type: 'sine', dur: 0.2, gain: 0.1, sweep: -30 }) },
+    stumble() { s.noise({ dur: 0.22, gain: 0.09, filterFreq: 700, sweep: -350 }); s.beep({ freq: 150, type: 'triangle', dur: 0.18, gain: 0.1, sweep: -80 }); s.buzz(30) },
     mission() { s.win() },
     level() { s.level() },
     best() { [523, 659, 784, 1047, 1319].forEach((freq, i) => s.beep({ freq, type: 'triangle', dur: 0.5, gain: 0.05, delay: i * 0.08 })) },
     end(cause) {
-      if (cause === 'gap' || cause === 'corner') { const d = cause === 'corner' ? 0.45 : 0.1; s.noise({ dur: 1.1, gain: 0.07, filterFreq: 1800, sweep: -1500, filter: 'bandpass', delay: d }); s.beep({ freq: 520, type: 'sine', dur: 1, gain: 0.06, sweep: -430, delay: d }) } else { s.boom(); s.beep({ freq: 180, type: 'triangle', dur: 0.3, gain: 0.08, sweep: -110, delay: 0.05 }) }
+      if (cause === 'gap' || cause === 'corner') { const d = cause === 'corner' ? 0.45 : 0.1; s.noise({ dur: 1.1, gain: 0.07, filterFreq: 1800, sweep: -1500, filter: 'bandpass', delay: d }); s.beep({ freq: 520, type: 'sine', dur: 1, gain: 0.06, sweep: -430, delay: d }) } else s.boom()
       s.buzz(40)
     },
     // far: a call through the trees, near: chatter, close: right behind you
@@ -54,7 +54,7 @@ export default function makeSounds() {
         else { const f = 1900 + Math.random() * 1200; for (let i = 0; i < 3; i++) s.beep({ freq: f * (1 + i * 0.08), type: 'sine', dur: 0.08, gain: 0.008, sweep: i % 2 ? -400 : 500, delay: i * 0.12 }) }
       }
       // a heart that beats faster the nearer it is
-      if (monkey > CLOSE) { beat -= dt * (1.2 + (monkey - CLOSE) * 4); if (beat < 0) { beat += 1; s.beep({ freq: 58, type: 'sine', dur: 0.12, gain: 0.12, sweep: -18 }); s.beep({ freq: 52, type: 'sine', dur: 0.1, gain: 0.08, sweep: -15, delay: 0.16 }) } }
+      if (monkey > 0) { beat -= dt * (1.1 + monkey * 1.7); if (beat < 0) { beat += 1; s.beep({ freq: 58, type: 'sine', dur: 0.12, gain: 0.12, sweep: -18 }); s.beep({ freq: 52, type: 'sine', dur: 0.1, gain: 0.08, sweep: -15, delay: 0.16 }) } }
     },
   }
   return sounds

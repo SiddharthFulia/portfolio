@@ -4,13 +4,14 @@
 //
 //   const chase = makeChase(look, { onCall })     onCall('far' | 'near' | 'close' | 'yelp' | 'step', how loud)
 //   chase.update(dt, { run, s, x, speed, live, put, end, calm })
-//       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t, side } after the end, side: where the camera goes
+//       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t } after the end
+//   chase.comes(lane)    the runner has stumbled there
 //   chase.shown      0..1, as far as one sees it now (the rules jump, it runs)
 import makeMonkey from './monkey'
-import { CLOSE, NEAR } from './run'
 import { HALF, laneX } from './way'
 
 const BEHIND = [[0, 13], [0.2, 7.5], [0.27, 4.6], [0.36, 3.7], [0.45, 2.7], [0.6, 1.9], [0.8, 1.3], [1, 1]]
+const NEAR = 0.25, CLOSE = 0.45 // of `shown`: on the wall behind, and at their heels
 const WALL = HALF + 0.12, SEAT = 9.4
 const mix = (list, v) => {
   for (let i = 1; i < list.length; i++) if (v <= list[i][0]) { const [a, b] = [list[i - 1], list[i]]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]) }
@@ -32,6 +33,11 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
       side = -1; x = -WALL; seen = -1; wait = 5; called = 3; from = null
       root.visible = true
     },
+    comes(lane) {
+      called = 0; seen = -1
+      if (mode === 'sit') { mode = 'chase'; hop = 1 }
+      if (shown < NEAR) { side = lane === 1 ? side : lane > 1 ? -1 : 1; x = side * WALL } // never across the runner's way
+    },
     thrown(much) {
       if (mode !== 'chase') return
       if (shown > NEAR) { tumbling = 0.5; onCall('yelp', shown) }
@@ -39,7 +45,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
     },
     update(dt, { run, s, x: runnerX, speed, live, put, end, calm }) {
       let at, y = 0, move = 'run', reach = 0
-      shown = near(shown, run.monkey, 3, dt)
+      shown = near(shown, run.monkey > 0 ? 0.3 + 0.7 * run.monkey : 0, run.monkey > 0 ? 5 : 1.6, dt)
       back = near(back, 0, 1.3, dt)
       tumbling = Math.max(0, tumbling - dt)
       hop = Math.max(0, hop - dt / 0.42)
@@ -50,15 +56,15 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
         move = 'sit'
         if (s > SEAT - 1.5) { mode = 'chase'; hop = 1; onCall('near', 1) }
       } else if (end) {
-        const { cause, t } = end
+        const { cause, t } = end, caught = cause === 'monkey'
         from ??= { d: Math.min(5, mix(BEHIND, shown) + back), x, t0: t }
-        const e = ramp(0, cause === 'monkey' ? 0.34 : 1.15, t - from.t0), edge = cause === 'gap' || cause === 'corner'
-        const to = cause === 'monkey' ? { d: 0.62, x: runnerX } : edge ? { d: cause === 'gap' ? 1.5 : 1.2, x: runnerX * 0.4 } : { d: 0.85, x: runnerX - end.side * 1.2 }
+        const e = ramp(0, caught ? 0.34 : 1.15, t - from.t0)
+        const to = caught ? { d: 0.62, x: runnerX } : { d: cause === 'gap' ? 1.5 : 1.2, x: runnerX * 0.4 }
         at = put(s - (from.d + (to.d - from.d) * e), from.x + (to.x - from.x) * e)
-        move = e < 1 ? (cause === 'monkey' ? 'leap' : 'run') : cause === 'monkey' ? 'hold' : edge ? 'peer' : 'stand'
-        y = cause === 'monkey' ? Math.sin(e * Math.PI) * 0.7 : 0
+        move = e < 1 ? (caught ? 'leap' : 'run') : caught ? 'hold' : 'peer'
+        y = caught ? Math.sin(e * Math.PI) * 0.7 : 0
         speed = 9
-        if (e === 1 && !from.told) { from.told = true; onCall(cause === 'monkey' ? 'close' : 'near', 1) }
+        if (e === 1 && !from.told) { from.told = true; onCall(caught ? 'close' : 'near', 1) }
       } else {
         const d = mix(BEHIND, shown) + back, inn = ramp(0.36, 0.56, shown)
         if (shown < NEAR) {

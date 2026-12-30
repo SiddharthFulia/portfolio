@@ -14,14 +14,15 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useSound from '../../components/arcade/useSound'
 import Hud from './temple-runner/Hud'
 import { CUSTOM_SCHEMA, DIFFICULTIES, RULES, levelAt } from './temple-runner/rules'
-import { PACE, TURN_Z, howNear, jump, newRun, slide, steer, step } from './temple-runner/run'
+import { PACE, TURN_Z, jump, newRun, slide, steer, step } from './temple-runner/run'
 import { earn, readBest, readEarned, writeBest } from './temple-runner/saved'
 import makeSounds from './temple-runner/sounds'
 
 const STEP = 1 / 60
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'slide', KeyS: 'slide' }
-const TITLES = { gap: 'You fell through a gap', rock: 'You ran into a rock', vine: 'You ran into the vines', corner: 'You missed the corner', monkey: 'The monkey got you' }
+const TITLES = { gap: 'You fell through a hole', corner: 'You missed the corner', monkey: 'Caught by the monkey' }
 const COUNTS = { coinCount: ['coin', 'coins'], gemCount: ['gem', 'gems'], turnCount: ['corner', 'corners'], slideCount: ['slide', 'slides'], jumpCount: ['jump', 'jumps'] }
+const howNear = (monkey) => (monkey > 0 ? 'Close' : 'Far')
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 // One true sentence about this run: what was nearly reached.
@@ -53,7 +54,7 @@ export default function TempleRunner() {
   const fresh = useCallback((next) => {
     const l = live.current
     l.run = newRun(undefined, readEarned().speedBonus)
-    l.due = 0; l.lit = l.passed = false; l.cheer = 0
+    l.due = 0; l.lit = l.passed = l.warned = false; l.cheer = 0
     l.goal = readBest()
     l.show?.fresh(l.run)
     hud.current?.clear()
@@ -82,6 +83,7 @@ export default function TempleRunner() {
     else if (e.type === 'turned') { sounds.turned(); l.lit = false }
     else if (e.type === 'mission') { const { speedBonus } = earn(); hud.current?.say(e.mission.label, `Mission done. From the next run you are ${Math.round(speedBonus * 100)}% faster.`); sounds.mission() }
     else if (e.type === 'level') sounds.level()
+    else if (e.type === 'stumble') { sounds.stumble(); if (!l.warned) { l.warned = true; hud.current?.warn('The monkey is close', 'Do not stumble again until it gives up.') } }
     else if (e.type === 'end') sounds.end(e.cause)
     else sounds[e.type]?.()
   }, [sounds])
@@ -91,7 +93,7 @@ export default function TempleRunner() {
     const l = live.current, { run } = l
     if (!run?.end || l.status !== 'playing') return
     const { score, cause } = run.end
-    setEnd({ score, cause, coins: run.coinCount, gems: run.gemCount, text: almost(run, l.goal), done: run.missions.filter((m) => m.done).map((m) => m.label), faster: readEarned().speedBonus || 0 })
+    setEnd({ score, cause, coins: run.coinCount, gems: run.gemCount, text: cause === 'monkey' ? 'You stumbled again while it was close.' : almost(run, l.goal), done: run.missions.filter((m) => m.done).map((m) => m.label), faster: readEarned().speedBonus || 0 })
     setSeen({ score, level: levelAt(score), monkey: howNear(run.monkey) })
     if (score > l.goal) { writeBest(score); setBest(score) }
     setStatus('over')
@@ -120,7 +122,7 @@ export default function TempleRunner() {
       }
     }
     show.draw(run, dt, run.alive && l.status === 'playing' ? l.due : 0, cfg, l.goal > 300 && !l.passed ? (l.goal - run.distance) * PACE : null)
-    if (l.status !== 'ready') { const at = show.figureOnScreen(); hud.current?.place(at.x, at.y, at.tall); hud.current?.breath(run.alive ? run.stamina : 1, run.sprinting && run.alive) }
+    if (l.status !== 'ready') { const at = show.figureOnScreen(); hud.current?.place(at.x, at.y, at.tall); hud.current?.breath(run.alive ? run.stamina : 1, run.sprinting && run.alive); hud.current?.monkey(run.alive ? run.monkey : 0) }
     if (l.status === 'playing' && !run.alive && show.over) {
       if (run.end.score <= l.goal || calm.matches || l.cheer > 1.5) finish()
       else {

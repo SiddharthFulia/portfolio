@@ -20,7 +20,7 @@
 
 /* Beside the runner: the origin is at their hip, --tall their height in px. */
 .tr-by { position: absolute; top: 0; left: 0; will-change: transform; }
-.tr-row { position: absolute; left: calc(var(--tall, 120px) * -0.62); top: calc(var(--tall, 120px) * -0.5); font-family: Poppins, sans-serif; font-size: 1.5rem; font-weight: 900; color: #ffd75e; text-shadow: 0 1px 0 #5a3a00, 0 2px 10px rgb(0 0 0 / 0.65); opacity: 0; transition: opacity 0.2s; }
+.tr-row { position: absolute; left: calc(var(--tall, 120px) * -0.2); top: calc(var(--tall, 120px) * -1); font-family: Poppins, sans-serif; font-size: 1.5rem; font-weight: 900; color: #ffd75e; text-shadow: 0 1px 0 #5a3a00, 0 2px 10px rgb(0 0 0 / 0.65); opacity: 0; transition: opacity 0.2s; }
 .tr-row[data-on] { opacity: 1; }
 .tr-breath { position: absolute; left: calc(var(--tall, 120px) * 0.3); top: calc(var(--tall, 120px) * -0.52); display: grid; justify-items: center; height: calc(var(--tall, 120px) * 0.95); min-height: 74px; opacity: 0; transition: opacity 0.25s; }
 .tr-breath[data-on] { opacity: 1; }
@@ -30,6 +30,15 @@
 .tr-breath[data-low] svg:first-child .tr-left { stroke: #ff8a70; }
 .tr-breath > svg:last-child { padding: 1px; border-radius: 50%; background: rgb(8 12 18 / 0.68); color: #8fe388; }
 .tr-breath[data-low] > svg:last-child { color: #ff8a70; }
+
+/* The same on the other side: how long the monkey stays close. */
+.tr-ape { left: auto; right: calc(var(--tall, 120px) * 0.3); }
+.tr-ape svg:first-child .tr-left { stroke: #ffa53a; }
+.tr-ape > svg:last-child { width: 28px; height: 28px; padding: 0; background: none; }
+.tr-toast .tr-face { display: none; width: 34px; height: 34px; }
+.tr-toast[data-warns] .tr-face { display: block; }
+.tr-toast[data-warns] .tr-face + span b { color: #ffc27a; }
+.tr-toast[data-warns] > .lucide { display: none; }
 
 /* Before the run: what could be done this time. */
 .tr-missions { position: absolute; z-index: 6; left: 14px; bottom: 14px; max-width: 17rem; padding: 12px 16px; border-radius: 16px; background: rgb(8 12 18 / 0.66); color: #fff; pointer-events: none; }

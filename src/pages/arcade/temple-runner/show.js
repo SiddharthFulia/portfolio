@@ -30,7 +30,7 @@ const near = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
 const pause = () => new Promise((r) => { setTimeout(r, 0) })
 
 // How long the scene of an end lasts before the card comes, in seconds.
-const LASTS = { gap: 1.7, corner: 2, rock: 1.8, vine: 1.8, monkey: 1.9 }
+const LASTS = { gap: 1.7, corner: 2, monkey: 1.9 }
 
 export default async function makeShow(canvas, { id, calm, frame, onLost, onCall }) {
   const stage = makeStage(canvas, { fov: 58, far: 300, onFrame: (dt, now) => frame(dt, now), onLost })
@@ -112,11 +112,14 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         const y = e.type === 'gem' ? 1 : 0.82 + e.thing.h * UP
         throwAt(x, y, -0.2, e.type === 'gem' ? { color: ['#e05cff', '#f7c4ff', '#ffffff'], add: 1.2, n: 22, size: 0.3, life: 0.8, up: 3, speed: 3.6, fall: 5 } : { color: ['#ffd75e', '#fff3c4'], add: 1.2, n: 5, size: 0.2, life: 0.38, up: 1.8, speed: 1.9, fall: 4 })
         if (e.type === 'gem') chase.thrown(1.4)
+      } else if (e.type === 'knock') { // the rock flies aside, the vines tear
+        const it = live.find((l) => l.thing === e.thing)
+        if (it?.kind === 'rock') { world.take(it.pool, it.i); live.splice(live.indexOf(it), 1); throwAt(x, 0.35, -0.5, { color: ['#4d6a8f', '#33486b', '#7f9bb8'], add: 2, n: 20, size: 0.24, life: 0.8, speed: 4, up: 3.4, fall: 11 }) } else throwAt(x, 1.2, -0.5, { color: ['#48a83f', '#2f8f3c', '#ff6f4e'], add: 2, n: 24, size: 0.17, life: 1.2, speed: 2.8, up: 2.2, fall: 3 })
+      } else if (e.type === 'stumble') { dip = -0.3; chase.comes(run.lane)
       } else if (e.type === 'end') {
         end = { cause: e.cause, t: 0, s: run.gone * METRE, speed: run.pace * METRE, high: run.height * UP }
-        side = end.side = x > 0.5 ? -1 : 1
-        if (e.cause === 'rock' || e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 16, size: 0.6, life: 0.9, speed: 2.4, up: 2 })
-        else if (e.cause === 'vine') throwAt(x, 1.2, -0.5, { color: ['#48a83f', '#2f8f3c', '#ff6f4e'], add: 2, n: 22, size: 0.16, life: 1.3, speed: 2.4, up: 2.2, fall: 3 })
+        side = x > 0.5 ? -1 : 1
+        if (e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 16, size: 0.6, life: 0.9, speed: 2.4, up: 2 })
       }
     },
 
@@ -137,7 +140,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       if (end) {
         end.t += dt
         const { t, cause } = end, edge = cause === 'corner' ? ROUND + HALF - 0.6 : 0
-        const roll = cause === 'corner' ? end.speed * t : cause === 'gap' ? Math.min(0.5, end.speed * t * 0.3) : cause === 'monkey' ? end.speed * 0.16 * (1 - Math.exp(-t * 6)) : 0.12 * (1 - Math.exp(-t * 5))
+        const roll = cause === 'corner' ? end.speed * t : cause === 'gap' ? Math.min(0.5, end.speed * t * 0.3) : end.speed * 0.16 * (1 - Math.exp(-t * 6))
         const on = cause === 'corner' ? Math.min(edge, roll) : roll
         s = end.s + on
         ahead2 = Math.min(roll - on, 1 + end.speed * 0.35 * (1 - Math.exp(-Math.max(0, roll - on) / 5)))
@@ -206,8 +209,8 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       pose.power = run.sprinting && !end ? 'sprint' : null
       pose.t = 0
       if (cheering) pose.move = 'cheer'
-      else if (end) { pose.move = end.cause === 'monkey' ? 'caught' : falls || end.cause === 'gap' ? 'stumble' : missed ? 'run' : 'fall'; if (pose.move === 'stumble') pose.speed = 9 }
-      else if (run.height > 0) { pose.move = 'jump'; pose.t = Math.min(1, jumped / JUMP_S) } else if (run.slide > 0) { pose.move = 'slide'; pose.t = Math.min(1, slid / SLIDE_S) } else pose.move = landed < 0.16 ? 'land' : 'run'
+      else if (end) { pose.move = end.cause === 'monkey' ? 'caught' : falls || end.cause === 'gap' ? 'stumble' : 'run'; if (pose.move === 'stumble') pose.speed = 9 }
+      else if (run.height > 0) { pose.move = 'jump'; pose.t = Math.min(1, jumped / JUMP_S) } else if (run.slide > 0) { pose.move = 'slide'; pose.t = Math.min(1, slid / SLIDE_S) } else pose.move = run.trip > 0.1 ? 'stumble' : landed < 0.16 ? 'land' : 'run'
       cast.figure.dust.set('#d8c59a')
       cast.update(dt, pose)
       bits.update(dt)
@@ -219,9 +222,8 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       dip = near(dip, 0, 9, dt)
       if (cheering) Object.assign(cam, { x: tall ? 0 : 0.9, y: 1.25, z: tall ? -4.6 : -3.9, tx: tall ? 0 : 0.95, ty: tall ? 0.1 : 0.95, tz: 0, fov: 42 })
       else if (end && !(end.cause === 'gap' || missed)) {
-        // Round to the front, to see both faces; to the side when something lies
-        // before the runner.
-        const k = still ? 1 : ease(Math.min(1, end.t / 1.15)), a = k * (end.cause === 'monkey' ? 2.35 : 1.45), far = 5 + (tall ? 0.9 : 0) - k * 1.5
+        // Round to the front, to see both faces.
+        const k = still ? 1 : ease(Math.min(1, end.t / 1.15)), a = k * 2.35, far = 5 + (tall ? 0.9 : 0) - k * 1.5
         cam.x = x * 0.8 + side * Math.sin(a) * far
         cam.z = Math.cos(a) * far
         cam.y = (tall ? 3.7 : 2.95) - k * (tall ? 2 : 1.45)

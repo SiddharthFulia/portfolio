@@ -3,7 +3,7 @@
 // loop, React only builds it.
 //   const hud = useRef()   <Hud ref={hud} />
 //   hud.current.coins(12, row)  .gems(2)  .breath(0..1, x, y, tall, on)
-//   hud.current.mission('Collect 50 coins')  .say('Your best')  .clear()
+//   .monkey(1..0)  how long it stays close    .say('Mission done', 'more')  .warn(…)  .clear()
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { Check, ChevronsRight } from 'lucide-react'
 import './temple.css'
@@ -18,8 +18,12 @@ const Gem = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l9 9-9 19L7 11z" fill="#b13cf0" /><path d="M16 2l9 9H7z" fill="#f2a6ff" /><path d="M16 2l4 9-4 19-4-19z" fill="#e05cff" /><path d="M16 2l4 9h-8z" fill="#ffd9ff" /></svg>
 )
 
+const Ape = () => (
+  <svg viewBox="0 0 32 32" className="tr-face" aria-hidden="true"><path d="M16 1l3 4 5-2 0 5 6 1-3 5 4 4-5 2 0 6-6-1-4 6-4-6-6 1 0-6-5-2 4-4-3-5 6-1 0-5 5 2z" fill="#ffb52e" /><path d="M16 8c6 0 8 4 8 8 0 6-4 10-8 10s-8-4-8-10c0-4 2-8 8-8z" fill="#3f8fd0" /><path d="M10 14.5l5 2M22 14.5l-5 2" stroke="#10131f" strokeWidth="2.6" strokeLinecap="round" /><path d="M12.5 22.5q3.5-2.6 7 0" fill="none" stroke="#10131f" strokeWidth="2" strokeLinecap="round" /></svg>
+)
+
 export default forwardRef(function Hud(_, ref) {
-  const coins = useRef(null), gems = useRef(null), breath = useRef(null), row = useRef(null), toast = useRef(null), gemSign = useRef(null)
+  const monkey = useRef(null), coins = useRef(null), gems = useRef(null), breath = useRef(null), row = useRef(null), toast = useRef(null), gemSign = useRef(null)
   const until = useRef({})
 
   useImperativeHandle(ref, () => {
@@ -48,17 +52,23 @@ export default forwardRef(function Hud(_, ref) {
         el.toggleAttribute('data-on', left < 0.995 || on)
         el.toggleAttribute('data-low', left < 0.28)
       },
-      say(text, small) {
+      monkey(left) {
+        monkey.current.style.setProperty('--left', left.toFixed(3))
+        monkey.current.toggleAttribute('data-on', left > 0)
+      },
+      warn(text, small) { this.say(text, small, true) },
+      say(text, small, warns = false) {
         const el = toast.current
-        el.children[1].children[0].textContent = text
-        el.children[1].children[1].textContent = small ?? ''
+        el.toggleAttribute('data-warns', warns)
+        el.lastChild.children[0].textContent = text
+        el.lastChild.children[1].textContent = small ?? ''
         el.dataset.on = ''
         later('toast', 2800, () => delete el.dataset.on)
       },
       clear() {
         coins.current.lastChild.textContent = gems.current.lastChild.textContent = 0
         for (const el of [row.current, toast.current, gemSign.current]) delete el.dataset.on
-        breath.current.removeAttribute('data-on')
+        for (const el of [breath.current, monkey.current]) el.removeAttribute('data-on')
       },
     }
   }, [])
@@ -71,10 +81,14 @@ export default forwardRef(function Hud(_, ref) {
       </div>
       <div className="tr-top">
         <p ref={gemSign} className="tr-gem"><Gem /><span><b>+25 m</b>The monkey falls back</span></p>
-        <p ref={toast} className="tr-toast" role="status"><Check size={22} aria-hidden="true" /><span><b /><small /></span></p>
+        <p ref={toast} className="tr-toast" role="status"><Check size={22} aria-hidden="true" /><Ape /><span><b /><small /></span></p>
       </div>
       <div className="tr-by">
         <b ref={row} className="tr-row" aria-hidden="true" />
+        <span ref={monkey} className="tr-breath tr-ape" aria-hidden="true">
+          <svg viewBox="0 0 24 80"><path d="M18 76A74 74 0 0 1 18 4" pathLength="1" /><path d="M18 76A74 74 0 0 1 18 4" pathLength="1" className="tr-left" /></svg>
+          <Ape />
+        </span>
         <span ref={breath} className="tr-breath" aria-hidden="true">
           <svg viewBox="0 0 24 80"><path d="M6 76A74 74 0 0 0 6 4" pathLength="1" /><path d="M6 76A74 74 0 0 0 6 4" pathLength="1" className="tr-left" /></svg>
           <ChevronsRight size={16} />

@@ -45,13 +45,28 @@ for (let seed = 1; seed <= 40; seed++) {
     assert.equal(run.level, temple.levelAt(run.score))
   }
 }
-const near = newRun(1)
-near.monkey = 0.998
-for (let f = 0; f < 60 && near.alive; f++) step(near, 1 / 60, cfg)
-ends.add(near.end?.cause)
-assert.deepEqual([...ends].sort(), ['corner', 'gap', 'monkey', 'rock', 'vine'], 'every end can happen')
+assert.deepEqual([...ends].sort(), ['corner', 'gap', 'monkey'], 'every end can happen')
 
 const tired = newRun(1)
 for (let f = 0; f < 130; f++) { tired.sprint = tired.sprint || f === 0; step(tired, 1 / 60, cfg) }
 assert.equal(tired.sprint, false, 'out of breath: the sprint stops until it is pressed again')
-console.log('PASS temple: a run repeats exactly, and has five ways to end')
+console.log('PASS temple: a run repeats exactly, and has three ways to end')
+
+// The monkey: one stumble brings it close, a second one while it is close ends the run.
+const rock = (run, z = 0.3) => run.obstacles.push({ lane: run.lane, z, type: 'rock' })
+const wait = (run, seconds) => { for (let f = 0; f < seconds * 60 && run.alive; f++) { run.obstacles.length = 0; run.turnIn = 99; step(run, 1 / 60, cfg) } }
+const once = newRun(1)
+rock(once); step(once, 1 / 60, cfg)
+assert.ok(once.alive && once.monkey > 0.9, 'a stumble is not the end, but the monkey is close')
+rock(once); step(once, 1 / 60, cfg)
+assert.ok(once.alive, 'while one still stumbles nothing else counts')
+wait(once, 2)
+rock(once); step(once, 1 / 60, cfg)
+assert.deepEqual([once.alive, once.end?.cause], [false, 'monkey'])
+const calmer = newRun(1)
+rock(calmer); step(calmer, 1 / 60, cfg)
+wait(calmer, cfg.monkeyStays + 0.2)
+assert.equal(calmer.monkey, 0, 'it gives up after its time')
+rock(calmer); step(calmer, 1 / 60, cfg)
+assert.ok(calmer.alive, 'and the next stumble is a first one again')
+console.log('PASS temple: caught at the second stumble, and only while the monkey is close')

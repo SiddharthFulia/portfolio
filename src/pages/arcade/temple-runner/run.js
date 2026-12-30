@@ -18,10 +18,10 @@ export const TURN_ROLL = 30   // the shortest way to the next corner, at a turn 
 export const JUMP_S = 0.8
 export const SLIDE_S = 0.6
 
-// How near the monkey is, in three steps for eye and ear; the rules know none.
-// In play it spends about two thirds of the time below 0.25 and rarely passes 0.6.
-export const NEAR = 0.25, CLOSE = 0.45
-export const howNear = (monkey) => (monkey > CLOSE ? 'Close' : monkey > NEAR ? 'Near' : 'Far')
+// Who runs into a rock or through vines stumbles, and the monkey is close:
+// `monkey` goes from 1 down to 0. A second stumble before that ends the run.
+export const TRIP_S = 0.9     // so long after a stumble nothing else counts as one
+const STAYS_S = 15            // Custom has no slider for it
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0
@@ -63,7 +63,7 @@ export function newRun(seed = (Math.random() * 0xffffffff) >>> 0, speedBonus = 0
     turnIn: 40 + rand() * 30, turnDir: 0, spawnIn: 40,
     distance: 0, gone: 0, speed: 260, pace: 0, score: 0, level: 1,
     coinCount: 0, gemCount: 0, turnCount: 0, slideCount: 0, jumpCount: 0,
-    monkey: 0.2, sprint: false, sprinting: false, stamina: 1,
+    monkey: 0, trip: 0, sprint: false, sprinting: false, stamina: 1,
   }
 }
 
@@ -77,7 +77,6 @@ export function steer(run, dir) {
   if (run.turnDir === 0 || run.turnIn >= TURN_Z || dir !== run.turnDir) return
   run.turnCount += 1
   run.turnDir = 0
-  run.monkey = Math.max(0, run.monkey - 0.15)
   run.events.push({ type: 'turned', dir })
 }
 
@@ -117,12 +116,22 @@ function spawn(run) {
   }
 }
 
-// `cause`: gap, rock, vine, corner or monkey.
+// `cause`: gap, corner or monkey.
 function end(run, cause) {
   if (!run.alive) return
   run.alive = false
   run.end = { cause, score: run.score }
   run.events.push({ type: 'end', cause })
+}
+
+function stumble(run, thing) {
+  thing.hit = true
+  run.events.push({ type: 'knock', thing })
+  if (run.trip > 0) return
+  if (run.monkey > 0) { end(run, 'monkey'); return }
+  run.monkey = 1
+  run.trip = TRIP_S
+  run.events.push({ type: 'stumble' })
 }
 
 export function step(run, dt, cfg) {
@@ -134,6 +143,7 @@ export function step(run, dt, cfg) {
     if (run.height < 0) { run.height = 0; run.fall = 0; run.events.push({ type: 'land' }) }
   }
   if (run.slide > 0) run.slide = Math.max(0, run.slide - dt)
+  if (run.trip > 0) run.trip = Math.max(0, run.trip - dt)
 
   const sprinting = run.sprinting = run.sprint && run.stamina > 0
   run.stamina = sprinting ? Math.max(0, run.stamina - dt * 0.5) : Math.min(1, run.stamina + dt * 0.15)
@@ -164,12 +174,12 @@ export function step(run, dt, cfg) {
   run.gems = run.gems.filter((g) => g.z > -3 && !g.taken)
 
   for (const o of run.obstacles) {
-    if (o.z > 0.6 || o.z < -0.6 || o.lane !== run.lane) continue
+    if (o.hit || o.z > 0.6 || o.z < -0.6 || o.lane !== run.lane) continue
     if (o.type === 'gap' && run.height > 0.5) continue
     if (o.type === 'vine' && run.slide > 0) continue
     if (o.type === 'rock' && run.height > 0.7) continue
-    end(run, o.type)
-    return
+    if (o.type === 'gap') end(run, 'gap'); else stumble(run, o)
+    if (!run.alive) return
   }
 
   for (const c of run.coins) {
@@ -188,10 +198,9 @@ export function step(run, dt, cfg) {
     run.events.push({ type: 'gem', thing: g })
   }
 
-  // The monkey gains all the time. Tied to the turn rate: corners push it back,
-  // and with few of them it would catch everybody within half a minute.
-  run.monkey = Math.max(0, Math.min(1, run.monkey + dt * (sprinting ? -0.1 : 0.04 * cfg.turnRate)))
-  if (run.monkey >= 0.999) end(run, 'monkey')
+  // Without another stumble it falls behind again, sooner in a sprint and
+  // with coins and gems.
+  run.monkey = Math.max(0, run.monkey - dt * (1 / (cfg.monkeyStays ?? STAYS_S) + (sprinting ? 0.1 : 0)))
 
   for (const m of run.missions) {
     if (m.done) continue
