@@ -221,7 +221,7 @@ export default function makeBuilder(body) {
       for (const i of keep) {
         let k = 0
         for (let j = 1; j < 4; j++) if (weight[i * 4 + j] > weight[i * 4 + k]) k = j
-        const who = bone[i * 4 + k], step = big.has(who) ? 1 : 3
+        const who = bone[i * 4 + k], step = big.has(who) ? 1 : who < BONES.length || loose.some((l) => l.bone === who) ? 3 : 8
         if (!best.has(who)) best.set(who, ways.map(() => [-1e9, 0]))
         const row = best.get(who)
         for (let w = 0; w < 90; w += step) { const [a, b, c] = ways[w], d = pos[i * 3] * a + pos[i * 3 + 1] * b + pos[i * 3 + 2] * c; if (d > row[w][0]) { row[w][0] = d; row[w][1] = i } }
