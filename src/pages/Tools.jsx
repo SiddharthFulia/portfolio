@@ -6,7 +6,7 @@
 // src/tools/registry.js.
 //
 // /tools was the address of /osint for a while: links with its queries go there.
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowRight, Search, X } from "lucide-react";
 import Kofi from "../components/Kofi";
@@ -116,17 +116,21 @@ function Hub() {
     return () => clearTimeout(id);
   }, [query, setParams]);
   // A link to a shelf. What is above gets its real height only on the way there, so
-  // aim until it holds still, and once more when all cards are drawn, unless somebody scrolled.
+  // aim until it holds still, and again whenever more cards are drawn, unless somebody scrolled.
   const landed = useRef(null);
+  const goal = useRef("");
+  if (hash) goal.current = hash; // tidying the address, above, drops it before all cards are there
+  const to = goal.current;
   const full = room >= ALL;
-  useEffect(() => {
-    const shelf = hash && document.getElementById(hash.slice(1));
-    if (!shelf || (landed.current && (landed.current.hash !== hash || Math.abs(landed.current.y - window.scrollY) > 4) && full)) return undefined;
+  useLayoutEffect(() => {
+    const shelf = to && document.getElementById(to.slice(1));
+    const was = landed.current;
+    if (!shelf || (was && (was.to === to ? Math.abs(was.y - window.scrollY) > 4 : full))) return undefined;
     let frames = 0, id = 0;
-    const aim = () => { shelf.scrollIntoView(); landed.current = { hash, y: window.scrollY }; if (++frames < 10) id = requestAnimationFrame(aim); };
+    const aim = () => { shelf.scrollIntoView(); landed.current = { to, y: window.scrollY }; if (++frames < 10) id = requestAnimationFrame(aim); };
     aim();
     return () => cancelAnimationFrame(id);
-  }, [hash, full]);
+  }, [to, room, full]);
 
   const type = (v) => { setQuery(v); setFiles(null); if (answer) clear(); };
   const submit = (e) => { e.preventDefault(); if (query.trim().length > 2) ask(query.trim()); };
