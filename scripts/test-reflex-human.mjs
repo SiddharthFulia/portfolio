@@ -7,7 +7,8 @@
 //   node scripts/test-reflex-human.mjs            every game
 //   node scripts/test-reflex-human.mjs whack      one of them
 
-const LATE = 250, FORGETS = 0.05, BETWEEN = 200, ROUNDS = 300
+const LATE = 250, FORGETS = 0.05, BETWEEN = 200
+const TASKS = ['game-of-life', 'powder'] // nobody loses there: the small tasks can always be solved
 const WANTED = { Easy: [80, 100], Medium: [30, 70], Hard: [1, 100] }
 
 const chance = (a) => () => {
@@ -100,16 +101,62 @@ const GAMES = {
       return { won: hitsOf(run) >= run.goal, got: hitsOf(run), of: `${run.goal} of ${run.notes.length}` }
     }]))
   },
+  // The tasks: a square, three in a row and the acorn from the pattern list, anywhere on the stone.
+  async 'game-of-life'() {
+    const { DIFFICULTIES, LIFE_RULES, PATTERNS, TASKS, advance, clear, newLife, put, sizeOf, solved } = await import('../src/pages/arcade/life/rules.js')
+    const shapes = { still: [[0, 0], [1, 0], [0, 1], [1, 1]], blink: [[0, 0], [1, 0], [2, 0]], grow: PATTERNS.Acorn }
+    return Object.entries(DIFFICULTIES).flatMap(([level, cfg]) => TASKS.map(({ id }) => [`${level} ${id}`, (seed) => {
+      const me = chance(seed), life = newLife(...sizeOf(cfg.gridScale))
+      for (let go = 0; go < 4; go++) { // nothing came of it, for example close to a closed edge: once more elsewhere
+        const x = 8 + Math.floor(me() * (life.cols - 16)), y = 5 + Math.floor(me() * (life.rows - 10))
+        clear(life)
+        for (const [a, b] of shapes[id]) put(life, x + a, y + b, 1)
+        const own = { laid: life.count, steps: 0, changed: false }
+        while (own.steps < 400) {
+          advance(life, LIFE_RULES[cfg.ruleVariant], !!cfg.wrapToroidal)
+          own.steps++
+          own.changed ||= life.born + life.died > 0
+          if (solved(life, own).includes(id)) return { won: true, got: go * 400 + own.steps, of: 'generations' }
+        }
+      }
+      return { won: false, got: 1600, of: 'generations' }
+    }]))
+  },
+  // Pours for about a second somewhere on the pond, waits, and pours again if that was not enough.
+  async powder() {
+    const { FIRE, OIL, TASKS, brush, newBox, startScene, step } = await import('../src/pages/arcade/powder/rules.js')
+    const levels = { Easy: [8, 1, 10, 0.5], Medium: [4, 1, 10, 1], Hard: [2, 1.5, 5, 2] }
+    return Object.entries(levels).flatMap(([level, [size, gravity, materials, speed]]) => TASKS.filter((t) => t.from <= materials).map(({ id, counts, many }) => [`${level} ${id}`, (seed) => {
+      const me = chance(seed), box = newBox(160, 100), second = 31 * speed
+      startScene(box)
+      let sum = 0, t = 0
+      const run = (seconds, mat) => {
+        const x = 20 + Math.floor(me() * 45), y = 66 + Math.floor(me() * 14)
+        for (const end = t + seconds * second; t < end && sum < many; t++) {
+          if (mat) for (let n = 0; n < 2; n++) brush(box, x + Math.round((me() - 0.5) * 6), y, size, mat)
+          step(box, gravity)
+          sum += box.did[counts]
+        }
+      }
+      for (let go = 0; go < 6 && sum < many; go++) {
+        if (id === 'slick') { run(1.5, OIL); run(2) }
+        run(1, FIRE)
+        run(id === 'rain' ? 12 : 3)
+      }
+      return { won: sum >= many, got: t / second, of: 'seconds' }
+    }]))
+  },
 }
 
 let bad = 0
 for (const [game, make] of Object.entries(GAMES)) {
   if (process.argv[2] && process.argv[2] !== game) continue
+  const ROUNDS = game === 'powder' ? 40 : TASKS.includes(game) ? 100 : 300
   for (const [level, play] of await make()) {
     const runs = Array.from({ length: ROUNDS }, (_, i) => play(i + 1)), won = (runs.filter((r) => r.won).length / ROUNDS) * 100
-    const got = runs.map((r) => r.got).sort((a, b) => a - b), [low, high] = WANTED[level.split(' ')[0]], ok = won >= low && won <= high
+    const got = runs.map((r) => r.got).sort((a, b) => a - b), [low, high] = TASKS.includes(game) ? [100, 100] : WANTED[level.split(' ')[0]], ok = won >= low && won <= high
     if (!ok) bad++
-    console.log(`${ok ? 'ok ' : 'BAD'} ${game.padEnd(11)} ${level.padEnd(20)} won ${won.toFixed(0).padStart(3)} %   a middle round ${Math.round(got[ROUNDS / 2])}, the goal ${runs[0].of}`)
+    console.log(`${ok ? 'ok ' : 'BAD'} ${game.padEnd(11)} ${level.padEnd(20)} won ${won.toFixed(0).padStart(3)} %   ${TASKS.includes(game) ? `solved after ${Math.round(got[ROUNDS / 2])} ${runs[0].of}, the slowest ${Math.round(got.at(-1))}` : `a middle round ${Math.round(got[ROUNDS / 2])}, the goal ${runs[0].of}`}`)
   }
 }
 process.exitCode = bad ? 1 : 0
