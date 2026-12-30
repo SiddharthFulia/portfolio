@@ -7,6 +7,7 @@ import { useTheme } from "../hooks/useTheme";
 import { openPalette } from "./redesign/nav/CommandPalette";
 import { PhoneMenu, WorkbenchMenu } from "./redesign/nav/workbench/Shell";
 import { AI_HOME } from "../data/aiStudios";
+import { Support } from "./Kofi";
 import GlassLens, { GlassEdge, useRimLight } from "./glass/GlassLens";
 import GlassSlab from "./glass/GlassSlab";
 
@@ -213,6 +214,7 @@ const Navbar = () => {
           <WorkbenchMenu open={moreOpen} onClose={() => setMoreOpen(false)} toggleRef={toggleRef} />
         </div>
 
+        <Support />
         <a href="/resume.pdf" target="_blank" rel="noreferrer"
           className="glass-btn glass-amber text-[13px] px-4 py-1.5 rounded-full font-semibold whitespace-nowrap">
           Resume
@@ -221,8 +223,9 @@ const Navbar = () => {
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
       </div>
 
-      {/* Mobile: music + hamburger */}
+      {/* Mobile: support + music + hamburger */}
       <div className='flex lg:hidden items-center gap-2'>
+        <Support />
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
         <button onClick={(e) => { toggleRef.current = e.currentTarget; setMenuOpen(o => !o); }}
           aria-label='Menu' aria-expanded={menuOpen}
