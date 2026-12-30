@@ -23,7 +23,7 @@ const TRACK = [
 const BADGE = [
   'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-[34px] py-4',
   'border-2 border-transparent text-xl font-semibold text-white/85',
-  '[background:linear-gradient(#10101a,#10101a)_padding-box,linear-gradient(135deg,var(--color),#6366f1,var(--color),#a855f7)_border-box]',
+  '[background:linear-gradient(120deg,color-mix(in_srgb,var(--color)_26%,#10101a),color-mix(in_srgb,#6366f1_26%,#10101a))_padding-box,linear-gradient(135deg,var(--color),#6366f1,var(--color),#a855f7)_border-box]',
   'transition duration-300 hover:scale-105 hover:text-[color:var(--color)]',
   'before:size-[11px] before:rounded-full before:bg-[var(--color)] before:content-[""]',
 ].join(' ')
