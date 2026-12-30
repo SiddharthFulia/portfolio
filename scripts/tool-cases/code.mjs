@@ -372,7 +372,7 @@ export default {
     await page.getByLabel("Hour", { exact: true }).fill("7");
     assert.equal(await line.inputValue(), "0 7 * * *");
     assert.equal(await page.locator(".cd-next li").count(), 8);
-    await press(page, "Every 5 minutes");
+    await page.getByRole("radio", { name: "Every 5 minutes" }).click();
     assert.equal(await line.inputValue(), "*/5 * * * *");
     await page.getByRole("radio", { name: "Another place" }).click();
     await page.getByLabel("Place", { exact: true }).selectOption({ label: "Tokyo" });
@@ -840,7 +840,7 @@ export default {
     assert.equal(first(MIME, "upload"), "form with files");
     const { GIT, SQL, VIM } = await import("../../src/tools/kits/code/ref-tools.js");
     for (const [list, q, name] of [[GIT, "undo last commit", /^Undo the last commit, keep/], [GIT, "discard changes", /^Throw away/], [GIT, "unstage", /out of the choice/], [GIT, "squash", /one commit out of/], [VIM, "exit", /quit/i], [VIM, "yank", /^Copy a line/], [SQL, "upsert", /^Add or change/], [SQL, "duplicates", /oubles/]]) assert.match(findIn(list, q).list[0]?.name ?? "", name, q);
-    await field.fill(""); await press(page, "3xx Look elsewhere"); assert.equal(await page.locator(".cd-ref li").count(), 8);
+    await field.fill(""); await page.getByRole("radio", { name: "3xx Look elsewhere" }).click(); assert.equal(await page.locator(".cd-ref li").count(), 8);
   } }],
   "mime-types": [{ do: async (page, { assert }) => {
     const field = page.getByLabel("Search", { exact: true }); await field.fill("webp"); assert.match(await page.locator(".cd-ref li").first().innerText(), /image\/webp/);

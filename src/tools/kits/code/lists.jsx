@@ -1,9 +1,9 @@
 // Lists to look things up in: search, groups, and everything can be copied.
 import { useMemo } from "react";
 import { TriangleAlert } from "lucide-react";
-import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
+import Pick from "../../parts/Pick";
 import { findIn } from "./ref-find.js";
 import { GIT, SQL, VIM } from "./ref-tools.js";
 import { MIME, PORTS, STATUS } from "./ref-web.js";
@@ -21,7 +21,7 @@ const make = (list, { kind, placeholder, nothing, copy = (e) => e.code }) => {
       <div className="grid gap-6">
         <div className="tl-panel">
           <Fields fields={[{ id: "q", label: "Search", type: "text", wide: true, placeholder }]} values={work.state} onChange={(v) => work.set(v)} />
-          {!asked && <ul className="cd-presets" aria-label="Groups">{["all", ...groups].map((g) => <li key={g}><Button variant="ghost" aria-pressed={group === g} onClick={() => work.set({ group: g })}>{g === "all" ? "All" : g}</Button></li>)}</ul>}
+          {!asked && <Pick row={groups.length < 7} className="mt-4" label="Groups" options={["all", ...groups].map((g) => [g, g === "all" ? "All" : g])} value={group} onChange={(g) => work.set({ group: g })} />}
         </div>
         {parts.map(([g, l]) => (
           <section key={g || "found"} aria-label={g || "Found"} style={{ "--h": HUE[groups.indexOf(g) % HUE.length] }}>

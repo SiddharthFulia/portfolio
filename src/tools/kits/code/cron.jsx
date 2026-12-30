@@ -1,10 +1,10 @@
 // A cron line, read and built: in words, on a week, and the next times.
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import { TextOut } from "../../parts/Answer";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { moment, known, placeOf, places, wall } from "../math/zones.js";
 import { DAYS, MONTHS, PARTS, crontabLine, nextTimes, onClock, readCron, sayCron, two, weekOf } from "./cron-read.js";
 import { fromNow } from "./when.js";
@@ -41,7 +41,7 @@ function Cron({ work }) {
         <div className="cd-cron-parts">
           {PARTS.map((p, i) => <div key={p.id}><label htmlFor={`cr-${p.id}`}>{p.label}</label><input id={`cr-${p.id}`} className="tl-input" value={words[i] ?? ""} spellCheck={false} autoComplete="off" autoCapitalize="off" onChange={(e) => put(i, e.target.value)} /><small>{HINTS[p.id]}</small></div>)}
         </div>
-        <ul className="cd-presets" aria-label="Common ones">{PRESETS.map(([name, v]) => <li key={v}><Button variant="ghost" aria-pressed={line.trim() === v} onClick={() => work.set({ line: v })}>{name}</Button></li>)}</ul>
+        <Pick className="mt-5" label="Common ones" options={PRESETS.map(([name, v]) => [v, name])} value={line.trim()} onChange={(v) => work.set({ line: v })} />
       </div>
       <div className="tl-bench" data-form>
         <div className="tl-panel">

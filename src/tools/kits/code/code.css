@@ -73,7 +73,7 @@
 .cd-grid { display: grid; gap: 4px; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
 .cd-cell { display: grid; place-items: center; width: 100%; height: 46px; border-radius: 10px; font-size: 1.25rem; line-height: 1; color: var(--text-1); background: color-mix(in srgb, var(--h, rgb(var(--ink-1-c))) 9%, transparent); transition: background 0.15s; }
 .cd-cell:hover { background: color-mix(in srgb, var(--h, rgb(var(--ink-1-c))) 22%, transparent); }
-.cd-cell[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+.cd-cell[aria-pressed="true"] { color: var(--text-1); background: var(--picked); box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in); }
 .cd-cell[data-kind] { font-family: var(--font-mono); font-size: 1.0625rem; }
 .cd-cell[data-kind="control"] { font-size: 0.8125rem; }
 [data-kind="control"] { --h: var(--rose); }
@@ -105,7 +105,7 @@
 .cd-flag { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 44px; border-radius: 12px; padding: 0.3rem 0.7rem 0.3rem 0.35rem; text-align: left; font-size: 0.875rem; line-height: 1.25; color: var(--text-2); transition: background 0.15s, color 0.15s; }
 .cd-flag b { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 9px; font-family: var(--font-mono); font-size: 1rem; color: var(--text-1); background: rgb(var(--ink-1-c) / 0.07); }
 .cd-flag:hover { background: rgb(var(--ink-1-c) / 0.05); }
-.cd-flag[aria-pressed="true"] { color: var(--text-1); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.cd-flag[aria-pressed="true"] { color: var(--text-1); background: var(--picked); box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in); }
 .cd-flag[aria-pressed="true"] b { color: var(--accent-ink); background: var(--accent); }
 .cd-flag [data-short] { display: none; }
 @media (max-width: 639px) {
@@ -168,7 +168,7 @@
 .cd-cron-parts .tl-input { min-width: 0; width: 100%; font-family: var(--font-mono); text-align: center; }
 .cd-cron-parts small { font-size: 0.75rem; text-align: center; color: var(--text-2); }
 .cd-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.1rem; }
-.cd-presets [aria-pressed="true"] { border-color: var(--accent) !important; color: var(--text-1) !important; background: color-mix(in srgb, var(--accent) 14%, transparent) !important; }
+.cd-presets [aria-pressed="true"] { border-color: var(--picked-line) !important; color: var(--text-1) !important; background: var(--picked) !important; box-shadow: var(--picked-in) !important; }
 .cd-next { display: grid; margin-top: 0.4rem; }
 .cd-next li { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.2rem 0.8rem; padding-block: 0.6rem; border-bottom: 1px solid var(--line); }
 .cd-next li:last-child { border: 0; }
@@ -333,12 +333,12 @@
 .cd-modes strong { font-family: var(--font-mono); font-size: 1.625rem; text-align: center; }
 .cd-mode { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-width: 0; height: 56px; border-radius: 14px; color: var(--text-2); background: rgb(var(--ink-1-c) / 0.055); transition: background 0.15s; }
 .cd-mode:hover { background: rgb(var(--ink-1-c) / 0.11); }
-.cd-mode[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+.cd-mode[aria-pressed="true"] { color: var(--text-1); background: var(--picked); box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in); }
 .cd-mode i { font-family: var(--font-mono); font-style: normal; font-weight: 700; }
 .cd-well { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.4rem; margin-top: 0.7rem; }
 .cd-well button { display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 56px; border-radius: 12px; padding: 0.4rem 0.8rem; text-align: left; line-height: 1.3; background: rgb(var(--ink-1-c) / 0.04); }
 .cd-well button:hover { background: rgb(var(--ink-1-c) / 0.09); }
-.cd-well button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cd-well button[aria-pressed="true"] { background: var(--picked); box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in); }
 .cd-well b { font-family: var(--font-mono); font-size: 1.0625rem; }
 .cd-well small { display: block; font-size: 0.8125rem; color: var(--text-2); }
 
