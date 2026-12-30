@@ -1,10 +1,17 @@
 // Marks that look drawn by hand, as SVG paths in units of a cell. The same seed
-// always gives the same mark. Give the path pathLength="1" and the class
-// "pencil", and it draws itself when data-on is set and goes back along its own
-// way when that is taken off (desk.css).
+// always gives the same mark.
+//
+// What a whole board is full of goes through asImage() into a CSS background and
+// is wiped in with clip-path from var(--undrawn) to var(--drawn) (desk.css): a
+// path that draws itself with stroke-dashoffset (class "pencil-once") costs a
+// layout in every frame, so that is for a handful of lines.
 import { speck } from '../sprite'
 
 const off = (seed, k, far) => (speck(seed, k, 5) - 0.5) * 2 * far
+
+// asImage([path, colour, width], …): the cell from 0,0 to 1,1 as a CSS image.
+export const asImage = (...strokes) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" fill="none" stroke-linecap="round" stroke-linejoin="round">${strokes.map(([d, colour, width]) => `<path d="${d}" stroke="${colour}" stroke-width="${width}"/>`).join('')}</svg>`)}")`
+
 const join = (points) => `M${points.map((p) => p.map((n) => +n.toFixed(3)).join(' ')).join('L')}`
 
 // A cell shaded in one go, from its top left corner to the bottom right.

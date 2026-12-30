@@ -1,10 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { asImage, crossing, shading } from '../../../components/arcade/puzzle/pencil'
+import { speck } from '../../../components/arcade/sprite'
 import Loupe from '../../../components/arcade/puzzle/Loupe'
 import LyingPencil, { pencilCursor } from '../../../components/arcade/puzzle/LyingPencil'
 import Sheet from '../../../components/arcade/puzzle/Sheet'
 import { cellsOf, clueState, CROSS, FILL, lineName, runsOf } from './engine'
 import Finale from './Finale'
-import { MarkRow, StillMarks } from './Marks'
 import Reason from './Reason'
 import { lineOf, paint, runAt, toolOf } from './stroke'
 
@@ -13,18 +14,39 @@ const SMALL = 34 // px: under that a finger covers more than one cell
 const HOLD = 230 // ms on such a cell until the loupe comes
 const CURSORS = { [FILL]: pencilCursor('lead'), [CROSS]: pencilCursor('blue') }
 
+// Nine ways to shade a cell and five to cross one, so that no two next to each
+// other look printed. A style sheet, because as variables on 150 cells these
+// long pictures would be read anew with every change.
+const SHADES = Array.from({ length: 9 }, (_, k) => asImage([shading(0, 0, k, 7, 0.12), '#6b6774', 0.2], [shading(0, 0, k + 300, 12, 0.07), '#36333e', 0.085]))
+const CROSSES = Array.from({ length: 5 }, (_, k) => asImage([crossing(0, 0, k), '#837a6c', 0.065]))
+const LOOKS = [...SHADES.map((x, k) => `.ng-cell[data-shade='${k}']::before{background-image:${x}}`), ...CROSSES.map((x, k) => `.ng-cell[data-cross='${k}']::after{background-image:${x}}`)].join('')
+const some = (i, n) => Math.floor(speck(i, 3) * n)
+
 // `line` holds one digit per cell, so a row draws again only when it changes.
-const Row = memo(function Row({ r, w, line, wrong, cursor }) {
+// `turns` says how long each changed cell waits for the one before it, in ms.
+const Row = memo(function Row({ r, w, line, turns, wrong }) {
+  const wait = turns ? turns.split(',') : null
   return (
     <div role="row" className="contents">
-      {[...line].map((mark, c) => (
-        <button
-          key={c} type="button" role="gridcell" tabIndex={-1} className="ng-cell" id={`ng-${r * w + c}`} data-i={r * w + c} data-mark={mark} data-cursor={cursor === c ? '' : undefined}
-          aria-label={`Row ${r + 1}, column ${c + 1}, ${SAY[mark]}${wrong[c] === '1' ? ', wrong' : ''}`}
-        />
-      ))}
+      {[...line].map((mark, c) => {
+        const i = r * w + c
+        return (
+          <button
+            key={c} type="button" role="gridcell" tabIndex={-1} className="ng-cell" id={`ng-${i}`} data-i={i} data-mark={mark}
+            data-shade={some(i, 9)} data-cross={some(i, 5)} style={wait?.[c] > 0 ? { '--turn': `${wait[c]}ms` } : undefined}
+            aria-label={`Row ${r + 1}, column ${c + 1}, ${SAY[mark]}${wrong[c] === '1' ? ', wrong' : ''}`}
+          />
+        )
+      })}
     </div>
   )
+})
+
+// The cells around the one in the loupe, in its own units.
+const Near = ({ i, w, h, marks }) => Array.from({ length: 25 }, (_, k) => [(i % w) + (k % 5) - 2, Math.floor(i / w) + Math.floor(k / 5) - 2]).map(([c, r]) => {
+  if (c < 0 || r < 0 || c >= w || r >= h) return null
+  const mark = marks[r * w + c]
+  return <g key={`${c} ${r}`}><path className="loupe-rules" d={`M${c} ${r}h1v1h-1z`} />{mark > 0 && <path className={mark === FILL ? 'loupe-fill' : 'loupe-cross'} d={mark === FILL ? shading(c, r, r * w + c, 9) : crossing(c, r, r * w + c)} />}</g>
 })
 
 const Clue = memo(function Clue({ name, clue, line, lit }) {
@@ -88,7 +110,8 @@ export default function Board({ puzzle, marks, won, tool, told, lesson, cursor, 
   }, [])
 
   // The cell under a pointer; a drag that leaves the field stays on its edge.
-  const spot = (e) => { const box = field.current.getBoundingClientRect(); return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, box.width / w] }
+  // The box is measured once per stroke: asking again makes the browser lay out.
+  const spot = (e) => { const box = stroke.current?.box ?? field.current.getBoundingClientRect(); return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, box.width / w] }
   const cellAt = (e) => { const [x, y] = spot(e), fit = (v, n) => Math.min(n - 1, Math.max(0, Math.floor(v * n))); return fit(y, h) * w + fit(x, w) }
   const lay = (s, cells) => {
     const next = paint(s.base, cells, s.tool), end = cells[cells.length - 1], n = next[s.from] === FILL ? runAt(next, w, h, end, s.axis) : cells.length
@@ -101,7 +124,7 @@ export default function Board({ puzzle, marks, won, tool, told, lesson, cursor, 
     if (won || stroke.current || (e.button !== 0 && e.button !== 2)) return
     const i = cellAt(e), touch = e.pointerType !== 'mouse'
     field.current.setPointerCapture?.(e.pointerId)
-    const s = stroke.current = { id: `${e.pointerId}-${e.timeStamp}`, pointer: e.pointerId, from: i, at: i, base: marks, tool: toolOf(e, tool), axis: null, touch }
+    const s = stroke.current = { id: `${e.pointerId}-${e.timeStamp}`, pointer: e.pointerId, from: i, at: i, base: marks, tool: toolOf(e, tool), axis: null, touch, box: field.current.getBoundingClientRect() }
     setAim(i)
     onStart()
     // Small cells: a tap marks when the finger goes, a drag from its first step
@@ -137,6 +160,7 @@ export default function Board({ puzzle, marks, won, tool, told, lesson, cursor, 
   const at = won ? null : cursor.on ? cursor.r * w + cursor.c : aim
   const [r, c] = at != null ? [Math.floor(at / w), at % w] : [-1, -1]
   const digits = (l) => cellsOf(puzzle, l).map((i) => marks[i]).join('')
+  const turnsOf = (row) => { const some = step.wait?.slice(row * w, row * w + w); return some?.some(Boolean) ? some.join(',') : '' }
   const flags = (set, row) => Array.from({ length: w }, (_, k) => (set?.includes(row * w + k) ? '1' : '0')).join('')
   const { type, gx, gy, across, down: deep } = measure(puzzle)
   const shown = won ? null : told ?? lesson, count = drawn ?? run
@@ -147,25 +171,28 @@ export default function Board({ puzzle, marks, won, tool, told, lesson, cursor, 
       of={puzzle} className="ng-frame" data-won={won ? '' : undefined}
       style={{ '--w': w, '--h': h, '--gx': gx, '--gy': gy, '--type': type, '--across': across, '--deep': deep, '--rim': RIM }}
     >
+      <style>{LOOKS}</style>
       <div className="ng-corner">{!won && <Preview w={w} h={h} marks={marks} />}</div>
-      {at != null && <><i className="ng-band ng-band-row" style={{ '--n': r }} /><i className="ng-band ng-band-column" style={{ '--n': c }} /></>}
+      <div className="ng-layer">{at != null && <><i className="ng-band ng-band-row" style={{ '--n': r }} /><i className="ng-band ng-band-column" style={{ '--n': c }} /></>}</div>
       <div key={`c${step.sheet}`} className="ng-columns">{clues.slice(h).map((clue, k) => <Clue key={k} name={lineName(puzzle, h + k)} clue={clue} line={digits(h + k)} lit={shown?.line === h + k} />)}</div>
       <div key={`r${step.sheet}`} className="ng-rows">{clues.slice(0, h).map((clue, k) => <Clue key={k} name={lineName(puzzle, k)} clue={clue} line={digits(k)} lit={shown?.line === k} />)}</div>
       <div
         ref={field} className="ng-field" role="grid" aria-label={`Picture, ${h} rows and ${w} columns`} tabIndex={0} aria-activedescendant={cursor.on ? `ng-${at}` : undefined} style={{ cursor: won ? undefined : CURSORS[tool] }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={(e) => e.pointerType === 'mouse' && !stroke.current && setAim(null)} onClick={click} onContextMenu={(e) => e.preventDefault()}
       >
-        <svg key={step.sheet} className="ng-marks" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-          {Array.from({ length: h }, (_, k) => <MarkRow key={k} r={k} w={w} line={digits(k)} turns={step.wait?.slice(k * w, k * w + w).join(',') ?? ''} />)}
-        </svg>
-        <i className="sheet-tooth" />
-        <svg className="ng-marks" viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path className="ng-rule" d={rules(false)} /><path className="ng-rule ng-rule-strong" d={rules(true)} /></svg>
-        {!won && step.finished.map((l) => <i key={`${step.n}-${l}`} className="ng-settle" data-way={l < h ? 'row' : 'column'} style={{ '--n': l < h ? l : l - h }} />)}
-        {Array.from({ length: h }, (_, k) => <Row key={k} r={k} w={w} line={digits(k)} wrong={flags(told?.wrong, k)} cursor={cursor.on && k === r ? c : -1} />)}
-        {shown && <Reason key={shown.id} w={w} h={h} {...shown} open={!told} />}
-        {shown?.path && !stroke.current && <LyingPencil key={`p${shown.id}`} w={w} h={h} path={shown.path} tone={shown.value === CROSS ? 'blue' : 'lead'} again={!told} step={shown.pace} />}
-        {count && !won && <b className="ng-count" data-touch={count.touch || undefined} style={{ left: `${(((count.i % w) + 0.5) / w) * 100}%`, top: `${(Math.floor(count.i / w) / h) * 100}%` }}>{count.n}</b>}
-        {near && <Loupe at={[near.i % w, Math.floor(near.i / w)]} place={near.place}><StillMarks w={w} h={h} marks={marks} /></Loupe>}
+        {Array.from({ length: h }, (_, k) => <Row key={`${step.sheet}-${k}`} r={k} w={w} line={digits(k)} turns={turnsOf(k)} wrong={flags(told?.wrong, k)} />)}
+        <div className="ng-layer">
+          <i className="sheet-tooth" />
+          <svg className="ng-rules" viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path className="ng-rule" d={rules(false)} /><path className="ng-rule ng-rule-strong" d={rules(true)} /></svg>
+        </div>
+        <div className="ng-layer ng-over">
+          {!won && step.finished.map((l) => <i key={`${step.n}-${l}`} className="ng-settle" data-way={l < h ? 'row' : 'column'} style={{ '--n': l < h ? l : l - h }} />)}
+          {cursor.on && !won && <i className="ng-cursor" style={{ '--c': c, '--r': r }} />}
+          {shown && <Reason key={shown.id} w={w} h={h} {...shown} open={!told} />}
+          {shown?.path && !stroke.current && <LyingPencil key={`p${shown.id}`} w={w} h={h} path={shown.path} tone={shown.value === CROSS ? 'blue' : 'lead'} again={!told} step={shown.pace} />}
+          {count && !won && <b className="ng-count" data-touch={count.touch || undefined} style={{ '--c': count.i % w, '--r': Math.floor(count.i / w) }}>{count.n}</b>}
+          {near && <Loupe at={[near.i % w, Math.floor(near.i / w)]} place={near.place}><Near i={near.i} w={w} h={h} marks={marks} /></Loupe>}
+        </div>
       </div>
       {won && <><Finale puzzle={puzzle} /><p className="ng-caption">{puzzle.name}</p></>}
     </Sheet>

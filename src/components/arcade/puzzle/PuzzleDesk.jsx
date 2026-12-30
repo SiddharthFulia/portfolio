@@ -36,7 +36,7 @@ export default function PuzzleDesk({ game: p, board, shape = 1, tools, goal, sta
   return (
     <div className="desk" style={{ '--shape': shape }} data-over={over || undefined}>
       <canvas ref={top} className="desk-top" data-scenery="" aria-hidden="true" />
-      <div className="stage-board desk-pile">{board}</div>
+      <div className="desk-pile"><div className="stage-board">{board}</div></div>
       <div className="desk-side">
         <div className="desk-slip">
           <div role="status" aria-live="polite">

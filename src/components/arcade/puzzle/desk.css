@@ -4,13 +4,19 @@
 .desk {
   --edge: 8px;
   --paper: #f1e7d3; --paper-lit: #fbf5e7; --paper-dim: #d9caad;
-  --print: #2b2630; --print-soft: #6a6254; --rule: rgb(86 72 58 / 0.34); --rule-strong: rgb(58 46 40 / 0.78);
-  --lead: #36333e; --blue: #1f5fbf; --red: #c42a3c; --marker: rgb(255 186 56 / 0.34);
+  --print: #2b2630; --print-soft: #5c5446; --rule: rgb(86 72 58 / 0.34); --rule-strong: rgb(58 46 40 / 0.78);
+  --lead: #36333e; --blue: #1a51a8; --red: #b01f31; --marker: rgb(255 186 56 / 0.34);
+  /* A mark before and after the pencil went over it, from the top left. */
+  --undrawn: polygon(0 0, 0 0, 0 0); --drawn: polygon(0 0, 210% 0, 0 210%);
   position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px;
   height: 100%; padding: var(--edge); overflow: clip; background: #1d120c;
 }
 .desk-top { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
-.desk-pile { flex: 0 1 calc((100cqw - 2 * var(--edge)) / var(--shape)); min-height: min(100cqw - 2 * var(--edge), 210px); }
+.desk-pile { position: relative; align-self: stretch; min-width: 0; flex: 0 1 calc((100cqw - 2 * var(--edge)) / var(--shape)); min-height: min(100cqw - 2 * var(--edge), 210px); }
+
+/* Out of the flow: a flex item is measured before it gets its size, and with
+   sizes in cqw the whole sheet would be styled anew each time. */
+.desk-pile > .stage-board { position: absolute; inset: 0; width: auto; height: auto; }
 
 /* The sheet on top of its pile (Sheet.jsx). Light falls from the top left. */
 .sheets { position: relative; }
@@ -29,9 +35,8 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='t' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .945 0 0 0 0 .906 0 0 0 0 .828 0 0 0 7 -3.8'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23t)' opacity='.55'/%3E%3C/svg%3E") 0 0 / 180px 180px;
 }
 
-/* A stroke that draws itself, and goes back along its own way (pencil.js). */
-.pencil { fill: none; stroke: var(--lead); stroke-width: 0.075; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 150ms ease-in var(--turn, 0ms), opacity 0s linear calc(var(--turn, 0ms) + 140ms); }
-.pencil[data-on] { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 190ms ease-out var(--turn, 0ms), opacity 0s linear var(--turn, 0ms); }
+/* A line that draws itself once (pencil.js): give the path pathLength="1" and
+   strokeDasharray="1 1". */
 .pencil-once { animation: pencil-once 420ms ease-out var(--turn, 0ms) backwards; }
 @keyframes pencil-once { from { stroke-dashoffset: 1; opacity: 1; } }
 
@@ -87,7 +92,7 @@
 @container stage (min-aspect-ratio: 6 / 5) {
   .desk { --edge: clamp(7px, 2cqh, 16px); flex-direction: row; justify-content: center; gap: clamp(14px, 3cqw, 46px); }
   .desk-pile { flex: 0 1 calc((100cqh - 2 * var(--edge)) * var(--shape)); height: 100%; min-height: 0; }
-  .desk-side { flex: 1 0 13.5rem; max-width: 19rem; grid-template: 'slip slip slip slip' minmax(84px, auto) 'tools tools tools tools' 58px 'undo redo hint check' 52px 'new new show show' 44px / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .desk-side { flex: 1 0 13.5rem; max-width: max(19rem, 23cqw); grid-template: 'slip slip slip slip' minmax(84px, auto) 'tools tools tools tools' 58px 'undo redo hint check' 52px 'new new show show' 44px / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
   .desk-slip { font-size: 15px; line-height: 1.42; }
   .desk[data-over] .desk-slip { grid-row: slip / undo; }
   .desk-side > .desk-again { grid-row: new; min-height: 52px; }
@@ -114,6 +119,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pencil, .pencil[data-on] { transition: none; }
   .pencil-once, .desk-slip > [role='status'] > p, .desk-result { animation: none; }
 }
