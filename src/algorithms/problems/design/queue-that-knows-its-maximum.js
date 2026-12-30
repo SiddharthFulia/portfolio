@@ -83,7 +83,7 @@ export default {
       name: 'Look over the whole belt when asked',
       time: 'O(n²)', space: 'O(n)',
       cost: 'For n calls in total. Laying on and taking off are quick. Each question looks at every parcel on the belt, and that can be half of all n.',
-      idea: 'Use an ordinary queue. When somebody asks for the heaviest parcel, walk along the belt from front to back and remember the largest weight you have seen.',
+      idea: 'Use an ordinary queue: what goes in first comes out first. When somebody asks for the heaviest parcel, walk along the belt from front to back and remember the largest weight you have seen.',
       right: 'Every parcel on the belt is looked at, so the largest weight cannot be missed. Nothing is remembered between two questions, therefore nothing can be out of date.',
       use: 'If the belt is short or the question comes rarely. It is also the best way to check a cleverer class.',
       views: { belt: { type: 'queue', label: 'belt' } },
@@ -395,10 +395,15 @@ class Belt {
       ],
       right: 'The front of the second queue is never smaller than anything on the belt: whoever is missing there was driven away by a heavier parcel that came later and is therefore still on the belt. Equal weights do not drive each other away. So for each parcel with the largest weight there is one entry, and it disappears exactly when this parcel leaves.',
       use: 'For the largest or smallest value of a window that moves over a list. The window is a queue, and this is the usual way to know its maximum.',
-      views: { belt: { type: 'queue', label: 'belt' }, hopes: { type: 'queue', label: 'can still be the heaviest' } },
+      views: { belt: { type: 'queue', label: 'belt, pale: no chance any more' }, hopes: { type: 'queue', label: 'can still be the heaviest' } },
       *steps({ calls }) {
-        const belt = [], hopes = [], out = []
-        const draw = (at, say, a = {}, b = {}, vars = {}) => ({ at, say, vars: { parcels: belt.length, ...vars }, belt: { cells: belt, tone: a }, hopes: { cells: hopes, tone: b } })
+        const belt = [], hopes = [], places = [], out = []
+        let left = 0
+        // On the belt, parcels without a chance are pale. places holds the arrival numbers of those in the second queue.
+        const draw = (at, say, a = {}, b = {}, vars = {}) => {
+          const taken = Object.values(a).flat(), pale = range(0, belt.length).filter((i) => !places.includes(left + i) && !taken.includes(i))
+          return { at, say, vars: { parcels: belt.length, ...vars }, belt: { cells: belt, tone: { ...a, gone: pale } }, hopes: { cells: hopes, tone: b } }
+        }
         yield draw('begin', 'Next to the belt we keep a second queue: only the parcels that can still become the heaviest one day.')
         for (const [verb, kg] of calls) {
           if (verb === 'load') {
@@ -407,15 +412,18 @@ class Belt {
             while (hopes.length && hopes.at(-1) < kg) {
               yield draw('drive', `load ${kg}: the ${hopes.at(-1)} at the back is lighter and leaves the belt earlier. It has no chance any more.`, { now: [belt.length - 1] }, { bad: [hopes.length - 1] })
               hopes.pop()
+              places.pop()
             }
             const last = hopes.at(-1)
             hopes.push(kg)
+            places.push(left + belt.length - 1)
             yield draw('join', last === undefined ? `${kg} joins the second queue and stands in front there. It is the heaviest now.` : last === kg ? `load ${kg}: the ${last} at the back is equally heavy and stays. The new one joins behind it.` : `load ${kg}: the ${last} at the back is heavier, but it leaves earlier. So the ${kg} still has a chance and joins.`, { now: [belt.length - 1] }, { good: [hopes.length - 1] })
           } else if (verb === 'unload') {
             const x = belt[0], both = hopes[0] === x
             yield draw(both ? ['unload', 'both'] : 'unload', both ? `unload: the ${x} leaves the belt. It stands in front of the second queue as well, so it leaves there too.` : `unload: the ${x} leaves the belt. In front of the second queue stands ${hopes[0]}, so nothing changes there.`, { bad: [0] }, both ? { bad: [0] } : { kept: [0] }, { answer: x })
             out.push(belt.shift())
-            if (both) hopes.shift()
+            left++
+            if (both) { hopes.shift(); places.shift() }
           } else {
             out.push(hopes[0])
             yield draw('ask', `heaviest: read the front of the second queue. The answer is ${hopes[0]}.`, {}, { good: [0] }, { answer: hopes[0] })

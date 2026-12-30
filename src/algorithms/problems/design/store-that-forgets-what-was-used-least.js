@@ -560,7 +560,7 @@ class TallyStore {
       idea: [
         'Put all notes with the same number of marks into one row, in the order of their last use. A used note leaves its row and goes to the end of the row with one mark more.',
         'The note that has to go is the first of the row with the fewest marks. So remember this number in `fewest`. If a use takes the last note out of that row, `fewest` rises by one, for this note stands in the next row now.',
-        'A new note always has one mark. So after pinning one up, `fewest` is 1. Each row is a linked list, because notes leave it from the middle.',
+        'A new note always has one mark. So after pinning one up, `fewest` is 1. Notes also leave a row from its middle. So each row is a linked list, a chain in which every note knows its two neighbours.',
       ],
       right: 'A note comes to the end of a row exactly at the moment of a use, so each row is sorted by the last use, the longest unused in front. Below `fewest` all rows are empty: a use can only empty the row `fewest`, and then the next one holds at least the note that was just used. A new note sets it to 1, and there is no smaller number of marks.',
       use: 'When every call has to be quick, also the one that pushes a note out. The heap is shorter to write, but it is slower and holds old slips.',

@@ -292,7 +292,7 @@ class LastValues {
         'Then the new number always lands where the oldest stands. So take the value of this place off the sum, write the new one there, and add it.',
         'The first k numbers land on zeros. Taking off a 0 changes nothing, so the beginning needs no special case. Only the count has to stop at k.',
       ],
-      right: 'The place for the n-th number is n modulo k. The number that was written there last came exactly k numbers earlier, and this is the one that does not count any more. All other places hold the k − 1 numbers in between. So the list always holds just the numbers that count, plus zeros for those that have not come yet.',
+      right: 'The place for number n is n modulo k, the rest that is left when you divide n by k. The number that was written there last came exactly k numbers earlier, and this is the one that does not count any more. All other places hold the k − 1 numbers in between. So the list always holds just the numbers that count, plus zeros for those that have not come yet.',
       use: 'In small devices and wherever memory has to be fixed from the start. No structure is needed, only a list and a counter.',
       views: { all: { type: 'row', label: 'numbers so far' }, ring: { type: 'row', label: 'list with k places' } },
       *steps({ k, calls }) {
