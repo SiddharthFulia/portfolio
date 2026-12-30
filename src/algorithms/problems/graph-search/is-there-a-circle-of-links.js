@@ -10,7 +10,7 @@ export default {
   known: ['cycle in an undirected graph', 'forest'],
   also: ['undirected cycle detection', 'is the graph a tree', 'redundant connection'],
   level: 'medium',
-  tags: ['graph', 'depth-first search', 'union-find'],
+  tags: ['cycle finding', 'graph', 'depth-first search', 'union-find'],
   topics: ['graph-traversal', 'dsu', 'graphs'],
   about: 'You want to walk round a park and come back to where you began, but never use a path twice. Is there such a walk?',
 

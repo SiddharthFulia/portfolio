@@ -9,7 +9,7 @@ export default {
   known: ['cycle in a directed graph', 'circular reference'],
   also: ['directed cycle detection', 'white grey black colouring', 'deadlock detection'],
   level: 'medium',
-  tags: ['depth-first search', 'topological order', 'graph'],
+  tags: ['cycle finding', 'depth-first search', 'topological order', 'graph'],
   topics: ['graph-traversal', 'topological-sort', 'graphs'],
   about: 'The cells of a spreadsheet use each other. Does any cell need its own value, over however many steps?',
 
