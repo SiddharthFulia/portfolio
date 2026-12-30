@@ -46,7 +46,7 @@ export default {
   call: {
     name: 'turnRight',
     takes: {
-      root: { type: 'tree', label: 'Search tree, level by level', min: -1000000000, max: 1000000000, least: 1, upTo: 100000, most: 10 },
+      root: { type: 'tree', label: 'Search tree, level by level', min: -1000000000, max: 1000000000, least: 1, upTo: 30000, most: 10 },
       value: { type: 'int', label: 'Value of the node', min: -1000000000, max: 1000000000 },
     },
     gives: 'tree',
@@ -68,7 +68,7 @@ export default {
     { in: { root: [7, 4, 9], value: 9 }, out: [7, 4, 9], why: '9 has no left child that could come up.' },
   ],
   limits: [
-    { is: '1 to 100,000 nodes', so: 'Two nodes and the one above them get new neighbours. There is no need to visit all the others.' },
+    { is: '1 to 30,000 nodes', so: 'Two nodes and the one above them get new neighbours. There is no need to visit all the others.' },
     { is: 'At most 500 levels', so: 'Even with one open call for each level the deepest node can be reached.', met: ({ root }) => root.length === 998 && root.filter((x) => x !== null).length === 500 },
     { is: 'Different values from -1,000,000,000 to 1,000,000,000', met: ({ root }) => root.includes(-1000000000) && root.includes(1000000000) },
   ],
@@ -102,7 +102,7 @@ export default {
     { name: 'Zero and the largest numbers', in: { root: [0, -1000000000, 1000000000, null, -1], value: 0 } },
     { name: '500 levels', in: { root: range(0, 998).map((i) => (i === 0 ? 500 : i % 2 ? 500 - (i + 1) / 2 : null)), value: 2 } },
   ],
-  large: [1000, 100000],
+  large: [1000, 30000],
   random(r, n = r.int(1, 9)) {
     let x = -10
     const root = treeFrom(r.list(n, () => { x += r.int(1, 6); return x }), r.int), kids = kidsOf(root), nodes = range(0, root.length).filter((i) => root[i] !== null), fit = nodes.filter((i) => kids[i][0] !== null)

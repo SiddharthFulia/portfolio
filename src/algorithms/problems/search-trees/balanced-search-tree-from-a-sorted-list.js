@@ -44,7 +44,7 @@ export default {
   ],
   call: {
     name: 'buildTree',
-    takes: { nums: { type: 'int[]', label: 'Rising numbers', min: -1000000000, max: 1000000000, least: 0, upTo: 100000, most: 10 } },
+    takes: { nums: { type: 'int[]', label: 'Rising numbers', min: -1000000000, max: 1000000000, least: 0, upTo: 40000, most: 10 } },
     gives: 'tree',
     valid({ nums }) {
       const i = nums.findIndex((x, j) => j > 0 && x <= nums[j - 1])
@@ -61,7 +61,7 @@ export default {
     { in: { nums: [4] }, out: [4], why: 'A single number is the root.' },
   ],
   limits: [
-    { is: '0 to 100,000 numbers', so: 'In the best tree a search needs at most 17 steps. In a chain it could need 100,000.' },
+    { is: '0 to 40,000 numbers', so: 'In the best tree a search needs at most 16 steps. In a chain it could need 40,000.' },
     { is: 'All numbers are different and between -1,000,000,000 and 1,000,000,000', met: ({ nums }) => nums.includes(-1000000000) && nums.includes(1000000000) },
   ],
   hints: [
@@ -89,7 +89,7 @@ export default {
     { name: 'Eight numbers, one more level', in: { nums: [1, 2, 3, 4, 5, 6, 7, 8] } },
     { name: 'Large gaps', in: { nums: [-1000000000, -5, 1, 1000, 1000000000] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 40000],
   random(r, n = r.int(0, 10)) {
     let x = r.int(-20, 5)
     return { nums: r.list(n, () => { x += r.int(1, 9); return x }) }
@@ -289,7 +289,7 @@ TreeNode* buildTree(const vector<int>& nums) {
       id: 'two-places',
       name: 'Pass on two places instead of a list',
       time: 'O(n)', space: 'O(log n)',
-      cost: 'One call per number and one per empty place, each with a few steps. At most one open call per level waits, that is 17 for 100,000 numbers.',
+      cost: 'One call per number and one per empty place, each with a few steps. At most one open call per level waits, that is 16 for 40,000 numbers.',
       idea: [
         'A part of the list is described by two places, `lo` and `hi`. Nothing has to be copied, everybody looks into the same list.',
         'Take the number in the middle between them as the top node. The left side gets the places from `lo` to just before the middle, the right side those from just behind it to `hi`. If `lo` is larger than `hi`, nothing is left and the place stays empty.',

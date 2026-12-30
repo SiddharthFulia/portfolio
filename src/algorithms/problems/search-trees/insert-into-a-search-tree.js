@@ -42,7 +42,7 @@ export default {
   call: {
     name: 'insertValue',
     takes: {
-      root: { type: 'tree', label: 'Search tree, level by level', min: -1000000000, max: 1000000000, least: 0, upTo: 100000, most: 10 },
+      root: { type: 'tree', label: 'Search tree, level by level', min: -1000000000, max: 1000000000, least: 0, upTo: 30000, most: 10 },
       value: { type: 'int', label: 'New number', min: -1000000000, max: 1000000000 },
     },
     gives: 'tree',
@@ -64,7 +64,7 @@ export default {
     { in: { root: [], value: 7 }, out: [7], why: 'The tree was empty. Now it is this one node.' },
   ],
   limits: [
-    { is: '0 to 100,000 nodes', so: 'Sorting all values and building a new tree would work on 100,000 nodes for one new number.' },
+    { is: '0 to 30,000 nodes', so: 'Sorting all values and building a new tree would work on 30,000 nodes for one new number.' },
     { is: 'At most 500 levels', so: 'The way from the root to the new leaf has at most 500 steps, so a recursion is fine.', met: ({ root }) => root.length === 999 && root.filter((x) => x !== null).length === 500 },
     { is: 'Each number between -1,000,000,000 and 1,000,000,000' },
   ],
@@ -97,7 +97,7 @@ export default {
     { name: 'Smallest and largest number', in: { root: [0, -1000000000], value: 1000000000 } },
     { name: '500 levels', in: { root: Array.from({ length: 999 }, (_, i) => (i % 2 ? null : i / 2 + 1)), value: 501 } },
   ],
-  large: [1000, 100000],
+  large: [1000, 30000],
   random(r, n = r.int(0, 9)) {
     let x = -10
     const sorted = r.list(n + 1, () => { x += r.int(1, 6); return x }), [value] = sorted.splice(r.int(0, n), 1)

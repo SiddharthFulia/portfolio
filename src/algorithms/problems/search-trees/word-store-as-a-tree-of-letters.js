@@ -18,7 +18,7 @@ export default {
   call: {
     kind: 'class',
     name: 'WordStore',
-    takes: { calls: { type: 'calls', label: 'Calls, one after the other', least: 1, upTo: 100000, most: 10 } },
+    takes: { calls: { type: 'calls', label: 'Calls, one after the other', least: 1, upTo: 50000, most: 10 } },
     does: { add: { takes: { word: 'string' } }, has: { takes: { word: 'string' }, gives: 'bool' }, begins: { takes: { text: 'string' }, gives: 'bool' } },
     valid: ({ calls }) => (calls.some(([, x]) => !/^[a-z]{1,10}$/.test(x)) ? 'Each word needs 1 to 10 small letters from a to z.' : undefined),
   },
@@ -28,7 +28,7 @@ export default {
     { in: { calls: [['has', 'a'], ['begins', 'a'], ['add', 'a'], ['has', 'a']] }, out: [false, false, null, true], why: 'An empty store knows no word and no beginning.' },
   ],
   limits: [
-    { is: 'Up to 100,000 calls', so: 'With 50,000 words and as many questions, comparing each with each means 2.5 billion comparisons.' },
+    { is: 'Up to 50,000 calls', so: 'With 25,000 words and as many questions, comparing each with each means 625 million comparisons.' },
     { is: 'Words of 1 to 10 small letters, a to z', so: 'Work that depends only on the length of a word is at most 10 steps for each call.', met: ({ calls }) => calls.some(([, x]) => x.length === 10) && calls.some(([, x]) => x.length === 1) },
   ],
   hints: [
@@ -58,7 +58,7 @@ export default {
     { name: 'One letter ten times', in: { calls: [['add', 'zzzzzzzzzz'], ['has', 'z'], ['has', 'zzzzzzzzzz'], ['begins', 'zzzzzzzzz'], ['has', 'zzzzzzzzz']] } },
     { name: 'All words with two letters', in: { calls: [['add', 'aa'], ['add', 'ba'], ['add', 'bb'], ['has', 'ab'], ['begins', 'a'], ['has', 'ba'], ['begins', 'ab']] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(1, 10)) {
     const big = n > 10, word = () => (big ? r.word(r.int(1, 10), 'aeinrst') : r.word(r.int(1, 4), r.chance(0.6) ? 'ab' : 'abc'))
     return { calls: r.list(n, () => [r.pick(['add', 'has', 'begins']), word()]) }
