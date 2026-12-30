@@ -3,6 +3,7 @@
 // be closed, and the position stays underneath.
 import { X, RotateCcw, Search, Save, Box } from 'lucide-react'
 import { Button } from '../ui'
+import Line from '../support/Line'
 import ShapeGlyph from './ShapeGlyph'
 
 export default function ResultCard({ title, reason, tone, game, onClose, onShape, onAgain, againLabel = 'Play again', onAnalyze, onSave, children }) {
@@ -31,6 +32,7 @@ export default function ResultCard({ title, reason, tone, game, onClose, onShape
             {onAnalyze && <Button onClick={onAnalyze} icon={<Search size={15} />} className={`gb-dark-btn !min-h-[44px] !rounded-xl ${onAgain ? '' : 'col-span-2'}`}>Analyze</Button>}
             {onSave && <Button onClick={onSave} icon={<Save size={15} />} className="gb-dark-btn col-span-2 !min-h-[44px] !rounded-xl">Save this game</Button>}
           </div>
+          <div data-theme="dark"><Line kind="game" ready className="mt-2 -mb-3 justify-center" /></div>
           {children}
         </div>
         <button type="button" onClick={onClose} aria-label="Close and look at the board"

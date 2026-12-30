@@ -58,6 +58,7 @@ import Button from '../ui/Button'
 import { cardFrame } from './cardFrames'
 import { touchHints } from './touchHints'
 import GameOverlay from './GameOverlay'
+import Line from '../support/Line'
 import GamePanel from './GamePanel'
 import GameAmbient from './GameAmbient'
 import useFullScreen from './useFullScreen'
@@ -648,7 +649,7 @@ export default function GameShell({
               ))}
             </div>
           )}
-          <div className="flex-1" />
+          <div className="game-foot-rest">{showGameOverOverlay && ownEnd && <Line kind="game" ready />}</div>
           {onRestart && (
             <Button
               variant="bare"
