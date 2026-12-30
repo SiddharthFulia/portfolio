@@ -420,13 +420,13 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-body {
     flex: none;
     display: grid;
-    grid-template: 'nums stage acts' minmax(0, 1fr) 'dirs stage acts' auto 'more more more' auto / 10rem minmax(0, 1fr) auto;
+    grid-template: 'nums stage acts' minmax(0, 1fr) 'dirs stage acts' auto 'more more more' auto / 10.5rem minmax(0, 1fr) auto; /* the difficulty in two columns */
     column-gap: var(--gap);
     padding: var(--gap);
   }
   .game-rail, .game-touch, .game-touch .touch-pad { display: contents; }
   .game-numbers { grid-area: nums; max-height: calc(100svh - 46px - var(--gap) * 2); overflow: hidden auto; padding: 0; scrollbar-width: none; }
-  .game-body:has(.touch-pad) .game-numbers { max-height: calc(100svh - 46px - 76px - var(--gap) * 2); }
+  .game-body:has(.touch-dirs > *) .game-numbers { max-height: calc(100svh - 46px - 76px - var(--gap) * 2); }
   .game-body:has(.touch-pad[data-cross]) .game-numbers { max-height: calc(100svh - 46px - 130px - var(--gap) * 2); }
   .gp { padding: 8px 10px; }
   .gp-head { position: relative; display: block; }
