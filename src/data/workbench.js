@@ -23,7 +23,7 @@ const cat = (id, label) => ({
 
 /**
  * The shelves, in reading order. On a wide screen a row holds five tools, and
- * the order below fills every row: 2+3, 5, 3+2, 1+4, 1+4, 3+2.
+ * the order below fills the rows: 2+3, 5, 3+2, 1+4, 5, 3+2, 1.
  */
 export const SHELVES = [
   ai("Chat", "chat"),
@@ -33,10 +33,10 @@ export const SHELVES = [
   ai("Vision", "vision"),
   ai("Image", "image"),
   cat("game", "Hand gestures"),
-  ai("Audio", "audio"),
   cat("eng", "Engineered"),
   cat("sim", "Simulations"),
   cat("tool", "Toolbox"),
+  ai("Audio", "audio"),
 ];
 
 /**
@@ -109,4 +109,5 @@ export const FOCUS = {
   splat: [50, 80, 1.7],
   contact: [82, 82, 2.4],
   about: [84, 40, 2.4],
+  lodge: [50, 52, 1.5],
 };
