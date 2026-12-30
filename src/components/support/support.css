@@ -1,5 +1,5 @@
 /* The panels to support the site: below every page (Panel.jsx), and the large
-   one on the contact page (Large.jsx). */
+   one on the contact page (Coffee.jsx). */
 .kofi {
   --glow: rgb(var(--accent-c) / 0.2);
   position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 28px;

@@ -5,7 +5,7 @@
 // These are in the first download, so they are small. The rest is in support/
 // and comes when it is needed:
 //   Panel.jsx          what stands in that panel
-//   Large.jsx          the panel of the contact page (/coffee leads there), with a code to scan
+//   Coffee.jsx         the panel of the contact page (/coffee leads there), with a code to scan
 //   Line.jsx           one line after a result: a tool, a game, an algorithm
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";

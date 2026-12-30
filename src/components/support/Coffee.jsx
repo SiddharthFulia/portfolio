@@ -37,7 +37,7 @@ function CopyLink() {
   return <Button variant="ghost" className="!min-h-[48px]" onClick={copy} icon={done ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}>{done ? "Copied" : "Copy link"}</Button>;
 }
 
-export default function Large({ className = "" }) {
+export default function Coffee({ className = "" }) {
   useEffect(() => installCardPointer(), []);
   return (
     <Arrive>
