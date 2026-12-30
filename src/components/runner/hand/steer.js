@@ -95,6 +95,7 @@ export function makeSteer(own) {
   let openAt = -9, closed = 0  // when the hand was last clearly open, and for how many readings it has been closed
   let fist = -9                // when the hand that closed for a slide was last seen closed
   let fired = { jump: -9, slide: -9 }
+  let stood = 0                // s since the hand was seen in which the page itself hung
   let events = []
   const others = new Map()     // hands beside this one: for how many readings they were clearly somewhere else
 
@@ -236,7 +237,7 @@ export function makeSteer(own) {
 
   function missing() {
     if (seenAt == null) return
-    const gap = now - seenAt
+    const gap = now - seenAt - stood
     if (s.ready && !s.lost && gap > 0.02 && gap <= COAST) {
       const far = 0.09 * (1 - Math.exp(-gap / 0.09))
       judge(s.x + s.vx * far, s.y + s.vy * far, true)
@@ -277,6 +278,7 @@ export function makeSteer(own) {
       s.seen = true
       s.at = p
       seenAt = t
+      stood = 0
       track.push({ t, x: p.x, y: p.y })
       if (track.length > 12) track.shift()
       const v = speeds()
@@ -319,6 +321,9 @@ export function makeSteer(own) {
 
     // Call it when time passes without a camera picture.
     wait(t) { events = []; now = t; missing(); return events },
+
+    // The page hung for so long: that says nothing about the hand.
+    stood(seconds) { stood += seconds },
 
     // Here is the middle.
     settle(at) {

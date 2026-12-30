@@ -9,6 +9,7 @@ import { hintFor, makeLessons, makeRing } from './lessons'
 const KEY = 'sid-runner-hand'
 const NOBODY_S = 90          // s without a hand until the camera goes off
 const DARK = 0.08           // of 1: here the model finds a hand only now and then
+const TICK = 100             // ms between two looks whether pictures still come
 const GONE = 1000            // ms without a hand until a run does not begin; a slow model alone takes 400
 const BEAT = 420             // ms, three of them before the run goes on
 
@@ -23,7 +24,7 @@ export function makeHandHost(say) {
   let view = { phase: 'off', step: 0, done: false, timid: false, hint: null, reason: null, part: 0, count: 0, sees: false, dark: false, camera: false }
   let on = false, core = null, video = null, wanted = false, again = false, status = 'ready'
   let runs = 0, ring = makeRing(0.8), lessons = null, asks = {}, byKeys = false
-  let last = 0, frameAt = 0, handAt = 0, since = 0, clock = 0, beat = 0, asked = 0
+  let last = 0, frameAt = 0, handAt = 0, since = 0, clock = 0, tickAt = 0, beat = 0, asked = 0
 
   const set = (more) => {
     if (Object.keys(more).every((k) => view[k] === more[k])) return
@@ -59,9 +60,9 @@ export function makeHandHost(say) {
     if (state === 'asking') { if (!away) asked = setTimeout(set, 500, { reason: 'asking' }) }
     else if (state === 'loading') { if (!away) set({ reason: null, part: part || 0 }) }
     else if (state === 'running') {
-      handAt = frameAt = performance.now()
+      handAt = frameAt = tickAt = performance.now()
       clearInterval(clock)
-      clock = setInterval(quiet, 100)
+      clock = setInterval(quiet, TICK)
       set({ camera: true })
       if (steer.state.ready) steer.lose()
       if (again) { again = false; phase('lost') }
@@ -87,7 +88,9 @@ export function makeHandHost(say) {
 
   // No new picture: the camera stutters, or the tab was away.
   function quiet() {
-    const now = performance.now()
+    const now = performance.now(), late = now - tickAt - TICK
+    tickAt = now
+    if (late > 200) { frameAt = Math.min(now, frameAt + late); handAt = Math.min(now, handAt + late); steer.stood(late / 1000) }
     if (document.hidden || now - frameAt < 150) return
     take(steer.wait(now / 1000), now)
   }

@@ -283,6 +283,17 @@ if (isMain) {
   expect('lost for 0.28 s', play((t) => (t > 2 && t < 2.28 ? [] : [still(1, 'right', 0, 0)]), 4), '')
   expect('lost for 1.2 s, back with a new number', play((t) => (t > 2 && t < 3.2 ? [] : [still(t < 3 ? 1 : 2, 'right', 0, 0)]), 5), '')
   expect('lost for 2 s', play((t) => (t > 2 && t < 4 ? [] : [still(1, 'right', 0, 0)]), 6), 'lost, back')
+  {
+    const at = (hung) => {
+      const steer = makeSteer(), out = []
+      for (let t = 0; t < 2; t += 1 / 30) { steer.read({ t, hands: [still(1, 'right', 0, 0)], aspect: 16 / 9 }); if (t > 0.9 && !steer.state.ready) steer.settle() }
+      if (hung) steer.stood(2.4)
+      for (let t = 4.4; t < 7; t += 0.1) out.push(...steer.wait(t).map((e) => `${e.type} ${t.toFixed(1)}`))
+      return out.join(', ')
+    }
+    expect('the page hangs for 2.4 s, and the hand is gone afterwards', at(true), 'lost 5.9')
+    expect('the hand is gone for 2.4 s', at(false), 'lost 4.4')
+  }
   expect('a second hand while the first is away', play((t) => (t > 2 && t < 4 ? [still(2, 'left', -1.4, 0)] : [still(1, 'right', 0, 0), still(2, 'left', -1.4, 0)]), 6), 'lost, back')
   // The tracker has two numbers for one hand after a jump: the old one stays up there, the new one comes down.
   const up = (t) => 1.4 * (glide((t - 2) / 0.15) - glide((t - 2.4) / 0.25)), left = {}
