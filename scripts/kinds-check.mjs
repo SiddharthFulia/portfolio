@@ -108,6 +108,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       for (let i = 1; i < Math.min(keys, full ? 5 : 3); i++) await pressed(i, 'arrow', () => p.keyboard.press('ArrowRight'))
       await p.keyboard.press('Enter')
       await pressed(0, 'Home', () => p.keyboard.press('Home'))
+      if (touch) await p.evaluate(() => document.activeElement.blur()) // a finger goes on, not the keyboard
 
       // From far down: the row is stuck, the next list starts right under it. With the header away and there
       if (stuck === true || w >= stuck) {
@@ -120,7 +121,8 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
           await wait(400)
           if (deepest < h * 0.8) continue
           if (turn % 2) { await p.evaluate(() => scrollBy({ top: -80, behavior: 'instant' })); await wait(800); await rest() } // a little up: the header is back, the row below it
-          const slim = await p.evaluate((l) => !!window.row(l), label)
+          // The tile that has the keyboard stays visible above the window: only a row inside the window counts
+          const slim = await p.evaluate((l) => window.row(l)?.getBoundingClientRect().bottom > 0, label)
           did.far++
           if (!slim) { // a phone has one button there, which opens all kinds
             const button = p.locator('.shelf-now'), what = `${at}, ${names[i]} from the button`
