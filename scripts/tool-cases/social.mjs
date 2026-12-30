@@ -193,4 +193,54 @@ export default {
     { with: { url: "ftp://example.com" }, error: /not an address/ },
   ],
 
+  // ── Planning and numbers ──
+  "posting-plan": [
+    { do: async (page, help) => {
+      const { csvOf, fold, icsOf, monthDays, series } = await kit("planwork")
+      // the first of January 2027 is a Friday, so the month begins with Monday the 28th of December
+      assert.deepEqual([monthDays("2027-01")[0], monthDays("2027-01").length, monthDays("2027-02").length, monthDays("2027-02")[0]], ["2026-12-28", 35, 28, "2027-02-01"])
+      assert.deepEqual(series({ from: "2027-01-01", weeks: "2", days: [0, 4], time: "09:00", net: "X", ideas: "a\nb" }).map((p) => `${p.date} ${p.text}`), ["2027-01-01 a", "2027-01-04 b", "2027-01-08 a", "2027-01-11 b"])
+      const one = [{ id: "1", date: "2027-03-05", time: "09:30", net: "X", text: "Tea, cake; more\n=1+1" }]
+      assert(icsOf(one).includes("DTSTART:20270305T093000\r\n") && icsOf(one).includes("DESCRIPTION:Tea\\, cake\\; more\\n=1+1")); assert(csvOf(one).includes('2027-03-05,Fri,09:30,X,"Tea, cake; more\n=1+1",')); assert(fold("\u00fc".repeat(100)).split("\r\n").every((l) => Buffer.byteLength(l) <= 75))
+      await press(page, "Post").click(); await write(page, "Day", "2027-03-05"); await write(page, "Time", "18:15"); await page.getByLabel("Where").selectOption("Bluesky"); await page.locator("#tx-w").fill("The first one"); await press(page, "Add").click()
+      await page.getByRole("heading", { name: "March 2027" }).waitFor(); assert.equal(await page.locator(".tx-posts li").count(), 1)
+      const ics = (await save(page, help, "For your calendar")).bytes.toString(); assert.match(ics, /DTSTART:20270305T181500/); assert.match(ics, /SUMMARY:Bluesky: The first one/)
+      await page.getByRole("checkbox").click(); assert.match((await save(page, help, "As a table")).bytes.toString(), /2027-03-05,Fri,18:15,Bluesky,The first one,yes/)
+      await page.locator(".tx-open").click(); await press(page, "Remove").click(); await page.getByText("Nothing planned for this day yet").waitFor()
+    } },
+    { do: async (page) => { await press(page, "Series").click(); await write(page, "Weeks", "3"); await write(page, "From", "2027-02-01"); await write(page, "Ideas in turn, one on each line", "Tip\nQuestion"); await press(page, "Add the series").click(); await page.getByRole("heading", { name: "February 2027" }).first().waitFor(); assert.equal(await page.locator(".tx-posts li").count(), 6) } },
+    { do: async (page) => { await press(page, "Series").click(); await write(page, "Weeks", "900"); await press(page, "Add the series").click(); await says(page, /1 to 52/) } },
+  ],
+  "video-chapters": [
+    { in: "0:00 Start\n1:05 - Middle\n(2:00) End", want: (r) => r.big.value === "Yes" && r.text === "0:00 Start\n1:05 Middle\n2:00 End" },
+    { in: "0:05 Start\n1:00 B\n2:00 C", want: (r) => r.big.value === "Not yet" && /begin at 0:00, not at 0:05/.test(r.big.note) },
+    { in: "0:00 A\n0:08 B\n1:00 C", want: (r) => /A is only 8 seconds/.test(r.big.note) },
+    { in: "0:00 A\n59:00 B\n1:02:03 C", with: { long: "1:10:00" }, want: (r) => r.text === "0:00:00 A\n0:59:00 B\n1:02:03 C" && r.picture.props.list[2].long === 477 },
+    { in: "0:00 A\n1:00 B\n2:00 C", with: { shift: "15" }, want: (r) => r.text === "0:00 A\n1:15 B\n2:15 C" },
+    { in: "0:00 A\n1:75 B", error: /1:75/ },
+    { in: "no times here", error: /no time/ },
+  ],
+  "engagement-rate": [
+    { with: { base: "1,000", likes: "40", comments: "5", shares: "3", saves: "2" }, want: "5%" },
+    { with: { base: "1000", likes: "100", comments: "", shares: "", saves: "", posts: "4" }, want: "2.5%" },
+    { with: { by: "reach", base: "2000", likes: "100", comments: "0", shares: "0", saves: "0", posts: "4" }, want: "5%" },
+    { with: { base: "0" }, error: /followers/ },
+  ],
+  "ad-cost": [
+    { with: { money: "10", seen: "5000", clicks: "100", buys: "4", back: "30" }, want: (r) => r.big.value === "2.00" && r.rows.map((x) => x[1]).join() === "0.10,2%,2.50,4%,3,20.00" },
+    { with: { way: "plan", budget: "100", cpm: "5", ctr: "1", rate: "5", sign: "$" }, want: (r) => r.big.value === "10" && r.rows[0][1] === "$0.50" && r.rows[1][1] === "$10.00" },
+    { with: { seen: "10", clicks: "20" }, error: /more clicks than views/ },
+  ],
+  "giveaway-winner": [
+    { with: { list: "@a: hi @b\n@A: again @c\n@b nice\nCleo Smith", friend: false }, want: (r) => of(r.stats, "Take part") === "3" && r.note === "Left out: 1 double." },
+    { with: { list: "@a: #sea @b\n@b: #sea\n@c: sea @a\n@d: #sea @d", friend: true, must: "#sea" }, want: (r) => of(r.stats, "Take part") === "1" },
+    { with: { list: "a\nb", n: "3" }, error: /Only 2 people take part/ },
+    { do: async (page) => {
+      await write(page, "Who takes part, one on each line", "ann\nbo\ncy\ndee\nann"); await write(page, "Winners", "2"); await write(page, "Reserves", "2"); await press(page, "Draw").click()
+      const record = page.locator(".tl-answer textarea"); await record.waitFor(); const first = await record.inputValue()
+      assert.deepEqual([...first.matchAll(/(?:Winner|Reserve) \d: (\w+)/g)].map((m) => m[1]).sort(), ["ann", "bo", "cy", "dee"]); assert.match(first, /5 lines, 4 entries took part \(left out: 1 double\)/)
+      const seen = new Set(); for (let i = 0; i < 12; i++) { await press(page, "Draw").click(); await page.waitForTimeout(60); seen.add((await record.inputValue()).match(/Winner 1: (\w+)/)[1]) } assert(seen.size > 1, "always the same winner")
+      await write(page, "Winners", "1"); await page.getByText("4 entries are in the drum").waitFor()
+    } },
+  ],
 };

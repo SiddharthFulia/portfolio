@@ -24,4 +24,10 @@ export default [
   { slug: "chat-link", name: "WhatsApp link generator", about: "A link that opens a chat, a text message or an email with your words in it.", kit: "social/links", words: "click to chat wa.me telegram sms mailto qr message" },
   { slug: "share-links", name: "Share buttons without scripts", about: "Plain links that share your page, and the code for them.", kit: "social/links", words: "social share link facebook linkedin x html intent" },
   { slug: "campaign-link", name: "UTM link builder", about: "Links that tell your statistics where a visit came from.", kit: "social/links", words: "campaign url google analytics tracking source medium" },
+  // ── Planning and numbers ──
+  { slug: "posting-plan", name: "Posting plan", about: "A calendar for your posts, also as a table or in your own calendar.", kit: "social/plan", words: "content calendar schedule planner social media ics csv" },
+  { slug: "video-chapters", name: "Video chapters", about: "Checks the times and names of chapters the way YouTube does.", kit: "social/chapters#chapters", words: "youtube timestamps description check" },
+  { slug: "engagement-rate", name: "Engagement rate", about: "How many of those who could react did, for one post or many.", kit: "social/rates", words: "calculator likes comments followers reach instagram" },
+  { slug: "ad-cost", name: "CPM, CPC and CTR", about: "What views, clicks and sales of an advert cost, or what a budget buys.", kit: "social/rates", words: "ad cost calculator cpa roas conversion budget advertising" },
+  { slug: "giveaway-winner", name: "Giveaway winner", about: "Draws winners from names or comments by chance, with a record to publish.", kit: "social/draw", words: "raffle random comment picker contest lottery instagram" },
 ];

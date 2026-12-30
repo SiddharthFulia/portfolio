@@ -1,7 +1,8 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  AtSign, CircleUserRound, GalleryHorizontal, Grid3x3, Hash, Hourglass, IdCard, ListTree, MessageCircle, MessageSquareQuote, PanelTop, Play,
-  RectangleVertical, Route, Ruler, SeparatorHorizontal, Share2, Smartphone, SmilePlus, Vote,
+  AtSign, CalendarDays, CircleUserRound, GalleryHorizontal, Grid3x3, Hash, Heart, Hourglass, IdCard, ListTree, ListVideo, Megaphone,
+  MessageCircle, MessageSquareQuote, PanelTop, Play, RectangleVertical, Route, Ruler, SeparatorHorizontal, Share2, Smartphone, SmilePlus, Trophy,
+  Vote,
 } from "lucide-react";
 
 export default {
@@ -25,4 +26,9 @@ export default {
   "chat-link": MessageCircle,
   "share-links": Share2,
   "campaign-link": Route,
+  "posting-plan": CalendarDays,
+  "video-chapters": ListVideo,
+  "engagement-rate": Heart,
+  "ad-cost": Megaphone,
+  "giveaway-winner": Trophy,
 };
