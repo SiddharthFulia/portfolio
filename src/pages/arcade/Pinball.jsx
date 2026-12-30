@@ -70,7 +70,7 @@ export default function Pinball() {
   const end = {
     title: ui.multi ? 'The dial is lit' : 'Last ball gone',
     text: ui.multi
-      ? `Multiball ${['once', 'twice', 'three times'][ui.multi - 1]}, and ${ui.hits.toLocaleString()} hits on the bumpers.`
+      ? `Multiball ${['once', 'twice', 'three times'][ui.multi - 1]}, and ${ui.hits.toLocaleString()} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.`
       : ui.score ? `${ui.short?.toLocaleString()} points short of multiball, with ${ui.hits} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.` : 'No points this time. Pull the plunger further back to reach the bumpers.',
   }
 
