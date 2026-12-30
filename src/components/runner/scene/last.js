@@ -32,7 +32,7 @@ export default function lastHit({ into, hit, side }, run) {
   // What they ran into stays, but a wall that threw them back goes too: the camera stands there.
   const { way } = run, sinks = (o) => (o === into ? hit === 'side' && o.kind === 'wall' : o.at - o.reach < way + ROOM)
   const fall = newFall({ hit, side, into: { z, of: into } }, {
-    M: 1, x: run.x, speed: run.speed, kind: into.kind === 'low' ? 0 : 1, where: 0, size, lane: laneX(into.lane), high: run.y, sink: -run.vy, shown: -z, others: [],
+    M: 1, x: run.x, speed: run.speed, kind: into.kind === 'low' || sinks(into) ? 0 : 1, where: 0, size, lane: laneX(into.lane), high: run.y, sink: -run.vy, shown: -z, others: [],
   })
   return {
     hit, of: into, landed: false, sinks,

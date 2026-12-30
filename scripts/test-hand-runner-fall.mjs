@@ -51,6 +51,7 @@ for (const [kind, { off = 0, ...doing }, want] of WAYS) for (const lane of [0, 1
     numbers({ focus: last.focus }, about)
     const far = Math.hypot(cam.x - last.focus[0], cam.y - last.focus[1], cam.z - last.focus[2])
     assert.ok(far > 1.2 && far < 4.5, `the camera ends ${far.toFixed(1)} m from them: ${about}`)
+    if (!still && (want === 'side' || want === 'trip')) assert.ok(cam.z < last.focus[2] - 1, `one sees them from behind: ${about}`)
     assert.ok(HITS[want].card > 0.8, 'the card waits until it is seen')
     assert.ok(revive(run))
     clear(run, GOES_ON)
