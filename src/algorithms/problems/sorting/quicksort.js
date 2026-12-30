@@ -80,21 +80,21 @@ export default {
           if (n < 2) {
             if (!n) return
             fixed.add(lo)
-            yield draw('small', `${list[0]} is alone. One number needs no sorting, and it stands where it belongs.`, { nums: list })
+            yield draw('small', `${list[0]} is alone. One number needs no sorting, and it stands where it belongs.`, {})
             return
           }
           const place = lo + (n >> 1), pivot = all[place]
-          yield draw('pick', `Sort ${words(list)}. Pick one of them at random, this time ${pivot}.`, { nums: list, pivot }, { list: [lo, hi] }, { now: [place] })
+          yield draw('pick', `Sort ${words(list)}. Pick one of them at random, this time ${pivot}.`, { pivot }, {}, { pair: range(lo, hi + 1).filter((i) => i !== place), now: [place] })
           const smaller = list.filter((x) => x < pivot), equal = list.filter((x) => x === pivot), larger = list.filter((x) => x > pivot)
           ;[...smaller, ...equal, ...larger].forEach((x, i) => { all[lo + i] = x })
           const a = lo + smaller.length, b = a + equal.length
           range(a, b).forEach((i) => fixed.add(i))
-          yield draw('split', `Smaller than ${pivot}: ${smaller.length ? words(smaller) : 'none'}. Larger: ${larger.length ? words(larger) : 'none'}. ${equal.length > 1 ? `All ${equal.length} of the ${pivot} are` : `${pivot} is`} in the final place now.`, { pivot, smaller, larger }, { smaller: [lo, a - 1], equal: [a, b - 1, 'good'], larger: [b, hi] })
+          yield draw('split', `Smaller than ${pivot}: ${smaller.length ? words(smaller) : 'none'}. Larger: ${larger.length ? words(larger) : 'none'}. ${equal.length > 1 ? `All ${equal.length} of the ${pivot} are` : `${pivot} is`} in the final place now.`, { pivot }, { smaller: [lo, a - 1], larger: [b, hi, 'kept'] })
           yield* sort(lo, a - 1)
           yield* sort(b, hi)
         }
         yield* sort(0, all.length - 1)
-        yield draw('join', all.length ? 'Every list is sorted, and joined they are the answer.' : 'There is nothing to sort. The answer is an empty list.', { n: all.length })
+        yield draw('join', all.length ? 'Every list is sorted, and joined they are the answer.' : 'There is nothing to sort. The answer is an empty list.', {})
         return all
       },
       code: {
@@ -183,7 +183,7 @@ vector<int> quickSort(vector<int> nums) {
           }
           const place = (lo + hi + 1) >> 1, pivot = nums[place]
           swap(nums, place, hi)
-          yield draw('pick', `Split ${part(nums, lo, hi)}. The random choice is ${pivot}. Swap it to the right end, out of the way.`, { lo, hi, pivot }, { span: { part: [lo, hi] } }, { now: [hi] })
+          yield draw('pick', `Split ${part(nums, lo, hi)}. The random choice is ${pivot}. Swap it to the right end, out of the way.`, { lo, hi, pivot }, { at: { lo, hi } }, { now: [hi] })
           let border = lo
           for (let i = lo; i < hi; i++) {
             const x = nums[i], at = { border, i }, less = x < pivot
@@ -193,12 +193,12 @@ vector<int> quickSort(vector<int> nums) {
           }
           swap(nums, border, hi)
           fixed.add(border)
-          yield draw('place', `${border < hi ? `Swap ${pivot} to the border, place ${border}. ${border > lo ? 'The smaller numbers stand to its left, the others to its right' : 'Nothing is smaller, so all others stand to its right'}` : `The border has come to place ${hi}, where ${pivot} stands already. All others are smaller and stand to its left`}. It is final.`, { lo, hi, pivot, border }, { span: { left: [lo, border - 1], right: [border + 1, hi, 'kept'] } })
+          yield draw('place', `${border < hi ? `Swap ${pivot} to the border, place ${border}. ${border > lo ? 'The smaller numbers stand to its left, the others to its right' : 'Nothing is smaller, so all others stand to its right'}` : `The border has come to place ${hi}, where ${pivot} stands already. All others are smaller and stand to its left`}. It is final.`, { lo, hi, pivot, border }, { span: { smaller: [lo, border - 1], rest: [border + 1, hi, 'kept'] } })
           yield* sort(lo, border - 1)
           yield* sort(border + 1, hi)
         }
         yield* sort(0, nums.length - 1)
-        yield draw('end', nums.length ? 'Every number has been a pivot or was alone, so all of them are final.' : 'The list is empty, so there is nothing to split.', { n: nums.length })
+        yield draw('end', nums.length ? 'Every number has been a pivot or was alone, so all of them are final.' : 'The list is empty, so there is nothing to split.', {})
         return nums
       },
       code: {
@@ -330,7 +330,7 @@ vector<int> quickSort(vector<int> nums) {
           }
           const place = (lo + hi + 1) >> 1, pivot = nums[place]
           let small = lo, i = lo, large = hi
-          yield draw('pick', `Split ${part(nums, lo, hi)}. The random choice is ${pivot}. Both borders start at the ends.`, { lo, hi, pivot }, { span: { part: [lo, hi] }, at: { small, i, large } }, { now: [place] })
+          yield draw('pick', `Split ${part(nums, lo, hi)}. The random choice is ${pivot}. Both borders start at the ends.`, { lo, hi, pivot, small, i, large }, { at: { small, i, large } }, { now: [place] })
           while (i <= large) {
             const x = nums[i], from = { small, i, large }
             let at = 'equal', say = `${x} is equal to the pivot. It stays in the middle, and i goes on.`, tone
@@ -338,8 +338,8 @@ vector<int> quickSort(vector<int> nums) {
               const back = nums[large]
               at = 'more'; say = i === large ? `${x} is larger than ${pivot} and stands at the right border already. The border moves left.` : `${x} is larger than ${pivot}. Swap it to the right border. The ${back} from there is new, so i stays to look at it.`
               swap(nums, i, large); tone = { kept: [large] }; large--
-            } else { tone = { now: [i] }; i++ }
-            yield draw(at, say, { lo, hi, pivot, small, i, large }, { span: { smaller: [lo, small - 1, 'pair'], equal: [small, i - 1, 'now'], larger: [large + 1, hi, 'kept'] }, at: from }, tone)
+            } else i++
+            yield draw(at, say, { lo, hi, pivot, small, i, large }, { span: { smaller: [lo, small - 1, 'pair'], larger: [large + 1, hi, 'kept'] }, at: from }, { ...tone, now: range(small, i) })
           }
           range(small, large + 1).forEach((q) => fixed.add(q))
           yield draw('done', `i has passed the right border, so nothing is unknown any more. ${large > small ? `All ${large - small + 1} copies of ${pivot} are` : `${pivot} is`} final. ${small > lo || large < hi ? 'Go on with the outer groups.' : 'There are no outer groups.'}`, { lo, hi, pivot, small, large }, { span: { smaller: [lo, small - 1, 'pair'], larger: [large + 1, hi, 'kept'] } })
@@ -347,7 +347,7 @@ vector<int> quickSort(vector<int> nums) {
           yield* sort(large + 1, hi)
         }
         yield* sort(0, nums.length - 1)
-        yield draw('end', nums.length ? 'All groups are done. The list is sorted in its own places.' : 'The list is empty, so nothing has to be done.', { n: nums.length })
+        yield draw('end', nums.length ? 'All groups are done. The list is sorted in its own places.' : 'The list is empty, so nothing has to be done.', {})
         return nums
       },
       code: {

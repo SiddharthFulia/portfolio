@@ -290,7 +290,7 @@ long long countWrongPairs(vector<int> nums) {
       cost: 'Sorting the different values once, then for each number at most 17 blocks to read and 17 to raise.',
       idea: [
         'Walk from left to right. For each number the question is: how many of the numbers seen so far are larger? If we know how many are at most as large, a subtraction gives the rest.',
-        'Replace each value by its rank among the different values, so that small places are enough. A Fenwick tree counts per rank what was seen. It keeps sums over blocks of ranks, and reads “how many up to rank r” from a few blocks.',
+        'Replace each value by its rank among the different values, so that small places are enough. A Fenwick tree counts what was seen in blocks of ranks: block 4 covers the ranks 1 to 4, block 6 the ranks 5 and 6, block 3 only rank 3. So “how many up to rank r” is the sum of a few blocks.',
       ],
       right: 'Each wrong pair is counted once, at its later place: there the larger number has been seen already. Of the i numbers before place i, those with a rank up to the current one are smaller or equal, which is no wrong order. All others are larger, and each of them makes one wrong pair. Ranks keep the order of the values, so nothing changes by using them.',
       use: 'When the answer is wanted for every single number, or while numbers are still arriving in a known range.',

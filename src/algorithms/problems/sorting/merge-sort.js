@@ -77,7 +77,7 @@ export default {
       views: { nums: { type: 'row', label: 'nums' }, sorted: { type: 'row', label: 'sorted: nearest to zero first' } },
       *steps({ nums }) {
         const sorted = []
-        yield { at: 'begin', say: nums.length ? `The second list is empty. ${nums.length === 1 ? 'One number is' : `${nums.length} numbers are`} waiting.` : 'There is nothing to sort, so the result is empty.', vars: { n: nums.length }, nums: { cells: nums }, sorted: { cells: sorted } }
+        yield { at: 'begin', say: nums.length ? `The second list is empty. ${nums.length === 1 ? 'One number is' : `${nums.length} numbers are`} waiting.` : 'There is nothing to sort, so the result is empty.', vars: {}, nums: { cells: nums }, sorted: { cells: sorted } }
         for (let i = 0; i < nums.length; i++) {
           const x = nums[i]
           let place = i
@@ -87,7 +87,7 @@ export default {
           sorted.splice(place, 0, x)
           yield { at: 'insert', say: i ? `Put ${x} at place ${place}. ${place && far(before) === far(x) ? `It is as far away as ${before}, and came later, so it stands behind it.` : `The first ${i + 1} numbers are sorted.`}` : `${x} is the first one. A list of one number is sorted.`, vars: { x, place }, nums: { cells: nums, at: { x: i }, tone: { gone: range(0, i + 1) } }, sorted: { cells: sorted, at: { place }, tone: { good: [place] } } }
         }
-        if (nums.length) yield { at: 'end', say: 'All numbers have found their place.', vars: { n: nums.length }, nums: { cells: nums, tone: { gone: range(0, nums.length) } }, sorted: { cells: sorted, tone: { good: range(0, nums.length) } } }
+        if (nums.length) yield { at: 'end', say: 'All numbers have found their place.', vars: {}, nums: { cells: nums, tone: { gone: range(0, nums.length) } }, sorted: { cells: sorted, tone: { good: range(0, nums.length) } } }
         return sorted
       },
       code: {
