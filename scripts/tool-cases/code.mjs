@@ -268,12 +268,17 @@ export default {
     { in: "<p>a</p><p>b</p>", want: "<>\n  <p>a</p>\n  <p>b</p>\n</>\n" },
     { in: '<input value="a" checked><!-- c -->', want: '<>\n  <input defaultValue="a" defaultChecked />{/* c */}\n</>\n' },
     { in: '<b onclick="x()">a</b>', want: (r) => /onClick=/.test(r.note) && !/onclick/i.test(r.text) },
-    { in: "<b>a</b>", with: { component: true, name: "my card" }, error: /capital letter/ },
+    { in: "<b>a</b>", with: { component: true, name: "my card" }, want: has("function MyCard(") }, { in: "<b>a</b>", with: { component: true, name: "9" }, error: /starts with a letter/ },
   ],
   "svg-to-jsx": [
     { in: '<svg width="10" height="5"><path stroke-width="2" fill="#fff" d="M0 0"/></svg>', want: 'export default function TeaIcon(props) {\n  return (\n    <svg viewBox="0 0 10 5" width="1em" height="1em" {...props}>\n      <path strokeWidth="2" fill="currentColor" d="M0 0" />\n    </svg>\n  );\n}\n' },
     { in: '<svg viewBox="0 0 9 9"><g fill="none" stroke="red"/></svg>', with: { colors: false, size: "keep", name: "X" }, want: has('stroke="red"', "function X(props)", '<svg viewBox="0 0 9 9" {...props}>') },
     { in: "<p>no</p>", error: /no <svg>/ },
+    // 220 drawings of the site were the same picture before and after, rendered by React
+    { in: '<svg viewBox="0 0 9 9"><path d="M0 0"/><path style="fill:#f00;stroke:none"/></svg>', want: has('<svg viewBox="0 0 9 9" fill="currentColor"', 'style={{ fill: "currentColor", stroke: "none" }}') },
+    { in: '<svg width="100%" height="100%"><path d="M0 0"/></svg>', want: (r) => !/viewBox=/.test(r.text) && /no viewBox/.test(r.note) },
+    { in: '<svg width="10mm" height="96"><path fill="red"/><path fill="#00f"/></svg>', with: { name: "tea-cup.svg" }, want: (r) => r.text.includes('viewBox="0 0 37.795 96"') && /function TeaCup\(/.test(r.text) && r.file === "TeaCup.jsx" && /2 colours/.test(r.note) },
+    { in: '<svg viewBox="0 0 9 9"><style><![CDATA[.a{b:c}]]></style><g inkscape:label="x"><text xml:space="preserve">a  b</text></g></svg>', want: (r) => r.text.includes("`.a{b:c}`") && r.text.includes('{"a  b"}') && !/inkscape/i.test(r.text) },
   ],
   // ── Try patterns, times and versions ──
   "regex-tester": [{ do: async (page, { assert }) => {
