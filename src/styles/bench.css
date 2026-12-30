@@ -6,7 +6,7 @@
 /* index.css hides sideways overflow on both html and body. That makes the body
    a scroller of its own, and nothing inside it can stay in place on scroll. */
 body:has(.bench) { overflow-x: clip; }
-.bench :is(.ant-btn, .ant-upload-wrapper, .ant-upload, .ant-segmented, .ant-segmented-item-label, .ant-input, .ant-input-affix-wrapper,
+.bench :is(.ant-btn, .ant-upload-wrapper, .ant-upload, .ant-input, .ant-input-affix-wrapper,
   .ant-input-number, .ant-input-number-input, .ant-select, .ant-select-selection-item, .ant-checkbox-wrapper) {
   font-family: inherit;
 }

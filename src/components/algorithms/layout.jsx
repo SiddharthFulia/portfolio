@@ -32,8 +32,6 @@ const PANEL_TAP = [
   'max-md:[&_input[type=text]]:!min-h-[44px]',
   'max-md:[&_input[type=number]]:!min-h-[44px]',
   'max-md:[&_.ant-input-number-input]:!min-h-[44px]',
-  'max-md:[&_.ant-segmented-item-label]:!min-h-[44px]',
-  'max-md:[&_.ant-segmented-item-label]:!flex max-md:[&_.ant-segmented-item-label]:!items-center max-md:[&_.ant-segmented-item-label]:!justify-center',
   "max-md:[&_.ant-switch]:after:content-[''] max-md:[&_.ant-switch]:after:absolute",
   'max-md:[&_.ant-switch]:after:inset-x-0 max-md:[&_.ant-switch]:after:-inset-y-[11px]',
 ].join(' ')

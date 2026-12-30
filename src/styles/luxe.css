@@ -390,102 +390,17 @@
 }
 
 /* ── Button + label visibility (site-wide) ──────────────────────
-   Antd's Segmented / Tabs / Radio.Button / Button all default to
-   `white-space: nowrap` + `text-overflow: ellipsis`, which chops
-   real labels like "Diamond", "Rounded", "Autumn", "Sunset",
-   "Kolkata", "Bidi-A*", "IDA*", "Uniform Cost" on narrow
-   viewports — and worse, on Segmented the ellipsized label can
-   slip under sibling elements because the item height doesn't
-   grow.
-
    Rule of thumb: whole labels or horizontal scroll — NEVER split
    words mid-character with `overflow-wrap: anywhere` or
    `hyphens: auto`. Users reported labels like "Squar/e",
    "Roun/ded", "Diam/ond", "Norma/l", "Multipl/y" being broken
-   at random letter boundaries. Segmented / Tabs stay on one row;
-   if the row overflows its container we scroll horizontally.
-   Applies to antd Segmented, Tabs, Radio.Button, Button (when
-   text-based), and our local <Button> ui wrapper. */
+   at random letter boundaries. */
 
-.ant-segmented .ant-segmented-item {
-  display: flex;                     /* label in the middle of the taller item */
-  align-items: center;
-  justify-content: center;
-  height: auto !important;
-  min-height: 32px;
-  flex: 0 0 auto;                    /* never shrink — full label visible */
-  scroll-snap-align: start;
-}
-.ant-segmented .ant-segmented-item-label {
-  white-space: nowrap !important;    /* one line, no wraps, no breaks */
-  overflow: visible !important;
-  text-overflow: clip !important;
-  line-height: 1.15 !important;
-  padding: 6px 12px !important;
-  word-break: normal !important;
-  overflow-wrap: normal !important;
-  hyphens: none !important;
-  font-weight: 500;
-}
-.ant-segmented.ant-segmented-lg .ant-segmented-item-label { padding: 8px 14px !important; }
-.ant-segmented.ant-segmented-sm .ant-segmented-item-label { padding: 4px 10px !important; font-size: 12px; }
-
-/* When Segmented is `block`, each item shares row width — allow
-   the sliding thumb + item to match the natural row height. */
-.ant-segmented.ant-segmented-block .ant-segmented-item,
-.ant-segmented.ant-segmented-block .ant-segmented-thumb {
-  min-height: 32px;
-}
-/* antd lets block items shrink to 0, which prints labels on top of each
-   other on phones. Keep them whole; the row scrolls instead. */
-.ant-segmented.ant-segmented-block .ant-segmented-item {
-  flex: 1 0 auto;
-  min-width: max-content;
-}
-/* The items share the row's width, so this is only the least room a label needs. */
-.ant-segmented.ant-segmented-block .ant-segmented-item-label { padding-inline: 8px !important; }
-
-/* Tabs: labels stay whole; if the tab-row overflows, scroll it
-   horizontally (antd's built-in More arrows continue to work). */
 /* antd works these two out from colorBgContainer, which is a CSS var it can't
    parse, so it falls back to near-black: default tags were black pills and
    dividers heavy black lines on the light theme. */
 .ant-tag { --ant-tag-default-bg: rgb(var(--surface-2-c)) !important; }
 [class*='css-var-'] { --ant-color-split: var(--line) !important; }
-
-.ant-tabs-tab-btn {
-  white-space: nowrap !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  line-height: 1.15 !important;
-  word-break: normal !important;
-  overflow-wrap: normal !important;
-  hyphens: none !important;
-}
-.ant-tabs-nav {
-  overflow-x: auto;
-  overflow-y: hidden; /* or the strip itself scrolls up and down by a few pixels */
-  scrollbar-width: thin;
-}
-/* Opt out of the global scrollbar-hide (index.css) for the tab strip —
-   the horizontal thumb signals "there's more, scroll →". */
-.ant-tabs-nav::-webkit-scrollbar { height: 4px; display: block; }
-.ant-tabs-nav::-webkit-scrollbar-thumb { background: rgb(var(--ink-1-c) / 0.15); border-radius: 4px; }
-
-.ant-radio-button-wrapper {
-  white-space: nowrap !important;
-  height: auto !important;
-  min-height: 32px;
-  padding-top: 4px !important;
-  padding-bottom: 4px !important;
-  line-height: 1.2 !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  word-break: normal !important;
-  overflow-wrap: normal !important;
-  hyphens: none !important;
-}
 
 .ant-btn {
   white-space: nowrap !important;
@@ -634,69 +549,6 @@ button:focus-visible:not(:disabled) {
   outline-offset: 2px;
 }
 
-/* Segmented (antd Segmented tab bar) — used on Vision, AI Chat,
-   Explore module switchers, Chernobyl scenario picker, QRCompiler,
-   Pathfinding, Codex/Blackjack.
-
-   Whole labels always, ONE row always. If the row can't fit its
-   container the container scrolls horizontally with a scroll-snap
-   so options click into place. The sliding thumb is preserved for
-   the selection cue — a smooth cubic-bezier glide (220ms) between
-   picks. Hover state uses colour only so users can distinguish it
-   from selected without the thumb having to redraw. */
-.ant-segmented {
-  background: rgb(var(--ink-1-c) / 0.02) !important;
-  padding: 4px !important;
-  gap: 4px !important;
-  display: inline-flex;
-  flex-wrap: nowrap;                 /* stays on one row, scrolls if needed */
-  overflow-x: auto;
-  overflow-y: visible;
-  max-width: 100%;
-  scrollbar-width: thin;
-  scroll-snap-type: x proximity;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-/* Opt out of the global scrollbar-hide (index.css) — the horizontal
-   segmented control uses a visible thumb to signal overflow. */
-.ant-segmented::-webkit-scrollbar { height: 4px; display: block; }
-.ant-segmented::-webkit-scrollbar-thumb { background: rgb(var(--ink-1-c) / 0.15); border-radius: 4px; }
-.ant-segmented.ant-segmented-block { display: flex; width: 100%; }
-
-.ant-segmented-item {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 9px !important;
-  margin: 0 !important;
-  flex: 0 0 auto;                    /* never shrink — full label visible */
-  scroll-snap-align: start;
-  transition: color 200ms ease-out, transform 120ms ease-out !important;
-}
-
-.ant-segmented-item:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled) {
-  color: rgb(var(--accent-c)) !important;
-}
-
-/* The choice wears the site's glass (picked.css), at rest and while it glides.
-   The label lies above it (z-index 0 in antd's default). */
-.ant-segmented .ant-segmented-item-selected { color: rgb(var(--ink-1-c)) !important; font-weight: 600; }
-.ant-segmented .ant-segmented-thumb,
-.ant-segmented .ant-segmented-item-selected {
-  background: var(--picked) !important;
-  border-radius: 9px !important;
-  box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in) !important;
-}
-.ant-segmented-thumb {
-  display: block !important;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
-.ant-segmented-item:active:not(.ant-segmented-item-disabled) {
-  transform: scale(0.97);
-  transition: transform 60ms ease-out;
-}
-
 /* Slider handle — grows subtly when hovered / dragged so users see
    the interactive affordance. antd's default is a static circle. */
 .ant-slider-handle {
@@ -776,16 +628,11 @@ button:focus-visible:not(:disabled) {
 /* Reduced motion — kill every transition, transform, and animation
    defined in this block. Users who set OS-level "reduce motion" (or
    the antd Themer reduced-motion toggle) get flat instant state
-   changes, no scale, no ring pulses.
-   .ant-segmented-thumb is left out on purpose: antd marks an option as
-   selected only when the thumb's transition ends, so with `none` nothing
-   is ever highlighted. tokens.css already cuts it to 0.01ms. */
+   changes, no scale, no ring pulses. */
 @media (prefers-reduced-motion: reduce) {
   .ant-btn,
   .sid-btn,
   button[class*="rounded"],
-  .ant-segmented-item,
-  .ant-segmented-item-label,
   .ant-slider-handle,
   [class*="rounded-full"],
   .ant-switch-checked,
@@ -798,8 +645,7 @@ button:focus-visible:not(:disabled) {
   [class*="rounded-full"]:active { scale: none !important; }
   .ant-btn:active,
   .sid-btn:active,
-  button[class*="rounded"]:active,
-  .ant-segmented-item:active {
+  button[class*="rounded"]:active {
     transform: none !important;
   }
   .ant-slider-handle:hover,

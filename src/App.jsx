@@ -441,13 +441,6 @@ const ANTD_COMPONENTS = {
     footerBg:   'transparent',
     titleColor: 'rgb(var(--ink-1-c))',
   },
-  Tabs: {
-    itemColor:         'rgb(var(--ink-2-c))',
-    itemHoverColor:    'rgb(var(--ink-1-c))',
-    itemSelectedColor: 'rgb(var(--accent-c))',
-    inkBarColor:       'rgb(var(--accent-c))',
-    cardBg:            'rgb(var(--surface-2-c))',
-  },
   Upload: {
     // Dragger idle fill — otherwise derived from an unparseable base.
     colorFillAlter: 'rgb(var(--surface-2-c))',

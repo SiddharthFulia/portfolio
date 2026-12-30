@@ -121,8 +121,7 @@ body::-webkit-scrollbar {
 @property --fade-end { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @supports (animation-timeline: scroll()) {
   .overflow-x-auto,
-  .overflow-auto,
-  .ant-segmented {
+  .overflow-auto {
     animation: edge-fade linear both;
     animation-timeline: scroll(self inline);
   }
