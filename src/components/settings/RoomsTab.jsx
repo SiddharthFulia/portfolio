@@ -10,7 +10,7 @@ import { ReloadOutlined, SearchOutlined, TeamOutlined, UserDeleteOutlined } from
 import { adminRoomEnd, adminRoomMatches, adminRoomName, adminRooms, adminRoomDays } from '../../api/ai'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { notice } from '../../lib/notice'
-import { optionsLine } from '../play/lobby/say'
+import { inARow, optionsLine } from '../play/lobby/say'
 import { GAMES } from '../play/shared/games/list.js'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
@@ -47,7 +47,10 @@ function Now({ now, onEnd }) {
 }
 
 const clock = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
-const won = ({ winner, players }) => { const p = winner == null ? null : players?.find((x) => x.seat === winner); return p ? `${p.name} won` : 'Nobody won' }
+const won = ({ players = [] }) => {
+  const best = players.filter((p) => p.place === 1).map((p) => p.name)
+  return !best.length ? 'Nobody won' : best.length === players.length && best.length > 1 ? 'A draw' : `${inARow(best)} won`
+}
 
 /** 24 bars. One colour: the height says it, the number is in the label. The server counts in UTC, here stands the time on this clock. */
 function Hours({ hours }) {

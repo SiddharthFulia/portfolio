@@ -60,7 +60,7 @@ export default function Frame({ room, me, live, table, look, away, bubbles, onLe
       <div className="frame-game">
         <Suspense fallback={null}>
           {isLive ? live && View && <View live={live} room={room} me={me} />
-            : table && <Board room={room} table={table} me={me} figure={(seat) => room.seats[seat] && <Avatar look={room.seats[seat].look} size={72} crop="bust" live react={bubbles.filter((b) => b.seat === seat && b.move).map((b) => ({ name: b.move, n: b.i }))[0]} />} />}
+            : table && <Board room={room} table={table} me={me} figure={(seat) => room.seats[seat] && <Avatar look={room.seats[seat].look} size="100%" crop="bust" live react={bubbles.filter((b) => b.seat === seat && b.move).map((b) => ({ name: b.move, n: b.i }))[0]} />} />}
         </Suspense>
         {room.status === 'countdown' && <Countdown at={room.at} />}
         <Bubbles list={bubbles} />
