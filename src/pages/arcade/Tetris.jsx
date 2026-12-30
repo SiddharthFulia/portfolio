@@ -108,7 +108,9 @@ export default function Tetris() {
       <div ref={areaRef} className="tt">
         <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label="The well, ten columns wide and twenty rows high, with the next pieces beside it. Arrow keys move and turn the piece, Space drops it, C holds it." />
         {places && (
-          <Button variant="bare" className="tt-hold" style={places.hold} disabled={status === 'over'} aria-label={ui.held ? `Hold: ${ui.held}. Swap it for the falling piece` : 'Hold the falling piece'} title="Hold (C)" onClick={() => board.current.hold()} />
+          <Button variant="bare" className="tt-hold" style={places.hold} disabled={status === 'over'} aria-label={ui.held ? `Hold: ${ui.held}. Swap it for the falling piece` : 'Hold the falling piece'} title="Hold (C)"
+            // At once, not on the click: right after a swipe a browser sends none.
+            onPointerDown={(e) => { if (!e.button) board.current.hold() }} onClick={(e) => { if (!e.detail) board.current.hold() }} />
         )}
         {places && status === 'ready' && (
           <div className="tt-hint" style={places.well}>

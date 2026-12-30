@@ -69,20 +69,20 @@ function wall(g, view) {
 
 export const MOUTH = { x: -236, y: 432, r: 62 } // the opening of the furnace
 function furnace(g, view) {
-  const { x, y, r } = MOUTH, l = view.left - 10, right = x + 128, top = 268
+  const { x, y, r } = MOUTH, l = x - 128, right = x + 128, top = 268
   if (right < view.left) return
   // The flue, then the dome with its iron bands.
   g.fillStyle = across(g, x - 34, 68, '#17181f', '#4a4d59', '#33353f', '#121319'); g.fillRect(x - 34, view.top, 68, top - view.top + 30)
   for (let yy = view.top + 24; yy < top; yy += 74) { g.fillStyle = down(g, yy, 9, '#6d7280', '#23262e'); g.fillRect(x - 38, yy, 76, 9); rivet(g, x - 30, yy + 4.5, 1.8); rivet(g, x + 30, yy + 4.5, 1.8) }
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.moveTo(l, FLOOR); g.lineTo(l, top + 60); g.quadraticCurveTo(x + 12, top - 46, right + 12, top + 74); g.lineTo(right + 14, FLOOR); g.fill()
-  const dome = () => { g.beginPath(); g.moveTo(Math.min(l, x - 128), FLOOR); g.lineTo(x - 128, top + 70); g.quadraticCurveTo(x - 118, top, x, top - 6); g.quadraticCurveTo(x + 118, top, right, top + 70); g.lineTo(right, FLOOR); g.closePath() }
-  dome(); g.fillStyle = across(g, x - 128, 256, '#3a2a2a', '#6b4a40', '#4a3230', '#1e1719'); g.fill()
+  g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.moveTo(l - 14, FLOOR); g.lineTo(l - 12, top + 74); g.quadraticCurveTo(x, top - 46, right + 12, top + 74); g.lineTo(right + 14, FLOOR); g.fill()
+  const dome = () => { g.beginPath(); g.moveTo(l, FLOOR); g.lineTo(l, top + 70); g.quadraticCurveTo(x - 118, top, x, top - 6); g.quadraticCurveTo(x + 118, top, right, top + 70); g.lineTo(right, FLOOR); g.closePath() }
+  dome(); g.fillStyle = across(g, l, 256, '#3a2a2a', '#6b4a40', '#4a3230', '#1e1719'); g.fill()
   g.save(); dome(); g.clip()
   const any = seeded(8)
   for (let yy = top - 10, k = 0; yy < FLOOR; yy += 15, k++) for (let xx = x - 140 - (k % 2) * 17; xx < right; xx += 34) { const t = any(); g.fillStyle = t > 0.7 ? 'rgba(255,190,150,0.07)' : t < 0.3 ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.05)'; g.fillRect(xx + 1, yy + 1, 32, 13); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(xx, yy, 34, 1.1); g.fillRect(xx, yy, 1.1, 15) }
   g.fillStyle = down(g, top - 10, 130, 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0)'); g.fillRect(l, top - 10, 400, 130)
   g.restore()
-  for (const yy of [top + 78, FLOOR - 26]) { g.fillStyle = down(g, yy, 12, '#747b8a', '#3b404b', '#1c1f26'); g.fillRect(l, yy, right - l + 3, 12); for (let xx = x - 116; xx < right; xx += 29) rivet(g, xx, yy + 6, 2) }
+  for (const yy of [top + 78, FLOOR - 26]) { g.fillStyle = down(g, yy, 12, '#747b8a', '#3b404b', '#1c1f26'); g.fillRect(l - 3, yy, 262, 12); for (let xx = x - 116; xx < right; xx += 29) rivet(g, xx, yy + 6, 2) }
   // The arch: wedge-shaped stones around the opening, black inside until the fire is drawn.
   for (let i = 0; i < 13; i++) {
     const a = Math.PI + (i / 13) * Math.PI, b = a + Math.PI / 13 - 0.025, out = r + 21
@@ -93,6 +93,21 @@ function furnace(g, view) {
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#7b5547' : '#6b493d'; g.fillRect(s < 0 ? x - r - 21 : x + r + 1, y + i * 21 + 0.8, 20, 19.6) }
   g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.lineTo(x + r, y + 84); g.lineTo(x - r, y + 84); g.closePath(); g.fillStyle = '#120605'; g.fill()
   g.fillStyle = down(g, y + 84, 12, '#8b93a3', '#30343d'); g.fillRect(x - r - 26, y + 84, r * 2 + 52, 11)
+}
+
+// Blowpipes lean against the wall beside the furnace, where a wide stage shows it.
+function pipes(g, view) {
+  const from = MOUTH.x - 128 - 26
+  for (let i = 0; i < 4; i++) {
+    const foot = from - i * 34, head = foot - 22 - (i % 2) * 12, up = FLOOR - 268 - ((i * 37) % 50)
+    if (head < view.left - 40) return
+    g.lineCap = 'round'
+    g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 6; g.beginPath(); g.moveTo(foot + 7, FLOOR + 6); g.lineTo(head + 12, up + 8); g.stroke()
+    for (const [color, wide, off] of [['#2c313b', 5, 0], ['#7e8797', 1.8, -0.9]]) { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(foot + off, FLOOR + 5); g.lineTo(head + off, up); g.stroke() }
+    const [light, deep] = TINTS[(i * 2 + 1) % TINTS.length], l = g.createRadialGradient(head - 4, up - 8, 1, head, up - 2, 15)
+    l.addColorStop(0, light); l.addColorStop(1, deep); g.globalAlpha = 0.62; g.fillStyle = l; g.beginPath(); g.ellipse(head, up - 2, 11, 14, -0.1, 0, 7); g.fill(); g.globalAlpha = 1
+    g.lineCap = 'butt'
+  }
 }
 
 // What was made here: vases, bottles, floats and bowls, dim against the wall.
@@ -143,7 +158,7 @@ export function paintWorks(g, view, plan, previews) {
   const { left, right, top, bottom, w } = view
   wall(g, view)
   soft(g, MOUTH.x + 40, 380, 460, '255,150,90', 0.1)
-  if (!plan.upright) furnace(g, view)
+  if (!plan.upright) { pipes(g, view); furnace(g, view) }
   shelves(g, view, plan.upright ? 318 : 352)
 
   // The floor of the hall, coming towards us.
