@@ -27,7 +27,7 @@ import {
   CATEGORIES,
   FILTERS,
   FEATURED_SLUGS,
-} from '../components/algorithms'
+} from '../components/algorithms/topics'
 import { Button } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
 import GlassCard from '../components/redesign/ui/GlassCard'
