@@ -1,0 +1,12 @@
+// The named signs of HTML that turn up in real pages, and back.
+const NAMED = Object.fromEntries("amp:& lt:< gt:> quot:\" apos:' nbsp:\u00a0 copy:\u00a9 reg:\u00ae trade:\u2122 hellip:\u2026 mdash:\u2014 ndash:\u2013 lsquo:\u2018 rsquo:\u2019 sbquo:\u201a ldquo:\u201c rdquo:\u201d bdquo:\u201e laquo:\u00ab raquo:\u00bb lsaquo:\u2039 rsaquo:\u203a bull:\u2022 middot:\u00b7 euro:\u20ac pound:\u00a3 yen:\u00a5 cent:\u00a2 sect:\u00a7 para:\u00b6 deg:\u00b0 plusmn:\u00b1 times:\u00d7 divide:\u00f7 frac12:\u00bd frac14:\u00bc frac34:\u00be sup1:\u00b9 sup2:\u00b2 sup3:\u00b3 micro:\u00b5 iexcl:\u00a1 iquest:\u00bf larr:\u2190 uarr:\u2191 rarr:\u2192 darr:\u2193 harr:\u2194 ne:\u2260 le:\u2264 ge:\u2265 infin:\u221e minus:\u2212 radic:\u221a sum:\u2211 pi:\u03c0 alpha:\u03b1 beta:\u03b2 gamma:\u03b3 delta:\u03b4 omega:\u03c9 Omega:\u03a9 Delta:\u0394 mu:\u03bc shy:\u00ad ensp:\u2002 emsp:\u2003 thinsp:\u2009 zwnj:\u200c zwj:\u200d lrm:\u200e rlm:\u200f hearts:\u2665 check:\u2713 star:\u2606 szlig:\u00df aelig:\u00e6 AElig:\u00c6 oelig:\u0153 OElig:\u0152 oslash:\u00f8 Oslash:\u00d8 eth:\u00f0 ETH:\u00d0 thorn:\u00fe THORN:\u00de ordf:\u00aa ordm:\u00ba acute:\u00b4 cedil:\u00b8 uml:\u00a8 macr:\u00af not:\u00ac curren:\u00a4 brvbar:\u00a6 permil:\u2030 dagger:\u2020 Dagger:\u2021 prime:\u2032 Prime:\u2033".split(" ").map((p) => [p.slice(0, p.indexOf(":")), p.slice(p.indexOf(":") + 1)]));
+const MARKS = { grave: "\u0300", acute: "\u0301", circ: "\u0302", tilde: "\u0303", uml: "\u0308", ring: "\u030a", cedil: "\u0327", caron: "\u030c" };
+const WINDOWS = "\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178";
+
+export const decodeEntities = (t) => t.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z][a-z0-9]{1,31}));?/gi, (all, hex, dec, name) => {
+  if (name) { if (Object.hasOwn(NAMED, name)) return NAMED[name] || all; const m = /^([a-z])([a-z]+)$/i.exec(name); return m && Object.hasOwn(MARKS, m[2]) && all.endsWith(";") ? (m[1] + MARKS[m[2]]).normalize("NFC") : all; }
+  const n = hex ? parseInt(hex, 16) : Number(dec);
+  if (n >= 128 && n < 160) return WINDOWS[n - 128];
+  return !n || n > 0x10ffff || (n >= 0xd800 && n < 0xe000) ? "\ufffd" : String.fromCodePoint(n);
+});
+export const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

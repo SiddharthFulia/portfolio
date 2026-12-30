@@ -1,7 +1,7 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  ArrowDownAZ, Blend, BookA, ChartColumnBig, ChartNoAxesColumn, Combine, Filter, Gauge, GitCompareArrows, ListX, Music2, ReplaceAll, Tally5,
-  WholeWord,
+  ArrowDownAZ, Asterisk, Blend, BookA, ChartColumnBig, ChartNoAxesColumn, CodeXml, Combine, EyeOff, Filter, FoldVertical, Gauge, GitCompareArrows,
+  Hash, Languages, ListX, Music2, PilcrowRight, Quote, ReplaceAll, Smile, Space, Sparkles, Tally5, WholeWord,
 } from "lucide-react";
 
 export default {
@@ -17,6 +17,17 @@ export default {
   "merge-lists": Combine,
   "find-replace": ReplaceAll,
   "filter-lines": Filter,
+  "clean-text": Sparkles,
+  "hidden-characters": EyeOff,
+  "remove-line-breaks": PilcrowRight,
+  "remove-extra-spaces": Space,
+  "remove-empty-lines": FoldVertical,
   "remove-duplicate-lines": ListX,
+  "remove-punctuation": Asterisk,
+  "remove-numbers": Hash,
+  "remove-emojis": Smile,
+  "remove-accents": Languages,
+  "remove-html-tags": CodeXml,
+  "smart-quotes": Quote,
   "sort-lines": ArrowDownAZ,
 };

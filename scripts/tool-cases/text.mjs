@@ -76,6 +76,66 @@ export default {
     { in: "a 10%\nb", with: { how: "pattern", pattern: "\\d+%" }, want: "a 10%" },
     { in: "ab\nba\nabba", with: { how: "starts", words: "ab" }, want: "ab\nabba" },
   ],
+  // ── Cleaning ──
+  "clean-text": [
+    { in: "a\u200bb  c \n\n\n\nd", want: "ab c\n\nd" },
+    { in: "“Hi” ’tis", with: { quotes: true }, want: "\"Hi\" 'tis" },
+    { in: "👨‍👩‍👧 stays", want: "👨‍👩‍👧 stays" },
+  ],
+  "hidden-characters": [
+    { in: "a\u200bb\u00a0c", want: (r) => r.big.value === "2" && r.text === "ab c" },
+    { in: "plain", want: (r) => r.big.value === "0" },
+    { in: "می‌خواهم 👩‍🚀", want: (r) => r.big.value === "0" && r.text === "می‌خواهم 👩‍🚀" },
+  ],
+  "remove-line-breaks": [
+    { in: "one\ntwo\n\nthree\nfour", want: "one two\n\nthree four" },
+    { in: "inter-\nnational", want: "international" },
+    { in: "a\nb\n\nc", with: { keep: false }, want: "a b c" },
+  ],
+  "remove-extra-spaces": [
+    { in: "  a   b\t c  \n d", want: "a b c\nd" },
+    { in: "a b c", with: { all: true }, want: "abc" },
+  ],
+  "remove-empty-lines": [
+    { in: "a\n\n \nb\n\nc", want: "a\nb\nc" },
+    { in: "a\n\n\n\nb\nc", with: { most: "1" }, want: "a\n\nb\nc" },
+  ],
+  "remove-duplicate-lines": [
+    { in: "a\nb\nA\na", want: "a\nb" },
+    { in: "a\nb\nA\na", with: { caps: true }, want: "a\nb\nA" },
+    { in: "a\nb\na", with: { keep: "once" }, want: "b" },
+    { in: "a\nb\na", with: { keep: "twice" }, want: "a" },
+  ],
+  "remove-punctuation": [
+    { in: "Hi, don't! (3.5)", want: "Hi don't 3.5" },
+    { in: "Hi, don't! (3.5)", with: { keep: false }, want: "Hi dont 35" },
+    { in: "a + b = $5 👍", with: { signs: true }, want: /^a\s+b\s+5 👍$/ },
+  ],
+  "remove-numbers": [
+    { in: "Room 12b costs 1,499.50 a night", want: "Room 12b costs a night" },
+    { in: "a1b22", with: { what: "digits" }, want: "ab" },
+    { in: "1. Buy 2 eggs\n2) Eat", with: { what: "list" }, want: "Buy 2 eggs\nEat" },
+  ],
+  "remove-emojis": [
+    { in: "Hi 👋🏽 there 👨‍👩‍👧", want: "Hi there" },
+    { in: "Room #1 © 2027", want: "Room #1 © 2027" },
+    { in: "Hi 👋🏽 there 🇮🇳", with: { put: "only" }, want: (r) => r.text.replace(/\s/g, "") === "👋🏽🇮🇳" },
+  ],
+  "remove-accents": [
+    { in: "Crème brûlée, Łódź, smørrebrød, Straße", want: "Creme brulee, Lodz, smorrebrod, Strasse" },
+    { in: "Müller Öl", with: { german: true }, want: "Mueller Oel" },
+    { in: "हिन्दी", want: "हिन्दी" },
+  ],
+  "remove-html-tags": [
+    { in: "<p>One &amp; two</p><script>alert(1)</script><p>Three<br>four</p>", want: "One & two\n\nThree\nfour" },
+    { in: "<ul><li>a</li><li>b</li></ul>", want: "- a\n- b" },
+    { in: '<a href="https://example.com">here</a>', with: { links: true }, want: "here (https://example.com)" },
+  ],
+  "smart-quotes": [
+    { in: "\"It's 'fine',\" she said in the '90s.", want: "“It’s ‘fine’,” she said in the ’90s." },
+    { in: "\"Ja\"", with: { lang: "de" }, want: "„Ja“" },
+    { in: "“It’s”", with: { to: "straight" }, want: "\"It's\"" },
+  ],
   "sort-lines": [
     { in: "pear\napple\n\nBanana", want: "apple\nBanana\npear" },
     { in: "file10\nfile9\nfile1", want: "file1\nfile9\nfile10" },
@@ -83,11 +143,5 @@ export default {
     { in: "ccc\na\nbb", with: { by: "len", down: true }, want: "ccc\nbb\na" },
     { in: "a\nB", with: { caps: true }, want: "B\na" },
     { in: "a\r\nb\r\nc", with: { by: "mix" }, want: (r) => r.text.split("\n").sort().join("") === "abc" },
-  ],
-  "remove-duplicate-lines": [
-    { in: "a\nb\nA\na", want: "a\nb" },
-    { in: "a\nb\nA\na", with: { caps: true }, want: "a\nb\nA" },
-    { in: "a\nb\na", with: { keep: "once" }, want: "b" },
-    { in: "a\nb\na", with: { keep: "twice" }, want: "a" },
   ],
 };

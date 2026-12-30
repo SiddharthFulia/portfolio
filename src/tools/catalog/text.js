@@ -14,6 +14,18 @@ export default [
   // ── Finding and replacing ──
   { slug: "find-replace", name: "Find and replace", about: "Change words, many pairs at once or a pattern, and see every place.", kit: "text/replace", words: "search substitute regex swap words bulk", takes: ["text"], star: true, short: "Replace" },
   { slug: "filter-lines", name: "Filter lines", about: "Keep or remove the lines that contain certain words.", kit: "text/replace", words: "grep delete lines containing keep search log", takes: ["text", "csv"] },
-  { slug: "sort-lines", name: "Sort lines", about: "Put a list in order: by letter, by number or by length, or shuffle it.", kit: "text/lines", words: "alphabetical order list shuffle randomize", takes: ["text", "csv"], star: true },
+  // ── Cleaning ──
+  { slug: "clean-text", name: "Clean up text", about: "Hidden characters, double spaces and odd marks gone, all at once.", kit: "text/clean", words: "fix pasted text formatting tidy pdf word cleaner", takes: ["text"], star: true, short: "Clean up" },
+  { slug: "hidden-characters", name: "Find hidden characters", about: "Shows the characters nobody sees, and lookalikes from other alphabets.", kit: "text/clean", words: "invisible zero width space nbsp unicode homoglyph bom", takes: ["text"] },
+  { slug: "remove-line-breaks", name: "Remove line breaks", about: "Text from a PDF or an e-mail runs on again, and the paragraphs stay.", kit: "text/clean", words: "join lines unwrap newline pdf copy", takes: ["text"] },
+  { slug: "remove-extra-spaces", name: "Remove extra spaces", about: "Double spaces, tabs and spaces at the ends of lines go away.", kit: "text/clean", words: "whitespace trim double blanks tabs", takes: ["text"] },
+  { slug: "remove-empty-lines", name: "Remove empty lines", about: "Closes the gaps in a text, or leaves one empty line where there were many.", kit: "text/clean", words: "blank lines delete gaps", takes: ["text"] },
   { slug: "remove-duplicate-lines", name: "Remove duplicate lines", about: "Keep each line of a list once, or find out which ones are there twice.", kit: "text/lines", words: "dedupe unique doubles", takes: ["text", "csv"] },
+  { slug: "remove-punctuation", name: "Remove punctuation", about: "Only the words stay; apostrophes and hyphens inside them if you like.", kit: "text/strip", words: "strip marks symbols commas" },
+  { slug: "remove-numbers", name: "Remove numbers", about: "Take out whole numbers, every digit, or the numbers in front of a list.", kit: "text/strip", words: "delete digits strip numbering list" },
+  { slug: "remove-emojis", name: "Remove emojis", about: "Take the emojis out of a text, or keep nothing but them.", kit: "text/strip", words: "delete emoji smileys strip symbols", also: ["social"] },
+  { slug: "remove-accents", name: "Remove accents", about: "Turns é into e and ł into l, for file names, forms and old systems.", kit: "text/strip", words: "diacritics ascii umlaut transliterate special letters" },
+  { slug: "remove-html-tags", name: "Remove HTML tags", about: "Only the text of a web page, with its paragraphs, lists and tables.", kit: "text/strip", words: "strip html to text plain convert", takes: ["text"] },
+  { slug: "smart-quotes", name: "Smart quotes", about: "Straight quotes become curly ones the way your language sets them, or back.", kit: "text/clean", words: "curly straight typographic quotation marks apostrophe dash" },
+  { slug: "sort-lines", name: "Sort lines", about: "Put a list in order: by letter, by number or by length, or shuffle it.", kit: "text/lines", words: "alphabetical order list shuffle randomize", takes: ["text", "csv"], star: true },
 ];
