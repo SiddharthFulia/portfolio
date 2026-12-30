@@ -1,6 +1,7 @@
 import { Check, Eye, Lightbulb, Plus, Redo2, Undo2 } from 'lucide-react'
 import { Button } from '../../ui'
 import NewBest from '../NewBest'
+import { EndChip } from '../scoreboard/EndLine'
 import './puzzle.css'
 
 // `name` is what fits under the icon on a phone, `full` what it really does.
@@ -36,6 +37,7 @@ export default function PuzzleBar({ game: p, status, note, action, onHint, onChe
       </div>
       {children}
       <div className="puzzle-buttons">
+        {p.won && <EndChip />}
         <Tool icon={Undo2} name="Undo" onClick={p.undo} disabled={!p.canUndo} />
         <Tool icon={Redo2} name="Redo" onClick={p.redo} disabled={!p.canRedo} />
         {onHint && <Tool icon={Lightbulb} name="Hint" onClick={onHint} disabled={p.won} />}

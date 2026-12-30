@@ -26,7 +26,8 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
   const saveKey = `codex.${slug}.game`
   const bestKey = (mode) => `codex.${slug}.best.${mode}`
 
-  const fresh = (mode, puzzle = deal(mode)) => ({ mode, puzzle, past: [], marks: start(puzzle), next: [], seconds: 0, hints: 0, revealed: false })
+  // `known`: the same puzzle once more, so its result says nothing on a scoreboard.
+  const fresh = (mode, old) => { const puzzle = old ?? deal(mode); return { mode, puzzle, past: [], marks: start(puzzle), next: [], seconds: 0, hints: 0, revealed: false, known: Boolean(old) } }
   const [game, setGame] = useState(() => {
     const mode = savedDifficulty(slug, 'Easy', modes)
     const old = read(saveKey)
@@ -55,8 +56,9 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     return () => clearInterval(id)
   }, [running, puzzle, solved])
 
-  // Only the last 60 steps are saved, so a long game stays small.
-  useEffect(() => { write(saveKey, won || !moves ? null : { ...game, past: past.slice(-60), next: [] }) }, [saveKey, game, won, moves, past])
+  // Only the last 60 steps are saved, so a long game stays small. Its moves can
+  // then no longer be counted for the scoreboard.
+  useEffect(() => { write(saveKey, won || !moves ? null : { ...game, past: past.slice(-60), next: [], known: game.known || (rank === 'moves' && moves > 60) }) }, [saveKey, game, won, moves, past, rank])
 
   // Results count only when the player solved it without "Show solution".
   const result = rank === 'moves' ? moves : seconds
@@ -89,6 +91,8 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
 
   const undo = useCallback(() => { if (past.length && !won) hear.current('undo'); setMessage(''); setGame((g) => (g.past.length && !solved(g.puzzle, g.marks) ? { ...g, marks: g.past[g.past.length - 1], past: g.past.slice(0, -1), next: [g.marks, ...g.next], stroke: null } : g)) }, [solved, past.length, won])
   const redo = useCallback(() => { if (next.length) hear.current('redo'); setMessage(''); setGame((g) => (g.next.length ? { ...g, marks: g.next[0], past: [...g.past, g.marks], next: g.next.slice(1), stroke: null } : g)) }, [next.length])
+  // For the scoreboard: solved alone, and a puzzle that was new.
+  const counts = won && !revealed && !hints && !game.known
   const open = (m, p) => { hear.current(p ? 'clear' : 'fresh'); setMessage(''); setRecord(null); setGame(fresh(m, p)) }
 
   // A hint is a move the game makes for you, plus a line saying why.
@@ -108,6 +112,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
       score: show(result), scoreLabel: rank === 'moves' ? 'Moves' : 'Time',
       best: show(best), bestLabel: rank === 'moves' ? 'Fewest moves' : 'Best time',
       status: won ? 'won' : 'playing',
+      result: !counts ? null : rank === 'moves' ? { value: moves - puzzle.fewest, seconds } : { value: seconds * 1000 },
       onRestart: () => open(mode, puzzle),
       difficulty: mode, difficultyModes: modes,
       onDifficultyChange: (m) => open(m), onModeRestart: () => {},
