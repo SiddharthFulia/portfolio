@@ -40,12 +40,12 @@ export function curtain() {
   for (const x of [-0.78, 0.78]) f.block(0.15, 2.3, 0.2, { bevel: 0.03, at: [x, 1.15, 0], rot: [0, 0, x * -0.03], color: SLATE[0], low: 0.55 })
   f.block(1.9, 0.24, 0.3, { bevel: 0.05, at: [0, 2.32, 0], rot: [0, 0, 0.02], color: SLATE[1], low: 0.7 })
   for (let i = 0; i < 9; i++) {
-    const g = vine(60 + i, 1.45), long = rnd.in(0.86, 1)
+    const g = vine(60 + i, 1.45), long = rnd.in(0.78, 0.86)
     f.add(g, { at: [-0.66 + i * 0.165, 2.22, rnd.in(-0.06, 0.06)], rot: [0, i * 1.3, 0], size: [1.15, long, 1.15], color: i % 2 ? '#2f8f3c' : '#48a83f', low: 0.72, sway: (x, y) => (2.2 - y) * 0.45 })
   }
-  // a fringe of flowers marks how low it hangs
+  // a fringe of flowers marks how low it hangs: just over the head of who slides
   for (let i = 0; i < 11; i++) {
-    const x = -0.68 + i * 0.136, y = 0.84 + rnd() * 0.16
+    const x = -0.68 + i * 0.136, y = 1.1 + rnd() * 0.14
     f.add(new OctahedronGeometry(0.12, 0), { at: [x, y, rnd.in(-0.08, 0.08)], rot: [rnd(), rnd() * 3, 0], size: [1, 1.25, 1], color: i % 3 ? '#ff6f4e' : '#ffc08a', low: 0.8, glow: 0.45, sway: 0.62 })
   }
   return f.build()
