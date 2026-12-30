@@ -119,9 +119,9 @@ def move_tower(n):
         if disks == 0:
             return
         via = 3 - start - goal
-        move(disks - 1, start, via)                #@ away
+        move(disks - 1, start, via)                  #@ away
         moves.append([start, goal])                  #@ move
-        move(disks - 1, via, goal)                 #@ onto
+        move(disks - 1, via, goal)                   #@ onto
 
     move(n, 0, 2)
     return moves                                     #@ end
@@ -133,9 +133,9 @@ function moveTower(n) {
   function move(disks, from, to) {
     if (disks === 0) return;
     const via = 3 - from - to;
-    move(disks - 1, from, via);                    //@ away
+    move(disks - 1, from, via);                      //@ away
     moves.push([from, to]);                          //@ move
-    move(disks - 1, via, to);                      //@ onto
+    move(disks - 1, via, to);                        //@ onto
   }
 
   move(n, 0, 2);
@@ -155,9 +155,9 @@ class Solution {
   static void move(int disks, int from, int to, List<int[]> moves) {
     if (disks == 0) return;
     int via = 3 - from - to;
-    move(disks - 1, from, via, moves);             //@ away
+    move(disks - 1, from, via, moves);               //@ away
     moves.add(new int[]{from, to});                  //@ move
-    move(disks - 1, via, to, moves);               //@ onto
+    move(disks - 1, via, to, moves);                 //@ onto
   }
 }
 `,
@@ -168,9 +168,9 @@ using namespace std;
 void moveDisks(int disks, int from, int to, vector<vector<int>>& moves) {
   if (disks == 0) return;
   int via = 3 - from - to;
-  moveDisks(disks - 1, from, via, moves);          //@ away
+  moveDisks(disks - 1, from, via, moves);            //@ away
   moves.push_back({from, to});                       //@ move
-  moveDisks(disks - 1, via, to, moves);            //@ onto
+  moveDisks(disks - 1, via, to, moves);              //@ onto
 }
 
 vector<vector<int>> moveTower(int n) {
@@ -216,22 +216,22 @@ vector<vector<int>> moveTower(int n) {
         python: `
 def move_tower(n):
     moves = []
-    todo = [(n, 0, 2)]                              #@ begin
+    todo = [(n, 0, 2)]                               #@ begin
     while todo:
         disks, start, goal = todo.pop()
         if disks == 1:
             moves.append([start, goal])              #@ move
             continue
         via, less = 3 - start - goal, disks - 1
-        todo.append((less, via, goal))       #@ split
-        todo.append((1, start, goal))               #@ split
-        todo.append((less, start, via))      #@ split
+        todo.append((less, via, goal))               #@ split
+        todo.append((1, start, goal))                #@ split
+        todo.append((less, start, via))              #@ split
     return moves                                     #@ end
 `,
         js: `
 function moveTower(n) {
   const moves = [];
-  const todo = [[n, 0, 2]];                         //@ begin
+  const todo = [[n, 0, 2]];                          //@ begin
   while (todo.length > 0) {
     const [disks, from, to] = todo.pop();
     if (disks === 1) {
@@ -239,9 +239,9 @@ function moveTower(n) {
       continue;
     }
     const via = 3 - from - to, less = disks - 1;
-    todo.push([less, via, to]);              //@ split
-    todo.push([1, from, to]);                       //@ split
-    todo.push([less, from, via]);            //@ split
+    todo.push([less, via, to]);                      //@ split
+    todo.push([1, from, to]);                        //@ split
+    todo.push([less, from, via]);                    //@ split
   }
   return moves;                                      //@ end
 }
@@ -253,7 +253,7 @@ class Solution {
   static int[][] moveTower(int n) {
     List<int[]> moves = new ArrayList<>();
     Deque<int[]> todo = new ArrayDeque<>();
-    todo.push(new int[]{n, 0, 2});                  //@ begin
+    todo.push(new int[]{n, 0, 2});                   //@ begin
     while (!todo.isEmpty()) {
       int[] task = todo.pop();
       int disks = task[0], from = task[1], to = task[2];
@@ -262,9 +262,9 @@ class Solution {
         continue;
       }
       int via = 3 - from - to, less = disks - 1;
-      todo.push(new int[]{less, via, to});   //@ split
-      todo.push(new int[]{1, from, to});            //@ split
-      todo.push(new int[]{less, from, via});   //@ split
+      todo.push(new int[]{less, via, to});           //@ split
+      todo.push(new int[]{1, from, to});             //@ split
+      todo.push(new int[]{less, from, via});         //@ split
     }
     return moves.toArray(new int[0][]);              //@ end
   }
@@ -277,7 +277,7 @@ using namespace std;
 
 vector<vector<int>> moveTower(int n) {
   vector<vector<int>> moves;
-  vector<array<int, 3>> todo = {{n, 0, 2}};         //@ begin
+  vector<array<int, 3>> todo = {{n, 0, 2}};          //@ begin
   while (!todo.empty()) {
     auto [disks, from, to] = todo.back();
     todo.pop_back();
@@ -286,9 +286,9 @@ vector<vector<int>> moveTower(int n) {
       continue;
     }
     int via = 3 - from - to, less = disks - 1;
-    todo.push_back({less, via, to});         //@ split
-    todo.push_back({1, from, to});                  //@ split
-    todo.push_back({less, from, via});       //@ split
+    todo.push_back({less, via, to});                 //@ split
+    todo.push_back({1, from, to});                   //@ split
+    todo.push_back({less, from, via});               //@ split
   }
   return moves;                                      //@ end
 }
@@ -341,7 +341,7 @@ def move_tower(n):
             small = goal                             #@ small
         else:
             start, goal = (small + 1) % 3, (small + 2) % 3
-            if not pegs[start] or (pegs[goal] and pegs[goal][-1] < pegs[start][-1]):  #@ other
+            if not pegs[start] or (pegs[goal] and pegs[goal][-1] < pegs[start][-1]):   #@ other
                 start, goal = goal, start
         pegs[goal].append(pegs[start].pop())         #@ small other
         moves.append([start, goal])
