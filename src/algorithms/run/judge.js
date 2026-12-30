@@ -7,7 +7,7 @@
 // status  right · wrong · slow · error · loud (printed too much) · skipped
 import { languageOf, withoutMarks } from '../code/languages.js'
 import { sameAnswer } from '../code/values.js'
-import { fitTests } from '../code/tests.js'
+import { fitAnswers, fitTests } from '../code/tests.js'
 import { runHere } from './here.js'
 import { runThere } from './server.js'
 import { LIMITS } from './limits.js'
@@ -31,7 +31,8 @@ export async function judge({ lang, problem, code, tests, onTest, onLoad, signal
   if (code.length > LIMITS.code) return { tests: [], fault: { fault: 'large' } }
   const chosen = here ? tests : fitTests(lang, problem, code, tests)
   if (!chosen) return { tests: [], fault: { fault: 'full' } }
-  const list = await answers(problem, chosen, signal)
+  let list = await answers(problem, chosen, signal)
+  for (let less = !here && fitAnswers(list); less && !signal?.aborted; less = fitAnswers(list)) list = await answers(problem, less, signal)
   if (signal?.aborted) return { tests: [], stopped: true }
   const verdict = (t, r) => {
     if (!r) return { ...t, status: 'skipped' }

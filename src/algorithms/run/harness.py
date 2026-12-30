@@ -122,7 +122,7 @@ def _harness():
                 got = [plain(getattr(it, call["does"][verb])(*rest)) for verb, *rest in data[call["calls"]]]
             else:
                 got = plain(it)
-            text = dumps(got)
+            text = dumps(got, separators=(",", ":"))
             return {"fault": "loud"} if len(text) > state["answer"] else {"text": text}
 
         return guarded(work)
