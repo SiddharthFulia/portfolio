@@ -15,7 +15,8 @@ function sink(heap, i) {
 export default {
   rank: 36,
   title: 'The k-th largest number',
-  also: ['quickselect', 'kth largest element in an array', 'order statistic', 'selection algorithm'],
+  known: ['quickselect', 'order statistic'],
+  also: ['kth largest element in an array', 'selection algorithm'],
   level: 'medium',
   tags: ['heap', 'sorting', 'divide and conquer'],
   topics: ['sorting', 'heaps', 'divide-conquer'],

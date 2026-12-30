@@ -11,7 +11,8 @@ function merge(list, from, middle, to) {
 export default {
   rank: 37,
   title: 'Sort by halving and merging',
-  also: ['merge sort', 'stable sort', 'mergesort', 'bottom-up merge sort'],
+  known: ['merge sort', 'stable sort'],
+  also: ['mergesort', 'bottom-up merge sort'],
   level: 'medium',
   tags: ['sorting', 'divide and conquer', 'recursion', 'two pointers'],
   topics: ['sorting', 'divide-conquer'],
