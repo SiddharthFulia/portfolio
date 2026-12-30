@@ -2,7 +2,7 @@
 import { circle, graph, line, picture, rect, text } from "./draw.js";
 import { below, bell, tBeyond, tFor, zOf } from "./special.js";
 import { splitNumbers } from "../../parts/numbers.js";
-import { fixed, need, num, problem, show } from "./say.js";
+import { fixed, need, noted, num, problem, show } from "./say.js";
 
 /** Numbers from a text: lines, spaces, semicolons or commas between them. */
 export function numbersIn(input, example = "4, 8, 15, 16, 23, 42") {
@@ -43,7 +43,7 @@ export const averageCalculator = {
   compute({ list }) {
     const d = describe(numbersIn(list)), positive = d.low > 0;
     return {
-      big: { label: "Average (mean)", value: show(d.mean), note: `${show(d.sum)} shared by ${d.n.toLocaleString("en-US")}` },
+      big: { label: "Average (mean)", value: show(d.mean), note: noted(`${show(d.sum)} shared by ${d.n.toLocaleString("en-US")}`, d.mean) },
       picture: dots(d, [["mean", d.mean, "var(--accent)"], ["median", d.median, "var(--cat-eng)"]]),
       rows: [["Median, the one in the middle", show(d.median)], ["Mode, the most common", d.modes.length ? (d.modes.length > 6 ? `${d.modes.length} of them` : d.modes.map((x) => show(x)).join(", ")) : "none", d.modes.length ? `${d.most} times` : "every number is there once"], ["Smallest and largest", `${show(d.low)} and ${show(d.high)}`], ["Range between them", show(d.high - d.low)], ["Lower and upper quarter", `${show(d.q1)} and ${show(d.q3)}`, "as spreadsheets count them"], ["Sum", show(d.sum)], positive && ["Geometric mean", show(Math.exp(d.a.reduce((s, x) => s + Math.log(x), 0) / d.n)), "for growth rates"]].filter(Boolean),
     };
@@ -61,7 +61,7 @@ export const standardDeviation = {
     if (k < 1) problem("A sample needs at least two numbers.");
     const v = d.square / k, s = Math.sqrt(v), inside = d.a.filter((x) => Math.abs(x - d.mean) <= s).length;
     return {
-      big: { label: "Standard deviation", value: show(s), note: `the numbers lie about ${show(s, 3)} from their mean` },
+      big: { label: "Standard deviation", value: show(s), note: noted(`the numbers lie about ${show(s, 3)} from their mean`, s) },
       picture: dots(d, [["mean", d.mean, "var(--accent)"]], [d.mean - s, d.mean + s]),
       rows: [["Mean", show(d.mean)], ["Sum of the squares", show(d.square), "of the distances from the mean"], ["Variance", show(v), `divided by ${k}`], ["Standard error of the mean", show(s / Math.sqrt(d.n))], ...(d.mean ? [["Relative to the mean", `${show((100 * s) / Math.abs(d.mean), 5)}%`]] : []), ["Within one deviation", `${inside} of ${d.n}`, "the shaded band"]],
       table: d.n <= 200 ? { head: ["Number", "Distance from the mean", "Squared"], rows: d.a.map((x) => [x, Number((x - d.mean).toPrecision(8)), Number(((x - d.mean) ** 2).toPrecision(8))]), file: "deviation.csv" } : undefined,
@@ -86,7 +86,7 @@ export const normalDistribution = {
     const draw = (from, to, marks) => graph({ label: `The bell curve around ${show(m, 6)} with a shaded part`, height: 260, x: [m - 4 * s, m + 4 * s], y: [0, f(m) * 1.12], series: [{ f }], shades: [{ from, to }], lines: marks.map((x, i) => ({ x, label: show(x, 6), row: i })), ay: () => "", fy: (v) => `height ${show(v, 3)}`, fx: (v) => show(v, 4) });
     if (ask === "value") {
       const q = need(p, "Write a percentage between 0 and 100, for example 95.", { above: 0, below: 100 }), t = zOf(q / 100), x = m + t * s;
-      return { big: { label: `${show(q)}% are below`, value: show(x, 8), note: `z = ${show(t, 7)}` }, picture: draw(-Infinity, x, [x]) };
+      return { big: { label: `${show(q)}% are below`, value: show(x, 8), note: noted(`z = ${show(t, 7)}`, x, 8) }, picture: draw(-Infinity, x, [x]) };
     }
     const x = need(a, "Write the value, for example 115."), y = ask === "between" ? need(b, "Write the second value, for example 130.") : null, [lo, hi] = ask === "below" ? [-Infinity, x] : ask === "above" ? [x, Infinity] : [Math.min(x, y), Math.max(x, y)];
     const r = ask === "below" ? below(z(x)) : ask === "above" ? below(-z(x)) : z(lo) > 0 ? below(-z(lo)) - below(-z(hi)) : below(z(hi)) - below(z(lo));
@@ -153,7 +153,7 @@ export const correlationAndRegression = {
     { id: "at", label: "Read the line at x =", type: "number", default: "8", min: -1 },
   ],
   compute({ pairs, at }) {
-    const rows = String(pairs).split(/\n/).map((l) => l.trim()).filter(Boolean), pts = rows.map((l, i) => { const p = l.split(/[\t;]|\s+|,\s+|(?<=\.\d+),|,(?=\d+$)/).filter(Boolean).map(num); if (p.length !== 2 || p.some(Number.isNaN)) problem(`Line ${i + 1} needs two numbers with a space between them, for example 3 6.2.`); return p; });
+    const rows = String(pairs).split(/\n/).map((l) => l.trim()).filter(Boolean), pts = rows.map((l, i) => { const p = splitNumbers(l).map(num); if (p.length !== 2 || p.some(Number.isNaN)) problem(`Line ${i + 1} needs two numbers with a space between them, for example 3 6.2.`); return p; });
     if (pts.length < 3) problem("Write at least three lines with an x and a y each.");
     if (pts.length > 5000) problem("Up to 5,000 pairs, please.");
     const n = pts.length, mean = (k) => pts.reduce((s, p) => s + p[k], 0) / n, [mx, my] = [mean(0), mean(1)], S = (i, j) => pts.reduce((s, p) => s + (p[i] - [mx, my][i]) * (p[j] - [mx, my][j]), 0), xx = S(0, 0), yy = S(1, 1), xy = S(0, 1);

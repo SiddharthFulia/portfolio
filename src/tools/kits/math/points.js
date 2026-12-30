@@ -2,7 +2,7 @@
 import { splitNumbers } from "../../parts/numbers.js";
 import { circle, fitted, graph, line, path, picture, poly, text } from "./draw.js";
 import { parseQ, toNumber } from "./rational.js";
-import { fixed, need, problem, show } from "./say.js";
+import { fixed, need, noted, problem, show } from "./say.js";
 
 const deg = (a) => (a * 180) / Math.PI;
 export const distanceAndSlope = {
@@ -14,7 +14,7 @@ export const distanceAndSlope = {
     const m = dy / dx, up = dx === 0, k = b - m * a, half = Math.max(Math.abs(dx), Math.abs(dy)) * 0.8, mx = (a + c) / 2, my = (b + d) / 2;
     const line2 = up ? `x = ${show(a)}` : `y = ${m === 0 ? "" : m === 1 ? "x" : m === -1 ? "-x" : `${show(m, 8)}x`}${m === 0 ? show(k, 8) : Math.abs(k) < 1e-12 ? "" : ` ${k < 0 ? "-" : "+"} ${show(Math.abs(k), 8)}`}`;
     return {
-      big: { label: "Distance", value: show(far), note: `the root of ${show(dx, 6)}² + ${show(dy, 6)}²` },
+      big: { label: "Distance", value: show(far), note: noted(`the root of ${show(dx, 6)}² + ${show(dy, 6)}²`, far) },
       picture: graph({ label: `A line through (${show(a, 4)}, ${show(b, 4)}) and (${show(c, 4)}, ${show(d, 4)})`, height: 300, equal: true, x: [mx - half * 1.35, mx + half * 1.35], y: [my - half * 0.95, my + half * 0.95], series: up ? [] : [{ f: (x) => m * x + k }, { data: [[a, b], [c, b], [c, d]], dash: true, hue: "var(--cat-eng)" }], lines: up ? [{ x: a, hue: "var(--accent)" }] : [], marks: [{ x: a, y: b, label: `(${show(a, 4)}, ${show(b, 4)})` }, { x: c, y: d, label: `(${show(c, 4)}, ${show(d, 4)})`, side: "left" }], read: !up }),
       rows: [["Slope", up ? "straight up" : show(m), up ? "a vertical line has no slope" : `${show(dy, 6)} up for ${show(dx, 6)} across, ${fixed(m * 100, 2)}%`], ["Angle", `${fixed(deg(Math.atan2(dy, dx)), 4)}°`], ["Point in the middle", `(${show(mx)}, ${show(my)})`], ["The line", line2]],
     };

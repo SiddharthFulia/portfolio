@@ -1,10 +1,10 @@
 // Areas and volumes, each with its own drawing.
 import { circle, fitted, h, line, path, picture, poly, rect, text } from "./draw.js";
-import { fixed, need, problem, show } from "./say.js";
+import { fixed, need, noted, problem, show } from "./say.js";
 
 const PI = Math.PI, len = (id, label, d, shapes) => ({ id, label, type: "number", default: d, when: (v) => shapes.includes(v.shape) });
 const UNITS = [["", "no unit"], ["mm", "mm"], ["cm", "cm"], ["m", "m"], ["in", "inches"], ["ft", "feet"]];
-const read = (v, id, name) => need(v[id], `Write the ${name}, a length above zero.`, { above: 0, max: 1e9 });
+const read = (v, id, name) => need(v[id], `Write the ${name}, a number above zero.`, { above: 0, max: 1e9 });
 const with2 = (v, unit, p) => `${show(v)}${unit ? ` ${unit}${p}` : ""}`;
 
 // ── Flat shapes: what they need, their area, the way around, the drawing as points
@@ -19,7 +19,7 @@ const FLAT = {
   ring: ["Ring", ([, , , , , d1, d2]) => { if (d2 >= d1) problem("The hole has to be smaller than the ring around it."); return { area: (PI * (d1 * d1 - d2 * d2)) / 4, around: PI * (d1 + d2), f: "π / 4 × (outside² - inside²)", draw: (w, tall) => { const R = tall / 2 - 12, r = (R * d2) / d1, cx = w / 2, cy = tall / 2; return [h("path", { key: 1, className: "ma-shape", fillRule: "evenodd", d: `M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z` }), line(cx - r, cy, cx + r, cy, "dash"), text(cx, cy - 13, show(d2, 4)), text(cx, cy - (R + r) / 2, show(d1, 4))]; } }; }, ["d1", "d2"]],
   polygon: ["Regular polygon", ([a], { n }) => ({ area: (n * a * a) / (4 * Math.tan(PI / n)), around: n * a, more: [["Radius to a corner", a / (2 * Math.sin(PI / n))], ["Angle in each corner", 180 - 360 / n, "°"]], f: "n × side² / (4 × tan(180° / n))", draw: (w, tall) => { const R = tall / 2 - 26, p = Array.from({ length: n }, (_, i) => { const t = -PI / 2 + PI / n + (2 * PI * i) / n; return [w / 2 + R * Math.cos(t), tall / 2 - R * Math.sin(t)]; }), b = p.at(-1); return [poly(p), text((p[0][0] + b[0]) / 2, p[0][1] + 16, `a ${show(a, 4)}`), text(w / 2, tall / 2, `${n} corners`, { cls: "t2" })]; } }), ["a"]],
 };
-const NAMES = { a: "Side a", b: "Side b", c: "Side c", ht: "Height", d1: "First", d2: "Second" };
+const NAMES = { a: "Side a", b: "Side b", c: "Side c", ht: "Height", d1: "First length", d2: "Second length" };
 const wants = (id) => Object.keys(FLAT).filter((k) => FLAT[k][2].includes(id));
 export const areaCalculator = {
   kind: "form",
@@ -33,9 +33,9 @@ export const areaCalculator = {
   compute(v) {
     const [name, make, ids] = FLAT[v.shape], got = ["a", "b", "c", "", "ht", "d1", "d2"].map((id) => (ids.includes(id) ? read(v, id, NAMES[id].toLowerCase()) : undefined)), s = make(got, v), per = { mm: 1e-3, cm: 1e-2, m: 1, in: 0.0254, ft: 0.3048 }[v.unit];
     return {
-      big: { label: `Area of the ${name.toLowerCase()}`, value: with2(s.area, v.unit, "²"), note: s.f },
+      big: { label: `Area of the ${name.toLowerCase()}`, value: with2(s.area, v.unit, "²"), note: noted(s.f, s.area) },
       picture: picture(`${name}, area ${with2(s.area, v.unit, "²")}`, (w) => Math.min(270, w * 0.8), s.draw),
-      rows: [s.around != null && ["All around", with2(s.around, v.unit, ""), v.shape === "ellipse" && got[0] !== got[1] ? "Ramanujan's formula, off by less than a hair" : undefined], ...(s.more ?? []).map(([k, x, u]) => [k, u ? `${fixed(x, 4)}${u}` : with2(x, v.unit, "")]), per && ["In square metres", `${show(s.area * per * per)} m²`], per && ["In square feet", `${show((s.area * per * per) / 0.09290304)} ft²`]].filter(Boolean),
+      rows: [s.around != null && ["All around", with2(s.around, v.unit, ""), v.shape === "ellipse" && got[0] !== got[1] ? "nearly exact, there is no short formula for it" : undefined], ...(s.more ?? []).map(([k, x, u]) => [k, u ? `${fixed(x, 4)}${u}` : with2(x, v.unit, "")]), per && ["In square metres", `${show(s.area * per * per)} m²`], per && ["In square feet", `${show((s.area * per * per) / 0.09290304)} ft²`]].filter(Boolean),
     };
   },
 };
@@ -66,7 +66,7 @@ export const volumeCalculator = {
   compute(v) {
     const [name, ids, make] = BODY[v.shape], s = make(ids.map((id) => read(v, id, { a: "length", b: "width", d: "diameter", t: "thickness", ht: "height" }[id]))), l = { mm: 1e-6, cm: 1e-3, m: 1000, in: 0.016387064, ft: 28.316846592 }[v.unit];
     return {
-      big: { label: "Volume", value: with2(s.v, v.unit, "³"), note: s.f },
+      big: { label: "Volume", value: with2(s.v, v.unit, "³"), note: noted(s.f, s.v) },
       picture: picture(`${name} with a volume of ${with2(s.v, v.unit, "³")}`, (w) => Math.min(290, w * 0.85), s.draw),
       rows: [l && ["Litres", show(s.v * l)], l && ["US gallons", show((s.v * l) / 3.785411784)], ["Surface", with2(s.s, v.unit, "²")], ...(s.more ?? []).map(([k, x]) => [k, with2(x, v.unit, "")])].filter(Boolean),
       note: s.note,

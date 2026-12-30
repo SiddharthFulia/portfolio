@@ -5,7 +5,7 @@ import { exactly } from "./special.js";
 import { need, problem, show } from "./say.js";
 
 export const odds = (p) => (p <= 0 ? "0%" : p >= 1 ? "100%" : p > 0.999999 ? "above 99.9999%" : p > 0.99 ? `${show(p * 100, 7)}%` : `${show(p * 100, 5)}%`);
-const oneIn = (p) => (p > 0 && p < 0.4 ? `1 in ${show(1 / p, p < 0.001 ? 9 : 4)}` : undefined);
+const oneIn = (p) => (p > 0 && p < 0.4 ? `about 1 in ${show(1 / p, 4)}` : undefined);
 const MODES = [["least", "At least"], ["exact", "Exactly"], ["most", "At most"]], fits = (m, i, k) => (m === "least" ? i >= k : m === "most" ? i <= k : i === k);
 const whole = (v, sentence, min, max) => { const n = need(v, sentence, { min, max }); return Number.isInteger(n) ? n : problem(sentence); };
 
