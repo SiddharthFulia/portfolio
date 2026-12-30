@@ -49,7 +49,11 @@
 .lodge-leave.sid-btn { position: absolute; right: clamp(12px, 3vw, 48px); top: calc(var(--nav-bottom) + 12px); min-height: 44px; padding-inline: 18px; border-radius: 999px; background: rgb(var(--bg-c) / 0.62) !important; font-size: 0.9375rem; }
 .lodge-leave kbd { margin-left: 6px; padding: 1px 7px; border: 1px solid var(--line-strong); border-radius: 6px; font: 500 12px/1.5 var(--font-mono); color: rgb(var(--ink-2-c)); }
 
-@media (hover: none) { .lodge-leave kbd { display: none; } }
+@media (hover: none) {
+  .lodge-leave kbd { display: none; }
+  /* The finger is gone, the new card lies under where it was: no button may look chosen. */
+  .lodge-card__way.sid-btn:not(:focus-visible) { border-color: var(--line-strong) !important; }
+}
 
 /* ── Labels on the things themselves ── */
 .lodge-spot { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; height: 44px; margin: -22px 0 0 -22px; padding-right: 6px; color: rgb(var(--ink-1-c)); visibility: hidden; will-change: transform; }
@@ -67,7 +71,7 @@
   .lodge-first img { width: auto; height: max(var(--h) * 1.06, 132.5vw); aspect-ratio: 4 / 5; }
   .lodge-stage[data-in="true"] .lodge-first img { height: calc(max(var(--h) * 0.74, 125vw) * 1.06); top: 37%; }
   .lodge-shade { background: linear-gradient(transparent 52%, rgb(var(--bg-c) / 0.86) 76%, rgb(var(--bg-c))); }
-  .lodge-name { font-size: 31vw; line-height: 0.86; top: calc(var(--nav-bottom) + 4svh); white-space: normal; }
+  .lodge-name { font-size: min(31vw, 17.5svh); line-height: 0.86; top: calc(var(--nav-bottom) + 4svh); white-space: normal; }
   .lodge-name span { display: block; }
 }
 @media (max-width: 640px) {
