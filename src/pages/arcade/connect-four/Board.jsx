@@ -1,6 +1,8 @@
 // The board one plays on: the discs in it, the disc in your hand, the
 // computer's hand, and everything a finger, the mouse or the keys do to it.
 // It keeps the hand to itself, so a move of the mouse draws only the board.
+// In a room (components/play) `you` may also have the red discs, and `words` name the
+// two sides: [yours, theirs].
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { BoardText, DISCS } from '../../../components/arcade/BoardTable'
@@ -16,7 +18,6 @@ export const fallMs = (r) => Math.round(158 * Math.sqrt(1.19 + r)) // see cf-fal
 const HIT = 0.7 // of that time, then it jumps once
 
 const COLUMNS = Array.from({ length: COLS }, (_, c) => c)
-const WORDS = { [EMPTY]: 'empty', [HUMAN]: 'yours', [AI]: 'computer' }
 const COLOURS = { [HUMAN]: DISCS.gold, [AI]: DISCS.red }
 const placeOf = (i) => ({ r: Math.floor(i / COLS), c: i % COLS })
 
@@ -24,13 +25,13 @@ const Piece = ({ who, className = '', style, ...rest }) => <i className={`cf-pie
 const Ring = ({ is, r, c, style, children }) => <i className="cf-ring" data-is={is} style={{ '--r': r, '--c': c, ...style }}>{children}</i>
 
 // Over which column the computer's disc hangs, null for none.
-function TheirHand({ hand }) {
+function TheirHand({ hand, who }) {
   const [col, setCol] = useState(null)
   useImperativeHandle(hand, () => (c) => setCol(calm.matches ? null : c), [])
-  return col === null ? null : <div className="cf-hand" data-who={AI} style={{ '--c': col }}><Piece who={AI} /></div>
+  return col === null ? null : <div className="cf-hand" data-theirs="" style={{ '--c': col }}><Piece who={who} /></div>
 }
 
-export default function Board({ board, mine, winner, winLine, lastMove, gone, threats, fresh, theirs, onPress }) {
+export default function Board({ board, mine, winner, winLine, lastMove, gone, threats, fresh, theirs, onPress, you = HUMAN, words = ['yours', 'computer'] }) {
   const [hand, setHand] = useState(3)       // the column your disc hangs over
   const [down, setDown] = useState(false)   // a finger or the mouse is on the board
   const all = useRef(null), held = useRef(null), cols = useRef(null), finger = useRef(null)
@@ -91,7 +92,7 @@ export default function Board({ board, mine, winner, winLine, lastMove, gone, th
   return (
     <div data-board className="cf-board" style={fitBoard(VIEW.w, VIEW.h)}>
       <Room />
-      <div className="cf-light" data-on={winner === HUMAN || undefined} />
+      <div className="cf-light" data-on={winner === you || undefined} />
       <div ref={all} className="cf-in">
         <Back />
         <div className="cf-discs" data-over={winLine ? '' : undefined}>
@@ -101,7 +102,7 @@ export default function Board({ board, mine, winner, winLine, lastMove, gone, th
           })}
         </div>
         {gone && (
-          <div key={`gone${gone.id}`} className="cf-gone" data-is={gone.is}>
+          <div key={`gone${gone.id}`} className="cf-gone" data-is={gone.is} data-red={you === AI || undefined}>
             {gone.list.map((d) => <Piece key={d.i} who={d.who} className="cf-disc" style={{ '--r': d.r, '--c': d.c, '--w': d.w }} />)}
           </div>
         )}
@@ -111,8 +112,8 @@ export default function Board({ board, mine, winner, winLine, lastMove, gone, th
         {winLine?.map((i, n) => <Ring key={i} is="won" {...placeOf(i)} style={{ '--n': n }} />)}
         {threats.map((c) => <Ring key={c} is="warn" r={nextRow(board, c)} c={c}><TriangleAlert strokeWidth={2.4} /></Ring>)}
         {mine && spot >= 0 && !threats.includes(hand) && <Ring is="spot" r={spot} c={hand} />}
-        {mine && <div ref={held} className="cf-hand" data-who={HUMAN} data-first={fresh || undefined} data-down={down || undefined} data-full={spot < 0 || undefined} style={{ '--c': hand }}><Piece who={HUMAN} /></div>}
-        <TheirHand hand={theirs} />
+        {mine && <div ref={held} className="cf-hand" data-first={fresh || undefined} data-down={down || undefined} data-full={spot < 0 || undefined} style={{ '--c': hand }}><Piece who={you} /></div>}
+        <TheirHand hand={theirs} who={you === HUMAN ? AI : HUMAN} />
         <div ref={cols} className="cf-cols" data-wait={!mine || undefined} role="group" aria-label="Columns" {...pointer}>
           {COLUMNS.map((c) => {
             const free = nextRow(board, c) + 1
@@ -128,7 +129,7 @@ export default function Board({ board, mine, winner, winLine, lastMove, gone, th
           })}
         </div>
       </div>
-      <BoardText label="The board, from the top row down" rows={ROWS} cols={COLS} cell={(r, c) => WORDS[board[idx(r, c)]]} />
+      <BoardText label="The board, from the top row down" rows={ROWS} cols={COLS} cell={(r, c) => { const who = board[idx(r, c)]; return who === EMPTY ? 'empty' : words[who === you ? 0 : 1] }} />
     </div>
   )
 }
