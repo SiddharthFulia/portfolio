@@ -6,7 +6,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BulbOutlined } from '@ant-design/icons'
+import { HOME_HEAD } from '../data/heads'
 import { ROUTES, CATEGORIES, search, toolRoutes } from '../data/routes'
+import { putHead } from '../lib/pageHead'
 import Button from '../components/ui/Button'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -25,7 +27,7 @@ export default function NotFound() {
   const [q, setQ] = useState('')
 
   // Unknown URLs can share a section's title prefix, so set it per path.
-  useEffect(() => { document.title = 'Page not found · Siddharth Fulia' }, [pathname])
+  useEffect(() => putHead({ ...HOME_HEAD, title: 'Page not found · Siddharth Fulia', path: null }), [pathname])
 
   // Every game, demo, topic and module too, once their lists are here.
   const [more, setMore] = useState([])

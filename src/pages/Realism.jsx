@@ -347,7 +347,7 @@ export default function Realism() {
         jobId:      id,
       }),
     }).then((r) => r.json()).then((body) => {
-      if (!body?.status) return show(`Not saved to the library: ${body?.message || "server error"}. Download it to keep it.`);
+      if (!body?.status) return show(`Not saved to the library: ${(body?.message || "the server had a problem").replace(/\.$/, "")}. Download it to keep it.`);
       pushHistory({ ...meta, jobId: id, saved: true });
       show("Saved to library.");
     }).catch(() => show("Not saved to the library: can't reach the server. Download it to keep it."));
