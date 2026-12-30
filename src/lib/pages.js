@@ -61,5 +61,7 @@ export const PAGES = {
   ScienceModule: () => import('../pages/ScienceModule'),
   ExploreModule: () => import('../pages/ExploreModule'),
   AlgorithmsShell: () => import('../pages/AlgorithmsShell'),
+  AlgorithmProblem: () => import('../pages/AlgorithmProblem'),
+  AlgorithmSection: () => import('../pages/AlgorithmSection'),
   ChessLive: () => import('../pages/ChessLive'),
 }

@@ -1,0 +1,193 @@
+// /algorithms/<slug>: one problem of the library. The question with a drawing of
+// what is asked, the samples, the limits, an editor with tests, hints, and then the
+// solutions step by step. Everything on it comes from one file in
+// src/algorithms/problems.
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowDown, ArrowLeft, ArrowRight, Lightbulb } from 'lucide-react'
+import { Button } from '../components/ui'
+import { PageBoot } from '../components/loaders'
+import { still } from '../components/redesign/motion'
+import { TOPICS_BY_SLUG } from '../components/algorithms/topics'
+import { loadProblem } from '../algorithms/data.js'
+import { pathOf, problemPlace, sectionPath } from '../algorithms/entry.js'
+import { SECTION_BY_ID } from '../algorithms/sections.js'
+import { spoken } from '../algorithms/code/programs.js'
+import { runSteps } from '../algorithms/scene/run.js'
+import { spell } from '../algorithms/scene/words.js'
+import Panel, { RUNS } from '../algorithms/ui/Panel'
+import { Level, Row } from '../algorithms/ui/Practice'
+import Rich, { Paragraphs } from '../algorithms/ui/Rich'
+import Solutions from '../algorithms/ui/Solutions'
+import Stage from '../algorithms/ui/Stage'
+import { usePlayer } from '../algorithms/ui/usePlayer'
+import { chooseLang, langNow, markOpened, useProgress } from '../algorithms/ui/progress'
+import { itemHead } from '../data/heads'
+import '../styles/bench.css'
+import '../styles/topics.css'
+import '../algorithms/ui/library.css'
+
+const NotFound = lazy(() => import('./NotFound'))
+
+function Asked({ problem }) {
+  const { frames } = useMemo(() => runSteps(problem.asks, problem.examples[0].in), [problem])
+  return <Stage player={usePlayer(frames, { auto: true })} views={problem.asks.views} />
+}
+
+function Hints({ hints }) {
+  const [open, setOpen] = useState(0)
+  return (
+    <ol className="alg-hints">
+      {hints.map((h, i) => (
+        <li key={i} data-open={i < open || undefined}>
+          {i < open
+            ? <><b>Hint {i + 1}</b><p><Rich>{h}</Rich></p></>
+            : <Button className="!min-h-[48px]" disabled={i > open} icon={<Lightbulb size={17} />} onClick={() => setOpen(i + 1)}>{`Hint ${i + 1}`}</Button>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+const toPart = (id) => (e) => {
+  e.preventDefault()
+  const el = document.getElementById(id)
+  el.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
+  el.focus({ preventScroll: true })
+}
+
+function Page({ problem, related, before, after }) {
+  const { slug, title } = problem, section = SECTION_BY_ID[problem.section]
+  const { solved } = useProgress()
+  const [search, setSearch] = useSearchParams()
+  // ?way= and ?lang= name what is open. Code never travels in an address.
+  const at = problem.approaches.find((a) => a.id === search.get('way')) ?? problem.approaches[0]
+  const known = (id) => (RUNS.some((l) => l.id === id) ? id : null)
+  const lang = known(search.get('lang')) ?? known(langNow()) ?? 'python'
+  const put = useCallback((name, value) => setSearch((s) => { const n = new URLSearchParams(s); n.set(name, value); return n }, { replace: true, preventScrollReset: true }), [setSearch])
+  const onLang = useCallback((id) => { chooseLang(id); put('lang', id) }, [put])
+  const onWay = useCallback((id) => put('way', id), [put])
+
+  const [given, setGiven] = useState(null)
+  const editor = useRef(null)
+  const onOpen = (code, id) => {
+    if (id !== lang) onLang(id)
+    setGiven({ code, lang: id })
+    editor.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
+  }
+  useEffect(() => { markOpened({ slug, title }) }, [slug, title])
+  useEffect(() => { const item = problemPlace(problem), head = itemHead(item, { name: 'Algorithms' }); document.title = head.title; document.querySelector('meta[name="description"]')?.setAttribute('content', head.about) }, [problem])
+  // A link that names an approach leads to it.
+  const linked = useRef(search.has('way'))
+  useEffect(() => { if (linked.current) document.getElementById('solutions')?.scrollIntoView({ block: 'start' }) }, [])
+
+  const cut = title.lastIndexOf(' ') + 1
+  return (
+    <div className="bench alg-page page-top min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1">
+      <div className="mx-auto max-w-[88rem] px-4 sm:px-6">
+        <nav aria-label="Breadcrumb" className="alg-trail">
+          <Link to="/algorithms"><ArrowLeft size={17} aria-hidden /> All algorithms</Link>
+          <Link to={sectionPath(section.id)}>{section.title}</Link>
+        </nav>
+        <header className="alg-head">
+          <h1 className="text-title xl:text-h1">{title.slice(0, cut)}<span className="serif-accent text-grad">{title.slice(cut)}</span></h1>
+          <p className="mt-5 max-w-[60ch] text-body text-ink-2">{problem.about}</p>
+          <div className="alg-facts">
+            <Level id={problem.level} />
+            {solved[slug] && <span className="alg-solved">Solved</span>}
+            <span>{problem.tags.join(', ')}</span>
+            <a href="#solutions" onClick={toPart('solutions')} className="alg-jump">To the solutions <ArrowDown size={17} aria-hidden /></a>
+          </div>
+        </header>
+
+        <section aria-labelledby="question" className="alg-part alg-question">
+          <div>
+            <h2 id="question" className="text-h2 font-semibold">The question</h2>
+            <div className="topic-prose mt-5"><Paragraphs of={problem.task} /></div>
+            <h3 className="alg-sub">Limits</h3>
+            <ul className="alg-limits">{problem.limits.map((l) => <li key={l.is}><b><Rich>{l.is}</Rich></b>{l.so && <span><Rich>{l.so}</Rich></span>}</li>)}</ul>
+          </div>
+          <Asked problem={problem} />
+        </section>
+
+        <section aria-label="Samples" className="alg-samples">
+          {problem.examples.map((e, i) => (
+            <figure key={i}>
+              <figcaption>Sample {i + 1}</figcaption>
+              <dl><div><dt>Input</dt><dd>{spoken(problem, e.in)}</dd></div><div><dt>Output</dt><dd>{spell(e.out)}</dd></div></dl>
+              <p><Rich>{e.why}</Rich></p>
+            </figure>
+          ))}
+        </section>
+
+        <section ref={editor} aria-labelledby="try" className="alg-part">
+          <h2 id="try" className="text-h2 font-semibold">Try it <span className="serif-accent text-grad">yourself</span></h2>
+          <Panel problem={problem} lang={lang} onLang={onLang} solved={!!solved[slug]} given={given} />
+          <h3 className="alg-sub">Stuck?</h3>
+          <Hints hints={problem.hints} />
+        </section>
+
+        <section id="solutions" tabIndex={-1} aria-labelledby="solutions-title" className="alg-part">
+          <h2 id="solutions-title" className="mb-7 text-h2 font-semibold">{['', 'One solution', 'Two solutions', 'Three solutions', 'Four solutions'][problem.approaches.length]}</h2>
+          <Solutions problem={problem} at={at} onWay={onWay} lang={lang} onLang={onLang} onOpen={onOpen} />
+        </section>
+
+        <section aria-labelledby="mistakes" className="alg-part alg-two">
+          <h2 id="mistakes" className="text-h2 font-semibold">Common mistakes</h2>
+          <div className="alg-list">{problem.mistakes.map((m) => <div key={m.title}><h3><Rich>{m.title}</Rich></h3><p><Rich>{m.text}</Rich></p></div>)}</div>
+        </section>
+        <section aria-labelledby="questions" className="alg-part alg-two">
+          <h2 id="questions" className="text-h2 font-semibold">Questions and answers</h2>
+          <div className="alg-list">{problem.questions.map((q) => <div key={q.q}><h3><Rich>{q.q}</Rich></h3><p><Rich>{q.a}</Rich></p></div>)}</div>
+        </section>
+        <section aria-labelledby="related" className="alg-part alg-two">
+          <h2 id="related" className="text-h2 font-semibold">Go on with</h2>
+          <div>
+            <ul className="alg-related">{related.map((p) => <li key={p.slug}><Row p={p} done={!!solved[p.slug]} note={p.about} /></li>)}</ul>
+            {problem.topics?.length > 0 && <p className="alg-lessons">Lessons on what it is built on: {problem.topics.map((t, i) => <span key={t}>{i > 0 && ', '}<Link to={pathOf(t)}>{TOPICS_BY_SLUG[t].title}</Link></span>)}</p>}
+          </div>
+        </section>
+
+        {(before || after) && (
+          <nav className="alg-next" aria-label={`More in ${section.title}`}>
+            {before ? <Link to={pathOf(before.slug)}><ArrowLeft size={20} aria-hidden /><span><small>Before this</small>{before.title}</span></Link> : <span />}
+            {after && <Link to={pathOf(after.slug)}><span><small>Next</small>{after.title}</span><ArrowRight size={20} aria-hidden /></Link>}
+          </nav>
+        )}
+      </div>
+    </div>
+  )
+}
+
+class Guard extends Component {
+  state = { broken: false }
+  static getDerivedStateFromError() { return { broken: true } }
+  render() {
+    if (!this.state.broken) return this.props.children
+    return (
+      <div className="bench page-top grid min-h-screen place-content-center gap-6 px-6 text-center">
+        <p className="text-h3 font-semibold">This page could not be shown.</p>
+        <Button className="!min-h-[48px]" onClick={() => window.location.reload()}>Load it again</Button>
+      </div>
+    )
+  }
+}
+
+export default function AlgorithmProblem() {
+  const { slug } = useParams()
+  const [state, setState] = useState({ slug: null })
+  useEffect(() => {
+    let here = true
+    loadProblem(slug).then((found) => here && setState({ slug, found }), () => here && setState({ slug, error: true }))
+    return () => { here = false }
+  }, [slug])
+  if (state.slug !== slug) return <PageBoot />
+  if (state.error) return (
+    <div className="bench page-top grid min-h-screen place-content-center gap-6 px-6 text-center">
+      <p className="text-h3 font-semibold">This problem could not be loaded. Check the connection.</p>
+      <Button className="!min-h-[48px]" onClick={() => window.location.reload()}>Try again</Button>
+    </div>
+  )
+  if (!state.found) return <Suspense fallback={<PageBoot />}><NotFound /></Suspense>
+  return <Guard key={slug}><Page {...state.found} /></Guard>
+}
