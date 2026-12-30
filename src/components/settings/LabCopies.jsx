@@ -49,7 +49,8 @@ export default function LabCopies() {
       columns: (data?.weeks ?? []).map((week) => ({ week, count: byWeek.get(week) ?? 0 })),
       demos: sumBy(rows, 'demo').map(({ id, value }) => {
         const [first] = sumBy(rows.filter((r) => r.demo === id), 'framework')
-        return { label: `${demoName(id)}, mostly ${kitName(first.id)}`, value }
+        const say = first.value === value ? `, ${kitName(first.id)}` : first.value * 2 > value ? `, mostly ${kitName(first.id)}` : ''
+        return { label: demoName(id) + say, value }
       }),
       kits: sumBy(rows, 'framework').map(({ id, value }) => ({ label: kitName(id), value })),
       total: rows.reduce((sum, r) => sum + r.count, 0),
