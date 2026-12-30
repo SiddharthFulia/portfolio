@@ -109,7 +109,7 @@ export const compressImage = {
   ],
   async run(file, { how, quality: q, kb, to, edge, back: color }) {
     // each time a JPG or WebP is written anew it loses a little, so one that is light enough is left alone
-    const side = String(edge).trim() ? number(edge, "longest side", 20000) : 0;
+    const side = Number(edge); // a choice, 0 is "As it is"
     if (how === "size" && !side && file.type === `image/${to}` && file.size <= kb * 1000) { const p = await decode(file), note = `${p.width} × ${p.height} px. Under ${kb} KB already, so it stays as it was`; p.close(); return { blob: file, name: file.name, note }; }
     const pic = await decode(file), k = side ? Math.min(1, side / Math.max(pic.width, pic.height)) : 1, type = `image/${to}`, back2 = to === "jpeg" ? color : null, most = kb * 1000;
     let c = drawn(pic, pic.width * k, pic.height * k, { back: back2 }), blob = await toBlob(c, type, how === "quality" ? q / 100 : 0.92);
