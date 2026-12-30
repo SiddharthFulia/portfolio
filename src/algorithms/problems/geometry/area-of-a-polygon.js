@@ -47,7 +47,7 @@ export default {
     },
   },
   examples: [
-    { in: { corners: [[1, 1], [8, 0], [10, 6], [6, 3], [3, 7], [0, 4]] }, out: 75, why: 'The land covers 37.5 squares. At (6, 3) the border runs inwards, and what lies outside there does not count.' },
+    { in: { corners: [[1, 2], [8, 0], [10, 6], [6, 3], [3, 7], [0, 4]] }, out: 67, why: 'The land covers 33.5 squares. At (6, 3) the border runs inwards, and what lies outside there does not count.' },
     { in: { corners: [[1, 1], [4, 6], [8, 3]] }, out: 29, why: 'A triangle with an area of 14.5. Here the walk goes with the clock. The area is not below zero because of that.' },
     { in: { corners: [[0, 0], [4, 0], [8, 0], [8, 3], [0, 3]] }, out: 48, why: 'A rectangle, 8 wide and 3 high. The stone at (4, 0) stands in the middle of a border and changes nothing.' },
   ],
@@ -64,10 +64,10 @@ export default {
     views: { land: { type: 'plane', label: 'the land from above' } },
     *steps({ corners }) {
       const all = range(0, corners.length)
-      yield { say: 'Six stones, noted in the order of a walk round the land. The first one is at (1, 1).', land: { points: corners, tone: { now: [0] } } }
+      yield { say: 'Six stones, noted in the order of a walk round the land. The first one is at (1, 2).', land: { points: corners, tone: { now: [0] } } }
       yield { say: 'The borders run straight from each stone to the next, and from the last one, (0, 4), back to the first.', land: { points: corners, lines: [...round(all).slice(0, -1), [5, 0, 'now']], tone: { now: [0, 5] } } }
       yield { say: 'At (6, 3) the border runs inwards. The part between (10, 6), (6, 3) and (3, 7) is outside and does not count.', land: { points: corners, lines: [...round(all), [2, 4, 'bad']], tone: { bad: [3] } } }
-      yield { say: 'Inside there is room for 37.5 squares of size 1. The answer is twice that, 75.', land: { points: corners, shape: all } }
+      yield { say: 'Inside there is room for 33.5 squares of size 1. The answer is twice that, 67.', land: { points: corners, shape: all } }
     },
   },
   cases: [
@@ -552,7 +552,7 @@ function twiceArea(corners) {
     { title: 'Giving back a negative area', text: 'The sum is above 0 only for a walk against the clock. The order of the stones is free here, so the result needs an absolute value.', wrong: 'Leaves the minus in front when the walk goes with the clock', shows: { corners: [[0, 0], [0, 2], [3, 0]] } },
     { title: 'Not closing the round', text: 'The last border runs from the last stone back to the first and has a strip like all others. Its share is 0 only by chance, for example if it is upright.', wrong: 'Forgets the border from the last corner to the first', shows: { corners: [[1, 1], [4, 6], [8, 3]] } },
     { title: 'Products in 32 bits', text: 'For the largest square twice the area is 80 billion, and one strip alone can have 40 billion. An `int` in Java and C++ ends at about 2.1 billion. One factor has to be a 64-bit number before the multiplication.' },
-    { title: 'Halving with whole numbers', text: 'If you divide the sum by 2 with whole numbers in Java, C++ or with `//` in Python, a half is cut off, and 75 becomes 37. That is why the task asks for twice the area.' },
+    { title: 'Halving with whole numbers', text: 'If you divide the sum by 2 with whole numbers in Java, C++ or with `//` in Python, a half is cut off, and 67 becomes 33. That is why the task asks for twice the area.' },
   ],
   questions: [
     { q: 'Why is twice the area always a whole number?', a: 'It is a sum of products of whole numbers, and nowhere is anything divided. The area itself is half of this sum, so it ends in .0 or in .5 and never in anything else.' },
