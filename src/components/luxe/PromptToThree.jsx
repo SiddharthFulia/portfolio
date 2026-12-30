@@ -9,7 +9,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stars, Float, Environment, Lightformer } from '@react-three/drei'
-import { CheckOutlined, CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { AimOutlined, CheckOutlined, CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { makeScene } from '../../api/ai'
 import notify from '../../utils/notify'
 import useSeen from '../../hooks/useSeen'
@@ -295,7 +295,7 @@ export default function PromptToThree() {
   const [turning, setTurning] = useState(() => !still()) // until a hand takes over
   const seen = useSeen(stageRef)
   const [narrow] = useState(() => window.innerWidth < 640)
-  const [view, setView] = useState(() => viewOf(scene.meshes, narrow)) // set by a new scene only: edits leave the camera alone
+  const [view, setView] = useState(() => viewOf(scene.meshes, narrow)) // edits leave it alone
 
   const sel = selectedIndex >= 0 && scene.meshes[selectedIndex]
 
@@ -392,7 +392,10 @@ export default function PromptToThree() {
             ready={!loading && !sel && !trouble}
             act={nudge}
           />
-          <Button variant="ghost" className="on-stage absolute right-3 top-3 z-[2]" icon={<PlusOutlined />} disabled={loading} onClick={addMesh}>Add a shape</Button>
+          <div className="absolute right-3 top-3 z-[2] flex gap-1.5">
+            <Button variant="ghost" className="on-stage" icon={<AimOutlined />} aria-label="Back to the middle" title="Back to the middle" onClick={() => setView(viewOf(scene.meshes, narrow))} />
+            <Button variant="ghost" className="on-stage" icon={<PlusOutlined />} disabled={loading} onClick={addMesh}>Add a shape</Button>
+          </div>
           {loading && <p role="status" className="sight-note flex items-center gap-2.5"><span aria-hidden className="scene-build"><i /><i /><i /></span>Placing the shapes</p>}
           {trouble && (
             <div role="alert" className="scene-trouble mo-rise">
