@@ -138,13 +138,14 @@ export default function makeBoard(canvas, area, host) {
   }
   const keep = () => { aim.x = Math.max(Math.max(-40, view.left) + 8, Math.min(Math.min(W + 40, view.right) - 8, aim.x)); aim.y = Math.max(Math.max(-20, view.top) + 10, Math.min(GROUND - 6, aim.y)) }
 
-  const hands = { x: 0, y: 0, fire: false, silo: null }
+  const hands = { x: 0, y: 0, fire: false, fresh: false, silo: null }
   const oneStep = () => {
     const { hand, held } = arena, key = KEYS.findIndex((k) => held(k))
     point(); steer(); keep()
     hands.x = aim.x; hands.y = aim.y
     hands.silo = look.once ?? (key >= 0 ? key : null)
     hands.fire = hands.silo !== null || held(' ', 'Enter') || hand.down || hand.tap
+    hands.fresh = hand.tap || look.once !== null
     look.once = null
     for (const list of [s.missiles, s.shots]) for (const o of list) { o.px = o.x; o.py = o.y }
     step(s, hands, tell)

@@ -45,6 +45,7 @@ const shoot = (s, x, y, silo = null) => { step(s, { x, y, fire: true, silo }, no
 {
   const s = scene(); run(s, 60, { ...quiet, fire: true }); ok('holding Space goes on shooting', s.fired === Math.ceil(60 / AGAIN), `${s.fired} shots in a second`)
   const r = scene(); for (let i = 0; i < 12; i++) run(r, 1, { ...quiet, fire: i % 2 === 0 }); ok('single presses are as fast as one can', r.fired === 6)
+  const f = scene(); run(f, 5, { ...quiet, fire: true, fresh: true }); ok('two presses in steps that follow each other are two shots', f.fired === 5)
   const e = scene(); run(e, 3000, { ...quiet, fire: true }); ok('a wave has no more shots than the silos hold', e.fired === 30 && e.silos.every((o) => !o.ammo), `${e.fired}`)
 }
 {

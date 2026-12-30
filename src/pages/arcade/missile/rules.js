@@ -3,7 +3,9 @@
 // come in at the top and land at GROUND. One step() is 1/60 second.
 //
 //   const s = newRun(cfg)          cfg: DIFFICULTIES.Medium, or a custom one
-//   step(s, hands, tell)           hands: { x, y, fire, silo }
+//   step(s, hands, tell)           hands: { x, y, fire, fresh, silo }
+//                                  fire: held; fresh: pressed anew since the
+//                                  last step, which counts at once
 //                                  x, y: the spot aimed at; silo: 0, 1 or 2
 //                                  sends one from that silo, null from the
 //                                  nearest. Held, it goes on every AGAIN steps
@@ -131,7 +133,7 @@ function blasts(s, tell) {
 export function step(s, hands, tell) {
   if (s.rest && !--s.rest) { s.level++; startWave(s); tell('wave') }
   if (hands.fire) {
-    if (!s.held || --s.again <= 0) { launch(s, hands, tell); s.again = AGAIN }
+    if (hands.fresh || !s.held || --s.again <= 0) { launch(s, hands, tell); s.again = AGAIN }
   }
   s.held = hands.fire
 
