@@ -1,5 +1,5 @@
-// Text that is drawn at random until one letter after the other is right. Angular 17.1 or newer, no packages needed.
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, input, signal } from '@angular/core'
+// Text that is drawn at random until one letter after the other is right. Angular 20 or newer, no packages needed.
+import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, input, signal } from '@angular/core'
 import { startScramble } from './startScramble'
 
 @Component({
@@ -27,14 +27,12 @@ export class AnimatedText {
   protected readonly letters = computed(() => this.drawn() ?? [...this.text()])
 
   constructor() {
-    let stop = () => {}
-    // Only in the browser, once the letters are there.
-    afterNextRender(() => {
-      stop = startScramble(this.text(), this.pace(), (letters, solved) => {
+    // Runs once the text is on the page, only in a browser, and again when it changes.
+    afterRenderEffect((onCleanup) => {
+      onCleanup(startScramble(this.text(), this.pace(), (letters, solved) => {
         this.drawn.set(letters)
         this.solved.set(solved)
-      })
+      }))
     })
-    inject(DestroyRef).onDestroy(() => stop())
   }
 }
