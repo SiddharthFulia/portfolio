@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 const KEY = 'sid-theme';
@@ -13,39 +13,57 @@ const read = () => {
   }
 };
 
-let chosen = null, held = null;
+// chosen: what the visitor picked. held: what the page asks for at the moment.
+// After a press on a theme button the visitor's word counts until the page lets go.
+let chosen = read(), held = null, pressed = false;
+
+export const chosenTheme = () => chosen;
+const shownTheme = () => (held && !pressed ? held : chosen);
 
 const show = (unasked) => {
-  const t = held || chosenTheme();
+  const t = shownTheme();
   document.documentElement.setAttribute('data-theme', t);
   window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t, unasked } }));
 };
-
-const apply = (t) => { chosen = t; show(); };
-
-export const chosenTheme = () => chosen || read();
 
 // A page can show a theme of its own for a while: at the end of /chernobyl it
 // is night. The visitor's choice stays stored; holdTheme(null) gives it back.
 export const holdTheme = (t) => {
   if (t === held) return;
   held = t;
+  pressed = false;
   show(true);
 };
+
+const choose = (t) => {
+  chosen = t;
+  pressed = Boolean(held);
+  show();
+};
+
+// Chosen in another tab.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return;
+  chosen = read();
+  show();
+});
 
 const reducedMotion = () => {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 };
 
+// `theme` is the one on the screen, and toggle() changes to the other one.
 export function useTheme() {
-  const [theme, setThemeState] = useState(read);
-
-  useEffect(() => { apply(theme); }, [theme]);
+  const [theme, setShown] = useState(shownTheme);
 
   useEffect(() => {
-    const onStorage = (e) => { if (e.key === KEY) setThemeState(read()); };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    const follow = (e) => {
+      const change = () => setShown(e.detail.theme);
+      if (e.detail.unasked) startTransition(change); else change();
+    };
+    setShown(shownTheme());
+    window.addEventListener('themechange', follow);
+    return () => window.removeEventListener('themechange', follow);
   }, []);
 
   // origin = {x, y} viewport coords of the toggle button → circular
@@ -57,16 +75,13 @@ export function useTheme() {
     try { localStorage.setItem(KEY, t); } catch {}
 
     if (!origin || !document.startViewTransition || reducedMotion()) {
-      setThemeState(t);
+      choose(t);
       return;
     }
 
     const { x, y } = origin;
     document.documentElement.classList.add('theme-vt');
-    const vt = document.startViewTransition(() => {
-      flushSync(() => setThemeState(t));
-      apply(t);
-    });
+    const vt = document.startViewTransition(() => flushSync(() => choose(t)));
     vt.ready
       .then(() => {
         const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
@@ -89,7 +104,7 @@ export function useTheme() {
         const r = el.getBoundingClientRect();
         origin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       }
-      setTheme(theme === 'light' ? 'dark' : 'light', origin);
+      setTheme(shownTheme() === 'light' ? 'dark' : 'light', origin);
     },
   };
 }
