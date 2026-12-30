@@ -802,6 +802,8 @@ export default {
     { with: { net: "10.1.2.3 255.255.0.0" }, want: "10.1.0.0/16" }, { with: { net: "10.0.0.1/31" }, want: (r) => /^2 addresses/.test(r.big.note) }, // RFC 3021
     { with: { net: "10.0.0.0/24", split: "/26" }, want: (r) => r.table.rows.length === 4 && r.table.rows[3].join() === "10.0.0.192/26,10.0.0.193,10.0.0.254" },
     { with: { net: "2001:db8:1::5/48" }, want: "2001:db8:1::/48" },
+    // the IANA registries of special addresses
+    ...[["192.168.1.0/24", /^Private/], ["10.0.0.0/7", /^Several kinds, 10\.0\.0\.0\/8 in it is private/], ["0.0.0.0/0", /^Several kinds/], ["8.8.8.0/24", /^Public$/], ["192.0.0.8/32", /protocols/], ["100::5/64", /Thrown away/], ["5f00::1/128", /Segment routing/], ["2606:4700::/32", /^Public$/], ["6000::/3", /^Not given out$/]].map(([net, kind]) => ({ with: { net }, want: (r) => kind.test(r.rows.at(-1)[1]) })),
     { with: { net: "192.168.1.300/24" }, error: /no address/ }, { with: { net: "10.0.0.1/33" }, error: /up to 32/ }, { with: { net: "10.0.0.1 255.0.255.0" }, error: /ones first/ }, { with: { net: "10.0.0.0/24", split: "/20" }, error: /from 25 to 32/ },
   ],
   "cidr-merge": [
@@ -824,10 +826,18 @@ export default {
   "http-status": [{ do: async (page, { assert }) => {
     const { STATUS, MIME, PORTS } = await import("../../src/tools/kits/code/ref-web.js"), { STATUS_CODES } = await import("node:http");
     // the names node has, apart from the three that RFC 9110 changed
-    for (const s of STATUS) if (!["413", "418", "422"].includes(s.code)) assert.equal(s.name, STATUS_CODES[s.code]);
+    for (const s of STATUS) if (!["413", "418", "422"].includes(s.code) && s.group !== "Not in the standard") assert.equal(s.name, STATUS_CODES[s.code]);
     assert.equal(new Set(STATUS.map((s) => s.code)).size, STATUS.length); assert.ok(MIME.length > 80 && PORTS.length > 75);
     const field = page.getByLabel("Search", { exact: true }); await field.fill("429"); await page.getByRole("heading", { name: "Too Many Requests" }).waitFor(); assert.equal(await page.locator(".cd-ref li").count(), 1);
-    await field.fill("tea pot nothing"); await page.getByText("No such code.").waitFor();
+    await field.fill("qwertz"); await page.getByText("No such code.").waitFor();
+    // what people type when they don't know the number
+    const { findIn, unused } = await import("../../src/tools/kits/code/ref-find.js"), first = (list, q) => findIn(list, q).list[0]?.code;
+    assert.deepEqual(unused(), []);
+    for (const [q, code] of [["too many requests", "429"], ["rate limit", "429"], ["not logged in", "401"], ["permission denied", "403"], ["payload too large", "413"], ["maintenance", "503"], ["cloudflare down", "521"]]) assert.equal(first(STATUS, q), code, q);
+    for (const [q, code] of [["remote desktop", "3389"], ["mssql", "1433"], ["jupyter", "8888"], ["ftp", "21"]]) assert.equal(first(PORTS, q), code, q);
+    assert.equal(first(MIME, "upload"), "form with files");
+    const { GIT, SQL, VIM } = await import("../../src/tools/kits/code/ref-tools.js");
+    for (const [list, q, name] of [[GIT, "undo last commit", /^Undo the last commit, keep/], [GIT, "discard changes", /^Throw away/], [GIT, "unstage", /out of the choice/], [GIT, "squash", /one commit out of/], [VIM, "exit", /quit/i], [VIM, "yank", /^Copy a line/], [SQL, "upsert", /^Add or change/], [SQL, "duplicates", /oubles/]]) assert.match(findIn(list, q).list[0]?.name ?? "", name, q);
     await field.fill(""); await press(page, "3xx Look elsewhere"); assert.equal(await page.locator(".cd-ref li").count(), 8);
   } }],
   "mime-types": [{ do: async (page, { assert }) => {

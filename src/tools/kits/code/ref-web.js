@@ -69,7 +69,18 @@ export const STATUS = read(`# 1xx Wait
 507|Insufficient Storage|No room to save it, from WebDAV.|Make room on the server.
 508|Loop Detected|It went round in circles, from WebDAV.|Look for links that point at each other.
 510|Not Extended|The request lacks an extension. No longer used.|Rare.
-511|Network Authentication Required|First sign in to this Wi-Fi.|Open any page and accept the terms.`);
+511|Network Authentication Required|First sign in to this Wi-Fi.|Open any page and accept the terms.
+# Not in the standard
+419|Page Expired|Laravel: the form was open for too long, its token is no longer valid.|Load the page again and send the form once more.
+444|No Response|nginx closed the connection and sent nothing. It is only in its log.|Mostly a rule against robots.
+499|Client Closed Request|nginx: the visitor left before the answer was there. It is only in its log.|Look for what is slow.
+520|Web Server Returned an Unknown Error|Cloudflare: your server sent something odd or nothing at all.|Look into the log of your own server.
+521|Web Server Is Down|Cloudflare: your server refuses the connection.|Is it running, and does its firewall let Cloudflare in?
+522|Connection Timed Out|Cloudflare: your server does not pick up.|Check the address in the DNS and the firewall.
+523|Origin Is Unreachable|Cloudflare: no way leads to your server.|Mostly a wrong address in the DNS.
+524|A Timeout Occurred|Cloudflare: connected, but no answer in time.|Do long work in the background and answer at once.
+525|SSL Handshake Failed|Cloudflare and your server can't agree on encryption.|Is there a certificate on your server, and port 443 open?
+526|Invalid SSL Certificate|Cloudflare does not accept the certificate of your server.|Renew it. One of your own only works in the mode Full.`);
 
 // IANA registry of media types, and what browsers and servers really use
 export const MIME = read(`# Pages and code
@@ -81,6 +92,7 @@ export const MIME = read(`# Pages and code
 .map|application/json|Source map
 .webmanifest|application/manifest+json|Manifest of a web app
 .wasm|application/wasm|WebAssembly. Browsers insist on this type
+.py|text/x-python|Python, in use although never registered
 .xml|application/xml|XML. text/xml is allowed as well
 .xhtml|application/xhtml+xml|A page in strict XML
 .rss|application/rss+xml|News feed
@@ -179,6 +191,8 @@ export const PORTS = read(`# Web
 4200|Development|Angular|TCP
 5000|Development|Flask, ASP.NET. On a Mac AirPlay sits here.|TCP
 5173|Development|Vite. 4173 is its preview.|TCP
+6006|Development|Storybook, TensorBoard|TCP
+8888|Development|Jupyter|TCP
 1313|Development|Hugo|TCP
 9000|PHP-FPM|Also SonarQube, MinIO and Portainer.|TCP
 9229|Node debugger|node --inspect|TCP

@@ -14,6 +14,8 @@ Choose files|git add shop.js cart.js|git add . takes everything here
 Choose single parts|git add -p|Asks about each change
 Save|git commit -m "fix(cart): count bags once"|Without -m an editor opens
 Add to the last commit|git commit --amend|Only while nobody else has it
+Write the last message anew|git commit --amend -m "fix(cart): count bags once"|Only while nobody else has it
+Make one commit out of three|git reset --soft HEAD~3|Squash: then git commit once
 Take a file out of the choice|git restore --staged shop.js|The changes stay
 Rename a file|git mv old.js new.js|
 Forget a file, but keep it on disk|git rm --cached .env|Then put it into .gitignore
@@ -25,6 +27,7 @@ One commit|git show a1b2c3d|
 Find a commit by a word in the code|git log -S "makeTea"|When it came or went
 Find a commit by its message|git log --grep "cart"|
 Search in all files|git grep "makeTea"|
+Compare two branches|git diff main...feature/teapot|Three dots: only what the branch has added
 Which commit broke it|git bisect start|Then git bisect bad and git bisect good a1b2c3d
 # Undo
 !Throw away changes in a file|git restore shop.js|They are gone for good
@@ -44,6 +47,7 @@ Delete a branch that is merged|git branch -d feature/teapot|
 !Delete a branch in any case|git branch -D feature/teapot|
 Bring a branch in|git merge feature/teapot|git merge --abort stops it
 Put your commits on top of main|git rebase main|git rebase --abort stops it
+Go on after a conflict|git merge --continue|First repair the parts between <<<<<<< and >>>>>>> and git add the files. In a rebase: git rebase --continue
 Take over one commit|git cherry-pick a1b2c3d|
 Two branches at once, in two folders|git worktree add ../hotfix main|
 # Others
@@ -55,6 +59,7 @@ Send a new branch|git push -u origin feature/teapot|
 !Delete a branch on the server|git push origin --delete feature/teapot|
 Which servers|git remote -v|
 Change the address|git remote set-url origin https://example.com/new.git|
+Fetch the submodules too|git submodule update --init --recursive|git clone --recurse-submodules does it at once
 # Put aside
 Put changes aside|git stash push -m "half a teapot"|-u takes new files along
 What is aside|git stash list|
@@ -78,6 +83,7 @@ New line below|o|O above
 Replace one letter|r|R writes over what is there
 Undo|u|Ctrl+R does it again
 Do the last thing again|.|
+Record keys and play them|qa q @a|A macro: qa begins, q ends, @a plays it, @@ once more
 # Move
 Left, down, up, right|h j k l|The arrows work too
 Next word|w|b back, e to its end
@@ -105,6 +111,7 @@ Letters|v|Then move
 Lines|V|
 A block|Ctrl+V|I writes in front of every line, then Esc
 To the clipboard|"+y|"+p pastes from it
+Everything|ggVG|Select all
 # Search and replace
 Search|/tea|n on, N back
 Search the word under the cursor|*|# backwards
@@ -132,6 +139,10 @@ Empty|WHERE paid_at IS NULL|= NULL is never true
 In order|ORDER BY total DESC, name|
 The first ten|LIMIT 10 OFFSET 20|SQL Server: OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY
 Without doubles|SELECT DISTINCT city FROM guests;|
+Today|WHERE day = CURRENT_DATE|CURRENT_TIMESTAMP has the time as well
+The last seven days|WHERE day >= CURRENT_DATE - INTERVAL '7 days'|MySQL: INTERVAL 7 DAY. SQLite: date('now', '-7 days')
+A few by chance|SELECT * FROM teas ORDER BY RANDOM() LIMIT 5;|Random rows. MySQL: RAND()
+Texts put together|SELECT first ¦¦ ' ' ¦¦ last FROM guests;|Concat. MySQL and SQL Server: CONCAT(first, ' ', last)
 # Count and group
 How many|SELECT COUNT(*) FROM orders;|COUNT(name) leaves out NULL
 By group|SELECT city, COUNT(*) FROM guests GROUP BY city;|
@@ -151,6 +162,7 @@ Change|UPDATE teas SET bags = bags - 1 WHERE id = 7;|Without WHERE it changes ev
 !Delete|DELETE FROM teas WHERE id = 7;|Without WHERE it deletes every row
 Add or change, PostgreSQL and SQLite|INSERT INTO teas (id, bags) VALUES (7, 5) ON CONFLICT (id) DO UPDATE SET bags = excluded.bags;|
 Add or change, MySQL|INSERT INTO teas (id, bags) VALUES (7, 5) ON DUPLICATE KEY UPDATE bags = VALUES(bags);|
+!Delete the doubles|DELETE FROM guests WHERE id NOT IN (SELECT MIN(id) FROM guests GROUP BY mail);|Duplicates: keeps the oldest of each. MySQL wants one more SELECT around the inner part
 All or nothing|BEGIN; UPDATE …; UPDATE …; COMMIT;|ROLLBACK takes it all back
 # Tables
 New|CREATE TABLE teas (id INTEGER PRIMARY KEY, name TEXT NOT NULL, bags INTEGER DEFAULT 0);|
@@ -161,6 +173,9 @@ Faster search|CREATE INDEX orders_guest ON orders (guest_id);|
 !Remove a table|DROP TABLE IF EXISTS teas;|
 How will it be found|EXPLAIN SELECT * FROM orders WHERE guest_id = 7;|
 # Further
+More than the average|SELECT * FROM orders WHERE total > (SELECT AVG(total) FROM orders);|A query inside of a query, a subquery
+Keep a query under a name|CREATE VIEW paid_orders AS SELECT * FROM orders WHERE state = 'paid';|A view. Read it like a table
+A value out of JSON|SELECT data->>'name' FROM orders;|PostgreSQL, SQLite and MySQL. MySQL writes '$.name'
 Give a query a name|WITH big AS (SELECT * FROM orders WHERE total > 100) SELECT * FROM big;|
 Number the rows|ROW_NUMBER() OVER (PARTITION BY guest_id ORDER BY day DESC)|1 is the newest of each guest
 Running sum|SUM(total) OVER (ORDER BY day)|

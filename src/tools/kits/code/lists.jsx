@@ -4,24 +4,18 @@ import { TriangleAlert } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
+import { findIn } from "./ref-find.js";
 import { GIT, SQL, VIM } from "./ref-tools.js";
 import { MIME, PORTS, STATUS } from "./ref-web.js";
 import "./code.css";
 
 const HUE = ["var(--cat-eng)", "var(--cat-game)", "var(--cat-ai)", "var(--rose)", "var(--cat-tool)", "var(--cat-sim)", "#fb8a5c", "#6ea8fe"];
-/** Every word has to be somewhere in the entry. Entries whose sign begins with it come first. */
-export function findIn(list, q) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return list;
-  const hits = list.filter((e) => { const all = `${e.code} ${e.name} ${e.about ?? ""} ${e.more ?? ""} ${e.group}`.toLowerCase(); return words.every((w) => all.includes(w)); });
-  const first = (e) => e.code.toLowerCase().split(/\s+/).some((c) => c === words[0] || c.replace(/^\./, "") === words[0]);
-  return [...hits.filter(first), ...hits.filter((e) => !first(e))];
-}
 /** A media type may only break behind its signs. */
 const broken = (name) => name.split(/(?<=[/+.-])/).flatMap((s, i) => (i ? [<wbr key={i} />, s] : [s]));
 const make = (list, { kind, placeholder, nothing, copy = (e) => e.code }) => {
   const groups = [...new Set(list.map((e) => e.group))];
   function List({ work }) {
-    const { q, group } = work.state, found = useMemo(() => findIn(list, q), [q]), asked = !!q.trim(), shown = asked || group === "all" ? found : found.filter((e) => e.group === group);
+    const { q, group } = work.state, { list: found, near } = useMemo(() => findIn(list, q), [q]), asked = !!q.trim(), shown = asked || group === "all" ? found : found.filter((e) => e.group === group);
     const parts = asked ? [["", shown]] : groups.map((g) => [g, shown.filter((e) => e.group === g)]).filter(([, l]) => l.length);
     return (
       <div className="grid gap-6">
@@ -31,7 +25,7 @@ const make = (list, { kind, placeholder, nothing, copy = (e) => e.code }) => {
         </div>
         {parts.map(([g, l]) => (
           <section key={g || "found"} aria-label={g || "Found"} style={{ "--h": HUE[groups.indexOf(g) % HUE.length] }}>
-            {g ? <h2 className="text-h3 mb-3">{g}</h2> : <p className="tl-hint mb-3" aria-live="polite">{l.length} found</p>}
+            {g ? <h2 className="text-h3 mb-3">{g}</h2> : <p className="tl-hint mb-3" aria-live="polite">{near ? "Nothing has all of these words. The closest:" : `${l.length} found`}</p>}
             <ul className="cd-ref" data-kind={kind}>
               {l.map((e) => (
                 <li key={`${e.code}${e.name}`} style={asked ? { "--h": HUE[groups.indexOf(e.group) % HUE.length] } : undefined}>
