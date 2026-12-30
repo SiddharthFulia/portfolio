@@ -55,8 +55,8 @@ export const GAME_SHOTS = {
       if (s.since > 38) { hand.mouse('down', ...at); hand.mouse('up', ...at); s.moves.shift(); s.since = 0 }
     },
     ready: (s) => s.moves.length === 4,
-    after: 22,
-    still: 106,
+    after: 8,
+    still: 113,
   },
   flappy: {
     peek: /cfg:\w+,rand:/,
