@@ -17,8 +17,8 @@
 .floor-stick i { position: absolute; left: 32px; top: 32px; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / .82); }
 .floor-does { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); display: none; align-items: flex-end; gap: 14px; }
 .thin-floor .floor-does .ant-btn { display: grid; place-items: center; border-radius: 50%; border: 2px solid rgb(255 255 255 / .6); background: rgb(18 14 24 / .5); color: #fff; touch-action: none; }
-.thin-floor .floor-does .is-jump { width: 82px; height: 82px; }
-.thin-floor .floor-does .is-push { width: 64px; height: 64px; margin-bottom: -4px; }
+.thin-floor .floor-does .is-jump { width: 82px; min-height: 82px; }
+.thin-floor .floor-does .is-push { width: 64px; min-height: 64px; margin-bottom: -4px; }
 .thin-floor .floor-does .ant-btn:active { background: rgb(255 196 81 / .85); color: #1c1522; transform: scale(.95); }
 .for-touch { display: none !important; }
 @media (hover: none) and (pointer: coarse) {
