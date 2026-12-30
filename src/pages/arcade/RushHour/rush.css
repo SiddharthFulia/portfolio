@@ -52,6 +52,17 @@
   .rh-ticket { padding: 10px 16px 40px; background: repeating-linear-gradient(90deg, #1d2430 0 2px, transparent 2px 5px, #1d2430 5px 6px, transparent 6px 11px, #1d2430 11px 14px, transparent 14px 17px) 16px calc(100% - 12px) / calc(100% - 32px) 22px no-repeat, linear-gradient(#cfc7b2, #f6f0e0 12px, #efe7d3); }
   .rh-words { gap: 4px; font-size: 1.0625rem; } .rh-words strong { font-size: 1.75rem; }
 }
+/* With a new best: under the result, or two lines and the mark in place of the notes. */
+@container station (min-height: 265px) {
+  .rh-ticket:has(.nb) { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+}
+@container station (max-height: 264px) {
+  .rh-ticket:has(.nb) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 10px; }
+  .rh-ticket:has(.nb) :is(.rh-words, .nb, .nb-text) { display: contents; }
+  .rh-ticket:has(.nb) .rh-words span, .rh-ticket .nb-was { display: none; }
+  .rh-ticket:has(.nb) .rh-words strong { font-size: 1.375rem; }
+  .rh-ticket .nb-mark { grid-area: 1 / 2 / 3 / 3; }
+}
 /* Not much room: all keys in one row, the word under its picture. */
 @container station (max-height: 239px) {
   .rh-box { gap: 8px; padding: 8px; }
@@ -62,13 +73,9 @@
 @container station (max-height: 170px) {
   .rh-display { padding: 5px 12px; font-size: 0.9375rem; line-height: 1.3; }
   .rh-key.rh-key, .rh-box[data-over] .rh-next { min-height: 46px; }
-  .rh-words { font-size: 0.8125rem; gap: 0; } .rh-words strong { font-size: 1.0625rem; }
+  .rh-words { font-size: 0.8125rem; gap: 0; } .rh-ticket .rh-words.rh-words strong { font-size: 1.0625rem; }
   .rh-ticket { padding: 2px 12px; }
-  /* Two lines and the mark: the new best takes the place of the notes. */
-  .rh-ticket:has(.nb) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 10px; }
-  .rh-ticket:has(.nb) :is(.rh-words, .nb, .nb-text) { display: contents; }
-  .rh-ticket:has(.nb) .rh-words span, .rh-ticket .nb-was { display: none; }
-  .rh-ticket .nb-mark { grid-area: 1 / 2 / 3 / 3; width: 48px; } .rh-ticket .nb-label { font-size: 0.8125rem; }
+  .rh-ticket .nb-label { font-size: 0.8125rem; }
 }
 @container station (max-height: 126px) {
   .rh-words span ~ span { display: none; }
