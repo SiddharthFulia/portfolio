@@ -6,7 +6,7 @@
 //     behind(x, y)                    → [r, g, b] of the bar at a pixel of the glass
 //     lit                             the light under the glass is on
 
-const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+import { smooth } from '../../../components/arcade/noise'
 
 // line: [height, radius], both in shares of the full height; drink: from, to.
 export const KINDS = {
