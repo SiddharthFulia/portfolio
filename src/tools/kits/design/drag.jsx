@@ -1,6 +1,6 @@
 // Things to take hold of on a stage: points, a dial, a strip. Mouse, finger and
 // the arrow keys (with Shift in larger steps). Places are percent of the parent.
-import { useEffect, useRef, useState } from "react";
+import { Children, cloneElement, useEffect, useRef, useState } from "react";
 import { Button } from "../../../components/ui";
 
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -55,6 +55,19 @@ export function Dial({ value, onChange, label = "Angle", size = 88 }) {
       <i aria-hidden /><b aria-hidden>{value}°</b>
     </div>
   );
+}
+
+/** A wall of many buttons is one stop for the Tab key; inside it the arrow keys go from one to the next. */
+export function Roam({ label, now = 0, children, ...rest }) {
+  const list = Children.toArray(children), [at, setAt] = useState(null), from = at ?? now, stop = from >= 0 && from < list.length ? from : 0;
+  const keys = (e) => {
+    const all = [...e.currentTarget.children], i = all.indexOf(e.target.closest("button")), row = all.filter((x) => x.offsetTop === all[0].offsetTop).length;
+    const to = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - row, ArrowDown: i + row, Home: 0, End: all.length - 1 }[e.key];
+    if (to == null || i < 0) return;
+    e.preventDefault();
+    if (all[to]) { setAt(to); all[to].focus(); }
+  };
+  return <div role="group" aria-label={`${label}, arrow keys go through them`} onKeyDown={keys} {...rest}>{list.map((x, i) => cloneElement(x, { tabIndex: i === stop ? 0 : -1, onFocus: () => i !== stop && setAt(i) }))}</div>;
 }
 
 /** Says so when a stage is too small to show a thing in its real size. */

@@ -9,7 +9,7 @@ import Note, { saying } from "../../parts/Note";
 import { extOf, sizeOf } from "../../parts/files.js";
 import { problem } from "../../problem.js";
 import { readFont } from "./font.js";
-import { Handle, between, round, useSize } from "./drag";
+import { Handle, between, round, useSize, Roam } from "./drag";
 import { Group, Rows, rule, studio } from "./studio";
 import { SCALES, fluid, fluidCss, leading, scaleOf } from "./typesizes.js";
 
@@ -127,7 +127,7 @@ const Glyphs = ({ chars, family, axes }) => {
     <Group title={`${chars.length.toLocaleString("en")} characters`}>
       <div className="ds-kinds" role="group" aria-label="Kind">{[["all", "All"], ...kinds.map(([n]) => [n, n])].map(([k, n]) => <Button key={k} variant="bare" aria-pressed={kind === k} onClick={() => { setKind(k); setMost(SHOWN); setAt(null); }}>{n}</Button>)}</div>
       {c != null && <div className="ds-glyph"><b style={style}>{String.fromCodePoint(c)}</b><Rows key={c} list={[["Sign", String.fromCodePoint(c)], ["Code", `U+${code4(c)}`], ["CSS", `\\${code4(c)}`], ["HTML", `&#x${code4(c)};`]]} /></div>}
-      <div className="ds-glyphs" style={style} data-preview>{list.slice(0, most).map((x) => <Button key={x} variant="bare" aria-pressed={x === c} aria-label={`U+${code4(x)}`} title={`U+${code4(x)}`} onClick={() => setAt(x)}>{String.fromCodePoint(x)}</Button>)}</div>
+      <Roam key={kind} className="ds-glyphs" label="Characters" now={list.indexOf(c)} style={style} data-preview>{list.slice(0, most).map((x) => <Button key={x} variant="bare" aria-pressed={x === c} aria-label={`U+${code4(x)}`} title={`U+${code4(x)}`} onClick={() => setAt(x)}>{String.fromCodePoint(x)}</Button>)}</Roam>
       {list.length > most && <Button className="!min-h-[44px]" onClick={() => setMost((v) => v + SHOWN * 2)}>Show more of {list.length.toLocaleString("en")}</Button>}
     </Group>
   );

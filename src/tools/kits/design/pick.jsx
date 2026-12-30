@@ -6,7 +6,7 @@ import Fields from "../../parts/Fields";
 import Note from "../../parts/Note";
 import { NAMES } from "./colorNames.js";
 import { fromHsv, fromOklch, hex, inGamut, inkOn, mostChroma, nearestNames, oklch, readColor, toHsv, toOklch, write } from "./color.js";
-import { Handle, between, follow, round } from "./drag";
+import { Handle, between, follow, round, Roam } from "./drag";
 import { GoOn, Group, Rows, studio, withColor } from "./studio";
 
 const raw = (c) => `color(srgb ${[c.r, c.g, c.b].map((v) => round(v, 5)).join(" ")}${(c.a ?? 1) < 1 ? ` / ${round(c.a, 3)}` : ""})`;
@@ -142,7 +142,7 @@ export const colorNames = studio({
     return (
       <Group title="All 148 names of CSS">
         <input className="tl-input" aria-label="Find a name" placeholder="Find a name: blue, sea, 7fff" value={find} onChange={(e) => setFind(e.target.value)} />
-        <div className="ds-wall">{list.map((w) => <Button key={w.name} variant="bare" aria-pressed={w.v === now} style={{ background: w.v, color: w.ink }} onClick={() => set({ color: w.name })}>{w.name}<span>{w.v}</span></Button>)}</div>
+        {list.length > 0 && <Roam key={find} className="ds-wall" label="Names" now={list.findIndex((w) => w.v === now)}>{list.map((w) => <Button key={w.name} variant="bare" aria-pressed={w.v === now} style={{ background: w.v, color: w.ink }} onClick={() => set({ color: w.name })}>{w.name}<span>{w.v}</span></Button>)}</Roam>}
         {!list.length && <p className="tl-hint">No name has that in it.</p>}
       </Group>
     );

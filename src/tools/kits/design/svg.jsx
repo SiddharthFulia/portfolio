@@ -8,7 +8,7 @@ import Note, { saying } from "../../parts/Note";
 import { canvas, decode, toBlob } from "../../parts/pictures.js";
 import { notice } from "../../../lib/notice";
 import { hex, mix, oklch, readColor, safe } from "./color.js";
-import { Handle, between, round } from "./drag";
+import { Handle, between, round, Roam } from "./drag";
 import * as FIRST from "./iconfirst.js";
 import { searchIcons } from "./iconwords.js";
 import { patch } from "./layers";
@@ -169,9 +169,8 @@ export const iconFinder = studio({
       <div className="ds-icons">
         <input className="tl-input" type="search" aria-label="Find an icon" placeholder="Find an icon: delete, boat, money" value={s.find} onChange={(e) => set({ find: e.target.value })} />
         {wrong && <Note kind="error">Only the first icons are here, the others could not be loaded. Look at your connection and open the page again.</Note>}
-        <div className="ds-iconwall" style={{ "--c": s.plain ? "currentColor" : safe(s.color) }}>{list.slice(0, most).map((k) => { const I = known(live)[k]; return <Button key={k} variant="bare" aria-pressed={k === s.name} title={kebab(k)} aria-label={kebab(k)} onClick={() => set({ name: k })}><I size={26} strokeWidth={s.line} aria-hidden /></Button>; })}
-          {!list.length && <p className="ds-say">{live.icons || wrong ? "No icon is called that. Try another word, for example what you see in it." : "Looking through all of them."}</p>}
-        </div>
+        {list.length > 0 ? <Roam key={asked} className="ds-iconwall" label="Icons" now={list.indexOf(s.name)} style={{ "--c": s.plain ? "currentColor" : safe(s.color) }}>{list.slice(0, most).map((k) => { const I = known(live)[k]; return <Button key={k} variant="bare" aria-pressed={k === s.name} title={kebab(k)} aria-label={kebab(k)} onClick={() => set({ name: k })}><I size={26} strokeWidth={s.line} aria-hidden /></Button>; })}</Roam>
+          : <div className="ds-iconwall"><p className="ds-say">{live.icons || wrong ? "No icon is called that. Try another word, for example what you see in it." : "Looking through all of them."}</p></div>}
         {(!live.icons && !wrong) || list.length > most ? <Button className="!min-h-[44px]" disabled={!live.icons} onClick={() => setMost((v) => v + PAGE * 2)}>{live.icons ? `Show more of ${list.length.toLocaleString("en")}` : "The others are coming"}</Button> : <p className="tl-hint ds-iconend">{list.length === 1 ? "One icon" : `${list.length.toLocaleString("en")} icons`}</p>}
       </div>
     );

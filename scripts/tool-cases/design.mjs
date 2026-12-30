@@ -411,7 +411,7 @@ export default {
   ],
   'css-button': [
     { do: async (page) => { // the live one has the size it will have on a page
-      const face = await page.locator('[data-out] button').evaluate((e) => getComputedStyle(e).fontFamily), p = await empty(page, `body { font-family: ${face} } ${await code(page, 'CSS')}`, await code(page, 'HTML')), a = await p.locator('.btn').boundingBox(), b = await page.locator('[data-out] button').boundingBox(); await p.close(); close([a.height], [b.height], 1); close([a.width], [b.width], 2)
+      await page.addStyleTag({ content: '[data-out] button { font-family: Arial !important }' }); const p = await empty(page, `body { font-family: Arial } ${await code(page, 'CSS')}`, await code(page, 'HTML')), a = await p.locator('.btn').boundingBox(), b = await page.locator('[data-out] button').boundingBox(); await p.close(); close([a.height], [b.height], 1); close([a.width], [b.width], 2)
     } },
     { do: async (page) => { // at rest as on the stage; another look under the mouse, from the keyboard and pressed
       const p = await empty(page, `body { padding: 40px } ${await code(page, 'CSS')} .btn { transition: none !important }`, await code(page, 'HTML')), b = p.locator('.btn'), look = () => b.evaluate((e) => { const s = getComputedStyle(e); return [s.background, s.transform, s.translate, s.scale, s.boxShadow, s.filter, s.outline, s.outlineOffset].join('|') })
@@ -612,6 +612,11 @@ export default {
     { do: async (page) => { await field(page, 'From').fill('x'); assert.doesNotMatch(await code(page, 'SVG'), /"x"|NaN|undefined/) } },
   ],
   'icon-finder': [
+    { do: async (page) => { // the wall is one stop for the Tab key, the arrow keys go through it
+      const here = () => page.evaluate(() => document.activeElement.title || document.activeElement.getAttribute('aria-label')); await page.getByRole('button', { name: /Show more of 1,/ }).waitFor()
+      await page.getByLabel('Find an icon').focus(); await page.keyboard.press('Tab'); assert.equal(await here(), 'sailboat'); await page.keyboard.press('ArrowRight'); assert.equal(await here(), 'heart'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp'); assert.equal(await here(), 'heart')
+      await page.keyboard.press('Enter'); await page.locator('.ds-iconbig').getByText('heart', { exact: true }).waitFor(); await page.keyboard.press('Tab'); assert.match(await page.evaluate(() => document.activeElement.textContent), /Show more/)
+    } },
     { do: async (page) => { // the first icons are there before the others have come, and nothing moves when they do
       let go; const wait = new Promise((r) => { go = r }); await page.route(/assets\/.*\.js/, async (r) => { const size = Number((await r.fetch().catch(() => null))?.headers()['content-length'] ?? 0); if (size > 300000) await wait; await r.continue() })
       await page.reload(); await page.locator('.ds-iconwall button').first().waitFor(); const place = () => page.evaluate(() => ['.ds-iconwall', '.ds-code', '.ds-tools'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY))), was = await place()
@@ -654,15 +659,15 @@ export default {
     { with: { group: 'papyrus', at: 77 }, do: async (page) => assert.equal((await rows(page)).cm.includes('NaN'), false) },
   ],
   'screen-ppi': [
+    { do: async (page) => { // a wrong number is said, also for the second screen, and nothing is claimed about sharpness then
+      await field(page, 'Diagonal').first().fill('15,6'); assert.match((await rows(page)).Density, /^188.28/); await field(page, 'Diagonal').first().fill('0'); await says(page, /as numbers above 0/); assert.equal(await page.getByText('20/20 sight').count(), 0)
+      await field(page, 'Diagonal').first().fill('27'); await field(page, 'Diagonal').last().fill(''); await says(page, /The second screen needs three numbers/)
+    } },
     // the makers say: 27 inches with 2560 x 1440 has 108.79 ppi, a MacBook Pro 14 254, an iPhone 15 460
     { do: async (page) => { assert.equal((await rows(page)).Density, '108.79 ppi'); await preset(page, 'MacBook 14'); assert.equal(Math.round(parseFloat((await rows(page)).Density)), 254); await preset(page, 'Phone'); assert.equal(Math.round(parseFloat((await rows(page)).Density)), 460) } },
     { do: async (page) => { await field(page, 'Diagonal').first().fill('0'); await says(page, /numbers above 0/) } },
   ],
   'phone-safe-areas': [
-    { do: async (page) => { // a wrong number is said, also for the second screen, and nothing is claimed about sharpness then
-      await field(page, 'Diagonal').first().fill('15,6'); assert.match((await rows(page)).Density, /^188.28/); await field(page, 'Diagonal').first().fill('0'); await says(page, /as numbers above 0/); assert.equal(await page.getByText('20/20 sight').count(), 0)
-      await field(page, 'Diagonal').first().fill('27'); await field(page, 'Diagonal').last().fill(''); await says(page, /The second screen needs three numbers/)
-    } },
     // the published insets: iPhone 15 upright 59 and 34, lying 59 at the sides and 21 below
     { do: async (page) => { const r = await rows(page); assert.deepEqual([r.Screen, r.Top, r.Bottom, r['Free part']], ['393 × 852 pt', '59 pt', '34 pt', '393 × 759 pt']); await page.getByLabel('Lying').click(); const l = await rows(page); assert.deepEqual([l.Screen, l.Top, l.Bottom, l.Sides], ['852 × 393 pt', '0 pt', '21 pt', '59 pt']); assert.equal((await code(page, 'All as CSV')).split('\n').length, PHONES.length + 1, 'every phone and a head'); assert.match(await code(page, 'HTML'), /viewport-fit=cover/) } },
     { with: { at: '99' }, do: async (page) => assert.doesNotMatch(await page.locator('.tl-page').innerText(), /NaN|undefined/) },
