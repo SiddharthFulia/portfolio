@@ -26,6 +26,16 @@ async function same(page, css, sel, props, { html = `<div class="${sel.slice(1)}
   assert.deepEqual(await styles(p.locator(sel).first(), props), await styles(page.locator(out).first(), props))
   await p.close()
 }
+/** The stage as a picture without what only helps: handles, hints, dots behind it. Then the code of a tab in an empty page, at the same place. */
+async function pasted(page, help, css, html, { most = 1.2, hide = '', back = '', out = '[data-out]' } = {}) {
+  const calm = await page.addStyleTag({ content: `.ds-view, .ds-view * { transition: none !important } .ds-view { background: #fff !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important } .ds-view .ds-handle, .ds-hint, .ds-shown ${hide && `, ${hide}`} { visibility: hidden !important }` })
+  const view = page.locator('.ds-view'), v = await view.boundingBox(), o = await page.locator(out).first().boundingBox(), size = { width: Math.round(v.width) - 4, height: Math.round(v.height) - 4 }
+  await view.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 90, behavior: 'instant' })); await page.mouse.move(1, 1); await page.waitForTimeout(120)
+  const now = await view.boundingBox(), a = await page.screenshot({ clip: { x: now.x + 2, y: now.y + 2, ...size } })
+  const p = await empty(page, `body { ${back} } .put { position: absolute; left: ${o.x - v.x - 2}px; top: ${o.y - v.y - 2}px } ${css}`, `<div class="put" style="--w: ${o.width}px; --h: ${o.height}px">${html}</div>`, size), b = await shoot(p)
+  await p.close(); await calm.evaluate((e) => e.remove())
+  const far = await apart(help, a, b); assert.ok(far < most, `the code looks like the stage: ${far.toFixed(2)} apart`)
+}
 /** How far two pictures are apart on average, 0 to 255. */
 async function apart(help, a, b) {
   const [x, y] = [await help.image(a), await help.image(b)]
@@ -272,11 +282,23 @@ export default {
     { do: async (page) => { await key(page.getByRole('button', { name: /^Top edge/ }), 'ArrowRight', 2); assert.equal(await code(page, 'CSS'), 'border-radius: 40% 60% 38% 62% / 58% 32% 68% 42%;'); for (const kind of ['Corners', 'All eight']) { await option(page, kind); await same(page, await code(page, 'Whole shape'), '.shape', ['border-top-left-radius', 'border-bottom-right-radius', 'border-bottom-left-radius']) } } },
     { do: async (page) => { await field(page, 'Colour').fill('green-ish'); assert.match(await code(page, 'Whole shape'), /background: #\w{6};/) } },
   ],
+    { do: async (page, help) => { // the whole shape, as it stands on the stage
+      for (const name of ['Pebble', 'Leaf', 'Pill']) { await preset(page, name); await pasted(page, help, await code(page, 'Whole shape'), '<div class="shape"></div>') }
+    } },
+    { do: async (page) => { // corners by number, all the same, and never NaN
+      await preset(page, 'Leaf'); await field(page, 'Top left').fill('12'); assert.equal(await code(page, 'CSS'), 'border-radius: 12px 160px 0;'); await page.getByLabel('All corners the same').click(); assert.equal(await code(page, 'CSS'), 'border-radius: 12px;')
+      await field(page, 'Every corner').fill('x'); assert.doesNotMatch(await code(page, 'CSS'), /NaN/)
+    } },
   'clip-path': [
     { do: async (page) => { // a regular hexagon has its corners at 0, 25, 75 and 100 % and at 6.7 and 93.3 %
       assert.equal(await code(page, 'CSS'), 'clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);'); await same(page, `.x { ${await code(page)} }`, '.x', ['clip-path'])
     } },
     { do: async (page, help) => { // your picture, cut into a diamond: see-through in the corners, the picture in the middle
+    { do: async (page, help) => { // a frame with round corners: the CSS, the SVG and the picture are one
+      await preset(page, 'Frame'); const size = { width: 400, height: 400 }, red = '<style>body { background: #fff } .x { width: 400px; height: 400px; background: #d00 }</style>', p = await empty(page, `.x { ${await code(page, 'CSS')} }`, `${red}<div class="x"></div>`, size), a = await shoot(p)
+      const svg = (await code(page, 'SVG')).replace(/<img[\s\S]*$/, ''); await p.setContent(`<style>body { margin: 0 }</style>${red}${svg}<div class="x" style="clip-path: url(#cut)"></div>`); assert.ok(await apart(help, a, await shoot(p)) < 0.6); await p.close()
+      const pic = await help.image((await save(page, help, 'PNG')).bytes), n = pic.width, shot = await help.image(a); for (const [x, y] of [[0.09, 0.11], [0.1, 0.13], [0.5, 0.11], [0.91, 0.89], [0.12, 0.2]]) assert.equal(pic.at(Math.round(x * n), Math.round(y * n))[3] > 128, shot.at(Math.round(x * 400), Math.round(y * 400))[1] < 128, `${x} ${y}`)
+    } },
       await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Diamond')
       const { name, bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b)
       assert.equal(name, 'photo-cut.png'); assert.deepEqual([pic.width, pic.height], [400, 400], 'the middle of it as a square')
@@ -302,6 +324,10 @@ export default {
       const box = await page.locator('[data-out]').boundingBox(), html = await code(page, 'HTML'), css = await code(page, 'CSS')
       const p = await empty(page, `${css} body { padding: 60px; font-family: system-ui } .bubble { width: ${Math.round(box.width)}px }`, html)
       const parts = (loc) => loc.evaluate((e) => ['::before', '::after'].map((x) => { const s = getComputedStyle(e, x); return [s.content, s.clipPath, s.width, s.height, s.backgroundColor].join() }))
+    { do: async (page) => { // a flat bubble with large corners: the tail keeps to its middle and does not hang below it
+      await field(page, 'Words').first().fill('Yes'); await option(page, 'Right'); for (const [name, n] of [['Corners', 40], ['Size of the tail', 30]]) await key(page.getByRole('slider', { name }), 'ArrowRight', n)
+      const p = await empty(page, `${await code(page, 'CSS')} body { padding: 80px }`, await code(page, 'HTML')), r = await p.locator('.bubble').evaluate((e) => { const s = getComputedStyle(e, '::after'); return { tall: e.clientHeight, top: parseFloat(s.top) } }); await p.close(); close([r.top], [r.tall / 2], 1)
+    } },
       assert.deepEqual(await parts(p.locator('.bubble')), await parts(page.locator('[data-out]'))); assert.match(await p.locator('.bubble').innerText(), /harbour at seven/)
       const pic = await help.image(await shoot(p)); assert.ok(pic.at(60 + 30, 60 + 30)[0] > 200); await p.close()
     } },

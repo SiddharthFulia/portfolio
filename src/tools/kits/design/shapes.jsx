@@ -1,12 +1,13 @@
 // Shapes made with CSS: corners and blobs, cut-out pictures, triangles, speech bubbles.
 import { Plus } from "lucide-react";
 import { Button } from "../../../components/ui";
+import Fields from "../../parts/Fields";
 import DropZone from "../../parts/DropZone";
 import { baseName } from "../../parts/files.js";
 import { canvas, decode, toBlob } from "../../parts/pictures.js";
 import useUrl from "../../parts/useUrl";
 import { hex, oklch, safe } from "./color.js";
-import { Handle, between, follow, round } from "./drag";
+import { Handle, Shown, between, follow, round, useSize } from "./drag";
 import { SCENE, sceneUrl } from "./scene.js";
 import { rule, studio, styled, tailwind, openPicture } from "./studio";
 
@@ -14,8 +15,10 @@ const pct = (v) => between(round(v), 0, 100);
 
 // ── Corners and blobs ──────────────────────────────────────────
 const four = ([a, b, c, d]) => (a === b && b === c && c === d ? a : a === c && b === d ? `${a} ${b}` : b === d ? `${a} ${b} ${c}` : `${a} ${b} ${c} ${d}`);
+/** The four corners in pixels; the first one counts for all when they are to be the same. */
+const corners = (s) => (s.same ? s.px.map(() => s.px[0]) : s.px);
 export function radiusCss(s) {
-  if (s.mode === "corners") return four(s.px.map((v) => (v ? `${v}px` : "0")));
+  if (s.mode === "corners") return four(corners(s).map((v) => (v ? `${v}px` : "0")));
   const [a, r, b, l] = s.edge, across = s.mode === "blob" ? [a, 100 - a, 100 - b, b] : s.across, down = s.mode === "blob" ? [l, r, 100 - r, 100 - l] : s.down;
   const x = four(across.map((v) => `${v}%`)), y = four(down.map((v) => `${v}%`));
   return x === y ? x : `${x} / ${y}`;
@@ -23,22 +26,25 @@ export function radiusCss(s) {
 const blob = (edge, color, w = 320, h = 320) => ({ mode: "blob", edge, color, w, h });
 const CORNERS = ["top left", "top right", "bottom right", "bottom left"];
 export const borderRadius = studio({
-  start: { mode: "blob", edge: [38, 32, 62, 58], px: [96, 24, 96, 24], across: [30, 40, 60, 25], down: [55, 30, 45, 60], w: 330, h: 300, color: "#ff6b57" },
+  start: { mode: "blob", edge: [38, 32, 62, 58], px: [96, 24, 96, 24], same: false, across: [30, 40, 60, 25], down: [55, 30, 45, 60], w: 330, h: 300, color: "#ff6b57" },
   hint: "Pull the points along the edges",
-  presets: [["Pebble", blob([38, 32, 62, 58], "#ff6b57", 330, 300)], ["Drop", blob([50, 60, 50, 60], "#38bdf8", 260, 330)], ["Egg", blob([50, 62, 50, 62], "#fbbf24", 250, 320)], ["Leaf", { mode: "corners", px: [0, 160, 0, 160], color: "#22c55e", w: 300, h: 220 }], ["Ticket", { mode: "corners", px: [90, 24, 90, 24], color: "#a855f7", w: 380, h: 200 }], ["Tab", { mode: "corners", px: [32, 32, 0, 0], color: "#64748b", w: 360, h: 170 }], ["Pill", { mode: "corners", px: [200, 200, 200, 200], color: "#ec4899", w: 380, h: 130 }]],
+  presets: [["Pebble", blob([38, 32, 62, 58], "#ff6b57", 330, 300)], ["Drop", blob([50, 60, 50, 60], "#38bdf8", 260, 330)], ["Egg", blob([50, 62, 50, 62], "#fbbf24", 250, 320)], ["Leaf", { mode: "corners", same: false, px: [0, 160, 0, 160], color: "#22c55e", w: 300, h: 220 }], ["Ticket", { mode: "corners", same: false, px: [90, 24, 90, 24], color: "#a855f7", w: 380, h: 200 }], ["Tab", { mode: "corners", same: false, px: [32, 32, 0, 0], color: "#64748b", w: 360, h: 170 }], ["Pill", { mode: "corners", same: true, px: [200, 200, 200, 200], color: "#ec4899", w: 380, h: 130 }]],
   Thumb: ({ s }) => <i style={{ width: 40, height: (40 * s.h) / s.w, background: s.color, borderRadius: radiusCss({ ...s, px: s.px.map((v) => (v * 40) / s.w) }) }} />,
-  Stage: ({ s, set }) => {
-    const limit = Math.min(s.w, s.h) / 2;
+  Stage: function Shape({ s, set }) {
+    const [ref, W, H] = useSize(), k = W ? Math.min(1, (W - 76) / s.w, (H - 100) / s.h) : 1, limit = Math.min(s.w, s.h);
     const points = s.mode === "corners"
-      ? s.px.map((v, i) => { const d = Math.min(v, limit) * 0.42 + 14, right = i === 1 || i === 2, low = i > 1; return { label: `Corner ${CORNERS[i]}, ${v} px`, x: right ? 100 - (d / s.w) * 100 : (d / s.w) * 100, y: low ? 100 - (d / s.h) * 100 : (d / s.h) * 100, step: 100 / s.w, move: (x, y) => { const dx = ((right ? 100 - x : x) / 100) * s.w, dy = ((low ? 100 - y : y) / 100) * s.h, now = between(round(((dx + dy) / 2 - 14) / 0.42), 0, round(limit)); set({ px: s.px.map((o, k) => (k === i || s.same ? now : o)) }); } }; })
+      ? corners(s).map((v, i) => { const d = Math.min(v, limit) * 0.42 + 14, right = i === 1 || i === 2, low = i > 1; return { label: `Corner ${CORNERS[i]}, ${v} px`, x: right ? 100 - (d / s.w) * 100 : (d / s.w) * 100, y: low ? 100 - (d / s.h) * 100 : (d / s.h) * 100, step: 100 / s.w, move: (x, y) => { const dx = ((right ? 100 - x : x) / 100) * s.w, dy = ((low ? 100 - y : y) / 100) * s.h, now = between(round(((dx + dy) / 2 - 14) / 0.42), 0, round(limit)); set({ px: s.px.map((o, k) => (k === i || s.same ? now : o)) }); } }; })
       : s.mode === "blob"
         ? s.edge.map((v, i) => ({ label: `${["Top", "Right", "Bottom", "Left"][i]} edge, ${v}%`, x: [v, 100, v, 0][i], y: [0, v, 100, v][i], move: (x, y) => set({ edge: s.edge.map((o, k) => (k === i ? pct(i % 2 ? y : x) : o)) }) }))
         : [...s.across.map((v, i) => ({ label: `Corner ${CORNERS[i]}, across ${v}%`, x: i === 0 || i === 3 ? v : 100 - v, y: i < 2 ? 0 : 100, move: (x) => set({ across: s.across.map((o, k) => (k === i ? pct(i === 0 || i === 3 ? x : 100 - x) : o)) }) })), ...s.down.map((v, i) => ({ label: `Corner ${CORNERS[i]}, down ${v}%`, x: i === 0 || i === 3 ? 0 : 100, y: i < 2 ? v : 100 - v, move: (x, y) => set({ down: s.down.map((o, k) => (k === i ? pct(i < 2 ? y : 100 - y) : o)) }) }))];
     return (
-      <div style={{ position: "relative", width: s.w, height: s.h, maxWidth: "calc(100cqw - 5rem)", maxHeight: "calc(100cqh - 7rem)" }}>
-        <div aria-hidden style={{ position: "absolute", inset: 0, border: "1.5px dashed rgb(var(--ink-1-c) / 0.25)" }} />
-        <div data-out className="ds-ease" style={{ width: "100%", height: "100%", background: `linear-gradient(140deg, color-mix(in oklab, ${safe(s.color)}, white 22%), ${safe(s.color)})`, borderRadius: radiusCss(s) }} />
-        {points.map((p, i) => <Handle key={i} label={p.label} x={p.x} y={p.y} step={p.step ?? 1} style={{ "--dot": safe(s.color) }} onMove={p.move} />)}
+      <div ref={ref} style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", visibility: W ? undefined : "hidden" }}>
+        <Shown k={k} />
+        <div style={{ position: "relative", width: s.w * k, height: s.h * k }}>
+          <div aria-hidden style={{ position: "absolute", inset: 0, border: "1.5px dashed rgb(var(--ink-1-c) / 0.25)" }} />
+          <div data-out className="ds-ease" style={{ width: s.w, height: s.h, transform: k < 1 ? `scale(${k})` : undefined, transformOrigin: "0 0", background: safe(s.color), borderRadius: radiusCss(s) }} />
+          {points.map((p, i) => <Handle key={i} label={p.label} x={p.x} y={p.y} step={p.step ?? 1} style={{ "--dot": safe(s.color) }} onMove={p.move} />)}
+        </div>
       </div>
     );
   },
@@ -46,6 +52,7 @@ export const borderRadius = studio({
     { id: "mode", label: "How to shape it", type: "choice", options: [["corners", "Corners"], ["blob", "Blob"], ["all", "All eight"]] }, { id: "same", label: "All corners the same", type: "switch", when: (v) => v.mode === "corners" },
     { id: "w", label: "Width", type: "slider", min: 80, max: 520, unit: " px" }, { id: "h", label: "Height", type: "slider", min: 80, max: 380, unit: " px" }, { id: "color", label: "Colour", type: "color", wide: true },
   ],
+  Controls: ({ s, set }) => s.mode === "corners" && <Fields values={corners(s)} onChange={(v) => set({ px: s.px.map((o, i) => { const n = Number(String(v[i]).replace(",", ".")); return Number.isFinite(n) ? between(round(n), 0, 260) : o; }) })} fields={(s.same ? ["every corner"] : CORNERS).map((c, i) => ({ id: i, label: c[0].toUpperCase() + c.slice(1), type: "number", unit: "px" }))} />,
   surprise: (s) => { const r = () => round(22 + Math.random() * 56); return { mode: s.mode === "corners" ? "blob" : s.mode, edge: [r(), r(), r(), r()], across: [r(), r(), r(), r()].map((v) => round(v * 0.6)), down: [r(), r(), r(), r()].map((v) => round(v * 0.6)), color: hex(oklch(0.72, 0.17, Math.random() * 360)) }; },
   code: (s) => [["CSS", `border-radius: ${radiusCss(s)};`], ["Whole shape", rule({ width: `${s.w}px`, height: `${s.h}px`, background: safe(s.color), "border-radius": radiusCss(s) }, ".shape")], ["Tailwind", `rounded-[${radiusCss(s).replace(/ /g, "_")}]`]],
   titleOf: (s) => radiusCss(s),
@@ -57,17 +64,17 @@ const star = (n, inner) => ring(n).flatMap((p, i) => [p, ring(n, inner, -90 + 18
 const poly = (pts) => ({ kind: "polygon", pts });
 const CUTS = [
   ["Hexagon", poly(ring(6))], ["Star", poly(star(5, 22))], ["Slant", poly([[0, 0], [100, 0], [100, 78], [0, 100]])], ["Arrow", poly([[0, 22], [60, 22], [60, 0], [100, 50], [60, 100], [60, 78], [0, 78]])], ["Diamond", poly([[50, 0], [100, 50], [50, 100], [0, 50]])], ["Parallel", poly([[22, 0], [100, 0], [78, 100], [0, 100]])], ["Chevron", poly([[0, 0], [75, 0], [100, 50], [75, 100], [0, 100], [25, 50]])],
-  ["Burst", poly(star(12, 38))], ["Message", poly([[0, 0], [100, 0], [100, 76], [42, 76], [22, 100], [24, 76], [0, 76]])], ["Cross", poly([[33, 0], [67, 0], [67, 33], [100, 33], [100, 67], [67, 67], [67, 100], [33, 100], [33, 67], [0, 67], [0, 33], [33, 33]])], ["Circle", { kind: "circle", at: [50, 50], r: 46 }], ["Ellipse", { kind: "ellipse", at: [50, 50], rx: 48, ry: 34 }], ["Frame", { kind: "inset", box: [10, 8, 10, 8], round: 24 }],
+  ["Burst", poly(star(12, 38))], ["Message", poly([[0, 0], [100, 0], [100, 76], [42, 76], [22, 100], [24, 76], [0, 76]])], ["Cross", poly([[33, 0], [67, 0], [67, 33], [100, 33], [100, 67], [67, 67], [67, 100], [33, 100], [33, 67], [0, 67], [0, 33], [33, 33]])], ["Circle", { kind: "circle", at: [50, 50], r: 46 }], ["Ellipse", { kind: "ellipse", at: [50, 50], rx: 48, ry: 34 }], ["Frame", { kind: "inset", box: [10, 8, 10, 8], round: 7 }],
 ];
 const list = (pts) => pts.map(([x, y]) => `${round(x, 1)}% ${round(y, 1)}%`).join(", ");
 export function clipCss(s) {
   if (s.kind === "circle") return `circle(${s.r}% at ${s.at[0]}% ${s.at[1]}%)`;
   if (s.kind === "ellipse") return `ellipse(${s.rx}% ${s.ry}% at ${s.at[0]}% ${s.at[1]}%)`;
-  if (s.kind === "inset") return `inset(${four(s.box.map((v) => `${v}%`))}${s.round ? ` round ${s.round}px` : ""})`;
+  if (s.kind === "inset") return `inset(${four(s.box.map((v) => `${v}%`))}${s.round ? ` round ${s.round}%` : ""})`;
   return `polygon(${list(s.pts)})`;
 }
 const CutSvg = (s) => {
-  const u = (v) => round(v / 100, 3), inner = s.kind === "polygon" ? `<polygon points="${s.pts.map(([x, y]) => `${u(x)} ${u(y)}`).join(", ")}"/>` : s.kind === "ellipse" ? `<ellipse cx="${u(s.at[0])}" cy="${u(s.at[1])}" rx="${u(s.rx)}" ry="${u(s.ry)}"/>` : s.kind === "circle" ? `<circle cx="${u(s.at[0])}" cy="${u(s.at[1])}" r="${u(s.r)}"/>` : `<rect x="${u(s.box[3])}" y="${u(s.box[0])}" width="${u(100 - s.box[1] - s.box[3])}" height="${u(100 - s.box[0] - s.box[2])}"/>`;
+  const u = (v) => round(v / 100, 3), inner = s.kind === "polygon" ? `<polygon points="${s.pts.map(([x, y]) => `${u(x)} ${u(y)}`).join(", ")}"/>` : s.kind === "ellipse" ? `<ellipse cx="${u(s.at[0])}" cy="${u(s.at[1])}" rx="${u(s.rx)}" ry="${u(s.ry)}"/>` : s.kind === "circle" ? `<circle cx="${u(s.at[0])}" cy="${u(s.at[1])}" r="${u(s.r)}"/>` : `<rect x="${u(s.box[3])}" y="${u(s.box[0])}" width="${u(100 - s.box[1] - s.box[3])}" height="${u(100 - s.box[0] - s.box[2])}"${s.round ? ` rx="${u(s.round)}"` : ""}/>`;
   return `<svg width="0" height="0" aria-hidden="true">\n  <clipPath id="cut" clipPathUnits="objectBoundingBox">\n    ${inner}\n  </clipPath>\n</svg>\n\n<img src="picture.jpg" alt="" style="clip-path: url(#cut)">`;
 };
 async function cutPng(s, file) {
@@ -75,17 +82,17 @@ async function cutPng(s, file) {
   const X = (v) => (v / 100) * w;
   x.beginPath();
   if (s.kind === "polygon") s.pts.forEach(([a, b], i) => (i ? x.lineTo(X(a), X(b)) : x.moveTo(X(a), X(b))));
-  else if (s.kind === "inset") x.roundRect(X(s.box[3]), X(s.box[0]), X(Math.max(0, 100 - s.box[1] - s.box[3])), X(Math.max(0, 100 - s.box[0] - s.box[2])), (s.round * w) / 380);
+  else if (s.kind === "inset") x.roundRect(X(s.box[3]), X(s.box[0]), X(Math.max(0, 100 - s.box[1] - s.box[3])), X(Math.max(0, 100 - s.box[0] - s.box[2])), X(s.round));
   else x.ellipse(X(s.at[0]), X(s.at[1]), X(s.kind === "circle" ? s.r : s.rx), X(s.kind === "circle" ? s.r : s.ry), 0, 0, 7);
   x.closePath(); x.clip();
   x.drawImage(pic, (pic.width - side) / 2, (pic.height - side) / 2, side, side, 0, 0, w, w);
   return toBlob(c);
 }
 export const clipPath = studio({
-  start: { kind: "polygon", pts: ring(6), at: [50, 50], r: 46, rx: 48, ry: 34, box: [10, 8, 10, 8], round: 24, ghost: true },
+  start: { kind: "polygon", pts: ring(6), at: [50, 50], r: 46, rx: 48, ry: 34, box: [10, 8, 10, 8], round: 7, ghost: true },
   tall: true, hint: "Pull a point, or a small plus for a new one",
   presets: CUTS,
-  Thumb: ({ s }) => <i style={{ width: 42, height: 42, background: "var(--accent)", clipPath: clipCss({ ...s, round: s.round / 8 }) }} />,
+  Thumb: ({ s }) => <i style={{ width: 42, height: 42, background: "var(--accent)", clipPath: clipCss(s) }} />,
   Stage: ({ s, set, work }) => {
     const url = useUrl(work.files[0]) ?? sceneUrl, pic = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
     const add = (e, i) => {
@@ -116,7 +123,7 @@ export const clipPath = studio({
       <p className="tl-hint">{s.kind === "polygon" ? "Double click a point, or press Delete, to take it away." : "Pull the middle to move it and the edge to change its size."}</p>
     </>
   ),
-  fields: (s) => [{ id: "kind", label: "Shape", type: "choice", options: [["polygon", "Points"], ["circle", "Circle"], ["ellipse", "Ellipse"], ["inset", "Frame"]] }, ...(s.kind === "inset" ? [{ id: "round", label: "Corners", type: "slider", min: 0, max: 180, unit: " px" }] : []), { id: "ghost", label: "Show what is cut away", type: "switch" }],
+  fields: (s) => [{ id: "kind", label: "Shape", type: "choice", options: [["polygon", "Points"], ["circle", "Circle"], ["ellipse", "Ellipse"], ["inset", "Frame"]] }, ...(s.kind === "inset" ? [{ id: "round", label: "Corners", type: "slider", min: 0, max: 50, unit: "%" }] : []), { id: "ghost", label: "Show what is cut away", type: "switch" }],
   code: (s) => [["CSS", `clip-path: ${clipCss(s)};`], ["SVG", CutSvg(s)], ["Tailwind", tailwind({ "clip-path": clipCss(s) })]],
   saves: (s, work) => [["PNG", `${work.files[0] ? baseName(work.files[0].name) : "picture"}-cut.png`, () => cutPng(s, work.files[0])]],
   note: "The percentages follow the box: the shape is made for a square one. On a wide picture it gets wide.",
@@ -137,15 +144,19 @@ function triangleBorders({ to, w, h, tip, color }) {
 export const cssTriangle = studio({
   start: { to: "up", w: 260, h: 200, tip: 50, color: "#f6b23c" },
   hint: "Pull the points",
-  Stage: ({ s, set }) => {
+  Stage: function Triangle({ s, set }) {
+    const [ref, W, H] = useSize(), k = W ? Math.min(1, (W - 64) / s.w, (H - 90) / s.h) : 1;
     const pts = trianglePoints(s), tipAt = { up: 0, down: 2, right: 1, left: 2 }[s.to];
     const size = (x, y) => set({ w: between(round((Math.abs(x - 50) / 50) * s.w), 10, 420), h: between(round((Math.abs(y - 50) / 50) * s.h), 10, 320) });
     return (
-      <div style={{ position: "relative", width: s.w, height: s.h, scale: "var(--fit, 1)" }}>
-        <div data-out style={styled(triangleBorders(s))} />
+      <div ref={ref} style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", visibility: W ? undefined : "hidden" }}>
+      <Shown k={k} />
+      <div style={{ position: "relative", width: s.w * k, height: s.h * k }}>
+        <div data-out style={{ ...styled(triangleBorders(s)), transform: k < 1 ? `scale(${k})` : undefined, transformOrigin: "0 0" }} />
         {pts.map(([x, y], i) => i === tipAt
           ? <Handle key={i} label={`Tip at ${s.tip}%`} x={x} y={y} onMove={(px, py) => set({ tip: pct(s.to === "up" || s.to === "down" ? px : py) })} />
           : <Handle key={i} label={`Corner ${i + 1}, ${s.w} by ${s.h} px`} x={x} y={y} step={1} onMove={size} />)}
+      </div>
       </div>
     );
   },
@@ -159,7 +170,7 @@ const SIDES = { top: ["top", "left"], right: ["right", "top"], bottom: ["bottom"
 export function bubbleCss(s, name = "bubble") {
   const [edge, along] = SIDES[s.side], line = s.line, near = round(s.radius + s.tail * 0.75), width = { top: `${line}px 0 0 ${line}px`, right: `${line}px ${line}px 0 0`, bottom: `0 ${line}px ${line}px 0`, left: `0 0 ${line}px ${line}px` }[s.side];
   const body = { position: "relative", "max-width": "320px", padding: "18px 22px", border: line ? `${line}px solid ${safe(s.edge)}` : "", "border-radius": `${s.radius}px`, color: safe(s.ink), background: safe(s.back), filter: s.shadow ? "drop-shadow(0 10px 18px rgb(0 0 0 / 0.22))" : "" };
-  const tail = { content: '""', position: "absolute", [edge]: `${round(-s.tail / 2 - line / 2, 1)}px`, [along]: `clamp(${near}px, ${s.at}%, calc(100% - ${near}px))`, [`margin-${along}`]: `${round(-s.tail / 2, 1)}px`, "box-sizing": "border-box", width: `${s.tail}px`, height: `${s.tail}px`, border: line ? "inherit" : "", "border-width": line ? width : "", background: "inherit", rotate: "45deg" };
+  const tail = { content: '""', position: "absolute", [edge]: `${round(-s.tail / 2 - line / 2, 1)}px`, [along]: `clamp(min(${near}px, 50%), ${s.at}%, max(100% - ${near}px, 50%))`, [`margin-${along}`]: `${round(-s.tail / 2, 1)}px`, "box-sizing": "border-box", width: `${s.tail}px`, height: `${s.tail}px`, border: line ? "inherit" : "", "border-width": line ? width : "", background: "inherit", rotate: "45deg" };
   return `${rule(body, `.${name}`)}\n\n${rule(tail, `.${name}::after`)}`;
 }
 const say = (o) => ({ side: "bottom", at: 24, tail: 24, radius: 20, line: 2, shadow: false, ...o });

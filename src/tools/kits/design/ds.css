@@ -76,6 +76,7 @@ body:has(.ds-bench)::after { display: none; }
 .ds-item .ant-btn { width: 34px; min-width: 34px; min-height: 44px; padding: 0; }
 .ds-hint { position: absolute; left: 50%; bottom: 0.9rem; z-index: 4; translate: -50% 0; width: max-content; max-width: calc(100% - 1.5rem); border-radius: 99px; padding: 0.3rem 0.9rem; font-size: 0.875rem; font-weight: 600; text-align: center; color: #fff; background: rgb(14 14 20 / 0.74); pointer-events: none; }
 .ds-hint-under { display: none; margin: 0; font-size: 0.875rem; text-align: center; color: var(--text-2); }
+.ds-shown { position: absolute; right: 0.9rem; top: 0.8rem; font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
 @media (max-width: 639px) { .ds-hint { display: none; } .ds-hint-under { display: block; } } .ds-hint-under[data-always] { display: block; } /* a small stage has no room for words over it */
 .ds-chip { flex: none; width: 30px; height: 30px; border-radius: 9px; box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.2); }
 .ds-rows li { display: flex; align-items: center; gap: 0.75rem; min-height: 46px; border-bottom: 1px solid var(--line); }
@@ -203,7 +204,6 @@ body:has(.ds-bench)::after { display: none; }
 .ds-dotpick { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.25); } .ds-dotpick[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ds-cut { position: relative; width: min(72cqw, 84cqh); aspect-ratio: 1; }
 .ds-mid { z-index: 2; } .ds-mid > b { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #14121a; background: rgb(255 255 255 / 0.9); box-shadow: 0 1px 5px rgb(0 0 0 / 0.4); opacity: 0.85; } .ds-mid:hover > b { opacity: 1; scale: 1.2; }
-@container (max-width: 460px) { [style*="--fit"] { --fit: 0.62; } [style*="--fit"] > .ds-handle { scale: 1.613; } }
 .ds-glass { position: absolute; inset: 0; overflow: hidden; }
 .ds-handle.ds-pane { margin: 0; translate: -50% -50%; width: max-content; height: auto; border-radius: 24px; } .ds-pane > span { display: block; width: min(300px, 62cqw); } .ds-pane > span > span { display: grid; gap: 0.35rem; padding: 1.4rem 1.6rem; text-align: left; line-height: 1.3; } .ds-pane b { font-size: 1.35rem; letter-spacing: -0.02em; } .ds-pane small { font-size: 0.875rem; opacity: 0.86; }
 .ds-handle.ds-line::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 200cqh; translate: -50% -50%; background: rgb(255 255 255 / 0.9); box-shadow: 0 0 8px rgb(0 0 0 / 0.4); pointer-events: none; }

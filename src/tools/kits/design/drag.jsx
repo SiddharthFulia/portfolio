@@ -42,6 +42,7 @@ export function Handle({ x, y, onMove, onRemove, onPick, label, step = 1, classN
 /** An angle: 0 is up, clockwise, as in a CSS gradient. */
 export function Dial({ value, onChange, label = "Angle", size = 88 }) {
   const turn = (e) => {
+    if (e.button > 0) return;
     const r = e.currentTarget.getBoundingClientRect();
     const at = (m) => { const a = (Math.atan2(m.clientX - r.left - r.width / 2, r.top + r.height / 2 - m.clientY) * 180) / Math.PI; const v = (Math.round(a) + 360) % 360; const near = Math.round(v / 45) * 45; onChange(!m.shiftKey && Math.abs(v - near) < 4 ? near % 360 : v); };
     at(e);
@@ -54,6 +55,9 @@ export function Dial({ value, onChange, label = "Angle", size = 88 }) {
     </div>
   );
 }
+
+/** Says so when a stage is too small to show a thing in its real size. */
+export const Shown = ({ k }) => (k < 0.995 ? <small className="ds-shown">Shown at {Math.round(k * 100)}%</small> : null);
 
 /** Width and height of an element, as it is on the page now. */
 export function useSize() {
