@@ -5,6 +5,7 @@ import { PINCH_OFF, PINCH_ON, gestureOf, pinchOf, sizeOf, straightness } from '.
 const SHOWN = 160      // ms a hand that is not found is still shown where it was
 const KEPT = 700       // ms its id waits for it
 const SURE = 2         // pictures a new hand has to be found in; a mistake lasts one
+const weight = (sure) => (sure > 0.8 ? 1 : 0.5)      // a doubtful find counts half
 const PALM = [0, 5, 9, 13, 17]
 
 const palmOf = (p) => ({ x: PALM.reduce((s, i) => s + p[i].x, 0) / 5, y: PALM.reduce((s, i) => s + p[i].y, 0) / 5 })
@@ -82,11 +83,11 @@ export function makeTracker() {
         x: h.speed.x + ks * (((h.palm.x - was.x) * wide) / h.size / dt - h.speed.x),
         y: h.speed.y + ks * ((h.palm.y - was.y) / h.size / dt - h.speed.y),
       }
-      h.sure = n.sure; h.seen = t; h.times++
+      h.sure = n.sure; h.seen = t; h.times += weight(n.sure)
     }
     news.forEach((n, j) => {
       if (taken.has(j)) return
-      known.push({ id: next++, since: t, seen: t, times: 1, at: fresh(n.points), palm: n.palm, size: n.size, sure: n.sure, speed: { x: 0, y: 0 }, lean: n.side === 'left' ? n.sure : -n.sure, out: [], pinching: false })
+      known.push({ id: next++, since: t, seen: t, times: weight(n.sure), at: fresh(n.points), palm: n.palm, size: n.size, sure: n.sure, speed: { x: 0, y: 0 }, lean: n.side === 'left' ? n.sure : -n.sure, out: [], pinching: false })
     })
 
     return known.filter((h) => h.times >= SURE && t - h.seen <= SHOWN).map((h) => {
