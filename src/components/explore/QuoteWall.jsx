@@ -176,7 +176,7 @@ const QuoteWall = () => {
         unit={['quote', 'quotes']} first={9}
         skeleton={<div className="space-y-3 p-6"><Bone className="h-7 w-full" /><Bone className="h-7 w-2/3" /><Bone className="h-4 w-1/3" /></div>}
         empty={showFavsOnly && !favs.size
-          ? <Notice title="Nothing saved yet" action="All quotes" onAction={() => setView('all')}>The heart on a quote keeps it here, in this browser.</Notice>
+          ? <Notice title="Nothing saved yet" action="All quotes" onAction={() => setView('all')}>The heart on a quote puts it on this list.</Notice>
           : <Notice title={search ? `No quote with "${search}"` : 'No quotes came back'} action={search ? 'Clear the search' : undefined} onAction={() => setSearch('')} />}
       >
         {rows.map((q) => <Card key={sig(q)} q={q} kept={favs.has(sig(q))} onKeep={toggleFav} onOpen={enlarge} />)}
