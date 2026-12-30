@@ -3,6 +3,8 @@
 //
 //   const { game, chosen, notes, status, paused, record, best, hands } = useSudoku(mode, cfg)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import playClock from '../../../components/arcade/puzzle/playClock'
+import stopwatch from '../../../components/arcade/puzzle/stopwatch'
 import makeThinker from '../../../components/arcade/thinker'
 import { CELLS, back, deal, finished, forBest, forth, hint, newGame, note, pack, put, solved, unpack } from './engine'
 import sounds from './sounds'
@@ -23,6 +25,7 @@ export default function useSudoku(mode, cfg) {
   const [status, setStatus] = useState(game ? 'playing' : 'ready') // ready | playing | won
   const [paused, setPaused] = useState(false)
   const [seconds, setSeconds] = useState(game?.seconds ?? 0)
+  const [watch] = useState(() => stopwatch((n) => setSeconds((s) => s + n), game?.part))
   const [best, setBest] = useState(() => readBest(mode))
   const [record, setRecord] = useState(null)
   const live = useRef(null), thinker = useRef(null), dealt = useRef(game && cfg)
@@ -35,12 +38,13 @@ export default function useSudoku(mode, cfg) {
 
   const begin = useCallback(() => {
     const { cfg } = live.current
+    watch.reset()
     setGame(null); setChosen(-1); setNotes(false); setStatus('ready'); setPaused(false); setSeconds(0); setRecord(null)
     thinker.current.ask([cfg.clueCount]).then((wall) => {
       const next = newGame(wall, cfg)
       setGame(next); setChosen(middle(next.board)); setStatus('playing')
     })
-  }, [])
+  }, [watch])
   // Another difficulty, or other numbers in Custom, is another wall.
   useEffect(() => {
     setBest(readBest(mode))
@@ -51,24 +55,21 @@ export default function useSudoku(mode, cfg) {
 
   useEffect(() => {
     if (status !== 'playing' || paused) return undefined
-    const id = setInterval(() => setSeconds((s) => s + 1), 1000)
-    const away = () => { if (document.hidden) setPaused(true) }
-    document.addEventListener('visibilitychange', away)
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', away) }
-  }, [status, paused])
+    return playClock(watch, () => setPaused(true))
+  }, [status, paused, watch])
 
   useEffect(() => {
     const keep = () => {
       const { game, status, seconds, mode } = live.current
       try {
-        if (status === 'playing' && game) localStorage.setItem(SAVE, JSON.stringify({ mode, ...pack({ ...game, seconds }) }))
+        if (status === 'playing' && game) localStorage.setItem(SAVE, JSON.stringify({ mode, ...pack({ ...game, seconds, part: watch.begun() }) }))
         else if (status === 'won') localStorage.removeItem(SAVE)
       } catch { /* private window */ }
     }
     const later = setTimeout(keep, 300)
     window.addEventListener('pagehide', keep)
     return () => { clearTimeout(later); window.removeEventListener('pagehide', keep); if (live.current.game === game) keep() }
-  }, [game, status])
+  }, [game, status, watch])
 
   const hands = useMemo(() => {
     const can = () => { const { game, status, paused } = live.current; return game && status === 'playing' && !paused }
