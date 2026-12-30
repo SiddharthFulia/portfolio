@@ -32,4 +32,22 @@ export default [
   { slug: "format-sql", name: "SQL formatter for queries", about: "Joins, conditions and columns on lines of their own, keywords in the case you like.", kit: "code/format", words: "beautify pretty print query indent postgres mysql" },
   { slug: "html-to-jsx", name: "HTML to JSX", about: "className, style objects and closed tags for React, and a word on what React can't take.", kit: "code/jsx", words: "react convert component tsx" },
   { slug: "svg-to-jsx", name: "SVG to a React component", about: "An icon that takes the size and the colour of the text around it, ready to import.", kit: "code/jsx", words: "jsx react icon convert svgr tsx", takes: ["svg"] },
+  // Try patterns, times and versions
+  { slug: "regex-tester", name: "Regular expression tester", short: "Regex", about: "Every match and group in colour while you type, replacing, and each part of the pattern in words.", kit: "code/regex", words: "regex regexp match groups replace explain debugger pattern", star: true },
+  { slug: "common-regexes", name: "Common regular expressions", about: "Email, dates, numbers, colours and more, each with examples that fit and some that don't.", kit: "code/regex", words: "regex library patterns validation email url phone date" },
+  { slug: "cron-times", name: "Cron times", short: "Cron", about: "A cron line in plain words, on a week and with its next times, built part by part.", kit: "code/cron", words: "crontab schedule expression generator parser guru job next run", star: true },
+  { slug: "glob-tester", name: "Glob pattern tester", about: "Which files src/**/*.js takes and which it leaves, with braces, ranges and dot files.", kit: "code/globs", words: "wildcard minimatch files path star" },
+  { slug: "gitignore-tester", name: "Gitignore tester", about: "Which files your .gitignore hides, and the line that decided it.", kit: "code/globs", words: "git ignore check-ignore pattern files" },
+  { slug: "jsonpath-tester", name: "JSONPath tester", about: "Try a path on your JSON and see every value it finds and where, after RFC 9535.", kit: "code/jsonpath", words: "json path query filter expression jq" },
+  { slug: "semver-checker", name: "Semver range checker", about: "Which versions ^1.4.0, ~1.4 or 1.x take, and the one npm would pick.", kit: "code/semver", words: "version npm caret tilde package.json satisfies" },
+  // Between browser and server
+  { slug: "url-parser", name: "URL taken apart", about: "Protocol, host, path and every parameter of an address, decoded and in colour.", kit: "code/web", words: "parse url address query string parameters components uri" },
+  { slug: "user-agent-reader", name: "User agent reader", about: "Which browser, system and device a user agent names, piece by piece. It opens with yours.", kit: "code/web", words: "ua parser browser string detect bot crawler what is my" },
+  { slug: "http-headers", name: "HTTP headers explained", about: "Paste the headers of an answer: what each one says and which ones are missing.", kit: "code/web", words: "response request security headers hsts nosniff" },
+  { slug: "cookie-reader", name: "Cookie reader", about: "What a Set-Cookie line allows, how long it lives and why a browser may refuse it.", kit: "code/web", words: "cookies set-cookie samesite httponly secure parser", secret: true },
+  { slug: "cache-control", name: "Cache-Control explained", about: "How long the browser and a CDN keep a copy, as a bar and in words.", kit: "code/web", words: "caching max-age s-maxage stale-while-revalidate no-cache http header cdn" },
+  { slug: "csp-reader", name: "Content Security Policy checker", about: "What a policy lets in, and the holes that are left in it.", kit: "code/policy", words: "csp evaluator security header xss unsafe-inline" },
+  { slug: "csp-builder", name: "Content Security Policy builder", about: "Choose what your pages load and get the header for nginx, Apache, Vercel or HTML.", kit: "code/policy", words: "csp generator security header nonce" },
+  { slug: "cors-checker", name: "CORS checker", about: "Would the browser let this request through? Every step, and the headers the server lacks.", kit: "code/policy", words: "cross origin preflight options access-control-allow-origin blocked error" },
+  { slug: "domain-lookup", name: "Look up a domain", about: "Whois, DNS, certificate and headers of a live site, on a page of its own.", to: "/osint", words: "dns whois ip ssl certificate network lookup" },
 ];

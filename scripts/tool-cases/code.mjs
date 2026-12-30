@@ -241,4 +241,156 @@ export default {
     { in: '<svg viewBox="0 0 9 9"><g fill="none" stroke="red"/></svg>', with: { colors: false, size: "keep", name: "X" }, want: has('stroke="red"', "function X(props)", '<svg viewBox="0 0 9 9" {...props}>') },
     { in: "<p>no</p>", error: /no <svg>/ },
   ],
+  // ── Try patterns, times and versions ──
+  "regex-tester": [{ do: async (page, { assert }) => {
+    const count = page.locator(".cd-count"), pattern = page.getByLabel("Pattern", { exact: true });
+    await page.getByText("3 matches").waitFor();
+    assert.match(await page.locator(".cd-hits li").nth(1).innerText(), /tea\.shop\+orders[\s\S]*mail\.example\.org/);
+    await page.getByRole("radio", { name: "Replace" }).click();
+    await page.waitForFunction(() => /Write to ada at example\.com or to/.test(document.querySelector(".tl-answer, .tl-out textarea")?.value ?? ""));
+    await page.getByRole("radio", { name: "Explain" }).click();
+    assert.match(await page.locator(".cd-say").innerText(), /Group 1, called user/);
+    await pattern.fill("(a+)+$"); await page.getByLabel("Text to search").fill(`${"a".repeat(40)}b`);
+    await page.getByText(/longer than a second and a half/).waitFor(); // and the page still answers
+    await pattern.fill("(a");
+    await page.getByText(/never closed/).waitFor();
+    await pattern.fill("\\d+"); await page.getByLabel("Text to search").fill("1 22 333");
+    await page.getByText("3 matches").waitFor();
+    await page.getByRole("button", { name: /^g/ }).click();
+    await page.getByText("1 match", { exact: true }).waitFor();
+    assert.ok(await count.isVisible());
+  } }],
+  "common-regexes": [{ do: async (page, { assert }) => {
+    const { PATTERNS } = await import("../../src/tools/kits/code/regex-list.js");
+    for (const [name, re, flags, , good, bad] of PATTERNS) { for (const t of good) assert.ok(new RegExp(re, flags).test(t), `${name} should take ${t}`); for (const t of bad) assert.ok(!new RegExp(re, flags).test(t), `${name} should not take ${t}`); }
+    assert.equal(await page.locator(".cd-rx-card").count(), PATTERNS.length);
+    await page.getByLabel("Search", { exact: true }).last().fill("hex colour");
+    assert.equal(await page.locator(".cd-rx-card").count(), 1);
+    await page.getByRole("link", { name: "Try it: Hex colour" }).click();
+    await page.waitForURL(/regex-tester/);
+    await page.getByLabel("Pattern", { exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector("#rx-pattern").value.startsWith("^#("));
+  } }],
+  "cron-times": [{ do: async (page, { assert }) => {
+    const { nextTimes, readCron, sayCron, crontabLine } = await import("../../src/tools/kits/code/cron.js");
+    const next = (line, n = 3) => nextTimes(readCron(line), [2026, 12, 30, 12, 0], n).map((t) => `${t.y}-${t.m}-${t.d} ${t.h}:${t.min}`).join(", ");
+    // Worked out on a calendar: 30 December 2026 is a Wednesday
+    assert.equal(next("30 9 * * 1-5"), "2026-12-31 9:30, 2027-1-1 9:30, 2027-1-4 9:30");
+    assert.equal(next("0 0 1,15 * 5"), "2027-1-1 0:0, 2027-1-8 0:0, 2027-1-15 0:0"); // crontab(5): either day is enough
+    assert.equal(next("0 0 29 2 *", 2), "2028-2-29 0:0, 2032-2-29 0:0");
+    assert.equal(next("0 0 31 2 *"), "");
+    assert.equal(sayCron(readCron("*/15 9-17 * * mon-fri")), "Every 15 minutes from 09:00 to 17:59, from Monday to Friday.");
+    assert.equal(crontabLine(["0", "0", "*", "*", "*"], "date +%F", "x.log"), "0 0 * * * date +\\%F >> x.log 2>&1");
+    for (const [line, why] of [["60 * * * *", /0 to 59/], ["* * * *", /4 parts/], ["0 22-6 * * *", /22-23,0-6/], ["0 0 L * *", /Linux does not/]]) assert.throws(() => readCron(line), why);
+    const line = page.getByLabel("Cron line");
+    await line.fill("0 6,18 * * *");
+    assert.match(await page.locator(".cd-cron-say").innerText(), /At 06:00 and 18:00, every day/);
+    await page.getByLabel("Hour", { exact: true }).fill("7");
+    assert.equal(await line.inputValue(), "0 7 * * *");
+    assert.equal(await page.locator(".cd-next li").count(), 8);
+    await press(page, "Every 5 minutes");
+    assert.equal(await line.inputValue(), "*/5 * * * *");
+    await line.fill("0 0 31 2 *"); await page.getByText(/never runs/).waitFor();
+    await line.fill("99 * * * *"); await page.getByText(/does not exist/).waitFor();
+  } }],
+  "glob-tester": [ // the same answers as minimatch, checked with 60,000 random pairs
+    { in: "src/app.js\nsrc/ui/a.jsx\nsrc/x.css\nlib/a.js", want: "src/app.js\nsrc/ui/a.jsx" },
+    { in: "a.js\nb/a.js\n.a.js", with: { pattern: "*.js" }, want: "a.js" },
+    { in: "a.js\n.a.js", with: { pattern: "*.js", dot: true }, want: "a.js\n.a.js" },
+    { in: "f1.txt\nf4.txt\nf5.txt", with: { pattern: "f{1..4}.txt" }, want: "f1.txt\nf4.txt" },
+    { in: "a.js\nb.js\nc.js", with: { pattern: "*.js !b.js" }, want: "a.js\nc.js" },
+    { in: "docs\ndocs/a", with: { pattern: "docs/**" }, want: "docs/a" },
+    { in: "A.TXT\nb.txt", with: { pattern: "[a-c].txt", nocase: true }, want: "A.TXT\nb.txt" },
+    { in: "a", with: { pattern: "!(a|b)" }, error: /not read here/ },
+    { in: "a", with: { pattern: " " }, error: /Write a pattern/ },
+  ],
+  "gitignore-tester": [ // the same answers as git check-ignore, 4,000 random ones
+    { in: "node_modules/\n/dist\n*.log\n!keep.log", second: "node_modules/a.js\ndist/a\nsrc/dist/a\nx.log\nkeep.log", want: (r) => found(r).map((l) => l[0]).join() === "no,no,yes,no,yes" && /line 3/.test(found(r)[3][2]) },
+    { in: "build/\n!build/keep.txt", second: "build/keep.txt", want: (r) => found(r)[0][0] === "no" && /folder above it is ignored/.test(r.note) }, // gitignore(5)
+    { in: "a/**/b", second: "a/b\na/x/b\na/x/y/b\na/bb", want: (r) => found(r).map((l) => l[0]).join() === "no,no,no,yes" },
+    { in: "tmp/", second: "tmp\ntmp/", want: (r) => found(r).map((l) => l[0]).join() === "yes,no" }, // a slash at the end means a folder
+    { in: "*.log", second: "", error: /Write some files/ },
+  ],
+  "jsonpath-tester": [ // RFC 9535, the examples of its tables
+    { in: '["a","b","c","d","e","f","g"]', with: { path: "$[5:1:-2]" }, want: '[\n  "f",\n  "d"\n]' },
+    { in: '{"o":{"j":1,"k":2},"a":[5,3,[{"j":4},{"k":6}]]}', with: { path: "$..j" }, want: "[\n  1,\n  4\n]" },
+    { in: '{"a":[3,5,1,2,4,6,{"b":"j"},{"b":"k"},{"b":{}},{"b":"kilo"}]}', with: { path: '$.a[?match(@.b, "[jk]")]' }, want: (r) => found(r).map((p) => p[0]).join() === "$['a'][6],$['a'][7]" },
+    { in: '{"a":[3,5,1,2,4,6,{"b":"j"},{"b":"k"},{"b":{}},{"b":"kilo"}]}', with: { path: '$.a[?@<2 || @.b == "k"]' }, want: (r) => found(r).map((p) => p[0]).join() === "$['a'][2],$['a'][7]" },
+    { in: '{"a":null,"b":[null]}', with: { path: "$.b[?@==null]" }, want: "[\n  null\n]" },
+    { in: '{"a":1}', with: { path: "$.my-name" }, error: /brackets: \['my-name'\]/ },
+    { in: '{"a":1', with: { path: "$.a" }, error: /JSON has a mistake/ },
+    { in: '{"a":1}', with: { path: "$[?@.a = 1]" }, error: /two signs/ },
+  ],
+  "semver-checker": [ // the same answers as npm's semver 7, 100,000 random pairs
+    { want: "1.10.2" },
+    { with: { range: "~1.4.0" }, want: "1.4.7" },
+    { with: { range: "^0.2.3", list: "0.2.2 0.2.9 0.3.0" }, want: "0.2.9" }, // below 1.0.0 the second number counts
+    { with: { range: "1.2 - 1.6", list: "1.6.9\n1.7.0" }, want: "1.6.9" },
+    { with: { range: ">=2.0.0-beta.1", list: "2.0.0-beta.2\n2.1.0-beta.1" }, want: "2.0.0-beta.2" },
+    { with: { range: "^2", list: "3.0.0\n2.0" }, want: (r) => r.big.value === "None" && found(r).some((l) => /not a whole/.test(l[2])) },
+    { with: { range: "latest" }, error: /no version/ },
+  ],
+  // ── Between browser and server ──
+  "url-parser": [
+    { want: (r) => { const p = r.lead.props.children.props.parts.filter((x) => x[1]).map((x) => `${x[1]}=${x[0]}`); return p[1] === "Host=shop.example.com" && p[2] === "Port=8443" && r.table.rows.length === 4 && /more than once/.test(r.note) && r.rows[0][1] === "https://shop.example.com:8443"; } },
+    { with: { url: "https://xn--mnchen-3ya.de/?q=a+b%26c" }, want: (r) => r.table.rows[0][1] === "a b&c" && /münchen\.de/.test(JSON.stringify(r.lead.props.children.props)) },
+    { with: { url: "https://ada:tea@example.com/" }, want: (r) => /password/.test(r.note) },
+    { with: { url: "example.com/tea" }, error: /https:\/\/example\.com\/tea/ },
+    { with: { url: "https://example.com:99999/" }, error: /65535/ },
+  ],
+  "user-agent-reader": [ // the strings as MDN and the makers give them
+    { with: { ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1" }, want: (r) => r.big.value === "Safari 17" && r.big.label === "Phone" && r.big.note === "on iOS 17.5" },
+    { with: { ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0" }, want: "Microsoft Edge 140" },
+    { with: { ua: "Mozilla/5.0 (Linux; Android 13; SM-S908B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36" }, want: (r) => r.big.value === "Samsung Internet 23" && r.rows.some((x) => x[1] === "SM-S908B") },
+    { with: { ua: "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0" }, want: "Firefox 128" },
+    { with: { ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }, want: (r) => r.big.value === "Googlebot" && r.big.label === "A robot" },
+    { with: { ua: "curl/8.5.0" }, want: "curl" },
+    { with: { ua: "tea" }, error: /does not look like/ },
+  ],
+  "http-headers": [
+    { in: "HTTP/1.1 200 OK\nContent-Type: text/html\nStrict-Transport-Security: max-age=63072000", want: (r) => finds("ok", /2 years/)(r) && finds("warn", /No Content-Security-Policy/)(r) && r.table.rows.length === 2 },
+    { in: "access-control-allow-origin: *\naccess-control-allow-credentials: true\nserver: x", want: finds("bad", /do not go together/) },
+    { in: "< HTTP/2 200\n< x-content-type-options: nosniff\n< content-type: image/png", want: finds("ok", /does not guess/) }, // as curl -v prints them
+    { in: "just words", error: /no headers here/ },
+  ],
+  "cookie-reader": [ // RFC 6265bis
+    { in: "Set-Cookie: a=1; SameSite=None", want: finds("bad", /only works together with Secure/) },
+    { in: "Set-Cookie: __Host-a=1; Secure; Path=/shop", want: finds("bad", /__Host- needs Secure and Path=\//) },
+    { in: "Set-Cookie: session=x; Secure; HttpOnly; SameSite=Lax; Max-Age=604800", want: (r) => finds("ok", /nothing/)(r) && r.table.rows[0][2] === "7 days" },
+    { in: "Cookie: a=1; b=caf%C3%A9", want: (r) => r.table.rows.length === 2 && r.table.rows[1][2] === "café" },
+    { in: "session=1; Path=/; Secure", want: finds("warn", /scripts can read it/) },
+    { in: "  \n ", error: /Paste a Set-Cookie/ },
+  ],
+  "cache-control": [ // RFC 9111 and RFC 5861
+    { with: { header: "max-age=600, s-maxage=3600" }, want: (r) => found(r).map((l) => l[1].line).join() === "Fresh for 10 minutes,Fresh for 1 hour" },
+    { with: { header: "private, max-age=60" }, want: (r) => found(r)[0][1].line === "Fresh for 1 minute" && found(r)[1][1].line === "Keeps nothing" },
+    { with: { header: "Cache-Control: no-cache, max-age=600" }, want: (r) => found(r)[0][1].line === "Asks every time" && /no-store/.test(r.note) },
+    { with: { header: "max-age=600", age: "500" }, want: (r) => found(r)[0][1].line === "Fresh for 1 minute 40 seconds" },
+    { with: { header: "max-age=soon" }, error: /number of seconds/ },
+    { with: { header: "cache please" }, error: /not known/ },
+  ],
+  "csp-reader": [ // CSP level 3: a nonce switches 'unsafe-inline' off, default-src leaves out base-uri and frame-ancestors
+    { in: "script-src 'self' 'unsafe-inline'", want: finds("bad", /Injected scripts run/) },
+    { in: "script-src 'nonce-abc' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'", want: (r) => !found(r).some((c) => c[0] === "bad" || c[0] === "warn") },
+    { in: "default-src self", want: finds("bad", /needs quotes/) },
+    { in: "default-src 'self'; img-src *; img-src 'self'", want: finds("bad", /twice/) },
+    { in: "Content-Security-Policy: default-src https:", want: finds("bad", /everything over https/) },
+    { in: "hello there", error: /no Content-Security-Policy/ },
+  ],
+  "csp-builder": [
+    { want: "Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.example.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'\n" },
+    { with: { inline: "nonce", test: true, as: "nginx" }, want: /^add_header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'nonce-RANDOM';.*" always;\n$/ },
+    { with: { as: "meta" }, want: (r) => !/frame-ancestors/.test(r.text) && /can't say who/.test(r.note) },
+    { with: { script: "cdn example" , img: "a;b" }, want: /script-src 'self' cdn example/ },
+    { with: { script: "'none'" }, error: /no host/ },
+  ],
+  "cors-checker": [ // fetch.spec.whatwg.org, CORS check and preflight
+    { want: (r) => finds("bad", /content-type is not allowed/)({ node: r.node }) && !r.lead.props.children.props.good },
+    { with: { answer: "Access-Control-Allow-Origin: *", headers: "", method: "GET" }, want: (r) => r.lead.props.children.props.good && r.text === undefined },
+    { with: { answer: "Access-Control-Allow-Origin: *", headers: "", method: "GET", cookies: true }, want: (r) => finds("bad", /does not work with cookies/)({ node: r.node }) },
+    { with: { answer: "Access-Control-Allow-Origin: *\nAccess-Control-Allow-Headers: *", headers: "Authorization: x", method: "GET" }, want: (r) => finds("bad", /authorization is not allowed/)({ node: r.node }) },
+    { with: { answer: "Access-Control-Allow-Origin: https://shop.example.com/", headers: "", method: "GET" }, want: (r) => finds("bad", /slash too many/)({ node: r.node }) },
+    { with: { page: "https://a.example", api: "https://a.example/x" }, want: finds("ok", /Same site/) },
+    { with: { page: "shop" }, error: /https:\/\// },
+  ],
 };

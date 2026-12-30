@@ -1,6 +1,6 @@
 // The pictures of this shelf, shown by show("Name", { … }) in common.js. Every
 // text in them is plain text to React, whatever the visitor typed.
-import { Check, CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import "./code.css";
 
 const HUES = ["var(--cat-eng)", "var(--cat-ai)", "var(--cat-game)", "var(--cat-tool)", "var(--cat-sim)", "#fb8a5c", "#6ea8fe"];
@@ -52,7 +52,57 @@ function Letters({ list }) {
   return <ul className="cd-letters" tabIndex={0} aria-label="The characters">{list.map((l, i) => <li key={i} data-hidden={l.hidden || undefined} data-blank={l.blank && !l.hidden ? true : undefined}><b>{l.hidden ? "hidden" : l.blank ? l.blank : l.mark ? `\u25cc${l.c}` : l.c}</b><span>{l.name}<small>{l.point}</small></span><code>{l.bytes}</code></li>)}</ul>;
 }
 
-const VIEWS = { Bytes, Pieces, Checks, Token, Letters };
+/** What fits a pattern and what does not: ["yes" or "no", text, why?]. */
+function Fits({ list, title, words = ["Fits", "Does not fit"] }) {
+  return (
+    <div>
+      {title && <h2 className="cd-lead">{title}</h2>}
+      <ul className="cd-list" tabIndex={0} aria-label={title}>{list.map(([yes, text, why], i) => <li key={i} data-no={yes === "no" || undefined}>{yes === "yes" ? <Check size={17} aria-label={words[0]} /> : <X size={17} aria-label={words[1]} />}<span><code>{text}</code>{why && <small>{why}</small>}</span></li>)}</ul>
+    </div>
+  );
+}
+
+/** Places in a document with what is there. */
+function Places({ list, title, more }) {
+  return (
+    <div>
+      <h2 className="cd-lead">{title}</h2>
+      {list.length > 0 && <ul className="cd-places" tabIndex={0} aria-label={title}>{list.map(([place, value], i) => <li key={i}><code>{place}</code><span>{value.length > 160 ? `${value.slice(0, 160)}…` : value}</span></li>)}</ul>}
+      {more > 0 && <p className="tl-hint">{more.toLocaleString("en-US")} more are in the result below.</p>}
+    </div>
+  );
+}
+
+/** A small help table: code and what it does. */
+function Table({ title, rows }) {
+  return <div className="cd-help">{title && <h2 className="tl-label">{title}</h2>}<dl>{rows.map(([code, text], i) => <div key={i}><dt><code>{code}</code></dt><dd>{text}</dd></div>)}</dl></div>;
+}
+
+/** One clear yes or no. */
+function Verdict({ good, title, text }) {
+  const Icon = good ? Check : X;
+  return <div className="cd-verdict" data-good={good || undefined}><Icon size={26} aria-hidden /><div><p>{title}</p>{text && <span>{text}</span>}</div></div>;
+}
+
+/** How long a copy is kept, by whom. */
+function Keeps({ list, most }) {
+  const wide = (n) => `${Math.max(2, 100 * Math.sqrt(n / most))}%`; // a minute next to a day would not be seen otherwise
+  return (
+    <div className="cd-keeps">
+      {list.map(([who, { line, why, spans }]) => (
+        <section key={who}>
+          <h2 className="tl-label">{who}</h2>
+          <p className="cd-lead">{line}</p>
+          <div className="cd-keeps-bar" aria-hidden>{spans.filter((s) => s[1] > 0).map(([kind, n]) => <i key={kind} data-kind={kind} style={{ width: wide(n) }} />)}</div>
+          <p className="text-ink-2">{why}</p>
+        </section>
+      ))}
+      <p className="cd-key"><span style={{ "--h": "var(--cat-game)" }}>Used without asking</span><span style={{ "--h": "var(--cat-ai)" }}>Old copy, new one on its way</span></p>
+    </div>
+  );
+}
+
+const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;

@@ -1,6 +1,6 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  Ampersand, Atom, BadgeCheck, Binary, Bitcoin, Bookmark, Braces, CodeXml, Component, DatabaseZap, FileCode2, FileDigit, FoldVertical, Globe, KeyRound, LetterText, Link2, MailOpen, Omega, PackageOpen, Quote, ScanText, Shrink, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Webhook,
+  Ampersand, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Bookmark, Braces, CalendarClock, CodeXml, Component, Cookie, DatabaseZap, EyeOff, FileCode2, FileDigit, FoldVertical, FolderSearch, GitCompareArrows, Globe, KeyRound, LetterText, LibraryBig, Link, Link2, MailOpen, MonitorSmartphone, Omega, PackageOpen, Quote, Radar, Regex, ScanText, ScrollText, ShieldPlus, ShieldQuestion, Shrink, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Timer, Waypoints, Webhook,
 } from "lucide-react";
 
 export default {
@@ -32,4 +32,20 @@ export default {
   "format-sql": DatabaseZap,
   "html-to-jsx": Component,
   "svg-to-jsx": Atom,
+  "regex-tester": Regex,
+  "common-regexes": LibraryBig,
+  "cron-times": CalendarClock,
+  "glob-tester": FolderSearch,
+  "gitignore-tester": EyeOff,
+  "jsonpath-tester": Waypoints,
+  "semver-checker": GitCompareArrows,
+  "url-parser": Link,
+  "user-agent-reader": MonitorSmartphone,
+  "http-headers": ScrollText,
+  "cookie-reader": Cookie,
+  "cache-control": Timer,
+  "csp-reader": ShieldQuestion,
+  "csp-builder": ShieldPlus,
+  "cors-checker": ArrowRightLeft,
+  "domain-lookup": Radar,
 };

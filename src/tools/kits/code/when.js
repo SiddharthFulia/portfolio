@@ -17,3 +17,12 @@ export function howLong(sec, most = 4) {
   for (const [size, unit] of parts) { const n = unit === "second" ? Math.round(rest * 1000) / 1000 : Math.floor(rest / size + 1e-9); if (n > 0) out.push(`${n.toLocaleString("en-US")} ${unit}${n === 1 ? "" : "s"}`); rest -= n * size; if (out.length >= most) break; }
   return out.join(" ") || "0 seconds";
 }
+/** A time somebody set, in the unit it was meant in: 31536000 -> "1 year", 604800 -> "7 days" */
+export function lifeOf(sec) {
+  const year = 86400 * 365;
+  if (sec >= year && sec % year === 0) return `${sec / year} ${sec === year ? "year" : "years"}`;
+  const out = [];
+  let rest = Math.round(sec);
+  for (const [size, unit] of [[86400, "day"], [3600, "hour"], [60, "minute"], [1, "second"]]) { const n = Math.floor(rest / size); if (n) out.push(`${n.toLocaleString("en-US")} ${unit}${n === 1 ? "" : "s"}`); rest -= n * size; }
+  return out.slice(0, 2).join(" ") || "0 seconds";
+}
