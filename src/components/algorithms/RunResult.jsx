@@ -84,14 +84,14 @@ function Errors({ errors, stale, onLine }) {
             <li key={i}>
               <Button
                 variant="bare" onClick={() => onLine(p)} aria-label={`${whereIs(p)}: ${p.message}. Show it in the editor`} title="Show it in the editor"
-                className="group grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--rose)_10%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:grid-cols-[7.5rem_1fr_auto] sm:px-5"
+                className="group grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--rose)_10%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:grid-cols-[8rem_1fr_auto] sm:items-baseline sm:px-5"
               >
-                <span className="flex items-baseline gap-2 whitespace-nowrap text-sm sm:block sm:self-start sm:leading-6">
+                <span className="flex items-baseline gap-2 whitespace-nowrap text-sm">
                   <b className="tone-rose font-semibold tabular-nums">Line {p.line}</b>
-                  {p.column && <span className="tabular-nums text-ink-2 sm:ml-2">col {p.column}</span>}
+                  {p.column && <span className="tabular-nums text-ink-2">col {p.column}</span>}
                 </span>
                 <span className="col-start-1 row-start-2 min-w-0 sm:col-start-2 sm:row-start-1">{words}</span>
-                <AimOutlined aria-hidden className="col-start-2 row-span-2 row-start-1 text-ink-2 transition-colors group-hover:text-ink-1 sm:col-start-3 sm:row-span-1" />
+                <AimOutlined aria-hidden className="col-start-2 row-span-2 row-start-1 text-ink-2 transition-colors group-hover:text-ink-1 sm:col-start-3 sm:row-span-1 sm:self-center" />
               </Button>
             </li>
           )
@@ -120,6 +120,9 @@ export default function RunResult({ result: r, turn, stale, busy, verdict, onLin
   const own = !good && words ? 'words' : tabs[0].key
   const now = tabs.some((t) => t.key === tab) ? tab : own
   const body = now === 'stdout' ? r.stdout : now === 'words' ? words : details(r)
+  // An arrow under a word would point elsewhere if the line above it broke. The messages
+  // themselves stand in the list, broken to the width.
+  const arrows = now === 'words' && r.problems.length > 0
   const Icon = ICONS[r.ended] ?? CloseOutlined
 
   useEffect(() => { if (turn) setTab('') }, [turn])
@@ -142,7 +145,7 @@ export default function RunResult({ result: r, turn, stale, busy, verdict, onLin
         className={`scroll-mb-3 scroll-mt-[calc(var(--nav-bottom)+10px)] border-t border-line p-4 transition-opacity sm:p-6 ${busy ? 'opacity-60' : ''}`}
       >
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <p className={`flex items-baseline gap-2.5 text-h3 font-semibold ${good ? 'tone-game' : 'tone-rose'}`}>
+          <p className={`flex items-center gap-2.5 text-h3 font-semibold ${good ? 'tone-game' : 'tone-rose'}`}>
             <Icon aria-hidden />
             {verdict === 'match' ? 'As expected' : verdict === 'differs' ? 'Not what the case expects' : headOf(r)}
           </p>
@@ -159,7 +162,7 @@ export default function RunResult({ result: r, turn, stale, busy, verdict, onLin
               <CategoryRail label="Output" kind="tabs" panelId={outId} marks={false} small options={tabs} value={now} onChange={setTab} />
               {body && <Copy key={now} text={body} />}
             </div>
-            <pre id={outId} role="tabpanel" tabIndex={0} data-lenis-prevent className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-ink-1/[0.05] px-4 py-4 font-mono text-sm leading-6 text-ink-1 [tab-size:4] sm:px-5">
+            <pre id={outId} role="tabpanel" tabIndex={0} data-lenis-prevent className={`mt-3 max-h-72 overflow-auto rounded-2xl bg-ink-1/[0.05] px-4 py-4 font-mono text-sm leading-6 text-ink-1 [tab-size:4] sm:px-5 ${arrows ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'}`}>
               {body || <span className="text-ink-2">{now === 'stdout' ? 'It ran and printed nothing.' : 'Nothing here.'}</span>}
             </pre>
           </>
