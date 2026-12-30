@@ -120,6 +120,8 @@ const groups = (all) => all.filter((g) => g.items.length).map((g) => section(g.l
 
 /** A setting of a tool as a line: "Tip: 0 to 30%". */
 const row = ([name, first, more]) => { const then = !name ? '' : name.includes(': ') ? ' → ' : ': '; return [name, first ? `${then}${first}` : '', more ? `, ${more}` : ''] }
+/** Where a slider begins and ends. On a page of its own it says only where it stands. */
+export const RANGE = /^-?[\d.]+ to -?[\d.]+[^.;]{0,24}(\. |$)/
 const sentence = (s) => s.replace(/([^.!?])$/, '$1.')
 const pre = (text) => `<pre>${esc(text)}</pre>`
 /** The answer of a tool to the example it starts with (tool-text.mjs). */
@@ -138,7 +140,7 @@ const TEXT = {
     const { kind, settings, seen, drop = [], example, tries, words } = told, form = kind === 'form'
     // the tool as it opens, then the block below it
     return p(about.includes(whereOf(tool)) ? '' : `${whereOf(tool)}. `, drop.map(sentence).join(' ')) + (words.join(' ').split(' ').length > 9 ? wordsOf(words) : '')
-      + list(settings.filter(([name]) => form || kind === 'text' || seen.includes(name)).map(row))
+      + list((kind === 'page' ? settings.filter(([name]) => seen.includes(name)).map(([name, may]) => [name, may.replace(RANGE, '')]).filter(([, may]) => may) : form || kind === 'text' ? settings : []).map(row))
       + (example && (form || told.demo) ? p(example.from?.length && !tries.length ? `${example.from.join('. ')}.` : '') + (example.in ?? []).map(pre).join('') + answer(example) : '')
       + p((told.told && told.about) || '')
       + notes.map(({ title, parts }) => section(title, ...parts.map(note))).join('')

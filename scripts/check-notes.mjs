@@ -1,14 +1,17 @@
 // The block below a tool says the same in three places: in tool-notes.mjs, which makes
 // it, in src/tools/Notes.jsx, which draws it for the visitor, and in the HTML of the page,
 // which search engines and assistants read. Here all three are compared word for word, so
-// that the HTML never says something a visitor can't see.
+// that the HTML never says something a visitor can't see. Above the block the HTML has
+// the tool as it opens: where a slider begins and ends is not written there.
 //
 //   const troubles = await noteTroubles(html)     html: Map of path → HTML; check-heads.mjs calls it
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'esbuild'
 import { toolAt } from '../src/tools/registry.js'
+import { RANGE } from './page-text.mjs'
 import { NOTES_AT, toolNotes } from './tool-notes.mjs'
+import { toolTexts } from './tool-text.mjs'
 
 const plain = (s) => s.replace(/\s+/g, ' ').trim()
 const read = (html) => plain(html.replace(/<[^>]*>/g, ' ').replace(/&(lt|gt|quot|#x27|amp);/g, (_, n) => ({ lt: '<', gt: '>', quot: '"', '#x27': "'", amp: '&' })[n]))
@@ -23,13 +26,16 @@ async function drawn() {
 }
 
 export async function noteTroubles(html, dist) {
-  const wrong = [], draw = await drawn()
+  const wrong = [], draw = await drawn(), told = await toolTexts()
   for (const [slug, notes] of await toolNotes()) {
     const path = `/tools/${slug}`, texts = textsOf(notes), about = plain(toolAt(slug).about)
     if (dist) {
       const file = join(dist, NOTES_AT, `${slug}.json`)
       if (!existsSync(file) || readFileSync(file, 'utf8') !== JSON.stringify(notes)) wrong.push(`${path}: the build has another block for the visitor than for its HTML (${NOTES_AT}/${slug}.json)`)
     }
+    const opens = read(html.get(path).split('<div id="plain">')[1].split('<h2>')[0])
+    const slider = told.get(slug).kind === 'page' && told.get(slug).settings.find(([name, may]) => RANGE.test(may) && opens.includes(`${name}: ${may.match(RANGE)[0].trim()}`))
+    if (slider) wrong.push(`${path}: its HTML says "${slider[0]}: ${slider[1]}" above the block, but the page shows only where the slider stands`)
     if (!texts.length) continue
     // the note of a value stands before it on the screen and after it in the HTML: so the words are counted, not lined up
     const page = read(html.get(path)), screen = read(draw(notes)), count = (all) => all.join(' ').split(' ').sort().join(' ')
