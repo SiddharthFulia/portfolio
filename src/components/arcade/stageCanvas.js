@@ -22,7 +22,7 @@ const MOST = 2.4e6 // pixels: a 4K window must not cost more than it shows
 
 export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5, turn = false, redraw } = {}) {
   const layers = {}
-  let tiles = {}
+  let tiles = {}, less = 0, soon = 0
   const aim = (g) => {
     const kx = canvas.width / view.w, ky = canvas.height / view.h
     g.setTransform(kx, 0, 0, ky, -view.left * kx, -view.top * ky)
@@ -68,13 +68,13 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
       }
       return tiles[name]
     },
-    stop: () => seen.disconnect(),
+    stop() { seen.disconnect(); cancelAnimationFrame(soon); canvas.removeEventListener('contextrestored', again) },
   }
   const fit = (later) => {
     const wide = canvas.clientWidth, high = canvas.clientHeight
     if (!wide || !high) return
     const sharp = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / (wide * high)))
-    const w = Math.round(wide * sharp), h = Math.round(high * sharp)
+    const w = Math.round(wide * sharp) - less, h = Math.round(high * sharp)
     if (view.fitted && canvas.width === w && canvas.height === h) return
     view.fitted = true
     canvas.width = w
@@ -93,9 +93,21 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
     aim(canvas.getContext('2d'))
     if (later) redraw?.()
   }
+  // A device may take the memory of all canvases and give it back empty, with the scale
+  // gone. Then everything is made anew as after a new size: a frame long the canvas is one
+  // pixel narrower, so that the pictures a game keeps by its scale are made anew too.
+  const again = () => {
+    cancelAnimationFrame(soon)
+    for (const name in layers) delete layers[name]
+    less = 1
+    view.fitted = false
+    fit(true)
+    soon = requestAnimationFrame(() => { soon = requestAnimationFrame(() => { less = 0; fit(true) }) })
+  }
   const seen = new ResizeObserver(fit)
   fit()
   seen.observe(canvas)
+  canvas.addEventListener('contextrestored', again)
   return view
 }
 
