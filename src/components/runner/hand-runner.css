@@ -3,7 +3,7 @@
 
 /* ── before the run ── */
 /* The words are bright: the scene behind them is a little darker. */
-.hr-canvas ~ .cast-pick { background: linear-gradient(to left, rgb(8 8 32 / 0.8) 38%, rgb(8 8 32 / 0.62) 50%, transparent 62%); }
+.hr-canvas ~ .cast-pick { background: linear-gradient(to left, rgb(8 8 32 / 0.84), rgb(8 8 32 / 0.8) 24%, rgb(8 8 32 / 0.66) 34%, rgb(8 8 32 / 0.4) 42%, rgb(8 8 32 / 0.15) 49%, transparent 56%); }
 .game-stage:has(.hr-canvas) > .game-says { display: none; }
 .hr-start { display: grid; gap: 10px; }
 .hr-start button { min-height: 56px; border-radius: 16px; font-size: 1.0625rem; font-weight: 700; text-shadow: none; }
@@ -45,7 +45,8 @@
 /* ── in the run ── */
 .game-play > .hr-coins { position: absolute; z-index: 4; top: 14px; left: 14px; display: flex; align-items: center; gap: 9px; width: max-content; min-width: 4.5rem; padding: 5px 16px 5px 6px; border-radius: 99px; background: rgb(8 8 20 / 0.62); pointer-events: none; transition: opacity 0.3s; }
 .hr-coins[data-off] { opacity: 0; }
-.hr-coins i { width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(from 45deg, #fff6d0 25%, transparent 0) center / 9px 9px no-repeat, radial-gradient(circle, #ffcf57 0 56%, #ffe9a6 60% 100%); box-shadow: 0 0 14px rgb(255 190 80 / 0.6); }
+.hr-coins i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #ffcf57 0 56%, #ffe9a6 60% 100%); box-shadow: 0 0 14px rgb(255 190 80 / 0.6); }
+.hr-coins i::after { content: ""; width: 9px; height: 9px; border-radius: 1.5px; background: #fff6d0; transform: rotate(45deg); }
 .hr-coins b { font-family: Poppins, sans-serif; font-size: 1.25rem; font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; animation: hr-pop 0.28s ease-out; }
 @keyframes hr-pop { 35% { transform: scale(1.3); color: #ffe08a; } }
 
@@ -53,9 +54,9 @@
 @keyframes hr-place { 0% { opacity: 0; transform: translateY(18px) scale(0.96); } 16%, 68% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.03); } }
 
 .hr-teach { position: absolute; z-index: 4; left: 0; right: 0; top: 14px; display: flex; justify-content: center; gap: clamp(8px, 2.5cqw, 20px); pointer-events: none; animation: hr-in 0.4s 1.2s ease-out both; }
-.hr-teach li { display: grid; justify-items: center; gap: 6px; padding: 8px 10px; border-radius: 20px; background: rgb(8 8 20 / 0.7); font-size: 0.9375rem; font-weight: 700; color: #fff; transition: opacity 0.4s 0.5s; }
+.hr-teach li { display: grid; justify-items: center; gap: 6px; padding: 8px 10px; border-radius: 20px; background: rgb(8 8 20 / 0.7); font-size: 0.9375rem; font-weight: 700; color: #fff; transition: opacity 0.4s 0.7s; }
 .hr-teach li > span { display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 84px; height: 46px; padding: 0 10px; border-radius: 13px; background: rgb(255 255 255 / 0.14); }
-.hr-teach li[data-done] { opacity: 0.4; }
+.hr-teach li[data-done] { opacity: 0; }
 .hr-teach li[data-done] > span { background: #ffc65a; color: #1d1426; }
 .game-play > .hr-wait { position: absolute; z-index: 4; bottom: 24px; left: 0; right: 0; text-align: center; font-size: 1rem; font-weight: 600; color: #fff; pointer-events: none; animation: hr-in 0.3s 0.4s ease-out both; }
 /* On a tall stage under the coins. */

@@ -373,7 +373,7 @@ export default function Runner() {
     <GameShell
       slug="hand-runner"
       title="Hand Runner"
-      goal="Follow the path of light: change lanes, jump, slide."
+      goal="Run as far as you can: jump over, slide under, go round."
       category="Runner"
       score={score} follow={followPoints}
       best={best}
@@ -401,7 +401,7 @@ export default function Runner() {
             <div className="hr-start">
               <Button variant="primary" size="large" icon={<Hand size={20} aria-hidden />} onClick={() => begin('hand')}>Play with your hand</Button>
               <Button size="large" icon={touch ? <Pointer size={20} aria-hidden /> : <Keyboard size={20} aria-hidden />} onClick={() => begin('keys')}>{touch ? 'Play by swiping' : 'Play with keys'}</Button>
-              <p>For the hand your camera is needed. Its picture stays in this browser.</p>
+              <p>Your hand is seen by the camera. The picture never leaves this browser.</p>
             </div>
           </CastPicker>
           <ul className="hr-legend">
