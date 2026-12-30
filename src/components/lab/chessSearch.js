@@ -547,17 +547,19 @@ function evaluate(state) {
 
 // ─── Search (Alpha-Beta with Iterative Deepening) ───────────────────────────
 
-function orderMoves(moves) {
-  return moves.sort((a, b) => {
-    // Captures first, ordered by MVV-LVA
-    const aCapVal = a.captured ? PIECE_VAL[a.captured] || 0 : 0
-    const bCapVal = b.captured ? PIECE_VAL[b.captured] || 0 : 0
-    if (aCapVal !== bCapVal) return bCapVal - aCapVal
-    // Promotions
-    const aPromo = a.promoted ? PIECE_VAL[a.promoted] || 0 : 0
-    const bPromo = b.promoted ? PIECE_VAL[b.promoted] || 0 : 0
-    return bPromo - aPromo
-  })
+const same = (a, b) => a.from === b.from && a.to === b.to && a.promoted === b.promoted
+const worth = (piece) => (piece ? PIECE_VAL[piece] || 0 : 0)
+
+// The sooner the best move is looked at, the more of the others can be cut.
+// First the best one of the search before (`first`), then captures: the dearest
+// victim, and of two that take the same piece the cheaper attacker. Then promotions.
+function orderMoves(moves, board, first) {
+  return moves.sort((a, b) => (
+    (first ? same(b, first) - same(a, first) : 0)
+    || worth(b.captured) - worth(a.captured)
+    || worth(b.promoted) - worth(a.promoted)
+    || (a.captured ? worth(board[a.from]) - worth(board[b.from]) : 0)
+  ))
 }
 
 function quiescence(state, alpha, beta, searchInfo, qDepth) {
@@ -572,7 +574,7 @@ function quiescence(state, alpha, beta, searchInfo, qDepth) {
   if (qDepth >= 8) return standPat
 
   const moves = generateLegalMoves(state)
-  const captures = orderMoves(moves.filter(m => m.captured !== EMPTY || m.promoted))
+  const captures = orderMoves(moves.filter(m => m.captured !== EMPTY || m.promoted), state.board)
 
   for (const move of captures) {
     // Delta pruning: skip captures that can't possibly raise alpha
@@ -594,7 +596,7 @@ function alphaBeta(state, depth, alpha, beta, searchInfo) {
   if (depth <= 0) return quiescence(state, alpha, beta, searchInfo, 0)
 
   searchInfo.nodes++
-  const moves = orderMoves(generateLegalMoves(state))
+  const moves = orderMoves(generateLegalMoves(state), state.board, depth === searchInfo.maxDepth && searchInfo.first)
 
   if (moves.length === 0) {
     if (isInCheck(state)) return -99999 + (searchInfo.maxDepth - depth) // checkmate (prefer shorter mate)
@@ -619,7 +621,7 @@ function alphaBeta(state, depth, alpha, beta, searchInfo) {
 }
 
 function searchBestMove(state, maxDepth, onProgress) {
-  const searchInfo = { nodes: 0, bestMove: null, maxDepth: 1, pv: [] }
+  const searchInfo = { nodes: 0, bestMove: null, maxDepth: 1 }
   let bestMove = null
   let bestScore = 0
   const startTime = performance.now()
@@ -627,6 +629,7 @@ function searchBestMove(state, maxDepth, onProgress) {
   // Iterative deepening
   for (let d = 1; d <= maxDepth; d++) {
     searchInfo.maxDepth = d
+    searchInfo.first = bestMove
     searchInfo.bestMove = null
     const score = alphaBeta(state, d, -100000, 100000, searchInfo)
 

@@ -160,7 +160,7 @@ export default function ChessEngine() {
   // Compute best moves for recommendation panel using shallow search (not just static eval)
   const computeBestMoves = useCallback((state) => {
     if (state.side !== WHITE) return
-    const moves = orderMoves(generateLegalMoves(state))
+    const moves = orderMoves(generateLegalMoves(state), state.board)
     const scored = []
     const searchInfo = { nodes: 0, bestMove: null, maxDepth: 2 }
     for (const move of moves) {
