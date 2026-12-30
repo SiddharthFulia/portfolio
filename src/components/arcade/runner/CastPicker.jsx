@@ -58,6 +58,7 @@ export default function CastPicker({ game, value, onChange, onStart }) {
       }}
       onPointerCancel={() => { from.current = null }}
     >
+      <div className="cast-room" aria-hidden />
       <div className="cast-card">
         <div className="cast-words" aria-live="polite">
           <h2>{name}</h2>

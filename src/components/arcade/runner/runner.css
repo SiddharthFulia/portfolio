@@ -16,6 +16,8 @@
   transform: translateY(50%);
   text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
 }
+/* Where the figure stands: castView.js fits it into this. */
+.cast-room { position: absolute; inset: 6% calc(clamp(16px, 7cqw, 110px) + min(20rem, 44cqw) + 16px) 6% 0; pointer-events: none; }
 .cast-words { min-height: 7.4rem; display: flex; flex-direction: column; justify-content: flex-end; }
 .cast-words h2 { font-family: Poppins, sans-serif; font-size: clamp(2rem, 6cqw, 3.5rem); font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: #fff; }
 .cast-words p { margin-top: 10px; font-size: 1rem; line-height: 1.4; color: rgb(255 255 255 / 0.9); text-wrap: pretty; }
@@ -30,9 +32,15 @@
 
 @container stage (max-aspect-ratio: 95/100) {
   .cast-card { inset: auto 16px 16px; width: auto; transform: none; gap: 10px; justify-items: center; text-align: center; }
-  .cast-words { min-height: 0; }
+  .cast-words { min-height: 5.4rem; justify-content: flex-start; }
   .cast-row { margin: 0; }
   .cast-card .cast-go { width: 100%; }
+  .cast-room { inset: 5cqh 8px 238px; }
+}
+/* A squat picture on a small phone: the words stand beside the figure. */
+@container stage (max-aspect-ratio: 95/100) and (max-height: 500px) {
+  .cast-words { position: absolute; right: 0; bottom: calc(100% + 14px); width: 45%; min-height: 9.5rem; justify-content: center; text-align: left; }
+  .cast-room { inset: 8px calc(45% + 16px) 134px 8px; }
 }
 
 .powers { position: absolute; top: 14px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 14px; pointer-events: none; }

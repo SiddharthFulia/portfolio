@@ -21,9 +21,9 @@ import { makeFigure } from './figures'
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const ease = (t) => t * t * (3 - 2 * t)
 const SWING = 1.15 // seconds
-const FOV = 38, WORDS = 232, TALLEST = 1.8
+const FOV = 38, TALL = 1.86 // metres that everybody needs, with a hat and a hop
 const LAMP = 0.85
-const HOP = 0.52, HIGH = 0.26 // seconds and metres of the hop with which somebody comes in
+const HOP = 0.52 // seconds of the hop with which somebody comes in
 const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle' }
 
 // A soft light where the body will be. It comes only when the wait is felt.
@@ -67,7 +67,7 @@ export default function makeCast(stage, { id }) {
     return made.get(who)
   }
   let figure = get(id), choosing = true, k = 0, swinging = 0
-  let came = calm.matches ? 1 : 0, side = 1
+  let came = calm.matches ? 1 : 0, side = 1, reach = 0.5
   const wait = makeGlow()
   root.add(figure.root, wait.glow)
   // The others get their bodies meanwhile, so that they step in at once.
@@ -76,16 +76,36 @@ export default function makeCast(stage, { id }) {
   })
   const at = new Vector3(), to = new Vector3(), near = new Vector3(), look = new Vector3()
 
+  // The figure fills the free part of the picture. The picker's empty .cast-room
+  // says where that is; what else stands over the picture is taken off.
+  const free = [0, 0, 0, 0], goal = [0, 0, 0, 0]
+  let from = '', turns = 0
+  const measure = (w, h) => {
+    const canvas = stage.renderer.domElement, box = canvas.closest('.game-stage'), room = box?.querySelector('.cast-room')
+    if (!room) return false
+    const c = canvas.getBoundingClientRect(), of = (el) => { const r = el.getBoundingClientRect(); return [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top] }
+    const [l, t, r, b] = of(room)
+    goal.splice(0, 4, l, t, r, b)
+    for (const el of box.querySelectorAll('.game-says, .tr-missions')) {
+      const o = of(el)
+      if (o[2] - o[0] < 1 || o[0] > r || o[2] < l || o[1] > b || o[3] < t) continue
+      if (o[3] < h / 2) goal[1] = Math.max(goal[1], o[3] + 6)
+      else if (o[2] < w / 2) goal[0] = Math.max(goal[0], o[2])
+    }
+    return true
+  }
   // The camera stays on the side where it will follow the run, so the world
-  // ahead is the background and the figure turns round to the player. It fills
-  // the free part of the picture: left of the words, on a tall stage above them.
+  // ahead is the background and the figure turns round to the player.
   const shot = () => {
-    const { w, h } = stage.size
-    if (h <= w * 0.95) { near.set(-0.2, 1.05, 3.55); look.set(0.55, 0.8, 0); return }
-    // the words take WORDS pixels below, the score some above
-    const high = (TALLEST * h) / Math.max(200, h - WORDS - 56), low = high * (0.5 - WORDS / h)
-    near.set(-0.4, low + 0.45, high / (2 * Math.tan(MathUtils.degToRad(FOV / 2))))
-    look.set(0, low, 0)
+    const { w, h } = stage.size, now = `${w} ${h}`, fresh = now !== from
+    if ((fresh || turns++ % 20 === 0) && choosing && !measure(w, h) && fresh) goal.splice(0, 4, 0, h * 0.07, h > w * 0.95 ? w : w * 0.6, h > w * 0.95 ? h - 236 : h * 0.93)
+    from = now
+    for (let i = 0; i < 4; i++) free[i] += (goal[i] - free[i]) * (fresh ? 1 : 0.15)
+    const [l, t, r, b] = free, metre = Math.max(40, Math.min((b - t) / TALL, (r - l) / figure.wide, h * 0.46))
+    const x = (w / 2 - (l + r) / 2) / metre, y = ((t + b) / 2 - h / 2) / metre + TALL / 2 - 0.05
+    reach = MathUtils.clamp((r - l) / metre / 2 - 0.42, 0.08, 0.62)
+    near.set(x - 0.32, y + 0.3, h / (2 * Math.tan(MathUtils.degToRad(FOV / 2)) * metre))
+    look.set(x, y, 0)
   }
 
   return {
@@ -114,7 +134,7 @@ export default function makeCast(stage, { id }) {
       figure.lamp = LAMP * turned
       const left = 1 - came // of the hop: all movement happens in the air
       figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * -1.3
-      figure.root.position.set(left * side * 0.62, 4 * HIGH * came * left, 0)
+      figure.root.position.set(left * side * reach, 4 * MathUtils.clamp(TALL - 0.17 - figure.height, 0.06, 0.24) * came * left, 0)
       HOPPING.t = came
       figure.update(dt, left ? HOPPING : choosing ? WAITING : pose)
       wait.update(dt, figure.here, figure.rim, stage.camera)

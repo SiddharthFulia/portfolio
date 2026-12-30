@@ -111,7 +111,7 @@ export function makeFigure(id) {
 
   const at = new Vector3(), seen = { spots, at, scale: J.high / 1.55 }
   const figure = {
-    root, ready, get here() { return !!mesh }, height: J.high, rim: look.edge, dust: aura.dust, spots,
+    root, ready, get here() { return !!mesh }, height: J.high, wide: FOLK[id].wide ?? 0.86, rim: look.edge, dust: aura.dust, spots,
     update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, power = null, left } = {}) {
       now += dt
       age += dt
