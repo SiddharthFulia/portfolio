@@ -219,6 +219,9 @@
 .tl-line svg { display: block; width: 100%; touch-action: pan-y; }
 .tl-line text { font-size: 13px; fill: var(--text-2); }
 .tl-axis { stroke: var(--line-strong); }
+.tl-axis[data-zero] { stroke: var(--text-2); }
+.tl-mark { fill: var(--surface-1); stroke: var(--text-1); stroke-width: 2.5; }
+.tl-line .tl-mark-text { font-weight: 600; fill: var(--text-1); }
 .tl-line figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.1rem; margin-top: 0.4rem; font-size: 0.9375rem; color: var(--text-2); }
 .tl-line figcaption i { margin-right: 0.45rem; }
 @media (max-width: 639px) { .tl-line text { font-size: 19px; } }
