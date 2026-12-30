@@ -1,21 +1,9 @@
-/* The star board of Chinese Checkers. */
-.cc-board [role='button']:focus { outline: none; }
-/* On a phone the two ways to play stand beside "New game", held sideways under it. */
+/* On a phone the two ways to play stand beside "New game", held sideways under
+   it; the switch of the side column stays away there. */
 .board-tools .cc-players { grid-column: span 2; }
+@media (max-width: 1023px), (max-height: 540px) and (orientation: landscape) { .rail-set:has(.cc-players) { display: none; } }
 @media (max-height: 540px) and (orientation: landscape) {
   .board-tools:has(.cc-players) { grid-template-columns: minmax(0, 1fr); }
   .board-tools .cc-players { grid-column: auto; }
   .game-body.game-body:has(.board-tools .cc-players) .game-numbers { max-height: calc(100svh - 46px - 114px - var(--gap) * 2); }
 }
-.cc-board .cc-focus { opacity: 0; }
-.cc-board [role='button']:focus-visible .cc-focus { opacity: 1; }
-.cc-marble { transform-box: fill-box; transform-origin: center; }
-.cc-to { fill: rgb(134 239 172 / 0.25); stroke: #a7f3c4; stroke-width: 2.6; transform-box: fill-box; transform-origin: center; animation: cc-to 1.3s ease-in-out infinite; }
-.cc-to[data-jump] { fill: rgb(196 177 255 / 0.3); stroke: #d3c5ff; }
-@keyframes cc-to { 50% { transform: scale(0.78); } }
-.seat-tray .disc[data-empty] { background: rgb(0 0 0 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
-.seat-tray .disc[data-empty]::before { display: none; }
-@media (prefers-reduced-motion: reduce) { .cc-to { animation: none; } }
-
-/* On a phone the switch stands under the board; the one of the side column stays away. */
-@media (max-width: 1023px), (max-height: 540px) and (orientation: landscape) { .rail-set:has(.cc-players) { display: none; } }

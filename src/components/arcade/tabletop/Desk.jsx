@@ -9,6 +9,7 @@
 //   state    what the scene shows; a new object is a change
 //   can(i)   whether a press on spot i means something now
 //   near     (i) => weight: a spot that is likelier meant is found from further away
+//   find     (x, y) => i, instead of reach and near
 //   onDown(i, by)          a press begins: 'mouse', 'touch' or 'keys'
 //   onUp(i, dragged)       it ends over spot i, -1 for none
 //
@@ -21,7 +22,7 @@ import './tabletop.css'
 
 const WAYS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }
 
-export default function Desk({ box, spots, reach = 0.5, scene, make, state, can, near, onDown, onUp, start = 0, label, name, className = '', children }) {
+export default function Desk({ box, spots, reach = 0.5, scene, make, state, can, near, find, onDown, onUp, start = 0, label, name, className = '', children }) {
   const canvas = useRef(null), held = useRef(null), cursor = useRef(start)
   const [tells, setTells] = useState('')
 
@@ -33,6 +34,7 @@ export default function Desk({ box, spots, reach = 0.5, scene, make, state, can,
   useLayoutEffect(() => { scene.current.set(state) }, [state, scene])
 
   const spotAt = (x, y) => {
+    if (find) return find(x, y)
     let best = -1, least = reach
     spots.forEach(([sx, sy], i) => { const far = Math.hypot(sx - x, sy - y) * (near?.(i) ?? 1); if (far < least) { least = far; best = i } })
     return best
