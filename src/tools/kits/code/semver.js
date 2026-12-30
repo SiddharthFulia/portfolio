@@ -30,6 +30,7 @@ const ZERO = [0];
 /** Each piece as [">=", version]; an empty list takes everything. */
 function comparators(word, early) {
   const m = /^(\^|~>?|>=|<=|>|<|=)?\s*(.*)$/.exec(word), op = m[1]?.[0] === "~" ? "~" : m[1] ?? "", text = m[2];
+  if (op && text === "") problem(`After ${op} comes a version, for example ${op}1.4.0.`);
   if (text === "" || text === "*") return op === "<" || op === ">" ? [["<", v(0, 0, 0, ZERO)]] : [];
   const p = LOOSE.exec(text);
   if (!p) problem(`${quoted(word)} is no version. Write three numbers, for example ^1.4.0, or ranges with x, such as 1.4.x.`);

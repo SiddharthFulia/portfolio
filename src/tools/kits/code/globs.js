@@ -131,7 +131,6 @@ export function readIgnore(text) {
     if (!p || p.startsWith("#")) return;
     const not = p.startsWith("!");
     if (not) p = p.slice(1);
-    if (p.startsWith("\\#") || p.startsWith("\\!")) p = `[${p[1]}]${p.slice(2)}`;
     const folder = p.endsWith("/");
     if (folder) p = p.slice(0, -1);
     if (!p) return;
