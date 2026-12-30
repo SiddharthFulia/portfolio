@@ -21,7 +21,7 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { InputNumber, Input, Progress, Segmented, Select } from 'antd'
+import { InputNumber, Input, Progress, Select } from 'antd'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Slider, Button } from '../components/ui'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
@@ -3494,7 +3494,7 @@ export default function Pathfinding() {
       disabled={!ready || geoBusy[which]}
       loading={geoBusy[which]}
       icon={<AimOutlined />}
-      className='!h-[48px] !w-[48px] shrink-0'
+      className='!min-h-[48px] !w-[48px] shrink-0'
       title='Use where I am'
       aria-label={which === 'from' ? 'Start where I am' : 'End where I am'}
     />
@@ -3607,22 +3607,24 @@ export default function Pathfinding() {
             })()}
 
             {/* What the next tap on the map places */}
-            <div role='group' aria-label='The next tap places' className='glass-surface absolute left-3 top-3 z-20 flex rounded-2xl p-1'>
-              {[['src', 'Start', 'var(--cat-game)'], ['dst', 'End', 'var(--rose)']].map(([key, name, hue]) => (
-                <Button
-                  key={key}
-                  variant='bare'
-                  aria-pressed={placeMode === key}
-                  onClick={() => setPlaceMode(key)}
-                  title={`The next tap on the map places the ${name.toLowerCase()}`}
-                  className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${placeMode === key ? 'bg-ink-1/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'}`}
-                >
-                  <span className='h-2.5 w-2.5 rounded-full' style={{ background: hue }} />{name}
-                </Button>
-              ))}
+            <div className='absolute left-2 top-3 z-20 w-[146px] max-[379px]:w-[120px] sm:left-3 sm:w-[176px]'>
+              <CategoryRail
+                small
+                cell={52}
+                label='The next tap places'
+                className='[--rail-solid:0.92]'
+                value={placeMode}
+                onChange={setPlaceMode}
+                options={[['src', 'Start', 'var(--cat-game)'], ['dst', 'End', 'var(--rose)']].map(([key, name, hue]) => ({
+                  key,
+                  hue,
+                  title: `The next tap on the map places the ${name.toLowerCase()}`,
+                  label: <span className='flex items-center gap-1.5'><span className='h-2.5 w-2.5 rounded-full max-[379px]:hidden' style={{ background: hue }} />{name}</span>,
+                }))}
+              />
             </div>
 
-            <div role='group' aria-label='Map view' className='glass-surface absolute right-3 top-3 z-20 flex rounded-2xl p-1'>
+            <div role='group' aria-label='Map view' className='glass-surface absolute right-2 top-3 z-20 flex rounded-[19px] p-[5px] sm:right-3'>
               <MapButton label={showLabels ? 'Hide place names' : 'Show place names'} aria-pressed={showLabels} on={showLabels} onClick={() => setShowLabels((v) => !v)}>
                 {showLabels ? <TagFilled /> : <TagOutlined />}
               </MapButton>
@@ -3674,7 +3676,7 @@ export default function Pathfinding() {
                 <div className='flex min-w-[210px] flex-1 items-center gap-1 pl-2'>
                   <span className='text-sm text-ink-2'>Speed</span>
                   <Slider className='flex-1' min={1} max={500} value={speed} onChange={setSpeed} tooltip={{ open: false }} ariaLabelForHandle='Crossings per frame' />
-                  <InputNumber min={1} max={500} value={speed} controls={false} onChange={(v) => v != null && clampSpeed(v)} aria-label='Crossings per frame, as a number' className='!w-[58px]' />
+                  <InputNumber min={1} max={500} value={speed} controls={false} onChange={(v) => v != null && clampSpeed(v)} aria-label='Crossings per frame, as a number' className='!min-h-[44px] !w-[58px] !items-center' />
                 </div>
                 <div className='flex'>
                   <MapButton label='Two new places' disabled={!ready} onClick={randomize}><RetweetOutlined /></MapButton>
@@ -3930,17 +3932,17 @@ export default function Pathfinding() {
           <section aria-labelledby='pf-race'>
             <h2 id='pf-race' className='text-h2 font-semibold'>Race all <span className='serif-accent text-grad'>twelve</span></h2>
             <p className='mt-2 text-body text-ink-2'>Same pins, at full speed, one after the other. Each way found is drawn in its own colour.</p>
-            <p id='pf-limit' className='mt-4 text-sm font-medium'>Give up on one after</p>
-            <Segmented
-              block
-              size='large'
-              aria-labelledby='pf-limit'
-              className='mt-2'
-              value={algoTimeoutMs}
-              onChange={setAlgoTimeoutMs}
-              disabled={runAllBusy}
-              options={[{ value: 5000, label: '5 s' }, { value: 10000, label: '10 s' }, { value: 30000, label: '30 s' }, { value: 60000, label: '60 s' }, { value: 0, label: 'Never' }]}
-            />
+            <p aria-hidden className='mt-4 text-sm font-medium'>Give up on one after</p>
+            <div className={`mt-2 transition-opacity ${runAllBusy ? 'opacity-50' : ''}`} inert={runAllBusy ? '' : undefined}>
+              <CategoryRail
+                small
+                cell={52}
+                label='Give up on one after'
+                value={algoTimeoutMs}
+                onChange={setAlgoTimeoutMs}
+                options={[{ key: 5000, label: '5 s' }, { key: 10000, label: '10 s' }, { key: 30000, label: '30 s' }, { key: 60000, label: '60 s' }, { key: 0, label: 'Never' }]}
+              />
+            </div>
             {runAllBusy ? (
               <Button variant='danger' className='mt-3 !min-h-[48px]' block onClick={stopRunAll} icon={<StopFilled />}>Stop the race</Button>
             ) : (
@@ -4154,7 +4156,7 @@ function ComposerRow({
         onBlur={onBlur}
         onKeyDown={onKeyDown}
         disabled={disabled}
-        className='!h-[48px] !rounded-xl !px-4 !text-base'
+        className='!min-h-[48px] !rounded-xl !px-4 !text-base [&_input]:!min-h-0'
       />
       {showList && rect && typeof document !== 'undefined' && createPortal(
         <div
