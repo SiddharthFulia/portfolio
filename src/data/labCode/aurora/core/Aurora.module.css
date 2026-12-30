@@ -32,25 +32,27 @@
 }
 
 /* Five bands of light, one movement. Each band brings its own numbers. The mask makes the
-   folds of a curtain. No two bands fold at the same width, or they would line up like columns. */
-.lights { mask-image: linear-gradient(#000 60%, transparent 95%); }
+   folds of a curtain, and the tilt keeps the bands from ending in one straight line. */
+.lights { mask-image: linear-gradient(#000 55%, transparent 90%); }
 .lights i {
   position: absolute;
-  inset: var(--top) -12% auto; /* wider than the sky, or its ends would show */
+  inset: var(--top) -15% auto; /* wider than the sky, or its ends would show */
   height: var(--height);
+  rotate: var(--tilt);
   --glow: color-mix(in srgb, var(--color) calc(var(--light) * var(--brightness)), transparent);
-  background: linear-gradient(transparent 5%, var(--glow) 50%, transparent 95%);
-  mask-image: repeating-linear-gradient(92deg, #000, #0009 calc(var(--fold) * 0.4), #000 var(--fold));
+  background: linear-gradient(transparent, var(--glow) 50%, transparent);
+  mask-image: repeating-linear-gradient(92deg, #000, #000a calc(var(--fold) * 0.4), #000 var(--fold));
+  filter: blur(12px);
   opacity: 0.8;
   mix-blend-mode: screen;
   /* A minute before now: by then the bands are out of step. */
   animation: sway calc(var(--seconds) / var(--pace)) -60s ease-in-out infinite;
 }
-.lights :nth-child(1) { --color: #10b981; --fold: 17%; --light: 55%; --top: 5%; --height: 55%; --seconds: 12s; }
-.lights :nth-child(2) { --color: #a855f7; --fold: 23%; --light: 42%; --top: 10%; --height: 50%; --seconds: 15s; }
-.lights :nth-child(3) { --color: #60a5fa; --fold: 13%; --light: 34%; --top: 2%; --height: 60%; --seconds: 18s; }
-.lights :nth-child(4) { --color: #f472b6; --fold: 29%; --light: 27%; --top: 8%; --height: 48%; --seconds: 20s; }
-.lights :nth-child(5) { --color: #14b8a6; --fold: 19%; --light: 22%; --top: 0%; --height: 52%; --seconds: 22s; }
+.lights :nth-child(1) { --color: #10b981; --light: 60%; --top: 0%; --height: 72%; --tilt: -4deg; --fold: 17%; --seconds: 12s; }
+.lights :nth-child(2) { --color: #a855f7; --light: 38%; --top: 12%; --height: 52%; --tilt: 5deg; --fold: 23%; --seconds: 15s; }
+.lights :nth-child(3) { --color: #60a5fa; --light: 36%; --top: 2%; --height: 60%; --tilt: -7deg; --fold: 13%; --seconds: 18s; }
+.lights :nth-child(4) { --color: #f472b6; --light: 22%; --top: 14%; --height: 44%; --tilt: 8deg; --fold: 29%; --seconds: 20s; }
+.lights :nth-child(5) { --color: #14b8a6; --light: 32%; --top: -6%; --height: 66%; --tilt: 3deg; --fold: 19%; --seconds: 22s; }
 
 /* Two rows of mountains, cut out of a flat colour. */
 .ridge, .ridge::after {

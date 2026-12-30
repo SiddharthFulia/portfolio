@@ -10,16 +10,17 @@ const KEYFRAMES = `
   @keyframes aurora-twinkle { from { opacity: 0.9 } to { opacity: 0.35 } }
 `
 
-// Five bands of light, one movement. Each band brings its own numbers.
+// Five bands of light, one movement. Each band brings its own numbers, and the tilt keeps them from
+// ending in one straight line.
 const BANDS = [
-  { color: '#10b981', fold: 17, light: 55, top: '5%', height: '55%', seconds: 12 },
-  { color: '#a855f7', fold: 23, light: 42, top: '10%', height: '50%', seconds: 15 },
-  { color: '#60a5fa', fold: 13, light: 34, top: '2%', height: '60%', seconds: 18 },
-  { color: '#f472b6', fold: 29, light: 27, top: '8%', height: '48%', seconds: 20 },
-  { color: '#14b8a6', fold: 19, light: 22, top: '0%', height: '52%', seconds: 22 },
+  { color: '#10b981', light: 60, top: '0%', height: '72%', rotate: '-4deg', fold: 17, seconds: 12 },
+  { color: '#a855f7', light: 38, top: '12%', height: '52%', rotate: '5deg', fold: 23, seconds: 15 },
+  { color: '#60a5fa', light: 36, top: '2%', height: '60%', rotate: '-7deg', fold: 13, seconds: 18 },
+  { color: '#f472b6', light: 22, top: '14%', height: '44%', rotate: '8deg', fold: 29, seconds: 20 },
+  { color: '#14b8a6', light: 32, top: '-6%', height: '66%', rotate: '3deg', fold: 19, seconds: 22 },
 ]
-// The folds of a curtain. No two bands fold at the same width, or they would line up like columns.
-const folds = (width) => `repeating-linear-gradient(92deg, #000, #0009 ${width * 0.4}%, #000 ${width}%)`
+// The folds of a curtain.
+const folds = (width) => `repeating-linear-gradient(92deg, #000, #000a ${width * 0.4}%, #000 ${width}%)`
 
 // Two tiles with the same few dots. Their sizes have no common factor, so the pattern
 // doesn't show, and they twinkle in turn.
@@ -42,10 +43,13 @@ const SKY = [
 ].join(' ')
 
 // Wider than the sky, or its ends would show. It starts a minute before now: by then the bands are out of step.
-const BAND = 'absolute -inset-x-[12%] animate-[aurora-sway_1s_-60s_ease-in-out_infinite] opacity-80 mix-blend-screen motion-reduce:animate-none'
+const BAND = [
+  'absolute -inset-x-[15%] opacity-80 blur-md mix-blend-screen',
+  'animate-[aurora-sway_1s_-60s_ease-in-out_infinite] motion-reduce:animate-none',
+].join(' ')
 
 const glow = ({ color, light }, brightness) =>
-  `linear-gradient(transparent 5%, color-mix(in srgb, ${color} ${light * brightness}%, transparent) 50%, transparent 95%)`
+  `linear-gradient(transparent, color-mix(in srgb, ${color} ${light * brightness}%, transparent) 50%, transparent)`
 
 export default function Aurora({
   brightness = 1, // 0.5 is faint, 1.5 is a storm
@@ -57,12 +61,15 @@ export default function Aurora({
       <style>{KEYFRAMES}</style>
       <div className={STARS} style={{ backgroundImage: DOTS, backgroundSize: '307px 263px' }} />
       <div className={STARS} style={{ backgroundImage: DOTS, backgroundSize: '419px 367px', animationDelay: '-2s' }} />
-      <div className="absolute inset-0 [mask-image:linear-gradient(#000_60%,transparent_95%)]">
-        {BANDS.map(({ top, height, seconds, fold, ...band }) => (
+      <div className="absolute inset-0 [mask-image:linear-gradient(#000_55%,transparent_90%)]">
+        {BANDS.map(({ top, height, rotate, fold, seconds, ...band }) => (
           <div
             key={band.color}
             className={BAND}
-            style={{ top, height, background: glow(band, brightness), maskImage: folds(fold), animationDuration: `${seconds / pace}s` }}
+            style={{
+              top, height, rotate,
+              background: glow(band, brightness), maskImage: folds(fold), animationDuration: `${seconds / pace}s`,
+            }}
           />
         ))}
       </div>
