@@ -51,6 +51,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useLocation } from 'react-router-dom'
 import { CATEGORY_ACCENTS, PLAYABLE_GAMES } from './gameRegistry'
 import GameRules from './GameRules'
+import { hasFilm } from './how/HowItPlays'
 import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
@@ -565,6 +566,7 @@ export default function GameShell({
           open={rulesOpen}
           onClose={() => setRulesOpen(false)}
           title={`${title} — How to play`}
+          film={resolvedSlug}
           sections={rules}
         />
       )}
@@ -579,7 +581,7 @@ export default function GameShell({
           <div className="game-numbers" data-chrome>
             {panel ?? (
               <GamePanel
-                heading={heading} name={name} goal={goal} onRules={hasRules ? openRules : undefined}
+                heading={heading} name={name} goal={goal} onRules={hasRules ? openRules : undefined} film={hasFilm(resolvedSlug)}
                 score={score} scoreLabel={scoreLabel} best={toBeat} bestLabel={bestLabel} numbers={rows} way={way}
               />
             )}

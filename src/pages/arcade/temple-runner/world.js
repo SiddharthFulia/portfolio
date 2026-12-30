@@ -9,6 +9,7 @@
 //                              corner can come any more, both in metres
 //   world.corner(s, dir)       the next corner is known now
 //   world.put(name, x, y, z, turn) -> i     world.take(name, i)
+//   world.place(name, i, { x, y, z, turn, tilt, roll, size })   moves one that is there
 //   world.update(dt)
 import { Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D } from 'three'
 import * as city from './city.js'
@@ -70,9 +71,15 @@ export default function makeWorld(look) {
   pool('gap', things.shaft(HOLE), look.plain, 10, { thing: true })
   pool('rock0', things.rock(0), look.slate, 6, { casts: true, thing: true })
   pool('rock1', things.rock(1), look.slate, 6, { casts: true, thing: true })
-  pool('vineGate', things.curtain(), look.leaf, 10, { casts: true, thing: true })
+  pool('vineGate', things.frame(), look.leaf, 10, { casts: true, thing: true })
+  pool('vines', things.curtain(), look.leaf, 10, { casts: true, thing: true })
   pool('coin', things.coin(), look.coin, 48, { casts: true, thing: true })
   pool('gem', things.gem(), look.coin, 5, { casts: true, thing: true })
+  pool('magnet', things.lodestone(), look.charm, 3, { casts: true, thing: true })
+  pool('shield', things.jade(), look.charm, 3, { casts: true, thing: true })
+  pool('bridge', things.bridge(), look.coin, 2, { thing: true })
+  pool('chip', things.chip(), look.slate, 20, { thing: true })
+  pool('sprig', green.vine(4, 0.42), look.leaf, 30, { thing: true })
   pool('garland', things.garland(), look.leaf, 1, { casts: true, thing: true })
 
   const spots = makeSpots(look, SPOTS)
@@ -228,6 +235,16 @@ export default function makeWorld(look) {
 
   const world = {
     group, way, spots, pools, put,
+    place(name, i, { x, y, z, turn = 0, tilt = 0, roll = 0, size = 1 }) {
+      const { mesh } = pools[name]
+      o.position.set(x, y, z)
+      o.rotation.set(tilt, turn, roll, 'YXZ')
+      o.scale.setScalar(size)
+      o.updateMatrix()
+      o.rotation.order = 'XYZ'
+      mesh.setMatrixAt(i, o.matrix)
+      mesh.instanceMatrix.needsUpdate = true
+    },
     take(name, i) { const { mesh, until } = pools[name]; until[i] = -1e9; mesh.setMatrixAt(i, none); mesh.instanceMatrix.needsUpdate = true },
     get built() { return built },
     // Trees in a row on this side, a little ahead on a straight past its gate: [from, to], or null.

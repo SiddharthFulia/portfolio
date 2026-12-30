@@ -5,12 +5,17 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import { B, S } from './joints'
 
 // ── poses ───────────────────────────────────────────────────────────
-const TRUNK = ['x', 'z', 'spin', 'hx', 'hy', 'hz', 'hipYaw', 'hipPitch', 'hipRoll', 'yaw', 'pitch', 'roll', 'headYaw', 'headPitch', 'headRoll']
+// y, press: the whole figure over the ground, and how flat it is pressed against a wall
+const TRUNK = ['x', 'y', 'z', 'spin', 'press', 'hx', 'hy', 'hz', 'hipYaw', 'hipPitch', 'hipRoll', 'yaw', 'pitch', 'roll', 'headYaw', 'headPitch', 'headRoll']
 const ARM = ['swing', 'out', 'twist', 'elbow', 'bend', 'wrist', 'curl', 'shrug', 'hold', 'hx', 'hy', 'hz', 'prop']
 const LEG = ['x', 'y', 'z', 'pitch', 'yaw', 'splay', 'toe']
-const FACE = ['lid', 'lift', 'frown', 'smile', 'open', 'gx', 'gy']
+// squeeze: eyes pressed shut, teeth: gritted, howl: a round mouth, skew: a crooked one, cross: the eyes drift apart
+const FACE = ['lid', 'lift', 'frown', 'smile', 'open', 'gx', 'gy', 'squeeze', 'teeth', 'howl', 'skew', 'cross']
 const zero = (keys) => Object.fromEntries(keys.map((k) => [k, 0]))
 export const newPose = () => ({ body: zero(TRUNK), arm: [zero(ARM), zero(ARM)], leg: [zero(LEG), zero(LEG)], face: zero(FACE) })
+export const clear = (p) => {
+  for (const part of [p.body, p.face, ...p.arm, ...p.leg]) for (const k in part) part[k] = 0
+}
 
 const each = (a, b, c, fn) => {
   for (const k of TRUNK) a.body[k] = fn(b.body[k], c.body[k])
@@ -72,7 +77,7 @@ export function makeRig(J, bones) {
       const local = (from, dy = 0, dx = 0, dz = 0) => v.set(from[0] - J.head[0] + dx, from[1] - J.head[1] + dy, from[2] - J.head[2] + dz).applyQuaternion(headQ).add(head)
       size.set(J.eyeSize[0], J.eyeSize[1], J.eyeSize[2])
       local(J.eye[i])
-      qa.copy(headQ).multiply(q.setFromAxisAngle(Y, -f.gx * 0.5)).multiply(q.setFromAxisAngle(X, f.gy * 0.4))
+      qa.copy(headQ).multiply(q.setFromAxisAngle(Y, -(f.gx + o * f.cross) * 0.5)).multiply(q.setFromAxisAngle(X, f.gy * 0.4))
       // turned first, then pressed: the ball rolls inside its egg
       m.makeRotationFromQuaternion(q.copy(headQ).invert().multiply(qa))
       bones[B[`eye${s}`]].matrix.makeRotationFromQuaternion(headQ).scale(size).multiply(m).setPosition(v)
@@ -83,10 +88,17 @@ export function makeRig(J, bones) {
       bones[B[`low${s}`]].matrix.makeRotationFromQuaternion(headQ).scale(size).multiply(m).setPosition(v)
       local(J.brow[i], f.lift * 0.02 * J.big, 0, 0)
       put(`brow${s}`, v, qa.copy(headQ).multiply(q.setFromAxisAngle(Z, o * f.frown * 0.45)))
-      local(J.lip[i], f.smile * 0.014 * J.big, o * (f.smile * 0.006 - f.open * 0.008) * J.big, Math.abs(f.smile) * 0.003)
+      // corners that go down go farther: the closed mouth is modelled with a small smile
+      const smile = f.smile + o * f.skew, sad = Math.max(0, -f.smile)
+      local(J.lip[i], (smile < 0 ? smile * 0.034 : smile * 0.014) * J.big, o * (Math.max(0, smile) * 0.006 - f.open * (0.008 + 0.03 * sad)) * J.big, smile < 0 ? smile * 0.012 : smile * 0.003)
       put(`lip${s}`, v, headQ)
     }
-    v.set(J.jaw[0] - J.head[0], J.jaw[1] - J.head[1] - f.open * 0.042 * J.big, J.jaw[2] - J.head[2] + f.open * 0.006).applyQuaternion(headQ).add(head)
+    for (let i = 0; i < 2; i++) { v.set(J.eye[i][0] - J.head[0], J.eye[i][1] - J.head[1], J.eye[i][2] - J.head[2]).applyQuaternion(headQ).add(head); put(`pinch${S[i]}`, v, headQ, size.setScalar(Math.max(0.0001, f.squeeze))) }
+    v.set(0, J.grit[1] - J.head[1], J.grit[2] - J.head[2]).applyQuaternion(headQ).add(head)
+    put('grit', v, headQ, size.set(Math.max(0.0001, f.teeth), Math.max(0.0001, f.teeth * (0.75 + 0.25 * f.teeth)), Math.max(0.0001, f.teeth)))
+    const loud = Math.max(0.0001, f.howl), shut = 1 - Math.min(1, loud * 4) // the drawn mouth goes behind it
+    put('howl', v, headQ, size.set(Math.min(1, 0.35 + loud * 0.65) * Math.min(1, loud * 6), loud, Math.min(1, loud * 6)))
+    v.set(J.jaw[0] - J.head[0], J.jaw[1] - J.head[1] - f.open * shut * 0.042 * J.big, J.jaw[2] - J.head[2] + f.open * 0.006).applyQuaternion(headQ).add(head)
     put('jaw', v, headQ)
 
     for (let i = 0; i < 2; i++) {
