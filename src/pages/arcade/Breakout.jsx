@@ -42,6 +42,7 @@ const CONTROLS = [
 ]
 const MODES = ['Easy', 'Medium', 'Hard', 'Custom']
 const ALL = LEVELS.length
+const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
 
 // The wall as one sees it from far away: its shape on the map.
 function Wall({ level }) {
@@ -76,6 +77,7 @@ export default function Breakout() {
     onMode: setStatus,
     onShow: setUi,
     onLevel: reach,
+    onAgain: () => go(level),
     onClear: (level, stars) => setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, level + 2)), stars: { ...p.stars, [level]: Math.max(p.stars[level] ?? 0, stars) } })),
   }
   useEffect(() => { saveProgress(progress) }, [progress])
@@ -97,7 +99,7 @@ export default function Breakout() {
   const quick = timeFor(level, cfg)
   const numbers = useMemo(() => [
     { label: 'Lives', value: ui.lives, Icon: Heart, low: ui.lives === 1 },
-    { label: 'Stars', value: ui.stars, of: 3, Icon: Star, bar: 1 - ui.time / quick },
+    { label: 'Stars', value: ui.stars, of: 3, Icon: Star, gold: true, bar: 1 - ui.time / quick },
   ], [ui.lives, ui.stars, ui.time, quick])
   const way = useMemo(() => ({
     dots: LEVELS.map((_, i) => ({ done: progress.stars[i] !== undefined, open: i < progress.open, here: i === level })),
@@ -111,8 +113,8 @@ export default function Breakout() {
     action: 'All levels', onAction: openMap, other: 'Again from level 1', onOther: () => go(0),
   } : {
     text: ui.left > 0 && ui.left <= 10
-      ? `Only ${ui.left === 1 ? 'one block was' : `${ui.left} blocks were`} left of "${name}".`
-      : `${ui.down} blocks broken, ${ui.longest} hits in a row at best.`,
+      ? `Only ${count(ui.left, 'block')} left of "${name}".`
+      : ui.down ? `${count(ui.down, 'block')} broken, ${count(ui.longest, 'hit')} in a row at best.` : 'No block broken. The studs show how many hits one takes.',
     action: 'Try again', other: 'All levels', onOther: openMap,
   }
 
@@ -157,7 +159,7 @@ export default function Breakout() {
             : <StartHint tap="Tap to launch" keys="Click or press Enter to launch" />}
         </div>
       )}
-      <p className="sr-only" role="status">{ui.cleared ? `Level ${level + 1} done, ${progress.stars[level] ?? 1} of 3 stars.` : ui.wait && !ui.first ? `${ui.lives} ${ui.lives === 1 ? 'life' : 'lives'} left.` : ''}</p>
+      <p className="sr-only" role="status">{ui.cleared ? `Level ${level + 1} done, ${progress.stars[level] ?? 1} of 3 stars.` : ui.wait && !ui.first ? `${ui.lives === 1 ? '1 life' : `${ui.lives} lives`} left.` : ''}</p>
     </GameShell>
   )
 }

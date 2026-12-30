@@ -1,7 +1,7 @@
 // The board of Breakout: hands, loop, picture and sound around the rules.
 //
 //   const board = makeBoard(canvas, area, host)
-//   host.current = { cfg, shut, onMode, onShow, onLevel, onClear }
+//   host.current = { cfg, shut, onMode, onShow, onLevel, onClear, onAgain }
 //   board.begin(level)  a new run from there · board.toggle()  pause, go on
 //
 // modes: ready (the first ball waits), playing, paused, over, won
@@ -25,6 +25,7 @@ export default function makeBoard(canvas, area, host) {
   const hands = { left: false, right: false, to: null, fire: false, go: false }
   let s, mode = 'ready', last = 0, raf = 0, scale = 0
   let since = 0       // frames since the last block fell
+  let ended = 0       // when the round was over: Enter begins again, but not by accident
   let dim = 0, flood = 0, stale = true, lit = -9
   let look = null     // what the rules do not know: how the paddle bends, who glows
   let shown = '', told = 0
@@ -169,7 +170,7 @@ export default function makeBoard(canvas, area, host) {
     if (n && mode === 'playing') {
       const parts = Math.max(1, Math.round(n)) // a late frame is made of whole steps: no ball flies through a block
       for (let i = 0; i < parts && !s.over; i++) { step(s, n / parts, hands, tell); hands.go = false }
-      if (s.over) setMode('over')
+      if (s.over) { ended = now; setMode('over') }
     }
     move(n)
     draw()
@@ -262,7 +263,7 @@ export default function makeBoard(canvas, area, host) {
     bars()
     for (const b of s.balls) if (!s.over) drawBall(ctx, stamp, b, still ? 0 : b.soft || 0, s.slowT > 0, b.stuck && !still ? spring(look.ball / 14) : 1)
     for (const q of s.powers) drawGift(ctx, stamp, q, view.dot, still)
-    if (s.cleared) result()
+    if (s.cleared && mode !== 'won') result()
     feel.after(ctx)
     if (dim && !still) { ctx.fillStyle = `rgba(6,3,14,${dim * 0.5})`; ctx.fillRect(view.left, view.top, view.w, view.h) }
   }
@@ -274,7 +275,11 @@ export default function makeBoard(canvas, area, host) {
     if (!what || (pressed && (e.ctrlKey || e.metaKey || e.altKey || host.current.shut || e.target.closest?.('button, a, input') || document.querySelector('[role="dialog"]')))) return
     hands[what] = pressed
     if (!pressed) return
-    if (what === 'fire') { e.preventDefault(); if (!e.repeat) hands.go = true } else hands.to = null // keys take over from a resting mouse
+    if (what !== 'fire') { hands.to = null; return } // keys take over from a resting mouse
+    e.preventDefault()
+    if (e.repeat) return
+    if (mode !== 'over') hands.go = true
+    else if (last - ended > 700) host.current.onAgain()
   }
   // A finger steers from anywhere on the stage, the mouse from anywhere at all:
   // it may leave the board at the side and the paddle still reaches the wall.
