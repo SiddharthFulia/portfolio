@@ -32,7 +32,7 @@ export async function fieldsOf(pdf) {
       const kind = a.fieldType === "Tx" ? "text" : a.fieldType === "Ch" ? (a.combo ? "combo" : "list") : "mark", old = all.get(a.fieldName);
       if (old) { old.boxes.push(box); continue; }
       const v = a.fieldValue, options = a.options?.map((o) => [o.exportValue, o.displayValue]);
-      all.set(a.fieldName, { name: a.fieldName, label: nameOf(a), kind, value: kind === "mark" ? v || OFF : kind === "list" ? [v ?? []].flat() : [v ?? ""].flat()[0] ?? "", options, many: !!a.multiSelect, area: !!a.multiLine, max: a.maxLen > 0 ? a.maxLen : undefined, comb: !!a.comb, size: a.defaultAppearanceData?.fontSize || 0, secret: !!a.password, fixed: !!a.readOnly, must: !!a.required, boxes: [box] });
+      all.set(a.fieldName, { name: a.fieldName, label: nameOf(a), kind, value: kind === "mark" ? v || OFF : kind === "list" ? [v ?? []].flat() : [v ?? ""].flat()[0] ?? "", options, many: !!a.multiSelect, area: !!a.multiLine, one: !!a.radioButton, max: a.maxLen > 0 ? a.maxLen : undefined, comb: !!a.comb, size: a.defaultAppearanceData?.fontSize || 0, secret: !!a.password, fixed: !!a.readOnly, must: !!a.required, boxes: [box] });
     }
   }
   return [...all.values()];
@@ -48,6 +48,8 @@ function Input({ f, box, value, set, id, on, ...more }) {
   const common = { id, disabled: f.fixed, "aria-label": on ? `${f.label}${box?.on && f.boxes.length > 1 ? `, ${box.on}` : ""}` : undefined, ...more };
   if (f.kind === "mark") {
     const yes = box ? box.on : f.boxes[0].on;
+    // one of several: a second tap on the chosen one takes the choice back
+    if (f.one) return <input type="radio" name={f.name} {...common} checked={value === yes} onChange={() => set(yes)} onClick={() => value === yes && set(OFF)} />;
     return <input type="checkbox" {...common} checked={value === yes} onChange={(e) => set(e.target.checked ? yes : OFF)} />;
   }
   if (f.kind === "combo") return <select {...common} value={value} onChange={(e) => set(e.target.value)}>{!f.options.some(([k]) => k === value) && <option value={value}>{value}</option>}{value !== "" && !f.options.some(([k]) => k === "") && <option value=""> </option>}{f.options.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>;

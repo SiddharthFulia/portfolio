@@ -128,6 +128,6 @@ export const calendarPdf = {
         s.end();
       }
     }
-    return { blob: await savePdf(doc), name: `calendar-${v.from}.pdf`, note: `${count(doc.getPageCount())}. Public holidays are not in it, add yours below` };
+    return { blob: await savePdf(doc), name: `calendar-${v.from}.pdf`, note: `${count(doc.getPageCount())}. Public holidays are not in it, add yours as days with a note` };
   },
 };
