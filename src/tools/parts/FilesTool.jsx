@@ -53,7 +53,7 @@ function Result({ result, before }) {
       <div className="tl-result-line">
         <span className="min-w-0 flex-1">
           <span className="tl-file-name">{result.name}</span>
-          <span className="tl-hint">{sizeOf(result.blob.size)}{saved > 0 ? `, ${saved}% smaller` : ""}{result.note ? `. ${result.note}` : ""}</span>
+          <span className="tl-hint">{sizeOf(result.blob.size)}{saved > 0 ? `, ${Math.min(99, saved)}% smaller` : ""}{result.note ? `. ${result.note}` : ""}</span>
         </span>
         <SaveButton blob={result.blob} name={result.name} variant="secondary" />
       </div>
@@ -166,7 +166,7 @@ function ResultLine({ result, before }) {
   const saved = before?.size ? Math.round(100 - (100 * result.blob.size) / before.size) : 0;
   return (
     <li className="tl-result-line">
-      <span className="min-w-0 flex-1"><span className="tl-file-name">{result.name}</span><span className="tl-hint">{before ? `${sizeOf(before.size)} before, ` : ""}{sizeOf(result.blob.size)} now{saved > 0 ? `, ${saved}% smaller` : ""}{result.note ? `. ${result.note}` : ""}</span></span>
+      <span className="min-w-0 flex-1"><span className="tl-file-name">{result.name}</span><span className="tl-hint">{before ? `${sizeOf(before.size)} before, ` : ""}{sizeOf(result.blob.size)} now{saved > 0 ? `, ${Math.min(99, saved)}% smaller` : ""}{result.note ? `. ${result.note}` : ""}</span></span>
       <SaveButton blob={result.blob} name={result.name} />
     </li>
   );
