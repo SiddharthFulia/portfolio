@@ -1,88 +1,131 @@
-// Tiny Web-Audio synth for arcade sound effects.
-// One shared AudioContext lives at module scope so five games sharing
-// this file don't spin up five contexts (Chrome caps at ~6). Each
-// helper is a one-shot beep/thump/laser — no external assets, no
-// preload. Everything's a plain oscillator + envelope.
+// The sounds of the games, made on the spot: no files, one audio context for
+// all of them. Everything runs through one bus: harsh waves lose their edge,
+// a small room lies behind, and many sounds at once never clip.
 //
-// Public API:
 //   const s = getSfx()
-//   s.beep({ freq: 440, type: 'square', dur: 0.08, gain: 0.05 })
-//   s.laser(), s.hit(), s.boom(), s.pop(), s.chirp(), s.coin(), s.thrust()
+//   s.beep({ freq: 440, type: 'square', dur: 0.08, gain: 0.05, sweep: 0, delay: 0 })
+//   s.noise({ dur: 0.25, gain: 0.08, filterFreq: 800 })
+//   s.laser() s.hit() s.boom() s.pop() s.chirp() s.coin() s.thrust() s.jump() s.death() s.win()
+//   s.climb(n)   the n-th note of a run upwards: chains, combos, lines
+//   s.place()    a piece set down on wood, s.slide() one pushed along
+//   s.tick()     the smallest answer there is, s.level() a new stage
+//   s.buzz(ms)   a short tremble in the hand, on phones that can
 //
-// All calls no-op if the shared `enabled` flag is false.
+// Nothing sounds before the first press on the page, and nothing while muted.
+import { getTier } from '../../lib/perfTier'
 
-let _ctx = null
-let _enabled = true
+let ctx = null, bus = null, enabled = true
 
-const ensureCtx = () => {
-  if (typeof window === 'undefined') return null
-  if (!_ctx) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext
-      _ctx = AC ? new AC() : null
-    } catch { _ctx = null }
+// The tail of a small room: noise that fades within half a second.
+const room = () => {
+  const n = Math.floor(ctx.sampleRate * 0.55), buffer = ctx.createBuffer(2, n, ctx.sampleRate)
+  for (let c = 0; c < 2; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2
   }
-  // Chrome suspends on load until a user gesture — try to resume
-  // whenever we're asked for a sound.
-  if (_ctx && _ctx.state === 'suspended') { try { _ctx.resume() } catch {} }
-  return _ctx
+  return buffer
+}
+
+const ready = () => {
+  if (!enabled || navigator.userActivation?.hasBeenActive === false) return false
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext
+    try { ctx = new AC() } catch { return false }
+    const limit = ctx.createDynamicsCompressor(), dry = ctx.createGain(), soft = ctx.createBiquadFilter()
+    limit.threshold.value = -16
+    limit.ratio.value = 6
+    limit.connect(ctx.destination)
+    dry.gain.value = 1.15
+    dry.connect(limit)
+    soft.type = 'lowpass'
+    soft.frequency.value = 3600
+    soft.connect(dry)
+    if (getTier() !== 'low') {
+      const echo = ctx.createConvolver(), wet = ctx.createGain()
+      echo.buffer = room()
+      wet.gain.value = 0.2
+      dry.connect(echo).connect(wet).connect(limit)
+    }
+    bus = { dry, soft }
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  return true
 }
 
 const beep = ({ freq = 440, type = 'square', dur = 0.08, gain = 0.06, sweep = 0, delay = 0 } = {}) => {
-  if (!_enabled) return
-  const ctx = ensureCtx(); if (!ctx) return
-  const t0 = ctx.currentTime + delay
-  const osc = ctx.createOscillator()
-  const g = ctx.createGain()
+  if (!ready()) return
+  const t = ctx.currentTime + delay, osc = ctx.createOscillator(), g = ctx.createGain()
   osc.type = type
-  osc.frequency.setValueAtTime(freq, t0)
-  if (sweep) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + sweep), t0 + dur)
-  g.gain.setValueAtTime(0.0001, t0)
-  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.005)
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-  osc.connect(g).connect(ctx.destination)
-  osc.start(t0)
-  osc.stop(t0 + dur + 0.02)
+  osc.frequency.setValueAtTime(freq, t)
+  if (sweep) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + sweep), t + dur)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.005)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  osc.connect(g).connect(type === 'square' || type === 'sawtooth' ? bus.soft : bus.dry)
+  osc.start(t)
+  osc.stop(t + dur + 0.02)
 }
 
-// Noise burst — for explosions.
-const noise = ({ dur = 0.25, gain = 0.08, filterFreq = 800, filterQ = 0.6, delay = 0 } = {}) => {
-  if (!_enabled) return
-  const ctx = ensureCtx(); if (!ctx) return
-  const t0 = ctx.currentTime + delay
-  const buf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate)
-  const data = buf.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length)
-  const src = ctx.createBufferSource()
-  src.buffer = buf
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.frequency.value = filterFreq
-  filter.Q.value = filterQ
-  const g = ctx.createGain()
-  g.gain.setValueAtTime(gain, t0)
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-  src.connect(filter).connect(g).connect(ctx.destination)
-  src.start(t0)
-  src.stop(t0 + dur + 0.02)
-}
-
-export function getSfx() {
-  return {
-    setEnabled: (v) => { _enabled = !!v },
-    isEnabled:  () => _enabled,
-    beep,
-    noise,
-    // Named presets — semantic call sites keep games readable.
-    laser:  () => beep({ freq: 900,  type: 'sawtooth', dur: 0.10, gain: 0.05, sweep: -700 }),
-    hit:    () => beep({ freq: 320,  type: 'square',   dur: 0.06, gain: 0.06, sweep: -120 }),
-    boom:   () => { noise({ dur: 0.35, gain: 0.09, filterFreq: 500 }); beep({ freq: 90, type: 'sine', dur: 0.28, gain: 0.05, sweep: -50 }) },
-    pop:    () => beep({ freq: 700,  type: 'triangle',dur: 0.06, gain: 0.05, sweep: -300 }),
-    chirp:  () => beep({ freq: 1400, type: 'square',  dur: 0.05, gain: 0.04, sweep: 400 }),
-    coin:   () => { beep({ freq: 988, type: 'square', dur: 0.06, gain: 0.05 }); beep({ freq: 1319, type: 'square', dur: 0.10, gain: 0.05, delay: 0.06 }) },
-    thrust: () => noise({ dur: 0.06, gain: 0.03, filterFreq: 1200 }),
-    jump:   () => beep({ freq: 400, type: 'triangle', dur: 0.10, gain: 0.05, sweep: 300 }),
-    death:  () => { beep({ freq: 260, type: 'sawtooth', dur: 0.35, gain: 0.07, sweep: -200 }); noise({ dur: 0.4, gain: 0.05, filterFreq: 400 }) },
-    win:    () => { beep({ freq: 660, type: 'square', dur: 0.08 }); beep({ freq: 880, type: 'square', dur: 0.08, delay: 0.09 }); beep({ freq: 1175, type: 'square', dur: 0.14, delay: 0.18 }) },
+let hiss = null // two seconds of noise, used from a new place each time
+const noise = ({ dur = 0.25, gain = 0.08, filterFreq = 800, filterQ = 0.6, sweep = 0, delay = 0 } = {}) => {
+  if (!ready()) return
+  if (!hiss) {
+    hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+    const data = hiss.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   }
+  const t = ctx.currentTime + delay, src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain()
+  src.buffer = hiss
+  src.loop = true
+  filter.type = 'lowpass'
+  filter.Q.value = filterQ
+  filter.frequency.setValueAtTime(filterFreq, t)
+  if (sweep) filter.frequency.exponentialRampToValueAtTime(Math.max(40, filterFreq + sweep), t + dur)
+  g.gain.setValueAtTime(gain, t)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  src.connect(filter).connect(g).connect(bus.dry)
+  src.start(t, Math.random() * 1.5)
+  src.stop(t + dur + 0.02)
 }
+
+const tones = (list, gap, rest) => list.forEach((freq, i) => beep({ freq, type: 'triangle', delay: i * gap, ...rest }))
+// Five notes that fit together in any order.
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880]
+
+const sounds = {
+  laser: () => beep({ freq: 900, type: 'sawtooth', dur: 0.1, gain: 0.05, sweep: -700 }),
+  hit: () => { beep({ freq: 320, type: 'square', dur: 0.06, gain: 0.05, sweep: -120 }); noise({ dur: 0.04, gain: 0.03, filterFreq: 2400 }) },
+  boom: () => { noise({ dur: 0.42, gain: 0.12, filterFreq: 900, sweep: -780 }); beep({ freq: 110, type: 'sine', dur: 0.34, gain: 0.12, sweep: -75 }) },
+  pop: () => beep({ freq: 700, type: 'triangle', dur: 0.06, gain: 0.06, sweep: -300 }),
+  chirp: () => beep({ freq: 1400, type: 'triangle', dur: 0.05, gain: 0.05, sweep: 400 }),
+  coin: () => { beep({ freq: 988, type: 'triangle', dur: 0.07, gain: 0.07 }); beep({ freq: 1319, type: 'triangle', dur: 0.16, gain: 0.07, delay: 0.06 }) },
+  thrust: () => noise({ dur: 0.06, gain: 0.03, filterFreq: 1200 }),
+  jump: () => beep({ freq: 400, type: 'triangle', dur: 0.1, gain: 0.06, sweep: 300 }),
+  death: () => { beep({ freq: 260, type: 'sawtooth', dur: 0.4, gain: 0.07, sweep: -200 }); noise({ dur: 0.45, gain: 0.07, filterFreq: 700, sweep: -600 }) },
+  win: () => tones([523.25, 659.25, 783.99, 1046.5], 0.09, { dur: 0.34, gain: 0.07 }),
+  level: () => tones([392, 523.25, 659.25], 0.07, { dur: 0.22, gain: 0.06 }),
+  climb: (n = 0) => { const i = Math.max(0, Math.min(14, n)); beep({ freq: SCALE[i % 5] * 2 ** Math.floor(i / 5), type: 'triangle', dur: 0.14, gain: 0.07 }) },
+  place: () => { beep({ freq: 190, type: 'sine', dur: 0.09, gain: 0.16, sweep: -90 }); noise({ dur: 0.035, gain: 0.07, filterFreq: 1800 }) },
+  slide: () => noise({ dur: 0.13, gain: 0.035, filterFreq: 700, sweep: 900 }),
+  tick: () => beep({ freq: 1150, type: 'sine', dur: 0.025, gain: 0.035 }),
+}
+
+// Ten bricks in one frame are one sound, not one ten times as loud.
+const last = {}
+const once = Object.fromEntries(Object.entries(sounds).map(([name, play]) => [name, (n) => {
+  const now = performance.now()
+  if (now - (last[name] ?? -99) < 28) return
+  last[name] = now
+  play(n)
+}]))
+
+const api = {
+  ...once,
+  beep,
+  noise,
+  setEnabled: (v) => { enabled = !!v },
+  isEnabled: () => enabled,
+  buzz: (ms = 12) => { if (enabled && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms) },
+}
+
+export const getSfx = () => api
