@@ -2,7 +2,9 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Code, FileUp, Heading2, Italic, Link2, List, ListChecks, ListOrdered, Quote, Table2, X, ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Trash2, Plus } from "lucide-react";
 import { Button } from "../../../components/ui";
+import { notice } from "../../../lib/notice";
 import { TextOut } from "../../parts/Answer";
+import { NO_TEXT, readText } from "../../parts/files";
 import { CopyButton, SaveButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import { many, words } from "./units";
@@ -49,6 +51,26 @@ function mark(box, what) {
   }
 }
 
+/** What the preview holds back, and what it fetches. */
+function Sleeping({ body }) {
+  const real = body.replace(/<code[\s>][\s\S]*?<\/code>/gi, ""), runs = /<(script|iframe|object|embed|form|meta|link|base)\b|<[^>]+\son\w+\s*=|(href|src|action)\s*=\s*["']?\s*(javascript|vbscript):/i.test(real), web = /<img[^>]+src\s*=\s*["']?https:/i.test(real);
+  if (!runs && !web) return null;
+  return <p className="tl-hint" role="status">{runs && "Your text brings scripts or forms along. They sleep in this preview, and wake up in the page you download or paste. "}{web && "Its pictures come from their own addresses, and those see that somebody fetches them."}</p>;
+}
+
+// Chrome can open a page at a place by itself. Elsewhere the page gets an address of its own, and the place is its end.
+const AT_ONCE = typeof CSS !== "undefined" && CSS.supports("scroll-initial-target: nearest"), HERE = "tx:here";
+function Sheet({ html, onLoad, ...rest }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    if (AT_ONCE || !html) return undefined;
+    const url = URL.createObjectURL(new Blob([html.replace('<i class="here">', `<i class="here" id="${HERE}" style="scroll-margin-top:45vh">`)], { type: "text/html;charset=utf-8" }));
+    setSrc(`${url}#${HERE}`);
+    return () => URL.revokeObjectURL(url);
+  }, [html]);
+  return <iframe title="Preview of your Markdown" sandbox="" {...(AT_ONCE ? { srcDoc: html, onLoad } : src ? { src, onLoad } : { src: "about:blank" })} {...rest} />;
+}
+
 function Preview({ def, tool, work }) {
   const { text = "", look = "paper" } = work.state, box = useRef(null), file = useRef(null);
   const [caret, setCaret] = useState(0), shown = text || SAMPLE, slow = useDeferredValue(shown);
@@ -80,15 +102,16 @@ function Preview({ def, tool, work }) {
           </div>
           <div className="tx-marks" role="toolbar" aria-label="Marks">{BUTTONS.map(([k, name, Icon]) => <button key={k} type="button" title={name} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={() => mark(box.current, k)}><Icon size={18} aria-hidden /></button>)}</div>
           <textarea ref={box} id={`${tool.slug}-in`} className="tl-input tl-area tx-write" data-mono value={text} placeholder={SAMPLE} spellCheck onKeyDown={keys} onChange={(e) => type(e.target.value, e.target.selectionStart)} />
-          <input ref={file} type="file" hidden accept=".md,.markdown,.txt,text/*" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) type((await f.text()).slice(0, 2_000_000), 0); }} />
+          <input ref={file} type="file" hidden accept=".md,.markdown,.txt,text/*" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const t = await readText(f); if (t === null) notice.warning(NO_TEXT(f.name)); else type(t.slice(0, 2_000_000), 0); }} />
         </div>
         <p className="tl-hint">{text ? `${many(words(text).length)} words` : "The page on the other side is an example, until you write."}</p>
       </div>
       <div className="tl-panel">
         <Fields fields={def.fields} values={{ look }} onChange={(v) => work.set(v)} />
         <div className="tx-sheet">
-          {pages.map((html, i) => <iframe key={i} title="Preview of your Markdown" sandbox="" srcDoc={html} data-front={i === front || undefined} aria-hidden={i !== front} tabIndex={i === front ? 0 : -1} onLoad={() => { if (html && i !== front) setFront(i); }} />)}
+          {pages.map((html, i) => <Sheet key={i} html={html} data-front={i === front || undefined} aria-hidden={i !== front} tabIndex={i === front ? 0 : -1} onLoad={() => { if (html && i !== front) setFront(i); }} />)}
         </div>
+        {text && <Sleeping body={body} />}
         <div className="tl-actions">
           <CopyButton variant="primary" text={body} label="Copy HTML" />
           <SaveButton variant="secondary" label="Page" aria-label="Download as a page" name="page.html" blob={() => new Blob([pageOf(body, { css: LOOKS[look][1] }, title)], { type: "text/html" })} />
@@ -159,7 +182,7 @@ function Grid({ work }) {
         <p className="tl-hint">Copy cells in a spreadsheet and paste them into any cell here. Enter goes to the next row.</p>
       </div>
       <div className="tl-bench !mt-0" data-two>
-        <div className="tl-panel"><TextOut text={out} label="Markdown" file="table.md" type="text/markdown" mono /></div>
+        <div className="tl-panel"><TextOut text={out} label="Markdown" file="table.md" type="text/markdown" mono whole /></div>
         <div className="tl-panel">
           <div className="tl-in">
             <div className="tl-panel-head"><label htmlFor="tx-old" className="tl-label">Bring a table along</label></div>
