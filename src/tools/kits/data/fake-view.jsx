@@ -6,8 +6,9 @@ import { copyText, saveBlob } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
 import Grid from "./Grid";
-import { KINDS, SETS, fakeFile, headOf, makeRows, rowsOf } from "./fake.js";
+import { KINDS, SETS, fakeFile, headOf, makeRows } from "./fake.js";
 import { count as counted } from "./slow.js";
+import { rowsOf } from "./table.js";
 import { notice } from "../../../lib/notice";
 import "./data.css";
 

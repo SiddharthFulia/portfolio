@@ -10,6 +10,8 @@ import { createElement } from "react";
 import { problem } from "../../problem.js";
 
 const BIG = 150_000;
+// Firefox stops a pattern that runs for ever by itself, and every browser a text nested too deep
+const GAVE_UP = /too much recursion|regular expression|call stack/i;
 const size = (args) => args.reduce((n, a) => n + (typeof a === "string" ? a.length : 0), 0);
 
 /** One for each folder of kits, because each has a worker of its own. */
@@ -29,7 +31,7 @@ export function sideRoom() {
       const timer = limit < Infinity ? setTimeout(() => { end(); no(new TimeUp(limit)); }, limit) : 0;
       signal?.addEventListener("abort", () => { end(); no(new Error("Stopped")); });
       running.set(id, end);
-      worker.onmessage = ({ data }) => { if (data.progress !== undefined) { progress?.(data.progress); return; } end(); if (data.error) no(Object.assign(new Error(data.error), data.shown && { name: "Problem", at: data.at })); else ok(data.answer); };
+      worker.onmessage = ({ data }) => { if (data.progress !== undefined) { progress?.(data.progress); return; } end(); if (data.error) no(Object.assign(new Error(!data.shown && GAVE_UP.test(data.error) ? "This browser gave up: the pattern or the text is too much work for it. Try a simpler pattern or less text." : data.error), (data.shown || GAVE_UP.test(data.error)) && { name: "Problem", at: data.at })); else ok(data.answer); };
       worker.onerror = (e) => { end(); no(new Error(e.message || "The worker did not start")); };
       worker.postMessage({ id, args });
     });

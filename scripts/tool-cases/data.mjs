@@ -202,6 +202,12 @@ const CASES = {
     { in: "a,b\n1,2", with: { sep: "|", always: true, end: true }, want: '"a"|"b"\r\n"1"|"2"' },
   ],
   "merge-csv": [
+    // two columns of one table with nearly the same name both stay
+    { do: async (page, { assert, save }) => {
+      await page.locator(".tl-page input[type=file]").first().setInputFiles([{ name: "a.csv", mimeType: "", buffer: Buffer.from("First name,first_name\nAda,ada1\n") }, { name: "b.csv", mimeType: "", buffer: Buffer.from("first name\nBob\n") }]);
+      const f = await save(page.getByRole("button", { name: "Download", exact: true }).first());
+      assert.equal(String(f.bytes), "First name,first_name\nAda,ada1\nBob,");
+    } },
     { do: async (page) => {
       const input = page.locator(".tl-page input[type=file]").first(), book = Buffer.from(writeXlsx([{ name: "One", rows: [["a"], ["1"]] }, { name: "Two", rows: [["a"], ["2"]] }]));
       await input.setInputFiles([{ name: "P.csv", mimeType: "", buffer: Buffer.from("PKW,a\nVW,3") }, { name: "b.xlsx", mimeType: "", buffer: book }]);
@@ -216,6 +222,10 @@ const CASES = {
     } },
   ],
   "split-csv": [
+    { do: async (page) => {
+      await drop(page, "t.csv", "a\n1\n2\n3"); await page.getByLabel("Rows in each file").fill("1.5");
+      await page.locator(".tl-note[data-kind=error]", { hasText: "for example 1000" }).waitFor();
+    } },
     { files: ["table.csv"], with: { rows: "1" }, check: (out) => out.length > 1 && out.every((f) => String(f.bytes).split("\n").length === 2) },
     { do: async (page, { assert, save, zip }) => {
       await drop(page, "t.csv", "id,city\n1,London\n2,Paris\n3,London");
@@ -278,12 +288,19 @@ const CASES = {
       await type(page, `x ${"a".repeat(40)}!`);
       await page.locator(".tl-switch", { hasText: "Regular expression" }).click();
       await page.getByLabel("Lines with").fill("(a+)+$");
-      await page.locator(".tl-note[data-kind=error]", { hasText: "stopped it" }).waitFor();
+      await page.locator(".tl-note[data-kind=error]", { hasText: /stopped it|gave up/ }).waitFor();
     } },
   ],
 
   // ── Formats ────────────────────────────────────────────────────
   "csv-to-excel": [
+    // 12,50 and 1.234,5 are numbers where the comma is the decimal point, and the page says that it read them so
+    { do: async (page, { assert, save, zip }) => {
+      await drop(page, "de.csv", "Ware;Preis;St\u00fcck\nTee;12,50;1.200\nKanne;1.234,5;3\nx;;");
+      const f = await save(page.getByRole("button", { name: "Download", exact: true }).first()), sheet = Buffer.from(zip(f.bytes)["xl/worksheets/sheet1.xml"]).toString();
+      assert.ok(sheet.includes("<v>12.5</v>") && sheet.includes("<v>1234.5</v>") && sheet.includes("<v>1200</v>") && !sheet.includes("NaN"), sheet);
+      await page.getByText("The comma in Preis was read as the decimal point.").waitFor();
+    } },
     { files: ["table.csv", "data.json"], check: (out, { zip }) => Buffer.from(zip(out[0].bytes)["xl/workbook.xml"]).toString().match(/<sheet /g).length === 2 },
     { do: async (page, { assert, save, zip }) => {
       await drop(page, "t.csv", "code,n,day\n00123,1.5,2024-05-27");
@@ -317,6 +334,7 @@ const CASES = {
     { in: "a,b\n1,2", with: { shape: "lists" }, want: json([["a", "b"], [1, 2]]) },
   ],
   "csv-to-sql": [
+    { in: "lat\n51.50735091\n-0.5", with: { db: "mysql" }, want: (r) => /`lat` decimal\(10,8\)/.test(r.text) }, { in: "n\n1.5", with: { db: "mssql" }, want: (r) => r.text.includes("[n] decimal(18,6)") }, { in: "n\n12\n", with: { db: "sqlite" }, want: (r) => r.text.includes('"n" integer') },
     { in: "id,name\n1,O'Neil\n2,", want: (r) => has("INSERT INTO", "'O''Neil'", "NULL")(r) },
     { in: "id,name\n1,a\\b", with: { db: "mysql" }, want: has("`name`", "'a\\\\b'") },
   ],

@@ -140,6 +140,8 @@ export function readTable(text, { sep = "auto", head = true, keepEmpty = false, 
   for (const r of rows) while (r.length < wide) r.push("");
   return { head: names(first, wide), rows, sep: s, at };
 }
+/** How many rows somebody typed: 1000, 1,000 and 1.000 are the same. */
+export const rowsOf = (v) => { const s = String(v).trim(); return /^\d{1,3}([\s,.']\d{3})+$/.test(s) ? Number(s.replace(/\D/g, "")) : /^\d+$/.test(s) ? Number(s) : NaN; };
 /** The number a spreadsheet shows in front of a row: the names are row 1, and empty rows count as well. */
 export const rowNumber = (t, k) => (t.at ? t.at[k] : k + (t.json ? 1 : 2));
 

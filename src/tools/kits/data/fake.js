@@ -2,7 +2,7 @@
 // pages end in example.com, .org or .net and phone numbers are 555 01xx, which
 // are kept free so that nobody real is ever reached.
 import { problem } from "../../problem.js";
-import { writeCsv } from "./table.js";
+import { rowsOf, writeCsv } from "./table.js";
 import { slow } from "./slow.js";
 import { writeXlsx } from "./xlsx.js";
 import { csvToSql } from "./convert.js";
@@ -88,8 +88,6 @@ export function makeRows(cols, seed, from, to, empty = 0) {
   return rows;
 }
 export const headOf = (cols) => { const seen = new Map(); return cols.map(({ kind, name }) => { const base = name.trim() || kind, n = (seen.get(base) ?? 0) + 1; seen.set(base, n); return n > 1 ? `${base}_${n}` : base; }); };
-/** How many rows somebody typed: 1000, 1,000 and 1.000 are the same. */
-export const rowsOf = (v) => { const s = String(v).trim(); return /^\d{1,3}([\s,.']\d{3})+$/.test(s) ? Number(s.replace(/\D/g, "")) : /^\d+$/.test(s) ? Number(s) : NaN; };
 /** The whole table as text, or as a workbook. */
 export function makeFile({ cols, seed, count, empty, to, table }) {
   const n = rowsOf(count);

@@ -98,7 +98,13 @@ export const csvToSql = {
       const cells = t.rows.map((r) => r[i]), look = lookAt(cells);
       // only what a database reads as it stands counts as a number
       const plain = look.type === "number" && cells.every((c) => !c.trim() || /^-?\d+(\.\d+)?$/.test(c.trim()));
-      if (plain) return { type: look.whole && cells.every((c) => !c.includes(".") && c.trim().length < 19) ? d.whole : d.number, raw: (c) => c.trim() };
+      if (plain) {
+        // decimal(18,6) would round 51.50735091 without a word
+        let left = 1, right = 0;
+        for (const c of cells) { const [a, b = ""] = c.trim().replace("-", "").split("."); left = Math.max(left, a.length); right = Math.max(right, b.length); }
+        const type = !right && left < 19 ? d.whole : !d.number.includes("(") || (left <= 12 && right <= 6) ? d.number : left + right <= 38 && right <= 30 ? `decimal(${left + right},${right})` : null;
+        if (type) return { type, raw: (c) => c.trim() };
+      }
       if (look.type === "date" && cells.every((c) => !c.trim() || /^\d{4}-\d\d-\d\d/.test(c.trim()))) { const time = cells.some((c) => /[T ]/.test(c.trim())); return { type: time ? d.time : d.date, raw: (c) => string(c.trim()) }; }
       if (look.type === "yes or no" && cells.every((c) => !c.trim() || /^(true|false)$/i.test(c.trim()))) return { type: d.bool, raw: (c) => (d.bits ? (/true/i.test(c) ? "1" : "0") : c.trim().toUpperCase()) };
       return { type: d.text, raw: string, text: true };
@@ -116,7 +122,7 @@ const wide = (s) => [...s].reduce((n, c) => n + (/[\u1100-\u115f\u2e80-\ua4cf\ua
 export const csvToMarkdown = {
   kind: "text", input: tableIn,
   fields: [{ id: "even", label: "Columns of the same width", type: "switch", default: true, hint: "Easier to read as text, a little longer." }, { id: "right", label: "Numbers to the right", type: "switch", default: true }],
-  output: { label: "Markdown", file: "table.md", mono: true, type: "text/markdown" },
+  output: { label: "Markdown", file: "table.md", mono: true, nowrap: true, type: "text/markdown" },
   run: slow("csvToMarkdown", (text, { even, right }) => {
     const t = readTable(text);
     const clean = (c) => c.trim().replace(/\\(?=\|)/g, "\\\\").replaceAll("|", "\\|").replace(/\r\n?|\n/g, "<br>");
