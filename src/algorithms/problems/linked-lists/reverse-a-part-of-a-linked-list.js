@@ -89,7 +89,7 @@ export default {
       *steps({ head, start, stop }) {
         const cells = [...head], n = cells.length, values = [...head], done = []
         const draw = (at, say, tone = {}, mark = {}, places) => ({ at, say, train: { cells, next: chain(n), tone }, values: { cells: values, span: { part: [start - 1, stop - 1] }, tone: mark, at: places } })
-        yield draw('copy', `Copy ${n === 1 ? 'the only number' : `all ${n} numbers`} into an array. Place ${start} of the train is index ${start - 1} there.`, { now: from(0, n) }, { now: from(0, n) })
+        yield draw('copy', `The part has to be turned, and in an array you can reach both of its ends. So copy ${n === 1 ? 'the only number' : `all ${n} numbers`}. Place ${start} is index ${start - 1} there.`, { now: from(0, n) }, { now: from(0, n) })
         let i = start - 1, j = stop - 1
         if (i === j) yield draw('ends', `The part is only the ${values[i]}. There is no pair to swap.`, {}, { kept: [i] }, { i, j })
         while (i < j) {
@@ -193,7 +193,7 @@ ListNode* reversePart(ListNode* head, int start, int stop) {
         const n = head.length, cells = train(head), next = chain(n + 1)
         const draw = (at, say, places, tone = {}) => ({ at, say, train: { cells, next, at: places, tone } })
         let before = 0
-        yield draw('engine', 'Put the engine E in front, so that there is a node before every wagon.', { before }, { now: [0] })
+        yield draw('engine', 'To hook the turned part in again you need the wagon before it. Put an engine E in front, then there is one in any case.', { before }, { now: [0] })
         for (let i = 1; i < start; i++) { before++; yield draw('walk', `Go on to place ${i}, wagon ${cells[i]}. ${i === start - 1 ? `The part begins behind it.` : 'The part has not begun yet.'}`, { before }, { now: [before] }) }
         const tail = before + 1
         let back = null, node = tail
@@ -303,7 +303,7 @@ ListNode* reversePart(ListNode* head, int start, int stop) {
         const draw = (at, say, places, tone = {}) => ({ at, say, train: { cells, next, at: places, tone } })
         const name = (i) => (i ? cells[i] : 'the engine')
         let before = 0
-        yield draw('engine', 'Put the engine E in front, so that there is a node before every wagon.', { before }, { now: [0] })
+        yield draw('engine', 'Wagons will be fetched to the front of the part, right behind the one before it. An engine E makes sure that there is one before.', { before }, { now: [0] })
         for (let i = 1; i < start; i++) { before++; yield draw('walk', `Go on to place ${i}, wagon ${cells[i]}. ${i === start - 1 ? 'Fetched wagons will go in right behind it.' : 'The part has not begun yet.'}`, { before }, { now: [before] }) }
         const tail = before + 1, fetched = []
         yield draw('part', `Wagon ${cells[tail]} is the first of the part and will be its last. ${start === stop ? 'No other wagon belongs to the part, so nothing is fetched.' : 'All others are fetched past it.'}`, { before, tail }, { good: [tail] })
