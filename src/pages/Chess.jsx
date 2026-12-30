@@ -767,10 +767,10 @@ export default function ChessPage() {
   )
 
   return (
-    <div className="gb-page relative min-h-screen bg-bg px-3 pb-16 pt-[78px] text-ink-1 sm:px-6 sm:pt-[88px]">
+    <div className="gb-page relative min-h-screen bg-bg px-3 pb-16 pt-[78px] text-ink-1 sm:px-6 sm:pt-[88px] lg:pt-[80px]">
       <AmbientBackdrop hues={['var(--cat-eng)', 'var(--accent)']} className="fixed" />
       <div className="mx-auto max-w-[1320px]">
-        <header className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2.5">
+        <header className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2.5 lg:mb-2">
           <h1 className="text-[1.75rem] font-semibold leading-none tracking-tight">Chess</h1>
           <p className="hidden text-[13.5px] text-ink-2 min-[1180px]:block">Ten ways to play, an engine that fits your level, puzzles and friends.</p>
           {topTab === 'play' && <VariantButton value={mode} onChange={pickVariant} className="ml-auto sm:order-last sm:ml-0 xl:hidden" />}
