@@ -13,7 +13,7 @@ import stageCanvas from '../../../components/arcade/stageCanvas'
 import { GROUND, PLACES, makeGarden, placeOf } from './garden.js'
 import { GIFTS, drawBug, drawFound, drawGift, drawHalf, drawLeaf, drawSeed } from './plants.js'
 import { drawRadish, makeRadish } from './radish.js'
-import { H, LASTS, LEAF_W, W, newRun, step } from './rules.js'
+import { GOAL, H, LASTS, LEAF_W, W, newRun, step } from './rules.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const FALL = 74 // frames from the lower edge back to the bed
@@ -24,8 +24,8 @@ export default function makeBoard(canvas, host) {
   const view = stageCanvas(canvas, W, H, { box: [-8, 0, W + 16, H], up: 1, redraw: () => draw() })
   const garden = makeGarden(view, canvas)
   const hands = { left: false, right: false, touch: 0, tilt: 0 }
-  let s, radish, mode = 'ready', now = 0, last = 0, raf = 0, told = -1
-  let loose = [], got = null, fall = null, place = 0, record = 0, beaten = false, sign = null
+  let s, radish, mode = 'ready', now = 0, last = 0, raf = 0, told = ''
+  let loose = [], got = null, fall = null, place = 0, record = 0, beaten = false, won = false, sign = null
 
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const begin = () => {
@@ -33,11 +33,11 @@ export default function makeBoard(canvas, host) {
     radish = makeRadish()
     feel.clear()
     loose = []; got = fall = sign = null
-    place = 0; beaten = false; record = host.current.best; told = -1
+    place = 0; beaten = won = false; record = host.current.best; told = ''
     setMode('ready')
     show()
   }
-  const show = () => { if (s.score !== told) { told = s.score; host.current.onScore(told) } }
+  const show = () => { const t = `${s.score} ${s.saves}`; if (t !== told) { told = t; host.current.onScore(s.score, s.saves) } }
 
   /* ── What happened: seen and heard ───────────────── */
   const boing = (low, wide, gain = 0.09) => { sfx.beep({ freq: low, type: 'triangle', dur: 0.13, gain, sweep: wide }); sfx.beep({ freq: low * 1.5, type: 'sine', dur: 0.1, gain: gain * 0.4, sweep: wide, delay: 0.03 }) }
@@ -71,6 +71,11 @@ export default function makeBoard(canvas, host) {
       sfx.coin(); sfx.buzz(20)
       if (g.type === 'rocket') { sfx.noise({ dur: 0.9, gain: 0.13, filterFreq: 600, sweep: 2600 }) } else if (g.type === 'jetpack') { sfx.noise({ dur: 1.1, gain: 0.12, filterFreq: 3000, sweep: 3000, filter: 'bandpass' }) } else [0, 0.09, 0.18, 0.27].forEach((delay, i) => sfx.beep({ freq: 420 + i * 90, type: 'sine', dur: 0.09, gain: 0.07, sweep: 60, delay }))
       feel.ring(g.x, g.y, { color: GIFTS[g.type].color, r: 74, life: 28 }); feel.sparks(g.x, g.y, { color: [GIFTS[g.type].color, '#ffffff'], n: 16, speed: 3.6 })
+    },
+    saved() { // a seed it had in reserve: it opens over it, and off they go
+      on.take({ type: 'propeller', x: s.x, y: Math.min(s.y, H - 30) })
+      got.says = s.saves ? `Saved, ${s.saves} ${s.saves === 1 ? 'seed' : 'seeds'} left` : 'Saved by the last seed'
+      feel.knock(1.2)
     },
     gone(type) {
       sfx.beep({ freq: 380, type: 'sine', dur: 0.18, gain: 0.05, sweep: -160 })
@@ -109,7 +114,7 @@ export default function makeBoard(canvas, host) {
       feel.clear(); feel.knock(2.6)
       feel.sparks(f.at, GROUND - 6, { color: ['#8a5638', '#6d3f2b', '#c08a5e'], n: 30, speed: 5.4, size: 4, dir: -Math.PI / 2, wide: 2.2, fall: 0.24, life: 48 })
     }
-    if (mode === 'falling' && f.t > FALL + 52) { setMode('over'); host.current.onEnd({ why: f.why, score: s.score, beaten: s.beaten }) }
+    if (mode === 'falling' && f.t > FALL + 52) { setMode('over'); host.current.onEnd({ why: f.why, score: s.score, beaten: s.beaten, won }) }
   }
 
   /* ── One frame ───────────────────────────────────── */
@@ -147,7 +152,12 @@ export default function makeBoard(canvas, host) {
   }
   const news = () => {
     if (placeOf(s.score) > place) { place = placeOf(s.score); sign = { text: PLACES[place].name, t: 0 }; sfx.level() }
-    if (!beaten && record > 0 && s.score > record) { beaten = true; sfx.win(); feel.sparks(s.x, s.y - 20, { color: ['#ffd34d', '#ff7694', '#8ce070', '#5fe0ff'], n: 34, speed: 5 }); sign = { text: 'New best', t: 0, gold: true } }
+    if (!won && s.score >= GOAL) { // up among the stars: the win, in the middle of a jump
+      won = true; radish.glad = 160; sign = { text: 'You reached the stars', t: 0, gold: true }
+      sfx.win()
+      for (const x of [60, W / 2, W - 60]) feel.sparks(x, 150, { color: ['#ffd34d', '#ff7694', '#8ce070', '#5fe0ff'], n: 26, speed: 5.4, life: 70 })
+    }
+    if (!beaten && record > 0 && s.score > record && !(won && sign?.gold)) { beaten = true; sfx.win(); feel.sparks(s.x, s.y - 20, { color: ['#ffd34d', '#ff7694', '#8ce070', '#5fe0ff'], n: 34, speed: 5 }); sign = { text: 'New best', t: 0, gold: true } }
   }
 
   /* ── The picture ─────────────────────────────────── */
@@ -187,7 +197,7 @@ export default function makeBoard(canvas, host) {
       ctx.globalAlpha = Math.min(come, (100 - t) / 16)
       glow(ctx, x, y, 82, GIFTS[got.type].color, 0.8)
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawGift(ctx, got.type, now); ctx.restore()
-      say(ctx, GIFTS[got.type].name, x, y + 50 + textSize(ctx, size) * 0.9, '#ffffff', size, 800)
+      say(ctx, got.says ?? GIFTS[got.type].name, x, y + 50 + textSize(ctx, size) * 0.9, '#ffffff', size, 800)
       ctx.globalAlpha = 1
     } else if (sign) {
       ctx.globalAlpha = Math.min(1, sign.t / 12, (130 - sign.t) / 25)
