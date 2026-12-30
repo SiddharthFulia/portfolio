@@ -8,7 +8,7 @@
 .kind-intro { max-width: 62ch; font-size: 1.0625rem; line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
 .kind-search { display: flex; align-items: center; gap: 1rem; }
 @media (min-width: 640px) {
-  .kind-top:has(.kind-search) { grid-template-columns: minmax(0, 1fr) minmax(17rem, 26rem); align-items: end; }
+  .kind-top:has(.kind-search) { grid-template-columns: minmax(0, 1fr) min(26rem, 46%); align-items: end; }
   .kind-top > h1 { grid-column: 1 / -1; }
   .kind-search { padding-bottom: 0.15rem; }
 }

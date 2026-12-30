@@ -32,7 +32,7 @@ export function useListUnderRow({ home, dock, shown }) {
   }, [shown, home, dock, lenis]);
 }
 
-export default function KindRail({ value, shown = value, options, panelId, cell = 64, fly = false, className = "", ...rail }) {
+export default function KindRail({ value, shown = value, options, panelId, cell = 60, fly = false, className = "", ...rail }) {
   const home = useRef(null);
   const dock = useRef(null);
   const phone = useMedia("(max-width: 639px), (max-height: 480px)");
