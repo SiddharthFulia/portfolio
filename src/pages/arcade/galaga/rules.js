@@ -45,10 +45,8 @@ const wayIn = (s, row, col, side) => {
 // Down past the ship, a loop below it, and home.
 const wayDown = (s, from, x) => {
   const near = (far) => x + (s.any() - 0.5) * far
-  return [
-    [from, { x: from.x + (s.any() - 0.5) * 200, y: from.y + 100 }, { x: near(120), y: 340 }, { x: near(60), y: 460 }],
-    [{ x: near(60), y: 460 }, { x: x - 180, y: 640 }, { x: from.x - 40, y: 520 }, from],
-  ]
+  const first = { x: from.x + (s.any() - 0.5) * 200, y: from.y + 100 }, then = { x: near(120), y: 340 }, low = { x: near(60), y: 460 }
+  return [[from, first, then, low], [low, { x: x - 180, y: 640 }, { x: from.x - 40, y: 520 }, { ...from }]]
 }
 
 const enemy = (s, { row, col, side }) => ({
@@ -130,6 +128,8 @@ function fly(s, e, tell) {
   e.t += e.speed
   const part = e.way[e.part]
   if (part) {
+    // Its place sways on meanwhile: the way ends where the place is now.
+    if (e.part === e.way.length - 1) Object.assign(part[3], slot(e.row, e.col, s.sway))
     const p = bezier(Math.min(1, e.t), ...part), q = bezier(Math.min(1, e.t + 0.02), ...part)
     e.x = p.x; e.y = p.y
     e.dx = q.x - p.x; e.dy = q.y - p.y
@@ -225,7 +225,7 @@ export function step(s, hands, tell) {
   if (s.beam) pull(s, tell)
 
   for (const b of s.shots) {
-    const e = s.enemies.find((o) => Math.abs(o.x - b.x) < 14 && Math.abs(o.y - b.y) < 14)
+    const e = s.enemies.find((o) => !o.dead && Math.abs(o.x - b.x) < 14 && Math.abs(o.y - b.y) < 14)
     if (e) strike(s, b, e, tell)
   }
   s.enemies = s.enemies.filter((e) => !e.dead)
