@@ -2,7 +2,8 @@
    high with the bars of a phone tucked away (lvh); buttons and words keep to the
    part that is always in view (svh). */
 .lodge-track { position: relative; }
-.lodge-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: rgb(var(--bg-c)); color: rgb(var(--ink-1-c)); isolation: isolate; }
+.lodge-stage { --h: 100vh; position: sticky; top: 0; height: var(--h); overflow: hidden; background: rgb(var(--bg-c)); color: rgb(var(--ink-1-c)); isolation: isolate; }
+@supports (height: 100lvh) { .lodge-stage { --h: 100lvh; } .lodge-stage--calm { --h: 100svh; } }
 .lodge-way { height: 300vh; }
 .lodge-rest { height: 45vh; }
 .lodge-safe { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; pointer-events: none; }
@@ -12,7 +13,7 @@
 .lodge-stage[data-ready="true"] .lodge-canvas { opacity: 1; }
 
 /* The first picture lies exactly where the canvas will draw it (frame() in camera.js). */
-.lodge-first img { position: absolute; left: 50%; top: 50%; max-width: none; width: max(106vw, 106lvh * 16 / 9); aspect-ratio: 16 / 9; object-fit: cover; translate: -50% -50%; }
+.lodge-first img { position: absolute; left: 50%; top: 50%; max-width: none; width: max(106vw, var(--h) * 1.06 * 16 / 9); aspect-ratio: 16 / 9; object-fit: cover; translate: -50% -50%; }
 
 .lodge-shade { position: absolute; inset: 0; opacity: 0; background: radial-gradient(90% 90% at 0% 100%, rgb(var(--bg-c) / 0.62), transparent 62%); }
 .lodge-stage--calm[data-in="true"] .lodge-shade { opacity: 1; }
@@ -61,8 +62,8 @@
 .lodge-spot:hover i::before { transform: scale(1.25); }
 
 @media (max-aspect-ratio: 86/100) {
-  .lodge-first img { width: auto; height: max(106lvh, 132.5vw); aspect-ratio: 4 / 5; }
-  .lodge-stage[data-in="true"] .lodge-first img { height: calc(max(74lvh, 125vw) * 1.06); top: 37%; }
+  .lodge-first img { width: auto; height: max(var(--h) * 1.06, 132.5vw); aspect-ratio: 4 / 5; }
+  .lodge-stage[data-in="true"] .lodge-first img { height: calc(max(var(--h) * 0.74, 125vw) * 1.06); top: 37%; }
   .lodge-shade { background: linear-gradient(transparent 52%, rgb(var(--bg-c) / 0.86) 76%, rgb(var(--bg-c))); }
   .lodge-name { font-size: 31vw; line-height: 0.86; top: calc(var(--nav-bottom) + 4svh); white-space: normal; }
   .lodge-name span { display: block; }
@@ -74,8 +75,25 @@
   .lodge-card__ways { margin-top: 14px; gap: 6px; }
 }
 
+/* A phone on its side: the house stands between the two words, the card is wide and low. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lodge-name { font-size: min(27svh, 13vw); top: calc(var(--nav-bottom) + 5svh); }
+  .lodge-name .text-grad { margin-left: 2.3em; }
+  .lodge-intro { bottom: 14px; grid-auto-flow: column; align-items: center; justify-content: center; gap: 20px; text-align: left; }
+  .lodge-intro p { font-size: 1rem; }
+  .lodge-card { width: min(470px, 56vw); bottom: 12px; padding: 16px 18px; border-radius: 22px; }
+  .lodge-card__name { font-size: 1.625rem; }
+  .lodge-card__says { margin-top: 4px; font-size: 1rem; line-height: 1.4; }
+  .lodge-card__links { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+  .lodge-card__link { min-height: 60px; padding: 8px 14px; }
+  .lodge-card__ways { margin-top: 10px; }
+  .lodge-leave.sid-btn { top: auto; bottom: 12px; }
+}
+
 /* ── Without the walk ── */
-.lodge-stage--calm { position: relative; height: 100vh; height: 100svh; min-height: 560px; }
+.lodge-stage--calm { position: relative; }
+/* The text section lies over the lowest strip of the picture. */
+.lodge-stage--calm .lodge-safe { height: calc(var(--h) - 28px); }
 
 /* ── The rooms as text ── */
 .lodge-rooms { position: relative; margin-top: -28px; padding: clamp(64px, 9vw, 120px) 0 clamp(72px, 9vw, 128px); border-radius: 28px 28px 0 0; background: rgb(var(--bg-c)); }
