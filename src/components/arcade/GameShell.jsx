@@ -54,6 +54,7 @@ import GameRules from './GameRules'
 import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
+import Button from '../ui/Button'
 import { cardFrame } from './cardFrames'
 import { touchHints } from './touchHints'
 import GameOverlay from './GameOverlay'
@@ -185,8 +186,8 @@ const IconBtn = ({ onClick, title, children, tone = 'default', ariaLabel, disabl
     ? 'border-accent/50 hover:border-accent text-accent hover:bg-accent/15'
     : 'border-line-strong hover:border-ink-3 text-ink-2 hover:text-ink-1 hover:bg-ink-1/10'
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
       onClick={onClick}
       disabled={disabled}
       title={title}
@@ -194,7 +195,7 @@ const IconBtn = ({ onClick, title, children, tone = 'default', ariaLabel, disabl
       className={`h-11 w-11 sm:h-9 sm:w-9 shrink-0 flex items-center justify-center rounded-lg border transition-colors disabled:pointer-events-none disabled:opacity-40 ${toneCls}`}
     >
       {children}
-    </button>
+    </Button>
   )
 }
 
@@ -642,14 +643,14 @@ export default function GameShell({
           )}
           <div className="flex-1" />
           {onRestart && (
-            <button
-              type="button"
+            <Button
+              variant="bare"
               onClick={onRestart}
               className="shrink-0 inline-flex min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong hover:border-ink-3 text-ink-2 hover:text-ink-1 hover:bg-ink-1/10 text-xs font-medium transition-colors"
             >
               <IconReload />
               Restart
-            </button>
+            </Button>
           )}
         </div>
       </footer>

@@ -20,6 +20,7 @@
 //     rulebooks stay easy to grep and diff.
 
 import { useEffect, useRef } from 'react'
+import Button from '../ui/Button'
 
 export default function GameRules({
   open,
@@ -71,8 +72,8 @@ export default function GameRules({
           >
             {title}
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="bare"
             onClick={onClose}
             aria-label="Close rules"
             className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-line-strong hover:border-ink-3 text-ink-2 hover:text-ink-1 hover:bg-ink-1/10 transition-colors"
@@ -81,7 +82,7 @@ export default function GameRules({
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-          </button>
+          </Button>
         </header>
 
         <div className="overflow-y-auto px-5 py-4 space-y-4">
@@ -102,13 +103,7 @@ export default function GameRules({
         </div>
 
         <footer className="px-5 py-3 border-t border-line shrink-0 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex min-h-[44px] items-center gap-2 px-5 rounded-lg bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-colors"
-          >
-            Got it
-          </button>
+          <Button variant="primary" onClick={onClose} className="!min-h-[44px] !px-5 !font-semibold">Got it</Button>
         </footer>
       </div>
     </div>
