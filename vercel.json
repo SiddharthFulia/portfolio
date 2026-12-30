@@ -75,6 +75,7 @@
     { "source": "/sentinel/:path+", "destination": "/ai/vision/sentinel/:path+", "permanent": true },
     { "source": "/summarizer", "destination": "/ai/summarize", "permanent": true },
     { "source": "/summarizer/:path+", "destination": "/ai/summarize/:path+", "permanent": true },
+    { "source": "/laserhands.html", "destination": "/hand?mode=laser", "permanent": true },
     { "source": "/ai-studio", "destination": "/ai", "permanent": true },
     { "source": "/ai-studio/:path+", "destination": "/ai/:path+", "permanent": true }
   ],
@@ -126,7 +127,7 @@
       ]
     },
     {
-      "source": "/(laserhands|supersplat/index|video-editor-advanced/index)\\.html",
+      "source": "/(supersplat/index|video-editor-advanced/index)\\.html",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex" }
       ]
