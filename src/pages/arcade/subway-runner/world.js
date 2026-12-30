@@ -190,9 +190,10 @@ export default function makeWorld(stage) {
     grain, build, now: now3,
     /** The place at a distance: 0, 1 or 2. */
     placeAt: (at) => ((Math.floor(at / LONG) % 3) + 3) % 3,
-    show(gone, eye, now, speed) {
+    /** `behind`: metres of the way behind the camera that it may see when it looks back. */
+    show(gone, eye, now, speed, behind = 0) {
       clock.value = (now / 1000) % 1000
-      const n = Math.floor(gone / LONG), back = Math.floor((gone - eye - 2) / LONG)
+      const n = Math.floor(gone / LONG), back = Math.floor((gone - eye - 2 - behind) / LONG)
       for (const p of built) if (p) p.group.visible = false
       for (let k = back; k <= n + 1; k++) {
         const i = ((k % 3) + 3) % 3, p = built[i] ?? (k === n ? build(i) : null)
@@ -202,8 +203,8 @@ export default function makeWorld(stage) {
         // every second time round, left and right change places
         p.group.scale.x = Math.floor(k / 3) % 2 ? -1 : 1
         const here = gone - eye - k * LONG
-        for (const m of p.long) within(m.geometry, here - 1, here + PLACES[i].paint.far + 6)
-        if (p.fine) within(p.fine.geometry, here - 1, here + 58)
+        for (const m of p.long) within(m.geometry, here - 1 - behind, here + PLACES[i].paint.far + 6)
+        if (p.fine) within(p.fine.geometry, here - 1 - behind, here + 58)
         if (p.outside) p.outside.visible = here > -17
         if (p.veil) { p.veil.material.opacity = Math.max(0, Math.min(1, (-12.5 - here) / 4)); p.veil.visible = p.veil.material.opacity > 0 }
         for (const l of p.live) l.update(now, gone - k * LONG, speed)
