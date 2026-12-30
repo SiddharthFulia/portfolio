@@ -3,6 +3,7 @@
 //   BASE_URL=http://localhost:4173 node scripts/test-algorithms-browser.mjs            all problems, then the panel
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs pair-with-given-sum            only these: the look, and our solution handed in
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs --panel                         overview, sections and the panel, without the problem pages
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs --once <names>                  every page once on a phone, and Run in Python
 //   PYODIDE=<folder>     files of Pyodide 0.24.1, to run Python without a download
 //   COMPILERS=<folder>   jdk/ and gcc/: the stand-in for the compiler service then really compiles
 //   SHOTS=<folder>       saves a picture of every page, wide and on a phone
@@ -20,7 +21,7 @@ import { allProblems } from './algorithms/files.mjs'
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173', { PYODIDE, COMPILERS, SHOTS } = process.env
-const names = process.argv.slice(2).filter((a) => a !== '--panel'), panelOnly = process.argv.includes('--panel')
+const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), panelOnly = process.argv.includes('--panel'), once = process.argv.includes('--once')
 const all = await allProblems(), problems = panelOnly ? [] : all.filter((p) => !names.length || names.includes(p.slug))
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
@@ -115,9 +116,9 @@ const LOOK = () => {
   return [...new Set(out)]
 }
 const look = async (path, name) => {
-  for (const [w, theme] of [[1440, 'dark'], [1024, 'light'], [390, 'dark'], [360, 'light']]) {
-    const page = await open({ w, theme, touch: w < 600 })
-    await page.goto(BASE + path)
+  for (const [w, theme] of once ? [[390, path.length % 2 ? 'dark' : 'light']] : [[1440, 'dark'], [1024, 'light'], [390, 'dark'], [360, 'light']]) {
+    const page = await open({ w, theme, touch: w < 600, ...(once && { h: 844 }) })
+    await page.goto(BASE + path + (once && name ? '?lang=python' : ''))
     await page.waitForSelector('.alg-page', { timeout: 15000 }).catch(() => {})
     await page.waitForTimeout(500)
     let found = await page.evaluate(LOOK)
@@ -140,6 +141,12 @@ const look = async (path, name) => {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-work-${width}.png` })
       if (width === 1440) { await page.getByRole('button', { name: 'Reading view' }).click(); await page.waitForTimeout(150) }
     }
+    if (once && name) {
+      if (await page.locator('.alg-question svg.alg-svg, #solutions svg.alg-svg').count() < 2) found.push('a drawing is missing')
+      await page.locator('.alg-editor textarea').fill(withoutMarks(all.find((p) => p.slug === name).approaches.at(-1).code.python).text)
+      await page.getByRole('button', { name: 'Run', exact: true }).first().click()
+      await page.waitForFunction(() => /All \d+ are right/.test(document.querySelector('.alg-status')?.textContent ?? ''), null, { timeout: 45000 }).catch(async () => found.push(`Run in Python: ${await page.locator('.alg-status').textContent()}`))
+    }
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${(name ?? path.replaceAll('/', '_'))}-${w}.png`, fullPage: true })
     for (const t of new Set([...found, ...page.errors])) say(false, `${path} at ${w}: ${t}`)
     await page.context().close()
@@ -148,10 +155,10 @@ const look = async (path, name) => {
 const looks = problems.map((p) => [`/algorithms/${p.slug}`, p.slug])
 if (!names.length) looks.push(['/algorithms'], ...SECTIONS.filter((s) => all.some((p) => p.section === s.id)).map((s) => [`/algorithms/problems/${s.id}`]))
 await Promise.all([0, 1, 2].map(async () => { for (let x = looks.shift(); x; x = looks.shift()) await look(...x) }))
-say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at 1440, 1024, 390 and 360 px`)
+say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at ${once ? '390 by 844, and Run in Python' : '1440, 1024, 390 and 360 px'}`)
 
 /* ── Our own solution is accepted, on every page and in every language ── */
-if (!panelOnly) {
+if (!panelOnly && !once) {
   const langs = ['js', ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])], rest = [...problems]
   const before = bad
   let handed = 0, again = 0
