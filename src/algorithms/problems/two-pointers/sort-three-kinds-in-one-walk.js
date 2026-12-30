@@ -77,7 +77,7 @@ export default {
       views: { belt: { type: 'row', label: 'belt' }, counts: { type: 'map', label: 'counts: kind → boxes' } },
       *steps({ belt }) {
         const counts = [0, 0, 0], pairs = () => counts.map((n, kind) => [kind, n])
-        yield { at: 'begin', say: 'No box has been counted yet, so all three counters are 0.', vars: {}, belt: { cells: belt }, counts: { pairs: pairs() } }
+        yield { at: 'begin', say: 'Wanted is glass, then paper, then metal. Boxes of one kind are alike, so three counts are all we need. They begin with 0.', vars: {}, belt: { cells: belt }, counts: { pairs: pairs() } }
         for (let i = 0; i < belt.length; i++) {
           counts[belt[i]]++
           yield { at: 'count', say: `Place ${i} is ${NAME[belt[i]]}. That makes ${boxes(counts[belt[i]])} of kind ${belt[i]}.`, vars: { i }, belt: { cells: belt, at: { i }, tone: { now: [i], gone: range(0, i) } }, counts: { pairs: pairs(), tone: { now: [belt[i]] } } }
@@ -264,7 +264,7 @@ vector<int>& sortBelt(vector<int>& belt) {
         let low = 0, i = 0, high = n - 1
         const parts = (l, m, h) => ({ glass: [0, l - 1], paper: [l, m - 1], metal: [h + 1, n - 1] })
         const draw = (at, say, tone, vars = { low, i, high }) => ({ at, say, vars, belt: { cells: belt, at: { low: Math.min(low, n), i, high: high < 0 ? null : high }, span: parts(low, i, high), tone } })
-        yield draw('begin', `All ${boxes(n)} are unknown. The glass will end at low, the metal begins behind high.`, {})
+        yield draw('begin', `Glass will gather in front of low, metal behind high, and paper between them. All ${boxes(n)} are still unknown.`, {})
         while (i <= high) {
           const box = belt[i]
           if (box === 0) {

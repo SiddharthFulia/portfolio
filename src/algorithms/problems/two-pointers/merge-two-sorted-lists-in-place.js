@@ -263,7 +263,7 @@ vector<int>& mergeInto(vector<int>& shelf, const vector<int>& extra) {
         const n = shelf.length
         let i = n - extra.length - 1, j = extra.length - 1, place = n - 1
         const pointers = () => ({ i: i < 0 ? null : i, place: place < 0 ? null : place })
-        yield { at: 'begin', say: `${i < 0 ? 'There is no old file.' : `i stands on the last old file, the ${shelf[i]}.`} ${j < 0 ? 'The box is empty.' : `j stands on the last extra one, the ${extra[j]}.`} The first place to fill is the last one, ${place}.`, vars: { i, j, place }, shelf: { cells: shelf, at: pointers(), tone: { gone: range(i + 1, n) } }, extra: { cells: extra, at: { j: j < 0 ? null : j } } }
+        yield { at: 'begin', say: `${i < 0 ? 'There is no old file.' : `i stands on the last old file, the ${shelf[i]}.`} ${j < 0 ? 'The box is empty.' : `j stands on the last extra one, the ${extra[j]}.`} The larger of the two belongs at the very end, place ${place}.`, vars: { i, j, place }, shelf: { cells: shelf, at: pointers(), tone: { gone: range(i + 1, n) } }, extra: { cells: extra, at: { j: j < 0 ? null : j } } }
         while (j >= 0) {
           const a = shelf[i], b = extra[j], old = i >= 0 && a > b, x = old ? a : b
           shelf[place] = x

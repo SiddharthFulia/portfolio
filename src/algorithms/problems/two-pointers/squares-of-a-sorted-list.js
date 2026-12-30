@@ -141,7 +141,7 @@ vector<int> penalties(const vector<int>& errors) {
         while (right < n && errors[right] < 0) right++
         let left = right - 1
         const used = () => range(left + 1, right)
-        yield { at: 'change', say: right === n ? 'There is no number from 0 upwards. Only the left finger has something to do.' : right ? `${errors[right]} is the first number that is not negative. The fingers begin there and at ${errors[left]}, right before it.` : 'No number is negative, so there is nothing for the left finger.', vars: { left, right }, errors: { cells: errors, at: { left: left < 0 ? null : left, right } }, answer: { cells: answer } }
+        yield { at: 'change', say: right === n ? 'There is no number from 0 upwards. Only the left finger has something to do.' : right ? `${errors[right]} is the first number that is not negative. Near it the squares are smallest. The fingers begin there and at ${errors[left]}, right before it.` : 'No number is negative, so there is nothing for the left finger.', vars: { left, right }, errors: { cells: errors, at: { left: left < 0 ? null : left, right } }, answer: { cells: answer } }
         while (left >= 0 || right < n) {
           const takeLeft = right === n || (left >= 0 && -errors[left] <= errors[right])
           const both = left >= 0 && right < n, x = takeLeft ? errors[left] : errors[right], other = takeLeft ? errors[right] : errors[left], spot = takeLeft ? left : right
@@ -249,7 +249,7 @@ vector<int> penalties(const vector<int>& errors) {
       *steps({ errors }) {
         const n = errors.length, answer = Array(n).fill(null)
         let lo = 0, hi = n - 1
-        yield { at: 'begin', say: `Put one finger on each end. The answer has ${n} free ${n === 1 ? 'place' : 'places'}, and the last one is filled first.`, vars: { lo, hi }, errors: { cells: errors, at: { lo, hi } }, answer: { cells: answer } }
+        yield { at: 'begin', say: `Far from 0 means a large square, and the numbers furthest from 0 stand at the ends. So put a finger on each end, and fill the answer from the back.`, vars: { lo, hi }, errors: { cells: errors, at: { lo, hi } }, answer: { cells: answer } }
         for (let place = n - 1; place >= 0; place--) {
           const a = errors[lo], b = errors[hi], left = Math.abs(a) > Math.abs(b), x = left ? a : b, spot = left ? lo : hi, vars = { lo, hi, place }
           answer[place] = x * x

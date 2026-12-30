@@ -149,7 +149,7 @@ vector<int>& turnAround(vector<int>& wagons) {
       views: { wagons: { type: 'row', label: 'wagons' }, turned: { type: 'row', label: 'turned: the second list' } },
       *steps({ wagons }) {
         const n = wagons.length, turned = []
-        yield { at: 'begin', say: 'Lay an empty list beside the train.', vars: {}, wagons: { cells: wagons }, turned: { cells: turned } }
+        yield { at: 'begin', say: 'Read from the back, the train is turned already. So lay an empty list beside it and write the wagons down in that order.', vars: {}, wagons: { cells: wagons }, turned: { cells: turned } }
         for (let i = n - 1; i >= 0; i--) {
           turned.push(wagons[i])
           yield { at: 'read', say: `Read the ${wagons[i]} at place ${i} and write it to place ${turned.length - 1} of the second list.`, vars: { i }, wagons: { cells: wagons, at: { i }, tone: { gone: range(i + 1, n), now: [i] } }, turned: { cells: turned, tone: { good: [turned.length - 1] } } }
@@ -224,7 +224,7 @@ vector<int>& turnAround(vector<int>& wagons) {
       *steps({ wagons }) {
         const n = wagons.length, done = (lo, hi) => [...range(0, lo), ...range(hi + 1, n)]
         let lo = 0, hi = n - 1
-        yield { at: 'begin', say: n ? `Put lo on the first wagon and hi on the last.` : 'The train is empty. hi stands in front of lo from the start, so nothing is swapped.', vars: { lo, hi }, wagons: { cells: wagons, at: n ? { lo, hi } : {} } }
+        yield { at: 'begin', say: n ? 'The first wagon belongs at the end and the last one in front, so they can trade places. Put lo on the first and hi on the last.' : 'The train is empty. hi stands in front of lo from the start, so nothing is swapped.', vars: { lo, hi }, wagons: { cells: wagons, at: n ? { lo, hi } : {} } }
         while (lo < hi) {
           const a = wagons[lo], b = wagons[hi]
           wagons[lo] = b
