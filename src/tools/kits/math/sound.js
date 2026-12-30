@@ -26,5 +26,7 @@ export function ring(tune, seconds = 0) {
   const at = c.currentTime + Math.max(0, seconds) + 0.03, all = TUNES[tune].map(([t, hz, long]) => note(at + t, hz, long));
   return () => all.forEach((o) => { try { o.stop(); } catch { /* it has rung already */ } });
 }
+/** The clock of the sound card, and whether it runs: a browser wants a tap on the page first, and a sleeping phone stops it. */
+export const soundClock = () => ({ at: ctx?.currentTime ?? 0, runs: ctx?.state === "running" });
 /** One beat of the metronome at a moment of the sound clock. */
 export const beat = (at, strong, loud = 1) => note(at, strong ? 1568 : 1046, 0.05, (strong ? 0.4 : 0.24) * loud, "triangle");
