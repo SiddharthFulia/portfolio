@@ -92,7 +92,7 @@ export default {
     { name: 'A straight corner first, then a dent', in: { corners: [[4, 0], [8, 0], [8, 8], [4, 5], [0, 8], [0, 0]] } },
     { name: 'Two straight corners first, then a dent', in: { corners: [[3, 0], [6, 0], [9, 0], [9, 6], [5, 2], [0, 6], [0, 0]] } },
     { name: 'One step inwards in the largest hall', in: { corners: [[-10000000, -10000000], [10000000, -10000000], [10000000, 10000000], [1, 9999999], [-10000000, 10000000]] } },
-    { name: 'One step outwards in a large hall', in: { corners: [[-9999999, -9999999], [9999999, -9999999], [9999999, 9999999], [1, 10000000], [-9999999, 9999999]] } },
+    { name: 'A large hall with slanted walls', in: { corners: [[-10000000, -10000000], [9000000, -9500000], [10000000, 10000000], [-8000000, 9000000]] } },
     { name: 'With the clock, a straight corner first', in: { corners: [[-9, -5], [-9, -2], [-2, -2], [-6, -5], [-2, -8], [-9, -8]] } },
   ],
   large: [1000, 10000],

@@ -64,6 +64,7 @@ export default {
     { name: 'Places below zero, some noted twice', in: { points: [[-5, -1], [0, 3], [-5, -1], [2, -6], [0, 3], [-1, -1], [2, -6]] } },
     { name: 'Two on the left and two on the right', in: { points: [[9, 10], [1, 8], [9, 2], [1, 3], [5, 6]] } },
     { name: 'One tree a little outside the line', in: { points: [[0, 0], [10, 1], [20, 2], [30, 4], [40, 4]] } },
+    { name: 'A wide meadow', in: { points: [[-10000000, -10000000], [9000000, -9500000], [1000000, 2000000], [10000000, 10000000], [-8000000, 9000000], [-3000000, -4000000]] } },
     { name: 'The corners of the largest meadow', in: { points: [[10000000, 10000000], [-10000000, 10000000], [9999999, 9999999], [-10000000, -10000000], [10000000, -10000000], [0, 9999999]] } },
   ],
   large: [500, 50000],
