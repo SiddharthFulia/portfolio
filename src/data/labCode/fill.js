@@ -14,7 +14,8 @@
 // A shared piece stands in a file of its own. A line that holds only
 // "@include core/marquee.css" in a comment is replaced by that file.
 //
-// A setting is written once per file, in the way of its language:
+// A setting is written once per language of a file, in the way of that language
+// (the script and the style of a component can both hold its default):
 //   speed = 30   speed: 30   SPEED = 30   speed = input(30)   --speed: 30s;
 //   speed: { type: Number, default: 30 }
 // What the visitor chose takes the place of the literal; the unit stays.
@@ -55,6 +56,8 @@ const spellings = (name) => { const snake = kebab(name).replaceAll('-', '_'); re
 
 const LITERAL = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|0x[\da-fA-F]+|-?\d+(?:\.\d+)?[a-z%]*|\b(?:true|false|True|False)\b|\[(?:[^[\]'"]|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")*\]/y
 const number = (n) => String(Math.round(n * 1000) / 1000)
+// const FLICKER = [...] is not the setting flicker = 4
+const fits = (value, old) => (Array.isArray(value) ? old[0] === '[' : typeof value === 'string' ? /^(?:['"]|0x)/.test(old) : typeof value === 'boolean' ? /^[tTfF]/.test(old) : /^-?\d/.test(old))
 
 function write(value, old) {
   if (typeof value === 'string' && old.startsWith('0x')) return `0x${value.replace('#', '')}`
@@ -73,7 +76,7 @@ function fillCode(text, name, value) {
   for (const m of text.matchAll(start)) {
     LITERAL.lastIndex = m.index + m[0].length
     const old = LITERAL.exec(text)
-    if (old) return text.slice(0, old.index) + write(value, old[0]) + text.slice(old.index + old[0].length)
+    if (old && fits(value, old[0])) return text.slice(0, old.index) + write(value, old[0]) + text.slice(old.index + old[0].length)
   }
   return null
 }
@@ -97,7 +100,7 @@ export function fill(text, ext, values, chosen) {
     let found = false
     for (const part of parts) {
       const done = part.lang === 'css' ? fillCss(part.text, name, value) : part.lang === 'html' ? fillWords(part.text, values[name], value) : fillCode(part.text, name, value)
-      if (done !== null) { part.text = done; found = true; break }
+      if (done !== null) { part.text = done; found = true }
     }
     if (!found) missed.push(name)
   }
