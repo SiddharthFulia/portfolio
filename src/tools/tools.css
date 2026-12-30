@@ -51,6 +51,7 @@
 .tl-field { min-width: 0; }
 .tl-field[data-wide], .tl-switch { grid-column: 1 / -1; }
 .tl-span .tl-switch { grid-column: auto; align-self: end; }
+.tl-span .tl-fields:not(:has(> .tl-field)) .tl-switch { align-self: start; }
 .tl-field > .tl-label { margin-bottom: 0.45rem; }
 .tl-field > .tl-hint { margin-top: 0.4rem; }
 .tl-input { width: 100%; min-height: 48px; border: 1px solid var(--line-strong); border-radius: 14px; padding: 0.7rem 0.95rem; font-size: 1rem; line-height: 1.45; color: var(--text-1); background: rgb(var(--bg-c) / 0.55); transition: border-color 0.18s, box-shadow 0.18s; }
@@ -64,6 +65,8 @@
 .tl-in-text, .tl-out-text { min-height: clamp(13rem, 34vh, 22rem); }
 .tl-in[data-over] .tl-input { border-color: var(--accent); }
 .tl-out-text { background: rgb(var(--ink-1-c) / 0.035); }
+/* under a number or a drawing the text is as high as it is long, not as high as the field beside it */
+@supports (field-sizing: content) { .tl-answer > :is(.tl-big, figure, div, svg, ul, ol) + .tl-out .tl-out-text { min-height: 3.5rem; max-height: 30rem; field-sizing: content; } }
 .tl-out .tl-actions { margin-top: 0.9rem; }
 .tl-with-unit { display: flex; align-items: center; position: relative; }
 .tl-unit { position: absolute; right: 1rem; color: var(--text-2); pointer-events: none; }
