@@ -102,7 +102,7 @@ export const GAMES = [
   { slug: 'defender',        title: 'Defender',            category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'Rescue humans from abductors on a scrolling planet.' },
 
   // Strategy Pack (5)
-  { slug: 'tower-defense',   title: 'Tower Defense',       category: 'Strategy', difficulty: 4, estMinutes: 15, desc: 'Build towers on a path. Waves of enemies march.' },
+  { slug: 'tower-defense',   title: 'Tower Defense',       category: 'Strategy', difficulty: 4, estMinutes: 15, desc: 'Towers beside the road, beetles on it. Keep them out of the castle.' },
   { slug: 'mini-rts',        title: 'Mini RTS',            category: 'Strategy', difficulty: 4, estMinutes: 20, desc: 'Gather, build, command squads. Fog of war.' },
   { slug: 'city-builder',    title: 'City Builder',        category: 'Strategy', difficulty: 3, estMinutes: 20, desc: 'Zone, tax, watch neighbourhoods evolve.' },
   { slug: 'snake-ai',        title: 'Snake AI',            category: 'Strategy', difficulty: 3, estMinutes: 15, desc: 'Watch a genetic-algorithm-trained snake play itself.' },
