@@ -350,6 +350,7 @@ int doubleKey(const vector<int>& keys) {
         const { node, ...map } = trail(keys)
         let slow = keys[0], fast = keys[keys[0]], steps = 1
         const draw = (tone = {}, on = 'now') => ({ keys: { cells: keys, at: { slow, fast }, tone: { [on]: [...new Set([slow, fast])] } }, map: { ...map, at: { slow: node(slow), fast: node(fast) }, tone } })
+        yield { at: 'begin', say: 'Read each number as an arrow to that place. A number that is there twice is a place with two arrows: the entrance of a circle. Look for it with two walkers.', vars: {}, keys: { cells: keys }, map: { ...map, at: { start: node(0) } } }
         yield { at: 'begin', say: `Both start at place 0. The slow one goes to place ${slow}, the fast one takes two arrows and comes to place ${fast}.`, vars: { slow, fast }, ...draw({ now: [node(slow)], pair: [node(fast)] }) }
         while (slow !== fast) {
           const over = keys[fast]
