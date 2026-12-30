@@ -97,14 +97,14 @@ export default {
         const nodes = nodesOf(order.length), kept = []
         const draw = (at, say, tone = {}, paths = {}, i = {}, vars = {}) => ({ at, say, vars, book: { nodes, edges: rules, tone, paths: { good: kept, ...paths } }, order: { cells: order, tone: Object.fromEntries(Object.entries(tone).map(([k, xs]) => [k, xs.map((x) => order.indexOf(x))])), at: i } })
         for (const [k, [a, b]] of rules.entries()) {
-          yield draw('rule', `Rule ${k}: ${a} has to come before ${b}. Walk along the order from the front.`, { now: [a, b] }, { now: [[a, b]] }, { i: 0 }, { rule: k })
+          yield draw('rule', `Rule ${k}: ${a} has to come before ${b}. Walk along the order from the front.`, { now: [a, b] }, { now: [[a, b]] }, { i: 0 }, { k })
           const i = order.findIndex((x) => x === a || x === b)
           if (order[i] === b) {
-            yield draw('broken', `At place ${i} you meet ${b}, and ${a} has not come yet. Rule ${k} is broken, so the answer is ${k}.`, { bad: [a, b] }, { bad: [[a, b]] }, { i }, { rule: k })
+            yield draw('broken', `At place ${i} you meet ${b}, and ${a} has not come yet. Rule ${k} is broken, so the answer is ${k}.`, { bad: [a, b] }, { bad: [[a, b]] }, { i }, { k })
             return k
           }
           kept.push([a, b])
-          yield draw('kept', `At place ${i} you meet ${a} first. The rule is kept.`, { good: [a], now: [b] }, {}, { i }, { rule: k })
+          yield draw('kept', `At place ${i} you meet ${a} first. The rule is kept.`, { good: [a], now: [b] }, {}, { i }, { k })
         }
         yield draw('end', rules.length ? 'All rules are tested, and none is broken. The answer is -1.' : 'There are no rules, so none can be broken. The answer is -1.')
         return -1

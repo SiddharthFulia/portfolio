@@ -93,7 +93,7 @@ export default {
       *steps({ n, open, cat, bowl }) {
         const nodes = nodesOf(n), marked = [cat]
         let round = 0, changed = true
-        const draw = (at, say, tone = {}, door = {}, paths = {}) => ({ at, say, vars: { round }, castle: { nodes, edges: open, tone: { pair: marked, ...tone }, paths }, doors: { cells: open.map(([a, b]) => `${a}–${b}`), tone: door } })
+        const draw = (at, say, tone = {}, door = {}, paths = {}) => ({ at, say, vars: { changed }, castle: { nodes, edges: open, tone: { pair: marked, ...tone }, paths }, doors: { cells: open.map(([a, b]) => `${a}–${b}`), tone: door } })
         yield draw('begin', `The cat is in ${cat}. Mark this room.`, { now: [cat] })
         while (changed) {
           changed = false
@@ -311,17 +311,17 @@ bool catGetsMilk(int n, const vector<vector<int>>& open, int cat, int bowl) {
       *steps({ n, open, cat, bowl }) {
         const near = nodesOf(n).map(() => []), nodes = nodesOf(n), found = new Set([cat]), pile = [cat], seen = []
         for (const [a, b] of open) { near[a].push(b); near[b].push(a) }
-        const draw = (at, say, tone = {}, paths = {}) => ({ at, say, vars: { found: found.size }, castle: { nodes, edges: open, tone: { kept: seen, pair: pile, ...tone }, paths }, pile: { cells: pile, tone: { pair: places(pile) } } })
-        yield draw('begin', `List the open doors of each room. The cat is in ${cat}, so this room goes on the pile first.`)
+        const draw = (at, say, vars, tone = {}, paths = {}) => ({ at, say, vars, castle: { nodes, edges: open, tone: { kept: seen, pair: pile, ...tone }, paths }, pile: { cells: pile, tone: { pair: places(pile) } } })
+        yield draw('begin', `List the open doors of each room. The cat is in ${cat}, so this room goes on the pile first.`, {})
         while (pile.length) {
           const room = pile.pop()
-          if (room === bowl) { yield draw(['visit', 'milk'], `Visit ${room}. Here is the milk, so the answer is true.`, { good: [room] }); return true }
+          if (room === bowl) { yield draw(['visit', 'milk'], `Visit ${room}. Here is the milk, so the answer is true.`, { room }, { good: [room] }); return true }
           const fresh = [...new Set(near[room])].filter((x) => !found.has(x))
           for (const other of fresh) { found.add(other); pile.push(other) }
-          yield draw(fresh.length ? ['visit', 'add'] : 'visit', `Visit ${room}. No milk here. ${fresh.length ? `Behind its doors ${list(fresh)} ${fresh.length === 1 ? 'is new, so it goes' : 'are new, so they go'} on the pile.` : near[room].length ? 'All rooms behind its doors were found before.' : 'It has no open door.'}`, { now: [room] }, { now: fresh.map((x) => [room, x]) })
+          yield draw(fresh.length ? ['visit', 'add'] : 'visit', `Visit ${room}. No milk here. ${fresh.length ? `Behind its doors ${list(fresh)} ${fresh.length === 1 ? 'is new, so it goes' : 'are new, so they go'} on the pile.` : near[room].length ? 'All rooms behind its doors were found before.' : 'It has no open door.'}`, { room }, { now: [room] }, { now: fresh.map((x) => [room, x]) })
           seen.push(room)
         }
-        yield draw('end', `The pile is empty. The cat can reach ${seen.length === 1 ? 'only its own room' : `${seen.length} rooms`}, and the milk is not there: false.`, { bad: [bowl] })
+        yield draw('end', `The pile is empty. The cat can reach ${seen.length === 1 ? 'only its own room' : `${seen.length} rooms`}, and the milk is not there: false.`, {}, { bad: [bowl] })
         return false
       },
       code: {

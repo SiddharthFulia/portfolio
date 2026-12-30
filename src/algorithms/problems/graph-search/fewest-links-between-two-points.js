@@ -96,7 +96,7 @@ export default {
       *steps({ n, friends, sender, receiver }) {
         const near = nearOf(n, friends), nodes = nodesOf(n), way = []
         let shortest = n, shown = 0
-        const draw = (at, say, tone = {}, line = 'pair') => ({ at, say, vars: { shortest: shortest === n ? 'none yet' : shortest }, graph: { nodes, edges: friends, tone: { pair: way, ...tone }, paths: { [line]: links(way) } }, way: { cells: way, tone: { pair: places(way), ...(tone.good && { good: places(way) }) } } })
+        const draw = (at, say, tone = {}, line = 'pair') => ({ at, say, vars: { best: shortest === n ? 'none yet' : shortest }, graph: { nodes, edges: friends, tone: { pair: way, ...tone }, paths: { [line]: links(way) } }, way: { cells: way, tone: { pair: places(way), ...(tone.good && { good: places(way) }) } } })
         function* go(person) {
           way.push(person)
           if (person === receiver) {
