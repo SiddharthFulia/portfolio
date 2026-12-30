@@ -10,6 +10,7 @@ import { BIN, STEP_MS, mostSeen, wholeTick } from '../src/components/play/shared
 import { Track } from '../src/components/play/shared/track.js'
 import makeClock from '../src/components/play/net/clock.js'
 import makeLive from '../src/components/play/net/live.js'
+import makePuckClock from '../src/components/play/games/glass-hockey/puckClock.js'
 
 const [id = 'glass-hockey', duels = 200, far = 150, near = 20, trick = ''] = process.argv.slice(2)
 const { default: rules } = await import(`../src/components/play/shared/games/${id}.js`)
@@ -19,7 +20,13 @@ const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 
 // What this player sees: their own figure ahead, the others as they were shown.
 const SEEN = {
-  'glass-hockey': (f) => f.mine,
+  // The puck has a clock of its own between the two times.
+  'glass-hockey'(f, me, mind, now, live) {
+    const puck = (mind.puck ??= makePuckClock(live, { ...rules.look, teamOf: rules.teamOf }, me)), mix = (a, b, k) => a + (b - a) * k
+    const m = f.mine.m.map((p, i) => (i === me ? p : { ...f.next.m[i], x: mix(f.past.m[i].x, f.next.m[i].x, f.k), y: mix(f.past.m[i].y, f.next.m[i].y, f.k) }))
+    const p = puck.show(f, 0.016, m[me], m.filter((_, i) => i !== me))
+    return p ? { ...f.mine, m, puck: p, wait: p.wait } : f.mine
+  },
   'thin-floor': (f) => f.mine,
   // The lights near the own head are taken at once on the page, before the server says so.
   'ribbon-arena'(f, me, mind, now) {
@@ -81,7 +88,9 @@ function duel(seed, delays, level, tricky) {
       if (now % 1000 === 7 * i || (now < 500 && now % 80 === 7 * i)) p.up.put(now, new Writer(8).u8(BIN.PING).u32(now).bytes())
       if ((now + p.phase) % 16) return
       const f = p.live.frame(now)
-      if (f && ++p.thinks % 4 === 0) p.live.input = { ...rules.input.neutral, ...rules.bot(SEEN(f, i, p.mind, now), i, p.mind) }
+      if (!f) return
+      const seen = SEEN(f, i, p.mind, now, p.live)
+      if (++p.thinks % 4 === 0) p.live.input = { ...rules.input.neutral, ...rules.bot(seen, i, p.mind) }
     })
     if (now > 20 * 60000) return null
   }
