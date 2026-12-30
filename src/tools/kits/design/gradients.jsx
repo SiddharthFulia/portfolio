@@ -118,7 +118,7 @@ export const StopFields = ({ s, set }) => {
 export const gradientMaker = studio({
   allow: { kind: ["linear", "radial", "conic"], angle: [0, 359], at: [0, 2] },
   start: flow(["#ff5f6d", "#ffc371"], { stops: [stop("#ff4d6d", 0), stop("#ff9e5e", 48), stop("#ffe38a", 100)] }),
-  hint: "Pull the knob to turn it, press the strip for a new colour", hintAt: { bottom: "auto", top: "0.9rem" },
+  hint: "Pull the knob, or press the strip", hintAt: { bottom: "auto", top: "0.9rem" },
   presets: [["Peach", flow(["#ff4d6d", "#ff9e5e", "#ffe38a"])], ["Lagoon", flow(["#0b3c5d", "#1f9e9e", "#b8f2c9"], { angle: 160 })], ["Berry", flow(["#3a0ca3", "#b5179e", "#ff7096"], { angle: 45 })], ["Halo", flow(["#fff3d6", "#ffb35c", "#c2410c"], { kind: "radial", x: 50, y: 0 })], ["Wheel", flow(["#ff3b30", "#ffcc00", "#34c759", "#0a84ff", "#af52de", "#ff3b30"], { kind: "conic", angle: 0, space: "srgb" })], ["Rings", { ...flow(["#14213d", "#fca311"], { kind: "radial", again: true, space: "srgb" }), stops: [stop("#14213d", 0), stop("#14213d", 4), stop("#fca311", 4), stop("#fca311", 8)] }], ["Night", flow(["#0b1026", "#312e81", "#7c3aed", "#fda4af"], { angle: 200 })]],
   Thumb: ({ s }) => <span style={{ position: "absolute", inset: 0, background: gradientCss(s) }} />,
   Stage: ({ s, set }) => {

@@ -107,7 +107,7 @@ export const designTokens = {
   kind: "text",
   input: { label: "Tokens as JSON, or CSS with variables", sample: SAMPLE, mono: true, placeholder: "{ \"color\": { \"ink\": \"#1b1a22\" } }\n\nor\n\n:root { --color-ink: #1b1a22; }", accept: ".json,.css,.scss,text/*" },
   fields: [
-    { id: "to", label: "JSON becomes", type: "choice", options: [["css", "CSS"], ["scss", "SCSS"], ["tailwind", "Tailwind 4"], ["js", "JavaScript"]] },
+    { id: "to", label: "JSON becomes", type: "choice", options: [["css", "CSS"], ["scss", "SCSS"], ["tailwind", "Tailwind"], ["js", "JS"]] },
     { id: "prefix", label: "Before every name", type: "text", placeholder: "none", default: "" },
     { id: "keep", label: "Links between tokens stay links", type: "switch", default: true },
     { id: "nest", label: "CSS becomes JSON", type: "choice", options: [["all", "Each word a level"], ["first", "By the first word"], ["flat", "One flat list"]] },

@@ -231,7 +231,7 @@ const Edge = ({ x, onMove, dot }) => <><i aria-hidden style={{ position: "absolu
 const seen = (d) => (d < 1 ? "Nobody sees a difference." : d < 2 ? "Only a trained eye sees it, side by side." : d < 3.5 ? "You see it when they touch." : d < 5 ? "Clearly two shades." : d < 12 ? "Two related colours." : "Two different colours.");
 export const compareColors = studio({
   start: { a: "#ff7a45", b: "#ff8a4c", cut: 50 },
-  hint: "Pull the edge between them",
+  hint: "Pull the edge between them", hintAt: { bottom: "auto", top: "0.9rem" },
   Stage: ({ s, set }) => {
     const a = read(s.a, "#808080"), b = read(s.b, "#808080"), d = delta2000(toLab(a), toLab(b));
     return (

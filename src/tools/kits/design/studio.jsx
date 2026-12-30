@@ -10,7 +10,7 @@
 //     presets: [["Soft", { … }], …], Thumb: ({ s }) => …,   ready-made starts
 //     surprise: (s) => ({ … }),                   the dice
 //     saves: (s, work) => [["PNG", "name.png", async () => blob], …],
-//     hint: "Move the light.",                    on the stage until something was changed
+//     hint: "Move the light.",                    on the stage until something was changed; under it on a phone
 //     (`tell({ … })` puts what the stage found out into `live`, the last thing Controls, Under, code and saves get;
 //     it is shown and never saved)
 //     note, tall, bare, flow, wide                a sentence; a higher stage; no box around it; not fixed on a phone; settings below
@@ -175,6 +175,7 @@ function Studio({ spec, tool, work }) {
       <div className="ds-main">
         <div className="ds-view" data-preview data-tall={spec.tall || undefined} data-bare={spec.bare || undefined} data-glide={glide ? true : undefined}><Stage {...shared} />{spec.hint && !canUndo && !moved && <p className="ds-hint" style={spec.hintAt}>{spec.hint}</p>}</div>
         <div className="ds-bar">
+          {spec.hint && <p className="ds-hint-under">{spec.hint}</p>}
           {Thumb && presets?.length > 0 && (
             <div className="ds-presets" role="group" aria-label="Ready-made">
               {presets.map(([name, p]) => <Button key={name} variant="bare" onClick={() => jump(p)} title={name}><span className="ds-thumb" aria-hidden><Thumb s={{ ...spec.start, ...p }} /></span><span>{name}</span></Button>)}
