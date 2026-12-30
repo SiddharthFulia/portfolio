@@ -25,6 +25,7 @@ export default function makeCloth(strings, bind, bones, J) {
   const was = new Vector3()
 
   return function hang(dt, spots, at, back, speed) {
+    const ground = 0.02 - Math.max(0, at.y)
     // the figure itself moves: what hangs stays a little behind
     v.copy(at).sub(was)
     was.copy(at)
@@ -61,6 +62,7 @@ export default function makeCloth(strings, bind, bones, J) {
           d.subVectors(p, s.p[i - 1])
           const l = d.length() || 1e-6
           p.copy(s.p[i - 1]).addScaledVector(d, s.long[i] / l)
+          if (p.y < ground) p.y = ground
         }
       }
       for (let i = 0; i < s.n - 1; i++) {

@@ -37,6 +37,8 @@ export const STYLE = {
   hips: 0.2, chest: 0.3, roll: 0.07, sway: 0.012, wide: 0.05, toes: 0.04,
   swing: 0.85, back: -0.1, out: 0.2, elbow: 1.65, flex: 0.3, twist: 0.3, fist: 0.95,
   jump: 'hurdle', smile: 0.35,
+  load: 0,        // 0..1, what the back carries: it must not go through the ground in a slide.
+                  // Below 0 lies flatter: the bars above the track hang at 0.98 m
 }
 
 // ── running ─────────────────────────────────────────────────────────
@@ -165,18 +167,18 @@ export function land(p, age) {
   for (const r of p.arm) { r.out += 0.35 * k; r.elbow -= 0.25 * k; r.swing -= 0.15 * k }
 }
 
-export function slide(p, { t, age, J, side }) {
+export function slide(p, { t, age, J, side, st: { load } }) {
   const b = p.body, up = J.hips[1], long = (J.thigh + J.shin) / 0.56, o = side ? 1 : -1
   const rise = ease((t - 0.78) / 0.22)
-  b.hy = 0.158 - up + rise * 0.16 + 0.006 * sin(age * 31)
+  b.hy = 0.158 - up + rise * 0.16 + 0.006 * sin(age * 31) + load * 0.05
   b.hz = 0.1
-  b.hipPitch = -0.72 + rise * 0.4
-  b.pitch = -0.86 + rise * 0.7
+  b.hipPitch = -0.72 + rise * 0.4 + load * 0.4 * (1 - rise)
+  b.pitch = -0.86 + rise * 0.7 + load * 0.62 * (1 - rise)
   b.hipYaw = o * 0.34
   b.hipRoll = -o * 0.2
   b.yaw = o * 0.2
   b.roll = -o * 0.12
-  b.headPitch = -0.12
+  b.headPitch = -0.12 + load * 0.2
   b.headYaw = -o * 0.05
   const f = p.leg[side], l = p.leg[1 - side]
   f.x = o * 0.1; f.y = 0.075 + 0.01 * sin(age * 27); f.z = -0.55 * long; f.pitch = -0.62; f.yaw = 0; f.splay = 0.05; f.toe = -0.15
