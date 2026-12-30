@@ -250,7 +250,7 @@ vector<int> boxSizes(int n) {
         const prime = Array(n).fill(null), counts = Array(n).fill(null)
         counts[0] = 1
         const draw = (at, say, vars, one = {}, two = {}) => ({ at, say, vars, primes: table(prime, one), counts: table(counts, two) })
-        yield draw('one', 'The 1 holds no prime at all. It has one divisor, itself.', {}, {}, { now: [[0, 0]] })
+        yield draw('one', 'Wanted is one prime factor of each number. With it the count follows from a smaller number. Only the 1 has none: it has one divisor.', {}, {}, { now: [[0, 0]] })
         for (let p = 2; p <= n; p++) {
           if (prime[p - 1]) continue
           const fresh = range(1, Math.floor(n / p) + 1).map((i) => i * p).filter((k) => !prime[k - 1])

@@ -90,7 +90,7 @@ export default {
       *steps({ cards }) {
         const sorted = [...cards].sort((a, b) => a - b), lonely = [], alone = []
         const draw = (at, say, i, tone = {}) => ({ at, say, vars: { i }, cards: { cells: sorted, at: { i }, tone: { gone: range(0, i).filter((k) => !alone.includes(k)), good: [...alone], ...tone } }, lonely: { cells: lonely, tone: { good: range(0, lonely.length) } } })
-        yield draw('sort', `Sort the ${cards.length} cards. Now the two cards of a pair lie side by side.`, 0)
+        yield draw('sort', `Sort the ${cards.length} cards. Now a card with a partner has it right beside it. Look for the two that have none.`, 0)
         for (let i = 0; i < sorted.length;) {
           if (sorted[i] === sorted[i + 1]) {
             yield draw('pair', `The next card is ${sorted[i]} as well. That is a pair, so step over both.`, i, { pair: [i, i + 1] })
@@ -196,7 +196,7 @@ vector<int> lonelyCards(vector<int> row) {
         for (const [i, card] of cards.entries()) {
           const before = times.get(card) ?? 0
           times.set(card, before + 1)
-          yield draw('count', before ? `${card} is in the map already. This is its partner, so the count goes up to 2.` : `${card} is new. It gets the count 1 for now.`, i, { gone: range(0, i), now: [i] }, { now: [card] })
+          yield draw('count', before ? `${card} is in the map already. This is its partner, so the count goes up to 2.` : i ? `${card} is new. It gets the count 1 for now.` : `Count how often each number comes. ${card} is new and gets the count 1 for now.`, i, { gone: range(0, i), now: [i] }, { now: [card] })
         }
         for (const [card, n] of times) {
           if (n !== 1) continue
@@ -295,7 +295,7 @@ vector<int> lonelyCards(const vector<int>& cards) {
         })
         for (const [i, card] of cards.entries()) {
           mix ^= card
-          yield draw('mix', `${sumOf(card)}. ${card ? `Flip ${partsOf(card).length > 1 ? 'these switches' : 'it'}, and` : 'Nothing is flipped,'} mix is ${mix}.`, i, card, { now: ones(0, card), pair: ones(1, mix) }, { gone: range(0, i), now: [i] })
+          yield draw('mix', `${i ? '' : 'Each card flips its switches in mix, and its partner will flip them back. '}${sumOf(card)}. ${card ? `Flip ${partsOf(card).length > 1 ? 'these switches' : 'it'}, and` : 'Nothing is flipped,'} mix is ${mix}.`, i, card, { now: ones(0, card), pair: ones(1, mix) }, { gone: range(0, i), now: [i] })
         }
         yield draw('mix', `All pairs have flipped their switches back. What is left in mix, ${mix}, comes from the two lonely cards together. It is not one of them.`, null, null, { pair: ones(1, mix) })
         bit = partsOf(mix).at(-1)

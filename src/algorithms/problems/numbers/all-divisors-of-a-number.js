@@ -162,7 +162,7 @@ vector<long long> allDivisors(long long n) {
           yield draw(['small', 'large'], `${d} divides ${n}. That gives two divisors at once: ${d} and ${n / d}.`, { now: [[0, small.length - 1]], pair: [[1, small.length - 1]] })
         }
         const out = [...small, ...large.toReversed()]
-        yield draw('end', `${d} · ${d} is ${d * d}, above ${n}. Stop. Read the upper row forwards and the lower one backwards: ${out.length} divisor${out.length === 1 ? '' : 's'} in rising order.`, { good: [...small.map((_, i) => [0, i]), ...large.map((_, i) => [1, i])] })
+        yield draw('end', `${d} · ${d} is ${d * d}, above ${n}. Every larger divisor has a partner below ${d}, so none is missing. Upper row forwards, lower one backwards: ${out.length} divisor${out.length === 1 ? '' : 's'}.`, { good: [...small.map((_, i) => [0, i]), ...large.map((_, i) => [1, i])] })
         return out
       },
       code: {
