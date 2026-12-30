@@ -49,4 +49,11 @@ export default [
   { slug: "extract-phone-numbers", name: "Extract phone numbers", about: "Phone numbers out of any text, all in one form if you give the country code.", kit: "text/extract", words: "find telephone mobile numbers list contacts", takes: ["text", "csv"] },
   { slug: "extract-numbers", name: "Extract numbers", about: "All numbers of a text, with their sum and average.", kit: "text/extract", words: "find digits sum add up amounts total", takes: ["text", "csv"] },
   { slug: "extract-hashtags", name: "Extract hashtags and mentions", about: "Every #tag and @name of a text, once or as often as they come.", kit: "text/extract", words: "find hashtags mentions handles tags collect", also: ["social"] },
+  // ── Markdown ──
+  { slug: "markdown-preview", name: "Markdown editor", about: "Write Markdown and see the page next to it, then save it as HTML.", kit: "text/mdpages", words: "md preview live viewer readme editor", takes: ["text"], star: true, short: "Markdown", also: ["code"] },
+  { slug: "markdown-table", name: "Markdown table", about: "Fill in a table or paste one from a spreadsheet, and copy it as Markdown.", kit: "text/mdpages", words: "table generator md csv excel github readme", also: ["code"] },
+  { slug: "markdown-to-html", name: "Markdown to HTML", about: "Clean HTML from Markdown, with tables and lists to tick off.", kit: "text/mdtools", words: "md convert html export commonmark", takes: ["text"], also: ["code"] },
+  { slug: "html-to-markdown", name: "HTML to Markdown", about: "A web page as Markdown, with its headings, links, lists and tables.", kit: "text/mdtools", words: "convert html md readme", takes: ["text"], also: ["code"] },
+  { slug: "markdown-to-text", name: "Markdown to plain text", about: "The words without the marks, for an email or a form.", kit: "text/mdtools", words: "strip md remove formatting", takes: ["text"] },
+  { slug: "markdown-contents", name: "Markdown table of contents", about: "A list of the headings with links to them, for a long README.", kit: "text/mdtools", words: "toc headings index anchors readme github", takes: ["text"], also: ["code"] },
 ];

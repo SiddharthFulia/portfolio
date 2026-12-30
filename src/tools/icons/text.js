@@ -1,8 +1,9 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
   ArrowDownAZ, ArrowLeftRight, Asterisk, AtSign, Blend, BookA, Braces, CaseSensitive, ChartColumnBig, ChartNoAxesColumn, CodeXml, Columns3, Combine,
-  EyeOff, Filter, FoldVertical, Gauge, GitCompareArrows, Hash, Heading, Languages, Link, List, ListEnd, ListOrdered, ListPlus, ListX, Music2, Phone,
-  PilcrowRight, Quote, Repeat, ReplaceAll, Scissors, Sigma, Smile, Space, Sparkles, Tags, Tally5, Unlink, WholeWord, WrapText,
+  EyeOff, FileCode2, FileType, Filter, FoldVertical, Gauge, GitCompareArrows, Hash, Heading, Languages, Link, List, ListEnd, ListOrdered, ListPlus,
+  ListTree, ListX, Music2, PenLine, Phone, PilcrowRight, Quote, RemoveFormatting, Repeat, ReplaceAll, Scissors, Sigma, Smile, Space, Sparkles, Table2,
+  Tags, Tally5, Unlink, WholeWord, WrapText,
 } from "lucide-react";
 
 export default {
@@ -49,4 +50,10 @@ export default {
   "extract-phone-numbers": Phone,
   "extract-numbers": Sigma,
   "extract-hashtags": Tags,
+  "markdown-preview": PenLine,
+  "markdown-table": Table2,
+  "markdown-to-html": FileCode2,
+  "html-to-markdown": FileType,
+  "markdown-to-text": RemoveFormatting,
+  "markdown-contents": ListTree,
 };

@@ -233,4 +233,37 @@ export default {
     { in: "Hi #Sea #sea @anna! C# and mail a@b.de #über_2027", want: "#Sea\n#über_2027" },
     { in: "Hi #Sea @anna", with: { what: "@", bare: true }, want: "anna" },
   ],
+  // ── Markdown ──
+  "markdown-preview": [
+    { do: async (page) => { await textIn(page, "Your Markdown", "# Hi\n\nA **bold** <u>word</u>"); await frame(page).locator("h1").filter({ hasText: "Hi" }).waitFor(); assert.equal(await frame(page).locator("strong").innerText(), "bold"); assert.equal(await page.locator(".tx-sheet iframe").first().getAttribute("sandbox"), "") } },
+    { do: async (page) => { const box = page.getByLabel("Your Markdown", { exact: true }); await box.fill("word"); await box.selectText(); await page.getByRole("button", { name: "Bold" }).click(); assert.equal(await box.inputValue(), "**word**"); await page.getByRole("button", { name: "Bold" }).click(); assert.equal(await box.inputValue(), "word"); await page.keyboard.press("Control+z"); assert.equal(await box.inputValue(), "**word**"); await box.fill("a\nb"); await box.selectText(); await page.getByRole("button", { name: "Numbered list" }).click(); assert.equal(await box.inputValue(), "1. a\n2. b") } },
+    { do: async (page) => { const box = page.getByLabel("Your Markdown", { exact: true }); await box.fill(Array.from({ length: 80 }, (_, i) => `Paragraph ${i + 1} of a long text.`).join("\n\n")); await box.press("Control+End"); await box.pressSequentially(" End"); await frame(page).getByText("80 of a long text. End").waitFor(); await page.waitForTimeout(300); const f = page.frames().filter((x) => x.parentFrame() && x !== page.mainFrame()); const y = await Promise.all(f.map((x) => x.evaluate(() => scrollY))); assert(Math.max(...y) > 500, `the preview stays at the top (${y})`) } },
+    { do: async (page, help) => { await textIn(page, "Your Markdown", "# Tea & <b>cake</b>"); const f = await help.save(page.getByRole("button", { name: "Download as a page" })); assert.match(f.bytes.toString(), /<h1 id="tea--cake">Tea &amp; <b>cake<\/b><\/h1>/) } },
+  ],
+  "markdown-table": [
+    { do: async (page) => { await textIn(page, "Bring a table along", "Name;Age\nAnna;31\nBo | x;4"); await page.getByRole("button", { name: "Put it into the table" }).click(); await page.getByLabel("Heading, column 2").focus(); await page.getByRole("button", { name: "Text on the right" }).click(); assert.equal(await page.getByLabel("Markdown", { exact: true }).inputValue(), "| Name    | Age |\n| ------- | --: |\n| Anna    |  31 |\n| Bo \\| x |   4 |") } },
+    { do: async (page) => { await page.getByLabel("Row 1, column 1").focus(); await page.getByRole("button", { name: "Remove the row" }).click(); await page.getByRole("button", { name: "Column", exact: true }).click(); const v = await page.getByLabel("Markdown", { exact: true }).inputValue(); assert(!v.includes("Apples") && v.split("\n")[0].split("|").length === 6, v) } },
+    { do: async (page) => { await page.getByRole("button", { name: "Put it into the table" }).click(); await page.getByText("Paste a table first").waitFor() } },
+  ],
+  "markdown-to-html": [
+    { in: "# Hi\n\n*a* **b**", want: "<h1>Hi</h1>\n<p><em>a</em> <strong>b</strong></p>" },
+    { in: "- [x] a\n- b", want: '<ul>\n<li><input type="checkbox" disabled checked> a</li>\n<li>b</li>\n</ul>' },
+    { in: "`<b>` & 2 < 3", want: "<p><code>&lt;b&gt;</code> &amp; 2 &lt; 3</p>" },
+    { in: "| a | b |\n|---|--:|\n| 1 | 2 |", want: (r) => r.text.includes('<td align="right">2</td>') },
+    { in: "## Tea time!", with: { ids: true }, want: '<h2 id="tea-time">Tea time!</h2>' },
+  ],
+  "html-to-markdown": [
+    { in: "<h1>A</h1><p>b <b>c</b> <i>d</i> <code>e</code></p>", want: "# A\n\nb **c** *d* `e`" },
+    { in: "<ol><li>a<ul><li>b</li></ul></li><li>c</li></ol>", want: "1. a\n   - b\n2. c" },
+    { in: "<p>2 * 3 [x]</p>", want: "2 \\* 3 \\[x\\]" },
+    { in: '<a href="/x">y</a><script>z</script>', want: "[y](/x)" },
+  ],
+  "markdown-to-text": [
+    { in: "# Hi\n\n**b** and [l](https://example.com)\n\n1. x\n2. y", want: "Hi\n\nb and l\n\n1. x\n2. y" },
+    { in: "[l](https://example.com)", with: { links: true }, want: "l (https://example.com)" },
+  ],
+  "markdown-contents": [
+    { in: "# A\n## B b!\n## B b\n```\n# not\n```", want: "- [A](#a)\n  - [B b!](#b-b)\n  - [B b](#b-b-1)" },
+    { in: "no headings", error: /# and a space/ },
+  ],
 };
