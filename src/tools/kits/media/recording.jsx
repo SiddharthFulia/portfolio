@@ -23,6 +23,13 @@ async function plainName(blob) {
   head.forEach((b, i) => { if (b === 0x61 && head[i + 1] === 0x76 && head[i + 2] === 0x63 && head[i + 3] === 0x33) head[i + 3] = 0x31; });
   return new Blob([head, blob.slice(4096)], { type: blob.type });
 }
+/** Firefox leaves the length of a WebM film at nought, and then no player can jump in it. */
+async function withLength(blob, seconds) {
+  const head = new Uint8Array(await blob.slice(0, 4096).arrayBuffer()), at = head.findIndex((b, i) => b === 0x44 && head[i + 1] === 0x89 && head[i + 2] === 0x88);
+  if (at < 0 || at + 11 > head.length || new DataView(head.buffer).getFloat64(at + 3)) return blob;
+  new DataView(head.buffer).setFloat64(at + 3, seconds * 1000);
+  return new Blob([head, blob.slice(4096)], { type: blob.type });
+}
 /** state: idle, running, paused. seconds counts only what was recorded. done(blob, seconds, ending, left) gets the recording; left says that the tool was closed in the middle of it. */
 export function useRecorder(done) {
   const [state, setState] = useState("idle"), [seconds, setSeconds] = useState(0), r = useRef(null), finish = useRef(done);
@@ -30,7 +37,8 @@ export function useRecorder(done) {
   const time = () => { const s = r.current; return s ? s.before + (s.from ? (performance.now() - s.from) / 1000 : 0) : 0; };
   useEffect(() => { if (state !== "running") return undefined; const id = setInterval(() => setSeconds(time()), 200); return () => clearInterval(id); }, [state]);
   const start = useCallback((stream, types, bits) => {
-    const type = fits(types), rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), ...(bits ? { videoBitsPerSecond: bits } : {}) }), parts = [], s = { rec, before: 0, from: performance.now(), gone: false };
+    // without a sound track no sound may be asked for: Firefox would wait for one and record nothing
+    const type = fits(stream.getAudioTracks().length ? types : types.map((t) => t.replace(/,(mp4a\.40\.2|opus)$/, ""))), rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), ...(bits ? { videoBitsPerSecond: bits } : {}) }), parts = [], s = { rec, before: 0, from: performance.now(), gone: false };
     const track = stream.getVideoTracks()[0], sizes = new Set(), look = () => { const { width, height } = track?.getSettings() ?? {}; if (width) sizes.add(`${width}x${height}`); }, watch = track && setInterval(look, 400);
     look();
     rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
@@ -38,8 +46,9 @@ export function useRecorder(done) {
       look(); clearInterval(watch);
       const long = time(); r.current = null; if (!s.gone) { setState("idle"); setSeconds(0); } const kind = (rec.mimeType || type || "").split(";")[0]; if (!parts.length) return;
       const film = new Blob(parts, { type: kind });
-      finish.current(sizes.size === 1 && kind === "video/mp4" ? await plainName(film) : film, long, kind.includes("mp4") ? (kind.startsWith("audio") ? "m4a" : "mp4") : kind.includes("ogg") ? "ogg" : "webm", s.gone);
+      finish.current(kind.endsWith("webm") ? await withLength(film, long) : sizes.size === 1 && kind === "video/mp4" ? await plainName(film) : film, long, kind.includes("mp4") ? (kind.startsWith("audio") ? "m4a" : "mp4") : kind.includes("ogg") ? "ogg" : "webm", s.gone);
     };
+    rec.onstart = () => { if (s.from && !s.before) s.from = performance.now(); }; // some browsers need a moment before the first picture
     rec.start(1000); r.current = s; setSeconds(0); setState("running");
   }, []);
   const stop = useCallback(() => { const s = r.current; if (s && s.rec.state !== "inactive") { if (s.from) { s.before += (performance.now() - s.from) / 1000; s.from = 0; } s.rec.stop(); } }, []);
