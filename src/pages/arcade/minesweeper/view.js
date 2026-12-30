@@ -1,13 +1,12 @@
 // Sizes and places on a board that may be larger than its frame. No DOM here,
 // so the sums can be tested: src/pages/__tests__/codex.minesweeper.mjs
 
-export const GAP = 1 // between two cells
-const PAD = 6 // inside the frame
-export const EDGE = 16 // border and padding of the frame, both sides together
+export const PAD = 12 // the bamboo around the court
+export const EDGE = PAD * 2
 export const TOUCH = { min: 32, max: 60 }
 export const MOUSE = { min: 20, max: 60 }
 
-export const spread = (n, cell) => n * (cell + GAP) - GAP + EDGE // n cells and the frame
+export const spread = (n, cell) => n * cell + EDGE // n cells and the bamboo
 
 // The largest cell with which the whole board fits a frame of width x height px.
 // Where that is too small to hit, the board is moved inside the frame: a finger
@@ -15,12 +14,12 @@ export const spread = (n, cell) => n * (cell + GAP) - GAP + EDGE // n cells and 
 // clear that there is more.
 export function fitCell({ w, h, width, height, touch }) {
   const across = width - EDGE, deep = height - EDGE
-  const whole = Math.floor((Math.min((across + GAP) / w, (deep + GAP) / h) - GAP) * 4) / 4
+  const whole = Math.floor(Math.min(across / w, deep / h) * 4) / 4
   if (whole >= (touch ? TOUCH : MOUSE).min) return { cell: whole, pan: false }
   if (!touch) return { cell: MOUSE.min, pan: true }
   const shown = Math.floor(across / 37)
-  if (shown >= w) return { cell: Math.min(44, Math.floor(across / w) - GAP), pan: true }
-  return { cell: Math.max(TOUCH.min, Math.floor(across / (shown + 0.5)) - GAP), pan: true }
+  if (shown >= w) return { cell: Math.min(44, Math.floor(across / w)), pan: true }
+  return { cell: Math.max(TOUCH.min, Math.floor(across / (shown + 0.5))), pan: true }
 }
 
 const SPACE = 10 // between the board and what stands beside or under it
@@ -43,4 +42,4 @@ export function layOut({ w, h, width, height, touch }) {
 export const clampCell = (cell, { min, max } = TOUCH) => Math.min(max, Math.max(min, cell))
 
 // Where to scroll so that the spot under the fingers stays under them.
-export const keepUnder = (scroll, at, from, to) => ((scroll + at - PAD) / (from + GAP)) * (to + GAP) + PAD - at
+export const keepUnder = (scroll, at, from, to) => ((scroll + at - PAD) / from) * to + PAD - at
