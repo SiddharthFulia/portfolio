@@ -1,4 +1,4 @@
-// A lens of glass that bends the page under it. Drag it, or use the arrow keys. Angular 19 or newer, no packages needed.
+// A lens of glass that bends the page under it. Drag it, or use the arrow keys. Angular 20 or newer, no packages needed.
 // It bends in Chrome, Edge and Opera. Firefox and Safari can't do that yet and show frosted glass.
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core'
 import { startGlass } from './startGlass'

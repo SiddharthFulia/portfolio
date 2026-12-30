@@ -1,4 +1,4 @@
-// The light is out, and a torch follows the pointer or the finger. Angular 19 or newer, no packages needed.
+// The light is out, and a torch follows the pointer or the finger. Angular 20 or newer, no packages needed.
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, signal, viewChild } from '@angular/core'
 import { startTorch } from './startTorch'
 

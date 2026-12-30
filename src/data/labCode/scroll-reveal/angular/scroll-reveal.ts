@@ -1,4 +1,4 @@
-// Pictures and words that open as they come into view. Angular 19 or newer, no packages needed.
+// Pictures and words that open as they come into view. Angular 20 or newer, no packages needed.
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, viewChild } from '@angular/core'
 import { startReveal } from './startReveal'
 

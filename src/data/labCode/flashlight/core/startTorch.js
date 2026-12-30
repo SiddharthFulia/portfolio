@@ -34,7 +34,7 @@ export function startTorch(room, { lag = 90 } = {}) {
     aim(event.clientX - box.left, event.clientY - box.top - (event.pointerType === 'touch' ? ABOVE_FINGER : 0))
   }
 
-  // Who walks through the page with the keyboard needs the light as well.
+  // People who move through the page with the keyboard need the light as well.
   function focus(event) {
     const target = event.target
     if (!target.matches(':focus-visible')) return
