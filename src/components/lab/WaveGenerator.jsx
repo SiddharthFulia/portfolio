@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Act, Choice, Deck, Dial, Screen, fit } from './kit'
+import { Act, Choice, Deck, Dial, Screen, fit, useSettings } from './kit'
 
 const WAVE_TYPES = ['sine', 'triangle', 'square', 'sawtooth']
 const COLOR_SCHEMES = [
@@ -23,6 +23,8 @@ const WaveGenerator = () => {
   const [scheme, setScheme] = useState(0)
   const [paused, setPaused] = useState(false)
   const [showGrid, setShowGrid] = useState(true)
+  const { stroke: color, bg: background } = COLOR_SCHEMES[scheme]
+  useSettings({ shape: waveType, amplitude, frequency, speed, layers, color, background, grid: showGrid })
 
   const getWaveY = useCallback((x, t, type, amp, freq) => {
     const phase = x * freq * 0.02 + t

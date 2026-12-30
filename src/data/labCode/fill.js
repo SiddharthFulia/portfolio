@@ -7,6 +7,7 @@
 //              for a demo in which a choice decides which file it is
 //     choices  setting → every value `files` can be asked with (only for a function)
 //     only     setting → (values, kit) => false where that setting doesn't exist
+//     another  setting → a second value that is allowed, for the test, where not any will do
 //     use      kit id → the line that puts it on a page
 //     needs    kit id → the package it needs, with its version
 //   }
@@ -15,11 +16,12 @@
 // "@include core/marquee.css" in a comment is replaced by that file, which may
 // include others. "@include {effect}/Text.css" takes the folder of the chosen effect.
 //
-// A setting is written once per language of a file, in the way of that language
-// (the script and the style of a component can both hold its default):
+// A setting stands in the way of its language, and as often as its default does: in
+// the script and in the style of a component, or in a shared piece and where it is called:
 //   speed = 30   speed: 30   SPEED = 30   speed = input(30)   --speed: 30s;
 //   speed: { type: Number, default: 30 }
-// What the visitor chose takes the place of the literal; the unit stays.
+// What the visitor chose takes the place of each literal that says the value of
+// demo.js; the unit stays. The same name with another value is something else.
 
 const INCLUDE = /^([ \t]*)(?:\/\*|\/\/|#|<!--)[ \t]*@include (\S+?)[ \t]*(?:\*\/|-->)?[ \t]*$/gm
 
@@ -57,8 +59,19 @@ const spellings = (name) => { const snake = kebab(name).replaceAll('-', '_'); re
 
 const LITERAL = /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|0x[\da-fA-F]+|-?\d+(?:\.\d+)?[a-z%]*|\b(?:true|false|True|False)\b|\[(?:[^[\]'"]|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")*\]/y
 const number = (n) => String(Math.round(n * 1000) / 1000)
-// const FLICKER = [...] is not the setting flicker = 4
-const fits = (value, old) => (Array.isArray(value) ? old[0] === '[' : typeof value === 'string' ? /^(?:['"]|0x)/.test(old) : typeof value === 'boolean' ? /^[tTfF]/.test(old) : /^-?\d/.test(old))
+const unquote = (old) => old.slice(1, -1).replace(/\\(.)/g, '$1')
+
+/** What a literal says, to compare it with the value a setting has in the files. */
+function meaning(old) {
+  if (/^['"]/.test(old)) return unquote(old)
+  if (old.startsWith('0x')) return `#${old.slice(2)}`.toLowerCase()
+  if (old[0] === '[') return (old.match(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|0x[\da-fA-F]+|-?[\d.]+|\b(?:true|false|True|False)\b/g) ?? []).map(meaning)
+  if (/^[tf]/i.test(old)) return /^t/i.test(old)
+  return Number(number(parseFloat(old)))
+}
+// The name alone is not enough: const FLICKER = [...] or a loop's own size is not the
+// setting. Only a literal that says what the setting has in the files is one.
+const says = (old, was) => JSON.stringify(meaning(old)) === JSON.stringify(old.startsWith('0x') ? String(was).toLowerCase() : was)
 
 function write(value, old) {
   if (typeof value === 'string' && old.startsWith('0x')) return `0x${value.replace('#', '')}`
@@ -72,25 +85,33 @@ function write(value, old) {
   return number(value) + (old.match(/^-?[\d.]+([a-z%]*)$/)?.[1] ?? '')
 }
 
-function fillCode(text, name, value) {
+function fillCode(text, name, was, value) {
   const start = new RegExp(`(?<![\\w$.'"-])(?:${spellings(name)})(?:\\??: *[A-Za-z][\\w<>[\\]| ]*?)?\\s*[:=]\\s*(?:input(?:<[^>\\n]*>)?\\(|\\{[^{}]*?default:\\s*(?:\\(\\) => )?)?`, 'g')
+  let out = '', at = 0
   for (const m of text.matchAll(start)) {
     LITERAL.lastIndex = m.index + m[0].length
     const old = LITERAL.exec(text)
-    if (old && fits(value, old[0])) return text.slice(0, old.index) + write(value, old[0]) + text.slice(old.index + old[0].length)
+    if (!old || old.index < at || !says(old[0], was)) continue
+    out += text.slice(at, old.index) + write(value, old[0])
+    at = old.index + old[0].length
   }
-  return null
+  return at ? out + text.slice(at) : null
 }
 
-function fillCss(text, name, value) {
-  const m = new RegExp(`(--${kebab(name)}:\\s*)([^;]+);`).exec(text)
-  if (!m) return null
-  const said = Array.isArray(value) ? value.join(', ') : typeof value === 'number' ? number(value) + (m[2].match(/^-?[\d.]+([a-z%]*)$/)?.[1] ?? '') : /^['"]/.test(m[2]) ? write(value, m[2]) : String(value)
-  return `${text.slice(0, m.index)}${m[1]}${said};${text.slice(m.index + m[0].length)}`
+const inCss = (value, old) => (Array.isArray(value) ? value.join(', ') : typeof value === 'number' ? number(value) + (old.match(/^-?[\d.]+([a-z%]*)$/)?.[1] ?? '') : /^['"]/.test(old) ? write(value, old) : String(value))
+
+function fillCss(text, name, was, value) {
+  let found = false
+  const done = text.replace(new RegExp(`(--${kebab(name)}:\\s*)([^;]+)(?=;)`, 'g'), (all, start, old) => {
+    if (old.replace(/\s+/g, ' ') !== inCss(was, old)) return all // the one for reduced motion stays
+    found = true
+    return start + inCss(value, old)
+  })
+  return found ? done : null
 }
 
 const inHtml = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('{', '&#123;')
-const fillWords = (text, was, value) => (typeof was === 'string' && was.length > 1 && text.includes(`>${was}<`) ? text.replace(`>${was}<`, () => `>${inHtml(value)}<`) : null)
+const fillWords = (text, was, value) => (typeof was === 'string' && was.length > 1 && text.includes(`>${was}<`) ? text.replaceAll(`>${was}<`, () => `>${inHtml(value)}<`) : null)
 
 /** One file with the chosen values in it. missed: settings that stand nowhere in this file. */
 export function fill(text, ext, values, chosen) {
@@ -100,7 +121,8 @@ export function fill(text, ext, values, chosen) {
     if (!(name in values) || JSON.stringify(value) === JSON.stringify(values[name])) continue
     let found = false
     for (const part of parts) {
-      const done = part.lang === 'css' ? fillCss(part.text, name, value) : part.lang === 'html' ? fillWords(part.text, values[name], value) : fillCode(part.text, name, value)
+      const how = part.lang === 'css' ? fillCss : part.lang === 'html' ? (text, _, ...rest) => fillWords(text, ...rest) : fillCode
+      const done = how(part.text, name, values[name], value)
       if (done !== null) { part.text = done; found = true }
     }
     if (!found) missed.push(name)
