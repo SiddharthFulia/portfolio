@@ -8,7 +8,7 @@
 // seen where it happens.
 //
 //   const puck = makePuckClock(live)       takes live.onStep
-//   puck.show(f, dt, mine, others)         mine: {x, y} of the own mallet as drawn or null; others: a list
+//   puck.show(f, dt, mine, others, over)   mine: {x, y} of the own mallet as drawn or null; others: a list
 //     → { x, y, w, vx, vy, t, events, … }  the same object every time
 import { MOST_JUMP, NEAR } from './look.js'
 
@@ -70,7 +70,7 @@ export default function makePuckClock(live, { L, HOLD, CHEER, teamOf }, seat) {
   }
 
   return {
-    show(f, dt, mine, others) {
+    show(f, dt, mine, others, over = false) {
       const watching = !f.mine
       if (watching) { keep(f.past, f.past.t); keep(f.next, f.next.t) }
       const now = watching ? f.past.t + (f.next.t - f.past.t) * f.k : f.step - 1 + f.j
@@ -93,7 +93,7 @@ export default function makePuckClock(live, { L, HOLD, CHEER, teamOf }, seat) {
       const far = (p) => from(p, out), ahead = place(now)
       const goal = (side) => Math.max(0, Math.hypot(Math.max(0, Math.abs(out.x) - 0.12), side * L - out.y) - 0.03)
       const me = Math.min(mine ? Math.min(far(mine), ahead ? from(mine, ahead) : 9) : 9, goal(own)), they = Math.min(goal(-own), ...others.map(far))
-      const want = most * smooth(clamp(me / Math.max(1e-3, me + they), 0, 1))
+      const want = over ? 0 : most * smooth(clamp(me / Math.max(1e-3, me + they), 0, 1)) // after the end it runs on to the last place
       const steps = dt * 128
       const hurry = me < 0.12 ? 2 : 1                    // I am about to strike: it must be here in time
       lag = clamp(lag + clamp(want - lag, -FASTER * hurry * steps, SLOWER * steps), 0, most)

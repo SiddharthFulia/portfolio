@@ -39,7 +39,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
 
   const clock = makePuckClock(live, { ...look, teamOf }, seat), sounds = makeSounds()
   const tints = TEAMS.map((c) => new Color(c))
-  let across = false, time = 0, angle = 0, struck = Array(seats).fill(0), next = 0, score = null, shake = 0, waited = 0, warned = 0, lit = 0
+  let across = false, time = 0, angle = 0, struck = Array(seats).fill(0), next = 0, score = null, shake = 0, waited = 0, warned = 0, lit = 0, ended = 0
   const eye = new Vector3(), aim = new Vector3(), ray = new Vector3()
 
   // The camera: as near as the whole table allows. On a wide screen the table lies
@@ -143,10 +143,12 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
       const wish = steer.read(dt, own)
       if (wish) live.input = { ...wishFor(seat, wish[0], wish[1]), home: 0 }
     }
-    const now = f.past.score
+    // The match ends with the last goal: it stands in the last picture only.
+    const over = !!game.over(f.next), now = (over ? f.next : f.past).score
+    ended = over ? ended + dt : 0
     if (!score) { score = [...now]; table.score(score); onScore?.(score) } else if (now[0] !== score[0] || now[1] !== score[1]) scored(now)
 
-    const p = clock.show(f, dt, own, others)
+    const p = clock.show(f, dt, own, others, over)
     if (!p) return
     for (const e of p.events) hit(e, e.by === seat)
     apart(p, own, others)
@@ -154,6 +156,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
     const speed = Math.hypot(p.vx, p.vy), tint = p.by < 0 || p.wait > 0 ? WHITE : tints[teamOf(p.by)]
     light.uPuckTint.value.lerp(tint, 1 - Math.exp(-dt * 14))
     let high = 0, size = 1, want = 0.8 + Math.min(0.5, speed * 0.16)
+    if (over && Math.abs(p.y) > look.L) p.fell = ended
     if (p.fell >= 0) { high = -Math.min(0.08, p.fell * 0.3); size = Math.max(0, 1 - p.fell * 2.2); want = 1.6 * size } // it falls into the slot
     else if (p.wait > 0) {                                                 // it comes down on the table
       const c = 1 - Math.min(1, p.wait / look.DROP)
@@ -169,7 +172,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
     const beat = p.late > 0.6 && !p.wait ? Math.floor(p.late * 14) : 0
     if (beat > warned) sounds.late()
     warned = beat
-    sounds.glide(own ? Math.hypot(own.vx, own.vy) : 0, p.wait ? 0 : speed)
+    sounds.glide(own && !over ? Math.hypot(own.vx, own.vy) : 0, p.wait || over ? 0 : speed)
   }
 
   // A correction must never draw the puck inside a mallet.
