@@ -1,7 +1,7 @@
 /* As large as the number of letters allows: they always fit into one line. */
 .letters {
   display: block;
-  font: 700 min(6.5rem, 143cqw / var(--count)) / 1.5 'Courier New', monospace;
+  font: 700 min(6.5rem, 143cqw / var(--count)) / 1.25 'Courier New', monospace;
   text-align: center;
   white-space: pre;
 }

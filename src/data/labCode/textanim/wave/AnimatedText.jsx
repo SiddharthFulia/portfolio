@@ -4,7 +4,7 @@ const KEYFRAMES = '@keyframes text-wave { 0%, 100% { translate: 0 -15px } 50% { 
 
 // As large as the number of letters allows: they always fit into one line.
 const LETTERS = [
-  'block whitespace-pre text-center font-mono font-bold',
+  'block whitespace-pre text-center font-mono font-bold leading-tight',
   '[font-size:min(6.5rem,143cqw/var(--count))]',
 ].join(' ')
 

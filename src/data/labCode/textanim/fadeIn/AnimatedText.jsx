@@ -5,7 +5,7 @@ const KEYFRAMES = '@keyframes text-rise { from { opacity: 0; translate: 0 20px; 
 
 // As large as the number of letters allows: they always fit into one line.
 const LETTERS = [
-  'block whitespace-pre text-center font-mono font-bold',
+  'block whitespace-pre text-center font-mono font-bold leading-tight',
   '[font-size:min(6.5rem,143cqw/var(--count))]',
 ].join(' ')
 
