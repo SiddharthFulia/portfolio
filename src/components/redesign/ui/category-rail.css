@@ -63,6 +63,9 @@
 .rail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cell)), 1fr)); }
 .rail-grid .rail-option[data-wide], .rail-grid[data-alone] > .rail-option:last-child { grid-column: 1 / -1; }
 .rail[data-grid]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 0; }
+.rail[data-upright] { width: auto !important; }
+.rail[data-upright] .rail-strip { grid-auto-flow: row; grid-auto-columns: auto !important; -webkit-mask-image: none; mask-image: none; }
+.rail[data-upright] .rail-line { justify-content: space-between; }
 
 /* The capsule on the choice and the one under the pointer: the header's lens,
    drawn in one piece because it may be as wide as the page. */
@@ -115,11 +118,11 @@
 .rail[data-marks] .rail-option.rail-option.rail-option { min-height: 60px; }
 .rail .rail-option[data-chosen].rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
 .rail .rail-option[data-empty].rail-option.rail-option { color: rgb(var(--ink-3-c)) !important; }
-.rail .rail-option[aria-disabled="true"].rail-option.rail-option { cursor: default; }
+.rail .rail-option:is([aria-disabled="true"], :disabled).rail-option.rail-option { color: rgb(var(--ink-3-c)) !important; cursor: default; }
 .rail .rail-option:focus-visible.rail-option.rail-option { outline: 2px solid rgb(var(--accent-c)); outline-offset: -2px; }
 .rail .rail-option:active.rail-option.rail-option { transform: none; }
 .rail-line, .rail-marks { transition: transform 160ms var(--ease-out); }
-.rail-option:active:not([aria-disabled="true"]) .rail-line { transform: scale(0.97); }
+.rail-option:active:not([aria-disabled="true"], :disabled) .rail-line { transform: scale(0.97); }
 
 /* Label and count: one size, one line height, so one centre line. */
 .rail-line { display: flex; align-items: center; gap: 7px; line-height: 20px; }
@@ -128,7 +131,7 @@
 .rail-option[data-empty] .rail-count { color: inherit; }
 
 @media (hover: hover) {
-  .rail .rail-option:hover:not([aria-disabled="true"]).rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
+  .rail .rail-option:hover:not([aria-disabled="true"], :disabled).rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
 }
 
 /* ── Marks: one per item, short at rest, standing when chosen ───── */
@@ -194,6 +197,13 @@
 
 @media (min-width: 1024px) {
   .rail:not([data-small]) .rail-option.rail-option.rail-option { font-size: 15px; }
+}
+.rail[data-tight] { --round: 15px; --pad: 9px !important; }
+.rail[data-tight] :is(.rail-strip, .rail-grid) { padding: 2px; }
+.rail[data-tight] .rail-option.rail-option.rail-option { min-width: 32px; min-height: 30px; font-size: 12.5px; letter-spacing: 0; }
+@media (pointer: coarse) {
+  .rail[data-tight] { --round: 22px; }
+  .rail[data-tight] .rail-option.rail-option.rail-option { min-width: 44px; min-height: 44px; }
 }
 @media (forced-colors: active) {
   .rail { border: 1px solid ButtonText; padding: 0; }

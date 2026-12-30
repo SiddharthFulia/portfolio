@@ -25,6 +25,12 @@
 //          option a line of its own
 // marks    false: numbers only
 // small    keeps the type at 14 px on wide screens too
+// tight    for a panel full of controls, such as the video editor's: low options
+//          in small type; a finger still gets 44 px
+// upright  one under the other, the numbers in a column on the right
+//
+// An option may also have name (what a picture as label is called), title and
+// disabled.
 //
 // A row that doesn't fit is swiped (arrow buttons for a mouse) and always
 // brings the choice into view.
@@ -49,11 +55,11 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 // single one that is left over takes the whole last line.
 const ROOM = 10; // least px on each side of a label
 const EDGE = 5;  // px between the options and the bar, as in category-rail.css
-function columns(widths, least, room) {
+function columns(widths, least, room, pad) {
   const n = widths.length;
-  const cell = Math.max(least, ...widths.map((w) => w + 2 * ROOM));
+  const cell = Math.max(least, ...widths.map((w) => w + 2 * pad));
   if (n * cell <= room) return `repeat(${n}, minmax(0, 1fr))`;
-  if (widths.every((w) => w + 2 * ROOM >= 44) && widths.reduce((sum, w) => sum + w + 2 * ROOM, 0) <= room) return `repeat(${n}, auto)`;
+  if (widths.every((w) => w + 2 * pad >= Math.min(least, 44)) && widths.reduce((sum, w) => sum + w + 2 * pad, 0) <= room) return `repeat(${n}, auto)`;
   let best = 1;
   let lowest = Infinity;
   for (let c = Math.max(1, Math.min(n, Math.floor(room / cell))); c > 0; c--) {
@@ -65,8 +71,8 @@ function columns(widths, least, room) {
 }
 const plural = (n, [one, many]) => (n === 1 ? one : many);
 
-const spoken = ({ label, count, total = count }, unit) =>
-  count == null ? undefined : `${label}, ${total !== count ? `${count} of ` : ""}${total} ${plural(total, unit)}`;
+const spoken = ({ label, name, count, total = count }, unit) =>
+  count == null ? name : `${name ?? label}, ${total !== count ? `${count} of ` : ""}${total} ${plural(total, unit)}`;
 
 function Marks({ option, parts, most }) {
   const { count, total = count, whole } = option;
@@ -100,7 +106,7 @@ function Marks({ option, parts, most }) {
 }
 
 export default function CategoryRail({
-  label, options, value, onChange, kind = "filter", unit = ["item", "items"], cell, marks = true, small = false, panelId, className = "",
+  label, options, value, onChange, kind = "filter", unit = ["item", "items"], cell, marks = true, small = false, tight = false, upright = false, panelId, className = "",
 }) {
   const box = useRef(null);
   const strip = useRef(null);
@@ -135,10 +141,10 @@ export default function CategoryRail({
       return Math.ceil(range.getBoundingClientRect().width);
     });
     const s = strip.current;
-    s.style.gridTemplateColumns = columns(widths, cell, s.clientWidth - 2 * EDGE);
+    s.style.gridTemplateColumns = tight ? columns(widths, cell, s.clientWidth - 6, 5) : columns(widths, cell, s.clientWidth - 2 * EDGE, ROOM);
     const across = +/^repeat\((\d+)/.exec(s.style.gridTemplateColumns)?.[1];
     s.toggleAttribute("data-alone", across > 1 && widths.length % across === 1);
-  }, [cell]);
+  }, [cell, tight]);
 
   const labels = options.map((o) => (typeof o.label === "string" ? o.label : o.key)).join("|");
   const first = useRef(true);
@@ -181,7 +187,8 @@ export default function CategoryRail({
   const onKeyDown = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || kind === "toggle") return;
     const links = kind === "links";
-    const list = items().filter((el) => el.getAttribute("aria-disabled") !== "true");
+    const all = items();
+    const list = all.filter((el) => !el.disabled && el.getAttribute("aria-disabled") !== "true");
     const now = list.indexOf(document.activeElement);
     if (now < 0 || (links && !/Left|Right/.test(e.key))) return;
     let next = null;
@@ -191,7 +198,7 @@ export default function CategoryRail({
     if (next === null) return;
     e.preventDefault();
     list[next].focus({ preventScroll: !links });
-    if (!links) onChange(options[next].key);
+    if (!links) onChange(options[all.indexOf(list[next])].key);
   };
 
   const more = (way) => strip.current.scrollBy({ left: way * strip.current.clientWidth * 0.7, behavior: still() ? "auto" : "smooth" });
@@ -207,7 +214,9 @@ export default function CategoryRail({
       data-counted={counted || undefined}
       data-marks={withMarks || undefined}
       data-few={options.length < 5 || undefined}
-      data-small={small || undefined}
+      data-small={small || tight || undefined}
+      data-tight={tight || undefined}
+      data-upright={upright || undefined}
       data-grid={cell ? "" : undefined}
       data-whole={(at >= 0 && options[at].whole) || undefined}
       style={{ "--n": options.length, "--cell": cell && `${cell}px`, "--pad": options.length > 10 ? "12px" : "14px", "--pitch": most <= 8 ? "8px" : most <= 12 ? "7px" : "6px" }}
@@ -238,7 +247,7 @@ export default function CategoryRail({
               tabIndex={kind === "links" || kind === "toggle" ? undefined : i === Math.max(0, at) ? 0 : -1}
               title={o.title}
               href={kind === "links" ? o.href : undefined}
-              disabled={gone}
+              disabled={gone || o.disabled}
               onClick={onChange ? () => onChange(o.key) : undefined}
               data-chosen={chosen || undefined}
               data-empty={empty || undefined}
@@ -255,7 +264,7 @@ export default function CategoryRail({
           );
         })}
       </div>
-      {!cell && [-1, 1].map((way) => (
+      {!cell && !upright && [-1, 1].map((way) => (
         <Button key={way} variant="subtle" tabIndex={-1} aria-hidden className="rail-more" data-way={way < 0 ? "left" : "right"} onClick={() => more(way)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={way < 0 ? "m14 6-6 6 6 6" : "m10 6 6 6-6 6"} /></svg>
         </Button>
