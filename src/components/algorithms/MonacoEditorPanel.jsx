@@ -12,8 +12,10 @@
 //   activeLine   — 0-indexed line to highlight, -1 for none
 //   marks        — [{ line, column, kind, message }] from the last run, counted from 1:
 //                  underlined, with the message under the pointer
-//   spot         — { line, column }: brought into sight and marked. A new object
-//                  does it again.
+//   turn         — another number for each press on Run: only then the first error is
+//                  brought into sight, never while somebody types
+//   spot         — { line, column, focus }: brought into sight and marked, with `focus` the
+//                  editor takes the typing too. A new object does it again.
 //   reducedMotion — bool. Disables cursor blink so the a11y contract holds.
 
 import Editor from '@monaco-editor/react'
@@ -73,6 +75,7 @@ export default function MonacoEditorPanel({
   height = '360px',
   activeLine = -1,
   marks = NONE,
+  turn = 0,
   spot = null,
   reducedMotion = false,
 }) {
@@ -81,6 +84,7 @@ export default function MonacoEditorPanel({
   const monacoRef = useRef(null)
   const badRef = useRef(null)
   const spotRef = useRef(null)
+  const turnRef = useRef(turn)
 
   // Highlight the line the visualiser is on, and scroll the editor (not
   // the page) when it is out of view.
@@ -105,9 +109,9 @@ export default function MonacoEditorPanel({
     monaco.editor.setModelMarkers(model, 'run', marks.map((m) => ({ ...rangeOf(model, m), message: m.message, severity: m.kind === 'error' ? Error : Warning })))
     const bad = marks.filter((m) => m.kind === 'error')
     badRef.current.set(bad.map((m) => ({ range: rangeOf(model, m), options: { lineNumberClassName: 'algo-bad-number' } })))
-    if (bad.length) editor.revealLineInCenterIfOutsideViewport(rangeOf(model, bad[0]).startLineNumber, 1)
-    else spotRef.current?.clear()
-  }, [editor, marks])
+    if (bad.length && turn && turn !== turnRef.current) editor.revealLineInCenterIfOutsideViewport(rangeOf(model, bad[0]).startLineNumber, 1)
+    turnRef.current = turn
+  }, [editor, marks, turn])
 
   // One of them was pressed: the line comes into the middle of the editor, and the
   // page moves only as far as it must to show it.
@@ -121,10 +125,11 @@ export default function MonacoEditorPanel({
     editor.setPosition(at)
     editor.revealLineInCenterIfOutsideViewport(at.lineNumber, 1)
     const box = editor.getDomNode()
-    // With a finger the focus would only bring up the keyboard, over the line. And a plain
+    // With a finger the focus would only bring up the keyboard, over the line. With the Tab
+    // key nobody would get out of the editor again, so there it stays on the error. And a plain
     // editor.focus() makes the browser jump to a place of its own. Which element takes the
     // typing depends on the browser; the other textarea in there takes none.
-    if (window.matchMedia('(pointer: fine)').matches) box.querySelector('.native-edit-context, textarea.inputarea')?.focus({ preventScroll: true })
+    if (spot.focus && window.matchMedia('(pointer: fine)').matches) box.querySelector('.native-edit-context, textarea.inputarea')?.focus({ preventScroll: true })
     const y = box.getBoundingClientRect().top + (editor.getScrolledVisiblePosition(at)?.top ?? 0)
     const head = parseFloat(getComputedStyle(box).scrollMarginTop) || 0, room = window.innerHeight
     if (y < head + 24 || y > room - 64) window.scrollBy({ top: y - Math.max(head + 24, room * 0.3), behavior: still() ? 'auto' : 'smooth' })

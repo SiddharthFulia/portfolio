@@ -366,6 +366,7 @@ export default function MultiLangCode({
   // switches language or leaves the page right after typing ─────────
   const onEdit = useCallback((next) => {
     setSource(next)
+    setSpot(null)
     // Only persist a draft when it diverges from the canonical value.
     if (next === canonical) clearSavedCode(slot, lang)
     else writeSavedCode(slot, lang, next)
@@ -410,6 +411,7 @@ export default function MultiLangCode({
   const onReset = useCallback(() => {
     clearSavedCode(slot, lang)
     setSource(canonical)
+    setSpot(null)
   }, [slot, lang, canonical])
 
   // The debugger knows Python. From any other language it opens
@@ -418,6 +420,9 @@ export default function MultiLangCode({
   const toggleTrace = () => {
     if (!analyzeOn && !ANALYZE_SUPPORTED.has(lang)) setLang('python')
     setAnalyzeOn(v => !v)
+    // The way back to the editor is no run: nothing moves.
+    setTurn(0)
+    setSpot(null)
   }
 
   const plain = title.replace(/^Implementation( — )?/, '').replace(/ — /g, ', ')
@@ -440,9 +445,10 @@ export default function MultiLangCode({
 
   // Underlined until the code changes; then the lines would be wrong.
   const marks = useMemo(() => (stale ? [] : runResult?.problems ?? []).filter(p => p.line), [stale, runResult])
-  const showLine = (p) => {
-    setSpot({ line: p.line, column: p.column })
-    setSaid(`${whereIs(p)} is marked in the editor.`)
+  const showLine = (p, press) => {
+    const words = `${whereIs(p)} is marked in the editor.`
+    setSpot({ line: p.line, column: p.column, focus: press.detail > 0 }) // 0: from the keyboard
+    setSaid(was => (was === words ? `${words}\u00a0` : words)) // the same words again would not be read out
   }
 
   return (
@@ -491,6 +497,7 @@ export default function MultiLangCode({
                 onChange={onEdit}
                 activeLine={activeIdx}
                 marks={marks}
+                turn={turn}
                 spot={spot}
                 height={editorHeight}
                 reducedMotion={reducedMotion}
@@ -522,7 +529,8 @@ export default function MultiLangCode({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
               <Button
                 variant="primary" className="!min-h-[48px] min-w-[140px] max-sm:w-full" icon={<CaretRightFilled />}
-                onClick={onRun} loading={running && runPhase !== 'auto'} disabled={!isRunnable || running}
+                onClick={onRun} loading={running && runPhase !== 'auto'} aria-disabled={running || undefined}
+                disabled={!isRunnable || runPhase === 'auto'} // not while it runs: that would take the focus away
                 title={lang === 'pseudo' ? 'Pick a language to run the code' : undefined}
               >
                 {runPhase === 'compiling' ? `Compiling ${(runElapsed / 1000).toFixed(1)} s` : runPhase === 'running' ? `Running ${(runElapsed / 1000).toFixed(1)} s` : 'Run'}
