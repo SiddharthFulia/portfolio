@@ -1,5 +1,7 @@
 /* The design shelf: a stage, its settings and the code. Colours are the tokens
    of the site; what is on the stage has its own. */
+/* the film grain of the site stays off: a colour on a stage has to be the colour in its code */
+body:has(.ds-bench)::after { display: none; }
 .ds-bench { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.9rem; }
 .ds-main { display: contents; }
 .ds-view { position: relative; display: grid; place-items: center; min-width: 0; height: clamp(17rem, 42svh, 23rem); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 24px; background: radial-gradient(circle, rgb(var(--ink-1-c) / 0.13) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--surface-2); touch-action: pan-y; }
