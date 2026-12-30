@@ -3,10 +3,11 @@
 //
 // Sections:
 //   1. Header with a small swarm building algorithm shapes beside it
-//      (effects/agentic-build), search and filters
-//   2. Six topics to start with, beside one large picture that follows
-//      what you point at
-//   3. All topics by category, each with the picture of its own drawing
+//      (effects/agentic-build), search and the row of kinds. A press shows that
+//      kind right below the row; /algorithms#graphs names it
+//   2. "All" opens with six topics to start with, beside one large picture that
+//      follows what you point at
+//   3. The topics by category, each with the picture of its own drawing
 //      (public/media/algorithms-<slug>, see scripts/capture-media.mjs)
 //
 // The single source of truth for every card is
@@ -15,7 +16,7 @@
 //
 // No `/api/*` fetches — every topic runs in the browser.
 
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
@@ -30,13 +31,14 @@ import { Button } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import CategoryRail from '../components/redesign/ui/CategoryRail'
+import KindRail from '../components/redesign/ui/KindRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import AgenticBuild from '../components/effects/agentic-build'
 import { Arrive } from '../components/redesign/motion'
 import { Stage } from '../components/redesign/nav/workbench/pictures'
 import { useSiteTheme } from '../components/redesign/theme'
+import { useKindAndSearch } from '../hooks/useKind'
 import '../styles/bench.css'
 import { followText } from '../components/effects/follow-text'
 
@@ -60,6 +62,7 @@ const FILTER_HUES = {
   math:     '#5ed6c1',
 }
 const TOPIC_UNIT = ['topic', 'topics']
+const KINDS = FILTERS.map((f) => f.key)
 
 const pictureOf = (topic) => ({ media: `algorithms-${topic.slug}`, kind: 'Algorithm', hue: CATEGORY_HUES[topic.category] })
 
@@ -133,8 +136,8 @@ function StartHere({ topics }) {
 }
 
 export default function Algorithms() {
-  const [query, setQuery] = useState('')
-  const [activeFilter, setActiveFilter] = useState('all')
+  const { kind, setKind, query, search } = useKindAndSearch(KINDS)
+  const shown = useDeferredValue(kind) // the row answers at once, the cards when they are built
 
   // What the search leaves, over all filters: the row counts these.
   const matching = useMemo(() => {
@@ -147,12 +150,13 @@ export default function Algorithms() {
     )
   }, [query])
   const filtered = useMemo(() => {
-    const filter = FILTERS.find(f => f.key === activeFilter)
+    const filter = FILTERS.find(f => f.key === shown)
     return filter?.match ? matching.filter(filter.match) : matching
-  }, [matching, activeFilter])
+  }, [matching, shown])
   const options = useMemo(() => FILTERS.map(f => ({
     key: f.key,
     label: f.label,
+    short: f.key === 'ds' ? 'Structures' : undefined,
     hue: FILTER_HUES[f.key],
     whole: f.key === 'all' && ['ds', 'algos'],
     count: f.match ? matching.filter(f.match).length : matching.length,
@@ -171,101 +175,94 @@ export default function Algorithms() {
     return out
   }, [filtered])
 
-  const total = TOPICS.length
-  const shown = filtered.length
+  const opening = !query.trim() && shown === 'all'
 
   return (
-    <div className="bench relative isolate min-h-screen bg-bg pb-16 pt-28 text-ink-1">
+    <div className="bench relative isolate min-h-screen bg-bg pb-16 text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)']} />
-      <div className="mx-auto max-w-container px-4 sm:px-6 lg:px-8">
+      <div className="kind-page relative mx-auto max-w-container px-4 sm:px-6 lg:px-8">
 
-        {/* ── Hero: header, search, and the swarm beside them ── */}
-        <div className="relative">
-          <header className="mb-8 min-[1160px]:mb-12">
-            <h1 ref={followText} className="max-w-[40rem] text-h1">
-              Every <span className="serif-accent text-grad">algorithm</span> worth memorising
-            </h1>
-            <p className="mt-5 max-w-[34rem] text-body text-ink-2">
-              Play each one step by step, change its input while it runs, and read the same idea as code in five languages.
-            </p>
-          </header>
+        {/* ── Hero: header and search, and the swarm beside them ── */}
+        <header className="kind-top min-[1160px]:!grid-cols-1">
+          <h1 ref={followText} className="text-h1 min-[1160px]:max-w-[40rem]">
+            Every <span className="serif-accent text-grad">algorithm</span> worth memorising
+          </h1>
+          <p className="kind-intro min-[1160px]:max-w-[34rem]">
+            Play each one step by step, change its input while it runs, and read the same idea as code in five languages.
+          </p>
+          <div className="kind-search">
+            <Input
+              size="large"
+              allowClear
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              placeholder="Search topics, e.g. dijkstra"
+              prefix={<SearchOutlined className="text-ink-3" />}
+              className="!min-h-[52px] !max-w-md !rounded-2xl !border-line-strong !bg-surface-1 !text-ink-1"
+              aria-label="Search topics"
+            />
+            <CountLine count={filtered.length} total={TOPICS.length} unit={TOPIC_UNIT} className="shrink-0" />
+          </div>
+        </header>
 
-          {/* Beside the heading when there is room, otherwise right under it, so it
-              is on the first screen of a phone too. It may lean into the page
-              margin, but never past the viewport. */}
+        <KindRail kind="filter" label="Kinds of topics" unit={TOPIC_UNIT} options={options} value={kind} shown={shown} onChange={setKind} panelId="topics" />
+        <div id="topics" className="kind-panel">
+          {/* Beside the heading when there is room, otherwise it opens the list. It
+              may lean into the page margin, but never past the viewport. */}
           <AgenticBuild
-            className="mb-10 h-[260px] min-[1160px]:absolute min-[1160px]:-top-7 min-[1160px]:left-[696px] min-[1160px]:right-[var(--lean)] min-[1160px]:mb-0 min-[1160px]:h-[312px]"
+            className={`mb-10 h-[260px] min-[1160px]:absolute min-[1160px]:left-[696px] min-[1160px]:right-[var(--lean)] min-[1160px]:top-[calc(var(--nav-bottom)+0.6rem)] min-[1160px]:mb-0 min-[1160px]:h-[312px] ${opening ? '' : 'max-[1159px]:hidden'}`}
             style={{ '--lean': 'calc(-1 * clamp(0px, (100vw - 1200px) / 2 - 24px, 96px))' }}
           />
 
-          {/* ── Search + category row ── */}
-          <Reveal className="mb-14">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-              <Input
-                size="large"
-                allowClear
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search topics, e.g. dijkstra"
-                prefix={<SearchOutlined className="text-ink-3" />}
-                className="!min-h-[52px] !max-w-md !rounded-2xl !border-line-strong !bg-surface-1 !text-ink-1"
-                aria-label="Search topics"
-              />
-              <CountLine count={shown} total={total} unit={TOPIC_UNIT} className="shrink-0" />
-            </div>
-            {/* below the swarm, so it can use the full width */}
-            <CategoryRail label="Filter topics" unit={TOPIC_UNIT} options={options} value={activeFilter} onChange={setActiveFilter} className="mt-5 min-[1160px]:mt-20" />
-          </Reveal>
-        </div>
-
-        {/* ── Where to start (hidden while searching) ── */}
-        {!query && activeFilter === 'all' && featured.length > 0 && (
-          <section className="mb-24" aria-labelledby="start-here">
-            <h2 id="start-here" className="mb-7 text-h2 font-semibold">
-              Good ones to <span className="serif-accent text-grad">start with</span>
-            </h2>
-            <StartHere topics={featured} />
-          </section>
-        )}
-
-        {/* ── Category grids ── */}
-        {CATEGORIES.map((cat) => {
-          const items = grouped[cat] || []
-          if (!items.length) return null
-          return (
-            <section key={cat} className="cv-auto-lg mb-20" aria-label={cat}>
-              <Reveal>
-                <CategoryHead
-                  className="mb-6"
-                  title={cat}
-                  count={items.length}
-                  total={TOPICS.filter(t => t.category === cat).length}
-                  unit={TOPIC_UNIT}
-                  hue={cat === 'Algorithms' ? FILTER_HUES.algos : FILTER_HUES.ds}
-                />
-              </Reveal>
-              <Arrive watch={items}>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
-                {items.map((t) => (
-                  <div key={t.slug} className="h-full">
-                    <TopicCard topic={t} row />
-                  </div>
-                ))}
-              </div>
-              </Arrive>
+          {/* ── Where to start ── */}
+          {opening && featured.length > 0 && (
+            <section className="mb-24" aria-labelledby="start-here">
+              <h2 id="start-here" className="mb-7 text-h2 font-semibold">
+                Good ones to <span className="serif-accent text-grad">start with</span>
+              </h2>
+              <StartHere topics={featured} />
             </section>
-          )
-        })}
+          )}
 
-        {/* ── Empty state ── */}
-        {shown === 0 && (
-          <div className="mo-rise grid min-h-[320px] place-items-center content-center gap-6 text-center">
-            <p className="text-h3 font-semibold">
-              {query ? <>Nothing here is called “{query}”.</> : 'Nothing under this filter.'}
-            </p>
-            <Button className="!min-h-[48px] !px-6" onClick={() => { setQuery(''); setActiveFilter('all') }}>Show all topics</Button>
-          </div>
-        )}
+          {/* ── The topics, category by category ── */}
+          {CATEGORIES.map((cat) => {
+            const items = grouped[cat] || []
+            if (!items.length) return null
+            return (
+              <section key={cat} className={`mb-20 ${opening ? 'cv-auto-lg' : ''}`} aria-label={cat}>
+                <Reveal>
+                  <CategoryHead
+                    className="mb-6"
+                    title={cat}
+                    count={items.length}
+                    total={TOPICS.filter(t => t.category === cat).length}
+                    unit={TOPIC_UNIT}
+                    hue={cat === 'Algorithms' ? FILTER_HUES.algos : FILTER_HUES.ds}
+                  />
+                </Reveal>
+                <Arrive watch={items}>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
+                    {items.map((t) => (
+                      <div key={t.slug} data-stay={t.slug} className="h-full">
+                        <TopicCard topic={t} row />
+                      </div>
+                    ))}
+                  </div>
+                </Arrive>
+              </section>
+            )
+          })}
+
+          {/* ── Empty state ── */}
+          {filtered.length === 0 && (
+            <div className="mo-rise grid min-h-[320px] place-items-center content-center gap-6 text-center">
+              <p className="text-h3 font-semibold">
+                {query ? <>Nothing here is called “{query}”.</> : 'Nothing under this filter.'}
+              </p>
+              <Button className="!min-h-[48px] !px-6" onClick={() => { search(''); setKind('all') }}>Show all topics</Button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
