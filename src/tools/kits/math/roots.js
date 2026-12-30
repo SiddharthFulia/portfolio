@@ -40,15 +40,16 @@ function numeric(c) {
   }
   return z.map(([x, y]) => [Math.abs(x) < 1e-13 * Math.hypot(x, y) ? 0 : x, Math.abs(y) < 1e-11 * (Math.hypot(x, y) || 1) ? 0 : y]);
 }
-/** A fraction with a small lower number that is exactly a root, near x. */
-function fractionRoot(c, x) {
+/** A fraction with a small lower number that is exactly the root near x. Of 1 and 1.3 both begin with 1, so it must lie nearer to x than to any other root. */
+function fractionRoot(c, x, all) {
+  const mine = (v) => all.every(([a, b]) => Math.hypot(a - v, b) >= Math.abs(x - v));
   let [h0, k0, h1, k1, v] = [0n, 1n, 1n, 0n, x];
   for (let i = 0; i < 20; i++) {
     const a = Math.floor(v);
     if (!Number.isFinite(a) || Math.abs(a) > 1e15) return null;
     [h0, k0, h1, k1] = [h1, k1, BigInt(a) * h1 + h0, BigInt(a) * k1 + k0];
     const q = Q(h1, k1);
-    if (isZero(c.reduceRight((s, k) => add(mul(s, q), k), ZERO))) return q;
+    if (mine(toNumber(q)) && isZero(c.reduceRight((s, k) => add(mul(s, q), k), ZERO))) return q;
     if (v === a || k1 > 10n ** 9n) return null;
     v = 1 / (v - a);
   }
@@ -71,8 +72,8 @@ export function exactPair([c, b, a]) {
 /** Every root: { x, y, times, text }, real ones first, from small to large. */
 export function solve(c) {
   const out = [];
-  for (const [p, times] of layers(c)) for (const [x, y] of numeric(p)) {
-    const q = y === 0 ? fractionRoot(p, x) : null, v = q ? toNumber(q) : x;
+  for (const [p, times] of layers(c)) for (const [x, y, , all] of numeric(p).map((z, i, zs) => [...z, i, zs])) {
+    const q = y === 0 ? fractionRoot(p, x, all) : null, v = q ? toNumber(q) : x;
     out.push({ x: v, y, times, exact: q, text: q ? str(q) : y === 0 ? show(v, 10) : `${x === 0 ? "" : `${show(x, 8)} `}${y < 0 ? "- " : x === 0 ? "" : "+ "}${Math.abs(Math.abs(y) - 1) < 1e-13 ? "" : show(Math.abs(y), 8)}i`.replace(/^- /, "-") });
   }
   return out.sort((a, b) => !!a.y - !!b.y || a.x - b.x || b.y - a.y);

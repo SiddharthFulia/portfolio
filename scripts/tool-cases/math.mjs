@@ -158,6 +158,7 @@ export default {
 
   // ── Algebra
   "solve-equation": [
+    { with: { eq: "(x - 2)(x - 23/12)(x - 31/12) = 0" }, want: "x = 23/12, x = 2, x = 31/12" }, { with: { eq: "3x^3 = 0.5x" }, want: "x = -0.4082482905, x = 0, x = 0.4082482905" },
     { with: { eq: "x² = 1,5x" }, want: "x = 0, x = 3/2" },
     { want: (r) => /1\. |x² \u2212 2x \u2212 3 = 0/.test(JSON.stringify(r.node)) },
     { want: "x = -1, x = 3" },
@@ -169,6 +170,8 @@ export default {
     { with: { eq: "" }, error: /.+/ },
   ],
   "quadratic-equation": [
+    // a whole solution and one that begins with the same number were taken for one and the same
+    { with: { a: "1", b: "-2.3", c: "1.3" }, want: "x = 1, x = 13/10" }, { with: { a: "1", b: "0.1", c: "0" }, want: "x = -1/10, x = 0" },
     { want: both(/0\.3819660113.*2\.618033989/, { Discriminant: "5" }) },
     { with: { a: "1", b: "2", c: "5" }, want: rows({ "x₁": "-1 + 2i", "x₂": "-1 - 2i", Discriminant: "-16" }) },
     { with: { a: "4", b: "-4", c: "1" }, want: /1\/2|0\.5/ },
@@ -181,6 +184,7 @@ export default {
     { with: { eqs: "x + y" }, error: /.+/ },
   ],
   "matrix-calculator": [
+    { with: { op: "eigen", a: "1 5\n0 1.3" }, want: "1, 13/10" },
     { with: { op: "inv", a: "2 0\n0 3" }, want: both("1/2 0\n0 1/3", { "As decimals": "0.5 0\n0 0.333333" }) },
     { with: { op: "det", a: "1,5 2,5\n1 3" }, want: "2" },
     { with: { op: "det", a: "1,2\n3,4" }, want: "-2" },
