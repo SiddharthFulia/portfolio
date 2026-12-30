@@ -146,7 +146,7 @@ const FractalExplorer = () => {
 
       <div className='mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-5'>
         <Facts items={[['times closer', Math.round((1 / ZOOM) ** depth).toLocaleString('en-US')], ['steps per point', maxIter]]} />
-        <p className='max-w-[44ch] flex-1 text-[15px] leading-relaxed text-ink-2'>
+        <p className='max-w-[44ch] flex-1 basis-60 text-[15px] leading-relaxed text-ink-2'>
           {depth >= MAX_DEPTH ? 'This is the deepest level: numbers run out of digits here.' : 'The colour says how fast a point runs away. Black points never do: they are the set itself.'}
         </p>
         <div className='flex gap-3'>

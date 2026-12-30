@@ -179,7 +179,7 @@ const GravitySimulator = () => {
       </div>
       <div className='mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-5'>
         <Facts items={[[`bodies, ${MAX_BODIES} at most`, bodyCount]]} />
-        <p className='max-w-[48ch] flex-1 text-[15px] leading-relaxed text-ink-2' aria-live='polite'>
+        <p className='max-w-[48ch] flex-1 basis-60 text-[15px] leading-relaxed text-ink-2' aria-live='polite'>
           {bodyCount >= MAX_BODIES ? 'The sky is full. Start again to add more.' : 'Every body pulls on every other one, and the pull fades with the square of the distance.'}
         </p>
         <div className='flex gap-3'>
