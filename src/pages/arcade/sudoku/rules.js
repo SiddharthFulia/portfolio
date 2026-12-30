@@ -7,7 +7,7 @@ export const RULES = [
   { heading: 'Mistakes', body: 'When a digit already stands in the row, column or box, the tiles it clashes with are marked. A tile that is wrong cracks as soon as you choose another one. The tiles the wall starts with cannot be changed.' },
   { heading: 'Hints', body: 'A hint sets the right tile into the chosen gap, or into the next empty one. There are 6 on Easy, 3 on Medium and 1 on Hard and Expert.' },
   { heading: 'Time', body: 'There are no points, only the time. The best one is kept for each difficulty. Hard and Expert do not show the clock while you play.' },
-  { heading: 'Difficulty', body: 'Easy starts with about 40 tiles, Medium with 32, Hard with 26 and Expert with 23, or a few more when no such wall is found quickly. With Custom you choose the number of tiles, the hints, the clock and the notes.' },
+  { heading: 'Difficulty', body: 'Easy starts with about 40 tiles and never needs more than looking: there is always a gap where only one digit fits, or a digit that fits in only one gap. Medium starts with 32, Hard with 26 and Expert with 23, or a few more when no such wall is found quickly. With Custom you choose the number of tiles, the hints, the clock and the notes.' },
 ]
 
 export const MODES = ['Easy', 'Medium', 'Hard', 'Expert', 'Custom']

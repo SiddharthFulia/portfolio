@@ -10,12 +10,24 @@ const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${ri
 const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 
+// 500 walls of every difficulty; the time for a low number of clues is cut to
+// the eight tries every device makes.
 for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
-  const any = dice(7), deals = Array.from({ length: mode === 'Expert' ? 6 : 20 }, () => E.generatePuzzle(cfg.clueCount, any))
-  ok(`${mode}: every board has one solution, and it is the one that is kept`, deals.every((d) => E.countSolutions(d.puzzle) === 1 && d.puzzle.every((v, i) => !v || v === d.solution[i])))
-  ok(`${mode}: every row, column and box of it holds 1 to 9`, deals.every((d) => E.finished(d.solution, d.solution).size === 27 && E.UNITS.every((u) => new Set(u.cells.map((i) => d.solution[i])).size === 9)))
+  const any = dice(7), deals = Array.from({ length: 500 }, () => E.generatePuzzle(cfg.clueCount, any, 0)), all = (what, of) => { const good = deals.filter(of).length; ok(`${mode}: ${what}`, good === deals.length, `${good} of ${deals.length}`) }
+  all('every wall has one solution, and it is the one that is kept', (d) => E.countSolutions(d.puzzle) === 1 && d.puzzle.every((v, i) => !v || v === d.solution[i]))
+  all('every row, column and box of it holds 1 to 9', (d) => E.finished(d.solution, d.solution).size === 27 && E.UNITS.every((u) => new Set(u.cells.map((i) => d.solution[i])).size === 9))
   const most = Math.max(...deals.map((d) => d.clues)), clues = deals.map((d) => d.puzzle.filter(Boolean).length)
-  ok(`${mode}: ${cfg.clueCount} clues, or as few as were found in time`, most <= cfg.clueCount + (mode === 'Expert' ? 3 : 1) && same(clues, deals.map((d) => d.clues)), `at most ${most}`)
+  ok(`${mode}: ${cfg.clueCount} clues, or as few as were found in time`, most <= cfg.clueCount + (cfg.clueCount < 30 ? 3 : 1) && same(clues, deals.map((d) => d.clues)), `at most ${most}`)
+  const plain = deals.filter((d) => E.plain(d.puzzle)).length
+  if (mode === 'Easy') ok('Easy: looking is enough, nobody has to guess', plain === deals.length, `${plain} of ${deals.length}`)
+  else console.log(`     ${mode}: looking alone is enough for ${plain} of ${deals.length}`)
+  // Somebody writes up to 30 digits, a third of them wrong; from there on only the hint.
+  all('hints alone finish it, whatever stands on the wall', (d) => {
+    let g = E.newGame(d, { hintBudget: 200 })
+    for (let n = Math.floor(any() * 30); n > 0; n--) { const i = Math.floor(any() * 81); g = E.put(g, i, any() < 0.67 ? d.solution[i] : 1 + Math.floor(any() * 9)) ?? g }
+    for (let h = E.hint(g, -1); h; h = E.hint(g, -1)) g = h.game
+    return E.solved(g) && g.hints > 100
+  })
 }
 
 const deal = E.generatePuzzle(32, dice(3)), g = E.newGame(deal, DIFFICULTIES.Medium), first = g.board.findIndex((v) => !v), given = g.board.findIndex(Boolean)

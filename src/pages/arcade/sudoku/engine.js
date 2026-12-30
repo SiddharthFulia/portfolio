@@ -2,6 +2,7 @@
 // plays it.
 //
 //   generatePuzzle(clues)   { puzzle, solution, clues, target }, one solution only
+//   plain(puzzle)           can it be finished by looking alone
 //   candidates(board)       for every empty cell a mask of what may still go there
 //   clashes(board, i)       the cells that hold the same digit where they must not
 //   finished(board, solution)   a Set of the rows, columns and boxes that are done
@@ -75,24 +76,44 @@ function search(board, order, found) {
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
+// Can it be finished by looking alone: a cell where only one digit fits, or a
+// digit that fits into only one cell of a row, column or box?
+export function plain(puzzle) {
+  const board = Int8Array.from(puzzle)
+  const set = (i, v) => { if (board[i] || PEERS[i].some((j) => board[j] === v)) return false; board[i] = v; return true }
+  for (let found = true; found;) {
+    const may = candidates(board)
+    found = false
+    may.forEach((m, i) => { if (m && !(m & (m - 1)) && set(i, 32 - Math.clz32(m))) found = true })
+    for (const { cells } of UNITS) for (let v = 1; v <= N; v++) {
+      const at = cells.filter((i) => may[i] & (1 << (v - 1)))
+      if (at.length === 1 && set(at[0], v)) found = true
+    }
+  }
+  return board.every(Boolean)
+}
+
 export function countSolutions(board, limit = 2) {
   let count = 0
   search(Int8Array.from(board), () => DIGITS, () => ++count >= limit)
   return count
 }
 
+const LOOKING = 36 // from this many tiles on, Easy with its 40, no wall needs more than looking
+
 function dig(target, any) {
   const solution = new Int8Array(CELLS)
   search(solution, () => shuffle(DIGITS, any), () => true)
   const puzzle = Int8Array.from(solution)
   let clues = CELLS
+  const good = target >= LOOKING ? plain : (board) => countSolutions(board) === 1
   // Clues go in pairs that face each other, while only one solution is left.
   for (const i of shuffle(solution.keys(), any)) {
     if (clues <= target) break
     if (!puzzle[i]) continue
     const mirror = CELLS - 1 - i, pair = [puzzle[i], puzzle[mirror]]
     puzzle[i] = puzzle[mirror] = 0
-    if (countSolutions(puzzle) === 1) clues -= i === mirror ? 1 : 2
+    if (good(puzzle)) clues -= i === mirror ? 1 : 2
     else [puzzle[i], puzzle[mirror]] = pair
   }
   return { puzzle, solution, clues, target }
@@ -100,7 +121,7 @@ function dig(target, any) {
 
 // One pass stops at whatever number of clues that shuffle allows, often 26 to
 // 28, so low targets take the best of a few boards: eight on a slow or busy
-// device too.
+// device too, and more while the best has over three clues too many.
 export function generatePuzzle(clues, any = Math.random, ms = 500) {
   const until = performance.now() + ms, target = Math.max(17, Math.min(45, clues))
   let best = null, tries = 0
@@ -108,7 +129,7 @@ export function generatePuzzle(clues, any = Math.random, ms = 500) {
     const next = dig(target, any)
     if (!best || next.clues < best.clues) best = next
     tries++
-  } while (best.clues > best.target && (tries < 8 || performance.now() < until))
+  } while (best.clues > best.target && (tries < 8 || performance.now() < until || (best.clues > best.target + 3 && tries < 60)))
   return best
 }
 
