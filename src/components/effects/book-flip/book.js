@@ -45,6 +45,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
   let sent = null, sentAt = 0, tries = 0 // the scroll position we asked for and are waiting for
   let held = false // a finger or the mouse is down
   let drag = null, peek = 0
+  let from = null, rested = 0 // the spread a finger started at
 
   const open = () => (t > 0.5 ? hi : lo)
   const scrollFor = (k) => Math.round(start + step * (k && k + DWELL / 2))
@@ -53,6 +54,8 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
     return Math.min(count - 1, k + clamp((q - k - DWELL) / (1 - 2 * DWELL)))
   }
   const pinned = () => scrollAt >= start - 2 && scrollAt <= end + 2
+  // However far a flick coasts, it turns one page.
+  const wanted = () => (from !== null && pinned() ? clamp(fromScroll(), from - 1, from + 1) : fromScroll())
 
   // Between two spreads the shelf has a gap as wide as itself. However a browser
   // brings a word into view, the nearest spread is then the right one.
@@ -179,7 +182,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
       return
     }
     if (drag) return
-    const raw = fromScroll()
+    const raw = wanted()
     const ahead = (a, b) => (dir > 0 ? Math.max(a, b) : Math.min(a, b))
     if (speed < SLOW_SCROLL) {
       const base = Math.floor(raw), finish = raw === base ? raw : base + (raw - base > (dir > 0 ? 0.04 : 0.96))
@@ -229,11 +232,13 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
 
   // Without motion the pages simply change.
   const follow = () => {
+    clearTimeout(rested)
+    rested = setTimeout(() => { if (from !== null && !held && pinned() && fromScroll() !== open()) jump(open()) }, REST_MS)
     const moved = window.scrollY - scrollAt
     scrollAt = window.scrollY
     if (!moved) return
     if (isLeap(moved, performance.now())) { setTimeout(() => { if (leapt) { leapt = 0; jump(open()) } }, 100); return }
-    aimed = Math.round(fromScroll())
+    aimed = Math.round(wanted())
     if (aimed !== open()) settle(aimed)
   }
   const wake = () => {
@@ -254,7 +259,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
     if (flat) return
     scrollAt = window.scrollY
     aimed = hold = clamp(k, 0, count - 1)
-    peek = 0; tries = 0
+    peek = 0; tries = 0; from = null
     jump(aimed, now)
     if (now || calm) settle(aimed)
     wake()
@@ -305,6 +310,8 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
   for (const type of ['wheel', 'touchmove', 'keydown', 'popstate']) on(window, type, act)
   const release = (down) => () => { held = down; act(); if (!down) wake() }
   on(window, 'touchstart', release(true))
+  on(window, 'touchstart', () => { from = Math.round(aimed) })
+  for (const type of ['wheel', 'keydown', 'mousedown']) on(window, type, () => { from = null })
   on(window, 'touchend', (e) => release(e.touches.length > 0)())
   on(window, 'touchcancel', release(false))
   on(window, 'mousedown', release(true))
@@ -400,6 +407,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
     destroy() {
       gone.abort()
       cancelAnimationFrame(raf)
+      clearTimeout(rested)
       never(idle)
       size.disconnect()
       eye.disconnect()
