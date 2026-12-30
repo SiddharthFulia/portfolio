@@ -45,7 +45,8 @@ export function FileRow({ file, onRemove, onUp, onDown, busy }) {
 function Result({ result, before }) {
   const url = useUrl(result.blob);
   const type = result.blob.type;
-  const saved = before && before.size ? Math.round(100 - (100 * result.blob.size) / before.size) : null;
+  const same = before?.size && before.type.split("/")[0] === type.split("/")[0]; // a picture of a sound is not a smaller sound
+  const saved = same ? Math.round(100 - (100 * result.blob.size) / before.size) : null;
   return (
     <li className="tl-result">
       {type.startsWith("image/") && <img src={url} alt={result.name} className="tl-result-pic" />}
