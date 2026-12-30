@@ -38,5 +38,6 @@ export function pour(m, now) {
   else if (m === WOOD) strike('wood', 0.25, { size: 0.7 })
   else sfx.noise({ dur: 0.09, gain: 0.03, filterFreq: 1700 * v })
 }
+export const task = () => { [1, 1.25, 1.5, 2].forEach((k, i) => { strike('glass', 0.4, { size: 1 / k, delay: i * 0.1 }); sfx.beep({ freq: 523.25 * k, type: 'sine', dur: 0.5, gain: 0.05, delay: i * 0.1 }) }); sfx.buzz(30) }
 export const save = () => { strike('glass', 0.35, { size: 0.8 }); strike('glass', 0.3, { size: 0.6, delay: 0.09 }) }
 export const load = () => { strike('glass', 0.35, { size: 0.6 }); strike('glass', 0.3, { size: 0.9, delay: 0.09 }) }

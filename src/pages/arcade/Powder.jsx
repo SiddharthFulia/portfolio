@@ -1,7 +1,7 @@
 // /codex/powder: a glass tank on a window sill, and ten materials that act on each
 // other. Rules in powder/rules.js, picture in powder/picture.js, the hand that pours
 // and the clock in powder/board.js.
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import ToolList from '../../components/arcade/ToolList'
@@ -9,15 +9,17 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { useUpright } from '../../components/arcade/turnBoard'
 import useBeside from '../../components/arcade/useBeside'
 import useSound from '../../components/arcade/useSound'
+import useTasks from '../../components/arcade/useTasks'
 import useWide from '../../components/arcade/useWide'
 import { Button, Slider } from '../../components/ui'
 import makeBoard from './powder/board'
-import { EMPTY, MATERIALS, SAND } from './powder/rules'
+import { EMPTY, MATERIALS, SAND, TASKS } from './powder/rules'
 import * as sound from './powder/sound'
 import './powder/powder.css'
 
 const RULES = [
   { heading: 'What this is', body: 'A tank of 160 by 100 grains. Each holds one material, and about 31 times a second every grain looks at its neighbours and falls, flows, burns or grows. Easy runs at half that speed, Hard at twice.' },
+  { heading: 'Three small tasks', body: 'Put out a fire: pour fire, then water on it, or hold the fire over the pond.\nMake it rain: fire and water give steam. It rises, and after a while it falls as drops.\nBurn oil on water: pour oil on the pond, let it spread, then light it. With five materials there is no oil, so two tasks are left.' },
   { heading: 'Controls', body: 'Press and hold to pour, drag to draw. The right mouse button takes away.\nKeys: Tab to the tank, arrow keys to move the hand, hold Enter to pour, hold Delete to take away.\nSpace pauses, and you can go on pouring while it does. R sets up the first scene again.' },
   { heading: 'Materials', body: 'Sand piles up and sinks in water.\nWater runs down and to the sides.\nFire rises, dies away and lights what burns.\nSteam rises and turns to drops again.\nPlant grows where it has water beside it.\nSalt sinks and dissolves in water.\nWall stays for ever.\nPowder burns at once.\nOil floats on water and burns.\nWood stays where it is and burns slowly.' },
   { heading: 'What happens when they meet', body: 'Fire and water make steam.\nSteam under a lid drips down again.\nFire runs through powder in a moment, through oil quickly and through wood slowly.\nWater puts out burning wood.' },
@@ -55,9 +57,11 @@ export default function Powder() {
   const [note, setNote] = useState('')
   const [samples, setSamples] = useState(null) // a small picture of every material
   const palette = MATERIALS.slice(0, cfg.paletteWidth)
+  const list = useMemo(() => TASKS.filter((t) => t.from <= cfg.paletteWidth), [cfg.paletteWidth])
+  const tasks = useTasks('powder', list, 'Pour sand, water, oil and fire together and watch.')
 
   const canvas = useRef(null), board = useRef(null), host = useRef({})
-  host.current = { material, brush, running, upright, speed: cfg.simSpeed, gravity: cfg.gravity, touch: fingers.matches }
+  host.current = { material, brush, running, upright, speed: cfg.simSpeed, gravity: cfg.gravity, touch: fingers.matches, onTask: tasks.solve }
   useEffect(() => {
     const b = board.current = makeBoard(canvas.current, host)
     setSamples(b.samples())
@@ -121,7 +125,8 @@ export default function Powder() {
   return (
     <GameShell
       title="Powder Game"
-      goal="Pour sand, water, oil and fire together and watch."
+      goal={tasks.goal}
+      numbers={[tasks.row]}
       category="Sim"
       score={null}
       trackBest={false}
@@ -160,7 +165,7 @@ export default function Powder() {
             aria-label="A tank of grains. Arrow keys move the hand, hold Enter to pour, hold Delete to take away."
             className="stage-whole outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300"
           />
-          {note && <p className="board-note" role="status">{note}</p>}
+          {(note || tasks.note) && <p className="board-note" role="status">{note || tasks.note}</p>}
         </div>
         {(!wide || beside) && <div className="tool-dock">{all || materials}</div>}
       </div>

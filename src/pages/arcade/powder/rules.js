@@ -15,12 +15,19 @@ export const MATERIALS = [
   { id: OIL,    name: 'Oil',    base: [150, 96, 24] },
   { id: WOOD,   name: 'Wood',   base: [156, 100, 56] },
 ]
+// Small first tasks. box.did counts what they need, `many` of it is enough; `from`
+// is the number of materials it takes.
+export const TASKS = [
+  { id: 'douse', text: 'put out a fire with water.', counts: 'hiss', many: 15, from: 3 },
+  { id: 'rain', text: 'make steam and wait until it rains.', counts: 'rain', many: 25, from: 3 },
+  { id: 'slick', text: 'burn oil that floats on water.', counts: 'slick', many: 30, from: 9 },
+]
 // What sinks in what: the heavier one goes down.
 const WEIGHT = { [SAND]: 3, [SALT]: 3, [POWDER]: 2, [WATER]: 2, [OIL]: 1 }
 const BURNS = 40    // steps a flame lives
 const EMBER = 150   // steps a piece of wood glows until it is gone
 
-export const newBox = (cols, rows) => ({ cols, rows, grid: new Uint8Array(cols * rows), age: new Uint8Array(cols * rows), tick: 0, did: { fire: 0, water: 0, grains: 0, hiss: 0 }, moved: new Uint8Array(cols * rows) })
+export const newBox = (cols, rows) => ({ cols, rows, grid: new Uint8Array(cols * rows), age: new Uint8Array(cols * rows), tick: 0, did: { fire: 0, water: 0, grains: 0, hiss: 0, rain: 0, slick: 0 }, moved: new Uint8Array(cols * rows) })
 export function empty(box) {
   box.grid.fill(EMPTY)
   box.age.fill(0)
@@ -64,7 +71,7 @@ export function brush(box, cx, cy, r, mat) {
 export function step(box, gravity) {
   const { cols: COLS, rows: ROWS, grid: g, age, moved, did } = box, tick = ++box.tick
   moved.fill(0)
-  did.fire = did.water = did.grains = did.hiss = 0
+  did.fire = did.water = did.grains = did.hiss = did.rain = did.slick = 0
   // Below 1 grains hang back at random, above 1 some drop two places at a time.
   const fall = (i, y) => {
     if (y >= ROWS - 1 || g[i + COLS] !== EMPTY) return -1
@@ -72,6 +79,7 @@ export function step(box, gravity) {
   }
   const go = (from, to, m, left = EMPTY) => { g[to] = m; g[from] = left; moved[to] = 1 }
   const light = (i) => { g[i] = FIRE; age[i] = 0; moved[i] = 1 }
+  const onWater = (i) => { while (g[i] === OIL) i += COLS; return g[i] === WATER }
 
   for (let y = ROWS - 1; y >= 0; y--) {
     const ltr = (y + tick) & 1, end = ltr ? COLS : -1, by = ltr ? 1 : -1
@@ -121,7 +129,7 @@ export function step(box, gravity) {
           if (nm === PLANT && Math.random() < 0.28) light(n)
           else if (nm === POWDER && Math.random() < 0.35) light(n)
           else if (nm === WATER && Math.random() < 0.55) { g[n] = STEAM; age[n] = 0; moved[n] = 1; g[i] = EMPTY; did.hiss++ }
-          else if (nm === OIL && Math.random() < 0.1) light(n)
+          else if (nm === OIL && Math.random() < 0.1) { if (onWater(n)) did.slick++; light(n) }
           else if (nm === WOOD && !age[n] && Math.random() < 0.05) age[n] = 1
         }
         if (g[i] !== FIRE) continue
@@ -138,7 +146,7 @@ export function step(box, gravity) {
 
       if (m === STEAM) { // rises, and turns to drops again after a while
         age[i]++
-        if (age[i] > 200 && Math.random() < 0.02) { g[i] = WATER; age[i] = 0; continue }
+        if (age[i] > 200 && Math.random() < 0.02) { g[i] = WATER; age[i] = 0; did.rain++; continue }
         if (y > 0) for (const nx of [x, Math.max(0, x - 1), Math.min(COLS - 1, x + 1)]) {
           const c = (y - 1) * COLS + nx
           if (g[c] === EMPTY) { age[c] = age[i]; go(i, c, STEAM); break }

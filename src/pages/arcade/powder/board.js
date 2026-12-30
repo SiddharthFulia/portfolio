@@ -3,7 +3,7 @@
 import fillCanvas from '../../../components/arcade/fillCanvas'
 import { strokeCells } from '../../../components/arcade/strokeCells'
 import makePicture, { makePlain } from './picture'
-import { EMPTY, MATERIALS, WALL, brush, empty, newBox, startScene, step } from './rules'
+import { EMPTY, MATERIALS, TASKS, WALL, brush, empty, newBox, startScene, step } from './rules'
 import * as sound from './sound'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -14,6 +14,7 @@ export default function makeBoard(canvas, host) {
   const ctx = canvas.getContext('2d'), picture = makePicture()
   let box = null, plain = null, raf = 0, last = 0, due = 0, fresh = true, stirred = true // stirred: other grains than in the last picture
   let drew = false, hand = null, over = null, keyed = false, held = {}, touched = false // touched: no more a scene of ours
+  let sums = {} // what has happened in this tank, for the tasks
   const stop = fillCanvas(canvas, () => { fresh = true; if (raf) draw(performance.now()) })
   // The tank stands on the sill, as large as the stage lets it be.
   const place = () => {
@@ -21,10 +22,16 @@ export default function makeBoard(canvas, host) {
     const u = Math.min((w - edge * 2) / box.cols, (h - edge - sill) / box.rows), wide = u * box.cols, high = u * box.rows
     return [(w - wide) / 2 / w, (edge + (h - edge - sill - high) * 0.45) / h, wide / w, high / h]
   }
-  const shape = (tall) => { box = newBox(...(tall ? [100, 160] : [160, 100])); fresh = stirred = true }
+  const shape = (tall) => { box = newBox(...(tall ? [100, 160] : [160, 100])); fresh = stirred = true; sums = {} }
   const scene = (tall) => { shape(tall); startScene(box); touched = false }
   scene(host.current.upright)
 
+  const watch = () => {
+    for (const { id, counts, many } of TASKS) {
+      if (box.did[counts]) sums[id] = (sums[id] ?? 0) + box.did[counts]
+      if (sums[id] >= many && host.current.onTask(id)) sound.task()
+    }
+  }
   const mat = () => (hand?.erase ? EMPTY : host.current.material)
   const pour = (cells) => {
     for (const c of cells) brush(box, c.x, c.y, host.current.brush, mat())
@@ -110,6 +117,7 @@ export default function makeBoard(canvas, host) {
     while (running && due >= 1) {
       if (hand && mat() !== WALL) pour([hand.at, hand.at]) // held still it goes on pouring, on every screen as fast
       step(box, gravity); due--; fresh = stirred = true
+      watch()
     }
     if (running) sound.hear(box.did, now); else sound.quiet()
     drew = fresh || (running && !calm.matches)
