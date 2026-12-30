@@ -3,8 +3,8 @@
 // Google does not take part, it reads the sitemap.
 //
 //   node scripts/announce.mjs                      what the live version changed. Only shows it
-//   node scripts/announce.mjs --send               and sends it
-//   node scripts/announce.mjs --deployment a1b2c3  what this commit changed; waits until it is live
+//   node scripts/announce.mjs --send               and sends it, but only if the variable ANNOUNCE is "on"
+//   node scripts/announce.mjs --deployment a1b2c3d4  what this commit changed; waits until it is live
 //   node scripts/announce.mjs --before old.json    everything that is different from an older list
 //   node scripts/announce.mjs --list dist/pages.json   reads a file, not the live site
 //
@@ -59,6 +59,7 @@ async function main(args) {
   const after = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1] }
   const known = ['--send', '--deployment', '--before', '--list'], values = known.slice(1).map(after)
   for (const a of args) if (!known.includes(a) && !values.includes(a)) throw new Error(`${a}? Known are ${known.join(', ')}`)
+  if (args.includes('--deployment') && !/^[0-9a-f]{8,40}$/.test(after('--deployment'))) throw new Error(`--deployment needs a commit, at least its first 8 signs, not "${after('--deployment')}"`)
   const file = (name) => JSON.parse(readFileSync(name, 'utf8'))
   const commit = after('--deployment')?.slice(0, 8)
   const list = after('--list') ? file(after('--list')) : await liveList(commit)
@@ -70,7 +71,7 @@ async function main(args) {
   if (urlList.length > 50) console.log(`  and ${urlList.length - 50} more`)
   if (!urlList.length) return console.log('Nothing is new, so nothing is sent.')
   if (urlList.length > MOST) throw new Error(`One message holds ${MOST} addresses, these are ${urlList.length}`)
-  if (!args.includes('--send')) return console.log('Only shown, not sent. --send sends it.')
+  if (!args.includes('--send') || process.env.ANNOUNCE !== 'on') return console.log('Only shown, not sent. Sending takes --send, and the variable ANNOUNCE has to be "on".')
 
   const proof = await get(`/${KEY}.txt`)
   if (!proof.ok || (await proof.text()).trim() !== KEY) throw new Error(`${SITE}/${KEY}.txt does not show the key (status ${proof.status}), so the message would be refused. Nothing was sent.`)
@@ -80,4 +81,4 @@ async function main(args) {
   console.log(`Sent ${urlList.length} addresses. ${said}`)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exitCode = 1 })
+if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch((e) => { console.error([e.message, e.cause?.code].filter(Boolean).join(': ')); process.exitCode = 1 })

@@ -12,6 +12,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { load } from 'js-yaml'
 import { fileURLToPath } from 'node:url'
 import { LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
 import { HOME_HEAD, SITE, headFor } from '../src/data/heads.js'
@@ -176,8 +177,20 @@ need(ANNOUNCED === SITE && read(`public/${KEY}.txt`) === KEY, `public/${KEY}.txt
   const sent = (LIST, args, ANNOUNCE) => spawnSync(process.execPath, ['--import', fake, fileURLToPath(new URL('scripts/announce.mjs', root)), ...args], { env: { ...process.env, LIST, ANNOUNCE }, encoding: 'utf8', timeout: 15_000 }).stdout.split('\n').filter((line) => line.startsWith('SENT ')).map((line) => JSON.parse(line.slice(5)).urlList.join(' ')).join(' and ')
   const small = (page, gone) => JSON.stringify({ commit: B, earlier: [A], gone: { '/gone': B, ...gone }, pages: { '/': ['1'], '/new': ['2', days[1], B], '/older': ['3', days[0], A], ...page } }), news2 = `${SITE}/new ${SITE}/gone`
   need(sent(small(), ['--send'], 'on') === news2, 'announce.mjs: it does not send the pages of the version that is live, once and nothing else')
+  need(!sent(small(), ['--send']) && !sent(small(), ['--send'], 'off') && !sent(small(), [], 'on'), 'announce.mjs: it sends although ANNOUNCE is not on, or without --send')
   for (const odd of ['//evil.example/x', '.evil.example/x', '@evil.example/x', '/../x', '/tools?x=1', '/app.html', '']) need(!sent(small({ [odd]: ['4', days[1], B] }), ['--send'], 'on') && !sent(small({}, { [odd]: B }), ['--send'], 'on'), `announce.mjs: it sends "${odd}", which is not an address of this site`)
   for (const broken of ['<!doctype html>', '[]', '{"pages":{}}', `{"commit":"${B}","pages":[["1","${days[1]}","${B}"]]}`]) need(!sent(broken, ['--send'], 'on'), `announce.mjs: it makes a message out of ${broken}`)
+}
+{
+  // The action that runs it. What stands between ${{ and }} means the same in JavaScript, as far as it is used here.
+  const { on, permissions, jobs: { announce: job } } = load(read('.github/workflows/announce.yml')), env = job.steps.at(-1).env
+  const says = (words, { event = {}, inputs = {} }) => new Function('github', 'inputs', 'vars', `return ${words.replace(/^\${{|}}$/g, '')}`)({ event_name: event.deployment ? 'deployment_status' : 'workflow_dispatch', event }, inputs, {})
+  const live = (state, environment) => ({ event: { deployment: { environment, sha: 'a'.repeat(40) }, deployment_status: { state } } })
+  need(says(job.if, live('success', 'Production')) && !says(job.if, live('success', 'Preview')) && !says(job.if, live('failure', 'Production')) && says(job.if, {}), 'announce.yml: it has to run for a version that went live and by hand, and for nothing else')
+  need(says(env.SEND, live('success', 'Production')) && says(env.SEND, { inputs: { send: true } }) && !says(env.SEND, { inputs: { send: false } }), 'announce.yml: a run by hand sends without being told to, or the others do not')
+  need(env.ANNOUNCE === '${{ vars.ANNOUNCE }}', 'announce.yml: the script has to be told the variable ANNOUNCE as it is')
+  need(!job.steps.some((step) => step.run?.includes('${{')), 'announce.yml: a value of the event may only come as a variable (env), never inside of a command')
+  need(Object.values(permissions).every((x) => x === 'read') && !job.permissions && on.workflow_dispatch, 'announce.yml: it only has to read')
 }
 
 console.log(`${pages.length} public addresses, each with a title, a description and a text of its own${dist ? `, all of them written in ${dist}` : ''}`)

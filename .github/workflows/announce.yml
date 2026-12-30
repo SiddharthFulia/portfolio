@@ -5,7 +5,8 @@
 #   gh variable set ANNOUNCE --body on      from now on it sends
 #   gh variable delete ANNOUNCE             it only shows again
 #
-# By hand, under Actions: another commit, or sending once.
+# By hand, under Actions: another commit, or sending again what did not arrive.
+# The script itself looks at the variable, so nothing else can make it send.
 name: Announce changed pages
 
 on:
@@ -13,10 +14,10 @@ on:
   workflow_dispatch:
     inputs:
       deployment:
-        description: Commit of the version. Empty for the one that is live
+        description: Commit of the version, at least its first 8 signs. Empty for the one that is live
         required: false
       send:
-        description: Send it. Otherwise it is only shown
+        description: Send it, if ANNOUNCE is on. Otherwise it is only shown
         type: boolean
         default: false
 
@@ -37,4 +38,5 @@ jobs:
       - run: node scripts/announce.mjs ${DEPLOYMENT:+--deployment "$DEPLOYMENT"} ${SEND:+--send}
         env:
           DEPLOYMENT: ${{ github.event.deployment.sha || inputs.deployment }}
-          SEND: ${{ (inputs.send || (github.event_name == 'deployment_status' && vars.ANNOUNCE == 'on')) && 'yes' || '' }}
+          SEND: ${{ (inputs.send || github.event_name == 'deployment_status') && 'yes' || '' }}
+          ANNOUNCE: ${{ vars.ANNOUNCE }}
