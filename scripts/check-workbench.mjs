@@ -32,6 +32,7 @@ import { ALIASES, ROUTES, VAULT_PAGES, byCategory, mediaSlug, routeAt, search, t
 import { DRAWERS, FOCUS, PICKS, SHELVES } from '../src/data/workbench.js'
 import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
 import { OWN_TOOLS } from '../src/tools/registry.js'
+import { outOfOrder } from '../src/tools/shelves.js'
 import { PREFETCHED, importerFor } from '../src/lib/routePrefetch.js'
 import { collect, thingsIn } from './photo-spiral-list.mjs'
 import { AI_RUNS, ASKED, FILLED, NEEDS, OWN_ADDRESS, llmsFiles } from './llms.mjs'
@@ -176,6 +177,7 @@ const inPublic = (file) => !!file && existsSync(`${root}public${file}`)
 const poster = (slug) => ['poster', 'thumb'].every((size) => !media[slug]?.[size] || (inPublic(media[slug][size].dark) && inPublic(media[slug][size].light)))
 // A tool shows its icon: src/tools/icons/<shelf>.js
 const icons = new Set(OWN_TOOLS.filter((t) => new RegExp(`(?<![\\w-])${t.slug}"?:`).test(read(`src/tools/icons/${t.cat}.js`))).map((t) => t.slug))
+for (const what of outOfOrder()) fail(`src/tools/shelves.js: ${what}`)
 const picture = (r, slug = r.media) => (r.icon ? icons.has(r.icon) : r.card ? card(r.card) : !!media[slug]?.poster && poster(slug))
 const titles = new Map()
 for (const r of [...ROUTES, ...VAULT_PAGES]) {
