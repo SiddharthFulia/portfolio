@@ -86,9 +86,10 @@ const nameOf = ({ t, text, v }) => {
 }
 
 /** Draws every step at a width: nothing may be NaN, outside its place or on top of another.
-    `rows`: the states of all rows in the picture. With `random` input, numbers on crossing
+    `rows`: the states of all rows in the picture. `typed`: only drawn when
+    a visitor types this input, so a line may touch the name of a point. With `random` input, numbers on crossing
     edges may meet now and then. */
-export function checkDrawing(view, states, W, { rows, random = false } = {}) {
+export function checkDrawing(view, states, W, { rows, random = false, typed = random } = {}) {
   const layout = LAYOUTS[view.type], out = new Set()
   const plan = layout.plan(states, W, view, rows)
   if (!(plan.w >= W && plan.h > 0 && plan.h < 720)) out.add(`it is ${Math.round(plan.w)} by ${Math.round(plan.h)} large, at a width of ${W}`)
@@ -115,7 +116,7 @@ export function checkDrawing(view, states, W, { rows, random = false } = {}) {
       if (q.text && room !== null && wide(q.text, q.size) > room - 1) out.add(`the text “${q.text}” is wider than its ${q.t === 'node' ? 'circle' : 'cell'}`)
       if (q.t === 'pair' && wide(q.value, q.size) > q.v[2] - q.split - 1) out.add(`the text “${q.value}” is wider than its cell`)
     }
-    if (view.type === 'plane' && !random) for (const q of shapes) if (q.t === 'text') {
+    if (view.type === 'plane' && !typed) for (const q of shapes) if (q.t === 'text') {
       const half = wide(q.text, q.size) / 2, x = q.v[0] + (q.start ? half : q.end ? -half : 0), y = q.v[1] - q.size * 0.36
       const cut = shapes.some(({ t, v }) => t === 'edge' && Array.from({ length: 101 }, (_, i) => i / 100).some((k) => Math.abs(v[0] + (v[2] - v[0]) * k - x) < half - 1.5 && Math.abs(v[1] + (v[3] - v[1]) * k - y) < q.size * 0.36 - 1.5))
       if (cut) out.add(`a line runs through the name ${q.text}`)

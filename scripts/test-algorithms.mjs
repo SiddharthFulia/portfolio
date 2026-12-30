@@ -189,7 +189,7 @@ function checkLarge(p, tests, runs) {
 
 /* ── The views of all steps, on a phone and on a wide screen ── */
 const partsOf = (views, frames) => Object.entries(views).map(([name, view]) => ({ name, view, states: frames.map((f) => f.views[name]).filter(Boolean) }))
-const drawn = (parts, random) => parts.filter((p) => p.states.length).flatMap(({ name, view, states }) => [296, 700].flatMap((W) => checkDrawing(view, states, W, { random, rows: view.type === 'row' ? rowsOf(parts) : undefined }).slice(0, 2).map((t) => `${name}: ${t}`)))
+const drawn = (parts, random, typed) => parts.filter((p) => p.states.length).flatMap(({ name, view, states }) => [296, 700].flatMap((W) => checkDrawing(view, states, W, { random, typed, rows: view.type === 'row' ? rowsOf(parts) : undefined }).slice(0, 2).map((t) => `${name}: ${t}`)))
 
 /* ── Answers and steps, in JavaScript ── */
 const jobs = { python: [], java: [], cpp: [] }
@@ -287,7 +287,7 @@ for (const p of sound) {
         for (const [k, v] of Object.entries(f.vars)) if (k.length > 16 || spell(v).length > 40) step(`the variable ${k} is too long to show`)
       })
       if (told) continue
-      drawn(partsOf(a.views, frames), i >= named.length).forEach((t) => { say(`${of}, ${t}`); told++ })
+      drawn(partsOf(a.views, frames), i >= named.length, i >= examples.length).forEach((t) => { say(`${of}, ${t}`); told++ })
       if (flags.has('--show') && !i) { console.log(`\n${p.slug}, ${a.id}`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${[f.at].flat().join(' ').padEnd(9)} ${f.say}`)) }
     }
     for (const name of Object.keys(a.views)) if (!seen.views.has(name)) say(`the view ${name} is never drawn`)
