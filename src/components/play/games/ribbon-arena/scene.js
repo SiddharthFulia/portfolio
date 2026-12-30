@@ -115,6 +115,8 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
     return best
   }
 
+  const dots = () => stage.size.h * stage.size.ratio * 1.37 // pixels of a light one unit wide, one unit away
+
   function showLights(list, now, t) {
     const many = list.length / 3
     if (!lights) {
@@ -123,7 +125,7 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
       slots = Array.from({ length: many }, () => ({ kind: 0, x: 0, y: 0, since: -9, gone: -9 }))
     }
     lights.uniforms.uTime.value = t
-    lights.uniforms.uPixels.value = stage.size.h * stage.size.ratio * 1.37
+    lights.uniforms.uPixels.value = dots()
     const own = me >= 0 && heads[me].on ? heads[me] : null
     for (let i = 0; i < many; i++) {
       const s = slots[i], kind = list[i * 3], x = list[i * 3 + 1], y = list[i * 3 + 2]
@@ -205,6 +207,9 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
       tx = own.x + Math.cos(own.a) * 2.2; ty = own.y + Math.sin(own.a) * 2.2
       far = (25 + own.len * 0.2 + (own.rush ? 2 : 0)) * tall
       if (!own.on) far *= 1.12
+      // At the rail there is nothing to see behind it: the picture stays a little further in.
+      const out = Math.hypot(tx, ty), near = Math.max(0, Math.min(1, (out - radius + far * 0.36) / (far * 0.36))), pull = 1 - (near * near * (3 - 2 * near) * far * 0.17) / Math.max(out, 1)
+      tx *= pull; ty *= pull
       silk.to(own.on && own.rush ? 0.05 : 0)
     }
     const first = !begun && f.step < 2, ease = first && eye.d > far + 1 ? 1 - Math.exp(-dt * 1.6) : 1 - Math.exp(-dt * (own?.on ? 5 : 2))
@@ -213,7 +218,7 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
     const s = calm.matches ? 0 : eye.shake * eye.shake * 0.7
     camera.position.set(eye.x + Math.sin(t * 61) * s, eye.d * 0.9, eye.y + eye.d * 0.44 + Math.cos(t * 53) * s)
     camera.lookAt(eye.x, 0, eye.y)
-    place.update(dt, t, eye.x, eye.y)
+    place.update(dt, t, eye.x, eye.y, dots())
 
     heads.forEach((o, i) => {
       const el = labels[i]

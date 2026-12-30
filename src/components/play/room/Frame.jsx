@@ -2,7 +2,8 @@
 // way out. The game fills the rest; on a phone that is nearly the whole screen.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Modal } from 'antd'
-import { LogOut } from 'lucide-react'
+import { LogOut, Volume2, VolumeX } from 'lucide-react'
+import useSound from '../../arcade/useSound'
 import { Button } from '../../ui'
 import Avatar from '../characters/AvatarPicture'
 import { VIEWS } from '../games'
@@ -34,13 +35,13 @@ function Countdown({ at }) {
 }
 
 export default function Frame({ room, me, live, table, look, away, bubbles, onEnd, onLeave }) {
-  const g = GAMES[room.game], isLive = g.kind === 'live', View = VIEWS[room.game], playing = me >= 0 && room.status !== 'result'
+  const g = GAMES[room.game], isLive = g.kind === 'live', View = VIEWS[room.game], playing = me >= 0 && room.status !== 'result', [sound, toggleSound] = useSound(), Speaker = sound ? Volume2 : VolumeX
   useEffect(() => { const { overflow } = document.documentElement.style; document.documentElement.style.overflow = 'hidden'; return () => { document.documentElement.style.overflow = overflow } }, [])
   const leave = () => {
     if (!playing) { onLeave(); return }
     Modal.confirm({
       title: 'Leave the game?', content: g.seats.length > 1 ? 'The others play on without you.' : 'The other one wins, and your seat is free.',
-      okText: 'Leave', okButtonProps: { danger: true }, cancelText: 'Stay', autoFocusButton: 'cancel', centered: true, onOk: onLeave,
+      okText: 'Leave', okButtonProps: { danger: true }, cancelText: 'Stay', focusable: { autoFocusButton: 'cancel' }, centered: true, onOk: onLeave,
     })
   }
   const gone = room.seats.filter((s) => s && away(s.pid) != null)
@@ -55,6 +56,7 @@ export default function Frame({ room, me, live, table, look, away, bubbles, onEn
               : <span className="truncate text-sm font-semibold">{g.name}</span>}
         </div>
         <Line live={isLive} />
+        <Button variant="bare" className="frame-button" aria-label="Sound" aria-pressed={sound} title={sound ? 'Sound is on' : 'Sound is off'} onClick={toggleSound}><Speaker size={20} aria-hidden /></Button>
         <SayButton look={look} />
       </header>
       <div className="frame-game">

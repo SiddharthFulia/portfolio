@@ -22,7 +22,7 @@ export function SayBar({ look, className = '' }) {
     <div className={className}>
       <div role="group" aria-label="Reactions" className="grid grid-cols-4 gap-1.5 min-[420px]:grid-cols-8">
         {REACTIONS.map((r) => (
-          <Button key={r} variant="bare" disabled={wait} onClick={() => say(r)} aria-label={NAMES[r]} title={NAMES[r]} className="say-face"><Mood look={look} name={r} size={46} /></Button>
+          <Button key={r} variant="bare" disabled={wait} onClick={() => say(r)} aria-label={NAMES[r]} title={NAMES[r]} className="say-face"><Mood look={look} name={r} size={58} /></Button>
         ))}
       </div>
       <div role="group" aria-label="Sentences" className="mt-2 flex flex-wrap gap-1.5">
@@ -36,7 +36,7 @@ export function SayBar({ look, className = '' }) {
 export function SayButton({ look }) {
   const [open, setOpen] = useState(false)
   return (
-    <Popover open={open} onOpenChange={setOpen} trigger="click" placement="bottomRight" destroyTooltipOnHide content={<div className="w-[min(420px,calc(100vw-48px))]" onClick={() => setOpen(false)}><SayBar look={look} /></div>}>
+    <Popover open={open} onOpenChange={setOpen} trigger="click" placement="bottomRight" destroyOnHidden content={<div className="w-[min(420px,calc(100vw-48px))]" onClick={() => setOpen(false)}><SayBar look={look} /></div>}>
       <Button variant="bare" className="frame-button" aria-label="Say something" title="Say something"><MessageCircle size={20} aria-hidden /></Button>
     </Popover>
   )

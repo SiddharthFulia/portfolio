@@ -118,11 +118,11 @@ const ABOUT = {
   "/runner": "An endless runner in three lanes. Steer with your hand in front of the camera, with the keyboard or by touch.",
   "/gesture-memes": "Make one of ten gestures at the camera and get the cat picture that fits. Your own picture stays on your device.",
   "/gesture-hammy": "A hamster with fifteen moods that reacts to your face, hands and arms. The camera picture stays on your device.",
-  "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and saved scores.`,
+  "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and best scores.`,
   "/play": "Open a table, send the link and play together in the browser: air hockey, a floor that falls away, chess, Connect Four and more. No account needed.",
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, and a directory of over 1,000 other OSINT tools.`,
   "/lab": `${COUNTS.lab} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.`,
-  "/algorithms": `${COUNTS.algorithms} algorithms and data structures, step by step. Change the input while it runs, and run the code in C, C++, Python, Java and Rust.`,
+  "/algorithms": `${COUNTS.algorithms} algorithms step by step, and practice problems with hints, tests and every solution drawn. Run your code in Python, JavaScript, Java or C++.`,
   "/yt-dl": "Paste a YouTube link and save the video as an MP4, up to 4K, or only its sound as an MP3.",
 };
 
@@ -162,6 +162,7 @@ const MORE = {
   Tool: (i) => `${i.where}.`,
   Game: () => "A free game in the browser, no account needed.",
   Problem: () => "Solved step by step, with code.",
+  Problems: () => "Problems to solve, with tests to run and solutions shown step by step.",
   NASA: () => "Free to browse, with public data about space.",
   "Web toy": () => "Free to play with in the browser.",
 };
@@ -169,7 +170,8 @@ const MORE = {
 const SEARCHED = {
   Tool: (i) => `${i.title} · Free${i.where.startsWith("Our server") ? " online" : ", in your browser"}`,
   Game: (i) => `Play ${i.title} free in your browser`,
-  Problem: (i) => `${i.title} · Algorithm problem`,
+  Problem: (i) => fit(`${i.title} · Algorithm problem`, `${i.title}, with code`, i.title),
+  Problems: (i) => `${i.what}: practice problems`,
 };
 
 /** One thing inside a drawer: an entry of collections.js. `head` and `about` of an entry win. */

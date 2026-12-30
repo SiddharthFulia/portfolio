@@ -147,11 +147,9 @@ function Hub() {
     }, wrote.current.query === query ? 0 : 400);
     return () => clearTimeout(id);
   }, [query, shelf, go, wish.open]);
-  const picked = useRef(null); // chosen by the visitor, not by a link or Back: only then may the page move
-  const choose = useCallback((id) => { picked.current = id; setShelf(id); }, [setShelf]);
   // From a card of the overview: it is gone after that, so the keyboard goes on at the shelf.
   const panel = useRef(null);
-  const pick = useCallback((id) => { choose(id); panel.current.focus({ preventScroll: true }); }, [choose]);
+  const pick = useCallback((id) => { setShelf(id); panel.current.focus({ preventScroll: true }); }, [setShelf]);
 
   const type = (v) => { setQuery(v); setFiles(null); if (answer) clear(); };
   const submit = (e) => { e.preventDefault(); if (query.trim().length > 2) ask(query.trim()); };
@@ -193,7 +191,7 @@ function Hub() {
 
         {/* only hidden during a search, so it is there at once afterwards */}
         <div className="tl-kinds" hidden={!!(list || answer)}>
-          <ShelfRail label="Kinds of tools" unit={UNIT} options={KINDS} value={shelf} shown={shown} onChange={choose} picked={picked} panelId="tools-panel" />
+          <ShelfRail label="Kinds of tools" unit={UNIT} options={KINDS} value={shelf} shown={shown} onChange={setShelf} panelId="tools-panel" />
           <div ref={panel} id="tools-panel" role="tabpanel" tabIndex={-1} aria-label={shelfAt(shown)?.label ?? "A little of every shelf"} className="tl-kind">
             {shown === ALL ? <>{!wide && <Board stars={stars} />}<YourWork early /><Overview onPick={pick} /><YourWork /></> : <Shelf key={shown} shelf={shelfAt(shown)} stars={stars} />}
           </div>

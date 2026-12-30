@@ -6,7 +6,6 @@
 import { Vector3 } from 'three'
 import makeStage from '../../../arcade/runner/stage'
 import game from '../../shared/games/thin-floor.js'
-import { DT } from '../../shared/protocol.js'
 import { shine } from '../../stage/studio.js'
 import makeBits from './bits.js'
 import makeFigure from './figures.js'
@@ -101,6 +100,7 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
 
   function show(f, dt) {
     const { s, step, mine, list } = read(f), now = mine?.s ?? s
+    const before = now.go - now.t + Math.max(0, -(f?.step ?? -READY)) // steps until they may run, the room's countdown too
     if (now.round !== round) { round = now.round; fellAt = 0; watching = me; wonAt = 0; was.fill(null) }
     tiles.step = mine ? mine.step : step
     tiles.update(mine, { s, step }, dt)
@@ -110,7 +110,7 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
       // The rings are drawn where they are for me: the others ride along on theirs.
       if (!own && mine && floor.turns && p.in) p = ride(p, i, mine.step, step, dt)
       const foreseen = !own && !!f?.mine && !p.stun && f.mine.people[i].stun > 0 && f.mine.people[i].by === me
-      people[i].show(p, { dt, wins: state.end > 0 && state.won === i, waits: state.t < state.go - 30, floor: ground, foreseen })
+      people[i].show(p, { dt, wins: state.end > 0 && state.won === i, waits: before > 40, floor: ground, foreseen })
       hear(p, i, own, foreseen)
       label(p, i, own)
     })
@@ -125,7 +125,7 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
       const p = list[now.won]
       if (p?.in) bits.burst(p.x, p.y + 2, p.z, { n: 46, colors: PARTY, up: 3.2, speed: 2.6, life: 1.5, size: 0.09, wide: 0.3 })
     }
-    film(now, list[Math.max(0, watching)], dt)
+    film(now, list[Math.max(0, watching)], before, dt)
     if (f && !started && now.t >= now.go) { sounds.go(); started = true } else if (now.t < now.go) started = false
 
     const standing = list.filter((p) => p.on && !lost(p)).length
@@ -186,13 +186,13 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
   }
 
   // From above and behind, never turning, so that up on the stick is always up on the screen.
-  function film(s, p, dt) {
+  function film(s, p, before, dt) {
     const follow = me < 0 || watching !== me, side = (stage.size.w / stage.size.h) * TALL * away * 0.5
     const near = p.in ? p : { x: aim.x, y: aim.y, z: aim.z }
     const hold = (v, half) => { const most = Math.max(0, floor.radius - half * 0.62); return Math.min(most, Math.max(-most, v * 0.92)) }
     let k = follow ? 1.16 : 1, x = hold(near.x, side), z = hold(near.z, TALL * away * 0.62)
     if (!calm.matches) {
-      if (s.t < s.go) { const start = 1 - ease((READY - (s.go - s.t)) / READY * 1.5 - 0.35); k += 0.42 * start; x = mix(x, within(near.x, side * k * 0.7), start); z = mix(z, within(near.z, TALL * away * k * 0.34), start) } // the whole floor first
+      if (before > 0) { const start = ease((before - READY * 0.2) / (READY * 0.5)); k += 0.42 * start; x = mix(x, within(near.x, side * k * 0.7), start); z = mix(z, within(near.z, TALL * away * k * 0.34), start) } // the whole floor first
       if (s.end) k *= 1 - 0.3 * ease((time - wonAt) / 0.9)
     }
     if (s.end && p.in) { x = p.x; z = p.z }

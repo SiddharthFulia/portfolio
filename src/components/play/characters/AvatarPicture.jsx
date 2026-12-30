@@ -20,10 +20,11 @@ const STILL = { move: 'stand' }
 
 export const useCalm = () => useMedia('(prefers-reduced-motion: reduce)')
 
-function Bust({ look, crop }) {
+/** A drawn head with shoulders, until the figure is there. */
+export function Bust({ look, crop, className = '' }) {
   const c = (part) => colourOf(look, part)
   return (
-    <svg viewBox={crop === 'full' ? '0 0 62 100' : '0 0 100 100'} className="absolute inset-0 h-full w-full opacity-60" aria-hidden>
+    <svg viewBox={crop === 'full' ? '0 0 62 100' : '0 0 100 100'} className={`absolute inset-0 h-full w-full ${className}`} aria-hidden>
       <g transform={crop === 'full' ? 'translate(1 4) scale(.6)' : crop === 'head' ? 'translate(-20 0) scale(1.4)' : undefined}>
         <path d="M18 100C18 78 32 68 50 68s32 10 32 32z" fill={c('top')} />
         <path d="M42 56h16v14a8 8 0 0 1-16 0z" fill={c('skin')} />
@@ -65,7 +66,7 @@ export default function Avatar({ look: given, size = 56, crop = 'bust', pose = S
 
   return (
     <span className={`relative inline-block shrink-0 ${className}`} style={{ height: size, aspectRatio: WIDE[crop] }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      {!here && <Bust look={look} crop={crop} />}
+      <Bust look={look} crop={crop} className={`transition-opacity duration-300 ${here ? 'opacity-0' : 'opacity-60'}`} />
       <canvas ref={ref} className="absolute inset-0 h-full w-full transition-opacity duration-300" style={{ opacity: here ? 1 : 0 }} />
     </span>
   )

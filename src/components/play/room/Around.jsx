@@ -38,7 +38,7 @@ export default function Around({ room, code, me, look, result, looks, away, said
           <h1 className="min-w-0 truncate text-panel text-ink-1">{ended ? headline(result, me) : g.name}</h1>
         </header>
 
-        <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="room-cols">
           <div className="min-w-0 space-y-4">
             <div className="room-stage">
               {ended ? <Podium people={people} onSpots={setSpots} />

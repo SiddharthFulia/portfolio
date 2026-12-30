@@ -145,7 +145,7 @@ const standing = (s) => s.people.reduce((n, p) => n + (stands(p) ? 1 : 0), 0);
 function begin(s) {
   const map = floorOf(s.map, s.people.length), n = s.people.length;
   s.round++;
-  s.go = s.t + READY;
+  s.go = s.t + (s.round > 1 ? READY : 4);                                  // before the first round the room counts down
   s.end = 0;
   s.won = -1;
   s.tile = map.tiles.map(() => WHOLE);

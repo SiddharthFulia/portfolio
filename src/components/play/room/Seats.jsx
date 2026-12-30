@@ -1,7 +1,7 @@
 // The seats of a room as a list, below the picture: who sits there, who is ready,
 // what the host can do about it.
 import { Dropdown } from 'antd'
-import { Armchair, Check, Cpu, Crown, EyeOff, MoreHorizontal, Plus } from 'lucide-react'
+import { Armchair, Check, Cpu, Crown, EyeOff, MoreHorizontal } from 'lucide-react'
 import { Button } from '../../ui'
 import { LEVELS } from '../lobby/say'
 import { rooms } from '../net/link'
@@ -41,10 +41,10 @@ export default function Seats({ room, away, isHidden, onHide }) {
       {room.seats.map((p, i) => (p ? <Person key={p.pid} {...{ p, seat: i, room, away, isHidden, onHide }} /> : (
         <li key={`free ${i}`} className="seat seat-free">
           <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink-2"><Armchair size={18} aria-hidden />Free seat</span>
-          <Button className="!min-h-[44px]" onClick={() => rooms.sit(i)}>{mine < 0 ? 'Sit down' : 'Move here'}</Button>
+          {mine < 0 && <Button className="!min-h-[44px]" onClick={() => rooms.sit(i)}>Sit down</Button>}
           {host && (
             <Dropdown trigger={['click']} placement="bottomRight" menu={{ items: LEVELS.map((l) => ({ key: l.key, label: `Plays ${l.label.toLowerCase()}`, onClick: () => rooms.addBot(l.key) })) }}>
-              <Button className="!min-h-[44px]" icon={<Plus size={15} aria-hidden />} aria-label="Give a seat to the computer"><Cpu size={16} aria-hidden className="inline" /></Button>
+              <Button className="!min-h-[44px]" icon={<Cpu size={16} aria-hidden />}>Add the computer</Button>
             </Dropdown>
           )}
         </li>

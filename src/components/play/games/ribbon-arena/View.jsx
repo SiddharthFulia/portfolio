@@ -26,7 +26,7 @@ export default function View({ live, room, me }) {
   }, [live, me])
 
   if (lost) return <div className="ribbon-lost">The picture could not be drawn here. Reload the page to try again.</div>
-  const place = hud ? hud.list.findIndex((p) => p.seat === me) + 1 : 0
+  const list = hud?.list.filter((p) => room.seats[p.seat] || p.points) ?? [], place = list.findIndex((p) => p.seat === me) + 1
   return (
     <div className="ribbon-arena">
       <canvas ref={canvas} aria-label="Ribbon Arena" />
@@ -37,7 +37,7 @@ export default function View({ live, room, me }) {
         <>
           <div className={`ribbon-time${hud.left <= 10 ? ' is-short' : ''}`} role="timer">{clock(hud.left)}</div>
           <ol className="ribbon-board">
-            {hud.list.map((p, i) => (
+            {list.map((p, i) => (
               <li key={p.seat} className={`${p.seat === me ? 'is-me' : ''}${i > 2 && p.seat !== me ? ' is-low' : ''}${p.on ? '' : ' is-out'}`} style={{ '--of': COLORS[p.seat] }}>
                 <i aria-hidden="true" />{i + 1}<b>{names[p.seat].name}</b><span>{p.points}</span>
               </li>

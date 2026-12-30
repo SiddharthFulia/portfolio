@@ -30,7 +30,7 @@ const RULES = [
   { heading: 'Keyboard', body: 'Arrow keys move between cells, Enter opens, F flags. Space pauses.' },
   { heading: 'Numbers', body: 'An open cell shows how many of the 8 cells around it are mines. An empty cell has none, so everything around it opens by itself.' },
   { heading: 'First click', body: 'Mines are laid after your first click, never under it or right next to it. Easy, Medium and Hard boards can always be finished by logic, without guessing.' },
-  { heading: 'Best time', body: 'The faster you clear a board, the better. The best time for each difficulty is saved in this browser.' },
+  { heading: 'Best time', body: 'The faster you clear a board, the better. Each difficulty has a best time of its own.' },
   { heading: 'Difficulty', body: 'Easy is 9×9 with 10 mines, Medium 16×16 with 40, Hard 30×16 with 99. Custom sets the board size, how many cells are mines, how wide the safe zone around the first click is, and whether to look for a board that needs no guessing. Very dense boards may not have one.' },
 ]
 

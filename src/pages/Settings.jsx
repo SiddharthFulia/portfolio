@@ -13,6 +13,7 @@ import DbExplorer from '../components/settings/DbExplorer'
 import KeepAliveTab from '../components/settings/KeepAliveTab'
 import RoomsTab from '../components/settings/RoomsTab'
 import AgentsTab from '../components/settings/AgentsTab'
+import DiskUsage from '../components/settings/DiskUsage'
 import ApisTab from '../components/settings/ApisTab'
 import BarList from '../components/settings/apis/charts/BarChart'
 import ChartLegend from '../components/settings/apis/charts/ChartLegend'
@@ -388,7 +389,7 @@ function SettingsInner() {
             },
             {
               key: 'storage',
-              children: <StorageCard data={diskStats} loading={diskLoading} />,
+              children: <StorageCard data={diskStats} loading={diskLoading} onAsk={fetchDisk} />,
             },
             {
               key: 'visualize',
@@ -870,7 +871,7 @@ function ServerCard({ data, loading }) {
 
 // ─── Storage card ─────────────────────────────────────────────
 // Pulls /api/admin/disk-stats and shows three blocks:
-//   1) Filesystem header with a single fill bar (used vs free).
+//   1) Filesystem totals and what fills the disk (settings/DiskUsage.jsx).
 //   2) Per-bucket table — the actual binary lanes that grow over time
 //      (sqlite db, combined videos, yt downloads, loose state files).
 //      Each bucket renders a coloured mini-bar relative to its share of
@@ -893,7 +894,7 @@ const BUCKET_ICON = {
   mesh_blobs: CodeSandboxOutlined, other: FileTextOutlined,
 }
 
-function StorageCard({ data, loading }) {
+function StorageCard({ data, loading, onAsk }) {
   if (!data) {
     return (
       <Card icon={<DatabaseOutlined />} title="Storage" accent="emerald">
@@ -901,17 +902,14 @@ function StorageCard({ data, loading }) {
       </Card>
     )
   }
-  const { disk, buckets = [], trackedBytes = 0, domains = [] } = data
-  const diskPct = disk?.totalBytes
-    ? Math.min(100, Math.round((disk.usedBytes / disk.totalBytes) * 1000) / 10)
-    : null
+  const { disk, buckets = [], trackedBytes = 0, domains = [], usage } = data
   const maxBucket = Math.max(1, ...buckets.map(b => b.sizeBytes || 0))
 
   return (
     <div className="space-y-4">
       <Card icon={<DatabaseOutlined />} title="Disk" accent="emerald">
         {disk ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               <div>
                 <div className="text-[10px] uppercase tracking-wider text-ink-3">Total</div>
@@ -926,15 +924,7 @@ function StorageCard({ data, loading }) {
                 <div className="text-sm font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mt-0.5">{fmtBytes(disk.freeBytes)}</div>
               </div>
             </div>
-            <div className="w-full h-2 rounded-full bg-surface-1 overflow-hidden">
-              <div
-                className="h-full bg-amber-400 transition-[width]"
-                style={{ width: `${diskPct || 0}%` }}
-              />
-            </div>
-            <p className="text-[10px] text-ink-3 text-right">
-              {diskPct != null ? `${diskPct}% used` : 'stats unavailable'}
-            </p>
+            <DiskUsage disk={disk} usage={usage} size={fmtBytes} onAsk={onAsk} />
           </div>
         ) : (
           <p className="text-xs text-ink-3">Filesystem stats unavailable on this host.</p>
