@@ -94,7 +94,7 @@ def longest_rising_stretch(levels):
     for start in range(len(levels)):             #@ start
         end = start
         while end + 1 < len(levels) and levels[end + 1] > levels[end]:   #@ count
-            end += 1                             #@ count
+            end += 1
         best = max(best, end - start + 1)        #@ best
     return best                                  #@ end
 `,
