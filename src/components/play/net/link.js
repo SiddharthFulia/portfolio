@@ -5,7 +5,7 @@
 //   useRoomsLine()               keeps the connection open while a page needs it
 //   rooms.open({ game, options, isOpen, watch, seats })   rooms.join(code)   rooms.ready(true) …
 //
-//   line     idle, connecting, on, lost (it tries again by itself), old (the page has to be reloaded), off, elsewhere
+//   line     idle, connecting, on, lost (it tries again by itself), old (the page has to be reloaded), off
 //   no       the last refusal { to, code, say, n }     left   why one is out of a room { why, code }
 //   said     { who, n, i } of the last reaction        asks   in room, for the host
 import { useEffect, useSyncExternalStore } from 'react'
@@ -85,7 +85,7 @@ function connect() {
     greeted = false
     clearInterval(pinger)
     state.live?.release()
-    if (['old', 'off', 'elsewhere'].includes(state.line)) return
+    if (['old', 'off'].includes(state.line)) return
     if (holders) retry(); else set({ line: 'idle' })
   }
 }
@@ -149,10 +149,11 @@ const HEARD = {
   table: (m) => set({ table: m }),
   chars: (m) => set({ chars: m.list }),
   left(m) {
-    if (place) keepSeat(place.code, null)
+    // Another tab sits on the seat now. This one can take it back with join().
+    if (place && m.why !== 'elsewhere') keepSeat(place.code, null)
     const code = place?.code
     place = null
-    set({ room: null, wait: null, live: null, table: null, left: { why: m.why, code }, ...(m.why === 'elsewhere' && { line: 'elsewhere' }) })
+    set({ room: null, wait: null, live: null, table: null, left: { why: m.why, code } })
   },
   no(m) {
     if (m.code === 'OLD' || m.code === 'OFF') set({ line: m.code.toLowerCase() })
