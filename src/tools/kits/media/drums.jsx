@@ -5,6 +5,7 @@ import { Button } from "../../../components/ui";
 import { saveBlob } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import { usePageKeys } from "../../parts/pageKeys";
+import Pick from "../../parts/Pick";
 import { playDrum } from "./voices.js";
 import { useAudio } from "./devices.js";
 import { DRUMS, beat } from "./synth.js";
@@ -56,7 +57,7 @@ export const drumMachine = {
             <span className="md-bar-gap" />
             <Button variant="ghost" onClick={() => set({ rows: rowsOf({}), name: "" })} icon={<Eraser size={16} aria-hidden />}>Clear</Button>
           </div>
-          <div className="md-pages" role="radiogroup" aria-label="Steps shown">{["Steps 1 to 8", "Steps 9 to 16"].map((l, i) => <Button variant="bare" key={l} role="radio" aria-checked={page === i} data-on={(at >= 0 && (at >> 3) === i) || undefined} onClick={() => setPage(i)}>{l}</Button>)}</div>
+          <div className="md-pages"><Pick label="Steps shown" options={[[0, "Steps 1 to 8"], [1, "Steps 9 to 16"]]} value={page} onChange={setPage} /></div>
           <div ref={box} className="md-drums" data-page={page} onKeyDown={walk}>
             {kinds.map((k, row) => (
               <div key={k} className="md-row" data-quiet={state.quiet[k] || undefined} role="group" aria-label={DRUMS[k]}>
