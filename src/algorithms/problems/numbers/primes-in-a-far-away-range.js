@@ -87,21 +87,26 @@ export default {
       views: { batch: { type: 'grid', label: 'the batch, number by number' } },
       *steps({ first, many }) {
         const all = range(first, first + many), rows = inRows(all), primes = [], out = []
-        const draw = (say, name, i, vars) => ({ at: name, say, vars, batch: { rows, tone: { good: primes.map((x) => at(x - first)), gone: out.map((x) => at(x - first)), ...(i === null ? {} : { [name === 'prime' ? 'good' : 'bad']: [...(name === 'prime' ? primes.map((x) => at(x - first)) : []), at(i)] }) } } })
+        const spots = (list) => list.map((x) => at(x - first))
+        const draw = (name, say, bad, vars) => ({ at: name, say, vars, batch: { rows, tone: { good: spots(primes), gone: spots(out.filter((x) => !bad.includes(x))), bad: spots(bad) } } })
+        let even = 0
         for (const [i, x] of all.entries()) {
-          const d = smallest(x), root = Math.floor(Math.sqrt(x))
+          // An even number falls at the first division, so it is told together with the number after it
+          if (x > 2 && x % 2 === 0 && i + 1 < many) { even = x; out.push(x); continue }
+          const d = smallest(x), root = Math.floor(Math.sqrt(x)), fell = even ? [even] : [], lead = even ? `${even} is even and out at once. ` : ''
           if (x < 2) {
-            yield draw('1 is not a prime number by definition. It is left out.', 'one', i, { x })
             out.push(x)
+            yield draw('one', 'Wanted are numbers that nothing divides but 1 and themselves. The 1 is not prime by definition, so it is left out.', [x], { x })
           } else if (d < x) {
-            yield draw(`${x}: ${d === 2 ? '2 divides it at once' : `nothing below ${d} fits, but ${d} does`}. ${d} · ${x / d} is ${x}, so it is out.`, 'factor', i, { x, d })
             out.push(x)
+            yield draw('factor', `${lead}${x}: ${d === 2 ? '2 divides it at once' : `nothing below ${d} fits, but ${d} does`}. ${d} · ${x / d} is ${x}, so it is out.`, [...fell, x], { x, d })
           } else {
             primes.push(x)
-            yield draw(root < 2 ? `${x}: there is nothing to try, since 2 · 2 is above ${x} already. It is prime.` : `${x}: none of the numbers from 2 to ${root} fits, and ${root + 1} · ${root + 1} is above ${x}. It is prime.`, 'prime', i, { x, d: root + 1 })
+            yield draw(even ? ['factor', 'prime'] : 'prime', root < 2 ? `${x}: there is nothing to try, since 2 · 2 is above ${x} already. It is prime.` : `${lead}${x}: none of the numbers from 2 to ${root} fits, and ${root + 1} · ${root + 1} is above ${x}. It is prime.`, fell, { x, d: root + 1 })
           }
+          even = 0
         }
-        yield draw(primes.length ? `The batch is through. ${primes.length === 1 ? 'One number is' : `${primes.length} numbers are`} prime.` : 'The batch is through, and no number passed. The list stays empty.', 'end', null, {})
+        yield draw('end', primes.length ? `The batch is through. ${primes.length === 1 ? 'One number is' : `${primes.length} numbers are`} prime.` : 'The batch is through, and no number passed. The list stays empty.', [], {})
         return primes
       },
       code: {
@@ -201,17 +206,21 @@ vector<long long> primeSerials(long long first, int many) {
         const spots = (list) => list.map((x) => at(x - first))
         const draw = (name, say, tone, tried = {}, vars = {}) => ({ at: name, say, vars, small: { cells: small, tone: tried }, batch: { rows, tone: { good: spots(primes), gone: spots(out), ...tone } } })
         yield draw('small', small.length ? `The last number is ${last}, and its root is ${root * root === last ? 'exactly' : 'a little above'} ${root}. A sieve gives the primes up to there: ${listed(small)}.` : `The last number is ${last}. No prime is small enough to divide it and leave another factor.`, {}, { now: small }, { root })
+        let even = 0
         for (const x of all) {
+          if (x > 2 && x % 2 === 0 && x < last) { even = x; out.push(x); continue }
           const p = small.find((q) => q * q <= x && x % q === 0), tried = small.filter((q) => q * q <= x && (!p || q < p))
+          const fell = even ? spots([even]) : [], lead = even ? `2 divides ${even}. ` : ''
+          even = 0
           if (x < 2) {
             yield draw('one', '1 is not a prime number by definition. It is left out.', { bad: spots([x]) }, {}, { x })
             out.push(x)
           } else if (p) {
-            yield draw('factor', `${x}: ${tried.length ? `${listed(tried)} ${tried.length > 1 ? 'do' : 'does'} not fit, but ${p} does` : `${p} divides it at once`}. It is out.`, { bad: spots([x]) }, { gone: tried, now: [p] }, { x, p })
+            yield draw('factor', `${lead}${x}: ${tried.length ? `${listed(tried)} ${tried.length > 1 ? 'do' : 'does'} not fit, but ${p} does` : `${p} divides it at once`}. It is out.`, { bad: [...fell, ...spots([x])], gone: spots(out.filter((y) => y !== x - 1 || !lead)) }, { gone: tried, now: [p] }, { x, p })
             out.push(x)
           } else {
             primes.push(x)
-            yield draw('prime', tried.length ? `${x}: ${listed(tried)} ${tried.length > 1 ? 'all leave a rest' : 'leaves a rest'}, and no other prime is small enough. It is prime.` : `${x}: not even 2 · 2 is small enough, so there is nothing to try. It is prime.`, { good: spots(primes) }, { gone: tried }, { x })
+            yield draw(lead ? ['factor', 'prime'] : 'prime', tried.length ? `${lead}${x}: ${listed(tried)} ${tried.length > 1 ? 'all leave a rest' : 'leaves a rest'}, and no other prime is small enough. It is prime.` : `${x}: not even 2 · 2 is small enough, so there is nothing to try. It is prime.`, { good: spots(primes), bad: fell, gone: spots(out.filter((y) => y !== x - 1 || !lead)) }, { gone: tried }, { x })
           }
         }
         yield draw('end', primes.length ? `The batch is through. ${primes.length === 1 ? 'One number has' : `${primes.length} numbers have`} no small prime factor.` : 'The batch is through. Every number has fallen to one of the small primes.', {})
