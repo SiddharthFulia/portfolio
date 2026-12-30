@@ -30,28 +30,47 @@ const room = () => {
   return buffer
 }
 
+const build = () => {
+  const AC = window.AudioContext || window.webkitAudioContext
+  try { ctx = new AC() } catch { return false }
+  const limit = ctx.createDynamicsCompressor(), dry = ctx.createGain(), soft = ctx.createBiquadFilter()
+  limit.threshold.value = -16
+  limit.ratio.value = 6
+  limit.connect(ctx.destination)
+  dry.gain.value = 1.15
+  dry.connect(limit)
+  soft.type = 'lowpass'
+  soft.frequency.value = 3600
+  soft.connect(dry)
+  if (getTier() !== 'low') {
+    const echo = ctx.createConvolver(), wet = ctx.createGain()
+    echo.buffer = room()
+    wet.gain.value = 0.2
+    dry.connect(echo).connect(wet).connect(limit)
+  }
+  bus = { dry, soft }
+  return true
+}
+
+// All of this takes 20 to 90 ms, which the first press of a round would feel. So a
+// game has it made while it stands still; it sleeps until something sounds. Before
+// anybody has pressed anything on the site no browser allows it, so then it waits.
+export const prepareSfx = () => {
+  const make = () => { if (!ctx && enabled && build()) { noiseBuffer(); if (ctx.state === 'running') ctx.suspend().catch(() => {}) } }
+  let stop = () => removeEventListener('pointerup', soon)
+  const soon = () => {
+    if (!window.requestIdleCallback) { const later = setTimeout(make, 600); stop = () => clearTimeout(later); return }
+    const idle = requestIdleCallback(make, { timeout: 2500 })
+    stop = () => cancelIdleCallback(idle)
+  }
+  if (navigator.userActivation?.hasBeenActive) soon()
+  else addEventListener('pointerup', soon, { once: true, passive: true })
+  return () => stop()
+}
+
 const ready = () => {
   if (!enabled || navigator.userActivation?.hasBeenActive === false) return false
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext
-    try { ctx = new AC() } catch { return false }
-    const limit = ctx.createDynamicsCompressor(), dry = ctx.createGain(), soft = ctx.createBiquadFilter()
-    limit.threshold.value = -16
-    limit.ratio.value = 6
-    limit.connect(ctx.destination)
-    dry.gain.value = 1.15
-    dry.connect(limit)
-    soft.type = 'lowpass'
-    soft.frequency.value = 3600
-    soft.connect(dry)
-    if (getTier() !== 'low') {
-      const echo = ctx.createConvolver(), wet = ctx.createGain()
-      echo.buffer = room()
-      wet.gain.value = 0.2
-      dry.connect(echo).connect(wet).connect(limit)
-    }
-    bus = { dry, soft }
-  }
+  if (!ctx && !build()) return false
   if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   return true
 }
