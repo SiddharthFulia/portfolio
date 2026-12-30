@@ -1,6 +1,7 @@
 // Row of choices: the site's switch, with two house rules of the chess pages.
 // Arrow keys only move the focus, Enter or Space picks: a pick may start
-// another game. And a choice can be off for the variant on the board.
+// another game. direct: arrow keys pick at once, where nothing can be lost.
+// And a choice can be off for the variant on the board.
 import CategoryRail from '../redesign/ui/CategoryRail'
 
 const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
@@ -17,9 +18,9 @@ const first = (e) => {
   e.stopPropagation()
 }
 
-export default function Segmented({ options, value, onChange, label, cell = 52, className = '' }) {
+export default function Segmented({ options, value, onChange, label, cell = 52, direct = false, className = '' }) {
   return (
-    <div onKeyDownCapture={first} className={className}>
+    <div onKeyDownCapture={direct ? undefined : first} className={className}>
       <CategoryRail
         small label={label} cell={cell} value={value}
         onChange={(key) => { if (!options.find(o => o.value === key)?.disabled) onChange(key) }}
