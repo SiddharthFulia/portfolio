@@ -16,7 +16,7 @@ import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { drawFigure, drawPlane, figureOf, papersOf, shadowFigure, shadowPlane } from './figures.js'
 import { INKS, clearDrop, makeInk, paintLife, paintSeal } from './ink.js'
-import { BEAM_W, GOAL, GRAZE_R, H, LASTS, MOST, SHOTS, W, bossAt, flyOn, inkOf, newRun, splash, step } from './rules.js'
+import { BEAM_W, GOAL, GRAZE_R, H, LASTS, MOST, SHOTS, SHOT_SPEED, W, bossAt, flyOn, inkOf, newRun, splash, step } from './rules.js'
 import { BAND, LONG, PLACES, makeSheets, paintDesk, paintRollers, paintSilk } from './scroll.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -303,7 +303,7 @@ export default function makeBoard(canvas, area, host) {
     const drops = (under) => { for (let i = 0; i < MOST; i++) if (s.live[i] && under === (far && b.alive && Math.abs(s.x[i] - b.x) < 30 && Math.abs(s.y[i] - b.y) < 34)) ink.drop(ctx, s.kind[i], s.x[i] - s.vx[i] * back, s.y[i] - s.vy[i] * back, s.vx[i], s.vy[i]) }
     drops(true)
     drawBoss()
-    for (let i = 0; i < SHOTS; i++) if (s.shot[i]) ink.dart(ctx, s.sx[i], s.sy[i] + 8 * back)
+    for (let i = 0; i < SHOTS; i++) if (s.shot[i]) ink.dart(ctx, s.sx[i], s.sy[i] + SHOT_SPEED * back)
 
     if (s.rain) drawRain()
     const px = s.px, py = s.py

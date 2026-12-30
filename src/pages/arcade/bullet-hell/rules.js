@@ -20,7 +20,8 @@ export const PATTERNS = ['spiral', 'wave', 'aimed', 'beam'], LASTS = 4000
 export const FAST = 4.2, SLOW = 1.8
 export const GOAL = 5, HOME = 1000 // figures to bring down, points for each plane that comes home
 export const CATCH_R = 30, CORE = 0.75 // the rim of a drop does not count
-const SHOT_SPEED = 8, COOLDOWN = 90, NEXT_BOSS = 48, ENDS = 6, FINALE = 190, FALLS = 1.25
+export const SHOT_SPEED = 13 // fast enough that a plane below the figure hits it
+const COOLDOWN = 90, NEXT_BOSS = 48, ENDS = 6, FINALE = 190, FALLS = 1.25
 
 // How much ink there is. Times are in ms, speeds in units a step.
 //   rest   nothing flies when the kind of ink changes    warn   the brush is announced
@@ -28,11 +29,11 @@ const SHOT_SPEED = 8, COOLDOWN = 90, NEXT_BOSS = 48, ENDS = 6, FINALE = 190, FAL
 //   learn  so many kinds more than landscapes are thrown at first
 //   aimed.warn   it takes aim, and only then it throws    beam.drift   how the lane wanders
 const INK = [
-  { size: 1.5, rest: 1400, warn: 1500, safe: 3000, rain: 12000, learn: 0, hp: 0.8,
+  { size: 1.5, rest: 1400, warn: 1500, safe: 3000, rain: 12000, learn: 0, hp: 1,
     spiral: { arms: 4, every: 400, speed: 1.1, turn: 0.9 }, wave: { arms: 2, every: 520, speed: 0.6 }, aimed: { fan: 1, gap: 0.36, every: 1900, speed: 1.9, warn: 800 }, beam: { drops: 1, every: 700, speed: 1.6, drift: 0 } },
-  { size: 1.2, rest: 1000, warn: 1300, safe: 2500, rain: 16000, learn: 1, hp: 0.9,
+  { size: 1.2, rest: 1000, warn: 1300, safe: 2500, rain: 16000, learn: 1, hp: 1.15,
     spiral: { arms: 4, every: 300, speed: 1.5, turn: 1.1 }, wave: { arms: 2, every: 380, speed: 0.75 }, aimed: { fan: 1, gap: 0.32, every: 1300, speed: 2.3, warn: 600 }, beam: { drops: 1, every: 480, speed: 2, drift: 0.2 } },
-  { size: 1.1, rest: 800, warn: 1150, safe: 2200, rain: 17000, learn: 2, hp: 0.9,
+  { size: 1.1, rest: 800, warn: 1150, safe: 2200, rain: 17000, learn: 2, hp: 1.15,
     spiral: { arms: 5, every: 270, speed: 1.7, turn: 1.4 }, wave: { arms: 2, every: 300, speed: 0.8 }, aimed: { fan: 2, gap: 0.34, every: 1200, speed: 2.4, warn: 500 }, beam: { drops: 1, every: 400, speed: 2.1, drift: 0.3 } },
 ]
 
