@@ -158,11 +158,23 @@ export const minifyCss = {
 
 // ── XML ────────────────────────────────────────────────────────
 const XML = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE(?:[^[>"']|"[^"]*"|'[^']*'|\[[\s\S]*?\]\s*(?=>))*>|<\/?[^\s<>/!?=]+(?:\s+[^\s=<>/]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*\/?>|[^<]+|</g;
+const XML_NAME = /^[\p{L}_:][\p{L}\p{N}\p{M}_:.\-·]*$/u;
+const DECLARED = /^<\?xml\s+version\s*=\s*(["'])1\.\d\1(?:\s+encoding\s*=\s*(["'])[A-Za-z][\w.-]*\2)?(?:\s+standalone\s*=\s*(["'])(?:yes|no)\3)?\s*\?>$/;
 export function parseXml(src) {
   const root = { name: "", inside: [] }, stack = [root];
   let at = 0, line = 1, end = src.indexOf("\n"); // the line of an element, counted along the way
   const lineHere = () => { while (end >= 0 && end < at) { line += 1; end = src.indexOf("\n", end + 1); } return line; };
   const wrong = (text, to = at + 1) => problem(`Line ${lineAt(src, at)}: ${text}`, [at, to]);
+  const own = /<!ENTITY\s|<!DOCTYPE[^>[]*\b(?:SYSTEM|PUBLIC)\b/.test(src); // names of its own, which only a reader of that DTD knows
+  const signs = (s) => {
+    const amp = /&(?!(?:[\p{L}_:][\p{L}\p{N}_:.-]*|#\d+|#x[\da-fA-F]+);)/u.exec(s);
+    if (amp) { at += amp.index; wrong("a & by itself. It is written &amp; in XML."); }
+    const odd = own ? null : /&(?!(?:amp|lt|gt|quot|apos);)([^#;][^;]*);/.exec(s);
+    if (odd) { at += odd.index; wrong(`XML does not know &${odd[1]};. It only has &amp; &lt; &gt; &quot; and &apos;. Write the letter itself, or its number such as &#233;.`, at + odd[0].length); }
+    for (const n of s.matchAll(/&#(x[\da-fA-F]+|\d+);/g)) { const c = Number(n[1][0] === "x" ? `0${n[1]}` : n[1]); if (!(c === 9 || c === 10 || c === 13 || (c >= 32 && c < 0xd800) || (c >= 0xe000 && c < 0xfffe) || (c >= 0x10000 && c <= 0x10ffff))) { at += n.index; wrong(`${n[0]} is no character that XML allows.`, at + n[0].length); } }
+    const zero = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.exec(s); // eslint-disable-line no-control-regex
+    if (zero) { at += zero.index; wrong(`a control character (U+${zero[0].charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}) that XML does not allow.`); }
+  };
   for (const m of src.matchAll(XML)) {
     const t = m[0], here = stack.at(-1);
     at = m.index;
@@ -173,13 +185,19 @@ export function parseXml(src) {
       wrong(`a < that starts no tag. As text it is written &lt;. It says ${rest.slice(0, 24)}`);
     }
     if (t[0] !== "<") {
-      const amp = /&(?!(?:[A-Za-z_:][\w:.-]*|#\d+|#x[\da-fA-F]+);)/.exec(t);
-      if (amp) { at += amp.index; wrong("a & by itself. It is written &amp; in XML."); }
+      signs(t);
+      const shut = t.indexOf("]]>"); if (shut >= 0) { at += shut; wrong("]]> only ends a CDATA block. As text it is written ]]&gt;.", at + 3); }
       if (stack.length === 1 && !blank(t.replace(/^\ufeff/, ""))) wrong("text outside of the root element.");
       here.inside.push({ text: t });
       continue;
     }
-    if (/^<[!?]/.test(t)) { if (t.startsWith("<?xml ") && at > 0 && src.slice(0, at) !== "\ufeff") wrong("<?xml has to be the very first thing in the file, without a space or an empty line before it."); here.inside.push({ mark: t, data: t.startsWith("<![CDATA[") }); if (t.startsWith("<![") && stack.length === 1) wrong("text outside of the root element."); continue; }
+    if (/^<[!?]/.test(t)) { if (t.startsWith("<?xml ") && at > 0 && src.slice(0, at) !== "\ufeff") wrong("<?xml has to be the very first thing in the file, without a space or an empty line before it.");
+      if (/^<\?xml\s/i.test(t) && !DECLARED.test(t)) wrong("this first line is not right. It is <?xml version=\"1.0\" encoding=\"UTF-8\"?>.", at + t.length);
+      if (t.startsWith("<!--") && (/--/.test(t.slice(4, -3)) || t.endsWith("--->"))) wrong("a comment can't have -- in it.", at + t.length);
+      if (t.startsWith("<!DOCTYPE") && !/^<!DOCTYPE\s+[\p{L}_:][\p{L}\p{N}_:.-]*\s*(?:$|[[>]|SYSTEM\s|PUBLIC\s)/u.test(t)) wrong("this DOCTYPE is not right. It is <!DOCTYPE and the name of the first element.", at + t.length);
+      if (t.startsWith("<!DOCTYPE") && (stack.length > 1 || root.inside.some((n) => n.name || /^<!D/.test(n.mark ?? "")))) wrong("<!DOCTYPE …> stands once, before the first element.", at + t.length);
+      if (t.startsWith("<?") && !XML_NAME.test(/^<\?([^\s?]*)/.exec(t)[1])) wrong("after <? comes a name.", at + t.length);
+      here.inside.push({ mark: t, data: t.startsWith("<![CDATA[") }); if (t.startsWith("<![") && stack.length === 1) wrong("text outside of the root element."); continue; }
     if (t[1] === "/") {
       const name = t.slice(2, -1).trim();
       if (stack.length === 1) wrong(`</${name}> closes nothing.`, at + t.length);
@@ -190,7 +208,9 @@ export function parseXml(src) {
     const name = /^<([^\s/>]+)/.exec(t)[1], keys = [...t.matchAll(/\s([^\s=<>/]+)\s*=\s*("[^"]*"|'[^']*')/g)].map((a) => a[1]);
     const twice = keys.find((k, i) => keys.indexOf(k) !== i);
     if (twice) wrong(`<${name}> has the attribute ${twice} twice.`, at + t.length);
-    if (!/^[\p{L}_:][\p{L}\p{N}\p{M}_:.\-·]*$/u.test(name)) wrong(`${name} can't be the name of an element. A name starts with a letter.`, at + t.length);
+    const strange = keys.find((k) => !XML_NAME.test(k)); if (strange) wrong(`${strange} can't be the name of an attribute.`, at + t.length);
+    const here0 = at; for (const a of t.matchAll(/=\s*("[^"]*"|'[^']*')/g)) { at = here0 + a.index; signs(a[0]); } at = here0;
+    if (!XML_NAME.test(name)) wrong(`${name} can't be the name of an element. A name starts with a letter.`, at + t.length);
     if (stack.length === 1 && root.inside.some((n) => n.name)) wrong(`a second root element, <${name}>. XML has exactly one.`, at + t.length);
     const tag = t.replace(/\s+(?=\/?>$)/, ""), node = { name, line: lineHere(), tag: tag.replace(/\s+([^\s=]+)\s*=\s*("[^"]*"|'[^']*')/g, " $1=$2"), inside: [], keep: /xml:space\s*=\s*["']preserve/.test(t) };
     here.inside.push(node);
@@ -202,6 +222,7 @@ export function parseXml(src) {
   return root;
 }
 const whole = (n) => (n.text ?? n.mark ?? (n.self ? n.tag : `${n.tag}${n.inside.map(whole).join("")}</${n.name}>`));
+const lostPrefix = (text) => { const known = new Set(["xml", "xmlns", ...[...text.matchAll(/\sxmlns:([^\s=]+)\s*=/g)].map((m) => m[1])]), bare = text.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, ""), one = [...bare.matchAll(/<([^\s<>/:!?]+):[^\s<>/]+/g)].map((m) => m[1]).find((p) => !known.has(p)); return one ? `It is well formed, but nothing says what ${one}: stands for. Browsers and many programs want xmlns:${one}="…" on an element around it.` : ""; };
 export const formatXml = {
   kind: "text",
   input: { demo: true, label: "XML", sample: '<?xml version="1.0"?><menu day="Monday"><dish price="8.50"><name>Soup</name><with>bread &amp; butter</with></dish><dish price="12"><name>Pie</name><note>with <b>lots</b> of cream</note><empty/></dish></menu>', mono: true, accept: ".xml,.svg,.rss,.xsd,.xsl,.xhtml,.plist,text/xml" },
@@ -221,7 +242,7 @@ export const formatXml = {
       return `${before}${n.tag}${end}${n.inside.filter((c) => c.text == null).map((c) => go(c, deep + 1)).join("")}${before}</${n.name}>${end}`;
     };
     const out = root.inside.filter((c) => c.text == null).map((c) => go(c, 0)).join("");
-    return { text: out, stats: [["Elements", count(elements)], ["Levels", count(deepest)]], picture: small ? await smaller(text, out) : undefined, note: "It is well formed. Text that is mixed with tags was not touched, since spaces count there." };
+    return { text: out, stats: [["Elements", count(elements)], ["Levels", count(deepest)]], picture: small ? await smaller(text, out) : undefined, note: lostPrefix(text) || "It is well formed. Text that is mixed with tags was not touched, since spaces count there." };
   },
 };
 

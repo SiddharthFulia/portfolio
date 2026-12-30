@@ -256,6 +256,14 @@ export default {
     { in: "<a/><b/>", error: /second root/ },
     { in: '<a x="1" x="2"/>', error: /twice/ },
     { in: "<a x=1/>", error: /quotes/ },
+    // Python's expat says the same to 3,000 files, a third of them broken
+    { in: "<a>caf&eacute;</a>", error: /does not know &eacute;/ },
+    { in: '<!DOCTYPE a [<!ENTITY tea "x">]><a>&tea;</a>', want: (r) => /&tea;/.test(r.text) },
+    { in: "<a>1 ]]> 2</a>", error: /ends a CDATA/ },
+    { in: '<?xml version="1.0" encoding="UTF-8?>\n<a/>', error: /first line is not right/ },
+    { in: "<a><!-- x -- y --></a>", error: /can't have --/ },
+    { in: "<a>\u0001</a>", error: /U\+0001/ },
+    { in: "<s:a/>", want: (r) => /what s: stands for/.test(r.note) },
     { in: `<r>${MEGA('<a x="1"><b>t</b></a>')}</r>`, want: (r) => r.text.length > 1e6 },
   ],
   "format-sql": [
@@ -316,6 +324,10 @@ export default {
     await page.getByText("3 matches").waitFor();
     await page.getByRole("button", { name: /^g/ }).click();
     await page.getByText("1 match", { exact: true }).waitFor();
+    // a named group inside of one without a name, at the same place, and one that is not used
+    await page.getByRole("radio", { name: "Matches" }).click();
+    await pattern.fill("([(]|(?<x>\\d))|(?<y>z)"); await page.getByText("1 match", { exact: true }).waitFor();
+    await page.waitForFunction(() => [...document.querySelectorAll(".cd-hits dt")].map((e) => e.textContent).join() === "Group 1,x,y");
     assert.ok(await count.isVisible());
   } }],
   "common-regexes": [{ do: async (page, { assert }) => {
