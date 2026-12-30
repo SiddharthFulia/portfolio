@@ -41,7 +41,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const { scene } = stage
   const cast = makeCast(stage, { id }) // first: its body is modelled beside the page meanwhile
   const world = makeWorld(stage), things = makeThings(stage, world.grain), bits = makeBits(stage), wind = makeWind(stage)
-  const line = bestLine(stage, world.grain), wreck = makeWreck({ things, bits, sounds })
+  const line = bestLine(stage, world.grain)
+  const wreck = makeWreck({ things, bits, sounds: { thing: (...of) => sounds.thing(...of) } })
   let dead = false
 
   // Everything is made and drawn once before the canvas is shown, piece by piece:
@@ -53,6 +54,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     if (dead) return
     Object.keys(TINTS).forEach((kind) => { picks[kind] = [sign(kind)] })
     cast.figure.warm()
+    for (const kind of [0, 1]) for (const where of [0, 1, 2]) { await pause(); if (dead) return; practise(kind, where) }
     warm()
     const { renderer, camera } = stage, parts = scene.children.filter((o) => !o.isLight)
     for (const o of parts) o.visible = false
@@ -191,6 +193,29 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     sounds.falls(fall.hit)
     bits.dust(12, { x: fx, y: 0.06, z: fz, wide: 7, speed: 3.2, up: 0.3, size: 0.2, life: 0.5 }) // flat and away from them: the face stays free
     if (fall.where === 2) bits.bubbles(16, { x: fx, y: 0.5, z: fz, wide: 5, tall: 0.6, life: 1.7 })
+  }
+
+  // Everything that can be hit is hit once, unseen and unheard: code that has never
+  // run is slow, and the first crash would be a late picture.
+  const loud = sounds, mute = new Proxy({}, { get: () => () => {} })
+  function practise(kind, where) {
+    sounds = mute
+    for (const hit of kind ? ['flip', 'splat'] : ['trip', 'plow']) {
+      const into = { lane: 1, z: 0.6, type: kind ? 'high' : 'low', where }, run = { jumpH: 0, jumpVy: 0, obstacles: [into, { lane: 0, z: 2, type: 'low' }] }
+      crash = { hit, side: 1, into, run }
+      fall = lands(run, 9)
+      for (let i = 0, met = false; i < 14; i++) {
+        const dt = fall.step(0.1, false)
+        if (!fall.touched) continue
+        if (!met) { met = true; touch() }
+        fall.look(cam, false, false, body())
+        wreck.update(dt, fall.z)
+      }
+      settle()
+      reset()
+    }
+    crash = null
+    sounds = loud
   }
 
   // One of everything that comes later in the run.
