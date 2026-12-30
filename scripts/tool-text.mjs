@@ -120,13 +120,19 @@ const line = (parts) => parts.reduce((all, s) => all + (/[.:,?!]$/.test(all) ? '
 /** Markup → its texts in the order of the page, each as its parts: a line of a list or a table is one text. */
 function textsIn(html) {
   const out = new Map()
-  let pieces = [], group = null, deep = 0, mute = null
+  let pieces = [], group = null, deep = 0, mute = null, beside = false
   const push = () => { const parts = pieces.map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean); if (parts.length) out.set(line(parts), parts); pieces = [] }
   for (const [, close, tag, own, text] of html.matchAll(/<(\/?)([a-z0-9]+)[^>]*?(\/?)>|([^<]+)/g)) {
-    if (text) { if (!mute) pieces.length ? (pieces[pieces.length - 1] += text.replace(/&(amp|lt|gt|quot|#x27);/g, (_, n) => NAMES[n])) : pieces.push(text.replace(/&(amp|lt|gt|quot|#x27);/g, (_, n) => NAMES[n])); continue }
+    if (text) {
+      const s = text.replace(/&(amp|lt|gt|quot|#x27);/g, (_, n) => NAMES[n]), last = pieces.at(-1)
+      // "Dice<b>2</b>" is a label and its value, with room between them on the page.
+      if (!mute) last === undefined ? pieces.push(s) : (pieces[pieces.length - 1] = last + (beside && /\p{L}$/u.test(last) && /^\d/.test(s) ? ' ' : '') + s)
+      beside = false
+      continue
+    }
     if (mute) { if (close && tag === mute) mute = null; continue }
     if (MUTE.has(tag)) { if (!close && !own) mute = tag; continue }
-    if (INLINE.has(tag)) continue
+    if (INLINE.has(tag)) { beside = !/^su[bp]$/.test(tag); continue }
     if (group) { if (tag === group) deep += close ? -1 : 1; if (deep) { pieces.push(''); continue } push(); group = null; continue }
     push()
     if (GROUP.has(tag) && !close) { group = tag; deep = 1 }
