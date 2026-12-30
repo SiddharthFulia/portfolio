@@ -53,7 +53,7 @@ export default {
     'There is none: whatever arrives now would stand in its way. So play the arrivals one by one, and let wagons roll out as long as the right one is at the open end.',
   ],
   asks: {
-    views: { enter: { type: 'row', label: 'order of arriving', index: false }, siding: { type: 'stack', label: 'siding, open at the top' }, out: { type: 'row', label: 'rolled out so far', index: false } },
+    views: { enter: { type: 'row', label: 'order of arriving', index: false }, siding: { type: 'stack', label: 'siding, open on the right' }, out: { type: 'row', label: 'rolled out so far', index: false } },
     *steps({ enter, leave }) {
       const draw = (say, siding, out, tone = {}, other = {}, vars = {}) => ({ say, vars, enter: { cells: enter, tone: { gone: range(0, siding.length + out.length) } }, siding: { cells: siding, tone }, out: { cells: out, tone: other } })
       yield draw('Five wagons arrive in the order 4, 7, 1, 9, 3. They are to leave in the order 7, 9, 1, 3, 4.', [], [])
