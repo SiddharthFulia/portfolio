@@ -73,7 +73,7 @@ export default {
       views: { log: { type: 'row', label: 'log' } },
       *steps({ log }) {
         const n = log.length
-        let best = 0
+        let best = 0, win = []
         yield { at: 'begin', say: 'Wanted is the longest even stretch, that means one with as many ones as zeros. None is known yet, so the best length is 0.', vars: { best }, log: { cells: log } }
         for (let start = 0; start < n; start++) {
           let balance = 0, even = 0
@@ -83,7 +83,7 @@ export default {
             if (balance !== 0) continue
             even++
             const more = length > best
-            if (more) best = length
+            if (more) { best = length; win = [start, end + 1] }
             yield {
               at: more ? ['add', 'longer'] : 'add',
               say: `From place ${start} to ${end} the balance is back at 0: ${length / 2} in, ${length / 2} out. ${more ? `${length} entries are the best so far.` : `But ${length} is not more than ${best}.`}`,
@@ -98,7 +98,7 @@ export default {
             log: { cells: log, at: { start }, tone: { gone: range(0, start), bad: range(start, n) } },
           }
         }
-        yield { at: 'end', say: `Every place was a start once. The longest even stretch has ${entries(best)}.`, vars: { best }, log: { cells: log } }
+        yield { at: 'end', say: `Every place was a start once. The longest even stretch has ${entries(best)}.`, vars: { best }, log: { cells: log, tone: { good: range(...win) } } }
         return best
       },
       code: {
@@ -190,7 +190,7 @@ int longestEven(const vector<int>& log) {
         yield { at: 'write', say: `The balance is the ones minus the zeros so far. Write it down after 0, 1, 2 and so on entries. It ends with ${balance.at(-1)}. Where it is equal twice, the part between is even.`, vars: {}, log: { cells: log }, ...rows() }
         order.sort((a, b) => balance[a] - balance[b] || a - b)
         yield { at: 'sort', say: 'Sort the moments by balance. Those with the same balance are neighbours now, the earliest first.', vars: {}, ...rows() }
-        let best = 0, start = 0
+        let best = 0, start = 0, win = []
         for (let j = 0; j < order.length; j++) {
           const now = balance[order[j]]
           if (balance[order[start]] !== now || !j) {
@@ -199,7 +199,7 @@ int longestEven(const vector<int>& log) {
             continue
           }
           const from = order[start], length = order[j] - from, more = length > best
-          if (more) best = length
+          if (more) { best = length; win = [from, order[j]] }
           yield {
             at: more ? ['length', 'longer'] : 'length',
             say: `Balance ${now} again after ${entries(order[j])}, ${length} later. ${more ? 'This even stretch is the longest so far.' : `Not more than ${best}.`}`,
@@ -208,7 +208,7 @@ int longestEven(const vector<int>& log) {
             ...rows({ gone: range(0, start), [more ? 'good' : 'pair']: [start, j] }),
           }
         }
-        yield { at: 'end', say: `All groups are through. The longest even stretch has ${entries(best)}.`, vars: { best }, log: { cells: log }, ...rows() }
+        yield { at: 'end', say: `All groups are through. The longest even stretch has ${entries(best)}.`, vars: { best }, log: { cells: log, tone: { good: range(...win) } }, ...rows({ good: win.map((m) => order.indexOf(m)) }) }
         return best
       },
       code: {
@@ -309,7 +309,7 @@ int longestEven(const vector<int>& log) {
       views: { log: { type: 'row', label: 'log' }, balances: { type: 'row', label: 'balance after 0, 1, 2 … entries' }, first: { type: 'map', label: 'first: balance → entries read' } },
       *steps({ log }) {
         const first = new Map([[0, 0]]), balances = [0]
-        let balance = 0, best = 0
+        let balance = 0, best = 0, win = []
         yield { at: 'begin', say: 'The balance is the ones minus the zeros so far. When a balance comes back, the entries since then are even. At the start it is 0, so note 0 after 0 entries.', vars: { balance, best }, log: { cells: log }, balances: { cells: balances, tone: { kept: [0] } }, first: { pairs: first, tone: { kept: [0] } } }
         for (let i = 0; i < log.length; i++) {
           balance += log[i] === 1 ? 1 : -1
@@ -321,7 +321,7 @@ int longestEven(const vector<int>& log) {
             continue
           }
           const from = first.get(balance), length = i + 1 - from, more = length > best
-          if (more) best = length
+          if (more) { best = length; win = [from, i + 1] }
           yield {
             at: more ? ['read', 'again', 'longer'] : ['read', 'again'],
             say: `${move} It was ${balance} after ${entries(from)} too, so the ${length} since then are even. ${more ? 'The best so far.' : `Not more than ${best}.`}`,
@@ -331,7 +331,7 @@ int longestEven(const vector<int>& log) {
             first: { pairs: first, tone: { [more ? 'good' : 'pair']: [balance] } },
           }
         }
-        yield { at: 'end', say: `The log is through. The longest even stretch has ${entries(best)}.`, vars: { best }, log: { cells: log, span: {} }, balances: { cells: balances }, first: { pairs: first } }
+        yield { at: 'end', say: `The log is through. The longest even stretch has ${entries(best)}.`, vars: { best }, log: { cells: log, span: {}, tone: { good: range(...win) } }, balances: { cells: balances, tone: { good: win } }, first: { pairs: first } }
         return best
       },
       code: {

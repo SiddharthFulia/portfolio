@@ -90,12 +90,12 @@ export default {
       views: { cards: { type: 'row', label: 'cards' }, sums: { type: 'line', label: 'sums' } },
       *steps({ cards, goal }) {
         const n = cards.length, line = lineOf(cards, goal)
-        let best = cards[0] + cards[1] + cards[2]
+        let best = cards[0] + cards[1] + cards[2], win = [0, 1, 2]
         yield { at: 'begin', say: `Wanted is the sum closest to ${goal}. Begin with the first three cards: ${plus(...cards.slice(0, 3))} = ${best}. That is ${off(best, goal)}.`, vars: { goal, best }, cards: { cells: cards, tone: { good: [0, 1, 2] } }, sums: line(best) }
         for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
           if (k === 2) continue
           const sum = cards[i] + cards[j] + cards[k], better = closer(sum, best, goal), old = best
-          if (better) best = sum
+          if (better) { best = sum; win = [i, j, k] }
           yield {
             at: better ? ['add', 'better'] : 'add',
             say: `${plus(cards[i], cards[j], cards[k])} = ${sum}, ${off(sum, goal)}. ${better ? (Math.abs(sum - goal) === Math.abs(old - goal) ? `As close as ${old}, but smaller. Keep it.` : 'Closer than all before. Keep it.') : sum === best ? 'We have that sum already.' : `${best} stays the best.`}`,
@@ -104,7 +104,7 @@ export default {
             sums: line(best, sum, better ? { good: [sum] } : { bad: sum === best ? [] : [sum] }),
           }
         }
-        yield { at: 'end', say: `All groups are tried. The closest sum is ${best}.`, vars: { goal, best }, cards: { cells: cards }, sums: line(best, null, { good: [best] }) }
+        yield { at: 'end', say: `All groups are tried. The closest sum is ${best}.`, vars: { goal, best }, cards: { cells: cards, tone: { good: win } }, sums: line(best, null, { good: [best] }) }
         return best
       },
       code: {
@@ -196,7 +196,7 @@ int nearestSum(const vector<int>& cards, int goal) {
       views: { sorted: { type: 'row', label: 'cards in order' }, sums: { type: 'line', label: 'sums' } },
       *steps({ cards, goal }) {
         const sorted = inOrder(cards), n = sorted.length, line = lineOf(cards, goal)
-        let best = sorted[0] + sorted[1] + sorted[2]
+        let best = sorted[0] + sorted[1] + sorted[2], win = [0, 1, 2]
         yield { at: 'sort', say: `Wanted is the sum closest to ${goal}. Put the cards in order and begin with the first three, ${plus(...sorted.slice(0, 3))} = ${best}. That is ${off(best, goal)}.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: [0, 1, 2] } }, sums: line(best) }
         for (let i = 0; i < n - 2; i++) for (let j = i + 1; j < n - 1; j++) {
           const need = goal - sorted[i] - sorted[j]
@@ -204,7 +204,7 @@ int nearestSum(const vector<int>& cards, int goal) {
           while (k < n && sorted[k] < need) k++
           const near = [k - 1, k].filter((x) => x > j && x < n), sumOf = (x) => sorted[i] + sorted[j] + sorted[x]
           const pick = near.reduce((a, b) => (closer(sumOf(b), sumOf(a), goal) ? b : a)), sum = sumOf(pick), better = closer(sum, best, goal)
-          if (better) best = sum
+          if (better) { best = sum; win = [i, j, pick] }
           yield {
             at: better ? ['search', 'better'] : 'search',
             say: `${sorted[i]} and ${sorted[j]} need ${need}. ${sorted[pick] === need ? 'It is there' : `Closest is ${sorted[pick]}`}, the sum is ${sum}, ${off(sum, goal)}. ${better ? 'Keep it.' : sum === best ? 'That is no news.' : `${best} stays.`}`,
@@ -213,7 +213,7 @@ int nearestSum(const vector<int>& cards, int goal) {
             sums: line(best, sum, better ? { good: [sum] } : { bad: sum === best ? [] : [sum] }),
           }
         }
-        yield { at: 'end', say: `Every pair has looked for its third card. The closest sum is ${best}.`, vars: { goal, best }, sorted: { cells: sorted }, sums: line(best, null, { good: [best] }) }
+        yield { at: 'end', say: `Every pair has looked for its third card. The closest sum is ${best}.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: win } }, sums: line(best, null, { good: [best] }) }
         return best
       },
       code: {
@@ -332,13 +332,13 @@ int nearestSum(vector<int> cards, int goal) {
       views: { sorted: { type: 'row', label: 'cards in order' }, sums: { type: 'line', label: 'sums' } },
       *steps({ cards, goal }) {
         const sorted = inOrder(cards), n = sorted.length, line = lineOf(cards, goal)
-        let best = sorted[0] + sorted[1] + sorted[2]
+        let best = sorted[0] + sorted[1] + sorted[2], win = [0, 1, 2]
         yield { at: 'sort', say: `Wanted is the sum closest to ${goal}. Put the cards in order. The first three make ${best}, ${off(best, goal)}. That is the sum to beat.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: [0, 1, 2] } }, sums: line(best) }
         for (let i = 0; i < n - 2; i++) {
           let lo = i + 1, hi = n - 1
           while (lo < hi) {
             const sum = sorted[i] + sorted[lo] + sorted[hi], better = closer(sum, best, goal), move = sum < goal ? 'small' : sum > goal ? 'large' : 'exact'
-            if (better) best = sum
+            if (better) { best = sum; win = [i, lo, hi] }
             yield {
               at: ['add', ...(better ? ['better'] : []), move],
               say: `${plus(sorted[i], sorted[lo], sorted[hi])} = ${sum}, ${off(sum, goal)}${better ? ' and the best so far' : ''}. ${move === 'small' ? `Too small even with ${sorted[hi]}, the largest one left, so ${sorted[lo]} goes.` : move === 'large' ? `Too large even with ${sorted[lo]}, the smallest one left, so ${sorted[hi]} goes.` : 'Nothing can be closer.'}`,
@@ -351,7 +351,7 @@ int nearestSum(vector<int> cards, int goal) {
             else hi--
           }
         }
-        yield { at: 'end', say: `Every card was held once, as long as two stood behind it. The closest sum is ${best}.`, vars: { goal, best }, sorted: { cells: sorted }, sums: line(best, null, { good: [best] }) }
+        yield { at: 'end', say: `Every card was held once, as long as two stood behind it. The closest sum is ${best}.`, vars: { goal, best }, sorted: { cells: sorted, tone: { good: win } }, sums: line(best, null, { good: [best] }) }
         return best
       },
       code: {
