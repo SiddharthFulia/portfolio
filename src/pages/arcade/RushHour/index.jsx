@@ -9,6 +9,7 @@ import { SquareCheck } from 'lucide-react'
 import GameShell from '../../../components/arcade/GameShell'
 import LevelMap from '../../../components/arcade/LevelMap'
 import useCursor from '../../../components/arcade/puzzle/useCursor'
+import useLater from '../../../components/arcade/useLater'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
 import useReplay from '../../../components/arcade/puzzle/useReplay'
 import Stage from './Stage'
@@ -47,6 +48,7 @@ export default function RushHour() {
   const [nudge, setNudge] = useState(null)
   const [map, setMap] = useState(false)
   const [done, setDone] = useState(readDone)
+  const over = useLater(won, 1100) // Enter that put the red car down is not yet the next level
   const picked = choice < cars.length ? choice : null // a new board may have fewer cars
   const looks = useMemo(() => looksOf(puzzle), [puzzle])
 
@@ -83,7 +85,7 @@ export default function RushHour() {
       if (key === 'm' || (map && key === 'escape')) { setMap((m) => !m); return }
       if (map) return
       if (key === 'tab') cursor.point(cursor.r, cursor.c) // Enter belongs to the buttons again
-      if (won) { if (key === 'enter' && e.target === document.body) does.current.next(); return }
+      if (won) { if (key === 'enter' && over && e.target === document.body) does.current.next(); return }
       if (key === 'escape') { pick(null); return }
       if (key === 'enter' && cursor.on) {
         e.preventDefault()
@@ -109,7 +111,7 @@ export default function RushHour() {
   }), [done, mode, deck, level, openMap]) // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useMemo(() => map && Array.from({ length: all / DECK }, (_, d) => ({
     name: `Deck ${d + 1}`, hue: HUES[d],
-    levels: Array.from({ length: DECK }, (_, k) => { const best = mine[d * DECK + k]; return { done: best !== undefined, note: best === undefined ? '' : moves(best) } }),
+    levels: Array.from({ length: DECK }, (_, k) => { const best = mine[d * DECK + k]; return { done: best !== undefined, note: best === undefined ? '' : `in ${best}` } }),
   })), [map, done, mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const says = game.message || (picked != null && cursor.on ? 'Slide it with the arrow keys, then press Enter.'
