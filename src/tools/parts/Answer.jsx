@@ -76,7 +76,7 @@ export default function Answer({ big, picture, text, stats, rows, table, chart, 
       {text != null && <TextOut text={text} label={label} file={file} mono={mono} type={type} />}
       {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {chart && <Chart {...chart} />}
-      {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`}><span>{k}{extra && <small>{extra}</small>}</span><Value>{v}</Value></li>)}</ul>}
+      {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`} data-long={String(v).length > 44 || undefined}><span>{k}{extra && <small>{extra}</small>}</span><Value>{v}</Value></li>)}</ul>}
       {colors?.length > 0 && <ul className="tl-swatches">{colors.map((c, i) => <li key={`${c}${i}`}><button type="button" onClick={() => copyText(c)} title={`Copy ${c}`}><i style={{ background: c }} /><span>{c}</span></button></li>)}</ul>}
       {chips?.length > 0 && <div className="tl-chips">{chips.map(([t, c], i) => <Value key={`${t}${i}`} copy={c ?? t}>{t}</Value>)}</div>}
       {table && <Table {...table} />}
