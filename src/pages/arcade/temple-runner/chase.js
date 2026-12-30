@@ -4,7 +4,7 @@
 //
 //   const chase = makeChase(look, { onCall })     onCall('far' | 'near' | 'close' | 'yelp' | 'step', how loud)
 //   chase.update(dt, { run, s, x, speed, live, put, end, calm })
-//       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t } after the end
+//       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t, side } after the end, side: where the camera goes
 //   chase.shown      0..1, as far as one sees it now (the rules jump, it runs)
 import makeMonkey from './monkey'
 import { CLOSE, NEAR } from './run'
@@ -53,7 +53,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
         const { cause, t } = end
         from ??= { d: Math.min(5, mix(BEHIND, shown) + back), x, t0: t }
         const e = ramp(0, cause === 'monkey' ? 0.34 : 1.15, t - from.t0), edge = cause === 'gap' || cause === 'corner'
-        const to = cause === 'monkey' ? { d: 0.62, x: runnerX } : edge ? { d: cause === 'gap' ? 1.5 : 1.2, x: runnerX * 0.4 } : { d: 0.9, x: runnerX + (runnerX > 0 ? -1.25 : 1.25) }
+        const to = cause === 'monkey' ? { d: 0.62, x: runnerX } : edge ? { d: cause === 'gap' ? 1.5 : 1.2, x: runnerX * 0.4 } : { d: 0.85, x: runnerX - end.side * 1.2 }
         at = put(s - (from.d + (to.d - from.d) * e), from.x + (to.x - from.x) * e)
         move = e < 1 ? (cause === 'monkey' ? 'leap' : 'run') : cause === 'monkey' ? 'hold' : edge ? 'peer' : 'stand'
         y = cause === 'monkey' ? Math.sin(e * Math.PI) * 0.7 : 0

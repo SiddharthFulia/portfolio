@@ -25,6 +25,7 @@ import { ARC, HALF, METRE, ROUND, laneX } from './way'
 
 const UP = 0.92 // metres for one unit of height in the rules
 const corner3 = new Vector3()
+const ease = (t) => t * t * (3 - 2 * t)
 const near = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
 const pause = () => new Promise((r) => { setTimeout(r, 0) })
 
@@ -55,7 +56,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   const cam = { x: 0, y: 3.2, z: 5.5, tx: 0, ty: 1, tz: -7, fov: 58 }
   const p = { x: 0, z: 0, turn: 0 }, ahead = { x: 0, z: 0, turn: 0 }
   let s = 0, heading = 0, x = 0, vx = 0, dip = 0, wide = 0, landed = 9, jumped = 0, slid = 0
-  let waiting = [], live = [], corner = null, end = null, cheering = false, pull = 0, side = 1, ribbon = 0, puff = 0
+  let waiting = [], live = [], corner = null, end = null, cheering = false, pull = 0, side = 1, ribbon = 0
 
   // Thrown up in front of the camera, but left lying on the land.
   const throwAt = (sx, y, sz, how) => {
@@ -63,7 +64,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
     const cos = Math.cos(heading), sin = Math.sin(heading)
     bits.burst(sx * cos + sz * sin + p.x, y, -sx * sin + sz * cos + p.z, how)
   }
-  const DUST = { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], life: 0.55 }, PETALS = { color: ['#ff7a5c', '#ffb08a', '#ffd9a0', '#fff1d8'], add: 2, size: 0.11, life: 2.2, fall: 1.5, up: 3.4, speed: 2.6 }
+  const PETALS = { color: ['#ff7a5c', '#ffb08a', '#ffd9a0', '#fff1d8'], add: 2, size: 0.11, life: 2.2, fall: 1.5, up: 3.4, speed: 2.6 }
 
   // A place by the path, seen from the runner.
   const spot = { x: 0, z: 0, turn: 0 }, seen = { x: 0, z: 0, yaw: 0 }
@@ -101,8 +102,8 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       if (e.type === 'spawn') waiting.push({ kind: e.kind, thing: e.thing, s: e.at * METRE })
       else if (e.type === 'corner') { corner = { s: e.at * METRE, dir: e.dir, done: false }; world.corner(corner.s, e.dir, s) }
       else if (e.type === 'turned') { if (corner) corner.done = true; chase.thrown(1.6); throwAt(x, 0.3, -0.4, { color: ['#7dffd2', '#d9fff0'], add: 1.2, n: 10, size: 0.22, life: 0.5, up: 2, speed: 2.6 }) }
-      else if (e.type === 'land') { landed = 0; dip = -0.16; throwAt(x, 0.05, 0, { ...DUST, n: 9, size: 0.42 }) }
-      else if (e.type === 'jump') { jumped = 0; throwAt(x, 0.05, 0.1, { ...DUST, n: 5 }) }
+      else if (e.type === 'land') { landed = 0; dip = -0.16 }
+      else if (e.type === 'jump') jumped = 0
       else if (e.type === 'slide') slid = 0
       else if (e.type === 'level') look.time(e.level)
       else if (e.type === 'coin' || e.type === 'gem') {
@@ -113,8 +114,8 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         if (e.type === 'gem') chase.thrown(1.4)
       } else if (e.type === 'end') {
         end = { cause: e.cause, t: 0, s: run.gone * METRE, speed: run.pace * METRE, high: run.height * UP }
-        side = x > 0.5 ? -1 : 1
-        if (e.cause === 'rock' || e.cause === 'gap') throwAt(x, 0.2, -0.6, { ...DUST, n: 16, size: 0.6, life: 0.9, speed: 2.4, up: 2 })
+        side = end.side = x > 0.5 ? -1 : 1
+        if (e.cause === 'rock' || e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 16, size: 0.6, life: 0.9, speed: 2.4, up: 2 })
         else if (e.cause === 'vine') throwAt(x, 1.2, -0.5, { color: ['#48a83f', '#2f8f3c', '#ff6f4e'], add: 2, n: 22, size: 0.16, life: 1.3, speed: 2.4, up: 2.2, fall: 3 })
       }
     },
@@ -136,7 +137,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       if (end) {
         end.t += dt
         const { t, cause } = end, edge = cause === 'corner' ? ROUND + HALF - 0.6 : 0
-        const roll = cause === 'corner' ? end.speed * t : cause === 'gap' ? Math.min(0.5, end.speed * t * 0.3) : cause === 'monkey' ? end.speed * 0.16 * (1 - Math.exp(-t * 6)) : 0.7 * (1 - Math.exp(-t * 5))
+        const roll = cause === 'corner' ? end.speed * t : cause === 'gap' ? Math.min(0.5, end.speed * t * 0.3) : cause === 'monkey' ? end.speed * 0.16 * (1 - Math.exp(-t * 6)) : 0.12 * (1 - Math.exp(-t * 5))
         const on = cause === 'corner' ? Math.min(edge, roll) : roll
         s = end.s + on
         ahead2 = Math.min(roll - on, 1 + end.speed * 0.35 * (1 - Math.exp(-Math.max(0, roll - on) / 5)))
@@ -205,10 +206,10 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       pose.power = run.sprinting && !end ? 'sprint' : null
       pose.t = 0
       if (cheering) pose.move = 'cheer'
-      else if (end) pose.move = end.cause === 'monkey' ? 'caught' : falls ? 'fall' : missed ? 'run' : 'stumble'
+      else if (end) { pose.move = end.cause === 'monkey' ? 'caught' : falls || end.cause === 'gap' ? 'stumble' : missed ? 'run' : 'fall'; if (pose.move === 'stumble') pose.speed = 9 }
       else if (run.height > 0) { pose.move = 'jump'; pose.t = Math.min(1, jumped / JUMP_S) } else if (run.slide > 0) { pose.move = 'slide'; pose.t = Math.min(1, slid / SLIDE_S) } else pose.move = landed < 0.16 ? 'land' : 'run'
+      cast.figure.dust.set('#d8c59a')
       cast.update(dt, pose)
-      if ((puff -= dt) < 0 && run.slide > 0 && !end) { puff = 0.045; throwAt(x, 0.05, 0.35, { ...DUST, n: 2, size: 0.4 }) } else if (puff < 0 && run.sprinting && !end && run.height <= 0) { puff = 0.08; throwAt(x, 0.05, 0.3, { ...DUST, n: 1, size: 0.34 }) }
       bits.update(dt)
       if (!cheering) chase.update(dt, { run, s, x, speed, live, put, end, calm: still })
 
@@ -216,16 +217,31 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       pull = near(pull, end ? 0.5 : Math.max(0, Math.min(1, (chase.close - 0.2) / 0.12)), 2.4, dt)
       wide = near(wide, still || end ? 0 : fast * 4 + (run.sprinting ? 6 : 0), 2.5, dt)
       dip = near(dip, 0, 9, dt)
-      const follow = near(cam.x, end ? x * 0.8 + side * (end.cause === 'monkey' ? 1.9 : 1.2) : x * 0.66, end ? 2.2 : 7, dt)
       if (cheering) Object.assign(cam, { x: tall ? 0 : 0.9, y: 1.25, z: tall ? -4.6 : -3.9, tx: tall ? 0 : 0.95, ty: tall ? 0.1 : 0.95, tz: 0, fov: 42 })
-      else {
-        const look2 = Math.max(-9, high * 0.8), k = end ? 5 : 40
+      else if (end && !(end.cause === 'gap' || missed)) {
+        // Round to the front, to see both faces; to the side when something lies
+        // before the runner.
+        const k = still ? 1 : ease(Math.min(1, end.t / 1.15)), a = k * (end.cause === 'monkey' ? 2.35 : 1.45), far = 5 + (tall ? 0.9 : 0) - k * 1.5
+        cam.x = x * 0.8 + side * Math.sin(a) * far
+        cam.z = Math.cos(a) * far
+        cam.y = (tall ? 3.7 : 2.95) - k * (tall ? 2 : 1.45)
+        cam.tx = near(cam.tx, x, 6, dt); cam.ty = near(cam.ty, tall ? 0.45 : 0.75, 6, dt); cam.tz = near(cam.tz, 0.3, 6, dt)
+        cam.fov = near(cam.fov, tall ? 58 : 50, 5, dt)
+      } else if (end) {
+        // To the edge, and a look after them.
+        const down = Math.max(-8, high * 0.75), out = missed ? ahead2 : 0.3
         Object.assign(cam, {
-          x: follow, tx: end ? near(cam.tx, x * 0.9, 4, dt) : follow * 0.86 + x * 0.06,
-          y: near(cam.y, (tall ? 3.7 : 2.95) + pull * (end ? 0.2 : 0.75) + (still ? 0 : dip) + Math.max(0, high) * 0.22 + (falls ? 1.6 : 0), k, dt),
-          z: near(cam.z, (tall ? 6.2 : 5) + pull * (end ? 0 : 1.35) - (falls ? 1.6 : end ? 0.7 : 0), k, dt),
-          ty: near(cam.ty, end ? (falls ? look2 : 0.7) : (tall ? 0.55 : 1.05) + high * 0.12, end ? 4 : 40, dt),
-          tz: near(cam.tz, end ? (falls ? -2.4 - ahead2 : -0.4) : tall ? -6 : -7, end ? 3 : 40, dt),
+          x: near(cam.x, x * 0.8 + side * 0.9, 3, dt), y: near(cam.y, falls ? 3.9 : 3, 4, dt), z: near(cam.z, falls ? 2.1 : 4.2, 4, dt),
+          tx: near(cam.tx, x, 6, dt), ty: near(cam.ty, falls ? down : 0.7, 9, dt), tz: near(cam.tz, falls ? -out - 0.2 : -1.5, 7, dt), fov: near(cam.fov, tall ? 62 : 56, 5, dt),
+        })
+      } else {
+        const follow = near(cam.x, x * 0.66, 7, dt)
+        Object.assign(cam, {
+          x: follow, tx: follow * 0.86 + x * 0.06,
+          y: near(cam.y, (tall ? 3.7 : 2.95) + pull * 0.75 + (still ? 0 : dip) + Math.max(0, high) * 0.22, 40, dt),
+          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35, 40, dt),
+          ty: near(cam.ty, (tall ? 0.55 : 1.05) + high * 0.12, 40, dt),
+          tz: near(cam.tz, tall ? -6 : -7, 40, dt),
           fov: near(cam.fov, (tall ? 62 : 56) + wide, 10, dt),
         })
       }
