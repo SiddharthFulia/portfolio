@@ -11,8 +11,8 @@
 //   lastmod in the sitemap    that time. No time is known before the first change: then there is no lastmod
 //   scripts/announce.mjs      tells search engines the pages of one commit
 //
-// Only the version that goes live asks (VERCEL_ENV is "production"). When there is no
-// answer, all pages are without a time again, and none gets a wrong one.
+// Only the version that goes live asks (VERCEL_ENV is "production"), three times. When
+// the live list still can't be read, all pages are without a time again, and none gets a wrong one.
 // PAGES_BEFORE=old.json asks a file instead, for trying it out.
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -46,7 +46,6 @@ async function before() {
     await new Promise((go) => setTimeout(go, wait))
     try {
       const answer = await fetch(`${SITE}/${LIST}`, { signal: AbortSignal.timeout(8000) })
-      if (answer.status === 404) { console.log(`${LIST}: the live site has none yet, so this one is the first`); return null }
       if (answer.ok) return readList(await answer.text())
       why = `status ${answer.status}`
     } catch (e) { why = e.message }
