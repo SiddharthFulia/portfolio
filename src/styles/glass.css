@@ -214,6 +214,7 @@ html.vt-nav .lens[data-on]:not(.lens-soft) { view-transition-name: nav-lens; }
 
 /* Denser than other glass: over a bright page the words need it (4.5:1). */
 :root:not([data-theme="light"]) .vt-navbar { --glass-alpha: 0.76; }
+[data-theme="light"] .vt-navbar { --glass-alpha: 0.84; --ink-2-c: 44 42 52; }
 
 /* ── The words ──────────────────────────────────────────────────────── */
 .nav-links a { transition: color 160ms, scale 320ms var(--ease-out); }
