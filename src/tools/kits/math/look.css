@@ -58,6 +58,8 @@
   .ma-kinds { position: relative; flex-wrap: nowrap; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 1.25rem calc(100% - 2.5rem), transparent); }
   .ma-kinds::-webkit-scrollbar { display: none; }
   .ma-kinds button { flex: none; }
+}
+@media (max-width: 899px) {
   .ma-unit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ma-unit > label { grid-column: 1 / -1; }
   .ma-units .ma-swap { margin: 0.6rem 0 -0.4rem; }

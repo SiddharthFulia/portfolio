@@ -18,7 +18,7 @@ const exact = (s) => { const t = Math.floor(s * 100 + 1e-6), h = Math.floor(t / 
 const round = (share, r) => { const a = share * 2 * Math.PI; return [100 + r * Math.sin(a), 100 - r * Math.cos(a)].map((v) => v.toFixed(2)); };
 /** The face of a stopwatch: sixty seconds around the edge, the minutes of an hour on the thin ring, and a mark for each lap. */
 function Dial({ gone, laps, children }) {
-  const at = (gone % 60) / 60, [tx, ty] = round(at, 92), [bx, by] = round(at, 74), min = (gone % 3600) / 3600, all = 2 * Math.PI * 66;
+  const at = (gone % 60) / 60, [tx, ty] = round(at, 97), [bx, by] = round(at, 84.5), min = (gone % 3600) / 3600, all = 2 * Math.PI * 66;
   return (
     <div className="ma-dial">
       <svg viewBox="0 0 200 200" aria-hidden>

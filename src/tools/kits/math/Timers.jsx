@@ -90,7 +90,7 @@ function Runner({ plan, state: s, change, done = "Time is up", ticks, children }
     const add = () => { const p = passed(), to = p + AHEAD; list.forEach(([t, tune]) => { if (t > Math.max(p, upTo) && t <= to) stops.push(ring(tune, t - p)); }); upTo = to; };
     const look = () => {
       const c = soundClock();
-      if (!c.runs) { sounds(); if (passed() < all) setMute(true); return; }
+      if (!c.runs) { if (sounds() && passed() < all) setMute(true); return; }
       setMute(false);
       // both clocks have to go on together; after a sleep the one of the sound card is behind
       const slept = start && (Date.now() - start.ms) / 1000 - (c.at - start.at) > 1;

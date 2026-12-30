@@ -20,7 +20,7 @@ const BARS = [1, 2, 3, 4, 5, 6, 7, 8], PARTS = [[1, "Quarters"], [2, "Eighths"],
 export const metronome = {
   kind: "page", start: { bpm: 100, bar: 4, part: 1, first: true }, titleOf: (s) => `${s.bpm} beats, ${s.bar} in a bar`,
   Page({ work }) {
-    const { state: s, set } = work, [runs, setRuns] = useState(false), [at, setAt] = useState(-1), now = useRef(s), arm = useRef(null), taps = useRef([]), [tapped, setTapped] = useState(0);
+    const { state: s, set } = work, [runs, setRuns] = useState(false), [at, setAt] = useState(-1), now = useRef(s), arm = useRef(null), taps = useRef([]), [tapped, setTapped] = useState(0), [silent, setSilent] = useState(false);
     now.current = s;
     const change = (more) => set((x) => ({ ...x, ...more })), tempo = (n) => change({ bpm: Math.max(20, Math.min(300, Math.round(n))) });
     const flip = () => { sounds(); setRuns((r) => !r); };
@@ -29,7 +29,7 @@ export const metronome = {
     useEffect(() => {
       if (!runs) { setAt(-1); return undefined; }
       const c = sounds(), planned = [], calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, rod = arm.current; let n = 0, next = 0, side = 1, frame, here = true;
-      if (!c) { setRuns(false); return undefined; }
+      if (!c) { setRuns(false); setSilent(true); return undefined; }
       const plan = () => {
         if (c.state !== "running") return;
         if (!next || next < c.currentTime - 0.5) next = c.currentTime + 0.08;
@@ -65,6 +65,7 @@ export const metronome = {
             <Button variant="primary" className="!min-h-[64px] !px-9" onClick={flip} icon={runs ? <Pause size={19} aria-hidden /> : <Play size={19} aria-hidden />}>{runs ? "Stop" : "Start"}</Button>
             <button type="button" className="ma-tap" onPointerDown={tap} onClick={(e) => { if (!e.detail) tap(); }}>Tap the tempo<small>{tapped > 1 ? `${tapped} taps` : tapped ? "once more" : "in time with a song"}</small></button>
           </div>
+          {silent && <p className="tl-hint" role="status">This browser can't play sounds, so there is nothing to hear.</p>}
           <div className="ma-beat-set">
             <div role="group" aria-label="Beats in a bar"><p className="tl-label">Beats in a bar</p><div className="ma-chips">{BARS.map((n) => <button key={n} type="button" aria-pressed={s.bar === n} onClick={() => change({ bar: n })}>{n}</button>)}</div></div>
             <div role="group" aria-label="Each beat in"><p className="tl-label">Each beat in</p><div className="ma-chips">{PARTS.map(([n, name]) => <button key={n} type="button" aria-pressed={s.part === n} onClick={() => change({ part: n })}>{name}</button>)}</div></div>

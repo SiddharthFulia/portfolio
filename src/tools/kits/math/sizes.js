@@ -76,6 +76,7 @@ const SETS = {
   women: { list: WOMEN, head: [["us", "US"], ["uk", "UK"], ["de", "Germany"], ["fr", "France"], ["it", "Italy"], ["bust", "Bust, cm"], ["waist", "Waist, cm"], ["hip", "Hip, cm"]], letter: (r) => letters(r.bust, [82, 90, 98, 107, 119, 131]) },
   men: { list: MEN, head: [["eu", "EU"], ["uk", "UK"], ["us", "US"], ["chest", "Chest, cm"], ["waist", "Waist, cm"]], letter: (r) => letters(r.chest, [86, 94, 102, 110, 118, 129]) },
 };
+const SHORT = { Germany: "DE", France: "FR", Italy: "IT" };
 const pickFrom = (set) => SETS[set].head.map(([k, l]) => [k, /cm/.test(l) ? l : `${{ Germany: "German", France: "French", Italy: "Italian" }[l] ?? l} size`]);
 export const clothesSizes = {
   kind: "form",
@@ -98,8 +99,8 @@ export const clothesSizes = {
     return {
       big: { label: "The same size", value: sizes.slice(0, 3).map(([k, l]) => `${l === "Germany" ? "DE" : l} ${r[k]}`).join(", "), note: `mostly sold as ${set.letter(r)}` },
       picture: picture(`Bars for ${measures.map(([k, l]) => `${l} ${r[k]}`).join(", ")}`, measures.length * 44 + 4, (W) => measures.map(([k, l], i) => { const long = 90 + (r[k] / 160) * (W - 190); return [text(0, i * 44 + 20, l.replace(", cm", ""), { anchor: "start" }), rect(76, i * 44 + 5, long - 76, 30, "fill", { rx: 9 }), text(long + 10, i * 44 + 20, `${r[k]} cm, ${fixed(r[k] / 2.54, 1)} in`, { anchor: "start", cls: "t2" })]; })),
-      table: { head: set.head.map((h) => h[1]), rows: set.list.map((q) => set.head.map(([k]) => (q === r && k === set.head[0][0] ? `${q[k]} (yours)` : String(q[k])))), file: "clothes-sizes.csv" },
-      note: "Body measures of the European standard. Brands cut one or two sizes larger or smaller, so trust the measures more than the number.",
+      table: { head: set.head.map(([, l]) => SHORT[l] ?? l.replace(", cm", "")), rows: set.list.map((q) => set.head.map(([k]) => (q === r && k === set.head[0][0] ? `${q[k]} (yours)` : String(q[k])))), file: "clothes-sizes.csv" },
+      note: "Body measures of the European standard, in centimetres in the table. Brands cut one or two sizes larger or smaller, so trust the measures more than the number.",
     };
   },
 };
