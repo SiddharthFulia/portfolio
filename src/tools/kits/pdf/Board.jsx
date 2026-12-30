@@ -78,7 +78,7 @@ function Thing({ item, box, k, W, H, chosen, name, only, square, onChoose, onPut
     if (e.target !== el.current) return;
     const by = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[e.key];
     if (d) { e.preventDefault(); if (e.altKey && !item.auto) onPut({ w: clamp(item.w + d[0], 4, W - item.x), h: item.ratio ? clamp(item.w + d[0], 4, W - item.x) * (item.h / item.w) : clamp(item.h + d[1], 4, H - item.y) }); else onPut({ x: clamp(item.x + d[0], 0, W - (item.w ?? 0)), y: clamp(item.y + d[1], 0, H - (item.h ?? 0)) }); }
-    if (["Delete", "Backspace"].includes(e.key) && !only) { e.preventDefault(); onRemove(); }
+    if (["Delete", "Backspace"].includes(e.key) && !only) { e.preventDefault(); const board = el.current.closest(".pf-board"), near = [el.current.nextElementSibling, el.current.previousElementSibling].find((o) => o?.matches(".pf-thing")); onRemove(); requestAnimationFrame(() => (near ?? board?.querySelector(".pf-tools button"))?.focus()); }
     if (e.key === "Escape") onChoose(null);
   };
   const tiny = !item.auto && Math.min(it.w, it.h) * k < 44;

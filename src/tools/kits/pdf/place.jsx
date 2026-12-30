@@ -59,16 +59,24 @@ function Placer({ files: [file], values, set, kinds, start, hint }) {
   const [tool, setTool] = useState(null), [making, setMaking] = useState(false), [error, setError] = useState(null);
   const style = { color: "#14213d", size: 12, line: 1.5, font: "sans", bold: false, ...start, ...values.style };
   const put = (pic, wide, high, low) => { const { W, H } = now.current, w = Math.min(wide, W * 0.7, high * pic.ratio), h = Math.min(w / pic.ratio, H * 0.8); it.add({ kind: "picture", ratio: true, src: pic.src, sign: !!low, ...middle(it.items, now.current, w, h, low) }); };
+  const byKeys = useRef(false), one = it.chosen?.id;
+  useEffect(() => { if (one && byKeys.current) { byKeys.current = false; document.querySelector(".pf-thing[data-chosen]")?.focus(); } }, [one]);
   const fresh = it.chosen?.kind === "text" && !it.chosen.text ? it.chosen.id : null;
   useEffect(() => { if (fresh) document.querySelector(".pf-inspect textarea")?.focus(); }, [fresh]);
-  const press = (id) => {
+  const press = (id, byKey) => {
     setError(null); it.choose(null);
     if (id === "signature") { setTool(null); if (values.signature) put(values.signature, 170, 64, 0.78); else setMaking(true); return; }
     if (id === "date") { setTool(null); const sign = it.items.findLast((i) => i.sign && i.page === now.current.page), { w, h, ...at } = middle(it.items, now.current, 80, 15, 0.78); it.add({ ...at, ...(sign ? { x: Math.max(0, Math.min(sign.x, now.current.W - 80)), y: Math.min(sign.y + sign.h + 4, now.current.H - 16) } : {}), kind: "text", auto: true, text: new Date().toLocaleDateString(), size: style.size, color: style.color, font: style.font, bold: false }); return; }
     if (id === "picture") { setTool(null); pick.current.click(); return; }
+    if (byKey && id !== "pen") { // without a mouse there is no place to tap: it goes to the middle, the arrow keys move it
+      const { page, W, H } = now.current, far = ["line", "arrow"].includes(id), a = middle(it.items, now.current, far ? 120 : 15, far ? 60 : 15), from = [a.x, a.y + a.h], to = [a.x + a.w, a.y];
+      byKeys.current = true;
+      it.add(make({ page, W, H, ...a, from: far ? from : [a.x, a.y], to, tap: !far }, id));
+      return;
+    }
     setTool(tool === id ? null : id);
   };
-  const make = ({ page, W, H, x, y, w, h, from, to, points, tap }) => {
+  const make = ({ page, W, H, x, y, w, h, from, to, points, tap }, tool) => {
     const { color, size, line, font, bold } = style;
     if (tool === "text") { setTool(null); return { page, kind: "text", auto: true, x: tap ? from[0] : x, y: Math.max(0, tap ? from[1] - size * 0.6 : y), text: "", size, color, font, bold }; }
     if (tool === "tick" || tool === "cross") { const s = tap ? 15 : Math.max(8, w, h); return { page, kind: tool, ratio: true, color, x: Math.min(Math.max(0, tap ? from[0] - s / 2 : x), W - s), y: Math.min(Math.max(0, tap ? from[1] - s / 2 : y), H - s), w: s, h: s }; }
@@ -81,9 +89,9 @@ function Placer({ files: [file], values, set, kinds, start, hint }) {
   if (making) return <Signature onDone={(pic) => { set({ signature: pic }); setMaking(false); put(pic, 170, 64, 0.78); }} onCancel={() => setMaking(false)} />;
   return (
     <>
-      <Board file={file} it={it} start={now.current.page} draw={tool ? TOOLS[tool].draw : null} stay={["tick", "cross", "pen"].includes(tool)} make={make} repeat onPage={(p) => { now.current = p; }} render={render}
+      <Board file={file} it={it} start={now.current.page} draw={tool ? TOOLS[tool].draw : null} stay={["tick", "cross", "pen"].includes(tool)} make={(spot) => make(spot, tool)} repeat onPage={(p) => { now.current = p; }} render={render}
         nameOf={(i) => (i.kind === "text" && i.text ? `Text ${i.text.slice(0, 40)}` : NAMES[i.kind])} hint={tool ? TOOLS[tool].hint : it.items.length ? "Drag things to move them. Tap one to change it." : hint}
-        tools={kinds.map((id) => { const { icon: Icon, label, draw } = TOOLS[id]; return <Button key={id} variant="secondary" aria-pressed={draw ? tool === id : undefined} data-on={tool === id || undefined} onClick={() => press(id)} icon={<Icon size={17} aria-hidden />}>{label}</Button>; }).concat(values.signature && kinds.includes("signature") ? <Button key="new" variant="subtle" onClick={() => setMaking(true)} icon={<PenLine size={16} aria-hidden />}>New signature</Button> : [])}
+        tools={kinds.map((id) => { const { icon: Icon, label, draw } = TOOLS[id]; return <Button key={id} variant="secondary" aria-pressed={draw ? tool === id : undefined} data-on={tool === id || undefined} onClick={(e) => press(id, e.detail === 0)} icon={<Icon size={17} aria-hidden />}>{label}</Button>; }).concat(values.signature && kinds.includes("signature") ? <Button key="new" variant="subtle" onClick={() => setMaking(true)} icon={<PenLine size={16} aria-hidden />}>New signature</Button> : [])}
         below={(i, change) => {
           if (!SET[i.kind]) return null;
           const old = { ...style, fill: false, ...i };

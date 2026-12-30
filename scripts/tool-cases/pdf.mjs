@@ -534,6 +534,8 @@ export default {
     { do: async (page) => { await page.getByLabel("Days with a note").fill("2027-02-30 Never"); await page.getByText(/can't read the day/).waitFor() } },
   ],
   "organize-pdf": [
+    // Delete by key leaves the focus on the page that takes the place
+    { do: async (page, help) => { await put(page, help.file("three.pdf")); await sheet(page, 2).focus(); await page.keyboard.press("Delete"); await page.waitForTimeout(300); help.assert.match(await page.evaluate(() => document.activeElement.getAttribute("aria-label") ?? ""), /^Place 2: page 3/); } },
     { do: async (page, help) => {
       await put(page, help.file("three.pdf")); await sheet(page, 3).click(); await button(page, "Earlier").click(); await button(page, "Earlier").click(); await button(page, "Turn right").click(); await button(page, "Empty page").click();
       const r = await organized(page, help, 4), d = await help.pdf(r.bytes);
@@ -607,6 +609,13 @@ export default {
     { do: async (page, help) => { await put(page, help.file("one.pdf")); await page.locator(".tl-note", { hasText: "no fields to fill in" }).waitFor(); } },
   ],
   "write-on-pdf": [
+    // with nothing but the keyboard: a tick in the middle, moved, and an arrow taken away again
+    { do: async (page, help) => {
+      await put(page, help.file("one.pdf")); await page.locator(".pf-layer").waitFor(); await button(page, "Tick").focus(); await page.keyboard.press("Enter"); await page.locator(".pf-thing[data-kind=tick]").waitFor(); const x = () => page.locator(".pf-thing[data-kind=tick]").evaluate((e) => parseFloat(e.style.left)), old = await x();
+      for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowRight"); await page.waitForTimeout(100); help.assert.ok(await x() > old + 5, "the arrow keys move it");
+      await button(page, "Arrow").focus(); await page.keyboard.press("Enter"); await page.locator(".pf-thing[data-kind=arrow]").waitFor(); await page.waitForTimeout(100); await page.keyboard.press("Delete"); await page.waitForTimeout(200);
+      help.assert.equal(await page.locator(".pf-thing").count(), 1); help.assert.ok(await page.evaluate(() => document.activeElement.matches(".pf-thing")), "the focus went on to the tick");
+    } },
     { do: async (page, help) => {
       await put(page, help.file("three.pdf")); await button(page, "Next page").click(); await button(page, "Text").click(); await tapAt(page, 0.25, 0.5); await page.getByLabel("Text", { exact: true }).fill("Hello \u041c\u0438\u0440"); await button(page, "Box").click(); await dragAt(page, [0.5, 0.25], [0.75, 0.5]); await page.getByText("Filled").click(); await page.waitForTimeout(500);
       const r = await result(page, help), t = (await places(r.bytes)).filter((x) => x.page === 2 && /Hello|\u041c/.test(x.str)); help.assert.equal(t.map((x) => x.str.trim()).join(" "), "Hello \u041c\u0438\u0440"); near(t[0].x, 153, 2); near(t[0].y, 792 / 2 - 5, 4);
@@ -620,7 +629,7 @@ export default {
       await button(page, "Undo").click(); await page.waitForTimeout(500); await result(page, help); help.assert.match(await page.locator(".tl-results").innerText(), /2 things/); const ink = await inkOf(page, 0, [0.1, 0.2, 0.9, 0.45]); near(ink[0], 0.2, 0.01); near(ink[2], 0.6, 0.01); near((ink[1] + ink[3]) / 2, 0.3, 0.01);
     } },
     // ticks beside each other with a finger
-    { phone: true, do: async (page, help) => { await put(page, help.file("one.pdf")); await button(page, "Tick").tap(); for (const x of [0.3, 0.4, 0.5]) await tapAt(page, x, 0.4, true); await page.waitForTimeout(500); await result(page, help); help.assert.match(await page.locator(".tl-results").innerText(), /3 things/); const ink = await inkOf(page, 0, [0.2, 0.3, 0.7, 0.5]); near(ink[0], 0.3 - 7 / 595, 0.01); near(ink[2], 0.5 + 7 / 595, 0.01); } },
+    { phone: true, do: async (page, help) => { await put(page, help.file("one.pdf")); await button(page, "Tick").tap(); for (const x of [0.3, 0.4, 0.5]) await tapAt(page, x, 0.4, true); await page.waitForTimeout(500); await result(page, help); help.assert.match(await page.locator(".tl-results").innerText(), /3 things/); await page.waitForTimeout(700); const ink = await inkOf(page, 0, [0.2, 0.3, 0.7, 0.5]); near(ink[0], 0.3 - 7 / 595, 0.01); near(ink[2], 0.5 + 7 / 595, 0.01); } },
     { files: ["locked.pdf"], error: /locked/ },
   ],
   "highlight-pdf": [

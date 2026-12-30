@@ -53,7 +53,11 @@ function Stage({ files, values, set }) {
   const undo = () => { set({ sheets: past.current.pop() }); setChosen(new Set()); say("Undone"); };
   const picked = list.filter((p) => chosen.has(p.id)), many = picked.length, those = many === 1 ? "the page" : `${many} pages`;
   const turn = (by) => change(list.map((p) => (chosen.has(p.id) ? { ...p, turn: (p.turn + by + 360) % 360 } : p)), `Turned ${those}`);
-  const drop = (ids = chosen) => { change(list.filter((p) => !ids.has(p.id)), `Deleted ${ids.size === 1 ? "the page" : `${ids.size} pages`}`); setChosen(new Set()); };
+  const drop = (ids = chosen) => {
+    const next = Math.min(list.findIndex((p) => ids.has(p.id)), list.length - ids.size - 1);
+    requestAnimationFrame(() => grid.current?.querySelectorAll(".pf-sheet")[next]?.focus({ preventScroll: true })); // the page that takes its place, for the keyboard
+    change(list.filter((p) => !ids.has(p.id)), `Deleted ${ids.size === 1 ? "the page" : `${ids.size} pages`}`); setChosen(new Set());
+  };
   const double = () => { change(list.flatMap((p) => (chosen.has(p.id) ? [p, { ...p, id: newId() }] : [p])), `Doubled ${those}`); };
   const blank = () => { const at = many ? list.findIndex((p) => p.id === picked.at(-1).id) + 1 : list.length, near = list[at - 1] ?? list[0]; const next = [...list]; next.splice(at, 0, { id: newId(), at: -1, turn: 0, like: near && (near.like ?? { f: near.f, at: near.at, turn: near.turn }) }); change(next, `Put an empty page at place ${at + 1}`); };
   /** Moves pages so that they stand before place `to` (counted in the list as it is). */
