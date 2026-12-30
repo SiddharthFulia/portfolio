@@ -1,14 +1,14 @@
-// Plays Defender (src/pages/arcade/defender) with the rules of the game and a
-// player who flies to the nearest enemy and shoots. No browser and no build.
+// Plays Defender (src/pages/arcade/defender) with the rules of the game: a
+// player who flies to the nearest enemy and shoots, and the three of
+// human-player.mjs, who want to win. No browser and no build.
 //
 //   node scripts/test-defender.mjs
-import { DEEP, DIFFICULTIES, FEET, LAND, LIVES, MOST_BOMBS, PAYS, SAFE, SEEN, WARPS, apart, living, newRun, step, toWave, wrap } from '../src/pages/arcade/defender/rules.js'
+import { DEEP, DIFFICULTIES, FEET, GOAL, GROUND, LAND, LIVES, MOST_BOMBS, PAYS, ROOM, SAFE, SKY, SEEN, WARPS, apart, living, newRun, step, toWave, wrap } from '../src/pages/arcade/defender/rules.js'
+import { dice, fair, human, middle, monkey } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const quiet = { left: false, right: false, up: false, down: false, fire: false, bomb: false, warp: false }, none = () => {}
-const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
 const near = (list, s) => [...list].sort((a, b) => Math.abs(apart(a.x, s.ship.x)) - Math.abs(apart(b.x, s.ship.x)))[0]
 
 function play(cfg, seed, { most = 400000, each = none } = {}) {
@@ -40,6 +40,59 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   let close = LAND, waves = 0
   for (let k = 1; k <= 40; k++) play(DIFFICULTIES.Medium, k, { each: (s, what) => { if (what === 'wave') { waves++; for (const l of s.landers) close = Math.min(close, Math.abs(apart(l.x, s.ship.x))) } } })
   ok('a new wave starts beyond the stage', close >= SEEN / 2, `${waves} waves, nearest ${Math.round(close)} away`)
+}
+
+/* ── Can it be won? ──────────────────────────────── */
+// Looks at the nearest mutant first, then for somebody who falls, for a lander
+// that carries somebody, for the nearest one: keeps some way off, at its height,
+// and shoots. Gives way to shots, up or down, and drops a bomb on two mutants.
+function person(s, me) {
+  const copy = (o, more) => ({ of: o, x: o.x, y: o.y, vx: 0, vy: 0, ...more })
+  const look = () => ({
+    landers: s.landers.map((l) => copy(l, { vy: l.lifts ? -0.6 : 0, lifts: l.lifts })), mutants: s.mutants.map((m) => copy(m, { vx: m.vx, vy: m.vy, mad: true })),
+    bolts: s.bolts.map((b) => copy(b, { vx: b.vx, vy: b.vy })), falls: s.people.filter((p) => p.falls).map((p) => copy(p, { vy: p.vy, falls: true })),
+  })
+  let off = 0
+  return (i, hands) => {
+    const seen = me.see(look), { ship } = s
+    if (i % 60 === 0) off = me.off(4)
+    if (seen && i % 6 === 0 && !me.slips() && ship.alive) {
+      const from = (o) => { const x = apart(o.x + o.vx * me.late, ship.x), y = o.y + o.vy * me.late - ship.y; return { ...o, x, y, far: Math.hypot(x, y) } }, nearest = (list) => list.sort((a, b) => a.far - b.far)[0]
+      const mad = me.next(seen.mutants.map(from).filter((o) => o.far < 420), (o) => o.far), landers = seen.landers.map(from)
+      const comes = (b) => { const t = -(b.x * b.vx + b.y * b.vy) / (b.vx * b.vx + b.vy * b.vy); return t > 0 && t < 60 && Math.hypot(b.x + b.vx * t, b.y + b.vy * t) < 24 }
+      const bolt = me.next(seen.bolts.map(from).filter(comes), (b) => b.far)[0], crash = landers.find((l) => Math.abs(l.x) < 60 && Math.abs(l.y) < 30)
+      const goal = mad[0] ?? nearest(seen.falls.map(from).filter((p) => p.far < 260)) ?? nearest(landers.filter((l) => l.lifts && l.far < 900)) ?? nearest(landers)
+      if (mad.length > 1 && s.bombs > 0 && mad[1].far < 220) me.tap('bomb')
+      if (goal) {
+        const keep = goal.falls ? 0 : goal.mad ? 260 : 130, side = goal.x < 0 ? -1 : 1
+        if (Math.abs(goal.x) > keep + 20) me.way('left', 'right', goal.x - side * keep, 3.9, 10)
+        else { me.let('left'); me.let('right'); if (ship.dir !== side) me.go(side < 0 ? 'left' : 'right', 4) }
+        let dy = goal.y + (goal.mad ? 0 : off)
+        if (bolt) dy = bolt.y + bolt.vy * (Math.abs(bolt.x) / Math.max(1, Math.abs(bolt.vx))) > 0 ? -50 : 50
+        else if (crash && Math.sign(crash.x) !== ship.dir) dy = crash.y > 0 ? -50 : 50
+        if (ship.y + dy < SKY + 22) dy = 50
+        if (bolt && ship.y + dy > GROUND - 22) dy = -50
+        me.way('up', 'down', dy, 2.2, 6)
+      }
+    }
+    for (const name of ['left', 'right', 'up', 'down', 'bomb']) hands[name] = !!me.down[name]
+  }
+}
+fair(ok, DIFFICULTIES, (cfg, seed, who) => {
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet, fire: true }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right', 'up', 'down', 'bomb', 'warp'])
+  let i = 0
+  for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
+  return { won: s.won, seconds: i / 60 }
+})
+{
+  const s = newRun(DIFFICULTIES.Easy, dice(4)); toWave(s, GOAL); s.score = 700; s.lives = 2; s.landers = []; step(s, quiet, none)
+  ok(`wave ${GOAL} is the win, and the next one is there already`, s.won && !s.over && s.wave === GOAL + 1 && s.landers.length > 0)
+  step(s, quiet, none); ok('it goes on with the score and the ships there are', s.score === 700 && s.lives === 2 && !s.over)
+}
+{
+  let close = 999
+  for (let k = 1; k <= 60; k++) play(DIFFICULTIES.Hard, k, { each: (s, what, o) => { if (what === 'bolt') close = Math.min(close, Math.hypot(apart(o.x, s.ship.x), o.y - s.ship.y)) } })
+  ok('nobody shoots from close by', close > ROOM - 9, Math.round(close))
 }
 
 /* ── Scenes ──────────────────────────────────────── */
