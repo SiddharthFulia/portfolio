@@ -200,7 +200,7 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
     showLights((f.k < 1 ? f.past : f.next).lights, now, t)
     moveBits(dt)
 
-    const own = me >= 0 ? heads[me] : null, { w, h } = stage.size, tall = Math.max(1, Math.min(1.75, (h / w) * 1.05))
+    const left = Math.max(0, ((f.next.end - f.next.n) & 0xffff) / TPS), own = me >= 0 ? heads[me] : null, { w, h } = stage.size, tall = Math.max(1, Math.min(1.75, (h / w) * 1.05))
     let tx = 0, ty = 0, far = Math.max(radius * 3, (radius * 3.1 * h) / w)
     if (own) {
       steer(own)
@@ -210,7 +210,7 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
       // At the rail there is nothing to see behind it: the picture stays a little further in.
       const out = Math.hypot(tx, ty), near = Math.max(0, Math.min(1, (out - radius + far * 0.36) / (far * 0.36))), pull = 1 - (near * near * (3 - 2 * near) * far * 0.17) / Math.max(out, 1)
       tx *= pull; ty *= pull
-      silk.to(own.on && own.rush ? 0.05 : 0)
+      silk.to(own.on && own.rush && left > 0 ? 0.05 : 0)
     }
     const first = !begun && f.step < 2, ease = first && eye.d > far + 1 ? 1 - Math.exp(-dt * 1.6) : 1 - Math.exp(-dt * (own?.on ? 5 : 2))
     eye.x += (tx - eye.x) * ease; eye.y += (ty - eye.y) * ease; eye.d += (far - eye.d) * (1 - Math.exp(-dt * 1.8))
@@ -230,7 +230,7 @@ export default function makeScene(canvas, { live, me, labels, onHud, onLost }) {
     })
 
     if (!begun && f.step >= 1) { begun = true; sounds.start() }
-    const left = Math.max(0, ((f.next.end - f.next.n) & 0xffff) / TPS), second = Math.ceil(left)
+    const second = Math.ceil(left)
     if (begun && second < lastSecond && second <= 5 && second > 0) sounds.last()
     lastSecond = second
     if (now - hudAt > 160) {
