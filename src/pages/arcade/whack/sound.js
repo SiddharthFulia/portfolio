@@ -30,5 +30,6 @@ export const wave = (power = 1) => {
   sfx.noise({ dur: 1.4, gain: 0.05 * power, filterFreq: 2600, sweep: -1900, delay: 0.3 })
 }
 export const covers = () => { for (let i = 0; i < 5; i++) strike('wood', 0.5 + Math.random() * 0.4, { size: 1.6 - i * 0.12, delay: 0.05 + i * 0.075 }) }
+export const goal = () => { [784, 988, 1175, 1568].forEach((f, i) => bell(f, 0.75, i * 0.13)); bell(1568, 0.6, 0.72); sfx.buzz(40) }
 export const over = () => { [0, 0.26, 0.8, 1.06].forEach((d) => bell(784, 0.7, d)) }
 export const sea = () => sfx.going({ filterFreq: 380, filterQ: 0.4, filter: 'lowpass' })

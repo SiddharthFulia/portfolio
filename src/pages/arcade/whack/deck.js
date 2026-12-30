@@ -315,3 +315,27 @@ export function drawSea(g, lay, t, tilt, rough) {
     g.fillRect(sx - wide / 2 + Math.sin(i * 5 + t / 900) * sea * 0.24 * f, y, wide, Math.max(0.7, sea * 0.016))
   }
 }
+
+// Signal flags on a line along the upper edge: the round is won. `come` is how far
+// the line has been let down, over 1 for a moment, `t` the time for the wind.
+const FLAGS = [['#d8343f', '#fff6de'], ['#1f4f9e', '#ffd23f'], ['#fff6de', '#1f4f9e'], ['#ffc02e', '#d8343f'], ['#1c8a6a', '#fff6de']]
+export function bunting(g, w, h, come, t) {
+  const high = Math.max(26, Math.min(58, h * 0.085)), n = Math.max(7, Math.round(w / (high * 1.15))), each = w / n
+  const rope = (x) => { const half = ((x / w) * 2) % 1; return -high * 0.1 + high * 1.1 * half * (1 - half) - (1 - come) * high * 2.4 }
+  g.strokeStyle = 'rgba(58,32,16,0.9)'; g.lineWidth = Math.max(1.5, high * 0.05); g.lineJoin = 'round'
+  g.beginPath(); for (let i = 0; i <= n * 3; i++) g.lineTo((i / (n * 3)) * w, rope((i / (n * 3)) * w)); g.stroke()
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * each, [a, b] = FLAGS[i % FLAGS.length], half = each * 0.4, wind = Math.sin(t / 330 - i * 0.8) * high * 0.09
+    g.save()
+    g.translate(x, rope(x))
+    g.beginPath(); g.moveTo(-half, 0); g.lineTo(half, 0); g.quadraticCurveTo(half * 0.5 + wind * 0.4, high * 0.55, wind, high); g.quadraticCurveTo(-half * 0.5 + wind * 0.4, high * 0.55, -half, 0); g.closePath()
+    g.fillStyle = a; g.fill()
+    g.strokeStyle = 'rgba(40,18,14,0.55)'; g.lineWidth = Math.max(1, high * 0.03); g.stroke()
+    g.clip()
+    g.fillStyle = b
+    if (i % 3 === 0) g.fillRect(-half, high * 0.3, half * 2, high * 0.2)
+    else if (i % 3 === 1) { oval(g, wind * 0.3, high * 0.32, high * 0.14, high * 0.14); g.fill() } else g.fillRect(-half * 0.2 + wind * 0.3, 0, half * 0.4, high)
+    g.fillStyle = `rgba(255,255,255,${0.1 + 0.1 * Math.sin(t / 330 - i * 0.8)})`; g.fillRect(-half, 0, half, high)
+    g.restore()
+  }
+}

@@ -9,17 +9,17 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './whack/board'
-import { DIFFICULTIES } from './whack/rules'
+import { DIFFICULTIES, goalOf } from './whack/rules'
 
 const BEST_KEY = 'sid-arcade-whack-best'
 const fill = { display: 'block', flexShrink: 0, width: '100cqw', height: '100cqh', touchAction: 'none' }
 
 const RULES = [
-  { heading: 'Goal', body: 'Octopuses look out of the hatches. Hit them before they duck. A round lasts 60 seconds, 90 on Easy and 45 on Hard, and your points at the end are your score.' },
+  { heading: 'Goal', body: 'Octopuses look out of the hatches. Hit enough of them before the time is up and you have held the deck: 60 in 90 seconds on Easy, 72 in 60 seconds on Medium, 60 in 45 seconds on Hard.\nThe signal flags go up when you are there. The round goes on until the time is up, and every hit still counts for your score.' },
   { heading: 'Controls', body: 'Mouse or finger: press on the octopus. Anywhere around its hatch counts.\nKeys: Q W E, A S D and Z X C hit the first nine hatches directly. Or move the mallet with the arrow keys and hit with Space.' },
   { heading: 'Points', body: 'An octopus pays 100, a golden one with a captain\'s hat 300, and each pays 20 more for every hit in a row before it.\nA blow on an empty hatch ends the run of hits. One that gets away costs nothing.' },
   { heading: 'The weather', body: 'Every 8 seconds they come up faster and stay for a shorter time, up to level 9. From level 6 on all 25 hatches are open.' },
-  { heading: 'Difficulty', body: 'Easy: they stay for 2 seconds, and one in five is golden. Medium: 1.3 seconds. Hard: 0.4 seconds, one new octopus about every third of a second. Custom sets all of it.' },
+  { heading: 'Difficulty', body: 'How long they stay at the start, and how often a new one comes up:\nEasy: 2 seconds, one every 1.2 seconds, and one in five is golden.\nMedium: 1.3 seconds, one every 0.9.\nHard: 1 second, one every 0.6.\nNobody ducks sooner than after 0.6 seconds. Custom sets all of it, and the number to hit follows from it.' },
 ]
 
 const CUSTOM_SCHEMA = {
@@ -33,8 +33,9 @@ const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 
 const saveBest = (n) => { try { localStorage.setItem(BEST_KEY, String(n)) } catch { /* private window */ } }
 
 // One true thing about the round that has just ended.
-function lastWord({ hits, misses, gone, most }, score, was) {
+function lastWord({ won, short, hits, misses, gone, most }, score, was) {
   if (!hits) return 'Not one was hit. They noticed.'
+  if (!won) return `${hits} hit, ${short} more would have held the deck.`
   if (!misses && !gone) return `All ${hits} hit, and not one blow beside.`
   if (was > score && was - score <= Math.max(400, was * 0.1)) return `${(was - score).toLocaleString()} points short of your best.`
   if (!misses) return `${hits} hit without one blow beside, ${gone} got away.`
@@ -47,7 +48,7 @@ export default function Whack() {
   const [customValues, setCustomValues] = useState(() => savedCustom('whack', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const [mode, setMode] = useState('ready')
-  const [now, setNow] = useState({ score: 0, combo: 0, left: cfg.gameLen })
+  const [now, setNow] = useState({ score: 0, combo: 0, hits: 0, left: cfg.gameLen })
   const [best, setBest] = useState(readBest)
   const [end, setEnd] = useState(null)
 
@@ -59,7 +60,7 @@ export default function Whack() {
     onCount: (n) => { score.current = n.score; setNow(n) },
     onEnd: (sum) => {
       const was = readBest(), got = score.current
-      setEnd({ title: 'Time is up', text: lastWord(sum, got, was) })
+      setEnd({ won: sum.won, title: sum.won ? 'You held the deck' : 'Time is up', text: lastWord(sum, got, was) })
       if (got > was) saveBest(got)
       setBest(Math.max(was, got))
     },
@@ -78,25 +79,26 @@ export default function Whack() {
     return () => { window.removeEventListener('keyup', up); window.removeEventListener('blur', all) }
   }, [])
 
-  const left = mode === 'ready' ? cfg.gameLen : now.left
+  const left = mode === 'ready' ? cfg.gameLen : now.left, aim = goalOf(cfg), hits = mode === 'ready' ? 0 : now.hits
   return (
     <GameShell
       title="Whack-a-Mole"
-      goal="Hit the octopuses before they duck."
+      goal={`Hit ${aim} octopuses in ${cfg.gameLen} seconds.`}
       category="Reflex"
       score={mode === 'ready' ? 0 : now.score}
       best={best}
-      status={mode}
+      status={mode === 'over' && end?.won ? 'won' : mode}
       end={end}
       numbers={[
         { label: 'Time', value: `${left} s`, Icon: Timer, bar: left / cfg.gameLen, low: mode === 'playing' && left <= 10 },
+        { label: 'Hit', value: `${hits} of ${aim}`, bar: hits / aim },
         { label: 'In a row', value: mode === 'ready' ? 0 : now.combo },
       ]}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
       onPause={() => board.current?.pause()}
       onRestart={again}
-      onModeRestart={() => { setEnd(null); setNow({ score: 0, combo: 0, left: cfg.gameLen }); board.current?.toReady() }}
+      onModeRestart={() => { setEnd(null); setNow({ score: 0, combo: 0, hits: 0, left: cfg.gameLen }); board.current?.toReady() }}
       pauseKey="P"
       rules={RULES}
       difficulty={difficulty}

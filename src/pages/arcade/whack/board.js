@@ -3,7 +3,7 @@
 import fillCanvas from '../../../components/arcade/fillCanvas'
 import makeFeel from '../../../components/arcade/feel'
 import { pick } from '../../../components/arcade/scenery'
-import { drawSea, holeAt, layDeck, lid, paintDeck } from './deck'
+import { bunting, drawSea, holeAt, layDeck, lid, paintDeck } from './deck'
 import mallet from './mallet'
 import octopus, { COATS, GOLD, forgetPaints } from './octopus'
 import { WIDE_AT, inWide, newRound, pass, strike } from './rules'
@@ -20,7 +20,7 @@ const PULL = 1150 // ms the camera takes to show the whole deck
 export default function makeBoard(canvas, host) {
   const ctx = canvas.getContext('2d'), feel = makeFeel(), ambient = sound.sea()
   let lay = null, k = 1, near = null, far = null
-  let mode = 'ready', run = null, ended = 0
+  let mode = 'ready', run = null, ended = 0, wonAt = -1
   let clock = 0, last = 0, raf = 0, told = ''
   let cam = 0, camTo = 0, camAt = 0, rough = 0
   let figures = [], covers = [], rain = []
@@ -71,6 +71,12 @@ export default function makeBoard(canvas, host) {
       if (d >= 3) { spray(d); sound.wave(0.4 + d * 0.09) }
     }
     if (what === 'wide') { openAll(); sound.covers() }
+    if (what === 'goal') {
+      wonAt = clock
+      sound.goal()
+      const v = view()
+      feel.say(v.x + lay.w / v.z / 2, v.y + (lay.h * 0.34) / v.z, 'Goal reached', { color: '#ffe066', size: Math.max(24, Math.min(lay.h * 0.1, lay.w * 0.085)) / v.z, life: 110 })
+    }
     if (what === 'over') finish()
   }
   const spray = (level) => {
@@ -89,12 +95,13 @@ export default function makeBoard(canvas, host) {
   // ── Round ──
   const set = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const count = () => {
-    const left = Math.ceil((run ? run.end - run.t : 0) / 1000), now = run && `${run.score} ${run.combo} ${left}`
+    const left = Math.ceil((run ? run.end - run.t : 0) / 1000), now = run && `${run.score} ${run.combo} ${left} ${run.hits}`
     if (!run || now === told) return
     told = now
-    host.current.onCount({ score: run.score, combo: run.combo, left })
+    host.current.onCount({ score: run.score, combo: run.combo, left, hits: run.hits })
   }
   function begin() {
+    wonAt = -1
     run = newRound(host.current.cfg, tell)
     figures = figures.filter((f) => f.state === 'hit')
     if (camTo) { camTo = 0; camAt = clock }
@@ -107,7 +114,7 @@ export default function makeBoard(canvas, host) {
   function finish() {
     ended = clock
     count()
-    host.current.onEnd({ hits: run.hits, misses: run.misses, gone: run.gone, most: run.most })
+    host.current.onEnd({ won: run.won, short: run.goal - run.hits, hits: run.hits, misses: run.misses, gone: run.gone, most: run.most })
     set('over')
     sound.over()
     // They all come up once more: the round is over, nobody hits now.
@@ -121,6 +128,7 @@ export default function makeBoard(canvas, host) {
   }
   const toReady = () => {
     run = null
+    wonAt = -1
     figures = []
     show(FIRST[1], { id: 0, golden: false }, 'wait')
     if (camTo) { camTo = 0; camAt = clock }
@@ -254,6 +262,12 @@ export default function makeBoard(canvas, host) {
       ctx.restore()
     }
     drops()
+    if (wonAt >= 0) {
+      ctx.save()
+      ctx.setTransform(k, 0, 0, k, 0, 0)
+      bunting(ctx, lay.w, lay.h, calm.matches ? 1 : spring((clock - wonAt) / 700), calm.matches ? 0 : clock)
+      ctx.restore()
+    }
     if (mode !== 'over' && mode !== 'paused') drawMallet(v)
     feel.after(ctx)
     lastSeconds(v)
