@@ -56,4 +56,5 @@ const tidy = (text) => String(text ?? '').replace(/^(?:chmod: [\s\S]*|error: com
 // Compilers call the file by the name they were given; the visitor only knows their code.
 const NAMES = { java: /(?:\S*[\\/])?([\w.]+)\.java:(\d+):/, cpp: /(?:\S*[\\/])?your-code:(\d+):/ }
 const ownLines = (text, lang) => text.replaceAll('\r', '').split('\n').map((l) => (lang === 'java' ? l.replace(/^(?:\S*[\\/])?[\w.]+\.java:(\d+):/, 'Line $1:') : l.replace(/^(?:\S*[\\/])?your-code:(\d+):(\d+):/, 'Line $1:'))).filter((l) => !/^\S*: In (function|member function)|^In file included/.test(l)).join('\n').trim()
-const lineIn = (text, lang) => { const m = text.match(NAMES[lang]); return m ? +m[m.length - 1] : undefined }
+// Newer versions of the server write "Line 12: error: …" themselves.
+const lineIn = (text, lang) => { const m = text.match(NAMES[lang]) ?? text.match(/^Line (\d+)\b/m); return m ? +m[m.length - 1] : undefined }
