@@ -81,7 +81,7 @@ export default {
       views: { list: { type: 'row', label: 'list' }, boxes: { type: 'map', label: 'boxes of this part' } },
       *steps({ nums }) {
         const list = [...nums], top = topUnit(nums)
-        yield { at: 'begin', say: nums.length ? `The largest number is ${Math.max(...nums)}. So the ${DIGITS[top]} are the first digit to look at.` : 'There are no numbers, so there is nothing to deal.', vars: { unit: top }, list: { cells: list }, boxes: { pairs: [] } }
+        yield { at: 'begin', say: nums.length ? `Looked for: the rising order, by reading digits only. Numbers with different front digits never mix again. The largest is ${Math.max(...nums)}, so begin with the ${DIGITS[top]}.` : 'There are no numbers, so there is nothing to deal.', vars: { unit: top }, list: { cells: list }, boxes: { pairs: [] } }
         function* part(from, to, unit) {
           const now = list.slice(from, to)
           if (now.length < 2 || unit < 1) return
@@ -219,7 +219,7 @@ vector<int> sortParcels(const vector<int>& nums) {
       *steps({ nums }) {
         let list = [...nums]
         const largest = Math.max(0, ...nums)
-        yield { at: 'begin', say: largest ? `The longest number is ${largest}. It has ${String(largest).length === 1 ? 'one digit, so one round is' : `${NUMBER[String(largest).length]} digits, so ${NUMBER[String(largest).length]} rounds are`} enough.` : 'No number has a digit other than 0, so no round is needed.', vars: { largest }, list: { cells: list }, boxes: { pairs: [] } }
+        yield { at: 'begin', say: largest ? `Looked for: the rising order, by reading digits only. Begin with the last digit, because the front one has the last word. ${largest} has ${String(largest).length === 1 ? 'one digit, so there is one round' : `${NUMBER[String(largest).length]} digits, so there are ${NUMBER[String(largest).length]} rounds`}.` : 'No number has a digit other than 0, so no round is needed.', vars: { largest }, list: { cells: list }, boxes: { pairs: [] } }
         for (let unit = 1; largest / unit >= 1; unit *= 10) {
           const boxes = Array.from({ length: 10 }, () => []), name = DIGITS[unit]
           for (let i = 0; i < list.length; i++) {
@@ -228,7 +228,7 @@ vector<int> sortParcels(const vector<int>& nums) {
             yield { at: 'deal', say: `${x < unit ? `${x} has no ${name}, that counts as 0. It goes into box 0` : `The ${name} digit of ${x} is ${d}, so it goes into box ${d}`}${front.length ? `, behind ${words(front)}` : ''}.`, vars: { unit, x, digit: d }, list: { cells: list, tone: { gone: range(0, i), now: [i] } }, boxes: { pairs: boxesOf(boxes), tone: { now: [d] } } }
           }
           list = boxes.flat()
-          yield { at: 'collect', say: `Empty the boxes from 0 to 9, each from its front. ${unit === 1 ? 'The row is in order now if you look at the ones alone' : `The row is in order now if you look at the last ${NUMBER[String(unit).length]} digits`}.`, vars: { unit }, list: { cells: list, tone: { kept: range(0, list.length) } }, boxes: { pairs: boxesOf(boxes) } }
+          yield { at: 'collect', say: `Empty the boxes from 0 to 9, each from its front. ${unit === 1 ? 'The row is in order now if you look at the ones alone' : `Where the ${DIGITS[unit]} are equal, the order from before was kept. So the last ${NUMBER[String(unit).length]} digits are in order now`}.`, vars: { unit }, list: { cells: list, tone: { kept: range(0, list.length) } }, boxes: { pairs: boxesOf(boxes) } }
         }
         yield { at: 'end', say: 'No number has another digit. The row is sorted.', vars: { largest }, list: { cells: list, tone: { good: range(0, list.length) } }, boxes: { pairs: [] } }
         return list
@@ -322,7 +322,7 @@ vector<int> sortParcels(const vector<int>& nums) {
       *steps({ nums }) {
         let list = [...nums]
         const largest = Math.max(0, ...nums), two = (g) => String(g).padStart(2, '0')
-        yield { at: 'begin', say: largest ? `${largest} is the largest number. ${largest > 99 ? 'Its last two digits are one round, the two before them another' : 'It has at most two digits, so one round is enough'}.` : 'No number has a digit other than 0, so no round is needed.', vars: { largest }, list: { cells: list }, next: { pairs: [] }, sorted: { cells: list.map(() => null) } }
+        yield { at: 'begin', say: largest ? `Looked for: the final place of each number, straight away and without boxes. ${largest} is the largest. ${largest > 99 ? 'Its last two digits are one round, the two before them another' : 'It has at most two digits, so one round is enough'}.` : 'No number has a digit other than 0, so no round is needed.', vars: { largest }, list: { cells: list }, next: { pairs: [] }, sorted: { cells: list.map(() => null) } }
         for (let unit = 1; largest / unit >= 1; unit *= 100) {
           const of = (x) => Math.floor(x / unit) % 100, next = new Map(), sorted = list.map(() => null)
           for (const x of list) next.set(of(x), (next.get(of(x)) ?? 0) + 1)

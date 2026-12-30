@@ -81,7 +81,7 @@ export default {
       *steps({ nums }) {
         const used = nums.map(() => false), row = []
         let best = '', kept = [], laid = 0
-        yield { at: 'begin', say: nums.length === 1 ? 'One plate can be laid in one way only.' : `There are ${nums.length} plates to choose from for the first place, ${nums.length - 1} for the second, and so on.`, vars: { best }, row: { cells: nums }, best: { cells: [] } }
+        yield { at: 'begin', say: nums.length === 1 ? 'One plate can be laid in one way only.' : `Looked for: the order that reads as the largest number. Try them all: ${nums.length} plates can lie first, ${nums.length === 2 ? 'the other one second' : `${nums.length - 1} second, and so on`}.`, vars: { best }, row: { cells: nums }, best: { cells: [] } }
         function* lay() {
           if (row.length === nums.length) {
             const text = row.join(''), more = text > best, first = !best
@@ -196,7 +196,7 @@ string largestRow(vector<int> nums) {
       views: { plates: { type: 'row', label: 'plates' }, joined: { type: 'map', label: 'the two plates laid both ways' } },
       *steps({ nums }) {
         const plates = nums.map(String), asked = []
-        yield { at: 'begin', say: 'Take the numbers as text. Laying two plates side by side is then nothing but joining two texts.', vars: {}, plates: { cells: nums }, joined: { pairs: [] } }
+        yield { at: 'begin', say: 'Looked for: a rule that says which of two plates goes first. Lay the two side by side both ways and see which row reads larger. A sort then does the rest.', vars: {}, plates: { cells: nums }, joined: { pairs: [] } }
         const order = range(0, plates.length).sort((i, j) => { const [a, b] = [plates[i], plates[j]]; asked.push([i, j]); return b + a > a + b ? 1 : b + a < a + b ? -1 : 0 })
         for (const [i, j] of asked) {
           const a = plates[i], b = plates[j], one = a + b, two = b + a, first = one > two ? i : j, second = one > two ? j : i
@@ -288,7 +288,7 @@ string largestRow(const vector<int>& nums) {
         const plates = nums.map(String), longest = Math.max(...plates.map((p) => p.length)), length = 2 * longest, keys = plates.map(() => '')
         const table = (order, tone = {}) => ({ rows: order.map((i) => [plates[i], keys[i]]), top: ['plate', 'key'], tone })
         const places = range(0, plates.length)
-        yield { at: 'begin', say: `The longest number has ${longest === 1 ? 'one digit' : `${NUMBER[longest]} digits`}. So every key gets ${length} letters.`, vars: { length }, table: table(places), row: { cells: [] } }
+        yield { at: 'begin', say: `Looked for: one key for each plate, so that no pair has to be laid out. The longest number has ${longest === 1 ? 'one digit' : `${NUMBER[longest]} digits`}. Twice as many letters are enough: ${length}.`, vars: { length }, table: table(places), row: { cells: [] } }
         for (const i of places) {
           keys[i] = keyOf(plates[i], length)
           yield { at: 'key', say: plates[i].length === length / 2 ? `${plates[i]} is as long as the longest. Write it twice: ${keys[i]}.` : `Write ${plates[i]} again and again, and cut after ${length} letters: ${keys[i]}.`, vars: { length }, table: table(places, { now: [[i, 1]], gone: [] }) }

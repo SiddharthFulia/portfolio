@@ -81,7 +81,7 @@ export default {
       views: { nums: { type: 'row', label: 'nums' }, count: { type: 'row', label: 'how often, noted below each number', index: false }, result: { type: 'row', label: 'result' } },
       *steps({ nums }) {
         const n = nums.length, count = nums.map(() => null)
-        yield { at: 'begin', say: n ? `None of the ${n === 1 ? 'numbers' : `${n} numbers`} is counted yet.` : 'The list is empty, there is nothing to count.', vars: {}, nums: { cells: nums }, count: { cells: count }, result: { cells: [] } }
+        yield { at: 'begin', say: n ? `Looked for: the numbers in order of how often they occur. So each of the ${n === 1 ? 'numbers' : `${n} numbers`} needs its count first.` : 'The list is empty, there is nothing to count.', vars: {}, nums: { cells: nums }, count: { cells: count }, result: { cells: [] } }
         for (let i = 0; i < n; i++) {
           const x = nums[i], same = placesOf(nums, x), again = same[0] < i
           count[i] = same.length
@@ -166,7 +166,7 @@ vector<int> byPopularity(const vector<int>& nums) {
       views: { nums: { type: 'row', label: 'nums' }, counts: { type: 'map', label: 'counts' } },
       *steps({ nums }) {
         const n = nums.length, counts = new Map()
-        yield { at: 'begin', say: n ? 'The map of counts is empty.' : 'The list is empty, and so is the map.', vars: {}, nums: { cells: nums }, counts: { pairs: [] } }
+        yield { at: 'begin', say: n ? 'Looked for: how often each value occurs. A map keeps one count for each, so a single walk is enough. It starts empty.' : 'The list is empty, and so is the map.', vars: {}, nums: { cells: nums }, counts: { pairs: [] } }
         for (let i = 0; i < n; i++) {
           const x = nums[i], before = counts.get(x) ?? 0
           counts.set(x, before + 1)
