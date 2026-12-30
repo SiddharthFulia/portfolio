@@ -468,11 +468,12 @@ export default function makeBoard(canvas, area, host) {
     const { a, p } = aim
     if (hit(Math.cos(a) * p, Math.sin(a) * p)) { aim = null; look.told = true }
   }
+  const still = (e) => e.preventDefault() // or Chrome swallows the tap that follows a flick
   const letGo = () => { finger = null; if (aim?.by === 'hand') aim = null; keys.left = keys.right = keys.up = keys.down = 0 }
   const pause = () => { if (mode === 'playing') { letGo(); setMode('paused') } }
   const away = () => { if (document.hidden) pause() }
-  const heard = [[window, 'keydown', key], [window, 'keyup', key], [area, 'pointerdown', press], [window, 'pointermove', drag], [window, 'pointerup', lift], [window, 'pointercancel', lift], [window, 'blur', letGo], [document, 'visibilitychange', away]]
-  heard.forEach(([on, what, does]) => on.addEventListener(what, does, { passive: what !== 'keydown' }))
+  const heard = [[window, 'keydown', key], [window, 'keyup', key], [area, 'pointerdown', press], [area, 'touchstart', still], [window, 'pointermove', drag], [window, 'pointerup', lift], [window, 'pointercancel', lift], [window, 'blur', letGo], [document, 'visibilitychange', away]]
+  heard.forEach(([on, what, does]) => on.addEventListener(what, does, { passive: !/keydown|touchstart/.test(what) }))
 
   raf = requestAnimationFrame((now) => { last = now; if (look) frame(now) })
   return {
