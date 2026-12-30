@@ -40,7 +40,7 @@
 /* A squat picture on a small phone: the words stand beside the figure. */
 @container stage (max-aspect-ratio: 95/100) and (max-height: 500px) {
   .cast-words { position: absolute; right: 0; bottom: calc(100% + 14px); width: 45%; min-height: 9.5rem; justify-content: center; text-align: left; }
-  .cast-room { inset: 8px calc(45% + 16px) 134px 8px; }
+  .cast-room { inset: 6cqh calc(45% + 16px) 134px 8px; }
 }
 
 .powers { position: absolute; top: 14px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
