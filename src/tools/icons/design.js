@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { Braces, Cloud, PenTool, Shapes, Waves, AArrowUp, CaseSensitive, Heading, TextQuote, LayoutDashboard, MonitorSmartphone, Proportions, StretchHorizontal, Activity, Film, Rotate3d, Spline, GlassWater, Grip, LoaderCircle, MessageSquare, MoveVertical, Scissors, SlidersHorizontal, Sparkle, SquareMousePointer, Squircle, Triangle, Baseline, Blend, BringToFront, ChartPie, CloudSun, Contrast, Diff, Disc2, Eye, Grid3x3, Layers2, MessageSquareQuote, Moon, Paintbrush, Palette, Pipette, Rainbow, Tag, Type } from "lucide-react";
+import { Component, ScanSearch, Shell, Smartphone, StickyNote, Braces, Cloud, PenTool, Shapes, Waves, AArrowUp, CaseSensitive, Heading, TextQuote, LayoutDashboard, MonitorSmartphone, Proportions, StretchHorizontal, Activity, Film, Rotate3d, Spline, GlassWater, Grip, LoaderCircle, MessageSquare, MoveVertical, Scissors, SlidersHorizontal, Sparkle, SquareMousePointer, Squircle, Triangle, Baseline, Blend, BringToFront, ChartPie, CloudSun, Contrast, Diff, Disc2, Eye, Grid3x3, Layers2, MessageSquareQuote, Moon, Paintbrush, Palette, Pipette, Rainbow, Tag, Type } from "lucide-react";
 
 export default {
   "color-picker": Pipette,
@@ -49,4 +49,9 @@ export default {
   "svg-blobs": Cloud,
   "svg-to-css": Braces,
   "icon-finder": Shapes,
+  "golden-ratio": Shell,
+  "paper-sizes": StickyNote,
+  "screen-ppi": ScanSearch,
+  "phone-safe-areas": Smartphone,
+  "design-tokens": Component,
 };
