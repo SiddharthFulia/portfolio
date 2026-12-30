@@ -18,7 +18,6 @@ import { Crop, Stage } from "../nav/workbench/pictures";
 import Reveal from "../motion/Reveal";
 import CategoryRail from "../ui/CategoryRail";
 import NewTag from "../ui/NewTag";
-import "../../../styles/picked.css";
 
 const DRAWER_SHELF = {
   id: "drawers", label: "Whole collections", hue: "var(--accent)",
@@ -92,7 +91,10 @@ export default function WorkbenchIndex() {
   }, [cat, q]);
   const count = shelves.reduce((n, s) => n + s.items.length, 0);
 
-  const tabs = [{ id: "all", label: "All", hue: "var(--accent)", count: toolRoutes.length }, ...CATEGORIES.map((c) => ({ ...c, count: toolRoutes.filter((r) => r.cat === c.id).length }))];
+  const filter = {
+    label: "Categories", unit: ["tool", "tools"], value: cat, onChange: setCat,
+    options: [{ key: "all", label: "All", count: toolRoutes.length, whole: true }, ...CATEGORIES.map((c) => ({ key: c.id, label: c.label, hue: c.hue, count: toolRoutes.filter((r) => r.cat === c.id).length }))],
+  };
   const activeLabel = cat === "all" ? "tools, each with its own page" : `in ${CATEGORIES.find((c) => c.id === cat)?.label}`;
 
   // Below and beside the pointer, but never off the screen and never over the name.
@@ -131,26 +133,8 @@ export default function WorkbenchIndex() {
             aria-label="Filter tools"
             className="mb-3.5 w-full rounded-2xl border border-line bg-surface-1 px-4 py-3 text-[16px] outline-none transition-colors placeholder:text-ink-3 focus:border-line-strong"
           />
-          <CategoryRail className="md:hidden" small label="Categories" value={cat} onChange={setCat} options={tabs.map((t) => ({ key: t.id, label: t.label, count: t.count, hue: t.hue, whole: t.id === "all" }))} />
-          <div role="group" aria-label="Categories" className="hidden gap-1 md:grid">
-            {tabs.map((t) => {
-              const on = cat === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setCat(t.id)}
-                  style={{ "--pick": t.hue }}
-                  className={`picked-glass flex min-h-[50px] items-center justify-between gap-2.5 rounded-2xl px-4 text-left text-[16px] leading-none transition-colors ${on ? "text-ink-1" : "text-ink-2 hover:text-ink-1"}`}
-                >
-                  <span>{t.label}</span>
-                  {/* same face, size and line as the label, only quieter; right-aligned digits line up down the rail */}
-                  <span className={`tabular-nums transition-colors min-w-[2ch] text-right ${on ? "text-ink-2" : "text-ink-3"}`}>{t.count}</span>
-                </button>
-              );
-            })}
-          </div>
+          <CategoryRail className="md:hidden" small {...filter} />
+          <CategoryRail className="max-md:hidden" upright marks={false} {...filter} />
           <p className="mt-4 hidden pl-1 text-[13px] text-ink-3 md:block">Tip: ⌘K jumps straight to any page.</p>
         </aside>
 
