@@ -263,7 +263,7 @@ def fewest_shifts(n, rules):
     for a, b in rules:                         #@ begin
         before[b].append(a)                    #@ begin
 
-    shift = [0] * n        # 0: not known, -1: open    #@ begin
+    shift = [0] * n  # 0: not known, -1: open   #@ begin
     for last in range(n):
         stack = [last]
         while stack:
