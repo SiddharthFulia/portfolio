@@ -154,7 +154,7 @@ export function neumorphCss({ color, size, radius, far, blur, strength, shape, l
 }
 const soft = (list) => ({ far: 16, blur: 34, strength: 60, radius: 56, shape: "flat", light: "nw", size: 210, ...list });
 export const neumorphic = studio({
-  hint: "Press it, or choose a corner for the light",
+  hint: "Press it",
   start: { color: "#e0e5ec", ...soft({}), on: false },
   presets: [["Cloud", { color: "#e0e5ec", ...soft({}) }], ["Peach", { color: "#f7d9c9", ...soft({ shape: "round", radius: 90 }) }], ["Mint", { color: "#c9e8dc", ...soft({ shape: "hollow", far: 12, blur: 26 }) }], ["Night", { color: "#2a2d36", ...soft({ strength: 45, radius: 40 }) }], ["Dent", { color: "#dfe1f0", ...soft({ shape: "pressed", radius: 105 }) }], ["Plum", { color: "#4b3462", ...soft({ strength: 50, shape: "round", radius: 105 }) }]],
   Thumb: ({ s }) => { const c = neumorphCss({ ...s, size: 30, radius: s.radius / 6, far: 3, blur: 6 }); return <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: s.color }}><i style={styled(c)} /></span>; },

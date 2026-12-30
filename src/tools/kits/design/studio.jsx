@@ -11,6 +11,8 @@
 //     surprise: (s) => ({ … }),                   the dice
 //     saves: (s, work) => [["PNG", "name.png", async () => blob], …],
 //     hint: "Move the light.",                    on the stage until something was changed
+//     (`tell({ … })` puts what the stage found out into `live`, the last thing Controls, Under, code and saves get;
+//     it is shown and never saved)
 //     note, tall, bare, flow, wide                a sentence; a higher stage; no box around it; not fixed on a phone; settings below
 //   })
 //
@@ -138,7 +140,8 @@ function Studio({ spec, tool, work }) {
   const { Stage, Controls, Under, Thumb, code, presets, surprise, saves } = spec;
   const s = work.state;
   const { set, undo, redo, canUndo, canRedo, cut } = useSteps(work);
-  const [glide, setGlide] = useState(0);
+  const [glide, setGlide] = useState(0), [live, setLive] = useState({});
+  const tell = useCallback((news) => setLive((was) => (Object.keys(news).every((k) => was[k] === news[k]) ? was : { ...was, ...news })), []);
   const jump = useCallback((next) => { cut(); set(next); cut(); setGlide(Date.now()); }, [set]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!glide) return undefined; const id = setTimeout(() => setGlide(0), 520); return () => clearTimeout(id); }, [glide]);
 
@@ -154,11 +157,11 @@ function Studio({ spec, tool, work }) {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
-  const [tabs, wrong] = useMemo(() => { try { return [code?.(s, work) ?? [], null]; } catch (e) { return [[], e]; } }, [code, s, work]);
-  const fields = typeof spec.fields === "function" ? spec.fields(s, work) : spec.fields;
+  const [tabs, wrong] = useMemo(() => { try { return [code?.(s, work, live) ?? [], null]; } catch (e) { return [[], e]; } }, [code, s, work, live]);
+  const fields = typeof spec.fields === "function" ? spec.fields(s, work, live) : spec.fields;
   const moved = Object.keys(spec.start).some((k) => JSON.stringify(spec.start[k]) !== JSON.stringify(s[k]));
-  const shared = { s, set, jump, work, tool, cut };
-  const list = saves?.(s, work) ?? [];
+  const shared = { s, set, jump, work, tool, cut, live, tell };
+  const list = saves?.(s, work, live) ?? [];
   return (
     <div className="ds-bench" data-flow={spec.flow || undefined} data-wide={spec.wide || undefined}>
       <div className="ds-main">

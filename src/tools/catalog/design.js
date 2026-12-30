@@ -19,4 +19,8 @@ export default [
   { slug: "smooth-shadow", name: "Smooth shadow", about: "Move the light around a card and get a soft shadow in many layers, like a real one.", kit: "design/shadows", words: "css layered realistic light source elevation soft", star: true, short: "Light and shadow" },
   { slug: "text-shadow", name: "Text shadow generator", about: "Neon, letterpress, long shadows and print effects for your own words.", kit: "design/shadows", words: "css neon glow letterpress 3d words title effect" },
   { slug: "neumorphic", name: "Neumorphic shapes", about: "Buttons and cards that look pressed out of the page, with the light from any corner.", kit: "design/shadows", words: "css soft ui neumorphism raised emboss button" },
+  { slug: "border-radius", name: "Border radius and blobs", about: "Round corners, leaves and blobs: pull the points along the edges and copy one line.", kit: "design/shapes", words: "css rounded corners fancy blob organic shape generator" },
+  { slug: "clip-path", name: "Clip path maker", about: "Cut a picture into a star, an arrow or a shape of your own by pulling its points.", kit: "design/shapes", words: "css polygon crop mask shape hexagon image", takes: ["image"], also: ["image"], star: true, short: "Clip path" },
+  { slug: "css-triangle", name: "CSS triangle", about: "A triangle in any direction, made of borders, clip-path or SVG.", kit: "design/shapes", words: "arrow border trick shape pointer" },
+  { slug: "speech-bubble", name: "Speech bubble and tooltip", about: "A box with a tail on any side, with a line around both, in a few lines of CSS.", kit: "design/shapes", words: "css arrow popover chat callout balloon" },
 ];
