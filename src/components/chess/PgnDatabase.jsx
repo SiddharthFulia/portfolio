@@ -65,7 +65,7 @@ export default function PgnDatabaseLoader({ onLoad }) {
     setError('')
     let text
     try { text = await file.text() }
-    catch (e) { setError(`Couldn't read file: ${e.message}`); return }
+    catch { setError('That file could not be read. Choose it again.'); return }
     const parts = splitPgn(text)
     if (parts.length === 0 && !text.trim()) {
       setError('That file is empty')

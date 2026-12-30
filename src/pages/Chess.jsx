@@ -72,6 +72,11 @@ const TABS = [
 const other = (color) => (color === 'white' ? 'black' : 'white')
 const Name = (color) => (color === 'white' ? 'White' : 'Black')
 const stored = (key) => { try { return localStorage.getItem(key) } catch { return null } }
+// chess.js names the move it stumbles over; the rest is its parser talking.
+const unreadable = (err) => {
+  const move = /^Invalid move in PGN: (\S{1,12})$/.exec(err?.message)?.[1]
+  return move ? `That game can't be read: "${move}" is not a move there.` : "That game can't be read. Check that all of it was copied."
+}
 const store = (key, value) => { try { localStorage.setItem(key, value) } catch { /* private window */ } }
 
 const uciHistory = (game) => (game.historyUci
@@ -511,7 +516,7 @@ export default function ChessPage() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return true
     } catch (err) {
-      say(`That position can't be read: ${err.message.replace(/^Invalid FEN: /, '')}`, 'error')
+      say(/^Invalid FEN: /.test(err.message) ? `That position can't be read: ${err.message.replace(/^Invalid FEN: /, '')}` : "That position can't be read. Check that all of it was copied.", 'error')
       return false
     }
   }
@@ -520,7 +525,7 @@ export default function ChessPage() {
     if (!text) return false
     const g = new Chess()
     try { g.loadPgn(text) } catch (err) {
-      say(`That game can't be read: ${err.message}`, 'error')
+      say(unreadable(err), 'error')
       return false
     }
     install({ mode, game: g, startFen: g.getHeaders().FEN || null })
@@ -600,7 +605,7 @@ export default function ChessPage() {
     setTopTab('play')
     if (USES_CHESSJS.has(variant)) {
       const g = new Chess()
-      try { g.loadPgn(row.pgn || '') } catch (err) { say(`That game can't be opened: ${err.message}`, 'error'); return }
+      try { g.loadPgn(row.pgn || '') } catch (err) { say(unreadable(err), 'error'); return }
       install({ mode: variant, game: g, startFen: g.getHeaders().FEN || null })
     } else startGame(variant, row.startFen || null, (row.movesUci || '').split(/\s+/).filter(Boolean))
     seenUrlMode.current = variant
