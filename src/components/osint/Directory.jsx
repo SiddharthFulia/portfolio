@@ -19,6 +19,7 @@ const ALL = catalog.categories.flatMap((c) => c.apis.map((a, i) => ({
 })))
 const UNIT = ['source', 'sources']
 const count = (list, by) => list.reduce((n, a) => { n[a[by]] = (n[a[by]] || 0) + 1; return n }, {})
+const IN_ALL = count(ALL, 'price')
 
 function Source({ a }) {
   const traits = [COST[a.pricing], a.categoryPath?.[1], a.api && 'has an API', a.registration && 'needs an account', a.localInstall && 'runs on your computer', /^active$/i.test(a.opsec) && 'touches the target'].filter(Boolean)
@@ -53,10 +54,11 @@ export default function Directory() {
   const list = useMemo(() => (price === 'all' ? inShelf : inShelf.filter((a) => a.price === price)), [inShelf, price])
   const feed = useReveal(list, { key: `${words}|${price}|${shelf}`, step: 24 })
 
+  // Every price stays in the row, with a 0 if need be: a line less would pull the list up
   const prices = useMemo(() => {
     const [now, total] = [count(inShelf, 'price'), count(shelf ? ALL.filter((a) => a.shelf === shelf) : ALL, 'price')]
     const sum = (n) => Object.values(n).reduce((a, b) => a + b, 0)
-    return PRICES.map((p) => (p.whole ? { ...p, count: sum(now), total: sum(total) } : { ...p, count: now[p.key] || 0, total: total[p.key] || 0 })).filter((p) => p.whole || p.total)
+    return PRICES.map((p) => (p.whole ? { ...p, count: sum(now), total: sum(total) } : { ...p, count: now[p.key] || 0, total: total[p.key] || 0 })).filter((p) => p.whole || IN_ALL[p.key])
   }, [inShelf, shelf])
   const shelves = useMemo(() => {
     const some = price === 'all' ? found : found.filter((a) => a.price === price), n = count(some, 'shelf')
