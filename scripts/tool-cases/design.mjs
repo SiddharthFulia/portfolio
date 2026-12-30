@@ -636,6 +636,7 @@ export default {
       assert.ok(await page.locator('.ds-iconwall button').count() >= 48); assert.match(await code(page, 'SVG'), /<path/); go(); await page.getByRole('button', { name: /Show more of 1,/ }).waitFor(); assert.deepEqual(await place(), was)
     } },
     { do: async (page, help) => { // found by what it means
+      await page.getByRole('button', { name: /Show more of 1,/ }).waitFor()
       const find = page.getByLabel('Find an icon'), first = async (t) => { await find.fill(t); await page.waitForTimeout(250); return page.locator('.ds-iconwall button').evaluateAll((l) => l.slice(0, 8).map((e) => e.title)) }
       assert.ok((await first('delete')).some((n) => n.startsWith('trash'))); assert.ok((await first('money')).some((n) => /banknote|coins|wallet/.test(n))); assert.equal((await first('heart'))[0], 'heart'); assert.ok((await first('arrow left'))[0] === 'arrow-left')
       await page.locator('.ds-iconwall').getByRole('button', { name: 'arrow-left', exact: true }).click(); await page.getByLabel('Takes the colour of the text').click(); await field(page, 'Colour').fill('#0055ff')
