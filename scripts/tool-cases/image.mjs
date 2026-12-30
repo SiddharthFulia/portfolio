@@ -20,6 +20,12 @@ async function drag(page, thing, dx, dy) {
   const b = await thing.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); await page.mouse.up();
 }
+/** Opens a file the way Windows gives one whose ending it doesn't know: without a kind. */
+const openUnknown = (page, name, buffer) => page.evaluate(([n, b]) => { const box = document.querySelector(".tl-page input[type=file]"), d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], n)); box.files = d.files; box.dispatchEvent(new Event("change", { bubbles: true })); }, [name, Buffer.from(buffer).toString("base64")]);
+/** A PNG with the note in it that says it is an animation. */
+const movingPng = (b) => Buffer.concat([b.subarray(0, 33), Buffer.from([0, 0, 0, 8]), Buffer.from("acTL"), Buffer.from([0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), b.subarray(33)]);
+/** Like Safari, which gives a PNG when a canvas is asked for WebP. */
+const withoutWebp = async (page) => { await page.addInitScript(() => { for (const name of ["toBlob", "toDataURL"]) { const own = HTMLCanvasElement.prototype[name]; HTMLCanvasElement.prototype[name] = function (...a) { return own.apply(this, a.map((x) => (x === "image/webp" ? "image/png" : x))); }; } }); await page.reload(); await page.locator(".tl-page input[type=file]").first().waitFor({ state: "attached" }); };
 /** The file inside a data address in the result field. */
 const inText = async (page) => { const t = await page.locator(".tl-out-text").inputValue(); return { t, bytes: Buffer.from(/base64,([A-Za-z0-9+/=]+)/.exec(t)?.[1] ?? t, "base64") }; };
 const u32 = (b, at) => Buffer.from(b).readUInt32BE(at), ascii = (b, at, n) => Buffer.from(b).toString("latin1", at, at + n);
@@ -54,6 +60,14 @@ export default {
     { files: ["photo.jpg"], with: { quality: 40 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([r.name, p.width, p.height], ["photo-small.webp", 640, 400]); assert.ok(p.at(100, 100)[0] > 230 && p.at(100, 100)[1] < 30, "the red quarter stays red"); } },
     { files: ["photo.jpg", "tall.webp"], with: { how: "size", kb: 20, to: "jpeg" }, check: (out, { assert }) => { assert.equal(out.length, 2); for (const r of out) assert.ok(r.bytes.length <= 20_000, `${r.name} has ${r.bytes.length} bytes`); } },
     { files: ["photo.jpg"], with: { edge: "1080" }, check: async ([r], { image }) => (await image(r.bytes, r.type)).width === 640 },
+    { files: ["photo.jpg"], with: { how: "size", kb: 300, to: "jpeg" }, check: ([r], { assert, file }) => { assert.equal(Buffer.compare(Buffer.from(r.bytes), file("photo.jpg").buffer), 0, "a file that fits already is not written anew"); assert.match(r.note, /Under 300 KB already/); } },
+    { do: async (page, help) => { // colour noise can't be made light by less quality alone, and that is said
+      const noise = await page.evaluate(() => { const c = Object.assign(document.createElement("canvas"), { width: 900, height: 700 }), x = c.getContext("2d"), d = x.createImageData(900, 700); let n = 7; for (let i = 0; i < d.data.length; i++) { n = (n * 48271) % 2147483647; d.data[i] = i % 4 === 3 ? 255 : n & 255; } x.putImageData(d, 0, 0); return c.toDataURL("image/jpeg", 0.9).split(",")[1]; });
+      await page.getByRole("radio", { name: "File size" }).click().catch(() => {}); await page.locator(".tl-page input[type=file]").first().setInputFiles({ name: "noise.jpg", mimeType: "image/jpeg", buffer: Buffer.from(noise, "base64") }); await page.getByRole("radio", { name: "File size" }).click(); await page.getByRole("slider", { name: "At most" }).focus(); await page.keyboard.press("Home"); await page.getByText(/fewer pixels too: it was 900 × 700/).waitFor(); help.assert.ok((await result(page, help)).bytes.length <= 20_000);
+    } },
+    { do: async (page, help) => { await withoutWebp(page); await page.locator(".tl-page input[type=file]").first().setInputFiles(help.file("tall.webp")); await page.getByRole("radio", { name: "JPG" }).waitFor(); help.assert.equal(await page.getByRole("radio", { name: "WebP" }).count(), 0, "no choice that can't work"); help.assert.equal((await result(page, help)).name, "tall-small.jpg"); } },
+    { do: async (page, help) => { const dot = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"); await page.locator(".tl-page input[type=file]").first().setInputFiles({ name: "dot.png", mimeType: "image/png", buffer: dot }); await page.getByText(/As WebP it would be larger, so it stays as it was/).waitFor(); help.assert.equal((await result(page, help)).name, "dot.png"); } },
+    { files: ["logo.png"], with: { to: "jpeg", back: "#112233" }, check: async ([r], { image, assert }) => near(assert, (await image(r.bytes, r.type)).at(5, 5), [0x11, 0x22, 0x33], 4, "the colour behind it") },
     { files: ["logo.png"], with: { to: "jpeg" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.ok(p.at(5, 5).slice(0, 3).every((v) => v > 245), "see-through becomes white, not black"); } },
     { files: ["broken.jpg"], error: /not a picture/ },
   ],
@@ -95,6 +109,9 @@ export default {
   "flip-image": [
     { files: ["photo.jpg"], with: { to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 100), GREEN, 6, "top left"); near(assert, p.at(100, 300), WHITE, 6, "bottom left"); } },
     { files: ["photo.jpg"], with: { way: "both", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 100), WHITE, 6, "top left"); near(assert, p.at(500, 300), RED, 6, "bottom right"); } },
+    // "As it was" can't be kept for a GIF, and that is said
+    { do: async (page, help) => { await open(page, { file: (f) => f }, tinyGif([[255, 0, 0], [0, 255, 0]], [10, 10])); help.assert.equal((await result(page, help)).name, "film-mirrored.png"); await page.getByText(/GIF becomes PNG\. Only the first picture of the animation/).waitFor(); } },
+    { do: async (page, help) => { await withoutWebp(page); await open(page, help, "tall.webp"); help.assert.equal((await result(page, help)).name, "tall-mirrored.jpg"); await page.getByText(/WebP becomes JPG/).waitFor(); } },
   ],
   "straighten-page": [
     // the points start at 12% and 88%: 0.76 x 640 = 486 and 0.76 x 400 = 304
@@ -297,12 +314,14 @@ export default {
   "jpg-to-png": [{ files: ["photo.jpg"], check: async ([r], { image, assert }) => { assert.equal(r.name, "photo.png"); assert.equal(ascii(r.bytes, 1, 3), "PNG"); near(assert, (await image(r.bytes)).at(100, 100), RED, 4, "red"); } }],
   "png-to-jpg": [{ files: ["logo.png"], with: { back: "#112233" }, check: async ([r], { image, assert }) => { assert.equal(r.name, "logo.jpg"); assert.equal(r.bytes[0], 0xff); near(assert, (await image(r.bytes, "image/jpeg")).at(10, 10), [0x11, 0x22, 0x33], 4, "the colour behind it"); } }],
   "webp-to-jpg": [{ files: ["tall.webp"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, "image/jpeg"); assert.deepEqual([r.name, p.width, p.height], ["tall.jpg", 200, 600]); assert.ok(p.at(100, 5)[0] < 12 && p.at(100, 594)[0] > 243); } }],
-  "webp-to-png": [{ files: ["tall.webp"], check: ([r], { assert }) => { assert.equal(r.name, "tall.png"); assert.deepEqual([u32(r.bytes, 16), u32(r.bytes, 20)], [200, 600]); } }],
-  "avif-to-jpg": [{ files: ["photo.jpg"], check: ([r], { assert }) => { assert.equal(r.name, "photo.jpg"); assert.equal(ascii(r.bytes, 6, 4), "JFIF"); } }],
+  "webp-to-png": [{ do: async (page, help) => { await openUnknown(page, "tall.webp", help.file("tall.webp").buffer); await page.locator(".tl-result-line").waitFor(); help.assert.equal((await result(page, help)).name, "tall.png"); } }, { files: ["tall.webp"], check: ([r], { assert }) => { assert.equal(r.name, "tall.png"); assert.deepEqual([u32(r.bytes, 16), u32(r.bytes, 20)], [200, 600]); } }],
+  "avif-to-jpg": [{ do: async (page) => { await openUnknown(page, "IMG_1.HEIC", Buffer.from("AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWlj", "base64")); await page.getByText(/can't open HEIC photos\. Safari can/).waitFor(); await openUnknown(page, "scan.tif", Buffer.from("II*\0nothing here")); await page.getByText(/can't open TIFF pictures/).waitFor(); } }, { files: ["photo.jpg"], check: ([r], { assert }) => { assert.equal(r.name, "photo.jpg"); assert.equal(ascii(r.bytes, 6, 4), "JFIF"); } }],
   "image-to-webp": [{ files: ["photo.jpg"], check: async ([r], { image, assert }) => { assert.equal(ascii(r.bytes, 8, 4), "WEBP"); assert.equal((await image(r.bytes, "image/webp")).width, 640); } }],
-  "png-to-ico": [{ files: ["logo.png"], check: ([r], { assert }) => { const b = Buffer.from(r.bytes); assert.deepEqual([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)], [0, 1, 4], "an icon with four pictures"); assert.deepEqual([6, 22, 38, 54].map((at) => b[at]), [16, 32, 48, 0]); assert.equal(ascii(b, b.readUInt32LE(18) + 1, 3), "PNG"); } }],
+  "png-to-ico": [{ files: ["logo.png"], check: ([r], { assert }) => { const b = Buffer.from(r.bytes); assert.deepEqual([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)], [0, 1, 4], "an icon with four pictures"); assert.deepEqual([6, 22, 38, 54].map((at) => b[at]), [16, 32, 48, 0]); assert.equal(ascii(b, b.readUInt32LE(18) + 1, 3), "PNG"); } },
+    { do: async (page, help) => { await page.locator(".tl-page input[type=file]").setInputFiles(help.file("logo.png")); const seen = page.locator(".im-icons img"); await seen.nth(3).waitFor(); help.assert.deepEqual(await seen.evaluateAll((l) => l.map((i) => i.naturalWidth)), [256, 48, 32, 16]); } }],
   "svg-to-png": [
     { files: ["drawing.svg"], with: { width: 600 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.deepEqual([r.name, p.width, p.height], ["drawing-600.png", 600, 400]); } },
+    { files: ["drawing.svg"], with: { width: "600,2" }, check: ([r], { assert }) => assert.equal(r.name, "drawing-600.png") },
     { files: ["drawing.svg"], with: { width: 0 }, error: /width from 1/ },
     { files: ["broken.svg"], error: /mistake|not an SVG/ },
   ],
@@ -333,6 +352,8 @@ export default {
     // 300 dots per inch are 300 / 0.0254 = 11811 per metre
     { files: ["logo.png"], with: { dpi: "300" }, check: async ([r], { image, assert, file }) => { const at = Buffer.from(r.bytes).indexOf("pHYs"); assert.ok(at > 0); assert.deepEqual([u32(r.bytes, at + 4), u32(r.bytes, at + 8), r.bytes[at + 12]], [11811, 11811, 1]); const a = await image(r.bytes), b = await image(file("logo.png").buffer); assert.deepEqual(a.at(150, 100), b.at(150, 100)); } },
     { files: ["photo.jpg"], with: { dpi: "own", own: 240 }, check: ([r], { assert, file }) => { assert.deepEqual([...r.bytes.slice(13, 18)], [1, 0, 240, 0, 240], "dots per inch, 240 each way"); assert.equal(Buffer.compare(Buffer.from(r.bytes.slice(-2000)), file("photo.jpg").buffer.subarray(-2000)), 0, "the picture itself is untouched"); } },
+    { files: ["photo.jpg"], with: { dpi: "own", own: "72,5" }, check: ([r], { assert }) => { assert.deepEqual([...r.bytes.slice(13, 18)], [1, 0, 73, 0, 73]); assert.match(r.note, /Only whole numbers/); } },
+    { files: ["tall.webp"], check: ([r], { assert }) => { assert.equal(r.name, "tall-300dpi.png"); assert.match(r.note, /Saved as PNG/); } },
     { files: ["photo.jpg"], with: { dpi: "own", own: "many" }, error: /from 1 to 9999/ },
   ],
   "print-size": [
@@ -360,6 +381,7 @@ export default {
       const r = await help.save(page.locator(".tl-result-line").getByRole("button", { name: "Download" })), b = Buffer.from(r.bytes); help.assert.ok(!b.includes("Canon") && !b.includes("2024:07") && !b.includes("hidden")); help.assert.equal(b.subarray(-2).toString("hex"), "ffd9");
       const p = await help.image(r.bytes, "image/jpeg"); help.assert.deepEqual([p.width, p.height], [400, 640], "it still stands upright");
     } },
+    { do: async (page, help) => { await page.locator(".tl-page input[type=file]").setInputFiles(withNotes(help)); const gone = page.locator(".im-gone del"); await gone.first().waitFor(); const t = await gone.allInnerTexts(); help.assert.equal(t[0], "-33.856944", "the place comes first"); help.assert.ok(t.includes("Canon EOS R6 X")); } },
     { files: ["logo.png"], check: ([r], { assert, file }) => { assert.equal(r.name, "logo-clean.png"); assert.ok(Math.abs(r.bytes.length - file("logo.png").buffer.length) < 200); } },
   ],
   "edit-metadata": [
@@ -425,6 +447,11 @@ export default {
     } },
     { do: async (page) => { const huge = tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255], [9, 9, 9]], [5, 5, 5, 5]); huge.buffer.writeUInt16LE(8000, 6); huge.buffer.writeUInt16LE(8000, 8); await page.locator(".tl-page input[type=file]").setInputFiles(huge); await page.getByText("4 pictures of 8000 × 8000 px are too much").waitFor(); } },
     { files: ["logo.png"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([p.width, p.height, p.at(5, 5)[3]], [300, 200, 0]); near(assert, p.at(150, 100), [255, 136, 0], 1); } },
+    { do: async (page) => { await page.locator(".tl-page input[type=file]").setInputFiles({ name: "still.gif", mimeType: "image/gif", buffer: tinyGif([[255, 0, 0]], [10]).buffer }); await page.getByText("This file has a single picture").waitFor(); if (await page.getByText("Per second").count()) throw new Error("one picture has no speed"); } },
+    { do: async (page, help) => { // a browser that takes only GIF files apart, such as Safari
+      await page.addInitScript(() => { delete window.ImageDecoder; }); await page.reload(); const box = page.locator(".tl-page input[type=file]"), logo = help.file("logo.png"); await box.setInputFiles({ ...logo, name: "move.png", buffer: movingPng(logo.buffer) }); await page.getByText(/can only take GIF files apart\. Chrome, Edge and Firefox can/).waitFor();
+      await box.setInputFiles(logo); await page.getByText("This file has a single picture").waitFor();
+    } },
     { files: ["broken.gif"], error: /.+/ },
   ],
   "edit-gif": [
@@ -445,11 +472,14 @@ export default {
       const m = JSON.parse(Buffer.from(z["site.webmanifest"]).toString()); help.assert.deepEqual([m.name, m.icons.length, m.icons[2].purpose], ["My website", 3, "maskable"]);
     } },
     { do: async (page, help) => { await open(page, help, "logo.png"); help.assert.ok(await page.getByRole("radio", { name: "A picture" }).isChecked()); const z = help.zip((await result(page, help)).bytes), p = await help.image(z["icon-512.png"], "image/png"); near(help.assert, p.at(256, 256), [255, 136, 0], 2); await page.getByRole("radio", { name: "Letters" }).click(); await page.getByLabel("One to three letters").fill("AB"); await page.waitForTimeout(300); help.assert.ok(await page.getByRole("radio", { name: "Letters" }).isChecked(), "it stays with letters"); } },
+    { do: async (page, help) => { await open(page, help, "photo.jpg"); await page.waitForTimeout(500); const z = help.zip((await result(page, help)).bytes); near(help.assert, (await help.image(z["apple-touch-icon.png"], "image/png")).at(2, 2), RED, 12, "a photo has no coloured rim"); } },
+    { do: async (page, help) => { await open(page, help, "logo.png"); await page.waitForTimeout(500); const z = help.zip((await result(page, help)).bytes); help.assert.equal((await help.image(z["icon-512.png"], "image/png")).at(256, 20)[3], 0, "a logo stands on nothing"); near(help.assert, (await help.image(z["apple-touch-icon.png"], "image/png")).at(5, 5), WHITE, 0, "and on white where a phone wants a full square"); } },
   ],
   "app-icon-set": [
     { files: ["photo.jpg"], check: async ([r], { zip, image, assert }) => {
       const z = zip(r.bytes), set = JSON.parse(Buffer.from(z["ios/AppIcon.appiconset/Contents.json"]).toString()); assert.equal(set.images.length, 18); for (const i of set.images) assert.ok(z[`ios/AppIcon.appiconset/${i.filename}`], i.filename); const size = async (n) => (await image(z[n], "image/png")).width;
-      assert.deepEqual([await size("ios/AppIcon.appiconset/icon-167.png"), await size("ios/AppIcon.appiconset/icon-1024.png"), await size("android/res/mipmap-hdpi/ic_launcher.png"), await size("android/res/mipmap-xxxhdpi/ic_launcher_foreground.png"), await size("play-store-512.png")], [167, 1024, 72, 432, 512]); assert.equal((await image(z["app-store-1024.png"], "image/png")).at(3, 3)[3], 255, "no see-through corner"); assert.match(Buffer.from(z["android/res/values/ic_launcher_background.xml"]).toString(), /#F6B23C/);
+      assert.deepEqual([await size("ios/AppIcon.appiconset/icon-167.png"), await size("ios/AppIcon.appiconset/icon-1024.png"), await size("android/res/mipmap-hdpi/ic_launcher.png"), await size("android/res/mipmap-xxxhdpi/ic_launcher_foreground.png"), await size("play-store-512.png")], [167, 1024, 72, 432, 512]); assert.equal((await image(z["app-store-1024.png"], "image/png")).at(3, 3)[3], 255, "no see-through corner"); // a photo fills the icon, and around it goes the colour of its own edge: red, green, blue and white mixed
+      near(assert, (await image(z["app-store-1024.png"], "image/png")).at(3, 3), RED, 12, "no coloured rim"); assert.match(Buffer.from(z["android/res/values/ic_launcher_background.xml"]).toString(), /#[78][0-9A-F][78][0-9A-F][78][0-9A-F]</);
     } },
     { files: ["photo.jpg"], with: { ios: false, droid: false, store: false }, error: /at least one/ },
   ],
