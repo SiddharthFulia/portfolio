@@ -23,7 +23,7 @@ export function layoutOf(w, h, n) {
     return { ...box, hero: { x: pad, y, size }, crowd: { x, y, w: over, h: size, ...pack(n, over, size, gap, shelf) }, net: { x: pad, y: pad, w: all * 0.58 - gap / 2, h: low }, chart: { x: pad + all * 0.58 + gap / 2, y: pad, w: all * 0.42 - gap / 2, h: low } }
   }
   if (wide) {
-    const size = floor(min(h - pad * 2 - head, (w - pad * 3) * 0.55)), x = pad * 2 + size, over = w - x - pad, low = small ? 92 : min(214, max(150, h * 0.3)), hero = { x: pad, y: small ? min(h - pad - size, max(62, round((h - size + head) / 2))) : round((h - size + head) / 2), size }
+    const size = floor(min(h - pad - (small ? 66 : pad + head), (w - pad * 3) * 0.55)), x = pad * 2 + size, over = w - x - pad, low = small ? 92 : min(214, max(150, h * 0.3)), hero = { x: pad, y: small ? min(h - pad - size, max(62, round((h - size + head) / 2))) : round((h - size + head) / 2), size }
     const room = { x, y: hero.y, w: over, h: hero.y + size - low - pad * 0.8 - hero.y }
     return { ...box, hero, crowd: { ...room, ...pack(n, over, room.h, gap, shelf) }, net: { x, y: hero.y + size - low, w: over * 0.55 - gap / 2, h: low }, chart: { x: x + over * 0.55 + gap / 2, y: hero.y + size - low, w: over * 0.45 - gap / 2, h: low } }
   }
