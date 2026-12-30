@@ -3,6 +3,7 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onAgain }
 //   board.begin()  a new run · board.toggle()  pause, go on · board.press(key)
+//   board.goOn()   after a win, the same run
 //
 // The rules know a field of 480 x 640. Where the stage is wider, only its
 // picture is drawn wider (`wide`, up to 1.6 times): ways, times and what hits
@@ -15,7 +16,7 @@ import { put, sprite } from '../../../components/arcade/sprite'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { makeArt } from './art.js'
 import makeBursts from './burst.js'
-import { BESIDE, H, INTRO, MID, SECOND_FOR, SHIP_Y, W, left, newRun, slot, kindOf, step } from './rules.js'
+import { BESIDE, H, INTRO, MID, SAFE, SECOND_FOR, SHIP_Y, W, left, newRun, slot, kindOf, step } from './rules.js'
 import { REGIONS, RIFT, makeRoad, nebula, paintRift, paintSky } from './sky.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -50,7 +51,7 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
-    const ui = { score: s.score, lives: s.lives, stage: s.stage, ...(s.over && { left: left(s), fired: s.fired, hits: s.hits }) }, text = JSON.stringify(ui)
+    const ui = { score: s.score, lives: s.lives, stage: s.stage, ...((s.over || arena.mode === 'won') && { left: left(s), fired: s.fired, hits: s.hits }) }, text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const begin = () => {
@@ -145,7 +146,7 @@ export default function makeBoard(canvas, area, host) {
     step(s, hands, tell)
     // Past the wing, and no more.
     for (const d of s.drops) if (s.ship.alive && d.y >= SHIP_Y && d.y - d.vy < SHIP_Y && Math.abs(d.x - s.ship.x) < 22) { sfx.noise({ dur: 0.16, gain: 0.05, filterFreq: 900, sweep: 2600, filter: 'bandpass' }); arena.feel.sparks(X(d.x), d.y, { color: '#ffb3c8', n: 4, speed: 1.6, fall: 0, life: 16 }) }
-    if (s.over) arena.set('over')
+    arena.after(s)
   }
   const near = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
   const move = (n, gone) => {
@@ -319,6 +320,7 @@ export default function makeBoard(canvas, area, host) {
       const v = look.ship, about = { tilt: v.tilt, back: v.back }
       if (look.next && !still) { const k = soft(look.next.t / 24), [bx, by] = berth(Math.max(0, look.next.i)); x = bx + (x - bx) * k; y = by + (y - by) * k; about.k = 0.55 + 0.45 * k }
       drawShip(x, y, about)
+      if (ship.safe > 0) { ctx.globalAlpha = Math.min(1, ship.safe / 20) * 0.8; ctx.strokeStyle = '#9ff0ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 34 * size, -Math.PI / 2, -Math.PI / 2 + (ship.safe / SAFE) * Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1 }
       if (ship.second > 0) {
         const x2 = x + BESIDE * wide, { home } = look, k = home ? soft(home.t / 30) : 1
         drawShip(home ? home.x + (x2 - home.x) * k : x2, home ? home.y + (y - home.y) * k : y, { ...about, turn: home && !still ? (1 - k) * 9 : 0 })
@@ -344,5 +346,5 @@ export default function makeBoard(canvas, area, host) {
   const arena = makeArena(area, host, { step: oneStep, move, draw, busy: () => bursts.busy || dim > 0 })
   fit()
   begin()
-  return { begin, press: arena.press, toggle: arena.toggle, close() { arena.close(); view.stop() } }
+  return { begin, press: arena.press, toggle: arena.toggle, goOn: arena.goOn, close() { arena.close(); view.stop() } }
 }
