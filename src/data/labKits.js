@@ -42,6 +42,7 @@ export const LAB_KITS = {
   glitch: UI,
   fractal: UI,
   gravity: UI,
+  gameoflife: UI,
 }
 
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []
