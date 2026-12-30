@@ -38,7 +38,7 @@ import { BONES, joints } from './joints'
 import makeLook from './look'
 import makeLoose from './loose'
 import * as moves from './moves'
-import { blend, differ, makeRig, newPose } from './rig'
+import { blend, clear, differ, makeRig, newPose } from './rig'
 
 export { CASTS } from './casts'
 
@@ -52,8 +52,18 @@ const REST = 0.9 // seconds of quiet between two things a waiting figure does
 const { min, max, sin, PI } = Math
 const ease = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x) }
 
-const clear = (p) => {
-  for (const part of [p.body, p.face, ...p.arm, ...p.leg]) for (const k in part) part[k] = 0
+// Code that has never run is slow, and a crash is a lot of it in one picture. A
+// double goes through every hit once, before the first figure is shown.
+let practised = false
+async function practise(id) {
+  practised = true
+  const double = makeFigure(id)
+  await double.ready
+  for (const kind in HITS) {
+    await new Promise((done) => { setTimeout(done) })
+    double.update(0.1, { move: 'run', speed: 9 })
+    for (let i = 0; i < 9; i++) double.update(i < 3 ? 0.03 : 0.15, { move: kind, scare: 1 })
+  }
 }
 
 export function makeFigure(id) {
@@ -68,7 +78,8 @@ export function makeFigure(id) {
   const { solve, spots } = makeRig(J, bones)
   let hang = null, mesh = null, contact = null, loose = null, gone = false
 
-  const ready = body(id).then(({ geometry, bind, strings, loose: list, tips, round }) => {
+  const ready = body(id).then(async ({ geometry, bind, strings, loose: list, tips, round }) => {
+    if (!practised) await practise(id)
     if (gone) return
     J.round = round
     more(bind.length)
