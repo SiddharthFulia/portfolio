@@ -26,7 +26,7 @@ const FRAMES = {
   'chinese-checkers': [20, 20, 60],
   reversi: [18, 14, 64],
   'nine-mens-morris': [18, 14, 64],
-  pinball: [24, 3, 52],
+  pinball: [16, 28, 70],
   'doodle-jump': [19, 8, 62],
   'icy-tower': [22, 34, 56],
   flappy: [8, 14, 78],
