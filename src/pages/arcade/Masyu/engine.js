@@ -13,7 +13,7 @@ export const NONE = 0, WHITE = 1, BLACK = 2
 // way at this depth is too easy for the level. The rest shapes the bank.
 const mixed = (least) => (clues) => [WHITE, BLACK].every((kind) => clues.filter((k) => k === kind).length >= least)
 export const LEVELS = {
-  Easy: { n: 6, depth: 1, looks: 4, keep: 9, good: mixed(2) },
+  Easy: { n: 6, depth: 0, looks: 0, keep: 9, good: mixed(2) },
   Medium: { n: 8, depth: 4, over: 1, looks: 30, good: mixed(3) },
   Hard: { n: 9, depth: 8, over: 4, looks: 60, good: mixed(3) },
 }

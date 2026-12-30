@@ -9,7 +9,7 @@ import BANK from './bank.js'
 // `depth`: how many steps ahead a player must look. `over`: a puzzle that gives
 // way at this depth is too easy for the level. The rest shapes the bank.
 export const LEVELS = {
-  Easy: { n: 5, depth: 1, looks: 5, keep: 13, paired: true },
+  Easy: { n: 5, depth: 0, looks: 0, keep: 13, paired: true },
   Medium: { n: 7, depth: 4, over: 2, looks: 40, paired: true },
   Hard: { n: 8, depth: 8, over: 5, looks: 70, paired: true },
 }
