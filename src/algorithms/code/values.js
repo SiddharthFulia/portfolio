@@ -127,7 +127,7 @@ const sorted = (v) => [...v].sort((a, b) => { const [x, y] = [JSON.stringify(a),
  */
 export function sameAnswer(problem, got, want, input) {
   const { same, call } = problem
-  if (got === null && /^(tree|list)$/.test(call.gives)) got = [] // no first node: an empty one
+  if (/^(tree|list)$/.test(call.gives)) { got ??= []; want ??= [] } // no first node: an empty one
   if (typeof same === 'function') { try { return !!same(got, want, input) } catch { return false } }
   if (!same || !Array.isArray(got) || !Array.isArray(want)) return equal(got, want)
   if (same === 'any order inside too') return equal(sorted(got.map((x) => (Array.isArray(x) ? sorted(x) : x))), sorted(want.map((x) => (Array.isArray(x) ? sorted(x) : x))))

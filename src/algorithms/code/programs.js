@@ -30,10 +30,12 @@ export function expression(lang, problem, input) {
 /** The node classes and the converters that such an expression needs. */
 export const support = (lang, problem) => some(languageOf(lang), problem, ['tree', 'treeOf', 'list', 'listOf', 'plain'])
 
-/** How a call reads for a person: nums = [3, 8], target = 11. */
-export const spoken = (problem, input) => (isClass(problem)
-  ? verbs(problem, input).map(([verb, ...args]) => `${verb}(${args.map(spell).join(', ')})`).join(', ')
-  : Object.keys(problem.call.takes).map((k) => `${k} = ${spell(input[k])}`).join(', '))
+/** How a call reads for a person: nums = [3, 8], target = 11. For a class what it is made with, then the calls: room = 3: put(5), get(). */
+export function spoken(problem, input) {
+  const fields = Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls').map(([k]) => `${k} = ${spell(input[k])}`).join(', ')
+  if (!isClass(problem)) return fields
+  return `${fields && `${fields}: `}${verbs(problem, input).map(([verb, ...args]) => `${verb}(${args.map(spell).join(', ')})`).join(', ')}`
+}
 
 /** Reads what the sandbox printed: answers, errors, and the prints of the solution itself. */
 export function readPrinted(text, count, token = '') {
