@@ -243,6 +243,17 @@ export default {
     { in: "select 1; -- done\nselect 2", with: { caps: "keep" }, want: (r) => r.stats[0][1] === "2" && r.text.includes("-- done") },
     { in: "select * from a left join b on a.x=b.x", want: "SELECT *\nFROM a\nLEFT JOIN b ON a.x = b.x\n" },
     { in: "select (1", error: /never closed/ },
+    // 12,000 random statements gave the same rows in SQLite before and after; these are what other databases know
+    { in: "select a from #temp where x=-1 and y=:id and z=@id and w=?", want: "SELECT a\nFROM #temp\nWHERE x = -1\n  AND y = :id\n  AND z = @id\n  AND w = ?\n" },
+    { in: "select 0x1F, r'a', [my-table].[a.b], b[1:2] from t", want: "SELECT\n  0x1F,\n  r'a',\n  [my-table].[a.b],\n  b[1:2]\nFROM t\n" },
+    { in: "select 'C:\\' as a, 'b' as c", want: "SELECT 'C:\\' AS a, 'b' AS c\n" }, // the standard: a backslash is a letter
+    { in: "select 'it\\'s' from t", want: "SELECT 'it\\'s'\nFROM t\n" }, // MySQL: it is not
+    { in: "select 1\ngo\nselect 2", want: "SELECT 1\ngo\n\nSELECT 2\n" }, // go stands on a line of its own
+    { in: "select {{ ref('x') }} from a where b is distinct from c", want: "SELECT {{ ref('x') }}\nFROM a\nWHERE b IS DISTINCT FROM c\n" },
+    { in: "select first, key from t order by key nulls first", want: "SELECT first, key\nFROM t\nORDER BY key NULLS FIRST\n" }, // names keep their letters
+    { in: "select 1+/* it's */2", want: "SELECT 1 + /* it's */ 2\n" },
+    { in: "select 'a'\n'b'", want: "SELECT 'a'\n'b'\n" }, // one text in the standard, but only on two lines
+    { in: MEGA("select a, b from t where x = 'it''s' and y in (1,2,3);\n"), want: (r) => r.text.length > 1e6 },
     { in: "select 'x", error: /never ends/ },
   ],
   "html-to-jsx": [
