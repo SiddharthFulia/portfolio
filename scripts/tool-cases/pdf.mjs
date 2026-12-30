@@ -85,7 +85,7 @@ export async function places(bytes, password) {
 const at = async (r, str) => { const all = (await places(r.bytes)).filter((t) => (str instanceof RegExp ? str.test(t.str) : t.str === str)); if (!all.length) throw new Error(`no "${str}" on the pages`); return all }
 const near = (a, b, by = 1.5) => { if (Math.abs(a - b) > by) throw new Error(`${a} should be ${b}`) }
 /** The colour the visitor sees in the result, at a share of the width and the height of a page. */
-const seen = async (page, n, fx, fy) => { const c = page.locator('.tl-results .tl-pdf-page canvas').nth(n); await c.scrollIntoViewIfNeeded(); await page.waitForFunction((e) => 'ready' in e.dataset, await c.elementHandle()); return c.evaluate((e, [fx, fy]) => [...e.getContext('2d').getImageData(Math.floor(e.width * fx), Math.floor(e.height * fy), 1, 1).data].slice(0, 3), [fx, fy]) }
+const seen = async (page, n, fx, fy) => { const c = page.locator('.tl-results .tl-pdf .tl-pdf-page canvas').nth(n); await c.scrollIntoViewIfNeeded(); await page.waitForFunction((e) => 'ready' in e.dataset, await c.elementHandle()); return c.evaluate((e, [fx, fy]) => [...e.getContext('2d').getImageData(Math.floor(e.width * fx), Math.floor(e.height * fy), 1, 1).data].slice(0, 3), [fx, fy]) }
 const alike = (a, b, by = 12) => { if (a.some((x, i) => Math.abs(x - b[i]) > by)) throw new Error(`the colour is ${a}, it should be ${b}`) }
 const sizes = async (help, r) => (await help.pdf(r.bytes)).getPages().map((p) => { const { width, height } = p.getCropBox(); return p.getRotation().angle % 180 ? [height, width] : [width, height] })
 
@@ -159,6 +159,16 @@ const REDS = await made('reds.pdf', async (doc) => {
   doc.registerFontkit(fontFile); const slanted = await doc.embedFont(own('LiberationSans-Italic'), { subset: true }), bold = await doc.embedFont(own('LiberationSans-Bold'), { subset: true }), color = rgb(1, 0, 0), p = doc.addPage(A4)
   p.drawText('fj\u017b\u00c5gf', { x: 60, y: 700, size: 60, font: slanted, color }); p.drawText('\u017b\u00c5gfj', { x: 60, y: 560, size: 60, font: bold, color }); p.drawText('Some words and Quim-', { x: 60, y: 400, size: 20, font: bold }); p.drawText('by at the end.', { x: 60, y: 375, size: 20, font: bold })
   doc.addPage(A4).drawText('Quimby again, and Quimbyton', { x: 60, y: 700, size: 20, font: bold })
+})
+
+// "Harbour plan, open words", locked with AES-256 in its first form (revision 5), the password is "h\u00e4fen \u00df"
+const OLD_LOCK = 'JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA1OTUgODQyXS9Db250ZW50cyA0IDAgUi9SZXNvdXJjZXM8PC9Gb250PDwvRiA1IDAgUj4+Pj4+PgplbmRvYmoKNCAwIG9iago8PC9MZW5ndGggODA+PgpzdHJlYW0KugoEHbhP8AxFMB8MuOACzFywJR413cblxNmIOf+nJskp5dgdbIos2rlBw+OZ4Vy6SlCep22M4wcGX1atrsO3EkQuFCrHK+Mgqt0LWMXi+V8KZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8L1R5cGUvRm9udC9TdWJ0eXBlL1R5cGUxL0Jhc2VGb250L0hlbHZldGljYT4+CmVuZG9iago2IDAgb2JqCjw8L1RpdGxlIDw2NDEzMmIwY2JhNGFjZjQ5NGUwYmE4YTU0YTA2ODk5OTg3OTQwODA5ZTM5ZWI0YTg0YmIwMGE4MjJiZDZjYzdkPj4+CmVuZG9iago3IDAgb2JqCjw8L0ZpbHRlci9TdGFuZGFyZC9WIDUvUiA1L0xlbmd0aCAyNTYvUCAtMzkwNC9VIDw4ODRiYmI0ODhkMWI4NzYyZGZjYWViYTAzNzFiNTY0MWJjMzFjMTZjZGIxNDFmYmQ0MzU0MTZjMWM0MWM5MjdlZjU3OGE0OGM5ZWUzYWNlNjJkOGVmOTExZGQ0YTJjMTY+L08gPGJiZTI5Nzk2M2JhNTgxYWJkMDgwMjk5OWExZmJmMjkwNzUxOTAyODY3NzI3MDkyZjViY2FmMzg1ZWExMGYxMzBhNDI5N2FiYWI1OGM4ZTU4MGIyMjBhNTRiMzNjMDI1ZD4vVUUgPDZmM2MxMGI1YWFiZGM2MmM4OTE5YjllYWEyYmM0OTJhZWJlZDFiNGUyYjFlOTFhNTIwYTBhYzc1ZWUwZTI2MDY+L09FIDw2YjdlMjQ4NTZiMTVmNTI4NDllYWJiZDVmMzQyNGU3NGEzNTc3YzdmNWIxYmE4OWM4NWVmYTA1YTllNmFiODgwPi9QZXJtcyA8MGU3ZTZiMGExMzAwNTZhOTJkMGY1YjY3MDE1NzRmNzA+L0NGPDwvU3RkQ0Y8PC9BdXRoRXZlbnQvRG9jT3Blbi9DRk0vQUVTVjMvTGVuZ3RoIDMyPj4+Pi9TdG1GL1N0ZENGL1N0ckYvU3RkQ0Y+PgplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjAgMDAwMDAgbiAKMDAwMDAwMDExMSAwMDAwMCBuIAowMDAwMDAwMjIyIDAwMDAwIG4gCjAwMDAwMDAzNTAgMDAwMDAgbiAKMDAwMDAwMDQxMyAwMDAwMCBuIAowMDAwMDAwNTA2IDAwMDAwIG4gCnRyYWlsZXIKPDwvU2l6ZSA4L1Jvb3QgMSAwIFIvSW5mbyA2IDAgUi9FbmNyeXB0IDcgMCBSL0lEWzw5ZjdlZWEyZTU5MjdiZDI4NTM3ZmI3NzAzNWJjYTQ2Nz48OWY3ZWVhMmU1OTI3YmQyODUzN2ZiNzcwMzViY2E0Njc+XT4+CnN0YXJ0eHJlZgoxMDI5CiUlRU9GCg=='
+// Eight pages with one font of their own; a photo in one colour; a table between two lines, one cell goes on below, one is empty
+const EIGHT = await made('eight.pdf', async (doc) => { doc.registerFontkit(fontFile); const f = await doc.embedFont(own('LiberationSans-Regular'), { subset: true }); for (let i = 1; i <= 8; i++) doc.addPage(A4).drawText(`Page ${i}: the quick brown fox jumps over the lazy dog, 0123456789`, { x: 60, y: 700, size: 12, font: f }) })
+const PHOTO_RED = await made('red.pdf', async (doc, font) => { const c = doc.context, p = doc.addPage(A4); p.drawText('One photo', { x: 60, y: 780, size: 18, font }); p.node.normalize(); p.node.setXObject(PDFName.of('A'), c.register(c.flateStream(Uint8Array.from({ length: 80 * 60 * 3 }, (_, i) => [200, 60, 20][i % 3]), { Type: 'XObject', Subtype: 'Image', BitsPerComponent: 8, Width: 80, Height: 60, ColorSpace: 'DeviceRGB' }))); p.node.addContentStream(c.register(c.stream('q 300 0 0 225 60 400 cm /A Do Q'))) })
+const TABLE = await made('table.pdf', async (doc, font, bold) => {
+  const p = doc.addPage(A4), t = (s, x, y, f = font) => p.drawText(s, { x, y, size: 11, font: f }), end = (s, x, y, f = font) => t(s, x - f.widthOfTextAtSize(s, 11), y, f)
+  t('Before the table.', 60, 740); t('Thing', 60, 700, bold); end('Pieces', 330, 700, bold); end('Price', 460, 700, bold); t('Rope, twenty metres', 60, 680); end('3', 330, 680); end('24.50', 460, 680); t('and a bit', 60, 667); t('Lamp', 60, 647); end('9.00', 460, 647); t('Anchor', 60, 627); end('12', 330, 627); end('1,180.00', 460, 627); t('After the table.', 60, 580)
 })
 
 // Words in a Chinese font and in Symbol that are not in the file, a fax picture (JBIG2, left half black) and a JPEG 2000 (all middle grey):
@@ -289,6 +299,8 @@ export default {
     { files: ["three.pdf", LETTERHEAD, "one.pdf"], error: /Two files/ },
   ],
   "pages-per-sheet": [
+    // a font that all pages share is in the new file once, not once for each page
+    { files: [EIGHT], with: { per: "4" }, check: async ([r], { assert }) => assert.ok(r.bytes.length < 1.5 * EIGHT.buffer.length, `${r.bytes.length} bytes from ${EIGHT.buffer.length}`) },
     { files: [BOOK], with: { per: "4", gap: 0 }, check: async ([r], { assert }) => { const t = await at(r, /^(Beginnings|The middle part|Endings)$/); assert.deepEqual(t.map((x) => x.page), [1, 1, 2]); near(t[0].size, 13); near(t[0].y, 421 + 370, 2); near(t[1].y, 370, 2); near(t[1].x, 30, 1); } },
     { files: ["three.pdf"], with: { per: "2" }, check: async ([r], help) => { const s = await sizes(help, r); help.assert.equal(s.length, 2); help.assert.ok(s[0][0] > s[0][1]); } },
     { files: ["locked.pdf"], error: /locked/ },
@@ -299,6 +311,8 @@ export default {
     { files: ["one.pdf"], error: /at least 3/ },
   ],
   "poster-pdf": [
+    // the picture of it has as many sheets as the file
+    { files: ["one.pdf"], with: { across: 3 }, check: async ([r], help) => { const n = (await sizes(help, r)).length; help.assert.equal(await help.page.locator(".pf-poster i").count(), n); help.assert.ok(n > 3); } },
     // the orange box is at the lower left of the page, so it is on the sheet of the last row, first column
     { files: ["one.pdf"], with: { lap: 0, marks: false }, check: async ([r], help) => { const s = await sizes(help, r); help.assert.equal(s.length, 4); alike(await seen(help.page, 2, 0.4, 0.8), [255, 102, 0]); alike(await seen(help.page, 0, 0.5, 0.8), [255, 255, 255]); help.assert.match(r.note, /40 × 56 cm/); } },
     { files: ["one.pdf"], with: { page: 2 }, error: /no page/ },
@@ -323,6 +337,9 @@ export default {
   "dark-pdf": [
     { files: ["one.pdf"], with: { look: "dark" }, check: async ([r], { page }) => { await at(r, "Page 1"); alike(await seen(page, 0, 0.9, 0.5), [0, 0, 0], 3); alike(await seen(page, 0, 0.2, 0.89), [0, 153, 255], 4); } },
     { files: ["one.pdf"], with: { look: "sepia" }, check: async (out, { page }) => alike(await seen(page, 0, 0.9, 0.5), [246, 234, 210], 3) },
+    // a photo keeps its colours on dark paper, or not
+    { files: [PHOTO_RED], with: { look: "dark" }, check: async (out, { page }) => { alike(await seen(page, 0, 0.35, 0.4), [200, 60, 20], 4); alike(await seen(page, 0, 0.9, 0.9), [0, 0, 0], 3); } },
+    { files: [PHOTO_RED], with: { look: "dark", pics: false }, check: async (out, { page }) => alike(await seen(page, 0, 0.35, 0.4), [55, 195, 235], 4) },
     { files: ["locked.pdf"], error: /locked/ },
   ],
   "pdf-to-text": [
@@ -333,11 +350,17 @@ export default {
     { files: [GAPS], with: { pages: "2" }, error: /no text/ },
   ],
   "pdf-to-markdown": [
-    { files: [REPORT], check: async (out, { assert }) => { assert.match(out.text, /\n# The old harbour\n\n## How it began\n\nShips have/); assert.match(out.text, /\n- Salt\n- Rope\n\n1\. Come in/); assert.match(out.text, /\n1\. Come in\n2\. Tie up\n/); assert.match(out.text, /A word in \*\*bold\*\* and one \*slanted\.\*/); } },
+    { files: [REPORT], check: async (out, { assert }) => { assert.match(out.text, /\n# The old harbour\n\n## How it began\n\nShips have/); assert.match(out.text, /\n- Salt\n- Rope\n\n1\. Come in/); assert.match(out.text, /\n1\. Come in\n2\. Tie up\n/); assert.match(out.text, /\n\| Tonnes \| Year \|\n\| ---: \| ---: \|\n\| 1,200 \| 1899 \|\n/); assert.match(out.text, /A word in \*\*bold\*\* and one \*slanted\.\*/); } },
     { files: ["locked.pdf"], error: /locked/ },
   ],
   "pdf-to-word": [
     { files: [REPORT], check: async ([r], { zip, assert }) => { const z = zip(r.bytes), x = Buffer.from(z["word/document.xml"]).toString(); assert.equal(r.name, "report.docx"); assert.match(x, /<w:pStyle w:val="Heading1"\/><\/w:pPr><w:r><w:t xml:space="preserve">The old harbour/); assert.match(x, /<w:b\/><\/w:rPr><w:t xml:space="preserve">bold/); assert.match(x, /numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Salt/); assert.equal((x.match(/<w:p>/g)).length, (x.match(/<\/w:p>/g)).length); assert.ok(z["[Content_Types].xml"]); } },
+    // a table with a wrapped cell and an empty one; numbers stand on the right; the picture of it says the same
+    { files: [TABLE], check: async ([r], { zip, assert, page }) => {
+      const x = Buffer.from(zip(r.bytes)["word/document.xml"]).toString(), rows = [...x.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map((m) => [...m[1].matchAll(/<w:tc>(.*?)<\/w:tc>/g)].map((c) => [...c[1].matchAll(/<w:t [^>]*>([^<]*)/g)].map((t) => t[1]).join("")));
+      assert.deepEqual(rows, [["Thing", "Pieces", "Price"], ["Rope, twenty metres and a bit", "3", "24.50"], ["Lamp", "", "9.00"], ["Anchor", "12", "1,180.00"]]); assert.match(x, /<w:jc w:val="right"\/>/); assert.match(x, /Before the table\./); assert.match(x, /After the table\./);
+      assert.match(await page.locator(".pf-doc").innerText(), /Anchor\s+12\s+1,180\.00/); assert.match(r.note, /1 table/);
+    } },
     { files: [GAPS], with: { pages: "2" }, error: /no text/ },
   ],
   "pdf-word-count": [
@@ -351,6 +374,11 @@ export default {
     // over the end of a line, and in both ways of writing
     { files: [REPORT], with: { q: "The FIRST wall" }, check: async (out, { assert }) => { assert.match(out.text, /1 time\b/); assert.match(out.text, /remember, and the first wall was built/); } },
     { files: [REPORT], with: { q: "and", whole: true, exact: true }, check: async (out, { assert }) => assert.match(out.text, /3 times/) },
+    // every place is marked in the list and on its page
+    { files: [BOOK], with: { q: "CHAPTER 2" }, check: async (out, { page, assert }) => {
+      assert.equal(await page.locator(".pf-found-list mark").count(), 7); assert.equal(await page.locator(".pf-found-list mark").first().innerText(), "chapter 2"); await page.locator(".pf-found-sheet > i").nth(5).waitFor(); assert.equal(await page.locator(".pf-found-sheet > i").count(), 6);
+      await page.locator(".pf-found-list button").nth(6).click(); await page.getByRole("img", { name: "Page 4 of book.pdf" }).waitFor(); await page.waitForFunction(() => document.querySelectorAll(".pf-found-sheet > i").length === 1); const [a, b] = [await page.locator(".pf-found-sheet > i").boundingBox(), await page.locator(".pf-found-sheet").boundingBox()]; near((a.x - b.x) / b.width, 0.15, 0.03); near((a.y - b.y) / b.height, 0.115, 0.02);
+    } },
     { files: [REPORT], with: { q: "submarine" }, check: async (out, { assert }) => assert.match(out.text, /Not found/) },
     { files: [REPORT], error: /what to look for/ },
   ],
@@ -365,10 +393,12 @@ export default {
       const { bytes } = await result(page, help);
       await assert.rejects(help.pdf(bytes), /encrypt/i); await assert.rejects(help.pdf(bytes, "wrong")); await assert.rejects(help.words(bytes), /password/i); await assert.rejects(help.words(bytes, "wrong"), /password/i);
       assert.deepEqual(await help.words(bytes, "correct horse 9"), ["Page 1", "Page 2", "Page 3"]); assert.equal((await help.pdf(bytes, "correct horse 9")).getPageCount(), 3);
-      const raw = Buffer.from(bytes).toString("latin1"); assert.match(raw, /\/AESV3/); assert.doesNotMatch(raw, /A test|correct horse/); assert.doesNotMatch(page.url(), /horse/);
+      assert.match(await page.locator(".pf-locked").innerText(), /it stays closed\s+Tried with it: it opens, 3 pages\s+Printing is allowed/); const raw = Buffer.from(bytes).toString("latin1"); assert.match(raw, /\/AESV3/); assert.doesNotMatch(raw, /A test|correct horse/); assert.doesNotMatch(page.url(), /horse/);
     } },
     // without the right to print and copy: another password would be needed to change that
     { do: async (page, help) => { await put(page, help.file("one.pdf")); await page.getByLabel("Password to open it", { exact: true }).fill("p\u00e4ss"); await page.getByText("Whoever opens it may print").click(); await button(page, "Protect").click(); const { bytes } = await result(page, help); await help.assert.rejects(help.words(bytes), /password/i); const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs"), d = await pdfjs.getDocument({ data: new Uint8Array(bytes), password: "p\u00e4ss", verbosity: 0 }).promise, may = [...await d.getPermissions()]; help.assert.ok(may && !may.includes(pdfjs.PermissionFlag.PRINT) && may.includes(pdfjs.PermissionFlag.COPY)); } },
+    // programs read this sign as an ordinary 2, or don't
+    { do: async (page, help) => { await put(page, help.file("one.pdf")); await page.getByLabel("Password to open it", { exact: true }).fill("20 m\u00b2"); await button(page, "Protect").click(); await page.getByText(/disagree about "\u00b2"/).waitFor(); void help; } },
     { files: ["one.pdf"], error: /Choose a password/ },
     { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Password to open it", { exact: true }).fill("x"); await button(page, "Protect").click(); await page.getByText(/locked\.pdf is locked/).waitFor() } },
   ],
@@ -377,6 +407,10 @@ export default {
     { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Its password", { exact: true }).fill("nope"); await button(page, "Unlock").click(); await page.getByText(/password does not open/).waitFor(); help.assert.equal(await page.locator(".tl-result-line").count(), 0) } },
     // opens for everybody, but only asks programs not to print
     { do: async (page, help) => { const d = await help.pdf(help.file("one.pdf").buffer); d.encrypt({ ownerPassword: "boss", permissions: { printing: false, copying: false } }); await put(page, { name: "limits.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) }); await button(page, "Unlock").click(); const { bytes } = await result(page, help); help.assert.doesNotMatch(Buffer.from(bytes).toString("latin1"), /\/Encrypt/); help.assert.deepEqual(await help.words(bytes), ["Page 1"]) } },
+    // letters outside English, in a file that was locked by another program in the way of 2008
+    { do: async (page, help) => { await put(page, { name: "old.pdf", mimeType: "application/pdf", buffer: Buffer.from(OLD_LOCK, "base64") }); await page.getByLabel("Its password", { exact: true }).fill("h\u00e4fen \u00df"); await button(page, "Unlock").click(); const { bytes } = await result(page, help); help.assert.deepEqual(await help.words(bytes), ["Harbour plan, open words"]) } },
+    // turned in between: the new file is not taken for a locked one
+    { do: async (page, help) => { const d = await help.pdf(help.file("three.pdf").buffer); d.encrypt({ ownerPassword: "boss", permissions: { printing: false } }); await page.goto(page.url().replace("unlock-pdf", "reverse-pdf")); await put(page, { name: "limits.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) }); const { bytes } = await result(page, help); help.assert.equal((await help.pdf(bytes)).getPageCount(), 3) } },
     { files: ["one.pdf"], error: /not locked/ },
     { files: ["locked.pdf"], error: /needs its password/ },
   ],
@@ -386,7 +420,11 @@ export default {
     { files: ["locked.pdf"], error: /locked/ },
   ],
   "remove-pdf-metadata": [
-    { files: [BOOK], check: async ([r], { pdf, words, assert }) => { const d = await PDFDocument.load(r.bytes, { updateMetadata: false }), all = await everything(d); assert.equal(d.getTitle(), undefined); assert.equal(d.getAuthor(), undefined); assert.doesNotMatch(all, /A small book|Nobody|Testing|pdf-lib/); assert.doesNotMatch(Buffer.from(r.bytes).toString("latin1"), /pdf-lib|\/Info/); assert.match((await words(r.bytes))[0], /^Beginnings/); assert.match(r.note, /title, author/); } },
+    { files: [BOOK], check: async ([r], { pdf, words, assert }) => { const d = await PDFDocument.load(r.bytes, { updateMetadata: false }), all = await everything(d); assert.equal(d.getTitle(), undefined); assert.equal(d.getAuthor(), undefined); assert.doesNotMatch(all, /A small book|Nobody|Testing|pdf-lib/); assert.doesNotMatch(Buffer.from(r.bytes).toString("latin1"), /pdf-lib|\/Info/); assert.match((await words(r.bytes))[0], /^Beginnings/); assert.match(r.note, /things removed/); } },
+    // and it is said what it was
+    { do: async (page, help) => { await put(page, BOOK); await result(page, help); const t = await page.locator(".pf-gone").innerText(); for (const w of [/Title\s+A small book\s+removed/, /Author\s+Nobody\s+removed/, /Created\s+\d{4}-\d\d-\d\d/]) help.assert.match(t, w); } },
+    // a photo whose kind is written as a list, with words behind its end
+    { do: async (page, help) => { await put(page, EVIL); const { bytes } = await result(page, help), all = await everything(await help.pdf(bytes)); help.assert.doesNotMatch(all, /Exif|XMP/); } },
     // the place a photo was taken at
     { do: async (page, help) => {
       const jpg = help.file("photo.jpg").buffer, note = Buffer.concat([Buffer.from("Exif\0\0"), Buffer.from("GPS 52.5200 N 13.4050 E")]), app = Buffer.concat([Buffer.from([0xff, 0xe1, 0, note.length + 2]), note]), d = await PDFDocument.create({ updateMetadata: false });
@@ -637,7 +675,7 @@ export default {
   ],
   "compare-pdfs": [
     { files: [BOOK, { ...BOOK, name: "same.pdf" }], check: (out, { assert }) => { assert.match(out.text, /none/); assert.match(out.text, /same in both/); } },
-    { do: async (page, help) => { await put(page, REPORT, REPORT2); const a = page.locator(".tl-answer"); await a.waitFor(); help.assert.match(await a.innerText(), /1 of 4/); help.assert.match(await a.innerText(), /Page 2/); await button(page, "Next page").click(); const s = page.locator(".tl-stage"); await s.getByText("Words added").waitFor(); help.assert.match(await s.innerText(), /taken out on this page\s+page\s+2,\s+Words added\s+sheet\s+7,/i); } },
+    { do: async (page, help) => { await put(page, REPORT, REPORT2); const a = page.locator(".tl-answer"); await a.waitFor(); help.assert.match(await a.innerText(), /1 of 4/); help.assert.match(await a.innerText(), /Page 2/); await page.getByText("Page 2 of 4").waitFor(); /* opens at the page that differs */ const s = page.locator(".tl-stage"); await s.getByText("Words added").waitFor(); help.assert.match(await s.innerText(), /taken out on this page\s+page\s+2,\s+Words added\s+sheet\s+7,/i); } },
     { files: ["three.pdf", "one.pdf"], check: (out, { assert }) => { assert.match(out.text, /2 of 3/); assert.match(out.text, /only in the first/); } },
     { files: ["one.pdf", "three.pdf", BOOK], error: /Two files/ },
   ],
