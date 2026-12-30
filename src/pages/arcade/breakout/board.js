@@ -286,14 +286,16 @@ export default function makeBoard(canvas, area, host) {
   const point = (e) => { if (e.pointerType === 'mouse' || area.contains(e.target)) hands.to = view.at(e)[0] }
   const press = (e) => { if (e.button) return; point(e); hands.fire = hands.go = true }
   const release = () => { hands.fire = false }
-  const away = () => { if (document.hidden && mode === 'playing') setMode('paused') }
-  const heard = [[window, 'keydown', key], [window, 'keyup', key], [window, 'pointermove', point], [area, 'pointerdown', press], [window, 'pointerup', release], [window, 'pointercancel', release], [window, 'blur', () => { hands.left = hands.right = hands.fire = false }], [document, 'visibilitychange', away]]
+  const pause = () => { if (mode === 'playing') setMode('paused') }
+  const away = () => { if (document.hidden) pause() }
+  const reads = (e) => { if (e.target.closest?.('[role="dialog"]')) pause() } // the rules lie over the board
+  const heard = [[window, 'keydown', key], [window, 'keyup', key], [window, 'pointermove', point], [area, 'pointerdown', press], [window, 'pointerup', release], [window, 'pointercancel', release], [window, 'blur', () => { hands.left = hands.right = hands.fire = false }], [document, 'visibilitychange', away], [document, 'focusin', reads]]
   heard.forEach(([on, what, does]) => on.addEventListener(what, does, { passive: what !== 'keydown' }))
 
   raf = requestAnimationFrame((now) => { last = now; frame(now) })
   return {
     begin,
-    pause: () => { if (mode === 'playing') setMode('paused') },
+    pause,
     toggle: () => { if (mode === 'playing') setMode('paused'); else if (mode === 'paused') { hands.go = hands.fire = false; setMode('playing') } },
     close() { cancelAnimationFrame(raf); view.stop(); heard.forEach(([on, what, does]) => on.removeEventListener(what, does)) },
   }
