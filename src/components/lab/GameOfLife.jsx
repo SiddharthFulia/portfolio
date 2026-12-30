@@ -1,13 +1,15 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { CaretRightFilled, PauseOutlined } from '@ant-design/icons'
 import { still } from '../redesign/motion'
-import { Act, Deck, Dial, Facts, Label } from './kit'
+import { Act, Deck, Dial, Facts, Label, useSettings } from './kit'
 
 const ROWS = 68, COLS = 90
 const CELL = 10
 
 const empty = () => Array.from({ length: ROWS }, () => new Uint8Array(COLS))
 const rand = () => Array.from({ length: ROWS }, () => Uint8Array.from({ length: COLS }, () => (Math.random() > 0.72 ? 1 : 0)))
+
+const wait = speed => Math.max(20, 220 - speed * 2) // ms between two generations
 
 const tick = grid => {
   const next = empty()
@@ -48,6 +50,7 @@ const GameOfLife = () => {
   const timerRef = useRef(null)
   const speedRef = useRef(60)
   speedRef.current = speed
+  useSettings({ speed: Math.round(10000 / wait(speed)) / 10 }) // in the code: generations a second
   const canvasRef = useRef()
   const paintRef = useRef(null) // value being painted while the pointer is down
 
@@ -71,7 +74,7 @@ const GameOfLife = () => {
   const runGame = useCallback(() => {
     setGrid(g => tick(g))
     setGen(n => n + 1)
-    timerRef.current = setTimeout(runGame, Math.max(20, 220 - speedRef.current * 2))
+    timerRef.current = setTimeout(runGame, wait(speedRef.current))
   }, [])
 
   const stop = () => { clearTimeout(timerRef.current); setRunning(false) }

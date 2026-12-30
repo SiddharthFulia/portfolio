@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import GestureHint from '../ui/GestureHint'
 import { still } from '../redesign/motion'
-import { Act, Choice, Deck, Facts, Legend, Say } from './kit'
+import { Act, Choice, Deck, Facts, Legend, Say, useSettings } from './kit'
 
 const ROWS = 22, COLS = 48
 const START = [11, 4], END = [11, 43]
@@ -33,6 +33,7 @@ const PathfindingVisualizer = () => {
   const [algo, setAlgo] = useState('A*')
   const [running, setRunning] = useState(false)
   const [stats, setStats] = useState({ visited: 0, pathLen: 0, found: null })
+  useSettings({ method: algo })
   const runRef = useRef(0) // id of the current run; changing it stops that run
   const gridRef = useRef(null)
   const paintRef = useRef(null) // true draws walls, false erases, null = pointer up
@@ -66,7 +67,7 @@ const PathfindingVisualizer = () => {
   }
   const endPaint = () => { paintRef.current = null }
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (method = algo) => {
     const id = ++runRef.current
     const stopped = () => runRef.current !== id
     setRunning(true)
@@ -91,7 +92,7 @@ const PathfindingVisualizer = () => {
       upd(g)
     }
 
-    if (algo === 'A*') {
+    if (method === 'A*') {
       const open = [[0, START[0], START[1]]]
       g[START[0]][START[1]].g = 0
       g[START[0]][START[1]].f = heuristic(START, END)
@@ -119,7 +120,7 @@ const PathfindingVisualizer = () => {
           }
         }
       }
-    } else if (algo === 'BFS') {
+    } else if (method === 'BFS') {
       const queue = [[START[0], START[1]]]
       const seen = new Set([`${START[0]},${START[1]}`])
       while (queue.length) {
@@ -161,6 +162,12 @@ const PathfindingVisualizer = () => {
     setRunning(false)
   }, [grid, algo])
 
+  // Another method while it searches: that one starts over on the same grid.
+  const choose = (method) => {
+    setAlgo(method)
+    if (running) run(method)
+  }
+
   // The hint draws a short wall and takes it back.
   const sketch = (_, x) => {
     const cells = gridRef.current?.children
@@ -187,10 +194,10 @@ const PathfindingVisualizer = () => {
     <Deck
       side={
         <>
-          <Choice label='Method' options={['A*', 'BFS', 'DFS']} value={algo} onChange={(a) => { if (!running) setAlgo(a) }} cell={76} />
+          <Choice label='Method' options={['A*', 'BFS', 'DFS']} value={algo} onChange={choose} cell={76} />
           <p className='text-[15px] leading-relaxed text-ink-2'>{NOTES[algo]}</p>
           <div className='grid grid-cols-2 gap-3'>
-            <Act variant='primary' onClick={run} disabled={running}>{running ? 'Searching' : 'Find a way'}</Act>
+            <Act variant='primary' onClick={() => run()} disabled={running}>{running ? 'Searching' : 'Find a way'}</Act>
             <Act onClick={reset}>Clear</Act>
           </div>
           <Facts items={[['Cells tried', stats.visited], ['Steps on the way', stats.pathLen || '0']]} />

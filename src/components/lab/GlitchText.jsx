@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Act, Choice, Deck, Dial, Screen, Words, fit } from './kit'
+import { Act, Choice, Deck, Dial, Screen, Words, fit, useSettings } from './kit'
 
 const FONT_OPTIONS = [
   { name: 'Mono', value: "'Courier New', monospace" },
@@ -9,7 +9,7 @@ const FONT_OPTIONS = [
 ]
 
 const THEMES = [
-  { name: 'Cyberpunk', bg: '#0a0a0a', color: '#fff', glitch1: '#ff0040', glitch2: '#0ff', scanline: true },
+  { name: 'Cyberpunk', bg: '#0a0a0a', color: '#ffffff', glitch1: '#ff0040', glitch2: '#00ffff', scanline: true },
   { name: 'Matrix', bg: '#000800', color: '#00ff41', glitch1: '#00ff41', glitch2: '#00aa28', scanline: true },
   { name: 'Vaporwave', bg: '#1a0030', color: '#ff71ce', glitch1: '#01cdfe', glitch2: '#b967ff', scanline: false },
   { name: 'Terminal', bg: '#0c0c0c', color: '#f0a000', glitch1: '#f0a000', glitch2: '#805500', scanline: true },
@@ -28,6 +28,10 @@ const GlitchText = () => {
 
   const theme = THEMES[themeIdx]
   const font = FONT_OPTIONS[fontIdx]
+  useSettings({
+    text: text || 'TYPE...', damage: intensity, size: fontSize, font: font.value.replaceAll("'", ''),
+    color: theme.color, split: [theme.glitch1, theme.glitch2], background: theme.bg,
+  })
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current

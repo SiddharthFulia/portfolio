@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waves</title>
+<style>
+  body { margin: 0; background: #0a0a1a; }
+
+  /* @include core/Wave.module.css */
+  .wave { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- Layers of glowing waves, drawn on one canvas. -->
+<canvas id="wave" class="wave" aria-hidden="true"></canvas>
+
+<script>
+  const settings = {
+    shape: 'sine', // sine, triangle, square or sawtooth
+    amplitude: 90, // px from the middle to the top
+    frequency: 2,  // more is narrower waves
+    speed: 1.5,
+    layers: 3,     // up to 5
+    color: '#22d3ee',
+    background: '#0a0a1a',
+    grid: true,
+  }
+
+  /* @include core/startWave.js */
+
+  startWave(document.getElementById('wave'), settings)
+</script>
+</body>
+</html>

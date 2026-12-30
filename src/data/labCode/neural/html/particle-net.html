@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle net</title>
+<style>
+  body { margin: 0; background: #030712; }
+
+  /* @include core/ParticleNet.module.css */
+  .net { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- A net of drifting particles that opens around the pointer. -->
+<canvas id="net" class="net" aria-hidden="true"></canvas>
+
+<script>
+  const settings = {
+    count: 140, // particles
+    reach: 130, // px, closer ones are joined by a line
+    push: 120,  // px around the pointer that stay empty
+  }
+
+  /* @include core/startNet.js */
+
+  startNet(document.getElementById('net'), settings)
+</script>
+</body>
+</html>

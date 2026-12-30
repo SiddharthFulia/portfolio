@@ -1,0 +1,23 @@
+/* Fade in: the letters rise out of a blur. */
+.text {
+  --first: #22d3ee;
+  --second: #a855f7;
+  --pace: 80ms; /* half the time between two letters */
+  container-type: inline-size;
+  margin: 0;
+}
+
+/* --i is the number of the letter. "backwards" holds it in the first keyframe, unseen,
+   until its delay is over. */
+.letter {
+  display: inline-block;
+  color: color-mix(in srgb, var(--second) calc(100% * var(--i) / var(--count)), var(--first));
+  animation: rise 0.4s calc(var(--pace) * 2 * var(--i)) ease backwards;
+}
+
+/* Only the start is written down. The end is how the letter looks anyway. */
+@keyframes rise {
+  from { opacity: 0; translate: 0 20px; filter: blur(4px); }
+}
+
+/* @include core/letters.css */

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix rain</title>
+<style>
+  body { margin: 0; background: #000; }
+
+  /* @include core/MatrixRain.module.css */
+  .rain { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- Glyphs that fall like rain and fade behind themselves, on one canvas. -->
+<canvas id="rain" class="rain" aria-hidden="true"></canvas>
+
+<script>
+  const settings = {
+    color: '#00ff41', // of the trails, the tips are white
+    size: 14,         // px, one glyph
+    speed: 20,        // rows a second
+  }
+
+  /* @include core/startMatrixRain.js */
+
+  startMatrixRain(document.getElementById('rain'), settings)
+</script>
+</body>
+</html>

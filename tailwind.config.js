@@ -26,6 +26,7 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
+    "!./src/data/labCode/**", // code to copy, not code of this site
   ],
   theme: {
     extend: {

@@ -1,0 +1,59 @@
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(62vh, 560px);
+  min-height: 320px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0a0a0e;
+  touch-action: pan-y; /* a finger pulls the button and still scrolls the page */
+}
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* The frame is a pill with 3px of padding. What shows there is a large disc of
+   colours that turns behind the button. */
+.frame {
+  position: relative;
+  overflow: hidden;
+  padding: 3px;
+  border-radius: 999px;
+  box-shadow: 0 18px 50px -12px #000;
+  transition: scale 0.2s;
+}
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 400px;
+  height: 400px;
+  margin: -200px;
+  background: conic-gradient(#fbbf24, #f43f5e, #d946ef, #22d3ee, #fbbf24);
+  opacity: 0.6;
+  transition: opacity 0.3s;
+  animation: turn 3s linear infinite paused;
+}
+.near { scale: 1.06; }
+.near::before { opacity: 1; animation-play-state: running; }
+
+.button {
+  position: relative;
+  min-height: 88px;
+  padding: 0 clamp(36px, 8vw, 64px);
+  border: 0;
+  border-radius: 999px;
+  background: #0d0d13;
+  color: #fff;
+  font: 600 clamp(22px, 5vw, 30px) system-ui, sans-serif;
+  cursor: pointer;
+}
+.button:active { background: #1c1c27; }
+.button:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
+
+@keyframes turn {
+  to { rotate: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame::before { animation: none; }
+}
