@@ -14,7 +14,7 @@ const at = (p) => ({ x: p.x * W, y: p.y * H })
 const hand = (id, x, y, more = {}) => makeHand({ id, x, y, size: 0.2, wide: W / H, side: id === 1 ? 'left' : 'right', turn: id === 1 ? 1 : -1, ...more })
 
 /** Plays film(ms) → hands: 30 answers a second, each `delay` late, drawn at 60. picture: the camera picture waits for its answer. */
-function play(film, { from = 0, to = 2000, delay = 25, step = 1000 / 60, picture = false, each, light = makeLight() } = {}) {
+function play(film, { from = 0, to = 2000, delay = 25, step = 1000 / 60, picture = false, high = 0, each, light = makeLight() } = {}) {
   let next = from
   const waiting = []
   let shown = from
@@ -22,7 +22,7 @@ function play(film, { from = 0, to = 2000, delay = 25, step = 1000 / 60, picture
     for (; next <= now; next += 1000 / 30) waiting.push({ t: next, hands: film(next) })
     while (waiting.length && waiting[0].t + delay <= now) { const f = waiting.shift(); light.feed(f, now); shown = f.t }
     const T = picture ? shown : now         // the camera picture on the screen
-    each?.(light.step(now, T, at), now, film(T))
+    each?.(light.step(now, T, at, high), now, film(T))
   }
   return light
 }
@@ -115,5 +115,15 @@ const end = (beam, hands) => Math.min(...hands.map((h) => { const p = at(h.point
   play((t) => [hand(1, 0.5, 0.5, { gesture: t < 500 ? 'open' : 'point' })], { to: 1000, each: (k, now) => { if (k.trails.length) first ??= now } })
   ok('it starts once the sign is held, not while the fingers are folding', first > 620 && first < 720, `after ${(first - 500).toFixed(0)} ms`)
 }
+{
+  const highest = (high) => {
+    let scene, top = Infinity
+    play(() => [hand(1, 0.12, 0.4), hand(2, 0.88, 0.4)], { high, to: 600, each: (k) => { scene = k } })
+    for (const b of scene.beams) for (let t = 0; t <= 1; t += 0.05) { const o = 1 - t; top = Math.min(top, o ** 3 * b.a.y + 3 * o * o * t * b.ca.y + 3 * o * t * t * b.cb.y + t ** 3 * b.b.y) }
+    return top
+  }
+  ok('an arc between hands far apart stays inside the picture', highest(H) > 0 && highest(0) < highest(H), `top at ${highest(H).toFixed(0)} px, ${highest(0).toFixed(0)} without the rule`)
+}
+
 console.log(bad ? `${bad} BAD` : 'all right')
 process.exit(bad ? 1 : 0)

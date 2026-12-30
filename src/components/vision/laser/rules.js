@@ -4,7 +4,9 @@
 //   light.feed({ t, hands })             every answer of the hand tracker
 //   const scene = light.step(now, T, at) every picture on the screen. T: when the
 //                                        camera picture that is shown was taken;
-//                                        at: onto(box, video), from shares to px
+//                                        at: onto(box, video), from shares to px.
+//                                        A fourth value, the height of the stage in px,
+//                                        keeps the arcs inside it.
 //
 // Beams join the same finger of two hands. Which hand is which comes from the
 // tracker's id, never from its place in the list. Lengths are counted in hand
@@ -83,7 +85,7 @@ export function makeLight() {
     }
   }
 
-  function step(now, T, at) {
+  function step(now, T, at, stage = 0) {
     const dt = before === null ? 0 : clamp((now - before) / 1000, 0, 0.1)
     before = now
     const high = at({ x: 0, y: 1 }).y - at({ x: 0, y: 0 }).y
@@ -143,7 +145,13 @@ export function makeLight() {
       if (far > 0.45) touching[key] = false
       // Neighbours fan out a little, so that five beams stay five beams.
       const l = long * 0.3, fan = (g - 2) * Math.min(long, size * 3) * 0.075 * (to.x < 0 ? -1 : 1)
-      const pull = (e, d) => ({ x: e.x + d.x * l - to.y * fan, y: e.y + d.y * l + to.x * fan })
+      // An arc that would leave the picture at the top or below lies down before the edge.
+      const stay = (y, tip) => {
+        if (!stage) return y
+        const edge = 0.06 * stage, up = Math.min(tip, (edge - tip / 4) / 0.75), down = Math.max(tip, (stage - edge - tip / 4) / 0.75)
+        return y < up ? up + (y - up) * 0.25 : y > down ? down + (y - down) * 0.25 : y
+      }
+      const pull = (e, d) => ({ x: e.x + d.x * l - to.y * fan, y: stay(e.y + d.y * l + to.x * fan, e.y) })
       beams.push({ key, finger: g, a: p, b: q, ca: pull(p, da), cb: pull(q, db), long, far, size, near: near[key], power })
     }
 

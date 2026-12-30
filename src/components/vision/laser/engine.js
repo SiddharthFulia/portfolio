@@ -103,7 +103,7 @@ export function makeEngine({ box, video, painting, onSay }) {
     if (mode === 'painting') light.feed({ t: now, hands: painted }, now)
     else if (mode === 'puppets') light.feed({ t: now, hands: puppets.look(now, W / H, !still.matches) }, now)
     else T = choose(now)
-    const scene = mode === 'camera' && said.camera !== 'running' ? NONE : light.step(now, T, wide.at)
+    const scene = mode === 'camera' && said.camera !== 'running' ? NONE : light.step(now, T, wide.at, H)
     if (!still.matches) dust.step(scene, look, dt)
     else scene.rings.forEach((r) => { r.r = r.size * 1.6 })          // a glow that fades instead of a wave
     room = room.map((v, i) => v + (ROOM[mode][i] - v) * (1 - Math.exp(-dt / 0.35)))
