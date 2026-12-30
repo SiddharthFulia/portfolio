@@ -175,6 +175,7 @@ export function sit(p, c, { seat = 0.46, table = 0 }) {
     if (table) hold(r, o * 0.15, table + 0.045, -0.36 - 0.02 * i, { out: 0.55, curl: 0.35, bend: 0.15 })
     else hold(r, o * (J.hipW + 0.03), seat + 0.19, -long * 0.62, { out: 0.5, curl: 0.25 })
   })
+  face(p, { smile: 0.42, lid: 1.06, lift: 0.22 }) // awake, and glad that somebody comes
 }
 
 /** Nothing under the feet any more: `t` goes from 0 to 1 while they notice. */
