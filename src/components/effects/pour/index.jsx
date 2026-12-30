@@ -7,7 +7,7 @@
 // WebGL2 get a still sea from CSS, its surface at the element marked
 // data-waterline.
 import { useEffect, useRef, useState } from 'react';
-import { useCalm } from '../useCalm';
+import { useCalm } from '../calm';
 import './pour.css';
 
 export default function PourScroll() {

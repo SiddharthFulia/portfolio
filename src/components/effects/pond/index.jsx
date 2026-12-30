@@ -8,7 +8,7 @@
 // without float textures get rings carved in stone instead.
 import { useEffect, useRef, useState } from 'react';
 import { afterPaint } from '../afterPaint';
-import { useCalm } from '../useCalm';
+import { useCalm } from '../calm';
 import './pond.css';
 
 const RINGS = Array.from({ length: 9 }, (_, i) => 62 + i * 25 + i * i * 1.7);
