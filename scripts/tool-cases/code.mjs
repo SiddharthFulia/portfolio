@@ -198,6 +198,8 @@ export default {
     { want: (r) => { const s = JSON.parse(r.text)["Log a value"]; return s.prefix === "clg" && s.body.join("|") === "console.log('$1', ${1:value});|$0"; } },
     { with: { body: "echo $HOME", holes: false }, want: (r) => JSON.parse(r.text)["Log a value"].body[0] === "echo \\$HOME" },
     { with: { to: "idea" }, want: has("$V1$", "$END$", "defaultValue=\"&quot;value&quot;\"") },
+    { with: { to: "idea", body: "\tif [ -d \\$HOME ]; then $1 $PATH", holes: true }, want: has("&#9;if [ -d $$HOME ]; then $V1$ $$PATH") },
+    { with: { to: "sublime", body: "a\u0001b" }, error: /control character/ },
     { with: { to: "sublime", scope: "js" }, want: has("<tabTrigger>clg</tabTrigger>", "<scope>source.js</scope>") },
     { with: { prefix: "two words" }, error: /one word/ },
   ],

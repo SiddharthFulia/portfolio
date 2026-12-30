@@ -91,13 +91,15 @@ export const snippetMaker = {
     if (!prefix.trim()) problem("Write the letters you want to type for this snippet, for example clg.");
     if (/\s/.test(prefix.trim())) problem("What you type has to be one word, without spaces.");
     if (!body.trim()) problem("Paste the code the snippet should write.");
+    const control = to !== "code" && /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.exec(`${name}${prefix}${scope}${body}`); // eslint-disable-line no-control-regex
+    if (control) problem(`There is a control character in it (U+${control[0].charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}). The files of this editor are XML and can't hold it.`);
     const text = holes ? body : literal(body);
     if (to === "sublime") return { text: `<snippet>\n  <content><![CDATA[\n${text.replaceAll("]]>", "]]]]><![CDATA[>")}\n]]></content>\n  <tabTrigger>${xml(prefix.trim())}</tabTrigger>\n${scope.trim() ? `  <scope>source.${xml(scope.trim())}</scope>\n` : ""}  <description>${xml(name)}</description>\n</snippet>\n`, lang: "xml", file: `${prefix.trim()}.sublime-snippet`, note: "Save it in Packages/User." };
     if (to === "idea") {
       const seen = new Map();
-      const value = (holes ? body.replace(/\$\{(\d+)(?::([^}]*))?\}|\$(\d+)/g, (_, a, word, b) => { const n = a ?? b; if (n === "0") return "$END$"; if (!seen.has(n) || word) seen.set(n, word ?? seen.get(n) ?? ""); return `$V${n}$`; }) : body.replaceAll("$", "$$$$"));
-      const attr = (s) => xml(s).replace(/\n/g, "&#10;");
-      return { text: `<template name="${attr(prefix.trim())}" value="${attr(value)}" description="${attr(name)}" toReformat="false" toShortenFQNames="true">\n${[...seen].map(([n, word]) => `  <variable name="V${n}" expression="" defaultValue="${attr(word ? `"${word}"` : "")}" alwaysStopAt="true" />\n`).join("")}  <context>\n    <option name="OTHER" value="true" />\n  </context>\n</template>\n`, lang: "xml", file: `${prefix.trim()}.xml`, note: "Copy it, then paste it into a group under Settings, Editor, Live Templates." };
+      const value = (holes ? body.replace(/\\([\\$}])|\$\{(\d+)(?::([^}]*))?\}|\$(\d+)|\$/g, (_, sign, a, word, b) => { const n = a ?? b; if (sign && sign !== "$") return sign; if (!n) return "$$"; if (n === "0") return "$END$"; if (!seen.has(n) || word) seen.set(n, word ?? seen.get(n) ?? ""); return `$V${n}$`; }) : body.replaceAll("$", "$$$$"));
+      const attr = (s) => xml(s).replace(/[\t\n\r]/g, (c) => `&#${c.charCodeAt(0)};`);
+      return { text: `<template name="${attr(prefix.trim())}" value="${attr(value)}" description="${attr(name)}" toReformat="false" toShortenFQNames="true">\n${[...seen].map(([n, word]) => `  <variable name="V${n}" expression="" defaultValue="${attr(word ? `"${word.replace(/["\\]/g, "\\$&")}"` : "")}" alwaysStopAt="true" />\n`).join("")}  <context>\n    <option name="OTHER" value="true" />\n  </context>\n</template>\n`, lang: "xml", file: `${prefix.trim()}.xml`, note: "Copy it, then paste it into a group under Settings, Editor, Live Templates." };
     }
     const one = { ...(scope.trim() && { scope: scope.trim() }), prefix: prefix.trim(), body: lines(text), description: name };
     return { text: JSON.stringify({ [name || prefix.trim()]: one }, null, 2), lang: "json", file: "snippets.code-snippets", note: "In VS Code: Snippets: Configure Snippets, then paste it into the file that opens." };
