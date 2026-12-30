@@ -142,7 +142,8 @@ const look = async (path, name) => {
       if (width === 1440) { await page.getByRole('button', { name: 'Reading view' }).click(); await page.waitForTimeout(150) }
     }
     if (once && name) {
-      if (await page.locator('.alg-question svg.alg-svg, #solutions svg.alg-svg').count() < 2) found.push('a drawing is missing')
+      // The question and the solution have a drawing each. It comes one frame after a change of the approach.
+      await page.waitForFunction(() => ['.alg-question', '#solutions'].every((at) => document.querySelector(`${at} svg.alg-svg`)?.childElementCount), null, { timeout: 5000 }).catch(() => found.push('a drawing is missing'))
       await page.locator('.alg-editor textarea').fill(withoutMarks(all.find((p) => p.slug === name).approaches.at(-1).code.python).text)
       await page.getByRole('button', { name: 'Run', exact: true }).first().click()
       await page.waitForFunction(() => /All \d+ are right/.test(document.querySelector('.alg-status')?.textContent ?? ''), null, { timeout: 45000 }).catch(async () => found.push(`Run in Python: ${await page.locator('.alg-status').textContent()}`))
