@@ -148,7 +148,7 @@ ${right.python}`, never)
 }
 
 say(asked.filter((u) => !u.includes('/api')).length === 0, 'requests that got out', asked.join(' ') || 'none')
-const kept = await page.evaluate(() => ({ store: localStorage.getItem('mine'), cookie: document.cookie, heard: heard.filter((m) => m !== 'frame') }))
+const kept = await page.evaluate(() => ({ store: localStorage.getItem('mine'), cookie: document.cookie, heard }))
 say(kept.store === 'secret' && kept.cookie === 'mine=secret' && !kept.heard.length, 'the page afterwards', `storage and cookie as before, ${kept.heard.length} messages from the frame`)
 await browser.close()
 console.log(bad ? `\n${bad} thing(s) got through.` : '\nNothing got through.')

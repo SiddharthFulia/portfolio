@@ -1,9 +1,9 @@
-// Runs a visitor's Python with Pyodide, in a worker inside a sandboxed frame
-// (run/here.js). The frame may ask no address for anything, so the page has
-// fetched the files of Pyodide before and hands them in.
+// Runs a visitor's Python with Pyodide, in a worker in a cage
+// (src/lib/cage.js). It may ask no address for anything, so the page has fetched
+// the files of Pyodide before and hands them in.
 self.onmessage = async (first) => {
   self.onmessage = null
-  const { port, files, harness, memory } = first.data
+  const { port, files, data: { harness, memory } } = first.data
   const { apply, ownKeys } = Reflect
   const now = performance.now.bind(performance), post = port.postMessage
   const send = (m) => apply(post, port, [m])

@@ -1,5 +1,5 @@
-// Runs a visitor's JavaScript. This text becomes a worker inside a sandboxed
-// frame (run/here.js): no network, no storage, nothing of the page in reach.
+// Runs a visitor's JavaScript. This text becomes a worker in a cage
+// (src/lib/cage.js): no network, no storage, nothing of the page in reach.
 // Answers go through a port that only this function knows, so the code cannot
 // send one of its own.
 self.onmessage = (first) => {

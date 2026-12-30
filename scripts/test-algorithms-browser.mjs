@@ -219,7 +219,7 @@ if (!names.length) {
   await put(withoutMarks(p.approaches[0].code.js).text); await press('Submit')
   say(await ends('too slow|Solved'), `the slow approach: ${await status.textContent()}`)
   await put('function findPair(nums, target) {\n  while (true) {}\n}'); await press('Run'); await page.waitForTimeout(500); await press('Stop')
-  say(await ends('Stopped', 1500) && await page.locator('iframe[title="Runs the code"]').count() === 0, 'Stop ends it and takes the frame away')
+  say(await ends('Stopped', 1500) && await page.locator('iframe[sandbox]').count() === 0, 'Stop ends it and takes the frame away')
 
   // What is typed and printed stays text.
   const evil = '<img src=x onerror="window.hit=1"><script>window.hit=1</script>'
