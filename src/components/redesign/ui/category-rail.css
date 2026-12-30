@@ -116,7 +116,7 @@
 .rail .rail-option:is([aria-disabled="true"], :disabled).rail-option.rail-option { color: rgb(var(--ink-3-c)) !important; cursor: default; }
 .rail .rail-option:focus-visible.rail-option.rail-option { outline: 2px solid rgb(var(--accent-c)); outline-offset: -2px; }
 .rail .rail-option:active.rail-option.rail-option { transform: none; }
-.rail-line, .rail-marks { transition: transform 160ms var(--ease-out); }
+.rail-line { transition: transform 160ms var(--ease-out); }
 .rail-option:active:not([aria-disabled="true"], :disabled) .rail-line { transform: scale(0.97); }
 
 /* Label and count: one size, one line height, so one centre line. */
@@ -129,40 +129,44 @@
   .rail .rail-option:hover:not([aria-disabled="true"], :disabled).rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
 }
 
-/* ── Marks: one per item, short at rest, standing when chosen ───── */
-.rail-marks { display: flex; align-items: flex-end; gap: calc(var(--pitch) - 4px); height: 12px; }
-.rail-marks > i {
-  flex: none;
-  width: 4px;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--hue);
+/* ── Marks: one per item, short at rest, standing when chosen ─────
+   They change as one group: with one transition for each of them a tap set off
+   dozens, and a phone lost frames. The chosen ones still rise one after the
+   other: a slope that runs along the group uncovers them, one animation. */
+.rail-marks {
+  --stand: 0.5;
+  --faint: 0.27;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--pitch) - 4px);
+  height: 12px;
   opacity: 0.6;
-  transform: scaleY(0.5);
+  transform: scaleY(var(--stand));
   transform-origin: bottom;
   transition: transform 360ms var(--ease-out), opacity 260ms;
 }
+.rail-marks > i { flex: none; width: 4px; height: 100%; border-radius: 2px; background: var(--hue); transform-origin: bottom; transition: opacity 260ms; }
 [data-theme="light"] .rail-marks > i:not([data-theme="dark"] *) { background: color-mix(in srgb, var(--hue) 78%, #000); }
-.rail[data-whole] .rail-marks > i { opacity: 1; transform: scaleY(0.62); }
-.rail-option[data-chosen] .rail-marks > i {
-  opacity: 1;
-  transform: none;
-  transition: transform 520ms cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i, 0) * 22ms), opacity 180ms calc(var(--i, 0) * 22ms);
+.rail[data-whole] .rail-marks { --stand: 0.62; --faint: 0.16; opacity: 1; }
+.rail .rail-option[data-chosen] .rail-marks { --stand: 1; --faint: 0.16; opacity: 1; transition: opacity 180ms; }
+.rail[data-live] .rail-option[data-chosen] .rail-marks { animation: marks-rise 480ms ease-out; }
+@keyframes marks-rise {
+  from { clip-path: polygon(0 0, -40% 0, 0 50%, 140% 50%, 140% 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 100% 0, 140% 50%, 140% 50%, 140% 100%, 0 100%); }
 }
 @media (hover: hover) {
-  .rail-option:hover:not([data-chosen], [aria-disabled="true"]) .rail-marks > i { opacity: 1; transform: scaleY(0.75); }
+  .rail .rail-option:hover:not([data-chosen], [aria-disabled="true"]) .rail-marks { --stand: 0.75; --faint: 0.16; opacity: 1; }
 }
-.rail .rail-marks > i[data-off] { opacity: 0.16 !important; transform: scaleY(0.5) !important; }
+.rail-marks > i[data-off] { opacity: var(--faint); transform: scaleY(calc(0.5 / var(--stand))); }
 
 .rail-fine { gap: 1px; }
 .rail-fine > i { width: 2px; border-radius: 1px; }
-.rail-option[data-chosen] .rail-fine > i { transition-delay: calc(var(--i) * 9ms); }
 .rail-parts { gap: 2px; width: 72px; height: 6px; margin-top: 6px; }
 .rail-parts > i { flex: 1 1 0; width: auto; min-width: 2px; }
 
 .rail-bar { position: relative; width: 72px; }
 .rail-bar > i { position: absolute; inset: 0; width: max(4px, calc(var(--part) * 100%)); }
-.rail-bar > i:not([data-off]) { transition: transform 360ms var(--ease-out), opacity 260ms, width 420ms var(--ease-out); }
+.rail-bar > i:not([data-off]) { transition: opacity 260ms, width 420ms var(--ease-out); }
 
 /* ── More this way: for a mouse, a finger just swipes ───────────── */
 .rail .rail-more.rail-more.rail-more { display: none; }
@@ -237,8 +241,7 @@ body:has(.rail-dock) { overflow-x: clip; }
 
 /* ── Headings and counts in words ───────────────────────────────── */
 .cat-head { display: flex; flex-direction: column; gap: 8px; }
-.cat-head-marks { margin-bottom: 12px; height: 14px; }
-.cat-head-marks > i { opacity: 1; transform: none; }
+.cat-head-marks { --stand: 1; margin-bottom: 12px; height: 14px; opacity: 1; }
 .cat-head-marks > i[data-off] { opacity: 0.2; transform: scaleY(0.4); }
 .cat-head-title { color: rgb(var(--ink-1-c)); }
 .cat-head-count { margin-left: 0.42em; font-weight: 400; color: color-mix(in srgb, rgb(var(--ink-3-c)) 60%, rgb(var(--ink-2-c))); }
@@ -253,4 +256,5 @@ body:has(.rail-dock) { overflow-x: clip; }
 /* As in glass.css: the 0.01ms of tokens.css would keep the marker behind by a frame. */
 @media (prefers-reduced-motion: reduce) {
   .rail-lenses * { transition: none !important; }
+  .rail-marks { animation: none !important; }
 }

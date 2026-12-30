@@ -82,13 +82,12 @@ function Marks({ option, parts, most }) {
     if (total > MOST_FINE)
       return (
         <span aria-hidden className="rail-marks rail-parts">
-          {of.map((p, i) => <i key={p.key} style={{ "--hue": p.hue, "--i": i, flexGrow: p.count }} hidden={!p.count} />)}
+          {of.map((p) => <i key={p.key} style={{ "--hue": p.hue, flexGrow: p.count }} hidden={!p.count} />)}
         </span>
       );
-    let n = 0;
     return (
       <span aria-hidden className={`rail-marks ${total > 12 ? "rail-fine" : ""}`}>
-        {of.map((p) => Array.from({ length: p.total ?? p.count }, (_, i) => <i key={`${p.key}${i}`} style={{ "--hue": p.hue, "--i": n++ }} data-off={i >= p.count || undefined} />))}
+        {of.map((p) => Array.from({ length: p.total ?? p.count }, (_, i) => <i key={`${p.key}${i}`} style={{ "--hue": p.hue }} data-off={i >= p.count || undefined} />))}
       </span>
     );
   }
@@ -101,7 +100,7 @@ function Marks({ option, parts, most }) {
     );
   return (
     <span aria-hidden className="rail-marks">
-      {Array.from({ length: total }, (_, i) => <i key={i} style={{ "--i": i }} data-off={i >= count || undefined} />)}
+      {Array.from({ length: total }, (_, i) => <i key={i} data-off={i >= count || undefined} />)}
     </span>
   );
 }
@@ -158,6 +157,7 @@ export default function CategoryRail({
   useLayoutEffect(() => {
     place(!first.current);
     bring(first.current ? "auto" : "smooth");
+    if (!first.current) box.current.dataset.live = "";
     first.current = false;
   }, [place, bring]);
 
