@@ -435,4 +435,21 @@ export default {
     } },
     { files: ["broken.gif"], error: /.+/ },
   ],
+
+  // Icons
+  "favicon-maker": [
+    { do: async (page, help) => { // the letters it starts with
+      await page.locator(".im-out .tl-result-line").waitFor(); const r = await result(page, help), z = help.zip(r.bytes); help.assert.equal(r.name, "favicon.zip"); help.assert.deepEqual(Object.keys(z).sort(), ["apple-touch-icon.png", "favicon.ico", "head.html", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "site.webmanifest"]);
+      const ico = Buffer.from(z["favicon.ico"]); help.assert.deepEqual([ico.readUInt16LE(2), ico.readUInt16LE(4), ico[6], ico[22], ico[38]], [1, 3, 16, 32, 48]); const p = await help.image(z["apple-touch-icon.png"], "image/png"); help.assert.equal(p.width, 180); near(help.assert, p.at(2, 2), [246, 178, 60], 1, "full to the corner"); const q = await help.image(z["icon-192.png"], "image/png"); help.assert.equal(q.at(1, 1)[3], 0, "rounded corner"); near(help.assert, q.at(96, 8), [246, 178, 60], 1);
+      const m = JSON.parse(Buffer.from(z["site.webmanifest"]).toString()); help.assert.deepEqual([m.name, m.icons.length, m.icons[2].purpose], ["My website", 3, "maskable"]);
+    } },
+    { do: async (page, help) => { await open(page, help, "logo.png"); help.assert.ok(await page.getByRole("radio", { name: "A picture" }).isChecked()); const z = help.zip((await result(page, help)).bytes), p = await help.image(z["icon-512.png"], "image/png"); near(help.assert, p.at(256, 256), [255, 136, 0], 2); await page.getByRole("radio", { name: "Letters" }).click(); await page.getByLabel("One to three letters").fill("AB"); await page.waitForTimeout(300); help.assert.ok(await page.getByRole("radio", { name: "Letters" }).isChecked(), "it stays with letters"); } },
+  ],
+  "app-icon-set": [
+    { files: ["photo.jpg"], check: async ([r], { zip, image, assert }) => {
+      const z = zip(r.bytes), set = JSON.parse(Buffer.from(z["ios/AppIcon.appiconset/Contents.json"]).toString()); assert.equal(set.images.length, 18); for (const i of set.images) assert.ok(z[`ios/AppIcon.appiconset/${i.filename}`], i.filename); const size = async (n) => (await image(z[n], "image/png")).width;
+      assert.deepEqual([await size("ios/AppIcon.appiconset/icon-167.png"), await size("ios/AppIcon.appiconset/icon-1024.png"), await size("android/res/mipmap-hdpi/ic_launcher.png"), await size("android/res/mipmap-xxxhdpi/ic_launcher_foreground.png"), await size("play-store-512.png")], [167, 1024, 72, 432, 512]); assert.equal((await image(z["app-store-1024.png"], "image/png")).at(3, 3)[3], 255, "no see-through corner"); assert.match(Buffer.from(z["android/res/values/ic_launcher_background.xml"]).toString(), /#F6B23C/);
+    } },
+    { files: ["photo.jpg"], with: { ios: false, droid: false, store: false }, error: /at least one/ },
+  ],
 };

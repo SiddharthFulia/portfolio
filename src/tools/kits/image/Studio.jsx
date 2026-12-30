@@ -13,6 +13,8 @@
 //     open: true,                           // what lies over the picture may stick out a little
 //     hold: false,                          // no "hold to see the original", when the stage shows it anyway
 //     saveAs: [["png", "PNG"], ["svg", "SVG"]], files: { svg: (canvas) => Blob },   // other kinds of files
+//     free: (v) => bool, fileName: (v, kind) => "…",         // no picture is needed for it; a name that has nothing to do with the picture
+//     Below: Component,                     // a panel between the stage and saving
 //     most: 2400,                           // longest side of a saved picture, for effects that are slow
 //   })
 //
@@ -38,7 +40,7 @@ function StudioPage({ def, tool, work }) {
   const { files, state } = work, v = state.values;
   const [index, setAt] = useState(0);
   const at = Math.min(index, Math.max(0, files.length - 1));
-  const file = useExample(files[at], def.sample), own = files.length > 0;
+  const file = useExample(files[at], def.sample), own = files.length > 0 || !!def.free?.(v);
   const { pic, small, width, height, error } = usePicture(file);
   const set = useCallback((values) => work.set({ values }), [work]);
   // what lies on the example has no business on somebody's own picture
@@ -52,14 +54,14 @@ function StudioPage({ def, tool, work }) {
   const make = async (f, p, signal) => {
     const c = await def.draw(fit(p, def.most), v, context(true, signal, f, p)), kind = to === "same" || !to ? (def.clear ? "png" : sameAs(f)) : to;
     signal.throwIfAborted();
-    return { blob: await (def.files?.[kind]?.(c, v) ?? fileOf(c, kind)), name: named(f, def.tag, kind), width: c.width, height: c.height };
+    return { blob: await (def.files?.[kind]?.(c, v) ?? fileOf(c, kind, { dpi: c.dpi })), name: def.fileName?.(v, kind) ?? named(f, def.tag, kind), width: c.width, height: c.height };
   };
   const start = startValues(def.fields, tool.preset), moved = def.fields.some((f) => f.id !== "to" && v[f.id] !== start[f.id]);
-  const fields = def.fields.filter((f) => f.id !== "to" && !f.hidden), saves = def.fields.filter((f) => f.id === "to");
+  const fields = def.fields.filter((f) => f.id !== "to" && !f.hidden), saves = def.fields.filter((f) => f.id === "to" && f.options.length > 1);
   const props = { v, set, work, state, pic, small, file, own, tool, width, height, live };
   const seen = live.value && small ? live.value : null;
   const save = (
-    <Save ready={!!pic && (own || !!def.show)} show={def.show} demo={!own} make={(signal) => make(file, pic, signal)} deps={[pic, key, to]} pixels={pic ? pic.width * pic.height : 0} fields={saves} v={v} set={set} zipName={`${tool.slug}.zip`}
+    <Save ready={!!pic && (own || !!def.show)} show={def.show} demo={!own} make={(signal) => make(file, pic, signal)} deps={[pic, key, to]} pixels={pic ? pic.width * pic.height : 0} fields={saves} v={v} set={set} copy={!["zip", "svg"].includes(to)} zipName={`${tool.slug}.zip`}
       all={def.many ? { count: files.length, make: async (i, signal) => { const p = await decode(files[i]); try { return await make(files[i], p, signal); } finally { p.close(); } } } : null} />
   );
   return (
@@ -76,6 +78,7 @@ function StudioPage({ def, tool, work }) {
     </>}>
       <Stage canvas={seen} before={before} split={def.split} open={def.open} hold={def.hold} busy={live.busy || (!!file && !small && !error)} error={error ?? live.error} label={`${tool.name}: the result`} over={def.Over && small && <def.Over {...props} />}
         note={def.said?.(v, { width, height, out: seen, small }) } />
+      {def.Below && seen && <def.Below {...props} />}
       {!def.show && save}
     </Desk>
   );

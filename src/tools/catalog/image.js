@@ -89,4 +89,8 @@ export default [
   { slug: "gif-maker", name: "GIF maker", about: "Turns photos into an animation, with fades, a pace of your choice and a live preview.", kit: "image/film", words: "animated gif create animation slideshow images photos to gif", star: true },
   { slug: "gif-to-frames", name: "GIF to pictures", about: "Every single picture of an animation as PNG, or all of them on one sheet.", kit: "image/film", words: "split extract frames animated webp png apart", takes: ["image"] },
   { slug: "edit-gif", name: "Change a GIF", about: "Faster, slower, backwards, shorter or smaller. A new speed alone leaves every pixel untouched.", kit: "image/film", words: "speed up slow down reverse loop resize trim cut compress animated", takes: ["image"] },
+
+  // Icons
+  { slug: "favicon-maker", name: "Favicon maker", about: "From letters or a picture: the ICO, all PNG sizes, the manifest and the lines for your page.", kit: "image/icons", words: "favicon generator ico website icon apple touch pwa manifest", also: ["code", "design"], star: true },
+  { slug: "app-icon-set", name: "App icons in every size", about: "One picture becomes the full sets for iPhone, iPad and Android, sorted into the right folders.", kit: "image/icons", words: "ios android xcode launcher mipmap appiconset play store adaptive", takes: ["image"], also: ["code"] },
 ];
