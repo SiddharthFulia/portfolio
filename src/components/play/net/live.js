@@ -94,7 +94,7 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
     const inputs = nobody()
     for (let n = from + 1; n <= to; n++) {
       // The match begins after the countdown, step 1 is the one after `at`.
-      if (n > at) { inputs[seat] = track.take(n); rules.step(s, inputs) }
+      if (n > at) { inputs[seat] = track.take(n); rules.step(s, inputs); live.onStep?.(s, n - at, false) }
       if (n === watchAt) look(s)
     }
   }
@@ -107,6 +107,7 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
       used = newest.tick
       was = rules.read(new Reader(newest.bytes))
       mineAt = newest.tick
+      live.onStep?.(was, mineAt - at, true)
       mine = null
       track = trackFrom(newest.tick)
     } else if (to <= mineAt) return
@@ -134,8 +135,13 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
     bytesIn = bytesOut = arrived = 0
   }
 
-  return {
+  const live = {
     seat, seats, at, options, stats,
+    /**
+     * (state, step, sure) for every step of the prediction, again after each picture, whose own step is `sure`.
+     * The next step changes the state that is handed over: copy the numbers, don't keep the object.
+     */
+    onStep: null,
     get rules() { return rules },
     set rules(r) { rules = r; input ??= { ...r.input.neutral } },
     get input() { return input },
@@ -192,4 +198,5 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
     /** Pictures a second the server sends at the moment. */
     get hz() { return Math.round(TPS / every) },
   }
+  return live
 }
