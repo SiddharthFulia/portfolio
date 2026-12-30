@@ -100,8 +100,8 @@ export default {
     { do: async (page, help) => { // the button was let go where the page couldn't see it: the side stays, and the next press works
       await open(page, help, "photo.jpg"); await page.waitForTimeout(400); const side = page.getByRole("button", { name: /^right side/ }), wide = () => page.getByRole("textbox", { name: "Width" }).inputValue(), b = await side.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
       await side.evaluate((el) => el.addEventListener("pointerdown", (e) => { window.whose = e.pointerId; }, { capture: true, once: true }));
-      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y); const then = await wide();
-      await side.evaluate((el) => el.dispatchEvent(new PointerEvent("pointermove", { pointerId: window.whose, buttons: 0, clientX: 5, clientY: 5, bubbles: true }))); await page.mouse.move(x - 160, y);
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y); await page.waitForTimeout(400); const then = await wide();
+      await side.evaluate((el) => el.dispatchEvent(new PointerEvent("pointermove", { pointerId: window.whose, buttons: 0, clientX: 5, clientY: 5, bubbles: true }))); await page.mouse.move(x - 160, y); await page.waitForTimeout(400);
       help.assert.equal(await wide(), then); await page.mouse.up(); help.assert.equal(String((await result(page, help)).width), then);
     } },
     { phone: true, do: async (page, help) => { // the arrow keys and a locked shape on a phone
