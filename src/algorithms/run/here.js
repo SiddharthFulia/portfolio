@@ -1,13 +1,13 @@
 // Runs JavaScript and Python of a visitor in their own browser:
 //
 //   runHere({ lang, problem, code, inputs, onTest, onLoad, signal })
-//     → { results: [{ text, ms, printed } or { fault, text, line, ms, printed }], fault, stopped }
+//     → { results: [{ text, changed, ms, printed } or { fault, text, line, ms, printed }], fault, stopped }
 //
 // The code runs in a cage (src/lib/cage.js). When its time is up the cage is taken
 // away, and the worker with it. The page itself never runs a line of it.
 import guardSource from '../code/guard.js?raw'
 import { snake, support } from '../code/programs.js'
-import { fieldsOf, isClass } from '../code/langs/shared.js'
+import { fieldsOf, isClass, stays } from '../code/langs/shared.js'
 import { openCage } from '../../lib/cage.js'
 import harness from './harness.py?raw'
 import jsWorker from './js-worker.js?raw'
@@ -44,7 +44,7 @@ const jobs = {
 function callOf(problem, own) {
   const { call } = problem
   return {
-    name: isClass(problem) ? call.name : own(call.name), takes: fieldsOf(problem),
+    name: isClass(problem) ? call.name : own(call.name), takes: fieldsOf(problem), stays: stays(problem),
     ...(isClass(problem) && { calls: Object.keys(call.takes).find((k) => call.takes[k].type === 'calls'), does: Object.fromEntries(Object.keys(call.does).map((v) => [v, own(v)])) }),
   }
 }

@@ -6,6 +6,7 @@ export const word = (v) => {
   if (typeof v === 'number') return String(Number.isInteger(v) ? v : +v.toFixed(3))
   if (typeof v === 'boolean') return v ? 'true' : 'false'
   if (Array.isArray(v)) return `[${v.map((x) => (x === null ? 'null' : word(x))).join(', ')}]`
+  if (Array.isArray(v.cells)) return `${word(v.cells)}${v.back === null ? '' : ` back to place ${v.back}`}`
   if (typeof v === 'object') return Object.entries(v).map(([k, x]) => `${k}: ${word(x)}`).join(', ')
   return String(v)
 }

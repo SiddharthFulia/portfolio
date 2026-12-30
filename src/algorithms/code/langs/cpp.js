@@ -1,8 +1,8 @@
 import { ROOM, howOf } from '../room.js'
-import { fieldsOf, given, inner, isClass, isNode, isVoid, json, real, some, typeOf, verbCall, verbs } from './shared.js'
+import { fieldsOf, given, inner, isClass, isNode, isVoid, json, real, some, stays, typeOf, verbCall, verbs } from './shared.js'
 
-const TYPES = { int: 'int', long: 'long long', double: 'double', bool: 'bool', string: 'string', char: 'char', tree: 'TreeNode*', list: 'ListNode*' }
-const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: "' '", tree: 'nullptr', list: 'nullptr' }
+const TYPES = { int: 'int', long: 'long long', double: 'double', bool: 'bool', string: 'string', char: 'char', tree: 'TreeNode*', list: 'ListNode*', ring: 'ListNode*' }
+const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: "' '", tree: 'nullptr', list: 'nullptr', ring: 'nullptr' }
 const type = (t, std = '') => { const { base, depth } = typeOf(t); return `${std}vector<`.repeat(depth) + (base === 'string' ? std : '') + TYPES[base] + '>'.repeat(depth) }
 const blank = (t) => { const { base, depth } = typeOf(t); return depth ? '{}' : EMPTY[base] }
 
@@ -53,6 +53,7 @@ void end() {
   std::fflush(stdout); ::dup2(real, 1); ::close(prints); ::unlink(".prints");
 }
 struct Got { std::string text; unsigned mark; };
+std::string changed; // the name of an input that is not as it was before
 unsigned sum(const std::string& s) { unsigned h = 2166136261u; for (unsigned char c : s) h = (h ^ c) * 16777619u; return h; }
 template <class T> std::string text(const T& x) { std::ostringstream out; show(out, x); return out.str(); }
 template <class T> unsigned mark(const T& x, const char*) { return sum(text(x)); }
@@ -60,10 +61,12 @@ ${how ? MARK_LISTS : ''}template <class T> Got got(const T& x) { return {text(x)
 void answer(const std::string& took, const Got& got) {
   heard();
   open--;
+  if (!changed.empty()) { line("~" + took + changed); changed.clear(); return; }
   line((int)got.text.size() + 5 <= room() ? "=" + took + got.text : "#" + took + base(got.mark, 7) + base(got.text.size(), 1));
 }
 void error(const std::string& took, char kind, const std::string& all) {
   heard();
+  changed.clear();
   open--;
   std::string head = "!" + took + kind + "0:", text;
   int most = told ? std::min(40, room() - (int)head.size() - 1) : 120;
@@ -88,6 +91,7 @@ const self = {
     const { base, depth } = typeOf(t)
     // Each inner list says its type: {{"a", "b"}} alone would mean something else to C++.
     if (depth) return `${type(t, 'std::')}{${v.map((x) => self.value(inner(t), x)).join(', ')}}`
+    if (base === 'ring') return `ringOf({${v.cells.join(', ')}}, ${v.back ?? -1})`
     if (isNode(t)) return `${base}Of({${v.map((x) => x ?? 'NONE').join(', ')}})`
     if (base === 'char') return `'${v === "'" || v === '\\' ? `\\${v}` : v}'`
     if (base === 'string') return `std::string(${json(v)})`
@@ -117,10 +121,20 @@ const self = {
   return head;
 }
 `,
+    ringOf: `ListNode* ringOf(std::vector<int> values, int back) {
+  std::vector<ListNode*> nodes;
+  for (int v : values) { nodes.push_back(new ListNode(v)); if (nodes.size() > 1) nodes[nodes.size() - 2]->next = nodes.back(); }
+  if (back >= 0) nodes.back()->next = nodes[back];
+  return nodes.empty() ? nullptr : nodes[0];
+}
+`,
+    keep: `template <class T> struct Keep { const char* name; T& x; std::string was; ~Keep() { if (text(x) != was) changed = name; } };
+template <class T> Keep<T> keep(const char* name, T& x) { return {name, x, text(x)}; }
+`,
     treeShow: `void show(std::ostream& out, TreeNode* x) {
   std::vector<TreeNode*> waiting{x};
   std::vector<std::string> words;
-  for (std::size_t i = 0; x && i < waiting.size(); i++) {
+  for (std::size_t i = 0; x && i < waiting.size() && i < 400000; i++) {
     TreeNode* n = waiting[i];
     words.push_back(n ? std::to_string(n->value) : "null");
     if (n) { waiting.push_back(n->left); waiting.push_back(n->right); }
@@ -148,10 +162,11 @@ template <class A, class B> void show(std::ostream& out, const std::pair<A, B>& 
 `,
   },
   build({ problem, code, inputs, wants, token = '', room = ROOM.all }) {
+    const same = wants ? [] : stays(problem)
     const each = inputs.map((input, i) => {
       const keys = Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls')
       const args = given(self, problem, input), names = keys.map(([key]) => `${key}_`)
-      const set = args.map((a, n) => `auto ${names[n]} = ${a};`).join(' ')
+      const set = args.map((a, n) => `auto ${names[n]} = ${a};${same.includes(keys[n][0]) ? ` auto keep${n} = page::keep("${keys[n][0]}", ${names[n]});` : ''}`).join(' ')
       if (!isClass(problem)) return wants
         ? `void run${i}(std::ostream& out) { ${set} auto got = ${problem.call.name}(${names.join(', ')}); page::show(out, got); }`
         : `page::Got run${i}() { ${set} return page::got(${problem.call.name}(${names.join(', ')})); }`
@@ -176,7 +191,7 @@ template <class A, class B> void show(std::ostream& out, const std::pair<A, B>& 
     }
   }
   page::end();`
-    const extra = some(self, problem, ['treeOf', 'listOf'])
+    const extra = some(self, problem, ['treeOf', 'listOf', 'ringOf'])
     return `${wants ? '' : '#include <algorithm>\n#include <cstdio>\n#include <fcntl.h>\n#include <new>\n#include <unistd.h>\n'}#include <chrono>
 #include <climits>
 #include <iomanip>
@@ -190,7 +205,7 @@ ${wants ? '' : '#line 1 "your-code"\n'}${code}
 
 // ── ${wants ? 'Runs the examples' : 'Added by the page'} ──
 ${extra ? 'const int NONE = INT_MIN;\n' : ''}${extra}namespace page {
-${some(self, problem, ['treeShow', 'listShow', 'show'])}${wants ? '' : tell(token, room, inputs.length, howOf(problem))}}
+${some(self, problem, ['treeShow', 'listShow', 'show'])}${wants ? '' : tell(token, room, inputs.length, howOf(problem))}${same.length ? self.parts.keep : ''}}
 ${each.join('\n')}
 int main() {
 ${main}
