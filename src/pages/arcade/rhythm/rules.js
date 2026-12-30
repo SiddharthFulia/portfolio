@@ -97,7 +97,3 @@ export function tap(run, lane, t) {
   if (!note || off > tol + LATE) return null
   return mark(run, note, off <= PERFECT * k ? 'perfect' : off <= GREAT * k ? 'great' : off <= tol ? 'good' : 'miss')
 }
-export function accuracy({ counts: { perfect, great, good, miss } }) {
-  const all = perfect + great + good + miss
-  return all ? Math.round((perfect * 100 + great * 75 + good * 40) / all) : 100
-}

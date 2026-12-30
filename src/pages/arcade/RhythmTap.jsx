@@ -20,7 +20,7 @@ const fill = { display: 'block', flexShrink: 0, width: '100cqw', height: '100cqh
 const keyboard = window.matchMedia('(hover: hover) and (pointer: fine)')
 
 const RULES = [
-  { heading: 'Goal', body: 'A disc of light falls through every beam. Hit the drum at the moment the disc lands on its skin. The band plays on by itself, but the tune is yours: a note you miss is not heard.\nThe song is won when enough notes are hit: 70 of 100 on Easy, 87 on Medium, 80 on Hard. Three songs make a concert.' },
+  { heading: 'Goal', body: 'A disc of light falls through every beam. Hit the drum at the moment the disc lands on its skin. The band plays on by itself, but the tune is yours: a note you miss is not heard.\nThe song is won when enough notes are hit: 70 of 100 on Easy, 87 on Medium, 80 on Hard, 60 on Custom. Three songs make a concert.' },
   { heading: 'Controls', body: 'Keys: D F J K L for the drums from left to right (3, 4 or 5 of them).\nTouch: press a drum or anywhere above it. Two discs at the same height want two fingers.' },
   { heading: 'Points', body: 'Perfect pays 300 points, Great 200, Good 100. Each makes your run of hits longer. A miss pays nothing and ends the run.' },
   { heading: 'How exact', body: 'Easy, Medium and Hard:\nPerfect within 46, 40 or 23 thousandths of a second.\nGreat within 91, 80 or 46.\nGood within 160, 140 or 80.' },
@@ -41,7 +41,7 @@ const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 
 const saveBest = (n) => { try { localStorage.setItem(BEST_KEY, String(n)) } catch { /* private window */ } }
 const readWon = () => { try { const list = JSON.parse(localStorage.getItem(WON_KEY)); return Array.isArray(list) ? list : [] } catch { return [] } }
 const saveWon = (list) => { try { localStorage.setItem(WON_KEY, JSON.stringify(list)) } catch { /* private window */ } }
-const FRESH = { score: 0, combo: 0, times: 1, hits: 0 }
+const FRESH = { score: 0, combo: 0, hits: 0 }
 
 export default function RhythmTap() {
   const [soundOn, toggleSound] = useSound()
@@ -103,9 +103,9 @@ export default function RhythmTap() {
   ) : mode === 'over' && sum ? (
     <GameOverlay
       won={got}
-      title={!got ? 'Almost' : !sum.counts.miss ? 'Not one note missed' : TRACKS.every(isWon) ? 'The whole concert is yours' : 'The song is yours'}
+      title={!got ? (sum.goal - sum.hits < 5 ? 'Almost' : 'The song got away') : !sum.counts.miss ? 'Not one note missed' : TRACKS.every(isWon) ? 'The whole concert is yours' : 'The song is yours'}
       text={got ? `${sum.hits} of ${sum.all} notes: ${sum.counts.perfect} perfect, ${sum.counts.great} great, ${sum.counts.good} good.` : `${sum.hits} of ${sum.all} notes. ${sum.goal - sum.hits} more and the song is yours.`}
-      stats={[['Score', sum.score.toLocaleString()], ['Best', best.toLocaleString()], ['Longest run', sum.most], ['Accuracy', `${sum.accuracy}%`]]}
+      stats={[['Score', sum.score.toLocaleString()], ['Longest run', sum.most]]}
       action={got && !last ? `Next: ${TRACKS[pick + 1].name}` : 'Play it again'} onAction={got && !last ? playNext : () => board.current.begin()}
       other={got && !last ? 'Play it again' : 'Another track'} onOther={got && !last ? () => board.current.begin() : toReady}
     />
@@ -119,7 +119,7 @@ export default function RhythmTap() {
       score={now.score}
       best={best}
       status={mode === 'over' && got ? 'won' : mode}
-      numbers={[{ label: 'Hit', value: `${now.hits} of ${aim}`, bar: now.hits / aim }, { label: 'In a row', value: now.combo }, { label: 'Points', value: `×${now.times}` }]}
+      numbers={[{ label: 'Hit', value: now.hits > aim ? now.hits : `${now.hits} of ${aim}`, bar: now.hits / aim }, { label: 'In a row', value: now.combo }]}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
       onPause={mode === 'playing' || mode === 'paused' ? () => board.current.pause() : undefined}

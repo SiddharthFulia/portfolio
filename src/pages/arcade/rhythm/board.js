@@ -4,7 +4,7 @@
 import fillCanvas from '../../../components/arcade/fillCanvas'
 import { pick } from '../../../components/arcade/scenery'
 import * as music from './music'
-import { KEYS, TRAVEL, accuracy, fitTrack, hitsOf, newRun, pass, tap, times } from './rules'
+import { KEYS, TRAVEL, fitTrack, hitsOf, newRun, pass, tap, times } from './rules'
 import {
   HEAD, LANES, drawFilm, laneAt, layStage, paintBeam, paintCrowd, paintDrum, paintBoxes, paintGrid, paintNote, paintPool, paintSign, paintStage, paintText, speakers,
 } from './stage'
@@ -36,7 +36,7 @@ export default function makeBoard(canvas, host) {
   const at = () => (mode === 'playing' ? performance.now() - startAt : stoppedAt)
   const set = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const tell = () => {
-    const n = run ? { score: run.score, combo: run.combo, times: times(run), hits: hitsOf(run) } : { score: 0, combo: 0, times: 1, hits: 0 }
+    const n = run ? { score: run.score, combo: run.combo, hits: hitsOf(run) } : { score: 0, combo: 0, hits: 0 }
     const key = `${n.score}/${n.combo}`
     if (key !== told) { told = key; host.current.onCount(n) }
   }
@@ -207,7 +207,7 @@ export default function makeBoard(canvas, host) {
       if (lost.length) { lost.forEach(judge); tell() }
       if (now > track.duration) {
         stoppedAt = track.duration
-        host.current.onEnd({ score: run.score, counts: { ...run.counts }, most: run.most, accuracy: accuracy(run), hits: hitsOf(run), goal: run.goal, all: run.notes.length })
+        host.current.onEnd({ score: run.score, counts: { ...run.counts }, most: run.most, hits: hitsOf(run), goal: run.goal, all: run.notes.length })
         if (wonAt) { music.cheer(); music.bravo(track.root) }
         set('over')
       }
