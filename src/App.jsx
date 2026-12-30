@@ -27,6 +27,7 @@ import { installMotion } from './components/redesign/motion';
 import PageHead from './components/PageHead';
 import { AI_HOME, LEGACY_AI_PATHS, isAIPath, isChatPath, isEditorPath } from './data/aiStudios';
 import AISection from './pages/ai/AISection';
+import { PAGES } from './lib/pages';
 
 // Lazy import wrapper that auto-recovers from Vite/Vercel chunk-hash
 // mismatches. After a deploy, an open tab still has the OLD index.html
@@ -72,13 +73,13 @@ const lazyWithReload = (importFn) => lazy(() =>
 // the "Save to Vault" toggle), not as a page-level gate.
 
 /* ── Lazy page imports ── */
-const Home = lazyWithReload(() => import("./pages/Home"));
-const About = lazyWithReload(() => import("./pages/About"));
-const Projects = lazyWithReload(() => import("./pages/Projects"));
-const Contact = lazyWithReload(() => import("./pages/Contact"));
-const Lab = lazyWithReload(() => import("./pages/Lab"));
-const Algorithms = lazyWithReload(() => import("./pages/Algorithms"));
-const AlgorithmsShell = lazyWithReload(() => import("./pages/AlgorithmsShell"));
+const Home = lazyWithReload(PAGES.Home);
+const About = lazyWithReload(PAGES.About);
+const Projects = lazyWithReload(PAGES.Projects);
+const Contact = lazyWithReload(PAGES.Contact);
+const Lab = lazyWithReload(PAGES.Lab);
+const Algorithms = lazyWithReload(PAGES.Algorithms);
+const AlgorithmsShell = lazyWithReload(PAGES.AlgorithmsShell);
 
 /* ── Algorithms topic pages. Every route lives at
  *    /algorithms/:slug and mounts a page that composes shared
@@ -117,59 +118,59 @@ const AlgDijkstraBellman = lazyWithReload(() => import("./pages/algorithms/Dijks
 const AlgTopologicalSort = lazyWithReload(() => import("./pages/algorithms/TopologicalSort"));
 // /creative was merged into /lab (one page for all demos). Old URLs now
 // redirect via the route below — no more standalone Creative page.
-const ChessViz = lazyWithReload(() => import("./pages/ChessViz"));
-const ChessPage = lazyWithReload(() => import("./pages/Chess"));
-const ChessLive = lazyWithReload(() => import("./pages/ChessLive"));
-const Science = lazyWithReload(() => import("./pages/Science"));
-const ScienceModule = lazyWithReload(() => import("./pages/ScienceModule"));
-const FaceDetection = lazyWithReload(() => import("./pages/FaceDetection"));
-const Explore = lazyWithReload(() => import("./pages/Explore"));
-const ExploreModule = lazyWithReload(() => import("./pages/ExploreModule"));
+const ChessViz = lazyWithReload(PAGES.ChessViz);
+const ChessPage = lazyWithReload(PAGES.Chess);
+const ChessLive = lazyWithReload(PAGES.ChessLive);
+const Science = lazyWithReload(PAGES.Science);
+const ScienceModule = lazyWithReload(PAGES.ScienceModule);
+const FaceDetection = lazyWithReload(PAGES.FaceDetection);
+const Explore = lazyWithReload(PAGES.Explore);
+const ExploreModule = lazyWithReload(PAGES.ExploreModule);
 /* ── AI section — every page under /ai shares the AISection layout ── */
-const AIHub = lazyWithReload(() => import("./pages/ai/AIHub"));
-const AgentChat = lazyWithReload(() => import("./pages/ai/AgentChat"));
-const Sentinel = lazyWithReload(() => import("./pages/Sentinel"));
-const SentinelReplay = lazyWithReload(() => import("./pages/SentinelReplay"));
-const AIVideo = lazyWithReload(() => import("./pages/AIVideo"));
-const ImageEnhancer = lazyWithReload(() => import("./pages/ImageEnhancer"));
-const Dragon3D = lazyWithReload(() => import("./pages/Dragon3D"));
-const Deepfake = lazyWithReload(() => import("./pages/Deepfake"));
-const Settings = lazyWithReload(() => import("./pages/Settings"));
-const Runner = lazyWithReload(() => import("./pages/Runner"));
-const SummarizerPage = lazyWithReload(() => import("./pages/SummarizerPage"));
-const YoutubeDl = lazyWithReload(() => import("./pages/YoutubeDl"));
-const HandTracking = lazyWithReload(() => import("./pages/HandTracking"));
-const LipSync = lazyWithReload(() => import("./pages/LipSync"));
-const AudioStudio = lazyWithReload(() => import("./pages/AudioStudio"));
-const AIVideoDetail = lazyWithReload(() => import("./pages/AIVideoDetail"));
-const ImageEnhancerDetail = lazyWithReload(() => import("./pages/ImageEnhancerDetail"));
-const LipsyncDetail = lazyWithReload(() => import("./pages/LipsyncDetail"));
-const AudioDetail = lazyWithReload(() => import("./pages/AudioDetail"));
-const CinemaDetail = lazyWithReload(() => import("./pages/CinemaDetail"));
-const CinemaRenderPage = lazyWithReload(() => import("./pages/CinemaRenderPage"));
-const SplatViewer = lazyWithReload(() => import("./pages/SplatViewer"));
-const Showreel = lazyWithReload(() => import("./pages/Showreel"));
-const RoomDesign = lazyWithReload(() => import("./pages/RoomDesign"));
-const VideoEditor         = lazyWithReload(() => import("./pages/VideoEditor"));
-const VideoEditorProject  = lazyWithReload(() => import("./pages/VideoEditorProject"));
-const VideoEditorAdvanced = lazyWithReload(() => import("./pages/VideoEditorAdvanced"));
-const VideoLibrary        = lazyWithReload(() => import("./pages/VideoLibrary"));
-const Realism             = lazyWithReload(() => import("./pages/Realism"));
-const RealismLibrary      = lazyWithReload(() => import("./pages/RealismLibrary"));
-const RealismJob          = lazyWithReload(() => import("./pages/RealismJob"));
-const SimpleGame          = lazyWithReload(() => import("./pages/SimpleGame"));
-const PhysicsLab          = lazyWithReload(() => import("./pages/PhysicsLab"));
-const Pathfinding         = lazyWithReload(() => import("./pages/Pathfinding"));
-const Chernobyl           = lazyWithReload(() => import("./pages/Chernobyl"));
-const Machine             = lazyWithReload(() => import("./pages/Machine"));
-const Atoms               = lazyWithReload(() => import("./pages/Atoms"));
-const Lodge               = lazyWithReload(() => import("./pages/Lodge"));
-const GestureMemes        = lazyWithReload(() => import("./pages/GestureMemes"));
-const GestureHammy        = lazyWithReload(() => import("./pages/GestureHammy"));
-const Osint               = lazyWithReload(() => import("./pages/OsintHub"));
-const Tools               = lazyWithReload(() => import("./pages/Tools"));
-const QRCompiler          = lazyWithReload(() => import("./pages/QRCompiler"));
-const QRShare             = lazyWithReload(() => import("./pages/QRShare"));
+const AIHub = lazyWithReload(PAGES.AIHub);
+const AgentChat = lazyWithReload(PAGES.AgentChat);
+const Sentinel = lazyWithReload(PAGES.Sentinel);
+const SentinelReplay = lazyWithReload(PAGES.SentinelReplay);
+const AIVideo = lazyWithReload(PAGES.AIVideo);
+const ImageEnhancer = lazyWithReload(PAGES.ImageEnhancer);
+const Dragon3D = lazyWithReload(PAGES.Dragon3D);
+const Deepfake = lazyWithReload(PAGES.Deepfake);
+const Settings = lazyWithReload(PAGES.Settings);
+const Runner = lazyWithReload(PAGES.Runner);
+const SummarizerPage = lazyWithReload(PAGES.SummarizerPage);
+const YoutubeDl = lazyWithReload(PAGES.YoutubeDl);
+const HandTracking = lazyWithReload(PAGES.HandTracking);
+const LipSync = lazyWithReload(PAGES.LipSync);
+const AudioStudio = lazyWithReload(PAGES.AudioStudio);
+const AIVideoDetail = lazyWithReload(PAGES.AIVideoDetail);
+const ImageEnhancerDetail = lazyWithReload(PAGES.ImageEnhancerDetail);
+const LipsyncDetail = lazyWithReload(PAGES.LipsyncDetail);
+const AudioDetail = lazyWithReload(PAGES.AudioDetail);
+const CinemaDetail = lazyWithReload(PAGES.CinemaDetail);
+const CinemaRenderPage = lazyWithReload(PAGES.CinemaRenderPage);
+const SplatViewer = lazyWithReload(PAGES.SplatViewer);
+const Showreel = lazyWithReload(PAGES.Showreel);
+const RoomDesign = lazyWithReload(PAGES.RoomDesign);
+const VideoEditor         = lazyWithReload(PAGES.VideoEditor);
+const VideoEditorProject  = lazyWithReload(PAGES.VideoEditorProject);
+const VideoEditorAdvanced = lazyWithReload(PAGES.VideoEditorAdvanced);
+const VideoLibrary        = lazyWithReload(PAGES.VideoLibrary);
+const Realism             = lazyWithReload(PAGES.Realism);
+const RealismLibrary      = lazyWithReload(PAGES.RealismLibrary);
+const RealismJob          = lazyWithReload(PAGES.RealismJob);
+const SimpleGame          = lazyWithReload(PAGES.SimpleGame);
+const PhysicsLab          = lazyWithReload(PAGES.PhysicsLab);
+const Pathfinding         = lazyWithReload(PAGES.Pathfinding);
+const Chernobyl           = lazyWithReload(PAGES.Chernobyl);
+const Machine             = lazyWithReload(PAGES.Machine);
+const Atoms               = lazyWithReload(PAGES.Atoms);
+const Lodge               = lazyWithReload(PAGES.Lodge);
+const GestureMemes        = lazyWithReload(PAGES.GestureMemes);
+const GestureHammy        = lazyWithReload(PAGES.GestureHammy);
+const Osint               = lazyWithReload(PAGES.OsintHub);
+const Tools               = lazyWithReload(PAGES.Tools);
+const QRCompiler          = lazyWithReload(PAGES.QRCompiler);
+const QRShare             = lazyWithReload(PAGES.QRShare);
 const NotFound            = lazyWithReload(() => import("./pages/NotFound"));
 
 /* ── Codex hub + games ──
@@ -179,7 +180,7 @@ const NotFound            = lazyWithReload(() => import("./pages/NotFound"));
  * URLs redirect to /codex so shared links keep working. Files on disk
  * still live under src/pages/arcade/ + src/components/arcade/ — we
  * only renamed the hub file (Codex.jsx) to avoid churning 60+ others.) */
-const Codex = lazyWithReload(() => import("./pages/Codex"));
+const Codex = lazyWithReload(PAGES.Codex);
 
 const ArcadeBreakout        = lazyWithReload(() => import("./pages/arcade/Breakout"));
 const ArcadeSpaceInvaders   = lazyWithReload(() => import("./pages/arcade/SpaceInvaders"));
