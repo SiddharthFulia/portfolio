@@ -30,7 +30,7 @@ export default function makeRibbon(seat) {
   for (const [name, array] of [['position', position], ['normal', normal], ['at', at]]) geometry.setAttribute(name, new BufferAttribute(array, 3).setUsage(DynamicDrawUsage))
   geometry.setIndex(index)
 
-  const uniforms = { uSecond: { value: second }, uLive: { value: 1 }, uGlow: { value: 0 }, uTime: { value: 0 } }
+  const uniforms = { uSecond: { value: second }, uLive: { value: 1 }, uGlow: { value: 0 }, uFresh: { value: 2 }, uTime: { value: 0 } }
   const material = new MeshStandardMaterial({ color, roughness: 0.36, metalness: 0.06, side: DoubleSide })
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
@@ -38,7 +38,7 @@ export default function makeRibbon(seat) {
       .replace('#include <common>', '#include <common>\nattribute vec3 at;\nvarying vec3 vAt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = at;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\nuniform vec3 uSecond;\nuniform float uLive, uGlow, uTime;\n${PATTERN}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vAt;\nuniform vec3 uSecond;\nuniform float uLive, uGlow, uFresh, uTime;\n${PATTERN}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float hem = smoothstep(0.8, 0.86, abs(vAt.x)) * (1.0 - smoothstep(0.93, 0.97, abs(vAt.x)));
         diffuseColor.rgb = mix(diffuseColor.rgb, uSecond, max(hem * 0.85, pattern(${seat}, vAt.x, vAt.y) * 0.8));
@@ -46,6 +46,9 @@ export default function makeRibbon(seat) {
       .replace('#include <opaque_fragment>', `
         float veil = uLive < 1.0 ? 0.55 + 0.45 * sin(uTime * 16.0 + vAt.y) : 1.0;
         outgoingLight = outgoingLight * mix(0.55, 1.0, veil) + diffuseColor.rgb * (0.1 + uGlow * (0.55 + 0.45 * sin(vAt.y * 2.2 - uTime * 22.0)));
+        // Fresh silk can't tear anybody: it still shines.
+        float young = 1.0 - smoothstep(uFresh * 0.75, uFresh * 1.05, vAt.y);
+        outgoingLight = mix(outgoingLight, uSecond * 1.15, young * 0.6);
         #include <opaque_fragment>`)
   }
   material.customProgramCacheKey = () => `ribbon-${seat}`
@@ -59,7 +62,8 @@ export default function makeRibbon(seat) {
   return {
     mesh, color,
     /** `line`: x, y, x, y … from the head backwards. `long` is how much of it is ribbon. */
-    lay(line, count, long, wide, now, { calm = false, rush = 0 } = {}) {
+    lay(line, count, long, wide, now, { calm = false, rush = 0, fresh = 2 } = {}) {
+      uniforms.uFresh.value += (fresh - uniforms.uFresh.value) * 0.2
       uniforms.uTime.value = now
       uniforms.uLive.value = calm ? 0 : 1
       uniforms.uGlow.value += (rush - uniforms.uGlow.value) * 0.15
