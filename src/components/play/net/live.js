@@ -124,7 +124,8 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
         off[i] = Math.abs(d) > (rules.softMost ?? Infinity) ? 0 : d
       })
     }
-    if (old && old.at <= mineAt) { correct(was); old = null }
+    // At the end nothing runs ahead any more, so there is no step to compare: from where it was seen.
+    if (old && (over || old.at <= mineAt)) { correct(was); old = null }
     const last = Math.max(mineAt, to)
     stepTo(was, mineAt, last - 1, old?.at, correct)
     mine = last > mineAt ? copy(was) : was

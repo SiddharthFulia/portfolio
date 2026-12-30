@@ -24,7 +24,7 @@ const rules = {
   soft: (s) => [s.x[0]],
 }
 
-function play({ delay, jitter, stops, seconds, drift = 0, pause = 0 }) {
+function play({ delay, jitter, stops, seconds, drift = 0, pause = 0, over = Infinity }) {
   let seed = 7
   const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
   const T0 = 5000.3
@@ -44,7 +44,7 @@ function play({ delay, jitter, stops, seconds, drift = 0, pause = 0 }) {
   live.onStep = (s, step, sure) => { if (!sure && step !== 1 && step !== told + 1) gaps++; told = step }
   const w = new Writer(), w2 = new Writer()
   let now = 0, lastPing = -1000, last = null
-  const seen = { back: 0, jump: 0, off: 0, frames: 0, gap: 0 }
+  const seen = { back: 0, jump: 0, off: 0, frames: 0, gap: 0, end: 0 }
   const picture = (tick) => {
     w.start(); rules.write(state, w)
     const bytes = w.bytes().slice()
@@ -53,7 +53,9 @@ function play({ delay, jitter, stops, seconds, drift = 0, pause = 0 }) {
     before = bytes
     down.put(now, w2.bytes().slice())
   }
-  const steps = () => { for (const due = Math.floor(serverTick(now)); done < due;) { done++; if (done > at) rules.step(state, [track.take(done), null]); if (done >= at && done % 2 === 0) picture(done) } }
+  const END = at + Math.round((over * 1000) / STEP_MS)
+  let ended = false
+  const steps = () => { for (const due = Math.min(END, Math.floor(serverTick(now))); done < due;) { done++; if (done > at) rules.step(state, [track.take(done), null]); if (done >= at && (done % 2 === 0 || done === END)) picture(done); if (done === END) down.put(now, 'end') } }
   let frames = 0
   for (now = 0; now < seconds * 1000; now += 1) {
     const stands = now >= PAUSED && now < PAUSED + pause
@@ -72,6 +74,7 @@ function play({ delay, jitter, stops, seconds, drift = 0, pause = 0 }) {
     }
     if (!stands) steps()
     for (let m; (m = down.get(now));) {
+      if (m === 'end') { ended = true; live.finish(); continue }
       const r = new Reader(m), kind = r.u8()
       if (kind === BIN.PONG) { if (clock.pong(r.u32(), r.u32() + r.u8() / 256, now)) lastPing = -1000; live.margin(r.i8()) } else live.message(kind, r, m.length, now)
     }
@@ -84,7 +87,8 @@ function play({ delay, jitter, stops, seconds, drift = 0, pause = 0 }) {
     if (!f || f.step < 1 || now < 4000) continue
     const other = f.past.x[1] + (f.next.x[1] - f.past.x[1]) * f.k
     const own = f.was.x[0] + (f.mine.x[0] - f.was.x[0]) * f.j + (f.off[0] || 0)
-    if (last) {
+    if (last && ended) seen.end = Math.max(seen.end, Math.abs(own - last.own))
+    else if (last) {
       const step = other - last.other
       if (step < -0.01) seen.back++
       seen.gap = Math.max(seen.gap, Math.abs(step - 1.6))
@@ -123,4 +127,11 @@ for (const [name, line] of Object.entries({
   console.log(name, JSON.stringify(r))
   assert.equal(r.refused, 0, `${name}: every input counts`)
   assert.ok(r.error < 3, `${name}: the page knows the new time`)
+}
+
+// The match is over: the server says where the own figure really was, and it glides there. At full speed it moves 2.3 from one frame to the next.
+for (const delay of [20, 60, 150]) {
+  const r = play({ delay, jitter: 2, stops: 0, seconds: 12, over: 9.6 })
+  console.log(`the end, ${delay} ms`, r.end.toFixed(2))
+  assert.ok(r.end > 0 && r.end < 2.3, `the own figure doesn't hop at the end: ${r.end}`)
 }
