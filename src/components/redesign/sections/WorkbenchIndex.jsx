@@ -180,7 +180,7 @@ export default function WorkbenchIndex() {
   );
 
   return (
-    <section id="workbench" className="mx-auto max-w-container scroll-mt-28 px-6 py-28">
+    <section id="workbench" className="mx-auto max-w-container scroll-mt-28 px-6 py-28 [@media(max-height:480px)]:scroll-mt-0 [@media(max-height:480px)]:pt-20">
       <Reveal className="mb-14 grid items-end gap-6 md:grid-cols-[1fr_auto]">
         <div>
           <h2 className="text-h1">
@@ -189,7 +189,7 @@ export default function WorkbenchIndex() {
           <p className="mt-4 max-w-[46ch] text-ink-2">Every tool, engine and experiment by name. The Workbench button at the top opens the same shelves from any page.</p>
         </div>
         <div className="md:text-right">
-          <span className="text-grad block font-serif text-[clamp(90px,12vw,180px)] italic leading-[0.8]"><Tally value={count} /></span>
+          <span className="text-grad -mb-[0.18em] block pb-[0.18em] font-serif text-[clamp(90px,12vw,180px)] italic leading-[0.8]"><Tally value={count} /></span>
           <span className="text-[14px] text-ink-3">{activeLabel}</span>
         </div>
       </Reveal>
