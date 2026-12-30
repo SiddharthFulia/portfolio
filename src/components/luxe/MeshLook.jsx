@@ -11,6 +11,7 @@ import { BACKGROUND_PRESETS, CAMERA_VIEWS, ENV_PRESETS, MATERIAL_MODES } from '.
 import { STUDIO, studioCss } from './studioBackdrop'
 import bustFile from '../../assets/3d/bust.glb'
 import elephantFile from '../../assets/3d/elephant.glb'
+import '../../styles/picked.css'
 
 // Something to look at while there is no model. Both are from Poly Haven, free
 // for any use (CC0), made smaller here. The full address, because the viewer
@@ -36,7 +37,7 @@ export function Dial({ label, value, show = value, ...rest }) {
       <div className="flex items-baseline justify-between gap-3 text-[14px] font-medium text-ink-2">
         <span>{label}</span><span className="tabular-nums text-ink-1">{show}</span>
       </div>
-      <Slider ariaLabelForHandle={label} value={value} {...rest} />
+      <Slider className="!mb-0" ariaLabelForHandle={label} value={value} {...rest} />
     </div>
   )
 }
@@ -48,7 +49,7 @@ export function Surfaces({ value, onChange, only }) {
       <Title>Surface</Title>
       <div className="look-balls">
         {MATERIAL_MODES.filter((m) => !only || only.includes(m.id)).map((m) => (
-          <Button key={m.id} variant="ghost" className="look-ball" aria-pressed={value === m.id} onClick={() => onChange(m.id)}>
+          <Button key={m.id} variant="ghost" className="look-ball picked-glass aria-pressed:!text-ink-1" aria-pressed={value === m.id} onClick={() => onChange(m.id)}>
             <span aria-hidden data-look={m.id} />
             <span>{m.label}</span>
           </Button>
@@ -58,12 +59,12 @@ export function Surfaces({ value, onChange, only }) {
   )
 }
 
-export function Lighting({ value, onChange, only }) {
+export function Lighting({ value, onChange }) {
   return (
     <div>
       <Title>Light from</Title>
       <CategoryRail small marks={false} cell={92} label="Light from" value={value} onChange={onChange}
-        options={ENV_PRESETS.filter((e) => !only || only.includes(e.id)).map((e) => ({ key: e.id, label: e.id === 'none' ? 'Lamps' : e.label }))} />
+        options={ENV_PRESETS.map((e) => ({ key: e.id, label: e.id === 'none' ? 'Lamps' : e.label }))} />
     </div>
   )
 }
@@ -73,13 +74,13 @@ export function Backdrops({ value, onChange }) {
   return (
     <div>
       <Title>Background</Title>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="grid grid-cols-[repeat(5,44px)] gap-2">
         {BACKGROUND_PRESETS.map((b) => (
           <Button key={b.id} variant="ghost" className="sight-paint" aria-label={b.label} title={b.label} aria-pressed={value === b.value} onClick={() => onChange(b.value)}>
             <span style={{ '--paint': b.value === STUDIO ? studioCss(theme) : b.value }} />
           </Button>
         ))}
-        <label className="shape-colour ml-1 !min-h-[44px]" title="Your own colour">
+        <label className="shape-colour col-span-2 !min-h-[44px] !py-1 !pl-1" title="Your own colour">
           <input type="color" aria-label="Your own colour" value={value === STUDIO ? '#38253f' : value} onChange={(e) => onChange(e.target.value)} />Own
         </label>
       </div>

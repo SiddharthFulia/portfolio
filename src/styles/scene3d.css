@@ -5,7 +5,8 @@
 .ask:focus-within { box-shadow: 0 0 0 2px var(--accent) inset; }
 .ask textarea { flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 10px 12px; resize: none; border: 0; outline: none; background: transparent; color: rgb(var(--ink-1-c)); font: 500 16px/24px "Work Sans", system-ui, sans-serif; }
 .ask textarea::placeholder { color: rgb(var(--ink-3-c)); opacity: 1; }
-.ask-row { display: flex; flex: 0 1 auto; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.ask-row { display: flex; flex: 0 1 auto; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.ask-row > .sid-btn { min-height: 44px; } /* as high as the field beside it */
 
 /* A button on the picture itself, dark glass in both themes. */
 .on-stage.sid-btn { min-width: 44px; height: 44px !important; padding: 0 16px !important; border-radius: 999px !important; background: rgb(10 10 14 / 0.55) !important; color: #f4f4f6 !important; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16) inset !important; -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); font-weight: 500; }
@@ -80,7 +81,6 @@
 .look-balls { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
 .look-ball.sid-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: auto !important; min-height: 88px; padding: 12px 4px 9px !important; border-radius: 16px !important; box-shadow: none !important; background: rgb(var(--ink-1-c) / 0.045); font-size: 14px; }
 .look-ball.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
-.look-ball.sid-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .look-ball [data-look] { display: block; width: 40px; height: 40px; border-radius: 50%; transition: scale 260ms var(--ease-out); }
 .look-ball:hover [data-look] { scale: 1.1; }
 [data-look="original"] { background: radial-gradient(circle at 34% 28%, #fff4d6 0 6%, #ffb84d 26%, #d8483d 62%, #571a4d); }
@@ -97,7 +97,6 @@
 /* ── The five engines, by how long they take ───────────────────────── */
 .engine.sid-btn { display: block; width: 100%; height: auto !important; padding: 11px 14px 12px !important; border-radius: 16px !important; text-align: left; white-space: normal; background: rgb(var(--ink-1-c) / 0.045); box-shadow: none !important; }
 .engine.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
-.engine.sid-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .engine span { white-space: normal !important; }
 .engine-time { display: block; height: 4px; margin-top: 9px; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.1); overflow: hidden; }
 .engine-time i { display: block; height: 100%; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.4); transform-origin: left; }

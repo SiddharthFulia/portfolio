@@ -432,11 +432,11 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
             <Panel>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[20px] font-bold tracking-tight">Who makes it</h2>
-                <WorkerPulse pill />
+                <WorkerPulse pill className="max-lg:[&_.wp]:ml-auto xl:[&_.wp]:ml-auto" />
               </div>
               <div role="group" aria-label="Engine" className="mt-4 grid gap-2">
                 {MODELS.map((m) => (
-                  <Button key={m.id} variant="ghost" className="engine" aria-pressed={model === m.id} disabled={isWorking} onClick={() => setModel(m.id)}>
+                  <Button key={m.id} variant="ghost" className="engine picked-glass" aria-pressed={model === m.id} disabled={isWorking} onClick={() => setModel(m.id)}>
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="text-[16px] font-semibold text-ink-1">{m.name}</span>
                       <span className="shrink-0 text-[14px] tabular-nums text-ink-2">{m.eta}</span>
@@ -477,7 +477,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
                     <div>
                       <CategoryRail small marks={false} cell={76} label="Quality" value={activeQuality} onChange={applyQualityPreset}
                         options={QUALITY_PRESETS.map((q) => ({ key: q.id, label: q.label }))} />
-                      <div className="mt-3"><Dial label="Steps" value={steps} min={16} max={64} step={1} disabled={isWorking} onChange={setSteps} /></div>
+                      <div className="mt-4"><Dial label="Steps" value={steps} min={16} max={64} step={1} disabled={isWorking} onChange={setSteps} /></div>
                     </div>
                   )}
                   {engine.quality && (
@@ -491,7 +491,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
                       </div>
                       <div>
                         <p className="mb-2 text-[14px] font-medium text-ink-2">Triangles, at most</p>
-                        <CategoryRail small marks={false} cell={64} label="Triangles, at most" value={String(polygonTarget)} onChange={(v) => !isWorking && setPolygonTarget(Number(v))}
+                        <CategoryRail small marks={false} cell={60} label="Triangles, at most" value={String(polygonTarget)} onChange={(v) => !isWorking && setPolygonTarget(Number(v))}
                           options={POLYGON_PRESETS.map((p) => ({ key: String(p.value), label: p.label }))} />
                       </div>
                     </>
@@ -530,23 +530,25 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
             <Lighting value={envPreset} onChange={setEnvPreset} />
             <Backdrops value={background} onChange={setBackground} />
           </div>
-          <div className="grid content-start gap-6">
-            <div className="grid gap-3">
+          <div className="grid content-start gap-7">
+            <div>
               <Title>View</Title>
-              <Dial label="Brightness" value={lightIntensity} show={lightIntensity.toFixed(1)} min={0.1} max={3} step={0.1} onChange={setLightIntensity} />
-              <Dial label="Triangles kept" value={decimation} show={`${Math.round(decimation * 100)}%`} min={0.1} max={1} step={0.05} onChange={setDecimation} />
-              {autoRotate && <Dial label="Turning speed" value={autoRotateSpeed} show={autoRotateSpeed.toFixed(1)} min={0.1} max={5} step={0.1} onChange={setAutoRotateSpeed} />}
-              <div className="-mx-2 flex flex-wrap">
-                <Toggle on={smoothShading} onChange={setSmoothShading}>Smooth</Toggle>
-                <Toggle on={wireframeOverlay} onChange={setWireframeOverlay}>Edges</Toggle>
-                <Toggle on={showShadows} onChange={setShowShadows}>Shadow</Toggle>
-                <Toggle on={showGrid} onChange={setShowGrid}>Floor grid</Toggle>
+              <div className="grid gap-4">
+                <Dial label="Brightness" value={lightIntensity} show={lightIntensity.toFixed(1)} min={0.1} max={3} step={0.1} onChange={setLightIntensity} />
+                <Dial label="Triangles kept" value={decimation} show={`${Math.round(decimation * 100)}%`} min={0.1} max={1} step={0.05} onChange={setDecimation} />
+                {autoRotate && <Dial label="Turning speed" value={autoRotateSpeed} show={autoRotateSpeed.toFixed(1)} min={0.1} max={5} step={0.1} onChange={setAutoRotateSpeed} />}
+                <div className="-mx-2 grid grid-cols-2 justify-items-start">
+                  <Toggle on={smoothShading} onChange={setSmoothShading}>Smooth</Toggle>
+                  <Toggle on={wireframeOverlay} onChange={setWireframeOverlay}>Edges</Toggle>
+                  <Toggle on={showShadows} onChange={setShowShadows}>Shadow</Toggle>
+                  <Toggle on={showGrid} onChange={setShowGrid}>Floor grid</Toggle>
+                </div>
+                {stats && (
+                  <p className="text-[14px] text-ink-2">
+                    <Roll quiet value={stats.triangles.toLocaleString()} /> triangles, <Roll quiet value={stats.vertices.toLocaleString()} /> corners
+                  </p>
+                )}
               </div>
-              {stats && (
-                <p className="text-[14px] text-ink-2">
-                  <Roll quiet value={stats.triangles.toLocaleString()} /> triangles, <Roll quiet value={stats.vertices.toLocaleString()} /> corners
-                </p>
-              )}
             </div>
             {own && !stageState && <SaveAs onExport={exportAs} plain={exportUntextured} setPlain={setExportUntextured} />}
           </div>

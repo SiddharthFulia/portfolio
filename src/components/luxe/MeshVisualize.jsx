@@ -22,7 +22,7 @@ import { OBJLoader }    from 'three/examples/jsm/loaders/OBJLoader.js'
 import { STLLoader }    from 'three/examples/jsm/loaders/STLLoader.js'
 import { PLYLoader }    from 'three/examples/jsm/loaders/PLYLoader.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
-import MeshViewerCanvas from './MeshViewerCanvas'
+import MeshViewerCanvas, { ENV_PRESETS } from './MeshViewerCanvas'
 import { Backdrops, ELEPHANT, Lighting, MadeBy, SaveAs, StageTools, Surfaces } from './MeshLook'
 import { STUDIO } from './studioBackdrop'
 import { Button } from '../ui'
@@ -32,7 +32,7 @@ import '../../styles/scene3d.css'
 
 const ACCEPTED = '.glb,.gltf,.obj,.stl,.ply'
 const MATERIALS = ['original', 'matte', 'metal', 'glass', 'wireframe', 'normals']
-const LIGHTS = ['softbox', 'city', 'studio', 'sunset', 'night', 'forest', 'none']
+const LIGHTS = ENV_PRESETS.map((e) => e.id)
 
 // Build a Blob URL out of whatever the user dropped. GLB / GLTF go
 // straight through. The other three are parsed via three.js loaders,
@@ -195,7 +195,7 @@ export default function MeshVisualize() {
           dock={
             <>
               <input ref={fileInputRef} type="file" accept={ACCEPTED} aria-label="Model file" onChange={handleFileInput} className="hidden" />
-              <Button variant="primary" size="large" icon={<UploadOutlined />} loading={loading} onClick={() => fileInputRef.current?.click()}>
+              <Button variant="primary" size="large" className="!min-h-[44px]" icon={<UploadOutlined />} loading={loading} onClick={() => fileInputRef.current?.click()}>
                 {glbUrl ? 'Another file' : 'Choose a model'}
               </Button>
               {sourceLabel
@@ -225,7 +225,7 @@ export default function MeshVisualize() {
       panel={
         <Panel className="gap-6">
           <Surfaces only={MATERIALS} value={materialMode} onChange={setMaterialMode} />
-          <Lighting only={LIGHTS} value={envPreset} onChange={setEnvPreset} />
+          <Lighting value={envPreset} onChange={setEnvPreset} />
           <Backdrops value={background} onChange={setBackground} />
           {glbUrl && <SaveAs onExport={exportAs} plain={exportUntextured} setPlain={setExportUntextured} />}
           <form className="mt-auto" onSubmit={(e) => { e.preventDefault(); handlePaste() }}>
