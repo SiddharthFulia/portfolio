@@ -44,9 +44,10 @@ export const screenshotFrame = studio({
 // width and height in mm; how much of the height the head takes, chin to crown; space above the head
 const PASS = {
   eu: ["35 × 45 mm, Europe, Schengen visa, Australia", 35, 45, 0.71, 0.8, 0.09], uk: ["35 × 45 mm, United Kingdom", 35, 45, 0.645, 0.755, 0.11], us: ["2 × 2 inch, United States", 50.8, 50.8, 0.5, 0.69, 0.13],
-  in: ["35 × 45 mm, India, passport", 35, 45, 0.7, 0.8, 0.09], oci: ["51 × 51 mm, India, OCI card", 51, 51, 0.5, 0.69, 0.13], pan: ["25 × 35 mm, India, PAN card", 25, 35, 0.68, 0.8, 0.09],
+  in: ["35 × 45 mm, India, passport", 35, 45, 0.8, 0.85, 0.06], oci: ["51 × 51 mm, India, OCI card", 51, 51, 0.5, 0.69, 0.13], pan: ["25 × 35 mm, India, PAN card", 25, 35, 0.68, 0.8, 0.09],
   ca: ["50 × 70 mm, Canada", 50, 70, 0.443, 0.514, 0.2], cn: ["33 × 48 mm, China", 33, 48, 0.584, 0.687, 0.08], jp: ["35 × 45 mm, Japan", 35, 45, 0.71, 0.8, 0.09],
 };
+const UPLOAD = { in: [630, 810] };          // sites that want exact pixels
 const SHEET = { one: null, small: [127, 88.9], photo: [152.4, 101.6], big: [177.8, 127], a4: [210, 297], letter: [215.9, 279.4] };
 const mm = (n, dpi) => Math.round((n / 25.4) * dpi);
 /** How many fit, lying or standing: { cols, rows, W, H, gap } in mm. Without any space between them when that makes far more of a small print. */
@@ -76,9 +77,9 @@ export const passportPhoto = studio({
     { id: "size", label: "For", type: "choice", options: Object.entries(PASS).map(([k, [n]]) => [k, n]) }, { id: "zoom", label: "Closer", type: "slider", min: 100, max: 400, default: 100, unit: "%", show: (n) => `${Math.round(n)}%` }, { id: "light", label: "Brighter", type: "slider", min: -30, max: 40, default: 0 },
     { id: "paper", label: "Save", type: "choice", options: [["photo", "10 × 15 cm photo paper"], ["big", "13 × 18 cm photo paper"], ["a4", "A4 sheet"], ["letter", "Letter sheet"], ["small", "9 × 13 cm photo paper"], ["one", "One photo, for uploads"]] }, { id: "copies", label: "Photos on the sheet", type: "slider", min: 1, max: 40, default: 40, show: (n) => (Number(n) === 40 ? "as many as fit" : n), when: (v) => v.paper !== "one" }, { id: "dpi", label: "Fineness", type: "choice", options: [["300", "300 dpi"], ["600", "600 dpi"]] }, { id: "x", label: "Across", type: "slider", min: 0, max: 100, step: 0.01, default: 50, hidden: true }, { id: "y", label: "Down", type: "slider", min: 0, max: 100, step: 0.01, default: 20, hidden: true },
   ],
-  about: "The sizes follow the public rules, but every office checks for itself: light, background, glasses and how old the photo is. Print it at 100%, without “fit to page”.",
+  about: "The sizes follow the public rules, but every office checks for itself: light, background, glasses and how old the photo is. India’s passport site wants 630 × 810 pixels, a white background and a photo nobody has retouched: choose “One photo, for uploads” and leave “Brighter” at 0. Print it at 100%, without “fit to page”.",
   async draw(pic, v, { full, px }) {
-    const [, w, h] = PASS[v.size], dpi = full ? Number(v.dpi) : 300, W = mm(w, dpi), H = mm(h, dpi), one = canvas(W, H), x = one.getContext("2d"), [a, b, pw, ph] = place(pic, v, W, H / W); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = "high"; x.drawImage(pw < pic.width * 0.6 ? drawn(pic, pw, ph) : pic, a, b, pw, ph);
+    const [, w, h] = PASS[v.size], exact = v.paper === "one" && UPLOAD[v.size], dpi = exact ? Math.round((exact[0] / w) * 25.4) : full ? Number(v.dpi) : 300, [W, H] = exact || [mm(w, dpi), mm(h, dpi)], one = canvas(W, H), x = one.getContext("2d"), [a, b, pw, ph] = place(pic, v, W, H / W); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = "high"; x.drawImage(pw < pic.width * 0.6 ? drawn(pic, pw, ph) : pic, a, b, pw, ph);
     const face = v.light ? await px(one, [["adjust", { exposure: v.light }]]) : one; if (v.paper === "one") return Object.assign(face, { dpi });
     const s = fitSheet(SHEET[v.paper], w, h), c = canvas(mm(s.W, dpi), mm(s.H, dpi)), y = c.getContext("2d"), g = mm(s.gap, dpi), many = Math.min(s.cols * s.rows, Number(v.copies) === 40 ? Infinity : Number(v.copies)), x0 = Math.round((c.width - s.cols * W - (s.cols - 1) * g) / 2), y0 = Math.round((c.height - s.rows * H - (s.rows - 1) * g) / 2); y.fillStyle = "#fff"; y.fillRect(0, 0, c.width, c.height);
     for (let i = 0; i < many; i++) { const X = x0 + (i % s.cols) * (W + g), Y = y0 + Math.floor(i / s.cols) * (H + g); y.drawImage(face, X, Y); y.strokeStyle = "#b9b9b9"; y.lineWidth = Math.max(1, dpi / 300); y.strokeRect(X - 0.5, Y - 0.5, W + 1, H + 1); }
