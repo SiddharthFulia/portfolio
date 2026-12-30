@@ -12,6 +12,7 @@ import { BY_SECTION } from 'virtual:algorithms/counts'
 import Practice, { Bar } from '../algorithms/ui/Practice'
 import { useProgress } from '../algorithms/ui/progress'
 import { itemHead } from '../data/heads'
+import { putHead } from '../lib/pageHead'
 import '../styles/bench.css'
 import '../algorithms/ui/library.css'
 
@@ -21,7 +22,7 @@ const FULL = SECTIONS.filter((s) => BY_SECTION[s.id])
 function Page({ section, list }) {
   const { solved } = useProgress(), done = list.filter((p) => solved[p.slug]).length
   const i = FULL.indexOf(section), before = FULL[i - 1], after = FULL[i + 1], cut = section.title.lastIndexOf(' ') + 1
-  useEffect(() => { const h = itemHead(sectionPlace(section), { name: 'Algorithms' }); document.title = h.title; document.querySelector('meta[name="description"]')?.setAttribute('content', h.about) }, [section])
+  useEffect(() => putHead(itemHead(sectionPlace(section))), [section])
   return (
     <div className="bench alg-page page-top relative isolate min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1">
       <AmbientBackdrop hues={[section.hue]} />

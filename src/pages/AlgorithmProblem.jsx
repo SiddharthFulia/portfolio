@@ -23,6 +23,7 @@ import Stage from '../algorithms/ui/Stage'
 import { usePlayer } from '../algorithms/ui/usePlayer'
 import { chooseLang, langNow, markOpened, useProgress } from '../algorithms/ui/progress'
 import { itemHead } from '../data/heads'
+import { putHead } from '../lib/pageHead'
 import '../styles/bench.css'
 import '../styles/topics.css'
 import '../algorithms/ui/library.css'
@@ -76,7 +77,7 @@ function Page({ problem, related, before, after }) {
     editor.current.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
   }
   useEffect(() => { markOpened({ slug, title }) }, [slug, title])
-  useEffect(() => { const item = problemPlace(problem), head = itemHead(item, { name: 'Algorithms' }); document.title = head.title; document.querySelector('meta[name="description"]')?.setAttribute('content', head.about) }, [problem])
+  useEffect(() => putHead(itemHead(problemPlace(problem))), [problem])
   // A link that names an approach leads to it.
   const linked = useRef(search.has('way'))
   useEffect(() => { if (linked.current) document.getElementById('solutions')?.scrollIntoView({ block: 'start' }) }, [])

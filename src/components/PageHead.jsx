@@ -5,23 +5,8 @@
 // they load later than this and know the name of what they show.
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { SITE, headFor, itemHead } from "../data/heads";
-
-/** Finds the tag, or makes it; without a value there is none. */
-const tag = (name, key, id, attr, value) => {
-  const found = document.head.querySelector(`${name}[${key}="${id}"]`);
-  if (!value) return found?.remove();
-  const el = found ?? document.head.appendChild(document.createElement(name));
-  el.setAttribute(key, id);
-  return el.setAttribute(attr, value);
-};
-
-const put = ({ title, about, path }) => {
-  document.title = title;
-  tag("meta", "name", "description", "content", about);
-  tag("link", "rel", "canonical", "href", path && SITE + path);
-  tag("meta", "name", "robots", "content", path ? null : "noindex");
-};
+import { headFor, itemHead } from "../data/heads";
+import { putHead } from "../lib/pageHead";
 
 export default function PageHead() {
   const { pathname, search } = useLocation();
@@ -35,15 +20,16 @@ export default function PageHead() {
   useEffect(() => { if (pathname !== opened.current) document.getElementById("facts")?.remove(); }, [pathname]);
 
   useEffect(() => {
-    if (path || !inside) put({ title, about, path });
+    if (path || !inside) putHead({ title, about, path });
     else if (pathname !== opened.current) document.title = title;
     if (!inside) return undefined;
     let here = true;
     import("../data/collections").then((m) => (drawer === "tools" ? m.withWords() : m.COLLECTION_ITEMS)).then((all) => {
       const item = all.find((i) => i.path === inside);
-      if (!here) return;
-      if (item) put(itemHead(item, { name }));
-      else if (!path) put({ title: document.title, about, path });
+      // What is under /algorithms and is no lesson is a problem or a section: those pages write their own.
+      if (!here || (drawer === "algorithms" && item?.kind !== "Algorithm")) return;
+      if (item) putHead(itemHead(item, { name }));
+      else if (!path) putHead({ title: document.title, about, path });
     }, () => {});
     return () => { here = false; };
   }, [pathname, title, about, path, drawer, inside, name]);
