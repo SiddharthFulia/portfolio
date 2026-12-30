@@ -102,7 +102,7 @@ const ShadowGenerator = () => {
         </div>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6" role="group" aria-label="Ready-made shadows">
           {PRESETS.map((p) => (
-            <Button key={p.name} variant="bare" onClick={() => applyPreset(p)} className="group rounded-xl text-center text-[15px] font-medium leading-tight text-ink-1">
+            <Button key={p.name} variant="bare" onClick={() => applyPreset(p)} className="group rounded-xl text-center text-[15px] font-medium leading-tight text-ink-1 max-sm:text-[14px]">
               <span aria-hidden className="mb-2 grid h-20 place-items-center overflow-hidden rounded-xl" style={{ background: '#232b3b' }}>
                 <span className="h-9 w-9 rounded-lg transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none" style={{ background: '#33405a', boxShadow: cssOf(p.shadows) }} />
               </span>
