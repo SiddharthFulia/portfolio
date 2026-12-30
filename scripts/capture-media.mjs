@@ -376,7 +376,7 @@ async function captureGame(browser, target) {
   const round = (width) => `[0:v]fps=${FPS},scale=${width}:-2:flags=lanczos,format=yuv420p,split[x][y];${cut('x', FADE, FRAMES + FADE)}[body];${cut('y', 0, FADE)}[head];`
     + `[body][head]xfade=transition=fade:duration=${FADE / FPS}:offset=${LOOP_SECONDS - FADE / FPS}`
     + (still ? `,split[p][q];${cut('p', still, FRAMES)}[now];${cut('q', 0, still)}[then];[now][then]concat=n=2` : '')
-  for (const [crf, share] of [[36, 1], [41, 1], [46, 1], [51, 1], [51, 0.8], [56, 0.8], [60, 0.65]]) {
+  for (const [crf, share] of [[36, 1], [41, 1], [46, 1], [51, 1], [54, 1], [57, 1], [56, 0.8], [60, 0.65]]) {
     const width = 2 * Math.round(fine * share / 2)
     ffmpeg(['-framerate', String(FPS), '-i', path.join(dir, '%03d.jpg'), '-filter_complex', round(width), '-an', '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-cpu-used', '3', '-row-mt', '1', '-threads', '8', out])
     if (statSync(out).size <= MAX_CLIP_BYTES) { console.log(`  ${width} px wide, quality ${crf}, ${Math.round(statSync(out).size / 1000)} KB, picture ${Math.round(statSync(picture).size / 1000)} KB`); break }
