@@ -92,7 +92,7 @@ export function step(s, tell) {
   }
   // A bubble that the bulb touches carries it up, one at a time.
   for (const b of s.bubbles) {
-    if (!b.whole) continue
+    if (!b.whole || s.caught) continue
     if (Math.hypot(bulb.x - b.x, bulb.y - b.y) < b.r && !s.bubbles.some((o) => o.holds)) { b.holds = true; tell('held', b) }
     if (!b.holds) continue
     b.y -= 0.8
@@ -113,12 +113,16 @@ export function step(s, tell) {
     if (p.x < 0) { p.x = 0; p.px = 1 }
     if (p.x > W) { p.x = W; p.px = W - 1 }
   }
+  if (s.caught) return // the bulb lies in the pot
   for (const d of s.drops) if (!d.taken && Math.hypot(bulb.x - d.x, bulb.y - d.y) < BULB_R + DROP_R) { d.taken = true; s.got++; s.score += 500; tell('drop', d) }
-  if (!s.caught && Math.hypot(bulb.x - s.pot[0], bulb.y - s.pot[1]) < (s.cfg.mouthWidth || 30)) {
+  if (Math.hypot(bulb.x - s.pot[0], bulb.y - s.pot[1]) < (s.cfg.mouthWidth || 30)) {
     s.caught = true
     s.score += 1000 + s.got * 500
     s.wait = GROWS
     tell('caught', s.got)
+    Object.assign(bulb, { x: s.pot[0], y: s.pot[1], px: s.pot[0], py: s.pot[1], inv: 0 })
+    for (const b of s.bubbles) b.holds = false
+    return
   }
-  if (!s.caught && bulb.y > H + 60) { s.over = 'lost'; tell('over', s.over) }
+  if (bulb.y > H + 60) { s.over = 'lost'; tell('over', s.over) }
 }
