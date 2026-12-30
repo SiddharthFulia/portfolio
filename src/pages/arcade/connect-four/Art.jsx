@@ -104,6 +104,7 @@ export const Front = memo(function Front() {
       <path d={solid} fillRule="evenodd" fill="url(#cf-shine)" />
       <rect x="-28.5" y="-24.5" width="757" height="653" rx="24.5" fill="none" stroke="url(#cf-edge)" strokeWidth="3" />
       {holes.map(([x, y]) => <use key={`${x}-${y}`} href="#cf-hole" x={x} y={y} />)}
+      <rect x="26" y="-21" width="648" height="27" rx="13.5" fill="#12307f" />
       <g className="cf-names">{[0, 1, 2, 3, 4, 5, 6].map((c) => <text key={c} x={c * 100 + 50} y="1">{c + 1}</text>)}</g>
       <rect x="26" y="603" width="648" height="15" rx="7.5" fill="#0a1d5c" />
     </svg>
