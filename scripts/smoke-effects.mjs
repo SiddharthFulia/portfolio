@@ -1369,7 +1369,11 @@ const EFFECTS = [
       await show(page.locator('.kofi-room'))
       await page.locator('.kofi').waitFor()
       await page.waitForTimeout(300)
-      ok('the cups are full and still', await page.evaluate(() => !document.querySelector('.cup[data-empty]') && [...document.querySelectorAll('.kofi, .kofi-line, .kofi-btn')].flatMap((el) => el.getAnimations({ subtree: true })).filter((a) => a.playState === 'running').length) === 0)
+      // The light under the pointer fades in 0.01 ms here (tokens.css). That is one picture, but it can be this one.
+      const runs = await page.evaluate(() => [...document.querySelectorAll('.kofi, .kofi-line, .kofi-btn')].flatMap((el) => el.getAnimations({ subtree: true }))
+        .filter((a) => a.playState === 'running' && !(a instanceof CSSTransition && a.effect.getTiming().duration < 1)).map((a) => `${a.animationName ?? a.transitionProperty ?? 'script'} on ${a.effect.target.getAttribute('class')}`))
+      ok('nothing runs in the panel, the line and the header', runs.length === 0, runs.join(', '))
+      ok('the glass is full', await page.locator('.kofi .cup').count() === 1 && await page.locator('.cup[data-empty]').count() === 0)
     } },
   { name: 'the lodge', path: '/lodge', watch: '.lodge-canvas',
     async live(page, ok) {
