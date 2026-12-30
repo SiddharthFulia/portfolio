@@ -7,7 +7,7 @@ import PuzzleDesk from '../PuzzleDesk'
 import useCoach from '../useCoach'
 import useCursor from '../useCursor'
 import usePuzzle, { usePuzzleKeys } from '../usePuzzle'
-import { KEPT, SHADED } from './shading.js'
+import { advise, KEPT, SHADED, wrongMarks } from './shading.js'
 import usePaint from './usePaint'
 import './shade-desk.css'
 
@@ -45,7 +45,7 @@ function lesson(engine, puzzle, marks) {
 //   status(view, moves)           -> what the slip says while nothing else is to say
 //   closing(puzzle)               -> one true thing about the solved board
 export default function ShadeDesk({ slug, title, goal, hue, rules, engine, deal, place, rim = 0, tools, label, fixed, why, fault, status, won: wins, ending, closing, again }) {
-  const { start, solved, survey, hint } = engine
+  const { start, solved, survey } = engine
   const [coach, leave] = useCoach(slug) // before the first deal, which leaves a trace in storage
   const game = usePuzzle({ slug, deal, start, solved, sounds: place.sounds })
   const { puzzle, marks, won, sfx } = game, { n } = puzzle
@@ -96,20 +96,17 @@ export default function ShadeDesk({ slug, title, goal, hue, rules, engine, deal,
   const done = view.islands ?? 0, before = useRef(done)
   useEffect(() => { if (done > before.current && !won && game.moves) { sfx.climb(done + 1); sfx.buzz(14) } before.current = done }, [done, won, sfx, game.moves])
 
-  const wrong = () => marks.flatMap((v, i) => (v && v !== puzzle.answer[i] ? [i] : []))
   const show = (bad, text) => { setNote({ marks, cells: bad, from: [], bad: true }); return text }
   const showHint = () => {
-    const bad = wrong(), one = bad.length === 1
+    const { wrong: bad = [], step, next } = advise(engine, puzzle, marks), one = bad.length === 1
     if (bad.length && !spot.bad) return game.hint(marks, show(bad, `${one ? 'This mark' : `These ${bad.length} marks`} can't be right. Press Hint again to clear ${one ? 'it' : 'them'}.`))
     if (bad.length) return game.hint(marks.map((v, i) => (bad.includes(i) ? 0 : v)), 'Cleared. Everything still marked is right.')
-    const step = hint(puzzle, marks), next = marks.slice()
-    for (const i of step.cells) next[i] = step.value
     place.hear(sfx, step.value, 0)
     game.hint(next, why(step, puzzle))
     setNote({ marks: next, cells: step.cells, from: step.from })
   }
   const check = () => {
-    const bad = wrong()
+    const bad = wrongMarks(puzzle, marks)
     if (bad.length) sfx.beep({ freq: 220, type: 'triangle', dur: 0.2, gain: 0.08, sweep: -60 })
     else sfx.level()
     game.say(bad.length ? show(bad, `${bad.length} ${bad.length === 1 ? "mark can't" : "marks can't"} be right.`) : 'Everything marked so far is right.')

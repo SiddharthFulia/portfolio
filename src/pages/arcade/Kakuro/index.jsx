@@ -11,7 +11,7 @@ import { Button } from '../../../components/ui'
 import { BANK } from './bank'
 import Board from './Board'
 import { digitsIn, layout, LEVELS, note, readRun, solved, start, vary, write } from './engine'
-import { nextStep, runName } from './logic'
+import { advise, nextStep, runName, wrongDigits } from './logic'
 import { RULES } from './rules'
 import till, { RIM } from './till'
 import makeWheels from './wheels'
@@ -89,22 +89,15 @@ export default function Kakuro() {
     if (grid.runsAt[sel].some((run) => readRun(run, next.d).done && !read[run.id].done)) ring(sfx)
   }
 
-  const mistakes = () => grid.white.filter((i) => marks.d[i] && marks.d[i] !== puzzle.sol[i])
   const hint = () => {
-    const [first] = mistakes()
-    if (first != null) {
-      point(first, down)
-      game.hint((m) => write(puzzle, m, first, 0), `Row ${Math.floor(first / grid.w)}, column ${first % grid.w} cannot be ${marks.d[first]}, so that digit is gone.`)
-      return
-    }
-    const step = nextStep(puzzle, marks.d)
+    const step = advise(puzzle, marks, down)
     if (!step) return
-    point(step.i, step.down ?? down)
-    press(sfx)
-    game.hint((m) => write(puzzle, m, step.i, step.digit), step.why)
+    point(step.i, step.down)
+    if (!step.wrong) press(sfx)
+    game.hint(step.next, step.why)
   }
   const check = () => {
-    const wrong = mistakes()
+    const wrong = wrongDigits(puzzle, marks.d)
     if (wrong.length) sfx.beep({ freq: 220, type: 'triangle', dur: 0.2, gain: 0.08, sweep: -60 })
     else sfx.level()
     setChecked({ marks, wrong })

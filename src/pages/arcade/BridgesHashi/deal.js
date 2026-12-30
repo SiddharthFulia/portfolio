@@ -1,6 +1,6 @@
-import pickFresh from '../../../components/arcade/puzzle/pickFresh'
-import { LEVELS } from './levels'
-import { solve } from './solver'
+import pickFresh from '../../../components/arcade/puzzle/pickFresh.js'
+import { LEVELS } from './levels.js'
+import { solve } from './solver.js'
 
 const SIZE = { Easy: 7, Medium: 9, Hard: 10 }
 

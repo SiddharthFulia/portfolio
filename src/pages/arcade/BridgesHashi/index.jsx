@@ -12,7 +12,7 @@ import { blocked, cutOff, cycle, degree, laneTo, net, nextIsle, other, solved, s
 import fjord from './fjord'
 import makeLamps from './lamps'
 import { LEVELS } from './levels'
-import { hint } from './solver'
+import { advise, hint, wrongBridges } from './solver'
 import './bridges.css'
 
 // The very first map is always the same: a 1 with a single neighbour, then two sums in the head.
@@ -76,21 +76,14 @@ export default function BridgesHashi() {
 
   const onHint = () => {
     setPicked(null)
-    const bad = marks.findIndex((v, e) => v > puzzle.answer[e])
-    if (bad >= 0) {
-      if (wrong?.includes(bad)) { game.hint((m) => m.map((v, e) => (e === bad ? puzzle.answer[e] : v)), 'Took away the bridge that could not be right.'); return }
-      game.hint((m) => m, 'The marked bridge cannot be right. Ask again to take it away.')
-      setWrong([bad])
-      return
-    }
-    const h = hint(puzzle, marks)
+    const h = advise(puzzle, marks, wrong)
     if (!h) return
-    const to = marks.map((v, e) => (e === h.e ? h.to : v))
-    game.hint(to, h.why)
-    setFocus({ e: h.e, at: h.at, marks: to })
+    game.hint(h.next, h.why)
+    if (h.wrong) setWrong(h.wrong)
+    if (h.e != null) setFocus({ e: h.e, at: h.at, marks: h.next })
   }
   const onCheck = () => {
-    const bad = marks.flatMap((v, e) => (v > puzzle.answer[e] ? [e] : []))
+    const bad = wrongBridges(puzzle, marks)
     setWrong(bad)
     say(bad.length ? `${bad.length === 1 ? 'One place has' : `${bad.length} places have`} a bridge that cannot be right.` : 'Everything built so far is right.')
   }

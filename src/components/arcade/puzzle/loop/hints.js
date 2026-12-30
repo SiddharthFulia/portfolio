@@ -1,6 +1,18 @@
 // Says in one sentence why a step from the solver must be so. `words` is how a
 // game speaks of its own points, its clues and its line.
 import { LINE } from './grid.js'
+import { nextStep } from './solver.js'
+
+export const wrongMarks = ({ answer }, marks) => marks.flatMap((m, e) => (m && (m === LINE) !== !!answer[e] ? [e] : []))
+
+// What Hint answers: { wrong } for marks that can't be right, else the next step.
+export function advise({ model, words }, puzzle, marks) {
+  const wrong = wrongMarks(puzzle, marks)
+  if (wrong.length) return { wrong }
+  const step = nextStep(model(puzzle), marks), next = marks.slice(), { dot, cell } = step.broken || step.rule
+  for (const [e, mark] of step.moves) next[e] = mark
+  return { next, mark: step.moves[0][1], edges: step.moves.map(([e]) => e), dot, cell, text: why(step, marks, words) }
+}
 
 export function why({ moves, rule, broken, look }, marks, words) {
   const line = moves[0][1] === LINE, { one, the, edge } = words, big = (s) => s[0].toUpperCase() + s.slice(1)

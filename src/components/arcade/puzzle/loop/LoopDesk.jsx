@@ -8,10 +8,9 @@ import useCoach from '../useCoach'
 import useCursor from '../useCursor'
 import usePuzzle, { usePuzzleKeys } from '../usePuzzle'
 import { CROSS, LINE, trace } from './grid.js'
-import { why } from './hints.js'
+import { advise, wrongMarks } from './hints.js'
 import lesson from './lesson.js'
 import LoopField from './LoopField'
-import { nextStep } from './solver.js'
 import './loop-desk.css'
 
 const ARROWS = { arrowup: 0, arrowright: 1, arrowdown: 2, arrowleft: 3 }
@@ -39,7 +38,6 @@ export default function LoopDesk({ title, goal, slug, hue, rules, engine, deal, 
 
   const lines = useMemo(() => trace(g, marks), [g, marks])
   const states = useMemo(() => engine.states(puzzle, marks), [engine, puzzle, marks])
-  const wrong = () => marks.flatMap((m, e) => (m && (m === LINE) !== !!puzzle.answer[e] ? [e] : []))
 
   // The first puzzle points at one move after the other. Each stays until it is
   // made; whoever plays on alone is left alone.
@@ -70,17 +68,15 @@ export default function LoopDesk({ title, goal, slug, hue, rules, engine, deal, 
 
   const point = (bad, text) => { setNote({ marks, wrong: bad }); return text }
   const hint = () => {
-    const bad = wrong()
+    const { wrong: bad = [], next, mark, text, ...about } = advise(engine, puzzle, marks)
     if (bad.length && !pointing?.wrong) return game.hint(marks, point(bad, `${plural(bad.length, 'mark')} here can't be right. Press Hint again to clear ${bad.length === 1 ? 'it' : 'them'}.`))
     if (bad.length) return game.hint(marks.map((m, e) => (bad.includes(e) ? 0 : m)), 'Cleared. Everything still on the board is right.')
-    const step = nextStep(model(puzzle), marks), next = marks.slice(), about = step.broken || step.rule
-    for (const [e, mark] of step.moves) next[e] = mark
-    place.hear(sfx, step.moves[0][1], 1)
-    game.hint(next, why(step, marks, words))
-    setNote({ marks: next, edges: step.moves.map(([e]) => e), dot: about.dot, cell: about.cell })
+    place.hear(sfx, mark, 1)
+    game.hint(next, text)
+    setNote({ marks: next, ...about })
   }
   const check = () => {
-    const bad = wrong()
+    const bad = wrongMarks(puzzle, marks)
     if (bad.length) sfx.beep({ freq: 220, type: 'triangle', dur: 0.2, gain: 0.08, sweep: -60 })
     else sfx.level()
     game.say(bad.length ? point(bad, `${plural(bad.length, 'mark')} can't be right.`) : 'Everything so far is right.')
