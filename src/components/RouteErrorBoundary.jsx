@@ -5,6 +5,7 @@ import { tryChunkReload, CHUNK_RE } from '../App'
 import Button from './ui/Button'
 import SplitHeading from './redesign/motion/SplitHeading'
 import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
+import { unparsed } from '../lib/plainError'
 
 // Last-line-of-defense error boundary for route-level crashes. For
 // chunk-fetch failures specifically (Vite/Vercel deploy race) we hide
@@ -40,7 +41,7 @@ export default class RouteErrorBoundary extends Component {
     const { error, info } = this.state
     if (!error) return this.props.children
 
-    const msg = String(error?.message || error)
+    const msg = unparsed(String(error?.message || error))
     const isChunkError = CHUNK_RE.test(msg)
 
     // Soft path — render the same loading skeleton the rest of the site

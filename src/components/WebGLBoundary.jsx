@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { unparsed } from '../lib/plainError'
 
 /**
  * WebGLBoundary — a defensive wrapper for any Three.js / WebGL demo.
@@ -67,7 +68,7 @@ export default class WebGLBoundary extends Component {
 
   render() {
     if (!hasWebGL()) return <Fallback reason='Your browser reports no WebGL support. Enable hardware acceleration or switch to a modern browser to run this 3D demo.' />
-    if (this.state.crashed) return <Fallback reason={this.state.msg || 'The browser hit its live WebGL context limit. Close a few tabs and reload.'} />
+    if (this.state.crashed) return <Fallback reason={unparsed(this.state.msg) || 'The browser hit its live WebGL context limit. Close a few tabs and reload.'} />
     return this.props.children
   }
 }
