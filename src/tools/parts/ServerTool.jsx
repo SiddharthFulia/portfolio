@@ -6,7 +6,8 @@
 //     fields: [...],
 //     options: (values, file) => ({ to: values.to }),     // what the server gets
 //     verb: "Convert",
-//   }
+//     Stage: ({ file, url, values, onChange }) => …,      // instead of the plain player, for handles on the picture; url is null
+//   }                                                     // when the browser can't play the file
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Play, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui";
@@ -102,7 +103,7 @@ export default function ServerTool({ def, work }) {
         {!file && <DropZone accept={def.accept} open={(l) => work.setFiles(l)} title={def.title} note={def.note ?? (limits ? `up to ${sizeOf(limits.maxBytes)}` : undefined)} />}
         {file && (
           <>
-            {url && (file.type.startsWith("video/") ? <video src={url} controls playsInline preload="metadata" className="tl-result-pic mb-4" /> : <audio src={url} controls className="mb-4 w-full" />)}
+            {def.Stage ? <def.Stage file={file} url={url} values={values} onChange={(v) => work.set((s) => ({ ...s, values: { ...s.values, ...v } }))} /> : url && (file.type.startsWith("video/") ? <video src={url} controls playsInline preload="metadata" className="tl-result-pic mb-4" /> : <audio src={url} controls className="mb-4 w-full" />)}
             <ul className="tl-files"><FileRow file={file} onRemove={() => work.setFiles([])} /></ul>
             {def.fields?.length > 0 && <Fields className="mt-5" fields={def.fields} values={values} onChange={(v) => work.set({ values: v })} />}
             <div className="tl-actions mt-5">
