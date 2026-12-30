@@ -14,7 +14,7 @@ const RULES = [
   { heading: 'Pressing', body: 'A press switches the light in that window and in the ones above, below, left and right of it: lit ones go dark, dark ones light up. The order of presses never matters, and pressing the same window twice cancels out.' },
   { heading: 'A method that works', body: 'Go down floor by floor: press directly below every lit window of the top row, then do the same for the next row, and so on. Only the bottom row is left. Press a few windows in the top row and go down again until it clears too.' },
   { heading: 'Controls', body: 'Click or tap a window, or move with the arrow keys and press Enter.\nZ undoes, Y redoes, H gives a hint, N builds a new house.' },
-  { heading: 'Difficulty', body: 'Easy is a house of 4×4 windows, Medium 5×5 and Hard 6×6. Every house can go dark, and the sign beside it says how many presses that needs at least.' },
+  { heading: 'Difficulty', body: 'Easy is a house of 4×4 windows, Medium 5×5 and Hard 6×6. Every house can go dark, and the blue sign says how many presses that needs at least.' },
 ]
 const CONTROLS = [{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Press' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]
 

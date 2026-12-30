@@ -3,9 +3,10 @@
 import { Lightbulb, Plus, Redo2, Undo2 } from 'lucide-react'
 import NewBest from '../../../components/arcade/NewBest'
 import { Button } from '../../../components/ui'
+import sounds from './sounds'
 
-const Bell = ({ icon: Icon, name, ...rest }) => (
-  <Button variant="bare" className="lo-bell" {...rest}>
+const Bell = ({ icon: Icon, name, onClick, ...rest }) => (
+  <Button variant="bare" className="lo-bell" onClick={() => { sounds.bell(); onClick() }} {...rest}>
     <span className="lo-name">{name}</span>
     <span className="lo-push"><Icon size={18} strokeWidth={2.4} aria-hidden="true" /></span>
   </Button>
