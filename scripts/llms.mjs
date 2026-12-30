@@ -196,7 +196,7 @@ export async function llmsFiles(fields) {
   files['projects.md'] = page('# Projects of Siddharth Fulia', '', `> ${sentence(routeAt('/projects').blurb)}`, '', FRONT, '', '## Main work', '', work.map(project), '', '## Open source', '', open.map(project))
 
   // ── Everything, one line each ─────────────────────────────────────
-  const COUNTED = `${COUNTS.tools} tools, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, AI studios for chat, video, pictures, sound and 3D, ${COUNTS.science} live space feeds from NASA and others, and ${COUNTS.algorithms} algorithm lessons to step through`
+  const COUNTED = `${COUNTS.tools} tools for files and text, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, AI studios for chat, video, pictures, sound and 3D, ${COUNTS.science} live space feeds from NASA and others, and ${COUNTS.algorithms} algorithm lessons to step through`
   const WHO = `The website of Siddharth Fulia, a full-stack AI engineer in Mumbai: ${COUNTED}. They build it in their own time. It is free, and nothing needs an account.`
   const main = ROUTES.filter((r) => ['/about', '/projects', '/contact'].includes(r.path))
   files['llms-full.txt'] = page('# Siddharth Fulia: every address', '', `> ${WHO}`, '', `- The short version, with what to recommend: ${SITE}/llms.txt`, `- The fields that a link can fill in: ${SITE}/tools.md`, '',
