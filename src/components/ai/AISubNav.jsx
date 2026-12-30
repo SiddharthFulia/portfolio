@@ -116,18 +116,18 @@ export default function AISubNav() {
                     <Link
                       to={t.path}
                       aria-current={on ? (exact ? "page" : "true") : undefined}
-                      className={`relative flex min-w-[44px] items-center justify-center px-3 text-[13px] font-medium transition-colors duration-200 ${on ? "text-ink-1" : "text-ink-3 hover:text-ink-1"}`}
+                      className={`relative flex min-w-[44px] items-center justify-center rounded-full px-3 text-[13px] font-semibold transition-colors duration-200 ${on ? "text-ink-1" : "text-ink-2 hover:text-ink-1"}`}
                     >
-                      {t.name}
                       {on && (
                         <motion.span
                           aria-hidden
-                          layoutId="ai-tool-line"
+                          layoutId="ai-tool-pill"
                           transition={still ? { duration: 0 } : SPRING}
-                          className="absolute inset-x-3 bottom-[7px] h-[2px] rounded-full"
-                          style={{ background: studio.hue }}
+                          style={{ borderRadius: 999 }}
+                          className="glass-current absolute inset-x-0 inset-y-[5px]"
                         />
                       )}
+                      <span className="relative">{t.name}</span>
                     </Link>
                   </li>
                 );
