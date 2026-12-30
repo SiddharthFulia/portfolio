@@ -70,7 +70,8 @@ export default function ScoreboardsTab() {
     title: `Remove ${nameOf(line.figure)} ${line.number} from ${titleOf(line.game)}?`,
     content: `${listName(line)}, best ${valueOf(line.game, line.best)}. This player's place this week and of all time in this list is gone, and it can't be brought back.`,
     okText: 'Remove',
-    okButtonProps: { danger: true },
+    okButtonProps: { danger: true, className: '!min-h-[44px]' },
+    cancelButtonProps: { className: '!min-h-[44px]' },
     cancelText: 'Keep it',
     autoFocusButton: 'cancel',
     centered: true,
@@ -100,7 +101,7 @@ export default function ScoreboardsTab() {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-4 items-start">
         <section aria-label="Games" className="rounded-lg border border-line bg-bg/60 overflow-hidden">
           <div className="p-3 border-b border-line">
-            <Input allowClear size="large" prefix={<SearchOutlined aria-hidden />} placeholder="Find a game" aria-label="Find a game" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Input allowClear size="large" className="!min-h-[46px] !py-0 !pe-0 [&_.ant-input-clear-icon]:!grid [&_.ant-input-clear-icon]:!h-11 [&_.ant-input-clear-icon]:!w-11 [&_.ant-input-clear-icon]:!place-items-center" prefix={<SearchOutlined aria-hidden />} placeholder="Find a game" aria-label="Find a game" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="p-2 lg:max-h-[640px] lg:overflow-y-auto" data-lenis-prevent>
             {!all && !err && <Bone className="h-40" />}
