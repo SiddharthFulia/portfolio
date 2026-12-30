@@ -4,6 +4,7 @@
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs pair-with-given-sum            only these: the look, and our solution handed in
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs --panel                         overview, sections and the panel, without the problem pages
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs --once <names>                  every page once on a phone, and Run in Python
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs --submit <names>                only Submit, with our solution in every language
 //   PYODIDE=<folder>     files of Pyodide 0.24.1, to run Python without a download
 //   COMPILERS=<folder>   jdk/ and gcc/: the stand-in for the compiler service then really compiles
 //   SHOTS=<folder>       saves a picture of every page, wide and on a phone
@@ -21,7 +22,7 @@ import { allProblems } from './algorithms/files.mjs'
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173', { PYODIDE, COMPILERS, SHOTS } = process.env
-const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), panelOnly = process.argv.includes('--panel'), once = process.argv.includes('--once')
+const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), panelOnly = process.argv.includes('--panel'), once = process.argv.includes('--once'), submitOnly = process.argv.includes('--submit')
 const all = await allProblems(), problems = panelOnly ? [] : all.filter((p) => !names.length || names.includes(p.slug))
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
@@ -143,7 +144,7 @@ const look = async (path, name) => {
     }
     if (once && name) {
       // The question and the solution have a drawing each. It comes one frame after a change of the approach.
-      await page.waitForFunction(() => ['.alg-question', '#solutions'].every((at) => document.querySelector(`${at} svg.alg-svg`)?.childElementCount), null, { timeout: 5000 }).catch(() => found.push('a drawing is missing'))
+      await page.waitForFunction(() => ['.alg-question', '#solutions'].every((at) => [...document.querySelectorAll(`${at} svg.alg-svg`)].some((svg) => svg.childElementCount)), null, { timeout: 5000 }).catch(() => found.push('a drawing is missing'))
       await page.locator('.alg-editor textarea').fill(withoutMarks(all.find((p) => p.slug === name).approaches.at(-1).code.python).text)
       await page.getByRole('button', { name: 'Run', exact: true }).first().click()
       await page.waitForFunction(() => /All \d+ are right/.test(document.querySelector('.alg-status')?.textContent ?? ''), null, { timeout: 45000 }).catch(async () => found.push(`Run in Python: ${await page.locator('.alg-status').textContent()}`))
@@ -155,8 +156,9 @@ const look = async (path, name) => {
 }
 const looks = problems.map((p) => [`/algorithms/${p.slug}`, p.slug])
 if (!names.length) looks.push(['/algorithms'], ...SECTIONS.filter((s) => all.some((p) => p.section === s.id)).map((s) => [`/algorithms/problems/${s.id}`]))
+if (submitOnly) looks.length = 0
 await Promise.all([0, 1, 2].map(async () => { for (let x = looks.shift(); x; x = looks.shift()) await look(...x) }))
-say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at ${once ? '390 by 844, and Run in Python' : '1440, 1024, 390 and 360 px'}`)
+if (!submitOnly) say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at ${once ? '390 by 844, and Run in Python' : '1440, 1024, 390 and 360 px'}`)
 
 /* ── Our own solution is accepted, on every page and in every language ── */
 if (!panelOnly && !once) {
