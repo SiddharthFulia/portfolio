@@ -85,7 +85,7 @@ export default {
         const n = cells.length, next = chain(n), values = []
         for (let i = 0; i < n; i++) {
           values.push(cells[i])
-          yield { at: 'copy', say: `Write down the ${cells[i]} at place ${i}${i + 1 < n ? ' and follow the arrow' : '. Here the thread ends'}.`, list: { cells, next, at: { node: i }, tone: { now: [i] } }, values: { cells: values, tone: { now: [i] } } }
+          yield { at: 'copy', say: i || n < 2 ? `Write down the ${cells[i]} at place ${i}${i + 1 < n ? ' and follow the arrow' : '. Here the thread ends'}.` : `The partner of ${cells[0]} is the last bead, and no arrow leads back from there. So write everything down first, beginning with ${cells[0]}.`, list: { cells, next, at: { node: i }, tone: { now: [i] } }, values: { cells: values, tone: { now: [i] } } }
         }
         let left = 0, right = n - 1
         const draw = (at, say, tone) => ({ at, say, vars: { left, right }, list: { cells, next, tone }, values: { cells: values, at: left <= right ? { left, right } : {}, tone } })
@@ -176,7 +176,7 @@ bool readsSameBothWays(ListNode* head) {
       time: 'O(n)', space: 'O(n)',
       cost: 'Each bead is passed once by the slow walker and once by the fast one. The stack holds n / 2 values.',
       idea: [
-        'A stack turns an order around. If the front half lies on it, its last value is on top, and that is the partner of the first value of the back half.',
+        'A stack is a pile: what was put on last comes off first. So it turns an order around. If the front half lies on it, its last value is on top, and that is the partner of the first value of the back half.',
         'Two walkers find the middle: `fast` takes two steps while `slow` takes one. On its way `slow` puts each value onto the stack. When `fast` is at the end, `slow` is at the middle. With an odd number it steps over the bead in the middle.',
         'From there on compare each value with the top of the stack.',
       ],
@@ -192,7 +192,7 @@ bool readsSameBothWays(ListNode* head) {
           const old = slow
           front.push(cells[slow])
           slow++; fast += 2
-          yield draw('push', `Put ${cells[old]} onto the stack. slow goes on one step, fast two${fast < n ? '' : ', past the end'}.`, { kept: from(0, old), now: [old] }, { now: [front.length - 1] })
+          yield draw('push', old ? `Put ${cells[old]} onto the stack. slow goes on one step, fast two${fast < n ? '' : ', past the end'}.` : `${cells[0]} is needed last, so it goes to the bottom of the stack. slow goes on one step, fast two${fast < n ? '. When fast is at the end, slow is halfway' : ', past the end'}.`, { kept: from(0, old), now: [old] }, { now: [front.length - 1] })
         }
         if (fast < n) {
           slow++
@@ -306,11 +306,11 @@ bool readsSameBothWays(ListNode* head) {
         const on = (i) => (i >= 0 && i < n ? i : null)
         const draw = (at, say, places, tone = {}) => ({ at, say, list: { cells, next, at: places, tone } })
         if (!n) { yield draw('end', 'There is no bead, so nothing can differ: true.', {}); return true }
-        yield draw('middle', `Both walkers start at the first bead, ${cells[0]}. slow takes one step at a time, fast two.`, { slow, fast })
+        yield draw('middle', `Wanted is the middle, from which the arrows have to be turned. slow takes one step at a time, fast two. When fast is at the end, slow is halfway.`, { slow, fast })
         while (fast < n && fast + 1 < n) { slow++; fast += 2; yield draw('middle', `slow is at ${cells[slow]}, fast ${fast < n ? `at ${cells[fast]}` : 'has left the thread'}.`, { slow, fast: on(fast) }) }
         const middle = slow, back = from(middle, n)
         for (const i of back) next[i] = i > middle ? i - 1 : null
-        yield draw('turn', back.length > 1 ? `Turn the arrows from the middle on. Now the back half begins at the last bead, ${cells[n - 1]}, and leads inwards.` : `The back half is only the ${cells[middle]}. There is no arrow in it to turn.`, { front: 0, back: n - 1 }, { now: back })
+        yield draw('turn', back.length > 1 ? `Turn the arrows from the middle on. Now a way leads inwards from both ends, and partners can be compared one by one.` : `The back half is only the ${cells[middle]}. There is no arrow in it to turn.`, { front: 0, back: n - 1 }, { now: back })
         let same = true
         for (let i = 0; i < back.length && same; i++) {
           const j = n - 1 - i
