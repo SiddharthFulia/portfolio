@@ -111,7 +111,7 @@ export const GAMES = [
   // Reflex Pack (5)
   { slug: 'whack',           title: 'Whack-a-Mole',        category: 'Reflex',   difficulty: 2, estMinutes: 2, desc: 'Hit the octopuses before they duck.' },
   { slug: 'simon',           title: 'Simon',               category: 'Reflex',   difficulty: 3, estMinutes: 3, desc: 'Repeat the growing colour sequence.' },
-  { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for green. Tap as fast as possible.' },
+  { slug: 'reaction',        title: 'Reaction Test',       category: 'Reflex',   difficulty: 1, estMinutes: 1, desc: 'Wait for the balloon to burst, then press as fast as you can.' },
   { slug: 'rhythm-tap',      title: 'Rhythm Tap',          category: 'Reflex',   difficulty: 3, estMinutes: 2, desc: 'Tap on the beat. Four lanes, cascading notes.' },
   { slug: 'bullet-hell',     title: 'Bullet Hell',         category: 'Reflex',   difficulty: 5, estMinutes: 2, desc: 'Weave through hundreds of projectiles.' },
 
