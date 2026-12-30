@@ -12,6 +12,7 @@ import RatingArc from "../components/redesign/sections/RatingArc";
 import { PROJECT_COVERS } from "../components/redesign/covers";
 import LiquidReveal, { BlueprintButton } from "../components/effects/liquid-reveal/LiquidReveal";
 import HeroMark from "../components/effects/liquid-reveal/HeroMark";
+import WayIn from "../components/effects/lodge/WayIn";
 import { toolRoutes } from "../data/routes";
 import "../styles/bench.css";
 import { followText } from "../components/effects/follow-text";
@@ -463,6 +464,8 @@ const About = () => {
               })}
             </div>
           </div>
+
+          <Reveal className="mt-24"><WayIn /></Reveal>
         </div>
       </section>
     </>
