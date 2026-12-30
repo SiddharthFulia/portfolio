@@ -1,7 +1,7 @@
 // Reversi for two. A move is a square, 0 to 63, a1 first. Who has no move is passed
 // over without a word from the page.
 import { BLACK, EMPTY, WHITE, applyMove, countDiscs, legalMoves, makeBoard, opp, pickAiMove } from '../engines/reversi.js';
-import { ending, isSquare, seatOf, sideOf, waits } from '../turns.js';
+import { THINK_MS, ending, isSquare, seatOf, sideOf, waits } from '../turns.js';
 
 // How far, and what the search minds. In a third of a second the weights of the single
 // game's Hard lose to those of its Medium, so level 3 looks further with the same ones.
@@ -42,9 +42,9 @@ export default {
   },
   view: (s) => s,
   flag: (s, seat) => ending(1 - seat, 'Time ran out.', stones(s)),
-  bot(s, seat, level) {
-    // The search plays the white stones and stops by itself after 300 ms.
+  bot(s, seat, level, ms = THINK_MS) {
+    // The search plays the white stones and stops by itself when its time is up.
     const board = sideOf(s, seat) === WHITE ? s.board : s.board.map((v) => v && 3 - v);
-    return pickAiMove(board, ...THINKS[level - 1]).i;
+    return pickAiMove(board, ...THINKS[level - 1], undefined, ms).i;
   },
 };

@@ -77,8 +77,8 @@ export default {
     const other = 1 - seat;
     return canMate(s.fen, other === s.first ? 'w' : 'b') ? ending(other, 'Time ran out.') : ending(-1, 'Time ran out, but the other side has too few pieces to checkmate.');
   },
-  bot(s, seat, level) {
+  bot(s, seat, level, ms = THINK_MS) {
     const box = { rand: s.seed + s.sans.length * 7919 };
-    return nameOf(pickMove(chessOf(s), { ...LEVELS[level - 1], until: performance.now() + THINK_MS, box }));
+    return nameOf(pickMove(chessOf(s), { ...LEVELS[level - 1], until: performance.now() + ms, box }));
   },
 };

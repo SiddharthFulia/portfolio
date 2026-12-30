@@ -53,10 +53,10 @@ export default {
   // Not the number the computer player takes its chance from: with it somebody could work out its next moves.
   view({ lot, ...seen }) { return seen; },
   flag: (s, seat) => ending(1 - seat, 'Time ran out.', stones(s)),
-  bot(s, seat, level) {
+  bot(s, seat, level, ms = THINK_MS) {
     if (!s.last) return [CROSSINGS[s.lot]];
     // One step further as long as there is time.
-    const until = performance.now() + THINK_MS, state = { ...s, winner: null, millWeight: WORTH[level - 1] };
+    const until = performance.now() + ms, state = { ...s, winner: null, millWeight: WORTH[level - 1] };
     let act;
     try { for (let depth = 1; depth <= DEEPEST[level - 1]; depth++) act = pickAiMove(state, depth, undefined, depth > 1 ? until : Infinity); } catch (err) { if (err !== LATE) throw err; }
     return act.type === 'remove' ? [act.node] : act.type === 'place' ? [act.to] : [act.from, act.to];

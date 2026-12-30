@@ -48,10 +48,10 @@ export default {
   },
   view: (s) => s,
   flag: (s, seat) => ending(1 - seat, 'Time ran out.', pieces(s)),
-  bot(s, seat, level) {
+  bot(s, seat, level, ms = THINK_MS) {
     // The search plays the dark pieces, from the top of the board.
     const dark = sideOf(s, seat) === 2, [depth, kingValue] = THINKS[level - 1];
-    const move = pickMoveBefore(performance.now() + THINK_MS, dark ? s.board : turned(s.board), depth, { ...RULES, kingValue });
+    const move = pickMoveBefore(performance.now() + ms, dark ? s.board : turned(s.board), depth, { ...RULES, kingValue });
     return [move.from, ...move.path].map((i) => (dark ? i : 63 - i));
   },
 };

@@ -32,9 +32,9 @@ export default {
   },
   view: (s) => s,
   flag: (s, seat) => ending(1 - seat, 'Time ran out.'),
-  bot(s, seat, level) {
+  bot(s, seat, level, ms = THINK_MS) {
     // The search plays the red discs.
     const board = sideOf(s, seat) === AI ? s.board : s.board.map((v) => v && 3 - v);
-    return pickAiMove(board, DEPTH[level - 1], undefined, performance.now() + THINK_MS).move;
+    return pickAiMove(board, DEPTH[level - 1], undefined, performance.now() + ms).move;
   },
 };

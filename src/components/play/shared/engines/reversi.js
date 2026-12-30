@@ -135,7 +135,7 @@ function endgameScore(board) {
   return 0
 }
 
-// A move gets this long at most, whatever the depth.
+// A move gets this long at most, whatever the depth, unless pickAiMove is told otherwise.
 const THINK_MS = 300
 const OUT_OF_TIME = new Error('out of time')
 let deadline = Infinity
@@ -174,12 +174,12 @@ export function search(board, depth, alpha, beta, player, weights, look) {
   return best
 }
 
-export function pickAiMove(board, targetDepth, weights, seen) {
+export function pickAiMove(board, targetDepth, weights, seen, ms = THINK_MS) {
   const { empty } = countDiscs(board)
   const useEndgame = empty <= weights.endgameEmpties
   const searchDepth = Math.max(2, useEndgame ? empty : targetDepth) // the loop below starts at 2
   let best = legalMoves(board, WHITE)[0] || null
-  deadline = performance.now() + THINK_MS
+  deadline = performance.now() + ms
   try {
     // Deeper each round; when time runs out, the last finished round decides.
     for (let d = 2; d <= searchDepth; d++) {
