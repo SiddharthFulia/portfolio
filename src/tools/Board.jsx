@@ -10,9 +10,17 @@ import { TOOLS, toolAt } from "./registry";
 
 const PLACES = 12;
 
+// The good ones to start with, one from every shelf before any shelf has a second.
+const GOOD = (() => {
+  const shelves = new Map();
+  for (const t of TOOLS) if (t.star && !t.to) shelves.set(t.cat, [...(shelves.get(t.cat) ?? []), t]);
+  const turn = (n) => [...shelves.values()].map((s) => s[n]).filter(Boolean);
+  return Array.from({ length: PLACES }, (_, n) => turn(n)).flat();
+})();
+
 export default function Board({ stars, lit }) {
   const mine = useMemo(() => stars.map(toolAt).filter(Boolean), [stars]);
-  const hung = useMemo(() => [...mine, ...TOOLS.filter((t) => t.star && !t.to && !mine.includes(t))].slice(0, PLACES), [mine]);
+  const hung = useMemo(() => [...mine, ...GOOD.filter((t) => !mine.includes(t))].slice(0, PLACES), [mine]);
   return (
     <section aria-label={mine.length ? "Your board" : "Good ones to start with"} className="tl-board">
       <Arrive watch={hung}>
