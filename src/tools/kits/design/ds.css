@@ -43,7 +43,7 @@ body:has(.ds-bench)::after { display: none; }
 .ds-steps .ant-btn { width: 44px; padding: 0; }
 .ds-presets { display: flex; gap: 0.6rem; overflow-x: auto; margin-inline: -0.25rem; padding: 0.25rem 0.25rem 0.5rem; scrollbar-width: thin; scroll-snap-type: x proximity; }
 .ds-presets > button { display: grid; flex: none; gap: 0.35rem; width: 84px; text-align: center; font-size: 0.8125rem; line-height: 1.2; color: var(--text-2); scroll-snap-align: start; border-radius: 14px; }
-@media (min-width: 900px) { .ds-presets { flex-wrap: wrap; } } /* a mouse has no finger to push a row with: show them all */
+@media (min-width: 900px) { .ds-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); } .ds-presets > button { width: auto; } } /* a mouse has no finger to push a row with: show them all */
 .ds-presets > button:hover { color: var(--text-1); }
 .ds-thumb { position: relative; display: grid; place-items: center; height: 58px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface-2); transition: border-color 0.18s, translate 0.25s var(--ease-out); }
 .ds-presets > button:hover .ds-thumb { border-color: var(--accent); translate: 0 -2px; }
