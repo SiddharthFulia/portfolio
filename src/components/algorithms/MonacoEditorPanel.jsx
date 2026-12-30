@@ -122,8 +122,9 @@ export default function MonacoEditorPanel({
     editor.revealLineInCenterIfOutsideViewport(at.lineNumber, 1)
     const box = editor.getDomNode()
     // With a finger the focus would only bring up the keyboard, over the line. And a plain
-    // focus() makes the browser jump to a place of its own.
-    if (window.matchMedia('(pointer: fine)').matches) (box.querySelector('textarea') ?? box).focus({ preventScroll: true })
+    // editor.focus() makes the browser jump to a place of its own. Which element takes the
+    // typing depends on the browser; the other textarea in there takes none.
+    if (window.matchMedia('(pointer: fine)').matches) box.querySelector('.native-edit-context, textarea.inputarea')?.focus({ preventScroll: true })
     const y = box.getBoundingClientRect().top + (editor.getScrolledVisiblePosition(at)?.top ?? 0)
     const head = parseFloat(getComputedStyle(box).scrollMarginTop) || 0, room = window.innerHeight
     if (y < head + 24 || y > room - 64) window.scrollBy({ top: y - Math.max(head + 24, room * 0.3), behavior: still() ? 'auto' : 'smooth' })
