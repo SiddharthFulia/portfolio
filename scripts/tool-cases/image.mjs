@@ -33,6 +33,22 @@ function withNotes({ file }) {
   return { name: "harbour.jpg", mimeType: "image/jpeg", buffer: Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, 408 >> 8, 408 & 255]), Buffer.from("Exif\0\0", "latin1"), b, jpg.subarray(2), Buffer.from("a film hidden behind the picture")]) };
 }
 
+/** An animation of 8 x 8 px written byte by byte: one colour for each picture, delays in hundredths of a second. */
+function tinyGif(colors, delays) {
+  const out = [...Buffer.from("GIF89a"), 8, 0, 8, 0, 0x91, 0, 0]; for (let i = 0; i < 4; i++) out.push(...(colors[i] ?? [0, 0, 0])); out.push(0x21, 0xff, 11, ...Buffer.from("NETSCAPE2.0"), 3, 1, 0, 0, 0);
+  // after two dots the table is emptied, so every code has three bits
+  colors.forEach((_, n) => { const bits = []; const put = (c) => { for (let i = 0; i < 3; i++) bits.push((c >> i) & 1); }; for (let i = 0; i < 32; i++) { put(4); put(n); put(n); } put(5); const b = []; for (let i = 0; i < bits.length; i += 8) b.push(bits.slice(i, i + 8).reduce((s, v, k) => s | (v << k), 0)); out.push(0x21, 0xf9, 4, 0, delays[n], 0, 0, 0, 0x2c, 0, 0, 0, 0, 8, 0, 8, 0, 0, 2, b.length, ...b, 0); });
+  return { name: "film.gif", mimeType: "image/gif", buffer: Buffer.from([...out, 0x3b]) };
+}
+/** What the browser's own reader finds in an animation. */
+const film = (page, bytes) => page.evaluate(async (b) => { const d = new ImageDecoder({ data: new Uint8Array(b), type: "image/gif" }); await d.tracks.ready; await d.completed; const n = d.tracks.selectedTrack.frameCount, out = []; for (let i = 0; i < n; i++) { const { image } = await d.decode({ frameIndex: i }), c = new OffscreenCanvas(image.displayWidth, image.displayHeight), x = c.getContext("2d"); x.drawImage(image, 0, 0); out.push({ ms: image.duration / 1000, w: c.width, h: c.height, at: [...x.getImageData(c.width >> 2, c.height >> 2, 1, 1).data] }); } return { frames: out, loops: d.tracks.selectedTrack.repetitionCount }; }, [...bytes]);
+/** A line drawn with a finger, as the phone sends it. */
+async function finger(page, thing, points) {
+  await thing.scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const b = await thing.boundingBox(), cdp = await page.context().newCDPSession(page), at = ([x, y]) => [{ x: b.x + x * b.width, y: b.y + y * b.height }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(points[0]) }); for (const p of points.slice(1)) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(p) }); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await cdp.detach();
+}
+const line = (x0, y0, x1, y1, n = 12) => Array.from({ length: n + 1 }, (_, i) => [x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+
 export default {
   "compress-image": [
     { files: ["photo.jpg"], with: { quality: 40 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([r.name, p.width, p.height], ["photo-small.webp", 640, 400]); assert.ok(p.at(100, 100)[0] > 230 && p.at(100, 100)[1] < 30, "the red quarter stays red"); } },
@@ -363,6 +379,33 @@ export default {
       const png = await page.evaluate(async (d) => { const b = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${d}`)).blob()), c = new OffscreenCanvas(320, 200); c.getContext("2d").drawImage(b, 0, 0, 320, 200); return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())]; }, help.file("photo.jpg").buffer.toString("base64"));
       await page.locator(".tl-page input[type=file]").setInputFiles([{ name: "small.png", mimeType: "image/png", buffer: Buffer.from(png) }, help.file("photo.jpg"), help.file("logo.png"), help.file("tall.webp")]);
       await page.locator(".im-groups").waitFor(); help.assert.equal(await page.locator(".im-groups section").count(), 1); help.assert.deepEqual(await page.locator(".im-groups b").allInnerTexts(), ["photo.jpg", "small.png"]);
+    } },
+  ],
+
+  // Several in one
+  "combine-images": [
+    // 400 px high both, 6 px between them
+    { files: ["photo.jpg", "tall.webp"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([r.name, p.width, p.height], ["combined.png", 779, 400]); near(assert, p.at(100, 100), RED); near(assert, p.at(643, 200), WHITE, 1); assert.ok(p.at(710, 10)[0] < 30 && p.at(710, 390)[0] > 225); } },
+    { files: ["photo.jpg", "tall.webp"], with: { way: "down", gap: 0, edge: 10, back: "#112233" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([p.width, p.height], [240, 765]); near(assert, p.at(5, 5), [17, 34, 51], 1); near(assert, p.at(30, 30), RED, 20); } },
+    { do: async (page, { file }) => { await page.locator(".tl-page input[type=file]").setInputFiles(file("photo.jpg")); await page.getByText("Add at least 2 pictures.").first().waitFor(); } },
+  ],
+  "collage-maker": [
+    { do: async (page, help) => { // two halves of a square; the photo is dragged until its left side shows
+      await open(page, help, "photo.jpg", "logo.png"); let p = await result(page, help); help.assert.deepEqual([p.name, p.width, p.height], ["collage.png", 1080, 1080]); near(help.assert, p.at(500, 100), GREEN, 20); near(help.assert, p.at(40, 100), RED, 20); near(help.assert, p.at(540, 540), WHITE, 1, "the gap");
+      await drag(page, page.getByRole("button", { name: /^photo\.jpg\. Drag/ }), 300, 0); p = await result(page, help); near(help.assert, p.at(500, 100), RED, 20, "after dragging"); near(help.assert, p.at(500, 900), BLUE, 20, "after dragging");
+      await page.getByRole("button", { name: /^1: photo\.jpg/ }).focus(); await page.keyboard.press("ArrowRight"); await page.getByRole("button", { name: /^2: photo\.jpg/ }).waitFor(); p = await result(page, help); near(help.assert, p.at(1000, 900), WHITE, 20, "on the right now");
+    } },
+    { phone: true, do: async (page, help) => { await open(page, help, "photo.jpg", "logo.png", "tall.webp"); await page.getByRole("button", { name: "Layout 2" }).click(); const cell = page.getByRole("button", { name: /^photo\.jpg\. Drag/ }), before = await result(page, help); await finger(page, cell, line(0.3, 0.5, 0.9, 0.5)); const after = await result(page, help); help.assert.notDeepEqual(before.at(500, 100), after.at(500, 100)); help.assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); } },
+  ],
+  "sprite-sheet": [
+    { do: async (page, help) => { // every place 640 x 400, the pictures in the middle of it
+      await open(page, help, "logo.png", "photo.jpg", "drawing.svg"); await page.getByRole("radio", { name: "One row" }).click(); const p = await result(page, help); help.assert.deepEqual([p.name, p.width, p.height], ["sprites.png", 1924, 400]); near(help.assert, p.at(170 + 150, 200), [255, 136, 0], 2); near(help.assert, p.at(642 + 100, 100), RED); near(help.assert, p.at(1544 + 5, 165), [32, 64, 128], 3);
+      const css = await page.locator(".tl-out-text").inputValue(); help.assert.match(css, /\.sprite-logo \{ width: 300px; height: 200px; background-position: -170px -100px; \}/); help.assert.match(css, /\.sprite-photo \{ width: 640px; height: 400px; background-position: -642px 0; \}/);
+    } },
+    { do: async (page, help) => { // packed tightly: nothing lies on anything else, and the ZIP holds all three files
+      await open(page, help, "logo.png", "photo.jpg", "tall.webp", "drawing.svg"); await page.getByText("ZIP with CSS and JSON").click(); const r = await result(page, help), z = help.zip(r.bytes); help.assert.deepEqual(Object.keys(z).sort(), ["sprites.css", "sprites.json", "sprites.png"]);
+      const { frames, width, height } = JSON.parse(Buffer.from(z["sprites.json"]).toString()), l = Object.values(frames); help.assert.equal(l.length, 4); for (const a of l) { help.assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= width && a.y + a.h <= height); for (const b of l) if (a !== b) help.assert.ok(a.x + a.w + 2 <= b.x || b.x + b.w + 2 <= a.x || a.y + a.h + 2 <= b.y || b.y + b.h + 2 <= a.y, "two lie on each other"); }
+      const png = await help.image(z["sprites.png"], "image/png"), f = frames.photo; help.assert.deepEqual([png.width, png.height], [width, height]); near(help.assert, png.at(f.x + 500, f.y + 100), GREEN);
     } },
   ],
 };

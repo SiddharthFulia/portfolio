@@ -79,4 +79,9 @@ export default [
   { slug: "edit-metadata", name: "Write copyright and date into a photo", about: "Your name, a description or the right date, written into the file. The camera's notes stay.", kit: "image/info", words: "exif edit change author artist timestamp caption metadata", takes: ["image"] },
   { slug: "compare-images", name: "Compare two pictures", about: "A slider, a fade, or every changed pixel in red with how much of the picture it is.", kit: "image/info", words: "diff difference before after overlay spot screenshot visual", takes: ["image"] },
   { slug: "similar-images", name: "Find duplicate pictures", about: "Finds copies in other sizes and formats among hundreds, and says which one to keep.", kit: "image/info", words: "similar double copies same dedupe clean up photos", takes: ["image"], also: ["privacy"] },
+
+  // Several in one
+  { slug: "combine-images", name: "Join pictures side by side", short: "Join pictures", about: "Next to each other or below each other, brought to the same height, with words on them.", kit: "image/join", words: "merge combine stitch before after two photos together append vertical horizontal", star: true },
+  { slug: "collage-maker", name: "Collage maker", about: "Two to thirty photos in one picture. Drag each into place, choose from layouts that fit the number.", kit: "image/join", words: "photo grid mosaic layout instagram montage", star: true },
+  { slug: "sprite-sheet", name: "Sprite sheet maker", about: "Packs small pictures into one and writes the CSS or the JSON for games.", kit: "image/join", words: "sprites texture atlas css pack icons game", also: ["code"] },
 ];
