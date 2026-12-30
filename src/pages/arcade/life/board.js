@@ -76,7 +76,8 @@ export default function makeBoard(canvas, host, scale) {
   }
   const up = () => { brush = null }
   const leave = () => { if (!keyed) { over = null; fresh = true } }
-  const menu = (e) => e.preventDefault()
+  // No menu, and a quick stroke is no swipe: the browser would swallow the next tap on a button.
+  const ours = (e) => e.preventDefault()
 
   // ── Keys, while the slab has the focus ──
   const key = (e) => {
@@ -94,7 +95,7 @@ export default function makeBoard(canvas, host, scale) {
       if (host.current.armed) lay(over); else paint([over], life.alive[over.y * life.cols + over.x] ? 0 : 1)
     }
   }
-  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave, contextmenu: menu, keydown: key }
+  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave, contextmenu: ours, touchstart: ours, keydown: key }
   for (const n in events) canvas.addEventListener(n, events[n])
 
   // ── Picture ──

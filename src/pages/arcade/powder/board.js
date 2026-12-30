@@ -82,8 +82,9 @@ export default function makeBoard(canvas, host) {
     if (held.Enter || erase) { const way = hand ? strokeCells(hand.at, over) : [over]; if (way.length) pour(way); hand = { erase, at: over } }
     if (dx || dy) fresh = true
   }
-  const menu = (e) => e.preventDefault()
-  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave, contextmenu: menu, keydown: key, keyup: keyUp, blur }
+  // No menu, and a quick stroke is no swipe: the browser would swallow the next tap on a button.
+  const ours = (e) => e.preventDefault()
+  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave, contextmenu: ours, touchstart: ours, keydown: key, keyup: keyUp, blur }
   for (const n in events) canvas.addEventListener(n, events[n])
 
   function draw(now) {
