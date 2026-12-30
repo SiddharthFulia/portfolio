@@ -31,14 +31,16 @@ const cell = (c) => { const s = String(c ?? ""); return /[",\n]/.test(s) ? `"${s
 export const toCsv = (head, rows) => [head, ...rows].map((r) => r.map(cell).join(",")).join("\n");
 
 const ROWS = 1000;
+/** Numbers stand on the right, also those that are written already, as "1,234.50" or "12%". */
+const figures = (rows, i) => { const some = rows.slice(0, 40).map((r) => r[i]); return typeof some[0] === "number" || (i > 0 && some.some((c) => /\d/.test(c)) && some.every((c) => typeof c === "number" || /^([-+]?[\d.,]+%?)?$/.test(c ?? ""))); };
 function Table({ head, rows, file = "table.csv" }) {
-  const shown = rows.slice(0, ROWS);
+  const shown = rows.slice(0, ROWS), right = head.map((_, i) => figures(rows, i) || undefined);
   return (
     <div className="tl-table-box">
       <div className="tl-table" tabIndex={0} role="region" aria-label="Table">
         <table>
-          <thead><tr>{head.map((h, i) => <th key={i} scope="col" data-num={typeof rows[0]?.[i] === "number" || undefined}>{h}</th>)}</tr></thead>
-          <tbody>{shown.map((r, i) => <tr key={i}>{r.map((c, k) => <td key={k} data-num={typeof c === "number" || undefined}>{typeof c === "number" ? c.toLocaleString("en-US", { maximumFractionDigits: 6 }) : c}</td>)}</tr>)}</tbody>
+          <thead><tr>{head.map((h, i) => <th key={i} scope="col" data-num={right[i]}>{h}</th>)}</tr></thead>
+          <tbody>{shown.map((r, i) => <tr key={i}>{r.map((c, k) => <td key={k} data-num={right[k] || typeof c === "number" || undefined}>{typeof c === "number" ? c.toLocaleString("en-US", { maximumFractionDigits: 6 }) : c}</td>)}</tr>)}</tbody>
         </table>
       </div>
       <div className="tl-actions"><CopyButton text={() => toCsv(head, rows)} label="Copy table" /><SaveButton variant="ghost" label="CSV" blob={() => new Blob([toCsv(head, rows)], { type: "text/csv" })} name={file} /></div>

@@ -1,7 +1,7 @@
 // The three small charts of the calculators. Every one says its numbers in
 // words too, so nothing is only in the picture.
 //
-//   { kind: "bars",  data: [["Rent", 900], …], unit, format }
+//   { kind: "bars",  data: [["Rent", 900], …], max, format }    max: what a full bar is, else the largest
 //   { kind: "line",  data: [[x, y], …] or series: [{ label, data }], xLabel, format, marks: [[x, y, "Even"], …] }
 //        the axis has short numbers; format.axis writes them another way
 //   { kind: "parts", data: [["Interest", 1200], …], format }    shares of a whole
@@ -10,8 +10,8 @@ import { useId, useState } from "react";
 const HUES = ["var(--cat-ai)", "var(--cat-eng)", "var(--cat-sim)", "var(--cat-game)", "var(--cat-tool)", "#fb8a5c", "#6ea8fe"];
 const plain = (n) => (Number.isFinite(n) ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "–");
 
-function Bars({ data, format }) {
-  const top = Math.max(...data.map(([, v]) => Math.abs(v)), 1e-9);
+function Bars({ data, format, max = 0 }) {
+  const top = Math.max(max, ...data.map(([, v]) => Math.abs(v)), 1e-9);
   return (
     <ul className="tl-bars">
       {data.map(([label, v], i) => (
