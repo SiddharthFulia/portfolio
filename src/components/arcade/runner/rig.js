@@ -9,8 +9,8 @@ import { B, S } from './joints'
 const TRUNK = ['x', 'y', 'z', 'spin', 'press', 'hx', 'hy', 'hz', 'hipYaw', 'hipPitch', 'hipRoll', 'yaw', 'pitch', 'roll', 'headYaw', 'headPitch', 'headRoll']
 const ARM = ['swing', 'out', 'twist', 'elbow', 'bend', 'wrist', 'curl', 'shrug', 'hold', 'hx', 'hy', 'hz', 'prop']
 const LEG = ['x', 'y', 'z', 'pitch', 'yaw', 'splay', 'toe']
-// squeeze: eyes pressed shut, teeth: gritted, skew: a crooked mouth, cross: the eyes drift apart
-const FACE = ['lid', 'lift', 'frown', 'smile', 'open', 'gx', 'gy', 'squeeze', 'teeth', 'skew', 'cross']
+// squeeze: eyes pressed shut, teeth: gritted, howl: a round mouth, skew: a crooked one, cross: the eyes drift apart
+const FACE = ['lid', 'lift', 'frown', 'smile', 'open', 'gx', 'gy', 'squeeze', 'teeth', 'howl', 'skew', 'cross']
 const zero = (keys) => Object.fromEntries(keys.map((k) => [k, 0]))
 export const newPose = () => ({ body: zero(TRUNK), arm: [zero(ARM), zero(ARM)], leg: [zero(LEG), zero(LEG)], face: zero(FACE) })
 
@@ -85,14 +85,17 @@ export function makeRig(J, bones) {
       bones[B[`low${s}`]].matrix.makeRotationFromQuaternion(headQ).scale(size).multiply(m).setPosition(v)
       local(J.brow[i], f.lift * 0.02 * J.big, 0, 0)
       put(`brow${s}`, v, qa.copy(headQ).multiply(q.setFromAxisAngle(Z, o * f.frown * 0.45)))
-      const smile = f.smile + o * f.skew
-      local(J.lip[i], smile * 0.014 * J.big, o * (smile * 0.006 - f.open * 0.008) * J.big, Math.abs(smile) * 0.003)
+      // corners that go down go farther: the closed mouth is modelled with a small smile
+      const smile = f.smile + o * f.skew, sad = Math.max(0, -f.smile)
+      local(J.lip[i], (smile < 0 ? smile * 0.034 : smile * 0.014) * J.big, o * (Math.max(0, smile) * 0.006 - f.open * (0.008 + 0.03 * sad)) * J.big, smile < 0 ? smile * 0.012 : smile * 0.003)
       put(`lip${s}`, v, headQ)
     }
     for (let i = 0; i < 2; i++) { v.set(J.eye[i][0] - J.head[0], J.eye[i][1] - J.head[1], J.eye[i][2] - J.head[2]).applyQuaternion(headQ).add(head); put(`pinch${S[i]}`, v, headQ, size.setScalar(Math.max(0.0001, f.squeeze))) }
     v.set(0, J.grit[1] - J.head[1], J.grit[2] - J.head[2]).applyQuaternion(headQ).add(head)
     put('grit', v, headQ, size.set(Math.max(0.0001, f.teeth), Math.max(0.0001, f.teeth * (0.75 + 0.25 * f.teeth)), Math.max(0.0001, f.teeth)))
-    v.set(J.jaw[0] - J.head[0], J.jaw[1] - J.head[1] - f.open * 0.042 * J.big, J.jaw[2] - J.head[2] + f.open * 0.006).applyQuaternion(headQ).add(head)
+    const loud = Math.max(0.0001, f.howl), shut = 1 - Math.min(1, loud * 4) // the drawn mouth goes behind it
+    put('howl', v, headQ, size.set(Math.min(1, 0.35 + loud * 0.65) * Math.min(1, loud * 6), loud, Math.min(1, loud * 6)))
+    v.set(J.jaw[0] - J.head[0], J.jaw[1] - J.head[1] - f.open * shut * 0.042 * J.big, J.jaw[2] - J.head[2] + f.open * 0.006).applyQuaternion(headQ).add(head)
     put('jaw', v, headQ)
 
     for (let i = 0; i < 2; i++) {

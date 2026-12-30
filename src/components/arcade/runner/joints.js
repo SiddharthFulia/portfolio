@@ -1,7 +1,7 @@
 // The joints of a figure while it is modelled: standing, arms apart, in metres.
 // Front is -z, up is y, the right hand is at +x. [0] is left, [1] is right.
 export const BONES = [
-  'hips', 'belly', 'chest', 'neck', 'head', 'eyeL', 'eyeR', 'lidL', 'lidR', 'lowL', 'lowR', 'browL', 'browR', 'lipL', 'lipR', 'jaw', 'pinchL', 'pinchR', 'grit',
+  'hips', 'belly', 'chest', 'neck', 'head', 'eyeL', 'eyeR', 'lidL', 'lidR', 'lowL', 'lowR', 'browL', 'browR', 'lipL', 'lipR', 'jaw', 'pinchL', 'pinchR', 'grit', 'howl',
   'armL', 'elbowL', 'foreL', 'handL', 'fingL', 'armR', 'elbowR', 'foreR', 'handR', 'fingR',
   'legL', 'kneeL', 'shinL', 'footL', 'toeL', 'legR', 'kneeR', 'shinR', 'footR', 'toeR', 'propL', 'propR',
 ]
@@ -59,6 +59,7 @@ export function bindings(J) {
   const at = {}
   const put = (name, p, turn = 0, size = null) => { at[name] = [...p, turn, size] }
   for (const n of ['hips', 'belly', 'chest', 'neck', 'head', 'jaw', 'grit']) put(n, J[n])
+  put('howl', J.grit)
   for (let i = 0; i < 2; i++) {
     const s = S[i], arm = (i ? 1 : -1) * APART
     for (const n of ['eye', 'lid', 'low']) put(n + s, J.eye[i], 0, J.eyeSize)

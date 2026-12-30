@@ -22,7 +22,8 @@ function hurts(p, t, awake = 0.2) {
   f.frown = lerp(0.55, -0.6, wake)
   f.gx = 0.75 * sin(t * 6.4) * wake; f.gy = 0.45 * cos(t * 6.4) * wake
   f.cross = 0.3 * wake
-  f.open = lerp(0.15, 0.42 + 0.12 * sin(t * 4), wake)
+  f.howl = (0.46 + 0.1 * sin(t * 4)) * ease((t - awake - 0.12) / 0.1)
+  f.open = 0.1
   f.smile = lerp(-0.5, -0.45, wake)
   f.skew = 0.5 * wake
 }
@@ -33,7 +34,7 @@ const sways = (b, t, from, much = 1) => {
   b.headPitch += 0.14 * k * cos(t * 6.4)
   b.headRoll += 0.17 * k * sin(t * 6.4 + 0.9)
 }
-const frightened = (f, k = 1, t = 0) => Object.assign(f, { lid: 1.3, lift: 1, frown: -0.7, open: 0.85 * k + 0.05 * sin(t * 30), smile: -0.25, gx: 0, gy: 0 })
+const frightened = (f, k = 1, t = 0) => Object.assign(f, { lid: 1.3, lift: 1, frown: -0.7, howl: 0.9 * k + 0.06 * sin(t * 30), open: 0, smile: -0.3, gx: 0, gy: 0 })
 
 // ── sitting on the floor, dazed: where several of them end ──────────
 function sits(p, t, { J }, from, hands = 1) {
@@ -131,7 +132,7 @@ export function splat(p, c) {
   if (off > 0) { const y = b.hy; sits(p, t, c, floor); if (t < floor) b.hy = y }
   for (const l of p.leg) l.z = max(l.z, (wall - b.z) + 0.16 * l0)
   hurts(p, t, floor + 0.12)
-  if (t > stuck && t < floor) { const f = p.face; f.teeth = 0; f.open = 0.55; f.skew = 0.7 * side; f.smile = -0.6 }
+  if (t > stuck && t < floor) { const f = p.face; f.teeth = 1; f.skew = 0.4 * side }
   sways(b, t, floor + 0.25)
 }
 
@@ -143,8 +144,8 @@ export function plow(p, c) {
   b.x = -side * 0.3 * turned; b.z = 0.42 * turned
   b.hy = 0.06 - up + 0.12 * arc(t, back, back + 0.26)
   b.hz = lerp(key(t, [0, 0.02, 0.05, wall + 0.34, back, wall + 0.3]), 0.02, loose)
-  b.hipPitch = key(t, [0, -0.7, 0.05, -0.1, back, 0.05, 0.3, -0.5]); b.pitch = key(t, [0, -0.7, 0.05, 0.55, back, 0.75, 0.3, -0.35, 0.6, 0.1])
-  b.headPitch = key(t, [0, -0.3, 0.05, 0.8, back, 0.95, 0.32, -0.45, 0.6, 0.2]); b.roll = side * 0.35 * arc(t, back, 0.7)
+  b.hipPitch = key(t, [0, -0.7, 0.05, -0.1, back, 0.05, 0.3, -0.5]); b.pitch = key(t, [0, -0.7, 0.05, 0.5, back, 0.6, 0.3, -0.35, 0.6, 0.1])
+  b.headPitch = key(t, [0, -0.3, 0.05, 0.55, back, 0.65, 0.32, -0.45, 0.6, 0.2]); b.roll = side * 0.35 * arc(t, back, 0.7)
   for (let i = 0; i < 2; i++) {
     const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i]
     // both soles on it, the knees at the chin, then the legs fly apart
@@ -317,7 +318,7 @@ export function calmly(p, c) {
 /** Sees it coming: over whatever the body does, `k` 0..1. */
 export function scared(p, k) {
   const f = p.face, b = p.body
-  f.lid = lerp(f.lid, 1.35, k); f.lift = lerp(f.lift, 1, k); f.frown = lerp(f.frown, -0.7, k); f.open = lerp(f.open, 0.8, k); f.smile = lerp(f.smile, -0.25, k)
+  f.lid = lerp(f.lid, 1.35, k); f.lift = lerp(f.lift, 1, k); f.frown = lerp(f.frown, -0.7, k); f.howl = 0.85 * k; f.open = lerp(f.open, 0, k); f.smile = lerp(f.smile, -0.3, k)
   b.headPitch = lerp(b.headPitch, -0.08, k * 0.7); b.pitch -= 0.12 * k
   for (const r of p.arm) { r.swing = lerp(r.swing, 1.35, k * 0.55); r.out = lerp(r.out, 0.6, k * 0.5); r.curl = lerp(r.curl, 0, k); r.shrug += 0.4 * k }
 }
@@ -344,7 +345,7 @@ export function caught(p, c) {
     r.elbow = key(t, [0, 1.2, 0.18, 0.5, 0.5, 1.2, 1.1, 1.85])
     r.twist = -0.25; r.curl = 0.02 + 0.3 * small; r.bend = -0.45; r.shrug = 0.4 + 0.6 * small
   }
-  frightened(p.face, 1 - 0.45 * small, t)
-  p.face.teeth = small * (0.6 + 0.4 * sin(t * 40)) * 0.9
+  frightened(p.face, 1 - small, t)
+  p.face.teeth = small * (0.8 + 0.2 * sin(t * 40)) // they chatter
   p.face.gy = 0.25
 }
