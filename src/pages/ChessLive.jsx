@@ -31,6 +31,7 @@ import { TIME_CONTROLS } from '../components/chess/TimeControl'
 import usePieceSet from '../components/chess/usePieceSet'
 import { materialOf, uciSquares } from '../lib/chessTrack'
 import { reasonOf, resultOf } from '../lib/chessResult'
+import { notForLong } from '../lib/savedGames'
 import {
   chessGetMatch, chessJoinMatch, chessMatchMove, chessResignMatch,
   chessMatchTakebackRequest, chessMatchTakebackAccept, chessMatchTakebackDecline,
@@ -388,7 +389,7 @@ export default function ChessLive() {
                     onClose={() => setCardOpen(false)}
                     onShape={last > 1 ? () => setShapeOpen(true) : null}
                     onAgain={leave} againLabel="New match">
-                    {last > 0 && <p className="mt-3 text-[12.5px] text-[#cfc8df]">The game is kept under Saved, in Live Matches.</p>}
+                    {last > 0 && mySide && <p className="mt-3 text-[12.5px] text-[#cfc8df]">{notForLong() || 'This browser has the game under Saved, in Live Matches.'}</p>}
                   </ResultCard>
                 )}
                 {shapeOpen && (
