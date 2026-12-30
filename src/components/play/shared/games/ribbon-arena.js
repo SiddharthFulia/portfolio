@@ -9,7 +9,7 @@
 // who comes to it within that time. Both hold for all alike, so pretending to have a
 // slow line brings nothing: this game never asks how late anybody sees it.
 
-import { approach, atan2, clamp, cos, length, random, sin, wrap } from '../math.js';
+import { atan2, clamp, cos, length, random, sin, wrap } from '../math.js';
 import { DT, REWIND, ticks } from '../protocol.js';
 
 export const POINTS = 84;          // of one ribbon
