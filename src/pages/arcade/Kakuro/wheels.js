@@ -46,9 +46,10 @@ function drawer(g, w, h) {
 
 export default function makeWheels(sfx) {
   let puzzle = null, marks = null, cells = [], sums = [], made = null, won = 0, rung = -9999
+  let shown = {} // the sums of this round, painted: every round brings others
 
   const look = (s, now) => {
-    if (s.puzzle !== puzzle) { puzzle = s.puzzle; marks = s.marks; won = 0; cells = s.marks.d.map((d) => ({ d, was: d, at: -9999 })); sums = s.read.map((r) => ({ done: r.done, at: -9999 })) }
+    if (s.puzzle !== puzzle) { puzzle = s.puzzle; shown = {}; marks = s.marks; won = 0; cells = s.marks.d.map((d) => ({ d, was: d, at: -9999 })); sums = s.read.map((r) => ({ done: r.done, at: -9999 })) }
     if (s.marks !== marks) {
       const changed = []
       s.marks.d.forEach((d, i) => { if (d !== cells[i].d) changed.push(i) })
@@ -66,7 +67,7 @@ export default function makeWheels(sfx) {
   }
 
   const make = (v, p) => {
-    const { c } = frame(v, p), kept = {}, k = v.k, m = c * 0.04, q = c - 2 * m, r = c * 0.1, unit = (draw) => sprite(k, c, c, draw), all = (name, draw) => (kept[name] ??= unit(draw))
+    const { c } = frame(v, p), kept = {}, k = v.k, m = c * 0.04, q = c - 2 * m, r = c * 0.1, unit = (draw) => sprite(k, c, c, draw)
     const pane = (g) => { g.beginPath(); g.roundRect(-q / 2, -q / 2, q, q, r) }
     const wheel = (tones) => (g) => {
       const f = g.createLinearGradient(0, -q / 2, 0, q / 2); tones.forEach(([at, tone]) => f.addColorStop(at, tone))
@@ -85,9 +86,9 @@ export default function makeWheels(sfx) {
         g.strokeStyle = brass(g, -q / 2, -q / 2, q / 2, q / 2); g.lineWidth = c * 0.042; pane(g); g.stroke()
         g.strokeStyle = 'rgba(30,14,0,0.75)'; g.lineWidth = Math.max(0.6, c * 0.012); g.beginPath(); g.roundRect(-q / 2 + c * 0.024, -q / 2 + c * 0.024, q - c * 0.048, q - c * 0.048, r * 0.8); g.stroke()
       }),
-      digit: (d, tone) => all(`${d}${tone}`, (g) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${c * 0.6}px ${FACE}`; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText(d, 0, c * 0.06); g.fillStyle = tone; g.fillText(d, 0, c * 0.04) }),
+      digit: (d, tone) => (kept[`${d}${tone}`] ??= unit((g) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${c * 0.6}px ${FACE}`; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText(d, 0, c * 0.06); g.fillStyle = tone; g.fillText(d, 0, c * 0.04) })),
       // Up to two sums on one plate, either side of a line of brass.
-      sum: (name, parts) => all(name, (g) => {
+      sum: (name, parts) => (shown[name] ??= unit((g) => {
         g.save(); pane(g); g.clip()
         for (const [down, one] of parts.entries()) {
           g.beginPath(); g.moveTo(-c, -c); g.lineTo(c, c); if (down) g.lineTo(-c, c); else g.lineTo(c, -c); g.closePath()
@@ -107,7 +108,7 @@ export default function makeWheels(sfx) {
           if (one.state !== 'done') { g.fillStyle = 'rgba(0,14,8,0.8)'; g.fillText(one.sum, x, y + c * 0.02) }
           g.fillStyle = tone; g.fillText(one.sum, x, y)
         }
-      }),
+      })),
       star: sprite(k, c * 1.6, c * 1.6, (g) => { const f = g.createRadialGradient(0, 0, 0, 0, 0, c * 0.75); f.addColorStop(0, 'rgba(255,250,214,0.95)'); f.addColorStop(0.3, 'rgba(255,226,130,0.45)'); f.addColorStop(1, 'rgba(255,214,90,0)'); g.fillStyle = f; g.fillRect(-c, -c, 2 * c, 2 * c); g.fillStyle = '#fff'; for (const a of [0, Math.PI / 2]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(-c * 0.7, 0); g.quadraticCurveTo(0, c * 0.04, c * 0.7, 0); g.quadraticCurveTo(0, -c * 0.04, -c * 0.7, 0); g.fill(); g.restore() } }),
       drawer: v.tools && sprite(k, v.tools.w, v.tools.h, (g) => drawer(g, v.tools.w, v.tools.h)),
     }
@@ -137,7 +138,7 @@ export default function makeWheels(sfx) {
     s.calm = v.calm
     look(s, now)
     const { w } = s.puzzle, { grid } = s, { c, x: x0, y: y0 } = frame(v, s.puzzle)
-    if (made?.key !== `${v.size} ${v.k} ${v.faces} ${w} ${s.puzzle.h}` || (v.tools && made.drawer && Math.abs(made.drawer.w - v.tools.w) > 1)) made = make(v, s.puzzle)
+    if (made?.key !== `${v.size} ${v.k} ${v.faces} ${w} ${s.puzzle.h}` || (v.tools && made.drawer && Math.abs(made.drawer.w - v.tools.w) > 1)) { made = make(v, s.puzzle); shown = {} }
     const at = (i) => [x0 + ((i % w) + 0.5) * c, y0 + (Math.floor(i / w) + 0.5) * c], { q, r } = made
     const pane = (x, y, inset = 0) => { g.beginPath(); g.roundRect(x - q / 2 + inset, y - q / 2 + inset, q - 2 * inset, q - 2 * inset, r) }
     const [across, down] = s.won ? [] : grid.runsAt[s.sel], first = s.down ? down : across, second = s.down ? across : down
