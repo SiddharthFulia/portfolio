@@ -1,5 +1,5 @@
 // The same light on a plain canvas, for browsers without WebGL 2. Same words as light.js.
-import { BOLT } from './looks'
+import { BOLT, VEIN } from './looks'
 
 const css = (c, a) => `rgb(${c.map((v) => Math.round(255 * Math.min(1, v) ** (1 / 2.2))).join(' ')} / ${a})`
 const jag = (i, seed) => { const n = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return (n - Math.floor(n)) * 2 - 1 }
@@ -40,7 +40,7 @@ export function openPlain(canvas) {
     keep(from, t) { source = from; taken = t },
     kept: () => (taken >= 0 ? [taken] : []),
     forget() { source = null; taken = -1 },
-    draw(scene, { look, dust, rect, mirrored, dark, lift = 1, time }) {
+    draw(scene, { look, dust, veins = [], rect, mirrored, dark, lift = 1, time }) {
       c.setTransform(box.sharp, 0, 0, box.sharp, 0, 0)
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1
       c.fillStyle = '#07070c'; c.fillRect(0, 0, box.w, box.h)
@@ -62,6 +62,7 @@ export function openPlain(canvas) {
         look.strands(b, Math.min(1.7, Math.max(0.55, b.size / 150)), (s) => { if (b.power > 0.01 && n++ < 4) thread(b, s, look.colors[(b.finger + (s.shift ?? 0) + 5) % 5], time, n > 1 ? 1 : 0) })
         orb((b.a.x + b.b.x) / 2, (b.a.y + b.b.y) / 2, b.size * 1.5, look.colors[b.finger], 0.2 * b.near * b.power)
       }
+      for (const v of veins) { c.globalAlpha = 1; thread(v, VEIN, look.colors[v.finger], time, 1) }
       for (const t of scene.tips) orb(t.x, t.y, t.size * 0.3, look.colors[t.finger], t.power * 0.9)
       for (const k of scene.charges) orb(k.x, k.y, k.size * (0.4 + 0.6 * k.level), look.colors[1], 0.5 + 0.5 * k.level)
       for (const r of scene.rings) { c.globalAlpha = (1 - r.age) ** 1.5; for (const [w, a] of [[14, 0.25], [3, 0.9]]) { c.lineWidth = w; c.strokeStyle = css(look.colors[(r.id + 1) % 5], a); c.beginPath(); c.arc(r.x, r.y, r.r, 0, 7); c.stroke() } }

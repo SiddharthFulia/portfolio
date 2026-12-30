@@ -55,5 +55,7 @@ for (const look of LOOKS) {
   look.colors = look.tips.map(linear)
   look.strands = ((own) => (beam, u, each) => own(beam, u, (more) => each({ ...thread, ...more })))(look.strands)
 }
+/** The veins of a hand without a picture: the same in every look, a pulse runs to the fingertip. */
+export const VEIN = { ...thread, core: 0.9, halo: 3.6, gain: 0.34, white: 0.16, flow: 1.5 }
 export default LOOKS
 export const lookOf = (key) => LOOKS.find((l) => l.key === key) ?? LOOKS[0]

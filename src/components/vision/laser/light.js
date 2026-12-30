@@ -6,6 +6,7 @@
 //   paint.draw(scene, view)                      see engine.js
 //   paint.close()
 import { TIPS } from './rules'
+import { VEIN } from './looks'
 import { BAND, DOWN, ROOM, SPOT, THREAD, UP } from './shaders'
 
 const PIECES = 72                 // pieces of one thread
@@ -101,16 +102,16 @@ export function openPainter(canvas) {
     if (nSpots >= SPOTS) return
     spots.set([x, y, ax, ay, r, kind, a, 0, c[0], c[1], c[2], gain], nSpots++ * 12)
   }
-  function collect(scene, look, dust, time) {
+  function collect(scene, look, dust, time, veins) {
     nThreads = nSpots = nLine = 0
-    for (const b of scene.beams) {
-      const c = look.colors[b.finger], u = Math.min(1.7, Math.max(0.7, b.size / 140))
-      look.strands(b, u, (s) => {
-        if (nThreads >= THREADS || b.power < 0.01) return
-        const d = s.shift ? look.colors[(b.finger + s.shift + 5) % 5] : c
-        threads.set([b.a.x, b.a.y, b.b.x, b.b.y, b.ca.x, b.ca.y, b.cb.x, b.cb.y, ...d, ...d, s.core, s.halo, s.amp, s.freq, s.speed, s.seed, s.kind, s.flow, s.gain, s.white, b.power, 0], nThreads++ * 26)
-      })
+    const thick = (b) => Math.min(1.7, Math.max(0.7, b.size / 140))
+    const thread = (b, s, u = 1) => {
+      if (nThreads >= THREADS || b.power < 0.01) return
+      const d = look.colors[(b.finger + (s.shift ?? 0) + 5) % 5]
+      threads.set([b.a.x, b.a.y, b.b.x, b.b.y, b.ca.x, b.ca.y, b.cb.x, b.cb.y, ...d, ...d, s.core * u, s.halo * u, s.amp, s.freq, s.speed, s.seed, s.kind, s.flow, s.gain, s.white, b.power, 0], nThreads++ * 26)
     }
+    for (const b of scene.beams) look.strands(b, thick(b), (s) => thread(b, s))
+    for (const v of veins) thread(v, VEIN, thick(v))
     for (const t of scene.tips) {
       const c = look.colors[t.finger], hot = scene.beams.reduce((m, b) => (b.finger === t.finger ? Math.max(m, b.near) : m), 0)
       const r = t.size * (0.3 + 0.22 * hot)
@@ -163,9 +164,9 @@ export function openPainter(canvas) {
     /** The times of the pictures that are kept, oldest first. */
     kept: () => film.map((f) => f.t).filter((t) => t >= 0).sort((a, b) => a - b),
     forget: () => film.forEach((f) => { f.t = -1 }),
-    draw(scene, { look, dust, rect, mirrored, dark, lit, lamp, lift = 1, time, T, lure, grain = 0.018 }) {
+    draw(scene, { look, dust, veins = [], rect, mirrored, dark, lit, lamp, lift = 1, time, T, lure, grain = 0.018 }) {
       if (lost) return
-      collect(scene, look, dust, time)
+      collect(scene, look, dust, time, veins)
       const rings = ringsOf(scene)
       onto(targets[0])
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)

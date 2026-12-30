@@ -23,6 +23,17 @@ export function makeHand({ id, x, y, size = 0.2, wide = 16 / 9, side = 'right', 
   return { id, side, points, size, pinch, pinching: pinch > 0.8, open: 1, fingers: [true, true, gesture !== 'point', gesture !== 'point', gesture !== 'point'], gesture, palm: { x, y }, speed: { x: 0, y: 0 }, sure: 1, age: 1000 }
 }
 
+// These hands have no picture, so they are drawn as light themselves: one fine
+// vein from the wrist into every fingertip, ready like a beam.
+const KNUCKLE = [2, 5, 9, 13, 17], BEND = [3, 6, 10, 14, 18], TIP = [4, 8, 12, 16, 20]
+export function veinsOf(hand, at) {
+  const p = hand.points.map(at), some = (a, b, k) => ({ x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) })
+  return TIP.map((tip, f) => {
+    const a = some(p[0], p[KNUCKLE[f]], 0.18), b = p[tip]
+    return { finger: f, a, b, ca: some(p[0], p[KNUCKLE[f]], 0.9), cb: some(p[KNUCKLE[f]], p[BEND[f]], 0.9), long: Math.hypot(b.x - a.x, b.y - a.y), size: Math.hypot(p[9].x - p[0].x, p[9].y - p[0].y), power: 1 }
+  })
+}
+
 // Two hands of light under one's control. One pointer leads the first, the
 // second mirrors it; two fingers on the glass lead one each.
 export function makePuppets() {

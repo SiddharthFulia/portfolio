@@ -16,12 +16,12 @@ import { openPainter } from './light'
 import { lookOf } from './looks'
 import { openPlain } from './plain'
 import { makeLight } from './rules'
-import { makePuppets } from './sources'
+import { makePuppets, veinsOf } from './sources'
 import { makeDust } from './sparks'
 
 const PAINT = { w: 1280, h: 800, eye: { x: 0.445, y: 0.52 } }      // the painting, and where the two hands meet in it
 // How dark the room is, how much the beams light it up, and how much a fingertip glows from inside.
-const ROOM = { painting: [0.085, 0.3, 1.6], puppets: [0.018, 0.85, 0], camera: [0.13, 0.3, 1.6] }
+const ROOM = { painting: [0.085, 0.3, 1.6], puppets: [0.016, 0.6, 0], camera: [0.13, 0.3, 1.6] }
 const WAIT = 70                                     // ms a camera picture may wait for its answer
 const AWAY = 15000                                  // ms a hidden tab keeps the camera while the model loads
 const SHARP = [1, 0.8, 0.62, 0.48]
@@ -99,9 +99,9 @@ export function makeEngine({ box, video, painting, onSay }) {
   function step(now, dt, real = true) {
     grown += ((mode === 'puppets' ? 1 : 0) - grown) * (still.matches ? 1 : 1 - Math.exp(-dt / 0.3))
     const wide = mode === 'camera' ? cameraAt() : mode === 'puppets' ? { ...paintingAt(), at: (p) => ({ x: p.x * W, y: p.y * H }) } : paintingAt()
-    let T = now
+    let T = now, veins
     if (mode === 'painting') light.feed({ t: now, hands: painted }, now)
-    else if (mode === 'puppets') light.feed({ t: now, hands: puppets.look(now, W / H, !still.matches) }, now)
+    else if (mode === 'puppets') { const two = puppets.look(now, W / H, !still.matches); light.feed({ t: now, hands: two }, now); veins = two.flatMap((h) => veinsOf(h, wide.at)) }
     else T = choose(now)
     const scene = mode === 'camera' && said.camera !== 'running' ? NONE : light.step(now, T, wide.at, H)
     if (!still.matches) dust.step(scene, look, dt)
@@ -111,7 +111,7 @@ export function makeEngine({ box, video, painting, onSay }) {
     lift += ((mode === 'camera' ? Math.min(5, Math.max(1, 0.3 / Math.max(0.03, bright))) : 1) - lift) * (1 - Math.exp(-dt / 0.6))
     lure.pull += (lure.want - lure.pull) * (1 - Math.exp(-dt / 0.12))
     if (!still.matches) clock += dt
-    painter.draw(scene, { look, dust: still.matches ? null : dust, rect: wide.rect, mirrored: mode === 'camera' && mirrored, dark: room[0], lit: room[1], lamp: room[2], lift, time: still.matches ? 2.2 : clock, T: mode === 'camera' ? T : 0, lure: mode === 'painting' ? lure : null })
+    painter.draw(scene, { look, dust: still.matches ? null : dust, veins, rect: wide.rect, mirrored: mode === 'camera' && mirrored, dark: room[0], lit: room[1], lamp: room[2], lift, time: still.matches ? 2.2 : clock, T: mode === 'camera' ? T : 0, lure: mode === 'painting' ? lure : null })
     if (real) { if (mode === 'painting') hum.hush(); else hum.follow(scene.hum, scene.events); tell(now, scene) }
     engine.scene = scene; engine.T = T; engine.at = wide.at
     stats.pictures++
