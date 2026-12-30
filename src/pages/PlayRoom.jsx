@@ -27,14 +27,20 @@ const LEFT = {
   owner: ['This table was closed', 'The site ended this room.'],
 }
 const NO = {
-  GONE: 'This table is gone', FULL: 'Every table is taken', SEATS: 'No seat is free', ASKED: 'Not this time', MANY: 'You have many tabs open', NAME: 'A name is missing', BUSY: 'They have begun already',
+  GONE: ['This table is gone', 'Ask your friends for a new link, or set a table of your own.'],
+  FULL: ['Every table is taken', 'Try again in a few minutes.'],
+  SEATS: ['No seat is free', 'Nobody may look on at this table. Try again when somebody gets up.'],
+  BUSY: ['They have begun already', 'Nobody may look on at this table. Try again when this round is over.'],
+  ASKED: ['Not this time', 'The host has said no. There are other tables, or set your own.'],
+  MANY: ['You are here in many tabs', 'Close one of them, then come in.'],
+  NAME: ['A name is missing', 'Say who you are, then come in.'],
 }
 
 /** A quiet screen with one's own character and what is going on. */
 function Door({ title, text, look, wave, children }) {
   return (
     <main className="hall grid min-h-screen place-items-center px-4 py-10">
-      <div className="hall-scene" aria-hidden />
+      <div className="hall-scene hall-floor" aria-hidden />
       <div className="grid w-full max-w-[460px] justify-items-center text-center">
         <Avatar look={look} size="min(46vh, 340px)" crop="full" live pose={{ move: 'idle' }} react={wave} />
         <h1 className="mt-4 text-panel text-ink-1">{title}</h1>
@@ -55,7 +61,7 @@ export default function PlayRoom() {
   const seat = room ? room.seats.findIndex((s) => s?.pid === room.you) : -1, inside = !!room
 
   // In at the door. Who opened this table a moment ago is inside already.
-  const come = (looksOn = watch) => { const go = () => { setAsked(true); rooms.me(me.name, me.look); rooms.join(code, { watch: looksOn }) }; if (looksOn) go(); else named(go) }
+  const come = () => { const go = () => { setAsked(true); rooms.me(me.name, me.look); rooms.join(code, { watch }) }; if (watch) go(); else named(go) }
   useEffect(() => { if (!(given && here === code)) come() }, [code]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (inside && here && here !== code) navigate(`/play/${here}`, { replace: true, state: intent }) }, [inside, here]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => rooms.leave(), [])
@@ -97,7 +103,7 @@ export default function PlayRoom() {
   if (room && (running || ending)) view = <Frame room={room} me={seat} live={live} table={table} look={me.look} away={away} bubbles={bubbles} onEnd={() => setEnding(false)} onLeave={leave} />
   else if (room) view = <Around room={room} code={here} me={seat} look={me.look} result={result ?? room.result} looks={looks.current} away={away} said={bubbles} hidden={{ isHidden, toggle }} onLeave={leave} />
   else if (left && left.why !== 'you') { const [title, text] = LEFT[left.why] ?? LEFT.closed; view = <Door title={title} text={text} look={me.look}>{left.why === 'idle' && again}{left.why === 'elsewhere' && <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Go on here</Button>}{lobby}</Door> }
-  else if (no?.to === 'join') view = <Door title={NO[no.code] ?? 'The door stays shut'} text={no.say} look={me.look}>{no.code === 'SEATS' || no.code === 'BUSY' ? <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come(true)}>Look on</Button> : (no.code === 'RATE' || no.code === 'MANY' || no.code === 'NAME') && again}{lobby}</Door>
+  else if (no?.to === 'join') { const [title, text] = NO[no.code] ?? ['The door stays shut', no.say]; view = <Door title={title} text={text} look={me.look}>{!['GONE', 'ASKED', 'OLD'].includes(no.code) && again}{lobby}</Door> }
   else if (wait) view = <Door title={`${wait.host} has to let you in`} text={`They see your name at their table. ${GAMES[wait.game]?.name ?? 'The game'} begins when you are there.`} look={me.look} wave={{ name: 'wave', n: 1 }}><Button size="large" className="!min-h-[44px]" onClick={leave}>Go back</Button></Door>
   else view = <Door title={asked ? 'Walking over' : 'You are invited to a table'} text={line === 'on' ? (asked ? 'One moment.' : 'Say who you are and come in.') : ''} look={me.look}>{line !== 'on' ? <LineNote line={line} className="w-full text-left" /> : asked ? null : <Button variant="primary" size="large" className="!min-h-[48px]" onClick={() => come()}>Come in</Button>}</Door>
 
