@@ -1,7 +1,7 @@
 // Markdown into HTML and back, into plain text, and its table of contents.
 import { problem } from "../../problem.js";
 import { BLOCK, HIDDEN, readHtml } from "./html.js";
-import { anchors, inline, markdownToHtmlText, readMarkdown, wordsOf } from "./markdown.js";
+import { anchors, inline, markdownToHtmlText, readMarkdown, runs, wordsOf } from "./markdown.js";
 import { many, words } from "./units.js";
 import { textOf } from "./strip.js";
 
@@ -18,8 +18,9 @@ export const markdownToHtml = {
   ],
   output: { label: "HTML", file: "page.html", mono: true, type: "text/html" },
   run(text, { ids, whole }) {
-    const html = markdownToHtmlText(text, { ids });
-    return { text: whole ? SHELL(titleOf(text), html) : html };
+    const seen = {}, html = markdownToHtmlText(text, { ids, seen });
+    const note = [seen.links && `${seen.links === 1 ? "One link" : `${many(seen.links)} links`} that would run code when pressed ${seen.links === 1 ? "is" : "are"} now plain text.`, seen.code && "Your Markdown has HTML in it that can run code. It stays as it was written, so look at it before you put it on a site."].filter(Boolean).join(" ");
+    return { text: whole ? SHELL(titleOf(text), html) : html, note: note || null };
   },
 };
 
@@ -70,7 +71,7 @@ export function toMarkdown(html) {
     if (k.tag === "code" || k.tag === "kbd" || k.tag === "samp") { const c = spans(k.kids, true).replace(/\s+/g, " "), t = "`".repeat(((c.match(/`+/g) ?? []).reduce((n, x) => Math.max(n, x.length), 0) + 1)); return c.trim() ? (c.startsWith("`") || c.endsWith("`") ? `${t} ${c} ${t}` : t + c + t) : ""; }
     if (k.tag === "img") return k.at.src ? `![${quiet(k.at.alt ?? "")}](${place(k.at.src)}${k.at.title ? ` "${k.at.title.replace(/"/g, '\\"')}"` : ""})` : "";
     if (k.tag === "input") return k.at.type === "checkbox" ? (k.at.checked !== undefined ? "[x] " : "[ ] ") : "";
-    if (k.tag === "a" && k.at.href !== undefined && !/^javascript:/i.test(k.at.href)) { const t = inner().trim(); return t ? (t === k.at.href ? `<${t}>` : `[${t}](${place(k.at.href)}${k.at.title ? ` "${k.at.title.replace(/"/g, '\\"')}"` : ""})`) : ""; }
+    if (k.tag === "a" && k.at.href !== undefined && !runs(k.at.href)) { const t = inner().trim(); return t ? (t === k.at.href ? `<${t}>` : `[${t}](${place(k.at.href)}${k.at.title ? ` "${k.at.title.replace(/"/g, '\\"')}"` : ""})`) : ""; }
     return inner();
   }).join("");
   const place = (s) => (/[\s()]/.test(s) ? `<${s.trim().replace(/[<>]/g, encodeURIComponent)}>` : s);

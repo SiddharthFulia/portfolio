@@ -226,6 +226,17 @@ const spanHtml = (list) => list.map((x) => ({
   img: () => `<img src="${attr(address(x.src))}" alt="${attr(wordsOf(x.alt))}"${x.title != null ? ` title="${attr(x.title)}"` : ""}>`,
 })[x.k]()).join("");
 
+/** An address that runs code or brings a whole page along when it is pressed. Browsers skip the spaces and line ends in it. */
+export const runs = (href) => /^(?:javascript|vbscript|data):/i.test(href.replace(/[\u0000-\u0020\u007f-\u009f]+/g, ""));
+/** Without such links: their words stay. `seen` counts them and says whether code came along as HTML. */
+const tame = (list, seen) => list.flatMap((x) => {
+  if (x.k === "html" && CODE.test(x.v)) seen.code = true;
+  if (x.k === "a" && runs(x.href)) { seen.links++; return tame(x.kids, seen); }
+  if (x.k === "img" && runs(x.src) && !/^\s*data:image\//i.test(x.src)) { seen.links++; return [{ k: "text", v: wordsOf(x.alt) }]; }
+  return x.kids ? [{ ...x, kids: tame(x.kids, seen) }] : [x];
+});
+const CODE = /<(?:script|iframe|object|embed)\b|\son\w+\s*=|(?:java|vb)script:/i;
+
 /** The name of a heading in an address, as GitHub makes it. */
 export function anchors() {
   const seen = new Map();
@@ -236,12 +247,13 @@ export function anchors() {
   };
 }
 
-/** `at` puts a mark before that block, for the preview. */
-export function markdownToHtmlText(text, { ids = false, at = -1 } = {}) {
-  const { kids, refs } = readMarkdown(text), name = anchors(), say = (s) => spanHtml(inline(s, refs));
+/** `at` puts a mark before that block, for the preview. `seen` is told what was taken out. */
+export function markdownToHtmlText(text, { ids = false, at = -1, seen = {} } = {}) {
+  Object.assign(seen, { links: 0, code: false });
+  const { kids, refs } = readMarkdown(text), name = anchors(), say = (s) => spanHtml(tame(inline(s, refs), seen));
   const all = (list, tight) => list.map((b) => one(b, tight)).join("\n");
   const one = (b, tight) => ({
-    p: () => (tight ? say(b.text) : `<p>${say(b.text)}</p>`), h: () => `<h${b.level}${ids ? ` id="${attr(name(wordsOf(inline(b.text, refs))))}"` : ""}>${say(b.text)}</h${b.level}>`, hr: () => "<hr>", html: () => b.text,
+    p: () => (tight ? say(b.text) : `<p>${say(b.text)}</p>`), h: () => `<h${b.level}${ids ? ` id="${attr(name(wordsOf(inline(b.text, refs))))}"` : ""}>${say(b.text)}</h${b.level}>`, hr: () => "<hr>", html: () => { if (CODE.test(b.text)) seen.code = true; return b.text; },
     code: () => `<pre><code${b.lang ? ` class="language-${attr(b.lang)}"` : ""}>${escapeHtml(b.text)}${b.text ? "\n" : ""}</code></pre>`,
     quote: () => `<blockquote>\n${all(b.kids)}${b.kids.length ? "\n" : ""}</blockquote>`,
     list: () => { const tag = b.ordered ? "ol" : "ul"; return `<${tag}${b.ordered && b.start !== 1 ? ` start="${b.start}"` : ""}>\n${b.items.map((it) => { const box = it.task === null ? "" : `<input type="checkbox" disabled${it.task ? " checked" : ""}> `, tightNow = !b.loose; let inner = all(it.kids, tightNow); if (box) inner = inner.startsWith("<p>") ? inner.replace("<p>", `<p>${box}`) : box + inner; const wide = it.kids.length && !(tightNow && it.kids[0].t === "p"); return `<li>${wide ? "\n" : ""}${inner}${it.kids.length && !(tightNow && it.kids.at(-1).t === "p") ? "\n" : ""}</li>`; }).join("\n")}\n</${tag}>`; },

@@ -287,6 +287,8 @@ export default {
     { in: "`<b>` & 2 < 3", want: "<p><code>&lt;b&gt;</code> &amp; 2 &lt; 3</p>" },
     { in: "| a | b |\n|---|--:|\n| 1 | 2 |", want: (r) => r.text.includes('<td align="right">2</td>') },
     { in: "## Tea time!", with: { ids: true }, want: '<h2 id="tea-time">Tea time!</h2>' },
+    { in: "[a *b*](javascript:alert(1)) [c](<java&#10;script:x>) ![d](data:text/html,x) ![e](data:image/gif;base64,AA) [f](/g)", want: (r) => r.text === '<p>a <em>b</em> c d <img src="data:image/gif;base64,AA" alt="e"> <a href="/g">f</a></p>' && r.note === "3 links that would run code when pressed are now plain text." },
+    { in: "<p onclick=x>a</p>\n\n[b](JavaScript:x)", want: (r) => r.text === "<p onclick=x>a</p>\n<p>b</p>" && /^One link .* is now plain text\. Your Markdown has HTML in it that can run code/.test(r.note) },
   ],
   "html-to-markdown": [
     { in: "<h1>A</h1><p>b <b>c</b> <i>d</i> <code>e</code></p>", want: "# A\n\nb **c** *d* `e`" },
@@ -312,10 +314,11 @@ export default {
   notepad: [
     { do: async (page) => {
       await textIn(page, "Your note", "Milk\nand eggs"); await page.getByRole("button", { name: "New note" }).click(); await textIn(page, "Your note", "Second thing");
-      assert.deepEqual(await page.locator(".tx-notes li b").allInnerTexts(), ["Second thing", "Milk"]);
-      await textIn(page, "Search your notes", "EGGS"); assert.deepEqual(await page.locator(".tx-notes li b").allInnerTexts(), ["Milk"]); await textIn(page, "Search your notes", "");
+      const list = (...want) => page.waitForFunction((w) => [...document.querySelectorAll(".tx-notes li b")].map((b) => b.innerText).join("|") === w, want.join("|"));
+      await list("Second thing", "Milk");
+      await textIn(page, "Search your notes", "EGGS"); await list("Milk"); await textIn(page, "Search your notes", "");
       await page.waitForTimeout(900); await page.reload(); await page.getByText("Milk", { exact: true }).click(); assert.equal(await page.getByLabel("Your note", { exact: true }).inputValue(), "Milk\nand eggs");
-      await page.getByRole("button", { name: "Remove" }).click(); assert.deepEqual(await page.locator(".tx-notes li b").allInnerTexts(), ["Second thing"]); await page.getByRole("button", { name: "Bring the removed note back" }).click(); assert.equal(await page.locator(".tx-notes li").count(), 2) } },
+      await page.getByRole("button", { name: "Remove" }).click(); await list("Second thing"); await page.getByRole("button", { name: "Bring the removed note back" }).click(); await page.waitForFunction(() => document.querySelectorAll(".tx-notes li").length === 2); } },
   ],
   "word-cloud": [
     { do: async (page, help) => { await textIn(page, "Your words", "sea sea sea boat boat the the the the wind Sea's"); await page.waitForFunction(() => document.querySelectorAll(".tx-cloud text").length === 3); const t = await page.locator(".tx-cloud text").evaluateAll((l) => l.map((e) => [e.lastChild.data, Number(e.getAttribute("font-size"))])); assert.deepEqual(t.map((x) => x[0]), ["sea", "boat", "wind"]); assert(t[0][1] > t[1][1] && t[1][1] > t[2][1]);
