@@ -17,6 +17,7 @@ const MATTER = {
   felt:   { tones: [[92, 0.12, 0.07]], knock: [380, 0.12, 0.06, 'lowpass'] },
   sand:   { tones: [], knock: [3100, 0.13, 0.16, 'bandpass'] },
   glass:  { tones: [[2480, 0.03, 0.2], [3890, 0.022, 0.15], [5630, 0.014, 0.1]], knock: [7200, 0.06, 0.05, 'highpass'] },
+  paper:  { tones: [[290, 0.05, 0.045]], bend: 0.3, knock: [2300, 0.12, 0.07, 'bandpass'] }, // stretched or folded
   coil:   { tones: [[74, 0.24, 0.07], [148, 0.08, 0.04]], bend: 0.6, knock: [2100, 0.09, 0.018, 'lowpass'] }, // a magnet that pulls its iron in
   bell:   { tones: [[1, 0.1, 0.62], [2.76, 0.035, 0.3], [5.4, 0.018, 0.14]], at: 784, knock: [6000, 0.014, 0.012, 'highpass'] },
 }
