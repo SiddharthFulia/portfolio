@@ -41,7 +41,7 @@ export default {
     'So after a failure, how many starts can you cross off at once, and where do you go on?',
   ],
   asks: {
-    views: { island: { type: 'graph', directed: true, label: 'piers with their charge, ways with what they use' }, battery: { type: 'row', label: 'battery on arrival' } },
+    views: { island: { type: 'graph', directed: true, label: 'piers with their charge, ways with what they use' }, battery: { type: 'row', label: 'battery after each way', index: false } },
     *steps({ charge, way }) {
       const n = charge.length, pos = [[0.8, 0], [2.4, 0], [3.2, 1], [2.4, 2], [0.8, 2], [0, 1]]
       const draw = (say, tone = {}, paths = {}, cells = []) => ({ say, island: { nodes: charge.map((_, i) => i), edges: way.map((w, i) => [i, (i + 1) % n, w]), notes: charge.map((c) => `+${c}`), pos, tone, paths }, battery: { cells, tone: { bad: range(0, cells.length).filter((i) => cells[i] < 0) } } })

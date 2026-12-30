@@ -75,7 +75,7 @@ export default {
       views: { prices: PRICES },
       *steps({ prices }) {
         const n = prices.length, total = 2 ** (n - 1)
-        let best = 0, seen = 0
+        let best = 0, seen = 0, plan = []
         yield { at: 'choose', say: `Looked for is the plan with the largest gain. Doing nothing brings 0, so \`best\` begins there. For ${n === 1 ? '1 day' : `${n} days`} there ${total === 1 ? 'is no other plan' : `are ${total} plans that end with an empty barn`}.`, vars: { best }, prices: { cells: prices } }
         function* go(day, days) {
           if (day === n) {
@@ -83,7 +83,7 @@ export default {
             seen++
             if (!days.length) return
             const parts = range(0, days.length / 2).map((i) => [days[2 * i], days[2 * i + 1]]), sums = parts.map(([a, b]) => prices[b] - prices[a]), sum = sums.reduce((a, b) => a + b, 0), more = sum > best
-            if (more) best = sum
+            if (more) { best = sum; plan = days }
             if (more || seen <= 40) yield { at: ['trade', 'end'], say: `${parts.map(([a, b], i) => `${i ? 'day' : 'Day'} ${a} to ${b}: ${sums[i]}`).join(', ')}. ${parts.length > 1 ? `Together ${sum}` : sum < 0 ? 'A loss' : 'One trade'}${more ? ', the best so far.' : `. The best stays ${best}.`}`, vars: { best }, prices: { cells: prices, tone: { [more ? 'good' : sum <= 0 ? 'bad' : 'pair']: days } } }
             return
           }
@@ -91,7 +91,7 @@ export default {
           yield* go(day + 1, days)
         }
         yield* go(0, [])
-        yield { at: 'end', say: `All plans are tried${seen > 40 ? ', the later ones only drawn when they were better' : ''}. The largest gain is ${best}.`, vars: { best }, prices: { cells: prices } }
+        yield { at: 'end', say: `All plans are tried${seen > 40 ? ', the later ones only drawn when they were better' : ''}. The largest gain is ${best}.`, vars: { best }, prices: { cells: prices, tone: { good: plan } } }
         return best
       },
       code: {

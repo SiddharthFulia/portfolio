@@ -6,7 +6,9 @@ const waits = (minutes, order) => order.map((_, k) => sum(order.slice(0, k).map(
 // One line for each person, in the order at the tap. The bar is their own time, all before it is waiting.
 const TAP = { type: 'intervals', label: 'time at the tap, first in line on top' }
 const line = (minutes, order, tone = {}) => ({ bars: order.map((i, k) => { const start = waits(minutes, order)[k]; return [start, start + minutes[i], LETTERS[i]] }), tone })
-const PEOPLE = { type: 'row', label: 'minutes that each person needs' }
+const PEOPLE = { type: 'grid', label: 'minutes that each person needs' }
+// `tone` names places in `list`, a list of people
+const people = (minutes, tone = {}, list = range(0, minutes.length)) => ({ rows: list.length ? [list.map((i) => minutes[i])] : [], top: list.map((i) => LETTERS[i]), tone: Object.fromEntries(Object.entries(tone).map(([t, places]) => [t, places.map((k) => [0, k])])) })
 
 export default {
   rank: 365,
@@ -44,7 +46,7 @@ export default {
   asks: {
     views: { people: PEOPLE, tap: TAP },
     *steps({ minutes }) {
-      const draw = (say, order = [], tone = {}, mark = {}) => ({ say, people: { cells: minutes, tone: mark }, tap: line(minutes, order, tone) })
+      const draw = (say, order = [], tone = {}, mark = {}) => ({ say, people: people(minutes, mark), tap: line(minutes, order, tone) })
       yield draw('Four people, A to D. A needs the tap for 5 minutes, B for 2, C for 8 and D for 3.')
       yield draw('In this order A begins at once, B waits 5 minutes, C waits 7 and D waits 15. Together 27.', [0, 1, 2, 3], { bad: [1, 2, 3] })
       yield draw('C first, to get the long one out of the way? Then three people wait for C: 0 + 8 + 13 + 15 = 36.', [2, 0, 3, 1], { bad: [1, 2, 3], now: [0] }, { now: [2] })
@@ -79,7 +81,7 @@ export default {
       *steps({ minutes }) {
         const n = minutes.length, order = range(0, n), name = (list) => list.map((i) => LETTERS[i]).join(', ')
         let best = Infinity, seen = 0
-        const draw = (at, say, list = [], tone = {}) => ({ at, say, vars: { best: best === Infinity ? 'none' : best }, people: { cells: minutes }, tap: line(minutes, list, tone) })
+        const draw = (at, say, list = [], tone = {}) => ({ at, say, vars: { best: best === Infinity ? 'none' : best }, people: people(minutes), tap: line(minutes, list, tone) })
         yield draw('place', n ? `Looked for is the order with the smallest total. ${n === 1 ? 'One person has only one.' : `${n} people have ${range(1, n + 1).reverse().join(' · ')} = ${range(1, n + 1).reduce((a, b) => a * b, 1)} orders.`}` : 'Nobody is there, so nobody waits.')
         const shots = []
         const fill = (k) => {
@@ -218,7 +220,7 @@ long long leastWaiting(const vector<int>& minutes) {
       *steps({ minutes }) {
         const n = minutes.length, names = range(0, n).map((i) => LETTERS[i])
         let total = 0
-        const draw = (at, say, upTo, mark = {}, people = {}) => ({ at, say, vars: { total }, people: { cells: minutes, tone: people }, pairs: { rows: range(0, n).map((i) => range(0, n).map((j) => (j < i && i <= upTo ? Math.min(minutes[i], minutes[j]) : ''))), left: names, top: names, tone: mark } })
+        const draw = (at, say, upTo, mark = {}, tone = {}) => ({ at, say, vars: { total }, people: people(minutes, tone), pairs: { rows: range(0, n).map((i) => range(0, n).map((j) => (j < i && i <= upTo ? Math.min(minutes[i], minutes[j]) : ''))), left: names, top: names, tone: mark } })
         yield draw('begin', n > 1 ? 'Looked for is the smallest total. In any order, of each two people one waits for the other. `total` adds up what each pair costs at least.' : n ? 'There is no pair, so nobody waits for anybody.' : 'Nobody is there, so nobody waits.', 0)
         for (let i = 1; i < n; i++) {
           const parts = range(0, i).map((j) => Math.min(minutes[i], minutes[j])), slower = range(0, i).filter((j) => minutes[j] > minutes[i]), quicker = range(0, i).filter((j) => minutes[j] <= minutes[i])
@@ -293,11 +295,11 @@ long long leastWaiting(const vector<int>& minutes) {
         'An order in which such a pair is left can therefore not be the best. The only orders without one are those from short to long, and people with equal times may swap as they like. So letting the quickest go first can never turn out to be a mistake later.',
       ],
       use: 'As a rule, when all are there from the beginning. The same order is good for print jobs or for a list of small errands.',
-      views: { sorted: { type: 'row', label: 'minutes, from short to long' }, tap: TAP },
+      views: { sorted: { type: 'grid', label: 'minutes, from short to long' }, tap: TAP },
       *steps({ minutes }) {
         const n = minutes.length, order = range(0, n).sort((a, b) => minutes[a] - minutes[b] || a - b), cells = order.map((i) => minutes[i])
         let total = 0, passed = 0
-        const draw = (at, say, done, tone = {}, mark = {}) => ({ at, say, vars: { passed, total }, sorted: { cells, tone }, tap: line(minutes, order.slice(0, done), mark) })
+        const draw = (at, say, done, tone = {}, mark = {}) => ({ at, say, vars: { passed, total }, sorted: people(minutes, tone, order), tap: line(minutes, order.slice(0, done), mark) })
         yield draw('sort', n ? `Looked for is the smallest total. Sort by the time needed: ${order.map((i) => LETTERS[i]).join(', ')}. \`passed\` is how long the tap was busy so far, \`total\` adds up all waiting.` : 'Nobody is there, so nobody waits.', 0)
         for (let k = 0; k < n; k++) {
           const own = cells[k], before = passed, behind = n - 1 - k
