@@ -7,7 +7,8 @@
 [data-ft="on"] :not(.ft, .ft *) { -webkit-text-fill-color: transparent; }
 [data-ft="on"] .text-grad { background-image: none; }
 
-.ft { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+/* The mask is the heading's own space: its box, and the tails of g, p and y. */
+.ft { position: absolute; inset: 0; clip-path: inset(-0.1em -0.14em -0.2em); pointer-events: none; user-select: none; -webkit-user-select: none; }
 .ft i {
   position: absolute;
   box-sizing: content-box;

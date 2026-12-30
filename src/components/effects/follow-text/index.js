@@ -3,10 +3,15 @@
 //
 //   <h1 ref={followText}>…</h1>     SplitHeading does this for itself
 //
-// Once the heading has arrived on screen and the page rests, a point passes over
-// it and the letters follow that. On touch they follow a finger on or near the heading. When the
-// pointer rests, leaves or presses to select text, they turn back, and then only
-// the plain heading is left. All headings share one loop (lib/pointer.js).
+// The letters never leave the heading's own space (follow-text.css), so they
+// cannot come over the text and buttons around it.
+//
+// Once the heading is on screen and the page rests, a point passes over it and
+// the letters follow that. They mind only what the pointer does from then on, not
+// the click that opened the page. On touch they follow a finger on or near the
+// heading. When the pointer rests, leaves or presses to select text, they turn
+// back, and then only the plain heading is left. All headings share one loop
+// (lib/pointer.js).
 // Nothing moves with reduced motion or on the low tier.
 import { follow, pointer, wake } from "../../../lib/pointer";
 import { still } from "../../redesign/motion/play";
@@ -17,6 +22,7 @@ const STIFF = 150, DAMP = 12;          // the springs swing a little past their 
 const STEP = 1 / 240;
 const RESTED = 1500;  // ms without a move until the letters turn back
 const PASSING = 1700; // ms the point takes to pass by
+const SETTLE = 600;   // ms on screen before that, so the page can load first
 const CALM = 250;     // ms without scrolling until it may: cutting letters takes a frame's time
 
 const heads = new Map(); // heading → its state
@@ -53,7 +59,7 @@ const selected = (el) => { const s = document.getSelection(); return s?.type ===
 // The point the letters look at, and how much they mind it (0 to 1).
 function target(h, at, now) {
   const { x, y, here, touch, pressed, movedAt } = pointer;
-  if (here && !pressed && now - movedAt < RESTED) {
+  if (here && !pressed && movedAt > h.since && now - movedAt < RESTED) {
     const dx = Math.max(at.left - x, 0, x - at.left - at.width), dy = Math.max(at.top - y, 0, y - at.top - at.height);
     const reach = touch ? 90 : 120 + at.size * 2.5;
     const pull = Math.min(1, 1.6 - 1.6 * Math.hypot(dx, dy) / reach);
@@ -102,7 +108,9 @@ function step(h, dt, now) {
 }
 
 function run(dt, now) {
-  const calm = still(); // can change while the page is open
+  // Both can change while the page is open. A font that arrives moves the words,
+  // and the letters cut before that would stay behind.
+  const calm = still() || document.fonts.status === "loading";
   let moving = false;
   for (const h of heads.values()) {
     if (calm) close(h);
@@ -111,15 +119,11 @@ function run(dt, now) {
   return moving;
 }
 
-// The entrance has to be over first, or the letters would be cut in mid-air.
 async function passBy(h) {
-  const frame = () => new Promise(requestAnimationFrame);
+  const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
   await document.fonts.ready;
-  await frame();
-  await frame();
-  const entrance = h.el.getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations !== Infinity);
-  await Promise.allSettled(entrance.map((a) => a.finished));
-  while (h.shown && performance.now() - pointer.scrolledAt < CALM) await new Promise((done) => { setTimeout(done, CALM); });
+  await wait(SETTLE);
+  while (h.shown && performance.now() - pointer.scrolledAt < CALM) await wait(CALM);
   if (!h.shown || h.layer || h.greeted) return;
   h.greeted = true;
   h.pass = performance.now();
@@ -132,6 +136,7 @@ function start() {
       const h = heads.get(el);
       if (!h) continue;
       h.shown = isIntersecting;
+      h.since = performance.now();
       h.place = null;
       if (!isIntersecting) close(h);
       else if (!h.greeted) passBy(h);
