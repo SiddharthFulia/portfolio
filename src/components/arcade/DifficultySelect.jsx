@@ -20,15 +20,14 @@
 //     onCustomChange={setCustomValues}
 //   />
 //
-// Design choices (pass 2):
-//   • Glass segmented pill row — token classes only; the active segment
-//     paints the brand gradient (var(--grad)) with accent-ink text.
-//     Inside the GameShell dark island these resolve dark in both themes.
-//   • Segments are ≥44px tall on touch viewports, compact from `sm:` up.
+// Design choices (pass 3):
+//   • The modes are the site's own switch (CategoryRail), in as many columns
+//     as the narrow rail beside a game has room for.
 //   • Custom panel uses the site's <Slider> primitive (accent="amber").
 //   • Slider changes are debounced only visually; caller receives every
 //     update so games can live-tune where sensible.
 
+import CategoryRail from '../redesign/ui/CategoryRail'
 import Slider from '../ui/Slider'
 
 export default function DifficultySelect({
@@ -48,32 +47,16 @@ export default function DifficultySelect({
 
   return (
     <div className="w-full">
-      <div
-        role="tablist"
-        aria-label="Difficulty"
-        className="flex w-full flex-wrap gap-1 rounded-xl glass-surface p-1 lg:w-auto"
-      >
-        {modes.map((m) => {
-          const active = m === value
-          return (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onChange?.(m)}
-              className={`min-h-[44px] flex-1 sm:min-h-0 px-2 sm:px-3 lg:px-1.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 ease-out active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none ${
-                active
-                  ? 'text-accent-ink shadow-subtle'
-                  : 'text-ink-2 hover:text-ink-1 hover:bg-ink-1/5'
-              }`}
-              style={active ? { backgroundImage: 'var(--grad)' } : undefined}
-            >
-              {m}
-            </button>
-          )
-        })}
-      </div>
+      {/* Held sideways a phone leaves it 160 px: with less edge there are still two in a row. */}
+      <CategoryRail
+        small
+        cell={52}
+        className="[@media(max-height:540px)_and_(orientation:landscape)]:!p-[3px]"
+        label="Difficulty"
+        value={value}
+        onChange={(m) => onChange?.(m)}
+        options={modes.map((m) => ({ key: m, label: m }))}
+      />
 
       {isCustom && (
         <div className="mt-3 rounded-xl glass-surface px-4 py-3 space-y-3">
