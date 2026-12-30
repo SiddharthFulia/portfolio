@@ -7,7 +7,7 @@
 //   scene.point({ x, y, spot, down, by })    where the player points
 //
 // In a room (components/play) the slab lies on the table of the room: `bare` leaves the
-// pond out, `you` is the side at the bottom, `plate` how high its name stands, in px.
+// pond out, `you` is the side at the bottom, `plate` how high its name stands, in px, or a function that measures it.
 import makeBakery from '../../../components/arcade/tabletop/bakery'
 import makeStage from '../../../components/arcade/tabletop/stage'
 import { TAU, calm, chance, drop, inOut, keyMark, lively, soft, tight } from '../../../components/arcade/tabletop/kit'
@@ -110,12 +110,12 @@ export default function makeScene(canvas, box, { bare = false, you = BLACK, plat
   const arrange = (view) => {
     const edge = N + RIM
     if (bare) {
-      const side = -RIM - view.left, plate = name * view.dot, r = Math.min(1.05, side * 0.36, (view.h - plate) * 0.3)
+      const side = -RIM - view.left, plate = (name.call ? name() : name) * view.dot, r = Math.min(1.05, side * 0.36, (view.h - plate) * 0.3)
       spots = { bowls: view.wide && side > 1.4 && r > 0.45 ? { [3 - you]: [view.left + side / 2, view.top + plate + r + 0.25, r], [you]: [view.right - side / 2, view.bottom - plate - r - 0.25, r] } : {}, pads: [], flower: null }
       return
     }
     if (view.wide) {
-      const side = -RIM - view.left, r = Math.min(1.05, side * 0.42), plate = name * view.dot
+      const side = -RIM - view.left, r = Math.min(1.05, side * 0.42), plate = (name.call ? name() : name) * view.dot
       spots = {
         bowls: side > 1.1 ? { [WHITE]: [view.left + side / 2, view.top + plate + r + 0.25, r], [BLACK]: [view.right - side / 2, view.bottom - plate - r - 0.25, r] } : {},
         pads: side > 0.8 ? [[view.right - side * 0.36, view.top + 0.75, Math.min(2.1, side * 0.86), 0, 0.5], [view.right - side * 0.86, view.top + 0.2, Math.min(1.3, side * 0.5), 2, 2.4], [view.left + side * 0.34, view.bottom - 0.55, Math.min(2, side * 0.85), 1, 3.6], [view.left + side * 0.95, view.bottom - 1.5, Math.min(1.1, side * 0.45), 0, 5.2]] : [],

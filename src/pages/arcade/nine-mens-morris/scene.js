@@ -11,7 +11,7 @@
 // of its side: from one end those still to be laid, from the other those taken.
 //
 // In a room (components/play) the stone lies on the table of the room: `bare` leaves
-// the cloister out, `you` is the side at the bottom, `plate` how high its name stands, in px.
+// the cloister out, `you` is the side at the bottom, `plate` how high its name stands, in px, or a function that measures it.
 import makeBakery from '../../../components/arcade/tabletop/bakery'
 import { TAU, calm, chance, drop, inOut, keyMark, lively } from '../../../components/arcade/tabletop/kit'
 import makeStage from '../../../components/arcade/tabletop/stage'
@@ -38,7 +38,7 @@ export default function makeScene(canvas, box, { bare = false, you = HUMAN, plat
   const arrange = (view) => {
     const edge = 6 + RIM
     if (view.wide) {
-      const side = -RIM - view.left, plate = name * view.dot, cols = side > 2.7 ? 4 : 3, gap = Math.min(0.78, (side - 0.12) / cols), size = gap * 1.12, rows = Math.ceil(11 / cols)
+      const side = -RIM - view.left, plate = (name.call ? name() : name) * view.dot, cols = side > 2.7 ? 4 : 3, gap = Math.min(0.78, (side - 0.12) / cols), size = gap * 1.12, rows = Math.ceil(11 / cols)
       const grid = (cx, y, dir) => (side < 0.7 ? [] : Array.from({ length: rows * cols }, (_, i) => [cx + ((i % cols) - (cols - 1) / 2) * gap + (chance(i + cx) - 0.5) * 0.07 * gap, y + dir * Math.floor(i / cols) * gap + (chance(i * 3 + cx) - 0.5) * 0.07 * gap, size]))
       const lx = view.left + side / 2, rx = view.right - side / 2, room = view.h - plate - rows * gap
       const dish = Math.min(2.1, side * 0.85, room * 0.6)
