@@ -69,7 +69,8 @@ function Composer({ onText, about }) {
 
 function ToolLink({ tool, text, onShow }) {
   const off = useWorkerStatus().status === "offline";
-  const later = off && tool.pc; // what works right now has no mark
+  const zsky = useWorkerStatus("zsky").known === "online";
+  const later = off && (tool.pc === "zsky" ? !zsky : tool.pc); // what works right now has no mark
   return (
     <li onPointerEnter={onShow} onFocus={onShow}>
       <Link to={tool.path} data-shatter className="group/tool flex min-h-[44px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-ink-1/[0.05]">
