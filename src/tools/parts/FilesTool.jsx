@@ -57,7 +57,7 @@ function Result({ result, before, many, large }) {
       {type.startsWith("video/") && <video src={url} controls playsInline className="tl-result-pic" />}
       <div className="tl-result-line">
         {many && !result.locked && type === "application/pdf" && <PdfCover blob={result.blob} />}
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1" data-long={result.note?.length > 60 || undefined}>
           <span className="tl-file-name">{result.name}</span>
           <span className="tl-hint">{sizeOf(result.blob.size)}{saved > 0 ? `, ${Math.min(99, saved)}% smaller` : ""}{result.note ? `. ${result.note}` : ""}</span>
         </span>
