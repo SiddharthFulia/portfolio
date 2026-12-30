@@ -2,9 +2,9 @@
    of the site; what is on the stage has its own. */
 /* the film grain of the site stays off: a colour on a stage has to be the colour in its code */
 body:has(.ds-bench)::after { display: none; }
-.ds-bench { display: flex; flex-direction: column; gap: 1rem; margin-top: 0.9rem; }
-.ds-main { display: contents; }
-.ds-view { position: relative; display: grid; place-items: center; min-width: 0; height: clamp(17rem, 42svh, 23rem); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 24px; background: radial-gradient(circle, rgb(var(--ink-1-c) / 0.13) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--surface-2); touch-action: pan-y; }
+.ds-bench { --stage: clamp(17rem, 42svh, 23rem); display: flex; flex-direction: column; gap: 1rem; margin-top: 0.9rem; }
+.ds-main, .ds-hold { display: contents; }
+.ds-view { position: relative; display: grid; place-items: center; min-width: 0; height: var(--stage); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 24px; background: radial-gradient(circle, rgb(var(--ink-1-c) / 0.13) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--surface-2); touch-action: pan-y; }
 .ds-view[data-bare] { display: block; place-items: normal; height: auto; overflow: visible; border: 0; border-radius: 0; background: none; }
 .ds-bar { order: 1; min-width: 0; display: grid; gap: 0.75rem; }
 .ds-side { order: 2; display: grid; align-content: start; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
@@ -18,7 +18,11 @@ body:has(.ds-bench)::after { display: none; }
 .ds-side .tl-color .tl-input { padding-inline: 0.65rem; }
 .ds-side .tl-switch { min-height: 44px; padding-block: 0.45rem; }
 @media (max-width: 899px) and (min-height: 600px) {
-  .ds-bench:not([data-flow]) .ds-view:not([data-bare]) { position: sticky; top: calc(var(--nav-bottom) + 0.4rem); z-index: 4; box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.5); }
+  /* the stage stays in sight as far as the settings go, then makes room for what is read below: .ds-hold reaches exactly that far */
+  .ds-bench[data-hold] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--stage) auto auto; }
+  .ds-bench[data-hold] .ds-hold { display: block; grid-area: 1 / 1 / 4 / 2; z-index: 4; pointer-events: none; }
+  .ds-bench[data-hold] .ds-view { position: sticky; top: calc(var(--nav-bottom) + 0.4rem); pointer-events: auto; box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.5); }
+  .ds-bench[data-hold] .ds-bar { grid-area: 2 / 1; } .ds-bench[data-hold] > .ds-side { grid-area: 3 / 1; }
 }
 @media (min-width: 900px) {
   .ds-bench:not([data-wide]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 23.5rem); align-items: start; }
@@ -176,8 +180,9 @@ body:has(.ds-bench)::after { display: none; }
 @media (max-width: 519px) { .ds-scene { grid-template-columns: minmax(0, 1fr); } .ds-scene > div { min-height: 160px; } }
 .ds-shades { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); }
 .ds-shades button { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.1rem; padding: 0.8rem 0.2rem; font-size: 0.8125rem; } .ds-shades span { font-family: var(--font-mono); font-size: 0.75rem; }
+.ds-ramp { display: none; } @media (max-width: 899px) { .ds-ramp { position: sticky; top: calc(var(--nav-bottom) + 0.4rem); z-index: 4; display: flex; height: 52px; overflow: hidden; border-radius: 14px; box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.5); } .ds-ramp i { flex: 1; } }
 .ds-shades b { font-size: 1rem; } .ds-shades button:hover { box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.55), inset 0 0 0 4px rgb(0 0 0 / 0.3); } .ds-shades button[data-own]::before { content: "yours"; margin-bottom: auto; font-size: 0.8125rem; font-weight: 600; }
-@media (max-width: 639px) { .ds-shades { grid-template-columns: none; grid-template-rows: repeat(11, minmax(0, 1fr)); } .ds-view:has(> .ds-shades) { height: 31rem; position: relative !important; top: 0 !important; } .ds-shades button { flex-direction: row; align-items: center; justify-content: space-between; padding: 0 1rem; } .ds-shades span { font-size: 0.875rem; } .ds-shades button[data-own]::before { order: 1; margin: 0; } .ds-shades span { order: 2; } }
+@media (max-width: 639px) { .ds-shades { grid-template-columns: none; grid-template-rows: repeat(11, minmax(0, 1fr)); } .ds-bench:has(.ds-shades) { --stage: 31rem; } .ds-view:has(> .ds-shades) { position: relative !important; top: 0 !important; } .ds-shades button { flex-direction: row; align-items: center; justify-content: space-between; padding: 0 1rem; } .ds-shades span { font-size: 0.875rem; } .ds-shades button[data-own]::before { order: 1; margin: 0; } .ds-shades span { order: 2; } }
 .ds-uses { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 .ds-uses > div { display: grid; justify-items: start; gap: 0.4rem; border-radius: 18px; padding: 1.1rem; box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.1); } .ds-uses span { border-radius: 99px; padding: 0.1rem 0.6rem; font-size: 0.8125rem; font-weight: 600; } .ds-uses b { font-size: 1.125rem; } .ds-uses p { font-size: 0.875rem; line-height: 1.45; }
 .ds-uses div div { display: flex; gap: 0.5rem; margin-top: 0.3rem; } .ds-uses em { border-radius: 10px; padding: 0.45rem 1rem; font-size: 0.875rem; font-style: normal; font-weight: 600; }
@@ -188,7 +193,7 @@ body:has(.ds-bench)::after { display: none; }
 .ds-mock > div { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; } .ds-mock > div i { width: 18px; height: 18px; border-radius: 6px; } .ds-mock > div span:first-of-type { margin-left: auto; }
 .ds-mock section { display: grid; justify-items: start; gap: 0.5rem; margin: auto 1rem; border-radius: 16px; padding: 1.1rem; } .ds-mock section > b { font-size: 1.125rem; line-height: 1.2; } .ds-mock p { line-height: 1.45; } .ds-mock em { border-radius: 99px; padding: 0.15rem 0.65rem; font-size: 0.8125rem; font-style: normal; font-weight: 600; }
 .ds-mock section div { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; margin-top: 0.3rem; } .ds-mock section span { flex: 1 1 6rem; border-radius: 9px; padding: 0.45rem 0.7rem; } .ds-mock strong { border-radius: 9px; padding: 0.45rem 0.9rem; font-weight: 600; }
-@media (max-width: 639px) { .ds-view:has(.ds-mocks) { height: 25rem; } .ds-mock > div span { display: none; } .ds-mock section { margin: auto 0.5rem; padding: 0.75rem; } .ds-mock { font-size: 0.8125rem; } }
+@media (max-width: 639px) { .ds-bench:has(.ds-mocks) { --stage: 25rem; } .ds-mock > div span { display: none; } .ds-mock section { margin: auto 0.5rem; padding: 0.75rem; } .ds-mock { font-size: 0.8125rem; } }
 .ds-turns { display: grid; gap: 0.35rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); } .ds-turns li { display: flex; align-items: center; gap: 0.5rem; min-height: 36px; font-size: 0.9375rem; } .ds-turns span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); } .ds-turns i { width: 24px; height: 24px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.2); } .ds-turns code { font-family: var(--font-mono); font-size: 0.8125rem; } .ds-turns svg { color: var(--text-2); }
 @media (max-width: 519px) { .ds-turns li { gap: 0.35rem; } .ds-turns svg { display: none; } }
 .ds-mix { position: absolute; inset: 0; display: grid; align-content: space-between; padding: clamp(1rem, 4cqw, 2rem); } .ds-mix b { display: block; font-size: clamp(2.4rem, 11cqw, 5rem); line-height: 1; letter-spacing: -0.03em; } .ds-mix span { display: block; margin-top: 0.4rem; }

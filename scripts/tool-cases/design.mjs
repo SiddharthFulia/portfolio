@@ -538,6 +538,10 @@ export default {
     { do: async (page) => { await field(page, 'Up to a page of').fill('1500'); await says(page, /first page width has to be smaller/); await field(page, 'Smallest').fill('big'); await says(page, /numbers above 0/) } },
   ],
   'type-scale': [
+    { do: async (page) => { // on a phone the sizes stay in sight as far as the last slider, and make room below
+      await page.setViewportSize({ width: 390, height: 844 }); const top = async (q) => (await page.locator(q).first().boundingBox()).y, to = (q, y) => page.locator(q).last().evaluate((e, y) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - y, behavior: 'instant' }), y)
+      await to('.ds-side .ant-slider', 600); await page.waitForTimeout(80); assert.ok(await top('.ds-view') >= 60, 'in sight'); await to('.ds-code', 200); await page.waitForTimeout(80); assert.ok(await top('.ds-view') < -100, 'gone')
+    } },
     { with: { base: 16, ratio: '1.5', up: 3, down: 1 }, do: async (page) => assert.deepEqual((await code(page, 'List')).split('\n').map((l) => Number(l.split('\t')[1])), [54, 36, 24, 16, 10.67]) },
     { do: async (page) => { assert.equal(await page.locator('[data-out="5"]').evaluate((e) => parseFloat(getComputedStyle(e).fontSize).toFixed(1)), (17 * 1.25 ** 5).toFixed(1)); await page.getByLabel('Whole pixels').click(); assert.ok((await code(page, 'List')).split('\n').every((l) => Number.isInteger(Number(l.split('\t')[1])))) } },
     { with: { up: 5000, ratio: 'tiny' }, do: async (page) => { const l = (await code(page, 'List')).split('\n'); assert.ok(l.length < 20 && !l.join().includes('NaN')) } },
@@ -599,15 +603,15 @@ export default {
     { do: async (page) => { await field(page, 'From').fill('x'); assert.doesNotMatch(await code(page, 'SVG'), /"x"|NaN|undefined/) } },
   ],
   'icon-finder': [
-    { do: async (page, help) => { // found by what it means
-      const find = page.getByLabel('Find an icon'), first = async (t) => { await find.fill(t); await page.waitForTimeout(250); return page.locator('.ds-iconwall button').evaluateAll((l) => l.slice(0, 8).map((e) => e.title)) }
-      assert.ok((await first('delete')).some((n) => n.startsWith('trash'))); assert.ok((await first('money')).some((n) => /banknote|coins|wallet/.test(n))); assert.equal((await first('heart'))[0], 'heart'); assert.ok((await first('arrow left'))[0] === 'arrow-left')
-      await page.locator('.ds-iconwall').getByRole('button', { name: 'arrow-left', exact: true }).click(); await page.getByLabel('Takes the colour of the text').click(); await field(page, 'Colour').fill('#0055ff')
     { do: async (page) => { // the first icons are there before the others have come, and nothing moves when they do
       let go; const wait = new Promise((r) => { go = r }); await page.route(/assets\/.*\.js/, async (r) => { const size = Number((await r.fetch().catch(() => null))?.headers()['content-length'] ?? 0); if (size > 300000) await wait; await r.continue() })
       await page.reload(); await page.locator('.ds-iconwall button').first().waitFor(); const place = () => page.evaluate(() => ['.ds-iconwall', '.ds-code', '.ds-tools'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY))), was = await place()
       assert.ok(await page.locator('.ds-iconwall button').count() >= 48); assert.match(await code(page, 'SVG'), /<path/); go(); await page.getByRole('button', { name: /Show more of 1,/ }).waitFor(); assert.deepEqual(await place(), was)
     } },
+    { do: async (page, help) => { // found by what it means
+      const find = page.getByLabel('Find an icon'), first = async (t) => { await find.fill(t); await page.waitForTimeout(250); return page.locator('.ds-iconwall button').evaluateAll((l) => l.slice(0, 8).map((e) => e.title)) }
+      assert.ok((await first('delete')).some((n) => n.startsWith('trash'))); assert.ok((await first('money')).some((n) => /banknote|coins|wallet/.test(n))); assert.equal((await first('heart'))[0], 'heart'); assert.ok((await first('arrow left'))[0] === 'arrow-left')
+      await page.locator('.ds-iconwall').getByRole('button', { name: 'arrow-left', exact: true }).click(); await page.getByLabel('Takes the colour of the text').click(); await field(page, 'Colour').fill('#0055ff')
       const pic = await help.image((await save(page, help, 'PNG')).bytes); assert.deepEqual([pic.width, pic.height], [512, 512]); close(pic.at(256, 256), [0, 85, 255, 255], 2, 'the line in the middle'); assert.equal(pic.at(20, 20)[3], 0)
       const css = await code(page, 'CSS'), p = await empty(page, `${css} .icon { width: 200px !important; height: 200px !important }`, '<i class="icon"></i>', { width: 200, height: 200 }), shot = await help.image(await shoot(p)); await p.close(); close(shot.at(100, 100).slice(0, 3), [0, 85, 255], 2, 'as a mask'); close(shot.at(5, 5).slice(0, 3), [255, 255, 255], 0)
     } },
@@ -651,11 +655,11 @@ export default {
     { with: { at: '99' }, do: async (page) => assert.doesNotMatch(await page.locator('.tl-page').innerText(), /NaN|undefined/) },
   ],
   'design-tokens': [
+    { in: '{"size":{"$type":"dimension","a":{"$value":{"value":8,"unit":"px"}},"b":{"$value":"{size.a}"}}}', want: (r) => r.stats.find((x) => x[0] === 'Links')[1] === '1' },
     { do: async (page) => { // to look at, and only the settings that count for what was pasted
       const look = page.locator('.ds-tokens'); await look.waitFor(); assert.deepEqual(await look.locator('section').evaluateAll((l) => l.map((e) => e.dataset.kind)), ['color', 'size', 'font', 'shadow', 'curve']); assert.match(await look.innerText(), /color-button\s+is color-accent/)
       await field(page, 'Tokens as JSON, or CSS with variables').fill(':root { --ink: #111; --link: var(--ink); --gap: 1.5rem }'); await page.waitForTimeout(300); assert.equal(await field(page, 'JSON becomes').count(), 0); assert.ok(await page.getByText('One flat list').count()); assert.equal(await look.locator('[data-kind=color] li').count(), 2)
     } },
-    { in: '{"size":{"$type":"dimension","a":{"$value":{"value":8,"unit":"px"}},"b":{"$value":"{size.a}"}}}', want: (r) => r.stats.find((x) => x[0] === 'Links')[1] === '1' },
     { in: '{"color":{"$type":"color","ink":{"$value":"#111111"},"link":{"$value":"{color.ink}"}},"space":{"small":{"$type":"dimension","$value":{"value":8,"unit":"px"}}}}', want: ':root {\n  --color-ink: #111111;\n  --color-link: var(--color-ink);\n  --space-small: 8px;\n}' },
     { in: '{"color":{"ink":{"value":"#111"},"link":{"value":"{color.ink.value}"}},"ease":[0.4,0,0.2,1]}', with: { to: 'scss', prefix: 'ds', keep: false }, want: '$ds-color-ink: #111;\n$ds-color-link: #111;\n$ds-ease: cubic-bezier(0.4, 0, 0.2, 1);' },
     { in: '{"color":{"ink":{"$value":"#111","$description":"Text"},"link":{"$value":"{color.ink}"}}}', with: { to: 'less' }, want: '@color-ink: #111; // Text\n@color-link: @color-ink;' },

@@ -171,9 +171,9 @@ function Studio({ spec, tool, work }) {
   const shared = { s, set, jump, work, tool, cut, live, tell };
   const list = saves?.(s, work, live) ?? [];
   return (
-    <div className="ds-bench" data-flow={spec.flow || undefined} data-wide={spec.wide || undefined}>
+    <div className="ds-bench" data-hold={(!spec.flow && !spec.bare && (Controls || fields)) ? true : undefined} data-wide={spec.wide || undefined}>
       <div className="ds-main">
-        <div className="ds-view" data-preview data-tall={spec.tall || undefined} data-bare={spec.bare || undefined} data-glide={glide ? true : undefined}><Stage {...shared} />{spec.hint && spec.hintAt !== "under" && !canUndo && !moved && <p className="ds-hint" style={spec.hintAt}>{spec.hint}</p>}</div>
+        <div className="ds-hold"><div className="ds-view" data-preview data-tall={spec.tall || undefined} data-bare={spec.bare || undefined} data-glide={glide ? true : undefined}><Stage {...shared} />{spec.hint && spec.hintAt !== "under" && !canUndo && !moved && <p className="ds-hint" style={spec.hintAt}>{spec.hint}</p>}</div></div>
         <div className="ds-bar">
           {spec.hint && <p className="ds-hint-under" data-always={spec.hintAt === "under" || undefined}>{spec.hint}</p>}
           {Thumb && presets?.length > 0 && (

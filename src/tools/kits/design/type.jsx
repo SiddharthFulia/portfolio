@@ -70,7 +70,7 @@ const NAMES = { "-2": "xs", "-1": "sm", 0: "base", 1: "lg", 2: "xl", 3: "2xl", 4
 export const typeScale = studio({
   allow: { ratio: SCALES.map((x) => String(x[0])), face: FACES.map((f) => f[0]) },
   start: { base: 17, ratio: "1.25", own: 1.3, up: 5, down: 2, face: FACES[0][0], weight: 700, whole: false, text: "Harbour" },
-  tall: true, flow: true,
+  tall: true,
   Stage: ({ s }) => <div className="ds-scale" tabIndex={0} role="region" aria-label="The sizes">{scaleOf(s).map((x) => <div key={x.step}><span><b>{NAMES[x.step]}</b><small>{round(x.px, 1)} px</small></span><p data-out={x.step} style={{ fontSize: x.px, lineHeight: leading(x.px), fontFamily: s.face, fontWeight: x.step > 0 ? s.weight : 400, letterSpacing: x.px > 30 ? "-0.025em" : undefined }}>{s.text || "Your words"}</p></div>)}</div>,
   fields: (s) => [{ id: "base", label: "Body size", type: "slider", min: 12, max: 24, step: 0.5, unit: " px" }, { id: "ratio", label: "From one step to the next", type: "choice", options: [...SCALES.map(([v, n]) => [String(v), `${v}, ${n}`]), ["own", "My own"]] }, ...(s.ratio === "own" ? [{ id: "own", label: "Times", type: "slider", min: 1.02, max: 2, step: 0.005 }] : []), { id: "up", label: "Steps up", type: "slider", min: 1, max: 8 }, { id: "down", label: "Steps down", type: "slider", min: 0, max: 2 }, { id: "whole", label: "Whole pixels", type: "switch" }, { id: "text", label: "Words", type: "text", wide: true }, { id: "face", label: "Letters", type: "choice", options: FACES }, { id: "weight", label: "Weight of the large ones", type: "slider", min: 300, max: 900, step: 100 }],
   Under: ({ s }) => { const l = scaleOf(s), at = (n) => l.find((x) => x.step === Math.min(n, s.up)) ?? l[0]; const style = (n) => ({ fontSize: at(n).px, lineHeight: leading(at(n).px) }); return <article className="ds-article" style={{ fontFamily: s.face }} data-preview><p style={style(-1)}>Guide</p><h2 style={{ ...style(4), fontWeight: s.weight }}>What to take on board</h2><p style={style(1)}>It is colder out there than on the quay, even in July.</p><p style={style(0)}>A warm coat, shoes with a light sole and something to eat. The rest is on the boat: life jackets, blankets, a kettle. Leave the umbrella at home, the wind will only take it.</p><h3 style={{ ...style(2), fontWeight: s.weight }}>If the weather turns</h3><p style={style(0)}>We call you the evening before. You choose another day or get your money back.</p></article>; },
@@ -135,7 +135,6 @@ const Glyphs = ({ chars, family, axes }) => {
 let made = 0;
 export const fontViewer = studio({
   start: { text: "Sailing past the old lighthouse, 1928", size: 56, line: 1.15, letter: 0, axes: {}, on: {}, dark: false },
-  flow: true,
   Stage: ({ s, work, live, tell }) => {
     const [wrong, setWrong] = useState(null), file = work.files[0];
     useEffect(() => {

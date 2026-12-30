@@ -28,7 +28,8 @@ export function Handle({ x, y, onMove, onRemove, onPick, label, step = 1, classN
     follow(e, (m) => onMove(((m.clientX - dx - box.left) / box.width) * 100, ((m.clientY - dy - box.top) / box.height) * 100, m));
   };
   const key = (e) => {
-    const a = ARROWS[e.key], k = step * (e.shiftKey ? 5 : 1);
+    // on a line the keys up and down count too, as on every slider
+    const a = rest.role === "slider" && { ArrowUp: [1, 0], ArrowDown: [-1, 0] }[e.key] || ARROWS[e.key], k = step * (e.shiftKey ? 5 : 1);
     if (a) { e.preventDefault(); e.stopPropagation(); onMove(x + a[0] * k, y + a[1] * k, e); }
     if (onRemove && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); onRemove(); }
   };

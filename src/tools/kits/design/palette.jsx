@@ -128,7 +128,9 @@ export const colorShades = studio({
       </div>
     );
   },
-  Controls: ({ s }) => !readColor(s.color) && <Note kind="error">That is not a colour I know. Write it like #ff8800 or rgb(255 136 0).</Note>,
+  Controls: ({ s }) => (readColor(s.color)
+    ? <div className="ds-ramp" aria-hidden>{shades(readColor(s.color), s).map((x) => <i key={x.step} style={{ background: hex(x.color) }} />)}</div> // on a phone the large ones are out of sight by the time the sliders come
+    : <Note kind="error">That is not a colour I know. Write it like #ff8800 or rgb(255 136 0).</Note>),
   fields: [
     { id: "color", label: "Your colour", type: "color", wide: true }, { id: "name", label: "Its name in the code", type: "text", wide: true }, { id: "exact", label: "Your colour is one of the steps", type: "switch" },
     { id: "chroma", label: "How vivid", type: "slider", min: 20, max: 160, unit: "%" }, { id: "shift", label: "Hue turns from light to dark", type: "slider", min: -40, max: 40, unit: "°" }, { id: "as", label: "Written as", type: "choice", options: [["hex", "HEX"], ["oklch", "OKLCH"], ["hsl", "HSL"]] },
