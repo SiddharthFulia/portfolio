@@ -60,6 +60,7 @@
 @media (max-width: 899px) {
   /* what was pressed stays in sight under the table */
   .tl-bench > .tl-panel.cd-picked { order: 2; position: sticky; bottom: 0.6rem; z-index: 2; gap: 0.4rem; padding: 0.8rem 1rem; background: var(--surface-1); box-shadow: 0 -10px 40px rgb(0 0 0 / 0.22); }
+  .tl-bench > .tl-panel.cd-picked[data-idle] { display: none; }
   .cd-picked .cd-one-sign { width: 3.75rem; height: 3.75rem; border-radius: 14px; font-size: 2rem; }
   .cd-picked .tl-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
   .cd-picked .tl-rows :is(.ant-btn, .cd-row-copy) { font-size: 0.8125rem; }

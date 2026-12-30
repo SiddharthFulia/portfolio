@@ -132,6 +132,13 @@ export default {
     { in: "漢", want: (r) => /CJK Unified Ideographs/.test(r.code[0]) },
   ],
   "special-characters": [{ do: async (page, { assert }) => {
+    // on a phone the panel of the picked sign waits for the first press, it covered the fields
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".cd-picked").waitFor({ state: "hidden" });
+    await press(page, "leftwards arrow");
+    await page.locator(".cd-picked").waitFor({ state: "visible" });
+    await page.setViewportSize(size);
     await page.getByLabel("Search by name").fill("half fraction");
     await press(page, "vulgar fraction one half");
     const rows = await page.locator(".tl-rows").innerText();

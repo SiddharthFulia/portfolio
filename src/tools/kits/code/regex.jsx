@@ -109,7 +109,7 @@ function Library({ work }) {
   const fits = PATTERNS.filter(([name, re, , about, , , group]) => words.every((w) => `${name} ${about} ${group} ${re}`.toLowerCase().includes(w)));
   const groups = [...new Set(fits.map((p) => p[6]))];
   return (
-    <div className="grid gap-8">
+    <div className="cd-page !gap-8">
       <div className="tl-panel"><Fields fields={[{ id: "q", label: "Search", type: "text", placeholder: "email, date, number, colour" }]} values={work.state} onChange={(v) => work.set(v)} /></div>
       {groups.map((g) => (
         <section key={g}>

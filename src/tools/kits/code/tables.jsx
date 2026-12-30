@@ -1,5 +1,5 @@
 // Two tables of characters to look at, search and copy from.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
@@ -14,6 +14,9 @@ const codes = (c) => {
   return [["Unicode", `U+${hex(n)}`], ["HTML", ENTITY[c] ? `&${ENTITY[c]};` : `&#x${hex(n, 1)};`], ["CSS", `"\\${hex(n)}"`], ["JavaScript", n > 0xffff ? `\\u{${hex(n)}}` : `\\u${hex(n)}`], ["UTF-8", hexOf(utf8(c), " ").toUpperCase()]];
 };
 
+// On a phone the panel of the picked sign covers a part of the table. It waits for the first press.
+const useIdle = (start) => { const [touched, set] = useState(false); return [start && !touched, () => set(true)]; };
+
 function Grid({ list, picked, pick, label }) {
   return (
     <ul className="cd-grid" aria-label={label}>
@@ -23,12 +26,12 @@ function Grid({ list, picked, pick, label }) {
 }
 
 function Special({ work }) {
-  const { q, group, picked } = work.state;
+  const { q, group, picked } = work.state, [idle, pressed] = useIdle(picked === specialCharacters.start.picked);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = useMemo(() => GROUPS.filter(([g]) => words.length || group === "all" || g === group).map(([g, list]) => [g, words.length ? list.filter(([c, name]) => c === q.trim() || words.every((w) => name.includes(w) || g.toLowerCase().includes(w))) : list]).filter(([, l]) => l.length), [q, group]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="tl-bench" data-form>
-      <div className="tl-panel cd-picked">
+      <div className="tl-panel cd-picked" data-idle={idle || undefined}>
         <div className="cd-one" aria-live="polite">
           <b className="cd-one-sign">{picked}</b>
           <div className="min-w-0"><h2 className="text-h3">{NAME_OF.get(picked)}</h2><div className="tl-actions mt-3"><CopyButton text={picked} variant="primary" label="Copy it" /></div></div>
@@ -36,8 +39,8 @@ function Special({ work }) {
         <ul className="tl-rows">{codes(picked).map(([k, v]) => <li key={k}><span>{k}</span><CopyButton text={v} label={v} variant="subtle" className="cd-row-copy" /></li>)}</ul>
       </div>
       <div className="tl-panel">
-        <Fields fields={[{ id: "q", label: "Search by name", type: "text", placeholder: "arrow, heart, half, euro" }, { id: "group", label: "Group", type: "choice", options: [["all", "All of them"], ...GROUPS.map(([g]) => [g, g])], when: () => !words.length }]} values={work.state} onChange={(v) => work.set(v)} />
-        {shown.map(([g, list]) => <section key={g}><h2 className="tl-label mb-2">{g}</h2><Grid label={g} list={list} picked={picked} pick={(c) => work.set({ picked: c })} /></section>)}
+        <Fields fields={[{ id: "q", label: "Search by name", type: "text", placeholder: "arrow, heart, half, euro", hint: "Press a sign to copy it and to see its codes." }, { id: "group", label: "Group", type: "choice", options: [["all", "All of them"], ...GROUPS.map(([g]) => [g, g])], when: () => !words.length }]} values={work.state} onChange={(v) => work.set(v)} />
+        {shown.map(([g, list]) => <section key={g}><h2 className="tl-label mb-2">{g}</h2><Grid label={g} list={list} picked={picked} pick={(c) => { pressed(); work.set({ picked: c }); }} /></section>)}
         {!shown.length && <p className="tl-nothing mx-auto my-8">Nothing has that name. Try one English word, such as star, dash or infinity.</p>}
       </div>
     </div>
@@ -54,20 +57,20 @@ const ASCII = Array.from({ length: 128 }, (_, n) => {
   return [c, NAME_OF.get(c), n === 32 ? "SP" : c, /\d/.test(c) ? "digit" : /[a-z]/i.test(c) ? "letter" : "sign"];
 });
 function Ascii({ work }) {
-  const { q, picked } = work.state;
+  const { q, picked } = work.state, [idle, pressed] = useIdle(picked === asciiTable.start.picked);
   const want = q.trim().toLowerCase();
   const n = picked.charCodeAt(0), [, name, short] = ASCII[n];
   const fits = ([c, long, text]) => { const k = c.charCodeAt(0); return !want || c === q || String(k) === want || k.toString(16).padStart(2, "0") === want.replace(/^0x/, "") || text.toLowerCase() === want || (want.length > 1 && long.includes(want)); };
   const list = ASCII.filter(fits);
   return (
     <div className="tl-bench" data-form>
-      <div className="tl-panel cd-picked">
+      <div className="tl-panel cd-picked" data-idle={idle || undefined}>
         <div className="cd-one" aria-live="polite"><b className="cd-one-sign">{short}</b><div><h2 className="text-h3">{name}</h2><p className="tl-hint mt-1">{n < 32 || n === 127 ? "A control character: it does something and shows nothing." : `Number ${n} of 128.`}</p></div></div>
         <ul className="tl-rows">{[["Decimal", String(n)], ["Hex", n.toString(16).toUpperCase().padStart(2, "0")], ["Octal", n.toString(8).padStart(3, "0")], ["Binary", n.toString(2).padStart(7, "0")], ["HTML", `&#${n};`], ...(n < 32 ? [["Key", `Ctrl+${String.fromCharCode(n + 64)}`]] : [])].map(([k, v]) => <li key={k}><span>{k}</span><CopyButton text={v} label={v} variant="subtle" className="cd-row-copy" /></li>)}</ul>
       </div>
       <div className="tl-panel">
         <Fields fields={[{ id: "q", label: "Search", type: "text", placeholder: "A, 65, 0x41, escape", hint: "A character, its number or its name." }]} values={work.state} onChange={(v) => work.set(v)} />
-        {list.length ? <Grid label="ASCII" list={list} picked={picked} pick={(c) => work.set({ picked: c })} /> : <p className="tl-nothing mx-auto my-8">Not in ASCII. It has 128 characters, the numbers 0 to 127.</p>}
+        {list.length ? <Grid label="ASCII" list={list} picked={picked} pick={(c) => { pressed(); work.set({ picked: c }); }} /> : <p className="tl-nothing mx-auto my-8">Not in ASCII. It has 128 characters, the numbers 0 to 127.</p>}
         <p className="cd-key"><span data-kind="control">Control</span><span data-kind="digit">Digits</span><span data-kind="letter">Letters</span><span data-kind="sign">Signs</span></p>
       </div>
     </div>
