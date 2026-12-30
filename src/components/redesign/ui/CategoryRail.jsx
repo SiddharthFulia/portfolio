@@ -36,6 +36,7 @@
 // brings the choice into view.
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { Button } from "../../ui";
+import { Capsule } from "../../glass/GlassLens";
 import { attachRail } from "../../glass/rail";
 import CountRoll from "./CountRoll";
 import "./category-rail.css";
@@ -226,12 +227,10 @@ export default function CategoryRail({
         <span className="slab-rim"><i data-follow /><b data-against /></span>
       </span>
       <div ref={strip} className={cell ? "rail-grid" : "rail-strip"}>
-        {["rail-hover", "rail-marker"].map((lens) => (
-          <span key={lens} aria-hidden className={lens}>
-            <i className="lens-glow" data-follow />
-            <span className="lens-rim"><i data-follow /><b data-against /></span>
-          </span>
-        ))}
+        <span aria-hidden className="rail-lenses">
+          <span className="rail-hover"><Capsule /></span>
+          <span className="rail-marker"><Capsule /></span>
+        </span>
         {options.map((o, i) => {
           const chosen = i === at;
           const empty = o.count === 0;

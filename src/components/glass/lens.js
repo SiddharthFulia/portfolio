@@ -35,25 +35,29 @@ function whenIdle(fn) {
 /** One capsule on springs, in the coordinates of its row.
     draw({ a, b, y, high, wide, tall, light, seen }): from a to b, middle at y,
     wide and tall are how much it is squeezed, light is where the highlight sits.
-    show(yes): it is about to be drawn, or has faded. */
-export function drop(draw, show) {
+    show(yes): it is about to be drawn, or has faded.
+    film(states, times): optional. Plays a glide that is worked out to its end
+    in one go, as animations of the browser: they stay smooth while the page is
+    busy with what the choice changed. Returns { progress, stop }. */
+export function drop(draw, show, film) {
   const calm = stillness();
   const L = { x: 0, v: 0, to: 0 }, R = { x: 0, v: 0, to: 0 }, Y = { x: 0, v: 0, to: 0 }, S = { x: 1, v: 0, to: 1 };
   let light = 0, lightTo = 0, seen = 0, seenTo = 0, on = false;
   let high = 0, whole = 0; // whole: the wider of the two words it goes between
   let raf = 0, last = 0, owed = 0;
+  let playing = null, reel = [], ending = 0; // the film, where the springs are in it, and when it is over
 
-  const paint = () => {
+  const shape = () => {
     const a = L.x, b = Math.max(R.x, L.x + high * 0.7);
     const stretch = Math.max(0, b - a - whole);
-    draw({ a, b, y: Y.x, high, wide: (1 + S.x) / 2, tall: (1 - Math.min(0.17, stretch / 520)) * S.x, light, seen });
+    return { a, b, y: Y.x, high, wide: (1 + S.x) / 2, tall: (1 - Math.min(0.17, stretch / 520)) * S.x, light, seen };
   };
+  const paint = () => draw(shape());
   const spring = (s, { k, c }) => { s.v += ((s.to - s.x) * k - s.v * c) * STEP; s.x += s.v * STEP; };
   const quiet = (s, e) => Math.abs(s.to - s.x) < e && Math.abs(s.v) < e * 20;
 
-  const tick = (now) => {
-    const dt = Math.min(last ? (now - last) / 1000 : 1 / 120, 1 / 20);
-    last = now;
+  // Moves everything on by dt seconds. True: it has arrived.
+  const advance = (dt) => {
     owed += dt;
     const rightwards = L.to + R.to > L.x + R.x;
     while (owed >= STEP) {
@@ -67,26 +71,62 @@ export function drop(draw, show) {
     if (R.x - L.x > most) { if (rightwards) L.x = R.x - most; else R.x = L.x + most; }
     light += (lightTo - light) * (1 - Math.exp(-dt / 0.045));
     seen += (seenTo - seen) * (1 - Math.exp(-dt / (seenTo ? 0.04 : 0.075)));
-    const done = quiet(L, 0.05) && quiet(R, 0.05) && quiet(Y, 0.05) && quiet(S, 0.001)
+    return quiet(L, 0.05) && quiet(R, 0.05) && quiet(Y, 0.05) && quiet(S, 0.001)
       && Math.abs(lightTo - light) < 0.2 && Math.abs(seenTo - seen) < 0.01;
-    if (done) rest(); else { paint(); raf = requestAnimationFrame(tick); }
   };
+  const tick = (now) => {
+    const dt = Math.min(last ? (now - last) / 1000 : 1 / 120, 1 / 20);
+    last = now;
+    if (advance(dt)) rest(); else { paint(); raf = requestAnimationFrame(tick); }
+  };
+
+  // Every frame of the quick start, every second one of the slow end.
+  const play = () => {
+    cancelAnimationFrame(raf); raf = 0; last = 0; owed = 0;
+    const keep = () => { states.push(shape()); times.push(time); reel.push([time, L.x, L.v, R.x, R.v, Y.x, Y.v, S.x, S.v, light, seen]); };
+    const states = [], times = [];
+    let time = 0, there = false;
+    reel = [];
+    keep();
+    while (!there && time < 2) { const dt = time < 0.3 ? 1 / 60 : 1 / 30; there = advance(dt); time += dt; keep(); }
+    playing = film(states, times);
+    ending = setTimeout(() => { const from = light; rest(); if (lightTo !== from) { light = from; run(); } }, time * 1000);
+  };
+  // Takes over from the film where it is now.
+  const cut = () => {
+    if (!playing) return;
+    const now = playing.progress(), n = reel.findIndex(([time]) => time > now);
+    const a = reel[n < 0 ? reel.length - 1 : Math.max(0, n - 1)], b = n < 0 ? a : reel[n];
+    const part = b === a ? 0 : (now - a[0]) / (b[0] - a[0]);
+    [, L.x, L.v, R.x, R.v, Y.x, Y.v, S.x, S.v, light, seen] = a.map((v, i) => v + (b[i] - v) * part);
+    paint();
+    stopFilm();
+  };
+  const stopFilm = () => { clearTimeout(ending); playing?.stop(); playing = null; };
+
   // Settled: exact values, no loop, and nothing left on screen once it is gone.
   const rest = () => {
     cancelAnimationFrame(raf);
     for (const s of [L, R, Y, S]) { s.x = s.to; s.v = 0; }
     light = lightTo; seen = seenTo; raf = 0; last = 0; owed = 0;
     paint();
+    stopFilm();
     if (!seen) { on = false; show(false); }
   };
-  const run = () => { if (calm.matches) rest(); else if (!raf) raf = requestAnimationFrame(tick); };
+  const run = () => {
+    if (calm.matches) return rest();
+    cut();
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
 
   return {
     calm,
     get on() { return on; },
-    get moving() { return !!raf; },
-    /** To the word from l to r, middle at y. x: where the pointer came in. */
-    aim({ l, r, y, h }, x) {
+    get moving() { return !!raf || !!playing; },
+    /** To the word from l to r, middle at y. x: where the pointer came in.
+        still: be there at once. */
+    aim({ l, r, y, h }, x, still) {
+      cut();
       L.to = l; R.to = r; Y.to = y; high = h;
       whole = Math.max(r - l, on ? R.x - L.x : 0);
       lightTo = calm.matches || x == null ? (l + r) / 2 : clamp(x, l, r);
@@ -100,16 +140,19 @@ export function drop(draw, show) {
         show(true);
       }
       S.to = 1; seenTo = 1;
-      run();
+      if (still) rest(); else if (film && !calm.matches) play(); else run();
     },
     /** The words moved under it: go with them, without gliding. */
     snap() { for (const s of [L, R, Y]) { s.x = s.to; s.v = 0; } },
-    /** At its place at once. */
-    settle() { rest(); },
-    stop() { cancelAnimationFrame(raf); },
+    stop() { cancelAnimationFrame(raf); stopFilm(); },
     leave() { L.to += 7; R.to -= 7; S.to = 0.82; seenTo = 0; run(); },
     press(yes) { const to = yes ? 0.88 : 1; if (S.to !== to) { S.to = to; run(); } },
-    shine(x) { lightTo = x == null ? (L.to + R.to) / 2 : clamp(x, L.to, R.to); run(); },
+    shine(x) {
+      const to = x == null ? (L.to + R.to) / 2 : clamp(x, L.to, R.to);
+      if (to === lightTo) return;
+      lightTo = to;
+      if (!playing) run(); // during a glide the light goes to the middle, and here after it
+    },
   };
 }
 
@@ -178,29 +221,54 @@ export function followWords(row, lens, measure, skip = () => false) {
   };
 }
 
+/** Draws a capsule by moving its two halves (Half in GlassLens.jsx), without a
+    size that changes: that would lay out the row again in every frame.
+    layers: every part keeps a layer of its own on the graphics card. Good for
+    what follows a pointer; what mostly stands still would only make each frame
+    of the page dearer. Returns { draw, film } for drop(). */
+export function inHalves(move, { long = () => LENS_LONG, layers = true } = {}) {
+  const halves = [...move.children].map((half) => half.firstElementChild);
+  const parts = [move, ...halves];
+  halves.forEach((body) => parts.push(...body.querySelectorAll("[data-follow]"), body.querySelector("[data-against]")));
+  const px = (v) => Math.round(v * 100) / 100;
+  const each = (parts.length - 3) / 2; // lights per half, the last one is the lower edge's
+
+  // Where every part stands, in the order of `parts`. In a film the middle may
+  // lie between two pixels, at rest the join would show.
+  const by = layers ? (x, y = 0) => `translate3d(${x}px,${y}px,0)` : (x, y = 0) => `translate(${x}px,${y}px)`;
+  const places = ({ a, b, y, wide, tall, light }, whole) => {
+    const L = long(), dpr = window.devicePixelRatio || 1;
+    const middle = (a + b) / 2, mid = whole ? Math.round(middle * dpr) / dpr : middle;
+    const lit = (from) => Array.from({ length: each }, (_, i) => by(px((i < each - 1 ? light : a + b - light) - from)));
+    return [
+      `${by(mid, px(y))} scale(${wide.toFixed(4)},${tall.toFixed(4)})`,
+      by(px(a - mid + L / 2)), by(px(b - mid - L)),
+      ...lit(a), ...lit(b - L),
+    ];
+  };
+  const draw = (at) => {
+    places(at, true).forEach((place, i) => { parts[i].style.transform = place; });
+    halves.forEach((body) => { body.style.opacity = at.seen; });
+  };
+  // Three things move in a film. The lights stand at once where they belong in
+  // the new shape: whatever is animated costs a style in every frame of the page.
+  const film = (states, times) => {
+    const end = times[times.length - 1];
+    places(states[states.length - 1], true).forEach((place, i) => { if (i > 2) parts[i].style.transform = place; });
+    const all = states.map((at) => places(at, false)), fades = states.some((at) => at.seen < 0.99);
+    const reels = [move, ...halves].map((el, i) => el.animate(
+      all.map((place, n) => ({ transform: place[i], offset: times[n] / end, ...(fades && i && { opacity: states[n].seen }) })),
+      { duration: end * 1000, fill: "forwards" },
+    ));
+    return { progress: () => (reels[0].currentTime ?? 0) / 1000, stop: () => reels.forEach((r) => r.cancel()) };
+  };
+  return { draw, film };
+}
+
 /** The lens of the header. `warm`: draw it once ahead of time. Only the lens
     that bends light is worth it. */
 export function attachLens(layer, row, { height, reach, warm }) {
-  const move = layer.firstElementChild;
-  const [left, right] = [...move.children].map((half) => {
-    const body = half.firstElementChild;
-    return { body, top: body.querySelectorAll("[data-follow]"), low: body.querySelector("[data-against]") };
-  });
-
-  const draw = ({ a, b, y, wide, tall, light, seen }) => {
-    const dpr = window.devicePixelRatio || 1;
-    const mid = Math.round(((a + b) / 2) * dpr) / dpr; // whole pixels, or the join shows
-    move.style.transform = `translate3d(${mid}px,${y}px,0) scale(${wide},${tall})`;
-    const la = a - mid + LENS_LONG / 2, rb = b - mid - LENS_LONG;
-    left.body.style.transform = `translate3d(${la}px,0,0)`;
-    right.body.style.transform = `translate3d(${rb}px,0,0)`;
-    left.body.style.opacity = right.body.style.opacity = seen;
-    const lo = light, hi = a + b - light; // the lower edge answers from the other side
-    for (const el of left.top) el.style.transform = `translate3d(${lo - a}px,0,0)`;
-    for (const el of right.top) el.style.transform = `translate3d(${lo - b + LENS_LONG}px,0,0)`;
-    left.low.style.transform = `translate3d(${hi - a}px,0,0)`;
-    right.low.style.transform = `translate3d(${hi - b + LENS_LONG}px,0,0)`;
-  };
+  const { draw } = inHalves(layer.firstElementChild);
   const lens = drop(draw, (yes) => layer.toggleAttribute("data-on", yes));
   const words = followWords(row, lens, (el) => {
     const box = el.getBoundingClientRect(), base = layer.getBoundingClientRect();

@@ -1,21 +1,23 @@
 // The glass of a CategoryRail, on the header's springs: the marker on the
 // choice, a quieter lens under the pointer and the light along the bar.
 // Looks in redesign/ui/category-rail.css.
-import { drop, followWords } from "./lens";
+import { LENS_LONG, drop, followWords, inHalves } from "./lens";
 
 const move = (el, x) => { el.style.transform = `translateX(${x}px)`; };
 
-function capsule(el) {
-  const top = el.querySelectorAll("[data-follow]"), low = el.querySelector("[data-against]");
-  const draw = ({ a, b, y, high, wide, tall, light, seen }) => {
-    el.style.width = `${b - a}px`;
-    el.style.height = `${high}px`;
-    el.style.transform = `translate(${a}px, ${y - high / 2}px) scale(${wide}, ${tall})`;
-    el.style.opacity = seen;
-    top.forEach((i) => move(i, light - a));
-    move(low, b - light);
+function capsule(el, filmed) {
+  let long = 0, high = 0;
+  const { draw, film } = inHalves(el.firstElementChild, { long: () => long, layers: !filmed });
+  const size = (states) => {
+    const need = Math.max(...states.map((at) => at.b - at.a)) + 60; // the round end of each copy stays behind the middle
+    if (need > long) el.style.setProperty("--long", `${long = Math.max(LENS_LONG, Math.ceil(need / 40) * 40)}px`);
+    if (states[0].high !== high) el.style.setProperty("--tall", `${high = states[0].high}px`);
   };
-  return drop(draw, (yes) => el.toggleAttribute("data-on", yes));
+  return drop(
+    (at) => { size([at]); draw(at); },
+    (yes) => el.toggleAttribute("data-on", yes),
+    filmed && el.animate ? (states, times) => { size(states); return film(states, times); } : undefined,
+  );
 }
 
 /** bar: the whole control. Inside it .rail-glass, and in the row that holds the
@@ -23,9 +25,13 @@ function capsule(el) {
 export function attachRail(bar, row) {
   const glass = bar.querySelector(".rail-glass");
   const top = glass.querySelectorAll("[data-follow]"), low = glass.querySelector("[data-against]");
-  const marker = capsule(row.querySelector(".rail-marker"));
+  const marker = capsule(row.querySelector(".rail-marker"), true);
   const hover = capsule(row.querySelector(".rail-hover"));
   let chosen = null, at = null, over = false;
+  // Sizes are read when they change, and where the row stands once it stopped:
+  // asking while it scrolls lays out the page just when it is busy with the choice.
+  let wide = bar.clientWidth;
+  const watch = new ResizeObserver(() => { if (wide === (wide = bar.clientWidth) || over) return; home(); });
 
   const spot = (el) => ({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, y: el.offsetTop + el.offsetHeight / 2, h: el.offsetHeight });
   const words = followWords(row, hover, (el) => {
@@ -34,8 +40,8 @@ export function attachRail(bar, row) {
   }, (el) => el === chosen);
 
   // At rest the light stands over the choice, with a mouse it goes along.
-  const lamp = (x) => { top.forEach((i) => move(i, x)); move(low, bar.clientWidth - x); };
-  const home = () => lamp(at ? (at.l + at.r) / 2 - row.scrollLeft : bar.clientWidth * 0.3);
+  const lamp = (x) => { top.forEach((i) => move(i, x)); move(low, wide - x); };
+  const home = () => lamp(at ? (at.l + at.r) / 2 - row.scrollLeft : wide * 0.3);
   const onMove = (e) => {
     if (e.pointerType === "touch") return;
     const x = e.clientX - bar.getBoundingClientRect().left;
@@ -44,9 +50,11 @@ export function attachRail(bar, row) {
     if (at) marker.shine(e.target.closest?.(".rail-option") === chosen ? x + row.scrollLeft : null);
   };
   const onLeave = () => { over = false; home(); if (at) marker.shine(null); };
-  const onScroll = () => { if (!over) home(); };
+  let stopped = 0;
+  const onScroll = () => { clearTimeout(stopped); if (!over) stopped = setTimeout(home, 90); };
   const onDown = (e) => { if (at && e.pointerType !== "touch" && !marker.calm.matches && chosen.contains(e.target)) marker.press(true); };
   const onUp = () => { if (at) marker.press(false); };
+  watch.observe(bar);
   bar.addEventListener("pointermove", onMove, { passive: true });
   bar.addEventListener("pointerleave", onLeave);
   bar.addEventListener("pointerdown", onDown);
@@ -64,11 +72,13 @@ export function attachRail(bar, row) {
       if (same) return;
       at = to;
       const { moving } = marker; // on its way: it goes on to the new place
-      if (at) { marker.aim(at); if (!glide && !moving) marker.settle(); } else marker.leave();
+      if (at) marker.aim(at, null, !glide && !moving); else marker.leave();
       words.check();
       if (!over) home();
     },
     stop() {
+      watch.disconnect();
+      clearTimeout(stopped);
       words.stop();
       hover.stop();
       marker.stop();

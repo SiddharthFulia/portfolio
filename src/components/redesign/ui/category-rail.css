@@ -69,29 +69,24 @@
 
 /* The capsule on the choice and the one under the pointer: the header's lens,
    drawn in one piece because it may be as wide as the page. */
+.rail-lenses { position: absolute; inset: 0; z-index: -1; contain: layout size; pointer-events: none; }
 .rail-marker,
-.rail-hover {
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  top: 0;
-  display: none;
-  overflow: hidden;
+.rail-hover { --tall: 44px; --long: 340px; --room: 14px; position: absolute; left: 0; top: 0; display: none; }
+.rail-marker[data-on], .rail-hover[data-on] { display: block; }
+.rail-lenses .lens-body {
   border-radius: var(--round);
   background: var(--glass-fill), var(--lens-base, transparent);
   box-shadow: var(--glass-in), 0 6px 12px -6px rgb(0 0 0 / 0.8), 0 1px 3px rgb(0 0 0 / 0.35);
-  pointer-events: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.rail-marker[data-on], .rail-hover[data-on] { display: block; }
-:is(.rail-marker, .rail-hover) > .lens-rim { border-radius: inherit; }
-[data-theme="light"] :is(.rail-marker, .rail-hover):not([data-theme="dark"] *) {
-  --lens-base: linear-gradient(#fff, #fff);
-  box-shadow: var(--glass-in), 0 6px 12px -6px rgb(20 18 24 / 0.34), 0 1px 3px rgb(20 18 24 / 0.14);
-}
+.rail-lenses .lens-rim { border-radius: inherit; }
+[data-theme="light"] .rail-lenses:not([data-theme="dark"] *) { --lens-base: linear-gradient(#fff, #fff); }
+[data-theme="light"] .rail-lenses:not([data-theme="dark"] *) .lens-body { box-shadow: var(--glass-in), 0 6px 12px -6px rgb(20 18 24 / 0.34), 0 1px 3px rgb(20 18 24 / 0.14); }
 /* white light on white would wipe out the upper edge */
-[data-theme="light"] .rail-marker:not([data-theme="dark"] *) > .lens-rim > i { opacity: 0.45; }
-.rail-hover.rail-hover { background: var(--glass-fill); box-shadow: inset 0 0 8px 1px rgb(var(--ink-1-c) / 0.07); }
-.rail-hover > :is(.lens-rim, .lens-glow) { opacity: 0.5; }
+[data-theme="light"] .rail-lenses:not([data-theme="dark"] *) .rail-marker .lens-rim > i { opacity: 0.45; }
+.rail-lenses.rail-lenses .rail-hover .lens-body { background: var(--glass-fill); box-shadow: inset 0 0 8px 1px rgb(var(--ink-1-c) / 0.07); }
+.rail-hover :is(.lens-rim, .lens-glow) { opacity: 0.5; }
 
 /* ── One option ─────────────────────────────────────────────────── */
 .rail .rail-option.rail-option.rail-option {
@@ -257,5 +252,5 @@ body:has(.rail-dock) { overflow-x: clip; }
 
 /* As in glass.css: the 0.01ms of tokens.css would keep the marker behind by a frame. */
 @media (prefers-reduced-motion: reduce) {
-  .rail-marker, .rail-hover, .rail-marker *, .rail-hover * { transition: none !important; }
+  .rail-lenses * { transition: none !important; }
 }

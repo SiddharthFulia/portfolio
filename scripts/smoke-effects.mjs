@@ -72,6 +72,9 @@ async function visit(path, { watch = 'canvas', calm = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: calm ? 'reduce' : 'no-preference' })
   await ctx.route((url) => url.origin !== ORIGIN, (route) => route.abort())
   await ctx.addInitScript(recorder, watch)
+  await ctx.addInitScript(() => { // where the pill of a switch is: from the left end of its first half to the right end of its second
+    window.pillOf = (rail) => { const [l, r] = [...rail.querySelectorAll('.rail-marker .lens-body')].map((h) => h.getBoundingClientRect()); return { left: l.left, right: r.right } }
+  })
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => { const msg = e?.message || String(e); if (!ignorable(msg)) errors.push(msg) })
@@ -234,15 +237,15 @@ const strangers = (pictures) => {
 const EFFECTS = [
   { name: 'switches', path: '/algorithms/dsu',
     async live(page, ok) {
-      const row = page.getByRole('tablist', { name: 'Language' }), at = () => row.evaluate((r) => { const m = r.querySelector('.rail-marker').getBoundingClientRect(), c = r.querySelector('[data-chosen]').getBoundingClientRect(); return { left: m.left, off: Math.max(Math.abs(m.left - c.left), Math.abs(m.right - c.right)), word: r.querySelector('[data-chosen]').textContent.trim() } })
-      const rests = () => until(page, () => { const r = document.querySelector('.rail[aria-label="Language"]'), m = r.querySelector('.rail-marker').getBoundingClientRect(), c = r.querySelector('[data-chosen]').getBoundingClientRect(); return Math.abs(m.left - c.left) < 1 && Math.abs(m.right - c.right) < 1 })
+      const row = page.getByRole('tablist', { name: 'Language' }), at = () => row.evaluate((r) => { const m = window.pillOf(r), c = r.querySelector('[data-chosen]').getBoundingClientRect(); return { left: m.left, off: Math.max(Math.abs(m.left - c.left), Math.abs(m.right - c.right)), word: r.querySelector('[data-chosen]').textContent.trim() } })
+      const rests = () => until(page, () => { const r = document.querySelector('.rail[aria-label="Language"]'), m = window.pillOf(r), c = r.querySelector('[data-chosen]').getBoundingClientRect(); return Math.abs(m.left - c.left) < 1 && Math.abs(m.right - c.right) < 1 })
       await show(row)
       ok('the languages wear the glass of the header', await until(page, () => {
         const slab = document.querySelector('header .slab-body'), bar = document.querySelector('.rail[aria-label="Language"] .rail-glass')
         return slab && bar && getComputedStyle(slab, '::after').boxShadow === getComputedStyle(bar).boxShadow
       }))
       // Every place the marker has been at since the press.
-      await page.evaluate(() => { const m = document.querySelector('.rail[aria-label="Language"] .rail-marker'), seen = window.__way = new Set(); const look = () => { seen.add(Math.round(m.getBoundingClientRect().left)); requestAnimationFrame(look) }; look() })
+      await page.evaluate(() => { const m = document.querySelector('.rail[aria-label="Language"]'), seen = window.__way = new Set(); const look = () => { seen.add(Math.round(window.pillOf(m).left)); requestAnimationFrame(look) }; look() })
       const from = await at()
       await row.getByRole('tab').last().click()
       const there = await rests(), way = await page.evaluate(() => window.__way.size), to = await at()
@@ -270,7 +273,7 @@ const EFFECTS = [
         const last = [...r.querySelectorAll('.rail-option')].at(-1)
         last.click()
         while (!last.hasAttribute('data-chosen')) await new Promise(requestAnimationFrame)
-        return Math.abs(r.querySelector('.rail-marker').getBoundingClientRect().left - last.getBoundingClientRect().left) < 1
+        return Math.abs(window.pillOf(r).left - last.getBoundingClientRect().left) < 1
       }))
     } },
   { name: 'headlines', path: '/ai/audio', alone: true, // nine windows at a time

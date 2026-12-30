@@ -7,6 +7,9 @@
 import { useEffect, useRef } from "react";
 import { attachLens, attachRimLight } from "./lens";
 
+/** One capsule in two halves, moved by inHalves in lens.js. */
+export const Capsule = () => <span className="lens-move"><Half /><Half /></span>;
+
 const Half = () => (
   <span className="lens-half">
     <span className="lens-body">
@@ -29,7 +32,7 @@ export default function GlassLens({ row, soft = false }) {
   );
   return (
     <span ref={ref} aria-hidden className={soft ? "lens lens-soft" : "lens"}>
-      <span className="lens-move"><Half /><Half /></span>
+      <Capsule />
     </span>
   );
 }
