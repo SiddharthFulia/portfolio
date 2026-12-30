@@ -21,7 +21,7 @@ const read = (key) => { try { return localStorage.getItem(`arcade.wordle.${key}`
 const keep = (key, value) => { try { localStorage.setItem(`arcade.wordle.${key}`, String(value)) } catch { /* private mode */ } }
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const newGame = () => ({ answer: pickAnswer(), history: [], typed: '', status: 'playing', turning: -1 }) // turning: the row whose flaps are still moving
+const newGame = (everyday) => ({ answer: pickAnswer(everyday), history: [], typed: '', status: 'playing', turning: -1 }) // turning: the row whose flaps are still moving
 const face = (letter = '', mark = '') => ({ letter: letter.toUpperCase(), mark })
 
 export default function Wordle() {
@@ -30,7 +30,7 @@ export default function Wordle() {
   const set = mode === 'Custom' ? custom : DIFFICULTIES[mode] || DIFFICULTIES.Medium
   const tries = Math.max(3, Math.min(10, Math.round(set.attempts || 6)))
 
-  const [game, setGame] = useState(newGame)
+  const [game, setGame] = useState(() => newGame(set.everyday))
   const [says, setSays] = useState(null) // why a guess was not taken
   const [paused, setPaused] = useState(false)
   const [soundOn, toggleSound] = useSound()
@@ -52,7 +52,7 @@ export default function Wordle() {
 
   // What the handlers read, so they never act on an older picture of the game.
   const live = useRef(null)
-  live.current = { game, paused, hard, common: !!set.strictDict, tries, streak, best }
+  live.current = { game, paused, hard, common: !!set.strictDict, everyday: set.everyday, tries, streak, best }
 
   const hands = useMemo(() => {
     const change = (next) => { live.current.game = { ...live.current.game, ...next }; setGame(live.current.game) }
@@ -111,7 +111,7 @@ export default function Wordle() {
       },
       again() {
         clearTimeout(timers.current.turn) // a row still turning must not end the new game
-        live.current.game = newGame()
+        live.current.game = newGame(live.current.everyday)
         setGame(live.current.game)
         setSays(null)
         setCopied(false)

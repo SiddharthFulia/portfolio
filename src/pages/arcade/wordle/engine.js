@@ -1,12 +1,15 @@
 // The rules of Wordle, without a picture. A mark is one letter per place of a
 // guess: g right spot, y wrong spot, x not in the word (or no further copy of
 // it). A game is its list of guesses: [{ guess, mark }].
-import { ANSWERS, VALID_GUESSES } from '../wordleWords.js'
+import { ANSWERS, EVERYDAY, VALID_GUESSES } from '../wordleWords.js'
 
 export const COLS = 5
 const COMMON = new Set(ANSWERS)
 
-export const pickAnswer = (random = Math.random) => ANSWERS[Math.floor(random() * ANSWERS.length)]
+export function pickAnswer(everyday, random = Math.random) {
+  const words = everyday ? EVERYDAY : ANSWERS
+  return words[Math.floor(random() * words.length)]
+}
 
 // The right spots are taken out first. What is left of the answer is then given
 // to the other letters from the left, one copy each: NAANA against CANAL gets

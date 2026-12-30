@@ -1,6 +1,6 @@
 // The words and the settings around Wordle.
 export const DIFFICULTIES = {
-  Easy:   { attempts: 8, hardMode: false, strictDict: false },
+  Easy:   { attempts: 8, hardMode: false, strictDict: false, everyday: true }, // hides only words a beginner knows
   Medium: { attempts: 6, hardMode: false, strictDict: false },
   Hard:   { attempts: 4, hardMode: true,  strictDict: true },
 }
@@ -24,5 +24,5 @@ export const RULES = [
   { heading: 'The keys', body: 'The keys take on the best colour their letter has had. A letter that is not in the word goes dark.' },
   { heading: 'Streak', body: 'Every word you find makes your streak longer, and it is kept for your next visit. A lost word or "Give up" ends it.' },
   { heading: 'Hard mode', body: 'What you have found has to be used: a green letter stays in its spot, and a yellow one has to be in every guess after it. It can be switched before the first guess.' },
-  { heading: 'Difficulty', body: 'Easy gives 8 guesses, Medium 6. Hard gives 4, with hard mode on, and takes common words only. Custom lets you set all three.' },
+  { heading: 'Difficulty', body: 'Easy hides everyday words only and gives 8 guesses, Medium 6. Hard gives 4, with hard mode on, and takes common words only. Custom lets you set all three.' },
 ]

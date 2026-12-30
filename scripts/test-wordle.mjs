@@ -1,6 +1,7 @@
 // The rules of Wordle without a browser.  node scripts/test-wordle.mjs
-import { ANSWERS, VALID_GUESSES } from '../src/pages/arcade/wordleWords.js'
+import { ANSWERS, EVERYDAY, VALID_GUESSES } from '../src/pages/arcade/wordleWords.js'
 import { COLS, keyMarks, markGuess, pickAnswer, refusal, shareText } from '../src/pages/arcade/wordle/engine.js'
+import { DIFFICULTIES } from '../src/pages/arcade/wordle/rules.js'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${right ? '' : ` ${more}`}`) }
@@ -53,9 +54,37 @@ ok('a guess that uses all hints is taken', refusal('crepe', hint, HARD) === null
 ok('the answer is never refused in hard mode', Array.from({ length: 4000 }, () => { const answer = any(ANSWERS); return refusal(answer, play(answer, any(all), any(all), any(all)), { hard: true, common: true }) }).every((r) => r === null))
 
 ok('the words have five letters and every answer may be guessed', ANSWERS.every((w) => w.length === COLS && VALID_GUESSES.has(w)))
-ok('the answer is drawn from the common words', Array.from({ length: 500 }, () => pickAnswer(next)).every((w) => ANSWERS.includes(w)) && pickAnswer(() => 0.999999) === ANSWERS.at(-1))
+ok('the answer is drawn from the common words', Array.from({ length: 500 }, () => pickAnswer(false, next)).every((w) => ANSWERS.includes(w)) && pickAnswer(false, () => 0.999999) === ANSWERS.at(-1))
+ok('on Easy from the everyday ones', Array.from({ length: 500 }, () => pickAnswer(true, next)).every((w) => EVERYDAY.includes(w)) && EVERYDAY.every((w) => ANSWERS.includes(w)) && !ANSWERS.some((w, i) => ANSWERS.indexOf(w) !== i))
 ok('the text to share', shareText(play('crepe', 'speed', 'crepe'), { won: true, rows: 6, hard: true }) === 'Wordle · Codex  2/6*\n⬛🟨🟩🟨⬛\n🟩🟩🟩🟩🟩')
 ok('and of a lost word', shareText(play('crepe', 'mount'), { won: false, rows: 4 }) === 'Wordle · Codex  X/4\n⬛⬛⬛⬛⬛')
+
+// Somebody plays. A beginner knows the everyday words, somebody with practice
+// seven of ten of the others too, and nobody all of them. One clue in twenty is
+// forgotten in every guess, and of the words that fit only one in four comes to
+// mind. If none does, it is any word with the right spots, or just any word.
+function someone(level, random) {
+  const { attempts: rows, hardMode: hard, strictDict: common, everyday } = DIFFICULTIES[level], easy = new Set(EVERYDAY)
+  const one = (list) => list[Math.floor(random() * list.length)], knows = ANSWERS.filter((w) => random() < (easy.has(w) ? 0.95 : level === 'Easy' ? 0.2 : 0.7))
+  const answer = pickAnswer(everyday, random), history = []
+  while (history.length < rows) {
+    const clues = history.flatMap(({ guess, mark }) => [...mark].map((m, i) => ({ guess, mark, m, i }))).filter(() => random() > 0.05)
+    const fits = (w) => clues.every(({ guess, mark, m, i }) => {
+      const ch = guess[i], more = [...guess].some((c, k) => c === ch && mark[k] !== 'x')
+      return m === 'g' ? w[i] === ch : w[i] !== ch && (m === 'y' ? w.includes(ch) : more || !w.includes(ch))
+    })
+    const mind = history.length ? knows.filter((w) => fits(w) && random() < 0.25) : knows, spots = clues.filter((c) => c.m === 'g')
+    let guess = mind.length ? one(mind) : one(knows.filter((w) => spots.every((c) => w[c.i] === c.guess[c.i])))
+    for (let t = 0; !guess || refusal(guess, history, { hard, common }); t++) guess = one(t < 200 ? knows : ANSWERS)
+    history.push({ guess, mark: markGuess(guess, answer) })
+    if (guess === answer) return history.length
+  }
+  return 0
+}
+for (const [level, least, most] of [['Easy', 0.8, 1], ['Medium', 0.3, 0.7], ['Hard', 0.001, 1]]) {
+  const rounds = Array.from({ length: 1000 }, (_, seed) => someone(level, dice(seed * 7919 + 17))), won = rounds.filter(Boolean), share = won.length / rounds.length
+  ok(`${level}: a player wins ${(share * 100).toFixed(1)} % of 1,000 words, in ${(won.reduce((a, b) => a + b, 0) / won.length).toFixed(1)} of ${DIFFICULTIES[level].attempts} tries`, share >= least && share <= most, `(${least * 100} to ${most * 100} % wanted)`)
+}
 
 console.log(failed ? `${failed} failed` : 'all good')
 process.exit(failed ? 1 : 0)
