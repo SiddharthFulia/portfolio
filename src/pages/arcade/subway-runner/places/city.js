@@ -44,7 +44,7 @@ export default function city(b, glows, panes) {
 
 function platform(b, side) {
   const at = side > 0 ? [EDGE, BACK] : [-BACK, -EDGE]
-  b.look('#1c5a50', { on: TILE, per: 1.1 }).face([at[0], -0.2, 6], [at[1], -0.2, 6], [at[1], PLATFORM, 6], [at[0], PLATFORM, 6])
+  b.look('#5fa596', { on: TILE, per: 1.1, glow: 0.22 }).face([at[0], -0.2, 6], [at[1], -0.2, 6], [at[1], PLATFORM, 6], [at[0], PLATFORM, 6])
   along(6, -LONG, 5, (z, d) => {
     const x = side * EDGE, out = side * (BACK - EDGE)
     b.look('#1c5a50', { on: TILE, per: 1.1, gloss: 0.5 }).box(x + side * 0.1, -0.25, z, 0.1, PLATFORM + 0.12, d, 'dbfu')

@@ -33,13 +33,13 @@ export function makeBits(stage, most = 240) {
   const list = []
   const r = random(3331)
 
-  const add = (kind, n, { x, y, z, color: hue, size = 0.1, speed = 2, up = 1, fall = 5, life = 0.6, ride = 1, wide = 1, drag = 1.5 }) => {
+  const add = (kind, n, { x, y, z, color: hue, size = 0.1, speed = 2, up = 1, fall = 5, life = 0.6, ride = 1, wide = 1, tall = 0, drag = 1.5 }) => {
     const share = stage.quality > 1 ? 1 : 0.5
     for (let i = 0; i < Math.ceil(n * share) && list.length < most; i++) {
       const a = r() * Math.PI * 2, v = speed * (0.4 + r() * 0.8)
       tint.set(Array.isArray(hue) ? hue[i % hue.length] : hue)
       if (kind !== SPARK) tint.convertLinearToSRGB()
-      list.push({ kind, x: x + (r() - 0.5) * 0.2 * wide, y, z: z + (r() - 0.5) * 0.2 * wide, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: up * (0.5 + r()), fall, drag, size: size * (0.6 + r() * 0.8), life: life * (0.6 + r() * 0.7), t: 0, ride, r: tint.r, g: tint.g, b: tint.b, turn: r() * 6, spin: (r() - 0.5) * 12 })
+      list.push({ kind, x: x + (r() - 0.5) * 0.2 * wide, y: y + (r() - 0.5) * tall, z: z + (r() - 0.5) * 0.2 * wide, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: up * (0.5 + r()), fall, drag, size: size * (0.6 + r() * 0.8), life: life * (0.6 + r() * 0.7), t: 0, ride, r: tint.r, g: tint.g, b: tint.b, turn: r() * 6, spin: (r() - 0.5) * 12 })
     }
   }
   return {

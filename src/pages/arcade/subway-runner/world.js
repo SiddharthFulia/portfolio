@@ -166,7 +166,7 @@ export default function makeWorld(stage) {
     if (i === 2) live.push(sealife(stage, grain, p.paint))
     for (const l of live) group.add(...l.parts)
     scene.add(group)
-    built[i] = { group, long, fine, outside, live, fresh: true }
+    built[i] = { group, long, fine, outside, live }
     return built[i]
   }
 
@@ -187,13 +187,7 @@ export default function makeWorld(stage) {
     show(gone, eye, now, speed) {
       clock.value = (now / 1000) % 1000
       const n = Math.floor(gone / LONG), back = Math.floor((gone - eye - 2) / LONG)
-      for (const p of built) {
-        if (!p) continue
-        // drawn once far out of sight, so that nothing has to be loaded while somebody runs
-        p.group.visible = p.fresh
-        p.group.position.z = -900
-        p.fresh = false
-      }
+      for (const p of built) if (p) p.group.visible = false
       for (let k = back; k <= n + 1; k++) {
         const i = ((k % 3) + 3) % 3, p = built[i] ?? (k === n ? build(i) : null)
         if (!p || k < 0 || k * LONG - gone > 150) continue

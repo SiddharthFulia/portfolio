@@ -41,24 +41,32 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const line = bestLine(stage, world.grain)
   let dead = false
 
-  // Everything is made and handed to the graphics card before the first picture,
-  // piece by piece: the page stays awake, and nothing stops the run later.
+  // Everything is made and drawn once before the canvas is shown, piece by piece:
+  // the page stays awake, and no shader has to be translated in the run.
   const pause = (ms = 0) => new Promise((done) => { setTimeout(done, ms) })
   async function begin() {
     for (const i of [0, 1, 2]) { await pause(); if (dead) return; world.build(i) }
     await Promise.race([cast.figure.ready, pause(1500)])
     if (dead) return
     Object.keys(TINTS).forEach((kind) => { picks[kind] = [sign(kind)]; cast.figure.update(0.05, { power: kind }) })
-    const { renderer, camera } = stage, gl = renderer.getContext(), done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR
-    renderer.compile(scene, camera)
-    for (let i = 0; done && i < 100 && !dead && renderer.info.programs.some((p) => !gl.getProgramParameter(p.program, done)); i++) await pause(40)
-    if (!dead) stage.start()
+    warm()
+    const { renderer, camera } = stage, parts = scene.children.filter((o) => !o.isLight)
+    for (const o of parts) o.visible = false
+    for (const o of parts) {
+      o.visible = true
+      renderer.render(scene, camera)
+      o.visible = false
+      await pause()
+      if (dead) return
+    }
+    for (const o of parts) o.visible = true
+    stage.start()
   }
 
   const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, power: null }
   const cam = { x: 0, y: 3.2, z: 6.4, tx: 0, ty: 1.2, tz: -7, fov: 56 }
   const picks = {}, fly = [], thrown = []
-  let x = 0, vx = 0, dip = 0, vdip = 0, landed = 9, over = 0, recoil = 0, shake = 0, boost = 0, wide = 0, shown = null, was = 0, rub = 0, slip = 0, passed = false, cold = true
+  let x = 0, vx = 0, dip = 0, vdip = 0, landed = 9, over = 0, recoil = 0, shake = 0, boost = 0, wide = 0, shown = null, was = 0, rub = 0, slip = 0, passed = false
 
   const reset = () => { x = 0; vx = dip = vdip = shake = boost = wide = over = was = slip = 0; landed = 9; fly.length = thrown.length = 0; bits.clear(); passed = false }
 
@@ -121,7 +129,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     coins(run, extra, now, dt, high)
     pickups(run, extra - slip, now, dt)
     line.show(at, now)
-    if (playing && !passed && best.from > 0 && run.score > best.from) { passed = true; bits.paper(70, { x: 0, y: 3.4, z: -1.5, wide: 26, speed: 4, up: 1.5, ride: 0.35 }); sounds.best() }
+    if (playing && !passed && best.from > 0 && run.score > best.from) { passed = true; bits.paper(70, { x: 0, y: 3.4, z: -1.5, wide: 26, tall: 2.6, speed: 4, up: 1.5, ride: 0.35 }); sounds.best() }
 
     if (playing && run.slide > 0 && !still) {
       rub += dt
@@ -129,18 +137,15 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     }
     if (status !== 'paused') bits.update(dt, flow)
     wind.blow(still || !playing ? 0 : clamp((speed - 13) / 9) * 0.1 + boost * 0.5, flow)
-    if (cold) { cold = false; warm() }
   }
 
-  // What comes later in the run is in the first picture once, too small to be seen.
+  // One of everything that comes later in the run.
   function warm() {
-    for (const mesh of [...things.blocks.flat(), things.coins, things.flying, things.under]) { things.set(mesh, 0, 0, 0, -4, 0, 0.001); mesh.count = 1; mesh.visible = mesh.instanceMatrix.needsUpdate = true }
-    for (const [{ root }] of Object.values(picks)) { root.visible = true; root.position.set(0, 0, -4); root.scale.setScalar(0.001) }
-    bits.dust(1, { x: 0, y: 1, z: -4, size: 0.001 })
+    for (const mesh of [...things.blocks.flat(), things.coins, things.flying, things.under]) { things.set(mesh, 0, 0, 0, -4); mesh.count = 1; mesh.visible = mesh.instanceMatrix.needsUpdate = true }
+    bits.dust(1, { x: 0, y: 1, z: -4 })
     bits.update(0, 0)
     bits.clear()
-    wind.blow(0.011, 0)
-    line.warm()
+    wind.blow(0.1, 0)
   }
 
   // ── What lies on the track ──
@@ -218,7 +223,6 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
       const { root, thing, beacon } = list[i], z = extra - p.z * M, low = stage.bend.at(z)
       p.born ??= now
       root.visible = true
-      root.scale.setScalar(1)
       root.position.set(lanes[p.lane] + low.x, low.y, z)
       const grown = Math.max(0.01, smooth(clamp((now - p.born) / 400)))
       thing.root.scale.setScalar(grown * 1.55)
@@ -287,7 +291,6 @@ function bestLine(stage, grain) {
   }
   return {
     set({ from }) { at = from * GROUND; if (from > 0) write(from) },
-    warm() { group.visible = true; group.position.z = -900 },
     show(gone) { group.visible = at > 0 && at - gone < 130 && gone - at < 9; group.position.z = gone - at },
   }
 }
