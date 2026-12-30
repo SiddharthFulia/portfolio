@@ -13,7 +13,7 @@ export const ROLE = "Full-Stack AI Engineer";
 
 export const HOME_HEAD = {
   title: `Siddharth Fulia · ${ROLE}`,
-  about: `Full-stack AI engineer in Mumbai. AI studios, a chess platform, ${COUNTS.codex} browser games and ${COUNTS.tools} tools, all built by hand and free to use.`,
+  about: `Full-stack AI engineer in Mumbai. ${COUNTS.tools} tools, ${COUNTS.codex} browser games, a chess platform and AI studios, all built by hand and free to use.`,
 };
 
 // The browser tab and the blue line of a search result: what one can do on the

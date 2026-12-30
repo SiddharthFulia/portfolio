@@ -227,8 +227,8 @@ const About = () => {
                 in Meta Hacker Cup 2025.
               </p>
               <p>
-                This site is what I build in my own time: AI studios, a chess platform, physics simulations,{" "}
-                {COUNTS.codex} games and {COUNTS.tools} tools.
+                This site is what I build in my own time: {COUNTS.tools} tools, {COUNTS.codex} games, a chess platform,{" "}
+                physics simulations and AI studios.
               </p>
             </div>
 
