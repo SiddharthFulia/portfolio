@@ -136,7 +136,7 @@ export default function PgnDatabaseLoader({ onLoad }) {
       })
       const { data, error: err } = await chessBulkSaveGames(rows, collection)
       if (err) {
-        toast.error(`Save failed: ${err}`)
+        toast.error(`Save failed: ${err}`, 8)
       } else {
         const done = `Saved ${data?.saved ?? rows.length} games to "${collection}"`
         const warning = notForLong()

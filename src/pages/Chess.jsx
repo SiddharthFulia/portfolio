@@ -186,6 +186,7 @@ export default function ChessPage() {
   const [dropPiece, setDropPiece] = useState(null)     // Crazyhouse: held reserve piece
   const [saveModalOpen, setSaveModalOpen] = useState(false)
   const [saveName, setSaveName] = useState('')
+  const [saveError, setSaveError] = useState('')
   const [fullscreen, setFullscreen] = useState(false)
   const [shapeOpen, setShapeOpen] = useState(false)    // false | 'own' | 'famous'
   const [cardFor, setCardFor] = useState(null)
@@ -582,6 +583,7 @@ export default function ChessPage() {
 
   const openSaveModal = () => {
     setSaveName(`${vsEngine ? `You vs the engine (${engineElo})` : analyzing ? 'Analysis' : modeOf(mode).name}, ${new Date().toLocaleDateString()}`)
+    setSaveError('')
     setSaveModalOpen(true)
   }
   const confirmSaveGame = async () => {
@@ -608,14 +610,13 @@ export default function ChessPage() {
       startFen,
       movesUci: movesUci.join(' '),
     })
+    // The dialog stays open with the name in it, so that Save can be pressed again.
+    if (err) { setSaveError(`Not saved. ${plain(err)}`); return }
     setSaveModalOpen(false)
-    if (err) say(plain(`Not saved: ${err}`), 'error')
-    else {
-      const warning = notForLong()
-      if (warning) say(`Saved as "${name}". ${warning}`, 'error')
-      else say(`Saved as "${name}"`)
-      setSavedRefresh(k => k + 1)
-    }
+    const warning = notForLong()
+    if (warning) say(`Saved as "${name}". ${warning}`, 'error')
+    else say(`Saved as "${name}"`)
+    setSavedRefresh(k => k + 1)
   }
   const loadSavedGame = (row) => {
     const variant = MODES.some(m => m.id === row.variant) ? row.variant : 'standard'
@@ -961,6 +962,9 @@ export default function ChessPage() {
             maxLength={80}
             autoFocus
           />
+          {saveError && (
+            <p role="alert" className="text-[13px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{saveError}</p>
+          )}
         </div>
       </Modal>
     </div>
