@@ -49,7 +49,7 @@ export default {
   examples: [
     { in: { near: lists(6, [[3, 0], [3, 4], [0, 5], [0, 2], [2, 4], [4, 1]]), entrance: 3 }, out: [3, 0, 2, 4, 1, 5], why: 'From 3 you go to 0, 2, 4 and 1, where the way ends. Only back in 0 is there another new chamber: 5.' },
     { in: { near: [[1], [0, 2], [1], []], entrance: 1 }, out: [1, 0, 2], why: 'Chamber 0 is a dead end. You go back to 1 and then on to 2. No passage leads to 3, so it is left out.' },
-    { in: { near: lists(6, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]]), entrance: 0 }, out: [0, 1, 2, 3, 4, 5], why: 'The passages form a ring. You walk all the way round, although 5 lies right next to the entrance.' },
+    { in: { near: lists(5, [[0, 2], [2, 1], [1, 3], [3, 4], [4, 0]]), entrance: 0 }, out: [0, 2, 1, 3, 4], why: 'The passages form a ring. You walk all the way round, although 4 lies right next to the entrance.' },
   ],
   limits: [
     { is: '1 to 20,000 chambers', so: 'If they lie one behind the other, a function that calls itself goes 20,000 calls deep. Many languages give up before that.' },
