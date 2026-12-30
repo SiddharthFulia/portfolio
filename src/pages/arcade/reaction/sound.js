@@ -16,4 +16,5 @@ export const splash = (delay = 0) => {
 export const shutter = () => { strike('steel', 0.6, { size: 1.3 }); strike('coil', 0.5, { size: 0.7, delay: 0.045 }); sfx.buzz(12) }
 export const early = () => { strike('felt', 0.9); sfx.beep({ freq: 196, type: 'triangle', dur: 0.28, gain: 0.09, sweep: -60 }); sfx.buzz(50) }
 export const paper = (delay = 0) => sfx.noise({ dur: 0.14, gain: 0.05, filterFreq: 2400, sweep: -900, filter: 'bandpass', filterQ: 0.6, delay })
+export const won = () => [587.33, 880, 1174.66].forEach((f, i) => sfx.beep({ freq: f, type: 'triangle', dur: 0.3, gain: 0.055, delay: 0.3 + i * 0.1 }))
 export const record = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { sfx.beep({ freq: f, type: 'triangle', dur: 0.34, gain: 0.06, delay: 0.3 + i * 0.09 }) })

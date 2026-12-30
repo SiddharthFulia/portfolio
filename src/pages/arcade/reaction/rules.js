@@ -5,13 +5,16 @@
 //   hit(run, ms)           a time counts: true when that was the last one
 //   answer(run, name, ms)  Stroop: 'wrong', 'next' or 'done'
 //   result(run)            the time of the whole run
+//   limitOf(mode, cfg)     ms the result has to stay under
 
 export const MODES = { single: 'Single', sequence: 'Average', stroop: 'Stroop' }
 export const DIFFICULTIES = {
-  Easy:   { minWait: 2000, maxWait: 4000, trialCount: 3,  falseStartPenalty: 0 },
-  Medium: { minWait: 1200, maxWait: 3600, trialCount: 5,  falseStartPenalty: 100 },
-  Hard:   { minWait: 500,  maxWait: 1500, trialCount: 10, falseStartPenalty: 200 },
+  Easy:   { minWait: 2000, maxWait: 4000, trialCount: 3,  falseStartPenalty: 0,   under: 400 },
+  Medium: { minWait: 1200, maxWait: 3600, trialCount: 5,  falseStartPenalty: 100, under: 290 },
+  Hard:   { minWait: 500,  maxWait: 1500, trialCount: 10, falseStartPenalty: 200, under: 260 },
 }
+// To choose among six colours takes more than twice as long as to press at once.
+export const limitOf = (mode, { under }) => (mode === 'stroop' ? Math.round(under * 0.26) * 10 : under)
 export const COLOURS = [
   { name: 'Red',    rgb: [232, 40, 52] },
   { name: 'Green',  rgb: [26, 176, 78] },

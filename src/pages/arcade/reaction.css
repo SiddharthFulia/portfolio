@@ -12,19 +12,24 @@
   .rx-result { inset: auto 4cqw 3.5cqh; width: auto; gap: 8px; transform: none; }
   .rx-result strong { font-size: clamp(1.75rem, 8cqh, 4rem); }
 }
-@container rx (max-height: 360px) { .rx-result p { display: none; } }
+@container rx (max-height: 360px) { .rx-result p:not(.rx-goal) { display: none; } }
 /* On a small upright stage the photos themselves say every time. */
 @container rx (max-height: 460px) and (max-aspect-ratio: 13 / 10) { .rx-result p[data-times] { display: none; } }
 @keyframes rx-in { from { opacity: 0; } }
 
+.rx-result .rx-goal { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; line-height: 1.2; }
+.rx-goal[data-won] { color: #ffdc7a; }
+
 .rx-scale { position: relative; width: 100%; height: 44px; font-size: 0.8125rem; color: rgb(255 255 255 / 0.9); }
 .rx-track { position: absolute; inset: 6px 0 auto; height: 10px; border-radius: 9px; background: rgb(255 255 255 / 0.16); }
 .rx-track i { position: absolute; inset-block: 0; border-radius: 9px; background: rgb(150 240 200 / 0.5); }
+/* The goal: a mark across the track. */
+.rx-track u { position: absolute; inset-block: -4px; width: 4px; border-radius: 4px; background: #ffd45e; transform: translateX(-50%); }
 .rx-track b { position: absolute; top: 50%; width: 22px; height: 22px; border: 4px solid #fff; border-radius: 50%; background: #12151c; box-shadow: 0 3px 10px rgb(0 0 0 / 0.4); transform: translate(-50%, -50%); }
 .rx-track b[data-best] { width: 6px; border: 0; border-radius: 4px; background: var(--accent); }
 /* Each name starts where its stretch starts, and never runs into the one before. */
 .rx-scale > span { position: absolute; top: 24px; left: 0; white-space: nowrap; }
-.rx-scale > span:nth-child(3) { left: max(28%, 86px); }
+.rx-scale:not([data-stroop]) > span:nth-child(3) { left: max(28%, 86px); }
 .rx-scale > span:last-child { right: 0; left: auto; }
 
 /* Six colours of rubber to choose from. */

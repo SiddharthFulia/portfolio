@@ -2,7 +2,7 @@
 // nobody knows a needle bursts it. The press takes a photo, and the photo shows
 // the water exactly as many milliseconds after the burst as the player needed.
 import fillCanvas from '../../../components/arcade/fillCanvas'
-import { COLOURS, answer, arm, early, hit, newRun, result } from './rules'
+import { COLOURS, answer, arm, early, hit, limitOf, newRun, result } from './rules'
 import * as sound from './sound'
 import { LIGHTS, drawRag, drawRig, drawSkin, drawWord, layStudio, paintStudio } from './studio'
 import { BOX, balloon, water } from './water'
@@ -17,7 +17,7 @@ const ORDER = MOMENTS.map((_, i) => i).sort((a, b) => (a % 4 ? a % 2 ? 2 : 1 : 0
 export default function makeBoard(canvas, host) {
   const ctx = canvas.getContext('2d')
   let lay = null, k = 1, raf = 0, last = 0, rooms = {}, skins = {}, frames = [], fine = 0
-  let state = 'idle', run = null, dueAt = 0, goAt = 0, since = 0, armedAt = -9999, next = 0, prints = [], shown = null, was = 'idle', hum = null
+  let state = 'idle', run = null, dueAt = 0, goAt = 0, since = 0, armedAt = -9999, next = 0, prints = [], won = false, shown = null, was = 'idle', hum = null
 
   const fit = () => { lay = layStudio(canvas.clientWidth, canvas.clientHeight); rooms = {}; skins = {}; const s = Math.min(140, lay.u * k); if (s !== fine) { fine = s; frames = [] } }
   const stop = fillCanvas(canvas, (w, h, sharp) => { k = sharp; fit(); if (raf) draw(performance.now()) })
@@ -42,8 +42,10 @@ export default function makeBoard(canvas, host) {
     hum = sound.hum()
     set('waiting')
   }
+  const limit = () => limitOf(host.current.mode, host.current.cfg)
   function start() {
     run = newRun(host.current.mode, host.current.cfg)
+    won = false
     prints = []
     host.current.onStart()
     armNow()
@@ -56,12 +58,14 @@ export default function makeBoard(canvas, host) {
     pic.height = Math.round(wide * 0.72)
     draw(performance.now(), true)
     pic.getContext('2d').drawImage(canvas, f.x * k, f.y * k, f.w * k, f.h * k, 0, 0, wide, pic.height)
-    prints.push({ text: ms ? `${Math.round(ms)} ms` : name ? `It was ${name.toLowerCase()}` : 'Still whole', at: performance.now(), pic })
+    prints.push({ gold: ms > 0 && ms < limit(), text: ms ? `${Math.round(ms)} ms` : name ? `It was ${name.toLowerCase()}` : 'Still whole', at: performance.now(), pic })
   }
   function end(name) {
     quiet()
     set(name)
-    if (name === 'done') host.current.onEnd(result(run), [...run.times])
+    if (name !== 'done') return
+    won = result(run) < limit()
+    host.current.onEnd(result(run), won)
   }
   function press(at = performance.now()) {
     if (state === 'idle') { start(); return }
@@ -96,6 +100,7 @@ export default function makeBoard(canvas, host) {
     quiet()
     run = null
     prints = []
+    won = false
     shown = null
     set('idle')
   }
@@ -206,6 +211,7 @@ export default function makeBoard(canvas, host) {
   const cards = (now) => {
     const over = state === 'done' || state === 'failed'
     if (over) { ctx.fillStyle = `rgba(5,6,10,${0.72 * ease((now - since - 120) / 300)})`; ctx.fillRect(0, 0, lay.w, lay.h) }
+    if (won && !calm.matches) scraps((now - since - 300) / 1000)
     prints.forEach((p, i) => {
       const own = over ? (prints.length > 1 ? sheet(i) : big()) : slot(i), newest = i === prints.length - 1
       // The newest starts right over the scene it shows; the others leave their place on the table.
@@ -214,11 +220,26 @@ export default function makeBoard(canvas, host) {
       paper(p, at('x'), at('y'), at('w'), at('turn'))
     })
   }
+  // In time: scraps of the balloon and gold paper come down once.
+  const SCRAPS = ['#ffd45e', '#e82834', '#fff1c4', '#f0a92c']
+  const scraps = (t) => {
+    if (t < 0 || t > 5) return
+    const size = Math.max(5, lay.u * 0.045)
+    for (let i = 0; i < 54; i++) {
+      const a = (i * 0.618) % 1, b = (i * 0.377) % 1, y = (t - b * 1.1) * lay.h * (0.34 + a * 0.22) - size, x = ((i * 0.7548) % 1) * lay.w + Math.sin(t * 2.1 + i) * size * 1.6
+      if (y < -size || y > lay.h + size) continue
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + a * 2) + i); ctx.scale(1, 0.25 + 0.75 * Math.abs(Math.sin(t * 3.2 + i)))
+      ctx.fillStyle = SCRAPS[i % 4]; ctx.fillRect(-size / 2, -size * 0.35, size, size * 0.7)
+      ctx.restore()
+    }
+  }
+  // A photo taken in time has a golden edge.
+  const gold = (h) => { const g = ctx.createLinearGradient(0, -h / 2, h * 0.3, h / 2); g.addColorStop(0, '#fff0b8'); g.addColorStop(0.45, '#ffd45e'); g.addColorStop(1, '#eea92a'); return g }
   const paper = (p, x, y, w, turn) => {
     const { h } = card(w), m = w * 0.04, inner = w * 0.92
     ctx.save(); ctx.translate(x, y); ctx.rotate(turn)
     ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = Math.min(26, w * 0.08) * k; ctx.shadowOffsetY = w * 0.02 * k
-    ctx.fillStyle = '#f6f4ee'; ctx.fillRect(-w / 2, -h / 2, w, h)
+    ctx.fillStyle = p.gold ? gold(h) : '#f6f4ee'; ctx.fillRect(-w / 2, -h / 2, w, h)
     ctx.shadowColor = 'transparent'
     ctx.drawImage(p.pic, -inner / 2, -h / 2 + m, inner, inner * 0.72)
     ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = Math.max(0.5, w * 0.002); ctx.strokeRect(-inner / 2, -h / 2 + m, inner, inner * 0.72)

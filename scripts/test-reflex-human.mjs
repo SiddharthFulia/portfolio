@@ -59,6 +59,27 @@ const GAMES = {
       return { won: game.won, got: game.notes.length, of: game.goal }
     }])
   },
+  // Presses about 275 ms after the burst, now and then without thinking before it.
+  // Six colours to choose from take almost half a second more, and the word misleads.
+  async reaction() {
+    const { DIFFICULTIES, MODES, answer, arm, early, hit, limitOf, newRun, result } = await import('../src/pages/arcade/reaction/rules.js')
+    return Object.entries(DIFFICULTIES).flatMap(([level, cfg]) => Object.keys(MODES).map((mode) => [`${level} ${MODES[mode]}`, (seed) => {
+      const me = chance(seed + 777), run = newRun(mode, cfg, chance(seed)), about = () => (me() + me() + me() + me() - 2) * 1.73
+      const time = () => Math.max(170, LATE + 25 + 34 * about() + (me() < FORGETS ? 120 : 0)), choose = () => time() + 430 + 110 * about() + (me() < FORGETS ? 400 : 0)
+      for (let done = false; !done;) {
+        arm(run)
+        if (mode === 'stroop') {
+          const misled = me() < FORGETS * 0.6, got = answer(run, misled ? run.word.name : run.ink.name, choose())
+          if (got === 'wrong') return { won: false, got: 9999, of: limitOf(mode, cfg) }
+          done = got === 'done'
+        } else {
+          if (me() < 0.04 && !early(run)) return { won: false, got: 9999, of: limitOf(mode, cfg) }
+          done = hit(run, time())
+        }
+      }
+      return { won: result(run) < limitOf(mode, cfg), got: result(run), of: limitOf(mode, cfg) }
+    }]))
+  },
 }
 
 let bad = 0
