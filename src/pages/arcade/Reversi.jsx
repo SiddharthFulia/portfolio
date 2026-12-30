@@ -20,7 +20,6 @@ import { Button } from '../../components/ui'
 import { BLACK, EMPTY, N, WHITE, applyMove, countDiscs, legalMoves, makeBoard, nameOf, pickAiMove, wordsFor } from './reversi/engine'
 import makeScene, { BOX, DROP_MS } from './reversi/scene'
 import * as sounds from './reversi/sounds'
-import './reversi.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Have more stones with your side up than the computer when nobody can move any more. You are slate, the computer is mother-of-pearl.' },

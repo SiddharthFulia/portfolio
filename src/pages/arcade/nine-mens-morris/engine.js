@@ -119,7 +119,7 @@ function completesMill(board, node, player) {
   return false
 }
 
-export function inMill(board, node, player) {
+function inMill(board, node, player) {
   for (const mi of MILLS_AT_NODE[node]) {
     if (isMillFormed(board, mi, player)) return true
   }

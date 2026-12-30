@@ -39,7 +39,7 @@ export function makeBoard() {
 export const idx = (r, c) => r * N + c
 export const opp = (p) => p === BLACK ? WHITE : BLACK
 
-export function flipsAt(board, r, c, player) {
+function flipsAt(board, r, c, player) {
   if (board[idx(r, c)] !== EMPTY) return []
   const flips = []
   const other = opp(player)
