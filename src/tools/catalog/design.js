@@ -27,4 +27,7 @@ export default [
   { slug: "css-filters", name: "CSS picture filters", about: "Warm, grey, inverted, blurred: stack filters on your picture and see before and after.", kit: "design/effects", words: "brightness contrast sepia hue-rotate saturate invert backdrop image effect", takes: ["image"], also: ["image"] },
   { slug: "css-patterns", name: "Pattern maker", about: "Waves, cubes, dots, honeycomb: seamless patterns as CSS, SVG or a picture.", kit: "design/effects", words: "seamless background tile stripes polka dots checkerboard grid texture", star: true, short: "Patterns" },
   { slug: "noise-texture", name: "Grain and noise texture", about: "Film grain, paper and marble for a background, made by the browser from a few letters.", kit: "design/effects", words: "css svg feturbulence grainy gradient background" },
+  { slug: "css-loaders", name: "CSS loaders", about: "Twelve spinners and placeholders in your size, colour and speed, without a picture.", kit: "design/widgets", words: "spinner loading animation skeleton dots ring" },
+  { slug: "css-button", name: "Button maker", about: "A button with all its states: at rest, under the mouse, from the keyboard, pressed and off.", kit: "design/widgets", words: "css hover focus active disabled gradient generator" },
+  { slug: "scrollbar-style", name: "Scrollbar style", about: "Give the scrollbar your width, colour and corners and try it in a real box.", kit: "design/widgets", words: "css webkit scrollbar-color custom thumb track" },
 ];
