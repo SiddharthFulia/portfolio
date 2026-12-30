@@ -35,7 +35,7 @@ import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
 import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.mjs'
 import { allProblems } from './algorithms/files.mjs'
-import { FIXTURES, LOUD } from './algorithms/fixtures.mjs'
+import { FIXTURES, LOUD, WIDE } from './algorithms/fixtures.mjs'
 import { compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
 
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
@@ -341,6 +341,12 @@ for (const p of asked) for (const lang of ['java', 'cpp']) {
   if (odd) fail(p.slug, `${lang}: “${odd.name}” breaks the rules of the task: ${p.call.valid(odd.input)}`)
   jobs[lang].push({ key: `${p.slug}/${a.id}, a visitor's tests`, p, a, inputs: fits.map((t) => t.input), wants: fits.map((t) => t.want), room: ROOM.all })
 }
+if ((!names.length && !changed) || flags.has('--loud')) for (const lang of ['java', 'cpp']) {
+  const code = WIDE.approaches[0].code, fits = await testsFor(lang, WIDE, code[lang], testsOf(WIDE), (list) => runJs(WIDE, code.js, list.map((t) => t.input)).map((r, i) => ({ ...list[i], want: r.out })))
+  if (!fits.some((t) => t.size === WIDE.large.at(-1))) fail(WIDE.slug, `${lang}: the hardest input should keep its size`)
+  const job = { p: WIDE, inputs: fits.map((t) => t.input), wants: fits.map((t) => t.want), room: ROOM.all }
+  jobs[lang].push({ ...job, key: `${WIDE.slug}/long`, a: { code } }, { ...job, key: `${WIDE.slug}/int`, a: { code: WIDE.narrow }, refused: true })
+}
 const SPOILT = /is not as it was before the call/
 // Whole numbers have to be right to the last digit, and every kind of loop is counted.
 if ((!names.length && !changed) || flags.has('--loud')) {
@@ -379,6 +385,7 @@ function complaint(job, got) {
   const { inputs, wants } = job.wants ? job : wantOf.get(job.p) ?? {}
   if (!got) return { late: true, text: 'no answer' }
   if (job.spoils) return got.every((r) => SPOILT.test(r.error)) ? null : { text: `nobody notices that the input has changed: ${got.map((r) => r.error ?? spell(r.out)).join('; ')}` }
+  if (job.refused) return got.some((r, n) => !r.late && !r.error && !isRight(job.p, r, wants[n], inputs[n])) ? null : { text: 'a sum in an int is accepted, though it does not fit into one' }
   if (job.loud) { const text = LOUD.fault(got); return text && { text } }
   if (job.room && got.printed > SERVICE) return { text: `prints ${got.printed} letters, the compiler service stops a program at about ${SERVICE}` }
   const i = got.findIndex((r, n) => !r.late && (r.error || (!job.empty && !isRight(job.p, r, wants[n], inputs[n]))))
