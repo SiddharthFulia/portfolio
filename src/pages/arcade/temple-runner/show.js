@@ -115,7 +115,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       const { off, up, lean } = topple(w.t, w.away), cos = Math.cos(lean), sin = Math.sin(lean), over = off + w.away * HANG * sin
       const swing = w.far * Math.exp(-1.7 * w.t) * Math.sin(w.t * 6.5 + 0.35)
       world.place('vineGate', w.i, { x: w.x + off * Math.cos(w.turn), y: up, z: w.z - off * Math.sin(w.turn), turn: w.turn, roll: -w.away * lean })
-      world.place('vines', w.v, { x: w.x + over * Math.cos(w.turn), y: up + HANG * cos, z: w.z - over * Math.sin(w.turn), turn: w.turn, tilt: swing * cos, roll: -w.away * lean })
+      if (w.v >= 0) world.place('vines', w.v, { x: w.x + over * Math.cos(w.turn), y: up + HANG * cos, z: w.z - over * Math.sin(w.turn), turn: w.turn, tilt: swing * cos, roll: -w.away * lean })
     }
     // gold on its way to the magnet
     for (let k = flights.length - 1; k >= 0; k--) {
@@ -241,6 +241,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         if (!it) return
         if (it.kind === 'rock') { world.take(it.pool, it.i); chips(it, 0.45, 11, { x: 0, z: 0 }); throwAt(x, 0.4, -0.7, { ...STONE, n: 22 }) } else {
           world.take('vines', it.v)
+          swings.push({ ...it, v: -1, t: 0, away: clear(e.thing.lane), far: 0 })
           chips(it, 0.8, 26, onward(it), LEAFY)
           throwAt(x, 1.4, -0.7, { ...LEAVES, n: 22, speed: 4 })
         }

@@ -27,7 +27,7 @@ const through = (a, b, box, gate, fall) => {
 }
 
 // One gate in this lane, `fast` times the usual speed; how long is what hidden?
-const pass = ({ cfg, lane, tall, calm, knock, sprint, late, stands }) => {
+const pass = ({ cfg, lane, tall, calm, knock, sprint, late, stands, shield }) => {
   const run = newRun(3), cam = { x: 0, y: tall ? 3.7 : 2.95, z: tall ? 6.2 : 5, tx: 0, ty: 1, tz: -7, fov: 58 }
   const x = (lane - 1) * LANE, side = lane === 1 ? 1 : lane > 1 ? -1 : 1, hidden = { beamHead: 0, beamTrack: 0, vinesHead: 0 }
   run.lane = lane
@@ -38,8 +38,8 @@ const pass = ({ cfg, lane, tall, calm, knock, sprint, late, stands }) => {
   for (let t = 0; t < UP_TO; t += DT) {
     alone(); step(run, DT, cfg)
     gate -= run.pace * DT
-    if (knock) pull += (1 - pull) * (1 - Math.exp(-2.4 * DT))
-    behind(cam, { x, trip: knock ? Math.max(0, 0.9 - t) : 0, vine: true, side, pull, tall, calm }, DT)
+    if (knock && !shield) pull += (1 - pull) * (1 - Math.exp(-2.4 * DT))
+    behind(cam, { x, trip: knock && !shield ? Math.max(0, 0.9 - t) : 0, vine: true, side, pull, tall, calm }, DT)
     const eye = [cam.x, cam.y, cam.z], at = { x, z: -gate * METRE }, fall = knock && !stands ? topple(t, side) : { off: 0, up: 0, lean: 0 }
     if (at.z > cam.z) break
     const head = [x, knock ? 1.45 : 0.75, 0]
@@ -51,22 +51,22 @@ const pass = ({ cfg, lane, tall, calm, knock, sprint, late, stands }) => {
 const NAMES = ['Easy', 'Medium', 'Hard'], frames = (n) => `${(n * DT).toFixed(2)} s`
 for (const name of NAMES) for (const tall of [false, true]) {
   const worst = {}
-  for (const knock of [true, false]) {
-    const w = worst[knock] = { beamHead: 0, beamTrack: 0, vinesHead: 0 }
+  for (const how of ['hit', 'shield', 'slide']) {
+    const knock = how !== 'slide', w = worst[how] = { beamHead: 0, beamTrack: 0, vinesHead: 0 }
     for (const lane of [0, 1, 2]) for (const sprint of [false, true]) for (const calm of [false, true]) {
       for (const late of [false, true]) {
-      const seen = pass({ cfg: DIFFICULTIES[name], lane, tall, calm, knock, sprint, late })
+      const seen = pass({ cfg: DIFFICULTIES[name], lane, tall, calm, knock, sprint, late, shield: how === 'shield' })
       for (const k of ['beamHead', 'beamTrack', 'vinesHead']) w[k] = Math.max(w[k], seen[k])
       w.pace = [Math.min(w.pace?.[0] ?? 99, seen.pace), Math.max(w.pace?.[1] ?? 0, seen.pace)]
       }
     }
   }
-  const k = worst.true, s = worst.false
-  console.log(`${name} ${tall ? 'tall' : 'wide'}, ${k.pace.map((v) => v.toFixed(1)).join(' to ')} m/s: hit, the beam hides the head ${frames(k.beamHead)}, the track ${frames(k.beamTrack)}, the vines the head ${frames(k.vinesHead)}; slid under: ${frames(s.beamHead)}, ${frames(s.beamTrack)}, ${frames(s.vinesHead)}`)
+  const k = worst.hit, s = worst.slide
+  console.log(`${name} ${tall ? 'tall' : 'wide'}, ${k.pace.map((v) => v.toFixed(1)).join(' to ')} m/s: hit, the beam hides the head ${frames(k.beamHead)}, the track ${frames(k.beamTrack)}, the vines the head ${frames(k.vinesHead)}; shield: ${frames(worst.shield.beamHead)}, ${frames(worst.shield.beamTrack)}; slid under: ${frames(s.beamHead)}, ${frames(s.beamTrack)}, ${frames(s.vinesHead)}`)
   assert.ok(s.vinesHead > 0, 'whoever slides is behind the vines for a moment: the test can see them')
-  if (!process.argv.includes('look')) assert.deepEqual([k.beamHead, k.beamTrack], [0, 0], `${name}, ${tall ? 'tall' : 'wide'}: the beam lies between camera and runner or track after the knock`)
+  for (const how of ['hit', 'shield']) assert.deepEqual([worst[how].beamHead, worst[how].beamTrack], [0, 0], `${name}, ${tall ? 'tall' : 'wide'}, ${how}: the beam lies between camera and runner or track`)
 }
 { const old = pass({ cfg: DIFFICULTIES.Easy, lane: 1, knock: true, stands: true })
   assert.ok(old.beamHead > 0 && old.beamTrack > 0, 'a gate that stays standing does hide them: the test can see the beam')
   console.log(`a gate that stays standing: the head ${frames(old.beamHead)}, the track ${frames(old.beamTrack)}`) }
-console.log('PASS after a knock the beam hides neither the runner nor the track 6 m ahead')
+console.log('PASS after a knock, with and without the shield, the beam hides neither the runner nor the track 6 m ahead')
