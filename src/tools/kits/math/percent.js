@@ -1,4 +1,5 @@
 // Percentages and proportions.
+import { DIGITS, coins } from "./coins.js";
 import { graph, line, picture, rect, text } from "./draw.js";
 import { cash, cents, fixed, need, percent, problem, show } from "./say.js";
 import { Q, gcd, parseQ, toNumber } from "./rational.js";
@@ -141,6 +142,28 @@ export const ratioCalculator = {
       big: { label: "In its simplest form", value: low.join(" : "), note: g > 1n || d > 1n ? `${d > 1n ? `everything times ${d}, ` : ""}divided by ${g}` : "it can't be made simpler" },
       chart: { kind: "parts", data: nums.map((n, i) => [`${names[i]}, ${low[i]} of ${sum}`, (n / Number(sum)) * amount]), format },
       rows,
+    };
+  },
+};
+
+// ── GST, with its two halves ───────────────────────────────────
+export const gstCalculator = {
+  kind: "form",
+  fields: [
+    { id: "way", label: "What do you have?", type: "choice", wide: true, options: [["add", "The price without GST"], ["take", "The price with GST in it"]] },
+    { id: "price", label: "Price", type: "number", default: "1000" }, { id: "rate", label: "GST", type: "number", default: "18", unit: "%", hint: "Look up the rate of your goods, it changes" },
+    { id: "where", label: "Sold", type: "choice", wide: true, options: [["in", "Within one state"], ["out", "To another state"]] }, { id: "n", label: "Pieces", type: "number", default: "1" }, { ...DIGITS, default: "india" },
+  ],
+  compute({ way, price: tp, rate: tr, where, n: tn, digits }) {
+    const c = coins(digits), price = need(tp, "Write the price, for example 1000.", { min: 0, max: 1e13 }), rate = need(tr, "Write the rate in percent, for example 18.", { min: 0, max: 1000 }), n = need(tn, "Write how many pieces, for example 1.", { above: 0, max: 1e9 }), sum = price * n;
+    const net = way === "take" ? cents(sum / (1 + rate / 100)) : cents(sum), half = where === "in", tax = way === "take" ? cents(sum) - net : half ? 2 * cents((net * rate) / 200) : cents((net * rate) / 100), all = net + tax;
+    // an odd paisa can't be halved: then the first half has it
+    const first = half ? cents(Math.ceil(tax * 50 - 1e-6) / 100) : 0;
+    return {
+      big: way === "take" ? { label: "Without GST", value: c.cash(net), note: `${c.cash(tax)} of the price is GST` } : { label: "With GST", value: c.cash(all), note: `${c.cash(tax)} of it is GST` },
+      chart: { kind: "parts", data: [["Goods", net], ...(half ? [["CGST", first], ["SGST", tax - first]] : [["IGST", tax]])].filter(([, v]) => v > 0), format: c.cash },
+      rows: [["Taxable value", c.cash(net)], ...(half ? [[`CGST ${fixed(rate / 2, 3)}%`, c.cash(first), "goes to the centre"], [`SGST ${fixed(rate / 2, 3)}%`, c.cash(tax - first), "goes to the state"]] : [[`IGST ${fixed(rate, 3)}%`, c.cash(tax)]]), ["Total", c.cash(all), c.words(all) || undefined]],
+      table: { head: ["Rate", "GST", way === "take" ? "Without GST" : "With GST"], rows: [5, 12, 18, 28, 40].map((r) => { const t = way === "take" ? sum - sum / (1 + r / 100) : (sum * r) / 100; return [`${r}%`, c.cash(t), c.cash(way === "take" ? sum - t : sum + t)]; }), file: "gst.csv" },
     };
   },
 };

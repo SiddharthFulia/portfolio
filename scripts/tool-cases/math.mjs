@@ -542,4 +542,32 @@ export default {
     { with: { sum: "3000", rate: "24", how: "least", share: "5", floor: "25", digits: "west" }, want: both("6 years and 11 months", { "Interest altogether": "1,757.52" }) },
     { with: { sum: "3000", rate: "24", pay: "50", digits: "west" }, error: /costs 60\.00 of interest/ },
   ],
+  "gst-calculator": [
+    { want: both("1,180.00", { "CGST 9%": "90.00", "SGST 9%": "90.00" }) },
+    { with: { way: "take", price: "1180" }, want: both("1,000.00", { Total: "1,180.00" }) },
+    { with: { way: "take", price: "999", rate: "5" }, want: both("951.43", { "CGST 2.5%": "23.79", "SGST 2.5%": "23.78", Total: "999.00" }) },
+    { with: { where: "out", price: "250000" }, want: both("2,95,000.00", { "IGST 18%": "45,000.00" }) },
+    { with: { price: "" }, error: /price/ },
+  ],
+  "compound-interest": [
+    { with: { start: "10000", each: "100", rate: "6", years: "20", times: "12", digits: "west" }, want: both("79,306.13", { "Paid in": "34,000.00", "Interest that counts": "6.168%" }) },
+    { with: { start: "100000", each: "", rate: "7", years: "5", times: "4", digits: "india" }, want: both("1,41,477.82", { Interest: "41,477.82", "Interest that counts": "7.186%" }) },
+    { with: { start: "", each: "" }, error: /begin with/ }, { with: { rate: "1000", years: "100" }, error: /larger than all/ },
+  ],
+  "sip-calculator": [
+    { with: { each: "10000", rate: "12", years: 10, step: 0, prices: 6, digits: "india" }, want: both("23,23,391", { "Put in": "12,00,000", "In the money of today": "12,97,369" }) },
+    { with: { each: "10000", rate: "12", years: 10, step: 10, digits: "india" }, want: both("33,74,326", { "Put in": "19,12,491" }) },
+    { with: { each: "0" }, error: /each month|more than/ },
+  ],
+  "savings-goal": [
+    { with: { ask: "each", goal: "15000", start: "2000", rate: "3", years: "3", digits: "west" }, want: "340.56" },
+    { with: { ask: "time", goal: "15000", start: "2000", rate: "3", each: "300", digits: "west" }, want: both("3 years and 5 months", { "At the end": "15,151.06" }) },
+    { with: { ask: "each", goal: "1200", start: "", rate: "0", years: "1", digits: "west" }, want: "100.00" },
+    { with: { goal: "100", start: "500" }, want: (r) => /already/.test(r.big.label) }, { with: { ask: "time", start: "", each: "0" }, error: /never gets there/ },
+  ],
+  "inflation-calculator": [
+    { with: { ask: "price", sum: "1000", rate: "4", years: 15, digits: "west" }, want: "1,800.94" },
+    { with: { ask: "worth", sum: "1000", rate: "4", years: 15, digits: "west" }, want: both("555.26", { "Prices double in": "17.7 years" }) },
+    { with: { sum: "x" }, error: /amount/ },
+  ],
 };
