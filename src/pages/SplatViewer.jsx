@@ -94,6 +94,13 @@ export default function SplatViewer() {
         if ((open.url || open.file) && !there && !popup) return;
         clearInterval(t);
         if (there) stepIn(win, open.scene);
+        else if (popup) {
+          // The editor tells it in its own words ("HTTP error 502: Bad Gateway …").
+          popup.querySelector("#popup-header").textContent = "That did not load";
+          popup.querySelector("#popup-text").textContent = open.file
+            ? "This file could not be read. It may be damaged, or hold something else than a splat. Try another one."
+            : "Its file could not be fetched just now. Close this, wait a minute, then choose the place again.";
+        }
       } catch {
         clearInterval(t); // another version of the editor: it works, only the view is its own
       }
