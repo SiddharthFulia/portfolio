@@ -50,14 +50,42 @@ export function states(puzzle, marks) {
   return list
 }
 
-const lines = (k) => `${k} ${k === 1 ? 'line' : 'lines'}`
+// The cells a closed loop goes around: every line one passes from the left changes sides.
+export function inside(n, marks) {
+  const list = []
+  for (let i = 0; i < n * n; i++) list.push((marks[sides(n, i)[3]] === LINE) !== !!(i % n && list[i - 1]))
+  return list
+}
+
+// The first move to show: a 3 beside a 0, which has fence on all its other sides.
+export function lesson({ n, clues }, marks) {
+  for (const [i, k] of clues.entries()) {
+    if (k !== 3) continue
+    const own = sides(n, i), off = own.find((e) => clues.some((z, j) => z === 0 && sides(n, j).includes(e)))
+    const edges = own.filter((e) => e !== off)
+    if (off !== undefined && edges.some((e) => !marks[e])) return { edges, off: [off], cell: i, why: 'A 0 has no fence around it, so the 3 beside it has fence on its other three sides. Drag along them.' }
+  }
+  return null
+}
+
+// A cell in words, for a screen reader.
+export const say = ({ n, clues }, marks, i) => `${clues[i] < 0 ? 'no number' : clues[i]}, ${drawn(n, i, marks)} built`
+
+const pieces = (k) => `${k} ${k === 1 ? 'side' : 'sides'}`
 export const words = {
-  point: 'dot',
+  point: 'post',
   clues: 'numbers',
-  idle: 'Drag from dot to dot to draw. Tap an edge for a line, again for a cross.',
+  line: 'fence',
+  one: 'fence',
+  the: 'the fence',
+  edge: 'side',
+  idle: 'Drag from post to post to build. Tap a side for fence, again for a cross.',
+  crowd: 'A fence never branches: no more than two pieces at a post.',
+  early: 'This fence is closed, but it is not the whole answer yet.',
+  won: 'The fence is closed. Here come the sheep.',
   clue: ({ k }, moves) => {
-    if (!k) return 'A 0 has no lines around it, so all its sides are crossed out.'
-    return moves[0][1] === LINE ? `This ${k} needs every side it has left.` : `This ${k} already has its ${k === 1 ? 'line' : lines(k)}, so its other sides are crossed out.`
+    if (!k) return 'A 0 has no fence around it, so all its sides are crossed out.'
+    return moves[0][1] === LINE ? `This ${k} needs every side it has left.` : `This ${k} already has fence on ${pieces(k)}, so the others are crossed out.`
   },
-  fail: ({ k }) => `the marked ${k} could not have exactly ${lines(k)}`,
+  fail: ({ k }) => `the marked ${k} could not have fence on exactly ${pieces(k)}`,
 }
