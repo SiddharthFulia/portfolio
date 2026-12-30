@@ -5,6 +5,7 @@ import { CATEGORIES as GAME_CATEGORIES, PLAYABLE_GAMES } from "../components/arc
 import { CATEGORIES as TOPIC_CATEGORIES, TOPICS } from "../components/algorithms/topics.js";
 import { CHESS_MODES, CHESS_PARTS } from "./chessModes.js";
 import { LAB_CATEGORIES, LAB_DEMOS } from "./labDemos.js";
+import { kitNames } from "./labKits.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
 import { OSINT_CATEGORIES, OSINT_TOOLS } from "./osintTools.js";
 import { TOOL_CATEGORIES } from "../tools/categories.js";
@@ -29,7 +30,7 @@ export const COLLECTIONS = {
     path: `/codex/${g.slug}`, title: g.title, blurb: g.desc, kind: "Game", media: `codex-${g.slug}`, keywords: `game ${c}`,
   })))),
   lab: LAB_CATEGORIES.map((c) => group(c.label, LAB_DEMOS.filter((d) => d.cat === c.id).map((d) => ({
-    path: `/lab?exp=${d.id}`, title: d.title, blurb: d.desc, kind: "Lab demo", card: `lab/${d.id}`, keywords: `demo ${d.tags.join(" ")}`,
+    path: `/lab?exp=${d.id}`, title: d.title, blurb: d.desc, kind: "Lab demo", kits: kitNames(d.id), card: `lab/${d.id}`, keywords: `demo ${d.tags.join(" ")}`,
   })))),
   algorithms: [
     ...TOPIC_CATEGORIES.map((c) => group(c, TOPICS.filter((t) => t.category === c).map(topic))),
