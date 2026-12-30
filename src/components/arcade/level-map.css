@@ -1,0 +1,47 @@
+/* The page with all levels of a game (LevelMap.jsx). */
+.lm { position: absolute; inset: 0; z-index: 30; display: flex; overflow-y: auto; overscroll-behavior: contain; container-type: size; background: color-mix(in srgb, rgb(var(--bg-c)) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: overlay-in 0.2s ease-out both; }
+.lm-in { display: grid; gap: 14px; width: 100%; max-width: 62rem; margin: auto; padding: 16px; }
+.lm-head { display: flex; align-items: center; gap: 14px; }
+.lm-head h2 { font-family: Poppins, sans-serif; font-size: 1.5rem; font-weight: 800; }
+.lm-head p { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); }
+.lm-head p svg { fill: currentColor; }
+.lm-close { width: 44px; min-height: 44px; margin-left: auto; }
+.lm-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lm-part { padding: 12px 12px 10px; border: 1px solid color-mix(in srgb, var(--part) 34%, transparent); border-radius: 18px; background: linear-gradient(170deg, color-mix(in srgb, var(--part) 22%, rgb(var(--surface-1-c))), rgb(var(--surface-1-c)) 78%); }
+.lm-part h3 { padding-left: 4px; font-size: 1.0625rem; font-weight: 700; }
+.lm-part ol { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: 6px; }
+.lm-part ol > svg { position: absolute; inset: 0 0 auto; width: 100%; height: 60px; }
+.lm-part ol > svg path { fill: none; stroke: color-mix(in srgb, var(--part) 60%, transparent); stroke-width: 3; stroke-dasharray: 1 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.lm-part li { display: grid; justify-items: center; padding-top: var(--up); }
+.lm-stop { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; max-width: 60px; min-height: 64px; border-radius: 14px; color: rgb(var(--ink-1-c)); }
+.lm-no { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--part); border-radius: 50%; background: rgb(var(--surface-2-c)); font-size: 1.0625rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: transform 0.15s; }
+.lm-stop[data-done] .lm-no { border-color: transparent; background: var(--part); color: #10182c; }
+.lm-stop:hover:not(:disabled) .lm-no { transform: scale(1.08); }
+.lm-stop[aria-current] .lm-no { box-shadow: 0 0 0 3px rgb(var(--surface-1-c)), 0 0 0 6px var(--accent); }
+.lm-stop:disabled .lm-no { border-color: color-mix(in srgb, var(--part) 30%, transparent); background: rgb(var(--surface-1-c)); color: rgb(var(--ink-2-c)); }
+.lm-stars { display: flex; gap: 1px; margin-top: 4px; color: rgb(var(--ink-1-c) / 0.35); }
+.lm-stars [data-on] { color: var(--accent); }
+.lm-stop:disabled .lm-stars { visibility: hidden; }
+.lm-more { min-height: 48px; justify-self: center; font-weight: 600; }
+@container (max-width: 660px) {
+  .lm-parts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .lm-in { gap: 10px; padding: 10px 8px; }
+  .lm-part { padding: 8px 4px 6px; } .lm-part h3 { padding-left: 8px; }
+}
+/* A small phone: all of it still fits without scrolling. */
+@container (max-width: 660px) and (max-height: 620px) {
+  .lm-in { gap: 6px; padding: 6px 8px; }
+  .lm-head h2 { font-size: 1.25rem; }
+  .lm-parts { gap: 5px; }
+  .lm-part { padding: 4px 4px 1px; border-radius: 14px; } .lm-part h3 { font-size: 0.9375rem; line-height: 1.2; }
+  .lm-part ol { margin-top: 2px; } .lm-part li { padding-top: 0; }
+  .lm-part ol > svg { height: 44px; } .lm-stop { min-height: 58px; gap: 0; } .lm-stars { margin-top: 2px; }
+  .lm-more { min-height: 44px; }
+}
+/* Very low, beside the tools of a phone held sideways. */
+@container (max-height: 400px) and (min-width: 480px) {
+  .lm-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .lm-in { gap: 6px; padding: 6px; }
+  .lm-part { padding: 6px 2px 2px; } .lm-part ol { margin-top: 0; }
+  .lm-more { min-height: 44px; }
+}
