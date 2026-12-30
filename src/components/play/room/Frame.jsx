@@ -33,7 +33,7 @@ function Countdown({ at }) {
   return <div className="count" role="timer" aria-live="assertive">{n && <b key={n}>{n}</b>}</div>
 }
 
-export default function Frame({ room, me, live, table, look, away, bubbles, onLeave }) {
+export default function Frame({ room, me, live, table, look, away, bubbles, onEnd, onLeave }) {
   const g = GAMES[room.game], isLive = g.kind === 'live', View = VIEWS[room.game], playing = me >= 0 && room.status !== 'result'
   useEffect(() => { const { overflow } = document.documentElement.style; document.documentElement.style.overflow = 'hidden'; return () => { document.documentElement.style.overflow = overflow } }, [])
   const leave = () => {
@@ -60,7 +60,7 @@ export default function Frame({ room, me, live, table, look, away, bubbles, onLe
       <div className="frame-game">
         <Suspense fallback={null}>
           {isLive ? live && View && <View live={live} room={room} me={me} />
-            : table && <Board room={room} table={table} me={me} figure={(seat) => room.seats[seat] && <Avatar look={room.seats[seat].look} size="100%" crop="bust" live react={bubbles.filter((b) => b.seat === seat && b.move).map((b) => ({ name: b.move, n: b.i }))[0]} />} />}
+            : table && <Board room={room} table={table} me={me} figure={(seat) => room.seats[seat] && <Avatar look={room.seats[seat].look} size="100%" crop="bust" live react={bubbles.filter((b) => b.seat === seat && b.move).map((b) => ({ name: b.move, n: b.i }))[0]} />}><Button variant="primary" className="!min-h-[44px]" onClick={onEnd}>To the podium</Button></Board>}
         </Suspense>
         {room.status === 'countdown' && <Countdown at={room.at} />}
         <Bubbles list={bubbles} />

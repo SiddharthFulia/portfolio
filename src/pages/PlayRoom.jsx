@@ -17,7 +17,7 @@ import { notice } from '../lib/notice'
 import '../components/play/lobby/lobby.css'
 import '../components/play/room/room.css'
 
-const ENDS = 2200 // ms the last picture of a game stays before the podium
+const ENDS = { live: 2200, turns: 9000 } // ms the last picture of a game stays before the podium: a board wants to be read
 const LEFT = {
   kicked: ['The host asked you to go', 'There are other tables, or set your own.'],
   refused: ['Not this time', 'The host did not let you in.'],
@@ -85,7 +85,7 @@ export default function PlayRoom() {
     if (!ran.current || room?.status !== 'result') { ran.current = false; return undefined }
     ran.current = false
     setEnding(true)
-    const t = setTimeout(() => setEnding(false), ENDS)
+    const t = setTimeout(() => setEnding(false), ENDS[GAMES[room.game].kind])
     return () => { clearTimeout(t); setEnding(false) }
   }, [running, room?.status])
 
@@ -94,7 +94,7 @@ export default function PlayRoom() {
   const again = <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Try again</Button>
 
   let view
-  if (room && (running || ending)) view = <Frame room={room} me={seat} live={live} table={table} look={me.look} away={away} bubbles={bubbles} onLeave={leave} />
+  if (room && (running || ending)) view = <Frame room={room} me={seat} live={live} table={table} look={me.look} away={away} bubbles={bubbles} onEnd={() => setEnding(false)} onLeave={leave} />
   else if (room) view = <Around room={room} code={here} me={seat} look={me.look} result={result ?? room.result} looks={looks.current} away={away} said={bubbles} hidden={{ isHidden, toggle }} onLeave={leave} />
   else if (left && left.why !== 'you') { const [title, text] = LEFT[left.why] ?? LEFT.closed; view = <Door title={title} text={text} look={me.look}>{left.why === 'idle' && again}{left.why === 'elsewhere' && <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come()}>Go on here</Button>}{lobby}</Door> }
   else if (no?.to === 'join') view = <Door title={NO[no.code] ?? 'The door stays shut'} text={no.say} look={me.look}>{no.code === 'SEATS' || no.code === 'BUSY' ? <Button variant="primary" size="large" className="!min-h-[44px]" onClick={() => come(true)}>Look on</Button> : (no.code === 'RATE' || no.code === 'MANY' || no.code === 'NAME') && again}{lobby}</Door>
