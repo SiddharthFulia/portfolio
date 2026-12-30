@@ -292,52 +292,10 @@
   .mw-dial, .mw-dial svg { width: 76px; }
 }
 
-/* ── Wheel or grid ── */
-.view-switch {
-  position: relative;
-  display: inline-flex;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: rgb(var(--surface-1-c) / 0.7);
-}
-.view-switch::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 4px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  /* the header's glass, as on every other switch */
-  background: radial-gradient(120% 95% at 50% 122%, rgb(var(--accent-c) / 0.4), transparent 72%), var(--glass-fill);
-  box-shadow: var(--glass-in), 0 0 0 1px rgb(var(--ink-1-c) / 0.34), 0 8px 16px -9px rgb(0 0 0 / 0.8);
-  transition: transform 420ms var(--ease-out);
-}
-[data-theme="light"] .view-switch::before {
-  background: radial-gradient(120% 95% at 50% 122%, rgb(var(--accent-c) / 0.32), transparent 72%), #fff;
-  box-shadow: inset 0 0 8px 1px rgb(20 18 24 / 0.06), 0 0 0 1px rgb(var(--ink-1-c) / 0.2), 0 8px 16px -9px rgb(20 18 24 / 0.38);
-}
-.view-switch[data-view="grid"]::before { transform: translateX(44px); }
-.view-switch .view-switch-btn.view-switch-btn {
-  position: relative;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  display: inline-grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent !important;
-}
-.view-switch-btn svg { width: 22px; height: 22px; }
-.view-switch .view-switch-btn[aria-pressed="true"] { color: rgb(var(--ink-1-c)) !important; }
-
 /* ── The grid ── */
 .mg { position: relative; max-width: 1248px; margin: 0 auto; padding: calc(var(--nav-bottom) + clamp(18px, 4svh, 44px)) 24px 96px; }
 .mg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 24px; }
+.view-switch { --pad: 11px !important; }
 .mg-head .view-switch { margin-bottom: 0.35rem; }
 .mg h1 { font-size: clamp(3.3rem, min(7.4vw, 15svh), 7.5rem); line-height: 0.98; letter-spacing: -0.045em; }
 .mg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: clamp(24px, 4.5svh, 48px); }
