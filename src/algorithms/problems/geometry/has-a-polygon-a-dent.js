@@ -277,7 +277,8 @@ def has_dent(corners):
     n = len(corners)
     left = right = False
     for i in range(n):
-        t = turn(corners[i - 1], corners[i], corners[(i + 1) % n])   #@ look
+        after = corners[(i + 1) % n]
+        t = turn(corners[i - 1], corners[i], after)   #@ look
         left = left or t > 0                        #@ note
         right = right or t < 0                      #@ note
         if left and right:                          #@ both
@@ -293,7 +294,8 @@ function hasDent(corners) {
   const n = corners.length;
   let left = false, right = false;
   for (let i = 0; i < n; i++) {
-    const t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ look
+    const before = corners[(i + n - 1) % n], after = corners[(i + 1) % n];
+    const t = turn(before, corners[i], after);     //@ look
     if (t > 0) left = true;                        //@ note
     if (t < 0) right = true;                       //@ note
     if (left && right) return true;                //@ both
@@ -312,7 +314,8 @@ class Solution {
     int n = corners.length;
     boolean left = false, right = false;
     for (int i = 0; i < n; i++) {
-      long t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ look
+      int[] before = corners[(i + n - 1) % n], after = corners[(i + 1) % n];
+      long t = turn(before, corners[i], after);    //@ look
       if (t > 0) left = true;                      //@ note
       if (t < 0) right = true;                     //@ note
       if (left && right) return true;              //@ both
@@ -335,7 +338,8 @@ bool hasDent(const vector<Point>& corners) {
   int n = corners.size();
   bool left = false, right = false;
   for (int i = 0; i < n; i++) {
-    long long t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ look
+    const Point &before = corners[(i + n - 1) % n], &after = corners[(i + 1) % n];
+    long long t = turn(before, corners[i], after);   //@ look
     if (t > 0) left = true;                        //@ note
     if (t < 0) right = true;                       //@ note
     if (left && right) return true;                //@ both
