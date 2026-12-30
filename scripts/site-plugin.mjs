@@ -4,6 +4,7 @@
 //                        "55 games" does not download the list of games
 //   src/tools/names.js   becomes the bare names, for the same reason
 //   sitemap.xml          is written next to index.html
+//   llms.txt, *.md       so are the lists for AI assistants (scripts/llms.mjs)
 //   src/tools/icons/     gets icons of its own (iconSet, at the end)
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -27,6 +28,8 @@ export default function siteLists() {
     async generateBundle() {
       const { sitemapXml } = await import(here('./site-map.mjs').href)
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml() })
+      const { llmsFiles } = await import(here('./llms.mjs').href)
+      for (const [fileName, source] of Object.entries(await llmsFiles())) this.emitFile({ type: 'asset', fileName, source })
     },
   }
 }
