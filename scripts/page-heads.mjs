@@ -9,62 +9,38 @@
 // engines are told to keep neither.
 //
 // New entries of the collections need nothing here. What a page says is in
-// page-text.mjs, titles and descriptions are in src/data/heads.js.
+// page-text.mjs, titles and descriptions are in src/data/heads.js, and what search
+// engines are told about it as data is in page-facts.mjs.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { withWords } from '../src/data/collections.js'
-import { HOME_HEAD, ROLE, SITE, headFor, itemHead } from '../src/data/heads.js'
+import { HOME_HEAD, SITE, headFor, itemHead } from '../src/data/heads.js'
 import { routeAt } from '../src/data/routes.js'
-import { TOOL_CATEGORIES } from '../src/tools/categories.js'
-import { toolAt } from '../src/tools/registry.js'
-import { PLAYABLE_GAMES } from '../src/components/arcade/gameRegistry.js'
+import { factsOf } from './page-facts.mjs'
 import { esc, link, list, p, textOf } from './page-text.mjs'
 import { pictureOf, sitemapPaths } from './site-map.mjs'
 
 /** Second addresses that stay: the hand page opens with the pen at /draw. They name the first as the right one. */
 export const SECOND = { '/draw': '/hand' }
 
+/** Pages that lead back to another one than their address says. */
+const WITHIN = { '/chess-classic': '/projects' }
+
 /** Every public page: { path, name, title, about, route, item, trail, picture }. */
 export async function publicPages() {
   const items = new Map((await withWords()).map((i) => [i.path, i]))
-  const nameOf = (path) => (path === '/' ? 'Home' : items.get(path)?.title ?? routeAt(path)?.title)
+  // In the menu a section is "Problems: Bits", on its page and in the links back to it only "Bits".
+  const nameOf = (path) => { const i = items.get(path); return path === '/' ? 'Home' : (i?.kind === 'Problems' ? i.what : i?.title) ?? routeAt(path)?.title }
   const all = new Set(sitemapPaths())
   return [...all].map((path) => {
     const head = headFor(path)
     const route = routeAt(path)
-    const item = route ? undefined : items.get(path)
+    const item = route ? undefined : items.get(path), within = item?.within ?? WITHIN[path]
     const steps = path === '/' ? [] : path.slice(1).split('/')
     // A problem of the algorithm library lies in its section, which its address does not say.
-    const trail = ['/', ...steps.map((_, i) => `/${steps.slice(0, i + 1).join('/')}`)].flatMap((at) => (at === item?.path && item.within ? [item.within, at] : [at])).filter((at) => all.has(at)).map((at) => ({ path: at, name: nameOf(at) }))
+    const trail = ['/', ...steps.map((_, i) => `/${steps.slice(0, i + 1).join('/')}`)].flatMap((at) => (at === path && within ? [within, at] : [at])).filter((at) => all.has(at)).map((at) => ({ path: at, name: nameOf(at) }))
     return { ...head, ...(item && itemHead(item, head)), path, name: path === '/' ? 'Siddharth Fulia' : nameOf(path), route, item, trail, picture: path === '/' ? null : pictureOf(item ?? route) }
   })
-}
-
-/* ── Structured data: only what the page shows ──────────────────────── */
-
-const ME = `${SITE}/#siddharth`
-/** The profiles the About page links to. */
-export const PROFILES = ['https://www.linkedin.com/in/siddharth-fulia/', 'https://github.com/Sid-passion', 'https://www.codechef.com/users/fulia', 'https://codeforces.com/profile/Fulia6464']
-const AUTHOR = { '@type': 'Person', '@id': ME, name: 'Siddharth Fulia', url: `${SITE}/about` }
-const APP_KIND = { image: 'MultimediaApplication', media: 'MultimediaApplication', design: 'DesignApplication', code: 'DeveloperApplication', social: 'SocialNetworkingApplication', business: 'BusinessApplication', privacy: 'SecurityApplication' }
-const IN_BROWSER = { operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, author: AUTHOR }
-
-function factsOf(page) {
-  const { path, name, about, item, trail, picture } = page
-  const it = { name, url: SITE + path, description: about, ...(picture && { image: SITE + picture.file }) }
-  if (path === '/') {
-    return [
-      { '@type': 'WebSite', '@id': `${SITE}/#site`, name: 'Siddharth Fulia', url: `${SITE}/`, description: about, inLanguage: 'en', author: { '@id': ME } },
-      { '@type': 'Person', '@id': ME, name: 'Siddharth Fulia', url: `${SITE}/about`, jobTitle: ROLE, worksFor: { '@type': 'Organization', name: 'Passionfruit' }, sameAs: PROFILES },
-    ]
-  }
-  const facts = []
-  if ((page.route?.drawer && !item) || item?.kind === 'Problems') facts.push({ '@type': 'CollectionPage', ...it, inLanguage: 'en', isPartOf: { '@id': `${SITE}/#site` }, author: AUTHOR })
-  if (item?.kind === 'Tool') facts.push({ '@type': 'WebApplication', ...it, applicationCategory: APP_KIND[toolAt(item.icon).cat] ?? 'UtilitiesApplication', ...IN_BROWSER })
-  if (item?.kind === 'Game') facts.push({ '@type': ['VideoGame', 'WebApplication'], ...it, applicationCategory: 'GameApplication', genre: PLAYABLE_GAMES.find((g) => path === `/codex/${g.slug}`).category, gamePlatform: 'Web browser', ...IN_BROWSER })
-  if (['Algorithm', 'Problem'].includes(item?.kind)) facts.push({ '@type': 'LearningResource', ...it, isAccessibleForFree: true, inLanguage: 'en', author: AUTHOR })
-  if (trail.length > 2) facts.push({ '@type': 'BreadcrumbList', itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: SITE + t.path })) })
-  return facts
 }
 
 /* ── One file ───────────────────────────────────────────────────────── */
@@ -88,16 +64,16 @@ export async function pageHtml(shell, page) {
   const { path, name, title, about, trail, picture } = page
   const url = SITE + path
   const { file, width, height } = picture ?? { file: '/preview.jpg', width: 1200, height: 630 }
-  const facts = factsOf(page)
+  const text = await textOf(page)
   const head = [
     `<title>${esc(title)}</title>`, meta('name', 'description', about), `<link rel="canonical" href="${esc(url)}" />`,
     meta('property', 'og:type', 'website'), meta('property', 'og:site_name', 'Siddharth Fulia'), meta('property', 'og:title', title), meta('property', 'og:description', about), meta('property', 'og:url', url),
     meta('property', 'og:image', SITE + file), meta('property', 'og:image:width', width), meta('property', 'og:image:height', height),
     meta('name', 'twitter:card', 'summary_large_image'), meta('name', 'twitter:title', title), meta('name', 'twitter:description', about), meta('name', 'twitter:image', SITE + file),
-    facts.length ? `<script type="application/ld+json" id="facts">${JSON.stringify({ '@context': 'https://schema.org', '@graph': facts }).replace(/</g, '\\u003c')}</script>` : '',
+    `<script type="application/ld+json" id="facts">${JSON.stringify({ '@context': 'https://schema.org', '@graph': factsOf(page, text) }).replace(/</g, '\\u003c')}</script>`,
   ].join('\n    ')
   const above = trail.length > 1 ? nav('Where you are', trail.slice(0, -1).map((t) => [t.path, t.name])) : ''
-  return fill(shell, head, `${above}<h1>${esc(name)}</h1>${p(about)}${await textOf(page)}${nav('Main pages', MAIN.filter(([to]) => to !== path))}`)
+  return fill(shell, head, `${above}<h1>${esc(name)}</h1>${p(about)}${text}${nav('Main pages', MAIN.filter(([to]) => to !== path))}`)
 }
 
 const appHtml = (shell, title, heading, words) => fill(shell, [

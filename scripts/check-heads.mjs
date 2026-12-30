@@ -8,8 +8,8 @@
 // text, or when a route of App.jsx has no answer: every address has a file, a
 // redirect or a rewrite in vercel.json, and all others are answered with 404.
 // Pages that hardly anything links to, that say too little or nearly the same as
-// another one are found by check-index.mjs. The block below a tool is in
-// check-notes.mjs: its HTML says what the visitor sees.
+// another one are found by check-index.mjs, wrong structured data by check-facts.mjs.
+// The block below a tool is in check-notes.mjs: its HTML says what the visitor sees.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
@@ -20,10 +20,11 @@ import { TOOLS } from '../src/tools/registry.js'
 import { allProblems } from './algorithms/files.mjs'
 import { KEY, SITE as ANNOUNCED, changedBy, changedSince, message } from './announce.mjs'
 import { LIST, listText, newList, printOf, readList } from './changes.mjs'
+import { factTroubles } from './check-facts.mjs'
 import { indexTroubles } from './check-index.mjs'
 import { noteTroubles } from './check-notes.mjs'
 import { host } from './host.mjs'
-import { PROFILES, SECOND, pageHtml, publicPages } from './page-heads.mjs'
+import { SECOND, pageHtml, publicPages } from './page-heads.mjs'
 import { SAYS } from './page-text.mjs'
 import { sitemapFiles } from './site-map.mjs'
 
@@ -99,9 +100,6 @@ need(rewritten.length && vercel.rewrites.every((r) => r.destination === '/app.ht
 
 /* ── What a page says ───────────────────────────────────────────────── */
 
-const about = read('src/pages/About.jsx') + read('src/constants/index.js').split('export const competitiveProgramming')[1] + read('src/components/GitHubHeatmap.jsx')
-for (const url of PROFILES) need(about.includes(url.replace(/^https:\/\/github\.com\//, '')), `${url} is named as a profile, but the About page does not link to it`)
-
 // Sentences repeated from a page have to be on it still.
 const sources = readdirSync(new URL('src', root), { recursive: true }).filter((f) => /\.jsx?$/.test(f)).map((f) => read(`src/${f.replaceAll('\\', '/')}`)).join(' ').replace(/&apos;|\\'/g, "'").replace(/\s+/g, ' ')
 for (const [path, words] of Object.entries(SAYS)) for (const s of words.flat()) need(sources.includes(s), `page-text.mjs has a sentence for ${path} that no page says any more: ${s}`)
@@ -116,9 +114,6 @@ function check(path, html, page) {
   if (!page) return need(html.includes('content="noindex"') && !html.includes('rel="canonical"'), `${path} must stay out of the search results`)
   need(count(html, /rel="canonical"/g) === 1 && html.includes(`<link rel="canonical" href="${SITE}${path}" />`), `${path} needs itself as the one canonical address`)
   need(!/<meta name="robots"[^>]*noindex/.test(html), `${path} is public and says noindex`)
-  for (const [, json] of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
-    try { need(JSON.parse(json)['@graph'].every((x) => x['@type']), `${path} has structured data without a type`) } catch { wrong.push(`${path} has structured data that is not JSON`) }
-  }
   for (const [, to] of html.split('<div id="root">')[1].matchAll(/<a href="(\/[^"?#]*)/g)) need(pages.some((p) => p.path === to), `${path} links to ${to}, which is not a public page`)
   return need(html.split('<div id="root">')[1].replace(/<[^>]*>/g, ' ').split(/\s+/).length > 60, `${path} says too little without JavaScript`)
 }
@@ -133,7 +128,7 @@ for (const page of pages) {
     check(page.path, html, page)
   } catch (e) { wrong.push(`${page.path}: ${e.message}`) }
 }
-wrong.push(...indexTroubles(written), ...(await noteTroubles(written, dist)))
+wrong.push(...indexTroubles(written), ...factTroubles(written), ...(await noteTroubles(written, dist)))
 if (dist) {
   for (const name of ['app.html', '404.html']) check(name, readFileSync(join(dist, name), 'utf8'))
   const ask = host(dist)

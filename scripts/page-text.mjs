@@ -94,7 +94,7 @@ async function wordsIn(source, tag) {
 async function codeOf(source) {
   const file = source.match(/from ['"]\.\/(code\/\w+)(?:\.js)?['"]/)?.[1]
   const all = file ? await import(src(`pages/algorithms/${file}.js`).href) : { CODE: value(source.match(/const CODE = (\{[\s\S]*?`,?\n\})/)[1]) }
-  return Object.entries(all).filter(([name]) => /CODE$/.test(name)).flatMap(([, x]) => (x.python ? [x] : Object.values(x)))
+  return Object.entries(all).filter(([name]) => !/SAMPLES$/.test(name)).flatMap(([, x]) => (x.python ? [x] : Object.values(x)))
 }
 
 let facts
