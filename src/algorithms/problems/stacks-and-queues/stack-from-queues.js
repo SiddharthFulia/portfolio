@@ -69,8 +69,8 @@ export default {
       yield draw('3, 8 and 5 are pushed, in this order.', [3, 8, 5], [3, 8, 5])
       yield draw('pop has to hand out the 5, the newest of the three.', [3, 8, 5], [3, 8, 5], { good: [2] }, {}, { answer: 5 })
       yield draw('A queue would hand out the 3 at its front. That is not what is asked for.', [3, 8, 5], [3, 8, 5], {}, { bad: [0] })
-      yield draw('top names the 8, now the newest, and leaves it there.', [3, 8], [], { now: [1] }, {}, { answer: 8 })
-      yield draw('2 is pushed. The next two pop calls return 2 and 8.', [3, 8, 2], [], { good: [1, 2] })
+      yield draw('top names the 8, now the newest, and leaves it there.', [3, 8], [8, 5], { now: [1] }, {}, { answer: 8 })
+      yield draw('2 is pushed. The next two pop calls return 2 and 8. A queue would hand out 8 and 5.', [3, 8, 2], [8, 5, 2], { good: [1, 2] })
       yield draw('Inside, there may be nothing but queues. Each gives way only at its front.', [], [])
     },
   },

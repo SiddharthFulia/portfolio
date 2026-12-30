@@ -48,9 +48,9 @@ export default {
       yield draw('4, 7 and 1 come in, in this order.', [4, 7, 1], [4, 7, 1])
       yield draw('take has to hand out the 4, because it has waited longest.', [4, 7, 1], [4, 7, 1], { good: [0] }, {}, { answer: 4 })
       yield draw('A stack would hand out the 1. That is not what is asked for.', [4, 7, 1], [4, 7, 1], {}, { bad: [2] })
-      yield draw('9 comes in later and waits behind the others.', [7, 1, 9], [], { now: [2] })
-      yield draw('first only names the 7. It stays where it is.', [7, 1, 9], [], { now: [0] }, {}, { answer: 7 })
-      yield draw('The next three take calls return 7, 1 and 9.', [7, 1, 9], [], { good: [0, 1, 2] })
+      yield draw('9 comes in later and waits behind the others.', [7, 1, 9], [4, 7, 9], { now: [2] })
+      yield draw('first only names the 7. It stays where it is.', [7, 1, 9], [4, 7, 9], { now: [0] }, {}, { answer: 7 })
+      yield draw('The next three take calls return 7, 1 and 9. A stack would hand out 9, 7 and 4.', [7, 1, 9], [4, 7, 9], { good: [0, 1, 2] })
       yield draw('Inside, there may be nothing but two stacks, each open only at its top.', [], [])
     },
   },
