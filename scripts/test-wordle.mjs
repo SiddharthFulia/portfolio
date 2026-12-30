@@ -81,9 +81,21 @@ function someone(level, random) {
   }
   return 0
 }
+// The floor: as many guesses, each any word the level takes, with no look at the colours.
+function chance(level, random) {
+  const { attempts, hardMode: hard, strictDict: common, everyday } = DIFFICULTIES[level], answer = pickAnswer(everyday, random), history = []
+  while (history.length < attempts) {
+    let guess
+    do guess = all[Math.floor(random() * all.length)]; while (refusal(guess, history, { hard, common }))
+    if (guess === answer) return 1
+    history.push({ guess, mark: markGuess(guess, answer) })
+  }
+  return 0
+}
 for (const [level, least, most] of [['Easy', 0.8, 1], ['Medium', 0.3, 0.7], ['Hard', 0.001, 1]]) {
   const rounds = Array.from({ length: 1000 }, (_, seed) => someone(level, dice(seed * 7919 + 17))), won = rounds.filter(Boolean), share = won.length / rounds.length
-  ok(`${level}: a player wins ${(share * 100).toFixed(1)} % of 1,000 words, in ${(won.reduce((a, b) => a + b, 0) / won.length).toFixed(1)} of ${DIFFICULTIES[level].attempts} tries`, share >= least && share <= most, `(${least * 100} to ${most * 100} % wanted)`)
+  const floor = Array.from({ length: 1000 }, (_, seed) => chance(level, dice(seed * 7919 + 17))).filter(Boolean).length / 1000
+  ok(`${level}: a player wins ${(share * 100).toFixed(1)} % of 1,000 words, in ${(won.reduce((a, b) => a + b, 0) / won.length).toFixed(1)} of ${DIFFICULTIES[level].attempts} tries; any words win ${(floor * 100).toFixed(1)} %`, share >= least && share <= most && share > floor + 0.2, `(${least * 100} to ${most * 100} % wanted, 20 more than any words)`)
 }
 
 console.log(failed ? `${failed} failed` : 'all good')
