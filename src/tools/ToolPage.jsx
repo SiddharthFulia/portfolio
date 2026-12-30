@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Cloud, Laptop, Lock, Plus } from "lucide-react";
-import Kofi from "../components/Kofi";
+import Line from "../components/support/Line";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { Bone, Button } from "../components/ui";
 import { categoryAt } from "./categories";
@@ -63,7 +63,7 @@ const Waiting = () => <div role="status" aria-label="Loading" className="tl-benc
 /** The window opens here, so the work on this page stays as it is. */
 function Missing() {
   const { open, ask, close } = useWish();
-  return <> <AskLink onAsk={ask}>Missing a tool? Ask for it</AskLink><WishWindow open={open} onClose={close} /></>;
+  return <div className="tl-foot"><AskLink onAsk={ask}>Missing a tool? Ask for it</AskLink><WishWindow open={open} onClose={close} /></div>;
 }
 
 export default function ToolPage({ tool }) {
@@ -94,14 +94,15 @@ export default function ToolPage({ tool }) {
         {got.def && got.tool === tool ? <Bench key={tool.slug} tool={tool} def={got.def} />
           : got.error ? <div className="tl-panel text-center"><p className="text-ink-2">This tool could not be loaded. Check your connection.</p><Button variant="primary" className="mt-4" onClick={() => setTries((n) => n + 1)}>Try again</Button></div>
           : <Waiting />}
-        <section className="mt-20">
+        <Line key={tool.slug} kind="tool" className="tl-after" />
+        <section>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-h2">Goes well with it</h2>
             <Link to={`/tools#${tool.cat}`} className="tl-back"><ArrowLeft size={17} aria-hidden />All tools</Link>
           </div>
           <ul className="tl-grid mt-6">{related.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
         </section>
-        <Kofi small className="mt-16"><Missing /></Kofi>
+        <Missing />
       </div>
     </div>
   );

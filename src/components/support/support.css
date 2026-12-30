@@ -1,0 +1,73 @@
+/* The panels to support the site: below every page (Panel.jsx), and the large
+   one on the contact page (Coffee.jsx). */
+.kofi {
+  --glow: rgb(var(--accent-c) / 0.2);
+  position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 28px;
+  background:
+    radial-gradient(22rem 16rem at 7.5rem 40%, var(--glow), transparent 72%),
+    linear-gradient(112deg, color-mix(in srgb, var(--cat-ai) 13%, var(--surface-1)), var(--surface-1) 52%, color-mix(in srgb, var(--rose) 11%, var(--surface-1)));
+}
+/* The light of the pointer (lib/cardPointer.js): over the surface, and brighter along the rim. */
+.kofi::before, .kofi::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+.kofi::before { background: radial-gradient(26rem circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, var(--cat-ai) 20%, transparent), transparent 65%); }
+.kofi::after { border-radius: 27px; padding: 1.5px; background: radial-gradient(20rem circle at var(--mx, -300px) var(--my, -300px), #ffd894, var(--cat-ai) 30%, var(--rose) 62%, transparent 85%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@media (hover: hover) { .kofi:hover::before, .kofi:hover::after { opacity: 1; } }
+
+.kofi-text { margin-top: 0.7rem; max-width: 46ch; text-wrap: pretty; font-size: 1.0625rem; line-height: 1.55; color: var(--text-2); }
+.kofi .kofi-open { min-height: 48px; padding-inline: 1.6rem; }
+.kofi-band { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem 1.25rem; padding: 1.5rem; }
+.kofi-band .cup { width: 92px; height: 92px; }
+.kofi-band .kofi-open { grid-column: 1 / -1; }
+.kofi-large { display: grid; gap: 1.5rem; align-items: center; padding: 1.75rem; scroll-margin-top: 6.5rem; }
+.kofi-large .cup { width: 132px; height: 132px; }
+.kofi-scan { display: none; text-align: center; }
+.kofi-code { margin-inline: auto; border-radius: 18px; }
+.kofi-scan figcaption { margin-top: 0.6rem; font-size: 0.875rem; color: var(--text-2); }
+@media (max-width: 639px) { .kofi-band > div { display: contents; } .kofi-band .kofi-text { grid-column: 1 / -1; margin-top: 0; } }
+@media (min-width: 640px) {
+  .kofi-band { gap: 1.25rem 2rem; padding: 1.75rem 2.25rem; }
+  .kofi-band .cup { width: 132px; height: 132px; }
+  .kofi-band .kofi-open { grid-column: 2; justify-self: start; }
+  .kofi-large { grid-template-columns: auto minmax(0, 1fr); gap: 2.25rem; padding: 2.25rem; }
+}
+@media (min-width: 900px) {
+  .kofi-band { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 2.5rem; padding: 1.9rem 3rem 1.9rem 2.5rem; }
+  .kofi-band .cup { width: 152px; height: 152px; }
+  .kofi-band .kofi-open { grid-column: auto; }
+  .kofi-large { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2.75rem; padding: 2.75rem 3rem; }
+  .kofi-large .cup { width: 212px; height: 212px; }
+  .kofi-scan { display: block; }
+}
+/* In the footer liquid rises behind the panel. Its words stand on the panel. */
+.pour-foot .kofi .text-grad[data-wet] { color: transparent; }
+
+/* ── The cup of glass (GlassCup.jsx) ── */
+:root, [data-theme="dark"] { --cup-line: 255 255 255; --cup-body: rgb(255 255 255 / 0.07); --steam: rgb(255 236 214); }
+[data-theme="light"] { --cup-line: 92 58 28; --cup-body: rgb(255 255 255 / 0.62); --steam: rgb(150 104 62); }
+.cup { flex: none; overflow: visible; fill: none; stroke-linecap: round; }
+.cup-plate { fill: rgb(var(--cup-line) / 0.06); stroke: rgb(var(--cup-line) / 0.34); stroke-width: 1.5; }
+.cup-shade { fill: rgb(60 24 6 / 0.34); }
+.cup-glass { fill: var(--cup-body); stroke: rgb(var(--cup-line) / 0.55); stroke-width: 2; }
+.cup-ear { stroke: rgb(var(--cup-line) / 0.4); stroke-width: 9; }
+.cup-rim { fill: rgb(var(--cup-line) / 0.05); stroke: rgb(var(--cup-line) / 0.72); stroke-width: 2; }
+.cup-shine { stroke: rgb(255 255 255 / 0.5); stroke-width: 5; }
+.cup-shine-thin { stroke-width: 2.5; }
+.cup-coffee, .cup-heart { transform-box: fill-box; transform-origin: 50% 20%; }
+.cup-heart { transform-origin: 50% 50%; }
+.cup-glint { translate: calc(var(--mx, -300px) * 0.32) calc(70px + var(--my, -300px) * 0.32); opacity: 0; transition: opacity 0.35s; }
+.cup-steam path { stroke-width: 7; opacity: 0; animation: cup-steam 4.2s ease-in-out infinite; }
+.cup-steam path:nth-child(2) { animation-delay: -1.4s; }
+.cup-steam path:nth-child(3) { animation-delay: -2.8s; }
+.cup[data-still] .cup-steam path { animation-play-state: paused; }
+@media (hover: hover) {
+  .kofi:hover .cup-glint { opacity: 1; }
+  .kofi:hover .cup-heart { animation: cup-beat 1s ease-in-out infinite; }
+}
+@keyframes cup-steam { 0% { opacity: 0; transform: translateY(10px); } 45% { opacity: 0.62; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes cup-beat { 40% { scale: 1.12; } }
+html[data-tier="low"] .cup :is(.cup-steam path, .cup-heart) { animation: none; }
+html[data-tier="low"] .cup .cup-steam path { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) {
+  .cup .cup-steam path { animation: none; opacity: 0.45; }
+  .kofi:hover .cup-heart { animation: none; }
+}

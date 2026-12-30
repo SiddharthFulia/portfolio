@@ -1216,8 +1216,8 @@ const EFFECTS = [
       await page.locator('.ws-trap input').evaluate((el) => { el.value = '' })
       await send.click()
       const why = () => note.innerText({ timeout: 1000 }).catch(() => '')
-      await until(page, () => /did not go through|cannot send mail/.test(document.querySelector('.ws .tl-note')?.textContent))
-      const keys = !/cannot send mail/.test(await why())
+      await until(page, () => /did not go through|cannot be sent/.test(document.querySelector('.ws .tl-note')?.textContent))
+      const keys = !/cannot be sent/.test(await why())
       const link = decodeURIComponent(await note.locator('a').getAttribute('href'))
       ok('when it fails nothing is lost, and the same text goes by mail', await kept() && /^mailto:[^]*merges two PDFs[^]*Shelf: PDF[^]*Address: sam@example\.com[^]*Page: .*\/tools$/.test(link), await why())
       await page.reload()
@@ -1300,6 +1300,54 @@ const EFFECTS = [
       for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 300); await page.waitForTimeout(40) }
       const width = () => page.evaluate(() => { const b = document.querySelector('.wp[data-on] .wp-away'); return b && getComputedStyle(b).opacity === '1' })
       ok('the floating way in does not change its size', await until(page, () => !!document.querySelector('.wp[data-on]')) && await width())
+    } },
+  // Nobody goes to Ko-fi here: it does not want visits by machines, and visit() lets nothing out anyway.
+  { name: 'support', path: '/tools/change-case',
+    async live(page, ok) {
+      const KOFI = 'https://ko-fi.com/siddharthfulia', line = page.locator('.kofi-line')
+      await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[href*="ko-fi"]')) e.preventDefault() }, true))
+      const cup = page.locator('.vt-navbar .kofi-btn:visible')
+      ok('the cup in the header leads to Ko-fi', await cup.count() === 1 && await cup.getAttribute('href') === KOFI && /^Support/.test(await cup.getAttribute('aria-label')))
+      const save = page.getByRole('button', { name: 'Download' }).first(), write = async () => { await page.locator('.tl-in textarea').first().fill('the quick brown fox'); await save.click({ trial: true }) }
+      const result = async () => { await write(); await save.click() }
+      const next = () => page.evaluate(() => [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Goes well with it').getBoundingClientRect().top + scrollY)
+      await write()
+      await page.waitForTimeout(300)
+      const before = await next()
+      await save.click()
+      ok('a line after a result, and nothing moves for it', await line.waitFor().then(() => true, () => false) && Math.abs(await next() - before) < 1 && await line.locator('a').getAttribute('href') === KOFI)
+      await show(line)
+      ok('it is shown once per visit', await until(page, () => sessionStorage.getItem('kofi-seen-tool') === '1'))
+      await line.getByRole('button', { name: 'Close' }).click()
+      ok('closed it is gone, its room stays', await line.waitFor({ state: 'hidden' }).then(() => true, () => false) && Math.abs(await next() - before) < 1)
+      await page.evaluate(() => sessionStorage.clear())
+      await page.reload()
+      await result()
+      await page.waitForTimeout(600)
+      ok('and it does not come back on the next visit', await line.count() === 0)
+      await page.evaluate(() => { localStorage.setItem('kofi-rest', Date.now() - 31 * 864e5); history.scrollRestoration = 'manual' })
+      await page.reload()
+      await result()
+      ok('a month later it may', await line.waitFor().then(() => true, () => false))
+      await page.evaluate(() => scrollTo(0, 0))
+      await until(page, () => !document.querySelector('.kofi') && document.querySelector('.kofi-room').offsetHeight > 200)
+      const room = await page.locator('.kofi-room').evaluate((el) => el.offsetHeight)
+      await show(page.locator('.kofi-room'))
+      ok('one panel below the page, and the coffee runs in', await until(page, () => document.querySelectorAll('.kofi').length === 1 && document.querySelector('.cup-coffee')?.getAnimations().length === (document.documentElement.dataset.tier === 'low' ? 0 : 1)), `tier ${await page.evaluate(() => document.documentElement.dataset.tier)}`)
+      ok('its room was there before', Math.abs(await page.locator('.kofi-room').evaluate((el) => el.offsetHeight) - room) < 1, `${room}px`)
+      await page.evaluate(() => scrollTo(0, 0))
+      ok('off screen the steam rests', await until(page, () => document.querySelector('.cup[data-still]') && [...document.querySelectorAll('.cup-steam path')].every((el) => el.getAnimations().every((a) => a.playState === 'paused'))))
+      await page.goto(`${BASE}/coffee`)
+      ok('/coffee leads to the large one, and the small one gives way', await until(page, () => location.pathname + location.hash === '/contact#coffee' && document.querySelectorAll('.kofi').length === 1 && document.querySelector('#coffee .kofi-code')))
+    },
+    async calm(page, ok) {
+      await page.locator('.tl-in textarea').first().fill('the quick brown fox')
+      await page.getByRole('button', { name: 'Download' }).first().click()
+      await page.locator('.kofi-line').waitFor()
+      await show(page.locator('.kofi-room'))
+      await page.locator('.kofi').waitFor()
+      await page.waitForTimeout(300)
+      ok('the cups are full and still', await page.evaluate(() => [...document.querySelectorAll('.kofi, .kofi-line, .kofi-btn')].flatMap((el) => el.getAnimations({ subtree: true })).filter((a) => a.playState === 'running').length) === 0)
     } },
   { name: 'the lodge', path: '/lodge', watch: '.lodge-canvas',
     async live(page, ok) {

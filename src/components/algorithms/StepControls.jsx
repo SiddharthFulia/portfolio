@@ -15,6 +15,7 @@
 import { useEffect } from 'react'
 import { CaretRightFilled, PauseOutlined, ReloadOutlined, StepBackwardOutlined, StepForwardOutlined } from '@ant-design/icons'
 import { Button, Slider } from '../ui'
+import useThrough from './useThrough'
 
 // Does the focused element need this key itself?
 const ownsKey = (el, e) => {
@@ -47,6 +48,7 @@ export default function StepControls({
   canStepNext = true,
   canPlay = true,
 }) {
+  const at = useThrough({ step, steps, playing })
   const togglePlay = () => (playing ? onPause?.() : onPlay?.())
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function StepControls({
 
   const side = '!min-h-[48px] !min-w-[44px] !px-0'
   return (
-    <div>
+    <div ref={at}>
       <div className="flex items-center gap-2">
         <Button className={side} disabled={!canStepBack} onClick={() => onStep?.(-1)} icon={<StepBackwardOutlined />} title="Step back (left arrow)" aria-label="Step back" />
         <Button

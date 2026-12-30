@@ -50,6 +50,7 @@ const move = (source, destination, more) => ({ source, destination, permanent: t
 const cinema = (from) => [move(from, '/ai/video?tab=cinema', { missing: [{ type: 'query', key: 'tab' }] }), move(from, '/ai/video')]
 const redirects = [
   ...Object.entries(ALIASES).filter(([from]) => !SECOND[from]).map(([from, to]) => move(from, to)),
+  move('/coffee', '/contact#coffee'),
   move('/arcade/:slug', '/codex/:slug'),
   move('/simple-game/:id', '/simple-game'),
   move('/laserhands.html', '/hand?mode=laser'),
