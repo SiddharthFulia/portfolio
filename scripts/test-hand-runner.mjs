@@ -6,7 +6,7 @@
 //   4. a careful player whose moves arrive a quarter of a second late never has to crash
 //   5. the small things: a jump asked for early, a slide in the air, the shield, the magnet, lives, the goal,
 //      going on once
-// Whether people can win it: test-hand-runner-people.mjs
+// Whether people can win it: test-hand-runner-people.mjs. The last hit: test-hand-runner-fall.mjs
 import assert from 'node:assert/strict'
 import { change, clear, gapAt, goalOf, goTo, HURT_S, jump, KINDS, LANE, LEVELS, metres, newRun, POWER_S, release, revive, slide, step, STEP } from '../src/components/runner/rules.js'
 
