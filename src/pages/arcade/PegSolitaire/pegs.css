@@ -12,7 +12,7 @@
 .peg-card .puzzle-status { min-height: 46px; color: #4d2632; font-weight: 500; }
 .peg-card .puzzle-won strong, .peg-card .nb-label { color: #7a1f3d; }
 .peg-card .nb-was { color: #6a4550; }
-.peg-card .puzzle-tool.puzzle-tool.ant-btn { border-color: #5d1730 !important; background: linear-gradient(#a93b60, #8a2749); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 0 #5d1730; color: #fff; }
+.peg-card .puzzle-tool.puzzle-tool.ant-btn { border-color: #5d1730 !important; background: linear-gradient(#a93b60, #8a2749); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 0 #5d1730; color: #fff !important; }
 .peg-card .puzzle-tool.puzzle-tool.ant-btn:hover:not(:disabled) { background: linear-gradient(#bb4a70, #993153); color: #fff; }
 .peg-card .puzzle-tool.puzzle-tool.ant-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 0 #5d1730; }
 .peg-card .puzzle-tool.puzzle-tool.ant-btn:disabled { border-color: #cfaab1 !important; background: linear-gradient(#f3e2e0, #ead3d2); box-shadow: none; color: #75495a !important; opacity: 1; }
