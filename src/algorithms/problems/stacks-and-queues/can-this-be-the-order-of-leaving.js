@@ -100,7 +100,7 @@ export default {
         const n = enter.length, gone = Array(n).fill(false), out = () => range(0, n).filter((i) => gone[i])
         let inside = 0
         const draw = (at, say, i, tone = {}, other = {}) => ({ at, say, vars: { inside }, enter: { cells: enter, tone: { gone: out(), ...tone } }, leave: { cells: leave, tone: { gone: range(0, i), now: i < n ? [i] : [], ...other } } })
-        yield draw('begin', 'No wagon is inside yet. Take the wagons in the order in which they should leave.', 0, {}, { now: [] })
+        yield draw('begin', 'Each wagon that should leave must be the last one inside. So look at each in turn: does anybody stand in its way?', 0, {}, { now: [] })
         for (let i = 0; i < n; i++) {
           const wagon = leave[i], place = enter.indexOf(wagon), before = inside
           inside = Math.max(inside, place + 1)
@@ -209,7 +209,7 @@ bool canLeave(vector<int> enter, vector<int> leave) {
         const n = enter.length, came = leave.map((x) => enter.indexOf(x) + 1)
         let high = 0
         const draw = (at, say, tone = {}) => ({ at, say, vars: { high }, leave: { cells: leave, tone }, came: { cells: came, tone } })
-        yield draw('begin', `Below each wagon stands when it arrived: ${leave[0]} was number ${came[0]}${n > 1 ? `, ${leave[1]} was number ${came[1]}` : ''}.`)
+        yield draw('begin', `Below each wagon stands its number of arrival, ${came[0]} for the ${leave[0]}. We look for three of them: high, then low, then one in between.`)
         for (let i = 0; i < n; i++) {
           const first = came.indexOf(high)
           if (high > came[i] + 1) {
@@ -324,7 +324,7 @@ bool canLeave(vector<int> enter, vector<int> leave) {
         let next = 0
         const draw = (at, say, i, tone = {}, other) => ({ at, say, vars: { next: leave[next] ?? 'none' }, enter: { cells: enter, tone: { gone: range(0, i), now: i < n ? [i] : [] } }, siding: { cells: siding, tone }, leave: { cells: leave, at: next < n ? { next } : {}, tone: { kept: range(0, next), ...other } } })
         const top = () => [siding.length - 1]
-        yield { ...draw('begin', `The siding is empty. The first wagon that should leave is ${leave[0]}.`, 0), enter: { cells: enter } }
+        yield { ...draw('begin', `Play it through: let wagons roll in until the one that should leave stands at the open end. First that is ${leave[0]}.`, 0), enter: { cells: enter } }
         for (const [i, wagon] of enter.entries()) {
           siding.push(wagon)
           yield draw('enter', wagon === leave[next] ? `${wagon} rolls in. It is just the one that should leave next.` : `${wagon} rolls in. But ${leave[next]} should leave next, so it has to stay for now.`, i, { [wagon === leave[next] ? 'good' : 'now']: top() })

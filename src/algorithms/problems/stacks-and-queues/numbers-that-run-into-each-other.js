@@ -213,7 +213,7 @@ vector<int> whatIsLeft(vector<int> sleds) {
       *steps({ sleds }) {
         const free = [], right = [], out = [], from = []
         const draw = (at, say, i, tone = {}, top) => ({ at, say, vars: i < sleds.length ? { sled: sleds[i] } : {}, sleds: { cells: sleds, tone: { gone: out, ...tone } }, free: { cells: free }, right: { cells: right, tone: top && right.length ? { [top]: [right.length - 1] } : {} } })
-        yield draw('begin', sleds.length ? 'Nobody is free yet and nobody waits. Read the sleds from left to right.' : 'There is no sled, so both groups stay empty.', sleds.length)
+        yield draw('begin', sleds.length ? 'Sleds that glide right wait on a stack, a pile with the last one on top. Whoever comes from the right meets the top one first.' : 'There is no sled, so both groups stay empty.', sleds.length)
         for (const [i, sled] of sleds.entries()) {
           if (sled > 0) {
             const before = right.at(-1)

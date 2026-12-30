@@ -91,7 +91,7 @@ export default {
       *steps({ text }) {
         let best = 0
         const n = text.length
-        yield { at: 'begin', say: n ? 'No stretch is known yet. Try every place as the beginning.' : 'The text is empty, so there is no stretch.', vars: { best }, text: { cells: text }, open: { cells: [] } }
+        yield { at: 'begin', say: n ? 'Which stretch is the longest in order? Try every place as the beginning, and count how many brackets are open.' : 'The text is empty, so there is no stretch.', vars: { best }, text: { cells: text }, open: { cells: [] } }
         for (let start = 0; start < n; start++) {
           let open = 0, end = start, far = -1, below = false
           const counts = []
@@ -197,7 +197,7 @@ int longestValid(string text) {
         const waiting = [-1]
         let best = 0
         const draw = (at, say, i, tone = {}, top) => ({ at, say, vars: { best }, text: { cells: text, at: i < text.length ? { i } : {}, tone }, waiting: { cells: waiting, tone: top ? { [top]: [waiting.length - 1] } : {} } })
-        yield draw('begin', 'The wall stands before the first bracket, at place -1. Nothing is open.', text.length, {}, 'bad')
+        yield draw('begin', 'At the bottom of the stack lies a wall: the last place that no stretch can cross. At first it is -1, just before the text.', text.length, {}, 'bad')
         for (let i = 0; i < text.length; i++) {
           if (text[i] === '(') {
             const outer = waiting.length > 1 ? waiting.at(-1) : null
@@ -320,7 +320,7 @@ int longestValid(string text) {
         const ends = []
         let best = 0
         const draw = (at, say, i, tone = {}, other = {}) => ({ at, say, vars: { best }, text: { cells: text, at: i < text.length ? { i } : {}, tone }, ends: { cells: ends, tone: other } })
-        yield draw('begin', text ? 'Go through the places from left to right and write a length below each.' : 'The text is empty, so there is nothing to write down.', text.length)
+        yield draw('begin', text ? 'Below each place we write how long the longest valid stretch is that ends exactly there. The largest number is the answer.' : 'The text is empty, so there is nothing to write down.', text.length)
         for (let i = 0; i < text.length; i++) {
           ends.push(0)
           if (text[i] === '(') {
@@ -446,7 +446,7 @@ int longestValid(string text) {
           let opened = 0, closed = 0, from = right ? 0 : n - 1
           const side = right ? 'left' : 'right', reads = range(0, n)
           if (!right) reads.reverse()
-          yield draw('begin', right ? 'First walk, from the left. Both counters are 0.' : 'Second walk, from the right. Both counters begin at 0 again.', 0, 0)
+          yield draw('begin', right ? 'Count opened and closed brackets from the left. Whenever both numbers are equal, everything since the start is in order.' : 'Second walk, from the right. Both counters begin at 0 again.', 0, 0)
           for (const i of reads) {
             if (text[i] === '(') opened++
             else closed++

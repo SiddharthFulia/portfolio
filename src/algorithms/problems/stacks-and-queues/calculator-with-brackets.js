@@ -389,7 +389,7 @@ int calculate(string text) {
         }
         const product = () => chain(value, '*/', 'product', 'value', ['times', 'multiply'])
         const sum = () => chain(product, '+-', 'sum', 'product', ['plus', 'add'])
-        yield draw('begin', 'Call sum for the whole text. It asks product first, and product asks value.', [])
+        yield draw('begin', 'Three functions share the work: sum adds, but asks product for each part, and product asks value. So products are ready before sums.', [])
         const result = yield* sum()
         yield { ...draw('end', `The text is at its end, and no call waits any more. The result is ${result}.`, []), vars: { answer: result } }
         return result
@@ -600,7 +600,7 @@ int calculate(string text) {
           signs.pop()
           numbers.splice(-2, 2, result)
         }
-        yield draw('begin', 'Both stacks are empty. Read the text from left to right.', 0)
+        yield draw('begin', 'A sign can only be worked out when its right side is complete. Until then numbers and signs wait on two stacks.', 0)
         for (const [i, p] of parts.entries()) {
           if (/\d/.test(p)) {
             numbers.push(Number(p))
