@@ -12,7 +12,7 @@ import strike from '../../../components/arcade/matter'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import makeParts, { DRUMS } from './parts.js'
-import { BUMPERS, FLIPPERS, H, MULTI, TILT_STEPS, W, newGame, nudge, step, towards } from './rules.js'
+import { BUMPERS, H, TILT_STEPS, W, newGame, nudge, step, towards } from './rules.js'
 import { DIAL, LANES, OTHER_AT, SCORE, STARS, SUN, lampsOf, paintRoom, paintTable } from './table.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
