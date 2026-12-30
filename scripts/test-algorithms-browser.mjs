@@ -145,11 +145,9 @@ const look = async (path, name) => {
     await page.context().close()
   }
 }
-for (const p of problems) await look(`/algorithms/${p.slug}`, p.slug)
-if (!names.length) {
-  await look('/algorithms')
-  for (const s of SECTIONS) if (all.some((p) => p.section === s.id)) await look(`/algorithms/problems/${s.id}`)
-}
+const looks = problems.map((p) => [`/algorithms/${p.slug}`, p.slug])
+if (!names.length) looks.push(['/algorithms'], ...SECTIONS.filter((s) => all.some((p) => p.section === s.id)).map((s) => [`/algorithms/problems/${s.id}`]))
+await Promise.all([0, 1, 2].map(async () => { for (let x = looks.shift(); x; x = looks.shift()) await look(...x) }))
 say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at 1440, 1024, 390 and 360 px`)
 
 /* ── Our own solution is accepted, on every page and in every language ── */
@@ -157,7 +155,7 @@ if (!panelOnly) {
   const langs = ['js', ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])], rest = [...problems]
   const before = bad
   let handed = 0, again = 0
-  await Promise.all([0, 1].map(async () => {
+  await Promise.all([0, 1, 2].map(async () => {
     const page = await open()
     for (let p = rest.shift(); p; p = rest.shift()) for (const lang of langs) {
       const code = p.approaches.at(-1).code[lang], status = page.locator('.alg-status')
