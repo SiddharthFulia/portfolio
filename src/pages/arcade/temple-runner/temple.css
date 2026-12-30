@@ -1,0 +1,53 @@
+/* Over the scene of Temple Runner (Hud.jsx) and before a run. */
+.tr-hud { position: absolute; inset: 0; z-index: 4; overflow: hidden; border-radius: inherit; pointer-events: none; color: #fff; }
+.tr-bag { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; }
+.tr-bag p { display: flex; align-items: center; gap: 7px; padding: 5px 13px 5px 6px; border-radius: 99px; background: rgb(8 12 18 / 0.62); }
+.tr-bag svg { width: 30px; height: 30px; }
+.tr-bag b { min-width: 1.3ch; font-family: Poppins, sans-serif; font-size: 1.25rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.tr-top { position: absolute; top: 66px; left: 0; right: 0; display: grid; justify-items: center; gap: 8px; }
+.tr-gem, .tr-toast { display: flex; align-items: center; gap: 12px; padding: 9px 20px 9px 12px; border-radius: 20px; background: rgb(8 12 18 / 0.78); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; opacity: 0; transition: opacity 0.25s; }
+.tr-gem { grid-row: 1; border: 1.5px solid rgb(224 92 255 / 0.65); }
+.tr-gem svg { width: 46px; height: 46px; }
+.tr-gem b { display: block; font-family: Poppins, sans-serif; font-size: 1.5rem; font-weight: 800; line-height: 1.1; color: #f7c4ff; }
+.tr-toast { max-width: calc(100% - 24px); }
+.tr-toast svg { flex: none; color: #7fe3b0; }
+.tr-toast b, .tr-toast small { display: block; font-size: 1rem; font-weight: 700; }
+.tr-toast small { font-size: 0.875rem; font-weight: 500; color: rgb(255 255 255 / 0.86); }
+.tr-toast small:empty { display: none; }
+.tr-gem[data-on], .tr-toast[data-on] { opacity: 1; }
+.tr-gem:not([data-on]), .tr-toast:not([data-on]) { position: absolute; }
+
+/* Beside the runner: the origin is at their hip, --tall their height in px. */
+.tr-by { position: absolute; top: 0; left: 0; will-change: transform; }
+.tr-row { position: absolute; left: calc(var(--tall, 120px) * -0.62); top: calc(var(--tall, 120px) * -0.5); font-family: Poppins, sans-serif; font-size: 1.5rem; font-weight: 900; color: #ffd75e; text-shadow: 0 1px 0 #5a3a00, 0 2px 10px rgb(0 0 0 / 0.65); opacity: 0; transition: opacity 0.2s; }
+.tr-row[data-on] { opacity: 1; }
+.tr-breath { position: absolute; left: calc(var(--tall, 120px) * 0.3); top: calc(var(--tall, 120px) * -0.52); display: grid; justify-items: center; height: calc(var(--tall, 120px) * 0.95); min-height: 74px; opacity: 0; transition: opacity 0.25s; }
+.tr-breath[data-on] { opacity: 1; }
+.tr-breath svg:first-child { height: 100%; overflow: visible; }
+.tr-breath path { fill: none; stroke: rgb(8 12 18 / 0.68); stroke-width: 9; stroke-linecap: round; }
+.tr-breath .tr-left { stroke: #8fe388; stroke-width: 5.5; stroke-dasharray: var(--left, 1) 2; }
+.tr-breath[data-low] .tr-left { stroke: #ff8a70; }
+.tr-breath > svg:last-child { padding: 1px; border-radius: 50%; background: rgb(8 12 18 / 0.68); color: #8fe388; }
+.tr-breath[data-low] > svg:last-child { color: #ff8a70; }
+
+/* Before the run: what could be done this time. */
+.tr-missions { position: absolute; z-index: 6; left: 14px; bottom: 14px; max-width: 17rem; padding: 12px 16px; border-radius: 16px; background: rgb(8 12 18 / 0.66); color: #fff; pointer-events: none; }
+.tr-missions h2 { margin-bottom: 5px; font-size: 0.875rem; font-weight: 700; }
+.tr-missions li { font-size: 0.875rem; line-height: 1.55; color: rgb(255 255 255 / 0.92); }
+.tr-stage { position: absolute; inset: 0; container: stage / size; overflow: hidden; border-radius: inherit; background: linear-gradient(#11708f, #7fc3b4 62%, #2d7f78); }
+.tr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.tr-stage[data-dip] canvas { opacity: 0 !important; transition-duration: 0.22s !important; }
+
+@container stage (max-aspect-ratio: 95/100) {
+  .tr-missions { inset: 10px 10px auto; max-width: none; padding: 6px 13px; line-height: 1.4; }
+  .tr-missions :is(h2, ul, li) { display: inline; margin: 0; font-size: 0.8125rem; line-height: 1.4; }
+  .tr-missions h2::after { content: ': '; }
+  .tr-missions li:not(:last-child)::after { content: ', '; }
+}
+@container stage (max-height: 400px) {
+  .tr-missions { left: 10px; bottom: 10px; max-width: 13rem; padding: 7px 11px; }
+  .tr-missions li { font-size: 0.8125rem; line-height: 1.35; }
+  .tr-top { top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .tr-gem, .tr-toast, .tr-row, .tr-breath { transition: none; } }

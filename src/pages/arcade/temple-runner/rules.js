@@ -1,18 +1,17 @@
-// TempleRunner — rules copy + difficulty presets + custom-mode schema.
-//
-// Split out of TempleRunner.jsx so sibling agents can tune presets or
-// rewrite copy without touching game logic. The .jsx shell imports
-// these three exports and passes them into <GameShell>.
+// Temple Runner: what the rules window says, the difficulties and their sliders.
 
 export const RULES = [
-  { heading: 'Goal', body: 'Run as far as you can down a twisting temple path while a monkey chases you. Missing a corner, a jump, or a slide drops you off the path.' },
-  { heading: 'Controls', body: '← → / A D / swipe — switch lanes and steer through corners.\n↑ / W / Space / swipe up — jump over gaps.\n↓ / S / swipe down — slide under vines.\nHold Shift for a sprint burst: it drains stamina and shakes the monkey off.' },
-  { heading: 'Corners', body: 'The path bends left or right at random intervals. A directional arrow flashes ahead — swipe or press the matching arrow when it says "Turn now!". Nailing it inside the window scores a "Turn!" bonus and pushes the monkey back a little.' },
-  { heading: 'Obstacles', body: 'Gaps and rocks can be jumped, hanging vines can be slid under, and all of them can be dodged by switching lane. Your jumps and slides count toward missions.' },
-  { heading: 'Coins, gems & monkey', body: 'Coins come in lines and arcs. A gem adds 25 m and pushes the monkey back as far as ten coins do. The Monkey meter creeps up all the time; turns, coins, gems and sprinting push it back. Meter full = caught.' },
-  { heading: 'Missions', body: 'Every run picks 3 missions at random (distance, coins, gems, turns, slides or jumps). Each one you complete makes you 2% faster in every later run, up to 30%. That is saved in this browser.' },
-  { heading: 'Levels', body: 'Every 5,000 m is a new level: day turns to dusk, then night, then a new day. The level shows how many of them you have survived.' },
-  { heading: 'Difficulty', body: 'Easy = slower baseline, corners rare, obstacles sparse, strong sprint. Hard = fast baseline, corners every few seconds, dense obstacles, weaker sprint. Custom exposes base speed, turn frequency, obstacle density, and sprint multiplier.' },
+  { heading: 'Goal', body: 'Run as far as you can over the bridges of a ruined city, with a monkey behind you. Whoever misses a corner, a jump or a slide is out, and so is whoever the monkey catches.' },
+  { heading: 'Keys', body: '← → or A D: change lane, and turn at a corner.\n↑, W or Space: jump. ↓ or S: slide.\nHold Shift: sprint.' },
+  { heading: 'Touch', body: 'Swipe left or right to change lane or to turn, up to jump, down to slide. A tap jumps too. Hold a finger still to sprint.' },
+  { heading: 'Corners', body: 'You see a corner from afar: the path ends at a stone ring, and arrows on the ground show where it goes on. When the arrows turn green, press or swipe that way. A corner pushes the monkey back.' },
+  { heading: 'In the way', body: 'Jump over holes and rocks, slide under hanging vines, or run past them on another lane.' },
+  { heading: 'Coins and gems', body: 'Every coin holds the monkey back a little. A gem holds it back as much as ten coins and adds 25 m.' },
+  { heading: 'The monkey', body: 'It gains on you all the time. Far off you hear it in the trees, nearer it runs on the wall behind you, and close it reaches for you. Corners, coins, gems and sprinting push it back.' },
+  { heading: 'Sprint', body: 'You are faster and the monkey falls behind for as long as your breath lasts. The green arc beside the runner shows how much is left. When it is empty, let go and wait.' },
+  { heading: 'Missions', body: 'Every run has three missions, picked at random. Each one you complete makes you 2% faster in every later run, up to 30%. That is saved in this browser.' },
+  { heading: 'Levels', body: 'Every 5,000 m is a new level: day turns to dusk, then night, then a new day.' },
+  { heading: 'Difficulty', body: 'Easy starts slowly, with few corners and a strong sprint. Hard starts fast, with many corners, more in the way and a weaker sprint. Custom lets you set all four.' },
 ]
 
 export const LEVEL_M = 5000
