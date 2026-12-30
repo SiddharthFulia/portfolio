@@ -13,7 +13,6 @@ const CopyButton = ({
   label = 'Copy',
   copiedLabel = 'Copied',
   variant = 'tonal',
-  size = 'small',
   className = '',
   onCopied,
   ...rest
@@ -48,12 +47,11 @@ const CopyButton = ({
   return (
     <Button
       variant={variant}
-      size={size}
       success={copied}
       onClick={handleCopy}
       aria-live='polite'
       className={[
-        '!min-h-[44px] select-none',
+        '!min-h-[48px] !px-5 select-none',
         'transition-[transform,box-shadow,border-color] duration-200 ease-out',
         'active:scale-[0.96]',
         'motion-reduce:transition-none motion-reduce:active:scale-100',
