@@ -78,7 +78,7 @@ const CutSvg = (s) => {
   return `<svg width="0" height="0" aria-hidden="true">\n  <clipPath id="cut" clipPathUnits="objectBoundingBox">\n    ${inner}\n  </clipPath>\n</svg>\n\n<img src="picture.jpg" alt="" style="clip-path: url(#cut)">`;
 };
 async function cutPng(s, file) {
-  const pic = await decode(file ?? new File([SCENE], "scene.svg", { type: "image/svg+xml" })), side = Math.min(pic.width, pic.height), k = Math.min(1, 1600 / side), w = side * k, c = canvas(w, w), x = c.getContext("2d");
+  const pic = await decode(file ?? new File([SCENE], "scene.svg", { type: "image/svg+xml" })), side = Math.min(pic.width, pic.height), k = Math.min(1, 4000 / side), w = side * k, c = canvas(w, w), x = c.getContext("2d");
   const X = (v) => (v / 100) * w;
   x.beginPath();
   if (s.kind === "polygon") s.pts.forEach(([a, b], i) => (i ? x.lineTo(X(a), X(b)) : x.moveTo(X(a), X(b))));
@@ -126,7 +126,7 @@ export const clipPath = studio({
   fields: (s) => [{ id: "kind", label: "Shape", type: "choice", options: [["polygon", "Points"], ["circle", "Circle"], ["ellipse", "Ellipse"], ["inset", "Frame"]] }, ...(s.kind === "inset" ? [{ id: "round", label: "Corners", type: "slider", min: 0, max: 50, unit: "%" }] : []), { id: "ghost", label: "Show what is cut away", type: "switch" }],
   code: (s) => [["CSS", `clip-path: ${clipCss(s)};`], ["SVG", CutSvg(s)], ["Tailwind", tailwind({ "clip-path": clipCss(s) })]],
   saves: (s, work) => [["PNG", `${work.files[0] ? baseName(work.files[0].name) : "picture"}-cut.png`, () => cutPng(s, work.files[0])]],
-  note: "The percentages follow the box: the shape is made for a square one. On a wide picture it gets wide.",
+  note: "The percentages follow the box: the shape is made for a square one. On a wide picture it gets wide. The PNG takes the middle square of your picture, up to 4000 px.",
   titleOf: (s, files) => files[0]?.name ?? clipCss(s),
 });
 

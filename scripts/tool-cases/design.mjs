@@ -132,7 +132,14 @@ export default {
       const grey = await help.image((await help.save(page.getByRole('button', { name: 'Download the picture for only light and dark' }))).bytes), g = grey.at(100, 100)
       assert.ok(Math.abs(g[0] - g[1]) < 2 && Math.abs(g[1] - g[2]) < 2, 'only grey is left')
     } },
-    { do: async (page, help) => { await page.locator('.tl-page input[type=file]').setInputFiles(help.file('broken.jpg')); await says(page, /not a picture/) } },
+    { do: async (page, help) => { // a file that is no picture is said, and the picture before stays
+      await page.locator('.tl-page input[type=file]').setInputFiles(help.file('broken.jpg')); await page.getByText(/not a picture/).first().waitFor(); assert.equal(await page.locator('.ds-seen canvas').count(), 5)
+    } },
+    { do: async (page, help) => { // a large photo is shown small and saved in full
+      const big = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 2000; c.height = 1200; const x = c.getContext('2d'); x.fillStyle = '#00f'; x.fillRect(0, 0, 2000, 1200); return c.toDataURL('image/png').split(',')[1] })
+      await page.locator('.tl-page input[type=file]').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: Buffer.from(big, 'base64') }); await page.waitForFunction(() => document.querySelector('[data-eye=protan] canvas')?.width === 900)
+      const pic = await help.image((await help.save(page.getByRole('button', { name: 'Download the picture for no red' }))).bytes); assert.deepEqual([pic.width, pic.height], [2000, 1200])
+    } },
   ],
   'compare-colors': [
     { do: async () => { for (const p of PAIRS.split('|')) { const n = p.split(' ').map(Number); close([delta2000(n.slice(0, 3), n.slice(3, 6))], [n[6]], 0.0001, p) } } },

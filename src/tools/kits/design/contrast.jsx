@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, Check, Download, Wand2, X } from "lucide-react";
 import { Button } from "../../../components/ui";
+import { notice } from "../../../lib/notice";
 import { saveBlob } from "../../parts/actions";
 import DropZone from "../../parts/DropZone";
 import Fields from "../../parts/Fields";
@@ -12,7 +13,7 @@ import { canvas, decode, toBlob } from "../../parts/pictures.js";
 import { EYES, apca, contrast, delta2000, delta76, delta94, hex, inkOn, oklch, over, readColor, seenBy, toLab, toLinear, toGamma, toOklab, toOklch, write } from "./color.js";
 import { Handle, round } from "./drag";
 import { Strip } from "./pick";
-import { GoOn, Group, Rows, studio, withColor } from "./studio";
+import { GoOn, Group, Rows, openPicture, studio, withColor } from "./studio";
 
 const read = (t, other) => readColor(t) ?? readColor(other);
 export const ratioText = (r) => (Math.floor(r * 100) / 100).toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
@@ -161,8 +162,25 @@ export function seeAs(data, eye, much) {
   const [r, g, b] = EYES[eye][much] ?? EYES[eye].none, put = (v) => GAMMA[v <= 0 ? 0 : v >= 1 ? 4095 : (v * 4095 + 0.5) | 0];
   for (let i = 0; i < data.length; i += 4) { const x = LINEAR[data[i]], y = LINEAR[data[i + 1]], z = LINEAR[data[i + 2]]; data[i] = put(r[0] * x + r[1] * y + r[2] * z); data[i + 1] = put(g[0] * x + g[1] * y + g[2] * z); data[i + 2] = put(b[0] * x + b[1] * y + b[2] * z); }
 }
-function Seen({ base, eye, much, label, about, name }) {
-  const cv = useRef(null);
+function Seen({ base, file, eye, much, label, about, name }) {
+  const cv = useRef(null), [busy, setBusy] = useState(false);
+  // the page shows a small copy; the file gets every pixel of the picture
+  const save = async () => {
+    setBusy(true);
+    try {
+      let c = cv.current;
+      if (file) {
+        await new Promise((r) => setTimeout(r, 30));
+        const pic = await decode(file), full = canvas(pic.width, pic.height), x = full.getContext("2d", { willReadFrequently: true });
+        x.drawImage(pic, 0, 0);
+        const all = x.getImageData(0, 0, full.width, full.height);
+        seeAs(all.data, eye, much); x.putImageData(all, 0, 0);
+        c = full;
+      }
+      saveBlob(await toBlob(c), `${name}-${eye}.png`);
+    } catch (e) { notice.warning(saying(e)); }
+    setBusy(false);
+  };
   useEffect(() => {
     if (!base || !cv.current) return;
     const x = Object.assign(cv.current, { width: base.width, height: base.height }).getContext("2d", { willReadFrequently: true });
@@ -174,7 +192,7 @@ function Seen({ base, eye, much, label, about, name }) {
   return (
     <figure className="ds-seen" data-eye={eye ?? "all"}>
       <canvas ref={cv} role="img" aria-label={`The picture for ${label.toLowerCase()}`} />
-      <figcaption><span><b>{label}</b><small>{about}</small></span>{eye && <Button variant="subtle" aria-label={`Download the picture for ${label.toLowerCase()}`} onClick={async () => saveBlob(await toBlob(cv.current), `${name}-${eye}.png`)} icon={<Download size={17} aria-hidden />} />}</figcaption>
+      <figcaption><span><b>{label}</b><small>{about}</small></span>{eye && <Button variant="subtle" aria-label={`Download the picture for ${label.toLowerCase()}`} loading={busy} onClick={save} icon={<Download size={17} aria-hidden />} />}</figcaption>
     </figure>
   );
 }
@@ -197,7 +215,7 @@ function Eyes({ s, work }) {
     return () => { here = false; };
   }, [file]);
   if (wrong) return <Note kind="error">{saying(wrong)}</Note>;
-  return <div className="ds-eyes">{VIEWS.map(([eye, label, about]) => { const [l, a] = (s.much === "weak" && WEAK[eye]) || [label, about]; return <Seen key={eye ?? "all"} base={base} eye={eye} much={s.much} label={l} about={a} name={file ? baseName(file.name) : "picture"} />; })}</div>;
+  return <div className="ds-eyes">{VIEWS.map(([eye, label, about]) => { const [l, a] = (s.much === "weak" && WEAK[eye]) || [label, about]; return <Seen key={eye ?? "all"} base={base} file={file} eye={eye} much={s.much} label={l} about={a} name={file ? baseName(file.name) : "picture"} />; })}</div>;
 }
 export const colorBlindness = studio({
   allow: { much: ["none", "weak"] },
@@ -212,7 +230,7 @@ export const colorBlindness = studio({
     }
     return (
       <>
-        <DropZone small accept="image/*" open={(f) => work.setFiles(f)} title={work.files.length ? "Another picture" : "Open your picture"} note="" />
+        <DropZone small accept="image/*" open={openPicture(work)} title={work.files.length ? "Another picture" : "Open your picture"} note="" />
         <Fields values={s} onChange={set} fields={[{ id: "much", label: "How strong", type: "choice", options: [["weak", "Weak"], ["none", "Missing"]] }]} />
         <Group title="And your colours">
           <Fields values={{ text: s.colors.join(", ") }} onChange={(v) => set({ colors: split(v.text) })} fields={[{ id: "text", label: "Separated by commas", type: "text", wide: true }]} />
