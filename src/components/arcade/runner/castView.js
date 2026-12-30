@@ -11,6 +11,8 @@
 //     cast.aim(dt, { x, y, z, tx, ty, tz, fov })   where the game wants its camera
 //   cast.choosing             nobody runs yet
 import { Group, MathUtils, Vector3 } from 'three'
+import body from './bodies'
+import { CASTS } from './casts'
 import { makeFigure } from './figures'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -28,6 +30,10 @@ export default function makeCast(stage, { id }) {
   let figure = get(id), choosing = true, k = 0, swinging = 0
   let came = 1, side = 1
   root.add(figure.root)
+  // The others get their bodies meanwhile, so that they step in at once.
+  figure.ready.then(async () => {
+    for (const { id: who } of Object.values(CASTS).find((c) => c.some((x) => x.id === id))) await body(who)
+  })
   const at = new Vector3(), to = new Vector3(), near = new Vector3(), look = new Vector3()
 
   // The camera stays on the side where it will follow the run, so the world
@@ -59,7 +65,7 @@ export default function makeCast(stage, { id }) {
     wait() { choosing = true; k = 0; root.position.set(0, 0, 0) },
     update(dt, pose) {
       if (!choosing && k < 1) k = Math.min(1, k + dt / swinging)
-      came = Math.min(1, came + dt / 0.45)
+      if (figure.here) came = Math.min(1, came + dt / 0.45)
       const turned = choosing ? 1 : 1 - ease(Math.min(1, k * 1.6))
       figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * 1.6
       figure.root.position.x = (1 - ease(came)) * side * -0.5

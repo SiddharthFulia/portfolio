@@ -4,22 +4,28 @@
 //   scene.add(figure.root)            stands on y = 0 and runs towards -z
 //   figure.update(dt, { move, speed, t, lean, turn, power })     every frame
 //   figure.saved()                    the shield has held: it bursts
+//   figure.ready                      a promise: the body is modelled beside the page
+//   figure.dust.set('#c9b79a')        the colour of the ground its shoes kick up
 //   figure.dispose()
 //
 // The game moves figure.root (x for the lane, y for the height of a jump); the
 // ground is at y = 0. Every change of move is blended.
 //   move   idle run jump slide land stumble fall caught cheer
 //   t      0..1, how far a jump or a slide is. The others know their own time.
+//   power  'magnet' 'shield' 'boost' 'sprint' or null, `left` its seconds: it
+//          comes and goes before it ends
 //
 // solid.js makes surfaces from soft shapes, build.js the parts of a person,
-// people.js the ten persons, rig.js the joints, moves.js the movement,
-// cloth.js what flies behind them.
-import { Bone, Group, Skeleton, SkinnedMesh } from 'three'
-import makeBuilder from './build'
+// people.js the ten persons, joints.js and rig.js their skeleton, moves.js the
+// movement, cloth.js what flies behind them, auras.js power-ups and dust.
+import { Bone, Group, Matrix4, Skeleton, SkinnedMesh } from 'three'
+import makeAura from './auras'
+import body from './bodies'
 import makeCloth from './cloth'
+import { FOLK } from './folk'
+import { BONES, joints } from './joints'
 import makeLook from './look'
 import * as moves from './moves'
-import { PEOPLE } from './people'
 import { blend, differ, makeRig, newPose } from './rig'
 
 export { CASTS } from './casts'
@@ -29,36 +35,34 @@ const REST = 0.9 // seconds of quiet between two things a waiting figure does
 const { min, max, sin, PI } = Math
 const ease = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x) }
 
-const bodies = new Map()
-/** Models a person, once. Takes a moment: call it ahead, while nothing moves. */
-export function bodyOf(id) {
-  if (!bodies.has(id)) {
-    const h = makeBuilder(PEOPLE[id].body)
-    PEOPLE[id].dress(h)
-    bodies.set(id, h.finish())
-  }
-  return bodies.get(id)
-}
-
 const clear = (p) => {
   for (const part of [p.body, p.face, ...p.arm, ...p.leg]) for (const k in part) part[k] = 0
 }
 
 export function makeFigure(id) {
-  const { geometry, bind, strings, J, count } = bodyOf(id)
-  const st = { ...moves.STYLE, ...PEOPLE[id].style }
-  const root = new Group(), rig = new Group()
-  root.add(rig)
-  const bones = Array.from({ length: count }, () => { const b = new Bone(); b.matrixAutoUpdate = false; rig.add(b); return b })
+  const J = joints(FOLK[id].body), st = { ...moves.STYLE, ...FOLK[id].style }
+  J.round = 0.15
+  const root = new Group(), rig = new Group(), aura = makeAura()
+  root.add(rig, aura.group)
+  const bones = [], more = (n) => { while (bones.length < n) { const b = new Bone(); b.matrixAutoUpdate = false; rig.add(b); bones.push(b) } }
+  more(BONES.length)
   const look = makeLook()
-  const mesh = new SkinnedMesh(geometry, look.material)
-  mesh.castShadow = mesh.receiveShadow = true
-  mesh.frustumCulled = false // its bounds would have to follow every pose
-  rig.add(mesh)
-  const skeleton = new Skeleton(bones, bind.map((m) => m.clone().invert()))
-  mesh.bind(skeleton, mesh.matrixWorld.clone().identity())
   const { solve, spots } = makeRig(J, bones)
-  const hang = makeCloth(strings, bind, bones, J)
+  let hang = null, mesh = null, gone = false
+
+  const ready = body(id).then(({ geometry, bind, strings, round }) => {
+    if (gone) return
+    J.round = round
+    more(bind.length)
+    mesh = new SkinnedMesh(geometry, look.material)
+    mesh.castShadow = mesh.receiveShadow = true
+    mesh.frustumCulled = false // its bounds would have to follow every pose
+    mesh.bind(new Skeleton(bones, bind.map((m) => m.clone().invert())), new Matrix4())
+    hang = makeCloth(strings, bind, bones, J)
+    solve(shown)
+    hang(0, spots, root, 0)
+    rig.add(mesh)
+  })
 
   const next = newPose(), shown = newPose(), off = newPose(), act = newPose(), off2 = newPose()
   const calls = { phase: 0, speed: 0, st, J, t: 0, age: 0, side: 1 }
@@ -102,9 +106,10 @@ export function makeFigure(id) {
     for (let i = 0; i < 2; i++) if (!next.arm[i].hold) { const a = next.arm[i], b = shown.arm[i]; a.hx = b.hx; a.hy = b.hy; a.hz = b.hz }
   }
 
+  const seen = { spots, root, scale: J.high / 1.55 }
   const figure = {
-    root, mesh, height: J.high, rim: look.edge, spots,
-    update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0 } = {}) {
+    root, ready, get here() { return !!mesh }, height: J.high, rim: look.edge, dust: aura.dust, spots,
+    update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, power = null, left } = {}) {
       now += dt
       age += dt
       landed += dt
@@ -147,13 +152,18 @@ export function makeFigure(id) {
       if (blink < 0.15) shown.face.lid *= 1 - 0.96 * sin((blink / 0.15) * PI)
 
       solve(shown)
-      hang(dt, spots, root, kind === 'run' || kind === 'jump' || kind === 'slide' || kind === 'stumble' ? speed : 0)
+      const going = kind === 'run' || kind === 'jump' || kind === 'slide' || kind === 'stumble' ? speed : 0
+      hang?.(dt, spots, root, going)
+      Object.assign(seen, { power, left, move: kind, speed: going, landed })
+      aura.update(dt, seen)
     },
-    saved() {},
+    saved() { aura.saved() },
     dispose() {
-      geometry.dispose()
-      skeleton.dispose()
+      gone = true
+      mesh?.skeleton.dispose()
+      mesh?.geometry.dispose()
       look.material.dispose()
+      aura.dispose()
     },
   }
   figure.update(0, {})
