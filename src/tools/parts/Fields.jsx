@@ -7,6 +7,7 @@
 //   ]
 //
 // type   choice   a few options side by side (up to five), or a list when there are more
+//                 or when it has list: true, for words too long to stand side by side
 //        slider, number, text, area, switch, color, date, time, datetime, month, file
 //        password: with a button that shows it
 // when   shows the field only while it matters
@@ -16,10 +17,11 @@ import { Eye, EyeOff } from "lucide-react";
 import { Slider } from "../../components/ui";
 
 const MOST_SIDE_BY_SIDE = 5;
+const isList = (f) => f.list || (f.options?.length ?? 0) > MOST_SIDE_BY_SIDE;
 
 function Choice({ field, value, set, id }) {
   const box = useRef(null);
-  if (field.options.length > MOST_SIDE_BY_SIDE)
+  if (isList(field))
     return (
       <select id={id} className="tl-input tl-select" value={value} onChange={(e) => set(e.target.value)}>
         {field.options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -100,7 +102,7 @@ export default function Fields({ fields, values, onChange, className = "" }) {
           );
         return (
           <div key={f.id} className="tl-field" data-wide={f.wide || f.type === "area" || undefined}>
-            <label id={`${id}-l`} htmlFor={["choice", "slider"].includes(f.type) && (f.options?.length ?? 0) <= MOST_SIDE_BY_SIDE ? undefined : id} className="tl-label">
+            <label id={`${id}-l`} htmlFor={["choice", "slider"].includes(f.type) && !isList(f) ? undefined : id} className="tl-label">
               {f.label}
               {f.type === "slider" && <b>{f.show ? f.show(values[f.id], values) : `${values[f.id]}${unit ?? ""}`}</b>}
             </label>
