@@ -13,8 +13,10 @@ const LIST = `Tab 9 NewLine a excl 21 quot 22 num 23 dollar 24 percnt 25 amp 26 
   2044 euro 20ac image 2111 numero 2116 copysr 2117 weierp 2118 real 211c trade 2122 alefsym 2135 frac13 2153 frac23 2154 frac15 2155 frac18 215b frac38 215c frac58 215d frac78 215e larr 2190 uarr 2191
   rarr 2192 darr 2193 harr 2194 crarr 21b5 lArr 21d0 uArr 21d1 rArr 21d2 dArr 21d3 hArr 21d4 forall 2200 part 2202 exist 2203 empty 2205 nabla 2207 isin 2208 notin 2209 ni 220b prod 220f sum 2211 minus
   2212 lowast 2217 radic 221a prop 221d infin 221e ang 2220 and 2227 or 2228 cap 2229 cup 222a int 222b there4 2234 sim 223c cong 2245 asymp 2248 ne 2260 equiv 2261 le 2264 ge 2265 sub 2282 sup 2283
-  nsub 2284 sube 2286 supe 2287 oplus 2295 otimes 2297 perp 22a5 sdot 22c5 lceil 2308 rceil 2309 lfloor 230a rfloor 230b lang 2329 rang 232a blank 2423 loz 25ca bigstar 2605 starf 2605 star 2606 phone
-  260e female 2640 male 2642 spades 2660 clubs 2663 hearts 2665 diams 2666 sung 266a flat 266d natural 266e sharp 266f check 2713 cross 2717 malt 2720 sext 2736`.split(/\s+/);
+  nsub 2284 sube 2286 supe 2287 oplus 2295 otimes 2297 perp 22a5 sdot 22c5 lceil 2308 rceil 2309 lfloor 230a rfloor 230b lang 27e8 rang 27e9 blank 2423 loz 25ca bigstar 2605 starf 2605 star 2606 phone
+  260e female 2640 male 2642 spades 2660 clubs 2663 hearts 2665 diams 2666 sung 266a flat 266d natural 266e sharp 266f check 2713 cross 2717 malt 2720 sext 2736 AMP 26 LT 3c GT 3e QUOT 22 COPY a9 REG ae`.split(/\s+/);
+/** Second names of signs in Latin-1. Unlike the first ones they always need their semicolon. */
+export const ALIASES = new Set("half".split(" "));
 export const NAMED = {};
 /** The other way round: the name of a character above ASCII. */
 export const NAME_OF = {};

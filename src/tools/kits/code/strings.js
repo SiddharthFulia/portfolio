@@ -23,7 +23,7 @@ const LANGUAGES = {
   kotlin: ["Kotlin", (t) => q('"')(slashes(t, '"$', { ...BASIC, "\b": "b" }, u4)), "The dollar sign is escaped, or it would start a variable.", "kotlin"],
   csharp: ["C#", (t) => q('"')(slashes(t, '"', MORE, u4)), "", "csharp"],
   c: ["C and C++", (t) => q('"')(slashes(t, '"', MORE, (n) => `\\${n.toString(8).padStart(3, "0")}`).replace(/\?\?/g, "?\\?")), "Save the file as UTF-8 when there are letters beyond ASCII in it.", "c"],
-  go: ["Go", (t) => q('"')(slashes(t, '"', MORE, x2)), "", "go"],
+  go: ["Go", (t) => q('"')(slashes(t, '"', MORE, x2).replaceAll("\ufeff", "\\ufeff")), "", "go"], // no byte order mark inside of a Go file
   rust: ["Rust", (t) => q('"')(slashes(t, '"', BASIC, ux)), "", "rust"],
   swift: ["Swift", (t) => q('"')(slashes(t, '"', BASIC, ux)), "", "c"],
   php: ["PHP", (t) => q('"')(slashes(t, '"$', { ...BASIC, "\f": "f", "\v": "v" }, x2)), "The dollar sign is escaped, or it would start a variable.", "php"],
@@ -32,7 +32,7 @@ const LANGUAGES = {
   sh: ["Shell (bash, zsh)", (t) => q("'")(t.replace(/'/g, "'\\''")), "", "shell"],
   ps: ["PowerShell", (t) => q("'")(t.replace(/['\u2018\u2019\u201a\u201b]/g, "$&$&")), "PowerShell takes curly quotes for quotes too, so they are doubled as well.", "shell"],
   csv: ["CSV", (t) => q('"')(t.replace(/"/g, '""')), "", ""],
-  regex: ["Regular expression", (t) => t.replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t"), "Matches exactly this text.", "js"],
+  regex: ["Regular expression", (t) => t.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t"), "Matches exactly this text. Inside of [ ] a - has to be escaped by hand.", "js"],
 };
 export const stringEscape = {
   kind: "text", input: { demo: true, label: "Your text", sample: 'She said: "It\'s 5 o\'clock"\n\tC:\\new\\table costs $20', mono: true },
@@ -70,7 +70,7 @@ export const stringUnescape = {
       if (/[a-z0-9]/i.test(one)) odd.add(all);
       return one;
     }).toWellFormed();
-    return { text: out, note: odd.size ? `No language knows ${[...odd].slice(0, 4).join(", ")}, so only the backslash went away.` : /\\["n\\]/.test(out) ? "There are still escapes in it: it was escaped twice. Put the result in once more." : undefined };
+    return { text: out, note: odd.size ? `No language knows ${[...odd].slice(0, 4).join(", ")}, so only the backslash went away.` : /\\["n\\]/.test(out) ? "There are still escapes in it. If it was escaped twice, put the result in once more." : undefined };
   },
 };
 

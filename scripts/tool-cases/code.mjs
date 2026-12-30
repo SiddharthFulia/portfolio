@@ -56,7 +56,7 @@ export default {
   "url-encode": [
     { in: "coffee & cake / Zürich", want: "coffee%20%26%20cake%20%2F%20Z%C3%BCrich" },
     { in: "it's (50%)*!", want: "it%27s%20%2850%25%29%2A%21" }, // RFC 3986, 2.2: these are reserved
-    { in: "a b*c", with: { what: "form" }, want: "a+b*c" }, // the form format of the URL standard
+    { in: "a b*c~", with: { what: "form" }, want: "a+b*c%7E" }, // the form format of the URL standard
     { in: "https://a.b/ü?q=1 2&x=%20", with: { what: "all" }, want: "https://a.b/%C3%BC?q=1%202&x=%20" },
     { in: "%E2%82%AC+1", with: { way: "decode" }, want: "€+1" },
     { in: "%E2%82%AC+1", with: { way: "decode", plus: true }, want: "€ 1" },
@@ -69,6 +69,7 @@ export default {
     { in: "é😀", with: { scope: "numbers" }, want: "&#233;&#128512;" },
     { in: "&lt;b&gt; &eacute; &#x20ac; &#8364; &#128; &nope;", with: { way: "decode" }, want: (r) => r.text === "<b> é € € € &nope;" && /&nope;/.test(r.note) },
     { in: "&#0;&#xD800;", with: { way: "decode" }, want: "\ufffd\ufffd" },
+    { in: "&lang;&rang; &copy 2024 ?a=1&region=2&lt &AMP;", with: { way: "decode" }, want: "⟨⟩ © 2024 ?a=1&region=2< &" }, // html.entities.html5 of Python
   ],
   "unicode-escape": [
     { in: "a☕🚀", want: `a${B}u2615${B}ud83d${B}ude80` },
@@ -76,6 +77,9 @@ export default {
     { in: "☕🚀", with: { style: "python" }, want: `${B}u2615${B}U0001f680` },
     { in: "☕", with: { style: "html" }, want: "&#x2615;" },
     { in: "A☕", with: { style: "code", all: true }, want: "U+0041 U+2615" },
+    { in: "é a", with: { style: "css" }, want: `${B}0000e9  a` }, // CSS eats one space after an escape
+    { in: "é \n", want: `${B}u00e9 \n` },
+    { in: "&amp; &#x41;", with: { way: "decode" }, want: "&amp; A" },
     { in: `${B}u2615 ${B}ud83d${B}ude80 ${B}u{1f680} ${B}U0001f680 &#x2615; U+2615`, with: { way: "decode" }, want: "☕ 🚀 🚀 🚀 ☕ ☕" },
   ],
   "quoted-printable": [
@@ -95,7 +99,10 @@ export default {
     { in: "3年B組金八先生", want: "xn--3b-ww4c5e180e575a65lsy2b" }, // (L), with a small b
     { in: "https://xn--bcher-kva.example/a", want: "https://bücher.example/a" },
     { in: "pаypal.com", want: (r) => /Cyrillic/.test(r.note) },
-    { in: "xn--a!b", error: /character missing/ },
+    { in: "аррӏе.com", want: (r) => r.text === "xn--80ak6aa92e.com" && /looks like “apple”/.test(r.note) },
+    // all of the first 65,536 characters give the name that new URL() gives
+    { in: "ＥＸＡＭＰＬＥ.com\nﬁsh.com\na\u00adb.com\n㍿.jp\nI❤️.ws\nΒΌΛΟΣ.com", want: "example.com\nfish.com\nab.com\nxn--6oqv20b1zgzxr.jp\nxn--i-7iq.ws\nxn--nxasmq6b.com" },
+    { in: "xn--a!b", error: /character missing/ }, { in: "xn--", error: /character missing/ }, { in: "xn--a", error: /can't be seen/ },
   ],
   "string-escape": [
     { in: 'a "b"\n\\', want: '"a \\"b\\"\\n\\\\"' },
@@ -105,7 +112,7 @@ export default {
     { in: "It's", with: { to: "sql" }, want: "'It''s'" },
     { in: "It's", with: { to: "sh" }, want: "'It'\\''s'" },
     { in: "It’s", with: { to: "ps" }, want: "'It’’s'" }, // about_Quoting_Rules
-    { in: "a.b (c)", with: { to: "regex" }, want: "a\\.b \\(c\\)" },
+    { in: "a.b (c)-d", with: { to: "regex" }, want: "a\\.b \\(c\\)-d" }, // \- is a mistake with the flag u
     { in: "a\0b", with: { to: "sh" }, error: /zero byte/ },
     { in: 'x\n"y"\t\\ #{z}', with: { to: "js" }, want: (r) => new Function(`return ${r.text}`)() === 'x\n"y"\t\\ #{z}' },
   ],

@@ -1,8 +1,8 @@
 // Text into other alphabets and back.
 import { problem } from "../../problem.js";
 import { asText, count, fromB64, hexOf, lines, notText, quoted, show, toB64, utf8, wayField } from "./common.js";
-import { NAMED, NAME_OF } from "./entities.js";
-import { decodeLabel, encodeLabel } from "./punycode.js";
+import { ALIASES, NAMED, NAME_OF } from "./entities.js";
+import { imitates, sentAs, shownAs } from "./punycode.js";
 
 const sizes = (a, b) => [["Before", `${count(a)} bytes`], ["After", `${count(b)} bytes`], ["Change", a ? `${b >= a ? "+" : ""}${Math.round((100 * b) / a - 100)}%` : "0%"]];
 const mono = { mono: true };
@@ -124,7 +124,7 @@ export const urlEncode = {
   run(text, { way, what, plus }) {
     if (way === "encode") {
       const s = text.toWellFormed();
-      const out = what === "all" ? encodeURI(s).replace(/%25(?=[0-9a-f]{2})/gi, "%") : what === "form" ? strict(s).replace(/%20/g, "+").replace(/%2A/g, "*") : strict(s);
+      const out = what === "all" ? encodeURI(s).replace(/%25(?=[0-9a-f]{2})/gi, "%") : what === "form" ? strict(s).replace(/%20/g, "+").replace(/%2A/g, "*").replace(/~/g, "%7E") : strict(s);
       return { text: out, note: what === "all" ? "Signs that build an address, such as / ? & and #, stay. What was encoded already stays too." : what === "form" ? "A space becomes +, as browsers send forms." : undefined };
     }
     const broken = /%(?![0-9a-f]{2})/i.exec(text);
@@ -135,16 +135,20 @@ export const urlEncode = {
       try { return decodeURIComponent(run); } catch { odd += 1; return new TextDecoder("windows-1252").decode(Uint8Array.from(run.match(/[0-9a-f]{2}/gi), (h) => parseInt(h, 16))); }
     });
     const twice = /%[0-9a-f]{2}/i.test(out);
-    return { text: out, note: odd ? "Some of it is not UTF-8. It was read in the old Western alphabet (Windows-1252), which is a guess." : twice ? "There is still something encoded in it: it was encoded twice. Decode the result once more." : undefined };
+    return { text: out, note: odd ? "Some of it is not UTF-8. It was read in the old Western alphabet (Windows-1252), which is a guess." : twice ? "There is still something encoded in it. If it was encoded twice, decode the result once more." : undefined };
   },
 };
 
 // ── HTML entities ──────────────────────────────────────────────
 const OLD = { 128: 8364, 130: 8218, 131: 402, 132: 8222, 133: 8230, 134: 8224, 135: 8225, 136: 710, 137: 8240, 138: 352, 139: 8249, 140: 338, 142: 381, 145: 8216, 146: 8217, 147: 8220, 148: 8221, 149: 8226, 150: 8211, 151: 8212, 152: 732, 153: 8482, 154: 353, 155: 8250, 156: 339, 158: 382, 159: 376 };
 const rare = (name) => (typeof DOMParser === "undefined" ? null : new DOMParser().parseFromString(`<!doctype html><title>&${name};</title>`, "text/html").title);
+// These are read without their semicolon too, as in &copy 2024. Followed by a letter, a digit
+// or = they are more likely a part of an address, as in ?a=1&region=2, and stay.
+const LOOSE = new Set([..."amp lt gt quot AMP LT GT QUOT COPY REG".split(" "), ...Object.keys(NAMED).filter((k) => NAMED[k] > 0x9f && NAMED[k] < 0x100 && !ALIASES.has(k))]);
 export function decodeEntities(text, unknown = () => {}) {
-  return text.replace(/&(?:#(\d{1,9});?|#x([\da-f]{1,8});?|([a-z][a-z\d]*);)/gi, (all, dec, hex, name) => {
+  return text.replace(/&(?:#(\d{1,9});?|#x([\da-f]{1,8});?|([a-z][a-z\d]*)(;|(?![a-z\d=])))/gi, (all, dec, hex, name, end) => {
     if (name) {
+      if (!end && !LOOSE.has(name)) return all;
       if (Object.hasOwn(NAMED, name)) return String.fromCodePoint(NAMED[name]);
       const got = rare(name);
       if (got && got !== all) return got;
@@ -193,12 +197,18 @@ export const unicodeEscape = {
   ],
   output: { label: "Result", file: "escaped.txt", ...mono },
   run(text, { way, style, all }) {
-    if (way === "encode") return text.replace(all ? /[^\n]/gu : /[^\0-\x7f]/gu, ESCAPES[style]).trimEnd();
+    if (way === "encode") {
+      const which = all ? /[^\n]/gu : /[^\0-\x7f]/gu;
+      if (style === "code") return text.replace(which, ESCAPES.code).replace(/ $/, (end) => (text.endsWith(end) && !all ? end : ""));
+      // CSS takes one space after an escape for its end: a space of the text needs a second one
+      if (style === "css") return text.replace(which, (c, i) => ESCAPES.css(c) + (/^\s/.test(text.slice(i + c.length, i + c.length + 1)) ? " " : ""));
+      return text.replace(which, ESCAPES[style]);
+    }
     const out = text
       .replace(/\\u\{([\da-f]{1,6})\}/gi, (m, h) => point(parseInt(h, 16), m)).replace(/\\U([\da-fA-F]{8})/g, (m, h) => point(parseInt(h, 16), m))
       .replace(/\\u([\da-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\x([\da-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
       .replace(/\\([\da-f]{4,6}) ?/gi, (m, h) => point(parseInt(h, 16), m)).replace(/\bU\+([\da-f]{4,6})\b ?/gi, (m, h) => point(parseInt(h, 16), m));
-    return { text: decodeEntities(out).toWellFormed(), note: out === text && !/&#/.test(text) ? "There is no escape in this text, so nothing changed." : undefined };
+    return { text: out.replace(/&#(?:x[\da-f]{1,8}|\d{1,9});?/gi, (e) => decodeEntities(e)).toWellFormed(), note: out === text && !/&#/.test(text) ? "There is no escape in this text, so nothing changed." : undefined };
   },
 };
 
@@ -242,17 +252,17 @@ export const punycode = {
   run(text) {
     const rows = [], warn = [];
     const out = lines(text).map((line) => line.replace(/^(\s*(?:[a-z][\w+.-]*:\/\/)?(?:[^\s/@]*@)?)([^\s/:?#]+)/i, (_, before, host) => {
-      const labels = host.split(/[.。．｡]/);
-      const back = labels.some((l) => /^xn--/i.test(l));
-      const other = labels.map((l) => (back ? (/^xn--/i.test(l) ? decodeLabel(l.slice(4).toLowerCase()) : l) : /^[\0-\x7f]*$/.test(l) ? l.toLowerCase() : `xn--${encodeLabel(l.normalize("NFC").toLowerCase().normalize("NFC"))}`)).join(".");
-      const seen = back ? other : host, sent = back ? host : other;
+      const labels = host.split(/[.。．｡]/), back = labels.some((l) => /^xn--/i.test(l));
+      const sent = labels.map((l) => sentAs(l, warn)).join("."), seen = sent.split(".").map((l) => shownAs(l)).join(".");
+      if (!back && seen !== host.toLowerCase().normalize("NFC").replace(/[。．｡]/g, ".")) warn.push(`${quoted(host)} becomes ${seen}. Browsers swap such signs for plain ones.`);
       for (const l of seen.split(".")) {
-        const s = scriptsOf(l);
-        if (s.length > 1 && s.some((x) => !EAST.has(x))) warn.push(`${quoted(l)} mixes ${s.join(" and ")} letters. Names that imitate others look like this.`);
-        if (`xn--${l}`.length > 63 && !back && !/^[\0-\x7f]*$/.test(l)) warn.push(`${quoted(l)} may be too long for a domain name.`);
+        const s = scriptsOf(l), like = imitates(l);
+        if (like) warn.unshift(`${quoted(l)} looks like ${quoted(like)}, but its letters are ${s.join(" and ")}. Names that imitate others look like this.`);
+        else if (s.length > 1 && s.some((x) => !EAST.has(x))) warn.unshift(`${quoted(l)} mixes ${s.join(" and ")} letters. Names that imitate others look like this.`);
       }
+      for (const l of sent.split(".")) if (l.length > 63) warn.push(`A part of ${quoted(seen)} has ${l.length} characters when it is sent. 63 is the most.`);
       if (rows.length < 200) rows.push([seen, sent, [...new Set(seen.split(".").flatMap(scriptsOf))].join(", ")]);
-      return before + other;
+      return before + (back ? seen : sent);
     }));
     return { text: out.join("\n"), table: rows.length ? { head: ["What people see", "What is sent", "Letters"], rows, file: "domains.csv" } : undefined, note: warn[0] };
   },

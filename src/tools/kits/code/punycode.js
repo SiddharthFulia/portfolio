@@ -32,7 +32,7 @@ export function encodeLabel(label) {
 export function decodeLabel(code) {
   const cut = code.lastIndexOf("-"), out = cut > 0 ? Array.from(code.slice(0, cut), (c) => c.charCodeAt(0)) : [];
   const wrong = () => problem(`“xn--${code.slice(0, 40)}” is not a name written this way. Is a character missing?`);
-  if (code.length > 1000 || out.some((c) => c > 127)) wrong();
+  if (!code || code.length > 1000 || out.some((c) => c > 127)) wrong();
   let n = 128, i = 0, bias = 72;
   for (let at = cut > 0 ? cut + 1 : 0; at < code.length;) {
     const from = i;
@@ -51,4 +51,31 @@ export function decodeLabel(code) {
     out.splice(i++, 0, n);
   }
   return String.fromCodePoint(...out);
+}
+
+// Capitals, wide letters, ligatures and signs nobody sees are changed before a name is
+// sent. Every browser has the tables for that behind new URL().
+const CLEAN = /^[\0-\x7f]*$/;
+const byBrowser = (label) => { try { return new URL(`http://${label}.a`).hostname.slice(0, -2); } catch { return null; } };
+/** One part of a name as it is sent. */
+export function sentAs(label, warn = []) {
+  if (CLEAN.test(label)) return label.toLowerCase();
+  const sent = byBrowser(label);
+  if (sent != null) return sent;
+  warn.push(`Browsers don't take “${label.slice(0, 40)}” as a part of an address.`);
+  const plain = label.normalize("NFC").toLowerCase().normalize("NFC");
+  return `xn--${encodeLabel(plain)}`;
+}
+/** One part of a name as people see it. */
+export function shownAs(label) {
+  if (!/^xn--/i.test(label)) return label;
+  const code = label.slice(4).toLowerCase(), seen = decodeLabel(code);
+  if (/[\p{Cc}\p{Cf}\p{Co}]/u.test(seen.replace(/[\u200c\u200d]/g, ""))) problem(`“${label.slice(0, 40)}” would hold a sign that can't be seen. Is a character missing?`);
+  return seen;
+}
+const LIKE = Object.fromEntries("аa сc ԁd еe һh іi јj ӏl оo рp ԛq ѕs уy хx ԝw кk οo νv αa ιi κk ρp υu".split(" ").map((p) => [...p])); // each with the Latin letter it looks like
+/** "аррӏе" in Cyrillic looks like "apple": the Latin word, or null. */
+export function imitates(label) {
+  const other = Array.from(label).filter((c) => !/[\0-\x7f]/.test(c));
+  return other.length && other.every((c) => LIKE[c]) ? Array.from(label, (c) => LIKE[c] ?? c).join("") : null;
 }
