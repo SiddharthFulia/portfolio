@@ -31,6 +31,7 @@
 //             play, store, peek, seed, rest   where they differ from the card's
 //           The keys and the hand are written down and drawn over it by the page.
 
+import { readFileSync } from 'node:fs'
 import { PICTURES } from '../src/pages/arcade/Nonogram/pictures.js'
 import { STAGE_ONLY } from './media-shots.mjs'
 
@@ -72,6 +73,49 @@ const atTheTable = (s, hand) => {
   else { s.held = null; s.done = (s.done ?? 0) + 1 }
   s.goal = null; s.wait = 0
 }
+
+// A hand that glides to a spot in so many frames; true as soon as it is there.
+const glide = (me, hand, to, frames = 22) => {
+  if (me.to !== String(to)) { me.to = String(to); me.from = me.at ?? to; me.way = 0 }
+  const t = Math.min(1, ++me.way / frames), e = t * t * (3 - 2 * t)
+  me.at = [0, 1].map((i) => me.from[i] + (to[i] - me.from[i]) * e)
+  hand.mouse('move', ...me.at)
+  return t === 1
+}
+
+// A player with that hand who keeps what they know in `me`. With `slug` they also
+// have the functions of that game's engine to think with.
+const player = (play, slug) => `(() => {
+  ${slug ? readFileSync(new URL(`../src/pages/arcade/${slug}/engine.js`, import.meta.url), 'utf8').replace(/^export (?=const|function|let)/gm, '') : ''}
+  { const me = {}, glide = ${glide}; return ${play} }
+})()`
+
+// Somebody who thinks at a board of two. choose(s, me) says which spots to press one
+// after the other, in parts of the board's width and height, or nothing when it is not
+// their turn. window.moves counts what they have done.
+const thinks = (slug, choose, board = '.tt-board') => player(`(s, hand) => {
+  const r = document.querySelector('${board}').getBoundingClientRect()
+  me.at ??= [r.right - 30, r.bottom - 30]
+  if (!me.goals?.length) {
+    me.still = (me.still ?? 0) + 1
+    if (me.still < 16) return
+    me.goals = (${choose})(s, me) ?? []
+    if (!me.goals.length) me.still = 6
+    return
+  }
+  const [x, y] = me.goals[0]
+  if (!glide(me, hand, [r.left + x * r.width, r.top + y * r.height], 24) || ++me.still < 48) return
+  hand.mouse('down', ...me.at); hand.mouse('up', ...me.at)
+  me.goals.shift(); me.still = me.goals.length ? 28 : 0; me.to = null
+  if (!me.goals.length) window.moves = (window.moves ?? 0) + 1
+}`, slug)
+const FOUR = thinks('connect-four', () => {
+  const cols = document.querySelector('.cf-cols')
+  if (cols.dataset.wait || document.querySelector('.cf-discs[data-over]')) return null
+  const board = emptyBoard() // from my side: the computer's own thoughts, turned round
+  for (const d of document.querySelectorAll('.cf-discs .cf-disc')) board[idx(+d.style.getPropertyValue('--r'), +d.style.getPropertyValue('--c'))] = 3 - d.dataset.who
+  return [[(0.8 + pickAiMove(board, 5, 0, 1).move) / 7.6, 0.3]]
+}, '.cf-cols')
 
 // The pencil puzzles keep their round in the browser, solution included, from the
 // first move on. So a hand makes any move, reads the round and takes the move back.
@@ -526,7 +570,7 @@ export const GAME_SHOTS = {
     store: MODE('tetris', 'Medium'),
     peek: /cfg:\w+,any:\w+,count:0,board:/,
     play: (s, hand, n) => {
-      if (s.clearing || s.over || n % 4) return
+      if (s.clearing || s.over || n % (window.pace ?? 4)) return
       const p = s.piece, middle = p.type === 'I' || p.type === 'O' ? 1 : 0
       if (s.planned !== p.id) {
         s.planned = p.id
@@ -553,6 +597,12 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.to?.full === 4,
     still: 29,
+    how: {
+      seconds: 14, store: MODE('tetris', 'Easy'),
+      lines: [[0, 'Left and right arrow move a piece, the up arrow turns it.'], [4, 'Space drops it. Leave no holes.'], [8, 'A full row melts. Four at once pay the most.'], [11.5, 'Melt 25 rows and you have won.']],
+      touch: ['Drag to move a piece, tap to turn it.', 'Flick down to drop it. Leave no holes.', 'A full row melts. Four at once pay the most.', 'Melt 25 rows and you have won.'],
+      from: (s) => { if (s.count < 10) return false; window.pace = 9; return true },
+    },
   },
   'tower-defense': {
     store: MODE('tower-defense', 'Medium'),
@@ -577,6 +627,39 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.wave > 5 && s.foes.length > 8 && s.foes.some((e) => e.at > 11),
     still: 38,
+    how: {
+      seconds: 14, store: MODE('tower-defense', 'Easy'),
+      lines: [[0, 'Press 1 to 4 for a tower and click a place by the road.'], [3, 'Space calls the beetles. Every one that falls pays gold.'], [7, 'Click a tower and press U to make it stronger.'], [11.5, 'Hold ten waves and you have won.']],
+      touch: ['Tap a tower, then a place by the road.', 'Call the beetles. Every one that falls pays gold.', 'Tap a tower to make it stronger.', 'Hold ten waves and you have won.'],
+      // Four towers and four waves, then the film: two more towers, a wave, two improved.
+      play: player((s, hand) => {
+        const at = (c, r) => hand.spot([-12, -28, 794, 478], (c + 0.5) * 36, (r + 0.5) * 36)
+        me.still = (me.still ?? 0) + 1
+        if (!window.film) {
+          if (me.still % 12) return
+          const next = [[1, 4, 4], [2, 5, 3], [1, 2, 4], [3, 4, 3]].find(([, c, r]) => !s.towers.some((t) => t.c === c && t.r === r))
+          if (next && s.gold > 100) {
+            hand.tap(`Digit${next[0]}`)
+            me.at = at(next[1], next[2])
+            hand.mouse('move', ...me.at); hand.mouse('down', ...me.at); hand.mouse('up', ...me.at)
+            hand.tap('Escape')
+          } else if (!s.on && s.wave < 4) hand.tap('Space')
+          else if (!s.on) { window.film = true; me.still = 0 }
+          return
+        }
+        // which key, where to press, after how many frames
+        me.jobs ??= [['Digit4', 8, 4, 20], ['Digit2', 6, 3, 20], ['Space', 0, 0, 40], ['', 4, 4, 230], ['KeyU', 0, 0, 30], ['Escape', 0, 0, 40], ['', 5, 3, 20], ['KeyU', 0, 0, 30], ['Escape', 0, 0, 40]]
+        const [key, c, r, wait] = me.jobs[0] ?? []
+        if (!me.jobs.length || me.still < wait) return
+        if (key && !me.told) { hand.tap(key); me.told = true }
+        if (c) {
+          if (!glide(me, hand, at(c, r), 32)) return
+          hand.mouse('down', ...me.at); hand.mouse('up', ...me.at)
+        }
+        me.jobs.shift(); me.still = 0; me.told = false
+      }),
+      from: () => window.film,
+    },
   },
   twenty48: {
     store: MODE('twenty48', 'Medium'),
@@ -873,6 +956,44 @@ export const GAME_SHOTS = {
     },
     ready: (s) => { const foes = s.units.filter((u) => u.side === 'enemy'); return s.units.filter((u) => u.side === 'player' && u.type !== 'peasant' && foes.some((f) => Math.hypot(f.x - u.x, f.y - u.y) < 90)).length > 4 },
     still: 60,
+    how: {
+      seconds: 16,
+      lines: [[0, 'Draw a box around your soldiers to pick them.'], [2.5, 'Right-click the red castle, and they march.'], [7.5, 'When it falls, the battle is yours.']],
+      touch: ['Draw a box around your soldiers to pick them.', 'Tap the red castle, and they march.', 'When it falls, the battle is yours.'],
+      // Peasants to work, a farm when it gets narrow, a barracks, nine soldiers, and
+      // a camp in front of the red castle: there the film begins.
+      play: player((s, hand, n) => {
+        const spot = (x, y) => hand.spot([-8, -30, 896, 522], x, y), mine = s.units.filter((u) => u.side === 'player'), army = mine.filter((u) => u.type !== 'peasant')
+        const castle = s.buildings.find((b) => b.side === 'enemy' && b.type === 'townhall'), press = (at, button) => { hand.mouse('move', ...at); hand.mouse('down', ...at, button); hand.mouse('up', ...at, button) }
+        if (window.camp) {
+          if (!castle || me.sent) return
+          const xs = army.map((u) => u.x), ys = army.map((u) => u.y)
+          if (!me.drawn && !me.down) { if (glide(me, hand, spot(Math.min(...xs) - 26, Math.min(...ys) - 30), 40)) { hand.mouse('down', ...me.at); me.down = true } return }
+          if (!me.drawn) { if (glide(me, hand, spot(Math.max(...xs) + 26, Math.max(...ys) + 26), 50)) { hand.mouse('up', ...me.at); me.drawn = true } return }
+          if ((me.still = (me.still ?? 0) + 1) > 50 && glide(me, hand, spot((castle.c + 1.5) * 22, (castle.r + 1.5) * 22), 45)) { press(me.at, 2); me.sent = true }
+          return
+        }
+        if (n % 40) return
+        // Whoever is picked twice is let go, and a house goes where the mouse is: so first
+        // nobody is picked, and the mouse leaves the map afterwards.
+        const send = (key, to) => { hand.tap('Escape'); hand.tap('Escape'); hand.tap(key); press(to, 2); hand.mouse('leave', ...to) }
+        const workers = mine.filter((u) => u.type === 'peasant'), idle = workers.filter((u) => u.task === 'idle'), has = (type) => s.buildings.some((b) => b.side === 'player' && b.type === type)
+        if (me.camp) {
+          if (army.some((u) => u.task !== 'idle')) return
+          if (army.some((u) => Math.hypot(u.x - me.camp[0], u.y - me.camp[1]) > 60)) { send('KeyW', spot(...me.camp)); return }
+          hand.tap('Escape'); me.at = [innerWidth * 0.55, innerHeight * 0.75]; hand.mouse('move', ...me.at); window.camp = true
+        } else if (idle.length) {
+          const kind = workers.filter((u) => u.target?.type === 'wood').length * 2 < workers.length ? 'wood' : 'gold'
+          const [node] = s.nodes.filter((k) => k.amount > 0 && k.type === kind).sort((a, b) => Math.hypot(a.c - 3, a.r - 3) - Math.hypot(b.c - 3, b.r - 3))
+          send('KeyQ', spot((node.c + 0.5) * 22, (node.r + 0.5) * 22))
+        } else if (army.length > 8) {
+          me.camp = [(castle.c - 9) * 22, (castle.r + 1) * 22]
+          send('KeyW', spot(...me.camp))
+        } else if (mine.length >= 5 + 6 * s.buildings.filter((b) => b.side === 'player' && b.type === 'farm').length) { if (s.gold > 40 && s.wood > 20) { hand.tap('KeyB'); hand.tap('Enter') } } else if (workers.length < 5) hand.tap('Digit1')
+        else if (!has('barracks')) { if (s.gold > 80 && s.wood > 40) { hand.tap('KeyV'); hand.tap('Enter') } } else hand.tap(`Digit${2 + (army.length % 3)}`)
+      }),
+      from: () => window.camp,
+    },
   },
   // Half a mountain, dug by hand on top of it.
   'idle-miner': {
@@ -961,10 +1082,52 @@ export const GAME_SHOTS = {
       },
     },
   },
-  reversi: { store: MODE('reversi', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 8, still: 60, how: { seconds: 14, lines: [[0, 'Put a stone where it traps stones of the other colour.'], [5, 'Everything between two of your stones turns over.'], [10, 'The corners can never be turned back.']] } },
-  checkers: { store: MODE('checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 8, still: 60 },
-  'chinese-checkers': { store: MODE('chinese-checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; s.patch = 0.03; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 9, still: 60 },
-  'nine-mens-morris': { store: MODE('nine-mens-morris', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 6, still: 60 },
+  reversi: { store: MODE('reversi', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 8, still: 60, how: {
+    seconds: 16, seed: 1,
+    lines: [[0, 'Put a stone where it traps stones of the other colour.'], [4, 'Everything between two of your stones turns over.'], [9.5, 'A stone in a corner can never be turned back.'], [13, 'Who has more stones at the end has won.']],
+    peek: /game:\w+\.id,board:\w+,legal:/,
+    from: () => window.moves === 22,
+    play: thinks('reversi', (s) => {
+      if (!s.mine || s.over) return null
+      const { i } = pickAiMove(s.board.map((x) => x && 3 - x), 4, { slips: 0, endgameEmpties: 8, posWeightMul: 1.5, mobilityMul: 2 }, 1)
+      return [[(i % 8 + 0.96) / 8.92, (Math.floor(i / 8) + 0.96) / 8.92]]
+    }),
+  } },
+  checkers: { store: MODE('checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 8, still: 60, how: {
+    seconds: 16,
+    lines: [[0, 'Press a red piece, then the square it goes to.'], [3, 'Jump over a dark piece and it is yours, two in a row too.'], [10.5, 'On the far row a piece becomes a king.'], [13.5, 'Take them all and you have won.']],
+    peek: /game:\w+\.id,board:\w+,kind:/,
+    from: () => window.moves === 8,
+    play: thinks('checkers', (s) => {
+      if (!s.mine || s.over) return null
+      const m = pickAiMove(Uint8Array.from(s.board, (_, i) => [0, 3, 4, 1, 2][s.board[63 - i]]), 6, { kingValue: 3, forcedCapture: true, multiJump: true, slips: 0 }, 1)
+      return [m.from, m.path.at(-1)].map((i) => 63 - i).map((i) => [(i % 8 + 1.02) / 9.04, (Math.floor(i / 8) + 1.02) / 9.04])
+    }),
+  } },
+  'chinese-checkers': { store: MODE('chinese-checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; s.patch = 0.03; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 9, still: 60, how: {
+    seconds: 15,
+    lines: [[0, 'A marble steps into the next hole, or jumps over another.'], [5, 'After a jump it may jump again, over any marble.'], [10, 'Bring all ten into the point across the star first.']],
+    peek: /game:\w+\.id,step:[\w.]+,board:\w+,move:/,
+    from: () => window.moves === 7,
+    play: thinks('chinese-checkers', (s) => {
+      if (!s.mine || s.over) return null
+      const { from, move } = pickAiMove({ ...initialState(), board: s.board }, HUMAN, 3, true, 0, 1)
+      return [from, move.to].map((i) => BOARD.nodes[i]).map((n) => [(n.x + n.z / 2 + 7.11) / 14.22, (n.z * Math.sqrt(3) / 2 + 8.19) / 16.38])
+    }),
+  } },
+  'nine-mens-morris': { store: MODE('nine-mens-morris', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 6, still: 60, how: {
+    seconds: 16,
+    lines: [[0, 'First you both lay nine stones, one a turn.'], [6, 'Then you slide a stone along a line to the next point.'], [10.5, 'Three in a row are a mill: take a stone of the computer.'], [14, 'Leave them only two and you have won.']],
+    peek: /game:\w+\.id,step:[\w.]+,board:\w+,does:/,
+    from: () => window.moves === 7,
+    play: thinks('nine-mens-morris', (s, me) => {
+      if (!s.mine || s.over) return null
+      const count = (who) => s.board.filter((x) => x === who).length, laid = me.laid ?? 0
+      const a = pickAiMove({ ...initialState({ phaseEval: 1.6, millRepeat: true }), board: s.board.map((x) => x && 3 - x), turn: AI, placed: { human: laid, ai: laid }, onBoard: { human: count(AI), ai: count(HUMAN) }, phase: s.placing ? 'placing' : 'moving', mustRemove: s.take ? HUMAN : null }, 4, 0, 1)
+      if (a.type === 'place') me.laid = laid + 1
+      return (a.type === 'remove' ? [a.node] : a.type === 'place' ? [a.to] : [a.from, a.to]).map((i) => NODE_POS[i].map((x) => (x + 0.82) / 7.64))
+    }),
+  } },
   // Both runners as in their tests: jump, slide, change over when something is in the way.
   'subway-runner': {
     store: { ...MODE('subway-runner', 'Easy'), 'codex.subway-runner.known': '1', 'arcade.subway.best': '9000' },
@@ -1003,19 +1166,10 @@ export const GAME_SHOTS = {
   'connect-four': {
     store: MODE('connect-four', 'Easy'),
     rest: 12,
-    play: (s, hand) => {
-      s.moves ??= [...'3313141453300022'].map(Number)
-      const cols = document.querySelector('.cf-cols'), box = cols.getBoundingClientRect(), hole = box.width / 7.6
-      if (cols.dataset.wait || !s.moves.length) { s.since = 0; return }
-      s.x = (s.x ?? 3) + (s.moves[0] - (s.x ?? 3)) * 0.16
-      const at = [box.left + hole * (0.8 + s.x), box.top + hole * 2]
-      hand.mouse('move', ...at)
-      s.since = (s.since ?? 0) + 1
-      if (s.since > 38) { hand.mouse('down', ...at); hand.mouse('up', ...at); s.moves.shift(); s.since = 0 }
-    },
-    ready: (s) => s.moves.length === 4,
-    after: 8,
+    play: FOUR,
+    ready: () => window.moves === 5,
     still: 113,
+    how: { seconds: 12, seed: 8, lines: [[0, 'Press a column, and your gold disc falls into it.'], [5.5, 'Threaten two places at once: one disc cannot stop both.'], [8.5, 'Four in a row wins, across, upright or slanting.']] },
   },
   flappy: {
     peek: /cfg:\w+,rand:/,
@@ -1170,6 +1324,24 @@ export const GAME_SHOTS = {
     ready: (s) => s.runs.length === 10,
     after: 22,
     still: 78,
+    how: {
+      seconds: 14,
+      store: { ...MODE('nonogram', 'Easy'), 'codex.nonogram.coach': 'done', 'codex.nonogram.seen.Easy': JSON.stringify(PICTURES.Easy.flatMap((p, i) => (p.startsWith('Heart') ? [] : [i]))) },
+      lines: [[0, 'The numbers say how many squares of a line are filled.'], [3, 'Press and draw. An 8 in a line of eight is a sure start.'], [9, 'Every square right, and the picture comes to life.']],
+      play: player((s, hand) => {
+        // the longest runs first
+        me.runs ??= [...s.art.matchAll(/[A-Z]+/g)].flatMap(({ index: from, 0: { length } }) => Array.from({ length }, (_, k) => from + k)).reduce((runs, i) => {
+          if (runs.at(-1)?.at(-1) === i - 1 && i % s.w) runs.at(-1).push(i)
+          else runs.push([i])
+          return runs
+        }, []).sort((a, b) => b.length - a.length)
+        const [run] = me.runs
+        if (!run || (me.still = (me.still ?? 0) + 1) < 12) return
+        const box = document.querySelector('.ng-field').getBoundingClientRect(), at = (i) => [box.left + ((i % s.w) + 0.5) * box.width / s.w, box.top + (Math.floor(i / s.w) + 0.5) * box.height / s.h]
+        if (!me.down) { if (glide(me, hand, at(run[0]), 22)) { hand.mouse('down', ...me.at); me.down = true } return }
+        if (glide(me, hand, at(run.at(-1)), 5 * run.length)) { hand.mouse('up', ...me.at); me.down = false; me.runs.shift(); me.still = 0 }
+      }),
+    },
   },
   // The last pieces of the fence, then the flowers come up and the sheep jump in.
   slitherlink: {

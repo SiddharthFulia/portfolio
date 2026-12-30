@@ -94,7 +94,7 @@ export function newGame(cfg, any = Math.random) {
     cfg, any, gold: cfg.startGold, lives: LIVES, wave: 0, next: buildWave(1, any),
     on: false,       // a wave is on the road
     rest: 0,         // seconds until the next one comes by itself
-    over: false, time: 0, waveT: 0, ids: 0,
+    over: false, won: false, time: 0, waveT: 0, ids: 0,
     towers: [], foes: [], shots: [], queue: [],
     beaten: 0, lost: 0,
   }
@@ -142,7 +142,7 @@ export function callWave(s, tell = () => {}) {
 }
 
 const spawn = (s, type) => {
-  const kind = KINDS[type], hp = Math.round(kind.hp * (1 + s.wave ** 1.35 * 0.055) * s.cfg.hpScale)
+  const kind = KINDS[type], hp = Math.round(kind.hp * (1 + s.wave ** 1.35 * 0.055) * (1 + s.cfg.growth / 100) ** (s.wave - 1) * s.cfg.hpScale)
   return {
     id: ++s.ids, type, at: 0, t: 0, x: POINTS[0].x, y: POINTS[0].y,
     hp, maxHp: hp, speed: kind.speed * (1 + Math.min(0.6, s.wave * 0.02)),
@@ -248,6 +248,7 @@ export function step(s, tell = () => {}) {
     s.on = false
     s.rest = s.cfg.waveInterval
     tell('clear', s.wave, pay)
+    if (!s.won && s.wave >= s.cfg.goal) { s.won = true; tell('goal') }
   } else if (!s.on && s.rest > 0) {
     s.rest -= DT
     if (s.rest <= 0) { s.rest = 0; callWave(s, tell) }
