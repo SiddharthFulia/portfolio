@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { AimOutlined, CheckOutlined, FilterOutlined, GroupOutlined, LinkOutlined, ProfileOutlined, ScissorOutlined, SortAscendingOutlined, TableOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import CategoryRail from '../redesign/ui/CategoryRail'
-import { Act, Deck, Label } from './kit'
+import { Act, Choice, Deck, Label } from './kit'
 
 // ─── Database ────────────────────────────────────────────────────────────────
 
@@ -603,19 +603,7 @@ export default function SQLPlayground() {
     <Deck
       side={
         <>
-          <div>
-            <Label>Try one of these</Label>
-            <ul className='-mx-3'>
-              {EXAMPLES.map((ex) => (
-                <li key={ex.label}>
-                  <Button variant='bare' onClick={() => execute(ex.sql)} aria-pressed={sql === ex.sql}
-                    className={`min-h-[46px] w-full rounded-xl px-3 text-left text-base transition-colors ${sql === ex.sql ? 'bg-surface-2 font-semibold text-ink-1' : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1'}`}>
-                    {ex.label}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <Choice label='Try one of these' cell={220} options={EXAMPLES.map((ex) => ({ key: ex.sql, label: ex.label }))} value={sql} onChange={(text) => execute(text)} />
           <div>
             <Label>The three tables</Label>
             <ul className='space-y-3'>
