@@ -1,16 +1,17 @@
 // Turns what the model finds in single pictures into hands that last: the same
 // hand keeps its id, a short gap is bridged, and the points stop trembling.
-import { PINCH_OFF, PINCH_ON, gestureOf, pinchOf, sizeOf, straightness } from './reading'
+import { PINCH_OFF, PINCH_ON, gestureOf, pinchOf, sizeOf, straightness } from './reading.js'
 
 const SHOWN = 160      // ms a hand that is not found is still shown where it was
-const KEPT = 300       // ms its id waits for it
+const KEPT = 700       // ms its id waits for it
+const SURE = 2         // pictures a new hand has to be found in; a mistake lasts one
 const PALM = [0, 5, 9, 13, 17]
 
 const palmOf = (p) => ({ x: PALM.reduce((s, i) => s + p[i].x, 0) / 5, y: PALM.reduce((s, i) => s + p[i].y, 0) / 5 })
 
 // One Euro filter (Casiez, Roussel, Vogel 2012): slow points are smoothed hard,
 // fast ones hardly at all. Lengths are counted in hand sizes.
-const STILL = 1.4, QUICK = 1.1, OF_SPEED = 2.2
+const STILL = 1, QUICK = 8, OF_SPEED = 4
 const share = (hz, dt) => { const r = 2 * Math.PI * hz * dt; return r / (r + 1) }
 
 function smooth(was, now, dt, size, wide) {
@@ -46,9 +47,12 @@ export function makeTracker() {
   return function track(found, t, wide) {
     known = known.filter((h) => t - h.seen <= KEPT)
     const news = found.map((f) => ({ ...f, palm: palmOf(f.points), size: sizeOf(f.points, wide) || 1e-3 }))
-      // The model now and then finds one hand twice.
-      .filter((a, i, all) => !all.some((b, j) => j !== i && (b.sure > a.sure || (b.sure === a.sure && j < i))
-        && Math.hypot((a.palm.x - b.palm.x) * wide, a.palm.y - b.palm.y) < 0.3 * Math.max(a.size, b.size)))
+      // The model now and then finds one hand twice, or a small one inside a fist.
+      .filter((a, i, all) => !all.some((b, j) => {
+        if (i === j) return false
+        const d = Math.hypot((a.palm.x - b.palm.x) * wide, a.palm.y - b.palm.y) / b.size
+        return a.size < b.size * 0.65 ? d < 0.8 : d < 0.3 && (b.sure > a.sure || (b.sure === a.sure && j < i))
+      }))
 
     const cost = known.map((h) => {
       const dt = Math.min(0.2, (t - h.seen) / 1000)
@@ -73,14 +77,14 @@ export function makeTracker() {
         x: h.speed.x + ks * (((h.palm.x - was.x) * wide) / h.size / dt - h.speed.x),
         y: h.speed.y + ks * ((h.palm.y - was.y) / h.size / dt - h.speed.y),
       }
-      h.sure = n.sure; h.seen = t
+      h.sure = n.sure; h.seen = t; h.times++
     }
     news.forEach((n, j) => {
       if (taken.has(j)) return
-      known.push({ id: next++, since: t, seen: t, at: fresh(n.points), palm: n.palm, size: n.size, sure: n.sure, speed: { x: 0, y: 0 }, lean: n.side === 'left' ? n.sure : -n.sure, out: [], pinching: false })
+      known.push({ id: next++, since: t, seen: t, times: 1, at: fresh(n.points), palm: n.palm, size: n.size, sure: n.sure, speed: { x: 0, y: 0 }, lean: n.side === 'left' ? n.sure : -n.sure, out: [], pinching: false })
     })
 
-    return known.filter((h) => t - h.seen <= SHOWN).map((h) => {
+    return known.filter((h) => h.times >= SURE && t - h.seen <= SHOWN).map((h) => {
       const points = h.at.map(({ x, y, z }) => ({ x, y, z }))
       const pinch = pinchOf(points, wide), straight = straightness(points, wide)
       h.pinching = pinch > (h.pinching ? PINCH_OFF : PINCH_ON)

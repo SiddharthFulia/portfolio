@@ -1,6 +1,6 @@
-import { lightOf, openModel } from './model'
+import { openModel } from './model.js'
 
-let model, light = 0.5, n = 0
+let model
 
 self.onmessage = async ({ data }) => {
   if (data.open) {
@@ -10,9 +10,5 @@ self.onmessage = async ({ data }) => {
     } catch (e) { self.postMessage({ failed: String(e?.message || e) }) }
     return
   }
-  const { picture, t } = data
-  try {
-    if (n++ % 10 === 0) light = lightOf(picture)
-    self.postMessage({ found: model.look(picture, t), light, t })
-  } catch (e) { self.postMessage({ found: [], light, t, failed: String(e?.message || e) }) } finally { picture.close() }
+  try { self.postMessage(model.look(data.picture, data.t)) } catch (e) { self.postMessage({ failed: String(e?.message || e) }) } finally { data.picture.close() }
 }
