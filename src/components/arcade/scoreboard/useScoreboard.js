@@ -10,9 +10,9 @@ import { figureFor, remember, useMine, wouldCount } from './mine'
 export const EndContext = createContext(null) // the board once a round has ended
 
 /** `result`: what a page says about a round if the board can't read it from the
-    rest: { value, seconds }, or null when this round does not count.
+    rest: { value, level, seconds }, or null when this round does not count.
     `rests`: the player reads the rules, and no time passes. */
-export default function useScoreboard({ slug, title, status, score, difficulty, level, numbers, result, rests }) {
+export default function useScoreboard({ slug, title, status, score, difficulty, numbers, result, rests }) {
   const board = BOARDS[slug]
   const { on, figure: chosen } = useMine()
   const [open, setOpen] = useState(false)
@@ -32,20 +32,19 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
     return () => { document.removeEventListener('visibilitychange', seen); stop() }
   }, [status, rests, open, clock])
   useEffect(() => {
-    const at = Number(score) || 0
+    const at = Number(result ? result.value : score) || 0
     const begins = at === 0 ? status === 'ready' || clock.score > 0 : clock.score === 0 && KINDS[board?.kind]?.then
     if (begins) {
       clock.ms = 0
       if (clock.since !== null) clock.since = performance.now()
     }
     clock.score = at
-  }, [score, status, clock, board])
+  }, [score, result?.value, status, clock, board]) // eslint-disable-line react-hooks/exhaustive-deps
   // What has been played up to now, also while the clock still runs.
   const played = useCallback(() => clock.ms + (clock.since === null ? 0 : performance.now() - clock.since), [clock])
 
   const ended = Boolean(board) && board.ends.includes(status)
-  const read = board ? board.read({ score, level, numbers, difficulty }) : null
-  const got = result === undefined ? read : result
+  const got = board && result === undefined ? board.read({ score, numbers }) : result
   // Another difficulty can be picked on the end card: what counts is the one played.
   const mode = useRef(difficulty)
   mode.current = difficulty
@@ -54,7 +53,7 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
     setAnswer(null)
     if (value === null || !MODES.includes(mode.current)) { setRound(null); return }
     const { modes, kind } = board, picked = modes[0] ? mode.current : ''
-    const seconds = kind === 'time' ? Math.round(value / 1000) : took ?? Math.min(86400, Math.ceil(played() / 1000))
+    const seconds = kind === 'time' ? Math.round(value / 1000) : Math.min(86400, took ?? Math.ceil(played() / 1000))
     setRound(modes.includes(picked) && (value > 0 || kind === 'moves') ? { difficulty: picked, level: of, value, seconds } : null)
   }, [ended, value, of, took, board, played])
 
@@ -96,6 +95,6 @@ export default function useScoreboard({ slug, title, status, score, difficulty, 
     // What is played right now: the list the window opens with.
     difficulty: board.modes.includes(difficulty) ? difficulty : null,
     own: !MODES.includes(difficulty), // own settings: such a round goes on no board
-    level: got?.level ?? read?.level ?? board.levels?.[0].key ?? '',
+    level: got?.level ?? board.levels?.[0].key ?? '',
   }
 }

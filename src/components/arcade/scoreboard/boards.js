@@ -30,8 +30,9 @@ const plain = ({ score }) => ({ value: Math.floor(Number(score)) || 0 })
 const base = { modes: MODES, ends: ['over', 'won'], read: plain }
 const points = { ...base, kind: 'points' }
 const time = { ...base, kind: 'time', ends: ['won'], read: ({ score }) => { const value = msOf(score); return value === null ? null : { value } } }
-// The pencil puzzles say themselves when a result counts (puzzle/usePuzzle.js).
-const pencil = { ...time, read: () => null, note: 'What counts is a new puzzle, solved in one go and without hints.' }
+// These say themselves what a round gave and whether it counts (`result` of GameShell).
+const own = { read: () => null }
+const pencil = { ...time, ...own, note: 'What counts is a new puzzle, solved in one go and without hints.' }
 const overFewest = { ...pencil, kind: 'moves', column: 'Moves over the fewest', say: (v) => (v ? `+${v}` : 'Fewest'), note: 'What counts is how many moves more than the fewest a new board took, in one go and without hints. Of two the same the quicker one stands higher.' }
 const names = (list) => list.map((name, i) => ({ key: String(i + 1), label: name }))
 const TESTS = [{ key: 'single', label: 'Single' }, { key: 'sequence', label: 'Average' }, { key: 'stroop', label: 'Stroop' }]
@@ -41,8 +42,8 @@ const TESTS = [{ key: 'single', label: 'Single' }, { key: 'sequence', label: 'Av
 //        levels and all share one
 // levels lists for single levels, songs or tests
 // ends   the states of GameShell in which a round is over
-// read   the result from what the game hands to GameShell: { value, level, seconds },
-//        or null when this round does not count
+// read   the result from what the game hands to GameShell: { value }, or null when
+//        this round does not count
 // note   one sentence more in the window
 export const BOARDS = {
   'subway-runner': { ...points, cast: 'subway', say: (v) => `${number(v)} m` },
@@ -51,7 +52,7 @@ export const BOARDS = {
   'doodle-jump': points,
   'icy-tower': { ...points, column: 'Highest floor' },
   tetris: points,
-  twenty48: { ...points, note: 'What counts is the board each difficulty begins with: 3 × 3, 4 × 4 or 5 × 5.' },
+  twenty48: { ...points, ...own, note: 'What counts is the board each difficulty begins with: 4 × 4 on Easy and Medium, 5 × 5 on Hard.' },
   galaga: points,
   'space-invaders': points,
   asteroids: points,
@@ -61,24 +62,23 @@ export const BOARDS = {
   'missile-command': points,
   breakout: points,
   pinball: points,
-  pacman: { ...points, ends: ['over'] }, // a cleared maze says 'won', and the round goes on
+  pacman: points,
   frogger: points,
   'bullet-hell': points,
 
   'tower-defense': { ...points, column: 'Wave', say: (v) => `Wave ${v}` },
   whack: points,
   simon: points,
-  'rhythm-tap': { ...points, levels: names(['Neon Pulse', 'Rush Hour', 'Storm Front']), read: ({ score, level }) => ({ value: score, level: String(level)[0] }) },
+  'rhythm-tap': { ...points, ...own, levels: names(['Neon Pulse', 'Rush Hour', 'Storm Front']) },
   'rope-cutter': points,
 
   golf: { ...base, kind: 'strokes', ends: ['won'], note: 'Nine holes. Of two with as many strokes the quicker one stands higher.' },
-  sokoban: { ...base, kind: 'moves', ends: ['won'], modes: [''], levels: Array.from({ length: 20 }, (_, i) => ({ key: String(i + 1), label: String(i + 1), name: `Level ${i + 1}` })), read: ({ score, level }) => (Number(level) ? { value: Number(score) || 0, level: String(level) } : null), note: 'Of two with as many moves the quicker one stands higher.' },
+  sokoban: { ...base, ...own, kind: 'moves', ends: ['won'], modes: [''], levels: Array.from({ length: 20 }, (_, i) => ({ key: String(i + 1), label: String(i + 1), name: `Level ${i + 1}` })), note: 'Of two with as many moves the quicker one stands higher.' },
   'lights-out': overFewest,
   'rush-hour': overFewest,
 
   minesweeper: { ...time, read: ({ score }) => ({ value: Math.max(1000, msOf(score)) }) },
-  // With a hint it does not count. The full number of them: 6 on Easy, 3 on Medium.
-  sudoku: { ...time, modes: ['Easy', 'Medium'], note: 'Solved without hints. Hard shows no clock, so it has no list.', read: (at) => (at.numbers[0].value === { Easy: 6, Medium: 3 }[at.difficulty] ? time.read(at) : null) },
+  sudoku: { ...time, ...own, modes: ['Easy', 'Medium'], note: 'Solved without hints. Hard shows no clock, so it has no list.' },
   slitherlink: pencil,
   nurikabe: pencil,
   masyu: pencil,
@@ -86,10 +86,8 @@ export const BOARDS = {
   nonogram: pencil,
   kakuro: pencil,
   'bridges-hashi': pencil,
-  reaction: {
-    ...time, levels: TESTS, say: (v) => (v < 1000 ? `${v} ms` : `${(v / 1000).toFixed(2)} s`),
-    read: ({ score, numbers }) => { const [, n, unit] = /^([\d.]+) (ms|s)$/.exec(score) ?? []; return { value: Math.round(n * (unit === 's' ? 1000 : 1)) || 0, level: { Trials: 'sequence', Correct: 'stroop' }[numbers[0]?.label] ?? 'single' } },
-  },
+  // 'over' is a time that came too late for the goal, but still a time.
+  reaction: { ...time, ...own, ends: ['over', 'won'], levels: TESTS, say: (v) => (v < 1000 ? `${v} ms` : `${(v / 1000).toFixed(2)} s`) },
   'mini-rts': { ...time, note: 'The time in which the red castle fell.', read: ({ numbers }) => ({ value: msOf(numbers.find((n) => n.label === 'Time').value) }) },
 }
 
