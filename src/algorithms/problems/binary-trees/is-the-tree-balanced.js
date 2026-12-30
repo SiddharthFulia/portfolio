@@ -186,7 +186,7 @@ bool isBalanced(TreeNode* root) {
             yield draw(['empty', 'up'], `${cells[i]} is a leaf. It hears 0 from both sides and reports its height 1.`)
             return 1
           }
-          yield draw('down', `${cells[i]} asks ${cells[l ?? r]} first.`, { now: [i] })
+          yield draw('down', `${cells[i]} ${l !== null && r !== null ? 'first ' : ''}asks ${cells[l ?? r]} for its height.`, { now: [i] })
           for (const side of [0, 1]) if (kids[i][side] !== null) {
             found[side] = yield* height(kids[i][side])
             if (found[side] < 0) {
