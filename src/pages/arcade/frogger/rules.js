@@ -2,7 +2,7 @@
 // homes. No picture and no React in here.
 //
 //   const s = newRun(cfg, rand)
-//   step(s, dt, tell)            dt in frames of 1/60 s, at most 3
+//   step(s, dt, tell)            dt in frames of 1/60 s, at most 3; drift(s, dt) moves only road and river
 //   hop(s, 'up', tell)           false while it is in the air, down, or at the edge
 //   tell('hop', dir) · tell('new', row) · tell('lost', 'hit' | 'water' | 'wall' | 'time', item)
 //   tell('home', i, points) · tell('level') · tell('next')   the next frog · tell('end')
@@ -86,9 +86,8 @@ function lose(s, why, tell, item) {
   tell('lost', why, item)
 }
 
-export function step(s, dt, tell) {
-  if (s.over) return
-  s.time += dt
+// Road and river go on by themselves, also when nobody plays.
+export function drift(s, dt) {
   for (const lane of s.lanes) {
     const round = lane.items.length * lane.gap
     for (const it of lane.items) {
@@ -99,6 +98,12 @@ export function step(s, dt, tell) {
       if (lane.dir < 0 && it.x + (lane.kind === 'carp' ? 3 * CELL : it.w) < 0) it.x += round
     }
   }
+}
+
+export function step(s, dt, tell) {
+  if (s.over) return
+  s.time += dt
+  drift(s, dt)
   if (s.air > 0) s.air -= dt
   if (s.down > 0 && (s.down -= dt) <= 0) {
     s.lives--
