@@ -16,7 +16,7 @@ export default {
   ],
   call: {
     name: 'longestRise',
-    takes: { nums: { type: 'int[]', label: 'Numbers', min: -999, max: 999, least: 1, most: 12 } },
+    takes: { nums: { type: 'int[]', label: 'Numbers', min: -1000000, max: 1000000, least: 1, upTo: 100000, most: 12 } },
     gives: 'int',
   },
   examples: [
@@ -24,8 +24,36 @@ export default {
     { in: { nums: [9, 7, 4, 1] }, out: 1, why: 'The numbers only fall. Any single one is the best there is.' },
     { in: { nums: [3, 3, 3] }, out: 1, why: 'Equal numbers do not rise.' },
   ],
-  limits: ['1 to 100,000 numbers', 'each number between -1,000,000 and 1,000,000'],
-  random: (r, n = r.int(1, 11)) => ({ nums: r.ints(n, -9, 30) }),
+  limits: [
+    { is: '1 to 100,000 numbers', so: 'Looking back at all earlier numbers for each one is 5 billion steps. That is too slow.' },
+    { is: 'each number between -1,000,000 and 1,000,000', so: 'Too many different values to keep a counter for each.' },
+  ],
+  hints: [
+    'Take one number as the last of your selection. Which number could stand before it?',
+    'If you know the best length for each earlier number, the best length for this one follows. That already solves it, slowly.',
+    'Of two selections with the same length, which one is easier to continue? Keep only the last number of the better one for each length.',
+  ],
+  asks: {
+    views: { nums: { type: 'row', label: 'nums' } },
+    *steps({ nums }) {
+      const draw = (say, tone = {}) => ({ say, nums: { cells: nums, tone } })
+      yield draw('You get a list of numbers. You may cross out any of them.')
+      yield draw('Cross out all but 6, 8 and 7. That does not count: 7 is smaller than 8, so it does not rise.', { gone: [1, 3, 4, 5], pair: [0], bad: [2, 6] })
+      yield draw('The order must stay. Sorting the numbers is not allowed.')
+      yield draw('Keep 2, 5 and 7. They rise, and it does not matter that they do not stand side by side.', { gone: [0, 2, 3, 5], pair: [1, 4, 6] })
+      yield draw('Keep 2, 4, 5 and 7. Four numbers, and no selection of five rises.', { gone: [0, 2, 5], good: [1, 3, 4, 6] })
+      yield draw('Asked for is how many can stay: 4.', { gone: [0, 2, 5], good: [1, 3, 4, 6] })
+    },
+  },
+  cases: [
+    { name: 'One number', in: { nums: [5] } },
+    { name: 'Rising all the way', in: { nums: [1, 2, 3, 4, 5, 6] } },
+    { name: 'The best one ends early', in: { nums: [1, 2, 3, 4, 0, 1] } },
+    { name: 'Equal numbers between', in: { nums: [2, 2, 3, 3, 4, 4] } },
+    { name: 'Smallest and largest', in: { nums: [-1000000, 0, 1000000, -1000000, 1000000] } },
+  ],
+  large: [1000, 100000],
+  random: (r, n = r.int(1, 11)) => ({ nums: r.ints(n, -9, Math.min(1000000, Math.max(30, 5 * n))) }),
   worst: (n) => ({ nums: Array.from({ length: n }, (_, i) => i) }),
 
   approaches: [

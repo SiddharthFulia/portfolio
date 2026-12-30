@@ -16,7 +16,7 @@ export default {
   ],
   call: {
     name: 'countQueens',
-    takes: { n: { type: 'int', label: 'Size of the board', min: 1, max: 5 } },
+    takes: { n: { type: 'int', label: 'Size of the board', min: 1, max: 10, most: 5 } },
     gives: 'int',
   },
   examples: [
@@ -24,7 +24,33 @@ export default {
     { in: { n: 3 }, out: 0, why: 'A queen in the middle attacks everything. From any other square only one more queen fits.' },
     { in: { n: 1 }, out: 1, why: 'One queen on one square has nobody to attack.' },
   ],
-  limits: ['n from 1 to 12'],
+  limits: [
+    { is: 'n from 1 to 10', so: 'Ten queens on 100 squares could stand in 17 trillion ways. You cannot try them all.' },
+  ],
+  hints: [
+    'How many queens can stand in one row? Use that to cut down the choices before you begin.',
+    'Go row by row. When a row has no free square left, what do you have to change?',
+    'Two squares share a diagonal when they are as many rows as columns apart.',
+  ],
+  asks: {
+    views: { board: { type: 'grid', label: 'board', look: 'board' } },
+    *steps({ n }) {
+      const draw = (say, queens, tone = {}) => ({ say, board: { rows: Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => (queens.some(([a, b]) => a === r && b === c) ? 'Q' : '.'))), tone } })
+      const hit = upTo(n * n).map((i) => [Math.floor(i / n), i % n]).filter(([r, c]) => (r !== 1 || c !== 1) && (r === 1 || c === 1 || Math.abs(r - 1) === Math.abs(c - 1)))
+      yield draw(`A board with ${n} rows and ${n} columns. ${n} queens have to stand on it.`, [])
+      yield draw('A queen attacks along her row, her column and both diagonals, as far as the board goes.', [[1, 1]], { now: [[1, 1]], bad: hit })
+      yield draw('So these two may not stand together: they share a diagonal.', [[0, 0], [2, 2]], { bad: [[0, 0], [2, 2]] })
+      yield draw('Here nobody attacks anybody. That is one way.', [[0, 1], [1, 3], [2, 0], [3, 2]], { good: [[0, 1], [1, 3], [2, 0], [3, 2]] })
+      yield draw('Its mirror image counts as another way.', [[0, 2], [1, 0], [2, 3], [3, 1]], { good: [[0, 2], [1, 0], [2, 3], [3, 1]] })
+      yield draw('There are no others. Asked for is the number of ways: 2.', [[0, 2], [1, 0], [2, 3], [3, 1]])
+    },
+  },
+  cases: [
+    { name: 'Two queens', in: { n: 2 } },
+    { name: 'Six queens', in: { n: 6 } },
+    { name: 'The usual chess board', in: { n: 8 } },
+    { name: 'Ten queens', in: { n: 10 } },
+  ],
   random: (r) => ({ n: r.int(1, 5) }),
 
   approaches: [

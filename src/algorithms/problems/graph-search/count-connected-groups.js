@@ -14,8 +14,8 @@ export default {
   call: {
     name: 'countGroups',
     takes: {
-      n: { type: 'int', label: 'Points', min: 1, max: 9 },
-      links: { type: 'int[][]', label: 'Links', min: 0, max: 8, least: 0, most: 11 },
+      n: { type: 'int', label: 'Points', min: 1, max: 50000, most: 9 },
+      links: { type: 'int[][]', label: 'Links', min: 0, max: 49999, least: 0, upTo: 100000, most: 11 },
     },
     gives: 'int',
     valid({ n, links }) {
@@ -29,9 +29,38 @@ export default {
     { in: { n: 4, links: [[0, 1], [1, 2], [2, 3]] }, out: 1, why: 'A chain is one group, although 0 and 3 are not linked directly.' },
     { in: { n: 3, links: [] }, out: 3, why: 'Without links every point is alone.' },
   ],
-  limits: ['1 to 100,000 points', '0 to 200,000 links', 'the same link may appear twice'],
+  limits: [
+    { is: '1 to 50,000 points', so: 'Asking for each pair of points whether they are connected would be over a billion questions.' },
+    { is: '0 to 100,000 links', so: 'Each link may be looked at a few times, not once for every point.' },
+    { is: 'the same link may appear twice, and a link may lead from a point to itself' },
+  ],
+  hints: [
+    'Start at any point and mark everything you can reach. What does that give you, and which point would you take next?',
+    'Or turn it around: without links there are n groups. When does a link make the number smaller, and when not?',
+    'You need a quick way to tell whether two points are in the same group already. Give each group one point that stands for it.',
+  ],
+  asks: {
+    views: { graph: { type: 'graph', label: 'points and links' } },
+    *steps({ n, links }) {
+      const nodes = Array.from({ length: n }, (_, i) => i), draw = (say, tone = {}, paths = {}) => ({ say, graph: { nodes, edges: links, tone, paths } })
+      yield draw(`There are ${n} points, 0 to ${n - 1}, and ${links.length} links between them.`)
+      yield draw('A link works in both directions. From 0 you get to 1, and from there to 4.', { now: [0, 1, 4] }, { now: [[0, 1], [1, 4]] })
+      yield draw('So 0, 1 and 4 are one group. The link between 4 and 0 connects nothing new.', { good: [0, 1, 4] }, { good: [[0, 1], [1, 4]], gone: [[4, 0]] })
+      yield draw('2, 3 and 5 are the second group. No link leads from it to the first.', { good: [0, 1, 4], pair: [2, 3, 5] }, { pair: [[2, 3], [3, 5]] })
+      yield draw('Point 6 has no link. It counts as a group too, all by itself.', { good: [0, 1, 4], pair: [2, 3, 5], kept: [6] })
+      yield draw('Asked for is only the number of groups: 3.', { good: [0, 1, 4], pair: [2, 3, 5], kept: [6] })
+    },
+  },
+  cases: [
+    { name: 'One point', in: { n: 1, links: [] } },
+    { name: 'A link to itself', in: { n: 3, links: [[1, 1]] } },
+    { name: 'The same link three times', in: { n: 4, links: [[2, 3], [3, 2], [2, 3]] } },
+    { name: 'A ring', in: { n: 6, links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]] } },
+    { name: 'All linked to one', in: { n: 8, links: [[7, 0], [7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6]] } },
+  ],
+  large: [1000, 50000],
   random(r, n = r.int(1, 9)) {
-    const links = r.list(r.int(0, Math.min(10, n + 2)), () => [r.int(0, n - 1), r.int(0, n - 1)])
+    const links = r.list(n > 9 ? n : r.int(0, Math.min(10, n + 2)), () => [r.int(0, n - 1), r.int(0, n - 1)])
     return { n, links }
   },
   worst: (n) => ({ n, links: Array.from({ length: 2 * n }, (_, i) => [(i * 7) % n, (i * 13 + 1) % n]) }),

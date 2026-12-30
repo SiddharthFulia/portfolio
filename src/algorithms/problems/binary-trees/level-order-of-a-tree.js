@@ -13,7 +13,7 @@ export default {
   ],
   call: {
     name: 'levels',
-    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -99, max: 99, least: 0, most: 15 } },
+    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -1000, max: 1000, least: 0, upTo: 10000, most: 15 } },
     gives: 'int[][]',
   },
   examples: [
@@ -21,9 +21,37 @@ export default {
     { in: { root: [3, 2, null, 1] }, out: [[3], [2], [1]], why: 'Every node has only a left child. Each level holds one value.' },
     { in: { root: [] }, out: [], why: 'Without a root there is nothing to list.' },
   ],
-  limits: ['0 to 10,000 nodes', 'each value between -1,000 and 1,000'],
+  limits: [
+    { is: '0 to 10,000 nodes', so: 'Walking down from the root again for each level could take 5 million steps in a deep tree. Once is enough.' },
+    { is: 'at most 500 levels', so: 'A recursion goes 500 calls deep. Python allows 1,000.', met: ({ root }) => root.length === 998 && root.filter((x) => x !== null).length === 500 },
+    { is: 'each value between -1,000 and 1,000', so: 'Values may repeat, so they do not name a node.' },
+  ],
+  hints: [
+    'Suppose you hold all nodes of one level, from left to right. How do you get the next level from them?',
+    'A queue gives nodes back in the order in which they came. How many of them belong to the current level?',
+    'Or walk the tree in any order you like and remember how deep you are. In which list does a value belong?',
+  ],
+  asks: {
+    views: { tree: { type: 'tree', label: 'tree' }, answer: { type: 'grid', label: 'answer' } },
+    *steps({ root: cells }) {
+      const levels = [[7], [4, 9], [5, 8, 11]], draw = (say, tone, n) => ({ say, tree: { cells, tone }, answer: { rows: levels.slice(0, n), left: levels.slice(0, n).map((_, i) => i), tone: { good: n ? levels[n - 1].map((_, c) => [n - 1, c]) : [] } } })
+      yield draw('You get a tree. Its values are to be listed level by level.', {}, 0)
+      yield draw('The first level is the root alone.', { good: [0] }, 1)
+      yield draw('Its children are the second level, from left to right: 4, then 9.', { kept: [0], good: [1, 2] }, 2)
+      yield draw('5, 8 and 11 are the third. That 4 has no left child is not written down.', { kept: [0, 1, 2], good: [4, 5, 6] }, 3)
+      yield draw('Each level is a list of its own. One long list 7, 4, 9, 5, 8, 11 would not count.', { kept: [0, 1, 2, 4, 5, 6] }, 3)
+    },
+  },
+  cases: [
+    { name: 'Only the root', in: { root: [5] } },
+    { name: 'Equal values', in: { root: [1, 1, 1, 1, null, null, 1] } },
+    { name: 'Only right children', in: { root: [1, null, 2, null, 3, null, 4] } },
+    { name: 'Smallest and largest', in: { root: [0, -1000, 1000] } },
+    { name: '500 levels', in: { root: [0, ...Array.from({ length: 997 }, (_, i) => (i % 2 ? null : i + 1))] } },
+  ],
+  large: [500, 10000],
   random: (r, n = r.int(0, 12)) => ({ root: r.tree(n, -9, 40) }),
-  worst: (n) => ({ root: Array.from({ length: n }, (_, i) => i) }),
+  worst: (n) => ({ root: Array.from({ length: n }, (_, i) => i % 1000) }),
 
   approaches: [
     {

@@ -16,8 +16,8 @@ export default {
   call: {
     name: 'findPair',
     takes: {
-      nums: { type: 'int[]', label: 'Numbers', min: -99, max: 99, least: 2, most: 10 },
-      target: { type: 'int', label: 'Target', min: -198, max: 198 },
+      nums: { type: 'int[]', label: 'Numbers', min: -1000000, max: 1000000, least: 2, upTo: 100000, most: 10 },
+      target: { type: 'int', label: 'Target', min: -1000000, max: 1000000 },
     },
     gives: 'int[]',
   },
@@ -26,10 +26,37 @@ export default {
     { in: { nums: [6, 4, 6], target: 12 }, out: [0, 2], why: 'The same number may be used twice when it stands in two places. One 6 alone may not be counted twice.' },
     { in: { nums: [2, 8, 15], target: 11 }, out: [], why: 'The three possible sums are 10, 17 and 23. None of them is 11.' },
   ],
-  limits: ['2 to 100,000 numbers', 'each number and the target between -1,000,000 and 1,000,000'],
+  limits: [
+    { is: '2 to 100,000 numbers', so: 'Comparing every pair would be about 5 billion steps. That is too slow.' },
+    { is: 'each number and the target between -1,000,000 and 1,000,000', so: 'The sum of two of them fits into a 32-bit number.' },
+  ],
+  hints: [
+    'Stand on one number. Which other number would you need, exactly?',
+    'So the question is not “which pair fits” but “was this one number already there”. What answers that without searching?',
+    'Keep a map from each number you have passed to its place. Look before you write the current number down.',
+  ],
+  asks: {
+    views: { nums: { type: 'row', label: 'nums' } },
+    *steps({ nums, target }) {
+      yield { say: `You get a list of numbers and a target, here ${target}.`, vars: { target }, nums: { cells: nums } }
+      yield { say: `Two of the numbers have to add up to ${target}. 12 and 21 make 33, so they are not the ones.`, nums: { cells: nums, tone: { bad: [0, 3] } } }
+      yield { say: 'The two must stand at different places. Using the 12 twice is not allowed.', nums: { cells: nums, tone: { bad: [0] } } }
+      yield { say: `9 and 16 make ${target}. That is the pair.`, nums: { cells: nums, tone: { good: [2, 5] } } }
+      yield { say: 'Asked for are their places, not the numbers: 2 and 5. If no pair fits, the answer is an empty list.', nums: { cells: nums, at: { first: 2, second: 5 }, tone: { good: [2, 5] } } }
+    },
+  },
+  cases: [
+    { name: 'Two numbers', in: { nums: [4, 7], target: 11 } },
+    { name: 'The same number twice', in: { nums: [7, 3, 7], target: 14 } },
+    { name: 'Half of the target, once', in: { nums: [7, 1, 2], target: 14 } },
+    { name: 'Negative numbers', in: { nums: [-999999, 3, 5, -1], target: -1000000 } },
+    { name: 'Largest values', in: { nums: [1000000, 5, -1000000, 999999], target: 0 } },
+    { name: 'Largest target', in: { nums: [1, 999999, 2], target: 1000000 } },
+  ],
+  large: [1000, 100000],
   same: (got, want, { nums, target }) => (want.length ? got.length === 2 && got[0] !== got[1] && nums[got[0]] + nums[got[1]] === target : got.length === 0),
   random(r, n = r.int(2, 10)) {
-    const nums = r.ints(n, -20, 30)
+    const far = Math.min(1000000, Math.max(30, 4 * n)), nums = r.ints(n, -far, far)
     return { nums, target: r.chance(0.7) ? nums[0] + nums[n - 1] : r.int(-40, 60) }
   },
   worst: (n) => ({ nums: range(0, n), target: -1 }),

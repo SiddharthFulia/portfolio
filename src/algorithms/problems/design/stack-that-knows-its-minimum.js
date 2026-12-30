@@ -14,7 +14,7 @@ export default {
   call: {
     kind: 'class',
     name: 'MinStack',
-    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: -999, max: 999, least: 1, most: 14 } },
+    takes: { calls: { type: 'calls', label: 'Calls, one after the other', min: -1000000000, max: 1000000000, least: 1, upTo: 100000, most: 14 } },
     does: { push: { takes: { x: 'int' } }, pop: { gives: 'int' }, min: { gives: 'int' } },
     valid({ calls }) {
       let size = 0
@@ -28,7 +28,35 @@ export default {
     { in: { calls: [['push', 6], ['push', 3], ['push', 8], ['min'], ['pop'], ['pop'], ['min']] }, out: [null, null, null, 3, 8, 3, 6], why: 'With 6, 3, 8 in the stack the smallest is 3. After 8 and 3 are gone only 6 is left. A push returns nothing.' },
     { in: { calls: [['push', 2], ['push', 2], ['pop'], ['min']] }, out: [null, null, 2, 2], why: 'One of the two equal numbers is still there.' },
   ],
-  limits: ['up to 100,000 calls', 'each number between -1,000,000,000 and 1,000,000,000'],
+  limits: [
+    { is: 'up to 100,000 calls', so: 'If each `min` looks at every number, that can be more than 2 billion steps.' },
+    { is: 'each number between -1,000,000,000 and 1,000,000,000', so: 'Do not start with a “very large” number of your own. Start with the first one pushed.' },
+  ],
+  hints: [
+    'One variable for the smallest number is not enough. When does it go wrong?',
+    'What was the smallest number just before the top one was put on? If you had written it down then, you would know it now.',
+    'Give each number a note with the smallest value from the bottom up to it.',
+  ],
+  asks: {
+    views: { stack: { type: 'stack', label: 'stack' } },
+    *steps() {
+      const draw = (say, cells, tone = {}, vars = {}) => ({ say, vars, stack: { cells, tone } })
+      yield draw('push puts a number on top. Here 6, then 3, then 8.', [6, 3, 8], { good: [2] })
+      yield draw('min answers 3, the smallest of the three. The 3 stays where it is.', [6, 3, 8], { now: [1] }, { answer: 3 })
+      yield draw('pop takes the top number away, here 8. It does not take the smallest.', [6, 3, 8], { bad: [2] }, { answer: 8 })
+      yield draw('The next pop takes 3, which was the smallest until now.', [6, 3], { bad: [1] }, { answer: 3 })
+      yield draw('Now min has to answer 6.', [6], { now: [0] }, { answer: 6 })
+      yield draw('Each of the three calls has to take the same short time, also with thousands of numbers inside.', [6])
+    },
+  },
+  cases: [
+    { name: 'One number', in: { calls: [['push', 5], ['min'], ['pop']] } },
+    { name: 'Falling numbers', in: { calls: [['push', 3], ['push', 2], ['push', 1], ['min'], ['pop'], ['min'], ['pop'], ['min']] } },
+    { name: 'Rising numbers', in: { calls: [['push', 1], ['push', 2], ['push', 3], ['min'], ['pop'], ['pop'], ['min']] } },
+    { name: 'Emptied and filled again', in: { calls: [['push', 1], ['pop'], ['push', 9], ['min']] } },
+    { name: 'Smallest and largest', in: { calls: [['push', 1000000000], ['min'], ['push', -1000000000], ['min'], ['pop'], ['min']] } },
+  ],
+  large: [1000, 100000],
   random(r, n = r.int(1, 14)) {
     let size = 0
     return { calls: r.list(n, () => { const verb = size ? r.pick(['push', 'push', 'pop', 'min']) : 'push'; size += verb === 'push' ? 1 : verb === 'pop' ? -1 : 0; return verb === 'push' ? [verb, r.int(-9, 30)] : [verb] }) }

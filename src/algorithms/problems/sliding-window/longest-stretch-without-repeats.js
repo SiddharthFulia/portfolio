@@ -15,7 +15,7 @@ export default {
   ],
   call: {
     name: 'longestStretch',
-    takes: { text: { type: 'string', label: 'Text', least: 0, most: 14 } },
+    takes: { text: { type: 'string', label: 'Text', least: 0, upTo: 100000, most: 14 } },
     gives: 'int',
   },
   examples: [
@@ -23,16 +23,46 @@ export default {
     { in: { text: 'aaaa' }, out: 1, why: 'Any piece of two letters already holds an a twice.' },
     { in: { text: 'tomato' }, out: 4, why: 'Both “toma” and “mato” have 4 letters. Only the length is asked for.' },
   ],
-  limits: ['0 to 100,000 letters', 'letters, digits, signs and spaces'],
+  limits: [
+    { is: '0 to 100,000 letters', so: 'All pieces together would be 5 billion. Looking at each one is too slow.' },
+    { is: 'letters, digits, signs and spaces, 95 different ones', so: 'The answer can never be more than 95.', met: ({ text }) => new Set(text).size === 95 },
+  ],
+  hints: [
+    'Say you have a good piece and the next letter repeats one in it. Which starts can you forget from now on?',
+    'Keep one piece and move only its two ends, both always to the right.',
+    'A set tells you whether the new letter is inside. If it is, let letters go on the left until it is not.',
+  ],
+  asks: {
+    views: { text: { type: 'row', label: 'text' } },
+    *steps({ text }) {
+      const draw = (say, tone = {}, span) => ({ say, text: { cells: text, tone, span: span ? { piece: span } : {} } })
+      yield draw('You get a text and look at pieces of it.')
+      yield draw('A piece has no gaps. Taking p, r and n and leaving out what is between does not count.', { bad: [3, 5, 7] })
+      yield draw('“eppe” is a piece, but e and p come twice in it. That is not allowed.', { bad: [1, 2, 3, 4] }, [1, 4])
+      yield draw('“roni” is allowed: four letters, all different.', { pair: [5, 6, 7, 8] }, [5, 8])
+      yield draw('“peroni” is allowed too, and longer. With one more letter on the left there would be two p.', { good: [3, 4, 5, 6, 7, 8] }, [3, 8])
+      yield draw('Nothing longer works. Asked for is the length, not the piece: 6.', { good: [3, 4, 5, 6, 7, 8] }, [3, 8])
+    },
+  },
+  cases: [
+    { name: 'Empty text', in: { text: '' } },
+    { name: 'One letter', in: { text: 'x' } },
+    { name: 'All different', in: { text: 'planet' } },
+    { name: 'The repeat lies outside', in: { text: 'abba' } },
+    { name: 'Upper and lower case', in: { text: 'aAbBaA' } },
+    { name: 'Spaces and signs', in: { text: 'a b, c d' } },
+  ],
+  large: [1000, 100000],
   random: (r, n = r.int(0, 14)) => ({ text: r.word(n, r.pick(['ab', 'abcd', 'abcdefgh'])) }),
-  worst: (n) => ({ text: Array.from({ length: n }, (_, i) => String.fromCharCode(200 + i)).join('') }),
+  worst: (n) => ({ text: Array.from({ length: n }, (_, i) => String.fromCharCode(32 + (i % 95))).join('') }),
 
   approaches: [
     {
       id: 'every-start',
       name: 'Try every start',
-      time: 'O(n²)', space: 'O(n)',
-      cost: 'Each start runs until the first repeat. With many different letters that is most of the text, for each of the n starts.',
+      time: 'O(n · k)', space: 'O(k)',
+      cost: 'Each of the n starts runs until the first repeat, which comes after at most k letters if there are k different ones.',
+      growth: false,
       idea: 'Start at the first letter and go right as long as every letter is new. At the first repeat, write down the length, and begin again one letter further.',
       right: 'For each start, a longer piece would contain the repeated letter, so the run stops at the longest piece that begins there. The best over all starts is the best of all.',
       use: 'Good for short texts, and to check the faster ways against.',

@@ -6,16 +6,20 @@
 //   --no-compile   leaves out Java and C++
 //   --show         prints the steps of the first example
 //
-// For each approach: the examples in every language, 200 random inputs in
-// JavaScript and Python and 24 in Java and C++, compared with the simplest approach;
-// the steps end with the right answer and never point outside their data; the work
-// grows as the stated time says. <folder> holds gcc/ (w64devkit) and jdk/, unpacked.
+// For each approach: the examples and named cases in every language, 200 random
+// inputs in JavaScript and Python and 24 in Java and C++, compared with the simplest
+// approach; the large tests in JavaScript and Python; the steps end with the right
+// answer and never point outside their data; the work grows as the stated time says;
+// every number in a limit is reached by a test. <folder> holds gcc/ (w64devkit) and
+// jdk/, unpacked.
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { Worker } from 'node:worker_threads'
 import { dice, parse, problemWith, sameAnswer, typed } from '../src/algorithms/code/values.js'
 import { program, starter } from '../src/algorithms/code/programs.js'
 import { STANDARD } from '../src/algorithms/code/languages.js'
+import { fitTests, testsOf } from '../src/algorithms/code/tests.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
 import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
@@ -63,19 +67,101 @@ export function powerOf(time) {
   return value(t.replace(/log ?\(([^()]*)\)/g, 'log n').replace(/√ ?\(?([a-zA-Z])\)?/g, '√$1').replace(/α\([^)]*\)/g, ''))
 }
 
+/* ── The limits of a task and its tests ── */
+const flat = (v) => (Array.isArray(v) ? v.flatMap(flat) : [v])
+// How long the lists are and how large the numbers, for each field
+function reach(call, inputs) {
+  const seen = new Set()
+  for (const [key, field] of Object.entries(call.takes)) {
+    let least = Infinity, most = -Infinity, low = Infinity, high = -Infinity
+    for (const x of inputs) {
+      const v = x[key], items = field.type === 'tree' ? v.filter((y) => y !== null) : v
+      if (typeof items !== 'number') { least = Math.min(least, items.length); most = Math.max(most, items.length) }
+      for (const n of flat(v)) if (typeof n === 'number') { low = Math.min(low, n); high = Math.max(high, n) }
+    }
+    for (const n of [least, most, low, high]) seen.add(n)
+    if (field.upTo !== undefined && most !== field.upTo) seen.short = `${key} goes up to ${field.upTo}, the longest test has ${most}`
+  }
+  return seen
+}
+function checkLimits(p, tests, bad) {
+  const inputs = tests.map((t) => t.input), seen = reach(p.call, inputs)
+  if (seen.short) bad(seen.short)
+  for (const l of p.limits) {
+    if (l.met) { if (!inputs.some((x) => l.met(x))) bad(`no test comes to the limit “${l.is}”`); continue }
+    for (const [n] of l.is.matchAll(/-?\d[\d,]*/g)) if (!seen.has(+n.replaceAll(',', ''))) bad(`the limit “${l.is}” names ${n}, but no test comes to it`)
+  }
+}
+
+/* ── The large tests ── */
+// An approach may be too slow for them, the last one may not. Visitors have slower
+// machines than this one and three seconds, so half a second has to be enough here.
+// The simplest approach proves the answers. That can take long, so it is done for
+// named or changed files only.
+const thorough = names.length || changed
+const LARGE = { simple: thorough ? 20000 : 1500, js: 500, python: 1500 }
+const largeRun = (p, way) => new Promise((done) => {
+  const got = [], w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, ms: way ? (thorough ? 3000 : 1500) : LARGE.simple } })
+  w.on('message', (m) => { got[m.i] = m }); w.on('error', (e) => { got.error = String(e) }); w.on('exit', () => done(got))
+})
+async function checkLarge(p, tests) {
+  const bad = (t) => fail(p.slug, t), runs = await Promise.all(p.approaches.map((_, way) => largeRun(p, way)))
+  const last = p.approaches.length - 1
+  runs.forEach((r, way) => r.error && bad(`${p.approaches[way].id}, large tests: ${r.error}`))
+  const wants = tests.map((t, i) => {
+    const done = runs.map((r, way) => ({ way, ...r[i] })).filter((r) => r.out !== undefined), id = (r) => p.approaches[r.way].id
+    const end = done.find((r) => r.way === last)
+    if (!end) { bad(`${p.approaches[last].id}: “${t.name}” ends with ${runs[last][i]?.error ?? 'nothing'}`); return undefined }
+    if (end.ms > LARGE.js) bad(`${p.approaches[last].id}: “${t.name}” takes ${Math.round(end.ms)} ms, ${LARGE.js} are allowed`)
+    if (done.length < 2 && thorough) bad(`“${t.name}”: only one approach gets through, so nothing proves its answer. Take a smaller size`)
+    for (const r of done) if (!sameAnswer(p, r.out, end.out, t.input) || !sameAnswer(p, end.out, r.out, t.input)) bad(`“${t.name}”: ${id(r)} gives ${spell(r.out).slice(0, 60)}, ${id(end)} gives ${spell(end.out).slice(0, 60)}`)
+    counts.answers += done.length
+    if (done[0].way) counts.unproved.push(`${p.slug}, ${t.name}`)
+    return end.out
+  })
+  return wants
+}
+
 const jobs = { python: [], java: [], cpp: [] }
-const counts = { answers: 0, steps: 0 }
-const wantOf = new Map()
+const counts = { answers: 0, steps: 0, unproved: [] }
+const wantOf = new Map(), large = []
 for (const p of sound) {
   const bad = (t) => fail(p.slug, t), { call } = p
-  const examples = p.examples.map((e) => e.in)
+  const examples = p.examples.map((e) => e.in), cases = p.cases.map((c) => c.in), named = [...examples, ...cases]
   const random = []
   for (let i = 0; i < 200; i++) { let x; try { x = p.random(dice(i + 1)) } catch (e) { bad(`random fails: ${e.message}`); break } random.push(x) }
   const odd = [...examples, ...random].find((x) => problemWith(call, x))
   if (odd) bad(`the input ${spell(Object.values(odd))} is not allowed by call: ${problemWith(call, odd)}`)
   // What is shown in a field must come out of it again.
   for (const x of examples) for (const [k, t] of Object.entries(call.takes)) { let back; try { back = parse(t.type, typed(t.type, x[k])) } catch (e) { back = e.message } if (JSON.stringify(back) !== JSON.stringify(x[k])) bad(`the field ${k} shows ${typed(t.type, x[k])} and reads it as ${JSON.stringify(back)}`) }
-  const inputs = [...examples, ...random]
+  const inputs = [...named, ...random]
+  cases.forEach((x, i) => { const t = problemWith(call, x, false); if (t) bad(`the case “${p.cases[i].name}” is not allowed by call: ${t}`) })
+  const same = named.map((x) => JSON.stringify(x))
+  same.forEach((x, i) => { if (same.indexOf(x) !== i) bad(`the case “${p.cases[i - examples.length]?.name}” is there twice`) })
+
+  // The question as a drawing
+  {
+    const { frames, error } = runSteps(p.asks, examples[0]), say = (t) => bad(`asks: ${t}`)
+    if (error) say(error.message)
+    else if (frames.length < 3 || frames.length > 8) say(`${frames.length} steps, 3 to 8 are asked for`)
+    frames.forEach((f, n) => {
+      if (typeof f.say !== 'string' || f.say.length < 8 || f.say.length > 170 || /undefined|NaN|\[object|!(?!=)/.test(f.say)) say(`step ${n + 1} says “${f.say}”`)
+      for (const [name, state] of Object.entries(f.views)) if (frames[n - 1]?.views[name] !== state) checkState(p.asks.views[name].type, state).slice(0, 2).forEach((t) => say(`step ${n + 1}, ${name}: ${t}`))
+    })
+    if (!error) for (const [name, view] of Object.entries(p.asks.views)) for (const W of [296, 700]) {
+      const states = frames.map((f) => f.views[name]).filter(Boolean)
+      if (!states.length) { say(`the view ${name} is never drawn`); break }
+      checkDrawing(view, states, W).slice(0, 2).forEach((t) => say(`${name}: ${t}`))
+    }
+    if (flags.has('--show')) { console.log(`\n${p.slug}, the question`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${f.say}`)) }
+  }
+
+  // The tests a visitor's solution has to pass
+  const tests = testsOf(p)
+  checkLimits(p, tests, bad)
+  for (const t of tests) { const no = problemWith(call, t.input, false); if (no) bad(`the test “${t.name}” is not allowed by call: ${no}`) }
+  const big = tests.filter((t) => t.group === 'large')
+  if (big.length) large.push([p, big])
   const simple = runJs(p, p.approaches[0].code.js, inputs)
   const broken = simple.findIndex((r) => r.error)
   if (broken >= 0) { bad(`${p.approaches[0].id}, js: ${simple[broken].error} for ${spell(Object.values(inputs[broken]))}`); continue }
@@ -94,7 +180,8 @@ for (const p of sound) {
     // The steps
     const seen = { marks: new Set(), views: new Set(), states: {} }
     let told = 0
-    for (let i = 0; i < Math.min(inputs.length, examples.length + 40) && told < 4; i++) {
+    for (let i = 0; i < Math.min(inputs.length, named.length + 40) && told < 4; i++) {
+      if (problemWith(call, inputs[i])) continue // a case that is too large to draw
       const { frames, answer, error, tooLong } = runSteps(a, inputs[i]), of = `for ${spell(Object.values(inputs[i]))}`
       counts.steps += frames.length
       if (error) { say(`steps fail ${of}: ${error.message}`); told++; continue }
@@ -131,17 +218,33 @@ for (const p of sound) {
         if (Math.abs(real - power) > 0.4) say(`says ${a.time}, but the work grows like n^${real.toFixed(2)} (${Math.round(few)} rounds for ${sizes[0]}, ${Math.round(many)} for ${sizes[1]})`)
       } catch (e) { say(`the growth could not be counted: ${e.message}`) }
     }
-    for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, examples.length + 24) })
+    for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, named.length + 24) })
   }
   if (!p.worst && p.approaches.some((a) => powerOf(a.time ?? 'O(1)') !== null && a.growth !== false)) bad('worst(n) is missing: an input of size n that makes the most work')
 
   // The empty solutions and the programs to save have to run too.
   for (const lang of STANDARD) {
-    const empty = starter(lang, p), whole = program(lang, p, p.approaches[0].code[lang] ?? '', examples.slice(0, 2), p.examples.map((e) => e.out))
+    const empty = starter(lang, p), whole = program(lang, p, p.approaches[0].code[lang] ?? '', examples.slice(0, 2), { wants: p.examples.map((e) => e.out) })
     if (/undefined|NaN|\[object/.test(empty + whole.replace(/=== undefined|undefined \?/g, ''))) bad(`${lang}: the program around the solution is broken`)
     if (lang === 'js') { const [r] = runJs(p, empty, examples.slice(0, 1)); if (r.error) bad(`js: the empty solution fails: ${r.error}`) }
     else jobs[lang].push({ key: `${p.slug}/empty`, p, a: { code: { [lang]: empty } }, inputs: examples.slice(0, 1), empty: true })
   }
+}
+// The large tests, four problems at a time
+{
+  const rest = [...large]
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (rest.length) {
+      const [p, tests] = rest.shift(), wants = await checkLarge(p, tests), a = p.approaches.at(-1)
+      const some = tests.map((t, i) => [t.input, wants[i]]).filter(([, w]) => w !== undefined)
+      if (a.code.python && some.length) jobs.python.push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: some.map((x) => x[0]), wants: some.map((x) => x[1]), slow: LARGE.python })
+      for (const lang of ['java', 'cpp']) if (a.code[lang]) {
+        const fits = fitTests(lang, p, a.code[lang], tests)
+        if (!fits) { fail(p.slug, `${lang}: the code and the tests do not fit into 20 KB`); continue }
+        jobs[lang].push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: fits.map((t) => t.input), wants: runJs(p, a.code.js, fits.map((t) => t.input)).map((r) => r.out) })
+      }
+    }
+  }))
 }
 // Problems made up for this script: every type, a class, trees and linked lists.
 if (!names.length && !changed) for (const p of FIXTURES) {
@@ -162,16 +265,19 @@ await Promise.all(Object.entries(runners).map(async ([lang, run]) => {
   const since = Date.now(), results = await run(jobs[lang])
   took[lang] = Date.now() - since
   for (const job of jobs[lang]) {
-    const got = results.get(job.key), { inputs, wants } = wantOf.get(job.p) ?? {}
+    const got = results.get(job.key), { inputs, wants } = job.wants ? job : wantOf.get(job.p) ?? {}
     if (!got) { fail(job.p.slug, `${job.key} gave no answer in ${lang}`); continue }
     counts.answers += got.length
     const i = got.findIndex((r, n) => r.error || (!job.empty && !sameAnswer(job.p, r.out, wants[n], inputs[n])))
-    if (i >= 0) fail(job.p.slug, `${job.key.split('/')[1] ?? job.key}, ${lang}: ${got[i].error ?? `${spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}`}`)
+    if (i >= 0) fail(job.p.slug, `${job.key.split('/')[1] ?? job.key}, ${lang}: ${got[i].error ?? `${spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}`}`.slice(0, 400))
+    const late = job.slow && got.findIndex((r) => r.ms > job.slow)
+    if (late >= 0 && late !== undefined) fail(job.p.slug, `${job.key.split('/')[1]}, ${lang}: ${Math.round(got[late].ms)} ms, ${job.slow} are allowed`)
   }
 }))
 
 const left = STANDARD.filter((l) => l !== 'js' && !runners[l])
 console.log(`${asked.length} of ${all.length} problems, ${asked.reduce((n, p) => n + (p.approaches?.length ?? 0), 0)} approaches, ${counts.answers} answers compared, ${counts.steps} steps drawn, ${((Date.now() - began) / 1000).toFixed(1)} s (${Object.entries(took).map(([l, ms]) => `${l} ${(ms / 1000).toFixed(1)}`).join(', ')})`)
+if (counts.unproved.length) console.log(thorough ? `Too long for the simplest approach, compared between the faster ones: ${counts.unproved.join('; ')}` : `${counts.unproved.length} large tests without the simplest approach. Name the files to have them proved.`)
 if (left.length) console.log(`NOT RUN: ${left.join(' and ')}. ${compile ? 'Set COMPILERS to the folder with jdk/ and gcc/.' : ''}`)
 if (compile && process.env.COMPILERS && !existsSync(process.env.COMPILERS)) fail('COMPILERS', 'is no folder')
 if (problems.length) {

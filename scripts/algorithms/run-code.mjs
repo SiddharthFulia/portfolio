@@ -57,7 +57,7 @@ const start = (exe, args, { ms, ...options } = {}) => new Promise((done) => {
 const folder = (name) => mkdtempSync(path.join(tmpdir(), `algo-${name}-`))
 
 const PYTHON = `
-import json, sys, threading, faulthandler, io, contextlib
+import json, sys, threading, faulthandler, io, contextlib, time
 sys.setrecursionlimit(1000)
 jobs = json.load(open(sys.argv[1], encoding="utf-8"))
 for job in jobs:
@@ -74,8 +74,9 @@ for job in jobs:
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 exec(first, space)
+                begin = time.perf_counter()
                 out = space["plain"](eval(value, space))
-            results.append({"out": out})
+            results.append({"out": out, "ms": (time.perf_counter() - begin) * 1000})
         except BaseException as e:
             results.append({"error": repr(e)})
     print(json.dumps(results), flush=True)

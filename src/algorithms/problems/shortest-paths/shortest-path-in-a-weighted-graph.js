@@ -14,10 +14,10 @@ export default {
   call: {
     name: 'shortestPath',
     takes: {
-      n: { type: 'int', label: 'Towns', min: 1, max: 8 },
-      roads: { type: 'int[][]', label: 'Roads', min: 0, max: 99, least: 0, most: 13 },
-      start: { type: 'int', label: 'Start', min: 0, max: 7 },
-      goal: { type: 'int', label: 'Goal', min: 0, max: 7 },
+      n: { type: 'int', label: 'Towns', min: 1, max: 10000, most: 8 },
+      roads: { type: 'int[][]', label: 'Roads', min: 0, max: 100000, least: 0, upTo: 20000, most: 13 },
+      start: { type: 'int', label: 'Start', min: 0, max: 9999 },
+      goal: { type: 'int', label: 'Goal', min: 0, max: 9999 },
     },
     gives: 'int',
     valid({ n, roads, start, goal }) {
@@ -31,13 +31,44 @@ export default {
     { in: { n: 4, roads: [[0, 1, 2], [2, 3, 1]], start: 0, goal: 3 }, out: -1, why: 'From 0 only town 1 can be reached.' },
     { in: { n: 3, roads: [[0, 1, 5], [0, 2, 1], [2, 1, 1]], start: 1, goal: 1 }, out: 0, why: 'You are there already.' },
   ],
-  limits: ['1 to 10,000 towns', '0 to 50,000 roads', 'each length between 0 and 100,000'],
+  limits: [
+    { is: '1 to 10,000 towns', so: 'There can be more ways between two towns than you could ever list.' },
+    { is: '0 to 20,000 roads', so: 'All roads for each town would be 200 million steps. That may just pass in a fast language.' },
+    { is: 'each length between 0 and 100,000', so: 'The whole way stays below a billion and fits into a 32-bit number.' },
+  ],
+  hints: [
+    'Write down for each town the best distance you know so far. When does a road improve one of them?',
+    'Among all towns you know a way to, for which one can you be sure that no better way will turn up?',
+    'The nearest one. Take it, look at its roads, and repeat. What hands out the nearest quickly, again and again?',
+  ],
+  asks: {
+    views: { graph: { type: 'graph', label: 'towns and roads' } },
+    *steps({ n, roads, start, goal }) {
+      const nodes = Array.from({ length: n }, (_, i) => i), draw = (say, vars, paths = {}, more = {}) => ({ say, vars, graph: { nodes, edges: roads, tone: { now: [start], kept: [goal], ...more }, paths } })
+      yield draw(`${n} towns and the roads between them. The number on a road is its length.`, { start, goal })
+      yield draw(`Wanted is the shortest way from ${start} to ${goal}. Roads can be used in both directions.`, { start, goal })
+      yield draw('0, 2, 4, 5 takes only three roads: 3 + 8 + 3 = 14.', { start, goal, length: 14 }, { bad: [[0, 2], [2, 4], [4, 5]] })
+      yield draw('0, 2, 1, 3, 4, 5 takes five roads, but 3 + 2 + 4 + 1 + 3 = 13.', { start, goal, length: 13 }, { good: [[0, 2], [2, 1], [1, 3], [3, 4], [4, 5]] })
+      yield draw('How many roads it takes does not count, only the sum of their lengths.', { start, goal, length: 13 }, { good: [[0, 2], [2, 1], [1, 3], [3, 4], [4, 5]] })
+      yield draw('Asked for is the length, 13. If there is no way at all, the answer is -1.', { start, goal, length: 13 }, { good: [[0, 2], [2, 1], [1, 3], [3, 4], [4, 5]] })
+    },
+  },
+  cases: [
+    { name: 'One town', in: { n: 1, roads: [], start: 0, goal: 0 } },
+    { name: 'No roads', in: { n: 3, roads: [], start: 0, goal: 2 } },
+    { name: 'Two roads between the same towns', in: { n: 2, roads: [[0, 1, 9], [1, 0, 4]], start: 0, goal: 1 } },
+    { name: 'Roads of length 0', in: { n: 4, roads: [[0, 1, 0], [1, 2, 0], [2, 3, 0], [0, 3, 1]], start: 0, goal: 3 } },
+    { name: 'Longest roads', in: { n: 3, roads: [[0, 1, 100000], [1, 2, 100000]], start: 2, goal: 0 } },
+    { name: 'A better way found late', in: { n: 5, roads: [[0, 4, 50], [0, 1, 10], [1, 2, 10], [2, 3, 10], [3, 4, 10]], start: 0, goal: 4 } },
+  ],
+  large: [500, 10000],
   random(r, n = r.int(1, 7)) {
+    if (n > 7) return { n, roads: r.list(2 * n, () => [r.int(0, n - 1), r.int(0, n - 1), r.int(0, 1000)]), start: 0, goal: n - 1 }
     const roads = []
     for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (roads.length < 11 && r.chance(0.5)) roads.push([a, b, r.int(0, 20)])
     return { n, roads, start: r.int(0, n - 1), goal: r.int(0, n - 1) }
   },
-  worst: (n) => ({ n, roads: Array.from({ length: 2 * n - 2 }, (_, i) => (i < n - 1 ? [n - 2 - i, n - 1 - i, 1] : [(i * 17) % n, (i * 29 + 5) % n, 3 * n])), start: 0, goal: n - 1 }),
+  worst: (n) => ({ n, roads: Array.from({ length: 2 * n }, (_, i) => (i < n - 1 ? [n - 2 - i, n - 1 - i, 1] : [(i * 17) % n, (i * 29 + 5) % n, 3 * n])), start: 0, goal: n - 1 }),
 
   approaches: [
     {

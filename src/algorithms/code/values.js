@@ -29,18 +29,20 @@ export function typed(type, value) {
 }
 
 const fail = (text) => { throw new Error(text) }
+const short = (t) => `“${t.length > 24 ? `${t.slice(0, 24)}…` : t}”`
 function one(base, text, name) {
   const t = text.trim()
   if (base in NUMBER) {
-    if (!/^-?\d+(\.\d+)?$/.test(t) || (base !== 'double' && t.includes('.'))) fail(t ? `“${t}” is not a ${NUMBER[base]}.` : `${name} is empty.`)
+    if (!/^-?\d+(\.\d+)?$/.test(t) || (base !== 'double' && t.includes('.'))) fail(t ? `${name}: ${short(t)} is not a ${NUMBER[base]}.` : `${name} is empty.`)
     const n = Number(t)
-    if (base === 'int' && Math.abs(n) > 2147483647) fail(`${t} is too large for a 32-bit number.`)
-    return n
+    if (base === 'int' && Math.abs(n) > 2147483647) fail(`${name}: ${short(t)} is too large for a 32-bit number.`)
+    return n || 0
   }
-  if (base === 'bool') return /^(true|yes|1)$/i.test(t) ? true : /^(false|no|0)$/i.test(t) ? false : fail(`“${t}” is neither true nor false.`)
+  if (base === 'bool') return /^(true|yes|1)$/i.test(t) ? true : /^(false|no|0)$/i.test(t) ? false : fail(`${name}: ${short(t)} is neither true nor false.`)
   const plain = /^(["']).*\1$/s.test(t) ? t.slice(1, -1) : t
-  if (base === 'char' && [...plain].length !== 1) fail(`“${plain}” is not a single letter.`)
-  if (!/^[\x20-\x7e]*$/.test(plain)) fail('Only plain letters, digits and signs work here.')
+  if (base === 'char' && [...plain].length !== 1) fail(`${name}: ${short(plain)} is not a single letter.`)
+  const odd = plain.search(/[^\x20-\x7e]/)
+  if (odd >= 0) fail(`${name}: only plain letters, digits and signs work here, not ${short([...plain.slice(odd)][0])} at place ${odd + 1}.`)
   return plain
 }
 // Splits at the commas (or spaces, for numbers) that are not inside brackets or quotes.
@@ -53,43 +55,61 @@ function parts(text, spaces) {
     else if (c === '[' || c === '(') depth++
     else if (c === ']' || c === ')') depth--
     else if (!depth && (c === ',' || (spaces && /\s/.test(c)))) { out.push(text.slice(from, i)); from = i + 1 }
-    if (depth < 0) fail('There is a closing bracket too many.')
+    if (depth < 0) fail(`There is a closing bracket too many, at place ${i + 1}.`)
+    if (depth > 2) fail(`There are too many brackets inside each other, at place ${i + 1}.`)
   }
+  if (quote) fail('A quotation mark is not closed.')
   if (depth) fail('A bracket is not closed.')
   out.push(text.slice(from))
   return out.map((p) => p.trim()).filter((p) => p || !spaces)
 }
 const open = (t) => (/^\[.*\]$/s.test(t) ? t.slice(1, -1).trim() : t)
 
+const MOST_TYPED = 20000
 /** What was typed, as a value. Throws a sentence for the visitor. */
 export function parse(type, text, name = 'This field') {
+  if (text.length > MOST_TYPED) fail(`${name}: up to ${MOST_TYPED.toLocaleString('en-US')} letters can be typed here, this is ${text.length.toLocaleString('en-US')}.`)
   const { base, depth } = typeOf(type), t = text.trim()
+  const each = (list, f) => list.map((x, i) => f(x, `${name}, ${depth === 2 ? 'row' : 'value'} ${i + 1}`))
   if (type === 'calls') return t ? parts(t).map((c) => { const [verb, ...args] = c.split(/[\s(]+/).filter(Boolean); return [verb, ...args.map((a) => { const x = a.replace(/\)$/, ''); return /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : x.replace(/^"|"$/g, '') })] }) : []
-  if (base === 'tree') { const list = open(t) ? parts(open(t), true).map((x) => (/^(null|none|-|#)$/i.test(x) ? null : one('int', x, name))) : []; while (list.at(-1) === null) list.pop(); return list }
+  if (base === 'tree') { const list = open(t) ? each(parts(open(t), true), (x, at) => (/^(null|none|-|#)$/i.test(x) ? null : one('int', x, at))) : []; while (list.at(-1) === null) list.pop(); return list }
   if (base === 'list') return parse('int[]', text, name)
   if (!depth) return base === 'string' ? one(base, t, name) : one(base, t, name)
   const numbers = base in NUMBER || base === 'bool' || base === 'char'
-  if (depth === 1) { const inner = open(t); return inner ? parts(inner, numbers).map((x) => one(base, x, name)) : [] }
+  if (depth === 1) { const inner = open(t); return inner ? each(parts(inner, numbers), (x, at) => one(base, x, at)) : [] }
   // [[1, 2], [3]] and [1, 2], [3] both mean the same.
   const inner = /^\[\s*\[/.test(t) ? open(t) : t
-  return inner ? parts(inner, true).map((x) => (/^\[.*\]$/s.test(x) ? parse(type.slice(0, -2), x, name) : fail('Put each row in brackets, such as [1, 4], [2, 6].'))) : []
+  return inner ? each(parts(inner, true), (x, at) => (/^\[.*\]$/s.test(x) ? parse(type.slice(0, -2), x, at) : fail(`${at}: put it in brackets, such as [1, 4], [2, 6].`))) : []
 }
 
 const sizes = (v) => (Array.isArray(v) ? [v.length, ...v.filter(Array.isArray).map((x) => x.length)] : typeof v === 'string' ? [v.length] : [])
-/** A sentence when an input is outside what the task (or the diagram) takes, else nothing. */
+const DRAWN = 9999
+const count = (n) => n.toLocaleString('en-US')
+/**
+ * A sentence when an input is outside what the task takes, else nothing.
+ * min, max, least and upTo of a field are the task's own limits. With `drawn` the
+ * input also has to fit into the diagram: `most` entries (or the largest value of
+ * a plain number), and no number longer than four digits.
+ */
 export function problemWith(call, input, drawn = true) {
   for (const [key, field] of Object.entries(call.takes)) {
     const name = field.label ?? key, value = input[key]
     const numbers = [value].flat(3).filter((x) => typeof x === 'number')
-    if (numbers.some((x) => x < (field.min ?? -1e9) || x > (field.max ?? 1e9))) return `${name}: only numbers from ${field.min ?? 'minus a billion'} to ${field.max ?? 'a billion'}.`
+    const plain = typeOf(field.type).base in NUMBER && !typeOf(field.type).depth
+    const [from, to] = [field.min ?? -1e9, field.max ?? 1e9]
+    if (numbers.some((x) => x < from || x > to)) return `${name}: only numbers from ${count(from)} to ${count(to)}.`
+    if (drawn && plain && field.most !== undefined && value > field.most) return `${name}: the diagram shows up to ${field.most}.`
+    if (drawn && numbers.some((x) => Math.abs(x) > DRAWN)) return `${name}: the diagram shows numbers up to four digits.`
     if (field.letters && typeof value === 'string' && !new RegExp(`^[${field.letters}]*$`).test(value)) return `${name}: ${field.lettersSay ?? `only ${field.letters}`}.`
     if (field.type === 'calls') {
       const verbs = Object.entries(call.does), say = verbs.map(([v, { takes = {} }]) => [v, ...Object.keys(takes)].join(' ')).join(', ')
-      if (value.some(([verb, ...args]) => !call.does[verb] || Object.values(call.does[verb].takes ?? {}).length !== args.length)) return `${name}: use ${say}, with commas between them.`
+      if (value.some(([verb, ...args]) => !Object.hasOwn(call.does, verb) || Object.values(call.does[verb].takes ?? {}).length !== args.length)) return `${name}: use ${say}, with commas between them.`
       for (const [verb, ...args] of value) for (const [i, type] of Object.values(call.does[verb].takes ?? {}).entries()) if ((typeOf(type).base in NUMBER) !== (typeof args[i] === 'number')) return `${name}: ${verb} takes a ${NAMES[typeOf(type).base]}.`
     }
+    if (plain) continue
     const [size] = sizes(typeOf(field.type).base === 'tree' ? value.filter((x) => x !== null) : value)
     if (size !== undefined && size < (field.least ?? 0)) return `${name}: at least ${field.least}, please.`
+    if (size > (field.upTo ?? Infinity)) return `${name}: at most ${count(field.upTo)}.`
     if (drawn && size > (field.most ?? 12)) return `${name}: at most ${field.most ?? 12} fit into the diagram.`
   }
   return call.valid?.(input)

@@ -7,8 +7,8 @@ import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
 
-const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'call', 'examples', 'limits', 'same', 'random', 'worst', 'approaches', 'mistakes', 'questions', 'related', 'more']
-const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'call', 'examples', 'limits', 'random', 'approaches', 'mistakes', 'questions', 'related']
+const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'mistakes', 'questions', 'related', 'more']
+const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'mistakes', 'questions', 'related']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
 const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'calls']
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
@@ -50,7 +50,16 @@ export function checkText(p, slugs) {
   long('task', p.task, 120, 900)
   ;(p.also ?? []).forEach((t) => text('also', t, 2, 60))
   if (p.limits.length < 1 || p.limits.length > 6) bad('1 to 6 limits')
-  p.limits.forEach((t, i) => text(`limit ${i + 1}`, t, 4, 100))
+  p.limits.forEach((l, i) => { text(`limit ${i + 1}`, l.is, 4, 100); if (l.so) text(`meaning of limit ${i + 1}`, l.so, 20, 160) })
+  if (!p.limits.some((l) => l.so)) bad('at least one limit says with `so` what it means for the solution')
+  if (p.hints.length < 2 || p.hints.length > 3) bad('2 or 3 hints')
+  p.hints.forEach((t, i) => text(`hint ${i + 1}`, t, 40, 260))
+  if (!p.asks?.views || !p.asks.steps) bad('asks needs views and steps')
+  else checkViews(p.asks.views).forEach((t) => bad(`asks: ${t}`))
+  if (p.cases.length < 3 || p.cases.length > 10) bad('3 to 10 cases')
+  p.cases.forEach((c, i) => text(`name of case ${i + 1}`, c.name, 3, 40))
+  if (new Set(p.cases.map((c) => c.name)).size !== p.cases.length) bad('two cases have the same name')
+  if (p.large && (!p.large.length || p.large.length > 3)) bad('large has 1 to 3 sizes')
   if (p.examples.length < 2 || p.examples.length > 5) bad('2 to 5 examples')
   p.examples.forEach((e, i) => text(`why of example ${i + 1}`, e.why, 20, 260))
   if (p.mistakes.length < 2 || p.mistakes.length > 6) bad('2 to 6 mistakes')
