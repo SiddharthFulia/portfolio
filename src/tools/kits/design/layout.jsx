@@ -90,9 +90,10 @@ export const cssGridMaker = studio({
   tall: true, hint: "Pull a corner, or draw over empty cells", hintAt: "under",
   presets: PAGES.map(([n, p]) => [n, { at: 0, ...p }]),
   Thumb: ({ s }) => <span style={{ position: "absolute", inset: 6, display: "grid", gap: 2, gridTemplateColumns: s.cols.map((t) => t.replace(/(\d+)px/, (_, v) => `${v / 6}px`)).join(" "), gridTemplateRows: s.rows.map((t) => t.replace(/(\d+)px/, (_, v) => `${v / 8}px`)).join(" ") }}>{s.areas.length ? s.areas.map((a, i) => <i key={i} style={{ gridArea: `${a.r + 1} / ${a.c + 1} / span ${a.h} / span ${a.w}`, borderRadius: 2, background: TINTS[i % 12] }} />) : s.rows.flatMap((_, r) => s.cols.map((__, c) => <i key={`${r}${c}`} style={{ border: "1px dashed var(--line-strong)" }} />))}</span>,
-  Stage: ({ s, set }) => {
+  Stage: ({ s, set, tell }) => {
     const box = useRef(null), [draft, setDraft] = useState(null), at = Math.min(s.at, s.areas.length - 1), [ref, wide] = useSize(), k = wide ? Math.min(1, wide / 640) : 1;
-    // on a narrow stage the fixed sizes are shown smaller, as on a small photo of the page
+    // on a narrow stage the fixed sizes are shown smaller, as on a small photo of the page, and the settings say so
+    useEffect(() => tell({ k }), [tell, k]);
     const shown = (t) => tidy(t).replace(/([\d.]+)(px|rem|em|ch)/g, (_, n, u) => `${round(n * k, 1)}${u}`);
     const cellAt = (e) => { let best = [0, 0], far = Infinity; for (const el of box.current.querySelectorAll("[data-cell]")) { const b = el.getBoundingClientRect(), dx = Math.max(b.left - e.clientX, 0, e.clientX - b.right), dy = Math.max(b.top - e.clientY, 0, e.clientY - b.bottom), d = Math.hypot(dx, dy); if (d < far) { far = d; best = el.dataset.cell.split(",").map(Number); } } return best; };
     const between2 = ([c0, r0], [c1, r1]) => ({ c: Math.min(c0, c1), r: Math.min(r0, r1), w: Math.abs(c1 - c0) + 1, h: Math.abs(r1 - r0) + 1 });
@@ -115,7 +116,7 @@ export const cssGridMaker = studio({
       </div>
     );
   },
-  Controls: ({ s, set }) => {
+  Controls: ({ s, set, live }) => {
     const at = Math.min(s.at, s.areas.length - 1), a = s.areas[at];
     const cut = (key, i) => { const list = s[key].filter((_, k) => k !== i), [p, w] = key === "cols" ? ["c", "w"] : ["r", "h"]; set({ [key]: list, areas: s.areas.map((o) => (o[p] > i ? { ...o, [p]: o[p] - 1 } : o[p] + o[w] > i ? { ...o, [w]: o[w] - 1 } : o)).filter((o) => o[w] > 0), at: 0 }); };
     const Tracks = (key, title, one) => (
@@ -128,7 +129,7 @@ export const cssGridMaker = studio({
         {a && <Group title="This area" end={<Button variant="subtle" onClick={() => set({ areas: s.areas.filter((_, i) => i !== at), at: 0 })} icon={<X size={16} aria-hidden />}>Remove</Button>}><Fields values={a} onChange={(v) => set({ areas: patch(s.areas, at, { name: v.name.slice(0, 30) }) })} fields={[{ id: "name", label: "Name", type: "text" }]} /></Group>}
         {Tracks("cols", "Columns", "Column")}
         {Tracks("rows", "Rows", "Row")}
-        <p className="tl-hint">1fr shares what is left. Also 200px, 20%, auto and minmax(120px, 1fr).</p>
+        <p className="tl-hint">1fr shares what is left. Also 200px, 20%, auto and minmax(120px, 1fr).{live.k < 0.995 && s.cols.some((c) => /\d(px|rem|em|ch)/.test(c)) && ` The stage is narrow here: fixed widths are drawn at ${Math.round(live.k * 100)}%.`}</p>
       </>
     );
   },

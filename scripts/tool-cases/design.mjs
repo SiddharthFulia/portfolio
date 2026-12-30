@@ -498,6 +498,9 @@ export default {
     { do: async (page) => { await field(page, 'Name').fill('<b>Grid'); assert.match(await code(page, 'HTML'), /class="b-grid">&lt;b>Grid</); await field(page, 'Name').fill('Grid'); assert.match(await code(page, 'With names'), /\.grid-1 \{ grid-area: grid-1; \}/) } },
     { do: async (page) => { // with names and with lines: the same places in an empty page
       for (const name of ['Page', 'Bento', 'Dashboard', 'Magazine']) {
+    { do: async (page) => { // a narrow stage draws fixed widths smaller, and says so
+      assert.equal(await page.getByText('fixed widths are drawn at').count(), 0); await page.setViewportSize({ width: 390, height: 844 }); await page.getByText('fixed widths are drawn at').waitFor()
+    } },
         await preset(page, name); const at = async (tab) => { const p = await empty(page, `${await code(page, tab)} .grid { width: 900px; height: 600px }`, await code(page, 'HTML')), r = await p.evaluate(() => [...document.querySelector('.grid').children].map((c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) })); await p.close(); return r }
         const a = await at('With names'); assert.deepEqual(a, await at('With lines'), name); if (name === 'Page') assert.deepEqual(a, [[0, 0, 900, 64], [0, 76, 200, 456], [212, 76, 516, 456], [740, 76, 160, 456], [0, 544, 900, 56]])
       }
