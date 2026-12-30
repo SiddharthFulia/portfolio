@@ -6,6 +6,7 @@ import { Button } from "../../../components/ui";
 import DropZone from "../../parts/DropZone";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { extOf, sizeOf } from "../../parts/files.js";
 import { problem } from "../../problem.js";
 import { readFont } from "./font.js";
@@ -125,7 +126,7 @@ const Glyphs = ({ chars, family, axes }) => {
   const list = kind === "all" ? chars.filter((c) => c > 32) : kinds.find(([n]) => n === kind)?.[1] ?? [], style = { fontFamily: family, fontVariationSettings: axes }, c = at ?? list.find((x) => x === 0x67) ?? list[0];
   return (
     <Group title={`${chars.length.toLocaleString("en")} characters`}>
-      <div className="ds-kinds" role="group" aria-label="Kind">{[["all", "All"], ...kinds.map(([n]) => [n, n])].map(([k, n]) => <Button key={k} variant="bare" aria-pressed={kind === k} onClick={() => { setKind(k); setMost(SHOWN); setAt(null); }}>{n}</Button>)}</div>
+      <Pick label="Kind" options={[["all", "All"], ...kinds.map(([n]) => [n, n])]} value={kind} onChange={(k) => { setKind(k); setMost(SHOWN); setAt(null); }} />
       {c != null && <div className="ds-glyph"><b style={style}>{String.fromCodePoint(c)}</b><Rows key={c} list={[["Sign", String.fromCodePoint(c)], ["Code", `U+${code4(c)}`], ["CSS", `\\${code4(c)}`], ["HTML", `&#x${code4(c)};`]]} /></div>}
       <Roam key={kind} className="ds-glyphs" label="Characters" now={list.indexOf(c)} style={style} data-preview>{list.slice(0, most).map((x) => <Button key={x} variant="bare" aria-pressed={x === c} aria-label={`U+${code4(x)}`} title={`U+${code4(x)}`} onClick={() => setAt(x)}>{String.fromCodePoint(x)}</Button>)}</Roam>
       {list.length > most && <Button className="!min-h-[44px]" onClick={() => setMost((v) => v + SHOWN * 2)}>Show more of {list.length.toLocaleString("en")}</Button>}

@@ -231,7 +231,7 @@ export default {
       for (const [x, y] of [[0.02, 0.02], [0.98, 0.98]]) close(shot.at(Math.round(x * shot.width), Math.round(y * shot.height)).slice(0, 3), pic.at(Math.round(x * 1920), Math.round(y * 1200)).slice(0, 3), 5, 'corner')
     } },
     { do: async (page) => { // CSS Images: 90 degrees goes to the right, and half way from black to white in RGB is 50 %
-      await option(page, 'RGB'); await page.getByRole('button', { name: '90°', exact: true }).click(); await press(page, 'Remove')
+      await option(page, 'RGB'); await page.getByRole('radio', { name: '90°', exact: true }).click(); await press(page, 'Remove')
       for (const [i, c] of [[1, '#000000'], [2, '#ffffff']]) { await page.locator(`.ds-side .ds-handle, .ds-strip .ds-handle`).filter({ hasNot: page.locator('b') }).and(page.locator(`[aria-label^="Stop ${i},"]`)).first().focus(); await field(page, 'Colour').fill(c); await field(page, 'Place').fill(i === 1 ? '0' : '100') }
       const css = await code(page, 'CSS'); assert.match(css, /background: linear-gradient\(90deg, #000000 0%, #ffffff 100%\);/)
     } },
@@ -538,7 +538,7 @@ export default {
   'responsive-preview': [
     { do: async (page) => { // the page in the frame has the width that was asked for
       const wide = () => page.frameLocator('.ds-frame-box iframe').first().locator('html').evaluate(() => [innerWidth, getComputedStyle(document.querySelector('nav')).display])
-      await page.getByRole('button', { name: /^Phone\s*393/ }).click(); await page.waitForTimeout(200); assert.deepEqual(await wide(), [393, 'none']); await page.getByRole('button', { name: /^Tablet/ }).click(); await page.waitForTimeout(200); assert.deepEqual(await wide(), [820, 'flex'])
+      await page.getByRole('radio', { name: /^Phone\s*393/ }).click(); await page.waitForTimeout(200); assert.deepEqual(await wide(), [393, 'none']); await page.getByRole('radio', { name: /^Tablet/ }).click(); await page.waitForTimeout(200); assert.deepEqual(await wide(), [820, 'flex'])
       await option(page, 'All at once'); assert.equal(await page.locator('.ds-frame-box iframe').count(), 5)
     } },
     { do: async (page) => { // a page cannot reach out, nor the site around it: Chrome says so in its log, which is right here

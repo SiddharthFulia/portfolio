@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import Note from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { canvas, toBlob } from "../../parts/pictures.js";
 import { problem } from "../../problem.js";
 import { hex, inkOn, mix, nearestNames, oklch, readColor, safe, write } from "./color.js";
@@ -153,7 +154,7 @@ export const gradientMaker = studio({
   Controls: ({ s, set }) => (
     <>
       <Fields values={s} onChange={set} fields={[{ id: "kind", label: "Shape", type: "choice", options: [["linear", "Straight"], ["radial", "Round"], ["conic", "Wheel"]] }]} />
-      {s.kind !== "radial" && <div className="ds-row" style={{ gap: "1rem" }}><Dial value={s.angle} onChange={(angle) => set({ angle })} /><div className="ds-angles">{[0, 45, 90, 135, 180, 270].map((a) => <Button key={a} variant="bare" aria-pressed={s.angle === a} onClick={() => set({ angle: a })}>{a}°</Button>)}</div></div>}
+      {s.kind !== "radial" && <div className="ds-row" style={{ gap: "1rem" }}><Dial value={s.angle} onChange={(angle) => set({ angle })} /><Pick className="flex-1" cell={52} label="Angle" options={[0, 45, 90, 135, 180, 270].map((a) => [a, `${a}°`])} value={s.angle} onChange={(angle) => set({ angle })} /></div>}
       <StopFields s={s} set={set} />
     </>
   ),

@@ -25,6 +25,7 @@ import { Button } from "../../../components/ui";
 import { CopyButton, copyText, saveBlob } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { decode } from "../../parts/pictures.js";
 import { notice } from "../../../lib/notice";
 import "./ds.css";
@@ -79,13 +80,10 @@ export function Painted({ text }) {
 export function Code({ tabs, wrong, children }) {
   const [at, setAt] = useState(0);
   const on = Math.min(at, Math.max(0, tabs.length - 1)), [label, text] = tabs[on] ?? [];
-  const keys = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const next = (on + d + tabs.length) % tabs.length; setAt(next); e.currentTarget.querySelectorAll("button")[next].focus(); };
   return (
     <section className="tl-panel ds-code" aria-label="Code">
       <div className="ds-code-head">
-        <div role="tablist" aria-label="Kind of code" className="ds-tabs" onKeyDown={keys}>
-          {tabs.map(([name], i) => <Button key={name} variant="bare" role="tab" aria-selected={i === on} tabIndex={i === on ? 0 : -1} onClick={() => setAt(i)}>{name}</Button>)}
-        </div>
+        <Pick row kind="tabs" label="Kind of code" options={tabs.map(([name], i) => [i, name])} value={on} onChange={setAt} />
         {!wrong && <CopyButton text={text} variant="primary" aria-label={`Copy ${label}`} />}
       </div>
       {wrong ? <Note kind="error">{saying(wrong)}</Note> : <pre tabIndex={0} aria-label={label}><code>{text != null && <Painted text={text} />}</code></pre>}
