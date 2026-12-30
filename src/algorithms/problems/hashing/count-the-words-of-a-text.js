@@ -23,7 +23,7 @@ export default {
     gives: 'string',
   },
   examples: [
-    { in: { text: 'Up, up and UP. We sit and eat.' }, out: 'up', why: '“up” is there three times, each time written in another way. “and” comes twice, all others once.' },
+    { in: { text: 'Up, up and UP. We sit and go.' }, out: 'up', why: '“up” is there three times, each time written in another way. “and” comes twice, all others once.' },
     { in: { text: 'to be or not to be' }, out: 'be', why: '“to” and “be” both come twice. In the alphabet, be is in front of to.' },
     { in: { text: 'tea.tea;milk milk, milk tea.tea' }, out: 'tea', why: 'A full stop or a semicolon ends a word too, also without a space behind it. That makes four times tea and three times milk.' },
     { in: { text: '. ,' }, out: '', why: 'There is no letter in it, so there is no word.' },
