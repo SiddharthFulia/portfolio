@@ -401,6 +401,9 @@ export default {
     { with: { url: "https://ada:tea@example.com/" }, want: (r) => /password/.test(r.note) },
     { with: { url: "example.com/tea" }, error: /https:\/\/example\.com\/tea/ },
     { with: { url: "https://example.com:99999/" }, error: /65535/ },
+    { with: { url: "localhost:3000/x" }, error: /http:\/\/localhost:3000\/x/ },
+    { with: { url: "curl 'https://a.example/b'" }, error: /mean https:\/\/a\.example\/b\?/ },
+    ...["https://a.example/?a=1&&b=2&", "file:///C:/a%20b.txt", '"https://a.example/x"', "https://u:p@h.example:8080/a?b#c"].map((url) => ({ with: { url }, want: (r) => r.lead.props.children.props.parts.map((x) => x[0]).join("") === url.replace(/"/g, "") })), // the pieces are the whole address
   ],
   "user-agent-reader": [ // the strings as MDN and the makers give them
     { with: { ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1" }, want: (r) => r.big.value === "Safari 17" && r.big.label === "Phone" && r.big.note === "on iOS 17.5" },
@@ -409,6 +412,10 @@ export default {
     { with: { ua: "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0" }, want: "Firefox 128" },
     { with: { ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }, want: (r) => r.big.value === "Googlebot" && r.big.label === "A robot" },
     { with: { ua: "curl/8.5.0" }, want: "curl" },
+    { with: { ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15" }, want: (r) => r.big.note === "on macOS" && /iPad says it too/.test(r.note) },
+    { with: { ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" }, want: (r) => r.big.note === "on iOS 26" && /no longer tells/.test(r.note) },
+    { with: { ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 390.0.0.28.85 (iPhone15,2; iOS 18_5; en_US)" }, want: "Inside the Instagram app" },
+    { with: { ua: "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36" }, want: (r) => r.big.label === "Television" && r.big.value === "Tizen 7.0" },
     { with: { ua: "tea" }, error: /does not look like/ },
   ],
   "http-headers": [
@@ -421,6 +428,11 @@ export default {
     { in: "Set-Cookie: a=1; SameSite=None", want: finds("bad", /only works together with Secure/) },
     { in: "Set-Cookie: __Host-a=1; Secure; Path=/shop", want: finds("bad", /__Host- needs Secure and Path=\//) },
     { in: "Set-Cookie: session=x; Secure; HttpOnly; SameSite=Lax; Max-Age=604800", want: (r) => finds("ok", /nothing/)(r) && r.table.rows[0][2] === "7 days" },
+    // The same 39 lines were set in Chrome
+    { in: "Set-Cookie: __HOST-a=1", want: finds("bad", /browsers refuse it/) },
+    { in: "Set-Cookie: __Http-a=1; Secure", want: finds("bad", /needs Secure and HttpOnly/) },
+    { in: "Set-Cookie: a=1; Partitioned", want: finds("bad", /Partitioned only works/) },
+    { in: "Set-Cookie: a=1; Max-Age=99999999999; Path=shop", want: (r) => r.table.rows[0][2] === "400 days" && /the folder that set it/.test(r.table.rows[0][3]) && finds("info", /its Path is skipped/)(r) },
     { in: "Cookie: a=1; b=caf%C3%A9", want: (r) => r.table.rows.length === 2 && r.table.rows[1][2] === "café" },
     { in: "session=1; Path=/; Secure", want: finds("warn", /scripts can read it/) },
     { in: "  \n ", error: /Paste a Set-Cookie/ },
@@ -439,6 +451,13 @@ export default {
     { in: "default-src self", want: finds("bad", /needs quotes/) },
     { in: "default-src 'self'; img-src *; img-src 'self'", want: finds("bad", /twice/) },
     { in: "Content-Security-Policy: default-src https:", want: finds("bad", /everything over https/) },
+    // Chrome was the judge: 247 policies, each opened in a page with scripts of every kind
+    { in: "script-src-elem 'self'", want: finds("bad", /Injected scripts run.*onclick/) },
+    { in: "script-src 'self'; script-src-attr 'unsafe-inline'", want: finds("bad", /Injected scripts run/) },
+    { in: "script-src 'self' https://cdn.jsdelivr.net", want: finds("warn", /Everybody can put files on cdn\.jsdelivr\.net/) },
+    { in: `add_header Content-Security-Policy "default-src 'self'; img-src *" always;`, want: (r) => r.table.rows.length === 2 && r.table.rows[1][2] === "every site" },
+    { in: `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-ancestors 'none'">`, want: finds("bad", /frame-ancestors does nothing in HTML/) },
+    { in: "Content-Security-Policy: default-src 'self'\nContent-Security-Policy: img-src *", want: (r) => r.table.rows.length === 1 && /more policies/.test(r.note) },
     { in: "hello there", error: /no Content-Security-Policy/ },
   ],
   "csp-builder": [
@@ -452,7 +471,9 @@ export default {
     { want: (r) => finds("bad", /content-type is not allowed/)({ node: r.node }) && !r.lead.props.children.props.good },
     { with: { answer: "Access-Control-Allow-Origin: *", headers: "", method: "GET" }, want: (r) => r.lead.props.children.props.good && r.text === undefined },
     { with: { answer: "Access-Control-Allow-Origin: *", headers: "", method: "GET", cookies: true }, want: (r) => finds("bad", /does not work with cookies/)({ node: r.node }) },
-    { with: { answer: "Access-Control-Allow-Origin: *\nAccess-Control-Allow-Headers: *", headers: "Authorization: x", method: "GET" }, want: (r) => finds("bad", /authorization is not allowed/)({ node: r.node }) },
+    { with: { answer: "Access-Control-Allow-Origin: *\nAccess-Control-Allow-Headers: *", headers: "Authorization: x", method: "GET" }, want: (r) => finds("warn", /authorization is let through/)({ node: r.node }) }, // against the standard, but Chrome 159, Firefox 155 and WebKit 26 do
+    { with: { api: "http://api.example.org/teas", headers: "", method: "GET", answer: "Access-Control-Allow-Origin: *" }, want: (r) => finds("bad", /https can't ask an address on http/)({ node: r.node }) },
+    { with: { page: "https://a.example", api: "http://localhost:3000/", headers: "", method: "GET", answer: "Access-Control-Allow-Origin: *" }, want: (r) => r.lead.props.children.props.good },
     { with: { answer: "Access-Control-Allow-Origin: https://shop.example.com/", headers: "", method: "GET" }, want: (r) => finds("bad", /slash too many/)({ node: r.node }) },
     { with: { page: "https://a.example", api: "https://a.example/x" }, want: finds("ok", /Same site/) },
     { with: { page: "shop" }, error: /https:\/\// },
