@@ -42,7 +42,8 @@ function wordsOf(r) {
 export function spokenResult(r) {
   const errors = errorsOf(r), [first] = errors
   if (r.ended === 'ok') return r.stdout ? 'It ran.' : 'It ran and printed nothing.'
-  return [`${headOf(r)}.`, r.note, errors.length > 1 && `${errors.length} errors. The first:`, first && `${first.line ? `${whereIs(first)}: ` : ''}${first.message}`].filter(Boolean).join(' ')
+  const left = !first && !r.note && wordsOf(r).slice(0, 200) // what the program itself said at its end
+  return [`${headOf(r)}.`, errors.length > 1 && `${errors.length} errors. The first:`, first && `${first.line ? `${whereIs(first)}: ` : ''}${first.message}`, left, r.note].filter(Boolean).join(' ')
 }
 
 function details(r) {
@@ -114,7 +115,7 @@ function Errors({ errors, stale, onLine }) {
 
 export default function RunResult({ result: r, turn, stale, busy, verdict, onLine }) {
   const outId = useId(), box = useRef(null)
-  const [tab, setTab] = useState('')
+  const [picked, setPicked] = useState({}) // a tab, for as long as this run is the last one
   const errors = useMemo(() => errorsOf(r), [r]), words = useMemo(() => wordsOf(r), [r])
   const good = r.ended === 'ok', answered = r.ended !== 'away' && r.ended !== 'refused' && r.ended !== 'broken'
   const tabs = [
@@ -123,14 +124,12 @@ export default function RunResult({ result: r, turn, stale, busy, verdict, onLin
     { key: 'info', label: 'Details' },
   ].filter(Boolean)
   const own = !good && words ? 'words' : tabs[0].key
-  const now = tabs.some((t) => t.key === tab) ? tab : own
+  const now = picked.turn === turn && tabs.some((t) => t.key === picked.key) ? picked.key : own
   const body = now === 'stdout' ? r.stdout : now === 'words' ? words : details(r)
   // An arrow under a word would point elsewhere if the line above it broke. The messages
   // themselves stand in the list, broken to the width.
   const arrows = now === 'words' && r.problems.length > 0
   const Icon = ICONS[r.ended] ?? CloseOutlined
-
-  useEffect(() => { if (turn) setTab('') }, [turn])
 
   // The result stands under the editor, which on a phone fills the screen.
   useEffect(() => {
@@ -158,13 +157,14 @@ export default function RunResult({ result: r, turn, stale, busy, verdict, onLin
           <span className="ml-auto text-sm text-ink-2 max-sm:ml-0 max-sm:w-full">{smallPrint(r)}</span>
         </div>
 
-        {r.note && <p className="mt-2 max-w-prose text-base text-ink-1">{r.note}</p>}
+        {/* Without an error in the list the note is the reason, else it only adds to it. */}
         {!good && errors.length > 0 && <Errors errors={errors} stale={stale} onLine={onLine} />}
+        {r.note && <p className={!good && errors.length ? 'mt-3 max-w-prose text-sm text-ink-2' : 'mt-2 max-w-prose text-base text-ink-1'}>{r.note}</p>}
 
-        {answered && (
+        {answered && tabs.length > 1 && (
           <>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <CategoryRail label="Output" kind="tabs" panelId={outId} marks={false} small options={tabs} value={now} onChange={setTab} />
+              <CategoryRail label="Output" kind="tabs" panelId={outId} marks={false} small options={tabs} value={now} onChange={(key) => setPicked({ turn, key })} />
               {body && <Copy key={now} text={body} />}
             </div>
             <pre id={outId} role="tabpanel" tabIndex={0} data-lenis-prevent className={`mt-3 max-h-72 overflow-auto rounded-2xl bg-ink-1/[0.05] px-4 py-4 font-mono text-sm leading-6 text-ink-1 [tab-size:4] sm:px-5 ${arrows ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'}`}>
