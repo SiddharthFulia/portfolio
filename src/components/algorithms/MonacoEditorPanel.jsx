@@ -10,6 +10,10 @@
 //   onChange     — (nextValue) => void
 //   height       — CSS height (defaults to '360px')
 //   activeLine   — 0-indexed line to highlight, -1 for none
+//   marks        — [{ line, column, kind, message }] from the last run, counted from 1:
+//                  underlined, with the message under the pointer
+//   spot         — { line, column }: brought into sight and marked. A new object
+//                  does it again.
 //   reducedMotion — bool. Disables cursor blink so the a11y contract holds.
 
 import Editor from '@monaco-editor/react'
@@ -22,6 +26,20 @@ import { registerAlgoThemes } from './monacoThemes'
 //   - Minimap off (it's noise on a 360px-tall panel)
 //   - Tab size 2 which matches the canonical algorithm strings we ship
 //   - Bracket pair colourization so nested loops read well
+const NONE = []
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** What to underline: the word at the column, or the whole line without its indent. */
+function rangeOf(model, { line, column }) {
+  const from = Math.min(line, model.getLineCount()), last = model.getLineMaxColumn(from)
+  const at = { startLineNumber: from, endLineNumber: from }
+  if (line > from) return { ...at, startColumn: Math.max(1, last - 1), endColumn: last } // the end of the code is meant
+  if (!column) return { ...at, startColumn: model.getLineFirstNonWhitespaceColumn(from) || 1, endColumn: last }
+  const col = Math.min(column, last), word = model.getWordAtPosition({ lineNumber: from, column: col })
+  if (word) return { ...at, startColumn: col, endColumn: word.endColumn > col ? word.endColumn : col + 1 }
+  return { ...at, startColumn: col === last ? Math.max(1, col - 1) : col, endColumn: Math.max(col === last ? col : col + 1, 2) }
+}
+
 const BASE_OPTIONS = {
   fontFamily: '"Geist Mono", "JetBrains Mono", Menlo, Consolas, monospace',
   fontSize: 14,
@@ -54,10 +72,15 @@ export default function MonacoEditorPanel({
   onChange,
   height = '360px',
   activeLine = -1,
+  marks = NONE,
+  spot = null,
   reducedMotion = false,
 }) {
   const [editor, setEditor] = useState(null)
   const markRef = useRef(null)
+  const monacoRef = useRef(null)
+  const badRef = useRef(null)
+  const spotRef = useRef(null)
 
   // Highlight the line the visualiser is on, and scroll the editor (not
   // the page) when it is out of view.
@@ -73,7 +96,39 @@ export default function MonacoEditorPanel({
     editor.revealLineInCenterIfOutsideViewport(line, reducedMotion ? 1 : 0)
   }, [editor, activeLine, value, reducedMotion])
 
+  // The errors of the last run, until the code changes.
+  useEffect(() => {
+    const model = editor?.getModel(), monaco = monacoRef.current
+    if (!model) return
+    badRef.current ??= editor.createDecorationsCollection()
+    const { Error, Warning } = monaco.MarkerSeverity
+    monaco.editor.setModelMarkers(model, 'run', marks.map((m) => ({ ...rangeOf(model, m), message: m.message, severity: m.kind === 'error' ? Error : Warning })))
+    const bad = marks.filter((m) => m.kind === 'error')
+    badRef.current.set(bad.map((m) => ({ range: rangeOf(model, m), options: { lineNumberClassName: 'algo-bad-number' } })))
+    if (bad.length) editor.revealLineInCenterIfOutsideViewport(rangeOf(model, bad[0]).startLineNumber, 1)
+    else spotRef.current?.clear()
+  }, [editor, marks])
+
+  // One of them was pressed: the line comes into the middle of the editor, and the
+  // page moves only as far as it must to show it.
+  useEffect(() => {
+    const model = editor?.getModel()
+    if (!model) return
+    spotRef.current ??= editor.createDecorationsCollection()
+    if (!spot) { spotRef.current.clear(); return }
+    const range = rangeOf(model, spot), at = { lineNumber: range.startLineNumber, column: range.startColumn }
+    spotRef.current.set([{ range, options: { isWholeLine: true, className: 'algo-spot-line' } }])
+    editor.setPosition(at)
+    editor.revealLineInCenterIfOutsideViewport(at.lineNumber, 1)
+    const box = editor.getDomNode(), y = box.getBoundingClientRect().top + (editor.getScrolledVisiblePosition(at)?.top ?? 0)
+    const head = parseFloat(getComputedStyle(box).scrollMarginTop) || 0, room = window.innerHeight
+    if (y < head + 24 || y > room - 64) window.scrollBy({ top: y - Math.max(head + 24, room * 0.3), behavior: still() ? 'auto' : 'smooth' })
+    // With a finger the focus would only bring up the keyboard, over the line.
+    if (window.matchMedia('(pointer: fine)').matches) editor.focus()
+  }, [editor, spot])
+
   const handleMount = useCallback((editor, monaco) => {
+    monacoRef.current = monaco
     setEditor(editor)
     registerAlgoThemes(monaco)
     // Apply the theme after registering — passing an unknown theme via
@@ -97,7 +152,11 @@ export default function MonacoEditorPanel({
 
   return (
     <>
-    <style>{'.monaco-editor .algo-active-line{background:rgba(251,191,36,.2);box-shadow:inset 3px 0 0 #fbbf24}'}</style>
+    <style>{`.monaco-editor .algo-active-line{background:rgba(251,191,36,.2);box-shadow:inset 3px 0 0 #fbbf24}
+.monaco-editor .algo-spot-line{background:rgba(251,113,133,.18);box-shadow:inset 3px 0 0 #fb7185}
+.monaco-editor .line-numbers.algo-bad-number{color:#fb7185;font-weight:700}
+[data-theme=light] .monaco-editor .line-numbers.algo-bad-number{color:#be123c}
+.monaco-editor{scroll-margin-top:var(--nav-bottom)}`}</style>
     <Editor
       value={value}
       language={language}
