@@ -107,4 +107,13 @@ export default [
   { slug: "fuel-cost", name: "Fuel cost of a trip", about: "What the drive costs, for each person too, for petrol, diesel or electric cars.", kit: "math/living", words: "petrol diesel gas trip travel mileage kmpl mpg road car share cost per km ev" },
   { slug: "electricity-cost", name: "Electricity cost", about: "What your devices use and cost each month, with the hungriest at the top.", kit: "math/living", words: "electricity bill units kwh watt power appliance energy consumption fridge ac fan" },
   { slug: "unit-price-comparison", name: "Which pack is cheaper?", about: "Compares offers of different sizes by the price of the same amount.", kit: "math/living", words: "unit price comparison per kg per litre 100 g shopping supermarket better deal value" },
+
+  // Health
+  { slug: "bmi-calculator", name: "BMI calculator", about: "Body mass index on a scale, with the healthy weights for your height.", kit: "math/health", words: "bmi body mass index healthy ideal weight height overweight kg lb india asian", star: true },
+  { slug: "calorie-calculator", name: "Calorie calculator", about: "What your body needs in a day, with protein, fat and carbohydrates.", kit: "math/health", words: "calories tdee bmr basal metabolic rate macros protein diet lose weight gain energy" },
+  { slug: "body-fat-calculator", name: "Body fat calculator", about: "An estimate from a tape measure: neck, waist and hip.", kit: "math/health", words: "body fat percentage navy method tape lean mass" },
+  { slug: "heart-rate-zones", name: "Heart rate zones", about: "Five training zones from your age and your pulse at rest.", kit: "math/training", words: "heart rate pulse zones cardio karvonen maximum training running zone 2 bpm" },
+  { slug: "pace-calculator", name: "Running pace calculator", about: "Pace, speed and splits for a run, and what they mean for other distances.", kit: "math/training", words: "pace running marathon half 10k 5k splits speed min per km mile time race" },
+  { slug: "one-rep-max", name: "One rep max", about: "The most you could lift once, from a set you did, with weights for training.", kit: "math/training", words: "1rm one repetition maximum bench squat deadlift strength gym lifting epley brzycki" },
+  { slug: "sleep-calculator", name: "Sleep calculator", about: "When to go to bed or get up, counted in sleep cycles.", kit: "math/training", words: "sleep cycles bedtime wake up time 90 minutes rem alarm rest" },
 ];

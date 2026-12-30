@@ -594,4 +594,37 @@ export default {
   ],
 
   // Health: BMI by the WHO definition, Mifflin and St Jeor 1990, Hodgdon and Beckett 1984, Karvonen, Riegel 1981, Naegele
+  "bmi-calculator": [
+    { with: { kg: "70", cm: "172", by: "world" }, want: (r) => both("23.7", { "Healthy weight at this height": "54.7 kg to 74 kg" })(r) && r.big.note === "healthy" },
+    { with: { kg: "70", cm: "172", by: "asia" }, want: (r) => r.big.note === "overweight" && row(r, "To get there") === "2 kg less" },
+    { with: { how: "i", lb: "154", ft: "5", inch: "8", by: "world" }, want: "23.4" },
+    { with: { cm: "1.72" }, error: /height|50/ },
+  ],
+  "calorie-calculator": [
+    { with: { sex: "m", kg: "80", cm: "180", age: "30", move: "1.55", goal: "keep" }, want: both("2,760 kcal", { "At complete rest": "1,780 kcal" }) },
+    { with: { sex: "f", kg: "70", cm: "172", age: "30", move: "1.375", goal: "lose" }, want: both("1,510 kcal", { "With your days": "2,010 kcal" }) },
+    { with: { age: "12" }, error: /18/ },
+  ],
+  "body-fat-calculator": [
+    // the metric form of the same method gives 19.8 and 27.6: they may differ by half a point
+    { with: { sex: "m", cm: "180", neckc: "38", waistc: "90" }, want: (r) => Math.abs(parseFloat(r.big.value) - 19.8) < 0.5 },
+    { with: { sex: "f", cm: "172", neckc: "34", waistc: "78", hipc: "98" }, want: (r) => Math.abs(parseFloat(r.big.value) - 27.6) < 0.5 },
+    { with: { sex: "m", neckc: "90", waistc: "80" }, error: /wider/ },
+  ],
+  "heart-rate-zones": [
+    { with: { age: "30", rest: "60" }, want: both("136 to 149", { "Very light": "124 to 136", Hard: "162 to 174", Maximum: "174 to 187" }) },
+    { with: { rest: "60", top: "200" }, want: "144 to 158" }, { with: { age: "3" }, error: /10/ },
+  ],
+  "pace-calculator": [
+    { with: { ask: "time", race: "10", time: "55:00" }, want: both("5:30 per km", { "5 km, if you train for it": "26:23", "Marathon, if you train for it": "4:13:01" }) },
+    { with: { ask: "pace", race: "42.195", pace: "5:30" }, want: "3:52:04" },
+    { with: { ask: "time", race: "21.0975", time: "1:45:00" }, want: "4:59 per km" }, { with: { time: "fast" }, error: /time/ },
+  ],
+  "one-rep-max": [
+    { with: { w: "80", n: 5 }, want: both("91.7 kg", { Epley: "93.3 kg", Brzycki: "90 kg" }) }, { with: { w: "100", n: 1 }, want: "100 kg" }, { with: { w: "" }, error: /weight/ },
+  ],
+  "sleep-calculator": [
+    { with: { ask: "wake", at: "07:00", half: false }, want: both("21:45", { "5 cycles": "23:15", "4 cycles": "00:45" }) },
+    { with: { ask: "bed", at: "23:00", half: false }, want: both("08:15", { "5 cycles": "06:45" }) }, { with: { at: "" }, error: /time/ },
+  ],
 };
