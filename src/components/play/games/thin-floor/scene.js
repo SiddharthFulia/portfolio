@@ -28,7 +28,8 @@ const DROPS = { harbour: ['#e6f7f2', '#9fd6cf'], orchard: ['#e8f6ee', '#a9d3c0']
 const PARTY = ['#ffd45e', '#ff7a9a', '#6fd3ff', '#9be08a', '#c9a2ff']
 
 export default function makeScene(canvas, { live, looks, me, labels, onHud, onLost }) {
-  const stage = makeStage(canvas, { fov: FOV, near: 0.5, far: 170, onFrame: frame, onSize: fit, onLost })
+  let built = false // the stage tells its size at once, before the scene is there
+  const stage = makeStage(canvas, { fov: FOV, near: 0.5, far: 170, onFrame: frame, onSize: () => built && fit(), onLost })
   if (!stage) return null
   const { scene, camera } = stage, seats = live.seats, name = live.options.map
   const floor = floorOf(name, seats), world = makeWorld(name, floor), tiles = makeTiles(name, floor), bits = makeBits(), sounds = makeSounds(name)
@@ -48,7 +49,8 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
   let time = 0, away = 20, high = 1, upper = 1, watching = me, fellAt = 0, hud = '', started = false, walked = 0, round = 0, wonAt = 0
   const aim = new Vector3(), eye = new Vector3(), spot = new Vector3(), was = Array.from({ length: seats }, () => null)
 
-  function fit({ w, h } = stage?.size ?? {}) {
+  function fit() {
+    const { w, h } = stage.size
     if (!w) return
     // So many metres across and deep at least: a phone held upright sees less to the sides, more ahead.
     away = Math.max(9.4 / (TALL * (w / h)), Math.min(w, h) < 480 && w > h ? 10.5 / TALL : 12.6 / TALL)
@@ -215,6 +217,7 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
     }
   }
 
+  built = true
   fit()
   stage.start()
   return {

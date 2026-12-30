@@ -20,7 +20,8 @@ const mix = (a, b, k) => a + (b - a) * k
 const WHITE = new Color('#fff4e2')
 
 export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost }) {
-  const stage = makeStage(canvas, { fov: 24, near: 0.5, far: 40, onFrame: frame, onSize: fit, onLost })
+  let built = false // the stage tells its size at once, before there is anything to fit in
+  const stage = makeStage(canvas, { fov: 24, near: 0.5, far: 40, onFrame: frame, onSize: () => built && fit(), onLost })
   if (!stage) return null
   const { scene, camera, renderer } = stage
   renderer.shadowMap.enabled = false
@@ -43,8 +44,9 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
 
   // The camera: as near as the whole table allows. On a wide screen the table lies
   // across, with the own goal on the left.
-  function fit({ w, h } = stage?.size ?? {}) {
-    if (!w || !table) return
+  function fit() {
+    const { w, h } = stage.size
+    if (!w) return
     across = w > h * 1.15
     const short = Math.min(w, h) < 480, high = across ? (short ? 1.24 : 1.08) : (h > w * 1.7 ? 1.2 : 1.05)
     const turn = across ? Math.PI / 2 : 0, flat = Math.cos(high), away = new Vector3(Math.sin(turn) * flat, Math.sin(high), Math.cos(turn) * flat)
@@ -66,7 +68,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
       aim.x -= Math.sin(turn) * middle
       aim.z -= Math.cos(turn) * middle
     }
-    scale.value = stage?.size.ratio * h / (2 * Math.tan((camera.fov * Math.PI) / 360))
+    scale.value = stage.size.ratio * h / (2 * Math.tan((camera.fov * Math.PI) / 360))
     // The numbers stand upright for the one who looks.
     const a = turn + (team ? Math.PI : 0)
     light.uTurn.value.set(Math.cos(a), Math.sin(a))
@@ -181,6 +183,7 @@ export default function makeScene(canvas, { live, seat, onBegin, onScore, onLost
     }
   }
 
+  built = true
   fit()
   stage.start()
   return { dispose() { live.onStep = null; steer?.dispose(); sounds.stop(); light.uDigits.value?.dispose(); stage.dispose() } }
