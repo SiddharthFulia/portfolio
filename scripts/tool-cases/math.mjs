@@ -252,4 +252,32 @@ export default {
     { with: { pairs: "1 2\n2 4\n3 6" }, want: "1" },
     { with: { pairs: "1 2" }, error: /.+/ },
   ],
+
+  // ── Chance
+  "chance-calculator": [
+    { want: both("64.151%", { "Never at all": "35.849%", "Tries for an even chance of one": "14", "Tries to be 95% sure of one": "59" }) },
+    { with: { p: "50", n: "10", how: "exact", k: "5" }, want: "24.609%" },
+    { with: { p: "120" }, error: /0 to 100/ },
+  ],
+  "dice-odds": [
+    { want: "27.778%" },
+    { with: { dice: 3, how: "exact", sum: "10" }, want: "12.5%" },
+    { with: { sum: "40" }, want: "0%" },
+    { with: { sum: "nine" }, error: /.+/ },
+  ],
+  "card-draw-odds": [
+    { want: both("34.116%", { "None of them": "65.884%" }) },
+    { with: { deck: "60", good: "4", draw: "7", how: "exact", k: "0" }, want: /60\.05/ },
+    { with: { good: "60" }, error: /.+/ },
+  ],
+  "lottery-odds": [
+    { want: both("1 in 13,983,816", { "5 right": "1 in 54,201" }) },
+    { with: { pool: "69", drawn: "5", extra: "26" }, want: "1 in 292,201,338" },
+    { with: { pool: "3" }, error: /.+/ },
+  ],
+  "random-number-generator": [
+    { want: (r) => { const n = Number(r.big?.value ?? r.text); return Number.isInteger(n) && n >= 1 && n <= 100; } },
+    { with: { from: "1", to: "10", n: "10" }, want: (r) => r.text.split(/\D+/).map(Number).filter(Boolean).sort((a, b) => a - b).join() === "1,2,3,4,5,6,7,8,9,10" },
+    { with: { from: "1", to: "3", n: "9" }, error: /.+/ },
+  ],
 };

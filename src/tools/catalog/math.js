@@ -45,4 +45,11 @@ export default [
   { slug: "confidence-interval", name: "Confidence interval", about: "How far off a mean or a share from a sample can be.", kit: "math/stats", words: "margin of error mean proportion t wilson sample survey" },
   { slug: "sample-size", name: "Sample size", about: "How many people to ask so that a survey is only a few points off.", kit: "math/stats", words: "survey margin of error poll respondents population" },
   { slug: "correlation-and-regression", name: "Correlation and regression", about: "Do two columns go together? The points, the best line, r, r² and a forecast.", kit: "math/stats", words: "scatter linear regression pearson trend line best fit r squared", also: ["data"] },
+
+  // Chance
+  { slug: "chance-calculator", name: "Chance calculator", about: "Something happens 5% of the time: how likely is it in 20 tries, and how many tries until it does?", kit: "math/chance", words: "probability binomial odds at least once tries luck", short: "Chance" },
+  { slug: "dice-odds", name: "Dice odds", about: "The chance of every sum with up to twenty dice of any kind.", kit: "math/chance", words: "probability d20 d6 roll sum pips" },
+  { slug: "card-draw-odds", name: "Card draw odds", about: "The chance to have the card you need in your hand, for any deck.", kit: "math/chance", words: "probability deck hypergeometric poker hand ace trading cards" },
+  { slug: "lottery-odds", name: "Lottery odds", about: "The chance to win any lottery, and how many years that takes.", kit: "math/chance", words: "jackpot probability win 6 of 49 numbers" },
+  { slug: "random-number-generator", name: "Random numbers", about: "One or many between two limits, drawn fairly, with or without repeats.", kit: "math/chance", words: "random number generator rng draw raffle pick", star: true },
 ];

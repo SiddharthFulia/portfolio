@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, ChartScatter, Circle, Combine, DecimalsArrowLeft, Divide, Equal, EqualApproximately, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spline, SquareEqual, TrendingUp, Triangle, TriangleRight, Users, UsersRound } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, ChartScatter, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Equal, EqualApproximately, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -36,4 +36,9 @@ export default {
   "confidence-interval": Brackets,
   "sample-size": UsersRound,
   "correlation-and-regression": ChartScatter,
+  "chance-calculator": Clover,
+  "dice-odds": Dice6,
+  "card-draw-odds": Spade,
+  "lottery-odds": Ticket,
+  "random-number-generator": Dices,
 };
