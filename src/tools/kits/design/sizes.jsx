@@ -100,7 +100,7 @@ export const phoneSafeAreas = studio({
           {p.bottom > 0 && <u style={{ bottom: 8, width: s.lying ? 220 : 139 }} />}
           {s.zones && <>{zone({ inset: "0 0 auto", height: top }, top)}{zone({ inset: "auto 0 0", height: low }, low)}{zone({ inset: "0 auto 0 0", width: side }, side)}{zone({ inset: "0 0 0 auto", width: side }, side)}</>}
         </div>
-          {s.zones && (s.lying ? <>{tag("Side", side, { left: 0, bottom: "calc(100% + 6px)" })}{tag("Side", side, { right: 0, bottom: "calc(100% + 6px)" })}{tag("Bottom", low, { left: "50%", top: "calc(100% + 6px)", translate: "-50% 0" })}</> : <>{tag("Top", top, { left: "calc(100% + 10px)", top: `${(100 * (12 + top / 2)) / (h + 24)}%`, translate: "0 -50%" })}{tag("Bottom", low, { left: "calc(100% + 10px)", top: `${mid}%`, translate: "0 -50%" })}</>)}
+          {s.zones && (s.lying ? <>{tag("Side", side, { left: 0, bottom: "calc(100% + 6px)" })}{tag("Side", side, { right: 0, bottom: "calc(100% + 6px)" })}{tag("Bottom", low, { left: "50%", top: "calc(100% + 6px)", translate: "-50% 0" })}</> : <>{tag("Top", top, { left: "calc(100% + min(10px, 1.2cqw))", top: `${(100 * (12 + top / 2)) / (h + 24)}%`, translate: "0 -50%" })}{tag("Bottom", low, { left: "calc(100% + min(10px, 1.2cqw))", top: `${mid}%`, translate: "0 -50%" })}</>)}
         </div>}
       </div>
     );

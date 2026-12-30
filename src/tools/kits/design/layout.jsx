@@ -81,7 +81,7 @@ const freeName = (areas) => { for (let i = areas.length + 1; ; i++) if (!areas.s
 export const cssGridMaker = studio({
   allow: { at: [0, 4] },
   start: { ...PAGES[0][1], at: 2 },
-  tall: true, hint: "Pull a corner, or draw over empty cells",
+  tall: true, hint: "Pull a corner, or draw over empty cells", hintAt: "under",
   presets: PAGES.map(([n, p]) => [n, { at: 0, ...p }]),
   Thumb: ({ s }) => <span style={{ position: "absolute", inset: 6, display: "grid", gap: 2, gridTemplateColumns: s.cols.map((t) => t.replace(/(\d+)px/, (_, v) => `${v / 6}px`)).join(" "), gridTemplateRows: s.rows.map((t) => t.replace(/(\d+)px/, (_, v) => `${v / 8}px`)).join(" ") }}>{s.areas.length ? s.areas.map((a, i) => <i key={i} style={{ gridArea: `${a.r + 1} / ${a.c + 1} / span ${a.h} / span ${a.w}`, borderRadius: 2, background: TINTS[i % 12] }} />) : s.rows.flatMap((_, r) => s.cols.map((__, c) => <i key={`${r}${c}`} style={{ border: "1px dashed var(--line-strong)" }} />))}</span>,
   Stage: ({ s, set }) => {

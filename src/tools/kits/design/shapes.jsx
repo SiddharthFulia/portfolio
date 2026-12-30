@@ -119,7 +119,7 @@ export const clipPath = studio({
   fields: (s) => [{ id: "kind", label: "Shape", type: "choice", options: [["polygon", "Points"], ["circle", "Circle"], ["ellipse", "Ellipse"], ["inset", "Frame"]] }, ...(s.kind === "inset" ? [{ id: "round", label: "Corners", type: "slider", min: 0, max: 180, unit: " px" }] : []), { id: "ghost", label: "Show what is cut away", type: "switch" }],
   code: (s) => [["CSS", `clip-path: ${clipCss(s)};`], ["SVG", CutSvg(s)], ["Tailwind", tailwind({ "clip-path": clipCss(s) })]],
   saves: (s, work) => [["PNG", `${work.files[0] ? baseName(work.files[0].name) : "picture"}-cut.png`, () => cutPng(s, work.files[0])]],
-  note: "The percentages follow the box: this star is made for a square one. On a wide picture it gets wide.",
+  note: "The percentages follow the box: the shape is made for a square one. On a wide picture it gets wide.",
   titleOf: (s, files) => files[0]?.name ?? clipCss(s),
 });
 

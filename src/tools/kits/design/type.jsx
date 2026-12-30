@@ -21,7 +21,7 @@ const px = (v) => `${round(v, 1)} px`;
 export const fluidType = studio({
   allow: { min: [1, 400], max: [1, 400], from: [100, 4000], to: [100, 4000], width: [240, 2000] },
   start: { min: 34, max: 76, from: 360, to: 1280, root: 16, width: 820, text: "A morning at the harbour", steps: 5, low: 1.2, high: 1.333, body: 16, bodyMax: 19 },
-  hint: "Pull the edge of the page", hintAt: { bottom: "auto", top: "0.6rem" },
+  hint: "Pull the edge of the page", hintAt: "under",
   presets: [["Large title", { min: 40, max: 104 }], ["Title", { min: 34, max: 76 }], ["Section", { min: 26, max: 44 }], ["Lead", { min: 19, max: 25 }], ["Body", { min: 16, max: 19 }], ["Space", { min: 40, max: 128 }]],
   Thumb: ({ s }) => <b style={{ fontSize: 10 + s.max / 5, lineHeight: 1 }}>Aa</b>,
   Stage: ({ s, set }) => {
@@ -69,7 +69,7 @@ function check(s) { const v = numbers(s), bad = wrongIn(v); return bad ? problem
 const NAMES = { "-2": "xs", "-1": "sm", 0: "base", 1: "lg", 2: "xl", 3: "2xl", 4: "3xl", 5: "4xl", 6: "5xl", 7: "6xl", 8: "7xl" };
 export const typeScale = studio({
   allow: { ratio: SCALES.map((x) => String(x[0])), face: FACES.map((f) => f[0]) },
-  start: { base: 17, ratio: "1.25", own: 1.3, up: 5, down: 2, face: FACES[0][0], weight: 700, whole: false, text: "Out at nine" },
+  start: { base: 17, ratio: "1.25", own: 1.3, up: 5, down: 2, face: FACES[0][0], weight: 700, whole: false, text: "Harbour" },
   tall: true, flow: true,
   Stage: ({ s }) => <div className="ds-scale" tabIndex={0} role="region" aria-label="The sizes">{scaleOf(s).map((x) => <div key={x.step}><span><b>{NAMES[x.step]}</b><small>{round(x.px, 1)} px</small></span><p data-out={x.step} style={{ fontSize: x.px, lineHeight: leading(x.px), fontFamily: s.face, fontWeight: x.step > 0 ? s.weight : 400, letterSpacing: x.px > 30 ? "-0.025em" : undefined }}>{s.text || "Your words"}</p></div>)}</div>,
   fields: (s) => [{ id: "base", label: "Body size", type: "slider", min: 12, max: 24, step: 0.5, unit: " px" }, { id: "ratio", label: "From one step to the next", type: "choice", options: [...SCALES.map(([v, n]) => [String(v), `${v}, ${n}`]), ["own", "My own"]] }, ...(s.ratio === "own" ? [{ id: "own", label: "Times", type: "slider", min: 1.02, max: 2, step: 0.005 }] : []), { id: "up", label: "Steps up", type: "slider", min: 1, max: 8 }, { id: "down", label: "Steps down", type: "slider", min: 0, max: 2 }, { id: "whole", label: "Whole pixels", type: "switch" }, { id: "text", label: "Words", type: "text", wide: true }, { id: "face", label: "Letters", type: "choice", options: FACES }, { id: "weight", label: "Weight of the large ones", type: "slider", min: 300, max: 900, step: 100 }],
