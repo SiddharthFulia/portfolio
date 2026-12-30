@@ -209,22 +209,25 @@ int countOnes(int n) {
       ],
       right: 'After each round, every group holds the number of ones that stood at its places in the beginning. The groups have enough room: two places can hold a number up to 3 and need at most 2, four places can hold 15 and need at most 4. So no counter runs over into the next. The last group covers all places.',
       use: 'When very many numbers have to be counted and there is no ready command. Many processors have one, and then the function of your language is the best choice.',
-      views: { sums: { type: 'tree', label: 'the counters, added in pairs' }, bits: { type: 'grid', label: 'all counters side by side in n' } },
+      views: { sums: { type: 'grid', label: 'counters for 1, 2, 4 and 8 places' }, bits: { type: 'grid', label: 'all counters side by side in n' } },
       *steps({ n }) {
-        // Nodes: 0 is the counter for all eight places, 7 to 14 are the single places
-        const kids = range(0, 15).map((i) => (i < 7 ? [2 * i + 1, 2 * i + 2] : [])), cells = Array(15).fill('')
-        bitsOf(n).forEach((b, i) => { cells[7 + i] = b })
-        const draw = (at, say, x, size, tone) => ({ at, say, vars: { n: x }, sums: { cells: [...cells], kids, root: 0, tone }, bits: { rows: [bitsOf(x)], top: TOP, tone: { pair: range(0, WIDTH).filter((c) => Math.floor(c / size) % 2 === 0).map((c) => [0, c]) } } })
-        yield draw('begin', `These are the last eight digits of ${n}. Read each of them as a counter for its own place.`, n, 1, { now: range(7, 15) })
+        // One row for each round. A counter stands at the end of the places it is for
+        const rows = [bitsOf(n), ...[2, 4, 8].map(() => Array(WIDTH).fill(''))]
+        const ends = (size) => range(1, WIDTH / size + 1).map((i) => i * size - 1)
+        const draw = (at, say, x, size, tone) => ({ at, say, vars: { n: x }, sums: { rows: rows.map((r) => [...r]), left: ['1', '2', '4', '8'], tone }, bits: { rows: [bitsOf(x)], top: TOP, left: ['n'], tone: { pair: range(0, WIDTH).filter((c) => Math.floor(c / size) % 2 === 0).map((c) => [0, c]) } } })
+        yield draw('begin', `These are the last eight digits of ${n}. Read each of them as a counter for its own place.`, n, 1, { now: ends(1).map((c) => [0, c]) })
         const names = { 1: 'two places', 2: 'four places', 4: 'eight places' }
-        for (const [shift, mask, from, to] of [[1, 0x55555555, 3, 7], [2, 0x33333333, 1, 3], [4, 0x0f0f0f0f, 0, 1]]) {
+        for (const [round, [shift, mask]] of [[1, 0x55555555], [2, 0x33333333], [4, 0x0f0f0f0f]].entries()) {
           n = (n & mask) + (n >> shift & mask)
-          for (const i of range(from, to)) cells[i] = cells[2 * i + 1] + cells[2 * i + 2]
-          const sums = range(from, to).map((i) => `${cells[2 * i + 1]} + ${cells[2 * i + 2]}`)
-          yield draw('add', `Add the neighbours: ${sums.length > 1 ? `${sums.slice(0, -1).join(', ')} and ${sums.at(-1)}` : sums[0]}. ${from ? 'Each counter now stands' : 'The counter now stands'} for ${names[shift]}.`, n, shift * 2, { now: range(from, to), pair: range(2 * from + 1, 2 * to + 1) })
+          const sums = ends(shift * 2).map((c) => {
+            const [a, b] = [rows[round][c - shift], rows[round][c]]
+            rows[round + 1][c] = a + b
+            return `${a} + ${b}`
+          })
+          yield draw('add', `Add the neighbours: ${sums.length > 1 ? `${sums.slice(0, -1).join(', ')} and ${sums.at(-1)}` : sums[0]}. ${sums.length > 1 ? 'Each counter now stands' : 'The counter now stands'} for ${names[shift]}.`, n, shift * 2, { now: ends(shift * 2).map((c) => [round + 1, c]), pair: ends(shift).map((c) => [round, c]) })
         }
-        yield draw('add', 'Two more rounds would add the digits further to the left. Here they are all 0, so nothing changes.', n, WIDTH, { kept: [0] })
-        yield draw('end', `One counter for all places is left. It says ${n}.`, n, WIDTH, { good: [0] })
+        yield draw('add', 'Two more rounds would add the digits further to the left. Here they are all 0, so nothing changes.', n, WIDTH, { kept: [[3, WIDTH - 1]] })
+        yield draw('end', `One counter for all places is left. It says ${n}.`, n, WIDTH, { good: [[3, WIDTH - 1]] })
         return n
       },
       code: {
