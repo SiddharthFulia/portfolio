@@ -13,7 +13,7 @@ import FilesTool from "./parts/FilesTool";
 import FormTool from "./parts/FormTool";
 import ServerTool from "./parts/ServerTool";
 import TextTool from "./parts/TextTool";
-import { startValues, valuesIn } from "./parts/values";
+import { startState, valuesIn } from "./parts/values";
 import { relatedTo } from "./registry";
 import ToolCard, { StarButton, ToolIcon, useFavourites } from "./ToolCard";
 import useWork from "./work/useWork";
@@ -27,16 +27,16 @@ const WHERE = {
 };
 
 function Bench({ tool, def }) {
-  const [start, given] = useMemo(() => {
+  const [start, given, known] = useMemo(() => {
     if (def.kind === "page" && !def.fields) return [def.start ?? {}, def.given?.(window.location.search) ?? null];
     const fields = typeof def.fields === "function" ? def.fields([]) : def.fields;
     const values = valuesIn(window.location.search, fields);
     // a page of its own can have fields as well: then it takes a preset and the address like the rest
-    const empty = { ...(def.kind === "page" ? {} : { input: "", second: "" }), ...def.start, values: startValues(fields, tool.preset) };
-    return [empty, Object.keys(values).length ? { ...empty, values: { ...empty.values, ...values } } : null];
+    const empty = { ...(def.kind === "page" ? {} : { input: "", second: "" }), ...def.start, ...startState(fields, tool.preset) };
+    return [empty, Object.keys(values).length ? { ...empty, ...startState(fields, tool.preset, values) } : null, fields];
   }, [def, tool]);
   const titleOf = useCallback((state, files) => def.titleOf?.(state, files) || files[0]?.name || state.input?.trim().split("\n")[0] || Object.values(state.values ?? {}).filter((v) => typeof v === "string" && v).slice(0, 3).join(", "), [def]);
-  const work = useWork(tool, start, titleOf, given);
+  const work = useWork(tool, start, titleOf, given, known);
   const { ready, setFiles } = work;
   useEffect(() => { if (ready && ["files", "server", "page"].includes(def.kind)) { const f = takeOver(); if (f) setFiles(def.many ? f : f.slice(0, 1)); } }, [ready, def, setFiles]);
 

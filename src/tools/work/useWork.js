@@ -10,21 +10,25 @@
 //
 // `given` is what the address asks for: then the last work is left alone.
 //
+// `fields` are the settings of the tool: one that is about today stays about today
+// when the work is opened on another day, until somebody chooses a date (values.js).
+//
 // Tools marked `secret` keep nothing. `titleOf(state, files)` names the entry.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { takeUp, withChosen } from "../parts/values";
 import { MOST_FILES, currentOf, getFiles, getWork, putFiles, putWork, setCurrent } from "./device";
 import { sendLater, syncSometimes } from "./online";
 
 const newId = () => crypto.randomUUID().replaceAll("-", "").slice(0, 20);
 
-async function read(id, start) {
+async function read(id, start, fields) {
   const kept = id && (await getWork(id));
   if (!kept) return null;
   const files = kept.hasFiles ? await getFiles(id) : [];
-  return { id, state: { ...start, ...kept.data }, files, ready: true, savedAt: kept.updatedAt, touched: false, lostFiles: kept.hasFiles && !files.length };
+  return { id, state: takeUp(fields, start, kept.data), files, ready: true, savedAt: kept.updatedAt, touched: false, lostFiles: kept.hasFiles && !files.length };
 }
 
-export default function useWork(tool, start, titleOf, given) {
+export default function useWork(tool, start, titleOf, given, fields) {
   const [work, setWork] = useState(() => ({ id: newId(), state: given ?? start, files: [], ready: !!(tool.secret || given), savedAt: 0, touched: false }));
   const latest = useRef(work);
   latest.current = work;
@@ -32,7 +36,7 @@ export default function useWork(tool, start, titleOf, given) {
   useEffect(() => {
     if (tool.secret || given) return undefined;
     let here = true;
-    const show = () => read(currentOf(tool.slug), start).then((kept) => here && setWork((w) => (kept && !w.touched ? kept : { ...w, ready: true })));
+    const show = () => read(currentOf(tool.slug), start, fields).then((kept) => here && setWork((w) => (kept && !w.touched ? kept : { ...w, ready: true })));
     // Another device may have gone on with it
     const look = async () => { if (!document.hidden && !latest.current.touched && (await syncSometimes()).includes(currentOf(tool.slug))) show(); };
     show().then(look);
@@ -67,9 +71,9 @@ export default function useWork(tool, start, titleOf, given) {
   }, [write]);
 
   const set = useCallback((next) => {
-    setWork((w) => ({ ...w, touched: true, state: typeof next === "function" ? next(w.state) : { ...w.state, ...next } }));
+    setWork((w) => ({ ...w, touched: true, state: withChosen(fields, w.state, typeof next === "function" ? next(w.state) : { ...w.state, ...next }) }));
     later();
-  }, [later]);
+  }, [later, fields]);
   const setFiles = useCallback((files) => {
     setWork((w) => ({ ...w, touched: true, files, lostFiles: false }));
     if (!tool.secret) putFiles(latest.current.id, files);
@@ -84,7 +88,7 @@ export default function useWork(tool, start, titleOf, given) {
 
   const open = useCallback(async (id) => {
     if (pending.current) await write();
-    const kept = await read(id, start);
+    const kept = await read(id, start, fields);
     if (!kept) return;
     setCurrent(tool.slug, id);
     setWork(kept);

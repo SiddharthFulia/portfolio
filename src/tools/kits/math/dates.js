@@ -6,7 +6,8 @@ import { moonAt, phaseName } from "./moon.js";
 import { count, list, need, problem } from "./say.js";
 
 const fmt = (n) => n.toLocaleString("en-US");
-const now = iso(today()), MIDDAY = 0.5;
+// about today, until somebody chooses a day (parts/values.js)
+const NOW = { type: "date", now: true, default: () => iso(today()) }, MIDDAY = 0.5;
 export const spell = ({ years, months, days }) => list([years && count(years, "year"), months && count(months, "month"), (days || (!years && !months)) && count(days, "day")].filter(Boolean));
 const EARLY = dayNumber(1582, 10, 15), old = (n) => (n < EARLY ? "Before 15 October 1582 people used the Julian calendar, so old documents can show another date." : undefined);
 
@@ -34,8 +35,8 @@ function band(a, b) {
 export const daysBetweenDates = {
   kind: "form",
   fields: [
-    { id: "from", label: "From", type: "date", default: now },
-    { id: "to", label: "To", type: "date", default: iso(dayNumber(fromNumber(today()).y + 1, 1, 1) + (fromNumber(today()).m === 12 && fromNumber(today()).d > 20 ? 181 : 0)) },
+    { id: "from", label: "From", ...NOW },
+    { id: "to", label: "To", type: "date", now: true, default: () => { const { y, m, d } = fromNumber(today()); return iso(dayNumber(y + 1, m === 12 && d > 20 ? 7 : 1, 1)); } },
     { id: "both", label: "Count the last day too", type: "switch", hint: "For days of holiday or rent, where both ends count" },
   ],
   compute({ from, to, both }) {
@@ -66,7 +67,7 @@ const months = (n) => { const { y, m } = fromNumber(n); return y * 12 + m; };
 export const workingDays = {
   kind: "form",
   fields: [
-    { id: "from", label: "First day", type: "date", default: now }, { id: "to", label: "Last day", type: "date", default: iso(addMonths(today(), 1)) }, WEEKEND,
+    { id: "from", label: "First day", ...NOW }, { id: "to", label: "Last day", type: "date", now: true, default: () => iso(addMonths(today(), 1)) }, WEEKEND,
     { id: "holidays", label: "Holidays, one in each line", type: "area", rows: 3, default: "", placeholder: "2027-01-01", hint: "Such as 2027-01-26, 26/01/2027 or 26 January 2027, the day first. Only the ones you write are taken out." },
     { id: "hours", label: "Hours in a day", type: "number", default: "8" },
   ],
@@ -87,7 +88,7 @@ export const workingDays = {
 export const addDaysToDate = {
   kind: "form",
   fields: [
-    { id: "from", label: "Start", type: "date", default: now },
+    { id: "from", label: "Start", ...NOW },
     { id: "way", label: "Go", type: "choice", options: [["on", "Forward"], ["back", "Back"]] },
     { id: "n", label: "How many", type: "number", default: "90" },
     { id: "unit", label: "Of what", type: "choice", options: [["d", "Days"], ["w", "Weeks"], ["m", "Months"], ["y", "Years"], ["b", "Working days, Monday to Friday"], ["h", "Hours, from midnight"]] },
@@ -115,7 +116,7 @@ const BIRTH = { id: "born", label: "Date of birth", type: "date", default: "1995
 
 export const ageCalculator = {
   kind: "form",
-  fields: [BIRTH, { id: "at", label: "Age on this day", type: "date", default: now }],
+  fields: [BIRTH, { id: "at", label: "Age on this day", ...NOW }],
   compute({ born: tb, at: ta }) {
     const at = day(ta, "Choose the day you want to know the age on."), a = born(tb, at), age = between(a, at), next = addMonths(a, (age.years + (age.months || age.days ? 1 : 0)) * 12), left = next - at, weeks = Math.floor((at - a) / 7);
     return {
@@ -158,8 +159,8 @@ export const weekNumber = {
   kind: "form",
   fields: [
     { id: "way", label: "You have", type: "choice", wide: true, options: [["date", "A date"], ["week", "A week number"]] },
-    { id: "date", label: "Date", type: "date", default: now, when: (v) => v.way !== "week" },
-    { id: "week", label: "Week", type: "number", default: String(isoWeek(today()).week), when: (v) => v.way === "week" }, { id: "year", label: "Year", type: "number", default: String(isoWeek(today()).year), when: (v) => v.way === "week" },
+    { id: "date", label: "Date", ...NOW, when: (v) => v.way !== "week" },
+    { id: "week", label: "Week", type: "number", now: true, default: () => String(isoWeek(today()).week), when: (v) => v.way === "week" }, { id: "year", label: "Year", type: "number", now: true, default: () => String(isoWeek(today()).year), when: (v) => v.way === "week" },
   ],
   compute({ way, date, week, year }) {
     let n;
@@ -191,7 +192,7 @@ export const dayOfTheWeek = {
 
 export const leapYears = {
   kind: "form",
-  fields: [{ id: "year", label: "Year", type: "number", default: String(fromNumber(today()).y) }, { id: "to", label: "List leap years up to", type: "number", default: String(fromNumber(today()).y + 40) }],
+  fields: [{ id: "year", label: "Year", type: "number", now: true, default: () => String(fromNumber(today()).y) }, { id: "to", label: "List leap years to", type: "number", now: true, default: () => String(fromNumber(today()).y + 40) }],
   compute({ year, to }) {
     const y = need(year, "Write a year, for example 2028.", { min: 1, max: 99999 }), end = need(to, "Write the last year of the list, for example 2060.", { min: 1, max: 99999 });
     if (!Number.isInteger(y) || !Number.isInteger(end)) problem("Years are whole numbers, for example 2028.");

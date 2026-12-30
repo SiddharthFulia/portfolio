@@ -19,7 +19,7 @@
 import { existsSync } from 'node:fs'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { num, readAs, splitNumbers } from '../src/tools/parts/numbers.js'
-import { startValues } from '../src/tools/parts/values.js'
+import { startState, startValues, takeUp, withChosen } from '../src/tools/parts/values.js'
 import { OWN_TOOLS, TOOLS, exportName, findTools } from '../src/tools/registry.js'
 
 const root = new URL('..', import.meta.url)
@@ -43,6 +43,18 @@ const TYPED = { '1,00,000': 100000, '12,34,567.89': 1234567.89, '₹ 1,50,000': 
 for (const [text, want] of Object.entries(TYPED)) if (!Object.is(num(text), want)) problems.push(`num("${text}") is ${num(text)}, not ${want}`)
 for (const [text, comma, want] of [['1,234', false, 'Read as 1234, not 1.234'], ['1.234', true, 'Read as 1.234, not 1234'], ['1.234', false, ''], ['0,125', false, ''], ['1,00,000', false, ''], ['12,5', true, ''], ['abc', true, '']]) if (readAs(text, comma) !== want) problems.push(`readAs("${text}") says "${readAs(text, comma)}"`)
 for (const [text, want] of [['100,200,300', 3], ['1,200 1,350', 2], ['1,5; 2,5', 2], ['4, 8, 15', 3], ['1,2,3\n4,5,6', 6], ['', 0]]) if (splitNumbers(text).length !== want) problems.push(`splitNumbers("${text}") gives ${splitNumbers(text)}`)
+
+// ── Saved work on a later day: a date nobody chose is about today again, a chosen one stays
+{
+  let today = '2026-12-30'
+  const fields = [{ id: 'from', type: 'date', now: true, default: () => today }, { id: 'n', type: 'number', default: '90' }]
+  const change = (state, values) => withChosen(fields, state, { ...state, values: { ...state.values, ...values } })
+  const left = change(startState(fields), { n: '10' }), chosen = change(change(left, { from: '2026-12-01' }), { from: '2026-12-30' })
+  today = '2027-01-05'
+  const later = (kept) => { const { from, n } = takeUp(fields, startState(fields), kept).values; return `${from} ${n}` }
+  for (const [what, kept, want] of [['a date nobody chose', left, '2027-01-05 10'], ['a date chosen by hand that was today', chosen, '2026-12-30 10'], ['work from before chosen was kept, with a field missing', { values: { from: '2026-12-01' } }, '2026-12-01 90'],
+    ['a date from the address', startState(fields, null, { from: '2020-02-29' }), '2020-02-29 90'], ['after Reset', withChosen(fields, chosen, { ...chosen, ...startState(fields) }), '2027-01-05 90']]) if (later(kept) !== want) problems.push(`saved work, ${what}: ${later(kept)}, not ${want}`)
+}
 
 const LONG = 'The quick brown fox, 12.5 % of "them", jumps over\tthe lazy dog & <b>friends</b>.\n'.repeat(2500)
 const ODD = ['\u0000', ' ', '\n\n\n', '💥 naïve Ünï 漢字 العربية', '<script>alert(1)</script>', '{"a": [1, 2', '%E0%A4%A', '-0', '1e999', '../../etc/passwd', 'a'.repeat(5000), LONG]
