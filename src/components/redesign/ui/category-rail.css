@@ -1,27 +1,47 @@
 /* CategoryRail, SectionRail, CategoryHead and CountRoll. */
 
-@property --rail-pick { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --rail-below-nav { syntax: "<length>"; inherits: false; initial-value: 82px; }
 @property --rail-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --rail-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 
 /* ── The control ────────────────────────────────────────────────── */
+/* The header's slab (glass.css): the same lit rim, the same light inside. No
+   backdrop filter: nothing moves behind a switch, so there is nothing to bend. */
 .rail {
+  --round: 22px;
+  --ink-2-c: 214 214 222;
   position: relative;
   min-width: 0;
   max-width: 100%;
-  padding: 5px;
+  padding: 1px;
   font-family: "Work Sans", sans-serif; /* antd tabs around it bring their own */
-  border: 1px solid var(--line-strong);
-  border-radius: 19px;
+  border-radius: calc(var(--round) + 6px);
   background: rgb(var(--surface-1-c) / var(--rail-solid, 0.72));
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 44px -28px rgb(0 0 0 / 0.6);
+  box-shadow: 0 14px 28px -20px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.18);
 }
+[data-theme="light"] .rail:not([data-theme="dark"] *) {
+  --ink-2-c: 58 56 66;
+  box-shadow: 0 14px 26px -20px rgb(20 18 24 / 0.4), 0 2px 5px rgb(20 18 24 / 0.06);
+}
+.rail[data-marks] { --round: 26px; }
 .rail:not([data-marks], [data-grid]) { width: fit-content; }
 .rail:not([data-marks]) .rail-strip { grid-auto-columns: max-content; }
 .rail[data-few][data-marks] { width: 100%; max-width: min(100%, calc(var(--n) * 230px)); }
 
-.rail-strip, .rail-grid { position: relative; isolation: isolate; border-radius: 14px; }
+.rail-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  box-shadow: var(--slab-in);
+  pointer-events: none;
+}
+.rail-glass > .slab-rim { border-radius: inherit; }
+.rail-glass > i { position: absolute; left: calc(var(--w) / -2); top: -46px; --w: min(460px, 130%); width: var(--w); height: 92px; background: radial-gradient(closest-side, var(--slab-shine), transparent); }
+.rail-glass .slab-rim :is(i, b) { --w: min(380px, 110%); left: calc(var(--w) / -2); width: var(--w); }
+.rail-glass :is(i, b) { transition: transform 280ms var(--ease-out); }
+
+.rail-strip, .rail-grid { position: relative; isolation: isolate; padding: 5px; border-radius: calc(var(--round) + 5px); }
 .rail-strip {
   display: grid;
   grid-auto-flow: column;
@@ -44,39 +64,31 @@
 .rail-grid .rail-option[data-wide], .rail-grid[data-alone] > .rail-option:last-child { grid-column: 1 / -1; }
 .rail[data-grid]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 0; }
 
-.rail-marker {
-  --rail-pick: var(--pick);
+/* The capsule on the choice and the one under the pointer: the header's lens,
+   drawn in one piece because it may be as wide as the page. */
+.rail-marker,
+.rail-hover {
   position: absolute;
   z-index: -1;
-  border-radius: 14px;
-  /* the same glass as the header, with the colour of the choice glowing in it */
-  background:
-    radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--rail-pick) 40%, transparent), transparent 72%),
-    var(--glass-fill);
-  box-shadow: var(--glass-in), 0 8px 16px -9px rgb(0 0 0 / 0.8);
-  opacity: 0;
-  transition: --rail-pick 420ms ease-out, opacity 240ms;
+  left: 0;
+  top: 0;
+  display: none;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--glass-fill), var(--lens-base, transparent);
+  box-shadow: var(--glass-in), 0 6px 12px -6px rgb(0 0 0 / 0.8), 0 1px 3px rgb(0 0 0 / 0.35);
+  pointer-events: none;
 }
-.rail-marker[data-on="true"] { opacity: 1; }
-.rail-marker::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid transparent;
-  border-radius: inherit;
-  background: var(--glass-rim) border-box;
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
-  opacity: 0.8;
+.rail-marker[data-on], .rail-hover[data-on] { display: block; }
+:is(.rail-marker, .rail-hover) > .lens-rim { border-radius: inherit; }
+[data-theme="light"] :is(.rail-marker, .rail-hover):not([data-theme="dark"] *) {
+  --lens-base: linear-gradient(#fff, #fff);
+  box-shadow: var(--glass-in), 0 6px 12px -6px rgb(20 18 24 / 0.34), 0 1px 3px rgb(20 18 24 / 0.14);
 }
-/* Not on a dark stage inside a light page (the lab demos): its text stays light. */
-[data-theme="light"] .rail-marker:not([data-theme="dark"] *) {
-  background:
-    radial-gradient(120% 95% at 50% 122%, color-mix(in srgb, var(--rail-pick) 32%, transparent), transparent 72%),
-    #fff;
-  box-shadow: inset 0 0 8px 1px rgb(20 18 24 / 0.06), 0 8px 16px -9px rgb(20 18 24 / 0.38);
-}
+/* white light on white would wipe out the upper edge */
+[data-theme="light"] .rail-marker:not([data-theme="dark"] *) > .lens-rim > i { opacity: 0.45; }
+.rail-hover.rail-hover { background: var(--glass-fill); box-shadow: inset 0 0 8px 1px rgb(var(--ink-1-c) / 0.07); }
+.rail-hover > :is(.lens-rim, .lens-glow) { opacity: 0.5; }
 
 /* ── One option ─────────────────────────────────────────────────── */
 .rail .rail-option.rail-option.rail-option {
@@ -90,15 +102,15 @@
   min-height: 44px;
   padding: 0 var(--pad);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--round);
   background: transparent !important;
   color: rgb(var(--ink-2-c)) !important;
   font-family: inherit;
   font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
+  font-weight: 600;
+  letter-spacing: -0.012em;
   cursor: pointer;
-  transition: color 200ms, background-color 200ms;
+  transition: color 160ms;
 }
 .rail[data-marks] .rail-option.rail-option.rail-option { min-height: 60px; }
 .rail .rail-option[data-chosen].rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
@@ -117,7 +129,6 @@
 
 @media (hover: hover) {
   .rail .rail-option:hover:not([aria-disabled="true"]).rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
-  .rail .rail-option:hover:not([data-chosen], [aria-disabled="true"]).rail-option.rail-option { background: rgb(var(--ink-1-c) / 0.045) !important; }
 }
 
 /* ── Marks: one per item, short at rest, standing when chosen ───── */
@@ -160,8 +171,8 @@
 @media (hover: hover) and (pointer: fine) {
   .rail .rail-more.rail-more.rail-more {
     position: absolute;
-    top: 5px;
-    bottom: 5px;
+    top: 6px;
+    bottom: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -169,13 +180,13 @@
     height: auto;
     padding: 0;
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--round);
     opacity: 0;
     pointer-events: none;
     transition: opacity 200ms, color 200ms;
   }
-  .rail .rail-more[data-way="left"] { left: 5px; }
-  .rail .rail-more[data-way="right"] { right: 5px; }
+  .rail .rail-more[data-way="left"] { left: 6px; }
+  .rail .rail-more[data-way="right"] { right: 6px; }
   .rail[data-more-left] .rail-more[data-way="left"].rail-more.rail-more,
   .rail[data-more-right] .rail-more[data-way="right"].rail-more.rail-more { opacity: 1; pointer-events: auto; }
 }
@@ -185,7 +196,10 @@
   .rail:not([data-small]) .rail-option.rail-option.rail-option { font-size: 15px; }
 }
 @media (forced-colors: active) {
+  .rail { border: 1px solid ButtonText; padding: 0; }
+  .rail-glass, .rail .rail-marker, .rail .rail-hover { display: none; }
   .rail .rail-option[data-chosen].rail-option.rail-option { outline: 2px solid Highlight; outline-offset: -2px; }
+  .rail .rail-option:focus-visible.rail-option.rail-option { outline: 4px double CanvasText; outline-offset: -4px; }
 }
 
 /* ── A number that rolls ────────────────────────────────────────── */
@@ -212,9 +226,9 @@ body:has(.rail-dock) { overflow-x: clip; }
 .rail-dock > .rail { transition: background-color 240ms, box-shadow 240ms; }
 .rail-dock[data-stuck] > .rail {
   background: rgb(var(--surface-1-c));
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 22px 40px -18px rgb(0 0 0 / 0.75);
+  box-shadow: 0 22px 40px -18px rgb(0 0 0 / 0.75);
 }
-[data-theme="light"] .rail-dock[data-stuck] > .rail { box-shadow: inset 0 1px 0 var(--glass-hi), 0 22px 36px -22px rgb(20 18 24 / 0.4); }
+[data-theme="light"] .rail-dock[data-stuck] > .rail { box-shadow: 0 22px 36px -22px rgb(20 18 24 / 0.4); }
 
 /* ── Headings and counts in words ───────────────────────────────── */
 .cat-head { display: flex; flex-direction: column; gap: 8px; }

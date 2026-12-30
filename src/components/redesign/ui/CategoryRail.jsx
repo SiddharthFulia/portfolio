@@ -1,7 +1,7 @@
-// A row of categories with their counts, as one connected control. Label and
-// count are the same size in the same face on one line; the colour of the
-// category lives in the small marks below them, one mark per item. The marker
-// glides to the choice.
+// The site's switch, in the glass of the header: the same slab, the same capsule
+// on the choice and the same lens under the pointer (glass/rail.js). Label and
+// count are the same size in the same face on one line; the colour of a category
+// lives in the small marks below them, one mark per item.
 //
 //   <CategoryRail
 //     label="Filter feeds"                       what the row is, for screen readers
@@ -30,6 +30,7 @@
 // brings the choice into view.
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { Button } from "../../ui";
+import { attachRail } from "../../glass/rail";
 import CountRoll from "./CountRoll";
 import "./category-rail.css";
 
@@ -47,6 +48,7 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 // leftover option at the end, as long as that doesn't make it much taller. A
 // single one that is left over takes the whole last line.
 const ROOM = 10; // least px on each side of a label
+const EDGE = 5;  // px between the options and the bar, as in category-rail.css
 function columns(widths, least, room) {
   const n = widths.length;
   const cell = Math.max(least, ...widths.map((w) => w + 2 * ROOM));
@@ -102,8 +104,7 @@ export default function CategoryRail({
 }) {
   const box = useRef(null);
   const strip = useRef(null);
-  const marker = useRef(null);
-  const running = useRef([]);
+  const glass = useRef(null);
   const at = options.findIndex((o) => o.key === value);
   const role = ROLES[kind];
   const counted = options.some((o) => o.count != null);
@@ -113,28 +114,11 @@ export default function CategoryRail({
 
   const items = () => [...strip.current.querySelectorAll(".rail-option")];
 
-  // Puts the marker on the choice, from wherever it is at this moment.
-  const place = useCallback((glide) => {
-    const m = marker.current;
-    const el = at < 0 ? null : items()[at];
-    const from = m.dataset.on === "true" && glide && !still() ? m.getBoundingClientRect() : null;
-    running.current.forEach((a) => a.cancel());
-    running.current = [];
-    m.dataset.on = String(!!el);
-    if (!el) return;
-    Object.assign(m.style, { left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px` });
-    if (!from) return;
-    const to = m.getBoundingClientRect();
-    const dx = from.left + from.width / 2 - to.left - to.width / 2;
-    const dy = from.top + from.height / 2 - to.top - to.height / 2;
-    if (!dx && !dy) return;
-    // It leans into the way, thinner at speed, and settles just past the spot.
-    const lean = Math.min(0.16, Math.abs(dx) / 1800);
-    running.current = [
-      m.animate({ translate: [`${dx}px ${dy}px`, "0px 0px"] }, { duration: 520, easing: "cubic-bezier(0.3, 1.22, 0.4, 1)" }),
-      m.animate({ scale: [`${from.width / to.width} 1`, `${1 + lean} ${1 - lean * 0.6}`, "1 1"], offset: [0, 0.28, 1] }, { duration: 520, easing: "ease-out" }),
-    ];
-  }, [at]);
+  useLayoutEffect(() => {
+    glass.current = attachRail(box.current, strip.current);
+    return () => glass.current.stop();
+  }, []);
+  const place = useCallback((glide) => glass.current.place(at < 0 ? null : items()[at], glide), [at]);
 
   const bring = useCallback((behavior) => {
     const s = strip.current;
@@ -151,7 +135,7 @@ export default function CategoryRail({
       return Math.ceil(range.getBoundingClientRect().width);
     });
     const s = strip.current;
-    s.style.gridTemplateColumns = columns(widths, cell, s.clientWidth);
+    s.style.gridTemplateColumns = columns(widths, cell, s.clientWidth - 2 * EDGE);
     const across = +/^repeat\((\d+)/.exec(s.style.gridTemplateColumns)?.[1];
     s.toggleAttribute("data-alone", across > 1 && widths.length % across === 1);
   }, [cell]);
@@ -188,8 +172,7 @@ export default function CategoryRail({
       ends();
     });
     sizes.observe(s);
-    const el = items()[Math.max(0, at)];
-    if (el) sizes.observe(el);
+    items().forEach((el) => sizes.observe(el));
     s.addEventListener("scroll", ends, { passive: true });
     ends();
     return () => { sizes.disconnect(); s.removeEventListener("scroll", ends); };
@@ -227,10 +210,19 @@ export default function CategoryRail({
       data-small={small || undefined}
       data-grid={cell ? "" : undefined}
       data-whole={(at >= 0 && options[at].whole) || undefined}
-      style={{ "--n": options.length, "--cell": cell && `${cell}px`, "--pad": options.length > 10 ? "12px" : "14px", "--pitch": most <= 8 ? "8px" : most <= 12 ? "7px" : "6px", "--pick": options[at]?.hue || "var(--accent)" }}
+      style={{ "--n": options.length, "--cell": cell && `${cell}px`, "--pad": options.length > 10 ? "12px" : "14px", "--pitch": most <= 8 ? "8px" : most <= 12 ? "7px" : "6px" }}
     >
+      <span aria-hidden className="rail-glass">
+        <i data-follow />
+        <span className="slab-rim"><i data-follow /><b data-against /></span>
+      </span>
       <div ref={strip} className={cell ? "rail-grid" : "rail-strip"}>
-        <span ref={marker} aria-hidden className="rail-marker" data-on="false" />
+        {["rail-hover", "rail-marker"].map((lens) => (
+          <span key={lens} aria-hidden className={lens}>
+            <i className="lens-glow" data-follow />
+            <span className="lens-rim"><i data-follow /><b data-against /></span>
+          </span>
+        ))}
         {options.map((o, i) => {
           const chosen = i === at;
           const empty = o.count === 0;
