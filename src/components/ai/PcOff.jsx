@@ -10,7 +10,7 @@ export default function PcOff({ children = 'It waits in line and starts when the
   if (useWorkerStatus(source).status !== 'offline') return null
   return (
     <div className={`mo-unfold text-center ${className}`}>
-      <p className="text-sm leading-relaxed text-ink-2 [text-wrap:balance]">My PC is off right now. {children}{ways.length > 0 && ' These work right away:'}</p>
+      <p className="text-sm leading-relaxed text-ink-2 [text-wrap:balance]">My PC is off right now. {children}{ways.length > 0 && ' Works right away:'}</p>
       {ways.length > 0 && (
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           {ways.map(({ label, to, go }) => (to
