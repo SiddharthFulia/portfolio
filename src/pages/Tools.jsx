@@ -88,8 +88,8 @@ function useDrop(take) {
 
 function Hub() {
   const [params, setParams] = useSearchParams();
-  const { hash } = useLocation();
-  const [query, setQuery] = useState(params.get("find") ?? "");
+  const { hash, state } = useLocation();
+  const [query, setQuery] = useState(params.get("find") ?? state?.find ?? "");
   const [files, setFiles] = useState(null);
   const stars = useFavourites();
   const field = useRef(null);
@@ -99,9 +99,11 @@ function Hub() {
   const shelves = useMemo(() => TOOL_CATEGORIES.map((c) => ({ ...c, tools: onShelf(c.id) })).filter((c) => c.tools.length), []);
   const over = useDrop((list) => { setFiles(list); setQuery(""); clear(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
-  // the address keeps the words, so a search can be sent to somebody
+  // The address keeps a short search, so it can be sent to somebody. A sentence
+  // may be private: it stays in this tab, for Back and a reload.
   useEffect(() => {
-    const id = setTimeout(() => setParams(query.trim() ? { find: query.trim() } : {}, { replace: true, preventScrollReset: true }), 400);
+    const words = query.trim();
+    const id = setTimeout(() => setParams(words && words.split(/\s+/).length < 5 ? { find: words } : {}, { replace: true, preventScrollReset: true, state: words ? { find: words } : null }), 400);
     return () => clearTimeout(id);
   }, [query, setParams]);
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
