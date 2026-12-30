@@ -8,14 +8,16 @@
 //     split: true,                          // before and after with a handle; else "hold to see the original"
 //     clear: true,                          // the result has see-through parts: only PNG and WebP
 //     presets: [["Name", { values }]],      Controls, Over: components that get { v, set, work, pic, file }
+//     start: {…}, onOpen: {…},              // state besides the values, and what it becomes with a picture of one's own
 //     show: true,                           // the finished picture stands above the download button, for tools whose stage shows the original
 //     open: true,                           // what lies over the picture may stick out a little
 //     hold: false,                          // no "hold to see the original", when the stage shows it anyway
+//     saveAs: [["png", "PNG"], ["svg", "SVG"]], files: { svg: (canvas) => Blob },   // other kinds of files
 //     most: 2400,                           // longest side of a saved picture, for effects that are slow
 //   })
 //
 // at: { full, signal, file, real: { width, height }, px(canvas, steps) }, steps as in pixels.js.
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
@@ -28,7 +30,7 @@ const ANY = { id: "to", label: "Save as", type: "choice", options: [["same", "As
 const CLEAR = { id: "to", label: "Save as", type: "choice", options: [["png", "PNG"], ["webp", "WebP"]] };
 
 export function studio(def) {
-  return { kind: "page", many: true, ...def, fields: [...(def.fields ?? []), ...(def.saves === false ? [] : [def.clear ? CLEAR : ANY])], Page: StudioPage };
+  return { kind: "page", many: true, ...def, fields: [...(def.fields ?? []), def.saveAs ? { ...ANY, options: def.saveAs } : def.clear ? CLEAR : ANY], Page: StudioPage };
 }
 const fit = (pic, most) => { const k = Math.min(1, (most ?? Infinity) / Math.max(pic.width, pic.height)); return k < 1 ? drawn(pic, pic.width * k, pic.height * k) : pic; };
 
@@ -39,6 +41,8 @@ function StudioPage({ def, tool, work }) {
   const file = useExample(files[at], def.sample), own = files.length > 0;
   const { pic, small, width, height, error } = usePicture(file);
   const set = useCallback((values) => work.set({ values }), [work]);
+  // what lies on the example has no business on somebody's own picture
+  useEffect(() => { if (own && def.onOpen && Object.entries(def.start).every(([k, x]) => JSON.stringify(state[k]) === JSON.stringify(x))) work.set(def.onOpen); }, [own, def, state, work]);
   // what the drawing depends on, without the kind of file it is saved as
   const { to, ...look } = v, key = JSON.stringify([look, def.state?.(state)]);
   const context = (full, signal, f, p) => { const a = { full, signal, file: f, state, own, real: { width: p.width, height: p.height } }; return { ...a, px: (c, steps) => pixels(c, steps, a) }; };
@@ -48,11 +52,11 @@ function StudioPage({ def, tool, work }) {
   const make = async (f, p, signal) => {
     const c = await def.draw(fit(p, def.most), v, context(true, signal, f, p)), kind = to === "same" || !to ? (def.clear ? "png" : sameAs(f)) : to;
     signal.throwIfAborted();
-    return { blob: await fileOf(c, kind), name: named(f, def.tag, kind), width: c.width, height: c.height };
+    return { blob: await (def.files?.[kind]?.(c, v) ?? fileOf(c, kind)), name: named(f, def.tag, kind), width: c.width, height: c.height };
   };
   const start = startValues(def.fields, tool.preset), moved = def.fields.some((f) => f.id !== "to" && v[f.id] !== start[f.id]);
   const fields = def.fields.filter((f) => f.id !== "to" && !f.hidden), saves = def.fields.filter((f) => f.id === "to");
-  const props = { v, set, work, state, pic, small, file, own, tool, width, height };
+  const props = { v, set, work, state, pic, small, file, own, tool, width, height, live };
   const seen = live.value && small ? live.value : null;
   const save = (
     <Save ready={!!pic && (own || !!def.show)} show={def.show} demo={!own} make={(signal) => make(file, pic, signal)} deps={[pic, key, to]} pixels={pic ? pic.width * pic.height : 0} fields={saves} v={v} set={set} zipName={`${tool.slug}.zip`}
@@ -62,10 +66,10 @@ function StudioPage({ def, tool, work }) {
     <Desk side={<>
       <Open work={work} many={def.many} sample={!!def.sample} at={at} setAt={setAt} title={def.title} />
       <div className="tl-panel im-set">
-        {def.Controls && <def.Controls {...props} live={live} />}
+        {def.Controls && <def.Controls {...props} />}
         {def.presets && <Presets list={def.presets} v={v} set={set} />}
         {fields.length > 0 && <Fields fields={fields} values={v} onChange={set} />}
-        {moved && <Button variant="subtle" className="im-reset" onClick={() => work.set({ ...def.start, values: { ...start, to } })} icon={<RotateCcw size={15} aria-hidden />}>Reset</Button>}
+        {moved && <Button variant="subtle" className="im-reset" onClick={() => work.set({ ...def.start, ...(own && def.onOpen), values: { ...start, to } })} icon={<RotateCcw size={15} aria-hidden />}>Reset</Button>}
         {def.about && <p className="tl-hint">{def.about}</p>}
       </div>
       {def.show && save}
