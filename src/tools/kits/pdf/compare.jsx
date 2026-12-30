@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { readPdf } from "../../parts/pdf";
 import { canvas } from "../../parts/pictures";
 import { problem } from "../../problem";
@@ -81,8 +82,8 @@ function Stage({ files, values, set, answer }) {
   if (!b) return <p className="tl-nothing">Add the second PDF. The first one is the old version, the second one the new.</p>;
   return (
     <div className="pf-board">
-      <div className="pf-tools" role="group" aria-label="Show">
-        {[["both", "Differences"], ["first", "First"], ["second", "Second"]].map(([id, label]) => <Button key={id} variant="secondary" aria-pressed={view === id} data-on={view === id || undefined} onClick={() => set({ view: id })}>{label}</Button>)}
+      <div className="pf-tools">
+        <Pick row label="Show" options={[["both", "Differences"], ["first", "First"], ["second", "Second"]]} value={view} onChange={(id) => set({ view: id })} />
         {view === "both" && <span className="pf-legend"><i style={{ "--c": `rgb(${OLD})` }} />only in the first<i style={{ "--c": `rgb(${NEW})` }} />only in the second</span>}
       </div>
       <div className="pf-view"><canvas ref={out} className="pf-both" data-busy={busy || undefined} role="img" aria-label={`Page ${at + 1}, ${view === "both" ? "both versions on each other" : `the ${view} file`}`} /></div>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eraser, Image as Picture, Check } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { canvas, decode } from "../../parts/pictures";
 import { problem } from "../../problem";
 
@@ -82,8 +83,8 @@ export default function Signature({ onDone, onCancel }) {
   const read = async (f, color = ink) => { if (!f) return; photo.current = f; setError(null); try { setGot(await fromPhoto(f, color)); } catch (e) { setGot(null); setError(e); } };
   return (
     <div className="flex flex-col gap-4">
-      <div className="pf-tools" role="group" aria-label="How to make the signature">
-        {[["draw", "Draw it"], ["type", "Type it"], ["photo", "From a photo"]].map(([id, label]) => <Button key={id} variant="secondary" aria-pressed={how === id} data-on={how === id || undefined} onClick={() => { setHow(id); setGot(null); setError(null); }}>{label}</Button>)}
+      <div className="pf-tools">
+        <Pick row label="How to make the signature" options={[["draw", "Draw it"], ["type", "Type it"], ["photo", "From a photo"]]} value={how} onChange={(id) => { setHow(id); setGot(null); setError(null); }} />
         <span className="pf-inks ml-auto" role="group" aria-label="Colour of the ink">{INKS.map(([c, label]) => <Button variant="bare" key={c} aria-label={label} aria-pressed={ink === c} style={{ "--c": c }} onClick={() => { setInk(c); if (how === "photo") read(photo.current, c); }} />)}</span>
       </div>
       {how === "draw" && <Pad ink={ink} onChange={setGot} />}

@@ -6,6 +6,7 @@ import { List, SquarePen } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { baseName } from "../../parts/files";
 import Note, { saying } from "../../parts/Note";
+import Pick from "../../parts/Pick";
 import { openPdf, readPdf, savePdf } from "../../parts/pdf";
 import { dropForm, sweep } from "./assemble";
 import Board from "./Board";
@@ -82,7 +83,7 @@ function Stage({ files: [file], values, set }) {
   return (
     <div ref={box} className="flex min-w-0 flex-col gap-4">
       <Board file={file} it={NONE} forms={!!fields} go={go} hint={fields ? `${fields.length} ${fields.length === 1 ? "field" : "fields"}. ${list ? "Tap one on the page, or go through the list below." : "Click into a field and write."}` : "Looking for the fields..."}
-        tools={[[false, "On the page", SquarePen], [true, "As a list", List]].map(([v, label, Icon]) => <Button key={label} variant="secondary" aria-pressed={list === v} data-on={list === v || undefined} onClick={() => setList(v)} icon={<Icon size={17} aria-hidden />}>{label}</Button>)}
+        tools={<Pick row label="Fill it in" options={[[false, "On the page", SquarePen], [true, "As a list", List]]} value={list} onChange={setList} />}
         over={({ page, k }) => fields?.flatMap((f) => f.boxes.map((b, i) => {
           if (b.page !== page) return null;
           const style = { left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k, fontSize: sizeFor(f, b) * k }, key = `${f.name}${i}`, common = { className: "pf-field", style, "data-near": near === f.name || undefined, "data-kind": f.kind };

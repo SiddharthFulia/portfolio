@@ -33,7 +33,7 @@
 .pf-board { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .pf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .pf-tools .ant-btn, .pf-inspect .tl-tools .ant-btn { min-height: 44px; }
-.pf-tools .ant-btn[data-on], .pf-pager .ant-btn[data-on] { background: rgb(var(--accent-c) / 0.18) !important; border-color: var(--accent) !important; color: var(--text-1) !important; }
+.pf-tools .ant-btn[data-on], .pf-pager .ant-btn[data-on] { background: var(--picked) !important; border-color: var(--picked-line) !important; box-shadow: var(--picked-in) !important; color: var(--text-1) !important; }
 .pf-view { border-radius: 14px; padding: clamp(0.5rem, 2vw, 1.25rem); background: rgb(var(--ink-1-c) / 0.06); }
 .pf-view[data-zoom] { overflow: auto; max-height: 82vh; overscroll-behavior: contain; }
 .pf-paper { position: relative; width: calc(min(100%, 82vh * var(--ratio)) * var(--zoom)); margin-inline: auto; }
@@ -139,7 +139,7 @@ button.pf-field[data-kind="mark"] { padding: 0; text-align: center; }
 .pf-found-list .tl-label b { margin-left: auto; color: var(--text-2); }
 .pf-found-list section > button { display: block; width: 100%; min-height: 44px; margin-top: 0.3rem; border-radius: 12px; padding: 0.6rem 0.8rem; text-align: left; font-size: 0.9375rem; line-height: 1.5; color: var(--text-2); background: rgb(var(--ink-1-c) / 0.05); overflow-wrap: anywhere; transition: background 0.16s; }
 .pf-found-list section > button:hover { background: rgb(var(--ink-1-c) / 0.09); }
-.pf-found-list section > button[aria-pressed="true"] { color: var(--text-1); background: rgb(var(--accent-c) / 0.16); box-shadow: inset 0 0 0 1px rgb(var(--accent-c) / 0.5); }
+.pf-found-list section > button[aria-pressed="true"] { color: var(--text-1); background: var(--picked); box-shadow: inset 0 0 0 1px var(--picked-line), var(--picked-in); }
 .pf-found-list mark { border-radius: 3px; padding: 0 0.1em; background: rgb(var(--accent-c) / 0.34); color: var(--text-1); font-weight: 600; }
 
 /* A Word document on its white paper */

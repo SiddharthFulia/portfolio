@@ -5,6 +5,7 @@ import { Highlighter, Strikethrough, Underline } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { baseName } from "../../parts/files";
 import { openPdf, savePdf } from "../../parts/pdf";
+import Pick from "../../parts/Pick";
 import Board, { itemsFor, newId, useItems } from "./Board";
 import { wordBoxes } from "./find";
 import { count, small } from "./marks";
@@ -38,7 +39,7 @@ function Stage({ files: [file], values, set }) {
       render={(i) => <i className="pf-mark" data-kind={i.kind} style={{ "--c": i.color }} />}
       tools={(
         <>
-          {Object.entries(KINDS).map(([id, [label, Icon]]) => <Button key={id} variant="secondary" aria-pressed={how === id} data-on={how === id || undefined} onClick={() => set({ how: id })} icon={<Icon size={17} aria-hidden />}>{label}</Button>)}
+          <Pick row label="How to mark" options={Object.entries(KINDS).map(([id, [label, Icon]]) => [id, label, Icon])} value={how} onChange={(id) => set({ how: id })} />
           <span className="pf-inks" role="group" aria-label="Colour">{COLORS.map(([c, label]) => <Button variant="bare" key={c} aria-label={label} aria-pressed={color === c} style={{ "--c": c }} onClick={() => { set({ color: c }); if (it.chosen) it.put(it.chosen.id, { color: c }); }} />)}</span>
           <Finder finder={finder} label="Words to mark" verb="Mark all" />
         </>
