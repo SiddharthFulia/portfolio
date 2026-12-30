@@ -178,16 +178,31 @@
   .hand-tools { top: calc(100% + 6px); bottom: auto !important; }
   .hand-tools > button:nth-child(2) { display: none; }
 }
-/* ── Phones lying down ── */
+/* ── Phones lying down: a strip on top, for the same reason ── */
 @container hand (max-height: 440px) and (min-aspect-ratio: 1/1) {
-  .hand-coach[data-mode="teach"] .hand-box { right: 12px; width: clamp(280px, 40cqw, 340px); padding: 8px; border-radius: 22px; }
-  .hand-coach[data-mode="teach"] .hand-glass, .hand-coach[data-mode="wait"] .hand-glass { width: auto; height: 38cqh; aspect-ratio: auto; border-radius: 15px; }
-  .hand-coach[data-mode="wait"] .hand-box { top: 6px; padding: 8px; }
-  .hand-say { gap: 8px; padding: 8px 8px 4px; }
+  .hand-shade { background: linear-gradient(180deg, rgb(8 8 12 / 0.65) 0%, rgb(8 8 12 / 0.3) 32%, transparent 50%); }
+  .hand-coach:not([data-mode="play"]) .hand-box {
+    top: 6px;
+    right: auto;
+    left: 50%;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: min(540px, 100cqw - 16px);
+    padding: 8px;
+    border-radius: 22px;
+    text-align: left;
+    transform: translateX(-50%);
+  }
+  .hand-coach:not([data-mode="play"]) .hand-glass { flex: none; width: auto; height: 36cqh; border-radius: 15px; }
+  .hand-say, .hand-coach[data-mode="wait"] .hand-say { flex: 1; flex-flow: row wrap; align-items: center; gap: 8px; min-width: 0; padding: 0 4px 0 0; }
+  .hand-say > [role="status"], .hand-load { flex: 1 0 100%; }
   .hand-say h2 { font-size: 1.25rem; }
   .hand-say p { min-height: 0; margin-top: 2px; font-size: 0.875rem; line-height: 1.35; }
-  .hand-steps > li { height: 30px; }
-  .hand-do > button { min-height: 44px; }
+  .hand-steps { gap: 6px; }
+  .hand-steps > li { flex: none; width: 34px; height: 34px; border-radius: 10px; }
+  .hand-do { flex: 1; }
+  .hand-do > button { min-height: 44px; padding-inline: 12px; }
   .hand-coach[data-mode="play"] .hand-box { width: 150px; }
   .hand-coach[data-mode="play"][data-small] .hand-box { width: 110px; }
   [data-mode="play"][data-corner^="t"] .hand-box { top: 56px; }
