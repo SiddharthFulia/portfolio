@@ -2,26 +2,29 @@
 //
 // The hub has one field. While you type it searches; Enter (or the button) asks
 // the helper, which reads the whole sentence and names the tools that fit. A
-// file dropped anywhere shows what can be done with it. Everything comes from
-// src/tools/registry.js.
+// file dropped anywhere shows what can be done with it. Below it is the switch:
+// "All" shows a little of every shelf, a shelf shows all it has, sorted under
+// headings (shelves.js). Everything comes from src/tools/registry.js.
 //
 // /tools was the address of /osint for a while: links with its queries go there.
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowRight, Search, X } from "lucide-react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { ArrowRight, LayoutGrid, Search, X } from "lucide-react";
 import { Arrive } from "../components/redesign/motion";
 import SplitHeading from "../components/redesign/motion/SplitHeading";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
-import CategoryHead from "../components/redesign/ui/CategoryHead";
-import SectionRail from "../components/redesign/ui/SectionRail";
+import ShelfRail from "../components/redesign/ui/ShelfRail";
 import { Bone, Button } from "../components/ui";
 import NotFound from "./NotFound";
 import { COUNTS } from "../data/counts";
+import useMedia from "../hooks/useMedia";
 import Board from "../tools/Board";
-import { TOOL_CATEGORIES } from "../tools/categories";
 import { handOver } from "../tools/handoff";
-import { findTools, onShelf, toolAt, toolsForFile } from "../tools/registry";
-import ToolCard, { Cards, useFavourites, useRoom } from "../tools/ToolCard";
+import { SHELF_ICONS } from "../tools/icons";
+import { findTools, toolAt, toolsForFile } from "../tools/registry";
+import { Overview, Shelf, UNIT } from "../tools/ShelfView";
+import { SHELVES } from "../tools/shelves";
+import ToolCard, { Cards, useFavourites } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
 import { bringWords } from "../tools/wish/draft";
@@ -31,7 +34,6 @@ import YourWork from "../tools/YourWork";
 import "../styles/picked.css";
 import "../tools/tools.css";
 
-const UNIT = ["tool", "tools"];
 const EXAMPLES = ["make a photo smaller than 1 MB", "sign a PDF", "split the bill between friends", "find what is wrong with my JSON", "turn a video into a GIF"];
 
 /** What the helper answers to a sentence; without it our own search does. */
@@ -92,16 +94,33 @@ function useDrop(take) {
   return over;
 }
 
-let ALL = 0;
-/** The shelves, each with the number of cards on the ones before it. */
-const SHELVES = TOOL_CATEGORIES.map((c) => ({ ...c, tools: onShelf(c.id) })).filter((c) => c.tools.length)
-  .map((c) => { const before = ALL; ALL += c.tools.length; return { ...c, before }; });
-const RAIL = SHELVES.map((c) => ({ id: c.id, label: c.label, count: c.tools.length, hue: c.hue }));
+const ALL = "all";
+const KINDS = [
+  { key: ALL, label: "All", count: COUNTS.tools, hue: "rgb(var(--ink-1-c))", icon: <LayoutGrid /> },
+  ...SHELVES.map(({ id, label, short, tools, hue }) => { const Icon = SHELF_ICONS[id]; return { key: id, label, short, count: tools.length, hue, icon: <Icon /> }; }),
+];
+const shelfAt = (id) => SHELVES.find((s) => s.id === id);
+
+/** The chosen shelf. The address names it (/tools#pdf), so a link, Back and a reload bring it. */
+function useShelf() {
+  const { hash, key, state } = useLocation();
+  const kind = useNavigationType();
+  const [shelf, setShelf] = useState(() => shelfAt(hash.slice(1))?.id ?? state?.shelf ?? ALL);
+  useEffect(() => {
+    if (kind === "REPLACE") return; // that is the page tidying its own address
+    const id = hash.slice(1);
+    if (shelfAt(id)) setShelf(id); else if (!id) setShelf(state?.shelf ?? ALL);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return [shelf, setShelf];
+}
 
 function Hub() {
-  const [params, setParams] = useSearchParams();
-  const { hash, state } = useLocation();
-  const [query, setQuery] = useState(params.get("find") ?? state?.find ?? "");
+  const { search, hash, state } = useLocation();
+  const go = useNavigate();
+  const [query, setQuery] = useState(() => new URLSearchParams(search).get("find") ?? state?.find ?? "");
+  const [shelf, setShelf] = useShelf();
+  const shown = useDeferredValue(shelf); // the switch answers at once, the cards when they are built
   const [files, setFiles] = useState(null);
   const stars = useFavourites();
   const field = useRef(null);
@@ -109,33 +128,26 @@ function Hub() {
   const asked = useDeferredValue(query); // the letters come first, the answers when there is time
   const found = useMemo(() => (asked.trim() ? findTools(asked) : null), [asked]);
   const forFile = useMemo(() => (files ? toolsForFile(files[0]) : null), [files]);
-  const room = useRoom(ALL, !hash);
+  const wide = useMedia("(min-width: 1024px)");
   const open = useCallback(() => handOver(files), [files]);
   const over = useDrop((list) => { setFiles(list); setQuery(""); clear(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
-  // The address keeps a short search, so it can be sent to somebody. A sentence
-  // may be private: it stays in this tab, for Back and a reload.
+  // The address keeps the shelf and a short search, so it can be sent to somebody. A
+  // sentence may be private: it stays in this tab, for Back and a reload.
+  const wrote = useRef({ query, shelf });
   useEffect(() => {
+    if (wrote.current.query === query && wrote.current.shelf === shelf) return undefined;
     const words = query.trim();
-    const id = setTimeout(() => setParams(words && words.split(/\s+/).length < 5 ? { find: words } : {}, { replace: true, preventScrollReset: true, state: words ? { find: words } : null }), 400);
+    const id = setTimeout(() => {
+      wrote.current = { query, shelf };
+      go({ search: words && words.split(/\s+/).length < 5 ? `?${new URLSearchParams({ find: words })}` : "", hash: words || shelf === ALL ? "" : shelf },
+        { replace: true, preventScrollReset: true, state: words ? { find: words, shelf } : null });
+    }, wrote.current.query === query ? 0 : 400);
     return () => clearTimeout(id);
-  }, [query, setParams]);
-  // A link to a shelf or to the form at the end. What is above gets its real height only on the way there, so
-  // aim until it holds still, and again whenever more cards are drawn, unless somebody scrolled.
-  const landed = useRef(null);
-  const goal = useRef("");
-  if (hash) goal.current = hash; // tidying the address, above, drops it before all cards are there
-  const to = goal.current;
-  const full = room >= ALL;
-  useLayoutEffect(() => {
-    const shelf = to && document.getElementById(to.slice(1));
-    const was = landed.current;
-    if (!shelf || (was && (was.to === to ? Math.abs(was.y - window.scrollY) > 4 : full))) return undefined;
-    let frames = 0, id = 0;
-    const aim = () => { shelf.scrollIntoView(); landed.current = { to, y: window.scrollY }; if (++frames < 10) id = requestAnimationFrame(aim); };
-    aim();
-    return () => cancelAnimationFrame(id);
-  }, [to, room, full]);
+  }, [query, shelf, go]);
+  // From a card of the overview: it is gone after that, so the keyboard goes on at the shelf.
+  const panel = useRef(null);
+  const pick = useCallback((id) => { setShelf(id); panel.current.focus({ preventScroll: true }); }, [setShelf]);
 
   const type = (v) => { setQuery(v); setFiles(null); if (answer) clear(); };
   const submit = (e) => { e.preventDefault(); if (query.trim().length > 2) ask(query.trim()); };
@@ -146,7 +158,7 @@ function Hub() {
   const askFor = (words) => { bringWords(words); setCall((n) => n + 1); };
 
   return (
-    <div className="page-top relative isolate pb-24">
+    <div className="tl-hub page-top relative isolate pb-24">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--cat-tool)", "var(--cat-eng)"]} />
       <div className="tl-page">
         <header className="tl-hero" data-busy={!!(list || answer) || undefined}>
@@ -163,7 +175,7 @@ function Hub() {
               ? <p className="tl-hint mt-3 sm:px-1">{answer ? "\u00a0" : files ? `${files.length > 1 ? `${files.length} files, the first is ` : ""}${files[0].name}` : `${found.length} ${found.length === 1 ? "tool fits" : "tools fit"}. Press Ask and an AI reads your sentence, so leave private things out.`}</p>
               : <p className="tl-examples"><span>Try</span>{EXAMPLES.map((x) => <Button variant="bare" key={x} onClick={() => { type(x); ask(x); }}>{x}</Button>)}</p>}
           </div>
-          {!list && !answer && <Board stars={stars} />}
+          {wide && !list && !answer && <Board stars={stars} />}
         </header>
 
         {answer && <Answer answer={answer} stars={stars} onAsk={askFor} />}
@@ -178,16 +190,12 @@ function Hub() {
           </section>
         )}
 
-        {!list && !answer && <YourWork />}
-        {/* only hidden during a search: hundreds of cards take a slow phone half a second to build */}
-        <div className="mt-14" hidden={!!(list || answer)}>
-          <SectionRail label="Jump to a kind of tool" unit={UNIT} marks={false} sections={RAIL} />
-          {SHELVES.map((c) => (
-            <section key={c.id} id={c.id} className="tl-shelf" style={{ "--n": c.tools.length }}>
-              <CategoryHead title={c.label} count={c.tools.length} unit={UNIT} hue={c.hue} about={c.about} />
-              <ul className="tl-grid mt-6" data-filling={room < c.before + c.tools.length || undefined}>{c.tools.slice(0, Math.max(0, room - c.before)).map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
-            </section>
-          ))}
+        {/* only hidden during a search, so it is there at once afterwards */}
+        <div className="tl-kinds" hidden={!!(list || answer)}>
+          <ShelfRail label="Kinds of tools" unit={UNIT} options={KINDS} value={shelf} shown={shown} onChange={setShelf} panelId="tools-panel" />
+          <div ref={panel} id="tools-panel" role="tabpanel" tabIndex={-1} aria-label={shelfAt(shown)?.label ?? "A little of every shelf"} className="tl-kind">
+            {shown === ALL ? <>{!wide && <Board stars={stars} />}<YourWork early /><Overview onPick={pick} /><YourWork /></> : <Shelf key={shown} shelf={shelfAt(shown)} stars={stars} />}
+          </div>
         </div>
         <Wish call={call} />
       </div>

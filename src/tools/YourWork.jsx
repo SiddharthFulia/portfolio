@@ -57,17 +57,20 @@ function Keep({ any }) {
   );
 }
 
-export default function YourWork() {
+/** It stands twice on the page. `early`: when there is something to go on with; without it, when there is not. */
+export default function YourWork({ early = false }) {
   const all = useAllWork();
   const go = useNavigate();
   const list = useMemo(() => all.map((w) => ({ ...w, of: toolAt(w.tool) })).filter((w) => w.of), [all]);
   const [asked, setAsked] = useState(false);
   useEffect(() => {
+    if (early) return undefined;
     const look = () => { if (!document.hidden) syncSometimes(); };
     look();
     document.addEventListener("visibilitychange", look);
     return () => document.removeEventListener("visibilitychange", look);
-  }, []);
+  }, [early]);
+  if (early !== list.length > 0) return null;
   const open = (w) => { setCurrent(w.tool, w.id); go(w.of.path); };
   if (!list.length && !asked && !isOnline())
     return <p id="your-work" className="tl-work-none"><span className="flex min-w-0 gap-2.5"><Laptop size={16} className="mt-[0.3em] flex-none" aria-hidden />What you do in a tool is saved in this browser and is here again next time.</span><Button variant="subtle" onClick={() => setAsked(true)}>I have work on another device</Button></p>;

@@ -277,12 +277,17 @@
 @media (max-width: 639px) { .tl-line text { font-size: 19px; } }
 
 /* ── Lists of tools ─────────────────────────────────────────── */
-.tl-grid { display: grid; gap: 0.35rem 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr)); margin-inline: -0.75rem; }
+.tl-grid { display: grid; gap: 0.625rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr)); }
 .tl-picks { display: grid; gap: 0.35rem; margin: 0.9rem -0.75rem 0; }
-.tl-card { position: relative; min-width: 0; border-radius: 18px; transition: background 0.18s; }
-.tl-card > a { display: flex; align-items: flex-start; gap: 0.95rem; height: 100%; min-height: 72px; border-radius: 18px; padding: 0.8rem 3rem 0.8rem 0.75rem; }
+.tl-card { position: relative; min-width: 0; border-radius: 20px; transition: background-color 0.2s, border-color 0.2s; }
+.tl-card > a { display: flex; align-items: flex-start; gap: 0.95rem; height: 100%; min-height: 72px; border-radius: inherit; padding: 0.8rem 3rem 0.8rem 0.75rem; }
 .tl-card > a:focus-visible, .tl-card .tl-star:focus-visible { outline-offset: -2px; }
 .tl-card:hover { background: rgb(var(--ink-1-c) / 0.055); }
+.tl-grid > .tl-card { border: 1px solid var(--line); background: rgb(var(--surface-1-c) / 0.82); }
+.tl-grid > .tl-card > a { padding: 1rem; }
+.tl-grid > .tl-card .tl-card-name { padding-right: 1.9rem; }
+.tl-grid > .tl-card .tl-card-about { font-size: 0.875rem; }
+.tl-grid > .tl-card:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--hue) 46%, transparent); background: color-mix(in srgb, var(--hue) 8%, rgb(var(--surface-1-c))); }
 .tl-card .tl-icon svg { transition: rotate 0.4s var(--ease-out), scale 0.4s var(--ease-out); }
 .tl-card:hover .tl-icon svg { rotate: -8deg; scale: 1.12; }
 .tl-card-name { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
@@ -297,33 +302,89 @@
 .tl-star-big { flex: none; border: 1px solid var(--line-strong); }
 @keyframes tl-star { 40% { scale: 1.35; } }
 
-/* A shelf out of sight is not laid out. Its height is guessed from how many tools (--n) it holds. */
-.tl-grid[data-filling] { align-content: start; min-height: calc(var(--n) / var(--across) * var(--row)); }
-.tl-shelf { --across: 3; --row: 121px; scroll-margin-top: 5.5rem; padding-top: 4.5rem; content-visibility: auto; contain-intrinsic-size: auto calc(9rem + var(--n) / var(--across) * var(--row)); }
-@media (max-width: 1023px) { .tl-shelf { --across: 2; } }
+/* ── Under the switch ───────────────────────────────────────── */
+.tl-kinds { margin-top: 2.25rem; }
+.tl-kind > :is(.tl-board, .tl-work) + .tl-cabinet { margin-top: 1.5rem; }
+.tl-kind > .tl-work { margin-top: 0; }
+/* --start: where a shelf begins under the header and the slim switch */
+.tl-kind { --start: calc(var(--nav-bottom) + 60px + 1.75rem); min-height: 100vh; margin-top: 2.5rem; scroll-margin-top: var(--start); }
+.tl-kind:focus { outline: none; }
+.tl-shelf { scroll-margin-top: var(--start); }
+.tl-shelf a, .tl-shelf button { scroll-margin-block: var(--start) 5rem; }
+.tl-group { margin-top: 2.5rem; }
+.tl-group-name { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem; font-size: var(--fs-h3); font-weight: 600; }
+.tl-group-name::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 34%, transparent), var(--line) 30%, transparent); }
+.tl-group-name span { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text-2); }
+/* The last lines are made of wider cards, so no line has a hole. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .tl-shelf .tl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-shelf .tl-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .tl-shelf .tl-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tl-shelf .tl-card { grid-column: span 2; }
+  .tl-shelf .tl-card:nth-last-child(2):nth-child(3n + 1), .tl-shelf .tl-card:nth-last-child(2):nth-child(3n + 1) ~ .tl-card,
+  .tl-shelf .tl-card:nth-last-child(4):nth-child(3n + 1), .tl-shelf .tl-card:nth-last-child(4):nth-child(3n + 1) ~ .tl-card { grid-column: span 3; }
+}
 /* On a phone hundreds of sentences are a long way: two tiles in a row, with
    picture and name. Search results and the tools themselves say more. */
 @media (max-width: 639px) {
-  .tl-shelf { --row: 78px; padding-top: 3.25rem; }
-  .tl-shelf .tl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-inline: 0; }
-  .tl-shelf .tl-card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface-1); }
-  .tl-shelf .tl-card > a { align-items: center; gap: 0.65rem; min-height: 64px; border-radius: 16px; padding: 0.6rem; }
+  .tl-group { margin-top: 2rem; }
+  .tl-shelf .tl-grid { grid-auto-rows: 1fr; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .tl-shelf .tl-card { border-radius: 16px; }
+  .tl-shelf .tl-card > a { align-items: center; gap: 0.65rem; min-height: 64px; padding: 0.6rem; }
   .tl-shelf .tl-card > a:active { scale: 0.97; }
   .tl-shelf .tl-card .tl-icon { width: 38px; height: 38px; border-radius: 11px; }
   .tl-shelf .tl-card-name { font-size: 0.875rem; line-height: 1.28; text-wrap: balance; hyphens: auto; }
+  .tl-shelf .tl-card .tl-card-name { padding-right: 0; }
+  .tl-shelf .tl-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .tl-shelf :is(.tl-card-about, .tl-star) { display: none; }
 }
 
+/* "All": the front of every shelf, two wide ones and then three in a row */
+.tl-cabinet { display: grid; gap: 1rem; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tl-front { grid-column: span 2; grid-row: span 5; display: grid; min-width: 0; grid-template-rows: subgrid; gap: 0; border: 1px solid var(--line); border-radius: 28px; padding: 1.5rem 1.5rem 0.75rem; background: radial-gradient(22rem 15rem at 0 0, color-mix(in srgb, var(--hue) 13%, transparent), transparent 72%), rgb(var(--surface-1-c) / 0.88); box-shadow: inset 0 1px 0 var(--glass-hi); }
+.tl-front:nth-child(-n + 2) { grid-column: span 3; }
+.tl-front-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 1rem; border-radius: 16px; color: color-mix(in srgb, var(--hue) 78%, var(--text-1)); background: color-mix(in srgb, var(--hue) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 26%, transparent); }
+.tl-front-about { margin-top: 0.35rem; font-size: 0.9375rem; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.tl-front ul { display: grid; align-content: start; margin: 1rem -0.6rem 0.75rem; }
+.tl-front:nth-child(-n + 2) ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tl-front li a { display: flex; min-height: 44px; align-items: center; gap: 0.75rem; border-radius: 12px; padding: 0.35rem 0.6rem; font-size: 0.9375rem; font-weight: 500; line-height: 1.3; transition: background-color 0.18s; }
+.tl-front li svg { flex: none; color: color-mix(in srgb, var(--hue) 72%, var(--text-1)); }
+.tl-front-all { display: flex; min-height: 52px; align-items: center; justify-content: space-between; gap: 0.75rem; border-top: 1px solid var(--line); font-size: 0.9375rem; font-weight: 600; }
+.tl-front-all svg { flex: none; color: color-mix(in srgb, var(--hue) 72%, var(--text-1)); transition: translate 0.3s var(--ease-out); }
+@media (max-width: 1023px) {
+  .tl-cabinet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-front, .tl-front:nth-child(2) { grid-column: auto; }
+  .tl-front:nth-child(1) { grid-column: 1 / -1; }
+  .tl-front:nth-child(2) ul { grid-template-columns: minmax(0, 1fr); }
+  .tl-front:nth-child(2) li:nth-child(n + 6) { display: none; }
+}
+/* On a phone the picture beside the name, and four tools */
+@media (max-width: 639px) {
+  .tl-cabinet { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .tl-front.tl-front { grid-template: "icon name" auto "list list" auto "all all" auto / auto minmax(0, 1fr); grid-row: auto; column-gap: 0.75rem; align-items: center; border-radius: 24px; padding: 1rem 1rem 0.25rem; }
+  .tl-front-icon { width: 42px; height: 42px; margin: 0; border-radius: 13px; }
+  .tl-front-about, .tl-front li:nth-child(n + 5) { display: none; }
+  .tl-front.tl-front ul { grid-area: list; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0.6rem -0.35rem 0.4rem; }
+  .tl-front li a { gap: 0.6rem; padding-inline: 0.35rem; }
+  .tl-front-all { grid-area: all; min-height: 48px; }
+  .tl-board:not([data-own]) li:nth-child(n + 7) { display: none; }
+}
+@media (hover: hover) { .tl-front li a:hover { background: rgb(var(--ink-1-c) / 0.06); } .tl-front-all:hover svg { translate: 5px 0; } }
+
 /* ── The top of /tools ──────────────────────────────────────── */
+@media (min-width: 640px) and (max-height: 760px) { .tl-hub { --page-top-base: 6.25rem; } .tl-hub .tl-kinds { margin-top: 1.75rem; } .tl-hub .tl-kind { margin-top: 1.75rem; } }
 .tl-hero { display: grid; gap: 2.25rem; align-items: center; }
 @media (min-width: 1024px) { .tl-hero:not([data-busy]) { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); gap: 3.5rem; } }
-.tl-find { display: flex; align-items: center; gap: 0.7rem; margin-top: 1.75rem; border: 1px solid var(--line-strong); border-radius: 20px; padding: 0.45rem 0.45rem 0.45rem 1.1rem; background: var(--surface-1); box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.55); transition: border-color 0.18s, box-shadow 0.18s; }
+.tl-find { display: flex; align-items: center; gap: 0.7rem; margin-top: 1.75rem; border: 1px solid var(--line-strong); border-radius: 20px; padding: 0.45rem 0.45rem 0.45rem 1.1rem; background: rgb(var(--surface-1-c)); box-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.55); transition: border-color 0.18s, box-shadow 0.18s; }
 .tl-find:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(var(--accent-c) / 0.2), 0 18px 50px -24px rgb(0 0 0 / 0.55); }
 .tl-find > svg { flex: none; color: var(--text-2); }
 .tl-find input { flex: 1; min-width: 0; height: 52px; font-size: 1.0625rem; color: var(--text-1); background: none; outline: none; text-overflow: ellipsis; }
 .tl-find input::placeholder { color: var(--text-2); }
 .tl-find-clear { display: grid; flex: none; place-items: center; width: 44px; height: 44px; color: var(--text-2); }
 .tl-find .ant-btn { flex: none; height: 52px; border-radius: 14px; padding-inline: 1.2rem; }
+@media (max-width: 639px) { .tl-examples button:nth-of-type(n + 4) { display: none; } } /* the shelves are worth more on the first screen */
 @media (max-width: 519px) {
   .tl-find { padding-left: 0.9rem; gap: 0.5rem; }
   .tl-find input { font-size: 1rem; }
@@ -338,16 +399,16 @@
 .tl-helper-say { font-size: var(--fs-h3); line-height: 1.4; text-wrap: pretty; }
 
 /* The board: holes in rows, a peg for each tool, its outline painted behind it */
-.tl-board { min-width: 0; border: 1px solid var(--line-strong); border-radius: 28px; padding: 1.4rem 1rem 1rem; background: radial-gradient(circle at 50% 50%, rgb(var(--ink-1-c) / 0.17) 0 1.7px, transparent 2.2px) 0 0 / 20px 20px, color-mix(in srgb, var(--surface-2) 82%, transparent); box-shadow: inset 0 1px 0 var(--glass-hi); }
-.tl-board ul { display: grid; gap: 0.9rem 0.25rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tl-board { min-width: 0; border: 1px solid var(--line-strong); border-radius: 28px; padding: 1.4rem 1rem 1rem; background: radial-gradient(circle at 50% 50%, rgb(var(--ink-1-c) / 0.17) 0 1.7px, transparent 2.2px) 0 0 / 20px 20px, color-mix(in srgb, rgb(var(--surface-2-c)) 82%, transparent); box-shadow: inset 0 1px 0 var(--glass-hi); }
+.tl-board ul { display: grid; gap: 0.9rem 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tl-board a { display: grid; justify-items: center; gap: 0.6rem; border-radius: 16px; padding: 0.35rem 0.15rem; text-align: center; }
-.tl-board .tl-hint { width: fit-content; margin: 0.9rem auto 0; border-radius: 9px; padding: 0.15rem 0.6rem; text-align: center; background: var(--surface-2); }
+.tl-board .tl-hint { width: fit-content; margin: 0.9rem auto 0; border-radius: 9px; padding: 0.15rem 0.6rem; text-align: center; background: rgb(var(--surface-2-c)); }
 .tl-hook { position: relative; display: block; width: 56px; height: 66px; color: var(--hue); }
 .tl-hook i { position: absolute; top: 0; left: 50%; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #a9a9b4 45%, #55555f); box-shadow: 0 2px 3px rgb(0 0 0 / 0.4); z-index: 1; }
 .tl-hook svg { position: absolute; left: 6px; top: 14px; width: 44px; height: 44px; }
 .tl-shadow { opacity: 0.2; }
 .tl-hung { color: color-mix(in srgb, var(--hue) 62%, var(--text-1)); transform-origin: 50% -8px; filter: drop-shadow(0 5px 4px rgb(0 0 0 / 0.35)); }
-.tl-hook-name { border-radius: 8px; padding: 0.1rem 0.35rem; background: var(--surface-2); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.tl-hook-name { border-radius: 8px; padding: 0.1rem 0.2rem; background: rgb(var(--surface-2-c)); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
 @media (max-width: 519px) { .tl-board ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: no-preference) {
   .tl-board a:is(:hover, :focus-visible) .tl-hung { animation: tl-swing 1.5s ease-in-out; }
@@ -364,7 +425,7 @@
 .tl-work-none { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin-top: 2.5rem; color: var(--text-2); }
 .tl-work-none .ant-btn { min-height: 44px; }
 .tl-work-grid { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
-.tl-work-grid > ul { align-self: start; max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 24px; padding: 0.5rem; background: color-mix(in srgb, var(--surface-1) 88%, transparent); }
+.tl-work-grid > ul { align-self: start; max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 24px; padding: 0.5rem; background: color-mix(in srgb, rgb(var(--surface-1-c)) 88%, transparent); }
 .tl-work-grid > ul > li { display: flex; align-items: center; border-radius: 16px; }
 .tl-work-grid > ul > li:hover { background: rgb(var(--ink-1-c) / 0.055); }
 .tl-work-grid > ul > li > button:first-child { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.9rem; min-height: 64px; padding: 0.5rem 0.6rem; text-align: left; }
