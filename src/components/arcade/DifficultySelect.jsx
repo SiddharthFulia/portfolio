@@ -25,13 +25,18 @@
 //     as the narrow rail beside a game has room for.
 //   • Custom panel uses the site's <Slider> primitive (accent="amber").
 //     A setting that can only be 0 or 1 is a switch; its value stays a number.
+//   • Below `lg` the panel is above the board and takes its room, so it folds
+//     away: open right after Custom is picked, closed when the page is opened.
 //   • Slider changes are debounced only visually; caller receives every
 //     update so games can live-tune where sensible.
 
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Switch } from 'antd'
+import { ChevronDown } from 'lucide-react'
 import CategoryRail from '../redesign/ui/CategoryRail'
+import Button from '../ui/Button'
 import Slider from '../ui/Slider'
+import useWide from './useWide'
 
 export default function DifficultySelect({
   modes = ['Easy', 'Medium', 'Hard', 'Custom'],
@@ -42,6 +47,8 @@ export default function DifficultySelect({
   onCustomChange,
 }) {
   const id = useId()
+  const wide = useWide()
+  const [open, setOpen] = useState(false)
   const setCustom = (key, v) => {
     if (!onCustomChange) return
     onCustomChange({ ...customValues, [key]: v })
@@ -58,12 +65,18 @@ export default function DifficultySelect({
         className="[@media(max-height:540px)_and_(orientation:landscape)]:!p-[3px]"
         label="Difficulty"
         value={value}
-        onChange={(m) => onChange?.(m)}
+        onChange={(m) => { setOpen(m === 'Custom'); onChange?.(m) }}
         options={modes.map((m) => ({ key: m, label: m }))}
       />
 
-      {isCustom && (
-        <div className="mt-3 rounded-xl glass-surface px-4 py-3 space-y-3">
+      {isCustom && !wide && (
+        <Button variant="subtle" className="mt-1 w-full !min-h-[44px]" aria-expanded={open} aria-controls={open ? `${id}-panel` : undefined} onClick={() => setOpen(!open)}>
+          {open ? 'Close the settings' : 'Your settings'}
+          <ChevronDown size={16} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+        </Button>
+      )}
+      {isCustom && (wide || open) && (
+        <div id={`${id}-panel`} className="mt-3 rounded-xl glass-surface px-4 py-3 space-y-3 max-lg:mt-1">
           {Object.entries(customSchema).map(([key, spec]) => {
             const v = customValues[key] ?? spec.default
             if (spec.min === 0 && spec.max === 1 && (spec.step ?? 1) === 1) {
