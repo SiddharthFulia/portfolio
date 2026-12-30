@@ -21,12 +21,57 @@
 //   ready(s, n)        true: the filming starts with this frame
 //   after   so many frames later, 0 if not said
 //   still   which of the 150 frames of the clip is the picture on the card
+//   first   true: the first round the game makes is the one, not the newest
 //   rest    real milliseconds a frame waits, for games that think in a worker
+//   how     the film in "How to play" (components/arcade/how), with HOW=1:
+//             seconds   how long it is
+//             lines     [[second, 'What to do.'], …], two to four, true at that second
+//             touch     the same lines for a phone, where the words differ
+//             from(s, n)   true: it begins with this frame; else with the first
+//             play, store, peek, seed, rest   where they differ from the card's
+//           The keys and the hand are written down and drawn over it by the page.
 
 import { PICTURES } from '../src/pages/arcade/Nonogram/pictures.js'
 import { STAGE_ONLY } from './media-shots.mjs'
 
 const MODE = (slug, mode) => ({ [`codex.${slug}.difficulty`]: JSON.stringify(mode) })
+
+// Somebody at one of the drawn tables (tabletop/Desk.jsx). The board shows a hand
+// over every spot that means something now: feel for those, go to one, press.
+// Where a piece is taken up first, the spots that are new after that press are
+// where it can go, and it goes as far ahead as it can. s.done counts the moves.
+const atTheTable = (s, hand) => {
+  const board = document.querySelector('.tt-board'), r = board.getBoundingClientRect(), STEPS = 34
+  s.at ??= [r.right - 30, r.bottom - 30]
+  if (!s.goal) {
+    if ((s.wait = (s.wait ?? 0) + 1) % 12) return
+    const open = []
+    for (let i = 0; i < STEPS; i++) for (let k = 0; k < STEPS; k++) {
+      const x = r.left + ((k + 0.5) / STEPS) * r.width, y = r.top + ((i + 0.5) / STEPS) * r.height
+      hand.mouse('move', x, y)
+      if (board.style.cursor === 'pointer') open.push([x, y])
+    }
+    hand.mouse('move', ...s.at)
+    const near = ([x, y], list) => list.some(([a, b]) => Math.hypot(a - x, b - y) < r.width / STEPS / 2)
+    const fresh = s.held ? open.filter((p) => !near(p, s.held)) : open
+    if (!fresh.length) { if (s.held) s.held = null; return }
+    // The middle of the patch that belongs to the spot, not its edge.
+    const first = s.held && s.ahead ? fresh.reduce((m, p) => (p[1] < m[1] ? p : m)) : fresh[Math.floor(Math.random() * fresh.length)]
+    const patch = fresh.filter((p) => Math.hypot(p[0] - first[0], p[1] - first[1]) < r.width * (s.patch ?? 0.045))
+    s.goal = [0, 1].map((i) => patch.reduce((sum, p) => sum + p[i], 0) / patch.length)
+    s.from = s.at; s.way = 0; s.open = open
+    return
+  }
+  s.way++
+  const t = Math.min(1, s.way / 22), e = t * t * (3 - 2 * t)
+  s.at = [0, 1].map((i) => s.from[i] + (s.goal[i] - s.from[i]) * e)
+  hand.mouse('move', ...s.at)
+  if (s.way < 27) return
+  hand.mouse('down', ...s.at); hand.mouse('up', ...s.at)
+  if (s.takes && !s.held) s.held = s.open
+  else { s.held = null; s.done = (s.done ?? 0) + 1 }
+  s.goal = null; s.wait = 0
+}
 
 export const GAME_SHOTS = {
   // Rows of houses along five streets on both banks, then time goes by.
@@ -178,6 +223,161 @@ export const GAME_SHOTS = {
     after: 190,
     still: 51,
   },
+  // The nearest stone, and now and then a push out of the way.
+  asteroids: {
+    store: MODE('asteroids', 'Medium'),
+    peek: /cfg:\w+,any:\w+,ship:/,
+    play: (s, hand, n) => {
+      if (n === 5) hand.tap('Space')
+      const { ship } = s, far = (r) => Math.hypot(r.x - ship.x, r.y - ship.y)
+      const aim = [...s.rocks, ...(s.saucer ? [s.saucer] : [])].sort((a, b) => far(a) - far(b))[0]
+      if (!aim) return
+      const t = far(aim) / 8, turn = Math.atan2(aim.y + (aim.vy ?? 0) * t - ship.y, aim.x + aim.vx * t - ship.x) - ship.angle, way = Math.atan2(Math.sin(turn), Math.cos(turn))
+      hand.key('ArrowLeft', way < -0.06)
+      hand.key('ArrowRight', way > 0.06)
+      hand.key('ArrowUp', n % 170 < 16)
+      hand.key('Space', n > 8 && Math.abs(way) < 0.3)
+    },
+    ready: (s) => s.wave > 1 && !s.ship.dead && s.rocks.length > 6 && s.rocks.length < 11,
+    still: 70,
+  },
+  // Whoever falls first, then whoever is being taken, then the nearest.
+  defender: {
+    store: MODE('defender', 'Easy'),
+    peek: /cfg:\w+,any:\w+,ship:/,
+    play: (s, hand, n) => {
+      if (n === 5) hand.tap('Space')
+      const { ship } = s, apart = (x) => ((x - ship.x + 5400) % 3600) - 1800
+      const near = (list) => [...list].sort((a, b) => Math.abs(apart(a.x)) - Math.abs(apart(b.x)))[0]
+      const one = near(s.people.filter((p) => p.falls)) ?? near(s.landers.filter((l) => l.lifts)) ?? near([...s.mutants, ...s.landers])
+      if (!one || n % 5) return
+      const dx = apart(one.x), dy = one.y - ship.y, keep = one.falls ? 0 : 130
+      hand.key('ArrowRight', dx > keep || (dx > 0 && ship.dir < 0))
+      hand.key('ArrowLeft', dx < -keep || (dx < 0 && ship.dir > 0))
+      hand.key('ArrowUp', dy < -6)
+      hand.key('ArrowDown', dy > 6)
+      hand.key('Space', n > 8 && Math.abs(dy) < 40)
+    },
+    ready: (s) => s.score > 400 && s.ship.alive && s.landers.filter((l) => Math.abs(((l.x - s.ship.x + 5400) % 3600) - 1800) < 330).length > 2,
+    still: 70,
+  },
+  // To the lane of the one that is nearest to the rim.
+  tempest: {
+    store: MODE('tempest', 'Medium'),
+    peek: /cfg:\w+,any:\w+,at:/,
+    play: (s, hand, n) => {
+      if (n === 5) hand.tap('Space')
+      if (n % 9 === 0) s.aim = [...s.enemies].sort((a, b) => b.z - a.z)[0]?.lane ?? s.aim ?? 0
+      const way = (((s.aim ?? 0) - s.at + 40) % 16) - 8
+      hand.key('ArrowLeft', way < -0.2)
+      hand.key('ArrowRight', way > 0.2)
+      hand.key('Space', n > 8 && (n % 150 < 70 || s.enemies.length > 6 || s.enemies.some((e) => e.z > 0.8)))
+    },
+    ready: (s) => s.level > 1 && s.enemies.length > 3,
+    still: 70,
+  },
+  // Under the lowest part of the centipede, and away from the spider.
+  centipede: {
+    store: MODE('centipede', 'Medium'),
+    peek: /cfg:\w+,any:\w+,field:/,
+    play: (s, hand, n) => {
+      if (n === 5) hand.tap('Space')
+      const all = [...s.worms.flat(), ...(s.spider ? [s.spider] : []), ...(s.flea ? [s.flea] : [])], risk = all.find((p) => Math.hypot(p.x - s.me.x, p.y - s.me.y) < 3.4), low = all.sort((a, b) => b.y - a.y)[0]
+      if (n % 4) return
+      hand.key('ArrowLeft', risk ? risk.x > s.me.x : low?.x < s.me.x - 0.4)
+      hand.key('ArrowRight', risk ? risk.x <= s.me.x : low?.x > s.me.x + 0.4)
+      hand.key('ArrowUp', Boolean(risk) && risk.y >= s.me.y)
+      hand.key('ArrowDown', !risk || risk.y < s.me.y)
+      hand.key('Space', n > 8)
+    },
+    ready: (s) => s.score > 900 && s.worms.length > 2 && s.worms.flat().length > 7 && Boolean(s.spider),
+    still: 70,
+  },
+  // Ahead of the lowest missile, as far as it falls while the shot is on its way.
+  'missile-command': {
+    store: MODE('missile-command', 'Medium'),
+    peek: /cfg:\w+,any:\w+,cities:/,
+    play: (s, hand, n) => {
+      if (n === 5) hand.tap('Space')
+      const at = (x, y) => hand.spot([0, 0, 800, 600], x, y)
+      const m = s.go || n % 26 ? null : [...s.missiles].sort((a, b) => b.y - a.y).find((o) => o.y > 130 && !s.shots.some((q) => Math.hypot(q.tx - o.x, q.ty - o.y) < 90))
+      if (m) { const t = Math.hypot(Math.min(...[80, 400, 720].map((x) => Math.abs(x - m.x))), m.y - 540) / 6.4 + 26; s.go = { from: s.hand ?? [400, 300], to: [m.x + m.vx * t, Math.min(520, m.y + m.vy * t)], n: 0 } }
+      if (!s.go) return
+      const u = ++s.go.n / 14
+      s.hand = [0, 1].map((i) => s.go.from[i] + (s.go.to[i] - s.go.from[i]) * u * u * (3 - 2 * u))
+      hand.mouse('move', ...at(...s.hand))
+      if (s.go.n === 14) { hand.mouse('down', ...at(...s.hand)); hand.mouse('up', ...at(...s.hand)); s.go = null }
+    },
+    ready: (s) => s.level > 2 && s.missiles.length > 4 && s.blasts.length > 1,
+    still: 60,
+  },
+  // Forty generations are enough for one that knows where the apples are.
+  'snake-ai': {
+    play: (s, hand, n) => { if (n > 5 && n < 9) hand.tap('Equal') },
+    ready: (s, n) => n > 60 * 150,
+    still: 70,
+  },
+  // A rich start, an army of each kind, and off to the red castle.
+  'mini-rts': {
+    store: MODE('mini-rts', 'Easy'),
+    peek: /map:\w+\(\),units:/,
+    play: (s, hand, n) => {
+      const press = (x, y, button) => { const at = hand.spot([-8, -30, 896, 522], x * 22, y * 22); hand.mouse('move', ...at); hand.mouse('down', ...at, button); hand.mouse('up', ...at, button); hand.mouse('leave', ...at) }
+      const mine = s.units.filter((u) => u.side === 'player'), army = mine.filter((u) => u.type !== 'peasant')
+      if (n < 3) { s.gold = 3000; s.wood = 2000 }
+      if (n === 10) hand.tap('KeyQ')
+      if (n === 14) press(8.5, 5.5)
+      if ([20, 60, 100].includes(n)) hand.tap('Digit1')
+      if ([30, 70, 110, 150].includes(n)) hand.tap(n === 70 ? 'KeyV' : n === 150 ? 'KeyT' : 'KeyB')
+      if ([34, 74, 114, 154].includes(n)) hand.tap('Enter')
+      if (n > 200 && n % 60 === 0 && army.length < 6 && !s.go) hand.tap(`Digit${2 + ((n / 60) % 3)}`)
+      if (army.length > 5 && n % 300 === 0) { hand.tap('KeyW'); s.go = n + 4 }
+      if (n === s.go) { const foe = s.buildings.find((b) => b.side === 'enemy' && b.type === 'townhall'); if (foe) press(foe.c + 1.5, foe.r + 1.5, 2) }
+    },
+    ready: (s) => { const foes = s.units.filter((u) => u.side === 'enemy'); return s.units.filter((u) => u.side === 'player' && u.type !== 'peasant' && foes.some((f) => Math.hypot(f.x - u.x, f.y - u.y) < 90)).length > 4 },
+    still: 60,
+  },
+  // Half a mountain, dug by hand on top of it.
+  'idle-miner': {
+    store: { 'sid-idle-miner-v1': JSON.stringify({ gold: 48210, totalEarned: 9.2e6, totalClicks: 640, totalBought: 96, owned: { wooden: 25, stone: 20, iron: 16, gold: 12, diamond: 8, 'shaft-1': 6, 'shaft-2': 4, 'shaft-3': 2, drill: 1 }, prestigeMult: 1, prestiges: 0, unlocked: Object.fromEntries(['first-swing', 'first-pickaxe', 'thousand', 'million', 'auto-100'].map((k) => [k, true])) }) },
+    play: (s, hand, n) => hand.key('Space', n > 20),
+    ready: (s, n) => n > 60 * 12,
+    still: 70,
+  },
+  // A summer morning: harvest the first rows, and the tractor comes for it.
+  'farming-sim': {
+    store: { ...MODE('farming-sim', 'Easy'), 'sid-farming-sim-v1': JSON.stringify({ tiles: Array.from({ length: 36 }, (_, i) => ({ kind: 'planted', seedId: ['sunflower', 'corn', 'tomato', 'corn', 'blueberry', 'sunflower'][Math.floor(i / 6)], stage: i < 24 ? 3 : 2, progress: i < 24 ? 1 : 0.4, wetness: 0.9, plantedAt: 120 })), inventory: { corn: 14, tomato: 9 }, seeds: { tomato: 5, wheat: 5, corn: 9, sunflower: 9 }, gold: 340, hour: 152, weather: 'sun' }) },
+    play: (s, hand, n) => {
+      if (n === 30) hand.tap('ArrowRight')
+      if (n < 60 || n % 16) return
+      s.step = (s.step ?? 0) + 1
+      if (s.step % 2) hand.tap('Space')
+      else hand.tap(s.step % 12 ? (Math.floor(s.step / 12) % 2 ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown')
+      if (s.step === 14) hand.tap('KeyS')
+    },
+    ready: (s) => s.step === 12,
+    still: 70,
+  },
+  // Out deep, one bites, thirteen turns of the reel, and there it is.
+  'fishing-sim': {
+    store: { ...MODE('fishing-sim', 'Easy'), 'sid-fishing-sim-v1': JSON.stringify({ xp: 640, casts: 41, encyclopedia: { minnow: { count: 9, best: 0.18, zone: 'shallow' }, perch: { count: 7, best: 1.1, zone: 'shallow' }, bass: { count: 6, best: 3.9, zone: 'mid' }, tuna: { count: 1, best: 44, zone: 'deep' } }, lure: 'jig' }) },
+    peek: /phase:"aim"/,
+    first: true,
+    play: (s, hand, n) => {
+      s.t = (s.t ?? 0) + 1
+      if (n < 20) return
+      if (s.phase !== 'aim') s.held = s.gone = false; else if (!s.held) { hand.tap('Space'); s.held = true } else if (s.power > 0.74 && s.up > 0 && !s.gone) { hand.tap('Space'); s.gone = true }
+      if (s.phase === 'done' && s.clock > 1.6) hand.tap('Space')
+      if (s.phase === 'hook' && s.clock > 0.25) hand.tap('Space')
+      if (s.phase === 'reel' && s.t % 9 === 0) hand.tap(s.side === 'L' ? 'ArrowLeft' : 'ArrowRight')
+    },
+    ready: (s) => s.phase === 'hook',
+    still: 68,
+  },
+  reversi: { store: MODE('reversi', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 8, still: 60 },
+  checkers: { store: MODE('checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 8, still: 60 },
+  'chinese-checkers': { store: MODE('chinese-checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; s.patch = 0.03; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 9, still: 60 },
+  'nine-mens-morris': { store: MODE('nine-mens-morris', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 6, still: 60 },
   'connect-four': {
     store: MODE('connect-four', 'Easy'),
     rest: 12,
@@ -272,12 +472,13 @@ export const GAME_SHOTS = {
 }
 
 /** Opens a game, plays it to its good moment and stops the clock there. */
-export async function openGame(browser, base, slug) {
-  const { seed = 1, store = {}, peek, play, ready, after = 0, rest } = GAME_SHOTS[slug]
+export async function openGame(browser, base, slug, how) {
+  const { seed = 1, store = {}, peek, play, ready, after = 0, rest, first } = { ...GAME_SHOTS[slug], ...(how && { ready: how.from ?? (() => true), after: 0, ...how }) }
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, reducedMotion: 'no-preference' })
   try {
     await ctx.addInitScript((kept) => { for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v) }, { 'sid-theme': 'dark', ...store })
     await ctx.addInitScript(clockwork, seed)
+    if (first) await ctx.addInitScript(() => { let kept; Object.defineProperty(window, '__round', { get: () => kept, set: (s) => { kept ??= s } }) })
     await ctx.route((url) => url.hostname !== 'localhost' && !/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname), (r) => r.abort())
     const page = await ctx.newPage()
     page.on('pageerror', (e) => console.warn(`  ! ${e.message}`))
@@ -350,17 +551,19 @@ export function clockwork(seed) {
   const beat = () => { if (live) { run(real()); paint(beat) } }
   paint(beat)
 
-  const held = {}, KEY = { Space: ' ' }
+  const held = {}, KEY = { Space: ' ', Equal: '=' }, log = [] // [milliseconds, key, down] and [milliseconds, 'mouse', what, x, y]
   const hand = {
     key(code, down = true) {
       if (Boolean(held[code]) === down) return
       held[code] = down
+      log.push([now, code, down])
       window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: KEY[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^[A-Z]$/, (c) => c.toLowerCase()), bubbles: true, cancelable: true }))
     },
     tap(code) { hand.key(code, false); hand.key(code); hand.key(code, false) },
-    mouse(what, x, y) {
+    mouse(what, x, y, button = 0) {
+      if (x < innerWidth - 4) log.push([now, 'mouse', what, x / innerWidth, y / innerHeight])
       const type = `pointer${what}`, on = document.elementFromPoint(x, y) ?? document.body
-      on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: what === 'move' ? -1 : 0, buttons: what === 'up' ? 0 : 1, bubbles: true, cancelable: true }))
+      on.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: what === 'move' ? -1 : button, buttons: what === 'up' ? 0 : button || 1, bubbles: true, cancelable: true }))
     },
   }
   hand.spot = ([bx, by, bw, bh], x, y) => {
@@ -375,5 +578,7 @@ export function clockwork(seed) {
     hold(shot) { live = false; play = new Function(`return ${shot.play}`)(); ready = new Function(`return ${shot.ready}`)(); rest = shot.rest ?? 0 },
     async wind(most) { while (n < most) { await tick(); if (ready(window.__round ??= {}, n)) return n } return 0 },
     async tick(frames) { for (let i = 0; i < frames; i++) await tick() },
+    get now() { return now },
+    log,
   }
 }
