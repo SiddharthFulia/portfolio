@@ -21,8 +21,8 @@ export default {
   call: {
     name: 'neighbourLists',
     takes: {
-      n: { type: 'int', label: 'Plots', min: 1, max: 50000, most: 12 },
-      fences: { type: 'int[][]', label: 'Fences', min: 0, max: 49999, least: 0, upTo: 50000, most: 9 },
+      n: { type: 'int', label: 'Plots', min: 1, max: 20000, most: 12 },
+      fences: { type: 'int[][]', label: 'Fences', min: 0, max: 19999, least: 0, upTo: 20000, most: 9 },
     },
     gives: 'int[][]',
     valid({ n, fences }) {
@@ -40,8 +40,8 @@ export default {
     { in: { n: 3, fences: [[2, 0]] }, out: [[2], [], [0]], why: 'One fence gives two entries: 2 is a neighbour of 0, and 0 is one of 2.' },
   ],
   limits: [
-    { is: '1 to 50,000 plots', so: 'A table with a cell for every pair of plots would have 2.5 billion cells.' },
-    { is: '0 to 50,000 fences', so: 'The answer has two entries for each fence, so it stays small. Work that grows with the answer is what you want.' },
+    { is: '1 to 20,000 plots', so: 'A table with a cell for every pair of plots would have 400 million cells.' },
+    { is: '0 to 20,000 fences', so: 'The answer has two entries for each fence, so it stays small. Work that grows with the answer is what you want.' },
     { is: 'One plot can have all others as neighbours', met: ({ n, fences }) => { const count = Array(n).fill(0); for (const f of fences) for (const x of f) count[x]++; return n > 2 && Math.max(...count.slice(0, 9)) === n - 1 } },
   ],
   hints: [
@@ -71,7 +71,7 @@ export default {
     { name: 'The last plot has no neighbour', in: { n: 5, fences: [[2, 1], [1, 0], [3, 1]] } },
     { name: 'A row of ten and two', in: { n: 12, fences: [[0, 10], [0, 9], [0, 2], [11, 0], [10, 2]] } },
   ],
-  large: [2000, 50000],
+  large: [2000, 20000],
   random(r, size) {
     const n = size ?? r.int(2, 12), most = size ?? r.int(1, Math.min(9, (n * (n - 1)) / 2)), pairs = new Map()
     while (pairs.size < most) { const a = r.int(0, n - 1), b = r.int(0, n - 1); if (a !== b) pairs.set(key(a, b), [a, b]) }
