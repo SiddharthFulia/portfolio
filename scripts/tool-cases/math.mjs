@@ -751,7 +751,7 @@ export default {
   "scientific-calculator": [
     { do: async (page, help) => {
       const line = page.getByLabel("What to work out"), out = page.locator(".ma-screen p"), sum = async (t, want) => { await line.fill(t); await line.press("Enter"); help.assert((await out.innerText()).trim() === want, `${t} is ${want}`); };
-      await sum("2+3*4", "= 14"); await sum("0.1+0.2", "= 0.3"); await sum("sin(30)", "= 0.5"); await sum("200+10%", "= 220"); await sum("1/3+1/4", "= 0.5833333333333"); await sum("√(2", "= 1.414213562373"); await sum("2^10-24", "= 1,000"); await sum("1,5*2+max(1,200)", "= 203");
+      await sum("2+3*4", "= 14"); await sum("0.1+0.2", "= 0.3"); await sum("sin(30)", "= 0.5"); await sum("200+10%", "= 220"); await sum("1/3+1/4", "= 0.5833333333333"); await sum("√(2", "= 1.414213562373"); await sum("1,5*2+max(1,200)", "= 203"); await sum("2^10-24", "= 1,000");
       await page.getByRole("button", { name: "Divided by" }).click(); await page.getByRole("button", { name: "8", exact: true }).click(); await page.getByRole("button", { name: "Work it out" }).click(); help.assert((await out.innerText()).trim() === "= 125", "goes on with the last answer");
       await line.fill("1/0"); await line.press("Enter"); help.assert(/no answer/.test(await out.innerText()), "dividing by zero is said in words");
       await page.getByRole("button", { name: "Clear the line" }).click(); for (const n of ["Square root", "9", "Close bracket", "Work it out"]) await page.getByRole("button", { name: n, exact: true }).click(); help.assert((await out.innerText()).trim() === "= 3", "with the keys");
