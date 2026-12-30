@@ -108,6 +108,9 @@ const CASES = {
     { in: "name,url,username,password\nA,https://a.example,x,Sunflower12\nB,https://b.example,x,Sunflower12\nC,https://c.example,x,Sunflower13!\nD,https://d.example,x,vT8#qLw2Zr!9mK", want: (r) => { has("Used 2 times", "A, B", "Almost the same as another")(r); assert.ok(!all(r).includes("Sunflower"), "a password is shown"); assert.ok(!all(r).includes("vT8")); } },
     { in: "shop.com, kT9#vLq2Xw!m\nmail.com, 7Gm!zQ4pRw$x", want: big("All different") },
     { in: "a,b,c\n1,2,3", error: /column with the passwords/ },
+    // written by hand: a space more or less, another sign between, a comma in the password, a line without one
+    { in: "shop.com, kT9#vLq2Xw!m\nmail.com;kT9#vLq2Xw!m\n\nnews.com\tkT9#vLq2Xw!m  \nforum", want: big("1 to change", "Used 3 times", "shop.com, mail.com, news.com", "1 line without a password is not counted") },
+    { in: "shop.com, 7Gm!zQ4pRw$x\nmail.com, kT9#v,Lq2;Xw!m\nnews.com, kT9#v,Lq2;Xw!m", want: big("1 to change", "mail.com, news.com") },
   ],
   "authenticator-code": [
     // RFC 6238, appendix B, at 59 seconds, and RFC 4226
@@ -198,6 +201,11 @@ const CASES = {
     { in: "On 2024-05-27 from 10.0.0.12 see https://a.example/x?y=1, 7 times", with: { names: "", dates: true, numbers: true, style: "words" }, want: "On [date] from [address] see [link], [number] times" },
     { in: "Call 555-123-4567 now", with: { names: "", style: "bars" }, want: "Call █████ now" },
     { in: "Nothing here", with: { names: "" }, want: "Nothing here" },
+    // the short way to write an IPv6 address, also with an old address at its end; C++ and times stay
+    { in: "From 2001:db8::ff00:42:8329, fe80::1 or ::ffff:10.0.0.1 at 10:20:30 with std::vector", with: { names: "" }, want: "From [Address 1], [Address 2] or [Address 3] at 10:20:30 with std::vector" },
+    // é in two pieces, a curly apostrophe, and names in a row of letters without spaces
+    { in: "Jose\u0301 and Jos\u00e9, O\u2019Brien, \u5c71\u7530\u592a\u90ce\u3055\u3093", with: { names: "Jos\u00e9, O'Brien, \u592a\u90ce" }, want: "[Name 1] and [Name 1], [Name 2], \u5c71\u7530[Name 3]\u3055\u3093" },
+    { in: "ID 2345 6789 0124, 123-45-6789, ABCDE1234F, order 48213", with: { names: "" }, want: "ID [Account 1], [Account 2], [Account 3], order 48213" },
   ],
   "link-cleaner": [
     { in: "See https://www.example.com/a?utm_source=x&id=7&fbclid=zz#top.", want: "See https://www.example.com/a?id=7#top." },
@@ -219,8 +227,11 @@ const CASES = {
   "email-headers": [
     { in: MAIL, want: (r) => { big("Be careful", "DMARC failed", "money@bad.example", "Grüße €", "2024-05-27 09:41 UTC")(r); assert.equal(r.hops.length, 2); assert.equal(r.hops[0].ip, "198.51.100.7"); assert.equal(r.hops[1].wait, 4000); assert.deepEqual(r.hops.map((h) => h.sealed), [false, true]); } },
     { in: "Hello there", error: /not the headers of an email/ },
+    // the clock of the last station is behind; two hours less a second is no 1 h 60 min
+    { in: "From: a@b.example\nReceived: from x by y; Tue, 28 May 2024 09:15:20 +0200\nReceived: from p by x; Tue, 28 May 2024 00:15:35 -0700\nAuthentication-Results: y; spf=pass", want: big("Looks right", "Only SPF passed", "the clocks differ") },
+    { in: "From: a@b.example\nReceived: from x by y; Tue, 28 May 2024 09:59:59 +0000\nReceived: from p by x; Tue, 28 May 2024 08:00:00 +0000", want: has("2 h") },
   ],
-  "browser-info": [{ do: async (page, { assert: is }) => { await page.getByText("Your screen").waitFor(); const t = await page.locator(".tl-page").innerText(); is.match(t, /Chrome \d+/); is.match(t, /1366 × 850/); is.match(t, /Time zone/); } }],
+  "browser-info": [{ do: async (page, { assert: is }) => { await page.getByText("Your screen").waitFor(); const t = await page.locator(".tl-page").innerText(); is.match(t, /(Chrome|Firefox|Safari) \d+/); is.match(t, /1366 × 850/); is.match(t, /Time zone/); } }],
   "hash-text": [
     // FIPS 180, FIPS 202, RFC 1321
     { in: "abc", want: has("900150983cd24fb0d6963f7d28e17f72", "a9993e364706816aba3e25717850c26c9cd0d89d", "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7", "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f", "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0") },

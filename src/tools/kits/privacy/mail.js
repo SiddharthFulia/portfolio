@@ -11,7 +11,7 @@ const addressOf = (s = "") => (/<([^<>]*@[^<>]*)>\s*$/.exec(s)?.[1] ?? /[^\s<>"'
 const domainOf = (s) => addressOf(s).split("@")[1] ?? "";
 // shop.example and mail.shop.example belong together. Good enough without the public list of endings.
 const home = (d) => { const p = d.split("."); return p.slice(p.length > 2 && p[p.length - 2].length <= 3 && p[p.length - 1].length === 2 ? -3 : -2).join("."); };
-export const spell = (ms) => { const s = Math.round(Math.abs(ms) / 1000); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60 ? `${s % 60} s` : ""}`.trim() : s < 172800 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.round(s / 86400)} days`; };
+export const spell = (ms) => { const s = Math.round(Math.abs(ms) / 1000), m = Math.round(s / 60); return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60 ? `${s % 60} s` : ""}`.trim() : s < 172800 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.round(s / 86400)} days`; };
 const SAID = { pass: "passed", fail: "failed", softfail: "failed, but only a little", neutral: "says nothing", none: "not set up", temperror: "could not be checked", permerror: "is set up wrongly", bestguesspass: "passed as a guess" };
 
 export function readHeaders(text) {
@@ -29,7 +29,7 @@ export function readHeaders(text) {
 
   const auth = [...all("authentication-results"), ...all("arc-authentication-results")].join("; "), check = (n) => new RegExp(`\\b${n}\\s*=\\s*(\\w+)`, "i").exec(auth)?.[1].toLowerCase() ?? (n === "spf" ? /^\s*(\w+)/.exec(one("received-spf"))?.[1].toLowerCase() : undefined);
   const checks = [["spf", "SPF", "is this computer allowed to send for the address"], ["dkim", "DKIM", "is the signature right"], ["dmarc", "DMARC", "does it fit the address you see"]].map(([id, name, what]) => { const r = check(id); return [name, r ? SAID[r] ?? r : "nothing said", what, r]; });
-  const from = one("from"), odd = [], seen = domainOf(from);
+  const passed = checks.filter((c) => c[3] === "pass").map((c) => c[0]), from = one("from"), odd = [], seen = domainOf(from);
   if (checks[2][3] === "fail") odd.push("DMARC failed: the sender you see is probably not the real one.");
   else if (checks[1][3] === "fail") odd.push("The DKIM signature is wrong: the email was changed on its way or is not from there.");
   else if (checks[0][3] === "fail") odd.push("SPF failed: the computer that sent it is not allowed to send for this address.");
@@ -39,9 +39,9 @@ export function readHeaders(text) {
   if (back && domainOf(back) && seen && home(domainOf(back)) !== home(seen)) odd.push(`It was sent over ${domainOf(back)}. That is usual for newsletters, and odd for a letter from a person.`);
   const date = Date.parse(one("date").replace(/\([^)]*\)/g, ""));
   return {
-    big: { value: odd.some((o) => /failed|wrong|name says/.test(o)) ? "Be careful" : odd.length ? "Look twice" : checks.some((c) => c[3] === "pass") ? "Looks right" : "Nothing was checked", note: odd.join(" ") || (checks.some((c) => c[3] === "pass") ? "The checks passed. That says where it comes from, not that the sender is honest." : "The headers have no result of SPF, DKIM or DMARC in them."), copy: false },
+    big: { value: odd.some((o) => /failed|wrong|name says/.test(o)) ? "Be careful" : odd.length ? "Look twice" : checks.some((c) => c[3] === "pass") ? "Looks right" : "Nothing was checked", note: odd.join(" ") || (passed.length ? `${passed.length > 1 ? `${passed.slice(0, -1).join(", ")} and ${passed[passed.length - 1]}` : `Only ${passed[0]}`} passed. That says where it comes from, not that the sender is honest.` : "The headers have no result of SPF, DKIM or DMARC in them."), copy: false },
     rows: [["From", from || "missing"], ["To", one("to")], ["Subject", one("subject")], ["Written", Number.isFinite(date) ? `${new Date(date).toISOString().replace("T", " ").slice(0, 16)} UTC` : one("date")], ["Answer to", reply], ["Sent over", back], ["Mail program", one("x-mailer") || one("user-agent")], ["Number", one("message-id")], ...checks.map((c) => c.slice(0, 3))].filter((r) => r[1]),
-    ...(hops.length && { stats: [["Stations", count(hops.length, "")], ...(took !== null ? [["On its way", spell(took)]] : [])] }),
+    ...(hops.length && { stats: [["Stations", count(hops.length, "")], ...(took !== null ? [["On its way", took < 0 ? "not clear, the clocks differ" : spell(took)]] : [])] }),
     hops, note: hops.length ? "Only the stations near you can be trusted. Those before them can be made up by the sender." : undefined,
   };
 }

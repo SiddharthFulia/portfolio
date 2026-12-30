@@ -91,11 +91,18 @@ export const passwordReuseCheck = {
   input: { label: "Your accounts", mono: true, accept: ".csv,.tsv,.txt,text/*", placeholder: "Open the CSV file your browser or password manager exports, or write lines like: shop.com, password", sample: "name,url,username,password\nShop,https://shop.example,mina,Sunflower12\nMail,https://mail.example,mina@example.com,Sunflower12\nForum,https://forum.example,mina,Sunflower13!\nBank,https://bank.example,mina,vT8#qLw2Zr!9mK\nSchool,https://school.example,mina,school123" },
   run: slow("passwordReuseCheck", (text) => {
     const t = readTable(text), find = (r) => t.head.findIndex((h) => r.test(h.trim()));
-    let rows = t.rows, pass = find(/^(login_)?(password|passwort|pass|pwd|kennwort|contraseña|mot de passe)$/i), site = find(/^(name|title|account|site|service)$/i);
-    if (pass < 0) { if (t.head.length !== 2) problem("I can't find the column with the passwords. Give it the name password in the first line."); rows = readTable(text, { head: false }).rows; pass = 1; site = 0; }
+    let rows = t.rows, bare = 0, pass = find(/^(login_)?(password|passwort|pass|pwd|kennwort|contraseña|mot de passe)$/i), site = find(/^(name|title|account|site|service)$/i);
+    // Lines written by hand: the page, a comma, semicolon or tab, and the rest is the password, whatever is in it
+    if (pass < 0) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim()), two = lines.map((l) => /^\s*([^,;\t]*?)\s*[,;\t]\s*(.*?)\s*$/.exec(l)).filter(Boolean);
+      const parts = lines.map((l) => l.split(/[,;\t]/).length);
+      if (!two.length || (parts[0] > 2 && parts.every((n) => n === parts[0])) || two.length < lines.length / 2) problem("I can't find the column with the passwords. Give it the name password in the first line, or write lines like: shop.com, password.");
+      rows = two.map((m) => [m[1], /^"(?:[^"]|"")*"$/.test(m[2]) ? m[2].slice(1, -1).replace(/""/g, '"') : m[2]]); pass = 1; site = 0; bare = lines.length - two.length;
+    }
     if (site < 0) site = find(/url|website|address|web/i); if (site < 0) site = pass ? 0 : 1;
     const all = rows.map((r) => ({ site: (r[site] || "without a name").replace(/^https?:\/\/(www\.)?|\/.*$/g, ""), p: r[pass] ?? "" })).filter((a) => a.p);
     if (!all.length) problem("There is no password in this table.");
+    bare += rows.length - all.length;
     const by = new Map(), near = new Map();
     for (const a of all) { by.set(a.p, [...(by.get(a.p) ?? []), a]); const c = core(a.p); if (c.length >= 5) near.set(c, [...(near.get(c) ?? []), a]); }
     const out = []; let twice = 0, alike = 0, weak = 0;
@@ -111,7 +118,7 @@ export const passwordReuseCheck = {
       big: { value: good ? "All different" : `${out.length} to change`, note: good ? "No password is used twice, and none is easy to guess." : "Begin with the ones you use on several pages: when one page is robbed, the others are open too.", copy: false },
       stats: [["Accounts", count(all.length, "")], ["Used twice", count(twice, "")], ["Almost the same", count(alike, "")], ["Weak", count(weak, "")]],
       ...(out.length && { table: { head: ["What is wrong", "Where", "Password"], rows: out.map((r) => r.slice(1)), file: "passwords-to-change.csv" } }),
-      note: "Nothing of this list is saved or sent. Delete the exported file afterwards, it has all your passwords in it.",
+      note: `${bare ? `${count(bare, "line")} without a password ${bare === 1 ? "is" : "are"} not counted. ` : ""}Nothing of this list is saved or sent. Delete the exported file afterwards, it has all your passwords in it.`,
     };
   }),
 };
@@ -120,22 +127,30 @@ export const passwordReuseCheck = {
 const FIND = [
   ["links", "Link", /\b(?:https?:\/\/|www\.)[^\s<>"')\]]*[^\s<>"')\].,;:!?]/gi],
   ["emails", "Email", /[\p{L}\d._%+-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)+/gu],
-  ["accounts", "Account", /\b[A-Z]{2}\d{2}(?: ?[A-Z\d]{4}){2,7}(?: ?[A-Z\d]{1,3})?\b|\b(?:\d[ -]?){12,18}\d\b/g],
-  ["ips", "Address", /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b|\b(?:[\da-f]{1,4}:){4,7}[\da-f]{1,4}\b/gi],
+  ["accounts", "Account", /\b[A-Z]{2}\d{2}(?: ?[A-Z\d]{4}){2,7}(?: ?[A-Z\d]{1,3})?\b|\b(?:\d[ -]?){12,18}\d\b|\b\d{4}([ -]?)\d{4}\1\d{4}\b|\b\d{3}-\d{2}-\d{4}\b|\b[A-Z]{5}\d{4}[A-Z]\b/g],
+  ["ips", "Address", /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b|\b(?:[\da-f]{1,4}:){4,7}[\da-f]{1,4}\b|(?<![\w:])(?=[a-f:]*\d)(?:[\da-f]{1,4}(?::[\da-f]{1,4}){0,6})?::(?:[\da-f]{1,4}(?::[\da-f]{1,4}){0,6})?(?:(?:\.\d{1,3}){3})?(?![\w:])/gi],
   ["dates", "Date", /\b\d{4}-\d{2}-\d{2}\b|(?<![\d./-])\d{1,2}[./-]\d{1,2}[./-](?:\d{4}|\d{2})(?![./-]?\d)|\b\d{1,2}(?:st|nd|rd|th|\.)? (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?,? \d{4}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}\b/g],
   ["phones", "Phone", /(?<![\w.])(?:\+|00)\d[\d ()/.-]{6,18}\d(?!\w)|(?<![\w.])\(?0\d[\d ()/.-]{6,16}\d(?!\w)|(?<![\w.])(?:\(\d{3}\) ?|\d{3}[-. ])\d{3}[-. ]\d{4}(?!\w)|(?<![\w.])\d{5} ?\d{5}(?!\w)/g],
   ["numbers", "Number", /\d+(?:[.,]\d+)*/g],
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// A name as it can stand in a text: é in one piece or in two, any apostrophe, any hyphen.
+// Chinese, Japanese, Thai and their neighbours write no spaces, so a name counts there inside a longer row of letters too.
+const JOINED = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}";
+const nameIn = (n) => {
+  const ways = [...new Set([n.normalize("NFC"), n.normalize("NFD")])].map((w) => esc(w).replace(/\s+/g, "\\s+").replace(/['’ʼ`]/g, "['’ʼ`]").replace(/[-‐‑–]/g, "[-‐‑–]"));
+  const from = new RegExp(`^[${JOINED}]`, "u").test(n) ? "" : "(?<![\\p{L}\\p{N}])", to = new RegExp(`[${JOINED}]\\p{M}*$`, "u").test(n) ? "" : "(?![\\p{L}\\p{N}\\p{M}])";
+  return new RegExp(`${from}(?:${ways.join("|")})${to}`, "giu");
+};
 export function redact(text, v) {
   const spots = [], free = (a, b) => spots.every((s) => b <= s.a || a >= s.b);
   const names = (v.names ?? "").split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
-  const jobs = [...names.map((n) => ["names", "Name", new RegExp(`(?<![\\p{L}\\p{N}])${esc(n).replace(/\s+/g, "\\s+")}(?![\\p{L}\\p{N}])`, "giu")]), ...FIND.filter(([id]) => v[id])];
+  const jobs = [...names.map((n) => ["names", "Name", nameIn(n)]), ...FIND.filter(([id]) => v[id])];
   for (const [id, label, r] of jobs) for (const m of text.matchAll(r)) if (free(m.index, m.index + m[0].length)) spots.push({ a: m.index, b: m.index + m[0].length, id, label, word: m[0] });
   spots.sort((a, b) => a.a - b.a);
   const numbers = new Map(), counts = new Map(); let out = "", at = 0;
   for (const s of spots) {
-    const key = `${s.label}|${s.word.toLowerCase().replace(/\s+/g, " ")}`; counts.set(s.label, (counts.get(s.label) ?? 0) + 1);
+    const key = `${s.label}|${s.word.normalize("NFC").toLowerCase().replace(/\s+/g, " ").replace(/[’ʼ`]/g, "'").replace(/[‐‑–]/g, "-")}`; counts.set(s.label, (counts.get(s.label) ?? 0) + 1);
     if (!numbers.has(key)) numbers.set(key, [...numbers.keys()].filter((k) => k.startsWith(`${s.label}|`)).length + 1);
     out += text.slice(at, s.a) + (v.style === "bars" ? "█████" : v.style === "words" ? `[${s.label.toLowerCase()}]` : `[${s.label} ${numbers.get(key)}]`); at = s.b;
   }
@@ -145,10 +160,10 @@ export const redactText = {
   kind: "text",
   input: { label: "Your text", sample: "Hello, this is Mina Okafor. Please call me on +44 20 7946 0958 or write to mina.okafor@example.com.\nMy account is GB33 BUKB 2020 1555 5555 55, and I was in your shop on 27 May 2024.\nMina Okafor" },
   fields: [
-    { id: "names", label: "Names and words to hide", type: "area", rows: 2, default: "Mina Okafor", hint: "One on each line, or with commas. Names can't be found by themselves." },
+    { id: "names", label: "Names and words to hide", type: "area", rows: 2, default: "Mina Okafor", hint: "One on each line, or with commas. Names can't be found by themselves, and only whole words are hidden." },
     { id: "style", label: "Put in their place", type: "choice", wide: true, options: [["numbers", "Name 1, Name 2"], ["words", "What it was"], ["bars", "Black bars"]] },
     { id: "emails", label: "Email addresses", type: "switch", default: true }, { id: "phones", label: "Phone numbers", type: "switch", default: true },
-    { id: "accounts", label: "Cards and bank accounts", type: "switch", default: true }, { id: "links", label: "Links", type: "switch", default: true },
+    { id: "accounts", label: "Cards, bank accounts, ID numbers", type: "switch", default: true }, { id: "links", label: "Links", type: "switch", default: true },
     { id: "dates", label: "Dates", type: "switch", default: false }, { id: "ips", label: "Network addresses", type: "switch", default: true }, { id: "numbers", label: "All other numbers", type: "switch", default: false },
   ],
   output: { label: "Without the private parts", file: "redacted.txt" },
