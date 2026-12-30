@@ -1,6 +1,7 @@
 // Device performance tiers, set once on <html data-tier="low|mid|high">.
 // CSS and the ambient canvas read the attribute; dropTier() is called by
-// the frame monitor (ambientCanvas) when frame time stays >22ms for 2s.
+// the frame monitor (ambientCanvas) when scrolling stays above 22 ms a frame
+// for 2 s, and by effects that watch their own pictures.
 let installed = false;
 
 export function installPerfTier() {
