@@ -11,7 +11,7 @@
 //   5. On each route:
 //         - waits for hydration
 //         - captures console.error / pageerror
-//         - clicks every visible <button>, every Segmented tab, opens
+//         - clicks every visible <button>, every tab, opens
 //           every dropdown, sets every Slider/Input/Radio/Switch
 //         - flags any error boundary or "Something went wrong" text
 //   6. Special-cases the crash-prone pages: /qr, /pathfinding, /physics,
@@ -233,7 +233,7 @@ async function safeClick(locator, timeout = 800) {
       if (el.getBoundingClientRect().bottom <= 0 && el.closest('header, nav')) window.scrollTo({ top: 0, behavior: 'instant' })
       return {
         label: el.innerText || el.getAttribute('aria-label') || '',
-        off: !!el.closest('[disabled], [aria-disabled="true"], .ant-segmented-item-disabled'),
+        off: !!el.closest('[disabled], [aria-disabled="true"]'),
         button: !!el.closest('button, [role="button"]'),
       }
     }, null, { timeout })
@@ -277,7 +277,7 @@ async function waitForHydration(page, ms = 8000) {
 
 // In this order: view switches are the ones that hit crashes.
 const KINDS = [
-  ['segment', '.ant-segmented-item'],
+  ['segment', '.rail-option'],
   ['switch', '.ant-switch'],
   ['radio', '.ant-radio-wrapper'],
   ['button', 'button, [role="button"]'],
@@ -291,7 +291,7 @@ function nextControl({ kinds, done, leave }) {
   const usable = (el) => {
     const r = el.getBoundingClientRect()
     if (r.width < 4 || r.height < 4) return false
-    if (el.closest('[inert], [disabled], [aria-disabled="true"], .ant-segmented-item-disabled')) return false
+    if (el.closest('[inert], [disabled], [aria-disabled="true"]')) return false
     if (getComputedStyle(el).pointerEvents === 'none') return false
     return el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true
   }
@@ -347,7 +347,7 @@ async function specialQR(page) {
   // The QR page has three top tabs — 2D Editor / 3D Scenes / Tattoo Studio.
   // Iterate them; on 3D Scenes cycle themes × seasons × Iso/Top.
   const clickText = async (text) => {
-    const el = page.locator(`.ant-segmented-item-label:has-text("${text}")`).first()
+    const el = page.locator(`.rail-option:has-text("${text}")`).first()
     if (await el.count()) { await safeClick(el); await sleep(150); return true }
     return false
   }
@@ -377,11 +377,11 @@ async function specialQR(page) {
 async function specialPathfinding(page) {
   // Cycle cities × algorithms × click Play/Pause/Reset/Clear/Run All.
   // Selectors are heuristic — we search by visible text.
-  // 1) Cycle every city if there's a city Segmented (top of page)
-  const cities = await page.locator('.ant-segmented-item-label').allTextContents().catch(() => [])
+  // 1) Cycle every city if the switch for it is there
+  const cities = await page.locator('.rail-option').allTextContents().catch(() => [])
   const uniqueCities = [...new Set(cities.map((c) => c.trim()).filter(Boolean))].slice(0, 12)
   for (const city of uniqueCities) {
-    const opt = page.locator(`.ant-segmented-item-label:has-text("${city}")`).first()
+    const opt = page.locator(`.rail-option:has-text("${city}")`).first()
     if (await opt.count()) { await safeClick(opt); await sleep(80) }
   }
   // 2) Every button (Play / Pause / Reset / Clear / Run All / algo buttons)
@@ -393,8 +393,8 @@ async function specialPathfinding(page) {
 }
 
 async function specialPhysics(page) {
-  // Cycle every preset in the top Segmented + press Random seed + Randomise IC.
-  const segs = page.locator('.ant-segmented-item-label')
+  // Cycle every preset in the top switch + press Random seed + Randomise IC.
+  const segs = page.locator('.rail-option')
   const N = Math.min(await segs.count(), 20)
   for (let i = 0; i < N; i++) { await safeClick(segs.nth(i)); await sleep(80) }
   // Buttons — pick up Random seed / Randomise IC by text if present
@@ -405,7 +405,7 @@ async function specialPhysics(page) {
 }
 
 async function specialChernobyl(page) {
-  const segs = page.locator('.ant-segmented-item-label')
+  const segs = page.locator('.rail-option')
   const N = Math.min(await segs.count(), 20)
   for (let i = 0; i < N; i++) { await safeClick(segs.nth(i)); await sleep(80) }
   // AZ-5 button — search by text; it's typically danger-styled
@@ -418,8 +418,8 @@ async function specialAtoms(page) {
   const btns = page.locator('button:visible')
   const N = Math.min(await btns.count(), 20)
   for (let i = 0; i < N; i++) { await safeClick(btns.nth(i)); await sleep(80) }
-  // Segmented → Bohr / quantum
-  const segs = page.locator('.ant-segmented-item-label')
+  // Switch → Bohr / quantum
+  const segs = page.locator('.rail-option')
   const M = Math.min(await segs.count(), 10)
   for (let i = 0; i < M; i++) { await safeClick(segs.nth(i)); await sleep(80) }
   for (const text of ['α', 'β⁻', 'β⁺', 'γ', 'Alpha', 'Beta', 'Gamma']) {
@@ -430,12 +430,12 @@ async function specialAtoms(page) {
 
 async function specialAlgorithm(page) {
   // Every /algorithms/:slug page mounts StepControls (Play/Pause/Step/Reset)
-  // + typically one Segmented view-mode switch + parameter sliders.
+  // + typically one view-mode switch + parameter sliders.
   // This is the highest-risk lane (30 brand-new pages). Sweep exercises:
-  //   1. Cycle every Segmented option (view modes, algo variants)
+  //   1. Cycle every option of a switch (view modes, algo variants)
   //   2. Click Play → Pause → Step forward → Step back → Reset
   //   3. Move every Slider to 25% / 75% / midpoint via track click
-  const segs = page.locator('.ant-segmented-item-label')
+  const segs = page.locator('.rail-option')
   const N = Math.min(await segs.count(), 12)
   for (let i = 0; i < N; i++) { await safeClick(segs.nth(i)); await sleep(80) }
   // Play → Pause → Step → Reset in that order.
