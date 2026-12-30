@@ -11,6 +11,8 @@ import useSound from '../useSound'
 //   start(puzzle)         -> marks   what the player has entered, plain JSON
 //   solved(puzzle, marks) -> true when the player's marks finish the puzzle
 //   rank                  -> 'time' (default) or 'moves': what "best" means
+//   sounds                -> what undo, redo, clear and fresh (a new puzzle) sound
+//                            like: names of sfx.js, silent without
 //
 // deal, start and solved must be defined outside the component.
 export const MODES = ['Easy', 'Medium', 'Hard']
@@ -20,7 +22,7 @@ const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) }
 
 export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES }) {
+export default function usePuzzle({ slug, deal, start, solved, rank = 'time', modes = MODES, sounds = {} }) {
   const saveKey = `codex.${slug}.game`
   const bestKey = (mode) => `codex.${slug}.best.${mode}`
 
@@ -82,9 +84,12 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     })
   }, [solved])
 
-  const undo = useCallback(() => { setMessage(''); setGame((g) => (g.past.length && !solved(g.puzzle, g.marks) ? { ...g, marks: g.past[g.past.length - 1], past: g.past.slice(0, -1), next: [g.marks, ...g.next], stroke: null } : g)) }, [solved])
-  const redo = useCallback(() => { setMessage(''); setGame((g) => (g.next.length ? { ...g, marks: g.next[0], past: [...g.past, g.marks], next: g.next.slice(1), stroke: null } : g)) }, [])
-  const open = (m, p) => { setMessage(''); setRecord(null); setGame(fresh(m, p)) }
+  const hear = useRef(null)
+  hear.current = (what) => { if (sounds[what]) sfx[sounds[what]]() }
+
+  const undo = useCallback(() => { if (past.length && !won) hear.current('undo'); setMessage(''); setGame((g) => (g.past.length && !solved(g.puzzle, g.marks) ? { ...g, marks: g.past[g.past.length - 1], past: g.past.slice(0, -1), next: [g.marks, ...g.next], stroke: null } : g)) }, [solved, past.length, won])
+  const redo = useCallback(() => { if (next.length) hear.current('redo'); setMessage(''); setGame((g) => (g.next.length ? { ...g, marks: g.next[0], past: [...g.past, g.marks], next: g.next.slice(1), stroke: null } : g)) }, [next.length])
+  const open = (m, p) => { hear.current(p ? 'clear' : 'fresh'); setMessage(''); setRecord(null); setGame(fresh(m, p)) }
 
   // A hint is a move the game makes for you, plus a line saying why.
   const hint = useCallback((change, why) => { play(change); setGame((g) => ({ ...g, hints: g.hints + 1 })); if (why) setMessage(why) }, [play])

@@ -9,6 +9,8 @@
 //   s.climb(n)   the n-th note of a run upwards: chains, combos, lines
 //   s.place()    a piece set down on wood, s.slide() one pushed along
 //   s.tick()     the smallest answer there is, s.level() a new stage
+//   s.pencil(n)  a stroke on paper, a little higher the longer the run
+//   s.rub()      an eraser, s.paper() a sheet laid down
 //   s.buzz(ms)   a short tremble in the hand, on phones that can
 //
 // Nothing sounds before the first press on the page, and nothing while muted.
@@ -67,7 +69,7 @@ const beep = ({ freq = 440, type = 'square', dur = 0.08, gain = 0.06, sweep = 0,
 }
 
 let hiss = null // two seconds of noise, used from a new place each time
-const noise = ({ dur = 0.25, gain = 0.08, filterFreq = 800, filterQ = 0.6, sweep = 0, delay = 0 } = {}) => {
+const noise = ({ dur = 0.25, gain = 0.08, filterFreq = 800, filterQ = 0.6, sweep = 0, delay = 0, filter: kind = 'lowpass' } = {}) => {
   if (!ready()) return
   if (!hiss) {
     hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
@@ -77,7 +79,7 @@ const noise = ({ dur = 0.25, gain = 0.08, filterFreq = 800, filterQ = 0.6, sweep
   const t = ctx.currentTime + delay, src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain()
   src.buffer = hiss
   src.loop = true
-  filter.type = 'lowpass'
+  filter.type = kind
   filter.Q.value = filterQ
   filter.frequency.setValueAtTime(filterFreq, t)
   if (sweep) filter.frequency.exponentialRampToValueAtTime(Math.max(40, filterFreq + sweep), t + dur)
@@ -108,6 +110,9 @@ const sounds = {
   place: () => { beep({ freq: 190, type: 'sine', dur: 0.09, gain: 0.16, sweep: -90 }); noise({ dur: 0.035, gain: 0.07, filterFreq: 1800 }) },
   slide: () => noise({ dur: 0.13, gain: 0.035, filterFreq: 700, sweep: 900 }),
   tick: () => beep({ freq: 1150, type: 'sine', dur: 0.025, gain: 0.035 }),
+  pencil: (n = 1) => { const up = Math.min(n, 12) * 130; noise({ dur: 0.07, gain: 0.16, filterFreq: 2100 + up, sweep: 900, filter: 'bandpass', filterQ: 1.1 }); noise({ dur: 0.06, gain: 0.1, filterFreq: 2900 + up, sweep: -700, delay: 0.05, filter: 'bandpass', filterQ: 1.1 }) },
+  rub: () => [0, 0.075, 0.15].forEach((delay, i) => noise({ dur: 0.075, gain: 0.13, filterFreq: 900 + i * 160, sweep: 420, delay, filter: 'bandpass', filterQ: 0.9 })),
+  paper: () => { noise({ dur: 0.26, gain: 0.09, filterFreq: 1300, sweep: 3200, filter: 'bandpass', filterQ: 0.7 }); noise({ dur: 0.09, gain: 0.11, filterFreq: 700, sweep: -400, delay: 0.27 }) },
 }
 
 // Ten bricks in one frame are one sound, not one ten times as loud.
