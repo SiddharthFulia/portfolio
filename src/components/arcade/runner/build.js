@@ -34,7 +34,7 @@ export default function makeBuilder(body) {
   J.round = 0.15
   const bind = bindings(J)
   const pos = [], nor = [], col = [], surf = [], rest = [], bone = [], weight = [], idx = []
-  const fields = [], strings = []
+  const fields = [], strings = [], loose = []
   let count = BONES.length
 
   const push = (part, color, rough, glow, skin, weave = 0) => {
@@ -73,7 +73,7 @@ export default function makeBuilder(body) {
         const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
         shapes.forEach(({ box }) => { for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], box[i]); hi[i] = max(hi[i], box[i + 3]) } })
         if (grow) for (let i = 0; i < 3; i++) { lo[i] = J.skull[i] + (lo[i] - J.skull[i]) * grow; hi[i] = J.skull[i] + (hi[i] - J.skull[i]) * grow }
-        fields.push({ guess: part.guess, lo, hi, from: pos.length / 3, to: (pos.length + part.pos.length) / 3 })
+        fields.push({ guess: part.guess, lo, hi, from: pos.length / 3, to: (pos.length + part.pos.length) / 3, off: loose.some((l) => l.bone === shapes[0].bone) })
       }
       push(part, color, rough, glow, skin, weave)
       return part.f
@@ -149,9 +149,17 @@ export default function makeBuilder(body) {
     string(anchor, points, { stiff = 0.02, wind = 0.85, weight: heavy = 1, thick = 0.02, lively = 1, legs = 0 } = {}) {
       const first = count
       count += points.length - 1
-      strings.push({ anchor: B[anchor], first, points, stiff, wind, weight: heavy, thick, lively, legs })
+      strings.push({ anchor: B[anchor] ?? anchor, first, points, stiff, wind, weight: heavy, thick, lively, legs })
       for (let i = 0; i < points.length - 1; i++) bind[first + i] = [...points[i], 0, null]
       return points.slice(1).map((_, i) => first + i)
+    },
+    // Something that comes off in a crash: gives the number of its bone. `at` is
+    // its middle, `how` it flies or slips: loose.js.
+    loose(anchor, at, how = {}) {
+      const bone = count++
+      bind[bone] = [...at, 0, null]
+      loose.push({ bone, anchor: B[anchor], at, ...how })
+      return bone
     },
     // A spot at an arm: out from the body, down along the arm, to the front.
     hand(i, out, along, front, from = J.wr[i]) {
@@ -170,8 +178,8 @@ export default function makeBuilder(body) {
       // The distance to the nearest part, for corner i to the parts it does not belong to.
       const near = (x, y, z, i = -1) => {
         let d = 1
-        for (const { guess, lo, hi, from, to } of fields) {
-          if (i >= from && i < to) continue
+        for (const { guess, lo, hi, from, to, off } of fields) {
+          if (i >= from && i < to || off && i >= 0) continue // under a hat that can fly off there is a head
           const out = max(lo[0] - x, x - hi[0], lo[1] - y, y - hi[1], lo[2] - z, z - hi[2])
           if (out < d) d = min(d, out > 0.03 ? out : guess(x, y, z) + max(0, out))
         }
@@ -209,7 +217,7 @@ export default function makeBuilder(body) {
       }
       return {
         position, normal, color, surf: stuff, rest: only(rest, 4), skinIndex: only(bone, 4, Uint8Array), skinWeight: only(weight, 4),
-        index: new (keep.length > 65535 ? Uint32Array : Uint16Array)(faces), bind, strings, round: J.round,
+        index: new (keep.length > 65535 ? Uint32Array : Uint16Array)(faces), bind, strings, loose, round: J.round,
       }
     },
   }
@@ -301,6 +309,20 @@ export default function makeBuilder(body) {
       }
       h.tube(pts, `brow${s}`, { color: brow, rough: 0.9, sides: 6 })
     }
+    // Eyes squeezed shut, and gritted teeth: two strokes on each lid and a small
+    // plate, as small as nothing until they are needed (squeeze, teeth in rig.js).
+    for (let i = 0; i < 2; i++) {
+      const o = i ? 1 : -1, e = J.eye[i], [rx, ry, rz] = J.eyeSize
+      const at = (x, y, r) => [e[0] + o * x * rx, e[1] + y * ry - 0.004, e[2] - rz * 1.2 * sqrt(max(0.05, 1 - (x * x + y * y) * 0.45)) - 0.004, r * J.big]
+      for (const up of [1, -1]) h.tube([at(1.08, up * 0.72, 0.004), at(0.5, up * 0.4, 0.0072), at(-0.55, 0, 0.0062)], `pinch${S[i]}`, { color: lash, rough: 0.8, sides: 6 })
+    }
+    const [gx, gy, gz] = J.grit, bite = rgb('#fbf6ec'), gum = rgb('#3a1417')
+    h.net(6, 20, (u, v) => {
+      const e = (u - 0.5) * 2, f = (v - 0.5) * 2, k = 1 - 0.34 * abs(e) ** 4
+      const x = gx + e * 0.056 * J.big * wide, y = gy + (f * -0.0225 * k - 0.013 * e * e) * J.big
+      const p = onto(h.face_, x, y, J.skull[2] - 0.35, 0, 0, 1)
+      return [p[0], p[1], min(p[2], gz + 0.02) - 0.011 + 0.006 * (abs(e) ** 6 + f ** 6) / 2, p[3], p[4], p[5]]
+    }, 'grit', { color: (u, v, r, c) => (r === 0 || r === 6 || c === 0 || c === 20 || r === 3 ? gum : c % 4 === 2 ? mix(bite, gum, 0.35) : bite), rough: 0.4 })
     // mouth: an opening that is a line while it is closed
     const w = 0.052 * J.big * wide, my = J.lip[0][1]
     const inside = [rgb(lips), rgb('#f3ede4'), rgb('#f3ede4'), rgb('#5c1f22'), rgb('#8e3a3c'), rgb(lips)]
