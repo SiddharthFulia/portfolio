@@ -90,26 +90,34 @@ function plain(k, part, bottom) {
   return { c, w: PART, h: bottom - EDGE + up, y: EDGE - up }
 }
 
-/* The aurora: curtains of rays, painted small and shown large. */
-const WIDE = 260, HIGH = 90, RAY = 2 // not smaller: Chrome draws tiny canvases without the graphics card
+/* The aurora: curtains of rays, painted small and shown large. The next picture
+   of it grows a few rays a frame behind the one that is seen. */
+const WIDE = 260, HIGH = 90, RAY = 2, CURTAINS = 3, AT_ONCE = 60
 function makeAurora() {
-  const [c, g] = canvasOf(WIDE, HIGH), n = makeNoise(4), strips = {}
+  const n = makeNoise(4), strips = {}, RAYS = (WIDE / RAY) * CURTAINS
   const strip = (colors) => (strips[colors[0]] ??= (() => { const [s, q] = canvasOf(1, 64), l = q.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, `${colors[2]}00`); l.addColorStop(0.4, `${colors[2]}66`); l.addColorStop(0.7, `${colors[1]}aa`); l.addColorStop(0.87, colors[0]); l.addColorStop(1, `${colors[0]}00`); q.fillStyle = l; q.fillRect(0, 0, 1, 64); return s })())
-  let when = -9, was = null
-  return (t, off, colors) => {
-    if (Math.abs(t - when) < 3 && was === colors && !calm.matches) return c
-    when = t; was = colors
-    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, WIDE, HIGH); g.globalCompositeOperation = 'lighter'
-    const s = strip(colors)
-    for (let k = 0; k < 3; k++) for (let x = 0; x < WIDE; x += RAY) {
-      const a = (x * 0.58 + off * (0.2 + k * 0.06)) / 46 + k * 7, foot = HIGH * (0.44 + k * 0.17) + (n.fine(a * 0.7 + t * 0.0012, k * 3 + t * 0.0005, 3) - 0.5) * HIGH * 0.62
-      const ray = n(a * 9 + t * 0.006, k * 5 + t * 0.011), veil = n(a * 1.1 - t * 0.002, k * 9 + 2)
+  let [seen, next] = [canvasOf(WIDE, HIGH), canvasOf(WIDE, HIGH)], done = RAYS, t = 0, off = 0, colors = null
+  const paint = (many) => {
+    const g = next[1], s = strip(colors)
+    for (const end = Math.min(RAYS, done + many); done < end; done++) {
+      const k = Math.floor((done * RAY) / WIDE), x = (done * RAY) % WIDE, a = (x * 0.58 + off * (0.2 + k * 0.06)) / 46 + k * 7
+      const foot = HIGH * (0.44 + k * 0.17) + (n.fine(a * 0.7 + t * 0.0012, k * 3 + t * 0.0005, 3) - 0.5) * HIGH * 0.62
+      const ray = n(a * 9 + t * 0.006, k * 5 + t * 0.011), veil = n(a * 1.1 - t * 0.002, k * 9 + 2), long = HIGH * (0.32 + ray * 0.3)
       g.globalAlpha = Math.max(0, veil - 0.24) * (0.34 + ray * 0.75)
-      const long = HIGH * (0.32 + ray * 0.3)
       g.drawImage(s, x, foot - long, RAY, long)
     }
-    g.globalAlpha = 1
-    return c
+  }
+  return (now, at, of) => {
+    if (done >= RAYS) {
+      const fresh = colors !== of
+      if (!fresh && now === t && at === off) return seen[0]
+      ;[t, off, colors, done] = [now, at, of, 0]
+      next[1].globalCompositeOperation = 'source-over'; next[1].globalAlpha = 1; next[1].clearRect(0, 0, WIDE, HIGH); next[1].globalCompositeOperation = 'lighter'
+      if (fresh || calm.matches) paint(RAYS)
+    }
+    paint(AT_ONCE)
+    if (done >= RAYS) [seen, next] = [next, seen]
+    return seen[0]
   }
 }
 
@@ -117,7 +125,7 @@ export default function makeNorth(view, k) {
   const far = range(Math.min(1, k * 0.7), LAND / 4, 176, 7, 21, { snow: '#9fd0dc', shade: '#2d5f7e', rock: '#1c4560', haze: '#2b6a7c' }), mid = range(Math.min(1.5, k), LAND / 2, 128, 13, 8, { snow: '#cdeff2', shade: '#23557a', rock: '#123650', haze: '#1f5670' })
   const parts = [], aurora = makeAurora(), any = seeded(3)
   const flakes = Array.from({ length: 70 }, () => ({ x: any(), y: any(), d: 0.3 + any() * 0.7, s: any() * 7 }))
-  const [sky, g] = canvasOf(view.w * Math.min(k, 1.5), view.h * Math.min(k, 1.5)), q = Math.min(k, 1.5)
+  const [sky, g] = canvasOf(view.w * Math.min(k, 1.5), (EDGE + 6 - view.top) * Math.min(k, 1.5)), q = Math.min(k, 1.5)
   g.setTransform(q, 0, 0, q, -view.left * q, -view.top * q)
   const l = g.createLinearGradient(0, view.top, 0, EDGE); l.addColorStop(0, '#030b1c'); l.addColorStop(0.5, '#082238'); l.addColorStop(0.86, '#12485a'); l.addColorStop(1, '#2a7a80')
   g.fillStyle = l; g.fillRect(view.left, view.top, view.w, view.h)
@@ -127,13 +135,13 @@ export default function makeNorth(view, k) {
   return {
     draw(ctx, cam, run, t, light, colors) {
       const still = calm.matches
-      ctx.drawImage(sky, view.left, view.top, view.w, view.h)
+      ctx.drawImage(sky, view.left, view.top, view.w, EDGE + 6 - view.top)
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, 0.78 * light)
       ctx.drawImage(aurora(still ? 0 : t, run * 0.1, colors), view.left, view.top, view.w, (EDGE - view.top) * 0.9)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
       lay(ctx, far, cam, EDGE - 158); lay(ctx, mid, cam, EDGE - 116)
       // The light of the sky lies on the snow.
-      ctx.globalAlpha = 0.5 * Math.min(1.6, light); glow(ctx, (view.left + view.right) / 2, EDGE, view.w * 0.6, colors[0], 0.28); ctx.globalAlpha = 1
+      ctx.save(); ctx.globalAlpha = 0.5 * Math.min(1.6, light); ctx.translate((view.left + view.right) / 2, EDGE); ctx.scale(1, 0.24); glow(ctx, 0, 0, view.w * 0.65, colors[0], 0.34); ctx.restore()
       for (let i = 0; i < 4; i++) for (const o of [0, LAND]) {
         const x = view.left + i * PART - cam + o
         if (x > view.right || x + PART < view.left) continue
