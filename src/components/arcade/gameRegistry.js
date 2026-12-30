@@ -62,11 +62,11 @@ export const GAMES = [
   // `comingSoon: true` (none right now) = the route is still a placeholder: the hub labels the card
   // and leaves it out of every count, pick and difficulty / play-time claim.
   // Drop the flag when the real game ships.
-  { slug: 'slitherlink',     title: 'Slitherlink',         category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Draw a single closed loop obeying every numbered cell.' },
-  { slug: 'nurikabe',        title: 'Nurikabe',            category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Shade cells so islands match their number clues and the sea stays connected.' },
+  { slug: 'slitherlink',     title: 'Slitherlink',         category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Build one closed fence. Each number says how many of its sides have fence.' },
+  { slug: 'nurikabe',        title: 'Nurikabe',            category: 'Puzzle',   difficulty: 4, estMinutes: 15, desc: 'Let the sea in until every number sits on an island of that many squares.' },
   { slug: 'nonogram',        title: 'Nonogram',            category: 'Puzzle', difficulty: 3, estMinutes: 12, desc: 'Fill the grid from the row and column run-length clues.' },
-  { slug: 'hitori',          title: 'Hitori',              category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'Shade cells so no number repeats in a row or column — unshaded cells stay connected.' },
-  { slug: 'masyu',           title: 'Masyu',               category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'Draw a loop that turns on black pearls and goes straight through white ones.' },
+  { slug: 'hitori',          title: 'Hitori',              category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'Turn tiles over until no number repeats in a row or column, and the rest stay joined.' },
+  { slug: 'masyu',           title: 'Masyu',               category: 'Puzzle',   difficulty: 4, estMinutes: 10, desc: 'String all the pearls on one closed chain: straight on white ones, turning on black ones.' },
   { slug: 'kakuro',          title: 'Kakuro',              category: 'Puzzle', difficulty: 4, estMinutes: 20, desc: 'Cross-sums: fill digits 1-9 so each run adds up to its clue with no repeats.' },
   { slug: 'lights-out',      title: 'Lights Out',          category: 'Puzzle',difficulty: 3, estMinutes: 10, desc: 'Toggle cells — and their neighbours — until every light is off.' },
   { slug: 'bridges-hashi',   title: 'Bridges (Hashi)',     category: 'Puzzle', difficulty: 4, estMinutes: 10, desc: 'Connect islands with straight bridges matching each island\'s number.' },
