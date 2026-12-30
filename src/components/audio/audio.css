@@ -79,8 +79,6 @@
 /* Sounds to start from. */
 .st-tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
 .st-tracks > .ant-btn { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; height: auto; min-width: 0; padding: 14px; border-radius: 18px; border: 1px solid var(--line); background: rgb(var(--surface-1-c) / 0.6); text-align: left; }
-/* The glass that glides to the next one (motion/marker.js) can't copy two layers. */
-.st-tracks > [data-mo-ghost] { background: var(--picked) !important; }
 .st-tracks > .ant-btn > span { display: block; }
 .st-tracks b { font-size: 0.9375rem; font-weight: 600; color: rgb(var(--ink-1-c)); }
 .st-tracks i { display: flex; align-items: center; gap: 2px; height: 28px; }

@@ -44,8 +44,6 @@
 }
 .vs-pick:active { transform: scale(0.985); }
 @media (hover: hover) { .vs-pick:not([aria-pressed="true"]):hover { background: rgb(var(--ink-1-c) / 0.08); } }
-/* The glass that glides to the next one (motion/marker.js) can't copy two layers. */
-[data-mo-tabs]:has(> .vs-pick) > [data-mo-ghost] { background: var(--picked) !important; }
 
 /* A shape drawn beside its name, inside a CategoryRail */
 .vs-shape { display: flex; align-items: center; gap: 8px; height: 20px; }
