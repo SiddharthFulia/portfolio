@@ -19,7 +19,7 @@ const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list'
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
 const ASKED = /\b(asked (at|by|in)|interviews? at|google|amazon|facebook|microsoft|netflix|bloomberg|uber)\b/i
 // Names that are first of all titles on practice sites: for the search only, never on the page.
-const TITLES = /\b(two|three|four|[234]) ?-?sum\b|\bmin stack\b|house robber|trapping rain|most water|number of islands|jump game|climbing stairs|rotting oranges|longest substring without/i
+const TITLES = /\b(two|three|four|[234]) ?-?sum\b|\bmin stack\b|house robber|trapping rain|container with (the )?most water|number of islands|jump game|climbing stairs|rotting oranges|longest substring without|merge k sorted|network delay time|cheapest flights|graph valid tree|min cost to connect|coin change|word break|course schedule|unique paths|koko|asteroid collision|daily temperatures|valid parentheses|valid palindrome|valid anagram|group anagrams/i
 const HYPE = /\b(simply|just simply|easily|obviously|of course|blazing|super|awesome|powerful|elegant|beautiful|magic(al)?|delve|leverage|seamless|crucial|ultimate|unleash)\b/i
 // In a page these two look like a value that is missing. A text about them says so with
 // means: ['NaN'], and scripts/check-heads.mjs lets the word pass on that page alone.
@@ -65,6 +65,7 @@ export function checkText(p, slugs) {
   for (const t of p.topics ?? []) if (!TOPICS_BY_SLUG[t]) bad(`there is no topic page "${t}"`)
   text('title', p.title, 6, 60)
   if (/[.!?:]$/.test(p.title) || p.title === p.title.toUpperCase()) bad('the title is a name, not a sentence')
+  if (TITLES.test(p.title)) bad('the title is that of a practice site. Say it in words of our own, and put the old name into `also`')
   text('about', p.about, 50, 155)
   long('task', p.task, 120, 900)
   ;(p.also ?? []).forEach((t) => text('also', t, 2, 60))
@@ -171,6 +172,14 @@ export function checkText(p, slugs) {
   }
   for (const w of p.means ?? []) if (!HOLES.includes(w)) bad(`means: only ${HOLES.join(' and ')} need it, not “${w}”`)
   p.texts = texts
+  return out
+}
+
+// Two pages with the same sample. Short lists such as [1, 2, 3] may meet.
+export function sameSamples(problems, wanted) {
+  const at = new Map(), out = []
+  for (const p of problems) for (const e of p.examples) for (const v of new Set([JSON.stringify(e.in), ...Object.values(e.in).map((v) => JSON.stringify(v)).filter((v) => v.length > 16)].filter((v) => v.length > 12))) at.set(v, new Set([...(at.get(v) ?? []), p.slug]))
+  for (const [v, slugs] of at) if (slugs.size > 1 && [...slugs].some((s) => wanted.has(s))) out.push([[...slugs].find((s) => wanted.has(s)), `the sample ${v.slice(0, 60)} stands in ${[...slugs].join(' and ')}`])
   return out
 }
 

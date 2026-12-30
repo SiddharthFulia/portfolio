@@ -2,6 +2,7 @@
 //
 //   BASE_URL=http://localhost:4173 node scripts/test-algorithms-browser.mjs            all problems, then the panel
 //   BASE_URL=… node scripts/test-algorithms-browser.mjs pair-with-given-sum            only these: the look, and our solution handed in
+//   BASE_URL=… node scripts/test-algorithms-browser.mjs --panel                         overview, sections and the panel, without the problem pages
 //   PYODIDE=<folder>     files of Pyodide 0.24.1, to run Python without a download
 //   COMPILERS=<folder>   jdk/ and gcc/: the stand-in for the compiler service then really compiles
 //   SHOTS=<folder>       saves a picture of every page, wide and on a phone
@@ -19,8 +20,8 @@ import { allProblems } from './algorithms/files.mjs'
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173', { PYODIDE, COMPILERS, SHOTS } = process.env
-const names = process.argv.slice(2)
-const all = await allProblems(), problems = all.filter((p) => !names.length || names.includes(p.slug))
+const names = process.argv.slice(2).filter((a) => a !== '--panel'), panelOnly = process.argv.includes('--panel')
+const all = await allProblems(), problems = panelOnly ? [] : all.filter((p) => !names.length || names.includes(p.slug))
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 let bad = 0
 const say = (ok, text) => { if (!ok) bad++; if (!ok || !names.length) console.log(`${ok ? '  ok ' : 'FAIL '} ${text}`) }
@@ -149,10 +150,10 @@ if (!names.length) {
   await look('/algorithms')
   for (const s of SECTIONS) if (all.some((p) => p.section === s.id)) await look(`/algorithms/problems/${s.id}`)
 }
-say(!bad, `${problems.length} pages at 1440, 1024, 390 and 360 px`)
+say(!bad, `${panelOnly ? 'overview and sections' : `${problems.length} problem pages`} at 1440, 1024, 390 and 360 px`)
 
 /* ── Our own solution is accepted, on every page and in every language ── */
-{
+if (!panelOnly) {
   const langs = ['js', ...(PYODIDE ? ['python'] : []), ...(COMPILERS ? ['java', 'cpp'] : [])], rest = [...problems]
   const before = bad
   let handed = 0, again = 0
@@ -345,6 +346,12 @@ if (!names.length) {
   await hub.getByRole('radio', { name: /^Hard/ }).first().click(); await hub.waitForSelector('.alg-found')
   const hard = await hub.locator('.alg-found .alg-problem').count()
   say(hard === all.filter((x) => x.level === 'hard').length && await lessons() === before, `the filter of the problems leaves ${hard} hard ones and does not touch the ${before} lessons`)
+  // The way back from a problem leads to the same list, and so does the address.
+  await hub.getByLabel('Search lessons and problems').fill('tree'); await hub.waitForTimeout(900)
+  const left = await hub.locator('.alg-found .alg-problem').count(), where = hub.url()
+  await hub.locator('.alg-found .alg-problem a, a.alg-problem').first().click(); await hub.waitForSelector('.alg-editor')
+  await hub.goBack(); await hub.waitForSelector('.alg-found')
+  say(left > 0 && left < hard && hub.url() === where && /level=hard/.test(where) && /q=tree/.test(where) && await hub.locator('.alg-found .alg-problem').count() === left, `search and level are in the address (${where.split('?')[1]}): ${left} problems, and as many after the way back`)
   for (const e of hub.errors) say(false, `an error on the overview: ${e}`)
   await hub.context().close()
 

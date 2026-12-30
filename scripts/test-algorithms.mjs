@@ -29,7 +29,7 @@ import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
 import { powerOf } from '../src/algorithms/cost.js'
 import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
-import { checkText, holeIn, twins } from './algorithms/check-text.mjs'
+import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.mjs'
 import { allProblems } from './algorithms/files.mjs'
 import { FIXTURES } from './algorithms/fixtures.mjs'
 import { compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
@@ -64,7 +64,7 @@ for (const { id } of SECTIONS) {
 /* ── The fields and the texts ── */
 const sound = asked.filter((p) => { const found = checkText(p, slugs); found.forEach((t) => fail(p.slug, t)); return p.approaches?.every((a) => a.marks && a.steps) && p.call && p.examples })
 for (const p of all) if (!asked.includes(p)) checkText(p, slugs)
-twins(all, new Set(asked.map((p) => p.slug))).forEach(([slug, t]) => fail(slug, t))
+for (const [slug, t] of [...twins(all, new Set(asked.map((p) => p.slug))), ...sameSamples(all, new Set(asked.map((p) => p.slug)))]) fail(slug, t)
 
 /* ── The limits of a task and its tests ── */
 const flat = (v) => (Array.isArray(v) ? v.flatMap(flat) : [v])
