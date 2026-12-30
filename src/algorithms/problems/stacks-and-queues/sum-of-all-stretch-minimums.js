@@ -39,7 +39,7 @@ export default {
     views: { links: { type: 'row', bars: true, label: 'strength of each link' } },
     *steps({ links }) {
       const draw = (say, tone = {}, piece, vars = {}) => ({ say, vars, links: { cells: links, tone, span: piece ? { piece } : {} } })
-      yield draw('A chain of five links. The numbers say how much each of them carries.')
+      yield draw('A chain of five links. The numbers say how much each of them carries. We want to know what all its pieces carry together.')
       yield draw('A piece is a run of neighbours, such as 5, 3, 3. It breaks at its weakest link, so it carries 3.', { pair: [2], good: [3, 4] }, [2, 4], { carries: 3 })
       yield draw('The weakest link may stand in the middle. 4, 2, 5 carries only 2, although both ends are stronger.', { pair: [0, 2], good: [1] }, [0, 2], { carries: 2 })
       yield draw('4 and 5 without the 2 are not a piece, because they do not hang together.', { bad: [0, 2], gone: [1] })

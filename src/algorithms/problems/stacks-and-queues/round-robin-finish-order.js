@@ -49,7 +49,7 @@ export default {
     *steps({ sizes }) {
       const plan = [[0, 3, 0], [3, 5, 1], [5, 8, 2], [8, 11, 3], [11, 14, 4], [14, 16, 0], [16, 19, 2], [19, 20, 4], [20, 21, 2]]
       const draw = (say, k, tone = {}, done = {}, now, vars = {}) => ({ say, vars, files: table([['blocks', sizes], ['complete at', sizes.map((_, i) => done[i] ?? null)]], { good: cells(1, Object.keys(done).map(Number)), ...(now !== undefined && { now: [[0, now]] }) }), sent: { bars: plan.map(([a, b, i], n) => [a, b, n < k ? file(i) : '']).slice(0, Math.max(k, 1)), row: plan.map((p) => p[2]).slice(0, Math.max(k, 1)), tone } })
-      yield draw('Five files wait in line, A first. One turn is 3 blocks, so A sends 3 of its 5 and goes to the end of the line.', 1, { now: [0] }, {}, 0)
+      yield draw('Five files wait in line. When is each of them complete? One turn is 3 blocks, so A sends 3 of its 5 and goes to the end.', 1, { now: [0] }, {}, 0)
       yield draw('B needs only 2 blocks. It is complete when the server has sent 3 + 2 = 5 blocks in all.', 2, { good: [1], kept: [0] }, { 1: 5 }, 1)
       yield draw('Nobody waits for the rest of a turn: C begins right at 5, not at 6.', 3, { now: [2], kept: [0, 1] }, { 1: 5 }, 2)
       yield draw('D is complete at 11. Its 3 blocks fit exactly into one turn, so it does not join the line again.', 4, { good: [3], kept: [0, 1, 2] }, { 1: 5, 3: 11 }, 3)

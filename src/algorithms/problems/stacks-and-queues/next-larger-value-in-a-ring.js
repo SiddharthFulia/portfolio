@@ -46,7 +46,7 @@ export default {
     *steps({ heights }) {
       const n = heights.length, ring = shore(heights)
       const draw = (say, tone = {}, paths = {}, notes) => ({ say, shore: { ...ring, tone, paths, ...(notes && { notes }) } })
-      yield draw('Seven towers around a lake. The list begins at the top with the 5 and goes on clockwise.')
+      yield draw('Seven towers around a lake, clockwise from the 5 at the top. For each one we look for the first taller tower that follows.')
       yield draw('From the 3 the next tower is the 9. It is taller, so the walk ends there.', { now: [1], good: [2] }, { good: path(1, 1, n) })
       yield draw('From the lower 7 on the right: the next one is a 7 too. Equal is not taller, so it goes on.', { now: [3], bad: [4] }, { now: path(3, 1, n) })
       yield draw('The 4 is the last one in the list, but the shore goes on. The 5 comes next and is taller.', { now: [6], good: [0] }, { good: path(6, 1, n) })
