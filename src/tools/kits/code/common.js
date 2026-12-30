@@ -22,6 +22,15 @@ export const hexOf = (bytes, between = "") => Array.from(bytes, (b) => b.toStrin
 export const quoted = (s, most = 40) => `“${s.length > most ? `${s.slice(0, most)}…` : s}”`;
 export const lineAt = (text, i) => text.slice(0, i).split("\n").length;
 
+/** JSON whose numbers keep every digit when they are written again: 12345678901234567890 and 1.0 stay. */
+export const exactJson = (text) => JSON.parse(text, (_, v, at) => (typeof v === "number" && at?.source && at.source !== String(v) && JSON.rawJSON ? JSON.rawJSON(at.source) : v));
+/** { … }, and neither a list nor a number that keeps its digits. */
+export const isMap = (v) => !!v && typeof v === "object" && !Array.isArray(v) && !JSON.isRawJSON?.(v);
+/** What to say where the browser is too old for that. */
+export const digitsLost = (text) => (!JSON.rawJSON && /\d{17}/.test(text) ? "Your browser rounds numbers with more than 16 digits, so the last ones may be wrong here." : undefined);
+/** The number behind what exactJson gives. */
+export const numberOf = (v) => (typeof v === "number" ? v : v && typeof v === "object" && JSON.isRawJSON?.(v) ? Number(v.rawJSON) : null);
+
 export function toB64(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
@@ -48,7 +57,8 @@ export function kindOfBytes(bytes) {
 /** Bytes that are no text, as an answer. */
 export const notText = (bytes) => {
   const kind = kindOfBytes(bytes);
-  return { text: hexOf(bytes.subarray(0, 20_000), " "), label: "Bytes in hex", mono: true, note: kind ? `This is not text. It starts like ${kind[0]}. "Base64 to a file" can save it.` : "These bytes are not text in UTF-8, so you see them in hex." };
+  const cut = bytes.length > 20_000 ? ` Here are the first 20,000 of ${count(bytes.length)} bytes.` : "";
+  return { text: hexOf(bytes.subarray(0, 20_000), " "), label: "Bytes in hex", mono: true, note: `${kind ? `This is not text. It starts like ${kind[0]}. "Base64 to a file" can save it.` : "These bytes are not text in UTF-8, so you see them in hex."}${cut}` };
 };
 const both = ["encode", "decode"];
 export const wayField = (a = "Encode", b = "Decode") => ({ id: "way", label: "Direction", type: "choice", options: [[both[0], a], [both[1], b]] });

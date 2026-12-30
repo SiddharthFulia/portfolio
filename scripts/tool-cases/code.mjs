@@ -1,6 +1,7 @@
 // Known answers for the developer shelf. Where they come from is said next to them.
 const B = "\\";
 const MEGA = (s, n = 1e6) => s.repeat(Math.ceil(n / s.length)); // a big file: an answer that takes more than two seconds fails
+const TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"; // secret: your-256-bit-secret
 const ROWS = `<table>${MEGA('<tr class="r"><td><a href="/t">Tea &amp; cake</a></td><td> <em>x</em> y <b>z</b></td></tr>\n')}</table>`;
 const has = (...parts) => (r) => parts.every((p) => (p instanceof RegExp ? p.test(r.text) : r.text.includes(p)));
 
@@ -157,6 +158,12 @@ export default {
     { in: "eyJhbGciOiJub25lIn0.eyJpc3MiOiJqb2UifQ.", want: (r) => /not signed/.test(found(r)[0][1]) },
     { in: "only.two", error: /three parts/ },
     { in: "abcd.abcd.abcd", error: /JSON/ },
+    // 105 tokens in 13 algorithms, signed by node with keys in every form, gave the right answer
+    { in: `Cookie: a=b; s=${TOKEN}; c=d`, with: { key: "your-256-bit-secret\n" }, want: finds("ok", /signature is right.*line end around/) },
+    { in: TOKEN, with: { key: '{"keys":[{"kid":"a"},{"kid":"b"}]}' }, want: finds("warn", /2 keys and the token does not say/) },
+    { in: TOKEN, with: { key: "-----BEGIN PRIVATE KEY-----" }, want: finds("bad", /private key/) },
+    { in: `eyJhbGciOiJIUzI1NiJ9.${btoa('{"id":12345678901234567890,"exp":1900000000000}').replace(/=+$/, "")}.xx`, want: (r) => r.text.includes("12345678901234567890") && finds("warn", /far too late.*milliseconds/)(r) },
+    { in: `eyJhbGciOiJIUzI1NiJ9.${btoa('{"exp":"1900000000"}').replace(/=+$/, "")}.xx`, want: finds("warn", /can't be read.*the text “1900000000”/) },
   ],
   "jwt-maker": [
     { with: { payload: '{"sub":"1234567890","name":"John Doe","iat":1516239022}', secret: "your-256-bit-secret", ends: "0", iat: false }, want: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c" }, // the best known token there is
@@ -169,6 +176,9 @@ export default {
     { with: { from: "slack", secret: "8f742231b10e8888abcd99yyyzzz85a5", time: "1531420618", got: "", body: "token=xyzz0WbapA4vBCDEFasx0q6G&team_id=T1DC2JH3J&team_domain=testteamnow&channel_id=G8PSS9T3V&channel_name=foobar&user_id=U2CERLKJA&user_name=roadrunner&command=%2Fwebhook-collect&text=&response_url=https%3A%2F%2Fhooks.slack.com%2Fcommands%2FT1DC2JH3J%2F397700885554%2F96rGlfmibIGlgcZRskXaIFfN&trigger_id=398738663015.47445629121.803a0bc887a14d10d2c447fce8b6703c" }, want: "v0=a2114d57b48eac39b9ad189dd8316235a7b4a8d21a10bd27519666489c69b503" }, // docs.slack.dev, verifying requests
     { with: { from: "hex", secret: "key", body: "The quick brown fox jumps over the lazy dog", hash: "SHA-1", got: "" }, want: "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9" },
     { with: { got: "sha256=00" }, want: (r) => found(r)[0][0] === "bad" },
+    // openssl dgst -sha256 -hmac "key"; a text field can't hold CR LF, so the page tries that itself
+    { with: { from: "hex", secret: "key", body: "a\nb", got: "31cbb0be80d9f0bbc3f7f0ff7bd1b7d9cd7b3f8d3ea9f8f7d4c1e3f0b9b9a5b1" }, want: finds("bad", /differ/) },
+    { with: { from: "hex", secret: "key ", body: "The quick brown fox jumps over the lazy dog", hash: "SHA-1", got: "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9" }, want: finds("warn", /one change.*secret has no space/) },
     { with: { from: "stripe" }, error: /Stripe-Signature/ },
     { with: { from: "slack", time: "" }, error: /timestamp/ },
   ],
