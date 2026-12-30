@@ -189,12 +189,13 @@ const TEACH = (s, hand, n) => {
 }
 const LESSON = (slug, lines, touch) => ({ seconds: 14, lines, touch, play: TEACH, store: { ...MODE(slug, 'Easy'), [`codex.${slug}.coach`]: 'done' }, from: (s) => s.way && s.way.length === s.show })
 
-// A new round with dice of its own, so that a film goes the same way every time,
-// however long the camera had to wait for the page before it.
+// A new round, with dice of its own and others for what is only drawn: so a film
+// goes the same way every time, however long the camera had to wait before it.
 const afresh = (seed) => {
-  Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
-  Math.random()
+  const dice = (a) => () => (a = (a * 48271) % 2147483647) / 2147483647
+  Math.random = dice(seed * 7919)
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r', bubbles: true }))
+  Math.random = dice(1)
 }
 
 // Frogger, looking before every hop. A key is down for six frames, and `pace`
@@ -267,6 +268,16 @@ const toTheStars = (s, hand, n) => {
   if (way !== (hand.way ?? 0) && n > (hand.since ?? 0) + (way && hand.way ? 16 : 8)) { hand.way = way; hand.since = n }
   hand.key('ArrowLeft', !s.time ? false : hand.way < 0)
   hand.key('ArrowRight', !s.time || hand.way > 0)
+}
+
+// Icy Tower, thirty floors below the rim: jump is held, and the arrows change right after each kick.
+const upTheTower = (s, hand, n) => {
+  if (n === 1) s.up = 150 * 90
+  if (n < 40) return
+  if (s.wall && s.since > 0.05) hand.to = -s.wall
+  hand.key('ArrowLeft', hand.to < 0)
+  hand.key('ArrowRight', !(hand.to < 0))
+  if (n > 58) hand.key('Space', true)
 }
 
 export const GAME_SHOTS = {
@@ -904,10 +915,11 @@ export const GAME_SHOTS = {
     still: 92,
     // The last pairs of the night: the film ends when the day breaks.
     how: {
-      seconds: 14,
-      lines: [[0, 'Press Space and the bird beats its wings.'], [3.5, 'Let it sink, then beat again: through the gap.'], [8, 'Every pair you pass lights up.'], [11, 'With 50 pairs lit the day breaks: you have won.']],
+      seconds: 13,
+      lines: [[0, 'Press Space and the bird beats its wings.'], [2.6, 'Let it sink, then beat again: through the gap.'], [6.4, 'Every pair you pass lights up.'], [10.4, 'With 50 pairs lit the day breaks: you have won.']],
       touch: ['Tap and the bird beats its wings.', 'Let it sink, then tap again: through the gap.', 'Every pair you pass lights up.', 'With 50 pairs lit the day breaks: you have won.'],
       store: MODE('flappy', 'Easy'),
+      from: (s, n) => n > 48,
       play: (s, hand, n) => {
         if (n === 0) s.score = 42
         const gate = s.gates.find((g) => g.at - s.far + 68 > 112), low = gate ? gate.low - 18 - Math.min(40, (gate.low - gate.top) * 0.2) : 300
@@ -932,11 +944,11 @@ export const GAME_SHOTS = {
     still: 13,
     // The last stretch up to the stars.
     how: {
-      seconds: 14,
-      lines: [[0, 'It jumps by itself. Left and right steer it.'], [4, 'Come down on a leaf and it jumps again.'], [8, 'Go around the beetles, or land on them.'], [11.5, 'Up among the stars you have won.']],
+      seconds: 13,
+      lines: [[0, 'It jumps by itself. Left and right steer it.'], [3.4, 'Come down on a leaf and it jumps again.'], [7, 'Go around the beetles, or land on them.'], [10.4, 'Up among the stars you have won.']],
       touch: ['It jumps by itself. Hold left or right to steer.', 'Come down on a leaf and it jumps again.', 'Go around the beetles, or land on them.', 'Up among the stars you have won.'],
       store: MODE('doodle-jump', 'Easy'),
-      from: (s, n) => n > 2,
+      from: (s, n) => n > 43,
       play: `(s, hand, n) => { if (n) (${toTheStars})(s, hand, n); else (${afresh})(9) }`,
     },
   },
@@ -953,49 +965,44 @@ export const GAME_SHOTS = {
     still: 34,
     // The last floors below the rim, from a stand.
     how: {
-      seconds: 14,
-      lines: [[0, 'Hold Space and run at a wall.'], [2.5, 'The goat kicks off. Change the arrow right after it.'], [6.5, 'Kick after kick without a break lifts higher.'], [11, 'Up on the rim, at floor 180, you have won.']],
+      seconds: 12,
+      lines: [[0, 'Hold Space and run at a wall.'], [1.8, 'The goat kicks off. Change the arrow right after it.'], [5, 'Kick after kick without a break lifts higher.'], [9, 'Up on the rim, at floor 180, you have won.']],
       touch: ['Hold jump and run at a wall.', 'The goat kicks off. Change the arrow right after it.', 'Kick after kick without a break lifts higher.', 'Up on the rim, at floor 180, you have won.'],
       store: MODE('icy-tower', 'Easy'),
-      play: (s, hand, n) => {
-        if (n === 0) s.up = 150 * 90
-        if (n < 40) return
-        if (s.wall && s.since > 0.05) hand.to = -s.wall
-        hand.key('ArrowLeft', hand.to < 0)
-        hand.key('ArrowRight', !(hand.to < 0))
-        if (n > 58) hand.key('Space', true)
-      },
+      from: (s, n) => n > 62,
+      play: `(s, hand, n) => { if (n) (${upTheTower})(s, hand, n); else (${afresh})(1) }`,
     },
   },
   // Looks before it hops: some frogs sit in their lotus, the next one is just about to land.
   frogger: {
     store: MODE('frogger', 'Easy'),
     peek: /cfg:\w+,rand:\w+,score:0,level:1,lives:\w+\.lives/,
-    play: `(s, hand, n) => { if (n) (${toTheLotus})(s, hand, n, 6); else (${afresh})(8) }`,
+    play: `(s, hand, n) => { if (n) (${toTheLotus})(s, hand, n, 6); else (${afresh})(3) }`,
     ready: (s) => s.homes.filter(Boolean).length > 1 && s.y > 80 && s.y < 120 && !s.down && [1, 4, 7, 10, 13].some((c, i) => !s.homes[i] && s.x - c * 40 > 50 && s.x - c * 40 < 90),
     still: 20,
     // Four are home already: the fifth crosses the road and the river.
     how: {
-      seconds: 13,
-      lines: [[0, 'One press is one hop. Wait for a gap between the cars.'], [5.2, 'On the river, hop from raft to raft.'], [8.4, 'A frog in each of the five lotus flowers: you have won.']],
+      seconds: 11.8,
+      lines: [[0, 'One press is one hop. Wait for a gap between the cars.'], [5.6, 'On the river, hop from raft to raft.'], [8.8, 'A frog in each of the five lotus flowers: you have won.']],
       touch: ['One tap or swipe is one hop. Wait for a gap between the cars.', 'On the river, hop from raft to raft.', 'A frog in each of the five lotus flowers: you have won.'],
-      from: (s, n) => n > 2,
-      play: `(s, hand, n) => { if (!n) (${afresh})(8); if (n === 1) s.homes = [true, true, false, true, true]; if (n > 45 && s.level < 2) (${toTheLotus})(s, hand, n, 19) }`,
+      from: (s, n) => n > 49,
+      play: `(s, hand, n) => { if (!n) (${afresh})(7); if (n === 1) s.homes = [true, true, false, true, true]; if (n > 45 && s.level < 2) (${toTheLotus})(s, hand, n, 19) }`,
     },
   },
+  // In the middle of the room, two of the cleaners pale and close.
   pacman: {
     store: MODE('pacman', 'Easy'),
     peek: /cfg:\w+,rand:\w+,score:0,level:1,lives:\w+\.lives/,
-    play: `(s, hand, n) => { if (n) (${afterCrumbs})(s, hand, n); else (${afresh})(10) }`,
-    ready: (s) => s.mode === 'frightened' && s.power > 4.5 && s.chasers.some((g) => g.mode === 'frightened' && !g.home && Math.hypot(g.x - s.pac.x, g.y - s.pac.y) < 2.4),
-    still: 24,
+    play: `(s, hand, n) => { if (n) (${afterCrumbs})(s, hand, n); else (${afresh})(23) }`,
+    ready: (s) => s.mode === 'frightened' && s.power > 4.5 && s.pac.y > 4 && s.pac.y < 25 && s.chasers.some((g) => g.mode === 'frightened' && !g.home && Math.hypot(g.x - s.pac.x, g.y - s.pac.y) < 2.4),
+    still: 8,
     // Straight to the battery in the corner, then after the cleaners.
     how: {
-      seconds: 15,
-      lines: [[0, 'The arrow keys choose the way. Eat every crumb.'], [2.4, 'Keep away from the four cleaners.'], [4.6, 'A battery turns them around: now you chase them.']],
+      seconds: 12,
+      lines: [[0, 'The arrow keys choose the way. Eat every crumb.'], [1.6, 'Keep away from the four cleaners.'], [3.7, 'A battery turns them around: now you chase them.']],
       touch: ['Swipe to choose the way. Eat every crumb.', 'Keep away from the four cleaners.', 'A battery turns them around: now you chase them.'],
-      from: (s, n) => n > 2,
-      play: `(s, hand, n) => { if (!n) (${afresh})(1); if (n > 45) (${afterCrumbs})(s, hand, n, true) }`,
+      from: (s, n) => n > 49,
+      play: `(s, hand, n) => { if (!n) (${afresh})(10); if (n > 45) (${afterCrumbs})(s, hand, n, true) }`,
     },
   },
   galaga: {
