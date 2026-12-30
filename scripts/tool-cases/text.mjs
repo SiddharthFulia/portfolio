@@ -20,6 +20,7 @@ export default {
     { in: "The price is Rs. 500. Buy it now. Dr. A. Rao of the U.S. Army said so at 5 p.m. yesterday.", want: (r) => of(r.stats, "Sentences") === "3" },
     { in: "No. That is wrong. See No. 5.", want: (r) => of(r.stats, "Sentences") === "3" },
     { in: "डॉ. शर्मा आए। रु. ५०० दिए।", want: (r) => of(r.stats, "Sentences") === "2" && r.big.value === "6" },
+    { do: async (page) => { const f = page.locator("input[type=file]").first(), field = page.locator(".tl-in-text"); await f.setInputFiles({ name: "excel.txt", mimeType: "text/plain", buffer: Buffer.from("\ufeffTea \u0939\u093f\u0928\u094d\u0926\u0940", "utf16le") }); await page.waitForFunction(() => document.querySelector(".tl-in-text").value === "Tea \u0939\u093f\u0928\u094d\u0926\u0940"); await f.setInputFiles({ name: "old.txt", mimeType: "text/plain", buffer: Buffer.from("caf\xe9 \x80 5", "latin1") }); await page.waitForFunction(() => document.querySelector(".tl-in-text").value === "caf\u00e9 \u20ac 5"); await f.setInputFiles({ name: "letter.docx", mimeType: "", buffer: Buffer.from("PK\x03\x04\x14\x00", "latin1") }); await page.getByText("letter.docx holds no plain text").waitFor(); assert.equal(await field.inputValue(), "caf\u00e9 \u20ac 5") } },
   ],
   "character-counter": [
     { in: "👨‍👩‍👧 é", want: "3" },
@@ -187,6 +188,7 @@ export default {
     { in: "item-5\nitem-3\n-2 degrees\nनंबर ४\n12,5 kg", with: { by: "num" }, want: "-2 degrees\nitem-3\nनंबर ४\nitem-5\n12,5 kg" },
     { in: "9\nx\n10", with: { by: "num", down: true }, want: "10\n9\nx" },
     { in: "👨‍👩‍👧‍👦\nabc\nनमस्ते\nab", with: { by: "len" }, want: "👨‍👩‍👧‍👦\nab\nabc\nनमस्ते" },
+    { do: async (page) => { await page.getByRole("radio", { name: "Shuffle" }).click(); await textIn(page, "Your lines", Array.from({ length: 30 }, (_, i) => `line ${i}`).join("\n")); const out = page.locator(".tl-out-text"); await page.waitForFunction(() => document.querySelector(".tl-out-text")?.value.includes("line 29")); const one = await out.inputValue(); await page.getByRole("button", { name: "Shuffle again" }).click(); await page.waitForTimeout(150); const two = await out.inputValue(); assert.notEqual(one, two); assert.equal(sorted(one.split("\n")), sorted(two.split("\n"))) } },
   ],
   "list-marks": [
     { in: "one\ntwo", want: "1. one\n2. two" },
@@ -269,6 +271,10 @@ export default {
     { do: async (page) => { const box = page.getByLabel("Your Markdown", { exact: true }); await box.fill("word"); await box.selectText(); await page.getByRole("button", { name: "Bold" }).click(); assert.equal(await box.inputValue(), "**word**"); await page.getByRole("button", { name: "Bold" }).click(); assert.equal(await box.inputValue(), "word"); await page.keyboard.press("Control+z"); assert.equal(await box.inputValue(), "**word**"); await box.fill("a\nb"); await box.selectText(); await page.getByRole("button", { name: "Numbered list" }).click(); assert.equal(await box.inputValue(), "1. a\n2. b") } },
     { do: async (page) => { const box = page.getByLabel("Your Markdown", { exact: true }); await box.fill(Array.from({ length: 80 }, (_, i) => `Paragraph ${i + 1} of a long text.`).join("\n\n")); await box.press("Control+End"); await box.pressSequentially(" End"); await frame(page).getByText("80 of a long text. End").waitFor(); await page.waitForTimeout(300); const f = page.frames().filter((x) => x.parentFrame() && x !== page.mainFrame()); const y = await Promise.all(f.map((x) => x.evaluate(() => scrollY))); assert(Math.max(...y) > 500, `the preview stays at the top (${y})`) } },
     { do: async (page, help) => { await textIn(page, "Your Markdown", "# Tea & <b>cake</b>"); const f = await help.save(page.getByRole("button", { name: "Download as a page" })); assert.match(f.bytes.toString(), /<h1 id="tea--cake">Tea &amp; <b>cake<\/b><\/h1>/) } },
+    { do: async (page) => { // whatever a text brings along sleeps in the preview, and the page says so
+    await textIn(page, "Your Markdown", 'Tea\n\n<script>parent.PWN=1</script><img src=x onerror="parent.PWN=2">\n\n<meta http-equiv="refresh" content="0;url=https://example.com/">\n\n<form action="https://example.com/"><button>Send</button></form>\n\n[one](javascript:parent.PWN=3)');
+    await frame(page).getByText("Tea").waitFor(); await page.getByText("They sleep in this preview").waitFor(); await frame(page).getByRole("button", { name: "Send" }).click(); await frame(page).getByRole("link", { name: "one" }).click(); await page.waitForTimeout(400); assert.equal(await page.evaluate(() => window.PWN), undefined); await frame(page).getByText("Tea").waitFor(); assert.equal(await page.locator(".tx-sheet iframe[data-front]").getAttribute("sandbox"), "")
+    await textIn(page, "Your Markdown", "A `<script>` in words."); await frame(page).getByText("in words").waitFor(); assert.equal(await page.getByText("They sleep in this preview").count(), 0) } },
   ],
   "markdown-table": [
     { do: async (page) => { await textIn(page, "Bring a table along", "Name;Age\nAnna;31\nBo | x;4"); await page.getByRole("button", { name: "Put it into the table" }).click(); await page.getByLabel("Heading, column 2").focus(); await page.getByRole("button", { name: "Text on the right" }).click(); assert.equal(await page.getByLabel("Markdown", { exact: true }).inputValue(), "| Name    | Age |\n| ------- | --: |\n| Anna    |  31 |\n| Bo \\| x |   4 |") } },
@@ -321,6 +327,7 @@ export default {
     { do: async (page) => { await page.getByRole("radio", { name: "15 s" }).click(); const f = page.locator(".tx-typing textarea"), want = (await f.getAttribute("aria-label")).replace("Type this: ", ""); await f.focus(); await f.pressSequentially(want.slice(0, 59)); await f.pressSequentially("\u00a4"); await page.getByText("words a minute", { exact: false }).last().waitFor({ timeout: 20_000 }); await page.locator(".tl-big-value").waitFor({ timeout: 20_000 });
       // 59 right letters in 15 seconds: 59 / 5 / 0.25 = 47.2 words a minute, 59 of 60 are right
       assert.equal(await page.locator(".tl-big-value").innerText(), "47 words a minute"); assert.match(await page.locator(".tl-stats").innerText(), /98%/) } },
+    { do: async (page) => { await page.getByRole("radio", { name: "15 s" }).click(); await page.getByRole("radio", { name: "Your text" }).click(); await textIn(page, "Your text", "\u0915\u093f\u0924\u093e\u092c \u0915\u0940 \u0926\u0941\u0915\u093e\u0928"); const f = page.locator(".tx-typing textarea"); await f.focus(); await f.pressSequentially("\u0915\u093f\u0924\u093e\u092c \u0915\u0940 \u0926\u0941\u0915\u093e\u0928", { delay: 40 }); await page.locator(".tl-stats").waitFor({ timeout: 20_000 }); assert.match(await page.locator(".tl-stats").innerText(), /100%/) } },
   ],
   // ── Reading and listening ──
   "read-aloud": [
@@ -328,9 +335,13 @@ export default {
       await page.addInitScript(() => { const said = window.said = [], v = [["Ada", "en-GB", true], ["Cloudy", "en-US", false], ["Lena", "de-DE", true]].map(([name, lang, localService]) => ({ name, lang, localService, voiceURI: name })); Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { constructor(t) { this.text = t } } }); Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => v, cancel() {}, pause() {}, resume() {}, speak(u) { said.push([u.voice.name, u.text]); setTimeout(() => u.onboundary({ name: "word", charIndex: 0, charLength: 3 }), 100); setTimeout(() => u.onend({}), 1800) } } }) });
       await page.reload(); await textIn(page, "Your text", "Der Tee ist kalt. Das ist schade."); assert.deepEqual(await page.locator("#tx-voice option").evaluateAll((l) => l.map((o) => o.value)), ["Ada", "Lena"]);
       await page.getByRole("button", { name: "Read it out" }).click(); await page.locator(".tx-aloud mark", { hasText: "Der" }).waitFor(); await page.locator(".tx-aloud mark", { hasText: "Das" }).waitFor(); await page.getByRole("button", { name: "Read it out" }).waitFor(); assert.deepEqual((await page.evaluate(() => window.said)).map(([v, t]) => [v, t.trim()]), [["Lena", "Der Tee ist kalt."], ["Lena", "Das ist schade."]]) } },
+    { do: async (page) => {
+    await page.addInitScript(() => { const v = [{ name: "Ada", lang: "en-GB", localService: true, voiceURI: "Ada" }]; Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => v, cancel() {}, speak() {} } }) });
+    await page.reload(); await textIn(page, "Your text", "The tea is cold."); assert.equal(await page.locator(".tl-note").count(), 0); await textIn(page, "Your text", "\u091a\u093e\u092f \u0920\u0902\u0921\u0940 \u0939\u0948\u0964"); await page.getByText("Your text looks like Hindi, and there is no voice for it on this device").waitFor() } },
   ],
   "speed-reader": [
     { do: async (page) => { await textIn(page, "Your text", "One two three. Four five."); const flash = page.locator(".tx-flash"); const word = async () => (await flash.innerText()).replace(/\s/g, ""); assert.equal(await word(), "One"); await page.getByRole("button", { name: "Next sentence" }).click(); assert.equal(await word(), "Four"); await page.getByRole("button", { name: "Sentence back" }).click(); await flash.press(" "); await page.getByText("Word 5 of 5").waitFor({ timeout: 5000 }); assert.equal(await word(), "five.") } },
+    { do: async (page) => { await textIn(page, "Your text", "..."); await page.getByText("There is no word in your text yet.").waitFor(); await page.getByRole("button", { name: "Next sentence" }).click(); await page.locator(".tx-flash").press("ArrowLeft"); await page.getByText("There is no word in your text yet.").waitFor() } },
   ],
   // ── Letters to play with ──
   "fancy-letters": [

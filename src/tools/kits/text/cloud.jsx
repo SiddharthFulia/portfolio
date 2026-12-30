@@ -2,8 +2,10 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { FileUp, RefreshCw, Undo2, X } from "lucide-react";
 import { Button } from "../../../components/ui";
+import { notice } from "../../../lib/notice";
 import { SaveButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
+import { NO_TEXT, readText } from "../../parts/files";
 import { canvas, toBlob } from "../../parts/pictures";
 import { layOut } from "./cloudLayout";
 import { COMMON } from "./count";
@@ -87,7 +89,7 @@ function Page({ def, tool, work }) {
       <div className="tl-panel">
         <div className="tl-in">
           <div className="tl-panel-head"><label htmlFor={`${tool.slug}-in`} className="tl-label">Your words</label><span className="tl-tools">
-            <label className="tx-file"><FileUp size={15} aria-hidden />File<input type="file" aria-label="Open a file" accept=".txt,.md,.csv,text/*" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) work.set({ text: (await f.text()).slice(0, 1_000_000), gone: [] }); }} /></label>
+            <label className="tx-file"><FileUp size={15} aria-hidden />File<input type="file" aria-label="Open a file" accept=".txt,.md,.csv,text/*" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const t = await readText(f); if (t === null) notice.warning(NO_TEXT(f.name)); else work.set({ text: t.slice(0, 1_000_000), gone: [] }); }} /></label>
             {text && <Button variant="subtle" onClick={() => work.set({ text: "", gone: [] })} icon={<X size={15} aria-hidden />}>Clear</Button>}</span></div>
           <textarea id={`${tool.slug}-in`} className="tl-input tl-area" rows={7} value={text} placeholder={values.from === "list" ? "Harbour 12\nBoats 9\nSalt 4" : SAMPLE} onChange={(e) => work.set({ text: e.target.value.slice(0, 1_000_000) })} />
         </div>

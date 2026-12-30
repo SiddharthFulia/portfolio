@@ -1,6 +1,7 @@
 // Tools that work on the lines of a text.
 import { num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
+import { shuffle } from "./chance.js";
 import { letters, lines, many as count, numberIn, wordsAt } from "./units.js";
 
 const SAMPLE = "pear\napple\nBanana\napple\n10 cherries\n2 plums\n\napple";
@@ -16,8 +17,8 @@ export const sortLines = {
   ],
   output: { label: "Sorted", file: "sorted.txt" },
   run(text, { by, down, caps }) {
-    const list = lines(text).filter((l) => l.trim());
-    if (by === "mix") for (let i = list.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [list[i], list[k]] = [list[k], list[i]]; }
+    let list = lines(text).filter((l) => l.trim());
+    if (by === "mix") list = shuffle(list);
     else {
       const words = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
       const of = new Map(list.map((l) => [l, by === "num" ? numberIn(l) ?? Infinity : by === "len" ? letters(l).length : 0])), by2 = (a, b) => (of.get(a) === of.get(b) ? 0 : of.get(a) - of.get(b)) || words.compare(a, b);
@@ -26,7 +27,7 @@ export const sortLines = {
       // lines without a number stay at the end, whichever way the numbers go
       if (down && by === "num") list.sort((a, b) => (of.get(a) === Infinity) - (of.get(b) === Infinity));
     }
-    return { text: list.join("\n"), stats: [["Lines", count(list.length)], ["Empty ones left out", count(lines(text).length - list.length)]] };
+    return { text: list.join("\n"), stats: [["Lines", count(list.length)], ["Empty ones left out", count(lines(text).length - list.length)]], again: by === "mix" ? "Shuffle again" : undefined };
   },
 };
 
@@ -124,7 +125,7 @@ export const wrapText = {
     { id: "cut", label: "Cut words that are too long", type: "switch" },
     { id: "lead", label: "In front of each line", type: "text", placeholder: "for example >" },
   ],
-  output: { label: "Wrapped", file: "wrapped.txt", mono: true },
+  output: { label: "Wrapped", file: "wrapped.txt", mono: true, whole: true },
   run(text, { at, join, cut, lead }) {
     const front = lead ? (/\s$/.test(lead) ? lead : `${lead} `) : "", room = Math.max(8, at - widthOf(front));
     const src = join ? text.replace(/\r\n?/g, "\n").replace(/([^\n])\n(?=[^\n\s])(?![-*+\u2022] |\d+[.)] )/g, "$1 ") : text;
