@@ -1,73 +1,55 @@
-// The way to say thanks: ko-fi.com, the only place that takes money here.
-//   <Kofi />          the panel of the contact page: a cup, two buttons, a code to scan
-//   <Kofi small />    one line at the end of a page; children follow the sentence
-import { useMemo, useState } from "react";
-import qrcode from "qrcode-generator";
-import { Check, Copy } from "lucide-react";
-import { notice } from "../lib/notice";
-import { Arrive } from "./redesign/motion";
-import { Button } from "./ui";
+// The way to support the site: ko-fi.com, the only place that takes money here.
+//   <Support />        the button in the header, only the cup where room is short
+//   <SupportEntry />   the same in the menu of a phone
+//   <Kofi />           the panel below every page, at the top of the footer
+// These are in the first download, so they are small. The rest is in support/
+// and comes when it is needed:
+//   Panel.jsx          what stands in that panel
+//   Large.jsx          the panel of the contact page (/coffee leads there), with a code to scan
+//   Line.jsx           one line after a result: a tool, a game, an algorithm
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { GlassEdge } from "./glass/GlassLens";
+import { rest } from "./support/when";
 import "./kofi.css";
 
 export const KOFI_URL = "https://ko-fi.com/siddharthfulia";
 
-// Dark on white in both themes: phone cameras need that.
-function Code({ size = 148 }) {
-  const [n, path] = useMemo(() => {
-    const qr = qrcode(0, "H");
-    qr.addData(KOFI_URL);
-    qr.make();
-    const count = qr.getModuleCount();
-    let d = "";
-    for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
-    return [count, d];
-  }, []);
-  return (
-    <svg viewBox={`-3 -3 ${n + 6} ${n + 6}`} width={size} height={size} role="img" aria-label="Code that opens Ko-fi on a phone" className="kofi-code">
-      <rect x="-3" y="-3" width={n + 6} height={n + 6} fill="#fff" /><path d={path} fill="#0a0a0e" />
-    </svg>
-  );
-}
+/** What every link to Ko-fi has. Whoever has been there is not asked again after a result. */
+export const toKofi = { href: KOFI_URL, target: "_blank", rel: "noreferrer", onClick: rest };
 
-export const Cup = () => (
-  <svg viewBox="0 0 120 120" aria-hidden className="kofi-cup">
-    <g className="kofi-steam" fill="none" strokeLinecap="round" strokeWidth="4"><path d="M42 42c-7-8 7-13 0-22" /><path d="M58 40c-7-9 7-15 0-25" /><path d="M74 42c-7-8 7-13 0-22" /></g>
-    <path d="M88 60h8a14 14 0 0 1 0 28h-9" fill="none" stroke="currentColor" strokeWidth="7" />
-    <path d="M24 52h68v28a22 22 0 0 1-22 22H46a22 22 0 0 1-22-22z" fill="currentColor" />
-    <path d="M58 91c-9-6-14-11-14-17a7.5 7.5 0 0 1 14-3.5A7.5 7.5 0 0 1 72 74c0 6-5 11-14 17z" className="kofi-heart" />
+export const Cup = ({ size = 20 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden className="kofi-cup">
+    <path className="kofi-steam" pathLength="1" d="M8.2 6.2c-1.3-1.5 1.3-2.5 0-4.2M12.8 6.2c-1.3-1.5 1.3-2.5 0-4.2" />
+    <path className="kofi-fill" d="M5.2 10.8h10.6v4.1a3.9 3.9 0 0 1-3.9 3.9H9.1a3.9 3.9 0 0 1-3.9-3.9z" />
+    <path d="M3.4 9h14.2v5.9a5.7 5.7 0 0 1-5.7 5.7H9.1a5.7 5.7 0 0 1-5.7-5.7zM17.6 10.6h1a2.8 2.8 0 0 1 0 5.6h-1.2" />
   </svg>
 );
 
-function CopyLink() {
-  const [done, setDone] = useState(false);
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(KOFI_URL); setDone(true); setTimeout(() => setDone(false), 1500); } catch { notice.error(`The browser did not allow copying. The address is ${KOFI_URL}`); }
-  };
-  return <Button variant="ghost" className="!min-h-[48px]" onClick={copy} icon={done ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}>{done ? "Copied" : "Copy link"}</Button>;
-}
+export const Support = ({ className = "" }) => (
+  <a {...toKofi} title="Buy me a coffee on Ko-fi" aria-label="Support this site: buy me a coffee on Ko-fi" className={`glass-btn kofi-btn ${className}`}>
+    <Cup /><span className="max-xl:hidden">Support</span><GlassEdge /><span aria-hidden className="glass-reach lg:hidden" />
+  </a>
+);
 
-const Open = () => <Button variant="primary" href={KOFI_URL} target="_blank" rel="noreferrer" className="!min-h-[48px] !px-6">Buy me a coffee</Button>;
+export const SupportEntry = () => (
+  <a {...toKofi} data-wb-item className="wb-tool text-left"><span className="wb-name kofi-entry">Support<Cup /></span><span className="wb-what">Buy me a coffee</span></a>
+);
 
-export default function Kofi({ small = false, className = "", children }) {
-  if (small)
-    return (
-      <aside className={`kofi kofi-small ${className}`}>
-        <Cup />
-        <p>Everything here is free and without ads. If it saved you some time, a coffee keeps it running.{children}</p>
-        <Open />
-      </aside>
-    );
-  return (
-    <Arrive>
-      <section id="coffee" className={`kofi kofi-large ${className}`}>
-        <Cup />
-        <div className="min-w-0">
-          <h2 className="text-h2">Buy me a <span className="serif-accent text-grad">coffee</span></h2>
-          <p className="mt-3 max-w-[46ch] text-pretty text-body text-ink-2">The tools and the games are free, without ads. A coffee keeps the site online and new tools coming.</p>
-          <div className="mt-6 flex flex-wrap gap-3"><Open /><CopyLink /></div>
-        </div>
-        <figure className="kofi-scan"><Code /><figcaption>Or scan it with your phone</figcaption></figure>
-      </section>
-    </Arrive>
-  );
+const Panel = lazy(() => import("./support/Panel").catch(() => ({ default: () => null })));
+
+/** Its room is there from the start; what stands in it is fetched when it is a screen away. */
+export default function Kofi() {
+  const { pathname } = useLocation();
+  const [near, setNear] = useState(false);
+  const room = useRef(null);
+  const own = pathname === "/contact"; // has the large one
+  useEffect(() => {
+    if (own || near) return undefined;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
+    io.observe(room.current);
+    return () => io.disconnect();
+  }, [own, near]);
+  if (own) return null;
+  return <div ref={room} className="kofi-room mx-auto max-w-container px-6 pt-16">{near && <Suspense fallback={null}><Panel key={pathname} path={pathname} /></Suspense>}</div>;
 }

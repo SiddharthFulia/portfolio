@@ -2,7 +2,7 @@
 // the old grey-slab Footer. Mounted once by App.jsx's ConditionalFooter and
 // hidden only inside Codex games (GameShell owns its own viewport chrome).
 //
-// Sections: "Keep exploring" (3 related GlassCards + Surprise me) → statement
+// Sections: the panel to support the site (Kofi.jsx) → "Keep exploring" (3 related GlassCards + Surprise me) → statement
 // + copy-email → full sitemap (every tool by name, from data/routes.js) →
 // bottom bar (©, Mumbai clock, back-to-top, theme toggle).
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
@@ -16,12 +16,12 @@ import SplitHeading from "../motion/SplitHeading";
 import { Arrive, Roll } from "../motion";
 import Marquee from "../ui/Marquee";
 import PourScroll from "../../effects/pour";
+import Kofi from "../../Kofi";
 
 // After the page: the footer is in the first download, the button it needs is not.
 const LightsOut = lazy(() => import("../../effects/flashlight/LightsOut").catch(() => ({ default: () => null })));
 
 const EMAIL = "siddharthfulia7@gmail.com";
-const KOFI_URL = "https://ko-fi.com/siddharthfulia";
 // Under a finger 44 px high, under a mouse as dense as text.
 const LINK = "footer-link flex min-h-[44px] items-center text-[15px] text-ink-2 transition-colors hover:text-ink-1 max-md:leading-snug md:inline-block md:min-h-0 md:py-1 md:text-[14px]";
 
@@ -88,6 +88,7 @@ export default function MegaFooter() {
   return (
     <footer className="pour-foot relative isolate overflow-clip border-t border-line">
       <PourScroll />
+      <Kofi />
       {/* ── Keep exploring ── */}
       <div className="mx-auto max-w-container px-6 pt-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -178,7 +179,6 @@ export default function MegaFooter() {
               <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className={LINK}>Resume</a></li>
               <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className={LINK}>GitHub</a></li>
               <li><a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer" className={LINK}>LinkedIn</a></li>
-              <li><a href={KOFI_URL} target="_blank" rel="noreferrer" className={LINK}>Buy me a coffee</a></li>
             </ul>
           </div>
         </nav>

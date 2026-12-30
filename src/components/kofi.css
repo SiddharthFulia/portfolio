@@ -1,21 +1,20 @@
-.kofi { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(115deg, color-mix(in srgb, var(--cat-ai) 16%, var(--surface-1)), var(--surface-1) 46%, color-mix(in srgb, var(--rose) 9%, var(--surface-1))); }
-.kofi-large { display: grid; gap: 1.75rem; align-items: center; border-radius: 28px; padding: 1.75rem; }
-.kofi-small { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; border-radius: 22px; padding: 1.1rem 1.25rem; }
-.kofi-small p { flex: 1 1 18rem; color: var(--text-2); text-wrap: pretty; }
-.kofi-small .ant-btn { flex-grow: 1; }
-.kofi-cup { flex: none; color: var(--accent); overflow: visible; }
-.kofi-small .kofi-cup { width: 52px; height: 52px; }
-.kofi-large .kofi-cup { width: 112px; height: 112px; }
-.kofi-heart { fill: var(--accent-ink); transform-origin: 58px 78px; }
-.kofi-steam path { stroke: color-mix(in srgb, var(--accent) 60%, transparent); stroke-dasharray: 26 60; animation: kofi-steam 3.6s ease-in-out infinite; }
-.kofi-steam path:nth-child(2) { animation-delay: -1.2s; }
-.kofi-steam path:nth-child(3) { animation-delay: -2.4s; }
-.kofi:hover .kofi-heart { animation: kofi-beat 0.9s ease-in-out infinite; }
-.kofi-scan { display: none; text-align: center; }
-.kofi-code { border-radius: 18px; }
-.kofi-scan figcaption { margin-top: 0.6rem; font-size: 0.875rem; color: var(--text-2); }
-@media (min-width: 640px) { .kofi-small .ant-btn { flex-grow: 0; } .kofi-large { grid-template-columns: auto 1fr; gap: 2.25rem; padding: 2.25rem; } }
-@media (min-width: 900px) { .kofi-large { grid-template-columns: auto 1fr auto; gap: 2.75rem; padding: 2.75rem 3rem; } .kofi-large .kofi-cup { width: 148px; height: 148px; } .kofi-scan { display: block; } }
-@keyframes kofi-steam { 0% { stroke-dashoffset: 26; opacity: 0; } 35%, 60% { opacity: 1; } 100% { stroke-dashoffset: -30; opacity: 0; } }
-@keyframes kofi-beat { 50% { scale: 1.16; } }
-@media (prefers-reduced-motion: reduce) { .kofi-steam path, .kofi:hover .kofi-heart { animation: none; } .kofi-steam path { stroke-dasharray: none; opacity: 0.7; } }
+/* The cup, the button in the header and the room of the panel: all of it is in
+   the first download. The rest is in support/. */
+.kofi-cup { flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.kofi-fill { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: 50% 100%; scale: 1 0.5; transition: scale 0.6s var(--ease-out); }
+.kofi-steam { stroke-dasharray: 1; opacity: 0.85; }
+.kofi-btn { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 2.25rem; height: 2.25rem; border-radius: 999px; font-size: 13px; font-weight: 600; color: rgb(var(--ink-2-c)); }
+.kofi-btn::before { background: rgb(var(--accent-c) / 0.13); }
+.kofi-btn > .kofi-cup, .kofi-entry > .kofi-cup { color: color-mix(in srgb, var(--accent) 82%, var(--text-1)); }
+.kofi-btn .kofi-steam { animation: kofi-steam 2.2s ease-in-out 0.8s 2; }
+@media (min-width: 1280px) { .kofi-btn { padding-inline: 0.7rem 0.85rem; } }
+@media (hover: hover) {
+  .kofi-btn:hover .kofi-fill { scale: 1; }
+  .kofi-btn:hover .kofi-steam { animation: kofi-steam 2.2s ease-in-out 0.8s 2, kofi-steam 1.8s ease-in-out infinite; }
+}
+.kofi-room { min-height: 26rem; }
+@media (min-width: 900px) { .kofi-room { min-height: 17.5rem; } }
+/* Begins and ends as it rests: drawn. */
+@keyframes kofi-steam { 38% { stroke-dashoffset: -1; opacity: 0; } 39% { stroke-dashoffset: 1; opacity: 0; } }
+html[data-tier="low"] .kofi-steam { animation: none; }
+@media (prefers-reduced-motion: reduce) { .kofi-btn .kofi-steam { animation: none; } }

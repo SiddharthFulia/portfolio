@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Cloud, Laptop, Lock, Plus } from "lucide-react";
-import Kofi from "../components/Kofi";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { Bone, Button } from "../components/ui";
 import { categoryAt } from "./categories";
@@ -63,7 +62,7 @@ const Waiting = () => <div role="status" aria-label="Loading" className="tl-benc
 /** The window opens here, so the work on this page stays as it is. */
 function Missing() {
   const { open, ask, close } = useWish();
-  return <> <AskLink onAsk={ask}>Missing a tool? Ask for it</AskLink><WishWindow open={open} onClose={close} /></>;
+  return <div className="tl-foot"><AskLink onAsk={ask}>Missing a tool? Ask for it</AskLink><WishWindow open={open} onClose={close} /></div>;
 }
 
 export default function ToolPage({ tool }) {
@@ -101,7 +100,7 @@ export default function ToolPage({ tool }) {
           </div>
           <ul className="tl-grid mt-6">{related.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
         </section>
-        <Kofi small className="mt-16"><Missing /></Kofi>
+        <Missing />
       </div>
     </div>
   );
