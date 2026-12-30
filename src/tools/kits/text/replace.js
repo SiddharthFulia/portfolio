@@ -1,11 +1,13 @@
 // Finding words, changing them, and keeping only the lines that have them.
 import { problem } from "../../problem.js";
 import { plain, runPattern } from "./pattern.js";
-import { lines, many, plural } from "./units.js";
+import { letters, lines, many, plural } from "./units.js";
 import { Marked, h } from "./view.js";
 
 const EDGE = "[\\p{L}\\p{M}\\p{N}_]";
 const whole = (s) => `(?<!${EDGE})(?:${s})(?!${EDGE})`;
+/** What to look for, found in both ways a letter like é can be stored. */
+const either = (s) => letters(s.normalize("NFC")).map((c) => { const d = c.normalize("NFD"); return d === c ? plain(c) : `(?:${plain(c)}|${plain(d)})`; }).join("");
 const unescape = (s) => s.replace(/\\(n|t|r|\\)/g, (_, c) => ({ n: "\n", t: "\t", r: "\r", "\\": "\\" })[c]);
 const SHOWN = 30_000;
 
@@ -24,14 +26,14 @@ export const findReplace = {
   output: { label: "Changed text", file: "replaced.txt" },
   async run(text, { how, find, pattern, to, pairs, caps, alone }) {
     let source, swap = to, map = null;
-    if (how === "words") { if (!find) problem("Write what to look for."); source = plain(find); }
+    if (how === "words") { if (!find) problem("Write what to look for."); source = either(find); }
     else if (how === "pattern") { if (!pattern) problem("Write a pattern, for example \\d+ for every number."); source = pattern; swap = unescape(to); }
     else {
       map = new Map();
-      for (const l of lines(pairs)) { if (!l.trim()) continue; const m = /^(.*?)\s*(?:=>|->|\u2192|\t)\s*(.*)$/.exec(l); if (!m || !m[1].trim()) problem(`"${l.trim().slice(0, 40)}" has no arrow. Write each pair as old => new.`); map.set(caps ? m[1].trim() : m[1].trim().toLowerCase(), m[2]); }
+      for (const l of lines(pairs)) { if (!l.trim()) continue; const m = /^(.*?)\s*(?:=>|->|\u2192|\t)\s*(.*)$/.exec(l); if (!m || !m[1].trim()) problem(`"${l.trim().slice(0, 40)}" has no arrow. Write each pair as old => new.`); map.set((caps ? m[1].trim() : m[1].trim().toLowerCase()).normalize("NFC"), m[2]); }
       if (!map.size) problem("Write at least one pair, for example color => shade.");
       if (map.size > 2000) problem("Up to 2,000 pairs work at once.");
-      source = [...map.keys()].sort((a, b) => b.length - a.length).map(plain).join("|");
+      source = [...map.keys()].sort((a, b) => b.length - a.length).map(either).join("|");
     }
     if (alone && how !== "pattern") source = whole(source);
     // Not every pattern people write is fine with the strict "u" rules
@@ -41,7 +43,7 @@ export const findReplace = {
     if (map) {
       let out = "", from = 0, n = 0;
       const marks = [];
-      for (const m of text.matchAll(new RegExp(source, flags))) { const s = map.get(caps ? m[0] : m[0].toLowerCase()) ?? m[0]; out += text.slice(from, m.index); if (marks.length < 2000) marks.push([out.length, out.length + s.length, "new"]); out += s; from = m.index + m[0].length; n += 1; }
+      for (const m of text.matchAll(new RegExp(source, flags))) { const s = map.get((caps ? m[0] : m[0].toLowerCase()).normalize("NFC")) ?? m[0]; out += text.slice(from, m.index); if (marks.length < 2000) marks.push([out.length, out.length + s.length, "new"]); out += s; from = m.index + m[0].length; n += 1; }
       return answer(out + text.slice(from), n, marks);
     }
     const r = await runPattern({ source, flags, text, swap });

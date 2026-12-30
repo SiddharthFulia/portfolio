@@ -123,7 +123,7 @@ export const compareTexts = {
     { id: "space", label: "Ignore spaces", type: "switch" },
   ],
   run(text, { view, caps, space }, second) {
-    const key = (s) => { let k = space ? s.replace(/\s+/g, s.trim() ? "" : " ") : s; if (caps) k = k.toLowerCase(); return k; };
+    const key = (s) => { let k = (space ? s.replace(/\s+/g, s.trim() ? "" : " ") : s).normalize("NFC"); if (caps) k = k.toLowerCase(); return k; };
     const rows = compareLines(text, second, key), n = (k) => rows.filter((r) => r.kind === k).length;
     let same = 0, all = 0;
     for (const r of rows) {
@@ -133,7 +133,7 @@ export const compareTexts = {
     }
     const alike = rows.every((r) => r.kind === "same");
     return {
-      big: { value: alike ? "The same" : share(same, all), label: alike ? undefined : "Alike", note: alike ? (text === second ? "Not a single character differs." : "Apart from what you chose to ignore, or how lines end.") : null },
+      big: { value: alike ? "The same" : share(same, all), label: alike ? undefined : "Alike", note: alike ? (text === second ? "Not a single character differs." : text.normalize("NFC") === second.normalize("NFC") ? "They look the same, but letters such as \u00e9 are stored in another way, so a program may not find them equal." : "Apart from what you chose to ignore, or how lines end.") : null },
       stats: [["Lines changed", many(n("changed"))], ["Added", many(n("new"))], ["Removed", many(n("gone"))], ["The same", many(n("same"))]],
       picture: h(Diff, { rows, view }),
     };
