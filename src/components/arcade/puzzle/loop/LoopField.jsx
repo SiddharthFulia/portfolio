@@ -16,7 +16,14 @@ export default function LoopField({ field, g, n, marks, won, tool, cursor, pad, 
     return () => el.removeEventListener('touchstart', hold)
   }, [won, field])
 
-  const box = useRef(null) // measured once per stroke: asking again makes the browser lay out
+  // Measured once per stroke, because asking makes the browser lay out, and again
+  // when the board changes its size under the finger (a note beside it got shorter).
+  const box = useRef(null)
+  useEffect(() => {
+    const size = new ResizeObserver(() => { box.current = null })
+    size.observe(field.current)
+    return () => size.disconnect()
+  }, [field])
   const spot = useCallback((e) => {
     if (e.type === 'pointerdown' || !box.current || e.pointerType === 'mouse') box.current = field.current.getBoundingClientRect()
     const k = (g.cols - 1 + 2 * pad) / box.current.width
