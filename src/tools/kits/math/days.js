@@ -28,6 +28,13 @@ export const today = () => { const t = new Date(); return dayNumber(t.getFullYea
 export function addMonths(n, k) { const { y, m, d } = fromNumber(n), t = y * 12 + m - 1 + k, a = Math.floor(t / 12), b = (((t % 12) + 12) % 12) + 1; return dayNumber(a, b, Math.min(d, monthDays(a, b))); }
 /** Whole years, months and days from a to b (a <= b). */
 export function between(a, b) { const f = fromNumber(a), t = fromNumber(b); let k = (t.y - f.y) * 12 + t.m - f.m; if (addMonths(a, k) > b) k--; return { years: Math.floor(k / 12), months: k % 12, days: b - addMonths(a, k), all: k }; }
+/** From one moment to a later one as this clock counts: whole days of the calendar, then what is left. A day on which the clocks change is still one day. */
+export function daysAndRest(a, b) {
+  const from = new Date(a), to = new Date(b), then = (k) => { const t = new Date(a); t.setDate(from.getDate() + k); return t.getTime(); };
+  let days = Math.round((Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) - Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) / 864e5);
+  if (days > 0 && then(days) > b) days--;
+  return { days, rest: b - then(days) };
+}
 /** ISO week: weeks start on Monday, week 1 has the first Thursday. */
 export function isoWeek(n) { const thursday = n - ((weekday(n) + 6) % 7) + 3, y = fromNumber(thursday).y; return { week: Math.floor((thursday - dayNumber(y, 1, 1)) / 7) + 1, year: y }; }
 export const isoWeeks = (y) => isoWeek(dayNumber(y, 12, 28)).week;

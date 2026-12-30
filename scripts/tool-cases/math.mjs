@@ -468,8 +468,17 @@ export default {
       const now = async () => (await list.locator(".ma-now b").allTextContents()).join();
       help.assert((await now()) === "18:30,14:00,06:00", `in summer it says ${await now()}`);
       await page.getByLabel("Day in Mumbai").fill("2026-12-30"); help.assert((await now()) === "18:30,13:00,05:00", `in winter it says ${await now()}`);
+      // Europe's clocks go forward on 28 March 2027 at 1:00 UTC, America's have done so on the 14th (zoneinfo)
+      await page.getByLabel("Day in Mumbai").fill("2027-03-28"); await page.getByLabel("Time in Mumbai", { exact: true }).fill("08:00"); help.assert((await now()) === "08:00,03:30,19:30", `on the day of the change it says ${await now()}`);
+      help.assert(await page.getByText("The clocks in London go forward an hour at 01:00 on this day.").isVisible(), "says that the clocks change");
+      await page.getByLabel("Day in Mumbai").fill("2026-12-30"); await page.getByLabel("Time in Mumbai", { exact: true }).fill("18:30");
       await page.getByRole("button", { name: "Take San Francisco away" }).click();
       help.assert(/from 14:30 to 18:00/.test(await page.locator(".ma-good").innerText()), `the overlap: ${await page.locator(".ma-good").innerText()}`);
+      // a first place whose own day has 23 hours: 14:00 there is 14:00, and the working hours are its own
+      await page.getByRole("button", { name: "Take Mumbai away" }).click(); await page.getByLabel("Day in London").fill("2027-03-28"); await page.getByLabel("Time in London", { exact: true }).fill("14:00");
+      help.assert((await now()) === "14:00", `14:00 on a day with 23 hours is ${await now()}`); help.assert(await page.getByText("It has 23 hours").isVisible(), "a day of 23 hours"); await add("berlin", "Berlin"); help.assert((await now()) === "14:00,15:00", `Berlin says ${await now()}`);
+      help.assert(/from 09:00 to 17:00/.test(await page.locator(".ma-good").innerText()), `the overlap on that day: ${await page.locator(".ma-good").innerText()}`);
+      await page.getByRole("button", { name: "Now", exact: true }).click(); const got = await now(); help.assert([0, 60000].some((off) => got.startsWith(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }).format(Date.now() - off))), `now in London is ${got}`);
       await page.getByLabel("Add a place").fill("atlantis"); help.assert(await page.getByText("No place with that name").isVisible(), "says that it knows no such place");
     } },
   ],
@@ -489,11 +498,12 @@ export default {
     { with: { from: "22:00", to: "06:00", rest: "", rate: "250" }, want: both("8 h", { "Pay for the day": "2,000.00" }) },
     { with: { from: "08:20", to: "16:05", rest: "45" }, want: (r) => r.big.value === "7 h" },
     { with: { rest: "900" }, error: /break/ },
+    { with: { from: "22:00", to: "06:30", rest: "" }, want: (r) => r.big.note === "8.5 hours, over midnight" && /clocks change/.test(r.note) },
   ],
   "add-times": [
     { want: both("5 h 20 min", { "In minutes": "320" }) },
     { with: { list: "Mon 8:15\nTue 7h30\n-0:45\n1.5 h", rate: "20" }, want: both("16 h 30 min", { Pay: "330.00" }) },
-    { with: { list: "0:59:59\n0:00:01" }, want: "1 h" },
+    { with: { list: "0:59:59\n0:00:01" }, want: "1 h" }, { with: { list: "१:३०\n४५ min" }, want: "2 h 15 min" },
     { with: { list: "soon" }, error: /Line 1/ },
   ],
   "countdown-to-date": [

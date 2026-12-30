@@ -5,8 +5,9 @@ import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import Fields from "../../parts/Fields";
 import Note from "../../parts/Note";
+import { startValues } from "../../parts/values";
 import { spell } from "./dates.js";
-import { between, day, dayNumber, fromNumber, iso, say, today } from "./days.js";
+import { between, day, dayNumber, daysAndRest, fromNumber, iso, say, today } from "./days.js";
 import { count } from "./say.js";
 import { useNow, useTab } from "./Timers";
 import "./look.css";
@@ -47,11 +48,11 @@ const FIELDS = [
   { id: "date", label: "Date", type: "date", default: iso(dayNumber(fromNumber(today()).y + 1, 1, 1)) }, { id: "time", label: "Time", type: "time", default: "00:00" },
 ];
 export const countdownToDate = {
-  kind: "page", start: { values: Object.fromEntries(FIELDS.map((f) => [f.id, f.default])) }, titleOf: (s) => s.values.name,
+  kind: "page", start: { values: startValues(FIELDS) }, titleOf: (s) => s.values.name,
   Page({ work }) {
     const { values: v } = work.state, now = useNow(true, 250);
     const got = useMemo(() => { try { const n = day(v.date), { y, m, d } = fromNumber(n), [h, mi] = (v.time || "00:00").split(":").map(Number); const at = new Date(2000, m - 1, d, h, mi); at.setFullYear(y, m - 1, d); return { n, at: at.getTime() }; } catch (e) { return { error: e.message }; } }, [v.date, v.time]);
-    const off = got.at - (now || Date.now()), past = off < 0, s = Math.floor(Math.abs(off) / 1000 + (past ? 0 : 0.999)), parts = [[Math.floor(s / 86400), "days"], [Math.floor(s / 3600) % 24, "hours"], [Math.floor(s / 60) % 60, "minutes"], [s % 60, "seconds"]], n = got.n - today();
+    const second = Math.floor((now || Date.now()) / 1000) * 1000, past = got.at < second, { days, rest } = got.error ? { days: 0, rest: 0 } : daysAndRest(Math.min(got.at, second), Math.max(got.at, second)), s = Math.round(rest / 1000), parts = [[days, "days"], [Math.floor(s / 3600), "hours"], [Math.floor(s / 60) % 60, "minutes"], [s % 60, "seconds"]], n = got.n - today();
     return (
       <div className="tl-bench" data-form>
         <div className="tl-panel"><Fields fields={FIELDS} values={v} onChange={(values) => work.set((x) => ({ ...x, values }))} /></div>
