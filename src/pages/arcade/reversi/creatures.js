@@ -35,6 +35,7 @@ export function makeKoi(coat, at, speed, off) {
       for (const wide of [0.3, 0.2]) { g.lineWidth = long * wide; g.stroke() }
     },
     draw(g, skin, long, view) {
+      if (!skin) return
       const high = long * 0.28, dir = (i) => Math.atan2(y[Math.max(0, i - 1)] - y[Math.min(PARTS, i + 1)], x[Math.max(0, i - 1)] - x[Math.min(PARTS, i + 1)])
       const flap = Math.sin(swing * 0.8)
       const fin = (i, side, size, back, open) => {
@@ -65,7 +66,6 @@ export function makeKoi(coat, at, speed, off) {
       g.quadraticCurveTo(s * 0.3, s * 0.12, -s * 0.25, 0)
       g.fill()
       g.restore()
-      if (!skin) return
       const cut = skin.width / PARTS
       const { k, left, top } = view
       for (let i = PARTS - 1; i >= 0; i--) {
