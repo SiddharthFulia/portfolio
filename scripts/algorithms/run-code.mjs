@@ -13,7 +13,7 @@ import { guard } from '../../src/algorithms/code/guard.js'
 import { withoutMarks } from '../../src/algorithms/code/languages.js'
 import { expression, program, readPrinted, support } from '../../src/algorithms/code/programs.js'
 
-const LANES = Math.max(2, Math.min(12, availableParallelism() - 2))
+const LANES = +process.env.LANES || Math.max(2, Math.min(12, availableParallelism() - 2))
 const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, (i + 1) * n))
 const pool = async (jobs, work) => { const rest = [...jobs]; await Promise.all(Array.from({ length: LANES }, async () => { while (rest.length) await work(rest.shift()) })) }
 

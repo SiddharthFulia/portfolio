@@ -4,6 +4,7 @@
 //   … node scripts/test-algorithms.mjs pair-with-given-sum greedy  some: slugs, sections or files
 //   … node scripts/test-algorithms.mjs --changed                   what git sees as new or changed
 //   --no-compile   leaves out Java and C++
+//   LANES=4 …      fewer programs at once, when others need this machine too
 //   --show         prints the steps of the first example
 //   --loud         with the tasks made up for this script, one of them prints and fails all the time
 //
