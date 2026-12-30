@@ -80,12 +80,23 @@
   .rh-box:not([data-over]) .rh-key { flex-direction: column; grid-column: auto; gap: 2px; min-height: 48px; font-size: 0.75rem; }
   .rh-ticket .nb-mark { width: 48px; }
 }
-@container station (max-width: 289px) and (max-height: 319px) {
-  .rh-keys:has(.board-chip) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+/* A narrow one: smaller words, then a row for each, or the cup alone where it is low as well. */
+@container station (max-width: 289px) {
+  .rh-box .board-chip.ant-btn { padding: 0 8px; font-size: 0.8125rem; }
+  .rh-keys:has(.board-chip) { gap: 6px; }
+  .rh-box[data-over] .rh-keys:has(.board-chip) .rh-next { padding: 0 4px; font-size: 0.9375rem; }
+}
+@container station (max-width: 263px) and (min-height: 160px) and (max-height: 319px) {
+  .rh-keys:has(.board-chip) { grid-template-columns: minmax(0, 1fr); }
   .rh-box[data-over] .rh-keys:has(.board-chip) > .ant-btn { min-height: 44px; }
-  .rh-ticket { padding: 2px 12px; }
-  .rh-words { gap: 0; font-size: 0.8125rem; } .rh-ticket .rh-words strong { font-size: 1.0625rem; }
+  .rh-ticket.rh-ticket { padding: 2px 12px; }
+  .rh-words { gap: 0; font-size: 0.8125rem; } .rh-ticket.rh-ticket .rh-words strong { font-size: 1.0625rem; }
   .rh-words span ~ span { display: none; }
+  .rh-ticket .nb-label { font-size: 0.8125rem; } .rh-ticket .nb-mark { width: 42px; }
+}
+@container station (max-width: 263px) and (max-height: 159px) {
+  .rh-box .board-chip.ant-btn { width: 52px; }
+  .rh-box .board-chip.ant-btn > :not(.ant-btn-icon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @container station (max-height: 170px) {
   .rh-display { padding: 5px 12px; font-size: 0.9375rem; line-height: 1.3; }
