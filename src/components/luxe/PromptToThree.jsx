@@ -488,7 +488,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
         </label>
       </div>
 
-      <div className="grid gap-3">
+      <div className="grid gap-4 [&_.ant-slider]:!mb-0">
         <Dial label="Glow strength" value={spec.material.emissiveIntensity} min={0} max={3} onChange={v => onPatch({ material: { emissiveIntensity: v } })} />
         <Dial label="Size" value={spec.scale[0]} min={0.1} max={3} onChange={s => onPatch({ scale: [s, s, s] })} />
       </div>
