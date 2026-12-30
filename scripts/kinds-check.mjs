@@ -33,6 +33,14 @@ function tools() {
   const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right } }
   window.row = (label) => [...document.querySelectorAll('.rail')].filter((r) => r.getAttribute('aria-label') === label && r.getClientRects().length && getComputedStyle(r).visibility !== 'hidden' && r.getBoundingClientRect().height > 20)
     .sort((a, b) => Math.abs(a.getBoundingClientRect().top - innerHeight / 3) - Math.abs(b.getBoundingClientRect().top - innerHeight / 3))[0]
+  // Which card stands in the middle of the window, and where; without cards how far down the page is. What is
+  // above may be some pixels lower after a reload, as long as it was never on the screen: the card counts.
+  window.stands = (cards, nth) => {
+    const all = cards ? [...document.querySelectorAll(cards)].filter((c) => c.getClientRects().length) : []
+    const top = (el) => { let y = -scrollY; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return Math.round(y) }
+    const at = nth ?? all.findIndex((c) => top(c) + c.offsetHeight > innerHeight / 2)
+    return all[at] ? [at, top(all[at])] : [-1, Math.round(-scrollY)]
+  }
   window.film = (label) => {
     const start = window.row(label).getBoundingClientRect().top, foot = () => document.querySelector('footer')?.getBoundingClientRect().top < innerHeight
     const f = window.filmed = { start, moved: 0, wide: 0, foot: false, had: foot(), stop: false }
@@ -178,17 +186,17 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
         const i = Math.min(2, keys - 1)
         await by(i)(); await wait(500)
         await p.evaluate(() => scrollBy({ top: 240, behavior: 'instant' })); await wait(500)
-        const left = await p.evaluate(() => Math.round(scrollY))
-        const same = () => come(([l, n, y]) => { const o = window.row(l)?.querySelector('[aria-checked="true"], [aria-selected="true"]'); return !!o && (o.getAttribute('aria-label') || o.title || o.textContent).startsWith(n) && Math.abs(scrollY - y) < 3 }, [label, names[i], left])
-        const where = () => p.evaluate(() => `${Math.round(scrollY)} px, ${location.search}${location.hash}`)
+        const [nth, left] = await p.evaluate((c) => window.stands(c), cards)
+        const same = () => come(([l, n, c, nth, y]) => { const o = window.row(l)?.querySelector('[aria-checked="true"], [aria-selected="true"]'); return !!o && (o.getAttribute('aria-label') || o.title || o.textContent).startsWith(n) && Math.abs(window.stands(c, nth < 0 ? undefined : nth)[1] - y) < 3 }, [label, names[i], cards, nth, left])
+        const where = () => p.evaluate(([c, nth]) => `${window.stands(c, nth < 0 ? undefined : nth)[1]} px, ${location.search}${location.hash}`, [cards, nth])
         await p.reload(); did.returns++
-        if (!await same()) faults.back.push(`${at}: reload, ${names[i]} at ${left} px, came to ${await where()}`)
+        if (!await same()) faults.back.push(`${at}: reload, ${names[i]}, card ${nth} at ${left} px, came to ${await where()}`)
         await wait(300)
         await p.evaluate(() => { const a = document.querySelector('header a[href="/contact"], footer a[href="/contact"]'); a.click() })
         await come(() => location.pathname === '/contact' && !!document.querySelector('h1'))
         await wait(400)
         await p.goBack(); did.returns++
-        if (!await same()) faults.back.push(`${at}: Back, ${names[i]} at ${left} px, came to ${await where()}`)
+        if (!await same()) faults.back.push(`${at}: Back, ${names[i]}, card ${nth} at ${left} px, came to ${await where()}`)
       }
       if (old && w === sizes[0][0]) { await open('/contact'); await open(old[0]); const s = await now(); if (s.on !== old[1] || s.y) faults.address.push(`${old[0]} shows ${s.on} at ${s.y} px`) }
       if (search) {
