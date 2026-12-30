@@ -61,6 +61,7 @@ function Composer({ onText, about }) {
             <Link key={s.id} to={s.path} style={{ "--h": s.hue }} className="ai-go mo-pop">{s.name}<ArrowRightOutlined aria-hidden className="text-[12px]" /></Link>
           ))}
         </div>
+        {!about.length && <p className="-ml-1 mr-auto text-[15px] text-ink-2">Free, without an account.</p>}
         <Button htmlType="submit" variant="primary" shape="circle" aria-label="Ask" icon={<ArrowUpOutlined />} className="ai-send shrink-0" />
       </div>
     </form>

@@ -20,7 +20,7 @@ const IslandFlyScene = lazy(() => import('../components/luxe/IslandFlyScene'))
 const SplineScene = lazy(() => import('../components/luxe/SplineScene'))
 
 const TABS = [
-  { key: 'generate', label: 'Scene', hue: 'var(--cat-ai)', blurb: 'A few words become a scene of simple shapes.' },
+  { key: 'generate', label: 'Scene', hue: 'var(--cat-ai)', blurb: 'A few words become a scene of simple shapes. Free, without an account.' },
   { key: '5090', label: 'Model', hue: 'var(--cat-eng)', blurb: 'My PC makes a real mesh you can download.' },
   { key: 'library', label: 'Library', hue: 'var(--cat-sim)', blurb: 'Every model my PC has made.' },
   { key: 'visualize', label: 'Your file', hue: 'var(--cat-game)', blurb: 'Look at a model of your own. It stays in your browser.' },
@@ -97,7 +97,7 @@ export default function Dragon3D() {
           <SplitHeading as="h1" text="Say it, then *walk around it*"
             className="text-h1" />
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <CategoryRail kind="tabs" label="3D tools" panelId="view-3d" marks={false} options={TABS} value={active.key} onChange={setTab} className="min-w-0" />
+            <CategoryRail kind="tabs" label="3D tools" panelId="view-3d" marks={false} options={TABS} value={active.key} onChange={setTab} className="min-w-0 lg:shrink-0" />
             <p className="text-[16px] leading-snug text-ink-2">{active.blurb}</p>
           </div>
         </header>
