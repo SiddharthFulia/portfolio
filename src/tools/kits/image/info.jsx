@@ -14,9 +14,10 @@ import useUrl from "../../parts/useUrl";
 import { problem } from "../../problem";
 import { readMeta, stripMeta, writeMeta } from "./exif";
 import { dpiOf } from "./formats";
-import { EXT, drawn, pixels, pixelsOf } from "./lib";
+import { EXT, drawn, onlyFirst, pixels, pixelsOf, sayAll } from "./lib";
 import { Desk, Presets, Samples, Shown, Stage, useExample, useLive, usePicture } from "./parts";
 import { fingerprint } from "./pixels";
+import { Gone } from "./views";
 
 const bytesOf = async (f) => new Uint8Array(await f.arrayBuffer());
 const KIND = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
@@ -70,11 +71,14 @@ export const readMetadata = {
 export const removeMetadata = {
   kind: "files", accept: "image/*,.heic,.heif", many: true, each: true, auto: true, Before: One(["travel", "robot"]),
   async run(file) {
-    const b = await bytesOf(file), done = stripMeta(b), had = readMeta(b), name = baseName(file.name);
+    const b = await bytesOf(file), done = stripMeta(b), had = readMeta(b), name = baseName(file.name), first = { Where: 0, When: 1, Camera: 2 };
+    // what gives most away comes first; how the photo is held stays in the file
+    const rows = [...had.groups].sort(([p], [q]) => (first[p] ?? 3) - (first[q] ?? 3)).flatMap(([, l]) => l).filter(([k]) => k !== "Held");
     // other kinds are drawn anew: only the picture is left then
-    if (!done) { const pic = await decode(file), jpg = ["avif", "heic"].includes(had.kind), blob = await encode(pic, { type: jpg ? "image/jpeg" : "image/png", quality: 0.95 }); pic.close(); return { blob, name: `${name}-clean.${jpg ? "jpg" : "png"}`, note: "Drawn anew, so nothing but the picture is in it" }; }
+    if (!done) { const pic = await decode(file), jpg = ["avif", "heic"].includes(had.kind), blob = await encode(pic, { type: jpg ? "image/jpeg" : "image/png", quality: 0.95 }); pic.close(); return { blob, name: `${name}-clean.${jpg ? "jpg" : "png"}`, note: sayAll("Drawn anew, so nothing but the picture is in it", await onlyFirst(file)), node: <Gone blob={blob} rows={rows} /> }; }
     const kind = had.kind, what = done.removed.join(", ").toLowerCase().replace(/\((.*?)\)/g, (m) => m.toUpperCase());
-    return { blob: new Blob([done.bytes], { type: KIND[kind] }), name: `${name}-clean.${EXT[kind]}`, note: done.removed.length ? `Taken out: ${what}${had.place ? ", and with it the place where it was taken" : ""}. The picture itself is untouched` : "There was nothing in it to take out" };
+    const blob = new Blob([done.bytes], { type: KIND[kind] });
+    return { blob, name: `${name}-clean.${EXT[kind]}`, node: <Gone blob={blob} rows={done.removed.length ? rows : []} />, note: done.removed.length ? `Taken out: ${what}${had.place ? ", and with it the place where it was taken" : ""}. The picture itself is untouched` : "There was nothing in it to take out" };
   },
 };
 
