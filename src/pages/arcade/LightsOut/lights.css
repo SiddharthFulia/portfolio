@@ -38,6 +38,7 @@
 .lo-bells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 440px; padding: 5px; border-radius: 11px; background: linear-gradient(135deg, #f0d48d, #b88a3e 32%, #e3c077 55%, #916a28); box-shadow: 0 5px 12px rgb(3 6 24 / 0.6), inset 0 1px 0 #fff3c9, inset 0 0 0 1px rgb(70 44 8 / 0.6); }
 .lo-bell { display: flex; min-width: 0; min-height: 50px; flex-direction: column-reverse; align-items: center; justify-content: space-evenly; gap: 2px; padding: 3px 2px; border-radius: 8px; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .lo-name { width: 94%; padding: 1px 2px; border-radius: 3px; background: linear-gradient(#fffbe9, #f3e2b4); box-shadow: inset 0 0 0 1px rgb(80 50 10 / 0.55); overflow: hidden; white-space: nowrap; font: 600 clamp(12.5px, 3.4cqw, 14px) / 1.35 Poppins, sans-serif; color: #2b1a08; }
+.lo-stage:not([data-wide]) .lo-long { display: none; }
 .lo-push { display: grid; width: 28px; height: 28px; flex: none; place-items: center; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fffdf4, #e9ddc2 55%, #b9a680); box-shadow: 0 0 0 2.5px #5d4214, 0 2px 4px 2px rgb(50 30 0 / 0.45); color: #2b1a08; transition: transform 0.08s; }
 .lo-bell:disabled { cursor: default; }
 .lo-bell:disabled .lo-name { color: #6b5a3c; }

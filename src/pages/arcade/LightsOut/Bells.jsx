@@ -27,7 +27,7 @@ export default function Bells({ game: p, status, onHint }) {
         <Bell icon={Undo2} name="Undo" onClick={p.undo} disabled={!p.canUndo} />
         <Bell icon={Redo2} name="Redo" onClick={p.redo} disabled={!p.canRedo} />
         <Bell icon={Lightbulb} name="Hint" onClick={onHint} disabled={p.won} />
-        <Bell icon={Plus} name="New house" onClick={p.newPuzzle} data-next={p.won || undefined} />
+        <Bell icon={Plus} name={<>New<span className="lo-long"> house</span></>} aria-label="New house" onClick={p.newPuzzle} data-next={p.won || undefined} />
       </div>
     </>
   )
