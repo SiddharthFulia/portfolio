@@ -37,6 +37,7 @@ export const LAB_KITS = {
   cube: UI,
   gradient: UI,
   shadow: UI,
+  'liquid-glass': UI,
   flashlight: UI,
   sorting: ALGO,
   pathfinding: ALGO,

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid glass</title>
+<style>
+  body { margin: 0; }
+
+  /* @include core/LiquidGlass.module.css */
+  .page { min-height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- A lens of glass that bends the page under it. It bends in Chrome, Edge and Opera.
+     Firefox and Safari can't do that yet and show frosted glass. -->
+<div class="page">
+  <h2>Glass bends what lies under it</h2>
+  <p>Drag the lens, or move it with the arrow keys.</p>
+  <button type="button" class="lens" aria-label="Glass lens, the arrow keys move it"></button>
+</div>
+
+<script>
+  /* @include core/startGlass.js */
+
+  startGlass(document.querySelector('.lens'), {
+    zoom: 1.4, // how much larger things are in the middle
+    rim: 45,   // px over which that ends: less looks thicker
+  })
+</script>
+</body>
+</html>
