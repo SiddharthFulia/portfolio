@@ -3,7 +3,7 @@
 // seen; everything that moves does so on the graphics card.
 import {
   BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, IcosahedronGeometry, InstancedBufferAttribute,
-  InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, Vector4,
+  InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2,
 } from 'three'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -202,17 +202,16 @@ export default function makeAura() {
     return parts[kind]
   }
   const has = { shield: 0, magnet: 0, boost: 0 }
-  let time = 0, burst = 0, streak = 0, foot = [1, 1]
-  const flat = new Vector4()
+  const foot = [1, 1], seat = { x: 0, y: 0, z: 0.12 }
+  let time = 0, burst = 0, streak = 0
 
   return {
     group, dust: dust.u.uColor.value,
     saved() { if (parts.shield) { burst = 0.001; has.shield = 1 } },
-    /** power, left (seconds it still has, if known), move, speed, spots of the rig, root of the figure */
-    update(dt, { power, left, move, speed, spots, root, landed, scale }) {
+    /** power, left (seconds it still has, if known), move, speed, spots of the rig, at (place in the world), high (above the floor) */
+    update(dt, { power, left, move, speed, spots, at, high: y, landed, scale }) {
       time += dt
-      const y = max(0, root.position.y)
-      spot.position.set(root.position.x * 0, 0.012 - root.position.y, move === 'slide' ? 0.08 : 0)
+      spot.position.set(0, 0.012 - y, move === 'slide' ? 0.08 : 0)
       spot.scale.setScalar((move === 'slide' || move === 'fall' ? 1.5 : 1.05) * scale * (1 + y * 0.35))
       spot.material.uniforms.uDark.value = 0.62 * max(0.12, 1 - y * 0.62)
 
@@ -242,8 +241,8 @@ export default function makeAura() {
 
       // dust: a little with every step, more on landing, a trail while sliding
       dust.u.uTime.value = time
-      dust.u.uRoot.value.set(root.position.x, root.position.y)
-      const X = root.position.x
+      dust.u.uRoot.value.set(at.x, y)
+      const X = at.x
       if (speed > 0.5 && y < 0.05) {
         const back = speed * 0.4 // the air goes along with the runner for a while
         for (let i = 0; i < 2; i++) {
@@ -256,7 +255,7 @@ export default function makeAura() {
           streak += dt
           if (streak > 0.016) {
             streak = 0
-            const from = random() < 0.5 ? spots.hand[spots.hand[0].y < spots.hand[1].y ? 0 : 1] : flat.set(0, 0, 0.12)
+            const from = random() < 0.5 ? spots.hand[spots.hand[0].y < spots.hand[1].y ? 0 : 1] : seat
             dust.puff(X + from.x + (random() - 0.5) * 0.18, 0.05, from.z, (random() - 0.5) * 2.2, 0.5 + random() * 1.1, back * (0.3 + 0.7 * random()), 0.12 + random() * 0.12)
           }
         }

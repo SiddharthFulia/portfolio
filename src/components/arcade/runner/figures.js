@@ -9,8 +9,8 @@
 //   figure.lamp = 0.8                 light on the figure alone, from the camera's side
 //   figure.dispose()
 //
-// The game moves figure.root (x for the lane, y for the height of a jump); the
-// ground is at y = 0. Every change of move is blended.
+// The game moves figure.root or what it hangs on (x for the lane, y for the
+// height of a jump); the ground is at y = 0. Every change of move is blended.
 //   move   idle run jump slide land stumble fall caught cheer
 //   t      0..1, how far a jump or a slide is. The others know their own time.
 //   power  'magnet' 'shield' 'boost' 'sprint' or null, `left` its seconds: it
@@ -19,7 +19,7 @@
 // solid.js makes surfaces from soft shapes, build.js the parts of a person,
 // people.js the ten persons, joints.js and rig.js their skeleton, moves.js the
 // movement, cloth.js what flies behind them, auras.js power-ups and dust.
-import { Bone, Group, Matrix4, Skeleton, SkinnedMesh } from 'three'
+import { Bone, Group, Matrix4, Skeleton, SkinnedMesh, Vector3 } from 'three'
 import makeAura from './auras'
 import body from './bodies'
 import makeCloth from './cloth'
@@ -62,7 +62,7 @@ export function makeFigure(id) {
     mesh.bind(new Skeleton(bones, bind.map((m) => m.clone().invert())), new Matrix4())
     hang = makeCloth(strings, bind, bones, J)
     solve(shown)
-    hang(0, spots, root, 0)
+    hang(0, spots, at, 0, 0)
     rig.add(mesh)
     aura.group.visible = true
   })
@@ -109,7 +109,7 @@ export function makeFigure(id) {
     for (let i = 0; i < 2; i++) if (!next.arm[i].hold) { const a = next.arm[i], b = shown.arm[i]; a.hx = b.hx; a.hy = b.hy; a.hz = b.hz }
   }
 
-  const seen = { spots, root, scale: J.high / 1.55 }
+  const at = new Vector3(), seen = { spots, at, scale: J.high / 1.55 }
   const figure = {
     root, ready, get here() { return !!mesh }, height: J.high, rim: look.edge, dust: aura.dust, spots,
     update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, power = null, left } = {}) {
@@ -156,8 +156,9 @@ export function makeFigure(id) {
 
       solve(shown)
       const going = kind === 'run' || kind === 'jump' || kind === 'slide' || kind === 'stumble' ? speed : 0
-      hang?.(dt, spots, root, going)
-      Object.assign(seen, { power, left, move: kind, speed: going, landed })
+      root.getWorldPosition(at)
+      hang?.(dt, spots, at, root.rotation.y, going)
+      seen.power = power; seen.left = left; seen.move = kind; seen.speed = going; seen.landed = landed; seen.high = max(0, at.y)
       aura.update(dt, seen)
     },
     saved() { aura.saved() },
