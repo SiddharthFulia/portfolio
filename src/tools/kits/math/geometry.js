@@ -1,17 +1,17 @@
 // Triangles and circles.
 import { arc, circle, fitted, h, line, path, picture, poly, text } from "./draw.js";
-import { fixed, need, problem, show } from "./say.js";
+import { fixed, need, noted, problem, show } from "./say.js";
 
 const RAD = Math.PI / 180, deg = (a) => a / RAD;
 const mid = ([a, b], [c, d]) => [(a + c) / 2, (b + d) / 2];
 
 /** Letters at the corners, lengths beside the sides, angles inside. */
-function drawTriangle({ a, b, c, A, B, C }, label) {
+function drawTriangle({ a, b, c, A, B, C }, label, given = {}) {
   const pts = [[0, 0], [c, 0], [b * Math.cos(A * RAD), b * Math.sin(A * RAD)]];
   return picture(label, (w) => Math.min(300, w * 0.85), (w, tall) => {
     const at = fitted(pts, w, tall, 46), p = pts.map(at), m = [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3];
     const out = ([x, y], far) => { const l = Math.hypot(x - m[0], y - m[1]) || 1; return [x + ((x - m[0]) / l) * far, y + ((y - m[1]) / l) * far]; };
-    const beside = (i, j, words) => { const [x, y] = mid(p[i], p[j]); let nx = p[j][1] - p[i][1], ny = p[i][0] - p[j][0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if ((m[0] - x) * nx + (m[1] - y) * ny > 0) { nx = -nx; ny = -ny; } return text(x + nx * 20 + nx * words.length * 2.2, y + ny * 18, words); };
+    const beside = (i, j, words) => { const [x, y] = mid(p[i], p[j]); let nx = p[j][1] - p[i][1], ny = p[i][0] - p[j][0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if ((m[0] - x) * nx + (m[1] - y) * ny > 0) { nx = -nx; ny = -ny; } return text(x + nx * 20 + nx * words.length * 2.2, y + ny * 18, words, words[0] in given ? undefined : { style: { fill: "var(--accent)" } }); };
     const corner = (i, words, size) => {
       const [j, k] = [0, 1, 2].filter((v) => v !== i), l = Math.min(30, Math.hypot(p[j][0] - p[i][0], p[j][1] - p[i][1]) / 3, Math.hypot(p[k][0] - p[i][0], p[k][1] - p[i][1]) / 3), u = [j, k].map((v) => { const s = Math.hypot(p[v][0] - p[i][0], p[v][1] - p[i][1]) || 1; return [(p[v][0] - p[i][0]) / s, (p[v][1] - p[i][1]) / s]; });
       const [x, y] = out(p[i], 17), q = u.map(([ux, uy]) => [p[i][0] + ux * l, p[i][1] + uy * l]), turn = u[0][0] * u[1][1] - u[0][1] * u[1][0] > 0 ? 1 : 0;
@@ -65,10 +65,11 @@ export const triangleCalculator = {
     const most = Math.max(t.A, t.B, t.C), kind = [Math.abs(t.a - t.b) < 1e-9 * t.a && Math.abs(t.b - t.c) < 1e-9 * t.b ? "all sides equal" : [[t.a, t.b], [t.b, t.c], [t.a, t.c]].some(([x, y]) => Math.abs(x - y) < 1e-9 * x) ? "two sides equal" : "", Math.abs(most - 90) < 1e-7 ? "a right angle" : most > 90 ? "one wide angle" : "all angles sharp"].filter(Boolean).join(", ");
     const say = (x) => `${fixed(x, 4)}°`, about = (x) => `Triangle with the sides ${["a", "b", "c"].map((s) => show(x[s], 5)).join(", ")} and the angles ${["A", "B", "C"].map((s) => say(x[s])).join(", ")}`;
     return {
-      big: { label: "Area", value: show(area, 8), note: kind },
-      picture: drawTriangle(t, about(t)),
-      rows: [...["a", "b", "c"].map((s) => [`Side ${s}`, show(t[s], 8)]), ...["A", "B", "C"].map((s) => [`Angle ${s}`, say(t[s])]), ["All around", show(per, 8)], ["Height on c", show((2 * area) / t.c, 8)], ["Circle inside, radius", show((2 * area) / per, 8)], ["Circle around, radius", show((t.a * t.b * t.c) / (4 * area), 8)]],
-      node: found[1] && h("div", null, h("p", { className: "tl-label" }, "A second triangle fits too"), drawTriangle(found[1], about(found[1])), h("p", { className: "tl-hint" }, `Sides ${["a", "b", "c"].map((s) => show(found[1][s], 6)).join(", ")}. Angles ${["A", "B", "C"].map((s) => say(found[1][s])).join(", ")}. Area ${show(0.5 * found[1].b * found[1].c * Math.sin(found[1].A * RAD), 8)}.`)),
+      big: { label: "Area", value: show(area, 8), note: noted(kind, area, 8)?.replace(/rounded$/, "numbers rounded") },
+      picture: drawTriangle(t, about(t), k),
+      // only what was not known before
+      rows: [...["a", "b", "c"].filter((s) => !(s in k)).map((s) => [`Side ${s}`, show(t[s], 8)]), ...["A", "B", "C"].filter((s) => !(s in k)).map((s) => [`Angle ${s}`, say(t[s])]), ["All around", show(per, 8)], ["Height on c", show((2 * area) / t.c, 8)], ["Circle inside, radius", show((2 * area) / per, 8)], ["Circle around, radius", show((t.a * t.b * t.c) / (4 * area), 8)]],
+      node: found[1] && h("div", null, h("p", { className: "tl-label" }, "A second triangle fits too"), drawTriangle(found[1], about(found[1]), k), h("p", { className: "tl-hint" }, `Sides ${["a", "b", "c"].map((s) => show(found[1][s], 6)).join(", ")}. Angles ${["A", "B", "C"].map((s) => say(found[1][s])).join(", ")}. Area ${show(0.5 * found[1].b * found[1].c * Math.sin(found[1].A * RAD), 8)}.`)),
     };
   },
 };
@@ -91,7 +92,7 @@ export const pythagorasCalculator = {
     if (find !== "c" && Math.max(k.a ?? 0, k.b ?? 0) >= k.c) problem("Side c is the longest one, across from the right angle. It has to be longer than the other.");
     const other = find === "a" ? "b" : "a"; k[find] = find === "c" ? Math.hypot(k.a, k.b) : Math.sqrt((k.c - k[other]) * (k.c + k[other]));
     return {
-      big: { label: `Side ${find}`, value: show(k[find]), note: find === "c" ? `the root of ${show(k.a, 6)}² + ${show(k.b, 6)}²` : `the root of ${show(k.c, 6)}² - ${show(k[other], 6)}²` },
+      big: { label: `Side ${find}`, value: show(k[find]), note: noted(find === "c" ? `the root of ${show(k.a, 6)}² + ${show(k.b, 6)}²` : `the root of ${show(k.c, 6)}² - ${show(k[other], 6)}²`, k[find]) },
       picture: squares(k),
       rows: [["Angle across from a", `${fixed(deg(Math.atan2(k.a, k.b)), 4)}°`], ["Angle across from b", `${fixed(deg(Math.atan2(k.b, k.a)), 4)}°`], ["Area", show((k.a * k.b) / 2)], ["All around", show(k.a + k.b + k.c)]],
     };
@@ -117,7 +118,7 @@ export const circleCalculator = {
   compute({ know, x, angle: w }) {
     const v = need(x, "Write a size above zero, for example 5.", { above: 0 }), r = { r: v, d: v / 2, u: v / (2 * Math.PI), a: Math.sqrt(v / Math.PI) }[know], t = w * RAD, whole = w === 360;
     return {
-      big: know === "a" ? { label: "Radius", value: show(r) } : { label: "Area", value: show(Math.PI * r * r), note: "π × radius × radius" },
+      big: know === "a" ? { label: "Radius", value: show(r), note: noted("the root of area / π", r) } : { label: "Area", value: show(Math.PI * r * r), note: noted("π × radius × radius", Math.PI * r * r) },
       picture: picture(`Circle with the radius ${show(r, 5)} and a slice of ${w} degrees`, (s) => Math.min(280, s * 0.8), (s, tall) => {
         const R = tall / 2 - 16, cx = s / 2, cy = tall / 2, p = (a) => [cx + R * Math.cos(a), cy - R * Math.sin(a)], m = p(t / 2).map((q, i) => (i ? cy + (q - cy) * 0.62 : cx + (q - cx) * 0.62));
         return [circle(cx, cy, R, "soft"), whole ? circle(cx, cy, R, "tint") : path(`M${cx} ${cy}L${p(0)}A${R} ${R} 0 ${w > 180 ? 1 : 0} 0 ${p(t)}Z`, "shape"), circle(cx, cy, R, "thin"), !whole && path(arc(cx, cy, R, 0, t), "ink", { strokeWidth: 5 }), line(cx - R, cy, cx, cy, "dash"), text(cx - R / 2, cy - 14, `r = ${show(r, 5)}`), circle(cx, cy, 4, "dot"), w > 24 && text(m[0], m[1], `${w}°`)];

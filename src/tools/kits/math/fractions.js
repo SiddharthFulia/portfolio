@@ -27,9 +27,9 @@ const HOW = "Write a fraction, for example 3/4, 1 1/2 or 0.125.";
 export const fractionCalculator = {
   kind: "form",
   fields: [
-    { id: "a", label: "First fraction", type: "text", default: "1 1/2", placeholder: "1 1/2", hint: "3/4, 1 1/2 and 0.125 all work" },
+    { id: "a", label: "First fraction", type: "text", number: true, default: "1 1/2", placeholder: "1 1/2", hint: "3/4, 1 1/2 and 0.125 all work" },
     { id: "op", label: "Do what?", type: "choice", options: [["add", "+"], ["sub", "\u2212"], ["mul", "\u00d7"], ["div", "\u00f7"]] },
-    { id: "b", label: "Second fraction", type: "text", default: "2/3", placeholder: "2/3" },
+    { id: "b", label: "Second fraction", type: "text", number: true, default: "2/3", placeholder: "2/3" },
   ],
   compute({ a: ta, op, b: tb }) {
     const a = parseQ(ta);
@@ -52,7 +52,7 @@ export const fractionCalculator = {
 
 export const decimalToFraction = {
   kind: "form",
-  fields: [{ id: "a", label: "Decimal, percentage or fraction", type: "text", default: "0.375", wide: true, hint: "0.(3) means 0.3333 and so on. 18/24 is made as simple as it gets." }],
+  fields: [{ id: "a", label: "Decimal, percentage or fraction", type: "text", number: true, default: "0.375", wide: true, hint: "0.(3) means 0.3333 and so on. 18/24 is made as simple as it gets." }],
   compute: ({ a }) => oneFraction(parseQ(a) ?? problem("Write a number, for example 0.375, 0.(3), 37.5% or 18/24."), a),
 };
 function oneFraction(q, written) {

@@ -3,7 +3,7 @@ import { latin, plainNumber } from "../../parts/numbers.js";
 import { arc, circle, graph, h, line, path, picture, rect, text } from "./draw.js";
 import { isPrime } from "./fractions.js";
 import { decimal, parseQ, toNumber } from "./rational.js";
-import { count, need, num, problem, raised, show } from "./say.js";
+import { count, need, noted, num, problem, raised, show } from "./say.js";
 
 const grouped = (s) => String(s).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const abs = (b) => (b < 0n ? -b : b);
@@ -60,7 +60,7 @@ const NAMES = ["thousand", "million", "billion", "trillion", "quadrillion", "qui
 
 export const scientificNotation = {
   kind: "form",
-  fields: [{ id: "x", label: "Number", type: "text", default: "0.0000456", wide: true, hint: "Both ways: 299792458, 4.56e-5, 6.022 x 10^23 or 5 × 10³" }],
+  fields: [{ id: "x", label: "Number", type: "text", number: true, default: "0.0000456", wide: true, hint: "Both ways: 299792458, 4.56e-5, 6.022 x 10^23 or 5 × 10³" }],
   compute({ x }) {
     const LOW = /[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+/g, down = (s) => [...s].map((c) => ({ "\u207b": "-", "\u00b9": 1, "\u00b2": 2, "\u00b3": 3 }[c] ?? c.charCodeAt(0) - 0x2070)).join("");
     const s = plainNumber(latin(x).trim().replace(/(?<=10)([\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b]+)/, (m) => `^${m}`).replace(LOW, down).replace(/[\s_]/g, "").replace(/^([-+]?)10\^/, "$11x10^").replace(/[x\u00d7*\u00b7]10\^?\(?([-+]?\d+)\)?$/i, "e$1"));
@@ -106,7 +106,7 @@ export const powersAndRoots = {
       }
       const r = x ** n;
       if (!Number.isFinite(r) || (r === 0 && x !== 0)) problem("The result is too far from anything that can be written here. Use a smaller exponent.");
-      return { big: { label, value: show(r, 14) }, picture: Math.abs(n) <= 12 && Math.abs(x) >= 0.1 && Math.abs(x) <= 1e4 && n > 0 ? nice(n) : undefined };
+      return { big: { label, value: show(r, 14), note: noted("", r, 14) }, picture: Math.abs(n) <= 12 && Math.abs(x) >= 0.1 && Math.abs(x) <= 1e4 && n > 0 ? nice(n) : undefined };
     }
     if (n === 0) problem("There is no zeroth root. Write 2 for the square root.");
     if (x === 0 && n < 0) problem("Zero has no root with a negative number: that would divide by zero.");
@@ -118,7 +118,7 @@ export const powersAndRoots = {
     const surd = Number.isInteger(n) && n > 1 && n <= 20 && q.d === 1n && Math.abs(x) < 1e12 && r !== k ? pullOut(abs(q.n), BigInt(n)) : null;
     const sign = n === 2 ? "√" : `${raised(n)}√`;
     return {
-      big: { label: `${name} of ${show(x)}`, value: show(r, 14), note: r === k && Number.isInteger(n) ? "exactly" : surd && surd[0] > 1n ? `exactly ${x < 0 ? "-" : ""}${surd[0]}${sign}${surd[1]}` : undefined },
+      big: { label: `${name} of ${show(x)}`, value: show(r, 14), note: r === k && Number.isInteger(n) ? "exactly" : surd && surd[0] > 1n ? `exactly ${x < 0 ? "-" : ""}${surd[0]}${sign}${surd[1]}` : noted("", r, 14) },
       picture: n > 0 && n <= 12 && x > 0 ? graph({ label: `The curve of root ${show(n)}`, height: 250, x: [0, x * 1.4], zero: true, series: [{ f: (t) => t ** (1 / n) }], marks: [{ x, y: r, below: true, label: `${show(x, 5)} : ${show(r, 6)}` }] }) : undefined,
       rows: [["Checked", `${show(r, 8)}${Number.isInteger(n) ? raised(n) : ` ^ ${show(n)}`} = ${show(r ** n, 10)}`]],
     };
@@ -146,7 +146,7 @@ export const logarithmCalculator = {
     if (Math.abs(v - Math.round(v)) < 1e-12 && Math.abs(b ** Math.round(v) - x) <= x * 1e-12) v = Math.round(v);
     const name = base === "e" ? "e" : show(b);
     return {
-      big: { label: base === "e" ? `Natural logarithm of ${show(x)}` : `Logarithm of ${show(x)} to the base ${name}`, value: show(v, 14), note: `${name} to the power ${show(v, 6)} is ${show(x)}` },
+      big: { label: base === "e" ? `Natural logarithm of ${show(x)}` : `Logarithm of ${show(x)} to the base ${name}`, value: show(v, 14), note: noted(`${name} to the power ${show(v, 6)} is ${show(x)}`, v, 14) },
       picture: graph({ label: `The curve of the logarithm to the base ${name}`, height: 250, x: [0, Math.max(x * 1.3, 2)], y: x > 1e-3 ? undefined : [v * 1.2, 1], series: [{ f: (t) => (t > 0 ? Math.log(t) / Math.log(b) : NaN) }], marks: [{ x, y: v, below: true, label: `${show(x, 5)} : ${show(v, 5)}` }] }),
       rows: [["Base 10, log", show(Math.log10(x), 12)], ["Base e, ln", show(Math.log(x), 12)], ["Base 2, lb", show(Math.log2(x), 12)]],
     };
@@ -160,8 +160,8 @@ export const choose = (n, k) => { if (k < 0 || k > n) return 0n; k = Math.min(k,
 export const permutationsAndCombinations = {
   kind: "form",
   fields: [
-    { id: "n", label: "Things to choose from", type: "number", default: "5" },
-    { id: "k", label: "How many you take", type: "number", default: "3" },
+    { id: "n", label: "Things there are", type: "number", default: "5" },
+    { id: "k", label: "Things you take", type: "number", default: "3" },
     { id: "order", label: "The order matters", type: "switch", hint: "ABC and CBA count as two" },
     { id: "again", label: "The same thing may be taken again", type: "switch" },
   ],
@@ -171,15 +171,28 @@ export const permutationsAndCombinations = {
     const ways = (o, a) => (o ? (a ? BigInt(n) ** BigInt(k) : k > n ? 0n : product(n - k + 1, n)) : a ? (n === 0 ? (k ? 0n : 1n) : choose(n + k - 1, k)) : choose(n, k));
     const r = ways(order, again), s = String(r), big = (v) => { const t = String(v); return t.length > 21 ? `${t[0]}.${t.slice(1, 6)}e${t.length - 1}` : grouped(t); };
     const formula = order ? (again ? `${n}${raised(k)}` : `${n}! / (${n} - ${k})!`) : again ? `(${n} + ${k} - 1)! / (${k}! × (${n} - 1)!)` : `${n}! / (${k}! × (${n} - ${k})!)`;
-    const few = n <= 8 && k > 0 && k <= 6 && r > 0n && r <= 210n;
+    const few = n <= 10 && k > 0 && k <= 6 && r > 0n && r <= 252n;
     return {
       big: { label: order ? "Arrangements" : "Selections", value: big(r), copy: s, note: k > n && !again ? undefined : formula },
-      rows: [["Order matters, no repeats", big(ways(true, false)), "permutations"], ["Order matters, repeats", big(ways(true, true))], ["Any order, no repeats", big(ways(false, false)), "combinations"], ["Any order, repeats", big(ways(false, true))]],
+      picture: r > 0n && k > 0 ? places(n, k, order, again, r) : undefined,
+      rows: [["Order matters, no repeats", big(ways(true, false)), "permutations"], ["Order matters, repeats", big(ways(true, true)), "a code of digits"], ["Any order, no repeats", big(ways(false, false)), "combinations"], ["Any order, repeats", big(ways(false, true)), "scoops of ice cream"]],
       node: few ? h("div", null, h("p", { className: "tl-label" }, "All of them"), h("p", { className: "ma-nums", "data-mono": true }, every(n, k, order, again).join("  "))) : undefined,
       note: k > n && !again ? "You take more than there is, so without repeats there is no way to do it." : undefined,
     };
   },
 };
+/** A box for each thing taken, with the choices there are for it. In any order the orders of one hand are taken out again. */
+function places(n, k, order, again, r) {
+  const shown = Math.min(k, 6), cut = k > shown, m = again && !order ? n + k - 1 : n, value = (i) => (order && again ? n : m - i), at = (i) => (cut && i === shown - 1 ? k - 1 : i), short = (v) => { const t = String(v); return t.length > 15 ? `${t[0]}.${t.slice(1, 4)}e${t.length - 1}` : grouped(t); };
+  const all = order ? r : product(m - k + 1, m), orders = product(1, k);
+  return picture(`${Array.from({ length: shown }, (_, i) => value(at(i))).join(" times ")}${order ? "" : `, divided by ${orders}`} is ${r}`, order ? 116 : 150, (w) => {
+    const gap = 26, one = Math.min(64, (w - gap * (shown - 1)) / shown), long = one * shown + gap * (shown - 1), L = (w - long) / 2, x = (i) => L + i * (one + gap);
+    return [
+      Array.from({ length: shown }, (_, i) => [rect(x(i), 24, one, 52, "tint", { rx: 12, style: { stroke: "var(--accent)", strokeWidth: 1.5 } }), text(x(i) + one / 2, 50.5, String(value(at(i))), { cls: one > 40 && String(m).length < 4 ? "tb" : "in" }), text(x(i) + one / 2, 10, `${at(i) + 1}.`, { cls: "t2" }), i < shown - 1 && text(x(i) + one + gap / 2, 50, cut && i === shown - 2 ? "…" : "×", { cls: "t" })]),
+      order ? text(w / 2, 100, "choices for each place", { cls: "t2" }) : [text(w / 2, 100, `${short(all)} in a row, and each hand of ${k} comes ${orders === 1n ? "once" : `${short(orders)} times`}`.length * 6.6 > w ? `${short(all)} in a row, each hand ${short(orders)} times` : `${short(all)} in a row, and each hand of ${k} comes ${orders === 1n ? "once" : `${short(orders)} times`}`, { cls: "t2" }), text(w / 2, 130, `${short(all)} / ${short(orders)} = ${short(r)}`, { cls: "t" })],
+    ];
+  }, { max: 560 });
+}
 function every(n, k, order, again) {
   const out = [], go = (word, from, used) => {
     if (word.length === k) { out.push(word); return; }
@@ -217,7 +230,7 @@ export const numberSequences = {
     } else [name, words, terms] = [SEQUENCES[kind][0], SEQUENCES[kind][1], SEQUENCES[kind][2](n)];
     const say = (t) => (typeof t === "bigint" ? grouped(t) : show(t)), sum = typeof terms[0] === "bigint" ? terms.reduce((a, b) => a + b, 0n) : terms.reduce((a, b) => a + b, 0), last = say(terms.at(-1)), plainList = terms.map((t) => (typeof t === "bigint" ? String(t) : show(t).replaceAll(",", "")));
     return {
-      big: { label: `Number ${n} of the list`, value: last.length > 24 ? `${last[0]}.${last.replaceAll(",", "").slice(1, 6)}e${last.replaceAll(",", "").length - 1}` : last, copy: plainList.at(-1), note: words },
+      big: { label: `Number ${n} of the list`, value: last.length > 24 ? `${last[0]}.${last.replaceAll(",", "").slice(1, 6)}e${last.replaceAll(",", "").length - 1}` : last, copy: plainList.at(-1), note: kind === "fibonacci" ? `${words}. The list starts with 0, so this is F(${n - 1})` : words },
       picture: kind === "fibonacci" ? spiral() : bars(terms.slice(0, 40).map(Number), name),
       text: plainList.join(", "), label: `${name}, the first ${n}`, file: "sequence.txt",
       rows: [["Sum of them all", say(sum).length > 40 ? show(Number(sum)) : say(sum)]],
