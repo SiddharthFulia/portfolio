@@ -382,4 +382,32 @@ export default {
     { with: { n: "IIII" }, want: (r) => r.big.value === "4" && /IV/.test(r.note) },
     { with: { n: "0" }, error: /zero/ }, { with: { n: "ABC" }, error: /A does not fit/ },
   ],
+  // ── Word games and chance ──
+  "palindrome-check": [
+    { in: "Never odd or even", want: "Yes" }, { in: "Été", want: "Yes" },
+    { in: "bananas", want: (r) => r.big.value === "No" && of(r.rows, "Longest piece that does") === "anana" },
+    { in: "...", error: /at least one letter/ },
+  ],
+  "anagram-check": [
+    { in: "Listen", second: "Silent", want: (r) => r.big.value === "Yes" && r.rows[0][1] === "720" },
+    { in: "apple", second: "pale", want: (r) => r.big.value === "No" && /first: P/.test(r.big.note) },
+  ],
+  "name-wheel": [
+    { do: async (page) => { await textIn(page, "Names, one on each line", "Ada\nBo"); await page.getByText("Each name only once").click(); await page.getByRole("button", { name: "Turn the wheel" }).click(); const won = await page.locator(".tx-won b").innerText(); assert(["Ada", "Bo"].includes(won)); await page.getByText("1", { exact: true }).waitFor(); assert.equal(await page.locator(".tx-log li").count(), 1) } },
+    { do: async (page) => { await textIn(page, "Names, one on each line", "Ada\nBo\nCy"); await page.getByText("Each name only once").click(); const go = page.getByRole("button", { name: "Turn the wheel" }); await go.click(); await page.locator(".tx-won b").waitFor(); const a = await page.locator(".tx-won b").innerText(); await go.click(); await page.waitForFunction(() => document.querySelectorAll(".tx-log li").length === 2); const b = await page.locator(".tx-won b").innerText(); assert.notEqual(a, b); await page.getByRole("button", { name: "Put everybody back" }).click(); await page.getByText("3 names on the wheel").waitFor() } },
+    { do: async (page) => { await textIn(page, "Names, one on each line", "Ada"); assert(await page.getByRole("button", { name: "Turn the wheel" }).isDisabled()); await page.getByText("Write at least two names").waitFor() } },
+  ],
+  "make-teams": [
+    { with: { names: "a\nb\nc\nd\ne", n: "2" }, want: (r) => r.teams.map((t) => t.length).join() === "3,2" && sorted(r.teams.flat()) === "a,b,c,d,e" },
+    { with: { names: "a\nb\nc\nd", n: "2", apart: "a, b\nc, d" }, want: (r) => r.teams.every((t) => !(t.includes("a") && t.includes("b")) && !(t.includes("c") && t.includes("d"))) },
+    { with: { names: "a\nb\nc", n: "2", apart: "a, b, c" }, error: /wishes/ },
+    { with: { names: "a\nb", n: "3" }, error: /cannot fill/ },
+    { with: { names: "a\nb", n: "2", apart: "a, x" }, error: /x is not among/ },
+  ],
+  "secret-santa": [
+    { with: { names: "a\nb\nc\nd", apart: "a, b" }, want: (r) => sorted(r.pairs.map((p) => p[1])) === "a,b,c,d" && r.pairs.every(([x, y]) => x !== y && !["ab", "ba"].includes(x + y)) },
+    { with: { names: "a\nb\nc", apart: "a, b" }, error: /apart/ },
+    { with: { names: "a\nb" }, error: /three/ },
+    { with: { names: "Ann\nann\nBo" }, error: /twice/ },
+  ],
 };

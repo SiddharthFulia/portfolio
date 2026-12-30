@@ -1,10 +1,10 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
   ArrowDownAZ, ArrowLeftRight, Asterisk, AtSign, Banknote, Binary, Blend, BookA, Braces, CaseSensitive, ChartColumnBig, ChartNoAxesColumn, Cloud,
-  CodeXml, Columns3, Combine, EyeOff, FileCode2, FileType, Filter, FlipVertical2, FoldVertical, Gauge, Ghost, GitCompareArrows, Grip, Hash, Heading,
-  Keyboard, Landmark, Languages, LetterText, Link, List, ListEnd, ListOrdered, ListPlus, ListTree, ListX, LockKeyhole, Megaphone, Music2, NotebookPen,
-  PenLine, Phone, PiggyBank, PilcrowRight, Quote, Radio, RemoveFormatting, Repeat, ReplaceAll, RotateCw, Rows3, Scissors, Sigma, Smile, Space,
-  Sparkles, Speech, Superscript, Table2, Tags, Tally5, Type, Unlink, WholeWord, WrapText, Zap,
+  CodeXml, Columns3, Combine, EyeOff, FerrisWheel, FileCode2, FileType, Filter, FlipHorizontal2, FlipVertical2, FoldVertical, Gauge, Ghost, Gift,
+  GitCompareArrows, Grip, Hash, Heading, Keyboard, Landmark, Languages, LetterText, Link, List, ListEnd, ListOrdered, ListPlus, ListTree, ListX,
+  LockKeyhole, Megaphone, Music2, NotebookPen, PenLine, Phone, PiggyBank, PilcrowRight, Quote, Radio, RemoveFormatting, Repeat, ReplaceAll, RotateCw,
+  Rows3, Scissors, Shuffle, Sigma, Smile, Space, Sparkles, Speech, Superscript, Table2, Tags, Tally5, Type, Unlink, Users, WholeWord, WrapText, Zap,
 } from "lucide-react";
 
 export default {
@@ -77,4 +77,9 @@ export default {
   "pig-latin": PiggyBank,
   "numbers-to-words": Banknote,
   "roman-numerals": Landmark,
+  "palindrome-check": FlipHorizontal2,
+  "anagram-check": Shuffle,
+  "name-wheel": FerrisWheel,
+  "make-teams": Users,
+  "secret-santa": Gift,
 };

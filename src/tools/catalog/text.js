@@ -81,4 +81,10 @@ export default [
   // ── Numbers in words ──
   { slug: "numbers-to-words", name: "Numbers to words", about: "Writes a number out, as on a cheque, in thousands or in lakh and crore.", kit: "text/numerals", words: "spell number cheque check amount in words ordinal", also: ["math"] },
   { slug: "roman-numerals", name: "Roman numerals", about: "Numbers into Roman numerals and back, with how they add up.", kit: "text/numerals", words: "converter roman number date mmxxvi", also: ["math"] },
+  // ── Word games and chance ──
+  { slug: "palindrome-check", name: "Palindrome checker", about: "Does it read the same from both ends? Every pair is drawn.", kit: "text/play", words: "reads backwards same both ways" },
+  { slug: "anagram-check", name: "Anagram checker", about: "Are two words made of the same letters? Shows which are left over.", kit: "text/play", words: "same letters rearranged words" },
+  { slug: "name-wheel", name: "Random name wheel", about: "Turn a wheel to pick a name by chance, each with the same chance.", kit: "text/wheel", words: "picker spinner spin wheel raffle draw choose decide", star: true, short: "Name wheel" },
+  { slug: "make-teams", name: "Random team generator", about: "Splits names into fair teams, and keeps people apart who should be.", kit: "text/groups", words: "groups split names class random teams" },
+  { slug: "secret-santa", name: "Secret Santa", about: "Everybody draws a name on one device, and couples can be kept apart.", kit: "text/groups", words: "gift exchange draw names wichteln christmas" },
 ];
