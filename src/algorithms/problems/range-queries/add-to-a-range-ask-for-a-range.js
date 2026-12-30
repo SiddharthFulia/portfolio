@@ -20,8 +20,8 @@ export default {
     kind: 'class',
     name: 'WateredBeds',
     takes: {
-      nums: { type: 'int[]', label: 'Litres per bed at the start', min: 0, max: 99, least: 1, upTo: 100000, most: 8 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: -99, max: 99999, least: 1, upTo: 100000, most: 8 },
+      nums: { type: 'int[]', label: 'Litres per bed at the start', min: 0, max: 99, least: 1, upTo: 50000, most: 8 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: -99, max: 49999, least: 1, upTo: 50000, most: 8 },
     },
     does: { add: { takes: { first: 'int', last: 'int', amount: 'int' } }, sum: { takes: { first: 'int', last: 'int' }, gives: 'long' } },
     valid({ nums, calls }) {
@@ -39,9 +39,9 @@ export default {
     { in: { nums: [4], calls: [['sum', 0, 0], ['add', 0, 0, -4], ['sum', 0, 0]] }, out: [4, null, 0], why: 'One bed, and all of its water was noted by mistake.' },
   ],
   limits: [
-    { is: '1 to 100,000 beds' },
-    { is: '1 to 100,000 calls', so: 'One call may concern all beds. Going from bed to bed can take 10 billion steps.' },
-    { is: 'Each amount between -99 and 99', so: 'A sum can reach 990 billion. That does not fit into 32 bits, so Java needs long and C++ long long.' },
+    { is: '1 to 50,000 beds' },
+    { is: '1 to 50,000 calls', so: 'One call may concern all beds. Going from bed to bed can take 2.5 billion steps.' },
+    { is: 'Each amount between -99 and 99', so: 'A sum can go beyond 200 billion. That does not fit into 32 bits, so Java needs long and C++ long long.' },
   ],
   hints: [
     'If a stretch gets 3 litres per bed, how much does its sum grow? You need not know the single beds for that.',
@@ -70,7 +70,7 @@ export default {
     { name: 'Below zero', in: { nums: [0, 0, 0], calls: [['add', 0, 2, -99], ['sum', 0, 2], ['add', 1, 1, 99], ['sum', 0, 1]] } },
     { name: 'All ranges after two additions', in: { nums: [3, 1, 4, 1, 5], calls: [['add', 1, 3, 10], ['add', 0, 2, 1], ...range(0, 5).flatMap((a) => range(a, 5).map((b) => ['sum', a, b]))] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
     const big = n > 8, top = big ? 99 : 9
     return {
@@ -188,7 +188,7 @@ class WateredBeds {
       id: 'postpone-in-a-tree',
       name: 'Let whole parts wait with their addition',
       time: 'O(n + q log n)', space: 'O(n)',
-      cost: 'Each call cuts at most two parts per level, and there are 18 levels for 100,000 beds. Handing on an amount changes two children and is only done for parts that are cut.',
+      cost: 'Each call cuts at most two parts per level, and there are 17 levels for 50,000 beds. Handing on an amount changes two children and is only done for parts that are cut.',
       idea: [
         'Build a tree over the beds: the top stands for all of them, its children for the two halves, and so on. Every part keeps the sum of its beds.',
         'An addition stops at the largest parts that get water in all their beds. Such a sum grows by the amount times the number of beds. Nothing below is touched, the part only notes which amount still waits for its children.',
@@ -214,7 +214,7 @@ class WateredBeds {
         nums.forEach((x, i) => { sums[size + i] = x })
         for (let i = size - 1; i > 0; i--) sums[i] = sums[2 * i] + sums[2 * i + 1]
         yield draw('build', `The beds are at the bottom. Every part above holds the sum of its beds${size > nums.length ? ', empty places count 0' : ''}.`, {})
-        function* open(i, a, b) {
+        function* open(i, a, b, cut) {
           if (late[i]) {
             const v = late[i]
             for (const child of [2 * i, 2 * i + 1]) { sums[child] += v * wide(child); if (wide(child) > 1) late[child] += v }
@@ -222,7 +222,7 @@ class WateredBeds {
             yield draw('hand', `${name(i)} must be cut, but ${plus(v)} per bed still waits here. Hand it on to both halves first.`, {}, { now: [i], pair: [2 * i, 2 * i + 1] })
           }
           const middle = start(i) + wide(i) / 2, left = a < middle, right = b >= middle
-          yield draw('cut', `${name(i)} are only partly in the range. Go on in ${left && right ? 'both halves' : `the ${left ? 'left' : 'right'} half`}.`, {}, { now: [i] })
+          yield draw(cut, `${name(i)} are only partly in the range. Go on in ${left && right ? 'both halves' : `the ${left ? 'left' : 'right'} half`}.`, {}, { now: [i] })
           return [left, right]
         }
         const inside = (i, a, b) => a <= start(i) && start(i) + wide(i) - 1 <= b
@@ -234,7 +234,7 @@ class WateredBeds {
             used.push(i)
             return
           }
-          const [left, right] = yield* open(i, a, b)
+          const [left, right] = yield* open(i, a, b, 'cut')
           if (left) yield* add(2 * i, a, b, v)
           if (right) yield* add(2 * i + 1, a, b, v)
           sums[i] = sums[2 * i] + sums[2 * i + 1]
@@ -248,7 +248,7 @@ class WateredBeds {
             used.push(i)
             return
           }
-          const [left, right] = yield* open(i, a, b)
+          const [left, right] = yield* open(i, a, b, 'cut-ask')
           if (left) yield* ask(2 * i, a, b)
           if (right) yield* ask(2 * i + 1, a, b)
         }
@@ -270,8 +270,8 @@ class WateredBeds:
         while self.size < len(nums):
             self.size *= 2
         self.sums = [0] * self.size + list(nums) + [0] * (self.size - len(nums))   #@ build
-        self.late = [0] * (2 * self.size)               #@ build
-        for i in range(self.size - 1, 0, -1):           #@ build
+        self.late = [0] * (2 * self.size)
+        for i in range(self.size - 1, 0, -1):
             self.sums[i] = self.sums[2 * i] + self.sums[2 * i + 1]   #@ build
 
     def raise_part(self, i, beds, amount):
@@ -304,11 +304,11 @@ class WateredBeds:
             if first <= lo and hi <= last:
                 return self.sums[i]                     #@ take
             self.hand_on(i, hi - lo + 1)
-            middle = (lo + hi) // 2                     #@ cut
+            middle = (lo + hi) // 2                     #@ cut-ask
             total = 0
-            if first <= middle:                         #@ cut
+            if first <= middle:                         #@ cut-ask
                 total += ask(2 * i, lo, middle)
-            if last > middle:                           #@ cut
+            if last > middle:                           #@ cut-ask
                 total += ask(2 * i + 1, middle + 1, hi)
             return total
 
@@ -319,8 +319,8 @@ class WateredBeds {
   constructor(nums) {
     this.size = 1;
     while (this.size < nums.length) this.size *= 2;
-    this.sums = Array(2 * this.size).fill(0);           //@ build
-    this.late = Array(2 * this.size).fill(0);           //@ build
+    this.sums = Array(2 * this.size).fill(0);
+    this.late = Array(2 * this.size).fill(0);
     nums.forEach((x, i) => { this.sums[this.size + i] = x; });   //@ build
     for (let i = this.size - 1; i > 0; i--) this.join(i);        //@ build
   }
@@ -354,10 +354,10 @@ class WateredBeds {
   ask(first, last, i, lo, hi) {
     if (first <= lo && hi <= last) return this.sums[i]; //@ take
     this.handOn(i, hi - lo + 1);
-    const middle = (lo + hi) >> 1;                      //@ cut
+    const middle = (lo + hi) >> 1;                      //@ cut-ask
     let total = 0;
-    if (first <= middle) total += this.ask(first, last, 2 * i, lo, middle);         //@ cut
-    if (last > middle) total += this.ask(first, last, 2 * i + 1, middle + 1, hi);   //@ cut
+    if (first <= middle) total += this.ask(first, last, 2 * i, lo, middle);         //@ cut-ask
+    if (last > middle) total += this.ask(first, last, 2 * i + 1, middle + 1, hi);   //@ cut-ask
     return total;
   }
 }
@@ -371,8 +371,8 @@ class WateredBeds {
     int width = 1;
     while (width < nums.length) width *= 2;
     size = width;
-    sums = new long[2 * size];                              //@ build
-    late = new long[2 * size];                              //@ build
+    sums = new long[2 * size];
+    late = new long[2 * size];
     for (int i = 0; i < nums.length; i++) sums[size + i] = nums[i];   //@ build
     for (int i = size - 1; i > 0; i--) sums[i] = sums[2 * i] + sums[2 * i + 1];   //@ build
   }
@@ -412,10 +412,10 @@ class WateredBeds {
   private long ask(int i, int lo, int hi, int first, int last) {
     if (first <= lo && hi <= last) return sums[i];          //@ take
     handOn(i, hi - lo + 1);
-    int middle = (lo + hi) / 2;                             //@ cut
+    int middle = (lo + hi) / 2;                             //@ cut-ask
     long total = 0;
-    if (first <= middle) total += ask(2 * i, lo, middle, first, last);         //@ cut
-    if (last > middle) total += ask(2 * i + 1, middle + 1, hi, first, last);   //@ cut
+    if (first <= middle) total += ask(2 * i, lo, middle, first, last);         //@ cut-ask
+    if (last > middle) total += ask(2 * i + 1, middle + 1, hi, first, last);   //@ cut-ask
     return total;
   }
 }
@@ -452,18 +452,18 @@ class WateredBeds {
   long long ask(int i, int lo, int hi, int first, int last) {
     if (first <= lo && hi <= last) return sums[i];          //@ take
     handOn(i, hi - lo + 1);
-    int middle = (lo + hi) / 2;                             //@ cut
+    int middle = (lo + hi) / 2;                             //@ cut-ask
     long long total = 0;
-    if (first <= middle) total += ask(2 * i, lo, middle, first, last);         //@ cut
-    if (last > middle) total += ask(2 * i + 1, middle + 1, hi, first, last);   //@ cut
+    if (first <= middle) total += ask(2 * i, lo, middle, first, last);         //@ cut-ask
+    if (last > middle) total += ask(2 * i + 1, middle + 1, hi, first, last);   //@ cut-ask
     return total;
   }
 
  public:
   WateredBeds(const vector<int>& nums) {
     while (size < (int)nums.size()) size *= 2;
-    sums.assign(2 * size, 0);                               //@ build
-    late.assign(2 * size, 0);                               //@ build
+    sums.assign(2 * size, 0);
+    late.assign(2 * size, 0);
     for (int i = 0; i < (int)nums.size(); i++) sums[size + i] = nums[i];       //@ build
     for (int i = size - 1; i > 0; i--) sums[i] = sums[2 * i] + sums[2 * i + 1];   //@ build
   }
@@ -483,7 +483,7 @@ class WateredBeds {
       id: 'where-amounts-begin',
       name: 'Note where an amount begins and where it stops',
       time: 'O(n + q log n)', space: 'O(n)',
-      cost: 'An addition changes two entries in each of two Fenwick trees, a question reads two beginnings from both. Each of these walks takes at most 17 steps for 100,000 beds.',
+      cost: 'An addition changes two entries in each of two Fenwick trees, a question reads two beginnings from both. Each of these walks takes at most 16 steps for 50,000 beds.',
       idea: [
         'An addition is two events. From bed `first` on, every bed gets `amount` more. From the bed behind `last` on, every bed gets `amount` less again.',
         'What does an event at bed `p` give to the first `k` beds, if `p` lies among them? It counts for `k − p` beds, so `amount · k − amount · p`. Add this up for all events: the sum of the amounts times `k`, minus the sum of all `amount · p`.',
@@ -537,8 +537,8 @@ class WateredBeds:
         self.times = [0] * (len(nums) + 1)              #@ build
 
     def note(self, place, amount):
-        product, i = amount * place, place + 1          #@ note
-        while i < len(self.amounts):                    #@ note
+        product, i = amount * place, place + 1
+        while i < len(self.amounts):
             self.amounts[i] += amount                   #@ note
             self.times[i] += product                    #@ note
             i += i & -i                                 #@ note
@@ -548,11 +548,11 @@ class WateredBeds:
         self.note(last + 1, -amount)
 
     def beginning(self, k):
-        amounts, times, i = 0, 0, k                     #@ beginning
-        while i > 0:                                    #@ beginning
+        amounts, times, i = 0, 0, k
+        while i > 0:
             amounts += self.amounts[i]                  #@ beginning
             times += self.times[i]                      #@ beginning
-            i -= i & -i                                 #@ beginning
+            i -= i & -i
         return self.start[k] + amounts * k - times      #@ beginning
 
     def sum(self, first, last):
@@ -561,7 +561,7 @@ class WateredBeds:
         js: `
 class WateredBeds {
   constructor(nums) {
-    this.start = [0];                                   //@ build
+    this.start = [0];
     nums.forEach((x, i) => this.start.push(this.start[i] + x));   //@ build
     this.amounts = Array(nums.length + 1).fill(0);      //@ build
     this.times = Array(nums.length + 1).fill(0);        //@ build
@@ -577,8 +577,8 @@ class WateredBeds {
     this.note(last + 1, -amount);
   }
   beginning(k) {
-    let amounts = 0, times = 0;                         //@ beginning
-    for (let i = k; i > 0; i -= i & -i) {               //@ beginning
+    let amounts = 0, times = 0;
+    for (let i = k; i > 0; i -= i & -i) {
       amounts += this.amounts[i];                       //@ beginning
       times += this.times[i];                           //@ beginning
     }
@@ -595,7 +595,7 @@ class WateredBeds {
 
   WateredBeds(int[] nums) {
     int n = nums.length;
-    start = new long[n + 1];                                //@ build
+    start = new long[n + 1];
     for (int i = 0; i < n; i++) start[i + 1] = start[i] + nums[i];   //@ build
     amounts = new long[n + 1];                              //@ build
     times = new long[n + 1];                                //@ build
@@ -614,8 +614,8 @@ class WateredBeds {
   }
 
   private long beginning(int k) {
-    long amount = 0, time = 0;                              //@ beginning
-    for (int i = k; i > 0; i -= i & -i) {                   //@ beginning
+    long amount = 0, time = 0;
+    for (int i = k; i > 0; i -= i & -i) {
       amount += amounts[i];                                 //@ beginning
       time += times[i];                                     //@ beginning
     }
@@ -642,8 +642,8 @@ class WateredBeds {
   }
 
   long long beginning(int k) {
-    long long amount = 0, time = 0;                         //@ beginning
-    for (int i = k; i > 0; i -= i & -i) {                   //@ beginning
+    long long amount = 0, time = 0;
+    for (int i = k; i > 0; i -= i & -i) {
       amount += amounts[i];                                 //@ beginning
       time += times[i];                                     //@ beginning
     }
@@ -652,7 +652,7 @@ class WateredBeds {
 
  public:
   WateredBeds(const vector<int>& nums) {
-    start.push_back(0);                                     //@ build
+    start.push_back(0);
     for (int x : nums) start.push_back(start.back() + x);   //@ build
     amounts.assign(nums.size() + 1, 0);                     //@ build
     times.assign(nums.size() + 1, 0);                       //@ build

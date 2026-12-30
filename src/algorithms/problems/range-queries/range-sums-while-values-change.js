@@ -20,8 +20,8 @@ export default {
     kind: 'class',
     name: 'RangeSums',
     takes: {
-      nums: { type: 'int[]', label: 'Visitors per day', min: 0, max: 999, least: 1, upTo: 100000, most: 8 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 99999, least: 1, upTo: 100000, most: 8 },
+      nums: { type: 'int[]', label: 'Visitors per day', min: 0, max: 999, least: 1, upTo: 50000, most: 8 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 49999, least: 1, upTo: 50000, most: 8 },
     },
     does: { set: { takes: { i: 'int', value: 'int' } }, sum: { takes: { first: 'int', last: 'int' }, gives: 'int' } },
     valid({ nums, calls }) {
@@ -40,9 +40,9 @@ export default {
     { in: { nums: [9], calls: [['set', 0, 4], ['sum', 0, 0]] }, out: [null, 4], why: 'One day, and its number was corrected before the question.' },
   ],
   limits: [
-    { is: '1 to 100,000 numbers' },
-    { is: '1 to 100,000 calls', so: 'Adding up at each question can take 10 billion additions. New running totals after each correction cost just as much.' },
-    { is: 'Each number between 0 and 999', so: 'No sum is larger than 99,900,000, so 32 bits are enough.' },
+    { is: '1 to 50,000 numbers' },
+    { is: '1 to 50,000 calls', so: 'Adding up at each question can take 2.5 billion additions. New running totals after each correction cost just as much.' },
+    { is: 'Each number between 0 and 999', so: 'No sum is larger than 49,950,000, so 32 bits are enough.' },
   ],
   hints: [
     'Adding up makes `set` quick and `sum` slow. Running totals make `sum` quick and `set` slow. Can you find something in between?',
@@ -59,7 +59,7 @@ export default {
       yield draw('set 3 1 puts a 1 at place 3. The 7 is gone. It gives nothing back.', after, { now: [3] })
       yield draw('The same question again. Now it is 2 + 1 + 1 + 4 = 8. The old 14 would be wrong.', after, { good: [2, 3, 4, 5] }, [2, 5], { answer: 8 })
       yield draw('sum 0 6 covers seven places and gives 22.', after, { good: range(0, 7) }, [0, 6], { answer: 22 })
-      yield draw('Calls come in any order, up to 100,000 of them. Both kinds should be quick.', after, {})
+      yield draw('Calls come in any order, up to 50,000 of them. Both kinds should be quick.', after, {})
     },
   },
   cases: [
@@ -71,7 +71,7 @@ export default {
     { name: 'Every number becomes 0', in: { nums: [3, 1, 2], calls: [['set', 0, 0], ['set', 1, 0], ['set', 2, 0], ['sum', 0, 2]] } },
     { name: 'Largest numbers', in: { nums: [999, 999, 999, 0], calls: [['sum', 0, 3], ['set', 3, 999], ['sum', 0, 3]] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
     const big = n > 8, top = big ? 999 : 20
     return {
@@ -194,7 +194,7 @@ class RangeSums {
       id: 'blocks',
       name: 'Prepare the sums of equal blocks',
       time: 'O(n + q√n)', space: 'O(n)',
-      cost: 'With blocks of √n numbers there are about √n blocks. A question takes at most all of them, and fewer than two blocks of single numbers at the ends. For 100,000 numbers that is below 1,000 steps.',
+      cost: 'With blocks of √n numbers there are about √n blocks. A question takes at most all of them, and fewer than two blocks of single numbers at the ends. For 50,000 numbers that is below 700 steps.',
       idea: [
         'Cut the list into blocks of about √n numbers and note the sum of each block.',
         'For a question walk from the first place to the last. Where a whole block lies in the range, take its sum and jump over it. Elsewhere take the single number. A correction changes the number and the sum of its one block, by the difference between new and old.',
@@ -239,9 +239,9 @@ from math import ceil, sqrt
 
 class RangeSums:
     def __init__(self, nums):
-        self.nums = list(nums)                          #@ begin
+        self.nums = list(nums)
         self.width = ceil(sqrt(len(nums)))              #@ begin
-        self.blocks = [0] * self.width                  #@ begin
+        self.blocks = [0] * self.width
         for i, x in enumerate(nums):                    #@ begin
             self.blocks[i // self.width] += x           #@ begin
 
@@ -263,7 +263,7 @@ class RangeSums:
         js: `
 class RangeSums {
   constructor(nums) {
-    this.nums = [...nums];                              //@ begin
+    this.nums = [...nums];
     this.width = Math.ceil(Math.sqrt(nums.length));     //@ begin
     this.blocks = Array(this.width).fill(0);            //@ begin
     nums.forEach((x, i) => {
@@ -296,9 +296,9 @@ class RangeSums {
   private final int width;
 
   RangeSums(int[] nums) {
-    this.nums = nums.clone();                               //@ begin
+    this.nums = nums.clone();
     width = (int) Math.ceil(Math.sqrt(nums.length));        //@ begin
-    blocks = new int[width];                                //@ begin
+    blocks = new int[width];
     for (int i = 0; i < nums.length; i++) {                 //@ begin
       blocks[i / width] += nums[i];                         //@ begin
     }
@@ -336,7 +336,7 @@ class RangeSums {
  public:
   RangeSums(const vector<int>& nums) : nums(nums) {
     width = ceil(sqrt(nums.size()));                        //@ begin
-    blocks.resize(width);                                   //@ begin
+    blocks.resize(width);
     for (int i = 0; i < (int)nums.size(); i++) {            //@ begin
       blocks[i / width] += nums[i];                         //@ begin
     }
@@ -368,7 +368,7 @@ class RangeSums {
       id: 'segment-tree',
       name: 'Halves, quarters and so on in a tree',
       time: 'O(n + q log n)', space: 'O(n)',
-      cost: 'The tree has at most 18 levels for 100,000 numbers. A correction touches one part per level, a question takes at most two.',
+      cost: 'The tree has at most 17 levels for 50,000 numbers. A correction touches one part per level, a question takes at most two.',
       idea: [
         'Put the numbers side by side as the lowest level, filled up with zeros to 2, 4, 8, 16 … places. Above each two neighbours stands their sum, above these again, up to a single sum of everything. In one array the children of part `i` are `2 * i` and `2 * i + 1`.',
         'A correction writes the number and then goes up, adding the two children anew at each level.',
@@ -579,7 +579,7 @@ class RangeSums {
       id: 'fenwick-tree',
       name: 'Cells that cover 1, 2, 4, 8 numbers',
       time: 'O(n + q log n)', space: 'O(n)',
-      cost: 'The walks go over the ones of a number in base two, and a number up to 100,000 has at most 17 digits there. One array with n + 1 places is all it needs.',
+      cost: 'The walks go over the ones of a number in base two, and a number up to 50,000 has at most 16 digits there. One array with n + 1 places is all it needs.',
       idea: [
         'Count the numbers from 1. Cell `i` holds the sum of the last few numbers up to the i-th, and how many that is stands in `i` itself: the value of its lowest one in base two. 6 is 110, its lowest one is worth 2, so cell 6 covers two numbers, the 5th and the 6th.',
         'The sum of the first 6 numbers: take cell 6, take away its lowest one, take cell 4, take away its lowest one, and you are at 0. A range is the sum up to its end minus the sum up to its beginning.',
@@ -635,9 +635,9 @@ class RangeSums:
     def __init__(self, nums):
         self.nums = list(nums)
         self.cells = [0] + self.nums
-        for i in range(1, len(self.cells)):             #@ build
+        for i in range(1, len(self.cells)):
             above = i + (i & -i)                        #@ build
-            if above < len(self.cells):                 #@ build
+            if above < len(self.cells):
                 self.cells[above] += self.cells[i]      #@ build
 
     def set(self, i, value):
@@ -663,7 +663,7 @@ class RangeSums {
   constructor(nums) {
     this.nums = [...nums];
     this.cells = [0, ...nums];
-    for (let i = 1; i < this.cells.length; i++) {       //@ build
+    for (let i = 1; i < this.cells.length; i++) {
       const above = i + (i & -i);                       //@ build
       if (above < this.cells.length) this.cells[above] += this.cells[i];   //@ build
     }
@@ -695,7 +695,7 @@ class RangeSums {
   RangeSums(int[] nums) {
     this.nums = nums.clone();
     cells = new int[nums.length + 1];
-    for (int i = 1; i < cells.length; i++) {                //@ build
+    for (int i = 1; i < cells.length; i++) {
       cells[i] += nums[i - 1];                              //@ build
       int above = i + (i & -i);                             //@ build
       if (above < cells.length) cells[above] += cells[i];   //@ build
@@ -742,7 +742,7 @@ class RangeSums {
 
  public:
   RangeSums(const vector<int>& nums) : nums(nums), cells(nums.size() + 1) {
-    for (int i = 1; i < (int)cells.size(); i++) {           //@ build
+    for (int i = 1; i < (int)cells.size(); i++) {
       cells[i] += nums[i - 1];                              //@ build
       int above = i + (i & -i);                             //@ build
       if (above < (int)cells.size()) cells[above] += cells[i];   //@ build

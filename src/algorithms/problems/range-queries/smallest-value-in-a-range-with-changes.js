@@ -19,8 +19,8 @@ export default {
     kind: 'class',
     name: 'RangeMinimum',
     takes: {
-      nums: { type: 'int[]', label: 'Degrees at each station', min: -99, max: 99, least: 1, upTo: 100000, most: 8 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: -99, max: 99999, least: 1, upTo: 100000, most: 8 },
+      nums: { type: 'int[]', label: 'Degrees at each station', min: -99, max: 99, least: 1, upTo: 50000, most: 8 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: -99, max: 49999, least: 1, upTo: 50000, most: 8 },
     },
     does: { set: { takes: { i: 'int', value: 'int' } }, min: { takes: { first: 'int', last: 'int' }, gives: 'int' } },
     valid({ nums, calls }) {
@@ -37,8 +37,8 @@ export default {
     { in: { nums: [2, -8, 0, -1], calls: [['min', 2, 3], ['set', 2, -20], ['min', 0, 3], ['min', 0, 0]] }, out: [-1, null, -20, 2], why: 'The −8 lies outside of the first range. Values may be below zero, and a range may be one place.' },
   ],
   limits: [
-    { is: '1 to 100,000 numbers' },
-    { is: '1 to 100,000 calls', so: 'Searching the range at each question can mean 10 billion looks at a number.' },
+    { is: '1 to 50,000 numbers' },
+    { is: '1 to 50,000 calls', so: 'Searching the range at each question can mean 2.5 billion looks at a number.' },
     { is: 'Each number between -99 and 99', so: 'Every value can be the smallest, also a positive one. Do not begin the search with 0.' },
   ],
   hints: [
@@ -68,7 +68,7 @@ export default {
     { name: 'All equal', in: { nums: [6, 6, 6, 6, 6], calls: [['min', 0, 4], ['set', 3, 7], ['min', 3, 3], ['min', 2, 4]] } },
     { name: 'Lowest and highest value', in: { nums: [99, 99, -99], calls: [['min', 0, 1], ['min', 0, 2], ['set', 2, 99], ['min', 0, 2]] } },
   ],
-  large: [1000, 100000],
+  large: [1000, 50000],
   random(r, n = r.int(1, 8)) {
     const big = n > 8, low = big ? -99 : -9, high = big ? 99 : 20
     return {
@@ -203,7 +203,7 @@ class RangeMinimum {
       ],
       right: 'The smallest number of a range is the smallest of the smallest numbers of its parts, whichever way you cut it. The parts chosen here cover the range and nothing else. A note only depends on the numbers of its block, so after a change this one note has to be renewed and no other.',
       use: 'When you want something short that is quick enough, or when a block has to hold more than a tree could join.',
-      views: { parts: { type: 'intervals', label: 'numbers below, smallest of each block above' } },
+      views: { parts: { type: 'intervals', label: 'numbers below, block minimums above' } },
       *steps({ nums: given, calls }) {
         const nums = [...given], n = nums.length, out = [], width = Math.ceil(Math.sqrt(n)), count = Math.ceil(n / width)
         const endOf = (b) => Math.min(n, (b + 1) * width), least = (b) => Math.min(...nums.slice(b * width, endOf(b)))
@@ -242,7 +242,7 @@ from math import ceil, sqrt
 
 class RangeMinimum:
     def __init__(self, nums):
-        self.nums = list(nums)                          #@ begin
+        self.nums = list(nums)
         self.width = ceil(sqrt(len(nums)))              #@ begin
         self.notes = [min(nums[i:i + self.width])       #@ begin
                       for i in range(0, len(nums), self.width)]   #@ begin
@@ -267,9 +267,9 @@ class RangeMinimum:
         js: `
 class RangeMinimum {
   constructor(nums) {
-    this.nums = [...nums];                              //@ begin
+    this.nums = [...nums];
     this.width = Math.ceil(Math.sqrt(nums.length));     //@ begin
-    this.notes = [];                                    //@ begin
+    this.notes = [];
     for (let i = 0; i < nums.length; i += this.width) this.renew(i / this.width);   //@ begin
   }
   renew(block) {
@@ -302,9 +302,9 @@ class RangeMinimum {
   private final int width;
 
   RangeMinimum(int[] nums) {
-    this.nums = nums.clone();                               //@ begin
+    this.nums = nums.clone();
     width = (int) Math.ceil(Math.sqrt(nums.length));        //@ begin
-    notes = new int[width];                                 //@ begin
+    notes = new int[width];
     for (int block = 0; block * width < nums.length; block++) renew(block);   //@ begin
   }
 
@@ -353,7 +353,7 @@ class RangeMinimum {
  public:
   RangeMinimum(const vector<int>& nums) : nums(nums) {
     width = ceil(sqrt(nums.size()));                        //@ begin
-    notes.resize(width);                                    //@ begin
+    notes.resize(width);
     for (int block = 0; block * width < (int)nums.size(); block++) renew(block);   //@ begin
   }
 
@@ -383,7 +383,7 @@ class RangeMinimum {
       id: 'segment-tree',
       name: 'Ask the two halves of a tree',
       time: 'O(n + q log n)', space: 'O(n)',
-      cost: 'A new number is compared once per level on the way up. A question opens at most four parts per level, and there are at most 18 levels for 100,000 numbers.',
+      cost: 'A new number is compared once per level on the way up. A question opens at most four parts per level, and there are at most 17 levels for 50,000 numbers.',
       idea: [
         'Build a tree over the list. The top stands for all places, its two children for the halves, and so on down to single places. Every part keeps its smallest number, which is the smaller one of its two children.',
         'A question begins at the top. If a part lies outside of the range, it has nothing to say. If it lies inside as a whole, its number is taken as it is. Otherwise both halves are asked, and the smaller answer counts.',
@@ -391,7 +391,7 @@ class RangeMinimum {
       ],
       right: 'A part that sticks out of the range is cut until each piece lies either inside or outside. The pieces inside cover the range exactly. On each level only the two parts at the ends of the range can stick out, so only those are cut further. After a change nothing is guessed: the children are right, so the comparison makes their parent right.',
       use: 'The standard answer when values change and nothing can be subtracted: smallest, largest, greatest common divisor, the longest run of equal values.',
-      views: { parts: { type: 'intervals', label: 'numbers at the bottom, the smaller of two above' } },
+      views: { parts: { type: 'intervals', label: 'numbers below, the smaller of two above' } },
       *steps({ nums, calls }) {
         let size = 1
         while (size < nums.length) size *= 2
@@ -476,7 +476,7 @@ class RangeMinimum:
                 return float("inf")                     #@ outside
             if first <= lo and hi <= last:
                 return self.cells[i]                    #@ whole
-            middle = (lo + hi) // 2                     #@ split
+            middle = (lo + hi) // 2
             left = ask(2 * i, lo, middle)               #@ split
             right = ask(2 * i + 1, middle + 1, hi)      #@ split
             return left if left < right else right      #@ split
@@ -506,7 +506,7 @@ class RangeMinimum {
     const ask = (i, lo, hi) => {
       if (last < lo || hi < first) return Infinity;     //@ outside
       if (first <= lo && hi <= last) return this.cells[i];   //@ whole
-      const middle = (lo + hi) >> 1;                    //@ split
+      const middle = (lo + hi) >> 1;
       const left = ask(2 * i, lo, middle);              //@ split
       const right = ask(2 * i + 1, middle + 1, hi);     //@ split
       return left < right ? left : right;               //@ split
@@ -550,7 +550,7 @@ class RangeMinimum {
   private int ask(int i, int lo, int hi, int first, int last) {
     if (last < lo || hi < first) return Integer.MAX_VALUE;  //@ outside
     if (first <= lo && hi <= last) return cells[i];         //@ whole
-    int middle = (lo + hi) / 2;                             //@ split
+    int middle = (lo + hi) / 2;
     int left = ask(2 * i, lo, middle, first, last);         //@ split
     int right = ask(2 * i + 1, middle + 1, hi, first, last);   //@ split
     return left < right ? left : right;                     //@ split
@@ -570,7 +570,7 @@ class RangeMinimum {
   int ask(int i, int lo, int hi, int first, int last) {
     if (last < lo || hi < first) return INT_MAX;            //@ outside
     if (first <= lo && hi <= last) return cells[i];         //@ whole
-    int middle = (lo + hi) / 2;                             //@ split
+    int middle = (lo + hi) / 2;
     int left = ask(2 * i, lo, middle, first, last);         //@ split
     int right = ask(2 * i + 1, middle + 1, hi, first, last);   //@ split
     return left < right ? left : right;                     //@ split
