@@ -6,10 +6,10 @@
 import { Color, MeshStandardMaterial } from 'three'
 
 export default function makeLook() {
-  const edge = { value: new Color('#bcd2ff') }, much = { value: 0.38 }
+  const edge = { value: new Color('#bcd2ff') }, much = { value: 0.38 }, key = { value: 0 }
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uEdge: edge, uMuch: much })
+    Object.assign(shader.uniforms, { uEdge: edge, uMuch: much, uKey: key })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 surf;\nattribute vec4 rest;\nvarying vec3 vSurf;\nvarying vec4 vRest;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;\nvRest = rest;')
@@ -18,7 +18,7 @@ export default function makeLook() {
         varying vec3 vSurf;
         varying vec4 vRest;
         uniform vec3 uEdge;
-        uniform float uMuch;
+        uniform float uMuch, uKey;
         // a stripe of width w in every unit, soft over one pixel, gone when it gets too fine
         float stripe(float x, float w) {
           float e = fwidth(x), d = abs(fract(x) - 0.5) * 2.0;
@@ -46,11 +46,14 @@ export default function makeLook() {
           vec3 above = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
           float fromTop = 0.45 + 0.55 * saturate(dot(normal, above) * 0.6 + 0.5);
           outgoingLight += uEdge * uMuch * pow(turned, 3.2) * fromTop * (0.25 + diffuseColor.rgb);
+          // a lamp beside the camera, for this figure alone
+          float lamp = saturate(dot(normal, normalize(vec3(-0.5, 0.55, 0.8))) * 0.75 + 0.25);
+          outgoingLight += diffuseColor.rgb * vec3(1.0, 0.95, 0.88) * uKey * lamp * lamp;
           // skin lets a little red light through where it turns away
           outgoingLight += diffuseColor.rgb * vec3(0.30, 0.09, 0.045) * vSurf.z * (0.35 + 0.65 * turned);
           outgoingLight += diffuseColor.rgb * vSurf.y; }
         #include <opaque_fragment>`)
   }
   material.customProgramCacheKey = () => 'figure'
-  return { material, edge: edge.value, set much(v) { much.value = v } }
+  return { material, edge: edge.value, set much(v) { much.value = v }, set key(v) { key.value = v } }
 }
