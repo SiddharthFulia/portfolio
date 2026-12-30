@@ -85,6 +85,12 @@ export function sumsOf(kind, d) {
 
 export function drawDocument(kind, d) {
   if (kind === "receipt" && d.design === "till") return drawTill(d);
+  const pages = draw(kind, d, 0);
+  // Lines move a little closer together when that saves a page, so that no page holds only a signature. The letters stay as large.
+  for (const snug of pages.length > 1 ? [0.5, 1] : []) { const less = draw(kind, d, snug); if (less.length < pages.length) return less; }
+  return pages;
+}
+function draw(kind, d, snug) {
   const K = KINDS[kind], w = (k) => word(k, d.lang), cash = (n) => amount(n, d.currency, d.numbers), plain = (n) => plainAmount(n, placesOf(d.currency), d.numbers);
   const [W, H] = PAPER[d.paper] ?? PAPER.a4, M = 48, tone = hexOf(d.color), strong = wordsIn(tone), pale = mix(tone, "#ffffff", 0.08), design = d.design;
   const font = design === "classic" ? "serif" : "sans", up = font === "serif" ? 1.08 : 1;
@@ -94,7 +100,7 @@ export function drawDocument(kind, d) {
   const facts = K.facts.map((k) => [k, w(k), isDate(k) ? dateText(d[k], d.dates, d.lang) : String(d[k] ?? "")]).filter(([, , v]) => v.trim());
   const pages = [];
   let p, y, x0 = M, x1 = W - M;
-  const bottom = H - 62;
+  const bottom = H - 62, air = 13 - 7 * snug, gap = 20 - 8 * snug;
 
   const page = () => {
     p = new Page(W, H);
@@ -231,14 +237,14 @@ export function drawDocument(kind, d) {
     rows.forEach((r, k) => {
       const lead = design === "clean" || design === "side" ? 0 : pad, [head = "", ...more] = String(r[0]).split("\n");
       let a, b, h;
-      const fill = () => { const room = first() - lead - pad; a = wrap(head, room, st(9.5, { bold: more.length > 0 })); b = more.flatMap((l) => wrap(l, room, st(8.8))); h = a.length * 13.5 + b.length * 12.5 + 13; };
+      const fill = () => { const room = first() - lead - pad; a = wrap(head, room, st(9.5, { bold: more.length > 0 })); b = more.flatMap((l) => wrap(l, room, st(8.8))); h = a.length * 13.5 + b.length * 12.5 + air; };
       fill();
       need(h, () => { top(); fill(); });
       if (design === "band" && k % 2) p.rect(left, y, right - left, h, { fill: pale });
-      let at = y + 16;
+      let at = y + 9.5 + air / 2;
       for (const l of a) { p.text(l, left + lead, at, st(9.5, { bold: more.length > 0 })); at += 13.5; }
       for (const l of b) { p.text(l, left + lead, at, st(8.8, { color: GREY })); at += 12.5; }
-      r.slice(1).forEach((v, i) => p.text(v, edge(i + 1), y + 16, st(9.5, { align: "right", bold: i === r.length - 2 && heads.length > 2 })));
+      r.slice(1).forEach((v, i) => p.text(v, edge(i + 1), y + 9.5 + air / 2, st(9.5, { align: "right", bold: i === r.length - 2 && heads.length > 2 })));
       p.area(`items.${r.at ?? k}`, left - 4, y, right - left + 8, h);
       y += h;
       if (design === "classic") { p.rect(left, y - h, right - left, h, { stroke: "#8b8994", lw: 0.6 }); heads.forEach((_, i) => { if (i) p.line(edge(i) + pad - wide[i], y - h, edge(i) + pad - wide[i], y, { stroke: "#8b8994", lw: 0.6 }); }); }
@@ -281,7 +287,7 @@ export function drawDocument(kind, d) {
   if (sumRows.length) {
     const wide = Math.min(x1 - x0, Math.max(210, ...sumRows.map(([a, b, o]) => widthOf(a, st(o.big ? 11 : 9.5)) + widthOf(b, st(o.big ? 15 : 9.5, { bold: true })) + 44)));
     const height = sumRows.reduce((n, [, , o]) => n + (o.big ? 40 : 18), 16);
-    need(height);
+    need(height + (d.inWords ? 24 : 0)); // the words stay with their number
     const top = y;
     y += 12;
     const left = x1 - wide;
@@ -309,7 +315,7 @@ export function drawDocument(kind, d) {
   const block = (go, label, text) => {
     if (!text?.trim()) return;
     const all = wrap(text.trim(), Math.min(x1 - x0, 430), st(9.5));
-    y += 20;
+    y += gap;
     need(16 + Math.min(all.length, 3) * 14);
     p.text(label, x0, y + 8, st(8.5, { color: strong, bold: true }));
     y += 14;
@@ -323,8 +329,8 @@ export function drawDocument(kind, d) {
   if (design !== "side" || pages.length > 1 || !pages[0].areas.some((a) => a.go === "pay")) block("pay", w("payment"), d.pay);
   block("notes", w("notes"), d.notes);
   if (d.sign?.trim() || d.signPic?.src || K.accept || !K.money && !K.pay) {
-    need(92);
-    y = Math.max(y + 58, Math.min(y + 90, bottom - 26));
+    need(92 - 20 * snug);
+    y = Math.max(y + 58 - 14 * snug, Math.min(y + 90 - 30 * snug, bottom - 26));
     const spot = (x, label, pic, who) => {
       const long = Math.min(180, x1 - x);
       if (pic?.src) { const k = Math.min(150 / pic.w, 46 / pic.h, 1.5); p.img(pic.src, x + 4, y - pic.h * k - 2, pic.w * k, pic.h * k); }

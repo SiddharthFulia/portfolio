@@ -53,6 +53,14 @@ export default {
       const sum = (style, qty, price) => sumUp({ items: [{ qty, price }], style }).total; assert.equal(sum("de", "1.000", "1.234,50"), 123450000n); assert.equal(sum("en", "2", "1.234"), 247n);
       assert.deepEqual(unread("invoice", { items: [{ qty: "dozen", price: "5" }, { price: "x", tax: "y" }], taxMode: "add", off: "a lot" }).map((x) => x.slice(0, 2)), [[0, "quantity"], [1, "price"], [1, "tax"], [null, "discount on everything"]]);
       const parts = [-700n, 5000n, 333n]; const got = share(1000n, parts); assert.equal(got.reduce((a, b) => a + b), 1000n); got.forEach((x, i) => assert.ok(Math.abs(Number(x) - (1000 * Number(parts[i])) / 4633) < 1, "never more than a cent off, also with a line below zero"));
+      // a page is saved where a little less air is enough, nothing runs off a page, and the total keeps its words
+      const many = (n, design, paper) => drawDocument("invoice", { items: Array.from({ length: n }, (_, i) => ({ what: `Line ${i + 1}`, qty: "2", price: "10" })), from: "A\nB", to: "C\nD", design, paper, color: "#112233", taxMode: "none", numbers: "en", date: "2026-12-30", currency: "GBP", dates: "long", lang: "en", inWords: true, notes: "Thank you.", sign: "A. Example" });
+      for (const paper of ["a4", "letter"]) for (const design of ["clean", "band", "classic", "side"]) for (const n of [1, 13, 20, 30, 60]) {
+        const pages = many(n, design, paper), said = pages.map((p) => p.words?.() ?? JSON.stringify(p));
+        const at = said.findIndex((t) => t.includes("Amount") && t.includes(`Line ${n}`)); assert.ok(at >= 0, `${design} ${n}`);
+        assert.equal(said.findIndex((t) => /pounds/i.test(t)), said.findIndex((t) => t.includes("Total")), `${design} ${paper} ${n}: the words are beside the total`);
+        if (n === 13) assert.equal(pages.length, 1, `${design} ${paper}: 13 lines on one page`); if (n === 30) assert.ok(pages.length <= 2, `${design} ${paper}: 30 lines on two pages`);
+      }
       for (const design of ["clean", "band", "classic", "side"]) drawDocument("invoice", { items: [{ what: "Tiny", qty: "0.0000001", price: "0.0000001" }], design, color: "#112233", taxMode: "none", paper: "a4", numbers: "en", date: "2026-12-30" });
     } },
     { do: async (page) => { await fill(page, { Number: "A-099" }); await page.getByRole("button", { name: "Next one" }).click(); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((i) => i.value === "A-100")); assert.equal(await page.getByLabel("Customer", { exact: true }).inputValue(), ""); } },
