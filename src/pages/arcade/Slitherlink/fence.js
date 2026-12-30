@@ -121,7 +121,6 @@ export default function makeFence(sfx) {
     // Numbers, painted on the grass.
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.font = `700 ${c * 0.54}px Poppins, sans-serif`
     s.puzzle.clues.forEach((k, i) => {
       if (k < 0) return
       const x = x0 + ((i % n) + 0.5) * c, y = y0 + (Math.floor(i / n) + 0.5) * c, state = s.won ? 'met' : s.states[i]
@@ -130,11 +129,13 @@ export default function makeFence(sfx) {
         g.fillStyle = '#b5202c'; g.beginPath(); g.arc(x, y, c * 0.31, 0, 7); g.fill()
         g.strokeStyle = '#ffe4dc'; g.lineWidth = c * 0.026; g.beginPath(); g.arc(x, y, c * 0.27, 0, 7); g.stroke()
       }
-      g.globalAlpha = state === 'met' ? 0.5 : 1
+      // A number that has its fence steps back: smaller and green, on mown grass.
+      const met = state === 'met'
+      if (met && !s.won) { g.fillStyle = 'rgba(8,34,12,0.38)'; g.beginPath(); g.arc(x, y, c * 0.29, 0, 7); g.fill() }
+      g.font = `700 ${c * (met ? 0.41 : 0.54)}px Poppins, sans-serif`
       if (state !== 'broken') { g.fillStyle = 'rgba(9,28,10,0.6)'; g.fillText(k, x + c * 0.018, y + c * 0.05) }
-      g.fillStyle = '#fffbee'
+      g.fillStyle = met ? '#dcf2bd' : '#fffbee'
       g.fillText(k, x, y + c * 0.028)
-      g.globalAlpha = 1
     })
 
     // The fence itself: a rail, the heads of its boards, and posts with caps.
