@@ -4,7 +4,8 @@ import { FileText } from "lucide-react";
 import { baseName } from "../../parts/files";
 import Note, { saying } from "../../parts/Note";
 import { openPdf, savePdf } from "../../parts/pdf";
-import PdfPages from "../../parts/PdfPages";
+import { PdfPage } from "../../parts/PdfPages";
+import usePdf from "../../parts/usePdf";
 import { problem } from "../../problem";
 import { infoOf } from "./about";
 import "./pdf.css";
@@ -14,7 +15,7 @@ const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
 
 function Stage({ files: [file], values, set }) {
   const [error, setError] = useState(null);
-  const key = keyOf(file);
+  const { pdf, sizes } = usePdf(file), key = keyOf(file);
   useEffect(() => {
     let here = true;
     setError(null);
@@ -23,10 +24,10 @@ function Stage({ files: [file], values, set }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return error ? <Note kind="error">{saying(error)}</Note> : (
-    <>
+    <div className="pf-window">
       <p className="pf-tab" aria-hidden><span><FileText size={16} /><b>{values.title?.trim() || file.name}</b></span></p>
-      <PdfPages blob={file} />
-    </>
+      <div className="pf-behind">{pdf && <PdfPage pdf={pdf} at={0} shape={sizes.width / sizes.height} label="First page" />}</div>
+    </div>
   );
 }
 
@@ -37,6 +38,7 @@ export const editPdfDetails = {
     { id: "keywords", label: "Keywords", type: "text", wide: true, placeholder: "one, two, three" }, { id: "creator", label: "Made with", type: "text", wide: true }, { id: "of", type: "text", label: "File", when: () => false },
   ],
   async run([file], v) {
+    if (v.of !== keyOf(file)) await openPdf(file); // or says what is wrong with it
     if (v.of !== keyOf(file)) problem("One moment, the file is still being read.");
     const { PDFDict, PDFHexString, PDFName, PDFString } = await import("@cantoo/pdf-lib"), doc = await openPdf(file), c = doc.context, N = (s) => PDFName.of(s), before = await infoOf(doc);
     let info = c.lookup(c.trailerInfo.Info);

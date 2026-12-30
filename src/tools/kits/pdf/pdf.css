@@ -187,7 +187,13 @@ button.pf-field[data-kind="mark"] { padding: 0; text-align: center; }
 .pf-poster i b { position: absolute; left: 0.45rem; top: 0.45rem; min-width: 1.5rem; padding: 0 0.35rem; border-radius: 0.75rem; background: #b45309; color: #fff; font-size: 0.8125rem; font-style: normal; font-weight: 600; line-height: 1.5rem; text-align: center; }
 
 /* The tab of a browser */
-.pf-tab { max-width: 100%; border-radius: 14px; padding: 0.5rem 0.6rem 0; background: rgb(var(--ink-1-c) / 0.08); }
+.pf-window { overflow: hidden; border-radius: 14px; background: rgb(var(--ink-1-c) / 0.08); }
+.pf-tab { padding: 0.5rem 0.6rem 0; }
 .pf-tab > span { display: flex; align-items: center; gap: 0.55rem; width: min(100%, 17rem); border-radius: 10px 10px 0 0; padding: 0.6rem 0.8rem; background: var(--surface-1); font-size: 0.875rem; color: var(--text-1); }
 .pf-tab > span svg { flex: none; }
-.pf-tab > span b { overflow: hidden; white-space: nowrap; font-weight: 500; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.pf-tab > span b { flex: 1; overflow: hidden; white-space: nowrap; font-weight: 500; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.pf-behind { height: clamp(13rem, 42vh, 26rem); padding: 1.1rem 1.1rem 0; background: rgb(var(--ink-1-c) / 0.05); }
+.pf-behind .tl-pdf-page { margin-inline: auto; max-width: 30rem; }
+
+/* a file that can't be opened is said once, on the stage */
+.tl-bench:has(> .tl-stage > .tl-note[data-kind="error"]) > .tl-panel:last-child:not(:has(.tl-results-box, .tl-answer)) { display: none; }

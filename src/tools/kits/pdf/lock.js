@@ -51,6 +51,7 @@ export const unlockPdf = {
   async run(file, { password }, { signal } = {}) {
     const got = await beside("unlocked", await file.arrayBuffer(), password ? [password, ...spellings(password)] : [], signal).catch(async (e) => { await openPdf(file, password); throw e; });
     if (!got) return null;
+    if (got.lock === "no") await openPdf(file); // or says that it is damaged
     if (got.lock === "no") problem("is not locked, it opens without a password.");
     if (!got.bytes) problem(password ? "That password does not open it." : "needs its password. Without it the file can't be opened, here or anywhere.");
     const doc = await openPdf(new File([got.bytes], file.name));

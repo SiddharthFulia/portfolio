@@ -403,6 +403,8 @@ export default {
     { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Password to open it", { exact: true }).fill("x"); await button(page, "Protect").click(); await page.getByText(/locked\.pdf is locked/).waitFor() } },
   ],
   "unlock-pdf": [
+    // a damaged file is not "not locked", and its name is said once
+    { do: async (page, help) => { await put(page, { name: "torn.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >>\nendobj nothing more") }); await button(page, "Unlock").click(); help.assert.match(await page.locator(".tl-note[data-kind=error]").innerText(), /^torn\.pdf is damaged/); } },
     { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Its password", { exact: true }).fill("secret"); await button(page, "Unlock").click(); const { bytes } = await result(page, help); help.assert.deepEqual(await help.words(bytes), ["Page 1"]); help.assert.equal((await help.pdf(bytes)).getPageCount(), 1) } },
     { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Its password", { exact: true }).fill("nope"); await button(page, "Unlock").click(); await page.getByText(/password does not open/).waitFor(); help.assert.equal(await page.locator(".tl-result-line").count(), 0) } },
     // opens for everybody, but only asks programs not to print
@@ -435,6 +437,7 @@ export default {
     { files: ["broken.pdf"], error: /not a PDF/ },
   ],
   "edit-pdf-details": [
+    { do: async (page, help) => { await put(page, { name: "torn.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >>\nendobj nothing more") }); await page.waitForTimeout(800); await page.locator(".tl-note[data-kind=error]:visible").first().waitFor(); help.assert.deepEqual(await page.locator(".tl-note[data-kind=error]:visible").allInnerTexts(), ['torn.pdf is damaged. "Repair a PDF" may be able to save it.']); } },
     { do: async (page, help) => { await put(page, BOOK); const title = page.getByLabel("Title", { exact: true }); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((e) => e.value === "A small book")); await title.fill("\u0141\u00f3d\u017a \u6f22\u5b57"); await page.getByLabel("Author").fill(""); await button(page, "Save the details").click(); const d = await help.pdf((await result(page, help)).bytes); help.assert.equal(d.getTitle(), "\u0141\u00f3d\u017a \u6f22\u5b57"); help.assert.equal(d.getAuthor(), undefined); help.assert.equal(d.getSubject(), "Testing") } },
     { do: async (page, help) => { await put(page, BOOK); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((e) => e.value === "A small book")); await button(page, "Save the details").click(); await page.getByText(/Nothing is different yet/).waitFor() } },
   ],
@@ -665,6 +668,8 @@ export default {
     { files: ["three.pdf"], error: /Mark something first/ },
   ],
   "crop-pdf": [
+    // what is wrong with the file is said once
+    { do: async (page, help) => { await put(page, { name: "torn.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >>\nendobj nothing more") }); await page.waitForTimeout(1200); help.assert.equal(await page.locator(".tl-note[data-kind=error]:visible").count(), 1); } },
     { files: ["three.pdf"], with: { left: "10", top: "20" }, check: async ([r], { pdf, assert }) => { const d = await pdf(r.bytes), b = d.getPage(0).getCropBox(); near(b.x, 28.35); near(b.y, 0); near(b.width, 595.28 - 28.35); near(b.height, 841.89 - 56.69); assert.equal(d.getPage(1).getCropBox().height < 792 - 56, true); } },
     // turned and cut in the file already: left is left as it is seen
     { files: [TURNED], with: { left: "10" }, check: async ([r]) => { const [t] = await at(r, "Sideways"), [o] = await places(TURNED.buffer); near(t.W, 300 - 28.35); near(t.x, o.x - 28.35); near(t.H, 400); } },
