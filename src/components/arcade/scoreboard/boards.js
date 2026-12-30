@@ -73,7 +73,7 @@ export const BOARDS = {
   'rope-cutter': points,
 
   golf: { ...base, kind: 'strokes', ends: ['won'], note: 'Nine holes. Of two with as many strokes the quicker one stands higher.' },
-  sokoban: { ...base, ...own, kind: 'moves', ends: ['won'], modes: [''], levels: Array.from({ length: 20 }, (_, i) => ({ key: String(i + 1), label: String(i + 1), name: `Level ${i + 1}` })), note: 'Of two with as many moves the quicker one stands higher.' },
+  sokoban: { ...base, ...own, kind: 'moves', ends: ['won'], modes: [''], levels: Array.from({ length: 20 }, (_, i) => ({ key: String(i + 1), label: String(i + 1), name: `Level ${i + 1}` })), note: 'Solved without hints. Of two with as many moves the quicker one stands higher.' },
   'lights-out': overFewest,
   'rush-hour': overFewest,
 
