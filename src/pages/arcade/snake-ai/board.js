@@ -38,7 +38,7 @@ export default function makeBoard(canvas, host) {
   function raise() {
     const { best, latest } = w, run = own ?? (best.score && ((turn ^= 1) || best === latest) ? best : latest) ?? w.pop[0]
     show = newSnake(run.genome, host.current.cfg.foodCount, run.log)
-    show.title = run.title ?? (run === best ? `Best run so far, generation ${run.gen}` : run === latest ? `Best of generation ${run.gen}` : 'Not trained yet')
+    show.title = run.title ?? (run === best ? [`Best run so far, generation ${run.gen}`, `Best so far, gen ${run.gen}`] : run === latest ? [`Best of generation ${run.gen}`, `Best of gen ${run.gen}`] : ['Not trained yet'])
     show.best = run === best
     tail = show.body.at(-1); part = 0; wait = 0; born = t; ate = -9
   }
@@ -86,6 +86,8 @@ export default function makeBoard(canvas, host) {
 
   /* ── The picture ─────────────────────────────────── */
   const words = (text, x, y, { size = 14, weight = 600, color = '#f3ead6', align = 'left', most } = {}) => { ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = color; ctx.fillText(text, x, y, most) }
+  // The first of these texts that has room.
+  const fits = (list, most, size) => { ctx.font = `700 ${size}px ${FONT}`; return list.find((q) => ctx.measureText(q).width <= most) ?? list.at(-1) }
   const leaderOf = () => { let a = null; for (const s of w.pop) if (s.alive && (!a || s.score > a.score)) a = s; return a }
 
   function large() {
@@ -113,7 +115,7 @@ export default function makeBoard(canvas, host) {
     ctx.drawImage(kept('glass', size, (g) => paintGlass(g, size)), 0, 0, size, size)
     ctx.restore()
     const s = small ? 13 : 16, up = y - (small ? 9 : 14)
-    words(show.title, x, up, { size: s, weight: 700, color: '#ffd98a', most: size * 0.72 }); words(`${show.score} eaten`, x + size, up, { size: s, weight: 700, align: 'right' })
+    words(fits(show.title, size - s * 5.2, s), x, up, { size: s, weight: 700, color: '#ffd98a', most: size - s * 5.2 }); words(`${show.score} eaten`, x + size, up, { size: s, weight: 700, align: 'right' })
   }
   // What it sees: a light line each way, a warm one to an apple, a pale one to its own body.
   function sight([hx, hy], u) {
@@ -132,7 +134,7 @@ export default function makeBoard(canvas, host) {
 
   function shelves() {
     const { crowd, small } = box, n = w.pop.length, lead = leaderOf(), up = crowd.y - (small ? 7 : 14), s = small ? 13 : 16, alive = w.pop.reduce((q, a) => q + a.alive, 0)
-    if (!box.wide || crowd.size) { words(`Generation ${w.gen}`, crowd.x, up, { size: s, weight: 700 }); words(`${alive} of ${n} still going`, crowd.x + crowd.w, up, { size: small ? 12.5 : 14, weight: 500, color: '#c9d6c6', align: 'right' }) }
+    if (!box.wide || crowd.size) { const tight = crowd.w < 240; words(`${tight ? 'Gen' : 'Generation'} ${w.gen}`, crowd.x, up, { size: s, weight: 700 }); words(`${alive} of ${n}${tight ? '' : ' still going'}`, crowd.x + crowd.w, up, { size: small ? 12.5 : 14, weight: 500, color: '#c9d6c6', align: 'right' }) }
     if (crowd.size < 12) return
     const q = crowd.size, u = q / BOARD, fresh = (t - pop) / 0.42, r = max(2, q * 0.05)
     const lit = kept('lit', q, (g) => { g.beginPath(); g.roundRect(0, 0, q, q, r); g.clip(); paintBed(g, q, BOARD); g.strokeStyle = '#d8a54a'; g.lineWidth = max(1.6, q * 0.03); g.beginPath(); g.roundRect(0, 0, q, q, r); g.stroke() })
@@ -204,7 +206,7 @@ export default function makeBoard(canvas, host) {
   /* ── Hands ───────────────────────────────────────── */
   const boxAt = (e) => { if (!box) return -1; const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) * room.w / r.width, y = (e.clientY - r.top) * room.h / r.height, q = box.crowd.size, more = q < 40 ? 4 : 2; for (let i = 0; i < w.pop.length; i++) { const [bx, by] = placeOf(box, w.pop.length, i); if (x > bx - more && x < bx + q + more && y > by - more && y < by + q + more) return i } return -1 }
   function watch(i) {
-    own = i === null ? null : { genome: w.pop[i].genome, log: [...w.pop[i].log], title: `Snake ${i + 1} of generation ${w.gen}` }
+    own = i === null ? null : { genome: w.pop[i].genome, log: [...w.pop[i].log], title: [`Snake ${i + 1} of generation ${w.gen}`, `Snake ${i + 1}, gen ${w.gen}`] }
     raise(); sfx.pop(); tell('words', { own: Boolean(own) })
   }
   const onMove = (e) => { if (e.pointerType !== 'mouse') return; hover = boxAt(e); canvas.style.cursor = hover >= 0 ? 'pointer' : 'default' }

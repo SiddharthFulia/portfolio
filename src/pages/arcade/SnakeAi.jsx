@@ -15,6 +15,7 @@ import useSound from '../../components/arcade/useSound'
 import { Button, Slider } from '../../components/ui'
 import makeBoard from './snake-ai/board'
 import { CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './snake-ai/rules'
+import '../../components/arcade/tools.css'
 import './snake-ai/snake-ai.css'
 
 const SPEEDS = [0.5, 1, 2, 4, 8, 15, 30]
@@ -38,7 +39,7 @@ export default function SnakeAi() {
   const [status, setStatus] = useState('playing') // playing | paused
   const [{ gen, score, average, best: now }, setPanel] = useState({ gen: 1, score: 0, average: 0, best: 0 })
   const [best, setBest] = useState(readBest)
-  const [pace, setPace] = useState(3), [sight, setSight] = useState(true)
+  const [pace, setPace] = useState(4), [sight, setSight] = useState(true)
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), board = useRef(null), host = useRef(null), show = useRef({ panel: setPanel })
   host.current = { cfg, speed: SPEEDS[pace], sight, onMode: setStatus, onShow: show.current }
@@ -99,8 +100,8 @@ export default function SnakeAi() {
             <span><Gauge size={17} aria-hidden="true" />Training<b>{SPEEDS[pace]}×</b></span>
             <Slider min={0} max={SPEEDS.length - 1} value={pace} onChange={setPace} accent="amber" tooltip={{ open: false }} ariaLabelForHandle="Speed of the training" ariaValueTextFormatterForHandle={(v) => `${SPEEDS[v]} times`} />
           </label>
-          <Button icon={<SkipForward size={17} aria-hidden="true" />} disabled={status === 'paused'} onClick={() => board.current.skip()}>Next<span className="ai-long"> generation</span></Button>
-          <Button aria-pressed={sight} icon={sight ? <Eye size={17} aria-hidden="true" /> : <EyeOff size={17} aria-hidden="true" />} onClick={() => setSight((v) => !v)}><span className="ai-long">What it </span>sees</Button>
+          <Button icon={<SkipForward size={17} aria-hidden="true" />} disabled={status === 'paused'} onClick={() => board.current.skip()}><span>Next<span className="ai-long"> generation</span></span></Button>
+          <Button aria-pressed={sight} icon={sight ? <Eye size={17} aria-hidden="true" /> : <EyeOff size={17} aria-hidden="true" />} onClick={() => setSight((v) => !v)}><span className="ai-long">What it sees</span><span className="ai-short">Sight</span></Button>
           <Back show={show.current} board={board} />
         </div>
       </div>

@@ -18,8 +18,12 @@ function pack(n, w, h, gap, shelf) {
 }
 export function layoutOf(w, h, n) {
   const wide = w > h * 1.05, small = min(w, h) < 480, pad = small ? 8 : 16, head = small ? 22 : 30, gap = small ? 5 : 9, shelf = small ? 6 : 12, box = { small, wide, head, gap, shelf }
+  if (wide && w < 480) { // a low phone: the slates lie on top, where the goal stands until the first touch
+    const low = 88, size = floor(min(h - low - head - pad * 2.5, (w - pad * 3) * 0.56)), y = round((h + low + head + pad - size) / 2), x = pad * 2 + size, over = w - x - pad, all = w - pad * 2
+    return { ...box, hero: { x: pad, y, size }, crowd: { x, y, w: over, h: size, ...pack(n, over, size, gap, shelf) }, net: { x: pad, y: pad, w: all * 0.58 - gap / 2, h: low }, chart: { x: pad + all * 0.58 + gap / 2, y: pad, w: all * 0.42 - gap / 2, h: low } }
+  }
   if (wide) {
-    const size = floor(min(h - pad * 2 - head, (w - pad * 3) * 0.55)), x = pad * 2 + size, over = w - x - pad, low = small ? 92 : min(214, max(150, h * 0.3)), hero = { x: pad, y: round((h - size + head) / 2), size }
+    const size = floor(min(h - pad * 2 - head, (w - pad * 3) * 0.55)), x = pad * 2 + size, over = w - x - pad, low = small ? 92 : min(214, max(150, h * 0.3)), hero = { x: pad, y: small ? min(h - pad - size, max(62, round((h - size + head) / 2))) : round((h - size + head) / 2), size }
     const room = { x, y: hero.y, w: over, h: hero.y + size - low - pad * 0.8 - hero.y }
     return { ...box, hero, crowd: { ...room, ...pack(n, over, room.h, gap, shelf) }, net: { x, y: hero.y + size - low, w: over * 0.55 - gap / 2, h: low }, chart: { x: x + over * 0.55 + gap / 2, y: hero.y + size - low, w: over * 0.45 - gap / 2, h: low } }
   }
