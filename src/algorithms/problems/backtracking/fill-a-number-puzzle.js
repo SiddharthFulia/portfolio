@@ -578,7 +578,7 @@ def fill_puzzle(board):
             if used >> digit & 1:
                 continue
             cells[r][c] = str(digit)                      #@ write
-            flip(r, c, digit)                             #@ write
+            flip(r, c, digit)
             if solve():
                 return True
             cells[r][c] = "."
@@ -620,7 +620,7 @@ function fillPuzzle(board) {
     for (let digit = 1; digit <= n; digit++) {
       if (used >> digit & 1) continue;
       cells[r][c] = String(digit);                        //@ write
-      flip(r, c, digit);                                  //@ write
+      flip(r, c, digit);
       if (solve()) return true;
       cells[r][c] = ".";
       flip(r, c, digit);
@@ -689,7 +689,7 @@ class Solution {
     for (int digit = 1; digit <= n; digit++) {
       if ((used >> digit & 1) == 1) continue;
       cells[r][c] = (char) ('0' + digit);                 //@ write
-      flip(r, c, digit);                                  //@ write
+      flip(r, c, digit);
       if (solve()) return true;
       cells[r][c] = '.';
       flip(r, c, digit);
@@ -739,7 +739,7 @@ struct Puzzle {
     for (int digit = 1; digit <= n; digit++) {
       if (used >> digit & 1) continue;
       cells[bestR][bestC] = '0' + digit;                  //@ write
-      flip(bestR, bestC, digit);                          //@ write
+      flip(bestR, bestC, digit);
       if (solve()) return true;
       cells[bestR][bestC] = '.';
       flip(bestR, bestC, digit);

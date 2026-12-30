@@ -205,9 +205,9 @@ def all_selections(nums):
             selections.append(chosen[:])     #@ full
             return
         chosen.append(nums[i])               #@ take
-        decide(i + 1)                        #@ take
+        decide(i + 1)
         chosen.pop()                         #@ leave
-        decide(i + 1)                        #@ leave
+        decide(i + 1)
 
     decide(0)
     return selections                        #@ end
@@ -223,9 +223,9 @@ function allSelections(nums) {
       return;
     }
     chosen.push(nums[i]);                    //@ take
-    decide(i + 1);                           //@ take
+    decide(i + 1);
     chosen.pop();                            //@ leave
-    decide(i + 1);                           //@ leave
+    decide(i + 1);
   }
 
   decide(0);
@@ -249,9 +249,9 @@ class Solution {
       return;
     }
     chosen.add(nums[i]);                              //@ take
-    decide(nums, i + 1, chosen, selections);          //@ take
+    decide(nums, i + 1, chosen, selections);
     chosen.remove(chosen.size() - 1);                 //@ leave
-    decide(nums, i + 1, chosen, selections);          //@ leave
+    decide(nums, i + 1, chosen, selections);
   }
 }
 `,
@@ -266,9 +266,9 @@ void decide(const vector<int>& nums, size_t i, vector<int>& chosen,
     return;
   }
   chosen.push_back(nums[i]);                          //@ take
-  decide(nums, i + 1, chosen, selections);            //@ take
+  decide(nums, i + 1, chosen, selections);
   chosen.pop_back();                                  //@ leave
-  decide(nums, i + 1, chosen, selections);            //@ leave
+  decide(nums, i + 1, chosen, selections);
 }
 
 vector<vector<int>> allSelections(const vector<int>& nums) {

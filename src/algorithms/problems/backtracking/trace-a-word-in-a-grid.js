@@ -146,9 +146,9 @@ def can_trace(grid, word):
         text += grid[r][c]
         if len(text) == len(word):
             return text == word                          #@ read
-        used[r][c] = True                                #@ go
-        done = (walk(r - 1, c, text) or walk(r, c + 1, text)      #@ go
-                or walk(r + 1, c, text) or walk(r, c - 1, text))  #@ go
+        used[r][c] = True
+        done = (walk(r - 1, c, text) or walk(r, c + 1, text)   #@ go
+                or walk(r + 1, c, text) or walk(r, c - 1, text))
         used[r][c] = False
         return done
 
@@ -167,9 +167,9 @@ function canTrace(grid, word) {
     if (r < 0 || c < 0 || r === rows || c === cols || used[r][c]) return false;
     text += grid[r][c];
     if (text.length === word.length) return text === word;   //@ read
-    used[r][c] = true;                                   //@ go
+    used[r][c] = true;
     const done = walk(r - 1, c, text) || walk(r, c + 1, text)   //@ go
-      || walk(r + 1, c, text) || walk(r, c - 1, text);   //@ go
+      || walk(r + 1, c, text) || walk(r, c - 1, text);
     used[r][c] = false;
     return done;
   }
@@ -200,11 +200,11 @@ class Solution {
     if (used[r][c]) return false;
     text += grid[r].charAt(c);
     if (text.length() == word.length()) return text.equals(word);   //@ read
-    used[r][c] = true;                                   //@ go
+    used[r][c] = true;
     boolean done = walk(grid, word, r - 1, c, text, used)   //@ go
-        || walk(grid, word, r, c + 1, text, used)        //@ go
-        || walk(grid, word, r + 1, c, text, used)        //@ go
-        || walk(grid, word, r, c - 1, text, used);       //@ go
+        || walk(grid, word, r, c + 1, text, used)
+        || walk(grid, word, r + 1, c, text, used)
+        || walk(grid, word, r, c - 1, text, used);
     used[r][c] = false;
     return done;
   }
@@ -221,11 +221,11 @@ bool walk(const vector<string>& grid, const string& word, int r, int c, string t
   if (r < 0 || c < 0 || r == rows || c == cols || used[r][c]) return false;
   text += grid[r][c];
   if (text.size() == word.size()) return text == word;   //@ read
-  used[r][c] = true;                                     //@ go
-  bool done = walk(grid, word, r - 1, c, text, used)     //@ go
-      || walk(grid, word, r, c + 1, text, used)          //@ go
-      || walk(grid, word, r + 1, c, text, used)          //@ go
-      || walk(grid, word, r, c - 1, text, used);         //@ go
+  used[r][c] = true;
+  bool done = walk(grid, word, r - 1, c, text, used)   //@ go
+      || walk(grid, word, r, c + 1, text, used)
+      || walk(grid, word, r + 1, c, text, used)
+      || walk(grid, word, r, c - 1, text, used);
   used[r][c] = false;
   return done;
 }

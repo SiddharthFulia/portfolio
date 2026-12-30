@@ -158,7 +158,7 @@ class Solution {
   static void add(int[] stamps, int left, List<Integer> row, Set<List<Integer>> found) {
     if (left == 0) {
       List<Integer> way = new ArrayList<>(row);       //@ found
-      Collections.sort(way);                          //@ found
+      Collections.sort(way);
       found.add(way);                                 //@ found
       return;
     }
@@ -180,7 +180,7 @@ using namespace std;
 void add(const vector<int>& stamps, int left, vector<int>& row, set<vector<int>>& found) {
   if (left == 0) {
     vector<int> way = row;                            //@ found
-    sort(way.begin(), way.end());                     //@ found
+    sort(way.begin(), way.end());
     found.insert(way);                                //@ found
     return;
   }

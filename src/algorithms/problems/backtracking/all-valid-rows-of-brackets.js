@@ -109,12 +109,12 @@ def bracket_rows(pairs):
         for bracket in row:
             count += 1 if bracket == "(" else -1
             if count < 0:                   #@ check
-                return False                #@ check
+                return False
         return count == 0                   #@ check
 
     def write(row):
         if len(row) == 2 * pairs:
-            if is_valid(row):               #@ check
+            if is_valid(row):
                 found.append(row)           #@ keep
             return
         write(row + "(")                    #@ write
@@ -231,7 +231,7 @@ vector<string> bracketRows(int pairs) {
             // From here on only one bracket is allowed at each place.
             const whole = row.padEnd(2 * pairs, ')'), rest = whole.length - row.length
             found.push(whole)
-            yield draw(['open', 'close', 'full'], `${back}Open pair ${pairs}, the last one. ${rest === 1 ? 'The last place has' : `The last ${rest} places have`} to close. ${whole} is finished.`, whole, opened, { good: range(0, whole.length) }, [whole])
+            yield draw(['open', 'full'], `${back}Open pair ${pairs}, the last one. ${rest === 1 ? 'The last place has' : `The last ${rest} places have`} to close. ${whole} is finished.`, whole, opened, { good: range(0, whole.length) }, [whole])
             return
           }
           if (row) {
