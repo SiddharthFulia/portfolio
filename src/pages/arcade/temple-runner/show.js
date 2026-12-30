@@ -64,7 +64,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   let s = 0, high = 0, heading = 0, x = 0, vx = 0, dip = 0, wide = 0, landed = 9, jumped = 0, slid = 0
   let waiting = [], live = [], corner = null, end = null, pull = 0, side = 1, ribbon = 0
   let now = 0, kick = 0, fright = 0, hurt = 'stub'
-  let pieces = [], swings = [], flights = [], charms = [null, null, null], span = null, puff = 0, told = 0, dressed = null
+  let pieces = [], swings = [], flights = [], charms = [null, null, null], span = null, puff = 0, told = 0, dressed = null, follow = 0
 
   // Thrown up in front of the camera, but left lying on the land.
   const here = { x: 0, z: 0, turn: 0 }, spotOn = { x: 0, z: 0 }
@@ -172,7 +172,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
     stage, cast, look, world, chase,
     get over() { return !!end && end.real > (calm() ? CALM_CARD : HITS[end.hit].card) },
     fresh(run) {
-      s = heading = x = vx = dip = wide = 0
+      s = heading = x = vx = dip = wide = follow = 0
       landed = 9
       waiting = []; live = []; corner = end = span = null; pull = kick = fright = puff = told = 0
       pieces = []; swings = []; flights = []; charms = [null, null, null]
@@ -394,11 +394,13 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
           tx: near(cam.tx, x, quick, real), ty: near(cam.ty, Math.max(-7, high * 0.8 + 0.5), 10, real), tz: near(cam.tz, -0.25, quick, real), fov: near(cam.fov, tall ? 60 : 54, 5, real),
         })
       } else {
-        const follow = near(cam.x, x * 0.66, 7, dt)
+        follow = near(follow, x * 0.66, 7, dt)
+        // While it hurts the camera comes nearer and a little to the side.
+        const u = 1 - run.trip / TRIP_S, sore = still || run.trip <= 0 ? 0 : ease(Math.min(1, u / 0.16)) * (1 - ease(Math.max(0, (u - 0.55) / 0.45)))
         Object.assign(cam, {
-          x: follow, tx: follow * 0.86 + x * 0.06,
-          y: near(cam.y, (tall ? 3.7 : 2.95) + pull * 0.75 + (still ? 0 : dip) + Math.max(0, high) * 0.22, 40, dt),
-          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35 - (still ? 0 : 0.9 * Math.sin(Math.PI * Math.min(1, run.trip / TRIP_S))), 40, dt), // nearer while it hurts
+          x: follow + sore * (pose.hit.side ?? 1) * 0.85, tx: follow * 0.86 + x * 0.06,
+          y: near(cam.y, (tall ? 3.7 : 2.95) + pull * 0.75 - sore * 0.45 + (still ? 0 : dip) + Math.max(0, high) * 0.22, 40, dt),
+          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35 - sore * 1.75, 40, dt),
           ty: near(cam.ty, (tall ? 0.55 : 1.05) + high * 0.12, 40, dt),
           tz: near(cam.tz, tall ? -6 : -7, 40, dt),
           fov: near(cam.fov, (tall ? 62 : 56) + wide, 10, dt),
