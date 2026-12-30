@@ -597,7 +597,7 @@ export default {
   ],
   "emi-calculator": [
     { with: { sum: "1000000", rate: "8.5", years: "20", digits: "india" }, want: both("8,678.23", { "Interest altogether": "10,82,776.63", "Everything you pay": "20,82,776.63" }) },
-    { want: (r) => r.big.value === "20,516.53" },
+    { want: (r) => r.big.value === "20,516.53" }, { with: { sum: "10 lakh", rate: "8.5", years: "20", digits: "india" }, want: "8,678.23" }, { with: { sum: "0.1 crore", rate: "8,5", years: "20", digits: "india" }, want: "8,678.23" },
     { with: { rate: "abc" }, error: /interest/ },
   ],
   "mortgage-calculator": [
@@ -653,11 +653,11 @@ export default {
   "electricity-cost": [
     { with: { list: "Fridge, 150 W, 8 h\nWashing machine, 500 W, 1 h\nLights, 9 W, 5 h, 10\nTelevision, 100 W, 4 h\nComputer, 60 W, 8 h", price: "0.3", digits: "west" }, want: both("27.65", { "Units a day": "3.03 kWh", "Needs the most": "Fridge" }) },
     { with: { list: "Heater, 2 kW, 30 min", price: "8", digits: "india" }, want: both("243.33", { "Units a day": "1 kWh" }) },
-    { with: { list: "Heater" }, error: /Line 1/ }, { with: { list: "Lamp, 10 W, 25 h" }, error: /24 hours/ },
+    { with: { list: "Heater, 1,500 W, 2 h", price: "8", digits: "india" }, want: both("730.00", { "Units a day": "3 kWh" }) }, { with: { list: "Heater" }, error: /Line 1/ }, { with: { list: "Lamp, 10 W, 25 h" }, error: /24 hours/ },
   ],
   "unit-price-comparison": [
     { with: { list: "Small, 45, 250 g\nLarge, 165, 1 kg\nThree, 126, 3 x 250 g", digits: "india" }, want: (r) => r.big.value === "Large" && r.table.rows.map((x) => x[3]).join() === "16.50,16.80,18.00" },
-    { with: { list: "Cola, 1.99, 6 x 330 ml\nBig, 1.49, 1.5 l", digits: "west" }, want: "Big" },
+    { with: { list: "Cola, 1.99, 6 x 330 ml\nBig, 1.49, 1.5 l", digits: "west" }, want: "Big" }, { with: { list: "Half,3.29,1/2 kg\nFull,6.00,1 kg", digits: "west" }, want: "Full" },
     { with: { list: "a, 3, 2 kg\nb, 3, 2 l" }, error: /can't be compared/ }, { with: { list: "x" }, error: /Line 1/ },
   ],
 
@@ -667,10 +667,12 @@ export default {
     { with: { kg: "70", cm: "172", by: "asia" }, want: (r) => r.big.note === "overweight" && row(r, "To get there") === "2 kg less" },
     { with: { how: "i", lb: "154", ft: "5", inch: "8", by: "world" }, want: "23.4" },
     { with: { cm: "1.72" }, error: /height|50/ },
+    { with: { how: "i", lb: "154", ft: "5'8", inch: "8", by: "world" }, want: "23.4" }, { with: { kg: "73.9", cm: "172", by: "world" }, want: (r) => r.big.value === "25.0" && r.big.note === "overweight" },   // 24.98: the word has to fit the number that is shown
   ],
   "calorie-calculator": [
     { with: { sex: "m", kg: "80", cm: "180", age: "30", move: "1.55", goal: "keep" }, want: both("2,760 kcal", { "At complete rest": "1,780 kcal" }) },
     { with: { sex: "f", kg: "70", cm: "172", age: "30", move: "1.375", goal: "lose" }, want: both("1,510 kcal", { "With your days": "2,010 kcal" }) },
+    { with: { sex: "f", kg: "45", cm: "172", goal: "lose" }, want: (r) => /low already/.test(r.note) },
     { with: { age: "12" }, error: /18/ },
   ],
   "body-fat-calculator": [
@@ -687,6 +689,7 @@ export default {
     { with: { ask: "time", race: "10", time: "55:00" }, want: both("5:30 per km", { "5 km, if you train for it": "26:23", "Marathon, if you train for it": "4:13:01" }) },
     { with: { ask: "pace", race: "42.195", pace: "5:30" }, want: "3:52:04" },
     { with: { ask: "time", race: "21.0975", time: "1:45:00" }, want: "4:59 per km" }, { with: { time: "fast" }, error: /time/ },
+    { with: { ask: "time", race: "42.195", time: "3:45" }, want: (r) => r.big.value === "5:20 per km" && /3 h 45 min/.test(r.note) }, { with: { ask: "time", race: "5", time: "20:00", in: "mi" }, want: "6:26 per mi" }, { with: { ask: "pace", race: "own", own: "10", pace: "8:00", in: "mi" }, want: "1:20:00" },
   ],
   "one-rep-max": [
     { with: { w: "80", n: 5 }, want: both("91.7 kg", { Epley: "93.3 kg", Brzycki: "90 kg" }) }, { with: { w: "100", n: 1 }, want: "100 kg" }, { with: { w: "" }, error: /weight/ },
@@ -712,11 +715,12 @@ export default {
     { with: { from: "4", to: "6", list: "500 g flour\n1 1/2 cups milk\n3 eggs\n2-3 tbsp sugar\nsalt" }, want: (r) => r.text === "750 g flour\n2 1/4 cups milk\n4 1/2 eggs\n3 to 4 1/2 tbsp sugar\nsalt" },
     { with: { from: "4", to: "2", list: "½ tsp salt\n1,5 l water\n1,000 g rice\n1/3 cup oil" }, want: (r) => r.text === "1/4 tsp salt\n0.75 l water\n500 g rice\n1/8 cup oil" || r.text.startsWith("1/4 tsp salt\n0.75 l water\n500 g rice\n") },
     { with: { by: "tin", a: "26", b: "20", list: "300 g flour" }, want: (r) => r.text === "178 g flour" },
+    { with: { from: "4", to: "8", list: "Flour 500 g\nMaida - 2 cups\nEggs: 3\nMilk 200-250 ml\nFlour type 405\nOven 180 C\nदूध २०० ml" }, want: (r) => r.text === "Flour 1000 g\nMaida - 4 cups\nEggs: 6\nMilk 400 to 500 ml\nFlour type 405\nOven 180 C\nदूध 400 ml" && r.rows[0][1] === "Flour type 405, Oven 180 C" },
     { with: { list: "salt" }, error: /amount/ }, { with: { list: "" }, error: /ingredients/ }, { with: { from: "0" }, error: /people/ },
   ],
   "paint-calculator": [
     { with: { in: "m", l: "5", w: "4", h: "2.6", doors: "1", windows: "2", coats: 2, far: "10" }, want: both("8.3 litres", { Walls: "46.8 m²" }) },
-    { with: { in: "ft", l: "14", w: "12", h: "10", doors: "0", windows: "0", top: true, coats: 1 }, want: (r) => row(r, "Walls") === "520 sq ft" && row(r, "Ceiling") === "168 sq ft" },
+    { with: { in: "ft", l: "14", w: "12", h: "10", doors: "0", windows: "0", top: true, coats: 1 }, want: (r) => row(r, "Walls") === "520 sq ft" && row(r, "Ceiling") === "168 sq ft" && r.big.value === "6.3 litres" && row(r, "In US gallons") === "1.7 gal" },   // 688 sq ft / 110
     { with: { doors: "500" }, error: /larger than the walls/ },
   ],
   "tile-calculator": [

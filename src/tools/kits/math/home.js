@@ -17,10 +17,11 @@ export const paintCalculator = {
   fields: [
     IN, side("l", "Room length", "5", "14"), side("w", "Room width", "4", "12"), side("h", "Height", "2.6", "10"),
     { id: "doors", label: "Doors", type: "number", default: "1" }, { id: "windows", label: "Windows", type: "number", default: "2" }, { id: "top", label: "Paint the ceiling too", type: "switch" },
-    { id: "coats", label: "Coats", type: "slider", min: 1, max: 4, default: 2 }, { id: "far", label: "One litre covers", type: "number", default: "10", unit: "m²", hint: "It is on the tin: 8 to 14 m² for one coat, less on rough walls" },
+    { id: "coats", label: "Coats", type: "slider", min: 1, max: 4, default: 2 }, { id: "far", label: "One litre covers", type: "number", default: "10", unit: "m²", hint: "It is on the tin: 8 to 14 m² for one coat, less on rough walls", when: (v) => v.in !== "ft" },
+    { id: "farft", label: "One litre covers", type: "number", default: "110", unit: "sq ft", hint: "It is on the tin: 90 to 150 sq ft for one coat, less on rough walls", when: (v) => v.in === "ft" },
   ],
-  compute({ in: unit, l: tl, w: tw, h: th, doors: td, windows: ti, top, coats, far: tf }) {
-    const l = len(tl, unit, "length", 3000), w = len(tw, unit, "width", 3000), h = len(th, unit, "height", 300), doors = pieces(td, "doors"), windows = pieces(ti, "windows"), far = need(tf, "Write how much one litre covers, for example 10.", { above: 0, max: 100 });
+  compute({ in: unit, l: tl, w: tw, h: th, doors: td, windows: ti, top, coats, far: tf, farft }) {
+    const l = len(tl, unit, "length", 3000), w = len(tw, unit, "width", 3000), h = len(th, unit, "height", 300), doors = pieces(td, "doors"), windows = pieces(ti, "windows"), far = unit === "ft" ? need(farft, "Write how many square feet one litre covers, for example 110.", { above: 0, max: 1000 }) * FOOT ** 2 : need(tf, "Write how much one litre covers, for example 10.", { above: 0, max: 100 });
     const walls = 2 * (l + w) * h, holes = doors * DOOR + windows * WINDOW, all = walls - holes + (top ? l * w : 0);
     if (holes >= walls) problem("The doors and windows are larger than the walls. Check the numbers.");
     const litres = (all * coats) / far, cans = tins(litres);
@@ -31,7 +32,7 @@ export const paintCalculator = {
         const at = [l, w, l, w], big = [0, 1, 2, 3], put = (n, first) => big.map((i) => Math.floor(n / 4) + ((i - first + 4) % 4 < n % 4 ? 1 : 0)), D = put(Math.min(doors, 12), 0), F = put(Math.min(windows, 16), 1);
         return [at.map((s, i) => { const left = x; x += s * k; const n = D[i] + F[i], step = (s * k) / (n + 1); return group(i, rect(left + 1, y0, s * k - 2, tall, "fill", { rx: 3, style: { fill: `rgb(var(--accent-c) / ${i % 2 ? 0.42 : 0.6})` } }), Array.from({ length: n }, (_, j) => { const door = j < D[i], dw = Math.min((door ? 0.9 : 1.5) * k, step * 0.9), dh = Math.min((door ? 2.1 : 1.2) * k, tall * 0.9), c = left + step * (j + 1); return rect(c - dw / 2, door ? y0 + tall - dh : y0 + tall * 0.24, dw, dh, "hole", { key: j, rx: 2 }); }), text(left + (s * k) / 2, y0 + tall + 14, long(s, unit), { cls: "t2" })); })];
       }),
-      rows: [["Walls", area(walls, unit)], holes > 0 && ["Doors and windows", `-${area(holes, unit)}`, "0.9 × 2.1 m and 1.5 × 1.2 m each"], top && ["Ceiling", area(l * w, unit)], ["For one coat", `${fixed(litres / coats, 1)} litres`], ["Tins that are enough", cans]].filter(Boolean),
+      rows: [["Walls", area(walls, unit)], holes > 0 && ["Doors and windows", `-${area(holes, unit)}`, "0.9 × 2.1 m and 1.5 × 1.2 m each"], top && ["Ceiling", area(l * w, unit)], ["For one coat", `${fixed(litres / coats, 1)} litres`], unit === "ft" && ["In US gallons", `${fixed(Math.ceil((litres / 3.785411784) * 10 - 1e-9) / 10, 1)} gal`], ["Tins that are enough", cans]].filter(Boolean),
       note: "Dark walls under a light colour often need one coat more. Buy all tins at once, colours differ a little from one batch to the next.",
     };
   },
