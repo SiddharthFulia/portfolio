@@ -12,30 +12,37 @@
 // another number each time a font has come: whoever keeps pictures with words in
 // them paints those again.
 const MOST = 2.4e6 // pixels: a 4K window must not cost more than it shows
+const AGAIN = 400 // ms until a picture that failed is tried again
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 export default function makePlace({ ground, top, board, side, still, live }) {
   const host = ground.parentElement
-  let view = null, frame = 0, timer = 0, shown = true, faces = 0
+  let view = null, frame = 0, timer = 0, shown = true, faces = 0, unpainted = false
   const boxOf = (el, from) => { const b = el.getBoundingClientRect(); return { x: b.left - from.left, y: b.top - from.top, w: b.width, h: b.height } }
 
+  // A picture can fail, as when there is no graphics memory for a moment. That
+  // must neither stop the ones after it nor take the page along.
+  const fill = (canvas, picture) => {
+    try {
+      const g = canvas.getContext('2d')
+      g.setTransform(view.k, 0, 0, view.k, 0, 0)
+      g.clearRect(0, 0, view.w, view.h)
+      return picture(g)
+    } catch (error) {
+      reportError(error)
+      canvas.width = Math.round(view.w * view.k) // forgets the clip or blend it stopped in
+      return AGAIN
+    }
+  }
   const draw = (now) => {
     frame = 0
-    const g = top.getContext('2d')
-    g.setTransform(view.k, 0, 0, view.k, 0, 0)
-    g.clearRect(0, 0, view.w, view.h)
-    const wait = live(g, view, now)
+    if (unpainted) paint()
+    const wait = fill(top, (g) => live(g, view, now)) || (unpainted && AGAIN)
     if (wait > 20) timer = setTimeout(wake, wait)
     else if (wait) wake()
   }
   const wake = () => { clearTimeout(timer); if (view && shown && !frame) frame = requestAnimationFrame(draw) }
-  const paint = () => {
-    if (!view) return
-    const g = ground.getContext('2d')
-    g.setTransform(view.k, 0, 0, view.k, 0, 0)
-    g.clearRect(0, 0, view.w, view.h)
-    still(g, view)
-  }
+  const paint = () => { if (view) unpainted = fill(ground, (g) => { still(g, view) }) === AGAIN }
   const measure = () => {
     const w = host.clientWidth, h = host.clientHeight, from = host.getBoundingClientRect(), at = boxOf(board, from)
     if (!w || !h || !at.w) return
