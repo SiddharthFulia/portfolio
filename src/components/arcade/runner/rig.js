@@ -13,6 +13,9 @@ const LEG = ['x', 'y', 'z', 'pitch', 'yaw', 'splay', 'toe']
 const FACE = ['lid', 'lift', 'frown', 'smile', 'open', 'gx', 'gy', 'squeeze', 'teeth', 'howl', 'skew', 'cross']
 const zero = (keys) => Object.fromEntries(keys.map((k) => [k, 0]))
 export const newPose = () => ({ body: zero(TRUNK), arm: [zero(ARM), zero(ARM)], leg: [zero(LEG), zero(LEG)], face: zero(FACE) })
+export const clear = (p) => {
+  for (const part of [p.body, p.face, ...p.arm, ...p.leg]) for (const k in part) part[k] = 0
+}
 
 const each = (a, b, c, fn) => {
   for (const k of TRUNK) a.body[k] = fn(b.body[k], c.body[k])

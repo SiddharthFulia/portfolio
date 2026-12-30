@@ -4,7 +4,7 @@
 // The first 0.03 s are the touch itself: the games show them in slow motion.
 import { clamp, ease, key, lerp, run } from './moves'
 import { lands } from './hits'
-import { blend, differ, newPose } from './rig'
+import { blend, clear, differ, newPose } from './rig'
 
 const { cos, sin, PI, min, max, exp, abs } = Math
 const arc = (t, a, b) => sin(clamp((t - a) / (b - a)) * PI)
@@ -271,6 +271,7 @@ const braked = newPose(), left = newPose()
 export function brink(p, c) {
   const { age: t, J, calm, hit: { edge, hang, side } } = c, b = p.body, l0 = long(J), out = t - edge
   if (out > 0 && out < 0.12) {
+    clear(braked)
     brink(braked, { ...c, age: edge })
     over(p, c, out)
     differ(left, braked, p)
@@ -302,6 +303,7 @@ function over(p, c, out) {
   const fell = out - hang
   plunge(p, { ...c, age: fell + 0.12 })
   if (fell > 0.15) return
+  clear(braked)
   over(braked, c, hang - 1e-6)
   differ(left, braked, p)
   blend(p, p, left, 1 - ease(fell / 0.15))
