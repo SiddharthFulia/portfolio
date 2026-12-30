@@ -1,7 +1,178 @@
+// PDF files made here: a form, a book with chapters and links, a page that is
+// turned and cut, and a page with hidden layers.
+import { PDFDocument, PDFHexString, PDFRawStream, decodePDFRawStream, PDFName, PDFString, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib'
+
+const made = async (name, build) => {
+  const doc = await PDFDocument.create()
+  await build(doc, await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold))
+  return { name, mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) }
+}
+const A4 = [595.28, 841.89]
+
+export const FORM = await made('form.pdf', async (doc, font) => {
+  const [a, b] = [doc.addPage(A4), doc.addPage(A4)], form = doc.getForm()
+  a.drawText('Application', { x: 60, y: 760, size: 24, font }); b.drawText('Second sheet', { x: 60, y: 760, size: 24, font }); doc.addPage(A4).drawText('Third sheet', { x: 60, y: 760, size: 24, font })
+  form.createTextField('person.name').addToPage(a, { x: 60, y: 680, width: 240, height: 26 })
+  const notes = form.createTextField('notes'); notes.enableMultiline(); notes.addToPage(a, { x: 60, y: 560, width: 300, height: 90 })
+  form.createCheckBox('agree').addToPage(a, { x: 60, y: 510, width: 20, height: 20 })
+  const size = form.createRadioGroup('size'); size.addOptionToPage('small', a, { x: 60, y: 460, width: 20, height: 20 }); size.addOptionToPage('large', b, { x: 60, y: 660, width: 20, height: 20 })
+  const city = form.createDropdown('city'); city.addOptions(['Berlin', 'Mumbai', 'Oslo']); city.addToPage(a, { x: 60, y: 400, width: 160, height: 26 })
+  const only = form.createTextField('second'); only.setText('kept'); only.addToPage(b, { x: 60, y: 600, width: 200, height: 26 })
+})
+
+const CHAPTERS = ['Beginnings', 'The middle part', 'Endings']
+export const BOOK = await made('book.pdf', async (doc, font, bold) => {
+  doc.setTitle('A small book'); doc.setAuthor('Nobody'); doc.setSubject('Testing'); doc.setKeywords(['one', 'two'])
+  const c = doc.context, pages = CHAPTERS.flatMap((title, i) => {
+    const p = doc.addPage(A4)
+    p.drawText(title, { x: 60, y: 740, size: 26, font: bold })
+    for (let k = 0; k < 6; k++) p.drawText(`Line ${k + 1} of chapter ${i + 1}, written in small letters for reading.`, { x: 60, y: 690 - k * 18, size: 11, font })
+    const q = doc.addPage(A4); q.drawText(`More of chapter ${i + 1}.`, { x: 60, y: 740, size: 11, font })
+    return [p, q]
+  })
+  // chapter 1 has a part below it, chapter 3 is found by a name
+  const refs = [0, 1, 2, 3].map(() => c.nextRef()), root = c.nextRef(), to = (i) => [pages[i].ref, PDFName.of('XYZ'), 0, 800, 0]
+  c.assign(refs[0], c.obj({ Title: PDFHexString.fromText('Beginnings'), Parent: root, Next: refs[1], First: refs[3], Last: refs[3], Count: 1, Dest: to(0) }))
+  c.assign(refs[3], c.obj({ Title: PDFHexString.fromText('A part of it'), Parent: refs[0], Dest: to(1) }))
+  c.assign(refs[1], c.obj({ Title: PDFHexString.fromText('The middle part'), Parent: root, Prev: refs[0], Next: refs[2], A: { S: 'GoTo', D: to(2) } }))
+  c.assign(refs[2], c.obj({ Title: PDFHexString.fromText('Endings'), Parent: root, Prev: refs[1], Dest: PDFString.of('end') }))
+  c.assign(root, c.obj({ Type: 'Outlines', First: refs[0], Last: refs[2], Count: 4 }))
+  doc.catalog.set(PDFName.of('Outlines'), root)
+  doc.catalog.set(PDFName.of('Names'), c.obj({ Dests: { Names: [PDFString.of('end'), to(4)] } }))
+  const link = (rect, more) => pages[0].node.addAnnot(c.register(c.obj({ Type: 'Annot', Subtype: 'Link', Rect: rect, Border: [0, 0, 0], ...more })))
+  link([60, 500, 200, 520], { Dest: to(4) })
+  link([60, 470, 200, 490], { A: { S: 'URI', URI: PDFString.of('https://example.com/a?b=1') } })
+})
+
+// 400 x 300 shown on its side, and only the part from (50, 40) on
+export const TURNED = await made('turned.pdf', async (doc, font) => {
+  const p = doc.addPage([500, 400])
+  p.drawText('Sideways', { x: 80, y: 200, size: 30, font }); p.drawRectangle({ x: 50, y: 40, width: 20, height: 20, color: rgb(1, 0, 0) })
+  p.setCropBox(50, 40, 400, 300); p.setRotation(degrees(90))
+})
+
+// An empty sheet, a sheet with a few specks, one with a little text, one with a pale grey ground
+export const GAPS = await made('gaps.pdf', async (doc, font) => {
+  doc.addPage(A4).drawText('Has text', { x: 60, y: 700, size: 14, font })
+  doc.addPage(A4)
+  const s = doc.addPage(A4); for (const [x, y] of [[200, 300], [400, 610]]) s.drawRectangle({ x, y, width: 1, height: 1, color: rgb(0.3, 0.3, 0.3) })
+  doc.addPage(A4).drawText('Also', { x: 60, y: 700, size: 12, font })
+})
+const paged = (name, words) => made(name, async (doc, font) => words.forEach((w) => doc.addPage(A4).drawText(w, { x: 60, y: 700, size: 20, font })))
+const FRONTS = await paged('fronts.pdf', ['1', '3', '5']), BACKS = await paged('backs.pdf', ['6', '4', '2'])
+
+/** All that a file holds as one text: every object, and every stream unpacked. */
+export async function everything(doc) {
+  const out = []
+  for (const [, o] of doc.context.enumerateIndirectObjects()) {
+    out.push(String(o).replace(/<([0-9a-fA-F]{4,})>/g, (m, h) => { const b = Buffer.from(h, 'hex'); return ` ${b.toString('latin1')} ${h.toUpperCase().startsWith('FEFF') ? b.subarray(2).swap16().toString('utf16le') : ''} ` }))
+    if (o instanceof PDFRawStream) try { out.push(Buffer.from(decodePDFRawStream(o).decode()).toString('latin1').replace(/<([0-9a-fA-F]+)>/g, (m, h) => Buffer.from(h, 'hex').toString('latin1'))) } catch { /* a picture */ }
+  }
+  return out.join('\n')
+}
+
+/** Pieces of text with their places on the page as it is seen, from the bottom left. */
+export async function places(bytes, password) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'), doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), password, verbosity: 0 }).promise, out = []
+  for (let i = 1; i <= doc.numPages; i++) {
+    const p = await doc.getPage(i), v = p.getViewport({ scale: 1 }), { items } = await p.getTextContent()
+    for (const t of items) if (t.str.trim()) { const [x, y] = v.convertToViewportPoint(t.transform[4], t.transform[5]); out.push({ page: i, str: t.str, x, y: v.height - y, w: t.width, size: Math.hypot(t.transform[0], t.transform[1]), W: v.width, H: v.height }) }
+  }
+  return out
+}
+const at = async (r, str) => { const all = (await places(r.bytes)).filter((t) => (str instanceof RegExp ? str.test(t.str) : t.str === str)); if (!all.length) throw new Error(`no "${str}" on the pages`); return all }
+const near = (a, b, by = 1.5) => { if (Math.abs(a - b) > by) throw new Error(`${a} should be ${b}`) }
+/** The colour the visitor sees in the result, at a share of the width and the height of a page. */
+const seen = async (page, n, fx, fy) => { const c = page.locator('.tl-results .tl-pdf-page canvas').nth(n); await c.scrollIntoViewIfNeeded(); await page.waitForFunction((e) => 'ready' in e.dataset, await c.elementHandle()); return c.evaluate((e, [fx, fy]) => [...e.getContext('2d').getImageData(Math.floor(e.width * fx), Math.floor(e.height * fy), 1, 1).data].slice(0, 3), [fx, fy]) }
+const alike = (a, b, by = 12) => { if (a.some((x, i) => Math.abs(x - b[i]) > by)) throw new Error(`the colour is ${a}, it should be ${b}`) }
+const sizes = async (help, r) => (await help.pdf(r.bytes)).getPages().map((p) => { const { width, height } = p.getCropBox(); return p.getRotation().angle % 180 ? [height, width] : [width, height] })
+
+// A photo without loss (a slow change of colours with some grain), and one that is see-through on its left half
+const raw = (w, h) => { const b = new Uint8Array(w * h * 3); let s = 7; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const n = (s >>> 28) - 8, p = (y * w + x) * 3; b[p] = Math.max(0, Math.min(255, (x / w) * 255 + n)); b[p + 1] = Math.max(0, Math.min(255, (y / h) * 255 + n)); b[p + 2] = 120 + n } return b }
+export const PHOTO = await made('photo.pdf', async (doc, font) => {
+  const c = doc.context, base = { Type: 'XObject', Subtype: 'Image', BitsPerComponent: 8 }, p = doc.addPage(A4)
+  const mask = c.register(c.flateStream(Uint8Array.from({ length: 400 * 300 }, (_, i) => (i % 400 < 200 ? 0 : 255)), { ...base, Width: 400, Height: 300, ColorSpace: 'DeviceGray' }))
+  const big = c.register(c.flateStream(raw(2400, 1600), { ...base, Width: 2400, Height: 1600, ColorSpace: 'DeviceRGB' })), half = c.register(c.flateStream(raw(400, 300), { ...base, Width: 400, Height: 300, ColorSpace: 'DeviceRGB', SMask: mask }))
+  p.drawText('A page with photos', { x: 60, y: 780, size: 18, font })
+  p.node.normalize(); p.node.setXObject(PDFName.of('A'), big); p.node.setXObject(PDFName.of('B'), half)
+  p.node.addContentStream(c.register(c.stream('q 480 0 0 320 60 420 cm /A Do Q q 200 0 0 150 60 200 cm /B Do Q')))
+})
+// Paragraphs, headings by size and by weight, lists, a header and page numbers on each of four pages
+export const REPORT = await made('report.pdf', async (doc, font, bold) => {
+  const slanted = await doc.embedFont(StandardFonts.HelveticaOblique)
+  for (let i = 1; i <= 4; i++) {
+    const p = doc.addPage(A4), t = (s, x, y, size, f = font) => p.drawText(s, { x, y, size, font: f })
+    t('Harbour report 2027', 60, 805, 9); t(`Page ${i} of 4`, 270, 30, 9)
+    if (i > 1) { t(`Text of page ${i}, one line only.`, 60, 740, 11); continue }
+    t('The old harbour', 60, 740, 24, bold); t('How it began', 60, 690, 15, bold)
+    t('Ships have stopped here for as long as anybody can remember, and the first', 60, 660, 11); t('wall was built by people who sold salt and rope to those who came by. It was re-', 60, 645, 11); t('paired many times.', 60, 630, 11)
+    t('A second paragraph starts here.', 60, 600, 11)
+    t('\u2022 Salt', 70, 570, 11); t('\u2022 Rope', 70, 555, 11); t('1. Come in', 70, 530, 11); t('2. Tie up', 70, 515, 11)
+    t('A word in ', 60, 480, 11); t('bold', 60 + font.widthOfTextAtSize('A word in ', 11), 480, 11, bold); t(' and one ', 60 + font.widthOfTextAtSize('A word in ', 11) + bold.widthOfTextAtSize('bold', 11), 480, 11); t('slanted.', 60 + font.widthOfTextAtSize('A word in  and one ', 11) + bold.widthOfTextAtSize('bold', 11), 480, 11, slanted)
+    t('Tonnes', 60, 440, 11); t('Year', 220, 440, 11); t('1,200', 60, 425, 11); t('1899', 220, 425, 11)
+  }
+})
+const LETTERHEAD = await made('paper.pdf', async (doc, font) => { const p = doc.addPage(A4); p.drawText('ACME LTD', { x: 400, y: 800, size: 14, font }); p.drawRectangle({ x: 0, y: 830, width: 595.28, height: 11.89, color: rgb(0, 0, 1) }) })
+
+const first = (list) => list.map((t) => t.split(/\s{2,}| (?=Line|More)/)[0])
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+const put = async (page, ...files) => { await page.locator('.tl-page input[type=file]').first().setInputFiles(files) }
+const result = async (page, help) => { await page.locator('.tl-results .tl-result-line').first().waitFor(); await page.waitForFunction(() => !document.querySelector('.tl-panel[aria-busy=true]')); return help.save(page.locator('.tl-results .tl-result-line').first().getByRole('button', { name: 'Download' })) }
+
 export default {
   "merge-pdf": [
     { files: ["three.pdf", "one.pdf"], check: async ([r], { pdf, words, assert }) => { assert.equal((await pdf(r.bytes)).getPageCount(), 4); assert.deepEqual(await words(r.bytes), ["Page 1", "Page 2", "Page 3", "Page 1"]); } },
+    // three pages and then an empty one, so that the next file starts on a new sheet; the form still works
+    { files: ["three.pdf", FORM], with: { front: true }, check: async ([r], { pdf, words, assert }) => { const d = await pdf(r.bytes), w = await words(r.bytes); assert.equal(w.length, 7); assert.equal(w[3], ""); assert.match(w[4], /^Application/); assert.equal(d.getForm().getTextField("second").getText(), "kept"); } },
     { files: ["one.pdf", "locked.pdf"], error: /locked/ },
     { files: ["one.pdf", "broken.pdf"], error: /not a PDF/ },
+  ],
+  "split-pdf": [
+    { files: ["three.pdf"], check: async (out, { words, assert }) => { assert.equal(out.length, 3); assert.deepEqual(await words(out[2].bytes), ["Page 3"]); } },
+    { files: [BOOK], with: { how: "chapters" }, check: async (out, { words, assert }) => { assert.deepEqual(out.map((o) => o.name), ["01-Beginnings.pdf", "02-The middle part.pdf", "03-Endings.pdf"]); assert.match((await words(out[1].bytes))[0], /^The middle part/); } },
+    { files: [BOOK], with: { how: "every", every: 4 }, check: async (out, { pdf, assert }) => assert.deepEqual(await Promise.all(out.map(async (o) => (await pdf(o.bytes)).getPageCount())), [4, 2]) },
+    { files: [BOOK], with: { how: "ranges", pages: "1-2, 6" }, check: async (out, { words, assert }) => { assert.equal(out.length, 2); assert.deepEqual(await words(out[1].bytes), ["More of chapter 3."]); } },
+    { files: [BOOK], with: { how: "size", mb: 1 }, check: async (out, { pdf, assert }) => { assert.equal(out.length, 1); assert.equal((await pdf(out[0].bytes)).getPageCount(), 6); } },
+    { files: ["one.pdf"], error: /only one page/ },
+    { files: ["three.pdf"], with: { how: "chapters" }, error: /no bookmarks/ },
+    { files: ["three.pdf"], with: { how: "ranges", pages: "2-9" }, error: /3 pages/ },
+    { do: async (page, help) => { await put(page, BOOK); await page.getByRole('button', { name: /^Page 4/ }).click(); await button(page, 'Split').click(); await result(page, help); help.assert.equal(await page.locator('.tl-results .tl-result-line').count(), 2) } },
+  ],
+  "extract-pdf-pages": [
+    { files: [BOOK], with: { pages: "5, 1" }, check: async ([r], { words, assert }) => assert.deepEqual(first(await words(r.bytes)), ["Endings", "Beginnings"]) },
+    { files: ["three.pdf"], with: { pages: "2-", each: true }, check: async (out, { words, assert }) => { assert.equal(out.length, 2); assert.deepEqual(await words(out[0].bytes), ["Page 2"]); } },
+    { files: ["three.pdf"], error: /Tap the pages/ },
+    { phone: true, do: async (page, help) => { await put(page, BOOK); await page.getByRole('button', { name: 'Page 2', exact: true }).tap(); await page.getByRole('button', { name: 'Page 3', exact: true }).tap(); help.assert.equal(await page.getByLabel('Pages', { exact: true }).inputValue(), '2-3'); await button(page, 'Take them out').tap(); help.assert.equal((await help.words((await result(page, help)).bytes)).length, 2) } },
+  ],
+  "delete-pdf-pages": [
+    { files: ["three.pdf"], with: { pages: "2" }, check: async ([r], { words, assert }) => assert.deepEqual(await words(r.bytes), ["Page 1", "Page 3"]) },
+    // the text of the deleted page may not be anywhere in the file, also not in a stream nobody uses
+    { files: [BOOK], with: { pages: "3-4" }, check: async ([r], { pdf, assert }) => { const all = await everything(await pdf(r.bytes)); assert.match(all, /chapter 1/); assert.doesNotMatch(all, /chapter 2|middle/); } },
+    { files: ["three.pdf"], with: { pages: "1-3" }, error: /at least one/ },
+  ],
+  "rotate-pdf": [
+    { files: ["three.pdf"], with: { which: "odd" }, check: async ([r], { pdf, assert }) => assert.deepEqual((await pdf(r.bytes)).getPages().map((p) => p.getRotation().angle), [90, 0, 90]) },
+    { files: [TURNED], with: { turn: "270" }, check: async ([r], { pdf, assert }) => assert.equal((await pdf(r.bytes)).getPage(0).getRotation().angle, 0) },
+    { files: ["three.pdf"], with: { which: "some", pages: "2", turn: "180" }, check: async ([r], { pdf, assert }) => assert.deepEqual((await pdf(r.bytes)).getPages().map((p) => p.getRotation().angle), [0, 180, 0]) },
+    { files: ["one.pdf"], with: { which: "even" }, error: /only one page/ },
+  ],
+  "reverse-pdf": [
+    { files: ["three.pdf"], check: async ([r], { words, assert }) => assert.deepEqual(await words(r.bytes), ["Page 3", "Page 2", "Page 1"]) },
+    { files: ["one.pdf"], error: /both ends/ },
+  ],
+  "interleave-pdf": [
+    { files: [FRONTS, BACKS], check: async ([r], { words, assert }) => assert.deepEqual(await words(r.bytes), ["1", "2", "3", "4", "5", "6"]) },
+    { files: [FRONTS, BACKS], with: { back: false }, check: async ([r], { words, assert }) => assert.deepEqual(await words(r.bytes), ["1", "6", "3", "4", "5", "2"]) },
+    { files: [FRONTS, "one.pdf"], error: /3 pages and the second has 1 page/ },
+  ],
+  "remove-empty-pages": [
+    { files: [GAPS], check: async ([r], { words, assert }) => { assert.deepEqual(await words(r.bytes), ["Has text", "Also"]); assert.match(r.note, /2, 3/); } },
+    { files: [GAPS], with: { how: "fully" }, check: async ([r], { words, assert }) => assert.equal((await words(r.bytes)).length, 3) },
+    { files: ["three.pdf"], check: async (out, { assert }) => { assert.equal(out.length, 0); assert.match(out.text, /None/); } },
+    { files: ["locked.pdf"], error: /locked/ },
+  ],
+  "count-pdf-pages": [
+    { files: ["three.pdf", "one.pdf"], check: async (out, { assert }) => { assert.match(out.text, /\b4\b/); assert.match(out.text, /Letter/); assert.match(out.text, /3 sheets/); } },
+    { files: ["broken.pdf"], error: /not a PDF/ },
   ],
 };
