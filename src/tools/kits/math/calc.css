@@ -1,0 +1,37 @@
+/* The scientific calculator */
+.ma-calc { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.ma-calc-box { display: grid; gap: 0.9rem; }
+.ma-calc-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.ma-two { display: flex; padding: 3px; border-radius: 12px; background: rgb(var(--ink-1-c) / 0.07); }
+.ma-two button { min-height: 44px; padding: 0 0.95rem; border-radius: 10px; font-size: 0.9375rem; font-weight: 600; color: var(--text-2); }
+.ma-two button[aria-pressed="true"] { background: rgb(var(--ink-1-c) / 0.16); color: var(--text-1); }
+.ma-screen { padding: 0.85rem 1rem 0.6rem; border-radius: 16px; border: 1px solid var(--line); background: rgb(var(--ink-1-c) / 0.05); text-align: right; }
+.ma-screen:focus-within { border-color: var(--accent); }
+.ma-screen input { width: 100%; min-height: 44px; border: 0; background: none; outline: none; text-align: right; font-size: 1.375rem; font-weight: 550; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ma-screen p { min-height: 2.75rem; font-size: clamp(1.125rem, calc(24rem / max(10, var(--len, 1))), 2.35rem); line-height: 2.75rem; font-weight: 760; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text-1); overflow-wrap: anywhere; }
+.ma-screen p[data-live] { color: rgb(var(--ink-1-c) / 0.6); }
+.ma-screen p[data-wrong] { font-size: 1rem; line-height: 1.4; font-weight: 550; color: var(--rose); }
+.ma-screen small { display: block; min-height: 1.35rem; font-size: 0.875rem; color: var(--text-2); }
+.ma-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.45rem; }
+.ma-key { display: grid; place-items: center; min-height: 50px; border-radius: 13px; border: 1px solid transparent; background: rgb(var(--ink-1-c) / 0.09); font-size: 1.25rem; font-weight: 620; color: var(--text-1); touch-action: manipulation; user-select: none; transition: background 0.12s, transform 0.08s; }
+.ma-key:hover { background: rgb(var(--ink-1-c) / 0.15); }
+.ma-key:active { transform: scale(0.95); }
+.ma-key[data-kind="fn"] { min-height: 44px; font-size: 1rem; background: rgb(var(--ink-1-c) / 0.045); color: var(--text-2); }
+.ma-key[data-kind="fn"]:hover { color: var(--text-1); }
+.ma-key[data-kind="sign"] { font-size: 1.125rem; background: rgb(var(--accent-c) / 0.15); }
+.ma-key[data-kind="sign"]:hover { background: rgb(var(--accent-c) / 0.26); }
+.ma-key[data-kind="clear"] { font-size: 1.0625rem; color: var(--rose); background: color-mix(in srgb, var(--rose) 14%, transparent); }
+.ma-key[data-kind="equals"] { background: var(--accent); color: var(--accent-ink); }
+.ma-key[data-kind="second"] { min-height: 44px; padding: 0 1.1rem; font-size: 0.9375rem; }
+.ma-key[data-kind="second"][aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.ma-log { min-width: 0; }
+.ma-log-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.ma-log ol { display: grid; max-height: 34rem; overflow-y: auto; }
+.ma-log li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; border-top: 1px solid var(--line); }
+.ma-log li > button { min-height: 48px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.ma-log li > button:first-child { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9375rem; color: var(--text-2); }
+.ma-log li > button:hover { color: var(--accent); }
+.ma-log b { display: block; max-width: 13rem; overflow: hidden; text-overflow: ellipsis; font-size: 1.0625rem; color: inherit; }
+@media (max-width: 860px) { .ma-calc { grid-template-columns: minmax(0, 1fr); } .ma-log ol { max-height: 20rem; } }
+@media (max-width: 480px) { .ma-calc-box { padding: 0.75rem; } .ma-pad { gap: 0.35rem; } .ma-log b { max-width: 9rem; } }
+@media (prefers-reduced-motion: reduce) { .ma-key { transition: none; } .ma-key:active { transform: none; } }

@@ -128,4 +128,7 @@ export default [
   { slug: "gpa-calculator", name: "GPA and CGPA calculator", about: "Your average from marks and credits, on a scale up to 4 or up to 10.", kit: "math/school", words: "gpa cgpa sgpa grade point average university college credits semester percentage marks" },
   { slug: "needed-grade", name: "What do I need in the exam?", about: "The mark that gets you to the result you want, on a line of all outcomes.", kit: "math/school", words: "final grade calculator needed exam mark score pass weight percentage goal" },
   { slug: "attendance-calculator", name: "Attendance calculator", about: "How many classes you can miss, or have to attend, to stay above 75%.", kit: "math/school", words: "attendance percentage 75 classes bunk skip college school lectures" },
+
+  // Pages with keys, a graph and a table of their own
+  { slug: "scientific-calculator", name: "Scientific calculator", about: "Type or press: brackets, roots, sines, logarithms and factorials, with all earlier results.", kit: "math/Calculator", words: "calculator scientific sin cos tan log ln sqrt power brackets degrees radians history casio maths", star: true },
 ];

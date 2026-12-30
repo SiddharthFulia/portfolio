@@ -121,7 +121,7 @@ export function run(a, vars = {}, deg = false) {
       case "pct": return go(e.a) / 100;
       case "more": { const x = go(e.a), p = (x * go(e.b)) / 100; return e.o === "+" ? x + p : x - p; }
       case "!": return factorial(go(e.a));
-      case "^": { const x = go(e.a); if (x < 0 && (e.b.t === "/" || (e.b.t === "neg" && e.b.a.t === "/"))) { const b = e.b.t === "/" ? e.b : e.b.a, q = go(b.b), p = go(b.a) * (e.b.t === "neg" ? -1 : 1); if (Number.isInteger(p) && Number.isInteger(q) && q % 2) return (p % 2 ? -1 : 1) * Math.abs(x) ** (p / q); } const y = go(e.b); return x === 0 && y < 0 ? NaN : x ** y; }
+      case "^": { const x = go(e.a); if (x < 0 && (e.b.t === "/" || (e.b.t === "neg" && e.b.a.t === "/"))) { const b = e.b.t === "/" ? e.b : e.b.a, q = go(b.b), p = go(b.a) * (e.b.t === "neg" ? -1 : 1); if (Number.isInteger(p) && Number.isInteger(q) && q % 2) return (p % 2 ? -1 : 1) * Math.abs(x) ** (p / q); } const y = go(e.b); return Number.isNaN(x) || (x === 0 && y < 0) ? NaN : x ** y; }
       default: return call(e.n, e.args.map(go), deg);
     }
   };
