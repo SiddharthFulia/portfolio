@@ -20,6 +20,8 @@ import PourScroll from "../../effects/pour";
 const LightsOut = lazy(() => import("../../effects/flashlight/LightsOut").catch(() => ({ default: () => null })));
 
 const EMAIL = "siddharthfulia7@gmail.com";
+// Under a finger 44 px high, under a mouse as dense as text.
+const LINK = "footer-link flex min-h-[44px] items-center text-[15px] text-ink-2 transition-colors hover:text-ink-1 max-md:leading-snug md:inline-block md:min-h-0 md:py-1 md:text-[14px]";
 
 function MumbaiClock() {
   const [now, setNow] = useState(new Date());
@@ -147,17 +149,17 @@ export default function MegaFooter() {
       {/* ── Sitemap: every tool by name. The AI tools are half of it, so they get two columns ── */}
       <div className="border-t border-line">
         <Arrive>
-        <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-7">
+        <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-7 px-6 py-14 md:grid-cols-3 md:gap-y-10 xl:grid-cols-7">
           {byCategory.map((cat) => (
             <div key={cat.id} style={{ "--h": cat.hue }} className={cat.id === "ai" ? "col-span-2 md:col-span-3 xl:col-span-2" : ""}>
-              <h3 className="eyebrow mb-4 flex items-center gap-2 whitespace-nowrap">
+              <h3 className="eyebrow mb-1.5 flex items-center gap-2 whitespace-nowrap md:mb-4">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: cat.hue }} />
                 {cat.label}
               </h3>
-              <ul className={cat.id === "ai" ? "gap-x-6 space-y-1 columns-2 md:columns-3 xl:columns-2" : "space-y-1"}>
+              <ul className={cat.id === "ai" ? "gap-x-6 columns-2 md:columns-3 md:space-y-1 xl:columns-2" : "md:space-y-1"}>
                 {cat.items.map((r) => (
-                  <li key={r.path}>
-                    <Link to={r.path} className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">
+                  <li key={r.path} className="break-inside-avoid">
+                    <Link to={r.path} className={LINK}>
                       {r.title}
                     </Link>
                   </li>
@@ -166,14 +168,14 @@ export default function MegaFooter() {
             </div>
           ))}
           <div>
-            <h3 className="eyebrow mb-4">Siddharth</h3>
-            <ul className="space-y-1">
-              <li><Link to="/about" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">About</Link></li>
-              <li><Link to="/projects" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Projects</Link></li>
-              <li><Link to={AI_HOME} className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">AI</Link></li>
-              <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Resume</a></li>
-              <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">GitHub</a></li>
-              <li><a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer" className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">LinkedIn</a></li>
+            <h3 className="eyebrow mb-1.5 md:mb-4">Siddharth</h3>
+            <ul className="md:space-y-1">
+              <li><Link to="/about" className={LINK}>About</Link></li>
+              <li><Link to="/projects" className={LINK}>Projects</Link></li>
+              <li><Link to={AI_HOME} className={LINK}>AI</Link></li>
+              <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className={LINK}>Resume</a></li>
+              <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className={LINK}>GitHub</a></li>
+              <li><a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer" className={LINK}>LinkedIn</a></li>
             </ul>
           </div>
         </nav>
