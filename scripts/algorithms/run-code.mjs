@@ -18,8 +18,12 @@ const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, 
 const pool = async (jobs, work) => { const rest = [...jobs]; await Promise.all(Array.from({ length: LANES }, async () => { while (rest.length) await work(rest.shift()) })) }
 
 /* ── JavaScript ── */
+// Inside node:vm each look at a global name is slow: Math.abs in an inner loop took fifteen
+// times as long as in Chrome. Named once in the script itself they are as quick as there.
+const AT_HAND = 'const { Math, Number, String, Array, Object, Map, Set, JSON, BigInt } = globalThis'
 export function runJs(p, code, inputs, { ms = 3000 } = {}) {
   const box = vm.createContext({ console: { log() {} } })
+  vm.runInContext(AT_HAND, box)
   try { vm.runInContext(`${support('js', p)}\n${withoutMarks(code).text}`, box, { timeout: ms }) } catch (e) { return inputs.map(() => ({ error: String(e) })) }
   return inputs.map((input) => {
     const [first, value] = expression('js', p, input)
