@@ -40,6 +40,8 @@ import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import MediaPoster from '../components/redesign/media/MediaPoster'
 import { cardFrame } from '../components/arcade/cardFrames'
+import { ArrowRight } from 'lucide-react'
+import { GAMES as TOGETHER } from '../components/play/shared/games/list.js'
 import { GameFlipHero } from '../components/effects/product-flip'
 
 /* ── Category hue — for marks and dots. Nine categories, nine colours: the
@@ -239,6 +241,21 @@ function ContinueTile({ game, best }) {
   )
 }
 
+/* ── The way to the rooms: the same games, with other people ── */
+function TogetherCard() {
+  const games = Object.values(TOGETHER)
+  return (
+    <GlassCard as={Link} to="/play" hue="var(--accent)" className="mb-10 grid items-stretch p-0 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <MediaPoster slug="play" title="Play together" alt="People at a table with a game, under a lamp" className="aspect-[8/5] md:aspect-auto md:min-h-[240px]" play="inView" />
+      <span className="flex min-w-0 flex-col justify-center p-5 sm:p-8">
+        <span className="text-h2 text-ink-1">Play with other people</span>
+        <span className="mt-2 max-w-[48ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. {games.length} games for up to {Math.max(...games.flatMap((g) => g.seats))} players.</span>
+        <span className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-accent">Take a seat <ArrowRight size={16} aria-hidden /></span>
+      </span>
+    </GlassCard>
+  )
+}
+
 export default function Codex() {
   const [query, setQuery] = useState('')
 
@@ -330,9 +347,10 @@ export default function Codex() {
 
       <div className="px-4 pt-12 sm:px-6 lg:px-10">
       <div className="relative mx-auto max-w-container">
-        {/* ── Continue playing (hidden while searching) ── */}
+        {/* ── Rooms, continue playing (hidden while searching) ── */}
         {!q && (
           <>
+            <Reveal><TogetherCard /></Reveal>
             {continueGames.length > 0 && (
               <Reveal className="cv-auto mb-10">
                 <p className="eyebrow mb-3">Continue playing</p>
