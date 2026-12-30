@@ -31,6 +31,7 @@ import {
 } from 'recharts'
 import { Button } from '../ui'
 import CategoryRail from '../redesign/ui/CategoryRail'
+import '../../styles/picked.css'
 import DonutChart from './apis/charts/PieChart'
 import ChartLegend from './apis/charts/ChartLegend'
 import { fmtAxis } from './apis/charts/LineChart'
@@ -334,15 +335,10 @@ export default function DbExplorer() {
                 const active = t.name === selected
                 return (
                   <li key={t.name}>
-                    <button
-                      type="button"
+                    <Button
+                      variant="bare" aria-pressed={active}
                       onClick={() => selectTable(t.name)}
-                      className={[
-                        'w-full text-left px-2 py-1.5 rounded-lg transition border flex items-center justify-between gap-2',
-                        active
-                          ? 'bg-amber-500/15 border-amber-400/40 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
-                          : 'border-transparent hover:bg-white/5 text-ink-2',
-                      ].join(' ')}
+                      className="picked-glass !flex min-h-[44px] w-full items-center justify-between gap-2 !rounded-xl px-3 text-left text-ink-2 hover:bg-ink-1/[0.05] aria-pressed:text-ink-1"
                     >
                       <span className="font-mono text-[11px] min-w-0 flex items-center gap-1.5">
                         {active && <RightOutlined className="text-[8px]" />}
@@ -351,7 +347,7 @@ export default function DbExplorer() {
                       <span className="text-[10px] tabular-nums text-ink-2 shrink-0">
                         {(t.rowCount || 0).toLocaleString()}
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 )
               })}
