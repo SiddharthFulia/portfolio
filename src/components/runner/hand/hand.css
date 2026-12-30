@@ -1,0 +1,176 @@
+/* The steering hand over the stage of the runner (HandCoach.jsx). The box is its
+   own container, so it fits the stage and not the screen. */
+.hand-coach {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  border-radius: inherit;
+  container: hand / size;
+  color: rgb(var(--ink-1-c));
+  pointer-events: none;
+}
+.hand-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(270deg, rgb(8 8 12 / 0.72) 0%, rgb(8 8 12 / 0.4) 34%, transparent 62%);
+  animation: hand-in 0.4s ease-out both;
+}
+
+/* ── The picture ── */
+.hand-glass {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  background: radial-gradient(120% 100% at 50% 0%, #23202b 0%, #121118 70%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 18px 44px -16px rgb(0 0 0 / 0.8);
+  pointer-events: auto;
+  transition: box-shadow 0.25s;
+}
+.hand-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.06), inset 0 -18px 30px -18px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+.hand-glass > video, .hand-glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hand-glass > video { object-fit: cover; }
+.hand-coach:is([data-phase="opening"], [data-phase="error"], [data-phase="asleep"]) video { opacity: 0; }
+.hand-glass[data-act="jump"], .hand-glass[data-act="slide"] {
+  box-shadow: 0 0 0 2px rgb(var(--accent-c)), 0 0 34px -2px rgb(var(--accent-c) / 0.65), 0 18px 44px -16px rgb(0 0 0 / 0.8);
+  transition-duration: 0s;
+}
+.hand-coach[data-tall] .hand-glass { aspect-ratio: 3 / 4; }
+
+/* ── The card of the first seconds, and of a lost hand ── */
+.hand-box { position: absolute; display: flex; flex-direction: column; }
+.hand-box[hidden] { display: none; }
+.hand-coach:not([data-mode="play"]) .hand-box {
+  gap: 4px;
+  padding: 12px;
+  border-radius: 28px;
+  background: rgb(12 12 17 / 0.86);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 0 0 1px rgb(255 255 255 / 0.1), 0 36px 80px -28px rgb(0 0 0 / 0.9);
+  pointer-events: auto;
+}
+.hand-coach[data-mode="teach"] .hand-box { top: 50%; right: clamp(16px, 4cqw, 56px); width: clamp(290px, 33cqw, 420px); transform: translateY(-50%); }
+.hand-coach[data-mode="wait"] .hand-box { top: 8%; left: 50%; width: min(340px, 100cqw - 32px); transform: translateX(-50%); text-align: center; }
+.hand-say { display: flex; flex-direction: column; gap: 14px; padding: 14px 10px 8px; }
+.hand-say h2 { font-family: Poppins, sans-serif; font-size: clamp(1.375rem, 2.6cqw, 1.875rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.hand-say p { min-height: 2.9em; margin-top: 6px; font-size: 1rem; line-height: 1.45; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.hand-say p[data-warn] { color: rgb(var(--accent-c)); }
+.hand-coach[data-mode="wait"] .hand-say { gap: 10px; }
+.hand-coach[data-mode="wait"] .hand-say p { min-height: 0; }
+.hand-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.hand-do > button { flex: 1 1 auto; min-height: 48px; border-radius: 14px; font-size: 1rem; font-weight: 600; }
+
+.hand-steps { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hand-steps > li { display: grid; flex: 1; place-items: center; height: 40px; border-radius: 12px; background: rgb(255 255 255 / 0.06); color: rgb(var(--ink-2-c)); transition: background-color 0.25s, color 0.25s; }
+.hand-steps > li[data-state="now"] { background: rgb(var(--accent-c) / 0.18); box-shadow: inset 0 0 0 1.5px rgb(var(--accent-c)); color: rgb(var(--accent-c)); }
+.hand-steps > li[data-state="done"] { background: rgb(var(--accent-c)); color: rgb(var(--accent-ink-c)); }
+
+.hand-load { overflow: hidden; height: 5px; border-radius: 99px; background: rgb(255 255 255 / 0.12); }
+.hand-load > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f6b23c, #ff7a59); transform-origin: 0 50%; transition: transform 0.3s ease-out; }
+
+.hand-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: Poppins, sans-serif;
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 4px 24px rgb(0 0 0 / 0.7);
+  animation: hand-beat 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* ── The window while running ── */
+.hand-coach[data-mode="play"] .hand-box { width: 220px; }
+.hand-coach[data-mode="play"] .hand-glass { aspect-ratio: 22 / 15; border-radius: 20px; cursor: grab; touch-action: none; }
+.hand-coach[data-mode="play"] .hand-glass:active { cursor: grabbing; }
+.hand-coach[data-mode="play"][data-small] .hand-box { width: 146px; }
+.hand-coach[data-mode="play"][data-tall] .hand-box { width: 124px; }
+.hand-coach[data-mode="play"][data-tall] .hand-glass { aspect-ratio: 3 / 4; }
+.hand-coach[data-mode="play"][data-tall][data-small] .hand-box { width: 92px; }
+[data-mode="play"][data-corner="br"] .hand-box, [data-corner="br"] > .hand-back { right: 16px; bottom: 16px; }
+[data-mode="play"][data-corner="bl"] .hand-box, [data-corner="bl"] > .hand-back { left: 16px; bottom: 16px; }
+[data-mode="play"][data-corner="tl"] .hand-box, [data-corner="tl"] > .hand-back { left: 16px; top: 72px; }
+[data-mode="play"][data-corner="tr"] .hand-box, [data-corner="tr"] > .hand-back { right: 16px; top: 72px; }
+
+.hand-coach[data-mode="play"] .hand-glass[data-sees="false"] { box-shadow: 0 0 0 2px #fb7185, 0 18px 44px -16px rgb(0 0 0 / 0.8); }
+.hand-none { position: absolute; left: 50%; bottom: 8px; padding: 2px 10px; border-radius: 99px; background: rgb(12 12 17 / 0.88); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; transform: translateX(-50%); animation: hand-in 0.2s 0.25s both; }
+
+.hand-tools {
+  position: absolute;
+  display: flex;
+  border-radius: 14px;
+  background: rgb(12 12 17 / 0.9);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+.hand-tools > button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: rgb(var(--ink-1-c)); }
+.hand-tools > button:hover { background: rgb(255 255 255 / 0.1); }
+.hand-tools[data-open], .hand-box:focus-within .hand-tools { opacity: 1; visibility: visible; pointer-events: auto; }
+@media (hover: hover) { .hand-box:hover .hand-tools { opacity: 1; visibility: visible; pointer-events: auto; } }
+[data-corner^="b"] .hand-tools { bottom: calc(100% + 6px); }
+[data-corner^="t"] .hand-tools { top: calc(100% + 6px); }
+[data-corner$="r"] .hand-tools { right: 0; }
+[data-corner$="l"] .hand-tools { left: 0; }
+/* The way from the picture to its buttons. */
+.hand-tools::after { content: ""; position: absolute; inset: -7px 0; z-index: -1; }
+
+.hand-back { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgb(12 12 17 / 0.82); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18); color: rgb(var(--ink-1-c)); pointer-events: auto; }
+.hand-back::after { content: ""; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border: 2px solid rgb(12 12 17); border-radius: 50%; background: #fb7185; }
+.hand-back[data-sees="true"]::after { background: rgb(var(--accent-c)); }
+
+/* ── Upright stages: the card on top, the runner below it ── */
+@container hand (max-aspect-ratio: 1/1) {
+  .hand-shade { background: linear-gradient(180deg, rgb(8 8 12 / 0.7) 0%, rgb(8 8 12 / 0.35) 45%, transparent 68%); }
+  .hand-coach[data-mode="teach"] .hand-box { top: 56px; right: auto; left: 50%; width: min(330px, 100cqw - 24px); transform: translateX(-50%); }
+  .hand-coach[data-mode="teach"] .hand-glass { width: min(100%, 38cqh); margin-inline: auto; }
+  .hand-coach[data-mode="teach"][data-tall] .hand-glass { width: min(62%, 26cqh); }
+  .hand-coach[data-mode="wait"][data-tall] .hand-glass { width: min(70%, 28cqh); margin-inline: auto; }
+  .hand-say { gap: 10px; padding-top: 10px; text-align: center; }
+  .hand-say p { min-height: 2.9em; margin-top: 4px; }
+}
+@container hand (max-width: 560px) {
+  .hand-coach[data-mode="play"] .hand-box, .hand-coach[data-mode="play"][data-small] .hand-box { width: 104px; }
+  .hand-coach[data-mode="play"][data-tall] .hand-box, .hand-coach[data-mode="play"][data-tall][data-small] .hand-box { width: 72px; }
+  .hand-coach[data-mode="play"] .hand-glass { aspect-ratio: 4 / 3; border-radius: 14px; }
+  /* Below lies the road: up here the window covers nothing that comes. */
+  .hand-coach[data-mode="play"][data-corner$="l"] .hand-box, .hand-coach[data-corner$="l"] > .hand-back { top: 64px; bottom: auto; left: 12px; }
+  .hand-coach[data-mode="play"][data-corner$="r"] .hand-box, .hand-coach[data-corner$="r"] > .hand-back { top: 64px; right: 12px; bottom: auto; }
+  .hand-tools { top: calc(100% + 6px); bottom: auto !important; }
+  .hand-tools > button:nth-child(2) { display: none; }
+}
+/* ── Phones lying down ── */
+@container hand (max-height: 440px) and (min-aspect-ratio: 1/1) {
+  .hand-coach[data-mode="teach"] .hand-box { right: 12px; width: clamp(280px, 40cqw, 340px); padding: 8px; border-radius: 22px; }
+  .hand-coach[data-mode="teach"] .hand-glass, .hand-coach[data-mode="wait"] .hand-glass { width: auto; height: 38cqh; aspect-ratio: auto; border-radius: 15px; }
+  .hand-coach[data-mode="wait"] .hand-box { top: 6px; padding: 8px; }
+  .hand-say { gap: 8px; padding: 8px 8px 4px; }
+  .hand-say h2 { font-size: 1.25rem; }
+  .hand-say p { min-height: 0; margin-top: 2px; font-size: 0.875rem; line-height: 1.35; }
+  .hand-steps > li { height: 30px; }
+  .hand-do > button { min-height: 44px; }
+  .hand-coach[data-mode="play"] .hand-box { width: 150px; }
+  .hand-coach[data-mode="play"][data-small] .hand-box { width: 110px; }
+  [data-mode="play"][data-corner^="t"] .hand-box { top: 56px; }
+}
+
+@keyframes hand-in { from { opacity: 0; } }
+@keyframes hand-beat { from { opacity: 0; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) {
+  .hand-shade, .hand-none, .hand-count { animation: none; }
+  .hand-glass, .hand-tools, .hand-steps > li { transition: none; }
+}

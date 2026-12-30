@@ -49,6 +49,7 @@ export function makeSteer(own) {
     seen: false, lost: false, ready: false,
     lane: 1, x: 0, y: 0,       // x and y in hands from the rest position, y grows upwards
     vx: 0, vy: 0, open: 1,
+    at: null,                  // where the hand is, in picture heights
     size: 0, rest: null, id: null, side: null,
     act: null, actAt: -9,
   }
@@ -187,6 +188,7 @@ export function makeSteer(own) {
       others.delete(hand.id)
       s.side = hand.side
       s.seen = true
+      s.at = p
       seenAt = t
       track.push({ t, x: p.x, y: p.y })
       if (track.length > 12) track.shift()
@@ -235,8 +237,11 @@ export function makeSteer(own) {
       return true
     },
 
+    // The game waits for the hand, whatever was before.
+    lose() { s.lost = true; s.seen = false; backAt = null },
+
     forget() {
-      Object.assign(s, { seen: false, lost: false, ready: false, lane: 1, x: 0, y: 0, vx: 0, vy: 0, size: 0, rest: null, id: null, side: null, act: null, actAt: -9 })
+      Object.assign(s, { seen: false, lost: false, ready: false, lane: 1, x: 0, y: 0, vx: 0, vy: 0, at: null, size: 0, rest: null, id: null, side: null, act: null, actAt: -9 })
       others.clear()
       track = []; seenAt = backAt = heldAt = outerAt = null; trough = peak = { x: 0, y: 0 }; openAt = -9; fired = { jump: -9, slide: -9 }
     },
