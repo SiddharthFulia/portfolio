@@ -65,7 +65,8 @@ const recorder = (sel) => {
   requestAnimationFrame(look)
 }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const launch = () => chromium.launch({ channel: 'chrome', headless: true })
+const browser = await launch()
 let failures = 0, passes = 0
 
 async function visit(path, { watch = 'canvas', calm = false } = {}) {
@@ -232,29 +233,37 @@ async function headlines(ok) {
   const faults = { arriving: [], moved: [], jumped: [], using: [], stiff: [], unseen: [] }
   const settled = async (page) => { await page.waitForFunction(() => window.__heads.ms > 3000, null, { timeout: 30_000 }); return page.evaluate(() => structuredClone(window.__heads)) }
   const worst = (hits) => Object.entries(hits).sort((a, b) => b[1].px - a[1].px).slice(0, 1).map(([what, { px, ms }]) => `${what}: ${px} px at ${ms} ms`)
-  const open = async ([width, height]) => {
-    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800 })
+  // Two windows share a browser: with all nine in one, Chrome lost tabs on every version of the site.
+  const hosts = []
+  const open = async ([width, height], n) => {
+    const at = n >> 1, old = hosts[at] ||= launch()
+    if (!(await old).isConnected() && hosts[at] === old) hosts[at] = launch()
+    const ctx = await (await hosts[at]).newContext({ viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800 })
     await ctx.route((url) => url.origin !== ORIGIN, (route) => route.abort())
     await ctx.addInitScript(watchHeadlines)
     return { ctx, page: await ctx.newPage() }
   }
-  // One page after the other. On a busy machine one may not show up in time: it gets a second try.
-  const each = async (paths, at, visit) => {
+  // One page after the other. On a busy machine one may not show up in time: it gets a second try,
+  // in a new window when the old one is gone.
+  const each = async (paths, size, n, visit, begin) => {
     const todo = [...paths], again = new Set()
+    let win, ready = false
     for (const path of todo) {
-      try { await visit(path) } catch (err) {
-        if (again.has(path)) faults.unseen.push(`${path} ${at}, ${err.message.split('\n')[0]}`)
+      try {
+        if (!ready) { win = await open(size, n); await begin?.(win.page); ready = true }
+        await visit(path, win.page)
+      } catch (err) {
+        if (!ready || /crashed|closed/i.test(err.message)) { await win?.ctx.close().catch(() => {}); ready = false }
+        if (again.has(path)) faults.unseen.push(`${path} ${size.join('x')}, ${err.message.split('\n')[0]}`)
         else { again.add(path); todo.push(path) }
       }
     }
+    await win?.ctx.close().catch(() => {})
   }
   // Each page from the one before.
-  const byLink = async (size, paths) => {
-    const { ctx, page } = await open(size), at = size.join('x')
-    await page.goto(`${BASE}/contact`)
-    await page.locator('h1').first().waitFor()
-    await page.evaluate(() => { const a = document.createElement('a'); a.id = 'next'; a.style.cssText = 'position:fixed;z-index:2147483647;left:40px;top:150px;width:80px;height:44px;opacity:0'; document.body.append(a) })
-    await each(paths, at, async (path) => {
+  const byLink = (size, paths, n) => {
+    const at = size.join('x')
+    return each(paths, size, n, async (path, page) => {
       await page.evaluate((p) => { document.getElementById('next').href = p }, path)
       await page.mouse.move(60, 165)
       await page.mouse.click(70, 172)
@@ -264,12 +273,15 @@ async function headlines(ok) {
       if (worst(hits).length) faults.arriving.push(`${path} ${at}, ${worst(hits)}`)
       if (drift > 3) faults.moved.push(`${path} ${at}, ${drift} px`)
       if (jump > 3) faults.jumped.push(`${path} ${at}, ${where}, ${jump} px`)
+    }, async (page) => {
+      await page.goto(`${BASE}/contact`)
+      await page.locator('h1').first().waitFor()
+      await page.evaluate(() => { const a = document.createElement('a'); a.id = 'next'; a.style.cssText = 'position:fixed;z-index:2147483647;left:40px;top:150px;width:80px;height:44px;opacity:0'; document.body.append(a) })
     })
-    await ctx.close()
   }
-  const byAddress = async (size, paths) => {
-    const { ctx, page } = await open(size), at = size.join('x')
-    await each(paths, at, async (path) => {
+  const byAddress = (size, paths, n) => {
+    const at = size.join('x')
+    return each(paths, size, n, async (path, page) => {
       await page.goto(BASE + path, { waitUntil: 'commit' })
       const fonts = page.waitForFunction(() => window.__heads?.ms > 1200, null, { timeout: 30_000 })
         .then(() => page.evaluate(() => { for (const name of ['Work Sans', 'Instrument Serif']) { const face = new FontFace(name, 'local("Verdana")'); document.fonts.add(face); face.load().catch(() => {}) } }))
@@ -287,13 +299,13 @@ async function headlines(ok) {
       if (follows && !turned) faults.stiff.push(`${path} ${at}`)
       if (worst(hits).length) faults.using.push(`${path} ${at}, ${worst(hits)}`)
     })
-    await ctx.close()
   }
   const half = Math.ceil(pages.length / 2)
   await Promise.all([
-    ...WINDOWS.flatMap((size) => [byLink(size, pages.slice(0, half)), byLink(size, pages.slice(half))]),
-    ...WINDOWS.map((size, n) => byAddress(size, pages.filter((_, i) => i % 3 === n))),
+    ...WINDOWS.flatMap((size, n) => [byLink(size, pages.slice(0, half), n * 2), byLink(size, pages.slice(half), n * 2 + 1)]),
+    ...WINDOWS.map((size, n) => byAddress(size, pages.filter((_, i) => i % 3 === n), WINDOWS.length * 2 + n)),
   ])
+  await Promise.all(hosts.map(async (host) => (await host)?.close()))
   const say = (what, list) => ok(`${what} (${pages.length} pages)`, !list.length, list.length ? `${list.length}: ${list.slice(0, 6).join(' · ')}` : '')
   say('opened by a link, no letter is on a text, button or field in the first 3 s', faults.arriving)
   say('no word drops in: all stand in their place from the first look', faults.moved)
