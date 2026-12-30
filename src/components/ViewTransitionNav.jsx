@@ -29,6 +29,13 @@ export default function ViewTransitionNav() {
     if (typeof document === "undefined") return;
     const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
     idle(loadShatter, { timeout: 4000 });
+    // A page that is still moving has no idle moment: then the pointer coming near such a card is the sign.
+    const onNear = (e) => {
+      if (!(e.target instanceof Element) || !e.target.closest("[data-shatter]")) return;
+      document.removeEventListener("pointerover", onNear);
+      loadShatter();
+    };
+    document.addEventListener("pointerover", onNear, { passive: true });
 
     const onClick = (e) => {
       if (e.defaultPrevented || e.button !== 0) return;
@@ -61,7 +68,10 @@ export default function ViewTransitionNav() {
     };
 
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("pointerover", onNear);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [navigate]);
 
   return null;

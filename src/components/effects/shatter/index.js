@@ -10,7 +10,7 @@ import { still } from '../../redesign/motion'
 let breakPane = null
 let loading = null
 
-/** Fetched once the browser is idle, so that the first click finds it ready. */
+/** Fetched once the browser is idle or the pointer comes near, so that the first click finds it ready. */
 export function loadShatter() {
   if (still() || navigator.connection?.saveData) return
   loading ??= import('./breakPane').then((m) => { breakPane = m.breakPane }, () => { loading = null })
