@@ -264,6 +264,8 @@ export default function GameShell({
   status = 'playing',        // playing | paused | over | won | ready | idle | soon
   onRestart,
   onPause,
+  end,                       // words of its own on the end card, each optional:
+                             // { title, text, action, onAction, other, onOther }
   ownEndScreen = false,      // the game draws its own result screen inside children
   pausedCover = true,        // false for sandboxes you keep editing while paused
   restartKey = true,         // false when R is a letter the game needs (Wordle)
@@ -600,11 +602,14 @@ export default function GameShell({
 
             {showGameOverOverlay && !ownEnd && (
               <GameOverlay
-                title={status === 'won' ? 'You won' : 'Game over'}
+                title={end?.title ?? (status === 'won' ? 'You won' : 'Game over')}
+                text={end?.text}
                 won={status === 'won'}
                 stats={[[scoreLabel, scoreStr], [bestLabel, bestStr]]}
-                action={onRestart && 'Play again'}
-                onAction={onRestart}
+                action={onRestart && (end?.action ?? 'Play again')}
+                onAction={end?.onAction ?? onRestart}
+                other={end?.other}
+                onOther={end?.onOther}
               />
             )}
           </NewBestContext.Provider>
