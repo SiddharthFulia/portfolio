@@ -29,15 +29,20 @@ ok(`the shortest way is found for all ${least.size.toLocaleString('en')} boards 
 ok('a board that can never go dark is told', solve(4, dark(4).map((_, i) => Number(i === 0))) === null && solve(5, dark(5).map((_, i) => Number(i === 0))) === null)
 
 for (const [mode, { n, presses }] of Object.entries(LEVELS)) {
-  let bad = 0, low = 99, high = 0
-  for (let t = 0; t < 400; t++) {
+  let bad = 0, low = 99, high = 0, stuck = 0
+  // A hint is the first press of the shortest way. Hints alone, to the end:
+  const hints = (now) => { let k = 0; for (let way; !solved(null, now); k++) { way = solve(n, now); if (!way || k > n * n) return -1; now = press(n, now, way[0]) } return k }
+  for (let t = 0; t < 500; t++) {
     const puzzle = deal(mode, next), lights = start(puzzle), way = solve(n, lights)
     if (solved(puzzle, lights) || way.length !== puzzle.fewest || puzzle.fewest < presses - 1 || puzzle.fewest > presses || !solved(puzzle, all(n, lights, way))) bad++
-    // Hints are the first press of the shortest way: each leaves one less to go.
-    let now = lights; for (let left = puzzle.fewest; left; left--) { const todo = solve(n, now); if (todo.length !== left) bad++; now = press(n, now, todo[0]) }
+    if (hints(lights) !== puzzle.fewest) bad++
+    // From wherever somebody has pressed around to: still solvable, and hints go home.
+    let now = lights; for (const i of pick(n, 40)) { now = press(n, now, i); if (!solve(n, now)) stuck++ }
+    if (hints(now) !== solve(n, now).length) stuck++
     low = Math.min(low, puzzle.fewest); high = Math.max(high, puzzle.fewest)
   }
-  ok(`${mode}: 400 houses of ${n}x${n} go dark in ${low} to ${high} presses, and hints lead there`, !bad, `${bad} do not`)
+  ok(`${mode}: 500 houses of ${n}x${n} go dark in ${low} to ${high} presses, by hints alone`, !bad, `${bad} do not`)
+  ok(`${mode}: after 40 presses anywhere each of them can still go dark, by hints alone`, !stuck, `${stuck} times not`)
 }
 
 let lost = 0
