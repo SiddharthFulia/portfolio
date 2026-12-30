@@ -133,6 +133,7 @@
 
 /* ── Tuner, chords, sound board, teleprompter ─────────────── */
 .tl-panel.md-tuner { align-items: center; text-align: center; transition: border-color 0.2s, background 0.2s; } .md-tuner[data-good] { border-color: rgb(var(--accent-c) / 0.7); background: rgb(var(--accent-c) / 0.1); }
+@media (max-width: 899px) { .tl-panel.md-tuner { order: -1; } }
 .md-needle { width: min(100%, 24rem); } .md-needle svg { width: 100%; } .md-tuner[data-good] .md-needle { color: var(--accent); }
 .md-note { font-size: 5rem; font-weight: 700; line-height: 1; } .md-note sub { font-size: 0.35em; font-weight: 600; color: var(--text-2); vertical-align: baseline; }
 .md-say { font-size: 1.25rem; font-weight: 600; }

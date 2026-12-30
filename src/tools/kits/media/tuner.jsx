@@ -49,7 +49,8 @@ export const instrumentTuner = {
       stream.getAudioTracks()[0].addEventListener("ended", close);
       return () => { clearInterval(id); ctx.close(); };
     }, [stream, close]);
-    const sound = useCallback(async (midi) => { off.current?.(); const { ctx, out } = await audio(), b = ctx.createGain(); b.gain.value = 1; b.connect(out); const stop = startNote(ctx, b, "piano", midi); off.current = stop; setRinging(midi); setTimeout(() => setRinging((m) => (m === midi ? null : m)), 2500); }, [audio]);
+    // not the piano: its strings sound up to 12 cents higher than their name
+    const sound = useCallback(async (midi) => { off.current?.(); const { ctx, out } = await audio(), b = ctx.createGain(); b.gain.value = 1; b.connect(out); const stop = startNote(ctx, b, "organ", midi + 12 * Math.log2(want.current.a4 / 440)); off.current = stop; stop(ctx.currentTime + 2.5); setRinging(midi); setTimeout(() => setRinging((m) => (m === midi ? null : m)), 2500); }, [audio]);
     useEffect(() => () => off.current?.(), []);
     const strings = SETS[values.set][1], cents = heard ? Math.max(-50, Math.min(50, heard.cents)) : 0, good = heard && Math.abs(heard.cents) < 4, note = heard && noteOf(hzOf(heard.midi));
     return (
@@ -57,7 +58,7 @@ export const instrumentTuner = {
         <div className="tl-panel">
           <Fields fields={fields} values={values} onChange={(v) => work.set({ values: v })} />
           {!fine && <Note kind="error">Write a number from 390 to 470 Hz.</Note>}
-          {strings.length > 0 && <div className="tl-field"><p className="tl-label">Hear a string</p><div className="md-strings">{strings.map((m, i) => { const n = noteOf(hzOf(m)); return <button key={i} type="button" data-on={heard?.midi === m || ringing === m || undefined} disabled={!!stream} onClick={() => sound(m)} aria-label={`String ${n.name}${n.octave}`}><b>{pretty(n.name)}<sub>{n.octave}</sub></b><small>{(hzOf(m, tuning)).toFixed(1)}</small></button>; })}</div>{stream && <p className="tl-hint mt-2">Switched off while I listen, or I would hear myself.</p>}{!stream && tuning !== 440 && <p className="tl-hint mt-2">The strings sound at 440 Hz. The needle uses {tuning}.</p>}</div>}
+          {strings.length > 0 && <div className="tl-field"><p className="tl-label">Hear a string</p><div className="md-strings">{strings.map((m, i) => { const n = noteOf(hzOf(m)); return <button key={i} type="button" data-on={heard?.midi === m || ringing === m || undefined} disabled={!!stream} onClick={() => sound(m)} aria-label={`String ${n.name}${n.octave}`}><b>{pretty(n.name)}<sub>{n.octave}</sub></b><small>{(hzOf(m, tuning)).toFixed(1)}</small></button>; })}</div>{stream && <p className="tl-hint mt-2">Switched off while I listen, or I would hear myself.</p>}</div>}
         </div>
         <div className="tl-panel md-tuner" data-good={good || undefined}>
           <div className="md-needle" aria-hidden><svg viewBox="0 0 300 165">{Array.from({ length: 21 }, (_, i) => { const a = ((i - 10) * 6 * Math.PI) / 180, r = i % 5 ? 128 : 118; return <line key={i} x1={150 + 138 * Math.sin(a)} y1={150 - 138 * Math.cos(a)} x2={150 + r * Math.sin(a)} y2={150 - r * Math.cos(a)} stroke={i === 10 ? "var(--accent)" : "var(--line-strong)"} strokeWidth={i % 5 ? 2 : 4} strokeLinecap="round" />; })}<g style={{ transform: `rotate(${cents * 1.2}deg)`, transformOrigin: "150px 150px", transition: "transform 0.12s linear", opacity: heard ? 1 : 0.25 }}><line x1="150" y1="150" x2="150" y2="26" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /><circle cx="150" cy="150" r="9" fill="currentColor" /></g></svg></div>

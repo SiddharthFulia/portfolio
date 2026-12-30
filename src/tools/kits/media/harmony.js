@@ -17,6 +17,8 @@ export const CHORDS = {
   sus4: T("sus4", "suspended fourth", [0, 0], [5, 3], [7, 4]), sus2: T("sus2", "suspended second", [0, 0], [2, 1], [7, 4]), 6: T("6", "sixth", [0, 0], [4, 2], [7, 4], [9, 5]), m6: T("m6", "minor sixth", [0, 0], [3, 2], [7, 4], [9, 5]), add9: T("add9", "added ninth", [0, 0], [4, 2], [7, 4], [2, 1]), 9: T("9", "ninth", [0, 0], [4, 2], [7, 4], [10, 6], [2, 1]),
   dim: T("dim", "diminished", [0, 0], [3, 2], [6, 4]), dim7: T("dim7", "diminished seventh", [0, 0], [3, 2], [6, 4], [9, 6]), m7b5: T("m7b5", "half diminished", [0, 0], [3, 2], [6, 4], [10, 6]), aug: T("aug", "augmented", [0, 0], [4, 2], [8, 4]), 5: T("5", "power chord", [0, 0], [7, 4]),
 };
+/** In the order of a song book. The object above would put 5, 6, 7 and 9 first, as keys that are numbers always are. */
+export const CHORD_LIST = ["maj", "m", "7", "maj7", "m7", "sus4", "sus2", "6", "m6", "add9", "9", "dim", "dim7", "m7b5", "aug", "5"];
 export const chordName = (root, type) => pretty(root) + pretty(CHORDS[type].sign.replace("dim", "DIM")).replace("DIM", "dim").replace("a♭", "ab");
 export const chordNotes = (root, type) => CHORDS[type].tones.map(([h, s]) => above(root, h, s));
 /** Midi numbers of a chord from the middle of the keyboard on; inversion 1 puts the lowest note on top, and so on. */
@@ -41,7 +43,7 @@ export function nameChord(midis) {
   const pcs = new Set(midis.map((m) => m % 12)), bass = Math.min(...midis) % 12, out = [];
   if (pcs.size < 2) return out;
   const spell = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-  Object.entries(CHORDS).forEach(([type, { tones }], rank) => { if (tones.length === pcs.size) for (let r = 0; r < 12; r++) if (tones.every(([h]) => pcs.has((r + h) % 12))) { const step = tones.find(([h]) => (r + h) % 12 === bass); out.push({ root: spell[r], type, bass: r === bass ? null : above(spell[r], step[0], step[1]), rank: rank + (r === bass ? 0 : 100) }); } });
+  CHORD_LIST.forEach((type, rank) => { const { tones } = CHORDS[type]; if (tones.length === pcs.size) for (let r = 0; r < 12; r++) if (tones.every(([h]) => pcs.has((r + h) % 12))) { const step = tones.find(([h]) => (r + h) % 12 === bass); out.push({ root: spell[r], type, bass: r === bass ? null : above(spell[r], step[0], step[1]), rank: rank + (r === bass ? 0 : 100) }); } });
   return out.sort((a, b) => a.rank - b.rank).map(({ rank, ...c }) => c);
 }
 

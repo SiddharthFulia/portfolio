@@ -5,7 +5,7 @@ import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import Keys, { useKeyCount } from "./Keys";
 import { useAudio } from "./devices.js";
-import { CHORDS, INSTRUMENTS, ROOTS, chordKeys, chordName, chordNotes, keyChords, nameChord, pcOf, pretty, shapesOf } from "./harmony.js";
+import { CHORDS, CHORD_LIST, INSTRUMENTS, ROOTS, chordKeys, chordName, chordNotes, keyChords, nameChord, pcOf, pretty, shapesOf } from "./harmony.js";
 import { startNote } from "./voices.js";
 import "./md.css";
 
@@ -36,7 +36,7 @@ export function Shape({ shape, instrument, name }) {
 
 const fields = [
   { id: "mode", label: "I want to", type: "choice", options: [["one", "See a chord"], ["key", "Chords of a key"], ["name", "Name my notes"]], wide: true },
-  { id: "root", label: "Note", type: "choice", options: ROOTS.map((r) => [r, pretty(r)]), when: (v) => v.mode !== "name" }, { id: "type", label: "Chord", type: "choice", options: Object.entries(CHORDS).map(([k, c]) => [k, `${c.name}${c.sign ? ` (${pretty(c.sign).replace("a♭", "ab").replace("♯", "#")})` : ""}`]), when: (v) => v.mode === "one" },
+  { id: "root", label: "Note", type: "choice", options: ROOTS.map((r) => [r, pretty(r)]), when: (v) => v.mode !== "name" }, { id: "type", label: "Chord", type: "choice", options: CHORD_LIST.map((k) => [k, CHORDS[k]]).map(([k, c]) => [k, `${c.name}${c.sign ? ` (${pretty(c.sign).replace("a♭", "ab").replace("♯", "#")})` : ""}`]), when: (v) => v.mode === "one" },
   { id: "inversion", label: "Lowest note", type: "choice", options: [["0", "Root"], ["1", "Second"], ["2", "Third"]], when: (v) => v.mode === "one" }, { id: "scale", label: "Key", type: "choice", options: [["major", "Major"], ["minor", "Minor"]], when: (v) => v.mode === "key" }, { id: "seven", label: "With sevenths", type: "switch", when: (v) => v.mode === "key" },
   { id: "on", label: "Shapes for", type: "choice", options: [["guitar", "Guitar"], ["ukulele", "Ukulele"]], when: (v) => v.mode !== "name" },
 ];
