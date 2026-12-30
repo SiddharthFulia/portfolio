@@ -81,7 +81,7 @@ export const chatLink = {
   kind: "form",
   fields: [
     { id: "app", label: "Opens", type: "choice", options: [["wa", "WhatsApp"], ["tg", "Telegram"], ["sms", "Text message"], ["mail", "Email"]], wide: true },
-    { id: "phone", label: "Phone number, with the code of the country", type: "text", default: "+44 20 7946 0958", when: (v) => ["wa", "sms"].includes(v.app), wide: true, hint: "Leave it empty for WhatsApp, and people choose the chat themselves." },
+    { id: "phone", label: "Phone number, with the code of the country", type: "text", keys: "tel", default: "+44 20 7946 0958", when: (v) => ["wa", "sms"].includes(v.app), wide: true, hint: "Leave it empty for WhatsApp, and people choose the chat themselves." },
     { id: "user", label: "Name on Telegram, or a phone number", type: "text", default: "@yourname", when: (v) => v.app === "tg", wide: true },
     { id: "mail", label: "Email address", type: "text", default: "hello@example.com", when: (v) => v.app === "mail", wide: true },
     { id: "subject", label: "Subject", type: "text", default: "A question about the boat trip", when: (v) => v.app === "mail", wide: true },

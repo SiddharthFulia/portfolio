@@ -33,6 +33,10 @@ export default {
     } },
     { do: async (page, help) => { await pick(page, "YouTube"); await still(page); const z = help.zip((await save(page, help, "All 4 for YouTube")).bytes); assert.deepEqual(Object.keys(z).sort(), ["youtube-channel-banner-2560x1440.jpg", "youtube-channel-picture-800x800.jpg", "youtube-short-1080x1920.jpg", "youtube-thumbnail-1920x1080.jpg"]) } },
     { do: async (page, help) => { await page.locator("input[type=file]").first().setInputFiles(help.file("broken.jpg")); await page.locator(".tl-note[data-kind=error]").waitFor() } },
+    { do: async (page, help) => { // Safari can't blur on a canvas: the soft picture is made another way there
+    await page.addInitScript(() => { delete CanvasRenderingContext2D.prototype.filter }); await page.reload()
+    await page.locator("input[type=file]").first().setInputFiles(help.file("photo.jpg")); await pick(page, "Stays whole"); await still(page)
+    const i = await help.image((await save(page, help)).bytes), [r, g] = i.at(540, 90); assert(r > 60 && g > 60, `the back is not soft (${r}, ${g})`); assert(close(i.at(100, 500), [255, 0, 0, 255])) } },
   ],
   "story-safe-zones": [
     { do: async (page, help) => {
@@ -43,7 +47,7 @@ export default {
       assert.equal(i.at(540, 700)[3], 0); assert(i.at(540, 200)[3] > 90 && i.at(540, 1300)[3] > 90 && i.at(30, 700)[3] > 90)
       assert.match(await page.locator(".tl-stats").innerText(), /269 px/)
     } },
-    { do: async (page) => { await page.getByRole("radio", { name: "Pinterest" }).or(page.locator("select")).first().waitFor(); const s = page.locator("select"); if (await s.count()) await s.first().selectOption("pin"); else await pick(page, "Pinterest"); assert.match(await page.locator(".tl-stats").innerText(), /270 px[\s\S]*440 px[\s\S]*65 and 195 px/) } },
+    { do: async (page) => { await page.getByRole("radio", { name: "Pinterest" }).or(page.locator("select")).first().waitFor(); const s = page.locator("select"); if (await s.count()) await s.first().selectOption("pin"); else await pick(page, "Pinterest"); assert.match(await page.locator(".tl-stats").innerText(), /270 px[\s\S]*790 px[\s\S]*65 and 195 px/) } },
   ],
   "grid-planner": [
     { do: async (page, help) => {
@@ -153,6 +157,11 @@ export default {
       await page.getByLabel("Find an emoji").fill("qqqqq"); await page.getByText("Nothing fits").waitFor()
     } },
     { do: async (page) => { await page.locator(".tx-signs button").first().focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); assert((await page.getByLabel("Yours").inputValue()).length > 0); await press(page, "Recent").waitFor() } },
+    { do: async (page) => { // the words of India, in both alphabets, and nothing that only looks alike
+    const { findEmoji, readEmoji } = await kit("emojiFind"), all = readEmoji((await kit("emojiData")).default).all, find = (q) => findEmoji(all, q).map((e) => e.name)
+    for (const [q, name] of [["namaste", "folded hands"], ["\u0928\u092e\u0938\u094d\u0924\u0947", "folded hands"], ["\u091a\u093e\u092f", "hot beverage"], ["\u0926\u093f\u0932", "red heart"], ["\u0926\u093f\u0935\u093e\u0932\u0940", "diya lamp"], ["cricket", "cricket game"], ["\u0917\u093e\u092f", "cow"]]) assert.equal(find(q)[0], name, q)
+    assert(!find("rain").includes("brain") && !find("gay").includes("cow"))
+    await page.getByLabel("Find an emoji").fill("chai"); await press(page, "hot beverage").waitFor() } },
   ],
 
   // ── Names and links ──
@@ -230,6 +239,9 @@ export default {
     { with: { by: "reach", base: "2000", likes: "100", comments: "0", shares: "0", saves: "0", posts: "4" }, want: "5%" },
     { with: { base: "0" }, error: /followers/ },
     { with: { base: "1,20,000", likes: "6,000", comments: "0", shares: "0", saves: "0" }, want: (r) => /^5(\.0+)?%/.test(String(r.big.value)) },
+    { with: { base: "12.4K", likes: "1.2k", comments: "0", shares: "0", saves: "0" }, want: (r) => r.big.value === "9.68%" },
+    { with: { base: "2 lakh", likes: "2,000", comments: "0", shares: "0", saves: "0" }, want: (r) => r.big.value === "1%" },
+    { with: { base: "many" }, error: /the followers as a number/ },
   ],
   "ad-cost": [
     { with: { money: "10", seen: "5000", clicks: "100", buys: "4", back: "30" }, want: (r) => r.big.value === "2.00" && r.rows.map((x) => x[1]).join() === "0.10,2%,2.50,4%,3,20.00" },
@@ -248,5 +260,7 @@ export default {
       const seen = new Set(); for (let i = 0; i < 12; i++) { await press(page, "Draw").click(); await page.waitForTimeout(60); seen.add((await record.inputValue()).match(/Winner 1: (\w+)/)[1]) } assert(seen.size > 1, "always the same winner")
       await write(page, "Winners", "1"); await page.getByText("4 entries are in the drum").waitFor()
     } },
+    { with: { list: "Ada\n@ada\nADA", once: false, n: "2" }, error: /Only 1 person/ },
+    { with: { list: "小明：我\n小红：你", n: "1", more: "0" }, want: (r) => r.stats[1][1] === "2" },
   ],
 };
