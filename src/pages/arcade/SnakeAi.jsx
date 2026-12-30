@@ -12,6 +12,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import fillCanvas from '../../components/arcade/fillCanvas'
 import { getSfx } from '../../components/arcade/sfx'
 import { fillStage } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 import { Button, Slider } from '../../components/ui'
 import { drawAll, layout } from './snake-ai/view'
 
@@ -207,7 +208,7 @@ export default function SnakeAi() {
   const canvasRef = useRef(null)
   const sfxRef = useRef(getSfx())
 
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [generation, setGeneration] = useState(1)
   const [bestScore, setBestScore] = useState(0)
   const [avgScore, setAvgScore] = useState(0)
@@ -220,7 +221,6 @@ export default function SnakeAi() {
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBestEver(Number(localStorage.getItem('sid-snake-best') || 0)) } catch {} }, [])
 
   const stateRef = useRef(null)
@@ -336,6 +336,7 @@ export default function SnakeAi() {
   return (
     <GameShell
       title="Snake AI"
+      goal="Watch a snake learn to find apples, one generation after another."
       category="Strategy"
       score={bestScore}
       best={bestEver}
@@ -344,7 +345,7 @@ export default function SnakeAi() {
       trackBest={false}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={onRestart}
       onPause={onPause}
       rules={RULES}
@@ -353,18 +354,7 @@ export default function SnakeAi() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gen</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{generation}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Avg</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{avgScore.toFixed(1)}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Generation', value: generation }, { label: 'Average', value: avgScore.toFixed(1) }]}
       controls={[
         { key: 'Slider', label: 'Playback speed' },
         { key: 'Skip', label: 'Next generation' },

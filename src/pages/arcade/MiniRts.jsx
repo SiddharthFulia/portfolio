@@ -16,6 +16,7 @@ import { boardPoint, useUpright } from '../../components/arcade/turnBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import { drawGold, drawGround, drawRuin, drawWood, HOUSES, PEOPLE } from './mini-rts/art'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './mini-rts/rules'
 
@@ -116,7 +117,7 @@ export default function MiniRts() {
   const canvasRef = useRef(null)
   const sfxRef = useRef(getSfx())
 
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [status, setStatus] = useState('ready')
   const [best, setBest] = useState(0)
   const [gold, setGold] = useState(() => cfg.startGold)
@@ -130,7 +131,6 @@ export default function MiniRts() {
   const artRef = useRef(null)
   const hoverRef = useRef(null)
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBest(Number(localStorage.getItem('sid-rts-best') || 0)) } catch {} }, [])
 
   const stateRef = useRef(null)
@@ -795,6 +795,7 @@ export default function MiniRts() {
   return (
     <GameShell
       title="Mini RTS"
+      goal="Build an army and tear down the enemy castle."
       category="Strategy"
       score={clock(stateRef.current?.elapsed || 0)}
       best={best}
@@ -803,7 +804,7 @@ export default function MiniRts() {
       newBest={record}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={onRestart}
       onPause={onPause}
       rules={RULES}
@@ -812,22 +813,7 @@ export default function MiniRts() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gold</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{gold}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Wood</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-lime-300">{wood}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Pop</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{pop.used}/{pop.cap}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Gold', value: gold }, { label: 'Wood', value: wood }, { label: 'People', value: `${pop.used} of ${pop.cap}` }]}
       controls={[
         { key: 'Drag', label: 'Box select' },
         { key: 'Right-click / tap', label: 'Move / attack' },

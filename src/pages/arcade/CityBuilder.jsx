@@ -18,6 +18,7 @@ import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Slider } from '../../components/ui'
+import useSound from '../../components/arcade/useSound'
 import { CHIMNEYS, drawBolt, drawFlame, drawGround, drawLot, drawPylon, drawRoad, drawRubble, drawTrees, drawYard, HOUSES, PICTURES, WIRE_Y } from './city-builder/art'
 import './city-builder/city-builder.css'
 
@@ -136,7 +137,7 @@ export default function CityBuilder() {
   const sfxRef = useRef(getSfx())
 
   const [status, setStatus] = useState('playing')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [money, setMoney] = useState(() => cfg.startFunds)
   const [population, setPopulation] = useState(0)
   const [year, setYear] = useState(1)
@@ -145,7 +146,6 @@ export default function CityBuilder() {
   const [tax, setTax] = useState(7)
   const [, setTick] = useState(0)
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBest(Number(localStorage.getItem('sid-city-best') || 0)) } catch {} }, [])
 
   const stateRef = useRef(null)
@@ -615,13 +615,14 @@ export default function CityBuilder() {
   return (
     <GameShell
       title="City Builder"
+      goal="Lay roads, place homes and shops, and let the town grow."
       category="Strategy"
       score={population}
       best={best}
       scoreLabel="People"
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={onRestart}
       onPause={onPause}
       rules={RULES}
@@ -630,18 +631,7 @@ export default function CityBuilder() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Year</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-ink-1">{year}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Cash</span>
-            <span className={`text-xl sm:text-2xl font-bold tabular-nums ${money < 0 ? 'text-rose-300' : 'text-emerald-300'}`}>${money.toLocaleString()}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Year', value: year }, { label: 'Cash', value: `$${money.toLocaleString()}`, low: money < 0 }]}
       controls={[
         { key: 'Click', label: 'Apply tool' },
         { key: 'Drag', label: 'Paint tiles' },

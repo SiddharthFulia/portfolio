@@ -19,6 +19,7 @@ import { boardPoint, useUpright } from '../../components/arcade/turnBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import { Button } from '../../components/ui'
 import { drawBase, drawCave, drawGround, drawKeep, ENEMIES, HEADS, TOPS, towerPicture } from './tower-defense/art'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './tower-defense/rules'
@@ -180,7 +181,7 @@ export default function TowerDefense() {
   const [selectedTower, setSelectedTower] = useState(null)
   const hoverRef = useRef(null) // read by the draw loop; a state would restart it on every move
   const artRef = useRef(null)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [inWave, setInWave] = useState(false)
   const [nextWavePreview, setNextWavePreview] = useState(buildWave(1))
 
@@ -191,7 +192,6 @@ export default function TowerDefense() {
     goldFloat: cfg.startGold, livesFloat: 20,
   })
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBest(Number(localStorage.getItem('sid-td-best') || 0)) } catch {} }, [])
 
   const syncHud = useCallback(() => {
@@ -667,18 +667,6 @@ export default function TowerDefense() {
 
   const towerAtSelected = selectedTower != null ? stateRef.current.towers[selectedTower] : null
 
-  const extraStats = (
-    <>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gold</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{gold}</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{lives}</span>
-      </div>
-    </>
-  )
 
   const over = status === 'over'
   const kinds = Object.entries(nextWavePreview.enemies.reduce((n, e) => ({ ...n, [e.type]: (n[e.type] || 0) + 1 }), {}))
@@ -727,6 +715,7 @@ export default function TowerDefense() {
   return (
     <GameShell
       title="Tower Defense"
+      goal="Build towers, and let nobody reach the castle."
       category="Strategy"
       score={wave}
       best={best}
@@ -734,7 +723,7 @@ export default function TowerDefense() {
       bestLabel="Best wave"
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={onRestart}
       pauseKey="P"
       onPause={onPause}
@@ -744,7 +733,7 @@ export default function TowerDefense() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      extraStats={extraStats}
+      numbers={[{ label: 'Gold', value: gold }, { label: 'Lives', value: lives }]}
       controls={[
         { key: '1-4', label: 'Pick tower type' },
         { key: 'Click', label: 'Place / select' },
