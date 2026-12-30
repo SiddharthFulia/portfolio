@@ -3,15 +3,16 @@
 import { Link } from 'react-router-dom';
 import { ArrowRightOutlined } from '@ant-design/icons';
 import Reveal from '../../redesign/motion/Reveal';
+import SplitHeading from '../../redesign/motion/SplitHeading';
 import { ROOMS } from './rooms';
 import Picture from './Picture';
 
 export default function RoomList() {
   return (
-    <section className="lodge-rooms" aria-labelledby="lodge-rooms">
+    <section className="lodge-rooms" aria-label="The rooms as text">
       <div className="mx-auto max-w-container px-4 sm:px-6">
         <Reveal>
-          <h2 id="lodge-rooms" className="text-h2 font-semibold">Every room, <span className="serif-accent text-grad">without the walk</span></h2>
+          <SplitHeading as="h2" className="text-h2 font-semibold" text="Every room, *without the walk*" />
           <p className="mt-4 max-w-[52ch] text-body text-ink-2">The same five rooms and where they lead. Pick a page, or a picture to stand in that room.</p>
         </Reveal>
         <ul className="lodge-rooms__list">

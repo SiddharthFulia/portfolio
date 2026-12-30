@@ -59,9 +59,9 @@ export function createWalk(els, say, { room: startRoom, lite }) {
   const roomCam = (v, pose) => ({ ...pose, fit: fitOf(frame(v, W, H, true), W, H) });
   // The eye never holds quite still: it follows the pointer, or drifts.
   const sway = (pose, much) => {
-    pose.eye[0] += look[0] * 0.085 * much;
-    pose.eye[1] += look[1] * 0.045 * much;
-    pose.yaw += look[0] * 0.018 * much;
+    pose.eye[0] += look[0] * 0.05 * much;
+    pose.eye[1] += look[1] * 0.03 * much;
+    pose.yaw += look[0] * 0.012 * much;
     return pose;
   };
   const wrap = (v, cam) => { cam.view = v; return cam; };
@@ -96,7 +96,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     };
     // So near that the pane is wider than the screen: you are in.
     if (within && left < 0.17) return paintRoom(slot, room, within);
-    const cam = { ...me, eye: eye(1, left - far), fit: fitOf(f, W, H) }, glass = within ? ramp(at, 0.12, 0.5) : 0;
+    const cam = { ...me, eye: eye(1, left - far), fit: fitOf(f, W, H) }, glass = within ? ramp(at, 0.14, 0.36) : 0;
     if (within) paintRoom(2, room, within);
     gl.begin(slot);
     gl.sheet(GROUND, out, cam, { time });
@@ -131,6 +131,8 @@ export function createWalk(els, say, { room: startRoom, lite }) {
       const under = at && card && at[0] > card[0] && at[0] < card[2] && at[1] > card[1] && at[1] < card[3];
       const ok = at && !under && at[0] > 0.02 && at[0] < 0.98 && at[1] > 0.1 && at[1] < 0.94;
       if (el.shown !== !!ok) { el.shown = !!ok; el.style.visibility = ok ? 'visible' : 'hidden'; }
+      const left = ok && at[0] > 0.86; // no room for the words on the right
+      if (ok && el.left !== left) { el.left = left; el.classList.toggle('lodge-spot--left', left); }
       if (ok) el.style.transform = `translate3d(${(at[0] * W).toFixed(1)}px, ${(at[1] * H).toFixed(1)}px, 0)`;
     }
   };

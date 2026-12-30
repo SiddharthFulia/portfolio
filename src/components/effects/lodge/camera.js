@@ -9,7 +9,7 @@ const BOX = 0.74; // on a tall screen a room fills this much of the height; the 
 
 // How a picture lies on the screen: its size and the place of its centre, in px.
 export function frame({ shown }, W, H, room) {
-  const over = 1.05; // spare edge, so a moving camera never shows the end of it
+  const over = 1.06; // spare edge, so a moving camera never shows the end of it
   const boxH = room && isTall(W, H) ? H * BOX : H;
   const size = Math.max(W / shown[2], boxH / shown[3]) * over;
   return { size, x: W / 2, y: boxH / 2 - (shown[1] + shown[3] / 2 - 0.5) * size };
