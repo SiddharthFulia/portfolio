@@ -62,6 +62,9 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
     const option = async (i) => (await (await row()).$$('.rail-option'))[i]
     const now = () => p.evaluate(([l, c]) => window.seenNow(l, c), [label, cards])
     const come = (test, arg) => p.waitForFunction(test, arg, { timeout: 9000 }).then(() => true, () => false)
+    // Row and first card have arrived. On a busy computer hardly a picture is drawn in the time that is waited;
+    // the film of the row runs on meanwhile, so whatever moves is still seen.
+    const rest = () => come(([l, c]) => { const r = window.row(l), card = c && [...document.querySelectorAll(c)].find((x) => x.getClientRects().length); return ![r?.closest('.rail-dock')?.firstElementChild, card].some((el) => el?.getAnimations().some((a) => a.playState === 'running')) }, [label, cards])
     const open = async (url) => { await p.goto(BASE + url); await p.locator('h1').first().waitFor({ timeout: 25_000 }); await come((l) => !!window.row(l), label); await wait(1400) }
     try {
       await open(path + (deep ?? ''))
@@ -78,7 +81,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
         await p.evaluate((l) => window.film(l), label)
         await act()
         const name = names[i], said = await come(([l, n]) => { const o = window.row(l)?.querySelector('[aria-checked="true"], [aria-selected="true"]'); return !!o && (o.getAttribute('aria-label') || o.title || o.textContent).replace(/,.*/, '').trim() === n }, [label, name])
-        await wait(far ? 700 : 420)
+        await wait(far ? 700 : 420); await rest()
         const f = await p.evaluate(() => { window.filmed.stop = true; return window.filmed }), s = await now(), what = `${at}, ${name} by ${how}${far ? ' from far down' : ''}`
         did.presses++; did.most = Math.max(did.most, f.moved)
         if (!said) faults.shown.push(`${what}: not chosen`)
@@ -116,7 +119,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
           for (let n = 0; n < 4; n++) { deepest = await p.evaluate((box) => { scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight * 0.9, behavior: 'instant' }); return scrollY }, area); await wait(400) }
           await wait(400)
           if (deepest < h * 0.8) continue
-          if (turn % 2) { await p.evaluate(() => scrollBy({ top: -80, behavior: 'instant' })); await wait(800) } // a little up: the header is back, the row below it
+          if (turn % 2) { await p.evaluate(() => scrollBy({ top: -80, behavior: 'instant' })); await wait(800); await rest() } // a little up: the header is back, the row below it
           const slim = await p.evaluate((l) => !!window.row(l), label)
           did.far++
           if (!slim) { // a phone has one button there, which opens all kinds
@@ -174,6 +177,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
   await Promise.all(Array.from({ length: full ? 4 : 3 }, async () => { while (jobs.length) await one(jobs.shift()) }))
   await host.close()
 
+  if (!did.presses) faults.unseen.push(`nothing was pressed, KINDS_PAGES is ${process.env.KINDS_PAGES ?? 'not set'}`)
   const say = (what, list) => ok(what, !list.length, list.length ? `${list.length}: ${list.slice(0, full ? 60 : 6).join(' · ')}` : '')
   say(`the row stays where it is, to the pixel (${did.presses} presses)`, faults.moved)
   say('only the chosen kind is there, as many as the row says', faults.shown)
