@@ -81,8 +81,10 @@ function spawn(s, tell) {
   s.heldUsed = false
   s.last = null
   tell('piece')
-  if (hits(s.board, s.piece)) { s.over = true; tell('over') }
+  room(s, tell)
 }
+// Without room for the new piece the game is over.
+const room = (s, tell) => { if (hits(s.board, s.piece)) { s.over = true; tell('over') } }
 
 export function shift(s, dx, tell) {
   if (busy(s) || hits(s.board, s.piece, dx, 0)) return false
@@ -129,6 +131,7 @@ export function hold(s, tell) {
   s.heldUsed = true
   s.last = null
   tell('hold')
+  room(s, tell)
   return true
 }
 

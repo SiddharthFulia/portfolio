@@ -94,6 +94,13 @@ ok('a piece falls equally fast on every screen', fallen(1000 / 60) === fallen(10
   ok('the time a piece has rested is not taken from the next one', s.piece.id === id)
 }
 {
+  const s = pile(Array(21).fill('...#......'), 'O')
+  put(s, 0, 0, 5)
+  s.held = 'T'
+  hold(s, quiet)
+  ok('a piece from the Hold rack without room ends the game too', s.over)
+}
+{
   const s = pile(Array(9).fill(wide), 'I')
   s.lines = 6
   put(s, 8, 1, ALL - 3); soft(s, quiet); melt(s)
