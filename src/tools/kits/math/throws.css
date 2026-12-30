@@ -12,7 +12,6 @@
 .ma-luck-sum b { max-width: 100%; font-size: clamp(2.25rem, 9vw, 3.5rem); font-weight: 800; line-height: 1.1; color: var(--text-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ma-luck-sum span { font-size: 1rem; color: var(--text-2); }
 .ma-luck-set { display: grid; gap: 1rem; width: min(32rem, 100%); }
-.ma-luck-set > [role="group"] .tl-label { margin-bottom: 0.5rem; }
 .ma-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 .ma-luck-log { width: min(36rem, 100%); padding-top: 0.75rem; border-top: 1px solid var(--line); font-size: 0.9375rem; color: var(--text-2); }
 .ma-luck-log > div:first-child { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }

@@ -1,9 +1,10 @@
 // The converter with all units on one page: what you write on one side is on
 // the other at once, and the list below has every other unit as well.
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
+import Pick from "../../parts/Pick";
 import { num, show } from "./say.js";
 import { UNITS, convert, counted, rulers } from "./units.js";
 
@@ -16,9 +17,7 @@ function lowest(kind, id) { return kind === "temperature" ? { c: -273.15, f: -45
 export const unitConverter = {
   kind: "page", start: START, titleOf: (s) => `${s.x} ${UNITS[s.kind].units[s[s.side]][1]}`,
   Page({ work }) {
-    const id = useId(), kinds = useRef(null), { state: s, set } = work, units = UNITS[s.kind].units, other = s.side === "from" ? "to" : "from";
-    // on a phone the kinds are one row that moves sideways: the chosen one stays in sight
-    useEffect(() => { const row = kinds.current, b = row.querySelector("[aria-pressed=true]"); row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }, [s.kind]);
+    const id = useId(), { state: s, set } = work, units = UNITS[s.kind].units, other = s.side === "from" ? "to" : "from";
     const v = num(s.x), bad = Number.isNaN(v) ? "Write a number, for example 100." : v < lowest(s.kind, s[s.side]) ? "Nothing is colder than absolute zero, -273.15 °C." : s.kind === "fuel" && v <= 0 ? "Write more than zero." : null;
     const r = bad ? NaN : convert(s.kind, v, s[s.side], s[other]), shown = { [s.side]: s.x, [other]: nice(r) };
     const change = (more) => set((x) => ({ ...x, ...more }));
@@ -35,9 +34,7 @@ export const unitConverter = {
     const say = (k) => units[k][1], from = s[s.side], to = s[other], one = bad || s.kind === "temperature" ? null : convert(s.kind, 1, from, to);
     return (
       <div className="tl-bench ma-units" data-form>
-        <div ref={kinds} role="group" className="ma-kinds" aria-label="What do you want to convert?">
-          {Object.entries(UNITS).map(([k, u]) => <Button variant="bare" key={k} aria-pressed={k === s.kind} onClick={() => kind(k)}>{u.label}</Button>)}
-        </div>
+        <Pick row={matchMedia("(max-width: 639px)").matches /* there one line to swipe */} cell={104} className="ma-kinds" label="What do you want to convert?" options={Object.entries(UNITS).map(([k, u]) => [k, u.label])} value={s.kind} onChange={kind} />
         <div className="tl-panel">
           {box("from", "From")}
           <Button variant="secondary" className="ma-swap" onClick={() => change({ from: s.to, to: s.from, side: s.side, x: s.x })} icon={<ArrowLeftRight size={16} aria-hidden />}>Swap</Button>

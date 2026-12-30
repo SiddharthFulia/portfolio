@@ -9,6 +9,7 @@ import { Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX } from "lucide-re
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import { usePageKeys } from "../../parts/pageKeys";
+import Pick from "../../parts/Pick";
 import { startValues } from "../../parts/values";
 import { num } from "./say.js";
 import { ring, soundClock, sounds } from "./sound.js";
@@ -134,7 +135,7 @@ export const onlineTimer = {
         <Runner plan={[{ name: more ? `Timer, ${Math.round(more / 60)} min longer` : "Timer", secs: secs + more, hue: "var(--accent)" }]} state={s} change={change}>
           {({ over, flip }) => (
             <>
-              {open && <div className="ma-chips">{QUICK.map((n) => <Button variant="bare" key={n} aria-pressed={secs === n * 60} onClick={() => put(n * 60)}>{n} min</Button>)}</div>}
+              {open && <div className="ma-set"><Pick cell={76} label="How long" options={QUICK.map((n) => [n * 60, `${n} min`])} value={secs} onChange={put} /></div>}
               {open && <div className="ma-set" onKeyDown={(e) => { if (e.key === "Enter" && secs && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); flip(); } }}><Fields fields={TIME} values={s.values} onChange={(values) => change({ values })} /></div>}
               {!open && !over && <div className="ma-chips">{[1, 5].map((n) => <Button variant="bare" key={n} onClick={() => change({ more: Math.min(359999 - secs, more + n * 60) })}>+{n} min</Button>)}</div>}
               {open && !secs && <p className="tl-hint">Set how long, or press one of the times.</p>}
@@ -202,7 +203,7 @@ export const intervalTimer = {
         </div>
         <div className="tl-panel">
           {open ? <>
-            <div className="ma-chips" data-left>{SETS.map(([name, ready, w, rest, rounds]) => <Button variant="bare" key={name} aria-pressed={whole(s.values.work, 3600) === w && whole(s.values.rest, 3600) === rest && whole(s.values.rounds, 99) === rounds} onClick={() => change({ values: { ready: String(ready), work: String(w), rest: String(rest), rounds: String(rounds) } })}>{name}</Button>)}</div>
+            <Pick label="A known kind" options={SETS.map(([name]) => [name, name])} value={SETS.find(([, , w, rest, rounds]) => whole(s.values.work, 3600) === w && whole(s.values.rest, 3600) === rest && whole(s.values.rounds, 99) === rounds)?.[0]} onChange={(name) => { const [, ready, w, rest, rounds] = SETS.find(([n]) => n === name); change({ values: { ready: String(ready), work: String(w), rest: String(rest), rounds: String(rounds) } }); }} />
             <Fields fields={INTER} values={s.values} onChange={(values) => change({ values })} />
           </> : <p className="tl-hint">Reset to change the rounds.</p>}
           <p className="tl-hint">Three ticks come before each change. {RINGS}</p>

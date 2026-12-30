@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Delete, Equal, Trash2 } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
+import Pick from "../../parts/Pick";
 import { closed, solve } from "./calc.js";
 import "./calc.css";
 
@@ -43,9 +44,7 @@ export const scientificCalculator = {
       <div className="ma-calc">
         <div className="tl-panel ma-calc-box">
           <div className="ma-calc-top">
-            <div role="group" aria-label="Angles in" className="ma-two">
-              {[[true, "Degrees"], [false, "Radians"]].map(([deg, name]) => <Button variant="bare" key={name} aria-pressed={s.deg === deg} onClick={() => change({ deg })}>{name}</Button>)}
-            </div>
+            <Pick row label="Angles in" options={[[true, "Degrees"], [false, "Radians"]]} value={s.deg} onChange={(deg) => change({ deg })} />
             <Button variant="bare" className="ma-key" data-kind="second" aria-pressed={second} onClick={() => setSecond((x) => !x)}>2nd</Button>
           </div>
           <div className="ma-screen">

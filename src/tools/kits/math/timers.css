@@ -19,7 +19,6 @@
 .ma-chips[data-left] { justify-content: flex-start; }
 .ma-chips button { min-height: 44px; padding: 0 0.95rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.9375rem; font-weight: 600; color: var(--text-2); }
 .ma-chips button:hover { color: var(--text-1); border-color: var(--text-2); }
-.ma-chips button[aria-pressed="true"] { border-color: var(--accent); background: rgb(var(--accent-c) / 0.14); color: var(--text-1); }
 .ma-foot { margin-top: 1.5rem; text-align: center; }
 .tl-bench > .tl-panel > .ma-foot { margin-top: 0; }
 @media (min-width: 900px) { .ma-bench { grid-template-columns: minmax(0, 7fr) minmax(20rem, 5fr); align-items: start; } }
@@ -86,5 +85,5 @@
 .ma-bpm p { display: grid; justify-items: center; min-width: 9rem; }
 .ma-bpm b { font-size: 4.5rem; font-weight: 790; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text-1); }
 .ma-bpm span { font-size: 0.9375rem; color: var(--text-2); text-align: center; }
-.ma-beat-set { display: grid; gap: 1.1rem; text-align: center; }
-.ma-beat-set .ma-chips { margin-top: 0.5rem; }
+.ma-beat-set { display: grid; gap: 1.1rem; justify-items: center; text-align: center; } .ma-beat-set > * { min-width: 0; max-width: 100%; } .ma-beat-set .rail { margin-inline: auto; }
+.ma-beat-set .tl-label { justify-content: center; margin-bottom: 0.5rem; }

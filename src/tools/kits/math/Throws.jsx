@@ -5,6 +5,7 @@ import { Dices, RotateCcw } from "lucide-react";
 import { Button } from "../../../components/ui";
 import Fields from "../../parts/Fields";
 import { usePageKeys } from "../../parts/pageKeys";
+import Pick from "../../parts/Pick";
 import { pick } from "./chance.js";
 import { picture, rect, text } from "./draw.js";
 import { count, fixed, list } from "./say.js";
@@ -38,7 +39,7 @@ export const rollDice = {
         <p className="ma-luck-sum" role="status"><b>{s.turn ? sum : "Ready"}</b><span>{s.turn ? (s.n > 1 || s.plus ? `${list(s.roll.map(String))}${s.plus ? `, ${s.plus > 0 ? "plus" : "minus"} ${Math.abs(s.plus)}` : ""}` : `a ${s.sides}-sided die`) : (MOUSE ? "Press the button or the space bar" : "Press the button")}</span></p>
         <Button variant="primary" className="!min-h-[56px] !px-10" onClick={roll} icon={<Dices size={20} aria-hidden />}>Roll</Button>
         <div className="ma-luck-set">
-          <div role="group" aria-label="Sides"><p className="tl-label">Sides</p><div className="ma-chips" data-left>{SIDES.map((n) => <Button variant="bare" key={n} aria-pressed={s.sides === n} onClick={() => setup({ sides: n })}>{n}</Button>)}</div></div>
+          <div><p className="tl-label mb-2">Sides</p><Pick label="Sides" options={SIDES.map((n) => [n, String(n)])} value={s.sides} onChange={(sides) => setup({ sides })} /></div>
           <Fields fields={[{ id: "n", label: "Dice", type: "slider", min: 1, max: 12 }, { id: "plus", label: "Add to the sum", type: "slider", min: -10, max: 20 }]} values={{ n: s.n, plus: s.plus }} onChange={(v) => setup({ n: v.n, plus: v.plus })} />
         </div>
         {thrown > 0 && (

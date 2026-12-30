@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Minus, Pause, Play, Plus } from "lucide-react";
 import { Button, Slider } from "../../../components/ui";
 import { usePageKeys } from "../../parts/pageKeys";
+import Pick from "../../parts/Pick";
 import { beat, sounds } from "./sound.js";
 import { useAwake } from "./Timers";
 import "./look.css";
@@ -68,10 +69,10 @@ export const metronome = {
           </div>
           {silent && <p className="tl-hint" role="status">This browser can't play sounds, so there is nothing to hear.</p>}
           <div className="ma-beat-set">
-            <div role="group" aria-label="Beats in a bar"><p className="tl-label">Beats in a bar</p><div className="ma-chips">{BARS.map((n) => <Button variant="bare" key={n} aria-pressed={s.bar === n} onClick={() => change({ bar: n })}>{n}</Button>)}</div></div>
-            <div role="group" aria-label="Each beat in"><p className="tl-label">Each beat in</p><div className="ma-chips">{PARTS.map(([n, name]) => <Button variant="bare" key={n} aria-pressed={s.part === n} onClick={() => change({ part: n })}>{name}</Button>)}</div></div>
+            <div><p className="tl-label">Beats in a bar</p><Pick row label="Beats in a bar" options={BARS.map((n) => [n, String(n)])} value={s.bar} onChange={(bar) => change({ bar })} /></div>
+            <div><p className="tl-label">Each beat in</p><Pick row label="Each beat in" options={PARTS} value={s.part} onChange={(part) => change({ part })} /></div>
           </div>
-          <div className="ma-chips"><Button variant="bare" aria-pressed={s.first} onClick={() => change({ first: !s.first })}>Stress the first beat</Button></div>
+          <div className="ma-chips"><Pick row kind="toggle" label="First beat" options={[["first", "Stress the first beat"]]} value={s.first ? "first" : null} onChange={() => change({ first: !s.first })} /></div>
           <p className="tl-hint">The names of the tempos are a custom, every book draws the lines a little differently.<span className="ma-keyhint"> The space bar starts and stops.</span></p>
         </div>
       </div>

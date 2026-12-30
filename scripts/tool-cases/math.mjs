@@ -378,10 +378,10 @@ export default {
       help.assert((await sum()) === "39.3700787", `100 cm are ${await sum()} inches`);
       await field("From").fill("2.54"); help.assert((await sum()) === "1", "2.54 cm are an inch");
       await field("To").fill("12"); help.assert((await field("From").inputValue()) === "30.48", "12 inches are 30.48 cm");
-      await page.getByRole("button", { name: "Temperature", exact: true }).click(); await field("From").fill("-40"); help.assert((await sum()) === "-40", "-40 is the same on both");
+      await page.getByRole("radio", { name: "Temperature", exact: true }).click(); await field("From").fill("-40"); help.assert((await sum()) === "-40", "-40 is the same on both");
       await field("From").fill("-300"); help.assert(await page.getByText("absolute zero").isVisible(), "says that it is too cold");
-      await page.getByRole("button", { name: "Fuel use", exact: true }).click(); await field("From").fill("8"); help.assert((await sum()) === "29.4018229", `8 l are ${await sum()} mpg`);
-      await page.getByRole("button", { name: "Area", exact: true }).click(); await field("To, unit").selectOption("ac"); await field("From").fill("4046.8564224"); help.assert((await sum()) === "1", "an acre");
+      await page.getByRole("radio", { name: "Fuel use", exact: true }).click(); await field("From").fill("8"); help.assert((await sum()) === "29.4018229", `8 l are ${await sum()} mpg`);
+      await page.getByRole("radio", { name: "Area", exact: true }).click(); await field("To, unit").selectOption("ac"); await field("From").fill("4046.8564224"); help.assert((await sum()) === "1", "an acre");
       await page.getByRole("button", { name: "Swap" }).click(); help.assert((await page.getByLabel("From, unit").inputValue()) === "ac", "swapped");
       await field("From").fill("abc"); help.assert(await page.getByText("Write a number").isVisible(), "asks for a number");
     } },
@@ -536,7 +536,7 @@ export default {
   "online-timer": [
     { do: async (page, help) => {
       const left = async () => (await page.getByRole("timer").innerText()).trim();
-      await page.getByRole("button", { name: "10 min" }).click(); help.assert((await left()) === "10:00", `ten minutes: ${await left()}`);
+      await page.getByRole("radio", { name: "10 min" }).click(); help.assert((await left()) === "10:00", `ten minutes: ${await left()}`);
       await page.getByRole("button", { name: "Start" }).click(); await page.evaluate(() => { const o = Date.now.bind(Date); Date.now = () => o() + 420000; }); await page.waitForTimeout(400);
       help.assert(/^(3:00|2:5\d)$/.test(await left()), `seven minutes later: ${await left()}`); help.assert(/^\d:\d\d/.test(await page.title()), `the tab says ${await page.title()}`);
       await page.getByRole("button", { name: "Pause" }).click(); const held = await left(); await page.waitForTimeout(1200); help.assert(held === (await left()), "it holds");
@@ -548,7 +548,7 @@ export default {
       await page.waitForTimeout(700); await page.reload(); await page.getByRole("button", { name: "Pause" }).waitFor(); help.assert(/^2:(2\d|1\d)$/.test(await left()), `it goes on after a reload: ${await left()}`);
       await page.getByRole("button", { name: "Reset" }).click(); help.assert((await left()) === "1:30", `the extra minute is gone again: ${await left()}`);
     } },
-    { do: async (page, help) => { await page.getByRole("button", { name: "10 min" }).click(); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Pause" }).isVisible(), "space starts it after a click on 10 min"); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Go on" }).isVisible(), "and holds it"); } },
+    { do: async (page, help) => { await page.getByRole("radio", { name: "10 min" }).click(); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Pause" }).isVisible(), "space starts it after a click on 10 min"); await page.keyboard.press("Space"); help.assert(await page.getByRole("button", { name: "Go on" }).isVisible(), "and holds it"); } },
   ],
   "pomodoro-timer": [
     { do: async (page, help) => {
@@ -561,7 +561,7 @@ export default {
   "interval-timer": [
     { do: async (page, help) => {
       help.assert(await page.getByText("7:50 altogether").isVisible(), "10 + 8 x 40 + 7 x 20 = 470 seconds");
-      await page.getByRole("button", { name: "Tabata" }).click(); help.assert(await page.getByText("4:00 altogether").isVisible(), "10 + 8 x 20 + 7 x 10 = 240 seconds");
+      await page.getByRole("radio", { name: "Tabata" }).click(); help.assert(await page.getByText("4:00 altogether").isVisible(), "10 + 8 x 20 + 7 x 10 = 240 seconds");
       await page.getByRole("button", { name: "Start" }).click(); await page.getByRole("button", { name: "Next" }).click(); await page.waitForTimeout(300); help.assert(/Work, round 1/.test(await page.locator(".ma-part").innerText()), "the first round");
       await page.getByRole("button", { name: "Reset" }).click(); await page.getByLabel("Work", { exact: true }).fill("0"); help.assert(await page.getByText("Write the seconds of work").isVisible(), "asks for the work");
     } },
@@ -569,7 +569,7 @@ export default {
   metronome: [
     { do: async (page, help) => {
       await page.getByRole("button", { name: "One beat faster" }).click(); help.assert((await page.locator(".ma-bpm b").innerText()) === "101", "one faster");
-      await page.getByRole("button", { name: "3", exact: true }).click(); help.assert((await page.locator(".ma-beats li").count()) === 3, "three beats");
+      await page.getByRole("radio", { name: "3", exact: true }).click(); help.assert((await page.locator(".ma-beats li").count()) === 3, "three beats");
       await page.getByRole("button", { name: "Start" }).click(); await page.waitForFunction(() => document.querySelector(".ma-beats li[data-on]"), null, { timeout: 5000 }); await page.getByRole("button", { name: "Stop" }).click();
       await page.waitForTimeout(200); help.assert((await page.locator(".ma-beats li[data-on]").count()) === 0, "it stops");
       const tap = page.getByRole("button", { name: /Tap the tempo/ }); for (let i = 0; i < 6; i++) { await tap.click(); await page.waitForTimeout(460); }
@@ -779,7 +779,7 @@ export default {
   "roll-dice": [
     { do: async (page, help) => {
       const sum = page.locator(".ma-luck-sum b"); await page.getByRole("button", { name: "Roll", exact: true }).click(); for (let i = 0; i < 30; i++) { await page.keyboard.press("Enter"); const n = Number(await sum.innerText()); help.assert(n >= 2 && n <= 12, `2 to 12, not ${n}`); }
-      help.assert(/31 rolls/.test(await page.locator(".ma-luck-log").innerText()), "all are counted"); await page.getByRole("button", { name: "20", exact: true }).click(); help.assert((await sum.innerText()) === "Ready", "a new kind of die starts anew");
+      help.assert(/31 rolls/.test(await page.locator(".ma-luck-log").innerText()), "all are counted"); await page.getByRole("radio", { name: "20", exact: true }).click(); help.assert((await sum.innerText()) === "Ready", "a new kind of die starts anew");
     } },
   ],
   "flip-a-coin": [
