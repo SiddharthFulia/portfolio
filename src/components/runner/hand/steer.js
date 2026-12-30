@@ -284,7 +284,7 @@ export function makeSteer(own) {
       const v = speeds()
       s.wx = s.vx; s.wy = s.vy
       s.vx = v.x; s.vy = v.y
-      const b = track[track.length - 2]
+      const b = track[track.length - 2], rested = Math.hypot(s.jx, s.jy) < 1
       s.jx = b ? (p.x - b.x) / (t - b.t) / s.size : 0
       s.jy = b ? (b.y - p.y) / (t - b.t) / s.size : 0
       s.open = hand.open
@@ -305,7 +305,10 @@ export function makeSteer(own) {
         return events
       }
 
-      judge(s.x, s.y)
+      // Now and then the hand is wrong in one single picture. No arm is that fast out
+      // of a standstill, so the next picture has to say the same.
+      const leap = b && rested && t - b.t < 0.06 && Math.hypot(p.x - b.x, p.y - b.y) > 0.35 * s.size
+      if (!leap) judge(s.x, s.y)
 
       // Closing the hand is a slide too. A hand that rushes past another one looks
       // closed for a moment, and so does a single bad reading; where readings are
