@@ -6,7 +6,7 @@
 // ─────────────
 //   1. Runs `vite build` (skippable via SKIP_BUILD=1 env)
 //   2. Boots `vite preview` on port 4173 (or PREVIEW_PORT env)
-//   3. Launches Chromium (Playwright)
+//   3. Launches Chromium (Playwright), or the installed Chrome without it
 //   4. Visits every route from src/App.jsx
 //   5. On each route:
 //         - waits for hydration
@@ -16,15 +16,28 @@
 //         - flags any error boundary or "Something went wrong" text
 //   6. Special-cases the crash-prone pages: /qr, /pathfinding, /physics,
 //      /chernobyl, /atoms, /science, /osint, /settings?tab=agents
-//   7. Kills the preview, exits 0 on all-pass, 1 on any fail
+//   7. Kills the preview, exits 0 when every page passed, 1 when one failed
+//      or was not tested
+//
+//   BASE=http://localhost:3000 node scripts/...    a server that already runs
+//   ONLY=qr,ai/chat node scripts/...               only these pages
+//
+// A page where no click landed is NOT TESTED, never a pass. A page that hit
+// the time limit after some clicks passes, and its line says so.
 //
 // Notes on why this shape
 // ────────────────────────
 //   - We deliberately DON'T fail the test on network errors from the BE
 //     (the backend isn't up locally). We only fail on JS runtime errors,
-//     React error boundaries, or "Something went wrong" text.
+//     React error boundaries, or "Something went wrong" text. What a page
+//     covers up without its data stays unpressed and is counted as missed:
+//     the map tools of /pathfinding for one.
 //   - We cap per-page interaction time so a single hung page (Three.js
 //     canvas that never idles) can't stall the entire suite.
+//   - A click may lead to another page. The test then goes back: it used to
+//     look for the rest of the controls over there until the time was up.
+//     "Surprise me" in the footer leads to a page at random and is left out.
+//     Errors name the page they came from.
 //   - Console filters silence known-noisy warnings (dev tools recos, HMR).
 //
 // See CLAUDE.md for the route table this test targets.
@@ -39,7 +52,8 @@ import path from 'node:path'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const PORT = Number(process.env.PREVIEW_PORT || 4173)
-const BASE = `http://localhost:${PORT}`
+const BASE = process.env.BASE || `http://localhost:${PORT}`
+const ONLY = process.env.ONLY?.split(',').map((p) => '/' + p.replace(/^\//, ''))
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 const HEADLESS  = process.env.HEADFUL !== '1'
 const VERBOSE   = process.env.VERBOSE === '1'
@@ -172,18 +186,23 @@ const IGNORED_ERROR_PATTERNS = [
 ]
 
 // ── Helpers ────────────────────────────────────────────────────────
+// Try both IPv4 and IPv6: vite may bind to either on Windows.
+const portOpen = async (port) => {
+  for (const host of ['127.0.0.1', '::1']) {
+    const open = await new Promise((res) => {
+      const s = net.connect({ port, host })
+      s.once('connect', () => { s.end(); res(true) })
+      s.once('error', () => res(false))
+    })
+    if (open) return true
+  }
+  return false
+}
+
 async function waitForPort(port, timeoutMs = 30_000) {
   const t0 = Date.now()
-  const tryOne = (host) => new Promise((res) => {
-    const s = net.connect({ port, host })
-    s.once('connect', () => { s.end(); res(true) })
-    s.once('error', () => res(false))
-  })
   while (Date.now() - t0 < timeoutMs) {
-    // Try both IPv4 and IPv6 — vite may bind to either on Windows.
-    if (await tryOne('127.0.0.1')) return true
-    if (await tryOne('::1'))       return true
-    if (await tryOne('localhost')) return true
+    if (await portOpen(port)) return true
     await sleep(300)
   }
   return false
@@ -194,11 +213,46 @@ function isIgnorableError(msg) {
   return IGNORED_ERROR_PATTERNS.some((re) => re.test(msg))
 }
 
+// What happened on each page. Counted while it runs, so a page that is cut off
+// still says how far it got.
+const visits = new WeakMap()
+const pathOf = (page) => { try { return new URL(page.url()).pathname } catch { return '' } }
+
+// Never pressed: what deletes something, and what leads to a page at random.
+const LEAVE_ALONE = /delete|remove|sign\s*out|log\s*out|reset\s*all|clear\s*all|purge|surprise me/i
+
 async function safeClick(locator, timeout = 800) {
+  const page = locator.page()
+  const visit = visits.get(page)
+  let isButton = false
   try {
+    const { label, off, button } = await locator.evaluate((el) => {
+      // Tried once is enough: the sweep passes over what a special routine did.
+      el.dataset.smokeTried = ''
+      // The header slides out of the window further down a page.
+      if (el.getBoundingClientRect().bottom <= 0 && el.closest('header, nav')) window.scrollTo({ top: 0, behavior: 'instant' })
+      return {
+        label: el.innerText || el.getAttribute('aria-label') || '',
+        off: !!el.closest('[disabled], [aria-disabled="true"], .ant-segmented-item-disabled'),
+        button: !!el.closest('button, [role="button"]'),
+      }
+    }, null, { timeout })
+    if (off || LEAVE_ALONE.test(label)) return false
+    isButton = button
     await locator.click({ timeout, trial: false, force: false, noWaitAfter: true })
-    return true
-  } catch { return false }
+    visit.landed++
+  } catch { visit.missed++; return false }
+  await sleep(60)
+  // It may have opened a modal or a menu, which would cover the next control.
+  if (isButton) await page.keyboard.press('Escape').catch(() => {})
+  await comeBack(page, visit)
+  return true
+}
+
+async function comeBack(page, visit) {
+  if (pathOf(page) === visit.home) return
+  await page.goto(BASE + visit.route.path, { waitUntil: 'domcontentloaded', timeout: 20_000 })
+  await waitForHydration(page, 6000)
 }
 
 // Wait for React to hydrate — antd renders a root [class^="ant"] tree
@@ -221,57 +275,40 @@ async function waitForHydration(page, ms = 8000) {
   await sleep(400)
 }
 
-// Grab the visible interactive controls we care about.
-async function collectControls(page) {
-  return page.evaluate(() => {
-    const out = { buttons: [], segments: [], switches: [], sliders: [], selects: [], radios: [] }
-    const isVisible = (el) => {
-      const r = el.getBoundingClientRect()
-      if (r.width < 4 || r.height < 4) return false
-      const s = getComputedStyle(el)
-      if (s.visibility === 'hidden' || s.display === 'none' || s.pointerEvents === 'none') return false
-      return true
+// In this order: view switches are the ones that hit crashes.
+const KINDS = [
+  ['segment', '.ant-segmented-item'],
+  ['switch', '.ant-switch'],
+  ['radio', '.ant-radio-wrapper'],
+  ['button', 'button, [role="button"]'],
+  ['slider', '.ant-slider'],
+]
+
+// Finds the next control that can be used right now and was not tried yet, and
+// marks it. Asked anew before each click, because a click changes the page.
+// `done` holds names, for the time after a reload when the marks are gone.
+function nextControl({ kinds, done, leave }) {
+  const usable = (el) => {
+    const r = el.getBoundingClientRect()
+    if (r.width < 4 || r.height < 4) return false
+    if (el.closest('[inert], [disabled], [aria-disabled="true"], .ant-segmented-item-disabled')) return false
+    if (getComputedStyle(el).pointerEvents === 'none') return false
+    return el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true
+  }
+  const seen = {}
+  for (const [kind, query] of kinds) {
+    for (const el of document.querySelectorAll(query)) {
+      const label = (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)
+      const name = `${kind} ${label}`
+      seen[name] = (seen[name] || 0) + 1
+      const key = `${name} ${seen[name]}`
+      if (el.dataset.smoke || 'smokeTried' in el.dataset || done.includes(key) || new RegExp(leave, 'i').test(label) || !usable(el)) continue
+      document.querySelector('[data-smoke="now"]')?.setAttribute('data-smoke', 'done')
+      el.dataset.smoke = 'now'
+      return { kind, key }
     }
-    // We rely on stable index selectors via a data-smoke-idx we inject
-    let idx = 0
-    const tag = (el, kind) => {
-      el.setAttribute('data-smoke-idx', String(idx))
-      out[kind].push({ idx, text: (el.innerText || el.getAttribute('aria-label') || '').slice(0, 40) })
-      idx++
-    }
-    // <button>, antd Button, close icons, etc.
-    document.querySelectorAll('button, [role="button"]').forEach((el) => {
-      if (!isVisible(el)) return
-      if (el.hasAttribute('disabled')) return
-      tag(el, 'buttons')
-    })
-    // Segmented options — antd renders them as label elements with input[type=radio]
-    document.querySelectorAll('.ant-segmented-item').forEach((el) => {
-      if (!isVisible(el)) return
-      tag(el, 'segments')
-    })
-    // Switch
-    document.querySelectorAll('.ant-switch').forEach((el) => {
-      if (!isVisible(el)) return
-      tag(el, 'switches')
-    })
-    // Slider — the handle is what we drag; test just clicks the track center
-    document.querySelectorAll('.ant-slider').forEach((el) => {
-      if (!isVisible(el)) return
-      tag(el, 'sliders')
-    })
-    // Select trigger
-    document.querySelectorAll('.ant-select-selector').forEach((el) => {
-      if (!isVisible(el)) return
-      tag(el, 'selects')
-    })
-    // Radio group items
-    document.querySelectorAll('.ant-radio-wrapper').forEach((el) => {
-      if (!isVisible(el)) return
-      tag(el, 'radios')
-    })
-    return out
-  })
+  }
+  return null
 }
 
 // Detect the global VaultModal — when a vault-gated route mounts it
@@ -439,64 +476,28 @@ async function specialOsint(page) {
 
 // Generic per-page interaction sweep.
 async function sweepControls(page) {
-  const ctrls = await collectControls(page)
-  let clicked = 0
-  const budget = MAX_CLICKS_PER_PAGE
-  // Segments first — those are the "view mode" style switches that hit crashes.
-  for (const s of ctrls.segments) {
-    if (clicked >= budget) break
-    const loc = page.locator(`[data-smoke-idx="${s.idx}"]`)
+  const visit = visits.get(page)
+  const done = []
+  while (done.length < MAX_CLICKS_PER_PAGE) {
+    const next = await page.evaluate(nextControl, { kinds: KINDS, done, leave: LEAVE_ALONE.source })
+    if (!next) return
+    done.push(next.key)
+    const loc = page.locator('[data-smoke="now"]')
+    if (next.kind === 'slider') {
+      // The middle of the track: a safe "set to 50%".
+      const box = await loc.boundingBox({ timeout: 800 }).catch(() => null)
+      if (!box) { visit.missed++; continue }
+      await loc.click({ timeout: 800, position: { x: box.width / 2, y: box.height / 2 } }).then(() => visit.landed++, () => visit.missed++)
+      await sleep(60)
+      continue
+    }
     await safeClick(loc)
-    await sleep(60)
-    clicked++
   }
-  // Switches
-  for (const s of ctrls.switches) {
-    if (clicked >= budget) break
-    const loc = page.locator(`[data-smoke-idx="${s.idx}"]`)
-    await safeClick(loc)
-    await sleep(60)
-    clicked++
-  }
-  // Radios
-  for (const s of ctrls.radios) {
-    if (clicked >= budget) break
-    const loc = page.locator(`[data-smoke-idx="${s.idx}"]`)
-    await safeClick(loc)
-    await sleep(60)
-    clicked++
-  }
-  // Buttons — skip anything obviously destructive (Delete/Clear all/Sign out).
-  for (const b of ctrls.buttons) {
-    if (clicked >= budget) break
-    const label = (b.text || '').toLowerCase()
-    if (/delete|remove|sign\s*out|log\s*out|reset\s*all|clear\s*all|purge/.test(label)) continue
-    const loc = page.locator(`[data-smoke-idx="${b.idx}"]`)
-    await safeClick(loc)
-    // Some clicks open a modal / dropdown — press Escape to unwind.
-    await sleep(60)
-    await page.keyboard.press('Escape').catch(() => {})
-    clicked++
-  }
-  // Sliders — click the mid-point of the track (safe "set to 50%")
-  for (const s of ctrls.sliders) {
-    if (clicked >= budget) break
-    const loc = page.locator(`[data-smoke-idx="${s.idx}"]`)
-    try {
-      const box = await loc.boundingBox()
-      if (box) {
-        await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5)
-        clicked++
-        await sleep(60)
-      }
-    } catch {}
-  }
-  return clicked
 }
 
-// ── Main ──────────────────────────────────────────────────────────
-async function main() {
-  // 1) Build (unless SKIP_BUILD=1)
+async function startPreview() {
+  // Whatever answers there is not this build.
+  if (await portOpen(PORT)) throw new Error(`port ${PORT} is taken, set PREVIEW_PORT to a free one`)
   if (!SKIP_BUILD) {
     console.log('› vite build …')
     await new Promise((res, rej) => {
@@ -504,38 +505,52 @@ async function main() {
       proc.on('exit', (code) => code === 0 ? res() : rej(new Error(`vite build exited ${code}`)))
     })
   }
-  // 2) Boot preview
   console.log(`› vite preview :${PORT} …`)
-  const preview = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-    cwd: ROOT, shell: true, stdio: ['ignore', 'pipe', 'pipe'],
+  // Without a shell in between: on Windows kill() ended only that one, and the
+  // server stayed and answered the next run with the old build.
+  const preview = spawn(process.execPath, [path.join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(PORT), '--strictPort'], {
+    cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
   })
   const previewLog = []
   preview.stdout?.on('data', (d) => { previewLog.push(d.toString()); if (VERBOSE) process.stdout.write(d) })
   preview.stderr?.on('data', (d) => { previewLog.push(d.toString()); if (VERBOSE) process.stderr.write(d) })
   preview.on('error', (e) => console.error('preview spawn error', e))
   preview.on('exit', (code, sig) => { if (code !== null && code !== 0) console.error(`preview exited early code=${code} sig=${sig}`) })
-  const booted = await waitForPort(PORT, 30_000)
-  if (!booted) {
+  process.on('exit', () => preview.kill())
+  if (!(await waitForPort(PORT, 30_000))) {
     console.error('─── preview boot log ───')
     console.error(previewLog.join('') || '(no output)')
-    preview.kill()
     throw new Error('preview never opened port ' + PORT)
   }
   await sleep(500)
+  return preview
+}
 
-  // 3) Playwright
-  //
-  // NOTE — this uses Playwright's bundled Chromium at
-  // ~/.cache/ms-playwright/chromium-*/chrome-*/chrome.exe. It NEVER
-  // touches the user's installed Google Chrome. If your Chrome closed
-  // during a smoke run it was unrelated (Chrome crash-recovery /
-  // update prompt). We pass --no-default-browser-check so Playwright's
-  // Chromium never queries system Chrome for anything either.
-  console.log('› chromium (bundled — not system Chrome) …')
-  const browser = await chromium.launch({
+// Playwright's own Chromium, as long as it was downloaded. The installed Chrome
+// is started with a profile of its own, so open windows are left alone.
+async function launchBrowser() {
+  const options = {
     headless: HEADLESS,
     args: ['--no-default-browser-check', '--no-first-run', '--disable-features=Translate'],
-  })
+  }
+  try {
+    const browser = await chromium.launch(options)
+    console.log('› chromium (bundled) …')
+    return browser
+  } catch (e) {
+    if (!/executable doesn't exist/i.test(e.message)) throw e
+    console.log('› chrome (installed, the bundled chromium is not here) …')
+    return chromium.launch({ ...options, channel: 'chrome' })
+  }
+}
+
+// ── Main ──────────────────────────────────────────────────────────
+async function main() {
+  // 1) Build and 2) boot the preview, unless a server was named
+  const preview = process.env.BASE ? null : await startPreview()
+
+  // 3) Playwright
+  const browser = await launchBrowser()
   const context = await browser.newContext({
     // Grant clipboard-* so "Copy to clipboard" buttons don't throw a
     // permission-denied pageerror. Camera/mic left off so getUserMedia
@@ -549,26 +564,36 @@ async function main() {
   // A build without VITE_BE_URL asks port 4001 of this computer, where other work may run.
   await context.route((url) => url.hostname === 'localhost' && url.origin !== BASE, (route) => route.abort())
   const results = []
+  const where = (e) => (e.on ? ` on ${e.on}` : '')
 
-  for (const route of ROUTES) {
+  const routes = ROUTES.filter((r) => !ONLY || ONLY.includes(r.path))
+  if (!routes.length) throw new Error(`ONLY=${process.env.ONLY} names no page of the list`)
+
+  for (const route of routes) {
     const page = await context.newPage()
     const errors = []
+    const visit = { route, home: '', landed: 0, missed: 0 }
+    visits.set(page, visit)
+    // An error on a page that a click led to is a real one, and says where.
+    const on = () => (visit.home && pathOf(page) !== visit.home ? { on: pathOf(page) } : {})
+    page.on('popup', (p) => p.close().catch(() => {}))
+    page.on('crash', () => errors.push({ kind: 'crash', msg: 'the browser tab crashed', ...on() }))
     page.on('pageerror', (e) => {
       const msg = e?.message || String(e)
       if (isIgnorableError(msg)) return
-      errors.push({ kind: 'pageerror', msg })
+      errors.push({ kind: 'pageerror', msg, ...on() })
     })
     page.on('console', (m) => {
       if (m.type() !== 'error') return
       const text = m.text()
       if (isIgnorableError(text)) return
-      errors.push({ kind: 'console.error', msg: text })
+      errors.push({ kind: 'console.error', msg: text, ...on() })
     })
     // Route API/network calls that need BE — let them fail silently.
     page.on('requestfailed', () => { /* ignored — categorised via console */ })
 
     let status = 'PASS'
-    let interactions = 0
+    let cutOff = false
     let stage = 'navigation'
     const t0 = Date.now()
     try {
@@ -579,6 +604,7 @@ async function main() {
         (async () => {
           await page.goto(BASE + route.path, { waitUntil: 'domcontentloaded', timeout: 20_000 })
           await waitForHydration(page, 6000)
+          visit.home = pathOf(page) // an old address may lead somewhere else
           stage = 'boundary-check'
           const boundary = await detectErrorBoundary(page)
           if (boundary) {
@@ -602,7 +628,7 @@ async function main() {
           if (route.special === 'algorithm')   await specialAlgorithm(page)
           // Then a generic sweep of remaining visible controls
           stage = 'generic-sweep'
-          interactions = await sweepControls(page)
+          await sweepControls(page)
           // Final boundary check — an interaction may have flipped state
           stage = 'final-boundary-check'
           const boundary2 = await detectErrorBoundary(page)
@@ -614,48 +640,55 @@ async function main() {
       // Timeout or navigation failure — record it. Timeouts alone aren't
       // a crash, but if console errors already piled up they're the real
       // problem.
-      if (!/route timeout/.test(e?.message || '')) {
-        errors.push({ kind: 'runtime', msg: `[${stage}] ${e?.message || e}` })
-      }
+      if (/route timeout/.test(e?.message || '')) cutOff = true
+      else errors.push({ kind: 'runtime', msg: `[${stage}] ${e?.message || e}`, ...on() })
     }
-    if (errors.length) status = 'FAIL'
-    if (route._skipped) status = 'SKIP'
+    const interactions = visit.landed
+    const notes = []
+    if (route._skipped) { status = 'SKIP'; notes.push(route._skipped) }
+    else if (errors.length) { status = 'FAIL'; notes.push(`${errors.length} error(s)`) }
+    else if (!interactions) { status = 'NOT TESTED'; notes.push(cutOff ? `no click within ${ROUTE_TIMEOUT_MS / 1000} s, last step: ${stage}` : 'nothing to press') }
+    if (cutOff && interactions) notes.push(`stopped by the time limit during ${stage}`)
+    if (visit.missed) notes.push(`${visit.missed} missed`)
     const ms = Date.now() - t0
-    results.push({ route: route.path, name: route.name, status, ms, interactions, errors, skipped: route._skipped })
+    results.push({ route: route.path, name: route.name, status, ms, interactions, cutOff, errors, notes })
     const pad = (s, n) => (s + ' '.repeat(n)).slice(0, n)
-    const tag = status === 'PASS' ? 'PASS' : status === 'SKIP' ? 'SKIP' : 'FAIL'
-    const extra = route._skipped ? `  · ${route._skipped}` : (errors.length ? `  · ${errors.length} error(s)` : '')
     console.log(
-      `  ${tag}  ${pad(route.path, 26)} ${pad(String(interactions) + ' clicks', 12)} ${ms}ms${extra}`,
+      `  ${pad(status, 10)}  ${pad(route.path, 28)} ${pad(String(interactions) + ' clicks', 10)} ${pad(ms + 'ms', 8)}${notes.map((n) => `  · ${n}`).join('')}`,
     )
     if (errors.length && VERBOSE) {
-      for (const e of errors) console.log(`         → [${e.kind}] ${e.msg.slice(0, 200)}`)
+      for (const e of errors) console.log(`         → [${e.kind}]${where(e)} ${e.msg.slice(0, 200)}`)
     }
     await page.close().catch(() => {})
   }
 
   await browser.close()
-  preview.kill()
+  preview?.kill()
 
   // ── Report ──────────────────────────────────────────────────────
   const pass = results.filter((r) => r.status === 'PASS').length
   const fail = results.filter((r) => r.status === 'FAIL').length
   const skip = results.filter((r) => r.status === 'SKIP').length
+  const untested = results.filter((r) => r.status === 'NOT TESTED')
   console.log('\n─── Smoke report ───')
-  console.log(`  Routes tested: ${results.length}`)
-  console.log(`  Pass: ${pass}    Fail: ${fail}    Skip: ${skip}`)
-  console.log(`  Total interactions: ${results.reduce((s, r) => s + r.interactions, 0)}`)
+  console.log(`  Routes visited: ${results.length}`)
+  console.log(`  Pass: ${pass}    Fail: ${fail}    Not tested: ${untested.length}    Skip: ${skip}`)
+  console.log(`  Clicks that landed: ${results.reduce((s, r) => s + r.interactions, 0)}    Stopped by the time limit: ${results.filter((r) => r.cutOff).length}`)
+  if (untested.length) {
+    console.log('\n─── Not tested ───')
+    for (const r of untested) console.log(`  ${r.route}  (${r.name})  ${r.notes[0]}`)
+  }
   if (fail) {
     console.log('\n─── Failures ───')
     for (const r of results.filter((x) => x.status === 'FAIL')) {
       console.log(`  ${r.route}  (${r.name})`)
       for (const e of r.errors.slice(0, 4)) {
-        console.log(`     [${e.kind}] ${e.msg.slice(0, 240).replace(/\s+/g, ' ')}`)
+        console.log(`     [${e.kind}]${where(e)} ${e.msg.slice(0, 240).replace(/\s+/g, ' ')}`)
       }
       if (r.errors.length > 4) console.log(`     (+${r.errors.length - 4} more)`)
     }
   }
-  process.exit(fail ? 1 : 0)
+  process.exit(fail || untested.length ? 1 : 0)
 }
 
 main().catch((e) => {
