@@ -60,10 +60,10 @@ export default function makeAir(stage) {
   const rim = new DirectionalLight('#ffffff', 1)
   scene.add(rim)
 
-  // ── the dome ──
+  // ── the dome ── the last of what is solid, so that only the sky that is seen is painted
   const dome = new Mesh(new SphereGeometry(10, 36, 22), new ShaderMaterial({
-    side: BackSide, depthWrite: false, depthTest: false, uniforms: u,
-    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
+    side: BackSide, depthWrite: false, uniforms: u,
+    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position.z = gl_Position.w * 0.999999; }',
     fragmentShader: `${SKY}
       uniform float uDisc, uSeas, uStars, uVeil, uNorth; uniform vec3 uVeilTint; varying vec3 vDir;
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(grit(i), grit(i + vec2(1, 0)), f.x), mix(grit(i + vec2(0, 1)), grit(i + vec2(1, 1)), f.x), f.y); }
@@ -103,7 +103,7 @@ export default function makeAir(stage) {
       }`,
   }))
   dome.frustumCulled = false
-  dome.renderOrder = -10
+  dome.renderOrder = 10
   scene.add(dome)
 
   // ── the stuff of the world ──
