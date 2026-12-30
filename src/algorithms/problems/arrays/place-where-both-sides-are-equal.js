@@ -172,7 +172,7 @@ int balancedDay(const vector<int>& entries) {
       *steps({ entries }) {
         const n = entries.length, before = Array(n).fill(''), after = Array(n).fill('')
         before[0] = 0
-        yield { at: 'first', say: 'Nothing stands before day 0, so its left sum is 0.', vars: {}, entries: { cells: entries, tone: { now: [0] } }, before: { cells: before, tone: { good: [0] } }, after: { cells: after } }
+        yield { at: 'first', say: 'For each day write down what comes before it, then what comes after it. Before day 0 there is nothing, so its left sum is 0.', vars: {}, entries: { cells: entries, tone: { now: [0] } }, before: { cells: before, tone: { good: [0] } }, after: { cells: after } }
         for (let day = 1; day < n; day++) {
           before[day] = before[day - 1] + entries[day - 1]
           yield { at: 'fromLeft', say: `Day ${day}: the ${entries[day - 1]} of day ${day - 1} now stands before it too. The left sum goes from ${before[day - 1]} to ${before[day]}.`, vars: { day }, entries: { cells: entries, at: { day }, tone: { pair: range(0, day) } }, before: { cells: before, tone: { now: [day - 1], good: [day] } } }
@@ -285,11 +285,11 @@ int balancedDay(const vector<int>& entries) {
       *steps({ entries }) {
         const n = entries.length, total = add(entries)
         let before = 0
-        yield { at: 'total', say: `Add up the whole book once. The total is ${total}. The left side starts empty, at 0.`, vars: { total, before }, entries: { cells: entries, tone: { pair: range(0, n) } }, sums: { pairs: [['before', 0], ['after', '?']] } }
+        yield { at: 'total', say: `Add up the whole book once: ${total}. Who knows the total and the left side can work out the right side without adding it up. The left side starts at 0.`, vars: { total, before }, entries: { cells: entries, tone: { pair: range(0, n) } }, sums: { pairs: [['before', 0], ['after', '?']] } }
         for (let day = 0; day < n; day++) {
           const entry = entries[day], after = total - before - entry, same = before === after, vars = { total, day, before, after }
           const look = { entries: { cells: entries, at: { day }, tone: same ? { good: [day] } : { now: [day], kept: range(0, day) }, span: { before: [0, day - 1] } } }
-          yield { at: 'rest', say: `Day ${day}: of the total ${total}, ${before} stands on the left and ${entry} is the day itself. So ${after} is left for the right side.`, vars, ...look, entries: { ...look.entries, tone: { now: [day], kept: range(0, day) } }, sums: { pairs: [['before', before], ['after', after]], tone: { now: ['after'] } } }
+          yield { at: 'rest', say: `Day ${day}: of the total ${total}, ${before} stands on the left and ${entry} is the day itself. So ${after} is left for the right side${day ? '' : ', and nobody has to add up the grey part'}.`, vars, ...look, entries: { ...look.entries, tone: { now: [day], kept: range(0, day), gone: range(day + 1, n) } }, sums: { pairs: [['before', before], ['after', after]], tone: { now: ['after'] } } }
           if (same) {
             yield { at: 'found', say: `${before} on both sides. Day ${day} is the first that fits, and nothing after it was read a second time.`, vars, ...look, sums: { pairs: [['before', before], ['after', after]], tone: { good: ['before', 'after'] } } }
             return day
