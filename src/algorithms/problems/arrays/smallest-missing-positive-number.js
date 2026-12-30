@@ -156,7 +156,7 @@ int smallestFree(const vector<int>& tags) {
         for (let i = 0; i < n; i++) {
           const again = used.has(tags[i])
           used.add(tags[i])
-          yield { at: 'fill', say: `${i ? '' : 'First fill the set. '}${again ? `${tags[i]} is in the set already, nothing changes.` : `${tags[i]} goes in.`}`, vars: {}, tags: { cells: tags, at: { i }, tone: { kept: range(0, i), now: [i] } }, used: { cells: used, tone: { now: [tags[i]] } } }
+          yield { at: 'fill', say: `${i ? '' : 'A set answers at once whether a number is in it. So fill one first. '}${again ? `${tags[i]} is in the set already, nothing changes.` : `${tags[i]} goes in.`}`, vars: {}, tags: { cells: tags, at: { i }, tone: { kept: range(0, i), now: [i] } }, used: { cells: used, tone: { now: [tags[i]] } } }
         }
         let free = 1
         const found = []

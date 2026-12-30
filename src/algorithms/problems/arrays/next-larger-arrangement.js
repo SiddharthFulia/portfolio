@@ -373,7 +373,7 @@ vector<int> nextArrangement(vector<int> cards) {
       *steps(input) {
         const cards = [...input.cards], n = cards.length
         let i = n - 2
-        yield { at: 'start', say: n === 1 ? 'A single card has no right neighbour. There is nothing to raise.' : 'The last card alone cannot be raised. Walk back from the end and compare neighbours.', vars: { i }, cards: { cells: cards, tone: { kept: [n - 1] } } }
+        yield { at: 'start', say: n === 1 ? 'A single card has no right neighbour. There is nothing to raise.' : 'The next arrangement is only a little larger. So raise a card as far back as possible. The last one alone cannot go up: walk back and compare neighbours.', vars: { i }, cards: { cells: cards, tone: { kept: [n - 1] } } }
         while (i >= 0 && cards[i] >= cards[i + 1]) {
           yield { at: 'fall', say: `${cards[i]} is not smaller than the ${cards[i + 1]} after it. Places ${i} to ${n - 1} fall, nothing in there can go up.`, vars: { i }, cards: { cells: cards, at: { i }, span: { falls: [i, n - 1] }, tone: { kept: range(i, n) } } }
           i--
