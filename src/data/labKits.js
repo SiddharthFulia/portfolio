@@ -34,6 +34,7 @@ export const LAB_KITS = {
   aurora: UI,
   holographic: UI,
   silk: UI,
+  shatter: UI,
   magnetic: UI,
   cube: UI,
   gradient: UI,

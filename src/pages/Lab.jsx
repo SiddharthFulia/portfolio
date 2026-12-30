@@ -65,6 +65,7 @@ const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenera
 const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
 // Effects of this site, small enough to take home
 const Silk                   = lazy(() => import('../components/lab/Silk'))
+const GlassShatter           = lazy(() => import('../components/lab/GlassShatter'))
 
 const CodePanel = lazy(() => import('../components/lab/code/CodePanel'))
 
@@ -86,6 +87,7 @@ const COMPONENTS = {
   fractal:         FractalExplorer,
   holographic:     HolographicCard,
   silk:            Silk,
+  shatter:         GlassShatter,
   'thinking-orbs': ThinkingOrbsGallery,
   magnetic:        MagneticButton,
   cube:            Cube3D,
