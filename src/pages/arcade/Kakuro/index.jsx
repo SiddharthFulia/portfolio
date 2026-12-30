@@ -138,7 +138,7 @@ export default function Kakuro() {
     <div className="kk-frame" style={{ '--w': grid.w, '--h': grid.h, '--rim': RIM }}>
       <Board
         field={field} grid={grid} marks={marks} read={read} sel={sel} bad={bad} won={won}
-        onCell={(i) => choose(i, i === sel ? !down : down)}
+        onCell={(i) => choose(i, i === sel ? !down : down)} onSlide={(i) => choose(i, down)}
         onRun={(run) => choose(run.cells.includes(sel) ? sel : run.cells.find((i) => !marks.d[i]) ?? run.cells[0], run.down)}
         onPoint={(i) => { if (hover.current !== i) { hover.current = i; picture.current?.wake() } }}
       />

@@ -1,7 +1,7 @@
 /* The cash register. The board: clear cells over the picture, a border of brass
    `--rim` cells wide around them. */
 .kk-frame { --cell: min(100cqw / (var(--w) + 2 * var(--rim)), 100cqh / (var(--h) + 2 * var(--rim))); padding: calc(var(--cell) * var(--rim)); }
-.kk-field { display: grid; grid-template: repeat(var(--h), var(--cell)) / repeat(var(--w), var(--cell)); outline: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.kk-field { display: grid; grid-template: repeat(var(--h), var(--cell)) / repeat(var(--w), var(--cell)); outline: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .kk-field[data-won] { cursor: default; }
 .kk-black { position: relative; cursor: default; }
 .kk-black > div { position: absolute; inset: 0; cursor: pointer; }
@@ -57,6 +57,7 @@
 @container stage (max-width: 419px) and (max-height: 520px) {
   .desk[data-theme='till'] .desk-side { grid-template-rows: 44px 94px 42px; gap: 8px 4px; }
   .desk[data-theme='till'] .desk-slip { padding-bottom: 7px; line-height: 1.2; }
+  .desk[data-theme='till'] .desk-slip .ant-btn { height: 44px; margin: -4px 0 -7px; border-color: transparent !important; text-decoration: underline; text-underline-offset: 3px; }
   .desk[data-theme='till'] .desk-side > .desk-rare > .ant-btn-icon, .desk[data-theme='till'] .desk-side > .desk-rare svg { display: none; }
 }
 @container stage (min-aspect-ratio: 6 / 5) {

@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useRef } from 'react'
 import { digitsIn } from './engine'
 
 // What one touches of the till, and the board in words; what one sees is in the
@@ -17,11 +17,19 @@ const Sum = memo(function Sum({ id, sum, down, length, state }) {
   return <div role="button" className={down ? 'kk-sum-down' : 'kk-sum-across'} data-run={id} aria-label={`${sum} ${down ? 'down' : 'across'}, ${length} cells${state === 'done' ? ', done' : state === 'broken' ? ', cannot add up' : ''}`} />
 })
 
-export default function Board({ field, grid, marks, read, sel, bad, won, onCell, onRun, onPoint }) {
-  const { w, h, runs, runsAt } = grid, sums = {}
+export default function Board({ field, grid, marks, read, sel, bad, won, onCell, onSlide, onRun, onPoint }) {
+  const { w, h, runs, runsAt } = grid, sums = {}, touch = useRef(null)
   for (const run of runs) (sums[run.at] ??= []).push(run)
+  // The wheels are small on a phone: a finger may slide until the right one is lit.
+  const slide = (e, was) => {
+    const cell = document.elementFromPoint(e.clientX, e.clientY)?.dataset.cell
+    touch.current = was
+    if (won || cell == null || cell === was.cell) return
+    touch.current = { cell, chosen: was.cell != null || Number(cell) !== sel }
+    if (Number(cell) !== sel) onSlide(Number(cell))
+  }
   const press = (e) => {
-    if (won) return
+    if (won || (touch.current?.chosen && e.detail)) return
     const { run, cell } = e.target.dataset
     if (run) onRun(runs[run])
     else if (cell) onCell(Number(cell))
@@ -30,7 +38,9 @@ export default function Board({ field, grid, marks, read, sel, bad, won, onCell,
     <div
       ref={field} role="grid" aria-label={`Kakuro board, ${w - 1} by ${h - 1}`} tabIndex={0} aria-activedescendant={won ? undefined : `kk-${sel}`}
       className="kk-field" style={{ '--w': w, '--h': h }} data-won={won || undefined} onClick={press}
-      onPointerMove={(e) => { if (e.pointerType === 'mouse') onPoint(Number(e.target.dataset.cell ?? -1)) }} onPointerLeave={() => onPoint(-1)}
+      onPointerDown={(e) => { if (e.pointerType === 'mouse') touch.current = null; else slide(e, {}) }}
+      onPointerMove={(e) => { if (e.pointerType === 'mouse') onPoint(Number(e.target.dataset.cell ?? -1)); else if (touch.current && e.buttons) slide(e, touch.current) }}
+      onPointerLeave={() => onPoint(-1)}
     >
       {Array.from({ length: h }, (_, r) => (
         <div role="row" key={r} className="contents">
