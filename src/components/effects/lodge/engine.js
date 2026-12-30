@@ -2,7 +2,7 @@
 // place turns into the next. Scroll is only read; the page moves it.
 import { HOUSE, ROOMS } from './rooms';
 import { loadView } from './views';
-import { DOOR, clamp, distance, doorOpen, entering, fitOf, frame, isTall, leaving, lerp, mix, onScreen, ramp, still } from './camera';
+import { DOOR, clamp, covering, distance, doorOpen, entering, fitOf, frame, isTall, leaving, lerp, mix, onScreen, ramp, still } from './camera';
 import { createRenderer } from './renderer';
 import { BEYOND, FRONT, GROUND, PANES, ROOM } from './shaders';
 
@@ -13,10 +13,10 @@ const AIR = [7, 5, 9];  // the block of snowy air around the camera
 const roomOf = (id) => ROOMS.find((r) => r.id === id);
 const ease = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / tau));
 
-// els: { canvas, stage, track, title, spots(): Map of label → element, card() }
+// els: { canvas, stage, track, shade, title, spots(): Map of label → element, card() }
 // say: { ready, arrived(inside), at(room), failed }
 export function createWalk(els, say, { room: startRoom, lite }) {
-  const { canvas, stage, track, title } = els;
+  const { canvas, stage, track, title, shade } = els;
   const quit = new AbortController(), { signal } = quit;
   let gl = null, raf = 0, dead = false, seen = true, last = 0, time = 20;
   let W = 1, H = 1, top = 0, run = 1, quality = 1;
@@ -56,12 +56,11 @@ export function createWalk(els, say, { room: startRoom, lite }) {
   };
 
   // ── One place on one of the two targets ──
-  const roomCam = (v, pose) => ({ ...pose, fit: fitOf(frame(v, W, H, true), W, H) });
   // The eye never holds quite still: it follows the pointer, or drifts.
-  const sway = (pose, much) => {
-    pose.eye[0] += look[0] * 0.05 * much;
-    pose.eye[1] += look[1] * 0.03 * much;
-    pose.yaw += look[0] * 0.012 * much;
+  const sway = (pose) => {
+    pose.eye[0] += look[0] * 0.05;
+    pose.eye[1] += look[1] * 0.03;
+    pose.yaw += look[0] * 0.012;
     return pose;
   };
   const wrap = (v, cam) => { cam.view = v; return cam; };
@@ -78,7 +77,8 @@ export function createWalk(els, say, { room: startRoom, lite }) {
   };
   const drawRoom = (slot, id, pose) => {
     const v = view(id);
-    return paintRoom(slot, v, roomCam(v, sway(pose, 1)));
+    const fit = fitOf(covering(frame(v, W, H, true), pose, v.deep[0]), W, H);
+    return paintRoom(slot, v, { ...sway(pose), fit });
   };
 
   const drawHouse = (slot, at, pose = still()) => {
@@ -87,7 +87,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     const fOut = frame(out, W, H, false), fIn = room && frame(room, W, H, true), turnIn = ramp(at, 0.5, 1);
     const f = fIn ? { ...mix(fOut, fIn, turnIn), size: fOut.size } : fOut;
     // On the way in you step a little to the side, to the open pane.
-    const aside = ramp(at, 0.3, DOOR * 0.94), me = sway(pose, 1);
+    const aside = ramp(at, 0.3, DOOR * 0.94), me = sway(pose);
     const eye = (much, z) => [me.eye[0] + HOUSE.pane[0] * aside * much, me.eye[1] + HOUSE.pane[1] * aside * much, me.eye[2] + z];
     const within = room && at > 0.12 && {
       ...me,
@@ -131,7 +131,8 @@ export function createWalk(els, say, { room: startRoom, lite }) {
       const under = at && card && at[0] > card[0] && at[0] < card[2] && at[1] > card[1] && at[1] < card[3];
       const ok = at && !under && at[0] > 0.02 && at[0] < 0.98 && at[1] > 0.1 && at[1] < 0.94;
       if (el.shown !== !!ok) { el.shown = !!ok; el.style.visibility = ok ? 'visible' : 'hidden'; }
-      const left = ok && at[0] > 0.86; // no room for the words on the right
+      el.wide ??= el.offsetWidth;
+      const left = ok && at[0] * W + el.wide > W + 14; // no room for the words on the right
       if (ok && el.left !== left) { el.left = left; el.classList.toggle('lodge-spot--left', left); }
       if (ok) el.style.transform = `translate3d(${(at[0] * W).toFixed(1)}px, ${(at[1] * H).toFixed(1)}px, 0)`;
     }
@@ -175,6 +176,9 @@ export function createWalk(els, say, { room: startRoom, lite }) {
 
     const calm = !walk && inside && p > 0.985;
     labels(a ?? b, here, calm);
+    // On a tall screen the floor ends above the card: it fades into the dark.
+    const dim = isTall(W, H) ? ramp(p, 0.5, 0.8) : ramp(p, 0.9, 1);
+    if (shade.at !== dim) { shade.at = dim; shade.style.opacity = dim; }
     title(p, !inside || p < 0.5, a?.view === view('house') ? a : null, { W, H });
     if (!walk) border();
     watch(real);

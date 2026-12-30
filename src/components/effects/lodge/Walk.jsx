@@ -19,7 +19,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 export default function Walk({ room, onFail }) {
   const navigate = useNavigate(), lenis = useLenis();
   const track = useRef(null), stage = useRef(null), canvas = useRef(null), way = useRef(null);
-  const sky = useRef(null), name = useRef(null), intro = useRef(null), heading = useRef(null);
+  const sky = useRef(null), name = useRef(null), intro = useRef(null), heading = useRef(null), shade = useRef(null);
   const spots = useRef(new Map()), walk = useRef(null), live = useRef({});
   const [ready, setReady] = useState(false);
   const [shown, setShown] = useState(null); // the room whose card is open
@@ -41,7 +41,7 @@ export default function Walk({ room, onFail }) {
     const quit = new AbortController(), { signal } = quit;
     const start = afterPaint(() => {
       walk.current = createWalk(
-        { canvas: canvas.current, stage: stage.current, track: track.current, spots: () => spots.current, run: () => way.current.offsetHeight, card: () => stage.current.querySelector('.lodge-card'), title: (...a) => moveTitle(sky.current, name.current, intro.current, ...a) },
+        { canvas: canvas.current, stage: stage.current, shade: shade.current, track: track.current, spots: () => spots.current, run: () => way.current.offsetHeight, card: () => stage.current.querySelector('.lodge-card'), title: (...a) => moveTitle(sky.current, name.current, intro.current, ...a) },
         {
           ready: () => setReady(true),
           failed: () => live.current.onFail(),
@@ -116,10 +116,10 @@ export default function Walk({ room, onFail }) {
   const here = ROOMS.find((r) => r.id === shown);
   return (
     <section ref={track} className="lodge-track" aria-label="A walk through the lodge">
-      <div ref={stage} className="lodge-stage" data-theme="dark" data-in={!!room} data-ready={ready}>
+      <div ref={stage} className="lodge-stage" data-own-corner data-theme="dark" data-in={!!room} data-ready={ready}>
         {!ready && <Picture place={ROOMS.find((r) => r.id === room) ?? HOUSE} eager className="lodge-first" />}
         <canvas ref={canvas} aria-hidden className="lodge-canvas" />
-        <div aria-hidden className="lodge-shade" />
+        <div ref={shade} aria-hidden className="lodge-shade" />
         <div ref={sky} className="lodge-sky">
           <h1 ref={name} className="lodge-name">The <span className="serif-accent text-grad">Lodge</span></h1>
         </div>

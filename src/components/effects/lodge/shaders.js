@@ -48,8 +48,8 @@ uniform float uTime;
 out vec4 outColor;
 ${NOISE}
 vec2 fold(vec2 t) { return 1.0 - abs(1.0 - mod(t, 2.0)); } // past its edge a picture is mirrored
-float cutout() {
-  vec2 q = clamp((vM - uMaskCut.xy) / uMaskCut.zw, 0.001, 0.999);
+float cutout(vec2 off) {
+  vec2 q = clamp((vM + off - uMaskCut.xy) / uMaskCut.zw, 0.001, 0.999);
   float a = texture(uMap, vec2(q.x * 0.5 + 0.5, q.y)).r;
   return clamp((a - 0.5) / max(fwidth(a), 0.3) + 0.5, 0.0, 1.0);
 }
@@ -75,13 +75,18 @@ void main() {
     glow = inside * 0.55 + exp(-dot(q, q) * 0.045) * 0.2;
   }
   vec4 c = vec4(texture(uPic, fold((m - uCut.xy) / uCut.zw)).rgb, 1.0);
-  if (uKind == ${BEYOND}) c.rgb = mix(texture(uPlate, fold(vM)).rgb, c.rgb, smoothstep(0.6, 1.0, cutout()));
+  if (uKind == ${BEYOND}) {
+    // Close to the frames the painted land takes over, or their edge would show twice.
+    vec2 e = vec2(0.005, 0.0);
+    float clear = min(min(cutout(e.xy), cutout(-e.xy)), min(cutout(e.yx), cutout(-e.yx)));
+    c.rgb = mix(texture(uPlate, fold(vM)).rgb, c.rgb, clear);
+  }
   else {
     float shine = smoothstep(0.45, 0.9, c.r) * smoothstep(0.05, 0.35, c.r - c.b);
     c.rgb *= 1.0 + (glow * (1.0 + shine)) * beat;
-    if (uKind == ${ROOM}) c.a = 1.0 - cutout();
+    if (uKind == ${ROOM}) c.a = 1.0 - cutout(vec2(0.0));
     if (uKind == ${FRONT}) {
-      c.a = cutout();
+      c.a = cutout(vec2(0.0));
       // What stays on the glass once you see through it: the evening sky.
       float open = pane() * uGlass;
       c.rgb = mix(c.rgb, vec3(0.13, 0.18, 0.3), open) * (1.0 - open * 0.9);

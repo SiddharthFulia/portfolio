@@ -57,7 +57,7 @@ export const ROOMS = [
     top: 0.22, deep: [0.8, 1 / 40, 1],
     ways: { lounge: { turn: 1 }, study: { turn: -1 }, attic: { turn: 1 }, fire: { turn: 1 } },
     spots: [
-      { says: 'Lab', at: [0.7, 0.62, 2.2], to: '/lab' },
+      { says: 'Lab', at: [0.69, 0.42, 1.8], to: '/lab' },
       { says: 'Algorithms', at: [0.497, 0.625, 2.2], to: '/algorithms' },
     ],
   },
@@ -69,8 +69,8 @@ export const ROOMS = [
     top: 0.3, deep: [0.8, 1 / 40, 1],
     ways: { lounge: { turn: -1 }, study: { turn: -1 }, workshop: { turn: -1 }, fire: { at: [0.42, 0.6, 3.6] } },
     spots: [
-      { says: 'Cosmos', at: [0.6, 0.565, 2.2], to: '/science' },
-      { says: 'Atoms', at: [0.758, 0.59, 2.2], to: '/atoms' },
+      { says: 'Cosmos', at: [0.47, 0.64, 2.2], to: '/science' },
+      { says: 'Atoms', at: [0.757, 0.575, 2.2], to: '/atoms' },
     ],
   },
   {

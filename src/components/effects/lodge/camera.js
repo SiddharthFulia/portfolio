@@ -15,6 +15,9 @@ export function frame({ shown }, W, H, room) {
   return { size, x: W / 2, y: boxH / 2 - (shown[1] + shown[3] / 2 - 0.5) * size };
 }
 export const mix = (a, b, t) => ({ size: lerp(a.size, b.size, t), x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+// Turned, moved aside or further back, a picture has to be larger, or you would
+// see past its edge. Walking into it (eye[2] < 0) does that by itself.
+export const covering = (f, { eye, yaw }, tan) => ({ ...f, size: f.size * (1 + (Math.abs(Math.tan(yaw)) + (eye[2] < 0 ? 0 : Math.abs(eye[0]) + eye[2])) / tan) });
 export const fitOf = (f, W, H) => [f.size / W, f.size / H, (2 * f.x) / W - 1, 1 - (2 * f.y) / H];
 
 export const still = () => ({ eye: [0, 0, 0], yaw: 0, pitch: 0 });
@@ -55,9 +58,9 @@ export function leaving(u, way, tan) {
 }
 
 export function entering(u, way) {
-  const b = clamp((u - ENTER) / (1 - ENTER)), rest = (1 - b) ** 2.7;
+  const b = clamp((u - ENTER) / (1 - ENTER)), rest = (1 - b) ** 3;
   const step = Math.sin(b * Math.PI * 3) * 0.018 * b * (1 - b) * 4;
-  if (way.turn) return { eye: [0, step, 0.3 * rest], yaw: -way.turn * 0.85 * rest, pitch: 0 };
+  if (way.turn) return { eye: [0, step, 0], yaw: -way.turn * 0.6 * rest, pitch: 0 };
   const side = Math.sign(way.at[0] - 0.5) * Math.min(1, Math.abs(way.at[0] - 0.5) * 5);
-  return { eye: [-side * 0.35 * rest, step, 0.75 * rest], yaw: -side * 0.42 * rest, pitch: 0 };
+  return { eye: [-side * 0.12 * rest, step, 0.3 * rest], yaw: -side * 0.3 * rest, pitch: 0 };
 }
