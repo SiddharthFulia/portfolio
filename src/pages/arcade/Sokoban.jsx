@@ -26,7 +26,7 @@ const RULES = [
   { heading: 'Goal', body: 'Push every crate onto a target (red ring). A crate on a target turns green and gets a tick. When every crate is on a target the level is cleared (some levels have spare targets).' },
   { heading: 'Controls', body: 'Arrows / WASD — move the player.\nSwipe or tap — the same on a touch screen.\nZ — undo the last move.\nR — restart the current level.\nH — hint (BFS solver finds the next optimal push, may bail on the biggest levels).\nEsc — back to level select.' },
   { heading: 'Rules', body: 'You can only push, never pull. Boxes cannot be pushed into walls or into another box. Getting a box stuck in a corner (not on a target) is unrecoverable — undo or restart.' },
-  { heading: 'Star rating', body: '1 star — solved.\n2 stars — solved within 110% of par moves.\n3 stars — solved within 75% of par moves.\nYour stars are kept for every level.' },
+  { heading: 'Star rating', body: '1 star — solved.\n2 stars — solved within 110% of par moves.\n3 stars — solved within 75% of par moves.' },
   { heading: 'Hints', body: 'The hint solver runs a bounded BFS over box-push states. For small levels it finds an optimal next push instantly; for large levels it may time out and say "too complex". You get 5, 3 or 1 hints per level on Easy, Medium and Hard.' },
   { heading: 'Levels', body: '20 hand-crafted levels of ramping complexity. Custom level via ?lvl=<encoded-string> in the URL, or write one in the editor (Editor button), which can also copy a share link.' },
   { heading: 'Difficulty', body: 'Easy = 5 hints per level, undo history unlimited, par bumped by 30%. Hard = 1 hint per level, only 5 undos, par tightened by 20%. Custom exposes hint budget, undo history depth, move counter visibility, and par leniency.' },
