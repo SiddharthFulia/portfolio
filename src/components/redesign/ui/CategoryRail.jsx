@@ -35,8 +35,9 @@
 // An option may also have name (what a picture as label is called), title and
 // disabled.
 //
-// A row that doesn't fit is swiped (arrow buttons for a mouse) and always
-// brings the choice into view.
+// A row that doesn't fit breaks into even lines, so all of it stays in sight. Only
+// where a phone would need more than two is it swiped, with a cut-off edge, and
+// always brings the choice into view.
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { Button } from "../../ui";
 import { Capsule } from "../../glass/GlassLens";
@@ -54,12 +55,12 @@ const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const MOST_MARKS = 16; // above that a bar says more than a comb
 const MOST_FINE = 36;  // the same for the thin marks of "All"
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-// How many columns: all in one line if they fit, else full lines without a
-// leftover option at the end, as long as that doesn't make it much taller. A
-// single one that is left over takes the whole last line.
+// How many columns: all in one line if they fit, else lines as full as they can
+// be without making it much taller. What is left for the last line shares it.
 const ROOM = 10; // least px on each side of a label
 const EDGE = 5;  // px between the options and the bar, as in category-rail.css
 function columns(widths, least, room, pad) {
+  if (room <= 0) return "none";
   const n = widths.length;
   const cell = Math.max(least, ...widths.map((w) => w + 2 * pad));
   if (n * cell <= room) return `repeat(${n}, minmax(0, 1fr))`;
@@ -72,6 +73,12 @@ function columns(widths, least, room, pad) {
     if (cost < lowest) { best = c; lowest = cost; }
   }
   return `repeat(${best}, minmax(0, 1fr))`;
+}
+function lay(s, els, cols) {
+  const across = +/^repeat\((\d+), minmax/.exec(cols)?.[1] || els.length;
+  const rest = across < els.length ? els.length % across : 0;
+  s.style.gridTemplateColumns = rest ? `repeat(${across * rest}, minmax(0, 1fr))` : cols;
+  els.forEach((el, i) => { el.style.gridColumn = rest ? `span ${i < els.length - rest ? rest : across}` : ""; });
 }
 const plural = (n, [one, many]) => (n === 1 ? one : many);
 
@@ -137,32 +144,45 @@ export default function CategoryRail({
 
   // Before the marker is placed: it needs the final cells.
   const fit = useCallback(() => {
-    if (!cell) return;
     const s = strip.current;
+    const els = items().filter((el) => !el.dataset.wide);
+    const natural = () => els.map((el) => Math.ceil(el.getBoundingClientRect().width));
+    if (!cell) {
+      if (upright || tight) return;
+      box.current.removeAttribute("data-wrap");
+      lay(s, els, "");
+      const room = s.clientWidth;
+      if (s.scrollWidth <= room + 1 || !room) return;
+      const cols = columns(natural(), 44, room - 2 * EDGE, 0);
+      const across = +/^repeat\((\d+)/.exec(cols)?.[1];
+      if (across < 2 || (room < 600 && els.length > 2 * across)) return;
+      box.current.setAttribute("data-wrap", "");
+      lay(s, els, cols);
+      return;
+    }
+    const room = s.clientWidth - (tight ? 6 : 2 * EDGE);
     if (tiles) {
-      s.style.gridTemplateColumns = `repeat(${items().length}, max-content)`;
-      const natural = items().map((el) => Math.ceil(el.getBoundingClientRect().width));
-      s.style.gridTemplateColumns = columns(natural, cell, s.clientWidth - 2 * EDGE, 0);
+      els.forEach((el) => { el.style.gridColumn = ""; });
+      s.style.gridTemplateColumns = `repeat(${els.length}, max-content)`;
+      lay(s, els, columns(natural(), cell, room, 0));
       return;
     }
     const range = document.createRange();
-    const widths = items().filter((el) => !el.dataset.wide).map((el) => {
+    const widths = els.map((el) => {
       range.selectNodeContents(el.querySelector(".rail-line"));
       return Math.ceil(range.getBoundingClientRect().width);
     });
-    s.style.gridTemplateColumns = tight ? columns(widths, cell, s.clientWidth - 6, 5) : columns(widths, cell, s.clientWidth - 2 * EDGE, bare ? 3 : ROOM);
-    const across = +/^repeat\((\d+)/.exec(s.style.gridTemplateColumns)?.[1];
-    s.toggleAttribute("data-alone", across > 1 && widths.length % across === 1);
-  }, [cell, tight, tiles, bare]);
+    lay(s, els, columns(widths, cell, room, tight ? 5 : bare ? 3 : ROOM));
+  }, [cell, tight, tiles, upright, bare]);
 
   const labels = options.map((o) => (typeof o.label === "string" ? o.label : o.key)).join("|");
   const first = useRef(true);
   useLayoutEffect(fit, [fit, labels]);
   useLayoutEffect(() => {
     let there = true;
-    if (cell) document.fonts?.ready.then(() => { if (there) { fit(); place(false); } });
+    document.fonts?.ready.then(() => { if (there) { fit(); place(false); } });
     return () => { there = false; };
-  }, [cell, fit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fit]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     place(!first.current);
     bring(first.current ? "auto" : "smooth");
