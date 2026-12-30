@@ -49,7 +49,7 @@ export function TextOut({ text, label = "Result", file = "result.txt", mono, typ
   return (
     <div className="tl-out">
       <div className="tl-panel-head"><h2 className="tl-label">{label}</h2></div>
-      <textarea readOnly className="tl-input tl-area tl-out-text" data-mono={mono || undefined} aria-label={label} spellCheck={false} value={text.length > MOST_SHOWN ? `${text.slice(0, MOST_SHOWN)}\n…` : text} />
+      <textarea readOnly autoComplete="off" className="tl-input tl-area tl-out-text" data-mono={mono || undefined} aria-label={label} spellCheck={false} value={text.length > MOST_SHOWN ? `${text.slice(0, MOST_SHOWN)}\n…` : text} />
       {text.length > MOST_SHOWN && <p className="tl-hint">Only the beginning is shown. Copy and Download give you all of it.</p>}
       <div className="tl-actions">
         <CopyButton text={text} variant="primary" />

@@ -12,6 +12,7 @@
 //        password: with a button that shows it
 // when   shows the field only while it matters
 // wide   takes the whole row; hint is a line under it
+// keys   the keyboard of a phone for a text: "numeric" for card numbers and the like
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Slider } from "../../components/ui";
@@ -85,11 +86,11 @@ export function Password({ id, value, set, label = "Password", placeholder }) {
 }
 
 function Control({ field, value, set, id }) {
-  const { type, min, max, step, placeholder, unit } = field;
+  const { type, min, max, step, placeholder, unit, keys } = field;
   if (type === "password") return <Password id={id} value={value} set={set} label={field.label} placeholder={placeholder} />;
   if (type === "choice") return <Choice field={field} value={value} set={set} id={id} />;
   if (type === "slider") return <Slider min={min} max={max} step={step ?? 1} value={Number(value)} onChange={set} aria-label={field.label} />;
-  if (type === "area") return <textarea id={id} className="tl-input tl-area" rows={field.rows ?? 4} value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => set(e.target.value)} />;
+  if (type === "area") return <textarea id={id} className="tl-input tl-area" rows={field.rows ?? 4} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)} />;
   if (type === "color")
     return (
       <span className="tl-color">
@@ -101,7 +102,7 @@ function Control({ field, value, set, id }) {
   return (
     <span className="tl-with-unit">
       <input
-        id={id} className="tl-input" type={kind} inputMode={type === "number" ? (min < 0 ? "text" : "decimal") : undefined} value={value} placeholder={placeholder}
+        id={id} className="tl-input" type={kind} inputMode={type === "number" ? (min < 0 ? "text" : "decimal") : keys} value={value} placeholder={placeholder}
         autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)}
       />
       {unit && <span className="tl-unit">{typeof unit === "string" ? unit : null}</span>}

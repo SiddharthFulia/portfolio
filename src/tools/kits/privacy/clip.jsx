@@ -52,7 +52,7 @@ function Page({ work }) {
       <div className="tl-panel">
         <div className="tl-actions"><Button variant="primary" className="!min-h-[48px]" onClick={read} icon={<ClipboardPaste size={16} aria-hidden />}>Look into the clipboard</Button><Button variant="ghost" className="!min-h-[48px]" onClick={empty} icon={<Eraser size={16} aria-hidden />}>Empty it</Button></div>
         <label className="tl-label mt-5 block" htmlFor="dt-clip">What you copied</label>
-        <textarea id="dt-clip" className="tl-input tl-area" rows={9} value={text} onPaste={paste} onChange={(e) => set(e.target.value, "", [])} placeholder="Or paste here." spellCheck={false} />
+        <textarea id="dt-clip" className="tl-input tl-area" rows={9} value={text} onPaste={paste} onChange={(e) => set(e.target.value, "", [])} placeholder="Or paste here." autoComplete="off" spellCheck={false} />
         <Fields className="mt-5" fields={FIELDS} values={values} onChange={(v) => work.set(v)} />
       </div>
       <div className="tl-panel" data-empty={!text || undefined}>
