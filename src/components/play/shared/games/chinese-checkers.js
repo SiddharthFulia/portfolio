@@ -93,7 +93,8 @@ export default {
     return null;
   },
   over: (s) => (s.end ? { places: places(s), note: NOTES[s.end] } : null),
-  view: (s) => s,
+  // Not the number the computer player takes its chance from: with it somebody could work out its next moves.
+  view({ lot, ...seen }) { return seen; },
   /** This seat plays no more and takes its marbles along; the others go on. */
   out(s, seat) {
     const side = sideAt(s, seat);
