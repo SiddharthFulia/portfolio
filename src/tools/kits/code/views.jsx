@@ -200,7 +200,7 @@ function Clock() {
           <Button variant="ghost" className="!min-h-[44px]" onClick={() => setHeld(!held)} icon={held ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}>{held ? "Go on" : "Hold it"}</Button>
         </div>
       </div>
-      <ul className="tl-rows">{[["Your time", dayOf(sec, zone), zone.replace(/_/g, " ")], ["UTC", dayOf(sec)], ["ISO 8601", new Date(sec * 1000).toISOString().replace(".000", "")], ["Milliseconds", held ? String(now) : `${sec}000`]].map(([k, v, more]) => <li key={k}><span>{k}{more && <small>{more}</small>}</span><Value>{v}</Value></li>)}</ul>
+      <ul className="tl-rows">{[["Your time", dayOf(sec, zone), zone.replace(/_/g, " ").replace(/\//g, "/\u200b")], ["UTC", dayOf(sec)], ["ISO 8601", new Date(sec * 1000).toISOString().replace(".000", "")], ["Milliseconds", held ? String(now) : `${sec}000`]].map(([k, v, more]) => <li key={k}><span>{k}{more && <small>{more}</small>}</span><Value>{v}</Value></li>)}</ul>
     </div>
   );
 }

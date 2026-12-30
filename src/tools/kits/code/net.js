@@ -88,7 +88,7 @@ function toBlocks(from, to, bits) {
 export const cidrMerge = {
   kind: "text",
   input: { label: "Addresses, ranges and blocks", demo: true, mono: true, sample: "10.0.0.0 - 10.0.1.127\n192.168.4.0/24\n192.168.5.0/24\n203.0.113.7\n203.0.113.6\n2001:db8::/33\n2001:db8:8000::/33" },
-  output: { label: "The same in as few blocks as possible", file: "blocks.txt" },
+  output: { label: "The same in as few blocks as possible", file: "blocks.txt", mono: true },
   run(text) {
     const ranges = lines(text).map((l) => l.replace(/[#;].*$/, "").trim()).flatMap((l) => (/^[^,]*$/.test(l) ? [l] : l.split(",").map((x) => x.trim()))).filter(Boolean).map((l) => {
       const m = /^(\S+)\s*(?:-|–|to|bis)\s*(\S+)$/i.exec(l);

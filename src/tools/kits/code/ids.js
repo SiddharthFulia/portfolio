@@ -49,7 +49,7 @@ export const uuidGenerator = {
     }
     const now = Date.now(), list = Array.from({ length: many(n) }, () => dress(kind === "7" ? uuid7(now) : uuid4(), look));
     if (kind === "7") list.sort();
-    return { text: list.join("\n"), label: plural(list.length, "UUID"), file: "uuids.txt", mono: true, note: kind === "7" ? "Everybody who sees one can read from it when it was made." : "122 random bits: after a billion of them, the chance that two are equal is still about one to ten billion billion." };
+    return { text: list.join("\n"), label: plural(list.length, "UUID"), file: "uuids.txt", mono: true, nowrap: true, note: kind === "7" ? "Everybody who sees one can read from it when it was made." : "122 random bits: after a billion of them, the chance that two are equal is still about one to ten billion billion." };
   },
 };
 
