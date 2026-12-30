@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravity</title>
+<style>
+  body { margin: 0; background: #03070c; }
+
+  /* @include core/Gravity.module.css */
+  .gravity { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- Bodies that pull on each other. A click adds one more. -->
+<div class="gravity">
+  <canvas id="canvas">Bodies that pull on each other</canvas>
+  <div class="buttons">
+    <button type="button" id="pause">Pause</button>
+    <button type="button" id="start-again">Start again</button>
+  </div>
+</div>
+
+<script>
+  const settings = {
+    pull: 500, // how strong gravity is
+    most: 12,  // bodies at the same time
+  }
+
+  /* @include core/startGravity.js */
+
+  const sky = startGravity(document.getElementById('canvas'), settings)
+  const on = (id, press) => document.getElementById(id).addEventListener('click', press)
+  let paused = sky.paused
+  const label = () => { document.getElementById('pause').textContent = paused ? 'Go on' : 'Pause' }
+  label()
+  on('pause', () => {
+    sky.pause(!paused)
+    paused = !paused
+    label()
+  })
+  on('start-again', () => sky.restart())
+</script>
+</body>
+</html>

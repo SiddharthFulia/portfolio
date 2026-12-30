@@ -31,8 +31,13 @@ export function startNet(canvas, { count = 140, reach = 130, push = 120 } = {}) 
   }
 
   function draw(now) {
-    // 1 at 60 pictures a second, so the net is as lively on a 120 Hz screen
-    const step = before ? Math.min((now - before) / 16.7, 3) : 1
+    if (!calm) frame = requestAnimationFrame(draw)
+    // At most 100 pictures a second: with more of them the veils below get so thin that a
+    // canvas, which only knows whole steps of brightness, rounds them away.
+    if (now - before < 10) return
+    // 1 at 60 pictures a second, so the net is as lively and as bright on a 120 Hz screen.
+    // A still picture has nothing to add up, so it gets the strongest lines at once.
+    const step = calm ? 3 : Math.min((now - before) / 16.7, 3)
     before = now
     // A veil instead of an empty canvas: what was there fades and leaves soft trails.
     ctx.fillStyle = `rgb(3 7 18 / ${1 - 0.82 ** step})`
@@ -50,7 +55,7 @@ export function startNet(canvas, { count = 140, reach = 130, push = 120 } = {}) 
       for (let j = i + 1; j < dots.length; j++) {
         const near = 1 - Math.hypot(dots[i].x - dots[j].x, dots[i].y - dots[j].y) / reach
         if (near <= 0) continue
-        ctx.strokeStyle = `rgb(100 210 255 / ${near * 0.6})`
+        ctx.strokeStyle = `rgb(100 210 255 / ${1 - (1 - near * 0.6) ** step})`
         ctx.lineWidth = near * 1.2
         ctx.beginPath()
         ctx.moveTo(dots[i].x, dots[i].y)
@@ -58,13 +63,11 @@ export function startNet(canvas, { count = 140, reach = 130, push = 120 } = {}) 
         ctx.stroke()
       }
     }
-    if (!calm) frame = requestAnimationFrame(draw)
   }
 
   const follow = (event) => { pointer.x = event.offsetX; pointer.y = event.offsetY }
   const forget = () => { pointer.x = pointer.y = -9999 }
-  // One signal takes all listeners away again.
-  const { signal } = ended
+  const { signal } = ended // one signal takes all listeners away again
   canvas.addEventListener('pointerdown', follow, { signal })
   canvas.addEventListener('pointermove', follow, { signal })
   canvas.addEventListener('pointerleave', forget, { signal })
@@ -90,6 +93,7 @@ export function startNet(canvas, { count = 140, reach = 130, push = 120 } = {}) 
         color: `hsl(${180 + Math.random() * 60} 90% 65%)`,
       }))
     }
+    before = 0 // a new size empties the canvas, so the next picture must not be left out
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(draw)
   })
