@@ -121,6 +121,19 @@ export function explainRegex(p, flags) {
 }
 
 /** What the browser says about a pattern, in plain words. */
+/** The names of the groups in their order, null for one without a name. */
+export function groupNames(pattern, flags = "") {
+  const out = [];
+  let deep = 0; // inside of [ ]
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") i += 1;
+    else if (c === "[") deep = flags.includes("v") ? deep + 1 : 1;
+    else if (c === "]") deep = flags.includes("v") ? Math.max(0, deep - 1) : 0;
+    else if (c === "(" && !deep) { const name = /^\(\?<([^=!>][^>]*)>/.exec(pattern.slice(i, i + 300)); if (name || pattern[i + 1] !== "?") out.push(name?.[1] ?? null); }
+  }
+  return out;
+}
 export function regexMistake(message) {
   const m = message.replace(/^Invalid regular expression:\s*(?:\/.*\/[a-z]*:\s*)?/s, "");
   const said = [

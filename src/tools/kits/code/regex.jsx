@@ -74,6 +74,7 @@ function Tester({ work }) {
           <div className="tl-panel-head"><label htmlFor="rx-text" className="tl-label">Text to search</label><span className="cd-count" role="status" data-none={fits === 0 || undefined} data-busy={busy || undefined}>{fits == null ? "" : fits === 0 ? "No match" : plural(fits, "match", "matches")}</span></div>
           <div className="cd-over"><pre aria-hidden><Marked text={text} list={list} /></pre><textarea id="rx-text" className="tl-input" value={text} spellCheck={false} onChange={(e) => work.set({ text: e.target.value })} /></div>
           {text.length > MOST && <Note className="mt-3">Up to 200,000 characters are searched here. This text has {count(text.length)}.</Note>}
+          {out.count > list.length && list.length > 0 && <p className="tl-hint mt-2">The first {count(list.length)} matches are coloured, and replacing takes all of them.</p>}
         </div>
         <div className="tl-panel">
           <Fields fields={[{ id: "tab", label: "Show", type: "choice", options: tabs }]} values={work.state} onChange={(v) => work.set(v)} />
