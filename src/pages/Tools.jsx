@@ -36,7 +36,7 @@ import YourWork from "../tools/YourWork";
 import "../styles/picked.css";
 import "../tools/tools.css";
 
-const EXAMPLES = ["make a photo smaller than 1 MB", "sign a PDF", "split the bill between friends", "find what is wrong with my JSON", "turn a video into a GIF"];
+const EXAMPLES = ["sign a PDF", "turn a video into a GIF", "make a photo smaller than 1 MB", "split the bill between friends"]; // short ones first: a small screen has room for one line
 
 /** What the helper answers to a sentence; without it our own search does. */
 function useHelper() {
@@ -147,9 +147,11 @@ function Hub() {
     }, wrote.current.query === query ? 0 : 400);
     return () => clearTimeout(id);
   }, [query, shelf, go, wish.open]);
+  const picked = useRef(null); // chosen by the visitor, not by a link or Back: only then may the page move
+  const choose = useCallback((id) => { picked.current = id; setShelf(id); }, [setShelf]);
   // From a card of the overview: it is gone after that, so the keyboard goes on at the shelf.
   const panel = useRef(null);
-  const pick = useCallback((id) => { setShelf(id); panel.current.focus({ preventScroll: true }); }, [setShelf]);
+  const pick = useCallback((id) => { choose(id); panel.current.focus({ preventScroll: true }); }, [choose]);
 
   const type = (v) => { setQuery(v); setFiles(null); if (answer) clear(); };
   const submit = (e) => { e.preventDefault(); if (query.trim().length > 2) ask(query.trim()); };
@@ -163,7 +165,7 @@ function Hub() {
         <header className="tl-hero" data-busy={!!(list || answer) || undefined}>
           <div data-wish-way className="min-w-0">
             <SplitHeading as="h1" className="text-h1" text="Tools for the *job at hand*" />
-            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} of them, for PDFs, pictures, video, text and code. Nearly all work inside your browser, so your files stay on your device.</p>
+            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} of them<span className="max-sm:hidden">, for PDFs, pictures, video, text and code</span>. Nearly all work inside your browser, so your files stay on your device.</p>
             <form role="search" onSubmit={submit} className="tl-find">
               <Search size={20} aria-hidden />
               <input ref={field} value={query} onChange={(e) => type(e.target.value)} placeholder="What do you need to do?" aria-label="What do you need to do?" enterKeyHint="search" maxLength={300} autoComplete="off" />
@@ -191,7 +193,7 @@ function Hub() {
 
         {/* only hidden during a search, so it is there at once afterwards */}
         <div className="tl-kinds" hidden={!!(list || answer)}>
-          <ShelfRail label="Kinds of tools" unit={UNIT} options={KINDS} value={shelf} shown={shown} onChange={setShelf} panelId="tools-panel" />
+          <ShelfRail label="Kinds of tools" unit={UNIT} options={KINDS} value={shelf} shown={shown} onChange={choose} picked={picked} panelId="tools-panel" />
           <div ref={panel} id="tools-panel" role="tabpanel" tabIndex={-1} aria-label={shelfAt(shown)?.label ?? "A little of every shelf"} className="tl-kind">
             {shown === ALL ? <>{!wide && <Board stars={stars} />}<YourWork early /><Overview onPick={pick} /><YourWork /></> : <Shelf key={shown} shelf={shelfAt(shown)} stars={stars} />}
           </div>

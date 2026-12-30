@@ -1047,14 +1047,20 @@ const EFFECTS = [
       await page.setViewportSize({ width: 1440, height: 900 })
       ok('"All" shows a little of each', await tile('All').getAttribute('aria-selected') === 'true' && await page.locator('.tl-front').count() === 11 && !(await page.locator('.tl-kind .tl-card').count()))
 
-      const title = await page.title(), before = await tile('Business').boundingBox()
+      const title = await page.title()
       await tile('Business').click()
       ok('a shelf shows its tools and no others', await one('Business') && await page.evaluate(() => document.querySelectorAll('.tl-shelf').length === 1 && document.querySelectorAll('.tl-shelf .tl-card').length === +document.querySelector('.shelf-tiles [aria-selected="true"] .rail-count .sr-only').textContent))
-      await page.waitForTimeout(700)
-      ok('and the switch stays under the pointer', JSON.stringify(await tile('Business').boundingBox()) === JSON.stringify(before) && await y() === 0)
+      // The tiles stand under the header and enough of the shelf below them.
+      const both = () => page.evaluate(() => { const t = document.querySelector('.shelf-tiles').getBoundingClientRect(), k = document.querySelector('.tl-kind').getBoundingClientRect(); return { tiles: Math.round(t.top), shelf: Math.round(100 * (innerHeight - k.top) / innerHeight), y: Math.round(scrollY) } })
+      const good = (at) => at.tiles >= 0 && at.tiles < 130 && at.shelf >= 40
+      await page.waitForTimeout(1300)
+      const up = await both()
+      ok('the page glides up until the switch and the shelf are both in sight', good(up), JSON.stringify(up))
       ok('the address names it, the title stays', await page.evaluate(() => location.hash) === '#business' && await page.title() === title)
       const pill = await page.evaluate(() => { const at = pillOf(document.querySelector('.shelf-tiles .rail')), to = document.querySelector('.shelf-tiles [aria-selected="true"]').getBoundingClientRect(); return Math.abs(at.left - to.left) + Math.abs(at.right - to.right) })
       ok('the glass stands on it', pill < 4, `${pill.toFixed(1)} px`)
+      await tile('Text').click(); await one('Text'); await page.waitForTimeout(900)
+      ok('another kind is one press away, and nothing moves for it', await y() === up.y)
 
       await jump(1600)
       ok('further down the switch is a slim row, with all of them', await until(page, () => getComputedStyle(document.querySelector('.shelf-slim')).visibility === 'visible') && await inSight('.shelf-slim'))
@@ -1093,7 +1099,17 @@ const EFFECTS = [
       ok('a dropped file shows what can be done with it', await until(page, () => /What to do with photo\.png/.test(document.querySelector('.tl-page').textContent) && document.querySelector('.tl-kinds').hidden))
       await page.getByRole('button', { name: 'Never mind' }).click()
 
-      await page.setViewportSize({ width: 390, height: 844 })
+      for (const [w, h] of [[360, 640], [390, 844]]) {
+        await page.setViewportSize({ width: w, height: h })
+        await page.goto(`${BASE}/contact`)
+        await page.goto(`${BASE}/tools`)
+        await tile('Business').waitFor()
+        const seen = await page.evaluate(() => Math.round(document.querySelector('.shelf-tiles').getBoundingClientRect().bottom))
+        ok(`the whole switch is on the first screen at ${w}x${h}`, seen <= h && await y() === 0, `${seen} px`)
+        await tile('Business').click(); await one('Business'); await page.waitForTimeout(1300)
+        const at = await both()
+        ok('and a press brings switch and shelf into sight', good(at), JSON.stringify(at))
+      }
       await page.goto(`${BASE}/tools#image`)
       await page.reload()
       await one('Images')
@@ -1112,7 +1128,9 @@ const EFFECTS = [
     },
     async calm(page, ok) {
       await page.locator('.shelf-tiles').getByRole('tab', { name: /^Text, / }).click()
-      ok('the shelf is there at once and nothing moves', await until(page, () => document.querySelectorAll('.tl-shelf .tl-card').length > 60) && await page.evaluate(() => document.querySelector('.tl-kinds').getAnimations({ subtree: true }).length) === 0 && await page.evaluate(() => scrollY) === 0)
+      await until(page, () => document.querySelectorAll('.tl-shelf .tl-card').length > 60)
+      const places = await page.evaluate(async () => { const all = []; for (let i = 0; i < 12; i++) { all.push(scrollY); await new Promise(requestAnimationFrame) } return all })
+      ok('the shelf is there at once, in its place without a glide', places[0] > 100 && new Set(places).size === 1 && await page.evaluate(() => document.querySelector('.tl-kinds').getAnimations({ subtree: true }).length) === 0, `${places[0]} px`)
     } },
   // No mail ever leaves: this file answers for the mail service. A build without its
   // keys can't send at all; then the form has to say so. To check the sending as well,

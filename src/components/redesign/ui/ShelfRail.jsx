@@ -9,6 +9,9 @@
 //     value={shelf} onChange={setShelf}
 //     shown={shownShelf}      what the panel holds, if that comes a moment after the choice
 //     panelId="tools-panel"   its scroll-margin-top says where a new shelf starts
+//     picked={ref}            holds the key the visitor has just chosen: then the page glides up
+//                             if hardly anything of that shelf is in the window. Without it, for
+//                             a link, Back or a reload, nothing moves.
 //     options={[
 //       { key: "all", label: "All", count: 660, icon: <LayoutGrid /> },
 //       { key: "media", label: "Video and sound", short: "Media", count: 54, hue: "…", icon: <Clapperboard /> },
@@ -27,7 +30,9 @@ import CategoryRail from "./CategoryRail";
 import { underHeader } from "./underHeader";
 import "./shelf-rail.css";
 
-const LEAST = 84; // px, the narrowest tile
+const LEAST = 84;   // px, the narrowest tile
+const ENOUGH = 0.4; // of the window for the new shelf: with less it looks as if nothing had happened
+const ABOVE = 10;   // px over the switch while the header is away, as .rail-dock has it
 
 /** The slim row where all names don't fit: the chosen one, and the tiles on request. */
 function Pocket({ options, now, unit, tiles }) {
@@ -71,7 +76,7 @@ function Pocket({ options, now, unit, tiles }) {
   );
 }
 
-export default memo(function ShelfRail({ options, value, shown = value, onChange, label, unit, panelId, className = "" }) {
+export default memo(function ShelfRail({ options, value, shown = value, onChange, picked, label, unit, panelId, className = "" }) {
   const full = useRef(null);
   const dock = useRef(null);
   const lenis = useLenis();
@@ -95,17 +100,31 @@ export default memo(function ShelfRail({ options, value, shown = value, onChange
     return () => { sizes.disconnect(); stop(); };
   }, []);
 
-  // Chosen from further down: the new shelf starts right under the slim row. From the tiles nothing moves.
+  // Chosen from further down: the new shelf starts right under the slim row. Chosen from the tiles, with the
+  // shelf below the edge of the window: the tiles go up to the header, so both are in sight.
   const was = useRef(shown);
   useLayoutEffect(() => {
     if (was.current === shown) return;
     was.current = shown;
+    const byHand = picked?.current === shown;
+    if (picked) picked.current = null;
     const panel = document.getElementById(panelId);
-    const over = panel.getBoundingClientRect().top - parseFloat(getComputedStyle(panel).scrollMarginTop);
-    if (over >= 0 || !dock.current.hasAttribute("data-past")) return;
-    lenis?.reset();
-    window.scrollTo({ top: window.scrollY + over, behavior: "instant" });
-  }, [shown, panelId, lenis]);
+    const { top } = panel.getBoundingClientRect();
+    if (dock.current.hasAttribute("data-past")) {
+      const over = top - parseFloat(getComputedStyle(panel).scrollMarginTop);
+      if (over >= 0) return;
+      lenis?.reset();
+      window.scrollTo({ top: window.scrollY + over, behavior: "instant" });
+      return;
+    }
+    const below = parseFloat(getComputedStyle(dock.current).top);
+    const tilesTop = full.current.getBoundingClientRect().top;
+    if (!byHand || innerHeight - top >= ENOUGH * innerHeight || tilesTop < below + ABOVE) return;
+    const away = window.scrollY + tilesTop - ABOVE;
+    const to = away > 160 ? away : window.scrollY + tilesTop - below; // the header hides after 160 px, see underHeader.js
+    if (lenis) lenis.scrollTo(to, { duration: 0.8 });
+    else window.scrollTo({ top: to, behavior: "instant" });
+  }, [shown, panelId, lenis, picked]);
 
   const tight = useMemo(() => options.map((o) => ({ ...o, label: o.short ?? o.label, name: o.label })), [options]);
   const names = useMemo(() => options.map(({ key, label: name, count, hue }) => ({ key, label: name, hue, name: `${name}, ${count} ${unit[1]}` })), [options, unit]);
