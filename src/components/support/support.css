@@ -54,6 +54,8 @@
 .cup-shine-thin { stroke-width: 2.5; }
 .cup-coffee, .cup-heart { transform-box: fill-box; transform-origin: 50% 20%; }
 .cup-heart { transform-origin: 50% 50%; }
+.cup[data-empty] .cup-coffee { transform: translateY(82px); }
+.cup[data-empty] :is(.cup-steam, .cup-heart) { opacity: 0; }
 .cup-glint { translate: calc(var(--mx, -300px) * 0.32) calc(70px + var(--my, -300px) * 0.32); opacity: 0; transition: opacity 0.35s; }
 .cup-steam path { stroke-width: 7; opacity: 0; animation: cup-steam 4.2s ease-in-out infinite; }
 .cup-steam path:nth-child(2) { animation-delay: -1.4s; }

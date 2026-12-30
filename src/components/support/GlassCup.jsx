@@ -1,8 +1,11 @@
-// A cup of glass. The coffee runs in when half of it has come into view, and
-// the steam rests while it is off screen (support.css).
-import { useEffect, useId, useRef } from "react";
+// A cup of glass. It is drawn full, and stays so where nothing moves. Otherwise it
+// is emptied (data-empty) and the coffee runs in once somebody looks at it for a
+// moment. A page that is still loading may show it and push it away again: off the
+// screen before the coffee is in, it is empty once more for the next look.
+// The steam rests while it is off screen (support.css).
+import { useId, useLayoutEffect, useRef } from "react";
 import useSeen from "../../hooks/useSeen";
-import { play } from "../redesign/motion";
+import { play, still } from "../redesign/motion";
 
 const RUNS_IN = [
   { transform: "translateY(82px)" },
@@ -16,16 +19,29 @@ export default function GlassCup() {
   const id = useId().replace(/:/g, "");
   const box = useRef(null), coffee = useRef(null), heart = useRef(null), steam = useRef(null);
   const seen = useSeen(box);
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      play(coffee.current, RUNS_IN, { duration: 2600, easing: "ease-in-out" });
-      play(steam.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, delay: 1300 });
-      play(heart.current, [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1.18, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 620, delay: 1900 });
-    }, { threshold: 0.45 });
-    io.observe(box.current);
-    return () => io.disconnect();
+  useLayoutEffect(() => {
+    if (still() || typeof IntersectionObserver === "undefined") return undefined;
+    const cup = box.current;
+    let soon = 0, runs = null;
+    const pour = () => {
+      cup.removeAttribute("data-empty");
+      runs = [
+        play(coffee.current, RUNS_IN, { duration: 2600, easing: "ease-in-out" }),
+        play(steam.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, delay: 1300 }),
+        play(heart.current, [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1.18, offset: 0.7 }, { opacity: 1, scale: 1 }], { duration: 620, delay: 1900 }),
+      ];
+      if (runs[0]) runs[0].addEventListener("finish", () => io.disconnect());
+      else io.disconnect(); // the computer has become slow meanwhile: full and still
+    };
+    const io = new IntersectionObserver((list) => {
+      const e = list[list.length - 1];
+      clearTimeout(soon);
+      if (e.intersectionRatio >= 0.45 && !runs) soon = setTimeout(pour, 300);
+      else if (!e.isIntersecting && runs) { runs.forEach((run) => run?.cancel()); runs = null; cup.setAttribute("data-empty", ""); }
+    }, { threshold: [0, 0.45] });
+    io.observe(cup);
+    cup.setAttribute("data-empty", "");
+    return () => { clearTimeout(soon); io.disconnect(); };
   }, []);
   return (
     <svg ref={box} viewBox="0 0 200 200" aria-hidden className="cup" data-still={!seen || undefined}>
