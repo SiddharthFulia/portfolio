@@ -30,8 +30,8 @@ const WALL = [
 const ON = 'motion-reduce:animate-none animate-[neon-on_0.3s_calc(var(--i)*0.11s)_both]'
 const FLICKER = [
   'motion-reduce:animate-none',
-  '[animation:neon-on_0.3s_both,neon-flicker_calc(var(--flicker)*8)_infinite]',
-  '[animation-delay:calc(var(--i)*0.11s),calc(3s_+_var(--flicker)*mod(var(--i)*3,8)_+_var(--i)*0.1s)]',
+  '[--turn:calc(3s_+_var(--flicker)*mod(var(--i)*3,8)_+_var(--i)*0.1s)]',
+  '[animation:neon-on_0.3s_calc(var(--i)*0.11s)_both,neon-flicker_calc(var(--flicker)*8)_var(--turn)_infinite]',
 ].join(' ')
 
 // The first three shadows are the light of the tube, the others the haze around it.

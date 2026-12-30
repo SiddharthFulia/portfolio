@@ -18,8 +18,7 @@ const LETTERS = [
 const LETTER = [
   'inline-block [scale:1.05] motion-reduce:[animation:none]',
   '[text-shadow:0_0_20px_currentColor,0_0_40px_color-mix(in_srgb,currentColor_53%,transparent)]',
-  '[animation:text-light-up_0.3s_backwards]',
-  '[animation-delay:calc(var(--pace)*2*var(--i))]',
+  '[animation:text-light-up_0.3s_calc(var(--pace)*2*var(--i))_backwards]',
 ].join(' ')
 
 export default function AnimatedText({ text = 'Hello World!', pace = 80, first = '#22d3ee' }) { // pace in ms
