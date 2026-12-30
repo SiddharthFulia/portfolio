@@ -525,4 +525,37 @@ export default {
     { phone: true, do: async (page, help) => { await put(page, help.file("one.pdf")); await button(page, "Tick").tap(); for (const x of [0.3, 0.4, 0.5]) await tapAt(page, x, 0.4, true); await page.waitForTimeout(500); await result(page, help); help.assert.match(await page.locator(".tl-results").innerText(), /3 things/); const ink = await inkOf(page, 0, [0.2, 0.3, 0.7, 0.5]); near(ink[0], 0.3 - 7 / 595, 0.01); near(ink[2], 0.5 + 7 / 595, 0.01); } },
     { files: ["locked.pdf"], error: /locked/ },
   ],
+  "highlight-pdf": [
+    // dragging over the title marks the whole words, as a note that can be removed
+    { do: async (page, help) => {
+      await put(page, BOOK); await dragAt(page, [0.13, 0.095], [0.2, 0.11]); await page.waitForTimeout(500); const r = await result(page, help), [n] = await notes(r.bytes, "Highlight");
+      near(n.rect[0], 58, 3); near(n.rect[2], 60 + 141.6, 4); help.assert.ok(n.rect[1] < 740 && n.rect[3] > 757 && n.rect[3] < 772, JSON.stringify(n.rect)); help.assert.deepEqual([...n.color], [255, 225, 77]); help.assert.match((await help.words(r.bytes))[0], /^Beginnings/); alike(await seen(page, 0, 0.121, 0.1252), [255, 225, 77]);
+    } },
+    { do: async (page, help) => { await put(page, BOOK); await button(page, "Strike out").click(); await page.getByLabel("Words to mark").fill("CHAPTER 2"); await button(page, "Mark all").click(); await page.locator(".tl-note", { hasText: "Found 7 times on 2 pages" }).waitFor(); await page.waitForTimeout(500); help.assert.equal((await notes((await result(page, help)).bytes, "StrikeOut")).length, 7); } },
+    { phone: true, do: async (page, help) => { await put(page, TURNED); await button(page, "Underline").tap(); await page.locator(".pf-layer").waitFor(); const [t] = await places(TURNED.buffer); await tapAt(page, (t.x + 5) / 300, 1 - (t.y - 40) / 400, true); await page.waitForTimeout(600); const [n] = await notes((await result(page, help)).bytes, "Underline"); near(n.rect[0], 79, 3); near(n.rect[2], 80 + 128.4 + 1, 3); help.assert.ok(n.rect[1] < 200 && n.rect[3] > 220); } },
+    { do: async (page, help) => { await put(page, BOOK); await page.getByLabel("Words to mark").fill("zebra"); await button(page, "Mark all").click(); await page.locator(".tl-note", { hasText: "\"zebra\" is not in the text" }).waitFor(); void help; } },
+  ],
+  "redact-pdf": [
+    // what was searched for is nowhere in the file: not as text, not in a stream, not in the bookmarks or the details
+    { do: async (page, help) => {
+      await put(page, BOOK); await page.getByLabel("Words to black out").fill("chapter 2"); await button(page, "Black out all").click(); await page.locator(".tl-note", { hasText: "Found 7 times on 2 pages" }).waitFor(); await button(page, "Black it out").click();
+      const r = await result(page, help), d = await help.pdf(r.bytes), all = await everything(d), w = await help.words(r.bytes); help.assert.equal(w.length, 6); help.assert.equal(w[2], ""); help.assert.equal(w[3], ""); help.assert.match(w[0], /Line 6 of chapter 1/); help.assert.match(all, /of chapter 1/);
+      help.assert.doesNotMatch(all, /chapter 2|middle|A small book|Nobody|example\.com|Endings.{0,4}Dest/); help.assert.equal(d.getTitle(), undefined); help.assert.ok(!d.catalog.has(PDFName.of("Outlines")));
+      await button(page, "Show page 3 large").click(); await page.waitForTimeout(700); const [t] = (await places(BOOK.buffer)).filter((x) => x.page === 3 && /chapter 2/.test(x.str)); alike(await seen(page, 0, (t.x + 56) / t.W, 1 - (t.y + 3) / t.H), [0, 0, 0]); alike(await seen(page, 0, (t.x + 300) / t.W, 1 - (t.y + 30) / t.H), [255, 255, 255]);
+    } },
+    // a box drawn over a field and its text; the page beside it keeps its words, but no fields are left
+    { do: async (page, help) => {
+      await put(page, FORM); await button(page, "Next page").click(); await dragAt(page, [0.08, 0.24], [0.5, 0.3]); await button(page, "Black it out").click(); const r = await result(page, help), d = await help.pdf(r.bytes), all = await everything(d);
+      help.assert.doesNotMatch(all, /kept|Second sheet|Widget|AcroForm|person/); const w = await help.words(r.bytes); help.assert.match(w[0], /Application/); help.assert.equal(w[1], ""); help.assert.equal(w[2], "Third sheet"); await button(page, "Show page 2 large").click(); await page.waitForTimeout(700); alike(await seen(page, 0, 0.3, 0.27), [0, 0, 0]); alike(await seen(page, 0, 0.7, 0.27), [255, 255, 255]);
+    } },
+    // both pages share one list of pictures; the picture of the blacked out page may not stay in it. Notes, spoken texts and a hidden layer hide words as well
+    { do: async (page, help) => {
+      await put(page, SHARED); await button(page, "Next page").click(); await dragAt(page, [0.05, 0.05], [0.95, 0.95]); await button(page, "Black it out").click(); const r = await result(page, help), d = await help.pdf(r.bytes), all = await everything(d);
+      help.assert.match(all, /Open words/); help.assert.doesNotMatch(all, /SECRET/); const pics = d.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image")); help.assert.equal(pics.length, 3); // page 2, page 3 with the hidden layer, and the picture page 1 shows
+      help.assert.ok(!pics.some(([, o]) => o.dict.get(PDFName.of("Width"))?.asNumber() === 31)); help.assert.match(await page.locator(".tl-results").innerText(), /Page 3 became a picture too/);
+    } },
+    // a finger on a word
+    { phone: true, do: async (page, help) => { await put(page, BOOK); await page.locator(".pf-layer").waitFor(); await tapAt(page, 70 / 595, 1 - 748 / 842, true); await page.locator(".pf-thing").waitFor(); const b = await share(page, page.locator(".pf-thing")); near(b[0] * 595.28, 60, 2); near(b[2] * 595.28, 60 + 141.6, 3); await button(page, "Black it out").tap(); const r = await result(page, help); help.assert.equal((await help.words(r.bytes))[0], ""); help.assert.doesNotMatch(await everything(await help.pdf(r.bytes)), /Beginnings/); } },
+    { files: ["three.pdf"], error: /Mark something first/ },
+  ],
 };
