@@ -110,6 +110,11 @@
   .rh-box { gap: 6px; padding: 6px; border-radius: 13px; }
   .rh-key.rh-key, .rh-box[data-over] .rh-next, .rh-box .board-chip.ant-btn { min-height: 44px; }
 }
+/* No room for a ticket: the keys alone, the result stands beside the stage and is still read out. */
+@container station (max-height: 96px) {
+  .rh-box[data-over] { justify-content: center; }
+  .rh-box[data-over] .rh-display { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
 /* On a low phone the goal stands on the display until the first move, not over the vehicles. */
 .game-stage:has(.rh) > .game-says { display: none; }
 .rh .game-says { position: static; width: auto; max-width: none; padding: 0; border: 0; background: none; font: inherit; text-align: left; transform: none; }
