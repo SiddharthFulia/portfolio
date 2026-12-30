@@ -377,6 +377,11 @@ export default function GameShell({
   const keysRef = useRef({})
   const keyNames = status === 'playing' || status === 'ready' ? controls.map((c) => c.key).join(' ') : ''
   keysRef.current = { keyNames, onPause: showGameOverOverlay ? undefined : onPause, onRestart, pauseKey, restartKey, rulesOpen, onDifficultyChange, onModeRestart: onModeRestart || onRestart }
+  // Who reads the rules does not lose a life meanwhile. The game goes on from the
+  // pause card, not by itself: closing the window is no time to react.
+  const running = useRef(false)
+  running.current = status === 'playing'
+  useEffect(() => { if (rulesOpen && running.current) keysRef.current.onPause?.() }, [rulesOpen])
   useEffect(() => {
     const onKey = (e) => {
       const { keyNames, onPause, onRestart, pauseKey, restartKey, rulesOpen } = keysRef.current

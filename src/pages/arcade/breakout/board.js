@@ -289,8 +289,7 @@ export default function makeBoard(canvas, area, host) {
   const release = () => { hands.fire = false }
   const pause = () => { if (mode === 'playing') setMode('paused') }
   const away = () => { if (document.hidden) pause() }
-  const reads = (e) => { if (e.target.closest?.('[role="dialog"]')) pause() } // the rules lie over the board
-  const heard = [[window, 'keydown', key], [window, 'keyup', key], [window, 'pointermove', point], [area, 'pointerdown', press], [window, 'pointerup', release], [window, 'pointercancel', release], [window, 'blur', () => { hands.left = hands.right = hands.fire = false }], [document, 'visibilitychange', away], [document, 'focusin', reads]]
+  const heard = [[window, 'keydown', key], [window, 'keyup', key], [window, 'pointermove', point], [area, 'pointerdown', press], [window, 'pointerup', release], [window, 'pointercancel', release], [window, 'blur', () => { hands.left = hands.right = hands.fire = false }], [document, 'visibilitychange', away]]
   heard.forEach(([on, what, does]) => on.addEventListener(what, does, { passive: what !== 'keydown' }))
 
   raf = requestAnimationFrame((now) => { last = now; frame(now) })
