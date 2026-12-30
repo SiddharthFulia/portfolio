@@ -191,7 +191,7 @@ bool isTurn(const string& word, const string& other) {
           return false
         }
         const double = a + a, border = bordersOf(b)
-        yield { at: 'length', say: `Both have ${letters(n)}, so go on. Written twice, the word gives “${double}”. Every turn is a piece of it.`, double: { cells: double }, b: { cells: b }, border: { cells: [] } }
+        yield { at: 'length', say: `Both have ${letters(n)}. Write the word twice: “${double}”. Now look for the other word in it. It has room up to place ${n}.`, double: { cells: double }, b: { cells: b, shift: n, tone: { now: range(0, n) } }, border: { cells: [] } }
         const top = Math.max(...border), at = border.indexOf(top)
         yield { at: 'table', say: top ? `Build the table for “${b}”. ${at + 1 === n ? 'It' : `“${b.slice(0, at + 1)}”`} begins and ends with “${b.slice(0, top)}”, so there stands a ${top}.` : `Build the table for “${b}”. No beginning of it ends in the way it starts, so all numbers are 0.`, double: { cells: double }, b: { cells: b, shift: 0, tone: top ? { pair: [...range(0, top), ...range(at + 1 - top, at + 1)] } : {} }, border: { cells: border, tone: top ? { pair: [at] } : {} } }
         let k = 0

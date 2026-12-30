@@ -1,5 +1,7 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 const letters = (n) => (n === 1 ? '1 letter' : `${n} letters`)
+// The places where a word of m letters has room in a text of n
+const room = (n, m) => (m === n ? 'only at place 0' : m === n - 1 ? 'at the places 0 and 1' : `at the places 0 to ${n - m}`)
 const bordersOf = (word) => {
   const border = [0]
   for (let i = 1, k = 0; i < word.length; i++) {
@@ -92,6 +94,7 @@ export default {
       views: { text: { type: 'row', label: 'text' }, word: { type: 'row', label: 'word' } },
       *steps({ text, word }) {
         const n = text.length, m = word.length
+        if (m <= n) yield { at: 'place', say: `The text has ${letters(n)}, the word has ${m}. So it can begin ${room(n, m)}. Further to the right it has no room.`, vars: {}, text: { cells: text }, word: { cells: word, shift: n - m, tone: { now: range(0, m) } } }
         for (let place = 0; place + m <= n; place++) {
           let k = 0
           const draw = (at, say, tone, vars = {}) => ({ at, say, vars: { place, k, ...vars }, text: { cells: text, at: { place }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + place)])) }, word: { cells: word, shift: place, tone } })
@@ -187,7 +190,7 @@ int findWord(const string& text, const string& word) {
           yield { at: 'long', say: 'The word is longer than the text, so it cannot be in it. The answer is -1.', text: { cells: text }, word: low(0) }
           return -1
         }
-        yield { at: 'first', say: `Work out the fingerprint of “${word}”. In this drawing it is ${wanted}.`, vars: { wanted }, text: { cells: text }, word: low(0, { now: range(0, m) }) }
+        yield { at: 'first', say: `The word can begin ${room(n, m)}. Work out its fingerprint first. In this drawing “${word}” gives ${wanted}.`, vars: { wanted }, text: { cells: text }, word: low(n - m, { now: range(0, m) }) }
         let current = print(text.slice(0, m))
         yield { at: 'first', say: `The first piece of the text with ${letters(m)} is “${text.slice(0, m)}”. Its fingerprint is ${current}.`, vars: { wanted, current }, text: { cells: text, span: { piece: [0, m - 1] }, tone: { now: range(0, m) } }, word: low(0) }
         for (let place = 0; place + m <= n; place++) {
@@ -319,7 +322,8 @@ int findWord(const string& text, const string& word) {
         const n = text.length, m = word.length, border = bordersOf(word)
         const table = (tone = {}, upTo = m) => ({ cells: border.slice(0, upTo), tone })
         const repeats = border.findIndex((b) => b > 0)
-        yield { at: 'table', say: repeats < 0 ? 'Build the table from the word. No beginning of it ends in the way it starts, so there are only zeros.' : `Build the table from the word. “${word.slice(0, repeats + 1)}” begins and ends with ${word[0]}, so there stands a 1.`, text: { cells: text }, word: { cells: word, shift: 0, tone: repeats < 0 ? {} : { pair: [0, repeats] } }, border: table({ [repeats < 0 ? 'kept' : 'pair']: repeats < 0 ? range(0, m) : [repeats] }) }
+        if (m <= n) yield { at: 'table', say: `The word can begin ${room(n, m)}. Before the search, look at the word alone and build its table.`, text: { cells: text }, word: { cells: word, shift: n - m, tone: { now: range(0, m) } }, border: table() }
+        yield { at: 'table', say: repeats < 0 ? 'No beginning of the word ends in the way it starts, so there are only zeros in the table.' : `“${word.slice(0, repeats + 1)}” begins and ends with ${word[0]}, so there stands a 1.`, text: { cells: text }, word: { cells: word, shift: 0, tone: repeats < 0 ? {} : { pair: [0, repeats] } }, border: table({ [repeats < 0 ? 'kept' : 'pair']: repeats < 0 ? range(0, m) : [repeats] }) }
         const top = Math.max(...border), at = border.indexOf(top)
         if (top > 1) yield { at: 'table', say: `“${word.slice(0, at + 1)}” begins and ends with “${word.slice(0, top)}”, so there stands a ${top}. The table is ready.`, word: { cells: word, shift: 0, tone: { pair: [...range(0, top), ...range(at + 1 - top, at + 1)] } }, border: table({ pair: [at] }) }
         let k = 0
