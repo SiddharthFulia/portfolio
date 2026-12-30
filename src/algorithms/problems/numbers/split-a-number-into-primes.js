@@ -13,7 +13,7 @@ function splitTree(n, factors, rest, tone) {
     at = cells.length - 1
   }
   const primes = cells.map((_, i) => i).filter((i) => i % 2 === 1)
-  return { cells, kids, root: 0, tone: { good: primes, [tone]: [at] } }
+  return { cells, kids, root: 0, tone: { good: tone === 'good' ? [...primes, at] : primes, ...(tone === 'good' ? {} : { [tone]: [at] }) } }
 }
 const product = (list) => list.join(' · ')
 

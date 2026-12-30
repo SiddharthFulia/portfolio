@@ -186,7 +186,7 @@ def smallest_teams(sizes):
     note = [0] * (top + 1)                 #@ begin
     p = 2
     while p * p <= top:
-        if note[p] == 0:                   #@ walk write
+        if note[p] == 0:                   #@ walk
             for m in range(p * p, top + 1, p):   #@ write
                 if note[m] == 0:           #@ write
                     note[m] = p            #@ write

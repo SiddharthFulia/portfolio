@@ -45,7 +45,7 @@ export default {
     },
   },
   examples: [
-    { in: { ranges: [[5, 13], [1, 10], [14, 16], [20, 30]] }, out: [4, 4, 0, 2], why: 'From 5 to 13 the primes are 5, 7, 11 and 13. Up to 10 they are 2, 3, 5 and 7. From 14 to 16 there is none, and from 20 to 30 there are 23 and 29.' },
+    { in: { ranges: [[5, 13], [1, 10], [14, 16], [20, 29]] }, out: [4, 4, 0, 2], why: 'From 5 to 13 the primes are 5, 7, 11 and 13. Up to 10 they are 2, 3, 5 and 7. From 14 to 16 there is none, and from 20 to 29 there are 23 and 29.' },
     { in: { ranges: [[7, 7], [8, 8]] }, out: [1, 0], why: 'A list may consist of a single house. 7 is prime, 8 is not.' },
     { in: { ranges: [[1, 1], [2, 3]] }, out: [0, 2], why: '1 is not a prime number. 2 and 3 both are.' },
   ],
@@ -66,7 +66,7 @@ export default {
       yield { say: 'The first helper has the houses 5 to 13. Both ends belong to the list.', street: street(30, { pair: range(5, 14) }), lists: asked(ranges, [], { now: [[0, 0], [0, 1]] }) }
       yield { say: 'Prime numbers among them are 5, 7, 11 and 13. So 4 lamps are needed.', street: street(30, { pair: range(5, 14).filter((x) => !isPrime(x)), good: primes(5, 13) }), lists: asked(ranges, [4], { good: [[0, 2]] }) }
       yield { say: 'The second list overlaps with the first. 5 and 7 count here again. The 1 is not prime.', street: street(30, { pair: range(1, 11).filter((x) => !isPrime(x)), good: primes(1, 10) }), lists: asked(ranges, [4, 4], { good: [[1, 2]] }) }
-      yield { say: 'From 14 to 16 there is no prime at all, and from 20 to 30 there are two. The answer is 4, 4, 0, 2.', street: street(30, { good: primes(20, 30) }), lists: asked(ranges, [4, 4, 0, 2], { good: [[0, 2], [1, 2], [2, 2], [3, 2]] }) }
+      yield { say: 'From 14 to 16 there is no prime at all, and from 20 to 29 there are two. The answer is 4, 4, 0, 2.', street: street(30, { good: primes(20, 29) }), lists: asked(ranges, [4, 4, 0, 2], { good: [[0, 2], [1, 2], [2, 2], [3, 2]] }) }
     },
   },
   cases: [
@@ -96,12 +96,12 @@ export default {
       idea: ['Go through the houses of each list one by one. Test each number for being prime by trying divisors up to its root, and count those that pass.'],
       right: 'Each house on the list is tested exactly once and no other house is. A number without a divisor up to its root has none beyond it either, so the test is right, and so is the count.',
       use: 'For one or two short lists. It needs no table, so it also works when the numbers are huge but close together.',
-      views: { lists: { type: 'grid', label: 'the lists of the helpers' }, houses: { type: 'row', label: 'houses of the current list, up to 12 of them' } },
+      views: { lists: { type: 'grid', label: 'the lists of the helpers' }, houses: { type: 'row', label: 'houses of the current list, up to 10 of them' } },
       *steps({ ranges }) {
         const out = []
         for (const [i, [a, b]] of ranges.entries()) {
           const houses = range(a, b + 1), found = houses.filter(isPrime)
-          if (houses.length > 12) {
+          if (houses.length > 10) {
             out.push(found.length)
             yield { at: ['test', 'done'], say: `The houses ${a} to ${b} are ${houses.length}. Testing each of them finds ${streets(found.length)}.`, vars: { first: a, last: b, count: found.length }, lists: asked(ranges, out, { good: [[i, 2]] }), houses: { cells: [] } }
             continue
