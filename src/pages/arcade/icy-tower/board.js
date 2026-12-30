@@ -149,12 +149,12 @@ export default function makeBoard(canvas, host) {
   /* ── The picture ─────────────────────────────────── */
   const word = (x, ...rest) => { ctx.save(); ctx.translate(x - W / 2, 0); say(ctx, rest[0], W / 2, ...rest.slice(1)); ctx.restore() } // also beside the world, where say() would push it back in
   const ledges = (up, pan) => {
-    const k = canvas.width / view.w, [l, r] = shaft.faces
+    const k = canvas.width / view.w, size = `${canvas.width}x${canvas.height}`, [l, r] = shaft.faces
     for (const b of s.ledges) {
       const y = b.y - pan + (b.dip || 0)
       if (y < view.top - 50 || y > view.bottom + 10) continue
       const floor = b.w > 300, x0 = Math.max(l, X(b.x - 12) + 12), x1 = Math.min(r, X(b.x + b.w + 12) - 12)
-      if (b.k !== k) { b.k = k; b.pic = paintLedge(x1 - x0, k, placeOf((EYE + s.up - b.y) / FLOOR), floor, Math.round(b.x * 31 + b.w * 7)) }
+      if (b.size !== size) { b.size = size; b.pic = paintLedge(x1 - x0, k, placeOf((EYE + s.up - b.y) / FLOOR), floor, Math.round(b.x * 31 + b.w * 7)) }
       if (b.shade ??= placeOf((EYE + s.up - b.y) / FLOOR) < PLACES.length - 1) { ctx.globalAlpha = 0.3; ctx.fillStyle = '#04102a'; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2 + 16, y + 34, (x1 - x0) / 2, 15, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1 }
       ctx.drawImage(b.pic.c, x0 - LEDGE_AT[0], y - LEDGE_AT[1], b.pic.w, b.pic.h)
     }

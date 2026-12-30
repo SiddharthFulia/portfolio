@@ -193,12 +193,11 @@ function paintPool(g, w) {
 }
 
 export function makeShaft(view, canvas) {
-  let parts = {}, scale = 0, stretch = 1, faceL = WALL, faceR = W - WALL
+  let parts = {}, scale = 0, stage = '', stretch = 1, faceL = WALL, faceR = W - WALL
   const X = (x) => W / 2 + (x - W / 2) * stretch
   const fit = () => {
-    const k = canvas.width / view.w
-    if (k === scale) return
-    scale = k; parts = {}
+    if (stage === (stage = `${canvas.width}x${canvas.height}`)) return
+    scale = canvas.width / view.w; parts = {}
     stretch = Math.max(1, Math.min(1.5, (view.w - 130) / W))
     faceL = X(WALL + HALF) - HALF; faceR = X(W - WALL - HALF) + HALF
   }
