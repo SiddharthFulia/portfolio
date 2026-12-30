@@ -16,3 +16,6 @@
 .seat-tray .disc[data-empty] { background: rgb(0 0 0 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
 .seat-tray .disc[data-empty]::before { display: none; }
 @media (prefers-reduced-motion: reduce) { .cc-to { animation: none; } }
+
+/* On a phone the switch stands under the board; the one of the side column stays away. */
+@media (max-width: 1023px), (max-height: 540px) and (orientation: landscape) { .rail-set:has(.cc-players) { display: none; } }

@@ -499,7 +499,7 @@ export default function ChineseCheckers() {
       footer={
         <>
           <BoardTools at="rail" cols={1}>{again}</BoardTools>
-          <div className="rail-set max-lg:hidden"><p aria-hidden="true">Players</p>{players}</div>
+          <div className="rail-set"><p aria-hidden="true">Players</p>{players}</div>
         </>
       }
     >
