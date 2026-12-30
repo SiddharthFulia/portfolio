@@ -139,15 +139,14 @@ function paintCloud(g, w, h, seed) {
 }
 
 export function makeGarden(view, canvas) {
-  let own = {}, scale = 0
+  let own = {}, stage = ''
   const part = (name, w, h, paint) => own[name] ??= sheet(w, h, canvas.width / view.w, paint)
   const put = (ctx, s, x, y) => ctx.drawImage(s.c, x, y, s.w, s.h)
 
   return {
     // `up` how high it is, `now` in frames
     draw(ctx, up, now) {
-      const k = canvas.width / view.w
-      if (k !== scale) { scale = k; own = {} }
+      if (stage !== (stage = `${canvas.width}x${canvas.height}`)) own = {}
       const still = calm.matches, wide = view.w + 40, left = view.left - 20
       const [top, low] = skyAt(up), high = up / 10
       const c = ctx.createLinearGradient(0, view.top, 0, view.bottom)
