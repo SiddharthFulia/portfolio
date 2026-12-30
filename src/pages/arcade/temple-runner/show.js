@@ -235,7 +235,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         const speed = run.pace * METRE
         end = { cause: e.cause, hit: e.hit, t: 0, real: 0, s: run.gone * METRE, speed, high: run.height * UP, edge: Math.max(0.42, Math.min(0.6, EDGE / speed)) }
         side = e.cause === 'corner' && corner ? corner.dir : x > 0.5 ? -1 : 1
-        pose.hit = { side, speed, edge: end.edge, hang: HANGS }
+        pose.hit = { side: e.cause === 'monkey' ? side : -side, speed, edge: end.edge, hang: HANGS } // they turn towards the camera
         kick = e.cause === 'monkey' ? 1 : 0.4
         if (e.cause === 'gap') throwAt(x, 0.2, -0.6, { color: ['#d9c79c', '#c3ab7c', '#e8dcb8'], n: 9, size: 0.4, life: 0.6, speed: 3, up: 1.4, wide: 0.7 }) // little: the face is to be seen
       }
