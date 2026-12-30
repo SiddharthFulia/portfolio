@@ -167,7 +167,7 @@ export default function BoardWindow({ b }) {
           <h2 id={`${id}-title`}>Scoreboard <span>{title}</span></h2>
           <Button variant="bare" className="bw-x" aria-label="Close the scoreboard" onClick={close}><X size={20} aria-hidden="true" /></Button>
         </header>
-        <div className="bw-pick">
+        <div className="bw-pick" data-levels={(board.levels && board.modes.length < 2) || undefined}>
           {board.levels && <CategoryRail small className="bw-levels" cell={board.levels.length < 6 ? 60 : undefined} label={board.levels.length < 6 ? 'Which list' : 'Level'} value={level} onChange={setLevel} options={board.levels} />}
           {board.modes.length > 1 && <CategoryRail small cell={60} label="Difficulty" value={difficulty} onChange={setDifficulty} options={board.modes.map((m) => ({ key: m, label: m }))} />}
           <CategoryRail small cell={80} label="Which scores" value={span} onChange={setSpan} options={SPANS} />

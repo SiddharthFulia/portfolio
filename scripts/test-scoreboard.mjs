@@ -18,7 +18,7 @@ ok('and says what counts there', Object.values(BOARDS).every((b) => KINDS[b.kind
 ok('ten people, each with a name of their own', new Set(PEOPLE.map((p) => p.name)).size === 10 && nameOf('kwame') === 'Kwame' && nameOf('nobody') === '')
 ok('a runner has its five, every other game all ten', peopleOf(BOARDS['temple-runner']).length === 5 && peopleOf(BOARDS.flappy).length === 10)
 
-for (const [slug, v, want] of [['flappy', 23, '23'], ['icy-tower', 40, '40'], ['tower-defense', 12, 'Wave 12'], ['minesweeper', 83000, '1:23'], ['mini-rts', 83400, '1:23.4'], ['reaction', 243, '243 ms'], ['reaction', 1230, '1.23 s'], ['lights-out', 0, 'Fewest'], ['lights-out', 2, '+2'], ['golf', 31, '31']]) ok(`${slug}: ${v} is written ${want}`, sayValue(BOARDS[slug], v) === want, sayValue(BOARDS[slug], v))
+for (const [slug, v, want] of [['flappy', 23, '23'], ['icy-tower', 40, '40'], ['tower-defense', 12, 'Wave 12'], ['minesweeper', 83000, '1:23'], ['mini-rts', 83400, '1:23.4'], ['reaction', 243, '243 ms'], ['reaction', 1230, '1.23 s'], ['lights-out', 0, 'Fewest'], ['lights-out', 2, '+2'], ['golf', 31, '31 strokes'], ['sokoban', 1, '1 move']]) ok(`${slug}: ${v} is written ${want}`, sayValue(BOARDS[slug], v) === want, sayValue(BOARDS[slug], v))
 ok('metres are called metres', sayValue(BOARDS['subway-runner'], 230) === '230 m')
 ok('a time over an hour', clockOf(3_725_000) === '62:05')
 

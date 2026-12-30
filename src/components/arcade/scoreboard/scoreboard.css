@@ -33,6 +33,9 @@
 .bw-pick { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; padding: 0 var(--bw-pad) 16px; border-bottom: 1px solid var(--line); }
 
 .bw-levels { grid-column: 1 / -1; min-width: 0; }
+.bw-levels .rail-line { justify-content: center; }
+.bw-pick[data-levels] { grid-template-columns: minmax(0, 1fr) 252px; }
+.bw-pick[data-levels] .bw-levels { grid-column: auto; }
 
 .bw-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 0; }
 .bw-list, .bw-me { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(var(--ink-1-c) / 0.25) transparent; }
@@ -88,7 +91,7 @@
   .bw[data-closing] { transform: translateY(40px); }
   .bw header { padding: 8px 6px 6px 18px; }
   .bw h2 { font-size: 1.1875rem; }
-  .bw-pick { grid-template-columns: 1fr; gap: 8px; padding-bottom: 12px; }
+  .bw-pick.bw-pick { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 12px; }
   .bw-body { display: block; overflow-y: auto; overscroll-behavior: contain; }
   .bw-list, .bw-me { overflow: visible; }
   .bw-list { min-height: 62%; padding: 10px 8px 18px; }
@@ -105,7 +108,8 @@
   .bw h2 { align-self: center; padding: 6px 14px 6px max(16px, env(safe-area-inset-left)); font-size: 1.0625rem; }
   .bw h2 span { display: block; margin: 0; font-size: 0.8125rem; }
   .bw-x { align-self: center; order: 1; margin: 6px 10px 6px 4px; }
-  .bw-pick { padding: 6px 0; border: 0; }
+  .bw-pick.bw-pick { grid-template-columns: 1.15fr 1fr; gap: 6px 8px; padding: 6px 0; border: 0; }
+  .bw-pick.bw-pick[data-levels] { grid-template-columns: minmax(0, 1fr) 224px; }
   .bw-body { grid-column: 1 / -1; order: 2; display: grid; grid-template-columns: minmax(0, 1fr) 290px; overflow: hidden; border-top: 1px solid var(--line); }
   .bw-list, .bw-me { overflow-y: auto; }
   .bw-me { border: 0; border-left: 1px solid var(--line); padding: 12px 16px; }
@@ -131,7 +135,12 @@
   .game-overlay-in:has(.board-end) h2 { font-size: 2.125rem; }
   .game-overlay-in:has(.board-end) .nb-mark { width: 112px; }
 }
+@container (max-height: 560px) {
+  .game-overlay-in:has(.board-end) .nb { flex-direction: row; gap: 10px; }
+  .game-overlay-in:has(.board-end) .nb-mark { width: 60px; }
+}
 @container (max-height: 420px) {
+  .game-overlay-in:has(.board-end) { gap: 8px; max-width: 34rem; padding-block: 10px; }
   .board-end { flex-flow: row wrap; justify-content: center; gap: 2px 8px; }
   .board-end .board-offer { flex: 1 1 14rem; width: auto; min-height: 44px; }
   .board-end .board-sent { order: 1; flex: 1 1 100%; }
@@ -141,7 +150,8 @@
 /* Five buttons in the title bar of a narrow phone: closer together, so that the
    whole title still fits beside them. */
 @media (max-width: 409px) {
-  .game-bar > div:has(> button:nth-of-type(5)) { padding-right: 4px; }
+  .game-bar > div:has(> button:nth-of-type(5)) { padding-inline: 0 4px; }
+  .game-bar > div:has(> button:nth-of-type(5)) > div:has(> h1) { margin-left: -14px; }
   .game-bar > div:has(> button:nth-of-type(5)) > button { margin-left: -6px; }
 }
 

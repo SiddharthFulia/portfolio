@@ -4,6 +4,7 @@
 import { CASTS } from '../runner/casts.js'
 
 const number = (v) => v.toLocaleString()
+const counted = (one, many) => (v) => `${number(v)} ${v === 1 ? one : many}`
 /** 83000 -> 1:23, 83400 -> 1:23.4 */
 export const clockOf = (ms) => {
   const tenths = Math.floor(ms / 100), s = Math.floor(tenths / 10)
@@ -20,8 +21,8 @@ const msOf = (text) => {
 export const KINDS = {
   points: { column: 'Score', say: number },
   time: { column: 'Time', say: clockOf },
-  moves: { column: 'Moves', say: number, then: true },
-  strokes: { column: 'Strokes', say: number, then: true },
+  moves: { column: 'Moves', say: counted('move', 'moves'), then: true },
+  strokes: { column: 'Strokes', say: counted('stroke', 'strokes'), then: true },
 }
 
 export const MODES = ['Easy', 'Medium', 'Hard']
