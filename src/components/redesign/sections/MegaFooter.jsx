@@ -167,9 +167,9 @@ export default function MegaFooter() {
               </ul>
             </div>
           ))}
-          <div>
+          <div className="max-md:col-span-2">
             <h3 className="eyebrow mb-1.5 md:mb-4">Siddharth</h3>
-            <ul className="md:space-y-1">
+            <ul className="gap-x-6 max-md:columns-2 md:space-y-1">
               <li><Link to="/about" className={LINK}>About</Link></li>
               <li><Link to="/projects" className={LINK}>Projects</Link></li>
               <li><Link to={AI_HOME} className={LINK}>AI</Link></li>
