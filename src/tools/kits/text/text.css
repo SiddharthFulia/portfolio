@@ -114,6 +114,7 @@
 .tx-numerals li { display: grid; justify-items: center; gap: 0.2rem; min-width: 5rem; border: 1px solid var(--line-strong); border-radius: 16px; padding: 0.8rem 1rem; background: linear-gradient(170deg, color-mix(in srgb, var(--cat-ai) 15%, transparent), transparent 70%); }
 .tx-numerals b { font-family: var(--font-serif); font-size: 2.25rem; font-weight: 400; line-height: 1.15; } .tx-numerals span { font-variant-numeric: tabular-nums; color: var(--text-2); }
 .tx-numerals li + li { position: relative; } .tx-numerals li + li::before { content: "+"; position: absolute; left: -0.72rem; top: 50%; translate: 0 -50%; font-weight: 600; color: var(--text-2); }
+.tx-numerals[data-apart] li + li::before { content: "\00b7"; left: -0.5rem; }
 .tx-spelled { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .tx-spelled li:not(.tx-gap) { display: grid; min-width: 6.4rem; border: 1px solid var(--line-strong); border-radius: 15px; padding: 0.55rem 0.9rem 0.65rem; }
 .tx-spelled b { font-size: 1.625rem; font-weight: 650; line-height: 1.2; } .tx-spelled span { color: var(--text-2); } .tx-spelled .tx-gap { width: 1rem; }

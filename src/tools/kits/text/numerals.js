@@ -1,6 +1,6 @@
 // Numbers in words, and the way the Romans wrote them.
 import { problem } from "../../problem.js";
-import { many } from "./units.js";
+import { many, plainDigits } from "./units.js";
 import { Numerals, h } from "./view.js";
 
 const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
@@ -70,10 +70,17 @@ const LINE = "\u0305";
 const bar = (s) => Array.from(s, (c) => c + LINE).join("");
 export const romanNumerals = {
   kind: "form",
-  fields: [{ id: "n", label: "A number, or Roman numerals", type: "text", default: "2027", placeholder: "for example 2027 or MMXXVII" }],
+  fields: [{ id: "n", label: "A number, a date or Roman numerals", type: "text", default: "2027", placeholder: "for example 2027, 30/12/2026 or MMXXVII" }],
   compute({ n }) {
-    const s = String(n).normalize("NFKC").trim().replace(/[\s.,_]/g, "").toUpperCase();
+    const s = plainDigits(String(n)).normalize("NFKC").trim().replace(/[\s.,_]/g, "").toUpperCase();
     if (!s) problem("Write a number such as 2027, or Roman numerals such as MMXXVII.");
+    const date = /^(?:(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})|(\d{4})-(\d{1,2})-(\d{1,2}))$/.exec(plainDigits(String(n)).trim());
+    if (date) {
+      const list = (date[1] ? [date[1], date[3], date[4]] : [date[7], date[6], date[5]]).map(Number);
+      if (list.some((v) => !v)) problem("The Romans had no sign for zero, so there is no day, month or year 0.");
+      if (list[0] > 31 || list[1] > 31 || (list[0] > 12 && list[1] > 12)) problem("That is no date. Write it as day, month and year, for example 30/12/2026.");
+      return { big: { label: list.join("/"), value: list.map(roman).join(" \u00b7 ") }, picture: h(Numerals, { parts: list.map((v) => [roman(v), v]), apart: true }), note: "In the order you wrote it, with a dot between the parts." };
+    }
     if (/^\d+$/.test(s)) {
       const v = Number(s);
       if (!v) problem("The Romans had no sign for zero.");
@@ -85,6 +92,8 @@ export const romanNumerals = {
     if (!/^[IVXLCDM]+$/.test(plain)) problem(`Roman numerals only use I, V, X, L, C, D and M${/[A-Z]/.test(plain) ? `, so ${[...plain].find((c) => !"IVXLCDM".includes(c))} does not fit` : ""}.`);
     if (plain.length > 40) problem("That is longer than any number the Romans wrote.");
     const val = Object.fromEntries(ROMAN.map(([v, r]) => [r, v])), list = [...s.matchAll(/([IVXLCDM])(\u0305?)/g)].map((m) => val[m[1]] * (m[2] ? 1000 : 1));
+    const twice = list.findIndex((v, i) => i > 1 && list[i - 1] < v && list[i - 2] < v);
+    if (twice > 0) problem(`${s} can be read in two ways, so it is no Roman number. Only one smaller letter stands in front of a larger one, as in IX.`);
     const sum = list.reduce((t, v, i) => t + (v < (list[i + 1] ?? 0) ? -v : v), 0);
     const high = sum > 3999 ? Math.floor(sum / 1000) : 0, right = (high ? bar(roman(high)) : "") + roman(sum - high * 1000);
     if (sum > 3_999_999 || sum < 1) problem("These letters do not make a number the usual way.");

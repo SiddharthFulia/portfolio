@@ -255,8 +255,8 @@ export const Tally = ({ rows }) => {
   );
 };
 
-export const Numerals = ({ parts }) => (
-  <ol className="tx-numerals">{parts.map(([r, v], i) => <li key={i}><b>{r}</b><span>{many(v)}</span></li>)}</ol>
+export const Numerals = ({ parts, apart }) => (
+  <ol className="tx-numerals" data-apart={apart || undefined}>{parts.map(([r, v], i) => <li key={i}><b>{r}</b><span>{apart ? v : many(v)}</span></li>)}</ol>
 );
 
 export function Spelled({ tiles, lang }) {
