@@ -24,9 +24,12 @@
 //   • The modes are the site's own switch (CategoryRail), in as many columns
 //     as the narrow rail beside a game has room for.
 //   • Custom panel uses the site's <Slider> primitive (accent="amber").
+//     A setting that can only be 0 or 1 is a switch; its value stays a number.
 //   • Slider changes are debounced only visually; caller receives every
 //     update so games can live-tune where sensible.
 
+import { useId } from 'react'
+import { Switch } from 'antd'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import Slider from '../ui/Slider'
 
@@ -38,6 +41,7 @@ export default function DifficultySelect({
   customValues = {},
   onCustomChange,
 }) {
+  const id = useId()
   const setCustom = (key, v) => {
     if (!onCustomChange) return
     onCustomChange({ ...customValues, [key]: v })
@@ -62,14 +66,21 @@ export default function DifficultySelect({
         <div className="mt-3 rounded-xl glass-surface px-4 py-3 space-y-3">
           {Object.entries(customSchema).map(([key, spec]) => {
             const v = customValues[key] ?? spec.default
+            if (spec.min === 0 && spec.max === 1 && (spec.step ?? 1) === 1) {
+              return (
+                <div key={key} className="flex min-h-[44px] items-center justify-between gap-3">
+                  <label htmlFor={`${id}-${key}`} className="flex-1 cursor-pointer py-3 text-xs leading-tight text-ink-2">{spec.label || key}</label>
+                  <Switch id={`${id}-${key}`} checked={Number(v) === 1} onChange={(on) => setCustom(key, on ? 1 : 0)} />
+                </div>
+              )
+            }
             return (
               <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,140px)] items-center gap-3">
-                <label className="text-xs leading-tight text-ink-2">
-                  {spec.label || key}
-                </label>
+                <span className="text-xs leading-tight text-ink-2">{spec.label || key}</span>
                 <div className="flex items-center gap-2">
                   <Slider
                     accent="amber"
+                    aria-label={spec.label || key}
                     min={spec.min}
                     max={spec.max}
                     step={spec.step || 1}

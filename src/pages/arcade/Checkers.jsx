@@ -40,7 +40,7 @@ const RULES = [
   { heading: 'King promotion', body: 'A man that lands on the opponent\'s back rank is instantly crowned a King (marked with a crown). Kings move and jump in both diagonal directions.' },
   { heading: 'Draws', body: 'Chess-like 40-move / three-fold repetition rules aren\'t enforced here, but a position where neither side can force progress is a practical draw — restart the round.' },
   { heading: 'AI evaluation', body: 'Alpha-beta minimax to configured depth. Material with kings weighted 2-4× a man, plus positional weight for advancing pawns and centre control. Multi-capture moves are ordered first for stronger pruning.' },
-  { heading: 'Difficulty', body: 'Easy: depth 4, kings worth 2, forced captures on. Hard: depth 8, kings worth 4, forced captures on. Custom exposes AI depth, king value, forced-capture rule and multi-jump chain rule.' },
+  { heading: 'Difficulty', body: 'Easy: depth 4, kings worth 2, forced captures on. Hard: depth 8, kings worth 4, forced captures on. Custom lets you set AI depth and king value, whether you must capture, and whether one move may take several pieces.' },
 ]
 
 const DIFFICULTIES = {
@@ -52,8 +52,8 @@ const DIFFICULTIES = {
 const CUSTOM_SCHEMA = {
   aiDepth:       { label: 'AI depth',            min: 3, max: 9, step: 1, default: 6 },
   kingValue:     { label: 'King value ×',        min: 2, max: 5, step: 1, default: 3 },
-  forcedCapture: { label: 'Forced captures (0/1)', min: 0, max: 1, step: 1, default: 1 },
-  multiJump:     { label: 'Multi-jump chain (0/1)', min: 0, max: 1, step: 1, default: 1 },
+  forcedCapture: { label: 'You must capture', min: 0, max: 1, step: 1, default: 1 },
+  multiJump:     { label: 'Several jumps in one move', min: 0, max: 1, step: 1, default: 1 },
 }
 
 const N = 8

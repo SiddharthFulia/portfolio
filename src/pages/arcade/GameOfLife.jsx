@@ -58,7 +58,7 @@ const CUSTOM_SCHEMA = {
   initialDensity: { label: 'Initial density', min: 0.05, max: 0.80, step: 0.05, default: 0.30 },
   ruleVariant:    { label: 'Conway / Highlife / Seeds / Brain',      min: 0,   max: 3,   step: 1,  default: 0 },
   gridScale:      { label: 'Grid scale',      min: 0.5, max: 2.0, step: 0.1, default: 1.0 },
-  wrapToroidal:   { label: 'Wrap (0/1)',      min: 0,   max: 1,   step: 1,  default: 1 },
+  wrapToroidal:   { label: 'Edges are joined',      min: 0,   max: 1,   step: 1,  default: 1 },
 }
 
 const BASE_COLS = 80               // × the preset's grid scale

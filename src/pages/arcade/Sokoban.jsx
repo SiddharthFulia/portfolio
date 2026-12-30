@@ -41,7 +41,7 @@ const DIFFICULTIES = {
 const CUSTOM_SCHEMA = {
   hintBudget:   { label: 'Hints per level', min: 0,  max: 10,  step: 1,  default: 3 },
   undoDepth:    { label: 'Undo history',    min: 5,  max: 999, step: 5,  default: 500 },
-  showCounter:  { label: 'Move counter (0/1)', min: 0, max: 1, step: 1, default: 1 },
+  showCounter:  { label: 'Count the moves', min: 0, max: 1, step: 1, default: 1 },
   parLenience:  { label: 'Par leniency',    min: 0.5, max: 2.0, step: 0.05, default: 1.0 },
 }
 

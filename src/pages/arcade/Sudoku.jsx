@@ -61,8 +61,8 @@ const PRESET_DIFFICULTIES = {
 const CUSTOM_SCHEMA = {
   clueCount:    { label: 'Clue count',       min: 23, max: 45, step: 1, default: 32 },
   hintBudget:   { label: 'Hint budget',      min: 0,  max: 10, step: 1, default: 3 },
-  timerVisible: { label: 'Timer visible (0/1)', min: 0, max: 1, step: 1, default: 1 },
-  pencilAuto:   { label: 'Auto-fill pencils (0/1)', min: 0, max: 1, step: 1, default: 0 },
+  timerVisible: { label: 'Show the clock', min: 0, max: 1, step: 1, default: 1 },
+  pencilAuto:   { label: 'Fill in the notes', min: 0, max: 1, step: 1, default: 0 },
 }
 
 const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`

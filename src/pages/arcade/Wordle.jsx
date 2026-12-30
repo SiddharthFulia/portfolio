@@ -50,8 +50,8 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   attempts:   { label: 'Attempts',              min: 3, max: 10, step: 1, default: 6 },
-  hardMode:   { label: 'Hard mode (0/1)',       min: 0, max: 1,  step: 1, default: 0 },
-  strictDict: { label: 'Strict dictionary (0/1)', min: 0, max: 1, step: 1, default: 0 },
+  hardMode:   { label: 'Hints must be used',       min: 0, max: 1,  step: 1, default: 0 },
+  strictDict: { label: 'Only common words', min: 0, max: 1, step: 1, default: 0 },
 }
 
 const DEFAULT_ROWS = 6

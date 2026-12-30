@@ -56,8 +56,8 @@ const MODES = [...Object.keys(DIFFICULTIES), 'Custom']
 
 const CUSTOM_SCHEMA = {
   aiLookahead:  { label: 'AI strength',            min: 1, max: 4, step: 1, default: 2 },
-  chainStyle:   { label: 'Prefer long chains (0/1)', min: 0, max: 1, step: 1, default: 1 },
-  hexColorMode: { label: 'Hex colour mode (0/1)',  min: 0, max: 1, step: 1, default: 0 },
+  chainStyle:   { label: 'Computer likes long jumps', min: 0, max: 1, step: 1, default: 1 },
+  hexColorMode: { label: 'Tint the fields',  min: 0, max: 1, step: 1, default: 0 },
 }
 
 const EMPTY = 0

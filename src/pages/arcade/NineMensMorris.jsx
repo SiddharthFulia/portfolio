@@ -41,7 +41,7 @@ const RULES = [
   { heading: 'Phase 3 — Flying', body: 'The instant you have exactly 3 pieces left (in Custom mode this can be disabled), your remaining pieces can "fly" to ANY empty node — not just adjacent ones. This gives the losing side a last-chance comeback.' },
   { heading: 'Mills', body: 'Three of YOUR pieces in a straight line along one of the 16 pre-defined mill lines forms a "mill". Forming a mill (either by placing OR sliding into it) lets you remove one of the opponent\'s pieces. You cannot remove a piece that is already part of an opponent mill — unless ALL their pieces are in mills, in which case any is fair game.' },
   { heading: 'AI strategy', body: 'Alpha-beta minimax with a phase-aware heuristic: pieces on each side, mills formed, lines that need one more piece, and how many moves each side has left.' },
-  { heading: 'Difficulty', body: 'Easy uses AI depth 3 with a lower mill weight. Hard uses depth 6 and a heavier mill weight. Custom exposes AI depth, mill weight, the flying phase and mill-repeat: turn it off and closing a mill you opened on your previous move earns no capture.' },
+  { heading: 'Difficulty', body: 'Easy uses AI depth 3 with a lower mill weight. Hard uses depth 6 and a heavier mill weight. Custom lets you set AI depth, mill weight, "Fly with three left" and "A mill may close again": with that one off, closing a mill you opened on your previous move earns no capture.' },
 ]
 
 const DIFFICULTIES = {
@@ -53,8 +53,8 @@ const DIFFICULTIES = {
 const CUSTOM_SCHEMA = {
   aiDepth:       { label: 'AI depth',                min: 2, max: 7, step: 1,   default: 4 },
   phaseEval:     { label: 'Mill weight ×',           min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
-  millRepeat:    { label: 'Mill-repeat (0/1)',       min: 0, max: 1, step: 1,   default: 1 },
-  flyingEnabled: { label: 'Flying phase (0/1)',      min: 0, max: 1, step: 1,   default: 1 },
+  millRepeat:    { label: 'A mill may close again',       min: 0, max: 1, step: 1,   default: 1 },
+  flyingEnabled: { label: 'Fly with three left',      min: 0, max: 1, step: 1,   default: 1 },
 }
 
 const EMPTY = 0

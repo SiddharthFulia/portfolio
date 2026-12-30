@@ -47,7 +47,7 @@ const CUSTOM_SCHEMA = {
   boardH:       { label: 'Board height',      min: 6, max: 24, step: 1, default: 16 },
   mineDensity:  { label: 'Mine density %',    min: 5, max: 35, step: 1, default: 16 },
   safeRadius:   { label: 'Safe click radius', min: 0, max: 3,  step: 1, default: 1 },
-  noGuess:      { label: 'No-guess (0/1)',    min: 0, max: 1,  step: 1, default: 0 },
+  noGuess:      { label: 'Never needs a guess',    min: 0, max: 1,  step: 1, default: 0 },
 }
 
 const FLAG = 1

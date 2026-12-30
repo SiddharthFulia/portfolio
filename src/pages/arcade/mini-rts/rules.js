@@ -23,5 +23,5 @@ export const CUSTOM_SCHEMA = {
   startGold: { label: 'Starting gold', min: 40, max: 400, step: 10, default: 120 },
   fogRadius: { label: 'Sight radius',    min: 3,  max: 10,  step: 1,  default: 6 },
   aiAggro:   { label: 'AI aggression', min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
-  victoryHQOnly: { label: 'HQ-only victory (0/1)', min: 0, max: 1, step: 1, default: 1 },
+  victoryHQOnly: { label: 'The main base decides', min: 0, max: 1, step: 1, default: 1 },
 }
