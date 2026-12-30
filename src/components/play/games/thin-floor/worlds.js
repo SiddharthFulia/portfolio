@@ -50,6 +50,11 @@ function water({ y, deep, shallow, sky, sun, waves = 1, size = 160, glitter = 1 
         return d;
       }
       float lines(vec2 p) { return smoothstep(0.30, 0.95, net(p)); }
+      // A thin glint in every cell, each lit for a short moment of its own.
+      float glint(vec2 p) {
+        vec2 c = floor(p), h = dice(c), f = p - c - 0.5 - (h - 0.5) * vec2(0.4, 0.5);
+        return pow(0.5 + 0.5 * sin(uTime * (1.1 + 1.7 * h.y) + 6.28318 * h.x), 12.0) * exp(-dot(f * f, vec2(18.0, 90.0)));
+      }
       void main() {
         vec2 g = slope(vWorld.xz); float ring = 0.0;
         for (int i = 0; i < 6; i++) { vec2 d = vWorld.xz - uDrop[i].xy; float r = length(d), t = uDrop[i].z, w = exp(-pow((r - 0.4 - t * 2.4) / (0.18 + t * 0.2), 2.0)) * exp(-t * 1.5); g += normalize(d + 1e-4) * w * 0.7; ring += w + 0.8 * exp(-r * r * 3.0) * exp(-t * 3.5); }
@@ -59,9 +64,9 @@ function water({ y, deep, shallow, sky, sun, waves = 1, size = 160, glitter = 1 
         vec3 col = mix(uDeep, uShallow, 0.22 + 0.34 * hill * hill);
         col += uShallow * (0.75 * lines(vWorld.xz * 0.36 + g * 1.4) + 0.22 * lines(vWorld.xz * 0.85 - g)) * (1.0 - far);
         col = mix(col, uSky, clamp(f * 1.6 + far * 0.55, 0.0, 1.0));
-        // The sun: small sparks that come and go, not a sheet of white.
-        float toSun = max(dot(reflect(-V, N), uFrom), 0.0), spark = toSun < 0.8 ? 0.0 : 1.0 - smoothstep(0.004, 0.035, net(vWorld.xz * vec2(1.1, 2.2) + g * 3.0 + uTime * 0.12));
-        col += uSun * uGlitter * (1.1 * spark * pow(toSun, 20.0) + 0.10 * pow(toSun, 5.0));
+        // The sun: glints that come and go on the waves, not a sheet of white.
+        float toSun = max(dot(reflect(-V, N), uFrom), 0.0), spark = toSun < 0.8 ? 0.0 : glint(vWorld.xz * vec2(1.2, 2.3) + g * 2.0) + 0.6 * glint(vWorld.xz * vec2(2.1, 3.7) - g * 2.0 + 31.0);
+        col += uSun * uGlitter * (1.6 * spark * pow(toSun, 14.0) + 0.10 * pow(toSun, 5.0));
         col = mix(col, vec3(0.92, 0.97, 0.95), clamp(ring, 0.0, 0.85) * 0.75);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
