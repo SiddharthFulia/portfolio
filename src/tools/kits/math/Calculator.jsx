@@ -68,7 +68,7 @@ export const scientificCalculator = {
                 <li key={l.id}>
                   <button type="button" aria-label={`Change ${l.s}`} onClick={() => { spot.current = l.s.length; change({ line: l.s, done: false }); }}>{l.s}</button>
                   <button type="button" aria-label={`Use ${l.t}`} onClick={() => write(l.raw.includes("e") || l.raw.startsWith("-") ? `(${l.raw})` : l.raw)}><b>{l.t}</b></button>
-                  <CopyButton text={l.raw} label="" variant="ghost" aria-label={`Copy ${l.t}`} />
+                  <CopyButton text={l.raw} label="" variant="ghost" className="!min-w-[44px] !min-h-[44px] !px-0" aria-label={`Copy ${l.t}`} />
                 </li>
               ))}
             </ol>

@@ -79,7 +79,7 @@ export const functionPlotter = {
         v != null && group("at", line(X(v), 0, X(v), t, "thin"), drawn.map((l) => { const y = l.fn(v), py = Y(y); return Number.isFinite(y) && py > -4 && py < t + 4 ? circle(X(v), py, 5.5, "dot", { key: l.id, style: { fill: l.hue } }) : null; }), hit && text(clamp(X(hit.x), 90, w - 90), Y(hit.y) < 40 ? Y(hit.y) + 24 : Y(hit.y) - 18, `${place(hit.x)}, ${place(hit.y)}`)),
       ];
     };
-    const atX = at ? x0 + at[0] * (x1 - x0) : null, digits = Math.max(3, Math.ceil(Math.log10(Math.max(Math.abs(x0), Math.abs(x1)) / view.ux)) + 4);
+    const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches, atX = at ? x0 + at[0] * (x1 - x0) : null, digits = Math.max(3, Math.ceil(Math.log10(Math.max(Math.abs(x0), Math.abs(x1)) / view.ux)) + 4);
     return (
       <div className="ma-plot">
         <div className="tl-panel ma-plot-list">
@@ -101,7 +101,7 @@ export const functionPlotter = {
             {picture(`${drawn.map((l) => `y = ${l.f}`).join(", ") || "An empty graph"}, x from ${show(x0, 4)} to ${show(x1, 4)}`, sized, draw)}
           </div>
           <div className="ma-plot-bar">
-            <p className="ma-legend">{atX != null ? <><span>x = <b>{show(atX, digits)}</b></span>{drawn.map((l) => { const y = l.fn(atX); return <span key={l.id}><i style={{ background: l.hue }} /><b>{Number.isFinite(y) ? show(y, 5) : "no value"}</b></span>; })}</> : <span>Drag to move. Press the graph, then use the wheel to zoom.</span>}</p>
+            <p className="ma-legend">{atX != null ? <><span>x = <b>{show(atX, digits)}</b></span>{drawn.map((l) => { const y = l.fn(atX); return <span key={l.id}><i style={{ background: l.hue }} /><b>{Number.isFinite(y) ? show(y, 5) : "no value"}</b></span>; })}</> : <span>{touch ? "Drag to move, and zoom with two fingers." : "Drag to move. Press the graph, then use the wheel to zoom."}</span>}</p>
             <div className="ma-plot-keys">
               {[["Zoom out", <Minus key="i" size={18} aria-hidden />, () => zoom(1.4)], ["Zoom in", <Plus key="i" size={18} aria-hidden />, () => zoom(1 / 1.4)], ["Fit the height", <MoveVertical key="i" size={18} aria-hidden />, fit], ["Back to the start", <House key="i" size={18} aria-hidden />, () => go(HOME)]].map(([name, icon, fn]) => <button key={name} type="button" aria-label={name} title={name} onClick={fn}>{icon}</button>)}
             </div>
