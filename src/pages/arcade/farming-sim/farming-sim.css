@@ -57,6 +57,11 @@
   .farm-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8.75rem, 11rem); align-items: center; gap: 10px; min-height: 3.2rem; }
   .farm-load { display: none; }
 }
+/* Eight in a row are 44 px each here only without a gap; an edge of glass stands for it. */
+@media (max-width: 379px) and (orientation: portrait) {
+  .farm-dock .tools { gap: 0; }
+  .farm-dock .tool { border-inline: 1px solid transparent; background-clip: padding-box; }
+}
 @media (max-width: 1023px) and (orientation: landscape) {
   .farm-dock { --dock: 9.5rem; align-content: space-between; }
   .farm-dock .tools[data-pairs] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
