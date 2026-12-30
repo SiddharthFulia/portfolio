@@ -44,6 +44,8 @@ export async function triangles(pic, v, at) {
   const { shapes, width } = await pixels(from, [["polygons", { count: v.count, edges: v.edges, seed: v.seed }]], at), c = canvas(pic.width, pic.height), x = c.getContext("2d"), k = pic.width / width, line = Math.max(0.6, pic.width / 1600);
   x.lineJoin = "round"; x.lineWidth = v.lines ? line * 1.6 : line;
   for (const { p, c: color, a } of shapes) { if (a < 0.05) continue; x.fillStyle = color; x.strokeStyle = v.lines ? v.lineColor : color; x.beginPath(); x.moveTo(p[0] * k, p[1] * k); x.lineTo(p[2] * k, p[3] * k); x.lineTo(p[4] * k, p[5] * k); x.closePath(); x.fill(); x.stroke(); }
+  // some browsers leave the outermost pixels half see-through: the drawing is laid under itself until they are full
+  if (shapes.every((s) => s.a > 0.95)) { x.globalCompositeOperation = "destination-over"; for (let i = 0; i < 4; i++) x.drawImage(c, 0, 0); }
   return Object.assign(c, { shapes, k, line: x.lineWidth });
 }
 const svgOf = (c, v) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${c.width} ${c.height}" stroke-width="${c.line.toFixed(2)}" stroke-linejoin="round"${v.lines ? ` stroke="${v.lineColor}"` : ""}>\n${c.shapes.filter((s) => s.a >= 0.05).map(({ p, c: color }) => `<path d="M${p.map((n) => Math.round(n * c.k * 10) / 10).reduce((s, n, i) => s + (i && i % 2 === 0 ? "L" : i ? " " : "") + n, "")}Z" fill="${color}"${v.lines ? "" : ` stroke="${color}"`}/>`).join("\n")}\n</svg>\n`;
