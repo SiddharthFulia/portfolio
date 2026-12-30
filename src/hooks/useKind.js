@@ -34,12 +34,19 @@ export default function useKind(kinds, { old = asIs } = {}) {
   return [kind, choose];
 }
 
-/** The kind beside a search field: a search starts with all of them, may be
-    narrowed, and without words the kind from before is back. */
+/** The same for a kind that lives somewhere else, in ?cat= for example: a search
+    starts with all of them, may be narrowed, and afterwards the kind from before is back. */
+export function useNarrow(kind, setKind, query, all = "all") {
+  const [narrow, setNarrow] = useState(all);
+  const searching = !!query.trim();
+  if (!searching && narrow !== all) setNarrow(all);
+  return searching ? [narrow, setNarrow] : [kind, setKind];
+}
+
+/** Both together, the kind in the address (useKind) and the words beside it. */
 export function useKindAndSearch(kinds, options) {
-  const [kind, setKind] = useKind(kinds, options);
-  const [query, setQuery] = useState("");
-  const [narrow, setNarrow] = useState(kinds[0]);
-  const search = (words) => { if (!query.trim()) setNarrow(kinds[0]); setQuery(words); };
-  return query.trim() ? { kind: narrow, setKind: setNarrow, query, search } : { kind, setKind, query, search };
+  const named = useKind(kinds, options);
+  const [query, search] = useState("");
+  const [kind, setKind] = useNarrow(...named, query, kinds[0]);
+  return { kind, setKind, query, search };
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { ArrowLeftOutlined, ArrowRightOutlined, SearchOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
+import { useNarrow } from '../hooks/useKind'
 import { Button, ButtonLink } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
 import GlassCard from '../components/redesign/ui/GlassCard'
@@ -188,8 +189,9 @@ const Lab = () => {
   const lenis = useLenis()
   // Category filter + which demo is open both survive reload via ?cat=&exp=.
   // `query` is transient search-box text and stays local — no URL noise.
-  const [activeCat, setActiveCat] = useQueryState('cat', 'all', { allowed: CAT_IDS })
+  const [namedCat, setNamedCat] = useQueryState('cat', 'all', { allowed: CAT_IDS })
   const [query, setQuery] = useState('')
+  const [activeCat, setActiveCat] = useNarrow(namedCat, setNamedCat, query) // a search looks through all of them
   // Opening a demo is a step in the history: Back closes it again.
   const [openId, setOpenId] = useQueryState('exp', null, { allowed: DEMO_IDS, parse: asIs, serialize: (v) => v ?? '', replace: false })
   const activeDemo = openId ? DEMOS.find((d) => d.id === openId) : null
@@ -298,7 +300,7 @@ const Lab = () => {
         {filtered.length === 0 && (
           <div className='mo-rise grid min-h-[320px] place-content-center place-items-center gap-6 text-center'>
             <p className='text-h3 font-semibold'>{query ? <>Nothing here is called “{query}”.</> : 'Nothing in this category.'}</p>
-            <Button className='!min-h-[48px] !px-6' onClick={() => { setActiveCat('all'); setQuery('') }}>Show all demos</Button>
+            <Button className='!min-h-[48px] !px-6' onClick={() => { setNamedCat('all'); setQuery('') }}>Show all demos</Button>
           </div>
         )}
         </div>

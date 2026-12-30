@@ -42,6 +42,7 @@ import { Stage } from '../components/redesign/nav/workbench/pictures'
 import { useSiteTheme } from '../components/redesign/theme'
 import '../styles/bench.css'
 import { followText } from '../components/effects/follow-text'
+import { useNarrow } from '../hooks/useKind'
 import useQueryState from '../hooks/useQueryState'
 import Library from '../algorithms/ui/Library'
 import { TOTAL } from 'virtual:algorithms/counts'
@@ -163,16 +164,13 @@ export default function Algorithms() {
   // kinds, may be narrowed, and afterwards the kind from before is back.
   const [params] = useSearchParams()
   const go = useNavigate()
-  const [narrow, setNarrow] = useState('all')
   const searching = !!typed.trim()
-  const kind = searching ? narrow : KINDS.includes(params.get('kind')) ? params.get('kind') : 'all'
-  const setKind = (id) => {
-    if (searching) { setNarrow(id); return }
+  const setNamed = (id) => {
     const now = new URLSearchParams(window.location.search)
     if (id === 'all') now.delete('kind'); else now.set('kind', id)
     go({ search: now.toString(), hash: id === 'all' ? '' : 'lessons' }, { replace: true, preventScrollReset: true })
   }
-  const search = (words) => { if (!searching) setNarrow('all'); setQuery(words) }
+  const [kind, setKind] = useNarrow(KINDS.includes(params.get('kind')) ? params.get('kind') : 'all', setNamed, typed)
   const listed = useDeferredValue(kind) // the row answers at once, the cards when they are built
   const [problems, setProblems] = useState(null) // how many the search leaves, null until the names are here
 
@@ -221,7 +219,7 @@ export default function Algorithms() {
       <div className="kind-page relative mx-auto max-w-container px-4 sm:px-6 lg:px-8">
 
         {/* ── Hero: header and search ── */}
-        <header className="kind-top min-[1160px]:!mb-12 min-[1160px]:!grid-cols-1">
+        <header className="kind-top min-[1160px]:!mb-12 [@media(min-width:640px)_and_(max-width:1159px)_and_(min-height:481px)]:!mb-10 min-[1160px]:!grid-cols-1">
           <h1 ref={followText} className="text-h1 min-[1160px]:max-w-[40rem]">
             Every <span className="serif-accent text-grad">algorithm</span> worth memorising
           </h1>
@@ -233,7 +231,7 @@ export default function Algorithms() {
               size="large"
               allowClear
               value={typed}
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Search lessons and problems"
               prefix={<SearchOutlined className="text-ink-3" />}
               className="!min-h-[52px] !max-w-md !rounded-2xl min-[1160px]:!max-w-[400px] !border-line-strong !bg-surface-1 !text-ink-1"
@@ -308,7 +306,7 @@ export default function Algorithms() {
                 <p className="text-h3 font-semibold">
                   {query ? <>No lesson is called “{query}”.</> : 'Nothing under this filter.'}
                 </p>
-                <Button className="!min-h-[48px] !px-6" onClick={() => { setQuery(''); setNarrow('all'); if (!searching) setKind('all') }}>Show all lessons</Button>
+                <Button className="!min-h-[48px] !px-6" onClick={() => { setQuery(''); setNamed('all') }}>Show all lessons</Button>
               </div>
             )}
           </div>
