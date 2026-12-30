@@ -95,7 +95,9 @@
 .ws-done h3 { outline: none; }
 .ws-done p { max-width: 42ch; color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
 .ws-done .ant-btn { margin-top: 0.6rem; }
-.ws-done .tl-coffee { align-self: stretch; max-width: none; margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: 1.35rem; }
+.ws-done .kofi-spot { align-self: stretch; margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.ws-done .kofi-line { max-width: none; }
+.ws-done .kofi-line button { margin-top: 0; }
 .wish-panel:has(.ws-done) .wish-head p { visibility: hidden; }
 
 @media (max-width: 399px) { .ws-card { gap: 0.7rem; padding: 16px; } .ws-name { font-size: 1rem; } }

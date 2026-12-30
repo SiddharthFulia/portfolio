@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Send } from "lucide-react";
 import CategoryRail from "../../components/redesign/ui/CategoryRail";
 import { still } from "../../components/redesign/motion";
+import Line from "../../components/support/Line";
 import { Button } from "../../components/ui";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { canMail, mailto } from "../../lib/mail";
@@ -14,7 +15,6 @@ import { TOOL_CATEGORIES, categoryAt } from "../categories";
 import { matchWish } from "../registry";
 import { ToolIcon } from "../ToolCard";
 import { MOST, keepDraft, readDraft, wishesLeft } from "./draft";
-import { Coffee } from "./parts";
 import Plan from "./Plan";
 import { post } from "./post";
 import { letter, onItsWay, sendWish } from "./send";
@@ -165,7 +165,7 @@ export default function WishForm() {
           <h3 ref={done} tabIndex={-1} className="text-panel">Thank you. It is on its way to my inbox.</h3>
           <p>{sent.email ? `If I build it, I write to ${sent.email}.` : "You left no address, so I cannot write back. Look in here again now and then."}</p>
           {wishesLeft() > 0 ? <Button variant="secondary" className="!min-h-[48px] !px-5" onClick={next}>Ask for another tool</Button> : <p>That was the third one today. Tomorrow you can ask for more.</p>}
-          <Coffee />
+          <Line kind="wish" ready />
         </div>
       ) : (
         <form className="ws-side" data-scrolls onSubmit={submit} noValidate aria-label="Ask for a tool">

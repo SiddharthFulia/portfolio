@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Cloud, Laptop, Lock, Plus } from "lucide-react";
+import Line from "../components/support/Line";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { Bone, Button } from "../components/ui";
 import { categoryAt } from "./categories";
@@ -93,7 +94,8 @@ export default function ToolPage({ tool }) {
         {got.def && got.tool === tool ? <Bench key={tool.slug} tool={tool} def={got.def} />
           : got.error ? <div className="tl-panel text-center"><p className="text-ink-2">This tool could not be loaded. Check your connection.</p><Button variant="primary" className="mt-4" onClick={() => setTries((n) => n + 1)}>Try again</Button></div>
           : <Waiting />}
-        <section className="mt-20">
+        <Line key={tool.slug} kind="tool" className="tl-after" />
+        <section>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-h2">Goes well with it</h2>
             <Link to={`/tools#${tool.cat}`} className="tl-back"><ArrowLeft size={17} aria-hidden />All tools</Link>

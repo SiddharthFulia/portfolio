@@ -1,7 +1,6 @@
 // The ways into the window "Missing a tool?", all with the same small mark: a
 // card that is not there yet, like the one on the plan inside.
 import { useRef } from "react";
-import { Cup, KOFI_URL } from "../../components/Kofi";
 import { GlassEdge, useRimLight } from "../../components/glass/GlassLens";
 import { Button } from "../../components/ui";
 import { warm } from "./loadForm";
@@ -34,7 +33,3 @@ export const NotIt = ({ onAsk }) => (
 export const AskFor = ({ onAsk }) => <Button variant="secondary" className="wi-mark !min-h-[48px] !px-5" icon={<Blank size={18} />} onClick={onAsk} {...warm}>Ask for this tool</Button>;
 
 export const AskLink = ({ onAsk, children }) => <Button variant="bare" className="tl-ask-link" onClick={() => onAsk()} {...warm}>{children}</Button>;
-
-export const Coffee = () => (
-  <p className="tl-coffee"><Cup /><span>Everything here is free. If it saved you some time, you can <a href={KOFI_URL} target="_blank" rel="noreferrer">buy me a coffee</a>.</span></p>
-);
