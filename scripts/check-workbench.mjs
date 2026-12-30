@@ -354,7 +354,7 @@ console.log(`${routes.length} routes in App.jsx: ${plain.length} in the Workbenc
 for (const [place, items] of places) console.log(`  ${String(items.length).padStart(3)}  ${place}`)
 console.log(`  ${listed.size} different addresses in the menu and its search, ${footer.size} in the footer, ${sitemapPaths().length} in the sitemap`)
 console.log(`  ${links} links and all counts read in ${files.length} files, ${things} things in the photo spiral`)
-console.log(`  ${Object.keys(lists).length} lists for AI assistants, llms.txt with ${(frontSize / 1024).toFixed(1)} KB, ${fields.size} tools that a link can fill in, ${crawlers.length - 1} crawlers named in robots.txt`)
+console.log(`  ${Object.keys(lists).length} lists for AI assistants, llms.txt with ${(frontSize / 1024).toFixed(1)} KB, ${new Set([...fields.keys(), ...Object.keys(OWN_ADDRESS)]).size} tools that a link can fill in, ${crawlers.length - 1} crawlers named in robots.txt`)
 if (process.argv.includes('--left-out')) {
   for (const [title, list] of [['No list', LEFT_OUT], ['Not in the footer', NOT_IN_FOOTER], ['Other counts', OTHER_COUNTS]]) {
     console.log(`\n${title}`)
