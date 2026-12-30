@@ -15,7 +15,7 @@
 // in /codex/*, the chat's own message list). Lenis intercepting the wheel there breaks the tool. Those
 // routes also get  html[data-route-kind="app"]  so tokens.css can drop the
 // film grain overlay (it sits over canvases and muddies them).
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
@@ -36,7 +36,6 @@ const isAppRoute = (pathname) =>
 
 export default function SmoothScroll({ children }) {
   const [lenis, setLenis] = useState(null);
-  const rafRef = useRef(0);
   const { pathname } = useLocation();
 
   const appRoute = isAppRoute(pathname);
@@ -58,17 +57,11 @@ export default function SmoothScroll({ children }) {
       easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.4,
+      autoRaf: true, // its loop runs only while the page glides; a page at rest draws nothing
     });
     setLenis(instance);
 
-    const raf = (time) => {
-      instance.raf(time);
-      rafRef.current = requestAnimationFrame(raf);
-    };
-    rafRef.current = requestAnimationFrame(raf);
-
     return () => {
-      cancelAnimationFrame(rafRef.current);
       instance.destroy();
       setLenis(null);
     };
