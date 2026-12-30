@@ -117,7 +117,7 @@
   .mc-hero { align-items: flex-end; padding-block: 0 1.5rem; }
   .mc:not([data-still]) .mc-pin, .mc:not([data-still]) .mc-job li { align-items: flex-end; }
   .mc:not([data-still]) .mc-close .mc-words, .mc:not([data-still]) .mc-job li .mc-words { padding-bottom: 14svh; }
-  .mc:not([data-still]) .mc-whole { padding-bottom: 2.5rem; }
+  .mc:not([data-still]) .mc-whole { padding-bottom: 5.5rem; } /* clear of the round button to the top */
   .mc-hero .mc-words { gap: 1rem; max-width: 34rem; }
   /* names only; the sentence of one part after the other stands at the bottom */
   .mc:not([data-still]) .mc-column { top: calc(var(--nav-bottom) + 6.5rem); bottom: 11.5rem; width: 5.5rem; }
