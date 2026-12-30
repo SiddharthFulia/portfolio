@@ -200,7 +200,7 @@ string mirrorInFront(const string& word) {
           two.push(backward)
           const same = forward === backward, piece = word.slice(0, i + 1)
           if (same) equal.push(i + 1)
-          yield { at: same ? ['print', 'same'] : 'print', say: i ? `${word[i]} is ${code}. From the left: ${old} · 10 + ${code} = ${old * base + code}, remainder ${forward}. From the right the remainder is ${backward}. ${same ? `Equal, so note down ${i + 1}.` : `So “${piece}” is no palindrome.`}` : `Letters count as numbers, so ${word[0]} is ${code}. One letter gives the same number from both sides, so note down the length 1.`, vars: { forward, backward }, word: { cells: word, tone: { [same ? 'pair' : 'now']: range(0, i + 1) } }, forward: { cells: one, tone: { [same ? 'pair' : 'bad']: [i] } }, backward: { cells: two, tone: { [same ? 'pair' : 'bad']: [i] } } }
+          yield { at: same ? ['print', 'same'] : 'print', say: i ? `${word[i]} is ${code}. From the left: ${old} · 10 + ${code} = ${old * base + code}, remainder ${forward}. From the right the remainder is ${backward}. ${same ? `Equal, so note down ${i + 1}.` : `So “${piece}” is no palindrome.`}` : `Wanted: the longest beginning that is its own mirror image. Read as numbers, ${word[0]} is ${code}. One letter is the same from both sides, so note down 1.`, vars: { forward, backward }, word: { cells: word, tone: { [same ? 'pair' : 'now']: range(0, i + 1) } }, forward: { cells: one, tone: { [same ? 'pair' : 'bad']: [i] } }, backward: { cells: two, tone: { [same ? 'pair' : 'bad']: [i] } } }
           power = (power * base) % prime
         }
         let length = equal.pop()
@@ -324,7 +324,7 @@ string mirrorInFront(const string& word) {
         let k = 0
         const table = (tone = {}) => ({ cells: border, tone })
         const top = Math.max(...border), at = border.indexOf(top)
-        yield { at: 'table', say: top ? `First the table for the word. “${word.slice(0, at + 1)}” begins and ends with “${word.slice(0, top)}”, so there stands ${top}.` : 'First the table for the word. No beginning ends in the way it starts, so there are only zeros.', vars: { k }, reversed: { cells: reversed }, word: { cells: word, shift: 0, tone: top ? { pair: [...range(0, top), ...range(at + 1 - top, at + 1)] } : {} }, border: table(top ? { pair: [at] } : {}) }
+        yield { at: 'table', say: top ? `Wanted: the longest beginning of the word with which its mirror image ends. First its table: “${word.slice(0, at + 1)}” begins and ends with “${word.slice(0, top)}”, so ${top}.` : 'Wanted: the longest beginning of the word with which its mirror image ends. First its table: nothing repeats, so only zeros.', vars: { k }, reversed: { cells: reversed }, word: { cells: word, shift: 0, tone: top ? { pair: [...range(0, top), ...range(at + 1 - top, at + 1)] } : {} }, border: table(top ? { pair: [at] } : {}) }
         for (let i = 0; i < n; i++) {
           const x = reversed[i]
           const draw = (mark, say, tone, line) => ({ at: mark, say, vars: { k }, reversed: { cells: reversed, at: { next: i }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + i - k)])) }, word: { cells: word, shift: i - k, tone }, border: table(line) })

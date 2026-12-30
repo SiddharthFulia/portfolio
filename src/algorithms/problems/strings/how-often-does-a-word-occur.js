@@ -182,7 +182,7 @@ int countWord(const string& text, const string& word) {
       *steps({ text, word }) {
         const row = `${word}#${text}`, m = word.length, border = [0]
         let k = 0, count = 0
-        yield { at: 'join', say: `Write “${word}”, then #, then the text. For the first letter the number is 0, a copy of the beginning has to begin later.`, vars: { count }, row: { cells: row, tone: { now: range(0, m) } }, border: { cells: border } }
+        yield { at: 'join', say: `Write “${word}”, then #, then the text. Wanted below each letter: how many letters that end here are also the beginning of the row.`, vars: { count }, row: { cells: row, tone: { now: range(0, m) } }, border: { cells: border } }
         for (let i = 1; i < row.length; i++) {
           const x = row[i], tried = []
           while (k && x !== row[k]) { tried.push(row.slice(0, k)); k = border[k - 1] }
@@ -290,7 +290,7 @@ int countWord(const string& text, const string& word) {
         const m = word.length, border = bordersOf(word), whole = border[m - 1]
         let k = 0, count = 0
         const table = (tone = {}) => ({ cells: border, tone })
-        yield { at: 'table', say: whole ? `Look at the word alone first. “${word}” ends with “${word.slice(0, whole)}” and begins with it too, so its last number is ${whole}.` : `Look at the word alone first. No end of “${word}” is a beginning of it, so its last number is 0.`, vars: { count }, text: { cells: text }, word: { cells: word, shift: 0, tone: whole ? { pair: [...range(0, whole), ...range(m - whole, m)] } : {} }, border: table({ pair: [m - 1] }) }
+        yield { at: 'table', say: whole ? `After a copy, how much of the next one is already read? “${word}” ends with “${word.slice(0, whole)}” and begins with it too, so ${whole === 1 ? '1 letter' : `${whole} letters`}.` : `After a copy, how much of the next one is already read? No end of “${word}” is a beginning of it, so nothing.`, vars: { count }, text: { cells: text }, word: { cells: word, shift: 0, tone: whole ? { pair: [...range(0, whole), ...range(m - whole, m)] } : {} }, border: table({ pair: [m - 1] }) }
         for (let i = 0; i < text.length; i++) {
           const x = text[i]
           const draw = (at, say, tone, line) => ({ at, say, vars: { i, k, count }, text: { cells: text, at: { i }, tone: Object.fromEntries(Object.entries(tone).map(([t, ks]) => [t, ks.map((j) => j + i - k)])) }, word: { cells: word, shift: i - k, tone }, border: table(line) })

@@ -275,7 +275,7 @@ int countPalindromes(const string& text) {
       *steps({ text }) {
         const n = text.length
         let count = 0
-        yield { at: 'begin', say: n === 1 ? 'The text has one letter, so there is one middle.' : `${n} letters and ${n - 1} ${n === 2 ? 'gap' : 'gaps'} between them can be the middle.`, vars: { count }, text: { cells: text } }
+        yield { at: 'begin', say: n === 1 ? 'The text has one letter, so there is one middle.' : `Every palindrome has a middle and grows around it in rings. ${n} letters and ${n - 1} ${n === 2 ? 'gap' : 'gaps'} between them can be the middle.`, vars: { count }, text: { cells: text } }
         for (let middle = 0; middle < n; middle++) {
           for (const gap of [0, 1]) {
             if (gap && middle + 1 === n) continue

@@ -206,7 +206,7 @@ bool oneEditEnough(const string& word, const string& other) {
         }
         const about = [0, 1].filter((j) => j <= m)
         for (const j of about) rows[0][j] = j
-        yield { at: 'begin', say: `Nothing into nothing takes 0 edits${m ? `, and inserting ${other[0]} takes 1` : ''}. Cells further from the middle would need 2 or more and stay empty.`, vars: {}, table: grid({ now: about.map((j) => [0, j]) }) }
+        yield { at: 'begin', say: `A cell says how many edits turn the letters so far on the left into those above. Two places off the middle it takes 2 or more, so these stay empty.`, vars: {}, table: grid({ now: about.map((j) => [0, j]) }) }
         for (let i = 1; i <= n; i++) {
           for (let j = i - 1; j <= Math.min(m, i + 1); j++) {
             const x = word[i - 1], y = other[j - 1], a = word.slice(0, i), b = other.slice(0, j)
