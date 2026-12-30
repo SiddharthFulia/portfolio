@@ -19,9 +19,10 @@
 // group of the mega-menu and reads in the same voice.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Segmented, Switch, Tooltip, InputNumber } from 'antd'
+import { Switch, Tooltip, InputNumber } from 'antd'
 import { Button, Slider } from '../components/ui'
 import GestureHint from '../components/ui/GestureHint'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { CaretRightFilled, PauseOutlined, ReloadOutlined, ThunderboltFilled } from '@ant-design/icons'
 import '../styles/bench.css'
 import katex from 'katex'
@@ -874,19 +875,22 @@ export default function Atoms() {
             )}
           </div>
           <div className='flex flex-wrap items-center gap-2'>
-            <Segmented
-              value={mode}
-              onChange={(next) => { setMode(next); setChainReaction(false); fissionRef.current.grid = null }}
-              options={[{ label: 'Electron shells', value: 'bohr' }, { label: 'Quantum cloud', value: 'cloud' }]}
-            />
-            <Button className='!min-h-[44px] !w-11 !px-0' onClick={() => setRun((r) => !r)} aria-label={running ? 'Pause' : 'Play'} icon={running ? <PauseOutlined /> : <CaretRightFilled />} />
+            <div className='w-full sm:w-[292px]'>
+              <CategoryRail
+                small label='How to draw the electrons' cell={120}
+                value={mode}
+                onChange={(next) => { setMode(next); setChainReaction(false); fissionRef.current.grid = null }}
+                options={[{ label: 'Electron shells', key: 'bohr' }, { label: 'Quantum cloud', key: 'cloud' }]}
+              />
+            </div>
+            <Button className='!min-h-[48px] !w-12 !px-0' onClick={() => setRun((r) => !r)} aria-label={running ? 'Pause' : 'Play'} icon={running ? <PauseOutlined /> : <CaretRightFilled />} />
             <Button
-              variant='subtle' className='!min-h-[44px] max-sm:!px-2'
+              variant='subtle' className='!min-h-[48px]'
               onClick={() => { emissionsRef.current = []; setChainReaction(false); fissionRef.current.grid = null; setEvents([]) }}
             >
               Clear
             </Button>
-            <Button variant='bare' onClick={scrollToStatus} className='min-h-[44px] text-sm tabular-nums sm:ml-auto text-ink-2 transition-colors hover:text-ink-1'>
+            <Button variant='bare' onClick={scrollToStatus} className='ml-auto min-h-[44px] text-sm tabular-nums text-ink-2 transition-colors hover:text-ink-1'>
               {wasmError ? 'Physics engine failed to load' : wasmReady ? <>{fps ? `${fps} fps, ` : ''}{particleCount.toLocaleString()} particles</> : 'Starting the physics engine…'}
             </Button>
           </div>
@@ -977,7 +981,7 @@ export default function Atoms() {
           <Head title='The way down to *lead*'>
             Every heavy nucleus walks down until it reaches a lead that stays. Press a stop to load it, or press the lit decay key above and watch it step.
           </Head>
-          <Segmented className='mb-6' value={chainRoot} onChange={setChainRoot} options={CHAIN_ROOTS.map((r) => ({ label: r, value: r }))} />
+          <CategoryRail small label='Where the chain starts' className='mb-6' value={chainRoot} onChange={setChainRoot} options={CHAIN_ROOTS.map((r) => ({ key: r, label: r }))} />
         </div>
         <div className='hidden lg:block'><DecayMap chain={chain} current={id} onPick={loadIsotope} /></div>
         <ol className='lg:hidden'>
