@@ -212,7 +212,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-overlay dl > div { min-width: 5rem; padding: 5px 12px; }
   .game-overlay dd { font-size: 1.1rem; }
 }
-@container (max-height: 320px) {
+@container (max-height: 380px) {
   .game-overlay-in { gap: 8px; padding: 8px 12px; border-radius: 16px; }
   .game-overlay h2 { font-size: 1.35rem; }
   .nb { flex-direction: row; gap: 10px; text-align: left; }
