@@ -82,8 +82,6 @@ export default function YoutubeDl() {
   // re-poll after refresh doesn't spam a fresh toast for each.
   const notifiedRef = useRef(new Set())
 
-  useEffect(() => { document.title = 'YouTube Downloader · Sid' }, [])
-
   // Persist tracked IDs.
   useEffect(() => { saveTracked(trackedIds) }, [trackedIds])
 

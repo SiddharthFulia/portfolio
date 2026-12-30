@@ -255,8 +255,6 @@ export default function PhysicsLab() {
   const icRef = useRef({})
   icRef.current = { ic1Deg, ic2Deg, ico1, ico2, count }
 
-  useEffect(() => { document.title = 'Physics Lab · Sid' }, [])
-
   // ── Seed / reseed the population ──
   const reseed = useCallback(() => {
     const { ic1Deg: a1d, ic2Deg: a2d, ico1: o1, ico2: o2, count: n } = icRef.current

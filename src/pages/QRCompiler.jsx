@@ -1008,8 +1008,6 @@ export default function QRCompiler() {
     return () => window.removeEventListener('resize', on)
   }, [])
 
-  useEffect(() => { document.title = 'QR Compiler · Sid' }, [])
-
   // Build the QR matrix from the current payload + params.
   const matrixData = useMemo(() => {
     if (!payload) return null
