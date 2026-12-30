@@ -83,9 +83,9 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
           </section>
           <VaultLine isHere={isHere} onClose={onClose} className="mt-6" />
           <div className="mt-4 flex items-center gap-2 pb-2">
-            <Button variant="primary" href="/resume.pdf" target="_blank" rel="noreferrer" className="!h-12 !flex-1 !rounded-full !text-[15px] !font-semibold !leading-[46px]">Resume</Button>
-            <LightsOut onUse={onClose} className="!h-12 !flex-1 !rounded-full !text-[15px] !font-semibold" />
-            <Button aria-label="Toggle theme" icon={theme === "light" ? <BulbFilled /> : <BulbOutlined />} onClick={toggleTheme} className="!h-12 !w-12 !rounded-full" />
+            <Button variant="primary" href="/resume.pdf" target="_blank" rel="noreferrer" className="!min-h-[48px] !flex-1 !rounded-full !text-[15px] !font-semibold">Resume</Button>
+            <LightsOut onUse={onClose} className="!min-h-[48px] !flex-1 !rounded-full !text-[15px] !font-semibold" />
+            <Button aria-label="Toggle theme" icon={theme === "light" ? <BulbFilled /> : <BulbOutlined />} onClick={toggleTheme} className="!min-h-[48px] !w-12 !rounded-full" />
           </div>
         </div>
         {results && <Results query={query} results={results} isHere={isHere} onClose={onClose} />}

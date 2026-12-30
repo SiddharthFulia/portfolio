@@ -94,7 +94,7 @@ export default function Bench({ onClose }) {
         >
           Surprise me
         </button>
-        <LightsOut data-wb-item onUse={onClose} className="!h-[50px] !rounded-full !px-5 !font-semibold max-[1199px]:!hidden" />
+        <LightsOut data-wb-item onUse={onClose} className="!min-h-[50px] !rounded-full !px-5 !font-semibold max-[1199px]:!hidden" />
         <VaultLine isHere={isHere} onPoint={point} onClose={onClose} />
       </div>
 

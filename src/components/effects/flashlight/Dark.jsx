@@ -22,7 +22,7 @@ export default function Dark() {
 
   return createPortal(
     <div data-lamp data-theme="dark" className="fixed inset-x-0 z-[9991] mx-auto w-fit" style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
-      <Button variant="primary" icon={<BulbFilled />} onClick={lightsOn} className="!h-12 !rounded-full !px-5 !text-[15px] !font-semibold !shadow-[0_0_90px_18px_color-mix(in_srgb,var(--accent)_42%,transparent)]">
+      <Button variant="primary" icon={<BulbFilled />} onClick={lightsOn} className="!min-h-[48px] !rounded-full !px-5 !text-[15px] !font-semibold !shadow-[0_0_90px_18px_color-mix(in_srgb,var(--accent)_42%,transparent)]">
         Lights on <kbd className="ml-1 hidden rounded-md border border-current px-1.5 py-0.5 text-[12px] font-medium leading-none [@media(hover:hover)]:inline">Esc</kbd>
       </Button>
       <p role="status" className="sr-only">The lights are out. The page is still here; only the picture is dark.</p>
