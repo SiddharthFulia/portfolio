@@ -120,13 +120,13 @@ const photoTrail = (path, name, chosen) => ({ name: 'photo-trail', path,
   } })
 
 /* ── Headlines: on no page may one cover, touch or cross anything else ──
-   Every page of the site, with two games and two topics for the many that share
-   one frame. Each page is opened by a real click on a link next to the headline,
+   Every page of the site, with two games, two topics and two tools for the many
+   that share one frame. Each page is opened by a real click on a link next to the headline,
    in three windows, and once from its address with the pointer moving on it,
    a font that arrives late, and a scroll down to the footer. */
 const WINDOWS = [[1366, 768], [1024, 768], [390, 844]]
 async function headlines(ok) {
-  const pages = sitemapPaths().filter((p) => !/^\/(codex|algorithms)\//.test(p) || /\/(tetris|sudoku|graphs|dp-lcs)$/.test(p))
+  const pages = sitemapPaths().filter((p) => !/^\/(codex|algorithms|tools)\//.test(p) || /\/(tetris|sudoku|graphs|dp-lcs|stopwatch|compress-image)$/.test(p))
   const faults = { arriving: [], moved: [], jumped: [], using: [], stiff: [], unseen: [] }
   const settled = async (page) => { await page.waitForFunction(() => window.__heads.ms > 3000, null, { timeout: 30_000 }); return page.evaluate(() => structuredClone(window.__heads)) }
   const worst = (hits) => Object.entries(hits).sort((a, b) => b[1].px - a[1].px).slice(0, 1).map(([what, { px, ms }]) => `${what}: ${px} px at ${ms} ms`)
