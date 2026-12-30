@@ -6,6 +6,7 @@
 //   table  { head: [...], rows: [[...]], file: "name.csv" }
 //   chart  see Charts.jsx      chips [[text, to copy?], …]
 //   colors ["#aabbcc", …]      node  any React element      note  a sentence
+//   top    any React element, shown before the text
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { CopyButton, SaveButton, copyText } from "./actions";
@@ -59,7 +60,7 @@ export function TextOut({ text, label = "Result", file = "result.txt", mono, typ
   );
 }
 
-export default function Answer({ big, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, type }) {
+export default function Answer({ big, top, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, type }) {
   return (
     <div className="tl-answer" aria-live="polite">
       {big && (
@@ -70,6 +71,7 @@ export default function Answer({ big, text, stats, rows, table, chart, chips, co
           <CopyButton text={String(big.copy ?? big.value)} variant="ghost" />
         </div>
       )}
+      {top}
       {text != null && <TextOut text={text} label={label} file={file} mono={mono} type={type} />}
       {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {chart && <Chart {...chart} />}
