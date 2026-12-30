@@ -1,7 +1,7 @@
 // The pictures of this shelf, shown by show("Name", { … }) in common.js. Every
 // text in them is plain text to React, whatever the visitor typed.
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, Bookmark, Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import { TextOut } from "../../parts/Answer";
 import { CopyButton } from "../../parts/actions";
 import "./code.css";
@@ -160,6 +160,22 @@ function Weights({ list }) {
   );
 }
 
+/** Who gets where: { from, to?, state, word }, where from and to are [text, small?]. */
+function Ways({ list, label }) {
+  const end = ([text, small], name) => <span className={name}><b>{text}</b>{small && <small>{small}</small>}</span>;
+  return (
+    <ul className="cd-ways" aria-label={label}>
+      {list.map((w, i) => (
+        <li key={i} data-state={w.state} data-lone={!w.to || undefined}>
+          {end(w.from, "cd-ways-from")}
+          {w.to && <><ArrowRight size={17} role="img" aria-label="leads to" />{end(w.to, "cd-ways-to")}</>}
+          <em>{w.word}</em>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Commands({ list, box }) {
   return (
     <>
@@ -213,7 +229,7 @@ function Shrink({ list }) {
   );
 }
 
-const VIEWS = { Drag, Icon, Shrink, Commands, Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
+const VIEWS = { Drag, Icon, Shrink, Commands, Ways, Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;

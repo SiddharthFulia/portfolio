@@ -23,6 +23,7 @@ export function splitShell(text) {
     if (c === "#" && now == null) { const e = text.indexOf("\n", i); i = e < 0 ? text.length : e - 1; continue; }
     if (/[|;&<>]/.test(c)) { if (now != null) words.push(now); now = null; let s = c; while (/[|&<>]/.test(text[i + 1] ?? "")) { s += text[i + 1]; i += 1; } words.push({ end: s }); continue; }
     if (c === "$") seen(i);
+    if (c === "$" && text[i + 1] === "(") { let deep = 0, k = i + 1; for (; k < text.length; k++) { if (text[k] === "(") deep += 1; else if (text[k] === ")" && (deep -= 1) === 0) break; } if (deep) problem("A $( is never closed. The end of the command may be missing."); add(text.slice(i, k + 1)); i = k; continue; }
     add(c);
   }
   if (now != null) words.push(now);
@@ -36,7 +37,7 @@ export function firstCommand(text) {
 }
 export const shellQuote = (s) => (s === "" ? "''" : /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
 
-const PLAIN = /^(?:[A-Za-z_./](?:[\w ./@+=-]|:(?=[^\s:]))*(?<! )|[1-9]\d*(?:ms|s|m|h|g|k))$/,SPECIAL = /^(y|yes|n|no|true|false|on|off|null|~|\.inf|\.nan)$/i;
+const PLAIN = /^(?:[A-Za-z_./](?:[\w ./@+=-]|:(?=[^\s:]))*(?<! )|[1-9]\d*(?:ms|s|m|h|g|k))$/, SPECIAL = /^(y|yes|n|no|true|false|on|off|null|~|\.inf|\.nan)$/i;
 const scalar = (v) => (typeof v !== "string" ? String(v) : PLAIN.test(v) && !SPECIAL.test(v) && !/^\.\d/.test(v) ? v : JSON.stringify(v));
 /** Plain objects, lists and values as YAML. Texts with signs of their own get quotes. */
 export function toYaml(v, pad = "") {

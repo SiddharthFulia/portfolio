@@ -512,6 +512,8 @@ export default {
     { in: "/blog/* /news/*", with: { to: "vercel" }, want: (r) => JSON.parse(r.text).redirects[0].source === "/blog/:path*" },
     { in: "/a /b\n/b /c", want: (r) => finds("warn", /takes two steps/)({ node: r.node }) },
     { in: "/a /b\n/b /a", want: (r) => finds("bad", /lead to each other/)({ node: r.node }) },
+    { in: "/a /b", with: { host: "www" }, want: has("RewriteRule ^ %{REQUEST_SCHEME}://www.%{HTTP_HOST}%{REQUEST_URI} [R=301,L]") }, // no https when it was not asked for
+    { in: "/a /b", with: { host: "no", https: true }, want: (r) => r.text.indexOf("https://%1") > 0 && r.text.indexOf("https://%1") < r.text.indexOf("%{HTTPS} off") }, // one step, not two
     { in: "/a", error: /Line 1 needs two/ },
     { in: "/*/x /y", error: /works at the end/ },
   ],
@@ -523,11 +525,19 @@ export default {
     { in: "User-agent: a\nUser-agent: googlebot\nDisallow: /x\n\nUser-agent: *\nDisallow: /", second: "/x\n/y", want: (r) => found(r).map((l) => l[0]).join() === "no,yes" }, // its own group only
     { in: "user-agent: *\ndisallow: /fish*.php$", second: "/fish.php\n/fishheads/catfish.php\n/fish.php?id=1", want: (r) => found(r).map((l) => l[0]).join() === "no,no,yes" },
     { in: "user-agent: *\ndisallow: /tee-für-zwei", second: "/tee-f%C3%BCr-zwei", want: (r) => found(r)[0][0] === "no" },
+    // Google's own table: Googlebot-Image reads the rules for Googlebot, the advertising robots don't read *
+    { in: "User-agent: Googlebot/2.1\nDisallow: /x\n\nUser-agent: *\nDisallow: /", with: { agent: "Googlebot-Image" }, second: "/x\n/y", want: (r) => found(r).map((l) => l[0]).join() === "no,yes" && r.stats[0][1] === "googlebot" },
+    { in: "User-agent: *\nDisallow: /", with: { agent: "AdsBot-Google" }, second: "/x", want: (r) => found(r)[0][0] === "yes" && /own name/.test(r.note) },
+    { in: "User-agent: *\nDisallow: /a%2fb", second: "/a%2Fb", want: (r) => found(r)[0][0] === "no" },
+    { in: "User-agent: *\nDisallow: admin/", second: "/admin/", want: (r) => found(r)[0][0] === "yes" && /write \/admin\//.test(r.note) },
     { in: "Disallow: /", second: "/", error: /no User-agent line/ },
   ],
   "robots-maker": [
     { want: "User-agent: *\nDisallow: /admin/\nDisallow: /cart\nDisallow: /*?sort=\n\nSitemap: https://example.com/sitemap.xml\n" },
-    { with: { who: "no", map: "" }, want: "User-agent: *\nDisallow: /\n" },
+    { with: { who: "no", ai: "all", map: "" }, want: "User-agent: *\nDisallow: /\n" },
+    { with: { who: "no", ai: "yes", map: "" }, want: /^User-agent: \*\nDisallow: \/\n\nUser-agent: GPTBot\n[\s\S]*\nAllow: \/\n$/ }, // welcome means welcome
+    { with: { ai: "no" }, want: (r) => !/PerplexityBot/.test(r.text) }, // it answers and does not train
+    { with: { ai: "all" }, want: /User-agent: PerplexityBot\n/ },
     { with: { not: "", ai: "no" }, want: /^User-agent: \*\nDisallow:\n\nUser-agent: GPTBot\n[\s\S]*\nDisallow: \/\n/ },
     { with: { not: "https://example.com/admin" }, error: /only the part after the host/ },
     { with: { map: "sitemap.xml" }, error: /whole address/ },
@@ -536,6 +546,7 @@ export default {
     { in: "https://example.com/a?x=1&y=2 2026-11-02", want: '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://example.com/a?x=1&amp;y=2</loc>\n    <lastmod>2026-11-02</lastmod>\n  </url>\n</urlset>\n' },
     { in: "/ü\n/%C3%BC\n/b", want: (r) => r.stats[0][1] === "2" && r.stats[1][1] === "1" && r.text.includes("<loc>https://example.com/%C3%BC</loc>") },
     { in: "<urlset><url><loc>https://a.example/?a=1&amp;b=2</loc></url><url><loc> https://a.example/b </loc></url></urlset>", want: "https://a.example/?a=1&b=2\nhttps://a.example/b" },
+    { in: "https://a.example/x,2026-11-02\nhttps://a.example/y 2026-11-03T10:00:00+01:00", want: has("<loc>https://a.example/x</loc>\n    <lastmod>2026-11-02<", "<loc>https://a.example/y</loc>\n    <lastmod>2026-11-03<") },
     { in: "/a 2026-02-30", error: /no day of the calendar/ },
     { in: "my page", error: /written %20/ },
   ],
@@ -545,6 +556,7 @@ export default {
     { in: "zh-hant-tw https://a.example/", with: { as: "header" }, want: 'Link: <https://a.example/>; rel="alternate"; hreflang="zh-Hant-TW"\n' },
     { in: "uk https://a.example/", want: (r) => r.rows[0][0] === "Ukrainian" },
     { in: "xx https://a.example/", error: /no language/ },
+    { in: "es-419 https://a.example/", error: /Write es alone/ },
     { in: "de", error: /Line 1 needs a language and an address/ },
   ],
   "meta-tags": [
@@ -628,19 +640,32 @@ export default {
     { want: (r) => has("COPY package.json package-lock.json ./\nRUN npm ci", "USER node", "EXPOSE 3000", 'CMD ["node", "server.js"]')(r) && (r.text.match(/^FROM /gm) ?? []).length === 2 },
     { with: { kind: "python", port: "8080", start: "" }, want: has('CMD ["gunicorn", "-b", "0.0.0.0:8080", "app:app"]') },
     { with: { start: "npm run migrate && node server.js" }, want: has('CMD ["sh","-c","npm run migrate && node server.js"]') }, // needs a shell
-    { with: { kind: "static", out: "./build/" }, want: has("COPY --from=build /app/build /usr/share/nginx/html", "EXPOSE 80\n") },
+    { with: { kind: "static", out: "./build/" }, want: has("FROM nginxinc/nginx-unprivileged:stable-alpine", "COPY --from=build /app/build /usr/share/nginx/html\nEXPOSE 8080\n") }, // no root there either
+    { with: { kind: "static", spa: true }, want: has("COPY <<'EOF' /etc/nginx/conf.d/default.conf\nserver {\n    listen 8080;", "try_files $uri $uri/ /index.html;", "\n}\nEOF\nEXPOSE 8080\n") },
+    { with: { kind: "python" }, want: (r) => (r.text.match(/^FROM /gm) ?? []).length === 2 && has("COPY --from=build /venv /venv", "USER app\n")(r) },
+    ...["node", "static", "python", "go", "java", "rust"].map((kind) => ({ with: { kind }, want: (r) => !/latest/.test(r.text) && r.text.split("\n").filter((l) => /^FROM /.test(l)).every((l) => /:[\w.-]+( AS build)?$/.test(l)) && (/^USER (?!root)/m.test(r.text) || /unprivileged|:nonroot/.test(r.text)) })), // a version for every image, root for none
+    { with: { start: "PORT=1 node a.js" }, want: has('CMD ["sh","-c","PORT=1 node a.js"]') },
     { with: { port: "70000" }, error: /1 to 65535/ },
     { with: { kind: "rust", bin: "a b" }, error: /letters, digits/ },
   ],
   "compose-maker": [
     { want: has("services:\n  app:\n    build: .\n", "DATABASE_URL: \"postgres://app:${DB_PASSWORD}@db:5432/app\"", "condition: service_healthy", "\nvolumes:\n  db:\n  redis:\n") },
-    { with: { db: "none", redis: false }, want: "services:\n  app:\n    build: .\n    restart: unless-stopped\n    ports:\n      - \"3000:3000\"\n" },
+    { with: { db: "none", redis: false }, want: "services:\n  app:\n    build: .\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:3000:3000\"\n" },
+    { with: { who: "all" }, want: has('      - "3000:3000"\n') },
+    { with: { mail: true }, want: has("axllent/mailpit:v1", "pg_isready -h 127.0.0.1 -U app -d app", "start_period: 60s") }, // while it sets itself up, PostgreSQL only listens on its socket
+    { with: { from: "image", image: "nginx" }, want: (r) => /takes latest/.test(r.note) },
     { with: { from: "image", image: " " }, error: /name of the image/ },
   ],
   "docker-run-to-compose": [
     { in: "docker run -dp 8080:80 -v data:/data --name web nginx:stable", want: "services:\n  web:\n    image: nginx:stable\n    container_name: web\n    ports:\n      - \"8080:80\"\n    volumes:\n      - data:/data\n\nvolumes:\n  data:\n" },
     { in: "sudo docker run --rm -it -v \"$(pwd)\":/app -w /app -e A='b c' -e TOKEN node:24 sh -c 'echo $HOME && ls'", want: has("      - .:/app\n", "- A=b c\n", "      - TOKEN\n", "      - sh\n      - \"-c\"\n      - \"echo $$HOME && ls\"\n", "tty: true") },
     { in: "docker run --network host --restart=on-failure:3 busybox", want: has("network_mode: host", "restart: on-failure:3") },
+    { in: "docker run -d `\n  -p 80:80 `\n  nginx:1.27", want: "services:\n  nginx:\n    image: nginx:1.27\n    ports:\n      - \"80:80\"\n" }, // PowerShell
+    { in: "docker run -d ^\r\n  -v C:\\data:/data nginx:1.27", want: has("image: nginx:1.27", '- "C:\\\\data:/data"') }, // cmd
+    { in: "docker run -p 5432:5432 postgres", want: (r) => /takes latest/.test(r.note) && /127\.0\.0\.1:5432:5432/.test(r.note) },
+    { in: "docker run --gpus '\"device=0,2\"' --pids-limit 100 --link db:db cuda:1", want: has('device_ids:\n          - "0"\n          - "2"', "pids_limit: 100", "links:\n      - db:db") },
+    { in: "docker run -u $(id -u):$(id -g) node:24", error: /Compose runs no command/ },
+    { in: "docker run --network lan --ip 172.20.0.5 nginx:1", want: has('ipv4_address: "172.20.0.5"') },
     { in: "docker build .", error: /starts with docker run/ },
     { in: "docker run -p 80:80", error: /no image/ },
     { in: "docker run -e 'A=1 nginx", error: /never closed/ },
@@ -649,6 +674,8 @@ export default {
     { want: (r) => has("return 301 https://example.com$request_uri;", "proxy_pass http://127.0.0.1:3000;", "ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;")(r) && r.text.split("{").length === r.text.split("}").length && (r.text.match(/^server \{/gm) ?? []).length === 3 },
     { with: { ws: true, tls: false, www: false }, want: has("map $http_upgrade $connection_upgrade {", "proxy_set_header Upgrade $http_upgrade;", /^server \{\n {4}listen 80;/m) },
     { with: { kind: "app", host: "HTTPS://Tea.Example.com/shop" }, want: has("server_name tea.example.com;", "try_files $uri $uri/ /index.html;") },
+    { with: { host: "www.example.com" }, want: has("server_name www.example.com example.com;", "return 301 https://www.example.com$request_uri;") },
+    { with: { host: "müller.de", body: "1.5" }, want: (r) => has("server_name xn--mller-kva.de www.xn--mller-kva.de;", "client_max_body_size 1536k;")(r) && /müller\.de as xn--mller-kva\.de/.test(r.note) }, // python's idna codec
     { with: { host: "my site" }, error: /Write the domain/ },
     { with: { kind: "files", root: "/var/www; rm" }, error: /without spaces/ },
   ],
@@ -658,11 +685,16 @@ export default {
     { with: { env: "NOTE=100% \"tea\"" }, want: has('Environment="NOTE=100%% \\"tea\\""') },
     { with: { cmd: "node server.js" }, error: /whole path/ },
     { with: { cmd: "/bin/a | /bin/b" }, error: /no shell/ },
+    { with: { user: "" }, want: (r) => !/User=/.test(r.text) && /runs as root/.test(r.note) },
+    { with: { user: "a b" }, error: /no name for a user/ },
   ],
   "ssh-config": [ // ssh_config(5)
     { want: "Host shop\n    HostName 203.0.113.10\n    User deploy\n    IdentityFile ~/.ssh/id_ed25519\n    IdentitiesOnly yes\n    LocalForward 5433 localhost:5432\n    ServerAliveInterval 60\n    ServerAliveCountMax 3\n" },
     { with: { port: "2222", key: "", tunnel: "", alive: false, jump: "gate" }, want: "Host shop\n    HostName 203.0.113.10\n    User deploy\n    Port 2222\n    ProxyJump gate\n" },
     { with: { tunnel: "5433" }, error: /like 5433 localhost:5432/ },
+    { with: { name: "*" }, error: /stand for several/ },
+    { with: { host: "https://example.com" }, error: /without https/ },
+    { with: { key: "~/my keys/shop" }, want: (r) => r.node.props.children.props.list[0][1] === "ssh-keygen -t ed25519 -f ~/'my keys/shop'" },
     { with: { host: "" }, error: /address of the server/ },
   ],
   // ── Requests ──

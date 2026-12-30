@@ -16,6 +16,28 @@
 .cd-pieces dd code { overflow-wrap: anywhere; font-size: 0.9375rem; font-weight: 500; color: var(--text-1); }
 .cd-pieces dd span { display: block; font-size: 0.9375rem; color: var(--text-2); text-wrap: pretty; }
 
+/* Who gets where: a server and its doors, robots and a site */
+.cd-ways { display: grid; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
+.cd-ways li { --h: var(--text-2); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 8.5rem; align-items: center; gap: 0.35rem 0.9rem; padding: 0.8rem 1rem; background: color-mix(in srgb, var(--h) 5%, transparent); transition: background-color 220ms ease; }
+.cd-ways li + li { border-top: 1px solid var(--line); }
+.cd-ways li[data-lone] { grid-template-columns: minmax(0, 1fr) auto; }
+.cd-ways li[data-state="in"] { --h: var(--cat-game); }
+.cd-ways li[data-state="local"] { --h: var(--cat-tool); }
+.cd-ways li[data-state="open"] { --h: var(--cat-ai); }
+.cd-ways li[data-state="shut"] { --h: var(--rose); }
+.cd-ways b { display: block; font-size: 0.9375rem; font-weight: 550; color: var(--text-1); overflow-wrap: anywhere; }
+.cd-ways small { display: block; font-size: 0.8125rem; line-height: 1.45; color: var(--text-2); }
+.cd-ways svg { color: var(--h); }
+.cd-ways em { justify-self: end; display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 99px; padding: 0.25rem 0.7rem; background: color-mix(in srgb, var(--h) 16%, transparent); font-size: 0.8125rem; font-style: normal; font-weight: 550; white-space: nowrap; color: var(--text-1); transition: background-color 220ms ease; }
+.cd-ways em::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--h); }
+@media (max-width: 640px) {
+  .cd-ways li { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0.75rem 0.85rem; }
+  .cd-ways-from { grid-column: 1 / 3; }
+  .cd-ways li:not([data-lone]) em { grid-column: 3; grid-row: 1; }
+  .cd-ways svg { grid-column: 1; grid-row: 2; }
+  .cd-ways-to { grid-column: 2 / 4; grid-row: 2; }
+}
+
 .cd-checks { display: grid; gap: 0.15rem; }
 .cd-checks li { --h: var(--text-2); display: flex; gap: 0.75rem; padding-block: 0.55rem; }
 .cd-checks li[data-state="ok"] { --h: var(--cat-game); }
