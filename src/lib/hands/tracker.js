@@ -10,6 +10,8 @@ const PALM = [0, 5, 9, 13, 17]
 
 const palmOf = (p) => ({ x: PALM.reduce((s, i) => s + p[i].x, 0) / 5, y: PALM.reduce((s, i) => s + p[i].y, 0) / 5 })
 
+const apart = (a, b, wide) => Math.hypot((a.palm.x - b.palm.x) * wide, a.palm.y - b.palm.y)
+
 // Do nearly all of these points lie where that hand is?
 function inside(points, { points: q, size }, wide) {
   const xs = q.map((p) => p.x), ys = q.map((p) => p.y), my = size * 0.15, mx = my / wide
@@ -55,10 +57,12 @@ export function makeTracker() {
   return function track(found, t, wide) {
     known = known.filter((h) => t - h.seen <= KEPT)
     const news = found.map((f) => ({ ...f, palm: palmOf(f.points), size: sizeOf(f.points, wide) || 1e-3 }))
-      // The model now and then finds one hand twice, or a small one inside a hand.
+      // The model now and then finds one hand twice, or a small one inside a hand,
+      // also in turns: the hand in one picture, only the small one in the next.
       .filter((a, i, all) => !all.some((b, j) => i !== j && (a.size < b.size * 0.8
-        ? inside(a.points, b, wide)
-        : Math.hypot((a.palm.x - b.palm.x) * wide, a.palm.y - b.palm.y) < 0.3 * b.size && (b.sure > a.sure || (b.sure === a.sure && j < i)))))
+        ? apart(a, b, wide) < 0.5 * b.size || inside(a.points, b, wide)
+        : apart(a, b, wide) < 0.3 * b.size && (b.sure > a.sure || (b.sure === a.sure && j < i)))))
+      .filter((a) => !known.some((h) => h.times >= SURE && t - h.seen < 100 && (a.side === 'left') !== h.lean > 0 && a.size < h.last * 0.8 && apart(a, h, wide) < 0.5 * h.last))
 
     const cost = known.map((h) => {
       const dt = Math.min(0.2, (t - h.seen) / 1000)
@@ -83,11 +87,11 @@ export function makeTracker() {
         x: h.speed.x + ks * (((h.palm.x - was.x) * wide) / h.size / dt - h.speed.x),
         y: h.speed.y + ks * ((h.palm.y - was.y) / h.size / dt - h.speed.y),
       }
-      h.sure = n.sure; h.seen = t; h.times += weight(n.sure)
+      h.sure = n.sure; h.last = n.size; h.seen = t; h.times += weight(n.sure)
     }
     news.forEach((n, j) => {
       if (taken.has(j)) return
-      known.push({ id: next++, since: t, seen: t, times: weight(n.sure), at: fresh(n.points), palm: n.palm, size: n.size, sure: n.sure, speed: { x: 0, y: 0 }, lean: n.side === 'left' ? n.sure : -n.sure, out: [], pinching: false })
+      known.push({ id: next++, since: t, seen: t, times: weight(n.sure), at: fresh(n.points), palm: n.palm, size: n.size, last: n.size, sure: n.sure, speed: { x: 0, y: 0 }, lean: n.side === 'left' ? n.sure : -n.sure, out: [], pinching: false })
     })
 
     return known.filter((h) => h.times >= SURE && t - h.seen <= SHOWN).map((h) => {
