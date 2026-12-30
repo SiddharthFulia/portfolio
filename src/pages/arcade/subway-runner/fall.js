@@ -6,7 +6,7 @@
 //   fall.ran               metres they still ran, fall.z where the thing stands
 //   fall.touched, fall.real (seconds since then), fall.age (the same in the time of the fall)
 //   fall.look(cam, tall, still, base)   turns the camera of the run into that of the fall
-import { slowly } from '../../../components/arcade/runner/hits'
+import { slowly } from '../../../components/arcade/runner/hits.js'
 
 const { sin, cos, min, max, abs, exp, PI } = Math
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v))

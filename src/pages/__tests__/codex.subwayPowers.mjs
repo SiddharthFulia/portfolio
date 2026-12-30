@@ -1,8 +1,9 @@
-// Subway Runner: the three power-ups in every combination, and what a crash is
-// called. Run with: node src/pages/__tests__/codex.subwayPowers.mjs
+// Subway Runner: the three power-ups in every combination, what a crash is
+// called, and where the camera goes then. Run with: node src/pages/__tests__/codex.subwayPowers.mjs
 
 import assert from 'node:assert/strict'
 import { changeLane, comes, hitOf, jump, LAYERS, MOST_S, newRun, pace, POWERS, POWER_S, slide, step } from '../arcade/subway-runner/engine.js'
+import newFall from '../arcade/subway-runner/fall.js'
 import { DIFFICULTIES } from '../arcade/subway-runner/rules.js'
 
 const cfg = DIFFICULTIES.Medium, STEP = 1 / 60
@@ -156,4 +157,36 @@ console.log('PASS each way to crash has its own name, and knows the side')
   s.powers.shield = 3; s.layers = 1
   assert.equal(comes(s, 0.4), null, 'nothing to fear behind a shield')
   console.log(`PASS the runner sees it coming: ${right} of ${right + wrong} crashes`)
+}
+
+// ── the fall: they touch at once, and the camera sees it from a free place ──
+{
+  const low = { front: 0.66, deep: 1.32, top: 0.64, half: 0.86 }, high = { front: 0.5, deep: 0.62, top: 2.7, under: 0.98, half: 0.98 }
+  const lanes = [-2.1, 0, 2.1], rest = { x: 0, y: 2.7, z: 4.85, tx: 0, ty: 1.2, tz: -7, fov: 56 }
+  let many = 0, widest = 0
+  for (const kind of ['trip', 'plow', 'drop', 'flip', 'splat', 'side']) for (const lane of [0, 1, 2]) for (const by of [-1, 1]) for (const beside of ['none', 'low', 'high']) for (const tall of [false, true]) for (const z of [0.52, 0.6]) {
+    if (kind === 'side' && !lanes[lane + by]) continue
+    const size = /flip|splat/.test(kind) ? high : low, at = kind === 'side' ? lane + by : lane
+    const other = [lane + 1, lane - 1].find((l) => l >= 0 && l < 3 && l !== at)
+    const others = beside === 'none' || other === undefined ? [] : [{ x: lanes[other], z: -z * 1.6, low: beside === 'low' }]
+    const fall = newFall({ hit: kind, side: by, into: { z, type: 'low' } }, { M: 1.6, lane: lanes[at], x: lanes[lane], high: 0.4, sink: 0, speed: 9, shown: -z * 1.6, size, kind: size === high ? 1 : 0, where: 0, others })
+    let frames = 0
+    while (!fall.touched) { fall.step(STEP, false); frames += 1 }
+    assert.ok(frames <= 7, `${kind}: ${frames} pictures until they touch`)
+    assert.ok(fall.ran >= 0 && fall.ran < 0.8)
+    fall.aim({ ...rest, x: lanes[lane] * 0.6 }, tall)
+    let seen = 0
+    for (let t = 0; t < 1.3; t += STEP) {
+      fall.step(STEP, false)
+      const cam = { ...rest, x: lanes[lane] * 0.6 }, k = fall.look(cam, tall, false)
+      assert.ok(Object.values(cam).every(Number.isFinite) && cam.y > 0.9 && Math.abs(cam.x) < 3.5, `${kind}: the camera is at ${cam.x}, ${cam.y}, ${cam.z}`)
+      for (const o of others) if (!o.low) assert.ok(Math.abs(cam.x - o.x) > 1 || cam.y > 2.8 || Math.abs(cam.z - o.z) > 0.8, `${kind} in lane ${lane}: the camera goes through what stands beside`)
+      if (t < 0.5) seen = k
+      widest = Math.max(widest, Math.abs(cam.x))
+    }
+    assert.ok(seen > 0.75, `${kind}: most of the way within half a second, not ${seen}`)
+    assert.ok(fall.age > 0.9 && fall.age < 1.2, 'the slow moment is short')
+    many += 1
+  }
+  console.log(`PASS ${many} falls: they touch within a tenth of a second, and the camera goes round through free air`)
 }
