@@ -422,7 +422,8 @@ async function captureHow(browser, target) {
     if (hand.length && t - hand.at(-1)[0] < 0.08 && does === 'move') continue
     hand.push([t, +x.toFixed(3), +y.toFixed(3)])
   }
-  const shown = (list) => list.filter(([a, b]) => b > 0.02 && a < how.seconds)
+  // What was pressed and let go before the film began (the way to its first picture) is not in it.
+  const shown = (list) => list.filter(([a, b]) => b > (a ? 0.02 : SEEN) && a < how.seconds)
   const lines = how.lines.map(([t, words], i) => [t, words, ...(how.touch && how.touch[i] !== words ? [how.touch[i]] : [])])
   writeFileSync(path.join(out, `${slug}.json`), JSON.stringify({ seconds: how.seconds, lines, keys: Object.fromEntries(Object.entries(keys).map(([k, list]) => [k, shown(list)]).filter(([, list]) => list.length)), hand, down: shown(down) }))
   ffmpeg(['-i', path.join(dir, '000.jpg'), '-vf', 'scale=800:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '60', path.join(out, `${slug}.webp`)])
