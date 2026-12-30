@@ -49,6 +49,12 @@
 
 /* What helps, in the corner across from the coins: the path stays free. */
 .tr-stage .powers { inset: 12px 12px auto auto; justify-content: flex-end; }
+.tr-stage .power[data-kind="magnet"] { --power: #ffb02e !important; }
+.tr-stage .power[data-kind="magnet"] path { stroke: #a8675a; }
+.tr-stage .power[data-kind="magnet"] path + path { stroke: #ffc44d; }
+.tr-stage .power[data-kind="shield"] { --power: #56cf9a !important; }
+.tr-stage .power[data-kind="shield"] path { fill: #ffe08a; }
+.tr-stage .power[data-kind="shield"] path + path { fill: #2fae7c; }
 
 /* A new best: evening light comes in round the edge, behind the card. */
 .tr-stage[data-best]::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 72% 72% at 50% 46%, transparent 56%, rgb(255 178 62 / 0.34) 84%, rgb(255 106 92 / 0.62)); animation: tr-best 0.7s ease-out both; }

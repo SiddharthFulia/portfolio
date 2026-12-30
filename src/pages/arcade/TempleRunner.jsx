@@ -40,7 +40,7 @@ function almost(run, best) {
 }
 
 export default function TempleRunner() {
-  const canvasRef = useRef(null), boxRef = useRef(null), hud = useRef(null), live = useRef({ due: 0, told: 0, after: 0, goal: 0, low: {}, lit: false, passed: false })
+  const canvasRef = useRef(null), boxRef = useRef(null), hud = useRef(null), live = useRef({ due: 0, told: 0, after: 0, goal: 0, low: {}, full: {}, lit: false, passed: false })
   const sounds = useMemo(makeSounds, [])
   const [soundOn, toggleSound] = useSound()
   const [figure, chooseFigure] = useFigure('temple')
@@ -60,15 +60,15 @@ export default function TempleRunner() {
 
   // The rings run by themselves: they only have to hear when something changes.
   const tell = useCallback(() => {
-    const { run } = live.current
+    const { run, full } = live.current
     const on = run?.alive ? POWERS.filter((kind) => run.powers[kind] > 0) : NONE
-    setPowers((was) => (on.length || was.length ? on.map((kind) => ({ kind, left: run.powers[kind], of: Math.max(POWER_S, run.powers[kind]), layers: kind === 'shield' ? run.layers : undefined })) : was))
+    setPowers((was) => (on.length || was.length ? on.map((kind) => ({ kind, left: run.powers[kind], of: full[kind] ?? POWER_S, layers: kind === 'shield' ? run.layers : undefined })) : was))
   }, [])
 
   const fresh = useCallback((next) => {
     const l = live.current, sore = Boolean(l.run?.end)
     l.run = newRun(undefined, readEarned().speedBonus)
-    l.due = l.after = 0; l.lit = l.passed = l.warned = false; l.low = {}
+    l.due = l.after = 0; l.lit = l.passed = l.warned = false; l.low = {}; l.full = {}
     l.goal = readBest()
     l.show?.fresh(l.run)
     hud.current?.clear()
@@ -99,7 +99,7 @@ export default function TempleRunner() {
     else if (e.type === 'mission') { const { speedBonus } = earn(); hud.current?.say(e.mission.label, `Mission done. From the next run you are ${Math.round(speedBonus * 100)}% faster.`); sounds.mission() }
     else if (e.type === 'level') sounds.level()
     else if (e.type === 'won') { hud.current?.won(`You made it to the ${morningOf(l.cfg)}morning`, 'Run on for as long as you like.'); sounds.won(); show.petals() }
-    else if (e.type === 'power') { l.low[e.kind] = false; sounds.power(e.kind); tell() }
+    else if (e.type === 'power') { l.low[e.kind] = false; l.full[e.kind] = Math.max(POWER_S, run.powers[e.kind]); sounds.power(e.kind); tell() }
     else if (e.type === 'spent') { sounds.spent(e.kind); tell() }
     else if (e.type === 'saved') { sounds.saved(e.thing.type === 'vine'); tell() }
     else if (e.type === 'carried') { sounds.carried(); tell() }
