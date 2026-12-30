@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
 import { HOME_HEAD, SITE, headFor } from '../src/data/heads.js'
 import { ALIASES, VAULT_PAGES } from '../src/data/routes.js'
+import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { TOOLS } from '../src/tools/registry.js'
 import { host } from './host.mjs'
 import { PROFILES, SECOND, pageHtml, publicPages } from './page-heads.mjs'
@@ -52,6 +53,7 @@ const redirects = [
   move('/simple-game/:id', '/simple-game'),
   move('/ai/:id(cv_[^/]+)', '/ai/chat/:id'),
   ...TOOLS.filter((t) => t.to).map((t) => move(`/tools/${t.slug}`, t.to)),
+  ...TOOL_CATEGORIES.map((c) => move(`/tools/${c.id}`, `/tools#${c.id}`)),
   ...cinema('/ai/video/cinema'),
   ...LEGACY_AI_PATHS.flatMap(([from, to]) => [...(to === '/ai/video/cinema' ? cinema(from) : [move(from, to)]), move(`${from}/:path+`, `${to}/:path+`)]),
 ]

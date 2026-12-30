@@ -27,16 +27,17 @@ export function host(dist, config = JSON.parse(readFileSync(new URL('../vercel.j
   const fileAt = (path) => [path, `${path}/index.html`].map((p) => join(dist, p)).find((f) => existsSync(f) && statSync(f).isFile())
   const fill = (to, parts) => to.replace(/:(\w+)\+?/g, (_, name) => parts[name])
   return (address) => {
-    const [path, query = ''] = address.split('?')
+    const [path, query = ''] = address.split('#')[0].split('?')
     if (config.trailingSlash === false && /.\/$/.test(path)) return { status: 308, location: path.replace(/\/$/, '') + (query && `?${query}`), headers: {} }
     const asked = new URLSearchParams(query)
     for (const rule of redirects) {
       const parts = rule.read(path)
       if (!parts || rule.missing?.some((m) => m.type === 'query' && asked.has(m.key))) continue
-      const [to, more = ''] = fill(rule.destination, parts).split('?')
+      const [whole, hash] = fill(rule.destination, parts).split('#')
+      const [to, more = ''] = whole.split('?')
       const all = new URLSearchParams(more)
       for (const [k, v] of asked) if (!new URLSearchParams(more).has(k)) all.append(k, v)
-      return { status: rule.permanent ? 308 : 307, location: to + (all.size ? `?${all}` : ''), headers: {} }
+      return { status: rule.permanent ? 308 : 307, location: to + (all.size ? `?${all}` : '') + (hash ? `#${hash}` : ''), headers: {} }
     }
     const sent = Object.assign({}, ...headers.filter((h) => h.read(path)).map((h) => Object.fromEntries(h.headers.map(({ key, value }) => [key, value]))))
     const own = fileAt(decodeURIComponent(path)) ?? rewrites.filter((r) => r.read(path)).map((r) => fileAt(r.destination)).find(Boolean)
