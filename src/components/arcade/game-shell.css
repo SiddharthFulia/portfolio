@@ -97,6 +97,14 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-says { position: absolute; z-index: 5; top: 8px; left: 50%; display: block; width: max-content; max-width: calc(100% - 20px); padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgb(var(--bg-c) / 0.9); font-size: 0.875rem; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; transform: translateX(-50%); pointer-events: none; }
 }
 
+/* On a phone held sideways the plate would lie over the top rows. The title bar
+   has the room there, and keeps the goal for the whole game. */
+.game-bar-goal { display: none; }
+@media (max-height: 540px) and (min-width: 780px) and (orientation: landscape) {
+  .game-bar-goal { display: block; flex: 0 1 auto; min-width: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; text-wrap: balance; color: rgb(var(--ink-1-c)); }
+  .game-bar:has(.game-bar-goal) .game-bar-kind, .game-stage > .game-says { display: none; }
+}
+
 /* The card over the board before, between and after a run (GameOverlay.jsx).
    What has just been played stays in sight behind it. */
 .game-overlay {

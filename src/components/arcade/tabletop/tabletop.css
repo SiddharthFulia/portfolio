@@ -33,7 +33,7 @@
 
 /* On a low phone the goal stands over the top of the table until the first
    touch (game-shell.css): no half name plate beside it. */
-@media (max-width: 1023px) and (max-height: 779px), (max-height: 540px) {
+@media (max-width: 779px) and (max-height: 779px), (max-width: 1023px) and (min-height: 541px) and (max-height: 779px) {
   .game-stage:has(.tt-board):has(.game-says) .seat:not([data-place='mine']) { opacity: 0; }
 }
 

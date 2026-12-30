@@ -507,11 +507,12 @@ export default function GameShell({
             </h1>
           </div>
 
-          <span className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
+          <span className={`game-bar-kind hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${accent.dot}`} />
             {category}
           </span>
 
+          {goal && <p className="game-bar-goal" aria-hidden="true">{goal}</p>}
           <div className="ml-auto" />
 
           {hasRules && (
