@@ -211,4 +211,41 @@ export default {
     { files: ["three.pdf", LETTERHEAD], with: { after: "first" }, check: async ([r], { assert }) => assert.equal((await at(r, "ACME LTD")).length, 1) },
     { files: ["three.pdf", LETTERHEAD, "one.pdf"], error: /Two files/ },
   ],
+  "pages-per-sheet": [
+    { files: [BOOK], with: { per: "4", gap: 0 }, check: async ([r], { assert }) => { const t = await at(r, /^(Beginnings|The middle part|Endings)$/); assert.deepEqual(t.map((x) => x.page), [1, 1, 2]); near(t[0].size, 13); near(t[0].y, 421 + 370, 2); near(t[1].y, 370, 2); near(t[1].x, 30, 1); } },
+    { files: ["three.pdf"], with: { per: "2" }, check: async ([r], help) => { const s = await sizes(help, r); help.assert.equal(s.length, 2); help.assert.ok(s[0][0] > s[0][1]); } },
+    { files: ["locked.pdf"], error: /locked/ },
+  ],
+  "booklet-pdf": [
+    // six pages on two sheets: 8 | 1, 2 | 7, 6 | 3, 4 | 5 and the places of 7 and 8 stay empty
+    { files: [BOOK], check: async ([r], { assert }) => { const t = (await at(r, /^(Beginnings|The middle part|Endings|More of chapter \d\.)$/)).map((x) => [x.page, x.x < x.W / 2 ? "left" : "right", x.str.replace("More of chapter ", "")]); assert.deepEqual(t, [[1, "right", "Beginnings"], [2, "left", "1."], [3, "left", "3."], [3, "right", "The middle part"], [4, "left", "2."], [4, "right", "Endings"]]); } },
+    { files: ["one.pdf"], error: /at least 3/ },
+  ],
+  "poster-pdf": [
+    // the orange box is at the lower left of the page, so it is on the sheet of the last row, first column
+    { files: ["one.pdf"], with: { lap: 0, marks: false }, check: async ([r], help) => { const s = await sizes(help, r); help.assert.equal(s.length, 4); alike(await seen(help.page, 2, 0.4, 0.8), [255, 102, 0]); alike(await seen(help.page, 0, 0.5, 0.8), [255, 255, 255]); help.assert.match(r.note, /40 × 56 cm/); } },
+    { files: ["one.pdf"], with: { page: 2 }, error: /no page/ },
+  ],
+  "resize-pdf": [
+    { files: ["three.pdf"], with: { paper: "a5" }, check: async ([r], help) => { const s = await sizes(help, r); near(s[0][0], 419.53, 0.1); near(s[2][0], 595.28, 0.1); const [t] = await at(r, "Page 1"); near(t.size, 32 * 419.53 / 595, 0.3); near(t.x, 60 * 419.53 / 595, 0.6); } },
+    { files: [TURNED], with: { paper: "own", w: 300 / 2.8346, h: 360 / 2.8346, how: "keep" }, check: async ([r], help) => { const s = await sizes(help, r); near(s[0][0], 300, 0.1); near(s[0][1], 360, 0.1); const [t] = await at(r, "Sideways"), [was] = await at({ bytes: TURNED.buffer }, "Sideways"); near(t.x, was.x, 0.1); near(t.y, was.y - 20, 0.1); } },
+    // fields move with the page
+    { files: [FORM], with: { paper: "a5" }, check: async ([r], { pdf }) => { const wide = async (b) => (await pdf(b)).getForm().getTextField("person.name").acroField.getWidgets()[0].getRectangle().width; near(await wide(r.bytes), await wide(FORM.buffer) * 419.53 / 595.28, 0.1); } },
+    { files: ["one.pdf"], with: { paper: "own", w: "a" }, error: /between 10/ },
+  ],
+  "margins-pdf": [
+    { files: ["one.pdf"], with: { mm: 10, how: "grow" }, check: async ([r], help) => { const [s] = await sizes(help, r); near(s[0], 595 + 56.7, 0.1); near((await at(r, "Page 1"))[0].x, 60 + 28.35, 0.2); } },
+    { files: ["one.pdf"], with: { mm: 0, bind: 20 }, check: async ([r]) => { const [t] = await at(r, "Page 1"); near(t.size, 32 * (595 - 56.7) / 595, 0.2); near(t.x, 56.7 + 60 * (595 - 56.7) / 595, 0.4); } },
+    { files: ["one.pdf"], with: { mm: 0 }, error: /how much white/ },
+  ],
+  "grey-pdf": [
+    { files: ["one.pdf"], check: async ([r], { page }) => { await at(r, "Page 1"); const c = await seen(page, 0, 0.2, 0.89); if (Math.max(...c) - Math.min(...c) > 3) throw new Error(`still coloured: ${c}`); alike(c, [136, 136, 136], 14); alike(await seen(page, 0, 0.9, 0.5), [255, 255, 255], 2); } },
+    { files: ["one.pdf"], with: { how: "pics" }, check: async ([r], { page, words, assert }) => { assert.deepEqual(await words(r.bytes), [""]); alike(await seen(page, 0, 0.2, 0.89), [136, 136, 136], 6); } },
+    { files: ["broken.pdf"], error: /not a PDF/ },
+  ],
+  "dark-pdf": [
+    { files: ["one.pdf"], with: { look: "dark" }, check: async ([r], { page }) => { await at(r, "Page 1"); alike(await seen(page, 0, 0.9, 0.5), [0, 0, 0], 3); alike(await seen(page, 0, 0.2, 0.89), [0, 153, 255], 4); } },
+    { files: ["one.pdf"], with: { look: "sepia" }, check: async (out, { page }) => alike(await seen(page, 0, 0.9, 0.5), [246, 234, 210], 3) },
+    { files: ["locked.pdf"], error: /locked/ },
+  ],
 };
