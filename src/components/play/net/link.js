@@ -146,7 +146,7 @@ const HEARD = {
     const { room } = state
     if (GAMES[room.game].kind !== 'live') return set({ table: null, result: null })
     const seat = room.seats.findIndex((s) => s?.pid === room.you)
-    const live = makeLive({ clock, send: sendBytes, seat, seats: room.seats.length, at: m.at, options: m.options })
+    const live = makeLive({ clock, send: sendBytes, seat, seats: m.seats, at: m.at, options: m.options })
     rulesOf(room.game).then((rules) => { live.rules = rules })
     set({ live, result: null })
   },
