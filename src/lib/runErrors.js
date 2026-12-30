@@ -16,6 +16,7 @@
 //             file    the name of that part, when the program names it (#line 1 "your-code")
 //             offset  how many lines stand before it
 //             lines   how many lines it has; what lies outside is ours and is not shown
+//             Left out, a #line 1 "name" in C or C++ is read from the code itself.
 //
 // What the program printed itself stays as it is. stdout is given back untouched (only the
 // C# and TypeScript compilers write there, before the program starts), and in stderr only
@@ -578,7 +579,13 @@ const SAYS = {
   broken: () => 'The service that runs the code could not start this language, so nothing was run.',
 };
 
-export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code, own, limits: { seconds = 3, letters = 1000 } = {} }) {
+/** #line 1 "your-code": from there on the compiler calls the file by that name. */
+function namedInside(language, code) {
+  const m = /^c(?:pp)?$/.test(language) && /^#line 1 "([\w.-]+)"\r?$/m.exec(code ?? '');
+  return m ? { file: m[1] } : undefined;
+}
+
+export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code, own = namedInside(language, code), limits: { seconds = 3, letters = 1000 } = {} }) {
   const found = [], later = [];
   const problem = ({ line = null, column = null }, kind, message) => found[found.push({ line, column, kind, message: oneLine(message) }) - 1];
   problem.later = (get) => { const at = found.push(null) - 1; later.push(() => { const [spot, kind, message] = get(); found[at] = { line: spot.line ?? null, column: spot.column ?? null, kind, message: oneLine(message) }; }); };
