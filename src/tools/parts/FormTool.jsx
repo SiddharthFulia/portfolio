@@ -7,6 +7,7 @@
 //     again: "Another one",     // a button that runs it again, for random things; `turn` counts
 //   }
 //
+// `big.brief` is the value in one line, for the bar at the bottom of a phone.
 // compute may be async. Throw problem("…") while something is missing or wrong.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -49,7 +50,7 @@ function Glance({ panel, big, error }) {
   return createPortal(
     <button type="button" aria-hidden tabIndex={-1} className="tl-glance" data-error={error ? true : undefined} style={{ "--keys": `${keys}px` }} onClick={go}>
       {error && <CircleAlert size={18} />}
-      <span>{!error && big.label && <small>{big.label}</small>}<b>{error ?? big.value}</b></span>
+      <span>{!error && big.label && <small>{big.label}</small>}<b>{error ?? big.brief ?? big.value}</b></span>
       {!error && <ArrowDown size={18} />}
     </button>, document.body);
 }

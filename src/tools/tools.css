@@ -73,7 +73,7 @@
 .tl-out-text { background: rgb(var(--ink-1-c) / 0.035); }
 /* on a phone the field grows with the text, so that the answer is not a screen away */
 @media (max-width: 639px) { @supports (field-sizing: content) { .tl-in-text { min-height: 8.5rem; max-height: 24rem; field-sizing: content; } .tl-out-text { min-height: 5rem; max-height: 30rem; field-sizing: content; } } }
-@media (max-width: 639px) { @supports (field-sizing: content) { .tl-field > .tl-area { min-height: 5.75rem; max-height: 18rem; field-sizing: content; } } }
+@media (max-width: 639px) { @supports (field-sizing: content) { .tl-field > .tl-area { min-height: calc(var(--least, 3) * 1.45rem + 1.5rem); max-height: 18rem; field-sizing: content; } } }
 /* under a number or a drawing the text is as high as it is long, not as high as the field beside it */
 @supports (field-sizing: content) { .tl-answer > :is(.tl-big, figure, div, svg, ul, ol) + .tl-out .tl-out-text { min-height: 3.5rem; max-height: 30rem; field-sizing: content; } }
 .tl-out .tl-actions { margin-top: 0.9rem; }

@@ -12,6 +12,7 @@
 //        password: with a button that shows it
 // when   shows the field only while it matters
 // wide   takes the whole row; hint is a line under it
+// rows   how high an area is, and least how many lines it has on a phone while it is nearly empty
 // keys   the keyboard of a phone for a text: "numeric" for card numbers and the like
 // number true for a text that is one number: like a number field it says how it read 1,234
 // now    true for a date that is about today, see values.js
@@ -96,7 +97,7 @@ function Control({ field, value, set, id, about }) {
   if (type === "password") return <Password id={id} value={value} set={set} label={field.label} placeholder={placeholder} />;
   if (type === "choice") return <Choice field={field} value={value} set={set} id={id} />;
   if (type === "slider") return <Slider min={min} max={max} step={step ?? 1} value={Number(value)} onChange={set} aria-label={field.label} />;
-  if (type === "area") return <textarea id={id} aria-describedby={about} className="tl-input tl-area" rows={field.rows ?? 4} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)} />;
+  if (type === "area") return <textarea id={id} aria-describedby={about} className="tl-input tl-area" style={{ "--least": field.least ?? Math.min(field.rows ?? 4, 3) }} rows={field.rows ?? 4} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)} />;
   if (type === "color")
     return (
       <span className="tl-color">
@@ -116,8 +117,8 @@ function Control({ field, value, set, id, about }) {
   );
 }
 
-const isShort = (f, unit) => ["number", "date", "time"].includes(f.type) && !f.wide && f.label.length <= 20 && (f.hint?.length ?? 0) <= 30 && (f.placeholder?.length ?? 0) <= 14 && (unit?.length ?? 0) <= 4;
-const isTiny = (f, unit) => f.type === "number" && f.label.length <= 12 && !f.hint && (unit?.length ?? 0) <= 1;
+const isShort = (f, unit) => (f.number || ["number", "date", "time"].includes(f.type)) && !f.wide && f.label.length <= 20 && (f.hint?.length ?? 0) <= 30 && (f.placeholder?.length ?? 0) <= 14 && (unit?.length ?? 0) <= 4;
+const isTiny = (f, unit) => (f.number || f.type === "number") && f.label.length <= 12 && !f.hint && (unit?.length ?? 0) <= 1;
 /** Neighbours that are short, by twos. Three only when they are as short as a, b and c. */
 function together(fields, unitOf) {
   const out = [];
