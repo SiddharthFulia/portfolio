@@ -18,8 +18,9 @@ import { DRAWERS, SHELVES, hueFor } from "../../../data/workbench";
 import { Crop, Stage } from "../nav/workbench/pictures";
 import Reveal from "../motion/Reveal";
 import CategoryRail from "../ui/CategoryRail";
-import { useListUnderRow } from "../ui/KindRail";
+import KindRail, { useListUnderRow } from "../ui/KindRail";
 import NewTag from "../ui/NewTag";
+import useMedia from "../../../hooks/useMedia";
 
 const DRAWER_SHELF = {
   id: "drawers", label: "Whole collections", hue: "var(--accent)",
@@ -36,6 +37,23 @@ function Tally({ value }) {
     return () => c.stop();
   }, [value]);
   return <span className="tabular-nums">{n}</span>;
+}
+
+// A phone has no room for the long names, and a window as low as a phone held
+// sideways none for a list that stands beside the tools.
+const SHORT = { ai: "AI", sim: "Science", game: "Gestures" };
+const ROOMY = "(min-width: 768px) and (min-height: 600px)";
+
+/** The tools with their filter beside them, which stays while they go by. */
+function Beside({ shown, filter, children }) {
+  const home = useRef(null), dock = useRef(null);
+  useListUnderRow({ home, dock, shown });
+  return (
+    <div ref={home} className="grid min-h-[calc(100vh-7rem)] grid-cols-[210px_minmax(0,1fr)] items-start gap-10 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14">
+      <aside ref={dock} className="sticky top-28 min-w-0">{filter}</aside>
+      {children}
+    </div>
+  );
 }
 
 const CARD = { w: 368, h: 292 };
@@ -79,8 +97,7 @@ export default function WorkbenchIndex() {
   const wanted = params.get("cat");
   const cat = CATEGORIES.some((c) => c.id === wanted) ? wanted : "all";
   const setCat = (id) => go(id === "all" ? "/" : `/?cat=${id}#workbench`, { replace: true, preventScrollReset: true });
-  const home = useRef(null), dock = useRef(null);
-  useListUnderRow({ home, dock, shown: cat });
+  const roomy = useMedia(ROOMY);
   const [q, setQ] = useState("");
   const [hovered, setHovered] = useState(null);
   const [fine, setFine] = useState(false);
@@ -101,7 +118,7 @@ export default function WorkbenchIndex() {
 
   const filter = {
     label: "Categories", unit: ["tool", "tools"], value: cat, onChange: setCat,
-    options: [{ key: "all", label: "All", count: toolRoutes.length, whole: true }, ...CATEGORIES.map((c) => ({ key: c.id, label: c.label, hue: c.hue, count: toolRoutes.filter((r) => r.cat === c.id).length }))],
+    options: [{ key: "all", label: "All", count: toolRoutes.length, whole: true }, ...CATEGORIES.map((c) => ({ key: c.id, label: c.label, short: SHORT[c.id], hue: c.hue, count: toolRoutes.filter((r) => r.cat === c.id).length }))],
   };
   const activeLabel = cat === "all" ? "tools, each with its own page" : `in ${CATEGORIES.find((c) => c.id === cat)?.label}`;
 
@@ -115,6 +132,52 @@ export default function WorkbenchIndex() {
     place(cx ?? b.left, b.top, b.bottom);
     setHovered(r);
   };
+
+  const field = (
+    <input
+      value={q}
+      onChange={(e) => setQ(e.target.value)}
+      placeholder="Filter tools…"
+      aria-label="Filter tools"
+      className="mb-3.5 w-full rounded-2xl border border-line bg-surface-1 px-4 py-3 text-[16px] outline-none transition-colors placeholder:text-ink-3 focus:border-line-strong"
+    />
+  );
+  // Nothing is hidden behind a hover or a "show more".
+  const tools = (
+    <div className="group/idx border-t border-line" onPointerLeave={() => setHovered(null)}>
+      {shelves.map((s) => (
+        <section key={s.id} aria-label={s.label} style={{ "--h": s.hue }} className="grid gap-x-8 border-b border-line py-5 lg:grid-cols-[124px_minmax(0,1fr)] lg:py-6">
+          <p className="flex items-center gap-2 pb-2 text-[14px] text-ink-2 lg:h-[34px] lg:pb-0">
+            <span aria-hidden className="h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--h)]" />{s.label}
+          </p>
+          <ul className="grid gap-x-9 gap-y-1 sm:flex sm:flex-wrap sm:gap-y-4">
+            {s.items.map((r) => (
+              <li key={r.path}>
+                <Link
+                  to={r.path}
+                  onPointerEnter={fine ? (e) => show(r, e.currentTarget, e.clientX) : undefined}
+                  onPointerMove={fine ? (e) => show(r, e.currentTarget, e.clientX) : undefined}
+                  onFocus={fine ? (e) => { if (e.currentTarget.matches(":focus-visible")) show(r, e.currentTarget); } : undefined}
+                  onBlur={fine ? () => setHovered(null) : undefined}
+                  className="group/row flex min-h-[60px] items-center gap-4 rounded-xl sm:min-h-0"
+                >
+                  <Crop entry={r} className="h-[52px] w-[83px] shrink-0 rounded-[10px] border border-line-strong sm:hidden" />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2 text-[21px] font-extrabold leading-tight tracking-[-0.035em] transition-opacity duration-300 sm:text-[clamp(25px,2.7vw,36px)] sm:leading-[1.05] [@media(hover:hover)]:group-hover/idx:opacity-40 group-hover/row:!opacity-100 group-focus-visible/row:!opacity-100">
+                      <span className="bg-[linear-gradient(var(--h),var(--h))] bg-[length:0%_3px] bg-[0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-500 ease-out-expo group-hover/row:bg-[length:100%_3px] group-focus-visible/row:bg-[length:100%_3px]">{r.title}</span>
+                      <NewTag of={r} />
+                    </span>
+                    <span className="mt-0.5 block text-[14px] text-ink-2">{r.what}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {!shelves.length && <p className="py-16 text-center text-ink-2">Nothing matches that. Try “video” or “chess”.</p>}
+    </div>
+  );
 
   return (
     <section id="workbench" className="mx-auto max-w-container scroll-mt-28 px-6 py-28">
@@ -131,56 +194,19 @@ export default function WorkbenchIndex() {
         </div>
       </Reveal>
 
-      <div ref={home} className="grid grid-cols-1 items-start gap-7 md:min-h-[calc(100vh-7rem)] md:grid-cols-[210px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14">
-        {/* rail */}
-        <aside ref={dock} className="min-w-0 md:sticky md:top-28">
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Filter tools…"
-            aria-label="Filter tools"
-            className="mb-3.5 w-full rounded-2xl border border-line bg-surface-1 px-4 py-3 text-[16px] outline-none transition-colors placeholder:text-ink-3 focus:border-line-strong"
-          />
-          <CategoryRail className="md:hidden" small {...filter} />
-          <CategoryRail className="max-md:hidden" upright marks={false} {...filter} />
-          <p className="mt-4 hidden pl-1 text-[13px] text-ink-3 md:block">Tip: ⌘K jumps straight to any page.</p>
-        </aside>
-
-        {/* the shelves: nothing is hidden behind a hover or a "show more" */}
-        <div className="group/idx border-t border-line" onPointerLeave={() => setHovered(null)}>
-          {shelves.map((s) => (
-            <section key={s.id} aria-label={s.label} style={{ "--h": s.hue }} className="grid gap-x-8 border-b border-line py-5 lg:grid-cols-[124px_minmax(0,1fr)] lg:py-6">
-              <p className="flex items-center gap-2 pb-2 text-[14px] text-ink-2 lg:h-[34px] lg:pb-0">
-                <span aria-hidden className="h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--h)]" />{s.label}
-              </p>
-              <ul className="grid gap-x-9 gap-y-1 sm:flex sm:flex-wrap sm:gap-y-4">
-                {s.items.map((r) => (
-                  <li key={r.path}>
-                    <Link
-                      to={r.path}
-                      onPointerEnter={fine ? (e) => show(r, e.currentTarget, e.clientX) : undefined}
-                      onPointerMove={fine ? (e) => show(r, e.currentTarget, e.clientX) : undefined}
-                      onFocus={fine ? (e) => { if (e.currentTarget.matches(":focus-visible")) show(r, e.currentTarget); } : undefined}
-                      onBlur={fine ? () => setHovered(null) : undefined}
-                      className="group/row flex min-h-[60px] items-center gap-4 rounded-xl sm:min-h-0"
-                    >
-                      <Crop entry={r} className="h-[52px] w-[83px] shrink-0 rounded-[10px] border border-line-strong sm:hidden" />
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2 text-[21px] font-extrabold leading-tight tracking-[-0.035em] transition-opacity duration-300 sm:text-[clamp(25px,2.7vw,36px)] sm:leading-[1.05] [@media(hover:hover)]:group-hover/idx:opacity-40 group-hover/row:!opacity-100 group-focus-visible/row:!opacity-100">
-                          <span className="bg-[linear-gradient(var(--h),var(--h))] bg-[length:0%_3px] bg-[0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-500 ease-out-expo group-hover/row:bg-[length:100%_3px] group-focus-visible/row:bg-[length:100%_3px]">{r.title}</span>
-                          <NewTag of={r} />
-                        </span>
-                        <span className="mt-0.5 block text-[14px] text-ink-2">{r.what}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          {!shelves.length && <p className="py-16 text-center text-ink-2">Nothing matches that. Try “video” or “chess”.</p>}
+      {roomy ? (
+        <Beside shown={cat} filter={<>
+          {field}
+          <CategoryRail upright marks={false} {...filter} />
+          <p className="mt-4 pl-1 text-[13px] text-ink-3">Tip: ⌘K jumps straight to any page.</p>
+        </>}>{tools}</Beside>
+      ) : (
+        <div>
+          {field}
+          <KindRail kind="filter" {...filter} panelId="workbench-list" />
+          <div id="workbench-list" className="kind-panel">{tools}</div>
         </div>
-      </div>
+      )}
 
       {fine && <Peek item={hovered} x={mx} y={my} />}
     </section>
