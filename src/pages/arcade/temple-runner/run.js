@@ -9,6 +9,9 @@
 // much z lies behind, so `gone + z` is a fixed place on the path.
 // `turnIn` counts down to the next corner. While `turnDir` is 0 nobody knows
 // yet where that corner goes, or it has been answered already.
+//
+// What helps: `powers` holds the seconds a magnet and a shield still have, each
+// for itself, so they go together. `layers` is how many knocks the shield takes.
 import { goalOf, levelAt } from './rules.js'
 
 export const PACE = 0.02      // z per metre on the score
@@ -23,6 +26,13 @@ export const SLIDE_S = 0.6
 export const TRIP_S = 0.9     // so long after a stumble nothing else counts as one
 const STAYS_S = 15            // Custom has no slider for it
 const TOP_SPEED = 600         // on Easy less
+
+export const POWER_S = 10     // how long a magnet or a shield lasts
+export const MAGNET_Z = 3     // so far ahead the magnet takes gold, from all lanes
+const FIRST_POWER = [70, 60]  // z until the first one, at least, and by chance more
+const NEXT_POWER = [330, 160]
+const PAIR = 0.6              // so often the other kind comes soon after
+const ROOM = 5                // z before and behind it without anything else
 
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0
@@ -54,13 +64,15 @@ function threeMissions(rand) {
 }
 
 export function newRun(seed = (Math.random() * 0xffffffff) >>> 0, speedBonus = 0) {
-  const rand = mulberry32(seed)
+  const rand = mulberry32(seed), luck = mulberry32(seed ^ 0x5eed)
   const missions = threeMissions(rand)
   return {
     rand, seed, speedBonus, missions,
+    luck, // chance of its own for what helps: the course of a seed is the same with and without it
     alive: true, won: false, end: null, events: [],
     lane: 1, height: 0, fall: 0, slide: 0,
-    obstacles: [], coins: [], gems: [], // { lane, z }, obstacles with type: gap, vine or rock
+    obstacles: [], coins: [], gems: [], helps: [], // { lane, z }, obstacles with type: gap, vine or rock, helps with type: magnet or shield
+    powers: { magnet: 0, shield: 0 }, layers: 0, powerIn: FIRST_POWER[0] + luck() * FIRST_POWER[1], pair: null,
     turnIn: 40 + rand() * 30, turnDir: 0, spawnIn: 40,
     distance: 0, gone: 0, speed: 260, pace: 0, score: 0, level: 1,
     coinCount: 0, gemCount: 0, turnCount: 0, slideCount: 0, jumpCount: 0,
@@ -115,24 +127,61 @@ function spawn(run) {
     run.gems.push(gem)
     run.events.push({ type: 'spawn', kind: 'gem', thing: gem, at: run.gone + z })
   }
+  return lane
 }
 
-// `cause`: gap, corner or monkey.
-function end(run, cause) {
+// Something that helps, halfway to the next thing and in another lane than the
+// last one, never beside a corner. The kind that is not on comes more often,
+// and often the other one follows while the first still lasts.
+function offer(run, after, cfg) {
+  const z = SPAWN_Z + run.spawnIn / 2, clear = TURN_Z + 2, next = run.turnIn + TURN_ROLL / Math.max(0.2, cfg.turnRate)
+  if (run.spawnIn < ROOM * 2 || Math.abs(z - run.turnIn) < clear || z > next - clear) return
+  const { luck, powers } = run
+  const type = run.pair ?? (luck() < (powers.magnet === powers.shield ? 0.5 : powers.magnet ? 0.2 : 0.8) ? 'magnet' : 'shield')
+  const thing = { lane: (after + 1 + ((luck() * 2) | 0)) % 3, z, type, taken: false }
+  const second = !run.pair && luck() < PAIR
+  run.pair = second ? (type === 'magnet' ? 'shield' : 'magnet') : null
+  run.powerIn = second ? 0 : NEXT_POWER[0] + luck() * NEXT_POWER[1]
+  run.helps.push(thing)
+  run.events.push({ type: 'spawn', kind: type, thing, at: run.gone + z })
+}
+
+// `cause`: gap, corner or monkey. `hit`: what the runner does (runner/hits.js).
+const HIT = { gap: 'plunge', corner: 'brink', monkey: 'caught' }
+function end(run, cause, thing = null) {
   if (!run.alive) return
   run.alive = false
-  run.end = { cause, score: run.score }
-  run.events.push({ type: 'end', cause })
+  run.end = { cause, hit: HIT[cause], score: run.score }
+  run.events.push({ type: 'end', cause, hit: HIT[cause], thing })
+}
+
+// One layer of the shield for one thing in the way. A hole is crossed on it.
+function shielded(run, thing) {
+  if (!run.layers) return false
+  thing.hit = true
+  run.layers -= 1
+  if (!run.layers) run.powers.shield = 0
+  run.events.push({ type: thing.type === 'gap' ? 'carried' : 'saved', thing, layers: run.layers })
+  return true
 }
 
 function stumble(run, thing) {
+  if (run.trip <= 0 && shielded(run, thing)) return
   thing.hit = true
   run.events.push({ type: 'knock', thing })
   if (run.trip > 0) return
-  if (run.monkey > 0) { end(run, 'monkey'); return }
+  if (run.monkey > 0) { end(run, 'monkey', thing); return }
   run.monkey = 1
   run.trip = TRIP_S
-  run.events.push({ type: 'stumble' })
+  run.events.push({ type: 'stumble', thing })
+}
+
+function help(run, thing) {
+  const { type } = thing, again = run.powers[type] > 0
+  thing.taken = true
+  run.powers[type] = Math.min(POWER_S * 2, run.powers[type] + POWER_S)
+  if (type === 'shield') run.layers = Math.min(2, run.layers + 1)
+  run.events.push({ type: 'power', kind: type, again, thing })
 }
 
 export function step(run, dt, cfg) {
@@ -154,13 +203,15 @@ export function step(run, dt, cfg) {
   run.distance += speed * dt
   const far = speed * dt * PACE
   run.gone += far
-  for (const list of [run.obstacles, run.coins, run.gems]) for (const thing of list) thing.z -= far
+  for (const list of [run.obstacles, run.coins, run.gems, run.helps]) for (const thing of list) thing.z -= far
   run.spawnIn -= far
+  run.powerIn -= far
   if (run.turnIn > 0) run.turnIn -= far
 
   if (run.spawnIn <= 0) {
-    spawn(run)
+    const lane = spawn(run)
     run.spawnIn = cfg.obstacleInterval + run.rand() * 20 - Math.min(12, run.distance / 250)
+    if (run.powerIn <= 0) offer(run, lane, cfg)
   }
 
   if (run.turnIn <= 0) {
@@ -173,30 +224,43 @@ export function step(run, dt, cfg) {
   run.obstacles = run.obstacles.filter((o) => o.z > -3)
   run.coins = run.coins.filter((c) => c.z > -3 && !c.taken)
   run.gems = run.gems.filter((g) => g.z > -3 && !g.taken)
+  run.helps = run.helps.filter((h) => h.z > -3 && !h.taken)
 
   for (const o of run.obstacles) {
     if (o.hit || o.z > 0.6 || o.z < -0.6 || o.lane !== run.lane) continue
     if (o.type === 'gap' && run.height > 0.5) continue
     if (o.type === 'vine' && run.slide > 0) continue
     if (o.type === 'rock' && run.height > 0.7) continue
-    if (o.type === 'gap') end(run, 'gap'); else stumble(run, o)
+    if (o.type !== 'gap') stumble(run, o); else if (!shielded(run, o)) end(run, 'gap', o)
     if (!run.alive) return
   }
 
+  for (const h of run.helps) if (h.lane === run.lane && h.z > -0.5 && h.z < 0.7) help(run, h)
+
+  // The magnet takes gold from every lane and height, a little before it is there.
+  const pulls = run.powers.magnet > 0
   for (const c of run.coins) {
-    if (c.lane !== run.lane || c.z <= -0.5 || c.z >= 0.7 || Math.abs(run.height - c.h) >= 0.6) continue
+    if (c.z <= -0.5 || (pulls ? c.z >= MAGNET_Z : c.lane !== run.lane || c.z >= 0.7 || Math.abs(run.height - c.h) >= 0.6)) continue
     c.taken = true
     run.coinCount += 1
     run.monkey -= 0.01
-    run.events.push({ type: 'coin', thing: c })
+    run.events.push({ type: 'coin', thing: c, pulled: pulls })
   }
   for (const g of run.gems) {
-    if (g.lane !== run.lane || g.z <= -0.5 || g.z >= 0.7) continue
+    if (g.z <= -0.5 || (pulls ? g.z >= MAGNET_Z : g.lane !== run.lane || g.z >= 0.7)) continue
     g.taken = true
     run.gemCount += 1
     run.monkey -= 0.1
     run.distance += 25
-    run.events.push({ type: 'gem', thing: g })
+    run.events.push({ type: 'gem', thing: g, pulled: pulls })
+  }
+
+  for (const kind in run.powers) {
+    if (!run.powers[kind]) continue
+    run.powers[kind] = Math.max(0, run.powers[kind] - dt)
+    if (run.powers[kind]) continue
+    if (kind === 'shield') run.layers = 0
+    run.events.push({ type: 'spent', kind })
   }
 
   // Without another stumble it falls behind again, sooner in a sprint and
