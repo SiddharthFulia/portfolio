@@ -4,7 +4,9 @@
  "games/list.js": "f04af9496a21afd3",
  "games/ribbon-arena.js": "4e4d742d621a4d5b",
  "games/thin-floor.js": "22b4d5700272f1c3",
+ "look.js": "122f57329e4e6ea7",
  "math.js": "31e9af6d2849ecaa",
+ "names.js": "03693e2d448af917",
  "protocol.js": "6e81b5d2c8d929fa",
  "track.js": "99a54c30e54e8f03"
 }
