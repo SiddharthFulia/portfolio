@@ -822,6 +822,71 @@ const EFFECTS = [
       await page.getByPlaceholder(/Search/).fill('sudoku')
       ok('the search on the 404 page finds a game', await follows(page, page.locator('a[href="/codex/sudoku"]').first()))
     } },
+  // No mail ever leaves: this file answers for the mail service. A build without its
+  // keys can't send at all; then the form has to say so. To check the sending as well,
+  // build with VITE_APP_EMAILJS_SERVICE_ID, _TEMPLATE_ID and _PUBLIC_KEY set to anything.
+  { name: 'wish', path: '/tools',
+    async live(page, ok) {
+      const mails = [], field = page.locator('.ws-text'), send = page.getByRole('button', { name: 'Ask for this tool' }).last(), note = page.locator('.ws .tl-note')
+      let answer = 400
+      await page.route('https://api.emailjs.com/**', (route) => { mails.push(route.request().postDataJSON().template_params); return route.fulfill({ status: answer, body: answer === 200 ? 'OK' : 'no', headers: { 'access-control-allow-origin': '*' } }) })
+      ok('the form is not loaded before somebody comes near', await page.evaluate(() => !document.querySelector('.ws') && !performance.getEntriesByType('resource').some((r) => /WishForm/.test(r.name))))
+      const room = page.locator('.tl-wish-room'), high = await room.evaluate((el) => el.offsetHeight)
+      await show(room)
+      await field.waitFor()
+      ok('its room was kept free', await room.evaluate((el) => el.offsetHeight) === high, `${high} px`)
+      const opened = Date.now()
+      const card = () => page.evaluate(() => ({ name: document.querySelector('.ws-name').innerText.trim(), icon: !!document.querySelector('.ws-icon g'), ink: +document.querySelector('.ws-plan').style.getPropertyValue('--ink'), shelf: document.querySelector('.ws-title span:last-child').textContent }))
+      const empty = await card()
+      ok('the plan starts empty', !empty.name && !empty.icon && empty.ink === 0 && empty.shelf === 'Any shelf')
+      await field.pressSequentially('I need a tool that merges two PDFs and signs the last page', { delay: 15 })
+      await page.locator('.ws').getByRole('radio', { name: 'PDF' }).click()
+      ok('the card follows the words and the shelf', await until(page, () => document.querySelector('.ws-icon g') && document.querySelector('.ws-title span:last-child').textContent === 'PDF') && /^Merges two PDFs/.test((await card()).name) && (await card()).ink === 1, (await card()).name)
+      ok('tools that may do it already are offered', await until(page, () => { const n = document.querySelectorAll('.ws-near[data-open] a').length; return n > 0 && n < 4 && !!document.querySelector('.ws-near a[href="/tools/merge-pdf"]') }))
+
+      await page.locator('.ws').getByLabel(/^Your email/).fill('sam@example')
+      await send.click()
+      ok('an address that is not complete is named beside its field', await until(page, () => document.activeElement.matches('.ws input[type=email][aria-invalid]') && !!document.getElementById(document.activeElement.getAttribute('aria-describedby'))))
+      await page.locator('.ws').getByLabel(/^Your email/).fill('sam@example.com')
+      await page.waitForTimeout(Math.max(0, 3200 - (Date.now() - opened)))
+      await page.locator('.ws-trap input').evaluate((el) => { el.value = 'filled by a machine' })
+      await send.click()
+      ok('the hidden field stops it', await note.waitFor().then(() => true) && !mails.length)
+      await page.locator('.ws-trap input').evaluate((el) => { el.value = '' })
+
+      await send.click()
+      const why = () => note.innerText({ timeout: 1000 }).catch(() => '')
+      await until(page, () => /did not go through|cannot send mail/.test(document.querySelector('.ws .tl-note')?.textContent))
+      const keys = !/cannot send mail/.test(await why())
+      const link = decodeURIComponent(await note.locator('a').getAttribute('href'))
+      ok('when it fails nothing is lost, and the same text goes by mail', /signs the last page$/.test(await field.inputValue()) && /^mailto:[^]*merges two PDFs[^]*Shelf: PDF[^]*Address: sam@example\.com[^]*Page: .*\/tools$/.test(link), await why())
+      await page.reload()
+      await show(room)
+      await field.waitFor()
+      ok('and it is all there after a reload', /signs the last page$/.test(await field.inputValue()) && (await card()).shelf === 'PDF')
+      if (!keys) return
+      await page.waitForTimeout(3200)
+      answer = 200
+      mails.length = 0
+      await send.dblclick()
+      ok('the card is stamped, the letter is gone', await until(page, () => !!document.querySelector('.ws-done') && !!document.querySelector('.ws-stamp') && !document.querySelector('body > .ws-letter')))
+      const [mail] = mails
+      ok('sent once, with the fields the template needs', mails.length === 1 && Object.keys(mail).sort().join() === 'from_email,from_name,message,time,to_email,to_name' && mail.from_email === 'sam@example.com' && /What it should do:\n.*merges two PDFs.*\n\nShelf: PDF\n\nAddress: sam@example\.com\n\nPage: /.test(mail.message), `${mails.length} mail`)
+      ok('the draft is cleared', await page.evaluate(() => sessionStorage.getItem('sid-wish')) === null)
+      ok('and everything rests', await until(page, () => !document.querySelector('.ws').getAnimations({ subtree: true }).length))
+
+      await page.locator('.tl-find input').fill('xylophone zeppelin')
+      await page.getByRole('button', { name: 'Ask for this tool' }).first().click()
+      ok('a search without a result hands its words over', await until(page, () => document.querySelector('.ws-text')?.value === 'xylophone zeppelin' && document.activeElement.matches('.ws-text')))
+      await send.click()
+      await page.locator('.ws-done').waitFor()
+      ok('without an address mine stands in for it', mails[1].from_email === mails[1].to_email && /Address: no address left/.test(mails[1].message))
+    },
+    async calm(page, ok) {
+      await page.evaluate(() => document.querySelector('.tl-wish-room').scrollIntoView())
+      await page.locator('.ws-text').fill('Turn my handwriting into text')
+      ok('the card is complete and still', await until(page, () => /^Turn my handwriting/.test(document.querySelector('.ws-name').innerText) && !!document.querySelector('.ws-icon g')) && await page.evaluate(() => document.querySelector('.ws').getAnimations({ subtree: true }).length) === 0)
+    } },
   { name: 'the lodge', path: '/lodge', watch: '.lodge-canvas',
     async live(page, ok) {
       const stands = (name) => until(page, (n) => document.querySelector('.lodge-card__name')?.textContent === n, `The ${name}`)
