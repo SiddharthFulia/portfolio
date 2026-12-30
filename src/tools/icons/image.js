@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AppWindow, ArrowRightLeft, Baby, Binary, Brush, CalendarDays, ChartColumn, CircleDot, CircleUserRound, Columns2, Contrast, CopyCheck, Copyright, Crop, Droplets, Eraser, EyeOff, FileCode, FileImage, Film, FlipHorizontal2, Focus, Frame, GalleryHorizontal, GalleryHorizontalEnd, Gamepad2, Grid2x2, Grid3x3, Heart, ImageDown, Laugh, LayoutGrid, PaintBucket, Palette, Pencil, Pipette, Printer, Proportions, RotateCw, Ruler, Scaling, ScanLine, ScanSearch, ScanText, Scissors, Shapes, ShieldOff, SlidersHorizontal, Snowflake, SplitSquareHorizontal, Squircle, Stamp, SunMoon, Tags, Terminal, Triangle, Type, WandSparkles, Zap } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Baby, Binary, Brush, CalendarDays, ChartColumn, CircleDot, CircleUserRound, Clapperboard, Columns2, Contrast, CopyCheck, Copyright, Crop, Droplets, Eraser, EyeOff, FastForward, FileCode, FileImage, Film, FlipHorizontal2, Focus, Frame, GalleryHorizontal, GalleryHorizontalEnd, Gamepad2, Grid2x2, Grid3x3, Heart, ImageDown, Laugh, LayoutGrid, PaintBucket, Palette, Pencil, Pipette, Printer, Proportions, RotateCw, Ruler, Scaling, ScanLine, ScanSearch, ScanText, Scissors, Shapes, ShieldOff, SlidersHorizontal, Snowflake, SplitSquareHorizontal, Squircle, Stamp, SunMoon, Tags, Terminal, Triangle, Type, WandSparkles, Zap } from "lucide-react";
 
 export default {
   "compress-image": ImageDown,
@@ -68,4 +68,7 @@ export default {
   "combine-images": Columns2,
   "collage-maker": LayoutGrid,
   "sprite-sheet": Grid3x3,
+  "gif-maker": Clapperboard,
+  "gif-to-frames": Film,
+  "edit-gif": FastForward,
 };

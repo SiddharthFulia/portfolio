@@ -408,4 +408,31 @@ export default {
       const png = await help.image(z["sprites.png"], "image/png"), f = frames.photo; help.assert.deepEqual([png.width, png.height], [width, height]); near(help.assert, png.at(f.x + 500, f.y + 100), GREEN);
     } },
   ],
+
+  // Moving pictures
+  "gif-maker": [
+    { do: async (page, help) => { await open(page, help, "photo.jpg", "tall.webp"); const r = await result(page, help), g = await film(page, r.bytes); help.assert.equal(r.name, "animation.gif"); help.assert.deepEqual(g.frames.map((f) => [f.ms, f.w, f.h]), [[800, 480, 300], [800, 480, 300]]); near(help.assert, g.frames[0].at, RED, 20); help.assert.ok(g.frames[1].at[0] < 160 && Math.abs(g.frames[1].at[0] - g.frames[1].at[2]) < 24, "grey"); help.assert.ok(g.loops === null || g.loops === Infinity || g.loops > 1e6, String(g.loops)); } },
+    { do: async (page, help) => { // there and back is 1 2 3 2; five steps between two pictures
+      await open(page, help, "photo.jpg", "tall.webp", "logo.png"); await page.getByLabel("Forwards, then backwards").check(); let g = await film(page, (await result(page, help)).bytes); help.assert.equal(g.frames.length, 4); await page.getByLabel("Fade from one to the next").check(); g = await film(page, (await result(page, help)).bytes); help.assert.equal(g.frames.length, 4 + 4 * 5);
+      await page.getByRole("radio", { name: "Once" }).click(); g = await film(page, (await result(page, help)).bytes); help.assert.equal(g.frames.length, 4 + 3 * 5, "nothing leads back when it stops"); help.assert.equal(g.loops, 0);
+    } },
+    { files: ["broken.gif", "photo.jpg"], error: /not a picture/ },
+  ],
+  "gif-to-frames": [
+    { do: async (page, help) => {
+      await page.locator(".tl-page input[type=file]").setInputFiles(tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255]], [10, 20, 30])); await page.locator(".tl-result-line").waitFor(); const said = await page.locator(".tl-page").innerText(); for (const w of ["8 × 8 px", "0.6 s", "3 · 0.30 s"]) help.assert.ok(said.includes(w), w);
+      for (const [i, c] of [RED, GREEN, BLUE].entries()) { const r = await help.save(page.getByRole("button", { name: `Save picture ${i + 1},` })), p = await help.image(r.bytes, "image/png"); help.assert.equal(r.name, `film-${i + 1}.png`); near(help.assert, p.at(4, 4), c, 1); }
+    } },
+    { files: ["logo.png"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([p.width, p.height, p.at(5, 5)[3]], [300, 200, 0]); near(assert, p.at(150, 100), [255, 136, 0], 1); } },
+    { files: ["broken.gif"], error: /.+/ },
+  ],
+  "edit-gif": [
+    { do: async (page, help) => { // twice as fast, then the other way round
+      await page.locator(".tl-page input[type=file]").setInputFiles(tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255]], [10, 20, 30])); await page.locator(".tl-result-line").waitFor(); const slider = page.getByRole("slider", { name: "Speed" }), get = async () => { await page.waitForTimeout(700); await page.waitForFunction(() => !document.querySelector("[aria-busy=true]")); return film(page, (await help.save(page.locator(".tl-result-line").getByRole("button", { name: "Download" }))).bytes); };
+      await slider.focus(); for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowRight"); let g = await get(); help.assert.deepEqual(g.frames.map((f) => f.ms), [50, 100, 150]); near(help.assert, g.frames[2].at, BLUE, 1);
+      await page.getByRole("radio", { name: "Backwards" }).click(); g = await get(); help.assert.deepEqual(g.frames.map((f) => f.ms), [150, 100, 50]); near(help.assert, g.frames[0].at, BLUE, 2); near(help.assert, g.frames[2].at, RED, 2);
+      await page.getByRole("radio", { name: "There and back" }).click(); g = await get(); help.assert.equal(g.frames.length, 4);
+    } },
+    { files: ["broken.gif"], error: /.+/ },
+  ],
 };

@@ -84,4 +84,9 @@ export default [
   { slug: "combine-images", name: "Join pictures side by side", short: "Join pictures", about: "Next to each other or below each other, brought to the same height, with words on them.", kit: "image/join", words: "merge combine stitch before after two photos together append vertical horizontal", star: true },
   { slug: "collage-maker", name: "Collage maker", about: "Two to thirty photos in one picture. Drag each into place, choose from layouts that fit the number.", kit: "image/join", words: "photo grid mosaic layout instagram montage", star: true },
   { slug: "sprite-sheet", name: "Sprite sheet maker", about: "Packs small pictures into one and writes the CSS or the JSON for games.", kit: "image/join", words: "sprites texture atlas css pack icons game", also: ["code"] },
+
+  // Moving pictures
+  { slug: "gif-maker", name: "GIF maker", about: "Turns photos into an animation, with fades, a pace of your choice and a live preview.", kit: "image/film", words: "animated gif create animation slideshow images photos to gif", star: true },
+  { slug: "gif-to-frames", name: "GIF to pictures", about: "Every single picture of an animation as PNG, or all of them on one sheet.", kit: "image/film", words: "split extract frames animated webp png apart", takes: ["image"] },
+  { slug: "edit-gif", name: "Change a GIF", about: "Faster, slower, backwards, shorter or smaller. A new speed alone leaves every pixel untouched.", kit: "image/film", words: "speed up slow down reverse loop resize trim cut compress animated", takes: ["image"] },
 ];
