@@ -37,7 +37,7 @@ export default function Twenty48() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('twenty48'))
   const [custom, setCustom] = useState(() => savedCustom('twenty48', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty] ?? DIFFICULTIES.Medium
-  const [status, setStatus] = useState('playing') // playing | paused | over
+  const [status, setStatus] = useState('playing') // playing | paused | won | over
   const [ui, setUi] = useState({ score: 0, size: cfg.size, most: 2, left: 0, reached: false, moves: 0 })
   const [bests, setBests] = useState(() => Object.fromEntries([3, 4, 5, 6].map((n) => [n, savedBest(n)])))
   const [place, setPlace] = useState(null)
@@ -80,7 +80,11 @@ export default function Twenty48() {
       score={score}
       best={best}
       status={status}
-      end={{
+      end={status === 'won' ? {
+        title: `You made ${target}`,
+        text: `It took ${ui.moves.toLocaleString()} moves. You can go on for bigger tiles.`,
+        action: 'Go on', onAction: () => board.current.goOn(), other: 'New game', onOther: again,
+      } : {
         title: 'No moves left',
         text: reached ? `You reached ${target}. The biggest tile says ${most}.` : `The biggest tile says ${most} and is made of ${woodOf(most).name.toLowerCase()}.`,
         action: 'New game',

@@ -3,9 +3,10 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onPlaces }
 //   board.begin(size)   a new game      board.undo()   board.toggle()   pause, go on
-//   board.key(name)     a key was pressed
+//   board.key(name)     a key was pressed      board.goOn()   after the target
 //
-// modes: playing, paused, over. Nothing here waits for the picture: a move is
+// modes: playing, paused, won, over; cheer, which the page does not hear of: the
+// target is made, the card comes in a moment. Nothing else here waits for the picture: a move is
 // made at once, and what still slides goes on from where it is.
 import { glow, stamps } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
@@ -20,7 +21,7 @@ const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', Ar
 const HELD = [300, 135] // a held key goes on: ms until then, ms for each move
 const SWIPE = 24        // px
 const POP = 150         // ms: a tile just made, a new one
-const PLATE = 2600      // ms: the words at the target
+const PLATE = 1900      // ms: the words at the target, then the card
 const glide = (t) => 1 - (1 - t) ** 2.7
 
 export default function makeBoard(canvas, area, host) {
@@ -28,7 +29,7 @@ export default function makeBoard(canvas, area, host) {
   let stamp = stamps(), plan = null, view = null, scale = 0, letters = 0
   let s = null, mode = 'playing', best = 2, tiles = new Map(), raf = 0, last = 0, time = 0
   // What moves besides the tiles: the push of the tray, the sum of a move, the sample just made.
-  const look = { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, dim: 0, ends: 0, hint: 1 }
+  const look = { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, cheer: 0, dim: 0, ends: 0, hint: 1 }
   const held = { key: null, ms: 0, done: 0 }
 
   view = stageCanvas(canvas, T, T, { box: (wide, high) => { plan = layout(wide, high); return plan.box }, up: 0.5, redraw: () => { places(); draw() } })
@@ -44,7 +45,7 @@ export default function makeBoard(canvas, area, host) {
   const begin = (size = host.current.cfg.size) => {
     s = newGame(host.current.cfg, Math.random, size)
     best = most(s)
-    Object.assign(look, { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, dim: 0, ends: 0, hint: 1 })
+    Object.assign(look, { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, cheer: 0, dim: 0, ends: 0, hint: 1 })
     held.key = null
     feel.clear(); lay()
     for (const tile of tiles.values()) { tile.pop = 0; tile.fresh = true }
@@ -72,7 +73,6 @@ export default function makeBoard(canvas, area, host) {
       return false
     }
     look.hint = 0
-    if (look.plate) look.plate = Math.max(look.plate, PLATE - 200)
     const { cell } = sizes(s.size), next = new Map(), arrive = {}
     let far = 0
     for (const { id, value, from, to } of said.slides) {
@@ -98,13 +98,13 @@ export default function makeBoard(canvas, area, host) {
     if (said.won) { look.won = { text: `+${said.won.toLocaleString()}`, t: 0 }; sfx.buzz(8) }
     const top = most(s)
     if (top > best) { best = top; look.sample = { value: top, t: -land * 1000, told: false } }
-    if (said.reached) look.sample.reached = true
+    if (said.reached) { look.sample.reached = true; look.cheer = 1; mode = 'cheer'; held.key = null }
     if (stuck(s)) look.ends = 0.001
     show(); wake()
     return true
   }
   const back = () => {
-    if (mode === 'paused' || !undo(s)) return
+    if ((mode !== 'playing' && mode !== 'over') || !undo(s)) return
     look.ends = look.dim = look.plate = 0; look.won = null
     lay(); feel.clear()
     sfx.beep({ freq: 420, type: 'sine', dur: 0.09, gain: 0.05, sweep: -160 }); clack(0.05, 0.04)
@@ -171,7 +171,8 @@ export default function makeBoard(canvas, area, host) {
     if (look.won) { look.won.t += dt / 850; if (look.won.t >= 1) look.won = null; moves = true }
     if (look.sample) { look.sample.t += dt; if (look.sample.t > 520) look.sample = null; moves = true }
     if (look.plate) { look.plate += dt; if (look.plate >= PLATE) look.plate = 0; moves = true }
-    if (look.ends) {
+    if (look.cheer) { look.cheer += dt; if (look.cheer > PLATE + 200) { look.cheer = look.plate = 0; setMode('won') } moves = true }
+    if (look.ends && mode !== 'cheer' && mode !== 'won') {
       look.ends += dt; moves = true
       look.dim = Math.max(0, Math.min(1, (look.ends - 260) / 420))
       if (look.ends > 760) { sfx.beep({ freq: 220, type: 'triangle', dur: 0.4, gain: 0.07, sweep: -90 }); look.ends = 0; setMode('over') }
@@ -257,8 +258,7 @@ export default function makeBoard(canvas, area, host) {
       ctx.fillStyle = '#25150c'; ctx.beginPath(); ctx.roundRect(33, 148, 334, 100, 10); ctx.fill()
       ctx.strokeStyle = '#e9bd62'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(39, 154, 322, 88, 6); ctx.stroke()
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
-      ctx.fillStyle = '#ffdf97'; ctx.font = '800 35px Poppins, sans-serif'; ctx.fillText('Target reached', T / 2, 202)
-      ctx.fillStyle = '#fff1d8'; ctx.font = '600 17px Poppins, sans-serif'; ctx.fillText('Go on for bigger ones', T / 2, 227)
+      ctx.fillStyle = '#ffdf97'; ctx.font = '800 35px Poppins, sans-serif'; ctx.fillText('Target reached', T / 2, 211)
       ctx.restore()
     }
     // A cloud before the sun: no move is left.
@@ -270,10 +270,11 @@ export default function makeBoard(canvas, area, host) {
     if (mode === 'playing' && !look.ends) { held.key = null; setMode('paused') } else if (mode === 'paused') setMode('playing')
     wake()
   }
+  const goOn = () => { if (mode === 'won') { setMode('playing'); wake() } }
   const heard = [[area, 'pointerdown', press], [window, 'pointermove', drag], [window, 'pointerup', release], [window, 'pointercancel', release]]
   heard.forEach(([to, what, does]) => to.addEventListener(what, does, { passive: true }))
   return {
-    begin, key, toggle, undo: back, draw: wake,
+    begin, key, toggle, goOn, undo: back, draw: wake,
     close() { cancelAnimationFrame(raf); clearTimeout(later); view.stop(); heard.forEach(([to, what, does]) => to.removeEventListener(what, does)) },
   }
 }

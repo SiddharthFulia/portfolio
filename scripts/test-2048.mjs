@@ -2,7 +2,7 @@
 // to hold, a line each.
 //
 //   node scripts/test-2048.mjs
-import { move, newGame, stuck, undo } from '../src/pages/arcade/twenty48/engine.js'
+import { DIRS, most, move, newGame, stuck, undo } from '../src/pages/arcade/twenty48/engine.js'
 import { DIFFICULTIES } from '../src/pages/arcade/twenty48/rules.js'
 
 let failed = 0
@@ -47,6 +47,58 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
     if (steps > cfg.undoBudget) back = false
   }
   ok(`${mode}: nothing is lost in a move, going back is exact and ends after ${cfg.undoBudget}`, back && sum && ended === 60, `${ended} of 60 games ended`)
+}
+
+/* ── People ──────────────────────────────────────────
+ * The beginner sees the next move only: what it joins, how much room it leaves and whether
+ * the biggest tile lies in the corner. The practised one thinks of the new tile and the move
+ * after it and keeps the big ones together. Both take the second best now and then. Without
+ * a move left they go back as far as they may and try again, five times in a game.
+ * `random` slides anywhere and never goes back.                                          */
+const WAYS = Object.keys(DIRS), MISSES = { beginner: 0.1, practised: 0.05 }
+function slid(v, n, dir) {
+  const [dx, dy] = DIRS[dir], to = Array(n * n).fill(0)
+  let won = 0
+  for (let line = 0; line < n; line++) for (let i = 0, put = 0, wait = 0; i < n; i++) {
+    const place = (k) => { const a = dx + dy > 0 ? n - 1 - k : k; return dx ? line * n + a : a * n + line }, x = v[place(i)]
+    if (!x) continue
+    if (wait === x) { to[place(put - 1)] = 2 * x; won += 2 * x; wait = 0 } else { to[place(put++)] = x; wait = x }
+  }
+  return to.some((x, i) => x !== v[i]) && { to, won }
+}
+const free = (v) => v.flatMap((x, i) => (x ? [] : [i]))
+// Along the rows, there and back again, every place counts about half of the one before.
+const order = (v, n) => v.reduce((sum, x, i) => { const y = Math.floor(i / n), k = i % n; return sum + x * 0.55 ** (y * n + (y % 2 ? n - 1 - k : k)) }, (free(v).length * Math.max(...v)) / 16)
+const LIKES = {
+  beginner: ({ to, won }, n, any) => won + 4 * free(to).length + (to[0] === Math.max(...to) ? 8 : 0) + any(),
+  practised: ({ to }, n, any) => {
+    const all = free(to), some = all.length > 4 ? [0, 1, 2, 3].map(() => all[Math.floor(any() * all.length)]) : all
+    return some.reduce((sum, i) => {
+      const next = WAYS.map((dir) => slid(to.with(i, 2), n, dir)).filter(Boolean)
+      return sum + (next.length ? Math.max(...next.map((r) => order(r.to, n))) : -Math.max(...to))
+    }, 0) / some.length
+  },
+}
+function person(cfg, who, seed) {
+  const any = dice(seed * 7919), s = newGame(cfg, dice(seed * 104729))
+  for (let tries = who === 'random' ? 0 : 5; !s.reached;) {
+    if (stuck(s)) { if (!tries-- || !s.past.length) break; while (undo(s)); continue }
+    const v = s.cells.map((t) => t?.value ?? 0), ways = WAYS.map((dir) => [dir, slid(v, s.size, dir)]).filter(([, r]) => r)
+    if (who === 'random') { move(s, ways[Math.floor(any() * ways.length)][0]); continue }
+    const best = ways.map(([dir, r]) => [LIKES[who](r, s.size, any), dir]).sort((a, b) => b[0] - a[0])
+    move(s, best[best.length > 1 && any() < MISSES[who] ? 1 : 0][1])
+  }
+  return { won: s.reached, most: most(s), moves: s.moves }
+}
+const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1], ROUNDS = 100
+for (const [mode, who, least, up] of [['Easy', 'beginner', 80, 100], ['Medium', 'practised', 30, 70], ['Hard', 'practised', 1, 100]]) {
+  const cfg = DIFFICULTIES[mode], won = {}
+  for (const one of ['random', 'beginner', 'practised']) {
+    const all = Array.from({ length: ROUNDS }, (_, i) => person(cfg, one, i + 1))
+    won[one] = all.filter((r) => r.won).length
+    console.log(`     ${mode}: ${one} makes ${cfg.target} in ${won[one]} of ${ROUNDS} games, ${middle(all.map((r) => r.most))} and ${middle(all.map((r) => r.moves))} moves in the middle`)
+  }
+  ok(`${mode}: the ${who} player wins ${least} to ${up} of 100, any move at all wins nothing`, won[who] >= least && won[who] <= up && !won.random)
 }
 console.log(failed ? `${failed} failed` : 'all good')
 process.exit(failed ? 1 : 0)
