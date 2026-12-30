@@ -99,6 +99,12 @@ const LOOK = () => {
     if (box('.alg-editor').height < 120) out.push(`the editor is ${Math.round(box('.alg-editor').height)} px high`)
     if (box('.alg-samples').top > innerHeight - 80) out.push('no sample is in sight beside the editor')
   }
+  for (const ground of main.querySelectorAll('.alg-ground')) {
+    const g = ground.getBoundingClientRect()
+    for (const el of ground.querySelectorAll('.alg-name')) { const r = el.getBoundingClientRect(); if (r.width && !el.closest('.alg-wide') && (r.left < g.left || r.right > g.right)) out.push(`a name in the drawing is cut off: ${el.textContent}`) }
+    for (const el of ground.querySelectorAll('.alg-split')) { const r = el.getBoundingClientRect(), box = el.previousElementSibling.getBoundingClientRect(); if (box.width && (r.left < box.left || r.right > box.right || r.bottom > box.bottom + 1)) out.push('the line of a pair stands outside its box') }
+  }
+  for (const strip of main.querySelectorAll('.alg-strip > [data-on]')) { const n = [...strip.querySelectorAll('[data-n]')].map((x) => x.dataset.n); if (new Set(n).size < n.length) out.push(`the lines under the sentence are there twice: ${n}`) }
   for (const svg of main.querySelectorAll('svg.alg-svg')) if (svg.checkVisibility() && svg.getBoundingClientRect().width < 40) out.push('an empty drawing')
   return [...new Set(out)]
 }
@@ -110,10 +116,13 @@ const look = async (path, name) => {
     await page.waitForTimeout(500)
     let found = await page.evaluate(LOOK)
     // Each approach to its end, which draws every view in its last state
+    // and through its steps on a small phone, where names have the least room
     if (name && w < 1100) for (const tab of await page.getByRole('tab').all()) {
       await tab.click()
       const next = page.locator('#solutions').getByRole('slider', { name: 'Step', exact: true })
-      await next.focus(); await page.keyboard.press('End')
+      await next.focus()
+      if (w === 360) for (let i = +(await next.getAttribute('aria-valuemax')); i > 1; i--) { await page.keyboard.press('ArrowRight'); if (i % 3 === 0) { await page.waitForTimeout(30); found = found.concat(await page.evaluate(LOOK)) } }
+      await page.keyboard.press('End')
       await page.waitForTimeout(60)
       found = found.concat(await page.evaluate(LOOK))
     }
@@ -133,7 +142,7 @@ const look = async (path, name) => {
 for (const p of problems) await look(`/algorithms/${p.slug}`, p.slug)
 if (!names.length) {
   await look('/algorithms')
-  await look(`/algorithms/problems/${SECTIONS.find((s) => all.some((p) => p.section === s.id)).id}`)
+  for (const s of SECTIONS) if (all.some((p) => p.section === s.id)) await look(`/algorithms/problems/${s.id}`)
 }
 say(!bad, `${problems.length} pages at 1440, 1024, 390 and 360 px`)
 
