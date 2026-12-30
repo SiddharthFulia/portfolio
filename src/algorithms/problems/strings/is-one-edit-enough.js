@@ -349,7 +349,7 @@ bool oneEditEnough(const string& word, const string& other) {
           yield { at: 'rest', say: good ? `${longer[i]} and ${under[i]} are equal${n > m ? ', now that the letters are moved' : ''}.` : `${longer[i]} and ${under[i]} differ as well. That is a second edit, so the answer is false.`, vars: { place, i }, longer: { cells: longer, at: { i }, tone: { kept: [...range(0, place), ...done], gone: [place], [good ? 'good' : 'bad']: [i] } }, shorter: { cells: under, tone: { kept: [...range(0, place), ...done], ...(n === m ? { gone: [place] } : {}), [good ? 'good' : 'bad']: [i] } } }
           if (!good) return false
         }
-        yield { at: 'end', say: `${place < n ? 'There is no second difference' : 'There is no difference at all'}, so the answer is true.`, vars: {}, longer: { cells: longer, at: {}, tone: { good: range(0, n), ...(place < n ? { gone: [place] } : {}) } }, shorter: { cells: place < n ? under : shorter, tone: { good: range(0, m) } } }
+        yield { at: 'end', say: `${place < n ? 'There is no second difference' : 'There is no difference at all'}, so the answer is true.`, vars: {}, longer: { cells: longer, at: {}, tone: { good: range(0, n).filter((i) => i !== place), gone: place < n ? [place] : [] } }, shorter: { cells: under, tone: { good: range(0, n).filter((i) => i !== place), gone: n === m && place < n ? [place] : [] } } }
         return true
       },
       code: {
