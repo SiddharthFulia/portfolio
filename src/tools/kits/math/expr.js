@@ -3,6 +3,7 @@
 //   parse("2x + 1")            a small tree, or problem("…") with what is wrong
 //   run(tree, { x: 3 }, deg)   its value
 //   polynomial(tree)           { name, c: [c0, c1, …] } with exact fractions, or null
+import { latin, plainNumber } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
 import { ONE, ZERO, add, div, isZero, mul, neg, parseQ, powQ, sub } from "./rational.js";
 import { choose } from "./numbers.js";
@@ -17,15 +18,22 @@ const WORDS = [...Object.keys(FN), ...Object.keys(ALSO), ...Object.keys(CONST), 
 const SUP = { "⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6, "⁷": 7, "⁸": 8, "⁹": 9, "⁻": "-" };
 
 function read(text) {
-  let s = String(text).replace(/[\u2212\u2013]/g, "-").replace(/[\u00d7\u00b7\u22c5]/g, "*").replace(/[\u00f7:]/g, "/").replace(/\*\*/g, "^").replace(/\s+/g, " ").trim();
+  let s = latin(text).replace(/[\u00d7\u00b7\u22c5]/g, "*").replace(/[\u00f7:]/g, "/").replace(/\*\*/g, "^").replace(/\s+/g, " ").trim();
   if (s.length > 2000) problem("This is longer than 2,000 signs. Split it into smaller parts.");
-  const out = [];
+  // in max(1,200) the comma stands between two numbers, everywhere else 1,5 and 1,200 are one
+  const out = [], open = [];
   while (s) {
     let m;
     if (s[0] === " ") { s = s.slice(1); continue; }
-    if ((m = s.match(/^(\d{1,3}(,\d{3})+(\.\d+)?(?![\d,])|\d+\.?\d*|\.\d+)(e[-+]?\d+(?![\w(]))?/i))) { out.push({ t: "num", s: m[0].replaceAll(",", ""), q0: true }); s = s.slice(m[0].length); continue; }
+    if ((m = s.match(/^(\d+\.?\d*|\.\d+)(e[-+]?\d+(?![\w(]))?/i))) {
+      const long = !open.at(-1) && s.match(/^\d[\d.,]*\d(e[-+]?\d+(?![\w(]))?/i), typed = long && plainNumber(long[0]) ? long : m;
+      out.push({ t: "num", s: typed === long ? plainNumber(long[0]) : m[0], q0: true }); s = s.slice(typed[0].length); continue;
+    }
     if ((m = s.match(/^[⁰¹²³⁴-⁹⁻]+/))) { out.push({ t: "^" }, { t: "num", s: [...m[0]].map((c) => SUP[c]).join(""), high: true }); s = s.slice(m[0].length); continue; }
-    if ("+-*/^!%(),=[]{}|".includes(s[0])) { out.push({ t: { "[": "(", "{": "(", "]": ")", "}": ")" }[s[0]] ?? s[0] }); s = s.slice(1); continue; }
+    if ("+-*/^!%(),=[]{}|".includes(s[0])) {
+      if ("([{".includes(s[0])) open.push(FN[out.at(-1)?.n] > 1); else if (")]}".includes(s[0])) open.pop();
+      out.push({ t: { "[": "(", "{": "(", "]": ")", "}": ")" }[s[0]] ?? s[0] }); s = s.slice(1); continue;
+    }
     if ((m = s.match(/^[\p{L}√∛]+\d{0,2}/u))) {
       const word = m[0].toLowerCase(), hit = WORDS.find((k) => word.startsWith(k));
       if (hit) {
