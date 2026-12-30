@@ -50,6 +50,7 @@ export default function SubwayRunner() {
   const [best, setBest] = useState(readBest)
   const [power, setPower] = useState(null)
   const [place, setPlace] = useState(null)     // the name of the place just reached
+  const [off, setOff] = useState(false)        // the run has really begun: scene and runner are there
   const [end, setEnd] = useState(null)
   const [trouble, setTrouble] = useState(null) // 'none': no WebGL here, 'lost': the picture went away
   const [turn, setTurn] = useState(0)          // a new canvas after that
@@ -74,8 +75,9 @@ export default function SubwayRunner() {
     setCoins(0)
     setPower(null)
     setEnd(null)
+    setPlace(null)
+    setOff(false)
     setStatus('playing')
-    setPlace({ level: 1, name: PLACE_NAMES[0] })
     L.scene?.start(swing)
   }, [])
 
@@ -143,6 +145,7 @@ export default function SubwayRunner() {
         L.due = Math.min(L.due + dt, STEP * 3.5)
         while (L.due >= STEP && run.alive) { L.due -= STEP; for (const e of step(run, STEP, L.cfg)) answer(e) }
         const now = performance.now()
+        if (!L.told) { setOff(true); setPlace({ level: 1, name: PLACE_NAMES[0] }) }
         if (run.alive && now - L.told > 110) { L.told = now; setScore(run.score) }
       }
       return { run, rest: L.due, status: L.status, best: L.best }
@@ -244,15 +247,15 @@ export default function SubwayRunner() {
     />
   ) : trouble ? (
     <GameOverlay
-      title={trouble === 'none' ? 'No 3D on this device' : 'The picture was interrupted'}
-      text={trouble === 'none' ? 'This game is drawn in 3D, and this browser does not offer it.' : 'The graphics card took it away. Your best run is saved.'}
+      title={trouble === 'none' ? 'This browser cannot draw 3D' : 'The picture was interrupted'}
+      text={trouble === 'none' ? 'Subway Runner needs it. Another browser, or this one with hardware acceleration switched on, can show the game.' : 'The graphics card took it away. Your best run is saved.'}
       action={trouble === 'lost' ? 'Load again' : null} onAction={() => { setTrouble(null); wait(); setTurn((n) => n + 1) }}
     >
       <Link to="/codex" className="sr-away">See the other games</Link>
     </GameOverlay>
   ) : null
 
-  const teaching = learnt && status === 'playing' && !power && score < 3600 && !(learnt.side && learnt.jump && learnt.slide)
+  const teaching = learnt && off && status === 'playing' && !power && score < 3600 && !(learnt.side && learnt.jump && learnt.slide)
 
   return (
     <GameShell
@@ -286,6 +289,7 @@ export default function SubwayRunner() {
       {place && status === 'playing' && (
         <p className="sr-place" key={place.level} role="status"><span>Level {place.level}</span>{place.name}</p>
       )}
+      {status === 'playing' && !off && !trouble && <p className="sr-wait" role="status">Getting ready</p>}
       {teaching && (
         <ul className="sr-teach" aria-hidden="true">
           <Lesson done={learnt.side} text="Change lane"><ArrowLeft size={22} /><ArrowRight size={22} /></Lesson>
