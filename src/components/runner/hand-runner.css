@@ -8,7 +8,8 @@
 .hr-start { display: grid; gap: 10px; }
 .hr-start button { min-height: 56px; border-radius: 16px; font-size: 1.0625rem; font-weight: 700; text-shadow: none; }
 .hr-start p { font-size: 0.875rem; line-height: 1.35; color: rgb(255 255 255 / 0.86); }
-.hr-legend { position: absolute; z-index: 6; left: 16px; bottom: 16px; display: flex; gap: 18px; width: max-content; padding: 8px 18px 8px 8px; border-radius: 18px; background: rgb(8 8 20 / 0.62); pointer-events: none; animation: hr-in 0.5s 0.3s ease-out both; }
+.hr-legend { position: absolute; z-index: 6; left: 16px; bottom: 16px; display: flex; gap: 18px; padding: 8px 18px 8px 8px; border-radius: 18px; background: rgb(8 8 20 / 0.62); pointer-events: none; animation: hr-in 0.5s 0.3s ease-out both; }
+.game-play > .hr-legend { width: max-content; }
 .hr-legend li { display: flex; align-items: center; gap: 9px; font-size: 0.9375rem; font-weight: 700; color: #fff; }
 .hr-legend i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--hue); color: #fff; box-shadow: 0 0 22px -2px var(--hue), inset 0 0 0 2px rgb(255 255 255 / 0.35); }
 .hr-legend [data-kind="low"] { --hue: #d97a06; }
