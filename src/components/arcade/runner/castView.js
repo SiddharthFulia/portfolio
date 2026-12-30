@@ -80,17 +80,19 @@ export default function makeCast(stage, { id }) {
   // says where that is; what else stands over the picture is taken off.
   const free = [0, 0, 0, 0], goal = [0, 0, 0, 0]
   let from = '', turns = 0
+  const fits = (l, t, r, b) => Math.min((b - t) / TALL, (r - l - 8) / figure.wide) // pixels for a metre
   const measure = (w, h) => {
     const canvas = stage.renderer.domElement, box = canvas.closest('.game-stage'), room = box?.querySelector('.cast-room')
     if (!room) return false
     const c = canvas.getBoundingClientRect(), of = (el) => { const r = el.getBoundingClientRect(); return [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top] }
-    const [l, t, r, b] = of(room)
-    goal.splice(0, 4, l, t, r, b)
-    for (const el of box.querySelectorAll('.game-says, .tr-missions')) {
-      const o = of(el)
-      if (o[2] - o[0] < 1 || o[0] > r || o[2] < l || o[1] > b || o[3] < t) continue
-      if (o[3] < h / 2) goal[1] = Math.max(goal[1], o[3] + 6)
-      else if (o[2] < w / 2) goal[0] = Math.max(goal[0], o[2])
+    goal.splice(0, 4, ...of(room))
+    for (const el of [box.querySelector('.game-says'), box.querySelector('.tr-missions')]) {
+      const o = el && of(el), [l, t, r, b] = goal
+      if (!o || o[2] - o[0] < 1 || o[0] > r || o[2] < l || o[1] > b || o[3] < t) continue
+      if (o[3] < h / 2) goal[1] = o[3] + 6
+      // a card in the corner: beside it or above it, where the figure can be bigger
+      else if (fits(o[2], t, r, b) > fits(l, t, r, o[1] - 6)) goal[0] = o[2]
+      else goal[3] = o[1] - 6
     }
     return true
   }
@@ -98,10 +100,11 @@ export default function makeCast(stage, { id }) {
   // ahead is the background and the figure turns round to the player.
   const shot = () => {
     const { w, h } = stage.size, now = `${w} ${h}`, fresh = now !== from
-    if ((fresh || turns++ % 20 === 0) && choosing && !measure(w, h) && fresh) goal.splice(0, 4, 0, h * 0.07, h > w * 0.95 ? w : w * 0.6, h > w * 0.95 ? h - 236 : h * 0.93)
+    const known = (fresh || turns++ % 20 === 0) && choosing && measure(w, h)
+    if (fresh && !known) goal.splice(0, 4, 0, h * 0.07, h > w * 0.95 ? w : w * 0.6, h > w * 0.95 ? h - 236 : h * 0.93)
     from = now
     for (let i = 0; i < 4; i++) free[i] += (goal[i] - free[i]) * (fresh ? 1 : 0.15)
-    const [l, t, r, b] = free, metre = Math.max(40, Math.min((b - t) / TALL, (r - l) / figure.wide, h * 0.46))
+    const [l, t, r, b] = free, metre = MathUtils.clamp(fits(l, t, r, b), 40, h * 0.46)
     const x = (w / 2 - (l + r) / 2) / metre, y = ((t + b) / 2 - h / 2) / metre + TALL / 2 - 0.05
     reach = MathUtils.clamp((r - l) / metre / 2 - 0.42, 0.08, 0.62)
     near.set(x - 0.32, y + 0.3, h / (2 * Math.tan(MathUtils.degToRad(FOV / 2)) * metre))

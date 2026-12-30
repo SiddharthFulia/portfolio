@@ -19,7 +19,7 @@ export const FOLK = {
   // A cloud of curls with headphones, short jacket, wide trousers.
   noor: {
     body: { leg: 0.67, torso: 0.33, shW: 0.155, hipW: 0.082 },
-    wide: 1.15, // dances with open arms
+    wide: 1.2, // dances with open arms
     style: { swing: 0.7, out: 0.38, elbow: 1.35, bob: 0.055, low: 0.035, lean: 0.1, kick: 0.36, knee: 0.27, hips: 0.3, chest: 0.36, roll: 0.1, pace: 0.93, jump: 'split', smile: 0.6, fist: 0.4, load: -0.2 },
   },
   // Round, white cap, apron strings behind, a basket with loaves.
