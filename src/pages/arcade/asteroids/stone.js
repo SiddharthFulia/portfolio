@@ -8,7 +8,7 @@
 //   relief(r, seed, { planes, craters, rough, bite })    the shape alone, r in pixels
 //   shine(shape, turn, { sun, bright })       a canvas of it in the sun
 import { seeded } from '../../../components/arcade/canvasArt'
-import { makeNoise, smooth } from '../../../components/arcade/noise'
+import { makeNoise } from '../../../components/arcade/noise'
 import { RADIUS } from './rules.js'
 
 export const KINDS = 5
@@ -60,7 +60,7 @@ export function shine({ n, nx, ny, nz, tone, cover }, turn = 0, { sun = SUN, bri
 export default function makeStones(k) {
   const all = {}, waiting = []
   for (const size of [1, 2, 3]) all[size] = Array.from({ length: KINDS }, (_, kind) => ({ seed: size * 40 + kind * 7 + 3, shape: null, lit: Array(TURNS) }))
-  for (const size of [3, 2, 1]) for (let i = 0; i < TURNS; i++) for (const s of all[size]) waiting.push([size, s, i])
+  for (let i = 0; i < TURNS; i++) for (const size of [3, 2, 1]) for (const s of all[size]) waiting.push([size, s, i])
   const make = (size, s, i) => {
     s.shape ??= relief(Math.min(96, RADIUS[size] * k), s.seed, { planes: 13 + (s.seed % 7), craters: 2 + size * 2 })
     return (s.lit[i] ??= shine(s.shape, (i / TURNS) * Math.PI * 2))

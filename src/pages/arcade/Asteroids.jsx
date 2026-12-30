@@ -65,7 +65,7 @@ export default function Asteroids() {
     <GameShell
       slug="asteroids"
       title="Asteroids"
-      goal="Blast every rock, and keep your ship clear of them."
+      goal="Break every rock, and touch none."
       category="Arcade"
       hue="#ffd99a"
       score={ui.score}
