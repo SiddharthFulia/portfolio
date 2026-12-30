@@ -168,13 +168,14 @@ export function makeSteer(own) {
     // Sideways: the lane is where the hand is, thought a little ahead. A jump that
     // leans to one side is still a jump, and whoever leans over takes the hand
     // along slowly: both have to go further.
-    const upright = heldAt != null || (Math.abs(s.vy) > r.quick && Math.abs(s.vy) > 1.4 * Math.abs(s.vx)) ? UPRIGHT : 0
+    const upright = heldAt != null || (Math.abs(s.vy) > r.quick && Math.abs(s.vy) > 1.4 * Math.abs(s.vx)) ? UPRIGHT * Math.max(1, Math.abs(y)) : 0
     const slow = clamp((2.5 - Math.abs(s.vx)) / 1.5, 0, 1), home = r.home - 0.3 * slow
     const far = (lane) => clamp(person.reach[lane] * (r.out + 0.25 * slow), 0.4, 0.95 + 0.2 * slow) + upright
-    const ax = guessed ? x : x + ahead(s.vx, s.jx, s.wx)
+    const ax = guessed || upright ? x : x + ahead(s.vx, s.jx, s.wx)
+    // Thinking ahead never skips a lane: for that the hand itself has to be there.
     let lane = s.lane
-    if (lane !== 2 && ax > far(2)) lane = 2
-    else if (lane !== 0 && ax < -far(0)) lane = 0
+    if (ax > far(2) && (lane === 1 || (lane === 0 && !guessed && x > far(2)))) lane = 2
+    else if (ax < -far(0) && (lane === 1 || (lane === 2 && !guessed && x < -far(0)))) lane = 0
     else if (lane === 0 && ax > upright - near(0) * home) lane = 1
     else if (lane === 2 && ax < near(2) * home - upright) lane = 1
     if (lane !== s.lane) { s.lane = lane; say('lane', { lane }) }
@@ -202,11 +203,12 @@ export function makeSteer(own) {
     if (!calm) calmAt = null
     else {
       calmAt ??= now
-      // Every place where the hand comes to rest says something about the middle.
-      if (now - calmAt > 0.08 && (restAt == null || restAt < calmAt || Math.abs(s.x - restX) > 0.12)) {
+      // Every place where the hand comes to rest says something about the middle,
+      // except up there in a jump.
+      if (heldAt == null && now - calmAt > 0.08 && (restAt == null || restAt < calmAt || Math.abs(s.x - restX) > 0.12)) {
         // A movement that has ended counts for the lane it ended nearest to, also
         // when it stopped a little short of the border.
-        if (restAt != null && heldAt == null && Math.abs(s.x - restX) > 0.35 && fastest >= BRISK) {
+        if (restAt != null && Math.abs(s.x - restX) > 0.35 && fastest >= BRISK) {
           const lane = s.x < -0.45 * person.reach[0] ? 0 : s.x > 0.45 * person.reach[2] ? 2 : 1
           if (lane !== s.lane) { s.lane = lane; say('lane', { lane }) }
         }
@@ -217,7 +219,7 @@ export function makeSteer(own) {
         fastest = 0
         restAt = now
       }
-      if (s.lane === 1) { const by = s.x * ease(dt, r.settle); s.rest.x += by * h; restX -= by }
+      if (s.lane === 1 && heldAt == null) { const by = s.x * ease(dt, r.settle); s.rest.x += by * h; restX -= by }
     }
     // After a jump the height waits for the hand to come back. Otherwise it follows
     // soon: out at the side an arm on the table is lower than in the middle.
