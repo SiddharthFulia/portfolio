@@ -50,6 +50,7 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) { // kinds of ink, one m
   put(7); step(s, none(), quiet); ok('a touch costs a plane and clears the air', s.lives === all - 1 && live(s) === 0 && s.invuln === safe)
   put(0); step(s, none(), quiet); ok('then nothing hits for a while', s.lives === all - 1, `${safe} ms`)
   s.lives = 1; s.invuln = 0; put(0); let n = 0; while (!s.over && n++ < 50) step(s, none(), quiet); ok('the last plane ends the run', s.over && s.lives === 0, `${n} steps`)
+  const t = newRun(DIFFICULTIES.Medium); t.wave = GOAL; t.lives = 0; t.ends = 5; t.boss.hp = 1; t.shot[0] = 1; t.sx[0] = t.boss.x; t.sy[0] = t.boss.y + 13; n = 0; while (!t.over && !t.won && n++ < 400) step(t, none(), quiet); ok('a figure that falls with the last plane still counts', t.won && t.lives === 1)
 }
 { // splash and clear water
   const s = newRun(DIFFICULTIES.Hard); for (let n = 0; n < 200; n++) step(s, none(), quiet)

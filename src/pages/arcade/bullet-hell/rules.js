@@ -184,6 +184,7 @@ const rain = (s, tell, any) => {
 
 const fell = (s, tell) => {
   s.boss.alive = false; s.beam.on = s.beam.soon = false; s.score += 3000
+  s.ends = 0 // the plane it gives back saves a flight that was just ending
   tell('felled')
   washOff(s)
   if (s.lives < planesOf(s.cfg)) { s.lives++; tell('mended') }
