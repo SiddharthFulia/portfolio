@@ -78,7 +78,9 @@ export default function makeBoard(canvas, host) {
   }
 
   /* ── Hands ───────────────────────────────────────── */
-  const carAt = ([x, y]) => cars.findIndex((c) => { const a = c.at * 100, l = c.line * 100, [u, v] = c.across ? [x, y] : [y, x]; return !c.gone && u >= a && u < a + c.long * 100 && v >= l && v < l + 100 })
+  // The vehicle at a point: where it is drawn, or where it is on its way to.
+  const on = (c, at, [x, y]) => { const [u, v] = c.across ? [x, y] : [y, x]; return !c.gone && u >= at * 100 && u < (at + c.long) * 100 && v >= c.line * 100 && v < c.line * 100 + 100 }
+  const carAt = (p) => { const i = cars.findIndex((c) => on(c, c.at, p)); return i < 0 ? cars.findIndex((c) => on(c, c.to, p)) : i }
   const press = (e) => {
     if (!s || s.won || drag || e.button) return
     const p = view.at(e), i = carAt(p)
@@ -89,13 +91,13 @@ export default function makeBoard(canvas, host) {
   const pull = (e) => {
     if (!drag) { if (e.pointerType === 'mouse' && s) { const i = s.won ? -1 : carAt(view.at(e)); if (i !== hover) { hover = i; canvas.style.cursor = i < 0 ? 'default' : 'grab'; wake() } } return }
     if (e.pointerId !== drag.id) return
-    const [x, y] = view.at(e), c = cars[drag.i], by = c.across ? x - drag.p[0] : y - drag.p[1]
+    const [x, y] = view.at(e), c = cars[drag.i], along = c.across ? x - drag.p[0] : y - drag.p[1], slack = START * view.dot
     if (!drag.moved) {
-      if (Math.abs(by) < START * view.dot) return
-      drag.moved = true; drag.p = [x, y]; c.run = null; canvas.style.cursor = 'grabbing'
-      host.current.onPick(null); sound(c, 1); wake(); return
+      if (Math.abs(along) < slack) return
+      drag.moved = true; drag.slack = Math.sign(along) * slack; c.run = null; canvas.style.cursor = 'grabbing'
+      host.current.onPick(null); sound(c, 1)
     }
-    const want = drag.at + by / 100, [low, high] = drag.reach
+    const want = drag.at + (along - drag.slack) / 100, [low, high] = drag.reach
     drag.to = Math.max(low, Math.min(high, want))
     // Pushed against a neighbour: a dull knock, once.
     const over = want < low - 0.1 ? -1 : want > high + 0.1 ? 1 : 0
