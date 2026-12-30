@@ -403,6 +403,9 @@ export default {
   ],
   // ── Pieces of a page ───────────────────────────────────────
   'css-loaders': [
+    { do: async (page) => { // the widest one stays inside the stage of a phone
+      await page.setViewportSize({ width: 390, height: 844 }); await preset(page, 'Empty card'); const v = await page.locator('.ds-view').boundingBox(), l = await page.locator('[data-out] .ds-loader').boundingBox(); assert.ok(l.x >= v.x && l.x + l.width <= v.x + v.width, `${l.x} ${l.width} in ${v.x} ${v.width}`)
+    } },
     { do: async (page) => { // in use: a press takes the size it is shown in
       await page.getByRole('button', { name: 'In a button: take 20 px' }).click(); assert.match(await code(page, 'CSS'), /width: 20px;/); assert.equal(await page.locator('.ds-inuse button').count(), 3)
     } },

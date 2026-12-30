@@ -54,8 +54,8 @@ export const cssLoaders = studio({
   presets: Object.entries(LOADERS).map(([k, [name]]) => [name, { kind: k }]),
   Thumb: ({ s }) => <Loader s={{ ...s, color: "#7c5cff", size: s.kind === "skeleton" ? 12 : s.kind === "line" ? 20 : 30, line: s.kind === "skeleton" ? 3 : 4 }} name={`dsl-${s.kind}`} />,
   Stage: ({ s }) => (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: "1rem", background: safe(s.back) }}>
-      <div data-out style={{ display: "grid", justifyItems: "center", width: "100%" }}><Loader s={s} name="ds-loader" role="img" aria-label="The loader" /></div>
+    <div style={{ position: "absolute", inset: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", placeItems: "center", padding: "0 1rem", background: safe(s.back) }}>
+      <div data-out style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", width: "100%" }}><Loader s={s} name="ds-loader" role="img" aria-label="The loader" /></div>
     </div>
   ),
   Under: InUse,
