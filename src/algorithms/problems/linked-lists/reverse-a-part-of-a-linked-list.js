@@ -310,8 +310,7 @@ ListNode* reversePart(ListNode* head, int start, int stop) {
         for (let i = start; i < stop; i++) {
           const moved = next[tail], old = next[before]
           next[tail] = next[moved]
-          next[moved] = null
-          yield draw('take', `Unhook ${cells[moved]}. ${next[tail] === null ? `Behind it is nothing, so ${cells[tail]} is the end for now.` : `The arrow of ${cells[tail]} now skips it and leads to ${cells[next[tail]]}.`}`, { before, tail, moved }, { good: [tail, ...fetched], now: [moved] })
+          yield draw('take', `Unhook ${cells[moved]} from ${cells[tail]}. ${next[tail] === null ? `Behind it is nothing, so ${cells[tail]} is the end for now.` : `The arrow of ${cells[tail]} now skips it and leads to ${cells[next[tail]]}.`}`, { before, tail, moved }, { good: [tail, ...fetched], now: [moved] })
           next[moved] = old; next[before] = moved
           fetched.push(moved)
           yield draw('front', `Put ${cells[moved]} between ${name(before)} and ${cells[old]}. The train is whole again.`, { before, tail, moved }, { good: [tail, ...fetched], now: [moved] })
