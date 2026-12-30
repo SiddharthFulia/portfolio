@@ -88,26 +88,36 @@ export const splitText = {
   input: { label: "Your long text", demo: true, sample: "The first chapter was easy. The second one took a year. By the third she had learned to write in trains, in queues and once in a lift. The fourth chapter wrote itself. The fifth is this one, and it ends here." },
   fields: [
     { id: "by", label: "Each part has at most", type: "choice", options: [["letters", "Characters"], ["words", "Words"], ["parts", "Equal parts"], ["sentence", "One sentence"], ["paragraph", "One paragraph"]], wide: true },
-    { id: "n", label: "How many", type: "number", default: "80", when: (v) => ["letters", "words", "parts"].includes(v.by) },
+    { id: "n", label: "How many", type: "number", default: "80", when: (v) => ["letters", "words"].includes(v.by) },
+    { id: "k", label: "How many parts", type: "number", default: "3", when: (v) => v.by === "parts" },
     { id: "mark", label: "Write 1/3 in front of each", type: "switch" },
   ],
   output: { file: "parts.txt" },
-  run(text, { by, n, mark }) {
-    const size = num(n);
+  run(text, { by, n, k, mark }) {
+    const size = num(by === "parts" ? k : n);
     const t = text.replace(/\r\n?/g, "\n").trim();
     if (!t) problem("There is nothing to split yet.");
-    let parts;
+    let parts, few = 0;
     if (by === "sentence") parts = sentences(t).map((s) => s.text.trim());
     else if (by === "paragraph") parts = paragraphs(t).map((p) => p.trim());
     else {
       if (!(Number.isInteger(size) && size >= (by === "letters" ? 10 : 1) && size <= 1e6)) problem(by === "letters" ? "Write how many characters a part may have, 10 or more." : "Write a whole number, for example 3.");
-      const w = wordsAt(t), limit = by === "words" ? size : by === "parts" ? Math.ceil(w.length / size) : 0;
-      if (by === "letters") parts = splitAt(t, () => size);
-      else { parts = []; for (let i = 0; i < w.length; i += limit) parts.push(t.slice(i ? w[i].at : 0, w[i + limit]?.at ?? t.length).trim()); if (!w.length) parts = [t]; }
+      const w = wordsAt(t);
+      if (by === "letters") {
+        parts = splitAt(t, () => size);
+        // the 1/3 in front takes some of the room; how much depends on how many parts there are
+        for (let i = 0; mark && i < 6; i += 1) { const all = parts.length, next = splitAt(t, (j) => size - `${j + 1}/${all} `.length); parts = next; if (String(next.length).length === String(all).length) break; }
+      } else {
+        // equal parts: with 10 words in 4 parts, two of them get a third word
+        const p = by === "parts" ? Math.min(size, w.length) : Math.ceil(w.length / size), from = (i) => (by === "parts" ? Math.floor((i * w.length) / p) : i * size);
+        if (by === "parts" && p < size) few = p;
+        parts = Array.from({ length: p }, (_, i) => t.slice(i ? w[from(i)].at : 0, i + 1 < p ? w[from(i + 1)].at : t.length).trim());
+        if (!w.length) parts = [t];
+      }
     }
     if (!parts.length) parts = [t];
     const all = parts.length, named = parts.map((p, i) => (mark ? `${i + 1}/${all} ${p}` : p));
-    return { stats: [["Parts", many(all)], ["Longest", `${many(parts.reduce((m, p) => Math.max(m, letters(p).length), 0))} characters`]], rows: named.slice(0, 200).map((p, i) => [`Part ${i + 1}`, p, `${many(letters(p).length)} characters, ${duration((words(p).length / 240) * 60)} to read`]), text: all > 1 ? named.join("\n\n---\n\n") : named[0], label: "All of them", note: all > 200 ? "The first 200 parts can be copied one by one, the rest from the field." : null };
+    return { stats: [["Parts", many(all)], ["Longest", `${many(named.reduce((m, p) => Math.max(m, letters(p).length), 0))} characters`]], rows: named.slice(0, 200).map((p, i) => [`Part ${i + 1}`, p, `${many(letters(p).length)} characters, ${duration((words(p).length / 240) * 60)} to read`]), text: all > 1 ? named.join("\n\n---\n\n") : named[0], label: "All of them", note: few ? `There are only ${many(few)} words, so there can't be more parts.` : all > 200 ? "The first 200 parts can be copied one by one, the rest from the field." : null };
   },
 };
 
