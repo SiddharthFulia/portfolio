@@ -8,6 +8,12 @@
 //   virtual:algorithms/shards       address → the file of the problem and its neighbours,
 //                                   cut into small files, so that no page has to
 //                                   download the addresses of thousands
+//
+// The problem files themselves do not go through the bundler: a thousand of them
+// need more memory than Node has. Each is made small and laid beside the bundles
+// as it is, which works because a problem file imports nothing.
+import { readFile } from 'node:fs/promises'
+import { transformWithEsbuild } from 'vite'
 import { bestTime } from '../../src/algorithms/cost.js'
 import { SECTIONS } from '../../src/algorithms/sections.js'
 import { packed, shardOf } from '../../src/algorithms/entry.js'
@@ -18,11 +24,17 @@ const PER_SHARD = 48
 const js = JSON.stringify
 
 export default function algorithmLists() {
-  let all
+  let all, config
   const problems = () => (all ??= allProblems())
   const line = (p) => ({ slug: p.slug, title: p.title, section: p.section, level: p.level, about: p.about, tags: p.tags, time: bestTime(p.approaches), ways: p.approaches.length })
   const short = ({ slug, title, level, section, about }) => ({ slug, title, level, section, about })
   const inSection = (list, id) => list.filter((p) => p.section === id)
+
+  async function address(p) {
+    if (config.command === 'serve') return js(p.file)
+    const { code } = await transformWithEsbuild(await readFile(p.file, 'utf8'), p.file, { minify: true, legalComments: 'none', target: config.build.target, sourcemap: false })
+    return `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name: `${p.slug}.js`, source: code })}`
+  }
 
   const make = {
     counts: (list) => `export const TOTAL = ${list.length}\nexport const BY_SECTION = ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, inSection(list, s.id).length]).filter(([, n]) => n)))}`,
@@ -32,13 +44,13 @@ export default function algorithmLists() {
     topics: (list) => `export default {${[...new Set(list.flatMap((p) => p.topics ?? []))].map((t) => `${js(t)}: () => import(${js(`${NAME}topic/${t}`)})`).join(',')}}`,
     topic: (list, slug) => `export default ${js(list.filter((p) => p.topics?.includes(slug)).map(line))}`,
     shards: (list) => `export default [${Array.from({ length: Math.ceil(list.length / PER_SHARD) || 1 }, (_, k) => `() => import(${js(`${NAME}shard/${k}`)})`).join(',')}]`,
-    shard: (list, k) => {
+    async shard(list, k) {
       const n = Math.ceil(list.length / PER_SHARD) || 1, at = new Map(list.map((p) => [p.slug, p]))
-      const rows = list.filter((p) => shardOf(p.slug, n) === +k).map((p) => {
+      const rows = await Promise.all(list.filter((p) => shardOf(p.slug, n) === +k).map(async (p) => {
         const row = inSection(list, p.section), i = row.indexOf(p)
         const around = { section: p.section, related: p.related.map((s) => at.get(s)).filter(Boolean).map(short), before: row[i - 1] && short(row[i - 1]), after: row[i + 1] && short(row[i + 1]) }
-        return `${js(p.slug)}: { load: () => import(${js(p.file)}), ...${js(around)} }`
-      })
+        return `${js(p.slug)}: { load: () => import(${await address.call(this, p)}), ...${js(around)} }`
+      }))
       return `export default {${rows.join(',\n')}}`
     },
   }
@@ -46,6 +58,8 @@ export default function algorithmLists() {
   return {
     name: 'algorithm-lists',
     enforce: 'pre',
+    configResolved(c) { config = c },
+    buildStart() { all = null },
     async resolveId(id, from) {
       if (id.startsWith(NAME)) return INSIDE + id.slice(NAME.length)
       if (id.endsWith('/algorithms/places.js')) return this.resolve(id.replace('places.js', 'places.browser.js'), from, { skipSelf: true })
@@ -54,7 +68,7 @@ export default function algorithmLists() {
     async load(id) {
       if (!id.startsWith(INSIDE)) return null
       const [what, which] = id.slice(INSIDE.length).split('/')
-      return make[what](await problems(), which)
+      return make[what].call(this, await problems(), which)
     },
   }
 }

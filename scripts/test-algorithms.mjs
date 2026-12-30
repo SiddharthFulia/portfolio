@@ -13,7 +13,7 @@
 // every number in a limit is reached by a test. <folder> holds gcc/ (w64devkit) and
 // jdk/, unpacked.
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { dice, parse, problemWith, sameAnswer, typed } from '../src/algorithms/code/values.js'
@@ -46,6 +46,9 @@ for (const [what, of] of [['address', (p) => p.slug], ['title', (p) => p.title.t
   const seen = new Map()
   for (const p of all) { const k = of(p); if (seen.has(k) && (asked.includes(p) || asked.includes(seen.get(k)))) fail(p.slug, `has the same ${what} as ${seen.get(k).slug}`); seen.set(k, p) }
 }
+
+/* ── A file on its own: it is served as it is (algorithms/plugin.mjs) ── */
+for (const p of asked) if (/^import\b/m.test(readFileSync(p.file, 'utf8').split('export default')[0])) fail(p.slug, 'imports something. A problem file has to stand alone')
 
 /* ── The fields and the texts ── */
 const sound = asked.filter((p) => { const found = checkText(p, slugs); found.forEach((t) => fail(p.slug, t)); return p.approaches?.every((a) => a.marks && a.steps) && p.call && p.examples })
