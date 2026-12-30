@@ -59,8 +59,8 @@ export const gifMaker = board({
 export async function readFilm(file, most = 2000) {
   const b = await bytesOf(file);
   if (String.fromCharCode(...b.subarray(0, 3)) === "GIF") { const g = await call("readGif", { bytes: b, most }, [], FULL).catch(() => problem("That GIF is damaged.")); if (!g.frames.length) problem("There is no picture in that GIF."); return { ...g, frames: g.frames.map((f) => ({ ms: (f.delay < 2 ? 10 : f.delay) * 10, data: f.data })) }; }
-  if (typeof ImageDecoder === "undefined" || !(await ImageDecoder.isTypeSupported(file.type))) { await decode(file); problem("This browser can only take GIF files apart."); }
-  const d = new ImageDecoder({ data: b, type: file.type }); try { await d.tracks.ready; await d.completed; } catch { problem("That file is not a picture this browser can open."); }
+  const Reader = window.ImageDecoder; if (!(await Reader?.isTypeSupported(file.type))) { await decode(file); problem("This browser can only take GIF files apart."); }
+  const d = new Reader({ data: b, type: file.type }); try { await d.tracks.ready; await d.completed; } catch { problem("That file is not a picture this browser can open."); }
   const n = Math.min(most, d.tracks.selectedTrack?.frameCount ?? 1), frames = []; let W = 0, H = 0;
   for (let i = 0; i < n; i++) { const { image } = await d.decode({ frameIndex: i }); W = image.displayWidth; H = image.displayHeight; const c = canvas(W, H); c.getContext("2d").drawImage(image, 0, 0); frames.push({ ms: (image.duration ?? 100000) / 1000, data: pixelsOf(c).data }); image.close(); }
   d.close(); return { width: W, height: H, loops: 0, clear: true, frames };

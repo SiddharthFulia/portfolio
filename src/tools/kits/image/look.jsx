@@ -1,5 +1,5 @@
 // Light, colour and mood of a photo.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { pixels } from "./lib";
 import { Dot } from "./parts";
 import { studio } from "./Studio";

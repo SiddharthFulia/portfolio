@@ -8,7 +8,7 @@ import Fields from "../../parts/Fields";
 import { canvas } from "../../parts/pictures";
 import Dropper from "./Dropper";
 import { drawn, fontOf, pixelsOf, ready } from "./lib";
-import { Desk, Open, Stage, useExample, useLive, usePicture } from "./parts";
+import { Desk, Open, Stage, useExample, usePicture } from "./parts";
 import { histogram, labOf, lum, palette, rgbOf } from "./pixels";
 import { studio } from "./Studio";
 
