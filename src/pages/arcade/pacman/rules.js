@@ -9,18 +9,21 @@
 //   tell('lost', chaser) · tell('again') · tell('end') · tell('clear') · tell('go')
 //
 // A place is counted in tiles, the middle of a tile is a whole number.
+export const GOAL = 2 // so many clean rooms are the win; it goes on after that
 export const COLS = 28, ROWS = 31
 export const STEP = 1 / 60
 
+// Whether each of them can be won is played out in scripts/test-pacman.mjs.
 export const DIFFICULTIES = {
-  Easy:   { ghostSpeed: 5.2, powerDuration: 12, houseRelease: 60 },
-  Medium: { ghostSpeed: 6.5, powerDuration: 8,  houseRelease: 30 },
-  Hard:   { ghostSpeed: 7.8, powerDuration: 4,  houseRelease: 10 },
+  Easy:   { ghostSpeed: 5.0, powerDuration: 12, houseRelease: 60, wander: 30, lives: 4 },
+  Medium: { ghostSpeed: 5.6, powerDuration: 9,  houseRelease: 40, wander: 25, lives: 4 },
+  Hard:   { ghostSpeed: 6.2, powerDuration: 7,  houseRelease: 20, wander: 15 },
 }
 export const CUSTOM_SCHEMA = {
   ghostSpeed:    { label: 'Speed of the cleaners',     min: 3.5, max: 9.0, step: 0.1, default: 6.5 },
   powerDuration: { label: 'How long a battery lasts (s)', min: 2, max: 20, step: 1,   default: 8 },
   houseRelease:  { label: 'Crumbs until the next one leaves', min: 0, max: 100, step: 5, default: 30 },
+  wander:        { label: 'Wrong turns of the cleaners (%)', min: 0, max: 60, step: 5, default: 0 },
 }
 
 // # wall, . crumb, o battery, - the door of the house
@@ -72,6 +75,7 @@ export const CHASERS = [
   { name: 'pincer', x: 11.5, y: 14, corner: { x: 27, y: 30 }, waits: 1 },
   { name: 'shy',    x: 15.5, y: 14, corner: { x: 0, y: 30 }, waits: 2 },
 ]
+export const MOST = 5              // lives, however well it goes
 const READY = 90, READY_AGAIN = 60 // steps
 export const GONE = 1.4            // seconds from being caught to the next try
 
@@ -96,12 +100,13 @@ function fill(s) {
   s.ready = READY
 }
 export function newRun(cfg, rand = Math.random) {
-  const s = { cfg, rand, score: 0, level: 1, lives: 3, chain: 1, extra: false, clear: false, over: false, caught: 0, longest: 0 }
+  const s = { cfg, rand, score: 0, level: 1, lives: cfg.lives || 3, chain: 1, extra: false, clear: false, over: false, caught: 0, longest: 0 }
   fill(s)
   return s
 }
 export function nextLevel(s) {
   s.level++
+  s.lives = Math.min(MOST, s.lives + 1) // a clean room brings one back
   s.clear = false
   fill(s)
 }
@@ -125,6 +130,11 @@ function aim(s, g) {
 function choose(s, g) {
   const open = (k) => { const x = g.x + DIRS[k][0], y = g.y + DIRS[k][1]; return k !== BACK[g.dir] && !wallAt(s, x, y) && (g.mode === 'eyes' || !doorAt(s, x, y)) }
   if (g.mode === 'frightened') {
+    const ways = CHANCE.filter(open)
+    if (ways.length) g.dir = ways[Math.floor(s.rand() * ways.length)]
+    return
+  }
+  if (g.mode === 'normal' && s.cfg.wander && s.rand() * 100 < s.cfg.wander) { // a wrong turn
     const ways = CHANCE.filter(open)
     if (ways.length) g.dir = ways[Math.floor(s.rand() * ways.length)]
     return
@@ -171,7 +181,7 @@ export function step(s, tell) {
     if ((s.treat.left -= STEP) <= 0) s.treat = null
     else if (Math.hypot(pac.x - TREAT.x, pac.y - TREAT.y) < 0.7) { s.score += s.treat.value; tell('fruit', s.treat.value); s.treat = null }
   }
-  if (!s.extra && s.score >= 10000) { s.extra = true; s.lives++; tell('life') }
+  if (!s.extra && s.score >= 10000) { s.extra = true; s.lives = Math.min(MOST, s.lives + 1); tell('life') }
   for (const g of s.chasers) chase(s, g, tell)
   if (!s.left) { s.clear = true; tell('clear') }
 }

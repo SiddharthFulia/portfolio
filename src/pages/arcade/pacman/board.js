@@ -2,9 +2,9 @@
 //
 //   const board = makeBoard(canvas, host)
 //   host.current = { cfg, onMode, onScore, onEnd }
-//   board.begin()  a new round · board.toggle()  pause, go on · board.steer(dir)  the arrows on a phone
+//   board.begin()  a new round · board.goOn()  after the win · board.toggle()  pause, go on · board.steer(dir)  the arrows on a phone
 //
-// modes: ready, playing, paused, over
+// modes: ready, playing, paused, won (GOAL rooms are clean), over
 import { glow, say, textSize } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { getSfx } from '../../../components/arcade/sfx'
@@ -12,7 +12,7 @@ import stageCanvas from '../../../components/arcade/stageCanvas'
 import { LOOKS, drawCleaner } from './cleaners.js'
 import { drawFluff, makeFluff } from './fluff.js'
 import makeRoom, { H, ROOMS, W, placeOf } from './room.js'
-import { COLS, DOOR, TREAT, canGo, newRun, nextLevel, step } from './rules.js'
+import { COLS, DOOR, GOAL, TREAT, canGo, newRun, nextLevel, step } from './rules.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const part = (v) => Math.max(0, Math.min(1, v))
@@ -28,6 +28,7 @@ export default function makeBoard(canvas, host) {
   const fluff = makeFluff(), friends = Array.from({ length: 4 }, makeFluff)
   let s, was, mode = 'ready', now = 0, last = 0, raf = 0, left = 0, told = '', sized = ''
   let lost = null, from = null, clear = 0, veil = null, sign = null, joy = 0, munched = 0
+  let cheered = false, wonAt = 0 // the win was shown, and when
   let eaten = [], seen = null, moves = new Map() // the sweets so far, the one that lies there, what the cleaners do besides the rules
   const u = () => 1.07 * Math.sqrt(fit.sx * fit.sy)
   const i = () => placeOf(s.level)
@@ -38,7 +39,7 @@ export default function makeBoard(canvas, host) {
   const begin = () => {
     s = newRun(host.current.cfg)
     feel.clear()
-    lost = from = veil = sign = seen = null; clear = joy = left = 0; eaten = []; moves.clear()
+    lost = from = veil = sign = seen = null; clear = joy = left = 0; cheered = false; eaten = []; moves.clear()
     note()
     setMode('ready')
     show()
@@ -89,6 +90,7 @@ export default function makeBoard(canvas, host) {
     if (s.clear) {
       if (++clear === 20) room.prepare(ctx, i(), placeOf(s.level + 1))
       if (clear < CLEAR) return
+      if (s.level === GOAL && !cheered) { cheered = true; wonAt = now; joy = 9999; setMode('won'); host.current.onEnd({ won: true, lives: s.lives, level: s.level }); return }
       const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height
       c.getContext('2d').drawImage(canvas, 0, 0)
       veil = { c, t: 0 }
@@ -250,7 +252,9 @@ export default function makeBoard(canvas, host) {
   const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }
   const steer = (dir) => { if (mode === 'ready') { setMode('playing'); sfx.beep({ freq: 392, type: 'triangle', dur: 0.12, gain: 0.05 }) } if (mode === 'playing' && !s.clear) s.pac.next = dir }
   const toggle = () => { letGo(); if (mode === 'playing') setMode('paused'); else if (mode === 'paused') setMode('playing') }
+  const goOn = () => { if (mode === 'won') { letGo(); setMode('playing') } }
   const key = (e) => {
+    if (e.code === 'Enter' && !e.repeat && now - wonAt > 40) goOn()
     const dir = KEYS[e.code]
     if ((!dir && e.code !== 'KeyP') || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role="dialog"]') || e.target.closest?.('input, [role="slider"]')) return
     e.preventDefault()
@@ -291,7 +295,7 @@ export default function makeBoard(canvas, host) {
   begin()
   raf = requestAnimationFrame((t) => { last = t; frame(t); draw() })
   return {
-    begin, steer, toggle,
+    begin, steer, toggle, goOn,
     close() { cancelAnimationFrame(raf); view.stop(); heard.forEach(([target, what, does]) => target.removeEventListener(what, does)) },
   }
 }
