@@ -7,6 +7,7 @@ import { ArrowUpRight } from 'lucide-react'
 import catalog from '../../constants/osintCatalog.json'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, useReveal } from '../ui'
+import useMedia from '../../hooks/useMedia'
 import { Facts, Notice, SearchField } from '../science/ModuleShell'
 import { day, num } from './say'
 
@@ -43,6 +44,7 @@ export default function Directory() {
   const setShelf = (name) => write({ shelf: name })
   const setPrice = (key) => write({ price: key === 'all' ? '' : key })
   const [q, setQ] = useState('')
+  const phone = useMedia('(max-width: 639px)')
   const price = PRICES.some((p) => p.key === params.get('price')) ? params.get('price') : 'all'
   const words = q.trim().toLowerCase()
 
@@ -66,12 +68,12 @@ export default function Directory() {
     <div className="space-y-6 sm:space-y-8">
       <div className="grid gap-4">
         <SearchField value={q} onChange={setQ} label="Search the directory" placeholder="Name, purpose or subject" />
-        <CategoryRail label="Price" unit={UNIT} options={prices} value={price} onChange={setPrice} />
-        <label className="block sm:hidden"><span className="mb-2 block text-sm font-medium text-ink-2">Subject</span>
+        <CategoryRail label="Price" unit={UNIT} cell={60} bare={phone} options={prices} value={price} onChange={setPrice} />
+        <label className="osint-subject"><span className="mb-2 block text-sm font-medium text-ink-2">Subject</span>
           <select className="osint-input" value={shelf} onChange={(e) => setShelf(e.target.value)}>{shelves.map((c) => <option key={c.key} value={c.key}>{c.label} ({c.count})</option>)}</select>
         </label>
-        {/* every subject in sight, nothing to scroll in */}
-        <CategoryRail className="max-sm:hidden" label="Subject" unit={UNIT} marks={false} cell={44} options={shelves} value={shelf} onChange={setShelf} />
+        {/* where the window has room for them: every subject in sight, nothing to scroll in */}
+        <CategoryRail className="osint-subjects" label="Subject" unit={UNIT} marks={false} cell={44} options={shelves} value={shelf} onChange={setShelf} />
       </div>
       <div className="min-h-[60vh]">
         {list.length ? (

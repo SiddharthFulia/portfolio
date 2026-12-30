@@ -187,3 +187,15 @@ select.osint-input option { background: rgb(var(--surface-1-c)); color: var(--te
 
 /* The p and y of the italic word reach below the line that cuts them. */
 .osint h1 :is(.overflow-hidden, .text-grad) { padding-bottom: 0.22em; margin-bottom: -0.22em; }
+
+/* ── The directory ──
+   Thirty-three subjects: names of any length, line after line, as wide as the page. A
+   window without room for them on the first screen gets a list to choose from. */
+.osint-subject { display: block; }
+.osint-subjects { display: none; }
+@media (min-width: 640px) and (min-height: 801px) {
+  .osint-subject { display: none; }
+  .osint-subjects { display: block; }
+}
+.osint-subjects .rail-grid { display: flex; flex-wrap: wrap; }
+.osint-subjects.osint-subjects .rail-option.rail-option.rail-option.rail-option { flex: 1 0 auto; padding-inline: 13px; }
