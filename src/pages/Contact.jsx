@@ -1,9 +1,9 @@
-import emailjs from "@emailjs/browser";
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Form, Input, ConfigProvider, theme as antdTheme } from "antd";
 import { motion, useReducedMotion } from "framer-motion";
 import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
 
+import { EMAIL, sendMail } from "../lib/mail";
 import { notice } from "../lib/notice";
 import { Button } from "../components/ui";
 import Kofi from "../components/Kofi";
@@ -15,8 +15,6 @@ import { getTier } from "../lib/perfTier";
 import { Arrive, Fill, still } from "../components/redesign/motion";
 import "../styles/bench.css";
 import { followText } from "../components/effects/follow-text";
-
-const EMAIL = 'siddharthfulia7@gmail.com';
 
 // Read a channel token ("R G B") and format it comma-separated so both
 // antd's color parser and THREE.Color accept it. Re-resolved per render
@@ -374,19 +372,7 @@ const Contact = () => {
     setCurrentAnimation("hit");
 
     try {
-      await emailjs.send(
-        import.meta.env.VITE_APP_EMAILJS_SERVICE_ID,
-        import.meta.env.VITE_APP_EMAILJS_TEMPLATE_ID,
-        {
-          from_name: values.name,
-          from_email: values.email,
-          to_name: "Siddharth",
-          to_email: "siddharthfulia7@gmail.com",
-          message: values.message,
-          time: new Date().toLocaleString("en-IN", { dateStyle: "full", timeStyle: "short" }),
-        },
-        import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY
-      );
+      await sendMail(values);
       postLetter(formCard.current);
       setSubmitted(true);
       setCurrentAnimation("idle");
