@@ -15,4 +15,4 @@ export async function loadTool(tool) {
 }
 
 /** What stands below the tool (scripts/tool-notes.mjs). Without an answer there is simply nothing. */
-export const loadNotes = (tool) => fetch(`/tool-notes/${tool.slug}.json`, { priority: "low", signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+export const loadNotes = (tool) => fetch(`/tool-notes/${tool.slug}.json`, { priority: "low", signal: AbortSignal.timeout?.(6000) }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
