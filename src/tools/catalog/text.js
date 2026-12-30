@@ -11,6 +11,9 @@ export default [
   { slug: "compare-texts", name: "Compare two texts", about: "Shows line by line and word by word what was added, removed or changed.", kit: "text/compare", words: "diff difference checker changes versions", takes: ["text"], star: true, short: "Compare" },
   { slug: "compare-lists", name: "Compare two lists", about: "What is in both lists, and what is only in one of them.", kit: "text/compare", words: "common missing intersection difference venn", takes: ["text"] },
   { slug: "merge-lists", name: "Merge two lists", about: "Put lists below each other, in turns, or side by side with a sign between.", kit: "text/compare", words: "combine join zip interleave lines columns" },
+  // ── Finding and replacing ──
+  { slug: "find-replace", name: "Find and replace", about: "Change words, many pairs at once or a pattern, and see every place.", kit: "text/replace", words: "search substitute regex swap words bulk", takes: ["text"], star: true, short: "Replace" },
+  { slug: "filter-lines", name: "Filter lines", about: "Keep or remove the lines that contain certain words.", kit: "text/replace", words: "grep delete lines containing keep search log", takes: ["text", "csv"] },
   { slug: "sort-lines", name: "Sort lines", about: "Put a list in order: by letter, by number or by length, or shuffle it.", kit: "text/lines", words: "alphabetical order list shuffle randomize", takes: ["text", "csv"], star: true },
   { slug: "remove-duplicate-lines", name: "Remove duplicate lines", about: "Keep each line of a list once, or find out which ones are there twice.", kit: "text/lines", words: "dedupe unique doubles", takes: ["text", "csv"] },
 ];

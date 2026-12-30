@@ -62,6 +62,20 @@ export default {
     { in: "a\nb", second: "1\n2\n3", with: { how: "turns" }, want: "a\n1\nb\n2\n3" },
     { in: "a\nb", second: "1\n2", with: { how: "beside", glue: ";" }, want: "a;1\nb;2" },
   ],
+  // ── Finding and replacing ──
+  "find-replace": [
+    { in: "The cat, the Cat, concatenate", with: { find: "cat", to: "dog", alone: true }, want: "The dog, the dog, concatenate" },
+    { in: "a.b.c", with: { find: ".", to: "$&-" }, want: "a$&-b$&-c" },
+    { in: "2027-03-09", with: { how: "pattern", pattern: "(\\d+)-(\\d+)-(\\d+)", to: "$3.$2.$1" }, want: "09.03.2027" },
+    { in: "x", with: { how: "pattern", pattern: "(" }, error: /./ },
+    { in: "one two", with: { how: "many", pairs: "one => two\ntwo => one" }, want: "two one" },
+  ],
+  "filter-lines": [
+    { in: "error 1\nfine\nERROR 2", with: { words: "error" }, want: "error 1\nERROR 2" },
+    { in: "error 1\nfine", with: { words: "error", keep: "no" }, want: "fine" },
+    { in: "a 10%\nb", with: { how: "pattern", pattern: "\\d+%" }, want: "a 10%" },
+    { in: "ab\nba\nabba", with: { how: "starts", words: "ab" }, want: "ab\nabba" },
+  ],
   "sort-lines": [
     { in: "pear\napple\n\nBanana", want: "apple\nBanana\npear" },
     { in: "file10\nfile9\nfile1", want: "file1\nfile9\nfile10" },
