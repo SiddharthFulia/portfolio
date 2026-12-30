@@ -28,6 +28,7 @@ export const LAB_KITS = {
   marquee: UI,
   warp: UI,
   matrix: [...UI, 'python'],
+  wave: [...UI, 'python'],
 }
 
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []
