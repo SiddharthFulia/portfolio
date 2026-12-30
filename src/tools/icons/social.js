@@ -1,7 +1,7 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  CircleUserRound, GalleryHorizontal, Grid3x3, Hash, Hourglass, IdCard, ListTree, MessageSquareQuote, Play, RectangleVertical, Ruler,
-  SeparatorHorizontal, Smartphone, SmilePlus, Vote,
+  AtSign, CircleUserRound, GalleryHorizontal, Grid3x3, Hash, Hourglass, IdCard, ListTree, MessageCircle, MessageSquareQuote, PanelTop, Play,
+  RectangleVertical, Route, Ruler, SeparatorHorizontal, Share2, Smartphone, SmilePlus, Vote,
 } from "lucide-react";
 
 export default {
@@ -20,4 +20,9 @@ export default {
   "hashtag-cleaner": Hash,
   "bio-maker": IdCard,
   "emoji-picker": SmilePlus,
+  "username-check": AtSign,
+  "link-in-bio": PanelTop,
+  "chat-link": MessageCircle,
+  "share-links": Share2,
+  "campaign-link": Route,
 };

@@ -18,4 +18,10 @@ export default [
   { slug: "hashtag-cleaner", name: "Hashtag cleaner", about: "Mends and tidies a pile of hashtags, without doubles.", kit: "social/posts", words: "tags instagram remove duplicates sort generator" },
   { slug: "bio-maker", name: "Bio with line breaks", about: "Your profile text in neat lines, counted for each network.", kit: "social/posts", words: "instagram bio profile about center symbols x bluesky" },
   { slug: "emoji-picker", name: "Emoji picker", about: "Find any emoji by a word, choose a skin tone and copy it.", kit: "social/emoji", words: "emojis copy paste smiley search keyboard symbols", star: true, short: "Emojis" },
+  // ── Names and links ──
+  { slug: "username-check", name: "Username checker", about: "Is a name allowed on every network? With ideas that fit them all.", kit: "social/names", words: "handle rules valid length instagram youtube tiktok nickname" },
+  { slug: "link-in-bio", name: "Link in bio page", about: "One small page with all your links, saved as a file that is yours.", kit: "social/linkpage", words: "landing page links profile html instagram", star: true, short: "Link page" },
+  { slug: "chat-link", name: "WhatsApp link generator", about: "A link that opens a chat, a text message or an email with your words in it.", kit: "social/links", words: "click to chat wa.me telegram sms mailto qr message" },
+  { slug: "share-links", name: "Share buttons without scripts", about: "Plain links that share your page, and the code for them.", kit: "social/links", words: "social share link facebook linkedin x html intent" },
+  { slug: "campaign-link", name: "UTM link builder", about: "Links that tell your statistics where a visit came from.", kit: "social/links", words: "campaign url google analytics tracking source medium" },
 ];

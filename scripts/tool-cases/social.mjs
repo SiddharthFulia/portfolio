@@ -154,4 +154,43 @@ export default {
     { do: async (page) => { await page.locator(".tx-signs button").first().focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); assert((await page.getByLabel("Yours").inputValue()).length > 0); await press(page, "Recent").waitFor() } },
   ],
 
+  // ── Names and links ──
+  "username-check": [
+    { in: "@ada.bakes", want: (r) => { const t = r.picture.props, at = (n) => t.table[0][t.nets.indexOf(n)]; return at("X") === "no dots" && at("TikTok") === null && at("Reddit") === "no dots" && at("Instagram, Threads") === null } },
+    { in: "Ada", want: (r) => { const t = r.picture.props, at = (n) => t.table[0][t.nets.indexOf(n)]; return at("X") === "too short, 5 at least" && at("Discord") === "no capitals" && at("GitHub") === null } },
+    { in: "ada bakes bread", want: (r) => r.chips.some(([c]) => c === "adabakesbread") && r.chips.every(([c]) => /^[a-z][a-z0-9]{4,14}$/.test(c)) },
+    { in: "\n", error: /name first/ },
+  ],
+  "link-in-bio": [
+    { do: async (page, help) => {
+      await write(page, "Name", "Ada <b>"); await write(page, "Links, one on each line", "Shop example.com/shop\nMail me ada@example.com\nMore\nhttps://example.com/?a=1&b=\"2\""); await still(page)
+      const html = (await save(page, help, "Download the page")).bytes.toString()
+      assert.match(html, /<h1>Ada &lt;b&gt;<\/h1>/); assert.match(html, /<a href="https:\/\/example\.com\/shop" rel="noopener">Shop<\/a>/); assert.match(html, /<a href="mailto:ada@example\.com">Mail me<\/a>/); assert.match(html, /<h2>More<\/h2>/); assert(!/<script/i.test(html)); assert(html.includes("&amp;b=&quot;2&quot;"))
+      assert.equal(await page.locator(".tx-phone iframe").getAttribute("sandbox"), ""); await page.frameLocator(".tx-phone iframe").getByRole("link", { name: "Shop" }).waitFor()
+      await page.locator("input[type=file]").first().setInputFiles(help.file("photo.jpg")); await page.frameLocator(".tx-phone iframe").locator("img").waitFor()
+      assert.match((await save(page, help, "Download the page")).bytes.toString(), /<img src="data:image\/jpeg;base64,/)
+    } },
+    { do: async (page) => { await write(page, "Links, one on each line", "javascript:alert(1)"); await says(page, /Add a link/) } },
+  ],
+  "chat-link": [
+    { with: { phone: "+49 (0)151 2345 6789", text: "Hi & bye" }, want: (r) => r.picture.props.link === "https://wa.me/4915123456789?text=Hi%20%26%20bye" },
+    { with: { phone: "", text: "Look" }, want: (r) => r.picture.props.link === "https://wa.me/?text=Look" },
+    { with: { app: "tg", user: "https://t.me/durov", text: "" }, want: (r) => r.picture.props.link === "https://t.me/durov" },
+    { with: { app: "mail", mail: "a@example.com", subject: "Tea?", text: "One\ntwo" }, want: (r) => r.picture.props.link === "mailto:a@example.com?subject=Tea%3F&body=One%0D%0Atwo" && r.text.includes("Tea%3F&amp;body=") },
+    { with: { app: "sms", phone: "0044 20 7946 0958", text: "Hi" }, want: (r) => r.picture.props.link === "sms:+442079460958?&body=Hi" },
+    { with: { phone: "0151 23456789" }, error: /code of its country/ },
+    { with: { app: "tg", user: "@ab" }, error: /5 to 32/ },
+  ],
+  "share-links": [
+    { with: { url: "example.com/a?b=1&c=2", text: "Tea & cake", nets: "X, email" }, want: (r) => { const l = r.picture.props.list; return l.length === 8 && of(l, "Facebook") === "https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1%26c%3D2" && of(l, "Telegram").endsWith("&text=Tea%20%26%20cake") && !r.text.includes("mailto") } },
+    { with: { url: "not an address" }, error: /not an address/ },
+  ],
+  "campaign-link": [
+    { with: { url: "https://example.com/a?x=1&utm_source=old#top", source: "News", medium: "Email", campaign: "May Day", content: "Top button" }, want: (r) => r.table.rows[0].join(" ") === "news Email https://example.com/a?x=1&utm_source=news&utm_medium=email&utm_campaign=may-day&utm_content=top-button#top" && /replaced/.test(r.note) },
+    { with: { source: "google, facebook", medium: "cpc" }, want: (r) => r.table.rows.map((x) => x[1]).join() === "Paid Search,Paid Social" },
+    { with: { source: "Flyer", medium: "paper", tidy: false }, want: (r) => r.table.rows[0][1] === "Unassigned" && r.table.rows[0][2].includes("utm_source=Flyer&") },
+    { with: { source: " , " }, error: /source/ },
+    { with: { url: "ftp://example.com" }, error: /not an address/ },
+  ],
+
 };
