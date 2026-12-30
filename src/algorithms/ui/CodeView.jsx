@@ -30,18 +30,24 @@ export default function CodeView({ code, lang, lit = [], label }) {
 }
 
 /** The lines of the current step alone, for small screens where the code is far below.
-    `sets` has the lines of every step: all are there, so that the tallest keeps the room. */
+    `sets` has the lines of every step: all are there, so that the tallest keeps the room.
+    Four rows are the most: of more lines three are shown, and how many are missing. */
 export function CodeStrip({ code, lang, lit, sets }) {
   const parts = useMemo(() => {
     const lines = highlight(code, lang), rows = code.split('\n')
-    return [...new Map(sets.map((s) => [s.join(), s.slice(0, 3)]))].map(([key, s]) => {
+    return [...new Map(sets.map((s) => [s.join(), s]))].map(([key, s]) => {
       const lead = Math.min(...s.map((n) => rows[n - 1].match(/^ */)[0].length))
-      return [key, s.map((n) => [n, lines[n - 1].map(([kind, text], i) => [kind, i ? text : text.slice(lead)])])]
+      return [key, s.length, (s.length > 4 ? s.slice(0, 3) : s).map((n) => [n, lines[n - 1].map(([kind, text], i) => [kind, i ? text : text.slice(lead)])])]
     })
   }, [code, lang, sets])
   return (
     <div className="alg-strip" aria-hidden>
-      {parts.map(([key, rows]) => <div key={key} data-on={key === lit.join() || undefined}>{rows.map(([n, of]) => <Line key={n} n={n} of={of} />)}</div>)}
+      {parts.map(([key, count, rows]) => (
+        <div key={key} data-on={key === lit.join() || undefined}>
+          {rows.map(([n, of]) => <Line key={n} n={n} of={of} />)}
+          {count > rows.length && <span className="alg-row"><i /><span data-k="note">and {count - rows.length} more lines</span></span>}
+        </div>
+      ))}
     </div>
   )
 }
