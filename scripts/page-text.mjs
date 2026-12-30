@@ -152,7 +152,7 @@ const TEXT = {
 /** Sentences of pages whose list entry says little, word for word, some with their label: check-heads.mjs looks for each in the sources. */
 export const SAYS = {
   '/': ['I build AI agents, the backends they run on, and the interfaces on top.'],
-  '/contact': ['Write me a note and I will answer within 24 hours.', 'The tools, the games and the AI studios are free.', 'Once or every month, any amount helps.'],
+  '/contact': ['Write me a note and I will answer within 24 hours.', 'The tools and the games are free, without ads.', 'A coffee keeps the site online and new tools coming.'],
   '/ai/chat': ['One agent answers. When a job is big, it brings in specialists who work on the parts at the same time.', ['Compare three note-taking apps', 'Three researchers, then an analyst'], ['Write a pitch, then tear it apart', 'A writer, a critic, the writer again'], ['Design a poster for a jazz night', 'A writer and an artist together']],
   '/ai/summarize': ['A few seconds later you have the point of it in two to five sentences.', 'Most words go, the point stays.'],
   '/ai/image': ['Quick asks a hosted model, the rest runs on my own graphics card.', ['Any photo', 'A good first try for everything.'], ['Sharper edges', 'For portraits and products.'], ['Faces', 'Brings back the texture of skin.'], ['Old or damaged', 'Rebuilds blurry photos, scans and squeezed JPEGs.']],
