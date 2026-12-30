@@ -1,0 +1,164 @@
+// Draws one view of a scene as SVG. A layout (scene/layouts) says which shapes a
+// step has and where; here every shape keeps its key from step to step, so what
+// moves is seen moving, what is new comes up and what is gone fades.
+//
+// React writes the elements. Their places are written by one animation frame loop
+// straight into the DOM, so a step does not render sixty times.
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { LAYOUTS } from './layouts/index.js'
+
+const ease = (t) => 1 - (1 - t) ** 3
+const num = (x) => Math.round(x * 100) / 100
+
+const QUEEN = 'M-9 7h18l2-13-6 5-5-9-5 9-6-5zM-9 9.5h18v2.5h-18z'
+
+function edgePath([x1, y1, x2, y2, bend = 0]) {
+  if (!bend) return `M${num(x1)} ${num(y1)}L${num(x2)} ${num(y2)}`
+  const d = Math.hypot(x2 - x1, y2 - y1) || 1
+  return `M${num(x1)} ${num(y1)}Q${num((x1 + x2) / 2 + ((y2 - y1) / d) * bend * 1.5)} ${num((y1 + y2) / 2 - ((x2 - x1) / d) * bend * 1.5)} ${num(x2)} ${num(y2)}`
+}
+function headPath([x1, y1, x2, y2, bend = 0]) {
+  const d = Math.hypot(x2 - x1, y2 - y1) || 1
+  const cx = bend ? (x1 + x2) / 2 + ((y2 - y1) / d) * bend * 1.5 : x1, cy = bend ? (y1 + y2) / 2 - ((x2 - x1) / d) * bend * 1.5 : y1
+  const a = Math.atan2(y2 - cy, x2 - cx), at = (turn, l) => `${num(x2 + Math.cos(a + turn) * l)} ${num(y2 + Math.sin(a + turn) * l)}`
+  return `M${num(x2)} ${num(y2)}L${at(2.72, 9)}L${at(Math.PI, 6.5)}L${at(-2.72, 9)}Z`
+}
+
+// Writes the numbers of a shape into its elements.
+const put = {
+  cell(el, [x, y, w, h]) {
+    el.setAttribute('transform', `translate(${num(x)} ${num(y)})`)
+    const [box, inner] = el.children
+    box.setAttribute('width', num(Math.max(0, w))); box.setAttribute('height', num(Math.max(0, h)))
+    inner?.setAttribute('transform', `translate(${num(w / 2)} ${num(h / 2)})`)
+  },
+  pair(el, v) { put.cell(el, v) },
+  node(el, [x, y, r]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`); el.firstChild.setAttribute('r', num(r)) },
+  edge(el, v) { el.firstChild.setAttribute('d', edgePath(v)); if (el.children[1]) el.children[1].setAttribute('d', el.dataset.stop ? `M${num(v[2])} ${num(v[3] - 7)}V${num(v[3] + 7)}` : headPath(v)) },
+  band(el, [x, y, w, h]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`); el.firstChild.setAttribute('width', num(Math.max(0, w))); el.firstChild.setAttribute('height', num(Math.max(0, h))) },
+  tube(el, [x, y, w, h]) { el.firstChild.setAttribute('d', el.dataset.open ? `M${x} ${y}H${num(x + w)}M${x} ${num(y + h)}H${num(x + w)}` : `M${num(x + w)} ${y}H${x + 12}Q${x} ${y} ${x} ${y + 12}V${num(y + h - 12)}Q${x} ${num(y + h)} ${x + 12} ${num(y + h)}H${num(x + w)}`) },
+  poly(el, v) { el.firstChild.setAttribute('points', v.map(num).join(' ')) },
+  tag(el, [x, y]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`) },
+}
+put.text = put.tag
+
+const LETTER = (size) => ({ fontSize: size, dy: '0.355em' })
+const Body = ({ s }) => {
+  switch (s.t) {
+    case 'cell': return (
+      <>
+        <rect rx={s.flat ? 0 : s.round ? 12 : 8} className="alg-fill" />
+        {s.queen ? <path d={QUEEN} className="alg-queen" /> : <text className="alg-ink" textAnchor="middle" {...LETTER(s.size ?? 14)}>{s.text}</text>}
+      </>
+    )
+    case 'pair': return (
+      <>
+        <rect rx="8" className="alg-fill" />
+        <path d={`M${s.split - 1} 1v36`} className="alg-split" />
+        <text className="alg-ink" textAnchor="middle" x={(s.split - 1) / 2} y="19" {...LETTER(s.size)}>{s.text}</text>
+        <text className="alg-ink alg-strong" textAnchor="middle" x={s.split - 1 + (s.v[2] - s.split + 1) / 2} y="19" {...LETTER(s.size)}>{s.value}</text>
+      </>
+    )
+    case 'node': return <><circle className="alg-fill" /><text className="alg-ink" textAnchor="middle" {...LETTER(s.size ?? 14)}>{s.text}</text></>
+    case 'edge': return <><path className="alg-line" />{(s.arrow || s.stop) && <path className={s.stop ? 'alg-line' : 'alg-arrow'} />}</>
+    case 'band': return <><rect rx="12" className="alg-band" />{s.text && <text x="9" y="14" fontSize="12.5" className="alg-name">{s.text}</text>}</>
+    case 'tube': return <path className="alg-tube" />
+    case 'poly': return <polygon className="alg-band" />
+    case 'tag': return (
+      <>
+        {!s.lane && <path d={s.down ? 'M-5 -6L0 0L5 -6Z' : 'M-5 6L0 0L5 6Z'} className="alg-tip" />}
+        <text y={s.down ? -10 : 19} textAnchor="middle" fontSize="13" className="alg-name">{s.text}</text>
+      </>
+    )
+    default: return <text fontSize={s.size ?? 13} textAnchor={s.start ? 'start' : s.end ? 'end' : 'middle'} className={`${s.strong ? 'alg-word' : 'alg-quiet'} ${s.halo ? 'alg-halo' : ''}`}>{s.text}</text>
+  }
+}
+const LOOK = ['t', 'text', 'value', 'tone', 'hue', 'ground', 'size', 'split', 'lane', 'queen', 'strong']
+const Shape = memo(function Shape({ s, gone, hold }) {
+  return (
+    <g ref={(el) => hold(s.k, gone, el)} className={gone ? 'alg-gone' : 'alg-new'} data-tone={s.tone} data-hue={s.hue} data-ground={s.ground} data-faint={s.faint || undefined} data-dash={s.dash || undefined} data-open={s.open || undefined} data-stop={s.stop || undefined}>
+      <Body s={s} />
+    </g>
+  )
+}, (a, b) => a.gone === b.gone && LOOK.every((k) => a.s[k] === b.s[k]) && (a.s.t !== 'pair' || a.s.v[2] === b.s.v[2]))
+
+/** The width that is there, 0 until it is known. */
+export function useWidth() {
+  const box = useRef(null)
+  const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const see = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)))
+    see.observe(box.current)
+    return () => see.disconnect()
+  }, [])
+  return [box, w]
+}
+
+export default function Canvas({ view, states, state, width, ms = 380 }) {
+  const layout = LAYOUTS[view.type]
+  const plan = useMemo(() => (width ? layout.plan(states, width, view) : null), [layout, states, width, view])
+  const shapes = useMemo(() => (plan ? layout.draw(state, plan) : []), [layout, state, plan])
+
+  // What the step before had and this one has not stays for a moment, and fades.
+  const before = useRef({ shapes: [], plan: null })
+  const gone = useMemo(() => {
+    if (before.current.plan !== plan) return []
+    const here = new Set(shapes.map((s) => s.k))
+    return before.current.shapes.filter((s) => !here.has(s.k) && s.t !== 'edge')
+  }, [shapes, plan])
+
+  const els = useRef(new Map()), lost = useRef(new Map()), places = useRef(new Map())
+  const hold = useRef((k, isGone, el) => { const m = isGone ? lost.current : els.current; if (el) m.set(k, el); else m.delete(k) }).current
+  const frame = useRef(0)
+  const scroller = useRef(null)
+
+  useLayoutEffect(() => {
+    if (!plan) return undefined
+    const fresh = before.current.plan !== plan
+    before.current = { shapes, plan }
+    for (const s of gone) { const el = lost.current.get(s.k); if (el) put[s.t](el, places.current.get(s.k)?.now ?? s.v) }
+    const next = new Map(), moving = []
+    for (const s of shapes) {
+      const el = els.current.get(s.k), old = places.current.get(s.k)
+      const jump = fresh || ms < 60 || !old || old.t !== s.t || old.now.length !== s.v.length
+      const spot = { t: s.t, now: jump ? s.v : old.now }
+      next.set(s.k, spot)
+      if (!el) continue
+      put[s.t](el, spot.now)
+      if (!jump && s.v.some((x, i) => Math.abs(x - old.now[i]) > 0.3)) moving.push({ el, spot, from: old.now, to: s.v })
+      else spot.now = s.v
+    }
+    places.current = next
+    cancelAnimationFrame(frame.current)
+    if (!moving.length) return undefined
+    const start = performance.now()
+    const tick = (t) => {
+      const p = Math.min(1, Math.max(0, (t - start) / ms)), e = ease(p)
+      for (const m of moving) { m.spot.now = p === 1 ? m.to : m.from.map((x, i) => x + (m.to[i] - x) * e); put[m.spot.t](m.el, m.spot.now) }
+      if (p < 1) frame.current = requestAnimationFrame(tick)
+    }
+    frame.current = requestAnimationFrame(tick)
+    return undefined
+  }, [shapes, gone, plan, ms])
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  // A drawing that is wider than the page follows what the step is about.
+  const wide = plan && plan.w > width + 1
+  useEffect(() => {
+    if (!wide) return
+    const at = shapes.filter((s) => (s.tone === 'now' || s.t === 'tag') && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
+    if (!at.length) return
+    const box = scroller.current, left = Math.min(...at), right = Math.max(...at) + 50
+    if (left < box.scrollLeft + 16 || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, (left + right) / 2 - box.clientWidth / 2), behavior: ms < 60 ? 'auto' : 'smooth' })
+  }, [shapes, wide, ms])
+
+  if (!plan) return null
+  return (
+    <div ref={scroller} data-lenis-prevent-horizontal={wide || undefined} className={wide ? 'alg-wide' : undefined}>
+      <svg aria-hidden width={num(plan.w)} height={num(plan.h)} viewBox={`0 0 ${num(plan.w)} ${num(plan.h)}`} className="alg-svg">
+        {gone.map((s) => <Shape key={`~${s.k}`} s={s} gone hold={hold} />)}
+        {shapes.map((s) => <Shape key={s.k} s={s} hold={hold} />)}
+      </svg>
+    </div>
+  )
+}
