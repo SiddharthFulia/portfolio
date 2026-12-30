@@ -12,7 +12,7 @@
 //     least: 2,                             // files needed before it can run
 //     large: true,                          // a PDF is shown with its first page large, for things that are small on it
 //     saving: false,                        // no "20% smaller" beside a result: that is not what this tool is for
-//     Stage: ({ files, values, set, results, busy, start }) => …,   // a view of the files beside the settings; set({ id: value }) changes them
+//     Stage: ({ files, values, set, results, answer, busy, start }) => …,   // a view of the files beside the settings; set({ id: value }) changes them
 //     run: async (file | files, values, { progress, signal }) => ({ blob, name, note }) | [ … ] | Answer
 //   }
 //
@@ -152,7 +152,7 @@ export default function FilesTool({ def, tool, work }) {
         {!enough && <p className="tl-hint mt-3">{def.short ?? `Add at least ${def.least} files.`}</p>}
         {work.tooBig && !tool.secret && <p className="tl-hint mt-3">These files are too large to keep in the browser. After a reload you open them again; the settings stay.</p>}
       </div>
-      {Stage && <div className="tl-panel tl-stage"><Stage files={files} values={values} set={(v) => work.set((s) => ({ ...s, values: { ...s.values, ...v } }))} results={run.results} busy={busy} start={start} /></div>}
+      {Stage && <div className="tl-panel tl-stage"><Stage files={files} values={values} set={(v) => work.set((s) => ({ ...s, values: { ...s.values, ...v } }))} results={run.results} answer={run.answer} busy={busy} start={start} /></div>}
       <div className="tl-panel" data-empty={(run.state === "idle" && !run.results.length) || undefined} aria-busy={busy}>
         {busy && <div className="tl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(run.done * 100)} aria-label="Working"><i style={{ scale: `${Math.max(0.03, run.done)} 1` }} /></div>}
         {run.errors.map(([name, e], i) => <Note key={i} kind="error">{name ? `${name}: ` : ""}{saying(e)}</Note>)}
@@ -165,7 +165,7 @@ export default function FilesTool({ def, tool, work }) {
           </div>
         )}
         {run.state === "old" && run.results.length > 0 && <p className="tl-hint mt-3">You changed something. Press {def.verb ?? "Go"} again for a new result.</p>}
-        {!busy && run.state !== "done" && !run.results.length && <p className="tl-nothing">{def.nothing ?? "The result appears here."}</p>}
+        {!busy && !run.results.length && !run.answer && !run.errors.length && <p className="tl-nothing">{def.nothing ?? "The result appears here."}</p>}
       </div>
     </div>
   );

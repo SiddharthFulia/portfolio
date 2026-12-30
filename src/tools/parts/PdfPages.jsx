@@ -6,8 +6,8 @@ import { Button } from "../../components/ui";
 import Note, { saying } from "./Note";
 import usePdf from "./usePdf";
 
-/** One page, as wide as its place. `shape` is width / height until its own is known. */
-export function PdfPage({ pdf, at, shape = 0.707, turn = 0, onSize, label, className = "" }) {
+/** One page, as wide as its place. `shape` is width / height until its own is known; `forms` leaves out the fields, for a page that has real ones on top. */
+export function PdfPage({ pdf, at, shape = 0.707, turn = 0, onSize, label, className = "", forms = false }) {
   const box = useRef(null), out = useRef(null);
   const [ratio, setRatio] = useState(null);
   const [near, setNear] = useState(false);
@@ -29,7 +29,7 @@ export function PdfPage({ pdf, at, shape = 0.707, turn = 0, onSize, label, class
         onSize?.(one.width, one.height);
         const k = Math.min(devicePixelRatio || 1, 2), view = page.getViewport({ scale: Math.min((width * k) / one.width, Math.sqrt(12e6 / (one.width * one.height))) });
         const next = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(view.width)), height: Math.max(1, Math.round(view.height)) });
-        task = page.render({ canvas: next, viewport: view, background: "#ffffff" });
+        task = page.render({ canvas: next, viewport: view, background: "#ffffff", annotationMode: forms ? 2 : 1 });
         await task.promise;
         const c = out.current;
         if (!here || !c) return;
@@ -39,7 +39,7 @@ export function PdfPage({ pdf, at, shape = 0.707, turn = 0, onSize, label, class
     })();
     return () => { here = false; task?.cancel(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdf, at, near, width]);
+  }, [pdf, at, near, width, forms]);
   return (
     <span ref={box} className={`tl-pdf-page ${className}`} data-side={turn % 180 ? true : undefined} style={{ aspectRatio: ratio ?? shape, "--ratio": ratio ?? shape, "--turn": `${turn}deg` }}>
       <canvas ref={out} role="img" aria-label={label ?? `Page ${at + 1}`} />
