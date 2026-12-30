@@ -78,6 +78,8 @@ function lay(s, els, cols) {
   const across = +/^repeat\((\d+), minmax/.exec(cols)?.[1] || els.length;
   const rest = across < els.length ? els.length % across : 0;
   s.style.gridTemplateColumns = rest ? `repeat(${across * rest}, minmax(0, 1fr))` : cols;
+  // all in one line, but only just: then an option really has no more room beside its label than was reckoned with
+  if (cols.endsWith("auto)")) s.style.setProperty("--pad", `${ROOM}px`); else s.style.removeProperty("--pad");
   els.forEach((el, i) => { el.style.gridColumn = rest ? `span ${i < els.length - rest ? rest : across}` : ""; });
 }
 const plural = (n, [one, many]) => (n === 1 ? one : many);
@@ -168,10 +170,11 @@ export default function CategoryRail({
       return;
     }
     const range = document.createRange();
-    const widths = els.map((el) => {
-      range.selectNodeContents(el.querySelector(".rail-line"));
+    // the label, or its marks where they are wider: "All" has one for each item
+    const widths = els.map((el) => Math.max(...[...el.querySelectorAll(".rail-line, .rail-marks")].map((part) => {
+      range.selectNodeContents(part);
       return Math.ceil(range.getBoundingClientRect().width);
-    });
+    })));
     lay(s, els, columns(widths, cell, room, tight ? 5 : bare ? 3 : ROOM));
   }, [cell, tight, tiles, upright, bare]);
 
