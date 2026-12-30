@@ -80,8 +80,11 @@ function rate(query, list) {
 }
 /** The tools that answer a few words or a whole sentence, best first. */
 export const findTools = (query, list = INDEX) => rate(query, list).map((r) => r.t);
-/** The few that may already do what somebody describes; often none. */
-export const doesAlready = (wish, n = 3) => rate(wish, INDEX).filter((r, i, all) => r.sure && r.score > all[0].score * 0.4).slice(0, n).map((r) => r.t);
+/** For a tool that somebody describes: the few that may already do it, often none, and the one that comes closest. */
+export function matchWish(wish, n = 3) {
+  const rows = rate(wish, INDEX);
+  return { does: rows.filter((r) => r.sure && r.score > rows[0].score * 0.4).slice(0, n).map((r) => r.t), nearest: rows[0]?.t };
+}
 
 // Which tools go with this one: the same file of code, the same shelf, the same
 // kind of file, and words in common. A word that few tools use says more.
