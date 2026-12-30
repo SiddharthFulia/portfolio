@@ -18,7 +18,7 @@
 // Undo unwinds the last full ply. Colour themes: 'wood', 'stone', 'crimson'.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import BoardTable, { BoardTools, DISCS, RailSet, tray } from '../../components/arcade/BoardTable'
+import BoardTable, { BoardTools, DISCS, tray } from '../../components/arcade/BoardTable'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
@@ -27,6 +27,7 @@ import useGameKeys from '../../components/arcade/useGameKeys'
 import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { getSfx } from '../../components/arcade/sfx'
 import './checkers.css'
 
@@ -451,11 +452,10 @@ export default function Checkers() {
       footer={
         <>
           <BoardTools at="rail">{buttons}</BoardTools>
-          <RailSet label="Board" cols={3}>
-            {Object.keys(THEMES).map((k) => (
-              <Button key={k} variant={theme === k ? 'tonal' : 'secondary'} aria-pressed={theme === k} onClick={() => setTheme(k)}>{THEMES[k].label}</Button>
-            ))}
-          </RailSet>
+          <div className="rail-set">
+            <p aria-hidden="true">Board</p>
+            <CategoryRail small label="Board" cell={52} value={theme} onChange={setTheme} options={Object.keys(THEMES).map((k) => ({ key: k, label: THEMES[k].label }))} />
+          </div>
         </>
       }
     >

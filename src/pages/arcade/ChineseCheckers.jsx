@@ -22,7 +22,7 @@
 // with higher difficulties simulating a shallow 2-ply look-ahead.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import BoardTable, { BoardTools, DISCS, RailSet } from '../../components/arcade/BoardTable'
+import BoardTable, { BoardTools, DISCS } from '../../components/arcade/BoardTable'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
@@ -30,6 +30,7 @@ import glide, { GLIDE_MS } from '../../components/arcade/glide'
 import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { getSfx } from '../../components/arcade/sfx'
 import { nearestHole } from './chinese-checkers/nearest'
 import './chinese-checkers.css'
@@ -458,10 +459,11 @@ export default function ChineseCheckers() {
   const blueNow = state.turn === HUMAN && !state.winner
   const picks = state.selected >= 0 ? 'Pick where it goes' : 'Your move'
   const players = (
-    <>
-      <Button variant={vsAI ? 'tonal' : 'secondary'} aria-pressed={vsAI} onClick={() => { setVsAI(true); resetGame() }}>vs AI</Button>
-      <Button variant={!vsAI ? 'tonal' : 'secondary'} aria-pressed={!vsAI} onClick={() => { setVsAI(false); resetGame() }}>2 players</Button>
-    </>
+    <CategoryRail
+      small label="Players" cell={52} className="cc-players"
+      value={vsAI ? 'ai' : 'two'} onChange={(k) => { setVsAI(k === 'ai'); resetGame() }}
+      options={[{ key: 'ai', label: 'vs AI' }, { key: 'two', label: '2 players' }]}
+    />
   )
   const again = <Button onClick={resetGame}>New game</Button>
 
@@ -510,7 +512,7 @@ export default function ChineseCheckers() {
       footer={
         <>
           <BoardTools at="rail" cols={1}>{again}</BoardTools>
-          <div className="max-lg:hidden"><RailSet label="Players">{players}</RailSet></div>
+          <div className="rail-set max-lg:hidden"><p aria-hidden="true">Players</p>{players}</div>
         </>
       }
     >
