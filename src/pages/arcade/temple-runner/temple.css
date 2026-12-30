@@ -55,4 +55,11 @@
   .tr-missions li { font-size: 0.8125rem; line-height: 1.35; }
   .tr-top { top: 12px; }
 }
+/* The end card on a phone: three numbers in a row, both buttons in sight. */
+@container (max-width: 460px) {
+  .game-stage:has(.tr-stage) .game-overlay dl { flex-wrap: nowrap; }
+  .game-stage:has(.tr-stage) .game-overlay dl > div { min-width: 0; padding-inline: 11px; }
+  .game-stage:has(.tr-stage) .game-overlay-do { flex-wrap: nowrap; }
+  .game-stage:has(.tr-stage) .game-overlay-do > button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+}
 @media (prefers-reduced-motion: reduce) { .tr-gem, .tr-toast, .tr-row, .tr-breath { transition: none; } }
