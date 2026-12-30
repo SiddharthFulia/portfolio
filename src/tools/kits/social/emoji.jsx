@@ -36,7 +36,7 @@ function Page({ work }) {
         <div className="tx-tones" role="radiogroup" aria-label="Skin tone">{TONES.map(([t, e, name]) => <button key={name} type="button" role="radio" aria-checked={t === tone} aria-label={name} title={name} onClick={() => work.set({ tone: t })}>{e}</button>)}</div>
         {!late.trim() && <div className="tx-nets" role="group" aria-label="Kind">{groups.map((g) => <button key={g} type="button" aria-pressed={g === group} aria-checked={g === group} onClick={() => { work.set({ group: g }); setOn(null); }}>{g}</button>)}</div>}
         <div ref={grid} className="tx-signs" role="group" aria-label={late.trim() ? "What fits" : group} onKeyDown={move}>
-          {shown.map((e) => <button key={e.sign} type="button" aria-label={e.name} title={e.name} onClick={() => take(e)} onFocus={() => setOn(e)} onMouseEnter={() => setOn(e)}>{face(e)}</button>)}
+          {shown.map((e) => <button key={e.sign} type="button" tabIndex={e === at ? 0 : -1} aria-label={e.name} title={e.name} onClick={() => take(e)} onFocus={() => setOn(e)} onMouseEnter={() => setOn(e)}>{face(e)}</button>)}
         </div>
         {data && !shown.length && <p className="tl-nothing">Nothing fits &quot;{late}&quot;. Try another word, such as happy, work or sea.</p>}
         {at && <div className="tx-about" aria-live="off"><span aria-hidden>{face(at)}</span><div><b>{at.name}</b><p className="tl-hint">{codes(face(at))}</p><p className="tl-hint">{at.words.slice(0, 8).join(", ")}</p></div></div>}

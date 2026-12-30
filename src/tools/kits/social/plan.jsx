@@ -1,5 +1,5 @@
 // A month of posts: what goes where on which day.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, Copy, Plus, Repeat, Trash2 } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { notice } from "../../../lib/notice";
@@ -25,7 +25,17 @@ function Page({ work }) {
   const put = (next) => work.set((s) => ({ ...s, posts: typeof next === "function" ? next(s.posts ?? []) : next }));
   const days = useMemo(() => monthDays(ym), [ym]), by = useMemo(() => { const m = new Map(); for (const p of inOrder(posts)) m.set(p.date, [...(m.get(p.date) ?? []), p]); return m; }, [posts]);
   const list = day ? by.get(day) ?? [] : inOrder(posts).filter((p) => p.date.startsWith(ym)), now = today();
-  const open = (d) => { setDay(d === day ? null : d); setEdit(null); setMany(null); };
+  // One stop for Tab in the whole month; the arrows go from day to day, and on into the next month
+  const [stop, setStop] = useState(null), grid = useRef(null), go = useRef(null), first = days.includes(stop) ? stop : day ?? (now.startsWith(ym) ? now : `${ym}-01`);
+  useEffect(() => { if (go.current) { grid.current.querySelector(`[data-d="${go.current}"]`)?.focus(); go.current = null; } }, [stop, ym]);
+  const walk = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key], from = e.target.closest("[data-d]")?.dataset.d;
+    if (!step || !from) return;
+    e.preventDefault();
+    const next = plus(from, step); go.current = next; setStop(next);
+    if (!next.startsWith(ym)) { setYm(next.slice(0, 7)); setDay(null); }
+  };
+  const open = (d) => { setStop(d); setDay(d === day ? null : d); setEdit(null); setMany(null); };
   const fresh = () => { setMany(null); setEdit({ id: null, date: day ?? (ym === now.slice(0, 7) ? now : `${ym}-01`), time: "09:00", net: own?.at(-1)?.net ?? "Instagram", text: "" }); };
   const save = (e) => { e.preventDefault(); if (!/^\d{4}-\d\d-\d\d$/.test(edit.date)) { setError(Object.assign(new Error("Choose a day first."), { shown: true })); return; } setError(null); put((l) => (edit.id ? l.map((p) => (p.id === edit.id ? edit : p)) : [...l, { ...edit, id: newId() }])); setYm(edit.date.slice(0, 7)); setDay(edit.date); setEdit(null); };
   const row = (e) => { e.preventDefault(); try { const add = series(many2).map((p) => ({ ...p, id: newId() })); put((l) => [...l, ...add]); setYm(add[0].date.slice(0, 7)); setDay(null); setMany(null); setError(null); } catch (x) { setError(x); } };
@@ -34,9 +44,9 @@ function Page({ work }) {
     <div className="tl-bench tx-plan" data-form>
       <div className="tl-panel">
         <div className="tl-panel-head"><Button variant="subtle" aria-label="Month before" onClick={() => { setYm(nextMonth(ym, -1)); setDay(null); }} icon={<ChevronLeft size={20} aria-hidden />} /><h2 aria-live="polite">{monthName(ym)}</h2><Button variant="subtle" aria-label="Month after" onClick={() => { setYm(nextMonth(ym, 1)); setDay(null); }} icon={<ChevronRight size={20} aria-hidden />} /></div>
-        <div className="tx-month" role="group" aria-label="Days">
+        <div ref={grid} className="tx-month" role="group" aria-label="Days" onKeyDown={walk}>
           {DAYS.map((d) => <b key={d} aria-hidden>{d}</b>)}
-          {days.map((d) => { const l2 = by.get(d) ?? []; return <button key={d} type="button" data-out={d.slice(0, 7) !== ym || undefined} data-now={d === now || undefined} aria-pressed={d === day} aria-label={`${dayName(d)}, ${l2.length ? `${l2.length} ${l2.length === 1 ? "post" : "posts"}` : "nothing"}`} onClick={() => open(d)}><span>{Number(d.slice(8))}</span>{l2.slice(0, 3).map((p) => <i key={p.id} data-n={COLOR[p.net] ?? 0} data-done={p.done || undefined}><u>{p.text || p.net}</u></i>)}{l2.length > 3 && <small>{l2.length - 3} more</small>}</button>; })}
+          {days.map((d) => { const l2 = by.get(d) ?? []; return <button key={d} type="button" data-d={d} tabIndex={d === first ? 0 : -1} data-out={d.slice(0, 7) !== ym || undefined} data-now={d === now || undefined} aria-pressed={d === day} aria-label={`${dayName(d)}, ${l2.length ? `${l2.length} ${l2.length === 1 ? "post" : "posts"}` : "nothing"}`} onClick={() => open(d)}><span>{Number(d.slice(8))}</span>{l2.slice(0, 3).map((p) => <i key={p.id} data-n={COLOR[p.net] ?? 0} data-done={p.done || undefined}><u>{p.text || p.net}</u></i>)}{l2.length > 3 && <small>{l2.length - 3} more</small>}</button>; })}
         </div>
         <div className="tl-actions"><Button variant="secondary" disabled={!posts.length} onClick={() => saveBlob(new Blob([icsOf(posts)], { type: "text/calendar" }), "posting-plan.ics")} icon={<CalendarPlus size={16} aria-hidden />}>For your calendar</Button><Button variant="secondary" disabled={!posts.length} onClick={() => saveBlob(new Blob([`\ufeff${csvOf(posts)}`], { type: "text/csv" }), "posting-plan.csv")}>As a table</Button></div>
         {!own && <p className="tl-hint">An example. It goes away with your first post.</p>}

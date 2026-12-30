@@ -118,6 +118,7 @@ export default {
     { in: "a".repeat(161), with: { where: "messages" }, want: (r) => gauge("sms")(r).parts === 2 && gauge("sms")(r).limit === 306 },
     { in: "caf\u00e9 \ud83d\ude00", with: { where: "messages" }, want: (r) => gauge("sms")(r).limit === 70 && gauge("sms")(r).n === 7 },
     { in: "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", want: (r) => gauge("x")(r).n === 2 && gauge("bluesky")(r).n === 1 },
+    { in: "Tea", with: { where: "profiles" }, want: (r) => /widely reported/.test(r.note) },
   ],
   "thread-maker": [
     { in: "One two three four. Five six seven eight. Nine ten eleven twelve.", with: { net: "own", limit: "40" }, want: (r) => r.picture.props.parts.map((p) => p[0]).join("|") === "One two three four. 1/3|Five six seven eight. 2/3|Nine ten eleven twelve. 3/3" },
@@ -223,6 +224,10 @@ export default {
     } },
     { do: async (page) => { await press(page, "Series").click(); await write(page, "Weeks", "3"); await write(page, "From", "2027-02-01"); await write(page, "Ideas in turn, one on each line", "Tip\nQuestion"); await press(page, "Add the series").click(); await page.getByRole("heading", { name: "February 2027" }).first().waitFor(); assert.equal(await page.locator(".tx-posts li").count(), 6) } },
     { do: async (page) => { await press(page, "Series").click(); await write(page, "Weeks", "900"); await press(page, "Add the series").click(); await says(page, /1 to 52/) } },
+    { do: async (page) => { // the month is one stop for the Tab key, and the arrows walk on into the next month
+    const at = () => page.evaluate(() => document.activeElement.dataset.d ?? document.activeElement.innerText), stops = await page.locator(".tx-month button[tabindex='0']").count(); assert.equal(stops, 1)
+    await page.locator(".tx-month button[tabindex='0']").focus(); const from = await at(); await page.keyboard.press("ArrowRight"); const next = await at(); assert.equal((new Date(next) - new Date(from)) / 864e5, 1)
+    for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown"); assert.equal((new Date(await at()) - new Date(next)) / 864e5, 42); assert.equal(await page.locator(".tx-month button[tabindex='0']").count(), 1) } },
   ],
   "video-chapters": [
     { in: "0:00 Start\n1:05 - Middle\n(2:00) End", want: (r) => r.big.value === "Yes" && r.text === "0:00 Start\n1:05 Middle\n2:00 End" },
