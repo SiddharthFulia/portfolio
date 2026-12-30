@@ -88,6 +88,9 @@ export const calendarPdf = {
     if (!at || +at[1] < 1600 || +at[1] > 3000) problem("Choose the month it starts in, between the years 1600 and 3000.");
     const [doc, ink] = await blank(), y0 = +at[1], m0 = +at[2] - 1, sunday = v.first === "sun", [W, H] = paperSize(v.paper, v.way === "wide"), notes = new Map();
     for (const l of v.marks.split("\n").filter((t) => t.trim())) { const g = /^\s*(\d{4})-(\d\d?)-(\d\d?)\s*[:,]?\s*(.*)$/.exec(l), d = g && day(+g[1], +g[2] - 1, +g[3]); if (!g || d.getUTCMonth() !== +g[2] - 1) problem(`I can't read the day in "${l.trim().slice(0, 40)}". Write it like 2027-03-14 Birthday.`); const k = `${+g[1]}-${+g[2] - 1}-${+g[3]}`; notes.set(k, [notes.get(k), g[4].trim()].filter(Boolean).join(", ")); }
+    let cut = 0;
+    /** The lines of a note; one that is too long for its place ends in three dots and is counted. */
+    const linesOf = (text, size, w, most) => { const l = ink.wrap(text, size, w); if (l.length <= most) return l; cut += 1; return [...l.slice(0, most - 1), `${ink.wrap(l[most - 1], size, w - size)[0]}\u2026`]; };
     const name = (o, d) => cap(new Intl.DateTimeFormat(v.language, { timeZone: "UTC", ...o }).format(d)), week = Array.from({ length: 7 }, (_, i) => day(2023, 0, (sunday ? 1 : 2) + i)), rest = (i) => (sunday ? i === 0 || i === 6 : i > 4), noteAt = (y, m, d) => notes.get(`${y}-${m}-${d}`), M = 11 * MM;
     await ink.learn([...Array.from({ length: 12 }, (_, i) => name({ month: "long" }, day(2024, i, 1)) + name({ month: "short" }, day(2024, i, 1))), ...week.map((d) => name({ weekday: "long" }, d) + name({ weekday: "short" }, d)), ...notes.values()], [{}, { bold: true }]);
     const grey = "#8a8a8a", ink1 = "#1f1f1f", red = v.accent;
@@ -98,18 +101,18 @@ export const calendarPdf = {
       monthGrid(y, m, sunday).forEach((r, k) => { const base = top - size * 3.9 - k * step, d1 = r.find(Boolean); if (lead) s.text(String(weekOf(day(y, m, d1))), x + lead * 0.7, base, { size: size * 0.6, align: "right", color: "#b0b0b0" }); r.forEach((d, i) => { if (!d) return; const n = noteAt(y, m, d) !== undefined; if (n) s.ellipse(x + lead + cw * (i + 0.5), base + size * 0.35, size * 0.85, size * 0.85, { fill: red }); s.text(String(d), x + lead + cw * (i + 0.5), base, { size, align: "center", bold: n, color: n ? "#ffffff" : rest(i) ? red : ink1 }); }); });
     };
     if (v.kind === "year") {
-      const s = ink.sheet(doc.addPage([W, H])), cols = W > H ? 4 : 3, rows = 12 / cols, title = m0 ? `${y0} / ${y0 + 1}` : `${y0}`, t = H * 0.05, gx = W * 0.035, gy = H * 0.022, list = [...notes].map(([k, n]) => [k.split("-").map(Number), n]).filter(([, n]) => n).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[0][2] - b[0][2]), low = list.length ? 26 : 0;
+      const s = ink.sheet(doc.addPage([W, H])), cols = W > H ? 4 : 3, rows = 12 / cols, title = m0 ? `${y0} / ${y0 + 1}` : `${y0}`, t = H * 0.05, gx = W * 0.035, gy = H * 0.022, list = [...notes].map(([k, n]) => [k.split("-").map(Number), n]).filter(([, n]) => n).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[0][2] - b[0][2]), said = list.map(([[, m, d], n]) => `${d} ${name({ month: "short" }, day(2024, m, 1))}: ${n}`).join("    "), below = said ? linesOf(said, 7.5, W - 2 * M, 8) : [], low = below.length ? 7 + 9.5 * Math.max(2, below.length) : 0;
       s.text(title, W / 2, H - M - t * 0.8, { size: t, bold: true, align: "center", color: ink1 });
       const w = (W - 2 * M - gx * (cols - 1)) / cols, h = (H - 2 * M - t * 1.5 - low - gy * (rows - 1)) / rows;
       for (let i = 0; i < 12; i++) small(s, y0 + Math.floor((m0 + i) / 12), (m0 + i) % 12, M + (i % cols) * (w + gx), H - M - t * 1.5 - Math.floor(i / cols) * (h + gy), w, h);
-      if (low) ink.wrap(list.map(([[, m, d], n]) => `${d} ${name({ month: "short" }, day(2024, m, 1))}: ${n}`).join("    "), 7.5, W - 2 * M).slice(0, 3).forEach((l, i) => s.text(l, W / 2, M + low - 10 - i * 9.5, { size: 7.5, align: "center", color: "#555555" }));
+      below.forEach((l, i) => s.text(l, W / 2, M + low - 10 - i * 9.5, { size: 7.5, align: "center", color: "#555555" }));
       s.end();
     } else if (v.kind === "months") {
       for (let i = 0; i < v.months; i++) {
         const y = y0 + Math.floor((m0 + i) / 12), m = (m0 + i) % 12, s = ink.sheet(doc.addPage([W, H])), grid = monthGrid(y, m, sunday), lead = v.weeks && !sunday ? 16 : 0, top = H - M - 58, cw = (W - 2 * M - lead) / 7, ch = (top - M) / grid.length, k = Math.min(1, cw / 100);
         s.text(name({ month: "long" }, day(y, m, 1)), M + lead, H - M - 26, { size: 28 * Math.max(0.7, k), bold: true, color: red }); s.text(String(y), W - M, H - M - 26, { size: 20 * Math.max(0.7, k), align: "right", color: grey });
         week.forEach((d, c) => { const full = name({ weekday: "long" }, d); s.text(ink.width(full, 9) < cw - 6 ? full : name({ weekday: "short" }, d), M + lead + c * cw + 5, top + 7, { size: 9, color: rest(c) ? red : "#555555" }); });
-        grid.forEach((r, n) => { const y1 = top - (n + 1) * ch, d1 = r.find(Boolean); if (lead) s.text(String(weekOf(day(y, m, d1))), M + 10, y1 + ch - 15, { size: 7.5, align: "right", color: "#a5a5a5" }); r.forEach((d, c) => { const x = M + lead + c * cw; s.rect(x, y1, cw, ch, { stroke: "#c9c9c9", width: 0.5, fill: d ? (rest(c) ? "#faf8f5" : undefined) : "#f3f3f2" }); if (!d) return; s.text(String(d), x + 6, y1 + ch - 18, { size: 14 * Math.max(0.75, k), bold: true, color: rest(c) ? red : ink1 }); const t = noteAt(y, m, d); if (t) ink.wrap(t, 8, cw - 12).slice(0, Math.max(1, Math.floor((ch - 28) / 10))).forEach((l, q) => s.text(l, x + 6, y1 + ch - 31 - q * 10, { size: 8, color: red })); }); });
+        grid.forEach((r, n) => { const y1 = top - (n + 1) * ch, d1 = r.find(Boolean); if (lead) s.text(String(weekOf(day(y, m, d1))), M + 10, y1 + ch - 15, { size: 7.5, align: "right", color: "#a5a5a5" }); r.forEach((d, c) => { const x = M + lead + c * cw; s.rect(x, y1, cw, ch, { stroke: "#c9c9c9", width: 0.5, fill: d ? (rest(c) ? "#faf8f5" : undefined) : "#f3f3f2" }); if (!d) return; s.text(String(d), x + 6, y1 + ch - 18, { size: 14 * Math.max(0.75, k), bold: true, color: rest(c) ? red : ink1 }); const t = noteAt(y, m, d); if (t) linesOf(t, 8, cw - 12, Math.max(1, Math.floor((ch - 28) / 10))).forEach((l, q) => s.text(l, x + 6, y1 + ch - 31 - q * 10, { size: 8, color: red })); }); });
         s.end();
       }
     } else {
@@ -123,11 +126,11 @@ export const calendarPdf = {
           for (let q = y + h - 44; q > y + 8; q -= 18) s.line(x + 9, q, x + w - 9, q, { stroke: "#e2e2e2", width: 0.5 });
           if (i === 7) continue;
           s.text(name({ weekday: "long" }, t), x + 9, y + h - 18, { size: 10.5, bold: true, color: rest(i) ? red : ink1 }); s.text(name({ day: "numeric", month: "short" }, t), x + w - 9, y + h - 18, { size: 10, align: "right", color: grey });
-          const n = noteAt(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()); if (n) s.text(ink.wrap(n, 8.5, w - 18)[0], x + 9, y + h - 40, { size: 8.5, color: red });
+          const n = noteAt(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()); if (n) linesOf(n, 8.5, w - 18, Math.max(1, Math.floor((h - 52) / 18))).forEach((l, q) => s.text(l, x + 9, y + h - 40 - q * 18, { size: 8.5, color: red }));
         }
         s.end();
       }
     }
-    return { blob: await savePdf(doc), name: `calendar-${v.from}.pdf`, note: `${count(doc.getPageCount())}. Public holidays are not in it, add yours as days with a note` };
+    return { blob: await savePdf(doc), name: `calendar-${v.from}.pdf`, note: `${count(doc.getPageCount())}. Public holidays are not in it, add yours as days with a note${!cut ? "" : v.kind === "year" ? ". The list of notes is too long for the page and ends in three dots" : cut === 1 ? ". One note is too long for its day and ends in three dots" : `. ${cut} notes are too long for their days and end in three dots`}` };
   },
 };

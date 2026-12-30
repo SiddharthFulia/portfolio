@@ -11,7 +11,7 @@ import { MM, paperSize } from "./papers.js";
 const MOST_PAGES = 1500;
 const LARGER = [0, 1.9, 1.5, 1.22, 1.08, 1, 1];
 
-export async function typeset(blocks, { paper = "a4", wide = false, margin = 20, font = "sans", size = 11, lead = 1.45, color = "#1a1a1a", accent = "#1a1a1a", numbers = false, title = "", marks = true } = {}) {
+export async function typeset(blocks, { paper = "a4", wide = false, margin = 20, font = "sans", size = 11, lead = 1.45, color = "#1a1a1a", accent = "#1a1a1a", numbers = false, title = "", marks = true, asis = false } = {}) {
   const { PDFDocument, PDFName, PDFString } = await import("@cantoo/pdf-lib"), doc = await PDFDocument.create({ updateMetadata: false }), ink = await painter(doc);
   const [W, H] = paperSize(paper, wide), m = margin * MM, room = W - 2 * m, foot = numbers ? Math.max(m, 14 * MM) : m, heads = [];
   if (room < size * 6 || H - m - foot < size * 6) problem("The margins leave no room for the text. Make them smaller.");
@@ -25,16 +25,16 @@ export async function typeset(blocks, { paper = "a4", wide = false, margin = 20,
   /** Lines of words, each with its own look. */
   function wrap(runs, sz, max, base = {}) {
     const lines = [[]];
-    let w = 0;
+    let w = 0, fresh = asis; // asis: a line keeps the spaces it was written with in front
     const put = (text, o, width) => { const l = lines.at(-1), last = l.at(-1); if (last && last.o === o) { last.text += text; last.w += width; } else l.push({ text, o, w: width }); w += width; };
     for (const r of runs) {
       const o = { font: r.mono ? "mono" : font, bold: base.bold || r.bold, italic: base.italic || r.italic, href: r.href, strike: r.strike, size: r.mono ? sz * 0.92 : sz };
       for (const [n, part] of r.text.split("\n").entries()) {
-        if (n) { lines.push([]); w = 0; }
+        if (n) { lines.push([]); w = 0; fresh = asis; }
         for (const word of cleanText(part).split(/(?<=\s)|(?<=[\u3000-\u9fff\uff00-\uffef])(?=\S)/u)) {
-          if (!word || (!w && !word.trim() && lines.length > 1)) continue;
+          if (!word || (!w && !fresh && !word.trim() && lines.length > 1)) continue;
           const bare = ink.width(word.trimEnd(), o.size, o);
-          if (w && w + bare > max) { lines.push([]); w = 0; if (!word.trim()) continue; }
+          if (w && w + bare > max) { lines.push([]); w = 0; fresh = false; if (!word.trim()) continue; }
           if (bare > max) for (const ch of word) { const cw = ink.width(ch, o.size, o); if (w && w + cw > max) { lines.push([]); w = 0; } put(ch, o, cw); }
           else put(word, o, ink.width(word, o.size, o));
         }

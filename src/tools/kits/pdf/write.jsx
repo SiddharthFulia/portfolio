@@ -27,7 +27,7 @@ export const textToPdf = {
     if (first >= 0) blocks.push({ kind: "h", level: 1, runs: [{ text: lines[first].trim() }] });
     // lines stay as they were written, an empty line starts a paragraph, a form feed a page
     lines.slice(first + 1).join("\n").split("\f").forEach((page, i) => { if (i) blocks.push({ kind: "break" }); page.split(/\n[ \t]*\n+/).filter((p) => p.trim()).forEach((p) => blocks.push({ kind: "p", runs: [{ text: p.replace(/^\n+|\n+$/g, "") }] })); });
-    return done(await typeset(blocks, { ...looks(v), title: v.head ? lines[first]?.trim() : "", marks: false }), fileOf(text));
+    return done(await typeset(blocks, { ...looks(v), title: v.head ? lines[first]?.trim() : "", marks: false, asis: true }), fileOf(text));
   },
 };
 
