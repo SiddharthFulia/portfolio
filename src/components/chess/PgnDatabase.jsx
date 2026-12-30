@@ -14,6 +14,7 @@ import { Upload } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { Button } from '../ui'
 import { chessBulkSaveGames } from '../../api/ai'
+import { MOST, megabytes, notForLong, tooLong } from '../../lib/savedGames'
 
 // Split a PGN blob into individual games. Standard PGN: each game starts
 // with `[Event "..."]` tag (sometimes with leading whitespace), followed
@@ -63,6 +64,10 @@ export default function PgnDatabaseLoader({ onLoad }) {
   const handleFile = async (file) => {
     if (!file) return
     setError('')
+    if (file.size > MOST.file) {
+      setError(`That file is ${megabytes(file.size)}. The largest this page opens is ${megabytes(MOST.file)}.`)
+      return
+    }
     let text
     try { text = await file.text() }
     catch { setError('That file could not be read. Choose it again.'); return }
@@ -100,6 +105,12 @@ export default function PgnDatabaseLoader({ onLoad }) {
   const commitBulkSave = async () => {
     const collection = (bulkName || '').trim()
     if (!collection) { toast.warning('Pick a collection name'); return }
+    const big = games.find(tooLong)
+    if (big) {
+      const t = readTags(big)
+      toast.error(`Nothing saved. ${t.white} against ${t.black} is too large: ${tooLong(big)}`, 8)
+      return
+    }
     setBulkSaving(true)
     try {
       const rows = games.map(pgn => {
@@ -127,7 +138,10 @@ export default function PgnDatabaseLoader({ onLoad }) {
       if (err) {
         toast.error(`Save failed: ${err}`)
       } else {
-        toast.success(`Saved ${data?.saved ?? rows.length} games to "${collection}"`)
+        const done = `Saved ${data?.saved ?? rows.length} games to "${collection}"`
+        const warning = notForLong()
+        if (warning) toast.warning(`${done}. ${warning}`, 8)
+        else toast.success(done)
         setBulkOpen(false)
         setOpen(false)
       }
@@ -165,8 +179,12 @@ export default function PgnDatabaseLoader({ onLoad }) {
       >
         {games.length > 1 && (
           <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2/50 px-3 py-2">
-            <span className="text-[13px] text-ink-1">Keep all {games.length} games together in Saved?</span>
-            <Button variant="success" onClick={openBulkSave}>Save all</Button>
+            {games.length > MOST.games
+              ? <span className="text-[13px] text-ink-1">Saved takes {MOST.games} games at once. Split the file to keep all of them, or open one here.</span>
+              : <>
+                  <span className="text-[13px] text-ink-1">Keep all {games.length} games together in Saved?</span>
+                  <Button variant="success" onClick={openBulkSave}>Save all</Button>
+                </>}
           </div>
         )}
         <ul data-lenis-prevent className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
