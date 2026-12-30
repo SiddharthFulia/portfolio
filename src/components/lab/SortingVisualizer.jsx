@@ -34,35 +34,36 @@ const SortingVisualizer = () => {
   const [running, setRunning] = useState(false)
   const [speed, setSpeed] = useState(60)
   const [stats, setStats] = useState({ comparisons: 0, swaps: 0 })
-  const stopRef = useRef(false)
+  const runRef = useRef(null) // the current run; one that is no longer the current one draws nothing
 
   useSettings({ method: algo.toLowerCase() })
 
   const speedRef = useRef(speed)
   speedRef.current = speed
 
-  useEffect(() => () => { stopRef.current = true }, [])
-
-  const reset = () => {
-    stopRef.current = true
-    setRunning(false)
-    setBars(genBars())
-    setStats({ comparisons: 0, swaps: 0 })
+  const drop = () => {
+    if (runRef.current) runRef.current.stop = true
+    runRef.current = null
   }
+  useEffect(() => drop, [])
 
-  const run = useCallback(async () => {
-    stopRef.current = false
+  const run = useCallback(async (method = algo, from = bars) => {
+    drop()
+    const me = runRef.current = { stop: false }
+    const mine = () => runRef.current === me
     setRunning(true)
-    const arr = bars.map(b => ({ ...b, state: 'idle' }))
-    let comps = 0, swps = 0
+    setStats({ comparisons: 0, swaps: 0 })
+    const arr = from.map(b => ({ ...b, state: 'idle' }))
+    let comparisons = 0, swaps = 0
     const delay = () => sleep(Math.max(2, 110 - speedRef.current))
-    const upd = () => setBars([...arr])
-    const swap = (i, j) => { ;[arr[i], arr[j]] = [arr[j], arr[i]]; swps++; setStats(s => ({ ...s, swaps: swps })) }
-    const cmp = () => { comps++; setStats(s => ({ ...s, comparisons: comps })) }
+    const upd = () => { if (mine()) setBars([...arr]) }
+    const count = () => { if (mine()) setStats({ comparisons, swaps }) }
+    const swap = (i, j) => { ;[arr[i], arr[j]] = [arr[j], arr[i]]; swaps++; count() }
+    const cmp = () => { comparisons++; count() }
 
-    if (algo === 'Bubble') {
-      for (let i = 0; i < arr.length && !stopRef.current; i++) {
-        for (let j = 0; j < arr.length - i - 1 && !stopRef.current; j++) {
+    if (method === 'Bubble') {
+      for (let i = 0; i < arr.length && !me.stop; i++) {
+        for (let j = 0; j < arr.length - i - 1 && !me.stop; j++) {
           arr[j].state = 'comparing'; arr[j + 1].state = 'comparing'
           upd(); await delay(); cmp()
           if (arr[j].val > arr[j + 1].val) swap(j, j + 1)
@@ -70,31 +71,31 @@ const SortingVisualizer = () => {
         }
         arr[arr.length - i - 1].state = 'sorted'; upd()
       }
-    } else if (algo === 'Selection') {
-      for (let i = 0; i < arr.length && !stopRef.current; i++) {
+    } else if (method === 'Selection') {
+      for (let i = 0; i < arr.length && !me.stop; i++) {
         let min = i; arr[i].state = 'pivot'
-        for (let j = i + 1; j < arr.length && !stopRef.current; j++) {
+        for (let j = i + 1; j < arr.length && !me.stop; j++) {
           arr[j].state = 'comparing'; upd(); await delay(); cmp()
           if (arr[j].val < arr[min].val) { if (min !== i) arr[min].state = 'idle'; min = j } else arr[j].state = 'idle'
         }
         if (min !== i) swap(i, min)
         arr[i].state = 'sorted'; if (min !== i) arr[min].state = 'idle'; upd()
       }
-    } else if (algo === 'Insertion') {
+    } else if (method === 'Insertion') {
       arr[0].state = 'sorted'
-      for (let i = 1; i < arr.length && !stopRef.current; i++) {
+      for (let i = 1; i < arr.length && !me.stop; i++) {
         let j = i; arr[j].state = 'comparing'
-        while (j > 0 && arr[j].val < arr[j - 1].val && !stopRef.current) {
+        while (j > 0 && arr[j].val < arr[j - 1].val && !me.stop) {
           upd(); await delay(); cmp(); swap(j, j - 1)
           arr[j].state = 'sorted'; j--; arr[j].state = 'comparing'
         }
         arr[j].state = 'sorted'; upd()
       }
-    } else if (algo === 'Quick') {
+    } else if (method === 'Quick') {
       const qs = async (lo, hi) => {
-        if (lo >= hi || stopRef.current) return
+        if (lo >= hi || me.stop) return
         const pivot = arr[hi].val; arr[hi].state = 'pivot'; let i = lo - 1
-        for (let j = lo; j < hi && !stopRef.current; j++) {
+        for (let j = lo; j < hi && !me.stop; j++) {
           arr[j].state = 'comparing'; upd(); await delay(); cmp()
           if (arr[j].val <= pivot) { i++; swap(i, j) }
           arr[j].state = 'idle'
@@ -103,17 +104,17 @@ const SortingVisualizer = () => {
         await qs(lo, i); await qs(i + 2, hi)
       }
       await qs(0, arr.length - 1)
-    } else if (algo === 'Merge') {
+    } else if (method === 'Merge') {
       const mg = async (lo, hi) => {
-        if (lo >= hi || stopRef.current) return
+        if (lo >= hi || me.stop) return
         const mid = (lo + hi) >> 1
         await mg(lo, mid); await mg(mid + 1, hi)
         const L = arr.slice(lo, mid + 1).map(x => x.val)
         const R = arr.slice(mid + 1, hi + 1).map(x => x.val)
         let i = 0, j = 0, k = lo
-        while (i < L.length && j < R.length && !stopRef.current) {
+        while (i < L.length && j < R.length && !me.stop) {
           arr[k].state = 'comparing'; upd(); await delay(); cmp()
-          arr[k].val = L[i] <= R[j] ? L[i++] : (swps++, setStats(s => ({ ...s, swaps: swps })), R[j++])
+          arr[k].val = L[i] <= R[j] ? L[i++] : (swaps++, count(), R[j++])
           arr[k].state = 'sorted'; k++
         }
         // These two always finish, even after Stop, or bars would be lost
@@ -124,22 +125,39 @@ const SortingVisualizer = () => {
       await mg(0, arr.length - 1)
     }
 
-    arr.forEach(b => (b.state = stopRef.current ? 'idle' : 'sorted')); upd()
+    if (!mine()) return
+    arr.forEach(b => (b.state = me.stop ? 'idle' : 'sorted')); upd()
     setRunning(false)
   }, [bars, algo])
 
+  const reset = () => {
+    const fresh = genBars()
+    drop()
+    setRunning(false)
+    setBars(fresh)
+    setStats({ comparisons: 0, swaps: 0 })
+    return fresh
+  }
+
+  // Another method while it sorts: that one goes on, with new bars.
+  const choose = (method) => {
+    setAlgo(method)
+    const fresh = reset()
+    if (running) run(method, fresh)
+  }
+
   // It sorts by itself once as you arrive.
-  const runRef = useRef(run)
-  runRef.current = run
+  const runLatest = useRef(run)
+  runLatest.current = run
   useEffect(() => {
     if (still()) return undefined
-    const id = setTimeout(() => runRef.current(), 700)
+    const id = setTimeout(() => runLatest.current(), 700)
     return () => clearTimeout(id)
   }, [])
 
   const cx = COMPLEXITY[algo]
   const toggle = () => {
-    if (running) stopRef.current = true
+    if (running) runRef.current.stop = true
     else run()
   }
 
@@ -147,7 +165,7 @@ const SortingVisualizer = () => {
     <Deck
       side={
         <>
-          <Choice label='Method' options={ALGOS} value={algo} onChange={(a) => { if (!running) { setAlgo(a); reset() } }} cell={92} />
+          <Choice label='Method' options={ALGOS} value={algo} onChange={choose} cell={92} />
           <p className='min-h-[72px] text-[15px] leading-relaxed text-ink-2'>{cx.note}</p>
           <Dial label='Speed' say={`${speed}%`} min={5} max={100} value={speed} onChange={setSpeed} />
           <div className='grid grid-cols-2 gap-3'>

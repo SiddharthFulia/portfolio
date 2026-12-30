@@ -63,8 +63,8 @@ const markLines = (box, from, to) => {
   else window.getSelection().setBaseAndExtent(last, last.childNodes.length, first, 0)
 }
 
-/** The code itself, with everything about marking a part of it. */
-function CodeBox({ file, wrap, label, onPart, tabs, ...rest }) {
+/** The code itself, with everything about marking a part of it. was: the text before a slider changed it. */
+function CodeBox({ file, was, wrap, label, onPart, tabs, ...rest }) {
   const box = useRef(null)
   const from = useRef(null) // the line a range of lines began at
   const lines = useMemo(() => colour(file.text, file.ext), [file.text, file.ext])
@@ -72,12 +72,14 @@ function CodeBox({ file, wrap, label, onPart, tabs, ...rest }) {
   // Lines that a slider has just changed light up, and come into view.
   const before = useRef({})
   const fresh = useMemo(() => {
-    const old = before.current
+    const { path, lines, turn = 0 } = before.current
+    const old = path === file.path ? lines : was?.split('\n')
     const now = file.text.split('\n')
-    before.current = { path: file.path, lines: now, turn: (old.turn ?? 0) + 1 }
-    if (old.path !== file.path || old.lines.length !== now.length) return new Set()
-    return new Set(now.flatMap((l, i) => (l === old.lines[i] ? [] : [i])))
-  }, [file.path, file.text])
+    before.current = { path: file.path, lines: now, turn: turn + 1 }
+    if (old?.length !== now.length) return new Set()
+    return new Set(now.flatMap((l, i) => (l === old[i] ? [] : [i])))
+  }, [file.path, file.text, was])
+  useLayoutEffect(() => { box.current.scrollTo(0, 0) }, [file.path])
   useLayoutEffect(() => {
     const [first] = fresh
     const el = first !== undefined && linesOf(box.current)[first]
@@ -85,7 +87,6 @@ function CodeBox({ file, wrap, label, onPart, tabs, ...rest }) {
     const { scrollTop, clientHeight } = box.current
     if (el.offsetTop < scrollTop || el.offsetTop > scrollTop + clientHeight - 48) box.current.scrollTo({ top: el.offsetTop - clientHeight / 2, behavior: still() ? 'auto' : 'smooth' })
   }, [fresh])
-  useEffect(() => { box.current.scrollTo(0, 0) }, [file.path])
 
   useEffect(() => {
     const look = () => onPart(markedIn(box.current))
@@ -145,6 +146,18 @@ export default function CodePanel({ demo, kit, onKit, settings, className = '' }
 
   const files = useMemo(() => pack && compose(pack.demo, (path) => pack.texts[`./${path}`], kit, chosen), [pack, kit, chosen])
   const file = files?.[open] ?? files?.[0]
+
+  // A setting that stands in another file than the open one brings that file up.
+  const before = useRef({})
+  const [was, setWas] = useState(null)
+  useEffect(() => {
+    const old = before.current
+    before.current = { kit, files }
+    if (!files || !old.files || old.kit !== kit || old.files === files) return
+    const changed = files.map((f, i) => f.path === old.files[i]?.path && f.text !== old.files[i].text)
+    const i = changed.indexOf(true)
+    if (i >= 0 && !changed[open]) { setWas(old.files[i]); setOpen(i) }
+  }, [files, kit, open])
   const { name: kitName } = KITS.find((k) => k.id === kit)
   const kits = KITS.filter((k) => kitsOf(demo.id).includes(k.id)).map((k) => ({ key: k.id, label: k.short ?? k.name, name: k.name }))
   const taken = () => countCopy(demo.id, kit)
@@ -168,11 +181,11 @@ export default function CodePanel({ demo, kit, onKit, settings, className = '' }
       <CategoryRail small label='Framework' value={kit} onChange={onKit} options={kits} />
       <div className='lc-bar'>
         {files?.length > 1
-          ? <CategoryRail small kind='tabs' panelId='lab-code-file' label='Files' value={file.name} onChange={(name) => setOpen(files.findIndex((f) => f.name === name))} options={files.map((f) => ({ key: f.name, label: f.name }))} className='min-w-0' />
+          ? <CategoryRail small kind='tabs' panelId='lab-code-file' label='Files' value={file.name} onChange={(name) => { setWas(null); setOpen(files.findIndex((f) => f.name === name)) }} options={files.map((f) => ({ key: f.name, label: f.name }))} className='min-w-0' />
           : <p className='min-w-0 break-all font-mono text-sm text-ink-2'>{file?.name}</p>}
         <div className='lc-acts'>
-          <Button variant='subtle' className='!h-11 !w-11 !px-0' aria-pressed={wrap} aria-label='Wrap long lines' title='Wrap long lines' icon={<WrapText size={18} aria-hidden />} onClick={() => setWrap((w) => !w)} />
-          <Button variant='subtle' className='!h-11 !w-11 !px-0' disabled={!files} aria-label={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} title={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} icon={<DownloadOutlined aria-hidden />} onClick={download} />
+          <Button variant='subtle' className='!min-h-[44px] !w-11 !px-0' aria-pressed={wrap} aria-label='Wrap long lines' title='Wrap long lines' icon={<WrapText size={18} aria-hidden />} onClick={() => setWrap((w) => !w)} />
+          <Button variant='subtle' className='!min-h-[44px] !w-11 !px-0' disabled={!files} aria-label={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} title={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} icon={<DownloadOutlined aria-hidden />} onClick={download} />
           <CopyButton
             variant='primary' className='lc-copy !min-h-[44px]' disabled={!files}
             label={!part ? 'Copy code' : rows > 1 ? `Copy ${rows} lines` : 'Copy this part'}
@@ -188,7 +201,7 @@ export default function CodePanel({ demo, kit, onKit, settings, className = '' }
           <Button className='!min-h-[44px]' onClick={again}>Try again</Button>
         </div>
       ) : file ? (
-        <CodeBox id='lab-code-file' tabs={files.length > 1} file={file} wrap={wrap} label={`${file.name}, ${kitName}`} onPart={setPart} />
+        <CodeBox id='lab-code-file' tabs={files.length > 1} file={file} was={was?.path === file.path ? was.text : undefined} wrap={wrap} label={`${file.name}, ${kitName}`} onPart={setPart} />
       ) : <div role='status' aria-label='Loading the code' className='lc-code lc-wait' />}
 
       {place && (

@@ -51,7 +51,7 @@
   cursor: pointer;
 }
 .lc-line:hover::before { color: rgb(var(--ink-1-c)); }
-.lc-code ::selection { background: rgb(var(--accent-c) / 0.3); }
+.lc-code ::selection { background: rgb(var(--accent-c) / 0.3); color: currentcolor; }
 
 /* Wrapped: what goes on in the next row stands two characters in. */
 .lc-code[data-wrap] code { width: auto; }
@@ -87,6 +87,7 @@
   .lc { padding: 12px; border-radius: 20px; }
   .lc-acts { width: 100%; }
   .lc-copy { flex: 1; order: -1; margin-right: 4px; }
+  .lc-use { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lc-line[data-fresh], .lc-wait { animation: none; }

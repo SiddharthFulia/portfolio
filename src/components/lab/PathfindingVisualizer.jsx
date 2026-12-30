@@ -67,7 +67,7 @@ const PathfindingVisualizer = () => {
   }
   const endPaint = () => { paintRef.current = null }
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (method = algo) => {
     const id = ++runRef.current
     const stopped = () => runRef.current !== id
     setRunning(true)
@@ -92,7 +92,7 @@ const PathfindingVisualizer = () => {
       upd(g)
     }
 
-    if (algo === 'A*') {
+    if (method === 'A*') {
       const open = [[0, START[0], START[1]]]
       g[START[0]][START[1]].g = 0
       g[START[0]][START[1]].f = heuristic(START, END)
@@ -120,7 +120,7 @@ const PathfindingVisualizer = () => {
           }
         }
       }
-    } else if (algo === 'BFS') {
+    } else if (method === 'BFS') {
       const queue = [[START[0], START[1]]]
       const seen = new Set([`${START[0]},${START[1]}`])
       while (queue.length) {
@@ -162,6 +162,12 @@ const PathfindingVisualizer = () => {
     setRunning(false)
   }, [grid, algo])
 
+  // Another method while it searches: that one starts over on the same grid.
+  const choose = (method) => {
+    setAlgo(method)
+    if (running) run(method)
+  }
+
   // The hint draws a short wall and takes it back.
   const sketch = (_, x) => {
     const cells = gridRef.current?.children
@@ -188,10 +194,10 @@ const PathfindingVisualizer = () => {
     <Deck
       side={
         <>
-          <Choice label='Method' options={['A*', 'BFS', 'DFS']} value={algo} onChange={(a) => { if (!running) setAlgo(a) }} cell={76} />
+          <Choice label='Method' options={['A*', 'BFS', 'DFS']} value={algo} onChange={choose} cell={76} />
           <p className='text-[15px] leading-relaxed text-ink-2'>{NOTES[algo]}</p>
           <div className='grid grid-cols-2 gap-3'>
-            <Act variant='primary' onClick={run} disabled={running}>{running ? 'Searching' : 'Find a way'}</Act>
+            <Act variant='primary' onClick={() => run()} disabled={running}>{running ? 'Searching' : 'Find a way'}</Act>
             <Act onClick={reset}>Clear</Act>
           </div>
           <Facts items={[['Cells tried', stats.visited], ['Steps on the way', stats.pathLen || '0']]} />
