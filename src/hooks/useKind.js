@@ -10,12 +10,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
 const asIs = (id) => id;
+const plain = (hash) => { try { return decodeURIComponent(hash.slice(1)); } catch { return ""; } };
 
 export default function useKind(kinds, { old = asIs } = {}) {
   const { hash, key } = useLocation();
   const how = useNavigationType();
   const go = useNavigate();
-  const named = () => { const id = old(hash.slice(1)); return kinds.includes(id) ? id : null; };
+  const named = () => { const id = old(plain(hash)); return kinds.includes(id) ? id : null; };
   const [kind, setKind] = useState(() => named() ?? kinds[0]);
 
   useEffect(() => {
