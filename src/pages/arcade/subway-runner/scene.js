@@ -110,7 +110,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     vdip += (-dip * 150 - vdip * 17) * dt
     dip += vdip * dt
     shake = Math.max(0, shake - dt * 2.4)
-    const near = ended ? smooth(clamp(over / 1.6)) : 0, sway = still ? 0 : shake * shake
+    const near = ended && !still ? smooth(clamp(over / 1.6)) : 0, sway = still ? 0 : shake * shake
     const side = tall ? 0.72 : 0.6
     cam.x = toward(cam.x, x * side + near * 1.3, 7, dt) + Math.sin(now * 0.071) * sway * 0.28
     cam.y = (tall ? 3.55 : 2.7) + (still ? 0 : dip) + high * 0.22 - near * 1.35 + Math.sin(now * 0.093) * sway * 0.22 - boost * (still ? 0 : 0.3)
@@ -175,7 +175,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   function coins(run, extra, now, dt, high) {
     const { coins: mesh, under, flying } = things
     let n = 0, s = 0
-    const pull = run.power === 'magnet' && run.alive
+    const pull = run.power === 'magnet' && run.alive && !calm.matches
     for (const c of run.coins) {
       if (c.h < -0.6 || n >= 160) continue // deeper than the ground: nobody can take it, nobody sees it
       c.born ??= now
@@ -239,13 +239,13 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     wait() { cast.wait() },
     happened(e, run) {
       if (e.type === 'land') { landed = 0; vdip = -1.5 }
-      else if (e.type === 'coin') { const { coin: c } = e; if (c.pz !== undefined) fly.push({ x: c.px, y: c.py, z: Math.min(0, c.pz), t: 0, long: e.magnet && c.lane !== run.lane ? 0.3 : 0.16, arc: e.magnet && c.lane !== run.lane ? 0.8 : 0.1, magnet: e.magnet }) }
+      else if (e.type === 'coin') { const { coin: c } = e; if (c.pz !== undefined && !calm.matches) fly.push({ x: c.px, y: c.py, z: Math.min(0, c.pz), t: 0, long: e.magnet && c.lane !== run.lane ? 0.3 : 0.16, arc: e.magnet && c.lane !== run.lane ? 0.8 : 0.1, magnet: e.magnet }) }
       else if (e.type === 'pickup') { bits.sparks(26, { x, y: 1, z: -0.4, speed: 4.4, up: 2, color: TINTS[e.kind], size: 0.13, ride: 0.3 }); if (e.kind === 'boost') vdip = -0.8 }
       else if (e.type === 'saved') {
         shake = 0.8
         cast.figure.saved()
         bits.sparks(44, { x, y: 1, z: -0.7, speed: 6, up: 3, color: ['#9fe9fa', '#ffffff', '#5fd0e8'], size: 0.13, life: 0.8, ride: 0.3 })
-        thrown.push({ kind: e.from.type === 'low' ? 0 : 1, where: e.from.where ?? 0, x: lanes[e.from.lane], z: -e.z * M, side: run.lane === 0 ? -1 : run.lane === 2 ? 1 : Math.random() < 0.5 ? -1 : 1, at: performance.now(), gone: was })
+        if (!calm.matches) thrown.push({ kind: e.from.type === 'low' ? 0 : 1, where: e.from.where ?? 0, x: lanes[e.from.lane], z: -e.z * M, side: run.lane === 0 ? -1 : run.lane === 2 ? 1 : Math.random() < 0.5 ? -1 : 1, at: performance.now(), gone: was })
       } else if (e.type === 'crash') { shake = 1.1; recoil = Math.max(0.25, 1.25 - e.into.z * M); bits.dust(16, { x, y: 0.5, z: -0.4, speed: 2.4, size: 0.34, life: 0.9 }); bits.sparks(14, { x, y: 0.8, z: -0.5, speed: 3.4 }) }
     },
     dispose() { dead = true; cast.dispose(); for (const list of Object.values(picks)) for (const p of list) { p.thing.dispose(); p.beacon.dispose() } world.dispose(); stage.dispose() },

@@ -5,6 +5,7 @@ import {
 } from 'three'
 import { random } from './places/parts'
 
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const DUST = 0, SPARK = 1, PAPER = 2
 const tint = new Color()
 
@@ -34,6 +35,7 @@ export function makeBits(stage, most = 240) {
   const r = random(3331)
 
   const add = (kind, n, { x, y, z, color: hue, size = 0.1, speed = 2, up = 1, fall = 5, life = 0.6, ride = 1, wide = 1, tall = 0, drag = 1.5 }) => {
+    if (calm.matches) return
     const share = stage.quality > 1 ? 1 : 0.5
     for (let i = 0; i < Math.ceil(n * share) && list.length < most; i++) {
       const a = r() * Math.PI * 2, v = speed * (0.4 + r() * 0.8)
