@@ -103,7 +103,7 @@ export function startSpiral(stage: HTMLElement, { round = 14, speed = 1, repeat 
     ;[spin, dive] = [0, 0]
   }, { signal })
   stage.addEventListener('pointermove', drag, { signal })
-  for (const name of ['pointerup', 'pointercancel']) stage.addEventListener(name, drop, { signal })
+  for (const name of ['pointerup', 'pointercancel'] as const) stage.addEventListener(name, drop, { signal })
 
   // Runs once at the start as well, so everything gets its place.
   const watcher = new ResizeObserver(measure)
