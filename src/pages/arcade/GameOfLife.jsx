@@ -112,7 +112,7 @@ export default function GameOfLife() {
       <Button icon={wide && <Shuffle size={16} aria-hidden="true" />} onClick={() => board.current.scatter(cfg.initialDensity)}>{wide ? 'Random' : 'Mix'}</Button>
       <Button icon={wide && <Trash2 size={16} aria-hidden="true" />} onClick={() => board.current.clear()}>Clear</Button>
       {!wide && (
-        <Dropdown trigger={['click']} placement="top" menu={{ items: NAMES.map((p) => ({ key: p, label: p, icon: <PatternArt name={p} /> })), onClick: ({ key }) => setArmed(key) }}>
+        <Dropdown trigger={['click']} placement="top" rootClassName="life-menu" menu={{ items: NAMES.map((p) => ({ key: p, label: p, icon: <PatternArt name={p} /> })), onClick: ({ key }) => setArmed(key) }}>
           <Button className="!w-full" aria-label="Patterns" icon={<Shapes size={18} aria-hidden="true" />} />
         </Dropdown>
       )}
