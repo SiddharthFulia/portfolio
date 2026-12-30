@@ -20,7 +20,8 @@ export function startMandelbrot(canvas: HTMLCanvasElement) {
 
   function drawRow() {
     const line = ctx.createImageData(canvas.width, 1)
-    const most = Math.min(80 + 40 * view.depth, 600) // finer detail needs more steps to show
+    // The further in, the longer the points take to run away. With too few rounds all would be black.
+    const most = 80 + 40 * view.depth + 3 * view.depth ** 2
     const step = pixel()
     const cy = view.y + (row - canvas.height / 2) * step
     for (let i = 0; i < canvas.width; i++) {
