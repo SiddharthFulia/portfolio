@@ -50,6 +50,11 @@ export const LAB_KITS = {
   wave: [...UI, 'python'],
   neural: UI,
   particles: UI,
+  glitch: UI,
+  fractal: UI,
+  gravity: UI,
+  gameoflife: UI,
+  solar: UI,
 }
 
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []

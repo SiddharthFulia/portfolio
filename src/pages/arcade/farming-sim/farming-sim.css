@@ -1,51 +1,85 @@
-/* Farming Sim: the buttons over the beds and the panel beside the field. */
+/* Farming Sim: seeds and the harvest under the field, and what a bed says. */
 
-.farm-beds { position: absolute; display: grid; grid-template: repeat(6, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); }
-.farm-bed { margin: 3%; border: 2px solid transparent; border-radius: 15%; cursor: pointer; }
-.farm-bed:hover { border-color: rgb(255 255 255 / 0.65); background: rgb(255 255 255 / 0.1); }
-.farm-bed:focus-visible { border-color: #fff; outline: none; }
+.farm-dock { align-items: center; }
+.farm-gold { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; color: #ffd65a; }
+.farm-gold::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd65a 45%, #d18d17); box-shadow: 0 0 0 1px #7a4a0c; }
+.farm-dock .tool[data-poor] :is(.tool-art canvas, .tool-name) { opacity: 0.5; }
+.farm-dock .tool[data-poor] .tool-price { opacity: 1; font-weight: 500; }
+.farm-dock .tool[data-poor] .farm-gold { opacity: 0.7; }
+.farm-about { font-size: 0.8125rem; line-height: 1.3; color: rgb(var(--ink-2-c)); }
+.farm-about b { font-weight: 700; color: rgb(var(--ink-1-c)); }
+.farm-side { display: grid; gap: 6px; min-width: 0; }
+.farm-load { display: flex; align-items: center; gap: 9px; height: 28px; overflow: hidden; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.farm-load span { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
+.farm-side button.farm-sell { min-height: 46px; font-size: 0.9375rem; font-weight: 700; }
+.farm-sell .farm-gold { margin-left: 8px; color: inherit; }
 
-.farm-side { align-content: start; border-top: 0; }
-.farm-seeds { display: grid; gap: 4px; }
-.farm-seed { display: flex; align-items: stretch; gap: 6px; }
-.farm-pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 42px; padding: 3px 9px 3px 7px; box-shadow: inset 0 0 0 1px var(--line); border-radius: 11px; background: rgb(var(--surface-1-c) / 0.7); color: rgb(var(--ink-1-c)); text-align: left; }
-.farm-pick:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.farm-words { display: grid; min-width: 0; line-height: 1.2; }
-.farm-words b { font-size: 0.875rem; font-weight: 600; }
-.farm-words span { overflow: hidden; font-size: 0.75rem; color: rgb(var(--ink-2-c)); text-overflow: ellipsis; white-space: nowrap; }
-.farm-seed[data-off] :is(.tool-art canvas, .farm-words) { opacity: 0.5; }
-.farm-seed > :last-child { min-width: 62px; }
-
-.farm-basket { display: grid; gap: 6px; }
-.farm-crops { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 5px; }
-.tool.farm-crop { flex-direction: column; justify-content: center; gap: 0; min-height: 46px; padding: 3px 2px; font-size: 0.75rem; }
-.farm-empty { font-size: 0.8125rem; line-height: 1.4; color: rgb(var(--ink-2-c)); }
-.farm-trade { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; }
+.farm-tip {
+  position: absolute;
+  top: var(--y);
+  left: clamp(104px, var(--x), calc(100% - 104px));
+  z-index: 3;
+  width: max-content;
+  max-width: 208px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgb(var(--surface-1-c) / 0.94);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  color: rgb(var(--ink-2-c));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.farm-tip[data-up] { top: auto; bottom: var(--y); }
+.farm-tip b { display: block; font-size: 0.9375rem; font-weight: 700; color: rgb(var(--ink-1-c)); }
+.farm-tip[data-bad] span { color: #ffab97; }
+/* A finger would cover it: it stands at the edge that is far from the hand. */
+.farm-tip[data-touch] { top: 8px; bottom: auto; left: 50%; }
+.stage-board .farm-top { position: absolute; top: 58px; left: 50%; z-index: 3; min-height: 44px; border-color: var(--line-strong); background: rgb(var(--surface-1-c) / 0.94); font-weight: 700; color: rgb(var(--ink-1-c)); transform: translateX(-50%); }
 
 @media (min-width: 1024px) {
-  .farm-side { border-left: 1px solid var(--line); }
-  .farm-side .tool { min-height: 56px; padding-inline: 0; }
-  .farm-side .tool.farm-crop { min-height: 46px; }
+  .farm-dock { grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem); gap: 6px 14px; padding: 10px; }
+  .farm-dock .tool { display: grid; grid-template: 'art price' auto 'name name' auto / auto minmax(0, 1fr); align-content: center; gap: 1px 7px; min-height: 64px; padding: 4px 6px 5px 8px; font-size: 0.875rem; text-align: left; }
+  .farm-dock .tool-art { grid-area: art; width: 36px; height: 36px; }
+  .farm-dock .tool-name { grid-area: name; }
+  .farm-dock .tool-price { grid-area: price; font-size: 0.875rem; }
+  .farm-about { grid-column: 1; }
+  .farm-side { grid-area: 1 / 2 / span 2; }
+  .farm-dock .tools { container: seeds / inline-size; }
 }
-/* Too narrow for five words in a row: three tools, then two. */
-@media (min-width: 1024px) {
-  .farm-side > .tools:first-child { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .farm-side > .tools:first-child .tool { grid-column: span 2; min-height: 50px; }
-  .farm-side > .tools:first-child .tool:nth-child(n + 4) { grid-column: span 3; }
+@media (min-width: 1024px) and (max-width: 1199px) { .farm-dock { grid-template-columns: minmax(0, 1fr) 12rem; } }
+/* A season is a longer word than a price: it gets the room of a smaller picture,
+   and in a small window the place under it. The line below then says the name. */
+@container seeds (max-width: 1000px) {
+  .farm-dock .tool { gap: 1px 4px; padding: 4px 4px 5px 5px; }
+  .farm-dock .tool-art, .farm-dock .tool-art canvas { width: 30px !important; height: 30px !important; }
+  .farm-dock .tool-price { font-size: 0.75rem; }
 }
-/* A narrow panel: the note under a seed takes two lines instead of being cut. */
-@media (min-width: 1024px) and (max-width: 1279px) { .farm-words span { white-space: normal; } }
-@media (min-width: 1024px) and (min-height: 880px) { .farm-pick { min-height: 52px; } .farm-side { gap: 12px; } }
-@media (max-width: 1023px) {
-  .farm-side { gap: 6px; padding: 8px; }
-  .farm-side .tools:nth-child(2) .tool { min-height: 50px; }
-  .farm-side .tools:nth-child(2) .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .farm-trade .ant-btn { min-height: 44px; }
+@container seeds (max-width: 780px) {
+  .farm-dock .tool { grid-template: 'art' auto 'price' auto / minmax(0, 1fr); justify-items: center; padding: 4px 2px; }
+  .farm-dock .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 1023px) and (orientation: portrait) {
+  .farm-dock .tools { gap: 2px; margin-inline: -4px; }
+  .farm-dock .tool { min-height: 54px; padding: 2px 0; }
+  .farm-dock .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .farm-dock .farm-gold::before { width: 8px; height: 8px; }
+  .farm-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8.75rem, 11rem); align-items: center; gap: 10px; min-height: 3.2rem; }
+  .farm-load { display: none; }
+}
+/* Eight in a row are 44 px each here only without a gap; an edge of glass stands for it. */
+@media (max-width: 379px) and (orientation: portrait) {
+  .farm-dock .tools { gap: 0; }
+  .farm-dock .tool { border-inline: 1px solid transparent; background-clip: padding-box; }
 }
 @media (max-width: 1023px) and (orientation: landscape) {
-  .farm { flex-direction: row; }
-  .farm-side.tool-dock { --dock: 45%; align-content: safe center; }
-  .farm-side.tool-dock .tools { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .farm-side.tool-dock .tools:nth-child(2) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .farm-side.tool-dock .tool { display: flex; }
+  .farm-dock { --dock: 9.5rem; align-content: space-between; }
+  .farm-dock .tools[data-pairs] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .farm-dock .tools[data-pairs] .tool { min-height: 56px; }
+  .farm-foot { display: grid; gap: 5px; }
+  .farm-about { min-height: 4rem; font-size: 0.75rem; }
+  .farm-load { display: none; }
 }

@@ -1,47 +1,36 @@
-// Nine Men's Morris — 3-nested-squares board, 24 nodes, 9 pieces each.
+// Nine Men's Morris: nine stones each on three nested squares, against the
+// computer.
 //
-// Three phases:
-//   1. PLACING — each side places 9 pieces one at a time on empty nodes.
-//   2. MOVING  — pieces slide along a connecting line to an adjacent
-//               empty node. Continues until one side is reduced to 3.
-//   3. FLYING  — once a side has exactly 3 pieces they may hop to ANY
-//               empty node. Ends when either side is < 3 (loss) or has
-//               no legal moves (loss).
-//
-// Mill rule: when a piece completes a "mill" (three of your own pieces
-// in a row along one of the 16 mill lines) you must remove one of the
-// opponent's pieces that is NOT itself part of a mill (unless all their
-// pieces are in mills, in which case any is fair game).
-//
-// AI: alpha-beta minimax with phase-aware heuristic:
-//   - Material differential (pieces on board + still to place).
-//   - Mills formed (weighted).
-//   - Two-in-a-row potential mills (weighted less).
-//   - Mobility (movable pieces) — critical in mid-late game.
-//   - Blocked opponent pieces.
+// nine-mens-morris/engine.js is the game without a picture; the computer's search
+// runs beside the page (think.worker.js). nine-mens-morris/scene.js draws the
+// cloister, the flagstone and the stones, paint.js works out their material.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import BoardTable, { BoardTools, DISCS, tray } from '../../components/arcade/BoardTable'
-import GameOverlay from '../../components/arcade/GameOverlay'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
+import BoardTable, { BoardText, BoardTool, BoardTools } from '../../components/arcade/BoardTable'
 import GameShell from '../../components/arcade/GameShell'
-import { fitBoard } from '../../components/arcade/fitBoard'
-import glide, { GLIDE_MS } from '../../components/arcade/glide'
+import StartHint from '../../components/arcade/StartHint'
+import Desk from '../../components/arcade/tabletop/Desk'
+import { calm } from '../../components/arcade/tabletop/kit'
+import makeThinker from '../../components/arcade/thinker'
 import useLater from '../../components/arcade/useLater'
+import useSound from '../../components/arcade/useSound'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
-import { getSfx } from '../../components/arcade/sfx'
-import useSound from '../../components/arcade/useSound'
-import './nine-mens-morris.css'
+import { AI, DRAW_AFTER, EMPTY, HUMAN, MILLS, MILLS_AT_NODE, NODE_POS, applyAction, applyRemoval, checkTerminal, initialState, isMillFormed, legalActions, nameOf, pickAiMove, removableNodes, wordsFor } from './nine-mens-morris/engine'
+import makeScene, { BOX } from './nine-mens-morris/scene'
+import * as sounds from './nine-mens-morris/sounds'
+import './nine-mens-morris/board.css'
 
 const RULES = [
-  { heading: 'Goal', body: 'Reduce your opponent to 2 pieces on the board, OR leave them with no legal move. Both count as a win.' },
-  { heading: 'Board layout', body: '24 nodes arranged as three nested squares connected by cross-lines. Nodes are numbered 0–7 outer, 8–15 middle, 16–23 inner. Pieces sit only on the nodes, never on the lines between them.' },
-  { heading: 'Phase 1 — Placing', body: 'Each side takes turns placing one of its 9 pieces on any empty node. This continues until all 18 pieces are on the board.' },
-  { heading: 'Phase 2 — Moving', body: 'On your turn, slide one of your pieces along a connecting line to an adjacent empty node. If you cannot move on your turn, you lose.' },
-  { heading: 'Phase 3 — Flying', body: 'The instant you have exactly 3 pieces left (in Custom mode this can be disabled), your remaining pieces can "fly" to ANY empty node — not just adjacent ones. This gives the losing side a last-chance comeback.' },
-  { heading: 'Mills', body: 'Three of YOUR pieces in a straight line along one of the 16 pre-defined mill lines forms a "mill". Forming a mill (either by placing OR sliding into it) lets you remove one of the opponent\'s pieces. You cannot remove a piece that is already part of an opponent mill — unless ALL their pieces are in mills, in which case any is fair game.' },
-  { heading: 'AI strategy', body: 'Alpha-beta minimax with a phase-aware heuristic: pieces on each side, mills formed, lines that need one more piece, and how many moves each side has left.' },
-  { heading: 'Difficulty', body: 'Easy uses AI depth 3 with a lower mill weight. Hard uses depth 6 and a heavier mill weight. Custom lets you set AI depth, mill weight, "Fly with three left" and "A mill may close again": with that one off, closing a mill you opened on your previous move earns no capture.' },
+  { heading: 'Goal', body: 'Leave the computer with two stones, or with no stone that can move. You play the orange stones, the computer the blue ones. You begin.' },
+  { heading: 'First: lay your stones', body: 'You and the computer take turns to lay a stone on a free point, until all nine of each side are on the board. The points where you can lay one shine.' },
+  { heading: 'Mills', body: 'Three of your stones in a row along a line are a mill. Every time you close one, you take a stone of the computer. A stone that is in a mill is safe, as long as there is another one to take. The line of a closed mill keeps shining.' },
+  { heading: 'Then: move', body: 'When all stones are laid, you push one of yours along a line to the next free point. Click the stone and then the point, or pull the stone there. You can open a mill and close it again.' },
+  { heading: 'With three stones left', body: 'A side with only three stones may put one on any free point of the board.' },
+  { heading: 'A draw', body: 'When both sides have made 50 moves in a row without a mill, the game is a draw.' },
+  { heading: 'How the computer plays', body: 'It tries every move, every answer to it, and so on. It counts the stones, the mills, the lines where one more stone would close a mill, and how many moves each side has. While it thinks, the point it likes best so far shines blue, and the lizard runs there.' },
+  { heading: 'Difficulty', body: 'Easy looks 3 moves ahead, Medium 4 and Hard 6, and the harder it is, the more a mill is worth to the computer. Custom lets you set both, and two rules: whether a side with three stones may go anywhere, and whether a mill you have just opened counts when you close it with your next move.' },
 ]
 
 const DIFFICULTIES = {
@@ -51,626 +40,184 @@ const DIFFICULTIES = {
 }
 
 const CUSTOM_SCHEMA = {
-  aiDepth:       { label: 'AI depth',                min: 2, max: 7, step: 1,   default: 4 },
-  phaseEval:     { label: 'Mill weight ×',           min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
-  millRepeat:    { label: 'A mill may close again',       min: 0, max: 1, step: 1,   default: 1 },
-  flyingEnabled: { label: 'Fly with three left',      min: 0, max: 1, step: 1,   default: 1 },
+  aiDepth:       { label: 'Looks ahead',              min: 2, max: 7, step: 1,   default: 4 },
+  phaseEval:     { label: 'Worth of a mill',          min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
+  millRepeat:    { label: 'A mill may close again',   min: 0, max: 1, step: 1,   default: 1 },
+  flyingEnabled: { label: 'Go anywhere with three',   min: 0, max: 1, step: 1,   default: 1 },
 }
 
-const EMPTY = 0
-const HUMAN = 1
-const AI    = 2
-
-// 24 nodes numbered 0..23, laid out on three concentric squares.
-// Standard indices — going clockwise from top-left of each square,
-// outer 0..7, middle 8..15, inner 16..23.
-//
-//   0───────────1───────────2
-//   │           │           │
-//   │   8───────9──────10   │
-//   │   │       │       │   │
-//   │   │  16──17──18   │   │
-//   │   │   │       │   │   │
-//   7──15──23      19──11───3
-//   │   │   │       │   │   │
-//   │   │  22──21──20   │   │
-//   │   │       │       │   │
-//   │  14──────13──────12   │
-//   │           │           │
-//   6───────────5───────────4
-//
-// Node position on the SVG grid (0..6 x 0..6).
-const NODE_POS = [
-  [0, 0], [3, 0], [6, 0],           // 0, 1, 2
-  [6, 3], [6, 6], [3, 6],           // 3, 4, 5
-  [0, 6], [0, 3],                   // 6, 7
-  [1, 1], [3, 1], [5, 1],           // 8, 9, 10
-  [5, 3], [5, 5], [3, 5],           // 11, 12, 13
-  [1, 5], [1, 3],                   // 14, 15
-  [2, 2], [3, 2], [4, 2],           // 16, 17, 18
-  [4, 3], [4, 4], [3, 4],           // 19, 20, 21
-  [2, 4], [2, 3],                   // 22, 23
+const CONTROLS = [
+  { key: 'Click', label: 'Lay a stone, or take one and choose a point' },
+  { key: '← ↑ → ↓', label: 'Choose a point', touch: false },
+  { key: 'Space', label: 'Lay, take, put down', touch: false },
+  { key: 'R', label: 'New game' },
 ]
 
-// Adjacency along mill lines.
-const ADJ = [
-  [1, 7],       // 0
-  [0, 2, 9],    // 1
-  [1, 3],       // 2
-  [2, 4, 11],   // 3
-  [3, 5],       // 4
-  [4, 6, 13],   // 5
-  [5, 7],       // 6
-  [0, 6, 15],   // 7
-  [9, 15],      // 8
-  [1, 8, 10, 17], // 9
-  [9, 11],      // 10
-  [3, 10, 12, 19], // 11
-  [11, 13],     // 12
-  [5, 12, 14, 21], // 13
-  [13, 15],     // 14
-  [7, 8, 14, 23], // 15
-  [17, 23],     // 16
-  [9, 16, 18],  // 17
-  [17, 19],     // 18
-  [11, 18, 20], // 19
-  [19, 21],     // 20
-  [13, 20, 22], // 21
-  [21, 23],     // 22
-  [15, 16, 22], // 23
-]
+const ANSWER_MS = 290 // no stone of the computer starts sooner
+const WORDS = { [EMPTY]: 'free', [HUMAN]: 'yours', [AI]: 'computer' }
+const ORANGE = { '--hi': '#ffc08a', '--mid': '#ef6a26', '--low': '#a42a0e', '--edge': '#571205' }
+const BLUE = { '--hi': '#8fb0ff', '--mid': '#2a52cc', '--low': '#101f63', '--edge': '#070d30' }
+const ROWS = Array.from({ length: 7 }, (_, y) => Array.from({ length: 7 }, (_, x) => NODE_POS.findIndex(([a, b]) => a === x && b === y)))
 
-// 16 mill lines (three points forming a straight row/col on one square,
-// plus the "spoke" mills through the middle of each edge).
-const MILLS = [
-  [0, 1, 2],    [2, 3, 4],    [4, 5, 6],    [6, 7, 0],   // outer square
-  [8, 9, 10],   [10, 11, 12], [12, 13, 14], [14, 15, 8], // middle square
-  [16, 17, 18], [18, 19, 20], [20, 21, 22], [22, 23, 16],// inner square
-  [1, 9, 17],   [3, 11, 19],  [5, 13, 21],  [7, 15, 23], // 4 spokes
-]
-
-// Which mills does each node participate in? Precomputed for eval speed.
-const MILLS_AT_NODE = Array.from({ length: 24 }, () => [])
-MILLS.forEach((m, mi) => m.forEach((n) => MILLS_AT_NODE[n].push(mi)))
-
-function initialState(cfg) {
-  return {
-    flying: Boolean(cfg.flyingEnabled ?? true),
-    millRepeat: Boolean(cfg.millRepeat),
-    millWeight: cfg.phaseEval ?? 1,
-    opened: { human: [], ai: [] },      // mills each side broke with its last move
-    board: new Uint8Array(24),
-    turn: HUMAN,                        // side to move (or place)
-    placed: { human: 0, ai: 0 },        // pieces already placed
-    onBoard: { human: 0, ai: 0 },       // pieces still on the board
-    phase: 'placing',                   // 'placing' | 'moving' | 'flying'
-    mustRemove: null,                   // HUMAN | AI | null (whose piece the ACTIVE side removes)
-    lastMove: null,                     // node placed / moved to
-    lastFrom: null,                     // where that piece came from
-    gone: null,                         // { node, side } of the piece just taken
-    winner: null,                       // 'human' | 'ai' | null
-  }
-}
-
-function isMillFormed(board, mIdx, player) {
-  const [a, b, c] = MILLS[mIdx]
-  return board[a] === player && board[b] === player && board[c] === player
-}
-
-// Does placing/moving `player` to `node` complete a new mill?
-function completesMill(board, node, player) {
-  for (const mi of MILLS_AT_NODE[node]) {
-    if (isMillFormed(board, mi, player)) return true
-  }
-  return false
-}
-
-function inMill(board, node, player) {
-  for (const mi of MILLS_AT_NODE[node]) {
-    if (isMillFormed(board, mi, player)) return true
-  }
-  return false
-}
-
-// Nodes that `player` may remove from opponent. Standard rule: can't
-// remove a piece that is in a mill unless ALL opponent pieces are in mills.
-function removableNodes(board, opponent) {
-  const oppNodes = []
-  for (let i = 0; i < 24; i++) if (board[i] === opponent) oppNodes.push(i)
-  const notInMill = oppNodes.filter((n) => !inMill(board, n, opponent))
-  return notInMill.length > 0 ? notInMill : oppNodes
-}
-
-// Legal moves for `player` given `state`. Returns actions of the form
-// { type:'place'|'move', from?, to } (removals handled separately).
-function legalActions(state, player) {
-  const { board, phase, placed, onBoard } = state
-  const actions = []
-  const placedCount = player === HUMAN ? placed.human : placed.ai
-  const onBoardCount = player === HUMAN ? onBoard.human : onBoard.ai
-  const inFlyingPhase = state.flying && phase !== 'placing' && onBoardCount === 3
-
-  if (phase === 'placing' && placedCount < 9) {
-    for (let i = 0; i < 24; i++) if (board[i] === EMPTY) actions.push({ type: 'place', to: i })
-    return actions
-  }
-
-  for (let from = 0; from < 24; from++) {
-    if (board[from] !== player) continue
-    if (inFlyingPhase) {
-      for (let to = 0; to < 24; to++) if (board[to] === EMPTY) actions.push({ type: 'move', from, to })
-    } else {
-      for (const to of ADJ[from]) if (board[to] === EMPTY) actions.push({ type: 'move', from, to })
-    }
-  }
-  return actions
-}
-
-function applyAction(state, action, player) {
-  const opponent = player === HUMAN ? AI : HUMAN
-  const board = new Uint8Array(state.board)
-  const placed = { ...state.placed }
-  const onBoard = { ...state.onBoard }
-  let nextPhase = state.phase
-
-  if (action.type === 'place') {
-    board[action.to] = player
-    if (player === HUMAN) { placed.human++; onBoard.human++ }
-    else { placed.ai++; onBoard.ai++ }
-    if (placed.human === 9 && placed.ai === 9) nextPhase = 'moving'
-  } else if (action.type === 'move') {
-    board[action.from] = EMPTY
-    board[action.to] = player
-  }
-
-  // Update flying-phase flag opportunistically. We only enter flying
-  // after all pieces are placed and one side drops to 3.
-  if (nextPhase !== 'placing') {
-    if (state.flying && (onBoard.human === 3 || onBoard.ai === 3)) {
-      nextPhase = 'flying'
-    } else if (nextPhase === 'flying' && onBoard.human > 3 && onBoard.ai > 3) {
-      nextPhase = 'moving'
-    }
-  }
-
-  const side = player === HUMAN ? 'human' : 'ai'
-  const reclosed = state.millRepeat ? [] : state.opened[side]
-  const mill = MILLS_AT_NODE[action.to].some((mi) => !reclosed.includes(mi) && isMillFormed(board, mi, player))
-  const opened = action.type === 'move'
-    ? MILLS_AT_NODE[action.from].filter((mi) => isMillFormed(state.board, mi, player))
-    : []
-  return {
-    ...state,
-    board,
-    opened: { ...state.opened, [side]: opened },
-    turn: mill ? state.turn : opponent,
-    placed,
-    onBoard,
-    phase: nextPhase,
-    mustRemove: mill ? opponent : null,
-    lastMove: action.to,
-    lastFrom: action.from ?? null,
-    gone: null,
-    winner: null,
-  }
-}
-
-function applyRemoval(state, node, player) {
-  const board = new Uint8Array(state.board)
-  const opponent = player === HUMAN ? AI : HUMAN
-  board[node] = EMPTY
-  const onBoard = { ...state.onBoard }
-  if (opponent === HUMAN) onBoard.human--
-  else onBoard.ai--
-
-  let winner = null
-  const placedComplete = state.placed.human === 9 && state.placed.ai === 9
-  if (placedComplete) {
-    if (onBoard.human < 3) winner = 'ai'
-    else if (onBoard.ai < 3) winner = 'human'
-  }
-  let phase = state.phase
-  if (state.flying && phase !== 'placing' && (onBoard.human === 3 || onBoard.ai === 3)) phase = 'flying'
-  return {
-    ...state,
-    board,
-    onBoard,
-    phase,
-    gone: { node, side: opponent },
-    mustRemove: null,
-    turn: opponent,
-    winner,
-  }
-}
-
-// Evaluate from AI perspective. Positive = AI ahead.
-function evaluate(state) {
-  const { board, onBoard, placed, phase } = state
-  let humanMills = 0, aiMills = 0
-  for (let mi = 0; mi < MILLS.length; mi++) {
-    if (isMillFormed(board, mi, HUMAN)) humanMills++
-    if (isMillFormed(board, mi, AI)) aiMills++
-  }
-  // Two-in-a-row potential mills — line with 2 own pieces + 1 empty.
-  let humanTwo = 0, aiTwo = 0
-  for (const [a, b, c] of MILLS) {
-    const cells = [board[a], board[b], board[c]]
-    const h = cells.filter((v) => v === HUMAN).length
-    const ai = cells.filter((v) => v === AI).length
-    const e = cells.filter((v) => v === EMPTY).length
-    if (h === 2 && e === 1) humanTwo++
-    if (ai === 2 && e === 1) aiTwo++
-  }
-  // Mobility.
-  const humanMob = legalActions({ ...state, turn: HUMAN }, HUMAN).length
-  const aiMob = legalActions({ ...state, turn: AI }, AI).length
-
-  const stillToPlace = (side) => Math.max(0, 9 - (side === HUMAN ? placed.human : placed.ai))
-
-  // A capture must outweigh the mobility a side gains by flying, or the AI
-  // refuses to take you from 4 pieces to 3 and shuffles forever.
-  const material = (onBoard.ai - onBoard.human) * 80
-             + (stillToPlace(AI) - stillToPlace(HUMAN)) * 8
-  const mills = (aiMills - humanMills) * 25 * state.millWeight
-  const twos = (aiTwo - humanTwo) * 6
-  const mobility = phase === 'placing' ? 0 : (aiMob - humanMob) * 2
-  return material + mills + twos + mobility
-}
-
-function checkTerminal(state) {
-  const placedComplete = state.placed.human === 9 && state.placed.ai === 9
-  if (placedComplete) {
-    if (state.onBoard.human < 3) return 'ai'
-    if (state.onBoard.ai < 3) return 'human'
-  }
-  if (state.phase !== 'placing') {
-    const humanActions = legalActions({ ...state, turn: HUMAN }, HUMAN)
-    const aiActions = legalActions({ ...state, turn: AI }, AI)
-    if (state.turn === HUMAN && humanActions.length === 0) return 'ai'
-    if (state.turn === AI    && aiActions.length === 0) return 'human'
-  }
-  return null
-}
-
-// Depth-limited alpha-beta. Handles the mustRemove sub-decision as a
-// separate ply (a removal is one node choice).
-function search(state, depth, alpha, beta, side) {
-  const winner = checkTerminal(state)
-  if (winner) return { score: winner === 'ai' ? 100000 + depth : -100000 - depth, action: null }
-  if (depth === 0) return { score: evaluate(state), action: null }
-
-  // Removal branch — active side must pick which opponent piece to remove.
-  if (state.mustRemove) {
-    // mustRemove holds WHICH SIDE'S PIECES are to be removed. state.turn
-    // still points at the mill-forming side (who's about to remove).
-    const removalPlayer = state.turn
-    const opp = removalPlayer === HUMAN ? AI : HUMAN
-    const choices = removableNodes(state.board, opp)
-    let best = { score: removalPlayer === AI ? -Infinity : Infinity, action: null }
-    for (const node of choices) {
-      const next = applyRemoval(state, node, removalPlayer)
-      const child = search(next, depth - 1, alpha, beta, opp === HUMAN ? 'human' : 'ai')
-      const score = child.score
-      if (removalPlayer === AI) {
-        if (score > best.score) best = { score, action: { type: 'remove', node } }
-        if (best.score > alpha) alpha = best.score
-      } else {
-        if (score < best.score) best = { score, action: { type: 'remove', node } }
-        if (best.score < beta) beta = best.score
-      }
-      if (alpha >= beta) break
-    }
-    return best
-  }
-
-  const player = state.turn
-  const actions = legalActions(state, player)
-  if (actions.length === 0) {
-    // No legal moves = loss for the side to move.
-    return { score: player === AI ? -100000 - depth : 100000 + depth, action: null }
-  }
-
-  // Move ordering: prefer actions that form a mill (huge pruning win —
-  // mills lead to captures which dominate the eval).
-  const wouldMill = (act) => {
-    const next = new Uint8Array(state.board)
-    if (act.type === 'move') next[act.from] = EMPTY
-    next[act.to] = player
-    return completesMill(next, act.to, player) ? 1 : 0
-  }
-  actions.sort((a, b) => wouldMill(b) - wouldMill(a))
-
-  let best = { score: player === AI ? -Infinity : Infinity, action: actions[0] }
-  for (const act of actions) {
-    const next = applyAction(state, act, player)
-    let child
-    if (next.mustRemove) {
-      // Same side continues (removal). Do NOT decrement depth for the
-      // removal ply — treat mill-then-remove as one combined turn to
-      // preserve horizon.
-      child = search(next, depth - 1, alpha, beta, side)
-    } else {
-      child = search(next, depth - 1, alpha, beta, side === 'ai' ? 'human' : 'ai')
-    }
-    const score = child.score
-    if (player === AI) {
-      if (score > best.score) best = { score, action: act }
-      if (best.score > alpha) alpha = best.score
-    } else {
-      if (score < best.score) best = { score, action: act }
-      if (best.score < beta) beta = best.score
-    }
-    if (alpha >= beta) break
-  }
-  return best
-}
-
-function pickAiMove(state, depth) {
-  const r = search(state, depth, -Infinity, Infinity, 'ai')
-  return r.action
-}
-
-// The picture: a 6×6 grid of 60 units and a margin around it.
-const CELL = 60
-const MARGIN = 32
-const SIDE = CELL * 6 + MARGIN * 2
-const at = (node) => [NODE_POS[node][0] * CELL + MARGIN, NODE_POS[node][1] * CELL + MARGIN]
-const LINES = [
-  [0, 2], [2, 4], [4, 6], [6, 0], // outer square
-  [8, 10], [10, 12], [12, 14], [14, 8], // middle
-  [16, 18], [18, 20], [20, 22], [22, 16], // inner
-  [1, 17], [3, 19], [5, 21], [7, 23], // spokes
-]
-const PIECE_R = 20
-const HIT_R = 29 // as large as two neighbours allow
-
-function Piece({ node, side, from, put, picked, gone }) {
-  const ref = useRef(null)
-  const [x, y] = at(node)
-  // The piece that has just moved slides in from where it stood.
-  useLayoutEffect(() => {
-    if (from == null) return
-    const [fx, fy] = at(from)
-    glide(ref.current, [[fx - x, fy - y]], { unit: 'px' })
-  }, [from, x, y])
-  return (
-    <g ref={ref} className="mm-piece" data-gone={gone || undefined} data-put={put || undefined}>
-      <circle cx={x} cy={y + 4} r={PIECE_R} fill="rgb(0 0 0 / 0.4)" />
-      <circle cx={x} cy={y + 1.6} r={PIECE_R} fill={side === HUMAN ? '#5f0a1a' : '#05070b'} />
-      <circle cx={x} cy={y} r={PIECE_R} fill={`url(#mm-${side})`} />
-      <circle cx={x} cy={y} r={PIECE_R * 0.64} fill="none" stroke="rgb(0 0 0 / 0.28)" strokeWidth="1.8" />
-      <circle cx={x} cy={y + 1} r={PIECE_R * 0.64} fill="none" stroke="rgb(255 255 255 / 0.28)" strokeWidth="0.8" />
-      {picked && <circle cx={x} cy={y} r={PIECE_R + 3.5} fill="none" stroke="#ffd66b" strokeWidth="3" />}
-    </g>
-  )
-}
+const newGame = (id, cfg) => ({ id, state: initialState(cfg), does: null, step: 0, last: null, idle: 0, mills: { human: 0, ai: 0 } })
+const sideOf = (who) => (who === HUMAN ? 'human' : 'ai')
 
 export default function NineMensMorris() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('nine-mens-morris'))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('nine-mens-morris'))
   const [customValues, setCustomValues] = useState(() => savedCustom('nine-mens-morris', CUSTOM_SCHEMA))
-  const shellCfg = useMemo(
-    () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
-    [shellDifficulty, customValues],
-  )
-  const [state, setState] = useState(() => initialState(shellCfg))
-  const [selected, setSelected] = useState(-1)
-  const [depth, setDepth] = useState(4)
-  useEffect(() => {
-    if (shellCfg.aiDepth) setDepth(Math.max(2, Math.min(7, Math.round(shellCfg.aiDepth))))
-  }, [shellCfg.aiDepth])
-  const [aiThinking, setAiThinking] = useState(false)
+  const cfg = useMemo(() => (difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium), [difficulty, customValues])
+  const depth = Math.max(2, Math.min(7, Math.round(cfg.aiDepth || 4)))
+
+  const [game, setGame] = useState(() => newGame(1, cfg))
+  const [pick, setPick] = useState(-1)
+  const [begun, setBegun] = useState(false)
   const [soundOn, toggleSound] = useSound()
-  const sfxRef = useRef(getSfx())
+  const scene = useRef(null), thinker = useRef(null)
+  const { state, last, idle } = game
+  const { board, turn, winner, mustRemove, placed, onBoard } = state
+  const mine = turn === HUMAN && !winner
+  const placing = state.phase === 'placing'
+  const actions = useMemo(() => (mine && !mustRemove ? legalActions(state, HUMAN) : []), [state, mine, mustRemove])
+  const free = useMemo(() => {
+    if (!mine) return []
+    if (mustRemove) return removableNodes(board, AI)
+    return actions.filter((a) => placing || a.from === pick).map((a) => a.to)
+  }, [mine, mustRemove, board, actions, placing, pick])
+  const movable = useMemo(() => [...new Set(actions.map((a) => a.from))], [actions])
+  const flying = mine && !placing && state.flying && onBoard.human === 3
+  const ended = useLater(Boolean(winner), 1500)
 
-  const humanActions = useMemo(
-    () => state.turn === HUMAN && !state.mustRemove ? legalActions(state, HUMAN) : [],
-    [state]
-  )
-  const legalTargets = useMemo(() => {
-    if (state.mustRemove === AI) return new Set(removableNodes(state.board, AI))
-    if (state.turn !== HUMAN || aiThinking || state.winner) return new Set()
-    if (state.phase === 'placing') return new Set(humanActions.map((a) => a.to))
-    if (selected < 0) return new Set()
-    return new Set(humanActions.filter((a) => a.from === selected).map((a) => a.to))
-  }, [humanActions, selected, state, aiThinking])
-
-  const status = state.winner ? (state.winner === 'human' ? 'won' : 'over') : 'playing'
-
-  const resetGame = useCallback(() => {
-    setState(initialState(shellCfg)); setSelected(-1); setAiThinking(false)
-  }, [shellCfg])
-
-  const handleNodeClick = useCallback((node) => {
-    if (state.winner || aiThinking) return
-    if (state.turn !== HUMAN) return
-
-    // Removal step (human just formed a mill).
-    if (state.mustRemove === AI) {
-      const rem = removableNodes(state.board, AI)
-      if (!rem.includes(node)) return
-      if (soundOn) sfxRef.current.hit()
-      setState((s) => applyRemoval(s, node, HUMAN))
-      return
-    }
-
-    if (state.phase === 'placing') {
-      if (state.board[node] !== EMPTY) return
-      const action = { type: 'place', to: node }
-      if (soundOn) sfxRef.current.pop()
-      setState((s) => applyAction(s, action, HUMAN))
-      return
-    }
-
-    // Moving/flying phase.
-    if (state.board[node] === HUMAN) {
-      if (humanActions.some((a) => a.from === node)) setSelected(node)
-      return
-    }
-    if (selected < 0) return
-    const action = humanActions.find((a) => a.from === selected && a.to === node)
-    if (!action) return
-    if (soundOn) sfxRef.current.pop()
-    setState((s) => applyAction(s, action, HUMAN))
-    setSelected(-1)
-  }, [state, aiThinking, humanActions, selected, soundOn])
-
-  // AI turn.
   useEffect(() => {
-    if (state.winner) return
-    if (state.turn !== AI) return
-    setAiThinking(true)
-    // Your piece arrives first: the search holds the page up.
-    const t = setTimeout(() => {
-      const act = pickAiMove(state, depth)
-      if (!act) {
-        // AI can't move → human wins.
-        setState((s) => ({ ...s, winner: 'human' }))
-        setAiThinking(false)
-        return
-      }
-      if (act.type === 'remove') {
-        if (soundOn) sfxRef.current.hit()
-        setState((s) => applyRemoval(s, act.node, AI))
-      } else {
-        if (soundOn) sfxRef.current.pop()
-        setState((s) => applyAction(s, act, AI))
-      }
-      setAiThinking(false)
-    }, GLIDE_MS + 60)
+    const t = makeThinker(() => new Worker(new URL('./nine-mens-morris/think.worker.js', import.meta.url), { type: 'module' }), pickAiMove)
+    thinker.current = t
+    t.wake()
+    return () => t.close()
+  }, [])
+
+  const go = useCallback((who, act, pulled) => {
+    setPick(-1)
+    setGame((g) => {
+      const next = act.type === 'remove' ? applyRemoval(g.state, act.node, who) : applyAction(g.state, act, who)
+      const node = act.type === 'remove' ? act.node : act.to
+      const mill = next.mustRemove ? MILLS_AT_NODE[node].filter((mi) => isMillFormed(next.board, mi, who)) : []
+      const does = { type: act.type, node, from: act.from ?? null, side: who, mill, pulled }
+      return { ...g, state: next, step: g.step + 1, does, idle: act.type === 'move' && !mill.length ? g.idle + 1 : 0, last: act.type === 'remove' ? g.last : does, mills: mill.length ? { ...g.mills, [sideOf(who)]: g.mills[sideOf(who)] + 1 } : g.mills }
+    })
+  }, [])
+  const start = useCallback(() => { setPick(-1); setGame((g) => newGame(g.id + 1, cfg)) }, [cfg])
+
+  useEffect(() => {
+    const w = winner ? null : checkTerminal(state) ?? (idle >= DRAW_AFTER ? 'draw' : null)
+    if (w) setGame((g) => ({ ...g, state: { ...g.state, winner: w } }))
+  }, [state, winner, idle])
+
+  // The computer thinks while your stone is still on its way.
+  useEffect(() => {
+    if (winner || turn !== AI || idle >= DRAW_AFTER || checkTerminal(state)) return undefined
+    const began = performance.now()
+    let off = false, timer = 0
+    thinker.current.ask([state, depth], (i) => scene.current?.think(i)).then((act) => {
+      if (off) return
+      if (!act) { setGame((g) => ({ ...g, state: { ...g.state, winner: 'human' } })); return }
+      scene.current?.think(act.to ?? act.node)
+      timer = setTimeout(() => go(AI, act), Math.max(calm.matches ? 0 : scene.current?.left ?? 0, ANSWER_MS - (performance.now() - began), 0))
+    })
+    return () => { off = true; clearTimeout(timer); thinker.current?.drop(); scene.current?.think(null) }
+  }, [state, turn, winner, idle, depth, go])
+
+  useEffect(() => {
+    if (!winner) return undefined
+    const t = setTimeout(winner === 'human' ? sounds.won : winner === 'ai' ? sounds.lost : sounds.drawn, 1000)
     return () => clearTimeout(t)
-  }, [state, depth, soundOn])
+  }, [winner])
 
-  // Terminal check (also handles the "human has no legal moves" endgame).
-  useEffect(() => {
-    if (state.winner) return
-    const w = checkTerminal(state)
-    if (w) setState((s) => ({ ...s, winner: w }))
-  }, [state])
+  const refuse = (i) => { sounds.cannot(); scene.current?.no(i) }
+  const press = (i) => {
+    if (!mine || mustRemove || placing || i < 0 || board[i] !== HUMAN) return
+    if (!movable.includes(i)) { refuse(i); return }
+    if (i !== pick) { sounds.lift(); setPick(i) }
+  }
+  const release = (i, dragged) => {
+    if (ended) { start(); return }
+    if (!mine || i < 0) return
+    if (mustRemove) { if (free.includes(i)) go(HUMAN, { type: 'remove', node: i }); else if (board[i] === AI) refuse(i); return }
+    if (placing) { if (free.includes(i)) { setBegun(true); go(HUMAN, { type: 'place', to: i }) } else refuse(i); return }
+    if (pick < 0 || i === pick) return
+    if (free.includes(i)) go(HUMAN, { type: 'move', from: pick, to: i }, dragged)
+    else if (board[i] === EMPTY) { sounds.cannot(); if (!dragged) setPick(-1) }
+  }
 
+  const standing = useMemo(() => MILLS.flatMap((_, mi) => [HUMAN, AI].filter((who) => isMillFormed(board, mi, who)).map((who) => [mi, who])), [board])
+  const shown = useMemo(() => ({
+    game: game.id, step: game.step, board, does: game.does, mills: standing, mine, placing, free, movable, pick, take: Boolean(mustRemove), last,
+    over: winner ? { winner: winner === 'human' ? HUMAN : winner === 'ai' ? AI : 0 } : null,
+  }), [game.id, game.step, game.does, board, standing, mine, placing, free, movable, pick, mustRemove, last, winner])
 
-  const ended = useLater(Boolean(state.winner))
-  const overlay = ended ? (
-    <GameOverlay won={state.winner === 'human'} title={state.winner === 'human' ? 'You win' : 'The AI wins'} stats={[['Your pieces', state.onBoard.human], ['AI pieces', state.onBoard.ai]]} action="New game" onAction={resetGame} />
-  ) : null
+  const toLay = { human: 9 - placed.human, ai: 9 - placed.ai }
+  const all = { human: onBoard.human + toLay.human, ai: onBoard.ai + toLay.ai }
+  const title = winner === 'human' ? 'You win' : winner === 'ai' ? 'The computer wins' : 'A draw'
+  const text = winner ? wordsFor(state, game.mills) : ''
+  const does = game.does
+  const who = does?.side === HUMAN ? 'You' : 'Computer'
+  const told = !does ? 'New game.' : does.type === 'remove' ? `${who}: stone taken from ${nameOf(does.node)}.` : `${who}: ${does.from === null ? '' : `${nameOf(does.from)} to `}${nameOf(does.node)}${does.mill.length ? ', a mill' : ''}.`
+  const todo = mustRemove ? 'A mill, take a blue stone' : placing ? 'Lay a stone' : pick >= 0 ? 'Choose a point' : flying ? 'Go to any free point' : 'Move a stone'
+  const says = winner ? `${told} ${title}. ${text}` : mine ? `${told} ${todo}.` : told
 
-  const humanRemaining = 9 - state.placed.human // still to place
-  const aiRemaining = 9 - state.placed.ai
-  const humanOnBoard = state.onBoard.human
-  const aiOnBoard = state.onBoard.ai
-
-  const phaseLabel = state.phase === 'placing'
-    ? 'Placing'
-    : state.phase === 'flying'
-      ? 'Flying'
-      : 'Moving'
-
-  const mine = state.turn === HUMAN && !aiThinking && !state.winner
-  const says = !mine ? (humanRemaining ? 'To place' : 'On the board') : state.mustRemove === AI
-    ? 'A mill. Take an AI piece.'
-    : state.phase === 'placing'
-      ? 'Place a piece on a free point'
-      : selected >= 0 ? 'Pick where it goes' : 'Your move, pick a piece'
-
-  // The mill that has just been closed, drawn over the board until the piece is taken.
-  const closed = state.mustRemove ? MILLS_AT_NODE[state.lastMove].filter((mi) => isMillFormed(state.board, mi, state.turn)) : []
-  // Beside the board: first the pieces still to be placed, then the ones taken.
-  const mineTray = humanRemaining ? tray(humanRemaining, DISCS.red, 'pieces to place') : tray(9 - aiOnBoard, DISCS.dark, 'AI pieces taken')
-  const theirTray = aiRemaining ? tray(aiRemaining, DISCS.dark, 'pieces to place') : tray(9 - humanOnBoard, DISCS.red, 'of your pieces taken')
+  const act = useRef(start)
+  act.current = start
+  const rail = useMemo(() => <BoardTools at="rail" cols={1}><Button onClick={() => act.current()}>New game</Button></BoardTools>, [])
+  const thumb = useMemo(() => (
+    <BoardTools at="board" cols={1} end={ended}>{ended ? <Button variant="primary" onClick={() => act.current()}>Play again</Button> : <BoardTool Icon={RotateCcw} onClick={() => act.current()}>New game</BoardTool>}</BoardTools>
+  ), [ended])
+  const numbers = useMemo(() => [
+    { label: 'Your stones', value: all.human },
+    { label: 'Computer', value: all.ai },
+  ], [all.human, all.ai])
 
   return (
     <GameShell
       title="Nine Men's Morris"
-      goal="Three in a row take a piece. Leave the computer with two."
+      goal="Three in a row take a stone. Leave the computer with two."
       category="Board"
-      score={humanOnBoard}
-      best={aiOnBoard}
-      scoreLabel="Your pieces"
-      bestLabel="AI pieces"
+      hue="#ffab5c"
+      score={null}
       trackBest={false}
-      levelLabel="Look-ahead"
-      level={depth}
-      status={status}
+      status={ended ? (winner === 'human' ? 'won' : 'over') : 'playing'}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={resetGame}
-      /* No onPause — Nine Men's Morris is fully turn-based, so a pause
-         control is meaningless. Omitting the prop hides the shell's
-         Pause button so fresh games don't render an ambient "paused"
-         glyph in the top bar. */
-      overlay={overlay}
+      onRestart={start}
       ownEndScreen
-      numbers={[{ label: 'Phase', value: phaseLabel }, { label: 'To place', value: `${humanRemaining} / ${aiRemaining}` }]}
-      controls={[
-        { key: 'Click', label: 'Place / select / move' },
-      ]}
+      numbers={numbers}
+      controls={CONTROLS}
       rules={RULES}
-      difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
+      difficulty={difficulty}
+      onDifficultyChange={setDifficulty}
       difficultyModes={['Easy', 'Medium', 'Hard', 'Custom']}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      mobile={<BoardTools at="board" cols={1}><Button onClick={resetGame}>New game</Button></BoardTools>}
+      mobile={thumb}
+      footer={rail}
     >
       <BoardTable
-        look="radial-gradient(75% 60% at 50% 0%, rgb(255 180 100 / 0.18), transparent 75%), linear-gradient(#221208, #0e0703)"
-        theirs={{ name: 'AI', disc: DISCS.dark, active: !mine && !state.winner, note: state.winner ? '' : state.mustRemove === HUMAN ? 'A mill. It takes one of yours.' : aiThinking ? 'Thinking…' : aiRemaining ? 'To place' : 'On the board', tray: theirTray }}
-        mine={{ name: 'You', disc: DISCS.red, active: mine, note: says, tray: mineTray }}
+        look="linear-gradient(160deg, #c79a6a, #5f4552)"
+        says={says}
+        theirs={{ name: 'Computer', disc: BLUE, count: all.ai, active: !mine && !winner, note: !mine && !winner ? (mustRemove ? 'A mill, it takes one' : 'Thinking') : 'Blue stones' }}
+        mine={{ name: 'You', disc: ORANGE, count: all.human, active: mine, note: mine ? todo : 'Orange stones' }}
+        end={ended ? { won: winner === 'human', title, text, action: 'Play again', onAction: start } : null}
       >
-        <svg data-board viewBox={`0 0 ${SIDE} ${SIDE}`} style={fitBoard(1, 1)} className="mm-board">
-          <defs>
-            <linearGradient id="mm-wood" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#b9793f" />
-              <stop offset="0.5" stopColor="#8f5526" />
-              <stop offset="1" stopColor="#653613" />
-            </linearGradient>
-            <pattern id="mm-grain" width="140" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-2)">
-              <path d="M0 3 C35 1 70 6 140 3 M0 9 C50 11 90 7 140 9" fill="none" stroke="#3a1c06" strokeOpacity="0.22" strokeWidth="1.2" />
-            </pattern>
-            <radialGradient id={`mm-${HUMAN}`} cx="0.38" cy="0.28" r="0.78">
-              <stop offset="0" stopColor="#ff9aa9" /><stop offset="0.48" stopColor="#e2364f" /><stop offset="1" stopColor="#8d1127" />
-            </radialGradient>
-            <radialGradient id={`mm-${AI}`} cx="0.38" cy="0.28" r="0.78">
-              <stop offset="0" stopColor="#7d8797" /><stop offset="0.48" stopColor="#333b49" /><stop offset="1" stopColor="#10141c" />
-            </radialGradient>
-          </defs>
-
-          {/* The board: a dark edge, the wood, a light rim on top */}
-          <rect width={SIDE} height={SIDE} rx="14" fill="#3d1f0a" />
-          <rect x="3" y="2" width={SIDE - 6} height={SIDE - 8} rx="12" fill="url(#mm-wood)" />
-          <rect x="3" y="2" width={SIDE - 6} height={SIDE - 8} rx="12" fill="url(#mm-grain)" />
-          <rect x="4" y="3" width={SIDE - 8} height={SIDE - 10} rx="11" fill="none" stroke="#ffdca8" strokeOpacity="0.35" strokeWidth="1.5" />
-
-          {/* Cut lines: dark, with a light lower edge */}
-          {[['#fbd9a4', 0.4, 4.5, 1.2], ['#3a1a05', 0.95, 4, 0]].map(([stroke, strokeOpacity, strokeWidth, dy]) => (
-            <g key={stroke} stroke={stroke} strokeOpacity={strokeOpacity} strokeWidth={strokeWidth} strokeLinecap="round" transform={`translate(${dy} ${dy})`}>
-              {LINES.map(([a, b]) => <line key={`${a}-${b}`} x1={at(a)[0]} y1={at(a)[1]} x2={at(b)[0]} y2={at(b)[1]} />)}
-            </g>
-          ))}
-          {NODE_POS.map((_, i) => <circle key={i} cx={at(i)[0]} cy={at(i)[1]} r="7.5" fill="#2c1303" stroke="#fbd9a4" strokeOpacity="0.4" strokeWidth="1.2" />)}
-
-          {closed.map((mi) => <line key={mi} className="mm-mill" pathLength="1" x1={at(MILLS[mi][0])[0]} y1={at(MILLS[mi][0])[1]} x2={at(MILLS[mi][2])[0]} y2={at(MILLS[mi][2])[1]} />)}
-
-          {state.gone && <Piece key={`gone-${state.gone.node}`} node={state.gone.node} side={state.gone.side} gone />}
-          {Array.from(state.board).map((v, i) => (v === EMPTY ? null : (
-            <Piece key={`${i}-${v}`} node={i} side={v} from={state.lastMove === i ? state.lastFrom : null} put={state.lastMove === i && state.lastFrom == null} picked={selected === i} />
-          )))}
-          {state.lastMove != null && state.board[state.lastMove] !== EMPTY && <circle cx={at(state.lastMove)[0]} cy={at(state.lastMove)[1]} r="4" fill="#ffd66b" />}
-
-          {/* What a tap can do, and the places it can land on */}
-          {NODE_POS.map((_, i) => {
-            const [x, y] = at(i)
-            const target = legalTargets.has(i)
-            return (
-              <g key={i} onClick={() => handleNodeClick(i)} style={{ cursor: target || (state.board[i] === HUMAN && mine) ? 'pointer' : 'default' }}>
-                <circle cx={x} cy={y} r={HIT_R} fill="transparent" />
-                {target && state.board[i] === EMPTY && <circle cx={x} cy={y} r="11" className="mm-free" />}
-                {target && state.board[i] !== EMPTY && <circle cx={x} cy={y} r={PIECE_R + 4} className="mm-take" />}
-              </g>
-            )
-          })}
-        </svg>
+        <Desk
+          className="mm-board" box={BOX} spots={NODE_POS} reach={0.62} start={17} scene={scene} make={makeScene} state={shown}
+          can={(i) => free.includes(i) || movable.includes(i)}
+          near={(i) => (free.includes(i) ? 0.8 : 1)}
+          onDown={press} onUp={release}
+          label="Board of Nine Men's Morris, 24 points on three nested squares"
+          name={(i) => `${nameOf(i)}, ${WORDS[board[i]]}${free.includes(i) ? (mustRemove ? ', you can take it' : ', you can go here') : movable.includes(i) ? ', can move' : ''}`}
+        >
+          <BoardText label="The board, from the top row down" rows={7} cols={7} cell={(r, c) => (ROWS[r][c] < 0 ? '' : WORDS[board[ROWS[r][c]]])} />
+        </Desk>
       </BoardTable>
+      {!begun && mine && !last && <StartHint low tap="Tap a shining point" keys="Click a shining point" />}
     </GameShell>
   )
 }

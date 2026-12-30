@@ -109,8 +109,12 @@ export function startParticles(canvas: HTMLCanvasElement, {
   }
 
   function draw(now: number) {
+    if (!calm) frame = requestAnimationFrame(draw)
+    // At most 100 pictures a second: with more of them the veil below gets so thin that a
+    // canvas, which only knows whole steps of brightness, rounds it away.
+    if (now - before < 10) return
     // 1 at 60 pictures a second, so everything is as fast on a 120 Hz screen
-    const step = before ? Math.min((now - before) / 16.7, 3) : 1
+    const step = Math.min((now - before) / 16.7, 3)
     before = now
     // A veil instead of an empty canvas: what was there fades and leaves a tail.
     ctx.fillStyle = `rgb(0 0 0 / ${1 - 0.88 ** step})`
@@ -138,7 +142,6 @@ export function startParticles(canvas: HTMLCanvasElement, {
     wells = wells.filter((well) => well.life > 0)
     wells.forEach(drawWell)
     ctx.globalAlpha = 1
-    if (!calm) frame = requestAnimationFrame(draw)
   }
 
   // Runs once at the start as well, so the first picture has the right size.
@@ -150,13 +153,13 @@ export function startParticles(canvas: HTMLCanvasElement, {
     canvas.height = height * dense
     ctx.scale(dense, dense)
     while (particles.length < DRIFTING) drift()
+    before = 0 // a new size empties the canvas, so the next picture must not be left out
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(draw)
   })
   watcher.observe(canvas)
 
-  // One signal takes all listeners away again.
-  const { signal } = ended
+  const { signal } = ended // one signal takes all listeners away again
   canvas.addEventListener('pointerdown', press, { signal })
   canvas.addEventListener('pointermove', follow, { signal })
   canvas.style.touchAction = mode === 'trail' ? 'none' : 'pan-y' // else a finger scrolls the page

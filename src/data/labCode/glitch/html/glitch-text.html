@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glitch text</title>
+<style>
+  body { margin: 0; background: #0a0a0a; }
+
+  /* @include core/GlitchText.module.css */
+  .glitch { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+
+<!-- A word on a broken screen: coloured ghosts, tears and static, drawn on a canvas.
+     What stands inside the canvas isn't shown, but screen readers find it. -->
+<canvas id="glitch" class="glitch">GLITCH</canvas>
+
+<script>
+  const settings = {
+    text: 'GLITCH',
+    damage: 50,                    // 0 is a clean text, 100 is full static
+    size: 120,                     // px, a long text shrinks to fit
+    font: 'Courier New, monospace',
+    color: '#ffffff',
+    split: ['#ff0040', '#00ffff'], // the two ghosts, the first one glows too
+    background: '#0a0a0a',
+  }
+
+  /* @include core/startGlitch.js */
+
+  startGlitch(document.getElementById('glitch'), settings)
+</script>
+</body>
+</html>

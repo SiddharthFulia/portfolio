@@ -12,6 +12,9 @@
 //   FFMPEG=<path> node scripts/...                 when it is not on PATH
 //   OUT=<folder> node scripts/...                  somewhere else, to try it out
 //   KEEP=1 node scripts/...                        leaves the frames of a game
+//   HOW=1 GAMES=1 node scripts/...                 the films in "How to play" of the
+//                                                  games with a line `how`, into
+//                                                  public/media/how
 //
 // Games are left out unless asked for. How each is played to a good moment is
 // in media-games.mjs: its picture and its clip are made in one go, the stage
@@ -48,7 +51,7 @@
 import { chromium } from 'playwright'
 import { spawn, execFileSync } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { copyFileSync, statSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { copyFileSync, statSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -62,7 +65,7 @@ import { PAGE_SHOTS, TOPIC_SHOTS, frameDrawing, hands, mock } from './media-shot
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const OUT = process.env.OUT || path.join(ROOT, 'public', 'media')
-const TMP = path.join(os.tmpdir(), 'sid-capture')
+const TMP = path.join(os.tmpdir(), process.env.KEEP ? 'sid-capture' : `sid-capture-${process.pid}`) // one per run: two may film at once
 const PORT = Number(process.env.PREVIEW_PORT || 4173)
 const BASE = process.env.BASE || `http://localhost:${PORT}`
 const FFMPEG = process.env.FFMPEG || 'ffmpeg'
@@ -373,17 +376,65 @@ async function captureGame(browser, target) {
   // Twice as fine as the card is wide; a card that comes closer needs more.
   const fine = Math.min(1280, 80_000 / (cardFrame(slug)?.clip[2] ?? 100)), out = path.join(OUT, `${target.slug}.webm`)
   const cut = (name, from, to) => `[${name}]trim=start_frame=${from}:end_frame=${to},setpts=PTS-STARTPTS`
-  const round = (width) => `[0:v]fps=${FPS},scale=${width}:-2:flags=lanczos,format=yuv420p,split[x][y];${cut('x', FADE, FRAMES + FADE)}[body];${cut('y', 0, FADE)}[head];`
+  const round = (width) => `[0:v]fps=${FPS},scale=${width}:-2:flags=lanczos:out_range=tv,split[x][y];${cut('x', FADE, FRAMES + FADE)}[body];${cut('y', 0, FADE)}[head];`
     + `[body][head]xfade=transition=fade:duration=${FADE / FPS}:offset=${LOOP_SECONDS - FADE / FPS}`
     + (still ? `,split[p][q];${cut('p', still, FRAMES)}[now];${cut('q', 0, still)}[then];[now][then]concat=n=2` : '')
+    + ',format=yuv420p' // last: the fade would make 4:4:4 of it, which phones can't play
   for (const [crf, share] of [[36, 1], [41, 1], [46, 1], [51, 1], [54, 1], [57, 1], [56, 0.8], [60, 0.65]]) {
     const width = 2 * Math.round(fine * share / 2)
-    ffmpeg(['-framerate', String(FPS), '-i', path.join(dir, '%03d.jpg'), '-filter_complex', round(width), '-an', '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-cpu-used', '3', '-row-mt', '1', '-threads', '8', out])
+    ffmpeg(['-framerate', String(FPS), '-i', path.join(dir, '%03d.jpg'), '-filter_complex', round(width), '-color_range', 'tv', '-an', '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-cpu-used', '3', '-row-mt', '1', '-threads', '8', out])
     if (statSync(out).size <= MAX_CLIP_BYTES) { console.log(`  ${width} px wide, quality ${crf}, ${Math.round(statSync(out).size / 1000)} KB, picture ${Math.round(statSync(picture).size / 1000)} KB`); break }
   }
   if (process.env.KEEP) console.log(`  frames in ${dir}`)
   else rmSync(dir, { recursive: true, force: true })
   return { poster, video: `/media/${target.slug}.webm` }
+}
+
+// "How to play": the first seconds of a round, and beside it when which key was
+// down and where the hand was. Kept small: there is one for every game.
+const HOW_FPS = 20, MAX_HOW_BYTES = 380_000
+
+async function captureHow(browser, target) {
+  const slug = target.slug.slice(6), dir = path.join(TMP, `how-${slug}`), out = path.join(OUT, 'how'), { how } = GAME_SHOTS[slug]
+  rmSync(dir, { recursive: true, force: true })
+  mkdirSync(dir, { recursive: true })
+  mkdirSync(out, { recursive: true })
+  const { page } = await openGame(browser, BASE, slug, how), many = Math.round(how.seconds * HOW_FPS)
+  let from, log
+  try {
+    from = await page.evaluate(() => window.camera.now)
+    for (let i = 0; i < many; i++) {
+      await page.screenshot({ path: path.join(dir, `${String(i).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 92 })
+      await page.evaluate((n) => window.camera.tick(n), 60 / HOW_FPS)
+    }
+    log = await page.evaluate(() => window.camera.log)
+  } finally {
+    await page.context().close()
+  }
+  // A tap is over within one frame; so that one sees it, a key stays lit a moment longer.
+  const at = (ms) => Math.max(0, Math.round((ms - from) / 10) / 100), keys = {}, down = [], hand = [], SEEN = 0.16
+  const press = (list, t) => list.push([t, how.seconds]), let_go = (list, t) => { const last = list.at(-1); if (last && last[1] === how.seconds) last[1] = Math.max(t, +(last[0] + SEEN).toFixed(2)) }
+  for (const [ms, what, ...more] of log) {
+    const t = at(ms)
+    if (what !== 'mouse') { if (more[0]) press((keys[what] ??= []), t); else if (keys[what]) let_go(keys[what], t); continue }
+    const [does, x, y] = more
+    if (does === 'down') press(down, t); else if (does === 'up') let_go(down, t)
+    if (hand.length && t - hand.at(-1)[0] < 0.08 && does === 'move') continue
+    hand.push([t, +x.toFixed(3), +y.toFixed(3)])
+  }
+  const shown = (list) => list.filter(([a, b]) => b > 0.02 && a < how.seconds)
+  const lines = how.lines.map(([t, words], i) => [t, words, ...(how.touch && how.touch[i] !== words ? [how.touch[i]] : [])])
+  writeFileSync(path.join(out, `${slug}.json`), JSON.stringify({ seconds: how.seconds, lines, keys: Object.fromEntries(Object.entries(keys).map(([k, list]) => [k, shown(list)]).filter(([, list]) => list.length)), hand, down: shown(down) }))
+  ffmpeg(['-i', path.join(dir, '000.jpg'), '-vf', 'scale=800:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '60', path.join(out, `${slug}.webp`)])
+  const clip = path.join(out, `${slug}.webm`)
+  for (const [crf, width] of [[38, 800], [43, 800], [48, 800], [52, 720], [56, 640], [60, 560]]) {
+    ffmpeg(['-framerate', String(HOW_FPS), '-i', path.join(dir, '%03d.jpg'), '-vf', `scale=${width}:-2:flags=lanczos:out_range=tv,format=yuv420p`, '-color_range', 'tv', '-an', '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-g', '60', '-cpu-used', '3', '-row-mt', '1', '-threads', '8', clip])
+    if (statSync(clip).size <= MAX_HOW_BYTES) { console.log(`  ${how.seconds} s, ${width} px wide, quality ${crf}, ${Math.round(statSync(clip).size / 1000)} KB, keys: ${Object.keys(keys).join(' ') || 'none'}, hand: ${hand.length} places`); break }
+  }
+  if (process.env.KEEP) console.log(`  frames in ${dir}`)
+  else rmSync(dir, { recursive: true, force: true })
+  const films = readdirSync(out).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort()
+  if (!process.env.OUT) writeFileSync(path.join(ROOT, 'src/components/arcade/how/films.js'), `// The games that have a film, written by scripts/capture-media.mjs with HOW=1.\nexport const FILMS = new Set([\n${films.map((f) => `  '${f}',\n`).join('')}])\n`)
 }
 
 // ── main ──────────────────────────────────────────────────────────────
@@ -404,6 +455,11 @@ async function main() {
     for (const target of targets) {
       console.log(`→ ${target.slug}`)
       try {
+        if (process.env.HOW === '1') {
+          if (GAME_SHOTS[target.slug.slice(6)]?.how) await captureHow(browser, target)
+          else console.log('  no film written for it yet')
+          continue
+        }
         if (target.kind === 'game' && GAME_SHOTS[target.slug.slice(6)]) {
           manifest[target.slug] = { title: target.title, ...await captureGame(browser, target) }
           writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))

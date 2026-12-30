@@ -281,7 +281,7 @@ const Lab = () => {
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
               <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
-                {DEMOS.length} demos to play with, from northern lights to a SQL prompt. Most of them give you their code: React, Next.js, Vue, Svelte, Angular or plain HTML, and Python, Java or C++ for the algorithms.
+                {DEMOS.length} demos to play with. Most give you their code, for React, Next.js, Vue, Svelte and more.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}

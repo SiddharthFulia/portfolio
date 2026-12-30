@@ -334,7 +334,7 @@ export default function YoutubeDl() {
         <div className='mb-5 flex flex-wrap items-end justify-between gap-3'>
           <div>
             <h2 id='yt-list' className='!text-h2'>Your downloads</h2>
-            {history.length > 0 && <p className='mt-1.5 text-[15px] tabular-nums text-ink-2'>{total} {isUnlocked ? 'from everyone' : 'from this browser'}{size ? `, ${size} in all` : ''}</p>}
+            {history.length > 0 && <p className='mt-1.5 text-[15px] tabular-nums text-ink-2'>{total} {isUnlocked ? 'from everyone' : total === 1 ? 'download' : 'downloads'}{size ? `, ${size} in all` : ''}</p>}
           </div>
           <div className='flex items-center gap-2'>
             <Button variant='subtle' className='st-tool max-sm:-ml-3.5' icon={<ReloadOutlined />} title='Refresh' aria-label='Refresh the list' onClick={loadHistory} />
@@ -352,7 +352,7 @@ export default function YoutubeDl() {
         <AutoLoad
           feed={feed} as='ul' how='right' unit={['download', 'downloads']} first={2} className='space-y-3'
           skeleton={<Bone className='!h-[132px] w-full !rounded-[22px]' />}
-          empty={<EmptyState icon={<VideoCameraOutlined />} title='Nothing here yet' hint='Your downloads show up here with their progress. Only this browser can see them.' />}
+          empty={<EmptyState icon={<VideoCameraOutlined />} title='Nothing here yet' hint='Your downloads show up here with their progress. Other visitors do not see them.' />}
         >
           {history.map(j => (
             <DownloadRow key={j.id} job={j} mine={own.includes(j)} busy={submitting}
