@@ -13,6 +13,7 @@ import GameOverlay from '../components/arcade/GameOverlay'
 import GameShell from '../components/arcade/GameShell'
 import CastPicker from '../components/arcade/runner/CastPicker'
 import { useFigure } from '../components/arcade/runner/casts'
+import { CALM_CARD, HITS } from '../components/arcade/runner/hits'
 import PowerUps from '../components/arcade/runner/PowerUps'
 import { fillStage } from '../components/arcade/stageCanvas'
 import useSound from '../components/arcade/useSound'
@@ -161,7 +162,7 @@ export default function Runner() {
 
   // Back to the choosing of who runs, and the camera goes off.
   const wait = useCallback(() => {
-    const L = live.current
+    const L = live.current, sore = L.status === 'over'
     send()
     L.run = newRun(L.level)
     L.status = 'ready'
@@ -173,7 +174,7 @@ export default function Runner() {
     setEnd(null)
     setPlace(null)
     setStatus('ready')
-    L.scene?.wait()
+    L.scene?.wait({ sore })
   }, [count, send])
 
   // The first seconds with the hand are over: now it counts.
@@ -229,9 +230,9 @@ export default function Runner() {
         const beaten = run.score > L.from
         L.status = 'over'
         L.fell = performance.now()
+        L.hit = e.hit
         L.unsent = { score: run.score, distance: Math.floor(metres(run)), difficulty: run.level, revived: run.revived }
         if (run.revived) send()
-        sounds.crash()
         count(run)
         setPowers([])
         setPlace(null)
@@ -296,7 +297,7 @@ export default function Runner() {
     if (status !== 'over') return undefined
     const L = live.current, { run, from } = L
     L.show = () => { clearTimeout(id); L.show = null; setEnd({ run, text: says(run, from) }); if (run.score > from) sounds.best() }
-    const id = setTimeout(() => L.show?.(), calm.matches ? 450 : 1300)
+    const id = setTimeout(() => L.show?.(), 1000 * (calm.matches ? CALM_CARD : HITS[L.hit].card))
     return () => { clearTimeout(id); L.show = null }
   }, [status, sounds])
   const skip = useCallback(() => { const L = live.current; if (L.show && performance.now() - L.fell > 450) L.show() }, [])

@@ -5,7 +5,7 @@
 //   const path = makePath(stage, air)
 //   path.show(way, rise)                 metres run, and how far ahead the panels rise
 //   path.up(at, lane)                    0 below the water … 1 in its place: for what stands on them
-//   path.step(x)                         a foot comes down: a ring of light runs out from it
+//   path.step(x, power, z)               a foot comes down: a ring of light runs out from it
 //   path.lead(x, strength)               the light that wanders with the hand or the wish
 //   path.sign(kind, x, z, size, color)   'low' 'high' 'left' 'right' 'both'; path.clear() before
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry, Vector3, Vector4 } from 'three'
@@ -121,7 +121,7 @@ export default function makePath(stage, air) {
     },
     up(z) { const k = Math.min(1, Math.max(0, (u.uRise.value + 4 + z) / 11)), rest = 1 - k; return 1 - rest * rest * rest },
     age(dt) { for (const s of u.uSteps.value) s.z += dt },
-    step(x, power = 1) { u.uSteps.value[next].set(x, 0, 0, power); next = (next + 1) % STEPS },
+    step(x, power = 1, z = 0) { u.uSteps.value[next].set(x, z, 0, power); next = (next + 1) % STEPS },
     lead(x, strength, feet) { u.uLead.value.set(x, strength, feet) },
     clear() { signs.count = 0 },
     sign(kind, x, z, long, color, strength) {

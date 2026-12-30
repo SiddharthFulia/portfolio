@@ -183,9 +183,9 @@ export function step(run, pace = 1) {
     o.gone = true
     if (run.shield > 0) { events.push({ type: 'saved', from: o }); continue }
     run.lives -= 1
-    if (run.lives > 0) { run.hurt = HURT_S; clear(run, HURT_S); events.push({ type: 'hurt', by: o }); continue }
+    if (run.lives > 0) { run.hurt = HURT_S; clear(run, HURT_S); events.push({ type: 'hurt', by: o, ...hitOf(run, o, false) }); continue }
     run.alive = false
-    events.push({ type: 'crash', into: o })
+    events.push({ type: 'crash', into: o, ...hitOf(run, o, true) })
     return events
   }
   for (const c of run.gold) {
@@ -210,6 +210,17 @@ export function step(run, pace = 1) {
   run.score = Math.floor(metres(run)) + run.coins * COIN
   if (!run.won && metres(run) >= goalOf(run.level)) { run.won = true; events.push({ type: 'won' }) }
   return events
+}
+
+// What it does to them: by what it was, by what they were doing, and whether they can
+// run on. `side`: where the thing stands (components/arcade/runner/hits.js).
+export function hitOf(run, o, over) {
+  const off = (o.lane - 1) * LANE - run.x, side = off < 0 ? -1 : 1
+  if (!over) return { hit: { low: 'stub', high: 'smack', wall: 'stumble' }[o.kind], side }
+  if (Math.abs(off) > 0.45) return { hit: 'side', side }
+  if (o.kind !== 'high' && run.slide > 0) return { hit: 'plow', side }
+  if (o.kind === 'low') return { hit: run.y > 0 ? 'drop' : 'trip', side }
+  return { hit: o.kind === 'high' && run.y <= 0 ? 'flip' : 'splat', side }
 }
 
 const kind = (r) => { for (const k in KINDS) { r -= KINDS[k].odds; if (r <= 0) return k } return 'wall' }
