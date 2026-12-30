@@ -20,20 +20,24 @@ const GONE = {
   loop: (line) => ["A loop did not come to an end", `The one in line ${line} ran for three seconds without a pause, so the page was stopped.`],
   stuck: () => ["The page did not answer any more", "A script kept it busy for more than five seconds, so it was stopped."],
   left: () => ["The page left for another address", "Pages stay at their place here, so it was taken away. That address may have been asked once."],
+  flood: () => ["The page sent too much at once", "More than 1,000 messages came within a second, so it was stopped."],
   stopped: () => ["Stopped", "Run starts it again from the beginning."],
 };
 function Playground({ work }) {
   const { part, net, ...text } = work.state, script = text.js + (hasScript(text.html) ? text.html : ""), sample = script === START.js;
   // Scripts run only when they are the sample or somebody asked for them: a loop
   // without an end must not come back with every letter or with a reload.
-  const [ran, setRan] = useState(null), [turn, setTurn] = useState(0), [log, setLog] = useState([]), [doc, setDoc] = useState(null), [gone, setGone] = useState(null), frame = useRef(null), beat = useRef(0), loads = useRef(0), no = useRef(0);
+  const [ran, setRan] = useState(null), [turn, setTurn] = useState(0), [log, setLog] = useState([]), [doc, setDoc] = useState(null), [gone, setGone] = useState(null), frame = useRef(null), beat = useRef(0), loads = useRef(0), no = useRef(0), heard = useRef({ since: 0, n: 0 });
   const run = sample || ran === script, waits = !run && !!script.trim();
   const end = (why, line) => { setGone(GONE[why](line)); setRan(null); }, edit = (v) => { work.set(v); if (!("part" in v)) { setGone(null); setLog([]); } };
-  useEffect(() => { const t = setTimeout(() => { loads.current = 0; beat.current = Date.now(); no.current += 1; setDoc({ n: no.current, run, text: frameOf(text, { run, net, no: no.current }) }); }, doc ? 500 : 0); return () => clearTimeout(t); }, [text.html, text.css, text.js, run, net, turn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => { loads.current = 0; beat.current = Date.now(); heard.current = { since: 0, n: 0 }; no.current += 1; setDoc({ n: no.current, run, text: frameOf(text, { run, net, no: no.current }) }); }, doc ? 500 : 0); return () => clearTimeout(t); }, [text.html, text.css, text.js, run, net, turn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const hear = (e) => { const { playground: kind, text: said } = e.data ?? {}; if (!frame.current || typeof kind !== "string") return;
       // The goodbye of a page has no sender any more in Chrome, so it carries its number
-      if (kind === "left" ? (e.source !== null && e.source !== frame.current.contentWindow) || said !== String(no.current) : e.source !== frame.current.contentWindow) return; beat.current = Date.now(); if (kind === "left" || kind === "loop") end(kind, /^\d+( of the HTML)?$/.test(said) ? said : "?"); else if (kind !== "beat") setLog((l) => [...l, [kind, String(said)]].slice(-300)); };
+      if (kind === "left" ? (e.source !== null && e.source !== frame.current.contentWindow) || said !== String(no.current) : e.source !== frame.current.contentWindow) return;
+      // The console in the frame ends after 300 lines, so this many come from a script that writes to us by itself
+      const count = heard.current, now = Date.now(); if (count.n > 1000) return; if (now - count.since > 1000) Object.assign(count, { since: now, n: 0 }); if ((count.n += 1) > 1000) { end("flood"); return; }
+      beat.current = now; if (kind === "left" || kind === "loop") end(kind, /^\d+( of the HTML)?$/.test(said) ? said : "?"); else if (["log", "warn", "error"].includes(kind) && typeof said === "string") setLog((l) => [...l, [kind, said.slice(0, 4000)]].slice(-300)); };
     window.addEventListener("message", hear); return () => window.removeEventListener("message", hear);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!doc?.run || gone) return undefined; let missed = 0; const t = setInterval(() => { missed = document.hidden || Date.now() - beat.current < 4000 ? 0 : missed + 1; if (missed > 1) end("stuck"); }, 1000); return () => clearInterval(t); }, [doc, gone]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,9 +71,11 @@ const LOOKS = { // back, text, comment, keyword, string, number, tag, function, 
 };
 const BACKS = { dawn: ["#ffb25e", "#f0567a", "#b04be0"], sea: ["#36c5b0", "#3b7bf0"], leaf: ["#c5e063", "#2fa866"], stone: ["#d8d5cf", "#a9a49c"], none: null };
 const AT = { "": 1, c: 2, k: 3, s: 4, d: 4, n: 5, t: 6, a: 7, f: 7, o: 8, r: 3 };
-const MOST = 200;
+const MOST = 200, WIDEST = 400;
+// Cut before it is coloured: a pasted file can be a thousand times longer than what fits in a picture
+const drawn = (code) => code.split(/\r\n?|\n/, MOST).map((l) => (l.length > WIDEST ? `${l.slice(0, WIDEST).replace(/[\ud800-\udbff]$/, "")}…` : l).replace(/\t/g, "  ")).join("\n").trimEnd();
 export function drawCode(s, scale = 2) {
-  const { code, lang, look, back, size, pad, numbers, bar, title } = s, L = LOOKS[look], lines = paintLines(code.replace(/\r\n?/g, "\n").replace(/\t/g, "  ").replace(/\s+$/, ""), lang).slice(0, MOST);
+  const { code, lang, look, back, size, pad, numbers, bar, title } = s, L = LOOKS[look], lines = paintLines(drawn(code), lang);
   const font = (kind) => `${kind === "c" ? "italic " : ""}${look === "print" && kind === "k" ? "700 " : ""}${size}px "Cascadia Code", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace`;
   const probe = canvas(1, 1).getContext("2d"); probe.font = font("");
   const letter = probe.measureText("0").width, row = Math.round(size * 1.6), gutter = numbers ? letter * (String(lines.length).length + 2) : 0, head = bar ? Math.round(size * 2.6) : 0, inner = Math.round(size * 1.4);
@@ -83,7 +89,7 @@ export function drawCode(s, scale = 2) {
   return c;
 }
 function Picture({ work }) {
-  const s = work.state, box = useRef(null), [size, setSize] = useState(null), many = useMemo(() => s.code.split("\n").length > MOST, [s.code]), empty = !s.code.trim();
+  const s = work.state, box = useRef(null), [size, setSize] = useState(null), [many, long] = useMemo(() => { const l = s.code.split("\n"); return [l.length > MOST, l.slice(0, MOST).some((x) => x.length > WIDEST)]; }, [s.code]), empty = !s.code.trim();
   useEffect(() => { if (empty || !box.current) return; const c = drawCode(s, Number(s.scale)); c.setAttribute("role", "img"); c.setAttribute("aria-label", "Your code as a picture"); box.current.replaceChildren(c); setSize([c.width, c.height]); }, [s, empty]);
   const name = `${(s.title.trim() || "code").replace(/[^\w.-]+/g, "-")}.png`;
   return (
@@ -97,7 +103,7 @@ function Picture({ work }) {
       </div>
       <div className="tl-panel">
         {empty ? <p className="tl-nothing m-auto">Paste some code and it becomes a picture.</p> : <div ref={box} className="cd-shot" />}
-        {!empty && size && <p className="tl-hint mt-3">{size[0].toLocaleString("en-US")} × {size[1].toLocaleString("en-US")} pixels{many ? `. Only the first ${MOST} lines are drawn.` : ""}</p>}
+        {!empty && size && <p className="tl-hint mt-3">{size[0].toLocaleString("en-US")} × {size[1].toLocaleString("en-US")} pixels{many ? `. Only the first ${MOST} lines are drawn.` : ""}{long ? `${many ? "" : "."} Long lines end after ${WIDEST} letters.` : ""}</p>}
         {!empty && <div className="tl-actions mt-4"><SavePicture s={s} name={name} /></div>}
       </div>
     </div>
