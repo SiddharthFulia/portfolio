@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animated text</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; align-content: center; background: #0a0a0e; }
+
+  /* @include {effect}/AnimatedText.module.css */
+</style>
+</head>
+<body>
+
+<p class="text">Hello World!</p>
+
+<script>
+  // Cuts the text into letters and numbers them. The movement is in the CSS.
+  for (const text of document.querySelectorAll('.text')) {
+    const spoken = document.createElement('span')
+    const letters = document.createElement('span')
+    spoken.className = 'spoken'
+    spoken.textContent = text.textContent
+    letters.className = 'letters'
+    letters.setAttribute('aria-hidden', 'true')
+    letters.style.setProperty('--count', [...text.textContent].length)
+    for (const [i, char] of [...text.textContent].entries()) {
+      const letter = document.createElement('span')
+      letter.className = 'letter'
+      letter.style.setProperty('--i', i)
+      letter.textContent = char
+      letters.append(letter)
+    }
+    text.replaceChildren(spoken, letters)
+  }
+</script>
+</body>
+</html>

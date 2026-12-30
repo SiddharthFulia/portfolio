@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animated text</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; align-content: center; background: #0a0a0e; }
+
+  /* @include scramble/AnimatedText.module.css */
+</style>
+</head>
+<body>
+
+<p class="text">
+  <span class="spoken">Hello World!</span>
+  <span class="letters" aria-hidden="true"></span>
+</p>
+
+<script>
+  /* @include core/startScramble.js */
+
+  const pace = 80 // ms
+  const text = document.querySelector('.spoken').textContent
+  const row = document.querySelector('.letters')
+  const spans = [...text].map(() => document.createElement('span'))
+  row.style.setProperty('--count', spans.length)
+  row.append(...spans)
+
+  startScramble(text, pace, (letters, solved) => {
+    for (const [i, span] of spans.entries()) {
+      span.textContent = letters[i]
+      span.className = i < solved ? 'letter right' : 'letter'
+    }
+  })
+</script>
+</body>
+</html>

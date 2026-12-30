@@ -30,6 +30,7 @@ export const LAB_KITS = {
   warp: UI,
   neon: UI,
   morphing: UI,
+  textanim: UI,
   sorting: ALGO,
   pathfinding: ALGO,
   bst: ALGO,

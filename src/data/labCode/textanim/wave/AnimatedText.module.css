@@ -1,0 +1,24 @@
+/* Wave: the letters swing up and down without end. */
+.text {
+  --first: #22d3ee;
+  --second: #a855f7;
+  --pace: 80ms; /* longer is slower */
+  container-type: inline-size;
+  margin: 0;
+}
+
+/* --i is the number of the letter. The delay is negative, so every letter is a little
+   further along than the one before it: that turns one movement into a wave. */
+.letter {
+  display: inline-block;
+  color: color-mix(in srgb, var(--second) calc(100% * var(--i) / var(--count)), var(--first));
+  text-shadow: 0 0 10px color-mix(in srgb, currentColor 27%, transparent);
+  animation: wave calc(var(--pace) * 42) calc(var(--pace) * var(--i) * -3.3) ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%, 100% { translate: 0 -15px; }
+  50% { translate: 0 15px; }
+}
+
+/* @include core/letters.css */
