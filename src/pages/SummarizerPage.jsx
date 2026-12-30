@@ -118,8 +118,8 @@ export default function SummarizerPage() {
           <div className="flex flex-wrap items-center gap-2">
             {text ? <Button variant="subtle" className="st-link -ml-2" onClick={() => change('')}>Clear</Button> : (
               <>
-                <Button className="min-h-[44px] !px-5" onClick={paste}>Paste</Button>
-                <Button className="min-h-[44px] !px-5" onClick={() => change(EXAMPLE)}>Try an example</Button>
+                <Button className="min-h-[44px] !px-5 sm:min-h-[52px]" onClick={paste}>Paste</Button>
+                <Button className="min-h-[44px] !px-5 sm:min-h-[52px]" onClick={() => change(EXAMPLE)}>Try an example</Button>
               </>
             )}
             <Button variant="primary" className="st-go sm:ml-auto sm:!w-auto sm:!px-8" disabled={loading} onClick={summarize}>{loading ? 'Reading' : 'Make it short'}</Button>
