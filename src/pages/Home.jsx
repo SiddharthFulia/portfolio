@@ -119,9 +119,7 @@ const Home = () => {
         <TechRow items={STACK} />
 
         <section className="cv-auto mx-auto max-w-container px-6 py-24 md:py-28">
-          <Reveal>
-            <p className="eyebrow">The short version</p>
-          </Reveal>
+          <p className="eyebrow">The short version</p>
           <SplitHeading
             as="h2"
             className="mt-4 max-w-[24ch] text-panel sm:text-h1"
