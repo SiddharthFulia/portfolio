@@ -38,7 +38,7 @@ export default {
   ],
   call: {
     name: 'longestWay',
-    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -1000, max: 1000, least: 0, upTo: 100000, most: 11 } },
+    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -1000, max: 1000, least: 0, upTo: 20000, most: 11 } },
     gives: 'int',
   },
   examples: [
@@ -47,7 +47,7 @@ export default {
     { in: { root: [5] }, out: 0, why: 'There is no second node to go to.' },
   ],
   limits: [
-    { is: '0 to 100,000 nodes', so: 'There are about 5 billion pairs of nodes. Trying each pair is out of the question.' },
+    { is: '0 to 20,000 nodes', so: 'There are about 200 million pairs of nodes, and the way between each two would have to be walked.' },
     { is: 'At most 500 levels', so: 'Measuring from every node anew can cost 500 looks at the same node. A recursion of this depth works in every language here.', met: ({ root }) => levels(root) === 500 },
   ],
   hints: [
@@ -74,7 +74,7 @@ export default {
     { name: 'Several longest ways', in: { root: [1, 2, 3, 4, 5, 6, 7] } },
     { name: '500 levels', in: { root: deep(500) } },
   ],
-  large: [1000, 100000],
+  large: [1000, 20000],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, 99) }),
   worst: (n) => ({ root: deep(n) }),
 

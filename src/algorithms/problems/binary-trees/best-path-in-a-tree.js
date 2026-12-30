@@ -37,7 +37,7 @@ export default {
   ],
   call: {
     name: 'bestPath',
-    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -1000, max: 1000, least: 1, upTo: 100000, most: 11 } },
+    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -1000, max: 1000, least: 1, upTo: 20000, most: 11 } },
     gives: 'int',
   },
   examples: [
@@ -46,8 +46,8 @@ export default {
     { in: { root: [1, 4, null, 7, 6] }, out: 17, why: 'The path 7, 4, 6. The 1 cannot be added: a path that comes from the 7 and goes on to the 1 has to leave out the 6.' },
   ],
   limits: [
-    { is: '1 to 100,000 places', so: 'Two ends can be chosen in about 5 billion ways, far too many to add up each path.' },
-    { is: 'Values from -1,000 to 1,000', so: 'The largest sum is 100 million at most, that fits into 32 bits. All values may be negative.' },
+    { is: '1 to 20,000 places', so: 'Two ends can be chosen in about 200 million ways, and each of these paths would have to be added up.' },
+    { is: 'Values from -1,000 to 1,000', so: 'With 500 levels a path has fewer than 1,000 places, so its sum stays below 1 million. All values may be negative.' },
     { is: 'At most 500 levels', so: 'There is room for one open call per level, also in Python.', met: ({ root }) => levels(root) === 500 },
   ],
   hints: [
@@ -78,7 +78,7 @@ export default {
     { name: 'Smallest and largest value', in: { root: [-1000, 1000, 1000] } },
     { name: '500 levels', in: { root: deep(500) } },
   ],
-  large: [1000, 100000],
+  large: [1000, 20000],
   random: (r, n = r.int(1, 11)) => ({ root: n > 11 ? r.tree(n, -1000, 1000) : r.tree(n, r.pick([-20, -20, -9, -30]), r.pick([20, 9, 20, -1])) }),
   worst: (n) => ({ root: deep(n) }),
 
