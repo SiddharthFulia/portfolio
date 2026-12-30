@@ -17,6 +17,8 @@ export default {
 
   // ── Percentages and proportions
   "percentage-calculator": [
+    { with: { ask: "share", part: "1", all: "3" }, want: (r) => r.big.value === "33.333333%" && /rounded$/.test(r.big.note) },
+    { with: { ask: "of", p: "10", all: "0.3" }, want: (r) => r.big.value === "0.03" && !/rounded/.test(r.big.note) },
     { want: "36" },
     { with: { ask: "of", p: "0.1", all: "0.3" }, want: "0.0003" },
     { with: { ask: "share", part: "36", all: "240" }, want: "15%" },
@@ -29,7 +31,11 @@ export default {
     { with: { p: "" }, error: /percentage/ },
   ],
   "discount-calculator": [
-    { want: "50.34" },                                                    // 79.90 x 0.7 = 55.93, x 0.9 = 50.337
+    { want: "55.93" },                                                    // 79.90 x 0.7
+    { with: { more: "10" }, want: both("50.34", { "You save": "29.56" }) }, // x 0.9 = 50.337
+    { with: { price: "1.299,00", off: "12,5", more: "" }, want: "1,136.63" }, // 1299 x 0.875 = 1136.625
+    { with: { off: "130" }, error: /discount/ },
+    { with: { pieces: "1.5" }, error: /whole number/ },
     { with: { price: "100", off: 20, more: 20 }, want: (r) => r.big.value === "64.00" && /36%/.test(r.note) },
     { with: { price: "19.99", off: 0, more: 0, pieces: 3 }, want: "59.97" },
     { with: { price: "0" }, error: /price/ },
@@ -144,6 +150,7 @@ export default {
     { with: { n: "2.5" }, error: /whole number/ },
   ],
   "number-sequences": [
+    { with: { n: 13 }, want: (r) => r.big.value === "144" && /F\(12\)/.test(r.big.note) },
     { want: (r) => r.text.endsWith("34, 55, 89") && row(r, "Sum of them all") === "232" },
     { with: { n: 100 }, want: (r) => r.text.endsWith(", 218922995834555169026") },
     { with: { kind: "add", start: "x" }, error: /number/ },
@@ -151,6 +158,8 @@ export default {
 
   // ── Algebra
   "solve-equation": [
+    { with: { eq: "x² = 1,5x" }, want: "x = 0, x = 3/2" },
+    { want: (r) => /1\. |x² \u2212 2x \u2212 3 = 0/.test(JSON.stringify(r.node)) },
     { want: "x = -1, x = 3" },
     { with: { eq: "3x + 5 = 20" }, want: "x = 5" },
     { with: { eq: "x^3 - 6x^2 + 11x - 6 = 0" }, want: "x = 1, x = 2, x = 3" },
@@ -172,6 +181,7 @@ export default {
     { with: { eqs: "x + y" }, error: /.+/ },
   ],
   "matrix-calculator": [
+    { with: { op: "inv", a: "2 0\n0 3" }, want: both("1/2 0\n0 1/3", { "As decimals": "0.5 0\n0 0.333333" }) },
     { with: { op: "det", a: "1,5 2,5\n1 3" }, want: "2" },
     { with: { op: "det", a: "1,2\n3,4" }, want: "-2" },
     { want: /0\s+4\s*\n\s*-1\s+12/ },
@@ -181,6 +191,7 @@ export default {
     { with: { a: "1 2 3", b: "1 2" }, error: /.+/ },
   ],
   "complex-numbers": [
+    { with: { a: "1,5+2i", b: "−1" }, want: "0.5 + 2i" },
     { want: "4 + 2i" },
     { with: { op: "mul" }, want: "11 - 2i" },
     { with: { op: "div" }, want: "-1 + 2i" },
@@ -190,7 +201,7 @@ export default {
 
   // ── Shapes and points
   "triangle-calculator": [
-    { want: rows({ "Side c": "6.244998", "Angle C": "60°" }) },
+    { want: (r) => r.rows[0].join() === "Side c,6.244998" && row(r, "Angle A") === "76.1021°" && row(r, "Angle C") === undefined },
     { with: { a: "13", b: "14", c: "15", angleC: "" }, want: "84" },      // Heron: sqrt(21 x 8 x 7 x 6)
     { with: { a: "3", b: "4", c: "5", angleC: "" }, want: both("6", { "Angle C": "90°" }) },
     { with: { a: "1", b: "2", c: "9", angleC: "" }, error: /.+/ },
@@ -317,6 +328,11 @@ export default {
     { with: { n: "1.5" }, error: /whole/ },
   ],
   "working-days": [
+    // counted by hand on the calendars of gov.uk and opm.gov
+    { with: { from: "2026-12-01", to: "2026-12-31", land: "uk" }, want: (r) => r.big.value === "21" && r.table.rows.map((x) => x[1]).join() === "Fri, 25 Dec 2026,Mon, 28 Dec 2026" },
+    { with: { from: "2027-01-01", to: "2027-12-31", land: "us" }, want: both("249", { "Holidays on working days": "12" }) }, // 261 days, New Year's Day of 2028 is free on 31 December 2027
+    { with: { from: "2026-08-01", to: "2026-08-31", land: "in" }, want: (r) => r.big.value === "21" && r.table.rows[0][2] === "on a weekend" },
+    { with: { from: "2027-01-01", to: "2027-01-31", holidays: "26/01/2027", hours: "7,5" }, want: (r) => r.big.value === "20" && r.big.note === "150 hours" && r.table.rows[0][1] === "Tue, 26 Jan 2027" },
     { with: { from: "2026-12-01", to: "2026-12-31", holidays: "25 December 2026\n2026-12-26" }, want: both("22", { "Holidays on working days": "1" }) },
     { with: { from: "2026-12-01", to: "2026-12-31", off: "fri" }, want: "23" },
     { with: { holidays: "xmas" }, error: /2026-12-25/ },
