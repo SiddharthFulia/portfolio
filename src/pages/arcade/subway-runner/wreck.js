@@ -14,7 +14,7 @@
 //   wreck.clear()         whole again, and gone
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)') // then they sit in front of it: a knock, and nothing comes down on them
 const { sin, cos, exp, PI, min, max, abs, sign } = Math
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v))
 const soft = (t) => { t = clamp(t); return t * t * (3 - 2 * t) }
@@ -103,10 +103,10 @@ export default function makeWreck({ things, bits, sounds }) {
     begin({ hit, side }) {
       lamps('board', { trip: [0.1, 0.34], side: side > 0 ? [0.03, 0.4] : [0.4, 0.03], plow: [0.06, 0.09], drop: side > 0 ? [null, 0.12] : [0.12, null] }[hit])
       after(0, () => { splinters(hit === 'plow' ? 16 : 9, 0.5, 0.6); sounds.thing('board', w.force) })
-      if (hit === 'trip') after(0.52, () => { sounds.thing('board', 0.7); bits.dust(8, { ...here(0, 0.12, 1.2), wide: 8, speed: 1.4, life: 0.7 }) })
+      if (hit === 'trip' && !calm.matches) after(0.52, () => { sounds.thing('board', 0.7); bits.dust(8, { ...here(0, 0.12, 1.2), wide: 8, speed: 1.4, life: 0.7 }) })
     },
     move({ t, hit, side, force }, dt) {
-      const fell = hit === 'trip' ? clamp((t - 0.22) / 0.3) : 0
+      const fell = hit === 'trip' && !calm.matches ? clamp((t - 0.22) / 0.3) : 0
       const tips = { trip: -0.13 * soft(t / 0.05) * (1 - soft((t - 0.16) / 0.1)) + (PI / 2) * fell * fell - abs(swing(t - 0.52, 0.16, 16, 6)), plow: -0.17 * soft(t / 0.05) + swing(t, 0.05, 34, 5), drop: -0.09 * soft(t / 0.04) + swing(t, 0.06, 30, 4), side: swing(t, 0.05, 26, 4) }[hit]
       const shove = hit === 'plow' ? 0.24 * force * soft(t / 0.12) : 0, by = hit === 'side' ? side * 0.26 * force * soft(t / 0.14) : 0
       put('board', { rx: tips, z: -shove, x: by, ry: hit === 'side' ? -side * 0.3 * soft(t / 0.16) : swing(t, 0.03, 20, 4), rz: hit === 'side' ? swing(t, 0.07, 24, 4) : 0, y: hit === 'side' ? abs(swing(t, 0.05, 22, 5)) : 0 })
@@ -155,9 +155,9 @@ export default function makeWreck({ things, bits, sounds }) {
       const press = t > jet && !calm.matches ? 0.006 * sin(t * 90) : 0
       put('feet')
       put('pipe', { rz: swing(t, 0.045, 62, 5) + press, y: abs(swing(t, 0.03, 50, 6)), rx: swing(t, 0.05, 40, 5) })
-      const open = hit === 'trip' ? 0.75 : hit === 'side' ? 0.45 : 0, swung = open * soft((t - 0.08) / 0.22) + swing(t - 0.2, open * 0.4, 11, 2.6)
+      const open = calm.matches ? 0 : hit === 'trip' ? 0.75 : hit === 'side' ? 0.45 : 0, swung = open * soft((t - 0.08) / 0.22) + swing(t - 0.2, open * 0.4, 11, 2.6)
       put('board', { ry: -swung, rz: -0.05 * soft(t / 0.1), z: swing(t, 0.02, 44, 5) })
-      if (t < w.loose.wheel.at) put('wheel', { ry: 9 * t, y: abs(swing(t, 0.03, 50, 6)) }); else flies('wheel', dt)
+      if (t < w.loose.wheel.at && !calm.matches) put('wheel', { ry: 9 * t, y: abs(swing(t, 0.03, 50, 6)) }); else flies('wheel', dt)
       if (hit === 'drop' && !calm.matches) put('wheel', { ry: 14 * (1 - exp(-t * 1.4)) })
       lampsMove(dt)
       if (t < jet) return
@@ -181,7 +181,7 @@ export default function makeWreck({ things, bits, sounds }) {
       const rx = hit === 'splat' ? 0.045 * soft(t / 0.03) * (1 - soft((t - 0.5) / 0.3)) + swing(t - 0.55, 0.1, 5, 1.6) + swing(t, 0.02, 60, 9) : swing(t, far, 5.4, 1.5)
       put('frame', { rz: (hit === 'side' ? side : 0.4) * swing(t, 0.03, 21, 3), rx: swing(t, 0.018, 26, 4) })
       put('board', { rx, rz: hit === 'side' ? side * swing(t, 0.17, 6.5, 1.5) : swing(t, 0.035, 9, 2), ry: swing(t, 0.05, 8, 2) })
-      for (let i = 0; i < 3; i++) { follow(`lamp${i}`, 'board'); const off = 0.2 + i * 0.26; glow(`lamp${i}`, t > off + 0.1 ? 0.03 : t > off && sin(t * 90) > 0 ? 0.1 : 1) }
+      for (let i = 0; i < 3; i++) { follow(`lamp${i}`, 'board'); const off = 0.2 + i * 0.26; glow(`lamp${i}`, t > off + 0.1 ? 0.03 : t > off && sin(t * 90) > 0 && !calm.matches ? 0.1 : 1) }
     },
   }
 
@@ -207,8 +207,8 @@ export default function makeWreck({ things, bits, sounds }) {
       put('frame', { rz: swing(t, 0.014, 24, 3), rx: swing(t, 0.012, 30, 4) })
       put('cloth')
       // It bulges round the head, closes from both sides, and one corner lets go.
-      const at = soft(t / 0.05), full = at * (1 - 0.75 * soft((t - 0.35) / 0.5)), wraps = hit === 'splat' ? 0.34 * full : 0.12 * full
-      const kick = hit === 'splat' ? swing(t - 0.4, 0.2, 5, 1.6) : swing(t, 0.62 * force, 5, 1.4), drop = soft((t - 0.45) / 0.55), e = -side, wave = calm.matches ? 0 : 0.035 * exp(-t * 0.9) * at
+      const at = soft(t / 0.05), full = at * (1 - 0.75 * soft((t - 0.35) / 0.5)), wraps = calm.matches ? 0 : hit === 'splat' ? 0.34 * full : 0.12 * full
+      const kick = hit === 'splat' ? swing(t - 0.4, 0.2, 5, 1.6) : swing(t, 0.62 * force, 5, 1.4), drop = calm.matches ? 0 : soft((t - 0.45) / 0.55), e = -side, wave = calm.matches ? 0 : 0.035 * exp(-t * 0.9) * at
       bent('cloth', (x, y, z, o) => {
         const k = clamp((y - 0.98) / 1.2), low = 1 - k, near = bell(x - hx, 0.36) * bell(y - hy, 0.42), beside = bell(abs(x - hx) - 0.62, 0.2) * bell(y - hy, 0.55)
         const u = clamp((x * e + 0.88) / 1.76), hangs = drop * u * u

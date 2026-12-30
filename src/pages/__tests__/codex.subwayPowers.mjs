@@ -2,6 +2,8 @@
 // called, and where the camera goes then. Run with: node src/pages/__tests__/codex.subwayPowers.mjs
 
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { changeLane, comes, hitOf, jump, LAYERS, MOST_S, newRun, pace, POWERS, POWER_S, slide, step } from '../arcade/subway-runner/engine.js'
 import newFall from '../arcade/subway-runner/fall.js'
 import { DIFFICULTIES } from '../arcade/subway-runner/rules.js'
@@ -189,4 +191,46 @@ console.log('PASS each way to crash has its own name, and knows the side')
     many += 1
   }
   console.log(`PASS ${many} falls: they touch within a tenth of a second, and the camera goes round through free air`)
+}
+
+// ── with reduced motion they sit down before the thing: no piece of it comes to them ──
+{
+  globalThis.window = { matchMedia: () => ({ matches: true, addEventListener() {} }) }
+  const { outputFiles: [bundle] } = await build({
+    stdin: { contents: "export { default as makeThings } from './things.js'; export { default as makeWreck } from './wreck.js'; export * from 'three'", resolveDir: fileURLToPath(new URL('../arcade/subway-runner/', import.meta.url)) },
+    bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error',
+  })
+  const { makeThings, makeWreck, Scene, Fog, Vector3, Matrix4 } = await import(`data:text/javascript;base64,${Buffer.from(bundle.contents).toString('base64')}`)
+  const scene = Object.assign(new Scene(), { fog: new Fog('#fff', 1, 2) }), things = makeThings({ scene, bend: (m) => m }, null)
+  const wreck = makeWreck({ things, bits: new Proxy({}, { get: () => () => {} }), sounds: { thing() {} } }), v = new Vector3(), m = new Matrix4()
+  let many = 0
+  for (const [kind, hits] of [[0, ['trip', 'plow', 'drop', 'side']], [1, ['flip', 'splat', 'side']]]) for (const where of [0, 1, 2]) for (const hit of hits) for (const side of [-1, 1]) for (const force of [0.8, 1.3]) {
+    const { name, front, half, under = 0 } = things.size(kind, where), parts = Object.entries(things.pieces[kind][where])
+    // How far a corner is in the place where they sit; what hangs may stay above the legs.
+    const inside = hit === 'side'
+      ? () => (Math.abs(v.z) < 0.5 && v.y > 0.1 && v.y < 1.3 ? -side * v.x - half - 0.02 : -1)
+      : () => (v.y > 0.1 && v.y < 1.3 && Math.abs(v.x) < 1 ? Math.max(v.z - front, Math.abs(v.x) < 0.5 && v.z > front - 0.4 && under ? under - v.y : -1) : -1)
+    const worst = () => {
+      let far = -1, which = ''
+      for (const [part, { mesh }] of parts) {
+        if (!mesh.visible) continue
+        mesh.getMatrixAt(0, m)
+        const { position } = mesh.geometry.attributes
+        for (let i = 0; i < position.count; i++) { v.fromBufferAttribute(position, i).applyMatrix4(m); const d = inside(); if (d > far) { far = d; which = part } }
+      }
+      return [far, which]
+    }
+    wreck.hit({ kind, where, hit, side, force, dx: 0.1, high: hit === 'splat' ? 0.6 : 0, x: 0, room: { left: 2, right: 2 } })
+    wreck.update(0, 0)
+    const [rest] = worst()
+    for (let i = 1; i <= 90; i++) {
+      wreck.update(STEP, 0)
+      if (i % 6) continue
+      const [far, part] = worst()
+      assert.ok(far <= Math.max(rest, 0) + 0.06, `${name}, ${hit}: its ${part} comes ${far.toFixed(2)} m towards them after ${(i * STEP).toFixed(1)} s`)
+    }
+    wreck.clear()
+    many += 1
+  }
+  console.log(`PASS ${many} crashes with reduced motion: nothing falls on who sits there`)
 }
