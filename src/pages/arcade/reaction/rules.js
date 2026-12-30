@@ -11,7 +11,7 @@ export const MODES = { single: 'Single', sequence: 'Average', stroop: 'Stroop' }
 export const DIFFICULTIES = {
   Easy:   { minWait: 2000, maxWait: 4000, trialCount: 3,  falseStartPenalty: 0,   under: 400 },
   Medium: { minWait: 1200, maxWait: 3600, trialCount: 5,  falseStartPenalty: 100, under: 290 },
-  Hard:   { minWait: 500,  maxWait: 1500, trialCount: 10, falseStartPenalty: 200, under: 260 },
+  Hard:   { minWait: 500,  maxWait: 1500, trialCount: 10, falseStartPenalty: 200, under: 270 },
 }
 // To choose among six colours takes more than twice as long as to press at once.
 export const limitOf = (mode, { under }) => (mode === 'stroop' ? Math.round(under * 0.26) * 10 : under)
