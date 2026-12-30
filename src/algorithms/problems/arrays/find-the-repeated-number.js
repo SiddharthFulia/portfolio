@@ -5,7 +5,7 @@ function trail(keys) {
   const way = [], at = new Map()
   let i = 0
   while (!at.has(i)) { at.set(i, way.length); way.push(i); i = keys[i] }
-  const door = at.get(i), round = way.length - door, high = Math.max(0.7, round / 5), wide = high * 1.25
+  const door = at.get(i), round = way.length - door, high = Math.max(0.7, round / 5), wide = high * 1.7
   // An odd circle is tilted, or an arrow would come in from straight above, where the names of the walkers stand
   const tilt = round % 2 && round > 1 ? Math.PI / (2 * round) : 0
   const pos = way.map((_, k) => {
