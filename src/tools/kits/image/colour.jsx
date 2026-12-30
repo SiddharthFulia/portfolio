@@ -35,7 +35,7 @@ function Spots({ state, work }) {
       <p className="tl-hint">{list.length ? `${list.length} ${list.length === 1 ? "place" : "places"} chosen.` : "It starts with the four corners of the picture."}</p>
       {list.length > 0 && (
         <div className="im-row">
-          <span className="im-swatches">{list.map((s, i) => <button key={i} type="button" aria-label={`Take back ${s.hex}`} title="Take back" onClick={() => work.set({ spots: list.filter((_, k) => k !== i) })}><i style={{ background: s.hex }} /></button>)}</span>
+          <span className="im-swatches">{list.map((s, i) => <Button variant="bare" key={i} aria-label={`Take back ${s.hex}`} title="Take back" onClick={() => work.set({ spots: list.filter((_, k) => k !== i) })}><i style={{ background: s.hex }} /></Button>)}</span>
           <Button variant="tonal" onClick={() => work.set({ spots: list.slice(0, -1) })} icon={<Undo2 size={16} aria-hidden />}>Take back</Button>
         </div>
       )}
@@ -77,7 +77,7 @@ function Picker({ tool, work }) {
       <Open work={work} sample />
       <div className="tl-panel im-set">
         <div className="im-color" style={{ background: now, color: inkOn(now) }}><b>{now.toUpperCase()}</b></div>
-        <ul className="tl-rows">{names.map(([k, t]) => <li key={k}><span>{k}</span><button type="button" className="tl-value" title="Copy" onClick={() => copyText(t)}><span>{t}</span></button></li>)}</ul>
+        <ul className="tl-rows">{names.map(([k, t]) => <li key={k}><span>{k}</span><Button variant="bare" className="tl-value" title="Copy" onClick={() => copyText(t)}><span>{t}</span></Button></li>)}</ul>
       </div>
     </>}>
       <Stage canvas={shown} error={error} label={tool.name} hold={false} note="Move over the picture, press to keep a colour." over={small && <Dropper small={small} onLook={setSeen} onPick={(hex) => { setSeen(null); keep(hex); copyText(hex); }} />} />
@@ -88,7 +88,7 @@ function Picker({ tool, work }) {
     </Desk>
   );
 }
-const Swatches = ({ list, share }) => <ul className="tl-swatches">{list.map((c, i) => <li key={`${c}${i}`}><button type="button" onClick={() => copyText(c)} title={`Copy ${c}`}><i style={{ background: c }} /><span>{c}{share && <small className="im-share"> {share[i]}</small>}</span></button></li>)}</ul>;
+const Swatches = ({ list, share }) => <ul className="tl-swatches">{list.map((c, i) => <li key={`${c}${i}`}><Button variant="bare" onClick={() => copyText(c)} title={`Copy ${c}`}><i style={{ background: c }} /><span>{c}{share && <small className="im-share"> {share[i]}</small>}</span></Button></li>)}</ul>;
 export const colorPickerImage = { kind: "page", start: { colors: [] }, titleOf: (s, files) => files[0]?.name || s.colors.join(" "), Page: Picker };
 
 // ── The main colours ──

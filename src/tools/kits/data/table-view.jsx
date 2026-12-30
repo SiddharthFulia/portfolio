@@ -142,7 +142,7 @@ export const csvColumns = {
               <ul className="dt-plan">
                 {plan.map((p, i) => (
                   <li key={p.from} data-off={!p.on || undefined} data-drag={drag === i || undefined}>
-                    <button type="button" className="dt-grip" aria-label={`Move ${p.from}. Use the arrow keys.`} onPointerDown={(e) => hold(e, i)} onKeyDown={(e) => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { e.preventDefault(); move(i, i + d); } }}><i aria-hidden /></button>
+                    <Button variant="bare" className="dt-grip" aria-label={`Move ${p.from}. Use the arrow keys.`} onPointerDown={(e) => hold(e, i)} onKeyDown={(e) => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { e.preventDefault(); move(i, i + d); } }}><i aria-hidden /></Button>
                     <label className="tl-switch"><input type="checkbox" role="switch" aria-label={`Keep ${p.from}`} checked={p.on} onChange={(e) => change(i, { on: e.target.checked })} /><i aria-hidden /></label>
                     <input className="tl-input" aria-label={`New name of ${p.from}`} value={p.name} disabled={!p.on} onChange={(e) => change(i, { name: e.target.value })} />
                   </li>

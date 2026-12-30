@@ -66,14 +66,14 @@ function Page({ work }) {
         <ul ref={grid} className="tx-feed" data-gaps={gaps || undefined} style={{ "--shape": `${W} / ${H}` }}>
           {pics.map((p, i) => (
             <li key={i} data-tile={i} data-held={held === i || undefined}>
-              <button type="button" disabled={!own} aria-label={`Post ${total - i}${own ? `, ${files[i]?.name}. Arrow keys move it.` : ", an example"}`} aria-pressed={on === i}
+              <Button variant="bare" disabled={!own} aria-label={`Post ${total - i}${own ? `, ${files[i]?.name}. Arrow keys move it.` : ", an example"}`} aria-pressed={on === i}
                 onClick={() => setOn(on === i ? null : i)}
                 onKeyDown={(e) => { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key]; if (d) { e.preventDefault(); const to = i + d; if (to >= 0 && to < files.length) { move(i, to); requestAnimationFrame(() => grid.current.querySelector(`[data-tile="${to}"] button`)?.focus()); } } }}
                 onPointerDown={(e) => { if (!own || e.button) return; e.currentTarget.setPointerCapture(e.pointerId); setHeld(i); }}
                 onPointerMove={(e) => { if (held === null) return; const to = under(e); if (to !== null && to !== held) { move(held, to); setHeld(to); } }}
                 onPointerUp={() => setHeld(null)} onPointerCancel={() => setHeld(null)}>
                 <Tile pic={p} shape={shape} /><b>{total - i}</b>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

@@ -50,7 +50,7 @@ function Meta({ file, meta, clean, size }) {
         </section>
       )}
       {[["The picture", size], ...meta.groups].map(([title, rows]) => (
-        <section key={title}><h2 className="im-title">{title}</h2><ul className="tl-rows">{rows.map(([k, v], i) => <li key={`${k}${i}`}><span>{k}</span><button type="button" className="tl-value" title="Copy" onClick={() => copyText(v)}><span>{v}</span></button></li>)}</ul></section>
+        <section key={title}><h2 className="im-title">{title}</h2><ul className="tl-rows">{rows.map(([k, v], i) => <li key={`${k}${i}`}><span>{k}</span><Button variant="bare" className="tl-value" title="Copy" onClick={() => copyText(v)}><span>{v}</span></Button></li>)}</ul></section>
       ))}
       {!meta.groups.length && <p>Nobody wrote anything into this file. Messengers and websites often take such notes out.</p>}
       {clean && <div className="tl-actions"><SaveButton variant="primary" blob={clean} name={`${baseName(file.name)}-clean.${EXT[meta.kind]}`} label="Save it without all this" icon={<ShieldCheck size={16} aria-hidden />} /></div>}

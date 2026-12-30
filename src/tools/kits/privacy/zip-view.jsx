@@ -103,10 +103,10 @@ function Page({ work }) {
             {!rows.length && <Note className="mt-4">{find ? "No name has this in it." : many ? "This folder is empty." : "There is nothing in this archive."}</Note>}
             <ul className="dt-files mt-3">
               {rows.slice(0, more).map((r) => (r.folder
-                ? <li key={r.folder}><button type="button" onClick={() => setAt(r.folder)}><Folder size={18} aria-hidden /><b>{r.name}</b><span>{r.many} file{r.many === 1 ? "" : "s"}, {sizeOf(r.size)}</span></button></li>
+                ? <li key={r.folder}><Button variant="bare" onClick={() => setAt(r.folder)}><Folder size={18} aria-hidden /><b>{r.name}</b><span>{r.many} file{r.many === 1 ? "" : "s"}, {sizeOf(r.size)}</span></Button></li>
                 : (
                   <li key={r.f.name} data-on={look === r.f || undefined}>
-                    <button type="button" onClick={() => setLook(look === r.f ? null : r.f)} aria-expanded={look === r.f}>{r.f.locked ? <Lock size={18} aria-hidden /> : PICTURES[extOf(r.name)] ? <FileImage size={18} aria-hidden /> : /^(txt|md|csv|json|xml|html?|css|m?jsx?|tsx?|log|ya?ml|py|sql|ini|rels)$/.test(extOf(r.name)) ? <FileText size={18} aria-hidden /> : <Paper size={18} aria-hidden />}<b>{r.name}</b><span>{r.f.locked ? "locked, " : ""}{sizeOf(r.f.size)}{r.f.date ? <i>{r.f.date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</i> : null}</span></button>
+                    <Button variant="bare" onClick={() => setLook(look === r.f ? null : r.f)} aria-expanded={look === r.f}>{r.f.locked ? <Lock size={18} aria-hidden /> : PICTURES[extOf(r.name)] ? <FileImage size={18} aria-hidden /> : /^(txt|md|csv|json|xml|html?|css|m?jsx?|tsx?|log|ya?ml|py|sql|ini|rels)$/.test(extOf(r.name)) ? <FileText size={18} aria-hidden /> : <Paper size={18} aria-hidden />}<b>{r.name}</b><span>{r.f.locked ? "locked, " : ""}{sizeOf(r.f.size)}{r.f.date ? <i>{r.f.date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</i> : null}</span></Button>
                     <Button variant="subtle" onClick={() => save(r.f)} aria-label={`Download ${last(r.f.name)}`} icon={<Download size={17} aria-hidden />} />
                   </li>
                 )))}

@@ -1,5 +1,6 @@
 // Light, colour and mood of a photo.
 import { useEffect, useRef } from "react";
+import { Button } from "../../../components/ui";
 import { pixels } from "./lib";
 import { Dot } from "./parts";
 import { studio } from "./Studio";
@@ -54,10 +55,10 @@ function Look({ small, steps, name, on, pick }) {
     pixels(c, steps).then((r) => { if (here && ref.current) { ref.current.width = 160; ref.current.height = 120; ref.current.getContext("2d").drawImage(r, 0, 0); } }, () => {});
     return () => { here = false; };
   }, [small, steps]);
-  return <button type="button" aria-pressed={on} onClick={pick}><canvas ref={ref} aria-hidden width="160" height="120" />{name}</button>;
+  return <Button variant="bare" aria-pressed={on} onClick={pick}><canvas ref={ref} aria-hidden width="160" height="120" />{name}</Button>;
 }
 function Looks({ v, set, small }) {
-  return <div className="im-looks" role="group" aria-label="Filters">{LOOKS.map(([id, name, steps]) => (small ? <Look key={id} small={small} steps={steps} name={name} on={v.look === id} pick={() => set({ ...v, look: id })} /> : <button key={id} type="button" disabled><canvas width="160" height="120" />{name}</button>))}</div>;
+  return <div className="im-looks" role="group" aria-label="Filters">{LOOKS.map(([id, name, steps]) => (small ? <Look key={id} small={small} steps={steps} name={name} on={v.look === id} pick={() => set({ ...v, look: id })} /> : <Button variant="bare" key={id} disabled><canvas width="160" height="120" />{name}</Button>))}</div>;
 }
 /** Puts the untouched picture back over the changed one, partly. */
 export function weaken(changed, pic, amount) {

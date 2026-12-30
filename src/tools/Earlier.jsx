@@ -33,7 +33,7 @@ export default function Earlier({ tool, now, onOpen }) {
       <ul>
         {list.map((w) => (
           <li key={w.id}>
-            <button type="button" aria-current={w.id === now || undefined} onClick={() => { onOpen(w.id); setOpen(false); }}><span>{w.title}</span><small>{ago(w.updatedAt)}</small></button>
+            <Button variant="bare" aria-current={w.id === now || undefined} onClick={() => { onOpen(w.id); setOpen(false); }}><span>{w.title}</span><small>{ago(w.updatedAt)}</small></Button>
             <Button variant="subtle" aria-label={`Delete ${w.title}`} onClick={() => forgetOne(w.id)} icon={<Trash2 size={15} aria-hidden />} />
           </li>
         ))}

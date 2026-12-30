@@ -43,7 +43,7 @@ function Found({ hits, files, pattern, more, csv }) {
           {groups.map((g, k) => (
             <section key={`${g.file}-${g.page}-${k}`} aria-label={`${files[g.file].name}, page ${g.page}`}>
               <p className="tl-label"><span className="min-w-0">{files.length > 1 && groups[k - 1]?.file !== g.file ? files[g.file].name : ""}</span><b>Page {g.page}</b></p>
-              {g.list.map(([h, i]) => <button key={i} type="button" aria-pressed={i === at} onClick={() => choose(i)}>{h.before}<mark>{h.word}</mark>{h.after}</button>)}
+              {g.list.map(([h, i]) => <Button variant="bare" key={i} aria-pressed={i === at} onClick={() => choose(i)}>{h.before}<mark>{h.word}</mark>{h.after}</Button>)}
             </section>
           ))}
           {hits.length > most && <Button variant="secondary" onClick={() => setMost(most + FIRST)}>Show more</Button>}

@@ -120,10 +120,10 @@ function Stage({ files, values, set }) {
           const o = opened.get(p.f), name = p.f ? `page ${p.at + 1}${files.length > 1 ? ` of ${o?.name ?? "a file"}` : ""}` : "empty page";
           return (
             <li key={p.id} data-before={(drag?.mark === i) || undefined} data-after={(drag?.mark === i + 0.5) || undefined}>
-              <button type="button" className="pf-sheet" data-id={p.id} aria-pressed={chosen.has(p.id)} aria-label={`Place ${i + 1}: ${name}${p.turn ? `, turned ${p.turn} degrees` : ""}`} data-tone={chosen.has(p.id) ? "keep" : undefined} data-lifted={drag?.ids.has(p.id) || undefined} onClick={(e) => press(p.id, e)} onPointerDown={(e) => grab(e, p.id)} onKeyDown={(e) => keys(e, p.id, i)}>
+              <Button variant="bare" className="pf-sheet" data-id={p.id} aria-pressed={chosen.has(p.id)} aria-label={`Place ${i + 1}: ${name}${p.turn ? `, turned ${p.turn} degrees` : ""}`} data-tone={chosen.has(p.id) ? "keep" : undefined} data-lifted={drag?.ids.has(p.id) || undefined} onClick={(e) => press(p.id, e)} onPointerDown={(e) => grab(e, p.id)} onKeyDown={(e) => keys(e, p.id, i)}>
                 <span className="pf-cell">{o?.pdf ? <PdfPage pdf={o.pdf} at={p.at} shape={shape(p)} turn={p.turn} /> : <span className="tl-pdf-page pf-empty" style={{ aspectRatio: shape(p), "--ratio": shape(p), "--turn": `${p.turn}deg` }}>{!p.f && "empty"}</span>}</span>
                 <span className="pf-num">{i + 1}{files.length > 1 && p.f && <b>{names.get(p.f)}{p.at + 1}</b>}</span>
-              </button>
+              </Button>
             </li>
           );
         })}

@@ -49,7 +49,7 @@ export const noisePlayer = {
           <div className="md-noises">
             {kinds.map((k) => { const Icon = ICONS[k], v = mix[k] ?? 0; return (
               <div key={k} className="md-noise" data-on={v > 0 || undefined}>
-                <button type="button" aria-pressed={v > 0} onClick={() => set({ mix: { ...mix, [k]: v ? 0 : 45 } })}><Icon size={24} strokeWidth={1.7} aria-hidden /><span><b>{NOISES[k].name}</b><small>{NOISES[k].about}</small></span></button>
+                <Button variant="bare" aria-pressed={v > 0} onClick={() => set({ mix: { ...mix, [k]: v ? 0 : 45 } })}><Icon size={24} strokeWidth={1.7} aria-hidden /><span><b>{NOISES[k].name}</b><small>{NOISES[k].about}</small></span></Button>
                 <Slider min={0} max={100} value={v} onChange={(x) => set({ mix: { ...mix, [k]: x } })} aria-label={`Volume of ${NOISES[k].name}`} />
               </div>); })}
           </div>

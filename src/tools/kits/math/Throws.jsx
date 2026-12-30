@@ -36,7 +36,7 @@ export const rollDice = {
         <p className="ma-luck-sum" role="status"><b>{s.turn ? sum : "Ready"}</b><span>{s.turn ? (s.n > 1 || s.plus ? `${list(s.roll.map(String))}${s.plus ? `, ${s.plus > 0 ? "plus" : "minus"} ${Math.abs(s.plus)}` : ""}` : `a ${s.sides}-sided die`) : (MOUSE ? "Press the button or the space bar" : "Press the button")}</span></p>
         <Button variant="primary" className="!min-h-[56px] !px-10" onClick={roll} icon={<Dices size={20} aria-hidden />}>Roll</Button>
         <div className="ma-luck-set">
-          <div role="group" aria-label="Sides"><p className="tl-label">Sides</p><div className="ma-chips" data-left>{SIDES.map((n) => <button key={n} type="button" aria-pressed={s.sides === n} onClick={() => setup({ sides: n })}>{n}</button>)}</div></div>
+          <div role="group" aria-label="Sides"><p className="tl-label">Sides</p><div className="ma-chips" data-left>{SIDES.map((n) => <Button variant="bare" key={n} aria-pressed={s.sides === n} onClick={() => setup({ sides: n })}>{n}</Button>)}</div></div>
           <Fields fields={[{ id: "n", label: "Dice", type: "slider", min: 1, max: 12 }, { id: "plus", label: "Add to the sum", type: "slider", min: -10, max: 20 }]} values={{ n: s.n, plus: s.plus }} onChange={(v) => setup({ n: v.n, plus: v.plus })} />
         </div>
         {thrown > 0 && (
@@ -70,7 +70,7 @@ export const flipACoin = {
     const share = all ? (100 * s.got[0]) / all : 50;
     return (
       <div className="tl-panel ma-timer ma-luck">
-        <button type="button" className="ma-coin" aria-label="Flip the coin" onClick={flip}><span key={s.turn} data-air={air || undefined} data-side={s.side}><i>{names[0].slice(0, 1).toUpperCase()}</i><i>{names[1].slice(0, 1).toUpperCase()}</i></span></button>
+        <Button variant="bare" className="ma-coin" aria-label="Flip the coin" onClick={flip}><span key={s.turn} data-air={air || undefined} data-side={s.side}><i>{names[0].slice(0, 1).toUpperCase()}</i><i>{names[1].slice(0, 1).toUpperCase()}</i></span></Button>
         <p className="ma-luck-sum" role="status"><b>{!s.turn ? "Ready" : air ? "…" : many ? `${many[0]} to ${many[1]}` : names[s.side]}</b><span>{!s.turn ? (MOUSE ? "Press the coin or the space bar" : "Press the coin") : air ? "in the air" : many ? `${names[0]} and ${names[1]} in 100 flips` : s.run > 1 ? `${s.run} times in a row` : "both sides are equally likely, every time"}</span></p>
         <div className="ma-pair"><Button variant="primary" className="!min-h-[56px] !px-10" onClick={flip}>Flip</Button><Button variant="secondary" className="!min-h-[56px] !px-6" onClick={hundred}>Flip 100 times</Button></div>
         <div className="ma-luck-set"><Fields fields={[{ id: "a", label: "One side", type: "text", placeholder: "Heads" }, { id: "b", label: "The other side", type: "text", placeholder: "Tails" }]} values={{ a: s.a, b: s.b }} onChange={(v) => set((x) => ({ ...x, a: v.a.slice(0, 40), b: v.b.slice(0, 40) }))} /></div>

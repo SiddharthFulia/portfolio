@@ -1,5 +1,6 @@
 // The keys of a piano, for fingers, the mouse and the keyboard of a computer.
 import { useEffect, useRef, useState } from "react";
+import { Button } from "../../../components/ui";
 import { NOTES } from "./hear.js";
 import { pretty } from "./harmony.js";
 import "./md.css";
@@ -40,11 +41,11 @@ export default function Keys({ from, count, on, onDown, onUp, names, letters }) 
       {all.map((m) => {
         const b = black(m), at = b ? w : w++, name = NOTES[((m % 12) + 12) % 12], octave = Math.floor(m / 12) - 1;
         return (
-          <button key={m} type="button" data-midi={m} data-black={b || undefined} data-on={on.has(m) || undefined} tabIndex={m === from ? 0 : -1} aria-label={`${pretty(name)}${octave}`} aria-pressed={on.has(m)} style={{ "--at": at }}
+          <Button variant="bare" key={m} data-midi={m} data-black={b || undefined} data-on={on.has(m) || undefined} tabIndex={m === from ? 0 : -1} aria-label={`${pretty(name)}${octave}`} aria-pressed={on.has(m)} style={{ "--at": at }}
             onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); onDown(m); setTimeout(() => now.current.onUp(m), 350); } }}>
             {letters && CODES[m - from] && <i>{letter(CODES[m - from])}</i>}
             {names && !b && <span>{name}{name === "C" ? octave : ""}</span>}
-          </button>
+          </Button>
         );
       })}
     </div>

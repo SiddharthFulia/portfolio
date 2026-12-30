@@ -26,12 +26,12 @@ function Card({ card, start, onMove, onChange, onRemove, checks }) {
   return (
     <li ref={box} className="bz-card" data-card={card.id} data-done={card.done || undefined} style={{ "--c": TONES[card.tone] }}
       onPointerDown={(e) => { if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest("textarea, button, input, label")) start(e, box.current, card); }}>
-      <button type="button" className="bz-grip" aria-label={`Move: ${card.text || "empty card"}. Use the arrow keys.`} onPointerDown={(e) => start(e, box.current, card)}
-        onKeyDown={(e) => { const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (step) { e.preventDefault(); onMove(card, ...step); } }}><GripVertical size={17} aria-hidden /></button>
+      <Button variant="bare" className="bz-grip" aria-label={`Move: ${card.text || "empty card"}. Use the arrow keys.`} onPointerDown={(e) => start(e, box.current, card)}
+        onKeyDown={(e) => { const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (step) { e.preventDefault(); onMove(card, ...step); } }}><GripVertical size={17} aria-hidden /></Button>
       {checks && <label className="bz-check"><input type="checkbox" checked={!!card.done} onChange={(e) => onChange({ done: e.target.checked })} aria-label={`Done: ${card.text}`} /><i aria-hidden><Check size={14} strokeWidth={3} /></i></label>}
       <textarea className="bz-card-text" rows={1} value={card.text} aria-label="Card" placeholder="What is it?" onChange={(e) => onChange({ text: e.target.value })} />
-      {!checks && <button type="button" className="bz-dot" aria-label={`Colour of ${card.text || "the card"}: ${TONE_NAMES[card.tone]}. Press for the next one.`} onClick={() => onChange({ tone: (card.tone + 1) % TONES.length })}><i /></button>}
-      <button type="button" className="bz-bin" aria-label={`Remove ${card.text || "the card"}`} onClick={onRemove}><X size={16} aria-hidden /></button>
+      {!checks && <Button variant="bare" className="bz-dot" aria-label={`Colour of ${card.text || "the card"}: ${TONE_NAMES[card.tone]}. Press for the next one.`} onClick={() => onChange({ tone: (card.tone + 1) % TONES.length })}><i /></Button>}
+      <Button variant="bare" className="bz-bin" aria-label={`Remove ${card.text || "the card"}`} onClick={onRemove}><X size={16} aria-hidden /></Button>
     </li>
   );
 }
@@ -44,7 +44,7 @@ function Column({ col, cards, fixed, checks, start, act, target }) {
       <header>
         {fixed ? <div><h2>{col.name}</h2><p className="tl-hint">{col.hint}</p></div> : <input className="bz-col-name" value={col.name} aria-label="Name of the column" onChange={(e) => act.rename(col.id, e.target.value)} />}
         <span className="bz-count" aria-label={`${cards.length} cards`}>{cards.length}</span>
-        {!fixed && !cards.length && <button type="button" className="bz-bin" aria-label={`Remove the column ${col.name}`} onClick={() => act.drop(col.id)}><Trash2 size={16} aria-hidden /></button>}
+        {!fixed && !cards.length && <Button variant="bare" className="bz-bin" aria-label={`Remove the column ${col.name}`} onClick={() => act.drop(col.id)}><Trash2 size={16} aria-hidden /></Button>}
       </header>
       <ul>
         {cards.map((c) => (

@@ -133,7 +133,7 @@ export function Diff({ rows, view }) {
     <div className="tx-diff" data-view={view} role="region" aria-label="What changed" tabIndex={0}>
       {groups.map(([a, b, fold]) => {
         if (shown > MOST_ROWS) return null;
-        if (fold && !open[a]) return <button key={a} type="button" className="tx-fold" onClick={() => setOpen((o) => ({ ...o, [a]: true }))}>{plural(b - a, "line")} the same</button>;
+        if (fold && !open[a]) return <Button variant="bare" key={a} className="tx-fold" onClick={() => setOpen((o) => ({ ...o, [a]: true }))}>{plural(b - a, "line")} the same</Button>;
         shown += b - a;
         return rows.slice(a, b).map((r, k) => line(r, a + k));
       })}
@@ -316,10 +316,10 @@ export function Santa({ pairs }) {
       <ul className="tx-santa">
         {pairs.map(([a, b], i) => (
           <li key={i}>
-            <button type="button" aria-expanded={open === i} data-seen={seen.includes(i) || undefined} onClick={() => show(i)}>
+            <Button variant="bare" aria-expanded={open === i} data-seen={seen.includes(i) || undefined} onClick={() => show(i)}>
               <b>{a}</b>
               {open === i ? <span className="tx-gift">gives to <strong>{b}</strong></span> : <span>{seen.includes(i) ? <Check size={18} aria-hidden /> : <Gift size={18} aria-hidden />}{seen.includes(i) ? "Has looked" : "Open"}</span>}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

@@ -24,7 +24,7 @@ export function styled(text) {
 }
 
 const Row = memo(function Row({ cue, i, on, now, bad, pick }) {
-  return <li><button type="button" className="md-cue" data-on={on || undefined} data-now={now || undefined} aria-current={on || undefined} onClick={() => pick(i)}><span>{clockOf(cue.from, 1, true)}</span><b>{plain(cue.text).replace(/\n/g, " / ") || <em>No words yet</em>}</b>{bad && <TriangleAlert size={16} aria-label={bad} />}</button></li>;
+  return <li><Button variant="bare" className="md-cue" data-on={on || undefined} data-now={now || undefined} aria-current={on || undefined} onClick={() => pick(i)}><span>{clockOf(cue.from, 1, true)}</span><b>{plain(cue.text).replace(/\n/g, " / ") || <em>No words yet</em>}</b>{bad && <TriangleAlert size={16} aria-label={bad} />}</Button></li>;
 });
 function Time({ label, value, onChange, here }) {
   const [t, setT] = useState(null), done = () => { if (t !== null) { const s = secondsIn(t); if (Number.isFinite(s)) onChange(round(s)); else notice.info("Write a time like 1:02.5 or 62.5."); } setT(null); };
@@ -87,7 +87,7 @@ export const subtitleEditor = {
               {film && !p.broken
                 /* eslint-disable-next-line jsx-a11y/media-has-caption */
                 ? <video ref={ref} src={url} playsInline preload="auto" onClick={play} {...on} aria-label="Your film" />
-                : <button type="button" onClick={() => document.querySelector(".md-subs-files .tl-drop")?.click()}><Film size={30} strokeWidth={1.5} aria-hidden /><span>{p.broken ? "This browser can't show that film. MP4 and WebM work." : work.lostFiles ? "The film was too large to keep. Open it once more." : "Open the film to see the lines on it"}</span></button>}
+                : <Button variant="bare" onClick={() => document.querySelector(".md-subs-files .tl-drop")?.click()}><Film size={30} strokeWidth={1.5} aria-hidden /><span>{p.broken ? "This browser can't show that film. MP4 and WebM work." : work.lostFiles ? "The film was too large to keep. Open it once more." : "Open the film to see the lines on it"}</span></Button>}
               <div className="md-say-line" aria-live="off">{shown.map((c, i) => <p key={i}><span>{styled(c.text)}</span></p>)}</div>
             </div>
             <Track cues={cues} at={time} long={long} on={k} pick={choose} change={(i, more, quiet) => change(i, more, quiet)} seek={seek} />

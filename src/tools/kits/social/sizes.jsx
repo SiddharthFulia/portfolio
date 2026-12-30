@@ -64,8 +64,8 @@ function SizesPage({ work }) {
       <div className="tl-panel">
         <DropZone small accept="image/*" title={files[0] ? files[0].name : "Your picture"} note={files[0] ? "Choose another one" : "Until then you see an example."} open={(f) => { work.setFiles(f.slice(0, 1)); work.set({ places: {} }); }} />
         {error && <Note kind="error">{saying(error)}</Note>}
-        <div className="tx-nets" role="radiogroup" aria-label="Network" onKeyDown={go}>{nets.map((n) => <button key={n} type="button" role="radio" aria-checked={n === net} tabIndex={n === net ? 0 : -1} onClick={() => work.set({ net: n, id: SIZES[n][0][0] })}>{n}</button>)}</div>
-        <ul className="tx-sizes">{list.map((o) => <li key={o.id}><button type="button" aria-pressed={o.id === s.id} onClick={() => work.set({ id: o.id })}><span aria-hidden className="tx-shape"><i data-round={o.kind === "round" || undefined} style={{ aspectRatio: `${o.w} / ${o.h}`, [o.w > o.h ? "width" : "height"]: "100%" }} /></span><span><b>{o.name}</b><small>{o.w} × {o.h}</small></span></button></li>)}</ul>
+        <div className="tx-nets" role="radiogroup" aria-label="Network" onKeyDown={go}>{nets.map((n) => <Button variant="bare" key={n} role="radio" aria-checked={n === net} tabIndex={n === net ? 0 : -1} onClick={() => work.set({ net: n, id: SIZES[n][0][0] })}>{n}</Button>)}</div>
+        <ul className="tx-sizes">{list.map((o) => <li key={o.id}><Button variant="bare" aria-pressed={o.id === s.id} onClick={() => work.set({ id: o.id })}><span aria-hidden className="tx-shape"><i data-round={o.kind === "round" || undefined} style={{ aspectRatio: `${o.w} / ${o.h}`, [o.w > o.h ? "width" : "height"]: "100%" }} /></span><span><b>{o.name}</b><small>{o.w} × {o.h}</small></span></Button></li>)}</ul>
       </div>
       <div className="tl-panel tx-stage">
         <Shown of={made} label={`${s.net}, ${s.name}`} {...drag} hidden={!made || undefined}><Guides kind={s.kind} /></Shown>

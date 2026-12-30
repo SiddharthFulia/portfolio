@@ -24,10 +24,10 @@ export const tapTempo = {
     return (
       <div className="tl-bench" data-form>
         <div className="tl-panel">
-          <button type="button" className="md-tap" onPointerDown={(e) => { if (e.button === 0) tap(e.timeStamp); }} onClick={(e) => { if (e.detail === 0) tap(e.timeStamp); }}>
+          <Button variant="bare" className="md-tap" onPointerDown={(e) => { if (e.button === 0) tap(e.timeStamp); }} onClick={(e) => { if (e.detail === 0) tap(e.timeStamp); }}>
             <i key={hit} data-go={hit > 0 || undefined} aria-hidden />
             <b>{bpm ? Math.round(bpm) : "Tap"}</b><span>{bpm ? "BPM" : "here, in time with the song"}</span>
-          </button>
+          </Button>
           <p className="tl-hint text-center" role="status">{!now ? "Any key of the keyboard works as well." : now.n < 4 ? "Go on, a few more" : now.n < 9 || now.off > 25 ? `${now.n} taps, the more the better` : `${now.n} taps, steady to ${Math.max(1, Math.round(now.off))} thousandths of a second`}</p>
           {(now || state.bpm) && <Button variant="ghost" className="self-center" onClick={() => { taps.current = []; setNow(null); set({ bpm: null }); }} icon={<RotateCcw size={16} aria-hidden />}>Start again</Button>}
         </div>

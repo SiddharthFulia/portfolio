@@ -90,7 +90,7 @@ export const gifToFrames = {
     return [{ ...facts, node: <Frames list={out} /> }, { blob: await zipOf(out), name: `${name}-pictures.zip`, note: `${out.length} PNG files` }];
   },
 };
-const Frame = ({ blob, name, n, at }) => { const url = useUrl(blob); return <li><button type="button" onClick={() => saveBlob(blob, name)} aria-label={`Save picture ${n}, ${at.toFixed(2)} seconds in`} title="Save this one"><img src={url} alt="" loading="lazy" /><span>{`${n} · ${at.toFixed(2)} s`}</span></button></li>; };
+const Frame = ({ blob, name, n, at }) => { const url = useUrl(blob); return <li><Button variant="bare" onClick={() => saveBlob(blob, name)} aria-label={`Save picture ${n}, ${at.toFixed(2)} seconds in`} title="Save this one"><img src={url} alt="" loading="lazy" /><span>{`${n} · ${at.toFixed(2)} s`}</span></Button></li>; };
 function Frames({ list }) { const [most, setMost] = useState(60); return <><p className="tl-hint">Press one to save it on its own.</p><ul className="im-frames">{list.slice(0, most).map((f) => <Frame key={f.name} {...f} />)}</ul>{list.length > most && <Button variant="secondary" className="!min-h-[44px]" onClick={() => setMost(most + 120)}>{`Show more of ${list.length}`}</Button>}</>; }
 export const editGif = {
   ...film, accept: "image/gif",

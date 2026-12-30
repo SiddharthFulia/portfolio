@@ -44,10 +44,10 @@ export default function PagePicker({ files, values, set, look, hint, tap, quick 
           const { tone, turn = 0, tag, hue, cut } = look?.(values, i, chosen, n) ?? {};
           return (
             <li key={i} data-cut={cut || undefined}>
-              <button type="button" aria-pressed={tap?.on ? undefined : chosen.has(i)} aria-label={`Page ${i + 1}${tag ? `, ${tag}` : ""}`} data-tone={tone} data-hue={hue} onClick={(e) => press(i, e)}>
+              <Button variant="bare" aria-pressed={tap?.on ? undefined : chosen.has(i)} aria-label={`Page ${i + 1}${tag ? `, ${tag}` : ""}`} data-tone={tone} data-hue={hue} onClick={(e) => press(i, e)}>
                 <span className="pf-cell"><PdfPage pdf={pdf} at={i} shape={sizes.width / sizes.height} turn={turn} /></span>
                 <span className="pf-num">{i + 1}{tag && <b>{tag}</b>}</span>
-              </button>
+              </Button>
             </li>
           );
         })}

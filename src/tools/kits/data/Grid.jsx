@@ -1,6 +1,7 @@
 // A table of any length: only the rows that can be seen are on the page.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Calendar, Hash, ToggleLeft, Type } from "lucide-react";
+import { Button } from "../../../components/ui";
 import { count } from "./slow.js";
 
 const ICONS = { number: Hash, date: Calendar, "yes or no": ToggleLeft };
@@ -34,7 +35,7 @@ export default function Grid({ head, rows, kinds, sort, onSort, picked, onPick, 
           const Icon = ICONS[kinds?.[i]?.type] ?? Type, on = sort?.by === h;
           return (
             <span key={h} role="columnheader" aria-sort={on ? (sort.down ? "descending" : "ascending") : undefined} data-num={kinds?.[i]?.type === "number" || undefined}>
-              {onSort ? <button type="button" onClick={() => onSort(on ? (sort.down ? null : { by: h, down: true }) : { by: h, down: false })} title={`Sort by ${h}`}><Icon size={14} aria-hidden /><b>{h}</b>{on && (sort.down ? <ArrowDown size={15} aria-hidden /> : <ArrowUp size={15} aria-hidden />)}</button> : <b>{h}</b>}
+              {onSort ? <Button variant="bare" onClick={() => onSort(on ? (sort.down ? null : { by: h, down: true }) : { by: h, down: false })} title={`Sort by ${h}`}><Icon size={14} aria-hidden /><b>{h}</b>{on && (sort.down ? <ArrowDown size={15} aria-hidden /> : <ArrowUp size={15} aria-hidden />)}</Button> : <b>{h}</b>}
             </span>
           );
         })}

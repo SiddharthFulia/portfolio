@@ -56,13 +56,13 @@ export const chordFinder = {
           <div className="tl-panel">
             <div className="md-chord"><div><p className="md-chord-name">{name}</p><p className="tl-hint">{pretty(v.root)} {CHORDS[v.type].name}: <b>{notes.map(pretty).join(" · ")}</b></p></div><Button variant="primary" className="!min-h-[48px] !px-5" onClick={() => play(keys)} icon={<Play size={16} aria-hidden />}>Play</Button><Button variant="secondary" className="!min-h-[48px]" onClick={() => play(keys, 0.32)}>One by one</Button></div>
             <KeyPicture keys={keys} names={keys.map((k) => byPc.get(k % 12))} />
-            {shapes.length > 0 ? <div className="md-shapes">{shapes.map((s, i) => <button key={s.frets.join()} type="button" onClick={() => strum(s)} aria-label={`Play shape ${i + 1}`}><Shape shape={s} instrument={v.on} name={name} /><small>{s.frets.map((f) => (f < 0 ? "x" : f)).join(s.frets.some((f) => f > 9) ? " " : "")}</small></button>)}</div> : <p className="tl-hint">A hand can hardly hold this one on a {v.on}.</p>}
+            {shapes.length > 0 ? <div className="md-shapes">{shapes.map((s, i) => <Button variant="bare" key={s.frets.join()} onClick={() => strum(s)} aria-label={`Play shape ${i + 1}`}><Shape shape={s} instrument={v.on} name={name} /><small>{s.frets.map((f) => (f < 0 ? "x" : f)).join(s.frets.some((f) => f > 9) ? " " : "")}</small></Button>)}</div> : <p className="tl-hint">A hand can hardly hold this one on a {v.on}.</p>}
             {shapes.length > 0 && <p className="tl-hint">Press a shape to hear it. × is not played, ○ is an open string, a number at the side is the fret where it starts.</p>}
           </div>
         )}
         {v.mode === "key" && (
           <div className="tl-panel">
-            <div className="md-shapes">{keyChords(v.root, v.scale === "minor", v.seven).map((c, i) => { const s = shapesOf(c.root, c.type, v.on, 1)[0]; return <button key={c.roman} type="button" data-on={lit === i || undefined} onClick={() => { setLit(i); play(chordKeys(c.root, c.type, 0, 57)); }}><i>{c.roman}</i><b>{chordName(c.root, c.type)}</b>{s && <Shape shape={s} instrument={v.on} name={chordName(c.root, c.type)} />}<small>{chordNotes(c.root, c.type).map(pretty).join(" ")}</small></button>; })}</div>
+            <div className="md-shapes">{keyChords(v.root, v.scale === "minor", v.seven).map((c, i) => { const s = shapesOf(c.root, c.type, v.on, 1)[0]; return <Button variant="bare" key={c.roman} data-on={lit === i || undefined} onClick={() => { setLit(i); play(chordKeys(c.root, c.type, 0, 57)); }}><i>{c.roman}</i><b>{chordName(c.root, c.type)}</b>{s && <Shape shape={s} instrument={v.on} name={chordName(c.root, c.type)} />}<small>{chordNotes(c.root, c.type).map(pretty).join(" ")}</small></Button>; })}</div>
             <p className="tl-hint">These seven fit together. {v.scale === "major" ? "A great many songs use only I, IV, V and vi." : "Many songs in minor also use the major chord on V."} Press one to hear it.</p>
           </div>
         )}

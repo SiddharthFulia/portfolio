@@ -2,6 +2,7 @@
 // offers; `open` gets an array of files that fit.
 import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
+import { Button } from "../../components/ui";
 import { notice } from "../../lib/notice";
 
 // Windows doesn't know every ending, so a HEIC, AVIF or WebP file can come without a kind. Its ending says it.
@@ -39,13 +40,13 @@ export default function DropZone({ accept, many = false, open, title = many ? "D
   }, [whole]);
 
   return (
-    <button type="button" className="tl-drop" data-over={over || undefined} data-small={small || undefined} onClick={() => input.current.click()}>
+    <Button variant="bare" className="tl-drop" data-over={over || undefined} data-small={small || undefined} onClick={() => input.current.click()}>
       <span aria-hidden className="tl-drop-icon"><Upload size={small ? 18 : 26} strokeWidth={1.75} /></span>
       <span className="min-w-0">
         <span className="tl-drop-title">{title}</span>
         <span className="tl-drop-note">{note ?? "or tap to choose. You can paste one too."}</span>
       </span>
       <input ref={input} type="file" hidden tabIndex={-1} accept={accept} multiple={many} onClick={(e) => e.stopPropagation()} onChange={(e) => { take.current(e.target.files); e.target.value = ""; }} />
-    </button>
+    </Button>
   );
 }

@@ -73,7 +73,7 @@ function useUndoKeys(steps) { const s = useRef(steps); s.current = steps; useEff
 
 // ── Signature ──
 const INKS = [["Blue", "#1a3fae"], ["Black", "#14141a"], ["Red", "#b3122f"]];
-const Colors = ({ list, value, onPick, own }) => <div className="im-inks" role="group" aria-label="Colour">{list.map(([name, c]) => <button key={c} type="button" aria-label={name} title={name} aria-pressed={value === c} onClick={() => onPick(c)}><i style={{ background: c }} /></button>)}{own && <label title="Any other colour" data-any data-on={!list.some(([, c]) => c === value) || undefined}><input type="color" aria-label="Any other colour" value={value} onChange={(e) => onPick(e.target.value)} /></label>}</div>;
+const Colors = ({ list, value, onPick, own }) => <div className="im-inks" role="group" aria-label="Colour">{list.map(([name, c]) => <Button variant="bare" key={c} aria-label={name} title={name} aria-pressed={value === c} onClick={() => onPick(c)}><i style={{ background: c }} /></Button>)}{own && <label title="Any other colour" data-any data-on={!list.some(([, c]) => c === value) || undefined}><input type="color" aria-label="Any other colour" value={value} onChange={(e) => onPick(e.target.value)} /></label>}</div>;
 const SIGN = 0.42;
 function SignaturePage({ def, tool, work }) {
   const { state } = work, v = state.values, set = (values) => work.set({ values }), steps = useSteps(work), box = inkBox(state.strokes, SIGN); useUndoKeys(steps);
@@ -104,7 +104,7 @@ function DrawingPage({ def, work }) {
   const make = async () => { const W = Number(v.size), H = Math.round(W * shape), c = paintStrokes(canvas(W, H), state.strokes, v.lively), kind = v.to, done = kind === "png" && v.clear ? c : drawn(c, W, H, { back: v.back }); return { blob: await fileOf(done, kind), name: `drawing.${kind === "jpeg" ? "jpg" : kind}`, width: W, height: H }; };
   return (
     <Desk side={<div className="tl-panel im-set">
-      <div className="im-row" role="group" aria-label="Pen or eraser"><button type="button" className="im-chip" aria-pressed={!erase} onClick={() => setErase(false)}><Pen size={17} aria-hidden />Pen</button><button type="button" className="im-chip" aria-pressed={erase} onClick={() => setErase(true)}><Eraser size={17} aria-hidden />Eraser</button></div>
+      <div className="im-row" role="group" aria-label="Pen or eraser"><Button variant="bare" className="im-chip" aria-pressed={!erase} onClick={() => setErase(false)}><Pen size={17} aria-hidden />Pen</Button><Button variant="bare" className="im-chip" aria-pressed={erase} onClick={() => setErase(true)}><Eraser size={17} aria-hidden />Eraser</Button></div>
       <Colors list={PAINT} value={v.color} onPick={(color) => { setErase(false); set({ ...v, color }); }} own /><Fields fields={def.fields.filter((f) => !["color", "to"].includes(f.id))} values={v} onChange={set} />
     </div>}>
       <div className="tl-panel im-stage"><Paper strokes={state.strokes} shape={shape} lively={v.lively} mirror={v.mirror} back={v.back} pen={{ c: v.color, w: ((erase ? 2.2 : 1) * v.width) / 1000, ...(erase && { e: 1 }) }} onStroke={steps.add} label="Draw here">{!state.strokes.length && <span aria-hidden className="im-paper-hint">Draw something</span>}</Paper><Steps steps={steps} /></div>

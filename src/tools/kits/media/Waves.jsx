@@ -1,6 +1,7 @@
 // The waves of a sound with a marked part, to zoom into and to mark with the
 // mouse, a finger or the arrow keys. Times are seconds.
 import { useCallback, useEffect, useRef } from "react";
+import { Button } from "../../../components/ui";
 import { clockOf } from "./clock.js";
 import { columns } from "./soundEdit.js";
 
@@ -83,7 +84,7 @@ export default function Waves({ sound, pyr, view, setView, mark, setMark, cursor
     <div className="md-waves" onKeyDown={onKey}>
       <div className="md-waves-box">
         <canvas ref={canvas} tabIndex={0} role="img" aria-label={`Waves from ${clockOf(v0)} to ${clockOf(v1)}. Marked: ${clockOf(mark[0], 2)} to ${clockOf(mark[1], 2)}.`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => setMark([0, long])} />
-        {[0, 1].map((i) => inside(mark[i]) && <button key={i} type="button" role="slider" className="md-edge" data-end={i || undefined} style={{ left: p(mark[i]) }} aria-label={i ? "End of the part" : "Start of the part"} aria-valuemin={0} aria-valuemax={Math.round(long * 100) / 100} aria-valuenow={Math.round(mark[i] * 100) / 100} aria-valuetext={clockOf(mark[i], 2)} onKeyDown={edge(i)}><b /></button>)}
+        {[0, 1].map((i) => inside(mark[i]) && <Button variant="bare" key={i} role="slider" className="md-edge" data-end={i || undefined} style={{ left: p(mark[i]) }} aria-label={i ? "End of the part" : "Start of the part"} aria-valuemin={0} aria-valuemax={Math.round(long * 100) / 100} aria-valuenow={Math.round(mark[i] * 100) / 100} aria-valuetext={clockOf(mark[i], 2)} onKeyDown={edge(i)}><b /></Button>)}
         {inside(cursor) && <i className="md-cursor" style={{ left: p(cursor) }} />}
         <i ref={head} className="md-head" hidden />
       </div>

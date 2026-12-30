@@ -69,7 +69,7 @@ export default function PdfPages({ blob, most = 300, large = false }) {
         </div>
       )}
       <ul className="tl-pdf-grid">
-        {Array.from({ length: Math.min(n, most) }, (_, i) => <li key={i}><button type="button" aria-label={`Show page ${i + 1} large`} aria-current={i === at || undefined} onClick={() => setBig(i === at ? null : i)}><PdfPage pdf={pdf} at={i} shape={shape} /><span>{i + 1}</span></button></li>)}
+        {Array.from({ length: Math.min(n, most) }, (_, i) => <li key={i}><Button variant="bare" aria-label={`Show page ${i + 1} large`} aria-current={i === at || undefined} onClick={() => setBig(i === at ? null : i)}><PdfPage pdf={pdf} at={i} shape={shape} /><span>{i + 1}</span></Button></li>)}
       </ul>
       {n > most && <p className="tl-hint mt-3">The first {most} of {n} pages are shown. The file has all of them.</p>}
     </div>

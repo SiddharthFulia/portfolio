@@ -64,8 +64,8 @@ export function Order({ files, setFiles, at, setAt }) {
       <ul ref={box} aria-label="Your pictures in order" onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}>
         {files.map((f, i) => (
           <li key={i} data-i={i} data-on={i === at || undefined}>
-            <button type="button" aria-pressed={i === at} aria-label={`${i + 1}: ${f.name}. Arrow keys move it.`} title={f.name} onPointerDown={(e) => { if (e.button > 0) return; from.current = i; setAt(i); box.current.setPointerCapture(e.pointerId); }} onClick={() => setAt(i)}
-              onKeyDown={(e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); swap(i, i + d); box.current.querySelectorAll("button")[Math.min(files.length - 1, Math.max(0, i + d))]?.focus(); }}><Thumb file={f} /><b aria-hidden>{i + 1}</b></button>
+            <Button variant="bare" aria-pressed={i === at} aria-label={`${i + 1}: ${f.name}. Arrow keys move it.`} title={f.name} onPointerDown={(e) => { if (e.button > 0) return; from.current = i; setAt(i); box.current.setPointerCapture(e.pointerId); }} onClick={() => setAt(i)}
+              onKeyDown={(e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); swap(i, i + d); box.current.querySelectorAll("button")[Math.min(files.length - 1, Math.max(0, i + d))]?.focus(); }}><Thumb file={f} /><b aria-hidden>{i + 1}</b></Button>
           </li>
         ))}
       </ul>

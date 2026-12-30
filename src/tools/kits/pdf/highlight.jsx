@@ -39,7 +39,7 @@ function Stage({ files: [file], values, set }) {
       tools={(
         <>
           {Object.entries(KINDS).map(([id, [label, Icon]]) => <Button key={id} variant="secondary" aria-pressed={how === id} data-on={how === id || undefined} onClick={() => set({ how: id })} icon={<Icon size={17} aria-hidden />}>{label}</Button>)}
-          <span className="pf-inks" role="group" aria-label="Colour">{COLORS.map(([c, label]) => <button key={c} type="button" aria-label={label} aria-pressed={color === c} style={{ "--c": c }} onClick={() => { set({ color: c }); if (it.chosen) it.put(it.chosen.id, { color: c }); }} />)}</span>
+          <span className="pf-inks" role="group" aria-label="Colour">{COLORS.map(([c, label]) => <Button variant="bare" key={c} aria-label={label} aria-pressed={color === c} style={{ "--c": c }} onClick={() => { set({ color: c }); if (it.chosen) it.put(it.chosen.id, { color: c }); }} />)}</span>
           <Finder finder={finder} label="Words to mark" verb="Mark all" />
         </>
       )} />

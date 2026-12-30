@@ -139,7 +139,7 @@ export const csvChart = {
                 { id: "title", label: "Title", type: "text", placeholder: "Leave empty for none", wide: true },
               ]} />
               <fieldset className="dt-pick"><legend className="tl-label">Draw these columns</legend>
-                {numbers.filter((h) => h !== made?.xName).map((h) => <button key={h} type="button" aria-pressed={chosen.includes(h)} onClick={() => toggle(h)}><i aria-hidden style={{ background: chosen.includes(h) ? `var(--dt-${(made.slots?.[h] ?? 0) + 1})` : undefined }} />{h}</button>)}
+                {numbers.filter((h) => h !== made?.xName).map((h) => <Button variant="bare" key={h} aria-pressed={chosen.includes(h)} onClick={() => toggle(h)}><i aria-hidden style={{ background: chosen.includes(h) ? `var(--dt-${(made.slots?.[h] ?? 0) + 1})` : undefined }} />{h}</Button>)}
               </fieldset>
             </section>
             <section className="tl-panel dt-chart-panel" aria-label="Chart">

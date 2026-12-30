@@ -124,7 +124,7 @@ export const jsonViewer = {
           help={<p className="tl-hint">The <Link to="/tools/json-repair" className="underline underline-offset-4">JSON repair</Link> mends most of such mistakes.</p>} />
         {answer && (
           <section className="tl-panel" aria-label="Tree">
-            <label className="dt-search"><Search size={18} aria-hidden /><input className="tl-input" value={word} placeholder="Search names and values" aria-label="Search names and values" onChange={(e) => setWord(e.target.value)} />{word && <button type="button" onClick={() => setWord("")} aria-label="Clear the search"><X size={18} aria-hidden /></button>}</label>
+            <label className="dt-search"><Search size={18} aria-hidden /><input className="tl-input" value={word} placeholder="Search names and values" aria-label="Search names and values" onChange={(e) => setWord(e.target.value)} />{word && <Button variant="bare" onClick={() => setWord("")} aria-label="Clear the search"><X size={18} aria-hidden /></Button>}</label>
             <Tree key={input} tree={answer.tree} word={late} paths={paths} setPaths={(p) => work.set({ paths: p })} />
           </section>
         )}

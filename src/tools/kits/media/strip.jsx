@@ -1,6 +1,7 @@
 // The strip under a film or a sound: pictures of it, two handles and a line
 // where it plays. Handles move with the mouse, a finger or the arrow keys.
 import { useEffect, useRef, useState } from "react";
+import { Button } from "../../../components/ui";
 import { clockOf } from "./clock.js";
 import { seekTo } from "./film.js";
 
@@ -41,8 +42,8 @@ export default function Strip({ seconds, from, to, at, onRange, onSeek, url, fil
       <i className="md-strip-on" style={{ left: p(from), width: p(to - from) }} />
       {at != null && <i className="md-strip-at" style={{ left: p(at) }} />}
       {[["from", from, "Start of the part"], ["to", to, "End of the part"]].map(([which, t, name]) => (
-        <button key={which} type="button" role="slider" className="md-handle" data-which={which} style={{ left: p(t) }} aria-label={name} aria-valuemin={0} aria-valuemax={Math.round(seconds * 10) / 10} aria-valuenow={Math.round(t * 10) / 10} aria-valuetext={clockOf(t, 1)}
-          onPointerDown={drag(which)} onPointerMove={move(which)} onKeyDown={key(which, t)}><b /></button>
+        <Button variant="bare" key={which} role="slider" className="md-handle" data-which={which} style={{ left: p(t) }} aria-label={name} aria-valuemin={0} aria-valuemax={Math.round(seconds * 10) / 10} aria-valuenow={Math.round(t * 10) / 10} aria-valuetext={clockOf(t, 1)}
+          onPointerDown={drag(which)} onPointerMove={move(which)} onKeyDown={key(which, t)}><b /></Button>
       ))}
     </div>
   );

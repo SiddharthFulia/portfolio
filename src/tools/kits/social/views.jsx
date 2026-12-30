@@ -31,7 +31,7 @@ export function Caption({ text, cut }) {
   const [open, setOpen] = useState(false), first = text.replace(/[\n\u2800]+/g, " ");
   const more = first.length > cut || /\n/.test(text.trim());
   return (
-    <div className="tx-post"><i aria-hidden /><div><p>{open || !more ? text : `${first.slice(0, cut).replace(/\s+\S*$/, "")}\u2026 `}{more && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "less" : "more"}</button>}</p></div></div>
+    <div className="tx-post"><i aria-hidden /><div><p>{open || !more ? text : `${first.slice(0, cut).replace(/\s+\S*$/, "")}\u2026 `}{more && <Button variant="bare" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "less" : "more"}</Button>}</p></div></div>
   );
 }
 

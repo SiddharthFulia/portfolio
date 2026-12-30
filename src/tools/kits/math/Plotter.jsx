@@ -86,15 +86,15 @@ export const functionPlotter = {
           <h2 className="tl-label">Functions of x</h2>
           {list.map((l, i) => (
             <div key={l.id} className="ma-fn">
-              <button type="button" aria-pressed={l.on} aria-label={`${l.on ? "Hide" : "Show"} function ${i + 1}`} style={{ color: l.on ? l.hue : undefined }} onClick={() => change(l.id, { on: !l.on })}>{l.on ? <Eye size={19} aria-hidden /> : <EyeOff size={19} aria-hidden />}</button>
+              <Button variant="bare" aria-pressed={l.on} aria-label={`${l.on ? "Hide" : "Show"} function ${i + 1}`} style={{ color: l.on ? l.hue : undefined }} onClick={() => change(l.id, { on: !l.on })}>{l.on ? <Eye size={19} aria-hidden /> : <EyeOff size={19} aria-hidden />}</Button>
               <label><span>y =</span><input className="tl-input" aria-label={`Function ${i + 1}`} value={l.f} placeholder="x² - 3" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!l.wrong || undefined} onChange={(e) => change(l.id, { f: e.target.value })} style={{ borderColor: l.on ? l.hue : undefined }} /></label>
-              <button type="button" aria-label={`Remove function ${i + 1}`} onClick={() => set((x) => ({ ...x, list: x.list.filter((o) => o.id !== l.id) }))}><X size={18} aria-hidden /></button>
+              <Button variant="bare" aria-label={`Remove function ${i + 1}`} onClick={() => set((x) => ({ ...x, list: x.list.filter((o) => o.id !== l.id) }))}><X size={18} aria-hidden /></Button>
               {l.wrong && <p role="status">{l.wrong}</p>}
             </div>
           ))}
           <Button variant="secondary" className="!min-h-[44px]" disabled={s.list.length >= MOST} onClick={() => more("")} icon={<Plus size={17} aria-hidden />}>Another function</Button>
           <p className="tl-label ma-plot-try">Or try</p>
-          <div className="ma-chips" data-left>{TRY.map((f) => <button key={f} type="button" disabled={s.list.length >= MOST && !s.list.some((l) => !l.f.trim())} onClick={() => more(f)}>{f}</button>)}</div>
+          <div className="ma-chips" data-left>{TRY.map((f) => <Button variant="bare" key={f} disabled={s.list.length >= MOST && !s.list.some((l) => !l.f.trim())} onClick={() => more(f)}>{f}</Button>)}</div>
         </div>
         <div className="tl-panel">
           <div ref={box} className="ma-plot-stage" role="application" tabIndex={0} aria-label="The curves. Arrow keys move the window, plus and minus zoom, 0 goes back." onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={(e) => { if (e.pointerType === "mouse") setAt(null); }} onKeyDown={keys}>
@@ -103,7 +103,7 @@ export const functionPlotter = {
           <div className="ma-plot-bar">
             <p className="ma-legend">{atX != null ? <><span>x = <b>{show(atX, digits)}</b></span>{drawn.map((l) => { const y = l.fn(atX); return <span key={l.id}><i style={{ background: l.hue }} /><b>{Number.isFinite(y) ? show(y, 5) : "no value"}</b></span>; })}</> : <span>{touch ? "Drag to move, and zoom with two fingers." : "Drag to move. Press the graph, then use the wheel to zoom."}</span>}</p>
             <div className="ma-plot-keys">
-              {[["Zoom out", <Minus key="i" size={18} aria-hidden />, () => zoom(1.4)], ["Zoom in", <Plus key="i" size={18} aria-hidden />, () => zoom(1 / 1.4)], ["Fit the height", <MoveVertical key="i" size={18} aria-hidden />, fit], ["Back to the start", <House key="i" size={18} aria-hidden />, () => go(HOME)]].map(([name, icon, fn]) => <button key={name} type="button" aria-label={name} title={name} onClick={fn}>{icon}</button>)}
+              {[["Zoom out", <Minus key="i" size={18} aria-hidden />, () => zoom(1.4)], ["Zoom in", <Plus key="i" size={18} aria-hidden />, () => zoom(1 / 1.4)], ["Fit the height", <MoveVertical key="i" size={18} aria-hidden />, fit], ["Back to the start", <House key="i" size={18} aria-hidden />, () => go(HOME)]].map(([name, icon, fn]) => <Button variant="bare" key={name} aria-label={name} title={name} onClick={fn}>{icon}</Button>)}
             </div>
           </div>
           {points?.length > 0 && (

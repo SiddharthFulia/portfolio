@@ -55,12 +55,12 @@ export const drumMachine = {
             <span className="md-bar-gap" />
             <Button variant="ghost" onClick={() => set({ rows: rowsOf({}), name: "" })} icon={<Eraser size={16} aria-hidden />}>Clear</Button>
           </div>
-          <div className="md-pages" role="radiogroup" aria-label="Steps shown">{["Steps 1 to 8", "Steps 9 to 16"].map((l, i) => <button key={l} type="button" role="radio" aria-checked={page === i} data-on={(at >= 0 && (at >> 3) === i) || undefined} onClick={() => setPage(i)}>{l}</button>)}</div>
+          <div className="md-pages" role="radiogroup" aria-label="Steps shown">{["Steps 1 to 8", "Steps 9 to 16"].map((l, i) => <Button variant="bare" key={l} role="radio" aria-checked={page === i} data-on={(at >= 0 && (at >> 3) === i) || undefined} onClick={() => setPage(i)}>{l}</Button>)}</div>
           <div ref={box} className="md-drums" data-page={page} onKeyDown={walk}>
             {kinds.map((k, row) => (
               <div key={k} className="md-row" data-quiet={state.quiet[k] || undefined} role="group" aria-label={DRUMS[k]}>
-                <button type="button" className="md-drum" aria-pressed={!state.quiet[k]} onClick={() => mute(k)}>{state.quiet[k] ? <VolumeX size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}{DRUMS[k]}</button>
-                {[...state.rows[k]].map((c, i) => <button key={i} type="button" className="md-step" data-hit={c === "." ? undefined : c === "X" ? "2" : "1"} data-now={i === at || undefined} data-beat={i % 4 === 0 || undefined} data-half={i >> 3} tabIndex={row === 0 && i === 0 ? 0 : -1} aria-label={`${DRUMS[k]}, step ${i + 1}: ${c === "." ? "off" : c === "X" ? "loud" : "soft"}`} onClick={() => toggle(k, i)} />)}
+                <Button variant="bare" className="md-drum" aria-pressed={!state.quiet[k]} onClick={() => mute(k)}>{state.quiet[k] ? <VolumeX size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}{DRUMS[k]}</Button>
+                {[...state.rows[k]].map((c, i) => <Button variant="bare" key={i} className="md-step" data-hit={c === "." ? undefined : c === "X" ? "2" : "1"} data-now={i === at || undefined} data-beat={i % 4 === 0 || undefined} data-half={i >> 3} tabIndex={row === 0 && i === 0 ? 0 : -1} aria-label={`${DRUMS[k]}, step ${i + 1}: ${c === "." ? "off" : c === "X" ? "loud" : "soft"}`} onClick={() => toggle(k, i)} />)}
               </div>
             ))}
           </div>

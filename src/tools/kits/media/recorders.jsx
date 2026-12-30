@@ -73,7 +73,7 @@ export const voiceRecorder = {
         <div className="tl-panel md-rec" data-on={on || undefined}>
           {on ? <Level stream={stream} paused={rec.state === "paused"} onLevel={(v, n) => setLevel([v, n])} /> : <div className="md-level md-level-off" aria-hidden />}
           <Time rec={rec} />
-          {on ? <Buttons rec={rec} onStop={rec.stop} /> : <button type="button" className="md-round" onClick={start} disabled={busy} aria-label="Record"><Mic size={34} aria-hidden /></button>}
+          {on ? <Buttons rec={rec} onStop={rec.stop} /> : <Button variant="bare" className="md-round" onClick={start} disabled={busy} aria-label="Record"><Mic size={34} aria-hidden /></Button>}
           <p className="tl-hint" role="status">{busy ? "Getting it ready" : !on ? "Press the button and speak. The browser asks for the microphone first." : quiet ? "Almost nothing arrives. Come closer or check which microphone is chosen." : loud ? "It is too loud. Move away a little." : rec.state === "paused" ? "Paused" : "Recording"}</p>
           {!on && <Fields fields={voiceFields} values={work.state.values} onChange={(v) => work.set({ values: v })} />}
           {error && <Note kind="error">{error}</Note>}

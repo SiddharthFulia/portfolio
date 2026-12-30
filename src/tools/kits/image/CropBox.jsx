@@ -1,5 +1,6 @@
 // A frame over a picture: drag its corners, its sides or all of it, with a mouse,
 // a finger or the arrow keys. Boxes are { x, y, w, h } as shares of the picture.
+import { Button } from "../../../components/ui";
 import { arrows, boxOf, follow } from "./parts";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -36,13 +37,13 @@ export default function CropBox({ box, onBox, ratio = 0, label, grid = true, rou
     <div className="im-crop">
       <div aria-hidden className="im-crop-shade"><i data-round={round || undefined} style={at} /></div>
       <div className="im-crop-box" style={at}>
-        <button type="button" className="im-crop-move" aria-label="The part that stays. Arrow keys move it." onPointerDown={(e) => follow(e, boxOf(e), (dx, dy) => onBox(moved(box, dx, dy)))} onKeyDown={(e) => { const d = arrows(e, 0.005); if (d) onBox(moved(box, ...d)); }}>
+        <Button variant="bare" className="im-crop-move" aria-label="The part that stays. Arrow keys move it." onPointerDown={(e) => follow(e, boxOf(e), (dx, dy) => onBox(moved(box, dx, dy)))} onKeyDown={(e) => { const d = arrows(e, 0.005); if (d) onBox(moved(box, ...d)); }}>
           {grid && <><i aria-hidden /><i aria-hidden data-down /></>}{children}
-        </button>
+        </Button>
         {label && <span className="im-crop-size" data-in={box.y < 0.09 || undefined}>{label}</span>}
         {HANDLES.map(([name, hx, hy]) => (
-          <button key={name} type="button" className="im-crop-grip" aria-label={`${name}. Arrow keys move it.`} style={{ left: `${50 + hx * 50}%`, top: `${50 + hy * 50}%` }} data-side={!hx ? "y" : !hy ? "x" : undefined} data-turn={hx * hy < 0 || undefined}
-            onPointerDown={(e) => follow(e, boxOf(e), (dx, dy) => onBox(resized(box, hx, hy, dx, dy, ratio)))} onKeyDown={(e) => { const d = arrows(e, 0.005); if (d) onBox(resized(box, hx, hy, ...d, ratio)); }}><b aria-hidden /></button>
+          <Button variant="bare" key={name} className="im-crop-grip" aria-label={`${name}. Arrow keys move it.`} style={{ left: `${50 + hx * 50}%`, top: `${50 + hy * 50}%` }} data-side={!hx ? "y" : !hy ? "x" : undefined} data-turn={hx * hy < 0 || undefined}
+            onPointerDown={(e) => follow(e, boxOf(e), (dx, dy) => onBox(resized(box, hx, hy, dx, dy, ratio)))} onKeyDown={(e) => { const d = arrows(e, 0.005); if (d) onBox(resized(box, hx, hy, ...d, ratio)); }}><b aria-hidden /></Button>
         ))}
       </div>
     </div>
@@ -54,7 +55,7 @@ export const RATIOS = [["free", "Free", 0], ["1:1", "1 : 1", 1], ["4:5", "4 : 5"
 export function Ratios({ value, onChange, list = RATIOS }) {
   return (
     <div className="im-ratios" role="group" aria-label="Shape">
-      {list.map(([id, name, r]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}><span aria-hidden><i data-free={r <= 0 || undefined} style={{ aspectRatio: r > 0 ? r : 1.2, ...(r > 1 || r <= 0 ? { width: 22 } : { height: 22 }) }} /></span>{name}</button>)}
+      {list.map(([id, name, r]) => <Button variant="bare" key={id} aria-pressed={value === id} onClick={() => onChange(id)}><span aria-hidden><i data-free={r <= 0 || undefined} style={{ aspectRatio: r > 0 ? r : 1.2, ...(r > 1 || r <= 0 ? { width: 22 } : { height: 22 }) }} /></span>{name}</Button>)}
     </div>
   );
 }

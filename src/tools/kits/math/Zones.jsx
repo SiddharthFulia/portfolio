@@ -23,7 +23,7 @@ export function PlaceField({ onPick, have, label = "Add a place" }) {
     <div className="ma-place">
       <label className="tl-label" htmlFor={id}>{label}</label>
       <input id={id} className="tl-input" value={word} autoComplete="off" placeholder="Mumbai, Berlin, Sydney" onChange={(e) => setWord(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) { e.preventDefault(); take(hits[0]); } }} />
-      {w && <div className="ma-hits">{hits.length ? hits.map((p) => <button key={p.join()} type="button" onClick={() => take(p)}><Plus size={15} aria-hidden /><span>{p[0]}</span><small>{p[1].split("/")[0].replaceAll("_", " ")}</small></button>) : <p className="tl-hint">No place with that name. Try the largest city in the same time zone.</p>}</div>}
+      {w && <div className="ma-hits">{hits.length ? hits.map((p) => <Button variant="bare" key={p.join()} onClick={() => take(p)}><Plus size={15} aria-hidden /><span>{p[0]}</span><small>{p[1].split("/")[0].replaceAll("_", " ")}</small></Button>) : <p className="tl-hint">No place with that name. Try the largest city in the same time zone.</p>}</div>}
     </div>
   );
 }
@@ -73,12 +73,12 @@ export const timeZoneConverter = {
             <li key={p.name + p.zone}>
               <div className="ma-who"><b>{p.name}</b><small>{i ? (off ? `${sign(off)} h` : "same time") : `UTC${sign(mine)}`}</small></div>
               <div className="ma-now" data-at={x >= s.from && x < s.to ? "work" : x >= 7 && x < 22 ? "day" : "night"}><b>{time(p)}</b><small>{told(p)}{late ? <em>{late > 0 ? " next day" : " day before"}</em> : null}</small></div>
-              <button type="button" className="ma-x" aria-label={i ? `Take ${p.name} away` : `${p.name} is the first place`} disabled={s.places.length < 2} onClick={() => change({ places: s.places.filter((q) => q !== p) })}><X size={17} aria-hidden /></button>
+              <Button variant="bare" className="ma-x" aria-label={i ? `Take ${p.name} away` : `${p.name} is the first place`} disabled={s.places.length < 2} onClick={() => change({ places: s.places.filter((q) => q !== p) })}><X size={17} aria-hidden /></Button>
               <div className="ma-touch" onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); drag(e); }} onPointerMove={drag}><Strip base={base} long={long} zone={p.zone} half={s.half} from={s.from} to={s.to} /><u aria-hidden /></div>
             </li>
           ); })}
         </ul>
-        <p className="ma-good" role="status">{s.places.length < 2 ? "Add a second place to compare." : good.length ? <>Everybody is at work {list(good.map(([a, b]) => `from ${mark(a)} to ${mark(b)}`))}, {one.name} time. <button type="button" onClick={() => change({ at: good[0][0], again: 0 })}>Go there</button></> : "There is no moment on this day at which everybody is at work. Somebody has to start early or stay late."}</p>
+        <p className="ma-good" role="status">{s.places.length < 2 ? "Add a second place to compare." : good.length ? <>Everybody is at work {list(good.map(([a, b]) => `from ${mark(a)} to ${mark(b)}`))}, {one.name} time. <Button variant="bare" onClick={() => change({ at: good[0][0], again: 0 })}>Go there</Button></> : "There is no moment on this day at which everybody is at work. Somebody has to start early or stay late."}</p>
         {turns.map((t) => <p key={t.key} className="ma-turn">{`The clocks in ${list(t.names)} go ${t.by > 0 ? "forward" : "back"} ${hours(Math.abs(t.by))} at ${mark(t.at)} on this day.${long !== 1440 && t.names.includes(one.name) ? ` It has ${long / 60} hours.` : ""}`}</p>)}
         <div className="ma-key" aria-hidden><span><i data-at="work" />work</span><span><i data-at="day" />awake</span><span><i data-at="night" />night</span></div>
         <div className="ma-zones-end">
@@ -114,7 +114,7 @@ export const worldClock = {
               <p className="ma-clock-time" role="timer" aria-label={`Time in ${p.name}`}>{time}<small>{`:${String(w.s).padStart(2, "0")}${noon ? ` ${noon}` : ""}`}</small></p>
               <h2>{p.name}</h2>
               <p className="tl-hint">{`${DAYS[w.week]} ${w.d}, ${i ? (off ? `${sign(off)} h` : "same time") : `UTC${sign(mine)}`}`}</p>
-              <button type="button" className="ma-x" aria-label={`Take ${p.name} away`} onClick={() => change({ places: s.places.filter((q) => q !== p) })}><X size={17} aria-hidden /></button>
+              <Button variant="bare" className="ma-x" aria-label={`Take ${p.name} away`} onClick={() => change({ places: s.places.filter((q) => q !== p) })}><X size={17} aria-hidden /></Button>
             </li>
           ); })}
         </ul>

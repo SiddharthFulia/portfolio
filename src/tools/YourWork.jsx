@@ -79,7 +79,7 @@ export default function YourWork() {
           <ul tabIndex={0} aria-label="Your work, newest first">
             {list.map((w) => (
               <li key={w.id}>
-                <button type="button" onClick={() => open(w)}><ToolIcon tool={w.of} size={18} /><span className="min-w-0"><span className="tl-card-name">{w.title}</span><span className="tl-hint">{w.of.name}, {ago(w.updatedAt)}</span></span></button>
+                <Button variant="bare" onClick={() => open(w)}><ToolIcon tool={w.of} size={18} /><span className="min-w-0"><span className="tl-card-name">{w.title}</span><span className="tl-hint">{w.of.name}, {ago(w.updatedAt)}</span></span></Button>
                 <Button variant="subtle" aria-label={`Delete ${w.title}`} onClick={() => forgetOne(w.id)} icon={<Trash2 size={16} aria-hidden />} />
               </li>
             ))}

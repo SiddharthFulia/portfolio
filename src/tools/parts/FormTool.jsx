@@ -48,11 +48,11 @@ function Glance({ panel, big, error }) {
   const go = () => { document.activeElement?.blur(); panel.current.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   // the answer below is read out when it changes, so this second copy stays silent and out of the tab order
   return createPortal(
-    <button type="button" aria-hidden tabIndex={-1} className="tl-glance" data-error={error ? true : undefined} style={{ "--keys": `${keys}px` }} onClick={go}>
+    <Button variant="bare" aria-hidden tabIndex={-1} className="tl-glance" data-error={error ? true : undefined} style={{ "--keys": `${keys}px` }} onClick={go}>
       {error && <CircleAlert size={18} />}
       <span>{!error && big.label && <small>{big.label}</small>}<b>{error ?? big.brief ?? big.value}</b></span>
       {!error && <ArrowDown size={18} />}
-    </button>, document.body);
+    </Button>, document.body);
 }
 
 export default function FormTool({ def, tool, work }) {

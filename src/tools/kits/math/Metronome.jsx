@@ -63,14 +63,14 @@ export const metronome = {
           <div className="ma-set"><Slider min={20} max={300} value={s.bpm} onChange={tempo} aria-label="Beats a minute" /></div>
           <div className="tl-actions ma-keys">
             <Button variant="primary" className="!min-h-[64px] !px-9" onClick={flip} icon={runs ? <Pause size={19} aria-hidden /> : <Play size={19} aria-hidden />}>{runs ? "Stop" : "Start"}</Button>
-            <button type="button" className="ma-tap" onPointerDown={tap} onClick={(e) => { if (!e.detail) tap(); }}>Tap the tempo{" "}<small>{tapped > 1 ? `${tapped} taps` : tapped ? "once more" : "in time with a song"}</small></button>
+            <Button variant="bare" className="ma-tap" onPointerDown={tap} onClick={(e) => { if (!e.detail) tap(); }}>Tap the tempo{" "}<small>{tapped > 1 ? `${tapped} taps` : tapped ? "once more" : "in time with a song"}</small></Button>
           </div>
           {silent && <p className="tl-hint" role="status">This browser can't play sounds, so there is nothing to hear.</p>}
           <div className="ma-beat-set">
-            <div role="group" aria-label="Beats in a bar"><p className="tl-label">Beats in a bar</p><div className="ma-chips">{BARS.map((n) => <button key={n} type="button" aria-pressed={s.bar === n} onClick={() => change({ bar: n })}>{n}</button>)}</div></div>
-            <div role="group" aria-label="Each beat in"><p className="tl-label">Each beat in</p><div className="ma-chips">{PARTS.map(([n, name]) => <button key={n} type="button" aria-pressed={s.part === n} onClick={() => change({ part: n })}>{name}</button>)}</div></div>
+            <div role="group" aria-label="Beats in a bar"><p className="tl-label">Beats in a bar</p><div className="ma-chips">{BARS.map((n) => <Button variant="bare" key={n} aria-pressed={s.bar === n} onClick={() => change({ bar: n })}>{n}</Button>)}</div></div>
+            <div role="group" aria-label="Each beat in"><p className="tl-label">Each beat in</p><div className="ma-chips">{PARTS.map(([n, name]) => <Button variant="bare" key={n} aria-pressed={s.part === n} onClick={() => change({ part: n })}>{name}</Button>)}</div></div>
           </div>
-          <div className="ma-chips"><button type="button" aria-pressed={s.first} onClick={() => change({ first: !s.first })}>Stress the first beat</button></div>
+          <div className="ma-chips"><Button variant="bare" aria-pressed={s.first} onClick={() => change({ first: !s.first })}>Stress the first beat</Button></div>
           <p className="tl-hint">The names of the tempos are a custom, every book draws the lines a little differently.<span className="ma-keyhint"> The space bar starts and stops.</span></p>
         </div>
       </div>

@@ -82,7 +82,7 @@ export const logViewer = {
               <input className="tl-input dt-not" type="search" value={state.not} placeholder="But without" aria-label="But without" onChange={(e) => set({ not: e.target.value })} />
               <label className="tl-switch !w-auto"><input type="checkbox" role="switch" checked={state.regex} onChange={(e) => set({ regex: e.target.checked })} /><i aria-hidden /><span>Regular expression</span></label>
             </div>
-            <div className="dt-pick" role="group" aria-label="Levels">{LEVELS.map((l, i) => counts[i] > 0 && <button key={l} type="button" aria-pressed={state.levels.includes(l)} data-level={l} onClick={() => toggle(l)}><i aria-hidden />{NAMES[l]}<b>{count(counts[i])}</b></button>)}</div>
+            <div className="dt-pick" role="group" aria-label="Levels">{LEVELS.map((l, i) => counts[i] > 0 && <Button variant="bare" key={l} aria-pressed={state.levels.includes(l)} data-level={l} onClick={() => toggle(l)}><i aria-hidden />{NAMES[l]}<b>{count(counts[i])}</b></Button>)}</div>
             {bars && (
               <div className="dt-times">
                 <svg viewBox={`0 0 ${bars.bars.length * 10} 64`} preserveAspectRatio="none" role="img" aria-label="How many lines at which time">

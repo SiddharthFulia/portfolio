@@ -142,9 +142,9 @@ export const onlineTimer = {
         <Runner plan={[{ name: more ? `Timer, ${Math.round(more / 60)} min longer` : "Timer", secs: secs + more, hue: "var(--accent)" }]} state={s} change={change}>
           {({ over, flip }) => (
             <>
-              {open && <div className="ma-chips">{QUICK.map((n) => <button key={n} type="button" aria-pressed={secs === n * 60} onClick={() => put(n * 60)}>{n} min</button>)}</div>}
+              {open && <div className="ma-chips">{QUICK.map((n) => <Button variant="bare" key={n} aria-pressed={secs === n * 60} onClick={() => put(n * 60)}>{n} min</Button>)}</div>}
               {open && <div className="ma-set" onKeyDown={(e) => { if (e.key === "Enter" && secs && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); flip(); } }}><Fields fields={TIME} values={s.values} onChange={(values) => change({ values })} /></div>}
-              {!open && !over && <div className="ma-chips">{[1, 5].map((n) => <button key={n} type="button" onClick={() => change({ more: Math.min(359999 - secs, more + n * 60) })}>+{n} min</button>)}</div>}
+              {!open && !over && <div className="ma-chips">{[1, 5].map((n) => <Button variant="bare" key={n} onClick={() => change({ more: Math.min(359999 - secs, more + n * 60) })}>+{n} min</Button>)}</div>}
               {open && !secs && <p className="tl-hint">Set how long, or press one of the times.</p>}
             </>
           )}
@@ -210,7 +210,7 @@ export const intervalTimer = {
         </div>
         <div className="tl-panel">
           {open ? <>
-            <div className="ma-chips" data-left>{SETS.map(([name, ready, w, rest, rounds]) => <button key={name} type="button" aria-pressed={whole(s.values.work, 3600) === w && whole(s.values.rest, 3600) === rest && whole(s.values.rounds, 99) === rounds} onClick={() => change({ values: { ready: String(ready), work: String(w), rest: String(rest), rounds: String(rounds) } })}>{name}</button>)}</div>
+            <div className="ma-chips" data-left>{SETS.map(([name, ready, w, rest, rounds]) => <Button variant="bare" key={name} aria-pressed={whole(s.values.work, 3600) === w && whole(s.values.rest, 3600) === rest && whole(s.values.rounds, 99) === rounds} onClick={() => change({ values: { ready: String(ready), work: String(w), rest: String(rest), rounds: String(rounds) } })}>{name}</Button>)}</div>
             <Fields fields={INTER} values={s.values} onChange={(values) => change({ values })} />
           </> : <p className="tl-hint">Reset to change the rounds.</p>}
           <p className="tl-hint">Three ticks come before each change. {RINGS}</p>

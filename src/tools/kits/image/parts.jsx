@@ -126,10 +126,10 @@ export function arrows(e, step = 0.01) {
 export function Dot({ x, y, onMove, label, kind, children }) {
   const go = (a, b) => onMove(clamp(a), clamp(b));
   return (
-    <button type="button" className="im-dot" data-kind={kind} aria-label={`${label}, ${Math.round(x * 100)}% across, ${Math.round(y * 100)}% down. Arrow keys move it.`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+    <Button variant="bare" className="im-dot" data-kind={kind} aria-label={`${label}, ${Math.round(x * 100)}% across, ${Math.round(y * 100)}% down. Arrow keys move it.`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
       onPointerDown={(e) => follow(e, boxOf(e), (dx, dy) => go(x + dx, y + dy))} onKeyDown={(e) => { const d = arrows(e); if (d) go(x + d[0], y + d[1]); }}>
       <i aria-hidden>{children}</i>
-    </button>
+    </Button>
   );
 }
 
@@ -146,8 +146,8 @@ export function Open({ work, many, sample, at = 0, setAt, accept = "image/*", ti
         <ul className="im-strip" aria-label="Your pictures">
           {files.map((f, i) => (
             <li key={`${f.name}${f.size}${i}`} data-on={i === at || undefined}>
-              <button type="button" aria-pressed={i === at} aria-label={`Show ${f.name}`} title={f.name} onClick={() => setAt?.(i)}><Thumb file={f} /></button>
-              {i === at && <button type="button" className="im-strip-x" aria-label={`Remove ${f.name}`} onClick={() => drop(i)}><X size={14} aria-hidden /></button>}
+              <Button variant="bare" aria-pressed={i === at} aria-label={`Show ${f.name}`} title={f.name} onClick={() => setAt?.(i)}><Thumb file={f} /></Button>
+              {i === at && <Button variant="bare" className="im-strip-x" aria-label={`Remove ${f.name}`} onClick={() => drop(i)}><X size={14} aria-hidden /></Button>}
             </li>
           ))}
         </ul>
@@ -163,7 +163,7 @@ export function Samples({ open, ids = ["mountain", "robot", "surfer"] }) {
   return (
     <div className="im-samples">
       <p className="tl-hint">No picture at hand? Try it with one of these.</p>
-      <div>{ids.map((id) => <button key={id} type="button" aria-label={`Try it with: ${EXAMPLES[id]}`} onClick={() => example(id).then((f) => open([f]), () => notice.error("The example could not be loaded. Check your connection."))}><img src={`/cards/image/${id === "travel" ? "mountain" : id}-s.webp`} alt="" loading="lazy" /></button>)}</div>
+      <div>{ids.map((id) => <Button variant="bare" key={id} aria-label={`Try it with: ${EXAMPLES[id]}`} onClick={() => example(id).then((f) => open([f]), () => notice.error("The example could not be loaded. Check your connection."))}><img src={`/cards/image/${id === "travel" ? "mountain" : id}-s.webp`} alt="" loading="lazy" /></Button>)}</div>
     </div>
   );
 }
@@ -240,7 +240,7 @@ export const Desk = ({ side, children, ...rest }) => <div className="im-desk" {.
 export function Presets({ list, v, set, label = "Ready made" }) {
   return (
     <div className="im-presets" role="group" aria-label={label}>
-      {list.map(([name, values, colors]) => <button key={name} type="button" aria-pressed={Object.entries(values).every(([k, x]) => v[k] === x)} onClick={() => set({ ...v, ...values })}>{colors && <i aria-hidden style={{ background: `linear-gradient(90deg, ${colors.join(", ")})` }} />}{name}</button>)}
+      {list.map(([name, values, colors]) => <Button variant="bare" key={name} aria-pressed={Object.entries(values).every(([k, x]) => v[k] === x)} onClick={() => set({ ...v, ...values })}>{colors && <i aria-hidden style={{ background: `linear-gradient(90deg, ${colors.join(", ")})` }} />}{name}</Button>)}
     </div>
   );
 }

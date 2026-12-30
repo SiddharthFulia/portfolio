@@ -36,7 +36,7 @@ export const unitConverter = {
     return (
       <div className="tl-bench ma-units" data-form>
         <div ref={kinds} role="group" className="ma-kinds" aria-label="What do you want to convert?">
-          {Object.entries(UNITS).map(([k, u]) => <button key={k} type="button" aria-pressed={k === s.kind} onClick={() => kind(k)}>{u.label}</button>)}
+          {Object.entries(UNITS).map(([k, u]) => <Button variant="bare" key={k} aria-pressed={k === s.kind} onClick={() => kind(k)}>{u.label}</Button>)}
         </div>
         <div className="tl-panel">
           {box("from", "From")}
@@ -56,7 +56,7 @@ export const unitConverter = {
               {rulers(s.kind, v, from, to)}
               <ul className="ma-all" aria-label="In all units">
                 {Object.entries(units).map(([k, [name, sign]]) => (
-                  <li key={k}><button type="button" aria-pressed={k === to} disabled={k === from} onClick={() => change({ [other]: k })}><span>{name}</span><b>{`${show(convert(s.kind, v, from, k), 7)} ${sign}`}</b></button></li>
+                  <li key={k}><Button variant="bare" aria-pressed={k === to} disabled={k === from} onClick={() => change({ [other]: k })}><span>{name}</span><b>{`${show(convert(s.kind, v, from, k), 7)} ${sign}`}</b></Button></li>
                 ))}
               </ul>
             </>

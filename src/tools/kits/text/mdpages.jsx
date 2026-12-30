@@ -100,7 +100,7 @@ function Preview({ def, tool, work }) {
               {text && <Button variant="subtle" icon={<X size={15} aria-hidden />} onClick={() => type("")}>Clear</Button>}
             </span>
           </div>
-          <div className="tx-marks" role="toolbar" aria-label="Marks">{BUTTONS.map(([k, name, Icon]) => <button key={k} type="button" title={name} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={() => mark(box.current, k)}><Icon size={18} aria-hidden /></button>)}</div>
+          <div className="tx-marks" role="toolbar" aria-label="Marks">{BUTTONS.map(([k, name, Icon]) => <Button variant="bare" key={k} title={name} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={() => mark(box.current, k)}><Icon size={18} aria-hidden /></Button>)}</div>
           <textarea ref={box} id={`${tool.slug}-in`} className="tl-input tl-area tx-write" data-mono value={text} placeholder={SAMPLE} spellCheck onKeyDown={keys} onChange={(e) => type(e.target.value, e.target.selectionStart)} />
           <input ref={file} type="file" hidden accept=".md,.markdown,.txt,text/*" onChange={async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const t = await textFrom(f); if (!t) notice.warning(NO_TEXT(f.name)); else type(t.text.slice(0, 2_000_000), 0); }} />
         </div>
@@ -131,7 +131,7 @@ export const markdownPreview = {
 const START = { cells: [["Fruit", "Price", "In season"], ["Apples", "1.20", "Autumn"], ["Cherries", "4.80", "Summer"], ["Oranges", "2.10", "Winter"]], align: ["", "right", ""] };
 const SIDES = [["", "left", AlignLeft], ["center", "middle", AlignCenter], ["right", "right", AlignRight]];
 const MOST = [200, 20];
-const Tool = ({ name, icon: Icon, off, run }) => <button type="button" title={name} aria-label={name} disabled={off} onClick={run}><Icon size={18} aria-hidden /></button>;
+const Tool = ({ name, icon: Icon, off, run }) => <Button variant="bare" title={name} aria-label={name} disabled={off} onClick={run}><Icon size={18} aria-hidden /></Button>;
 function Grid({ work }) {
   const { cells, align } = work.state, [at, setAt] = useState([0, 0]), [old, setOld] = useState(""), [said, setSaid] = useState("");
   const r = Math.min(at[0], cells.length - 1), c = Math.min(at[1], cells[0].length - 1), wide = cells[0].length;
@@ -171,7 +171,7 @@ function Grid({ work }) {
           </div>
           <div role="group" aria-label={`Column ${c + 1}`}>
             <span>Column {c + 1}</span>
-            {SIDES.map(([v, name, Icon]) => <button key={name} type="button" title={`Text on the ${name}`} aria-label={`Text on the ${name}`} aria-pressed={align[c] === v} onClick={() => set(cells, align.map((a, i) => (i === c ? v : a)))}><Icon size={18} aria-hidden /></button>)}
+            {SIDES.map(([v, name, Icon]) => <Button variant="bare" key={name} title={`Text on the ${name}`} aria-label={`Text on the ${name}`} aria-pressed={align[c] === v} onClick={() => set(cells, align.map((a, i) => (i === c ? v : a)))}><Icon size={18} aria-hidden /></Button>)}
             <Tool name="Column to the left" icon={ArrowLeft} off={!c} run={() => { set(cells.map((x) => move(x, c, -1)), move(align, c, -1)); setAt([r, c - 1]); }} /><Tool name="Column to the right" icon={ArrowRight} off={c >= wide - 1} run={() => { set(cells.map((x) => move(x, c, 1)), move(align, c, 1)); setAt([r, c + 1]); }} /><Tool name="Remove the column" icon={Trash2} off={wide < 2} run={() => set(cells.map((x) => x.filter((_, i) => i !== c)), align.filter((_, i) => i !== c))} />
           </div>
           <div className="tl-actions">

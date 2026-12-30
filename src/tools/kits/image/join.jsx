@@ -1,6 +1,7 @@
 // Several pictures in one: next to each other, as a collage, as a sheet for games and websites.
 import { useMemo, useRef } from "react";
 import { zipSync } from "fflate";
+import { Button } from "../../../components/ui";
 import { TextOut } from "../../parts/Answer";
 import Fields from "../../parts/Fields";
 import { baseName } from "../../parts/files";
@@ -51,7 +52,7 @@ function Plans({ v, set, files }) {
   return (
     <>
       <div><p className="tl-label mb-2">Shape</p><Ratios value={v.ratio} onChange={(ratio) => set({ ...v, ratio })} list={RATIOS.filter((r) => r[0] !== "free" && r[0] !== "own")} /></div>
-      <div><p className="tl-label mb-2">Layout</p><div className="im-plans">{plansFor(n).map((p, i) => <button key={p} type="button" aria-label={`Layout ${i + 1}`} aria-pressed={p === now} onClick={() => set({ ...v, plan: p })}><svg viewBox="0 0 40 40" aria-hidden>{cells(p).map(([x, y, w, h], k) => <rect key={k} x={x * 40 + 1} y={y * 40 + 1} width={w * 40 - 2} height={h * 40 - 2} rx="2.5" />)}</svg></button>)}</div></div>
+      <div><p className="tl-label mb-2">Layout</p><div className="im-plans">{plansFor(n).map((p, i) => <Button variant="bare" key={p} aria-label={`Layout ${i + 1}`} aria-pressed={p === now} onClick={() => set({ ...v, plan: p })}><svg viewBox="0 0 40 40" aria-hidden>{cells(p).map(([x, y, w, h], k) => <rect key={k} x={x * 40 + 1} y={y * 40 + 1} width={w * 40 - 2} height={h * 40 - 2} rx="2.5" />)}</svg></Button>)}</div></div>
     </>
   );
 }
@@ -62,7 +63,7 @@ function Cells({ v, list, state, work, live }) {
     // how far the picture sticks out of its place, as a share of the whole collage
     const k = Math.max(w / p.pic.width, h / p.pic.height) * at.zoom, ox = (p.pic.width * k - w) / W, oy = (p.pic.height * k - h) / H, pan = (dx, dy) => move({ x: ox > 0.001 ? clamp(at.x - dx / ox, 0, 1) : 0.5, y: oy > 0.001 ? clamp(at.y - dy / oy, 0, 1) : 0.5 }), zoom = (f) => move({ zoom: clamp((state.places[key]?.zoom ?? 1) * f, 1, 6) });
     return (
-      <button key={key} type="button" className="im-cell" aria-label={`${p.file.name}. Drag or arrow keys move the picture in its place, plus and minus change its size.`} style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%`, height: `${(h / H) * 100}%` }}
+      <Button variant="bare" key={key} className="im-cell" aria-label={`${p.file.name}. Drag or arrow keys move the picture in its place, plus and minus change its size.`} style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%`, height: `${(h / H) * 100}%` }}
         onPointerDown={(e) => { fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) follow(e, e.currentTarget.closest(".im-box"), (dx, dy) => fingers.size < 2 && pan(dx, dy)); }}
         onPointerMove={(e) => { if (!fingers.has(e.pointerId)) return; if (fingers.size === 2) { const [a, b] = [...fingers.values()], was = Math.hypot(a[0] - b[0], a[1] - b[1]); fingers.set(e.pointerId, [e.clientX, e.clientY]); const [c1, d1] = [...fingers.values()]; zoom(Math.hypot(c1[0] - d1[0], c1[1] - d1[1]) / (was || 1)); } else fingers.set(e.pointerId, [e.clientX, e.clientY]); }}
         onPointerUp={(e) => fingers.delete(e.pointerId)} onPointerCancel={(e) => fingers.delete(e.pointerId)} onWheel={(e) => zoom(Math.exp(-e.deltaY / 500))}

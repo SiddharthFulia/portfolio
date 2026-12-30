@@ -37,16 +37,16 @@ export const scientificCalculator = {
     const keys = (e) => {
       if (e.key === "Enter" || (e.key === "=" && !e.ctrlKey)) { e.preventDefault(); equals(); } else if (e.key === "Escape") change({ line: "", done: false }); else if (s.done && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); write({ "*": "×", "/": "÷" }[e.key] ?? e.key); }
     };
-    const key = ([face, what, name], kind) => <button key={face} type="button" className="ma-key" data-kind={kind} aria-label={name ?? face} onClick={() => write(what ?? face)}>{face}</button>;
+    const key = ([face, what, name], kind) => <Button variant="bare" key={face} className="ma-key" data-kind={kind} aria-label={name ?? face} onClick={() => write(what ?? face)}>{face}</Button>;
     const last = s.done ? s.log[0] : null, touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
     return (
       <div className="ma-calc">
         <div className="tl-panel ma-calc-box">
           <div className="ma-calc-top">
             <div role="group" aria-label="Angles in" className="ma-two">
-              {[[true, "Degrees"], [false, "Radians"]].map(([deg, name]) => <button key={name} type="button" aria-pressed={s.deg === deg} onClick={() => change({ deg })}>{name}</button>)}
+              {[[true, "Degrees"], [false, "Radians"]].map(([deg, name]) => <Button variant="bare" key={name} aria-pressed={s.deg === deg} onClick={() => change({ deg })}>{name}</Button>)}
             </div>
-            <button type="button" className="ma-key" data-kind="second" aria-pressed={second} onClick={() => setSecond((x) => !x)}>2nd</button>
+            <Button variant="bare" className="ma-key" data-kind="second" aria-pressed={second} onClick={() => setSecond((x) => !x)}>2nd</Button>
           </div>
           <div className="ma-screen">
             <input ref={field} aria-label="What to work out" value={s.line} placeholder="0" inputMode={touch ? "none" : "text"} autoComplete="off" autoCapitalize="off" spellCheck={false} onKeyDown={keys} onChange={(e) => change({ line: e.target.value.replace(/\*/g, "×").replace(/\//g, "÷"), done: false })} />
@@ -57,7 +57,7 @@ export const scientificCalculator = {
             {(second ? SECOND : FIRST).slice(0, 5).map((k) => key(k, "fn"))}
             {[...(second ? SECOND : FIRST).slice(5), ...(second ? [["φ", "φ", "Golden ratio"], ["log₂", "log2(", "Logarithm to base 2"]] : [["x²", "²", "Squared"], ["x³", "³", "To the third power"]])].map((k) => key(k, "fn"))}
             {(second ? EXTRA : MORE).map((k) => key(k, "fn"))}
-            {pad.map((k) => (k[0] === "back" ? <button key="b" type="button" className="ma-key" data-kind="sign" aria-label="Delete the last sign" onClick={back}><Delete size={20} aria-hidden /></button> : k[0] === "clear" ? <button key="c" type="button" className="ma-key" data-kind="clear" aria-label="Clear the line" onClick={() => change({ line: "", done: false })}>AC</button> : k[0] === "equals" ? <button key="=" type="button" className="ma-key" data-kind="equals" aria-label="Work it out" onClick={equals}><Equal size={22} aria-hidden /></button> : key(k, /^[\d.]$/.test(k[0]) ? "digit" : "sign")))}
+            {pad.map((k) => (k[0] === "back" ? <Button variant="bare" key="b" className="ma-key" data-kind="sign" aria-label="Delete the last sign" onClick={back}><Delete size={20} aria-hidden /></Button> : k[0] === "clear" ? <Button variant="bare" key="c" className="ma-key" data-kind="clear" aria-label="Clear the line" onClick={() => change({ line: "", done: false })}>AC</Button> : k[0] === "equals" ? <Button variant="bare" key="=" className="ma-key" data-kind="equals" aria-label="Work it out" onClick={equals}><Equal size={22} aria-hidden /></Button> : key(k, /^[\d.]$/.test(k[0]) ? "digit" : "sign")))}
           </div>
         </div>
         <section className="tl-panel ma-log" aria-label="Earlier results">
@@ -66,8 +66,8 @@ export const scientificCalculator = {
             <ol>
               {s.log.map((l) => (
                 <li key={l.id}>
-                  <button type="button" aria-label={`Change ${l.s}`} onClick={() => { spot.current = l.s.length; change({ line: l.s, done: false }); }}>{l.s}</button>
-                  <button type="button" aria-label={`Use ${l.t}`} onClick={() => write(l.raw.includes("e") || l.raw.startsWith("-") ? `(${l.raw})` : l.raw)}><b>{l.t}</b></button>
+                  <Button variant="bare" aria-label={`Change ${l.s}`} onClick={() => { spot.current = l.s.length; change({ line: l.s, done: false }); }}>{l.s}</Button>
+                  <Button variant="bare" aria-label={`Use ${l.t}`} onClick={() => write(l.raw.includes("e") || l.raw.startsWith("-") ? `(${l.raw})` : l.raw)}><b>{l.t}</b></Button>
                   <CopyButton text={l.raw} label="" variant="ghost" className="!min-w-[44px] !min-h-[44px] !px-0" aria-label={`Copy ${l.t}`} />
                 </li>
               ))}

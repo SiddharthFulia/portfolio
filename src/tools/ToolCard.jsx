@@ -2,6 +2,7 @@
 import { memo, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Star } from "lucide-react";
+import { Button } from "../components/ui";
 import { categoryAt } from "./categories";
 import { iconOf } from "./icons";
 import { favourites, onWorkChange, toggleFavourite } from "./work/device";
@@ -35,9 +36,9 @@ export function Cards({ tools, stars, onOpen, className = "" }) {
 
 export function StarButton({ tool, on, className = "" }) {
   return (
-    <button type="button" className={`tl-star ${className}`} aria-pressed={on} aria-label={`Keep ${tool.name} on my board`} title={on ? "On your board" : "Keep it on your board"} onClick={() => toggleFavourite(tool.slug)}>
+    <Button variant="bare" className={`tl-star ${className}`} aria-pressed={on} aria-label={`Keep ${tool.name} on my board`} title={on ? "On your board" : "Keep it on your board"} onClick={() => toggleFavourite(tool.slug)}>
       <Star size={17} aria-hidden />
-    </button>
+    </Button>
   );
 }
 

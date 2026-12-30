@@ -42,7 +42,7 @@ export const soundBoard = {
           <div className="md-board">
             {pads.map((p, i) => (
               <div key={p.id} className="md-pad" data-on={on[p.id] ? "" : undefined} style={{ "--pad": `var(${HUES[i % HUES.length]})` }}>
-                <button type="button" className="md-pad-hit" onClick={() => hit(p)}><b>{p.name}</b>{CODES[i] && <kbd>{CODES[i]}</kbd>}{on[p.id]?.long > 0 && <i key={on[p.id].n} style={{ animationDuration: `${on[p.id].long}s` }} aria-hidden />}</button>
+                <Button variant="bare" className="md-pad-hit" onClick={() => hit(p)}><b>{p.name}</b>{CODES[i] && <kbd>{CODES[i]}</kbd>}{on[p.id]?.long > 0 && <i key={on[p.id].n} style={{ animationDuration: `${on[p.id].long}s` }} aria-hidden />}</Button>
                 {edit && <div className="md-pad-edit"><Button variant={state.loops[p.id] ? "accent" : "ghost"} aria-pressed={!!state.loops[p.id]} aria-label={`Repeat ${p.name}`} onClick={() => { halt(p.id); set({ loops: { ...state.loops, [p.id]: !state.loops[p.id] } }); }} icon={<Repeat size={16} aria-hidden />} /><Button variant="ghost" aria-label={`Remove ${p.name}`} onClick={() => { halt(p.id); if (p.file) setFiles(files.filter((f) => f !== p.file)); else set({ hidden: { ...state.hidden, [p.id]: true } }); }} icon={<Trash2 size={16} aria-hidden />} />{p.file && <input className="tl-input" aria-label={`Name of ${p.name}`} value={p.name} onChange={(e) => set({ names: { ...state.names, [p.id]: e.target.value } })} />}</div>}
               </div>
             ))}

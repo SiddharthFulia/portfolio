@@ -87,7 +87,7 @@ function Stage({ files: [file], values, set }) {
           if (b.page !== page) return null;
           const style = { left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k, fontSize: sizeFor(f, b) * k }, key = `${f.name}${i}`, common = { className: "pf-field", style, "data-near": near === f.name || undefined, "data-kind": f.kind };
           return list
-            ? <button type="button" key={key} {...common} tabIndex={-1} aria-hidden disabled={f.fixed} onClick={() => jump(f, i)}>{words(f, b)}</button>
+            ? <Button variant="bare" key={key} {...common} tabIndex={-1} aria-hidden disabled={f.fixed} onClick={() => jump(f, i)}>{words(f, b)}</Button>
             : <Input key={key} {...common} f={f} box={b} on value={valueOf(f)} set={(v) => put(f, v)} onFocus={() => setNear(f.name)} onPointerDown={(e) => e.stopPropagation()} />;
         }))} />
       {list && fields && (

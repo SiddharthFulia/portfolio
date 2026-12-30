@@ -25,7 +25,7 @@ function Page({ def, work }) {
       <div className="tl-panel">
         <Button variant="primary" className="w-full !min-h-[48px]" onClick={add} icon={<Plus size={17} aria-hidden />}>New note</Button>
         {notes.length > 1 && <label className="tx-find"><Search size={17} aria-hidden /><input className="tl-input" type="search" value={find} placeholder="Search your notes" aria-label="Search your notes" onChange={(e) => setFind(e.target.value)} /></label>}
-        <ul>{shown.map((x) => <li key={x.id}><button type="button" aria-current={x.id === open.id || undefined} onClick={() => work.set({ now: x.id })}><b>{nameOf(x)}</b><span>{x.text ? day.format(x.at) : "Nothing in it yet"}</span></button></li>)}</ul>
+        <ul>{shown.map((x) => <li key={x.id}><Button variant="bare" aria-current={x.id === open.id || undefined} onClick={() => work.set({ now: x.id })}><b>{nameOf(x)}</b><span>{x.text ? day.format(x.at) : "Nothing in it yet"}</span></Button></li>)}</ul>
         {!shown.length && <p className="tl-hint">No note has these words.</p>}
         {gone && <Button variant="subtle" onClick={() => { work.set((s) => ({ ...s, notes: [gone, ...s.notes.filter((x) => x.text.trim())], now: gone.id })); setGone(null); }} icon={<Undo2 size={15} aria-hidden />}>Bring the removed note back</Button>}
       </div>

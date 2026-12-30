@@ -74,7 +74,7 @@ export function CropStage({ file, url, values, onChange }) {
         <video ref={player} src={url} muted loop playsInline preload="auto" aria-label={file.name} {...on} />
         {f && (
           <div className="md-frame" role="group" tabIndex={0} aria-label="The part that stays. Move it with the arrow keys." onPointerDown={start("all")} onKeyDown={key("all")} style={{ left: p(f.x, m.w), top: p(f.y, m.h), width: p(f.w, m.w), height: p(f.h, m.h) }}>
-            {["nw", "ne", "sw", "se"].map((s) => <button key={s} type="button" className="md-corner" data-side={s} aria-label={`${{ n: "Upper", s: "Lower" }[s[0]]} ${{ w: "left", e: "right" }[s[1]]} corner`} onPointerDown={start(s)} onKeyDown={key(s)} />)}
+            {["nw", "ne", "sw", "se"].map((s) => <Button variant="bare" key={s} className="md-corner" data-side={s} aria-label={`${{ n: "Upper", s: "Lower" }[s[0]]} ${{ w: "left", e: "right" }[s[1]]} corner`} onPointerDown={start(s)} onKeyDown={key(s)} />)}
           </div>
         )}
       </div>

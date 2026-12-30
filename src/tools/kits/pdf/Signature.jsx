@@ -84,13 +84,13 @@ export default function Signature({ onDone, onCancel }) {
     <div className="flex flex-col gap-4">
       <div className="pf-tools" role="group" aria-label="How to make the signature">
         {[["draw", "Draw it"], ["type", "Type it"], ["photo", "From a photo"]].map(([id, label]) => <Button key={id} variant="secondary" aria-pressed={how === id} data-on={how === id || undefined} onClick={() => { setHow(id); setGot(null); setError(null); }}>{label}</Button>)}
-        <span className="pf-inks ml-auto" role="group" aria-label="Colour of the ink">{INKS.map(([c, label]) => <button key={c} type="button" aria-label={label} aria-pressed={ink === c} style={{ "--c": c }} onClick={() => { setInk(c); if (how === "photo") read(photo.current, c); }} />)}</span>
+        <span className="pf-inks ml-auto" role="group" aria-label="Colour of the ink">{INKS.map(([c, label]) => <Button variant="bare" key={c} aria-label={label} aria-pressed={ink === c} style={{ "--c": c }} onClick={() => { setInk(c); if (how === "photo") read(photo.current, c); }} />)}</span>
       </div>
       {how === "draw" && <Pad ink={ink} onChange={setGot} />}
       {how === "type" && (
         <>
           <div className="tl-field"><label className="tl-label" htmlFor="pf-name">Your name</label><input id="pf-name" className="tl-input" value={name} autoComplete="name" onChange={(e) => setName(e.target.value.slice(0, 60))} /></div>
-          {typed.length > 0 && <div className="pf-hands">{typed.map((t, i) => t && <button key={i} type="button" aria-pressed={i === hand} aria-label={`Handwriting ${i + 1}`} onClick={() => setHand(i)}><img src={t.src} alt="" /></button>)}</div>}
+          {typed.length > 0 && <div className="pf-hands">{typed.map((t, i) => t && <Button variant="bare" key={i} aria-pressed={i === hand} aria-label={`Handwriting ${i + 1}`} onClick={() => setHand(i)}><img src={t.src} alt="" /></Button>)}</div>}
         </>
       )}
       {how === "photo" && (

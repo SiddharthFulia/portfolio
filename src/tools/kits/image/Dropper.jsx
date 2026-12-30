@@ -1,5 +1,6 @@
 // Taking a colour out of a picture: a loupe follows the finger or the mouse.
 import { useMemo, useRef, useState } from "react";
+import { Button } from "../../../components/ui";
 import { arrows, boxOf, placeIn } from "./parts";
 import { hexOf } from "./pixels";
 import { pixelsOf } from "./lib";
@@ -33,7 +34,7 @@ export default function Dropper({ small, onPick, onLook, label = "Take a colour 
   return (
     <>
       {children}
-      <button type="button" className="im-drop" aria-label={`${label}. Arrow keys move the loupe, Enter takes the colour.`}
+      <Button variant="bare" className="im-drop" aria-label={`${label}. Arrow keys move the loupe, Enter takes the colour.`}
         onPointerDown={(e) => { if (e.button > 0) return; e.preventDefault(); e.currentTarget.focus({ preventScroll: true }); e.currentTarget.setPointerCapture(e.pointerId); down.current = true; from(e); }}
         onPointerMove={(e) => { if (down.current || e.pointerType === "mouse") from(e); }}
         onPointerUp={(e) => { if (!down.current) return; down.current = false; const [x, y] = placeIn(e); onPick(colorAt(img, x, y, reach), x, y); if (e.pointerType !== "mouse") setAt(null); }}

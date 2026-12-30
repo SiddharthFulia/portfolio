@@ -90,7 +90,7 @@ export function Looks({ value, set, own }) {
     <div>
       <p className="tl-label mb-2" id="tx-looks">Look</p>
       <div className="tx-looks" role="radiogroup" aria-labelledby="tx-looks" onKeyDown={move}>
-        {keys.map((k) => { const l = lookOf({ ...own, look: k }); return <button key={k} type="button" role="radio" aria-checked={k === value} tabIndex={k === keys[at] ? 0 : -1} onClick={() => set(k)}><i aria-hidden style={{ background: `linear-gradient(160deg, ${[...l.back, l.back[l.back.length - 1]].join(", ")})`, color: l.ink, "--two": l.accent }}>Aa</i><span>{LOOKS[k][0]}</span></button>; })}
+        {keys.map((k) => { const l = lookOf({ ...own, look: k }); return <Button variant="bare" key={k} role="radio" aria-checked={k === value} tabIndex={k === keys[at] ? 0 : -1} onClick={() => set(k)}><i aria-hidden style={{ background: `linear-gradient(160deg, ${[...l.back, l.back[l.back.length - 1]].join(", ")})`, color: l.ink, "--two": l.accent }}>Aa</i><span>{LOOKS[k][0]}</span></Button>; })}
       </div>
     </div>
   );
@@ -152,7 +152,7 @@ function Strip({ pages, page, onPick, paint }) {
     const id = setTimeout(async () => { const out = []; try { for (let i = 0; i < pages.length && here; i++) out.push(await paint(i, 0.18)); if (here) setList(out); } catch { /* the large picture says what is wrong */ } }, 160);
     return () => { here = false; clearTimeout(id); };
   }, [paint, pages]);
-  return <div className="tx-strip">{list.slice(0, pages.length).map((c, i) => <button key={i} type="button" aria-label={`${i + 1}: ${pages[i]}`} aria-current={i === page || undefined} onClick={() => onPick(i)}><Shown of={c} label="" /></button>)}</div>;
+  return <div className="tx-strip">{list.slice(0, pages.length).map((c, i) => <Button variant="bare" key={i} aria-label={`${i + 1}: ${pages[i]}`} aria-current={i === page || undefined} onClick={() => onPick(i)}><Shown of={c} label="" /></Button>)}</div>;
 }
 
 function MakerPage({ def, tool, work }) {

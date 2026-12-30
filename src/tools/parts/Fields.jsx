@@ -21,7 +21,7 @@
 // Short numbers, dates and times that follow each other stand side by side where there is little room.
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Slider } from "../../components/ui";
+import { Button, Slider } from "../../components/ui";
 import { readAs } from "./numbers";
 
 const MOST_SIDE_BY_SIDE = 5;
@@ -75,7 +75,7 @@ function Choice({ field, value, set, id }) {
     <div ref={box} role="radiogroup" aria-labelledby={`${id}-l`} className="tl-choice" onKeyDown={move} style={{ "--n": columns, "--rows": Math.ceil(field.options.length / columns), "--at": at % columns, "--down": Math.floor(at / columns) }}>
       <i aria-hidden className="tl-choice-mark" />
       {field.options.map(([key, label], i) => (
-        <button key={key} type="button" role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1} onClick={() => set(key)}>{label}</button>
+        <Button variant="bare" key={key} role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1} onClick={() => set(key)}>{label}</Button>
       ))}
     </div>
   );
@@ -87,7 +87,7 @@ export function Password({ id, value, set, label = "Password", placeholder }) {
   return (
     <span className="tl-with-unit">
       <input id={id} className="tl-input !pr-14" type={open ? "text" : "password"} value={value} placeholder={placeholder} autoComplete="new-password" autoCapitalize="off" spellCheck={false} onChange={(e) => set(e.target.value)} />
-      <button type="button" className="tl-eye" aria-pressed={open} aria-label={`Show ${label.toLowerCase()}`} onClick={() => setOpen(!open)}><Icon size={18} aria-hidden /></button>
+      <Button variant="bare" className="tl-eye" aria-pressed={open} aria-label={`Show ${label.toLowerCase()}`} onClick={() => setOpen(!open)}><Icon size={18} aria-hidden /></Button>
     </span>
   );
 }

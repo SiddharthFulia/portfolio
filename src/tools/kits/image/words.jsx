@@ -80,7 +80,7 @@ function WordsSet({ state, work, v, set }) {
     <>
       {"bar" in v && <Fields values={v} onChange={set} fields={[{ id: "bar", label: "White space above the picture", type: "switch" }, { id: "barText", label: "Words above", type: "area", rows: 2, when: (x) => x.bar }]} />}
       <div className="im-tabs">
-        {state.items.map((i) => <button key={i.id} type="button" className="im-chip" aria-pressed={i === t} onClick={() => work.set({ on: i.id })}><span>{i.text.trim().split("\n")[0].slice(0, 18) || "Empty"}</span></button>)}
+        {state.items.map((i) => <Button variant="bare" key={i.id} className="im-chip" aria-pressed={i === t} onClick={() => work.set({ on: i.id })}><span>{i.text.trim().split("\n")[0].slice(0, 18) || "Empty"}</span></Button>)}
         <Button variant="tonal" onClick={add} icon={<Plus size={16} aria-hidden />}>Add words</Button>
       </div>
       {t && (

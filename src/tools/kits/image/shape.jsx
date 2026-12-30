@@ -99,7 +99,7 @@ export const rotateImage = studio({
 
 export const flipImage = studio({
   sample: "robot", tag: "mirrored", split: true,
-  Controls: ({ v, set }) => <div className="im-tools">{[["x", "Left and right", FlipHorizontal2], ["y", "Top and bottom", FlipVertical2], ["both", "Both", null]].map(([id, name, Icon]) => <button key={id} type="button" className="im-chip" aria-pressed={v.way === id} onClick={() => set({ ...v, way: id })}>{Icon && <Icon size={17} aria-hidden />}{name}</button>)}</div>,
+  Controls: ({ v, set }) => <div className="im-tools">{[["x", "Left and right", FlipHorizontal2], ["y", "Top and bottom", FlipVertical2], ["both", "Both", null]].map(([id, name, Icon]) => <Button variant="bare" key={id} className="im-chip" aria-pressed={v.way === id} onClick={() => set({ ...v, way: id })}>{Icon && <Icon size={17} aria-hidden />}{name}</Button>)}</div>,
   fields: [{ id: "way", label: "Mirror", type: "choice", options: [["x", "Left and right"], ["y", "Top and bottom"], ["both", "Both"]], hidden: true }],
   draw(pic, { way }) {
     const c = canvas(pic.width, pic.height), x = c.getContext("2d"), a = way !== "y", b = way !== "x";
@@ -180,7 +180,7 @@ export function Pan({ label, onPan, onZoom }) {
     all.set(e.pointerId, now);
   };
   const end = (e) => fingers.current.delete(e.pointerId);
-  return <button ref={ref} type="button" className="im-pad" data-pan aria-label={label} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, [e.clientX, e.clientY]); }} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onKeyDown={(e) => { const d = arrows(e); if (d) onPan(...d); if (e.key === "+" || e.key === "=") onZoom?.(1.1); if (e.key === "-") onZoom?.(1 / 1.1); }} />;
+  return <Button variant="bare" ref={ref} className="im-pad" data-pan aria-label={label} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, [e.clientX, e.clientY]); }} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onKeyDown={(e) => { const d = arrows(e); if (d) onPan(...d); if (e.key === "+" || e.key === "=") onZoom?.(1.1); if (e.key === "-") onZoom?.(1 / 1.1); }} />;
 }
 /** Where a picture lies that fills a square and can be moved and enlarged: x and y from 0 to 1. */
 export function lies(pic, side, { x, y, zoom }) { const k = (side / Math.min(pic.width, pic.height)) * (zoom / 100), w = pic.width * k, h = pic.height * k; return [(side - w) * x, (side - h) * y, w, h]; }
@@ -191,7 +191,7 @@ const Under = ({ small, work }) => {
 };
 const cutter = (sample, shape) => studio({
   sample, tag: "cut", clear: true, many: false, Over: Under, said: () => "Drag the picture to move it. Pinch or use the slider to come closer.",
-  Controls: shape === "circle" ? undefined : ({ v, set }) => <div className="im-presets" role="group" aria-label="Shape">{Object.entries(SHAPES).map(([id, [name]]) => <button key={id} type="button" aria-pressed={v.shape === id} onClick={() => set({ ...v, shape: id })}>{name}</button>)}</div>,
+  Controls: shape === "circle" ? undefined : ({ v, set }) => <div className="im-presets" role="group" aria-label="Shape">{Object.entries(SHAPES).map(([id, [name]]) => <Button variant="bare" key={id} aria-pressed={v.shape === id} onClick={() => set({ ...v, shape: id })}>{name}</Button>)}</div>,
   fields: [
     { id: "shape", label: "Shape", type: "choice", default: shape, options: Object.entries(SHAPES).map(([id, [n]]) => [id, n]), hidden: true },
     { id: "zoom", label: "Closer", type: "slider", min: 100, max: 500, default: 100, unit: "%" }, { id: "x", label: "Across", type: "slider", min: 0, max: 1, step: 0.001, default: 0.5, hidden: true }, { id: "y", label: "Down", type: "slider", min: 0, max: 1, step: 0.001, default: 0.5, hidden: true },
