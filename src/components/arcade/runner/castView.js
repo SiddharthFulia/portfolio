@@ -11,8 +11,9 @@
 //     cast.aim(dt, { x, y, z, tx, ty, tz, fov })   where the game wants its camera
 //   cast.choosing             nobody runs yet
 //   cast.here                 the body is there. A slow phone needs a moment for it:
-//                             the camera waits, and so should the run
-import { Group, MathUtils, Vector3 } from 'three'
+//                             a soft light stands in its place, the camera waits,
+//                             and so should the run
+import { CustomBlending, Group, MathUtils, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import body from './bodies'
 import { CASTS } from './casts'
 import { makeFigure } from './figures'
@@ -25,6 +26,38 @@ const LAMP = 0.85
 const HOP = 0.52, HIGH = 0.26 // seconds and metres of the hop with which somebody comes in
 const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle' }
 
+// A soft light where the body will be. It comes only when the wait is felt.
+function makeGlow() {
+  const uniforms = { uColor: { value: null }, uShown: { value: 0 } }
+  const glow = new Mesh(new PlaneGeometry(1.3, 1.9).translate(0, 0.82, 0), new ShaderMaterial({
+    uniforms,
+    transparent: true, depthWrite: false, fog: false,
+    blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uShown; varying vec2 vAt;
+      void main() {
+        vec2 body = vec2(vAt.x / 0.62, (vAt.y + 0.16) / 0.72), head = vec2(vAt.x / 0.42, (vAt.y - 0.5) / 0.36);
+        float a = (exp(-dot(body, body) * 2.4) * 0.5 + exp(-dot(head, head) * 2.6) * 0.4) * smoothstep(1.0, 0.7, max(abs(vAt.x), abs(vAt.y))) * uShown;
+        gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.45) * a, a * 0.5);
+      }`,
+  }))
+  glow.visible = false
+  let waited = 0
+  return {
+    glow,
+    update(dt, here, color, camera) {
+      waited = here ? 0 : waited + dt
+      const to = waited > 0.25 ? 1 : 0, now = uniforms.uShown.value + (to - uniforms.uShown.value) * (1 - Math.exp(-dt * 6))
+      uniforms.uShown.value = now
+      glow.visible = now > 0.01
+      if (!glow.visible) return
+      uniforms.uColor.value = color
+      glow.rotation.y = Math.atan2(camera.position.x - glow.parent.position.x, camera.position.z - glow.parent.position.z) - glow.parent.rotation.y
+    },
+  }
+}
+
 export default function makeCast(stage, { id }) {
   const root = new Group()
   stage.scene.add(root)
@@ -34,8 +67,9 @@ export default function makeCast(stage, { id }) {
     return made.get(who)
   }
   let figure = get(id), choosing = true, k = 0, swinging = 0
-  let came = 1, side = 1
-  root.add(figure.root)
+  let came = calm.matches ? 1 : 0, side = 1
+  const wait = makeGlow()
+  root.add(figure.root, wait.glow)
   // The others get their bodies meanwhile, so that they step in at once.
   figure.ready.then(async () => {
     for (const { id: who } of Object.values(CASTS).find((c) => c.some((x) => x.id === id))) await body(who)
@@ -82,7 +116,8 @@ export default function makeCast(stage, { id }) {
       figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * -1.3
       figure.root.position.set(left * side * 0.62, 4 * HIGH * came * left, 0)
       HOPPING.t = came
-      figure.update(dt, !choosing ? pose : left ? HOPPING : WAITING)
+      figure.update(dt, left ? HOPPING : choosing ? WAITING : pose)
+      wait.update(dt, figure.here, figure.rim, stage.camera)
     },
     aim(dt, chase) {
       const { camera } = stage
@@ -104,6 +139,6 @@ export default function makeCast(stage, { id }) {
       camera.lookAt(to)
       if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() }
     },
-    dispose() { made.forEach((f) => f.dispose()); stage.scene.remove(root) },
+    dispose() { made.forEach((f) => f.dispose()); wait.glow.geometry.dispose(); wait.glow.material.dispose(); stage.scene.remove(root) },
   }
 }
