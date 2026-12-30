@@ -109,7 +109,7 @@ export function slab(px) {
     const wx = n.fbm(x * 0.32, y * 0.32, 3) * 2.2, wy = n.fbm(x * 0.32 + 40, y * 0.32, 3) * 2.2
     const cloud = n.fbm(x * 0.42 + wx, y * 0.42 + wy, 5)
     const vein = 1 - Math.abs(n.fbm(x * 0.5 + wy * 0.8 + 9, y * 0.5 - wx * 0.8, 4)) * 9
-    blend(DEEP, MID, smooth(-0.42, 0.16, cloud), c)
+    blend(DEEP, MID, 0.2 + 0.8 * smooth(-0.62, 0.16, cloud), c)
     blend(c, PALE, smooth(0.06, 0.6, cloud) * 0.55, c)
     if (vein > 0) blend(c, MILK, vein * vein * vein * 0.17 * smooth(-0.1, 0.35, n.at(x * 0.5 + 70, y * 0.5)), c)
     const fleck = n.at(x * 9, y * 9)
