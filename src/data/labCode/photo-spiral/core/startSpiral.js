@@ -88,6 +88,11 @@ export function startSpiral(stage, { round = 14, speed = 1, repeat = 1 } = {}) {
     if (calm) draw()
   }
 
+  function drop(event) {
+    if (held && event.timeStamp - held.at > 80) [spin, dive] = [0, 0] // it was held still, so it doesn't fly on
+    held = null
+  }
+
   const { signal } = ended
   stage.addEventListener('pointerdown', (event) => {
     stage.setPointerCapture(event.pointerId)
@@ -95,7 +100,7 @@ export function startSpiral(stage, { round = 14, speed = 1, repeat = 1 } = {}) {
     ;[spin, dive] = [0, 0]
   }, { signal })
   stage.addEventListener('pointermove', drag, { signal })
-  for (const name of ['pointerup', 'pointercancel']) stage.addEventListener(name, () => { held = null }, { signal })
+  for (const name of ['pointerup', 'pointercancel']) stage.addEventListener(name, drop, { signal })
 
   // Runs once at the start as well, so everything gets its place.
   const watcher = new ResizeObserver(measure)
