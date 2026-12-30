@@ -603,6 +603,11 @@ export default {
       const find = page.getByLabel('Find an icon'), first = async (t) => { await find.fill(t); await page.waitForTimeout(250); return page.locator('.ds-iconwall button').evaluateAll((l) => l.slice(0, 8).map((e) => e.title)) }
       assert.ok((await first('delete')).some((n) => n.startsWith('trash'))); assert.ok((await first('money')).some((n) => /banknote|coins|wallet/.test(n))); assert.equal((await first('heart'))[0], 'heart'); assert.ok((await first('arrow left'))[0] === 'arrow-left')
       await page.locator('.ds-iconwall').getByRole('button', { name: 'arrow-left', exact: true }).click(); await page.getByLabel('Takes the colour of the text').click(); await field(page, 'Colour').fill('#0055ff')
+    { do: async (page) => { // the first icons are there before the others have come, and nothing moves when they do
+      let go; const wait = new Promise((r) => { go = r }); await page.route(/assets\/.*\.js/, async (r) => { const size = Number((await r.fetch().catch(() => null))?.headers()['content-length'] ?? 0); if (size > 300000) await wait; await r.continue() })
+      await page.reload(); await page.locator('.ds-iconwall button').first().waitFor(); const place = () => page.evaluate(() => ['.ds-iconwall', '.ds-code', '.ds-tools'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY))), was = await place()
+      assert.ok(await page.locator('.ds-iconwall button').count() >= 48); assert.match(await code(page, 'SVG'), /<path/); go(); await page.getByRole('button', { name: /Show more of 1,/ }).waitFor(); assert.deepEqual(await place(), was)
+    } },
       const pic = await help.image((await save(page, help, 'PNG')).bytes); assert.deepEqual([pic.width, pic.height], [512, 512]); close(pic.at(256, 256), [0, 85, 255, 255], 2, 'the line in the middle'); assert.equal(pic.at(20, 20)[3], 0)
       const css = await code(page, 'CSS'), p = await empty(page, `${css} .icon { width: 200px !important; height: 200px !important }`, '<i class="icon"></i>', { width: 200, height: 200 }), shot = await help.image(await shoot(p)); await p.close(); close(shot.at(100, 100).slice(0, 3), [0, 85, 255], 2, 'as a mask'); close(shot.at(5, 5).slice(0, 3), [255, 255, 255], 0)
     } },

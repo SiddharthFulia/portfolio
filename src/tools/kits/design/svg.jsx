@@ -9,6 +9,7 @@ import { canvas, decode, toBlob } from "../../parts/pictures.js";
 import { notice } from "../../../lib/notice";
 import { hex, mix, oklch, readColor, safe } from "./color.js";
 import { Handle, between, round } from "./drag";
+import * as FIRST from "./iconfirst.js";
 import { searchIcons } from "./iconwords.js";
 import { patch } from "./layers";
 import { boundsOf, parsePath, pathIn, place, smooth, split, toCurves, walk, writePath } from "./path.js";
@@ -153,7 +154,7 @@ const kebab = (n) => n.replace(/([a-z\d])([A-Z])/g, "$1-$2").replace(/([A-Z])([A
 const START_ICONS = ["Sailboat", "Heart", "Star", "House", "Search", "Settings", "User", "Bell", "Calendar", "Camera", "Mail", "MapPin", "Phone", "ShoppingCart", "Trash2", "Pencil", "Download", "Upload", "Share2", "Link", "Lock", "Eye", "Sun", "Moon", "Cloud", "Flame", "Leaf", "Anchor", "Compass", "Coffee", "Music", "Image", "Play", "Mic", "Gift", "Trophy", "Rocket", "Sparkles", "Lightbulb", "Globe", "Folder", "File", "Copy", "Check", "X", "Plus", "Menu", "ArrowRight"];
 const shapesOf = (Icon) => Icon?.render?.({}, null)?.props?.iconNode ?? [];
 const iconSvg = (s, nodes) => `<svg xmlns="http://www.w3.org/2000/svg" width="${s.size}" height="${s.size}" viewBox="0 0 24 24" fill="none" stroke="${s.plain ? "currentColor" : safe(s.color)}" stroke-width="${s.line}" stroke-linecap="${s.square ? "butt" : "round"}" stroke-linejoin="${s.square ? "miter" : "round"}">\n${nodes.map(([tag, { key, ...a }]) => `  <${tag} ${Object.entries(a).map(([k, v]) => `${k.replace(/([A-Z])/g, "-$1").toLowerCase()}="${v}"`).join(" ")}/>`).join("\n")}\n</svg>`;
-const PAGE = 180;
+const PAGE = 180, known = (live) => live.icons ?? FIRST;
 export const iconFinder = studio({
   allow: { name: START_ICONS },
   start: { find: "", name: "Sailboat", size: 24, line: 2, color: "#e11d48", square: false, plain: true },
@@ -162,21 +163,23 @@ export const iconFinder = studio({
     const asked = useDeferredValue(s.find), [most, setMost] = useState(PAGE), [wrong, setWrong] = useState(false);
     useEffect(() => { let gone = false; import("lucide-react/dist/esm/icons/index.mjs").then((m) => { if (!gone) tell({ icons: m }); }).catch(() => setWrong(true)); return () => { gone = true; }; }, [tell]);
     useEffect(() => setMost(PAGE), [asked]);
-    const names = useMemo(() => { if (!live.icons) return new Map(); const seen = new Map(); for (const k of Object.keys(live.icons)) if (live.icons[k]?.render) seen.set(kebab(k), k); return seen; }, [live.icons]);
-    const list = useMemo(() => (asked.trim() ? searchIcons([...names.keys()], asked).map((k) => names.get(k)) : [...START_ICONS.filter((k) => live.icons?.[k]), ...[...names.values()].filter((k) => !START_ICONS.includes(k))]), [names, asked, live.icons]);
+    const names = useMemo(() => { const seen = new Map(), icons = live.icons ?? FIRST; for (const k of Object.keys(icons)) if (icons[k]?.render) seen.set(kebab(k), k); return seen; }, [live.icons]);
+    const list = useMemo(() => (asked.trim() ? searchIcons([...names.keys()], asked).map((k) => names.get(k)) : [...START_ICONS, ...[...names.values()].filter((k) => !START_ICONS.includes(k))]), [names, asked]);
     return (
       <div className="ds-icons">
         <input className="tl-input" type="search" aria-label="Find an icon" placeholder="Find an icon: delete, boat, money" value={s.find} onChange={(e) => set({ find: e.target.value })} />
-        {wrong ? <Note kind="error">The icons could not be loaded. Look at your connection and open the page again.</Note> : !live.icons ? <p className="tl-hint" role="status">The icons are coming.</p>
-          : list.length ? <><div className="ds-iconwall" style={{ "--c": s.plain ? "currentColor" : safe(s.color) }}>{list.slice(0, most).map((k) => { const I = live.icons[k]; return <Button key={k} variant="bare" aria-pressed={k === s.name} title={kebab(k)} aria-label={kebab(k)} onClick={() => set({ name: k })}><I size={26} strokeWidth={s.line} aria-hidden /></Button>; })}</div>{list.length > most && <Button className="!min-h-[44px]" onClick={() => setMost((v) => v + PAGE * 2)}>Show more of {list.length.toLocaleString("en")}</Button>}</>
-            : <p className="ds-say">No icon is called that. Try another word, for example what you see in it.</p>}
+        {wrong && <Note kind="error">Only the first icons are here, the others could not be loaded. Look at your connection and open the page again.</Note>}
+        <div className="ds-iconwall" style={{ "--c": s.plain ? "currentColor" : safe(s.color) }}>{list.slice(0, most).map((k) => { const I = known(live)[k]; return <Button key={k} variant="bare" aria-pressed={k === s.name} title={kebab(k)} aria-label={kebab(k)} onClick={() => set({ name: k })}><I size={26} strokeWidth={s.line} aria-hidden /></Button>; })}
+          {!list.length && <p className="ds-say">{live.icons || wrong ? "No icon is called that. Try another word, for example what you see in it." : "Looking through all of them."}</p>}
+        </div>
+        {(!live.icons && !wrong) || list.length > most ? <Button className="!min-h-[44px]" disabled={!live.icons} onClick={() => setMost((v) => v + PAGE * 2)}>{live.icons ? `Show more of ${list.length.toLocaleString("en")}` : "The others are coming"}</Button> : <p className="tl-hint ds-iconend">{list.length === 1 ? "One icon" : `${list.length.toLocaleString("en")} icons`}</p>}
       </div>
     );
   },
-  Controls: ({ s, live }) => { const I = live.icons?.[s.name]; return <div className="ds-iconbig" data-out>{I && <I size={168} strokeWidth={s.line} color={s.plain ? undefined : safe(s.color)} strokeLinecap={s.square ? "butt" : "round"} strokeLinejoin={s.square ? "miter" : "round"} aria-hidden />}<b>{kebab(s.name)}</b><small>{s.size} px: {I && <I size={s.size} strokeWidth={s.line} color={s.plain ? undefined : safe(s.color)} strokeLinecap={s.square ? "butt" : "round"} strokeLinejoin={s.square ? "miter" : "round"} aria-hidden />}</small></div>; },
+  Controls: ({ s, live }) => { const I = known(live)[s.name]; return <div className="ds-iconbig" data-out>{I && <I size={168} strokeWidth={s.line} color={s.plain ? undefined : safe(s.color)} strokeLinecap={s.square ? "butt" : "round"} strokeLinejoin={s.square ? "miter" : "round"} aria-hidden />}<b>{kebab(s.name)}</b><small>{s.size} px: {I && <I size={s.size} strokeWidth={s.line} color={s.plain ? undefined : safe(s.color)} strokeLinecap={s.square ? "butt" : "round"} strokeLinejoin={s.square ? "miter" : "round"} aria-hidden />}</small></div>; },
   fields: (s) => [{ id: "size", label: "Size", type: "slider", min: 12, max: 96, unit: " px" }, { id: "line", label: "Thickness", type: "slider", min: 0.5, max: 4, step: 0.25 }, { id: "square", label: "Hard corners", type: "switch" }, { id: "plain", label: "Takes the colour of the text", type: "switch" }, ...(s.plain ? [] : [{ id: "color", label: "Colour", type: "color" }])],
-  code: (s, work, live) => { const nodes = shapesOf(live.icons?.[s.name]); if (!nodes.length) return []; const svg = iconSvg(s, nodes), flat = iconSvg({ ...s, plain: false, color: "#000000" }, nodes).replace(/\n\s*/g, ""); return [["SVG", svg], ["React", `import { ${s.name} } from "lucide-react";\n\n<${s.name} size={${s.size}} strokeWidth={${s.line}}${s.plain ? "" : ` color="${safe(s.color)}"`} />`], ["CSS", rule({ display: "inline-block", width: `${s.size}px`, height: `${s.size}px`, background: s.plain ? "currentColor" : safe(s.color), "-webkit-mask": `${cssUrl(flat)} center / contain no-repeat`, mask: `${cssUrl(flat)} center / contain no-repeat` }, ".icon")]]; },
-  saves: (s, work, live) => { const nodes = shapesOf(live.icons?.[s.name]); return nodes.length ? [["SVG", `${kebab(s.name)}.svg`, async () => svgFile(iconSvg(s, nodes))], ["PNG", `${kebab(s.name)}.png`, () => png(iconSvg({ ...s, size: 512, plain: false, color: s.plain ? "#000000" : s.color }, nodes), 512, 512)]] : []; },
+  code: (s, work, live) => { const nodes = shapesOf(known(live)[s.name]); if (!nodes.length) return []; const svg = iconSvg(s, nodes), flat = iconSvg({ ...s, plain: false, color: "#000000" }, nodes).replace(/\n\s*/g, ""); return [["SVG", svg], ["React", `import { ${s.name} } from "lucide-react";\n\n<${s.name} size={${s.size}} strokeWidth={${s.line}}${s.plain ? "" : ` color="${safe(s.color)}"`} />`], ["CSS", rule({ display: "inline-block", width: `${s.size}px`, height: `${s.size}px`, background: s.plain ? "currentColor" : safe(s.color), "-webkit-mask": `${cssUrl(flat)} center / contain no-repeat`, mask: `${cssUrl(flat)} center / contain no-repeat` }, ".icon")]]; },
+  saves: (s, work, live) => { const nodes = shapesOf(known(live)[s.name]); return nodes.length ? [["SVG", `${kebab(s.name)}.svg`, async () => svgFile(iconSvg(s, nodes))], ["PNG", `${kebab(s.name)}.png`, () => png(iconSvg({ ...s, size: 512, plain: false, color: s.plain ? "#000000" : s.color }, nodes), 512, 512)]] : []; },
   note: "Lucide icons, free for any use (ISC licence).",
   titleOf: (s) => kebab(s.name),
 });
