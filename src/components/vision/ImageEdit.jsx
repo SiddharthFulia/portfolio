@@ -122,21 +122,21 @@ const ImageEdit = () => {
   const dock = cameraOn ? (
     <>
       <Button variant="primary" onClick={capturePhoto} icon={<CameraOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Take the photo</Button>
-      <Button variant="ghost" onClick={stopCamera} className="min-h-[44px] px-4">Cancel</Button>
+      <Button variant="ghost" onClick={stopCamera} className="min-h-[48px] px-4">Cancel</Button>
     </>
   ) : image ? (
     <>
       {result && (
         <Button variant="primary" onClick={() => download(result, 'edited.png')} icon={<DownloadOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Save the edit</Button>
       )}
-      <Button variant="secondary" onClick={reset} disabled={loading} className="min-h-[44px] px-5">New photo</Button>
+      <Button variant="secondary" onClick={reset} disabled={loading} className="min-h-[48px] px-5">New photo</Button>
       {result && <p className="px-1 text-[13px] text-ink-3">Drag the line to compare.</p>}
     </>
   ) : (
     <>
       <Button variant="primary" onClick={upload} icon={<UploadOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Upload a photo</Button>
-      <Button variant="secondary" onClick={startCamera} icon={<CameraOutlined />} className="min-h-[44px] px-5">Take one</Button>
-      <Button variant="ghost" onClick={() => take(SAMPLE_URL)} className="min-h-[44px] px-4">Use this painting</Button>
+      <Button variant="secondary" onClick={startCamera} icon={<CameraOutlined />} className="min-h-[48px] px-5">Take one</Button>
+      <Button variant="ghost" onClick={() => take(SAMPLE_URL)} className="min-h-[48px] px-4">Use this painting</Button>
     </>
   )
 

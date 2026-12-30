@@ -121,20 +121,20 @@ const OCRTool = () => {
               )}
               {live ? (
                 <>
-                  <Button variant='secondary' onClick={() => fileRef.current?.click()} icon={<UploadOutlined />} className='min-h-[44px] px-5'>Upload</Button>
-                  <Button variant='ghost' onClick={stop} className='min-h-[44px] px-4'>Stop camera</Button>
+                  <Button variant='secondary' onClick={() => fileRef.current?.click()} icon={<UploadOutlined />} className='min-h-[48px] px-5'>Upload</Button>
+                  <Button variant='ghost' onClick={stop} className='min-h-[48px] px-4'>Stop camera</Button>
                 </>
               ) : image ? (
-                <Button variant='secondary' onClick={clear} disabled={loading} className='min-h-[44px] px-5'>Clear</Button>
+                <Button variant='secondary' onClick={clear} disabled={loading} className='min-h-[48px] px-5'>Clear</Button>
               ) : (
-                <Button variant='secondary' onClick={cameraError ? () => setCameraError(null) : startCamera} icon={<VideoCameraOutlined />} className='min-h-[44px] px-5'>{cameraError ? 'Back to the page' : 'Use the camera'}</Button>
+                <Button variant='secondary' onClick={cameraError ? () => setCameraError(null) : startCamera} icon={<VideoCameraOutlined />} className='min-h-[48px] px-5'>{cameraError ? 'Back to the page' : 'Use the camera'}</Button>
               )}
               <input ref={fileRef} type='file' accept='image/*' onChange={handleUpload} className='hidden' />
-              <label className='flex sm:ml-auto min-h-[44px] items-center gap-2 text-[14px] text-ink-2'>
+              <label className='flex sm:ml-auto min-h-[48px] items-center gap-2 text-[14px] text-ink-2'>
                 Language
                 <select value={lang} disabled={loading}
                   onChange={e => { setLang(e.target.value); workerRef.current?.terminate(); workerRef.current = null }}
-                  className='min-h-[44px] rounded-xl border border-line-strong bg-surface-2 px-3 text-[14px] font-medium text-ink-1 outline-none focus-visible:border-accent disabled:opacity-50'>
+                  className='min-h-[48px] rounded-xl border border-line-strong bg-surface-2 px-3 text-[14px] font-medium text-ink-1 outline-none focus-visible:border-accent disabled:opacity-50'>
                   {LANGUAGES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
               </label>

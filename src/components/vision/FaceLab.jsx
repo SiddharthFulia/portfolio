@@ -230,7 +230,7 @@ const FaceLab = () => {
   const dock = cameraOn ? (
     <>
       <Button variant="primary" onClick={capturePhoto} icon={<CameraOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Take the photo</Button>
-      <Button variant="ghost" onClick={stopCamera} className="min-h-[44px] px-4">Cancel</Button>
+      <Button variant="ghost" onClick={stopCamera} className="min-h-[48px] px-4">Cancel</Button>
     </>
   ) : (
     <>
@@ -240,11 +240,11 @@ const FaceLab = () => {
         <Button variant="primary" onClick={() => download(filterCanvasRef.current?.toDataURL('image/png'), `face-${selectedFilter}.png`)} icon={<DownloadOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Save the photo</Button>
       ) : null}
       {image ? (
-        <Button variant="secondary" onClick={reset} disabled={loading} className="min-h-[44px] px-5">New photo</Button>
+        <Button variant="secondary" onClick={reset} disabled={loading} className="min-h-[48px] px-5">New photo</Button>
       ) : (
         <>
           <Button variant="primary" onClick={() => fileRef.current?.click()} icon={<UploadOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Upload a photo</Button>
-          <Button variant="secondary" onClick={startCamera} icon={<CameraOutlined />} className="min-h-[44px] px-5">Take one</Button>
+          <Button variant="secondary" onClick={startCamera} icon={<CameraOutlined />} className="min-h-[48px] px-5">Take one</Button>
           <p className="px-1 text-[13px] text-ink-3">Or try the filters on her.</p>
         </>
       )}
