@@ -125,4 +125,7 @@ export default [
   { slug: "tile-calculator", name: "Tiles and flooring", about: "How many tiles or boards for a floor or a wall, with a plan and something extra for cutting.", kit: "math/home", words: "tile calculator floor wall laminate parquet boards boxes joint grout square feet" },
   { slug: "concrete-calculator", name: "Concrete calculator", about: "Volume, bags of cement, sand, stones and water for a slab or a column.", kit: "math/home", words: "concrete cement bags sand gravel aggregate m20 m15 slab column foundation volume cubic" },
   { slug: "tv-distance", name: "TV size and distance", about: "How large the screen should be for your room, or how far away to sit.", kit: "math/home", words: "tv size viewing distance screen inches 4k sofa television projector width height 55 65" },
+  { slug: "gpa-calculator", name: "GPA and CGPA calculator", about: "Your average from marks and credits, on a scale up to 4 or up to 10.", kit: "math/school", words: "gpa cgpa sgpa grade point average university college credits semester percentage marks" },
+  { slug: "needed-grade", name: "What do I need in the exam?", about: "The mark that gets you to the result you want, on a line of all outcomes.", kit: "math/school", words: "final grade calculator needed exam mark score pass weight percentage goal" },
+  { slug: "attendance-calculator", name: "Attendance calculator", about: "How many classes you can miss, or have to attend, to stay above 75%.", kit: "math/school", words: "attendance percentage 75 classes bunk skip college school lectures" },
 ];

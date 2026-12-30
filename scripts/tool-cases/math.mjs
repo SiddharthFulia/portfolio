@@ -663,4 +663,16 @@ export default {
   "tv-distance": [
     { with: { ask: "size", size: "55", in: "m" }, want: both("1.67 m to 2.27 m", { "The screen is": "121.8 × 68.5 cm" }) }, { with: { ask: "far", in: "m", far: "2.27" }, want: (r) => / 55 for television/.test(r.big.note) }, { with: { size: "big" }, error: /inches/ },
   ],
+  "gpa-calculator": [
+    { with: { scale: "four", list: "Maths, A, 4\nPhysics, B+, 4\nHistory, A, 3\nCode, A+, 3\nEnglish, B, 2" }, want: both("3.7", { Credits: "16", Points: "59.2" }) },
+    { with: { scale: "ten", list: "Maths, A, 4\nPhysics, B+, 4\nHistory, A, 3\nCode, A+, 3\nEnglish, B, 2", before: "8", had: "20" }, want: both("7.86", { "As a percentage": "74.68%" }) },
+    { with: { scale: "own", list: "a, 80\nb, 90" }, want: "85" }, { with: { scale: "four", list: "Maths, Z, 4" }, error: /Line 1/ },
+  ],
+  "needed-grade": [
+    { with: { now: "72", part: 40, goal: "75" }, want: both("79.5%", { "With 100% you end at": "83.2%" }) }, { with: { now: "72", part: 40, goal: "95" }, want: (r) => /Not possible/.test(r.big.label) }, { with: { now: "72", part: 40, goal: "20" }, want: (r) => /already/.test(r.big.label) }, { with: { now: "120" }, error: /percent/ },
+  ],
+  "attendance-calculator": [
+    { with: { was: "42", of: "60", must: 75, left: "30" }, want: (r) => both("12 classes", { "Of those to come": "26 of 30" })(r) && /Attend/.test(r.big.label) }, { with: { was: "55", of: "60", must: 75 }, want: (r) => r.big.value === "13 classes" && /miss/.test(r.big.label) },
+    { with: { was: "45", of: "60", must: 75 }, want: (r) => /Exactly/.test(r.big.label) }, { with: { was: "61", of: "60" }, error: /more classes/ },
+  ],
 };

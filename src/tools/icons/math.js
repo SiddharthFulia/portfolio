@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { Activity, AlignCenterVertical, Atom, Baby, BadgeIndianRupee, BadgePercent, BedDouble, Bell, BicepsFlexed, Box, Brackets, Brain, Briefcase, Cake, CalendarClock, CalendarDays, CalendarHeart, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, Car, ChartNoAxesCombined, ChartScatter, ChefHat, Circle, CircleDollarSign, Clock, Clover, Combine, CookingPot, CreditCard, Cuboid, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Dumbbell, Equal, EqualApproximately, Flame, Flower2, Footprints, Fuel, Gauge, Gift, Globe, Grid3x3, HandCoins, HeartPulse, Hourglass, House, Landmark, LayoutGrid, Maximize, Medal, Metronome, Moon, Move3d, MoveUpRight, Network, PaintRoller, Percent, PersonStanding, PiggyBank, PlugZap, Proportions, Radical, Receipt, ReceiptIndianRupee, Route, Ruler, RulerDimensionLine, Scale, ScanLine, Shapes, Shell, Shirt, ShoppingBasket, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Sunrise, Thermometer, Ticket, Timer, TrendingUp, Triangle, TriangleRight, Tv, Users, UsersRound, Wallet, Watch, Weight, Zap } from "lucide-react";
+import { Activity, AlignCenterVertical, Atom, Baby, BadgeIndianRupee, BadgePercent, BedDouble, Bell, BicepsFlexed, Box, Brackets, Brain, Briefcase, Cake, CalendarClock, CalendarDays, CalendarHeart, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, Car, ChartNoAxesCombined, ChartScatter, ChefHat, Circle, CircleDollarSign, Clock, Clover, Combine, CookingPot, CreditCard, Cuboid, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Dumbbell, Equal, EqualApproximately, Flame, Flower2, Footprints, Fuel, Gauge, Gift, Globe, GraduationCap, Grid3x3, HandCoins, HeartPulse, Hourglass, House, Landmark, LayoutGrid, Maximize, Medal, Metronome, Moon, Move3d, MoveUpRight, Network, PaintRoller, Percent, PersonStanding, PiggyBank, PlugZap, Proportions, Radical, Receipt, ReceiptIndianRupee, Route, Ruler, RulerDimensionLine, Scale, ScanLine, School, Shapes, Shell, Shirt, ShoppingBasket, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Sunrise, Target, Thermometer, Ticket, Timer, TrendingUp, Triangle, TriangleRight, Tv, Users, UsersRound, Wallet, Watch, Weight, Zap } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -102,4 +102,7 @@ export default {
   "tile-calculator": LayoutGrid,
   "concrete-calculator": Cuboid,
   "tv-distance": Tv,
+  "gpa-calculator": GraduationCap,
+  "needed-grade": Target,
+  "attendance-calculator": School,
 };
