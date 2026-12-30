@@ -259,10 +259,10 @@ bool hasDent(const vector<Point>& corners) {
           const way = t > 0 ? 'left' : t < 0 ? 'right' : 'straight', other = t > 0 ? 'right' : 'left', before = seen[way].length
           const vars = { turn: t, left: seen.left.length > 0 || t > 0, right: seen.right.length > 0 || t < 0 }
           if (t && seen[other].length) {
-            yield { at: ['turn', 'both'], say: `At ${name(b)} the walk turns ${way}, but at ${name(corners[seen[other][0]])} it turned ${other}. A walk without a dent never does both.`, vars, ...draw(i, j, k, 'bad') }
+            yield { at: ['look', 'both'], say: `At ${name(b)} the walk turns ${way}, but at ${name(corners[seen[other][0]])} it turned ${other}. A walk without a dent never does both.`, vars, ...draw(i, j, k, 'bad') }
             return true
           }
-          yield { at: 'turn', say: t ? `At ${name(b)}, coming from ${name(a)} and going to ${name(c)}, the walk turns ${way}${before ? ' as well' : ''}. The number is ${t}.` : `At ${name(b)} the walk goes straight on, the number is 0. That counts for neither side.`, vars, ...draw(i, j, k, 'now') }
+          yield { at: ['look', 'note'], say: t ? `At ${name(b)}, coming from ${name(a)} and going to ${name(c)}, the walk turns ${way}${before ? ' as well' : ''}. The number is ${t}.` : `At ${name(b)} the walk goes straight on, the number is 0. That counts for neither side.`, vars, ...draw(i, j, k, 'now') }
           seen[way].push(j)
         }
         yield { at: 'none', say: `The round is complete, and every turn went ${seen.left.length ? 'left' : 'right'}. So there is no dent.`, vars: { left: seen.left.length > 0, right: seen.right.length > 0 }, hall: { points: corners, shape: range(0, n) } }
@@ -277,9 +277,9 @@ def has_dent(corners):
     n = len(corners)
     left = right = False
     for i in range(n):
-        t = turn(corners[i - 1], corners[i], corners[(i + 1) % n])   #@ turn
-        left = left or t > 0                        #@ turn
-        right = right or t < 0                      #@ turn
+        t = turn(corners[i - 1], corners[i], corners[(i + 1) % n])   #@ look
+        left = left or t > 0                        #@ note
+        right = right or t < 0                      #@ note
         if left and right:                          #@ both
             return True                             #@ both
     return False                                    #@ none
@@ -293,9 +293,9 @@ function hasDent(corners) {
   const n = corners.length;
   let left = false, right = false;
   for (let i = 0; i < n; i++) {
-    const t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ turn
-    if (t > 0) left = true;                        //@ turn
-    if (t < 0) right = true;                       //@ turn
+    const t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ look
+    if (t > 0) left = true;                        //@ note
+    if (t < 0) right = true;                       //@ note
     if (left && right) return true;                //@ both
   }
   return false;                                    //@ none
@@ -312,9 +312,9 @@ class Solution {
     int n = corners.length;
     boolean left = false, right = false;
     for (int i = 0; i < n; i++) {
-      long t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ turn
-      if (t > 0) left = true;                      //@ turn
-      if (t < 0) right = true;                     //@ turn
+      long t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ look
+      if (t > 0) left = true;                      //@ note
+      if (t < 0) right = true;                     //@ note
       if (left && right) return true;              //@ both
     }
     return false;                                  //@ none
@@ -335,9 +335,9 @@ bool hasDent(const vector<Point>& corners) {
   int n = corners.size();
   bool left = false, right = false;
   for (int i = 0; i < n; i++) {
-    long long t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ turn
-    if (t > 0) left = true;                        //@ turn
-    if (t < 0) right = true;                       //@ turn
+    long long t = turn(corners[(i + n - 1) % n], corners[i], corners[(i + 1) % n]);   //@ look
+    if (t > 0) left = true;                        //@ note
+    if (t < 0) right = true;                       //@ note
     if (left && right) return true;                //@ both
   }
   return false;                                    //@ none

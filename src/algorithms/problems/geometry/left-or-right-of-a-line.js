@@ -106,7 +106,7 @@ export default {
       ],
       right: 'From a to b the line rises by the same amount with every step to the right, so its height at any x is a fixed number. A whole number y is above it exactly when it is larger than the whole part of the height. It is on it only if it equals the whole part and the division leaves no rest.',
       use: 'When you want the height itself, for example to say how far a house is above the line. For the side alone the other way is shorter.',
-      views: { map: { type: 'plane', label: 'the canal, the houses, and the height at one x' } },
+      views: { map: { type: 'plane', label: 'the canal, and its height at one x' } },
       *steps(input) {
         const { a, b, points } = input, out = []
         const flip = b[0] < a[0] || (b[0] === a[0] && b[1] < a[1]), way = flip ? -1 : 1
