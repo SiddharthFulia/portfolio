@@ -22,5 +22,5 @@ a.spot:hover, .spot-press:hover { transform: translateY(-4px); border-color: col
 
 @media (prefers-reduced-motion: reduce) { .spot { transition: none; } a.spot:hover, .spot-press:hover { transform: none; } }
 
-.open-table.ant-modal .ant-modal-container { padding: 0; overflow: hidden; }
-.open-table .ant-modal-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; }
+.ant-modal-root .open-table.ant-modal .ant-modal-container { padding: 0; overflow: hidden; }
+.ant-modal-root .open-table .ant-modal-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; }
