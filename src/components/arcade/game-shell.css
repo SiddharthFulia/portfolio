@@ -53,7 +53,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .gp-head p { margin-top: 2px; font-size: 1.0625rem; font-weight: 700; white-space: normal; }
   .gp-map { display: none; }
   .gp-goal { font-size: 1.0625rem; line-height: 1.4; text-wrap: pretty; }
-  .gp-rules { display: block; min-height: 32px; font-size: 0.875rem; text-align: left; text-decoration: underline; text-decoration-color: rgb(var(--ink-1-c) / 0.3); text-underline-offset: 4px; color: rgb(var(--ink-2-c)); }
+  .gp-rules { display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 32px; font-size: 0.875rem; text-align: left; text-decoration: underline; text-decoration-color: rgb(var(--ink-1-c) / 0.3); text-underline-offset: 4px; color: rgb(var(--ink-2-c)); }
   .gp-rules:hover { color: rgb(var(--ink-1-c)); text-decoration-color: currentColor; }
   .gp-goal + .gp-count { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
   .gp-count, .gp-score, .gp-rows { display: block; }
@@ -103,6 +103,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
 @media (max-height: 540px) and (min-width: 780px) and (orientation: landscape) {
   .game-bar-goal { display: block; flex: 0 1 auto; min-width: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; text-wrap: balance; color: rgb(var(--ink-1-c)); }
   .game-bar:has(.game-bar-goal) .game-bar-kind, .game-stage > .game-says { display: none; }
+  .game-bar:has(.game-bar-goal) div:has(> h1) { flex: none; max-width: 46%; } /* the goal gives way, not the name */
 }
 
 /* The card over the board before, between and after a run (GameOverlay.jsx).
@@ -436,12 +437,21 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .gp-score { flex-wrap: wrap; gap: 0 8px; }
   .gp-best { flex: 1 1 100%; margin: 0; }
   .gp-row { flex-wrap: wrap; justify-content: space-between; }
+  /* Over four direction keys there is little room: numbers stand side by side and drawn ones need no word, so the difficulty is whole. */
+  .game-body:has(.touch-pad[data-cross]) .gp { padding: 6px 10px; }
+  .game-body:has(.touch-pad[data-cross]) .gp-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 9px; }
+  .game-body:has(.touch-pad[data-cross]) .gp-rows { display: contents; }
+  .game-body:has(.touch-pad[data-cross]) :is(.gp-label, .gp-row:has(.gp-drawn) dt) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .game-body:has(.touch-pad[data-cross]) .gp-best .gp-bar { display: none; }
   .game-stage { grid-area: stage; height: calc(100svh - 46px - var(--gap) * 2); min-height: 200px; margin: 0; border-radius: 14px; }
   .touch-dirs { grid-area: dirs; align-self: end; margin-top: var(--gap); }
   .touch-actions { grid-area: acts; align-self: end; grid-template-columns: 7.5rem; }
   .touch-actions > * { min-height: 56px; }
   .game-touch[data-off] :is(.touch-dirs, .touch-actions) { visibility: hidden; }
   .game-more { grid-area: more; padding: 12px 0 0; }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .game-body:has(.touch-pad[data-cross]) .gp-best { display: none; }
 }
 @media (max-height: 540px) and (orientation: landscape) and (pointer: fine) and (min-width: 640px) {
   .touch-dirs, .touch-actions { display: none; }
