@@ -90,7 +90,7 @@ export default {
       ],
       right: 'Equal ends may always stay. In any pattern for this piece the outermost pair can be exchanged for these two beads, and it does not get shorter by that. If the ends differ, at least one of them is not in the pattern, and both possibilities are tried. So nothing is left out, and the pieces get shorter until one bead or none is left.',
       use: 'To find the rule. The table uses the same one, only without asking twice.',
-      views: { string: { type: 'row', label: 'beads on the string' }, asked: { type: 'grid', label: 'how often each piece was asked for' } },
+      views: { string: { type: 'row', label: 'beads on the string' }, asked: { type: 'grid', label: 'calls: first bead down, last bead across' } },
       *steps({ string }) {
         const n = string.length, longest = tableOf(string), count = upTo(n).map((i) => upTo(n).map((j) => (j < i ? '' : 0)))
         let calls = 0
