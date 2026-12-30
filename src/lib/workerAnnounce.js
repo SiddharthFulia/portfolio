@@ -15,7 +15,7 @@ export function announceWorker(name, status) {
     document.body.appendChild(region)
   }
   if (status !== 'online' && status !== 'offline') return
-  const key = name.replace(/^RTX /, '')
+  const key = name
   if (!said.has(key)) { said.set(key, status); return }
   next.set(key, status)
   clearTimeout(timer)
@@ -24,6 +24,6 @@ export function announceWorker(name, status) {
     next.clear()
     if (!news.length) return
     news.forEach(([k, s]) => said.set(k, s))
-    region.textContent = news.map(([k, s]) => `The ${k} is ${s === 'online' ? 'online again' : 'offline'}.`).join(' ')
+    region.textContent = news.map(([k, s]) => `${k} is ${s === 'online' ? 'on again' : 'off'}.`).join(' ')
   }, SETTLE)
 }

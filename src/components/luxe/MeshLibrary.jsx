@@ -75,7 +75,7 @@ function Empty({ studio, onMake }) {
       <ul className="wall-one"><ModelTile row={EXAMPLE} studio={studio} turning={calm() ? '' : 'on'} onOpen={onMake} onPoint={() => {}} /></ul>
       <div>
         <h2>The wall is still <em className="serif-accent">empty</em></h2>
-        <p>Describe one object, and the 5090 makes a model of it that you can turn around and keep.</p>
+        <p>Describe one object, and my PC makes a model of it that you can turn around and keep.</p>
         <Button variant="primary" size="large" onClick={onMake}>Make the first one</Button>
       </div>
     </div>

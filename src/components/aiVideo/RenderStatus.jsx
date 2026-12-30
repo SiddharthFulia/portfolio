@@ -15,7 +15,7 @@ import '../../styles/video-studio.css'
 
 const STATUS_COPY = {
   zsky_running: { label: 'Rendering in the cloud', hint: 'This takes 60 to 90 seconds.' },
-  local_queued: { label: 'In the queue', hint: 'Waiting for the 5090 to pick it up.' },
+  local_queued: { label: 'In the queue', hint: 'Waiting for my PC to pick it up.' },
   queued:       { label: 'In the queue', hint: 'Waiting for the GPU to pick it up.' },
   processing:   { label: 'Rendering', hint: 'It is on the GPU now.' },
   completed:    { label: 'Done', hint: '' },

@@ -182,7 +182,7 @@ export default function ImageWorkspace({
         {wordless && !working && <p id="image-start-note" className={`st-note mt-3 text-center ${ask ? 'st-bad' : ''}`}>Write a few words first, then it can start.</p>}
         {off && !working && (
           <div className="mo-unfold mt-3 text-center">
-            <p className="st-note">My graphics card is off right now, so this waits in line until it is back.{faster && ` ${faster.text}`}</p>
+            <p className="st-note">My PC is off right now, so this waits in line until it is back.{faster && ` ${faster.text}`}</p>
             {faster && <Button className="mt-3 min-h-[44px] !px-5" onClick={faster.go}>{faster.label}</Button>}
           </div>
         )}

@@ -212,8 +212,8 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
               </Upload>
               <span className='hidden text-[15px] text-ink-2 sm:inline'>or drop one on the picture</span>
               <WorkerPulse source='sentinel' className='wp-wrap sm:ml-auto' labels={{
-                online: '5090 online. Ready for your video.',
-                offline: "5090 offline. Upload now, start when it's back.",
+                online: 'My PC is on. Ready for your video.',
+                offline: "My PC is off. Upload now, start when it's back.",
               }} />
             </>
           }>
@@ -242,8 +242,8 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
               <Button variant='primary' size='large' onClick={start} disabled={!workerOnline} icon={<PlayCircleOutlined />}>Start processing</Button>
               <Button size='large' onClick={resetAll} icon={<ReloadOutlined />}>Pick another video</Button>
               <WorkerPulse source='sentinel' className='wp-wrap sm:ml-auto' labels={{
-                online: '5090 online. Ready to watch it.',
-                offline: "5090 offline. Your video is saved, the button unlocks when it's back.",
+                online: 'My PC is on. Ready to watch it.',
+                offline: "My PC is off. Your video is saved, the button unlocks when it's back.",
               }} />
             </>
           )}>
@@ -280,7 +280,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
             <canvas ref={canvasRef} width={640} height={360} />
             {phase === 'starting' && (
               <div className='sight-fill grid place-items-center bg-black/40'>
-                <LuxeLoader variant='reactor' size='md' label='Waking the 5090' />
+                <LuxeLoader variant='reactor' size='md' label='Waking my PC' />
               </div>
             )}
           </>

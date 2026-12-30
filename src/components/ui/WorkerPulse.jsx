@@ -1,9 +1,9 @@
 // The GPU worker as a small pixel graphics card: grey with its corner broken
 // off when the PC is away, rebuilt and lit when it comes back.
 //
-//   <WorkerPulse />                          card and "5090 online", live
+//   <WorkerPulse />                          card and "My PC is on", live
 //   <WorkerPulse pill />                     the same as a pill
-//   <WorkerPulse source="cloud" />           the rented GPU, not the 5090
+//   <WorkerPulse source="cloud" />           the rented GPU, not the PC
 //   <WorkerPulse status="offline" />         state from the caller, no polling
 //   <WorkerPanel offline="…" online="…" />   the large card with a sentence
 //   <WorkerWait working={…} sign={…} />      for a job that waits for the worker
@@ -18,8 +18,9 @@ import { createSprite, spriteBox } from '../../lib/workerSprite'
 import { announceWorker } from '../../lib/workerAnnounce'
 import '../../styles/worker.css'
 
-const NAME = { local: '5090', sentinel: '5090', cloud: 'Cloud' }
-const FULL_NAME = { local: 'RTX 5090', sentinel: 'RTX 5090', cloud: 'cloud GPU' }
+// Words for visitors: they don't know what a 5090 is, only that a PC can be off.
+const NAME = { local: 'My PC', sentinel: 'My PC', cloud: 'The cloud' }
+const inside = (name) => name.replace(/^(My|The)\b/, (w) => w.toLowerCase()) // in the middle of a sentence
 const KIND = { sm: ['small', 1], md: ['large', 0.5], lg: ['large', 1] }
 
 function Card({ size, status, known, busy, onBeat }) {
@@ -88,13 +89,13 @@ export default function WorkerPulse({
 }) {
   const { status, known, busy } = useShown(source, given, busyProp)
   const root = useRef(null)
-  useAnnounce(name === NAME.cloud ? FULL_NAME.cloud : name, status)
+  useAnnounce(name, status)
   const texts = {
-    checking: `Checking ${name}`,
-    online: `${name} online`,
-    busy: `${name} working`,
-    offline: `${name} offline`,
-    unknown: `${name} unknown`,
+    checking: `Checking ${inside(name)}`,
+    online: `${name} is on`,
+    busy: `${name} is working`,
+    offline: `${name} is off`,
+    unknown: `No answer from ${inside(name)}`,
     ...labels,
   }
   const onBeat = pill ? () => root.current?.animate(
@@ -124,7 +125,7 @@ export default function WorkerPulse({
  * Give one sentence per state; every state keeps the same height.
  */
 export function WorkerPanel({
-  source = 'local', status: given, busy: busyProp, name = FULL_NAME[source], size = 'lg', center = false,
+  source = 'local', status: given, busy: busyProp, name = NAME[source], size = 'lg', center = false,
   offline, online, checking = 'One moment.', unknown = 'The server is not answering. Trying again.', working,
   className = '', children,
 }) {
@@ -153,12 +154,12 @@ export function WorkerPanel({
       </span>
       <div className="wp-words">
         <Stack className="wp-title" show={show === 'online' && back ? 'back' : show} texts={{
-          checking: `Checking the ${name}`,
-          online: `The ${name} is online`,
-          back: `The ${name} is back`,
-          busy: `The ${name} is working`,
-          offline: `The ${name} is offline`,
-          unknown: `Can't check the ${name}`,
+          checking: `Checking ${inside(name)}`,
+          online: `${name} is on`,
+          back: `${name} is back`,
+          busy: `${name} is working`,
+          offline: `${name} is off`,
+          unknown: `No answer from ${inside(name)}`,
         }} />
         <Stack className="wp-note" show={show} texts={{ checking, online, busy: working || online, offline, unknown }} />
         {children}
@@ -178,9 +179,9 @@ export function WorkerWait({ source = 'local', working = false, sign = '', inlin
     const name = NAME[source]
     return (
       <WorkerPulse source={source} busy={working} className={`wp-wrap ${className}`} labels={{
-        online: `${name} online. Starting soon.`,
-        offline: `${name} offline. Starts when it's back.`,
-        unknown: `Can't check the ${FULL_NAME[source]} right now.`,
+        online: `${name} is on. Starting soon.`,
+        offline: `${name} is off. Starts when it's back.`,
+        unknown: `No answer from ${inside(name)} right now.`,
       }} />
     )
   }
