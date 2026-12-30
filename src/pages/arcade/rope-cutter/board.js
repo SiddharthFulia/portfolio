@@ -27,12 +27,17 @@ export default function makeBoard(canvas, area, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), due = fixedSteps()
   const view = stageCanvas(canvas, W, H, { box: [44, 4, 512, 524], up: 0.55, redraw: () => { note(); draw(1) } })
   // The hint of the page stands under the bench, or on the wall beside the pot:
-  // no drop hangs that low, and pot and bulb stay in sight.
+  // no drop hangs that low, and pot, bulb and bubbles stay in sight.
   const note = () => {
     if (!s) return
-    const [x] = s.pot, half = Math.max(16, s.cfg.mouthWidth || 30) + 20, low = BENCH + 13, left = x >= W / 2
-    const under = (view.bottom - low) / view.dot >= 44, side = left ? x - half - view.left : view.right - x - half
-    const at = under ? { x: '50%', y: `${((low + Math.min(view.bottom, low + 90 * view.dot)) / 2 - view.top) / view.dot}px`, shift: '-50%', wide: `${view.w / view.dot - 16}px` } : { x: `${((left ? x - half : x + half) - view.left) / view.dot}px`, y: `${((SILL + BENCH) / 2 + 8 - view.top) / view.dot}px`, shift: left ? '-100%' : '0%', wide: `${side / view.dot - 8}px` }
+    const [x] = s.pot, half = Math.max(16, s.cfg.mouthWidth || 30) + 20, low = BENCH + 13, sides = [x - half - view.left, view.right - x - half].map((n) => n / view.dot - 8)
+    const taken = (side) => s.bubbles.some((b) => b.y > 370 && (b.x < x ? 0 : 1) === side)
+    let side = x >= W / 2 ? 0 : 1
+    if (taken(side) && !taken(1 - side) && sides[1 - side] > 200) side = 1 - side
+    // Narrow and low: under the bench all the same, over the foot of the pot at most.
+    const under = (view.bottom - low) / view.dot >= 44 || Math.max(...sides) < 200, y = under ? Math.min((low + Math.min(view.bottom, low + 90 * view.dot)) / 2, view.bottom - 22 * view.dot) : (SILL + BENCH) / 2 + 8
+    area.style.setProperty('--note-y', `${(y - view.top) / view.dot}px`)
+    const at = under ? { x: '50%', shift: '-50%', wide: `${view.w / view.dot - 16}px` } : { x: `${(x + (side ? half : -half) - view.left) / view.dot}px`, shift: side ? '0%' : '-100%', wide: `${sides[side]}px` }
     for (const k in at) area.style.setProperty(`--note-${k}`, at[k])
   }
   const creak = sfx.going({ filterFreq: 330, filterQ: 8 }), dust = motes(26)
