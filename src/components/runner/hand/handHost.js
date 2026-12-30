@@ -21,7 +21,7 @@ export function makeHandHost(say) {
   const listeners = new Set()
   let view = { phase: 'off', step: 0, done: false, timid: false, hint: null, reason: null, part: 0, count: 0, sees: false, dark: false, camera: false }
   let on = false, core = null, video = null, wanted = false, again = false, status = 'ready'
-  let ring = makeRing(0.8), lessons = null, asks = {}, byKeys = false
+  let runs = 0, ring = makeRing(0.8), lessons = null, asks = {}, byKeys = false
   let last = 0, frameAt = 0, handAt = 0, since = 0, clock = 0, beat = 0, asked = 0
 
   const set = (more) => {
@@ -191,10 +191,11 @@ export function makeHandHost(say) {
       asks.keys?.()
     },
 
-    // What the page is doing: 'practice', 'playing', 'paused', 'over' …
-    follow(now) {
-      const before = status
+    // What the page is doing: 'practice', 'playing', 'paused', 'over' …, and in which run.
+    follow(now, run) {
+      const before = run === runs ? status : 'ready'
       status = now
+      runs = run
       if (now === 'over') { ring.empty(); picture.fill = 0; since = performance.now(); byKeys = false }
       if (now !== 'playing' || before === 'playing' || view.phase !== 'steer' || byKeys) return
       if (!core) { again = steer.state.ready; say.lost(); open() }

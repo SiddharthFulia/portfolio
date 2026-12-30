@@ -37,7 +37,7 @@ const WRONG = {
 const CORNERS = ['br', 'bl', 'tl', 'tr']
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export default function HandCoach({ hand, status, onReady, onKeys, onAgain }) {
+export default function HandCoach({ hand, status, run, onReady, onKeys, onAgain }) {
   const { view } = hand
   const { phase, step, reason, hint } = view
   const root = useRef(null), glass = useRef(null), film = useRef(null), sheet = useRef(null), was = useRef(null)
@@ -54,7 +54,8 @@ export default function HandCoach({ hand, status, onReady, onKeys, onAgain }) {
   const change = (more) => { keep(more); setOwn((o) => ({ ...o, ...more })) }
 
   useEffect(() => { hand.asks({ ready: onReady, keys: onKeys, again: onAgain }) })
-  useEffect(() => { hand.follow(status) }, [hand, status])
+  // `run` counts the runs: a restart in the middle of one has no other sign.
+  useEffect(() => { hand.follow(status, run) }, [hand, status, run])
   useLayoutEffect(() => {
     if (!there) return undefined
     hand.video(film.current)
@@ -182,7 +183,7 @@ export default function HandCoach({ hand, status, onReady, onKeys, onAgain }) {
   if (phase === 'opening') {
     [title, text] = reason === 'asking'
       ? ['Allow the camera', 'Your browser is asking you now. The picture stays on this device and is never sent or stored.']
-      : ['This is how you steer', 'The runner goes where your hand is. Quickly up is a jump, quickly down a slide.']
+      : ['This is how you steer', 'The runner goes where your hand is. Quickly up jumps, quickly down slides.']
     actions = running ? null : keysButton()
   } else if (phase === 'find') {
     title = 'Hold up your open hand'
@@ -228,7 +229,7 @@ export default function HandCoach({ hand, status, onReady, onKeys, onAgain }) {
               </ol>
             )}
             {phase === 'opening' && reason !== 'asking' && (
-              <div className="hand-load" role="progressbar" aria-label="Loading the hand model" aria-valuenow={Math.round(view.part * 100)}><i style={{ transform: `scaleX(${Math.max(0.04, view.part)})` }} /></div>
+              <div className="hand-load" role="progressbar" aria-label="Loading the hand model" aria-valuenow={Math.round(view.part * 100)}><i data-there={view.part >= 1 || undefined} style={{ transform: `scaleX(${0.04 + 0.86 * view.part})` }} /></div>
             )}
             {actions && <div className="hand-do">{actions}</div>}
           </div>

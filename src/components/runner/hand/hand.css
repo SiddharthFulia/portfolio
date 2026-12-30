@@ -63,7 +63,7 @@
 .hand-coach[data-mode="wait"] .hand-box { top: 8%; left: 50%; width: min(340px, 100cqw - 32px); transform: translateX(-50%); text-align: center; }
 .hand-say { display: flex; flex-direction: column; gap: 14px; padding: 14px 10px 8px; }
 .hand-say h2 { font-family: Poppins, sans-serif; font-size: clamp(1.375rem, 2.6cqw, 1.875rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
-.hand-say p { min-height: 2.9em; margin-top: 6px; font-size: 1rem; line-height: 1.45; color: rgb(var(--ink-2-c)); text-wrap: pretty; }
+.hand-say p { min-height: 2.9em; margin-top: 6px; font-size: 1rem; line-height: 1.45; color: rgb(var(--ink-2-c)); text-wrap: balance; }
 .hand-say p[data-warn] { color: rgb(var(--accent-c)); }
 .hand-coach[data-mode="wait"] .hand-say { gap: 10px; }
 .hand-coach[data-mode="wait"] .hand-say p { min-height: 0; }
@@ -77,6 +77,7 @@
 
 .hand-load { overflow: hidden; height: 5px; border-radius: 99px; background: rgb(255 255 255 / 0.12); }
 .hand-load > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f6b23c, #ff7a59); transform-origin: 0 50%; transition: transform 0.3s ease-out; }
+.hand-load > i[data-there] { animation: hand-near 1.1s ease-in-out infinite alternate; }
 
 .hand-count {
   position: absolute;
@@ -168,9 +169,10 @@
   [data-mode="play"][data-corner^="t"] .hand-box { top: 56px; }
 }
 
+@keyframes hand-near { to { opacity: 0.45; } }
 @keyframes hand-in { from { opacity: 0; } }
 @keyframes hand-beat { from { opacity: 0; transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) {
-  .hand-shade, .hand-none, .hand-count { animation: none; }
+  .hand-shade, .hand-none, .hand-count, .hand-load > i { animation: none; }
   .hand-glass, .hand-tools, .hand-steps > li { transition: none; }
 }
