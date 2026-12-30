@@ -263,6 +263,8 @@ const CASES = {
       await page.locator(".dt-record h2", { hasText: "Square" }).waitFor();
       assert.match(await page.locator(".dt-record").innerText(), /Polygon/);
     } },
+    // sides are straight in degrees, also in a large shape: worked out a second time by adding up 100,000 strips
+    { do: async (page) => { await type(page, '{"type":"Polygon","coordinates":[[[0,0],[40,0],[40,60],[0,0]]]}'); await page.getByText("13,529,918 km² of areas").waitFor(); await page.getByText("at most one percent off").waitFor(); } },
     { do: async (page) => { await type(page, '{"type":"Point","coordinates":[10,120]}'); await page.locator(".tl-note[data-kind=error]", { hasText: "swapped" }).waitFor(); } },
   ],
   "gpx-viewer": [
@@ -328,6 +330,12 @@ const CASES = {
     { in: '{"a":', error: /line 1/i },
   ],
   "csv-to-json": [
+    // a table saved by an old Windows program: ü is one byte there
+    { do: async (page, { assert }) => {
+      await page.locator(".tl-in input[type=file]").setInputFiles({ name: "alt.csv", mimeType: "text/csv", buffer: Buffer.from("Stadt,n\nZ\u00fcrich,1\n", "latin1") });
+      await page.locator(".tl-answer textarea").waitFor(); assert.match(await page.locator(".tl-answer textarea").inputValue(), /Z\u00fcrich/); await page.getByText("alt.csv is an old Windows text").waitFor();
+      await page.locator(".tl-in input[type=file]").setInputFiles({ name: "b.xlsx", mimeType: "", buffer: Buffer.from(writeXlsx([{ name: "One", rows: [["a"], ["1"]] }])) }); await page.getByText("Excel to CSV opens it").waitFor();
+    } },
     { in: "a,b,zip\n1.5,true,00123", want: json([{ a: 1.5, b: true, zip: "00123" }]) },
     { in: 'a;b\n"x\ny";', with: { empty: "null" }, want: json([{ a: "x\ny", b: null }]) },
     { in: "id,address.city\n1,Rome", with: { nested: true }, want: json([{ id: 1, address: { city: "Rome" } }]) },

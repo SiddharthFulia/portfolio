@@ -5,17 +5,17 @@ import { slow, tooLong } from "./slow.js";
 import { readXml } from "./xml.js";
 
 const R = 6371008.8, RAD = Math.PI / 180; // mean radius of the Earth in metres
-/** Metres between two places, on a round Earth: at most 0.5 % off. */
+/** Metres between two places, on a round Earth: at most 0.6 % off, near the equator from north to south. */
 export function metres([a, b], [c, d]) {
   const p = Math.sin(((d - b) * RAD) / 2) ** 2 + Math.cos(b * RAD) * Math.cos(d * RAD) * Math.sin(((c - a) * RAD) / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(p)));
 }
 export const lengthOf = (line) => { let s = 0; for (let i = 1; i < line.length; i++) s += metres(line[i - 1], line[i]); return s; };
-/** Square metres inside a ring. */
+/** Square metres inside a ring, whose sides are straight in degrees as RFC 7946 wants it: at most 0.9 % off, near the poles. */
 export function ringArea(ring) {
   let s = 0;
-  for (let i = 0; i < ring.length; i++) { const [a, b] = ring[i], [c, d] = ring[(i + 1) % ring.length]; let w = c - a; if (w > 180) w -= 360; else if (w < -180) w += 360; s += w * RAD * (2 + Math.sin(b * RAD) + Math.sin(d * RAD)); }
-  return Math.abs((s * R * R) / 2);
+  for (let i = 0; i < ring.length; i++) { const [a, b] = ring[i], [c, d] = ring[(i + 1) % ring.length]; let w = c - a; if (w > 180) w -= 360; else if (w < -180) w += 360; const half = ((d - b) * RAD) / 2; s += w * RAD * (1 + Math.sin(((b + d) * RAD) / 2) * (half ? Math.sin(half) / half : 1)); }
+  return Math.abs(s * R * R);
 }
 export const polygonArea = (rings) => rings.reduce((s, r, i) => s + (i ? -1 : 1) * ringArea(r), 0);
 

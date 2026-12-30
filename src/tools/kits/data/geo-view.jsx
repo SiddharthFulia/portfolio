@@ -55,7 +55,7 @@ export const geojsonViewer = {
                     {Object.entries(shape.props).slice(0, 80).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{say(v) || <i>empty</i>}</dd></div>)}
                   </dl>
                 </div>
-              ) : <p className="tl-hint">Press a shape to read what the file says about it. Lengths and areas are worked out on a round Earth, at most half a percent off.</p>}
+              ) : <p className="tl-hint">Press a shape to read what the file says about it. Lengths and areas are worked out on a round Earth, at most one percent off. The map is drawn here: no map service learns what you look at.</p>}
               {answer.notes.open > 0 && <Note>{count(answer.notes.open, "outline")} of an area {answer.notes.open === 1 ? "does" : "do"} not end where it began, which GeoJSON asks for. I closed {answer.notes.open === 1 ? "it" : "them"} in the drawing.</Note>}
               {answer.notes.none > 0 && <Note>{count(answer.notes.none, "entry has", "entries have")} no place and can only be found in the table.</Note>}
             </section>
