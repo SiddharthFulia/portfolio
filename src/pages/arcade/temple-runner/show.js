@@ -324,7 +324,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       here.x = p.x; here.z = p.z
 
       const to = laneX(run.lane), before = x
-      if (!end) x = near(x, to, 13, dt)
+      if (!end || end.cause === 'gap') x = near(x, to, 13, dt) // into the hole, not through the stone beside it
       vx = near(vx, dt ? (x - before) / dt : 0, 14, dt)
       const yaw = p.turn - heading
       if (!end) high = Math.max(0, run.height - lead * run.fall * (run.height > 0 ? 1 : 0)) * UP
@@ -388,7 +388,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
         Object.assign(cam, {
           x: follow, tx: follow * 0.86 + x * 0.06,
           y: near(cam.y, (tall ? 3.7 : 2.95) + pull * 0.75 + (still ? 0 : dip) + Math.max(0, high) * 0.22, 40, dt),
-          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35 - (still ? 0 : 0.9 * Math.sin(Math.PI * Math.min(1, run.trip / TRIP_S))), 14, dt), // nearer while it hurts
+          z: near(cam.z, (tall ? 6.2 : 5) + pull * 1.35 - (still ? 0 : 0.9 * Math.sin(Math.PI * Math.min(1, run.trip / TRIP_S))), 40, dt), // nearer while it hurts
           ty: near(cam.ty, (tall ? 0.55 : 1.05) + high * 0.12, 40, dt),
           tz: near(cam.tz, tall ? -6 : -7, 40, dt),
           fov: near(cam.fov, (tall ? 62 : 56) + wide, 10, dt),
