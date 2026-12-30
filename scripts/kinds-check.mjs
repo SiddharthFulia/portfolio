@@ -6,6 +6,7 @@
 //   KINDS=all KINDS_PAGES=/codex,/osint node scripts/smoke-effects.mjs kinds
 //
 // path     the page; the row is found by its label
+// deep     where the page has the row, if that is further down
 // cards    what a kind holds, one element each. As many as the row says there are.
 // address  what the address holds in front of the name of a kind; without it the first one is on show
 // stuck    the row goes along under the header; pressed there, the new list starts right below it
@@ -13,6 +14,16 @@
 export const PAGES = [
   { path: '/codex', label: 'Kinds of games', cards: '#codex-games [data-stay]', address: '#', stuck: true, search: ['Search games', 'ch'], old: ['/codex#codex-physics', 'Physics'] },
   { path: '/tools', label: 'Kinds of tools', cards: '.tl-shelf .tl-card', address: '#', stuck: true, own: 'All' },
+  { path: '/algorithms', label: 'Level', address: '?level=' },
+  { path: '/algorithms', label: 'Filter lessons', cards: '#lessons [data-stay]', address: '?kind=', stuck: true, deep: '#lessons', search: ['Search lessons', 'tree'] },
+  { path: '/science', label: 'Kinds of feeds', cards: '#feeds [data-stay]', address: '#', stuck: true },
+  { path: '/projects', label: 'Show projects', cards: '.kind-panel [data-fly="tile"]', address: '?type=', stuck: true },
+  { path: '/osint', label: 'Kind of lookup', cards: '.osint-board .osint-key:not([data-key="more"])', address: '#', stuck: true, search: ['What do you want to look up?', 'example.com'] },
+  { path: '/osint?view=directory', label: 'Price', address: '&price=' },
+  { path: '/osint?view=directory', label: 'Subject', address: '&shelf=', wide: true },
+  { path: '/lab', label: 'Category', cards: '.kind-panel [data-card]', address: '?cat=', stuck: true, search: ['Search demos', 'wave'] },
+  { path: '/', label: 'Categories', address: '?cat=', stuck: 768, deep: '#workbench' },
+  { path: '/explore', label: 'Layout', address: null },
 ]
 export const SIZES = [[1440, 900], [1366, 650], [1024, 768], [768, 1024], [844, 390], [390, 844], [360, 640]]
 
@@ -50,7 +61,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
 
   async function one({ page: { path, label, cards, address, stuck, wide, search, own, old, deep }, size: [w, h], theme }) {
     if (wide && w < 640) return
-    const at = `${path}${label === 'Subject' ? ' subjects' : ''} ${w}x${h} ${theme}`, touch = w < 1000
+    const at = `${path}${PAGES.filter((x) => x.path === path).length > 1 ? ` ${label}` : ''} ${w}x${h} ${theme}`, touch = w < 1000
     const ctx = await host.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, colorScheme: theme })
     await ctx.route((url) => url.origin !== ORIGIN, (route) => route.abort())
     await ctx.addInitScript((t) => localStorage.setItem('sid-theme', t), theme)
@@ -66,6 +77,8 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
     // the film of the row runs on meanwhile, so whatever moves is still seen.
     const rest = () => come(([l, c]) => { const r = window.row(l), card = c && [...document.querySelectorAll(c)].find((x) => x.getClientRects().length); return ![r?.closest('.rail-dock')?.firstElementChild, card].some((el) => el?.getAnimations().some((a) => a.playState === 'running')) }, [label, cards])
     const open = async (url) => { await p.goto(BASE + url); await p.locator('h1').first().waitFor({ timeout: 25_000 }); await come((l) => !!window.row(l), label); await wait(1400) }
+    // a row further down the page: a quarter of the window from the top
+    const bring = async () => { if (deep) { await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label); await wait(700) } }
     try {
       await open(path + (deep ?? ''))
       const names = await p.evaluate((l) => [...window.row(l).querySelectorAll('.rail-option')].map((o) => (o.getAttribute('aria-label') || o.title || o.textContent).replace(/,.*/, '').trim()), label)
@@ -100,7 +113,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       const by = (i) => async () => { const b = await (await option(i)).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y) }
       const most = full ? keys : Math.min(keys, 5), list = Array.from({ length: most }, (_, i) => (i < most - 1 ? i : keys - 1)).slice(1)
       const way = touch ? 'finger' : 'mouse'
-      if (deep) await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label).then(() => wait(700))
+      await bring()
       for (const i of [...list, 0]) await pressed(i, way, by(i))
 
       // Keys: the arrow chooses the next one, Enter keeps it
@@ -140,7 +153,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
           const s = await pressed(i, way, by(i), true)
           if (s.y >= deepest) faults.far.push(`${at}, ${names[i]}: still at ${s.y} px`)
           await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await wait(300)
-          if (deep) await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label).then(() => wait(500))
+          await bring()
           await by(0)(); await wait(500)
         }
       }
@@ -148,7 +161,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       // The address brings it back, with the place on the page: reload, and Back from another page
       await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await wait(400)
       if (address && !wide) {
-        if (deep) await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label).then(() => wait(500))
+        await bring()
         const i = Math.min(2, keys - 1)
         await by(i)(); await wait(500)
         await p.evaluate(() => scrollBy({ top: 240, behavior: 'instant' })); await wait(500)
@@ -166,7 +179,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       }
       if (old && w === sizes[0][0]) { await open('/contact'); await open(old[0]); const s = await now(); if (s.on !== old[1] || s.y) faults.address.push(`${old[0]} shows ${s.on} at ${s.y} px`) }
       if (search) {
-        await open(path); await by(2)(); await wait(400)
+        await open(path + (deep ?? '')); await bring(); await by(2)(); await wait(400)
         const field = p.getByLabel(search[0]).first(); await field.fill(search[1]); await wait(900)
         const s = await now(); if (s.on !== names[0]) faults.search.push(`${at}: ${s.on} while searching`)
         await field.fill(''); await wait(700)
