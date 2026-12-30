@@ -189,7 +189,7 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
       <div className="alg-own">
         <Button variant="subtle" className="!min-h-[44px] !px-2" icon={<Plus size={17} />} aria-expanded={adding} onClick={() => setAdding(!adding)}>Add a test of your own</Button>
         {own.length > 0 && <ul>{own.map((t) => <li key={t.n}><span><b>{t.name}</b> {cut(spoken(problem, t.input), 90)}</span><Button variant="subtle" className="!h-11 !w-11 !p-0" icon={<Trash2 size={16} />} aria-label={`Remove ${t.name}`} onClick={() => setOwn(own.filter((x) => x !== t))} /></li>)}</ul>}
-        {adding && <Fields call={call} texts={texts} onChange={(t) => { setTexts(t); setWrong(null) }} wrong={wrong} onEnter={add}><Button htmlType="submit" className="!min-h-[48px]">Add</Button></Fields>}
+        {adding && <Fields problem={problem} texts={texts} onChange={(t) => { setTexts(t); setWrong(null) }} wrong={wrong} onEnter={add}><Button htmlType="submit" className="!min-h-[48px]">Add</Button></Fields>}
       </div>
     </div>
   )

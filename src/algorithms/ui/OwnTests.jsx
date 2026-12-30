@@ -1,6 +1,6 @@
 // Fields for an input of one's own: what a solution takes, one field each, read
 // by the strict parser of code/values.js. Used for the diagram and for own tests.
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { Input } from 'antd'
 import { hintOf, parse, problemWith, typed } from '../code/values.js'
 
@@ -18,13 +18,13 @@ export function readAll(call, texts, drawn) {
 
 const verbsOf = (call) => Object.entries(call.does ?? {}).map(([v, { takes = {} }]) => [v, ...Object.keys(takes).map((k) => `<${k}>`)].join(' ')).join(', ')
 
-export default function Fields({ call, texts, onChange, wrong, onEnter, children }) {
+export default function Fields({ problem, texts, onChange, wrong, onEnter, children }) {
   const id = useId()
-  const [seen] = useState(() => Object.entries(call.takes))
+  const { call, examples } = problem
   return (
     <form className="alg-fields" onSubmit={(e) => { e.preventDefault(); onEnter?.() }}>
-      {seen.map(([key, field]) => {
-        const hint = field.type === 'calls' ? `Use ${verbsOf(call)}, with commas between them.` : hintOf(field.type), bad = wrong?.key === key
+      {Object.entries(call.takes).map(([key, field]) => {
+        const hint = field.type === 'calls' ? `Use ${verbsOf(call)}, with commas between them.` : hintOf(field.type, examples.map((e) => e.in[key])), bad = wrong?.key === key
         return (
           <div key={key} className="alg-field" data-small={/^(int|long|double|char|bool)$/.test(field.type) || undefined}>
             <label htmlFor={`${id}${key}`}>{field.label}</label>

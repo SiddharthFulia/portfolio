@@ -61,7 +61,7 @@ function Workbench({ problem, way, lang, onLang, onOpen }) {
           label="Input of the drawing" small value={chosen.key} options={[...drawable.map(([, i]) => ({ key: String(i), label: `Sample ${i + 1}` })), ...(chosen.key === 'random' ? [{ key: 'random', label: 'Random' }] : []), ...(chosen.key === 'own' ? [{ key: 'own', label: 'Your own' }] : [])]}
           onChange={(k) => /^\d+$/.test(k) && take(k, examples[+k].in)}
         />
-        <Fields call={call} texts={texts} onChange={(t) => { setTexts(t); setWrong(null) }} wrong={wrong} onEnter={own}>
+        <Fields problem={problem} texts={texts} onChange={(t) => { setTexts(t); setWrong(null) }} wrong={wrong} onEnter={own}>
           <div className="alg-tools"><Button htmlType="submit" className="!min-h-[48px]">Show this</Button><Button className="!min-h-[48px]" icon={<Shuffle size={17} />} onClick={() => take('random', problem.random(dice(1 + Math.floor(Math.random() * 1e6))))}>Random</Button></div>
         </Fields>
       </div>

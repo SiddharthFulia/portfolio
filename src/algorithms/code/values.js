@@ -9,13 +9,13 @@ export const typeOf = (type) => { const base = type.replace(/(\[\])+$/, ''); ret
 const NUMBER = { int: 'whole number', long: 'whole number', double: 'number' }
 const NAMES = { int: 'whole number', long: 'whole number', double: 'number', bool: 'true or false', string: 'text', char: 'single letter', tree: 'tree', list: 'list of whole numbers' }
 
-const EXAMPLE = { int: '4, 8, 15', long: '4, 8, 15', double: '1.5, 2', string: 'red, blue', char: 'a, b, c', bool: 'true, false' }
-export const hintOf = (type) => {
-  const { base, depth } = typeOf(type)
-  if (base === 'tree') return 'Level by level, null for a gap: 8, 3, 10, null, 6'
-  if (base === 'list') return 'Such as 4, 8, 15'
-  if (base === 'calls') return ''
-  return depth === 2 ? 'Such as [1, 4], [2, 6]' : depth ? `Such as ${EXAMPLE[base]}` : ''
+/** How a list or a tree is typed, shown with the first entries of a sample. `values` are those of the samples. */
+export function hintOf(type, values) {
+  const { base, depth } = typeOf(type), value = values.find((v) => v?.length)
+  if (!value || base === 'calls' || (!depth && !['tree', 'list'].includes(base))) return ''
+  let n = depth === 2 ? 2 : base === 'tree' ? 7 : 4
+  while (n > 1 && typed(type, value.slice(0, n)).length > 44) n--
+  return `${base === 'tree' ? 'Level by level, null for a gap: ' : 'Such as '}${typed(type, value.slice(0, n)).replace(/(, null)+$/, '')}`
 }
 
 /** How an input is written into its field. A plain list goes without its outer brackets. */
@@ -79,7 +79,7 @@ export function parse(type, text, name = 'This field') {
   if (depth === 1) { const inner = open(t); return inner ? each(parts(inner, numbers), (x, at) => one(base, x, at)) : [] }
   // [[1, 2], [3]] and [1, 2], [3] both mean the same.
   const inner = /^\[\s*\[/.test(t) ? open(t) : t
-  return inner ? each(parts(inner, true), (x, at) => (/^\[.*\]$/s.test(x) ? parse(type.slice(0, -2), x, at) : fail(`${at}: put it in brackets, such as [1, 4], [2, 6].`))) : []
+  return inner ? each(parts(inner, true), (x, at) => (/^\[.*\]$/s.test(x) ? parse(type.slice(0, -2), x, at) : fail(`${at}: a row needs brackets around it.`))) : []
 }
 
 const sizes = (v) => (Array.isArray(v) ? [v.length, ...v.filter(Array.isArray).map((x) => x.length)] : typeof v === 'string' ? [v.length] : [])
