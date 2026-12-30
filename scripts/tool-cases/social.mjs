@@ -225,11 +225,13 @@ export default {
     { with: { base: "1000", likes: "100", comments: "", shares: "", saves: "", posts: "4" }, want: "2.5%" },
     { with: { by: "reach", base: "2000", likes: "100", comments: "0", shares: "0", saves: "0", posts: "4" }, want: "5%" },
     { with: { base: "0" }, error: /followers/ },
+    { with: { base: "1,20,000", likes: "6,000", comments: "0", shares: "0", saves: "0" }, want: (r) => /^5(\.0+)?%/.test(String(r.big.value)) },
   ],
   "ad-cost": [
     { with: { money: "10", seen: "5000", clicks: "100", buys: "4", back: "30" }, want: (r) => r.big.value === "2.00" && r.rows.map((x) => x[1]).join() === "0.10,2%,2.50,4%,3,20.00" },
     { with: { way: "plan", budget: "100", cpm: "5", ctr: "1", rate: "5", sign: "$" }, want: (r) => r.big.value === "10" && r.rows[0][1] === "$0.50" && r.rows[1][1] === "$10.00" },
     { with: { seen: "10", clicks: "20" }, error: /more clicks than views/ },
+    { with: { money: "₹1,20,000", sign: "₹", seen: "10,00,000", clicks: "0", buys: "0", back: "2,50,000/-" }, want: (r) => r.big.value === "₹120.00" && r.rows.at(-1)[1] === "₹1,30,000.00" },
   ],
   "giveaway-winner": [
     { with: { list: "@a: hi @b\n@A: again @c\n@b nice\nCleo Smith", friend: false }, want: (r) => of(r.stats, "Take part") === "3" && r.note === "Left out: 1 double." },

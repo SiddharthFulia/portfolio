@@ -35,13 +35,13 @@ export const adCost = {
   fields: [
     { id: "way", label: "I have", type: "choice", options: [["past", "The numbers of an advert"], ["plan", "A budget to plan"]], wide: true },
     { id: "money", label: "Money spent", type: "number", default: "250", when: (v) => v.way !== "plan" }, { id: "budget", label: "Budget", type: "number", default: "500", when: (v) => v.way === "plan" },
-    { id: "sign", label: "Currency", type: "text", placeholder: "for example $ or EUR" },
+    { id: "sign", label: "Currency", type: "text", placeholder: "for example ₹, £ or EUR" },
     { id: "seen", label: "Times it was shown", type: "number", default: "42,000", when: (v) => v.way !== "plan" }, { id: "clicks", label: "Clicks", type: "number", default: "610", when: (v) => v.way !== "plan" },
     { id: "buys", label: "Sales or sign-ups", type: "number", default: "18", when: (v) => v.way !== "plan" }, { id: "back", label: "Money it brought in", type: "number", default: "940", when: (v) => v.way !== "plan" },
     { id: "cpm", label: "Price for 1,000 views", type: "number", default: "6", when: (v) => v.way === "plan" }, { id: "ctr", label: "Of 100 viewers click", type: "number", default: "1.5", unit: "%", when: (v) => v.way === "plan" }, { id: "rate", label: "Of 100 clicks buy", type: "number", default: "3", unit: "%", when: (v) => v.way === "plan" },
   ],
   compute(v) {
-    const sign = v.sign.trim(), cash = (n) => { const s = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 0.1 && n > 0 ? 4 : 2 }); return !sign ? s : /^\p{L}{2,}$/u.test(sign) ? `${s} ${sign}` : `${sign}${s}`; };
+    const sign = v.sign.trim(), cash = (n) => { const s = n.toLocaleString(/^(₹|rs\.?|inr)$/i.test(sign) ? "en-IN" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 0.1 && n > 0 ? 4 : 2 }); return !sign ? s : /^\p{L}{2,}$/u.test(sign) ? `${s} ${sign}` : `${sign}${s}`; };
     const line = (label, value, hint) => [label, value, hint];
     if (v.way === "plan") {
       const b = count(v.budget, "the budget"), cpm = count(v.cpm, "the price for 1,000 views"), ctr = count(v.ctr, "the clicks"), rate = count(v.rate, "the sales");
