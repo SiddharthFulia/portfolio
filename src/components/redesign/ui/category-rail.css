@@ -276,6 +276,8 @@ body:has(.rail-dock) { overflow-x: clip; }
 /* What scrolls by above and around the row fades into the page. */
 .rail-dock:not(.shelf-dock)::before { content: ""; position: absolute; z-index: -1; inset: -10px -1.5rem -18px; background: linear-gradient(rgb(var(--bg-c)) 60%, transparent); pointer-events: none; opacity: 0; transition: opacity 200ms; }
 .rail-dock[data-stuck]:not(.shelf-dock)::before { opacity: 1; }
+/* never wider than the margin of the page, or a phone could be pushed sideways */
+@media (max-width: 639px) { .rail-dock:not(.shelf-dock)::before { inset-inline: -1rem; } }
 
 /* ── Headings and counts in words ───────────────────────────────── */
 .cat-head { display: flex; flex-direction: column; gap: 8px; }
