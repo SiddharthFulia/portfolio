@@ -68,7 +68,7 @@ export default function Answer({ big, top, text, stats, rows, table, chart, chip
           {big.label && <p className="tl-label">{big.label}</p>}
           <p className="tl-big-value" style={{ "--len": String(big.value).length }}>{big.value}</p>
           {big.note && <p className="tl-big-note">{big.note}</p>}
-          <CopyButton text={String(big.copy ?? big.value)} variant="ghost" />
+          {big.copy !== false && <CopyButton text={String(big.copy ?? big.value)} variant="ghost" />}
         </div>
       )}
       {top}
