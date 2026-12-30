@@ -98,14 +98,14 @@
 .dt-sums-name span { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--text-2); }
 .dt-sums code { grid-column: 1; font: 0.875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; word-break: break-all; color: var(--text-1); }
 .dt-sums .ant-btn { grid-row: 1 / 3; grid-column: 2; min-width: 44px; min-height: 44px; }
-.dt-sums [data-good="true"] .dt-sums-name span { color: color-mix(in srgb, var(--hue) 72%, var(--text-1)); }
+.dt-sums [data-good="true"] .dt-sums-name span { color: color-mix(in srgb, var(--cat-game) 72%, var(--text-1)); }
 .dt-sums [data-good="false"] .dt-sums-name span { color: var(--rose); }
 
 /* ── Strength of a password ─────────────────────────────────── */
 .dt-pieces { display: grid; gap: 1.2rem; }
 .dt-scale { --fill: var(--rose); display: flex; gap: 4px; }
 .dt-scale[data-at="2"] { --fill: var(--accent); }
-.dt-scale[data-at="3"], .dt-scale[data-at="4"] { --fill: var(--hue); }
+.dt-scale[data-at="3"], .dt-scale[data-at="4"] { --fill: var(--cat-game); }
 .dt-scale > span { flex-basis: 0; min-width: 0; }
 .dt-scale i { display: block; height: 10px; }
 .dt-scale > span > i { overflow: hidden; border-radius: 3px; background: rgb(var(--ink-1-c) / 0.12); }
@@ -115,8 +115,40 @@
 .dt-scale small { display: block; margin-top: 0.35rem; font-size: 0.75rem; color: var(--text-2); }
 .dt-parts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .dt-parts li { display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.875rem; background: color-mix(in srgb, var(--rose) 11%, transparent); }
-.dt-parts [data-odd] { background: color-mix(in srgb, var(--hue) 12%, transparent); }
+.dt-parts [data-odd] { background: color-mix(in srgb, var(--cat-game) 12%, transparent); }
 .dt-parts b { font-size: 1.15rem; line-height: 1; letter-spacing: 0.12em; }
 .dt-parts em { font-style: normal; color: var(--text-2); }
 @media (prefers-reduced-motion: reduce) { .dt-scale i i { transition: none; } }
 .dt-tells .dt-values dt { flex: 0 0 9.5rem; }
+
+/* ── Numbers taken apart ────────────────────────────────────── */
+.dt-signs { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0; }
+.dt-signs i { font-style: normal; }
+.dt-signs [data-k="number"] { color: color-mix(in srgb, var(--cat-eng) 62%, var(--text-1)); }
+.dt-signs [data-k="sign"] { color: color-mix(in srgb, var(--cat-ai) 72%, var(--text-1)); }
+.dt-cut { display: flex; flex-wrap: wrap; gap: 0.9rem 6px; }
+.dt-cut li { --part: var(--cat-ai); display: grid; min-width: 0; align-content: start; }
+.dt-cut li:nth-child(6n + 2) { --part: var(--cat-eng); }
+.dt-cut li:nth-child(6n + 3) { --part: var(--cat-sim); }
+.dt-cut li:nth-child(6n + 4) { --part: var(--cat-game); }
+.dt-cut li:nth-child(6n + 5) { --part: var(--cat-tool); }
+.dt-cut li[data-wrong] { --part: var(--rose); }
+.dt-cut b { padding: 0 0.35rem 0.4rem; border-bottom: 4px solid var(--part); font: 500 clamp(1.15rem, 1rem + 0.7vw, 1.5rem)/1.35 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dt-cut li[data-wrong] b { border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--rose) 18%, transparent); }
+.dt-cut span { display: flex; align-items: center; gap: 0.25rem; padding: 0.35rem 0.35rem 0; font-size: 0.8125rem; line-height: 1.3; color: var(--text-2); }
+.dt-stripes { width: min(100%, 21rem); }
+.dt-stripes svg { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.dt-stripes path { fill: #000; shape-rendering: crispEdges; }
+.dt-stripes text { fill: #000; font: 500 8px/1 var(--font-mono); }
+.dt-stripes figcaption { margin-top: 0.5rem; }
+.dt-times-list { display: grid; gap: 0.85rem; }
+.dt-times-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 1rem; align-items: baseline; }
+.dt-times-list b { font-weight: 500; color: var(--text-2); }
+.dt-times-list small { font-size: 0.8125rem; color: var(--text-2); }
+.dt-times-list strong { font-weight: 550; font-variant-numeric: tabular-nums; }
+.dt-times-list li > i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: rgb(var(--ink-1-c) / 0.08); }
+.dt-times-list i i { display: block; height: 100%; border-radius: 4px; background: rgb(var(--ink-1-c) / 0.34); transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.dt-times-list [data-mine] b, .dt-times-list [data-mine] strong { font-weight: 650; color: var(--text-1); }
+.dt-times-list [data-mine] i i { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .dt-times-list i i { transition: none; } }
+@media (max-width: 639px) { .dt-cut { gap: 0.8rem 4px; } .dt-cut b { padding: 0 0.2rem 0.35rem; font-size: 1.0625rem; } .dt-cut span { padding: 0.3rem 0.2rem 0; } }

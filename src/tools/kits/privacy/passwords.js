@@ -2,6 +2,7 @@
 import { problem } from "../../problem.js";
 import { num } from "../../parts/numbers.js";
 import { hex } from "./hashes.js";
+import { show } from "./slow.js";
 import { WORDS } from "./words.js";
 
 const SETS = { lower: "abcdefghijkmnopqrstuvwxyz", upper: "ABCDEFGHJKLMNPQRSTUVWXYZ", digits: "23456789", signs: "!#$%&*+-=?@_" };
@@ -16,7 +17,7 @@ export const passwordGenerator = {
     { id: "digits", label: "Numbers", type: "switch", default: true },
     { id: "signs", label: "Signs like ! and ?", type: "switch", default: true },
   ],
-  compute({ length, ...use }) {
+  async compute({ length, ...use }) {
     const sets = ["lower", "upper", "digits", "signs"].filter((k) => k === "lower" || use[k]).map((k) => SETS[k]);
     const all = sets.join("");
     let word;
@@ -25,7 +26,7 @@ export const passwordGenerator = {
     let share = 0;
     for (let k = 0; k < 2 ** sets.length; k++) { const out = sets.filter((_, i) => k & (1 << i)); share += (out.length % 2 ? -1 : 1) * (1 - out.join("").length / all.length) ** length; }
     const bits = Math.floor(length * Math.log2(all.length) + Math.log2(share));
-    return { big: { value: word, note: `${bits} bits: ${bits < 60 ? "fine for something unimportant" : bits < 90 ? "strong" : "out of reach for any computer"}` }, note: "Letters that look alike, such as l, 1, I, O and 0, are left out." };
+    return { big: { value: word, drawn: await show("Signs", { word }), note: `${bits} bits: ${bits < 60 ? "fine for something unimportant" : bits < 90 ? "strong" : "out of reach for any computer"}` }, picture: await show("Scale", { bits }), rows: guessRows(bits), note: "Letters that look alike, such as l, 1, I, O and 0, are left out." };
   },
 };
 
@@ -52,7 +53,7 @@ export const passphraseGenerator = {
     { id: "capital", label: "Capital letters", type: "switch", default: false },
     { id: "digit", label: "A number at the end", type: "switch", default: false, hint: "Some web pages ask for it.", when: (v) => v.how !== "dice" },
   ],
-  compute({ how, words, dice, join, capital, digit }) {
+  async compute({ how, words, dice, join, capital, digit }) {
     let list;
     if (how === "dice") {
       const throws = dice.replace(/[\s,;.-]+/g, "");
@@ -65,7 +66,7 @@ export const passphraseGenerator = {
     const number = how !== "dice" && digit ? pick(10) : null, bits = Math.floor(list.length * Math.log2(WORDS.length) + (number === null ? 0 : Math.log2(10)));
     // without anything between them, capital letters show where a word begins
     const value = list.map((w) => (capital || join === "none" ? w[0].toUpperCase() + w.slice(1) : w)).join(JOINS[join]) + (number ?? "");
-    return { big: { value, note: `${wordFor(bits)}: ${bits} bits, as good as ${Math.round(bits / Math.log2(62))} random letters and numbers` }, rows: guessRows(bits), note: "The words come from a list of 1,296. The strength counts even when somebody knows the list." };
+    return { big: { value, note: `${wordFor(bits)}: ${bits} bits, as good as ${Math.round(bits / Math.log2(62))} random letters and numbers` }, picture: await show("Scale", { bits }), rows: guessRows(bits), note: "The words come from a list of 1,296. The strength counts even when somebody knows the list." };
   },
 };
 

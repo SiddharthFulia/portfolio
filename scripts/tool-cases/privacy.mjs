@@ -94,6 +94,8 @@ const CASES = {
     { with: { length: 6, many: 10 }, want: (r) => r.text.split("\n").length === 10 && r.text.split("\n").every((p) => /^\d{6}$/.test(p)) },
   ],
   "password-strength": [
+    // the bar of a strong password is filled with a colour that is there
+    { do: async (page, { assert: is }) => { await page.getByLabel("Password", { exact: true }).fill("kT9#vLq2Xw!m4Z&s"); const bar = page.locator(".dt-scale i i").first(); await bar.waitFor(); is.notEqual(await bar.evaluate((e) => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)"); } },
     { with: { password: "password" }, want: big("Very weak", "most used passwords") },
     { with: { password: "P@ssw0rd" }, want: big("Very weak", "signs instead of letters") },
     { with: { password: "qwertz1234" }, want: (r) => /weak/i.test(r.big.value) },
@@ -306,6 +308,7 @@ const CASES = {
     { files: ["tone.wav"], with: { as: "html" }, check: (out) => /<audio controls src="data:audio\/wav;base64,UklGR/.test(out.text) },
   ],
   "download-time": [
+    { do: async (page, { assert: is }) => { const mine = page.locator(".dt-times-list [data-mine]"); await mine.waitFor(); is.match(await mine.innerText(), /Your line\s*50 Mbit\/s\s*13 min 56 s/); is.equal(await page.locator(".dt-times-list > li").count(), 11); } },
     { with: { size: "1", unit: "GB", speed: "100", loss: 0 }, want: "1 min 20 s" }, { with: { size: "4.7", unit: "GB", speed: "50", loss: 0 }, want: "12 min 32 s" }, { with: { size: "10", unit: "MB", speed: "10", per: "8e6", loss: 0 }, want: "1 s" }, { with: { size: "" }, error: /size of the file/ },
     { with: { size: "1,500", unit: "MB", speed: "100", loss: 0 }, want: "2 min" }, { with: { size: "1,5", unit: "GB", speed: "100", loss: 0 }, want: "2 min" },
   ],
@@ -325,6 +328,8 @@ const CASES = {
     { with: { isbn: "978621961902" }, want: has("Philippines") }, { with: { isbn: "978992840052" }, want: has("Albania") }, { with: { isbn: "978999186551" }, want: has("Faroe Islands") }, { with: { isbn: "979860240545" }, want: has("United States") }, { with: { isbn: "979026000043" }, want: has("sheet music") }, { with: { isbn: "978670000000" }, want: has("not given out so far") },
   ],
   "ean-check": [
+    // the bars are the ones of the standard: 3 + 42 + 5 + 42 + 3 modules, and the 30 bars of an EAN-13
+    { do: async (page, { assert: is }) => { const d = await page.locator(".dt-stripes path").getAttribute("d"); is.equal((d.match(/M/g) ?? []).length, 30); await page.getByLabel("Number under the barcode").fill("4006381333932"); await page.locator(".dt-cut [data-wrong]", { hasText: "Should be 1" }).waitFor(); } },
     { with: { code: "4006381333931" }, want: big("Written correctly", "EAN-13", "Germany") }, { with: { code: "03600029145", missing: true }, want: "036000291452" }, { with: { code: "04252614", short: true }, want: big("Written correctly", "UPC-E", "042100005264") },
     { with: { code: "73513537" }, want: big("Written correctly", "EAN-8") }, { with: { code: "4006381333932" }, want: big("There is a mistake in it", "should be 1") }, { with: { code: "123" }, error: /8, 12, 13 or 14/ },
     { with: { code: "383000000000", missing: true }, want: (r) => has("Slovenia")(r) }, { with: { code: "607000000000", missing: true }, want: has("Oman") }, { with: { code: "977000000000", missing: true }, want: has("Kept for", "magazines") }, { with: { code: "210000000000", missing: true }, want: has("inside one shop") }, { with: { code: "050000000000", missing: true }, want: (r) => !/Kept for|given out/.test(all(r)) || has("Kept for")(r) },

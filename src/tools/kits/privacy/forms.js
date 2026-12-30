@@ -71,6 +71,12 @@ export const keyPairGenerator = {
 const SIZES = { KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3 };
 const LINES = [["Mobile, 3G", 3e6], ["DSL", 16e6], ["Mobile, 4G", 40e6], ["DSL, fast", 100e6], ["Mobile, 5G", 200e6], ["Cable", 250e6], ["Fibre", 1e9], ["Network cable at home", 1e9], ["USB 2 stick", 240e6], ["USB 3 stick", 1.6e9]];
 export const spellTime = (s) => { if (s < 1) return "less than a second"; if (s < 60) return `${s < 10 ? Number(s.toFixed(1)) : Math.round(s)} s`; const m = Math.round(s / 60); if (s < 3600) { const r = Math.round(s); return `${Math.floor(r / 60)} min${r % 60 ? ` ${r % 60} s` : ""}`; } if (m < 2880) return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; const h = Math.round(s / 3600); return h < 24 * 60 ? `${Math.floor(h / 24)} days${h % 24 ? ` ${h % 24} h` : ""}` : `${Math.round(h / 24).toLocaleString("en-US")} days`; };
+const fast = (r) => (r >= 1e9 ? `${Number((r / 1e9).toPrecision(3))} Gbit/s` : r >= 1e6 ? `${Number((r / 1e6).toPrecision(3))} Mbit/s` : `${Number((r / 1e3).toPrecision(3))} kbit/s`);
+/** The visitor's line among the common ones, the slowest first. */
+export function compared(bytes, rate, loss) {
+  const list = [...LINES.map(([name, r]) => ({ name, r, real: r * (1 - loss / 100) })), { name: "Your line", r: rate / (1 - loss / 100), real: rate, mine: true }].sort((a, b) => a.real - b.real);
+  return list.map(({ name, r, real, mine }) => ({ name, note: fast(r), value: spellTime((bytes * 8) / real), share: list[0].real / real, mine }));
+}
 export const downloadTime = {
   kind: "form",
   fields: [
@@ -79,10 +85,10 @@ export const downloadTime = {
     { id: "loss", label: "Lost on the way", type: "slider", min: 0, max: 50, default: 10, unit: "%", hint: "Every line loses a part of its speed, Wi-Fi often a third." },
   ],
   about: "Eight bits are one byte: a line of 50 Mbit/s brings 6.25 MB in a second at best.",
-  compute({ size, unit, speed, per, loss }) {
+  async compute({ size, unit, speed, per, loss }) {
     const bytes = num(size) * SIZES[unit], rate = num(speed) * Number(per) * (1 - loss / 100);
     if (!(bytes > 0)) problem("Type the size of the file."); if (!(rate > 0)) problem("Type how fast the line is.");
     if (bytes > 1e21 || rate > 1e18) problem("Nothing is that large or that fast yet. Look at the units again.");
-    return { big: { value: spellTime((bytes * 8) / rate), note: `${sizeOf(Math.round(bytes))} at ${sizeOf(Math.round(rate / 8))} a second`, copy: false }, table: { head: ["Line", "Speed", "Time"], rows: LINES.map(([n, r]) => [n, r >= 1e9 ? `${r / 1e9} Gbit/s` : `${r / 1e6} Mbit/s`, spellTime((bytes * 8) / (r * (1 - loss / 100)))]) } };
+    return { big: { value: spellTime((bytes * 8) / rate), note: `${sizeOf(Math.round(bytes))} at ${sizeOf(Math.round(rate / 8))} a second`, copy: false }, picture: await show("Times", { list: compared(bytes, rate, loss) }) };
   },
 };

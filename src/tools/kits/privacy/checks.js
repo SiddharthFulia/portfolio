@@ -1,6 +1,7 @@
 // Numbers with a check digit: cards, bank accounts, books, goods, cars.
 import { problem } from "../../problem.js";
 import { barcodeFrom, bookFrom, carFrom } from "./lands.js";
+import { show } from "./slow.js";
 
 const digits = (s) => s.replace(/[\s.\-–‑]+/g, "");
 const spaced = (s, ...at) => { let out = "", i = 0; for (const n of at) { out += (out ? " " : "") + s.slice(i, i + n); i += n; } return out + (i < s.length ? (out ? " " : "") + s.slice(i) : ""); };
@@ -17,7 +18,7 @@ export const cardNumberCheck = {
   kind: "form",
   fields: [{ id: "number", keys: "numeric", label: "Card number", type: "text", default: "4111 1111 1111 1111", wide: true }],
   about: "Whether the number is written correctly, nothing more. Nobody can see here whether the card exists. Never type the three digits of the back anywhere but in a shop you trust.",
-  compute({ number }) {
+  async compute({ number }) {
     const s = digits(number);
     if (!s) problem("Type the number of a card.");
     if (/\D/.test(s)) problem(`A card number has only digits. "${/\D/.exec(s)[0]}" is not one.`);
@@ -25,6 +26,7 @@ export const cardNumberCheck = {
     const net = NETS.find(([, r]) => r.test(s)), last = luhn(s), right = (10 - luhn(`${s.slice(0, -1)}0`)) % 10, fits = !net || net[2].includes(s.length), good = !last && fits;
     return {
       big: { value: good ? "Written correctly" : "There is a mistake in it", note: last ? "One digit is wrong, or two next to each other are swapped." : fits ? undefined : `${net[0]} numbers have ${net[2].join(" or ")} digits, this one has ${s.length}.`, copy: false },
+      picture: await show("Cut", { parts: [{ text: fours(s.slice(0, 6)), name: "Bank" }, { text: fours(s.slice(6, -1)), name: "Account" }, { text: s[s.length - 1], name: "Check digit", wrong: !!last }] }),
       rows: [["Kind of card", net?.[0] ?? "not known to me"], ["Written with spaces", /^3[47]/.test(s) ? spaced(s, 4, 6) : /^3[0689]/.test(s) && s.length === 14 ? spaced(s, 4, 6) : fours(s)], ["Digits", String(s.length)], ["Check digit", s[s.length - 1], last ? `the other digits ask for ${right}` : "fits the other digits"], ["Bank number", s.slice(0, 6), "the first digits tell which bank gave out the card"]],
     };
   },
@@ -52,7 +54,7 @@ export const ibanCheck = {
   kind: "form",
   fields: [{ id: "iban", label: "IBAN", type: "text", default: "GB33 BUKB 2020 1555 5555 55", wide: true }],
   about: "Whether the number is written correctly, nothing more. Compare the name of the owner in your bank before you pay.",
-  compute({ iban }) {
+  async compute({ iban }) {
     const s = iban.replace(/^\s*iban[:\s]*/i, "").replace(/[\s.\-–]+/g, "").toUpperCase();
     if (!s) problem("Type an IBAN. It begins with two letters for the country.");
     const odd = /[^A-Z0-9]/.exec(s); if (odd) problem(`An IBAN has only letters and digits. "${odd[0]}" is not one.`);
@@ -64,7 +66,7 @@ export const ibanCheck = {
     let at = 0, wrong = "";
     for (const [n, kind] of partsOf(land[1])) { const part = rest.slice(at, at + n), bad = { n: /\D/, a: /[^A-Z]/, c: /[^A-Z0-9]/ }[kind].exec(part); if (bad && !wrong) wrong = `Sign ${at + bad.index + 5} should be a ${kind === "n" ? "digit" : "letter"}, and is ${bad[0]}. ${{ O: "Is it a zero?", I: "Is it a one?", 0: "Is it the letter O?", 1: "Is it the letter I?" }[bad[0]] ?? ""}`.trim(); at += n; }
     const good = !wrong && mod97(rest + s.slice(0, 4)) === 1;
-    return { big: { value: good ? "Written correctly" : "There is a mistake in it", note: wrong || (good ? undefined : "The check digits don't fit the rest: a sign is wrong, or two are swapped."), copy: false }, rows: [["Country", land[0]], ["Written with spaces", fours(s)], ["For a computer", s], ["Check digits", s.slice(2, 4), good ? "fit the rest" : wrong ? undefined : `the rest asks for ${checkOf(code, rest)}`], ["Account in the country", rest], ["Signs", String(s.length)]] };
+    return { big: { value: good ? "Written correctly" : "There is a mistake in it", note: wrong || (good ? undefined : "The check digits don't fit the rest: a sign is wrong, or two are swapped."), copy: false }, picture: await show("Cut", { parts: [{ text: code, name: land[0] }, { text: s.slice(2, 4), name: "Check digits", wrong: !good && !wrong }, { text: fours(rest), name: "Bank and account", wrong: !!wrong }] }), rows: [["Country", land[0]], ["Written with spaces", fours(s)], ["For a computer", s], ["Check digits", s.slice(2, 4), good ? "fit the rest" : wrong ? undefined : `the rest asks for ${checkOf(code, rest)}`], ["Account in the country", rest], ["Signs", String(s.length)]] };
   },
 };
 
@@ -74,7 +76,7 @@ const ten = (s) => { const r = (11 - ([...s].reduce((n, c, i) => n + Number(c) *
 export const isbnCheck = {
   kind: "form",
   fields: [{ id: "isbn", label: "ISBN", type: "text", default: "0-306-40615-2", wide: true, hint: "The one with 10 or with 13 signs. The last one may be missing." }],
-  compute({ isbn }) {
+  async compute({ isbn }) {
     const s = digits(isbn.replace(/^\s*isbn(?:-1[03])?[:\s]*/i, "")).toUpperCase();
     if (!s) problem("Type the ISBN from the back of a book.");
     if (!/^\d+X?$/.test(s)) problem("An ISBN has only digits, and an X at the end when it is an old one.");
@@ -85,6 +87,7 @@ export const isbnCheck = {
     const core = old ? body : body.slice(3), long = `${old ? `978${core}` : body}`, prefix = long.slice(0, 3), music = long.startsWith("9790"), from = bookFrom(long);
     return {
       big: { value: given === null ? body + right : good ? "Written correctly" : "There is a mistake in it", note: given === null ? `The last sign is ${right}.` : good ? undefined : `The last sign should be ${right}, and is ${given}. One of the others can be wrong as well.`, copy: given === null },
+      picture: good || given === null ? await show("Stripes", { kind: "ean13", value: long + ean(long), note: "The barcode this book has on its back." }) : await show("Cut", { parts: [{ text: fours(body), name: "The number" }, { text: given, name: `Should be ${right}`, wrong: true }] }),
       rows: [...(good ? [["ISBN with 13 digits", long + ean(long)], ["ISBN with 10 signs", prefix === "978" ? core + ten(core) : "there is none for numbers that begin with 979"]] : []), ...(good || given === null ? [["Language or country", music ? "sheet music" : from ?? "not given out so far", music ? "this is an ISMN, the same kind of number for music" : from ? "where the publisher got the number, not the language of the book" : undefined]] : [])],
     };
   },
@@ -101,7 +104,7 @@ export const eanCheck = {
     { id: "short", label: "It is a short UPC-E", type: "switch", default: false, when: (v) => /^[01]\d{7}$/.test(digits(v.code)), hint: "The narrow barcode on small packs from the United States." },
     { id: "missing", label: "The last digit is missing", type: "switch", default: false, hint: "Then I work it out." },
   ],
-  compute({ code, short, missing }) {
+  async compute({ code, short, missing }) {
     const s = digits(code);
     if (!s) problem("Type the number under a barcode.");
     if (/\D/.test(s)) problem("There are only digits under a barcode of goods.");
@@ -111,6 +114,7 @@ export const eanCheck = {
     const full = all.padStart(13, "0"), three = all.length === 14 ? all.slice(1, 4) : all.length === 8 ? all.slice(0, 3) : full.slice(0, 3), { land, use } = all.length === 8 && three < "100" ? {} : barcodeFrom(three);
     return {
       big: { value: missing ? (upce ? s + right : all) : good ? "Written correctly" : "There is a mistake in it", note: missing ? `The last digit is ${right}.` : good ? undefined : `The last digit should be ${right}, and is ${given}. One of the others can be wrong as well.`, copy: missing },
+      picture: good ? await show("Stripes", { kind: { 8: "ean8", 12: "upc", 13: "ean13", 14: "itf14" }[all.length], value: all, note: upce ? "Its long form, UPC-A. On the pack stands the narrow one." : undefined }) : await show("Cut", { parts: [{ text: fours(s.slice(0, -1)), name: "The number" }, { text: given, name: `Should be ${right}`, wrong: true }] }),
       rows: [["Kind", upce ? "UPC-E" : KINDS[long]], ...(good && upce ? [["As UPC-A", all]] : []), ...(good ? [["With 14 digits", all.padStart(14, "0")]] : []), ...(good && use ? [["Kept for", use]] : good && land ? [["Number given out in", land, "where the company is registered, not where it was made"]] : [])],
     };
   },
@@ -124,7 +128,7 @@ export const vinCheck = {
   kind: "form",
   fields: [{ id: "vin", label: "Vehicle number (VIN)", type: "text", default: "1M8GDM9AXKP042788", wide: true, hint: "17 signs, on the papers, behind the windscreen or in the door frame." }],
   about: "It says whether the number can be right. Whether a car was stolen or in an accident is only known to the authorities and paid services.",
-  compute({ vin }) {
+  async compute({ vin }) {
     const s = vin.replace(/[\s-]+/g, "").toUpperCase();
     if (!s) problem("Type the 17 signs of the vehicle number.");
     const odd = /[^A-HJ-NPR-Z0-9]/.exec(s);
@@ -133,6 +137,7 @@ export const vinCheck = {
     const right = vinDigit(s), good = s[8] === right, must = /^[1-57HL]/.test(s), i = YEARS.indexOf(s[9]), now = new Date().getFullYear() + 1, years = i < 0 ? [] : [1980 + i, 2010 + i, 2040 + i].filter((y) => y <= now), first = /^[1-5]/.test(s) && /\d/.test(s[6]) ? years.slice(0, 1) : years.length > 1 && /^[1-5]/.test(s) ? years.slice(1) : years, land = carFrom(s);
     return {
       big: { value: good ? "Written correctly" : must ? "There is a mistake in it" : "Can't be checked", note: good ? undefined : must ? `Sign 9 should be ${right}, and is ${s[8]}. Another sign can be wrong as well.` : "Sign 9 is a check digit only in North America and China. Here it is not used, so read the number twice.", copy: false },
+      picture: await show("Cut", { parts: [{ text: s.slice(0, 3), name: "Maker" }, { text: s.slice(3, 8), name: "Model" }, { text: s[8], name: good || must ? "Check digit" : "Of the maker", wrong: !good && must }, { text: s[9], name: "Model year" }, { text: s[10], name: "Factory" }, { text: s.slice(11), name: "Number of the car" }] }),
       rows: [["Maker registered in", land ?? "no country has this code", land && "the car itself may have been built elsewhere"], ["Company", s.slice(0, 3), "a code of the maker"], ["Model year", first.length ? first.join(" or ") : "not in the number", first.length ? (must ? "of a car or a light truck; it can differ for buses, heavy trucks and trailers" : "many makers outside North America leave it out") : undefined], ["Factory", s[10]], ["Number of the car", s.slice(11)], ["Check digit", s[8], good ? "fits the rest" : undefined]],
     };
   },
