@@ -59,7 +59,7 @@ async function main(args) {
   const after = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1] }
   const known = ['--send', '--deployment', '--before', '--list'], values = known.slice(1).map(after)
   for (const a of args) if (!known.includes(a) && !values.includes(a)) throw new Error(`${a}? Known are ${known.join(', ')}`)
-  if (args.includes('--deployment') && !/^[0-9a-f]{8,40}$/.test(after('--deployment'))) throw new Error(`--deployment needs a commit, at least its first 8 signs, not "${after('--deployment')}"`)
+  if (args.includes('--deployment') && !/^[0-9a-f]{8,40}$/.test(after('--deployment'))) throw new Error(`--deployment needs a commit, at least its first 8 signs, not ${JSON.stringify(after('--deployment'))}`)
   const file = (name) => JSON.parse(readFileSync(name, 'utf8'))
   const commit = after('--deployment')?.slice(0, 8)
   const list = after('--list') ? file(after('--list')) : await liveList(commit)

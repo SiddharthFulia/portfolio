@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  deployments: read
 
 jobs:
   announce:
@@ -35,8 +36,17 @@ jobs:
           sparse-checkout: scripts/announce.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      # One message for each deployment: if it says "success" twice, or this job runs
+      # a second time, the pages are only shown. The first message went out already;
+      # if it failed, it is sent by hand.
+      - id: first
+        if: github.event_name == 'deployment_status'
+        run: gh api "$STATUSES?per_page=100" --jq '"id=\([.[] | select(.state == "success").id] | min)"' >> "$GITHUB_OUTPUT"
+        env:
+          STATUSES: ${{ github.event.deployment.statuses_url }}
+          GH_TOKEN: ${{ github.token }}
       - run: node scripts/announce.mjs ${DEPLOYMENT:+--deployment "$DEPLOYMENT"} ${SEND:+--send}
         env:
           DEPLOYMENT: ${{ github.event.deployment.sha || inputs.deployment }}
-          SEND: ${{ (inputs.send || github.event_name == 'deployment_status') && 'yes' || '' }}
+          SEND: ${{ github.run_attempt == 1 && (inputs.send || (github.event_name == 'deployment_status' && steps.first.outputs.id == github.event.deployment_status.id)) && 'yes' || '' }}
           ANNOUNCE: ${{ vars.ANNOUNCE }}

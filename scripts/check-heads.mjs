@@ -184,10 +184,11 @@ need(ANNOUNCED === SITE && read(`public/${KEY}.txt`) === KEY, `public/${KEY}.txt
 {
   // The action that runs it. What stands between ${{ and }} means the same in JavaScript, as far as it is used here.
   const { on, permissions, jobs: { announce: job } } = load(read('.github/workflows/announce.yml')), env = job.steps.at(-1).env
-  const says = (words, { event = {}, inputs = {} }) => new Function('github', 'inputs', 'vars', `return ${words.replace(/^\${{|}}$/g, '')}`)({ event_name: event.deployment ? 'deployment_status' : 'workflow_dispatch', event }, inputs, {})
-  const live = (state, environment) => ({ event: { deployment: { environment, sha: 'a'.repeat(40) }, deployment_status: { state } } })
+  const says = (words, { event = {}, inputs = {}, run_attempt = '1', first = '7' }) => new Function('github', 'inputs', 'steps', `return ${words.replace(/^\${{|}}$/g, '')}`)({ event_name: event.deployment ? 'deployment_status' : 'workflow_dispatch', event, run_attempt }, inputs, { first: { outputs: { id: first } } })
+  const live = (state, environment) => ({ event: { deployment: { environment, sha: 'a'.repeat(40) }, deployment_status: { state, id: 7 } } })
   need(says(job.if, live('success', 'Production')) && !says(job.if, live('success', 'Preview')) && !says(job.if, live('failure', 'Production')) && says(job.if, {}), 'announce.yml: it has to run for a version that went live and by hand, and for nothing else')
   need(says(env.SEND, live('success', 'Production')) && says(env.SEND, { inputs: { send: true } }) && !says(env.SEND, { inputs: { send: false } }), 'announce.yml: a run by hand sends without being told to, or the others do not')
+  need(!says(env.SEND, { ...live('success', 'Production'), first: '6' }) && !says(env.SEND, { ...live('success', 'Production'), run_attempt: '2' }) && !says(env.SEND, { inputs: { send: true }, run_attempt: '2' }), 'announce.yml: a second "success" of one deployment, or a second run, sends the same again')
   need(env.ANNOUNCE === '${{ vars.ANNOUNCE }}', 'announce.yml: the script has to be told the variable ANNOUNCE as it is')
   need(!job.steps.some((step) => step.run?.includes('${{')), 'announce.yml: a value of the event may only come as a variable (env), never inside of a command')
   need(Object.values(permissions).every((x) => x === 'read') && !job.permissions && on.workflow_dispatch, 'announce.yml: it only has to read')
