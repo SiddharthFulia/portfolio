@@ -235,8 +235,8 @@ export default function Heaps() {
             <TextInput value={insertVal} onChange={setInsertVal} name="value" />
             <Button onClick={doInsert}>Insert</Button>
           </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <Button onClick={doExtract}>Take the {isMin ? 'smallest' : 'largest'}</Button>
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={doExtract}>Take the {isMin ? 'smallest' : 'largest'}</Button>
             <Button variant="subtle" onClick={doReset}>Start over</Button>
           </div>
         </ControlsPanel>
