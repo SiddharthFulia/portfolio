@@ -170,6 +170,11 @@ need(ANNOUNCED === SITE && read(`public/${KEY}.txt`) === KEY, `public/${KEY}.txt
   const news = newList(changed, again(calm), B, days[1]), later = newList(changed, again(news), C, days[2])
   need(same(changedBy(news, B), [one, two]) && same(changedSince(news, first), [one, two]) && news.pages[one][1] === days[1], 'changes.mjs: a page that changed and one that is gone are not the news of that version')
   need(same(changedBy(later, B), [one, two]) && !changedBy(later, C).length && later.pages[one][1] === days[1], 'changes.mjs: the next version forgets when a page changed')
+  const twice = newList(changed, again(news), B, days[2])
+  need(!changedBy(twice, B).length && newList(changed, again(twice), C, days[2]).pages[one][1] === days[1], 'changes.mjs: a commit that is deployed again has its old news once more, or its pages lose their time')
+  const back = newList(new Map([...changed, [two, other(written.get(two))]]), again(later), B, days[2])
+  need(same(changedBy(back, B), [two]), 'changes.mjs: a commit that goes live once more after a newer one has other news than what is different now')
+  for (const none of ['{"pages":{}}', '{"pages":[]}', '[]']) { let got; try { got = readList(none) } catch { got = null } need(!got, `changes.mjs: it takes ${none} for the list of the live version, and every page would be new`) }
   need(message([one, one]).urlList.length === 1 && message([one]).urlList[0] === SITE + one, 'announce.mjs: an address is there twice or has another form')
 
   // The script itself. Its fetch is replaced before it starts, so nothing can leave this computer: what it would send is printed.

@@ -17,6 +17,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { SITE } from '../src/data/heads.js'
+import { ADDRESS } from './announce.mjs'
 
 export const LIST = 'pages.json'
 const EARLIER = 30
@@ -32,9 +33,9 @@ const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/, COMMIT = /^[0-9a-f]{8}$/
 /** Anything that isn't such a list is none. */
 export function readList(text) {
   const list = JSON.parse(text)
-  if (!list?.pages || typeof list.pages !== 'object') throw new Error('it is not a list of pages')
-  const pages = Object.fromEntries(Object.entries(list.pages).filter(([path, x]) => path.startsWith('/') && Array.isArray(x) && typeof x[0] === 'string').map(([path, [print, time, commit]]) => [path, TIME.test(time) && COMMIT.test(commit) ? [print, time, commit] : [print]]))
-  return { commit: COMMIT.test(list.commit) ? list.commit : '', earlier: (list.earlier ?? []).filter((c) => COMMIT.test(c)), gone: Object.fromEntries(Object.entries(list.gone ?? {}).filter(([path, c]) => path.startsWith('/') && COMMIT.test(c))), pages }
+  if (!list?.pages?.['/']) throw new Error('it is not a list of pages')
+  const pages = Object.fromEntries(Object.entries(list.pages).filter(([path, x]) => ADDRESS.test(path) && Array.isArray(x) && typeof x[0] === 'string').map(([path, [print, time, commit]]) => [path, TIME.test(time) ? [print, time, COMMIT.test(commit) ? commit : ''] : [print]]))
+  return { commit: COMMIT.test(list.commit) ? list.commit : '', earlier: (list.earlier ?? []).filter((c) => COMMIT.test(c)), gone: Object.fromEntries(Object.entries(list.gone ?? {}).filter(([path, c]) => ADDRESS.test(path) && COMMIT.test(c))), pages }
 }
 
 async function before() {
@@ -54,15 +55,19 @@ async function before() {
   return null
 }
 
-/** `pages`: address → HTML; `old`: the list that is live, or null. */
+/**
+ * `pages`: address → HTML; `old`: the list that is live, or null.
+ * One commit can go live twice, when it is deployed again or after a newer one. What it
+ * changed the first time is no news of the second: those pages keep their time, not the commit.
+ */
 export function newList(pages, old, commit, now) {
   const list = { commit, earlier: old ? [old.commit, ...old.earlier].filter((c, i, all) => c && c !== commit && all.indexOf(c) === i).slice(0, EARLIER) : [], gone: {}, pages: {} }
   for (const [path, html] of pages) {
     const print = printOf(html), was = old?.pages[path]
-    list.pages[path] = !old ? [print] : was?.[0] === print ? was : [print, now, commit]
+    list.pages[path] = !old ? [print] : was?.[0] !== print ? [print, now, commit] : was[2] === commit ? [print, was[1], ''] : was
   }
   if (old) {
-    for (const [path, c] of Object.entries(old.gone)) if (!pages.has(path) && (c === commit || list.earlier.includes(c))) list.gone[path] = c
+    for (const [path, c] of Object.entries(old.gone)) if (!pages.has(path) && list.earlier.includes(c)) list.gone[path] = c
     for (const path of Object.keys(old.pages)) if (!pages.has(path)) list.gone[path] = commit
   }
   return list
