@@ -21,6 +21,7 @@ import useHold from './effects/landing/useHold'
 import useReturnPlace from './effects/landing/useReturnPlace'
 import { useLenis } from './redesign/motion/SmoothScroll'
 import { getTier } from '../lib/perfTier'
+import { ROLE } from '../data/heads'
 import { followText } from './effects/follow-text'
 
 const FIRST_FRAME       = framePath(1)
@@ -54,11 +55,22 @@ body:has(.film-run) { overflow: clip visible !important; }
 /* Layers of their own from the start: fading must not redraw the picture around them. */
 .film-title [data-leaves], .film-stage > [data-full] { will-change: opacity; }
 .film-title h1 { will-change: transform, opacity; }
+/* Night behind the words: they have to read over every picture of the film. */
+.film-dim { position: absolute; inset: -18% -24%; z-index: -1; background: radial-gradient(closest-side, rgb(7 7 11 / 0.74), rgb(7 7 11 / 0.6) 55%, transparent); }
+/* On a phone as wide as the name above it. */
+.film-role { font-size: clamp(1.4rem, 7.4vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
+@media (min-width: 640px) { .film-role { font-size: clamp(2rem, 0.85rem + 3vw, 2.75rem); } }
 .film-run { height: max(90svh, 480px); }
 @media (min-width: 768px) { .film-pin { padding-top: 24px; } .film-dock { --w: min(100vw - 48px, var(--container) - 48px); width: min(100% - 48px, var(--container) - 48px); } }
 @media (max-aspect-ratio: 1/1) { .film-dock { height: 56svh; } .film-run { height: 80svh; } }
 .film[data-still] { height: 100svh; }
 .film[data-still] .film-stage { height: 100%; }
+@media (max-height: 500px) { /* a phone on its side: everything between the menu and the sign */
+  .film-title { padding-top: 76px; padding-bottom: 44px; }
+  .film-title h1 { margin-bottom: 0; font-size: 2.5rem; }
+  .film-title .film-role { font-size: 1.8rem; }
+  .film-title .film-line { margin: 6px auto 16px; }
+}
 
 /* The one sign that there is more: a thread of light running off the screen. */
 .film-sign {
@@ -76,6 +88,7 @@ body:has(.film-run) { overflow: clip visible !important; }
   animation: film-thread 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite;
 }
 .film-sign[data-gone] { pointer-events: none; }
+@media (max-height: 500px) { .film-sign { padding: 15px 0; } .film-thread { display: none; } }
 .film-sign[data-gone] .film-thread::after { animation-play-state: paused; }
 @keyframes film-thread { from { transform: translateY(-28px); } 75%, to { transform: translateY(60px); } }
 @media (prefers-reduced-motion: reduce) { .film-thread::after { animation: none; transform: translateY(32px); } }
@@ -91,7 +104,8 @@ const pickMode = () => {
 
 export default function ScrollCinematicHero({
   title    = 'Siddharth Fulia',
-  subtitle = 'AI Engineer building cinematic intelligence systems and next-generation web experiences.',
+  role     = ROLE,
+  subtitle = 'I build AI agents, the backends they run on, and the interfaces on top.',
   ctaPrimary   = { label: 'Contact Me',    href: '/contact'  },
   ctaSecondary = { label: 'View Projects', href: '/projects' },
 }) {
@@ -205,16 +219,10 @@ export default function ScrollCinematicHero({
 
           {/* Foreground */}
           <div ref={titleRef} onFocus={onTitleFocus} className="film-title film-fore w-full grid place-items-center px-6">
-            <div ref={contentRef} className="max-w-3xl text-center">
-              <div data-leaves className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full
-                              border border-white/15 bg-white/[0.04] backdrop-blur-xl
-                              text-[10px] font-mono uppercase tracking-[0.3em] text-white/80">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-                AI Engineer · Cinematic Systems
-              </div>
-
+            <div ref={contentRef} className="relative isolate max-w-3xl text-center">
+              <div data-leaves aria-hidden className="film-dim" />
               <h1 ref={followText} data-leaves className="font-poppins font-black text-white leading-[1.05]
-                             text-[clamp(2.5rem,7vw,5.5rem)] mb-5
+                             text-[clamp(2rem,10vw,2.75rem)] sm:text-[clamp(2.75rem,7vw,5.5rem)] mb-1 sm:mb-2
                              [text-shadow:0_0_20px_rgba(0,0,0,0.85),0_2px_36px_rgba(0,0,0,0.65)]">
                 {title.split(' ').map((word, idx, arr) => (
                   <span key={idx} className={idx === arr.length - 1 ? 'text-rose-500' : ''}>
@@ -223,14 +231,14 @@ export default function ScrollCinematicHero({
                 ))}
               </h1>
 
-              {/* Subtitle sits on its own dark frosted plate so it can't
-                  get lost in bright frames (sunset / sky shots, etc.). */}
-              <p data-leaves className="text-white leading-relaxed mb-9 max-w-2xl mx-auto
-                            text-[clamp(0.95rem,1.4vw,1.15rem)] font-medium
-                            inline-block px-5 py-3 rounded-2xl
-                            bg-black/40 backdrop-blur-md
-                            border border-white/10
-                            [text-shadow:0_0_10px_rgba(0,0,0,0.85)]">
+              <p data-leaves className="film-role font-poppins font-semibold text-white
+                            [text-shadow:0_0_16px_rgba(0,0,0,0.85),0_1px_3px_rgba(0,0,0,0.7)]">
+                {role}
+              </p>
+
+              <p data-leaves className="film-line mx-auto mb-8 mt-4 max-w-[36rem] font-medium leading-relaxed text-white
+                            text-[clamp(1rem,1.4vw,1.2rem)] [text-wrap:balance]
+                            [text-shadow:0_0_12px_rgba(0,0,0,0.85),0_1px_2px_rgba(0,0,0,0.7)]">
                 {subtitle}
               </p>
 
