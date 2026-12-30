@@ -108,7 +108,7 @@ export function person({ seed, size, aspect, fps, style = 'place', second = fals
     if (rnd() < 0.5) hands.reverse()
     frames.push({ t: time, hands, aspect })
   }
-  return { who, plan, frames, seconds: t }
+  return { who, plan, frames, at, seconds: t }
 }
 
 // A hand whose knuckles have their middle at p; the wrist lies 0.92 hands below.
