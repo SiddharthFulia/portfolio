@@ -116,7 +116,7 @@ export default {
         function* walk(i) {
           if (i === null) return false
           way.push(i)
-          yield draw('enter', `Go into ${cells[i]} and write it down.`, { now: [i], pair: way.slice(0, -1) }, { now: [way.length - 1] })
+          yield draw('enter', way.length > 1 || kids[0].every((k) => k === null) ? `Go into ${cells[i]} and write it down.` : `Wanted is an exit with ${target} coins. Write down the way you go, then you can add it up at each exit. Begin with ${cells[0]}.`, { now: [i], pair: way.slice(0, -1) }, { now: [way.length - 1] })
           if (kids[i].every((k) => k === null)) {
             const numbers = way.map((k) => cells[k]), sum = add(numbers)
             yield draw('leaf', `Here is a ladder. Add up the way: ${numbers.length > 1 ? `${written(numbers)} = ${sum}` : sum}. ${sum === target ? 'That is the target.' : `The target is ${target}, so this is not it.`}`, sum === target ? { good: way } : { bad: way }, sum === target ? { good: way.map((_, k) => k) } : { bad: way.map((_, k) => k) }, { sum })
@@ -242,7 +242,7 @@ bool hasPathWithSum(TreeNode* root, int target) {
             if (rest) done.push(i)
             return rest === 0
           }
-          yield draw('rest', `In ${cells[i]} you want ${wanted}. ${wanted} ${cells[i] < 0 ? `+ ${-cells[i]}` : `- ${cells[i]}`} = ${rest}, so this has to come from below.`, { target: wanted, rest }, { now: [i] })
+          yield draw('rest', i === 0 ? `Wanted is a way out with ${wanted} coins. The hall counts ${cells[0]}, so the rest of the way has to bring ${rest}.` : `In ${cells[i]} you want ${wanted}. ${wanted} ${cells[i] < 0 ? `+ ${-cells[i]}` : `- ${cells[i]}`} = ${rest}, so this has to come from below.`, { target: wanted, rest }, { now: [i] })
           open.push(i)
           for (const [k, side] of [[kids[i][0], 'left'], [kids[i][1], 'right']]) {
             if (k === null) yield draw(['down', 'gap'], `No passage goes down on the ${side} of ${cells[i]}. A gap is no exit: false.`, { target: rest }, { now: [i] })
@@ -299,7 +299,7 @@ bool hasPathWithSum(TreeNode* root, int target) {
       time: 'O(n)', space: 'O(h)',
       cost: 'Every chamber is put on the stack once and taken off once. At most one side passage per level is waiting there.',
       idea: [
-        'Use a stack of your own instead of the recursion. Each entry is a chamber together with the coins you have after it.',
+        'Use a stack of your own instead of the recursion, a pile on which the last thing put on comes off first. Each entry is a chamber together with the coins you have after it.',
         'Take the top entry off. If it is a leaf, compare its sum with the target. Otherwise put its children on the stack, each with its own sum. Put the right one on first, then the left one is on top and comes next.',
       ],
       right: 'The sum next to a chamber is the sum of the only way that leads there: it is right for the root, and a child gets the sum of its parent plus its own value. Every chamber comes onto the stack, because its parent did. So each leaf is compared with the right sum.',
@@ -309,7 +309,7 @@ bool hasPathWithSum(TreeNode* root, int target) {
         const kids = kidsOf(cells), done = [], todo = []
         const draw = (at, say, vars, tone = {}, mark = {}) => ({ at, say, vars: { target, ...vars }, tree: { cells, tone: { pair: todo.map(([i]) => i), kept: done, ...tone } }, todo: { cells: todo.map(([i, sum]) => `${cells[i]}, ${sum}`), tone: mark } })
         if (cells.length) todo.push([0, cells[0]])
-        yield draw('begin', cells.length ? `Put the hall on the stack. There you have ${cells[0]} coins.` : 'There is no chamber, so the stack stays empty.', {}, {}, { now: cells.length ? [0] : [] })
+        yield draw('begin', cells.length ? `Which chambers are still to be looked at, and with how many coins do you come there? Put that on a stack. First the hall with ${cells[0]}.` : 'There is no chamber, so the stack stays empty.', {}, {}, { now: cells.length ? [0] : [] })
         while (todo.length) {
           const [i, sum] = todo.pop()
           if (kids[i].every((k) => k === null)) {
