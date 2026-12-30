@@ -7,6 +7,7 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Download, Play, Plus, RotateCcw, Square, Trash2, Undo2 } from 'lucide-react'
 import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
+import { useMedia } from '../../components/swarm/lib/hooks'
 import { LANGUAGES, languageOf } from '../code/languages.js'
 import { helpers, program, spoken, starter } from '../code/programs.js'
 import { countTests, testsOf } from '../code/tests.js'
@@ -79,6 +80,7 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
   const [texts, setTexts] = useState(() => typedAll(call, problem.examples[0].in)), [wrong, setWrong] = useState(null)
   const stop = useRef(null)
   const here = languageOf(lang).runs === 'here'
+  const beside = useMedia('(min-width: 900px)') // details of a test: beside the list, or under the test
   const made = useRef(null), total = countTests(problem), largest = problem.large?.at(-1)
   const extra = useMemo(() => helpers(lang, problem), [lang, problem])
 
@@ -125,6 +127,7 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
     setOwn([...own, { name: `Own ${(own.at(-1)?.n ?? 0) + 1}`, n: (own.at(-1)?.n ?? 0) + 1, group: 'own', input }])
   }
 
+  const detail = run?.tests?.[shown] && <div id={`${id}test`} className="alg-one"><Detail test={run.tests[shown]} printed={run.tests[shown].printed ?? run.printed} problem={problem} lang={lang} /></div>
   const errorLine = run && !run.busy && run.code === code ? run.fault?.line ?? run.tests?.[shown]?.line : undefined
   return (
     <div className="alg-panel">
@@ -172,10 +175,11 @@ export default function Panel({ problem, lang, onLang, solved, given }) {
                 <Button variant="bare" className="alg-test" data-status={t.status} data-on={i === shown || undefined} aria-pressed={i === shown} aria-controls={`${id}test`} onClick={() => setShown(i)}>
                   <i aria-hidden /><span>{t.name}</span><small>{SAYS[t.status]}{t.ms !== undefined && t.status === 'right' ? `, ${time(t.ms)}` : ''}</small>
                 </Button>
+                {!beside && i === shown && detail}
               </li>
             ))}
           </ul>
-          <div id={`${id}test`}>{run.tests[shown] && <Detail test={run.tests[shown]} printed={run.tests[shown].printed ?? run.printed} problem={problem} lang={lang} />}</div>
+          {beside && detail}
         </div>
       )}
       {run?.all && !run.busy && largest && (
