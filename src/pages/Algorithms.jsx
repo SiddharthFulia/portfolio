@@ -3,11 +3,12 @@
 //
 // Sections:
 //   1. Header with a small swarm building algorithm shapes beside it
-//      (effects/agentic-build), search and filters
-//   2. Six topics to start with, beside one large picture that follows
+//      (effects/agentic-build), and the search over problems and lessons
+//   2. The problems of the library with their filters (src/algorithms)
+//   3. Six lessons to start with, beside one large picture that follows
 //      what you point at
-//   3. All topics by category, each with the picture of its own drawing
-//      (public/media/algorithms-<slug>, see scripts/capture-media.mjs)
+//   4. All lessons with their filter, by category, each with the picture of its
+//      own drawing (public/media/algorithms-<slug>, see scripts/capture-media.mjs)
 //
 // The single source of truth for every card is
 // src/components/algorithms/topics.js — updating that file surfaces
@@ -19,6 +20,7 @@ import { memo, useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
+import { ArrowDown } from 'lucide-react'
 import {
   TOPICS,
   TOPICS_BY_SLUG,
@@ -34,12 +36,13 @@ import CategoryRail from '../components/redesign/ui/CategoryRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import AgenticBuild from '../components/effects/agentic-build'
-import { Arrive } from '../components/redesign/motion'
+import { Arrive, still } from '../components/redesign/motion'
 import { Stage } from '../components/redesign/nav/workbench/pictures'
 import { useSiteTheme } from '../components/redesign/theme'
 import '../styles/bench.css'
 import { followText } from '../components/effects/follow-text'
 import Library from '../algorithms/ui/Library'
+import { TOTAL } from 'virtual:algorithms/counts'
 
 /* ── Category hue — marks and dots only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -133,10 +136,16 @@ function StartHere({ topics }) {
   )
 }
 
+const glide = (e) => {
+  e.preventDefault()
+  document.querySelector(e.currentTarget.hash).scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
+}
+
 export default function Algorithms() {
   const [typed, setQuery] = useState('')
   const query = useDeferredValue(typed) // the field first, then what it finds
   const [activeFilter, setActiveFilter] = useState('all')
+  const [problems, setProblems] = useState(null) // how many the search leaves, null until the names are here
 
   // What the search leaves, over all filters: the row counts these.
   const matching = useMemo(() => {
@@ -210,21 +219,22 @@ export default function Algorithms() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search lessons and problems"
                 prefix={<SearchOutlined className="text-ink-3" />}
-                className="!min-h-[52px] !max-w-md !rounded-2xl !border-line-strong !bg-surface-1 !text-ink-1"
+                className="!min-h-[52px] !max-w-md !rounded-2xl min-[1160px]:!max-w-[400px] !border-line-strong !bg-surface-1 !text-ink-1"
                 aria-label="Search lessons and problems"
               />
-              <CountLine count={shown} total={total} unit={TOPIC_UNIT} className="shrink-0" />
+              <nav aria-label="On this page" className="alg-found-links">
+                {[['problems', query ? problems : TOTAL, 'problem'], ['lessons', matching.length, 'lesson']].filter(([, n]) => n !== null).map(([id, n, unit]) => (
+                  <a key={id} href={`#${id}`} onClick={glide}><span><b>{n.toLocaleString('en-US')}</b> {unit}{n === 1 ? '' : 's'}</span><ArrowDown size={16} aria-hidden /></a>
+                ))}
+              </nav>
             </div>
-            {/* below the swarm, so it can use the full width */}
-            <CategoryRail label="Filter lessons" unit={TOPIC_UNIT} options={options} value={activeFilter} onChange={setActiveFilter} className="mt-5 min-[1160px]:mt-20" />
           </Reveal>
         </div>
 
-        {/* ── Problems to solve (src/algorithms), the same search ── */}
-        {activeFilter === 'all' && <Library query={query} />}
+        <Library query={query} onFound={setProblems} />
 
         {/* ── Where to start (hidden while searching) ── */}
-        {!query && activeFilter === 'all' && featured.length > 0 && (
+        {!query && featured.length > 0 && (
           <section className="mb-24" aria-labelledby="start-here">
             <h2 id="start-here" className="mb-7 text-h2 font-semibold">
               Good ones to <span className="serif-accent text-grad">start with</span>
@@ -233,7 +243,15 @@ export default function Algorithms() {
           </section>
         )}
 
-        {/* ── Category grids ── */}
+        {/* ── All lessons, with the filter right above them ── */}
+        <section id="lessons" className="alg-anchor" aria-labelledby="lessons-title">
+        <div className="mb-14">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+            <h2 id="lessons-title" className="text-h2 font-semibold">All <span className="serif-accent text-grad">lessons</span></h2>
+            <CountLine count={shown} total={total} unit={TOPIC_UNIT} className="shrink-0" />
+          </div>
+          <CategoryRail label="Filter lessons" unit={TOPIC_UNIT} options={options} value={activeFilter} onChange={setActiveFilter} />
+        </div>
         {CATEGORIES.map((cat) => {
           const items = grouped[cat] || []
           if (!items.length) return null
@@ -271,6 +289,7 @@ export default function Algorithms() {
             <Button className="!min-h-[48px] !px-6" onClick={() => { setQuery(''); setActiveFilter('all') }}>Show all lessons</Button>
           </div>
         )}
+        </section>
       </div>
     </div>
   )

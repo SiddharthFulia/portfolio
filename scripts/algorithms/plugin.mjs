@@ -15,7 +15,7 @@
 import { readFile } from 'node:fs/promises'
 import { transformWithEsbuild } from 'vite'
 import { bestTime } from '../../src/algorithms/cost.js'
-import { SECTIONS } from '../../src/algorithms/sections.js'
+import { LEVELS, SECTIONS } from '../../src/algorithms/sections.js'
 import { packed, shardOf } from '../../src/algorithms/entry.js'
 import { allProblems, relatedTo } from './files.mjs'
 
@@ -37,7 +37,8 @@ export default function algorithmLists() {
   }
 
   const make = {
-    counts: (list) => `export const TOTAL = ${list.length}\nexport const BY_SECTION = ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, inSection(list, s.id).length]).filter(([, n]) => n)))}`,
+    counts: (list) => `export const TOTAL = ${list.length}\nexport const BY_SECTION = ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, inSection(list, s.id).length]).filter(([, n]) => n)))}
+export const BY_LEVEL = ${js(Object.fromEntries(SECTIONS.map((s) => [s.id, LEVELS.map((l) => inSection(list, s.id).filter((p) => p.level === l.id).length)]).filter(([, of]) => of.some(Boolean))))}`,
     names: (list) => `export default ${js(list.map(packed))}`,
     sections: (list) => `export default {${SECTIONS.filter((s) => inSection(list, s.id).length).map((s) => `${js(s.id)}: () => import(${js(`${NAME}section/${s.id}`)})`).join(',')}}`,
     section: (list, id) => `export default ${js(inSection(list, id).map(line))}`,
