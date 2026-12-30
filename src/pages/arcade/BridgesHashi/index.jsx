@@ -3,11 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../../components/arcade/GameShell'
 import Place from '../../../components/arcade/puzzle/Place'
 import PuzzleDesk from '../../../components/arcade/puzzle/PuzzleDesk'
+import pickFresh from '../../../components/arcade/puzzle/pickFresh'
 import useCoach, { isNew } from '../../../components/arcade/puzzle/useCoach'
 import usePuzzle, { usePuzzleKeys } from '../../../components/arcade/puzzle/usePuzzle'
 import { Button } from '../../../components/ui'
 import Board from './Board'
-import { deal as dealAny } from './deal'
+import { deal as dealAny, open } from './deal'
 import { blocked, cutOff, cycle, degree, laneTo, net, nextIsle, other, solved, start } from './engine'
 import fjord from './fjord'
 import makeLamps from './lamps'
@@ -17,7 +18,10 @@ import './bridges.css'
 
 // The very first map is always the same: a 1 with a single neighbour, then two sums in the head.
 const FIRST = 22, LESSONS = 3
-const deal = (mode) => dealAny(mode, isNew('bridges-hashi') && mode === 'Easy' ? () => (FIRST + 0.5) / LEVELS.Easy.length : Math.random)
+const deal = (mode) => {
+  const n = LEVELS[mode].length
+  return isNew('bridges-hashi') && mode === 'Easy' ? open(mode, pickFresh('bridges-hashi', mode, n, () => FIRST / n), 3) : dealAny(mode)
+}
 
 const RULES = [
   { heading: 'Goal', body: 'Join all the islands into one group with bridges. Each island shows how many bridges end on it.' },

@@ -16,8 +16,8 @@ const RULES = [
   { heading: 'Difficulty', body: 'Every puzzle has exactly one answer and never needs a guess.\nEasy is 5×5 and gives way one number at a time. Medium is 7×7 and needs you to think a few steps ahead. Hard is 8×8, with longer chains of “if this, then that”.' },
 ]
 
-// The very first meadow is always the same: it has a 3 between two 0s.
-const FIRST = 76
+// The very first meadow is always the same: it has a 0 between two 3s.
+const FIRST = 94
 const deal = (mode) => {
   const n = engine.size(mode)
   return isNew('slitherlink') && mode === 'Easy' ? engine.open(mode, pickFresh('slitherlink', mode, n, () => FIRST / n), 0) : engine.deal(mode)
