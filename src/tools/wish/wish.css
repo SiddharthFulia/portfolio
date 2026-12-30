@@ -88,7 +88,7 @@
 /* always in reach, and on a phone above the keyboard */
 .ws-foot { position: sticky; z-index: 1; bottom: 0; margin: auto calc(var(--edge) * -1) 0; border-top: 1px solid var(--line); padding: 0.85rem var(--edge) max(0.85rem, env(safe-area-inset-bottom, 0px)); background: var(--surface-1); }
 .ws .ws-send { width: 100%; min-height: 52px; border-radius: 14px; font-size: 1.0625rem; font-weight: 600; }
-.ws-private { margin-top: 0.75rem; }
+.ws-hear { margin-top: 0.75rem; }
 .ws .tl-note { margin-bottom: 0.9rem; }
 .ws .tl-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
 .ws-done { justify-content: center; align-items: flex-start; gap: 0.9rem; padding-block: 1.75rem 3rem; }
