@@ -52,9 +52,14 @@ export async function openModel({ hands, also = [], asModule, onPart }) {
   // The library fetches the wasm again and gets it from the cache.
   const [, ...parts] = await Promise.all([read(files.wasmBinaryPath), read(HAND), ...also.map((k) => read(MORE[k].url))])
   const [bytes, ...others] = await Promise.all(parts.map(async (p) => new Uint8Array(await new Blob(p).arrayBuffer())))
-  const make = (delegate) => HandLandmarker.createFromOptions(files, {
+  // The library uses its loader up with every model and loads it again; a module
+  // comes only once, so in the worker a second model would find none.
+  const create = async (of, options) => {
+    if (asModule) self.ModuleFactory = (await import(/* @vite-ignore */ files.wasmLoaderPath)).default
+    return of.createFromOptions(files, { runningMode: 'VIDEO', ...options })
+  }
+  const make = (delegate) => create(HandLandmarker, {
     baseOptions: { modelAssetBuffer: bytes.slice(), delegate },
-    runningMode: 'VIDEO',
     numHands: hands,
     // Low for the search, or a fist and a pointing hand beside an open one are not
     // found; what is no hand is sorted out by the second one and by the tracker.
@@ -68,7 +73,7 @@ export async function openModel({ hands, also = [], asModule, onPart }) {
   finder.detectForVideo(new ImageData(64, 64), 1)
   const more = []
   for (const [i, k] of also.entries()) {
-    const { of, options, read } = MORE[k], open = (delegate) => of.createFromOptions(files, { baseOptions: { modelAssetBuffer: others[i].slice(), delegate }, runningMode: 'VIDEO', ...options })
+    const { of, options, read } = MORE[k], open = (delegate) => create(of, { baseOptions: { modelAssetBuffer: others[i].slice(), delegate }, ...options })
     const it = await open(on).catch(() => open('CPU'))
     it.detectForVideo(new ImageData(64, 64), 1)
     more.push({ k, it, read, last: null })
