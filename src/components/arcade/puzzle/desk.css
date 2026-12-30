@@ -64,6 +64,7 @@
 .desk-tools .rail { display: grid; height: 100%; padding: 4px; border-radius: 16px; background: rgb(14 9 8 / 0.78); border-color: rgb(255 226 190 / 0.2); }
 .desk-tools .rail-grid { height: 100%; }
 .desk-tools .rail-option.rail-option { height: 100%; font-size: 15px; font-weight: 600; }
+.desk[data-theme] .desk-tools .rail { padding: 0; } /* an option is 44 px high at least, and has to stay inside */
 .desk-tool { display: inline-flex; align-items: center; gap: 9px; }
 .desk-tool svg { width: 24px; height: 24px; }
 @container stage (max-width: 389px) { .desk-tool { gap: 4px; font-size: 14px; } .desk-tool svg { width: 17px; height: 17px; } }
@@ -89,7 +90,9 @@
   .desk { gap: 5px; --edge: 6px; }
   .desk-side { gap: 5px; grid-template-rows: minmax(42px, auto) 50px 44px; }
   .desk-slip { padding-block: 3px; font-size: 13px; line-height: 1.28; }
+  .desk[data-theme] .desk-tools .rail-grid { padding-block: 3px; }
 }
+@container stage (max-width: 419px) { .desk[data-theme] .desk-rare { gap: 3px; } .desk[data-theme] .desk-rare svg { width: 14px; } }
 
 /* A wide stage. */
 @container stage (min-aspect-ratio: 6 / 5) {
