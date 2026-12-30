@@ -49,9 +49,9 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
   const running = moves > 0 && !won
   useEffect(() => {
     if (!running) return undefined
-    const id = setInterval(() => { if (!document.hidden) setGame((g) => ({ ...g, seconds: g.seconds + 1 })) }, 1000)
+    const id = setInterval(() => { if (!document.hidden) setGame((g) => (solved(g.puzzle, g.marks) ? g : { ...g, seconds: g.seconds + 1 })) }, 1000)
     return () => clearInterval(id)
-  }, [running, puzzle])
+  }, [running, puzzle, solved])
 
   // Only the last 60 steps are saved, so a long game stays small.
   useEffect(() => { write(saveKey, won || !moves ? null : { ...game, past: past.slice(-60), next: [] }) }, [saveKey, game, won, moves, past])
