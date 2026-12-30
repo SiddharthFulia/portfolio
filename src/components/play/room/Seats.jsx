@@ -15,7 +15,7 @@ function Person({ p, seat, room, away, isHidden, onHide }) {
     host && !mine && { key: 'kick', label: bot ? 'Take the computer away' : 'Remove from the room', danger: true, onClick: () => (bot ? rooms.dropBot(seat) : rooms.kick(p.pid)) },
     !mine && !bot && { key: 'hide', label: isHidden(p.pid) ? 'Show them again' : 'Hide for me', onClick: () => onHide(p.pid) },
   ].filter(Boolean)
-  const says = secs != null ? `The line is gone, comes back within ${secs} s` : bot ? `The computer, plays ${LEVELS.find((l) => l.key === p.bot)?.label.toLowerCase() ?? 'along'}` : p.ready ? 'Ready' : room.status === 'result' ? 'Looks at the result' : 'Not ready yet'
+  const says = secs != null ? `The line is gone, comes back within ${secs} s` : bot ? `Level: ${LEVELS.find((l) => l.key === p.bot)?.label.toLowerCase() ?? 'good'}` : p.ready ? 'Ready' : room.status === 'result' ? 'Looks at the result' : 'Not ready yet'
   return (
     <li className="seat" data-ready={p.ready || bot || undefined} data-away={secs != null || undefined}>
       <div className="min-w-0 flex-1">
