@@ -12,7 +12,7 @@
   .rx-result { inset: auto 4cqw 3.5cqh; width: auto; gap: 8px; transform: none; }
   .rx-result strong { font-size: clamp(1.75rem, 8cqh, 4rem); }
 }
-@container rx (max-height: 360px) { .rx-result p:not(.rx-goal) { display: none; } }
+@container rx (max-height: 360px) { .rx-result p:not(.rx-goal, .nb-text) { display: none; } }
 /* On a small upright stage the photos themselves say every time. */
 @container rx (max-height: 460px) and (max-aspect-ratio: 13 / 10) { .rx-result p[data-times] { display: none; } }
 @keyframes rx-in { from { opacity: 0; } }
