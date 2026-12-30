@@ -23,5 +23,5 @@ export const useDark = () => useSyncExternalStore((fn) => { listeners.add(fn); r
 
 // Pages to look around on. On the others there is a form to fill in, a tool to
 // use or a game to play, and the dark would only be in the way.
-const WORK = /^\/(contact|settings|deepfake|ai\/.+|codex\/.+|algorithms\/.+|chess(-classic|\/.+)?|simple-game(\/.+)?|runner|hand|gesture-memes|gesture-hammy|qr(\/.+)?|osint|yt-dl|pathfinding|physics|atoms|chernobyl)\/?$/
+const WORK = /^\/(contact|settings|deepfake|ai\/.+|codex\/.+|algorithms\/.+|chess(-classic|\/.+)?|simple-game(\/.+)?|runner|hand|gesture-memes|gesture-hammy|qr(\/.+)?|osint|tools(\/.+)?|yt-dl|pathfinding|physics|atoms|chernobyl)\/?$/
 export const canDarken = ({ pathname, search }) => !WORK.test(pathname) && !/[?&]exp=/.test(search) // exp: an open demo of the Lab
