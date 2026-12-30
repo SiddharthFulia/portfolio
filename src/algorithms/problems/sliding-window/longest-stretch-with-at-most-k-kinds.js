@@ -290,7 +290,7 @@ int longestRide(const vector<int>& zones, int k) {
       *steps({ zones, k }) {
         const n = zones.length, last = new Map()
         let left = 0, best = 0
-        yield { at: 'begin', say: `No zone has been seen. There is room for ${zonesOf(k)}.`, vars: { left, best, k }, zones: { cells: zones }, last: { pairs: [] } }
+        yield { at: 'begin', say: `Wanted is the longest ride through at most ${zonesOf(k)}. The map will hold the last stop of each zone, the oldest in front. It is still empty.`, vars: { left, best, k }, zones: { cells: zones }, last: { pairs: [] } }
         for (let right = 0; right < n; right++) {
           const zone = zones[right], before = last.get(zone)
           last.delete(zone)

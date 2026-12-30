@@ -291,7 +291,7 @@ vector<int> speciesOnScreen(const vector<int>& birds, int k) {
       views: { birds: { type: 'row', label: 'species of each bird' }, count: { type: 'map', label: 'birds per species in the window' }, screen: { type: 'row', label: 'what the screen shows', index: false } },
       *steps({ birds, k }) {
         const n = birds.length, count = new Map(), screen = []
-        yield { at: 'begin', say: `The map is empty. The window will hold ${k} ${k === 1 ? 'bird' : 'birds'}.`, vars: { k }, birds: { cells: birds }, count: { pairs: [] }, screen: { cells: [] } }
+        yield { at: 'begin', say: `Wanted for each window of ${k} ${k === 1 ? 'bird' : 'birds'}: how many species it holds. The map counts the birds of each species, so its entries are the answer. It is empty.`, vars: { k }, birds: { cells: birds }, count: { pairs: [] }, screen: { cells: [] } }
         for (let i = 0; i < n; i++) {
           const bird = birds[i], known = count.has(bird), out = i - k, left = Math.max(0, out + 1)
           count.set(bird, (count.get(bird) ?? 0) + 1)

@@ -351,6 +351,7 @@ int longestLevel(const vector<int>& heights, int d) {
         let left = 0, best = 0
         const line = (q, chips) => ({ cells: q.map((i) => heights[i]), tone: chips })
         const draw = (at, say, right, tone, chips) => ({ at, say, vars: { d, left, right, best }, heights: { cells: heights, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left), ...tone } }, falling: line(falling, chips), rising: line(rising, chips) })
+        yield { at: 'begin', say: `Wanted is the longest stretch whose highest and lowest value are at most ${d} apart. Two queues will always have these two at the front. Both are empty.`, vars: { d }, heights: { cells: heights }, falling: { cells: [] }, rising: { cells: [] } }
         for (let right = 0; right < n; right++) {
           const h = heights[right], small = [], large = []
           while (falling.length && heights[falling.at(-1)] <= h) small.unshift(heights[falling.pop()])
@@ -384,7 +385,7 @@ int longestLevel(const vector<int>& heights, int d) {
 from collections import deque
 
 def longest_level(heights, d):
-    falling, rising = deque(), deque()
+    falling, rising = deque(), deque()       #@ begin
     left = best = 0
     for right, h in enumerate(heights):
         while falling and heights[falling[-1]] <= h:   #@ put
@@ -404,7 +405,7 @@ def longest_level(heights, d):
 `,
         js: `
 function longestLevel(heights, d) {
-  const falling = [], rising = [];
+  const falling = [], rising = [];           //@ begin
   let first = 0, second = 0;   // where the fronts of the two queues stand
   let left = 0, best = 0;
   for (let right = 0; right < heights.length; right++) {
@@ -428,7 +429,7 @@ import java.util.*;
 
 class Solution {
   static int longestLevel(int[] heights, int d) {
-    Deque<Integer> falling = new ArrayDeque<>(), rising = new ArrayDeque<>();
+    Deque<Integer> falling = new ArrayDeque<>(), rising = new ArrayDeque<>();   //@ begin
     int left = 0, best = 0;
     for (int right = 0; right < heights.length; right++) {
       int h = heights[right];
@@ -454,7 +455,7 @@ class Solution {
 using namespace std;
 
 int longestLevel(const vector<int>& heights, int d) {
-  deque<int> falling, rising;
+  deque<int> falling, rising;                //@ begin
   int left = 0, best = 0, n = heights.size();
   for (int right = 0; right < n; right++) {
     int h = heights[right];

@@ -271,7 +271,7 @@ long long totalStrength(const vector<int>& links) {
         let here = 0, total = 0
         const level = () => { const row = groups.flatMap(([v, c]) => Array(c).fill(v)); return range(0, n).map((i) => row[i] ?? null) }
         const draw = (at, say, i, tone, chips = {}) => ({ at, say, vars: { here, total }, links: { cells: links, at: i === undefined ? {} : { i }, tone: i === undefined ? {} : { now: [i] } }, carries: { cells: level(), tone }, groups: { cells: groups.map(([v, c]) => `${c} × ${v}`), tone: chips } })
-        yield draw('begin', 'No link yet, so no piece ends here. Both sums are 0.', undefined, {})
+        yield draw('begin', 'Looked for: what all pieces carry together. Take them by the link at which they end, and keep what those ending here carry. No link yet, so both sums are 0.', undefined, {})
         for (let i = 0; i < n; i++) {
           const x = links[i]
           let count = 1, cut = 0

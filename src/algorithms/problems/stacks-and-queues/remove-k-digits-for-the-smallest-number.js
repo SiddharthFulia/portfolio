@@ -284,7 +284,7 @@ string smallestNumber(string digits, int k) {
         const all = [...digits], kept = [], out = []
         let left = k
         const draw = (at, say, i, tone, chips = {}) => ({ at, say, vars: { left }, digits: { cells: all, at: i === undefined ? {} : { i }, tone: { gone: out.slice(), kept: kept.slice(), ...tone } }, kept: { cells: kept.map((j) => all[j]), tone: chips } })
-        yield draw('begin', `Nothing is written yet. ${k === 0 ? 'No strike is' : k === 1 ? 'One strike is' : `${k} strikes are`} left.`)
+        yield draw('begin', `Wanted is the smallest number, so small digits have to come to the front. Each may strike larger ones before it, ${k === 0 ? 'but no strike is given' : k === 1 ? 'one strike in all' : `${k} strikes in all`}.`)
         for (let i = 0; i < all.length; i++) {
           const x = all[i]
           let struck = 0
