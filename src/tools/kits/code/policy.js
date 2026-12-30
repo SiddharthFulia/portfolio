@@ -63,9 +63,9 @@ export const cspReader = {
   run(text) {
     const p = readPolicy(text);
     if (![...p.rules.keys()].some((k) => DIRECTIVES[k])) problem("This is no Content-Security-Policy. It is a list like default-src 'self'; img-src *.");
-    const rows = [...p.rules].slice(0, 60).map(([k, l]) => [k, DIRECTIVES[k] ?? "Not known", k === "frame-ancestors" && l.join() === "'none'" ? "nobody" : l.length ? l.slice(0, 40).map(source).join(", ") : ["upgrade-insecure-requests", "block-all-mixed-content", "sandbox"].includes(k) ? "switched on" : "nothing"]);
+    const rows = [...p.rules].slice(0, 60).map(([k, l]) => [k, k === "frame-ancestors" && l.join() === "'none'" ? "nobody" : l.length ? l.slice(0, 40).map(source).join(", ") : ["upgrade-insecure-requests", "block-all-mixed-content", "sandbox"].includes(k) ? "switched on" : "nothing", DIRECTIVES[k] ?? "Not known"]);
     const missing = p.rules.has("default-src") ? [...FETCH].filter((k) => !p.rules.has(k)) : [];
-    return { lead: show("Checks", { list: judgePolicy(p) }), table: { head: ["Rule", "For", "Allowed"], rows, file: "policy.csv" }, note: [p.reportOnly ? "This one only reports. Nothing is blocked." : "", p.more ? "There are more policies in this text. A browser follows all of them, and only the first is read here." : "", missing.length ? `default-src also decides for: ${missing.join(", ")}.` : ""].filter(Boolean).join(" ") || undefined };
+    return { lead: show("Checks", { list: judgePolicy(p) }), table: { head: ["Rule", "Allowed", "For"], rows, file: "policy.csv" }, note: [p.reportOnly ? "This one only reports. Nothing is blocked." : "", p.more ? "There are more policies in this text. A browser follows all of them, and only the first is read here." : "", missing.length ? `default-src also decides for: ${missing.join(", ")}.` : ""].filter(Boolean).join(" ") || undefined };
   },
 };
 

@@ -62,7 +62,7 @@ const CLAIMS = { iss: "Made by", sub: "About", aud: "Meant for", exp: "Ends", nb
 const part = (s, what) => { const t = asText(fromB64(s)); let v; try { v = exactJson(t); } catch { problem(`The ${what} of this token is not JSON. Is the token complete?`); } if (!isMap(v)) problem(`The ${what} of this token is not a JSON object.`); return v; };
 
 export const jwtReader = {
-  kind: "text",
+  kind: "text", fieldsAt: "last",
   input: { demo: true, label: "Token", sample: "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", placeholder: "eyJhbGciOi…", mono: true },
   fields: [
     { id: "key", label: "Key, to check the signature", type: "area", rows: 3, placeholder: "The shared secret, a public key (PEM) or a JWK" },

@@ -33,7 +33,7 @@ function Cron({ work }) {
   const mine = (t) => { const w = wall(here, t.ms); return `${two(w.h)}:${two(w.min)} for you`; };
   const most = Math.max(1, ...(got.week ?? []).flatMap((d) => d.hours));
   return (
-    <div className="grid gap-4">
+    <div className="cd-page">
       <div className="tl-panel">
         <label htmlFor="cr-line" className="tl-label">Cron line</label>
         <input id="cr-line" className="tl-input cd-cron-line" value={line} spellCheck={false} autoComplete="off" autoCapitalize="off" onChange={(e) => work.set({ line: e.target.value })} />

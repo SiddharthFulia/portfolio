@@ -458,7 +458,7 @@ export default {
     { in: "script-src-elem 'self'", want: finds("bad", /Injected scripts run.*onclick/) },
     { in: "script-src 'self'; script-src-attr 'unsafe-inline'", want: finds("bad", /Injected scripts run/) },
     { in: "script-src 'self' https://cdn.jsdelivr.net", want: finds("warn", /Everybody can put files on cdn\.jsdelivr\.net/) },
-    { in: `add_header Content-Security-Policy "default-src 'self'; img-src *" always;`, want: (r) => r.table.rows.length === 2 && r.table.rows[1][2] === "every site" },
+    { in: `add_header Content-Security-Policy "default-src 'self'; img-src *" always;`, want: (r) => r.table.rows.length === 2 && r.table.rows[1][1] === "every site" },
     { in: `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-ancestors 'none'">`, want: finds("bad", /frame-ancestors does nothing in HTML/) },
     { in: "Content-Security-Policy: default-src 'self'\nContent-Security-Policy: img-src *", want: (r) => r.table.rows.length === 1 && /more policies/.test(r.note) },
     { in: "hello there", error: /no Content-Security-Policy/ },

@@ -14,7 +14,8 @@ import { PATTERNS } from "./regex-list.js";
 import { explainRegex, regexMistake } from "./regex-read.js";
 import "./code.css";
 
-const FLAGS = [["g", "All matches, not only the first"], ["i", "Capital and small letters are the same"], ["m", "^ and $ also fit at every line"], ["s", "The dot also takes line ends"], ["u", "Full Unicode, for emojis and \\p{…}"], ["v", "Like u, and sets inside of [ ]"]];
+// letter, what it does, and the same for the small buttons of a phone
+const FLAGS = [["g", "All matches, not only the first", "all"], ["i", "Capital and small letters are the same", "any case"], ["m", "^ and $ also fit at every line", "lines"], ["s", "The dot also takes line ends", "dot all"], ["u", "Full Unicode, for emojis and \\p{…}", "Unicode"], ["v", "Like u, and sets inside of [ ]", "sets"]];
 const START = { pattern: "(?<user>[\\w.+-]+)@(?<host>[\\w-]+(?:\\.[\\w-]+)+)", flags: "g", text: "Write to ada@example.com or to tea.shop+orders@mail.example.org.\nNot an address: ada@example, @example.com\nOffice: hello@example.net", put: "$<user> at $<host>", tab: "list" };
 const MOST = 200_000, SHOWN = 200;
 
@@ -57,14 +58,16 @@ function Tester({ work }) {
   const fits = out.late || wrong || !pattern ? null : out.count;
   const tabs = [["list", "Matches"], ["put", "Replace"], ["say", "Explain"]];
   return (
-    <div className="grid gap-4">
+    <div className="cd-page">
       <div className="tl-panel">
-        <label htmlFor="rx-pattern" className="tl-label">Pattern</label>
-        <div className="cd-rx" data-wrong={!!wrong || undefined}><span aria-hidden>/</span><input id="rx-pattern" className="tl-input" value={pattern} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={(e) => work.set({ pattern: e.target.value })} aria-invalid={!!wrong} /><span aria-hidden>/{flags}</span></div>
-        <ul className="cd-flags">{FLAGS.map(([f, what]) => <li key={f}><Button variant="bare" className="cd-flag" aria-pressed={flags.includes(f)} onClick={() => flip(f)}><b>{f}</b><span>{what}</span></Button></li>)}</ul>
+        <div className="tl-panel-head">
+          <label htmlFor="rx-pattern" className="tl-label">Pattern</label>
+          <span className="tl-tools"><CopyButton text={`/${pattern}/${flags}`} label="Copy" aria-label="Copy the pattern" variant="subtle" /><CopyButton text={() => `${window.location.origin}/tools/regex-tester?${new URLSearchParams({ pattern, flags, text: text.slice(0, 500) })}`} label="Link" aria-label={`Copy a link with the pattern and ${text.length > 500 ? "the first 500 characters of the text" : "the text"}`} variant="subtle" /></span>
+        </div>
+        <div className="cd-rx" data-wrong={!!wrong || undefined}><span aria-hidden>/</span><textarea id="rx-pattern" className="tl-input" rows={1} value={pattern} spellCheck={false} autoCapitalize="off" autoComplete="off" onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} onChange={(e) => work.set({ pattern: e.target.value.replace(/[\r\n]+/g, "") })} aria-invalid={!!wrong} /><span aria-hidden>/{flags}</span></div>
+        <ul className="cd-flags">{FLAGS.map(([f, what, short]) => <li key={f}><Button variant="bare" className="cd-flag" aria-pressed={flags.includes(f)} onClick={() => flip(f)}><b>{f}</b><span data-long>{what}</span><span data-short>{short}</span></Button></li>)}</ul>
         {wrong && <Note kind="error" className="mt-4">{wrong}</Note>}
         {out.late && !wrong && <Note kind="error" className="mt-4">This took longer than a second and a half and was stopped. Often a repeat inside of a repeat is the reason, such as (a+)+. Say more exactly what may come next.</Note>}
-        <div className="tl-actions mt-4"><CopyButton text={`/${pattern}/${flags}`} label="Copy the pattern" variant="ghost" /><CopyButton text={() => `${window.location.origin}/tools/regex-tester?${new URLSearchParams({ pattern, flags, text: text.slice(0, 500) })}`} label="Copy a link to it" variant="ghost" /></div>
       </div>
       <div className="tl-bench">
         <div className="tl-panel">

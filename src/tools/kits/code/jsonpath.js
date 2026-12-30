@@ -14,7 +14,7 @@ const SHOP = { shop: { name: "Leaf and Cup", teas: [{ name: "Assam", kind: "blac
 const HELP = [["$.shop.name", "one value by its names"], ["$.shop.teas[0]", "the first of a list, [-1] is the last"], ["$.shop.teas[*].name", "a name in all of them"], ["$..price", "every price, however deep"], ["$.shop.teas[0:2]", "the first two"], ["$.shop.teas[?@.price < 8]", "only those that pass a test"], ["$.shop.teas[?@.kind == 'black' && @.stock > 0]", "two tests"], ["$.shop.teas[?search(@.name, 'gr')]", "a pattern in a text"]];
 
 export const jsonpathTester = {
-  kind: "text",
+  kind: "text", fieldsAt: "first",
   input: { label: "JSON", demo: true, mono: true, accept: ".json,application/json", sample: JSON.stringify(SHOP, null, 2) },
   fields: [{ id: "path", label: "Path", type: "text", wide: true, default: "$.shop.teas[?@.price < 8].name", hint: "As the standard RFC 9535 has it." }],
   output: { label: "The values", file: "found.json", lang: "json" },

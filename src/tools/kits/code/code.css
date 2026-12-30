@@ -68,9 +68,12 @@
 }
 .ant-btn.cd-row-copy { height: auto; min-height: 44px; justify-self: end; margin-right: -0.9rem; font-family: var(--font-mono); font-weight: 600; color: var(--text-1) !important; white-space: normal; text-align: right; flex-direction: row-reverse; }
 
+.cd-page { display: grid; gap: 1rem; margin-top: 0.9rem; }
+.cd-page > .tl-bench { margin-top: 0; }
+
 /* Regular expressions: the marks lie under the field, letter for letter */
 .cd-rx { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.5rem; font-family: var(--font-mono); font-size: 1.125rem; color: var(--text-2); }
-.cd-rx .tl-input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 1.0625rem; }
+.cd-rx .tl-input { display: block; flex: 1; min-width: 0; min-height: 0; max-height: 12rem; padding-block: 0.8rem; line-height: 1.45; overflow-wrap: anywhere; resize: none; field-sizing: content; font-family: var(--font-mono); font-size: 1.0625rem; }
 .cd-rx[data-wrong] .tl-input { border-color: var(--rose); }
 .cd-flags { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.4rem; margin-top: 0.9rem; }
 .cd-flag { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 44px; border-radius: 12px; padding: 0.3rem 0.7rem 0.3rem 0.35rem; text-align: left; font-size: 0.875rem; line-height: 1.25; color: var(--text-2); transition: background 0.15s, color 0.15s; }
@@ -78,6 +81,15 @@
 .cd-flag:hover { background: rgb(var(--ink-1-c) / 0.05); }
 .cd-flag[aria-pressed="true"] { color: var(--text-1); background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .cd-flag[aria-pressed="true"] b { color: var(--accent-ink); background: var(--accent); }
+.cd-flag [data-short] { display: none; }
+@media (max-width: 639px) {
+  .cd-flags { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+  .cd-flag { gap: 0.45rem; padding-right: 0.3rem; }
+  .cd-flag b { width: 32px; height: 32px; }
+  .cd-flag [data-long] { display: none; }
+  .cd-flag [data-short] { display: inline; }
+  .cd-over > pre { min-height: 8.5rem; }
+}
 .cd-count { font-size: 0.9375rem; font-weight: 600; color: color-mix(in srgb, var(--cat-game) 70%, var(--text-1)); transition: opacity 0.15s; }
 .cd-count[data-none] { color: var(--text-2); }
 .cd-count[data-busy] { opacity: 0.55; }

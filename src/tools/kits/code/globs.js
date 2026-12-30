@@ -93,7 +93,7 @@ export function globFits(pattern, path, how = {}) {
 
 const PATHS = "index.html\nsrc/app.js\nsrc/app.test.js\nsrc/ui/button.jsx\nsrc/ui/old/slider.jsx\nsrc/.env\ndocs/tea.md\npackage.json";
 export const globTester = {
-  kind: "text",
+  kind: "text", fieldsAt: "first",
   input: { label: "Files, one in a line", demo: true, mono: true, sample: PATHS },
   fields: [
     { id: "pattern", label: "Pattern", type: "text", default: "src/**/*.{js,jsx}", wide: true, hint: "* is anything but a slash, ** any number of folders, ? one character, {a,b} one of these, [0-9] a range. A ! in front takes away." },
