@@ -16,6 +16,12 @@ async function result(page, { save, image }) {
   const r = await save(page.locator(".tl-result-line").first().getByRole("button", { name: "Download", exact: true }));
   return { ...r, ...(/\.(png|jpe?g|webp)$/.test(r.name) ? await image(r.bytes, `image/${r.name.split(".").pop().replace("jpg", "jpeg")}`) : {}) };
 }
+/** Its box, once the page no longer moves under it and the picture is drawn. */
+async function still(page, thing) {
+  await thing.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => !document.querySelector(".tl-panel[aria-busy=true]"));
+  for (let was = ""; ;) { await page.waitForTimeout(150); const b = await thing.boundingBox(), now = JSON.stringify(b); if (now === was) return b; was = now; }
+}
 /** Drags with real pointer events from the middle of a thing. */
 async function drag(page, thing, dx, dy) {
   await thing.scrollIntoViewIfNeeded(); await page.waitForTimeout(120);
@@ -245,7 +251,7 @@ export default {
   "blur-areas": [
     { do: async (page, help) => { // a solid box from 25% to 50%, drawn with the mouse
       await open(page, help, "photo.jpg"); await page.getByRole("radio", { name: "PNG" }).click(); await page.getByRole("radio", { name: "Solid" }).click();
-      await page.locator(".im-box").scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const b = await page.locator(".im-box").boundingBox();
+      const b = await still(page, page.locator(".im-box"));
       await page.mouse.move(b.x + b.width * 0.25, b.y + b.height * 0.1); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.3); await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.4); await page.mouse.up();
       const p = await result(page, help); near(help.assert, p.at(240, 100), [16, 16, 20], 1, "covered"); near(help.assert, p.at(140, 100), RED, 6, "beside it"); near(help.assert, p.at(340, 100), GREEN, 6, "to the right");
       await page.locator(".im-item-hold").focus(); await page.keyboard.press("Delete"); const q = await result(page, help); near(help.assert, q.at(240, 100), RED, 6, "after Delete");
@@ -259,11 +265,11 @@ export default {
   // Colours of a picture
   "replace-color": [
     { files: ["photo.jpg"], with: { from: "#fe0000", into: "#0000fe", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(100, 100), BLUE, 8, "was red"); near(assert, p.at(500, 100), GREEN, 8, "stays green"); near(assert, p.at(500, 300), WHITE, 4, "stays white"); } },
-    { do: async (page, help) => { await open(page, help, "photo.jpg"); await page.locator(".im-box").scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const b = await page.locator(".im-box").boundingBox(); await page.mouse.click(b.x + b.width * 0.8, b.y + b.height * 0.2); help.assert.match(await page.getByLabel("This colour", { exact: true }).inputValue(), /^#0[0-2]f[d-f]0[0-2]$/); } },
+    { do: async (page, help) => { await open(page, help, "photo.jpg"); const b = await still(page, page.locator(".im-box")); await page.mouse.click(b.x + b.width * 0.8, b.y + b.height * 0.2); help.assert.match(await page.getByLabel("This colour", { exact: true }).inputValue(), /^#0[0-2]f[d-f]0[0-2]$/); } },
   ],
   "transparent-background": [
     { do: async (page, help) => { // only the red quarter goes
-      await open(page, help, "photo.jpg"); await page.locator(".im-box").scrollIntoViewIfNeeded(); await page.waitForTimeout(150); const b = await page.locator(".im-box").boundingBox(); await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.2);
+      await open(page, help, "photo.jpg"); const b = await still(page, page.locator(".im-box")); await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.2);
       const p = await result(page, help); help.assert.equal(p.at(100, 100)[3], 0); for (const [x, y] of [[500, 100], [100, 300], [500, 300]]) help.assert.equal(p.at(x, y)[3], 255, `${x}, ${y}`);
       await page.getByRole("button", { name: "Take back", exact: true }).click(); await page.getByText("It starts with the four corners").waitFor();
     } },
