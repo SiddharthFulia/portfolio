@@ -38,9 +38,10 @@ function draw(canvas, names, turn) {
 
 function Page({ def, work }) {
   const { text, values } = work.state, all = namesIn(text).slice(0, 1000), gone = work.state.gone ?? [];
-  const names = values.out ? all.filter((n) => !gone.includes(n)) : all;
   const canvas = useRef(null), turn = useRef(-0.3), frame = useRef(0);
   const [won, setWon] = useState(null), [busy, setBusy] = useState(false);
+  // who has won is out at once, but stays on the wheel to be seen until the next turn begins
+  const left = values.out ? all.filter((n) => !gone.includes(n)) : all, names = values.out ? all.filter((n) => n === won || !gone.includes(n)) : all;
   const latest = useRef(names); latest.current = names;
   const shown = names.join("\n");
   useEffect(() => {
@@ -53,7 +54,7 @@ function Page({ def, work }) {
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const spin = () => {
-    const list = latest.current, n = list.length;
+    const list = left, n = list.length;
     if (n < 2 || busy) return;
     const i = below(n), step = (2 * Math.PI) / n, inside = 0.12 + (below(1000) / 1000) * 0.76; // never right on a line
     // the pointer stands at the top; full turns are added until it looks like a spin
@@ -66,7 +67,7 @@ function Page({ def, work }) {
       if (canvas.current) draw(canvas.current, list, turn.current);
       if (p < 1) { frame.current = requestAnimationFrame(go); return; }
       turn.current %= 2 * Math.PI; setBusy(false); setWon(list[i]);
-      work.set((s) => ({ ...s, log: [list[i], ...(s.log ?? [])].slice(0, 200) }));
+      work.set((s) => ({ ...s, log: [list[i], ...(s.log ?? [])].slice(0, 200), gone: values.out ? [...(s.gone ?? []), list[i]] : [] }));
     };
     frame.current = requestAnimationFrame(go);
   };
@@ -78,9 +79,9 @@ function Page({ def, work }) {
           <canvas ref={canvas} role="img" aria-label={`A wheel with ${plural(names.length, "name")}`} onClick={spin} />
           <i aria-hidden className="tx-pointer" />
         </div>
-        <div className="tx-won" role="status" data-on={won !== null || undefined}>{won !== null ? <><Trophy size={26} aria-hidden /><b>{won}</b></> : busy ? "Turning" : names.length < 2 ? "Write at least two names." : "Who will it be?"}</div>
+        <div className="tx-won" role="status" data-on={won !== null || undefined}>{won !== null ? <><Trophy size={26} aria-hidden /><b>{won}</b></> : busy ? "Turning" : left.length < 2 ? (all.length > 1 ? "All but one have been drawn." : "Write at least two names.") : "Who will it be?"}</div>
         <div className="tl-actions justify-center">
-          <Button variant="primary" size="large" disabled={busy || names.length < 2} onClick={spin} icon={<RotateCw size={17} aria-hidden />}>Turn the wheel</Button>
+          <Button variant="primary" size="large" disabled={busy || left.length < 2} onClick={spin} icon={<RotateCw size={17} aria-hidden />}>Turn the wheel</Button>
           {won !== null && !values.out && all.length > 2 && <Button variant="secondary" size="large" onClick={() => { work.set((s) => { const l = namesIn(s.text), i = l.indexOf(won); return { ...s, text: l.filter((_, k) => k !== i).join("\n") }; }); setWon(null); }}>Take the name out</Button>}
         </div>
       </div>
@@ -88,10 +89,10 @@ function Page({ def, work }) {
         <div>
           <div className="tl-panel-head"><label htmlFor="tx-names" className="tl-label">Names, one on each line</label><span className="tl-tools"><Button variant="subtle" onClick={() => { work.set({ text: shuffle(namesIn(text)).join("\n") }); setWon(null); }}>Shuffle</Button>{text && <Button variant="subtle" onClick={() => { work.set({ text: "", gone: [] }); setWon(null); }}>Clear</Button>}</span></div>
           <textarea id="tx-names" className="tl-input tl-area" rows={9} value={text} spellCheck={false} disabled={busy} onChange={(e) => { work.set({ text: e.target.value.slice(0, 60_000) }); setWon(null); }} />
-          <p className="tl-hint mt-2">{plural(names.length, "name")} on the wheel{values.out && gone.length ? `, ${gone.length} already drawn` : ""}{namesIn(text).length > 1000 ? ". Only the first 1,000 take part" : ""}. Each has the same chance.</p>
+          <p className="tl-hint mt-2">{plural(left.length, "name")} on the wheel{values.out && gone.length ? `, ${gone.length} already drawn` : ""}{namesIn(text).length > 1000 ? ". Only the first 1,000 take part" : ""}. Each has the same chance.</p>
         </div>
         <Fields fields={def.fields} values={values} onChange={(v) => work.set({ values: v, gone: [] })} />
-        {values.out && <Out won={won} work={work} gone={gone} />}
+        {values.out && gone.length > 0 && <div><Button variant="subtle" icon={<Undo2 size={15} aria-hidden />} disabled={busy} onClick={() => { work.set({ gone: [] }); setWon(null); }}>Put everybody back</Button></div>}
         {log.length > 0 && (
           <div>
             <div className="tl-panel-head"><p className="tl-label">Drawn so far</p><span className="tl-tools"><CopyButton variant="subtle" text={[...log].reverse().join("\n")} /><Button variant="subtle" onClick={() => work.set({ log: [], gone: [] })}>Forget</Button></span></div>
@@ -102,13 +103,6 @@ function Page({ def, work }) {
     </div>
   );
 }
-/** Who has won leaves the wheel when the next turn begins, not at once. */
-function Out({ won, work, gone }) {
-  const last = useRef(null);
-  useEffect(() => { if (won === null && last.current !== null) { const n = last.current; last.current = null; work.set((s) => ({ ...s, gone: [...(s.gone ?? []), n] })); } else if (won !== null) last.current = won; }, [won, work]);
-  return gone.length > 0 && <div><Button variant="subtle" icon={<Undo2 size={15} aria-hidden />} onClick={() => work.set({ gone: [] })}>Put everybody back</Button></div>;
-}
-
 export const nameWheel = {
   kind: "page", Page,
   start: { text: "Anna\nBen\nChloe\nDavid\nElif\nFelix\nGrace\nHugo", values: { out: false }, gone: [], log: [] },
