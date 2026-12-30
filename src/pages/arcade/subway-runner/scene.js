@@ -6,12 +6,12 @@
 //               rest: seconds since the last step of the rules, to draw smoothly
 //   scene.choose(id, dir)   scene.start(swing)   scene.wait()   scene.happened(event)
 //   scene.stage, scene.dispose()
-import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
 import makeCast from '../../../components/arcade/runner/castView'
 import makePickup from '../../../components/arcade/runner/pickups'
 import makeStage from '../../../components/arcade/runner/stage'
 import brush from './brush'
-import { makeBits, makeWind } from './effects'
+import { makeBeacon, makeBits, makeWind } from './effects'
 import { AHEAD, JUMP_V, pace, SLIDE_S } from './engine'
 import { PLAIN } from './grain'
 import paint from './paint'
@@ -26,6 +26,9 @@ const toward = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const smooth = (t) => t * t * (3 - 2 * t)
 const lanes = [-LANE, 0, LANE]
+const TINTS = { magnet: '#ff7a59', shield: '#5fd0e8', boost: '#ffd25e' }
+// what the shoes kick up, and the edge of light on the runner
+const GROUNDS = [['#8f8ba3', '#ffc79a'], ['#e6d2ae', '#fff0cf'], ['#7fa3ba', '#9fe4ff']].map(([dust, rim]) => ({ dust: new Color(dust), rim: new Color(rim) }))
 
 export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const stage = makeStage(canvas, { fov: 56, onFrame: frame, onLost })
@@ -43,7 +46,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, power: null }
   const cam = { x: 0, y: 3.2, z: 6.4, tx: 0, ty: 1.2, tz: -7, fov: 56 }
   const picks = {}, fly = [], thrown = []
-  let x = 0, vx = 0, dip = 0, vdip = 0, landed = 9, over = 0, recoil = 0, shake = 0, boost = 0, wide = 0, shown = null, was = 0, foot = 0, slip = 0, passed = false, cold = true
+  let x = 0, vx = 0, dip = 0, vdip = 0, landed = 9, over = 0, recoil = 0, shake = 0, boost = 0, wide = 0, shown = null, was = 0, rub = 0, slip = 0, passed = false, cold = true
 
   const reset = () => { x = 0; vx = dip = vdip = shake = boost = wide = over = was = slip = 0; landed = 9; fly.length = thrown.length = 0; bits.clear(); passed = false }
 
@@ -70,6 +73,10 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     pose.lean = toward(pose.lean, clamp(vx / 7, -1, 1), 18, dt)
     pose.turn = pose.lean
     pose.power = run.power
+    pose.left = run.powerT
+    const ground = GROUNDS[world.placeAt(at)]
+    cast.figure.dust.copy(ground.dust)
+    cast.figure.rim.lerp(ground.rim, 1 - Math.exp(-4 * dt))
     cast.root.position.set(x, ended ? toward(cast.root.position.y, 0, 9, dt) : high, 0)
     if (status !== 'paused') cast.update(dt, pose)
 
@@ -83,12 +90,12 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     const near = ended ? smooth(clamp(over / 1.6)) : 0, sway = still ? 0 : shake * shake
     const side = tall ? 0.72 : 0.6
     cam.x = toward(cam.x, x * side + near * 1.3, 7, dt) + Math.sin(now * 0.071) * sway * 0.28
-    cam.y = (tall ? 3.7 : 2.9) + (still ? 0 : dip) + high * 0.22 - near * 1.35 + Math.sin(now * 0.093) * sway * 0.22 - boost * (still ? 0 : 0.3)
-    cam.z = (tall ? 7 : 5.35) - near * (tall ? 2.2 : 1.3)
+    cam.y = (tall ? 3.55 : 2.7) + (still ? 0 : dip) + high * 0.22 - near * 1.35 + Math.sin(now * 0.093) * sway * 0.22 - boost * (still ? 0 : 0.3)
+    cam.z = (tall ? 6.5 : 4.85) - near * (tall ? 1.9 : 0.9)
     cam.tx = x * (side + 0.16) + near * 0.1
     cam.ty = (tall ? 1.0 : 1.25) + high * 0.3 - near * 0.65
     cam.tz = -7 + near * 6
-    cam.fov = (tall ? 60 : 55) + wide
+    cam.fov = (tall ? 60 : 54) + wide
     cast.aim(dt, cam)
 
     // ── the way ──
@@ -101,12 +108,10 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     line.show(at, now)
     if (playing && !passed && best.from > 0 && run.score > best.from) { passed = true; bits.paper(70, { x: 0, y: 3.4, z: -1.5, wide: 26, speed: 4, up: 1.5, ride: 0.35 }); sounds.best() }
 
-    if (playing && !air && run.slide <= 0) {
-      foot += speed * dt
-      if (foot > 1.25 + speed * 0.07) { foot = 0; bits.dust(1, { x: x + (Math.random() - 0.5) * 0.3, y: 0.06, z: 0.25, size: 0.15 }) }
+    if (playing && run.slide > 0 && !still) {
+      rub += dt
+      if (rub > 0.03) { rub = 0; bits.sparks(1, { x: x + (Math.random() < 0.5 ? -0.5 : 0.5), y: 0.12, z: 0.2, speed: 1.4, up: 1.6, life: 0.3, ride: 0.6 }) }
     }
-    if (playing && run.slide > 0) { bits.dust(1, { x, y: 0.08, z: 0.3, wide: 2, size: 0.26, life: 0.7 }); if (Math.random() < 0.5) bits.sparks(1, { x: x + (Math.random() < 0.5 ? -0.5 : 0.5), y: 0.12, z: 0.2, speed: 1.4, up: 1.6, life: 0.3, ride: 0.6 }) }
-    if (playing && run.power === 'boost' && !still) bits.sparks(1, { x, y: 0.3 + Math.random() * 1.1, z: 0.4, speed: 0.6, up: 0.3, fall: 0.5, life: 0.3, color: '#ffd25e', size: 0.07 })
     if (status !== 'paused') bits.update(dt, flow)
     wind.blow(still || !playing ? 0 : clamp((speed - 13) / 9) * 0.1 + boost * 0.5, flow)
     if (cold) { cold = false; warm() }
@@ -116,7 +121,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   // so that the graphics card has it ready before somebody runs.
   function warm() {
     for (const mesh of [...things.blocks.flat(), things.coins, things.flying, things.under]) { things.set(mesh, 0, 0, 0, -4); mesh.count = 1; mesh.visible = mesh.instanceMatrix.needsUpdate = true }
-    for (const kind of ['magnet', 'shield', 'boost']) { picks[kind] = [makePickup(kind)]; scene.add(picks[kind][0].root) }
+    Object.keys(TINTS).forEach((kind, i) => { picks[kind] = [sign(kind)]; cast.figure.update(i ? 0.01 : 0.05, { power: kind }) })
     bits.dust(1, { x: 0, y: 1, z: -4 })
     bits.update(0, 0)
     bits.clear()
@@ -182,18 +187,28 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     if (f) flying.instanceMatrix.needsUpdate = true
   }
 
+  // One power-up on the track: the thing, and the light it stands in.
+  function sign(kind) {
+    const root = new Group(), thing = makePickup(kind), beacon = makeBeacon(TINTS[kind])
+    root.add(thing.root, beacon.root)
+    scene.add(root)
+    return { root, thing, beacon }
+  }
+
   function pickups(run, extra, now, dt) {
     for (const list of Object.values(picks)) for (const p of list) p.root.visible = false
     const used = {}
     for (const p of run.pickups) {
       const list = (picks[p.type] ??= []), i = used[p.type] = (used[p.type] ?? -1) + 1
-      if (!list[i]) { list[i] = makePickup(p.type); scene.add(list[i].root) }
-      const { root } = list[i], z = extra - p.z * M, low = stage.bend.at(z)
+      list[i] ??= sign(p.type)
+      const { root, thing, beacon } = list[i], z = extra - p.z * M, low = stage.bend.at(z)
       p.born ??= now
       root.visible = true
       root.position.set(lanes[p.lane] + low.x, low.y, z)
-      root.scale.setScalar(Math.max(0.01, smooth(clamp((now - p.born) / 400))) * 1.25)
-      list[i].update(dt, now)
+      const grown = Math.max(0.01, smooth(clamp((now - p.born) / 400)))
+      thing.root.scale.setScalar(grown * 1.55)
+      thing.update(dt, now)
+      beacon.update(calm.matches ? 0 : now, grown)
     }
   }
 
@@ -203,9 +218,9 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     start(swing) { cast.start({ swing }); sounds.start() },
     wait() { cast.wait() },
     happened(e, run) {
-      if (e.type === 'land') { landed = 0; vdip = -1.5; bits.dust(7, { x, y: 0.08, z: 0, speed: 1.9 }) }
+      if (e.type === 'land') { landed = 0; vdip = -1.5 }
       else if (e.type === 'coin') { const { coin: c } = e; if (c.pz !== undefined) fly.push({ x: c.px, y: c.py, z: Math.min(0, c.pz), t: 0, long: e.magnet && c.lane !== run.lane ? 0.3 : 0.16, arc: e.magnet && c.lane !== run.lane ? 0.8 : 0.1, magnet: e.magnet }) }
-      else if (e.type === 'pickup') { bits.sparks(26, { x, y: 1, z: -0.4, speed: 4.4, up: 2, color: { magnet: '#ff7a59', shield: '#5fd0e8', boost: '#ffd25e' }[e.kind], size: 0.13, ride: 0.3 }); if (e.kind === 'boost') vdip = -0.8 }
+      else if (e.type === 'pickup') { bits.sparks(26, { x, y: 1, z: -0.4, speed: 4.4, up: 2, color: TINTS[e.kind], size: 0.13, ride: 0.3 }); if (e.kind === 'boost') vdip = -0.8 }
       else if (e.type === 'saved') {
         shake = 0.8
         cast.figure.saved()
@@ -213,7 +228,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
         thrown.push({ kind: e.from.type === 'low' ? 0 : 1, where: e.from.where ?? 0, x: lanes[e.from.lane], z: -e.z * M, side: run.lane === 0 ? -1 : run.lane === 2 ? 1 : Math.random() < 0.5 ? -1 : 1, at: performance.now(), gone: was })
       } else if (e.type === 'crash') { shake = 1.1; recoil = Math.max(0.25, 1.25 - e.into.z * M); bits.dust(16, { x, y: 0.5, z: -0.4, speed: 2.4, size: 0.34, life: 0.9 }); bits.sparks(14, { x, y: 0.8, z: -0.5, speed: 3.4 }) }
     },
-    dispose() { dead = true; later.forEach(clearTimeout); cast.dispose(); for (const list of Object.values(picks)) for (const p of list) p.dispose(); world.dispose(); stage.dispose() },
+    dispose() { dead = true; later.forEach(clearTimeout); cast.dispose(); for (const list of Object.values(picks)) for (const p of list) { p.thing.dispose(); p.beacon.dispose() } world.dispose(); stage.dispose() },
   }
 }
 

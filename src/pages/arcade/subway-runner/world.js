@@ -94,7 +94,7 @@ const shaftMesh = (stage, list) => {
         #include <project_vertex>
         vFar = -mvPosition.z; }`,
     fragmentShader: `uniform float uTime; varying vec3 vAt; varying float vFar;
-      void main() { float e = 1.0 - vAt.x * vAt.x; float k = e * e * vAt.y * (1.0 - 0.6 * vAt.y * vAt.y) * (0.6 + 0.4 * sin(uTime * 0.7 + vAt.z * 2.1)) * (1.0 - smoothstep(45.0, 90.0, vFar)) * smoothstep(4.0, 12.0, vFar);
+      void main() { float e = 1.0 - vAt.x * vAt.x; float k = e * e * vAt.y * smoothstep(1.0, 0.55, vAt.y) * 1.7 * (0.6 + 0.4 * sin(uTime * 0.7 + vAt.z * 2.1)) * (1.0 - smoothstep(45.0, 90.0, vFar)) * smoothstep(4.0, 12.0, vFar);
         gl_FragColor = vec4(vec3(0.42, 0.78, 0.95) * k * 0.55, 1.0); }`,
   })))
   m.frustumCulled = false

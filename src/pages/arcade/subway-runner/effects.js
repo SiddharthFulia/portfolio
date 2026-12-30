@@ -1,7 +1,7 @@
 // Dust, sparks and paper: one mesh of little squares that look at the camera.
 // And the wind that streams past when the runner is fast.
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Color,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, CylinderGeometry, DynamicDrawUsage, InstancedBufferAttribute, Group, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, Color,
 } from 'three'
 import { random } from './places/parts'
 
@@ -68,6 +68,27 @@ export function makeBits(stage, most = 240) {
       if (list.length) at.needsUpdate = color.needsUpdate = how.needsUpdate = true
     },
   }
+}
+
+// A column of light under a power-up, so that one sees from far where it is and which.
+const pillar = new CylinderGeometry(0.62, 0.5, 3.4, 20, 1, true).translate(0, 1.7, 0), disc = new PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2)
+export function makeBeacon(color) {
+  const u = { uColor: { value: new Color(color) }, uTime: { value: 0 }, uSize: { value: 1 } }
+  const light = (fragmentShader) => new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending, side: 2, uniforms: u, fragmentShader,
+    vertexShader: 'varying vec2 vAt; varying vec3 vOut, vSee; void main() { vAt = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); vOut = normalMatrix * normal; vSee = -p.xyz; gl_Position = projectionMatrix * p; }',
+  })
+  const g = new Group()
+  g.add(
+    new Mesh(pillar, light(`uniform vec3 uColor; uniform float uTime, uSize; varying vec2 vAt; varying vec3 vOut, vSee;
+      void main() { float face = abs(dot(normalize(vOut), normalize(vSee))); float rise = 0.75 + 0.25 * sin(vAt.y * 16.0 - uTime * 5.0);
+        gl_FragColor = vec4(uColor * pow(1.0 - vAt.y, 1.6) * face * rise * uSize * 0.5, 1.0); }`)),
+    new Mesh(disc, light(`uniform vec3 uColor; uniform float uTime, uSize; varying vec2 vAt;
+      void main() { float d = length(vAt - 0.5) * 2.0, w = fract(uTime * 0.7); float ring = smoothstep(0.09, 0.0, abs(d - w)) * (1.0 - w);
+        gl_FragColor = vec4(uColor * (pow(max(0.0, 1.0 - d), 2.0) * 0.8 + ring * 0.7) * uSize, 1.0); }`)),
+  )
+  g.children.forEach((m, i) => { m.position.y = i * 0.12; m.renderOrder = 4 })
+  return { root: g, update(now, size) { u.uTime.value = (now / 1000) % 100; u.uSize.value = size }, dispose() { g.children.forEach((m) => m.material.dispose()) } }
 }
 
 export function makeWind(stage) {
