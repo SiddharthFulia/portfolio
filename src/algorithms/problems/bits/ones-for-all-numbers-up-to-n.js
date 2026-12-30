@@ -159,7 +159,7 @@ vector<int> lampsFor(int n) {
       *steps({ n }) {
         const places = placesOf(n), counts = [0]
         const draw = (at, say, vars, rows, tone, look) => ({ at, say, vars: { n, ...vars }, bits: { rows: rows.map((x) => bitsOf(x, places)), top: worth(places), left: rows, tone }, counts: { cells: [...counts, ...Array(n + 1 - counts.length).fill('')], tone: look } })
-        yield draw('begin', 'Begin with the number 0. No lamp burns there, so the list is just a 0.', { size: 1 }, [0], {}, { now: [0] })
+        yield draw('begin', `Count the lamps for every number from 0 to ${n}. Begin with a list for the number 0 alone: no lamp burns there.`, { size: 1 }, [0], {}, { now: [0] })
         while (counts.length <= n) {
           const size = counts.length, from = counts.slice(0, n + 1 - size)
           counts.push(...from.map((x) => x + 1))
@@ -239,7 +239,7 @@ vector<int> lampsFor(int n) {
       *steps({ n }) {
         const places = placesOf(n), counts = [0]
         const draw = (at, say, vars, rows, tone, look) => ({ at, say, vars: { n, ...vars }, bits: { rows: [...rows, ...Array(2 - rows.length).fill(null)].map((x) => (x === null ? Array(places).fill('') : bitsOf(x, places))), top: worth(places), left: [...rows, ...Array(2 - rows.length).fill('')], tone }, counts: { cells: [...counts, ...Array(n + 1 - counts.length).fill('')], tone: look } })
-        yield draw('begin', 'For 0 the entry is 0. All others can be reached from there.', {}, [0], {}, { now: [0] })
+        yield draw('begin', `Count the lamps for every number from 0 to ${n}. At 0 none burns. Each later number has just one lamp more than some earlier one.`, {}, [0], {}, { now: [0] })
         for (let i = 1; i <= n; i++) {
           const less = i & (i - 1), off = i - less
           counts.push(counts[less] + 1)
@@ -347,4 +347,5 @@ function lampsFor(n) {
     { q: 'What if I need only one number?', a: 'Then the table is a waste. Remove the lowest one from the number until it is 0, and count the rounds.' },
     { q: 'Why does no lamp stay on from 7 to 8?', a: '7 has all three lower lamps on, so there is no room left. The next number needs a new lamp, worth 8, and all the others start again from off, like the wheels of an odometer from 999 to 1000.' },
   ],
+  related: ['how-many-ones-in-base-two', 'lowest-one-of-a-number'],
 }

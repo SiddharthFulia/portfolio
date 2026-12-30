@@ -156,7 +156,7 @@ int mostPoints(const vector<int>& cards) {
         const kids = () => next.map((ways) => ['0', '1'].flatMap((d) => (ways[d] === undefined ? [] : [ways[d]])))
         const draw = (at, say, vars, tone, look) => ({ at, say, vars, tree: { cells: [...cells], kids: kids(), root: 0, notes: { ...notes }, tone }, cards: { cells: cards, ...look } })
         let best = 0, winner = 0
-        yield draw('begin', `The tree is empty. ${width === 1 ? 'One place is' : `${width} places are`} enough for all cards, so every way will have ${width === 1 ? '1 step' : `${width} steps`}.`, {}, {}, {})
+        yield draw('begin', `Look for the best partner of each card. For that, put all cards into a tree: ${width === 1 ? 'one step' : `${width} steps`} down, one for each digit, the most valuable digit first.`, {}, {}, {})
         for (const [i, card] of cards.entries()) {
           let node = 0, fresh = 0
           const way = []
@@ -180,7 +180,7 @@ int mostPoints(const vector<int>& cards) {
           }
           const better = points > best
           if (better) { best = points; winner = i }
-          yield draw('walk', `${card} is ${digits(card, width)}. Take the other digit wherever there is one, at ${won.length === 1 ? '1 place' : `${won.length} places`} of ${width}. That leads to ${notes[node]}: ${points} points. ${better ? `The best is now ${best}.` : `The best stays ${best}.`}`, { best }, { [better ? 'good' : 'pair']: won, bad: same }, { at: { i }, tone: { gone: range(0, i), now: [i], [better ? 'good' : 'pair']: [cards.indexOf(Number(notes[node]))].filter((j) => j !== i) } })
+          yield draw('walk', `${card} is ${digits(card, width)}. Go down by the other digit wherever there is one, at ${won.length === 1 ? '1 place' : `${won.length} places`} of ${width}. That leads to ${notes[node]}: ${points} points. ${better ? `The best is now ${best}.` : `The best stays ${best}.`}`, { best }, { [better ? 'good' : 'pair']: won, bad: same }, { at: { i }, tone: { gone: range(0, i), now: [i], [better ? 'good' : 'pair']: [cards.indexOf(Number(notes[node]))].filter((j) => j !== i) } })
         }
         yield draw('done', `Every card has found its best partner. The answer is ${best}.`, { best }, {}, { tone: { good: [winner, cards.findIndex((x) => (x ^ cards[winner]) === best)] } })
         return best
@@ -336,14 +336,14 @@ int mostPoints(const vector<int>& cards) {
         const draw = (at, say, vars, tone, goal, answerTone, starts, setTone) => ({ at, say, vars, bits: { rows, top, left: cards, tone }, answer: { rows: [[...goal, ...Array(width - goal.length).fill('')]], top, left: ['goal'], tone: answerTone }, starts: { cells: starts, tone: setTone } })
         const lower = (c) => cards.flatMap((_, r) => range(c, width).map((k) => [r, k]))
         let best = 0
-        yield draw('begin', `Begin with the place worth ${top[0]}. ${Math.max(...cards) ? 'Above it all cards have a 0, so nothing can be won there.' : 'All cards are 0, so nothing can be won at all.'}`, { best: '0' }, { gone: lower(1) }, '', {}, [], {})
+        yield draw('begin', `Look for the answer itself, digit by digit, the most valuable one first: ${top[0]}. ${Math.max(...cards) ? 'Above it all cards have a 0, so nothing can be won there.' : 'All cards are 0, so nothing can be won.'}`, { best: '0' }, { gone: lower(1) }, '', {}, [], {})
         for (let c = 0; c < width; c++) {
           const starts = [...new Set(rows.map((row) => row.slice(0, c + 1).join('')))]
           const goal = 2 * best + 1, partner = (s) => digits(parseInt(s, 2) ^ goal, c + 1)
           const hit = starts.find((s) => starts.includes(partner(s))), text = digits(goal, c + 1)
           best = hit === undefined ? 2 * best : goal
           const two = hit === undefined ? [] : [hit, partner(hit)].map((s) => rows.findIndex((row) => row.slice(0, c + 1).join('') === s))
-          yield draw(['starts', hit === undefined ? 'zero' : 'one'], hit === undefined ? `Can the answer begin with ${text}? No beginning has its partner in the set. So the place worth ${top[c]} becomes a 0: ${digits(best, c + 1)}.` : `Can the answer begin with ${text}? ${hit} needs ${partner(hit)}, and that is in the set. So the place worth ${top[c]} is a 1.`, { best: digits(best, c + 1) },
+          yield draw(['starts', hit === undefined ? 'zero' : 'one'], hit === undefined ? `Can the answer begin with ${text}? No beginning has its partner in the set. So the place worth ${top[c]} becomes a 0: ${digits(best, c + 1)}.` : `Can the answer begin with ${text}? Then ${hit} needs the partner ${partner(hit)}, and that is in the set. So the place worth ${top[c]} is a 1.`, { best: digits(best, c + 1) },
             { gone: lower(c + 1), good: two.flatMap((r) => range(0, c + 1).map((k) => [r, k])) }, text, { [hit === undefined ? 'bad' : 'good']: [[0, c]], kept: range(0, c).map((k) => [0, k]) }, starts, { good: hit === undefined ? [] : [hit, partner(hit)] })
         }
         const a = cards.findIndex((x) => cards.some((y) => (x ^ y) === best)), b = cards.findIndex((y) => (cards[a] ^ y) === best)
@@ -488,4 +488,5 @@ function mostPoints(cards) {
     { q: 'Tree or set, which one is faster?', a: 'Both take about 30 steps for each card. The set needs fewer lines and no nodes. The tree is better when new cards keep coming, because nothing has to be built again.' },
     { q: 'What if the second card must be smaller than a given number?', a: 'Then sort the cards and the questions, and put the cards into the tree one after the other. Each question is asked when exactly the allowed cards are in.' },
   ],
+  related: ['word-store-as-a-tree-of-letters', 'in-how-many-bits-do-they-differ', 'pair-with-given-sum'],
 }

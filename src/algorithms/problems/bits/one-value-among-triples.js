@@ -178,7 +178,7 @@ int sentOnce(const vector<int>& values) {
         const counts = Array(width).fill(''), rest = Array(width).fill('')
         const draw = (at, say, vars, tone, below) => ({ at, say, vars, values: { rows, top: worth, left: values, tone }, counts: { rows: [[...counts], [...rest]], top: worth, left: ['ones', 'rest'], tone: below } })
         let result = 0
-        yield draw('begin', `Write the values below each other in base two. Above each column stands what a 1 there is worth.`, { result }, {}, {})
+        yield draw('begin', 'Find the single value digit by digit in base two. Above each column stands what a 1 there is worth. Begin with the last one.', { result }, {}, {})
         for (let c = width - 1; c >= 0; c--) {
           const ones = rows.filter((row) => row[c]).length, over = ones % 3
           counts[c] = ones
@@ -252,26 +252,26 @@ int sentOnce(const vector<int>& values) {
       time: 'O(n)', space: 'O(1)',
       cost: 'One pass with a handful of bit operations for each value. Two numbers are all that is kept, however long the list is.',
       idea: [
-        'For each column it is enough to know the count up to multiples of three: 0, 1 or 2, then 0 again. Keep that in two numbers. `ones` has a 1 in the columns whose count is 1, `twos` in those whose count is 2.',
-        'A new value x counts on in the columns where it has a 1. `ones ^ x` turns these places over, and `& ~twos` keeps them off where the count was 2. After that `twos` gets the same treatment with the new `ones`. All columns are done in the same step.',
+        'Count the ones in every column again, but all columns at the same time. For each it is enough to know 0, 1 or 2, because at three it starts over with 0. Keep that in two numbers: `ones` has a 1 in the columns whose count is 1, `twos` in those whose count is 2.',
+        'A new value x counts on in the columns where it has a 1. `ones ^ x` turns these places over: 0 becomes 1, and 1 becomes 0. `& ~twos` then keeps them at 0 where the count was 2. After that `twos` gets the same treatment with the new `ones`.',
       ],
       right: 'Take one column in which x has a 1. From 0, `ones` goes on and `twos` is held back by it. From 1, `ones` goes off and `twos` goes on. From 2, `ones` is held off by `twos`, and then `twos` goes off, so the count is 0 again. Where x has a 0, nothing changes. In the end every triple has gone once around, and only the single value has counted one step on. So `ones` is this value, with its sign.',
       use: 'When the list is long or comes in as a stream and there is no room for a table. The code is short, but it needs a comment, because nobody sees at a glance what it does.',
-      views: { values: { type: 'row', label: 'values received' }, bits: { type: 'grid', label: 'the value and the two counters' } },
+      views: { values: { type: 'row', label: 'values received' }, bits: { type: 'grid', label: 'the value, and the count of each column' } },
       *steps({ values }) {
         const width = widthOf(values), worth = worthOf(values)
         let ones = 0, twos = 0
-        const draw = (at, say, i, tone) => ({ at, say, vars: { ones, twos }, values: { cells: values, at: i === null ? {} : { i }, tone: i === null ? (tone.good ? { good: [values.indexOf(ones)] } : {}) : { gone: range(0, i), now: [i] } }, bits: { rows: [i === null ? Array(width).fill('') : bitsOf(values[i], width), bitsOf(ones, width), bitsOf(twos, width)], top: worth, left: ['value', 'ones', 'twos'], tone } })
-        yield draw('begin', 'Nothing has come in yet. Every column has the count 0, so both numbers are 0.', null, {})
+        const draw = (at, say, i, tone) => ({ at, say, vars: { ones, twos }, values: { cells: values, at: i === null ? {} : { i }, tone: i === null ? (tone.good ? { good: [values.indexOf(ones)] } : {}) : { gone: range(0, i), now: [i] } }, bits: { rows: [i === null ? Array(width).fill('') : bitsOf(values[i], width), bitsOf(ones, width).map((b, c) => b + 2 * bitsOf(twos, width)[c]), bitsOf(ones, width), bitsOf(twos, width)], top: worth, left: ['value', 'count', 'ones', 'twos'], tone } })
+        yield draw('begin', 'Count the ones of each column, and go back to 0 at three. What came three times then leaves nothing behind. All counts begin with 0.', null, {})
         for (const [i, x] of values.entries()) {
           const before = bitsOf(ones, width).map((b, c) => b + 2 * bitsOf(twos, width)[c]), bits = bitsOf(x, width)
           const moved = [0, 1, 2].map((from) => worth.filter((_, c) => bits[c] && before[c] === from))
           ones = (ones ^ x) & ~twos
           twos = (twos ^ x) & ~ones
           const parts = moved.flatMap((cols, from) => (cols.length ? [`${cols.length > 4 ? `${cols.length} columns` : listed(cols)} from ${from} ${from === 2 ? 'back to 0' : `to ${from + 1}`}`] : []))
-          yield draw('count', x ? `${x} counts on in the columns where it has a 1: ${parts.join(', ')}.` : '0 has no ones, so no column counts on.', i, { now: marks(bits, 0), pair: marks(bitsOf(ones, width), 1), kept: marks(bitsOf(twos, width), 2) })
+          yield draw('count', x ? `${x} counts on in the columns where it has a 1: ${parts.join(', ')}.` : '0 has no ones, so no column counts on.', i, { now: [...marks(bits, 0), ...marks(bits, 1)], pair: [...marks(bitsOf(ones, width), 2), ...marks(bitsOf(twos, width), 3)] })
         }
-        yield draw('done', `All triples have gone once around. What stands in ones is the single value: ${ones}.`, null, { good: range(0, width).map((c) => [1, c]) })
+        yield draw('done', `Every triple has gone from 0 to 0 and left nothing. The counts that remain come from the single value, and it stands in ones: ${ones}.`, null, { good: range(0, width).flatMap((c) => [[1, c], [2, c]]) })
         return ones
       },
       code: {
@@ -384,4 +384,5 @@ function sentOnce(values) {
     { q: 'Why does `ones` hold the right sign?', a: 'The sign is a place like all others. A negative single value has a 1 there, all triples cancel out, and so the sign place of `ones` is on. In Python `~`, `&` and `^` behave as if the sign went on to the left without end.' },
     { q: 'Do I have to remember the two lines?', a: 'No. Remember what they stand for: each column counts 0, 1, 2, 0. With a small table of old count and new digit you can work the lines out again.' },
   ],
+  related: ['number-without-a-partner', 'value-that-fills-more-than-half'],
 }

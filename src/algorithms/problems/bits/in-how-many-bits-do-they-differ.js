@@ -85,7 +85,7 @@ export default {
         const pairs = (cols) => cols.flatMap((c) => [[0, c], [1, c]])
         let found = 0
         const differ = [], same = []
-        yield draw('begin', 'Write both numbers in base two, one below the other. Begin at the right end.', 0, {})
+        yield draw('begin', 'Count the places at which the two scenes differ. Write them in base two, one below the other, and begin at the right end.', 0, {})
         for (let c = width - 1; c >= width - top && Math.max(before, after) > 0; c--) {
           const [a, b] = [bitsOf(before, width)[c], bitsOf(after, width)[c]]
           if (a !== b) found++
@@ -149,7 +149,7 @@ int switchesToFlip(int before, int after) {
       time: 'O(b)', space: 'O(1)', growth: false,
       cost: 'For 31 places there are at most eight rounds, one for each group of four. The table has 16 entries, however large the numbers are.',
       idea: [
-        '`before ^ after` has a 1 at each place where the two differ, and a 0 where they are the same. So the two numbers become one, and its ones have to be counted.',
+        '`before ^ after` is called XOR. It has a 1 at each place where the two differ, and a 0 where they are the same. So the two numbers become one, and its ones have to be counted.',
         'Four places together are a number from 0 to 15. Write down once how many ones each of these 16 numbers has. Then look up the last four places, cut them off and go on.',
       ],
       right: 'XOR compares each place by itself: 1 with 0 gives 1, two equal digits give 0. The groups of four cut the result into pieces that do not overlap, so each 1 lies in exactly one piece and is counted there once.',
@@ -159,7 +159,7 @@ int switchesToFlip(int before, int after) {
         const width = Math.ceil(widthOf(before, after) / 4) * 4, worth = worthOf(width), table = range(0, 16).map(count), all = before ^ after
         const draw = (at, say, found, rows, tone, look = {}) => ({ at, say, vars: { count: found }, bits: { rows: rows.map((x) => (x === null ? Array(width).fill('') : bitsOf(x, width))), top: worth, left: ['before', 'after', 'differ'], tone }, table: { cells: table, tone: look } })
         let rest = all, found = 0, group = 0
-        yield draw('begin', 'Write down once how many ones the numbers from 0 to 15 have. More does not fit into four places.', 0, [before, after, null], {})
+        yield draw('begin', 'Prepare a table: how many ones do the numbers from 0 to 15 have? With it four places can be counted at one look.', 0, [before, after, null], {})
         yield draw('xor', `XOR of both numbers has a 1 wherever they differ: ${all} is ${all.toString(2)} in base two.`, 0, [before, after, all], { now: marks(all, width, 2) })
         while (rest > 0) {
           const four = rest & 15, cols = range(width - 4 * group - 4, width - 4 * group)
@@ -232,21 +232,22 @@ int switchesToFlip(int before, int after) {
       time: 'O(k)', space: 'O(1)', growth: false,
       cost: 'k is the answer itself. There are as many rounds as there are differences, wherever they lie. Two equal scenes take no round at all.',
       idea: [
-        'Combine both numbers with XOR. What remains is a 1 for each place where they differ.',
+        'Combine both numbers with `before ^ after`, called XOR. The result has a 1 for each place where they differ, and a 0 everywhere else.',
         'Now remove the lowest 1 with `differ & (differ - 1)` and count. Repeat this until the number is 0. The places at which both scenes agree are skipped without being looked at.',
       ],
       right: 'Taking 1 away turns the lowest 1 into a 0 and the zeros behind it into ones. In front of it nothing changes. `&` with the number before therefore removes exactly this 1. So every round takes away one difference, and at 0 all of them are counted.',
       use: 'As the usual answer when the language has no ready command, above all when the numbers differ at few places. That is how errors in a transmission are counted: few bits are wrong, and each costs one round.',
-      views: { bits: { type: 'grid', label: 'both scenes and what still differs' } },
+      views: { bits: { type: 'grid', label: 'what differs, and what one round does to it' } },
       *steps({ before, after }) {
         const width = widthOf(before, after), worth = worthOf(width), all = before ^ after
         let rest = all, found = 0
-        const draw = (at, say, third, tone) => ({ at, say, vars: { count: found, differ: third }, bits: { rows: [bitsOf(before, width), bitsOf(after, width), bitsOf(third, width)], top: worth, left: ['before', 'after', 'differ'], tone } })
-        yield draw('xor', all ? `Combine both with XOR. There is a 1 wherever they differ, at ${count(all) > 6 ? `${count(all)} places` : listed(worth.filter((w) => Math.floor(all / w) % 2))}.` : 'Combine both with XOR. They are the same, so nothing but zeros is left.', all, { now: marks(all, width, 2) })
+        // The last two rows show a round: the number less 1, and what & leaves of both
+        const draw = (at, say, now, tone, round) => ({ at, say, vars: { count: found, differ: round ? round[1] : now }, bits: { rows: [before, after, now, ...(round ?? [null, null])].map((x) => (x === null ? Array(width).fill('') : bitsOf(x, width))), top: worth, left: ['before', 'after', 'differ', 'less 1', '& gives'], tone } })
+        yield draw('xor', all ? `Combine both with XOR. The ones show where they differ, at ${count(all) > 6 ? `${count(all)} places` : listed(worth.filter((w) => Math.floor(all / w) % 2))}. Now count them.` : 'Combine both with XOR. They are the same, so nothing but zeros is left.', all, { now: marks(all, width, 2) })
         while (rest > 0) {
           const next = rest & (rest - 1), off = rest - next, c = width - 1 - Math.log2(off)
           found++
-          yield draw('remove', `${rest} & ${rest - 1} removes the lowest one, worth ${off}. That is one flip, the count is ${found}. ${next ? `${next} is left.` : 'Nothing is left.'}`, next, { now: marks(next, width, 2), bad: [[2, c]], pair: [[0, c], [1, c]] })
+          yield draw('remove', `Less 1, everything from the lowest one on turns over. So & drops just this one, worth ${off}. The count is ${found}, ${next ? `and ${next} is left` : 'and nothing is left'}.`, rest, { now: [[2, c]], bad: range(c, width).map((k) => [3, k]), pair: [[0, c], [1, c]], good: marks(next, width, 4) }, [rest - 1, next])
           rest = next
         }
         yield draw('done', `The number is 0, so all differences are counted. The answer is ${switches(found)}.`, 0, { good: marks(all, width, 0).concat(marks(all, width, 1), range(0, width).flatMap((c) => (bitsOf(all, width)[c] ? [[0, c], [1, c]] : []))) })
@@ -357,4 +358,5 @@ function switchesToFlip(before, after) {
     { q: 'What if I want to compare every two numbers of a long list?', a: 'Do not take the pairs one by one. For each place count how many numbers have a 1 there and how many a 0. The product of the two counts says how many pairs differ at this place.' },
     { q: 'What about negative numbers?', a: 'XOR works as before, but the result may be negative, and then `differ > 0` ends the loop at once. Test for `!= 0`. In Python cut the result to 32 places first with `& 0xffffffff`.' },
   ],
+  related: ['how-many-ones-in-base-two', 'ones-for-all-numbers-up-to-n', 'number-without-a-partner'],
 }
