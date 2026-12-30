@@ -280,6 +280,8 @@ export default {
   "header-footer-pdf": [
     { files: ["three.pdf"], with: { tl: "{title}", tr: "right", bc: "{page} / {pages}" }, check: async ([r]) => { near((await at(r, "A test"))[0].x, 28.35); const [x] = await at(r, "right"); near(x.x + x.w, x.W - 28.35); await at(r, "3 / 3"); } },
     { files: ["one.pdf"], with: { tl: "", tr: "", bc: "" }, error: /at least one/ },
+    // too long for the page: the letters get smaller, and it says so
+    { files: ["one.pdf"], with: { tl: "", tr: "right", tc: "A line that is longer than the page is wide. ".repeat(4), bc: "" }, check: async ([r], { assert }) => { const [t] = await at(r, /^A line/), [z] = await at(r, "right"); assert.ok(t.x > 28 && t.x + t.w < z.x, `${t.x} to ${t.x + t.w}, then ${z.x}`); assert.match(r.note, /letters are \d(\.\d)? pt instead of 9/); } },
   ],
   "watermark-pdf": [
     { files: ["three.pdf"], with: { text: "SECRET", angle: 0, size: 100, opacity: 100, color: "#00aa00" }, check: async ([r], { page }) => { const t = await at(r, "SECRET"); if (t.length !== 3) throw new Error("not on every page"); near(t[0].x + t[0].w / 2, t[0].W / 2, 2); near(t[0].w, t[0].W * 0.94, 2); } },
@@ -292,6 +294,8 @@ export default {
   "stamp-pdf": [
     { files: ["three.pdf"], with: { angle: 0 }, check: async ([r], { assert }) => { const t = await at(r, "PAID"); assert.equal(t.length, 1); assert.equal(t[0].page, 1); assert.ok(t[0].x > t[0].W / 2 && t[0].y > t[0].H * 0.8); await at(r, new RegExp(`${new Date().getFullYear()}$`)); } },
     { files: ["one.pdf"], with: { pages: "3" }, error: /1 page/ },
+    // a long line below stays on the page
+    { files: ["one.pdf"], with: { angle: 0, line: "received at the office of the harbour master ".repeat(4) }, check: async ([r], { assert }) => { const [t] = await at(r, /^received/); assert.ok(t.x > 0 && t.x + t.w < t.W, `${t.x} to ${t.x + t.w} of ${t.W}`); assert.match(r.note, /so that the words fit/); } },
   ],
   "letterhead-pdf": [
     { files: ["three.pdf", LETTERHEAD], check: async ([r], { page, assert }) => { assert.equal((await at(r, "ACME LTD")).length, 3); await at(r, "Page 1"); alike(await seen(page, 0, 0.5, 0.006), [0, 0, 255]); } },

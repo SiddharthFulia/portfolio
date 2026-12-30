@@ -20,17 +20,33 @@ export const SOME = { id: "pages", label: "Only on these pages", type: "text", p
 const PLACES = [["bc", "Bottom, in the middle"], ["br", "Bottom right"], ["bl", "Bottom left"], ["bo", "Bottom, at the outer edge (for books)"], ["tc", "Top, in the middle"], ["tr", "Top right"], ["tl", "Top left"], ["to", "Top, at the outer edge (for books)"]];
 
 /** Writes a line at one of the places. `side` counts sheets for the outer edge. */
-function put(s, text, place, v, side = 0) {
+function put(s, text, place, v, side = 0) { // v.size is what fits, see squeeze
   const e = v.edge * MM, across = place[1] === "o" ? (side % 2 ? "l" : "r") : place[1];
   const x = across === "c" ? s.W / 2 : across === "r" ? s.W - e : e, y = place[0] === "b" ? e : s.H - e - v.size * 0.72;
   s.text(text, x, y, { size: v.size, color: v.color, font: v.font, bold: v.bold, align: { c: "center", r: "right", l: "left" }[across] });
 }
+/** How much smaller the letters have to be so that these lines stay on the page: { l, c, r } beside each other. */
+function squeeze(s, ink, v, rows) {
+  const room = s.W - 2 * v.edge * MM, o = { font: v.font, bold: v.bold }, wide = (t) => (t ? ink.width(t, v.size, o) : 0), gap = (a, b) => (a && b ? v.size : 0);
+  const need = rows.map(({ l, c, r }) => { const [a, b, z] = [l, c, r].map(wide), side = Math.max(a, z); return b ? b + 2 * (side + gap(side, b)) : a + z + gap(a, z); });
+  return Math.min(1, room / Math.max(1, ...need));
+}
+const smaller = (size, k) => (k < 0.995 ? `. The letters are ${Number((size * k).toFixed(1))} pt instead of ${size}, so that the words fit` : "");
 /** Opens a file, lets `draw` work on the chosen pages, and saves it. */
 async function onPages(file, v, texts, draw, { ending, note, behind = false, styles = [{ bold: v.bold }] }) {
   const doc = await openPdf(file), list = pagesOf(v.pages, doc.getPageCount()), ink = await painter(doc), pages = doc.getPages();
   await ink.learn(typeof texts === "function" ? texts(doc, list) : texts, styles);
-  list.forEach((i, k) => { const s = ink.sheet(pages[i]); draw(s, i, k, list, ink); s.end({ behind }); });
-  return { blob: await savePdf(doc), name: `${baseName(file.name)}-${ending}.pdf`, note: note ?? count(list.length) };
+  let least = 1; // draw gives back how much smaller it had to write
+  list.forEach((i, k) => { const s = ink.sheet(pages[i]); least = Math.min(least, draw(s, i, k, list, ink) ?? 1); s.end({ behind }); });
+  const less = smaller(v.size, least);
+  return { blob: await savePdf(doc), name: `${baseName(file.name)}-${ending}.pdf`, note: (note ?? count(list.length)) + less, less };
+}
+
+/** One line at its place, smaller when it is too long for the page. */
+function alone(s, ink, text, v, side) {
+  const k = squeeze(s, ink, v, [{ c: text }]);
+  put(s, text, v.place, { ...v, size: v.size * k }, side);
+  return k;
 }
 
 export function roman(n) {
@@ -54,7 +70,7 @@ export const pageNumbers = {
     const text = (i, n) => { const no = i - first + 1 + start, all = n - first + start; return v.look === "own" ? v.own.replaceAll("{n}", no).replaceAll("{all}", all) : LOOKS[v.look](no, all); };
     if (v.look === "roman" && !start) problem("Roman numbers have no zero. Start with 1.");
     let n = 0;
-    return onPages(file, { ...v, pages: `${first}-` }, (doc) => { n = doc.getPageCount(); if (first > n) problem(`has only ${count(n)}, so page ${first} is not there.`); return v.look === "own" ? v.own : ""; }, (s, i) => put(s, text(i, n), v.place, v, i), { ending: "numbered" });
+    return onPages(file, { ...v, pages: `${first}-` }, (doc) => { n = doc.getPageCount(); if (first > n) problem(`has only ${count(n)}, so page ${first} is not there.`); return v.look === "own" ? v.own : ""; }, (s, i, _, __, ink) => alone(s, ink, text(i, n), v, i), { ending: "numbered" });
   },
 };
 
@@ -69,9 +85,9 @@ export const batesNumbers = {
     let at = whole(v.start, "The first number");
     const out = [], label = (n) => `${v.before}${String(n).padStart(v.digits, "0")}${v.after}`;
     for (const [i, file] of files.entries()) {
-      const from = at, r = await onPages(file, { ...v, pages: "" }, v.before + v.after, (s, page) => put(s, label(from + page), v.place, v, page), { ending: "numbered" });
+      const from = at, r = await onPages(file, { ...v, pages: "" }, v.before + v.after, (s, page, _, __, ink) => alone(s, ink, label(from + page), v, page), { ending: "numbered" });
       at += Number(/^[\d,]+/.exec(r.note)[0].replaceAll(",", ""));
-      out.push({ ...r, note: `${label(from)} to ${label(at - 1)}` });
+      out.push({ ...r, note: `${label(from)} to ${label(at - 1)}${r.less}` });
       progress((i + 1) / files.length);
     }
     return out;
@@ -91,11 +107,14 @@ export const headerFooterPdf = {
     if (!spots.length) problem("Write something into at least one of the six fields.");
     const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     let fill = { "{file}": baseName(file.name), "{date}": date };
-    return onPages(file, v, (doc) => { fill = { ...fill, "{title}": doc.getTitle() ?? "", "{pages}": doc.getPageCount() }; return spots.map((k) => v[k]).join("") + fill["{file}"] + fill["{title}"]; }, (s, i) => {
-      for (const k of spots) put(s, v[k].replace(/\{(page|pages|file|title|date)\}/g, (m) => (m === "{page}" ? i + 1 : fill[m])), k, v);
-      if (!v.line) return;
+    return onPages(file, v, (doc) => { fill = { ...fill, "{title}": doc.getTitle() ?? "", "{pages}": doc.getPageCount() }; return spots.map((k) => v[k]).join("") + fill["{file}"] + fill["{title}"]; }, (s, i, _, __, ink) => {
+      const said = Object.fromEntries(spots.map((k) => [k, v[k].replace(/\{(page|pages|file|title|date)\}/g, (m) => (m === "{page}" ? i + 1 : fill[m]))]));
+      const k = squeeze(s, ink, v, ["t", "b"].map((row) => ({ l: said[`${row}l`], c: said[`${row}c`], r: said[`${row}r`] })));
+      for (const at of spots) put(s, said[at], at, { ...v, size: v.size * k });
+      if (!v.line) return k;
       const e = v.edge * MM;
       for (const [side, y] of [["t", s.H - e - v.size * 1.35], ["b", e + v.size * 1.25]]) if (spots.some((k) => k[0] === side)) s.line(e, y, s.W - e, y, { stroke: v.color, width: 0.5 });
+      return k;
     }, { ending: "with-header" });
   },
 };
@@ -166,8 +185,9 @@ export const stampPdf = {
     const text = (v.text === "own" ? v.own : v.text).trim(), line = v.line.replaceAll("{date}", TODAY()).trim(), o = { bold: true };
     if (!text) problem("Write the words of the stamp.");
     return onPages(file, v, text + line, (s, i, k, list, ink) => {
-      const size = v.size, minor = size * 0.42, pad = size * 0.55, w = Math.max(ink.width(text, size, o), line ? ink.width(line, minor, o) : 0) + pad * 2, h = pad * 1.5 + size * 0.75 + (line ? minor * 1.35 : 0);
-      const r = (v.angle * Math.PI) / 180, bw = w * Math.cos(r) + h * Math.abs(Math.sin(r)), bh = w * Math.abs(Math.sin(r)) + h * Math.cos(r), gap = 26;
+      const r = (v.angle * Math.PI) / 180, cos = Math.cos(r), sin = Math.abs(Math.sin(r)), gap = 26;
+      const box = (size) => { const minor = size * 0.42, pad = size * 0.55, w = Math.max(ink.width(text, size, o), line ? ink.width(line, minor, o) : 0) + pad * 2, h = pad * 1.5 + size * 0.75 + (line ? minor * 1.35 : 0); return { size, minor, pad, w, h, bw: w * cos + h * sin, bh: w * sin + h * cos }; };
+      const full = box(v.size), fits = Math.min(1, (s.W - 2 * gap) / full.bw, (s.H - 2 * gap) / full.bh), { size, minor, pad, w, h, bw, bh } = box(v.size * fits);
       const keep = (c, half, all) => Math.min(Math.max(c, half + 4), Math.max(half + 4, all - half - 4));
       const cx = keep(v.place === "c" ? s.W / 2 : v.place === "x" ? (s.W * v.x) / 100 : v.place[1] === "r" ? s.W - gap - bw / 2 : gap + bw / 2, bw / 2, s.W);
       const cy = keep(v.place === "c" ? s.H / 2 : v.place === "x" ? s.H * (1 - v.y / 100) : v.place[0] === "t" ? s.H - gap - bh / 2 : gap + bh / 2, bh / 2, s.H);
@@ -176,6 +196,7 @@ export const stampPdf = {
         s.text(text, 0, h / 2 - pad * 0.8 - size * 0.72, { ...o, size, color: v.color, align: "center" });
         if (line) s.text(line, 0, -h / 2 + pad * 0.72, { ...o, size: minor, color: v.color, align: "center" });
       }, 0.88);
+      return fits;
     }, { ending: "stamped", styles: [o] });
   },
 };
