@@ -80,6 +80,8 @@ const Contact = lazyWithReload(PAGES.Contact);
 const Lab = lazyWithReload(PAGES.Lab);
 const Algorithms = lazyWithReload(PAGES.Algorithms);
 const AlgorithmsShell = lazyWithReload(PAGES.AlgorithmsShell);
+const AlgorithmProblem = lazyWithReload(PAGES.AlgorithmProblem);
+const AlgorithmSection = lazyWithReload(PAGES.AlgorithmSection);
 
 /* ── Algorithms topic pages. Every route lives at
  *    /algorithms/:slug and mounts a page that composes shared
@@ -569,6 +571,10 @@ const App = () => {
               <Route path='dijkstra-bellman' element={<AlgDijkstraBellman />} />
               <Route path='topological-sort' element={<AlgTopologicalSort />} />
             </Route>
+            {/* The library: src/algorithms. Its problems share the level of the topics. */}
+            <Route path='problems' element={<Navigate to='/algorithms' replace />} />
+            <Route path='problems/:section' element={<Suspense fallback={<PageBoot />}><AlgorithmSection /></Suspense>} />
+            <Route path=':slug' element={<Suspense fallback={<PageBoot />}><AlgorithmProblem /></Suspense>} />
           </Route>
           {/* /creative merged into /lab. Old links redirect to the unified Lab. */}
           <Route path='/creative' element={<Navigate to='/lab' replace />} />

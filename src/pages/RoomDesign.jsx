@@ -463,7 +463,7 @@ export default function RoomDesign() {
                   ) : (
                     <>
                       <RoomSketch picked={picked} names={NAMES} />
-                      <p className="sight-note">Your clip isn&apos;t on this device. What was read from it is.</p>
+                      <p className="sight-note">Your clip isn&apos;t here any more. What was read from it is.</p>
                     </>
                   )}
                   {(stage === "analyzing" || stage === "rendering") && <div aria-hidden className="room-scan" />}

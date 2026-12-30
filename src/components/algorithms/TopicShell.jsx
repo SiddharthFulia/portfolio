@@ -24,6 +24,7 @@ import GrowthCurve from './GrowthCurve'
 import '../../styles/bench.css'
 import '../../styles/topics.css'
 import { followText } from '../effects/follow-text'
+import ForTopic from '../../algorithms/ui/ForTopic'
 
 function SidebarLinks({ slug, onNavigate }) {
   return (
@@ -128,6 +129,7 @@ export default function TopicShell({ slug, title, intro, complexityChip, childre
             {children && (
               <Arrive><div>{children}</div></Arrive>
             )}
+            {topic && <ForTopic slug={slug} />}
 
             {(prev || next) && (
               <nav className="mt-20 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Neighbouring topics">
