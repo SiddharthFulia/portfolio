@@ -10,7 +10,8 @@
 // inputs in JavaScript and Python and 24 in Java and C++, compared with the simplest
 // approach; the large tests in JavaScript and Python; the steps end with the right
 // answer and never point outside their data; the work grows as the stated time says;
-// every number in a limit is reached by a test. <folder> holds gcc/ (w64devkit) and
+// every number in a limit is reached by a test; the wrong answers people give fail,
+// the most common one at a sample. <folder> holds gcc/ (w64devkit) and
 // jdk/, unpacked.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -55,7 +56,6 @@ const sound = asked.filter((p) => { const found = checkText(p, slugs); found.for
 for (const p of all) if (!asked.includes(p)) checkText(p, slugs)
 twins(all, new Set(asked.map((p) => p.slug))).forEach(([slug, t]) => fail(slug, t))
 
-/* ── Answers and steps, in JavaScript ── */
 /* ── The limits of a task and its tests ── */
 const flat = (v) => (Array.isArray(v) ? v.flatMap(flat) : [v])
 // How long the lists are and how large the numbers, for each field
@@ -80,6 +80,52 @@ function checkLimits(p, tests, bad) {
     if (l.met) { if (!inputs.some((x) => l.met(x))) bad(`no test comes to the limit “${l.is}”`); continue }
     for (const [n] of l.is.matchAll(/-?\d[\d,]*/g)) if (!seen.has(+n.replaceAll(',', ''))) bad(`the limit “${l.is}” names ${n}, but no test comes to it`)
   }
+}
+
+/* ── Wrong answers have to fail ── */
+const ENOUGH = 3
+function checkWrong(p, tests, bad) {
+  const near = tests.filter((t) => t.group !== 'large'), far = tests.filter((t) => t.group === 'large')
+  const answers = (code, list, ms) => runJs(p, code, list.map((t) => t.input), { ms }).map((r) => r.out)
+  const first = answers(p.approaches[0].code.js, near), wants = near.map((t, i) => (t.group === 'sample' ? t.want : first[i]))
+  const seen = new Map()
+  // The tests that find it. One that never ends is not run on all of them.
+  const caughtBy = (code, list, wanted, ms) => {
+    let late = 0
+    const got = [], found = list.filter((t, i) => {
+      if (late === ENOUGH) return false
+      const [r] = runJs(p, code, [t.input], { ms }), slow = /timed out/.test(r.error)
+      late += slow
+      got.push(r.error ?? r.out)
+      return slow ? t.group !== 'large' : r.error || !sameAnswer(p, r.out, wanted[i], t.input)
+    })
+    return [found, JSON.stringify(got)]
+  }
+  p.wrong.forEach((w, n) => {
+    now(`${p.slug}, wrong answer “${w.name}”`)
+    const say = (t) => bad(`wrong answer “${w.name}”: ${t}`)
+    const [broken] = runJs(p, w.js, [near[0].input], { ms: 500 })
+    if (/SyntaxError|is not defined|is not a function/.test(broken.error)) return say(`the code does not run: ${broken.error}`)
+    const [found, all] = caughtBy(w.js, near, wants, 500)
+    if (seen.has(all)) say(`gives the same answers as “${seen.get(all)}” in every test. Keep one of them`)
+    seen.set(all, w.name)
+    if (found.length === near.length) say('is wrong in every test, nobody would hand that in. Take a mistake that is right for some inputs')
+    if (!n && !found.some((t) => t.group === 'sample')) say('is the most common one and passes all samples. Change a sample so that it fails there')
+    if (found.length < ENOUGH && far.length) found.push(...caughtBy(w.js, far, answers(p.approaches.at(-1).code.js, far), 1500)[0])
+    if (!found.length) say(`passes all ${tests.length} tests. Add samples or cases that find it`)
+    else if (found.length < ENOUGH && !w.why) say(`only ${found.length === 1 ? 'one test finds' : `${found.length} tests find`} it: ${found.map((t) => t.name).join(', ')}. Add cases, or say in \`why\` why there cannot be more`)
+    else if (found.length >= ENOUGH && w.why) say(`${found.length} tests find it, so \`why\` can go`)
+    if (flags.has('--show')) console.log(`${n ? '' : `\n${p.slug}, wrong answers\n`}  ${w.name}: found by ${found.map((t) => t.name).join(', ')}`)
+    return undefined
+  })
+  p.mistakes.forEach((m) => {
+    const w = p.wrong.find((x) => x.name === m.wrong)
+    if (!w || !m.shows) return
+    const say = (t) => bad(`mistake “${m.title}”: ${t}`), no = problemWith(p.call, m.shows)
+    if (no) return void say(`the input is not allowed by call: ${no}`)
+    const [want] = runJs(p, p.approaches[0].code.js, [m.shows]), [got] = runJs(p, w.js, [m.shows], { ms: 500 })
+    if (!got.error && sameAnswer(p, got.out, want.out, m.shows)) say(`“${w.name}” gives the right answer ${spell(got.out)} for ${spell(Object.values(m.shows))}, so this input does not show it`)
+  })
 }
 
 /* ── The large tests ── */
@@ -111,6 +157,7 @@ async function checkLarge(p, tests) {
   return wants
 }
 
+/* ── Answers and steps, in JavaScript ── */
 const jobs = { python: [], java: [], cpp: [] }
 // A loop without end in steps, random or worst would hang this script without a
 // word. A second thread watches, and names the place when nothing moves for 30 s.
@@ -165,6 +212,7 @@ for (const p of sound) {
   if (broken >= 0) { bad(`${p.approaches[0].id}, js: ${simple[broken].error} for ${spell(Object.values(inputs[broken]))}`); continue }
   const wants = inputs.map((x, i) => (i < examples.length ? p.examples[i].out : simple[i].out))
   wantOf.set(p, { inputs, wants })
+  checkWrong(p, tests, bad)
   const right = (got, i) => sameAnswer(p, got, wants[i], inputs[i])
   if (call.gives === 'bool') { const yes = wants.slice(named.length).filter(Boolean).length; if (Math.min(yes, random.length - yes) < random.length / 10) bad(`${yes} of ${random.length} random inputs give true. At least a tenth has to give each answer`) }
   else if (new Set(wants.map((w) => JSON.stringify(w))).size < 4) bad('the random inputs give fewer than four different answers')

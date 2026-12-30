@@ -7,8 +7,8 @@ import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
 
-const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'mistakes', 'questions', 'related']
-const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'mistakes', 'questions']
+const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
+const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
 const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'calls']
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
@@ -63,7 +63,19 @@ export function checkText(p, slugs) {
   if (p.examples.length < 2 || p.examples.length > 5) bad('2 to 5 examples')
   p.examples.forEach((e, i) => text(`why of example ${i + 1}`, e.why, 20, 260))
   if (p.mistakes.length < 2 || p.mistakes.length > 6) bad('2 to 6 mistakes')
-  p.mistakes.forEach((m, i) => { text(`title of mistake ${i + 1}`, m.title, 6, 70); text(`mistake ${i + 1}`, m.text, 50, 420) })
+  p.mistakes.forEach((m, i) => {
+    text(`title of mistake ${i + 1}`, m.title, 6, 70); text(`mistake ${i + 1}`, m.text, 50, 420)
+    if (!m.wrong !== !m.shows) bad(`mistake ${i + 1}: \`wrong\` (the name of a wrong answer) and \`shows\` (an input) belong together`)
+    if (m.wrong && !p.wrong.some((w) => w.name === m.wrong)) bad(`mistake ${i + 1}: there is no wrong answer “${m.wrong}”`)
+  })
+  if (p.wrong.length < 2 || p.wrong.length > 4) bad('2 to 4 wrong answers')
+  if (new Set(p.wrong.map((w) => w.name)).size !== p.wrong.length) bad('two wrong answers have the same name')
+  p.wrong.forEach((w, i) => {
+    text(`name of wrong answer ${i + 1}`, w.name, 6, 70)
+    if (w.why !== undefined) text(`why of wrong answer ${i + 1}`, w.why, 20, 200)
+    for (const f of Object.keys(w)) if (!['name', 'js', 'why'].includes(f)) bad(`wrong answer ${i + 1}: "${f}" is no field`)
+    if (!new RegExp(`\\b${p.call.name}\\b`).test(w.js)) bad(`wrong answer ${i + 1}: js has no ${p.call.name}`)
+  })
   if (p.questions.length < 3 || p.questions.length > 7) bad('3 to 7 questions')
   p.questions.forEach((q, i) => { text(`question ${i + 1}`, q.q, 10, 120); if (!q.q.endsWith('?')) bad(`question ${i + 1} is no question`); text(`answer ${i + 1}`, q.a, 40, 480) })
   const related = p.related ?? []
