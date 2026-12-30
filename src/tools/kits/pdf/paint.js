@@ -214,6 +214,15 @@ export async function painter(doc) {
         this.finish(fill, stroke);
       }, opacity, blend);
     }
+    /** Several shapes filled at once: where two lie on each other they are painted once. */
+    shapes(list, { fill, blend } = {}) {
+      if (!list.length) return this;
+      return this.at(0, 0, 0, () => {
+        this.paintWith(fill);
+        for (const c of list) { const turn = c.reduce((s, [x, y], i) => { const [u, v] = c[(i + 1) % c.length]; return s + x * v - u * y; }, 0); (turn < 0 ? [...c].reverse() : c).forEach((p, i) => this.ops.push(i ? lib.lineTo(...p) : lib.moveTo(...p))); this.ops.push(lib.closePath()); }
+        this.finish(fill);
+      }, 1, blend);
+    }
     ellipse(x, y, rx, ry, { fill, stroke, width: line = 1, opacity } = {}) {
       const kx = rx * 0.5523, ky = ry * 0.5523;
       return this.at(x, y, 0, () => { this.paintWith(fill, stroke, line); this.ops.push(lib.moveTo(rx, 0), lib.appendBezierCurve(rx, ky, kx, ry, 0, ry), lib.appendBezierCurve(-kx, ry, -rx, ky, -rx, 0), lib.appendBezierCurve(-rx, -ky, -kx, -ry, 0, -ry), lib.appendBezierCurve(kx, -ry, rx, -ky, rx, 0), lib.closePath()); this.finish(fill, stroke); }, opacity);
@@ -309,14 +318,26 @@ export async function burnNotes(page, which = () => true) {
   return done;
 }
 
+const copiers = new WeakMap();
+/** What brings things of one document into another: one for each pair, so that a font that all pages share is copied once. */
+async function copierOf(from, out, lib) {
+  if (!copiers.has(out)) copiers.set(out, new Map());
+  const all = copiers.get(out);
+  if (!all.has(from.context)) {
+    for (const p of from.getPages()) await burnNotes(p); // first, because it changes things that pages share
+    all.set(from.context, lib.PDFObjectCopier.for(from.context, out.context));
+  }
+  return all.get(from.context);
+}
 /** A page of any document as one drawing in `out`, upright, its corner at 0, 0: { ref, W, H }. ref is null for an empty page. */
 export async function uprightPage(out, page, cut) {
-  await burnNotes(page);
+  const lib = await import("@cantoo/pdf-lib"), other = page.doc !== out;
+  if (!other) await burnNotes(page);
+  const copier = other ? await copierOf(page.doc, out, lib) : null;
   const f = frameOf(page), { box } = f, b = cut ?? { left: box.x, bottom: box.y, right: box.x + box.w, top: box.y + box.h };
   if (!page.node.normalizedEntries().Contents) return { ref: null, W: f.W, H: f.H };
-  const form = await out.embedPage(page, b, inverse(f.toPage));
-  await form.embed(); // now, before anything else changes the page
-  return { ref: form.ref, W: f.W, H: f.H };
+  const form = await lib.PDFPageEmbedder.for(copier ? copier.copy(page.node) : page.node, b, inverse(f.toPage));
+  return { ref: await form.embedIntoContext(out.context), W: f.W, H: f.H }; // now, before anything else changes the page
 }
 
 /** Puts the content of a page, moved and scaled, on a page of another size. m and the size are as seen. */

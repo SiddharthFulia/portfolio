@@ -28,7 +28,7 @@ function fit(s, u, x, y, w, h, frame) {
 
 const GRIDS = { 2: [1, 2], 4: [2, 2], 6: [2, 3], 8: [2, 4], 9: [3, 3], 16: [4, 4] };
 export const pagesPerSheet = {
-  ...PDF, verb: "Arrange",
+  ...PDF, large: true, verb: "Arrange",
   fields: [
     { id: "per", label: "Pages on each sheet", type: "choice", options: Object.keys(GRIDS).map((k) => [k, k]), default: "4" }, paperChoice(),
     { id: "gap", label: "Space between them", type: "slider", min: 0, max: 20, default: 5, unit: " mm" },
@@ -59,7 +59,7 @@ export function booklet(n, perBundle = 0, rtl = false) {
   return sides;
 }
 export const bookletPdf = {
-  ...PDF, verb: "Make the booklet",
+  ...PDF, large: true, verb: "Make the booklet",
   fields: [
     paperChoice(), { id: "bundle", label: "Fold", type: "choice", options: [["0", "All sheets together"], ["4", "Bundles of 4 sheets"], ["8", "Bundles of 8"]], hint: "Bundles are for thick books that get sewn or glued." , wide: true },
     { id: "margin", label: "Margin", type: "slider", min: 0, max: 20, default: 0, unit: " mm" }, { id: "rtl", label: "Read from right to left", type: "switch" },
@@ -98,7 +98,8 @@ export const posterPdf = {
       }
       s.end();
     }
-    return { blob: await savePdf(out), name: `${baseName(file.name)}-poster.pdf`, note: `${sheets(rows * across)}, together ${Math.round((u.W * k) / MM / 10)} × ${Math.round((u.H * k) / MM / 10)} cm. Print them at 100%` };
+    const { posterView } = await import("./views.jsx"), view = posterView({ file, page: no - 1, cols: across, rows, w, h, over, W: u.W * k, H: u.H * k });
+    return { blob: await savePdf(out), name: `${baseName(file.name)}-poster.pdf`, view, note: `${sheets(rows * across)}, together ${Math.round((u.W * k) / MM / 10)} × ${Math.round((u.H * k) / MM / 10)} cm. Print them at 100%` };
   },
 };
 
