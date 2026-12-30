@@ -92,6 +92,7 @@ export default {
     } },
     { do: async (page) => { await write(page, "The answers, one on each line", "Tea\nCoffee: 4"); await pick(page, "The result"); await says(page, /Write the votes behind each answer, like "Tea: 25"/) } },
     { do: async (page) => { await write(page, "The answers, one on each line", "Tea"); await says(page, /two answers/) } },
+    { do: async () => { const { answersOf } = await kit("counted"); assert.deepEqual(answersOf("\u091a\u093e\u092f: \u0968\u0967\u096a\nTea: 1,20,000\nAt 10:30"), [["\u091a\u093e\u092f", 214], ["Tea", 120000], ["At 10:30", NaN]]) } },
   ],
   "thumbnail-maker": [
     { do: async (page, help) => {

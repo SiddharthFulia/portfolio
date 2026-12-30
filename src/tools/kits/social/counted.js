@@ -1,5 +1,6 @@
 // What the countdown and the poll count.
 import { num } from "../../parts/numbers.js";
+import { plainDigits } from "../text/units.js";
 
 const DAY = 864e5, day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
 /** Days from today to a date written as 2027-06-01. */
@@ -10,7 +11,7 @@ export function daysTo(date, today = new Date()) {
 
 /** "Tea: 62" is an answer with its votes; the votes can be left out, and "At 10:30" has none. */
 export function answersOf(text) {
-  return text.split(/\r\n?|\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const m = !/\d:\d\d$/.test(l) && /^(.*?)\s*[:;=\t]\s*([\d.,'\s]+%?)$/.exec(l); return m && m[1] ? [m[1], num(m[2].replace("%", ""))] : [l, NaN]; });
+  return text.split(/\r\n?|\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const d = plainDigits(l), m = !/\d:\d\d$/.test(d) && /^(.*?)\s*[:\uff1a;=\t]\s*([\d.,'\s]+%?)$/.exec(d); return m && m[1] ? [l.slice(0, m[1].length), num(m[2].replace("%", ""))] : [l, NaN]; });
 }
 /** Whole percentages that add up to 100. */
 export function percents(list) {

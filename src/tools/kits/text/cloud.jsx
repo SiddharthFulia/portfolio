@@ -10,7 +10,8 @@ import { canvas, toBlob } from "../../parts/pictures";
 import { layOut } from "./cloudLayout";
 import { COMMON } from "./count";
 import { escapeHtml } from "./entities";
-import { letters, lines, many, plural, words } from "./units";
+import { num } from "../../parts/numbers";
+import { letters, lines, many, plainDigits, plural, words } from "./units";
 import "./text.css";
 
 const SAMPLE = "The sea was calm in the morning. The boats left the harbour before the light, and the harbour was quiet again. Gulls followed the boats. The light came slowly over the water, first on the sails, then on the nets, then on the hands of the fishermen. Fishermen know the sea, but they never trust the sea. In the evening the boats came home with silver fish, wet nets and salt on the sails. The harbour smelled of salt, tar and coffee. Children counted the fish, gulls stole the fish, and somebody sang an old song about a storm, a lighthouse and a sailor who never came home. The lighthouse turned its light over the water all night. Morning, evening, morning: the harbour, the boats, the sea, the wind, the stars, the tide.";
@@ -39,8 +40,8 @@ function weigh(text, { from, small, most }, gone) {
   const count = new Map();
   if (from === "list") {
     for (const l of lines(text)) {
-      const m = /^\s*(.*?)[\s:;,=\t]*?(\d+(?:[.,]\d+)?)?\s*$/.exec(l);
-      if (m?.[1]) count.set(m[1].slice(0, 60), (count.get(m[1].slice(0, 60))?.[1] ?? 0) + Number((m[2] ?? "1").replace(",", ".")));
+      const t = l.trim(), m = /^(.*?)(?:[\s:;,=]+([$\u20ac\u00a3\u20b9\u00a5]?\s?\d[\d.,]*))?$/.exec(plainDigits(t)), w = t.slice(0, Math.min(60, m[1].length)), n = m[2] ? num(m[2]) : 1;
+      if (w) count.set(w, (count.get(w) ?? 0) + (n >= 0 ? n : 1));
     }
     return [...count].filter(([w, n]) => n > 0 && !gone.includes(w)).sort((a, b) => b[1] - a[1]).slice(0, most);
   }
