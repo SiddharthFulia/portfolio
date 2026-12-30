@@ -48,7 +48,8 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     for (const i of [0, 1, 2]) { await pause(); if (dead) return; world.build(i) }
     await Promise.race([cast.figure.ready, pause(1500)])
     if (dead) return
-    Object.keys(TINTS).forEach((kind) => { picks[kind] = [sign(kind)]; cast.figure.update(0.05, { power: kind }) })
+    Object.keys(TINTS).forEach((kind) => { picks[kind] = [sign(kind)] })
+    cast.figure.warm()
     warm()
     const { renderer, camera } = stage, parts = scene.children.filter((o) => !o.isLight)
     for (const o of parts) o.visible = false
@@ -63,7 +64,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     stage.start()
   }
 
-  const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, power: null }
+  const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, powers: {} }
   const cam = { x: 0, y: 3.2, z: 6.4, tx: 0, ty: 1.2, tz: -7, fov: 56 }
   const picks = {}, fly = [], thrown = []
   let x = 0, vx = 0, dip = 0, vdip = 0, landed = 9, over = 0, recoil = 0, shake = 0, boost = 0, wide = 0, shown = null, was = 0, rub = 0, slip = 0, passed = false
@@ -90,13 +91,12 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     const high = Math.max(0, run.jumpH - run.jumpVy * (playing ? rest : 0))
     landed += dt
     const air = run.jumpH > 0
-    pose.move = ended ? (best.beaten && over > 1.2 ? 'cheer' : 'fall') : status === 'ready' ? 'idle' : run.slide > 0 ? 'slide' : air ? 'jump' : landed < 0.16 ? 'land' : 'run'
+    pose.move = ended ? (best.beaten && over > 1.2 ? 'cheer' : 'splat') : status === 'ready' ? 'idle' : run.slide > 0 ? 'slide' : air ? 'jump' : landed < 0.16 ? 'land' : 'run'
     pose.speed = playing ? speed : status === 'paused' ? 0 : ended ? 0 : speed
     pose.t = run.slide > 0 ? 1 - run.slide / SLIDE_S : air ? clamp((run.jumpVy + JUMP_V) / (2 * JUMP_V)) : 0
     pose.lean = toward(pose.lean, clamp(vx / 7, -1, 1), 18, dt)
     pose.turn = pose.lean
-    pose.power = run.power
-    pose.left = run.powerT
+    pose.powers = run.power ? { [run.power]: run.powerT } : {}
     const ground = GROUNDS[world.placeAt(at)]
     cast.figure.dust.copy(ground.dust)
     cast.figure.rim.lerp(ground.rim, 1 - Math.exp(-4 * dt))

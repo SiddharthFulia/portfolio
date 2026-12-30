@@ -52,7 +52,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   const bits = makeBits(look)
   world.group.add(bits.mesh)
 
-  const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, power: null }
+  const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, powers: {} }
   const cam = { x: 0, y: 3.2, z: 5.5, tx: 0, ty: 1, tz: -7, fov: 58 }
   const p = { x: 0, z: 0, turn: 0 }, ahead = { x: 0, z: 0, turn: 0 }
   let s = 0, heading = 0, x = 0, vx = 0, dip = 0, wide = 0, landed = 9, jumped = 0, slid = 0
@@ -206,7 +206,7 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       pose.speed = speed
       pose.lean = Math.max(-1, Math.min(1, vx / 9))
       pose.turn = Math.max(-1, Math.min(1, -yaw / 0.6))
-      pose.power = run.sprinting && !end ? 'sprint' : null
+      pose.powers = run.sprinting && !end ? { sprint: 9 } : {}
       pose.t = 0
       if (cheering) pose.move = 'cheer'
       else if (end) { pose.move = end.cause === 'monkey' ? 'caught' : falls || end.cause === 'gap' ? 'stumble' : 'run'; if (pose.move === 'stumble') pose.speed = 9 }

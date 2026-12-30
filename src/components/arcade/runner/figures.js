@@ -2,7 +2,8 @@
 //
 //   const figure = makeFigure('ines')
 //   scene.add(figure.root)            stands on y = 0 and runs towards -z
-//   figure.update(dt, { move, speed, t, lean, turn, power })     every frame
+//   figure.update(dt, { move, speed, t, lean, turn, powers, hit, scare, sore })   every frame
+//   figure.warm()                     shows everything it can ever show once, for the shaders
 //   figure.saved()                    the shield has held: it bursts
 //   figure.ready                      a promise: the body is modelled beside the page
 //   figure.dust.set('#c9b79a')        the colour of the ground its shoes kick up
@@ -13,8 +14,11 @@
 // height of a jump); the ground is at y = 0. Every change of move is blended.
 //   move   idle run jump slide land stumble fall caught cheer
 //   t      0..1, how far a jump or a slide is. The others know their own time.
-//   power  'magnet' 'shield' 'boost' 'sprint' or null, `left` its seconds: it
-//          comes and goes before it ends
+//          … and what can happen to them: hits.js, with `hit`
+//   powers { magnet, shield, boost, sprint }: the seconds each still has, 0 or
+//          nothing is off; they go together. `layers`: of the shield, 1 or 2
+//   scare  0..1, sees it coming: eyes wide, mouth open, over whatever it does
+//   sore   while waiting: it has just been hit, a hand on the head and no smile
 //
 // solid.js makes surfaces from soft shapes, build.js the parts of a person,
 // people.js the ten persons, joints.js and rig.js their skeleton, moves.js the
@@ -24,6 +28,7 @@ import makeAura from './auras'
 import body from './bodies'
 import makeCloth from './cloth'
 import { FOLK } from './folk'
+import { HITS } from './hits'
 import { BONES, joints } from './joints'
 import makeLook from './look'
 import * as moves from './moves'
@@ -31,7 +36,9 @@ import { blend, differ, makeRig, newPose } from './rig'
 
 export { CASTS } from './casts'
 
-const SOFT = { idle: 0.4, run: 0.16, jump: 0.09, slide: 0.13, land: 0.06, stumble: 0.12, fall: 0.09, caught: 0.16, cheer: 0.25 }
+const SOFT = { idle: 0.4, run: 0.16, jump: 0.09, slide: 0.13, land: 0.06, stumble: 0.12, caught: 0.16, cheer: 0.25 }
+const SOFT_HIT = 0.07
+const NONE = {}
 const REST = 0.9 // seconds of quiet between two things a waiting figure does
 const { min, max, sin, PI } = Math
 const ease = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x) }
@@ -101,10 +108,9 @@ export function makeFigure(id) {
     else if (kind === 'jump') moves.jump(next, calls)
     else if (kind === 'slide') moves.slide(next, calls)
     else if (kind === 'stumble') moves.stumble(next, calls)
-    else if (kind === 'fall') moves.fall(next, calls)
     else if (kind === 'caught') moves.caught(next, calls)
     else if (kind === 'cheer') moves.cheer(next, calls)
-    else { moves.run(next, calls); moves.land(next, landed) }
+    else if (HITS[kind]) { const f = moves[kind] ?? ('lasts' in HITS[kind] || kind === 'plunge' || kind === 'brink' ? moves.stumble : moves.fall); f(next, calls) } else { moves.run(next, calls); moves.land(next, landed) }
     // a hand that holds nothing keeps the last spot, so letting go is no jump
     for (let i = 0; i < 2; i++) if (!next.arm[i].hold) { const a = next.arm[i], b = shown.arm[i]; a.hx = b.hx; a.hy = b.hy; a.hz = b.hz }
   }
@@ -112,13 +118,13 @@ export function makeFigure(id) {
   const at = new Vector3(), seen = { spots, at, scale: J.high / 1.55 }
   const figure = {
     root, ready, get here() { return !!mesh }, height: J.high, wide: FOLK[id].wide ?? 0.86, rim: look.edge, dust: aura.dust, spots,
-    update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, power = null, left } = {}) {
+    update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, powers = NONE, hit = NONE, scare = 0, sore = false } = {}) {
       now += dt
       age += dt
       landed += dt
       const kind = want === 'land' ? 'run' : want
-      calls.speed = speed
-      if (kind === 'run' || kind === 'stumble') calls.phase = (calls.phase + dt / moves.stride(max(speed, 0.5), st)) % 1
+      calls.speed = speed; calls.hit = hit; calls.scare = scare; calls.sore = sore
+      if (kind === 'run' || kind === 'stumble' || kind === 'stub' || kind === 'smack') calls.phase = (calls.phase + dt / moves.stride(max(speed, 0.5), st)) % 1
       if (want !== move) {
         const before = move
         if (want === 'land' || ((kind === 'run' || kind === 'idle') && before === 'jump')) landed = 0
@@ -135,7 +141,7 @@ export function makeFigure(id) {
         }
       }
       pose(kind, t)
-      blend(shown, next, off, 1 - ease(age / SOFT[want]))
+      blend(shown, next, off, 1 - ease(age / (SOFT[want] ?? SOFT_HIT)))
 
       // Changing lanes and turning corners: the whole body goes along, the eyes first.
       const k = 1 - Math.exp(-dt * 11)
@@ -155,13 +161,14 @@ export function makeFigure(id) {
       if (blink < 0.15) shown.face.lid *= 1 - 0.96 * sin((blink / 0.15) * PI)
 
       solve(shown)
-      const going = kind === 'run' || kind === 'jump' || kind === 'slide' || kind === 'stumble' ? speed : 0
+      const going = kind === 'run' || kind === 'jump' || kind === 'slide' || kind === 'stumble' || kind === 'stub' || kind === 'smack' ? speed : 0
       root.getWorldPosition(at)
       hang?.(dt, spots, at, root.rotation.y, going)
-      seen.power = power; seen.left = left; seen.move = kind; seen.speed = going; seen.landed = landed; seen.high = max(0, at.y)
+      seen.powers = powers; seen.move = kind; seen.speed = going; seen.landed = landed; seen.high = max(0, at.y)
       aura.update(dt, seen)
     },
     saved() { aura.saved() },
+    warm() { aura.warm() },
     set lamp(v) { look.key = v },
     dispose() {
       gone = true

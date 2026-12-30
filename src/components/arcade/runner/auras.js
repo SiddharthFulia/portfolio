@@ -5,6 +5,7 @@ import {
   BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, IcosahedronGeometry, InstancedBufferAttribute,
   InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2,
 } from 'three'
+import { HITS } from './hits'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const { cos, sin, PI, min, max, random } = Math
@@ -208,23 +209,24 @@ export default function makeAura() {
   return {
     group, dust: dust.u.uColor.value,
     saved() { if (parts.shield) { burst = 0.001; has.shield = 1 } },
-    /** power, left (seconds it still has, if known), move, speed, spots of the rig, at (place in the world), high (above the floor) */
-    update(dt, { power, left, move, speed, spots, at, high: y, landed, scale }) {
+    /** Makes and shows every part for one picture. */
+    warm() { for (const k of ['shield', 'magnet', 'boost']) { const { shell, mesh, u } = need(k); u.uIn.value = 1; (shell ?? mesh).visible = true } dust.mesh.visible = true },
+    /** powers { magnet, shield, boost, sprint }: seconds each still has, move, speed, spots of the rig, at (place in the world), high (above the floor) */
+    update(dt, { powers, move, speed, spots, at, high: y, landed, scale }) {
       time += dt
       spot.position.set(0, 0.012 - y, move === 'slide' ? 0.08 : 0)
-      spot.scale.setScalar((move === 'slide' || move === 'fall' ? 1.5 : 1.05) * scale * (1 + y * 0.35))
+      spot.scale.setScalar((move === 'slide' || move in HITS ? 1.5 : 1.05) * scale * (1 + y * 0.35))
       spot.material.uniforms.uDark.value = 0.62 * max(0.12, 1 - y * 0.62)
 
-      const kind = power === 'sprint' || power === 'multiplier' ? 'boost' : power
       for (const k of ['shield', 'magnet', 'boost']) {
-        const on = k === kind && !(k === 'shield' && burst > 0)
+        const left = powers?.[k] || (k === 'boost' && powers?.sprint) || 0, on = left > 0 && !(k === 'shield' && burst > 0)
         if (on) need(k)
         const part = parts[k]
         if (!part) continue
         has[k] = on ? min(1, has[k] + dt * 3.6) : max(0, has[k] - dt * (k === 'shield' && burst ? 0 : 4))
         const mesh = part.shell ?? part.mesh, u = part.u
         // the last two seconds come and go
-        const waning = on && left != null && left < 2 ? 0.62 + 0.38 * cos(left * PI * 4) : 1
+        const waning = on && left < 2 ? 0.62 + 0.38 * cos(left * PI * 4) : 1
         mesh.visible = has[k] > 0 && !(k === 'boost' && calm.matches)
         if (!calm.matches || k === 'shield') u.uTime.value = time
         if (k === 'shield') {
@@ -235,7 +237,7 @@ export default function makeAura() {
           mesh.position.y = 0.86 * scale - (move === 'slide' ? 0.3 : 0)
         } else {
           u.uIn.value = has[k] * waning
-          if (k === 'boost') u.uColor.value.set(power === 'sprint' ? '#6fe05f' : '#ffc22e')
+          if (k === 'boost') u.uColor.value.set(powers?.sprint && !powers.boost ? '#6fe05f' : '#ffc22e')
         }
       }
 
