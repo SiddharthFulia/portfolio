@@ -86,7 +86,7 @@ export const toneGenerator = {
           {sweep && !to && <Note kind="error">Write where the slide ends, from 1 to 22,000 Hz.</Note>}
           <div className="md-bar md-center">
             <Button variant="secondary" disabled={!hz} onClick={() => step(0.5)}>Octave down</Button>
-            <Button variant="primary" className="!min-h-[56px] !px-8" disabled={bad} onClick={go} icon={tone.on ? <Square size={17} aria-hidden /> : <Play size={17} aria-hidden />}>{tone.on ? "Stop" : "Play"}</Button>
+            <Button variant="primary" className="order-first basis-full sm:order-none sm:basis-auto !min-h-[56px] !px-8" disabled={bad} onClick={go} icon={tone.on ? <Square size={17} aria-hidden /> : <Play size={17} aria-hidden />}>{tone.on ? "Stop" : "Play"}</Button>
             <Button variant="secondary" disabled={!hz} onClick={() => step(2)}>Octave up</Button>
           </div>
           <div className="tl-field"><p className="tl-label"><span className="inline-flex items-center gap-2"><Volume2 size={16} aria-hidden />Volume</span><b>{volume}%</b></p><Slider min={0} max={100} value={volume} onChange={(v) => set({ volume: v })} aria-label="Volume" /></div>

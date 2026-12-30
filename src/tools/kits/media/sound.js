@@ -17,6 +17,7 @@ function lengthOf(file) {
 }
 /** A sound file, or the sound of a film: { rate, chs }. It keeps the rate it was made with. */
 export async function openSound(file) {
+  if (!globalThis.OfflineAudioContext) problem("This browser can't work with sound here. Chrome, Edge, Firefox and Safari can.");
   const long = await lengthOf(file); // a fresh recording can say Infinity
   if ((Number.isFinite(long) && long > MOST) || file.size > 6e8) problem(`"${file.name}" is longer than 45 minutes or too large for the memory of a browser. Cut it into parts first, with a program on your computer.`);
   const bytes = await file.arrayBuffer(), rate = Math.min(192000, Math.max(8000, rateOf(new Uint8Array(bytes)) ?? 48000));

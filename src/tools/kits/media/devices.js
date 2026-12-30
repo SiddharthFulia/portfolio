@@ -1,6 +1,7 @@
 // Microphone, camera and screen. Nothing is asked for before a button was
 // pressed, and everything is switched off when the tool is left.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { notice } from "../../../lib/notice";
 
 const NAMES = { mic: "the microphone", camera: "the camera", screen: "the screen", both: "the camera or the microphone" };
 /** Why it did not work, in words that say what to do. */
@@ -40,6 +41,7 @@ export function useAudio() {
   const ref = useRef(null);
   useEffect(() => () => { ref.current?.ctx.close(); ref.current = null; }, []);
   return useCallback(async () => {
+    if (!window.AudioContext) { notice.warning("This browser can't play sounds here. Chrome, Edge, Firefox and Safari can."); return new Promise(() => {}); }
     if (!ref.current) {
       const ctx = new AudioContext(), out = ctx.createGain();
       guarded(ctx, out);
