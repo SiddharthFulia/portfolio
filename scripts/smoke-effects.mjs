@@ -124,6 +124,103 @@ const photoTrail = (path, name, chosen) => ({ name: 'photo-trail', path,
     ok('and stay so under the pointer', await fallen(page) === 3 && await page.evaluate(() => document.querySelector('.trail-sheet').getAnimations({ subtree: true }).length) === 0)
   } })
 
+/* ── The floating way into "Missing a tool?" on /tools ──
+   In every size it has to keep clear of what somebody may want to press. */
+async function wishPill(page, ok) {
+  for (const [width, height] of [[1440, 900], [1366, 650], [768, 1024], [390, 844], [360, 640], [844, 390]]) {
+    const size = `${width}x${height}`, touch = width < 800 || height < 500
+    const ctx = await page.context().browser().newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+    await ctx.route((url) => url.origin !== ORIGIN, (route) => route.abort())
+    const p = await ctx.newPage()
+    // An emulated phone has no keyboard: keyboard(n) says that one covers the lowest n px.
+    await p.addInitScript(() => { const eye = Object.assign(new EventTarget(), { offsetTop: 0, scale: 1 }); let keys = 0; Object.defineProperty(eye, 'height', { get: () => innerHeight - keys }); Object.defineProperty(window, 'visualViewport', { value: eye }); window.keyboard = (n) => { keys = n; eye.dispatchEvent(new Event('resize')) } })
+    await p.goto(`${BASE}/tools`)
+    await p.locator('.tl-examples').waitFor()
+    await p.waitForTimeout(600)
+    const at = (y) => p.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y)
+    const look = () => p.evaluate(() => {
+      const el = document.querySelector('.wp'), on = 'on' in el.dataset
+      if (!on) return { on }
+      const box = (b) => b.getBoundingClientRect(), hits = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+      const small = 'small' in el.dataset, whole = box(el), h = whole.height
+      const mine = small ? { left: whole.right - h, right: whole.right, top: whole.top, bottom: whole.bottom } : whole // the small one is the right end
+      const under = [...document.querySelectorAll('button[aria-label="Back to top"], .tl-star, .rail-dock, body footer, .wi-way, .tl-foot')].filter((b) => b.offsetWidth && hits(mine, box(b)) && getComputedStyle(b).display !== 'none')
+      return { on, small, h, inside: mine.left >= 0 && mine.right <= innerWidth && mine.bottom <= innerHeight && mine.top >= 0, under: under.map((b) => b.className || b.tagName) }
+    })
+    const settle = () => p.waitForTimeout(60)
+    const top = await look()
+    await at(500); await settle(); await at(1600)
+    await p.waitForTimeout(250)
+    const down = await look()
+    await p.waitForTimeout(1300)
+    const rest = await look()
+    await at(1500); await p.waitForTimeout(150)
+    const up = await look()
+    ok(`${size}: not at the top, a mark on the way down, open at rest and on the way up`, !top.on && down.on && down.small && rest.on && !rest.small && up.on && !up.small && rest.h >= 44, JSON.stringify([top, down, rest, up]))
+    const wrong = new Set()
+    const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+    for (let i = 0; i <= 24; i++) {
+      await at(500 + ((end - 500) * i) / 24)
+      await p.waitForTimeout(i % 6 ? 90 : 1000)
+      const now = await look()
+      if (now.on && (!now.inside || now.under.length)) wrong.add(`${now.inside ? '' : 'outside '}${now.under.join()}`)
+    }
+    await at(end * 2)
+    ok(`${size}: it lies on no button, not on the rail, and leaves at the foot of the page`, !wrong.size && await until(p, () => !('on' in document.querySelector('.wp').dataset)), [...wrong].join('; '))
+    await at(1600)
+    await until(p, () => 'on' in document.querySelector('.wp').dataset && !('small' in document.querySelector('.wp').dataset))
+    const button = p.locator('.wp-ask'), room = await p.locator('.wp').boundingBox()
+    const press = (x, y) => (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y))
+    await p.waitForTimeout(500)
+    await press(room.x + 70, room.y + room.height / 2)
+    await p.locator('.ws-send').waitFor()
+    await p.waitForTimeout(700)
+    ok(`${size}: it opens the window, which fits, with the button to send in reach`, await p.evaluate(() => {
+      const r = document.querySelector('.wish-panel').getBoundingClientRect(), side = document.querySelector('.ws-send').closest('.ws-side'), scrolls = [side, side.parentElement].find((el) => el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY === 'auto')
+      if (scrolls) scrolls.scrollTop = 9999
+      const s = document.querySelector('.ws-send').getBoundingClientRect(), x = document.querySelector('.wish-close').getBoundingClientRect()
+      return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1 && s.bottom <= innerHeight && s.top > r.top && x.width >= 44 && !document.querySelector('.wp[data-on]') && document.querySelector('.wish-panel').scrollWidth <= document.querySelector('.wish-panel').clientWidth
+    }))
+    if (width < 400) {
+      const free = []
+      for (const field of ['.ws-text', '.ws input[type=email]']) {
+        await p.locator(field).tap()
+        await p.evaluate(() => window.keyboard(Math.round(innerHeight * 0.42)))
+        await p.waitForTimeout(400)
+        free.push(await p.evaluate((sel) => { const line = window.visualViewport.height, f = document.querySelector(sel).getBoundingClientRect(), foot = document.querySelector('.ws-foot').getBoundingClientRect(), head = document.querySelector('.wish-head').getBoundingClientRect(); return document.activeElement.matches(sel) && f.top >= head.bottom - 1 && f.bottom <= foot.top + 1 && document.querySelector('.ws-send').getBoundingClientRect().bottom <= line }, field))
+        await p.evaluate(() => { document.activeElement.blur(); window.keyboard(0) })
+      }
+      ok(`${size}: with the keyboard up, the field and the button to send are both free`, free.every(Boolean), free.join())
+    }
+    if (width === 390) {
+      const pull = await ctx.newCDPSession(p), touchAt = (type, y) => pull.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 150, y }] })
+      await touchAt('touchStart', 60)
+      for (let y = 80; y <= 120; y += 10) { await touchAt('touchMove', y); await p.waitForTimeout(60) }
+      await touchAt('touchEnd')
+      await p.waitForTimeout(500)
+      const stayed = await p.locator('dialog.wish[open]').count() === 1
+      await touchAt('touchStart', 60)
+      for (let y = 80; y <= 420; y += 34) { await touchAt('touchMove', y); await p.waitForTimeout(16) }
+      await touchAt('touchEnd')
+      ok(`${size}: a short pull lets it stand, a long one closes the sheet`, stayed && await until(p, () => !document.querySelector('dialog.wish') && location.pathname === '/tools' && !location.hash))
+    } else {
+      await p.keyboard.press('Escape')
+      await until(p, () => !document.querySelector('dialog.wish'))
+    }
+    ok(`${size}: afterwards the focus is on it again`, await until(p, () => document.activeElement.matches('.wp-ask')))
+    await until(p, () => 'on' in document.querySelector('.wp').dataset && !('small' in document.querySelector('.wp').dataset))
+    await p.waitForTimeout(500)
+    await press(room.x + room.width - 20, room.y + room.height / 2)
+    const away = await until(p, () => !('on' in document.querySelector('.wp').dataset))
+    await p.reload()
+    await p.locator('.tl-examples').waitFor()
+    await at(500); await settle(); await at(1600)
+    await p.waitForTimeout(1200)
+    ok(`${size}: put away, it stays away in this tab`, away && !(await look()).on && await button.isHidden())
+    await ctx.close()
+  }
+}
+
 /* ── Headlines: on no page may one cover, touch or cross anything else ──
    Every page of the site, with two games, two topics and two tools for the many
    that share one frame. Each page is opened by a real click on a link next to the headline,
@@ -1022,15 +1119,34 @@ const EFFECTS = [
   // build with VITE_APP_EMAILJS_SERVICE_ID, _TEMPLATE_ID and _PUBLIC_KEY set to anything.
   { name: 'wish', path: '/tools',
     async live(page, ok) {
-      const mails = [], field = page.locator('.ws-text'), send = page.getByRole('button', { name: 'Ask for this tool' }).last(), note = page.locator('.ws .tl-note')
-      let answer = 400
-      await page.route('https://api.emailjs.com/**', (route) => { mails.push(route.request().postDataJSON().template_params); return route.fulfill({ status: answer, body: answer === 200 ? 'OK' : 'no', headers: { 'access-control-allow-origin': '*' } }) })
-      ok('the form is not loaded before somebody comes near', await page.evaluate(() => !document.querySelector('.ws') && !performance.getEntriesByType('resource').some((r) => /WishForm/.test(r.name))))
-      const room = page.locator('.tl-wish-room'), high = await room.evaluate((el) => el.offsetHeight)
-      await show(room)
-      await field.waitFor()
-      ok('its room was kept free', await room.evaluate((el) => el.offsetHeight) === high, `${high} px`)
+      const mails = [], field = page.locator('.ws-text'), email = page.locator('.ws input[type=email]'), send = page.locator('.ws-send'), note = page.locator('.ws .tl-note')
+      const first = page.locator('.tl-examples').getByRole('button', { name: 'Missing a tool?' })
+      let answer = 400, wait = 0
+      const mail = (p) => p.route('https://api.emailjs.com/**', async (route) => { mails.push(route.request().postDataJSON().template_params); await new Promise((r) => setTimeout(r, wait)); return route.fulfill({ status: answer, body: answer === 200 ? 'OK' : 'no', headers: { 'access-control-allow-origin': '*' } }) }).then(() => p)
+      await mail(page)
+      const gone = () => until(page, () => !document.querySelector('dialog.wish'))
+      const shut = async () => await gone() && await page.evaluate(() => location.pathname === '/tools' && !location.hash && document.documentElement.style.overflow === '')
+      const back = () => until(page, () => document.activeElement?.textContent === 'Missing a tool?' && !!document.activeElement.closest('.tl-examples'))
+      const open = async (way = first) => { await way.click(); await field.waitFor(); await until(page, () => document.activeElement.matches('.ws-text')) }
+      const loaded = () => page.evaluate(() => performance.getEntriesByType('resource').some((r) => /WishForm/.test(r.name)))
+
+      // The way in, and the window
+      const chip = await first.boundingBox(), search = await page.locator('.tl-find').boundingBox()
+      ok('the way in is on the first screen, below the search and smaller', chip.y > search.y + search.height && chip.y + chip.height < 900 && chip.height >= 44 && chip.width < search.width / 2)
+      ok('the form is not loaded with the page, and there is no section for it at the end', !await loaded() && await page.locator('.ws, #wish').count() === 0)
+      await first.hover()
+      ok('reaching for it loads the form', await until(page, () => performance.getEntriesByType('resource').some((r) => /WishForm/.test(r.name))))
+      await page.evaluate(() => scrollTo(0, 60))
+      await open()
       const opened = Date.now()
+      ok('a press opens the window, the field has the focus, the address says so', await page.evaluate(() => document.querySelector('dialog.wish').matches(':modal') && location.hash === '#wish'))
+      await page.mouse.move(60, 450)
+      await page.mouse.wheel(0, 900)
+      await page.waitForTimeout(500)
+      ok('the page behind it stands still', await page.evaluate(() => scrollY) === 60)
+      const inside = new Set()
+      for (let i = 0; i < 30; i++) { await page.keyboard.press('Tab'); inside.add(await page.evaluate(() => document.activeElement === document.body ? 'none' : document.activeElement.closest('dialog.wish') ? 'in' : 'out')) }
+      ok('the focus stays inside', inside.has('in') && !inside.has('out'), [...inside].join())
       const card = () => page.evaluate(() => ({ name: document.querySelector('.ws-name').innerText.trim(), icon: !!document.querySelector('.ws-icon g'), ink: +document.querySelector('.ws-plan').style.getPropertyValue('--ink'), shelf: document.querySelector('.ws-title span:last-child').textContent }))
       const empty = await card()
       ok('the plan starts empty', !empty.name && !empty.icon && empty.ink === 0 && empty.shelf === 'Any shelf')
@@ -1039,48 +1155,111 @@ const EFFECTS = [
       ok('the card follows the words and the shelf', await until(page, () => document.querySelector('.ws-icon g') && document.querySelector('.ws-title span:last-child').textContent === 'PDF') && /^Merges two PDFs/.test((await card()).name) && (await card()).ink === 1, (await card()).name)
       ok('tools that may do it already are offered', await until(page, () => { const n = document.querySelectorAll('.ws-near[data-open] a').length; return n > 0 && n < 4 && !!document.querySelector('.ws-near a[href="/tools/merge-pdf"]') }))
 
-      await page.locator('.ws').getByLabel(/^Your email/).fill('sam@example')
+      // Four ways out; the words stay and the focus goes back
+      const kept = () => field.inputValue().then((v) => /signs the last page$/.test(v))
+      for (const [how, leave] of [['Escape', () => page.keyboard.press('Escape')], ['Escape twice', () => page.keyboard.press('Escape').then(() => page.keyboard.press('Escape'))], ['Back', () => page.goBack()], ['the cross', () => page.getByRole('button', { name: 'Close' }).dblclick()], ['a press outside', () => page.mouse.click(12, 500)]]) {
+        await leave()
+        const left = await shut(), focus = await back()
+        await open()
+        ok(`${how} closes it, stays on the page and gives the focus back; what was written is there`, left && focus && await kept(), `${left} ${focus}`)
+      }
+
+      // What is not sent
+      await email.fill('sam@example')
       await send.click()
       ok('an address that is not complete is named beside its field', await until(page, () => document.activeElement.matches('.ws input[type=email][aria-invalid]') && !!document.getElementById(document.activeElement.getAttribute('aria-describedby'))))
-      await page.locator('.ws').getByLabel(/^Your email/).fill('sam@example.com')
-      await page.waitForTimeout(Math.max(0, 3200 - (Date.now() - opened)))
+      await email.fill('sam@example.com')
+      await page.waitForTimeout(Math.max(0, 3200 - (Date.now() - opened)) + 3200)
       await page.locator('.ws-trap input').evaluate((el) => { el.value = 'filled by a machine' })
       await send.click()
       ok('the hidden field stops it', await note.waitFor().then(() => true) && !mails.length)
       await page.locator('.ws-trap input').evaluate((el) => { el.value = '' })
-
       await send.click()
       const why = () => note.innerText({ timeout: 1000 }).catch(() => '')
       await until(page, () => /did not go through|cannot send mail/.test(document.querySelector('.ws .tl-note')?.textContent))
       const keys = !/cannot send mail/.test(await why())
       const link = decodeURIComponent(await note.locator('a').getAttribute('href'))
-      ok('when it fails nothing is lost, and the same text goes by mail', /signs the last page$/.test(await field.inputValue()) && /^mailto:[^]*merges two PDFs[^]*Shelf: PDF[^]*Address: sam@example\.com[^]*Page: .*\/tools$/.test(link), await why())
+      ok('when it fails nothing is lost, and the same text goes by mail', await kept() && /^mailto:[^]*merges two PDFs[^]*Shelf: PDF[^]*Address: sam@example\.com[^]*Page: .*\/tools$/.test(link), await why())
       await page.reload()
-      await show(room)
       await field.waitFor()
-      ok('and it is all there after a reload', /signs the last page$/.test(await field.inputValue()) && (await card()).shelf === 'PDF')
+      ok('after a reload the window is open again with all of it', await kept() && (await card()).shelf === 'PDF')
+
+      // The search hands its words over
+      await page.keyboard.press('Escape')
+      ok('and still closes', await shut())
+      await page.evaluate(() => sessionStorage.removeItem('sid-wish'))
+      await page.locator('.tl-find input').fill('xylophone zeppelin')
+      await open(page.getByRole('button', { name: 'Ask for this tool' }))
+      ok('a search without a result hands its words over', await field.inputValue() === 'xylophone zeppelin')
+      await page.keyboard.press('Escape')
+      await shut()
+      await page.locator('.tl-find input').fill('merge two pdfs')
+      const line = page.getByRole('button', { name: 'Ask for the tool' })
+      await line.waitFor()
+      await open(line)
+      ok('so does the line below the hits, in place of the older words', await field.inputValue() === 'merge two pdfs')
+      await page.keyboard.press('Escape')
+      await shut()
+      ok('the search is still there afterwards', await page.locator('.tl-find input').inputValue() === 'merge two pdfs' && await until(page, () => location.search === '?find=merge+two+pdfs'))
+      await page.getByRole('button', { name: 'Show all tools' }).click()
+
+      // From a link, and from a tool
+      await page.goto('about:blank')
+      await page.goto(`${BASE}/tools#wish`)
+      await field.waitFor()
+      await page.waitForTimeout(900)
+      ok('/tools#wish opens it, and it stays open', await page.locator('dialog.wish[open]').count() === 1)
+      await page.keyboard.press('Escape')
+      ok('there too it closes and /tools stays', await shut())
+      await page.goto(`${BASE}/tools/merge-pdf`)
+      await open(page.getByRole('button', { name: 'Missing a tool? Ask for it' }))
+      ok('on the page of a tool it opens over that tool', await page.evaluate(() => location.pathname === '/tools/merge-pdf'))
+      await page.keyboard.press('Escape')
+      ok('and leaves you there', await gone() && await page.evaluate(() => location.pathname === '/tools/merge-pdf' && !location.hash))
+      await wishPill(page, ok)
       if (!keys) return
+
+      // Sending
+      await page.goto('about:blank')
+      await page.goto(`${BASE}/tools`)
+      await page.evaluate(() => sessionStorage.setItem('sid-wish', JSON.stringify({ text: 'I need a tool that merges two PDFs and signs the last page', shelf: 'pdf', email: 'sam@example.com' })))
+      await open()
       await page.waitForTimeout(3200)
       answer = 200
+      wait = 2500
       mails.length = 0
-      await send.dblclick()
-      ok('the card is stamped, the letter is gone', await until(page, () => !!document.querySelector('.ws-done') && !!document.querySelector('.ws-stamp') && !document.querySelector('body > .ws-letter')))
-      const [mail] = mails
-      ok('sent once, with the fields the template needs', mails.length === 1 && Object.keys(mail).sort().join() === 'from_email,from_name,message,time,to_email,to_name' && mail.from_email === 'sam@example.com' && /What it should do:\n.*merges two PDFs.*\n\nShelf: PDF\n\nAddress: sam@example\.com\n\nPage: /.test(mail.message), `${mails.length} mail`)
-      ok('the draft is cleared', await page.evaluate(() => sessionStorage.getItem('sid-wish')) === null)
-      ok('and everything rests', await until(page, () => !document.querySelector('.ws').getAnimations({ subtree: true }).length))
-
-      await page.locator('.tl-find input').fill('xylophone zeppelin')
-      await page.getByRole('button', { name: 'Ask for this tool' }).first().click()
-      ok('a search without a result hands its words over', await until(page, () => document.querySelector('.ws-text')?.value === 'xylophone zeppelin' && document.activeElement.matches('.ws-text')))
+      await email.press('Enter')
+      await send.dblclick({ force: true })
+      await page.keyboard.press('Escape')
+      await shut()
+      await first.click()
+      ok('closed and opened again while it is on its way, it still says so', await until(page, () => document.querySelector('.ws-send')?.getAttribute('aria-busy') === 'true'))
+      await send.click({ force: true })
+      ok('the card is stamped, the letter is gone', await until(page, () => !!document.querySelector('.ws-done') && !!document.querySelector('.ws-stamp') && !document.querySelector('.ws-letter')))
+      const [sent] = mails
+      ok('sent once, with the fields the template needs', mails.length === 1 && Object.keys(sent).sort().join() === 'from_email,from_name,message,time,to_email,to_name' && sent.from_email === 'sam@example.com' && /What it should do:\n.*merges two PDFs.*\n\nShelf: PDF\n\nAddress: sam@example\.com\n\nPage: .*\/tools$/.test(sent.message), `${mails.length} mail`)
+      ok('the draft is cleared, and the way to say thanks is there', await page.evaluate(() => sessionStorage.getItem('sid-wish') === null && !!document.querySelector('.ws-done a[href="https://ko-fi.com/siddharthfulia"]')))
+      ok('and everything rests', await until(page, () => !document.querySelector('dialog.wish').getAnimations({ subtree: true }).length))
+      await page.getByRole('button', { name: 'Ask for another tool' }).click()
+      await field.fill('A tuner for my xylophone')
+      wait = 1200
       await send.click()
-      await page.locator('.ws-done').waitFor()
-      ok('without an address mine stands in for it', mails[1].from_email === mails[1].to_email && /Address: no address left/.test(mails[1].message))
+      await page.keyboard.press('Escape')
+      ok('closed for good while it is on its way: a notice says that it arrived', await shut() && await until(page, () => /on its way\. Thank you/.test(document.querySelector('[role=status]')?.parentElement.textContent + document.body.innerText)))
+      ok('without an address mine stands in for it', mails.length === 2 && mails[1].from_email === mails[1].to_email && /Address: no address left/.test(mails[1].message))
     },
     async calm(page, ok) {
-      await page.evaluate(() => document.querySelector('.tl-wish-room').scrollIntoView())
+      await page.locator('.tl-examples').getByRole('button', { name: 'Missing a tool?' }).click()
+      ok('the window is there at once', await page.evaluate(() => !!document.querySelector('.wish-panel') && !document.querySelector('.wish-panel').getAnimations().length))
       await page.locator('.ws-text').fill('Turn my handwriting into text')
       ok('the card is complete and still', await until(page, () => /^Turn my handwriting/.test(document.querySelector('.ws-name').innerText) && !!document.querySelector('.ws-icon g')) && await page.evaluate(() => document.querySelector('.ws').getAnimations({ subtree: true }).length) === 0)
+      await page.keyboard.press('Escape')
+      ok('and gone at once', await until(page, () => !document.querySelector('dialog.wish')))
+      await page.waitForTimeout(1300)
+      await page.mouse.move(700, 500)
+      for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 300); await page.waitForTimeout(40) }
+      const width = () => page.evaluate(() => { const b = document.querySelector('.wp[data-on] .wp-away'); return b && getComputedStyle(b).opacity === '1' })
+      ok('the floating way in does not change its size', await until(page, () => !!document.querySelector('.wp[data-on]')) && await width())
     } },
   { name: 'the lodge', path: '/lodge', watch: '.lodge-canvas',
     async live(page, ok) {
