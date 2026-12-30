@@ -1,15 +1,65 @@
-/* City Builder: the tax under the tools. */
+/* City Builder: tools and tax under the map, and what a place says about itself. */
 
-.city-tax { padding: 6px 12px 2px; border: 1px solid var(--line); border-radius: 11px; background: rgb(var(--surface-1-c) / 0.7); }
-.city-tax .ant-slider { margin: 4px 6px; }
-.city-tax b { font-size: 0.875rem; }
+.city-dock { align-items: center; }
+.city-want { display: inline-flex; align-items: center; gap: 2px; }
+.city-want i { width: 5px; height: 5px; background: rgb(var(--ink-1-c) / 0.2); }
+.city-want i[data-on] { background: #a3d95c; }
 
-@media (max-width: 1023px) {
-  .city-tax { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: 0 12px; min-height: 44px; }
-  .city-says { display: none; }
-  .city-tax .ant-slider { margin: 0 6px; }
+.city-tax { min-width: 0; padding: 0 6px; }
+.city-tax .ant-slider { margin: 6px; }
+.city-tax p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 0.875rem; line-height: 1.25; color: rgb(var(--ink-2-c)); }
+.city-tax b { font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
+.city-tax b[data-minus] { color: #ff9c86; }
+.city-tax b[data-plus] { color: #ffd65a; }
+
+.city-tip {
+  position: absolute;
+  top: var(--y);
+  left: clamp(104px, var(--x), calc(100% - 104px));
+  z-index: 3;
+  width: max-content;
+  max-width: 208px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgb(var(--surface-1-c) / 0.94);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  color: rgb(var(--ink-2-c));
+  transform: translateX(-50%);
+  pointer-events: none;
 }
+.city-tip[data-up] { top: auto; bottom: var(--y); }
+.city-tip b { display: block; font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
+.city-tip[data-bad] span { color: #ffab97; }
+/* A finger would cover it: it stands at the edge that is far from the hand. */
+.city-tip[data-touch] { top: 8px; bottom: auto; left: 50%; }
+.city-tip[data-touch]:not([data-up]) { top: auto; bottom: 8px; }
+
+.city-undo { position: absolute; top: 58px; left: 50%; z-index: 3; min-height: 44px; font-weight: 700; transform: translateX(-50%); }
+
+@media (min-width: 1024px) {
+  .city-dock { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: 14px; padding: 10px; }
+  .city-dock .tool { display: grid; grid-template: 'art name' auto 'art price' auto / auto minmax(0, 1fr); align-content: center; gap: 2px 8px; min-height: 58px; padding: 4px 8px 4px 6px; font-size: 0.9375rem; text-align: left; }
+  .city-dock .tool-art { grid-area: art; width: 42px; height: 42px; }
+  .city-dock .tool-price { gap: 8px; font-size: 0.875rem; }
+}
+@media (min-width: 1024px) and (max-width: 1429px) { .city-dock .tool { column-gap: 5px; padding-inline: 4px; font-size: 0.875rem; } }
 @media (max-width: 1023px) and (orientation: portrait) {
-  .city-tax { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 10px; }
+  .city-dock .tool-price { gap: 4px; }
+  .city-dock .city-want { flex-direction: column-reverse; gap: 1px; }
+  .city-dock .city-want i { width: 4px; height: 4px; }
+  .city-tax { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; }
+  .city-tax p { flex-direction: column; gap: 0; min-width: 6.5rem; font-size: 0.8125rem; }
+  .city-tax small { display: none; }
 }
-@media (max-width: 1023px) and (orientation: landscape) { .city-tax { padding: 4px 8px 0; } }
+@media (max-width: 379px) { .city-dock .tool-name { letter-spacing: -0.03em; } }
+@media (max-width: 1023px) and (orientation: landscape) {
+  .city-dock { --dock: 8.25rem; align-content: space-between; }
+  .city-dock .tools[data-pairs] .tool { min-height: 62px; }
+  .city-tax { padding: 0 4px; }
+  .city-tax p { flex-wrap: wrap; gap: 0 6px; font-size: 0.75rem; }
+  .city-tax small { display: none; }
+}

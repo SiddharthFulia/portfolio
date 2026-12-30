@@ -8,8 +8,8 @@
 // Put it beside the sections, in the same parent: it sticks inside that.
 import { useEffect, useRef, useState } from "react";
 import CategoryRail from "./CategoryRail";
+import { underHeader } from "./underHeader";
 
-const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 const GAP = 26; // between the row and the heading it lands on
 
 export default function SectionRail({ sections, className = "", ...rail }) {
@@ -22,27 +22,14 @@ export default function SectionRail({ sections, className = "", ...rail }) {
 
   useEffect(() => {
     const el = dock.current;
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (y !== last) away.current = y > last && y > 160; // as in Navbar.jsx
-      last = y;
-      if (el.hasAttribute("data-below-nav") === away.current) {
-        const was = el.getBoundingClientRect().top;
-        el.toggleAttribute("data-below-nav", !away.current);
-        const shift = was - el.getBoundingClientRect().top;
-        if (shift && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-          el.firstChild.animate({ transform: [`translateY(${shift}px)`, "none"] }, { duration: 450, easing: EASE });
-      }
+    return underHeader(el, (y, hidden) => {
+      away.current = hidden;
       el.toggleAttribute("data-stuck", el.getBoundingClientRect().top <= parseFloat(getComputedStyle(el).top) + 0.5);
       if (held.current !== null && Math.abs(y - held.current) > 40) {
         held.current = null;
         setHere(seen.current);
       }
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    });
   }, []);
 
   useEffect(() => {

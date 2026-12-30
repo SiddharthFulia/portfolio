@@ -1,14 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getTier } from '../../../lib/perfTier';
 
-export function useMedia(query) {
-  const subscribe = useCallback((l) => {
-    const m = window.matchMedia(query);
-    m.addEventListener('change', l);
-    return () => m.removeEventListener('change', l);
-  }, [query]);
-  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
-}
+export { default as useMedia } from '../../../hooks/useMedia';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 

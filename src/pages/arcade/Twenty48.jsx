@@ -1,377 +1,115 @@
-// 2048 — sliding tile merger with smooth animations.
+// 2048: tiles of thirteen woods in a tray on a joiner's bench.
 //
-// Design notes:
-//   • Every "move" is a state transition that produces (a) the new grid
-//     and (b) tile records with { id, value, merged, spawned } flags —
-//     these drive the merge/spawn animations.
-//   • Undo keeps the last 3 grid snapshots + score snapshots. Anything
-//     more would let you brute-force the game.
-//   • The 5x5 mode toggle only affects the initial grid size; scores
-//     for 4x4 and 5x5 are tracked separately in localStorage.
-//   • Swipe: horizontal beats vertical if |dx|>|dy|, threshold 24px.
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import GameOverlay from '../../components/arcade/GameOverlay'
+//   twenty48/engine.js   the game itself; scripts/test-2048.mjs plays it
+//   twenty48/board.js    hands, picture and sound around the engine
+//   twenty48/bench.js    the bench, the tray, the board of samples
+//   twenty48/woods.js    the tiles
+//   twenty48/rules.js    words and settings
+//
+// This file is the frame around it: panel, cards, the size of the board, Undo.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Undo2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { getSfx } from '../../components/arcade/sfx'
-import { Button } from '../../components/ui'
+import { fillStage } from '../../components/arcade/stageCanvas'
+import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
-import './twenty48.css'
+import { Button } from '../../components/ui'
+import makeBoard from './twenty48/board'
+import { CUSTOM_SCHEMA, DIFFICULTIES, RULES } from './twenty48/rules'
+import { woodOf } from './twenty48/woods'
+import './twenty48/twenty48.css'
 
-const RULES = [
-  { heading: 'Goal', body: 'Slide the numbered tiles until two matching numbers touch, merging into their sum. Keep merging until you build the target tile (default 2048) — reach it and you win, but you can keep playing to chase 4096, 8192 and beyond.' },
-  { heading: 'Controls', body: 'Arrow keys or WASD slide every tile in that direction. On mobile, swipe from anywhere on the board. U or Z takes back your last moves (up to 20 on Easy, 5 on Medium, 1 on Hard). Space pauses. Every move causes one new 2 (or occasional 4) to spawn on a random empty cell.' },
-  { heading: 'Scoring', body: 'Each merge adds the value of the resulting tile to your score. 4+4=8 earns 8 pts, 512+512=1024 earns 1024 pts. Best scores are tracked separately per grid size.' },
-  { heading: 'Game over', body: 'When the board is full AND no adjacent tiles match in any direction, no move can be made — the game ends. Use Undo (if you have any left) or start over.' },
-  { heading: 'Spawn probabilities', body: 'After every move, 90% chance the new tile is a 2, 10% chance a 4. Every spawn is on a uniformly-random empty cell.' },
-  { heading: 'Difficulty', body: 'Easy uses a 3×3 grid with generous undo and a 256 target. Medium is the classic 4×4 to 2048. Hard is 5×5 with target 4096, and you can take back only one move. Custom exposes grid size, undo budget and target tile.' },
+const CONTROLS = [
+  { key: '↑↓←→', label: 'Slide' },
+  { key: 'WASD', label: 'Slide too' },
+  { key: 'U / Z', label: 'Undo' },
+  { key: 'Space', label: 'Pause' },
+  { key: 'Swipe', label: 'Slide the tiles', only: 'touch' },
 ]
-
-const DIFFICULTIES = {
-  Easy:   { size: 3, undoBudget: 20, target: 256 },
-  Medium: { size: 4, undoBudget: 5,  target: 2048 },
-  Hard:   { size: 5, undoBudget: 1,  target: 4096 },
-}
-
-const CUSTOM_SCHEMA = {
-  size:       { label: 'Grid size',    min: 3,    max: 6,    step: 1, default: 4 },
-  undoBudget: { label: 'Undo budget',  min: 0,    max: 30,   step: 1, default: 5 },
-  target:     { label: 'Target tile',  min: 512,  max: 8192, step: 512, default: 2048 },
-}
-
-// Tile visual palette — chosen to make each value distinct at a glance.
-const TILE_STYLE = {
-  2:    { bg: 'linear-gradient(145deg,#59617f,#3f4661)', fg: '#f6f7fb', shadow: 'rgba(0,0,0,0.5)' },
-  4:    { bg: 'linear-gradient(145deg,#7a6f9c,#574e7b)', fg: '#fff', shadow: 'rgba(0,0,0,0.5)' },
-  8:    { bg: 'linear-gradient(135deg,#f59e0b,#f97316)', fg: '#000', shadow: 'rgba(245,158,11,0.35)' },
-  16:   { bg: 'linear-gradient(135deg,#f97316,#ef4444)', fg: '#fff', shadow: 'rgba(249,115,22,0.35)' },
-  32:   { bg: 'linear-gradient(135deg,#ef4444,#e11d48)', fg: '#fff', shadow: 'rgba(239,68,68,0.35)' },
-  64:   { bg: 'linear-gradient(135deg,#e11d48,#be185d)', fg: '#fff', shadow: 'rgba(225,29,72,0.4)' },
-  128:  { bg: 'linear-gradient(135deg,#be185d,#7c3aed)', fg: '#fff', shadow: 'rgba(190,24,93,0.5)' },
-  256:  { bg: 'linear-gradient(135deg,#7c3aed,#4f46e5)', fg: '#fff', shadow: 'rgba(124,58,237,0.55)' },
-  512:  { bg: 'linear-gradient(135deg,#4f46e5,#0ea5e9)', fg: '#fff', shadow: 'rgba(79,70,229,0.6)' },
-  1024: { bg: 'linear-gradient(135deg,#0ea5e9,#06b6d4)', fg: '#001b26', shadow: 'rgba(14,165,233,0.7)' },
-  2048: { bg: 'linear-gradient(135deg,#facc15,#f59e0b,#ef4444)', fg: '#000', shadow: 'rgba(250,204,21,0.7)' },
-  4096: { bg: 'linear-gradient(135deg,#22c55e,#84cc16)', fg: '#001b0a', shadow: 'rgba(34,197,94,0.7)' },
-  8192: { bg: 'linear-gradient(135deg,#22d3ee,#a855f7,#ec4899)', fg: '#fff', shadow: 'rgba(168,85,247,0.7)' },
-}
-
-// Share of a tile that the number may take.
-const fontFor = (v) => v < 100 ? 0.48 : v < 1000 ? 0.41 : v < 10000 ? 0.33 : 0.27
-const look = (v) => {
-  const { bg, fg, shadow } = TILE_STYLE[v] || TILE_STYLE[8192]
-  return { background: bg, color: fg, boxShadow: `0 8px 22px -8px ${shadow}, inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -3px 0 rgba(0,0,0,0.18)` }
-}
-
-let idCounter = 1
-const nextId = () => idCounter++
-
-function newTile(value) {
-  return { id: nextId(), value, merged: false, spawned: true }
-}
-
-function emptyGrid(n) {
-  return Array.from({ length: n }, () => Array(n).fill(null))
-}
-
-function coordsFor(grid) {
-  const n = grid.length
-  const out = []
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out.push({ x, y })
-  return out
-}
-
-function spawnRandom(grid) {
-  const empties = coordsFor(grid).filter(({ x, y }) => !grid[y][x])
-  if (!empties.length) return grid
-  const spot = empties[(Math.random() * empties.length) | 0]
-  const value = Math.random() < 0.9 ? 2 : 4
-  grid[spot.y][spot.x] = newTile(value)
-  return grid
-}
-
-function cloneGrid(grid) {
-  return grid.map((row) => row.map((c) => (c ? { ...c, merged: false, spawned: false } : null)))
-}
-
-function slideRowLeft(row) {
-  const n = row.length
-  const filled = row.filter(Boolean).map((t) => ({ ...t, merged: false, spawned: false }))
-  const out = []
-  let gained = 0
-  for (let i = 0; i < filled.length; i++) {
-    const a = filled[i]
-    const b = filled[i + 1]
-    if (b && a.value === b.value) {
-      const merged = { id: nextId(), value: a.value * 2, merged: true, spawned: false }
-      out.push(merged)
-      gained += merged.value
-      i++
-    } else {
-      out.push(a)
-    }
-  }
-  while (out.length < n) out.push(null)
-  return { row: out, gained }
-}
-
-function moveLeft(grid) {
-  let gained = 0, changed = false
-  const out = grid.map((row) => {
-    const before = row.map((t) => t?.id ?? null)
-    const { row: nr, gained: g } = slideRowLeft(row)
-    gained += g
-    const after = nr.map((t) => t?.id ?? null)
-    if (before.length !== after.length ||
-        before.some((v, i) => v !== after[i])) changed = true
-    return nr
-  })
-  return { grid: out, gained, changed }
-}
-
-function transpose(grid) {
-  const n = grid.length
-  const out = Array.from({ length: n }, () => Array(n).fill(null))
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[x][y] = grid[y][x]
-  return out
-}
-
-function reverseRows(grid) {
-  return grid.map((row) => row.slice().reverse())
-}
-
-function applyMove(grid, dir) {
-  let g = cloneGrid(grid)
-  if (dir === 'left') {
-    return moveLeft(g)
-  } else if (dir === 'right') {
-    const rev = reverseRows(g)
-    const { grid: mg, gained, changed } = moveLeft(rev)
-    return { grid: reverseRows(mg), gained, changed }
-  } else if (dir === 'up') {
-    const t = transpose(g)
-    const { grid: mg, gained, changed } = moveLeft(t)
-    return { grid: transpose(mg), gained, changed }
-  } else if (dir === 'down') {
-    const t = transpose(g)
-    const rev = reverseRows(t)
-    const { grid: mg, gained, changed } = moveLeft(rev)
-    return { grid: transpose(reverseRows(mg)), gained, changed }
-  }
-  return { grid: g, gained: 0, changed: false }
-}
-
-function isGameOver(grid) {
-  const n = grid.length
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    if (!grid[y][x]) return false
-    if (x + 1 < n && grid[y][x + 1]?.value === grid[y][x].value) return false
-    if (y + 1 < n && grid[y + 1][x]?.value === grid[y][x].value) return false
-  }
-  return true
-}
-
-function hasTarget(grid, target = 2048) {
-  return grid.flat().some((t) => t && t.value >= target)
-}
+const MODES = ['Easy', 'Medium', 'Hard', 'Custom']
+const SIZES = [{ key: 4, label: '4 × 4' }, { key: 5, label: '5 × 5' }]
+const bestKey = (n) => `arcade.2048.best.${n}`
+const savedBest = (n) => { try { return Number(localStorage.getItem(bestKey(n))) || 0 } catch { return 0 } }
 
 export default function Twenty48() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('twenty48'))
-  const [customValues, setCustomValues] = useState(() => savedCustom('twenty48', CUSTOM_SCHEMA))
-  const cfg = useMemo(
-    () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
-    [difficulty, customValues],
-  )
-  // Board size always comes from the grid itself. Holding it in its own state
-  // rendered a 5×5 board over a 4×4 grid for one frame and crashed the page.
-  const [grid, setGrid] = useState(() => spawnRandom(spawnRandom(emptyGrid(cfg.size || 4))))
-  const size = grid.length
-  const [score, setScore] = useState(0)
-  const [bests, setBests] = useState(() => Object.fromEntries(
-    [3, 4, 5, 6].map((n) => [n, Number(localStorage.getItem(`arcade.2048.best.${n}`) || 0)])
-  ))
-  const [history, setHistory] = useState([])
-  const [status, setStatus] = useState('playing')
-  const [reached2048, setReached2048] = useState(false)
+  const [custom, setCustom] = useState(() => savedCustom('twenty48', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty] ?? DIFFICULTIES.Medium
+  const [status, setStatus] = useState('playing') // playing | paused | over
+  const [ui, setUi] = useState({ score: 0, size: cfg.size, most: 2, left: 0, reached: false, moves: 0 })
+  const [bests, setBests] = useState(() => Object.fromEntries([3, 4, 5, 6].map((n) => [n, savedBest(n)])))
+  const [place, setPlace] = useState(null)
   const [soundOn, toggleSound] = useSound()
-  const [paused, setPaused] = useState(false)
-  const [popup, setPopup] = useState(null)
-  const sfxRef = useRef(getSfx())
+  const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
+  const keys = useHeldKeys((key) => board.current?.key(key))
+  host.current = { cfg, keys, onMode: setStatus, onShow: setUi, onPlaces: setPlace }
+  const { score, size, most, left, reached } = ui, best = bests[size] || 0
+  // The slider of Custom also offers 1536: the first tile to reach that says 2048.
+  const target = 2 ** Math.ceil(Math.log2(cfg.target || 2048))
 
-  const best = bests[size] || 0
-
-
-  const newGame = useCallback((n) => {
-    setGrid(spawnRandom(spawnRandom(emptyGrid(n))))
-    setScore(0)
-    setHistory([])
-    setStatus('playing')
-    setReached2048(false)
+  useEffect(() => {
+    board.current = makeBoard(canvasRef.current, areaRef.current, host)
+    board.current.begin()
+    return () => board.current.close()
   }, [])
-
-  // Custom "Grid size" slider
-  useEffect(() => { if (cfg.size !== size) newGame(cfg.size) }, [cfg.size]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const move = useCallback((dir) => {
-    if (status === 'over' || paused) return
-    const { grid: ng, gained, changed } = applyMove(grid, dir)
-    if (!changed) return
-    setHistory((h) => [{ grid: cloneGrid(grid), score }, ...h].slice(0, Math.max(0, cfg.undoBudget ?? 5)))
-    let after = ng
-    after = spawnRandom(cloneGrid(after))
-    setGrid(after)
-    const newScore = score + gained
-    setScore(newScore)
-    if (gained > 0) {
-      sfxRef.current.pop()
-      setPopup({ text: `+${gained}`, ts: Date.now() })
-    } else {
-      sfxRef.current.chirp()
-    }
-    if (newScore > best) {
-      setBests((b) => ({ ...b, [size]: newScore }))
-      try { localStorage.setItem(`arcade.2048.best.${size}`, String(newScore)) } catch {}
-    }
-    if (!reached2048 && hasTarget(after, cfg.target || 2048)) {
-      setReached2048(true)
-      setStatus('won')
-      sfxRef.current.win()
-    }
-  }, [grid, score, status, paused, size, best, reached2048, cfg])
-
-  // The win banner clears itself; a locked grid ends the run after the slide.
-  // As effects they are cancelled by a restart, which used to end the new game.
+  // Another size in Custom is another board; another target only moves the mark.
+  const sizeSet = useRef(cfg.size)
   useEffect(() => {
-    if (status !== 'won') return
-    const t = setTimeout(() => setStatus('playing'), 3200)
-    return () => clearTimeout(t)
-  }, [status])
+    if (cfg.size !== sizeSet.current) board.current.begin(cfg.size)
+    else board.current.draw()
+    sizeSet.current = cfg.size
+  }, [cfg.size, cfg.target])
   useEffect(() => {
-    if (status !== 'playing' || !isGameOver(grid)) return
-    const t = setTimeout(() => { setStatus('over'); sfxRef.current.death() }, 200)
-    return () => clearTimeout(t)
-  }, [grid, status])
+    if (score <= best) return
+    setBests((b) => ({ ...b, [size]: score }))
+    try { localStorage.setItem(bestKey(size), String(score)) } catch { /* private window */ }
+  }, [score, size, best])
 
-  const undo = useCallback(() => {
-    if (!history.length || paused) return
-    const [last, ...rest] = history
-    setGrid(last.grid)
-    setScore(last.score)
-    setHistory(rest)
-    setStatus('playing')
-    sfxRef.current.chirp()
-  }, [history, paused])
-
-  const reset = useCallback(() => newGame(size), [newGame, size])
-
-  useEffect(() => {
-    if (!popup) return
-    const t = setTimeout(() => setPopup(null), 900)
-    return () => clearTimeout(t)
-  }, [popup])
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d','W','A','S','D'].includes(e.key)) e.preventDefault()
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') move('left')
-      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') move('right')
-      else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') move('up')
-      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') move('down')
-      else if (e.key === 'u' || e.key === 'U' || e.key === 'z' || e.key === 'Z') undo()
-      else if (e.key === 'p' || e.key === 'P') setPaused((p) => !p)
-    }
-    window.addEventListener('keydown', onKey, { passive: false })
-    return () => window.removeEventListener('keydown', onKey)
-  }, [move, undo])
-
-  const touchRef = useRef(null)
-  const onTouchStart = (e) => {
-    const t = e.touches[0]
-    touchRef.current = { x: t.clientX, y: t.clientY }
-  }
-  const onTouchEnd = (e) => {
-    const st = touchRef.current
-    if (!st) return
-    const t = e.changedTouches[0]
-    const dx = t.clientX - st.x
-    const dy = t.clientY - st.y
-    const TH = 24
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < TH) return
-    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left')
-    else                              move(dy > 0 ? 'down' : 'up')
-    touchRef.current = null
-  }
-
-  // In percent of the board: a gap is a ninth of a tile.
-  const cell = 100 / (size + (size + 1) * 0.11), gap = cell * 0.11
-  const spot = (x, y) => ({ left: `${gap + x * (cell + gap)}%`, top: `${gap + y * (cell + gap)}%` })
-
-  const tiles = useMemo(() => {
-    const list = []
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      const t = grid[y][x]
-      if (t) list.push({ ...t, x, y })
-    }
-    return list
-  }, [grid, size])
-
-  const most = tiles.reduce((m, t) => Math.max(m, t.value), 2), target = cfg.target || 2048
+  const again = useCallback(() => board.current.begin(size), [size])
+  const undo = useCallback(() => board.current.undo(), [])
 
   return (
     <GameShell
+      slug="twenty48"
       title="2048"
-      goal={`Slide equal tiles together until one says ${cfg.target}.`}
+      goal={`Slide equal tiles together until one says ${target}.`}
       category="Puzzle"
+      hue="#e0a75c"
       score={score}
       best={best}
-      status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
-      numbers={[{ label: 'Board', value: `${size} × ${size}` }, { label: 'Undo', value: `${history.length} of ${cfg.undoBudget ?? 5}` }]}
+      status={status}
+      end={{
+        title: 'No moves left',
+        text: reached ? `You reached ${target}. The biggest tile says ${most}.` : `The biggest tile says ${most} and is made of ${woodOf(most).name.toLowerCase()}.`,
+        action: 'New game',
+        ...(left ? { other: 'Take back a move', onOther: undo } : {}),
+      }}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={reset}
-      onPause={() => setPaused((p) => !p)}
-      controls={[
-        { key: '↑↓←→', label: 'Slide' },
-        { key: 'WASD', label: 'Slide (alt)' },
-        { key: 'U / Z', label: 'Undo' },
-        { key: 'Swipe', label: 'Slide the tiles' },
-      ]}
+      onRestart={again}
+      onModeRestart={() => board.current.begin()}
+      onPause={() => board.current.toggle()}
+      controls={CONTROLS}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
-      difficultyModes={['Easy', 'Medium', 'Hard', 'Custom']}
+      difficultyModes={MODES}
       customSchema={CUSTOM_SCHEMA}
-      customValues={customValues}
-      onCustomChange={setCustomValues}
-      onModeRestart={() => newGame(cfg.size)}
-      ownEndScreen
+      customValues={custom}
+      onCustomChange={setCustom}
+      footer={<CategoryRail small label="Size of the board" cell={52} value={size} onChange={(n) => board.current.begin(n)} options={SIZES} />}
     >
-      <div className="stage-row t48">
-        <div className="stage-board">
-          <div className="t48-board" style={{ '--cell': `${cell}%`, '--share': cell }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-            {Array.from({ length: size * size }, (_, i) => <div key={i} className="t48-cell" style={spot(i % size, Math.floor(i / size))} />)}
-            {tiles.map((t) => (
-              <div key={t.id} className="t48-tile" data-new={t.spawned || undefined} data-merged={t.merged || undefined} style={{ ...spot(t.x, t.y), ...look(t.value), fontSize: `${cell * fontFor(t.value)}cqw` }}>{t.value}</div>
-            ))}
-            {popup && <div className="t48-gain">{popup.text}</div>}
-            {status === 'won' && <GameOverlay won title={`${cfg.target} unlocked`} text="Keep going for higher tiles." />}
-            {status === 'over' && <GameOverlay title="No moves left" stats={[['Score', score.toLocaleString()], ['Best', Math.max(best, score).toLocaleString()]]} action="New game" onAction={reset} />}
-          </div>
-        </div>
-        <div className="stage-side">
-          <div className="t48-most">
-            <span>Your biggest tile</span>
-            <div key={most} className="t48-tile" data-merged style={look(most)}>{most}</div>
-            <div className="t48-bar"><span style={{ width: `${Math.min(100, Math.log2(most) / Math.log2(target) * 100)}%` }} /></div>
-            <span>{most < target ? `The target is ${target}` : 'Target reached'}</span>
-          </div>
-          <div className="t48-tools">
-            <CategoryRail small label="Size of the board" cell={52} value={size} onChange={newGame} options={[{ key: 4, label: '4×4 Classic' }, { key: 5, label: '5×5 Endless' }]} />
-            <Button className="!min-h-[48px]" onClick={undo} disabled={!history.length}>Undo</Button>
-          </div>
-        </div>
+      <div ref={areaRef} className="t48">
+        <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label={`A tray of ${size} by ${size} places with numbered tiles. The arrow keys slide all of them to one side, U takes a move back. The biggest tile says ${most}.`} />
+        {place && (
+          // On pointerdown: right after a swipe a browser sends no click.
+          <Button variant="bare" className="t48-undo" style={place} disabled={!left || status !== 'playing'} aria-label={left ? `Undo, ${left} left` : 'Undo'} title="Undo (U)"
+            onPointerDown={(e) => { if (!e.button) undo() }} onClick={(e) => { if (!e.detail) undo() }}>
+            <Undo2 size="1.25em" aria-hidden="true" />Undo{left > 0 && <b>{left}</b>}
+          </Button>
+        )}
       </div>
     </GameShell>
   )

@@ -1,37 +1,82 @@
-/* Tower Defense: the wave that comes, and the card of a picked tower. */
+/* Tower Defense: towers and the next wave under the board, the card of a tower. */
 
-.td-wave { display: grid; gap: 6px; }
-.td-wave > button { width: 100%; min-height: 42px; font-weight: 700; }
-.td-next { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; min-height: 24px; font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
-.td-next > span { display: inline-flex; align-items: center; gap: 3px; }
+.td-dock { align-items: center; }
+.td-wave { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.td-next { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c)); }
+.td-next > span { display: inline-flex; align-items: center; gap: 1px; min-height: 30px; }
+.td-next > small { flex: 1 1 100%; font-size: 0.75rem; font-weight: 500; color: rgb(var(--ink-2-c)); }
+.td-dock button.td-call { position: relative; min-width: 9.5rem; min-height: 48px; padding-inline: 12px; font-size: 0.9375rem; font-weight: 700; line-height: 1.2; white-space: normal; }
+.td-call[data-first] { animation: td-call 1.8s ease-in-out infinite; }
+@keyframes td-call { 50% { box-shadow: 0 0 0 7px rgb(var(--accent-c) / 0.24); } }
+.td-dock button.td-fast { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 12px; font-size: 0.9375rem; font-weight: 700; }
+.td-fast[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--accent) !important; color: var(--accent) !important; }
+.td-gold { display: inline-flex; align-items: center; gap: 5px; color: #ffd65a; }
+.td-gold::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd65a 45%, #d18d17); box-shadow: 0 0 0 1px #7a4a0c; }
+.tool[data-poor] .td-gold { color: rgb(var(--ink-2-c)); }
+.td-call .td-gold { color: inherit; }
 
 .td-card {
   position: absolute;
-  left: clamp(99px, var(--x), calc(100% - 99px));
+  top: min(var(--y), calc(100% - 166px));
+  left: clamp(118px, var(--x), calc(100% - 118px));
   z-index: 3;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
-  width: 190px;
-  padding: 9px;
+  width: 224px;
+  padding: 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
-  background: rgb(var(--surface-1-c) / 0.95);
-  box-shadow: 0 14px 34px -12px rgb(0 0 0 / 0.8);
+  border-radius: 16px;
+  background: rgb(var(--surface-1-c) / 0.96);
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.85);
   transform: translateX(-50%);
-  animation: overlay-in 0.16s ease-out both;
+  animation: td-card 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
-.td-card-name { grid-column: 1 / -1; padding-inline: 2px; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
-.td-card button { min-height: 40px; padding-inline: 10px; font-weight: 700; }
+.td-card[data-up] { top: auto; bottom: min(var(--y), calc(100% - 166px)); }
+@keyframes td-card { from { opacity: 0; transform: translateX(-50%) scale(0.94); } }
+.td-card h2 { display: flex; align-items: center; justify-content: space-between; font-family: Poppins, sans-serif; font-size: 1rem; font-weight: 700; line-height: 1.2; }
+.td-stage { display: inline-flex; gap: 4px; }
+.td-stage i { width: 9px; height: 9px; border-radius: 50%; background: rgb(var(--ink-1-c) / 0.18); }
+.td-stage i[data-on] { background: var(--tone); }
+.td-card dl { display: grid; gap: 5px; margin: 9px 0 11px; }
+.td-card dl > div { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); align-items: center; gap: 8px; }
+.td-card dt { font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.td-card dd { position: relative; height: 8px; overflow: hidden; border-radius: 8px; background: rgb(var(--ink-1-c) / 0.12); }
+.td-card dd i { position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; }
+.td-card dd i:first-child { background: rgb(var(--ink-1-c) / 0.9); opacity: 0.45; }
+.td-card dd i:last-child { background: var(--tone); }
+.td-do { display: grid; grid-template-columns: 1.35fr 1fr; gap: 6px; }
+.td-card .td-do button { min-height: 44px; padding-inline: 6px; font-size: 0.875rem; font-weight: 700; }
 
-@media (max-width: 1023px) {
-  .td-wave { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; }
-  .td-wave > button, .td-card button { min-height: 44px; }
+@media (min-width: 1024px) {
+  .td-dock { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px; }
+  .td-dock .tool { display: grid; grid-template: 'art name' auto 'art price' auto / auto minmax(0, 1fr); align-content: center; gap: 1px 8px; min-height: 58px; padding: 4px 12px 4px 6px; font-size: 0.9375rem; text-align: left; }
+  .td-dock .tool-art { grid-area: art; }
+  .td-dock .tool-price { font-size: 0.9375rem; }
+  .td-wave { gap: 10px; }
+  .td-next { flex: none; width: 12.5rem; }
+  .td-dock .tool-art { width: 44px; height: 44px; }
 }
+@media (min-width: 1430px) {
+  .td-dock .tool { grid-template: 'art name price' auto / auto minmax(0, 1fr) auto; }
+  .td-dock .tool-note { display: block; }
+}
+@media (max-width: 1023px) and (orientation: portrait) { .td-dock .tool { min-height: 66px; } }
 @media (max-width: 1023px) and (orientation: landscape) {
-  .td-wave { grid-template-columns: 1fr; gap: 3px; }
-  .td-wave > button { padding-inline: 4px; font-size: 0.8125rem; white-space: normal; line-height: 1.15; }
-  .td-next > :first-child { display: none; }
-  .td-next { gap: 0 6px; }
+  .td-dock { --dock: 9rem; align-content: space-between; }
+  .td-dock .tool { min-height: 46px; }
+  .td-wave { flex-wrap: wrap; gap: 4px; }
+  .td-next { flex: 1 1 100%; justify-content: center; }
+  .td-next > small { display: none; }
+  .td-dock button.td-call { flex: 1; min-width: 0; padding-inline: 4px; font-size: 0.8125rem; }
+  .td-dock button.td-fast { width: 44px; min-width: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { .td-card { animation: none; } }
+/* A low board: the bars stand side by side, so that the card does not cover its tower. */
+@media (max-height: 720px) and (orientation: portrait) {
+  .td-card { top: min(var(--y), calc(100% - 136px)); padding: 10px 12px; }
+  .td-card[data-up] { top: auto; bottom: min(var(--y), calc(100% - 136px)); }
+  .td-card dl { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 6px 0 9px; }
+  .td-card dl > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
+@media (max-height: 430px) {
+  .td-card { top: min(var(--y), calc(100% - 106px)); }
+  .td-card dl { display: none; } .td-card .td-do { margin-top: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .td-card, .td-call[data-first] { animation: none; } }

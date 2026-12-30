@@ -1,21 +1,23 @@
-/* The wish at the end of /tools: a plan of the tool, and the form beside it.
-   --hue is the colour of the shelf, --ink how far the card is drawn (0 to 1). */
+/* Inside the window of the wish: a plan of the tool, and the form. The window
+   itself is in window.css. --hue is the colour of the shelf, --ink how far the
+   card is drawn (0 to 1). */
 @property --ws-line { syntax: "<color>"; inherits: true; initial-value: #808080; }
 
-.ws { --sheet: 45%; position: relative; display: grid; grid-template-rows: auto 1fr; min-height: var(--room); overflow: clip; border: 1px solid var(--line-strong); border-radius: 28px; background: color-mix(in srgb, var(--surface-1) 90%, transparent); }
-.ws-side { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; padding: 1.25rem; }
+.ws { display: grid; grid-template: auto 1fr / minmax(0, 1fr); overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.ws-side { display: flex; flex-direction: column; gap: 1.4rem; min-width: 0; padding: 1.25rem var(--edge) 0; }
 .ws-side .tl-label { margin-bottom: 0.5rem; }
+.ws, .ws-side { scroll-padding-bottom: 6.25rem; } /* a field that gets the focus stops above .ws-foot */
 
 /* ── The sheet ──────────────────────────────────────────────── */
 .ws-sheet {
   --ws-line: color-mix(in srgb, var(--hue) 45%, rgb(var(--ink-3-c)));
   --fine: rgb(var(--ink-1-c) / 0.035);
   --bold: rgb(var(--ink-1-c) / 0.07);
-  position: relative; display: grid; place-items: center; overflow: hidden; height: 15.5rem; border-bottom: 1px solid var(--line-strong); color: var(--text-1); transition: --ws-line 0.7s ease-out;
+  position: relative; display: grid; place-items: center; overflow: hidden; height: 14.25rem; border-block: 1px solid var(--line-strong); color: var(--text-1); transition: --ws-line 0.7s ease-out;
   background: linear-gradient(var(--bold) 1px, transparent 1px) 0 -1px / 70px 70px, linear-gradient(90deg, var(--bold) 1px, transparent 1px) -1px 0 / 70px 70px, linear-gradient(var(--fine) 1px, transparent 1px) 0 -1px / 14px 14px, linear-gradient(90deg, var(--fine) 1px, transparent 1px) -1px 0 / 14px 14px, var(--surface-2);
 }
 [data-theme="light"] .ws-sheet { --fine: rgb(var(--ink-1-c) / 0.045); --bold: rgb(var(--ink-1-c) / 0.085); }
-.ws-plan { position: relative; width: min(100% - 2.75rem, 24rem); margin-top: -1.5rem; }
+.ws-plan { position: relative; width: min(100% - 2.75rem, 24rem); margin-top: -3.25rem; }
 .ws-guide { position: absolute; background: var(--ws-line); opacity: 0.42; }
 .ws-guide[data-way="x"] { left: -60rem; right: -60rem; top: 0; height: 1px; }
 .ws-guide[data-way="y"] { top: -60rem; bottom: -60rem; left: 0; width: 1px; }
@@ -73,7 +75,7 @@
 .ws-wrong { margin-top: 0.45rem; font-size: 0.9375rem; line-height: 1.4; color: color-mix(in srgb, var(--rose) 72%, var(--text-1)); }
 .ws-near { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.42s var(--ease-out), visibility 0s 0.42s; }
 .ws-near[data-open] { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
-.ws-near > div { min-height: 0; overflow: hidden; }
+.ws-near > div { min-height: 0; overflow: hidden; margin-inline: -0.4rem; padding-inline: 0.4rem; } /* as wide as what lights up under the mouse */
 .ws-near p { padding-top: 0.9rem; }
 .ws-near ul { display: grid; margin: 0.25rem -0.4rem 0; }
 .ws-near a { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; border-radius: 14px; padding: 0.3rem 0.8rem 0.3rem 0.4rem; font-weight: 600; line-height: 1.3; }
@@ -83,24 +85,37 @@
 .ws-near a:hover > svg { translate: 4px 0; }
 .ws-near .tl-icon { width: 36px; height: 36px; border-radius: 11px; }
 .ws-trap { position: absolute; left: -200vw; width: 1px; height: 1px; overflow: hidden; }
+/* always in reach, and on a phone above the keyboard */
+.ws-foot { position: sticky; z-index: 1; bottom: 0; margin: auto calc(var(--edge) * -1) 0; border-top: 1px solid var(--line); padding: 0.85rem var(--edge) max(0.85rem, env(safe-area-inset-bottom, 0px)); background: var(--surface-1); }
 .ws .ws-send { width: 100%; min-height: 52px; border-radius: 14px; font-size: 1.0625rem; font-weight: 600; }
-.ws-private { margin-top: 0.8rem; }
+.ws-private { margin-top: 0.75rem; }
 .ws .tl-note { margin-bottom: 0.9rem; }
 .ws .tl-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
-.ws-done { justify-content: center; align-items: flex-start; gap: 0.9rem; }
+.ws-done { justify-content: center; align-items: flex-start; gap: 0.9rem; padding-block: 1.75rem 3rem; }
 .ws-done h3 { outline: none; }
 .ws-done p { max-width: 42ch; color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
 .ws-done .ant-btn { margin-top: 0.6rem; }
+.ws-done .tl-coffee { align-self: stretch; max-width: none; margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: 1.35rem; }
+.wish-panel:has(.ws-done) .wish-head p { visibility: hidden; }
 
 @media (max-width: 399px) { .ws-card { gap: 0.7rem; padding: 16px; } .ws-name { font-size: 1rem; } }
-@media (min-width: 640px) { .ws-side { padding: 1.75rem; } .ws .ws-send { width: auto; padding-inline: 1.6rem; } }
-@media (min-width: 900px) {
-  .ws { grid-template: 1fr / minmax(0, 1fr) var(--sheet); }
-  .ws-side { order: -1; padding: 2.25rem; }
-  .ws-sheet { height: auto; border-bottom: 0; border-left: 1px solid var(--line-strong); place-items: start center; }
-  .ws-plan { width: min(100% - 7.5rem, 24rem); margin-top: 14.25rem; }
+@media (min-width: 640px) { .ws-side { padding-top: 1.5rem; } .ws .ws-send { width: auto; padding-inline: 1.6rem; } }
+
+/* Two parts, as in window.css: the form scrolls, the plan stands. */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  .ws { display: contents; }
+  .ws-side { grid-area: 2 / 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 0.25rem; }
+  .ws-sheet { grid-area: 1 / 2 / 3 / 3; height: auto; border-block: 0; border-left: 1px solid var(--line-strong); }
+  .ws-done { padding-block: 0 5rem; }
+}
+@media (max-height: 500px) { .ws-side { gap: 1rem; } .ws, .ws-side { scroll-padding-bottom: 1rem; } .ws-foot { position: static; } }
+@media (min-width: 900px) and (min-height: 501px) {
+  .ws-foot { padding-block: 1.1rem; }
+  .ws-sheet { place-items: start center; }
+  .ws-plan { width: min(100% - 7.5rem, 24rem); margin-top: var(--top); }
   /* the finished tools lie on the sheet, under the plan, where there is room for them */
-  .ws-near { position: absolute; top: 25.5rem; right: calc(var(--sheet) / 2); width: min(var(--sheet) - 7.5rem, 24rem); translate: 50% 0; }
+  .ws-near { position: absolute; top: calc(var(--top) + 11.25rem); right: calc(var(--sheet) / 2); width: min(var(--sheet) - 7.5rem, 24rem); translate: 50% 0; }
+  .ws-near > div { margin: 0; padding: 0; }
   .ws-near p { width: fit-content; margin-bottom: 0.4rem; padding: 0 0.4rem 0 0; background: var(--surface-2); }
   .ws-near ul { gap: 6px; margin: 0; }
   .ws-near a { min-height: 44px; border: 1px solid var(--line-strong); font-size: 0.9375rem; background: var(--surface-1); }
@@ -110,15 +125,22 @@
   .ws-size[data-way="y"] b { writing-mode: vertical-rl; rotate: 180deg; padding: 7px 3px; }
   .ws-size[data-way="y"]::before { inset: 0 6px; border-block-width: 1px; background: linear-gradient(var(--ws-line), var(--ws-line)) 50% 0 / 1px 100% no-repeat; }
   .ws-detail { display: block; }
+  .wish-panel { --top: 15.5rem; }
+}
+@media (min-width: 900px) and (min-height: 501px) and (max-height: 760px) {
+  .wish-panel { --top: 12.5rem; }
+  .ws-side { gap: 1.1rem; }
+  .ws-text { min-height: 5rem; }
+  .ws-foot { padding-block: 0.85rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-tier="low"]) :is(.ws-word) { animation: ws-word 0.34s var(--ease-out); }
+  html:not([data-tier="low"]) :is(.ws-side, .ws-sheet) { animation: ws-in 0.18s ease-out; }
+  html:not([data-tier="low"]) .ws-word { animation: ws-in 0.34s var(--ease-out); }
   html:not([data-tier="low"]) .ws-pour { animation: ws-pour 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
   html:not([data-tier="low"]) .ws-stamp { animation: ws-stamp 0.34s 1.15s cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
   html:not([data-tier="low"]) .ws-done { animation: mo-rise 0.5s 0.25s var(--ease-out) backwards; }
 }
-@keyframes ws-word { from { opacity: 0; } }
 @keyframes ws-pour { from { clip-path: circle(0 at 44px 44px); } to { clip-path: circle(140% at 44px 44px); } }
 @keyframes ws-stamp { 0% { opacity: 0; scale: 2.1; rotate: -2deg; } 70% { opacity: 1; scale: 0.96; } 100% { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .ws *, .ws ::before, .ws ::after { transition: none !important; } }

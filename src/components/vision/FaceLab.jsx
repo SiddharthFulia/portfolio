@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Input } from 'antd'
 import { Button } from '../ui'
+import PcOff from '../ai/PcOff'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { generateImage, geminiVision } from '../../api/ai'
 import { analyzeFace } from '../../api/face'
@@ -327,6 +328,7 @@ const FaceLab = () => {
                       {loading ? 'Painting' : image ? `Paint it as ${style?.label}` : 'Use this painting'}
                     </Button>
                   )}
+                  {image && !make.ok && !loading && <PcOff className="mt-3" />}
                   <p className="mt-2 text-[13px] leading-snug text-ink-3">The portrait is painted from the description, so it looks like the person but is not an exact copy.</p>
                 </div>
               </>

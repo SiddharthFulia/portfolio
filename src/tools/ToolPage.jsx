@@ -16,6 +16,9 @@ import TextTool from "./parts/TextTool";
 import { startState, valuesIn } from "./parts/values";
 import { placeOf, relatedTo, whereOf } from "./registry";
 import ToolCard, { StarButton, ToolIcon, useFavourites } from "./ToolCard";
+import WishWindow from "./wish/Window";
+import { AskLink } from "./wish/parts";
+import { useWish } from "./wish/useWish";
 import useWork from "./work/useWork";
 
 const LAYOUTS = { text: TextTool, form: FormTool, files: FilesTool, server: ServerTool };
@@ -57,6 +60,12 @@ function Bench({ tool, def }) {
 
 const Waiting = () => <div role="status" aria-label="Loading" className="tl-bench mo-sweep" data-two><Bone className="h-80 w-full !rounded-3xl" /><Bone className="h-80 w-full !rounded-3xl" /></div>;
 
+/** The window opens here, so the work on this page stays as it is. */
+function Missing() {
+  const { open, ask, close } = useWish();
+  return <> <AskLink onAsk={ask}>Missing a tool? Ask for it</AskLink><WishWindow open={open} onClose={close} /></>;
+}
+
 export default function ToolPage({ tool }) {
   const [got, setGot] = useState({});
   const [tries, setTries] = useState(0);
@@ -92,7 +101,7 @@ export default function ToolPage({ tool }) {
           </div>
           <ul className="tl-grid mt-6">{related.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
         </section>
-        <Kofi small className="mt-16"> <Link to="/tools#wish" className="tl-ask-link">Missing a tool? Ask for it</Link></Kofi>
+        <Kofi small className="mt-16"><Missing /></Kofi>
       </div>
     </div>
   );

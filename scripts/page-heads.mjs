@@ -13,7 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { withWords } from '../src/data/collections.js'
-import { HOME_HEAD, SITE, headFor, itemHead } from '../src/data/heads.js'
+import { HOME_HEAD, ROLE, SITE, headFor, itemHead } from '../src/data/heads.js'
 import { routeAt } from '../src/data/routes.js'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { toolAt } from '../src/tools/registry.js'
@@ -54,7 +54,7 @@ function factsOf(page) {
   if (path === '/') {
     return [
       { '@type': 'WebSite', '@id': `${SITE}/#site`, name: 'Siddharth Fulia', url: `${SITE}/`, description: about, inLanguage: 'en', author: { '@id': ME } },
-      { '@type': 'Person', '@id': ME, name: 'Siddharth Fulia', url: `${SITE}/about`, jobTitle: 'Founding engineer', worksFor: { '@type': 'Organization', name: 'Passionfruit' }, sameAs: PROFILES },
+      { '@type': 'Person', '@id': ME, name: 'Siddharth Fulia', url: `${SITE}/about`, jobTitle: ROLE, worksFor: { '@type': 'Organization', name: 'Passionfruit' }, sameAs: PROFILES },
     ]
   }
   const facts = []

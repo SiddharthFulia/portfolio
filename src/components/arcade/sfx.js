@@ -12,6 +12,8 @@
 //   s.pencil(n)  a stroke on paper, a little higher the longer the run
 //   s.rub()      an eraser, s.paper() a sheet laid down
 //   s.buzz(ms)   a short tremble in the hand, on phones that can
+//   const roll = s.going({ filterFreq: 300 })   what lasts: a ball that rolls, a
+//   rope that is pulled. roll.to(gain, freq) as often as you like, roll.stop()
 //
 // Nothing sounds before the first press on the page, and nothing while muted.
 import { getTier } from '../../lib/perfTier'
@@ -69,15 +71,17 @@ const beep = ({ freq = 440, type = 'square', dur = 0.08, gain = 0.06, sweep = 0,
 }
 
 let hiss = null // two seconds of noise, used from a new place each time
+const noiseBuffer = () => {
+  if (hiss) return hiss
+  hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+  const data = hiss.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  return hiss
+}
 const noise = ({ dur = 0.25, gain = 0.08, filterFreq = 800, filterQ = 0.6, sweep = 0, delay = 0, filter: kind = 'lowpass' } = {}) => {
   if (!ready()) return
-  if (!hiss) {
-    hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-    const data = hiss.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-  }
   const t = ctx.currentTime + delay, src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), g = ctx.createGain()
-  src.buffer = hiss
+  src.buffer = noiseBuffer()
   src.loop = true
   filter.type = kind
   filter.Q.value = filterQ
@@ -88,6 +92,30 @@ const noise = ({ dur = 0.25, gain = 0.08, filterFreq = 800, filterQ = 0.6, sweep
   src.connect(filter).connect(g).connect(bus.dry)
   src.start(t, Math.random() * 1.5)
   src.stop(t + dur + 0.02)
+}
+
+// Noise that lasts and changes with what makes it. It costs nothing before the
+// first `to` above zero, and is silent while muted.
+const going = ({ filterFreq = 300, filterQ = 0.8, filter: kind = 'bandpass' } = {}) => {
+  let src = null, filter, g
+  const quiet = () => { if (src) g.gain.setTargetAtTime(0, ctx.currentTime, 0.03) }
+  return {
+    to(gain, freq = filterFreq) {
+      if (!src && gain < 0.001) return
+      if (!ready()) { quiet(); return }
+      if (!src) {
+        src = ctx.createBufferSource(); filter = ctx.createBiquadFilter(); g = ctx.createGain()
+        src.buffer = noiseBuffer(); src.loop = true
+        filter.type = kind; filter.Q.value = filterQ; filter.frequency.value = freq
+        g.gain.value = 0
+        src.connect(filter).connect(g).connect(bus.dry)
+        src.start()
+      }
+      g.gain.setTargetAtTime(gain, ctx.currentTime, 0.04)
+      filter.frequency.setTargetAtTime(freq, ctx.currentTime, 0.05)
+    },
+    stop() { if (src) { quiet(); src.stop(ctx.currentTime + 0.2); src = null } },
+  }
 }
 
 const tones = (list, gap, rest) => list.forEach((freq, i) => beep({ freq, type: 'triangle', delay: i * gap, ...rest }))
@@ -128,6 +156,7 @@ const api = {
   ...once,
   beep,
   noise,
+  going,
   setEnabled: (v) => { enabled = !!v },
   isEnabled: () => enabled,
   buzz: (ms = 12) => { if (enabled && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms) },

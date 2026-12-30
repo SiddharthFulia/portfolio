@@ -1,4 +1,4 @@
-/* CategoryRail, SectionRail, CategoryHead and CountRoll. */
+/* CategoryRail, SectionRail, CategoryHead and CountRoll. ShelfRail adds shelf-rail.css. */
 
 @property --rail-below-nav { syntax: "<length>"; inherits: false; initial-value: 82px; }
 @property --rail-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -51,10 +51,10 @@
   scroll-padding-inline: 96px;
   scrollbar-width: none;
   --edge: linear-gradient(90deg, transparent calc(var(--rail-l) * var(--shut, 0)), #000 var(--rail-l), #000 calc(100% - var(--rail-r)), transparent calc(100% - var(--rail-r) * var(--shut, 0)));
-  -webkit-mask-image: var(--edge);
-  mask-image: var(--edge);
   transition: --rail-l 240ms ease-out, --rail-r 240ms ease-out;
 }
+/* only a row that can be swiped has an edge to fade */
+.rail:is([data-more-left], [data-more-right]) .rail-strip { -webkit-mask-image: var(--edge); mask-image: var(--edge); }
 .rail-strip::-webkit-scrollbar { display: none; }
 .rail[data-more-left] .rail-strip { --rail-l: var(--fade, 52px); }
 .rail[data-more-right] .rail-strip { --rail-r: var(--fade, 52px); }
@@ -128,6 +128,34 @@
 @media (hover: hover) {
   .rail .rail-option:hover:not([aria-disabled="true"], :disabled).rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
 }
+
+/* ── Tiles: an icon in the hue of its category, all of them in sight ── */
+.rail[data-tiles] { --round: 20px; width: 100%; }
+.rail .rail-icon, .shelf-now .rail-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: color-mix(in srgb, var(--hue) 78%, rgb(var(--ink-1-c)));
+  background: color-mix(in srgb, var(--hue) 15%, transparent);
+  transition: color 200ms, background-color 200ms, box-shadow 200ms;
+}
+.rail-icon svg { width: 18px; height: 18px; stroke-width: 1.9; }
+.rail.rail[data-tiles] .rail-option.rail-option.rail-option { align-items: center; gap: 4px; min-height: 62px; padding: 6px 4px; font-size: 13px; }
+.rail[data-tiles] .rail-line { gap: 5px; line-height: 18px; white-space: nowrap; }
+.rail.rail[data-tiles] .rail-option[data-chosen] .rail-icon, .shelf-now .rail-icon { color: rgb(var(--surface-1-c)); background: var(--hue); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18) inset, 0 6px 16px -6px var(--hue); }
+[data-theme="light"] .rail.rail[data-tiles] .rail-option[data-chosen] .rail-icon, [data-theme="light"] .shelf-now .rail-icon { background: color-mix(in srgb, var(--hue) 62%, rgb(var(--ink-1-c))); }
+@media (max-width: 389px) { /* still three in a row */
+  .rail.rail[data-tiles] .rail-option.rail-option.rail-option { padding-inline: 1px; font-size: 12.5px; }
+  .rail[data-tiles] .rail-line { gap: 4px; }
+}
+@media (min-width: 1024px), (min-width: 640px) and (max-height: 480px) {
+  .rail.rail[data-tiles] .rail-option.rail-option.rail-option { flex-direction: row; justify-content: flex-start; gap: 9px; min-height: 52px; padding: 0 12px 0 9px; font-size: 14px; }
+  .rail[data-tiles] .rail-line { flex: 1; justify-content: space-between; gap: 8px; }
+}
+@media (min-width: 640px) and (max-height: 480px) { .rail.rail[data-tiles] .rail-option.rail-option.rail-option { gap: 6px; min-height: 46px; padding: 0 8px 0 6px; font-size: 13px; } }
 
 /* ── Marks: one per item, short at rest, standing when chosen ─────
    They change as one group: with one transition for each of them a tap set off

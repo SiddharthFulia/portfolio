@@ -16,6 +16,7 @@ import JobLog from '../components/studio/JobLog'
 import Player from '../components/studio/Player'
 import PromptCoach, { NO_COACH } from '../components/studio/PromptCoach'
 import Studio, { Bench, Choices, Dial, Heading, More, bringUp, nudge } from '../components/studio/Studio'
+import PcOff from '../components/ai/PcOff'
 import { Button, WorkerPulse } from '../components/ui'
 import {
   CLONE_LANGUAGES, GROUPS, HEARD_LANGUAGES, KINDS, SAMPLES, VOICES, durationRange, kindOf, kindsIn,
@@ -362,6 +363,11 @@ export default function AudioStudio() {
                   </>
                 ) : (
                   <Button variant="primary" className="st-go" disabled={!!working} onClick={generate}>{working ? 'Working on it' : k.button}</Button>
+                )}
+                {!working && !(kind === 'stt' && sttProvider === 'cloud') && (
+                  <PcOff className="mt-3" ways={kind === 'stt'
+                    ? [{ label: 'Let the cloud listen', go: () => setSttProvider('cloud') }]
+                    : [{ label: 'Instant voice', go: () => choose('fast-tts') }, { label: 'Write down speech', go: () => { setSttProvider('cloud'); choose('stt') } }]} />
                 )}
               </div>
             </div>

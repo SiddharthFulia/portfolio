@@ -47,7 +47,7 @@ export const GAMES = [
   { slug: 'breakout',        title: 'Breakout',            category: 'Arcade',   difficulty: 2, estMinutes: 5, desc: 'Bounce the ball, break the bricks, don\'t drop it.' },
   { slug: 'space-invaders',  title: 'Space Invaders',      category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Alien waves descend. You have a laser cannon.' },
   { slug: 'asteroids',       title: 'Asteroids',           category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Rotate, thrust, shoot the rocks. Beware the saucer.' },
-  { slug: 'missile-command', title: 'Missile Command',     category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Defend six cities from ICBMs. Cursor to aim.' },
+  { slug: 'missile-command', title: 'Missile Command',     category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Six cities on a bay, three silos. Send up fire to meet the missiles.' },
   { slug: 'frogger',         title: 'Frogger',             category: 'Arcade',   difficulty: 3, estMinutes: 5, desc: 'Cross a road and a river without getting flattened.' },
 
   // Puzzle Pack (5)
@@ -97,12 +97,12 @@ export const GAMES = [
   // Retro Pack (5)
   { slug: 'pacman',          title: 'Pac-Man',             category: 'Retro',    difficulty: 3, estMinutes: 6, desc: 'Chomp dots. Avoid ghosts. Eat power pellets to fight back.' },
   { slug: 'centipede',       title: 'Centipede',           category: 'Retro',    difficulty: 3, estMinutes: 6, desc: 'Shoot the centipede as it winds down. Watch for spiders.' },
-  { slug: 'tempest',         title: 'Tempest',             category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'Vector-graphics wireframe tunnel. Blast enemies climbing up.' },
-  { slug: 'galaga',          title: 'Galaga',              category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'Vertical scroller. Formation attacks. Rescue captured ships for double firepower.' },
+  { slug: 'tempest',         title: 'Tempest',             category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'A claw on the rim of a glass tube. Shoot what climbs up.' },
+  { slug: 'galaga',          title: 'Galaga',              category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'A swarm flies in and dives at you. Win a captured ship back to fly two.' },
   { slug: 'defender',        title: 'Defender',            category: 'Retro',    difficulty: 4, estMinutes: 6, desc: 'Rescue humans from abductors on a scrolling planet.' },
 
   // Strategy Pack (5)
-  { slug: 'tower-defense',   title: 'Tower Defense',       category: 'Strategy', difficulty: 4, estMinutes: 15, desc: 'Build towers on a path. Waves of enemies march.' },
+  { slug: 'tower-defense',   title: 'Tower Defense',       category: 'Strategy', difficulty: 4, estMinutes: 15, desc: 'Towers beside the road, beetles on it. Keep them out of the castle.' },
   { slug: 'mini-rts',        title: 'Mini RTS',            category: 'Strategy', difficulty: 4, estMinutes: 20, desc: 'Gather, build, command squads. Fog of war.' },
   { slug: 'city-builder',    title: 'City Builder',        category: 'Strategy', difficulty: 3, estMinutes: 20, desc: 'Zone, tax, watch neighbourhoods evolve.' },
   { slug: 'snake-ai',        title: 'Snake AI',            category: 'Strategy', difficulty: 3, estMinutes: 15, desc: 'Watch a genetic-algorithm-trained snake play itself.' },

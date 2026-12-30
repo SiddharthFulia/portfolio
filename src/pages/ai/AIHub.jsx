@@ -11,6 +11,7 @@ import SilkHero from "../../components/effects/silk/SilkHero";
 import NewTag from "../../components/redesign/ui/NewTag";
 import StudioArt from "../../components/ai/StudioArt";
 import { AI_STUDIOS, listedTools } from "../../data/aiStudios";
+import useWorkerStatus from "../../hooks/useWorkerStatus";
 import { prefetchRoute } from "../../lib/routePrefetch";
 
 const byId = Object.fromEntries(AI_STUDIOS.map((s) => [s.id, s]));
@@ -67,11 +68,14 @@ function Composer({ onText, about }) {
 }
 
 function ToolLink({ tool, text, onShow }) {
+  const off = useWorkerStatus().status === "offline";
+  const zsky = useWorkerStatus("zsky").known === "online";
+  const later = off && (tool.pc === "zsky" ? !zsky : tool.pc); // what works right now has no mark
   return (
     <li onPointerEnter={onShow} onFocus={onShow}>
       <Link to={tool.path} data-shatter className="group/tool flex min-h-[44px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-ink-1/[0.05]">
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-[15px] font-semibold leading-snug text-ink-1">{tool.name}<NewTag of={tool} /></span>
+          <span className="flex items-center gap-2 text-[15px] font-semibold leading-snug text-ink-1">{tool.name}<NewTag of={tool} />{later && <span className="ai-later">Later, my PC is off</span>}</span>
           <span className="block text-[13.5px] leading-snug text-ink-2 [text-wrap:pretty]">{text}</span>
         </span>
         <ArrowRightOutlined aria-hidden className="ai-arrow shrink-0 text-[12px] text-ink-3" />

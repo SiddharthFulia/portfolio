@@ -2,7 +2,7 @@
 // round it while somebody writes, the shelf pours its colour in, and the picture
 // is drawn stroke by stroke. Only a picture: the form says everything in words.
 import { forwardRef, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { onScreen, play } from "../../components/redesign/motion";
+import { play } from "../../components/redesign/motion";
 import { COUNTS } from "../../data/counts";
 import { categoryAt } from "../categories";
 import { nameOf, pictureOf } from "./words";
@@ -27,9 +27,11 @@ function Glyph({ Icon, pace = 1, ...rest }) {
 
 const Words = ({ text }) => text.split(/\s+/).filter(Boolean).map((w, i) => <span key={i} className="ws-word">{w} </span>);
 
-// How the empty plan is drawn when it is reached: guides, card, detail, measures.
+const SETTLE = 200; // ms: the window comes first, then the pen
+
+// How the empty plan is drawn when the window opens: guides, card, detail, measures.
 function drawPlan(root) {
-  const each = (sel, step, from, frames, options) => root.querySelectorAll(sel).forEach((el, i) => play(el, frames(el), { delay: from + i * step, id: "plan", ...options }));
+  const each = (sel, step, from, frames, options) => root.querySelectorAll(sel).forEach((el, i) => play(el, frames(el), { delay: SETTLE + from + i * step, id: "plan", ...options }));
   const grow = (el) => [{ scale: el.dataset.way === "x" ? "0 1" : "1 0" }, { scale: "1 1" }];
   each(".ws-guide", 90, 0, grow, { duration: 800 });
   each(".ws-edge", 0, 320, () => [{ clipPath: "inset(-4px 100% -4px -4px)" }, { clipPath: "inset(-4px -4px -4px -4px)" }], { duration: 700 });
@@ -49,7 +51,7 @@ const Plan = forwardRef(function Plan({ text, settled, match, shelf, narrow, sen
   if (before.current[0] !== at) before.current = [at, before.current[0]];
   const fill = (c) => (c ? `color-mix(in srgb, ${c.hue} 17%, var(--surface-1))` : "var(--surface-1)");
 
-  useEffect(() => onScreen(sheet.current, () => sheet.current && drawPlan(sheet.current)), []);
+  useEffect(() => drawPlan(sheet.current), []);
   useEffect(() => {
     const el = card.current;
     const sizes = new ResizeObserver(() => { wide.current.textContent = Math.round(el.offsetWidth); high.current.textContent = Math.round(el.offsetHeight); });

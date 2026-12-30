@@ -13,7 +13,7 @@ import { PROJECT_COVERS } from "../components/redesign/covers";
 import LiquidReveal, { BlueprintButton } from "../components/effects/liquid-reveal/LiquidReveal";
 import HeroMark from "../components/effects/liquid-reveal/HeroMark";
 import WayIn from "../components/effects/lodge/WayIn";
-import { toolRoutes } from "../data/routes";
+import { COUNTS } from "../data/counts";
 import "../styles/bench.css";
 import { followText } from "../components/effects/follow-text";
 
@@ -193,7 +193,7 @@ const About = () => {
           <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:gap-10">
           <div className="min-w-0">
             <h1 ref={followText} className="text-h1 text-ink-1">
-              Engineer at an <span className="serif-accent text-grad whitespace-nowrap">AI-agent</span> platform
+              Full-Stack <span className="serif-accent text-grad whitespace-nowrap">AI Engineer</span>
             </h1>
 
             {/* The day job comes first. */}
@@ -227,8 +227,8 @@ const About = () => {
                 in Meta Hacker Cup 2025.
               </p>
               <p>
-                This site is what I build in my own time: {toolRoutes.length} interactive tools, from physics
-                simulations to a chess engine.
+                This site is what I build in my own time: {COUNTS.tools} tools, {COUNTS.codex} games, a chess platform,{" "}
+                physics simulations and AI studios.
               </p>
             </div>
 

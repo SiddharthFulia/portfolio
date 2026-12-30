@@ -10,6 +10,7 @@ import { isOut } from '../../hooks/useImageTools'
 import { Result, send } from '../redesign/motion'
 import { Bench, Choices, nudge } from '../studio/Studio'
 import { Button } from '../ui'
+import PcOff from '../ai/PcOff'
 import { Made } from './ImageStage'
 
 const PROVIDERS = [
@@ -127,6 +128,7 @@ export default function QuickImage({ prompt, setPrompt, hosted, check, onCard })
         {out && !loading
           ? <Button variant={ready ? 'primary' : 'secondary'} className="st-go" onClick={() => onCard(prompt.trim())}>Make it on my graphics card</Button>
           : <Button variant={ready || loading ? 'primary' : 'secondary'} className="st-go" loading={loading} onClick={generate}>{loading ? 'Drawing' : 'Make the picture'}</Button>}
+        {out && !loading && <PcOff className="mt-3" />}
         {!ready && !loading && !out && <p id="quick-note" className={`st-note mt-3 text-center ${ask ? 'st-bad' : ''}`}>Write a few words first, or pick a picture.</p>}
       </div>
     </Bench>

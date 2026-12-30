@@ -9,6 +9,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES, CATEGORIES, byCategory, featuredRoutes, toolRoutes } from "../../../data/routes";
 import { AI_HOME, isAIPath } from "../../../data/aiStudios";
+import { ROLE } from "../../../data/heads";
 import { useTheme } from "../../../hooks/useTheme";
 import GlassCard from "../ui/GlassCard";
 import SplitHeading from "../motion/SplitHeading";
@@ -187,7 +188,7 @@ export default function MegaFooter() {
       {/* ── Bottom bar ── */}
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-container flex-wrap items-center justify-between gap-x-8 gap-y-4 px-6 py-6 text-[13px] text-ink-2">
-          <span>© {year} Siddharth Fulia · built solo, no template</span>
+          <span>© {year} Siddharth Fulia, {ROLE} · built solo, no template</span>
           <span>Mumbai · <MumbaiClock /></span>
           <span className="flex flex-wrap items-center gap-2">
             <Suspense fallback={null}><LightsOut className="max-sm:mr-[50%] !h-auto !min-h-[44px] !rounded-full !border-line !bg-transparent !px-4 !text-[13px] !text-ink-2 hover:!border-line-strong hover:!text-ink-1" /></Suspense>

@@ -6,8 +6,10 @@
 //   - drift replicates the ambient-drift keyframes (alternate, ease-in-out,
 //     per-blob 26/32/29s durations and negative delays).
 // Theme colours resolve via getComputedStyle and refresh on "themechange".
-// Rendered at 0.75× (high tier) / 0.5× (mid), DPR capped at 2, fps capped
-// (60/30), paused when document.hidden or no field is on screen.
+// Rendered at 0.75× (high tier) / 0.5× (mid), DPR capped at 2. The blobs drift
+// a pixel or two in REST ms, so a page at rest gets ten pictures a second; while
+// it scrolls they follow it at up to 60/30. Paused when document.hidden or no
+// field is on screen.
 // Fallback (no WebGL, context lost, low tier, reduced motion): the DOM
 // gradient spans in AmbientBackdrop — same gradients, no blur filter.
 import { getTier, dropTier } from './perfTier';
@@ -76,7 +78,10 @@ let canvas = null;
 let gl = null;
 let program = null;
 let uni = null;
+const REST = 100;
 let raf = 0;
+let nap = 0;        // the timer between two pictures of a page at rest
+let follow = 0;     // until then every frame counts: the page scrolls
 let lastFrame = 0;
 let lastTime = 0;
 let slowMs = 0; // accumulated time spent in >22ms frames
@@ -109,7 +114,7 @@ function measure(field) {
 }
 
 function remeasureAll() { fields.forEach(measure); }
-function recolorAll() { fields.forEach(resolveColors); }
+function recolorAll() { fields.forEach(resolveColors); wake(); }
 
 function ensureCanvas() {
   if (canvas) return true;
@@ -154,6 +159,7 @@ function ensureCanvas() {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   window.addEventListener('resize', onResize, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('themechange', recolorAll);
   ro = new ResizeObserver(remeasureAll);
@@ -177,7 +183,8 @@ function sizeCanvas() {
   gl.viewport(0, 0, w, h);
 }
 
-function onResize() { sizedFor = ''; remeasureAll(); }
+function onResize() { sizedFor = ''; remeasureAll(); wake(); }
+function onScroll() { follow = performance.now() + 200; wake(); }
 function onVis() {
   if (document.hidden) stopLoop();
   else startLoop();
@@ -202,22 +209,25 @@ function driftAt(timeSec, delay, dur) {
 }
 
 function frame(now) {
-  raf = requestAnimationFrame(frame);
+  const following = now < follow;
+  raf = following ? requestAnimationFrame(frame) : 0;
+  if (!following) nap = setTimeout(wake, REST);
   const tier = getTier();
   if (tier === 'low') { setFallback(true); teardown(); return; }
 
-  // fps cap: 60 high / 30 mid
-  const minDelta = tier === 'high' ? 15 : 32;
-  if (now - lastFrame < minDelta) return;
-
-  // frame monitor: sustained >22ms frames for 2s drops a tier
+  // Frame monitor: >22 ms from one screen frame to the next, for 2 s of
+  // scrolling, drops a tier. The frames between drawings count too: with the cap
+  // of the mid tier every drawing is 32 ms after the last one.
   if (lastTime) {
     const dt = now - lastTime;
     if (dt > 22 && dt < 250) slowMs += dt;
     else slowMs = Math.max(0, slowMs - dt);
     if (slowMs > 2000) { slowMs = 0; dropTier(); sizedFor = ''; }
   }
-  lastTime = now;
+  lastTime = following ? now : 0;
+
+  // fps cap: 60 high / 30 mid
+  if (following && now - lastFrame < (tier === 'high' ? 15 : 32)) return;
   lastFrame = now;
 
   sizeCanvas();
@@ -283,13 +293,13 @@ function frame(now) {
   }
 }
 
-function startLoop() {
-  if (!raf && canvas && fields.size && !document.hidden) {
-    lastTime = 0;
-    raf = requestAnimationFrame(frame);
-  }
+function wake() {
+  clearTimeout(nap); nap = 0;
+  if (!raf && canvas && fields.size && !document.hidden) raf = requestAnimationFrame(frame);
 }
+function startLoop() { lastTime = 0; wake(); }
 function stopLoop() {
+  clearTimeout(nap); nap = 0;
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
 }
 
@@ -297,6 +307,7 @@ function teardown() {
   stopLoop();
   if (ro) { ro.disconnect(); ro = null; }
   window.removeEventListener('resize', onResize);
+  window.removeEventListener('scroll', onScroll);
   document.removeEventListener('visibilitychange', onVis);
   window.removeEventListener('themechange', recolorAll);
   if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);

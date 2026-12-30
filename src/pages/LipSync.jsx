@@ -8,6 +8,7 @@ import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
+import PcOff from '../components/ai/PcOff'
 import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import DropFile from '../components/aiVideo/DropFile'
 import FilmTile from '../components/aiVideo/FilmTile'
@@ -287,6 +288,7 @@ export default function LipSync() {
               <Button variant="primary" className="vs-go w-full" loading={working} onClick={generate}>
                 {working ? 'Working' : 'Make it speak'}
               </Button>
+              {!working && <PcOff />}
               {(audioDataUrl || portraitDataUrl || job) && <Button size="large" variant="subtle" className="w-full" onClick={reset}>Start over</Button>}
             </div>
           </section>

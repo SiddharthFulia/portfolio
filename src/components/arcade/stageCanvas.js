@@ -5,8 +5,9 @@
 //   const view = stageCanvas(canvas, W, H, { box: [x, y, w, h], up: 0.5, redraw })
 //   <canvas ref={canvasRef} style={fillStage} />
 //
-// `box` is the part of the world that must be seen (all of it by default) and
-// `up` the share of spare height that goes above it. The game draws in its own
+// `box` is the part of the world that must be seen (all of it by default), or a
+// function of the width and height of the stage that says so; `up` is the share
+// of spare height that goes above it. The game draws in its own
 // units, from view.left to view.right and view.top to view.bottom, and never
 // calls setTransform(). Resizing clears a canvas: `redraw` fills it at once.
 //
@@ -79,7 +80,7 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
     canvas.width = w
     canvas.height = h
     view.turned = turn && high > wide
-    const [bx, by, bw, bh] = view.turned ? [box[1], W - box[0] - box[2], box[3], box[2]] : box
+    const [bx, by, bw, bh] = view.turned ? [box[1], W - box[0] - box[2], box[3], box[2]] : typeof box === 'function' ? box(wide, high) : box
     view.dot = 1 / Math.min(wide / bw, high / bh)
     view.w = wide * view.dot
     view.h = high * view.dot

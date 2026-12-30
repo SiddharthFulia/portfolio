@@ -8,18 +8,21 @@ import { ALIASES, ROUTES, routeAt } from "./routes.js";
 
 export const SITE = "https://www.siddharthfulia.com";
 
+/** What the owner of the site is. Every page that says it takes it from here; in a sentence it is "full-stack AI engineer". */
+export const ROLE = "Full-Stack AI Engineer";
+
 export const HOME_HEAD = {
-  title: "Siddharth Fulia · AI Engineer",
-  about: "AI engineer in Mumbai. AI tools, a chess platform, browser games, simulations and experiments, all built by hand and free to use.",
+  title: `Siddharth Fulia · ${ROLE}`,
+  about: `Full-stack AI engineer in Mumbai. ${COUNTS.tools} tools, ${COUNTS.codex} browser games, a chess platform and AI studios, all built by hand and free to use.`,
 };
 
 // The browser tab and the blue line of a search result: what one can do on the
 // page, in the words people search for. The name of the page is its heading.
 // Up to 42 characters, so that the name of the site still fits behind it.
 const TITLES = {
-  "/about": "About Siddharth Fulia, AI engineer in Mumbai",
+  "/about": `About Siddharth Fulia, ${ROLE} in Mumbai`,
   "/projects": "Projects by Siddharth Fulia: AI, chess, open source",
-  "/contact": "Contact Siddharth Fulia, AI engineer in Mumbai",
+  "/contact": `Contact Siddharth Fulia, ${ROLE} in Mumbai`,
   "/tools": `${COUNTS.tools} free online tools: PDF, images, text`,
   "/ai": "Free AI tools: chat, video, images, audio",
   "/ai/chat": "AI chat with a team of agents, free",
@@ -89,9 +92,9 @@ const named = (title) => (title.includes("Siddharth") ? title : fit(`${title} ·
 // What a search result says about a page whose sentence in the menu is too short
 // for that. 50 to 160 characters, and only what the page really has.
 const ABOUT = {
-  "/about": "Founding engineer at Passionfruit, working from Mumbai. Work experience, published research, and 186th in the world in Meta Hacker Cup 2025.",
+  "/about": "Full-stack AI engineer in Mumbai, founding engineer at Passionfruit. Work experience, published research, and 186th in the world in Meta Hacker Cup 2025.",
   "/projects": "Shipped work by Siddharth Fulia: published research, a full chess platform and open-source tools for AI, video and the web.",
-  "/contact": "Write to Siddharth Fulia, AI engineer in Mumbai: a contact form, email, GitHub and LinkedIn. Answers come within 24 hours.",
+  "/contact": "Write to Siddharth Fulia, full-stack AI engineer in Mumbai: a contact form, email, GitHub and LinkedIn. Answers come within 24 hours.",
   "/ai": "Free AI tools in the browser: chat with a team of agents, make video, pictures, sound and 3D, and find out what is in a photo.",
   "/ai/summarize": "Paste an article, a chat or your notes and get the point of it in two to five sentences. Free to use.",
   "/ai/video": "Write a sentence or bring a photo and get a short video clip, rendered in the cloud or on an RTX 5090. Free to use.",
@@ -116,7 +119,7 @@ const ABOUT = {
   "/gesture-hammy": "A hamster with fifteen moods that reacts to your face, hands and arms. The camera picture stays on your device.",
   "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and saved scores.`,
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, and a directory of over 1,000 other OSINT tools.`,
-  "/lab": `${COUNTS.lab} small demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.`,
+  "/lab": `${COUNTS.lab} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.`,
   "/algorithms": `${COUNTS.algorithms} algorithms and data structures, step by step. Change the input while it runs, and run the code in C, C++, Python, Java and Rust.`,
   "/yt-dl": "Paste a YouTube link and save the video as an MP4, up to 4K, or only its sound as an MP3.",
 };
@@ -136,7 +139,7 @@ const owner = (path) => {
 /**
  * `path` is the address a search engine should keep for this page, null when it
  * should keep none: one match, one render, a locked page, a wrong address.
- * `drawer` is set on pages that hold many small things: what is inside one of
+ * `drawer` is set on pages that hold many things: what is inside one of
  * them (a game, a demo, a module) has a head of its own, see `itemHead`.
  */
 export function headFor(pathname, search = "") {

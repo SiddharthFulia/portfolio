@@ -1,5 +1,5 @@
 // The card is folded twice and leaves for my inbox. It is a copy laid over the
-// page: nothing waits for it, and without motion it is not there at all.
+// window: nothing waits for it, and without motion it is not there at all.
 import { still } from "../../components/redesign/motion";
 
 const SOFT = "cubic-bezier(0.45, 0, 0.2, 1)";
@@ -26,7 +26,7 @@ export function post(card, hue) {
   host.className = "ws-letter";
   host.style.setProperty("--hue", hue);
   host.inert = true;
-  document.body.append(host);
+  (card.closest("dialog") ?? document.body).append(host); // an open dialog is above everything in <body>
 
   const fold = (el, frames, delay, duration, easing = SOFT, fill = "forwards") => el.animate(frames, { delay, duration, easing, fill });
   fold(lift, [{ translate: "0 0" }, { translate: "0 -10px" }], 0, 320);

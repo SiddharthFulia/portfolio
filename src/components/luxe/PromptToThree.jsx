@@ -14,6 +14,7 @@ import { makeScene } from '../../api/ai'
 import notify from '../../utils/notify'
 import useSeen from '../../hooks/useSeen'
 import { Button, Slider } from '../ui'
+import StageBoundary from './StageBoundary'
 import { Bench, Stage, Panel, Toggle } from '../vision/Stage'
 import Born from './Born'
 import Composer from './Composer'
@@ -339,7 +340,7 @@ export default function PromptToThree() {
               placeholder="Describe a scene, for example a coiled dragon" action={loading ? 'Building' : 'Build it'} />
           }>
           <div ref={stageRef} className="absolute inset-0">
-            <Canvas camera={{ position: (narrow ? HOME_NARROW : HOME).at, fov: LENS }} shadows dpr={[1, 1.75]} frameloop={seen ? 'always' : 'never'}
+            <StageBoundary><Canvas camera={{ position: (narrow ? HOME_NARROW : HOME).at, fov: LENS }} shadows dpr={[1, 1.75]} frameloop={seen ? 'always' : 'never'}
               onPointerMissed={() => setSelectedIndex(-1)}>
               <Suspense fallback={null}>
                 <SceneRoot scene={scene} view={view} selectedIndex={selectedIndex} onSelect={(i) => { setSelectedIndex(i); setTurning(false) }} />
@@ -347,7 +348,7 @@ export default function PromptToThree() {
                 <Framing view={view} controlsRef={controlsRef} />
                 <Sway key={scene.born} controls={controlsRef} on={turning && !loading} />
               </Suspense>
-            </Canvas>
+            </Canvas></StageBoundary>
           </div>
           <GestureHint
             id="scene-editor" of={stageRef} steps={['tap', 'drag']} over className="scene-hint"

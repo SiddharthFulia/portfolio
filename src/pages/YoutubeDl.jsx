@@ -317,9 +317,9 @@ export default function YoutubeDl() {
             {worker === 'home' && (
               <div className='mt-3 flex justify-center'>
                 <WorkerPulse className='wp-wrap wp-fit' labels={{
-                  online: '5090 online. It starts right away.',
-                  busy: '5090 working. Yours is next.',
-                  offline: "5090 offline. It waits and starts when it's back.",
+                  online: 'My PC is on. It starts right away.',
+                  busy: 'My PC is working. Yours is next.',
+                  offline: "My PC is off. It waits and starts when it's back.",
                 }} />
               </div>
             )}

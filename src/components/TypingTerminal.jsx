@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
+import { ROLE } from '../data/heads'
 
 const COMMANDS = [
-  { prompt: '$ ', cmd: 'whoami', output: 'Siddharth Fulia — Full Stack Engineer' },
+  { prompt: '$ ', cmd: 'whoami', output: `Siddharth Fulia, ${ROLE}` },
   { prompt: '$ ', cmd: 'cat skills.txt', output: 'React · Node.js · Python · Three.js · Docker · AWS · MongoDB · PostgreSQL' },
   { prompt: '$ ', cmd: 'git log --oneline -3', output: 'a1b2c3d Add 3D portfolio with Three.js\ne4f5g6h Build NASA Science Explorer\n7h8i9j0 Deploy face detection + YOLO' },
   { prompt: '$ ', cmd: 'docker ps', output: 'CONTAINER   IMAGE          STATUS\nsid-be      node:22        Up 24h\nface-svc    python:3.10    Up 24h' },

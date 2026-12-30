@@ -32,6 +32,7 @@ import QRScenes3D from '../components/qr/QRScenes3D'
 import TattooStudio from '../components/qr/TattooStudio'
 import VisionStudio from '../components/qr/VisionStudio'
 import useQueryState from '../hooks/useQueryState'
+import { ROLE } from '../data/heads'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { Roll } from '../components/redesign/motion'
@@ -898,7 +899,7 @@ export default function QRCompiler() {
     hidden: false,
     name: 'Siddharth Fulia',
     org:  'Sid Labs',
-    title: 'AI Engineer',
+    title: ROLE,
     phone: '+919876543210',
     email: 'hello@example.com',
     to:    'hello@example.com',

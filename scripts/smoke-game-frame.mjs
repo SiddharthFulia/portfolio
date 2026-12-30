@@ -20,9 +20,9 @@ const frame = () => {
   const seen = (e) => { const r = e?.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden' }
   const out = [], $ = (s) => document.querySelector(s), stage = $('.game-stage').getBoundingClientRect()
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`the page is ${document.documentElement.scrollWidth} wide`)
-  if (![...document.querySelectorAll('.gp-goal, .game-says, .lr-goal')].some(seen)) out.push('no goal in sight')
+  if (![...document.querySelectorAll('.gp-goal, .game-says, .lr-goal, .game-bar-goal')].some(seen)) out.push('no goal in sight')
   if (stage.width < innerWidth * 0.5 || Math.min(stage.bottom, innerHeight) - Math.max(stage.top, 0) < innerHeight * 0.45) out.push(`the board shows ${Math.round(stage.width)} x ${Math.round(Math.min(stage.bottom, innerHeight) - stage.top)}`)
-  for (const e of document.querySelectorAll('.gp *, .game-says, .game-bar *')) if (seen(e) && !e.closest('svg') && e.clientWidth && e.scrollWidth > e.clientWidth + 2 && !e.matches('.gp-head p')) out.push(`cut: ${e.className} "${e.textContent.slice(0, 24)}"`)
+  for (const e of document.querySelectorAll('.gp *, .game-says, .game-bar *')) if (seen(e) && !e.closest('svg') && e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 2 && !e.matches('.gp-head p')) out.push(`cut: ${e.className} "${e.textContent.slice(0, 24)}"`)
   return out
 }
 
@@ -45,7 +45,7 @@ await Promise.all([0, 1, 2].map(async () => {
       for (const begin of [() => (touch ? page.touchscreen.tap(...at) : page.mouse.click(...at)), () => page.keyboard.press('Enter'), () => page.keyboard.press('Space'), () => page.keyboard.press('ArrowUp'), () => page.keyboard.press('Space', { delay: 700 })]) {
         if (!await pause.count() || await pause.first().isEnabled()) break
         await begin()
-        await page.waitForTimeout(250)
+        for (let wait = 0; wait < 8 && !await pause.first().isEnabled(); wait++) await page.waitForTimeout(100) // a busy PC takes its time
       }
       if (await pause.count() && !await pause.first().isEnabled()) out.push('did not start, so its pause was not tried')
       if (await pause.count() && await pause.first().isEnabled()) {

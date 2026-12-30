@@ -64,6 +64,9 @@ const DESK = { '/api/ai-video/providers': { status: true, data: { workerOnline: 
 const day = (n) => new Date(Date.UTC(2026, 11, n, 9)).toISOString()
 const mb = (n) => Math.round(n * 1024 * 1024)
 
+/** A page of /codex without the frame around the game. */
+export const STAGE_ONLY = '.game-bar, .game-rail, .game-foot, .game-touch, .lr-dock, .tool-dock { display: none !important } .game-shell { height: 100vh } .game-body { display: block; padding: 0 } .game-stage { height: 100vh; border-radius: 0; box-shadow: none } #back-to-top, [data-app-dock] { display: none !important }'
+
 /**
  * By slug of a page that opens empty.
  *   answers   replies of the backend, by the end of the request's path. Paths
@@ -118,7 +121,7 @@ export const PAGE_SHOTS = {
     prep: async ({ page, wait }) => {
       await page.evaluate((progress) => localStorage.setItem('linerider-levels', JSON.stringify(progress)), { open: 8, last: 7, stars: {}, tracks: { 7: solve(LEVELS[7]) } })
       await page.reload()
-      await page.addStyleTag({ content: '.game-bar, .game-rail, .game-foot, .lr-dock { display: none !important } .game-shell { height: 100vh } .game-body { display: block; padding: 0 } .game-stage { height: 100vh; border-radius: 0; box-shadow: none } #back-to-top, [data-app-dock] { display: none !important }' })
+      await page.addStyleTag({ content: STAGE_ONLY })
       await page.waitForSelector('.lr-board canvas')
       await wait(1200)
       await page.keyboard.press('Space')

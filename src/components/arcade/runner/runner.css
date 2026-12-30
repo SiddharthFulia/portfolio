@@ -16,6 +16,10 @@
   transform: translateY(50%);
   text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
 }
+/* A soft shade: the wall behind the words can be as bright as they are. */
+.cast-card::before { content: ''; position: absolute; z-index: -1; inset: -90px -110px; background: radial-gradient(closest-side, rgb(6 8 14 / 0.72), rgb(6 8 14 / 0.6) 45%, rgb(6 8 14 / 0)); pointer-events: none; }
+/* Where the figure stands: castView.js fits it into this. */
+.cast-room { position: absolute; inset: 6% calc(clamp(16px, 7cqw, 110px) + min(20rem, 44cqw) + 16px) 6% 0; pointer-events: none; }
 .cast-words { min-height: 7.4rem; display: flex; flex-direction: column; justify-content: flex-end; }
 .cast-words h2 { font-family: Poppins, sans-serif; font-size: clamp(2rem, 6cqw, 3.5rem); font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: #fff; }
 .cast-words p { margin-top: 10px; font-size: 1rem; line-height: 1.4; color: rgb(255 255 255 / 0.9); text-wrap: pretty; }
@@ -30,23 +34,41 @@
 
 @container stage (max-aspect-ratio: 95/100) {
   .cast-card { inset: auto 16px 16px; width: auto; transform: none; gap: 10px; justify-items: center; text-align: center; }
-  .cast-words { min-height: 0; }
+  .cast-words { min-height: 5.4rem; justify-content: flex-start; }
+  .cast-card::before { inset: -56px -16px -16px; background: linear-gradient(rgb(6 8 14 / 0), rgb(6 8 14 / 0.6) 56px, rgb(6 8 14 / 0.72)); }
   .cast-row { margin: 0; }
   .cast-card .cast-go { width: 100%; }
+  .cast-room { inset: 5cqh 8px 238px; }
+}
+/* A squat picture on a small phone: the words stand beside the figure. */
+@container stage (max-aspect-ratio: 95/100) and (max-height: 500px) {
+  .cast-words { position: absolute; right: 0; bottom: calc(100% + 14px); width: 45%; min-height: 9.5rem; justify-content: center; text-align: left; }
+  .cast-card::before { top: -190px; }
+  .cast-room { inset: 6cqh calc(45% + 16px) 134px 8px; }
 }
 
-.powers { position: absolute; top: 14px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
-.power { display: grid; justify-items: center; gap: 4px; }
-.power b { padding: 2px 10px; border-radius: 99px; background: rgb(8 8 14 / 0.72); font-size: 0.9375rem; font-weight: 700; color: #fff; }
-.power-ring { display: block; width: clamp(64px, 11cqmin, 92px); }
+.powers { position: absolute; top: 12px; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+.power { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 62px; }
+.power b { padding: 1px 9px; border-radius: 99px; background: rgb(8 8 14 / 0.72); font-size: 0.875rem; font-weight: 700; color: #fff; }
+.power-ring { position: relative; display: block; width: clamp(48px, 9cqmin, 74px); }
 .power svg { display: block; width: 100%; }
 .power-disc { fill: rgb(8 8 14 / 0.72); }
 .power-way { fill: none; stroke: rgb(255 255 255 / 0.2); stroke-width: 5; }
 .power-left { fill: none; stroke: var(--power); stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--round); stroke-dashoffset: var(--gone, 0); }
+/* Two layers of the shield: a second line, and the number. */
+.power-more { fill: none; stroke: var(--power); stroke-width: 1.75; }
+.power-two { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; font-size: 0.875rem; font-weight: 800; line-height: 1; color: #14121c; }
 .power[data-last] .power-left { stroke: #fff; }
-.power[data-last] b { background: #fff; color: #14121c; }
+.power[data-last] .power-ring > svg { animation: power-last 0.42s ease-in-out infinite alternate; }
+@keyframes power-last { to { opacity: 0.38; } }
+/* On a small stage the name is there only for a moment. */
+@container stage ((max-width: 640px) or (max-height: 460px)) {
+  .power b { font-size: 0.8125rem; animation: power-name 2.2s ease-out both; }
+}
+@keyframes power-name { 0% { opacity: 0; } 8%, 76% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .cast-pick { animation: none; }
   .cast-dots i { transition: none; }
+  .power[data-last] .power-ring > svg { animation: none; }
 }

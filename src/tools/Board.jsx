@@ -22,7 +22,7 @@ export default function Board({ stars, lit }) {
   const mine = useMemo(() => stars.map(toolAt).filter(Boolean), [stars]);
   const hung = useMemo(() => [...mine, ...GOOD.filter((t) => !mine.includes(t))].slice(0, PLACES), [mine]);
   return (
-    <section aria-label={mine.length ? "Your board" : "Good ones to start with"} className="tl-board">
+    <section aria-label={mine.length ? "Your board" : "Good ones to start with"} className="tl-board" data-own={!!mine.length || undefined}>
       <Arrive watch={hung}>
         <ul>
           {hung.map((t, i) => {

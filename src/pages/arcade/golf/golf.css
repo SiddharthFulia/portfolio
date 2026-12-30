@@ -1,0 +1,8 @@
+/* The nine holes of a round on the end card (Golf.jsx). */
+.golf-card { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 21rem; }
+.golf-card li { display: grid; justify-items: center; gap: 2px; color: #a9b3c4; }
+.golf-card li[data-by='par'] { color: #6fcf7c; }
+.golf-card li[data-by='under'] { color: #ffcf52; }
+.golf-card b { font-size: 1rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.golf-card li[data-by='under'] b { text-decoration: underline; text-underline-offset: 3px; }
+@container (max-height: 320px) { .golf-card { display: none; } }

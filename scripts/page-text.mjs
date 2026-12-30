@@ -151,7 +151,8 @@ const TEXT = {
 
 /** Sentences of pages whose list entry says little, word for word, some with their label: check-heads.mjs looks for each in the sources. */
 export const SAYS = {
-  '/contact': ['Write me a note and I will answer within 24 hours.', 'The tools, the games and the AI studios are free.', 'Once or every month, any amount helps.'],
+  '/': ['I build AI agents, the backends they run on, and the interfaces on top.'],
+  '/contact': ['Write me a note and I will answer within 24 hours.', 'The tools and the games are free, without ads.', 'A coffee keeps the site online and new tools coming.'],
   '/ai/chat': ['One agent answers. When a job is big, it brings in specialists who work on the parts at the same time.', ['Compare three note-taking apps', 'Three researchers, then an analyst'], ['Write a pitch, then tear it apart', 'A writer, a critic, the writer again'], ['Design a poster for a jazz night', 'A writer and an artist together']],
   '/ai/summarize': ['A few seconds later you have the point of it in two to five sentences.', 'Most words go, the point stays.'],
   '/ai/image': ['Quick asks a hosted model, the rest runs on my own graphics card.', ['Any photo', 'A good first try for everything.'], ['Sharper edges', 'For portraits and products.'], ['Faces', 'Brings back the texture of skin.'], ['Old or damaged', 'Rebuilds blurry photos, scans and squeezed JPEGs.']],
@@ -165,7 +166,7 @@ export const SAYS = {
   '/ai/video/lipsync': [['LatentSync 1.5', 'The sharpest mouth.'], ['MuseTalk', 'Twice as fast, with a slightly softer mouth.'], ['LivePortrait', 'Takes a video of a face instead of a voice. The portrait copies its expressions.']],
   '/pathfinding': ['Every street that lights up is one the search had to look at.'],
   '/physics': ['Sixty of them start a thousandth of a radian apart. For a few seconds you see one. Then they stop agreeing.', 'Falling turns height into movement and back. Without friction the sum stays flat, which also shows that the arithmetic holds.'],
-  '/hand': ['The camera picture never leaves this device.'],
+  '/hand': ['The camera is only used to find your hand. Its picture never leaves this device.'],
   '/yt-dl': ['Any YouTube video, or only its sound. The file leaves the server as soon as you have saved it.', '4K when YouTube has it. These files are large.'],
 }
 

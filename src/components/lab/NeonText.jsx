@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 
-const TEXT = 'Creative Developer'
-const SUBTITLE = '& Designer'
+const TEXT = 'Full-Stack AI'
+const SUBTITLE = 'Engineer'
 const TOTAL = TEXT.length + SUBTITLE.length
 
 const BRICK_CSS = `

@@ -1,48 +1,37 @@
-// Chinese Checkers — 2-player (human vs AI) race on the classic 6-star
-// board. Human plays the bottom triangle (blue), AI the top (red).
+// Chinese Checkers: ten marbles each across a star of 121 holes, against the
+// computer or a second player on the same screen.
 //
-// Board: 121-node star ("Halma-16" style) with a hexagonal centre and
-// six triangular arms of 10 pieces each. Only two arms are populated
-// in a 2-player game.
-//
-// Rules:
-//   • Move to an adjacent empty node OR
-//   • Jump over an adjacent piece to the empty node on the other side.
-//     Jumps chain (multi-hop). A single "move" is a step OR a whole
-//     jump chain (no mixing).
-//   • Cannot leave your destination triangle once fully inside it.
-//   • First side to land all 10 pieces in the opposite triangle wins.
-//
-// AI: BFS-based greedy — for each of its pieces, enumerate all reachable
-// nodes in a single move (adjacent + full jump chains via BFS). Score
-// each candidate move by how much closer it moves the piece to the
-// AI's target triangle centroid, with a bonus for jumps (they cover
-// more ground) and a penalty for leaving already-in-goal pieces.
-// Difficulty controls: number of pieces the AI evaluates ("greed"),
-// with higher difficulties simulating a shallow 2-ply look-ahead.
+// chinese-checkers/engine.js is the game without a picture; the computer's search
+// runs beside the page (think.worker.js). chinese-checkers/scene.js draws the
+// night, the star and the marbles, paint.js works out their material.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import BoardTable, { BoardTools, DISCS } from '../../components/arcade/BoardTable'
-import GameOverlay from '../../components/arcade/GameOverlay'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import BoardTable, { BoardText, BoardTools } from '../../components/arcade/BoardTable'
 import GameShell from '../../components/arcade/GameShell'
-import { fitBoard } from '../../components/arcade/fitBoard'
-import glide, { GLIDE_MS } from '../../components/arcade/glide'
+import StartHint from '../../components/arcade/StartHint'
+import Desk from '../../components/arcade/tabletop/Desk'
+import { calm } from '../../components/arcade/tabletop/kit'
+import makeThinker from '../../components/arcade/thinker'
 import useLater from '../../components/arcade/useLater'
-import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { Button } from '../../components/ui'
-import CategoryRail from '../../components/redesign/ui/CategoryRail'
-import { getSfx } from '../../components/arcade/sfx'
-import { nearestHole } from './chinese-checkers/nearest'
 import useSound from '../../components/arcade/useSound'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
+import { Button } from '../../components/ui'
+import { AI, EMPTY, HUMAN, ROWS, applyMove, homeCount, initialState, nameOf, pickAiMove, reachableFrom, wordsFor } from './chinese-checkers/engine'
+import { SPACING, nearestHole } from './chinese-checkers/nearest'
+import makeScene, { BOX, SPOTS } from './chinese-checkers/scene'
+import * as sounds from './chinese-checkers/sounds'
 import './chinese-checkers.css'
 
 const RULES = [
-  { heading: 'Goal', body: 'Race all 10 of your pieces from your starting triangle to the opposite triangle across the board. First side to fill their target triangle wins.' },
-  { heading: 'Board', body: '121 holes arranged as a six-pointed star. Only two opposite triangles are used: you start at the bottom, the AI at the top. The hexagon in the middle belongs to nobody.' },
-  { heading: 'Movement', body: 'Two move types:\n• Step: slide one piece to an adjacent empty node.\n• Jump: hop over an adjacent piece (either colour) to the empty node directly beyond, in a straight line. Jumps chain — after landing, you may keep jumping until you decide to stop or no more jumps are legal.\nA turn is a single step OR a single jump chain — not both.' },
-  { heading: 'No back-out rule', body: 'Once a piece has fully entered the target triangle, it cannot leave. This prevents "shuttling" pieces to block the opponent forever.' },
-  { heading: 'AI strategy', body: 'Greedy BFS — for each piece the AI enumerates every reachable node in a single move (adjacent + all jump-chain destinations). Each move is scored by distance-closer-to-target + bonus for jumps + penalty for backing out of goal. From Medium on it also takes your best answer into account.' },
-  { heading: 'Difficulty', body: 'Easy uses 1-ply greedy (fast, sometimes short-sighted). Medium also looks at your best answer to each of its moves. Hard weighs twice as many moves and prefers long jump chains, and the holes are tinted in four tones: jumps always land on the same tone they started from. Master weighs three times as many. Custom exposes AI strength, jump-chain style and the tints.' },
+  { heading: 'Goal', body: 'Bring all ten of your marbles into the point of the star across from you, before the other side has done the same. You play the blue marbles at the bottom and begin; your goal is the point at the top.' },
+  { heading: 'A step', body: 'Move a marble into a free hole right beside it. Click the marble and then a shining hole, or pull it there.' },
+  { heading: 'Jumps', body: 'Or jump over a marble next to it, yours or not, into the free hole straight behind. From there the marble may jump on in the same move, as often as it can. Holes you reach with a step shine white, holes you reach with jumps shine gold. No marble is ever taken.' },
+  { heading: 'Marbles left behind', body: 'If the other side leaves marbles standing in your goal, fill the holes around them: the goal counts when it is full and more than half of its marbles are yours.' },
+  { heading: 'Home is home', body: 'A marble that has come into its goal may still move inside it, but not leave it. Every marble that comes home lights a star beside the board.' },
+  { heading: 'Two players', body: 'With "2 players" you share the screen: blue moves first, then red.' },
+  { heading: 'How the computer plays', body: 'It looks at every move of every marble and counts how much nearer it brings the marble, and what a jump is worth. From Medium on it also counts your best answer. The comet flies to the hole it is looking at.' },
+  { heading: 'Difficulty', body: 'Easy takes one of its three best moves. Medium weighs its 6 best against your best answer, Hard 12 and Master 18. Hard and Master like long rows of jumps, and the holes have four tones: jumps always end on the tone they started from. Custom lets you set all of it.' },
 ]
 
 const DIFFICULTIES = {
@@ -55,556 +44,177 @@ const DIFFICULTIES = {
 const MODES = [...Object.keys(DIFFICULTIES), 'Custom']
 
 const CUSTOM_SCHEMA = {
-  aiLookahead:  { label: 'AI strength',            min: 1, max: 4, step: 1, default: 2 },
-  chainStyle:   { label: 'Computer likes long jumps', min: 0, max: 1, step: 1, default: 1 },
-  hexColorMode: { label: 'Tint the fields',  min: 0, max: 1, step: 1, default: 0 },
+  aiLookahead:  { label: 'How good it is',            min: 1, max: 4, step: 1, default: 2 },
+  chainStyle:   { label: 'It likes long jumps',       min: 0, max: 1, step: 1, default: 1 },
+  hexColorMode: { label: 'Holes in four tones',       min: 0, max: 1, step: 1, default: 0 },
 }
 
-const EMPTY = 0
-const HUMAN = 1
-const AI    = 2
+const CONTROLS = [
+  { key: 'Click', label: 'Take a marble, then a shining hole' },
+  { key: '← ↑ → ↓', label: 'Choose a hole', touch: false },
+  { key: 'Space', label: 'Take or put down', touch: false },
+  { key: 'R', label: 'New game' },
+]
 
-// ── Board geometry ──────────────────────────────────────────────
-// The Halma star is generated procedurally on an axial hex grid.
-// We use a "cube" coordinate system (x + y + z = 0) which makes
-// triangle detection trivial.
-//
-// The standard 6-arm board has 121 nodes:
-//   1 centre hexagon of 61 nodes (radius 4) — the shared middle.
-//   6 triangles of 10 nodes each, jutting off each face of the hex.
-//
-// We emit them as {x, y, z} → assign flat indices 0..120.
+const ANSWER_MS = 330 // no marble of the computer starts sooner
+const BLUE = { '--hi': '#d8f4ff', '--mid': '#45b4f2', '--low': '#0f4aa0', '--edge': '#06215a' }
+const RED = { '--hi': '#ffd9d2', '--mid': '#f0465c', '--low': '#8c0a28', '--edge': '#460414' }
+const COLS = 13
 
-function generateBoard() {
-  const nodes = []                 // { x, y, z, key, screenX, screenY }
-  const seen = new Set()
-  const addNode = (x, y, z) => {
-    if (x + y + z !== 0) return    // invalid cube coord
-    const k = `${x},${y},${z}`
-    if (seen.has(k)) return
-    seen.add(k)
-    nodes.push({ x, y, z, key: k })
-  }
-
-  // Star = center hex (radius 4) ∪ six arms (10 cells each).
-  // On a cube-coord hex grid an arm is the set of cells where exactly
-  // ONE axis lies in [5..8] (or [-8..-5]) and the OTHER TWO axes both
-  // lie in [-4..4]. That gives exactly 10 cells per arm (4+3+2+1).
-  const inHex = (x, y, z) => Math.abs(x) <= 4 && Math.abs(y) <= 4 && Math.abs(z) <= 4
-  const isArmCell = (x, y, z) => {
-    const overX = Math.abs(x) >= 5 && Math.abs(x) <= 8
-    const overY = Math.abs(y) >= 5 && Math.abs(y) <= 8
-    const overZ = Math.abs(z) >= 5 && Math.abs(z) <= 8
-    const overCount = (overX ? 1 : 0) + (overY ? 1 : 0) + (overZ ? 1 : 0)
-    if (overCount !== 1) return false
-    // The non-over axes must each be within [-4, 4].
-    if (!overX && Math.abs(x) > 4) return false
-    if (!overY && Math.abs(y) > 4) return false
-    if (!overZ && Math.abs(z) > 4) return false
-    return true
-  }
-  for (let x = -8; x <= 8; x++) {
-    for (let y = -8; y <= 8; y++) {
-      const z = -x - y
-      if (Math.abs(z) > 8) continue
-      if (inHex(x, y, z) || isArmCell(x, y, z)) addNode(x, y, z)
-    }
-  }
-
-  // Assign indices.
-  const nodesById = nodes.map((n, i) => ({ ...n, i }))
-  const keyToId = new Map(nodesById.map((n) => [n.key, n.i]))
-
-  // Screen coords for rendering — flat-topped hex projection.
-  const HEX_R = 22
-  for (const n of nodesById) {
-    // Cube (x, y, z) → axial (q=x, r=z), screen coords.
-    const q = n.x
-    const r = n.z
-    n.screenX = HEX_R * (Math.sqrt(3) * q + Math.sqrt(3) / 2 * r)
-    n.screenY = HEX_R * (1.5 * r)
-  }
-
-  // Adjacency — six unit directions in cube coords.
-  const DIRS = [
-    [+1, -1, 0], [+1, 0, -1], [0, +1, -1],
-    [-1, +1, 0], [-1, 0, +1], [0, -1, +1],
-  ]
-  const adj = nodesById.map(() => [])
-  for (const n of nodesById) {
-    for (const [dx, dy, dz] of DIRS) {
-      const k = `${n.x + dx},${n.y + dy},${n.z + dz}`
-      const id = keyToId.get(k)
-      if (id !== undefined) adj[n.i].push(id)
-    }
-  }
-
-  // Triangle sets — identify the top and bottom triangle nodes for the
-  // 2-player start/goal.
-  const topTriangle = nodesById.filter((n) => n.z <= -5).map((n) => n.i)
-  const bottomTriangle = nodesById.filter((n) => n.z >= 5).map((n) => n.i)
-
-  return { nodes: nodesById, adj, topTriangle, bottomTriangle, keyToId, DIRS }
-}
-
-const BOARD = generateBoard()
-
-function initialState() {
-  const board = new Uint8Array(BOARD.nodes.length)
-  for (const i of BOARD.topTriangle) board[i] = AI       // AI starts up top
-  for (const i of BOARD.bottomTriangle) board[i] = HUMAN // Human at bottom
-  return {
-    board,
-    turn: HUMAN,
-    selected: -1,
-    lastMove: null,
-    winner: null,
-  }
-}
-
-// Enumerate all destinations reachable from `from` in one move.
-// Returns an array of { to, isJump, path:[nodes visited in order] }.
-// Path length 1 means a simple step. A step CANNOT be followed by jumps.
-function reachableFrom(board, from) {
-  const results = []
-  // Simple adjacent steps.
-  for (const nb of BOARD.adj[from]) {
-    if (board[nb] === EMPTY) results.push({ to: nb, isJump: false, path: [from, nb] })
-  }
-  // Jump BFS — repeatedly hop over occupied neighbours to empty landing.
-  const visited = new Set([from])
-  const queue = [{ node: from, path: [from] }]
-  while (queue.length > 0) {
-    const { node, path } = queue.shift()
-    for (let d = 0; d < BOARD.DIRS.length; d++) {
-      const [dx, dy, dz] = BOARD.DIRS[d]
-      const n = BOARD.nodes[node]
-      const midKey = `${n.x + dx},${n.y + dy},${n.z + dz}`
-      const midId = BOARD.keyToId.get(midKey)
-      if (midId === undefined) continue
-      if (board[midId] === EMPTY) continue    // must jump over a piece
-      const landKey = `${n.x + 2 * dx},${n.y + 2 * dy},${n.z + 2 * dz}`
-      const landId = BOARD.keyToId.get(landKey)
-      if (landId === undefined) continue
-      if (board[landId] !== EMPTY) continue
-      if (visited.has(landId)) continue
-      visited.add(landId)
-      const newPath = [...path, landId]
-      results.push({ to: landId, isJump: true, path: newPath })
-      queue.push({ node: landId, path: newPath })
-    }
-  }
-  // No back-out: a piece inside its target triangle stays there.
-  const goal = board[from] === HUMAN ? BOARD.topTriangle : BOARD.bottomTriangle
-  return goal.includes(from) ? results.filter((r) => goal.includes(r.to)) : results
-}
-
-function applyMove(state, from, to, path) {
-  const board = new Uint8Array(state.board)
-  const piece = board[from]
-  board[from] = EMPTY
-  board[to] = piece
-  const opponent = piece === HUMAN ? AI : HUMAN
-  // Win: all of `piece`'s pieces inside the opposite triangle.
-  const goal = piece === HUMAN ? BOARD.topTriangle : BOARD.bottomTriangle
-  const allIn = goal.every((n) => board[n] === piece)
-  return {
-    board,
-    turn: opponent,
-    selected: -1,
-    lastMove: { from, to, path },
-    winner: allIn ? (piece === HUMAN ? 'human' : 'ai') : null,
-  }
-}
-
-// Distance from node to a target centroid (in cube distance).
-function cubeDistance(a, b) {
-  return (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z)) / 2
-}
-
-// Centroid of the AI's goal (bottom-most row = bottom of bottom triangle).
-const AI_GOAL_CENTROID = (() => {
-  // Bottom-most row is the lowest z. Take the deepest node.
-  const deepest = BOARD.bottomTriangle.reduce((m, i) => {
-    const n = BOARD.nodes[i]
-    return n.z > m.z ? n : m
-  }, BOARD.nodes[BOARD.bottomTriangle[0]])
-  return { x: deepest.x, y: deepest.y, z: deepest.z }
-})()
-const HUMAN_GOAL_CENTROID = (() => {
-  const deepest = BOARD.topTriangle.reduce((m, i) => {
-    const n = BOARD.nodes[i]
-    return n.z < m.z ? n : m
-  }, BOARD.nodes[BOARD.topTriangle[0]])
-  return { x: deepest.x, y: deepest.y, z: deepest.z }
-})()
-
-// Score a single move from the AI's perspective — higher = better.
-function scoreMove(board, from, move, side, longChains) {
-  const centroid = side === AI ? AI_GOAL_CENTROID : HUMAN_GOAL_CENTROID
-  const fromNode = BOARD.nodes[from]
-  const toNode   = BOARD.nodes[move.to]
-  const beforeDist = cubeDistance(fromNode, centroid)
-  const afterDist  = cubeDistance(toNode, centroid)
-  const progress = beforeDist - afterDist
-  let score = progress * 10
-  // Bonus for jumps (they cover more ground).
-  if (move.isJump) score += longChains ? 3 * (move.path.length - 1) : 3
-  // Penalty for moving BACK toward own home.
-  if (progress < 0) score -= 5
-  // Penalty for pulling a piece OUT of the goal triangle once it's inside.
-  const goalTri = side === AI ? BOARD.bottomTriangle : BOARD.topTriangle
-  if (goalTri.includes(from) && !goalTri.includes(move.to)) score -= 30
-  // Big bonus for LANDING in the goal triangle.
-  if (!goalTri.includes(from) && goalTri.includes(move.to)) score += 15
-  return score
-}
-
-// Pick a move for `side` using greedy BFS scoring. Higher `depth` uses
-// a shallow 2-ply look-ahead — after each candidate, we simulate the
-// opponent's best greedy response and adjust.
-function pickAiMove(state, side, depth, longChains) {
-  const candidates = []
-  for (let i = 0; i < state.board.length; i++) {
-    if (state.board[i] !== side) continue
-    const moves = reachableFrom(state.board, i)
-    for (const m of moves) {
-      const s = scoreMove(state.board, i, m, side, longChains)
-      candidates.push({ from: i, move: m, score: s })
-    }
-  }
-  if (candidates.length === 0) return null
-  candidates.sort((a, b) => b.score - a.score)
-
-  if (depth <= 1) {
-    // Pure greedy — pick the best one, with a small random tie-break
-    // among the top 3 to avoid perfectly repetitive play.
-    const topThree = candidates.slice(0, Math.min(3, candidates.length))
-    return topThree[Math.floor(Math.random() * topThree.length)]
-  }
-
-  // Depth-2: for the top K candidates, simulate opponent response and
-  // score net progress.
-  const K = 6 * (depth - 1)
-  const top = candidates.slice(0, K)
-  const opponent = side === AI ? HUMAN : AI
-  let best = { score: -Infinity, cand: top[0] }
-  for (const cand of top) {
-    const next = applyMove(state, cand.from, cand.move.to, cand.move.path)
-    if (next.winner === (side === AI ? 'ai' : 'human')) {
-      // Instant win — grab it.
-      return cand
-    }
-    // Opponent's best greedy response.
-    let bestOppScore = -Infinity
-    for (let j = 0; j < next.board.length; j++) {
-      if (next.board[j] !== opponent) continue
-      const moves = reachableFrom(next.board, j)
-      for (const m of moves) {
-        const s = scoreMove(next.board, j, m, opponent)
-        if (s > bestOppScore) bestOppScore = s
-      }
-    }
-    // Net = our score minus opponent's best response.
-    const netScore = cand.score - bestOppScore * 0.75
-    if (netScore > best.score) best = { score: netScore, cand }
-  }
-  return best.cand
-}
-
-// ── Rendering ────────────────────────────────────────────────
-// The board is a star around the six tips, 264 units from the middle. VIEW is
-// that star plus a thin margin, so every hole is inside the picture.
-const STAR_R = 306
-const STAR = Array.from({ length: 12 }, (_, i) => {
-  const r = i % 2 ? STAR_R / Math.sqrt(3) : STAR_R
-  const a = (i * 30 - 90) * Math.PI / 180
-  return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`
-}).join(' ')
-const VIEW = { x: -271, y: -312, w: 542, h: 624 }
-const HIT_R = 19 // half the distance between two holes: the largest circles that never overlap
-// Hops move two nodes at a time, so a piece can only ever jump between nodes
-// of the same tint.
-const HEX_TINTS = ['#fbbf24', '#34d399', '#c4b1ff', '#e2e8f0']
-
-function Marble({ i, side, move, picked }) {
-  const ref = useRef(null)
-  const { screenX: x, screenY: y } = BOARD.nodes[i]
-  // The piece that has just moved comes the way it went, hop by hop.
-  useLayoutEffect(() => {
-    if (!move) return
-    const way = move.path.slice(0, -1).map((n) => [BOARD.nodes[n].screenX - x, BOARD.nodes[n].screenY - y])
-    const jumped = Math.hypot(...way[way.length - 1]) > 50 // two holes, not one
-    glide(ref.current, way, { unit: 'px', lift: jumped })
-  }, [move, x, y])
-  return (
-    <g ref={ref} className="cc-marble">
-      <ellipse cx={x + 1} cy={y + 3.6} rx="14" ry="13.4" fill="rgb(0 0 0 / 0.42)" />
-      <circle cx={x} cy={y} r="14" fill={side === HUMAN ? 'url(#ccHuman)' : 'url(#ccAI)'} />
-      <ellipse cx={x - 4} cy={y - 5.6} rx="4.6" ry="3" fill="white" opacity="0.6" transform={`rotate(-28 ${x - 4} ${y - 5.6})`} />
-      {picked && <circle cx={x} cy={y} r="16.5" fill="none" stroke="#ffd66b" strokeWidth="2.6" />}
-    </g>
-  )
-}
-
-/* How much of the triangle is filled: ten holes, one per piece. */
-const homeTray = (n, disc, label) => ({
-  label: `${n} of 10 ${label}`,
-  discs: Array.from({ length: 10 }, (_, i) => <i key={i} className="disc" data-empty={i >= n || undefined} style={disc} />),
-})
+const newGame = (id) => ({ id, state: initialState(), step: 0, move: null, moves: [] })
 
 export default function ChineseCheckers() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('chinese-checkers', 'Medium', MODES))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('chinese-checkers', 'Medium', MODES))
   const [customValues, setCustomValues] = useState(() => savedCustom('chinese-checkers', CUSTOM_SCHEMA))
-  const shellCfg = useMemo(
-    () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
-    [shellDifficulty, customValues],
-  )
-  const [state, setState] = useState(() => initialState())
-  const [depth, setDepth] = useState(2)
-  useEffect(() => {
-    if (shellCfg.aiLookahead) setDepth(Math.max(1, Math.min(4, Math.round(shellCfg.aiLookahead))))
-  }, [shellCfg.aiLookahead])
-  const [aiThinking, setAiThinking] = useState(false)
-  const [soundOn, toggleSound] = useSound()
+  const cfg = useMemo(() => (difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium), [difficulty, customValues])
+  const depth = Math.max(1, Math.min(4, Math.round(cfg.aiLookahead || 2)))
+  const chains = Boolean(cfg.chainStyle), tints = Boolean(cfg.hexColorMode)
+
+  const [game, setGame] = useState(() => newGame(1))
   const [vsAI, setVsAI] = useState(true)
-  const sfxRef = useRef(getSfx())
+  const [pick, setPick] = useState(-1)
+  const [begun, setBegun] = useState(false)
+  const [soundOn, toggleSound] = useSound()
+  const scene = useRef(null), thinker = useRef(null)
+  const { state, moves } = game
+  const { board, turn, winner } = state
+  const mine = !winner && (!vsAI || turn === HUMAN)
+  const goals = useMemo(() => new Map(mine && pick >= 0 ? reachableFrom(board, pick).map((m) => [m.to, m]).reverse() : []), [mine, pick, board])
+  const movable = useMemo(() => new Set(mine ? board.reduce((l, v, i) => (v === turn && reachableFrom(board, i).length ? [...l, i] : l), []) : []), [mine, board, turn])
+  const home = useMemo(() => ({ [HUMAN]: homeCount(board, HUMAN), [AI]: homeCount(board, AI) }), [board])
+  const ended = useLater(Boolean(winner), 1700)
 
-  // Compute reachable set for the currently selected piece.
-  const reachable = useMemo(() => {
-    if (state.selected < 0) return []
-    return reachableFrom(state.board, state.selected)
-  }, [state.selected, state.board])
-  const reachableMap = useMemo(() => {
-    const m = new Map()
-    for (const r of reachable) m.set(r.to, r)
-    return m
-  }, [reachable])
-
-  const status = state.winner ? (state.winner === 'human' || !vsAI ? 'won' : 'over') : 'playing'
-
-  const resetGame = useCallback(() => {
-    setState(initialState()); setAiThinking(false)
+  useEffect(() => {
+    const t = makeThinker(() => new Worker(new URL('./chinese-checkers/think.worker.js', import.meta.url), { type: 'module' }), pickAiMove)
+    thinker.current = t
+    t.wake()
+    return () => t.close()
   }, [])
 
-  const handleNodeClick = useCallback((node) => {
-    if (state.winner || aiThinking) return
-    // In vs-AI mode, only allow interaction on human turns.
-    if (vsAI && state.turn !== HUMAN) return
-    const side = vsAI ? HUMAN : state.turn
-    if (state.board[node] === side) {
-      setState((s) => ({ ...s, selected: node }))
-      return
-    }
-    if (state.selected < 0) return
-    // Sanity — selection must belong to the side to move.
-    if (state.board[state.selected] !== side) return
-    const m = reachableMap.get(node)
-    if (!m) return
-    if (soundOn) sfxRef.current[m.isJump ? 'hit' : 'pop']()
-    setState((s) => applyMove(s, state.selected, node, m.path))
-  }, [state, aiThinking, vsAI, reachableMap, soundOn])
+  const go = useCallback((from, m, pulled) => {
+    setPick(-1)
+    setGame((g) => {
+      const side = g.state.board[from], move = { side, path: m.path, hops: m.isJump ? m.path.length - 1 : 0, pulled }
+      return { ...g, state: applyMove(g.state, from, m.to, m.path), step: g.step + 1, move, moves: [...g.moves, { side, hops: move.hops }] }
+    })
+  }, [])
+  const start = useCallback(() => { setPick(-1); setGame((g) => newGame(g.id + 1)) }, [])
 
-  // Which holes a tap can mean right now.
-  const holes = useMemo(() => {
-    const side = vsAI ? HUMAN : state.turn
-    const mine = !state.winner && state.turn === side
-    return BOARD.nodes.map((n, i) => ({
-      x: n.screenX, y: n.screenY,
-      use: !mine ? null : reachableMap.has(i) ? 'land' : state.board[i] !== side ? null : reachableFrom(state.board, i).length ? 'move' : 'stuck',
-    }))
-  }, [state.board, state.turn, state.winner, vsAI, reachableMap])
-  const onBoardClick = (e) => {
-    if (!e.detail) { // pressed by a screen reader: no position, but the hole itself
-      const i = e.target.closest?.('[data-hole]')?.dataset.hole
-      if (i) handleNodeClick(Number(i))
-      return
-    }
-    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM().inverse())
-    const i = nearestHole(holes, at.x, at.y)
-    if (i >= 0) handleNodeClick(i)
+  // The computer thinks while your marble is still on its way.
+  useEffect(() => {
+    if (!vsAI || winner || turn !== AI) return undefined
+    const began = performance.now()
+    let off = false, timer = 0
+    thinker.current.ask([state, AI, depth, chains], (m) => scene.current?.think(m)).then((best) => {
+      if (off || !best) return
+      scene.current?.think({ from: best.from, to: best.move.to })
+      timer = setTimeout(() => go(best.from, best.move), Math.max(calm.matches ? 0 : scene.current?.left ?? 0, ANSWER_MS - (performance.now() - began), 0))
+    })
+    return () => { off = true; clearTimeout(timer); thinker.current?.drop(); scene.current?.think(null) }
+  }, [state, turn, winner, vsAI, depth, chains, go])
+
+  const youWon = winner && (winner === 'human' || !vsAI)
+  useEffect(() => {
+    if (!winner) return undefined
+    const t = setTimeout(youWon ? sounds.won : sounds.lost, 1000)
+    return () => clearTimeout(t)
+  }, [winner, youWon])
+
+  // What a press can mean: a marble that can move, or a hole it can reach. On a
+  // phone the holes are close together, so the nearest of those is taken.
+  const holes = useMemo(() => SPOTS.map(([x, y], i) => ({ x: x * SPACING, y: y * SPACING, use: !mine ? null : goals.has(i) ? 'land' : movable.has(i) ? 'move' : board[i] === turn ? 'stuck' : null })), [mine, goals, movable, board, turn])
+  const find = (x, y) => nearestHole(holes, x * SPACING, y * SPACING)
+
+  const press = (i) => {
+    if (!mine || i < 0 || board[i] !== turn) return
+    if (!movable.has(i)) { sounds.cannot(); scene.current?.no(i); return }
+    if (i !== pick) { sounds.lift(); setPick(i) }
+  }
+  const release = (i, dragged) => {
+    if (ended) { start(); return }
+    if (!mine || pick < 0 || i < 0 || i === pick) return
+    if (goals.has(i)) { setBegun(true); go(pick, goals.get(i), dragged) } else if (board[i] === EMPTY) sounds.cannot()
   }
 
-  // AI turn.
-  useEffect(() => {
-    if (!vsAI || state.winner) return
-    if (state.turn !== AI) return
-    setAiThinking(true)
-    // Your piece arrives first, however many hops it takes.
-    const t = setTimeout(() => {
-      const pick = pickAiMove(state, AI, depth, Boolean(shellCfg.chainStyle))
-      if (!pick) { setAiThinking(false); return }
-      if (soundOn) sfxRef.current[pick.move.isJump ? 'hit' : 'pop']()
-      setState((s) => applyMove(s, pick.from, pick.move.to, pick.move.path))
-      setAiThinking(false)
-    }, 120 + GLIDE_MS * ((state.lastMove?.path.length ?? 1) - 1))
-    return () => clearTimeout(t)
-  }, [state, depth, vsAI, soundOn, shellCfg.chainStyle])
+  const shown = useMemo(() => ({
+    game: game.id, step: game.step, board, move: game.move, mine, turn, pick, goals, movable, home, tints, begun: begun || game.step > 0, computer: vsAI,
+    over: winner ? { winner: winner === 'human' ? HUMAN : AI } : null,
+  }), [game.id, game.step, game.move, board, mine, turn, pick, goals, movable, home, tints, begun, vsAI, winner])
 
+  const names = vsAI ? { [HUMAN]: 'You', [AI]: 'Computer' } : { [HUMAN]: 'Blue', [AI]: 'Red' }
+  const title = !winner ? '' : vsAI ? (winner === 'human' ? 'You win' : 'The computer wins') : `${winner === 'human' ? 'Blue' : 'Red'} wins`
+  const text = winner ? wordsFor(moves, ...(winner === 'human' ? [HUMAN, home[HUMAN], home[AI]] : [AI, home[AI], home[HUMAN]])) : ''
+  const move = game.move
+  const told = !move ? 'New game.' : `${names[move.side]}: ${nameOf(move.path[0])} to ${nameOf(move.path.at(-1)).toLowerCase()}${move.hops ? `, ${move.hops} ${move.hops === 1 ? 'jump' : 'jumps'}` : ''}.`
+  const todo = pick >= 0 ? 'Choose a shining hole' : 'Your move'
+  const says = winner ? `${told} ${title}. ${text}` : `${told}${mine ? (vsAI ? ' Your move.' : ` ${names[turn]} moves.`) : ''}`
+  const words = { [EMPTY]: 'free', [HUMAN]: vsAI ? 'yours' : 'blue', [AI]: vsAI ? 'computer' : 'red' }
 
-  // Progress = number of pieces of each side already in their goal triangle.
-  const humanProgress = BOARD.topTriangle.reduce((n, i) => n + (state.board[i] === HUMAN ? 1 : 0), 0)
-  const aiProgress    = BOARD.bottomTriangle.reduce((n, i) => n + (state.board[i] === AI ? 1 : 0), 0)
-
-  const ended = useLater(Boolean(state.winner), 1400)
-  const overlay = ended ? (
-    <GameOverlay
-      won={state.winner === 'human' || !vsAI}
-      title={vsAI ? (state.winner === 'human' ? 'You win' : 'The AI wins') : (state.winner === 'human' ? 'Blue wins' : 'Red wins')}
-      stats={[[vsAI ? 'You home' : 'Blue home', `${humanProgress}/10`], [vsAI ? 'AI home' : 'Red home', `${aiProgress}/10`]]}
-      action="New game" onAction={resetGame}
-    />
-  ) : null
-
-  const blueNow = state.turn === HUMAN && !state.winner
-  const picks = state.selected >= 0 ? 'Pick where it goes' : 'Your move'
-  const players = (
+  const act = useRef({})
+  act.current = { start, players: (k) => { setVsAI(k === 'ai'); start() } }
+  const players = useMemo(() => (
     <CategoryRail
       small label="Players" cell={52} className="cc-players"
-      value={vsAI ? 'ai' : 'two'} onChange={(k) => { setVsAI(k === 'ai'); resetGame() }}
+      value={vsAI ? 'ai' : 'two'} onChange={(k) => act.current.players(k)}
       options={[{ key: 'ai', label: 'vs AI' }, { key: 'two', label: '2 players' }]}
     />
-  )
-  const again = <Button onClick={resetGame}>New game</Button>
+  ), [vsAI])
+  const rail = useMemo(() => (
+    <>
+      <BoardTools at="rail" cols={1}><Button onClick={() => act.current.start()}>New game</Button></BoardTools>
+      <div className="rail-set"><p aria-hidden="true">Players</p>{players}</div>
+    </>
+  ), [players])
+  const thumb = useMemo(() => (
+    <BoardTools at="board" cols={ended ? 1 : 3} end={ended}>
+      {ended ? <Button variant="primary" onClick={() => act.current.start()}>Play again</Button> : <><Button onClick={() => act.current.start()}>New game</Button>{players}</>}
+    </BoardTools>
+  ), [ended, players])
+  const numbers = useMemo(() => [{ label: names[HUMAN], value: `${home[HUMAN]}/10` }, { label: names[AI], value: `${home[AI]}/10` }], [names[HUMAN], names[AI], home]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <GameShell
       title="Chinese Checkers"
-      goal="Bring your ten pieces to the point across, first."
+      goal="Bring your ten marbles to the point across, first."
       category="Board"
-      score={humanProgress}
-      best={aiProgress}
-      scoreLabel={vsAI ? 'You home' : 'Blue home'}
-      bestLabel={vsAI ? 'AI home' : 'Red home'}
+      hue="#7cc4ff"
+      score={null}
       trackBest={false}
-      status={status}
+      status={ended ? (youWon ? 'won' : 'over') : 'playing'}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={resetGame}
-      overlay={overlay}
+      onRestart={start}
       ownEndScreen
-      controls={[
-        { key: 'Click', label: 'Pick a piece, then where it goes' },
-        { key: 'Tab / Enter', label: 'The same by keyboard' },
-        { key: 'R',     label: 'Restart' },
-      ]}
+      numbers={numbers}
+      controls={CONTROLS}
       rules={RULES}
-      difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
+      difficulty={difficulty}
+      onDifficultyChange={setDifficulty}
       difficultyModes={MODES}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      mobile={<BoardTools at="board" cols={3}>{again}{players}</BoardTools>}
-      footer={
-        <>
-          <BoardTools at="rail" cols={1}>{again}</BoardTools>
-          <div className="rail-set max-lg:hidden"><p aria-hidden="true">Players</p>{players}</div>
-        </>
-      }
+      mobile={thumb}
+      footer={rail}
     >
       <BoardTable
-        look="radial-gradient(75% 60% at 50% 0%, rgb(255 180 100 / 0.16), transparent 75%), linear-gradient(#20110a, #0c0503)"
-        theirs={{ name: vsAI ? 'AI' : 'Red', disc: DISCS.red, active: !blueNow && !state.winner, note: aiThinking ? 'Thinking…' : !vsAI && !blueNow && !state.winner ? picks : `${aiProgress} of 10 home`, tray: homeTray(aiProgress, DISCS.red, 'home') }}
-        mine={{ name: vsAI ? 'You' : 'Blue', disc: DISCS.blue, active: blueNow, note: blueNow ? picks : `${humanProgress} of 10 home`, tray: homeTray(humanProgress, DISCS.blue, 'home') }}
+        look="linear-gradient(180deg, #0a1238, #152a6c)"
+        says={says}
+        theirs={{ name: names[AI], disc: RED, count: home[AI], active: turn === AI && !winner, note: turn === AI && !winner ? (vsAI ? 'Thinking' : todo) : 'of 10 home' }}
+        mine={{ name: names[HUMAN], disc: BLUE, count: home[HUMAN], active: turn === HUMAN && !winner, note: turn === HUMAN && !winner ? todo : 'of 10 home' }}
+        end={ended ? { won: youWon, title, text, action: 'Play again', onAction: start } : null}
       >
-        <svg
-          data-board
-          viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
-          style={fitBoard(VIEW.w, VIEW.h)}
-          className="cc-board touch-manipulation"
-          onClick={onBoardClick}
-          role="group"
-          aria-label="Star board"
+        <Desk
+          box={BOX} spots={SPOTS} find={find} start={ROWS[13][1]} scene={scene} make={makeScene} state={shown}
+          can={(i) => movable.has(i) || goals.has(i)}
+          onDown={press} onUp={release}
+          label="Star board of Chinese Checkers, 121 holes in 17 rows"
+          name={(i) => `${nameOf(i)}, ${words[board[i]]}${goals.has(i) ? (goals.get(i).isJump ? ', you can jump here' : ', you can step here') : movable.has(i) ? ', can move' : ''}`}
         >
-          <defs>
-            <radialGradient id="ccHuman" cx="0.36" cy="0.28" r="0.8">
-              <stop offset="0%" stopColor="#c3dcff" />
-              <stop offset="45%" stopColor="#3f86f4" />
-              <stop offset="100%" stopColor="#18357f" />
-            </radialGradient>
-            <radialGradient id="ccAI" cx="0.36" cy="0.28" r="0.8">
-              <stop offset="0%" stopColor="#ffb0ba" />
-              <stop offset="45%" stopColor="#e2364f" />
-              <stop offset="100%" stopColor="#7d0f24" />
-            </radialGradient>
-            <linearGradient id="ccWood" x1="0" y1="0" x2="0.4" y2="1">
-              <stop offset="0%" stopColor="#a56a38" />
-              <stop offset="55%" stopColor="#7d481f" />
-              <stop offset="100%" stopColor="#553011" />
-            </linearGradient>
-            <pattern id="ccGrain" width="150" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-3)">
-              <path d="M0 3 C40 1 80 6 150 3 M0 10 C50 12 100 8 150 10" fill="none" stroke="#2e1604" strokeOpacity="0.25" strokeWidth="1.2" />
-            </pattern>
-            <radialGradient id="ccHole" cx="0.5" cy="0.35" r="0.65">
-              <stop offset="0%" stopColor="#1c0b02" />
-              <stop offset="100%" stopColor="#3a1c08" />
-            </radialGradient>
-          </defs>
-
-          {/* The wooden star, with a lighter inner edge */}
-          <polygon points={STAR} fill="url(#ccWood)" stroke="#e0a968" strokeOpacity="0.8" strokeWidth="3" strokeLinejoin="round" />
-          <polygon points={STAR} fill="url(#ccGrain)" />
-          <polygon points={STAR} transform="scale(0.968)" fill="none" stroke="rgb(40 18 4 / 0.55)" strokeWidth="2" strokeLinejoin="round" />
-
-          {/* Adjacency lines (subtle) */}
-          {BOARD.nodes.map((n, i) => (
-            BOARD.adj[i].map((j) => {
-              if (j <= i) return null
-              const m = BOARD.nodes[j]
-              return (
-                <line
-                  key={`e-${i}-${j}`}
-                  x1={n.screenX} y1={n.screenY}
-                  x2={m.screenX} y2={m.screenY}
-                  stroke="rgb(40 18 4 / 0.35)"
-                  strokeWidth="1.4"
-                />
-              )
-            })
-          ))}
-
-          {/* Nodes */}
-          {BOARD.nodes.map((n, i) => {
-            const v = state.board[i]
-            const isSelected = state.selected === i
-            const isReachable = reachableMap.has(i)
-            const inHome = BOARD.topTriangle.includes(i) || BOARD.bottomTriangle.includes(i)
-            const usable = !state.winner && !aiThinking && (v === (vsAI ? HUMAN : state.turn) || isReachable)
-            const label = v === EMPTY ? `Hole ${i + 1}${isReachable ? (reachableMap.get(i).isJump ? ', jump here' : ', step here') : ''}` : `${v === HUMAN ? 'Blue' : 'Red'} piece ${i + 1}${isSelected ? ', picked' : ''}`
-            return (
-              <g
-                key={i}
-                data-hole={i}
-                onKeyDown={usable ? (e) => { if (e.key === 'Enter') { e.preventDefault(); handleNodeClick(i) } } : undefined}
-                role={usable ? 'button' : undefined}
-                tabIndex={usable ? 0 : undefined}
-                aria-label={usable ? label : undefined}
-                style={{ cursor: usable ? 'pointer' : 'default' }}
-              >
-                <circle cx={n.screenX} cy={n.screenY} r={HIT_R} fill="transparent" />
-                <circle className="cc-focus" cx={n.screenX} cy={n.screenY} r="17.5" fill="none" stroke="#fbbf24" strokeWidth="2.5" />
-                <circle
-                  cx={n.screenX} cy={n.screenY}
-                  r="9"
-                  fill="url(#ccHole)"
-                  stroke={BOARD.topTriangle.includes(i) ? '#ff9aa9' : BOARD.bottomTriangle.includes(i) ? '#9cc4ff' : shellCfg.hexColorMode ? HEX_TINTS[((n.x & 1) << 1) | (n.y & 1)] : 'rgb(255 214 160 / 0.35)'}
-                  strokeWidth={shellCfg.hexColorMode || inHome ? 2 : 1.2}
-                />
-                {state.lastMove?.from === i && <circle cx={n.screenX} cy={n.screenY} r="4" fill="#ffd66b" opacity="0.8" />}
-                {isReachable && <circle cx={n.screenX} cy={n.screenY} r="12" className="cc-to" data-jump={reachableMap.get(i).isJump || undefined} />}
-              </g>
-            )
-          })}
-
-          {/* The pieces, over all holes: one on its way crosses them */}
-          <g pointerEvents="none">
-            {Array.from(state.board).map((v, i) => (v === EMPTY ? null : (
-              <Marble key={`${i}-${v}`} i={i} side={v} move={state.lastMove?.to === i ? state.lastMove : null} picked={state.selected === i} />
-            )))}
-          </g>
-        </svg>
+          <BoardText label="The board, from the top row down" rows={17} cols={COLS} cell={(r, c) => (ROWS[r][c] === undefined ? '' : words[board[ROWS[r][c]]])} />
+        </Desk>
       </BoardTable>
+      {!begun && mine && !move && <StartHint tap={pick < 0 ? 'Tap a blue marble' : 'Tap a shining hole'} keys={pick < 0 ? 'Click a blue marble' : 'Click a shining hole'} />}
     </GameShell>
   )
 }

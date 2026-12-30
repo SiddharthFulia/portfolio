@@ -4,6 +4,8 @@ import { DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, ReloadOutline
 import { createCinemaRender, patchCinemaProject, uploadSourceImage } from '../../api/ai'
 import { notice } from '../../lib/notice'
 import { workerForProvider } from '../../lib/workerStatus'
+import useWorkerStatus from '../../hooks/useWorkerStatus'
+import PcOff from '../ai/PcOff'
 import useQueryState from '../../hooks/useQueryState'
 import { Button, Slider, WorkerPulse } from '../ui'
 import { Arrive, Roll } from '../redesign/motion'
@@ -29,7 +31,7 @@ import '../../styles/video-studio.css'
 const CINEMA_PROVIDERS = [
   { id: 'optimized', label: 'Studio Turbo', blurb: 'Wan 2.2 on my RTX 5090, the fastest way there' },
   { id: 'local',     label: 'Studio Max',   blurb: 'Every model on the RTX 5090, one for the whole film' },
-  { id: 'zsky',      label: 'ZSky Cloud',   blurb: 'Rented cards, for when the 5090 is offline' },
+  { id: 'zsky',      label: 'ZSky Cloud',   blurb: 'Rented cards, for when my PC is off' }, // these films run on the rented GPU, see cinemaChain.js of the server
 ]
 const CINEMA_MODES = [
   { id: 'preview',  label: 'Preview',  blurb: 'About 15 s a shot' },
@@ -61,13 +63,15 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
   const [facts, setFacts] = useState('world')
   const [creating, setCreating] = useState(false)
   // Pickers — URL-mirrored so refresh keeps the same choice.
-  const [renderProvider, setRenderProvider] = useQueryState('rProv', 'optimized', { allowed: ['optimized', 'local', 'zsky'] })
+  const rented = useWorkerStatus('cloud').known === 'online'
+  const [pickedProvider, setRenderProvider] = useQueryState('rProv', 'optimized', { allowed: ['optimized', 'local', 'zsky'] })
   const [renderMode, setRenderMode]         = useQueryState('rMode', 'balanced',  { allowed: ['preview', 'balanced', 'quality'] })
   const [beastModel, setBeastModel]         = useQueryState('rModel', DEFAULT_BEAST_MODEL, {
     allowed: BEAST_MODELS.map(m => m.id),
   })
   // 'mode' only meaningfully changes the chain output for the optimized
   // provider — the other two ignore it on the BE.
+  const renderProvider = pickedProvider === 'zsky' && !rented ? 'optimized' : pickedProvider
   const showModePicker  = renderProvider === 'optimized'
   // Studio Max picks ONE model for the whole render. Per-shot mixing
   // was removed because it broke continuity (different models =
@@ -366,7 +370,7 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
           <section aria-label="Where it is made" className="vs-panel vs-part">
             <h3 className="mb-4 text-xl font-semibold text-ink-1">Where it is made</h3>
             <div data-mo-tabs role="group" aria-label="Engine" className="grid gap-2">
-              {CINEMA_PROVIDERS.map(p => (
+              {CINEMA_PROVIDERS.filter(p => p.id !== 'zsky' || rented).map(p => (
                 <button key={p.id} type="button" aria-pressed={renderProvider === p.id} onClick={() => setRenderProvider(p.id)} className="vs-pick picked-glass">
                   <span className="text-[15px] font-semibold text-ink-1">{p.label}</span>
                   <span className="mt-0.5 text-sm leading-snug text-ink-2">{p.blurb}</span>
@@ -374,6 +378,7 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
                 </button>
               ))}
             </div>
+            {renderProvider !== 'zsky' && <PcOff className="mt-4 !text-left">The plan works, the film waits in line and starts when the PC is back.</PcOff>}
             {showModePicker && (
               <Field group label="Quality" note={CINEMA_MODES.find(m => m.id === renderMode)?.blurb} className="mo-from-right mt-5">
                 <Choice label="Quality" options={CINEMA_MODES.map(m => ({ key: m.id, label: m.label }))} value={renderMode} onChange={setRenderMode} />

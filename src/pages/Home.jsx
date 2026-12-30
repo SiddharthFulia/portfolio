@@ -123,7 +123,7 @@ const Home = () => {
           <SplitHeading
             as="h2"
             className="mt-4 max-w-[24ch] text-panel sm:text-h1"
-            text="I ship production backends by day and *cinematic, hand-built* experiments by night."
+            text="By day I build the backend of an AI-agent platform. By night, *everything on this site.*"
           />
           <Reveal className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
             <a

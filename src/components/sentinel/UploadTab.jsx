@@ -19,6 +19,7 @@ import Watching from './Watching'
 import { Finished, Pair } from './Views'
 
 const CHUNK_SIZE = 4 * 1024 * 1024
+const MAX_BYTES = 2 * 1024 ** 3   // the server stops there too
 
 const isVideoFile = (f) => f.type?.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi)$/i.test(f.name || '')
 
@@ -73,6 +74,10 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
   const handleFile = async (f) => {
     if (!isVideoFile(f)) {
       notice.error('That file is not a video. Try an mp4, webm or mov.')
+      return
+    }
+    if (f.size > MAX_BYTES) {
+      notice.error(`That video is ${fmtBytes(f.size)}. One video can be up to 2 GB.`)
       return
     }
     const run = ++runRef.current
@@ -212,8 +217,8 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
               </Upload>
               <span className='hidden text-[15px] text-ink-2 sm:inline'>or drop one on the picture</span>
               <WorkerPulse source='sentinel' className='wp-wrap sm:ml-auto' labels={{
-                online: '5090 online. Ready for your video.',
-                offline: "5090 offline. Upload now, start when it's back.",
+                online: 'My PC is on. Ready for your video.',
+                offline: "My PC is off. Upload now, start when it's back.",
               }} />
             </>
           }>
@@ -242,8 +247,8 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
               <Button variant='primary' size='large' onClick={start} disabled={!workerOnline} icon={<PlayCircleOutlined />}>Start processing</Button>
               <Button size='large' onClick={resetAll} icon={<ReloadOutlined />}>Pick another video</Button>
               <WorkerPulse source='sentinel' className='wp-wrap sm:ml-auto' labels={{
-                online: '5090 online. Ready to watch it.',
-                offline: "5090 offline. Your video is saved, the button unlocks when it's back.",
+                online: 'My PC is on. Ready to watch it.',
+                offline: "My PC is off. Your video is saved, the button unlocks when it's back.",
               }} />
             </>
           )}>
@@ -273,14 +278,14 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
     <div className='space-y-4 lg:space-y-5'>
       <Pair
         leftName='Your video'
-        rightName='What the 5090 sees'
+        rightName='What my graphics card sees'
         left={<video src={videoUrl} controls muted autoPlay playsInline />}
         right={
           <>
             <canvas ref={canvasRef} width={640} height={360} />
             {phase === 'starting' && (
               <div className='sight-fill grid place-items-center bg-black/40'>
-                <LuxeLoader variant='reactor' size='md' label='Waking the 5090' />
+                <LuxeLoader variant='reactor' size='md' label='Waking my PC' />
               </div>
             )}
           </>

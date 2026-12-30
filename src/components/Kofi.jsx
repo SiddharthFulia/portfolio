@@ -63,7 +63,7 @@ export default function Kofi({ small = false, className = "", children }) {
         <Cup />
         <div className="min-w-0">
           <h2 className="text-h2">Buy me a <span className="serif-accent text-grad">coffee</span></h2>
-          <p className="mt-3 max-w-[46ch] text-pretty text-body text-ink-2">The tools, the games and the AI studios are free. Some of it runs on the graphics card in my own PC. Once or every month, any amount helps.</p>
+          <p className="mt-3 max-w-[46ch] text-pretty text-body text-ink-2">The tools and the games are free, without ads. A coffee keeps the site online and new tools coming.</p>
           <div className="mt-6 flex flex-wrap gap-3"><Open /><CopyLink /></div>
         </div>
         <figure className="kofi-scan"><Code /><figcaption>Or scan it with your phone</figcaption></figure>

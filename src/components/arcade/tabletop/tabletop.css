@@ -1,0 +1,56 @@
+/* A board game drawn on one canvas (Desk.jsx): the canvas lies over the whole
+   table, the names of the players stand on it. */
+.tt-board { touch-action: none; -webkit-tap-highlight-color: transparent; }
+.tt-canvas { position: absolute; display: block; max-width: none; pointer-events: none; }
+.table-top:has(.tt-board)::after { box-shadow: none; }
+.table-top:has(.tt-board) .seat { z-index: 2; pointer-events: none; transition: opacity 0.2s; }
+
+/* A small plate, not a panel: the place around the board stays in sight. */
+.table-top:has(.tt-board) .seat > .seat-in { flex: 0 1 auto; gap: 10px 16px; margin: 10px; padding: 9px 14px; border-color: rgb(255 255 255 / 0.14); border-radius: 14px; background: rgb(8 10 14 / 0.72); }
+.table-top:has(.tt-board) .seat[data-active] > .seat-in { border-color: color-mix(in srgb, var(--hue) 75%, transparent); background: rgb(8 10 14 / 0.84); }
+.table-top:has(.tt-board) .seat[data-active] .seat-note { color: color-mix(in srgb, var(--hue) 60%, white); }
+.table-top:has(.tt-board) .seat-note { color: rgb(255 255 255 / 0.82); }
+.table-top:has(.tt-board) .seat-who { flex: 1 1 auto; min-width: 0; }
+@container stage (min-aspect-ratio: 1 / 1) {
+  .table-top:has(.tt-board) .seat[data-place='mine'] { justify-content: flex-end; }
+  .table-top:has(.tt-board) .seat > .seat-in { flex-direction: row; align-items: center; margin: 12px; }
+}
+@container stage (max-aspect-ratio: 1 / 1) {
+  .table-top:has(.tt-board) .seat > .seat-in { min-width: 190px; align-self: flex-end; }
+  .table-top:has(.tt-board) .seat[data-place='mine'] > .seat-in { align-self: flex-start; }
+}
+@container seat (max-width: 250px) and (min-height: 200px) {
+  .table-top:has(.tt-board) .seat > .seat-in { gap: 4px 10px; margin: 9px; padding: 8px 11px; }
+  .table-top:has(.tt-board) .seat .seat-name { gap: 6px; font-size: 1rem; }
+  .table-top:has(.tt-board) .seat .seat-count { font-size: 1.75rem; }
+}
+@container seat (max-width: 180px) and (min-height: 200px) {
+  .table-top:has(.tt-board) .seat > .seat-in { flex-wrap: wrap; min-width: 0; }
+}
+
+/* The first hint stands low on the board, away from the pieces in the middle. */
+.game-play:has(.tt-board) .start-hint[data-low] { grid-template-rows: 71% auto; }
+
+/* On a low phone the goal stands over the top of the table until the first
+   touch (game-shell.css): no half name plate beside it. */
+@media (max-width: 779px) and (max-height: 779px), (max-width: 1023px) and (min-height: 541px) and (max-height: 779px) {
+  .game-stage:has(.tt-board):has(.game-says) .seat:not([data-place='mine']) { opacity: 0; }
+}
+
+/* The result stands beside the board where there is room, so the last position
+   stays in sight; elsewhere over the top of the table (board-table.css), and the
+   plate that lay there steps aside. */
+.table-top:has(.tt-board):has(.table-end) .seat:not([data-place='mine']) { opacity: 0; }
+@container stage ((min-aspect-ratio: 142 / 100) and (min-height: 700px)) or ((min-aspect-ratio: 166 / 100) and (min-height: 500px)) or (min-aspect-ratio: 2 / 1) {
+  .table-top:has(.tt-board):has(.table-end) .seat:not([data-place='mine']) { opacity: 1; }
+  .table-top:has(.tt-board) .table-end { top: auto; bottom: 10px; left: 10px; flex-direction: column; align-items: stretch; gap: 14px; width: min(20rem, calc((100cqw - 100cqh * var(--tt-wide, 1)) / 2 - 10px)); min-width: 0; min-height: 0; padding: 14px; border-radius: 18px; transform: none; animation-name: tt-end; }
+  .table-top:has(.tt-board) .table-end > div { display: block; }
+  .table-top:has(.tt-board) .table-end h2 { font-size: 1.3125rem; text-wrap: balance; }
+  .table-top:has(.tt-board) .table-end p { margin-top: 6px; font-size: 0.9375rem; }
+}
+@container stage (min-aspect-ratio: 2 / 1) and (max-height: 420px) {
+  .table-top:has(.tt-board) .table-end { bottom: 8px; left: 8px; padding: 10px; }
+  .table-top:has(.tt-board) .table-end h2 { font-size: 1rem; }
+  .table-top:has(.tt-board) .table-end p { margin-top: 3px; font-size: 0.8125rem; }
+}
+@keyframes tt-end { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

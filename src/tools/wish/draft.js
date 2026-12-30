@@ -11,11 +11,11 @@ export const EMPTY = { text: "", shelf: "", email: "" };
 export const readDraft = () => ({ ...EMPTY, ...attempt(() => JSON.parse(sessionStorage.getItem(DRAFT)), EMPTY) });
 export const keepDraft = (draft) => attempt(() => (draft.text || draft.shelf || draft.email ? sessionStorage.setItem(DRAFT, JSON.stringify(draft)) : sessionStorage.removeItem(DRAFT)));
 
-/** Adds words from the search; what was already written stays. */
+/** Adds words from the search. What somebody wrote stays; words of an earlier search make room. */
 export function bringWords(words) {
   const draft = readDraft();
-  const text = draft.text.trim();
-  if (!text.includes(words)) keepDraft({ ...draft, text: (text ? `${text}\n${words}` : words).slice(0, MOST) });
+  const text = draft.text.trim() === draft.brought ? "" : draft.text.trim();
+  if (!text.includes(words)) keepDraft({ ...draft, brought: words, text: (text ? `${text}\n${words}` : words).slice(0, MOST) });
 }
 
 const sentToday = () => attempt(() => { const [day, n] = JSON.parse(localStorage.getItem(COUNT)); return day === new Date().toDateString() ? n : 0; }, 0);

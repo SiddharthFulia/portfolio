@@ -21,8 +21,8 @@ const SplineScene = lazy(() => import('../components/luxe/SplineScene'))
 
 const TABS = [
   { key: 'generate', label: 'Scene', hue: 'var(--cat-ai)', blurb: 'A few words become a scene of simple shapes.' },
-  { key: '5090', label: 'Model', hue: 'var(--cat-eng)', blurb: 'The 5090 makes a real mesh you can download.' },
-  { key: 'library', label: 'Library', hue: 'var(--cat-sim)', blurb: 'Every model the 5090 has made.' },
+  { key: '5090', label: 'Model', hue: 'var(--cat-eng)', blurb: 'My PC makes a real mesh you can download.' },
+  { key: 'library', label: 'Library', hue: 'var(--cat-sim)', blurb: 'Every model my PC has made.' },
   { key: 'visualize', label: 'Your file', hue: 'var(--cat-game)', blurb: 'Look at a model of your own. It stays in your browser.' },
   { key: 'island', label: 'Island', hue: 'var(--cat-tool)', blurb: 'It used to open this site. Stop at a station to go there.' },
   { key: 'showcase', label: 'Showcase', hue: 'var(--rose)', blurb: 'A robot from Spline that looks where you point.' },

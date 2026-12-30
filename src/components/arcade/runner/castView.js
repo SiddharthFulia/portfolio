@@ -1,10 +1,10 @@
 // The chosen figure in the scene, and the camera from the choosing to the run.
 //
-//   const cast = makeCast(stage, { id, game, words })   game: whose cast the others are from; words: pixels the card takes below on a tall stage
+//   const cast = makeCast(stage, { id, game })   game: whose cast the others are from
 //   cast.choose(id, dir)      another one steps in, from the side of the arrow
 //   cast.start({ swing })     it turns and runs, the camera swings behind it;
 //                             swing: false for the next run after a crash
-//   cast.wait()               back to the choosing
+//   cast.wait({ sore })       back to the choosing; sore: they have just been hit
 //   each frame:
 //     cast.root               the game moves it: position.x and position.y
 //     cast.update(dt, pose)   while it is being chosen, the figure does what it likes
@@ -21,10 +21,10 @@ import { makeFigure } from './figures'
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const ease = (t) => t * t * (3 - 2 * t)
 const SWING = 1.15 // seconds
-const FOV = 38, TALLEST = 1.8
+const FOV = 38, TALL = 1.86 // metres that everybody needs, with a hat and a hop
 const LAMP = 0.85
-const HOP = 0.52, HIGH = 0.26 // seconds and metres of the hop with which somebody comes in
-const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle' }
+const HOP = 0.52 // seconds of the hop with which somebody comes in
+const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle', sore: false }
 
 // A soft light where the body will be. It comes only when the wait is felt.
 function makeGlow() {
@@ -58,7 +58,7 @@ function makeGlow() {
   }
 }
 
-export default function makeCast(stage, { id, game, words = 232 }) {
+export default function makeCast(stage, { id, game }) {
   const root = new Group()
   stage.scene.add(root)
   const made = new Map()
@@ -67,7 +67,7 @@ export default function makeCast(stage, { id, game, words = 232 }) {
     return made.get(who)
   }
   let figure = get(id), choosing = true, k = 0, swinging = 0
-  let came = calm.matches ? 1 : 0, side = 1
+  let came = calm.matches ? 1 : 0, side = 1, reach = 0.5
   const wait = makeGlow()
   root.add(figure.root, wait.glow)
   // The others get their bodies meanwhile, so that they step in at once.
@@ -76,16 +76,40 @@ export default function makeCast(stage, { id, game, words = 232 }) {
   })
   const at = new Vector3(), to = new Vector3(), near = new Vector3(), look = new Vector3()
 
+  // The figure fills the free part of the picture. The picker's empty .cast-room
+  // says where that is; what else stands over the picture is taken off.
+  const free = [0, 0, 0, 0], goal = [0, 0, 0, 0]
+  let fromW = 0, fromH = 0, turns = 0
+  const fits = (l, t, r, b) => Math.min((b - t) / TALL, (r - l - 8) / figure.wide) // pixels for a metre
+  const measure = (w, h) => {
+    const canvas = stage.renderer.domElement, box = canvas.closest('.game-stage'), room = box?.querySelector('.cast-room')
+    if (!room) return false
+    const c = canvas.getBoundingClientRect(), of = (el) => { const r = el.getBoundingClientRect(); return [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top] }
+    goal.splice(0, 4, ...of(room))
+    for (const el of [box.querySelector('.game-says'), box.querySelector('.tr-missions')]) {
+      const o = el && of(el), [l, t, r, b] = goal
+      if (!o || o[2] - o[0] < 1 || o[0] > r || o[2] < l || o[1] > b || o[3] < t) continue
+      if (o[3] < h / 2) goal[1] = o[3] + 6
+      // a card in the corner: beside it or above it, where the figure can be bigger
+      else if (fits(o[2], t, r, b) > fits(l, t, r, o[1] - 6)) goal[0] = o[2]
+      else goal[3] = o[1] - 6
+    }
+    return true
+  }
   // The camera stays on the side where it will follow the run, so the world
-  // ahead is the background and the figure turns round to the player. It fills
-  // the free part of the picture: left of the words, on a tall stage above them.
+  // ahead is the background and the figure turns round to the player.
   const shot = () => {
-    const { w, h } = stage.size
-    if (h <= w * 0.95) { near.set(-0.2, 1.05, 3.55); look.set(0.55, 0.8, 0); return }
-    // the words take their pixels below, the score some above
-    const high = (TALLEST * h) / Math.max(200, h - words - 56), low = high * (0.5 - words / h)
-    near.set(-0.4, Math.max(0.4, low + 0.45), high / (2 * Math.tan(MathUtils.degToRad(FOV / 2))))
-    look.set(0, low, 0)
+    const { w, h } = stage.size, fresh = w !== fromW || h !== fromH
+    const known = (fresh || turns++ % 20 === 0) && choosing && measure(w, h)
+    if (fresh && !known) goal.splice(0, 4, 0, h * 0.07, h > w * 0.95 ? w : w * 0.6, h > w * 0.95 ? h - 236 : h * 0.93)
+    fromW = w
+    fromH = h
+    for (let i = 0; i < 4; i++) free[i] += (goal[i] - free[i]) * (fresh ? 1 : 0.15)
+    const [l, t, r, b] = free, metre = MathUtils.clamp(fits(l, t, r, b), 40, h * 0.46)
+    const x = (w / 2 - (l + r) / 2) / metre, y = ((t + b) / 2 - h / 2) / metre + TALL / 2 - 0.05
+    reach = MathUtils.clamp((r - l) / metre / 2 - 0.42, 0.08, 0.62)
+    near.set(x - 0.32, y + 0.3, h / (2 * Math.tan(MathUtils.degToRad(FOV / 2)) * metre))
+    look.set(x, y, 0)
   }
 
   return {
@@ -95,6 +119,7 @@ export default function makeCast(stage, { id, game, words = 232 }) {
     get here() { return figure.here },
     choose(next, dir = 1) {
       const other = get(next)
+      WAITING.sore = false
       if (other === figure) return
       root.remove(figure.root)
       figure = other
@@ -106,7 +131,7 @@ export default function makeCast(stage, { id, game, words = 232 }) {
       choosing = false
       swinging = swing && !calm.matches ? SWING : 0.001
     },
-    wait() { choosing = true; k = 0; root.position.set(0, 0, 0) },
+    wait({ sore = false } = {}) { choosing = true; k = 0; WAITING.sore = sore; root.position.set(0, 0, 0) },
     update(dt, pose) {
       if (!choosing && k < 1 && figure.here) k = Math.min(1, k + dt / swinging)
       if (figure.here) came = Math.min(1, came + dt / HOP)
@@ -114,7 +139,7 @@ export default function makeCast(stage, { id, game, words = 232 }) {
       figure.lamp = LAMP * turned
       const left = 1 - came // of the hop: all movement happens in the air
       figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * -1.3
-      figure.root.position.set(left * side * 0.62, 4 * HIGH * came * left, 0)
+      figure.root.position.set(left * side * reach, 4 * MathUtils.clamp(TALL - 0.17 - figure.height, 0.06, 0.24) * came * left, 0)
       HOPPING.t = came
       figure.update(dt, left ? HOPPING : choosing ? WAITING : pose)
       wait.update(dt, figure.here, figure.rim, stage.camera)

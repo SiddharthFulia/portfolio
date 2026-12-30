@@ -1,17 +1,14 @@
-// Tetris — rules copy + difficulty presets + custom-mode schema.
-//
-// Split out of Tetris.jsx so sibling agents can iterate on the copy or
-// tune knobs without touching game logic. The main component imports
-// these three exports and passes them straight into <GameShell>.
+// Tetris: the words of the rule book, the difficulties and what Custom offers.
 
 export const RULES = [
-  { heading: 'Goal', body: 'Rotate and drop the 7 tetromino shapes into the 10-wide × 20-tall well to complete horizontal lines. Every completed line clears; stacking above the top of the well ends the game.' },
-  { heading: 'Controls', body: 'Left / Right arrows shift the piece one column. Down soft-drops. Up or X rotates clockwise. Z rotates counter-clockwise. Space is a hard drop that instantly locks the piece. C or Shift swaps the current piece with the hold slot (once per lock). P pauses. On mobile: swipe to move, tap to rotate.' },
-  { heading: 'Scoring', body: '1 line = 100 × level. 2 lines = 300 × level. 3 lines = 500 × level. 4 lines ("Tetris") = 800 × level. T-spins are worth much more: mini 100/200/400, full 400/800/1200/1600. Back-to-back Tetris or T-spin adds a 50% bonus.' },
-  { heading: 'T-spin detection', body: 'After a T-piece locks, count how many of its four diagonal corners are filled. Three or four = T-spin. If both corners beside the T\'s nose are filled it is a full T-spin, otherwise a mini. T-spin without any line clears still awards points.' },
-  { heading: 'Levels & gravity', body: 'Every 10 lines cleared bumps the level. Drop speed follows a table: 800 ms/row at L1, 400 ms at L6, 45 ms at L15, 15 ms at L20+. Higher levels also multiply score.' },
-  { heading: 'Hold, ghost & 7-bag', body: 'The hold slot lets you park a piece for later. Ghost outline shows exactly where a hard drop will land. Pieces come from a shuffled 7-bag — every 7 pieces you see one of each, but never predictably ordered.' },
-  { heading: 'Difficulty', body: 'Easy starts at level 1 with a 5-piece preview and long lock delay. Hard starts at level 5 with only a 1-piece preview and a snappy lock delay. Custom exposes starting level, preview count, lock delay and line-clear delay.' },
+  { heading: 'Goal', body: 'Seven shapes of glass fall into a mould ten columns wide and twenty rows high. Fill a row from side to side and it melts away. The game ends when a new piece finds no room at the top.' },
+  { heading: 'Controls', body: '← and → move the piece, held down they keep going. ↑ or X turns it, Z turns it back. ↓ lets it fall faster, Space drops it at once. C or Shift puts it on the Hold rack, once for each piece. P pauses.\nWith a finger or the mouse: drag to move, tap to turn, flick down or swipe up to drop, tap the Hold rack to hold.' },
+  { heading: 'Scoring', body: 'One row pays 100, two 300, three 500, four at once 800, each times the level. Rows cleared by one piece after the other pay 50 more each time, times the level. Every row a piece falls pays 1 point with ↓ and 2 with Space.' },
+  { heading: 'T-spins', body: 'Turn the T last, so that three of the four corners around its middle are taken: that is a T-spin. With one, two or three rows it pays 800, 1,200 or 1,600, without a row 400. If a corner beside its nose is free it is a small one and pays 100 without a row, 200 with one and 400 with two.' },
+  { heading: 'Back to back', body: 'Four rows at once, or a T-spin with a row, pays half as much again if the clear before it was one of the two as well.' },
+  { heading: 'Levels', body: 'The trough under the mould shows the way to the next level: every ten rows it is full. Each level is faster, burns with another flame and pays more. A piece takes 0.8 seconds for a row in level 1, 0.4 in level 6 and 0.05 in level 15.' },
+  { heading: 'What comes next', body: 'The rack on the right shows the next pieces. All seven shapes come once, in any order, before one comes again. The pale outline at the bottom shows where the piece will land.' },
+  { heading: 'Difficulty', body: 'Easy shows five pieces in advance and waits longer before a piece sets. Medium shows three. Hard starts at level 5, shows one and hardly waits. With Custom you set all of it yourself.' },
 ]
 
 export const DIFFICULTIES = {
@@ -22,7 +19,7 @@ export const DIFFICULTIES = {
 
 export const CUSTOM_SCHEMA = {
   startLevel:   { label: 'Starting level',    min: 1,  max: 15,  step: 1,  default: 1 },
-  previewCount: { label: 'Preview pieces',    min: 0,  max: 6,   step: 1,  default: 3 },
-  lockDelay:    { label: 'Lock delay (ms)',   min: 100,max: 1200,step: 50, default: 500 },
-  clearDelay:   { label: 'Clear delay (ms)',  min: 0,  max: 500, step: 20, default: 200 },
+  previewCount: { label: 'Pieces in advance',   min: 0,  max: 6,   step: 1,  default: 3 },
+  lockDelay:    { label: 'Time to set (ms)',  min: 100,max: 1200,step: 50, default: 500 },
+  clearDelay:   { label: 'Melting time (ms)', min: 0,  max: 500, step: 20, default: 200 },
 }
