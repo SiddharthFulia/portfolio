@@ -1,7 +1,7 @@
 // The practice problems on the hub: sections with their progress, and as soon as
 // somebody searches or filters, the problems themselves. The names of all problems
 // are downloaded only then, and rows are drawn as they are scrolled to.
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Select } from 'antd'
 import { ArrowRight } from 'lucide-react'
@@ -45,7 +45,7 @@ function find(list, query) {
   return first.concat(then)
 }
 
-export default function Library({ query }) {
+export default memo(function Library({ query }) {
   const { solved, last } = useProgress()
   const [level, setLevel] = useState('all'), [section, setSection] = useState(ANY), [tag, setTag] = useState(ANY)
   const [near, setNear] = useState(false)
@@ -107,4 +107,4 @@ export default function Library({ query }) {
       )}
     </section>
   )
-}
+})

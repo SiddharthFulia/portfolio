@@ -15,7 +15,7 @@
 //
 // No `/api/*` fetches — every topic runs in the browser.
 
-import { useMemo, useState } from 'react'
+import { memo, useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
@@ -80,7 +80,7 @@ function TopicPicture({ slug, className = '' }) {
 }
 
 // `row` lies down on phones: thirty tall cards would be a very long way.
-function TopicCard({ topic, row = false }) {
+const TopicCard = memo(function TopicCard({ topic, row = false }) {
   return (
     <GlassCard
       as={Link}
@@ -96,7 +96,7 @@ function TopicCard({ topic, row = false }) {
       </div>
     </GlassCard>
   )
-}
+})
 
 // Six names and one picture. Pointing at a name brings its picture in from the
 // side you came from; phones get the same six as cards you swipe through.
@@ -134,7 +134,8 @@ function StartHere({ topics }) {
 }
 
 export default function Algorithms() {
-  const [query, setQuery] = useState('')
+  const [typed, setQuery] = useState('')
+  const query = useDeferredValue(typed) // the field first, then what it finds
   const [activeFilter, setActiveFilter] = useState('all')
 
   // What the search leaves, over all filters: the row counts these.
@@ -205,7 +206,7 @@ export default function Algorithms() {
               <Input
                 size="large"
                 allowClear
-                value={query}
+                value={typed}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search lessons and problems"
                 prefix={<SearchOutlined className="text-ink-3" />}
