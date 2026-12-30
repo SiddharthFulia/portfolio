@@ -18,6 +18,7 @@ import NewBest from '../../components/arcade/NewBest'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import { Button } from '../../components/ui'
 import Field, { FlagIcon } from './minesweeper/Field'
 import { makeBoard, neighboursOf, openCells } from './minesweeper/board'
@@ -84,7 +85,7 @@ export default function Minesweeper() {
   const [game, setGame] = useState(() => newGame(size))
   const [seconds, setSeconds] = useState(0)
   const [paused, setPaused] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [best, setBest] = useState(0)
   const [record, setRecord] = useState(null)
   const sfx = useRef(getSfx()).current
@@ -98,7 +99,6 @@ export default function Minesweeper() {
   const live = useRef(null)
   live.current = { game, seconds, paused, best, preset }
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   useEffect(() => {
     try { setBest(Number(localStorage.getItem(`arcade.minesweeper.best.${preset}`)) || 0) } catch { /* private mode */ }
@@ -168,6 +168,7 @@ export default function Minesweeper() {
   return (
     <GameShell
       title="Minesweeper"
+      goal="Open every cell that has no mine."
       category="Puzzle"
       score={`${seconds}s`}
       best={best ? `${best}s` : '—'}
@@ -177,20 +178,9 @@ export default function Minesweeper() {
       newBest={record}
       ownEndScreen
       status={paused && !over ? 'paused' : status}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mines</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{mines - count(flags, FLAG)}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Board</span>
-            <span className="text-sm font-semibold text-emerald-300">{w}×{h}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Mines', value: mines - count(flags, FLAG) }, { label: 'Board', value: `${w} × ${h}` }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setPaused((p) => !p)}
       controls={[

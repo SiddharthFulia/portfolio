@@ -94,7 +94,7 @@ export default function RushHour() {
     />
   )
   return (
-    <GameShell title="Rush Hour" rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
+    <GameShell title="Rush Hour" goal="Get the red car out through the gap on the right." rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
       <PuzzleStage board={carPark} shape={SHAPE}>
         <PuzzleBar game={game} status={status} note={game.moves <= fewest ? 'That is the fewest possible.' : `It can be done in ${fewest}.`} onHint={onHint} onSolution={onSolution} />
       </PuzzleStage>

@@ -127,7 +127,7 @@ export default function PegSolitaire() {
     <Button variant="primary" onClick={() => (back ? goBack(back) : solver.look((r) => { game.hint((m) => m); goBack(r.back) }))}>{back ? `Go back ${jumpsOf(back)}` : 'Go back'}</Button>
   )
   return (
-    <GameShell title="Peg Solitaire" rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
+    <GameShell title="Peg Solitaire" goal="Jump pegs off the board until one is left, in the centre." rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
       <PuzzleStage board={dish}>
         <PuzzleBar game={shown} status={status} action={wayBack} onHint={onHint} onCheck={onCheck} onSolution={onSolution} />
       </PuzzleStage>

@@ -19,6 +19,7 @@ import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 import { drawCrate, drawHint, drawWorker, paintRoom } from './sokoban/art'
 import '../../components/arcade/tools.css'
+import useSound from '../../components/arcade/useSound'
 import './sokoban/sokoban.css'
 
 const RULES = [
@@ -315,7 +316,7 @@ export default function Sokoban() {
   const canvasRef = useRef(null)
   const sfxRef = useRef(getSfx())
 
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [levelIdx, setLevelIdx] = useState(0)
   const [showLevelSelect, setShowLevelSelect] = useState(true)
   const [showEditor, setShowEditor] = useState(false)
@@ -336,7 +337,6 @@ export default function Sokoban() {
   const [playerFacing, setPlayerFacing] = useState('down')
   const boxSlideRef = useRef([])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => {
     try { setStars(JSON.parse(localStorage.getItem('sid-sokoban-stars') || '{}')) } catch {}
     const params = new URLSearchParams(window.location.search)
@@ -571,6 +571,7 @@ export default function Sokoban() {
   return (
     <GameShell
       title="Sokoban"
+      goal="Push every crate onto a target."
       category="Strategy"
       score={cfg.showCounter ? moves : '—'}
       best={levelIdx >= 0 ? par(levelIdx) : '—'}
@@ -580,7 +581,7 @@ export default function Sokoban() {
       level={levelIdx >= 0 ? levelIdx + 1 : 'Own'}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={restart}
       rules={RULES}
       difficulty={difficulty}

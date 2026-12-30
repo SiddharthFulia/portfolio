@@ -30,6 +30,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import './wordle.css'
 import { ANSWERS, VALID_GUESSES, VALID_GUESS_COUNT } from './wordleWords'
+import useSound from '../../components/arcade/useSound'
 
 const RULES = [
   { heading: 'Goal', body: 'Guess the hidden five-letter word in as few attempts as possible. You have 6 tries by default. The word is drawn from a curated list of common English words.' },
@@ -172,7 +173,7 @@ export default function Wordle() {
   const [best, setBest] = useState(() => {
     try { return Number(localStorage.getItem('arcade.wordle.best-streak')) || 0 } catch { return 0 }
   })
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [paused, setPaused] = useState(false)
   const [confetti, setConfetti] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -182,7 +183,6 @@ export default function Wordle() {
   const flashTimer = useRef(0)
   useEffect(() => () => { clearTimeout(flipTimer.current); clearTimeout(flashTimer.current) }, [])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => {
     try { localStorage.setItem('arcade.wordle.hard', hardMode ? '1' : '0') } catch {}
   }, [hardMode])
@@ -323,6 +323,7 @@ export default function Wordle() {
   return (
     <GameShell
       title="Wordle"
+      goal="Find the hidden word of five letters."
       category="Puzzle"
       score={streak}
       best={best}
@@ -331,20 +332,9 @@ export default function Wordle() {
       restartKey={false}
       ownEndScreen
       status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Attempts</span>
-            <span className="text-sm font-semibold text-cyan-300">{history.length}/{ROWS}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Pool</span>
-            <span className="text-sm font-semibold text-fuchsia-300">{VALID_GUESS_COUNT.toLocaleString()} words</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Attempts', value: `${history.length} of ${ROWS}` }, { label: 'Word list', value: VALID_GUESS_COUNT.toLocaleString() }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setPaused((p) => !p)}
       controls={[

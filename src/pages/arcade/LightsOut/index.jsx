@@ -50,7 +50,7 @@ export default function LightsOut() {
     </div>
   )
   return (
-    <GameShell title="Lights Out" rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Press' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
+    <GameShell title="Lights Out" goal="Switch every light off." rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Press' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
       <PuzzleStage board={board}>
         <PuzzleBar game={game} onHint={hint} status={`This board can be cleared in ${fewest} presses.`} />
       </PuzzleStage>

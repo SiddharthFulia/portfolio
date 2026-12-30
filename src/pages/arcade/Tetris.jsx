@@ -19,11 +19,11 @@
 // combo lets us keep the game logic clean and imperative.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './tetris/rules'
+import useSound from '../../components/arcade/useSound'
 import './tetris/tetris.css'
 
 const COLS = 10
@@ -200,7 +200,7 @@ export default function Tetris() {
   const [, setTick] = useState(0)
   const [status, setStatus] = useState('playing')
   const [paused, setPaused] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [best, setBest] = useState(() => {
     try { return Number(localStorage.getItem('arcade.tetris.best')) || 0 } catch { return 0 }
   })
@@ -223,7 +223,6 @@ export default function Tetris() {
 
   const bump = useCallback(() => setTick((t) => (t + 1) % 1e9), [])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const refillQueue = useCallback(() => {
     const s = stateRef.current
@@ -531,25 +530,15 @@ export default function Tetris() {
   return (
     <GameShell
       title="Tetris"
+      goal="Fill whole rows: they vanish and make room."
       category="Puzzle"
       score={s.score}
       best={best}
       level={s.level}
       status={s.over ? 'over' : (paused ? 'paused' : status)}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lines</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{s.lines}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">×{Math.max(0, s.combo)}{s.b2b && <span className="ml-2 text-sm text-amber-200">back to back</span>}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Lines', value: s.lines }, { label: s.b2b ? 'Back to back' : 'Combo', value: `×${Math.max(0, s.combo)}` }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={reset}
       pauseKey="P"
       onPause={() => setPaused((p) => !p)}
@@ -589,7 +578,6 @@ export default function Tetris() {
             />
           )))}
           {pop && <div className="tt-pop"><b>{pop.text}</b>{pop.sub && <span>{pop.sub}</span>}</div>}
-          {paused && !s.over && <GameOverlay title="Paused" action="Go on" onAction={() => setPaused(false)} />}
         </div>
 
         <div className="tt-side tt-next">

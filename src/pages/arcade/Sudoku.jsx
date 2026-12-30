@@ -36,6 +36,7 @@ import { Tool } from '../../components/arcade/puzzle/PuzzleBar'
 import PuzzleStage from '../../components/arcade/puzzle/PuzzleStage'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './sudoku/sudoku.css'
 
 const RULES = [
@@ -215,7 +216,7 @@ export default function Sudoku() {
   const [seconds, setSeconds] = useState(0)
   const [status, setStatus] = useState('ready')
   const [paused, setPaused] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [generating, setGenerating] = useState(true)
   const [confetti, setConfetti] = useState(false)
   const [best, setBest] = useState(0)
@@ -223,7 +224,6 @@ export default function Sudoku() {
   const sfxRef = useRef(getSfx())
   const timerRef = useRef(0)
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   useEffect(() => {
     try { setBest(Number(localStorage.getItem(`arcade.sudoku.best.${difficulty}`)) || 0) } catch {}
@@ -476,6 +476,7 @@ export default function Sudoku() {
   return (
     <GameShell
       title="Sudoku"
+      goal="Every row, column and box holds 1 to 9 once."
       category="Puzzle"
       score={timerVisible ? timeStr : '—'}
       best={bestStr}
@@ -485,16 +486,9 @@ export default function Sudoku() {
       newBest={record}
       ownEndScreen
       status={status === 'won' ? 'won' : (paused ? 'paused' : (generating ? 'ready' : 'playing'))}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Hints</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{hintsLeft}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Hints left', value: hintsLeft }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={() => startNew(difficulty)}
       onPause={() => setPaused((p) => !p)}
       controls={[

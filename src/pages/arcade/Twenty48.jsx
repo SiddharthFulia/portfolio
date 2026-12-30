@@ -16,6 +16,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import useSound from '../../components/arcade/useSound'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import './twenty48.css'
 
@@ -194,14 +195,13 @@ export default function Twenty48() {
   const [history, setHistory] = useState([])
   const [status, setStatus] = useState('playing')
   const [reached2048, setReached2048] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [paused, setPaused] = useState(false)
   const [popup, setPopup] = useState(null)
   const sfxRef = useRef(getSfx())
 
   const best = bests[size] || 0
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const newGame = useCallback((n) => {
     setGrid(spawnRandom(spawnRandom(emptyGrid(n))))
@@ -322,26 +322,14 @@ export default function Twenty48() {
   return (
     <GameShell
       title="2048"
+      goal={`Slide equal tiles together until one says ${cfg.target}.`}
       category="Puzzle"
       score={score}
       best={best}
       status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mode</span>
-            <span className="text-sm font-semibold text-cyan-300">{size}×{size}</span>
-          </div>
-          {history.length > 0 && (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Undo</span>
-              <span className="text-sm font-semibold text-emerald-300">{history.length}/{cfg.undoBudget ?? 5}</span>
-            </div>
-          )}
-        </>
-      }
+      numbers={[{ label: 'Board', value: `${size} × ${size}` }, { label: 'Undo', value: `${history.length} of ${cfg.undoBudget ?? 5}` }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onRestart={reset}
       onPause={() => setPaused((p) => !p)}
       controls={[
@@ -370,7 +358,6 @@ export default function Twenty48() {
             {popup && <div className="t48-gain">{popup.text}</div>}
             {status === 'won' && <GameOverlay won title={`${cfg.target} unlocked`} text="Keep going for higher tiles." />}
             {status === 'over' && <GameOverlay title="No moves left" stats={[['Score', score.toLocaleString()], ['Best', Math.max(best, score).toLocaleString()]]} action="New game" onAction={reset} />}
-            {paused && status === 'playing' && <GameOverlay title="Paused" action="Go on" onAction={() => setPaused(false)} />}
           </div>
         </div>
         <div className="stage-side">
