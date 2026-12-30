@@ -161,12 +161,12 @@ export default function RopeCutter() {
     >
       <div ref={areaRef} className="stage-board touch-none select-none">
         <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label={`Level ${level + 1}, ${name}. Swipe across a twine to cut it, or choose one with the arrow keys and press Enter.`} />
+        {status === 'playing' && !ui.touched && !map && (
+          <div className="absolute w-max pointer-events-none [&_.start-hint]:static [&_.start-hint]:p-0 [&_.start-hint>div]:py-2" style={{ left: 'var(--note-x)', top: 'var(--note-y)', maxWidth: 'var(--note-wide)', transform: 'translate(var(--note-shift), -50%)' }}>
+            <StartHint tap="Swipe across a twine" keys="Swipe across a twine, or use the arrow keys" />
+          </div>
+        )}
       </div>
-      {status === 'playing' && !ui.touched && !map && (
-        <div className="absolute inset-x-0 bottom-0 h-1/4 lg:h-[12%] pointer-events-none">
-          <StartHint tap="Swipe across a twine" keys="Swipe across a twine, or use the arrow keys" />
-        </div>
-      )}
       <p className="sr-only" role="status">{ui.caught ? `The ${name.toLowerCase()} grows, with ${count(ui.got, 'drop')} of water.` : ''}</p>
     </GameShell>
   )

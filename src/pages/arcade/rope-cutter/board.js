@@ -14,7 +14,7 @@ import strike from '../../../components/arcade/matter'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { drawFlower, drawPot, hueOf } from './flowers.js'
-import { BENCH, paintHouse, seasonOf } from './house.js'
+import { BENCH, SILL, paintHouse, seasonOf } from './house.js'
 import { drawBubble, drawBulb, drawHook, drawShears, drawSwipe, drawTwine, drawWater, motes } from './parts.js'
 import { H, LEVELS, W, cut, holds, newLevel, pop, snip, step } from './rules.js'
 
@@ -25,7 +25,16 @@ const NOTES = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.5]
 
 export default function makeBoard(canvas, area, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), due = fixedSteps()
-  const view = stageCanvas(canvas, W, H, { box: [44, 4, 512, 524], up: 0.55, redraw: () => draw(1) })
+  const view = stageCanvas(canvas, W, H, { box: [44, 4, 512, 524], up: 0.55, redraw: () => { note(); draw(1) } })
+  // The hint of the page stands under the bench, or on the wall beside the pot:
+  // no drop hangs that low, and pot and bulb stay in sight.
+  const note = () => {
+    if (!s) return
+    const [x] = s.pot, half = Math.max(16, s.cfg.mouthWidth || 30) + 20, low = BENCH + 13, left = x >= W / 2
+    const under = (view.bottom - low) / view.dot >= 44, side = left ? x - half - view.left : view.right - x - half
+    const at = under ? { x: '50%', y: `${((low + Math.min(view.bottom, low + 90 * view.dot)) / 2 - view.top) / view.dot}px`, shift: '-50%', wide: `${view.w / view.dot - 16}px` } : { x: `${((left ? x - half : x + half) - view.left) / view.dot}px`, y: `${((SILL + BENCH) / 2 + 8 - view.top) / view.dot}px`, shift: left ? '-100%' : '0%', wide: `${side / view.dot - 8}px` }
+    for (const k in at) area.style.setProperty(`--note-${k}`, at[k])
+  }
   const creak = sfx.going({ filterFreq: 330, filterQ: 8 }), dust = motes(26)
   let s, look, mode = '', last = 0, ended = 0, raf = 0, shown = '', base = 0
   let finger = null // { id, at }
@@ -44,6 +53,7 @@ export default function makeBoard(canvas, area, host) {
       sill: LEVELS.map((_, i) => (host.current.got[i] === undefined ? 0 : host.current.got[i] + 1)),
       sign: { t: 0, title: LEVELS[level].name, text: `Level ${level + 1}`, life: 110 },
     }
+    note()
     host.current.onLevel(level)
     setMode('playing')
     show()
