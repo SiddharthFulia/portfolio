@@ -43,7 +43,7 @@ export default [
   { slug: "image-histogram", name: "Histogram of a photo", about: "Shows whether shadows or bright parts have lost their detail, and says it in words.", kit: "image/colour", words: "exposure levels brightness distribution rgb clipping", takes: ["image"] },
 
   // Made into art
-  { slug: "pixelate-image", name: "Pixel art from a photo", about: "Big square pixels, also in the few colours of old games. Saves small sprites as well.", kit: "image/art", words: "pixelate 8 bit retro game sprite mosaic dither", takes: ["image"] },
+  { slug: "pixelate-image", name: "Pixel art from a photo", about: "Big square pixels, also in the few colours of old games. Saves small sprites as well.", kit: "image/art", words: "pixelate retro game sprite 8 bit mosaic dither", takes: ["image"] },
   { slug: "halftone-image", name: "Halftone dots", about: "A photo as printed dots, squares or lines, in one ink or in four.", kit: "image/art", words: "newspaper comic pop art print cmyk screen raster engraving", takes: ["image"] },
   { slug: "low-poly", name: "Low poly picture", about: "A photo built from triangles that follow its outlines. Saves as SVG too.", kit: "image/art", words: "polygon triangles geometric vector delaunay wallpaper", takes: ["image"] },
   { slug: "pencil-sketch", name: "Photo to pencil sketch", about: "Pencil, charcoal, hatching or coloured pencils from any photo.", kit: "image/art", words: "drawing draw line art cartoon crayon", takes: ["image"] },

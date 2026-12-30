@@ -68,7 +68,7 @@ export default [
   { slug: "fancy-letters", name: "Fancy text generator", about: "Your words in twenty-two styles to copy into a profile or a message.", kit: "text/letters", words: "fonts bold italic cursive unicode stylish instagram letters", star: true, short: "Fancy text", also: ["social"] },
   { slug: "upside-down", name: "Upside down text", about: "Words that stand on their head, or look into a mirror.", kit: "text/letters", words: "flip text turned mirror inverted letters" },
   { slug: "small-letters", name: "Superscript and small caps", about: "Raised, lowered and small capital letters, and formulas such as H₂O.", kit: "text/letters", words: "subscript tiny text small capitals exponent formula" },
-  { slug: "glitch-text", name: "Glitch text", about: "Letters overgrown with marks, as weak or as strong as you want, and back.", kit: "text/letters", words: "zalgo cursed creepy corrupted text" },
+  { slug: "glitch-text", name: "Zalgo text", about: "Letters overgrown with marks, as weak or as strong as you want, and back.", kit: "text/letters", words: "glitch cursed creepy corrupted text" },
   { slug: "letter-banner", name: "Big letters from text", about: "Words drawn large with blocks or signs, for the top of a program or a message.", kit: "text/letters", words: "ascii art banner block letters header", also: ["code"] },
   // ── Codes ──
   { slug: "morse-code", name: "Morse code translator", about: "Text into Morse and back, to hear and to see as a light.", kit: "text/codes", words: "morse translate dots dashes sos audio" },
