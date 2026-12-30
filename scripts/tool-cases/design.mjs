@@ -17,6 +17,8 @@ const says = async (page, pattern) => { await page.waitForTimeout(150); assert.m
 /** An empty page with this CSS and HTML in it. */
 const empty = async (page, css, html, size = { width: 1366, height: 850 }) => { const p = await page.context().newPage(); await p.setViewportSize(size); await p.setContent(`<!doctype html><style>*{box-sizing:border-box}html{background:#fff}body{margin:0}</style><style>${css}</style>${html}`); return p }
 const styles = (loc, props) => loc.evaluate((e, props) => { const s = getComputedStyle(e); return Object.fromEntries(props.map((p) => [p, s.getPropertyValue(p)])) }, props)
+/** A picture of a page. Chrome now and then refuses one while other pages open beside it: then once more, in front. */
+const shoot = async (p) => { for (let left = 4; ; left--) { try { return await p.screenshot() } catch (e) { if (!left || !/capture screenshot/.test(e.message)) throw e; await p.bringToFront?.(); await new Promise((f) => setTimeout(f, 250)) } } }
 /** The CSS of the tool, in an empty page, makes the same style as the tool shows. */
 async function same(page, css, sel, props, { html = `<div class="${sel.slice(1)}">Words</div>`, out = '[data-out]' } = {}) {
   const p = await empty(page, css, html)
@@ -190,7 +192,7 @@ export default {
   'gradient-maker': [
     { do: async (page, help) => { // the CSS looks the same in an empty page as on the stage, and so does the SVG
       const css = await code(page, 'CSS'), box = await page.locator('[data-out]').boundingBox(), size = { width: Math.round(box.width), height: Math.round(box.height) }
-      const p = await empty(page, `body { height: 100vh; ${css} }`, '', size), a = await p.screenshot()
+      const p = await empty(page, `body { height: 100vh; ${css} }`, '', size), a = await shoot(p)
       await p.setContent(`<style>body { margin: 0 } svg { display: block; width: 100vw; height: 100vh }</style>${await code(page, 'SVG')}`)
       await p.close()
       const { bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b), shot = await help.image(a)
@@ -207,7 +209,7 @@ export default {
   'mesh-gradient': [
     { do: async (page, help) => {
       const box = await page.locator('[data-out]').boundingBox(), size = { width: Math.round(box.width), height: Math.round(box.height) }
-      const p = await empty(page, `${await code(page, 'CSS')} .mesh { height: 100vh }`, '<div class="mesh"></div>', size), a = await help.image(await p.screenshot())
+      const p = await empty(page, `${await code(page, 'CSS')} .mesh { height: 100vh }`, '<div class="mesh"></div>', size), a = await help.image(await shoot(p))
       const { bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b); assert.deepEqual([pic.width, pic.height], [2400, 1500])
       close(a.at(Math.round(a.width * 0.18), Math.round(a.height * 0.22)).slice(0, 3), bytes('#ff7eb3'), 3, 'the first colour is where it was put')
       for (const [x, y] of [[0.18, 0.22], [0.5, 0.5], [0.74, 0.78]]) close(a.at(Math.round(x * a.width), Math.round(y * a.height)).slice(0, 3), pic.at(Math.round(x * 2400), Math.round(y * 1500)).slice(0, 3), 9, 'CSS and picture')
@@ -275,7 +277,7 @@ export default {
   ],
   'css-triangle': [
     { do: async (page, help) => { // borders, clip-path and SVG give the same triangle
-      const shot = async (css, html) => { const p = await empty(page, css, html, { width: 300, height: 240 }), s = await p.screenshot(); await p.close(); return s }
+      const shot = async (css, html) => { const p = await empty(page, css, html, { width: 300, height: 240 }), s = await shoot(p); await p.close(); return s }
       for (const to of ['up', 'right', 'down-left']) {
         await page.goto(page.url().split('?')[0] + `?to=${to}&w=200&h=160`); await page.locator('.ds-code').waitFor()
         const a = await shot(await code(page, 'Borders'), '<div class="triangle"></div>'), b = await shot(await code(page, 'clip-path'), '<div class="triangle"></div>'), c = await shot('svg { display: block }', await code(page, 'SVG'))
@@ -291,7 +293,7 @@ export default {
       const p = await empty(page, `${css} body { padding: 60px; font-family: system-ui } .bubble { width: ${Math.round(box.width)}px }`, html)
       const parts = (loc) => loc.evaluate((e) => ['::before', '::after'].map((x) => { const s = getComputedStyle(e, x); return [s.content, s.clipPath, s.width, s.height, s.backgroundColor].join() }))
       assert.deepEqual(await parts(p.locator('.bubble')), await parts(page.locator('[data-out]'))); assert.match(await p.locator('.bubble').innerText(), /harbour at seven/)
-      const pic = await help.image(await p.screenshot()); assert.ok(pic.at(60 + 30, 60 + 30)[0] > 200); await p.close()
+      const pic = await help.image(await shoot(p)); assert.ok(pic.at(60 + 30, 60 + 30)[0] > 200); await p.close()
     } },
     { do: async (page) => { await option(page, 'Left'); const p = await empty(page, `${await code(page, 'CSS')} body { padding: 80px }`, await code(page, 'HTML')); await p.close(); await field(page, 'Words').first().fill('<img src=x onerror=alert(1)>'); assert.match(await code(page, 'HTML'), /&lt;img/); assert.equal(await page.locator('.ds-view img[src=x]').count(), 0) } },
   ],
@@ -306,7 +308,7 @@ export default {
       await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Negative')
       const { name, bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b); assert.equal(name, 'photo-filtered.png'); assert.equal(pic.width, 640)
       const p = await empty(page, `img { display: block; ${await code(page, 'CSS')} }`, `<img src="data:image/jpeg;base64,${help.file('photo.jpg').buffer.toString('base64')}">`, { width: 640, height: 400 }); await p.waitForTimeout(200)
-      const shot = await help.image(await p.screenshot()); await p.close()
+      const shot = await help.image(await shoot(p)); await p.close()
       for (const [x, y] of [[100, 100], [500, 100], [100, 300], [500, 300]]) close(pic.at(x, y).slice(0, 3), shot.at(x, y).slice(0, 3), 4, 'CSS and picture')
     } },
     { do: async (page, help) => { await page.locator('.tl-page input[type=file]').setInputFiles(help.file('broken.png')); await page.waitForTimeout(400); assert.match(await page.locator('body').innerText(), /not a picture/) } },
@@ -317,7 +319,7 @@ export default {
       for (const n of names) {
         await preset(page, n); await page.waitForTimeout(80)
         const css = await code(page, 'CSS'), [w, h] = css.match(/width='([\d.]+)' height='([\d.]+)'/).slice(1).map(Number)
-        const p = await empty(page, `${css} .pattern { width: 400px; height: 400px }`, '<div class="pattern"></div>', { width: 400, height: 400 }), pic = await help.image(await p.screenshot()); await p.close()
+        const p = await empty(page, `${css} .pattern { width: 400px; height: 400px }`, '<div class="pattern"></div>', { width: 400, height: 400 }), pic = await help.image(await shoot(p)); await p.close()
         let off = 0, most = 0
         if (Number.isInteger(w) && Number.isInteger(h)) for (let y = 3; y + h < 400; y += 7) for (let x = 3; x + w < 400; x += 7) { const a = pic.at(x, y), b = pic.at(x + w, y), c = pic.at(x, y + h); most++; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[0] - c[0]) > 24) off++ }
         assert.ok(off <= most * 0.01, `${n} does not repeat: ${off} of ${most}`)
@@ -328,7 +330,7 @@ export default {
   ],
   'noise-texture': [
     { do: async (page, help) => { // grain: many different pixels, and no line where the tiles meet
-      const p = await empty(page, `${await code(page, 'CSS')} .grain { width: 600px; height: 300px }`, '<div class="grain"></div>', { width: 600, height: 300 }), pic = await help.image(await p.screenshot()); await p.close()
+      const p = await empty(page, `${await code(page, 'CSS')} .grain { width: 600px; height: 300px }`, '<div class="grain"></div>', { width: 600, height: 300 }), pic = await help.image(await shoot(p)); await p.close()
       const step = (x) => { let s = 0; for (let y = 0; y < 300; y++) s += Math.abs(pic.at(x, y)[1] - pic.at(x - 1, y)[1]); return s / 300 }, usual = [100, 140, 180, 220, 300, 340].map(step), mean = usual.reduce((a, b) => a + b) / 6
       assert.ok(mean > 1, 'there is grain'); assert.ok(step(256) < mean * 1.8, `a seam at the edge of the tile: ${step(256)} beside ${mean}`)
       const { bytes: b } = await save(page, help, 'PNG tile'), t = await help.image(b); assert.deepEqual([t.width, t.height], [512, 512])
@@ -433,7 +435,7 @@ export default {
       }
     } },
     { do: async (page) => { // draw one over two empty cells
-      await preset(page, 'Empty'); const a = await page.locator('[data-cell="0,0"]').boundingBox(), b = await page.locator('[data-cell="1,1"]').boundingBox()
+      await preset(page, 'Empty'); await page.locator('.ds-view').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(700); const a = await page.locator('[data-cell="0,0"]').boundingBox(), b = await page.locator('[data-cell="1,1"]').boundingBox()
       await page.mouse.move(a.x + 20, a.y + 20); await page.mouse.down(); await page.mouse.move(b.x + 30, b.y + 30, { steps: 4 }); await page.mouse.up(); assert.match(await code(page, 'With names'), /"box-1 box-1 \.\s*"\s+"box-1 box-1 \.\s*"/)
     } },
     { do: async (page) => { await field(page, 'Column 1').fill('wide'); await says(page, /A column or row says “wide”/); await field(page, 'Column 1').fill('200px'); await field(page, 'Name').fill('nav'); await says(page, /Two areas are called “nav”/) } },
@@ -514,7 +516,7 @@ export default {
   'svg-waves': [
     { do: async (page, help) => { // the SVG, the CSS and the picture show the waves of the stage
       const svg = await code(page, 'SVG'), front = svg.match(/fill="(#\w+)"\/>\s*<\/svg>/)[1]; assert.equal(front, '#1e3a8a'); assert.equal(svg.match(/<path/g).length, 4)
-      const p = await empty(page, `${await code(page, 'CSS')} .section { width: 1440px; height: 500px }`, '<div class="section"></div>', { width: 1440, height: 500 }), a = await help.image(await p.screenshot()); await p.setContent(`<style>body { margin: 0; background: #fdf3e0 } svg { position: absolute; bottom: 0; left: 0; width: 1440px; height: 320px }</style>${svg}`); const b = await help.image(await p.screenshot()); await p.close()
+      const p = await empty(page, `${await code(page, 'CSS')} .section { width: 1440px; height: 500px }`, '<div class="section"></div>', { width: 1440, height: 500 }), a = await help.image(await shoot(p)); await p.setContent(`<style>body { margin: 0; background: #fdf3e0 } svg { position: absolute; bottom: 0; left: 0; width: 1440px; height: 320px }</style>${svg}`); const b = await help.image(await shoot(p)); await p.close()
       for (let x = 20; x < 1440; x += 97) for (let y = 40; y < 500; y += 53) close(a.at(x, y).slice(0, 3), b.at(x, y).slice(0, 3), 8, `${x}, ${y}`); close(a.at(700, 498).slice(0, 3), bytes(front), 1, 'the front wave'); close(a.at(5, 5).slice(0, 3), bytes('#fdf3e0'), 1, 'the sky')
       const pic = await help.image((await save(page, help, 'PNG')).bytes); assert.deepEqual([pic.width, pic.height], [2880, 1800])
     } },
@@ -534,7 +536,7 @@ export default {
       assert.ok((await first('delete')).some((n) => n.startsWith('trash'))); assert.ok((await first('money')).some((n) => /banknote|coins|wallet/.test(n))); assert.equal((await first('heart'))[0], 'heart'); assert.ok((await first('arrow left'))[0] === 'arrow-left')
       await page.locator('.ds-iconwall').getByRole('button', { name: 'arrow-left', exact: true }).click(); await page.getByLabel('Takes the colour of the text').click(); await field(page, 'Colour').fill('#0055ff')
       const pic = await help.image((await save(page, help, 'PNG')).bytes); assert.deepEqual([pic.width, pic.height], [512, 512]); close(pic.at(256, 256), [0, 85, 255, 255], 2, 'the line in the middle'); assert.equal(pic.at(20, 20)[3], 0)
-      const css = await code(page, 'CSS'), p = await empty(page, `${css} .icon { width: 200px !important; height: 200px !important }`, '<i class="icon"></i>', { width: 200, height: 200 }), shot = await help.image(await p.screenshot()); await p.close(); close(shot.at(100, 100).slice(0, 3), [0, 85, 255], 2, 'as a mask'); close(shot.at(5, 5).slice(0, 3), [255, 255, 255], 0)
+      const css = await code(page, 'CSS'), p = await empty(page, `${css} .icon { width: 200px !important; height: 200px !important }`, '<i class="icon"></i>', { width: 200, height: 200 }), shot = await help.image(await shoot(p)); await p.close(); close(shot.at(100, 100).slice(0, 3), [0, 85, 255], 2, 'as a mask'); close(shot.at(5, 5).slice(0, 3), [255, 255, 255], 0)
     } },
     { do: async (page) => { await page.getByLabel('Find an icon').fill('qqxz'); await page.getByText('No icon is called that').waitFor() } },
   ],
@@ -544,7 +546,7 @@ export default {
     { in: '<svg width="5" height="5"><text>100% &amp; "so"</text></svg>', with: { as: 'url' }, want: /100%25 (%26|&)amp; 'so'/ },
     { in: '<circle r="4"/>', error: /no complete SVG/ }, { in: 'hello', error: /Paste the code of an SVG/ },
     { do: async (page, help) => { // an empty page shows the colours of the drawing
-      await field(page, 'Your SVG').fill(help.file('drawing.svg').buffer.toString()); await page.waitForTimeout(400); const css = await page.locator('.tl-answer textarea').first().inputValue(), p = await empty(page, css, '<div class="icon"></div>', { width: 400, height: 300 }), pic = await help.image(await p.screenshot()); await p.close(); close(pic.at(4, 4).slice(0, 3), [32, 64, 128], 1, 'the ground of the drawing')
+      await field(page, 'Your SVG').fill(help.file('drawing.svg').buffer.toString()); await page.waitForTimeout(400); const css = await page.locator('.tl-answer textarea').first().inputValue(), p = await empty(page, css, '<div class="icon"></div>', { width: 400, height: 300 }), pic = await help.image(await shoot(p)); await p.close(); close(pic.at(4, 4).slice(0, 3), [32, 64, 128], 1, 'the ground of the drawing')
     } },
   ],
   // ── Sizes of real things ───────────────────────────────────
