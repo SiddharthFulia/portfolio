@@ -27,7 +27,7 @@ import { Button } from "../../ui";
 import { play } from "../motion/play";
 import { useLenis } from "../motion/SmoothScroll";
 import CategoryRail from "./CategoryRail";
-import { jumpTo, underHeader } from "./underHeader";
+import { jumpTo, stuckAt, underHeader } from "./underHeader";
 import "./shelf-rail.css";
 
 const LEAST = 76; // px, the narrowest tile
@@ -117,7 +117,7 @@ export default memo(function ShelfRail({ options, value, shown = value, onChange
     if (!dock.current.hasAttribute("data-past")) return;
     const panel = document.getElementById(panelId);
     const gap = parseFloat(getComputedStyle(panel).marginTop);
-    const over = panel.getBoundingClientRect().top - dock.current.firstChild.getBoundingClientRect().bottom - gap;
+    const over = panel.getBoundingClientRect().top - stuckAt(dock.current) - dock.current.firstChild.offsetHeight - gap;
     if (over < 0) jumpTo(Math.ceil(window.scrollY + over), lenis);
   }, [shown, panelId, lenis]);
 

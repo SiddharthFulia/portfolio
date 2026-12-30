@@ -12,6 +12,10 @@ export function jumpTo(top, lenis) {
   jumped = { y: window.scrollY, at: performance.now() };
 }
 
+/** Where a sticky row stands once it is stuck, from the top of the window. Not
+    its place right now: the end of a list that got shorter pushes it out. */
+export const stuckAt = (dock) => parseFloat(getComputedStyle(dock).top) || 0;
+
 /** `onScroll(y, away)` runs whenever the page has moved, with the row in its
     new place; away: the header is hidden. Returns a function that ends it. */
 export function underHeader(dock, onScroll) {
