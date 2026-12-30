@@ -106,4 +106,52 @@ export default {
     { do: async (page) => { await write(page, "Words on the ring", "far too many words for one small ring around a face"); await says(page, /too long for a ring/) } },
   ],
 
+  // ── Words for posts ──
+  "post-counter": [
+    { in: "a https://example.com/a/very/long/way/to/somewhere b", want: (r) => gauge("x")(r).n === 27 && gauge("bluesky")(r).n === 52 },
+    { in: "\u65e5\u672c\u8a9e", want: (r) => gauge("x")(r).n === 6 && gauge("bluesky")(r).n === 3 },
+    { in: "a".repeat(281), want: (r) => r.big.value === "X" && r.big.note === "X post: 1 too many." },
+    { in: "a".repeat(161), with: { where: "messages" }, want: (r) => gauge("sms")(r).parts === 2 && gauge("sms")(r).limit === 306 },
+    { in: "caf\u00e9 \ud83d\ude00", with: { where: "messages" }, want: (r) => gauge("sms")(r).limit === 70 && gauge("sms")(r).n === 7 },
+    { in: "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", want: (r) => gauge("x")(r).n === 2 && gauge("bluesky")(r).n === 1 },
+  ],
+  "thread-maker": [
+    { in: "One two three four. Five six seven eight. Nine ten eleven twelve.", with: { net: "own", limit: "40" }, want: (r) => r.picture.props.parts.map((p) => p[0]).join("|") === "One two three four. 1/3|Five six seven eight. 2/3|Nine ten eleven twelve. 3/3" },
+    { in: "Short.", want: (r) => r.text === "Short." && /one post/.test(r.note) },
+    { in: "word ".repeat(700), want: (r) => r.picture.props.parts.every(([p, left]) => left >= 0 && p.length <= 280) && r.picture.props.parts.map((p) => p[0].replace(/ \d+\/\d+$/, "")).join(" ").split(" ").length === 700 },
+    { in: "x".repeat(900), with: { how: "none" }, want: (r) => r.picture.props.parts.length === 4 && r.picture.props.parts.map((p) => p[0]).join("").length === 900 },
+    { in: "hello", with: { net: "own", limit: "3" }, error: /40 or more/ },
+  ],
+  "caption-breaks": [
+    { in: "a\n\n\nb", want: `a\n${B}\n${B}\nb` },
+    { in: "a\n\nb", with: { how: "dot" }, want: "a\n.\nb" },
+    { in: "One is here. Two is here.\r\nNext", with: { how: "plain" }, want: "One is here. Two is here.\nNext" },
+    { in: "  ", error: /caption first/ },
+  ],
+  "hashtag-cleaner": [
+    { in: "#Travel #travel, #slow-travel #2027 #Z\u00fcrich #\u0928\u092e\u0938\u094d\u0924\u0947", want: "#Travel #slowTravel #Z\u00fcrich #\u0928\u092e\u0938\u094d\u0924\u0947" },
+    { in: "summer night, old town", with: { case: "each", line: true }, want: "#SummerNight\n#OldTown" },
+    { in: "b, a, c", with: { sort: true, most: "2" }, want: "#a #b" },
+    { in: "#a #b", with: { most: "none" }, error: /whole number/ },
+  ],
+  "bio-maker": [
+    { in: "Ada\nBread\nBoats", with: { front: "\u2192 " }, want: "\u2192 Bread\n\u2192 Boats" },
+    { in: `Ada\n${"a".repeat(151)}`, want: (r) => /^1 characters? too many for Instagram/.test(r.note) },
+    { in: "Ada", want: (r) => /first line is your name/.test(r.note) },
+  ],
+  "emoji-picker": [
+    { do: async (page) => {
+      const { findEmoji, readEmoji, toned } = await kit("emojiFind"), all = readEmoji((await kit("emojiData")).default).all, find = (q) => findEmoji(all, q).slice(0, 3).map((e) => e.sign)
+      assert(all.length > 1700 && all.length < 1950, `${all.length} emojis`); assert.equal(new Set(all.map((e) => e.sign)).size, all.length)
+      assert.equal(find("rocket")[0], "\ud83d\ude80"); assert(find("thank you").includes("\ud83d\ude4f")); assert(find("party").some((e) => ["\ud83e\udd73", "\ud83c\udf89"].includes(e))); assert.equal(find("japan flag")[0], "\ud83c\uddef\ud83c\uddf5"); assert.equal(findEmoji(all, "zzzz").length, 0)
+      assert.equal(toned("\ud83d\udc4d", "\ud83c\udffd"), "\ud83d\udc4d\ud83c\udffd"); assert.equal(toned("\u261d\ufe0f", "\ud83c\udfff"), "\u261d\ud83c\udfff")
+      await page.getByLabel("Find an emoji").fill("thumbs up"); await press(page, "thumbs up").waitFor(); await page.getByRole("radio", { name: "Medium", exact: true }).click(); await press(page, "thumbs up").click()
+      assert.equal(await page.getByLabel("Yours").inputValue(), "\ud83d\udc4d\ud83c\udffd")
+      await page.getByLabel("Find an emoji").fill("rocket"); await press(page, "rocket").click(); await press(page, "Take the last one out").click()
+      assert.equal(await page.getByLabel("Yours").inputValue(), "\ud83d\udc4d\ud83c\udffd")
+      await page.getByLabel("Find an emoji").fill("qqqqq"); await page.getByText("Nothing fits").waitFor()
+    } },
+    { do: async (page) => { await page.locator(".tx-signs button").first().focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); assert((await page.getByLabel("Yours").inputValue()).length > 0); await press(page, "Recent").waitFor() } },
+  ],
+
 };

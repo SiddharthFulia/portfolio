@@ -11,4 +11,11 @@ export default [
   { slug: "poll-picture", name: "Poll picture", about: "A question with its answers, and later the result as bars.", kit: "social/moments", words: "vote survey question results chart image" },
   { slug: "thumbnail-maker", name: "Thumbnail maker", about: "Large words on a frame of your video, checked at the size of a list.", kit: "social/thumb", words: "youtube video cover title image", takes: ["image"] },
   { slug: "profile-ring", name: "Ring around a profile picture", about: "A coloured ring with a few words, and how it looks when it is small.", kit: "social/thumb", words: "avatar frame border circle badge open to work", takes: ["image"] },
+  // ── Words for posts ──
+  { slug: "post-counter", name: "Post length checker", about: "Does it fit? Your text against the limits of X, Instagram, YouTube and more.", kit: "social/posts", words: "character limit twitter x instagram caption threads bluesky mastodon linkedin sms counter", takes: ["text"], star: true, short: "Post length" },
+  { slug: "thread-maker", name: "Thread maker", about: "Cuts a long text into numbered posts that end where a sentence ends.", kit: "social/posts", words: "split twitter x threads bluesky mastodon tweetstorm posts", takes: ["text"] },
+  { slug: "caption-breaks", name: "Line breaks in captions", about: "Keeps the empty lines of a caption, and shows what is seen before more.", kit: "social/posts", words: "instagram space blank line paragraph caption spacing" },
+  { slug: "hashtag-cleaner", name: "Hashtag cleaner", about: "Mends and tidies a pile of hashtags, without doubles.", kit: "social/posts", words: "tags instagram remove duplicates sort generator" },
+  { slug: "bio-maker", name: "Bio with line breaks", about: "Your profile text in neat lines, counted for each network.", kit: "social/posts", words: "instagram bio profile about center symbols x bluesky" },
+  { slug: "emoji-picker", name: "Emoji picker", about: "Find any emoji by a word, choose a skin tone and copy it.", kit: "social/emoji", words: "emojis copy paste smiley search keyboard symbols", star: true, short: "Emojis" },
 ];

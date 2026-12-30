@@ -1,6 +1,7 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  CircleUserRound, GalleryHorizontal, Grid3x3, Hourglass, MessageSquareQuote, Play, RectangleVertical, Smartphone, Vote,
+  CircleUserRound, GalleryHorizontal, Grid3x3, Hash, Hourglass, IdCard, ListTree, MessageSquareQuote, Play, RectangleVertical, Ruler,
+  SeparatorHorizontal, Smartphone, SmilePlus, Vote,
 } from "lucide-react";
 
 export default {
@@ -13,4 +14,10 @@ export default {
   "poll-picture": Vote,
   "thumbnail-maker": Play,
   "profile-ring": CircleUserRound,
+  "post-counter": Ruler,
+  "thread-maker": ListTree,
+  "caption-breaks": SeparatorHorizontal,
+  "hashtag-cleaner": Hash,
+  "bio-maker": IdCard,
+  "emoji-picker": SmilePlus,
 };
