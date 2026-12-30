@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { clockOf, secondsIn } from "../../src/tools/kits/media/clock.js";
-import { hzOf, loudness, noteOf, pitchOf } from "../../src/tools/kits/media/hear.js";
+import { hann, hzOf, loudness, noteOf, pitchOf, spectrumAt } from "../../src/tools/kits/media/hear.js";
 import { doStep } from "../../src/tools/kits/media/soundEdit.js";
+import { beat, drum, hitsOf, noise, pianoNote } from "../../src/tools/kits/media/synth.js";
+import { chordName, chordNotes, keyChords, nameChord, shapesOf } from "../../src/tools/kits/media/harmony.js";
+import { noteTable, tempoOf } from "../../src/tools/kits/media/tempo.js";
 import { through } from "../../src/tools/kits/media/looks.js";
 import { resample, speedAndPitch } from "../../src/tools/kits/media/stretch.js";
 import { frameIn, pulled } from "../../src/tools/kits/media/frames.js";
@@ -58,6 +61,13 @@ const near = (a, b, d, what) => assert.ok(Math.abs(a - b) <= d, `${what ?? "valu
 /** The samples of a 16 bit WAV file. */
 const samples = (b) => { const v = new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + b.length - ((b.length - 44) % 2))); return Float32Array.from(v, (x) => x / 32768); };
 const heard = async (out, help, i = 0) => ({ ...(await help.sound(out[i].bytes)), x: out[i].name.endsWith("wav") ? samples(out[i].bytes) : null });
+
+/** Leaves the lowest tone of a note, so that its waves can be counted. */
+const lowpass = (x, hz, rate = 44100) => { let y = x.subarray(2000, 2000 + rate); for (let r = 0; r < 4; r++) { const k = 1 - Math.exp((-2 * Math.PI * hz * 0.6) / rate), out = new Float32Array(y.length); let v = 0; for (let i = 0; i < y.length; i++) { v += k * (y[i] - v); out[i] = v; } y = out; } return y; };
+/** How much louder or softer each octave is than the one below, in dB. */
+function octaves(x, rate) { const win = hann(8192), p = new Float64Array(4096), out = []; for (let a = 4096; a + 4096 < x.length; a += 4096) spectrumAt(x, a, win).forEach((v, i) => { p[i] += v * v; }); for (let f = 250; f <= 8000; f *= 2) { let e = 0; for (let i = Math.round(((f / Math.SQRT2) * 8192) / rate); i < (f * Math.SQRT2 * 8192) / rate; i++) e += p[i]; out.push(10 * Math.log10(e)); } return out.slice(1).map((v, i) => v - out[i]); }
+/** Makes the microphone hear a tone of this frequency. */
+const humming = (page, hz) => page.evaluate((hz) => { navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(), to = c.createMediaStreamDestination(); [1, 2, 3].forEach((k) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz * k; g.gain.value = 0.25 / k; o.connect(g).connect(to); o.start(); }); return to.stream; }; }, hz);
 
 // ── Microphone and camera ─────────────────────────────────────────────
 /** Remembers every stream that is given out; the answer tells whether its tracks still run. */
@@ -178,6 +188,80 @@ export default {
     } },
     { do: async (page, help) => { await page.getByRole("button", { name: "Switch the camera on" }).click(); await page.getByRole("button", { name: "Take four pictures" }).click(); await page.getByRole("button", { name: "Download" }).waitFor({ timeout: 25000 }); const p = await help.image((await help.save(page.getByRole("button", { name: "Download" }))).bytes); assert.deepEqual([p.width, p.height], [872, 4 * 636 + 36]); } },
     leaving("Switch the camera on"), denied("Switch the camera on", "did not allow the camera"),
+  ],
+
+  "instrument-tuner": [
+    { do: async (page) => { await humming(page, 110 * 2 ** (20 / 1200)); await page.getByRole("button", { name: "Start listening" }).click(); await page.getByText("Too high, loosen it").waitFor(); await page.waitForTimeout(1500); const t = await page.locator(".md-tuner").innerText(); assert.match(t, /A\s*2/); assert.match(t, /111\.3 Hz, \+(19|20|21) cents/); } }, // the A string twenty cents too high
+    { with: { set: "bass" }, do: async (page) => { await humming(page, 41.2034); await page.getByRole("button", { name: "Start listening" }).click(); await page.getByText("In tune").waitFor(); assert.match(await page.locator(".md-tuner").innerText(), /E\s*1/); } },
+    { with: { set: "any", a4: "442" }, do: async (page) => { await humming(page, 442); await page.getByRole("button", { name: "Start listening" }).click(); await page.getByText("In tune").waitFor(); } },
+    { with: { a4: "44" }, do: (page) => page.getByText("from 390 to 470").waitFor() }, denied("Start listening", "did not allow the microphone"), leaving("Start listening"),
+  ],
+  "chord-finder": [
+    { do: async (page) => {
+      const flat = (c) => shapesOf(...c)[0].frets.map((f) => (f < 0 ? "x" : f)).join("");
+      // shapes every song book prints first
+      for (const [root, type, want] of [["C", "maj", "x32010"], ["D", "maj", "xx0232"], ["E", "maj", "022100"], ["G", "maj", "320003"], ["A", "maj", "x02220"], ["F", "maj", "133211"], ["A", "m", "x02210"], ["E", "m", "022000"], ["D", "m", "xx0231"], ["B", "m", "x24432"], ["C", "7", "x32310"], ["G", "7", "320001"], ["A", "7", "x02020"], ["D", "7", "xx0212"], ["E", "7", "020100"], ["B", "7", "x21202"], ["F#", "m", "244222"], ["Bb", "maj", "x13331"]]) assert.equal(flat([root, type]), want, root + type);
+      for (const [root, type, want] of [["C", "maj", "0003"], ["G", "maj", "0232"], ["F", "maj", "2010"], ["A", "m", "2000"], ["D", "m", "2210"], ["E", "m", "0432"], ["G", "7", "0212"]]) assert.equal(flat([root, type, "ukulele"]), want, `${root}${type} ukulele`);
+      assert.deepEqual([chordNotes("Eb", "m"), chordNotes("C#", "maj"), chordNotes("C", "dim7"), chordNotes("F#", "7")], [["Eb", "Gb", "Bb"], ["C#", "E#", "G#"], ["C", "Eb", "Gb", "Bbb"], ["F#", "A#", "C#", "E"]]);
+      const all = (l) => l.map((c) => chordName(c.root, c.type)).join(" "); assert.equal(all(keyChords("G")), "G Am Bm C D Em F♯dim"); assert.equal(all(keyChords("A", true, true)), "Am7 Bm7♭5 Cmaj7 Dm7 Em7 Fmaj7 G7"); assert.equal(all(nameChord([60, 64, 67, 69])), "C6 Am7"); assert.equal(nameChord([64, 67, 72])[0].bass, "E");
+      await page.getByLabel("Note", { exact: true }).selectOption("Eb"); await page.getByLabel("Chord", { exact: true }).selectOption("m7"); await page.getByText("E♭ · G♭ · B♭ · D♭").waitFor(); await page.getByRole("button", { name: "Play", exact: true }).click(); await page.getByRole("button", { name: "Play shape 1" }).click();
+    } },
+    { with: { mode: "name" }, do: async (page) => { await page.locator(".md-chord-name").filter({ hasText: /^C$/ }).waitFor(); await page.getByRole("button", { name: "E4" }).click(); await page.getByRole("button", { name: "E♭4".replace("E♭", "D♯") }).click(); await page.locator(".md-chord-name").filter({ hasText: /^Cm$/ }).waitFor(); await page.getByRole("button", { name: "Clear" }).click(); await page.getByText("Press some keys").waitFor(); } },
+  ],
+  "online-piano": [
+    { do: async (page, help) => {
+      for (const m of [36, 57, 69, 81]) near(1200 * Math.log2(waves(lowpass(pianoNote(m), hzOf(m)), 44100) / hzOf(m)), 0, 12, `key ${m} in cents`);
+      await page.getByRole("button", { name: "Record", exact: true }).click(); await page.keyboard.down("KeyA"); await page.waitForTimeout(400); await page.keyboard.up("KeyA"); await page.keyboard.down("KeyD"); await page.keyboard.down("KeyG"); await page.waitForTimeout(600); await page.keyboard.up("KeyD"); await page.keyboard.up("KeyG"); await page.getByRole("button", { name: /^Stop/ }).click();
+      await page.getByText(/Recorded: 3 notes, 0:01/).waitFor(); const f = await help.save(page.getByRole("button", { name: "Save as WAV" })), h = await help.sound(f.bytes); near(h.seconds, 3, 0.5, "a second and two to ring out"); assert.ok(h.loudest > 0.05 && h.loudest <= 1, `as loud as ${h.loudest}`);
+      await page.waitForTimeout(800); await page.reload(); await page.getByText(/Recorded: 3 notes/).waitFor();
+    } },
+    { phone: true, do: async (page) => { await page.getByRole("button", { name: "C3", exact: true }).tap(); await page.getByRole("button", { name: "One octave higher" }).tap(); await page.getByRole("button", { name: "C4", exact: true }).waitFor(); } },
+    { do: async (page) => { await page.getByRole("button", { name: "Play an example" }).click(); await page.locator(".md-keys [data-on]").first().waitFor(); await page.getByRole("button", { name: /^Stop/ }).click(); await page.waitForTimeout(100); assert.equal(await page.locator(".md-keys [data-on]").count(), 0); } },
+  ],
+  "drum-machine": [
+    { do: async (page, help) => {
+      // at 120 BPM a sixteenth is an eighth of a second; half swing moves every second one by 0.0625
+      const p = { bpm: 120, swing: 50, rows: { kick: "X...............", hat: ".x.............." } }; assert.deepEqual(hitsOf(p), [{ at: 0, drum: "kick", loud: 1 }, { at: 0.1875, drum: "hat", loud: 0.62 }]);
+      const b = beat({ bpm: 120, swing: 0, rows: { clap: "....X..........." } }), d = drum("clap"); assert.equal(b.length, 88200); assert.equal(b[22049], 0); near(b[22050 + 300], d[300] * 0.8, 1e-6); assert.ok(beat({ bpm: 60, rows: Object.fromEntries(["kick", "snare", "clap", "tom", "bell"].map((k) => [k, "XXXXXXXXXXXXXXXX"])) }).every((v) => Math.abs(v) <= 0.98));
+      await page.getByLabel("Start from a beat").selectOption("house"); const f = await help.save(page.getByRole("button", { name: "Save as WAV" })); assert.equal(f.name, "beat-124bpm.wav"); near((await help.sound(f.bytes)).seconds, (4 * 4 * 60) / 124, 0.001, "four bars");
+      await page.getByRole("button", { name: "Clear" }).click(); const s = page.getByRole("button", { name: /^Kick, step 3/ }); await s.click(); await page.getByRole("button", { name: "Kick, step 3: loud" }).click(); await page.getByRole("button", { name: "Kick, step 3: soft" }).click(); await page.getByRole("button", { name: "Kick, step 3: off" }).waitFor();
+      await page.getByRole("button", { name: "Play", exact: true }).click(); await page.locator(".md-step[data-now]").first().waitFor(); await page.getByRole("button", { name: "Stop", exact: true }).click(); assert.equal(await page.locator(".md-step[data-now]").count(), 0);
+    } },
+  ],
+  "tap-tempo": [
+    { do: async (page) => {
+      const l = [0, 500, 1000, 1500, 2000]; near(tempoOf(l).bpm, 120, 1e-9); near(tempoOf([0, 510, 990, 1505, 2000]).bpm, 120, 1); assert.deepEqual(noteTable(120)[2], ["Quarter", 500, 750, 333.3]); assert.deepEqual(noteTable(100)[3], ["Eighth", 300, 450, 200]);
+      await page.evaluate(async () => { const t0 = performance.now(); for (let i = 0; i < 8; i++) { while (performance.now() < t0 + i * 400) await new Promise((r) => setTimeout(r, 1)); document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true })); } });
+      const m = (await page.locator(".tl-big-value").innerText()).match(/[\d.]+/)[0]; near(Number(m), 150, 3, "a tap every 400 thousandths");
+    } },
+    { phone: true, do: async (page) => { await page.locator(".md-tap").tap(); await page.getByText("Any key of the keyboard").waitFor(); await page.waitForTimeout(300); await page.locator(".md-tap").tap(); await page.getByText("a few more").waitFor(); } },
+  ],
+  "tone-generator": [
+    { with: { seconds: 3 }, do: async (page, help) => { await page.getByLabel("Frequency in Hz").fill("1000"); await page.getByText("B5 +21 cents").waitFor(); const f = await help.save(page.getByRole("button", { name: "Save 3 seconds as WAV" })), h = await help.sound(f.bytes); assert.equal(f.name, "tone-1000hz.wav"); near(h.seconds, 3, 1e-6); near(waves(samples(f.bytes), 44100), 1000, 0.01, "Hz"); near(h.loudest, 0.36 * 0.5, 0.001, "at 60 percent"); await page.getByRole("button", { name: "Play", exact: true }).click(); await page.getByRole("button", { name: "Octave down" }).click(); assert.equal(await page.getByLabel("Frequency in Hz").inputValue(), "500"); await page.getByRole("button", { name: "Stop", exact: true }).click(); } },
+    { with: { wave: "square", sweep: "true", to: "800", seconds: 2 }, do: async (page, help) => { await page.getByLabel("Frequency in Hz").fill("200"); const x = samples((await help.save(page.getByRole("button", { name: "Save 2 seconds as WAV" }))).bytes); near(waves(x.subarray(43000, 45200), 44100), 400, 6, "half way between 200 and 800 on a slide"); } },
+    { do: async (page) => { await page.getByLabel("Frequency in Hz").fill("high"); await page.getByText("Write a frequency from 1 to 22,000 Hz").waitFor(); assert.ok(await page.getByRole("button", { name: "Play", exact: true }).isDisabled()); } },
+  ],
+  "noise-player": [
+    { do: async (page, help) => {
+      // each octave holds twice the frequencies: white gets 3 dB more, pink stays, brown gets 3 dB less
+      for (const [k, want] of [["white", 3.01], ["pink", 0], ["brown", -3.01]]) octaves(noise(k, 44100, 11), 44100).forEach((v) => near(v, want, 0.5, `${k} noise`));
+      for (const k of ["rain", "sea", "wind", "fire", "crickets"]) { const x = noise(k, 22050, 6); assert.equal(x.length, 132300); assert.ok(x.every((v) => Math.abs(v) < 1)); }
+      await page.getByRole("button", { name: /^White noise/ }).click(); await page.getByRole("button", { name: "Play", exact: true }).click(); await page.getByRole("button", { name: "Stop", exact: true }).click(); const f = await help.save(page.getByRole("button", { name: "Save 30 seconds" })), h = await help.sound(f.bytes); assert.equal(f.name, "white-rain.wav"); near(h.seconds, 30, 1e-6); assert.ok(h.loudest > 0.05 && h.loudest < 0.96);
+    } },
+    { do: async (page) => { await page.getByRole("button", { name: /^Rain/ }).click(); await page.getByText("Press a sound to add it").waitFor(); assert.ok(await page.getByRole("button", { name: "Play", exact: true }).isDisabled()); } },
+  ],
+  "hearing-test": [{ do: async (page) => {
+    await page.getByRole("button", { name: "Play", exact: true }).click(); await page.getByRole("button", { name: "It is quiet and clear, go on" }).click(); await page.getByRole("button", { name: "Play", exact: true }).click(); await page.waitForTimeout(3800); await page.getByRole("button", { name: "I can't hear it any more" }).click();
+    await page.getByRole("button", { name: "Play", exact: true }).click(); await page.waitForTimeout(2800); await page.getByRole("button", { name: "I can't hear it any more" }).click();
+    const t = await page.locator(".tl-big-value").innerText(), [low, high] = t.replaceAll(",", "").match(/\d+/g).map(Number); near(high, 8000 * 2.5 ** (3 / 26), 250, "3 seconds into the slide from 8,000 to 20,000"); near(low, 80 * (15 / 80) ** (2 / 26), 4, "2 seconds down from 80");
+  } }],
+  "sound-board": [
+    { do: async (page, help) => { await page.locator("input[type=file]").first().setInputFiles(help.file("tone.mp3")); await page.locator(".md-pad").first().getByText("tone").waitFor(); await page.keyboard.press("1"); await page.locator(".md-pad[data-on]").waitFor(); await page.getByRole("button", { name: "Stop all" }).click(); await page.locator(".md-pad[data-on]").waitFor({ state: "detached" }); await page.getByRole("button", { name: /^Ding/ }).click(); assert.equal(await page.locator(".md-pad[data-on]").count(), 1); await page.locator(".md-pad[data-on]").waitFor({ state: "detached", timeout: 4000 }); await page.waitForTimeout(700); await page.reload(); await page.locator(".md-pad").first().getByText("tone").waitFor(); } },
+    { do: async (page, help) => { await page.locator("input[type=file]").first().setInputFiles(help.file("broken.mp3")); await page.keyboard.press("1"); await page.getByText("can't find a sound").waitFor(); } },
+  ],
+  teleprompter: [
+    { with: { wait: "false", speed: 120 }, do: async (page) => { await page.getByLabel("Your text").fill(Array.from({ length: 240 }, (_, i) => `word${i}`).join(" ")); await page.getByText("240 words, 2:00 at this speed").waitFor(); await page.getByRole("button", { name: "Start" }).click(); await page.waitForTimeout(5000); await page.getByRole("button", { name: "Pause" }).click(); assert.match(await page.locator(".md-prompt-left").innerText(), /1:5[3-6] left/); } }, // five of 120 seconds are gone
+    { do: async (page) => { await page.getByLabel("Your text").fill(""); await page.getByText("Write your text below").waitFor(); assert.ok(await page.getByRole("button", { name: "Start" }).isDisabled()); } },
   ],
 
   "convert-video": [
