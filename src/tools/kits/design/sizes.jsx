@@ -9,7 +9,7 @@ import { problem } from "../../problem.js";
 import { Handle, between, round, useSize } from "./drag";
 import { PAPER, PHONES, pixels, screenOf } from "./measures.js";
 import { sceneUrl } from "./scene.js";
-import { Rows, rule, studio } from "./studio";
+import { Rows, rule, studio, openPicture } from "./studio";
 
 const num = (v) => { const n = Number(String(v).trim().replace(",", ".")); return String(v).trim() !== "" && Number.isFinite(n) && n > 0 ? n : null; };
 
@@ -17,6 +17,7 @@ const num = (v) => { const n = Number(String(v).trim().replace(",", ".")); retur
 const sheetOf = (s) => { const list = PAPER[s.group][1], i = Math.min(s.at, list.length - 1), [name, a, b] = list[i]; return { name, w: s.lying ? b : a, h: s.lying ? a : b, i, list }; };
 const SHEET = ["#ff8a5c", "#ffb84d", "#f7d154", "#9ad16a", "#4ecb9d", "#45b5e8", "#6d8cff", "#9d7bff", "#d678e8", "#f277b0", "#ff7a8a"];
 export const paperSizes = studio({
+  allow: { group: Object.keys(PAPER), at: [0, 10] },
   start: { group: "a", at: 4, lying: false, dpi: "300", bleed: 3 },
   tall: true, hint: "Press a sheet", hintAt: { left: "auto", right: "0.9rem", translate: "none" },
   Stage: ({ s, set }) => {
@@ -24,7 +25,9 @@ export const paperSizes = studio({
     return (
       <div ref={ref} className="ds-paper">
         {W > 0 && <div style={{ width: most[0] * k, height: most[1] * k }}>
-          {list.map(([name], n) => { const [w, h] = dims[n], small = Math.min(w, h) * k < 44; return <Button key={name} variant="bare" aria-pressed={n === i} aria-label={`${name}, ${dims[n][0]} by ${dims[n][1]} millimetres`} onClick={() => set({ at: n })} tabIndex={small ? -1 : 0} data-small={small || undefined} style={{ width: w * k, height: h * k, zIndex: n + 1, background: n === i ? SHEET[n % 11] : `color-mix(in oklab, ${SHEET[n % 11]} 32%, var(--surface-1))`, color: n === i ? "#17130d" : "var(--text-1)" }}><span>{name}</span></Button>; })}
+          {list.map(([name], n) => { const [w, h] = dims[n], small = Math.min(w, h) * k < 44; const look = { "data-sheet": "", style: { width: w * k, height: h * k, zIndex: n + 1, background: n === i ? SHEET[n % 11] : `color-mix(in oklab, ${SHEET[n % 11]} 32%, var(--surface-1))`, color: n === i ? "#17130d" : "var(--text-1)" }, onClick: () => set({ at: n }) };
+            // one too small to be pressed is only drawn: the list beside it has them all
+            return small ? <i key={name} aria-hidden data-on={n === i || undefined} {...look} /> : <Button key={name} variant="bare" aria-pressed={n === i} aria-label={`${name}, ${dims[n][0]} by ${dims[n][1]} millimetres`} {...look}><span>{name}</span></Button>; })}
         </div>}
       </div>
     );
@@ -82,6 +85,7 @@ export const screenPpi = studio({
 
 // ── Phones ─────────────────────────────────────────────────────
 export const phoneSafeAreas = studio({
+  allow: { at: PHONES.map((_, i) => String(i)) },
   start: { at: "4", lying: false, zones: true, fit: true },
   tall: true,
   Stage: ({ s }) => {
@@ -124,6 +128,7 @@ function spiral(n = 10) {
 }
 const SPIRAL = spiral();
 export const goldenRatio = studio({
+  allow: { from: ["whole", "long", "short"] },
   start: { from: "whole", value: "1000", lines: "spiral", turnX: false, turnY: false, frame: "golden", color: "#ffffff" },
   Stage: ({ s, work }) => {
     const [ref, W, H] = useSize(), url = useUrl(work.files[0]) ?? sceneUrl, [own, setOwn] = useState(1.5), r = s.frame === "golden" ? PHI : s.frame === "upright" ? 1 / PHI : own, w = Math.min(W, H * r), h = w / r, up = r < 1, X = (v) => v * 100;
@@ -146,7 +151,7 @@ export const goldenRatio = studio({
       <>
         <Fields values={s} onChange={set} fields={[{ id: "from", label: "I know", type: "choice", options: [["whole", "The whole"], ["long", "Long part"], ["short", "Short part"]] }, { id: "value", label: "How long it is", type: "number" }]} />
         {whole ? <Rows list={[["Whole", r(whole)], ["Long part", r(whole / PHI)], ["Short part", r(whole / PHI / PHI)], ["And again", r(whole / PHI ** 3)]]} /> : <Note kind="error">Write a number above 0, for example 1000.</Note>}
-        <DropZone small accept="image/*" title={work.files.length ? "Another picture" : "Open your picture"} note="" open={(f) => { work.setFiles(f); set({ frame: "own" }); }} />
+        <DropZone small accept="image/*" title={work.files.length ? "Another picture" : "Open your picture"} note="" open={openPicture(work, () => set({ frame: "own" }))} />
       </>
     );
   },

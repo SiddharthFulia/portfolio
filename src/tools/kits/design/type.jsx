@@ -19,12 +19,16 @@ const Verdict = ({ ok, children }) => <p className="ds-verdict" data-ok={ok || u
 // ── Fluid size ─────────────────────────────────────────────────
 const px = (v) => `${round(v, 1)} px`;
 export const fluidType = studio({
+  allow: { min: [1, 400], max: [1, 400], from: [100, 4000], to: [100, 4000], width: [240, 2000] },
   start: { min: 34, max: 76, from: 360, to: 1280, root: 16, width: 820, text: "A morning at the harbour", steps: 5, low: 1.2, high: 1.333, body: 16, bodyMax: 19 },
   hint: "Pull the edge of the page", hintAt: { bottom: "auto", top: "0.6rem" },
   presets: [["Large title", { min: 40, max: 104 }], ["Title", { min: 34, max: 76 }], ["Section", { min: 26, max: 44 }], ["Lead", { min: 19, max: 25 }], ["Body", { min: 16, max: 19 }], ["Space", { min: 40, max: 128 }]],
   Thumb: ({ s }) => <b style={{ fontSize: 10 + s.max / 5, lineHeight: 1 }}>Aa</b>,
   Stage: ({ s, set }) => {
-    const [ref, W] = useSize(), top = Math.max(s.to + 160, 1440), size = fluid(s, s.width), k = W ? Math.min(1, W / top) : 1;
+    const v = numbers(s), bad = wrongIn(v), [ref, W] = useSize();
+    if (bad) return <div ref={ref} className="ds-fluid"><Note kind="error">{bad}</Note></div>;
+    s = { ...s, ...v };
+    const top = Math.max(s.to + 160, 1440), size = fluid(s, s.width), k = W ? Math.min(1, W / top) : 1;
     const X = (w) => (w / top) * 100, most = Math.max(s.min, s.max), least = Math.min(s.min, s.max), Y = (v) => 88 - ((v - least) / (most - least || 1)) * 74;
     return (
       <div ref={ref} className="ds-fluid">
@@ -57,16 +61,14 @@ export const fluidType = studio({
   },
   titleOf: (s) => `${s.min} to ${s.max} px`,
 });
-function check(s) {
-  const v = Object.fromEntries(["min", "max", "from", "to", "root"].map((k) => [k, Number(String(s[k]).replace(",", "."))]));
-  if (Object.values(v).some((x) => !Number.isFinite(x) || x <= 0)) problem("Write all four sizes as numbers above 0.");
-  if (v.from >= v.to) problem("The first page width has to be smaller than the second.");
-  return v;
-}
+const numbers = (s) => Object.fromEntries(["min", "max", "from", "to", "root"].map((k) => [k, Number(String(s[k]).replace(",", "."))]));
+const wrongIn = (v) => (Object.values(v).some((x) => !Number.isFinite(x) || x <= 0) ? "Write all four sizes as numbers above 0." : v.from >= v.to ? "The first page width has to be smaller than the second." : null);
+function check(s) { const v = numbers(s), bad = wrongIn(v); return bad ? problem(bad) : v; }
 
 // ── Scale ──────────────────────────────────────────────────────
 const NAMES = { "-2": "xs", "-1": "sm", 0: "base", 1: "lg", 2: "xl", 3: "2xl", 4: "3xl", 5: "4xl", 6: "5xl", 7: "6xl", 8: "7xl" };
 export const typeScale = studio({
+  allow: { ratio: SCALES.map((x) => String(x[0])), face: FACES.map((f) => f[0]) },
   start: { base: 17, ratio: "1.25", own: 1.3, up: 5, down: 2, face: FACES[0][0], weight: 700, whole: false, text: "Out at nine" },
   tall: true, flow: true,
   Stage: ({ s }) => <div className="ds-scale" tabIndex={0} role="region" aria-label="The sizes">{scaleOf(s).map((x) => <div key={x.step}><span><b>{NAMES[x.step]}</b><small>{round(x.px, 1)} px</small></span><p data-out={x.step} style={{ fontSize: x.px, lineHeight: leading(x.px), fontFamily: s.face, fontWeight: x.step > 0 ? s.weight : 400, letterSpacing: x.px > 30 ? "-0.025em" : undefined }}>{s.text || "Your words"}</p></div>)}</div>,
@@ -87,10 +89,15 @@ export const readableText = studio({
     const [ref, W] = useSize(), body = useRef(null), w = Math.min(s.wide, Math.max(160, W - 72));
     useEffect(() => { // counts the letters of the full lines, as the browser broke them
       const el = body.current;
-      if (!el || !W) return;
-      let letters = 0, lines = 0;
-      for (const p of el.children) { const r = document.createRange(); r.selectNodeContents(p); const rows = [...new Map([...r.getClientRects()].map((b) => [Math.round(b.top), b.width])).values()]; if (!rows.length) continue; const share = rows.at(-1) / Math.max(...rows); letters += p.textContent.length; lines += rows.length - 1 + share; }
-      tell({ per: lines ? Math.round(letters / lines) : 0 });
+      if (!el || !W) return undefined;
+      const count = () => {
+        let letters = 0, lines = 0;
+        for (const p of el.children) { const r = document.createRange(); r.selectNodeContents(p); const rows = [...new Map([...r.getClientRects()].map((b) => [Math.round(b.top), b.width])).values()]; if (!rows.length) continue; const share = rows.at(-1) / Math.max(...rows); letters += p.textContent.length; lines += rows.length - 1 + share; }
+        tell({ per: lines ? Math.round(letters / lines) : 0 });
+      };
+      count();
+      const id = setTimeout(count, 80); // and once more when a change of the width has settled
+      return () => clearTimeout(id);
     });
     return (
       <div ref={ref} className="ds-read" data-paper={s.paper}>
