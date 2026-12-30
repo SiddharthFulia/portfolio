@@ -12,7 +12,7 @@ import { cleanName } from '../shared/names.js'
 import { anyLook, BAGS, cleanLook, COLOURS, colourOf, HATS, PEOPLE, WHO, WINS } from '../shared/look.js'
 import { LIMITS } from '../shared/protocol.js'
 import { picture, show, works } from '../stage/studio'
-import Avatar, { useCalm } from './AvatarPicture'
+import Avatar, { Bust, useCalm } from './AvatarPicture'
 import { mine, useMine } from './mine'
 import makePortrait from './portrait'
 import makeThing from './thing'
@@ -84,7 +84,7 @@ const Tile = ({ name, children, ...props }) => (
 
 /** The figure on the stage, turned by hand. */
 function Stage({ look, gesture, gaze }) {
-  const canvas = useRef(null), set = useRef(null), turn = useRef({ at: -0.3, speed: 0, held: null }), calm = useCalm(), { theme } = useTheme(), day = theme === 'light'
+  const canvas = useRef(null), set = useRef(null), turn = useRef({ at: -0.3, speed: 0, held: null }), calm = useCalm(), { theme } = useTheme(), day = theme === 'light', [here, setHere] = useState(false)
   const pose = useRef({ move: 'idle' }), first = useRef(look)
   useEffect(() => {
     if (!works()) return undefined
@@ -97,7 +97,7 @@ function Stage({ look, gesture, gaze }) {
       s.pose = pose.current
       own(dt)
     }
-    const v = show(canvas.current, s, { live: true })
+    const v = show(canvas.current, s, { live: true, onDraw: () => setHere(true) })
     return () => { v.stop(); set.current = null }
   }, [day])
   useEffect(() => { first.current = look; set.current?.avatar.set(look) }, [look])
@@ -128,6 +128,7 @@ function Stage({ look, gesture, gaze }) {
   const key = (e) => { const s = STEP[e.key]; if (s) { e.preventDefault(); if (calm) turn.current.at += s * 0.4; else turn.current.speed += s * 2.2 } }
   return (
     <div className="dress-stage" role="application" tabIndex={0} aria-label={`${PEOPLE[look.who].name}, your character. The arrow keys turn them.`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
+      <span className={`pointer-events-none absolute left-1/2 top-[12%] h-[76%] -translate-x-1/2 transition-opacity duration-300 ${here ? 'opacity-0' : ''}`} style={{ aspectRatio: 0.62 }}><Bust look={look} crop="full" /></span>
       <canvas ref={canvas} />
       {!works() && <span className="absolute inset-0 grid place-items-center"><Avatar look={look} size={220} crop="full" /></span>}
     </div>
@@ -159,8 +160,8 @@ function Room({ onClose, needName }) {
       <Stage look={look} gesture={gesture} gaze={gaze} />
       <div className="dress-closet" data-lenis-prevent>
         <h2 className="text-panel text-ink-1 pr-10">Who are you today?</h2>
-        <div className="mt-3 flex flex-wrap items-start gap-2">
-          <div className="min-w-[180px] flex-1">
+        <div className="mb-3 mt-3 flex flex-wrap items-start gap-2">
+          <div className="min-w-[150px] flex-1">
             <label htmlFor="play-name" className="sr-only">Your name in the rooms</label>
             <Input id="play-name" size="large" value={typed} onChange={rename} onPressEnter={done} placeholder="Your name in the rooms" autoComplete="nickname" status={wrong ? 'error' : ''} aria-invalid={!!wrong} aria-describedby="play-name-why" className="!min-h-[44px]" />
             <p id="play-name-why" role="status" className="mt-1 min-h-[18px] text-xs text-ink-2">{wrong || ''}</p>
@@ -221,7 +222,7 @@ function Room({ onClose, needName }) {
 
 export default function Maker({ open, onClose, needName = false }) {
   return (
-    <Modal open={open} onCancel={onClose} footer={null} width={1060} rootClassName="dress-root" className="dress-modal" destroyOnClose title={null} aria-label="Your character">
+    <Modal open={open} onCancel={onClose} footer={null} width={1060} rootClassName="dress-root" className="dress-modal" destroyOnHidden title={null} aria-label="Your character">
       <Room onClose={onClose} needName={needName} />
     </Modal>
   )

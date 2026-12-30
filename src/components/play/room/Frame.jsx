@@ -41,7 +41,7 @@ export default function Frame({ room, me, live, table, look, away, bubbles, onEn
     if (!playing) { onLeave(); return }
     Modal.confirm({
       title: 'Leave the game?', content: g.seats.length > 1 ? 'The others play on without you.' : 'The other one wins, and your seat is free.',
-      okText: 'Leave', okButtonProps: { danger: true }, cancelText: 'Stay', autoFocusButton: 'cancel', centered: true, onOk: onLeave,
+      okText: 'Leave', okButtonProps: { danger: true }, cancelText: 'Stay', focusable: { autoFocusButton: 'cancel' }, centered: true, onOk: onLeave,
     })
   }
   const gone = room.seats.filter((s) => s && away(s.pid) != null)

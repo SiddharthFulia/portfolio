@@ -36,7 +36,7 @@ export function SayBar({ look, className = '' }) {
 export function SayButton({ look }) {
   const [open, setOpen] = useState(false)
   return (
-    <Popover open={open} onOpenChange={setOpen} trigger="click" placement="bottomRight" destroyTooltipOnHide content={<div className="w-[min(420px,calc(100vw-48px))]" onClick={() => setOpen(false)}><SayBar look={look} /></div>}>
+    <Popover open={open} onOpenChange={setOpen} trigger="click" placement="bottomRight" destroyOnHidden content={<div className="w-[min(420px,calc(100vw-48px))]" onClick={() => setOpen(false)}><SayBar look={look} /></div>}>
       <Button variant="bare" className="frame-button" aria-label="Say something" title="Say something"><MessageCircle size={20} aria-hidden /></Button>
     </Popover>
   )

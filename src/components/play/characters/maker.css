@@ -33,13 +33,13 @@
 
 /* antd's Modal as a room of its own */
 .dress-modal { top: 0; padding: 0; max-width: none; margin: 0 auto; }
-.dress-modal .ant-modal-content { padding: 0; overflow: hidden; height: 100dvh; border-radius: 0; background: rgb(var(--surface-1-c)); }
+.dress-modal.ant-modal .ant-modal-container { padding: 0; overflow: hidden; height: 100dvh; border-radius: 0; background: rgb(var(--surface-1-c)); }
 .dress-modal .ant-modal-body { height: 100%; }
 .dress-modal .ant-modal-close { top: 8px; inset-inline-end: 8px; width: 44px; height: 44px; z-index: 5; color: #fff; background: #0006; border-radius: 50%; }
 .dress-modal .ant-modal-close:hover { background: #0009; color: #fff; }
 @media (min-width: 760px) and (min-height: 600px) {
   .dress-modal { top: 4vh; }
-  .dress-modal .ant-modal-content { height: min(760px, 92vh); border-radius: var(--radius); }
+  .dress-modal .ant-modal-container { height: min(760px, 92vh); border-radius: var(--radius); }
   .dress-modal .ant-modal-close { color: rgb(var(--ink-1-c)); background: rgb(var(--surface-2-c)); }
   .dress-modal .ant-modal-close:hover { color: rgb(var(--ink-1-c)); background: rgb(var(--surface-2-c)); }
 }

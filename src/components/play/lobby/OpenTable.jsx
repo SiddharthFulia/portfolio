@@ -25,7 +25,7 @@ export default function OpenTable({ game: first, computer = false, busy, onOpen,
   const open = () => onOpen({ game, options, seats, isOpen: door === 'open', watch: door !== 'computer' && watch }, { bots: door === 'computer' ? level : 0 })
   const many = [...g.seats].sort((a, b) => a - b)
   return (
-    <Modal open onCancel={onClose} footer={null} width={900} title={null} aria-label="Open a table" destroyOnClose centered styles={{ content: { padding: 0, overflow: 'hidden' }, body: { padding: 0 } }}>
+    <Modal open onCancel={onClose} footer={null} width={900} title={null} aria-label="Open a table" destroyOnHidden centered className="open-table">
       <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="hall spot !rounded-none !border-0 md:min-h-[480px]">
           <div className="relative h-[200px] md:h-auto md:flex-1"><Mini key={game} game={game} live /></div>

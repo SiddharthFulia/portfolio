@@ -86,11 +86,11 @@ export default function RoomsTab() {
     },
   })
   const end = (r, names) => Modal.confirm({
-    title: `End this room of ${nameOf(r.game)}?`, content: names ? `${names} are sent back to the lobby. A match that runs is not counted.` : 'The room is empty.', okText: 'End it', okButtonProps: { danger: true }, cancelText: 'Keep it', autoFocusButton: 'cancel', centered: true,
+    title: `End this room of ${nameOf(r.game)}?`, content: names ? `${names} are sent back to the lobby. A match that runs is not counted.` : 'The room is empty.', okText: 'End it', okButtonProps: { danger: true }, cancelText: 'Keep it', focusable: { autoFocusButton: 'cancel' }, centered: true,
     onOk: async () => { const { error } = await adminRoomEnd(r.id); if (error) notice.error(error); else { notice.success('The room is closed'); loadNow() } },
   })
   const remove = () => Modal.confirm({
-    title: `Remove the name "${name.trim()}"?`, content: 'In every match so far and in the rooms that run now it becomes "Player". This can\'t be undone.', okText: 'Remove', okButtonProps: { danger: true }, cancelText: 'Keep it', autoFocusButton: 'cancel', centered: true,
+    title: `Remove the name "${name.trim()}"?`, content: 'In every match so far and in the rooms that run now it becomes "Player". This can\'t be undone.', okText: 'Remove', okButtonProps: { danger: true }, cancelText: 'Keep it', focusable: { autoFocusButton: 'cancel' }, centered: true,
     onOk: async () => { const { data, error } = await adminRoomName(name.trim()); if (error) notice.error(error); else { notice.success(`Removed ${count(data.removed ?? 0, 'time', 'times')}`); setName(''); setTurn((n) => n + 1); loadNow() } },
   })
   const all = days?.days ?? [], matches = all.reduce((n, d) => n + d.matches, 0), byGame = Object.entries(all.reduce((o, d) => ({ ...o, [d.game]: (o[d.game] ?? 0) + d.matches }), {})).sort((a, b) => b[1] - a[1])

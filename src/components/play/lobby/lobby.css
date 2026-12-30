@@ -4,8 +4,10 @@
   position: relative; isolation: isolate; color: rgb(var(--ink-1-c));
 }
 [data-theme='light'] .hall { --wall-1: #f6efe4; --wall-2: #f2e2cf; --floor-1: #e6c9aa; --floor-2: #f3e6d6; --edge: #a8703a40; --plate: #fffaf2e6; --beam: #ffd9a0; }
-.hall-scene { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -1; background: linear-gradient(var(--wall-1), var(--wall-2) 46%, var(--floor-1) 46.2%, var(--floor-2)); }
-.hall-scene::after { content: ''; position: absolute; inset: 46% 0 auto; height: 2px; background: linear-gradient(90deg, transparent, var(--edge) 20%, var(--edge) 80%, transparent); }
+.hall-scene { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -1; background: linear-gradient(var(--wall-1), var(--wall-2) 60%, var(--floor-2)); }
+/* where nothing is written over it, one sees where the wall ends */
+.hall-floor { background: linear-gradient(var(--wall-1), var(--wall-2) 46%, var(--floor-1) 46.2%, var(--floor-2)); }
+.hall-floor::after { content: ''; position: absolute; inset: 46% 0 auto; height: 2px; background: linear-gradient(90deg, transparent, var(--edge) 20%, var(--edge) 80%, transparent); }
 
 /* one table in it */
 .spot { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: linear-gradient(var(--wall-1), var(--wall-2) 50%, var(--floor-1) 50.3%, var(--floor-2) 92%); transition: border-color .25s, transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s; }
@@ -19,3 +21,6 @@ a.spot:hover, .spot-press:hover { transform: translateY(-4px); border-color: col
 .spot-dark::before { opacity: .15; }
 
 @media (prefers-reduced-motion: reduce) { .spot { transition: none; } a.spot:hover, .spot-press:hover { transform: none; } }
+
+.open-table.ant-modal .ant-modal-container { padding: 0; overflow: hidden; }
+.open-table .ant-modal-close { width: 44px; height: 44px; top: 8px; inset-inline-end: 8px; }
