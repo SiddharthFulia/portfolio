@@ -1,8 +1,10 @@
 // Small pieces of a page: loaders, buttons with all their states, scrollbars.
+import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { contrast, hex, inkOn, mix, oklch, readColor, safe, write } from "./color.js";
 import { round } from "./drag";
-import { rule, studio } from "./studio";
+import { Button } from "../../../components/ui";
+import { Group, rule, studio } from "./studio";
 
 const GREY = readColor("#808080"), read = (t) => readColor(t) ?? GREY;
 const faint = (color, a) => write({ ...read(color), a }, "rgb");
@@ -19,7 +21,7 @@ const LOADERS = {
   pulse: ["Pulse", (n, w, c, t) => ["", [[".loader", { position: "relative", width: `${n}px`, "aspect-ratio": "1" }], [".loader::before, .loader::after", { content: '""', position: "absolute", inset: "0", border: `${w}px solid ${c}`, "border-radius": "50%", animation: `ripple ${t * 1.6}s ease-out infinite` }], [".loader::after", { "animation-delay": `${round(t * -0.8, 2)}s` }]], "@keyframes ripple {\n  from { scale: 0.1; opacity: 1; }\n  to { scale: 1; opacity: 0; }\n}"]],
   squares: ["Turning square", (n, w, c, t) => ["", [[".loader", { width: `${round(n * 0.62)}px`, "aspect-ratio": "1", margin: `${round(n * 0.19)}px`, "border-radius": `${w}px`, background: c, animation: `flip ${t * 1.6}s cubic-bezier(0.6, 0, 0.3, 1) infinite` }]], "@keyframes flip {\n  0% { transform: perspective(200px); }\n  50% { transform: perspective(200px) rotateY(180deg); }\n  100% { transform: perspective(200px) rotateY(180deg) rotateX(180deg); }\n}"]],
   orbit: ["Orbit", (n, w, c, t) => ["", [[".loader", { position: "relative", width: `${n}px`, "aspect-ratio": "1", "box-sizing": "border-box", border: `1.5px solid ${faint(c, 0.3)}`, "border-radius": "50%", animation: `spin ${t}s linear infinite` }], [".loader::before", { content: '""', position: "absolute", left: "50%", top: `${round(-w * 0.9)}px`, width: `${round(w * 1.8)}px`, "aspect-ratio": "1", "margin-left": `${round(-w * 0.9)}px`, "border-radius": "50%", background: c }]], spin]],
-  line: ["Line", (n, w, c, t) => ["", [[".loader", { position: "relative", width: `${round(n * 2.4)}px`, height: `${w}px`, overflow: "hidden", "border-radius": "99px", background: faint(c, 0.2) }], [".loader::before", { content: '""', position: "absolute", inset: "0", "border-radius": "inherit", background: c, animation: `slide ${t * 1.2}s cubic-bezier(0.6, 0, 0.4, 1) infinite` }]], "@keyframes slide {\n  from { translate: -100% 0; scale: 0.4 1; }\n  to { translate: 100% 0; scale: 0.9 1; }\n}"]],
+  line: ["Line", (n, w, c, t) => ["", [[".loader", { position: "relative", width: `${round(n * 2.4)}px`, "max-width": "100%", height: `${w}px`, overflow: "hidden", "border-radius": "99px", background: faint(c, 0.2) }], [".loader::before", { content: '""', position: "absolute", inset: "0", "border-radius": "inherit", background: c, animation: `slide ${t * 1.2}s cubic-bezier(0.6, 0, 0.4, 1) infinite` }]], "@keyframes slide {\n  from { translate: -100% 0; scale: 0.4 1; }\n  to { translate: 100% 0; scale: 0.9 1; }\n}"]],
   skeleton: ["Empty card", (n, w, c, t) => ["<i></i><i></i><i></i>", [[".loader", { display: "grid", gap: `${round(n * 0.18)}px`, width: `${n * 4}px`, "max-width": "100%" }], [".loader i", { height: `${round(n * 0.24)}px`, "border-radius": `${w}px`, background: `linear-gradient(100deg, ${faint(c, 0.16)} 35%, ${faint(c, 0.34)} 50%, ${faint(c, 0.16)} 65%) 0 / 300% 100%`, animation: `shine ${t * 1.6}s linear infinite` }], [".loader i:first-child", { height: `${round(n * 1.3)}px` }], [".loader i:last-child", { width: "60%" }]], "@keyframes shine {\n  from { background-position: 100% 0; }\n  to { background-position: 0 0; }\n}"]],
   words: ["Loading dots", (n, w, c, t) => ["Loading", [[".loader", { color: c, font: `600 ${round(n * 0.45)}px/1.3 system-ui, sans-serif` }], [".loader::after", { content: '"..."', display: "inline-block", overflow: "hidden", width: "0", "vertical-align": "bottom", animation: `type ${t * 1.6}s steps(4, jump-none) infinite` }]], "@keyframes type {\n  to { width: 1.2em; }\n}"]],
   grid: ["Nine dots", (n, w, c, t) => ["<i></i>".repeat(9), [[".loader", { display: "grid", "grid-template-columns": "repeat(3, 1fr)", gap: `${w}px`, width: `${n}px` }], [".loader i", { "aspect-ratio": "1", "border-radius": "30%", background: c, animation: `blink ${t * 1.3}s ease-in-out infinite` }], ...[[".loader i:nth-child(2), .loader i:nth-child(4)", 0.12], [".loader i:nth-child(3), .loader i:nth-child(5), .loader i:nth-child(7)", 0.24], [".loader i:nth-child(6), .loader i:nth-child(8)", 0.36], [".loader i:nth-child(9)", 0.48]].map(([q, d]) => [q, { "animation-delay": `${round(t * d, 2)}s` }])], "@keyframes blink {\n  0%, 70%, 100% { opacity: 1; scale: 1; }\n  35% { opacity: 0.25; scale: 0.6; }\n}"]],
@@ -28,6 +30,24 @@ const loader = (s) => { const [inside, rules, frames] = LOADERS[s.kind][1](s.siz
 /** The CSS with names of its own, so that several can be on one page. */
 const alone = (css, name) => css.replace(/\.loader/g, `.${name}`).replace(/(@keyframes |animation: )([a-z]+)/g, `$1${name}-$2`);
 const Loader = ({ s, name, ...rest }) => { const l = loader(s); return <><style>{alone(l.css, name)}</style><div className={name} {...rest}>{l.words}{Array.from({ length: l.count }, (_, i) => <i key={i} />)}</div></>; };
+/** The same loader where people meet it: smaller, beside words, on a dark page. Pressing one takes its size. */
+const USES = [["In a button", 20, 3], ["While a picture loads", 40, 5], ["On a dark page", 64, 7]];
+function InUse({ s, set }) {
+  const kind = LOADERS[s.kind][0], long = s.kind === "skeleton", at = (n, w) => ({ size: long ? round(n * 0.6) : s.kind === "words" ? n + 8 : n, line: w });
+  return (
+    <Group title="In use">
+      <div className="ds-inuse">{USES.map(([name, n, w], i) => {
+        const now = { ...s, ...at(n, w) }, one = <Loader s={now} name={`ds-use${i}`} aria-hidden />;
+        return (
+          <Button key={name} variant="bare" aria-label={`${name}: take ${now.size} px`} aria-pressed={s.size === now.size && s.line === now.line} onClick={() => set(at(n, w))}>
+            <span className="ds-use" data-use={i}>{i === 0 ? <em>{one}{s.kind !== "words" && !long && "Saving"}</em> : i === 1 ? <><i>{one}</i><u /><u /></> : one}</span>
+            <small>{name}<b>{now.size} px</b></small>
+          </Button>
+        );
+      })}</div>
+    </Group>
+  );
+}
 export const cssLoaders = studio({
   allow: { kind: Object.keys(LOADERS) },
   start: { kind: "comet", size: 88, line: 10, color: "#7c5cff", back: "#ffffff", time: 1 },
@@ -38,6 +58,7 @@ export const cssLoaders = studio({
       <div data-out style={{ display: "grid", justifyItems: "center", width: "100%" }}><Loader s={s} name="ds-loader" role="img" aria-label="The loader" /></div>
     </div>
   ),
+  Under: InUse,
   fields: [{ id: "size", label: "Size", type: "slider", min: 16, max: 160, unit: " px" }, { id: "line", label: "Thickness", type: "slider", min: 1, max: 24, unit: " px" }, { id: "time", label: "One round takes", type: "slider", min: 0.3, max: 4, step: 0.1, unit: " s" }, { id: "color", label: "Colour", type: "color" }, { id: "back", label: "Behind it", type: "color" }],
   code: (s) => { const l = loader(s); return [["CSS", l.css], ["HTML", l.html]]; },
   note: "For people who asked their device for less motion it turns four times slower.",
@@ -52,14 +73,13 @@ export function buttonCss(s) {
   const solid = s.kind === "solid" || s.kind === "gradient" || s.kind === "block", shade = dark(0.32);
   const body = {
     position: s.move === "shine" || s.move === "fill" ? "relative" : "", "z-index": s.move === "fill" ? "0" : "", overflow: s.move === "shine" || s.move === "fill" ? "hidden" : "", display: "inline-flex", "align-items": "center", "justify-content": "center", gap: "0.5em", "min-height": "44px", padding: `${s.py}px ${s.px}px`,
-    border: s.kind === "outline" ? `2px solid ${c}` : "0", "border-radius": `${s.radius}px`, font: `${s.weight} ${s.size}px/1.2 inherit`, "font-family": "", color: solid ? ink : s.kind === "soft" ? dark(0.35) : c,
+    border: s.kind === "outline" ? `2px solid ${c}` : "0", "border-radius": `${s.radius}px`, "font-family": "inherit", "font-size": `${s.size}px`, "font-weight": `${s.weight}`, "line-height": "1.2", color: solid ? ink : s.kind === "soft" ? dark(0.35) : c,
     background: s.kind === "gradient" ? `linear-gradient(120deg, ${c}, ${safe(s.color2)})` : s.kind === "outline" || s.kind === "text" ? "transparent" : s.kind === "soft" ? faint(c, 0.18) : c,
     "box-shadow": s.kind === "block" ? `0 6px 0 ${shade}` : s.glow && s.kind !== "outline" && s.kind !== "text" ? `0 10px 24px -8px ${faint(c, 0.7)}` : "", cursor: "pointer", transition: "translate 0.2s, scale 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s, filter 0.2s",
   };
-  body.font = ""; const out = {}; for (const [k, v] of Object.entries(body)) { if (k === "color") Object.assign(out, { "font-family": "inherit", "font-size": `${s.size}px`, "font-weight": `${s.weight}`, "line-height": "1.2" }); if (k !== "font" && k !== "font-family") out[k] = v; }
   const hover = { background: s.kind === "solid" || s.kind === "block" ? dark(0.1) : s.kind === "soft" ? faint(c, 0.28) : ["outline", "text"].includes(s.kind) && s.move !== "fill" ? faint(c, 0.12) : "", filter: s.kind === "gradient" ? "brightness(1.08)" : "", ...(s.move === "lift" ? { translate: "0 -3px", "box-shadow": s.kind === "block" ? `0 9px 0 ${shade}` : s.kind === "text" ? "" : `0 16px 30px -10px ${faint(c, 0.65)}` } : s.move === "grow" ? { scale: "1.05" } : s.move === "fill" ? { color: !solid ? hex(inkOn(base) === "#ffffff" ? readColor("#ffffff") : readColor("#000000")) : "" } : {}) };
   const press = s.kind === "block" ? { translate: "0 5px", "box-shadow": `0 1px 0 ${shade}` } : { translate: s.move === "lift" ? "0 0" : "", scale: "0.97" };
-  const rules = [[".btn", out]];
+  const rules = [[".btn", body]];
   if (s.move === "shine") rules.push([".btn::before", { content: '""', position: "absolute", inset: "0", background: "linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%)", translate: "-110% 0", "pointer-events": "none" }]);
   if (s.move === "fill") rules.push([".btn::before", { content: '""', position: "absolute", inset: "0", "z-index": "-1", background: solid ? light(0.22) : c, "transform-origin": "left", scale: "0 1", transition: "scale 0.3s cubic-bezier(0.2, 0.7, 0.2, 1)" }]);
   rules.push([".btn:hover", hover]);
@@ -107,20 +127,51 @@ export function scrollCss(s, name = ".scroll") {
   return `${rule({ width: `${s.width}px`, height: `${s.width}px` }, `${name}::-webkit-scrollbar`)}\n\n${rule({ background: track, "border-radius": s.track ? `${s.radius}px` : "" }, `${name}::-webkit-scrollbar-track`)}\n\n${rule({ border: s.gap ? `${s.gap}px solid transparent` : "", "border-radius": `${s.radius}px`, background: s.gap ? `${thumb}${s.gradient ? "" : ""} padding-box` : thumb }, `${name}::-webkit-scrollbar-thumb`).replace(/background: (#\w+) padding-box/, "background: $1;\n  background-clip: padding-box")}${s.gradient ? "" : `\n\n${rule({ "background-color": over }, `${name}::-webkit-scrollbar-thumb:hover`)}`}\n\n/* Firefox */\n@supports not selector(::-webkit-scrollbar) {\n  ${name} {\n    scrollbar-width: ${s.width < 12 ? "thin" : "auto"};\n    scrollbar-color: ${safe(s.thumb)} ${track};\n  }\n}`;
 }
 const bar = (o) => ({ width: 14, radius: 99, gap: 4, thumb: "#8b7cf6", thumb2: "#f472b6", gradient: false, track: false, trackColor: "#ece9fb", paper: "#ffffff", ...o });
+const TALE = ["Every evening at a quarter to seven she climbed the hundred and twelve steps, lit the lamp and wrote one line in the book: wind, sea, ships.", "On quiet days the line was short. On others she needed the margin, and once the back of a letter that had come too late to be answered.", "The lamp has been turning by itself for thirty years now. The book is still there, on the desk by the window, open at a page that says: calm, clear, a red sail far out.", "People who visit turn the pages with one finger, as if the ink could still be wet."];
+const BOATS = ["Anna", "Blue Heron", "Curlew", "Dolores", "Evening Star", "Fulmar", "Gannet", "Halcyon", "Isolde", "Juno", "Kittiwake", "Lady Jane"];
+/** A box to scroll. Where the device hides its scrollbars, one is drawn that looks and moves like it would on a computer. */
+function Scroller({ s, onDrawn, children, ...rest }) {
+  const box = useRef(null), [at, setAt] = useState(null);
+  useEffect(() => {
+    const e = box.current;
+    const see = () => {
+      const hidden = CSS.supports("selector(::-webkit-scrollbar)") && e.offsetWidth - e.clientWidth < 4;
+      setAt(hidden && e.scrollHeight > e.clientHeight ? { top: e.scrollTop / e.scrollHeight, tall: e.clientHeight / e.scrollHeight, left: e.scrollLeft / e.scrollWidth, wide: e.clientWidth / e.scrollWidth } : null);
+      onDrawn?.(hidden);
+    };
+    see();
+    const o = new ResizeObserver(see);
+    o.observe(e);
+    e.addEventListener("scroll", see, { passive: true });
+    return () => { o.disconnect(); e.removeEventListener("scroll", see); };
+  }, [s.width, s.gap, onDrawn]);
+  const thumb = { borderRadius: Math.max(0, s.radius - s.gap), background: s.gradient ? `linear-gradient(${safe(s.thumb)}, ${safe(s.thumb2)})` : safe(s.thumb) }, track = { borderRadius: s.radius, background: s.track ? safe(s.trackColor) : "transparent" }, both = at && at.wide < 0.995 ? s.width : 0;
+  return (
+    <div className="ds-scrollbox" style={at ? { "--bar": `${s.width}px` } : undefined}>
+      <div ref={box} className="ds-scroll" tabIndex={0} role="region" style={{ background: safe(s.paper), color: inkOn(read(s.paper)) }} {...rest}>{children}</div>
+      {at && <i aria-hidden data-drawn style={{ top: 0, right: 0, bottom: both, width: s.width, ...track }}><i style={{ left: s.gap, right: s.gap, top: `calc(${at.top * 100}% + ${s.gap}px)`, height: `calc(${at.tall * 100}% - ${2 * s.gap}px)`, ...thumb }} /></i>}
+      {both > 0 && <i aria-hidden data-drawn style={{ left: 0, bottom: 0, right: s.width, height: s.width, ...track }}><i style={{ top: s.gap, bottom: s.gap, left: `calc(${at.left * 100}% + ${s.gap}px)`, width: `calc(${at.wide * 100}% - ${2 * s.gap}px)`, ...thumb }} /></i>}
+    </div>
+  );
+}
+function Scrolls({ s }) {
+  const [drawn, setDrawn] = useState(false);
+  return (
+    <div className="ds-scrolls">
+      {/* the site hides every scrollbar: these boxes have to ask for their own back */}
+      <style>{`.ds-scroll { scrollbar-width: auto; } .ds-scroll::-webkit-scrollbar { display: block; }\n${scrollCss(s, ".ds-scroll")}`}</style>
+      <Scroller s={s} onDrawn={setDrawn} data-out aria-label="A box to scroll"><div><h3>The lighthouse keeper</h3>{TALE.map((t) => <p key={t}>{t}</p>)}<pre>wind 4, sea 3, ships 7, one red sail, one white, five grey, and a heron on the pier</pre></div></Scroller>
+      <Scroller s={s} aria-label="A list to scroll"><ul>{BOATS.map((b) => <li key={b}><i aria-hidden>{b[0]}</i>{b}</li>)}</ul></Scroller>
+      {drawn && <p>This device hides its scrollbars, so these are drawn. On a computer yours look like this.</p>}
+    </div>
+  );
+}
 export const scrollbarStyle = studio({
   start: bar({}),
-  hint: "Scroll in the box",
+  hint: "Scroll in the box", hintAt: "under",
   presets: [["Pill", bar({})], ["Slim", bar({ width: 8, gap: 2, thumb: "#94a3b8" })], ["Candy", bar({ width: 18, gap: 3, gradient: true, thumb: "#f97316", thumb2: "#ec4899", track: true, trackColor: "#fff0ea" })], ["Dark", bar({ width: 14, gap: 4, thumb: "#4b4b5e", paper: "#15151c", track: true, trackColor: "#1f1f29" })], ["Blocky", bar({ width: 20, radius: 0, gap: 0, thumb: "#111111", track: true, trackColor: "#e5e5e5" })]],
   Thumb: ({ s }) => <span style={{ position: "absolute", inset: 0, background: s.paper }}><i style={{ position: "absolute", right: 10, top: 8, bottom: 8, width: s.width, borderRadius: Math.min(s.radius, 20), background: s.track ? s.trackColor : "none" }}><i style={{ position: "absolute", left: s.gap, right: s.gap, top: s.gap, height: 22, borderRadius: Math.min(s.radius, 20), background: s.gradient ? `linear-gradient(${s.thumb}, ${s.thumb2})` : s.thumb }} /></i></span>,
-  Stage: ({ s }) => (
-    <>
-      {/* the site hides every scrollbar: this box has to ask for its own back */}
-      <style>{`.ds-scroll { scrollbar-width: auto; } .ds-scroll::-webkit-scrollbar { display: block; }\n${scrollCss(s, ".ds-scroll")}`}</style>
-      <div data-out className="ds-scroll" tabIndex={0} role="region" aria-label="A box to scroll" style={{ background: safe(s.paper), color: inkOn(read(s.paper)) }}>
-        <div><h3>The lighthouse keeper</h3>{["Every evening at a quarter to seven she climbed the hundred and twelve steps, lit the lamp and wrote one line in the book: wind, sea, ships.", "On quiet days the line was short. On others she needed the margin, and once the back of a letter that had come too late to be answered.", "The lamp has been turning by itself for thirty years now. The book is still there, on the desk by the window, open at a page that says: calm, clear, a red sail far out.", "People who visit turn the pages with one finger, as if the ink could still be wet."].map((t) => <p key={t}>{t}</p>)}<pre>wind 4, sea 3, ships 7, one red sail, one white, five grey</pre></div>
-      </div>
-    </>
-  ),
+  Stage: Scrolls,
   fields: (s) => [
     { id: "width", label: "Width", type: "slider", min: 4, max: 28, unit: " px" }, { id: "gap", label: "Room around it", type: "slider", min: 0, max: Math.max(1, Math.floor(s.width / 2) - 1), unit: " px" }, { id: "radius", label: "Corners", type: "slider", min: 0, max: 99, unit: " px" },
     { id: "thumb", label: "Colour", type: "color" }, ...(s.gradient ? [{ id: "thumb2", label: "To", type: "color" }] : [{ id: "paper", label: "Page", type: "color" }]), { id: "gradient", label: "Two colours", type: "switch" }, { id: "track", label: "Show the track", type: "switch" }, ...(s.track ? [{ id: "trackColor", label: "Track", type: "color", wide: true }] : []),

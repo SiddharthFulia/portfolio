@@ -389,6 +389,9 @@ export default {
   ],
   // ── Pieces of a page ───────────────────────────────────────
   'css-loaders': [
+    { do: async (page) => { // in use: a press takes the size it is shown in
+      await page.getByRole('button', { name: 'In a button: take 20 px' }).click(); assert.match(await code(page, 'CSS'), /width: 20px;/); assert.equal(await page.locator('.ds-inuse button').count(), 3)
+    } },
     { do: async (page) => { // every one of them moves in an empty page, and stands still for people who asked for that
       const names = page.locator('.ds-presets button'), n = await names.count(); assert.equal(n, 12)
       for (let i = 0; i < n; i++) {
@@ -409,8 +412,13 @@ export default {
     { do: async (page) => { await field(page, 'Words').first().fill('</style><script>'); assert.match(await code(page, 'HTML'), /&lt;\/style>&lt;script>/); await field(page, 'Words').first().fill(''); assert.match(await code(page, 'HTML'), />Button</) } },
   ],
   'scrollbar-style': [
+    { do: async (page) => { // where the device hides its bars a drawn one stands in, moves along, and says so
+      const bar = page.locator('.ds-scrollbox [data-drawn] > i').first(), hidden = await page.locator('.ds-scroll').first().evaluate((e) => e.offsetWidth - e.clientWidth < 4)
+      if (!hidden) { assert.equal(await bar.count(), 0); return }
+      const y = async () => (await bar.boundingBox()).y, was = await y(); await page.locator('.ds-scroll').first().evaluate((e) => e.scrollTo(0, 120)); await page.waitForTimeout(200); assert.ok(await y() > was + 20); assert.match(await page.locator('.ds-scrolls').innerText(), /these are drawn/)
+    } },
     { do: async (page) => { // the box of the tool itself has a bar: the site hides all others
-      const box = page.locator('.ds-scroll'), look = () => box.evaluate((e) => [getComputedStyle(e).scrollbarWidth, getComputedStyle(e, '::-webkit-scrollbar').display, getComputedStyle(e, '::-webkit-scrollbar').width])
+      const box = page.locator('.ds-scroll').first(), look = () => box.evaluate((e) => [getComputedStyle(e).scrollbarWidth, getComputedStyle(e, '::-webkit-scrollbar').display, getComputedStyle(e, '::-webkit-scrollbar').width])
       assert.deepEqual(await look(), ['auto', 'block', '14px']); await preset(page, 'Blocky'); await page.waitForTimeout(200); assert.deepEqual(await look(), ['auto', 'block', '20px'])
     } },
     { do: async (page) => { // the bar takes its width from the box
