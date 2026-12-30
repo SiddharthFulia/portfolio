@@ -16,7 +16,7 @@ export default function Source({ tool, work, sample, title, accept, paste: paste
   const set = (text, file = "", from = null) => { setWrong(null); setBook(from); onNew?.(); work.set({ input: text, name: file }); };
   const take = async (file, want) => {
     setBusy(true);
-    try { const { text, sheet, sheets } = await textOfFile(file, want), several = sheets?.length > 1; set(text, several ? `${file.name}, ${sheet}` : file.name, several ? { file, sheet, sheets } : null); } catch (e) { setWrong(e); }
+    try { const { text, ...from } = await textOfFile(file, want); set(text, from.sheets?.length > 1 ? `${file.name}, ${from.sheet}` : file.name, { file, ...from }); } catch (e) { setWrong(e); }
     setBusy(false);
   };
   // a file that was dropped on the page of all tools is handed over as a file
@@ -37,7 +37,8 @@ export default function Source({ tool, work, sample, title, accept, paste: paste
         </span>
       </div>
       {facts && !bad && <p className="tl-hint">{name ? <b className="text-ink-1">{name}: </b> : input === sample ? "An example: " : ""}{facts}</p>}
-      {book && <div className="dt-pick" role="group" aria-label="Sheets of the workbook">{book.sheets.map((s) => <button key={s} type="button" aria-pressed={s === book.sheet} disabled={busy} onClick={() => take(book.file, s)}>{s}</button>)}</div>}
+      {book?.note && !bad && <Note>{book.note}</Note>}
+      {book?.sheets?.length > 1 && <div className="dt-pick" role="group" aria-label="Sheets of the workbook">{book.sheets.map((s) => <button key={s} type="button" aria-pressed={s === book.sheet} disabled={busy} onClick={() => take(book.file, s)}>{s}</button>)}</div>}
       {open && <TextIn input={field} tool={tool} value={input} onChange={(v) => set(v)} />}
       {bad && <Note kind="error">{saying(bad)}</Note>}
       {bad && help}

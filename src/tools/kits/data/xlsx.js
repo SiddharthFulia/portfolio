@@ -63,7 +63,7 @@ export function readXlsx(bytes, name = "This file") {
     const link = links.get(attr(a, "id")), xml = link && get(link[0]);
     if (!xml || !/worksheet$/.test(link[1] ?? "worksheet")) return null;
     const rows = [];
-    let y = -1, x = -1, row = null, m;
+    let y = -1, x = -1, row = null, unsaved = 0, m;
     cellTag.lastIndex = Math.max(0, xml.search(/<(?:[\w.-]+:)?sheetData/));
     while ((m = cellTag.exec(xml))) {
       if (m[1] === "row") { const r = /\sr="(\d+)"/.exec(m[2]); y = r ? Number(r[1]) - 1 : y + 1; if (y > 1_048_575) break; x = -1; row = rows[y] = []; continue; }
@@ -79,16 +79,19 @@ export function readXlsx(bytes, name = "This file") {
       const type = /\st="(\w+)"/.exec(m[2])?.[1] ?? "n";
       if (type === "inlineStr") { row[x] = words(inside); continue; }
       const v = /<(?:[\w.-]+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?v>/.exec(inside)?.[1];
-      if (v === undefined) continue;
+      if (type !== "str" && !v?.trim()) { if (/<(?:[\w.-]+:)?f[\s/>]/.test(inside)) unsaved++; continue; } // nothing is saved here, which is not a 0
       if (type === "s") row[x] = shared[Number(v)] ?? "";
       else if (type === "b") row[x] = v.trim() === "1" ? "TRUE" : "FALSE";
       else if (type === "n") { const kind = kinds[Number(/\ss="(\d+)"/.exec(m[2])?.[1] ?? 0)], n = Number(v); row[x] = (kind && Number.isFinite(n) && dayOf(n, kind, from1904)) || (Number.isFinite(n) ? String(Number(n.toPrecision(15))) : v); } else if (type === "d") row[x] = v.replace(/T00:00:00(\.0+)?Z?$/, "").replace("T", " ");
       else row[x] = text(v);
     }
     const wide = rows.reduce((n, r) => Math.max(n, r?.length ?? 0), 0);
-    return { name: attr(a, "name") ?? "Sheet", hidden: /hidden/i.test(attr(a, "state") ?? ""), rows: Array.from(rows, (r) => Array.from({ length: wide }, (_, i) => r?.[i] ?? "")) };
+    return { name: attr(a, "name") ?? "Sheet", hidden: /hidden/i.test(attr(a, "state") ?? ""), unsaved, rows: Array.from(rows, (r) => Array.from({ length: wide }, (_, i) => r?.[i] ?? "")) };
   }).filter(Boolean);
 }
+
+/** Some programs write a formula and leave its value to the next one that opens the file. */
+export const unsavedNote = (sheets, name) => { const n = sheets.reduce((sum, s) => sum + s.unsaved, 0); return n ? `${n === 1 ? "1 formula" : `${n.toLocaleString("en-US")} formulas`} in ${name} ${n === 1 ? "has" : "have"} no saved value and ${n === 1 ? "is" : "are"} empty here. Open the file in a spreadsheet and save it once.` : ""; };
 
 // ── Writing ────────────────────────────────────────────────────
 const esc = (s) => s.replace(/_(?=x[\dA-Fa-f]{4}_)/g, "_x005F_").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000d\u000e-\u001f\ufffe\uffff]/g, (c) => `_x${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}_`).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "\ufffd");

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { writeXlsx } from "../../src/tools/kits/data/xlsx.js";
 // A function in `want` may be made of asserts alone.
 
@@ -8,6 +9,12 @@ const rows = (want) => (r) => assert.deepEqual(r.table.rows.map((l) => l.map(Str
 const json = (want) => (r) => assert.deepEqual(JSON.parse(r.text), want);
 /** Types into the first text field of a page of its own kind. */
 const type = async (page, text, open = "Edit as text") => { await page.getByRole("button", { name: open }).click(); await page.locator(".tl-in textarea").first().fill(text); };
+/** A workbook as some programs leave it: two formulas without the value they come to. */
+const unsaved = () => {
+  const files = unzipSync(writeXlsx([{ name: "One", rows: [["a", "b", "sum"], ["1", "2", "33"], ["3", "4", "77"]] }])), at = Object.keys(files).find((f) => /worksheets\/.*\.xml$/.test(f));
+  files[at] = strToU8(strFromU8(files[at]).replace("<v>33</v>", "<f>A2+B2</f><v></v>").replace("<v>77</v>", "<f>A3+B3</f>"));
+  return zipSync(files);
+};
 const drop = (page, name, body) => page.locator(".tl-page input[type=file]").first().setInputFiles({ name, mimeType: "", buffer: Buffer.from(body) });
 
 const CASES = {
@@ -98,6 +105,7 @@ const CASES = {
       await page.getByText("year.xlsx, Costs:").waitFor(); await page.getByRole("cell", { name: "Rent" }).waitFor();
       assert.equal(await page.locator(".dt-grid [role=rowheader]").first().innerText(), "2");
     } },
+    { do: async (page) => { await drop(page, "sums.xlsx", unsaved()); await page.getByText("2 formulas in sums.xlsx have no saved value and are empty here. Open the file in a spreadsheet and save it once.").waitFor(); await page.getByText("2 rows, 3 columns").waitFor(); } },
     { do: async (page, { assert, save }) => {
       await type(page, "name,n\nb,10\na,9\nc,\nd,100");
       await page.getByRole("columnheader", { name: "n", exact: true }).getByRole("button").click();
@@ -329,6 +337,11 @@ const CASES = {
       await drop(page, "book.xlsx", writeXlsx([{ name: "One", rows: [["a", "day"], ["00123", "2024-02-29"]] }]));
       const f = await save(page.getByRole("button", { name: "Download", exact: true }).first());
       assert.equal(String(f.bytes), "a,day\n00123,2024-02-29");
+    } },
+    // no value is not a 0
+    { do: async (page, { assert, save }) => {
+      await drop(page, "sums.xlsx", unsaved()); await page.getByText("2 formulas in sums.xlsx have no saved value").waitFor();
+      assert.equal(String((await save(page.getByRole("button", { name: "Download", exact: true }).first())).bytes), "a,b,sum\n1,2,\n3,4,");
     } },
     { do: async (page) => { await drop(page, "old.xlsx", "not a workbook"); await page.locator(".tl-note[data-kind=error]", { hasText: "not an Excel workbook" }).waitFor(); } },
   ],

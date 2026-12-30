@@ -5,14 +5,14 @@ import { problem } from "../../problem.js";
 import { readText } from "./encoding.js";
 import { count, slowFiles } from "./slow.js";
 import { SEPS, isPlainNumber, lookAt, names, numberOf, readTable, rowsOf, writeCsv } from "./table.js";
-import { isBook, readXlsx, writeXlsx } from "./xlsx.js";
+import { isBook, readXlsx, unsavedNote, writeXlsx } from "./xlsx.js";
 
 const CSV = ".csv,.tsv,.txt,.json,text/csv,application/json";
 const SEP = { id: "sep", label: "Separator", type: "choice", options: SEPS };
 const csvBlob = (s, bom) => new Blob([bom ? "\ufeff" : "", s], { type: "text/csv" });
-/** The table in a file, CSV or Excel. A mistake says which file it is in, `only` which sheet of several was read. */
+/** The table in a file, CSV or Excel. A mistake says which file it is in, `said` which sheet of several was read and what is missing in it. */
 function tableIn({ name, bytes }) {
-  if (isBook(bytes)) { const all = readXlsx(bytes, name).filter((x) => x.rows.length), s = all.find((x) => !x.hidden) ?? all[0]; if (!s) problem(`${name} is empty.`); return { head: names(s.rows[0], s.rows[0].length), rows: s.rows.slice(1), sep: ",", only: all.length > 1 ? `Only the sheet ${s.name} of ${name} was read, it has ${all.length} with something in them.` : null }; }
+  if (isBook(bytes)) { const all = readXlsx(bytes, name).filter((x) => x.rows.length), s = all.find((x) => !x.hidden) ?? all[0]; if (!s) problem(`${name} is empty.`); return { head: names(s.rows[0], s.rows[0].length), rows: s.rows.slice(1), sep: ",", said: [all.length > 1 && `Only the sheet ${s.name} of ${name} was read, it has ${all.length} with something in them.`, unsavedNote([s], name)].filter(Boolean).join(" ") }; }
   try { return readTable(readText(bytes, "auto", name).text); } catch (e) { if (e.name === "Problem" && !e.message.startsWith(name)) problem(`${name}: ${e.message[0].toLowerCase()}${e.message.slice(1)}`); throw e; }
 }
 const preview = (head, rows) => ({ head, rows: rows.slice(0, 200), file: "preview.csv" });
@@ -39,7 +39,7 @@ export const mergeCsv = {
     const partly = [...found.values()].filter((e) => e.n < tables.length).map((e) => e.name);
     return [
       { blob: csvBlob(writeCsv(head, rows, { sep })), name: "merged.csv", note: `${count(rows.length, "row")}, ${count(head.length, "column")}` },
-      { table: preview(head, rows), note: [partly.length && `Not in every file: ${partly.slice(0, 12).join(", ")}${partly.length > 12 ? " and more" : ""}.`, ...tables.map((t) => t.only)].filter(Boolean).slice(0, 6).join(" ") || null },
+      { table: preview(head, rows), note: [partly.length && `Not in every file: ${partly.slice(0, 12).join(", ")}${partly.length > 12 ? " and more" : ""}.`, ...tables.map((t) => t.said)].filter(Boolean).slice(0, 6).join(" ") || null },
     ];
   }),
 };
@@ -74,7 +74,7 @@ export const splitCsv = {
     }
     const out = parts.map(([k, r]) => ({ blob: csvBlob(writeCsv(t.head, r, { sep })), name: `${base}-${k}.csv`, note: count(r.length, "row") }));
     const few = by === "files" && t.rows.length < files ? `This table has only ${count(t.rows.length, "row")}, so there can't be ${files} files.` : by !== "column" && parts.length === 1 ? `All ${count(t.rows.length, "row")} fit into one file. Take fewer rows for each to cut it.` : "";
-    return [...out, ...[few, t.only].filter(Boolean).map((note) => ({ note }))];
+    return [...out, ...[few, t.said].filter(Boolean).map((note) => ({ note }))];
   }),
 };
 
@@ -87,7 +87,7 @@ export const excelToCsv = {
     const base = baseName(file.name), first = sheets[0];
     return [
       ...sheets.map((s) => ({ blob: csvBlob(writeCsv(null, s.rows, { sep }), bom), name: `${sheets.length > 1 ? `${base}-${s.name.replace(/[\\/:*?"<>|]+/g, "-")}` : base}.csv`, note: `${count(s.rows.length, "row")}, ${count(s.rows[0].length, "column")}` })),
-      { table: preview(names(first.rows[0], first.rows[0].length), first.rows.slice(1)), note: `${sheets.length > 1 ? `The table shows the sheet ${first.name}. ` : ""}Formulas come as the value they had when the file was saved.${left && !hidden ? ` ${count(left, "hidden sheet")} left out.` : ""}` },
+      { table: preview(names(first.rows[0], first.rows[0].length), first.rows.slice(1)), note: `${sheets.length > 1 ? `The table shows the sheet ${first.name}. ` : ""}Formulas come as the value they had when the file was saved.${left && !hidden ? ` ${count(left, "hidden sheet")} left out.` : ""} ${unsavedNote(sheets, file.name)}`.trim() },
     ];
   }),
 };
@@ -112,7 +112,7 @@ export const csvToExcel = {
     { id: "header", label: "First line stays in view, with a filter", type: "switch", default: true },
   ],
   run: slowFiles("csvToExcel", (files, { typed, header }) => {
-    const said = [], sheets = files.map((f) => { const t = tableIn(f), comma = typed && plainNumbers(t); if (comma) said.push(files.length > 1 ? `${f.name}: ${comma}` : comma); if (t.only) said.push(t.only); return { name: baseName(f.name), rows: [t.head.map((h) => (/^Column \d+$/.test(h) ? "" : h)), ...t.rows], t }; });
+    const said = [], sheets = files.map((f) => { const t = tableIn(f), comma = typed && plainNumbers(t); if (comma) said.push(files.length > 1 ? `${f.name}: ${comma}` : comma); if (t.said) said.push(t.said); return { name: baseName(f.name), rows: [t.head.map((h) => (/^Column \d+$/.test(h) ? "" : h)), ...t.rows], t }; });
     const bytes = writeXlsx(sheets, { typed, header });
     return [
       { blob: new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name: `${files.length === 1 ? baseName(files[0].name) : "tables"}.xlsx`, note: `${count(sheets.length, "sheet")}, ${count(sheets.reduce((n, s) => n + s.t.rows.length, 0), "row")}` },
