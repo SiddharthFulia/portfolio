@@ -146,7 +146,7 @@ export default function RealismLibrary() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {!isUnlocked && <Button size="large" variant="subtle" icon={<LockOutlined />} onClick={() => requireUnlock()}>Show private ones</Button>}
+            {!isUnlocked && <Button size="large" variant="subtle" className="max-sm:-ml-4" icon={<LockOutlined />} onClick={() => requireUnlock()}>Show private ones</Button>}
             <Button size="large" onClick={fetchList} loading={refreshing} icon={<ReloadOutlined />}>Refresh</Button>
             <Button size="large" variant="primary" className="max-sm:order-first max-sm:w-full" icon={<PlusOutlined />} onClick={() => navigate("/ai/video/realism")}>New render</Button>
           </div>

@@ -109,7 +109,7 @@ export default function StudioLibrary({
               <Button size="large" variant="subtle" className="mo-from-right" onClick={clearSelection} disabled={!selCount}>None</Button>
             </>
           )}
-          {!selectMode && <Button size="large" variant="subtle" onClick={() => refresh()} icon={<ReloadOutlined />}>Refresh</Button>}
+          {!selectMode && <Button size="large" variant="subtle" className="max-sm:-ml-4" onClick={() => refresh()} icon={<ReloadOutlined />}>Refresh</Button>}
           <Button size="large" onClick={() => setSelectMode(s => !s)}>{selectMode ? 'Done' : 'Select'}</Button>
         </div>
       </div>
