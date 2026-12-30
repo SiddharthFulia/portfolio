@@ -103,7 +103,7 @@ function Hub() {
   const asked = useDeferredValue(query); // the letters come first, the answers when there is time
   const found = useMemo(() => (asked.trim() ? findTools(asked) : null), [asked]);
   const forFile = useMemo(() => (files ? toolsForFile(files[0]) : null), [files]);
-  const room = useRoom(ALL);
+  const room = useRoom(ALL, !hash);
   const open = useCallback(() => handOver(files), [files]);
   const over = useDrop((list) => { setFiles(list); setQuery(""); clear(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
@@ -143,12 +143,12 @@ function Hub() {
             <form role="search" onSubmit={submit} className="tl-find">
               <Search size={20} aria-hidden />
               <input ref={field} value={query} onChange={(e) => type(e.target.value)} placeholder="What do you need to do?" aria-label="What do you need to do?" enterKeyHint="search" maxLength={300} autoComplete="off" />
-              {query && <button type="button" onClick={reset} aria-label="Clear" className="tl-find-clear"><X size={18} aria-hidden /></button>}
+              {query && <Button variant="bare" onClick={reset} aria-label="Clear" className="tl-find-clear"><X size={18} aria-hidden /></Button>}
               <Button variant="primary" htmlType="submit" disabled={query.trim().length < 3} icon={<ArrowRight size={18} aria-hidden className="tl-find-arrow" />} iconPosition="end">Ask</Button>
             </form>
             {list || answer
               ? <p className="tl-hint mt-3 sm:px-1">{answer ? "\u00a0" : files ? `${files.length > 1 ? `${files.length} files, the first is ` : ""}${files[0].name}` : `${found.length} ${found.length === 1 ? "tool fits" : "tools fit"}. Press Ask and an AI reads your sentence, so leave private things out.`}</p>
-              : <p className="tl-examples"><span>Try</span>{EXAMPLES.map((x) => <button key={x} type="button" onClick={() => { type(x); ask(x); }}>{x}</button>)}</p>}
+              : <p className="tl-examples"><span>Try</span>{EXAMPLES.map((x) => <Button variant="bare" key={x} onClick={() => { type(x); ask(x); }}>{x}</Button>)}</p>}
           </div>
           {!list && !answer && <Board stars={stars} />}
         </header>
