@@ -1,0 +1,63 @@
+/* The Video and sound shelf of /tools. */
+.md-stage { display: grid; gap: 0.8rem; margin-bottom: 0.3rem; }
+.md-film { display: block; width: auto; max-width: 100%; max-height: min(56vh, 26rem); margin-inline: auto; border-radius: 14px; background: #000; }
+.md-stage-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.md-stage-line .ant-btn { min-height: 44px; }
+.md-stage b { color: var(--text-1); font-variant-numeric: tabular-nums; }
+
+/* A strip with two handles */
+.md-strip { position: relative; height: 60px; margin-inline: 14px; border-radius: 10px; background: rgb(var(--ink-1-c) / 0.09); touch-action: none; cursor: pointer; user-select: none; }
+.md-strip > canvas, .md-strip-plain { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; }
+.md-strip-off { position: absolute; top: 0; bottom: 0; background: rgb(10 10 14 / 0.62); pointer-events: none; }
+.md-strip-off:first-of-type { border-radius: 10px 0 0 10px; }
+.md-strip-on { position: absolute; top: -2px; bottom: -2px; border-block: 3px solid var(--accent); pointer-events: none; }
+.md-strip-at { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4); pointer-events: none; }
+.md-handle { position: absolute; top: -2px; bottom: -2px; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; }
+.md-handle b { position: absolute; top: 0; bottom: 0; width: 14px; background: var(--accent); }
+.md-handle b::after { content: ""; position: absolute; inset: 30% 6px; border-radius: 2px; background: rgb(0 0 0 / 0.55); }
+.md-handle[data-which="from"] b { right: 22px; border-radius: 9px 0 0 9px; }
+.md-handle[data-which="to"] b { left: 22px; border-radius: 0 9px 9px 0; }
+.md-handle:focus-visible { outline: none; } .md-handle:focus-visible b { outline: 3px solid var(--text-1); outline-offset: 1px; }
+
+/* Crop and turn */
+.md-crop, .md-turn { position: relative; overflow: hidden; width: min(100%, calc(min(56vh, 26rem) * var(--r, 1.7778))); margin-inline: auto; border-radius: 12px; background: #000; }
+.md-crop video { display: block; width: 100%; height: 100%; }
+.md-turn video { position: absolute; top: 50%; left: 50%; max-width: none; object-fit: fill; }
+.md-frame { position: absolute; cursor: move; touch-action: none; box-shadow: 0 0 0 2px #fff, 0 0 0 200vmax rgb(10 10 14 / 0.6); background: linear-gradient(#fff5, #fff5) 33.3% 0 / 1px 100% no-repeat, linear-gradient(#fff5, #fff5) 66.6% 0 / 1px 100% no-repeat, linear-gradient(#fff5, #fff5) 0 33.3% / 100% 1px no-repeat, linear-gradient(#fff5, #fff5) 0 66.6% / 100% 1px no-repeat; }
+.md-frame:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.md-corner { position: absolute; width: 44px; height: 44px; touch-action: none; }
+.md-corner::after { content: ""; position: absolute; width: 20px; height: 20px; border: 4px solid var(--accent); }
+.md-corner[data-side="nw"] { top: -12px; left: -12px; cursor: nwse-resize; } .md-corner[data-side="nw"]::after { top: 9px; left: 9px; border-right: 0; border-bottom: 0; }
+.md-corner[data-side="ne"] { top: -12px; right: -12px; cursor: nesw-resize; } .md-corner[data-side="ne"]::after { top: 9px; right: 9px; border-left: 0; border-bottom: 0; }
+.md-corner[data-side="sw"] { bottom: -12px; left: -12px; cursor: nesw-resize; } .md-corner[data-side="sw"]::after { bottom: 9px; left: 9px; border-right: 0; border-top: 0; }
+.md-corner[data-side="se"] { right: -12px; bottom: -12px; cursor: nwse-resize; } .md-corner[data-side="se"]::after { right: 9px; bottom: 9px; border-left: 0; border-top: 0; }
+
+/* ── Sound editor ─────────────────────────────────────────── */
+.md-page { display: grid; gap: 1rem; margin-top: 0.9rem; }
+.md-editor { display: grid; gap: 1rem; }
+.md-editor-top, .md-steps, .md-save { display: grid; gap: 1rem; }
+.md-opening { display: grid; place-items: center; min-height: 18rem; color: var(--text-2); }
+.md-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.md-bar .ant-btn { min-height: 44px; min-width: 44px; }
+.md-bar-gap { flex: 1; }
+.md-waves { display: grid; gap: 0.6rem; }
+.md-waves-box { position: relative; border-radius: 16px; background: rgb(var(--ink-1-c) / 0.045); }
+.md-waves-box > canvas { display: block; width: 100%; height: clamp(11rem, 32vh, 17rem); border-radius: 16px; cursor: text; touch-action: pan-y; }
+.md-waves-box > canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.md-edge { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; pointer-events: none; }
+.md-edge b { position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.md-edge b::after { content: ""; position: absolute; top: 0; left: 0; width: 13px; height: 26px; border-radius: 0 9px 9px 0; background: var(--accent); }
+.md-edge[data-end] b::after { left: auto; right: 0; border-radius: 9px 0 0 9px; }
+.md-edge:focus-visible { outline: none; } .md-edge:focus-visible b { width: 4px; box-shadow: 0 0 0 2px var(--text-1); }
+.md-cursor, .md-head { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; }
+.md-cursor { border-left: 2px dotted var(--text-1); opacity: 0.7; }
+.md-head { width: 2px; margin-left: -1px; background: var(--text-1); }
+.md-map { position: relative; height: 40px; border-radius: 10px; overflow: hidden; background: rgb(var(--ink-1-c) / 0.045); touch-action: none; cursor: grab; }
+.md-map canvas { display: block; width: 100%; height: 100%; }
+.md-map i { position: absolute; top: 0; bottom: 0; border: 2px solid var(--accent); border-radius: 8px; background: rgb(var(--accent-c) / 0.12); }
+.md-times .tl-hint { flex: 1 1 12rem; } .md-times b { color: var(--text-1); }
+.md-time { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+.md-time .tl-input { width: 7rem; font-variant-numeric: tabular-nums; }
+.md-gain { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.8rem; }
+.md-gain .tl-field { flex: 1 1 16rem; } .md-gain .ant-btn { min-height: 44px; }
+@media (max-width: 639px) { .md-time { flex: 1; } .md-time .tl-input { width: 100%; min-width: 0; } .md-steps > .md-bar { display: grid; grid-template-columns: 1fr 1fr; } }
