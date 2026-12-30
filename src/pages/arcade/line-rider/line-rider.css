@@ -33,9 +33,6 @@
 @keyframes lr-note { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* ── Panel ─────────────────────────────────────────── */
-.game-shell[data-own] .game-state { display: none; }
-.game-shell[data-own] :is(.game-foot :is(kbd, span), .game-modes *) { font-size: 0.875rem; }
-.game-shell[data-own] .game-modes [role='tab'] { padding-inline: 5px; }
 .lr-panel { display: grid; grid-template: 'level stars' auto 'goal goal' minmax(2.6em, auto) 'ink ink' auto / minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: rgb(var(--surface-1-c) / 0.8); font-size: 0.9375rem; line-height: 1.3; }
 .lr-panel h2 { grid-area: level; font-family: Poppins, sans-serif; font-size: 1.0625rem; font-weight: 800; }
 .lr-name { display: none; }
@@ -154,12 +151,6 @@
   .lr-go { flex: none; flex-direction: column-reverse; gap: 5px; }
   .lr-go .ant-btn { flex: none; min-height: 46px; padding-inline: 6px; font-size: 0.9375rem; }
 }
-@container (max-height: 420px) {
-  .game-shell[data-own] .game-overlay-in { gap: 8px; padding: 14px 18px; }
-  .game-shell[data-own] .game-overlay .game-overlay-go { flex: 1.5 1 0; min-width: 0; min-height: 50px; }
-  .game-shell[data-own] .game-overlay-do { flex-wrap: nowrap; }
-  .game-shell[data-own] .game-overlay-do > :last-child:not(:first-child) { flex: 1 1 0; }
-}
 @media (max-height: 540px) and (orientation: landscape) {
   .lr-note { top: 6px; padding: 6px 14px; font-size: 0.9375rem; }
   .lr-panel { grid-template: 'level' auto 'stars' auto 'goal' auto 'ink' auto / minmax(0, 1fr); gap: 6px; padding: 10px; }
@@ -172,71 +163,13 @@
   .lr-note { font-size: 0.9375rem; padding: 7px 12px; }
 }
 
-/* ── Map ───────────────────────────────────────────── */
-.lr-map { position: absolute; inset: 0; z-index: 30; display: flex; overflow-y: auto; overscroll-behavior: contain; container-type: size; background: color-mix(in srgb, rgb(var(--bg-c)) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: overlay-in 0.2s ease-out both; }
-.lr-map-in { display: grid; gap: 14px; width: 100%; max-width: 62rem; margin: auto; padding: 16px; }
-.lr-map-head { display: flex; align-items: center; gap: 14px; }
-.lr-map-head h2 { font-family: Poppins, sans-serif; font-size: 1.5rem; font-weight: 800; }
-.lr-map-head p { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); }
-.lr-map-head p svg { fill: currentColor; }
-.lr-map-close { width: 44px; min-height: 44px; margin-left: auto; }
-.lr-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.lr-part { --part: #6fb4f2; padding: 12px 12px 10px; border: 1px solid color-mix(in srgb, var(--part) 34%, transparent); border-radius: 18px; background: linear-gradient(170deg, color-mix(in srgb, var(--part) 22%, rgb(var(--surface-1-c))), rgb(var(--surface-1-c)) 78%); }
-.lr-part[data-part='1'] { --part: #55cdb7; }
-.lr-part[data-part='2'] { --part: #c69af0; }
-.lr-part[data-part='3'] { --part: #86a4ff; }
-.lr-part h3 { padding-left: 4px; font-size: 1.0625rem; font-weight: 700; }
-.lr-part ol { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; }
-.lr-part ol > svg { position: absolute; inset: 0 0 auto; width: 100%; height: 60px; }
-.lr-part ol > svg path { fill: none; stroke: color-mix(in srgb, var(--part) 60%, transparent); stroke-width: 3; stroke-dasharray: 1 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.lr-part li { display: grid; justify-items: center; padding-top: var(--up); }
-.lr-stop { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; max-width: 60px; min-height: 64px; border-radius: 14px; color: rgb(var(--ink-1-c)); }
-.lr-stop-no { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--part); border-radius: 50%; background: rgb(var(--surface-2-c)); font-size: 1.0625rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: transform 0.15s; }
-.lr-stop[data-done] .lr-stop-no { border-color: transparent; background: var(--part); color: #10182c; }
-.lr-stop:hover:not(:disabled) .lr-stop-no { transform: scale(1.08); }
-.lr-stop[aria-current] .lr-stop-no { box-shadow: 0 0 0 3px rgb(var(--surface-1-c)), 0 0 0 6px var(--accent); }
-.lr-stop:disabled .lr-stop-no { border-color: color-mix(in srgb, var(--part) 30%, transparent); background: rgb(var(--surface-1-c)); color: rgb(var(--ink-2-c)); }
-.lr-stop-stars { display: flex; gap: 1px; margin-top: 4px; color: rgb(var(--ink-1-c) / 0.35); }
-.lr-stop-stars [data-on] { color: var(--accent); }
-.lr-stop:disabled .lr-stop-stars { visibility: hidden; }
-.lr-valley { min-height: 48px; justify-self: center; font-weight: 600; }
-@container (max-width: 660px) {
-  .lr-parts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .lr-map-in { gap: 10px; padding: 10px 8px; }
-  .lr-part { padding: 8px 4px 6px; } .lr-part h3 { padding-left: 8px; }
-}
-/* A small phone: all of it still fits without scrolling. */
-@container (max-width: 660px) and (max-height: 620px) {
-  .lr-map-in { gap: 6px; padding: 6px 8px; }
-  .lr-map-head h2 { font-size: 1.25rem; }
-  .lr-parts { gap: 5px; }
-  .lr-part { padding: 4px 4px 1px; border-radius: 14px; } .lr-part h3 { font-size: 0.9375rem; line-height: 1.2; }
-  .lr-part ol { margin-top: 2px; } .lr-part li { padding-top: 0; }
-  .lr-part ol > svg { height: 44px; } .lr-stop { min-height: 58px; gap: 0; } .lr-stop-stars { margin-top: 2px; }
-  .lr-valley { min-height: 44px; }
-}
-/* Very low, beside the tools of a phone held sideways. */
-@container (max-height: 400px) and (min-width: 480px) {
-  .lr-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .lr-map-in { gap: 6px; padding: 6px; }
-  .lr-part { padding: 6px 2px 2px; } .lr-part ol { margin-top: 0; }
-  .lr-valley { min-height: 44px; }
-}
-
 /* ── After a level ─────────────────────────────────── */
-/* The picture stays in sight behind the card: he has just made it. */
-.game-shell[data-own] .game-overlay { background: color-mix(in srgb, rgb(var(--bg-c)) 42%, transparent); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
-.game-shell[data-own] .game-overlay-in { width: calc(100% - 20px); max-width: 25rem; padding: 26px 24px; border: 1px solid var(--line-strong); border-radius: 24px; background: rgb(var(--bg-c) / 0.93); box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.75); }
-.game-shell[data-own] .game-overlay-do { width: 100%; }
-.game-shell[data-own] .game-overlay-do > button { min-height: 48px; font-size: 1rem; }
-.game-shell[data-own] .game-overlay .game-overlay-go { flex: 1 1 100%; min-height: 58px; border-radius: 16px; font-size: 1.1875rem; }
-.game-shell[data-own] .game-overlay-do > :last-child:not(:first-child) { flex: 1 1 100%; }
 .lr-won { display: flex; justify-content: center; color: var(--accent); }
 .lr-won svg { animation: nb-star 0.55s cubic-bezier(0.25, 1.5, 0.45, 1) both; }
 .lr-won svg:nth-child(2) { margin-top: -10px; animation-delay: 0.14s; }
 .lr-won svg:nth-child(3) { animation-delay: 0.28s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lr-note, .lr-map, .lr-send[data-ready], .lr-won svg { animation: none; }
+  .lr-note, .lr-send[data-ready], .lr-won svg { animation: none; }
   .lr-send[data-ready] { box-shadow: 0 0 0 5px rgb(var(--accent-c) / 0.32); }
 }

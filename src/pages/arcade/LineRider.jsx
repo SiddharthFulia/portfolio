@@ -19,14 +19,16 @@ import { getSfx } from '../../components/arcade/sfx'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import useWide from '../../components/arcade/useWide'
+import { Button } from '../../components/ui'
 import { useTheme } from '../../hooks/useTheme'
 import { LOOKS } from './line-rider/backdrop'
 import makeBoard from './line-rider/board'
 import Dock from './line-rider/Dock'
-import LevelMap from './line-rider/LevelMap'
-import { LEVELS } from './line-rider/levels'
+import LevelMap from '../../components/arcade/LevelMap'
+import useSound from '../../components/arcade/useSound'
+import { LEVELS, PARTS } from './line-rider/levels'
 import { LevelPanel, ValleyPanel } from './line-rider/Panel'
-import { VALLEY, loadProgress, saveProgress } from './line-rider/progress'
+import { VALLEY, allStars, loadProgress, saveProgress } from './line-rider/progress'
 import { solve } from './line-rider/ride'
 import { curve, inkOf, rub } from './line-rider/strokes'
 import { CUSTOM_SCHEMA, DIFFICULTIES, demo, loadBest, loadTrack, saveBest, saveTrack } from './line-rider/valley'
@@ -46,6 +48,11 @@ const RULES = [
 const EMPTY = []
 const HINT = curve(solve(LEVELS[0])[0].pts)
 const SPECIAL = ['fast', 'bounce', 'slow']
+const HUES = ['#6fb4f2', '#55cdb7', '#c69af0', '#86a4ff']
+const mapOf = ({ open, stars }) => PARTS.map((name, part) => {
+  const each = LEVELS.length / PARTS.length
+  return { name, hue: HUES[part], levels: LEVELS.slice(part * each, part * each + each).map((level, k) => ({ name: level.name, locked: part * each + k >= open, done: stars[part * each + k] !== undefined, stars: stars[part * each + k] ?? 0 })) }
+})
 const CARDS = ['Made it!', 'Down safely!', 'What a ride!', 'Well drawn!']
 
 export default function LineRider() {
@@ -58,7 +65,7 @@ export default function LineRider() {
   const [tries, setTries] = useState(0), [guide, setGuide] = useState(null), [trail, setTrail] = useState(null)
   const [note, setNote] = useState(null), [won, setWon] = useState(null), [map, setMap] = useState(false)
   const [saved, setSaved] = useState(valley), [best, setBest] = useState(loadBest)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('line-rider', 'Medium'))
   const [custom, setCustom] = useState(() => savedCustom('line-rider', CUSTOM_SCHEMA))
   const [still, setStill] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -69,7 +76,6 @@ export default function LineRider() {
   const riding = phase !== 'draw'
   const how = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty] ?? DIFFICULTIES.Medium
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [sfx, soundOn])
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)'), sync = () => setStill(mq.matches)
     mq.addEventListener('change', sync)
@@ -195,7 +201,7 @@ export default function LineRider() {
       best={best}
       status={phase === 'ride' ? 'playing' : 'idle'}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       panel={valley
         ? <ValleyPanel best={best} live={live} wide={wide} onMap={showMap} />
         : <LevelPanel index={place} progress={progress} inkLeft={left.snow} live={live} wide={wide} onMap={showMap} />}
@@ -212,7 +218,11 @@ export default function LineRider() {
       customSchema={valley ? CUSTOM_SCHEMA : null}
       customValues={custom}
       onCustomChange={setCustom}
-      overlay={map ? <LevelMap progress={progress} place={place} onPick={go} onClose={() => setMap(false)} /> : won ? (
+      overlay={map ? (
+        <LevelMap parts={mapOf(progress)} here={valley ? -1 : place} summary={<><Star size={18} aria-hidden="true" /> {allStars(progress)} of {LEVELS.length * 3} stars</>} onPick={go} onClose={() => setMap(false)}>
+          <Button className="lm-more" variant={valley ? 'tonal' : 'secondary'} onClick={() => go(VALLEY)}>The free valley: draw as far as you like</Button>
+        </LevelMap>
+      ) : won ? (
         valley ? (
           <GameOverlay
             title="He rode all of it!" won text={won.ofDemo ? 'That was the demo. Change it, or press Clear and draw your own.' : won.top ? 'Your best distance so far. Draw on from the flag.' : 'Draw on from the flag and make it longer.'}
