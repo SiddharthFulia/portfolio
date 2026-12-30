@@ -19,7 +19,7 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { text: 'programming' }, out: 5, why: 'The piece “ogram” has 5 letters and none of them twice. The 8 different letters of the word never stand together.' },
+    { in: { text: 'twilight' }, out: 5, why: 'The piece “light” has 5 letters and none of them twice. The 6 different letters of the word never stand together.' },
     { in: { text: 'aaaa' }, out: 1, why: 'Any piece of two letters already holds an a twice.' },
     { in: { text: 'tomato' }, out: 4, why: 'Both “toma” and “mato” have 4 letters. Only the length is asked for.' },
   ],
@@ -37,11 +37,11 @@ export default {
     *steps({ text }) {
       const draw = (say, tone = {}, span) => ({ say, text: { cells: text, tone, span: span ? { piece: span } : {} } })
       yield draw('You get a text and look at pieces of it.')
-      yield draw('A piece has no gaps. Taking p, o and a and leaving out what is between does not count.', { bad: [0, 2, 5] })
-      yield draw('“rogr” is a piece, but r comes twice in it. That is not allowed.', { bad: [1, 4] }, [1, 4])
-      yield draw('“ming” is allowed: four letters, all different.', { pair: [7, 8, 9, 10] }, [7, 10])
-      yield draw('“ogram” is allowed too, and longer. One more letter on the left would bring a second r, on the right a second m.', { good: [2, 3, 4, 5, 6] }, [2, 6])
-      yield draw('Nothing longer works. Asked for is the length, not the piece: 5.', { good: [2, 3, 4, 5, 6] }, [2, 6])
+      yield draw('A piece has no gaps. Taking w, l and g and leaving out what is between does not count.', { bad: [1, 3, 5] })
+      yield draw('“wili” is a piece, but i comes twice in it. That is not allowed.', { bad: [2, 4] }, [1, 4])
+      yield draw('“twil” is allowed: four letters, all different.', { pair: [0, 1, 2, 3] }, [0, 3])
+      yield draw('“light” is allowed too, and longer. One more letter on the left would bring a second i.', { good: [3, 4, 5, 6, 7] }, [3, 7])
+      yield draw('Nothing longer works. Asked for is the length, not the piece: 5.', { good: [3, 4, 5, 6, 7] }, [3, 7])
     },
   },
   cases: [
@@ -390,9 +390,9 @@ function longestStretch(text) {
     },
   ],
   mistakes: [
-    { title: 'Counting the different letters', text: 'How many different letters a text has says nothing about where they stand. In “programming” there are 8, but no piece holds more than 5 of them without a repeat.', wrong: 'Counts the different letters', shows: { text: 'programming' } },
+    { title: 'Counting the different letters', text: 'How many different letters a text has says nothing about where they stand. In “twilight” there are 6, but no piece holds more than 5 of them without a repeat.', wrong: 'Counts the different letters', shows: { text: 'twilight' } },
     { title: 'Moving left backwards', text: 'With remembered places, an old copy may lie before the window. `left = last + 1` without the check would pull the window open again and let repeats in.', wrong: 'Lets the left end move backwards', shows: { text: 'abba' } },
-    { title: 'Clearing the whole window at a repeat', text: 'Starting afresh at the repeated letter throws good letters away. In “programming” the second r would drop o and g, which may stay, and “ogram” is never found.', wrong: 'Starts afresh at every repeat', shows: { text: 'programming' } },
+    { title: 'Clearing the whole window at a repeat', text: 'Starting afresh at the repeated letter throws good letters away. In “twilight” the second i would drop the l, which may stay, and “light” is never found.', wrong: 'Starts afresh at every repeat', shows: { text: 'twilight' } },
     { title: 'Measuring one too short', text: 'Both ends belong to the window, so its length is `right - left + 1`.' },
   ],
   questions: [
