@@ -1,12 +1,14 @@
 // What a search engine gets from every public address:
 //
-//   npm run check:site                  the lists: titles, descriptions, redirects
+//   npm run check:site                  the lists: titles, descriptions, texts, links, redirects
 //   node scripts/check-heads.mjs dist   and the files of a finished build as well
 //
 // Fails when an address has no title of its own, a title or a description that
 // is used twice, empty, too short or cut off in the results, when a page has no
 // text, or when a route of App.jsx has no answer: every address has a file, a
 // redirect or a rewrite in vercel.json, and all others are answered with 404.
+// Pages that hardly anything links to, that say too little or nearly the same as
+// another one are found by check-index.mjs.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
@@ -14,6 +16,9 @@ import { HOME_HEAD, SITE, headFor } from '../src/data/heads.js'
 import { ALIASES, VAULT_PAGES } from '../src/data/routes.js'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { TOOLS } from '../src/tools/registry.js'
+import { KEY, SITE as ANNOUNCED, changedBy, changedSince, message } from './announce.mjs'
+import { LIST, listText, newList, printOf, readList } from './changes.mjs'
+import { indexTroubles } from './check-index.mjs'
 import { host } from './host.mjs'
 import { PROFILES, SECOND, pageHtml, publicPages } from './page-heads.mjs'
 import { SAYS } from './page-text.mjs'
@@ -114,9 +119,15 @@ function check(path, html, page) {
 
 const dist = process.argv.slice(2).find((a) => !a.startsWith('-') && existsSync(join(a, 'index.html')))
 const shell = read('index.html')
+const written = new Map()
 for (const page of pages) {
-  try { check(page.path, dist ? readFileSync(join(dist, page.path, 'index.html'), 'utf8') : await pageHtml(shell, page), page) } catch (e) { wrong.push(`${page.path}: ${e.message}`) }
+  try {
+    const html = dist ? readFileSync(join(dist, page.path, 'index.html'), 'utf8') : await pageHtml(shell, page)
+    written.set(page.path, html)
+    check(page.path, html, page)
+  } catch (e) { wrong.push(`${page.path}: ${e.message}`) }
 }
+wrong.push(...indexTroubles(written))
 if (dist) {
   for (const name of ['app.html', '404.html']) check(name, readFileSync(join(dist, name), 'utf8'))
   const ask = host(dist)
@@ -128,11 +139,32 @@ if (dist) {
     need(to && !ask(to).location, `${sample(source)} needs more than one step: ${to} → ${to && ask(to).location}`)
   }
   for (const path of ['/nothing', '/tools/nothing', '/science/nothing', '/ai/nothing', '/codex/tetris/nothing', '/assets/nothing.js']) { const a = ask(path); need(a.status === 404 && a.file === join(dist, '404.html'), `${path} does not exist and is answered with ${a.status}`) }
-  for (const [name, xml] of Object.entries(sitemapFiles())) need(existsSync(join(dist, name)) && readFileSync(join(dist, name), 'utf8') === xml, `${name} is missing in the build or differs`)
-  need(readdirSync(dist).filter((f) => /^sitemap.*xml$/.test(f)).length === Object.keys(sitemapFiles()).length, 'the build has a sitemap file that sitemap.xml does not name')
+  const list = readList(readFileSync(join(dist, LIST), 'utf8')), files = sitemapFiles((path) => list.pages[path]?.[1])
+  need(same(Object.keys(list.pages), [...written.keys()]), `${LIST} has other addresses than the site`)
+  for (const [path, [print, time]] of Object.entries(list.pages)) need(print === printOf(written.get(path) ?? '') && !(Date.parse(time) > Date.now() + 6e4), `${LIST} is wrong about ${path}: another text, or a time that is still to come`)
+  for (const [name, xml] of Object.entries(files)) need(existsSync(join(dist, name)) && readFileSync(join(dist, name), 'utf8') === xml, `${name} is missing in the build or differs`)
+  need(readdirSync(dist).filter((f) => /^sitemap.*xml$/.test(f)).length === Object.keys(files).length, 'the build has a sitemap file that sitemap.xml does not name')
 }
-const listed = Object.values(sitemapFiles()).join('').match(/<url>/g).length
-need(listed === pages.length, `the sitemap has ${listed} addresses, the site ${pages.length}`)
+const listed = [...Object.values(sitemapFiles()).join('').matchAll(/<url><loc>(.*?)<\/loc>/g)].map((m) => m[1])
+need(same([...listed].sort(), pages.map((p) => SITE + p.path).sort()), `the sitemap has ${listed.length} addresses, the site ${pages.length}, and they are not the same`)
+for (const url of listed) need(url === `${SITE}/` || /^https:\/\/www\.[a-z.]+(\/[a-z0-9-]+)+$/.test(url), `${url} is in the sitemap, but it is not how the site writes an address: no question, no slash at the end`)
+
+/* ── When a page changed, and who hears of it ───────────────────────── */
+
+need(ANNOUNCED === SITE && read(`public/${KEY}.txt`) === KEY, `public/${KEY}.txt has to hold the key of announce.mjs, and nothing else`)
+{
+  const [one, two] = [...written.keys()].slice(1, 3), [A, B, C] = ['a', 'b', 'c'].map((c) => c.repeat(8)), days = [1, 2, 3].map((d) => `2026-01-0${d}T10:00:00Z`)
+  const other = (html) => html.replace('<div id="plain">', '<div id="plain"><p>One more sentence.</p>'), around = (html) => html.replace('<div id="plain">', '<div id="plain"><aside>A new neighbour</aside>').replace(/\/assets\/index-\w+/g, '/assets/index-0')
+  const first = newList(written, null, A, days[0]), again = (list) => readList(listText(list))
+  const calm = newList(new Map([...written].map(([path, html]) => [path, around(html)])), again(first), B, days[1])
+  need(!changedBy(calm, B).length && Object.values(calm.pages).every((x) => x.length === 1), 'changes.mjs: a version that changes no text has news, or a page has a time that nobody knows')
+  const changed = new Map([...written, [one, other(written.get(one))]])
+  changed.delete(two)
+  const news = newList(changed, again(calm), B, days[1]), later = newList(changed, again(news), C, days[2])
+  need(same(changedBy(news, B), [one, two]) && same(changedSince(news, first), [one, two]) && news.pages[one][1] === days[1], 'changes.mjs: a page that changed and one that is gone are not the news of that version')
+  need(same(changedBy(later, B), [one, two]) && !changedBy(later, C).length && later.pages[one][1] === days[1], 'changes.mjs: the next version forgets when a page changed')
+  need(message([one, one]).urlList.length === 1 && message([one]).urlList[0] === SITE + one, 'announce.mjs: an address is there twice or has another form')
+}
 
 console.log(`${pages.length} public addresses, each with a title, a description and a text of its own${dist ? `, all of them written in ${dist}` : ''}`)
 console.log(`${rules.length} redirects and ${rewritten.length} rewrites in vercel.json, an answer for each of ${new Set(routes).size} routes, 404 for the rest`)
