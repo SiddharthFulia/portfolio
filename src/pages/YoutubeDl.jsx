@@ -318,7 +318,7 @@ export default function YoutubeDl() {
             </Button>
             {worker === 'home' && (
               <div className='mt-3 flex justify-center'>
-                <WorkerPulse className='wp-wrap' labels={{
+                <WorkerPulse className='wp-wrap wp-fit' labels={{
                   online: '5090 online. It starts right away.',
                   busy: '5090 working. Yours is next.',
                   offline: "5090 offline. It waits and starts when it's back.",
@@ -339,7 +339,7 @@ export default function YoutubeDl() {
             {history.length > 0 && <p className='mt-1.5 text-[15px] tabular-nums text-ink-2'>{total} {isUnlocked ? 'from everyone' : 'from this browser'}{size ? `, ${size} in all` : ''}</p>}
           </div>
           <div className='flex items-center gap-2'>
-            <Button variant='subtle' className='st-tool' icon={<ReloadOutlined />} title='Refresh' aria-label='Refresh the list' onClick={loadHistory} />
+            <Button variant='subtle' className='st-tool max-sm:-ml-3.5' icon={<ReloadOutlined />} title='Refresh' aria-label='Refresh the list' onClick={loadHistory} />
             {clears.length > 0 && (
               <Dropdown trigger={['click']} placement='bottomRight' menu={{
                 items: clears.map(c => ({ key: c.key, label: `${c.label} (${c.jobs.length})`, danger: c.key === 'all' })),
