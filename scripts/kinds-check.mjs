@@ -4,6 +4,7 @@
 //
 //   KINDS=all node scripts/smoke-effects.mjs kinds
 //   KINDS=all KINDS_PAGES=/codex,/osint node scripts/smoke-effects.mjs kinds
+//   KINDS_THEME=light node scripts/smoke-effects.mjs kinds
 //
 // path     the page; the row is found by its label
 // deep     where the page has the row, if that is further down
@@ -64,7 +65,7 @@ function tools() {
 
 export default async function kinds(ok, { launch, BASE, ORIGIN }) {
   const full = process.env.KINDS === 'all', only = process.env.KINDS_PAGES?.split(',')
-  const sizes = full ? SIZES : [SIZES[0], SIZES[4], SIZES[6]], themes = full ? ['dark', 'light'] : ['dark']
+  const sizes = full ? SIZES : [SIZES[0], SIZES[4], SIZES[6]], themes = process.env.KINDS_THEME ? [process.env.KINDS_THEME] : full ? ['dark', 'light'] : ['dark']
   const faults = Object.fromEntries(['moved', 'shown', 'below', 'first', 'whole', 'far', 'focus', 'wide', 'address', 'back', 'search', 'foot', 'heads', 'errors', 'unseen'].map((k) => [k, []]))
   const did = { presses: 0, far: 0, returns: 0, most: 0 }
   const jobs = PAGES.filter((p) => !only || only.includes(p.path)).flatMap((page) => sizes.flatMap((size) => themes.map((theme) => ({ page, size, theme }))))
