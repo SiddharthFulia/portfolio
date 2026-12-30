@@ -161,7 +161,7 @@
   .tb-place { flex-direction: column; gap: 0; width: 100%; max-width: 292px; padding: 0; }
   .tb-aside { height: 100%; max-width: 292px; padding: 0; }
   .tb-foot { max-width: 292px; padding: 0; }
-  .tb-niche { width: min(86%, 26cqh); height: auto; margin-bottom: -10px; }
+  .tb-niche { width: min(86%, 26cqh, 50cqh - 200px); height: auto; margin-bottom: -10px; }
   .tb-plate { z-index: 1; flex: none; flex-wrap: wrap; width: 100%; padding: 10px 14px 12px; }
   .tb-who { flex: 1 1 60%; }
   .tb-name { font-size: 1.0625rem; }
@@ -189,6 +189,14 @@
   .tb-acts[data-ask] { padding: 12px; }
   .tb-acts[data-ask] > p { text-align: center; }
 }
+/* The low screen of a laptop: the buttons side by side, so that both seats keep their characters. */
+@container tb (min-aspect-ratio: 23 / 20) and (max-height: 660px) {
+  .tb-niche { width: min(86%, 26cqh, 50cqh - 172px); }
+  .tb-acts { flex-direction: row; gap: 6px; }
+  .tb-acts .ant-btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; }
+  .tb-acts .ant-btn .ant-btn-icon { display: none; }
+  .tb-acts[data-ask] { flex-wrap: wrap; }
+}
 /* Too low for the characters: a phone on its side. */
 @container tb (min-aspect-ratio: 23 / 20) and (max-height: 520px) {
   .tb-niche { display: none; }
@@ -200,10 +208,8 @@
   .tb-others { gap: 5px; }
   .tb-others .tb-niche, .tb-others .tb-note { display: none; }
   .tb-others .tb-plate { min-height: 48px; padding: 4px 12px; }
-  .tb-acts { flex-direction: row; gap: 6px; }
-  .tb-acts .ant-btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; font-size: 0.8125rem; }
-  .tb-acts .ant-btn .ant-btn-icon { display: none; }
-  .tb-acts[data-ask] { flex-wrap: wrap; padding: 8px; }
+  .tb-acts .ant-btn { font-size: 0.8125rem; }
+  .tb-acts[data-ask] { padding: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tb *, .tb-lamp { animation: none !important; transition-duration: 0.01s !important; }
