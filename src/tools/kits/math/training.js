@@ -15,7 +15,7 @@ export const heartRateZones = {
     if (max <= rest + 20) problem("The highest pulse has to be well over the pulse at rest. Check both.");
     return {
       big: { label: "Easy training, the second zone", value: `${at(60)} to ${at(70)}`, note: `beats a minute, with ${max} as the highest` },
-      picture: picture(`Five zones from ${at(50)} to ${max} beats`, ZONES.length * 42 + 6, (w) => ZONES.map(([a, b, name, , hue], i) => { const y = i * 42 + 4, x0 = 104, X = (v) => x0 + ((v - at(50)) / (max - at(50))) * (w - x0 - 4); return [text(0, y + 17, name, { anchor: "start" }), rect(x0, y + 4, w - x0 - 4, 26, "soft", { rx: 7 }), rect(X(at(a)), y, X(at(b)) - X(at(a)), 34, "fill", { rx: 8, style: { fill: hue } }), text(i > 2 ? X(at(a)) - 6 : X(at(b)) + 6, y + 17, `${at(a)} to ${at(b)}`, { anchor: i > 2 ? "end" : "start" })]; })),
+      picture: picture(`Five zones from ${at(50)} to ${max} beats`, ZONES.length * 42 + 6, (w) => ZONES.map(([a, b, name, , hue], i) => { const y = i * 42 + 4, x0 = 104, X = (v) => x0 + ((v - at(50)) / (max - at(50))) * (w - x0 - 4); return [text(0, y + 17, name, { anchor: "start" }), rect(x0, y + 4, w - x0 - 4, 26, "soft", { rx: 7 }), rect(X(at(a)), y, X(at(b)) - X(at(a)), 34, "fill", { rx: 8, style: { fill: hue } }), text(i > 1 ? X(at(a)) - 6 : X(at(b)) + 6, y + 17, `${at(a)} to ${at(b)}`, { anchor: i > 1 ? "end" : "start" })]; })),
       rows: ZONES.map(([a, b, name, about]) => [name, `${at(a)} to ${at(b)}`, about]),
       note: `Zones after Karvonen, the highest pulse as 208 - 0.7 × age. The real one can be 10 beats off, and some medicines change it. ${ESTIMATE}`,
     };
@@ -58,7 +58,7 @@ export const oneRepMax = {
       chart: { kind: "bars", data: list.slice(0, 7).map(([p, r]) => [`${r} ${r === 1 ? "time" : "times"}`, plates((max * p) / 100)]), format: (v) => `${show(v, 6)} ${unit}` },
       rows: [["Epley", `${fixed(epley, 1)} ${unit}`, "weight × (1 + times / 30)"], ["Brzycki", `${fixed(brzycki, 1)} ${unit}`, "weight × 36 / (37 - times)"]],
       table: { head: ["Part of it", "Weight", "Times, about"], rows: list.map(([p, r]) => [`${p}%`, `${show(plates((max * p) / 100), 6)} ${unit}`, String(r)]), file: "one-rep-max.csv" },
-      note: `Best from sets of 2 to 10. Never try the full weight without somebody beside you. ${ESTIMATE}`,
+      note: `Best from sets of 2 to 10. Never try the full weight without somebody beside you. This is an estimate.`,
     };
   },
 };

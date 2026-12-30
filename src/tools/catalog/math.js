@@ -118,4 +118,11 @@ export default [
   { slug: "sleep-calculator", name: "Sleep calculator", about: "When to go to bed or get up, counted in sleep cycles.", kit: "math/training", words: "sleep cycles bedtime wake up time 90 minutes rem alarm rest" },
   { slug: "due-date-calculator", name: "Due date calculator", about: "The expected birth and the week you are in, from the last period, conception or a transfer.", kit: "math/pregnancy", words: "pregnancy due date weeks pregnant baby birth trimester ivf conception naegele", secret: true },
   { slug: "ovulation-calculator", name: "Ovulation calculator", about: "Fertile days and the next period for six cycles, as an estimate.", kit: "math/pregnancy", words: "ovulation fertile window period cycle calendar conceive next period", secret: true },
+
+  // Home and school
+  { slug: "recipe-scaler", name: "Recipe scaler", about: "Paste the ingredients and get them for more people, or for another baking tin.", kit: "math/recipes", words: "recipe scale servings portions double half ingredients cooking baking cake tin convert people", star: true },
+  { slug: "paint-calculator", name: "Paint calculator", about: "How many litres for a room, without doors and windows, and which tins to buy.", kit: "math/home", words: "paint wall litres gallons coats room area emulsion distemper cost" },
+  { slug: "tile-calculator", name: "Tiles and flooring", about: "How many tiles or boards for a floor or a wall, with a plan and something extra for cutting.", kit: "math/home", words: "tile calculator floor wall laminate parquet boards boxes joint grout square feet" },
+  { slug: "concrete-calculator", name: "Concrete calculator", about: "Volume, bags of cement, sand, stones and water for a slab or a column.", kit: "math/home", words: "concrete cement bags sand gravel aggregate m20 m15 slab column foundation volume cubic" },
+  { slug: "tv-distance", name: "TV size and distance", about: "How large the screen should be for your room, or how far away to sit.", kit: "math/home", words: "tv size viewing distance screen inches 4k sofa television projector width height 55 65" },
 ];

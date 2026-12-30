@@ -74,3 +74,4 @@
 .ma-keyline i { width: 1rem; height: 1rem; border-radius: 5px; background: var(--accent); }
 .ma-keyline i[data-is="tint"] { background: rgb(var(--accent-c) / 0.25); }
 .ma-keyline i[data-is="period"] { background: color-mix(in srgb, var(--rose) 38%, transparent); }
+.ma-hole { fill: var(--surface-1); stroke: rgb(var(--ink-1-c) / 0.25); }

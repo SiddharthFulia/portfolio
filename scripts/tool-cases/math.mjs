@@ -638,4 +638,29 @@ export default {
     { with: { date: "2027-06-01", cycle: 30, days: 5 }, want: (r) => /17 June 2027/.test(r.big.value) || /not long/.test(r.big.value) },
     { with: { date: "" }, error: /first day/ },
   ],
+
+  // Home and school: volumes and areas by hand, the mix after the usual rule (1.54 for dry material, 1,440 kg a cubic metre of cement)
+  "recipe-scaler": [
+    { with: { from: "4", to: "6", list: "500 g flour\n1 1/2 cups milk\n3 eggs\n2-3 tbsp sugar\nsalt" }, want: (r) => r.text === "750 g flour\n2 1/4 cups milk\n4 1/2 eggs\n3 to 4 1/2 tbsp sugar\nsalt" },
+    { with: { from: "4", to: "2", list: "½ tsp salt\n1,5 l water\n1,000 g rice\n1/3 cup oil" }, want: (r) => r.text === "1/4 tsp salt\n0.75 l water\n500 g rice\n1/8 cup oil" || r.text.startsWith("1/4 tsp salt\n0.75 l water\n500 g rice\n") },
+    { with: { by: "tin", a: "26", b: "20", list: "300 g flour" }, want: (r) => r.text === "178 g flour" },
+    { with: { list: "salt" }, error: /amount/ }, { with: { list: "" }, error: /ingredients/ }, { with: { from: "0" }, error: /people/ },
+  ],
+  "paint-calculator": [
+    { with: { in: "m", l: "5", w: "4", h: "2.6", doors: "1", windows: "2", coats: 2, far: "10" }, want: both("8.3 litres", { Walls: "46.8 m²" }) },
+    { with: { in: "ft", l: "14", w: "12", h: "10", doors: "0", windows: "0", top: true, coats: 1 }, want: (r) => row(r, "Walls") === "520 sq ft" && row(r, "Ceiling") === "168 sq ft" },
+    { with: { doors: "500" }, error: /larger than the walls/ },
+  ],
+  "tile-calculator": [
+    { with: { in: "m", l: "4", w: "3", tin: "cm", a: "60", b: "60", gap: 0, more: 0, box: "4" }, want: both("34 tiles", { Boxes: "9", "Tiles you see on the floor": "7 × 5 = 35" }) },
+    { with: { in: "m", l: "4", w: "3", tin: "cm", a: "60", b: "30", gap: 3, more: 10 }, want: "73 tiles" },
+    { with: { in: "ft", l: "10", w: "10", tin: "in", a: "12", b: "12", gap: 0, more: 10 }, want: "110 tiles" }, { with: { a: "0" }, error: /tile/ },
+  ],
+  "concrete-calculator": [
+    { with: { form: "slab", in: "m", l: "4", w: "3", t: "10", n: "1", more: 0, bag: "50", mix: "1.5,3" }, want: both("1.2 m³", { Cement: "484 kg", Sand: "0.504 m³", "Stones or gravel": "1.008 m³" }) },
+    { with: { form: "round", in: "m", d: "30", h: "1", n: "1", more: 0 }, want: "0.0707 m³" }, { with: { t: "" }, error: /thickness/ },
+  ],
+  "tv-distance": [
+    { with: { ask: "size", size: "55", in: "m" }, want: both("1.67 m to 2.27 m", { "The screen is": "121.8 × 68.5 cm" }) }, { with: { ask: "far", in: "m", far: "2.27" }, want: (r) => / 55 for television/.test(r.big.note) }, { with: { size: "big" }, error: /inches/ },
+  ],
 };
