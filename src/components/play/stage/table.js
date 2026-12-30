@@ -18,7 +18,7 @@ import { shine } from './studio'
 
 const { sin, cos, PI, max, min, atan2, abs } = Math
 const SEAT = 0.5, TOP = 0.62 // heights
-const RUGS = { 'glass-hockey': ['#1d5570', '#3fb4d6', '#ffb340'], 'thin-floor': ['#4a3a92', '#8f7cf0', '#3fd9c2'], 'ribbon-arena': ['#7a2457', '#f0569c', '#ffc45a'], chess: ['#6b3a26', '#d9995c', '#f3dcb0'], 'connect-four': ['#23479c', '#5a88f0', '#ffc53d'], reversi: ['#14614a', '#3fb58c', '#f3ecd8'], checkers: ['#7d2b30', '#e0685a', '#f5d6a0'] }
+const RUGS = { 'glass-hockey': ['#1d5570', '#3fb4d6', '#ffb340'], 'thin-floor': ['#17606e', '#4fc0ba', '#f0bd78'], 'ribbon-arena': ['#5c1f33', '#c9804a', '#ffc45a'], chess: ['#6b3a26', '#d9995c', '#f3dcb0'], 'connect-four': ['#23479c', '#5a88f0', '#ffc53d'], reversi: ['#14614a', '#3fb58c', '#f3ecd8'], checkers: ['#7d2b30', '#e0685a', '#f5d6a0'] }
 const known = new Map()
 const once = (key, make) => { if (!known.has(key)) known.set(key, make()); return known.get(key) }
 const lathe = (points, n = 48) => new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), n)

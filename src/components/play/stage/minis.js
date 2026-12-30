@@ -4,15 +4,17 @@
 //   makeMini('chess', day)       a scene for studio.js with one of them alone
 //   const m = mini('chess')      m.root, m.update(now) where something moves, m.release()
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, InstancedMesh,
-  LatheGeometry, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Path, PerspectiveCamera, Quaternion, Scene, ShadowMaterial, Shape, SphereGeometry, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, InstancedMesh,
+  LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, PerspectiveCamera, Quaternion, Scene, ShadowMaterial, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
+  TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three'
+import floorPicture from '../games/ribbon-arena/floor'
 import { shine } from './studio'
 
 const { sin, cos, PI, abs, hypot } = Math
 const known = new Map()
 const once = (key, make) => { if (!known.has(key)) known.set(key, make()); return known.get(key) }
-const stuff = (color, roughness = 0.5, more) => once(`${color} ${roughness} ${JSON.stringify(more ?? '')}`, () => new (more?.clearcoat || more?.transmission ? MeshPhysicalMaterial : MeshStandardMaterial)({ color, roughness, ...more }))
+const stuff = (color, roughness = 0.5, more) => once(`${color} ${roughness} ${Object.entries(more ?? {}).map(([k, v]) => k + (v?.uuid ?? v))}`, () => new (more?.clearcoat || more?.transmission ? MeshPhysicalMaterial : MeshStandardMaterial)({ color, roughness, ...more }))
 const put = (geometry, material, x = 0, y = 0, z = 0) => {
   const m = new Mesh(geometry, material)
   m.position.set(x, y, z)
@@ -76,95 +78,177 @@ const board = (light, dark, n) => drawn(1024, 1024, (g, w) => {
 
 const MINIS = {
   'glass-hockey'() {
-    const g = new Group(), w = 0.66, d = 0.4
-    const ice = drawn(1024, 620, (c, W, H) => {
-      const f = c.createLinearGradient(0, 0, W, H)
-      f.addColorStop(0, '#12314a'); f.addColorStop(0.5, '#1c4d6b'); f.addColorStop(1, '#12314a')
+    const g = new Group(), w = 0.6, d = 0.36, high = 0.058, goal = 0.062, sides = [new Color('#ffab3d'), new Color('#fff2e0'), new Color('#46bdff')]
+    // Amber on one side, blue on the other, as in the game.
+    const tinted = (geo) => {
+      const p = geo.attributes.position, c = new Float32Array(p.count * 3), t = new Color()
+      for (let i = 0; i < p.count; i++) { const k = Math.max(-1, Math.min(1, p.getX(i) / 0.16)); t.copy(sides[1]).lerp(sides[k < 0 ? 0 : 2], abs(k)); c.set([t.r, t.g, t.b], i * 3) }
+      geo.setAttribute('color', new Float32BufferAttribute(c, 3))
+      return geo
+    }
+    const top = drawn(1200, 720, (c, W, H) => {
+      const f = c.createLinearGradient(0, 0, W, 0), line = c.createLinearGradient(0, 0, W, 0)
+      for (const [k, back, color] of [[0, '#7a4310', '#ffab3d'], [0.3, '#1a1009', '#ffab3d'], [0.5, '#0a0a0e', '#fff2e0'], [0.7, '#07131f', '#46bdff'], [1, '#0d4d7c', '#46bdff']]) { f.addColorStop(k, back); line.addColorStop(k, color) }
       c.fillStyle = f; c.fillRect(0, 0, W, H)
-      c.lineWidth = 7
-      for (const [x, color] of [[0, '#ffb340'], [W, '#ff5d86']]) { c.strokeStyle = color; c.beginPath(); c.arc(x, H / 2, 150, 0, 7); c.stroke() }
-      c.strokeStyle = '#bff3ff'; c.shadowColor = '#7fe6ff'; c.shadowBlur = 24
-      c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W / 2, H); c.stroke()
-      c.beginPath(); c.arc(W / 2, H / 2, 92, 0, 7); c.stroke()
+      c.fillStyle = c.strokeStyle = line
+      const ring = (x, r, wide) => { c.lineWidth = wide; c.beginPath(); c.arc(x, H / 2, r, 0, 7); c.stroke() }
+      c.globalAlpha = 0.35
+      for (let x = 60; x < W; x += 60) for (let y = 60; y < H; y += 60) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill() }
+      for (let r = 80; r < 190; r += 22) for (const x of [0, W]) ring(x, r, 2.5)
+      for (let i = 0; i < 48; i++) { const a = (i / 48) * PI * 2; c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 + cos(a) * 34, H / 2 + sin(a) * 34); c.lineTo(W / 2 + cos(a) * 104, H / 2 + sin(a) * 104); c.stroke() }
+      c.globalAlpha = 1
+      for (const x of [0, W]) ring(x, 200, 7)
+      ring(W / 2, 108, 8); ring(W / 2, 22, 6); ring(W * 0.27, 26, 6); ring(W * 0.73, 26, 6)
+      c.lineWidth = 8
+      for (const [a, b] of [[0, H / 2 - 108], [H / 2 + 108, H]]) { c.beginPath(); c.moveTo(W / 2, a); c.lineTo(W / 2, b); c.stroke() }
+      c.beginPath(); c.roundRect(22, 22, W - 44, H - 44, 78); c.stroke()
     })
-    g.add(put(plate(w + 0.05, d + 0.05, 0.05, 0.07, 0.012), stuff('#2b2233', 0.45)))
-    g.add(put(topped(plate(w, d, 0.012, 0.055, 0.002), w, d), new MeshPhysicalMaterial({ map: ice, roughness: 0.12, clearcoat: 1, envMap: shine(), emissive: '#ffffff', emissiveMap: ice, emissiveIntensity: 0.35 }), 0, 0.05))
-    // walls of glass that glow at the top
-    const inner = new Path(rounded(w - 0.002, d - 0.002, 0.055).getPoints(10).reverse())
-    g.add(put(plate(w + 0.026, d + 0.026, 0.045, 0.066, 0.004, [inner]), stuff('#bfefff', 0.08, { transparent: true, opacity: 0.32, envMap: shine() }), 0, 0.055))
-    const ring = rounded(w + 0.012, d + 0.012, 0.06).getPoints(12).map((p) => new Vector3(p.x, 0.103, p.y))
-    g.add(put(new TubeGeometry(new CatmullRomCurve3(ring, true, 'catmullrom', 0.1), 160, 0.0045, 6, true), stuff('#9beeff', 0.3, { emissive: '#4fd8ff', emissiveIntensity: 1.4 })))
-    for (const [o, color] of [[-1, '#ffb340'], [1, '#ff5d86']]) g.add(put(new BoxGeometry(0.014, 0.03, 0.15), stuff(color, 0.4, { emissive: color, emissiveIntensity: 0.9 }), o * (w / 2 + 0.008), 0.078))
-    const mallet = once('mallet', () => turned([[0, 0], [0.043, 0], [0.047, 0.005], [0.047, 0.016], [0.042, 0.021], [0.022, 0.024], [0.0165, 0.032], [0.0165, 0.05], [0.02, 0.058], [0.018, 0.068], [0.009, 0.073], [0, 0.074]], 36))
-    const a = put(mallet, stuff('#ffb340', 0.25, { clearcoat: 1, envMap: shine() }), -0.2, 0.063, 0.03), b = put(mallet, stuff('#ff5d86', 0.25, { clearcoat: 1, envMap: shine() }), 0.21, 0.063, -0.04)
-    const puck = put(new CylinderGeometry(0.029, 0.029, 0.013, 32), stuff('#f4fbff', 0.2, { emissive: '#8fe9ff', emissiveIntensity: 0.6 }), 0.02, 0.07, 0.05)
+    const dark = stuff('#0c0e16', 0.16, { clearcoat: 1, envMap: shine() }), light = once('light of the table', () => new MeshBasicMaterial({ vertexColors: true }))
+    const line = (points, r, y, closed, material) => put(tinted(new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(p.x, y, p.y)), closed), 200, r, 8, closed)), material)
+    g.add(put(plate(w + 0.12, d + 0.07, high, 0.085, 0.006), dark))
+    g.add(line(rounded(w + 0.122, d + 0.072, 0.09).getSpacedPoints(120).slice(0, -1), 0.0028, high - 0.004, true, light))
+    g.add(put(topped(plate(w, d, 0.006, 0.07, 0.001), w, d), new MeshPhysicalMaterial({ map: top, roughness: 0.14, clearcoat: 1, envMap: shine(), envMapIntensity: 0.6, emissive: '#ffffff', emissiveMap: top, emissiveIntensity: 0.75 }), 0, high - 0.002))
+    // the rim, open at both goals, with a line of light on it
+    const x = w / 2 + 0.004, z = d / 2 + 0.004, r = 0.075
+    for (const s of [-1, 1]) {
+      const way = new Path()
+      way.moveTo(-x, s * goal); way.lineTo(-x, s * (z - r)); way.quadraticCurveTo(-x, s * z, -x + r, s * z)
+      way.lineTo(x - r, s * z); way.quadraticCurveTo(x, s * z, x, s * (z - r)); way.lineTo(x, s * goal)
+      const points = way.getSpacedPoints(90)
+      g.add(line(points, 0.0105, high + 0.009, false, once('rim', () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.9, envMap: shine(), envMapIntensity: 1.6 }))), line(points, 0.003, high + 0.0195, false, light))
+      const hole = put(plate(0.034, goal * 2, 0.002, 0.008, 0.0005), stuff(s < 0 ? '#ffab3d' : '#46bdff', 0.5, { emissive: s < 0 ? '#ff9a1f' : '#2fa8ff', emissiveIntensity: 0.7 }), s * (w / 2 + 0.026), high)
+      hole.castShadow = false
+      g.add(hole)
+    }
+    const mallet = once('mallet', () => turned([[0, 0], [0.038, 0], [0.0415, 0.004], [0.0415, 0.013], [0.037, 0.018], [0.029, 0.014], [0.018, 0.013], [0.0135, 0.02], [0.0125, 0.034], [0.0155, 0.04], [0.0145, 0.048], [0.008, 0.052], [0, 0.053]], 40))
+    const [a, b] = ['#ffab3d', '#46bdff'].map((color) => put(mallet, stuff(color, 0.2, { clearcoat: 1, metalness: 0.55, envMap: shine(), envMapIntensity: 1.5, emissive: color, emissiveIntensity: 0.25 }))), on = high + 0.005
+    const puck = put(new CylinderGeometry(0.023, 0.023, 0.009, 32), stuff('#fffaf0', 0.2, { emissive: '#fff2e0', emissiveIntensity: 0.9 }))
     g.add(a, b, puck)
     // The puck goes round between two bands, the mallets meet it.
-    const saw = (x) => abs(((x % 2) + 2) % 2 - 1) * 2 - 1
-    return { root: g, update(t) { const x = saw(t * 0.62), z = saw(t * 0.41 + 0.3); puck.position.set(x * 0.225, 0.07, z * 0.14); a.position.set(-0.25 + 0.03 * Math.max(0, -x), 0.063, z * 0.13); b.position.set(0.25 - 0.03 * Math.max(0, x), 0.063, z * 0.13) } }
+    const saw = (v) => abs(((v % 2) + 2) % 2 - 1) * 2 - 1
+    return { root: g, update(t) { const px = saw(t * 0.62), pz = saw(t * 0.41 + 0.3); puck.position.set(px * 0.195, on + 0.005, pz * 0.125); a.position.set(-0.232 + 0.02 * Math.max(0, -px), on, pz * 0.105); b.position.set(0.232 - 0.02 * Math.max(0, px), on, pz * 0.105) } }
   },
 
+  // The harbour: platforms of planks over the water, in two floors.
   'thin-floor'() {
-    const g = new Group(), s = 0.046, tile = once('tile', () => new CylinderGeometry(s * 0.94, s * 0.9, 0.016, 6)), layers = []
-    g.add(put(turned([[0, 0], [0.27, 0], [0.285, 0.008], [0.285, 0.02], [0.27, 0.028], [0, 0.028]], 48), stuff('#232038', 0.5)))
-    const gone = (l, x, z) => { const v = sin(x * 12.99 + z * 78.2 + l * 37.7) * 43758.5; return v - Math.floor(v) < [0.52, 0.22, 0.34][l] }
-    const tones = [['#6c5ce0', '#8878f0'], ['#22b8a6', '#4fd8c4'], ['#ffb84d', '#ffd07a']]
-    for (let l = 0; l < 3; l++) for (let q = -4; q <= 4; q++) for (let r = -4; r <= 4; r++) {
-      const x = s * 1.5 * q, z = s * Math.sqrt(3) * (r + q / 2)
-      if (hypot(x, z) > 0.262) continue
-      if (!gone(l, x, z)) layers.push([x, 0.075 + l * 0.098, z, 0, 1, tones[l][(q + r * 2 + 30) % 2]])
+    const g = new Group(), s = 0.078, wood = ['#e0a868', '#d08f52', '#e8b679', '#c98549']
+    const planks = (cracked) => drawn(256, 256, (c, W) => {
+      for (let i = 0; i < 4; i++) {
+        c.fillStyle = wood[i]; c.fillRect(0, i * 64, W, 64)
+        for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? '#ffffff14' : '#5a2c0c1c'; c.fillRect(0, i * 64 + ((k * 37 + i * 23) % 60), W, 2) }
+        c.fillStyle = '#5b3216'; c.fillRect(0, i * 64 - 3, W, 6)
+      }
+      if (!cracked) return
+      c.strokeStyle = '#1d120a'; c.lineWidth = 6; c.beginPath()
+      for (const way of [[0, 70, 60, 90, 110, 60, 160, 100, 256, 80], [110, 60, 90, 0], [60, 90, 40, 170, 90, 256], [160, 100, 170, 180, 256, 200], [40, 170, 0, 190], [170, 180, 120, 210, 130, 256], [160, 100, 200, 30, 190, 0]]) for (let i = 0; i < way.length; i += 2) c[i ? 'lineTo' : 'moveTo'](way[i], way[i + 1])
+      c.stroke()
+    })
+    const sea = drawn(512, 420, (c, W, H) => {
+      const f = c.createLinearGradient(0, 0, W, H)
+      f.addColorStop(0, '#1b7f8c'); f.addColorStop(0.5, '#2aa3a5'); f.addColorStop(1, '#176a80')
+      c.fillStyle = f; c.fillRect(0, 0, W, H)
+      c.strokeStyle = '#a9f0e4'; c.lineWidth = 2.4
+      for (let i = 0; i < 130; i++) { const x = (i * 97.3) % W, y = (i * 61.7) % H, l = 14 + (i % 5) * 7; c.globalAlpha = 0.18 + (i % 4) * 0.08; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 7, x + l, y + (i % 3) * 3); c.stroke() }
+    })
+    g.add(put(plate(0.62, 0.5, 0.018, 0.06, 0.006), stuff('#4a2a1c', 0.4, { clearcoat: 0.6, envMap: shine() })))
+    g.add(put(topped(plate(0.595, 0.475, 0.026, 0.05, 0.004), 0.595, 0.475), new MeshPhysicalMaterial({ map: sea, roughness: 0.14, clearcoat: 1, envMap: shine(), emissive: '#ffffff', emissiveMap: sea, emissiveIntensity: 0.16 }), 0, 0.012))
+
+    const tile = once('planks', () => new BoxGeometry(s * 0.955, 0.013, s * 0.955)), floors = [0.105, 0.2], whole = [], worn = []
+    const middle = (i, j) => [(i - 2.5) * s + (i < 3 ? -0.012 : 0.012), (j - 1.5) * s + (j < 2 ? -0.012 : 0.012)]
+    const gone = new Set(['0 1 1', '0 4 2', '0 5 0', '1 1 0', '1 2 3', '1 4 1', '1 5 1', '1 0 3']), crack = new Set(['1 1 1', '1 4 2', '0 2 2'])
+    for (let l = 0; l < 2; l++) for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+      const id = `${l} ${i} ${j}`, [x, z] = middle(i, j)
+      if (!gone.has(id)) (crack.has(id) ? worn : whole).push([x, floors[l], z, (i + j) % 2 ? PI / 2 : 0, 1, ['#fff6ea', '#ffe9d2', '#ffffff'][(i * 2 + j) % 3]])
     }
-    g.add(many(tile, stuff('#ffffff', 0.32, { clearcoat: 0.6, envMap: shine() }), layers))
-    // three that are falling
-    const falling = [0, 1, 2].map((i) => { const m = put(tile, stuff(tones[2 - i][0], 0.3, { transparent: true, opacity: 0.85 })); g.add(m); return m })
-    // two who run on it: pawns, the real ones sit around
-    const pawn = once('runner', () => turned([[0, 0], [0.018, 0], [0.02, 0.008], [0.013, 0.03], [0.009, 0.042], [0.016, 0.05], [0.0195, 0.062], [0.016, 0.075], [0.008, 0.081], [0, 0.082]], 20))
-    const people = ['#ff5d86', '#fff3d6'].map((c) => { const m = put(pawn, stuff(c, 0.35)); g.add(m); return m })
-    const stay = layers.filter((t) => t[1] > 0.2 && hypot(t[0], t[2]) < 0.2)
+    const plain = new MeshStandardMaterial({ map: planks(false), roughness: 0.75 }), torn = new MeshStandardMaterial({ map: planks(true), roughness: 0.75 })
+    g.add(many(tile, plain, whole), many(tile, torn, worn))
+    // posts and beams carry four platforms
+    const posts = [], long = [], wide = []
+    for (const i of [0, 3]) for (const j of [0, 2]) {
+      const [x0, z0] = middle(i, j), [x1, z1] = middle(i + 2, j + 1), h = s / 2 + 0.002
+      for (const x of [x0 - h, x1 + h]) { for (const z of [z0 - h, z1 + h]) posts.push([x, 0.115, z]); for (const y of floors) wide.push([x, y - 0.011, (z0 + z1) / 2]) }
+      for (const z of [z0 - h, z1 + h]) for (const y of floors) long.push([(x0 + x1) / 2, y - 0.011, z])
+    }
+    const beam = stuff('#8a4f28', 0.8)
+    g.add(many(once('post', () => new CylinderGeometry(0.0062, 0.0072, 0.2, 10)), stuff('#4a2714', 0.8), posts), many(once('cap', () => new CylinderGeometry(0.0085, 0.0085, 0.008, 12)), stuff('#f3ead8', 0.6), posts.map(([x, , z]) => [x, 0.218, z])))
+    g.add(many(once('long beam', () => new BoxGeometry(s * 3, 0.007, 0.007)), beam, long), many(once('wide beam', () => new BoxGeometry(0.007, 0.007, s * 2)), beam, wide))
+    // a small sailing boat
+    const boat = new Group(), hull = new Shape(), sail = new Shape()
+    hull.moveTo(-0.055, 0); hull.quadraticCurveTo(-0.045, 0.026, 0, 0.026); hull.quadraticCurveTo(0.045, 0.024, 0.066, 0); hull.quadraticCurveTo(0.045, -0.024, 0, -0.026); hull.quadraticCurveTo(-0.045, -0.026, -0.055, 0)
+    sail.moveTo(0, 0); sail.lineTo(0, 0.1); sail.quadraticCurveTo(-0.022, 0.04, -0.052, 0.004)
+    const flat = (shape, depth, k) => new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 14 }).rotateX(-PI / 2).scale(k, 1, k)
+    boat.add(put(flat(hull, 0.018, 1), stuff('#d8432f', 0.45)), put(flat(hull, 0.003, 1.05), stuff('#fbf1dd', 0.5), 0, 0.017), put(flat(hull, 0.002, 0.82), stuff('#d9a866', 0.7), 0, 0.02))
+    boat.add(put(new CylinderGeometry(0.0022, 0.0028, 0.125, 8), stuff('#5b3216', 0.7), 0.012, 0.08), put(new ExtrudeGeometry(sail, { depth: 0.0012, bevelEnabled: false }), stuff('#fff6e4', 0.8), 0.009, 0.034))
+    g.add(boat)
+    // two that are falling, and two who run
+    const falling = [0, 1].map(() => { const m = put(tile, torn); g.add(m); return m }), holes = [middle(1, 0), middle(4, 1), middle(2, 3), middle(5, 1)]
+    const body = once('runner', () => turned([[0, 0], [0.013, 0], [0.0175, 0.008], [0.0165, 0.022], [0.0115, 0.036], [0.006, 0.042], [0, 0.043]], 22)), ball = once('face', () => new SphereGeometry(0.0165, 22, 16)), hair = once('hair', () => new SphereGeometry(0.0178, 22, 12, 0, PI * 2, 0, PI * 0.5))
+    const people = [['#ff4f86', '#c98a62', '#2d1a14'], ['#fff3d6', '#f0c3a0', '#c8562f']].map(([coat, skin, top]) => {
+      const p = new Group(), cap = put(hair, stuff(top, 0.7), 0, 0.055)
+      cap.rotation.x = -0.35
+      p.add(put(body, stuff(coat, 0.45)), put(ball, stuff(skin, 0.6), 0, 0.053), cap)
+      g.add(p)
+      return p
+    })
+    const round = [[[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [2, 1], [1, 1], [0, 1]], [[3, 0], [4, 0], [5, 0], [4, 0], [3, 1], [3, 2], [3, 3], [4, 3], [5, 3], [5, 2], [4, 2], [3, 1]]].map((way) => way.map(([i, j]) => middle(i, j)))
     return { root: g, update(t) {
-      falling.forEach((m, i) => { const k = (t * 0.55 + i * 0.37) % 1, a = Math.floor(t * 0.55 + i * 0.37) * 2.4 + i; m.position.set(cos(a) * 0.17, 0.27 - 0.23 * k * k - i * 0.03, sin(a) * 0.17); m.rotation.set(k * 1.6, 0, k * 1.1); m.scale.setScalar(1 - 0.5 * k) })
-      people.forEach((m, i) => { const w = t * 1.4 + i * 1.7, n = Math.floor(w), k = w - n, A = stay[(n * 5 + i * 7) % stay.length], B = stay[((n + 1) * 5 + i * 7) % stay.length], e = k * k * (3 - 2 * k); m.position.set(A[0] + (B[0] - A[0]) * e, 0.279 + 0.07 * sin(PI * k), A[2] + (B[2] - A[2]) * e) })
+      boat.position.set(-0.19 + 0.012 * sin(t * 0.5), 0.032 + 0.0016 * sin(t * 1.7), 0.215); boat.rotation.set(0.05 * sin(t * 1.3), 0.12, 0.03 * sin(t * 1.7 + 1))
+      falling.forEach((m, i) => { const v = t * 0.5 + i * 0.5, k = v % 1, [x, z] = holes[(Math.floor(v) * 2 + i) % 4]; m.position.set(x, 0.2 - 0.17 * k * k, z); m.rotation.set(k * 1.2, 0, k * 0.8); m.scale.setScalar(k < 0.75 ? 1 : 1 - (k - 0.75) * 3.9) })
+      people.forEach((p, i) => { const way = round[i], v = t * 1.5 + i * 2.6, n = Math.floor(v), k = v - n, A = way[n % way.length], B = way[(n + 1) % way.length], e = k * k * (3 - 2 * k); p.position.set(A[0] + (B[0] - A[0]) * e, 0.2065 + 0.045 * sin(PI * k), A[1] + (B[1] - A[1]) * e); p.rotation.y = Math.atan2(B[0] - A[0], B[1] - A[1]) })
     } }
   },
 
+  // The arena: a floor of planks with a star, a rail with bulbs, satin and lights.
   'ribbon-arena'() {
-    const g = new Group()
-    const floor = drawn(768, 768, (c, W) => {
-      const f = c.createRadialGradient(W / 2, W / 2, 20, W / 2, W / 2, W / 2)
-      f.addColorStop(0, '#2c2350'); f.addColorStop(1, '#141026')
-      c.fillStyle = f; c.fillRect(0, 0, W, W)
-      c.fillStyle = '#6f61b8'
-      for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) { c.globalAlpha = 0.5; c.beginPath(); c.arc((x + (y % 2) / 2) * 30 + 8, y * 30 + 8, 2.4, 0, 7); c.fill() }
+    const g = new Group(), R = 0.284, N = 56, ACROSS = 4, wide = 0.0165, floor = once('floor of the arena', () => floorPicture(1024))
+    g.add(put(turned([[0, 0], [0.312, 0], [0.318, 0.006], [0.316, 0.022], [0.302, 0.03], [0, 0.03]], 72), stuff('#24131a', 0.45, { clearcoat: 0.5, envMap: shine() })))
+    g.add(put(topped(new CylinderGeometry(R, R, 0.004, 80), R * 2, R * 2), new MeshStandardMaterial({ map: floor, roughness: 0.42, envMap: shine(), envMapIntensity: 0.5, emissive: '#ffffff', emissiveMap: floor, emissiveIntensity: 0.55 }), 0, 0.03))
+    g.add(put(once('rail', () => new TorusGeometry(0.293, 0.0085, 14, 120).rotateX(PI / 2)), stuff('#d7a24e', 0.24, { metalness: 0.85, envMap: shine(), envMapIntensity: 1.7, emissive: '#5a3510', emissiveIntensity: 0.7 }), 0, 0.037))
+    g.add(many(once('bulb', () => new SphereGeometry(0.0052, 12, 8)), stuff('#fff0d2', 0.4, { emissive: '#ffd79a', emissiveIntensity: 1.1 }), Array.from({ length: 40 }, (_, i) => [cos((i / 40) * PI * 2) * 0.293, 0.047, sin((i / 40) * PI * 2) * 0.293])))
+    const glow = once('glow', () => drawn(128, 128, (c) => { const f = c.createRadialGradient(64, 64, 2, 64, 64, 63); f.addColorStop(0, '#ffffff'); f.addColorStop(0.22, '#ffffff88'); f.addColorStop(1, '#ffffff00'); c.fillStyle = f; c.fillRect(0, 0, 128, 128) }))
+
+    const satin = (color, second, kind) => drawn(64, 1024, (c, W, H) => {
+      c.fillStyle = color; c.fillRect(0, 0, W, H)
+      c.fillStyle = second
+      if (kind === 1) c.fillRect(27, 0, 10, H)
+      if (kind === 2) { c.fillRect(17, 0, 7, H); c.fillRect(40, 0, 7, H) }
+      if (kind === 4) for (let y = 30; y < H; y += 62) { c.beginPath(); c.ellipse(32, y, 11, 13, 0, 0, 7); c.fill() }
+      c.fillRect(3, 0, 5, H); c.fillRect(W - 8, 0, 5, H)
+      const f = c.createLinearGradient(0, 0, W, 0)
+      f.addColorStop(0, '#0000003c'); f.addColorStop(0.4, '#ffffff40'); f.addColorStop(1, '#00000030')
+      c.fillStyle = f; c.fillRect(0, 0, W, H)
     })
-    g.add(put(turned([[0, 0], [0.285, 0], [0.3, 0.008], [0.302, 0.026], [0.29, 0.034], [0.284, 0.03], [0, 0.03]], 64), stuff('#2f2747', 0.35, { clearcoat: 1, envMap: shine() })))
-    g.add(put(topped(new CylinderGeometry(0.283, 0.283, 0.004, 64), 0.57, 0.57), new MeshStandardMaterial({ map: floor, roughness: 0.4 }), 0, 0.03))
-    g.add(put(once('ring of light', () => new TorusGeometry(0.292, 0.0045, 8, 96).rotateX(PI / 2)), stuff('#ff9ad0', 0.3, { emissive: '#ff4fa3', emissiveIntensity: 1.3 }), 0, 0.034))
-    const ways = [['#ffb340', 0.19, 1, 0], ['#3fe0c8', 0.115, -1.35, 2], ['#ff5d86', 0.24, 0.8, 3.4]]
-    const spot = (r, a) => [cos(a) * r * (1 + 0.16 * sin(a * 3)), sin(a) * r * (1 + 0.16 * cos(a * 2))]
-    const N = 34, SIDES = 8
-    const ribbons = ways.map(([color, r, speed, from]) => {
-      const geo = new BufferGeometry(), P = new Float32Array((N + 1) * (SIDES + 1) * 3), index = []
-      for (let i = 0; i < N; i++) for (let j = 0; j < SIDES; j++) { const a = i * (SIDES + 1) + j, b = a + SIDES + 1; index.push(a, a + 1, b, a + 1, b + 1, b) }
-      geo.setAttribute('position', new Float32BufferAttribute(P, 3))
+    // One path in three sizes: the ribbons never cross.
+    const spot = (r, a) => [cos(a) * r * (1 + 0.13 * sin(a * 3)), sin(a) * r * (1 + 0.13 * cos(a * 2))]
+    const ribbons = [['#ffb02e', '#ffe9bd', 1, 0.228, 0.8, 3.4], ['#2fd3e6', '#d3f7f4', 2, 0.164, -1, 0.6], ['#ff4f86', '#ffd3d8', 4, 0.098, 1.35, 5]].map(([color, second, kind, r, speed, from]) => {
+      const geo = new BufferGeometry(), index = [], uv = [], cols = ACROSS + 1
+      for (let i = 0; i <= N; i++) for (let j = 0; j < cols; j++) { uv.push(j / ACROSS, i / N); if (i < N && j < ACROSS) { const a = i * cols + j; index.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1) } }
+      geo.setAttribute('position', new Float32BufferAttribute(new Float32Array((N + 1) * cols * 3), 3))
+      geo.setAttribute('uv', new Float32BufferAttribute(uv, 2))
       geo.setIndex(index)
-      const m = put(geo, new MeshStandardMaterial({ color, roughness: 0.28, emissive: color, emissiveIntensity: 0.25, side: 2, envMap: shine(), envMapIntensity: 0.5 }))
+      const map = satin(color, second, kind), m = put(geo, new MeshStandardMaterial({ map, roughness: 0.34, side: 2, envMap: shine(), envMapIntensity: 0.6, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 }))
       m.frustumCulled = false
-      const head = put(once('head', () => new SphereGeometry(0.025, 20, 14)), m.material), eyes = [-1, 1].map(() => put(once('eye', () => new SphereGeometry(0.0072, 10, 8)), stuff('#1a1426', 0.2)))
-      g.add(m, head, ...eyes)
+      const head = put(once('light of a head', () => new SphereGeometry(0.0095, 18, 12)), stuff('#ffffff', 0.4, { emissive: '#ffffff', emissiveIntensity: 1 })), halo = new Sprite(new SpriteMaterial({ map: glow, color, blending: AdditiveBlending, depthWrite: false }))
+      halo.scale.setScalar(0.095)
+      g.add(m, head, halo)
+      const way = Math.sign(speed), long = 0.52 / r
       return { move(t) {
-        const p = geo.attributes.position, h = t * speed * 0.55 + from
+        const p = geo.attributes.position, h = t * speed * 0.5 + from
         for (let i = 0; i <= N; i++) {
-          const a = h - (i / N) * 2.6 * Math.sign(speed), [x, z] = spot(r, a), [x2, z2] = spot(r, a + 0.01 * Math.sign(speed)), l = hypot(x2 - x, z2 - z), nx = -(z2 - z) / l, nz = (x2 - x) / l
-          const R = 0.021 * (1 - (i / N) ** 3 * 0.8)
-          for (let j = 0; j <= SIDES; j++) { const b = (j / SIDES) * PI * 2; p.setXYZ(i * (SIDES + 1) + j, x + nx * cos(b) * R, 0.047 + sin(b) * R * 0.9, z + nz * cos(b) * R) }
-          if (!i) { head.position.set(x, 0.049, z); eyes.forEach((e, k) => { const o = k ? 1 : -1; e.position.set(x + nx * o * 0.012 + ((x2 - x) / l) * 0.017, 0.063, z + nz * o * 0.012 + ((z2 - z) / l) * 0.017) }) }
+          const k = i / N, a = h - k * long * way, [x, z] = spot(r, a), [x2, z2] = spot(r, a + 0.01 * way), l = hypot(x2 - x, z2 - z), nx = -(z2 - z) / l, nz = (x2 - x) / l
+          const half = wide * Math.min(1, 0.45 + k * 9, (1 - k) * 7), y = 0.041 + 0.005 * (1 + sin(k * 17 - t * 3.2)), lean = 0.0045 * sin(k * 11 - t * 2.4)
+          for (let j = 0; j < cols; j++) { const o = (j / ACROSS) * 2 - 1; p.setXYZ(i * cols + j, x + nx * o * half, y + lean * o + 0.0035 * (1 - o * o), z + nz * o * half) }
+          if (!i) { head.position.set(x, y + 0.005, z); halo.position.set(x, y + 0.008, z) }
         }
         p.needsUpdate = true
         geo.computeVertexNormals()
       } }
     })
-    const dots = Array.from({ length: 34 }, (_, i) => { const a = i * 2.39996, r = 0.26 * Math.sqrt((i + 0.5) / 34); return [cos(a) * r, 0.041, sin(a) * r, 0, 0.7 + (i % 3) * 0.25, ['#ffd76a', '#8fe9ff', '#ff9ad0'][i % 3]] })
-    g.add(many(once('dot', () => new SphereGeometry(0.0062, 10, 8)), stuff('#ffffff', 0.3, { emissive: '#ffffff', emissiveIntensity: 0.12 }), dots))
+    const dots = Array.from({ length: 17 }, (_, i) => { const a = i * 2.39996 + 0.6, r = 0.255 * Math.sqrt((i + 0.6) / 17); return [cos(a) * r, 0.04, sin(a) * r, 0, i % 6 === 5 ? 1.35 : 1, i % 6 === 5 ? '#ff8fa8' : '#ffc56b'] })
+    g.add(many(once('spark', () => new SphereGeometry(0.0046, 12, 8)), stuff('#fffaf0', 0.4, { emissive: '#fff2dc', emissiveIntensity: 0.9 }), dots))
+    const halos = many(new CircleGeometry(0.024, 20).rotateX(-PI / 2), new MeshBasicMaterial({ map: glow, transparent: true, blending: AdditiveBlending, depthWrite: false }), dots.map((p) => [p[0], 0.0335, p[2], 0, p[4], p[5]]))
+    halos.castShadow = halos.receiveShadow = false
+    g.add(halos)
     return { root: g, update(t) { ribbons.forEach((r) => r.move(t)) } }
   },
 
