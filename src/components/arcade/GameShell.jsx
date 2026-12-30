@@ -26,6 +26,9 @@
 //                   legend shows gestures instead of keys (touchHints.js).
 //   • Overlays    : the pause card and the end card (score, best, a new high
 //                   score); three "Up next" picks stand in the rail then.
+//   • Scoreboard  : a trophy in the top bar and a line on the end card, for the
+//                   games listed in scoreboard/boards.js. Nothing opens by
+//                   itself, and nothing is asked of the server before that.
 //   • Rulebook    : optional `rules={[{heading, body}]}` prop. When set,
 //                   a `?` button appears in the top bar and opens a
 //                   <GameRules> modal (desktop) / bottom-sheet (mobile).
@@ -62,6 +65,8 @@ import GamePanel from './GamePanel'
 import GameAmbient from './GameAmbient'
 import useFullScreen from './useFullScreen'
 import { NewBestContext } from './NewBest'
+import BoardWindow from './scoreboard/BoardWindow'
+import useScoreboard, { EndContext } from './scoreboard/useScoreboard'
 import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -212,6 +217,7 @@ const IconPlay     = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill
 const IconReload   = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4a8 8 0 1 0 7.74 10h-2.09A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>)
 const IconHelp     = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><line x1="12" y1="17" x2="12" y2="17"/></svg>)
 
+const IconTrophy   = () => (<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3.5 3.5 0 0 0 3.2 3.5M17 6h3v1a3.5 3.5 0 0 1-3.2 3.5M12 14v4M8 20.5h8M9.5 20.5c0-1.6 1-2.5 2.5-2.5s2.5.9 2.5 2.5"/></svg>)
 const IconFull     = () => (<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>)
 const IconFullOff  = () => (<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>)
 
@@ -260,6 +266,8 @@ export default function GameShell({
                              // nothing is then saved as a high score
   newBest,                   // such a game reports a record itself on its end
                              // screen: { label: 'New best time', was: '1:20' }
+  result,                    // what the scoreboard should know if the score alone does not
+                             // tell it; null: this round does not count for it
   level,                     // optional — hidden if not passed
   levelLabel = 'Level',      // what that number is: 'Wave', 'Hole', …
   status = 'playing',        // playing | paused | over | won | ready | idle | soon
@@ -367,6 +375,9 @@ export default function GameShell({
   }, [])
 
   const [rulesOpen, setRulesOpen] = useState(false)
+  // The scoreboard, for a game that has one (scoreboard/boards.js), else null.
+  const scoreboard = useScoreboard({ slug: resolvedSlug, title, status, score, difficulty, result })
+  const boardOpen = Boolean(scoreboard?.open)
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
   const ownEnd = ownEndScreen || Boolean(overlay)
@@ -382,7 +393,7 @@ export default function GameShell({
   // pause card, not by itself: closing the window is no time to react.
   const running = useRef(false)
   running.current = status === 'playing'
-  useEffect(() => { if (rulesOpen && running.current) keysRef.current.onPause?.() }, [rulesOpen])
+  useEffect(() => { if ((rulesOpen || boardOpen) && running.current) keysRef.current.onPause?.() }, [rulesOpen, boardOpen])
   useEffect(() => {
     const onKey = (e) => {
       const { keyNames, onPause, onRestart, pauseKey, restartKey, rulesOpen } = keysRef.current
@@ -526,6 +537,11 @@ export default function GameShell({
               <IconHelp />
             </IconBtn>
           )}
+          {scoreboard && (
+            <IconBtn onClick={() => scoreboard.setOpen(true)} title="Scoreboard" ariaLabel="Open the scoreboard">
+              <IconTrophy />
+            </IconBtn>
+          )}
           {full.toggle && (
             <IconBtn onClick={full.toggle} title={full.on ? 'Leave full screen' : 'Full screen'} tone={full.on ? 'primary' : 'default'}>
               {full.on ? <IconFullOff /> : <IconFull />}
@@ -566,6 +582,8 @@ export default function GameShell({
         />
       )}
 
+      {boardOpen && <BoardWindow b={scoreboard} />}
+
       {/* ── Body: rail + stage ────────────────────
           Phone: numbers, stage and touch buttons fill the screen, the rest
           follows below. From `lg`: the rail on the left, the stage beside it.
@@ -602,6 +620,7 @@ export default function GameShell({
         <section ref={stageRef} aria-label="The game" className="game-stage">
           <GameAmbient stage={stageRef} still={reducedMotion} />
           <NewBestContext.Provider value={record}>
+            <EndContext.Provider value={scoreboard?.ended ? scoreboard : null}>
             <div className="game-play">{children}</div>
             {goal && !begun && <p className="game-says" aria-hidden="true">{goal}</p>}
             {overlay}
@@ -625,6 +644,7 @@ export default function GameShell({
                 onOther={end?.onOther}
               />
             )}
+            </EndContext.Provider>
           </NewBestContext.Provider>
         </section>
 
