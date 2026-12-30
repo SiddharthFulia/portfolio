@@ -27,6 +27,8 @@ import Composer from './Composer'
 import MeshViewerCanvas from './MeshViewerCanvas'
 import { BUST, Backdrops, Dial, Lighting, MadeBy, SaveAs, StageTools, Surfaces, Title } from './MeshLook'
 import { STUDIO } from './studioBackdrop'
+import { whyFailed } from './modelWords'
+import { plain, UNREADABLE } from '../../lib/plainError'
 import '../../styles/scene3d.css'
 
 const HISTORY_KEY = 'sid:mesh:history'
@@ -86,7 +88,7 @@ function writeHistory(items) {
 function randomSeed() { return Math.floor(Math.random() * 2 ** 31) }
 
 // What lies on the stage while the worker is busy or after it gave up.
-function StageState({ kind, progressMessage, elapsedMs, error, status }) {
+function StageState({ kind, progressMessage, elapsedMs, error, status, onAgain }) {
   if (kind === 'loading') {
     return (
       <div className="absolute inset-0 z-[3] grid place-items-center bg-black/70 px-6 text-center backdrop-blur-sm">
@@ -104,6 +106,7 @@ function StageState({ kind, progressMessage, elapsedMs, error, status }) {
         <div className="mo-rise max-w-md">
           <p className="text-[20px] font-bold">That model didn't work out</p>
           <p className="mt-2 break-words text-[15px] leading-relaxed text-ink-2">{error}</p>
+          {onAgain && <Button variant="ghost" className="on-stage mt-5" onClick={onAgain}>Try again</Button>}
         </div>
       </div>
     )
@@ -161,6 +164,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
     clearPreset?.()
   }, [presetGlbUrl, presetMaker, clearPreset])
   const [error, setError]                     = useState('')
+  const [lost, setLost]                       = useState(false) // the server could not be asked about the job
   const [elapsedMs, setElapsedMs]             = useState(0)
   const [history, setHistory]                 = useState(() => readHistory())
 
@@ -242,17 +246,25 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
           })
         } else if (data.status === 'failed') {
           pollRef.current = null
-          const msg = data.error || 'Worker reported failure'
+          const msg = whyFailed(data.error)
           setError(msg); setSubmitting(false)
           notify.error(msg, { title: "The model didn't work out" })
         }
       },
-      onError: (msg) => {
+      onError: (raw) => {
+        const msg = plain(raw)
         pollRef.current = null
+        setStatus('failed'); setLost(true)
         setError(msg); setSubmitting(false)
         notify.error(msg, { title: "The model didn't work out" })
       },
     })
+  }
+
+  // Out of sight, not failed: the 5090 may still be on it, so it is only looked at again.
+  const lookAgain = () => {
+    setLost(false); setError(''); setStatus('queued'); setSubmitting(true)
+    startPolling(jobId)
   }
 
   // Upload a local image file to /api/ai-video/upload-image (reusable —
@@ -267,7 +279,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
     setImageUploading(false)
     event.target.value = ''
     if (uploadError || !data?.url) {
-      notify.error(uploadError || 'Upload returned no URL', { title: 'The picture could not be uploaded' })
+      notify.error(uploadError || UNREADABLE, { title: 'The picture could not be uploaded' })
       return
     }
     setReferenceImageUrl(data.url)
@@ -276,7 +288,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
   const generate = async () => {
     const text = prompt.trim()
     if (!text || isWorking) return
-    setSubmitting(true); setError(''); setGlbUrl('')
+    setSubmitting(true); setError(''); setLost(false); setGlbUrl('')
     setStatus('queued'); setProgressMessage('Submitting…')
     setElapsedMs(0); startedAtRef.current = Date.now()
 
@@ -304,7 +316,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
     }
     const { data, error: subErr } = await submitMeshJob(payload)
     if (subErr || !data?.jobId) {
-      const msg = subErr || 'Failed to queue mesh job'
+      const msg = plain(subErr) || UNREADABLE
       setError(msg); setStatus('failed'); setSubmitting(false)
       notify.error(msg, { title: "The model didn't work out" })
       return
@@ -411,7 +423,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
             />
             {!stageState && <StageTools viewer={viewerRef} turning={autoRotate} onTurn={() => setAutoRotate(r => !r)} onShot={screenshot} large={fullscreen} onLarge={() => setFullscreen(f => !f)} />}
             {!stageState && !own && <MadeBy example={BUST} />}
-            <StageState kind={stageState} progressMessage={progressMessage} elapsedMs={elapsedMs} error={error} status={status} />
+            <StageState kind={stageState} progressMessage={progressMessage} elapsedMs={elapsedMs} error={error} status={status} onAgain={lost ? lookAgain : prompt.trim() ? generate : null} />
           </Stage>
         </div>
 

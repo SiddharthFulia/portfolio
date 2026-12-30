@@ -15,6 +15,7 @@ import { ModelMark, Progress } from './ModelTile'
 import { resolveGlbUrl } from './meshUrl'
 import { studioCss } from './studioBackdrop'
 import { dayOf, lastedFor, makerOf, momentOf, sizeOf, whyFailed } from './modelWords'
+import { unparsed } from '../../lib/plainError'
 
 function Facts({ row }) {
   const facts = [
@@ -32,7 +33,7 @@ function Facts({ row }) {
     ['Seed', row.seed],
     ['File', sizeOf(row.bytes)],
     ['Last report', row.status === 'completed' ? '' : row.progressMessage],
-    ['What the engine said', row.error],
+    ['What the engine said', unparsed(row.error)],
     ['Job', row.jobId],
   ].filter(([, v]) => v !== null && v !== undefined && v !== '')
   return (

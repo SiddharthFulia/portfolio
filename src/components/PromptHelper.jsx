@@ -6,6 +6,7 @@ import { promptCoach } from '../api/ai'
 import { TOUCH } from './aiVideo/touch'
 import { Result } from './redesign/motion'
 import { Button } from './ui'
+import { plain } from '../lib/plainError'
 import '../styles/video-studio.css'
 
 // ─── Family catalog ───────────────────────────────────────────────
@@ -154,7 +155,7 @@ export default function PromptHelper({
     setCoachLoading(true); setCoachError(''); setCoachResult(null)
     const { data, error: err } = await promptCoach({ idea: idea.trim(), family })
     setCoachLoading(false)
-    if (err) { setCoachError(err); return }
+    if (err || !data?.prompt) { setCoachError(plain(err) || 'No prompt came back. Try again, or say it in other words.'); return }
     setCoachResult(data)
   }
 
