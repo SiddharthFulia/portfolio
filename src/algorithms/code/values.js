@@ -14,6 +14,7 @@ export const hintOf = (type) => {
   const { base, depth } = typeOf(type)
   if (base === 'tree') return 'Level by level, null for a gap: 8, 3, 10, null, 6'
   if (base === 'list') return 'Such as 4, 8, 15'
+  if (base === 'calls') return ''
   return depth === 2 ? 'Such as [1, 4], [2, 6]' : depth ? `Such as ${EXAMPLE[base]}` : ''
 }
 
@@ -82,7 +83,12 @@ export function problemWith(call, input, drawn = true) {
     const numbers = [value].flat(3).filter((x) => typeof x === 'number')
     if (numbers.some((x) => x < (field.min ?? -1e9) || x > (field.max ?? 1e9))) return `${name}: only numbers from ${field.min ?? 'minus a billion'} to ${field.max ?? 'a billion'}.`
     if (field.letters && typeof value === 'string' && !new RegExp(`^[${field.letters}]*$`).test(value)) return `${name}: ${field.lettersSay ?? `only ${field.letters}`}.`
-    const [size] = sizes(value)
+    if (field.type === 'calls') {
+      const verbs = Object.entries(call.does), say = verbs.map(([v, { takes = {} }]) => [v, ...Object.keys(takes)].join(' ')).join(', ')
+      if (value.some(([verb, ...args]) => !call.does[verb] || Object.values(call.does[verb].takes ?? {}).length !== args.length)) return `${name}: use ${say}, with commas between them.`
+      for (const [verb, ...args] of value) for (const [i, type] of Object.values(call.does[verb].takes ?? {}).entries()) if ((typeOf(type).base in NUMBER) !== (typeof args[i] === 'number')) return `${name}: ${verb} takes a ${NAMES[typeOf(type).base]}.`
+    }
+    const [size] = sizes(typeOf(field.type).base === 'tree' ? value.filter((x) => x !== null) : value)
     if (size !== undefined && size < (field.least ?? 0)) return `${name}: at least ${field.least}, please.`
     if (drawn && size > (field.most ?? 12)) return `${name}: at most ${field.most ?? 12} fit into the diagram.`
   }
@@ -123,8 +129,9 @@ export function dice(seed) {
     word: (n, letters = 'abc') => Array.from({ length: n }, () => letters[int(0, letters.length - 1)]).join(''),
     shuffle: (list) => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = int(0, i); [out[i], out[j]] = [out[j], out[i]] } return out },
     // a binary tree of n values, level by level
-    tree: (n, f = () => int(1, 99)) => {
+    tree: (n, a = 1, b = 99) => {
       if (!n) return []
+      const f = () => int(a, b)
       const out = [f()]
       let made = 1, at = 0
       while (made < n) {

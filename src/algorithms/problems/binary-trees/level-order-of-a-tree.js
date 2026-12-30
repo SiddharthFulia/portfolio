@@ -1,0 +1,283 @@
+export default {
+  rank: 5,
+  title: 'Read a tree level by level',
+  also: ['level order traversal', 'breadth-first traversal of a binary tree'],
+  level: 'easy',
+  tags: ['tree', 'breadth-first search', 'depth-first search', 'queue'],
+  topics: ['trees', 'queues', 'graph-traversal'],
+  about: 'List the values of a binary tree floor by floor, each floor from left to right.',
+
+  task: [
+    'You get the `root` of a binary tree. Return its values as a list of levels: first the root alone, then its children, then their children, and so on.',
+    'Inside a level the values stand from left to right. An empty tree has no levels.',
+  ],
+  call: {
+    name: 'levels',
+    takes: { root: { type: 'tree', label: 'Tree, level by level', min: -99, max: 99, least: 0, most: 15 } },
+    gives: 'int[][]',
+  },
+  examples: [
+    { in: { root: [7, 4, 9, null, 5, 8, 11] }, out: [[7], [4, 9], [5, 8, 11]], why: 'The 4 has no left child, so the lowest level begins with its right child 5.' },
+    { in: { root: [3, 2, null, 1] }, out: [[3], [2], [1]], why: 'Every node has only a left child. Each level holds one value.' },
+    { in: { root: [] }, out: [], why: 'Without a root there is nothing to list.' },
+  ],
+  limits: ['0 to 10,000 nodes', 'each value between -1,000 and 1,000'],
+  random: (r, n = r.int(0, 12)) => ({ root: r.tree(n, -9, 40) }),
+  worst: (n) => ({ root: Array.from({ length: n }, (_, i) => i) }),
+
+  approaches: [
+    {
+      id: 'queue',
+      name: 'A queue, one level at a time',
+      time: 'O(n)', space: 'O(n)',
+      cost: 'Each node enters the queue once and leaves it once. The queue holds at most two neighbouring levels, up to half of all nodes.',
+      idea: [
+        'Put the root into a queue. The queue now holds exactly the first level.',
+        'Note how many nodes are in it. Take out just that many, write down their values, and put their children at the back. What remains is exactly the next level. Go on until the queue is empty.',
+      ],
+      right: 'Nodes leave the queue in the order in which they came. If a level stands there from left to right, its children are added from left to right as well, all of them behind the current level. So each round sees one complete level in the right order.',
+      use: 'The natural choice for anything that is asked per level: the largest value of each, the last one, the average.',
+      views: { tree: { type: 'tree', label: 'tree' }, waiting: { type: 'queue', label: 'queue' } },
+      *steps({ root: cells }) {
+        const kids = [], done = [], result = []
+        let at = 1
+        cells.forEach((v, i) => { kids[i] = []; if (v !== null) for (let s = 0; s < 2; s++, at++) if (at < cells.length && cells[at] !== null) kids[i].push(at) })
+        let waiting = cells.length ? [0] : []
+        const draw = (name, say, now, count) => ({
+          at: name, say, vars: { levels: result.length, ...(count === undefined ? {} : { 'left in level': count }) },
+          tree: { cells, tone: { good: done, kept: waiting, now: now === undefined ? [] : [now] } },
+          waiting: { cells: waiting.map((i) => cells[i]), tone: { kept: waiting.map((_, k) => k).filter((k) => count !== undefined && k < count) } },
+        })
+        if (!cells.length) { yield draw('empty', 'There is no root, so there are no levels.'); return [] }
+        yield draw('begin', `The root ${cells[0]} goes into the queue. That is the first level.`)
+        while (waiting.length) {
+          const level = []
+          let count = waiting.length
+          yield draw('level', `The queue holds ${count} ${count === 1 ? 'node' : 'nodes'}: one whole level.`, undefined, count)
+          while (count--) {
+            const node = waiting.shift()
+            level.push(cells[node])
+            waiting.push(...kids[node])
+            const born = kids[node].map((k) => cells[k])
+            yield draw('node', `Take ${cells[node]} from the front. ${born.length ? `Its ${born.length === 1 ? 'child' : 'children'} ${born.join(' and ')} ${born.length === 1 ? 'goes' : 'go'} to the back.` : 'It has no children.'}`, node, count)
+            done.push(node)
+          }
+          result.push(level)
+          yield draw('store', `Level ${result.length} is complete: ${level.join(', ')}.`)
+        }
+        yield draw('end', `The queue is empty. The tree has ${result.length} ${result.length === 1 ? 'level' : 'levels'}.`)
+        return result
+      },
+      code: {
+        python: `
+from collections import deque
+
+def levels(root):
+    if not root:                             #@ empty
+        return []                            #@ empty
+    result = []
+    waiting = deque([root])                  #@ begin
+    while waiting:
+        level = []
+        for _ in range(len(waiting)):        #@ level
+            node = waiting.popleft()         #@ node
+            level.append(node.value)         #@ node
+            if node.left:                    #@ node
+                waiting.append(node.left)    #@ node
+            if node.right:                   #@ node
+                waiting.append(node.right)   #@ node
+        result.append(level)                 #@ store
+    return result                            #@ end
+`,
+        js: `
+function levels(root) {
+  if (!root) return [];                      //@ empty
+  const result = [];
+  let waiting = [root];                      //@ begin
+  while (waiting.length > 0) {
+    const level = [], next = [];             //@ level
+    for (const node of waiting) {
+      level.push(node.value);                //@ node
+      if (node.left) next.push(node.left);   //@ node
+      if (node.right) next.push(node.right); //@ node
+    }
+    result.push(level);                      //@ store
+    waiting = next;
+  }
+  return result;                             //@ end
+}
+`,
+        java: `
+import java.util.*;
+
+class Solution {
+  static List<List<Integer>> levels(TreeNode root) {
+    List<List<Integer>> result = new ArrayList<>();
+    if (root == null) return result;                     //@ empty
+    Queue<TreeNode> waiting = new ArrayDeque<>();
+    waiting.add(root);                                   //@ begin
+    while (!waiting.isEmpty()) {
+      List<Integer> level = new ArrayList<>();
+      for (int count = waiting.size(); count > 0; count--) {   //@ level
+        TreeNode node = waiting.remove();                //@ node
+        level.add(node.value);                           //@ node
+        if (node.left != null) waiting.add(node.left);   //@ node
+        if (node.right != null) waiting.add(node.right); //@ node
+      }
+      result.add(level);                                 //@ store
+    }
+    return result;                                       //@ end
+  }
+}
+`,
+        cpp: `
+#include <queue>
+#include <vector>
+using namespace std;
+
+vector<vector<int>> levels(TreeNode* root) {
+  vector<vector<int>> result;
+  if (!root) return result;                              //@ empty
+  queue<TreeNode*> waiting;
+  waiting.push(root);                                    //@ begin
+  while (!waiting.empty()) {
+    vector<int> level;
+    for (int count = waiting.size(); count > 0; count--) {   //@ level
+      TreeNode* node = waiting.front();                  //@ node
+      waiting.pop();                                     //@ node
+      level.push_back(node->value);                      //@ node
+      if (node->left) waiting.push(node->left);          //@ node
+      if (node->right) waiting.push(node->right);        //@ node
+    }
+    result.push_back(level);                             //@ store
+  }
+  return result;                                         //@ end
+}
+`,
+      },
+    },
+    {
+      id: 'depth',
+      name: 'Go deep and sort by depth',
+      time: 'O(n)', space: 'O(h)',
+      cost: 'Besides the answer only the open calls are in memory, one per level: h is the height of the tree.',
+      idea: [
+        'Walk the tree down each branch, left before right, and carry the depth along. The value of a node belongs into the list with the number of its depth.',
+        'If the list for this depth does not exist yet, the walk is the first to arrive there: add an empty one.',
+      ],
+      right: 'The depth of a node is the number of its level, so each value lands in the right list. Of two nodes on the same level the left one is visited first, because the left side of every fork is finished before the right side begins.',
+      use: 'Short to write, and it needs little memory for wide trees. Be careful with very deep trees, where the calls pile up.',
+      views: { tree: { type: 'tree', label: 'tree' }, lists: { type: 'map', label: 'depth and its values' }, calls: { type: 'stack', label: 'open calls' } },
+      *steps({ root: cells }) {
+        const kids = [], done = [], open = [], result = []
+        let at = 1
+        cells.forEach((v, i) => { kids[i] = []; if (v !== null) for (let s = 0; s < 2; s++, at++) if (at < cells.length && cells[at] !== null) kids[i].push(at) })
+        const draw = (name, say, depth, tone = 'now') => ({
+          at: name, say, vars: depth === undefined ? {} : { depth },
+          tree: { cells, tone: { good: done, kept: open, now: open.slice(-1) } },
+          lists: { pairs: result.map((list, d) => [d, list]), tone: { [tone]: depth !== undefined && depth < result.length ? [depth] : [] } },
+          calls: { cells: open.map((i) => cells[i]) },
+        })
+        yield draw('begin', cells.length ? `Start at the root ${cells[0]} with depth 0.` : 'There is no root, so there are no levels.')
+        function* walk(i, depth) {
+          open.push(i)
+          const first = depth === result.length
+          if (first) result.push([])
+          result[depth].push(cells[i])
+          yield draw('store', `${cells[i]} has depth ${depth}. ${first ? 'Nobody was here before: begin a new list.' : 'Add it to the list of this depth.'}`, depth, first ? 'good' : 'now')
+          for (const k of kids[i]) yield* walk(k, depth + 1)
+          open.pop()
+          done.push(i)
+          if (open.length) yield draw('deeper', `Below ${cells[i]} all is done. Back to ${cells[open[open.length - 1]]}.`, depth - 1)
+        }
+        if (cells.length) yield* walk(0, 0)
+        yield draw('end', `Every node is in its list. The tree has ${result.length} ${result.length === 1 ? 'level' : 'levels'}.`)
+        return result
+      },
+      code: {
+        python: `
+def levels(root):
+    result = []
+
+    def walk(node, depth):
+        if not node:
+            return
+        if depth == len(result):             #@ store
+            result.append([])                #@ store
+        result[depth].append(node.value)     #@ store
+        walk(node.left, depth + 1)           #@ deeper
+        walk(node.right, depth + 1)          #@ deeper
+
+    walk(root, 0)                            #@ begin
+    return result                            #@ end
+`,
+        js: `
+function levels(root) {
+  const result = [];
+
+  function walk(node, depth) {
+    if (!node) return;
+    if (depth === result.length) result.push([]);   //@ store
+    result[depth].push(node.value);                 //@ store
+    walk(node.left, depth + 1);                     //@ deeper
+    walk(node.right, depth + 1);                    //@ deeper
+  }
+
+  walk(root, 0);                                    //@ begin
+  return result;                                    //@ end
+}
+`,
+        java: `
+import java.util.*;
+
+class Solution {
+  static List<List<Integer>> levels(TreeNode root) {
+    List<List<Integer>> result = new ArrayList<>();
+    walk(root, 0, result);                                       //@ begin
+    return result;                                               //@ end
+  }
+
+  static void walk(TreeNode node, int depth, List<List<Integer>> result) {
+    if (node == null) return;
+    if (depth == result.size()) result.add(new ArrayList<>());   //@ store
+    result.get(depth).add(node.value);                           //@ store
+    walk(node.left, depth + 1, result);                          //@ deeper
+    walk(node.right, depth + 1, result);                         //@ deeper
+  }
+}
+`,
+        cpp: `
+#include <vector>
+using namespace std;
+
+void walk(TreeNode* node, int depth, vector<vector<int>>& result) {
+  if (!node) return;
+  if (depth == (int)result.size()) result.push_back({});         //@ store
+  result[depth].push_back(node->value);                          //@ store
+  walk(node->left, depth + 1, result);                           //@ deeper
+  walk(node->right, depth + 1, result);                          //@ deeper
+}
+
+vector<vector<int>> levels(TreeNode* root) {
+  vector<vector<int>> result;
+  walk(root, 0, result);                                         //@ begin
+  return result;                                                 //@ end
+}
+`,
+      },
+    },
+  ],
+
+  mistakes: [
+    { title: 'Asking for the size of the queue again and again', text: 'The queue grows while its level is read. Note its length once, before the round begins, or two levels run together.' },
+    { title: 'Putting empty children into the queue', text: 'Check a child before it goes in. If you allow empty ones, you have to test for them when they come out.' },
+    { title: 'Forgetting the empty tree', text: 'Without a root the first line that reads `root.value` fails. Return an empty list before anything else.' },
+  ],
+  questions: [
+    { q: 'How is a tree written as a list?', a: 'Level by level from left to right, with null where a child is missing. Below a missing child nothing is written. So [7, 4, 9, null, 5] means that 4 has no left child and that 5 is its right one.' },
+    { q: 'Is this the same as breadth-first search?', a: 'Yes. Breadth-first search on a graph goes outwards in rings around the start. In a tree the rings around the root are the levels, and no node can be reached twice.' },
+    { q: 'Which way needs less memory?', a: 'It depends on the shape. A wide, flat tree fills the queue, while the deep walk keeps only one path. In a tree that is one long chain it is the other way round.' },
+    { q: 'How do I read the levels from the bottom up?', a: 'Collect them as usual and turn the list of levels around at the end. That costs nothing extra worth counting.' },
+  ],
+  related: ['count-connected-groups', 'shortest-path-in-a-weighted-graph'],
+}

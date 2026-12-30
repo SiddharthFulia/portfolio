@@ -283,7 +283,7 @@ const BUILD = {
     const each = inputs.map((input, i) => {
       const args = given('java', problem, input).join(', ')
       if (!isClass(problem)) return `  static Object run${i}() { return Solution.${problem.call.name}(${args}); }`
-      const lines = verbs(problem, input).map((v) => (problem.call.does[v[0]].gives === 'void' ? `it.${wordsOf('java', problem, v)}; out.add(null);` : `out.add(it.${wordsOf('java', problem, v)});`))
+      const lines = verbs(problem, input).map((v) => ((problem.call.does[v[0]].gives ?? 'void') === 'void' ? `it.${wordsOf('java', problem, v)}; out.add(null);` : `out.add(it.${wordsOf('java', problem, v)});`))
       return `  static Object run${i}() {\n    ${problem.call.name} it = new ${problem.call.name}(${args});\n    java.util.List<Object> out = new java.util.ArrayList<>();\n    ${lines.join('\n    ')}\n    return out;\n  }`
     })
     const main = wants
@@ -310,7 +310,7 @@ const BUILD = {
       const args = given('cpp', problem, input), names = keys.map(([key]) => `${key}_`)
       const set = args.map((a, n) => `auto ${names[n]} = ${a};`).join(' ')
       if (!isClass(problem)) return `void run${i}(std::ostream& out) { ${set} auto got = ${problem.call.name}(${names.join(', ')}); page::show(out, got); }`
-      const calls = verbs(problem, input).map((v) => (problem.call.does[v[0]].gives === 'void' ? `it.${wordsOf('cpp', problem, v)}; out << "null";` : `page::show(out, it.${wordsOf('cpp', problem, v)});`))
+      const calls = verbs(problem, input).map((v) => ((problem.call.does[v[0]].gives ?? 'void') === 'void' ? `it.${wordsOf('cpp', problem, v)}; out << "null";` : `page::show(out, it.${wordsOf('cpp', problem, v)});`))
       return `void run${i}(std::ostream& out) {\n  ${set} ${problem.call.name} it${names.length ? `(${names.join(', ')})` : ''};\n  out << "[";\n  ${calls.join('\n  out << ",";\n  ')}\n  out << "]";\n}`
     })
     const main = wants

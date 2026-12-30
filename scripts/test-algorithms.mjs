@@ -100,7 +100,7 @@ for (const p of sound) {
       if (error) { say(`steps fail ${of}: ${error.message}`); told++; continue }
       if (tooLong) { say(`more than ${MOST_STEPS} steps ${of}`); told++; continue }
       if (!frames.length) { say(`no steps ${of}`); told++; continue }
-      if (i < examples.length && (frames.length < 2 || frames.length > 90)) say(`${frames.length} steps for example ${i + 1}, 2 to 90 are asked for`)
+      if (i < examples.length && (frames.length < (i ? 1 : 4) || frames.length > 90)) say(`${frames.length} steps for example ${i + 1}, ${i ? 1 : 4} to 90 are asked for`)
       if (answer === undefined || !right(answer, i)) { say(`steps end with ${spell(answer)} ${of}, not ${spell(wants[i])}`); told++ }
       frames.forEach((f, n) => {
         if (told >= 4) return
