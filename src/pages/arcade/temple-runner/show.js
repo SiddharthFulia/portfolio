@@ -129,8 +129,8 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
       if (!l) return
       if (l.gone || l.s < s - 4) { for (let k = 0; k < MARKS; k++) marks.hide(first + k); charms[slot] = null; return }
       const [deep, pale, mid] = CHARM[l.kind], beat = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(now * 3 + slot)
-      marks.set(first, { x: l.x, y: 1.05, z: l.z, size: 2.5 + beat * 0.3, color: mid, a: 0.42 })
-      marks.set(first + 1, { x: l.x, y: 0.04, z: l.z, size: 2.3, color: mid, a: 0.75, flat: true })
+      marks.set(first, { x: l.x, y: 1.05, z: l.z, size: 2.6 + beat * 0.3, color: mid, a: 0.5 })
+      marks.set(first + 1, { x: l.x, y: 0.04, z: l.z, size: 2.5, color: deep, a: 0.95, flat: true })
       marks.set(first + 2, { x: l.x, y: 2.5, z: l.z, size: 1.5, color: pale, a: 0.2 + beat * 0.1 })
       for (let k = 3; k < MARKS; k++) {
         const a = (calm() ? 0 : now * (l.kind === 'magnet' ? 1.7 : 1.1)) + k * 1.257, r = 0.68 + 0.12 * Math.sin(now * 2.3 + k * 2)
@@ -142,12 +142,12 @@ export default async function makeShow(canvas, { id, calm, frame, onLost, onCall
   // The shield lies down over a hole and carries the runner across.
   const layBridge = (run, dt) => {
     const l = end ? null : live.find((g) => g.kind === 'gap' && g.thing.lane === run.lane && g.s - s < 3 && g.s - s > -1.5 && (g.thing.hit || (run.layers > 0 && run.height <= 0)))
-    if (l && span?.l !== l) { if (span) world.take('bridge', span.i); span = { l, k: 0, i: world.put('bridge', l.x, -0.13, l.z, l.turn, 0.01) } }
+    if (l && span?.l !== l) { if (span) world.take('bridge', span.i); span = { l, k: 0, i: world.put('bridge', l.x, 0.03, l.z, l.turn, 0.01) } }
     if (!span) return
     span.k = near(span.k, l ? 1 : 0, l ? 15 : 11, dt)
     if (!l && span.k < 0.03) { world.take('bridge', span.i); marks.hide(MARKS * 3); span = null; return }
-    world.place('bridge', span.i, { x: span.l.x, y: -0.13, z: span.l.z, turn: span.l.turn, size: Math.max(0.01, span.k) })
-    marks.set(MARKS * 3, { x: span.l.x, y: 0.06, z: span.l.z, size: 4.2 * span.k, color: '#8df0c4', a: 0.5, flat: true })
+    world.place('bridge', span.i, { x: span.l.x, y: 0.03, z: span.l.z, turn: span.l.turn, size: Math.max(0.01, span.k) })
+    marks.set(MARKS * 3, { x: span.l.x, y: 0.06, z: span.l.z, size: 5 * span.k, color: '#8df0c4', a: 0.32, flat: true })
   }
   const PETALS = { color: ['#ff7a5c', '#ffb08a', '#ffd9a0', '#fff1d8'], add: 2, size: 0.11, life: 2.2, fall: 1.5, up: 3.4, speed: 2.6 }
 
