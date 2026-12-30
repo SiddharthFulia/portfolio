@@ -475,7 +475,7 @@ export default {
       await page.getByRole("button", { name: "Take San Francisco away" }).click();
       help.assert(/from 14:30 to 18:00/.test(await page.locator(".ma-good").innerText()), `the overlap: ${await page.locator(".ma-good").innerText()}`);
       // a first place whose own day has 23 hours: 14:00 there is 14:00, and the working hours are its own
-      await page.getByRole("button", { name: "Take Mumbai away" }).click(); await page.getByLabel("Day in London").fill("2027-03-28"); await page.getByLabel("Time in London", { exact: true }).fill("14:00");
+      await page.getByRole("button", { name: "Mumbai is the first place" }).click(); await page.getByLabel("Day in London").fill("2027-03-28"); await page.getByLabel("Time in London", { exact: true }).fill("14:00");
       help.assert((await now()) === "14:00", `14:00 on a day with 23 hours is ${await now()}`); help.assert(await page.getByText("It has 23 hours").isVisible(), "a day of 23 hours"); await add("berlin", "Berlin"); help.assert((await now()) === "14:00,15:00", `Berlin says ${await now()}`);
       help.assert(/from 09:00 to 17:00/.test(await page.locator(".ma-good").innerText()), `the overlap on that day: ${await page.locator(".ma-good").innerText()}`);
       await page.getByRole("button", { name: "Now", exact: true }).click(); const got = await now(); help.assert([0, 60000].some((off) => got.startsWith(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }).format(Date.now() - off))), `now in London is ${got}`);
@@ -522,6 +522,10 @@ export default {
       await page.waitForTimeout(200); await page.getByRole("button", { name: "Stop", exact: true }).click();
       const says = (await page.getByRole("timer").innerText()).trim(); help.assert(/^1:00:0[01]\.\d\d$/.test(says), `after an hour it says ${says}`);
       help.assert((await page.locator(".ma-laps li").count()) === 1, "one lap"); await page.getByRole("button", { name: "Reset" }).click(); help.assert(/^0:00\.00$/.test((await page.getByRole("timer").innerText()).trim()), "back to zero");
+      // the keys: space starts and stops, Enter takes a lap, and a reload changes nothing
+      await page.waitForTimeout(700); await page.reload(); await page.getByRole("button", { name: "Start", exact: true }).waitFor(); await page.keyboard.press("Space"); await page.waitForTimeout(200); await page.keyboard.press("Enter"); await page.waitForTimeout(200); await page.keyboard.press("Enter");
+      help.assert((await page.locator(".ma-laps li").count()) === 2, "two laps by key"); await page.waitForTimeout(700); await page.reload(); await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+      help.assert((await page.locator(".ma-laps li").count()) === 2 && /^0:0[1-9]/.test((await page.getByRole("timer").innerText()).trim()), `after a reload it says ${await page.getByRole("timer").innerText()}`);
     } },
   ],
   "online-timer": [
@@ -533,6 +537,11 @@ export default {
       await page.getByRole("button", { name: "Pause" }).click(); const held = await left(); await page.waitForTimeout(1200); help.assert(held === (await left()), "it holds");
       await page.getByRole("button", { name: "Go on" }).click(); await page.evaluate(() => { const o = Date.now.bind(Date); Date.now = () => o() + 400000; }); await page.waitForTimeout(400); help.assert(await page.getByText("Time is up").first().isVisible(), "it is up");
       await page.getByRole("button", { name: "Reset" }).click(); await page.getByLabel("Minutes", { exact: true }).fill("0"); help.assert(await page.getByRole("button", { name: "Start", exact: true }).isDisabled(), "no time, no start");
+      await page.waitForTimeout(700); await page.reload(); await page.getByRole("button", { name: "Start", exact: true }).waitFor();
+      await page.getByLabel("Minutes", { exact: true }).fill("1.5"); help.assert((await left()) === "1:30", `one and a half minutes are ${await left()}`);
+      await page.getByLabel("Minutes", { exact: true }).press("Enter"); await page.getByRole("button", { name: "+1 min" }).click(); await page.waitForTimeout(300); help.assert(/^2:(30|2\d)$/.test(await left()), `a minute longer: ${await left()}`);
+      await page.waitForTimeout(700); await page.reload(); await page.getByRole("button", { name: "Pause" }).waitFor(); help.assert(/^2:(2\d|1\d)$/.test(await left()), `it goes on after a reload: ${await left()}`);
+      await page.getByRole("button", { name: "Reset" }).click(); help.assert((await left()) === "1:30", `the extra minute is gone again: ${await left()}`);
     } },
   ],
   "pomodoro-timer": [
@@ -557,6 +566,8 @@ export default {
       await page.getByRole("button", { name: "3", exact: true }).click(); help.assert((await page.locator(".ma-beats li").count()) === 3, "three beats");
       await page.getByRole("button", { name: "Start" }).click(); await page.waitForFunction(() => document.querySelector(".ma-beats li[data-on]"), null, { timeout: 5000 }); await page.getByRole("button", { name: "Stop" }).click();
       await page.waitForTimeout(200); help.assert((await page.locator(".ma-beats li[data-on]").count()) === 0, "it stops");
+      const tap = page.getByRole("button", { name: /Tap the tempo/ }); for (let i = 0; i < 6; i++) { await tap.click(); await page.waitForTimeout(460); }
+      const bpm = Number(await page.locator(".ma-bpm b").innerText()); help.assert(bpm > 95 && bpm < 131, `taps half a second apart are ${bpm} beats a minute`);
     } },
   ],
   "sunrise-sunset": [

@@ -9,31 +9,56 @@ import { startValues } from "../../parts/values";
 import { spell } from "./dates.js";
 import { between, day, dayNumber, daysAndRest, fromNumber, iso, say, today } from "./days.js";
 import { count } from "./say.js";
-import { useNow, useTab } from "./Timers";
+import { useKeys, useNow, useTab } from "./Timers";
 import "./look.css";
 import "./timers.css";
 
 /** 83.456 -> ["1:23", ".45"] */
 const exact = (s) => { const t = Math.floor(s * 100 + 1e-6), h = Math.floor(t / 360000), m = Math.floor(t / 6000) % 60, sec = Math.floor(t / 100) % 60; return [`${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(sec).padStart(2, "0")}`, `.${String(t % 100).padStart(2, "0")}`]; };
+const round = (share, r) => { const a = share * 2 * Math.PI; return [100 + r * Math.sin(a), 100 - r * Math.cos(a)].map((v) => v.toFixed(2)); };
+/** The face of a stopwatch: sixty seconds around the edge, the minutes of an hour on the thin ring, and a mark for each lap. */
+function Dial({ gone, laps, children }) {
+  const at = (gone % 60) / 60, [tx, ty] = round(at, 92), [bx, by] = round(at, 74), min = (gone % 3600) / 3600, all = 2 * Math.PI * 66;
+  return (
+    <div className="ma-dial">
+      <svg viewBox="0 0 200 200" aria-hidden>
+        <circle className="ma-dial-face" cx="100" cy="100" r="97" />
+        {Array.from({ length: 60 }, (_, i) => { const [x1, y1] = round(i / 60, 93), [x2, y2] = round(i / 60, i % 5 ? 89 : 85); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} data-five={i % 5 ? undefined : true} />; })}
+        {Array.from({ length: 12 }, (_, i) => { const [x, y] = round(i / 12, 78); return <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">{i * 5 || 60}</text>; })}
+        <circle className="ma-dial-ring" cx="100" cy="100" r="66" /><circle className="ma-dial-min" cx="100" cy="100" r="66" transform="rotate(-90 100 100)" style={{ strokeDasharray: all, strokeDashoffset: all * (1 - min) }} />
+        {laps.slice(-60).map((l) => { const [x1, y1] = round((l.at % 60) / 60, 97), [x2, y2] = round((l.at % 60) / 60, 86); return <line key={l.n} className="ma-dial-lap" data-is={l.is} x1={x1} y1={y1} x2={x2} y2={y2} />; })}
+        <line className="ma-dial-hand" x1={bx} y1={by} x2={tx} y2={ty} />
+      </svg>
+      <div>{children}</div>
+    </div>
+  );
+}
 export const stopwatch = {
   kind: "page", start: { from: 0, before: 0, laps: [] }, titleOf: (s) => `${s.laps.length} laps`,
   Page({ work }) {
     const { state: s, set } = work, runs = s.from > 0, now = useNow(runs, 40), gone = s.before + (runs ? Math.max(0, now - s.from) / 1000 : 0);
     const change = (more) => set((x) => ({ ...x, ...more })), real = () => s.before + (runs ? (Date.now() - s.from) / 1000 : 0), [big, small] = exact(gone);
     useTab(runs ? big : "");
-    const laps = s.laps.map((t, i) => ({ n: i + 1, at: t, long: t - (s.laps[i - 1] ?? 0) })), sorted = [...laps].sort((a, b) => a.long - b.long), best = laps.length > 1 && sorted[0].n, worst = laps.length > 1 && sorted.at(-1).n;
+    const laps = s.laps.map((t, i) => ({ n: i + 1, at: t, long: t - (s.laps[i - 1] ?? 0) })), sorted = [...laps].sort((a, b) => a.long - b.long), far = Math.max(...laps.map((l) => l.long), 0.01);
+    if (laps.length > 1) { sorted[0].is = "best"; sorted.at(-1).is = "worst"; }
+    const flip = () => change(runs ? { from: 0, before: real() } : { from: Date.now() }), lap = () => s.laps.length < 999 && change({ laps: [...s.laps, real()] });
+    useKeys({ space: flip, enter: runs ? lap : undefined });
     return (
       <div className="tl-panel ma-timer">
         <div className="ma-runner">
-          <p className="ma-watch" role="timer" aria-label="Time so far">{big}<small>{small}</small></p>
+          <Dial gone={gone} laps={laps}>
+            <p className="ma-watch" role="timer" aria-label="Time so far" style={{ "--len": big.length }}>{big}<small>{small}</small></p>
+            <p className="ma-then">{laps.length ? `lap ${laps.length + 1}: ${exact(Math.max(0, gone - laps.at(-1).at)).join("")}` : runs ? "running" : s.before ? "stopped" : "ready"}</p>
+          </Dial>
           <div className="tl-actions ma-keys">
-            <Button variant="primary" className="!min-h-[52px] !px-7" onClick={() => change(runs ? { from: 0, before: real() } : { from: Date.now() })} icon={runs ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}>{runs ? "Stop" : s.before ? "Go on" : "Start"}</Button>
-            {runs && <Button variant="secondary" className="!min-h-[52px]" disabled={s.laps.length > 998} onClick={() => change({ laps: [...s.laps, real()] })} icon={<Flag size={17} aria-hidden />}>Lap</Button>}
+            <Button variant="primary" className="!min-h-[52px] !px-7" onClick={flip} icon={runs ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}>{runs ? "Stop" : s.before ? "Go on" : "Start"}</Button>
+            {runs && <Button variant="secondary" className="!min-h-[52px]" disabled={s.laps.length > 998} onClick={lap} icon={<Flag size={17} aria-hidden />}>Lap</Button>}
             {!runs && s.before > 0 && <Button variant="secondary" className="!min-h-[52px]" onClick={() => change({ before: 0, laps: [] })} icon={<RotateCcw size={17} aria-hidden />}>Reset</Button>}
           </div>
+          <p className="tl-hint ma-keyhint">The space bar starts and stops, Enter takes a lap.</p>
           {laps.length > 0 && (
             <>
-              <ol className="ma-laps" reversed aria-label="Laps">{[...laps].reverse().slice(0, 200).map((l) => <li key={l.n} data-is={l.n === best ? "best" : l.n === worst ? "worst" : undefined}><small>Lap {l.n}</small><b>{exact(l.long).join("")}</b><span>{exact(l.at).join("")}</span><small>{l.n === best ? "fastest" : l.n === worst ? "slowest" : ""}</small></li>)}</ol>
+              <ol className="ma-laps" reversed aria-label="Laps">{[...laps].reverse().slice(0, 200).map((l) => <li key={l.n} data-is={l.is} style={{ "--long": l.long / far }}><small>Lap {l.n}</small><b>{exact(l.long).join("")}</b><span>{exact(l.at).join("")}</span><small>{l.is === "best" ? "fastest" : l.is === "worst" ? "slowest" : ""}</small></li>)}</ol>
               <CopyButton label="Copy laps" text={["Lap,Time,Total", ...laps.map((l) => `${l.n},${exact(l.long).join("")},${exact(l.at).join("")}`)].join("\n")} />
             </>
           )}
