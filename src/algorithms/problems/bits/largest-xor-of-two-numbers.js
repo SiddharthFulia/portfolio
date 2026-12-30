@@ -330,10 +330,12 @@ int mostPoints(const vector<int>& cards) {
       ],
       right: 'A 1 at a place is worth more than everything below it, so it is right to take it whenever two cards allow it. The test is exact: `a ^ b = goal` holds exactly when `a ^ goal = b`. And after each place there is a pair of cards that makes the beginning found so far. After the last place this pair makes the whole answer.',
       use: 'When only the largest value is asked for, once. The code is much shorter than with a tree, and it needs less memory. Asking for the best answer place by place helps with AND and OR too.',
-      views: { bits: { type: 'grid', label: 'the beginnings of the cards' }, answer: { type: 'grid', label: 'the beginning you want' }, starts: { type: 'set', label: 'set of beginnings' } },
+      views: { bits: { type: 'grid', label: 'beginnings of the cards, below them the goal' }, starts: { type: 'set', label: 'set of beginnings' } },
       *steps({ cards }) {
         const width = widthOf(cards), rows = cards.map((x) => [...digits(x, width)]), top = worthOf(width)
-        const draw = (at, say, vars, tone, goal, answerTone, starts, setTone) => ({ at, say, vars, bits: { rows, top, left: cards, tone }, answer: { rows: [[...goal, ...Array(width - goal.length).fill('')]], top, left: ['goal'], tone: answerTone }, starts: { cells: starts, tone: setTone } })
+        // The goal is the last row, so that each place stands under the same place of the cards
+        const last = cards.length, joined = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, [...(a[k] ?? []), ...(b[k] ?? []).map((c) => [last, c])]]))
+        const draw = (at, say, vars, tone, goal, goalTone, starts, setTone) => ({ at, say, vars, bits: { rows: [...rows, [...goal, ...Array(width - goal.length).fill('')]], top, left: [...cards, 'goal'], tone: joined(tone, goalTone) }, starts: { cells: starts, tone: setTone } })
         const lower = (c) => cards.flatMap((_, r) => range(c, width).map((k) => [r, k]))
         let best = 0
         yield draw('begin', `Look for the answer itself, digit by digit, the most valuable one first: ${top[0]}. ${Math.max(...cards) ? 'Above it all cards have a 0, so nothing can be won there.' : 'All cards are 0, so nothing can be won.'}`, { best: '0' }, { gone: lower(1) }, '', {}, [], {})
@@ -344,10 +346,10 @@ int mostPoints(const vector<int>& cards) {
           best = hit === undefined ? 2 * best : goal
           const two = hit === undefined ? [] : [hit, partner(hit)].map((s) => rows.findIndex((row) => row.slice(0, c + 1).join('') === s))
           yield draw(['starts', hit === undefined ? 'zero' : 'one'], hit === undefined ? `Can the answer begin with ${text}? No beginning has its partner in the set. So the place worth ${top[c]} becomes a 0: ${digits(best, c + 1)}.` : `Can the answer begin with ${text}? Then ${hit} needs the partner ${partner(hit)}, and that is in the set. So the place worth ${top[c]} is a 1.`, { best: digits(best, c + 1) },
-            { gone: lower(c + 1), good: two.flatMap((r) => range(0, c + 1).map((k) => [r, k])) }, text, { [hit === undefined ? 'bad' : 'good']: [[0, c]], kept: range(0, c).map((k) => [0, k]) }, starts, { good: hit === undefined ? [] : [hit, partner(hit)] })
+            { gone: lower(c + 1), good: two.flatMap((r) => range(0, c + 1).map((k) => [r, k])) }, text, { [hit === undefined ? 'bad' : 'good']: [c], kept: range(0, c) }, starts, { good: hit === undefined ? [] : [hit, partner(hit)] })
         }
         const a = cards.findIndex((x) => cards.some((y) => (x ^ y) === best)), b = cards.findIndex((y) => (cards[a] ^ y) === best)
-        yield draw('done', `All places are decided: ${digits(best, width)} is ${best}. ${cards[a]} and ${cards[b]} make it.`, { best: digits(best, width) }, { good: [a, b].flatMap((r) => range(0, width).map((k) => [r, k])) }, digits(best, width), { good: range(0, width).map((k) => [0, k]) }, [], {})
+        yield draw('done', `All places are decided: ${digits(best, width)} is ${best}. ${cards[a]} and ${cards[b]} make it.`, { best: digits(best, width) }, { good: [a, b].flatMap((r) => range(0, width).map((k) => [r, k])) }, digits(best, width), { good: range(0, width) }, [...new Set(cards.map((x) => digits(x, width)))], { good: [digits(cards[a], width), digits(cards[b], width)] })
         return best
       },
       code: {

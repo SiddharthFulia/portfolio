@@ -155,7 +155,7 @@ vector<int> lampsFor(int n) {
       ],
       right: 'The list always covers all numbers below some power of two, say below 8. Adding 8 to such a number turns on exactly one lamp that was off, and no other lamp changes. So the entry for 8 + i is the entry for i plus one, and it is right if the earlier one was.',
       use: 'When you want to see the pattern, or build the list by hand. The same doubling lists all subsets of a set: first those without the new element, then the same ones with it.',
-      views: { bits: { type: 'grid', label: 'one lamp more in front' }, counts: { type: 'row', label: 'counts' } },
+      views: { bits: { type: 'grid', label: 'the same lamps again, with a new one on' }, counts: { type: 'row', label: 'counts' } },
       *steps({ n }) {
         const places = placesOf(n), counts = [0]
         const draw = (at, say, vars, rows, tone, look) => ({ at, say, vars: { n, ...vars }, bits: { rows: rows.map((x) => bitsOf(x, places)), top: worth(places), left: rows, tone }, counts: { cells: [...counts, ...Array(n + 1 - counts.length).fill('')], tone: look } })
@@ -163,8 +163,9 @@ vector<int> lampsFor(int n) {
         while (counts.length <= n) {
           const size = counts.length, from = counts.slice(0, n + 1 - size)
           counts.push(...from.map((x) => x + 1))
-          const last = size + from.length - 1
-          yield draw('copy', `${span(size, last)} ${from.length === 1 ? 'is' : 'are'} ${span(0, from.length - 1)} with the lamp worth ${size} on as well. So copy ${listed(from.slice(0, 8))}, and add one ${from.length === 1 ? 'to it' : 'to each'}.`, { size }, from.length === 1 ? [0, size] : [from.length - 1, last], { pair: onesAt(from.length - 1, places), good: [...onesAt(from.length - 1, places).map(([, c]) => [1, c])], now: [[1, places - 1 - Math.log2(size)]] }, { pair: range(0, from.length), good: range(size, last + 1) })
+          // Up to four numbers of the block, and below them the same ones with the new lamp
+          const last = size + from.length - 1, some = range(0, Math.min(from.length, 4)), lamp = places - 1 - Math.log2(size)
+          yield draw('copy', `${span(size, last)} ${from.length === 1 ? 'is' : 'are'} ${span(0, from.length - 1)} with the lamp worth ${size} on as well. So copy ${listed(from.slice(0, 8))}, and add one ${from.length === 1 ? 'to it' : 'to each'}.`, { size }, [...some, ...some.map((x) => size + x)], { pair: some.flatMap((x) => onesAt(x, places, x)), good: some.flatMap((x) => onesAt(x, places, some.length + x)), now: some.map((x) => [some.length + x, lamp]) }, { pair: range(0, from.length), good: range(size, last + 1) })
         }
         yield draw('done', `The list has reached ${n}. That makes ${n + 1} ${n ? 'entries' : 'entry'}.`, { size: counts.length }, [n], {}, { good: range(0, n + 1) })
         return counts

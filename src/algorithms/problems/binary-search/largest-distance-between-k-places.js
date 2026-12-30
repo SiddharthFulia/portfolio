@@ -11,9 +11,9 @@ const some = (xs) => (xs.length > 5 ? `${xs.slice(0, 5).join(', ')} and more` : 
 // For the drawing: where spots are passed over because they are too close to the last person.
 // Only as many as have room for their names side by side
 const keptFree = (sorted, places, distance) => {
-  const out = {}, end = sorted.at(-1), room = 0.25 * (end - sorted[0])
+  const out = {}, end = sorted.at(-1), room = end - sorted[0]
   let last = -Infinity
-  for (const i of places) if (sorted[i + 1] < sorted[i] + distance && sorted[i] - last >= room) { last = sorted[i]; out[`${last} + ${distance}`] = [last, Math.min(end, last + distance), 'pair'] }
+  for (const i of places) if (sorted[i + 1] < sorted[i] + distance && sorted[i] - last >= 0.2 * room && end - sorted[i] >= 0.15 * room) { last = sorted[i]; out[`${last} + ${distance}`] = [last, Math.min(end, last + distance), 'pair'] }
   return out
 }
 const passed = (sorted, places) => range(0, sorted.length).filter((i) => !places.includes(i))
