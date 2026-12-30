@@ -224,7 +224,8 @@ const FACES = [["Work Sans, system-ui, sans-serif", "Sans"], ["Instrument Serif,
 const textCss = (s) => {
   const list = sorted(s).map((x) => `${write(read(x.color))} ${round(x.at)}%`), turn = s.moves ? [...sorted(s), ...sorted(s).slice(0, -1).reverse()].map((x, i, l) => `${write(read(x.color))} ${round((i / (l.length - 1)) * 100)}%`) : list;
   // a flowing one goes from left to right: any other direction shows a seam where the strip starts again
-  return { background: `linear-gradient(${s.moves ? 90 : s.angle}deg, ${turn.join(", ")})`, ...(s.moves ? { "background-size": "200% 100%" } : {}), "-webkit-background-clip": "text", "background-clip": "text", color: "transparent", ...(s.moves ? { animation: `flow ${s.seconds}s linear infinite` } : {}) };
+  // not the short `background`: whenever that one is written anew it takes the cut to the letters away again
+  return { "background-image": `linear-gradient(${s.moves ? 90 : s.angle}deg, ${turn.join(", ")})`, ...(s.moves ? { "background-size": "200% 100%" } : {}), "-webkit-background-clip": "text", "background-clip": "text", color: "transparent", ...(s.moves ? { animation: `flow ${s.seconds}s linear infinite` } : {}) };
 };
 const FLOW = "@keyframes flow {\n  to { background-position: -200% 0; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .title { animation: none; }\n}";
 export const gradientText = studio({
@@ -246,7 +247,7 @@ export const gradientText = studio({
     </>
   ),
   fields: [{ id: "size", label: "Size", type: "slider", min: 24, max: 160, unit: " px" }, { id: "back", label: "Page behind it", type: "color", wide: true }, { id: "moves", label: "Let it flow", type: "switch" }, { id: "seconds", label: "One round takes", type: "slider", min: 2, max: 20, unit: " s", when: (v) => v.moves }],
-  code: (s) => [["CSS", `${rule(textCss(s), ".title")}${s.moves ? `\n\n${FLOW}` : ""}`], ["Tailwind", tailwind(textCss(s))]].slice(0, s.moves ? 1 : 2),
+  code: (s) => [["CSS", `${rule(textCss(s), ".title")}${s.moves ? `\n\n${FLOW}` : ""}`], ["Tailwind", `${tailwind({ "background-image": textCss(s)["background-image"] })} bg-clip-text text-transparent`]].slice(0, s.moves ? 1 : 2),
   note: "Every stop needs enough contrast to the page: check the weakest one. Selected words need a colour of their own, for example ::selection { color: #000 }.",
   titleOf: (s) => s.text,
 });

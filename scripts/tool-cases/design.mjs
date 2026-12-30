@@ -243,6 +243,10 @@ export default {
     { do: async (page) => { // a flowing one starts again without a seam only from left to right
       await page.getByLabel('Let it flow').click(); assert.match(await code(page, 'CSS'), /linear-gradient\(90deg/); assert.equal(await page.getByRole('slider', { name: 'Angle' }).count(), 0)
     } },
+    { do: async (page) => { // the letters stay cut out when only the colours change
+      for (const name of ['Sea', 'Gold', 'Ink']) { await preset(page, name); assert.equal(await page.locator('[data-out]').evaluate((e) => getComputedStyle(e).backgroundClip), 'text', name) }
+      assert.match(await code(page, 'Tailwind'), /^\[background-image:linear-gradient\([^ ]+\)\] bg-clip-text text-transparent$/)
+    } },
     { do: async (page) => same(page, await code(page, 'CSS'), '.title', ['background-image', 'background-clip', 'color', '-webkit-text-fill-color'], {}) },
     { do: async (page) => { await page.getByLabel('Let it flow').click(); const css = await code(page, 'CSS'); assert.match(css, /@keyframes/); assert.match(css, /prefers-reduced-motion/); const p = await empty(page, css, '<h1 class="title">Words</h1>'); await p.emulateMedia({ reducedMotion: 'no-preference' }); assert.equal(await p.locator('.title').evaluate((e) => e.getAnimations().length), 1); await p.close() } },
     { do: async (page) => { await field(page, 'Words').fill(''); assert.match(await page.locator('[data-out]').innerText(), /\w/); await field(page, 'Words').fill('<b>x</b>'); assert.equal(await page.locator('[data-out]').innerText(), '<b>x</b>') } },
