@@ -199,15 +199,16 @@ export default function makeBoard(canvas, area, host) {
     return moves
   }
   const frame = (now) => {
-    raf = 0
+    raf = requestAnimationFrame(frame) // before drawing, so a picture that fails does not end the slide
     const dt = Math.min(50, now - last)
     last = now; time += dt
     feel.steps(dt / (1000 / 60))
     if (mode === 'playing') hands(dt)
     const moves = settle(dt)
     draw()
-    if (moves || feel.busy || (held.key && mode === 'playing')) raf = requestAnimationFrame(frame)
-    else later = setTimeout(() => { keep(); ahead() }, 60)
+    if (moves || feel.busy || (held.key && mode === 'playing')) return
+    cancelAnimationFrame(raf); raf = 0
+    later = setTimeout(() => { keep(); ahead() }, 60)
   }
   // Nothing is drawn while nothing moves.
   function wake() { clearTimeout(later); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame) } }
