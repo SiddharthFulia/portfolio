@@ -1,0 +1,31 @@
+/* The function plotter */
+.ma-plot { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.ma-plot-list { display: grid; gap: 0.65rem; }
+.ma-fn { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 0.25rem; }
+.ma-fn > button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--text-2); }
+.ma-fn > button:hover { background: rgb(var(--ink-1-c) / 0.08); }
+.ma-fn label { position: relative; display: block; }
+.ma-fn label span { position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%); font-size: 1rem; color: var(--text-2); pointer-events: none; }
+.ma-fn .tl-input { width: 100%; padding-left: 2.6rem; font-weight: 600; }
+.ma-fn p { grid-column: 1 / -1; padding: 0 0.25rem; font-size: 0.875rem; color: var(--rose); }
+.ma-plot-try { margin-top: 0.5rem; }
+.ma-plot-stage { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); background: rgb(var(--ink-1-c) / 0.025); touch-action: none; cursor: grab; outline-offset: 2px; user-select: none; }
+.ma-plot-stage:active { cursor: grabbing; }
+.ma-plot-stage:focus-visible { outline: 2px solid var(--accent); }
+.ma-plot-stage .ma-stage svg { overflow: hidden; }
+.ma-plot-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0.6rem 0 0.4rem; }
+.ma-plot-bar .ma-legend { flex: 1 1 14rem; justify-content: flex-start; margin: 0; min-height: 3rem; align-content: center; }
+.ma-plot-keys { display: flex; gap: 0.4rem; }
+.ma-plot-keys button { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: rgb(var(--ink-1-c) / 0.08); color: var(--text-1); }
+.ma-plot-keys button:hover { background: rgb(var(--ink-1-c) / 0.16); }
+.ma-points { border-top: 1px solid var(--line); }
+.ma-points summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 650; color: var(--text-1); }
+.ma-points summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; margin-right: 0.4rem; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ma-points[open] summary::after { transform: rotate(-135deg); }
+.ma-points ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.4rem; margin-bottom: 0.9rem; }
+.ma-points li { display: grid; grid-template-columns: 11px auto minmax(0, 1fr); align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.3rem 0.75rem; border-radius: 12px; background: rgb(var(--ink-1-c) / 0.045); font-size: 0.9375rem; }
+.ma-points i { width: 11px; height: 11px; border-radius: 4px; }
+.ma-points b { font-variant-numeric: tabular-nums; }
+.ma-points span { font-size: 0.8125rem; line-height: 1.3; text-align: right; color: var(--text-2); overflow-wrap: anywhere; }
+.ma-points small { display: block; font-size: 0.75rem; }
+@media (max-width: 860px) { .ma-plot { grid-template-columns: minmax(0, 1fr); } .ma-plot > :last-child { order: -1; } }

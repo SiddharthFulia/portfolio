@@ -131,4 +131,5 @@ export default [
 
   // Pages with keys, a graph and a table of their own
   { slug: "scientific-calculator", name: "Scientific calculator", about: "Type or press: brackets, roots, sines, logarithms and factorials, with all earlier results.", kit: "math/Calculator", words: "calculator scientific sin cos tan log ln sqrt power brackets degrees radians history casio maths", star: true },
+  { slug: "function-plotter", name: "Function plotter", about: "Draws up to six functions, finds where they cross and turn, and moves with your finger.", kit: "math/Plotter", words: "graph graphing calculator plot function curve equation y= zeros roots extrema intersection zoom", star: true },
 ];

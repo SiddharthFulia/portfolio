@@ -686,4 +686,15 @@ export default {
       await page.getByRole("button", { name: "Clear the line" }).click(); for (const n of ["Square root", "9", "Close bracket", "Work it out"]) await page.getByRole("button", { name: n, exact: true }).click(); help.assert((await out.innerText()).trim() === "= 3", "with the keys");
     } },
   ],
+  "function-plotter": [
+    { do: async (page, help) => {
+      const one = page.getByLabel("Function 1", { exact: true }), points = page.locator(".ma-points");
+      await one.fill("x² - 4"); await page.getByRole("button", { name: "Remove function 2" }).click(); await points.waitFor(); await page.waitForTimeout(400);
+      const said = await points.innerText(); help.assert(/-2, 0/.test(said) && /\n2, 0/.test(said) && /0, -4/.test(said), "zeros at -2 and 2, lowest at -4");
+      await page.getByRole("button", { name: "Another function" }).click(); await page.getByLabel("Function 2", { exact: true }).fill("3x"); await page.waitForTimeout(400); help.assert(/-1, -3/.test(await points.innerText()), "they meet at -1, -3");
+      await one.fill("2a"); await page.getByText("Only x can change here").waitFor();
+      const before = await page.locator(".ma-plot-stage svg title").textContent(), box = await page.locator(".ma-plot-stage").boundingBox(); await page.mouse.move(box.x + 100, box.y + 100); await page.mouse.down(); await page.mouse.move(box.x + 200, box.y + 100, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(400);
+      help.assert((await page.locator(".ma-plot-stage svg title").textContent()) !== before, "dragging moves it"); await page.getByRole("button", { name: "Back to the start" }).click(); await page.waitForTimeout(400); help.assert((await page.locator(".ma-plot-stage svg title").textContent()) === before, "and back");
+    } },
+  ],
 };
