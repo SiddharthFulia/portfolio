@@ -35,7 +35,7 @@ const descStyle  = { color: 'var(--luxe-fg-muted)', fontSize: 14, lineHeight: 1.
 // A cross of the usual size that a finger can hit.
 const closeIcon = <><CloseOutlined /><span aria-hidden style={{ position: 'absolute', inset: -12 }} /></>
 
-const make = ({ title, desc, icon, accent, key, duration }) => ({
+const make = ({ title, desc, icon, accent, key, duration, placement }) => ({
   message: <span style={titleStyle}>{title}</span>,
   description: <span style={descStyle}>{accent === 'error' ? plain(desc) : desc}</span>,
   icon,
@@ -53,12 +53,14 @@ const make = ({ title, desc, icon, accent, key, duration }) => ({
   },
   key,
   duration,
+  ...(placement && { placement }),
 })
 
 export const notify = {
-  success: (desc, { title = 'Done', key } = {}) =>
+  // placement: only where the usual place would cover what the message is about
+  success: (desc, { title = 'Done', key, placement } = {}) =>
     notification.open(make({
-      title, desc, accent: 'success', key,
+      title, desc, accent: 'success', key, placement,
       icon: <CheckCircleFilled style={{ color: '#10b981', fontSize: 20 }} />,
     })),
 

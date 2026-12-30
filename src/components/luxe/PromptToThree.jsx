@@ -340,7 +340,8 @@ export default function PromptToThree() {
     if (!safe?.meshes.length) { setTrouble({ text, say: error || 'The scene came back empty. Try other words.' }); return }
     show(safe); setArrived(Date.now())
     setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
-    notify.success(`Built from ${safe.meshes.length} shape${safe.meshes.length === 1 ? '' : 's'}`, { title: 'Your scene is here' })
+    notify.success(`Built from ${safe.meshes.length} shape${safe.meshes.length === 1 ? '' : 's'}`,
+      { title: 'Your scene is here', placement: window.innerWidth < 1024 ? 'bottomRight' : undefined }) // in one column the stage is at the top
   }
 
   // Another scene starts from the front, swaying until a hand takes it.
