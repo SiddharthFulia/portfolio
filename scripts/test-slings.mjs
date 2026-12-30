@@ -1,11 +1,15 @@
 // Plays Angry Slings without a picture: node scripts/test-slings.mjs
 // Every tower must stand by itself, every level can be won on each difficulty,
-// no round goes on for ever, and points are paid as the rules say.
-import { DIFFICULTIES, LEVELS, SLING_X, left, newLevel, shoot, special, step, whole } from '../src/pages/arcade/angry-slings/rules.js'
+// no round goes on for ever, and points are paid as the rules say. Then a person
+// whose aim is a little off plays every level: 25 times, or as often as you say
+// (node scripts/test-slings.mjs 100, some minutes).
+import * as rules from '../src/pages/arcade/angry-slings/rules.js'
+import { dice, play } from './human-slinger.mjs'
+
+const { DIFFICULTIES, LEVELS, SLING_X, left, newLevel, shoot, special, step, whole } = rules
 
 let bad = 0
 const ok = (what, good, more = '') => { if (!good) bad++; console.log(`${good ? 'ok  ' : 'FAIL'} ${what}${more ? ` (${more})` : ''}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const quiet = () => {}
 const pull = (a, p) => [-Math.cos(a) * p, Math.sin(a) * p]
 
@@ -47,6 +51,13 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   const f = newLevel(3, DIFFICULTIES.Medium); shoot(f, -80, 20); step(f, quiet)
   const was = f.flying.vx
   ok('a flint gets faster once', special(f) && f.flying.vx > was && !special(f))
+}
+const ROUNDS = Number(process.argv[2]) || 25, LEAST = { Easy: 65, Medium: 20, Hard: 1 }, MIDDLE = { Easy: 80, Medium: 30, Hard: 10 }
+console.log(`\nwon by a person, of 100 (${ROUNDS} rounds each)\nlevel   ${LEVELS.map((_, i) => String(i + 1).padStart(5)).join('')}  middle`)
+for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
+  const won = LEVELS.map((_, i) => Math.round((100 * Array.from({ length: ROUNDS }, (_, g) => play(rules, i, cfg, dice(97 + g * 7919 + i * 131))).filter((r) => r.won).length) / ROUNDS)), middle = Math.round(won.reduce((a, b) => a + b) / won.length)
+  console.log(`${mode.padEnd(8)}${won.map((n) => String(n).padStart(5)).join('')}${String(middle).padStart(8)}`)
+  ok(`${mode}: a shaky aim is good enough on every level`, middle >= MIDDLE[mode] && won.every((n) => n >= LEAST[mode]))
 }
 console.log(bad ? `${bad} failed` : 'all good')
 process.exit(bad ? 1 : 0)
