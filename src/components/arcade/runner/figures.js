@@ -97,7 +97,7 @@ export function makeFigure(id) {
   function pose(kind, t) {
     clear(next)
     calls.age = age; calls.t = t; calls.side = side
-    if (kind === 'idle') waiting()
+    if (kind === 'idle') { waiting(); moves.land(next, landed) }
     else if (kind === 'jump') moves.jump(next, calls)
     else if (kind === 'slide') moves.slide(next, calls)
     else if (kind === 'stumble') moves.stumble(next, calls)
@@ -121,7 +121,7 @@ export function makeFigure(id) {
       if (kind === 'run' || kind === 'stumble') calls.phase = (calls.phase + dt / moves.stride(max(speed, 0.5), st)) % 1
       if (want !== move) {
         const before = move
-        if (want === 'land' || (kind === 'run' && before === 'jump')) landed = 0
+        if (want === 'land' || ((kind === 'run' || kind === 'idle') && before === 'jump')) landed = 0
         if (kind === 'jump') side = calls.phase % 1 < 0.5 ? 1 : 0
         if (kind === 'run' && before === 'jump') calls.phase = side ? 0.5 : 0
         move = want

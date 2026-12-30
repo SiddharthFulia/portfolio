@@ -20,6 +20,8 @@ const ease = (t) => t * t * (3 - 2 * t)
 const SWING = 1.15 // seconds
 const FOV = 38, WORDS = 232, TALLEST = 1.8
 const LAMP = 0.85
+const HOP = 0.52, HIGH = 0.26 // seconds and metres of the hop with which somebody comes in
+const HOPPING = { move: 'jump', t: 0 }, WAITING = { move: 'idle' }
 
 export default function makeCast(stage, { id }) {
   const root = new Group()
@@ -61,7 +63,7 @@ export default function makeCast(stage, { id }) {
       figure = other
       root.add(figure.root)
       side = dir
-      came = 0
+      came = calm.matches ? 1 : 0
     },
     start({ swing = true } = {}) {
       choosing = false
@@ -70,12 +72,14 @@ export default function makeCast(stage, { id }) {
     wait() { choosing = true; k = 0; root.position.set(0, 0, 0) },
     update(dt, pose) {
       if (!choosing && k < 1) k = Math.min(1, k + dt / swinging)
-      if (figure.here) came = Math.min(1, came + dt / 0.45)
+      if (figure.here) came = Math.min(1, came + dt / HOP)
       const turned = choosing ? 1 : 1 - ease(Math.min(1, k * 1.6))
       figure.lamp = LAMP * turned
-      figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * 1.6
-      figure.root.position.x = (1 - ease(came)) * side * -0.5
-      figure.update(dt, choosing ? { move: 'idle' } : pose)
+      const left = 1 - came // of the hop: all movement happens in the air
+      figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * -1.3
+      figure.root.position.set(left * side * 0.62, 4 * HIGH * came * left, 0)
+      HOPPING.t = came
+      figure.update(dt, !choosing ? pose : left ? HOPPING : WAITING)
     },
     aim(dt, chase) {
       const { camera } = stage
