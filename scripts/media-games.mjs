@@ -350,16 +350,18 @@ export const GAME_SHOTS = {
     ready: (s) => s.i === 7 && s.aim === 1,
     still: 66,
     how: {
-      seconds: 16,
-      lines: [[0, 'Drag back from the ball and let go.'], [6, 'The further you pull, the harder the stroke.'], [11, 'Use the walls, the ball bounces off them.'], [14, 'Nine holes in as few strokes as you can.']],
-      play: (s, hand) => {
-        const go = [[[5, 0], [3, 0]], [[17.1, 13.85]]][s.i]?.[s.strokes]
-        if (!go || s.holed || Math.hypot(s.ball.vx, s.ball.vy) > 0.1) { s.aim = 0; return }
-        const t = (s.aim = (s.aim ?? 0) + 1), q = Math.min(1, Math.max(0, (t - 40) / 66)), pull = 8 * q * q * (3 - 2 * q), at = (x, y) => hand.spot([9, 9, 622, 402], s.ball.x - x * pull, s.ball.y - y * pull)
-        if (t < 36) { const from = hand.last ?? [420, 300], k = t / 35; hand.mouse('move', ...hand.spot([9, 9, 622, 402], from[0] + (s.ball.x - from[0]) * k, from[1] + (s.ball.y - from[1]) * k)) }
-        if (t === 40) hand.mouse('down', ...at(0, 0))
-        if (t > 40 && t < 120) hand.mouse('move', ...at(...go))
-        if (t === 120) { hand.mouse('up', ...at(...go)); hand.last = [s.ball.x - go[0] * 8, s.ball.y - go[1] * 8] }
+      seconds: 15,
+      lines: [[0, 'Drag back from the ball, and let go.'], [3.5, 'The further you pull, the harder the stroke.'], [8, 'The dots show where the ball goes. Few strokes win.']],
+      play: (s, hand, n) => {
+        const go = [[[18, 0]], [[6.89, 5.79], [9.27, -4.93]]][s.i]?.[s.strokes], at = (x, y) => hand.spot([9, 9, 622, 402], x, y)
+        s.hand ??= [420, 330]
+        if (n === 1) hand.mouse('move', ...at(...s.hand))
+        if (!go || s.holed || Math.hypot(s.ball.vx, s.ball.vy) > 0.1) { s.aim = 0; s.was = s.hand; return }
+        const t = (s.aim = (s.aim ?? 0) + 1), soft = (u) => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v) }, start = [s.ball.x, s.ball.y], pull = 8 * soft((t - 50) / 66)
+        if (t < 46) { const u = soft((t - 14) / 30); s.hand = [0, 1].map((i) => (s.was ?? [420, 330])[i] + (start[i] - (s.was ?? [420, 330])[i]) * u) } else s.hand = [start[0] - go[0] * pull, start[1] - go[1] * pull]
+        if (t > 14) hand.mouse('move', ...at(...s.hand))
+        if (t === 48) hand.mouse('down', ...at(...s.hand))
+        if (t === 134) hand.mouse('up', ...at(...s.hand))
       },
     },
   },
@@ -633,6 +635,26 @@ export const GAME_SHOTS = {
     ready: (s) => s.balls.length > 2 && s.left < 56,
     after: 190,
     still: 51,
+    how: {
+      seconds: 15,
+      lines: [[0, 'The paddle goes where the mouse is.'], [4, 'Its middle sends the ball up, its ends to the side.'], [10, 'Break the last block, and the next wall opens.']],
+      touch: ['Drag anywhere to move the paddle.', 'Its middle sends the ball up, its ends to the side.', 'Break the last block, and the next wall opens.'],
+      store: { ...MODE('breakout', 'Easy'), 'codex.breakout.levels': JSON.stringify({ open: 1, last: 0, stars: {} }) },
+      from: (s) => s.level === 0 && s.left < 5 && s.balls.length === 1 && s.balls[0].vy > 0 && s.balls[0].y > 200 && s.balls[0].y < 320 && (s.f = 0, true),
+      play: (s, hand, n) => {
+        const w = 786, fold = (x) => { const m = (((x - 7) % (2 * w)) + 2 * w) % (2 * w); return 7 + (m > w ? 2 * w - m : m) }
+        if (s.f >= 0) s.f++
+        s.x ??= 400
+        const ball = s.balls.filter((b) => b.vy > 0 && b.y < 545).sort((a, b) => b.y - a.y)[0]
+        if (ball && n % 8 === 0) {
+          const x = fold(ball.x + (ball.vx * (552 - ball.y)) / ball.vy), left = s.bricks.filter((b) => b.alive), aim = left[Math.floor(n / 50) % left.length] ?? { x: 371, y: 100 }
+          s.to = x - Math.max(-0.9, Math.min(0.9, Math.atan2(aim.x + 29 - x, 545 - aim.y) / 1.05)) * s.paddle.w / 2
+        } else if (!ball && n % 8 === 0) s.to = s.balls[0]?.x ?? 400
+        s.x += Math.max(-13, Math.min(13, ((s.to ?? 400) - s.x) * 0.16))
+        hand.mouse('move', 800 + (s.x - 400) * 1.54, 900)
+        if (s.balls[0]?.stuck && n % 60 === 40 && s.level === 0) { hand.mouse('down', 800 + (s.x - 400) * 1.54, 900); hand.mouse('up', 800 + (s.x - 400) * 1.54, 900) }
+      },
+    },
   },
   // The nearest stone, and now and then a push out of the way.
   asteroids: {
@@ -651,7 +673,25 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.wave > 1 && !s.ship.dead && s.rocks.length > 6 && s.rocks.length < 11,
     still: 70,
-    how: { seconds: 14, lines: [[0, 'Turn with the left and right arrow, fly with the up arrow.'], [4, 'Space shoots. A big rock breaks into smaller ones.'], [9, 'Break them all, and touch none.']], touch: ['Drag to aim, Thrust flies.', 'Shoot breaks a big rock into smaller ones.', 'Break them all, and touch none.'] },
+    how: {
+      seconds: 15,
+      lines: [[0, 'Left and right turn the ship.'], [3.5, 'Hold Space to shoot.'], [8, 'The up arrow gives a push. Fly out of the way.']],
+      touch: ['Two buttons turn the ship, or drag to aim.', 'Hold Shoot, or a finger on the board.', 'Thrust gives a push. Fly out of the way.'],
+      store: MODE('asteroids', 'Easy'),
+      from: (s) => !s.ship.dead && s.rocks.reduce((sum, r) => sum + [0, 1, 3, 7][r.size], 0) < 9 && s.rocks.length > 0 && s.rocks.every((r) => Math.hypot(r.x - s.ship.x, r.y - s.ship.y) > 150) && (s.f = 0, true),
+      play: (s, hand, n) => {
+        if (n === 5) hand.tap('Space')
+        if (s.f >= 0) s.f++
+        const { ship } = s, far = (r) => Math.hypot(r.x - ship.x, r.y - ship.y), aim = [...s.rocks].sort((a, b) => far(a) - far(b))[0]
+        if (n % 5) return
+        let way = 0
+        if (aim && s.wave === 1) { const t = far(aim) / 8, turn = Math.atan2(aim.y + aim.vy * t - ship.y, aim.x + aim.vx * t - ship.x) - ship.angle; way = Math.atan2(Math.sin(turn), Math.cos(turn)) }
+        hand.key('ArrowLeft', way < -0.07 && !(s.f < 40))
+        hand.key('ArrowRight', way > 0.07 && !(s.f < 40))
+        hand.key('ArrowUp', s.f > 485 && s.f < 510)
+        hand.key('Space', s.wave === 1 && !(s.f < 215))
+      },
+    },
   },
   // Whoever falls first, then whoever is being taken, then the nearest.
   defender: {
@@ -672,6 +712,23 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.score > 400 && s.ship.alive && s.landers.filter((l) => Math.abs(((l.x - s.ship.x + 5400) % 3600) - 1800) < 330).length > 2,
     still: 70,
+    how: {
+      seconds: 16,
+      seed: 1,
+      lines: [[0, 'The arrows fly the ship, Space shoots.'], [5, 'Shoot the landers before they carry somebody off.'], [10, 'All of them down, and the next wave comes.']],
+      touch: ['Drag to fly. It shoots while you touch.', 'Shoot the landers before they carry somebody off.', 'All of them down, and the next wave comes.'],
+      play: (s, hand, n) => {
+        const { ship } = s, apart = (x) => ((x - ship.x + 5400) % 3600) - 1800, near = (list) => [...list].sort((a, b) => Math.abs(apart(a.x)) - Math.abs(apart(b.x)))[0]
+        const one = near(s.people.filter((p) => p.falls)) ?? near(s.landers.filter((l) => l.lifts)) ?? near([...s.mutants, ...s.landers])
+        if (n < 45 || n % 6) return
+        const dx = one ? apart(one.x) : 0, dy = one ? one.y - ship.y : 0, keep = one?.falls ? 0 : 130
+        hand.key('ArrowRight', dx > keep || (dx > 0 && ship.dir < 0))
+        hand.key('ArrowLeft', dx < -keep || (dx < 0 && ship.dir > 0))
+        hand.key('ArrowUp', dy < -8)
+        hand.key('ArrowDown', dy > 8)
+        hand.key('Space', n < 60 || (Boolean(one) && !one.falls && Math.abs(dy) < 40 && Math.abs(dx) < 420))
+      },
+    },
   },
   // To the lane of the one that is nearest to the rim.
   tempest: {
@@ -687,6 +744,22 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.level > 1 && s.enemies.length > 3,
     still: 70,
+    how: {
+      seconds: 14,
+      lines: [[0, 'Left and right slide the claw round the rim.'], [3, 'Hold Space to shoot down the lane.'], [8, 'Let nothing reach you at the rim.']],
+      touch: ['Drag to slide the claw round the rim.', 'It shoots while you touch.', 'Let nothing reach you at the rim.'],
+      store: MODE('tempest', 'Easy'),
+      from: (s) => s.goal - s.kills < 6 && s.enemies.length > 0 && s.enemies.every((e) => e.z < 0.6) && (s.f = 0, true),
+      play: (s, hand, n) => {
+        if (n === 5) hand.tap('Space')
+        if (s.f >= 0) s.f++
+        if (n % 10 === 0) s.aim = [...s.enemies].sort((a, b) => b.z - a.z)[0]?.lane ?? s.aim ?? 0
+        const way = (((s.aim ?? 0) - s.at + 40) % 16) - 8, waits = s.f < 40 || s.level > 1
+        hand.key('ArrowLeft', way < -0.25 && !waits)
+        hand.key('ArrowRight', way > 0.25 && !waits)
+        hand.key('Space', !(s.f < 185) && s.level === 1)
+      },
+    },
   },
   // Under the lowest part of the centipede, and away from the spider.
   centipede: {
@@ -704,6 +777,25 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.score > 900 && s.worms.length > 2 && s.worms.flat().length > 7 && Boolean(s.spider),
     still: 70,
+    how: {
+      seconds: 15,
+      seed: 2,
+      lines: [[0, 'The arrow keys move the beetle.'], [2.5, 'Hold Space to shoot.'], [7, 'Hit in the middle, it falls in two. Get every part.']],
+      touch: ['Drag to move the beetle.', 'It shoots while you touch.', 'Hit in the middle, it falls in two. Get every part.'],
+      store: MODE('centipede', 'Easy'),
+      play: (s, hand, n) => {
+        if (n < 40) return
+        const { me } = s, parts = s.worms.flatMap((w) => w.map((p) => ({ x: p.x + (w[0].dir ?? 0) * Math.min(3, (me.y - p.y) / 0.9 / 14), y: p.y })))
+        if (n % 6 === 0) {
+          const risk = [...parts, ...[s.spider, s.flea].filter(Boolean)].find((p) => Math.hypot(p.x - me.x, p.y - me.y) < 3.6 && Math.abs(p.x - me.x) > 0.6), near = (p) => Math.abs(p.x - me.x) - p.y * 0.8, aim = parts.sort((a, b) => near(a) - near(b))[0]
+          s.to = risk ? Math.max(0, Math.min(29, me.x + (risk.x > me.x ? -4 : 4))) : aim ? Math.max(0, Math.min(29, aim.x)) : me.x
+        }
+        const way = s.wave > 1 ? 0 : s.to - me.x
+        hand.key('ArrowLeft', way < -0.35)
+        hand.key('ArrowRight', way > 0.35)
+        hand.key('Space', n > 145 && s.wave === 1)
+      },
+    },
   },
   // Ahead of the lowest missile, as far as it falls while the shot is on its way.
   'missile-command': {
@@ -722,6 +814,26 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.level > 2 && s.missiles.length > 4 && s.blasts.length > 1,
     still: 60,
+    how: {
+      seconds: 14,
+      seed: 2,
+      lines: [[0, 'Point ahead of a missile.'], [3, 'Click: a shot flies there and bursts.'], [8, 'Its fire takes every missile it touches.']],
+      touch: ['Look ahead of a missile.', 'Tap there: a shot flies up and bursts.', 'Its fire takes every missile it touches.'],
+      store: MODE('missile-command', 'Easy'),
+      play: (s, hand, n) => {
+        const at = (x, y) => hand.spot([0, 0, 800, 600], x, y)
+        s.hand ??= [430, 330]
+        if (n === 20) hand.mouse('move', ...at(...s.hand))
+        if (n === 40) { hand.mouse('down', ...at(...s.hand)); hand.mouse('up', ...at(...s.hand)) }
+        const m = s.go || n < 60 || n % 14 ? null : [...s.missiles].sort((a, b) => b.y - a.y).find((o) => o.y > 110 && !s.shots.some((q) => Math.hypot(q.tx - o.x, q.ty - o.y) < 90) && !s.blasts.some((b) => Math.hypot(b.x - o.x, b.y - o.y) < 60))
+        if (m) { const t = Math.hypot(Math.min(...[80, 400, 720].map((x) => Math.abs(x - m.x))), m.y - 540) / 6.4 + 46; s.go = { from: s.hand, to: [m.x + m.vx * t, Math.min(520, m.y + m.vy * t)], n: 0 } }
+        if (!s.go) return
+        const u = Math.min(1, ++s.go.n / 32)
+        s.hand = [0, 1].map((i) => s.go.from[i] + (s.go.to[i] - s.go.from[i]) * u * u * (3 - 2 * u))
+        hand.mouse('move', ...at(...s.hand))
+        if (s.go.n === 36) { hand.mouse('down', ...at(...s.hand)); hand.mouse('up', ...at(...s.hand)); s.go = null }
+      },
+    },
   },
   // Forty generations are enough for one that knows where the apples are.
   'snake-ai': {
@@ -1018,6 +1130,27 @@ export const GAME_SHOTS = {
     },
     ready: (s) => s.stage > 2 && !s.queue.length && s.enemies.length > 24 && s.enemies.length < 36 && s.enemies.filter((e) => e.state === 'attacking').length > 1,
     still: 98,
+    how: {
+      seconds: 14,
+      lines: [[0, 'Left and right move the ship.'], [3.5, 'Hold Space to shoot.'], [8, 'Shoot them all, and the next stage comes.']],
+      touch: ['Drag to move the ship.', 'It shoots while you touch.', 'Shoot them all, and the next stage comes.'],
+      store: MODE('galaga', 'Easy'),
+      from: (s) => !s.queue.length && s.enemies.length > 5 && s.enemies.length < 14 && s.enemies.every((e) => e.y < 400) && s.ship.alive && (s.f = 0, true),
+      play: (s, hand, n) => {
+        if (n === 5) hand.tap('Space')
+        if (s.f >= 0) s.f++
+        const x = s.ship.x
+        if (n % 8 === 0) {
+          const near = s.drops.find((d) => d.y > 380 && Math.abs(d.x - x) < 30) ?? s.enemies.find((e) => e.state === 'attacking' && e.y > 400 && Math.abs(e.x - x) < 40)
+          const aim = s.enemies.filter((e) => e.y > 60).sort((a, b) => (b.state === 'attacking') - (a.state === 'attacking') || Math.abs(a.x - x) - Math.abs(b.x - x))[0]
+          s.to = near ? x + ((x > near.x) === (x < 440) || x < 40 ? 70 : -70) : aim?.x ?? x
+        }
+        const way = s.f < 40 ? 0 : s.to - x
+        hand.key('ArrowLeft', way < -6)
+        hand.key('ArrowRight', way > 6)
+        hand.key('Space', !(s.f < 215) && s.enemies.length > 0)
+      },
+    },
   },
   // The last rows of the fox, then it gets its colours.
   nonogram: {
@@ -1387,6 +1520,28 @@ export const GAME_SHOTS = {
       return s.ufo && Math.abs(s.ufo.x - 400) < 330 && left.length < 44 && side > 90 && side < 200
     },
     still: 4,
+    how: {
+      seconds: 14,
+      lines: [[0, 'Left and right move the cannon.'], [3, 'Hold Space to shoot.'], [8, 'The fewer are left, the faster they walk.']],
+      touch: ['Drag to move the cannon.', 'It shoots while you touch.', 'The fewer are left, the faster they walk.'],
+      store: MODE('space-invaders', 'Easy'),
+      from: (s) => s.aliens.filter((a) => a.alive).length < 9 && !s.ufo && !s.gun.safe && s.bombs.every((b) => b.y < 300) && (s.f = 0, true),
+      play: (s, hand, n) => {
+        if (n === 5) hand.tap('Space')
+        if (s.f >= 0) s.f++
+        const x = s.gun.x + 23, there = s.aliens.filter((a) => a.alive)
+        if (n % 6 === 0) {
+          const aims = there.map((a) => ({ x: a.x + 21 + ((s.dir * 10) / s.every) * ((548 - a.y) / 8), y: a.y })), near = (a) => Math.abs(a.x - x) - a.y * 1.5, aim = aims.sort((a, b) => near(a) - near(b))[0]?.x ?? 400
+          const risks = s.bombs.filter((b) => b.y > 250 && Math.abs(b.x - x) < 130).map((b) => ({ x: b.x, t: (560 - b.y) / 3.2 }))
+          const cost = (to) => risks.reduce((sum, b) => sum + (Math.abs(to - b.x) < 38 ? 14 - Math.abs(to - b.x) / 6 : 0) + ((x - b.x) * (to - b.x) < 0 && b.t < 34 ? 8 : 0), Math.abs(to - aim) / 60)
+          s.to = risks.length ? [0, -30, 30, -60, 60, -100, 100].map((d) => x + d).filter((v) => v > 42 && v < 758).sort((a, b) => cost(a) - cost(b))[0] : aim
+        }
+        const way = s.f < 40 || s.wave > 1 ? 0 : s.to - x
+        hand.key('ArrowLeft', way < -7)
+        hand.key('ArrowRight', way > 7)
+        hand.key('Space', !(s.f < 185) && s.wave === 1)
+      },
+    },
   },
   // The mallet goes from octopus to octopus until a golden one sits there after a long row of hits.
   whack: {

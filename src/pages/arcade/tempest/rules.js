@@ -8,15 +8,16 @@
 //                                  keys; zap counts once a press
 //   tell(what, …)                  what has just happened, for eyes and ears
 export const LANES = 16, LIVES = 3, EXTRA_AT = 20000, RIM = 0.98
+export const GOAL = 12 // so many levels are a win; then it goes on
 export const PAYS = { flipper: 150, tanker: 100, spiker: 50, fuseball: 250, spike: 5, zap: 100 }
 
 export const DIFFICULTIES = {
   Easy:   { enemySpeed: 0.6, superzapCd: 0.5, beamWidth: 3.5, superzaps: 3 },
-  Medium: { enemySpeed: 1.0, superzapCd: 1.0, beamWidth: 2.0, superzaps: 1 },
+  Medium: { enemySpeed: 1.4, superzapCd: 1.0, beamWidth: 2.0, superzaps: 1 },
   Hard:   { enemySpeed: 1.5, superzapCd: 2.0, beamWidth: 1.2, superzaps: 1 },
 }
 export const CUSTOM_SCHEMA = {
-  enemySpeed:  { label: 'Enemy speed',    min: 0.4, max: 2.0, step: 0.1, default: 1.0 },
+  enemySpeed:  { label: 'Enemy speed',    min: 0.4, max: 2.0, step: 0.1, default: 1.4 },
   superzapCd:  { label: 'Zap cooldown',   min: 0.2, max: 3.0, step: 0.1, default: 1.0 },
   beamWidth:   { label: 'Beam width',     min: 1.0, max: 5.0, step: 0.1, default: 2.0 },
   superzaps:   { label: 'Superzappers',   min: 0,   max: 5,   step: 1,   default: 1 },
@@ -30,7 +31,7 @@ export const laneOf = (s) => Math.floor(s.at + 0.5) % LANES
 export const toGo = (s) => Math.max(0, s.goal - s.kills)
 
 export function newRun(cfg, any = Math.random) {
-  return { cfg, any, at: 0, enemies: [], shots: [], spikes: new Map(), score: 0, lives: LIVES, level: 1, zaps: cfg.superzaps, zapWait: 0, spawnIn: 0, goal: 15, kills: 0, reload: 0, wait: 0, extra: false, over: false, held: false, fired: 0, hits: 0 }
+  return { cfg, any, at: 0, enemies: [], shots: [], spikes: new Map(), score: 0, lives: LIVES, level: 1, zaps: cfg.superzaps, zapWait: 0, spawnIn: 0, goal: 15, kills: 0, reload: 0, wait: 0, extra: false, over: false, won: false, held: false, fired: 0, hits: 0 }
 }
 
 const flipper = (lane, z, dir) => ({ kind: 'flipper', lane, z, vz: 0.003, flip: 0, dir })
@@ -151,6 +152,7 @@ export function step(s, hands, tell) {
     s.goal = 15 + s.level * 3
     s.spikes.clear()
     s.wait = 60
+    if (s.level > GOAL) s.won = true
     tell('level')
   }
   if (s.over) tell('over')

@@ -3,6 +3,7 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onAgain }
 //   board.begin()  a new run · board.toggle()  pause, go on · board.press(key)
+//   board.goOn()   after a win, the same run
 //
 // One aims with the mouse, a finger or the arrow keys. The circle around the
 // spot is as large as the fire will be.
@@ -38,7 +39,7 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
-    const ui = { score: s.score, level: s.level, cities: standing(s), toCome: toCome(s), ...(s.over && { fired: s.fired, hits: s.hits }) }, text = JSON.stringify(ui)
+    const ui = { score: s.score, level: s.level, cities: standing(s), toCome: toCome(s), ...((s.over || arena.mode === 'won') && { fired: s.fired, hits: s.hits }) }, text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const words = (text, more, color, life = 130) => { look.words = { t: 0, text, more, color, life } }
@@ -150,7 +151,7 @@ export default function makeBoard(canvas, area, host) {
     look.once = null
     for (const list of [s.missiles, s.shots]) for (const o of list) { o.px = o.x; o.py = o.y }
     step(s, hands, tell)
-    if (s.over) arena.set('over')
+    arena.after(s)
   }
 
   const move = (n) => {
@@ -262,5 +263,5 @@ export default function makeBoard(canvas, area, host) {
   const arena = makeArena(area, host, { step: oneStep, move, draw, busy: () => fire.busy || look.flash.length > 0 || (look.burst ?? []).length > 0 })
   fit()
   begin()
-  return { begin, press, toggle: arena.toggle, close() { arena.close(); view.stop() } }
+  return { begin, press, toggle: arena.toggle, goOn: arena.goOn, close() { arena.close(); view.stop() } }
 }

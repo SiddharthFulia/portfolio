@@ -3,6 +3,7 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onAgain }
 //   board.begin()  a new run · board.toggle()  pause, go on · board.press(key)
+//   board.goOn()   after a win, the same run
 //
 // What leaves the field on one side comes back on the other. Where the stage
 // is larger than the field, it shows in the shade what waits beyond the edge.
@@ -46,7 +47,7 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
-    const ui = { score: s.score, lives: s.lives, wave: s.wave, ...(s.over && { left: s.rocks.length, fired: s.fired, hits: s.hits, cracked: s.cracked, why: s.why }) }, text = JSON.stringify(ui)
+    const ui = { score: s.score, lives: s.lives, wave: s.wave, ...((s.over || arena.mode === 'won') && { left: s.rocks.length, fired: s.fired, hits: s.hits, cracked: s.cracked, why: s.why }) }, text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const noseUp = () => { if (view.turned) s.ship.angle = 0 }
@@ -145,7 +146,7 @@ export default function makeBoard(canvas, area, host) {
     look.once = false
     for (const list of [s.rocks, s.shots, s.bolts, [s.ship], s.saucer ? [s.saucer] : []]) for (const o of list) { o.px = o.x; o.py = o.y }
     step(s, hands, tell)
-    if (s.over) arena.set('over')
+    arena.after(s)
   }
 
   const move = (n) => {
@@ -252,7 +253,7 @@ export default function makeBoard(canvas, area, host) {
   fit()
   begin()
   return {
-    begin, press, toggle: arena.toggle,
+    begin, press, toggle: arena.toggle, goOn: arena.goOn,
     close() {
       arena.close(); view.stop()
       for (const what of ['pointerdown', 'pointermove', 'pointerup']) window.removeEventListener(what, buttons)
