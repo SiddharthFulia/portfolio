@@ -265,7 +265,7 @@ long long totalStrength(const vector<int>& links) {
       ],
       right: 'Each piece that ends at a link is either this link alone or a piece that ended at the link before, one longer. So the list is right after each step if it was right before. Each piece ends at exactly one link, and there its value is in the running sum once.',
       use: 'When links keep coming and the sum is wanted after each of them. It is also the way of thinking behind many tables: what do I know about everything that ends here?',
-      views: { links: { type: 'row', bars: true, label: 'strength of each link' }, carries: { type: 'row', bars: true, label: 'carried from here to the current link' }, groups: { type: 'stack', label: 'groups: pieces × strength' } },
+      views: { links: { type: 'row', label: 'strength of each link' }, carries: { type: 'row', bars: true, label: 'carried from here to the current link' }, groups: { type: 'stack', label: 'groups: pieces × strength' } },
       *steps({ links }) {
         const n = links.length, groups = []
         let here = 0, total = 0
