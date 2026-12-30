@@ -7,6 +7,7 @@
 // follows it. When scrolling slows down halfway, the page finishes turning.
 // Once it has stopped, the scroll position moves on to that spread, which
 // nobody sees while the book is pinned. So the next bit turns the next page.
+import { getTier } from '../../../lib/perfTier'
 import { createSheet } from './sheet'
 
 const DWELL = 0.1 // share of a step, at either end, in which the spread lies still
@@ -15,6 +16,7 @@ const REST_MS = 170 // no scrolling for this long counts as stopped
 const SLOW_SCROLL = 0.14 // px per ms; below this a turning page finishes by itself
 const PEEK = 0.055 // how far a corner lifts under the mouse
 const SLOW_MS = 24
+const FEW = 5 // strips on a slow computer; a fast one gets 7 on a page of a phone, 10 otherwise
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
 const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 200))
 const never = window.cancelIdleCallback || clearTimeout
@@ -223,11 +225,13 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
   }
 
   // One step down when frames stay slow: fewer strips, then no turning at all.
+  // One slow frame in five is enough to get there; the first step comes sooner.
+  let weak = getTier() !== 'high'
   const watch = (dt) => {
-    slow = clamp(slow + (dt > SLOW_MS && dt < 200 ? 1 : -0.5), 0, 99)
-    if (slow < 30) return
+    slow = clamp(slow + (dt > SLOW_MS && dt < 200 ? 1 : -0.25), 0, 99)
+    if (slow < (weak ? 30 : 8)) return
     slow = 0
-    if (strips > 5) { strips = 5; drop() } else { calm = true; settle(open()) }
+    if (!weak) { weak = true; strips = FEW; drop() } else { calm = true; settle(open()) }
   }
 
   // Without motion the pages simply change.
@@ -271,7 +275,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
     per = +getComputedStyle(book).getPropertyValue('--per')
     count = pages.length / per
     width = shelf.clientWidth / per
-    strips = per === 1 ? 7 : 10
+    strips = weak ? FEW : per === 1 ? 7 : 10
     start = Math.round(track.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(pin).top))
     end = start + track.offsetHeight - pin.offsetHeight
     step = (end - start) / (count - 1 + TAIL)
