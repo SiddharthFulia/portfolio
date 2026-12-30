@@ -1,3 +1,5 @@
+import { hasPoint } from './values.js'
+
 // The public compiler service stops a program that prints much more than 1,000
 // letters, and then most of its answers are lost. So a program keeps count. What it
 // prints is one line for each thing, and nothing else gets through:
@@ -22,9 +24,8 @@ export const ROOM = {
 /** How a mark is made when the order does not count: s = in any order, k = in this order, for each level of lists. */
 export const howOf = ({ same }) => ({ 'any order': 's', 'any order inside': 'ks', 'any order inside too': 'ss' })[same] ?? ''
 
-const typesOf = ({ call }) => [call.gives, ...Object.values(call.does ?? {}).map((d) => d.gives)].filter(Boolean)
 /** Can a mark stand for the answer? Not where several answers are right, or where numbers have a point. */
-export const canMark = (problem) => typeof problem.same !== 'function' && !typesOf(problem).some((t) => t.startsWith('double'))
+export const canMark = (problem) => typeof problem.same !== 'function' && !hasPoint(problem.call)
 
 const SHORT = { b: '08', t: '09', n: '0a', f: '0c', r: '0d' }
 /** As the other languages write it: there a new line in a word is \u000a. */
