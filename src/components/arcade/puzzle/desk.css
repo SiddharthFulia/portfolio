@@ -1,0 +1,119 @@
+/* A puzzle on paper (PuzzleDesk.jsx): the table, the sheet, the slip and the
+   tools. The shape of the stage decides, not the window: on a tall one they
+   stand under the sheet, on a wide one beside it. */
+.desk {
+  --edge: 8px;
+  --paper: #f1e7d3; --paper-lit: #fbf5e7; --paper-dim: #d9caad;
+  --print: #2b2630; --print-soft: #6a6254; --rule: rgb(86 72 58 / 0.34); --rule-strong: rgb(58 46 40 / 0.78);
+  --lead: #36333e; --blue: #1f5fbf; --red: #c42a3c; --marker: rgb(255 186 56 / 0.34);
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 8px;
+  height: 100%; padding: var(--edge); overflow: clip; background: #1d120c;
+}
+.desk-top { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.desk-pile { flex: 0 1 calc((100cqw - 2 * var(--edge)) / var(--shape)); min-height: min(100cqw - 2 * var(--edge), 210px); }
+
+/* The sheet on top of its pile (Sheet.jsx). Light falls from the top left. */
+.sheets { position: relative; }
+.sheets > i { position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(135deg, #d6c8ab, #a99775); box-shadow: 0 0 0 1px rgb(110 90 60 / 0.4), 6px 10px 22px -4px rgb(0 0 0 / 0.7); transform: rotate(-0.8deg) translate(-2px, 4px); }
+.sheets > i + i { background: linear-gradient(135deg, #e4d8bf, #bfae8d); transform: rotate(0.9deg) translate(2px, 3px); }
+.sheet {
+  position: relative; border-radius: 3px; color: var(--print);
+  background: radial-gradient(120% 110% at 24% 4%, var(--paper-lit), var(--paper) 46%, var(--paper-dim) 118%);
+  box-shadow: 0 0 0 1px rgb(120 98 66 / 0.35), 0 1px 1px rgb(0 0 0 / 0.45), 10px 18px 34px -6px rgb(0 0 0 / 0.72);
+}
+
+/* The tooth of the paper. Laid over a mark, its light specks are the places the
+   pencil did not reach; over bare paper they cannot be seen. */
+.sheet-tooth {
+  position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='t' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .945 0 0 0 0 .906 0 0 0 0 .828 0 0 0 7 -3.8'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23t)' opacity='.55'/%3E%3C/svg%3E") 0 0 / 180px 180px;
+}
+
+/* A stroke that draws itself, and goes back along its own way (pencil.js). */
+.pencil { fill: none; stroke: var(--lead); stroke-width: 0.075; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 150ms ease-in var(--turn, 0ms), opacity 0s linear calc(var(--turn, 0ms) + 140ms); }
+.pencil[data-on] { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 190ms ease-out var(--turn, 0ms), opacity 0s linear var(--turn, 0ms); }
+.pencil-once { animation: pencil-once 420ms ease-out var(--turn, 0ms) backwards; }
+@keyframes pencil-once { from { stroke-dashoffset: 1; opacity: 1; } }
+
+.pencil-lying { position: absolute; z-index: 6; width: clamp(64px, 11cqmin, 96px); overflow: visible; pointer-events: none; translate: -4% -96%; transform-origin: 4% 96%; filter: drop-shadow(5px 7px 4px rgb(40 24 12 / 0.4)); }
+
+.loupe { position: absolute; z-index: 8; width: 118px; height: 118px; overflow: hidden; translate: -50% calc(-100% - 34px); pointer-events: none; border: 4px solid #f6ead0; border-radius: 50%; background: var(--paper-lit); box-shadow: 0 0 0 1.5px #6d4c2c, 0 14px 30px -6px rgb(0 0 0 / 0.75), inset 0 0 0 1px rgb(60 40 24 / 0.5); }
+.loupe[data-side='left'] { translate: -14% calc(-100% - 34px); }
+.loupe[data-side='right'] { translate: -86% calc(-100% - 34px); }
+.loupe svg { display: block; width: 100%; height: 100%; }
+.loupe-aim { fill: none; stroke: var(--red); stroke-width: 0.09; }
+
+/* What stands beside the sheet, always in the same four columns. */
+.desk-side {
+  position: relative; z-index: 1; flex: none; display: grid; gap: 6px; width: 100%; max-width: 35rem;
+  grid-template: 'slip slip slip slip' minmax(50px, auto) 'tools tools undo redo' 56px 'hint check new show' 46px / minmax(0, 1.12fr) minmax(0, 1.12fr) minmax(0, 0.88fr) minmax(0, 0.88fr);
+}
+.desk-slip { grid-area: slip; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 5px 12px; border-radius: 3px; background: linear-gradient(135deg, #fdf3c4, #f0dd98); color: #33291a; box-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 4px 8px 16px -6px rgb(0 0 0 / 0.7); font-size: 14px; font-weight: 500; line-height: 1.34; text-align: center; text-wrap: balance; }
+.desk-slip > [role='status'] { flex: 0 1 auto; min-width: 0; }
+.desk-slip > [role='status'] > p { animation: desk-say 260ms ease-out; }
+.desk-slip .ant-btn { flex: none; min-height: 40px; border-color: rgb(80 58 24 / 0.5) !important; background: transparent !important; color: #33291a !important; font-weight: 600; }
+.desk-slip .ant-btn:hover { background: rgb(80 58 24 / 0.12) !important; }
+@keyframes desk-say { from { opacity: 0; transform: translateY(3px); } }
+
+.desk-tools { grid-area: tools; min-width: 0; }
+.desk-tools .rail { display: grid; height: 100%; padding: 4px; border-radius: 16px; background: rgb(14 9 8 / 0.78); border-color: rgb(255 226 190 / 0.2); }
+.desk-tools .rail-grid { height: 100%; }
+.desk-tools .rail-option.rail-option { height: 100%; font-size: 15px; font-weight: 600; }
+.desk-side > .desk-key { display: flex; flex-direction: column; gap: 2px; height: 100%; min-width: 0; padding: 0 2px; border-radius: 14px; border-color: rgb(255 226 190 / 0.2) !important; background: rgb(18 12 11 / 0.74) !important; font-size: 13px; font-weight: 600; line-height: 1.15; }
+.desk-side > .desk-key:hover:not(:disabled) { background: rgb(52 36 28 / 0.86) !important; }
+.desk-side > .desk-key:active:not(:disabled) { transform: translateY(1px); }
+.desk-side > .desk-key:disabled { opacity: 1; color: rgb(255 240 220 / 0.42) !important; }
+.desk-side > .desk-rare { height: 100%; min-width: 0; padding: 0 2px; border-radius: 12px; font-size: 13px; font-weight: 500; gap: 5px; color: #e8dccb !important; white-space: normal; line-height: 1.15; }
+.desk-side > .desk-rare:hover:not(:disabled) { background: rgb(255 236 210 / 0.1) !important; color: #fff !important; }
+
+/* The end: the result on the slip, one button. As high as before, so that the
+   sheet does not move. */
+.desk[data-over] .desk-slip { grid-row: slip / tools; }
+.desk-side > .desk-again { grid-area: hint / 1 / hint / -1; height: 100%; min-height: 46px; border-radius: 14px; font-size: 16px; font-weight: 700; }
+.desk-result { display: flex; align-items: center; justify-content: center; gap: 4px 16px; animation: desk-say 420ms ease-out both; }
+.desk-result p { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.desk-result strong { font-size: 16px; }
+.desk-result .nb-label { color: #8a4b00; }
+.desk-result .nb-was { color: #5a4a30; }
+
+/* A narrow tall stage with little height: the marks stay, the words beside them go. */
+@container stage (max-width: 419px) and (max-height: 520px) {
+  .desk { gap: 5px; --edge: 6px; }
+  .desk-side { gap: 5px; grid-template-rows: minmax(42px, auto) 50px 44px; }
+  .desk-slip { padding-block: 3px; font-size: 13px; line-height: 1.28; }
+}
+
+/* A wide stage. */
+@container stage (min-aspect-ratio: 6 / 5) {
+  .desk { --edge: clamp(7px, 2cqh, 16px); flex-direction: row; justify-content: center; gap: clamp(14px, 3cqw, 46px); }
+  .desk-pile { flex: 0 1 calc((100cqh - 2 * var(--edge)) * var(--shape)); height: 100%; min-height: 0; }
+  .desk-side { flex: 1 0 13.5rem; max-width: 19rem; grid-template: 'slip slip slip slip' minmax(84px, auto) 'tools tools tools tools' 58px 'undo redo hint check' 52px 'new new show show' 44px / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .desk-slip { font-size: 15px; line-height: 1.42; }
+  .desk[data-over] .desk-slip { grid-row: slip / undo; }
+  .desk-side > .desk-again { grid-row: new; min-height: 52px; }
+}
+/* With height to spare the slip is a note, and everything has more air. */
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) {
+  .desk-side { gap: 10px; grid-template-rows: minmax(148px, auto) 72px 62px 44px; }
+  .desk-slip { flex-direction: column; padding: 18px 20px; margin-bottom: 8px; font-size: 16px; transform: rotate(-0.7deg); }
+  .desk-slip::before { content: ''; position: absolute; top: -9px; left: 50%; width: 76px; height: 20px; background: rgb(236 226 200 / 0.72); box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); transform: translateX(-50%) rotate(1.4deg); }
+  .desk-tools .rail-option.rail-option { font-size: 17px; }
+  .desk-result { flex-direction: column; text-align: center; }
+  .desk-result .nb-row { flex-direction: column; text-align: center; }
+  .desk-result .nb-row .nb-mark { width: 124px; }
+  .desk-result strong { font-size: 18px; }
+}
+
+/* Low phones have no room for the goal over the board. GameShell lays it on the
+   board then; here it stands on the slip until the first mark, where it hides
+   nothing. */
+.game-stage:has(.desk) > .game-says { display: none; }
+@media (max-width: 1023px) and (max-height: 779px), (max-height: 540px) {
+  .desk-slip .game-says { position: static; width: auto; max-width: none; padding: 0; border: 0; background: none; font-size: inherit; transform: none; }
+  .desk-slip .game-says + p { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pencil, .pencil[data-on] { transition: none; }
+  .pencil-once, .desk-slip > [role='status'] > p, .desk-result { animation: none; }
+}

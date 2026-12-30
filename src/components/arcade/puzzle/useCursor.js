@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-const STEP = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }
+export const STEP = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }
 
 // A keyboard cursor over a rows x cols board. `on` is false until an arrow key
 // is used, and again after a pointer is, so mouse and touch never see it.
