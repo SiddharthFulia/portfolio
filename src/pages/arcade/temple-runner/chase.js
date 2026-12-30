@@ -1,0 +1,106 @@
+// Where the monkey is. Far off it leaps through the trees beside the path, nearer
+// it gallops on the wall behind the runner, close it is at their heels and
+// stretches out a hand. A corner or a gem throws it back head over heels.
+//
+//   const chase = makeChase(look, { onCall })     onCall('far' | 'near' | 'close' | 'yelp' | 'step', how loud)
+//   chase.update(dt, { run, s, x, speed, live, put, end, calm })
+//       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t } after the end
+//   chase.shown      0..1, as far as one sees it now (the rules jump, it runs)
+import makeMonkey from './monkey'
+import { CLOSE, NEAR } from './run'
+import { HALF, laneX } from './way'
+
+const BEHIND = [[0, 13], [0.2, 7.5], [0.27, 4.6], [0.36, 3.7], [0.45, 2.7], [0.6, 1.9], [0.8, 1.3], [1, 1]]
+const WALL = HALF + 0.12, SEAT = 9.4
+const mix = (list, v) => {
+  for (let i = 1; i < list.length; i++) if (v <= list[i][0]) { const [a, b] = [list[i - 1], list[i]]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]) }
+  return list[list.length - 1][1]
+}
+const near = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt))
+const ramp = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+
+export default function makeChase(look, { onCall = () => {} } = {}) {
+  const monkey = makeMonkey(look), { root } = monkey
+  let mode, shown, back, tumbling, side, x, hop, seen, wait, called, stepped, from
+
+  const chase = {
+    root,
+    get shown() { return shown },
+    get close() { return mode === 'chase' ? shown : 0 },
+    reset() {
+      mode = 'sit'; shown = 0.2; back = tumbling = hop = stepped = 0
+      side = -1; x = -WALL; seen = -1; wait = 5; called = 3; from = null
+      root.visible = true
+    },
+    thrown(much) {
+      if (mode !== 'chase') return
+      if (shown > NEAR) { tumbling = 0.5; onCall('yelp', shown) }
+      back += much
+    },
+    update(dt, { run, s, x: runnerX, speed, live, put, end, calm }) {
+      let at, y = 0, move = 'run', reach = 0
+      shown = near(shown, run.monkey, 3, dt)
+      back = near(back, 0, 1.3, dt)
+      tumbling = Math.max(0, tumbling - dt)
+      hop = Math.max(0, hop - dt / 0.42)
+
+      if (mode === 'sit') { // it waits on the wall and lets the runner pass
+        at = put(SEAT, -WALL)
+        y = 0.36
+        move = 'sit'
+        if (s > SEAT - 1.5) { mode = 'chase'; hop = 1; onCall('near', 1) }
+      } else if (end) {
+        const { cause, t } = end
+        from ??= { d: Math.min(5, mix(BEHIND, shown) + back), x, t0: t }
+        const e = ramp(0, cause === 'monkey' ? 0.34 : 1.15, t - from.t0), edge = cause === 'gap' || cause === 'corner'
+        const to = cause === 'monkey' ? { d: 0.62, x: runnerX } : edge ? { d: cause === 'gap' ? 1.5 : 1.2, x: runnerX * 0.4 } : { d: 0.9, x: runnerX + (runnerX > 0 ? -1.25 : 1.25) }
+        at = put(s - (from.d + (to.d - from.d) * e), from.x + (to.x - from.x) * e)
+        move = e < 1 ? (cause === 'monkey' ? 'leap' : 'run') : cause === 'monkey' ? 'hold' : edge ? 'peer' : 'stand'
+        y = cause === 'monkey' ? Math.sin(e * Math.PI) * 0.7 : 0
+        speed = 9
+        if (e === 1 && !from.told) { from.told = true; onCall(cause === 'monkey' ? 'close' : 'near', 1) }
+      } else {
+        const d = mix(BEHIND, shown) + back, inn = ramp(0.36, 0.56, shown)
+        if (shown < NEAR) {
+          // Seen now and then, out in the trees.
+          wait -= dt
+          const clear = (a) => Math.abs((a ?? 1e9) - s) > 22
+          if (seen < 0 && wait < 0 && clear(run.turnDir ? s + run.turnIn * 1.1 : undefined) && !calm) { seen = 0; side = -side; onCall('far', 1) }
+          if (seen >= 0) {
+            seen += dt / 2.7
+            const leaps = seen * 4, k = leaps % 1
+            at = put(s - 3 + seen * 15, side * (5.6 + ramp(0.7, 1, seen) * 6))
+            y = 0.5 + Math.sin(k * Math.PI) * 1.9 - ramp(0.8, 1, seen) * 5
+            move = k < 0.8 ? 'leap' : 'run'
+            if (seen >= 1) { seen = -1; wait = 7 + (monkey.phase % 4) }
+          }
+          x = side * WALL
+        } else {
+          if (seen >= 0) { seen = -1; wait = 6 }
+          const want = run.lane === 1 ? side : run.lane > 1 ? -1 : 1
+          if (want !== side) { side = want; hop = 1 }
+          x = near(x, side * WALL * (1 - inn) + Math.max(-2.2, Math.min(2.2, runnerX + side * 1.32)) * inn, 5.5, dt)
+          at = put(s - d, x)
+          y = 0.36 * ramp(2.1, 2.7, Math.abs(x))
+          // over whatever lies in its way
+          for (const l of live) if (l.kind !== 'coin' && l.kind !== 'gem' && l.kind !== 'vine') { const far = Math.abs(l.s - (s - d)); if (far < 1.8 && Math.abs(laneX(l.thing.lane) - x) < 1.1) y = Math.max(y, Math.cos((far / 1.8) * Math.PI / 2) * 1.05) }
+          y = Math.max(y, Math.sin(hop * Math.PI) * 0.85)
+          move = tumbling ? 'tumble' : y > 0.55 ? 'leap' : 'run'
+          reach = ramp(0.48, 0.66, shown)
+          const step = Math.floor(monkey.phase / Math.PI)
+          if (step !== stepped && move === 'run') { stepped = step; onCall('step', shown) }
+        }
+        called -= dt
+        if (called < 0) { called = shown > CLOSE ? 1.7 : shown > NEAR ? 3.2 : 8; onCall(shown > CLOSE ? 'close' : shown > NEAR ? 'near' : 'far', shown) }
+      }
+      root.visible = !!at
+      if (!at) return
+      root.position.set(at.x, y, at.z)
+      root.rotation.y = at.yaw + (mode === 'sit' ? 2.75 : 0)
+      monkey.update(dt, { move, speed, reach })
+    },
+    dispose: monkey.dispose,
+  }
+  chase.reset()
+  return chase
+}
