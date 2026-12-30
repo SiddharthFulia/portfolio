@@ -50,9 +50,11 @@ export const glass = studio({
 });
 
 // ── Filters ────────────────────────────────────────────────────
-// name, words, from, to, unit, what it is without effect
-const FILTERS = { brightness: ["Brightness", 0, 250, "%", 100], contrast: ["Contrast", 0, 250, "%", 100], saturate: ["Saturation", 0, 300, "%", 100], "hue-rotate": ["Turn colours", -180, 180, "deg", 0], sepia: ["Sepia", 0, 100, "%", 0], grayscale: ["Grey", 0, 100, "%", 0], invert: ["Invert", 0, 100, "%", 0], blur: ["Blur", 0, 30, "px", 0] };
+// name: words, from, to, unit
+const FILTERS = { brightness: ["Brightness", 0, 250, "%"], contrast: ["Contrast", 0, 250, "%"], saturate: ["Saturation", 0, 300, "%"], "hue-rotate": ["Turn colours", -180, 180, "deg"], sepia: ["Sepia", 0, 100, "%"], grayscale: ["Grey", 0, 100, "%"], invert: ["Invert", 0, 100, "%"], blur: ["Blur", 0, 30, "px"] };
 const f = (type, value) => ({ type, value });
+// a new filter starts with something to see
+const START = { blur: 4, "hue-rotate": 40, sepia: 40, grayscale: 40, invert: 20 }, fresh = (type) => f(type, START[type] ?? 130);
 export const filterCss = (s) => s.list.filter((x) => !x.off).map((x) => `${x.type}(${x.value}${FILTERS[x.type][3]})`).join(" ") || "none";
 export const cssFilters = studio({
   allow: { at: [0, 3] },
@@ -75,8 +77,8 @@ export const cssFilters = studio({
     return (
       <>
         <DropZone small accept="image/*" open={openPicture(work)} title={work.files.length ? "Another picture" : "Try it on your picture"} note="" />
-        <Layers title="Filters, first to last" word="filter" list={s.list} at={at} set={set} make={(list) => { const type = Object.keys(FILTERS).find((k) => !list.some((o) => o.type === k)) ?? "contrast"; return f(type, { blur: 4, "hue-rotate": 40, sepia: 40, grayscale: 40, invert: 20 }[type] ?? 130); }} name={(o) => <>{FILTERS[o.type][0]} <small>{o.value}{FILTERS[o.type][3] === "deg" ? "°" : ` ${FILTERS[o.type][3]}`}</small></>} />
-        <Fields values={x} onChange={(v) => set({ list: patch(s.list, at, v.type === x.type ? v : f(v.type, FILTERS[v.type][4])) })} fields={[{ id: "type", label: "Filter", type: "choice", options: Object.entries(FILTERS).map(([k, [n]]) => [k, n]) }, { id: "value", label, type: "slider", min, max, unit: unit === "deg" ? "°" : ` ${unit}` }]} />
+        <Layers title="Filters, first to last" word="filter" list={s.list} at={at} set={set} make={(list) => { const type = Object.keys(FILTERS).find((k) => !list.some((o) => o.type === k)) ?? "contrast"; return fresh(type); }} name={(o) => <>{FILTERS[o.type][0]} <small>{o.value}{FILTERS[o.type][3] === "deg" ? "°" : ` ${FILTERS[o.type][3]}`}</small></>} />
+        <Fields values={x} onChange={(v) => set({ list: patch(s.list, at, v.type === x.type ? v : fresh(v.type)) })} fields={[{ id: "type", label: "Filter", type: "choice", options: Object.entries(FILTERS).map(([k, [n]]) => [k, n]) }, { id: "value", label, type: "slider", min, max, unit: unit === "deg" ? "°" : ` ${unit}` }]} />
       </>
     );
   },
@@ -85,7 +87,8 @@ export const cssFilters = studio({
   saves: (s, work) => [["PNG", `${work.files[0] ? baseName(work.files[0].name) : "picture"}-filtered.png`, async () => {
     const pic = await decode(work.files[0] ?? sceneFile()), k = Math.min(1, 4000 / Math.max(pic.width, pic.height)), c = canvas(pic.width * k, pic.height * k), x = c.getContext("2d");
     if (!("filter" in x)) problem("This browser cannot draw filters into a picture. The CSS works all the same; for the picture use Chrome, Edge or Firefox.");
-    x.filter = filterCss(s); x.drawImage(pic, 0, 0, c.width, c.height);
+    // a blur is in pixels of the screen: in a large picture it has to be larger to look the same
+    x.filter = filterCss({ list: s.list.map((o) => (o.type === "blur" ? { ...o, value: round((o.value * c.width) / 800, 1) } : o)) }); x.drawImage(pic, 0, 0, c.width, c.height);
     return toBlob(c);
   }]],
   note: "The order counts: grey first and then sepia is not the same as the other way round.",
@@ -93,10 +96,12 @@ export const cssFilters = studio({
 });
 
 // ── Patterns ───────────────────────────────────────────────────
+const spotOf = (a, w) => `radial-gradient(circle, ${a} ${round(w - 0.3, 1)}px, transparent ${round(w + 0.3, 1)}px)`;
 const PURE = {
-  dots: (a, n, w) => ({ "background-image": `radial-gradient(circle, ${a} ${w}px, transparent ${round(w + 0.6, 1)}px)`, "background-size": `${n}px ${n}px` }),
-  offset: (a, n, w) => { const d = `radial-gradient(circle, ${a} ${w}px, transparent ${round(w + 0.6, 1)}px)`; return { "background-image": `${d}, ${d}`, "background-size": `${n}px ${n}px`, "background-position": `0 0, ${n / 2}px ${n / 2}px` }; },
-  stripes: (a, n, w) => ({ "background-image": `repeating-linear-gradient(135deg, ${a} 0 ${w}px, transparent ${w}px ${round(n / Math.SQRT2, 2)}px)` }),
+  dots: (a, n, w) => ({ "background-image": spotOf(a, w), "background-size": `${n}px ${n}px` }),
+  offset: (a, n, w) => { const d = spotOf(a, w); return { "background-image": `${d}, ${d}`, "background-size": `${n}px ${n}px`, "background-position": `0 0, ${n / 2}px ${n / 2}px` }; },
+  // one tile with a stripe through its middle and two half ones in its corners: where it starts does not hang on the size of the box
+  stripes: (a, n, w) => { const p = n / Math.SQRT2, at = (v) => `${round(v, 2)}px`; return { "background-image": `linear-gradient(135deg, ${a} ${at(w / 2)}, transparent 0 ${at(p - w / 2)}, ${a} 0 ${at(p + w / 2)}, transparent 0 ${at(2 * p - w / 2)}, ${a} 0)`, "background-size": `${n}px ${n}px` }; },
   lines: (a, n, w) => ({ "background-image": `repeating-linear-gradient(90deg, ${a} 0 ${w}px, transparent ${w}px ${n}px)` }),
   grid: (a, n, w) => ({ "background-image": `linear-gradient(${a} ${w}px, transparent ${w}px), linear-gradient(90deg, ${a} ${w}px, transparent ${w}px)`, "background-size": `${n}px ${n}px` }),
   checks: (a, n) => ({ "background-image": `repeating-conic-gradient(transparent 0% 25%, ${a} 0% 50%)`, "background-size": `${n}px ${n}px` }),

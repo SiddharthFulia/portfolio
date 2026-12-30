@@ -343,6 +343,10 @@ export default {
     { do: async (page, help) => { // invert turns red into cyan and white into black; the picture and the CSS agree
       await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Negative')
       const { name, bytes: b } = await save(page, help, 'PNG'), pic = await help.image(b); assert.equal(name, 'photo-filtered.png'); assert.equal(pic.width, 640)
+    { do: async (page, help) => { // a blur is as strong in a large picture as on the stage
+      await page.locator('.tl-page input[type=file]').setInputFiles(help.file('photo.jpg')); await preset(page, 'Ink'); await field(page, 'Filter').selectOption('blur'); await page.getByRole('slider', { name: 'Blur' }).waitFor(); await key(page.getByRole('slider', { name: 'Blur' }), 'ArrowRight', 16)
+      assert.match(await code(page, 'CSS'), /blur\(20px\)/); const pic = await help.image((await save(page, help, 'PNG')).bytes); assert.equal(pic.width, 640)
+    } },
       const p = await empty(page, `img { display: block; ${await code(page, 'CSS')} }`, `<img src="data:image/jpeg;base64,${help.file('photo.jpg').buffer.toString('base64')}">`, { width: 640, height: 400 }); await p.waitForTimeout(200)
       const shot = await help.image(await shoot(p)); await p.close()
       for (const [x, y] of [[100, 100], [500, 100], [100, 300], [500, 300]]) close(pic.at(x, y).slice(0, 3), shot.at(x, y).slice(0, 3), 4, 'CSS and picture')
@@ -354,6 +358,12 @@ export default {
       const names = await page.locator('.ds-presets button').evaluateAll((l) => l.map((b) => b.title)); assert.ok(names.length >= 10)
       for (const n of names) {
         await preset(page, n); await page.waitForTimeout(80)
+    { do: async (page, help) => { // the ones that need no SVG: gradients only, and the same picture
+      for (const kind of ['dots', 'offset', 'stripes', 'lines', 'grid', 'checks']) {
+        await page.goto(page.url().split('?')[0] + `?kind=${kind}&size=30&line=5`); await page.locator('.ds-code').waitFor(); const shot = async (tab) => { const p = await empty(page, `${await code(page, tab)} .pattern { height: 100vh }`, '<div class="pattern"></div>', { width: 407, height: 311 }), s = await shoot(p); await p.close(); return s }
+        const far = await apart(help, await shot('CSS'), await shot('Gradients only')); assert.ok(far < 3.5, `${kind}: ${far}`)
+      }
+    } },
         const css = await code(page, 'CSS'), [w, h] = css.match(/width='([\d.]+)' height='([\d.]+)'/).slice(1).map(Number)
         const p = await empty(page, `${css} .pattern { width: 400px; height: 400px }`, '<div class="pattern"></div>', { width: 400, height: 400 }), pic = await help.image(await shoot(p)); await p.close()
         let off = 0, most = 0
