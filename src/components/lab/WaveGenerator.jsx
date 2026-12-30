@@ -129,7 +129,7 @@ const WaveGenerator = () => {
       side={
         <>
           <Choice label="Shape" options={WAVE_TYPES.map((k) => ({ key: k, label: k.charAt(0).toUpperCase() + k.slice(1) }))} value={waveType} onChange={setWaveType} cell={110} />
-          <Choice label="Colour" options={COLOR_SCHEMES.map((c, i) => ({ key: i, label: c.name, swatch: c.stroke }))} value={scheme} onChange={setScheme} cell={130} />
+          <Choice label="Colour" options={COLOR_SCHEMES.map((c, i) => ({ key: i, label: c.name, swatch: c.stroke }))} value={scheme} onChange={setScheme} cell={84} />
           <Dial label="Height" say={`${amplitude} px`} min={10} max={200} value={amplitude} onChange={setAmplitude} />
           <Dial label="Frequency" say={`${frequency} Hz`} min={0.5} max={8} step={0.5} value={frequency} onChange={setFrequency} />
           <Dial label="Speed" say={`${speed}x`} min={0.1} max={5} step={0.1} value={speed} onChange={setSpeed} />

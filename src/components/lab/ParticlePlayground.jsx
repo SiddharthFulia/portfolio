@@ -269,7 +269,7 @@ const ParticlePlayground = () => {
             <Choice label="Press the field to" options={MODES.map((m) => m.name)} value={mode} onChange={setMode} cell={110} />
             <p className="mt-3 text-[15px] text-ink-2" aria-live="polite">{MODES.find((m) => m.name === mode)?.desc}</p>
           </div>
-          <Choice label="Colours" options={PALETTES.map((p, i) => ({ key: i, label: p.name, swatch: `linear-gradient(120deg, ${p.colors.slice(0, 3).join(', ')})` }))} value={paletteIdx} onChange={setPaletteIdx} cell={110} />
+          <Choice label="Colours" options={PALETTES.map((p, i) => ({ key: i, label: p.name, swatch: `linear-gradient(120deg, ${p.colors.slice(0, 3).join(', ')})` }))} value={paletteIdx} onChange={setPaletteIdx} cell={84} />
           <Dial label="At most" say={`${maxParticles} particles`} min={100} max={2000} step={100} value={maxParticles} onChange={setMaxParticles} />
           <Dial label="Size" say={`${particleSize} px`} min={1} max={8} value={particleSize} onChange={setParticleSize} />
           <Dial label="Gravity" min={0} max={200} value={gravity} onChange={setGravity} />

@@ -31,7 +31,7 @@ export const Field = ({ label, value, children }) => (
 )
 
 export const SwatchRow = ({ label, options, value, onChange }) => (
-  <Choice label={label} cell={110} value={value} onChange={onChange} options={options.map((o) => ({ key: o.value, label: o.name, swatch: o.swatch || o.value }))} />
+  <Choice label={label} cell={84} value={value} onChange={onChange} options={options.map((o) => ({ key: o.value, label: o.name, swatch: o.swatch || o.value }))} />
 )
 
 const download = (file) => {

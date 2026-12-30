@@ -13,7 +13,7 @@ import CategoryRail from '../redesign/ui/CategoryRail'
 import '../../styles/lab.css'
 
 export const Deck = ({ children, side, className = '' }) => (
-  <div className={`grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-8 ${className}`}>
+  <div className={`grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 ${className}`}>
     <div className='min-w-0'>{children}</div>
     <div className='flex min-w-0 flex-col gap-6'>{side}</div>
   </div>
@@ -33,7 +33,7 @@ export function Choice({ label, options, value, onChange, cell = 84, className =
       <Label aria-hidden>{label}</Label>
       <CategoryRail
         small label={label} cell={cell} value={value} onChange={onChange}
-        options={list.map(({ swatch, ...o }) => (swatch ? { ...o, label: <span className='inline-flex items-center gap-2'><i aria-hidden className='h-3.5 w-3.5 shrink-0 rounded-full' style={{ background: swatch }} />{o.label}</span> } : o))}
+        options={list.map(({ swatch, ...o }) => (swatch ? { ...o, label: <span className='inline-flex items-center gap-1.5'><i aria-hidden className='h-3 w-3 shrink-0 rounded-full' style={{ background: swatch }} />{o.label}</span> } : o))}
       />
     </div>
   )
