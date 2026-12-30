@@ -184,8 +184,8 @@ export default function CodePanel({ demo, kit, onKit, settings, className = '' }
           ? <CategoryRail small kind='tabs' panelId='lab-code-file' label='Files' value={file.name} onChange={(name) => { setWas(null); setOpen(files.findIndex((f) => f.name === name)) }} options={files.map((f) => ({ key: f.name, label: f.name }))} className='min-w-0' />
           : <p className='min-w-0 break-all font-mono text-sm text-ink-2'>{file?.name}</p>}
         <div className='lc-acts'>
-          <Button variant='subtle' className='!h-11 !w-11 !px-0' aria-pressed={wrap} aria-label='Wrap long lines' title='Wrap long lines' icon={<WrapText size={18} aria-hidden />} onClick={() => setWrap((w) => !w)} />
-          <Button variant='subtle' className='!h-11 !w-11 !px-0' disabled={!files} aria-label={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} title={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} icon={<DownloadOutlined aria-hidden />} onClick={download} />
+          <Button variant='subtle' className='!min-h-[44px] !w-11 !px-0' aria-pressed={wrap} aria-label='Wrap long lines' title='Wrap long lines' icon={<WrapText size={18} aria-hidden />} onClick={() => setWrap((w) => !w)} />
+          <Button variant='subtle' className='!min-h-[44px] !w-11 !px-0' disabled={!files} aria-label={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} title={files?.length > 1 ? 'Download all files as a zip' : 'Download the file'} icon={<DownloadOutlined aria-hidden />} onClick={download} />
           <CopyButton
             variant='primary' className='lc-copy !min-h-[44px]' disabled={!files}
             label={!part ? 'Copy code' : rows > 1 ? `Copy ${rows} lines` : 'Copy this part'}
