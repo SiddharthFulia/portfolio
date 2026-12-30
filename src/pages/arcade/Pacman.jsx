@@ -39,8 +39,8 @@ const CONTROLS = [
 const COLOUR = { rusher: 'red', cutter: 'violet', pincer: 'green', shy: 'yellow' }
 
 // One true thing about this round.
-function lastWord({ won, lives, level, left, total, longest, caught, by }) {
-  if (won) return `Not a crumb left in two rooms, and ${lives === 1 ? 'one bunny' : `${lives} bunnies`} to go on with. Next comes ${ROOMS[placeOf(level + 1)].name}.`
+function lastWord({ won, level, left, total, longest, caught, by }) {
+  if (won) return `Two rooms without a crumb. Next comes ${ROOMS[placeOf(level + 1)].name}.`
   if (left <= 20) return `Only ${left} ${left === 1 ? 'crumb was' : 'crumbs were'} left before ${ROOMS[placeOf(level + 1)].name}.`
   if (longest === 4) return 'All four cleaners with one battery: there is no more to get out of it.'
   if (level > 1) return `You came as far as ${ROOMS[placeOf(level)].name}. The ${COLOUR[by]} cleaner was faster.`
