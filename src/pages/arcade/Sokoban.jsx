@@ -72,8 +72,7 @@ function firstRun(stars) {
 }
 const fresh = (first, index) => ({ first, index, level: first, moves: 0, past: [], won: false, hint: null, hints: 0, hall: index < 0 ? 0 : Math.floor(index / HALL) })
 
-// Hints count for the whole attempt, also when somebody changes the difficulty on the way.
-const starsOf = (run, cfg, moves = run.moves) => starsFor(moves, PAR[run.index] * cfg.parLenience, run.hints > Math.max(DIFFICULTIES.Easy.hintBudget, cfg.hintBudget))
+const starsOf = (run, cfg, moves = run.moves) => starsFor(moves, PAR[run.index] * cfg.parLenience, cfg.endless && run.hints > cfg.hintBudget)
 
 export default function Sokoban() {
   const wide = useWide(), [soundOn, toggleSound] = useSound()
