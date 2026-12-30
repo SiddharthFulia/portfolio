@@ -297,11 +297,12 @@ export default function makeBoard(canvas, area, host) {
     read()
   }
   const lift = (e) => { if (fingers.delete(e.pointerId)) read() }
+  const still = (e) => e.preventDefault() // or Chrome swallows the tap that follows a flick
   const letGo = () => { fingers.clear(); hands.left = hands.right = hands.pull = false }
   const pause = () => { if (mode === 'playing') { letGo(); setMode('paused') } }
   const away = () => { if (document.hidden) pause() }
-  const heard = [[window, 'keydown', key], [window, 'keyup', key], [area, 'pointerdown', press], [window, 'pointermove', slide], [window, 'pointerup', lift], [window, 'pointercancel', lift], [window, 'blur', letGo], [document, 'visibilitychange', away]]
-  heard.forEach(([on, what, does]) => on.addEventListener(what, does, { passive: what !== 'keydown' }))
+  const heard = [[window, 'keydown', key], [window, 'keyup', key], [area, 'pointerdown', press], [area, 'touchstart', still], [window, 'pointermove', slide], [window, 'pointerup', lift], [window, 'pointercancel', lift], [window, 'blur', letGo], [document, 'visibilitychange', away]]
+  heard.forEach(([on, what, does]) => on.addEventListener(what, does, { passive: !/keydown|touchstart/.test(what) }))
 
   raf = requestAnimationFrame((now) => { last = now; frame(now) })
   return {
