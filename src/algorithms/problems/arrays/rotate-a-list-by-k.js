@@ -376,7 +376,7 @@ function turnList(nums, k) {
     { title: 'Forgetting the remainder', text: 'With 3 numbers, k = 4 means one place. Without `k % n` a slice or an index runs past the list.', wrong: 'Forgets that k may be larger than the list', shows: { nums: [4, 7, 2], k: 4 } },
     { title: 'Writing into the list you still read from', text: 'Moving the first number to its new place destroys the one that stood there. Either write into a second list or swap.', wrong: 'Overwrites numbers that have not moved yet', shows: { nums: [1, 2, 3], k: 1 } },
     { title: 'Stopping after the first turn', text: 'Turning the whole list around brings the blocks to their sides, but the numbers in them stand in the wrong order. Both blocks need a turn of their own.', wrong: 'Leaves the two blocks back to front', shows: { nums: [1, 2, 3, 4], k: 2 } },
-    { title: 'Dividing by the length 0', text: 'For an empty list `k % n` is a division by 0. Python and Java stop there, JavaScript goes on with `NaN`. Return the empty list first.' },
+    { title: 'Dividing by the length 0', text: 'For an empty list `k % n` is a division by 0. Python and Java stop there, JavaScript goes on without a usable place. Return the empty list first.' },
   ],
   questions: [
     { q: 'How do I turn a list to the left?', a: 'Turn it to the right by n − k places. With three turns you can also begin with the two blocks and turn the whole list around at the end.' },
