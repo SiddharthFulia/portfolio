@@ -51,10 +51,10 @@
   scroll-padding-inline: 96px;
   scrollbar-width: none;
   --edge: linear-gradient(90deg, transparent calc(var(--rail-l) * var(--shut, 0)), #000 var(--rail-l), #000 calc(100% - var(--rail-r)), transparent calc(100% - var(--rail-r) * var(--shut, 0)));
-  -webkit-mask-image: var(--edge);
-  mask-image: var(--edge);
   transition: --rail-l 240ms ease-out, --rail-r 240ms ease-out;
 }
+/* only a row that can be swiped has an edge to fade */
+.rail:is([data-more-left], [data-more-right]) .rail-strip { -webkit-mask-image: var(--edge); mask-image: var(--edge); }
 .rail-strip::-webkit-scrollbar { display: none; }
 .rail[data-more-left] .rail-strip { --rail-l: var(--fade, 52px); }
 .rail[data-more-right] .rail-strip { --rail-r: var(--fade, 52px); }
