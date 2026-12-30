@@ -230,7 +230,7 @@ string smallestWindow(const string& text, const string& letters) {
             if (missing === 0) start = Math.max(0, right - long + 1)
             if (right < long - 1 && missing) continue
             const from = Math.max(0, right - long + 1), to = from + long - 1, moved = right >= long
-            yield { at: missing ? 'slide' : ['slide', 'fits'], say: `${moved ? `${text[right - long]} leaves, ${c} enters. ` : ''}“${text.slice(from, to + 1)}” ${missing ? `is not enough, ${missing === 1 ? 'one letter is' : `${missing} letters are`} missing.` : `holds everything. So ${size(long)} ${long === 1 ? 'is' : 'are'} enough. ${long === lo ? 'No shorter length is open.' : 'Try a shorter length.'}`}`, vars: { lo, hi, size: long, missing }, text: { cells: text, span: { window: [from, to] }, tone: { [missing ? 'pair' : 'good']: span(from, to + 1) } }, need: { pairs: kinds.map((k) => [k, need.get(k)]), tone: { bad: kinds.filter((k) => need.get(k) > 0) } } }
+            yield { at: missing ? 'slide' : ['slide', 'fits'], say: `${moved ? `${text[right - long]} leaves, ${c} enters. ` : ''}“${text.slice(from, to + 1)}” ${missing ? `is not enough, ${missing === 1 ? 'one letter is' : `${missing} letters are`} missing.` : `holds everything. So ${size(long)} ${long === 1 ? 'is' : 'are'} enough. ${long === lo ? 'No shorter length is open.' : 'Try a shorter length.'}`}`, vars: { lo, hi, size: long, missing, best }, text: { cells: text, span: { window: [from, to] }, tone: { [missing ? 'pair' : 'good']: span(from, to + 1) } }, need: { pairs: kinds.map((k) => [k, need.get(k)]), tone: { bad: kinds.filter((k) => need.get(k) > 0) } } }
           }
           if (start >= 0) {
             best = text.slice(start, start + long)
@@ -608,5 +608,5 @@ function smallestWindow(text, letters) {
     { q: 'What is different for the longest window?', a: 'Then you shrink when a rule is broken and measure after the shrinking. For the shortest window it is the other way round: you shrink while the rule holds and measure before each step.' },
     { q: 'How do I return the place and not the text?', a: 'The code already stores the start and the length of the best window and cuts the text only at the end. Return these two numbers. It also avoids copying a piece of text at every improvement.' },
   ],
-  related: ['longest-stretch-without-repeats'],
+  related: ['longest-stretch-without-repeats', 'shortest-stretch-with-enough-sum'],
 }

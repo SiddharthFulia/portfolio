@@ -521,5 +521,5 @@ function zeroTriples(nums) {
     { q: 'How does it work for another target than zero?', a: 'Compare the sum with the target instead of 0. Only the early stop has to change: “the held number is above 0” no longer proves anything, so leave that line out.' },
     { q: 'And four numbers?', a: 'Put one more loop around it. It holds the first number, steps over equal ones in the same way, and leaves three numbers to be found. That takes O(n³).' },
   ],
-  related: ['pair-with-given-sum'],
+  related: ['pair-sum-in-a-sorted-list', 'pair-with-given-sum', 'two-walls-that-hold-the-most-water'],
 }

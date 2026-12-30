@@ -274,7 +274,7 @@ int longestLit(const vector<int>& lamps, int k) {
       views: { lamps: { type: 'row', label: 'lamps' } },
       *steps({ lamps, k }) {
         let left = 0, dead = 0, best = 0
-        const draw = (at, say, right, tone) => ({ at, say, vars: { left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left), ...tone } } })
+        const draw = (at, say, right, tone) => ({ at, say, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left), ...tone } } })
         yield { at: 'start', say: `The window is empty. It may hold ${k ? `at most ${deadOf(k)}` : 'no dead lamp at all, because there is no bulb'}.`, vars: { k, left, dead, best }, lamps: { cells: lamps } }
         for (let right = 0; right < lamps.length; right++) {
           if (!lamps[right]) dead++
@@ -284,7 +284,7 @@ int longestLit(const vector<int>& lamps, int k) {
               const works = lamps[left] === 1
               if (!works) dead--
               left++
-              yield { at: 'drop', say: works ? `Take place ${left - 1} off on the left. It works, so there are still ${dead} dead ones.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again and ${dead ? `${dead} ${dead === 1 ? 'is' : 'are'} left` : 'none is left'}.`, vars: { left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
+              yield { at: 'drop', say: works ? `Take place ${left - 1} off on the left. It works, so there are still ${dead} dead ones.` : `Take place ${left - 1} off. It is a dead one, so its bulb is free again and ${dead ? `${dead} ${dead === 1 ? 'is' : 'are'} left` : 'none is left'}.`, vars: { k, left, right, dead, best }, lamps: { cells: lamps, at: { left: Math.min(left, lamps.length - 1), right }, span: { window: [left, right] }, tone: { gone: span(0, left - 1), bad: [left - 1] } } }
             }
             best = Math.max(best, right - left + 1)
             yield draw('best', left > right ? `The window is empty now. The best stays ${best}.` : `The window is good again, with ${lampsOf(right - left + 1)}. The best is ${best}.`, right, { pair: span(left, right + 1) })

@@ -386,5 +386,5 @@ function mostWater(heights) {
     { q: 'Is this the same as the rain that stays between bars?', a: 'No. Here all other walls are taken away and two of them hold one body of water. With the rain all bars stay where they are, and every dip between them fills up on its own.' },
     { q: 'How do I return the walls and not the amount?', a: 'Whenever the best amount grows, store `left` and `right` next to it. Several pairs may hold the same amount, so ask which of them is wanted.' },
   ],
-  related: ['pair-with-given-sum'],
+  related: ['rain-that-stays-between-the-bars', 'pair-sum-in-a-sorted-list'],
 }

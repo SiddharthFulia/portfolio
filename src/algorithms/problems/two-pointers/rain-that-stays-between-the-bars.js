@@ -548,5 +548,5 @@ function rainBetween(heights) {
     { q: 'Do heights of zero need special care?', a: 'No. A bar of height 0 is an empty place, and the difference between level and bar is then the whole level. At the ends of the row it holds nothing, because a rim is missing there.' },
     { q: 'What changes when the bars stand on a grid and not in a row?', a: 'Water can then escape in four directions, and two rims are no longer enough. You go inwards from the edge of the grid and always continue at the lowest bar of the border, which a heap hands out.' },
   ],
-  related: ['two-walls-that-hold-the-most-water'],
+  related: ['two-walls-that-hold-the-most-water', 'largest-value-in-every-window'],
 }

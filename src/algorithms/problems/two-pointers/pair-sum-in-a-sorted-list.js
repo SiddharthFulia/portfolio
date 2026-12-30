@@ -156,7 +156,7 @@ vector<int> spendExactly(const vector<int>& prices, int target) {
           yield { at: 'hold', say: lo <= hi ? `Hold ${prices[i]}. The partner has to cost ${need}. Search among the places ${lo} to ${hi}.` : `Hold ${prices[i]}. Nothing stands behind it, so there is nobody to search for.`, vars: { i, need, target }, prices: { cells: prices, at: { i }, tone: { gone: span(0, i), now: [i] } } }
           while (lo <= hi) {
             const mid = (lo + hi) >> 1, p = prices[mid]
-            const draw = (at, say, tone) => ({ at, say, vars: { i, need, lo, mid, hi }, prices: { cells: prices, at: { i, mid }, span: { search: [lo, hi] }, tone: { gone: span(0, i), now: [i], ...tone } } })
+            const draw = (at, say, tone) => ({ at, say, vars: { i, need, target, lo, mid, hi }, prices: { cells: prices, at: { i, mid }, span: { search: [lo, hi] }, tone: { gone: span(0, i), now: [i], ...tone } } })
             if (p === need) {
               yield draw(['look', 'found'], `The middle, place ${mid}, costs ${p}. That is the partner. The answer is ${i} and ${mid}.`, { good: [i, mid] })
               return [i, mid]
@@ -383,5 +383,5 @@ function spendExactly(prices, target) {
     { q: 'How do I find all pairs?', a: 'After a hit, note the pair, move both ends and go on. If equal prices should not give the same pair again, step over them on both sides. If every pair of places counts, the number of answers alone can reach n².' },
     { q: 'Does it work with negative numbers?', a: 'Yes. Only the order matters: a step of `lo` makes the sum larger or leaves it, a step of `hi` makes it smaller or leaves it. That is true for any numbers.' },
   ],
-  related: ['pair-with-given-sum', 'three-numbers-with-sum-zero'],
+  related: ['pair-with-given-sum', 'three-numbers-with-sum-zero', 'two-walls-that-hold-the-most-water'],
 }

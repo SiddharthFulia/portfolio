@@ -457,5 +457,5 @@ function windowMaxima(nums, k) {
     { q: 'May equal values be thrown out as well?', a: 'Yes. The new one has the same value and stays longer, so the older one is no longer needed. If you keep both, the answers are the same, the queue is only a little longer.' },
     { q: 'Is there a way without a queue?', a: 'Yes. Cut the list into blocks of k values. For each place, prepare the largest value from the beginning of its block up to it, and from it to the end of its block. A window touches at most two blocks, so its largest value is the larger of two prepared numbers.' },
   ],
-  related: ['longest-stretch-without-repeats'],
+  related: ['largest-sum-of-k-neighbours', 'longest-stretch-without-repeats'],
 }

@@ -368,5 +368,5 @@ function bestDays(profit, k) {
     { q: 'Does the sliding sum work with decimal numbers?', a: 'It does, but small rounding errors add up over many steps, because the same sum is changed again and again. For long lists, add up anew from time to time, or work in whole cents.' },
     { q: 'How do I get the largest average of k neighbours?', a: 'Divide the largest total by k at the very end. All stretches have the same length, so the one with the largest total also has the largest average.' },
   ],
-  related: ['largest-value-in-every-window'],
+  related: ['shortest-stretch-with-enough-sum', 'largest-value-in-every-window'],
 }

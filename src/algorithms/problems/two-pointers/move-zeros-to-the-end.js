@@ -371,4 +371,5 @@ function moveZeros(nums) {
     { q: 'How can I bring the zeros to the front instead?', a: 'Run the same loop from the back: `read` and `write` begin at the last slot and move to the left. The order of the other numbers is kept as well.' },
     { q: 'Why does the order survive although numbers are swapped?', a: 'Because a number only ever changes places with a zero. Two numbers that are not zero are never swapped with each other, so the one that came first stays first.' },
   ],
+  related: ['remove-repeats-from-a-sorted-list'],
 }

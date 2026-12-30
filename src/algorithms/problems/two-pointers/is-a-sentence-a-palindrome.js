@@ -306,4 +306,5 @@ function isPalindrome(text) {
     { q: 'What about letters with accents or other alphabets?', a: 'The code here knows a to z and 0 to 9. For other languages you need the letter tests of the language, and you have to decide whether é and e are the same. Some signs are also stored as two units that must not be torn apart.' },
     { q: 'Does the letter in the middle need a check?', a: 'No. With an odd number of letters the middle one is compared with itself. That is why the loop may stop when both places are equal.' },
   ],
+  related: ['pair-sum-in-a-sorted-list'],
 }
