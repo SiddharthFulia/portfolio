@@ -110,6 +110,7 @@ export default function AIHub() {
       <SilkHero>
         <SplitHeading
           as="h1"
+          quiet // the silk prints it on the cloth
           text={"Ask it, or *make\u00a0it.*"}
           className="text-[clamp(3rem,8vw,6.75rem)] font-extrabold leading-[0.96] tracking-tight"
         />

@@ -17,7 +17,8 @@
 //
 // Lines are balanced, so an accent is not torn apart where the line breaks.
 //
-// Once they are up, the letters turn to the pointer (effects/follow-text).
+// Once they are up, the letters turn to the pointer (effects/follow-text). With
+// `quiet` they don't, for a heading that belongs to another effect.
 import { useLayoutEffect, useRef } from "react";
 import { followText } from "../../effects/follow-text";
 import { onScreen, play } from "./play";
@@ -32,7 +33,7 @@ function tokenize(source) {
   );
 }
 
-export default function SplitHeading({ text, children, as = "h1", className = "" }) {
+export default function SplitHeading({ text, children, as = "h1", className = "", quiet = false }) {
   const ref = useRef(null);
   const source = text ?? (typeof children === "string" ? children : "");
   const words = tokenize(source);
@@ -53,7 +54,7 @@ export default function SplitHeading({ text, children, as = "h1", className = ""
   );
 
   return (
-    <Tag ref={followText} className={`[text-wrap:balance] ${className}`} aria-label={source.replaceAll("*", "")}>
+    <Tag ref={quiet ? undefined : followText} className={`[text-wrap:balance] ${className}`} aria-label={source.replaceAll("*", "")}>
       <span ref={ref} aria-hidden className="inline">
         {words.map(({ word, accent }, i) => (
           <span key={i} className="inline-block align-bottom [clip-path:inset(-0.1em_-0.14em_-0.2em)]">

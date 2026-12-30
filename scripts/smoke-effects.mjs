@@ -512,6 +512,14 @@ const EFFECTS = [
       ok('a reload stays there too', near(await y(), left))
     },
     async calm(page, ok) { await this.live(page, ok) } },
+  { name: 'one-heading', path: '/ai',
+    async live(page, ok) {
+      await page.waitForTimeout(1500)
+      await page.locator('h1').first().hover()
+      await page.waitForTimeout(500)
+      ok('the silk has the heading for itself', await page.locator('h1 .ft, h1[data-ft]').count() === 0)
+    },
+    async calm(page, ok) { ok('the heading is there', /make/.test(await text(page.locator('h1').first()))) } },
   { name: 'liquid-glass', path: '/projects',
     async live(page, ok) {
       const fits = () => until(page, () => { const f = document.querySelector('#slab-bend'), bar = document.querySelector('.vt-navbar'); return !!f && f.width.baseVal.value === bar.offsetWidth + 64 && f.height.baseVal.value === bar.offsetHeight + 64 })
