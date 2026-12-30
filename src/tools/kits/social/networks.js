@@ -1,6 +1,7 @@
 // What the networks allow, in one place: how long a text may be and how it is
 // counted, how large a picture should be, what a name may look like.
-// Checked in December 2026. Where a network counts in a way of its own, `size` does it.
+// Checked on their own pages in December 2026: the posts of X and Threads, the words of Pinterest, the
+// banner of YouTube, the logo, cover and link picture of LinkedIn. The rest is as it is widely reported. Where a network counts in a way of its own, `size` does it.
 import { letters } from "../text/units.js";
 
 export const isEmoji = (s) => /\p{Emoji_Presentation}|\p{Regional_Indicator}|\ufe0f|\u20e3/u.test(s);
@@ -38,6 +39,13 @@ export function sms(text) {
   return { n, plain, room: one, more, parts: n <= one ? 1 : Math.ceil(n / more), odd: plain ? [] : [...new Set(letters(text).filter((s) => ![...s].every((c) => PHONE.has(c) || TWICE.has(c))))] };
 }
 
+/** What the visitor is told about where the numbers come from. */
+export const SOURCE = {
+  posts: "X and Threads publish how they count. The other limits are as widely reported in December 2026, so leave a little room.",
+  titles: "Pinterest publishes its limits. The others are as widely reported in December 2026, so leave a little room.",
+  messages: "How a text message is counted is a fixed standard. The other limits are as widely reported in December 2026.",
+  profiles: "The limits as widely reported in December 2026. Leave a little room.",
+};
 /** [id, network, what, limit, how it is counted, a sentence] */
 export const LIMITS = {
   posts: [

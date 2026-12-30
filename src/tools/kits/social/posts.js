@@ -3,7 +3,7 @@ import { problem } from "../../problem.js";
 import { num } from "../../parts/numbers.js";
 import { splitAt } from "../text/lists.js";
 import { letters, lines, many, plural } from "../text/units.js";
-import { LIMITS, limitOf, sms } from "./networks.js";
+import { LIMITS, SOURCE, limitOf, sms } from "./networks.js";
 import { Bio, Caption, Gauges, Tags, Thread, h } from "./view.js";
 
 const tidy = (t) => t.replace(/\r\n?/g, "\n").trim();
@@ -25,7 +25,7 @@ export const postCounter = {
     return {
       big: { label: over.length ? "Too long for" : "Fits", value: over.length ? over.map((o) => (all.filter((a) => a.network === o.network).length > 1 ? `${o.network} ${o.what}` : o.network)).join(", ") : "Everywhere", note: over.length ? over.map((o) => `${o.network} ${o.what}: ${many(-o.left)} too many`).join(". ") + "." : `${plural(letters(tidy(text)).length, "character")} as a reader counts them`, copy: tidy(text) },
       picture: h(Gauges, { all }),
-      note: "The limits of December 2026. Each network counts in its own way, and so does this.",
+      note: SOURCE[where],
     };
   },
 };

@@ -55,7 +55,7 @@ export const usernameCheck = {
       big: { label: "Fits best", value: names[best], note: good[best] === RULES.length ? "Its form is fine on every one of these networks." : `Allowed on ${good[best]} of ${RULES.length} networks.` },
       picture: h(Rules, { names, nets: RULES.map((r) => r[0]), table }),
       chips: ideas.map((x) => [x, x]),
-      note: `These are only the rules for how a name may look. Whether it is still free you see when you register.${ideas.length ? ` ${good[best] === RULES.length ? "Similar names" : `${plural(ideas.length, "name")} close to it`} that fit everywhere ${ideas.length === 1 ? "is" : "are"} above.` : ""}`,
+      note: `The rules for how a name may look, as widely reported in December 2026. Whether it is still free you see when you register.${ideas.length ? ` ${good[best] === RULES.length ? "Similar names" : `${plural(ideas.length, "name")} close to it`} that fit everywhere ${ideas.length === 1 ? "is" : "are"} above.` : ""}`,
     };
   },
 };
