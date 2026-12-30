@@ -29,7 +29,7 @@ const KNUCKLE = [2, 5, 9, 13, 17], BEND = [3, 6, 10, 14, 18], TIP = [4, 8, 12, 1
 export function veinsOf(hand, at) {
   const p = hand.points.map(at), some = (a, b, k) => ({ x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) })
   return TIP.map((tip, f) => {
-    const a = some(p[0], p[KNUCKLE[f]], 0.18), b = p[tip]
+    const a = p[0], b = p[tip]
     return { finger: f, a, b, ca: some(p[0], p[KNUCKLE[f]], 0.9), cb: some(p[KNUCKLE[f]], p[BEND[f]], 0.9), long: Math.hypot(b.x - a.x, b.y - a.y), size: Math.hypot(p[9].x - p[0].x, p[9].y - p[0].y), power: 1 }
   })
 }
