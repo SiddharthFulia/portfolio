@@ -19,7 +19,7 @@ export default function Bells({ game: p, status, onHint }) {
         {p.won ? (
           <>
             <NewBest row />
-            <p><strong>Good night</strong><span>{p.result} moves, best {p.bestResult}. {p.hints ? `${p.hints} ${p.hints === 1 ? 'hint' : 'hints'}` : 'No hints'}.</span></p>
+            <p><strong>Good night</strong><span>{p.result} moves{Number(p.bestResult) < Number(p.result) ? `, best ${p.bestResult}` : ''}. {p.hints ? `${p.hints} ${p.hints === 1 ? 'hint' : 'hints'}` : 'No hints'}.</span></p>
           </>
         ) : <p>{p.message || status}</p>}
       </div>
