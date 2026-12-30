@@ -81,8 +81,8 @@ export default function Twenty48() {
       best={best}
       status={status}
       end={{
-        title: 'No moves left',
-        text: reached ? `You reached ${target}. The biggest tile says ${most}.` : `The biggest tile says ${most} and is made of ${woodOf(most).name.toLowerCase()}.`,
+        title: reached ? `You made ${target}` : 'No moves left',
+        text: reached ? `The board is full now. The biggest tile says ${most}.` : `The biggest tile says ${most} and is made of ${woodOf(most).name.toLowerCase()}.`,
         action: 'New game',
         ...(left ? { other: 'Take back a move', onOther: undo } : {}),
       }}

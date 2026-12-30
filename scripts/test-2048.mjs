@@ -60,5 +60,76 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   }
   ok(`${mode}: nothing is lost in a move, going back is exact and ends after ${cfg.undoBudget}`, back && sum && ended === 60, `${ended} of 60 games ended`)
 }
+
+// ── Can people reach the target? ──
+// Three players, none of them perfect. In one of twenty moves the beginner
+// presses any key and the others take the first merge they see. When the board
+// is full they go back a few moves, at most ten times in a game.
+const SIDES = ['down', 'left', 'right', 'up'], high = (v) => (v ? Math.log2(v) : 0)
+function slid(v, n, dir) {
+  const to = Array(n * n).fill(0)
+  let sum = 0
+  for (let l = 0; l < n; l++) {
+    const at = (i) => (dir === 'left' ? l * n + i : dir === 'right' ? l * n + n - 1 - i : dir === 'up' ? i * n + l : (n - 1 - i) * n + l)
+    let put = 0, wait = 0
+    for (let i = 0; i < n; i++) {
+      const x = v[at(i)]
+      if (!x) continue
+      if (wait === x) { to[at(put - 1)] = x * 2; sum += x * 2; wait = 0 } else { to[at(put++)] = x; wait = x }
+    }
+  }
+  return to.some((x, i) => x !== v[i]) ? { to, sum } : null
+}
+const bestOf = (v, n, worth) => SIDES.map((dir, i) => { const r = slid(v, n, dir); return r && [dir, worth(r) - i * 0.1] }).filter(Boolean).sort((a, b) => b[1] - a[1])[0][0]
+// At a glance: free places, neighbours of a like size, the biggest in a corner.
+function glance(v, n) {
+  let worth = 0, top = 0
+  v.forEach((x, i) => {
+    if (!x) { worth += 2.7; return }
+    if (x > v[top]) top = i
+    if ((i + 1) % n && v[i + 1]) worth -= 0.6 * Math.abs(high(x) - high(v[i + 1]))
+    if (v[i + n]) worth -= 0.6 * Math.abs(high(x) - high(v[i + n]))
+  })
+  return worth + (top === n * (n - 1) || top === n * n - 1 ? 4 : 0)
+}
+// What everybody learns in time: the lowest row full, in order, with the biggest in it.
+function ordered(v, n) {
+  const low = v.slice(n * (n - 1)).map(high), steps = low.slice(1).map((x, i) => x - low[i]), top = Math.max(...low)
+  return Math.max(steps.filter((d) => d >= 0).length, steps.filter((d) => d <= 0).length) * 1.5 + (low.every(Boolean) ? 3 : 0) + (top === Math.max(...v.map(high)) ? top / 2 : 0)
+}
+const PLAYERS = {
+  'has never played': (v, n) => bestOf(v, n, (r) => r.sum),
+  'has played a few rounds': (v, n) => bestOf(v, n, (r) => glance(r.to, n)),
+  'has practice': (v, n, any) => bestOf(v, n, ({ to }) => {
+    const free = to.flatMap((x, i) => (x ? [] : [i])), looks = Math.min(4, free.length)
+    let sum = 0
+    for (let k = 0; k < looks; k++) {
+      const next = [...to]
+      next[free[Math.floor(any() * free.length)]] = 2
+      sum += Math.max(-60, ...SIDES.map((d) => slid(next, n, d)).filter(Boolean).map((r) => glance(r.to, n) + ordered(r.to, n)))
+    }
+    return sum / looks
+  }),
+}
+function reaches(cfg, who, seed) {
+  const any = dice(seed * 7919 + 1), s = newGame(cfg, dice(seed * 104729 + 3)), now = () => s.cells.map((t) => t?.value ?? 0)
+  for (let backs = 0; !s.reached;) {
+    if (stuck(s)) {
+      if (++backs > 10 || !s.past.length) return { won: false, moves: s.moves }
+      for (let k = 1 + Math.floor(any() * 8); k && undo(s); k--);
+      const ways = SIDES.filter((d) => slid(now(), s.size, d))
+      move(s, ways[Math.floor(any() * ways.length)])
+      continue
+    }
+    const forgets = any() < 0.05
+    move(s, !forgets ? PLAYERS[who](now(), s.size, any) : who === 'has never played' ? SIDES[Math.floor(any() * 4)] : PLAYERS['has never played'](now(), s.size))
+  }
+  return { won: true, moves: s.moves }
+}
+for (const [mode, who, least, most] of [['Easy', 'has never played', 80, 100], ['Medium', 'has practice', 30, 70], ['Hard', 'has played a few rounds', 1, 100]]) {
+  const cfg = DIFFICULTIES[mode], games = Array.from({ length: 200 }, (_, k) => reaches(cfg, who, k + 1)), won = games.filter((g) => g.won), rate = won.length / 2
+  const moves = won.map((g) => g.moves).sort((a, b) => a - b)[won.length >> 1]
+  ok(`${mode}: somebody who ${who} makes ${cfg.target}`, rate >= least && rate <= most, `${rate} % of 200 games, usually after ${moves} moves`)
+}
 console.log(failed ? `${failed} failed` : 'all good')
 process.exit(failed ? 1 : 0)
