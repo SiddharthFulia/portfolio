@@ -52,6 +52,7 @@ const LEFT_OUT = {
   '/ai/video/cinema': 'old address, goes to Cinema on /ai/video',
   '/ai/:legacyId': 'old chat links',
   '/chess/m/:matchId': 'one online match: needs its link',
+  '/play/:code': 'one room: needs its link',
   '/ai/video/:id': 'one finished video',
   '/ai/video/edit/p/:id': 'one project of the video editor',
   '/ai/video/cinema/:id': 'one film',
@@ -70,6 +71,7 @@ const LEFT_OUT = {
 /** Pages the footer does not name, although the menu does. */
 const NOT_IN_FOOTER = {
   '/chess-classic': 'part of the Algorithms drawer',
+  '/play': 'part of the Codex drawer, and the first card of the Codex',
   '/simple-game': 'part of the Algorithms drawer',
   '/ai/video/realism/library': 'opened from Realism',
   '/ai/video/edit/library': 'part of Splice, which links to it',
@@ -280,7 +282,7 @@ const onShelves = [...front.matchAll(/\/(tools\/\w+\.md)\): (\d+) tools/g)].map(
   return there
 })
 if (onShelves.reduce((a, b) => a + b, 0) !== COUNTS.tools) fail(`the shelves of llms.txt have ${onShelves.reduce((a, b) => a + b, 0)} tools, there are ${COUNTS.tools}`)
-for (const id of ['codex', 'lab', 'science', 'explore']) { const n = lists[`${id}.md`].match(/^- \[/gm).length; if (n !== COUNTS[id]) fail(`${id}.md has ${n} entries, there are ${COUNTS[id]}`) }
+for (const id of ['codex', 'lab', 'science', 'explore']) { const n = lists[`${id}.md`].match(/^- \[/gm).length - ROUTES.filter((r) => r.inside === id).length; if (n !== COUNTS[id]) fail(`${id}.md has ${n} entries, there are ${COUNTS[id]}`) }
 same('AI_RUNS in llms.mjs', Object.keys(AI_RUNS), ids(AI_TOOLS))
 for (const p of Object.keys(NEEDS)) if (!isPage(p)) fail(`NEEDS in llms.mjs names ${p}, which has no route`)
 for (const [p] of [...ASKED, ...FILLED]) if (!isKnown(p)) fail(`llms.mjs recommends ${p}, and nothing on the site knows that address`)

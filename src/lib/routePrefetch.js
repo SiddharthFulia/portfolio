@@ -40,6 +40,7 @@ const ROUTES = {
   '/hands': PAGES.HandTracking,
   '/draw': PAGES.HandTracking,
   '/codex': PAGES.Codex,
+  '/play': PAGES.Play,
   // AI section — the shell (AISection) is in the entry chunk already.
   '/ai': PAGES.AIHub,
   '/ai/chat': PAGES.AgentChat,

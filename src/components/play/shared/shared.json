@@ -2,7 +2,9 @@
  "codec.js": "6d1187c1c91463f7",
  "games/list.js": "f04af9496a21afd3",
  "games/ribbon-arena.js": "4e4d742d621a4d5b",
+ "look.js": "122f57329e4e6ea7",
  "math.js": "31e9af6d2849ecaa",
+ "names.js": "9808a811ac286baa",
  "protocol.js": "6e81b5d2c8d929fa",
  "track.js": "99a54c30e54e8f03"
 }
