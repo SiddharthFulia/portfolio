@@ -6,6 +6,7 @@ import {
   ArrowUpDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, Flag,
   Handshake, Maximize2, Plus, Save, Undo2, UserPlus,
 } from 'lucide-react'
+import { LOWEST, OWN_SCALE } from '../../lib/chessBeginner'
 import { Button, Slider as BaseSlider } from '../ui'
 import Segmented from './Segmented'
 import TimeControlPicker from './TimeControl'
@@ -13,7 +14,7 @@ import TimeControlPicker from './TimeControl'
 const ROUND = { handle: { borderRadius: '50%' } }
 const Slider = (props) => <BaseSlider styles={ROUND} {...props} />
 
-export const levelName = (elo) => (elo < 1500 ? 'casual' : elo < 1800 ? 'club player' : elo < 2100 ? 'strong club player'
+export const levelName = (elo) => (elo < 800 ? 'beginner' : elo < OWN_SCALE ? 'hobby player' : elo < 1500 ? 'casual player' : elo < 1800 ? 'club player' : elo < 2100 ? 'strong club player'
   : elo < 2400 ? 'expert' : elo < 2700 ? 'grandmaster' : 'beyond any human')
 
 /** One line that always says whose turn it is; notices appear under it. */
@@ -61,7 +62,7 @@ export function Setup({
               options={[{ value: 'white', label: 'White' }, { value: 'random', label: 'Random' }, { value: 'black', label: 'Black' }]} />
           </Row>
           <Row label="The engine plays like" value={`${level}, ${levelName(level)}`}>
-            <Slider className="!mx-1.5 !my-1" min={1320} max={3190} step={10} value={level} tooltip={{ open: false }}
+            <Slider className="!mx-1.5 !my-1" min={LOWEST} max={3190} step={10} value={level} tooltip={{ open: false }}
               ariaLabelForHandle="Engine strength" onChange={setLevel} onChangeComplete={setElo} />
           </Row>
         </>
