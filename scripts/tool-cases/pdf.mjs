@@ -175,4 +175,40 @@ export default {
     { files: ["three.pdf", "one.pdf"], check: async (out, { assert }) => { assert.match(out.text, /\b4\b/); assert.match(out.text, /Letter/); assert.match(out.text, /3 sheets/); } },
     { files: ["broken.pdf"], error: /not a PDF/ },
   ],
+  "page-numbers": [
+    { files: ["three.pdf"], with: { look: "pageof" }, check: async ([r], { assert }) => { const t = await at(r, /of 3$/); assert.deepEqual(t.map((x) => x.str), ["Page 1 of 3", "Page 2 of 3", "Page 3 of 3"]); t.forEach((x) => near(x.x + x.w / 2, x.W / 2)); } },
+    // the cover stays free, the second page is number 1, at the bottom right 10 mm from both edges
+    { files: ["three.pdf"], with: { first: 2, start: 1, place: "br", look: "dash" }, check: async ([r], { assert }) => { const t = await at(r, /^- \d -$/); assert.deepEqual(t.map((x) => [x.page, x.str]), [[2, "- 1 -"], [3, "- 2 -"]]); near(t[1].x + t[1].w, t[1].W - 28.35); near(t[1].y, 28.35); } },
+    // a page that is turned and cut in the file gets its number where the reader sees the bottom
+    { files: [TURNED], with: { place: "bl" }, check: async ([r]) => { const [t] = await at(r, "1"); near(t.x, 28.35); near(t.y, 28.35); } },
+    { files: [BOOK], with: { look: "roman", start: 3 }, check: async ([r], { assert }) => assert.deepEqual((await at(r, /^[ivx]+$/)).map((x) => x.str), ["iii", "iv", "v", "vi", "vii", "viii"]) },
+    { files: ["one.pdf"], with: { look: "own", own: "\u0421\u0442\u0440. {n} \u0141" }, check: async ([r]) => at(r, "\u0421\u0442\u0440. 1 \u0141") },
+    { files: ["one.pdf"], with: { first: 4 }, error: /only 1 page/ },
+    { files: ["one.pdf"], with: { first: "x" }, error: /whole number/ },
+  ],
+  "bates-numbers": [
+    { files: ["three.pdf", "one.pdf"], with: { before: "AB-", start: 9, digits: 4 }, check: async (out, { assert }) => { assert.deepEqual((await at(out[0], /^AB-/)).map((x) => x.str), ["AB-0009", "AB-0010", "AB-0011"]); assert.equal((await at(out[1], /^AB-/))[0].str, "AB-0012"); assert.match(out[1].note, /AB-0012 to AB-0012/); } },
+    { files: ["one.pdf"], with: { start: "1.5" }, error: /whole number/ },
+  ],
+  "header-footer-pdf": [
+    { files: ["three.pdf"], with: { tl: "{title}", tr: "right", bc: "{page} / {pages}" }, check: async ([r]) => { near((await at(r, "A test"))[0].x, 28.35); const [x] = await at(r, "right"); near(x.x + x.w, x.W - 28.35); await at(r, "3 / 3"); } },
+    { files: ["one.pdf"], with: { tl: "", tr: "", bc: "" }, error: /at least one/ },
+  ],
+  "watermark-pdf": [
+    { files: ["three.pdf"], with: { text: "SECRET", angle: 0, size: 100, opacity: 100, color: "#00aa00" }, check: async ([r], { page }) => { const t = await at(r, "SECRET"); if (t.length !== 3) throw new Error("not on every page"); near(t[0].x + t[0].w / 2, t[0].W / 2, 2); near(t[0].w, t[0].W * 0.94, 2); } },
+    // the logo is see-through around an orange square: in the middle orange over white at half strength, beside it nothing
+    { files: ["one.pdf", "logo.png"], with: { angle: 0, size: 100, opacity: 50 }, check: async ([r], { page }) => { alike(await seen(page, 0, 0.5, 0.5), [255, 196, 128]); alike(await seen(page, 0, 0.12, 0.5), [255, 255, 255]); } },
+    { files: ["one.pdf"], with: { how: "tiles", size: 20 }, check: async ([r], { assert }) => assert.ok((await at(r, "CONFIDENTIAL")).length > 10) },
+    { files: ["one.pdf"], with: { text: " " }, error: /Write the words/ },
+    { files: ["logo.png"], error: /Add the PDF/ },
+  ],
+  "stamp-pdf": [
+    { files: ["three.pdf"], with: { angle: 0 }, check: async ([r], { assert }) => { const t = await at(r, "PAID"); assert.equal(t.length, 1); assert.equal(t[0].page, 1); assert.ok(t[0].x > t[0].W / 2 && t[0].y > t[0].H * 0.8); await at(r, new RegExp(`${new Date().getFullYear()}$`)); } },
+    { files: ["one.pdf"], with: { pages: "3" }, error: /1 page/ },
+  ],
+  "letterhead-pdf": [
+    { files: ["three.pdf", LETTERHEAD], check: async ([r], { page, assert }) => { assert.equal((await at(r, "ACME LTD")).length, 3); await at(r, "Page 1"); alike(await seen(page, 0, 0.5, 0.006), [0, 0, 255]); } },
+    { files: ["three.pdf", LETTERHEAD], with: { after: "first" }, check: async ([r], { assert }) => assert.equal((await at(r, "ACME LTD")).length, 1) },
+    { files: ["three.pdf", LETTERHEAD, "one.pdf"], error: /Two files/ },
+  ],
 };
