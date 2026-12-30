@@ -97,7 +97,7 @@ export default function makeBoard(canvas, host) {
     light[id] = t
     feel.sparks(x, y, { color: ['#ffd45c', '#fff2b8', oreOf(id)], n: first ? 26 : 9, speed: first ? 4 : 2.4, size: 2.6, fall: 0.08 })
     feel.ring(x, y, { color: '#ffe9a8', r: r.h * (first ? 0.9 : 0.5), width: first ? 5 : 3 })
-    feel.say(x, r.y + r.h * 0.42, `+${rate(TIER[id].cps * mine.prestigeMult)} a second`, { color: '#fff2b8', size: 16, life: 60 })
+    feel.say(x, r.y + r.h * 0.6, `+${rate(TIER[id].cps * mine.prestigeMult)} a second`, { color: '#fff2b8', size: 16, life: 60 })
     sfx.coin(); if (first) { feel.knock(1); [0, 0.11, 0.22].forEach((delay) => { sfx.noise({ dur: 0.05, gain: 0.12, filterFreq: 1500, delay }); sfx.beep({ freq: 210, type: 'triangle', dur: 0.07, gain: 0.09, delay }) }) }
     sfx.buzz(12)
   }
@@ -242,7 +242,7 @@ export default function makeBoard(canvas, host) {
 
   const raw = read()
   fresh = !raw
-  if (raw) { const { mine: m, away, gone: s } = opened(raw, host.current.cfg, Date.now()); start(m); if (away > 1) news = { text: `In ${spell(s)} away from here the mine dug ${fmt(away)} gold`, until: 10 } } else start(newMine(host.current.cfg.startGold))
+  if (raw) { const { mine: m, away, gone: s } = opened(raw, host.current.cfg, Date.now()); start(m); if (s >= 60 && away > 1) news = { text: `In ${spell(s)} away from here the mine dug ${fmt(away)} gold`, until: 10 } } else start(newMine(host.current.cfg.startGold))
   show(true)
   raf = requestAnimationFrame(frame)
   return {

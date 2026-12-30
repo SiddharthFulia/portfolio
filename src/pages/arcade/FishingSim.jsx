@@ -181,7 +181,7 @@ const CatchBook = memo(function CatchBook({ book, casts, caught, onClose }) {
             <div key={s.id} className="fj-card" data-new={had ? undefined : ''}>
               <FishPicture id={s.id} known={Boolean(had)} />
               <b>{had ? s.name : 'Not caught yet'}</b>
-              <span>{had ? `${had.count} caught, heaviest ${weightOf(had.best)}` : `${zone.name}, with ${LURES[s.bait - 1].name} or better`}</span>
+              <span>{had ? `${had.count} caught, heaviest ${weightOf(had.best)}` : `${zone.name}, with ${LURES[s.bait - 1].name}${s.bait < LURES.length ? ' or better' : ''}`}</span>
             </div>
           )
         })}
