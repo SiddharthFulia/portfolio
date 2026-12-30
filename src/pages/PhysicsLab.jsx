@@ -838,11 +838,7 @@ export default function PhysicsLab() {
               <Ctl tex='g' label='Gravity' unit='m/s²' value={g} min={0} max={30} step={0.1} onChange={setG} />
               <Ctl tex='\zeta' label='Friction' value={damping} min={0} max={0.5} step={0.01} onChange={setDamping} />
             </div>
-            <div className='mt-3 flex flex-wrap gap-2' role='group' aria-label='Gravity of'>
-              {GRAVITY.map(([name, value]) => (
-                <Button key={name} variant={g === value ? 'tonal' : 'secondary'} aria-pressed={g === value} className='!min-h-[44px]' onClick={() => setG(value)}>{name}</Button>
-              ))}
-            </div>
+            <CategoryRail small label='Gravity of' cell={64} className='mt-3' value={g} onChange={setG} options={GRAVITY.map(([name, value]) => ({ key: value, label: name }))} />
           </section>
 
           <section aria-labelledby='ph-look'>
