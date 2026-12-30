@@ -474,6 +474,11 @@ export default {
     { do: async (page) => { const n = () => page.locator('.ds-flexitem').count(), was = await n(); await press(page, 'Add'); assert.equal(await n(), was + 1); for (let i = 0; i < was; i++) await page.getByRole('button', { name: /^Remove box/ }).click(); assert.equal(await n(), 1); assert.ok(await page.getByRole('button', { name: /^Remove box/ }).isDisabled(), 'the last box stays') } },
   ],
   'css-grid-maker': [
+    { do: async (page, help) => { // the whole page: boxes in the sizes and colours of the stage; and the classes for Tailwind know the boxes with a will of their own
+      await preset(page, 'Side and page'); const html = await code(page, 'Whole page'), p = await page.context().newPage(); await p.setViewportSize({ width: 800, height: 500 }); await p.setContent(html)
+      const r = await p.evaluate(() => [...document.querySelectorAll('.row > *')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), getComputedStyle(e).backgroundColor] })); await p.close(); assert.deepEqual(r.map((x) => x[0]), [120, 800 - 16 - 24 - 12 - 120]); assert.equal(r[0][1], 'rgb(255, 138, 92)')
+      assert.match(await code(page, 'Tailwind'), /<div class="flex gap-\[12px\]">\s+<div class="flex-\[0_0_120px\]">1<\/div>\s+<div class="flex-\[1_1_0\]">2/)
+    } },
     { do: async (page) => { // with names and with lines: the same places in an empty page
       for (const name of ['Page', 'Bento', 'Dashboard', 'Magazine']) {
         await preset(page, name); const at = async (tab) => { const p = await empty(page, `${await code(page, tab)} .grid { width: 900px; height: 600px }`, await code(page, 'HTML')), r = await p.evaluate(() => [...document.querySelector('.grid').children].map((c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) })); await p.close(); return r }
@@ -486,6 +491,7 @@ export default {
     } },
     { do: async (page) => { await field(page, 'Column 1').fill('wide'); await says(page, /A column or row says “wide”/); await field(page, 'Column 1').fill('200px'); await field(page, 'Name').fill('nav'); await says(page, /Two areas are called “nav”/) } },
   ],
+    { do: async (page) => { await field(page, 'Name').fill('<b>Grid'); assert.match(await code(page, 'HTML'), /class="b-grid">&lt;b>Grid</); await field(page, 'Name').fill('Grid'); assert.match(await code(page, 'With names'), /\.grid-1 \{ grid-area: grid-1; \}/) } },
   'aspect-ratio': [
     { do: async (page) => { for (const [size, a, b] of [['1920 x 1080', 16, 9], ['1366x768', 683, 384], ['3440 by 1440', 43, 18], ['1080 × 1350', 4, 5], ['2.39 1', 239, 100]]) { await field(page, 'Which ratio is this size?').fill(size); assert.match(await code(page, 'CSS'), new RegExp(`aspect-ratio: ${a} / ${b};`), size) } } },
     { do: async (page) => { await field(page, 'Width').fill('1280'); assert.equal(await field(page, 'Height').inputValue(), '720'); await field(page, 'Height').fill('540'); assert.equal(await field(page, 'Width').inputValue(), '960'); assert.match(await code(page, 'Older browsers'), /padding-top: 56\.25%/) } },

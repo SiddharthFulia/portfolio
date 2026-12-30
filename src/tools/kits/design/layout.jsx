@@ -20,7 +20,12 @@ const flexCss = (s) => ({ display: "flex", "flex-direction": s.dir === "row" ? "
 const itemCss = (x) => ({ flex: x.grow === 0 && x.shrink === 1 && x.basis === "auto" ? "" : `${x.grow} ${x.shrink} ${x.basis}`, "align-self": x.self === "auto" ? "" : x.self, order: x.order || "" });
 const camel = (css) => Object.fromEntries(Object.entries(css).filter(([, v]) => v !== "").map(([k, v]) => [k.replace(/-(\w)/g, (_, c) => c.toUpperCase()), v]));
 const TW = { "flex-start": "start", "flex-end": "end", center: "center", "space-between": "between", "space-around": "around", "space-evenly": "evenly", baseline: "baseline", stretch: "stretch" };
-const flexTw = (s) => ["flex", { "row-reverse": "flex-row-reverse", column: "flex-col", "column-reverse": "flex-col-reverse" }[s.dir], s.wrap && "flex-wrap", s.justify !== "flex-start" && `justify-${TW[s.justify]}`, s.align !== "stretch" && `items-${TW[s.align]}`, s.wrap && s.content !== "stretch" && `content-${TW[s.content]}`, s.gap && `gap-[${s.gap}px]`].filter(Boolean).join(" ");
+const flexTw = (s) => ["flex", { "row-reverse": "flex-row-reverse", column: "flex-col", "column-reverse": "flex-col-reverse" }[s.dir], s.wrap && "flex-wrap", s.justify !== "flex-start" && `justify-${TW[s.justify]}`, s.align !== "stretch" && (TW[s.align] ? `items-${TW[s.align]}` : `[align-items:${s.align.replace(" ", "_")}]`), s.wrap && s.content !== "stretch" && `content-${TW[s.content]}`, s.gap && `gap-[${s.gap}px]`].filter(Boolean).join(" ");
+/** The words for one box, as classes. */
+const itemTw = (x) => [!(x.grow === 0 && x.shrink === 1 && x.basis === "auto") && `flex-[${x.grow}_${x.shrink}_${x.basis}]`, x.self !== "auto" && `self-${TW[x.self]}`, x.order && `order-[${x.order}]`].filter(Boolean).join(" ");
+/** All of it on one page: container and boxes in the sizes and colours of the stage. */
+const flexPage = (s, css) => `<!doctype html>\n<style>\n${[rule({ "box-sizing": "border-box" }, "*"), css, rule({ height: "420px", padding: "12px" }, ".row"), rule({ "border-radius": "12px", display: "grid", "place-items": "center", "font-family": "system-ui, sans-serif" }, ".row > *"), ...s.items.map((x, i) => rule({ width: `${x.w}px`, "min-height": `${x.h}px`, background: TINTS[i % 12] }, `.row > :nth-child(${i + 1})`))].join("\n\n")}\n</style>\n\n${flexHtml(s)}`;
+const flexHtml = (s) => `<div class="row">\n${s.items.map((_, i) => `  <div>${i + 1}</div>`).join("\n")}\n</div>`;
 const flat = { dir: "row", wrap: false, justify: "flex-start", align: "stretch", content: "stretch", gap: 12, at: 0, wide: 100 };
 export const flexboxPlayground = studio({
   allow: { at: [0, 3], wide: [20, 100] },
@@ -58,7 +63,8 @@ export const flexboxPlayground = studio({
       </Group>
     );
   },
-  code: (s) => { const all = s.items.map(itemCss).map((c, i) => [c, i]).filter(([c]) => Object.values(c).some((v) => v !== "")), same = all.length === s.items.length && s.items.length > 1 && new Set(all.map(([c]) => JSON.stringify(c))).size === 1; return [["CSS", [rule(flexCss(s), ".row"), ...(same ? [rule(all[0][0], ".row > *")] : all.map(([c, i]) => rule(c, `.row > :nth-child(${i + 1})`)))].join("\n\n")], ["HTML", `<div class="row">\n${s.items.map((_, i) => `  <div>${i + 1}</div>`).join("\n")}\n</div>`], ["Tailwind", flexTw(s)]]; },
+  code: (s) => { const all = s.items.map(itemCss).map((c, i) => [c, i]).filter(([c]) => Object.values(c).some((v) => v !== "")), same = all.length === s.items.length && s.items.length > 1 && new Set(all.map(([c]) => JSON.stringify(c))).size === 1; const css = [rule(flexCss(s), ".row"), ...(same ? [rule(all[0][0], ".row > *")] : all.map(([c, i]) => rule(c, `.row > :nth-child(${i + 1})`)))].join("\n\n"); return [["CSS", css], ["HTML", flexHtml(s)], ["Tailwind", all.length ? `<div class="${flexTw(s)}">\n${s.items.map((x, i) => `  <div${itemTw(x) ? ` class="${itemTw(x)}"` : ""}>${i + 1}</div>`).join("\n")}\n</div>` : flexTw(s)], ["Whole page", flexPage(s, css)]]; },
+  note: "The code has no sizes and colours of its own, because your boxes bring theirs. Whole page has them, as on the stage.",
 });
 
 // ── Grid ───────────────────────────────────────────────────────
@@ -75,7 +81,7 @@ const TRACK = /^(?:auto|min-content|max-content|0|\d*\.?\d+(?:fr|px|rem|em|%|vw|
 const tidy = (t) => (TRACK.test(t.trim()) ? t.trim().toLowerCase() : "1fr");
 const tracks = (list) => { const t = list.map(tidy), out = []; for (let i = 0; i < t.length;) { let n = 1; while (t[i + n] === t[i]) n++; out.push(n > 2 ? `repeat(${n}, ${t[i]})` : Array(n).fill(t[i]).join(" ")); i += n; } return out.join(" "); };
 /** Names safe for CSS: "My photo" → my-photo. */
-const ident = (t) => t.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").replace(/^(?=\d)/, "a").replace(/^(auto|span|none|inherit|initial|unset|revert)$/, "$1-1") || "area";
+const ident = (t) => t.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").replace(/^(?=\d)/, "a").replace(/^(auto|span|none|inherit|initial|unset|revert|grid)$/, "$1-1") || "area";
 export function areasText(s) { const map = s.rows.map(() => s.cols.map(() => ".")); for (const a of s.areas) for (let r = a.r; r < a.r + a.h; r++) for (let c = a.c; c < a.c + a.w; c++) map[r][c] = ident(a.name); const wide = Math.max(...map.flat().map((x) => x.length)); return map.map((r) => `"${r.map((x) => x.padEnd(wide)).join(" ").trimEnd()}"`).join("\n    "); }
 const freeName = (areas) => { for (let i = areas.length + 1; ; i++) if (!areas.some((a) => ident(a.name) === `box-${i}`)) return `box-${i}`; };
 export const cssGridMaker = studio({
@@ -132,7 +138,7 @@ export const cssGridMaker = studio({
     if (bad != null) problem(`A column or row says “${bad || "nothing"}”. Write it like 1fr, 200px, 20% or auto.`);
     const names = s.areas.map((a) => ident(a.name)), twice = names.find((n, i) => names.indexOf(n) !== i);
     if (twice) problem(`Two areas are called “${twice}”. Give one of them another name.`);
-    const base = { display: "grid", "grid-template-columns": tracks(s.cols), "grid-template-rows": tracks(s.rows) }, html = `<div class="grid">\n${s.areas.map((a) => `  <div class="${ident(a.name)}">${a.name}</div>`).join("\n")}\n</div>`;
+    const base = { display: "grid", "grid-template-columns": tracks(s.cols), "grid-template-rows": tracks(s.rows) }, html = `<div class="grid">\n${s.areas.map((a) => `  <div class="${ident(a.name)}">${a.name.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>`).join("\n")}\n</div>`;
     return [["With names", [rule({ ...base, ...(s.areas.length ? { "grid-template-areas": `\n    ${areasText(s)}` } : {}), gap: s.gap ? `${s.gap}px` : "" }, ".grid"), ...s.areas.map((a) => `.${ident(a.name)} { grid-area: ${ident(a.name)}; }`)].join("\n\n").replace(/\}\n\n\.(?=[^{]*\{ grid-area)/g, "}\n.").replace(/\}\n\./, "}\n\n.")], ["With lines", [rule({ ...base, gap: s.gap ? `${s.gap}px` : "" }, ".grid"), ...s.areas.map((a) => rule({ "grid-column": a.w > 1 ? `${a.c + 1} / span ${a.w}` : `${a.c + 1}`, "grid-row": a.h > 1 ? `${a.r + 1} / span ${a.h}` : `${a.r + 1}` }, `.${ident(a.name)}`))].join("\n\n")], ["HTML", html]];
   },
   titleOf: (s) => s.areas.map((a) => a.name).join(", "),
