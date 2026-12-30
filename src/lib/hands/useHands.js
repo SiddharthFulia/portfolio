@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { onto, openHands } from './index.js'
 
 const OFF = { state: 'off', reason: null, part: 0 }
-const LOST = 3000, DARK = 0.05, SLOW = 130, QUICK = 90       // ms
+const LOST = 3000, DARK = 0.05, SLOW = 180, QUICK = 130       // ms
 const NONE = []
 
 /** also: ['face', 'pose'], a list that stays the same one. */
