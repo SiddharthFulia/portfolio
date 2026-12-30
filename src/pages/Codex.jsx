@@ -39,7 +39,6 @@ import MediaPoster from '../components/redesign/media/MediaPoster'
 import { cardFrame } from '../components/arcade/cardFrames'
 import { GameFlipHero } from '../components/effects/product-flip'
 import { useKindAndSearch } from '../hooks/useKind'
-import '../components/arcade/codex.css'
 
 /* ── Category hue — for marks and dots. Nine categories, nine colours: the
  *    five --cat-* hues and four between them. ── */
@@ -313,17 +312,17 @@ export default function Codex() {
   return (
     <section className="relative min-h-screen overflow-x-clip bg-bg pb-20 text-ink-1">
       <AmbientBackdrop />
-      <div className="codex-page mx-auto max-w-container px-4 sm:px-6 lg:px-8">
-        <header className="codex-head">
+      <div className="kind-page mx-auto max-w-container px-4 sm:px-6 lg:px-8">
+        <header className="kind-top">
           <SplitHeading
             as="h1"
             className="text-h1 text-ink-1"
             text={`${PLAYABLE_GAMES.length}\u00a0games, *engineered from scratch*`}
           />
-          <p className="codex-intro">
+          <p className="kind-intro">
             Real AI, real physics and real graphics, without emulators or iframes. Every game has a rulebook, difficulty levels and controls for keyboard and touch.
           </p>
-          <div className="codex-search">
+          <div className="kind-search">
             <label className="relative block min-w-0 flex-1">
               <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3">
                 <circle cx="11" cy="11" r="8" />

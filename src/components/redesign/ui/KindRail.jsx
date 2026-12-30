@@ -3,19 +3,21 @@
 // under the header; a kind chosen there begins right below it.
 //
 //   <KindRail label="Kinds of games" unit={["game", "games"]} panelId="games"
-//     options={[{ key: "all", label: "All", count: 55, whole: true }, …]}
+//     options={[{ key: "all", label: "All", count: 55, whole: true }, …]}      short: the name on a phone
 //     value={kind} onChange={setKind}
 //     shown={shown} />        what the list holds, if that comes a moment after the choice
-//   <div id="games" role="tabpanel" className="kind-panel">…</div>
+//   <div id="games" role="tabpanel" className="kind-panel">…</div>      kind-page.css
+//   fly                     on a page that can take off (/projects): a part of the runway
 //
 // Both stand in the same parent: the row sticks inside that. All kinds are in
 // sight at once, in as many lines as they need. On a phone the names stand alone
 // if the numbers would cost a line. useKind.js keeps the choice in the address.
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import useMedia from "../../../hooks/useMedia";
 import { useLenis } from "../motion/SmoothScroll";
 import CategoryRail from "./CategoryRail";
-import { jumpTo, underHeader } from "./underHeader";
+import { jumpTo, stuckAt, underHeader } from "./underHeader";
+import "./kind-page.css";
 
 /** Puts the page where `home`, the place the sticky row comes from, meets the row. */
 export function useListUnderRow({ home, dock, shown }) {
@@ -24,15 +26,18 @@ export function useListUnderRow({ home, dock, shown }) {
   useLayoutEffect(() => {
     if (was.current === shown) return;
     was.current = shown;
-    const over = home.current.getBoundingClientRect().top - dock.current.getBoundingClientRect().top;
+    if (getComputedStyle(dock.current).position !== "sticky") return; // in the air, see fly
+    const over = home.current.getBoundingClientRect().top - stuckAt(dock.current);
     if (over < -0.5) jumpTo(Math.ceil(window.scrollY + over), lenis);
   }, [shown, home, dock, lenis]);
 }
 
-export default function KindRail({ value, shown = value, options, panelId, cell = 64, className = "", ...rail }) {
+export default function KindRail({ value, shown = value, options, panelId, cell = 64, fly = false, className = "", ...rail }) {
   const home = useRef(null);
   const dock = useRef(null);
   const phone = useMedia("(max-width: 639px), (max-height: 480px)");
+
+  const names = useMemo(() => (phone ? options.map((o) => (o.short ? { ...o, label: o.short, name: o.label } : o)) : options), [phone, options]);
 
   useEffect(() => {
     const el = dock.current;
@@ -53,8 +58,8 @@ export default function KindRail({ value, shown = value, options, panelId, cell 
   return (
     <>
       <div ref={home} aria-hidden className={className} />
-      <div ref={dock} className="rail-dock" data-below-nav="">
-        <CategoryRail kind="tabs" {...rail} panelId={panelId} value={value} options={options} cell={cell} bare={phone} />
+      <div ref={dock} className="rail-dock" data-below-nav="" data-fly={fly ? "sign" : undefined}>
+        <CategoryRail kind="tabs" {...rail} panelId={panelId} value={value} options={names} cell={cell} bare={phone} />
       </div>
     </>
   );

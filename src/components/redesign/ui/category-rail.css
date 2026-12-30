@@ -60,8 +60,13 @@
 .rail[data-more-right] .rail-strip { --rail-r: var(--fade, 52px); }
 /* a mouse gets an arrow there: nothing shows through under it */
 @media (hover: hover) and (pointer: fine) { .rail { --fade: 92px; --shut: 0.4; } }
+/* broken into lines: the options are measured as the strip has them, so they keep their padding */
+.rail[data-wrap] { width: 100% !important; }
+.rail[data-wrap] .rail-strip { grid-auto-flow: row; overflow: hidden; -webkit-mask-image: none; mask-image: none; }
+.rail[data-wrap]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 4px; }
+.rail[data-wrap] .rail-more { display: none !important; }
 .rail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cell)), 1fr)); }
-.rail-grid .rail-option[data-wide], .rail-grid[data-alone] > .rail-option:last-child { grid-column: 1 / -1; }
+.rail-grid .rail-option[data-wide] { grid-column: 1 / -1; }
 .rail[data-grid]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 0; }
 .rail[data-upright] { width: auto !important; }
 .rail[data-upright] .rail-strip { grid-auto-flow: row; grid-auto-columns: auto !important; -webkit-mask-image: none; mask-image: none; }
@@ -271,10 +276,6 @@ body:has(.rail-dock) { overflow-x: clip; }
 /* What scrolls by above and around the row fades into the page. */
 .rail-dock:not(.shelf-dock)::before { content: ""; position: absolute; z-index: -1; inset: -10px -1.5rem -18px; background: linear-gradient(rgb(var(--bg-c)) 60%, transparent); pointer-events: none; opacity: 0; transition: opacity 200ms; }
 .rail-dock[data-stuck]:not(.shelf-dock)::before { opacity: 1; }
-/* A short list still fills the window below the row, so the footer waits further down. */
-.kind-panel { min-height: calc(100vh - var(--row, 72px) - var(--nav-bottom)); padding-top: var(--kind-gap, 2.5rem); }
-.kind-panel:focus { outline: none; }
-@media (max-width: 639px), (max-height: 480px) { .kind-panel { --kind-gap: 1.75rem; } }
 
 /* ── Headings and counts in words ───────────────────────────────── */
 .cat-head { display: flex; flex-direction: column; gap: 8px; }
