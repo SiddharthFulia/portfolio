@@ -122,7 +122,7 @@ function board({ cols: startCols, cards: startCards, fixed, checks, draw, name, 
           <SavePages name={state.title || name} svg make={() => { if (!cards.some((c) => c.text.trim())) problem("Write at least one card first."); return [draw(state.title, cols, cards.filter((c) => c.text.trim()))]; }}>
             <Button variant="secondary" icon={<FileText size={17} aria-hidden />} onClick={() => saveBlob(new Blob([asText(cols, cards)], { type: "text/markdown" }), `${(state.title || name).replace(/[\\/:*?"<>|]+/g, " ").trim()}.md`)}>Text</Button>
           </SavePages>
-          <p className="tl-hint">{hint}</p>
+          {hint && <p className="tl-hint">{hint}</p>}
         </div>
       );
     },
@@ -164,7 +164,6 @@ const cards = (list) => list.map(([col, text, tone = 0, done], i) => ({ id: `s${
 export const taskBoard = board({
   name: "Task board", cols: [{ id: "todo", name: "To do" }, { id: "now", name: "In progress" }, { id: "wait", name: "Waiting" }, { id: "done", name: "Done" }], draw: drawCols,
   cards: cards([["todo", "Call the sawmill about oak", 3], ["todo", "Photos for the website", 1], ["todo", "Sharpen the plane irons"], ["now", "Drawing for the book shop", 1], ["now", "Oil the worktop, second coat", 2], ["wait", "Permit for the sign", 4], ["done", "Invoice for the kitchen", 2]]),
-  hint: "The board stays on this device. Nobody else can see it, and it is not shared between your devices.",
 });
 export const priorityBoard = board({
   name: "What comes first", cols: FOUR, fixed: true, checks: true, draw: drawFour,

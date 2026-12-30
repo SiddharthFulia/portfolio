@@ -6,12 +6,12 @@
   isolation: isolate;
   overflow: hidden;
   overflow: clip;
+  border-radius: 32px;
   background: rgb(var(--surface-2-c));
   --ink-2-c: 238 237 243;
   --ink-3-c: 228 227 235;
 }
 [data-theme="light"] .pf { --ink-2-c: 34 31 42; --ink-3-c: 42 39 50; }
-.pf .text-grad { background: none; color: inherit; }
 
 .pf-sheet { position: absolute; left: -14%; top: 0; width: 128%; height: 100%; z-index: 0; pointer-events: none; }
 /* a pool of light on the wall, behind the cartridge only: white fading out from the middle */
@@ -22,14 +22,12 @@
 .pf-cart { position: absolute; top: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 180ms linear; }
 .pf-cart[data-live] { opacity: 1; }
 
-.pf-grid { position: relative; display: flex; flex-direction: column; padding: 104px 16px 40px; }
-.pf-head, .pf-intro, .pf-info { position: relative; z-index: 5; }
-.pf-bay { order: 1; }
-.pf-info { order: 2; margin-top: 28px; }
-.pf-intro { order: 3; margin-top: 28px; }
+.pf-grid { position: relative; display: flex; flex-direction: column; }
+.pf-info { position: relative; z-index: 5; padding: 24px 20px 28px; }
+.pf-clip { margin-top: 20px; max-width: 420px; }
 
 /* The console: a lit top surface with the slot, and the front with the controls. */
-.pf-rest { position: relative; height: 344px; }
+.pf-rest { position: relative; height: 312px; }
 .pf-top {
   position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 34px;
   border-radius: 22px 22px 0 0;
@@ -79,26 +77,18 @@
 @keyframes pf-swap { from { opacity: 0; transform: translateY(0.7em); } }
 
 @media (min-width: 768px) {
-  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; max-width: 1000px; margin: 0 auto; padding: 116px 24px 56px; }
-  .pf-head, .pf-bay { grid-column: 1 / -1; }
-  .pf-rest { height: 420px; }
-  .pf-bay { width: min(560px, 100%); justify-self: center; }
+  .pf-grid { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: stretch; }
+  .pf-bay { display: flex; flex-direction: column; }
+  .pf-rest { flex: 1; height: auto; min-height: 372px; }
+  .pf-deck { border-radius: 0 26px 0 0; }
+  .pf-top { border-radius: 0 22px 0 0; }
+  .pf-info { align-self: center; padding: 32px; }
 }
-@media (min-width: 1180px) {
-  .pf-grid {
-    max-width: 1280px; padding: 0 40px;
-    height: clamp(620px, 100svh, 880px);
-    grid-template-columns: minmax(0, 1fr) minmax(400px, 456px) minmax(0, 1fr); /* "55 games," needs 316 px on the left */
-    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
-    column-gap: clamp(28px, 4vw, 48px);
-  }
-  .pf-head { grid-column: 1; grid-row: 2; }
-  .pf-intro { grid-column: 1; grid-row: 3; margin-top: 20px; }
-  .pf-info { grid-column: 3; grid-row: 1 / -1; margin: 0; align-self: center; padding-top: 72px; }
-  .pf-head { padding-top: 72px; }
-  .pf-bay { grid-column: 2; grid-row: 1 / -1; width: 100%; justify-self: stretch; display: flex; flex-direction: column; }
-  .pf-rest { flex: 1; height: auto; min-height: 0; }
-  .pf-deck { border-radius: 0; padding-bottom: 24px; }
+@media (min-width: 1100px) {
+  .pf-rest { min-height: 440px; }
+  .pf-info { padding: 40px 56px; }
 }
+/* a phone held sideways: the whole cartridge with its buttons on one screen */
+@media (max-height: 480px) { .pf-rest { height: 250px; min-height: 250px; } }
 @media (prefers-reduced-motion: reduce) { .pf-swap { animation: none; } }
 html[data-tier="low"] .pf-swap { animation: none; }

@@ -26,7 +26,7 @@ import './reaction.css'
 const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
 
 const RULES = [
-  { heading: 'Goal', body: 'Measure your visual reaction time. Under 200 ms is world class; most adults need 240 to 290 ms. Your best time is kept for each mode.' },
+  { heading: 'Goal', body: 'Measure your visual reaction time. Under 200 ms is world class; most adults need 240 to 290 ms. Each mode has a best time of its own.' },
   { heading: 'Sub-modes', body: 'Single — one red-to-green flip. Tap too early and the try does not count.\nAverage — five trials in a row; the result is their average, the median is shown too. The number of trials depends on the difficulty (3, 5 or 10).\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. A wrong colour ends the run.' },
   { heading: 'Controls', body: 'Click, tap, Space or Enter fires the reaction. In Stroop mode, use the six colour buttons at the bottom.' },
   { heading: 'Timing accuracy', body: 'Every trial uses `performance.now()` which is sub-millisecond precision in modern browsers. The screen shows whole milliseconds. Your display and mouse add a few of their own.' },
