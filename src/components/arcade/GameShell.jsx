@@ -493,7 +493,7 @@ export default function GameShell({
           <div className="hidden sm:block h-4 w-px bg-line-strong mx-1" />
 
           {/* The whole title at every width: a long one takes a second line. */}
-          <div className="min-w-0">
+          <div className="min-w-0 max-sm:-mx-2">
             <h1 className="font-poppins font-black tracking-tight text-[17px] max-[409px]:text-[15px] max-[379px]:text-[13px] leading-[1.15] sm:text-2xl sm:leading-tight text-grad" style={{ textWrap: 'balance' }}>
               {title}
             </h1>

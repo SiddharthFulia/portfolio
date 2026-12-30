@@ -32,6 +32,12 @@ body:has(> * .game-shell) { overflow-x: clip; }
 .gp-drawn { display: inline-flex; gap: 2px; color: var(--rose); }
 .gp-drawn svg { transition: color 0.3s, transform 0.3s; }
 .gp-drawn [data-off] { color: rgb(var(--ink-1-c) / 0.16); transform: scale(0.8); }
+@media (max-width: 389px) {
+  .gp[data-count='5'] .gp-rows { gap: 0 7px; }
+  .gp[data-count='5'] .gp-row { gap: 4px; }
+  .gp[data-count='5'] .gp-row dt { font-size: 0.75rem; }
+  .gp[data-count='5'] .gp-drawn svg { width: 13px; height: 13px; }
+}
 .gp-bar { display: block; height: 7px; min-width: 44px; overflow: hidden; border-radius: 7px; background: rgb(var(--ink-1-c) / 0.13); }
 .gp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--hue); transform-origin: 0 50%; transition: transform 0.3s ease-out; }
 .gp-row[data-low] .gp-bar i { background: var(--rose); }
