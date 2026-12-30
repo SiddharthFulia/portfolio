@@ -70,4 +70,12 @@ export default [
   { slug: "small-letters", name: "Superscript and small caps", about: "Raised, lowered and small capital letters, and formulas such as H₂O.", kit: "text/letters", words: "subscript tiny text small capitals exponent formula" },
   { slug: "glitch-text", name: "Glitch text", about: "Letters overgrown with marks, as weak or as strong as you want, and back.", kit: "text/letters", words: "zalgo cursed creepy corrupted text" },
   { slug: "letter-banner", name: "Big letters from text", about: "Words drawn large with blocks or signs, for the top of a program or a message.", kit: "text/letters", words: "ascii art banner block letters header", also: ["code"] },
+  // ── Codes ──
+  { slug: "morse-code", name: "Morse code translator", about: "Text into Morse and back, to hear and to see as a light.", kit: "text/codes", words: "morse translate dots dashes sos audio" },
+  { slug: "braille-translator", name: "Braille translator", about: "Text into Braille and back, letter by letter, with the cells drawn large.", kit: "text/codes", words: "braille dots blind convert unicode" },
+  { slug: "spelling-alphabet", name: "Spelling alphabet", about: "Spell a name or a code over the phone: Alfa, Bravo, Charlie.", kit: "text/codes", words: "nato phonetic alphabet spell letters radio aviation" },
+  { slug: "caesar-cipher", name: "Caesar cipher", about: "Shifts every letter around the alphabet, and finds the shift of a secret text.", kit: "text/codes", words: "shift cipher decode encrypt letters wheel secret" },
+  { slug: "rot13", name: "ROT13", about: "Hides a spoiler by turning the alphabet halfway; twice gives the text back.", kit: "text/codes#caesarCipher", preset: { by: 13 }, words: "rot 13 spoiler encode decode" },
+  { slug: "letter-numbers", name: "Letters to numbers", about: "A is 1, B is 2 and so on, both ways, with the sum.", kit: "text/codes", words: "a1z26 alphabet position number code decode" },
+  { slug: "pig-latin", name: "Pig Latin translator", about: "English into Igpay Atinlay, with capitals and commas in their places.", kit: "text/codes", words: "language game igpay atinlay" },
 ];

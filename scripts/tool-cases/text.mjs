@@ -327,4 +327,42 @@ export default {
     { in: "漢", want: (r) => /no drawing for 漢/.test(r.note) },
     { in: "L", with: { look: "half", front: "//" }, want: (r) => r.art.split("\n").length === 3 && r.art.startsWith("// █") },
   ],
+  // ── Codes ──
+  "morse-code": [
+    { in: "SOS", want: "... --- ..." },
+    { in: "PARIS 5?", want: ".--. .- .-. .. ... / ..... ..--.." },
+    { in: ".... .. / - .... . .-. .", want: "HI THERE" },
+    { in: "\u2212 \u2022", want: "TE" },
+    { in: "..--..--", want: (r) => /Not a Morse letter/.test(r.note) },
+  ],
+  "braille-translator": [
+    { in: "abc", want: "⠁⠃⠉" },
+    { in: "Hi 42", want: "⠠⠓⠊ ⠼⠙⠃" },
+    { in: "⠠⠓⠊ ⠼⠙⠃", want: "Hi 42" },
+    { in: "UN", want: "⠠⠠⠥⠝" },
+  ],
+  "spelling-alphabet": [
+    { in: "Ab9", want: "Alfa Bravo Nine" },
+    { in: "tango echo alpha", want: "TEA" },
+    { in: "Öl", with: { set: "din" }, want: "Umlaut Offenbach Leipzig" },
+  ],
+  "caesar-cipher": [
+    { in: "Hello, xyz!", want: "Khoor, abc!" },
+    { in: "Khoor, abc!", with: { way: "from" }, want: "Hello, xyz!" },
+    { in: "Wkh txlfn eurzq ira mxpsv ryhu wkh odcb grj", with: { way: "find" }, want: "The quick brown fox jumps over the lazy dog" },
+    { in: "9", with: { digits: true }, want: "9" },
+    { in: "a9", with: { digits: true }, want: "d2" },
+  ],
+  rot13: [{ in: "Hello", want: "Uryyb" }, { in: "Uryyb", want: "Hello" }],
+  "letter-numbers": [
+    { in: "Abz", want: (r) => r.text === "1-2-26" && of(r.stats, "Sum") === "29" },
+    { in: "8-9 / 20", want: "HI T" },
+    { in: "A", with: { from: "0" }, want: "0" },
+    { in: "27", want: (r) => /No letter/.test(r.note) },
+    { in: "!!", with: { way: "to" }, error: /letters from A to Z/ },
+  ],
+  "pig-latin": [
+    { in: "Pig Latin is the best, string!", want: "Igpay Atinlay isway ethay estbay, ingstray!" },
+    { in: "quiet rhythm", want: "ietquay ythmrhay" },
+  ],
 };
