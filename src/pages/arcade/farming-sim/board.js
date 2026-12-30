@@ -6,7 +6,7 @@
 //   sell()  sleep() to the end of the winter   toggle()  close()
 //
 // One press gives a bed what it needs next, and holding goes on.
-import { glow, say, seeded } from '../../../components/arcade/canvasArt'
+import { glow, say } from '../../../components/arcade/canvasArt'
 import makeFeel from '../../../components/arcade/feel'
 import { fixedSteps } from '../../../components/arcade/fixedSteps'
 import { getSfx } from '../../../components/arcade/sfx'
