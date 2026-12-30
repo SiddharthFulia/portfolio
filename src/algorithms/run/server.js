@@ -1,27 +1,36 @@
-// Runs the languages that need a compiler through the server (api/codeRun.js),
-// which hands them to a public service. All tests of one press are one program.
+// Runs the languages that need a compiler through the server, which hands them to
+// a public service. All tests of one press are one program. It asks by itself and
+// not through api/request.js: that one opens the password dialog when it hears 401.
 //
 //   runThere({ lang, problem, code, inputs, signal }) → the same as runHere
 //
 // Limits of that service: 20 KB of source, a few seconds, ten runs a minute.
-import { runCode } from '../../api/codeRun.js'
+import { ENDPOINTS } from '../../api/endpoints.js'
 import { program, readPrinted } from '../code/programs.js'
 
 // The same for the whole visit: the server keeps the answers to a program it has seen.
 const token = Array.from(crypto.getRandomValues(new Uint32Array(2)), (x) => x.toString(36)).join('')
+const WAIT = 28000
 const cut = (text, n = 1200) => (text.length > n ? `${text.slice(0, n)}\n…` : text)
 
 export async function runThere({ lang, problem, code, inputs, signal }) {
   const results = Array(inputs.length).fill(null)
   const ask = new AbortController(), stop = () => ask.abort()
-  const late = setTimeout(stop, 28000)
+  const late = setTimeout(stop, WAIT)
   signal?.addEventListener('abort', stop)
-  const { data, error, aborted } = await runCode({ language: lang, code: program(lang, problem, code, inputs, { token }), stdin: '', signal: ask.signal })
+  let data, status = 0
+  try {
+    const res = await fetch(`${import.meta.env.VITE_BE_URL || ''}${ENDPOINTS.CODE_RUN}`, {
+      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, signal: ask.signal,
+      body: JSON.stringify({ language: lang, code: program(lang, problem, code, inputs, { token }), stdin: '' }),
+    })
+    status = res.status
+    if (res.ok) data = (await res.json())?.data
+  } catch { /* no answer, or one that cannot be read */ }
   clearTimeout(late)
   signal?.removeEventListener('abort', stop)
-  if (aborted && !signal?.aborted) return { results, fault: { fault: 'away' } }
-  if (aborted || signal?.aborted) return { results, stopped: true }
-  if (error || !data) return { results, fault: { fault: /\b429\b|too many|limit/i.test(error ?? '') ? 'busy' : 'away' } }
+  if (signal?.aborted) return { results, stopped: true }
+  if (!data) return { results, fault: { fault: status === 429 ? 'busy' : status === 413 ? 'full' : 'away' } }
   const stdout = String(data.stdout ?? ''), stderr = String(data.stderr ?? ''), compiler = String(data.compile_output ?? '')
   const read = readPrinted(stdout.replaceAll('\r', ''), inputs.length, token)
   if (read.results.every((r) => !r) && !stdout.includes(`@@${token}`)) {

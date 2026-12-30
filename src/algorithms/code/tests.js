@@ -22,6 +22,9 @@ export function testsOf(problem) {
   ]
 }
 
+/** How many that are, without making them. */
+export const countTests = ({ examples, cases = [], large = [], worst }) => examples.length + cases.length + SMALL + large.length * (worst ? 2 : 1)
+
 // The public compiler service takes a program of 20 KB with all tests in it.
 const ROOM = 19400
 /** The tests that fit into one program: large ones shrink until they do. */
