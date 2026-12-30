@@ -19,7 +19,7 @@ import { CUSTOM_SCHEMA, DIFFICULTIES, HOLES, PAR, called } from './golf/rules'
 import './golf/golf.css'
 
 const RULES = [
-  { heading: 'Goal', body: 'Bring the ball into the cup on each of the nine holes with as few strokes as you can. Par for the whole round is 31 strokes: with 31 or fewer you have won. Your best round is kept in this browser.' },
+  { heading: 'Goal', body: 'Bring the ball into the cup on each of the nine holes with as few strokes as you can. Par for the whole round is 31 strokes: with 31 or fewer you have won.' },
   { heading: 'Aiming', body: 'Drag back and let go: the ball leaves the other way. You can begin the drag anywhere on the course. The further you pull, the harder the stroke: the teeth round the ball fill up, and the dots show the direction.' },
   { heading: 'With keys', body: '← and → turn the line, ↑ and ↓ set how hard, for as long as you hold them. Enter or Space strikes. P pauses.' },
   { heading: 'The ground', body: '• Felt: the ball rolls far.\n• Sand: it soon stops.\n• Water: the ball comes back to where you struck it, and it costs a stroke (none on Easy, two on Hard).\n• Oak and stone: it bounces off and loses some speed.' },
