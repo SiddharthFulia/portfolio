@@ -6,7 +6,7 @@ import { fixed, need } from "./say.js";
 import { CITIES, crossings, height, highest } from "./sun.js";
 import { clock, here, moment, usesHalf, wall } from "./zones.js";
 
-const now = iso(today()), HORIZON = -0.8333;
+const NOW = { type: "date", now: true, default: () => iso(today()) }, HORIZON = -0.8333;
 const nearest = () => { const z = here(); return z === "Asia/Kolkata" ? "Delhi" : (CITIES.find((c) => c[3] === z) ?? CITIES.find((c) => c[0] === "London"))[0]; };
 const long = (min) => `${Math.floor(Math.round(min) / 60)} h ${Math.round(min) % 60} min`;
 
@@ -23,7 +23,7 @@ export const sunriseSunset = {
   fields: [
     { id: "city", label: "Place", type: "choice", wide: true, options: [...CITIES.map((c) => [c[0], c[0]]).sort((a, b) => a[1].localeCompare(b[1])), ["own", "Another place, by its coordinates"]], default: nearest() },
     { id: "lat", label: "Latitude", type: "number", default: "28.61", unit: "°", min: -1, hint: "Minus is south", when: (v) => v.city === "own" }, { id: "lon", label: "Longitude", type: "number", default: "77.21", unit: "°", min: -1, hint: "Minus is west", when: (v) => v.city === "own" },
-    { id: "date", label: "Date", type: "date", default: now }, { id: "half", label: "Show am and pm", type: "switch", default: usesHalf() },
+    { id: "date", label: "Date", ...NOW }, { id: "half", label: "Show am and pm", type: "switch", default: usesHalf(), under: true },
   ],
   compute({ city, lat: tl, lon: tn, date, half }) {
     const own = city === "own", c = CITIES.find((x) => x[0] === city), lat = own ? need(tl, "Write the latitude, from -90 to 90. Maps show it when you press on a place.", { min: -90, max: 90 }) : c[1], lon = own ? need(tn, "Write the longitude, from -180 to 180.", { min: -180, max: 180 }) : c[2], zone = own ? here() : c[3];
@@ -60,8 +60,8 @@ const face = (cx, cy, r, angle, south) => [circle(cx, cy, r, "night"), path(moon
 export const moonPhase = {
   kind: "form",
   fields: [
-    { id: "date", label: "Date", type: "date", default: now },
-    { id: "side", label: "Seen from", type: "choice", options: [["north", "North of the equator"], ["south", "South of it"]] }, { id: "half", label: "Show am and pm", type: "switch", default: usesHalf() },
+    { id: "date", label: "Date", ...NOW },
+    { id: "side", label: "Seen from", type: "choice", options: [["north", "North of the equator"], ["south", "South of it"]] }, { id: "half", label: "Show am and pm", type: "switch", default: usesHalf(), under: true },
   ],
   compute({ date, side, half }) {
     const n = day(date), zone = here(), { y, m, d } = fromNumber(n), at = moment(zone, y, m, d, 21 * 60), moon = moonAt(at), south = side === "south", next = nextPhases(moment(zone, y, m, d, 0), 5), age = (at - lastNewMoon(at)) / 864e5;

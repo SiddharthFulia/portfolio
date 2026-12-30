@@ -1,16 +1,16 @@
 // Weight, energy and body fat. All of them are estimates and say so.
 import { path, picture, rect, text } from "./draw.js";
 import { usesLakh } from "./coins.js";
-import { fixed, need, problem } from "./say.js";
+import { fixed, inches, need, problem } from "./say.js";
 
 const LB = 0.45359237;
 export const HOW = { id: "how", label: "Measured in", type: "choice", options: [["m", "kg and cm"], ["i", "lb, ft and in"]] };
 const m = (v) => v.how !== "i", i = (v) => v.how === "i";
 export const WEIGHT = [{ id: "kg", label: "Weight", type: "number", default: "70", unit: "kg", when: m }, { id: "lb", label: "Weight", type: "number", default: "154", unit: "lb", when: i }];
-export const HEIGHT = [{ id: "cm", label: "Height", type: "number", default: "172", unit: "cm", when: m }, { id: "ft", label: "Feet", type: "number", default: "5", unit: "ft", when: i }, { id: "inch", label: "Inches", type: "number", default: "8", unit: "in", when: i }];
+export const HEIGHT = [{ id: "cm", label: "Height", type: "number", default: "172", unit: "cm", when: m }, { id: "ft", label: "Feet", type: "number", default: "5", unit: "ft", hint: "Or all of it here: 5'8", when: i }, { id: "inch", label: "Inches", type: "number", default: "8", unit: "in", when: i }];
 export const AGE = { id: "age", label: "Age", type: "number", default: "30" }, SEX = { id: "sex", label: "Formula for", type: "choice", options: [["f", "Women"], ["m", "Men"]] };
 export const weightOf = (v) => (v.how === "i" ? need(v.lb, "Write the weight in pounds, for example 154.", { min: 44, max: 1400 }) * LB : need(v.kg, "Write the weight in kilograms, for example 70.", { min: 20, max: 650 }));
-export const heightOf = (v) => { const h = v.how === "i" ? need(v.ft, "Write the feet, for example 5.", { min: 0, max: 9 }) * 30.48 + need(String(v.inch).trim() || "0", "Write the inches, for example 8.", { min: 0, max: 100 }) * 2.54 : need(v.cm, "Write the height in centimetres, for example 172.", { min: 50, max: 280 }); if (h < 50 || h > 280) problem("Write the height of a person, for example 5 ft 8 in."); return h; };
+export const heightOf = (v) => { const h = v.how === "i" ? inches(v.ft, v.inch, { max: 110 }) * 2.54 : need(v.cm, "Write the height in centimetres, for example 172.", { min: 50, max: 280 }); if (h < 50 || h > 280) problem("Write the height of a person, for example 5 ft 8 in."); return h; };
 export const kgs = (kg, how) => (how === "i" ? `${fixed(kg / LB, 1)} lb` : `${fixed(kg, 1)} kg`);
 export const ESTIMATE = "This is an estimate and no diagnosis.";
 
@@ -31,10 +31,10 @@ export const bmiCalculator = {
   kind: "form",
   fields: [HOW, ...WEIGHT, ...HEIGHT, { id: "by", label: "Limits", type: "choice", options: [["world", "World"], ["asia", "India and South Asia"]], default: usesLakh() ? "asia" : "world", hint: "In South Asia health risks begin at a lower weight, so doctors there use 23 and 25" }],
   compute(v) {
-    const kg = weightOf(v), h = heightOf(v) / 100, bmi = kg / (h * h), lim = LIMITS[v.by], at = lim.findIndex((l) => bmi < l), k = at < 0 ? 3 : at, low = lim[0] * h * h, high = lim[1] * h * h;
+    const kg = weightOf(v), h = heightOf(v) / 100, exact = kg / (h * h), bmi = Math.round(exact * 10 + 1e-9) / 10, words = bmi.toFixed(1), lim = LIMITS[v.by], at = lim.findIndex((l) => bmi < l), k = at < 0 ? 3 : at, low = lim[0] * h * h, high = lim[1] * h * h;
     return {
-      big: { label: "Body mass index", value: fixed(bmi, 1), note: BMI_WORDS[k].toLowerCase() },
-      picture: scale(`A BMI of ${fixed(bmi, 1)} on a scale: ${BMI_WORDS[k]}`, [14, ...lim, 40].slice(0, -1).map((a, n) => [a, [14, ...lim, 40][n + 1], BMI_WORDS[n], BMI_HUES[n]]), bmi, fixed(bmi, 1)),
+      big: { label: "Body mass index", value: words, note: BMI_WORDS[k].toLowerCase() },
+      picture: scale(`A BMI of ${words} on a scale: ${BMI_WORDS[k]}`, [14, ...lim, 40].slice(0, -1).map((a, n) => [a, [14, ...lim, 40][n + 1], BMI_WORDS[n], BMI_HUES[n]]), bmi, words),
       rows: [["Healthy weight at this height", `${kgs(low, v.how)} to ${kgs(high, v.how)}`], k === 1 ? ["You are", "inside of it"] : ["To get there", `${kgs(Math.abs(kg - (k === 0 ? low : high)), v.how)} ${k === 0 ? "more" : "less"}`]],
       note: "For adults. It can't tell muscle from fat, and it is not made for children, pregnancy or athletes. This is an estimate and no diagnosis.",
     };
@@ -53,7 +53,7 @@ export const calorieCalculator = {
       big: { label: { lose: "To lose about half a kilo a week", keep: "To keep your weight", gain: "To gain slowly" }[v.goal], value: kcal(eat), note: "a day" },
       chart: { kind: "parts", data: [["Protein", protein * 4], ["Fat", fat * 9], ["Carbohydrates", carbs * 4]], format: (x) => `${fixed(x, 0)} kcal` },
       rows: [["At complete rest", kcal(rest), "basal metabolic rate, by Mifflin and St Jeor"], ["With your days", kcal(all)], ["In kilojoules", `${fixed(Math.round((eat * 4.184) / 10) * 10, 0)} kJ`], ["Protein", `${fixed(protein, 0)} g`, "1.6 g for each kilo"], ["Fat", `${fixed(fat, 0)} g`, "30% of the energy"], ["Carbohydrates", `${fixed(carbs, 0)} g`, "the rest"]],
-      note: eat < least ? `That is less than ${least.toLocaleString("en-US")} kcal. Don't eat so little without a doctor. ${ESTIMATE}` : `Two people with the same numbers can differ by 200 kcal. Watch your weight for a few weeks and adjust. ${ESTIMATE}`,
+      note: v.goal === "lose" && kg / (cm / 100) ** 2 < 18.5 ? `At this height the weight is low already, so please don't try to lose more without a doctor. ${ESTIMATE}` : eat < least ? `That is less than ${least.toLocaleString("en-US")} kcal. Don't eat so little without a doctor. ${ESTIMATE}` : `Two people with the same numbers can differ by 200 kcal. Watch your weight for a few weeks and adjust. Not for pregnancy, breastfeeding or an illness: ask your doctor then. ${ESTIMATE}`,
     };
   },
 };
@@ -73,7 +73,7 @@ export const bodyFatCalculator = {
       big: { label: "Body fat", value: `${fixed(f, 1)}%`, note: name.toLowerCase() },
       picture: scale(`${fixed(f, 1)}% body fat on a scale: ${name}`, zones, f, `${fixed(f, 1)}%`),
       rows: [["Fat", kgs((kg * f) / 100, v.how)], ["Everything else", kgs(kg * (1 - f / 100), v.how), "muscles, bones and water"]],
-      note: `By the tape method of the US Navy, usually right to 3 or 4 points. ${ESTIMATE}`,
+      note: `By the tape method of the US Navy, usually right to 3 or 4 points. For adults, and not in pregnancy. The names of the ranges are a custom of trainers, not of medicine. ${ESTIMATE}`,
     };
   },
 };

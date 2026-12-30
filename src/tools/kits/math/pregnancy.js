@@ -11,7 +11,7 @@ export const dueDateCalculator = {
   kind: "form",
   fields: [
     { id: "from", label: "You know the day of", type: "choice", list: true, wide: true, options: [["period", "The first day of the last period"], ["made", "The conception"], ["ivf5", "The transfer of a five-day embryo"], ["ivf3", "The transfer of a three-day embryo"]] },
-    { id: "date", label: "Date", type: "date", default: iso(today() - 70) }, { ...CYCLE, when: (v) => v.from === "period" },
+    { id: "date", label: "Date", type: "date", now: true, default: () => iso(today() - 70) }, { ...CYCLE, when: (v) => v.from === "period" },
   ],
   compute({ from, date, cycle }) {
     const d = day(date, "Choose the date."), start = d - { period: 28 - cycle, made: 14, ivf5: 19, ivf3: 17 }[from], due = start + 280, gone = today() - start, p = Math.max(0, Math.min(1, gone / 280)), at = (w) => start + w * 7;
@@ -27,7 +27,7 @@ export const dueDateCalculator = {
 
 export const ovulationCalculator = {
   kind: "form",
-  fields: [{ id: "date", label: "First day of the last period", type: "date", default: iso(today() - 10) }, CYCLE, { id: "days", label: "The period lasts", type: "slider", min: 2, max: 9, default: 5, unit: " days" }],
+  fields: [{ id: "date", label: "First day of the last period", type: "date", now: true, default: () => iso(today() - 10) }, CYCLE, { id: "days", label: "The period lasts", type: "slider", min: 2, max: 9, default: 5, unit: " days" }],
   compute({ date, cycle, days }) {
     const d = day(date, "Choose the first day of the last period."), at = (k) => d + k * cycle, egg = (k) => at(k + 1) - 14;
     if (today() - d > 40_000 || d > today() + 400) problem("Choose the first day of the last period, a date not long ago.");
