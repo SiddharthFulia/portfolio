@@ -65,7 +65,7 @@ export default function HandTracking() {
   // The laser has a camera of its own.
   useEffect(() => { if (laser) stop() }, [laser, stop])
   // On a small screen the whole picture comes into view once it runs.
-  useEffect(() => { if (running) bench.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [running])
+  useEffect(() => { if (running) bench.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [running, cam.upright])
 
   const bare = mode === 'draw' && blank, effect = mode === 'filters' && filter.vhs ? 'url(#hand-vhs)' : undefined
 
@@ -92,7 +92,7 @@ export default function HandTracking() {
                       {running ? (
                         <>
                           <Button variant="secondary" icon={<CameraOff size={18} />} onClick={stop} className="min-h-[44px] px-4 sm:px-5">Stop camera</Button>
-                          {touch && <Button variant="ghost" icon={<SwitchCamera size={18} />} onClick={cam.flip} className="min-h-[44px] px-3 sm:px-4">Switch camera</Button>}
+                          {touch && <Button variant="ghost" icon={<SwitchCamera size={18} />} onClick={cam.flip} className="min-h-[44px] min-w-[44px] px-3 sm:px-4"><span className="[@media(max-height:500px)]:sr-only">Switch camera</span></Button>}
                         </>
                       ) : cam.state === 'error' ? (
                         <Button variant="secondary" icon={<ArrowLeft size={18} />} onClick={stop} className="min-h-[44px] px-5">Back to the painting</Button>
