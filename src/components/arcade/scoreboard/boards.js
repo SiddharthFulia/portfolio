@@ -71,9 +71,12 @@ export const BOARDS = {
   whack: points,
   simon: points,
   'rhythm-tap': { ...points, ...own, levels: names(['Neon Pulse', 'Rush Hour', 'Storm Front']) },
-  'rope-cutter': points,
+  // Points are kept from level to level: a run is over with the last one, a failed try is not its end.
+  'rope-cutter': { ...points, ends: ['won'], note: 'What counts is a run that reaches the last flower. One from level 1 can bring the most points.' },
+  'angry-slings': { ...points, ends: ['won'], note: 'What counts is a run that brings down the last tower. One from level 1 can bring the most points.' },
 
-  golf: { ...base, kind: 'strokes', ends: ['won'], note: 'Nine holes. Of two with as many strokes the quicker one stands higher.' },
+  // 'over' is a round that took more than par, but still a whole one.
+  golf: { ...base, kind: 'strokes', note: 'Nine holes. Of two with as many strokes the quicker one stands higher.' },
   sokoban: { ...base, ...own, kind: 'moves', ends: ['won'], modes: [''], levels: numbered(20), note: 'Solved without hints. Of two with as many moves the quicker one stands higher.' },
   'lights-out': overFewest,
   'rush-hour': { ...base, ...own, kind: 'moves', ends: ['won'], levels: numbered(60), note: 'Solved in one go and without hints. Of two with as many moves the quicker one stands higher.' },
