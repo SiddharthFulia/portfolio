@@ -1,8 +1,10 @@
 // Capitals, titles, names in code and names in addresses.
-import { lines, many, sentences, wordsAt } from "./units.js";
+import { fromHindi } from "./hindi.js";
+import { lines, many, plainDigits, sentences, wordsAt } from "./units.js";
 
 const SAMPLE = "the quick brown fox JUMPS over the lazy dog. it was a sunny day in rio, and NASA was watching.";
-const cap = (w, lang) => w.replace(/\p{L}/u, (c) => (lang ? c.toLocaleUpperCase(lang) : c.toUpperCase()));
+// Georgian has capitals for whole headings only, never for the first letter of a word
+const cap = (w, lang) => w.replace(/\p{L}/u, (c) => (/[\u10d0-\u10ff]/.test(c) ? c : lang ? c.toLocaleUpperCase(lang) : c.toUpperCase()));
 const upper = (t, lang) => (lang ? t.toLocaleUpperCase(lang) : t.toUpperCase());
 const lower = (t, lang) => (lang ? t.toLocaleLowerCase(lang) : t.toLowerCase());
 // A word in capitals inside a text that also has small letters: NASA, USB
@@ -24,7 +26,7 @@ function sentenceCase(text, keep, lang) {
   const at = new Set(sentences(t).map((s) => s.at + s.text.search(/\p{L}/u)));
   for (const m of t.matchAll(/([\p{L}.]*)[.!?\u2026]+["'\u201d\u2019)\]]*\s+["'\u201c\u2018(\[]*(?=\p{L})/gu)) if (!SHORT.test(m[1])) at.add(m.index + m[0].length);
   let out = "", from = 0;
-  for (const i of [...at].sort((a, b) => a - b)) { if (i < from) continue; const c = String.fromCodePoint(t.codePointAt(i)); out += t.slice(from, i) + (/\p{L}/u.test(c) ? upper(c, lang) : c); from = i + c.length; }
+  for (const i of [...at].sort((a, b) => a - b)) { if (i < from) continue; const c = String.fromCodePoint(t.codePointAt(i)); out += t.slice(from, i) + (/\p{L}/u.test(c) ? cap(c, lang) : c); from = i + c.length; }
   return out + t.slice(from);
 }
 
@@ -84,7 +86,7 @@ export const titleCase = {
 const nameParts = (s) => s.normalize("NFC").replace(/['\u2019]/g, "").replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, "$1 $2").replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, "$1 $2").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).map((w) => w.toLowerCase());
 const NAMES = [
   ["camelCase", (p) => p.map((w, i) => (i ? cap(w) : w)).join("")], ["PascalCase", (p) => p.map((w) => cap(w)).join("")],
-  ["snake_case", (p) => p.join("_")], ["kebab-case", (p) => p.join("-")], ["CONSTANT_\u200bCASE", (p) => p.join("_").toUpperCase()],
+  ["snake_case", (p) => p.join("_")], ["kebab-case", (p) => p.join("-")], ["CONSTANT_CASE", (p) => p.join("_").toUpperCase()],
   ["Train-Case", (p) => p.map((w) => cap(w)).join("-")], ["dot.case", (p) => p.join(".")], ["path/case", (p) => p.join("/")], ["flatcase", (p) => p.join("")], ["Plain words", (p) => cap(p.join(" "))],
 ];
 export const nameStyles = {
@@ -122,10 +124,10 @@ export const slugMaker = {
   run(text, { between, most, letters, short, german }) {
     let lost = false;
     const done = lines(text).map((l) => {
-      let s = l.toLowerCase().normalize("NFC").replace(/['\u2019`]/g, "");
+      let s = l.toLowerCase().normalize("NFC").replace(/['\u2019`\u200c\u200d\u00ad]/g, "");
       if (letters === "plain") {
         if (german) s = s.replace(/[äöü]/g, (c) => GERMAN[c]);
-        s = sound(s).replace(/[ßæœøðþłđħıŋ&@%+]/g, (c) => SPELL[c]).normalize("NFKD").replace(/\p{M}/gu, "");
+        s = plainDigits(fromHindi(sound(s))).replace(/[ßæœøðþłđħıŋ&@%+]/g, (c) => SPELL[c]).normalize("NFKD").replace(/\p{M}/gu, "");
         if (/[^\p{ASCII}]/u.test(s.replace(/[^\p{L}\p{N}]/gu, ""))) lost = true;
         s = s.replace(/[^a-z0-9]+/g, " ");
       } else s = s.replace(/[&@%+]/g, (c) => SPELL[c]).replace(/[^\p{L}\p{M}\p{N}]+/gu, " ");
@@ -135,6 +137,6 @@ export const slugMaker = {
       for (const p of parts) { const next = out ? out + between + p : p; if (next.length > most) break; out = next; }
       return out || (parts[0] ?? "").slice(0, most);
     });
-    return { text: done.join("\n"), stats: [["Titles", many(done.filter(Boolean).length)], ["Longest", `${many(done.reduce((n, d) => Math.max(n, d.length), 0))} letters`]], note: lost ? "Some letters have no counterpart from a to z and were left out. Choose “Every alphabet” to keep them." : null };
+    return { text: done.join("\n"), stats: [["Titles", many(done.filter(Boolean).length)], ["Longest", `${many(done.reduce((n, d) => Math.max(n, d.length), 0))} letters`]], note: lost ? "Letters of an alphabet that is not spelled out here were left out. Choose “Every alphabet” to keep them." : null };
   },
 };

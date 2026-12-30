@@ -149,6 +149,7 @@ export default {
     { in: "ask mr. LEE, e.g. ON monday. ok? yes", with: { to: "sentence", keep: false }, want: "Ask mr. lee, e.g. on monday. Ok? Yes" },
     { in: "istanbul", with: { lang: "tr" }, want: "İSTANBUL" },
     { in: "the quick fox", with: { to: "words" }, want: "The Quick Fox" },
+    { in: "გამარჯობა მსოფლიო", with: { to: "words" }, want: "გამარჯობა მსოფლიო" },
   ],
   "title-case": [
     { in: "the lord of the rings", want: "The Lord of the Rings" },
@@ -157,7 +158,8 @@ export default {
   ],
   "name-styles": [
     { in: "XMLHttpRequest id2", want: (r) => of(r.rows, "snake_case") === "xml_http_request_id2" || of(r.rows, "snake_case") === "xml_http_request_id_2" },
-    { in: "first-name", want: (r) => of(r.rows, "camelCase") === "firstName" && of(r.rows, "CONSTANT_\u200bCASE") === "FIRST_NAME" },
+    { in: "first-name", want: (r) => of(r.rows, "camelCase") === "firstName" && of(r.rows, "CONSTANT_CASE") === "FIRST_NAME" },
+    { in: "user id\nuser name", want: (r) => r.table.head.includes("CONSTANT_CASE") },
   ],
   "slug-maker": [
     { in: "Crème Brûlée: 10 Tips & Tricks!", want: /^creme-brulee-10-tips-(and-)?tricks$/ },
@@ -165,6 +167,9 @@ export default {
     { in: "Привет мир", want: "privet-mir" },
     { in: "Καλημέρα Ελλάδα", want: "kalimera-ellada" },
     { in: "漢字 book", want: (r) => r.text === "book" && /left out/.test(r.note) },
+    { in: "नमस्ते दुनिया: भारत के १० शहर", want: "namaste-duniya-bharat-ke-10-shahar" },
+    { in: "नमस्\u200dते दुनिया", with: { letters: "all" }, want: "नमस्ते-दुनिया" },
+    { in: "你好", want: (r) => r.text === "" && /Every alphabet/.test(r.note) },
   ],
   // ── Lines and lists ──
   "sort-lines": [

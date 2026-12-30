@@ -31,7 +31,7 @@ export default [
   { slug: "change-case", name: "Change case", about: "Capital letters, small letters, or a capital at the start of each sentence.", kit: "text/cases", words: "uppercase lowercase capitalize sentence case convert caps lock", takes: ["text"], star: true, short: "Change case" },
   { slug: "title-case", name: "Title case", about: "Capitals for a headline, by the rules of AP or Chicago.", kit: "text/cases", words: "capitalize headline heading title converter apa" },
   { slug: "name-styles", name: "camelCase and snake_case", about: "One name in every way that programs write it.", kit: "text/cases", words: "camel snake kebab pascal constant case converter variable", also: ["code"] },
-  { slug: "slug-maker", name: "Slug for a web address", about: "Turns a title into the end of a link, also from Russian or Greek.", kit: "text/cases", words: "url slug permalink generator seo friendly", also: ["code"] },
+  { slug: "slug-maker", name: "Slug for a web address", about: "Turns a title into the end of a link, also from Hindi, Russian or Greek.", kit: "text/cases", words: "url slug permalink generator seo friendly", also: ["code"] },
   // ── Lines and lists ──
   { slug: "sort-lines", name: "Sort lines", about: "Put a list in order: by letter, by number or by length, or shuffle it.", kit: "text/lines", words: "alphabetical order list shuffle randomize", takes: ["text", "csv"], star: true },
   { slug: "list-marks", name: "Number lines", about: "Put numbers, letters, bullets or boxes in front of every line, or take them off.", kit: "text/lines", words: "add line numbers bullets numbering checklist list" },
