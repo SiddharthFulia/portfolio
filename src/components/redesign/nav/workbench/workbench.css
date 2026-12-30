@@ -319,6 +319,18 @@
 .wb-tool-small { justify-content: center; min-height: 44px; padding: 4px 10px; border-radius: 11px; }
 .wb-tool-small .wb-name { font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em; }
 .wb-tool-small .wb-what { font-size: 12.5px; }
+/* The tools: shelves on the left, what stands on the open one on the right. */
+.wb-rack { display: grid; grid-template: auto minmax(0, 1fr) / 208px minmax(0, 1fr); column-gap: 14px; overflow: hidden; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
+.wb-rack .wb-cover-head { grid-column: 1 / -1; }
+.wb-rack-shelves, .wb-rack-tools { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 2px 26px; }
+.wb-rack-shelves { border-right: 1px solid var(--line); padding-right: 12px; }
+.wb-rack-shelf { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 11px; padding: 4px 11px 4px 9px; border-radius: 13px; text-align: left; font-size: 14.5px; font-weight: 600; line-height: 1.2; color: rgb(var(--ink-2-c)); transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
+.wb-rack-shelf[aria-pressed="true"] { background: color-mix(in srgb, var(--h) 15%, rgb(var(--ink-1-c) / 0.03)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 34%, transparent); color: rgb(var(--ink-1-c)); }
+.wb-rack-count { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+.wb-sign { display: grid; flex: none; place-items: center; width: 18px; height: 18px; color: color-mix(in srgb, var(--h, var(--accent)) 62%, var(--text-1)); }
+.wb-rack-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(186px, 1fr)); align-content: start; gap: 2px 6px; animation: wb-up 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wb-rack-tool { flex-direction: row; align-items: center; justify-content: flex-start; gap: 11px; min-height: 48px; padding: 5px 10px; border-radius: 13px; }
+.wb-rack-tool .wb-name { font-size: 14.5px; font-weight: 500; line-height: 1.25; letter-spacing: -0.005em; }
 .wb-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 14px; padding: 0 4px 6px 2px; }
 .wb-tiles .wb-tile-pic { aspect-ratio: 16 / 9; }
 .wb-tiles .wb-name { font-size: 14.5px; }
@@ -371,6 +383,11 @@
 .wb-pocket .wb-group-label { min-height: 32px; padding-left: 10px; }
 .wb-pocket .wb-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wb-pocket .wb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wb-pocket .wb-rack { grid-template-columns: minmax(0, 1fr); padding-bottom: 0; }
+.wb-pocket .wb-rack-shelves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 9px; border: 0; padding: 4px 2px 20px; }
+.wb-pocket .wb-rack-shelf { height: 100%; min-height: 62px; padding: 9px 13px; border-radius: 17px; color: rgb(var(--ink-1-c)); background: linear-gradient(140deg, color-mix(in srgb, var(--h) 19%, transparent), color-mix(in srgb, var(--h) 6%, transparent)), rgb(var(--ink-1-c) / 0.02); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 26%, transparent); }
+.wb-pocket .wb-rack-tools { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.wb-pocket .wb-rack-tool .wb-name { font-size: 15.5px; }
 .wb-pocket .wb-hits { grid-template-columns: minmax(0, 1fr); }
 .wb-thumb {
   display: flex;
@@ -390,8 +407,9 @@
   .wb-pocket-fronts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wb-pocket .wb-hits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wb-pocket .wb-group ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wb-pocket .wb-rack-shelves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wb-fan-card, .wb-caption, .wb-cover { animation: none; }
+  .wb-fan-card, .wb-caption, .wb-cover, .wb-rack-tools { animation: none; }
 }

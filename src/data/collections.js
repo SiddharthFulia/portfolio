@@ -22,9 +22,9 @@ const SCIENCE_LABELS = { imagery: "Pictures", weather: "Weather", objects: "Pass
 
 /** Drawer id → labelled groups of entries. */
 export const COLLECTIONS = {
-  tools: TOOL_CATEGORIES.map((c) => group(c.label, TOOL_NAMES.filter(([, , cat]) => cat === c.id).map(([slug, title]) => ({
+  tools: TOOL_CATEGORIES.map((c) => ({ id: c.id, hue: c.hue, ...group(c.label, TOOL_NAMES.filter(([, , cat]) => cat === c.id).map(([slug, title]) => ({
     path: `/tools/${slug}`, title, blurb: `One of the tools for ${c.label.toLowerCase()}`, kind: "Tool", icon: slug, hue: c.hue, keywords: `tool ${c.label}`,
-  })))).filter((g) => g.items.length),
+  }))) })).filter((g) => g.items.length),
   codex: GAME_CATEGORIES.map((c) => group(c, PLAYABLE_GAMES.filter((g) => g.category === c).map((g) => ({
     path: `/codex/${g.slug}`, title: g.title, blurb: g.desc, kind: "Game", media: `codex-${g.slug}`, keywords: `game ${c}`,
   })))),
