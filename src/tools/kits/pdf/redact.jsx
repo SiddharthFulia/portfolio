@@ -29,7 +29,7 @@ export function useFinder(file, add) {
       say({ kind: places ? "ok" : "info", text: `${places ? `Found ${places} ${places === 1 ? "time" : "times"} on ${count(new Set(found.map((f) => f.page)).size)}${fresh ? "" : ", all marked already"}.` : `${name} ${what instanceof RegExp ? "are" : "is"} not in the text.`}${empty.length ? ` ${empty.length === 1 ? "Page" : "Pages"} ${pagesText(empty)} ${empty.length === 1 ? "has" : "have"} no text that can be searched, look at ${empty.length === 1 ? "it" : "them"} yourself.` : ""}` });
     } finally { busy.current = false; pdf.destroy(); }
   };
-  return { word, setWord, said, find, page };
+  return { word, setWord, said, say, find, page };
 }
 export function Finder({ finder: { word, setWord, said, find }, label, verb, kinds = [] }) {
   return (
@@ -54,7 +54,8 @@ function Stage({ files: [file], values, set }) {
   const make = async ({ page, x, y, w, h, tap, from }) => {
     if (!tap) return w > 3 && h > 3 ? { page, x, y, w, h, kind: "black" } : null;
     const word = wordAt(await finder.page(now.current.pdf, page), from);
-    return word ? { page, x: word.x, y: word.y, w: word.w, h: word.h, kind: "black" } : null;
+    if (!word) finder.say({ text: "There is no text here that can be read, as in a scan. Drag over what has to go." });
+    return word ? { page, x: word.x, y: word.y, w: word.w, h: word.h, size: word.size, kind: "black" } : null;
   };
   const pages = [...new Set(it.items.map((i) => i.page))].sort((a, b) => a - b);
   return (
@@ -77,7 +78,12 @@ export const redactPdf = {
     if (!boxes.length) problem("Mark something first: drag over it on the page, or search for a word.");
     const got = await blackOut(file, boxes, { dpi: Number(v.dpi), all: v.all, progress, signal });
     if (!got) return null;
-    const hit = [...new Set(boxes.map((b) => b.page))];
-    return { blob: got.blob, name: `${baseName(file.name)}-blacked-out.pdf`, note: `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"} on ${count(hit.length)}. Checked: no text is left on ${hit.length === 1 ? "this page" : "these pages"}${got.extra.length ? `. Page ${pagesText(got.extra)} became a picture too, it has hidden layers` : ""}. Notes, bookmarks, attached files and metadata are gone` };
+    const hit = [...new Set(boxes.map((b) => b.page))], base = baseName(file.name), plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+    // a name that was blacked out may not live on in the name of the file
+    const told = got.words.flatMap((w) => plain(w).split(" ")).some((w) => w.length > 3 && plain(base).split(" ").includes(w));
+    const file2 = { blob: got.blob, name: told ? "blacked-out.pdf" : `${base}-blacked-out.pdf`, note: `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"} on ${count(hit.length)}. Checked: no text is left on ${hit.length === 1 ? "this page" : "these pages"}${got.extra.length ? `. Page ${pagesText(got.extra)} became a picture too, it has hidden layers or letters that can't be cleaned in another way` : ""}. Notes, bookmarks, attached files and metadata are gone${told ? ". The old name of the file had one of the words in it, so it got a new one" : ""}` };
+    if (!got.left.length) return file2;
+    const list = got.left.slice(0, 4).map(([w, on]) => `"${w}" on page ${pagesText(on)}`).join(", ");
+    return [file2, { note: `Still to be read, because no box is over it: ${list}${got.left.length > 4 ? ` and ${got.left.length - 4} more` : ""}. Search for it and press Black out all if it has to go everywhere.` }];
   },
 };

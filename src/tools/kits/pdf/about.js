@@ -5,6 +5,7 @@ import { problem } from "../../problem.js";
 import { sweep } from "./assemble.js";
 import { small } from "./marks.js";
 import { frameOf } from "./paint.js";
+import { cleanPhoto } from "./photoFile.js";
 import { paperName } from "./papers.js";
 
 const PDF = { kind: "files", saving: false, accept: ".pdf,application/pdf", auto: small, title: "Drop a PDF here" };
@@ -53,20 +54,6 @@ export const pdfInfo = {
   },
 };
 
-/** A JPEG without what the camera wrote into it. The picture itself is not touched. */
-export function cleanJpeg(b) {
-  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
-  const keep = [[0, 2]];
-  let p = 2, cut = false;
-  while (p + 4 <= b.length && b[p] === 0xff && b[p + 1] !== 0xda) { const m = b[p + 1], size = 2 + (b[p + 2] << 8) + b[p + 3]; if (m === 0xe1 || m === 0xed || m === 0xfe) cut = true; else keep.push([p, p + size]); p += size; }
-  if (!cut) return null;
-  keep.push([p, b.length]);
-  const out = new Uint8Array(keep.reduce((n, [x, y]) => n + Math.min(y, b.length) - x, 0));
-  let at = 0;
-  for (const [x, y] of keep) { out.set(b.subarray(x, y), at); at += Math.min(y, b.length) - x; }
-  return out;
-}
-
 export const removePdfMetadata = {
   ...PDF, many: true, each: true, title: "Drop your PDFs here",
   fields: [{ id: "files", label: "Attached files as well", type: "switch", default: true }, { id: "notes", label: "Names and dates in comments", type: "switch", default: true }],
@@ -80,7 +67,7 @@ export const removePdfMetadata = {
       if (!d) continue;
       if (d.has(N("Metadata"))) { d.delete(N("Metadata")); xmp += 1; }
       for (const k of ["PieceInfo", "LastModified", "Thumb"]) if (d.has(N(k))) d.delete(N(k));
-      if (o instanceof PDFRawStream && d.lookup(N("Filter")) === N("DCTDecode")) { const b = cleanJpeg(o.contents); if (b) { d.set(N("Length"), c.obj(b.length)); c.assign(ref, PDFRawStream.of(d, b)); photos += 1; } }
+      if (o instanceof PDFRawStream && await cleanPhoto(o, ref)) photos += 1;
       if (notes && d.has(N("Rect")) && d.has(N("Subtype")) && d.lookup(N("Subtype")) !== N("Widget")) for (const k of ["T", "M", "CreationDate", "NM"]) if (d.has(N(k))) { d.delete(N(k)); if (k === "T") names += 1; }
     }
     let parts = 0;

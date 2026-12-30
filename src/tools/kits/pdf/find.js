@@ -71,22 +71,37 @@ export function boxesOf(list) {
   for (const l of list) {
     const b = out.at(-1), far = 3 * l.size, line = l.flat ? l.base[1] : l.base[0];
     const near = b && b.flat === l.flat && (l.flat || l.tall) && Math.abs(b.base - line) < 0.4 * l.size && (l.flat ? l.x < b.x + b.w + far && l.x > b.x - far : l.y < b.y + b.h + far && l.y > b.y - far);
-    if (near) { const r = Math.max(b.x + b.w, l.x + l.w), low = Math.max(b.y + b.h, l.y + l.h); b.x = Math.min(b.x, l.x); b.y = Math.min(b.y, l.y); b.w = r - b.x; b.h = low - b.y; } else out.push({ x: l.x, y: l.y, w: l.w, h: l.h, base: line, flat: l.flat });
+    if (near) { const r = Math.max(b.x + b.w, l.x + l.w), low = Math.max(b.y + b.h, l.y + l.h); b.x = Math.min(b.x, l.x); b.y = Math.min(b.y, l.y); b.w = r - b.x; b.h = low - b.y; } else out.push({ x: l.x, y: l.y, w: l.w, h: l.h, base: line, flat: l.flat, size: l.size });
   }
-  return out.map(({ x, y, w, h }) => ({ x, y, w, h }));
+  return out.map(({ x, y, w, h, size }) => ({ x, y, w, h, size }));
 }
 
 const same = (s) => { let out = ""; for (const ch of s) { const l = ch.toLowerCase(); out += l.length === ch.length ? l : ch; } return out; };
+/** The text once more with the words that are parted at the end of a line in one piece, without the hyphen or with it: { text, at, seams }. */
+function joined({ text, at }, hyphen) {
+  let out = "", from = 0;
+  const places = [], seams = [];
+  for (const m of text.matchAll(/(?<=[\p{L}\p{N}])[-\u2010] (?=[\p{L}\p{N}])/gu)) if (at[m.index + 1] === -1) {
+    const end = m.index + (hyphen ? 1 : 0);
+    out += text.slice(from, end); places.push(...at.slice(from, end)); seams.push(out.length); from = m.index + 2;
+  }
+  return { text: out + text.slice(from), at: [...places, ...at.slice(from)], seams };
+}
 /** Every place of a word or a pattern on a page: [[box, …], …]. */
 export function findOn(page, what, { whole = false } = {}) {
-  const { text, at } = textOf(page), found = [];
-  const add = (from, n) => { const list = [...new Set(at.slice(from, from + n))].filter((i) => i >= 0).map((i) => page.letters[i]); if (list.length) found.push(boxesOf(list)); };
-  if (what instanceof RegExp) { for (const m of text.matchAll(what)) add(m.index, m[0].length); return found; }
-  const word = same(what.normalize("NFKC").replace(/\s+/g, " ").trim()), all = same(text), letter = /[\p{L}\p{N}]/u;
+  const plain = textOf(page), found = [], word = what instanceof RegExp ? what : same(what.normalize("NFKC").replace(/\s+/g, " ").trim()), letter = /[\p{L}\p{N}]/u;
   if (!word) return found;
-  // Arabic and Hebrew stand in the file in either direction
-  for (const w of /[\u0590-\u08ff]/.test(word) ? [word, [...word].reverse().join("")] : [word])
-    for (let i = all.indexOf(w); i >= 0; i = all.indexOf(w, i + 1)) if (!whole || !(letter.test(all[i - 1] ?? " ") || letter.test(all[i + w.length] ?? " "))) add(i, w.length);
+  for (const { text, at, seams } of [plain, joined(plain), joined(plain, true)]) {
+    const add = (from, n) => {
+      if (seams && !seams.some((s) => s > from && s < from + n)) return; // found in the plain text already
+      const list = [...new Set(at.slice(from, from + n))].filter((i) => i >= 0).map((i) => page.letters[i]); if (list.length) found.push(boxesOf(list));
+    };
+    if (word instanceof RegExp) { for (const m of text.matchAll(word)) add(m.index, m[0].length); continue; }
+    const all = same(text);
+    // Arabic and Hebrew stand in the file in either direction
+    for (const w of /[\u0590-\u08ff]/.test(word) ? [word, [...word].reverse().join("")] : [word])
+      for (let i = all.indexOf(w); i >= 0; i = all.indexOf(w, i + 1)) if (!whole || !(letter.test(all[i - 1] ?? " ") || letter.test(all[i + w.length] ?? " "))) add(i, w.length);
+  }
   return found;
 }
 

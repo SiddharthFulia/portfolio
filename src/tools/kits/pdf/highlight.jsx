@@ -29,6 +29,7 @@ function Stage({ files: [file], values, set }) {
   const finder = useFinder(file, (found) => { const fresh = freshOnly(it.items, found); if (fresh.length) it.change((l) => [...l, ...fresh.map((b, i) => ({ ...b, id: `${b.group}-${i}`, kind: how, color, grips: ["w", "e"] }))]); return fresh.length; });
   const make = async ({ page, x, y, w, h, tap, from }) => {
     const p = await finder.page(now.current.pdf, page), one = tap && wordAt(p, from), lines = tap ? (one ? [one] : []) : linesIn(wordBoxes(p), { x, y, w, h }), group = newId();
+    if (tap && !one) finder.say({ text: "There is no text here that can be read, as in a scan. Drag over the place instead." });
     if (!lines.length) return tap || w < 4 || h < 4 ? null : { page, x, y, w, h, kind: how, color, group };
     return lines.map((l) => ({ page, x: l.x - 0.8, y: l.y, w: l.w + 1.6, h: l.h, kind: how, color, group, grips: ["w", "e"] }));
   };

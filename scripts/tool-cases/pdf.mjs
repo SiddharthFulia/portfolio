@@ -1,5 +1,7 @@
 // PDF files made here: a form, a book with chapters and links, a page that is
 // turned and cut, and a page with hidden layers.
+import { readFileSync } from 'node:fs'
+import { fontFile } from '../../src/tools/kits/pdf/fontFile.js'
 import { PDFDocument, PDFHexString, PDFRawStream, decodePDFRawStream, PDFName, PDFString, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib'
 
 const made = async (name, build) => {
@@ -129,6 +131,34 @@ const SHARED = await made('shared.pdf', async (doc, font) => {
   a.node.addAnnot(c.register(c.obj({ Type: 'Annot', Subtype: 'Text', Rect: [300, 700, 320, 720], Contents: PDFString.of('SECRET note') })))
   page('BT /F1 20 Tf 60 700 Td (SECRET person) Tj ET q 200 0 0 200 60 400 cm /Shut Do Q'); page('BT /F1 20 Tf 60 700 Td (Third) Tj ET /OC /L1 BDC BT /F1 20 Tf 60 600 Td (SECRET below) Tj ET EMC')
   doc.catalog.set(PDFName.of('OCProperties'), c.obj({ OCGs: [layer], D: { OFF: [layer], Order: [layer] } }))
+})
+
+// The word QUIMBY in every place it can hide. Page 1 shows it, page 2 only shares things with it: a font that got its letters in the
+// order they came, a photo with a remark, notes, spoken words, remarks in the drawing; and there is an old version at the end of the file
+const HIDDEN = 'QUIMBY', own = (name) => new Uint8Array(readFileSync(new URL(`../../node_modules/pdfjs-dist/standard_fonts/${name}.ttf`, import.meta.url)))
+const EVIL = await made('letter to quimby.pdf', async (doc, font) => {
+  const c = doc.context, s = PDFString.of(HIDDEN), xmp = () => c.register(c.stream(`<x>${HIDDEN}</x>`, { Type: 'Metadata', Subtype: 'XML' })); doc.registerFontkit(fontFile)
+  const letters = await doc.embedFont(own('LiberationSans-Regular'), { subset: true }), [a, b] = [doc.addPage(A4), doc.addPage(A4)]
+  a.drawText(HIDDEN, { x: 60, y: 760, size: 40, font: letters }); a.drawText(`Client: ${HIDDEN}, 12 Mill Lane`, { x: 60, y: 700, size: 14, font }); b.drawText('Second page, open.', { x: 60, y: 760, size: 14, font: letters })
+  doc.setTitle(HIDDEN); doc.catalog.set(PDFName.of('Metadata'), xmp()); b.node.set(PDFName.of('Metadata'), xmp()); b.node.set(PDFName.of('PieceInfo'), c.obj({ App: { Private: s } })); b.node.set(PDFName.of('Mine'), s)
+  await doc.attach(new TextEncoder().encode(HIDDEN), `${HIDDEN}.txt`); doc.addJavaScript('hello', `app.alert("${HIDDEN}")`); doc.catalog.set(PDFName.of('PageLabels'), c.obj({ Nums: [0, { P: s, S: 'D' }] }))
+  const look = c.register(c.stream(`0.9 g 0 0 30 30 re f % ${HIDDEN}`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 30, 30], Resources: {}, Metadata: xmp() })); for (const kind of ['Text', 'Stamp', 'FileAttachment']) b.node.addAnnot(c.register(c.obj({ Type: 'Annot', Subtype: kind, Rect: [300, 600, 330, 630], Contents: s, T: s, AP: { N: look } })))
+  const box = doc.getForm().createTextField(`client.${HIDDEN}`); box.setText('open'); box.addToPage(b, { x: 60, y: 500, width: 160, height: 24 }); box.acroField.dict.set(PDFName.of('TU'), s)
+  b.node.normalize(); b.node.addContentStream(c.register(c.stream(`% ${HIDDEN}\n/Span <</ActualText (${HIDDEN}) /Who (${HIDDEN}) /Deep <</More (${HIDDEN})>> >> BDC 0 0 1 rg 60 440 40 20 re f EMC /${HIDDEN} MP\n`)))
+  // the smallest JPEG there is (one grey dot), with the word in front of it, inside and after its end
+  const jpg = Buffer.from('/9j/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==', 'base64'), part = (m, t) => Buffer.concat([Buffer.from([0xff, m, 0, t.length + 2]), Buffer.from(t, 'latin1')])
+  b.node.newXObject('Photo', c.register(c.stream(new Uint8Array(Buffer.concat([jpg.subarray(0, 2), part(0xe1, `Exif\0\0${HIDDEN}`), part(0xfe, HIDDEN), jpg.subarray(2), Buffer.from(HIDDEN)])), { Type: 'XObject', Subtype: 'Image', Width: 1, Height: 1, BitsPerComponent: 8, ColorSpace: 'DeviceGray', Filter: ['DCTDecode'] }))); const [photo] = [...b.node.Resources().lookup(PDFName.of('XObject')).keys()].slice(-1)
+  b.node.addContentStream(c.register(c.stream(`q 50 0 0 50 400 300 cm ${photo} Do Q`)))
+})
+{ // an update at the end of the file, with an object that nothing uses
+  const old = EVIL.buffer, at = old.length + 1, size = 900
+  EVIL.buffer = Buffer.concat([old, Buffer.from(`\n${size} 0 obj\n<</Old (${HIDDEN})>>\nendobj\nxref\n${size} 1\n${String(at).padStart(10, '0')} 00000 n \ntrailer\n<</Size ${size + 1}/Root ${/\/Root (\d+ \d+ R)/.exec(old.toString('latin1'))?.[1] ?? '1 0 R'}/Prev ${Number(/startxref\s+(\d+)\s+%%EOF\s*$/.exec(old.toString('latin1'))[1])}>>\nstartxref\n${at + size.toString().length + 7 + `<</Old (${HIDDEN})>>\nendobj\n`.length}\n%%EOF\n% ${HIDDEN}\n`)])
+}
+// Red words: whatever of them sticks out of a black box can be seen. One is parted at the end of a line
+const REDS = await made('reds.pdf', async (doc) => {
+  doc.registerFontkit(fontFile); const slanted = await doc.embedFont(own('LiberationSans-Italic'), { subset: true }), bold = await doc.embedFont(own('LiberationSans-Bold'), { subset: true }), color = rgb(1, 0, 0), p = doc.addPage(A4)
+  p.drawText('fj\u017b\u00c5gf', { x: 60, y: 700, size: 60, font: slanted, color }); p.drawText('\u017b\u00c5gfj', { x: 60, y: 560, size: 60, font: bold, color }); p.drawText('Some words and Quim-', { x: 60, y: 400, size: 20, font: bold }); p.drawText('by at the end.', { x: 60, y: 375, size: 20, font: bold })
+  doc.addPage(A4).drawText('Quimby again, and Quimbyton', { x: 60, y: 700, size: 20, font: bold })
 })
 
 // Words in a Chinese font and in Symbol that are not in the file, a fax picture (JBIG2, left half black) and a JPEG 2000 (all middle grey):
@@ -575,6 +605,25 @@ export default {
     } },
     // a finger on a word
     { phone: true, do: async (page, help) => { await put(page, BOOK); await page.locator(".pf-layer").waitFor(); await tapAt(page, 70 / 595, 1 - 748 / 842, true); await page.locator(".pf-thing").waitFor(); const b = await share(page, page.locator(".pf-thing")); near(b[0] * 595.28, 60, 2); near(b[2] * 595.28, 60 + 141.6, 3); await button(page, "Black it out").tap(); const r = await result(page, help); help.assert.equal((await help.words(r.bytes))[0], ""); help.assert.doesNotMatch(await everything(await help.pdf(r.bytes)), /Beginnings/); } },
+    // the word is in the title, a remark, a photo, notes, a script, an attached file, an old version, and in the order of the letters in a font: afterwards it is nowhere
+    { do: async (page, help) => {
+      await put(page, EVIL); await page.getByLabel("Words to black out").fill("quimby"); await button(page, "Black out all").click(); await page.locator(".tl-note", { hasText: "Found 2 times on 1 page" }).waitFor(); await button(page, "Black it out").click();
+      const r = await result(page, help), d = await help.pdf(r.bytes), all = `${await everything(d)}${Buffer.from(r.bytes).toString("latin1")}`; help.assert.doesNotMatch(all, /quimby/i); help.assert.equal(r.name, "blacked-out.pdf");
+      const w = await help.words(r.bytes); help.assert.equal(w[0], ""); help.assert.match(w[1], /Second page, open/);
+      const plain = d.context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream).map(([, o]) => { try { return Buffer.from(decodePDFRawStream(o).decode()).toString("latin1"); } catch { return ""; } }).join("\n"), tables = [...plain.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)].map((m) => [...m[1].matchAll(/<[0-9a-f]+>\s*<([0-9a-f]{4})>/gi)].map((x) => String.fromCharCode(parseInt(x[1], 16))).join("")); help.assert.ok(tables.some((t) => /S/.test(t))); help.assert.doesNotMatch(tables.join(""), /[QUIMBY]/);
+      // the font has no shapes for them either: only 13 different letters, a space and the empty one are left
+      const font = d.context.enumerateIndirectObjects().map(([, o]) => o).find((o) => o instanceof PDFRawStream && o.dict.has(PDFName.of("Length1"))), b = Buffer.from(decodePDFRawStream(font).decode()), at = {}; for (let i = 0; i < b.readUInt16BE(4); i++) at[b.toString("latin1", 12 + i * 16, 16 + i * 16)] = b.readUInt32BE(20 + i * 16);
+      const shapes = Array.from({ length: b.readUInt16BE(at.maxp + 4) }, (_, g) => b.readUInt32BE(at.loca + g * 4 + 4) - b.readUInt32BE(at.loca + g * 4)); help.assert.ok(shapes.slice(1, 7).every((n) => n === 0), `the first six letters are still there: ${shapes}`); help.assert.ok(shapes.slice(7).filter((n) => n > 0).length >= 10);
+    } },
+    // nothing of a slanted f, a tail or a ring over a capital sticks out; a word parted at the end of a line is found; and it says where the word can still be read
+    { do: async (page, help) => {
+      await put(page, REDS); for (const [w, n] of [["fj\u017b\u00c5gf", 1], ["\u017b\u00c5gfj", 1]]) { await page.getByLabel("Words to black out").fill(w); await button(page, "Black out all").click(); await page.locator(".tl-note", { hasText: `Found ${n} time` }).waitFor(); await page.waitForTimeout(300); }
+      await tapAt(page, 0.7, 0.55); await page.locator(".tl-note", { hasText: "no text here" }).waitFor(); // beside the words
+      await page.getByLabel("Words to black out").fill("Quimby"); await button(page, "Black out all").click(); await page.locator(".tl-note", { hasText: "Found 3 times on 2 pages" }).waitFor();
+      await button(page, "Next page").click(); await page.waitForTimeout(500); await page.locator(".pf-thing").first().focus(); await page.keyboard.press("Delete"); await button(page, "Black it out").click(); const r = await result(page, help);
+      help.assert.match(await page.locator(".tl-answer").innerText(), /"Quimby" on page 2/); await button(page, "Page before").first().click(); await seen(page, 0, 0.5, 0.5); await page.waitForTimeout(500);
+      const red = await page.locator(".tl-results .tl-pdf-page canvas").first().evaluate((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] - d[i + 1] > 60) n += 1; return n; }); help.assert.equal(red, 0); help.assert.equal((await help.words(r.bytes))[0], "");
+    } },
     { files: ["three.pdf"], error: /Mark something first/ },
   ],
   "crop-pdf": [

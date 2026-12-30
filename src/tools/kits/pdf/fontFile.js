@@ -77,7 +77,8 @@ function create(bytes) {
   }
 }
 
-function pack(tables) {
+/** Tables as one font file. */
+export function pack(tables) {
   const names = Object.keys(tables).sort(), n = names.length, power = 2 ** Math.floor(Math.log2(n));
   const file = new Uint8Array(12 + n * 16 + names.reduce((s, k) => s + ((tables[k].length + 3) & ~3), 0)), d = new DataView(file.buffer);
   d.setUint32(0, 0x00010000); d.setUint16(4, n); d.setUint16(6, power * 16); d.setUint16(8, Math.log2(power)); d.setUint16(10, (n - power) * 16);
