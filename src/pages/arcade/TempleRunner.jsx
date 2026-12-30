@@ -25,6 +25,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { blend, drawGlow, pick } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
 import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA, MAX_SPEED_BONUS, levelAt } from './temple-runner/rules'
 
 const BEST_KEY = 'arcade.temple.best'
@@ -92,7 +93,7 @@ export default function TempleRunner() {
   const [gems, setGems] = useState(0)
   const [monkey, setMonkey] = useState(0)     // 0..1 proximity
   const [status, setStatus] = useState('ready')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [gameOver, setGameOver] = useState(null)
   const [missions, setMissions] = useState([])
   const [upgrades, setUpgrades] = useState(readUpg())
@@ -111,7 +112,6 @@ export default function TempleRunner() {
     return () => mq.removeEventListener?.('change', sync)
   }, [])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const initWorld = useCallback((seed = (Math.random() * 0xffffffff) >>> 0) => {
     const rand = mulberry32(seed)
@@ -455,13 +455,14 @@ export default function TempleRunner() {
   return (
     <GameShell
       title="Temple Runner"
+      goal="Run as far as you can, and turn where the path turns."
       category="Runner"
       score={score}
       best={best}
       level={levelAt(score)}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
@@ -472,25 +473,7 @@ export default function TempleRunner() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={overlay}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Coins</span>
-            <span className="text-xl font-bold text-amber-300 tabular-nums">{coins}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gems</span>
-            <span className="text-xl font-bold text-fuchsia-300 tabular-nums">{gems}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Monkey</span>
-            <div className="mb-1 h-2 w-full min-w-14 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-[width]"
-                   style={{ width: `${Math.round(monkey * 100)}%` }} />
-            </div>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Coins', value: coins }, { label: 'Gems', value: gems }, { label: 'Monkey', value: monkey > 0.66 ? 'Close' : monkey > 0.33 ? 'Near' : 'Far', bar: monkey, low: monkey > 0.66 }]}
       controls={[
         { key: '← / →', label: 'Turn / lane' },
         { key: '↑', label: 'Jump' },

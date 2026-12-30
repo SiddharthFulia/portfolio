@@ -22,6 +22,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { drawCloud, drawGlow, pick, wrap } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
 import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 
 const BEST_KEY = 'arcade.flappy.best'
 
@@ -106,7 +107,7 @@ export default function Flappy() {
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest())
   const [status, setStatus] = useState('ready')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [gameOverInfo, setGameOverInfo] = useState(null)
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('flappy'))
   const [customValues, setCustomValues] = useState(() => savedCustom('flappy', CUSTOM_SCHEMA))
@@ -123,7 +124,6 @@ export default function Flappy() {
     return () => mq.removeEventListener?.('change', sync)
   }, [])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const initWorld = useCallback((seed = Date.now() & 0xffffffff) => {
     const rand = mulberry32(seed)
@@ -380,12 +380,13 @@ export default function Flappy() {
   return (
     <GameShell
       title="Flappy"
+      goal="Fly through the gaps between the pipes."
       category="Runner"
       score={score}
       best={best}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}

@@ -20,6 +20,7 @@ import { drawGlow, pick } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
 import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA, levelAt } from './subway-runner/rules'
+import useSound from '../../components/arcade/useSound'
 
 const BEST_KEY = 'arcade.subway.best'
 const mulberry32 = (a) => () => {
@@ -59,7 +60,7 @@ export default function SubwayRunner() {
   const [coins, setCoins] = useState(0)
   const [best, setBest] = useState(readBest())
   const [status, setStatus] = useState('ready')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [gameOver, setGameOver] = useState(null)
   const [powerup, setPowerup] = useState(null)
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('subway-runner'))
@@ -77,7 +78,6 @@ export default function SubwayRunner() {
     return () => mq.removeEventListener?.('change', sync)
   }, [])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const initWorld = useCallback((seed = (Math.random() * 0xffffffff) >>> 0) => {
     const rand = mulberry32(seed)
@@ -353,13 +353,14 @@ export default function SubwayRunner() {
   return (
     <GameShell
       title="Subway Runner"
+      goal="Run as far as you can: switch lanes, jump, slide."
       category="Runner"
       score={score}
       best={best}
       level={levelAt(score)}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
@@ -370,18 +371,7 @@ export default function SubwayRunner() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={overlay}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Coins</span>
-            <span className="text-xl font-bold text-amber-300 tabular-nums">{coins}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power-up</span>
-            <span className={`text-sm font-semibold capitalize ${powerup ? 'text-cyan-300' : 'text-ink-2'}`}>{!powerup ? 'None' : powerup === 'multiplier' ? 'Boost' : powerup}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Coins', value: coins }, { label: 'Power-up', value: !powerup ? 'None' : powerup === 'multiplier' ? 'Boost' : powerup[0].toUpperCase() + powerup.slice(1) }]}
       controls={[
         { key: '← / →', label: 'Switch lane' },
         { key: '↑ / Space', label: 'Jump' },

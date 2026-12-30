@@ -21,6 +21,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { drawGlow, pick, wrap } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
 import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 
 const BEST_KEY = 'arcade.icy.best'
 
@@ -81,7 +82,7 @@ export default function IcyTower() {
   const [combo, setCombo] = useState(0)
   const [best, setBest] = useState(readBest())
   const [status, setStatus] = useState('ready')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [gameOver, setGameOver] = useState(null)
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('icy-tower'))
   const [customValues, setCustomValues] = useState(() => savedCustom('icy-tower', CUSTOM_SCHEMA))
@@ -98,7 +99,6 @@ export default function IcyTower() {
     return () => mq.removeEventListener?.('change', sync)
   }, [])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const initWorld = useCallback((seed = (Math.random() * 0xffffffff) >>> 0) => {
     const rand = mulberry32(seed)
@@ -356,12 +356,13 @@ export default function IcyTower() {
   return (
     <GameShell
       title="Icy Tower"
+      goal="Climb from floor to floor before the fire catches you."
       category="Runner"
       score={score}
       best={best}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
@@ -372,12 +373,7 @@ export default function IcyTower() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={overlay}
-      extraStats={combo > 1 ? (
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
-          <span className="text-xl font-bold text-fuchsia-300 tabular-nums">x{combo}</span>
-        </div>
-      ) : null}
+      numbers={[{ label: 'Combo', value: `×${Math.max(1, combo)}` }]}
       controls={[
         { key: '←/→', label: 'Move' },
         { key: 'Space / ↑', label: 'Jump / wall-jump' },

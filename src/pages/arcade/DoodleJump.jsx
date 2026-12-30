@@ -23,6 +23,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { blend, drawCloud, pick, wrap } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
 import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
+import useSound from '../../components/arcade/useSound'
 
 const BEST_KEY = 'arcade.doodle.best'
 
@@ -77,7 +78,7 @@ export default function DoodleJump() {
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest())
   const [status, setStatus] = useState('ready')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [gameOver, setGameOver] = useState(null)
   const [powerup, setPowerup] = useState(null)
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('doodle-jump'))
@@ -95,7 +96,6 @@ export default function DoodleJump() {
     return () => mq.removeEventListener?.('change', sync)
   }, [])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const initWorld = useCallback((seed = (Math.random() * 0xffffffff) >>> 0) => {
     const rand = mulberry32(seed)
@@ -344,12 +344,13 @@ export default function DoodleJump() {
   return (
     <GameShell
       title="Doodle Jump"
+      goal="Bounce up from platform to platform, and do not fall."
       category="Runner"
       score={score}
       best={best}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
@@ -360,12 +361,7 @@ export default function DoodleJump() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={overlay}
-      extraStats={powerup ? (
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power</span>
-          <span className="text-sm font-semibold text-cyan-300 uppercase">{powerup}</span>
-        </div>
-      ) : null}
+      numbers={[{ label: 'Power-up', value: powerup ? powerup[0].toUpperCase() + powerup.slice(1) : 'None' }]}
       controls={[
         { key: '←/→', label: 'Move' },
         { key: 'Tap L/R', label: 'Move' },

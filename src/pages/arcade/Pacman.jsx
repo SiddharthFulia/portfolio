@@ -21,6 +21,7 @@
 // ghosts are a little wider than a tile, as on the old machine.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Heart } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
@@ -29,6 +30,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const COLS = 28
 const ROWS = 31
@@ -323,7 +325,7 @@ export default function Pacman() {
   const [best, setBest] = useState(() => Number(localStorage.getItem('arcade.pacman.best') || 0))
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('pacman'))
   const [customValues, setCustomValues] = useState(() => savedCustom('pacman', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
@@ -737,24 +739,19 @@ export default function Pacman() {
     return () => cancelAnimationFrame(rafRef.current)
   }, [status, soundOn, sfx, nextLevel])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   return (
     <GameShell
       title="Pac-Man"
+      goal="Eat every dot, and keep away from the ghosts."
       category="Retro"
       score={score}
       best={best}
       level={level}
       status={status}
-      extraStats={
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-yellow-300">{lives}</span>
-        </div>
-      }
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       onPause={() => setStatus((prev) => prev === 'paused' ? 'playing' : prev === 'playing' ? 'paused' : prev)}
       onRestart={() => reset(false)}
       rules={RULES}
