@@ -10,6 +10,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overflow: clip; /* what is wider than the screen can not be scrolled to, not even by the focus */
   border-radius: inherit;
   background: #46260f;
   color: var(--tb-ink);

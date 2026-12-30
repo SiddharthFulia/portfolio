@@ -31,9 +31,10 @@ function useRules(game) {
 }
 
 /** Offering a draw and giving up, and what the other one offers. */
-function Acts({ offer, me, other, two, n }) {
-  const [asks, setAsks] = useState(false), [seen, setSeen] = useState(-1), stay = useRef(null), flag = useRef(null)
-  const theirs = offer >= 0 && offer !== me && seen !== n
+function Acts({ offer, me, other, two }) {
+  const [asks, setAsks] = useState(false), [no, setNo] = useState(false), stay = useRef(null), flag = useRef(null)
+  const theirs = offer >= 0 && offer !== me && !no
+  useEffect(() => { if (offer < 0) setNo(false) }, [offer]) // a no holds for this offer, also when the other one moves
   useEffect(() => { if (asks) stay.current?.focus() }, [asks])
   const close = () => { setAsks(false); requestAnimationFrame(() => flag.current?.focus()) }
 
@@ -48,7 +49,7 @@ function Acts({ offer, me, other, two, n }) {
     <div className="tb-acts" data-ask="" role="group" aria-label="A draw?">
       <p role="status">{other} offers a draw.</p>
       <Button variant="primary" onClick={() => rooms.offer()}>Agree</Button>
-      <Button onClick={() => setSeen(n)}>Play on</Button>
+      <Button onClick={() => setNo(true)}>Play on</Button>
     </div>
   )
   return (
@@ -144,7 +145,7 @@ export default function Table({ room, table, me, figure, children }) {
         {shown && (many ? <div className="tb-others">{others.map(place)}</div> : place(others[0]))}
         <div ref={setAside} className="tb-aside" />
         {shown && place(bottom)}
-        <div className="tb-foot">{plays ? <Acts offer={shown.offer} me={me} other={room.seats[shown.offer]?.name || 'The other player'} two={!many && !room.seats[others[0]]?.bot} n={shown.n} /> : end || !playing ? children : null}</div>
+        <div className="tb-foot">{plays ? <Acts offer={shown.offer} me={me} other={room.seats[shown.offer]?.name || 'The other player'} two={!many && !room.seats[others[0]]?.bot} /> : end || !playing ? children : null}</div>
       </div>
     </div>
   )
