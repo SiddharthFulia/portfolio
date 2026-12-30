@@ -18,6 +18,7 @@ import { Track } from '../shared/track.js'
 const KEPT = 80            // pictures
 const FARTHEST = 56        // steps the prediction runs beyond the newest picture
 const SEND_MS = 1000 / 60, SAY_AGAIN_MS = 250
+const OFTEN = 3            // steps between two pictures: with more of them, steering goes out half as often
 const FADE_MS = 70
 const copy = (v) => {
   if (Array.isArray(v)) return v.map(copy)
@@ -34,7 +35,7 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
   let behind = 8, shown = -Infinity            // how far back the others are shown
   let lead = 4                                 // how far ahead of the server the own figure is
   let used = -1, was = null, mine = null, mineAt = 0, off = [], fadedAt = 0
-  let sent = [], lastBytes = new Uint8Array(), lastSent = -Infinity
+  let sent = [], lastBytes = new Uint8Array(), lastSent = -Infinity, pressed = 0
   let track = null, over = false
   let bytesIn = 0, bytesOut = 0, countedAt = performance.now(), arrived = 0
   const out = new Writer(256)
@@ -60,8 +61,11 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
   }
 
   function say(now, tick) {
-    if (!input || over || tick <= at || now - lastSent < SEND_MS - 1) return
-    const wish = 'b' in input ? { ...input, b: input.b | held } : input
+    if (!input || over || tick <= at) return
+    const buttons = input.b | held
+    if (now - lastSent < (every < OFTEN || buttons !== pressed ? SEND_MS : SEND_MS * 2) - 1) return
+    pressed = buttons
+    const wish = 'b' in input ? { ...input, b: buttons } : input
     held = 0
     out.start()
     rules.input.write(wish, out)
