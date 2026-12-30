@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AlignCenterVertical, Atom, BadgeIndianRupee, BadgePercent, Bell, Box, Brackets, Brain, Briefcase, Cake, CalendarClock, CalendarDays, CalendarHeart, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartNoAxesCombined, ChartScatter, ChefHat, Circle, CircleDollarSign, Clock, Clover, Combine, CreditCard, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Dumbbell, Equal, EqualApproximately, Footprints, Fuel, Gauge, Gift, Globe, Grid3x3, HandCoins, Hourglass, House, Landmark, Maximize, Metronome, Moon, Move3d, MoveUpRight, Network, Percent, PersonStanding, PiggyBank, Proportions, Radical, Receipt, ReceiptIndianRupee, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shirt, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Sunrise, Thermometer, Ticket, Timer, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Watch, Weight, Zap } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgeIndianRupee, BadgePercent, Bell, Box, Brackets, Brain, Briefcase, Cake, CalendarClock, CalendarDays, CalendarHeart, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, Car, ChartNoAxesCombined, ChartScatter, ChefHat, Circle, CircleDollarSign, Clock, Clover, Combine, CreditCard, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Dumbbell, Equal, EqualApproximately, Footprints, Fuel, Gauge, Gift, Globe, Grid3x3, HandCoins, Hourglass, House, Landmark, Maximize, Metronome, Moon, Move3d, MoveUpRight, Network, Percent, PersonStanding, PiggyBank, PlugZap, Proportions, Radical, Receipt, ReceiptIndianRupee, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shirt, ShoppingBasket, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Sunrise, Thermometer, Ticket, Timer, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Wallet, Watch, Weight, Zap } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -84,4 +84,8 @@ export default {
   "sip-calculator": HandCoins,
   "savings-goal": PiggyBank,
   "inflation-calculator": CircleDollarSign,
+  "salary-converter": Wallet,
+  "fuel-cost": Car,
+  "electricity-cost": PlugZap,
+  "unit-price-comparison": ShoppingBasket,
 };

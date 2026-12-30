@@ -570,4 +570,28 @@ export default {
     { with: { ask: "worth", sum: "1000", rate: "4", years: 15, digits: "west" }, want: both("555.26", { "Prices double in": "17.7 years" }) },
     { with: { sum: "x" }, error: /amount/ },
   ],
+  "salary-converter": [
+    { with: { pay: "25", per: "hour", hours: "40", digits: "west" }, want: both("52,000.00", { Day: "200.00", Month: "4,333.33", Week: "1,000.00" }) },
+    { with: { pay: "1200000", per: "year", hours: "40", digits: "india" }, want: both("1,00,000.00", { Hour: "576.92" }) },
+    { with: { hours: "200" }, error: /./ },
+  ],
+  "fuel-cost": [
+    { with: { far: "250", use: "6.5", by: "l100", price: "1.75", digits: "west" }, want: "28.44" },
+    { with: { far: "250", use: "16", by: "kml", price: "105", digits: "india" }, want: "1,640.63" },
+    { with: { far: "100", in: "mi", use: "30", by: "mpg", price: "3.5", digits: "west" }, want: "11.67" },
+    { with: { far: "250", use: "16", by: "kml", price: "105", people: 3, back: true, tolls: "300", digits: "india" }, want: "1,193.75" },
+    { with: { use: "0" }, error: /car needs|more than/ },
+  ],
+  "electricity-cost": [
+    { with: { list: "Fridge, 150 W, 8 h\nWashing machine, 500 W, 1 h\nLights, 9 W, 5 h, 10\nTelevision, 100 W, 4 h\nComputer, 60 W, 8 h", price: "0.3", digits: "west" }, want: both("27.65", { "Units a day": "3.03 kWh", "Needs the most": "Fridge" }) },
+    { with: { list: "Heater, 2 kW, 30 min", price: "8", digits: "india" }, want: both("243.33", { "Units a day": "1 kWh" }) },
+    { with: { list: "Heater" }, error: /Line 1/ }, { with: { list: "Lamp, 10 W, 25 h" }, error: /24 hours/ },
+  ],
+  "unit-price-comparison": [
+    { with: { list: "Small, 45, 250 g\nLarge, 165, 1 kg\nThree, 126, 3 x 250 g", digits: "india" }, want: (r) => r.big.value === "Large" && r.table.rows.map((x) => x[3]).join() === "16.50,16.80,18.00" },
+    { with: { list: "Cola, 1.99, 6 x 330 ml\nBig, 1.49, 1.5 l", digits: "west" }, want: "Big" },
+    { with: { list: "a, 3, 2 kg\nb, 3, 2 l" }, error: /can't be compared/ }, { with: { list: "x" }, error: /Line 1/ },
+  ],
+
+  // Health: BMI by the WHO definition, Mifflin and St Jeor 1990, Hodgdon and Beckett 1984, Karvonen, Riegel 1981, Naegele
 };
