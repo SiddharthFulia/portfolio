@@ -47,6 +47,9 @@ const mute = pages.filter(({ page, itself }) => itself !== (/\bresult=\{/.test(p
 const blind = pages.filter(({ page }) => (/ownEndScreen/.test(page) || desk.test(page)) && !/<(EndChip|PuzzleDesk|PuzzleBar|GameOverlay|LoopDesk|ShadeDesk)/.test(page))
 ok('a page says itself what a round gave where its board expects that, and only there', !mute.length, without(mute))
 ok('every end leads to the scoreboard', !blind.length, without(blind))
+const { LEVELS } = await import('../src/pages/arcade/RushHour/levels.js'), { DIFFICULTIES: boards2048 } = await import('../src/pages/arcade/twenty48/rules.js')
+ok('Rush Hour has a list for each level', ['Easy', 'Medium', 'Hard'].every((m) => LEVELS[m].length === BOARDS['rush-hour'].levels.length))
+ok('2048: the window names the boards the game has', BOARDS.twenty48.note.includes('4 × 4 on Easy and Medium, 5 × 5 on Hard') && [4, 4, 5].join() === ['Easy', 'Medium', 'Hard'].map((m) => boards2048[m].size).join())
 
 const sorted = (kind, list) => list.map(([value, seconds]) => ({ value, seconds })).sort((a, b) => rankOf(kind, a) - rankOf(kind, b)).map((r) => `${r.value}/${r.seconds}`).join(' ')
 ok('points: the most first', sorted('points', [[5, 9], [40, 9], [12, 9]]) === '40/9 12/9 5/9')
