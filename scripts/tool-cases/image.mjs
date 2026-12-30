@@ -1,3 +1,5 @@
+import { pngChunk, pngChunks } from "../../src/tools/kits/image/formats.js";
+
 // photo.jpg: 640 x 400, quarters red, green / blue, white. logo.png: 300 x 200, an orange square on nothing.
 const near = (assert, got, want, by = 14, what = "") => got.slice(0, want.length).forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= by, `${what} is ${got}, not ${want}`));
 const RED = [254, 0, 0], GREEN = [0, 255, 0], BLUE = [0, 0, 254], WHITE = [255, 255, 255];
@@ -22,8 +24,12 @@ async function drag(page, thing, dx, dy) {
 }
 /** Opens a file the way Windows gives one whose ending it doesn't know: without a kind. */
 const openUnknown = (page, name, buffer) => page.evaluate(([n, b]) => { const box = document.querySelector(".tl-page input[type=file]"), d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], n)); box.files = d.files; box.dispatchEvent(new Event("change", { bubbles: true })); }, [name, Buffer.from(buffer).toString("base64")]);
-/** A PNG with the note in it that says it is an animation. */
-const movingPng = (b) => Buffer.concat([b.subarray(0, 33), Buffer.from([0, 0, 0, 8]), Buffer.from("acTL"), Buffer.from([0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), b.subarray(33)]);
+/** The same picture twice, as an animation in a PNG file. */
+function movingPng(b) {
+  const list = pngChunks(b), body = Buffer.concat(list.filter((c) => c.type === "IDAT").map((c) => c.data)), size = b.subarray(16, 24), n = (...v) => { const o = Buffer.alloc(v.length * 4); v.forEach((x, i) => o.writeUInt32BE(x, i * 4)); return o; };
+  const turn = (no) => pngChunk("fcTL", Buffer.concat([n(no), size, n(0, 0), Buffer.from([0, 1, 0, 10, 0, 0])]));
+  return Buffer.concat([b.subarray(0, 33), pngChunk("acTL", n(2, 0)), turn(0), pngChunk("IDAT", body), turn(1), pngChunk("fdAT", Buffer.concat([n(2), body])), pngChunk("IEND", Buffer.alloc(0))]);
+}
 /** Like Safari, which gives a PNG when a canvas is asked for WebP. */
 const withoutWebp = async (page) => { await page.addInitScript(() => { for (const name of ["toBlob", "toDataURL"]) { const own = HTMLCanvasElement.prototype[name]; HTMLCanvasElement.prototype[name] = function (...a) { return own.apply(this, a.map((x) => (x === "image/webp" ? "image/png" : x))); }; } }); await page.reload(); await page.locator(".tl-page input[type=file]").first().waitFor({ state: "attached" }); };
 /** The file inside a data address in the result field. */
@@ -96,6 +102,7 @@ export default {
       const b = await result(page, help); help.assert.ok(Math.abs(b.width / b.height - 16 / 9) < 0.02, `${b.width} x ${b.height}`);
       await page.getByRole("button", { name: /^bottom right corner/ }).focus(); for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowLeft");
       const c = await result(page, help); help.assert.ok(c.width < b.width && Math.abs(c.width / c.height - 16 / 9) < 0.02, `${c.width} x ${c.height}`);
+      await page.getByRole("textbox", { name: "Width" }).fill("100,6"); await page.keyboard.press("Tab"); help.assert.equal((await result(page, help)).width, 101, "a comma works too");
     } },
     { files: ["broken.png"], error: /not a picture/ },
   ],
@@ -213,10 +220,15 @@ export default {
   "meme-maker": [
     { files: ["photo.jpg"], with: { bar: 1, barText: "Me:", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.ok(p.width === 640 && p.height > 420 && p.height < 520, `${p.height}`); near(assert, p.at(630, 4), WHITE, 1, "the bar"); near(assert, p.at(10, p.height - 395), RED, 8, "the picture under it"); } },
     { files: ["photo.jpg"], with: { to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); let white = 0; for (let x = 40; x < 300; x++) if (p.at(x, 44).every((v) => v > 250)) white++; assert.ok(white > 15, `${white} white points of the top line`); } },
+    { do: async (page, help) => { // many words get smaller, instead of running out of the picture and over the line below
+      await open(page, help, "photo.jpg"); await page.getByRole("textbox", { name: "Your words" }).fill("When you open forty tabs to compare one picture and the last is the first again. ".repeat(3)); await page.getByRole("radio", { name: "PNG" }).click(); const p = await result(page, help); let top = 0, middle = 0, words = 0;
+      for (let x = 4; x < 316; x++) { for (let y = 0; y < 2; y++) top += p.at(x, y)[1] > 200; for (let y = 188; y < 199; y++) middle += p.at(x, y)[1] > 200; for (let y = 10; y < 180; y += 3) words += p.at(x, y)[1] > 200; } help.assert.deepEqual([top, middle], [0, 0]); help.assert.ok(words > 200);
+    } },
   ],
   "watermark-image": [
     { files: ["photo.jpg", "logo.png"], with: { words: "MINE", x: 0, y: 0, alpha: 100, size: 20, color: "#ffff00", to: "png" }, check: async (list, { image, assert }) => { const p = await image(list[0].bytes); const yellow = (x0, y0) => { let n = 0; for (let y = y0; y < y0 + 200; y += 2) for (let x = x0; x < x0 + 320; x += 2) { const [r, g, b] = p.at(x, y); if (r > 240 && g > 240 && b < 30) n++; } return n; }; assert.ok(yellow(0, 0) > 200, "top left"); assert.equal(yellow(0, 200), 0, "bottom left"); } },
     { files: ["photo.jpg"], with: { words: "MINE", tiled: 1, alpha: 100, angle: -30, color: "#ffff00", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); for (const [x0, y0] of [[0, 0], [320, 0], [0, 200]]) { let n = 0; for (let y = y0; y < y0 + 200; y += 2) for (let x = x0; x < x0 + 320; x += 2) { const [a, b, c] = p.at(x, y); if (a > 230 && b > 230 && c < 60) n++; } assert.ok(n > 20, `${x0}, ${y0}: ${n}`); } } },
+    { files: ["photo.jpg"], with: { words: "All rights to this picture stay with me and with nobody else in the world", alpha: 100, size: 30, color: "#ffff00", y: 0, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); let edge = 0, all = 0; for (let y = 0; y < 60; y++) for (let x = 0; x < 320; x++) { const [a, b, c] = p.at(x, y), on = a > 230 && b > 200 && c < 60; all += on; if (x < 8) edge += on; } assert.ok(all > 100, `${all} yellow points`); assert.equal(edge, 0, "the first letter is whole"); } },
     { files: ["photo.jpg"], with: { words: " " }, error: /words of your mark/ },
   ],
   "date-stamp": [
@@ -316,7 +328,7 @@ export default {
   "webp-to-jpg": [{ files: ["tall.webp"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, "image/jpeg"); assert.deepEqual([r.name, p.width, p.height], ["tall.jpg", 200, 600]); assert.ok(p.at(100, 5)[0] < 12 && p.at(100, 594)[0] > 243); } }],
   "webp-to-png": [{ do: async (page, help) => { await openUnknown(page, "tall.webp", help.file("tall.webp").buffer); await page.locator(".tl-result-line").waitFor(); help.assert.equal((await result(page, help)).name, "tall.png"); } }, { files: ["tall.webp"], check: ([r], { assert }) => { assert.equal(r.name, "tall.png"); assert.deepEqual([u32(r.bytes, 16), u32(r.bytes, 20)], [200, 600]); } }],
   "avif-to-jpg": [{ do: async (page) => { await openUnknown(page, "IMG_1.HEIC", Buffer.from("AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWlj", "base64")); await page.getByText(/can't open HEIC photos\. Safari can/).waitFor(); await openUnknown(page, "scan.tif", Buffer.from("II*\0nothing here")); await page.getByText(/can't open TIFF pictures/).waitFor(); } }, { files: ["photo.jpg"], check: ([r], { assert }) => { assert.equal(r.name, "photo.jpg"); assert.equal(ascii(r.bytes, 6, 4), "JFIF"); } }],
-  "image-to-webp": [{ files: ["photo.jpg"], check: async ([r], { image, assert }) => { assert.equal(ascii(r.bytes, 8, 4), "WEBP"); assert.equal((await image(r.bytes, "image/webp")).width, 640); } }],
+  "image-to-webp": [{ do: async (page, help) => { await withoutWebp(page); await page.locator(".tl-page input[type=file]").first().setInputFiles(help.file("photo.jpg")); await page.getByText(/can't write WebP files\. Chrome, Edge and Firefox can/).waitFor(); } }, { files: ["photo.jpg"], check: async ([r], { image, assert }) => { assert.equal(ascii(r.bytes, 8, 4), "WEBP"); assert.equal((await image(r.bytes, "image/webp")).width, 640); } }],
   "png-to-ico": [{ files: ["logo.png"], check: ([r], { assert }) => { const b = Buffer.from(r.bytes); assert.deepEqual([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)], [0, 1, 4], "an icon with four pictures"); assert.deepEqual([6, 22, 38, 54].map((at) => b[at]), [16, 32, 48, 0]); assert.equal(ascii(b, b.readUInt32LE(18) + 1, 3), "PNG"); } },
     { do: async (page, help) => { await page.locator(".tl-page input[type=file]").setInputFiles(help.file("logo.png")); const seen = page.locator(".im-icons img"); await seen.nth(3).waitFor(); help.assert.deepEqual(await seen.evaluateAll((l) => l.map((i) => i.naturalWidth)), [256, 48, 32, 16]); } }],
   "svg-to-png": [
@@ -394,6 +406,12 @@ export default {
       await page.getByRole("button", { name: "Changes", exact: true }).click(); await page.getByText("Red is different").waitFor(); await page.getByRole("button", { name: "Remove again.jpg" }).click();
       await page.locator(".tl-page input[type=file]").last().setInputFiles(file("tall.webp")); await page.getByText(/The sizes differ: 640 × 400 and 200 × 600 px/).waitFor(); assert.match(await page.locator(".im-set [role=status]").innerText(), /[6-9]\d\.\d% of the picture is different/);
     } },
+    { do: async (page, { assert }) => { // one changed pixel in a large picture is not lost, though the stage shows a small copy
+      const make = (dots) => page.evaluate((n) => { const c = Object.assign(document.createElement("canvas"), { width: 2400, height: 1000 }), x = c.getContext("2d"); x.fillStyle = "#808080"; x.fillRect(0, 0, 2400, 1000); x.fillStyle = n > 1 ? "#ffffff" : "#838383"; if (n) x.fillRect(1201, 501, 1, 1); return c.toDataURL().split(",")[1]; }, dots);
+      const files = await Promise.all([0, 1, 2].map(async (n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: Buffer.from(await make(n), "base64") }))), status = page.locator(".im-set [role=status]");
+      await page.locator(".tl-page input[type=file]").first().setInputFiles([files[0], files[2]]); await page.getByText(/Less than 0\.1% of the picture is different, all of it between 50% and 50% across/).waitFor();
+      await page.getByRole("button", { name: "Remove 2.png" }).click(); await page.locator(".tl-page input[type=file]").last().setInputFiles(files[1]); await page.getByText("apart from the small changes that are ignored").waitFor(); assert.match(await status.innerText(), /^No pixel is different, apart/);
+    } },
     { phone: true, do: async (page) => { await page.getByRole("slider", { name: "First and second picture" }).focus(); for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft"); for (const n of ["Fade", "Side by side", "Changes"]) await page.getByRole("button", { name: n, exact: true }).click(); } },
   ],
   "similar-images": [
@@ -401,6 +419,11 @@ export default {
       const png = await page.evaluate(async (d) => { const b = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${d}`)).blob()), c = new OffscreenCanvas(320, 200); c.getContext("2d").drawImage(b, 0, 0, 320, 200); return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())]; }, help.file("photo.jpg").buffer.toString("base64"));
       await page.locator(".tl-page input[type=file]").setInputFiles([{ name: "small.png", mimeType: "image/png", buffer: Buffer.from(png) }, help.file("photo.jpg"), help.file("logo.png"), help.file("tall.webp")]);
       await page.locator(".im-groups").waitFor(); help.assert.equal(await page.locator(".im-groups section").count(), 1); help.assert.deepEqual(await page.locator(".im-groups b").allInnerTexts(), ["photo.jpg", "small.png"]);
+    } },
+    { do: async (page, help) => { // a black and white copy is another picture, nobody should delete one of the two
+      const make = (filter) => page.evaluate((f) => { const c = Object.assign(document.createElement("canvas"), { width: 300, height: 200 }), x = c.getContext("2d"), d = x.createImageData(300, 200); for (let i = 0; i < 60000; i++) { const a = i % 300, b = (i / 300) | 0, p = [a * 0.8, 180 - b * 0.7, 90 + 60 * Math.sin(a / 30)], l = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]; d.data.set([...(f ? [l, l, l] : p), 255], i * 4); } x.putImageData(d, 0, 0); return c.toDataURL().split(",")[1]; }, filter);
+      const list = []; for (const [name, f] of [["colour.png", false], ["grey.png", true]]) list.push({ name, mimeType: "image/png", buffer: Buffer.from(await make(f), "base64") });
+      await page.locator(".tl-page input[type=file]").setInputFiles(list); await page.getByText("No two of these 2 pictures are alike.").waitFor(); await page.getByRole("radio", { name: "Loosely" }).click(); await page.locator(".im-groups section").waitFor(); help.assert.equal(await page.locator(".im-groups b").count(), 2);
     } },
   ],
 
