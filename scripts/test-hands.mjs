@@ -158,6 +158,9 @@ function follow(film, opts = {}) {
   most = 0; let took = 0, n = 0
   play(() => [n++ % 3 ? null : hand({ size: 0.2, side: 'left' }), hand({ y: 0.47, size: 0.12, side: 'right' })], { each: (out) => { most = Math.max(most, out.length); if (n > 6 && out[0]?.size < 0.17) took++ } })
   ok('a small wrong hand that takes turns with the real one is not shown', most === 1 && !took, `${took} pictures`)
+  let large = 0
+  play(() => [hand({ size: 0.13, sure: 0.98 }), hand({ y: 0.55, size: 0.2, sure: 0.7 })], { each: (out) => { most = Math.max(most, out.length); if (out[0]?.size > 0.16) large++ } })
+  ok('a doubtful large copy that reaches down the arm does not cover the real hand', most === 1 && !large, `${large} pictures`)
   most = 9; play(() => [0.14, 0.38, 0.62, 0.86].map((x, i) => hand({ x, size: 0.16, side: i % 2 ? 'right' : 'left' })), { each: (out, t) => { if (t > 60) most = Math.min(most, out.length) } })
   ok('four hands are four hands', most === 4)
   const sides = follow(() => [hand({ x: 0.3, side: 'left' }), hand({ x: 0.7 })])
