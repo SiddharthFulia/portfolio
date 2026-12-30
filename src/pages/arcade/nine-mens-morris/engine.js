@@ -365,11 +365,15 @@ export function pickAiMove(state, depth, seen) {
   return r.action
 }
 
+// So many moves in a row, both sides counted, without a mill: a draw.
+export const DRAW_AFTER = 100
+
 // The points as they are named on the board: a to g from the left, 7 to 1 from the top.
 export const nameOf = (i) => 'abcdefg'[NODE_POS[i][0]] + (7 - NODE_POS[i][1])
 
 // One true thing about the game that has just ended. `mills` counts those of each side.
 export function wordsFor(state, mills) {
+  if (state.winner === 'draw') return 'Fifty moves on both sides without a mill.'
   const lost = state.winner === 'human' ? state.onBoard.ai : state.onBoard.human
   if (lost > 2) return state.winner === 'human' ? 'All its stones are shut in.' : 'All your stones are shut in.'
   const of = (n) => `${n} ${n === 1 ? 'mill' : 'mills'}`
