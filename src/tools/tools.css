@@ -232,7 +232,21 @@
 .tl-star-big { flex: none; border: 1px solid var(--line-strong); }
 @keyframes tl-star { 40% { scale: 1.35; } }
 
-.tl-shelf { padding-top: 4.5rem; content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* A shelf out of sight is not laid out. Its height is guessed from how many tools (--n) it holds. */
+.tl-shelf { --across: 3; --row: 121px; padding-top: 4.5rem; content-visibility: auto; contain-intrinsic-size: auto calc(9rem + var(--n) / var(--across) * var(--row)); }
+@media (max-width: 1023px) { .tl-shelf { --across: 2; } }
+/* On a phone hundreds of sentences are a long way: two tiles in a row, with
+   picture and name. Search results and the tools themselves say more. */
+@media (max-width: 639px) {
+  .tl-shelf { --row: 78px; padding-top: 3.25rem; }
+  .tl-shelf .tl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-inline: 0; }
+  .tl-shelf .tl-card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface-1); }
+  .tl-shelf .tl-card > a { align-items: center; gap: 0.65rem; min-height: 64px; border-radius: 16px; padding: 0.6rem; }
+  .tl-shelf .tl-card > a:active { scale: 0.97; }
+  .tl-shelf .tl-card .tl-icon { width: 38px; height: 38px; border-radius: 11px; }
+  .tl-shelf .tl-card-name { font-size: 0.875rem; line-height: 1.28; text-wrap: balance; hyphens: auto; }
+  .tl-shelf :is(.tl-card-about, .tl-star) { display: none; }
+}
 
 /* ── The top of /tools ──────────────────────────────────────── */
 .tl-hero { display: grid; gap: 2.25rem; align-items: center; }

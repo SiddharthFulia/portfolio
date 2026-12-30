@@ -150,7 +150,7 @@ function Hub() {
             <div className="mt-14">
               <SectionRail label="Jump to a kind of tool" unit={UNIT} marks={false} sections={shelves.map((c) => ({ id: c.id, label: c.label, count: c.tools.length, hue: c.hue }))} />
               {shelves.map((c) => (
-                <section key={c.id} id={c.id} className="tl-shelf">
+                <section key={c.id} id={c.id} className="tl-shelf" style={{ "--n": c.tools.length }}>
                   <CategoryHead title={c.label} count={c.tools.length} unit={UNIT} hue={c.hue} about={c.about} />
                   <ul className="tl-grid mt-6">{c.tools.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
                 </section>
