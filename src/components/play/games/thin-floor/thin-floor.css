@@ -1,0 +1,32 @@
+.thin-floor { position: absolute; inset: 0; overflow: hidden; background: #14121a; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.thin-floor canvas { display: block; width: 100%; height: 100%; }
+.floor-lost { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #14121a; color: #e8e6ee; font-size: 15px; }
+.floor-name { position: absolute; left: 0; top: 0; padding: 1px 8px 2px; border-radius: 999px; background: rgb(18 14 24 / .58); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s; will-change: transform; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.floor-top { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 7px 14px; border-radius: 999px; background: rgb(18 14 24 / .62); font-size: 14px; white-space: nowrap; pointer-events: none; }
+.floor-top b { font-weight: 650; }
+.floor-dots { display: inline-flex; gap: 5px; }
+.floor-dots i { width: 9px; height: 9px; border-radius: 50%; background: #fff; transition: opacity .3s, transform .3s; }
+.floor-dots i.is-me { background: #ffc451; }
+.floor-dots i.is-out { opacity: .28; transform: scale(.7); }
+.floor-count { color: rgb(255 255 255 / .82); }
+.floor-hint { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); width: max-content; max-width: min(92%, 460px); margin: 0; padding: 12px 18px; border-radius: 16px; background: rgb(18 14 24 / .72); text-align: center; font-size: 16px; line-height: 1.45; pointer-events: none; }
+.floor-hint span { display: block; color: rgb(255 255 255 / .82); font-size: 15px; }
+.floor-won { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); width: max-content; max-width: 92%; margin: 0; text-align: center; font-size: clamp(22px, 4.2vmin + 8px, 40px); font-weight: 750; line-height: 1.15; text-shadow: 0 2px 14px rgb(0 0 0 / .55); pointer-events: none; }
+.thin-floor .floor-watch { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 44px; border-radius: 999px; background: rgb(18 14 24 / .72); border-color: rgb(255 255 255 / .28); color: #fff; }
+.floor-stick { position: absolute; left: -62px; top: -62px; width: 124px; height: 124px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .5); background: rgb(255 255 255 / .1); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.floor-stick i { position: absolute; left: 32px; top: 32px; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / .82); }
+.floor-does { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); display: none; align-items: flex-end; gap: 14px; }
+.thin-floor .floor-does .ant-btn { display: grid; place-items: center; border-radius: 50%; border: 2px solid rgb(255 255 255 / .6); background: rgb(18 14 24 / .5); color: #fff; touch-action: none; }
+.thin-floor .floor-does .is-jump { width: 82px; height: 82px; }
+.thin-floor .floor-does .is-push { width: 64px; height: 64px; margin-bottom: -4px; }
+.thin-floor .floor-does .ant-btn:active { background: rgb(255 196 81 / .85); color: #1c1522; transform: scale(.95); }
+.for-touch { display: none !important; }
+@media (hover: none) and (pointer: coarse) {
+  .floor-does { display: flex; }
+  .for-touch { display: block !important; }
+  .for-keys { display: none !important; }
+  .floor-hint { bottom: auto; top: 20%; }
+}
+@media (max-height: 480px) { .floor-top { padding: 4px 12px; font-size: 13px; } .floor-won { top: 15%; } }
+@media (max-width: 400px) { .floor-top { gap: 9px; padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .floor-name, .floor-dots i, .floor-stick { transition: none; } }
