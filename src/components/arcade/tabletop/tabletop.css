@@ -32,8 +32,11 @@
 .game-play:has(.tt-board) .start-hint[data-low] { grid-template-rows: 71% auto; }
 
 /* The result stands beside the board where there is room, so the last position
-   stays in sight; elsewhere over the top of the table (board-table.css). */
+   stays in sight; elsewhere over the top of the table (board-table.css), and the
+   plate that lay there steps aside. */
+.table-top:has(.tt-board):has(.table-end) .seat:not([data-place='mine']) { opacity: 0; transition: opacity 0.2s; }
 @container stage ((min-aspect-ratio: 142 / 100) and (min-height: 700px)) or ((min-aspect-ratio: 166 / 100) and (min-height: 500px)) or (min-aspect-ratio: 2 / 1) {
+  .table-top:has(.tt-board):has(.table-end) .seat:not([data-place='mine']) { opacity: 1; }
   .table-top:has(.tt-board) .table-end { top: auto; bottom: 10px; left: 10px; flex-direction: column; align-items: stretch; gap: 14px; width: min(20rem, calc((100cqw - 100cqh * var(--tt-wide, 1)) / 2 - 10px)); min-width: 0; min-height: 0; padding: 14px; border-radius: 18px; transform: none; animation-name: tt-end; }
   .table-top:has(.tt-board) .table-end > div { display: block; }
   .table-top:has(.tt-board) .table-end h2 { font-size: 1.3125rem; text-wrap: balance; }
