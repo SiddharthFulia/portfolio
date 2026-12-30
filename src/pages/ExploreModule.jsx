@@ -26,12 +26,12 @@ const META = {
   rickmorty: { title: 'Rick & *Morty*', hue: 'var(--cat-game)', info: 'Every character of the show, and where they were last seen.' },
   launches:  { title: 'Space *launches*', hue: 'var(--cat-eng)', info: 'Every rocket that is about to fly, from every launch site on Earth.' },
   mtg:       { title: 'Magic *cards*', hue: 'var(--cat-ai)', info: 'Draw a hand at random, or look for a card by its name, its type or the words on it.' },
-  memes:     { title: 'Meme *generator*', hue: 'var(--cat-ai)', info: 'Type on a picture and take it with you. Your words never leave this browser.' },
+  memes:     { title: 'Meme *generator*', hue: 'var(--cat-ai)', info: 'Type on a picture and take it with you.' },
   food:      FOOD,
   foodish:   FOOD,
   dogs:      { title: 'Dog *explorer*', hue: 'var(--cat-ai)', info: 'Photos of more than a hundred breeds, sent in by the people who live with them.' },
   countries: { title: 'World *countries*', hue: 'var(--cat-game)', info: 'Touch the map to land somewhere, then walk from neighbour to neighbour.' },
-  quotes:    { title: 'Quote *wall*', hue: 'var(--cat-eng)', info: 'Lines worth keeping. The ones you mark with a heart stay in this browser.' },
+  quotes:    { title: 'Quote *wall*', hue: 'var(--cat-eng)', info: 'Lines worth keeping. Mark the ones you like with a heart.' },
 }
 
 const ExploreModule = () => {

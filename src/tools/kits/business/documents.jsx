@@ -238,7 +238,7 @@ function Editor({ kind, work }) {
               <Button variant="secondary" onClick={next} icon={<CopyPlus size={17} aria-hidden />}>Next one</Button>
             </SavePages>
             {TURNS[kind].length > 0 && <div className="tl-actions"><span className="tl-hint">Make from it:</span>{TURNS[kind].map((t) => <Button key={t} variant="subtle" onClick={() => turn(t)} icon={<ArrowRight size={16} aria-hidden />}>{word(t, "en")}</Button>)}</div>}
-            <p className="tl-hint">Nothing is sent anywhere. {K.money ? "This adds up what you type and knows no tax rules. What has to be on the page, and which rates apply, differs from country to country." : K.pay ? "This adds up what you type and is no official payslip. What a payslip must show, and what has to be deducted, is set by your law." : ""}</p>
+            {(K.money || K.pay) && <p className="tl-hint">{K.money ? "This adds up what you type and knows no tax rules. What has to be on the page, and which rates apply, differs from country to country." : "This adds up what you type and is no official payslip. What a payslip must show, and what has to be deducted, is set by your law."}</p>}
           </div>
         </div>
       </div>

@@ -678,7 +678,7 @@ export default function AgentsTab() {
               className="!bg-bg/80"
             />
             <p className="text-[10px] text-ink-3 mt-1 font-mono">
-              Model: <span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{model}</span> · Thread persisted in sessionStorage
+              Model: <span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{model}</span>
             </p>
           </div>
           {streaming ? (

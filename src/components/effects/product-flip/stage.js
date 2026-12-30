@@ -100,6 +100,7 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
   const wake = () => { if (!raf && !dead && !calm && onScreen && !document.hidden) raf = requestAnimationFrame(frame) }
 
   function measure() {
+    if (!root.offsetWidth) return // another kind of game is on show, see Codex.jsx
     const r = root.getBoundingClientRect(), d = deck.getBoundingClientRect(), g = grab.getBoundingClientRect()
     W = r.width; H = r.height; top = r.top + window.scrollY
     box = { x: g.left + g.width / 2 - r.left, y: g.top + g.height / 2 - r.top }
