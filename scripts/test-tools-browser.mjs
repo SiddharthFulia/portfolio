@@ -143,7 +143,7 @@ let used = 0
 if (ONLY !== 'pages') for (const t of tools) {
   const mine = (cases[t.slug] ?? []).filter((c) => c.files || c.do)
   used += mine.length
-  for (const [i, c] of mine.entries()) jobs.push([t, `case ${i + 1}, ${c.files?.join(' + ') ?? 'use'}${c.with ? ` ${JSON.stringify(c.with)}` : ''}`, (p) => use(t, c, p), !!c.phone])
+  for (const [i, c] of mine.entries()) jobs.push([t, `case ${i + 1}, ${c.files?.map((f) => f.name ?? f).join(' + ') ?? 'use'}${c.with ? ` ${JSON.stringify(c.with)}` : ''}`, (p) => use(t, c, p), !!c.phone])
 }
 const next = async () => {
   for (let job; (job = jobs.shift());) {

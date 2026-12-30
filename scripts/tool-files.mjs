@@ -54,5 +54,6 @@ export async function toolFiles(page) {
     'tone.wav': wav(1, 440), 'tone.mp3': here('tone.mp3'), 'clip.mp4': here('clip.mp4'),
   })
   const noise = Buffer.from(Array.from({ length: 4000 }, (_, i) => (i * 7919 + 13) % 251))
-  return (name) => { const buffer = files[name] ?? (name.startsWith('broken.') ? noise : null); if (!buffer) throw new Error(`there is no test file ${name}`); return { name, mimeType: typeOf(name), buffer } }
+  // a case may also bring a file it made itself: { name, mimeType, buffer }
+  return (name) => { if (name.buffer) return name; const buffer = files[name] ?? (name.startsWith('broken.') ? noise : null); if (!buffer) throw new Error(`there is no test file ${name}`); return { name, mimeType: typeOf(name), buffer } }
 }
