@@ -16,6 +16,7 @@
 //        out     [{ name, bytes, type, note }], what the download buttons give; out.text is all text of the result
 //   { files: ["broken.pdf"], error: /not a PDF/ }
 //   { do: async (page, help) => … }       a page of its own kind: use it, then return or throw
+//   expect: /…/ names errors of the page that a case causes on purpose.
 //   check and do return false or throw when something is wrong (assert is fine).
 // help: file(name), image(bytes) -> { width, height, at(x, y) -> [r, g, b, a] },
 //       pdf(bytes, password) -> pdf-lib document, words(bytes) -> text of each page, zip(bytes) -> { name: bytes },
@@ -51,9 +52,9 @@ await first.goto('about:blank')
 const file = await toolFiles(first)
 
 // What a preview held back is told by the browser, and is what it is there for.
-const watch = (page, tool, what) => {
-  page.on('pageerror', (e) => problems.push(`${tool.slug} (${what}): page error ${e.message}`))
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|CORS|is sandboxed|Content Security Policy/.test(m.text())) problems.push(`${tool.slug} (${what}): ${m.text().slice(0, 240)}`) })
+const watch = (page, tool, what, expected) => {
+  page.on('pageerror', (e) => expected?.test(e.message) || problems.push(`${tool.slug} (${what}): page error ${e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_|CORS|is sandboxed|Content Security Policy/.test(m.text()) && !expected?.test(m.text())) problems.push(`${tool.slug} (${what}): ${m.text().slice(0, 240)}`) })
 }
 const helpFor = (page) => ({
   file, page, assert,
@@ -144,14 +145,14 @@ let used = 0
 if (ONLY !== 'pages') for (const t of tools) {
   const mine = (cases[t.slug] ?? []).filter((c) => c.files || c.do)
   used += mine.length
-  for (const [i, c] of mine.entries()) jobs.push([t, `case ${i + 1}, ${c.files?.map((f) => f.name ?? f).join(' + ') ?? 'use'}${c.with ? ` ${JSON.stringify(c.with)}` : ''}`, (p) => use(t, c, p), !!c.phone])
+  for (const [i, c] of mine.entries()) jobs.push([t, `case ${i + 1}, ${c.files?.map((f) => f.name ?? f).join(' + ') ?? 'use'}${c.with ? ` ${JSON.stringify(c.with)}` : ''}`, (p) => use(t, c, p), !!c.phone, c.expect])
 }
 const next = async () => {
   for (let job; (job = jobs.shift());) {
-    const [tool, what, run, phone] = job
+    const [tool, what, run, phone, expected] = job
     const c = await context(phone), page = await c.newPage()
     page.setDefaultTimeout(15_000)
-    watch(page, tool, what)
+    watch(page, tool, what, expected)
     try { await run(page) } catch (e) { problems.push(`${tool.slug} (${what}): ${e.message.split('\n')[0].slice(0, 300)}`) }
     await c.close()
   }
