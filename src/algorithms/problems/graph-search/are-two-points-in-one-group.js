@@ -112,7 +112,7 @@ export default {
             yield draw('visit', fresh.length ? `${farm} is not ${b}. Its lines lead to something new: ${list(fresh)}.` : near[farm].length ? `${farm} is not ${b}, and its lines lead to nothing new.` : `${farm} is not ${b}, and it has no lines.`, { good: [...found], pair: waiting, now: [farm] }, { now: fresh.map((x) => [farm, x]) }, waiting)
           }
           out.push(answer)
-          yield draw('answer', answer ? `${b} turns up. So ${a} can call ${b}: true.` : `Nothing is left to visit, and ${b} never turned up: false.`, answer ? { good: [...found] } : { good: [...found], bad: [b] }, {}, waiting, { answer })
+          yield draw(answer ? 'yes' : 'no', answer ? `${b} turns up. So ${a} can call ${b}: true.` : `Nothing is left to visit, and ${b} never turned up: false.`, answer ? { good: [...found] } : { good: [...found], bad: [b] }, {}, waiting, { answer })
         }
         return out
       },
@@ -131,13 +131,13 @@ class PhoneNet:
         waiting = [a]                          #@ ask
         while waiting:
             farm = waiting.pop()               #@ visit
-            if farm == b:                      #@ answer
-                return True                    #@ answer
+            if farm == b:                      #@ yes
+                return True                    #@ yes
             for other in self.near[farm]:      #@ visit
                 if other not in found:         #@ visit
                     found.add(other)           #@ visit
                     waiting.append(other)      #@ visit
-        return False                           #@ answer
+        return False                           #@ no
 `,
         js: `
 class PhoneNet {
@@ -155,7 +155,7 @@ class PhoneNet {
     const waiting = [a];                       //@ ask
     while (waiting.length > 0) {
       const farm = waiting.pop();              //@ visit
-      if (farm === b) return true;             //@ answer
+      if (farm === b) return true;             //@ yes
       for (const other of this.near[farm]) {   //@ visit
         if (!found.has(other)) {               //@ visit
           found.add(other);                    //@ visit
@@ -163,7 +163,7 @@ class PhoneNet {
         }
       }
     }
-    return false;                              //@ answer
+    return false;                              //@ no
   }
 }
 `,
@@ -189,7 +189,7 @@ class PhoneNet {
     waiting.push(a);                           //@ ask
     while (!waiting.isEmpty()) {
       int farm = waiting.pop();                //@ visit
-      if (farm == b) return true;              //@ answer
+      if (farm == b) return true;              //@ yes
       for (int other : near.get(farm)) {       //@ visit
         if (!found[other]) {                   //@ visit
           found[other] = true;                 //@ visit
@@ -197,7 +197,7 @@ class PhoneNet {
         }
       }
     }
-    return false;                              //@ answer
+    return false;                              //@ no
   }
 }
 `,
@@ -223,7 +223,7 @@ class PhoneNet {
     while (!waiting.empty()) {
       int farm = waiting.back();               //@ visit
       waiting.pop_back();                      //@ visit
-      if (farm == b) return true;              //@ answer
+      if (farm == b) return true;              //@ yes
       for (int other : near[farm]) {           //@ visit
         if (!found[other]) {                   //@ visit
           found[other] = true;                 //@ visit
@@ -231,7 +231,7 @@ class PhoneNet {
         }
       }
     }
-    return false;                              //@ answer
+    return false;                              //@ no
   }
 };
 `,

@@ -187,7 +187,7 @@ bool twoTents(int n, const vector<vector<int>>& quarrels) {
         yield draw('begin', 'Nobody has an enemy yet, and every child is a group of its own.', 0)
         for (const [k, [a, b]] of quarrels.entries()) {
           if (top(a) === top(b)) {
-            yield draw('clash', `${a} and ${b} quarrel, but they are in one group and would have to share a tent. The answer is false.`, k + 1, { bad: [a, b] }, { bad: [[a, b]] })
+            yield draw(['clash', 'against'], `${a} and ${b} quarrel, but they are in one group and would have to share a tent. The answer is false.`, k + 1, { bad: [a, b] }, { bad: [[a, b]] })
             return false
           }
           yield draw('clash', `${a} and ${b} quarrel. They are in different groups, so this is possible so far.`, k + 1, { now: [a, b] }, { now: [[a, b]] })
@@ -219,7 +219,7 @@ def two_tents(n, quarrels):
 
     for a, b in quarrels:
         if top(a) == top(b):                   #@ clash
-            return False                       #@ clash
+            return False                       #@ against
         for x, y in ((a, b), (b, a)):
             if enemy[x] is None:               #@ first
                 enemy[x] = y                   #@ first
@@ -242,7 +242,7 @@ function twoTents(n, quarrels) {
   }
 
   for (const [a, b] of quarrels) {
-    if (top(a) === top(b)) return false;       //@ clash
+    if (top(a) === top(b)) return false;       //@ clash against
     for (const [x, y] of [[a, b], [b, a]]) {
       if (enemy[x] === null) enemy[x] = y;     //@ first
       else parent[top(y)] = top(enemy[x]);     //@ join
@@ -262,7 +262,7 @@ class Solution {
     Arrays.fill(enemy, -1);                    //@ begin
 
     for (int[] pair : quarrels) {
-      if (top(parent, pair[0]) == top(parent, pair[1])) return false;   //@ clash
+      if (top(parent, pair[0]) == top(parent, pair[1])) return false;   //@ clash against
       for (int side = 0; side < 2; side++) {
         int x = pair[side], y = pair[1 - side];
         if (enemy[x] == -1) enemy[x] = y;      //@ first
@@ -300,7 +300,7 @@ bool twoTents(int n, const vector<vector<int>>& quarrels) {
   iota(parent.begin(), parent.end(), 0);       //@ begin
 
   for (const auto& pair : quarrels) {
-    if (top(parent, pair[0]) == top(parent, pair[1])) return false;   //@ clash
+    if (top(parent, pair[0]) == top(parent, pair[1])) return false;   //@ clash against
     for (int side = 0; side < 2; side++) {
       int x = pair[side], y = pair[1 - side];
       if (enemy[x] == -1) enemy[x] = y;        //@ first
@@ -345,7 +345,7 @@ bool twoTents(int n, const vector<vector<int>>& quarrels) {
             const fresh = [...new Set(near[child])].filter((x) => tent[x] === null), known = [...new Set(near[child])].filter((x) => tent[x] !== null)
             for (const other of near[child]) {
               if (tent[other] === tent[child]) {
-                yield draw('clash', `${child} is in tent ${tent[child]}, and so is ${other}. But these two quarrel, so the answer is false.`, { bad: [child, other] }, { bad: [[child, other]] })
+                yield draw(['clash', 'against'], `${child} is in tent ${tent[child]}, and so is ${other}. But these two quarrel, so the answer is false.`, { bad: [child, other] }, { bad: [[child, other]] })
                 return false
               }
               if (tent[other] === null) { tent[other] = 1 - tent[child]; queue.push(other) }
@@ -382,7 +382,7 @@ def two_tents(n, quarrels):
                     tent[other] = 1 - tent[child]   #@ place
                     queue.append(other)        #@ place
                 elif tent[other] == tent[child]:    #@ clash
-                    return False               #@ clash
+                    return False               #@ against
 
     return True                                #@ end
 `,
@@ -405,7 +405,7 @@ function twoTents(n, quarrels) {
           tent[other] = 1 - tent[child];       //@ place
           queue.push(other);                   //@ place
         } else if (tent[other] === tent[child]) {   //@ clash
-          return false;                        //@ clash
+          return false;                        //@ against
         }
       }
     }
@@ -440,7 +440,7 @@ class Solution {
             tent[other] = 1 - tent[child];     //@ place
             queue.add(other);                  //@ place
           } else if (tent[other] == tent[child]) {   //@ clash
-            return false;                      //@ clash
+            return false;                      //@ against
           }
         }
       }
@@ -476,7 +476,7 @@ bool twoTents(int n, const vector<vector<int>>& quarrels) {
           tent[other] = 1 - tent[child];       //@ place
           waiting.push(other);                 //@ place
         } else if (tent[other] == tent[child]) {   //@ clash
-          return false;                        //@ clash
+          return false;                        //@ against
         }
       }
     }
