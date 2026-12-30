@@ -39,11 +39,12 @@ self.onmessage = (first) => {
   let end = Infinity, rounds = 0
   Object.defineProperty(self, '__loop', { value: (at) => { if ((++rounds & 1023) === 0 && now() > end) throw new Late(at); return true } })
 
-  const lineOf = (e) => { const m = /your-code\.js:(\d+)/.exec(e?.stack ?? ''); return m ? +m[1] : undefined }
+  const lineOf = (e, nth = 0) => { const at = [...(e?.stack ?? '').matchAll(/your-code\.js:(\d+)/g)]; return at.length ? +(at[nth] ?? at[0])[1] : undefined }
   const told = (e) => {
     if (e instanceof Loud) return { fault: 'loud' }
     if (e instanceof Late) return { fault: 'slow', line: e.at }
-    if (e instanceof RangeError && /call stack|recursion/i.test(e.message)) return { fault: 'deep', line: lineOf(e) }
+    // The top entry may be the head of the function, the one below it is the call.
+    if (e instanceof RangeError && /call stack|recursion/i.test(e.message)) return { fault: 'deep', line: lineOf(e, 1) }
     if (e instanceof RangeError && /array length|buffer|allocation|string length/i.test(e.message)) return { fault: 'memory', line: lineOf(e) }
     let text
     try { text = e instanceof Error ? `${e.name}: ${e.message}` : `Thrown: ${show(e)}` } catch { text = 'An error that cannot be shown' }
