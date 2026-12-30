@@ -122,7 +122,7 @@ export default {
         const kids = kidsOf(cells), turned = kids.map(([l, r]) => [r, l]), done = [], met = []
         const draw = (at, say, tone = {}, mark, some) => ({ at, say, tree: { cells, kids, root: cells.length ? 0 : null, tone: { kept: done, ...tone } }, ...(mark ? { copy: { cells, kids: some ?? turned, root: cells.length ? 0 : null, tone: { kept: met, ...mark } } } : {}) })
         if (!cells.length) { yield draw('gap', 'The tree is empty, and so is its mirror image. They are equal: true.', {}, {}); return true }
-        yield draw('copy', `Make a copy with left and right swapped at every node. Begin with the root ${cells[0]}: its right child comes to the left.`, { now: [0] }, { now: [0] }, kids.map((k, i) => (i ? [null, null] : turned[0])))
+        yield draw('copy', `What would a mirror show? Make a copy with left and right swapped at every node. At the root ${cells[0]} the right child comes to the left.`, { now: [0] }, { now: [0] }, kids.map((k, i) => (i ? [null, null] : turned[0])))
         if (kids.slice(1).some((k) => k.some((x) => x !== null))) yield draw('copy', 'Do the same at every node below it. Now the whole mirror image stands there.', {}, {})
         function* equal(i, j) {
           if (i === null && j === null) return true
@@ -311,7 +311,7 @@ bool isOwnMirror(TreeNode* root) {
       time: 'O(n)', space: 'O(n)',
       cost: 'Every pair goes into the queue once and comes out once. The queue can hold as many pairs as there are on one floor.',
       idea: [
-        'The recursion only has to remember which pairs are still to be compared. A queue can do that too.',
+        'The recursion only has to remember which pairs are still to be compared. A queue can do that too, a line in which whoever came first has his turn first.',
         'Put in the two children of the root. As long as the queue is not empty, take out a pair and compare it. If it fits, put in the outer pair and the inner pair of its children.',
       ],
       right: 'A pair only gets into the queue if its two places meet when the sheet is folded. Starting from the root all such pairs get in, floor after floor. So when the queue is empty and no pair was different, every node has a partner that fits.',
@@ -324,7 +324,7 @@ bool isOwnMirror(TreeNode* root) {
         if (!cells.length) { yield draw('begin', 'The tree is empty, so there is no pair to compare: true.'); return true }
         done.push(0)
         waiting.push(kids[0])
-        yield draw('begin', `Put the two children of the root ${cells[0]} into the queue as the first pair.`, { pair: kids[0].filter((x) => x !== null) }, { now: [0] })
+        yield draw('begin', `Wanted is a pair that does not match. The first pair to look at are the children of the root ${cells[0]}. Put them into the queue.`, { pair: kids[0].filter((x) => x !== null) }, { now: [0] })
         while (waiting.length) {
           const [a, b] = waiting[0]
           if (a === null && b === null) { yield draw('gap', 'Two gaps come out. They fit, and nothing hangs below them.', {}, { now: [0] }); waiting.shift(); continue }
