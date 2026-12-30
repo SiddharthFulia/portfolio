@@ -64,6 +64,10 @@ async function fileToGlbUrl(file) {
     throw new Error(`Unsupported extension: .${ext}`)
   }
 
+  let points = 0
+  object.traverse((o) => { points += o.geometry?.attributes.position?.count || 0 })
+  if (!points) throw new Error('nothing in it')
+
   // Re-export as binary GLB so MeshViewerCanvas's GLTF render path
   // can pick it up without a second code path. Smaller files (<10MB)
   // finish in ~100ms; bigger ones could chug — surface a notice if so.
@@ -119,7 +123,8 @@ export default function MeshVisualize() {
       setGlbUrl(url)
       setSourceLabel(file.name)
     } catch (err) {
-      notice.error(`That file could not be opened: ${err.message}`)
+      console.error('[MeshVisualize]', err)
+      notice.error(/^Unsupported/.test(err.message) ? 'That kind of file can\'t be opened here. Use GLB, GLTF, OBJ, STL or PLY.' : 'That file could not be read. It may be damaged, or not be a 3D model. Try another one.')
     } finally {
       setLoading(false)
     }
