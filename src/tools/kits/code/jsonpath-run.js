@@ -1,8 +1,9 @@
 // JSONPath as RFC 9535 has it. Throws Slip (message, place) for a mistake in the
 // path. No evaluation of code: the path is read into a small tree and walked.
+import { exactJson, isMap, numberOf } from "./exact.js";
+
 export class Slip extends Error { constructor(message, at) { super(message); this.at = at; } }
 
-const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const NONE = Symbol("nothing");
 
 export function readPath(src) {
@@ -104,8 +105,9 @@ export function readPath(src) {
 const FUNCS = { length: 1, count: 1, value: 1, match: 2, search: 2 };
 
 export function runPath(list, root) {
-  const equal = (a, b) => { if (a === b) return true; if (a === NONE || b === NONE || typeof a !== typeof b || a === null || b === null || typeof a !== "object") return false; if (Array.isArray(a) !== Array.isArray(b)) return false; const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((x) => Object.hasOwn(b, x) && equal(a[x], b[x])); };
-  const less = (a, b) => typeof a === typeof b && (typeof a === "number" || typeof a === "string") && (typeof a === "string" ? cp(a, b) < 0 : a < b);
+  const plain = (v) => numberOf(v) ?? v; // 1.0 is the number 1 in a test
+  const equal = (x, y) => { const a = plain(x), b = plain(y); if (a === b) return true; if (a === NONE || b === NONE || typeof a !== typeof b || a === null || b === null || typeof a !== "object") return false; if (Array.isArray(a) !== Array.isArray(b)) return false; const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((x) => Object.hasOwn(b, x) && equal(a[x], b[x])); };
+  const less = (x, y) => { const a = plain(x), b = plain(y); return typeof a === typeof b && (typeof a === "number" || typeof a === "string") && (typeof a === "string" ? cp(a, b) < 0 : a < b); };
   const cp = (a, b) => { const x = [...a], y = [...b]; for (let k = 0; k < Math.min(x.length, y.length); k++) { const d = x[k].codePointAt(0) - y[k].codePointAt(0); if (d) return d; } return x.length - y.length; };
   const made = new Map();
   const regex = (p, whole) => { const key = `${whole}${p}`; if (!made.has(key)) { let re = null; try { const q = p.replace(/\\.|\[(?:\\.|[^\]\\])*\]|\./gs, (m) => (m === "." ? "[^\\n\\r]" : m)); re = new RegExp(whole ? `^(?:${q})$` : q, "u"); } catch { /* the standard: no match */ } made.set(key, re); } return made.get(key); };
@@ -115,7 +117,7 @@ export function runPath(list, root) {
     if (v.call === "count") return walk(v.args[0].list, v.args[0].query === "$" ? root : node).length;
     if (v.call === "value") { const r = walk(v.args[0].list, v.args[0].query === "$" ? root : node); return r.length === 1 ? r[0][1] : NONE; }
     const a = read(v.args[0], node);
-    if (v.call === "length") return typeof a === "string" ? [...a].length : Array.isArray(a) ? a.length : isObject(a) ? Object.keys(a).length : NONE;
+    if (v.call === "length") return typeof a === "string" ? [...a].length : Array.isArray(a) ? a.length : isMap(a) ? Object.keys(a).length : NONE;
     const b = read(v.args[1], node);
     return typeof a === "string" && typeof b === "string" && !!regex(b, v.call === "match")?.test(a);
   };
@@ -129,11 +131,11 @@ export function runPath(list, root) {
     const eq = () => (a === NONE && b === NONE) || equal(a, b);
     return { "==": eq, "!=": () => !eq(), "<": () => less(a, b), ">": () => less(b, a), "<=": () => less(a, b) || eq(), ">=": () => less(b, a) || eq() }[t.cmp]();
   };
-  const kids = (v) => (Array.isArray(v) ? v.map((x, k) => [k, x]) : isObject(v) ? Object.entries(v) : []);
+  const kids = (v) => (Array.isArray(v) ? v.map((x, k) => [k, x]) : isMap(v) ? Object.entries(v) : []);
   function pick(s, [path, v], out) {
     const add = (k, x) => out.push([[...path, k], x]);
     if (s.all) kids(v).forEach(([k, x]) => add(k, x));
-    else if (s.name != null) { if (isObject(v) && Object.hasOwn(v, s.name)) add(s.name, v[s.name]); } else if (s.index != null) { if (Array.isArray(v)) { const k = s.index < 0 ? v.length + s.index : s.index; if (k >= 0 && k < v.length) add(k, v[k]); } } else if (s.test) kids(v).forEach(([k, x]) => { if (test(s.test, x)) add(k, x); });
+    else if (s.name != null) { if (isMap(v) && Object.hasOwn(v, s.name)) add(s.name, v[s.name]); } else if (s.index != null) { if (Array.isArray(v)) { const k = s.index < 0 ? v.length + s.index : s.index; if (k >= 0 && k < v.length) add(k, v[k]); } } else if (s.test) kids(v).forEach(([k, x]) => { if (test(s.test, x)) add(k, x); });
     else if (s.slice && Array.isArray(v)) {
       const [a, b, by] = s.slice, n = v.length, at = (x) => (x >= 0 ? x : n + x);
       if (by === 0) return;
@@ -146,7 +148,7 @@ export function runPath(list, root) {
     let now = [[[], from]];
     for (const s of segs) {
       const next = [];
-      const visit = (node) => { for (const p of s.pick) pick(p, node, next); if (s.deep) for (const [k, x] of kids(node[1])) if (x !== null && typeof x === "object") visit([[...node[0], k], x]); };
+      const visit = (node) => { for (const p of s.pick) pick(p, node, next); if (s.deep) for (const [k, x] of kids(node[1])) if (Array.isArray(x) || isMap(x)) visit([[...node[0], k], x]); };
       now.forEach(visit);
       now = next;
       if (now.length > 500_000) throw new Slip("This path finds more than 500,000 values.", 0);
@@ -161,6 +163,6 @@ export const placeOf = (path) => `$${path.map((k) => (typeof k === "number" ? `[
 export function askJson(text, path) {
   let doc, list;
   try { list = readPath(path); } catch (e) { return { slip: e.message, at: e.at }; }
-  try { doc = JSON.parse(text); } catch (e) { return { json: String(e.message) }; }
+  try { doc = exactJson(text); } catch (e) { return { json: String(e.message) }; }
   try { const all = runPath(list, doc); return { count: all.length, places: all.slice(0, 300).map(([p, v]) => [placeOf(p), JSON.stringify(v)]), values: JSON.stringify(all.map((r) => r[1]), null, 2) }; } catch (e) { return { slip: e.message, at: e.at ?? 0 }; }
 }

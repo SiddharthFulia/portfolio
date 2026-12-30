@@ -1,7 +1,7 @@
 // JSONPath in a worker, so that a heavy path can be stopped.
 import { problem } from "../../problem.js";
 import { asker } from "./ask.js";
-import { count, plural, show } from "./common.js";
+import { count, digitsLost, plural, show } from "./common.js";
 import { askJson } from "./jsonpath-run.js";
 
 let ask = null;
@@ -24,6 +24,6 @@ export const jsonpathTester = {
     if (r.late) problem("This took longer than three seconds and was stopped. Leave out one of the .. or a complicated pattern.");
     if (r.json) problem(`The JSON has a mistake, so there is nothing to search yet: ${r.json.replace(/^JSON\.parse: /, "").replace(/ in JSON at position.*$/, "").slice(0, 120)}. The JSON formatter names the line.`);
     if (r.slip) problem(`${r.slip} The place is character ${count(r.at + 1)} of the path.`);
-    return { lead: show("Places", { list: r.places, title: r.count ? `${plural(r.count, "value")} found` : "Nothing found", more: r.count - r.places.length }), text: r.count ? r.values : "[]", node: show("Table", { title: "How paths are written", rows: HELP }) };
+    return { lead: show("Places", { list: r.places, title: r.count ? `${plural(r.count, "value")} found` : "Nothing found", more: r.count - r.places.length }), text: r.count ? r.values : "[]", note: digitsLost(text), node: show("Table", { title: "How paths are written", rows: HELP }) };
   },
 };

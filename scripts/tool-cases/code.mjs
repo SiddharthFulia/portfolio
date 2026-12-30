@@ -380,6 +380,7 @@ export default {
     { in: '{"a":[3,5,1,2,4,6,{"b":"j"},{"b":"k"},{"b":{}},{"b":"kilo"}]}', with: { path: '$.a[?match(@.b, "[jk]")]' }, want: (r) => found(r).map((p) => p[0]).join() === "$['a'][6],$['a'][7]" },
     { in: '{"a":[3,5,1,2,4,6,{"b":"j"},{"b":"k"},{"b":{}},{"b":"kilo"}]}', with: { path: '$.a[?@<2 || @.b == "k"]' }, want: (r) => found(r).map((p) => p[0]).join() === "$['a'][2],$['a'][7]" },
     { in: '{"a":null,"b":[null]}', with: { path: "$.b[?@==null]" }, want: "[\n  null\n]" },
+    { in: '{"a":[12345678901234567890,1.0,2]}', with: { path: "$.a[?@ != 2]" }, want: "[\n  12345678901234567890,\n  1.0\n]" }, // no digit is lost
     { in: '{"a":1}', with: { path: "$.my-name" }, error: /brackets: \['my-name'\]/ },
     { in: '{"a":1', with: { path: "$.a" }, error: /JSON has a mistake/ },
     { in: '{"a":1}', with: { path: "$[?@.a = 1]" }, error: /two signs/ },
