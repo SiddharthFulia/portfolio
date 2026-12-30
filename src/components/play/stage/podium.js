@@ -78,10 +78,10 @@ export default function makePodium(people, { day = false } = {}) {
   const set = {
     scene, camera, ready: Promise.all(guests.map((g) => g.avatar.ready)),
     fit(aspect) {
-      const tan = Math.tan((camera.fov * PI) / 360), tall = 2.45, d = max(wide / (tan * aspect), tall / 2 / tan)
+      const tan = Math.tan((camera.fov * PI) / 360), tall = 2.65, d = max(wide / (tan * aspect), tall / 2 / tan)
       camera.aspect = aspect
       camera.position.set(0, 1.25 + d * 0.06, d + 0.4)
-      camera.lookAt(0, 0.98, 0)
+      camera.lookAt(0, 1.06, 0)
       camera.updateProjectionMatrix()
     },
     spots(aspect) {
