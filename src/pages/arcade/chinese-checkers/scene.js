@@ -280,6 +280,7 @@ export default function makeScene(canvas, box) {
 
   const draw = (g, view, t, dt) => {
     if (!state || !back) return null
+    if (state.over && t > quiet + 700 && lit[state.over.winner] < 10) { lit[state.over.winner] = 10; farAt = -1e9 } // the winner's picture is complete
     const alive = lively(), open = Boolean(state.mine) && t >= quiet
     let busy = false
     if (t - farAt > (moving ? 240 : 60) || t < farAt) paintFar(view, t, alive)

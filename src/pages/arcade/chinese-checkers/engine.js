@@ -265,6 +265,6 @@ export const homeCount = (board, side) => goalOf(side).reduce((n, i) => n + (boa
 // `own` and `others` how many marbles the winner and the other side had home.
 export function wordsFor(moves, side, home, others) {
   const own = moves.filter((m) => m.side === side), most = own.reduce((n, m) => Math.max(n, m.hops), 0)
-  const left = 10 - home // marbles of the other side that never left the goal
-  return `${own.length} moves${most > 1 ? `, the longest with ${most} jumps in a row` : ''}. ${left ? `The goal is full: ${left} ${left === 1 ? 'marble' : 'marbles'} of the other side never left it.` : `${others} of 10 marbles were home on the other side.`}`
+  const left = 10 - home // marbles of the other side in the full goal
+  return `${own.length} moves${most > 1 ? `, the longest with ${most} jumps in a row` : ''}. ${left ? `The goal is full: ${left} ${left === 1 ? 'marble of the other side still stands' : 'marbles of the other side still stand'} in it.` : `${others} of 10 marbles were home on the other side.`}`
 }
