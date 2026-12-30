@@ -28,12 +28,6 @@ const HINTS = {
   one: 'Now the second hand. Or point, and paint with the light.',
   pinch: 'Pinch thumb and index finger, hold, then let go',
 }
-// The words CameraPermission knows for the reasons of lib/hands.
-const REASONS = {
-  denied: 'Permission denied', none: 'No camera found', busy: 'Could not start video, in use',
-  model: 'The hand model could not be loaded. Check the connection and try again.',
-  insecure: 'The camera only works on a secure address, one that starts with https.',
-}
 const STEP = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.03], ArrowDown: [0, 0.03] }
 
 export default function Laser() {
@@ -155,7 +149,7 @@ export default function Laser() {
         )}
         {say && !waiting && <p role="status" className="sight-note laser-note">{say}</p>}
         {free && <p className="sight-note laser-note laser-gone">{touch ? 'Two fingers, two hands of light. Lift them for a ring.' : 'Hold the mouse button to charge, let go for a ring.'}</p>}
-        {error && <CameraPermission icon="hand" error={REASONS[is.reason] ?? REASONS.busy} onStart={start} />}
+        {error && <CameraPermission icon="hand" error={is.reason} onStart={start} />}
       </Stage>
     </div>
   )
