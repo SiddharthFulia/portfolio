@@ -19,13 +19,13 @@ export const RULES = {
 }
 
 const GAP = 0.3       // s without a hand that change nothing
-const HUNG = 0.3             // s without a reading or a call of wait(): the page itself stood still
 export const LOST = 1.5      // s without a hand until the game waits
 const COAST = 0.12           // s a fast hand that blurs away is thought on
 const BACK = 0.35            // s a hand has to be there again before it counts
 
 const BRISK = 2.2            // hands per second of an arm that means it; a person who leans over is slower
 const APART = 5              // readings
+const STOP = 0.45            // s the page has to stand still until the hand is read afresh; a shorter one hides a movement that was meant
 const UPRIGHT = 0.25         // so much further out the border is while the hand goes up or down
 
 const KNUCKLES = [5, 9, 13, 17]
@@ -96,7 +96,8 @@ export function makeSteer(own) {
   let openAt = -9, closed = 0  // when the hand was last clearly open, and for how many readings it has been closed
   let fist = -9                // when the hand that closed for a slide was last seen closed
   let fired = { jump: -9, slide: -9 }
-  let stood = 0, froze = false // s since the hand was seen in which the page itself stood still, and that it did
+  let stood = 0                // s since the hand was seen in which the page itself stood still
+  let awake = null             // when it went on; null once a picture from after that was read
   let events = []
   const others = new Map()     // hands beside this one: for how many readings they were clearly somewhere else
 
@@ -204,6 +205,12 @@ export function makeSteer(own) {
     }
   }
 
+  // The lane the hand is nearest to, whatever lane it comes from.
+  function stand() {
+    const lane = s.x < -0.45 * person.reach[0] ? 0 : s.x > 0.45 * person.reach[2] ? 2 : 1
+    if (lane !== s.lane) { s.lane = lane; say('lane', { lane }) }
+  }
+
   // The rest position goes along with the person, never with a movement.
   function drift(dt) {
     const calm = Math.hypot(s.vx, s.vy) < 0.8
@@ -218,8 +225,7 @@ export function makeSteer(own) {
         // A movement that has ended counts for the lane it ended nearest to, also
         // when it stopped a little short of the border.
         if (restAt != null && Math.abs(s.x - restX) > 0.35 && fastest >= BRISK) {
-          const lane = s.x < -0.45 * person.reach[0] ? 0 : s.x > 0.45 * person.reach[2] ? 2 : 1
-          if (lane !== s.lane) { s.lane = lane; say('lane', { lane }) }
+          stand()
         }
         const by = person.rests(s.lane, s.x, now - (restAt ?? now))
         s.rest.x += by * h
@@ -259,7 +265,7 @@ export function makeSteer(own) {
     // t in seconds. hands as the core gives them, aspect = width / height of the picture.
     read({ t, hands, aspect = 16 / 9 }) {
       events = []
-      const dt = clamp(t - now, 0, 0.25), hung = froze || (seenAt != null && t - now > HUNG)
+      const dt = clamp(t - now, 0, 0.25), hung = awake != null
       now = t
       const hand = choose(hands, aspect)
       if (!hand) { missing(); return events }
@@ -279,7 +285,8 @@ export function makeSteer(own) {
       s.seen = true
       s.at = p
       seenAt = t
-      stood = 0
+      // The first picture after a stop often still shows the time before it.
+      stood = awake != null && t < awake ? awake - t : 0
       track.push({ t, x: p.x, y: p.y })
       if (track.length > 12) track.shift()
       const v = speeds()
@@ -306,11 +313,13 @@ export function makeSteer(own) {
         return events
       }
 
-      // The way of the hand while the page stood still is no movement. From here on it counts again.
+      // The way of the hand while the page stood still is neither a jump nor a slide;
+      // the runner goes to the lane where the hand is now, and from here on all counts again.
       if (hung) {
-        froze = false
+        if (t >= awake) { awake = null; stand() }
         track = [{ t, x: p.x, y: p.y }]
         s.vx = s.vy = s.jx = s.jy = 0
+        fastest = BRISK
         trough = peak = { x: s.x, y: s.y }
         heldAt = Math.abs(s.y) > 0.45 ? t : null
         openAt = fist = -9
@@ -338,8 +347,8 @@ export function makeSteer(own) {
     // Call it when time passes without a camera picture.
     wait(t) { events = []; now = t; missing(); return events },
 
-    // The page stood still for so long: that says nothing about the hand.
-    stood(seconds) { stood += seconds; froze ||= seconds > HUNG },
+    // The page stood still for so long, until now: that says nothing about the hand.
+    stood(seconds, t) { stood += seconds; if (seconds > STOP) awake = t },
 
     // Here is the middle.
     settle(at) {
@@ -360,7 +369,7 @@ export function makeSteer(own) {
     forget() {
       Object.assign(s, { seen: false, lost: false, ready: false, lane: 1, x: 0, y: 0, vx: 0, vy: 0, at: null, size: 0, rest: null, id: null, side: null, act: null, actAt: -9 })
       others.clear()
-      track = []; seenAt = backAt = heldAt = calmAt = restAt = null; person = makePerson(r); trough = peak = { x: 0, y: 0 }; openAt = fist = -9; froze = false; fired = { jump: -9, slide: -9 }
+      track = []; seenAt = backAt = heldAt = calmAt = restAt = null; person = makePerson(r); trough = peak = { x: 0, y: 0 }; openAt = fist = -9; awake = null; fired = { jump: -9, slide: -9 }
     },
   }
 }

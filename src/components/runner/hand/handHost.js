@@ -78,6 +78,7 @@ export function makeHandHost(say) {
 
   // ── Readings ──
   function onFrame({ t, fps, hands, light }) {
+    awake()
     frameAt = performance.now()
     picture.aspect = video?.videoWidth ? video.videoWidth / video.videoHeight : 16 / 9
     picture.fps = fps
@@ -86,11 +87,17 @@ export function makeHandHost(say) {
     picture.drawn++
   }
 
-  // No new picture: the camera stutters, or the tab was away.
-  function quiet() {
+  // The page itself stood still: that time counts neither for nor against the hand.
+  function awake() {
     const now = performance.now(), late = now - tickAt - TICK
     tickAt = now
-    if (late > 200) { frameAt = Math.min(now, frameAt + late); handAt = Math.min(now, handAt + late); steer.stood(late / 1000) }
+    if (late > 200) { frameAt = Math.min(now, frameAt + late); handAt = Math.min(now, handAt + late); steer.stood(late / 1000, now / 1000) }
+    return now
+  }
+
+  // No new picture: the camera stutters, or the tab was away.
+  function quiet() {
+    const now = awake()
     if (document.hidden || now - frameAt < 150) return
     take(steer.wait(now / 1000), now)
   }

@@ -275,8 +275,8 @@ if (isMain) {
     let stop = false
     for (let t = 0; t < until; t += step) {
       if (t > hung[0] && t < hung[1]) { stop = true; continue }
-      // The timer of the page may come before the first picture after it.
-      if (stop) { stop = false; steer.stood(hung[1] - hung[0]); out.push(...steer.wait(t).map((e) => ({ ...e }))) }
+      // The first picture after it may still show the time before it.
+      if (stop) { stop = false; steer.stood(hung[1] - hung[0], t); out.push(...steer.read({ t: hung[0], hands: at(hung[0]), aspect: 16 / 9 }).map((e) => ({ ...e }))); out.push(...steer.wait(t).map((e) => ({ ...e }))) }
       const hands = at(t)
       out.push(...steer.read({ t, hands, aspect: 16 / 9 }).map((e) => ({ ...e })))
       if (t > 0.9 && !steer.state.ready) steer.settle()
@@ -291,7 +291,7 @@ if (isMain) {
     const at = (hung) => {
       const steer = makeSteer(), out = []
       for (let t = 0; t < 2; t += 1 / 30) { steer.read({ t, hands: [still(1, 'right', 0, 0)], aspect: 16 / 9 }); if (t > 0.9 && !steer.state.ready) steer.settle() }
-      if (hung) steer.stood(2.4)
+      if (hung) steer.stood(2.4, 4.4)
       for (let t = 4.4; t < 7; t += 0.1) out.push(...steer.wait(t).map((e) => `${e.type} ${t.toFixed(1)}`))
       return out.join(', ')
     }
@@ -304,6 +304,7 @@ if (isMain) {
   expect('the page hangs, the hand is up afterwards and comes down', hang((t) => [0, t < 2 ? 0 : 1.2 * (1 - glide((t - 5) / 0.3))]), '')
   expect('the page hangs, the hand is down afterwards and comes up', hang((t) => [0, t < 2 ? 0 : -1.2 * (1 - glide((t - 5) / 0.3))]), '')
   expect('the page hangs, the hand is on the right afterwards', hang((t) => [t < 2 ? 0 : 1.2, 0]), 'lane 2')
+  expect('the page hangs, the hand has gone back to the middle and a little further', hang((t) => [t < 1.5 ? 0 : t < 2 ? 1.2 * glide((t - 1.5) / 0.2) : 0.35, 0]), 'lane 2, lane 1')
   expect('the page hangs, then a jump', hang((t) => [0, 1.3 * glide((t - 5) / 0.2)]), 'jump')
   expect('a second hand while the first is away', play((t) => (t > 2 && t < 4 ? [still(2, 'left', -1.4, 0)] : [still(1, 'right', 0, 0), still(2, 'left', -1.4, 0)]), 6), 'lost, back')
   // The tracker has two numbers for one hand after a jump: the old one stays up there, the new one comes down.
