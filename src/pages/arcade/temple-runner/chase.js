@@ -22,7 +22,7 @@ const ramp = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))
 
 export default function makeChase(look, { onCall = () => {} } = {}) {
   const monkey = makeMonkey(look), { root } = monkey
-  let mode, shown, back, tumbling, side, x, hop, seen, wait, called, stepped, from
+  let mode, shown, back, tumbling, side, x, hop, seen, row, wait, called, stepped, from
 
   const chase = {
     root,
@@ -70,13 +70,16 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
         if (shown < NEAR) {
           // Seen now and then, out in the trees.
           wait -= dt
-          const clear = (a) => Math.abs((a ?? 1e9) - s) > 22
-          if (seen < 0 && wait < 0 && trees(s) && trees(s + 14) && clear(run.turnDir ? s + run.turnIn * 1.1 : undefined) && !calm) { seen = 0; side = -side; onCall('far', 1) }
+          if (seen < 0 && wait < 0 && !calm) {
+            const there = [-side, side].find((way) => trees(s, way))
+            if (there) { seen = 0; side = there; row = trees(s, side); onCall('far', 1) }
+          }
           if (seen >= 0) {
-            seen += dt / 2.7
-            const leaps = seen * 4, k = leaps % 1
-            at = put(s - 3 + seen * 15, side * (5.6 + ramp(0.7, 1, seen) * 6))
-            y = 0.5 + Math.sin(k * Math.PI) * 1.9 - ramp(0.8, 1, seen) * 5
+            const long = row[1] - row[0]
+            seen += dt / Math.max(1, Math.min(2.4, long / Math.max(5, speed * 0.8)))
+            const leaps = seen * Math.max(1, Math.round(long / 7)), k = leaps % 1
+            at = put(row[0] + seen * long, side * (5.1 + ramp(0.2, 0, seen) * 3 + ramp(0.8, 1, seen) * 4))
+            y = 1.3 + Math.sin(k * Math.PI) * 1.7 - ramp(0.85, 1, seen) * 5
             move = k < 0.8 ? 'leap' : 'run'
             if (seen >= 1) { seen = -1; wait = 7 + (monkey.phase % 4) }
           }

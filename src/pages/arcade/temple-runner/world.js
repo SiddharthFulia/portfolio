@@ -81,7 +81,7 @@ export default function makeWorld(look) {
   const shines = new Float32Array(SPOTS).fill(-1e9)
   const glow = (spot) => { spots.set(nextSpot, spot); shines[nextSpot] = laying + BEHIND; nextSpot = (nextSpot + 1) % SPOTS }
 
-  let built = 0, tiles = 0, seed = 1, turning = [], here = 0, laying = 0
+  let built = 0, tiles = 0, seed = 1, turning = [], trees = [], here = 0, laying = 0
 
   const put = (name, x, y, z, turn = 0, size = 1, tint) => {
     // The first place whose piece is out of sight; only up to the last one in
@@ -111,6 +111,7 @@ export default function makeWorld(look) {
   function tree(rnd, s, x, size) {
     way.at(s, x, p)
     if (!way.free(p.x, p.z, 2.2 * size)) return
+    if (Math.abs(x) < 11) trees.push({ s, x })
     const { x: tx, z: tz } = p, lift = rnd.in(-1.5, 1.5), kind = Math.abs(x) > 11 ? 'far' : 'crown'
     put('trunk', tx, lift, tz, rnd() * 6, size)
     const top = 8 * size + lift, many = 4
@@ -181,8 +182,6 @@ export default function makeWorld(look) {
 
   const setWay = (name, i, s, scale, kind) => { pools[name].way.setXYZ(i, s, scale, kind); pools[name].way.needsUpdate = true }
 
-  const placeOf = (leg) => PLACES[(leg.i + (seed % 4) * (leg.i > 0 ? 1 : 0)) % 4]
-
   function tile(leg, s, scale) {
     const k = Math.round((s - leg.from) / TILE), rnd = dice(seed + leg.i * 7919 + k * 131), name = `tile${tiles % 3}`
     way.at(s, 0, p)
@@ -190,7 +189,8 @@ export default function makeWorld(look) {
     setWay(name, i, s, scale, 0)
     tiles += 1
     if (leg.i === 0 && s < 4) return // room for the one who is being chosen
-    dress[placeOf(leg)](rnd, s, k, dice(seed + leg.i)() < 0.5 ? -1 : 1)
+    const place = PLACES[(leg.i + (seed % 4) * (leg.i > 0 ? 1 : 0)) % 4]
+    dress[place](rnd, s, k, dice(seed + leg.i)() < 0.5 ? -1 : 1)
     // the wood below, up to its crowns in mist
     for (let n = 0; n < 3; n++) {
       const x = (n % 2 ? 1 : -1) * rnd.in(5.5, 34)
@@ -230,12 +230,22 @@ export default function makeWorld(look) {
     group, way, spots, pools, put,
     take(name, i) { const { mesh, until } = pools[name]; until[i] = -1e9; mesh.setMatrixAt(i, none); mesh.instanceMatrix.needsUpdate = true },
     get built() { return built },
-    trees: (s) => placeOf(way.legAt(s)) === 'garden',
+    // Trees in a row on this side, a little ahead on a straight past its gate: [from, to], or null.
+    trees(s, side) {
+      const leg = way.legAt(s)
+      if (s < leg.from + 14 || s > leg.to - 20) return null
+      const row = trees.filter((t) => t.x * side > 0 && t.s > s + 6 && t.s < Math.min(s + 36, leg.to)).sort((a, b) => a.s - b.s)
+      if (!row.length || row[0].s > s + 13) return null
+      let to = row[0].s
+      for (const t of row) if (t.s < to + 13) to = t.s
+      return to > row[0].s + 5 ? [row[0].s, to] : null
+    },
     reset(n) {
       seed = n % 100000
       way.clear()
       built = laying = here = way.last.from
       wipe(true)
+      trees = []
     },
     // `s` can lie nearer than the city reaches when somebody makes corners more
     // frequent in the middle of a run: then what is ahead is laid again.
@@ -244,13 +254,14 @@ export default function makeWorld(look) {
         const { from } = way.last
         wipe()
         built = Math.max(from, from + TILE * (Math.floor((runner - from) / TILE) - 3))
+        trees = trees.filter((t) => t.s < built)
       }
       way.bend(s, dir)
     },
     grow(s, sure) {
       here = s
       const goal = Math.min(s + AHEAD, sure - 1)
-      if (built < goal) tidy()
+      if (built < goal) { tidy(); trees = trees.filter((t) => t.s > s) }
       for (let guard = 0; built < goal && guard < 60; guard++) {
         const leg = way.legAt(built + 0.01)
         laying = built + TILE
