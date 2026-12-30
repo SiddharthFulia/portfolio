@@ -80,6 +80,7 @@ export default function Twenty48() {
       score={score}
       best={best}
       status={status}
+      result={size === cfg.size ? undefined : null} // another size is another game: not for the scoreboard
       end={{
         title: 'No moves left',
         text: reached ? `You reached ${target}. The biggest tile says ${most}.` : `The biggest tile says ${most} and is made of ${woodOf(most).name.toLowerCase()}.`,
