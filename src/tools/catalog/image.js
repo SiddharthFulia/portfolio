@@ -1,6 +1,6 @@
 export default [
   // Smaller, larger, another format
-  { slug: "compress-image", name: "Compress an image", short: "Shrink a photo", about: "Make photos lighter, by quality or down to a file size, and see the difference.", kit: "image/shrink", words: "smaller reduce size kb mb optimise photo shrink", takes: ["image"], star: true },
+  { slug: "compress-image", name: "Compress an image", short: "Shrink a photo", about: "Make photos lighter, by quality or down to a file size, and see the difference.", kit: "image/convert", words: "smaller reduce size kb mb optimise photo shrink", takes: ["image"], star: true },
 
   // Shape
   { slug: "crop-image", name: "Crop an image", short: "Crop", about: "Drag the corners, pick a shape or type exact pixels. Works well with a finger too.", kit: "image/shape", words: "cut trim aspect ratio square selection clip photo picture 16:9", takes: ["image"], star: true },
@@ -53,4 +53,23 @@ export default [
   { slug: "kaleidoscope", name: "Kaleidoscope from a photo", about: "Three to twenty four mirrors turn any picture into a star. Drag where they meet.", kit: "image/art", words: "mandala mirror pattern symmetry wallpaper", takes: ["image"] },
   { slug: "ascii-art", name: "Picture to ASCII art", about: "A photo made of letters, as text to paste, as a picture or as a web page in colour.", kit: "image/art", words: "text art letters characters braille terminal", takes: ["image"], also: ["text"] },
   { slug: "stitch-pattern", name: "Cross stitch pattern from a photo", about: "A chart with signs, the colours to buy and how many stitches of each.", kit: "image/art", words: "embroidery beads perler knitting mosaic chart grid craft", takes: ["image"] },
+
+  // Another format
+  { slug: "convert-image", name: "Convert an image", short: "Convert pictures", about: "JPG, PNG, WebP, GIF, BMP, TIFF and ICO from anything the browser can open, many at once.", kit: "image/convert", words: "format change avif heic jpg jpeg png webp gif bmp tiff ico transform batch", takes: ["image"], star: true },
+  { slug: "jpg-to-png", name: "JPG to PNG", about: "Turns photos into PNG without any further loss, one or a hundred.", kit: "image/convert#convertImage", words: "jpeg convert change format lossless", takes: ["image"], preset: { to: "png" } },
+  { slug: "png-to-jpg", name: "PNG to JPG", about: "Smaller files for mail and forms. You choose the colour behind see-through parts.", kit: "image/convert#convertImage", words: "jpeg convert change format smaller", takes: ["image"], preset: { to: "jpeg" } },
+  { slug: "webp-to-jpg", name: "WebP to JPG", about: "For programs that can't open pictures saved from websites.", kit: "image/convert#convertImage", words: "convert change format jpeg web open", takes: ["image"], preset: { to: "jpeg" } },
+  { slug: "webp-to-png", name: "WebP to PNG", about: "Keeps see-through parts and every pixel as it is.", kit: "image/convert#convertImage", words: "convert change format transparent", takes: ["image"], preset: { to: "png" } },
+  { slug: "avif-to-jpg", name: "AVIF to JPG", about: "Opens the newest picture format and saves it so that every program can read it.", kit: "image/convert#convertImage", words: "convert change format jpeg open", takes: ["image"], preset: { to: "jpeg" } },
+  { slug: "image-to-webp", name: "Image to WebP", about: "About a third smaller than JPG at the same quality, for faster websites.", kit: "image/convert#convertImage", words: "convert jpg png change format web speed optimise", takes: ["image"], preset: { to: "webp", quality: 80 } },
+  { slug: "png-to-ico", name: "PNG to ICO", about: "One icon file with four sizes in it, for Windows and websites.", kit: "image/convert#convertImage", words: "favicon icon convert windows exe shortcut", takes: ["image"], preset: { to: "ico" } },
+  { slug: "svg-to-png", name: "SVG to PNG", about: "Drawn anew at the width you want, so it is sharp at any size.", kit: "image/convert", words: "vector convert export jpg webp raster rasterize", takes: ["svg"] },
+  { slug: "image-to-base64", name: "Image to Base64", about: "As a data address, a line of CSS or an HTML tag, and how much longer it gets.", kit: "image/convert", words: "encode data uri url inline embed text", takes: ["image"], also: ["code"] },
+  { slug: "base64-to-image", name: "Base64 to image", about: "Paste the text, see the picture and save it. Finds it inside HTML and CSS too.", kit: "image/convert", words: "decode data uri url show view text picture", also: ["code"] },
+
+  // Another size
+  { slug: "resize-image", name: "Resize an image", short: "Resize", about: "In pixels, percent or by the longest side, with cutting, edges or stretching. Many at once.", kit: "image/convert", words: "scale dimensions width height smaller larger enlarge pixels batch change size", takes: ["image"], star: true },
+  { slug: "responsive-images", name: "Pictures in several sizes for a website", about: "All widths at once and the HTML with srcset that lets each screen load the right one.", kit: "image/convert", words: "srcset responsive sizes img html thumbnails breakpoints", takes: ["image"], also: ["code"] },
+  { slug: "set-dpi", name: "Change the DPI of a picture", about: "Writes 300 dpi or any number into the file. Not one pixel changes.", kit: "image/convert#setDpiTool", words: "resolution print dots per inch 300dpi ppi convert", takes: ["image"] },
+  { slug: "print-size", name: "Print size and pixels", about: "How large a photo can be printed and how many pixels a poster needs, paper by paper.", kit: "image/paper", words: "dpi calculator cm inch resolution megapixel poster a4 photo" },
 ];

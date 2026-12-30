@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { Baby, Brush, CalendarDays, ChartColumn, CircleDot, CircleUserRound, Contrast, Copyright, Crop, Droplets, Eraser, EyeOff, Film, FlipHorizontal2, Focus, Frame, GalleryHorizontal, Gamepad2, Grid2x2, Grid3x3, Heart, ImageDown, Laugh, PaintBucket, Palette, Pencil, Pipette, Proportions, RotateCw, ScanLine, ScanText, Scissors, SlidersHorizontal, Snowflake, Squircle, Stamp, SunMoon, SwatchBook, Terminal, Triangle, Type, WandSparkles, Zap } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Baby, Binary, Brush, CalendarDays, ChartColumn, CircleDot, CircleUserRound, Contrast, Copyright, Crop, Droplets, Eraser, EyeOff, FileCode, FileImage, Film, FlipHorizontal2, Focus, Frame, GalleryHorizontal, GalleryHorizontalEnd, Gamepad2, Grid2x2, Grid3x3, Heart, ImageDown, Laugh, PaintBucket, Palette, Pencil, Pipette, Printer, Proportions, RotateCw, Ruler, Scaling, ScanLine, ScanText, Scissors, Shapes, SlidersHorizontal, Snowflake, Squircle, Stamp, SunMoon, SwatchBook, Terminal, Triangle, Type, WandSparkles, Zap } from "lucide-react";
 
 export default {
   "compress-image": ImageDown,
@@ -45,4 +45,19 @@ export default {
   "kaleidoscope": Snowflake,
   "ascii-art": Terminal,
   "stitch-pattern": Grid2x2,
+  "convert-image": ArrowRightLeft,
+  "jpg-to-png": FileImage,
+  "png-to-jpg": FileImage,
+  "webp-to-jpg": FileImage,
+  "webp-to-png": FileImage,
+  "avif-to-jpg": FileImage,
+  "image-to-webp": FileImage,
+  "png-to-ico": AppWindow,
+  "svg-to-png": Shapes,
+  "image-to-base64": Binary,
+  "base64-to-image": FileCode,
+  "resize-image": Scaling,
+  "responsive-images": GalleryHorizontalEnd,
+  "set-dpi": Printer,
+  "print-size": Ruler,
 };

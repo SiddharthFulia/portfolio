@@ -20,6 +20,9 @@ async function drag(page, thing, dx, dy) {
   const b = await thing.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); await page.mouse.up();
 }
+/** The file inside a data address in the result field. */
+const inText = async (page) => { const t = await page.locator(".tl-out-text").inputValue(); return { t, bytes: Buffer.from(/base64,([A-Za-z0-9+/=]+)/.exec(t)?.[1] ?? t, "base64") }; };
+const u32 = (b, at) => Buffer.from(b).readUInt32BE(at), ascii = (b, at, n) => Buffer.from(b).toString("latin1", at, at + n);
 
 export default {
   "compress-image": [
@@ -256,5 +259,62 @@ export default {
       await page.goto(page.url().split("?")[0] + "?across=64&count=4"); await open(page, help, "photo.jpg"); await result(page, help); await page.getByText("64 × 40 stitches").waitFor();
       help.assert.deepEqual(await page.locator(".im-threads b").allInnerTexts(), ["640", "640", "640", "640"]);
     } },
+  ],
+
+  // Another format
+  "convert-image": [
+    { files: ["photo.jpg"], with: { to: "bmp" }, check: async ([r], { image, assert }) => { assert.equal(ascii(r.bytes, 0, 2), "BM"); assert.equal(Buffer.from(r.bytes).readInt32LE(18), 640); const p = await image(r.bytes, "image/bmp"); near(assert, p.at(100, 300), BLUE, 6, "blue"); } },
+    { files: ["photo.jpg"], with: { to: "gif" }, check: async ([r], { image, assert }) => { assert.equal(ascii(r.bytes, 0, 6), "GIF89a"); const p = await image(r.bytes, "image/gif"); assert.deepEqual([p.width, p.height], [640, 400]); near(assert, p.at(500, 100), GREEN, 10, "green"); } },
+    { files: ["logo.png"], with: { to: "gif" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, "image/gif"); assert.equal(p.at(5, 5)[3], 0, "still see-through"); near(assert, p.at(150, 100), [255, 136, 0, 255], 8, "orange"); } },
+    { files: ["photo.jpg"], with: { to: "tiff" }, check: ([r], { assert }) => { assert.match(ascii(r.bytes, 0, 4), /^(II\*\0|MM\0\*)$/); assert.equal(r.name, "photo.tiff"); } },
+    { files: ["photo.jpg", "broken.png"], with: { to: "png" }, error: /broken\.png: That file is not a picture/ },
+  ],
+  "jpg-to-png": [{ files: ["photo.jpg"], check: async ([r], { image, assert }) => { assert.equal(r.name, "photo.png"); assert.equal(ascii(r.bytes, 1, 3), "PNG"); near(assert, (await image(r.bytes)).at(100, 100), RED, 4, "red"); } }],
+  "png-to-jpg": [{ files: ["logo.png"], with: { back: "#112233" }, check: async ([r], { image, assert }) => { assert.equal(r.name, "logo.jpg"); assert.equal(r.bytes[0], 0xff); near(assert, (await image(r.bytes, "image/jpeg")).at(10, 10), [0x11, 0x22, 0x33], 4, "the colour behind it"); } }],
+  "webp-to-jpg": [{ files: ["tall.webp"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, "image/jpeg"); assert.deepEqual([r.name, p.width, p.height], ["tall.jpg", 200, 600]); assert.ok(p.at(100, 5)[0] < 12 && p.at(100, 594)[0] > 243); } }],
+  "webp-to-png": [{ files: ["tall.webp"], check: ([r], { assert }) => { assert.equal(r.name, "tall.png"); assert.deepEqual([u32(r.bytes, 16), u32(r.bytes, 20)], [200, 600]); } }],
+  "avif-to-jpg": [{ files: ["photo.jpg"], check: ([r], { assert }) => { assert.equal(r.name, "photo.jpg"); assert.equal(ascii(r.bytes, 6, 4), "JFIF"); } }],
+  "image-to-webp": [{ files: ["photo.jpg"], check: async ([r], { image, assert }) => { assert.equal(ascii(r.bytes, 8, 4), "WEBP"); assert.equal((await image(r.bytes, "image/webp")).width, 640); } }],
+  "png-to-ico": [{ files: ["logo.png"], check: ([r], { assert }) => { const b = Buffer.from(r.bytes); assert.deepEqual([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)], [0, 1, 4], "an icon with four pictures"); assert.deepEqual([6, 22, 38, 54].map((at) => b[at]), [16, 32, 48, 0]); assert.equal(ascii(b, b.readUInt32LE(18) + 1, 3), "PNG"); } }],
+  "svg-to-png": [
+    { files: ["drawing.svg"], with: { width: 600 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.deepEqual([r.name, p.width, p.height], ["drawing-600.png", 600, 400]); } },
+    { files: ["drawing.svg"], with: { width: 0 }, error: /width from 1/ },
+    { files: ["broken.svg"], error: /mistake|not an SVG/ },
+  ],
+  "image-to-base64": [
+    { do: async (page, { file, assert }) => { await page.locator(".tl-page input[type=file]").setInputFiles(file("logo.png")); await page.locator(".tl-out-text").waitFor(); const { t, bytes } = await inText(page); assert.match(t, /^data:image\/png;base64,/); assert.equal(Buffer.compare(bytes, file("logo.png").buffer), 0, "the very same bytes"); } },
+    { files: ["broken.png"], error: /not a picture/ },
+  ],
+  "base64-to-image": [
+    { do: async (page, { file, assert, save }) => { await page.locator(".tl-area").first().fill(`<img src="data:image/png;base64,${file("logo.png").buffer.toString("base64")}" alt="">`); await page.getByText("300 × 200 px").waitFor(); const r = await save(page.getByRole("button", { name: "Download" })); assert.equal(r.name, "picture.png"); assert.equal(Buffer.compare(Buffer.from(r.bytes), file("logo.png").buffer), 0); } },
+    { do: async (page) => { await page.locator(".tl-area").first().fill("iVBORw0KGgo*AAA"); await page.getByText("At place 12 there is “*”").waitFor(); await page.locator(".tl-area").first().fill("SGVsbG8gd29ybGQ="); await page.getByText("is not a picture").waitFor(); } },
+  ],
+
+  // Another size
+  "resize-image": [
+    { files: ["photo.jpg"], with: { width: 320 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([r.name, p.width, p.height], ["photo-320x200.jpg", 320, 200]); near(assert, p.at(50, 50), RED, 6, "red"); } },
+    { files: ["photo.jpg"], with: { width: 300, height: 300, fit: "cut", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); assert.deepEqual([p.width, p.height], [300, 300]); near(assert, p.at(5, 5), RED, 8, "no edge"); } },
+    { files: ["photo.jpg"], with: { width: 300, height: 300, fit: "pad", back: "#ff00ff", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes); near(assert, p.at(150, 5), [255, 0, 255], 1, "the edge"); near(assert, p.at(50, 100), RED, 8, "the picture"); } },
+    { files: ["photo.jpg"], with: { how: "percent", percent: 25 }, check: async ([r], { image }) => (await image(r.bytes, r.type)).width === 160 },
+    { files: ["photo.jpg", "tall.webp"], with: { how: "edge", edge: 300 }, check: (out, { assert }) => assert.deepEqual(out.map((r) => r.name), ["photo-300x188.jpg", "tall-100x300.webp"]) },
+    { files: ["photo.jpg"], with: { width: "", height: "" }, error: /width, a height or both/ },
+  ],
+  "responsive-images": [
+    { files: ["photo.jpg"], with: { widths: "160, 320, 1200", alt: 'A "quoted" view' }, check: async (out, { image, assert }) => { assert.deepEqual(out.map((r) => r.name), ["photo-160.webp", "photo-320.webp", "photo-640.webp"]); assert.equal((await image(out[0].bytes, out[0].type)).height, 100); } },
+    { do: async (page, { file, assert }) => { await page.getByRole("button", { name: /Try it with/ }).first().click(); await page.locator(".tl-out-text").waitFor(); const t = await page.locator(".tl-out-text").inputValue(); assert.match(t, /srcset="example-mountain-400\.webp 400w,\s+example-mountain-800\.webp 800w"/); assert.match(t, /width="1120" height="640"/); assert.ok(file); } },
+    { files: ["photo.jpg"], with: { widths: "wide" }, error: /as numbers/ },
+  ],
+  "set-dpi": [
+    // 300 dots per inch are 300 / 0.0254 = 11811 per metre
+    { files: ["logo.png"], with: { dpi: "300" }, check: async ([r], { image, assert, file }) => { const at = Buffer.from(r.bytes).indexOf("pHYs"); assert.ok(at > 0); assert.deepEqual([u32(r.bytes, at + 4), u32(r.bytes, at + 8), r.bytes[at + 12]], [11811, 11811, 1]); const a = await image(r.bytes), b = await image(file("logo.png").buffer); assert.deepEqual(a.at(150, 100), b.at(150, 100)); } },
+    { files: ["photo.jpg"], with: { dpi: "own", own: 240 }, check: ([r], { assert, file }) => { assert.deepEqual([...r.bytes.slice(13, 18)], [1, 0, 240, 0, 240], "dots per inch, 240 each way"); assert.equal(Buffer.compare(Buffer.from(r.bytes.slice(-2000)), file("photo.jpg").buffer.subarray(-2000)), 0, "the picture itself is untouched"); } },
+    { files: ["photo.jpg"], with: { dpi: "own", own: "many" }, error: /from 1 to 9999/ },
+  ],
+  "print-size": [
+    { with: { w: "4000", h: "3000" }, want: "33.9 × 25.4 cm" }, // 4000 / 300 x 2.54 = 33.87
+    { with: { w: "3000", h: "2400", unit: "in" }, want: "10 × 8 in" },
+    { with: { ask: "px", a: "10", b: "8", unit: "in" }, want: "3000 × 2400" },
+    { with: { ask: "px", a: "21", b: "29.7" }, want: "2481 × 3508" }, // A4 at 300 dpi, rounded up
+    { with: { w: "wide" }, error: /width of the picture as a number/ },
   ],
 };

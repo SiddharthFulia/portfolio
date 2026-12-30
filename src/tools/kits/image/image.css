@@ -166,3 +166,4 @@
 .im-new { position: absolute; z-index: 3; border: 2px dashed #fff; box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.5), inset 0 0 0 1.5px rgb(0 0 0 / 0.35); background: rgb(255 255 255 / 0.18); pointer-events: none; } .im-new[data-round] { border-radius: 50%; }
 .im-again { justify-self: start; min-height: 44px; }
 .im-share { font-size: 0.75rem; }
+.im-decoded { display: grid; gap: 1rem; }
