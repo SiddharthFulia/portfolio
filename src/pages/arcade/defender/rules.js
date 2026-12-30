@@ -9,6 +9,7 @@
 export const LAND = 3600, H = 480, SEEN = 720 // SEEN: what bombs and enemies count as near
 export const GROUND = 400, SKY = 44 // the people stand on 390; nobody flies above SKY
 export const FEET = GROUND - 10, SAFE = 60, LIVES = 3, WARPS = 3, MOST_BOMBS = 5, DEEP = 60
+const PULL = 0.05, FASTEST = 3 // how a fall begins, and how it ends: at an even 3 nobody could ever be caught
 export const PAYS = { lander: 150, mutant: 250, caught: 500 }
 
 export const DIFFICULTIES = {
@@ -51,6 +52,7 @@ function drop(l, tell) {
   if (!p || p.by !== l) return
   p.by = null
   p.falls = true
+  p.vy = 0
   p.from = p.y
   tell('falls', p)
 }
@@ -114,7 +116,8 @@ function walk(s, tell) {
   for (const p of s.people) {
     if (!p.alive) continue
     if (p.by) { p.x = p.by.x; p.y = p.by.y + 18 } else if (p.falls) {
-      p.y += 3
+      p.vy = Math.min(FASTEST, p.vy + PULL)
+      p.y += p.vy
       if (p.y >= FEET) {
         p.y = FEET
         p.falls = false

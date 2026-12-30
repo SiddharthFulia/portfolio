@@ -32,6 +32,11 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   ok(`${mode}: a wave can be cleared`, runs.some(({ s }) => s.wave > 1), `middle: wave ${middle(runs.map(({ s }) => s.wave))}, ${middle(runs.map(({ s }) => s.score))} points, ${Math.round(middle(runs.map((r) => r.seconds)))} s; ${sum('taken')} taken, ${sum('caught')} caught, ${sum('mutant')} mutants`)
 }
 {
+  let fell = 0, caught = 0
+  for (let k = 1; k <= 60; k++) play(DIFFICULTIES.Medium, k, { each: (s, what) => { if (what === 'falls') fell++; if (what === 'caught') caught++ } })
+  ok('whoever flies to somebody who falls can catch them', caught > fell / 5, `${caught} of ${fell}`)
+}
+{
   let close = LAND, waves = 0
   for (let k = 1; k <= 40; k++) play(DIFFICULTIES.Medium, k, { each: (s, what) => { if (what === 'wave') { waves++; for (const l of s.landers) close = Math.min(close, Math.abs(apart(l.x, s.ship.x))) } } })
   ok('a new wave starts beyond the stage', close >= SEEN / 2, `${waves} waves, nearest ${Math.round(close)} away`)
@@ -52,7 +57,7 @@ const carry = (s, x, y) => { const p = s.people[0], l = { x, y, lifts: true, to:
   const [q, m] = carry(Object.assign(s, { people: s.people.slice(1) }), wrap(s.ship.x + 1200), FEET - 18 - DEEP + 8); s.shots.push({ x: m.x - 5, y: m.y, vx: 5, life: 9 }); run(s, 100); ok('from low down they do', q.alive && q.y === FEET && s.lost === 1)
 }
 {
-  const s = scene(), [p, l] = carry(s, s.ship.x, s.ship.y - 60); s.shots.push({ x: l.x - 5, y: l.y, vx: 5, life: 9 }); const was = s.score; run(s, 30)
+  const s = scene(), [p, l] = carry(s, s.ship.x, s.ship.y - 60); s.shots.push({ x: l.x - 5, y: l.y, vx: 5, life: 9 }); const was = s.score; run(s, 60)
   ok('catching somebody pays 500, and they are safe', p.alive && !p.falls && p.y === FEET && s.caught === 1 && s.score - was === PAYS.lander + PAYS.caught)
 }
 {
