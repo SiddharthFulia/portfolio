@@ -18,14 +18,14 @@ import { fillStage } from '../../components/arcade/stageCanvas'
 import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './centipede/board'
-import { CUSTOM_SCHEMA, DIFFICULTIES, LIVES } from './centipede/rules'
+import { CUSTOM_SCHEMA, DIFFICULTIES, GOAL, LIVES } from './centipede/rules'
 
 const RULES = [
-  { heading: 'Goal', body: 'Shoot every part of the centipede before it touches you. Then the next one comes: longer, up to four parts, and faster from wave to wave.' },
+  { heading: 'Goal', body: 'Shoot every part of the centipede before it touches you. Then the next one comes: longer, up to four parts, and faster every second wave. Shoot ten of them and you have won. After that you can go on with the same run, for as long as your beetles last.' },
   { heading: 'Controls', body: 'The arrow keys or W A S D move the beetle on the sandy path. Space, Z or Enter shoots, for as long as you hold it. With the mouse the beetle walks to the pointer and the button shoots. On a phone use the buttons, or drag on the board: the beetle walks a little above your finger and shoots. P pauses, R starts again.' },
   { heading: 'Centipede', body: 'The head pays 100, every other part 10. A part you hit turns into a mushroom. Hit in the middle, the centipede falls in two, and the rear half grows a head of its own.' },
   { heading: 'Mushrooms', body: 'Where a mushroom or a birch is in its way, the centipede goes one row down and turns round. A mushroom takes four shots and pays 1.' },
-  { heading: 'Spider', body: 'It scurries over your path and eats mushrooms. It pays 300, 600 from close by and 900 from right in front of it.' },
+  { heading: 'Spider', body: 'It scurries over your path and eats mushrooms. It always comes from the side that is further away from you. It pays 300, 600 from close by and 900 from right in front of it.' },
   { heading: 'Flea', body: 'When fewer than 25 healthy mushrooms are left, a flea falls straight down and leaves new ones behind. It takes two shots and pays 200.' },
   { heading: 'Scorpion', body: 'It crosses the wood and poisons the mushrooms it touches: they turn violet. A centipede that meets one comes straight down to you. The scorpion pays 1,000.' },
   { heading: 'Beetles', body: 'You have three, and one more at 12,000 points. A new one starts in the middle, and for a second and a half nothing can hurt it: that is the ring of light around it.' },
@@ -42,7 +42,7 @@ export default function Centipede() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('centipede'))
   const [custom, setCustom] = useState(() => savedCustom('centipede', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
-  const [status, setStatus] = useState('ready') // ready | playing | paused | over
+  const [status, setStatus] = useState('ready') // ready | playing | paused | won | over
   const [ui, setUi] = useState({ score: 0, lives: LIVES, wave: 1 })
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef({})
@@ -57,19 +57,24 @@ export default function Centipede() {
 
   const numbers = useMemo(() => [{ label: 'Beetles', value: ui.lives, Icon: Bug, low: ui.lives === 1 }], [ui.lives])
   const last = { centipede: 'The centipede got the last beetle.', spider: 'The spider got the last beetle.', flea: 'A flea fell on the last beetle.' }[ui.why]
-  const end = { text: `${last} ${ui.shot} ${ui.shot === 1 ? 'part' : 'parts'} of centipedes shot with ${ui.fired} shots.` }
+  const count = `${ui.shot} ${ui.shot === 1 ? 'part' : 'parts'} of centipedes shot with ${ui.fired} shots.`
+  const end = status === 'won' ? {
+    title: 'The wood is quiet',
+    text: `Ten centipedes, and ${ui.lives === 1 ? 'the last beetle is still there' : `${ui.lives} beetles left`}. ${count}`,
+    action: 'Go on', onAction: () => board.current.goOn(), other: 'New game', onOther: again,
+  } : { text: `${last} ${ui.wave > GOAL ? 'You had won already. ' : ''}${count}` }
   const hold = (key) => (down) => { keys.current[key] = down; if (down) board.current.press(key) }
 
   return (
     <GameShell
       slug="centipede"
       title="Centipede"
-      goal="Shoot every part of the centipede before it reaches you."
+      goal="Shoot ten centipedes, part by part, before one reaches you."
       category="Retro"
       hue="#a8d95a"
       score={ui.score}
       levelLabel="Wave"
-      level={ui.wave}
+      level={ui.wave > GOAL ? ui.wave : `${ui.wave} of ${GOAL}`}
       numbers={numbers}
       status={status}
       soundOn={soundOn}
