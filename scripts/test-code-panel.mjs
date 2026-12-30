@@ -10,6 +10,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { build } from 'esbuild'
+import { FIXTURES } from './algorithms/fixtures.mjs'
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
 const raw = { name: 'raw', setup(b) {
@@ -17,7 +18,7 @@ const raw = { name: 'raw', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: readFileSync(decodeURIComponent(a.path), 'utf8'), loader: 'text' }))
 } }
 const { outputFiles } = await build({
-  stdin: { contents: `import { judge, faultSaid } from './src/algorithms/run/judge.js'; import { dropPython } from './src/algorithms/run/here.js'; import { typed, parse, problemWith } from './src/algorithms/code/values.js'; import problem from './src/algorithms/problems/hashing/pair-with-given-sum.js'; Object.assign(window, { judge, faultSaid, dropPython, typed, parse, problemWith, problem })`, resolveDir: process.cwd() },
+  stdin: { contents: `import { judge, faultSaid } from './src/algorithms/run/judge.js'; import { dropPython } from './src/algorithms/run/here.js'; import { typed, parse, problemWith } from './src/algorithms/code/values.js'; import problem from './src/algorithms/problems/hashing/pair-with-given-sum.js'; import { FIXTURES } from './scripts/algorithms/fixtures.mjs'; Object.assign(window, { made: Object.fromEntries(FIXTURES.map((p) => [p.slug, p])), judge, faultSaid, dropPython, typed, parse, problemWith, problem })`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'iife', plugins: [raw], define: { 'import.meta.env': '{"VITE_BE_URL":"http://panel.test/api"}' },
 })
 const HOME = 'http://panel.test/', PY = process.env.PYODIDE
@@ -40,14 +41,15 @@ await page.evaluate(() => { localStorage.setItem('mine', 'secret'); document.coo
 let bad = 0
 const say = (ok, name, text) => { if (!ok) bad++; console.log(`${ok ? '  ok ' : 'FAIL '} ${name.padEnd(34)} ${text}`) }
 /** Runs code against two samples and gives back what the page would show. */
-const run = (lang, code, { stopAfter } = {}) => page.evaluate(async ([lang, code, stopAfter]) => {
+const run = (lang, code, { stopAfter, task } = {}) => page.evaluate(async ([lang, code, stopAfter, task]) => {
   gap = 0
+  const problem = made[task] ?? window.problem
   const t = performance.now(), stop = new AbortController()
   if (stopAfter) setTimeout(() => stop.abort(), stopAfter)
   const out = await judge({ lang, problem, code, signal: stop.signal, tests: problem.examples.slice(0, 2).map((e, i) => ({ name: `Sample ${i + 1}`, group: 'sample', input: e.in, want: e.out })) })
   const first = out.fault ?? out.tests.find((t) => t.fault) ?? {}
-  return { status: out.tests.map((t) => t.status).join(' '), passed: !!out.passed, stopped: !!out.stopped, said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
-}, [lang, code, stopAfter])
+  return { changed: out.tests.map((t) => t.changed ?? '-').join(' '), status: out.tests.map((t) => t.status).join(' '), passed: !!out.passed, stopped: !!out.stopped, said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
+}, [lang, code, stopAfter, task])
 const workers = () => page.workers().length
 
 const right = { js: 'function findPair(nums, target) { const at = new Map(); for (let i = 0; i < nums.length; i++) { if (at.has(target - nums[i])) return [at.get(target - nums[i]), i]; at.set(nums[i], i) } return [] }',
@@ -64,8 +66,18 @@ ${list.map(([name, code]) => `t(${JSON.stringify(name)}, () => { ${code} })`).jo
 console.log(out.filter((x) => x.endsWith('WORKED')).join(', ') || 'all ${list.length} BLOCKED')
 ${right.js}`
 
+// Made-up tasks: a linked list that runs in a circle, and inputs that have to stay as they were.
+const inputs = async (lang) => {
+  const [ring, same, tree] = ['ring', 'stays', 'tree'].map((n) => FIXTURES.find((p) => p.slug === `fixture-${n}`)), of = (p) => p.approaches[0].code[lang]
+  await expect(lang, 'a linked list with a circle', of(ring), (r) => r.passed, { task: ring.slug })
+  await expect(lang, 'a tree, mirrored in place', of(tree), (r) => r.passed, { task: tree.slug })
+  await expect(lang, 'an input that stays as it was', of(same), (r) => r.passed && r.changed === '- -', { task: same.slug })
+  await expect(lang, 'an input that is changed', same.spoils[lang], (r) => r.status === 'wrong wrong' && !/-/.test(r.changed), { task: same.slug })
+}
+
 /* ── JavaScript ── */
 await expect('js', 'the right solution', right.js, (r) => r.passed)
+await inputs('js')
 await expect('js', 'a wrong answer', 'function findPair() { return [0, 0] }', (r) => r.status === 'wrong wrong')
 await expect('js', 'endless loop', 'function findPair(a) {\n  let i = 0\n  while (true) {\n    i++\n  }\n}', has('Stopped after 3 seconds in line 3'))
 await expect('js', 'endless loop that catches', 'function findPair() { for (;;) { try { for (;;) {} } catch {} } }', has('Stopped after 3 seconds'))
@@ -109,6 +121,7 @@ say(workers() === 0 && (await run('js', right.js)).passed, 'js: ten runs in a ro
 if (PY) {
   const py = (body) => `def find_pair(nums, target):\n${body.split('\n').map((l) => `    ${l}`).join('\n')}`
   await expect('python', 'the right solution', right.python, (r) => r.passed)
+  await inputs('python')
   await expect('python', 'again, already loaded', right.python, (r) => r.passed && r.ms < 1500)
   await expect('python', 'endless loop', py('while True:\n    pass'), has('Stopped after 6 seconds in line'))
   await expect('python', 'endless loop that catches', py('while True:\n    try:\n        while True:\n            pass\n    except BaseException:\n        pass'), has('Stopped after 6 seconds'))
