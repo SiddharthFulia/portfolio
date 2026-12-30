@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { still } from '../redesign/motion'
-import { Act, Choice, Deck, Dial, Label, Legend, Words } from './kit'
+import { Act, Choice, Deck, Dial, Label, Legend, Words, useSettings } from './kit'
 
 // Shows a list of steps one after the other; with reduced motion it goes to the end at once.
 function useSteps() {
@@ -79,6 +79,7 @@ function FibSection({ picker }) {
   const [n, setN] = useState(12)
   const [done, setDone] = useState(-1)   // how many cells are filled, minus one
   const { running, play, stop } = useSteps()
+  useSettings({ problem: 'fib', n })
 
   const table = [0, 1]
   for (let i = 2; i <= n; i++) table[i] = table[i - 1] + table[i - 2]
@@ -130,6 +131,7 @@ function LCSSection({ picker }) {
   const [current, setCurrent] = useState(null)
   const [result, setResult] = useState(null)
   const { running, play, stop } = useSteps()
+  useSettings({ problem: 'lcs', first: s1.toUpperCase(), second: s2.toUpperCase() })
 
   const run = useCallback(() => {
     if (!s1 || !s2) return
@@ -230,6 +232,7 @@ function KnapsackSection({ picker }) {
   const [current, setCurrent] = useState(null)
   const [result, setResult] = useState(null)
   const { running, play, stop } = useSteps()
+  useSettings({ problem: 'knapsack', capacity })
 
   const run = useCallback(() => {
     setSelected([])

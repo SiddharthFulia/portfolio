@@ -44,6 +44,8 @@ export const LAB_KITS = {
   heap: ALGO,
   graph: ALGO,
   dp: ALGO,
+  tictactoe: ALGO,
+  code: ['javascript', 'typescript'],
   matrix: [...UI, 'python'],
   wave: [...UI, 'python'],
   neural: UI,
@@ -51,3 +53,9 @@ export const LAB_KITS = {
 }
 
 export const kitsOf = (demo) => LAB_KITS[demo] ?? []
+
+/** "React, Next.js and Vue", or '' for a demo without code. */
+export const kitNames = (demo) => {
+  const names = KITS.filter((k) => kitsOf(demo).includes(k.id) && k.id !== 'tailwind').map((k) => k.name)
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join()
+}

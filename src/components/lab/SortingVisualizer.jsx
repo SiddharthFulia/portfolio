@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { still } from '../redesign/motion'
-import { Act, Choice, Deck, Dial, Facts, Legend } from './kit'
+import { Act, Choice, Deck, Dial, Facts, Legend, useSettings } from './kit'
 
 const ALGOS = ['Bubble', 'Selection', 'Insertion', 'Quick', 'Merge']
 const N = 70
@@ -35,6 +35,8 @@ const SortingVisualizer = () => {
   const [speed, setSpeed] = useState(60)
   const [stats, setStats] = useState({ comparisons: 0, swaps: 0 })
   const stopRef = useRef(false)
+
+  useSettings({ method: algo.toLowerCase() })
 
   const speedRef = useRef(speed)
   speedRef.current = speed

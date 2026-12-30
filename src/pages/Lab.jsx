@@ -16,7 +16,7 @@ import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import LabCluster from '../components/effects/momentum/LabCluster'
 import { COUNTS } from '../data/counts'
 import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
-import { KITS, kitsOf } from '../data/labKits'
+import { KITS, kitNames, kitsOf } from '../data/labKits'
 import { SettingsContext, useNewSettings } from '../components/lab/code/settings'
 import '../styles/bench.css'
 import '../styles/lab.css'
@@ -117,10 +117,6 @@ const firstKit = (demo) => {
   const saved = savedKits()[familyOf(own[0])]
   return own.includes(saved) ? saved : own[0]
 }
-const kitNames = (demo) => {
-  const names = KITS.filter((k) => kitsOf(demo.id).includes(k.id) && k.id !== 'tailwind').map((k) => k.name)
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-}
 
 /* ── The open demo: its name, the way back, the ones before and after it, the
  * demo itself on a stage, and its code beside it. ── */
@@ -170,7 +166,7 @@ function OpenDemo({ demo, onOpen, onClose, kit, onKit }) {
             <Button variant={open ? 'secondary' : 'primary'} className='!min-h-[52px] !px-7 !text-base max-sm:w-full' icon={<CodeOutlined />} aria-expanded={open} onClick={() => onKit(open ? null : firstKit(demo))}>
               {open ? 'Hide the code' : 'Get the code'}
             </Button>
-            {!open && <p className='mt-2 text-sm text-ink-2 sm:max-w-[34ch]'>{kitNames(demo)}</p>}
+            {!open && <p className='mt-2 text-sm text-ink-2 sm:max-w-[34ch]'>{kitNames(demo.id)}</p>}
           </div>
         )}
       </div>
@@ -285,7 +281,7 @@ const Lab = () => {
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
               <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
-                {DEMOS.length} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.
+                {DEMOS.length} demos to play with, from northern lights to a SQL prompt. Most of them give you their code: React, Next.js, Vue, Svelte, Angular or plain HTML, and Python, Java or C++ for the algorithms.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}

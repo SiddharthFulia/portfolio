@@ -898,6 +898,7 @@ export async function adminServerStats() { try { const data = await get(ENDPOINT
 export async function adminDbStats() { try { const data = await get(ENDPOINTS.ADMIN_DB_STATS, {}, { timeout: 15000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminDiskStats() { try { const data = await get(ENDPOINTS.ADMIN_DISK_STATS, {}, { timeout: 20000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminMeshStats() { try { const data = await get(ENDPOINTS.ADMIN_MESH_STATS, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function adminLabCopies(weeks) { try { const data = await get(ENDPOINTS.ADMIN_LAB_COPIES, { weeks }, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 // Cloudinary management (§74) — Settings → Cloudinary tab.
 export async function adminCloudinaryUsage() { try { const data = await get(ENDPOINTS.ADMIN_CLOUDINARY_USAGE, {}, { timeout: 10000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function adminCloudinaryResources({ type = 'video', prefix = 'ai-videos', max = 30, next } = {}) {

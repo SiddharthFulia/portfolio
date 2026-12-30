@@ -125,7 +125,8 @@ const fieldsOf = (fields) => fields.map((f) => {
 const PAGE_GROUPS = CATEGORIES.filter((c) => c.id !== 'ai').map((c) => ({ label: c.label, items: ROUTES.filter((r) => r.cat === c.id && !r.drawer && !r.inside && r.path !== '/chess') }))
 const aboutPage = (r) => [r.blurb, NEEDS[r.path]]
 const aiLines = (studio) => studio.tools.map((t) => line(t.name, t.path, t.blurb, AI_RUNS[t.id]))
-const groupLines = (groups, notes = (i) => [i.blurb]) => groups.flatMap((g) => [`### ${g.label}`, '', ...g.items.map((i) => line(i.title, i.path, ...notes(i))), ''])
+const aboutItem = (i) => [i.blurb, i.kits && `Its code to copy: ${i.kits}`]
+const groupLines = (groups, notes = aboutItem) => groups.flatMap((g) => [`### ${g.label}`, '', ...g.items.map((i) => line(i.title, i.path, ...notes(i))), ''])
 
 /** file name → text. Whatever is wrong with the texts above is checked by check-workbench.mjs, not here: a build never stops for it. */
 export async function llmsFiles(fields) {
@@ -204,7 +205,7 @@ export async function llmsFiles(fields) {
     PAGE_GROUPS.flatMap((g) => [`## ${g.label}`, '', ...g.items.map((r) => line(r.title, r.path, ...aboutPage(r))), '']),
     '## AI Studios', '', line('AI Studios', '/ai', routeAt('/ai').blurb), AI_STUDIOS.flatMap(aiLines), '',
     '## Chess', '', line('Chess', '/chess', chess.blurb), EXTRAS['/chess'].map((i) => line(i.title, i.path, i.blurb)), '',
-    Object.keys(COLLECTIONS).filter((k) => k !== 'tools').flatMap((id) => [`## ${drawer(id).title}`, '', line(drawer(id).title, drawer(id).path, drawer(id).blurb), ...COLLECTIONS[id].flatMap((g) => g.items.map((i) => line(i.title, i.path, i.blurb))), '']),
+    Object.keys(COLLECTIONS).filter((k) => k !== 'tools').flatMap((id) => [`## ${drawer(id).title}`, '', line(drawer(id).title, drawer(id).path, drawer(id).blurb), ...COLLECTIONS[id].flatMap((g) => g.items.map((i) => line(i.title, i.path, ...aboutItem(i)))), '']),
     '## Lookups of the OSINT Hub', '', EXTRAS['/osint'].map((i) => line(i.title, i.path, i.blurb)), '',
     shelves.flatMap((c, n) => [`## Tools: ${c.label}`, '', ...(n ? [] : [line('Tools', '/tools', drawer('tools').blurb)]), ...c.own.map((t) => line(t.name, t.path, ...aboutTool(t))), '']))
 
