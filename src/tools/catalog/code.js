@@ -58,4 +58,15 @@ export default [
   { slug: "hreflang-tags", name: "Hreflang tags", about: "The tags for the languages of a page, with every code checked.", kit: "code/site", words: "language country international seo alternate generator" },
   { slug: "meta-tags", name: "Meta tags with preview", about: "Title, description and link preview, shown as a search result and as a shared card.", kit: "code/snippets", words: "open graph og twitter card seo generator title description snippet serp" },
   { slug: "structured-data", name: "Structured data maker", about: "JSON-LD for articles, products, questions, shops, events and recipes.", kit: "code/snippets", words: "schema.org json-ld rich results generator seo faq breadcrumb" },
+  // Identifiers
+  { slug: "uuid-generator", name: "UUID generator", short: "UUID", about: "Random, sorted by time or always the same for a name: versions 4, 7 and 5, one or a thousand.", kit: "code/ids", words: "guid v4 v7 v5 unique id random rfc 9562", star: true },
+  { slug: "ulid-generator", name: "ULID generator", about: "Ids of 26 letters and digits that sort by the time they were made.", kit: "code/ids", words: "unique id sortable timestamp crockford" },
+  { slug: "nanoid-generator", name: "Short random ids", about: "Ids with your length and your signs, and how long until two of them are equal.", kit: "code/ids", words: "nanoid nano id token random string collision unique" },
+  { slug: "id-reader", name: "Id reader", about: "Paste a UUID, ULID, ObjectId or snowflake and see what it is and when it was made.", kit: "code/ids", words: "uuid decode ulid mongodb objectid discord snowflake twitter timestamp version" },
+  // Around a project
+  { slug: "branch-name", name: "Git branch name", about: "A tidy branch name from a ticket and a few words, with the commands to make it.", kit: "code/project", words: "git branch generator slug feature ticket jira" },
+  { slug: "commit-message", name: "Commit message writer", about: "Kind, headline and reason in the usual form, wrapped at 72 and checked while you type.", kit: "code/project", words: "git conventional commits generator changelog feat fix" },
+  { slug: "gitignore-maker", name: "Gitignore maker", about: "Switch on what you work with and get one .gitignore without doubles.", kit: "code/project", words: "git ignore generator template node python java macos" },
+  { slug: "license-texts", name: "Open source licence texts", about: "MIT, ISC, BSD, zlib and others with your name in them, and what each one allows.", kit: "code/project", words: "license licence mit bsd apache isc unlicense generator open source" },
+  { slug: "readme-maker", name: "README maker", about: "The parts a reader looks for, filled in and written as Markdown.", kit: "code/project", words: "readme markdown generator template github documentation" },
 ];

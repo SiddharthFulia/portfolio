@@ -454,4 +454,64 @@ export default {
     { with: { kind: "shop", open: "9 to 5" }, error: /Mo-Fr 09:00-18:00/ },
     { with: { kind: "product", price: "cheap" }, error: /as a number/ },
   ],
+  // ── Identifiers ──
+  "uuid-generator": [
+    { with: { kind: "5" }, want: "2ed6657d-e927-568b-95e1-2665a8aea6a2" }, // RFC 9562, A.4
+    { with: { kind: "5", space: "url", name: "té" }, want: "e2fc2349-b81d-5595-8907-a4711d505004" }, // python's uuid
+    { with: { n: "200" }, want: (r) => { const l = r.text.split("\n"); return new Set(l).size === 200 && l.every((x) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x)); } },
+    { with: { kind: "7", n: "3" }, want: (r) => r.text.split("\n").every((x) => /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab]/.test(x) && Math.abs(parseInt(x.replace(/-/g, "").slice(0, 12), 16) - Date.now()) < 5000) },
+    { with: { n: "0" }, error: /from 1 to 1,000/ },
+    { with: { kind: "5", space: "own", own: "tea" }, error: /UUID itself/ },
+  ],
+  "ulid-generator": [
+    { with: { n: "50" }, want: (r) => r.text.split("\n").every((x) => /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(x)) },
+    { with: { when: "at", at: "2016-07-30T00:00", n: "1" }, want: (r) => { let ms = 0; for (const c of r.text.slice(0, 10)) ms = ms * 32 + "0123456789ABCDEFGHJKMNPQRSTVWXYZ".indexOf(c); return ms === new Date("2016-07-30T00:00").getTime(); } },
+    { with: { when: "at", at: "1950-01-01T00:00" }, error: /after 1970/ },
+  ],
+  "nanoid-generator": [
+    { want: (r) => r.text.split("\n").length === 5 && r.text.split("\n").every((x) => /^[\w-]{21}$/.test(x)) && r.stats[0][1] === "126" }, // 21 signs of 6 bits
+    { with: { set: "own", own: "ab", length: 40, n: "1" }, want: /^[ab]{40}$/ },
+    { with: { set: "own", own: "aaa" }, error: /two different signs/ },
+  ],
+  "id-reader": [ // the examples of RFC 9562, the ULID specification and the makers
+    { with: { id: "C232AB00-9414-11EC-B3C8-9F6BDECED846" }, want: (r) => r.big.value === "UUID version 1" && /22 Feb 2022, 19:22:22/.test(r.rows[1][1]) },
+    { with: { id: "1EC9414C-232A-6B00-B3C8-9F6BDECED846" }, want: (r) => r.big.value === "UUID version 6" && /22 Feb 2022, 19:22:22/.test(r.rows[1][1]) },
+    { want: (r) => r.big.value === "UUID version 7" && /22 Feb 2022, 19:22:22/.test(r.rows[1][1]) },
+    { with: { id: "01ARYZ6S41TSV4RRFFQ69G5FAV" }, want: (r) => r.big.value === "A ULID" && /30 Jul 2016, 22:36:16/.test(r.rows[0][1]) }, // 1469918176385
+    { with: { id: "507f1f77bcf86cd799439011" }, want: (r) => r.big.value === "A MongoDB ObjectId" && /17 Oct 2012, 21:13:27/.test(r.rows[0][1]) },
+    { with: { id: "175928847299117063" }, want: (r) => /Discord/.test(r.big.value) && /30 Apr 2016, 11:18:25/.test(r.rows[0][1]) },
+    { with: { id: "tea" }, error: /3 characters: a UUID has 36/ },
+  ],
+  // ── Around a project ──
+  "branch-name": [
+    { want: (r) => r.big.value === "feature/TEA-42-let-guests-order-without-an-account" },
+    { with: { kind: "fix", ticket: "#7", what: "Crème brûlée isn’t shown / broken…" }, want: (r) => r.big.value === "fix/7-creme-brulee-isnt-shown-broken" },
+    { with: { most: 30 }, want: (r) => r.big.value === "feature/TEA-42-let-guests" },
+    { with: { kind: "", ticket: "", what: "a..b~c^d:e" }, want: (r) => r.big.value === "a-b-c-d-e" }, // signs git does not take
+    { with: { ticket: "", what: "" }, error: /few words/ },
+    { with: { from: "my branch" }, error: /does not allow/ },
+  ],
+  "commit-message": [ // conventionalcommits.org 1.0.0
+    { with: { why: "", refs: "42, 43" }, want: "feat(cart): let guests order without an account\n\nCloses #42\nCloses #43\n" },
+    { with: { why: "", refs: "", scope: "", breaks: "the old address is gone" }, want: "feat!: let guests order without an account\n\nBREAKING CHANGE: the old address is gone\n" },
+    { want: (r) => r.text.split("\n").every((l) => l.length <= 72) },
+    { with: { what: "Added a search field." }, want: (r) => finds("warn", /as an order/)({ node: r.node }) && finds("warn", /full stop/)({ node: r.node }) },
+    { with: { what: "" }, error: /few words/ },
+  ],
+  "gitignore-maker": [
+    { want: (r) => { const l = r.text.split("\n").filter((x) => x && !x.startsWith("#")); return l.includes("node_modules/") && l.includes("!.env.example") && new Set(l).size === l.length; } },
+    { with: { java: true, rust: true, net: true }, want: (r) => r.text.split("\n").filter((l) => l === "target/").length === 1 },
+    { with: { env: false, node: false, web: false, mac: false, win: false }, error: /at least one/ },
+  ],
+  "license-texts": [ // compared word for word with the texts in the packages acorn, d3-array, tslib, ieee754 and zlib
+    { with: { year: "2026", name: "Ada Example" }, want: /^MIT License\n\nCopyright \(c\) 2026 Ada Example\n\nPermission is hereby granted, free of charge/ },
+    { with: { kind: "bsd3", name: "$& Co" }, want: has("$& Co", "3. Neither the name of the copyright holder nor the names of its\n   contributors") },
+    { with: { kind: "unlicense" }, want: (r) => !/HOLDER\b/.test(r.text.replace("COPYRIGHT HOLDER", "")) && /^This is free and unencumbered software/.test(r.text) },
+    { with: { year: "last year" }, error: /four digits/ },
+  ],
+  "readme-maker": [
+    { with: { good: "a\n- b", need: "", install: "", help: "", licence: "", use: "x", toc: true, what: "W." }, want: "# tea-timer\n\nW.\n\n- [What it can do](#what-it-can-do)\n- [Use](#use)\n\n## What it can do\n\n- a\n- b\n\n## Use\n\n```sh\nx\n```\n" },
+    { with: { use: "```js\n1\n```" }, want: has("````sh\n```js") }, // a longer fence around a fence
+    { with: { name: "" }, error: /name of the project/ },
+  ],
 };

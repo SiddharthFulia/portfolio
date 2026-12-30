@@ -1,6 +1,6 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  Ampersand, AppWindow, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Bookmark, Bot, BotOff, Boxes, Braces, CalendarClock, CodeXml, Component, Cookie, DatabaseZap, EyeOff, FileCode2, FileDigit, FoldVertical, FolderSearch, GitCompareArrows, Globe, KeyRound, Languages, LetterText, LibraryBig, Link, Link2, MailOpen, MonitorSmartphone, Network, Omega, PackageOpen, Quote, Radar, Regex, ScanText, ScrollText, ShieldPlus, ShieldQuestion, Shrink, Signpost, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Timer, Waypoints, Webhook,
+  Ampersand, AppWindow, ArrowDown01, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, BookOpenText, Bookmark, Bot, BotOff, Boxes, Braces, CalendarClock, CodeXml, Component, Cookie, DatabaseZap, Dices, EyeOff, FileCode2, FileDigit, FileX2, Fingerprint, FoldVertical, FolderSearch, GitBranch, GitCommitHorizontal, GitCompareArrows, Globe, KeyRound, Languages, LetterText, LibraryBig, Link, Link2, MailOpen, MonitorSmartphone, Network, Omega, PackageOpen, Quote, Radar, Regex, Scale, ScanSearch, ScanText, ScrollText, ShieldPlus, ShieldQuestion, Shrink, Signpost, SquareAsterisk, SquareDashedBottomCode, Stamp, Table, Timer, Waypoints, Webhook,
 } from "lucide-react";
 
 export default {
@@ -55,4 +55,13 @@ export default {
   "hreflang-tags": Languages,
   "meta-tags": AppWindow,
   "structured-data": Boxes,
+  "uuid-generator": Fingerprint,
+  "ulid-generator": ArrowDown01,
+  "nanoid-generator": Dices,
+  "id-reader": ScanSearch,
+  "branch-name": GitBranch,
+  "commit-message": GitCommitHorizontal,
+  "gitignore-maker": FileX2,
+  "license-texts": Scale,
+  "readme-maker": BookOpenText,
 };
