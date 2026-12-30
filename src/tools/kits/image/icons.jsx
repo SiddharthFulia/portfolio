@@ -5,7 +5,7 @@ import { TextOut } from "../../parts/Answer";
 import { canvas, toBlob } from "../../parts/pictures";
 import { problem } from "../../problem";
 import { writeIco } from "./formats";
-import { FONTS, cover, drawn, fontOf, ready } from "./lib";
+import { FONTS, cover, drawn, fontOf, pixelsOf, ready } from "./lib";
 import { Shown } from "./parts";
 import { studio } from "./Studio";
 
@@ -31,10 +31,19 @@ const base = (pad, extra = []) => [
   { id: "words", label: "One to three letters", type: "text", default: "S", when: (v) => v.from === "letters" }, { id: "font", label: "Letters", type: "choice", options: FONTS.map(([k, n]) => [k, n]), when: (v) => v.from === "letters" }, { id: "color", label: "Colour of the letters", type: "color", default: "#1a1206", when: (v) => v.from === "letters" }, { id: "bold", label: "Bold", type: "switch", default: true, when: (v) => v.from === "letters" },
   { id: "fit", label: "When it is not square", type: "choice", options: [["cut", "Cut off"], ["all", "Show all of it"]], when: (v) => v.from === "picture" }, ...extra, { id: "back", label: "Background", type: "color", default: "#f6b23c", when: (v) => v.fill !== false }, { id: "pad", label: "Space around", type: "slider", min: 0, max: 40, default: pad, unit: "%" },
 ];
+/** What suits somebody's own picture: a photo fills the icon and its own edge goes on around it; a logo with see-through parts stands on nothing, or on white where a phone wants a full square. */
+function suits(small) {
+  const { data, width: w, height: h } = pixelsOf(small), rim = [0, 0, 0]; let clear = 0, sum = 0, n = 0, m = 0;
+  for (let i = 0; i < data.length; i += 4) { if (data[i + 3] < 128) clear++; else { sum += 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]; n++; } }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x += y && y < h - 1 ? Math.max(1, w - 1) : 1) { m++; for (let k = 0; k < 3; k++) rim[k] += data[(y * w + x) * 4 + k]; }
+  return clear < data.length / 400 ? { pad: 0, back: `#${rim.map((s) => Math.round(s / m).toString(16).padStart(2, "0")).join("")}` } : { fill: false, back: sum / Math.max(1, n) > 200 ? "#16161c" : "#ffffff" };
+}
 /** Letters are what it starts with; an opened picture takes their place. */
-function Turn({ work }) {
+function Turn({ work, small, own }) {
   const file = work.files[0];
   useEffect(() => { if (file && work.state.seen !== file.name) work.set((s) => ({ ...s, seen: file.name, values: { ...s.values, from: "picture" } })); }, [file, work]);
+  // only as long as nobody has chosen something else
+  useEffect(() => { if (file && own && small && work.state.suited !== file.name) { const now = suits(small); work.set((s) => ({ ...s, suited: file.name, values: { ...s.values, ...(s.values.back === "#f6b23c" || s.suited ? now : {}) } })); } }, [file, own, small, work]);
   return null;
 }
 function Small({ pic, v, size, full, safe, label }) {
