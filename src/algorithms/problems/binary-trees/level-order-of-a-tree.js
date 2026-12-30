@@ -23,8 +23,8 @@ export default {
   ],
   limits: [
     { is: '0 to 10,000 nodes', so: 'Walking down from the root again for each level could take 5 million steps in a deep tree. Once is enough.' },
-    { is: 'at most 500 levels', so: 'A recursion goes 500 calls deep. Python allows 1,000.', met: ({ root }) => root.length === 998 && root.filter((x) => x !== null).length === 500 },
-    { is: 'each value between -1,000 and 1,000', so: 'Values may repeat, so they do not name a node.' },
+    { is: 'At most 500 levels', so: 'A recursion goes 500 calls deep. Python allows 1,000.', met: ({ root }) => root.length === 998 && root.filter((x) => x !== null).length === 500 },
+    { is: 'Each value between -1,000 and 1,000', so: 'Values may repeat, so they do not name a node.' },
   ],
   hints: [
     'Suppose you hold all nodes of one level, from left to right. How do you get the next level from them?',

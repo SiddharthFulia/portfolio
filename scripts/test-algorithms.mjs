@@ -21,6 +21,7 @@ import { program, starter } from '../src/algorithms/code/programs.js'
 import { STANDARD } from '../src/algorithms/code/languages.js'
 import { fitTests, testsOf } from '../src/algorithms/code/tests.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
+import { powerOf } from '../src/algorithms/cost.js'
 import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
 import { checkText, twins } from './algorithms/check-text.mjs'
@@ -52,21 +53,6 @@ for (const p of all) if (!asked.includes(p)) checkText(p, slugs)
 twins(all, new Set(asked.map((p) => p.slug))).forEach(([slug, t]) => fail(slug, t))
 
 /* ── Answers and steps, in JavaScript ── */
-const POWER = { '²': 2, '³': 3, '⁴': 4 }
-// The power of n behind a time such as O((V + E) · log V). Null when it grows faster than any power.
-export function powerOf(time) {
-  const t = time.slice(2, -1)
-  if (/!|ⁿ|\^[a-z(]|[ᵏᵐⁿ]/.test(t)) return null
-  const term = (x) => {
-    let sum = 0
-    x = x.replace(/α\([^)]*\)/g, '').replace(/log(²|³)? ?(\([^)]*\)|[a-zA-Z]+)?/g, () => { sum += 0.12; return '' }).replace(/√\(?([a-zA-Z])\)?/g, () => { sum += 0.5; return '' })
-    for (const [, letter, up] of x.matchAll(/([a-zA-Z])\w*(²|³|⁴)?/g)) if (letter) sum += POWER[up] ?? 1
-    return sum
-  }
-  const value = (x) => { x = x.replace(/\(([^()]*)\)/g, (_, y) => ` #${value(y).toFixed(3)}# `); return Math.max(...x.split('+').map((q) => { let s = 0; q = q.replace(/#([\d.]+)#(²|³)?/g, (_, n, up) => { s += +n * (POWER[up] ?? 1); return '' }); return s + term(q) })) }
-  return value(t.replace(/log ?\(([^()]*)\)/g, 'log n').replace(/√ ?\(?([a-zA-Z])\)?/g, '√$1').replace(/α\([^)]*\)/g, ''))
-}
-
 /* ── The limits of a task and its tests ── */
 const flat = (v) => (Array.isArray(v) ? v.flatMap(flat) : [v])
 // How long the lists are and how large the numbers, for each field

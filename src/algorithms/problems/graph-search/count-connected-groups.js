@@ -32,7 +32,7 @@ export default {
   limits: [
     { is: '1 to 50,000 points', so: 'Asking for each pair of points whether they are connected would be over a billion questions.' },
     { is: '0 to 100,000 links', so: 'Each link may be looked at a few times, not once for every point.' },
-    { is: 'the same link may appear twice, and a link may lead from a point to itself' },
+    { is: 'The same link may appear twice, and a link may lead from a point to itself' },
   ],
   hints: [
     'Start at any point and mark everything you can reach. What does that give you, and which point would you take next?',

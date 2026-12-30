@@ -29,8 +29,8 @@ export default {
     { in: { calls: [['push', 2], ['push', 2], ['pop'], ['min']] }, out: [null, null, 2, 2], why: 'One of the two equal numbers is still there.' },
   ],
   limits: [
-    { is: 'up to 100,000 calls', so: 'If each `min` looks at every number, that can be more than 2 billion steps.' },
-    { is: 'each number between -1,000,000,000 and 1,000,000,000', so: 'Do not start with a “very large” number of your own. Start with the first one pushed.' },
+    { is: 'Up to 100,000 calls', so: 'If each `min` looks at every number, that can be more than 2 billion steps.' },
+    { is: 'Each number between -1,000,000,000 and 1,000,000,000', so: 'Do not start with a “very large” number of your own. Start with the first one pushed.' },
   ],
   hints: [
     'One variable for the smallest number is not enough. When does it go wrong?',

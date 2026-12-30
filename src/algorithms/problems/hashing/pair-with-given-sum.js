@@ -28,7 +28,7 @@ export default {
   ],
   limits: [
     { is: '2 to 100,000 numbers', so: 'Comparing every pair would be about 5 billion steps. That is too slow.' },
-    { is: 'each number and the target between -1,000,000 and 1,000,000', so: 'The sum of two of them fits into a 32-bit number.' },
+    { is: 'Each number and the target between -1,000,000 and 1,000,000', so: 'The sum of two of them fits into a 32-bit number.' },
   ],
   hints: [
     'Stand on one number. Which other number would you need, exactly?',

@@ -26,7 +26,7 @@ export default {
   ],
   limits: [
     { is: '1 to 100,000 numbers', so: 'Looking back at all earlier numbers for each one is 5 billion steps. That is too slow.' },
-    { is: 'each number between -1,000,000 and 1,000,000', so: 'Too many different values to keep a counter for each.' },
+    { is: 'Each number between -1,000,000 and 1,000,000', so: 'Too many different values to keep a counter for each.' },
   ],
   hints: [
     'Take one number as the last of your selection. Which number could stand before it?',

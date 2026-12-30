@@ -25,7 +25,7 @@ export default {
   ],
   limits: [
     { is: '0 to 100,000 letters', so: 'All pieces together would be 5 billion. Looking at each one is too slow.' },
-    { is: 'letters, digits, signs and spaces, 95 different ones', so: 'The answer can never be more than 95.', met: ({ text }) => new Set(text).size === 95 },
+    { is: 'Letters, digits, signs and spaces, 95 different ones', so: 'The answer can never be more than 95.', met: ({ text }) => new Set(text).size === 95 },
   ],
   hints: [
     'Say you have a good piece and the next letter repeats one in it. Which starts can you forget from now on?',

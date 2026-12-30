@@ -34,7 +34,7 @@ export default {
   limits: [
     { is: '1 to 10,000 towns', so: 'There can be more ways between two towns than you could ever list.' },
     { is: '0 to 20,000 roads', so: 'All roads for each town would be 200 million steps. That may just pass in a fast language.' },
-    { is: 'each length between 0 and 100,000', so: 'The whole way stays below a billion and fits into a 32-bit number.' },
+    { is: 'Each length between 0 and 100,000', so: 'The whole way stays below a billion and fits into a 32-bit number.' },
   ],
   hints: [
     'Write down for each town the best distance you know so far. When does a road improve one of them?',

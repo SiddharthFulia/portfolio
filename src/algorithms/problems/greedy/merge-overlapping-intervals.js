@@ -27,7 +27,7 @@ export default {
   ],
   limits: [
     { is: '1 to 20,000 intervals', so: 'Comparing each with each is about 200 million steps. Sorting them takes about 300,000.' },
-    { is: 'each end between 0 and 1,000,000', so: 'Whole numbers, and small enough for any type.' },
+    { is: 'Each end between 0 and 1,000,000', so: 'Whole numbers, and small enough for any type.' },
   ],
   hints: [
     'Draw the intervals on a line. In which order would you look at them if you could choose?',
