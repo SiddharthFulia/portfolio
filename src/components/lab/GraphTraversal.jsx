@@ -72,12 +72,14 @@ function dfsSteps(start) {
   return { steps, order }
 }
 
+const WAYS = [{ key: 'bfs', label: 'Breadth first' }, { key: 'dfs', label: 'Depth first' }]
+
 export default function GraphTraversal() {
   const [startNode, setStartNode] = useState('A')
   const [stepIndex, setStepIndex] = useState(-1)
   const [steps, setSteps] = useState([])
   const [order, setOrder] = useState([])
-  const [mode, setMode] = useState(null)
+  const [mode, setMode] = useState('bfs')
   const [running, setRunning] = useState(false)
   const [speed, setSpeed] = useState(600)
   const timerRef = useRef(null)
@@ -115,7 +117,6 @@ export default function GraphTraversal() {
     setStepIndex(-1)
     setSteps([])
     setOrder([])
-    setMode(null)
     setRunning(false)
   }
 
@@ -143,12 +144,11 @@ export default function GraphTraversal() {
         <>
           <Choice label="Start at" options={Object.keys(NODES)} value={startNode} onChange={start} cell={56} />
           <div>
-            <Label>Walk through it</Label>
-            <div className="grid grid-cols-2 gap-2">
-              <Act variant={mode === 'bfs' ? 'primary' : 'secondary'} className="!px-2" onClick={() => runTraversal('bfs')} disabled={running}>Breadth first</Act>
-              <Act variant={mode === 'dfs' ? 'primary' : 'secondary'} className="!px-2" onClick={() => runTraversal('dfs')} disabled={running}>Depth first</Act>
+            <Choice label="Walk through it" options={WAYS} value={mode} onChange={runTraversal} />
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Act variant="primary" onClick={() => runTraversal(mode)} disabled={running}>Walk</Act>
+              <Act variant="ghost" onClick={reset}>Clear</Act>
             </div>
-            <Act variant="ghost" className="mt-2 w-full" onClick={reset}>Start over</Act>
           </div>
           <Dial label="Pause between steps" say={`${(speed / 1000).toFixed(1)} s`} min={100} max={1200} step={100} value={speed} onChange={setSpeed} />
           <div>
