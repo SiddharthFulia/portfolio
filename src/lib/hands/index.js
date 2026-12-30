@@ -26,9 +26,11 @@ import { makeTracker } from './tracker.js'
 export { onto } from './fit.js'
 export { gestureOf } from './reading.js'
 
+const AWAY = 15000      // ms in a hidden tab after which the camera goes off
+
 export function openHands({ video, hands = 2, facing = 'user', onFrame, onState }) {
-  let state = 'asking', over = false, finder, stream, mirrored = true, turn = 0
-  let track = makeTracker(), busy = false, missed = false, seen = -1, watch = 0, slow = 0, before = 0, fps = 0
+  let state = 'asking', over = false, model, finder, stream, shown, mirrored = true, turn = 0
+  let track = makeTracker(), busy = false, missed = false, seen = -1, watch = 0, slow = 0, before = 0, fps = 0, broken = 0
 
   const say = (next, reason, part) => { state = next; onState?.(next, reason, part) }
   const fail = (e) => { if (over) return; end(); say('error', e.reason || 'model') }
@@ -38,18 +40,18 @@ export function openHands({ video, hands = 2, facing = 'user', onFrame, onState 
     if (busy) { missed = [t, taken]; return }
     busy = true; missed = false; seen = performance.now()
     const mine = turn, wide = video.videoWidth / video.videoHeight
-    try {
-      const { found, light } = await finder.look(video, t)
-      if (over || mine !== turn) return
-      if (mirrored) for (const h of found) for (const p of h.points) p.x = 1 - p.x
-      const now = performance.now()
-      if (before) fps += (1000 / Math.max(1, t - before) - fps) * 0.12
-      before = t
-      onFrame?.({ t, fps, latency: now - taken, hands: track(found, t, wide), light, mirrored })
-    } catch { /* one picture less */ } finally {
-      busy = false
-      if (missed) look(...missed)
-    }
+    const got = await finder.look(video, t).catch(() => null)
+    busy = false
+    if (over) return
+    if (missed) look(...missed)
+    if (mine !== turn) return
+    broken = got ? 0 : broken + 1
+    if (broken > 30) fail(why('model'))      // the graphics card let go of it
+    if (!got) return
+    if (mirrored) for (const h of got.found) for (const p of h.points) p.x = 1 - p.x
+    if (before) fps += (1000 / Math.max(1, t - before) - fps) * 0.12
+    before = t
+    onFrame?.({ t, fps, latency: performance.now() - taken, hands: track(got.found, t, wide), light: got.light, mirrored })
   }
 
   // Once per new picture. Where the browser does not tell, the clock of the
@@ -72,26 +74,36 @@ export function openHands({ video, hands = 2, facing = 'user', onFrame, onState 
     stream.getVideoTracks()[0].addEventListener('ended', () => { if (stream === got.stream) fail(why('none')) })
     video.muted = true; video.playsInline = true
     video.style.transform = mirrored ? 'scaleX(-1)' : ''
-    video.srcObject = stream
+    video.srcObject = shown = stream
     await video.play().catch(() => {})
   }
 
+  // A hidden tab reads nothing; if it stays hidden the camera's light goes out.
+  let away = 0
+  const hide = () => {
+    clearTimeout(away)
+    if (document.hidden) away = setTimeout(() => { if (state === 'running') { closeCamera(stream); stream = null } }, AWAY)
+    else if (state === 'running' && !stream) { say('asking'); camera().then(() => { if (!over) say('running') }).catch(fail) }
+  }
+  document.addEventListener('visibilitychange', hide)
+
   function end() {
     over = true
+    document.removeEventListener('visibilitychange', hide); clearTimeout(away)
     video.cancelVideoFrameCallback?.(watch); clearTimeout(slow); cancelAnimationFrame(slow)
-    closeCamera(stream); finder?.close()
-    if (video.srcObject === stream) video.srcObject = null
+    closeCamera(stream); model?.close()
+    if (video.srcObject === shown) video.srcObject = null
   }
 
   (async () => {
     say('asking')
     let part = 0
-    const model = openFinder(hands, (p) => { part = p; if (state === 'loading' && !over) say('loading', undefined, p) })
-    model.then((f) => { if (over) f.close(); else finder = f }, () => {})
+    model = openFinder(hands, (p) => { part = p; if (state === 'loading' && !over) say('loading', undefined, p) })
+    model.ready.then((f) => { finder = f }, () => {})
     await camera()
     if (over) return
     if (!finder) say('loading', undefined, part)
-    await model.catch(() => { throw why('model') })
+    await model.ready.catch(() => { throw why('model') })
     if (over) return
     say('running')
     if (video.requestVideoFrameCallback) watch = video.requestVideoFrameCallback(next)
