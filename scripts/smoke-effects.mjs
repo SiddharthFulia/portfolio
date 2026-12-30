@@ -2,6 +2,8 @@
 // after landing with no input, it reacts to its trigger, its links lead
 // somewhere, and reduced motion gets the calm version. Page errors fail the run.
 // Every host except localhost is blocked, so nothing is ever sent.
+// "headlines" covers every page: no letter of a headline may be on another text,
+// button or field, from the first look until the footer.
 // Before that, check-workbench.mjs: does the site list everything it has?
 //
 //   npm run build && npx vite preview        (port 4173)
@@ -12,6 +14,8 @@
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { watchHeadlines } from './headline-watch.mjs'
+import { sitemapPaths } from './site-map.mjs'
 
 const BASE = (process.env.BASE_URL || `http://localhost:${process.env.PREVIEW_PORT || 4173}`).replace(/\/$/, '')
 const ONLY = process.argv.slice(2)
@@ -115,8 +119,97 @@ const photoTrail = (path, name, chosen) => ({ name: 'photo-trail', path,
     ok('and stay so under the pointer', await fallen(page) === 3 && await page.evaluate(() => document.querySelector('.trail-sheet').getAnimations({ subtree: true }).length) === 0)
   } })
 
+/* ── Headlines: on no page may one cover, touch or cross anything else ──
+   Every page of the site, with two games and two topics for the many that share
+   one frame. Each page is opened by a real click on a link next to the headline,
+   in three windows, and once from its address with the pointer moving on it,
+   a font that arrives late, and a scroll down to the footer. */
+const WINDOWS = [[1366, 768], [1024, 768], [390, 844]]
+async function headlines(ok) {
+  const pages = sitemapPaths().filter((p) => !/^\/(codex|algorithms)\//.test(p) || /\/(tetris|sudoku|graphs|dp-lcs)$/.test(p))
+  const faults = { arriving: [], moved: [], jumped: [], using: [], stiff: [], unseen: [] }
+  const settled = async (page) => { await page.waitForFunction(() => window.__heads.ms > 3000, null, { timeout: 30_000 }); return page.evaluate(() => structuredClone(window.__heads)) }
+  const worst = (hits) => Object.entries(hits).sort((a, b) => b[1].px - a[1].px).slice(0, 1).map(([what, { px, ms }]) => `${what}: ${px} px at ${ms} ms`)
+  const open = async ([width, height]) => {
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800 })
+    await ctx.route((url) => url.hostname !== 'localhost', (route) => route.abort())
+    await ctx.addInitScript(watchHeadlines)
+    return { ctx, page: await ctx.newPage() }
+  }
+  // One page after the other. On a busy machine one may not show up in time: it gets a second try.
+  const each = async (paths, at, visit) => {
+    const todo = [...paths], again = new Set()
+    for (const path of todo) {
+      try { await visit(path) } catch (err) {
+        if (again.has(path)) faults.unseen.push(`${path} ${at}, ${err.message.split('\n')[0]}`)
+        else { again.add(path); todo.push(path) }
+      }
+    }
+  }
+  // Each page from the one before.
+  const byLink = async (size, paths) => {
+    const { ctx, page } = await open(size), at = size.join('x')
+    await page.goto(`${BASE}/contact`)
+    await page.locator('h1').first().waitFor()
+    await page.evaluate(() => { const a = document.createElement('a'); a.id = 'next'; a.style.cssText = 'position:fixed;z-index:2147483647;left:40px;top:150px;width:80px;height:44px;opacity:0'; document.body.append(a) })
+    await each(paths, at, async (path) => {
+      await page.evaluate((p) => { document.getElementById('next').href = p }, path)
+      await page.mouse.move(60, 165)
+      await page.mouse.click(70, 172)
+      await page.waitForFunction((p) => location.pathname === p, path, { timeout: WAIT })
+      const { hits, drift, jump, frames, where } = await settled(page)
+      if (frames < 15) throw new Error(`${frames} looks`)
+      if (worst(hits).length) faults.arriving.push(`${path} ${at}, ${worst(hits)}`)
+      if (drift > 3) faults.moved.push(`${path} ${at}, ${drift} px`)
+      if (jump > 3) faults.jumped.push(`${path} ${at}, ${where}, ${jump} px`)
+    })
+    await ctx.close()
+  }
+  const byAddress = async (size, paths) => {
+    const { ctx, page } = await open(size), at = size.join('x')
+    await each(paths, at, async (path) => {
+      await page.goto(BASE + path, { waitUntil: 'commit' })
+      const fonts = page.waitForFunction(() => window.__heads?.ms > 1200, null, { timeout: 30_000 })
+        .then(() => page.evaluate(() => { for (const name of ['Work Sans', 'Instrument Serif']) { const face = new FontFace(name, 'local("Verdana")'); document.fonts.add(face); face.load().catch(() => {}) } }))
+      fonts.catch(() => {}) // it is awaited below, and may fail before that
+      for (let i = 0; i < 60; i++) { await page.mouse.move(size[0] * (0.3 + 0.25 * Math.sin(i / 6)), 200 + 70 * Math.cos(i / 9)); await page.waitForTimeout(50) }
+      await fonts
+      await settled(page)
+      for (let i = 0; i < 25; i++) {
+        await page.mouse.move(size[0] * (0.3 + 0.02 * (i % 9)), size[1] * 0.45)
+        const more = await page.evaluate(() => { scrollBy({ top: innerHeight * 0.4, behavior: 'instant' }); return scrollY + innerHeight < document.documentElement.scrollHeight - 4 })
+        await page.waitForTimeout(80)
+        if (!more) break
+      }
+      const { hits, follows, turned } = await page.evaluate(() => window.__heads)
+      if (follows && !turned) faults.stiff.push(`${path} ${at}`)
+      if (worst(hits).length) faults.using.push(`${path} ${at}, ${worst(hits)}`)
+    })
+    await ctx.close()
+  }
+  const half = Math.ceil(pages.length / 2)
+  await Promise.all([
+    ...WINDOWS.flatMap((size) => [byLink(size, pages.slice(0, half)), byLink(size, pages.slice(half))]),
+    ...WINDOWS.map((size, n) => byAddress(size, pages.filter((_, i) => i % 3 === n))),
+  ])
+  const say = (what, list) => ok(`${what} (${pages.length} pages)`, !list.length, list.length ? `${list.length}: ${list.slice(0, 6).join(' · ')}` : '')
+  say('opened by a link, no letter is on a text, button or field in the first 3 s', faults.arriving)
+  say('no word drops in: all stand in their place from the first look', faults.moved)
+  say('and the headline itself stays where it is', faults.jumped)
+  say('nor under a moving pointer, with a late font, or while scrolling to the footer', faults.using)
+  say('while its letters did follow the pointer', faults.stiff)
+  say('every headline was watched', faults.unseen)
+}
+
 /* ── One entry per effect: what to watch, the live checks, the calm check ── */
 const EFFECTS = [
+  { name: 'headlines', path: '/ai/audio',
+    live: (page, ok) => headlines(ok),
+    async calm(page, ok) {
+      const at = await page.locator('h1').first().boundingBox()
+      await page.mouse.move(at.x + 80, at.y + 20, { steps: 5 })
+      ok('the headline is a still one', await page.evaluate(() => { const h1 = document.querySelector('h1'); return !h1.querySelector('.ft') && !h1.getAnimations({ subtree: true }).length }))
+    } },
   { name: 'liquid-reveal', path: '/about', watch: '.absolute.inset-0 > canvas.h-full',
     async live(page, ok) {
       ok('opens by itself on landing', await moving(page))
