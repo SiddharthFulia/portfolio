@@ -152,7 +152,7 @@ export const DeltaFigure = () => (
   </Figure>
 )
 
-// The engine's own table for the knight (PST in lab/ChessEngine.jsx), left half; the right half mirrors it.
+// The engine's own table for the knight (PST in lab/chessSearch.js), left half; the right half mirrors it.
 const KNIGHT_WORTH = [[-50, -40, -30, -30], [-40, -20, 0, 0], [-30, 0, 10, 15], [-30, 5, 15, 20], [-30, 0, 15, 20], [-30, 5, 10, 15], [-40, -20, 0, 5], [-50, -40, -30, -30]]
 export const TableFigure = () => {
   const s = 24, x = 104, y = 14, levels = {}
