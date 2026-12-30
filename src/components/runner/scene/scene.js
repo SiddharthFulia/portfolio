@@ -37,7 +37,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const stage = makeStage(canvas, { fov: 55, onFrame: frame, onLost })
   if (!stage) return null
   const { scene, bend } = stage
-  const cast = makeCast(stage, { id }) // first: its body is modelled beside the page meanwhile
+  const cast = makeCast(stage, { id, game: 'hand', words: 258 }) // first: its body is modelled beside the page meanwhile
   const air = makeAir(stage), world = makeWorld(stage, air), water = makeWater(stage, air), path = makePath(stage, air)
   const things = makeThings(stage, air), motes = makeMotes(stage, air), bits = sparks(stage, air)
   const gift = makePickup('shield')

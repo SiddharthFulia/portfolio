@@ -136,7 +136,7 @@ export default function makeAir(stage) {
           ${SKY}
           varying vec3 vLook, vOut, vSpot; varying float vHigh; uniform float uMirror; uniform vec3 uLampAt, uLamp, uDeep, uLight; uniform float uMist, uFoot;`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          if (uMirror > 0.5 && vHigh < 0.0) discard;`)
+          if (uMirror > 0.5 && (vHigh < 0.0 || vLook.x > 1.55)) discard; // lights lie on the water as light only (glow.js)`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           { vec3 q = vSpot; float patch_ = sin(q.x * 19.0 + 1.4 * sin(q.z * 11.0)) * sin(q.y * 21.0 + 1.4 * sin(q.x * 13.0)) * sin(q.z * 18.0 + 1.4 * sin(q.y * 12.0));
             // leaves and flowers: small light and dark spots

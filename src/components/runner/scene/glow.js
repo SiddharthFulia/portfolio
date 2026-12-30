@@ -10,7 +10,7 @@ const tint = new Color()
 
 export function lamps(air, list, { mirror = false } = {}) {
   // in the water the same light hangs upside down, longer and weaker
-  const all = mirror ? list.flatMap((l) => [l, [l[0], 2 * WATER - l[1], l[2], l[3] * 0.9, l[4], l[5] * 0.4, 2.1]]) : list
+  const all = mirror ? list.flatMap((l) => [l, [l[0], 2 * WATER - l[1], l[2], l[3] * 0.9, l[4], l[5] * 0.5, 2.6]]) : list
   const n = all.length, at = new Float32Array(n * 12), corner = new Float32Array(n * 8), color = new Float32Array(n * 12), idx = []
   all.forEach(([x, y, z, size, hex, power, tall = 1], i) => {
     tint.set(hex).convertLinearToSRGB()

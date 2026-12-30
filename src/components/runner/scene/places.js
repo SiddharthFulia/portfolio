@@ -8,7 +8,7 @@ export const LONG = 400
 
 export const PLACES = [
   {
-    name: 'Moonlit sea',
+    name: 'Moonlit sea', the: 'the moonlit sea',
     top: '#040613', mid: '#131a45', low: '#3a3c78', glow: '#ffe6c2', at: [0.17, 0.15, -1], shine: 0.62, disc: 0.0046, seas: 0.6, stars: 1, veil: 0.55, veilTint: '#6b6496', north: 0,
     deep: '#05081a', light: '#4a4f92', clouds: 0,
     panel: '#1a1f45', edge: ['#ffb14a', '#ff6d8f'], dust: '#ffd9a0',
@@ -16,7 +16,7 @@ export const PLACES = [
     stone: '#c3c6ec', near: 30, far: 175,
   },
   {
-    name: 'Cloud gardens',
+    name: 'Cloud gardens', the: 'the cloud gardens',
     top: '#3f4fb5', mid: '#b98bd6', low: '#ffc9c0', glow: '#fff1cf', at: [-0.24, 0.10, -1], shine: 0.72, disc: 0.0034, seas: 0, stars: 0.12, veil: 0.7, veilTint: '#ffe3e6', north: 0,
     deep: '#a98cd2', light: '#fff0ee', clouds: 1,
     panel: '#7a4c9c', edge: ['#ffd27a', '#ff8fb0'], dust: '#ffffff',
@@ -24,7 +24,7 @@ export const PLACES = [
     stone: '#efe2f4', near: 45, far: 210,
   },
   {
-    name: 'Northern light',
+    name: 'Northern light', the: 'the northern light',
     top: '#01040c', mid: '#052330', low: '#0f5560', glow: '#a8ffe4', at: [0.16, 0.27, -1], shine: 0.3, disc: 0.0012, seas: 0.6, stars: 1, veil: 0, veilTint: '#0f5560', north: 1,
     deep: '#010910', light: '#1f7f86', clouds: 0,
     panel: '#0e3442', edge: ['#7dffd2', '#a78bff'], dust: '#d8fff4',

@@ -42,7 +42,7 @@ export default function garden(seed, long, fine) {
     const side = i % 2 ? 1 : -1, x = side * (8.5 + r() * r() * 34), s = 0.8 + r() * 1.1 + Math.abs(x) * 0.05
     for (let k = 0; k < (fine ? 9 : 6); k++) {
       const a = r() * 6.28, out = k ? 0.55 + r() * 0.9 : 0, u = s * (k ? 0.32 + r() * 0.34 : 0.95), high = k ? Math.max(0, 1.05 - out) * s * 0.75 : 0
-      b.look('#ffeef2', { glow: 0.42, fade: (px, py) => 0.74 + 0.26 * (py / u) }).ball(x + Math.cos(a) * out * s * 1.5, -0.95 + high + u * 0.3, z + Math.sin(a) * out * s, u, fine ? 11 : 8)
+      b.look('#ffeef2', { glow: 0.16, fade: (px, py) => 0.74 + 0.26 * (py / u) }).ball(x + Math.cos(a) * out * s * 1.5, -0.95 + high + u * 0.3, z + Math.sin(a) * out * s, u, fine ? 11 : 8)
     }
   }
   const COLORS = [['#ff5f8f', '#ffd166'], ['#5b6cff', '#ffffff'], ['#ff9a4d', '#fff1c9'], ['#8f63e8', '#ffc2dc']]
