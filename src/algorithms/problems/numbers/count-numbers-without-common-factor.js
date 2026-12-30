@@ -41,15 +41,19 @@ export default {
     'After the multiples of 2 are gone, which part of the remaining numbers is divisible by 3? Compare it with the part before.',
   ],
   asks: {
-    views: { jumps: { type: 'grid', label: 'jumps from 1 to 18' } },
+    views: { ring: { type: 'graph', label: 'the lamps, and the way of the light' } },
     *steps({ n }) {
-      const rows = inRows(n), all = range(1, n + 1), fit = all.filter((k) => common(k, n) === 1)
-      const draw = (say, tone) => ({ say, vars: { n }, jumps: { rows, tone } })
-      yield draw('The ring has 18 lamps. The jump can be anything from 1 to 18.', { now: spots(all) })
-      yield draw('5 and 18 have no factor above 1 in common. So jumps of 5 reach all lamps, and the 5 counts.', { good: spots([5]) })
-      yield draw('4 is no divisor of 18. Still it does not count, because 2 divides both of them.', { good: spots([5]), bad: spots([4]) })
-      yield draw('18 has the primes 2 and 3. Every number that can be divided by one of them is out.', { gone: spots(all.filter((k) => common(k, n) > 1)) })
-      yield draw(`What remains is ${listed(fit)}. Return how many these are: ${fit.length}.`, { good: spots(fit) })
+      const lamps = range(0, n), fit = range(1, n + 1).filter((k) => common(k, n) === 1), R = 2.6
+      const pos = lamps.map((i) => [R * Math.sin((2 * Math.PI * i) / n), -R * Math.cos((2 * Math.PI * i) / n)])
+      const draw = (say, k, tone) => {
+        const seen = k ? lamps.filter((i) => i % common(k, n) === 0) : [0], jumps = k ? seen.map((i) => [i, (i + k) % n]) : []
+        return { say, vars: { n, k: k || '' }, ring: { nodes: lamps, edges: jumps, pos, tone: { [tone]: seen, ...(k && { gone: lamps.filter((i) => !seen.includes(i)) }) }, paths: { [tone]: jumps } } }
+      }
+      yield draw('The ring has 18 lamps, here with the numbers 0 to 17. The light begins at lamp 0.', 0, 'now')
+      yield draw('Jumps of 5 lead to 5, 10, 15, then over the 0 to 2, and so on. All 18 lamps get their turn, so the 5 counts.', 5, 'good')
+      yield draw('With 4 the light is back at 0 after 9 jumps. The odd lamps stay dark, because 2 divides both the 4 and the 18.', 4, 'bad')
+      yield draw('Jumps of 15 see only 6 lamps. 15 and 18 can both be divided by 3, so the light never leaves the multiples of 3.', 15, 'bad')
+      yield draw(`Only ${listed(fit)} have no factor above 1 in common with 18. Return how many these are: ${fit.length}.`, 7, 'good')
     },
   },
   cases: [
