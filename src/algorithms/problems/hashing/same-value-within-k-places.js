@@ -83,7 +83,7 @@ export default {
       *steps({ songs, k }) {
         for (let i = 0; i < songs.length; i++) {
           const from = Math.max(0, i - k)
-          if (from === i) yield { at: 'song', say: `${songs[i]} at place ${i} has ${i ? 'no place to look back to, because k is 0' : 'nothing before it'}. Go on.`, vars: { k, i }, songs: { cells: songs, at: { i }, tone: { now: [i] } } }
+          if (from === i) yield { at: 'song', say: `${songs[i]} at place ${i} has ${i ? 'no place to look back to, because k is 0' : 'nothing before it'}. ${i ? 'Go on.' : `For all others, look for the same song up to ${k} ${k === 1 ? 'place' : 'places'} before.`}`, vars: { k, i }, songs: { cells: songs, at: { i }, tone: { now: [i] } } }
           for (let j = i - 1; j >= from; j--) {
             const hit = songs[j] === songs[i]
             const look = { cells: songs, at: { i, j }, span: { 'k back': [from, i] }, tone: hit ? { good: [i, j] } : { now: [i], bad: [j], gone: range(j + 1, i) } }
@@ -159,7 +159,7 @@ bool backTooSoon(const vector<int>& songs, int k) {
       views: { songs: { type: 'row', label: 'songs' }, last: { type: 'map', label: 'last: song → its last place' } },
       *steps({ songs, k }) {
         const last = new Map()
-        yield { at: 'begin', say: 'Nothing has been played, so the map is empty.', vars: { k }, songs: { cells: songs }, last: { pairs: last } }
+        yield { at: 'begin', say: `Wanted is a song that comes back after at most ${k} ${k === 1 ? 'place' : 'places'}. The map will hold the last place of each song. It is still empty.`, vars: { k }, songs: { cells: songs }, last: { pairs: last } }
         for (let i = 0; i < songs.length; i++) {
           const song = songs[i], old = last.get(song)
           if (old !== undefined && i - old <= k) {
@@ -247,7 +247,7 @@ bool backTooSoon(const vector<int>& songs, int k) {
       views: { songs: { type: 'row', label: 'songs' }, recent: { type: 'set', label: 'recent: the last k songs' } },
       *steps({ songs, k }) {
         const recent = new Set()
-        yield { at: 'begin', say: `The set starts empty. It will never keep more than ${k} ${k === 1 ? 'song' : 'songs'}.`, vars: { k }, songs: { cells: songs }, recent: { cells: recent } }
+        yield { at: 'begin', say: `Wanted is a song that comes back after at most ${k} ${k === 1 ? 'place' : 'places'}. So the set only has to know the last ${k === 1 ? 'song' : `${k} songs`}. It starts empty.`, vars: { k }, songs: { cells: songs }, recent: { cells: recent } }
         for (let i = 0; i < songs.length; i++) {
           const song = songs[i], from = Math.max(0, i - k)
           const span = i > from ? { recent: [from, i - 1] } : {}

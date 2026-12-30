@@ -89,7 +89,7 @@ export default {
       *steps({ text }) {
         const words = wordsOf(text)
         let answer = '', best = 0
-        yield { at: 'words', say: words.length ? `Make all letters small and cut at every sign and space. That gives ${words.length} ${words.length === 1 ? 'word' : 'words'}.` : 'There is not a single letter in the text, so the list of words is empty.', vars: { answer, best }, words: { cells: words } }
+        yield { at: 'words', say: words.length ? `Wanted is the word that comes most often. Make all letters small and cut at every sign and space. That gives ${words.length} ${words.length === 1 ? 'word' : 'words'}.` : 'There is not a single letter in the text, so the list of words is empty.', vars: { answer, best }, words: { cells: words } }
         for (let i = 0; i < words.length; i++) {
           const word = words[i], at = where(words, word), count = at.length
           const more = count > best, first = count === best && word < answer, old = answer
@@ -204,7 +204,7 @@ string favouriteWord(const string& text) {
       views: { sorted: { type: 'row', label: 'words in the order of the alphabet', index: false } },
       *steps({ text }) {
         const words = wordsOf(text), before = [...words]
-        yield { at: 'words', say: before.length ? 'This is the list of words, all in small letters.' : 'The text has no letters, so there is nothing to sort.', vars: {}, sorted: { cells: before } }
+        yield { at: 'words', say: before.length ? 'Wanted is the word that comes most often. In this list its copies lie apart, so they are hard to count.' : 'The text has no letters, so there is nothing to sort.', vars: {}, sorted: { cells: before } }
         words.sort()
         yield { at: 'sort', say: 'Sort it. Copies of the same word are neighbours now.', vars: {}, sorted: { cells: words } }
         let answer = '', best = 0, run = 0
@@ -323,7 +323,7 @@ string favouriteWord(const string& text) {
       *steps({ text }) {
         const words = wordsOf(text), counts = new Map()
         let answer = '', best = 0
-        yield { at: 'words', say: words.length ? 'The words stand in the order in which they are read. The map of counts is empty.' : 'There is no word to read, and the map stays empty.', vars: { answer, best }, words: { cells: words }, counts: { pairs: counts } }
+        yield { at: 'words', say: words.length ? 'Wanted is the word that comes most often. The map will hold a count for each word, so one reading is enough. It is still empty.' : 'There is no word to read, and the map stays empty.', vars: { answer, best }, words: { cells: words }, counts: { pairs: counts } }
         for (let i = 0; i < words.length; i++) {
           const word = words[i], known = counts.has(word), count = (counts.get(word) ?? 0) + 1, old = answer
           counts.set(word, count)
