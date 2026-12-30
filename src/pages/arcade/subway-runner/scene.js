@@ -43,7 +43,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   const pose = { move: 'run', speed: 0, t: 0, lean: 0, turn: 0, power: null }
   const cam = { x: 0, y: 3.2, z: 6.4, tx: 0, ty: 1.2, tz: -7, fov: 56 }
   const picks = {}, fly = [], thrown = []
-  let x = 0, vx = 0, dip = 0, vdip = 0, landed = 9, over = 0, recoil = 0, shake = 0, boost = 0, wide = 0, shown = null, was = 0, foot = 0, slip = 0, passed = false
+  let x = 0, vx = 0, dip = 0, vdip = 0, landed = 9, over = 0, recoil = 0, shake = 0, boost = 0, wide = 0, shown = null, was = 0, foot = 0, slip = 0, passed = false, cold = true
 
   const reset = () => { x = 0; vx = dip = vdip = shake = boost = wide = over = was = slip = 0; landed = 9; fly.length = thrown.length = 0; bits.clear(); passed = false }
 
@@ -109,6 +109,19 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
     if (playing && run.power === 'boost' && !still) bits.sparks(1, { x, y: 0.3 + Math.random() * 1.1, z: 0.4, speed: 0.6, up: 0.3, fall: 0.5, life: 0.3, color: '#ffd25e', size: 0.07 })
     if (status !== 'paused') bits.update(dt, flow)
     wind.blow(still || !playing ? 0 : clamp((speed - 13) / 9) * 0.1 + boost * 0.5, flow)
+    if (cold) { cold = false; warm() }
+  }
+
+  // The first picture is not shown yet. Everything that comes later is in it once,
+  // so that the graphics card has it ready before somebody runs.
+  function warm() {
+    for (const mesh of [...things.blocks.flat(), things.coins, things.flying, things.under]) { things.set(mesh, 0, 0, 0, -4); mesh.count = 1; mesh.visible = mesh.instanceMatrix.needsUpdate = true }
+    for (const kind of ['magnet', 'shield', 'boost']) { picks[kind] = [makePickup(kind)]; scene.add(picks[kind][0].root) }
+    bits.dust(1, { x: 0, y: 1, z: -4 })
+    bits.update(0, 0)
+    bits.clear()
+    wind.blow(0.1, 0)
+    line.warm()
   }
 
   // ── What lies on the track ──
@@ -243,6 +256,7 @@ function bestLine(stage, grain) {
   }
   return {
     set({ from }) { at = from * GROUND; if (from > 0) write(from) },
+    warm() { group.visible = true },
     show(gone) { group.visible = at > 0 && at - gone < 130 && gone - at < 9; group.position.z = gone - at },
   }
 }
