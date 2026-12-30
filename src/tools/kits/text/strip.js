@@ -33,7 +33,12 @@ export const removeAccents = {
     if (german) t = t.replace(/[äöüÄÖÜ]/g, count((c) => GERMAN[c])).replace(/(?<=\p{Lu})(Ae|Oe|Ue)(?=\p{Lu})|(?<=\p{Lu}{2})(Ae|Oe|Ue)\b/gu, (s) => s.toUpperCase());
     if (more) t = t.replace(/[ßẞæÆœŒøØđĐðÐþÞłŁħĦıŧŦŋŊĸſŀŉ]/g, count((c) => NOT_SPLIT[c]));
     t = t.replace(scripts ? /\p{Script=Latin}\p{M}*/gu : /\p{L}\p{M}*/gu, (c) => { const d = c.normalize("NFD").replace(/\p{M}/gu, ""); if (d !== c) n += 1; return d; });
-    return { text: t, stats: [["Letters changed", many(n)]] };
+    // the same steps for one letter at a time, to know where each change ended up
+    const one = (c) => { let s = german ? c.replace(/^[äöüÄÖÜ]$/, (x) => GERMAN[x]) : c; if (more) s = NOT_SPLIT[s] ?? s; return s.replace(scripts ? /\p{Script=Latin}\p{M}*/gu : /\p{L}\p{M}*/gu, (x) => x.normalize("NFD").replace(/\p{M}/gu, "")); };
+    const marks = [];
+    let at = 0;
+    if (n) for (const c of letters(text.normalize("NFC").slice(0, 30_000))) { const s = one(c); if (s !== c && marks.length < 2000) marks.push([at, at + s.length, "new"]); at += s.length; }
+    return { picture: n ? h(Marked, { text: t.slice(0, at), marks, title: "What changed" }) : null, text: t, stats: [["Letters changed", many(n)]], note: n ? null : "There is no letter with an accent in this text." };
   },
 };
 

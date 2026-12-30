@@ -1,7 +1,7 @@
 // Old and playful codes: Morse, Braille, spelling alphabets, shifted letters.
 import { problem } from "../../problem.js";
 import { letters, lines, many } from "./units.js";
-import { Dots, Morse, Shifts, Spelled, Wheel, h } from "./view.js";
+import { Dots, Marked, Morse, Shifts, Spelled, Tiles, Wheel, h } from "./view.js";
 
 const table = (s) => s.trim().split(/\s+/).map((p) => [p[0], p.slice(1)]);
 const flip = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
@@ -143,14 +143,20 @@ export const pigLatin = {
   input: { label: "Your English text", sample: "Quick, my friend, the apples are in the yellow school bus!", demo: true },
   fields: [{ id: "end", label: "Words that start with a vowel end in", type: "choice", options: [["way", "way"], ["yay", "yay"], ["ay", "ay"]] }],
   output: { label: "Igpay Atinlay", file: "pig-latin.txt" },
-  run: (text, { end }) => ({
-    text: text.replace(/[a-z]+(?:['\u2019][a-z]+)*/gi, (w) => {
+  run(text, { end }) {
+    const marks = [];
+    let more = 0;
+    const out = text.replace(/[a-z]+(?:['\u2019][a-z]+)*/gi, (w, at) => {
       const m = START.exec(w), loud = w.length > 1 && w === w.toUpperCase(), big = /^[A-Z]/.test(w);
       let out = m ? (m[2] ? `${m[2]}${m[1]}ay` : `${w}ay`) : w + end;
+      const from = at + more, moved = m?.[2] ? m[1].length : 0, added = m ? 2 : end.length;
+      if (from < 30_000 && marks.length < 2000) { if (moved) marks.push([from + out.length - added - moved, from + out.length - added, "moved"]); marks.push([from + out.length - added, from + out.length, "added"]); }
+      more += out.length - w.length;
       out = out.toLowerCase();
       return loud ? out.toUpperCase() : big ? out[0].toUpperCase() + out.slice(1) : out;
-    }),
-  }),
+    });
+    return { picture: marks.length ? h(Marked, { text: out.slice(0, 30_000), marks, title: "How it is built", legend: [["moved", "moved from the front"], ["added", "added"]] }) : null, text: out };
+  },
 };
 
 export const letterNumbers = {
@@ -165,13 +171,14 @@ export const letterNumbers = {
   run(text, { way, from, gap }) {
     const value = (k) => (from === "26" ? 26 - k : k + Number(from));
     if (way === "from" || (way === "auto" && !/[a-z]/i.test(text) && /\d/.test(text))) {
-      const bad = new Set();
-      const out = text.trim().split(/\s*\/\s*|\n|\s{2,}/).map((w) => w.split(/[^\d]+/).filter(Boolean).map((d) => { const k = from === "26" ? 26 - Number(d) : Number(d) - Number(from); if (k < 0 || k > 25) { bad.add(d.slice(0, 8)); return "\u25a1"; } return String.fromCharCode(65 + k); }).join("")).join(" ");
-      return { text: out, label: "In letters", note: bad.size ? `No letter has the number ${[...bad].slice(0, 5).join(", ")}.` : "Put / between words." };
+      const bad = new Set(), tiles = [];
+      const out = text.trim().split(/\s*\/\s*|\n|\s{2,}/).map((w) => { if (tiles.length) tiles.push(null); return w.split(/[^\d]+/).filter(Boolean).map((d) => { const k = from === "26" ? 26 - Number(d) : Number(d) - Number(from); if (k < 0 || k > 25) { bad.add(d.slice(0, 8)); return "\u25a1"; } const c = String.fromCharCode(65 + k); tiles.push([d, c]); return c; }).join(""); }).join(" ");
+      return { picture: h(Tiles, { list: tiles.slice(0, 240), more: tiles.length > 240 }), text: out, label: "In letters", note: bad.size ? `No letter has the number ${[...bad].slice(0, 5).join(", ")}.` : "Put / between words." };
     }
     let sum = 0, n = 0;
-    const out = lines(text.normalize("NFD").replace(/\p{M}/gu, "")).map((l) => l.trim().split(/\s+/).map((w) => [...w.toLowerCase()].filter((c) => c >= "a" && c <= "z").map((c) => { const v = value(c.charCodeAt(0) - 97); sum += v; n += 1; return v; }).join(gap)).filter(Boolean).join(" / ")).join("\n");
+    const tiles = [];
+    const out = lines(text.normalize("NFD").replace(/\p{M}/gu, "")).map((l) => l.trim().split(/\s+/).map((w) => { if (tiles.at(-1)) tiles.push(null); return [...w.toLowerCase()].filter((c) => c >= "a" && c <= "z").map((c) => { const v = value(c.charCodeAt(0) - 97); sum += v; n += 1; tiles.push([c.toUpperCase(), v]); return v; }).join(gap); }).filter(Boolean).join(" / ")).join("\n");
     if (!n) problem("There are no letters from A to Z here.");
-    return { text: out, label: "In numbers", stats: [["Letters", many(n)], ["Sum", many(sum)]] };
+    return { picture: h(Tiles, { list: tiles.slice(0, 240), more: tiles.length > 240 }), text: out, label: "In numbers", stats: [["Letters", many(n)], ["Sum", many(sum)]] };
   },
 };

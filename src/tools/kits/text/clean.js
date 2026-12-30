@@ -142,6 +142,8 @@ export const removeEmptyLines = {
 };
 
 // ── Quotes ─────────────────────────────────────────────────────
+/** The signs in the result, marked where they stand. */
+const signsIn = (t, re) => { const marks = [...t.slice(0, 30_000).matchAll(re)].slice(0, 2000).map((m) => [m.index, m.index + m[0].length, "hit"]); return { picture: marks.length ? h(Marked, { text: t.slice(0, 30_000), marks, title: "How it looks now" }) : null, text: t, note: marks.length ? null : "There are no quotes or dashes in this text." }; };
 const MARKS = { en: ["\u201c", "\u201d", "\u2018", "\u2019"], de: ["\u201e", "\u201c", "\u201a", "\u2018"], fr: ["\u00ab\u202f", "\u202f\u00bb", "\u2039\u202f", "\u202f\u203a"], es: ["\u00ab", "\u00bb", "\u201c", "\u201d"], pl: ["\u201e", "\u201d", "\u201a", "\u2019"] };
 export const smartQuotes = {
   kind: "text",
@@ -156,7 +158,7 @@ export const smartQuotes = {
     if (to === "straight") {
       let t = straight(text.replace(/\u00ab[\s\u202f\u00a0]?|[\s\u202f\u00a0]?\u00bb/g, '"'));
       if (dashes) t = t.replace(/\u2014/g, "--").replace(/[\u2013\u2010\u2011\u2212]/g, "-").replace(/\u2026/g, "...");
-      return { text: t };
+      return signsIn(t, /["']|\.\.\.|--|(?<=\d)-(?=\d)/g);
     }
     const [a, b, c, d] = MARKS[lang];
     let t = straight(text);
@@ -166,6 +168,6 @@ export const smartQuotes = {
       .replace(/(?<=[\p{L}\p{N}])'(?=\p{L})/gu, "\u2019")                                          // don't
       .replace(/(^|[\s([{\u2014\u2013/"\u00a0])'(?=\S)/gm, `$1${c}`).replace(/'/g, d === "\u2019" || lang !== "en" ? d : "\u2019")
       .replace(/(^|[\s([{\u2014\u2013/\u2018\u201a\u2039\u00a0\u202f])"(?=\S)/gm, `$1${a}`).replace(/"/g, b);
-    return { text: t };
+    return signsIn(t, /[\u201c\u201d\u201e\u2018\u2019\u201a\u00ab\u00bb\u2039\u203a\u2032\u2033\u2013\u2014\u2026]/g);
   },
 };

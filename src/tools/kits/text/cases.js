@@ -1,6 +1,7 @@
 // Capitals, titles, names in code and names in addresses.
 import { fromHindi } from "./hindi.js";
 import { lines, many, plainDigits, sentences, wordsAt } from "./units.js";
+import { Addresses, h } from "./view.js";
 
 const SAMPLE = "the quick brown fox JUMPS over the lazy dog. it was a sunny day in rio, and NASA was watching.";
 // Georgian has capitals for whole headings only, never for the first letter of a word
@@ -137,6 +138,7 @@ export const slugMaker = {
       for (const p of parts) { const next = out ? out + between + p : p; if (next.length > most) break; out = next; }
       return out || (parts[0] ?? "").slice(0, most);
     });
-    return { text: done.join("\n"), stats: [["Titles", many(done.filter(Boolean).length)], ["Longest", `${many(done.reduce((n, d) => Math.max(n, d.length), 0))} letters`]], note: lost ? "Letters of an alphabet that is not spelled out here were left out. Choose “Every alphabet” to keep them." : null };
+    const titles = lines(text), drawn = done.map((d, i) => [titles[i].trim(), d]).filter(([, d]) => d);
+    return { picture: drawn.length ? h(Addresses, { list: drawn, most }) : null, text: done.join("\n"), stats: [["Titles", many(done.filter(Boolean).length)], ["Longest", `${many(done.reduce((n, d) => Math.max(n, d.length), 0))} letters`]], note: lost ? "Letters of an alphabet that is not spelled out here were left out. Choose “Every alphabet” to keep them." : null };
   },
 };

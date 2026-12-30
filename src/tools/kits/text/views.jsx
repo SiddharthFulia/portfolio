@@ -1,11 +1,14 @@
 // The drawings under the answers of the text tools (loaded by view.js).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Gift, Pause, Play, Volume2 } from "lucide-react";
+import { Check, Gift, Globe, Pause, Play, Volume2 } from "lucide-react";
 import { Button } from "../../../components/ui";
 import { CopyButton } from "../../parts/actions";
 import { many, plural } from "./units";
 import { playMorse } from "./sound";
 import "./text.css";
+
+/** A list with gaps in it as words, so that a line never ends inside one: [[item, its place], …] each. */
+const byWords = (list, isGap) => list.reduce((out, x, i) => { if (isGap(x)) out.push([]); else out[out.length - 1].push([x, i]); return out; }, [[]]).filter((w) => w.length);
 
 const Legend = ({ items }) => <ul className="tx-legend">{items.map(([kind, label]) => <li key={kind}><i data-kind={kind} />{label}</li>)}</ul>;
 
@@ -202,7 +205,7 @@ export function Morse({ words }) {
         <label className="tx-inline">Speed <select className="tl-input tl-select" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{[6, 10, 14, 20, 28].map((n) => <option key={n} value={n}>{n} words a minute</option>)}</select></label>
         <i aria-hidden className="tx-lamp" data-on={on || undefined} id="tx-lamp" />
       </div>
-      <div className="tx-morse">{list.map((c, i) => (c ? <span key={i} data-on={i === at || undefined}><b>{c[0].toUpperCase()}</b><i aria-hidden>{[...c[1]].map((s, k) => <em key={k} data-long={s === "-" || undefined} />)}</i></span> : <span key={i} className="tx-gap" />))}</div>
+      <div className="tx-morse">{byWords(list, (c) => !c).map((w) => <div key={w[0][1]}>{w.map(([c, i]) => <span key={i} data-on={i === at || undefined}><b>{c[0].toUpperCase()}</b><i aria-hidden>{[...c[1]].map((s, k) => <em key={k} data-long={s === "-" || undefined} />)}</i></span>)}</div>)}</div>
     </div>
   );
 }
@@ -211,7 +214,7 @@ const PLACE = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]];
 export const Dots = ({ cells, more }) => (
   <figure className="tx-stack">
     <div className="tx-dots" role="img" aria-label="The cells drawn large">
-      {cells.map(([c, s], i) => (s ? <span key={i}><i>{Array.from(s, (x, k) => { const bits = x.charCodeAt(0) - 0x2800; return <svg key={k} viewBox="0 0 26 38" width="26" height="38">{PLACE.map(([a, b], d) => <circle key={d} cx={7 + a * 12} cy={7 + b * 12} r={bits & (1 << d) ? 4.6 : 1.6} data-on={bits & (1 << d) ? true : undefined} />)}</svg>; })}</i><b>{c || "\u00a0"}</b></span> : <span key={i} className="tx-gap" />))}
+      {byWords(cells, (c) => !c[1]).map((w) => <div key={w[0][1]}>{w.map(([[c, s], i]) => <span key={i}><i>{Array.from(s, (x, k) => { const bits = x.charCodeAt(0) - 0x2800; return <svg key={k} viewBox="0 0 26 38" width="26" height="38">{PLACE.map(([a, b], d) => <circle key={d} cx={7 + a * 12} cy={7 + b * 12} r={bits & (1 << d) ? 4.6 : 1.6} data-on={bits & (1 << d) ? true : undefined} />)}</svg>; })}</i><b>{c || "\u00a0"}</b></span>)}</div>)}
     </div>
     {more && <p className="tl-hint">The beginning is drawn.</p>}
   </figure>
@@ -257,6 +260,34 @@ export const Tally = ({ rows }) => {
 
 export const Numerals = ({ parts, apart }) => (
   <ol className="tx-numerals" data-apart={apart || undefined}>{parts.map(([r, v], i) => <li key={i}><b>{r}</b><span>{apart ? v : many(v)}</span></li>)}</ol>
+);
+
+/** A sheet with the lines a cheque has. Only a picture: the name, the day and the signature stay empty. */
+export const Cheque = ({ sum, words }) => (
+  <figure className="tx-stack">
+    <div className="tx-cheque" role="img" aria-label={`A cheque for ${sum}: ${words}`}>
+      <p><span>Date</span><i /></p>
+      <p><span>Pay</span><i /></p>
+      <p><b>{words}</b><strong>{sum}</strong></p>
+      <p><svg viewBox="0 0 150 34" aria-hidden><path d="M4 24c9-19 15-23 17-17 3 8-10 20-4 19 7-1 12-14 17-13s-3 12 3 12 9-12 14-11 0 10 5 10 8-9 13-9 3 8 9 8c9 0 12-11 20-11 7 0 5 8 14 7 10 0 14-8 34-9" /></svg></p>
+    </div>
+    <figcaption className="tl-hint">A drawing to copy from, not a cheque to use.</figcaption>
+  </figure>
+);
+
+/** Titles as the ends of their addresses. */
+export const Addresses = ({ list, most }) => (
+  <ul className="tx-ends">{list.slice(0, 40).map(([title, end], i) => (
+    <li key={i}><span className="tl-hint">{title}</span><p><Globe size={17} aria-hidden /><span>example.com/<b>{end}</b></span></p><i aria-hidden style={{ "--part": `${Math.min(100, (100 * end.length) / most)}%` }} /></li>
+  ))}{list.length > 40 && <li className="tl-hint">The first 40 are drawn.</li>}</ul>
+);
+
+/** Two signs that stand for each other, one over the other; null is the gap between words. */
+export const Tiles = ({ list, more }) => (
+  <figure className="tx-stack">
+    <div className="tx-tiles">{byWords(list, (t) => !t).map((w) => <p key={w[0][1]}>{w.map(([t, i]) => <span key={i}><b>{t[0]}</b>{t[1]}</span>)}</p>)}</div>
+    {more && <p className="tl-hint">The beginning is drawn.</p>}
+  </figure>
 );
 
 export function Spelled({ tiles, lang }) {

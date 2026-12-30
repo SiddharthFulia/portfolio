@@ -398,13 +398,18 @@ export default {
   ],
   // ── Numbers in words ──
   "numbers-to-words": [
-    { with: { n: "1234.56" }, want: (r) => r.big.value === "One thousand two hundred thirty-four point five six" && of(r.rows, "On a cheque") === "One thousand two hundred thirty-four dollars and 56/100" },
+    { with: { n: "1234.56" }, want: (r) => r.big.value === "One thousand two hundred thirty-four point five six" && of(r.rows, "On a cheque") === "Rupees one thousand two hundred thirty-four and fifty-six paise only" },
     { with: { n: "1001", and: true, big: false }, want: "one thousand and one" },
     { with: { n: "12345678", indian: true }, want: "One crore twenty-three lakh forty-five thousand six hundred seventy-eight" },
     { with: { n: "1.234,50" }, want: "One thousand two hundred thirty-four point five zero" },
     { with: { n: "-0" }, want: "Zero" },
     { with: { n: "1999" }, want: (r) => of(r.rows, "As a year") === "Nineteen ninety-nine" && of(r.rows, "In a row") === "One thousand nine hundred ninety-ninth" },
-    { with: { n: "99.999" }, want: (r) => /^One hundred dollars and 00\/100$/.test(of(r.rows, "On a cheque")) },
+    { with: { n: "99.999" }, want: (r) => of(r.rows, "On a cheque") === "Rupees one hundred only" && /rounded/.test(r.note) },
+    { with: { n: "₹12,34,567.01" }, want: (r) => of(r.rows, "On a cheque") === "Rupees twelve lakh thirty-four thousand five hundred sixty-seven and one paisa only" },
+    { with: { n: "1201.5", cur: "GBP" }, want: (r) => of(r.rows, "On a cheque") === "One thousand two hundred and one pounds and fifty pence only" },
+    { with: { n: "1", cur: "USD" }, want: (r) => of(r.rows, "On a cheque") === "One and 00/100 dollars" },
+    { with: { n: "1.234.567" }, want: "One million two hundred thirty-four thousand five hundred sixty-seven" }, { with: { n: "१२३" }, want: "One hundred twenty-three" },
+    { with: { n: "1.234" }, want: (r) => /without the dot/.test(r.note) },
     { with: { n: "twelve" }, error: /digits/ },
   ],
   "roman-numerals": [

@@ -1,7 +1,7 @@
 // Numbers in words, and the way the Romans wrote them.
 import { problem } from "../../problem.js";
 import { many, plainDigits } from "./units.js";
-import { Numerals, h } from "./view.js";
+import { Cheque, Numerals, h } from "./view.js";
 
 const ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const TENS = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
@@ -34,17 +34,28 @@ const ending = (d) => { const n = Number(d.slice(-2)); return n > 10 && n < 14 ?
 const year = (n) => (n < 1000 || n > 9999 || n % 1000 < 10 ? inWords(String(n)) : `${under100(Math.floor(n / 100))} ${n % 100 === 0 ? "hundred" : n % 100 < 10 ? `oh ${ONES[n % 100]}` : under100(n % 100)}`);
 const grouped = (d, indian) => (indian ? d.replace(/(\d)(?=(\d\d)+\d$)/g, "$1,") : d.replace(/\B(?=(\d{3})+$)/g, ","));
 
+// How an amount is written out on paper: words, whole amount, hundredths, those in words
+const only = (coin, coins) => (n, small) => (small ? ` and ${small} ${n === 1 ? coin : coins}` : "");
+const MONEY = {
+  INR: { name: "Rupees", sign: "\u20b9", say: (w, b, c, small) => `rupees ${w}${only("paisa", "paise")(c, small)} only` },
+  USD: { name: "Dollars", sign: "$", say: (w, b, c) => `${w} and ${String(c).padStart(2, "0")}/100 dollars` },
+  GBP: { name: "Pounds", sign: "\u00a3", say: (w, b, c, small) => `${w} ${b === "1" ? "pound" : "pounds"}${only("penny", "pence")(c, small)} only` },
+  EUR: { name: "Euros", sign: "\u20ac", say: (w, b, c, small) => `${w} ${b === "1" ? "euro" : "euros"}${only("cent", "cents")(c, small)}` },
+  own: { name: "Another", sign: "", say: (w, b, c, small, unit) => `${w}${unit ? ` ${unit}` : ""} and ${String(c).padStart(2, "0")}/100` },
+};
 export const numbersToWords = {
   kind: "form",
   fields: [
-    { id: "n", label: "Number", type: "text", default: "1234567.89", placeholder: "for example 1234.50" },
+    { id: "n", label: "Number", type: "number", default: "1234567.89", placeholder: "for example 1234.50", wide: true },
+    { id: "cur", label: "The cheque is in", type: "choice", options: Object.entries(MONEY).map(([k, m]) => [k, m.name]), wide: true },
+    { id: "unit", label: "Your currency", type: "text", default: "francs", when: (v) => v.cur === "own" },
     { id: "and", label: "With \u201cand\u201d, as in British English", type: "switch" },
-    { id: "indian", label: "In lakh and crore", type: "switch" },
+    { id: "indian", label: "In lakh and crore", type: "switch", hint: "A cheque in rupees always is." },
     { id: "big", label: "Start with a capital letter", type: "switch", default: true },
-    { id: "unit", label: "On a cheque, the currency", type: "text", default: "dollars" },
   ],
-  compute({ n, and, indian, big, unit }) {
-    let s = String(n).trim().replace(/[\s_'\u2019$€£₹¥]/g, "");
+  compute({ n, cur, and, indian, big, unit }) {
+    let s = plainDigits(String(n)).trim().replace(/[\s_'\u2019$€£₹¥]/g, "").replace(/^([-+]?)(?:rs\.?|inr)(?=[\d.])/i, "$1").replace(/\/-$/, "");
+    if (/^-?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, ""); // 1.234.567
     if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^-?\d+,\d{1,2}$/.test(s) || /^-?\d+,\d{4,}$/.test(s)) s = s.replace(/\./g, "").replace(",", "."); // 1.234,50
     s = s.replace(/,/g, "").replace(/^\+/, "").replace("\u2212", "-");
     const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(s);
@@ -57,9 +68,15 @@ export const numbersToWords = {
     // a cheque has two digits behind the point; the third one rounds
     let cents = Number(`${part}00`.slice(0, 2)) + (Number(part[2] ?? 0) >= 5 ? 1 : 0), bills = whole;
     if (cents === 100) { cents = 0; bills = String(BigInt(whole) + 1n); }
-    const rows = [["On a cheque", up(`${minus}${inWords(bills, { and, indian })}${unit.trim() ? ` ${unit.trim().slice(0, 40)}` : ""} and ${String(cents).padStart(2, "0")}/100`)]];
+    const money = MONEY[cur] ?? MONEY.USD, lakh = cur === "INR" || (cur === "own" && indian), written = up(money.say(inWords(bills, { and: and || cur === "GBP", indian: lakh }), bills, cents, cents ? under100(cents) : "", unit.trim().slice(0, 40)));
+    const rows = m[1] ? [] : [["On a cheque", written]], cut = /[1-9]/.test(part.slice(2));
     if (!/[1-9]/.test(part) && !m[1]) { rows.push(["In a row", up(ordinal(words)), `${grouped(whole, indian)}${ending(whole)}`]); if (whole.length === 4) rows.push(["As a year", up(year(Number(whole)))]); }
-    return { big: { value: up(full), label: `${m[1] ? "-" : ""}${grouped(whole, indian)}${part ? `.${part}` : ""}` }, rows };
+    const sum = `${money.sign}${grouped(bills, lakh)}.${String(cents).padStart(2, "0")}`;
+    return {
+      big: { value: up(full), label: `${m[1] ? "-" : ""}${grouped(whole, indian)}${part ? `.${part}` : ""}` },
+      picture: !m[1] && bills.length <= 13 && /[1-9]/.test(bills + cents) ? h(Cheque, { sum, words: written }) : null, rows,
+      note: [cut && "The cheque is rounded to two digits behind the point.", /^-?\d{1,3}\.\d{3}$/.test(s) && `The dot was read as a decimal point. For ${grouped(s.replace(/[-.]/g, ""), false)}, write it without the dot.`].filter(Boolean).join(" ") || null,
+    };
   },
 };
 
