@@ -171,7 +171,7 @@ const card = (id) => existsSync(`${root}public/cards/${id}-400.webp`) && existsS
 const inPublic = (file) => !!file && existsSync(`${root}public${file}`)
 const poster = (slug) => ['poster', 'thumb'].every((size) => !media[slug]?.[size] || (inPublic(media[slug][size].dark) && inPublic(media[slug][size].light)))
 // A tool shows its icon: src/tools/icons/<shelf>.js
-const icons = new Set(OWN_TOOLS.filter((t) => read(`src/tools/icons/${t.cat}.js`).includes(`"${t.slug}":`)).map((t) => t.slug))
+const icons = new Set(OWN_TOOLS.filter((t) => new RegExp(`(?<![\\w-])${t.slug}"?:`).test(read(`src/tools/icons/${t.cat}.js`))).map((t) => t.slug))
 const picture = (r, slug = r.media) => (r.icon ? icons.has(r.icon) : r.card ? card(r.card) : !!media[slug]?.poster && poster(slug))
 const titles = new Map()
 for (const r of [...ROUTES, ...VAULT_PAGES]) {
