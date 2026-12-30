@@ -166,7 +166,7 @@ export default {
         if (!guess && r.back && --r.back === 0) appear(s, i);
         continue;
       }
-      if (r.calm) r.calm--;
+      if (r.calm && !guess) r.calm--;            // a picture only says that it is, not for how long
       if (input) r.wish = input.a;
       move(s, r, r.wish, input ? input.b & RUSH : r.rush);
       if (guess) continue;
