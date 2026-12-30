@@ -3,11 +3,12 @@
 //   src/data/counts.js   becomes the bare numbers, so that a page that only says
 //                        "55 games" does not download the list of games
 //   src/tools/names.js   becomes the bare names, for the same reason
-//   sitemap.xml          is written next to index.html, with the parts it names
 //   every address        gets its own HTML file (page-heads.mjs)
+//   pages.json           says when each of them changed (changes.mjs)
+//   sitemap.xml          is written next to index.html, with the parts it names
 //   llms.txt, *.md       so are the lists for AI assistants (scripts/llms.mjs)
 //   src/tools/icons/     gets icons of its own (iconSet, at the end)
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { build } from 'esbuild'
@@ -27,12 +28,16 @@ export default function siteLists() {
       return { code: Object.entries(all).map(([name, value]) => `export const ${name} = ${JSON.stringify(value)}`).join('\n'), map: null }
     },
     async generateBundle() {
-      const { sitemapFiles } = await import(here('./site-map.mjs').href)
-      for (const [fileName, source] of Object.entries(sitemapFiles())) this.emitFile({ type: 'asset', fileName, source })
       const { llmsFiles } = await import(here('./llms.mjs').href)
       for (const [fileName, source] of Object.entries(await llmsFiles())) this.emitFile({ type: 'asset', fileName, source })
     },
-    writeBundle: async ({ dir }) => (await import(here('./page-heads.mjs').href)).writePages(dir),
+    async writeBundle({ dir }) {
+      const { writePages } = await import(here('./page-heads.mjs').href)
+      const { LIST, listOf, listText } = await import(here('./changes.mjs').href)
+      const { sitemapFiles } = await import(here('./site-map.mjs').href)
+      const list = await listOf(await writePages(dir))
+      for (const [name, text] of Object.entries({ [LIST]: listText(list), ...sitemapFiles((path) => list.pages[path]?.[1]) })) writeFileSync(path.join(dir, name), text)
+    },
   }
 }
 

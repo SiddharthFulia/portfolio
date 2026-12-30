@@ -105,16 +105,19 @@ const appHtml = (shell, title, heading, words) => fill(shell, [
   meta('property', 'og:image', `${SITE}/preview.jpg`), meta('property', 'og:image:width', 1200), meta('property', 'og:image:height', 630), meta('name', 'twitter:card', 'summary_large_image'),
 ].join('\n    '), `<h1>${heading}</h1>${p(words)}${list(MAIN.map(([path, name]) => link(path, name)))}`)
 
-/** Called when the build is written: one HTML file for each page, next to the built index.html. */
+/** Called when the build is written: one HTML file for each page, next to the built index.html. → address → HTML */
 export async function writePages(dir) {
   const shell = readFileSync(join(dir, 'index.html'), 'utf8')
   writeFileSync(join(dir, 'app.html'), appHtml(shell, HOME_HEAD.title, 'This page needs JavaScript', 'It shows one result, one match or something behind a password. These pages can be read without it:'))
   writeFileSync(join(dir, '404.html'), appHtml(shell, 'Page not found · Siddharth Fulia', 'There is nothing at this address', 'It may have moved. These pages are there:'))
-  const pages = await publicPages()
+  const pages = await publicPages(), written = new Map()
   for (const [at, page] of [...pages.map((x) => [x.path, x]), ...Object.entries(SECOND).map(([at, to]) => [at, pages.find((x) => x.path === to)])]) {
     const folder = join(dir, at)
     if (at !== '/' && existsSync(new URL(`../public${at}/index.html`, import.meta.url))) throw new Error(`public${at}/index.html is in the way of the page ${at}`)
     mkdirSync(folder, { recursive: true })
-    writeFileSync(join(folder, 'index.html'), await pageHtml(shell, page))
+    const html = await pageHtml(shell, page)
+    writeFileSync(join(folder, 'index.html'), html)
+    if (at === page.path) written.set(at, html)
   }
+  return written
 }
