@@ -2,8 +2,9 @@
 import { circle, h as el, line, path, picture, rect, text } from "./draw.js";
 import { MONTHS, WEEK, addMonths, between, day, dayNumber, fromNumber, iso, isLeap, isoWeek, isoWeeks, monthDays, say, short, today, weekday } from "./days.js";
 import { steps } from "./fractions.js";
+import { COUNTRIES, holidaysOf } from "./holidays.js";
 import { moonAt, phaseName } from "./moon.js";
-import { count, list, need, problem } from "./say.js";
+import { count, fixed, list, need, problem } from "./say.js";
 
 const fmt = (n) => n.toLocaleString("en-US");
 // about today, until somebody chooses a day (parts/values.js)
@@ -45,9 +46,9 @@ export const daysBetweenDates = {
     const n = b - a + (both ? 1 : 0), exact = between(a, b + (both ? 1 : 0)); let work = 0;
     const weeks = Math.floor(n / 7); work = weeks * 5; for (let i = weeks * 7; i < n; i++) if (weekday(a + i + (both ? 0 : 1)) % 6) work++;
     return {
-      big: { label: back ? "Days between, the second date is earlier" : "Days between them", value: `${fmt(n)} ${n === 1 ? "day" : "days"}`, copy: String(n), note: exact.all ? spell(exact) : weeks ? `${count(weeks, "week")}${n % 7 ? ` and ${count(n % 7, "day")}` : ""}` : undefined },
+      big: { label: both ? "Days, first and last included" : back ? "Days between, the second date is earlier" : "Days between them", value: `${fmt(n)} ${n === 1 ? "day" : "days"}`, copy: String(n), note: exact.all ? spell(exact) : weeks ? `${count(weeks, "week")}${n % 7 ? ` and ${count(n % 7, "day")}` : ""}` : undefined },
       picture: band(a, b),
-      rows: [["Weeks", `${count(weeks, "week")}${n % 7 ? ` and ${count(n % 7, "day")}` : ""}`], ["Whole months", fmt(exact.all)], ["Monday to Friday", fmt(work)], ["Saturdays and Sundays", fmt(n - work)], ["Hours", fmt(n * 24)], ["From", say(a)], ["To", say(b)]],
+      rows: [["Weeks", `${count(weeks, "week")}${n % 7 ? ` and ${count(n % 7, "day")}` : ""}`], ["Whole months", fmt(exact.all)], ["Monday to Friday", fmt(work)], ["Saturdays and Sundays", fmt(n - work)], ["Hours", fmt(n * 24), "24 for each day"], ["From", say(a), both ? undefined : "this day is not counted"], ["To", say(b)]],
       note: old(a),
     };
   },
@@ -68,19 +69,24 @@ export const workingDays = {
   kind: "form",
   fields: [
     { id: "from", label: "First day", ...NOW }, { id: "to", label: "Last day", type: "date", now: true, default: () => iso(addMonths(today(), 1)) }, WEEKEND,
-    { id: "holidays", label: "Holidays, one in each line", type: "area", rows: 3, default: "", placeholder: "2027-01-01", hint: "Such as 2027-01-26, 26/01/2027 or 26 January 2027, the day first. Only the ones you write are taken out." },
-    { id: "hours", label: "Hours in a day", type: "number", default: "8" },
+    { id: "land", label: "Take out the holidays of", type: "choice", list: true, wide: true, options: [["none", "No country"], ...Object.entries(COUNTRIES).map(([k, v]) => [k, v[0]])] },
+    { id: "holidays", label: "More days off", type: "area", rows: 1, default: "", placeholder: "26 January 2027", hint: "One in each line, the day before the month: 26/01/2027 or 2027-01-26" },
+    { id: "hours", label: "Hours in a day", type: "number", default: "8", under: true },
   ],
-  compute({ from, to, off, holidays, hours }) {
+  compute({ from, to, off, land, holidays, hours }) {
     let a = day(from, "Choose the first day."), b = day(to, "Choose the last day."); if (a > b) [a, b] = [b, a];
     if (b - a > 400_000) problem("Up to a thousand years at once, please.");
-    const free = WEEKENDS[off], days = readDates(holidays), h = need(hours, "Write the hours of a working day, for example 8.", { min: 0, max: 24 });
+    const free = WEEKENDS[off], own = readDates(holidays), known = new Map([...(COUNTRIES[land] ? holidaysOf(land, a, b, (n) => fromNumber(n).y) : []), ...[...own].filter((n) => n >= a && n <= b).map((n) => [n, "Your own"])]), h = need(hours, "Write the hours of a working day, for example 8.", { min: 0, max: 24 });
     let work = 0, rest = 0, feast = 0; const marks = {};
-    for (let n = a; n <= b; n++) { if (free.includes(weekday(n))) rest++; else if (days.has(n)) feast++; else { work++; if (n - a < 99) marks[n] = "fill"; continue; } if (n - a < 99) marks[n] = "tint"; }
+    for (let n = a; n <= b; n++) { if (free.includes(weekday(n))) rest++; else if (known.has(n)) feast++; else { work++; if (n - a < 99) marks[n] = "fill"; continue; } if (n - a < 99) marks[n] = known.has(n) ? "period" : "tint"; }
+    const feasts = [...known].sort((p, q) => p[0] - q[0]), [, missing, since] = COUNTRIES[land] ?? [], early = since && fromNumber(a).y < since;
     return {
-      big: { label: "Working days, first and last included", value: fmt(work), note: `${fmt(work * h)} hours` },
-      picture: el("div", { className: "ma-months" }, Array.from({ length: Math.min(3, months(b) - months(a) + 1) }, (_, i) => el("div", { key: i }, monthPicture(addMonths(a - fromNumber(a).d + 1, i), marks)))),
-      rows: [["Days altogether", fmt(b - a + 1)], ["Free by the week", fmt(rest)], ["Holidays on working days", fmt(feast)], ["From", say(a)], ["To", say(b)]],
+      big: { label: "Working days, first and last included", value: fmt(work), note: `${fixed(work * h)} hours` },
+      picture: el("div", null, el("div", { className: "ma-months" }, Array.from({ length: Math.min(3, months(b) - months(a) + 1) }, (_, i) => el("div", { key: i }, monthPicture(addMonths(a - fromNumber(a).d + 1, i), marks)))),
+        el("p", { className: "ma-keyline" }, [["fill", "Working day"], rest > 0 && ["tint", "Weekend"], feasts.length > 0 && ["period", "Holiday"]].filter(Boolean).map(([is, name]) => el("span", { key: is }, el("i", { "data-is": is }), name)), months(b) - months(a) > 2 && el("span", null, "The first three months"))),
+      rows: [["Days altogether", fmt(b - a + 1)], ["Weekend days", fmt(rest)], ["Holidays on working days", fmt(feast)], ["From", say(a)], ["To", say(b)]],
+      table: feasts.length ? { head: ["Holiday", "Date", "Taken out"], rows: feasts.map(([n, name]) => [name, `${WEEK[weekday(n)].slice(0, 3)}, ${short(n)}`, free.includes(weekday(n)) ? "on a weekend" : "yes"]), file: "holidays.csv" } : undefined,
+      note: missing && `${missing}${early ? ` Before ${since} the holidays were partly others.` : ""}`,
     };
   },
 };
@@ -203,6 +209,7 @@ export const leapYears = {
       picture: monthPicture(dayNumber(y, 2, 1), yes ? { [dayNumber(y, 2, 29)]: "fill" } : {}),
       rows: [["Leap year before", before > 0 ? String(before) : "none"], ["Leap year after", String(next)]],
       text: all.join(", ") || "none", label: `Leap years from ${a} to ${b}`,
+      note: y <= 1582 ? "By the rule of today. In the Julian calendar, which counted until 1582, every fourth year was a leap year." : undefined,
       node: steps([[y % 4 ? "It can't be divided by 4:" : "It can be divided by 4:", y % 4 ? "no leap year" : "maybe"], y % 4 === 0 && [y % 100 ? "It can't be divided by 100:" : "It can be divided by 100:", y % 100 ? "a leap year" : "then only every fourth of them"], y % 100 === 0 && [y % 400 ? "It can't be divided by 400:" : "It can be divided by 400:", y % 400 ? "no leap year" : "a leap year"]]),
     };
   },

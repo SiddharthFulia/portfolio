@@ -56,7 +56,7 @@ export default [
   // Dates
   { slug: "days-between-dates", name: "Days between dates", about: "Days, weeks, months and working days between two dates.", kit: "math/dates", words: "date difference how many days duration count", star: true },
   { slug: "add-days-to-date", name: "Add days to a date", about: "What date is 90 days from now? Also weeks, months, years and working days, and back.", kit: "math/dates", words: "date calculator plus minus days from today deadline after before" },
-  { slug: "working-days", name: "Working days", about: "Count working days between two dates, with your own holidays and weekend taken out.", kit: "math/dates", words: "business days weekdays networkdays holidays office" },
+  { slug: "working-days", name: "Working days", about: "Working days between two dates, without weekends, public holidays and your own days off.", kit: "math/dates", words: "business days weekdays networkdays bank holidays federal office" },
   { slug: "age-calculator", name: "Age calculator", about: "The exact age in years, months and days, on any day, and a life drawn in weeks.", kit: "math/dates", words: "how old birthday date of birth years months days", star: true },
   { slug: "birthday-facts", name: "Birthday facts", about: "The weekday you were born on, the moon that night, and round days still to come.", kit: "math/dates", words: "born star sign zodiac billion seconds 10000 days" },
   { slug: "week-number", name: "Week number", about: "The number of the week for a date, and the days of any week.", kit: "math/dates", words: "calendar week iso kw what week is it" },
