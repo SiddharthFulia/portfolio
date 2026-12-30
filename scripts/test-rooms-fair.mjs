@@ -27,7 +27,15 @@ const SEEN = {
     const p = puck.show(f, 0.016, m[me], m.filter((_, i) => i !== me))
     return p ? { ...f.mine, m, puck: p, wait: p.wait } : f.mine
   },
-  'thin-floor': (f) => f.mine,
+  // The others where they were shown, the tiles near oneself ahead and those farther away in the others' time.
+  'thin-floor'(f, me) {
+    const mix = (a, b, k) => a + (b - a) * k, own = f.mine.people[me], floor = rules.floorOf(f.mine.map, f.mine.people.length)
+    const near = floor.tiles.map((_, i) => { const [x, z] = rules.middleOf(floor, i, f.mine.t); return Math.hypot(x - own.x, z - own.z) < 2.6 })
+    return {
+      ...f.mine, tile: near.map((n, i) => (n ? f.mine : f.past).tile[i]), when: near.map((n, i) => (n ? f.mine : f.past).when[i]),
+      people: f.next.people.map((q, i) => { const p = f.past.people[i]; return i === me ? own : { ...q, x: mix(p.x, q.x, f.k), y: mix(p.y, q.y, f.k), z: mix(p.z, q.z, f.k) } }),
+    }
+  },
   // The lights near the own head are taken at once on the page, before the server says so.
   'ribbon-arena'(f, me, mind, now) {
     const gone = (mind.gone ??= {}), { x, y } = f.mine.ribbons[me], lights = f.past.lights.slice()
