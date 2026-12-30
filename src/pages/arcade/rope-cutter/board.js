@@ -2,7 +2,7 @@
 // and sound.
 //
 //   const board = makeBoard(canvas, area, host)
-//   host.current = { cfg, shut, got, onMode, onShow, onLevel, onClear, onAgain }
+//   host.current = { cfg, shut, got, onMode, onShow, onNote, onLevel, onClear, onAgain }
 //   board.begin(level)   a new run · board.retry()   the same level once more
 //   board.toggle()       pause, go on
 //
@@ -18,7 +18,7 @@ import { BENCH, SILL, paintHouse, seasonOf } from './house.js'
 import { drawBubble, drawBulb, drawHook, drawShears, drawSwipe, drawTwine, drawWater, motes } from './parts.js'
 import { H, LEVELS, W, cut, holds, newLevel, pop, snip, step } from './rules.js'
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)'), mouse = window.matchMedia('(hover: hover)')
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)'), mouse = window.matchMedia('(hover: hover)'), coarse = window.matchMedia('(pointer: coarse)')
 const TAU = Math.PI * 2
 const mix = (a, b, t) => a + (b - a) * t
 const NOTES = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.5]
@@ -26,19 +26,20 @@ const NOTES = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.5]
 export default function makeBoard(canvas, area, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), due = fixedSteps()
   const view = stageCanvas(canvas, W, H, { box: [44, 4, 512, 524], up: 0.55, redraw: () => { note(); draw(1) } })
-  // The hint of the page stands under the bench, or on the wall beside the pot:
-  // no drop hangs that low, and pot, bulb and bubbles stay in sight.
+  // The hint of the page stands where pot, drops and bubbles stay in sight: under
+  // the bench, else on the wall beside the pot. Where neither is free there is none.
   const note = () => {
     if (!s) return
-    const [x] = s.pot, half = Math.max(16, s.cfg.mouthWidth || 30) + 20, low = BENCH + 13, sides = [x - half - view.left, view.right - x - half].map((n) => n / view.dot - 8)
-    const taken = (side) => s.bubbles.some((b) => b.y > 370 && (b.x < x ? 0 : 1) === side)
-    let side = x >= W / 2 ? 0 : 1
-    if (taken(side) && !taken(1 - side) && sides[1 - side] > 200) side = 1 - side
-    // Narrow and low: under the bench all the same, over the foot of the pot at most.
-    const under = (view.bottom - low) / view.dot >= 44 || Math.max(...sides) < 200, y = under ? Math.min((low + Math.min(view.bottom, low + 90 * view.dot)) / 2, view.bottom - 22 * view.dot) : (SILL + BENCH) / 2 + 8
-    area.style.setProperty('--note-y', `${(y - view.top) / view.dot}px`)
-    const at = under ? { x: '50%', shift: '-50%', wide: `${view.w / view.dot - 16}px` } : { x: `${(x + (side ? half : -half) - view.left) / view.dot}px`, shift: side ? '0%' : '-100%', wide: `${sides[side]}px` }
-    for (const k in at) area.style.setProperty(`--note-${k}`, at[k])
+    const { dot } = view, [x] = s.pot, pot = Math.max(16, s.cfg.mouthWidth || 30) + 4, low = BENCH + 13, line = coarse.matches ? 192 : 370 // px in one line
+    const things = [[x, 463, pot, 24], ...s.drops.map((d) => [d.x, d.y, 13, 15]), ...s.bubbles.map((b) => [b.x, b.y, b.r + 2, b.r + 2])]
+    const beside = (side) => ({ x: x + side * (pot + 14), y: (SILL + BENCH) / 2 + 8, wide: (side < 0 ? x - view.left : view.right - x) / dot - (pot + 14) / dot - 8, shift: (side - 1) / 2 })
+    const under = { x: view.left + view.w / 2, y: (low + Math.min(view.bottom, low + 90 * dot)) / 2, wide: view.w / dot - 16, shift: -0.5 }
+    const at = [...((view.bottom - low) / dot >= 44 ? [under] : []), ...(x >= W / 2 ? [-1, 1] : [1, -1]).map(beside)].find((p) => {
+      const w = Math.min(p.wide, line) * dot, h = (p.wide < line ? 30 : 20) * dot, mid = p.x + (p.shift + 0.5) * w
+      return p.wide >= 132 && p.y + h <= view.bottom && things.every(([a, b, rx, ry]) => Math.abs(a - mid) > rx + w / 2 || Math.abs(b - p.y) > ry + h)
+    })
+    host.current.onNote(Boolean(at))
+    if (at) for (const [k, v] of Object.entries({ x: `${(at.x - view.left) / dot}px`, y: `${(at.y - view.top) / dot}px`, wide: `${at.wide}px`, shift: `${at.shift * 100}%` })) area.style.setProperty(`--note-${k}`, v)
   }
   const creak = sfx.going({ filterFreq: 330, filterQ: 8 }), dust = motes(26)
   let s, look, mode = '', last = 0, ended = 0, raf = 0, shown = '', base = 0
@@ -126,7 +127,7 @@ export default function makeBoard(canvas, area, host) {
     const gone = Math.min(3, (now - last) / (1000 / 60)), steps = due(now)
     last = now
     if (mode === 'paused' || host.current.shut || !gone) { creak.to(0); return }
-    s.cfg = host.current.cfg
+    if (s.cfg !== host.current.cfg) { s.cfg = host.current.cfg; note() }
     const free = feel.steps(gone), was = s
     if (mode === 'playing' && free) for (let i = 0; i < steps && s === was; i++) step(s, tell)
     move(gone)

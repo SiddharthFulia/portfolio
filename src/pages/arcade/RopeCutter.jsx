@@ -76,6 +76,7 @@ export default function RopeCutter() {
   const [ui, setUi] = useState({ level: progress.last, score: 0, got: 0, caught: false, touched: false })
   const [best, setBest] = useState(readBest)
   const [map, setMap] = useState(false)
+  const [room, setRoom] = useState(true) // for the hint on the board
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
 
@@ -88,6 +89,7 @@ export default function RopeCutter() {
     cfg, shut: map, got: progress.got,
     onMode: setStatus,
     onShow: setUi,
+    onNote: setRoom,
     onLevel: (i) => setProgress((p) => ({ ...p, open: Math.max(p.open, i + 1), last: i })),
     onClear: (i, drops) => setProgress((p) => ({ ...p, open: Math.max(p.open, Math.min(ALL, i + 2)), got: { ...p.got, [i]: Math.max(p.got[i] ?? 0, drops) } })),
     onAgain: () => (status === 'over' ? retry() : go(0)),
@@ -130,7 +132,7 @@ export default function RopeCutter() {
     <GameShell
       slug="rope-cutter"
       title="Rope Cutter"
-      goal="Cut the twines so that the bulb falls into the pot."
+      goal={`${room ? 'Cut' : 'Swipe across'} the twines so that the bulb falls into the pot.`}
       heading={`Level ${level + 1} of ${ALL}`}
       name={name}
       way={way}
@@ -161,8 +163,8 @@ export default function RopeCutter() {
     >
       <div ref={areaRef} className="stage-board touch-none select-none">
         <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label={`Level ${level + 1}, ${name}. Swipe across a twine to cut it, or choose one with the arrow keys and press Enter.`} />
-        {status === 'playing' && !ui.touched && !map && (
-          <div className="absolute w-max pointer-events-none [&_.start-hint]:static [&_.start-hint]:p-0 [&_.start-hint>div]:max-w-none [&_.start-hint>div]:py-2" style={{ left: 'var(--note-x)', top: 'var(--note-y)', maxWidth: 'var(--note-wide)', transform: 'translate(var(--note-shift), -50%)' }}>
+        {status === 'playing' && room && !ui.touched && !map && (
+          <div className="absolute w-max pointer-events-none [&_.start-hint]:static [&_.start-hint]:p-0 [&_.start-hint>div]:max-w-none [&_.start-hint>div]:px-4 [&_.start-hint>div]:py-2" style={{ left: 'var(--note-x)', top: 'var(--note-y)', maxWidth: 'var(--note-wide)', transform: 'translate(var(--note-shift), -50%)' }}>
             <StartHint tap="Swipe across a twine" keys="Swipe across a twine, or use the arrow keys" />
           </div>
         )}
