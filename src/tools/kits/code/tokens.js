@@ -130,14 +130,14 @@ export const webhookSignature = {
     { id: "secret", label: "Signing secret", type: "text", default: "It's a Secret to Everybody" },
     { id: "body", label: "Body, exactly as it arrived", type: "area", rows: 5, default: "Hello, World!" },
     { id: "time", label: "Timestamp", type: "text", when: (v) => v.from === "slack", hint: "From the header X-Slack-Request-Timestamp." },
-    { id: "got", label: "Signature that came with it", type: "text", wide: true, default: "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17", hint: "From the header X-Hub-Signature-256, Stripe-Signature, X-Slack-Signature or X-Shopify-Hmac-Sha256." },
+    { id: "got", label: "Signature that came with it", type: "area", rows: 2, wide: true, default: "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17", hint: "From the header X-Hub-Signature-256, Stripe-Signature, X-Slack-Signature or X-Shopify-Hmac-Sha256." },
     { id: "hash", label: "Hash", type: "choice", options: [["SHA-256", "SHA-256"], ["SHA-1", "SHA-1"], ["SHA-512", "SHA-512"]], when: (v) => v.from === "hex" || v.from === "b64" },
   ],
   about: "One changed space or line end in the body gives another signature. Sign the raw body, not JSON that was read and written again.",
   output: { label: "The right signature", file: "signature.txt", mono: true },
   async compute({ from, secret, body, time, got, hash }) {
     if (!secret) problem("Write the signing secret of the webhook. You find it where you set the webhook up.");
-    let sent = got.trim(), data = body, stamp = "";
+    let sent = got.trim().replace(/\s*\n\s*/g, ""), data = body, stamp = "";
     if (from === "stripe") {
       stamp = /\bt=(\d+)/.exec(sent)?.[1] ?? "";
       if (!stamp) problem("Paste the whole Stripe-Signature header. It looks like t=1492774577,v1=5257a8…");
