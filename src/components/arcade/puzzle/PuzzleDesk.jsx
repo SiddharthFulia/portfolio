@@ -32,15 +32,17 @@ const Rare = memo(function Rare({ area, icon: Icon, ...rest }) {
 //   goal     the goal of GameShell once more, for low phones (desk.css)
 //   ending   ms the board needs for its own ending; the result waits for that
 //   note     one more true thing about the result
+//   scene    a place of its own instead of the table (Place.jsx), `theme` names
+//            it as data-theme for the css of the game
 //   again    the words on the buttons for a new puzzle, after the end and before
-export default function PuzzleDesk({ game: p, board, shape = 1, tools, goal, status, action, ending = 0, note, again = ['Next puzzle', 'New puzzle'], onHint, onCheck, onSolution }) {
+export default function PuzzleDesk({ game: p, board, shape = 1, tools, goal, status, action, ending = 0, note, again = ['Next puzzle', 'New puzzle'], scene, theme, onHint, onCheck, onSolution }) {
   const top = useRef(null)
-  useEffect(() => fillCanvas(top.current, (w, h) => deskTop(top.current.getContext('2d'), w, h)), [])
+  useEffect(() => fillCanvas(top.current, (w, h) => deskTop(top.current.getContext('2d'), w, h)), []) // nothing to fill with a scene
   const over = useLater(p.won, calm.matches ? 0 : ending)
   const helped = p.revealed ? 'Solution shown' : p.hints ? `Solved with ${p.hints} ${p.hints === 1 ? 'hint' : 'hints'}` : 'Solved with no hints'
   return (
-    <div className="desk" style={{ '--shape': shape }} data-over={over || undefined}>
-      <canvas ref={top} className="desk-top" data-scenery="" aria-hidden="true" />
+    <div className="desk" style={{ '--shape': shape }} data-theme={theme} data-over={over || undefined}>
+      {scene ?? <canvas ref={top} className="desk-top" data-scenery="" aria-hidden="true" />}
       <div className="desk-pile"><div className="stage-board">{board}</div></div>
       <div className="desk-side">
         <div className="desk-slip">

@@ -1,8 +1,8 @@
 import { ROOM, howOf } from '../room.js'
-import { fieldsOf, given, inner, isClass, isNode, isVoid, json, real, some, typeOf, verbCall, verbs } from './shared.js'
+import { fieldsOf, given, inner, isClass, isNode, isVoid, json, real, some, stays, typeOf, verbCall, verbs } from './shared.js'
 
-const TYPES = { int: 'int', long: 'long', double: 'double', bool: 'boolean', string: 'String', char: 'char', tree: 'TreeNode', list: 'ListNode' }
-const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: "' '", tree: 'null', list: 'null' }
+const TYPES = { int: 'int', long: 'long', double: 'double', bool: 'boolean', string: 'String', char: 'char', tree: 'TreeNode', list: 'ListNode', ring: 'ListNode' }
+const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: "' '", tree: 'null', list: 'null', ring: 'null' }
 const type = (t) => { const { base, depth } = typeOf(t); return TYPES[base] + '[]'.repeat(depth) }
 const blank = (t) => { const { base, depth } = typeOf(t); return depth ? `new ${TYPES[base]}[0]${'[]'.repeat(depth - 1)}` : EMPTY[base] }
 
@@ -97,6 +97,7 @@ const self = {
   value(t, v) {
     const { base, depth } = typeOf(t)
     if (depth) return `new ${type(t)}{${v.map((x) => self.value(inner(t), x)).join(', ')}}`
+    if (base === 'ring') return `Page.ring(${[v.back ?? -1, ...v.cells].join(', ')})`
     if (isNode(t)) return `Page.${base}(${v.length ? `new Integer[]{${v.map((x) => x ?? 'null').join(', ')}}` : ''})`
     if (base === 'char') return `'${v === "'" || v === '\\' ? `\\${v}` : v}'`
     if (base === 'string') return json(v)
@@ -127,11 +128,30 @@ const self = {
     return head;
   }
 `,
+    ringOf: `  static ListNode ring(int back, int... values) {
+    ListNode[] nodes = new ListNode[values.length];
+    for (int i = values.length - 1; i >= 0; i--) nodes[i] = new ListNode(values[i], i + 1 < values.length ? nodes[i + 1] : null);
+    if (back >= 0) nodes[values.length - 1].next = nodes[back];
+    return values.length == 0 ? null : nodes[0];
+  }
+`,
+    keep: `  static java.util.List<Object[]> kept = new java.util.ArrayList<>();
+  static <T> T keep(String name, T x) { kept.add(new Object[]{name, x, show(x)}); return x; }
+  static String changed() {
+    for (Object[] k : kept) if (!show(k[1]).equals(k[2])) return (String) k[0];
+    return null;
+  }
+  static void spoilt(String took, String name) {
+    if (said.length() > 0) print('<');
+    open--;
+    line("~" + took + name);
+  }
+`,
     treeShow: `    if (x instanceof TreeNode) {
       java.util.List<Object> out = new java.util.ArrayList<>();
       java.util.List<TreeNode> waiting = new java.util.ArrayList<>();
       waiting.add((TreeNode) x);
-      for (int i = 0; i < waiting.size(); i++) {
+      for (int i = 0; i < waiting.size() && i < 400000; i++) {
         TreeNode n = waiting.get(i);
         out.add(n == null ? null : (Object) n.value);
         if (n != null) { waiting.add(n.left); waiting.add(n.right); }
@@ -166,8 +186,9 @@ const self = {
 `,
   },
   build({ problem, code, inputs, wants, token = '', room = ROOM.all }) {
+    const same = wants ? [] : stays(problem), keys = fieldsOf(problem).map(([k]) => k)
     const each = inputs.map((input, i) => {
-      const args = given(self, problem, input).join(', ')
+      const args = given(self, problem, input).map((a, n) => (same.includes(keys[n]) ? `Page.keep("${keys[n]}", ${a})` : a)).join(', ')
       if (!isClass(problem)) return `  static Object run${i}() { return Solution.${problem.call.name}(${args}); }`
       const lines = verbs(problem, input).map((v) => (isVoid(problem, v[0]) ? `it.${verbCall(self, problem, v)}; out.add(null);` : `out.add(it.${verbCall(self, problem, v)});`))
       return `  static Object run${i}() {\n    ${problem.call.name} it = new ${problem.call.name}(${args});\n    java.util.List<Object> out = new java.util.ArrayList<>();\n    ${lines.join('\n    ')}\n    return out;\n  }`
@@ -176,17 +197,17 @@ const self = {
       ? inputs.map((_, i) => `    System.out.println("Example ${i + 1}: " + Page.show(run${i}()) + "  expected " + ${json(json(wants[i]))});`).join('\n')
       : `    Page.begin();
     for (int i = 0; i < ${inputs.length}; i++) {
-      long start = System.nanoTime();
+      long start = System.nanoTime();${same.length ? '\n      Page.kept.clear();' : ''}
       try {
         Object got = run(i);
-        Page.answer(Page.time(start), got);
+        ${same.length ? 'if (Page.changed() != null) Page.spoilt(Page.time(start), Page.changed());\n        else ' : ''}Page.answer(Page.time(start), got);
       } catch (Throwable e) {
         Page.error(Page.time(start), e);
       }
     }
     Page.end();`
     const pick = wants ? '' : `  static Object run(int i) {\n    switch (i) {\n${inputs.map((_, i) => `      case ${i}: return run${i}();`).join('\n')}\n      default: return null;\n    }\n  }\n`
-    return `${mainFirst(code)}\n\n// ── ${wants ? 'Runs the examples' : 'Added by the page'} ──\n${some(self, problem, ['tree', 'list'])}class Page {\n${some(self, problem, ['treeOf', 'listOf'])}  static String show(Object x) {\n${some(self, problem, ['treeShow', 'listShow', 'show'])}  }\n${wants ? '' : tell(token, room, inputs.length, howOf(problem))}}\n\nclass Runs {\n${each.join('\n')}\n${pick}\n  public static void main(String[] args) {\n${main}\n  }\n}\n`
+    return `${mainFirst(code)}\n\n// ── ${wants ? 'Runs the examples' : 'Added by the page'} ──\n${some(self, problem, ['tree', 'list'])}class Page {\n${some(self, problem, ['treeOf', 'listOf', 'ringOf'])}${same.length ? self.parts.keep : ''}  static String show(Object x) {\n${some(self, problem, ['treeShow', 'listShow', 'show'])}  }\n${wants ? '' : tell(token, room, inputs.length, howOf(problem))}}\n\nclass Runs {\n${each.join('\n')}\n${pick}\n  public static void main(String[] args) {\n${main}\n  }\n}\n`
   },
   starter(problem) {
     const { call } = problem, list = (of) => of.map(([k, t]) => `${type(t)} ${k}`).join(', ')

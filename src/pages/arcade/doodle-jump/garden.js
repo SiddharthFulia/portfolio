@@ -3,7 +3,7 @@
 // and right all the way; who leaves behind one comes out behind the other.
 import { glow, seeded } from '../../../components/arcade/canvasArt'
 import { blend, pick, wrap } from '../../../components/arcade/scenery'
-import { H, W } from './rules.js'
+import { GOAL, H, W } from './rules.js'
 
 export const GROUND = H - 16
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -14,7 +14,7 @@ export const PLACES = [
   { from: 150,  name: 'the treetops',      top: '#5cb8ea', low: '#dcf5e0' },
   { from: 400,  name: 'the clouds',        top: '#3f8fdc', low: '#bfe7fb' },
   { from: 800,  name: 'the evening sky',   top: '#4b4aa8', low: '#ffb48c' },
-  { from: 1300, name: 'the stars',         top: '#0a0f33', low: '#39407f' },
+  { from: GOAL, name: 'the stars',         top: '#0a0f33', low: '#39407f' },
 ]
 export const placeOf = (score) => PLACES.findLastIndex((p) => score >= p.from)
 const skyAt = (up) => {
@@ -139,15 +139,14 @@ function paintCloud(g, w, h, seed) {
 }
 
 export function makeGarden(view, canvas) {
-  let own = {}, scale = 0
+  let own = {}, stage = ''
   const part = (name, w, h, paint) => own[name] ??= sheet(w, h, canvas.width / view.w, paint)
   const put = (ctx, s, x, y) => ctx.drawImage(s.c, x, y, s.w, s.h)
 
   return {
     // `up` how high it is, `now` in frames
     draw(ctx, up, now) {
-      const k = canvas.width / view.w
-      if (k !== scale) { scale = k; own = {} }
+      if (stage !== (stage = `${canvas.width}x${canvas.height}`)) own = {}
       const still = calm.matches, wide = view.w + 40, left = view.left - 20
       const [top, low] = skyAt(up), high = up / 10
       const c = ctx.createLinearGradient(0, view.top, 0, view.bottom)

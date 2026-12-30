@@ -9,7 +9,7 @@
 // What such a program prints has to stay short. How it is written: code/room.js.
 import { spell } from '../scene/words.js'
 import { languageOf } from './languages.js'
-import { given, isClass, snake, some, verbCall, verbs } from './langs/shared.js'
+import { fieldsOf, given, isClass, snake, some, stays, verbCall, verbs } from './langs/shared.js'
 
 export { snake }
 export const program = (lang, problem, code, inputs, more = {}) => languageOf(lang).build({ problem, code, inputs, ...more })
@@ -19,15 +19,23 @@ export const canBuild = (lang) => !!languageOf(lang).build
 /** The node classes a solution may use, for the visitor to read. */
 export const helpers = (lang, problem) => { const l = languageOf(lang); return l.parts ? some(l, problem, ['tree', 'list']).trim() : '' }
 
-/** For the languages that run in the browser: what to run first, and the expression whose value is the answer. */
-export function expression(lang, problem, input) {
-  const l = languageOf(lang), args = given(l, problem, input).join(', '), own = lang === 'python' ? snake : (x) => x
+/** For the languages that run in the browser: what to run first, the expression whose value is the answer, and one that names the argument which has changed and should not have. `apart`: all arguments are made before, so that only the call itself is measured. */
+export function expression(lang, problem, input, { apart = false } = {}) {
+  const l = languageOf(lang), all = given(l, problem, input), args = all.join(', '), own = lang === 'python' ? snake : (x) => x
+  const same = apart && !isClass(problem) ? fieldsOf(problem).map(([k]) => k) : stays(problem)
+  if (same.length) {
+    const keys = fieldsOf(problem).map(([k]) => k), held = (k) => `${k}__`, list = `[${same.map((k) => held(k)).join(', ')}]`, names = JSON.stringify(same)
+    const first = keys.flatMap((k, i) => (same.includes(k) ? [`${lang === 'python' ? '' : 'var '}${held(k)} = ${all[i]}`] : [])), call = `${own(problem.call.name)}(${keys.map((k, i) => (same.includes(k) ? held(k) : all[i])).join(', ')})`
+    return lang === 'python'
+      ? [[...first, `was__ = [json.dumps(plain(x)) for x in ${list}]`].join('\n'), call, `next((k for k, x, w in zip(${names}, ${list}, was__) if json.dumps(plain(x)) != w), None)`]
+      : [[...first, `var was__ = ${list}.map((x) => JSON.stringify(plain(x)))`].join(';'), call, `${names}.find((_, i) => JSON.stringify(plain(${list}[i])) !== was__[i])`]
+  }
   if (!isClass(problem)) return ['', `${own(problem.call.name)}(${args})`]
   const list = verbs(problem, input).map((v) => `it__.${verbCall(l, problem, v, own(v[0]))}`).join(', ')
   return [lang === 'python' ? `it__ = ${problem.call.name}(${args})` : `var it__ = new ${problem.call.name}(${args})`, `[${list}]`]
 }
 /** The node classes and the converters that such an expression needs. */
-export const support = (lang, problem) => some(languageOf(lang), problem, ['tree', 'treeOf', 'list', 'listOf', 'plain'])
+export const support = (lang, problem) => some(languageOf(lang), problem, ['tree', 'treeOf', 'list', 'listOf', 'ringOf', 'plain'])
 
 /** How a call reads for a person: nums = [3, 8], target = 11. For a class what it is made with, then the calls: room = 3: put(5), get(). */
 export function spoken(problem, input) {
@@ -37,7 +45,7 @@ export function spoken(problem, input) {
 }
 
 /** Reads what the sandbox printed (code/room.js):
-    { begun, results: [{ out, ms } | { mark, long, ms } | { error, kind, line, ms } | null], printed, lost } */
+    { begun, results: [{ out, ms } | { mark, long, ms } | { changed, ms } | { error, kind, line, ms } | null], printed, lost } */
 export function readPrinted(text, count, token = '') {
   const results = Array(count).fill(null), from = text.indexOf(`@${token}\n`)
   if (from < 0) return { begun: false, results, printed: '', lost: 0 }
@@ -47,6 +55,7 @@ export function readPrinted(text, count, token = '') {
   for (const line of lines) {
     const rest = line.slice(4), ms = tenths(line.slice(1, 4))
     if (/^=[0-9a-z]{3}/.test(line)) { let out; try { out = JSON.parse(rest) } catch { out = rest } next({ out, ms }) } else if (/^#[0-9a-z]{11,}$/.test(line)) next({ mark: rest.slice(0, 7), long: parseInt(rest.slice(7), 36), ms })
+    else if (/^~[0-9a-z]{3}\w+$/.test(line)) next({ changed: rest, ms })
     else if (/^![0-9a-z]{3}[dme][0-9a-z]+:/.test(line)) {
       const [, where, said] = rest.match(/^.([0-9a-z]+):(.*)$/)
       first ??= said

@@ -70,7 +70,11 @@ export function checkState(type, s) {
   }
   if (type === 'sets') s.parent.forEach((_, i) => { let at = i, steps = 0; while (whole(at, n) && s.parent[at] !== at && steps <= n) { at = s.parent[at]; steps++ } if (!whole(at, n) || steps > n) bad(`the parents of ${i} lead to no top`) })
   if (type === 'intervals') for (const [a, b] of s.bars) if (!(a <= b)) bad(`the bar ${a} to ${b} ends before it starts`)
-  if (type === 'plane') for (const i of [...(s.shape ?? []), ...(s.lines ?? []).flatMap(([a, b]) => [a, b])]) if (!whole(i, n)) bad(`a line uses point ${i}, there are ${n}`)
+  if (type === 'plane' && s.shape && !Array.isArray(s.shape)) {
+    if (!Array.isArray(s.shape.of)) return [...out, 'shape needs its corners: [0, 1, 2] or { of: [0, 1, 2], tone: "bad" }']
+    if (s.shape.tone && !TONES.includes(s.shape.tone)) bad(`unknown tone "${s.shape.tone}" of the shape`)
+  }
+  if (type === 'plane') for (const i of [...(s.shape?.of ?? s.shape ?? []), ...(s.lines ?? []).flatMap(([a, b]) => [a, b])]) if (!whole(i, n)) bad(`a line uses point ${i}, there are ${n}`)
   return out
 }
 
@@ -82,9 +86,10 @@ const nameOf = ({ t, text, v }) => {
 }
 
 /** Draws every step at a width: nothing may be NaN, outside its place or on top of another.
-    `rows`: the states of all rows in the picture. With `random` input, numbers on crossing
+    `rows`: the states of all rows in the picture. `typed`: only drawn when
+    a visitor types this input, so a line may touch the name of a point. With `random` input, numbers on crossing
     edges may meet now and then. */
-export function checkDrawing(view, states, W, { rows, random = false } = {}) {
+export function checkDrawing(view, states, W, { rows, random = false, typed = random } = {}) {
   const layout = LAYOUTS[view.type], out = new Set()
   const plan = layout.plan(states, W, view, rows)
   if (!(plan.w >= W && plan.h > 0 && plan.h < 720)) out.add(`it is ${Math.round(plan.w)} by ${Math.round(plan.h)} large, at a width of ${W}`)
@@ -106,6 +111,16 @@ export function checkDrawing(view, states, W, { rows, random = false } = {}) {
       if (other) out.add(`the names ${text} and ${other[0]} lie on each other`)
     })
     for (const q of shapes) if (q.t === 'tag' && !q.lane && Math.abs(q.v[3]) > 14) out.add(`the name ${q.text} stands too far from its place, there are too many names side by side`)
+    for (const q of shapes) {
+      const room = q.t === 'cell' ? q.v[2] : q.t === 'node' ? 2 * q.v[2] : q.t === 'pair' ? q.split : null
+      if (q.text && room !== null && wide(q.text, q.size) > room - 1) out.add(`the text “${q.text}” is wider than its ${q.t === 'node' ? 'circle' : 'cell'}`)
+      if (q.t === 'pair' && wide(q.value, q.size) > q.v[2] - q.split - 1) out.add(`the text “${q.value}” is wider than its cell`)
+    }
+    if (view.type === 'plane' && !typed) for (const q of shapes) if (q.t === 'text') {
+      const half = wide(q.text, q.size) / 2, x = q.v[0] + (q.start ? half : q.end ? -half : 0), y = q.v[1] - q.size * 0.36
+      const cut = shapes.some(({ t, v }) => t === 'edge' && Array.from({ length: 101 }, (_, i) => i / 100).some((k) => Math.abs(v[0] + (v[2] - v[0]) * k - x) < half - 1.5 && Math.abs(v[1] + (v[3] - v[1]) * k - y) < q.size * 0.36 - 1.5))
+      if (cut) out.add(`a line runs through the name ${q.text}`)
+    }
     const nodes = shapes.filter((q) => q.t === 'node' && q.v[2] > 8)
     nodes.forEach((a, i) => nodes.slice(i + 1).forEach((b) => { if (Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < a.v[2] + b.v[2] - 1) out.add(`nodes ${a.k} and ${b.k} touch`) }))
     const pills = random ? [] : shapes.filter((q) => q.t === 'pill')

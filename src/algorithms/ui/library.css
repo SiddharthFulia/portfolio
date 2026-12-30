@@ -112,6 +112,21 @@
   .alg-strip[data-more]::after { content: 'and more lines'; position: absolute; right: 0; bottom: 0; padding: 1px 10px 3px; border-top-left-radius: 8px; background: color-mix(in srgb, rgb(var(--ink-1-c)) 12%, rgb(var(--surface-1-c))); color: rgb(var(--ink-2-c)); font-style: italic; }
   .alg-sticky { position: sticky; bottom: 0; z-index: 2; margin: 12px -11px 0; padding: 10px 11px; background: rgb(var(--surface-1-c)); }
 }
+/* A phone held sideways: the drawing on the left, and beside it what is said and pressed, which stays in sight. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1099px) {
+  .alg-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(282px, 41%); }
+  .alg-stage.topic-stage > .alg-ground { padding: 8px 12px; border-right: 1px solid var(--line); border-radius: 24px 0 0 24px; }
+  .alg-views { gap: 8px 16px; }
+  .alg-label { margin-bottom: 2px; font-size: 0.875rem; line-height: 19px; }
+  .alg-below { container-type: inline-size; position: sticky; top: 0; align-self: start; padding: 12px 12px 4px; border-top: 0; }
+  .alg-say { font-size: 0.9375rem; line-height: 1.4; }
+  .alg-vars { gap: 6px; margin-top: 8px; }
+  .alg-vars > div { padding: 3px 9px; font-size: 0.8125rem; }
+  .alg-strip { max-height: calc(4.65em + 10px); margin-top: 8px; padding-block: 5px; font-size: 0.75rem; }
+  .alg-sticky { margin: 6px -12px 0; padding: 6px 12px; border-radius: 0 0 24px 0; }
+  .alg-controls .ant-btn { flex: none; min-width: 44px; }
+  .alg-legend { margin-block: 6px 10px; }
+}
 
 /* ── The drawing ── */
 .alg-stage, .alg-legend { --fill: var(--cell); --rim: var(--cell-line); }
