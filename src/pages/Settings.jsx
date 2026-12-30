@@ -23,6 +23,7 @@ import {
 import useQueryState from '../hooks/useQueryState'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { followText } from '../components/effects/follow-text'
+import '../styles/picked.css'
 
 // /settings — Vault-gated admin dashboard. Intentionally NOT in the public
 // nav; only the password-holder navigates here directly. Mirrors the
