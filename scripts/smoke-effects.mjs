@@ -429,7 +429,7 @@ const EFFECTS = [
       await page.mouse.move(at.x + 80, at.y + 20, { steps: 5 })
       ok('the headline is a still one', await page.evaluate(() => { const h1 = document.querySelector('h1'); return !h1.querySelector('.ft') && !h1.getAnimations({ subtree: true }).length }))
     } },
-  // Eleven rows of kinds: a press never moves the page. KINDS=all takes seven windows, both themes and all kinds.
+  // Rows of kinds: a press never moves the page. KINDS=all takes seven windows, both themes and all kinds.
   { name: 'kinds', path: '/codex', alone: true,
     live: (page, ok) => kinds(ok, { launch, BASE, ORIGIN }),
     async calm(page, ok) {

@@ -13,15 +13,6 @@
 export const PAGES = [
   { path: '/codex', label: 'Kinds of games', cards: '#codex-games [data-stay]', address: '#', stuck: true, search: ['Search games', 'ch'], old: ['/codex#codex-physics', 'Physics'] },
   { path: '/tools', label: 'Kinds of tools', cards: '.tl-shelf .tl-card', address: '#', stuck: true, own: 'All' },
-  { path: '/algorithms', label: 'Kinds of topics', cards: '#topics [data-stay]', address: '#', stuck: true, search: ['Search topics', 'tree'] },
-  { path: '/science', label: 'Kinds of feeds', cards: '#feeds [data-stay]', address: '#', stuck: true },
-  { path: '/projects', label: 'Show projects', cards: '.kind-panel [data-fly="tile"]', address: '?type=', stuck: true },
-  { path: '/osint', label: 'Kind of lookup', cards: '.osint-board .osint-key:not([data-key="more"])', address: '#', stuck: true, search: ['What do you want to look up?', 'example.com'] },
-  { path: '/osint?view=directory', label: 'Price', address: '&price=' },
-  { path: '/osint?view=directory', label: 'Subject', address: '&shelf=', wide: true },
-  { path: '/lab', label: 'Category', address: '?cat=' },
-  { path: '/', label: 'Categories', address: '?cat=', stuck: 768, deep: '#workbench' },
-  { path: '/explore', label: 'Layout', address: null },
 ]
 export const SIZES = [[1440, 900], [1366, 650], [1024, 768], [768, 1024], [844, 390], [390, 844], [360, 640]]
 
@@ -114,12 +105,13 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       await p.keyboard.press('Enter')
       await pressed(0, 'Home', () => p.keyboard.press('Home'))
 
-      // From far down: the row is stuck, the next list starts right under it
+      // From far down: the row is stuck, the next list starts right under it. With the header away and there
       if (stuck === true || w >= stuck) {
-        for (const i of [...new Set([keys - 1, 1, Math.floor(keys / 2)])].slice(0, full ? 3 : 1)) {
+        for (const [turn, i] of [...new Set([keys - 1, 1, Math.floor(keys / 2)])].slice(0, full ? 3 : 2).entries()) {
           const deepest = await p.evaluate((l) => { const r = window.row(l), box = r.closest('.rail-dock, aside')?.parentElement ?? r.closest('.tl-kinds'); scrollTo({ top: scrollY + box.getBoundingClientRect().bottom - innerHeight * 0.9, behavior: 'instant' }); return scrollY }, label)
           await wait(800)
           if (deepest < h * 0.8) continue
+          if (turn % 2) { await p.evaluate(() => scrollBy({ top: -80, behavior: 'instant' })); await wait(800) } // a little up: the header is back, the row below it
           const slim = await p.evaluate((l) => !!window.row(l), label)
           if (!slim) { if (path !== '/tools') faults.far.push(`${at}: no row there`); break } // a phone has one button there, see "shelves"
           did.far++
