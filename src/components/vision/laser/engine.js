@@ -23,7 +23,7 @@ const PAINT = { w: 1280, h: 800, eye: { x: 0.445, y: 0.52 } }      // the painti
 // How dark the room is, how much the beams light it up, and how much a fingertip glows from inside.
 const ROOM = { painting: [0.085, 0.3, 1.6], puppets: [0.018, 0.85, 0], camera: [0.13, 0.3, 1.6] }
 const WAIT = 70                                     // ms a camera picture may wait for its answer
-const AWAY = 15000                                  // ms a hidden tab keeps the camera
+const AWAY = 15000                                  // ms a hidden tab keeps the camera while the model loads
 const SHARP = [1, 0.8, 0.62, 0.48]
 const NONE = { beams: [], tips: [], charges: [], events: [], rings: [], trails: [], hum: { level: 0, near: 0, charge: 0 }, count: 0 }
 
@@ -189,9 +189,10 @@ export function makeEngine({ box, video, painting, onSay }) {
     if (video.requestVideoFrameCallback) watch = video.requestVideoFrameCallback(film)
   }
 
+  // Once it runs, lib/hands switches the camera off in a hidden tab and on again; here it is the time before.
   const hide = () => {
     clearTimeout(away)
-    if (document.hidden) { hum.hush(); if (hands) away = setTimeout(() => { if (hands) { endCamera('away'); show('painting') } }, AWAY) } else go()
+    if (document.hidden) { hum.hush(); if (hands && said.camera !== 'running') away = setTimeout(() => { if (hands) { endCamera('away'); show('painting') } }, AWAY) } else go()
   }
   const sizes = new ResizeObserver(() => { measure(); if (still.matches) go() })
   const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) go(); else hum.hush() })
