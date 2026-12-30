@@ -39,6 +39,7 @@
 .tb-ground { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s; }
 .tb-ground[data-here] { opacity: 1; }
 .tb-board { grid-area: board; z-index: 2; display: grid; place-items: center; width: var(--side); height: var(--side); container: board / size; }
+.tb-board [data-board] { position: relative; }
 .tb-place { grid-area: theirs; z-index: 3; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding-inline: 8px; }
 .tb-place[data-at='mine'] { grid-area: mine; }
 .tb-aside { grid-area: aside; z-index: 3; width: 100%; min-width: 0; min-height: 0; padding-inline: 8px; }
