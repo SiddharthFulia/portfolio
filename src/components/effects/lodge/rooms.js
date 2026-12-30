@@ -81,7 +81,7 @@ export const ROOMS = [
     top: 0.36, deep: [0.8, 1 / 50, 1], fire: [0.497, 0.68, 0.045, 0.055], flame: [0.5, 0.685, 2.6, 0.13],
     ways: { lounge: { turn: 1 }, study: { turn: 1 }, workshop: { turn: 1 }, attic: { turn: 1 } },
     spots: [
-      { says: 'Say hello', at: [0.79, 0.7, 1.8], to: '/contact' },
+      { says: 'Say hello', at: [0.735, 0.73, 1.8], to: '/contact' },
       { says: 'About me', at: [0.545, 0.815, 1.6], to: '/about' },
     ],
   },
