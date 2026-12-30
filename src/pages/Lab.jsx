@@ -8,7 +8,7 @@ import Reveal from '../components/redesign/motion/Reveal'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import CategoryRail from '../components/redesign/ui/CategoryRail'
+import KindRail from '../components/redesign/ui/KindRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import { Arrive } from '../components/redesign/motion'
@@ -231,7 +231,7 @@ const Lab = () => {
     <div className='bench relative isolate min-h-screen bg-bg pb-24 text-ink-1'>
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-sim)', 'var(--cat-eng)']} />
       <header className='relative isolate'>
-        <div className='mx-auto max-w-container px-4 pb-6 pt-28 sm:px-6 lg:px-8'>
+        <div className='mx-auto max-w-container px-4 pb-5 pt-28 sm:px-6 lg:px-8 [@media(max-height:480px)]:pt-24'>
           {activeDemo ? (
             <>
               <OpenDemo key={activeDemo.id} demo={activeDemo} onOpen={setOpenId} onClose={() => setOpenId(null)} />
@@ -242,13 +242,13 @@ const Lab = () => {
               <h1 ref={followText} className='text-h1'>
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
-              <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
+              <p className='mt-5 max-w-[34rem] text-body text-ink-2 [@media(max-height:480px)]:hidden'>
                 {DEMOS.length} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
                 focusHue={CATEGORIES.find(c => c.id === activeCat)?.hue}
-                className='relative -mx-4 h-[240px] min-w-0 sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[110px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
+                className='relative -mx-4 h-[240px] min-w-0 max-lg:[@media(max-height:720px)]:h-[150px] max-lg:[@media(max-height:480px)]:hidden sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[18px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
               />
             </div>
           )}
@@ -267,13 +267,14 @@ const Lab = () => {
               />
               <CountLine count={filtered.length} total={DEMOS.length} unit={DEMO_UNIT} className='shrink-0' />
             </div>
-            <CategoryRail label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} className='mt-5' />
           </Reveal>
         </div>
       </header>
 
       {/* ── The demos, category by category ── */}
-      <div className='mx-auto max-w-container px-4 pt-8 sm:px-6 lg:px-8'>
+      <div className='mx-auto max-w-container px-4 sm:px-6 lg:px-8'>
+        <KindRail kind='filter' label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} />
+        <div className='kind-panel'>
         {groups.map((g) => (
           <section key={g.id} className='cv-auto-lg mb-16' aria-label={g.label}>
             <Reveal>
@@ -300,6 +301,7 @@ const Lab = () => {
             <Button className='!min-h-[48px] !px-6' onClick={() => { setActiveCat('all'); setQuery('') }}>Show all demos</Button>
           </div>
         )}
+        </div>
 
         {/* The longer, step-by-step ones live on their own hub. */}
         <Reveal>

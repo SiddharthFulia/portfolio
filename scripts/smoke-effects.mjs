@@ -458,7 +458,7 @@ const EFFECTS = [
       const before = await hue()
       await page.getByRole('button', { name: 'Kick the shapes' }).click()
       ok('a kick changes their colour', await until(page, (b) => document.querySelector('.lab-cluster').style.getPropertyValue('--cluster-hue') !== b, before))
-      await page.locator('header button', { hasText: /^Motion/ }).click()
+      await page.getByRole('radio', { name: /^Motion, / }).click()
       ok('a category filters the demos', await until(page, () => location.search.includes('cat=motion')))
     },
     calm: async (page, ok) => ok('a still picture instead', await until(page, () => document.querySelector('.lab-cluster__still')?.naturalWidth > 0) && await page.locator('.lab-cluster canvas').count() === 0) },
