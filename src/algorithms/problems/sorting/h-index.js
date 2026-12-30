@@ -78,7 +78,7 @@ export default {
       views: { plays: { type: 'row', label: 'plays' } },
       *steps({ plays }) {
         let h = 0
-        yield { at: 'begin', say: plays.length ? 'Without any condition 0 is always possible. Try to get higher.' : 'Without songs the answer is 0.', vars: { h }, plays: { cells: plays } }
+        yield { at: 'begin', say: plays.length ? 'Looked for: the largest h for which h songs have at least h plays each. 0 is always possible. Try to get higher, one by one.' : 'Without songs the answer is 0.', vars: { h }, plays: { cells: plays } }
         for (;;) {
           const need = h + 1, good = atLeast(plays, need), enough = good.length >= need
           yield { at: enough ? ['count', 'raise'] : 'count', say: enough ? `${songs(good.length)} ${good.length === 1 ? 'was' : 'were'} played at least ${times(need)}. ${need === 1 ? 'One is' : `${need} are`} needed, so h goes up to ${need}.` : `${good.length ? `Only ${songs(good.length)}` : 'No song'} ${good.length > 1 ? 'were' : 'was'} played at least ${times(need)}, but ${need === 1 ? 'one is' : `${need} are`} needed. ${need} is not possible.`, vars: { h: enough ? need : h, count: good.length }, plays: { cells: plays, tone: { [enough ? 'good' : 'bad']: good } } }
@@ -169,7 +169,7 @@ int bandNumber(const vector<int>& plays) {
       *steps({ plays }) {
         const sorted = [...plays].sort((a, b) => b - a), n = sorted.length, place = range(1, n + 1)
         let h = 0
-        yield { at: 'sort', say: n ? 'Sort the songs by their plays, the largest number first. Below stands the place of each song.' : 'There are no songs to sort.', vars: { h }, sorted: { cells: sorted }, place: { cells: place } }
+        yield { at: 'sort', say: n ? 'Looked for: how far the best songs reach. Put the most played ones in front. If any h songs will do, then the first h will. Below stands the place.' : 'There are no songs to sort.', vars: { h }, sorted: { cells: sorted }, place: { cells: place } }
         while (h < n && sorted[h] >= h + 1) {
           h++
           yield { at: 'reach', say: h === 1 ? `The most played song has ${sorted[0] === 1 ? '1 play' : `${sorted[0]} plays`}, and 1 is needed. So 1 is possible.` : `Place ${h} has ${sorted[h - 1]} plays, and ${h} are needed. ${h === 2 ? 'The song before it has' : `The ${h - 1} songs before it have`} as many or more, so ${h} is possible.`, vars: { h }, sorted: { cells: sorted, tone: { good: range(0, h - 1), now: [h - 1] } }, place: { cells: place, tone: { good: range(0, h - 1), now: [h - 1] } } }
@@ -242,7 +242,7 @@ int bandNumber(vector<int> plays) {
       views: { plays: { type: 'row', label: 'plays' }, counts: { type: 'row', label: 'songs with that many plays, last place: or more' } },
       *steps({ plays }) {
         const n = plays.length, counts = Array(n + 1).fill(0)
-        yield { at: 'begin', say: n ? `${songs(n)}, so the answer is at most ${n}. The counters 0 to ${n} are enough.` : 'No songs, so there is a single counter, for 0.', vars: { n }, plays: { cells: plays }, counts: { cells: counts } }
+        yield { at: 'begin', say: n ? `Looked for: how many songs have at least h plays, for each h. ${songs(n)}, so h is at most ${n}, and the counters 0 to ${n} are enough.` : 'No songs, so there is a single counter, for 0.', vars: { n }, plays: { cells: plays }, counts: { cells: counts } }
         for (let i = 0; i < n; i++) {
           const p = plays[i], at = Math.min(p, n)
           counts[at]++

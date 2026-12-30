@@ -87,7 +87,7 @@ export default {
       views: { runners: { type: 'grid', label: 'runners' }, board: { type: 'grid', label: 'board' } },
       *steps({ runners }) {
         const board = []
-        yield { at: 'begin', say: runners.length ? 'The board is empty. The first runner will find a place at once.' : 'Nobody ran, so the board stays empty.', vars: {}, runners: table(runners), board: table(board) }
+        yield { at: 'begin', say: runners.length ? 'Looked for: the place of each runner on the board, by team first and then by points. The board is empty, so the first one finds a place at once.' : 'Nobody ran, so the board stays empty.', vars: {}, runners: table(runners), board: table(board) }
         for (let r = 0; r < runners.length; r++) {
           const one = runners[r]
           let i = board.length
@@ -194,7 +194,7 @@ vector<vector<int>> sortRunners(const vector<vector<int>>& runners) {
       views: { list: { type: 'grid', label: 'list' } },
       *steps({ runners }) {
         const byPoints = [...runners].sort((a, b) => b[1] - a[1]), byTeam = [...byPoints].sort((a, b) => a[0] - b[0])
-        yield { at: 'begin', say: runners.length ? 'The records as they came in. The teams are the more important key, so they have to wait.' : 'There is nothing to sort.', vars: {}, list: table(runners) }
+        yield { at: 'begin', say: runners.length ? 'Looked for: the same order from two plain sorts. The one that comes last decides most, so the teams, which count first, have to wait.' : 'There is nothing to sort.', vars: {}, list: table(runners) }
         if (runners.length) {
           yield { at: 'points', say: `First sort by the points alone: ${words(byPoints.map((r) => r[1]))}. Nobody looks at the teams.`, vars: {}, list: table(byPoints, { now: range(0, byPoints.length) }, [1]) }
           for (const [n, team] of [...new Set(byTeam.map((r) => r[0]))].entries()) {
@@ -267,7 +267,7 @@ vector<vector<int>> sortRunners(vector<vector<int>> runners) {
       *steps({ runners }) {
         const asked = []
         const order = range(0, runners.length).sort((i, j) => { asked.push([i, j]); return runners[i][0] - runners[j][0] || runners[j][1] - runners[i][1] })
-        yield { at: 'begin', say: runners.length > 1 ? 'The sort will ask again and again which of two records goes first. The rule answers.' : 'With fewer than two records the sort has no question.', vars: {}, runners: table(runners) }
+        yield { at: 'begin', say: runners.length > 1 ? 'Looked for: a rule that says for any two records which one goes first. The sort asks, the rule answers: teams first, points only if the teams are equal.' : 'With fewer than two records the sort has no question.', vars: {}, runners: table(runners) }
         for (const [i, j] of asked) {
           const a = runners[i], b = runners[j], same = a[0] === b[0], tie = same && a[1] === b[1], [first, second] = before(a, b) ? [i, j] : [j, i]
           yield { at: same ? 'points' : 'teams', say: tie ? `Team ${a[0]} with ${a[1]} twice. The two records are equal, so any order is right.` : same ? `Both are of team ${a[0]}. Then look at the points: ${runners[first][1]} is more than ${runners[second][1]}, so it goes first.` : `Team ${runners[first][0]} or team ${runners[second][0]}? Team ${runners[first][0]} goes first${runners[second][1] > runners[first][1] ? `, although ${runners[second][1]} is more than ${runners[first][1]}` : ', and nobody asks for the points'}.`, vars: {}, runners: table(runners, tie ? { now: [i, j] } : { good: [first], now: [second] }, same ? [0, 1] : [0]) }
