@@ -2,7 +2,10 @@
    the distance between the sections. */
 
 .topic-body > * + * { margin-top: 72px; }
-.topic-body > .topic-stage + .topic-stage { margin-top: 20px; }
+.topic-body > .topic-stage + .topic-after + .topic-stage { margin-top: 20px; }
+/* No height of its own: the line after the last step stands in the gap below the stage. */
+.kofi-spot.topic-after { height: 0; min-height: 0; margin-top: 0; align-items: flex-start; }
+.topic-after > * { margin: 12px 0 -60px; }
 
 /* The ground the drawings stand on. */
 .topic-viz {
