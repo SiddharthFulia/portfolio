@@ -467,7 +467,7 @@ export default function FarmingSim() {
                       <span className="tool-art">{picture(FRUIT[id])}{seeds[id] > 0 && <span className="tool-badge">{seeds[id]}</span>}</span>
                       <span className="farm-words"><b>{c.name}</b><span>{grows ? `${c.time} h, sells for ${c.sell}` : `not in ${season.name.toLowerCase()}`}</span></span>
                     </Button>
-                    <Button variant="success" className="!min-h-[44px] !px-2" disabled={gold < c.seed} onClick={() => buySeed(id)} aria-label={`Buy a ${c.name.toLowerCase()} seed for ${c.seed} gold`}>Buy {c.seed}</Button>
+                    <Button variant="success" className="!min-h-[44px] !min-w-[66px] !px-2" disabled={gold < c.seed} onClick={() => buySeed(id)} aria-label={`Buy a ${c.name.toLowerCase()} seed for ${c.seed} gold`}>Buy {c.seed}</Button>
                   </div>
                 )
               })}
