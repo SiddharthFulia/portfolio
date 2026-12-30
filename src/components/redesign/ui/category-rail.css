@@ -254,3 +254,8 @@ body:has(.rail-dock) { overflow-x: clip; }
 }
 .count-line { font-size: 14px; line-height: 20px; color: rgb(var(--ink-2-c)); }
 .count-line .roll { font-weight: 600; color: rgb(var(--ink-1-c)); }
+
+/* As in glass.css: the 0.01ms of tokens.css would keep the marker behind by a frame. */
+@media (prefers-reduced-motion: reduce) {
+  .rail-marker, .rail-hover, .rail-marker *, .rail-hover * { transition: none !important; }
+}
