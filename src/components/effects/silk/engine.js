@@ -64,7 +64,7 @@ export async function hangSilk(sheet, hero, { onLost, gone }) {
     paint();
   };
   const unprint = () => { printed = false; worn = 0; delete h1.dataset.printed; weave.print(null); };
-  const ready = () => time > LANDED && !resized && h1.getAnimations({ subtree: true }).every((a) => a.playState === 'finished');
+  const ready = () => time > LANDED && !resized;
 
   // ── The hand ─────────────────────────────────────────────────────────
   const aim = { x: 0, y: 0, on: false, down: false, at: 0 }, finger = { x: 0, y: 0, dx: 0, dy: 0, r: 0, press: 0, grip: 0 };

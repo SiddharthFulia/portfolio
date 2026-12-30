@@ -90,8 +90,8 @@ export async function startPond({ root, box, gone, onFail }) {
     if (key === head.key && h1 === head.h1) return;
     lift();
     head.w = 0; head.h1 = h1; head.key = '';
-    // Not as sharp as the page, or still on its way in: leave the real one alone.
-    if (!h1 || ratio < Math.min(window.devicePixelRatio, 1.75) - 0.01 || h1.getAnimations({ subtree: true }).length) return;
+    // Not as sharp as the page: leave the real one alone.
+    if (!h1 || ratio < Math.min(window.devicePixelRatio, 1.75) - 0.01) return;
     const y = window.scrollY, picture = paintHeadline(h1, ratio);
     if (!picture) return;
     plain(words);
