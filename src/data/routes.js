@@ -107,17 +107,23 @@ export const isNew = (r) => !!r.added && Date.now() - Date.parse(r.added) < 45 *
 /** Does a route match a free-text query? Shared by the 404 page and the Workbench filter. */
 export const searchText = (r) => `${r.title} ${r.what ?? ""} ${r.blurb ?? ""} ${r.path ?? ""} ${r.keywords ?? ""}`.toLowerCase();
 
-/** How well a route answers a query: 0 is no match. Shared by the menu's search and ⌘K. */
+/**
+ * How well a route answers a query: 0 is no match. Shared by the menu's search and ⌘K.
+ * One plain word ("image", "video") means the page of that name before the many
+ * small tools that also have the word in theirs.
+ */
 export function matchScore(query, r) {
   const q = query.trim().toLowerCase();
   if (!q) return 1;
   const title = r.title.toLowerCase();
   if (title === q) return 7;
   if (title.startsWith(q)) return 6;
+  const small = r.kind === "Tool" && !q.includes(" ");
+  if (r.kind !== "Tool" && r.path?.split(/[/?#]/).includes(q)) return 6;
   if (r.what?.toLowerCase().startsWith(q)) return 5;
-  if (title.includes(q)) return 4;
+  if (title.includes(q)) return small ? 2.9 : 4;
   const text = searchText(r);
-  if (text.includes(q)) return 3;
+  if (text.includes(q)) return small ? 2.5 : 3;
   return q.split(/\s+/).every((word) => text.includes(word)) ? 2 : 0;
 }
 

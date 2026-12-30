@@ -801,7 +801,7 @@ const EFFECTS = [
         const menu = paths('[data-nav-menu]'), header = ['/about', '/projects', '/ai', '/contact', '/resume.pdf']
         return [...paths('footer nav')].every((p) => menu.has(p) || header.includes(p))
       }))
-      for (const [query, path] of [['captions', '/ai/video/edit'], ['tetris', '/codex/tetris'], ['crazyhouse', '/chess?variant=crazyhouse']]) {
+      for (const [query, path] of [['captions', '/ai/video/edit'], ['image', '/ai/image'], ['tetris', '/codex/tetris'], ['crazyhouse', '/chess?variant=crazyhouse']]) {
         await field.fill(query)
         await page.locator('.wb-hits a').first().waitFor()
         await field.press('Enter')
@@ -846,7 +846,7 @@ const EFFECTS = [
       ok('no canvas', await page.locator('.lodge-stage canvas').count() === 0)
       await page.getByRole('button', { name: 'Go inside' }).click()
       ok('one picture for each room, the same card', await until(page, () => document.querySelector('.lodge-card__name')?.textContent === 'The lounge' && document.querySelector('.lodge-first img').naturalWidth > 0))
-      ok('the text below holds every room and its links', await page.locator('.lodge-rooms a').count() === 15)
+      ok('the text below holds every room and its links', await page.locator('.lodge-rooms a').count() === 16)
       ok('its links open their page', await follows(page, page.locator('.lodge-rooms a[href="/science"]')))
     } },
 ]
