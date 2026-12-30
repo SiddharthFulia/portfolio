@@ -118,6 +118,7 @@ const moveBoss = (s, tell, any) => {
     b.pattern = known[(known.indexOf(b.pattern) + 1) % known.length]
     b.patternT = 0
     s.beam.on = b.pattern === 'beam'
+    if (s.beam.on) s.beam.x = b.x + Math.sin(s.beam.phase) * 120
     tell('turns', b.pattern)
   }
   b.last += DT
