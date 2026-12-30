@@ -110,6 +110,7 @@ export default function LineRider() {
   const onEnd = ({ state, ride, stars, shown: showed, way, best: far }) => {
     if (showed) { setPhase('draw'); setGuide(solve(level)); setNote({ text: 'Follow the dots, or find a way of your own.' }); return }
     if (valley) {
+      live.current.forEach((f) => f(far, 'way')) // the board counts now and then: here is the last metre
       // The demo is not the player's work: no best distance for it.
       const ofDemo = strokes === shown.current, top = !ofDemo && far > best
       if (top) { setBest(far); saveBest(far) }
