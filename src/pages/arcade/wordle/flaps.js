@@ -27,12 +27,15 @@ function paintFace(g, w, h, letter, mark) {
   tone.addColorStop(0, top); tone.addColorStop(0.49, mark ? top : '#202329'); tone.addColorStop(0.51, low); tone.addColorStop(1, low)
   plate(g, w, h, r); g.fillStyle = tone; g.fill()
   g.save(); g.clip()
+  const s = mark === 'g' || mark === 'y' ? Math.max(Math.min(w, h) < 30 ? 6.5 : 8, w * 0.17) : 0
   if (letter) {
-    const size = Math.min(h * (h < 36 ? 0.84 : 0.74), w * 0.86)
+    const size = Math.min(h * (h < 36 ? 0.84 : 0.74), w * (w < 26 ? 0.74 : 0.86))
     g.font = `700 ${size}px Poppins, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'
-    g.fillStyle = ink; g.fillText(letter, w / 2, mid + size * 0.35)
+    // On a small flap the letter moves aside for its sign.
+    const half = g.measureText(letter).width / 2, meets = s && mid - size * 0.35 < s * 1.3 ? w / 2 + half + 1 - (w - s * 1.35) : 0
+    g.fillStyle = ink; g.fillText(letter, w / 2 - Math.max(0, Math.min(meets, w / 2 - half - 1)), mid + size * 0.35)
   }
-  if (mark === 'g' || mark === 'y') { const s = Math.max(8, w * 0.17); sign(g, mark, w - s * 0.85, s * 0.8, s, ink) }
+  if (s) sign(g, mark, w - s * 0.85, s * 0.8, s, ink)
   // The upper flap leans over the lower one: a hard line and a soft shadow.
   const lean = g.createLinearGradient(0, mid, 0, mid + h * 0.16)
   lean.addColorStop(0, 'rgba(0,0,0,0.24)'); lean.addColorStop(1, 'rgba(0,0,0,0)')

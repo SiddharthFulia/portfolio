@@ -5,6 +5,7 @@
 //                                   act are the heights of a key, the slip of
 //                                   paper and the row of buttons under the keys
 //   board { x, y, w, h, head, pad, gap, side, tw, th }   the case with the flaps
+//   rows                            how many rows of flaps there are
 //   tile(row, col), small(col)      a flap of the board, one of the hidden word
 //   arch { x, half, crown, ground } the opening to the platform
 //   clock { x, y, r }, or null where there is no room for one
@@ -20,18 +21,21 @@ export function places(w, h, rows) {
 
   const right = wide ? machine.x : w, top = wide ? clamp(h * 0.04, 4, 32) : clamp(h * 0.012, 4, 14), room = (wide ? h - clamp(h * 0.045, 4, 38) : machine.y - clamp(h * 0.014, 5, 14)) - top
   const head = clamp(room * 0.088, 24, 64), pad = clamp(room * 0.02, 4, 15), gap = clamp(room * 0.011, 3, 9)
-  let th = (room - head - 2 * pad - (rows - 1) * gap) / rows
-  const side = clamp(th * 0.44, 20, 46)
-  // Low flaps are wide ones: a letter and its sign keep room beside each other.
-  const tw = Math.min(th * clamp(1.9 - th / 48, 0.96, 1.45), (right - 2 * edge - 2 * pad - 2 * side - 4 * gap) / COLS)
-  th = Math.min(th, tw * 1.25)
-  const bw = COLS * tw + 4 * gap + 2 * pad + 2 * side, bh = head + 2 * pad + rows * th + (rows - 1) * gap
+  const flaps = (halves) => {
+    const lines = Math.ceil(rows / halves), high = (room - head - 2 * pad - (lines - 1) * gap) / lines, side = clamp(high * 0.44, 20, halves > 1 ? 20 : 46)
+    // Low flaps are wide ones: a letter and its sign keep room beside each other.
+    const tw = Math.min(high * clamp(1.9 - high / 48, 0.96, 1.45), ((right - 2 * edge - 2 * pad) / halves - 2 * side - 4 * gap) / COLS)
+    return { halves, lines, side, tw, th: Math.min(high, tw * 1.25) }
+  }
+  // Where the rows would get too low to be read, they stand in two halves side by side.
+  const one = flaps(1), { halves, lines, side, tw, th } = one.th < 18 ? flaps(2) : one
+  const block = COLS * tw + 4 * gap + 2 * side, bw = halves * block + 2 * pad, bh = head + 2 * pad + lines * th + (lines - 1) * gap
   const board = { x: (right - bw) / 2, y: top + (room - bh) * 0.4, w: bw, h: bh, head, pad, gap, side, tw, th }
   const sh = head * 0.72, sw = sh * 0.8, sgap = Math.max(2, gap * 0.5), from = board.x + bw - pad - side - 5 * sw - 4 * sgap
 
   return {
-    w, h, wide, machine, board,
-    tile: (r, c) => ({ x: board.x + pad + side + c * (tw + gap), y: board.y + head + pad + r * (th + gap), w: tw, h: th }),
+    w, h, wide, rows, machine, board,
+    tile: (r, c) => ({ x: board.x + pad + Math.floor(r / lines) * block + side + c * (tw + gap), y: board.y + head + pad + (r % lines) * (th + gap), w: tw, h: th }),
     small: (c) => ({ x: from + c * (sw + sgap), y: board.y + (head - sh) / 2 + pad * 0.3, w: sw, h: sh }),
     arch: wide ? { x: machine.x + mw / 2, half: mw / 2 + edge * 0.4, crown: h * 0.05, ground: machine.y - h * 0.01 } : { x: w / 2, half: w * 0.47, crown: -h * 0.05, ground: machine.y - 2 },
     clock: wide && machine.y > 210 ? { x: machine.x + mw * 0.5, y: machine.y * 0.37, r: machine.y * 0.135 } : null,

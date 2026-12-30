@@ -146,11 +146,11 @@ function paintCase(g, plan, u) {
   g.fillText(tx + g.measureText('Hidden word').width < s.x - d - 6 ? 'Hidden word' : 'Word', tx, hy + hh * 0.53)
   g.fillStyle = '#1a1512'; box(g, s.x - d, s.y - d, e.x + e.w - s.x + 2 * d, s.h + 2 * d, 4); g.fill()
   // The rows.
-  for (let i = 0; plan.tile(i, 0).y + th < y + h; i++) {
+  for (let i = 0; i < plan.rows; i++) {
     const a = plan.tile(i, 0), z = plan.tile(i, 4), d = Math.max(1.5, plan.board.gap * 0.42)
     g.fillStyle = '#060708'; box(g, a.x - d, a.y - d, z.x + z.w - a.x + 2 * d, th + 2 * d, 5); g.fill()
     g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(a.x, a.y + th + d, z.x + z.w - a.x, 1)
-    const cy = a.y + th / 2, pr = Math.min(side * 0.36, 15), cx = x + pad + side * 0.4
+    const cy = a.y + th / 2, pr = Math.min(side * 0.36, 15), cx = a.x - side * 0.6
     g.beginPath(); g.arc(cx, cy, pr, 0, 7); g.fillStyle = mix(g, 0, cy - pr, 0, cy + pr, [0, '#fbf2dc'], [1, '#d3bd8d']); g.fill(); g.lineWidth = 1; g.strokeStyle = '#6e4c1d'; g.stroke()
     g.fillStyle = '#3a1a14'; g.font = `700 ${Math.max(10.5, pr * 1.12)}px Poppins, sans-serif`; g.textAlign = 'center'; g.fillText(String(i + 1), cx, cy + pr * 0.08)
   }

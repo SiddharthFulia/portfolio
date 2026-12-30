@@ -57,9 +57,9 @@ export function makePanel(canvas, { clack }) {
   }
 
   function drawLamps() {
-    const { x, w, side, pad } = plan.board
+    const { side } = plan.board
     lamps.forEach((state, r) => {
-      const t = plan.tile(r, 0), cx = x + w - pad - side * 0.36, cy = t.y + t.h / 2, s = Math.min(side * 0.21, 8.5), [core, light] = LAMPS[state]
+      const t = plan.tile(r, COLS - 1), cx = t.x + t.w + side * 0.64, cy = t.y + t.h / 2, s = Math.min(side * 0.21, 8.5), [core, light] = LAMPS[state]
       g.clearRect(cx - side * 0.6, t.y, side * 1.1, t.h)
       if (light) { const l = g.createRadialGradient(cx, cy, 0, cx, cy, side * 0.6); l.addColorStop(0, `${light}cc`); l.addColorStop(1, `${light}00`); g.fillStyle = l; g.fillRect(cx - side * 0.6, cy - side * 0.6, side * 1.2, side * 1.2) }
       g.beginPath(); g.arc(cx, cy, s, 0, 7); g.fillStyle = core; g.fill()

@@ -72,6 +72,16 @@
 .wd-paper h2 { font: 800 clamp(1.6rem, 7.4cqw, 2.75rem) / 1.08 Poppins, sans-serif; letter-spacing: 0.01em; }
 .wd-paper p { margin-top: 4px; font-size: clamp(0.9375rem, 3cqw, 1.125rem); color: rgb(var(--ink-2-c)); }
 .wd-paper .nb-row { justify-content: center; }
+/* Held sideways a phone has a low machine: the ticket keeps to three short lines. */
+@container stage (max-height: 400px) {
+  .wd-paper { gap: 5px; padding: 6px 18px 7px 52px; }
+  .wd-paper h2 { font-size: 1.5rem; }
+  .wd-paper p { margin-top: 1px; font-size: 0.9375rem; }
+  .wd-paper .nb-mark { width: 34px; }
+  .wd-paper .nb-was { display: none; }
+  .wd-paper .wd-act { flex-wrap: nowrap; gap: 8px; }
+  .wd-paper .wd-plate { min-height: 44px; padding: 0 12px; white-space: nowrap; }
+}
 .wd-paper .wd-plate { min-height: 48px; flex: 0 1 auto; padding: 0 clamp(14px, 4cqw, 24px); }
 .wd-paper .wd-plate:first-child { border-color: #7d5820; background: linear-gradient(#ffe39a, #f0b43c 55%, #d18f22); box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgb(60 30 0 / 0.4); font-weight: 700; color: #2c130d; }
 .wd-paper :focus-visible { outline-color: #2c130d; }
