@@ -172,8 +172,9 @@ def find_routes(n, paths, trips):
             here = start                         #@ start
             route.append(here)                   #@ start
             while here != goal:
+                left = dist[here][goal]          #@ walk
                 here = next(x for x in range(n)  #@ walk
-                            if direct[here][x] + dist[x][goal] == dist[here][goal])   #@ walk
+                    if direct[here][x] + dist[x][goal] == left)   #@ walk
                 route.append(here)               #@ walk
         routes.append(route)
     return routes                                #@ end

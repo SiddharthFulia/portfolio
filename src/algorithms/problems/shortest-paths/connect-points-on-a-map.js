@@ -115,7 +115,7 @@ def least_cable(houses):
     total = 0
     while waiting:
         far, new = min((abs(x - u) + abs(y - v), [u, v])   #@ look
-                       for x, y in inside for u, v in waiting)   #@ look
+            for x, y in inside for u, v in waiting)   #@ look
         total += far                             #@ lay
         inside.append(new)                       #@ lay
         waiting.remove(new)                      #@ lay

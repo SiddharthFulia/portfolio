@@ -251,7 +251,7 @@ int cableForPlan(int n, const vector<vector<int>>& cables) {
           parent[ta] = tb
           groups--
           metres += m
-          yield draw(['next', 'join'], `${a}-${b} joins the groups of ${ta} and ${tb}. ${groups === 1 ? 'One group is' : `${groups} groups are`} left, ${metres} metres so far.`, cable)
+          yield draw(['next', 'join'], `${a}-${b} joins the groups of ${ta} and ${tb}. That leaves ${groups === 1 ? 'one group' : `${groups} groups`}, with ${metres} metres so far.`, cable)
           laid.push(ends(cable))
         }
         const root = (x) => (parent[x] === x ? x : root(parent[x])), dark = nodes.filter((x) => root(x) !== root(0))
