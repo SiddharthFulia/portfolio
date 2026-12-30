@@ -26,7 +26,7 @@ export default function makeRibbon(seat) {
   const geometry = new BufferGeometry()
   const position = new Float32Array(ROWS * COLS * 3), normal = new Float32Array(ROWS * COLS * 3), at = new Float32Array(ROWS * COLS * 3)
   const index = []
-  for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS - 1; c++) { const a = r * COLS + c; index.push(a, a + 1, a + COLS, a + 1, a + COLS + 1, a + COLS) }
+  for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS - 1; c++) { const a = r * COLS + c; index.push(a, a + COLS, a + 1, a + 1, a + COLS, a + COLS + 1) }
   for (const [name, array] of [['position', position], ['normal', normal], ['at', at]]) geometry.setAttribute(name, new BufferAttribute(array, 3).setUsage(DynamicDrawUsage))
   geometry.setIndex(index)
 
@@ -47,8 +47,8 @@ export default function makeRibbon(seat) {
         float veil = uLive < 1.0 ? 0.55 + 0.45 * sin(uTime * 16.0 + vAt.y) : 1.0;
         outgoingLight = outgoingLight * mix(0.55, 1.0, veil) + diffuseColor.rgb * (0.1 + uGlow * (0.55 + 0.45 * sin(vAt.y * 2.2 - uTime * 22.0)));
         // Fresh silk can't tear anybody: it still shines.
-        float young = 1.0 - smoothstep(uFresh * 0.75, uFresh * 1.05, vAt.y);
-        outgoingLight = mix(outgoingLight, uSecond * 1.15, young * 0.6);
+        float young = 1.0 - smoothstep(uFresh * 0.55, uFresh * 1.05, vAt.y);
+        outgoingLight = mix(outgoingLight, mix(diffuse, uSecond, 0.35) * 1.25, young * 0.55);
         #include <opaque_fragment>`)
   }
   material.customProgramCacheKey = () => `ribbon-${seat}`
@@ -56,7 +56,7 @@ export default function makeRibbon(seat) {
   mesh.castShadow = true
   mesh.frustumCulled = false
 
-  // A curve through the points, evenly walked.
+  // A curve along the points without a corner anywhere, evenly walked.
   const px = new Float32Array(ROWS), py = new Float32Array(ROWS), tx = new Float32Array(ROWS), ty = new Float32Array(ROWS)
 
   return {
@@ -73,12 +73,12 @@ export default function makeRibbon(seat) {
       let seg = 0, gone = 0, len = 0
       const lengthOf = (i) => (i + 1 < count ? Math.hypot(line[i * 2 + 2] - line[i * 2], line[i * 2 + 3] - line[i * 2 + 1]) : 0)
       len = lengthOf(0)
-      const p = (i, k) => line[Math.max(0, Math.min(count - 1, i)) * 2 + k]
+      const p = (i, k) => (i < 0 ? 2 * line[k] - line[2 + k] : line[Math.min(count - 1, i) * 2 + k])
       for (let r = 0; r < ROWS; r++) {
         const d = r * step
         while (d > gone + len && seg < count - 2) { gone += len; seg++; len = lengthOf(seg) }
         const t = len ? Math.min(1, (d - gone) / len) : 0, t2 = t * t, t3 = t2 * t
-        const w0 = -0.5 * t3 + t2 - 0.5 * t, w1 = 1.5 * t3 - 2.5 * t2 + 1, w2 = -1.5 * t3 + 2 * t2 + 0.5 * t, w3 = 0.5 * t3 - 0.5 * t2
+        const w0 = (1 - 3 * t + 3 * t2 - t3) / 6, w1 = (4 - 6 * t2 + 3 * t3) / 6, w2 = (1 + 3 * t + 3 * t2 - 3 * t3) / 6, w3 = t3 / 6
         px[r] = w0 * p(seg - 1, 0) + w1 * p(seg, 0) + w2 * p(seg + 1, 0) + w3 * p(seg + 2, 0)
         py[r] = w0 * p(seg - 1, 1) + w1 * p(seg, 1) + w2 * p(seg + 1, 1) + w3 * p(seg + 2, 1)
       }

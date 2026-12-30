@@ -26,11 +26,11 @@ function floorPicture(size) {
       g.save(); g.clip()
       g.lineWidth = size / 1400
       for (let n = 0; n < 7; n++) { // the grain runs along the ring
-        g.strokeStyle = `rgba(${r() < 0.5 ? '10,4,8' : '255,190,160'},${0.05 + r() * 0.07})`
+        g.strokeStyle = `rgba(${r() < 0.5 ? '10,4,8' : '255,190,160'},${0.03 + r() * 0.05})`
         g.beginPath(); g.arc(r() * 6 - 3, r() * 6 - 3, inner + (outer - inner) * r(), a, b); g.stroke()
       }
       g.restore()
-      g.strokeStyle = 'rgba(8,3,6,0.7)'; g.lineWidth = size / 900; g.stroke()
+      g.strokeStyle = 'rgba(8,3,6,0.5)'; g.lineWidth = size / 900; g.stroke()
     }
   }
   for (const [at, wide, color] of [[0.985, 0.008, '#c99a4a'], [0.665, 0.004, '#a97e3e'], [0.335, 0.004, '#a97e3e']]) {
@@ -40,7 +40,7 @@ function floorPicture(size) {
     const a = (k / 16) * TAU + (layer ? 0 : TAU / 32), long = R * (layer ? (k % 2 ? 0.17 : 0.27) : 0.2), side = TAU / 32
     for (const s of [-1, 1]) {
       g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * long, Math.sin(a) * long); g.lineTo(Math.cos(a + s * side) * long * 0.42, Math.sin(a + s * side) * long * 0.42); g.closePath()
-      g.fillStyle = s > 0 ? (layer ? '#d9a95a' : '#6d4a3a') : (layer ? '#8d6430' : '#4c3230'); g.fill()
+      g.fillStyle = s > 0 ? (layer ? '#8f6538' : '#513230') : (layer ? '#64422a' : '#40272a'); g.fill()
     }
   }
   const shade = g.createRadialGradient(0, 0, R * 0.2, 0, 0, R)
