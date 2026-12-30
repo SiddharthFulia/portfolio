@@ -20,6 +20,7 @@ import { Button } from "../../components/ui";
 import { notice } from "../../lib/notice";
 import Answer from "./Answer";
 import Fields from "./Fields";
+import { textFrom } from "./files.js";
 import Note, { saying } from "./Note";
 
 const BIG = 20 * 1024 * 1024;
@@ -38,7 +39,10 @@ export function TextIn({ input, value, onChange, tool }) {
   const read = async (f) => {
     if (!f) return;
     if (f.size > BIG) { notice.warning(`${f.name} is larger than 20 MB, too much for a text field.`); return; }
-    onChange(await f.text());
+    const read = await textFrom(f);
+    if (!read) { notice.warning(`${f.name} is not a text file.${/\.xls[xmb]?$/i.test(f.name) ? " Excel to CSV opens it." : ""}`); return; }
+    if (read.old) notice.info(`${f.name} is an old Windows text and not UTF-8. Look whether letters such as \u00fc are right.`);
+    onChange(read.text);
   };
   const paste = async () => {
     try { onChange(await navigator.clipboard.readText()); } catch { notice.info("The browser did not allow reading the clipboard. Press Ctrl+V (or ⌘V) in the field."); }
