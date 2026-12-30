@@ -93,7 +93,8 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
         }
         return s
       }
-      const by = (i) => async () => { const o = await option(i); if (touch) await o.tap(); else await o.click() }
+      // A plain press on the spot: Playwright's own click would scroll the page first when it likes.
+      const by = (i) => async () => { const b = await (await option(i)).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y) }
       const most = full ? keys : Math.min(keys, 5), list = Array.from({ length: most }, (_, i) => (i < most - 1 ? i : keys - 1)).slice(1)
       const way = touch ? 'finger' : 'mouse'
       if (deep) await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label).then(() => wait(700))
@@ -124,7 +125,9 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
       }
 
       // The address brings it back, with the place on the page: reload, and Back from another page
+      await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await wait(400)
       if (address && !wide) {
+        if (deep) await p.evaluate((l) => scrollBy({ top: window.row(l).getBoundingClientRect().top - innerHeight / 4, behavior: 'instant' }), label).then(() => wait(500))
         const i = Math.min(2, keys - 1)
         await by(i)(); await wait(500)
         await p.evaluate(() => scrollBy({ top: 240, behavior: 'instant' })); await wait(500)
@@ -140,7 +143,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
         await p.goBack(); did.returns++
         if (!await same()) faults.back.push(`${at}: Back, ${names[i]} at ${left} px, came to ${await where()}`)
       }
-      if (old && w === sizes[0][0]) { await p.goto('about:blank'); await open(old[0]); const s = await now(); if (s.on !== old[1] || s.y) faults.address.push(`${old[0]} shows ${s.on} at ${s.y} px`) }
+      if (old && w === sizes[0][0]) { await open('/contact'); await open(old[0]); const s = await now(); if (s.on !== old[1] || s.y) faults.address.push(`${old[0]} shows ${s.on} at ${s.y} px`) }
       if (search) {
         await open(path); await by(2)(); await wait(400)
         const field = p.getByLabel(search[0]).first(); await field.fill(search[1]); await wait(900)
