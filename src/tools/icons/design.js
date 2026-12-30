@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { LayoutDashboard, MonitorSmartphone, Proportions, StretchHorizontal, Activity, Film, Rotate3d, Spline, GlassWater, Grip, LoaderCircle, MessageSquare, MoveVertical, Scissors, SlidersHorizontal, Sparkle, SquareMousePointer, Squircle, Triangle, Baseline, Blend, BringToFront, ChartPie, CloudSun, Contrast, Diff, Disc2, Eye, Grid3x3, Layers2, MessageSquareQuote, Moon, Paintbrush, Palette, Pipette, Rainbow, Tag, Type } from "lucide-react";
+import { AArrowUp, CaseSensitive, Heading, TextQuote, LayoutDashboard, MonitorSmartphone, Proportions, StretchHorizontal, Activity, Film, Rotate3d, Spline, GlassWater, Grip, LoaderCircle, MessageSquare, MoveVertical, Scissors, SlidersHorizontal, Sparkle, SquareMousePointer, Squircle, Triangle, Baseline, Blend, BringToFront, ChartPie, CloudSun, Contrast, Diff, Disc2, Eye, Grid3x3, Layers2, MessageSquareQuote, Moon, Paintbrush, Palette, Pipette, Rainbow, Tag, Type } from "lucide-react";
 
 export default {
   "color-picker": Pipette,
@@ -40,4 +40,8 @@ export default {
   "css-grid-maker": LayoutDashboard,
   "aspect-ratio": Proportions,
   "responsive-preview": MonitorSmartphone,
+  "fluid-type": AArrowUp,
+  "type-scale": Heading,
+  "readable-text": TextQuote,
+  "font-viewer": CaseSensitive,
 };
