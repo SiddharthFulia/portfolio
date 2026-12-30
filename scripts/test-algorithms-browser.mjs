@@ -51,7 +51,7 @@ async function compile({ language, code }) {
     const made = await start(`${bin('gcc')}/g++.exe`, ['-std=c++17', '-O1', '-o', 'main.exe', file], at, { env })
     if (made.status) return told(made, `${made.stderr}chmod: cannot access 'a.out': No such file or directory\n`.repeat(2))
     return told(await start(`${at}/main.exe`, [], at, { env, timeout: 18000 }))
-  } finally { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) }
+  } finally { try { rmSync(at, { recursive: true, force: true, maxRetries: 5 }) } catch { /* Windows still holds a program that was stopped: the folder stays behind */ } }
 }
 const posted = []
 // The refusals of routes/codeRun, one that says when to come back and one that leaves it to the page
