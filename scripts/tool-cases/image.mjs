@@ -492,4 +492,27 @@ export default {
     } },
     { phone: true, do: async (page, help) => { await finger(page, page.locator(".im-paper canvas"), line(0.2, 0.2, 0.8, 0.8)); const p = await result(page, help); help.assert.ok(p.at(1000, 625)[0] < 60); } },
   ],
+
+  // Drawings made of lines
+  "optimize-svg": [
+    { do: async (page, help) => {
+      const text = `<?xml version="1.0"?><!-- made by hand --><svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" version="1.1" viewBox="0 0 100 100"><metadata>x</metadata>\n  <g>\n    <rect id="box" inkscape:label="a" x="10.0000" y="0.500" width="20.123456" height="5" fill="#FF8800"/>\n    <path d="M 10.001 , 10 L 20 10 L 20 20 Z" fill="black"/></g><g></g></svg>`;
+      await page.locator(".tl-page input[type=file]").setInputFiles({ name: "test.svg", mimeType: "image/svg+xml", buffer: Buffer.from(text) }); await page.getByText(/Looks the same/).waitFor(); const r = await help.save(page.locator(".tl-result-line").getByRole("button", { name: "Download" }));
+      help.assert.equal(Buffer.from(r.bytes).toString(), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="10" y=".5" width="20.12" height="5" fill="#f80"/><path d="M10 10H20V20z" fill="#000"/></svg>');
+    } },
+    { do: async (page, help) => { // names that are used stay, and a drawing with CSS keeps its groups
+      const text = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"><style>g > rect { fill: red }</style><defs><path id="p" d="M0 0L1.23456 0"/><path id="q" d="M0 0L1 0"/></defs><g><rect width="5" height="5"/></g><use xlink:href="#p"/><title>Kept</title></svg>      `;
+      await page.locator(".tl-page input[type=file]").setInputFiles({ name: "b.svg", mimeType: "image/svg+xml", buffer: Buffer.from(text) }); await page.locator(".tl-result-line").waitFor(); const s = Buffer.from((await help.save(page.locator(".tl-result-line").getByRole("button", { name: "Download" }))).bytes).toString(); help.assert.ok(s.includes('id="p"') && !s.includes('id="q"') && s.includes("<g><rect") && s.includes("<title>Kept") && s.includes('xlink:href="#p"') && s.includes('d="M0 0H1.235"'), s);
+    } },
+    { files: ["drawing.svg"], check: ([r], { assert, file }) => { assert.ok(r.bytes.length < file("drawing.svg").buffer.length); assert.ok(!Buffer.from(r.bytes).toString().includes("a comment")); } },
+    { files: ["broken.svg"], error: /mistake|not an SVG/ },
+  ],
+  "svg-viewer": [
+    { do: async (page, help) => {
+      const area = page.getByRole("textbox", { name: "Or its text" }); await area.fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect id="red" width="40" height="20" fill="red"/><circle cx="10" cy="10" r="5" fill="#00ff00"/><script>document.title="no"</script></svg>'); await page.getByText("40 × 20").waitFor(); await page.getByText(/There is a program in this file/).waitFor();
+      await page.getByLabel("Another colour for red").fill("#0000ff"); help.assert.match(await area.inputValue(), /<rect id="red" width="40" height="20" fill="#0000ff"\/>/); await page.getByText("PNG", { exact: true }).click(); const p = await result(page, help); help.assert.deepEqual([p.name, p.width, p.height], ["drawing-1024.png", 1024, 512]); near(help.assert, p.at(900, 100), [0, 0, 255], 1); near(help.assert, p.at(256, 256), [0, 255, 0], 1); help.assert.notEqual(await page.title(), "no");
+      await area.fill("<svg><rect></svg>"); await page.getByText(/That SVG has a mistake in it/).waitFor();
+    } },
+    { phone: true, do: async (page, help) => { await page.locator(".tl-page input[type=file]").setInputFiles(help.file("drawing.svg")); await page.getByText("120 × 80").waitFor(); await page.getByRole("button", { name: "Dark", exact: true }).click(); help.assert.equal((await help.save(page.locator(".im-out").getByRole("button", { name: "Download" }))).name, "drawing.svg"); } },
+  ],
 };

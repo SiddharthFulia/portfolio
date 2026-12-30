@@ -102,4 +102,12 @@ export default [
   // By hand
   { slug: "signature-pad", name: "Draw your signature", short: "Signature", about: "Sign with a finger, a pen or the mouse and get it see-through, ready for any document.", kit: "image/pad", words: "sign signature transparent png svg handwritten autograph", secret: true, also: ["business", "pdf"], star: true },
   { slug: "drawing-pad", name: "Drawing pad", about: "Pens like ink, an eraser, steps back and a mirror for faces and patterns.", kit: "image/pad", words: "paint draw sketch doodle canvas whiteboard mandala", also: ["design"] },
+
+  // Drawings made of lines
+  { slug: "optimize-svg", name: "Make an SVG smaller", short: "Shrink an SVG", about: "Shorter paths and nothing superfluous, and a count of the pixels that came out different.", kit: "image/vector", words: "svg optimizer minify compress clean svgo reduce", takes: ["svg"], also: ["code"] },
+  { slug: "svg-viewer", name: "SVG viewer", about: "See the drawing next to its text, change its colours and save it as SVG, PNG or JPG.", kit: "image/vector", words: "open show edit recolor preview code svg editor", takes: ["svg"], also: ["code", "design"] },
+
+  // Elsewhere on this site
+  { slug: "ai-image", name: "Enlarge, repair and cut out with AI", short: "AI photo tools", about: "Sharper and larger photos, old ones restored, backgrounds removed. In the AI studio of this site.", words: "upscale enhance restore colorize remove background unblur face photo", to: "/ai/image" },
+  { slug: "image-to-text", name: "Text and things in a picture", short: "Read a picture", about: "Reads out the text, finds faces and says what is on a photo. In the vision lab of this site.", words: "ocr extract text recognition object detection face scan", to: "/ai/vision", also: ["text"] },
 ];
