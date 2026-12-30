@@ -160,7 +160,7 @@ export default function makeBoard(canvas, host) {
     }
   }
   const ribbon = (up) => {
-    if (s.chain < 2 || trail.length < 3 || calm.matches) return
+    if (s.chain < 2 || !s.wall || trail.length < 3 || calm.matches) return
     ctx.lineCap = 'round'
     ctx.strokeStyle = CHAIN[Math.min(6, s.chain)]
     for (let i = 1; i < trail.length; i++) { const t = i / trail.length; ctx.globalAlpha = t * t * 0.62; ctx.lineWidth = 2 + t * (7 + Math.min(6, s.chain) * 1.7); ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1] + up); ctx.lineTo(trail[i][0], trail[i][1] + up); ctx.stroke() }
@@ -216,7 +216,7 @@ export default function makeBoard(canvas, host) {
     ctx.globalAlpha = 1
   }
   const bells = () => { // the row of kicks as bells: each one lifts higher, five are the most
-    if (!s.chain || mode !== 'playing' && mode !== 'paused') return
+    if (!s.chain || !s.wall || mode !== 'playing' && mode !== 'paused') return // a landing ends the row
     const u = Math.max(1, view.dot * 0.94), left = part(1 - s.since / s.cfg.comboTimeout), y = view.top + 20 * u
     ctx.fillStyle = 'rgba(8,14,44,0.5)'; ctx.beginPath(); ctx.roundRect(W / 2 - 84 * u, view.top + 9 * u, 168 * u, 47 * u, 14 * u); ctx.fill()
     for (let i = 0; i < 5; i++) {
