@@ -11,6 +11,7 @@ import { decode } from "../../parts/pictures.js";
 import { problem } from "../../problem.js";
 import { lock, unlock } from "./crypt.js";
 import { hashOf } from "./hashes.js";
+import { readPng, writePng } from "./png.js";
 
 const HEAD = 14, LETTERS = [0x48, 0x49, 0x44, 0x45];
 /** Puts the bytes into the last bits of the colours, `rgba` is changed. */
@@ -34,13 +35,25 @@ export function unwrap(rgba) {
   return { data, locked: head[5] === 1 };
 }
 
-/** The colours of a picture. For reading a hidden text they have to be exactly those in the file. */
-async function pixels(file, exact = true) {
-  let pic; if (!exact) pic = await decode(file); else try { pic = await createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" }); } catch { problem("This can't be opened as a picture."); }
-  if (pic.width * pic.height > 60e6) problem("This picture has more than 60 million pixels, too many for a web page. Make it smaller first.");
+const tooMany = () => problem("This picture has more than 60 million pixels, too many for a web page. Make it smaller first.");
+/** The colours of a picture as the browser shows it. */
+async function pixels(pic) {
+  if (pic.width * pic.height > 60e6) tooMany();
   const c = document.createElement("canvas"); c.width = pic.width; c.height = pic.height;
   const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(pic, 0, 0);
-  return { c, g, data: g.getImageData(0, 0, c.width, c.height) };
+  return g.getImageData(0, 0, c.width, c.height);
+}
+/** For reading a hidden text the colours have to be exactly those in the file. */
+async function exactly(file) {
+  const own = await readPng(new Uint8Array(await file.arrayBuffer())); if (own) return own.data;
+  let pic; try { pic = await createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" }); } catch { problem("This can't be opened as a picture."); }
+  return (await pixels(pic)).data;
+}
+/** Some browsers give a page made-up colours, so that nobody can be followed by them. The picture would be spoilt. */
+function honest() {
+  const c = document.createElement("canvas"); c.width = c.height = 16; const g = c.getContext("2d", { willReadFrequently: true });
+  g.fillStyle = "rgb(200, 100, 50)"; g.fillRect(0, 0, 16, 16);
+  if (g.getImageData(0, 0, 16, 16).data.some((v, i) => Math.abs(v - [200, 100, 50, 255][i % 4]) > 8)) problem("This browser hides the colours of pictures from web pages, to protect you from tracking. Allow them for this page, or try it in another browser.");
 }
 
 export const hideTextInPicture = {
@@ -53,13 +66,12 @@ export const hideTextInPicture = {
   nothing: "The picture with the text appears here. It looks the same.",
   async run(file, { text, password }) {
     if (!text) problem("Type the text to hide.");
-    const { c, g, data } = await pixels(file, false), room = roomIn(data.data), plain = new TextEncoder().encode(text);
+    honest();
+    const data = await pixels(await decode(file)), room = roomIn(data.data), plain = new TextEncoder().encode(text);
     const inside = password ? new Uint8Array(await (await lock(plain, { type: "text/plain" }, password)).arrayBuffer()) : plain;
     if (inside.length > room) problem(room < 1 ? "This picture is transparent or too small, there is no room in it." : `The text needs ${sizeOf(inside.length)}, and only ${sizeOf(room)} fit into this picture. Take a larger one.`);
-    writeBits(data.data, wrap(inside, !!password)); g.putImageData(data, 0, 0);
-    const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
-    // some browsers change the pixels a little to protect against tracking
-    try { const back = unwrap((await pixels(blob)).data.data); if (back.data.length !== inside.length) throw new Error("short"); } catch { problem("This browser changes the colours of pictures to protect you from tracking, and that destroys the text. Try it in another browser."); }
+    writeBits(data.data, wrap(inside, !!password));
+    const blob = await writePng(data.data, data.width, data.height);
     return [{ blob, name: `${baseName(file.name)}-with-text.png`, note: `${sizeOf(inside.length)} of ${sizeOf(room)} used` }, { note: `Send it as a file. ${password ? "" : "Anybody who looks for it finds it, so take a password for real secrets. "}Messengers, social networks and picture programs shrink pictures, and that destroys the text.` }];
   },
 };
@@ -68,7 +80,7 @@ export const readHiddenText = {
   fields: [{ id: "password", label: "Password, if there is one", type: "password", default: "", wide: true }],
   title: "Drop the picture", note: "The PNG file as it was made, not a photo of it.",
   async run(file, { password }) {
-    const { data, locked } = unwrap((await pixels(file)).data.data);
+    const { data, locked } = unwrap(await exactly(file));
     if (locked && !password) problem("There is a text in it, locked with a password. Type the password.");
     return { text: locked ? await (await unlock(new Blob([data]), password)).blob.text() : new TextDecoder().decode(data), label: "The hidden text", file: "text.txt" };
   },
