@@ -281,4 +281,45 @@ export default {
     { files: ["one.pdf"], check: async (out, { assert }) => assert.match(out.text, /None/) },
     { files: ["broken.pdf"], error: /not a PDF/ },
   ],
+  "protect-pdf": [
+    { do: async (page, help) => {
+      const { assert } = help; await put(page, help.file("three.pdf")); await page.getByLabel("Password to open it", { exact: true }).fill("correct horse 9"); await button(page, "Protect").click();
+      const { bytes } = await result(page, help);
+      await assert.rejects(help.pdf(bytes), /encrypt/i); await assert.rejects(help.pdf(bytes, "wrong")); await assert.rejects(help.words(bytes), /password/i); await assert.rejects(help.words(bytes, "wrong"), /password/i);
+      assert.deepEqual(await help.words(bytes, "correct horse 9"), ["Page 1", "Page 2", "Page 3"]); assert.equal((await help.pdf(bytes, "correct horse 9")).getPageCount(), 3);
+      const raw = Buffer.from(bytes).toString("latin1"); assert.match(raw, /\/AESV3/); assert.doesNotMatch(raw, /A test|correct horse/); assert.doesNotMatch(page.url(), /horse/);
+    } },
+    // without the right to print and copy: another password would be needed to change that
+    { do: async (page, help) => { await put(page, help.file("one.pdf")); await page.getByLabel("Password to open it", { exact: true }).fill("p\u00e4ss"); await page.getByText("Whoever opens it may print").click(); await button(page, "Protect").click(); const { bytes } = await result(page, help); await help.assert.rejects(help.words(bytes), /password/i); const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs"), d = await pdfjs.getDocument({ data: new Uint8Array(bytes), password: "p\u00e4ss", verbosity: 0 }).promise, may = [...await d.getPermissions()]; help.assert.ok(may && !may.includes(pdfjs.PermissionFlag.PRINT) && may.includes(pdfjs.PermissionFlag.COPY)); } },
+    { files: ["one.pdf"], error: /Choose a password/ },
+    { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Password to open it", { exact: true }).fill("x"); await button(page, "Protect").click(); await page.getByText(/locked\.pdf is locked/).waitFor() } },
+  ],
+  "unlock-pdf": [
+    { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Its password", { exact: true }).fill("secret"); await button(page, "Unlock").click(); const { bytes } = await result(page, help); help.assert.deepEqual(await help.words(bytes), ["Page 1"]); help.assert.equal((await help.pdf(bytes)).getPageCount(), 1) } },
+    { do: async (page, help) => { await put(page, help.file("locked.pdf")); await page.getByLabel("Its password", { exact: true }).fill("nope"); await button(page, "Unlock").click(); await page.getByText(/password does not open/).waitFor(); help.assert.equal(await page.locator(".tl-result-line").count(), 0) } },
+    // opens for everybody, but only asks programs not to print
+    { do: async (page, help) => { const d = await help.pdf(help.file("one.pdf").buffer); d.encrypt({ ownerPassword: "boss", permissions: { printing: false, copying: false } }); await put(page, { name: "limits.pdf", mimeType: "application/pdf", buffer: Buffer.from(await d.save()) }); await button(page, "Unlock").click(); const { bytes } = await result(page, help); help.assert.doesNotMatch(Buffer.from(bytes).toString("latin1"), /\/Encrypt/); help.assert.deepEqual(await help.words(bytes), ["Page 1"]) } },
+    { files: ["one.pdf"], error: /not locked/ },
+    { files: ["locked.pdf"], error: /needs its password/ },
+  ],
+  "pdf-info": [
+    { files: [BOOK], check: async (out, { assert }) => { for (const t of [/Pages\s+6/, /A small book/, /Nobody/, /one two|one, two/, /2 links/, /Helvetica-Bold/, /A4/]) assert.match(out.text, t); } },
+    { files: [FORM], check: async (out, { assert }) => assert.match(out.text, /6 form fields/) },
+    { files: ["locked.pdf"], error: /locked/ },
+  ],
+  "remove-pdf-metadata": [
+    { files: [BOOK], check: async ([r], { pdf, words, assert }) => { const d = await PDFDocument.load(r.bytes, { updateMetadata: false }), all = await everything(d); assert.equal(d.getTitle(), undefined); assert.equal(d.getAuthor(), undefined); assert.doesNotMatch(all, /A small book|Nobody|Testing|pdf-lib/); assert.doesNotMatch(Buffer.from(r.bytes).toString("latin1"), /pdf-lib|\/Info/); assert.match((await words(r.bytes))[0], /^Beginnings/); assert.match(r.note, /title, author/); } },
+    // the place a photo was taken at
+    { do: async (page, help) => {
+      const jpg = help.file("photo.jpg").buffer, note = Buffer.concat([Buffer.from("Exif\0\0"), Buffer.from("GPS 52.5200 N 13.4050 E")]), app = Buffer.concat([Buffer.from([0xff, 0xe1, 0, note.length + 2]), note]), d = await PDFDocument.create({ updateMetadata: false });
+      const img = await d.embedJpg(Buffer.concat([jpg.subarray(0, 2), app, jpg.subarray(2)])); d.addPage([640, 400]).drawImage(img, { x: 0, y: 0, width: 640, height: 400 });
+      const before = Buffer.from(await d.save()); help.assert.match(before.toString("latin1"), /GPS 52/); await put(page, { name: "place.pdf", mimeType: "application/pdf", buffer: before });
+      const { bytes } = await result(page, help); help.assert.doesNotMatch(Buffer.from(bytes).toString("latin1"), /GPS 52/); alike(await seen(page, 0, 0.25, 0.25), [255, 0, 0]);
+    } },
+    { files: ["broken.pdf"], error: /not a PDF/ },
+  ],
+  "edit-pdf-details": [
+    { do: async (page, help) => { await put(page, BOOK); const title = page.getByLabel("Title", { exact: true }); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((e) => e.value === "A small book")); await title.fill("\u0141\u00f3d\u017a \u6f22\u5b57"); await page.getByLabel("Author").fill(""); await button(page, "Save the details").click(); const d = await help.pdf((await result(page, help)).bytes); help.assert.equal(d.getTitle(), "\u0141\u00f3d\u017a \u6f22\u5b57"); help.assert.equal(d.getAuthor(), undefined); help.assert.equal(d.getSubject(), "Testing") } },
+    { do: async (page, help) => { await put(page, BOOK); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((e) => e.value === "A small book")); await button(page, "Save the details").click(); await page.getByText(/Nothing is different yet/).waitFor() } },
+  ],
 };

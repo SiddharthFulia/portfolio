@@ -1,0 +1,46 @@
+// Title, author and the rest: the fields start with what is in the file.
+import { useEffect, useState } from "react";
+import { baseName } from "../../parts/files";
+import Note, { saying } from "../../parts/Note";
+import { openPdf, savePdf } from "../../parts/pdf";
+import PdfPages from "../../parts/PdfPages";
+import { problem } from "../../problem";
+import { infoOf } from "./about";
+
+const IDS = [["title", "Title"], ["author", "Author"], ["subject", "Subject"], ["keywords", "Keywords"], ["creator", "Creator"]];
+const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
+
+function Stage({ files: [file], values, set }) {
+  const [error, setError] = useState(null);
+  const key = keyOf(file);
+  useEffect(() => {
+    let here = true;
+    setError(null);
+    if (values.of !== key) openPdf(file).then(infoOf).then((info) => here && set({ ...Object.fromEntries(IDS.map(([id, k]) => [id, info[k] ?? ""])), of: key })).catch((e) => here && setError(e));
+    return () => { here = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return error ? <Note kind="error">{saying(error)}</Note> : <PdfPages blob={file} />;
+}
+
+export const editPdfDetails = {
+  kind: "files", saving: false, accept: ".pdf,application/pdf", title: "Drop a PDF here", verb: "Save the details", Stage,
+  fields: [
+    { id: "title", label: "Title", type: "text", wide: true, hint: "Browsers show it in the tab instead of the file name." }, { id: "author", label: "Author", type: "text", wide: true }, { id: "subject", label: "Subject", type: "text", wide: true },
+    { id: "keywords", label: "Keywords", type: "text", wide: true, placeholder: "one, two, three" }, { id: "creator", label: "Made with", type: "text", wide: true }, { id: "of", type: "text", label: "File", when: () => false },
+  ],
+  async run([file], v) {
+    if (v.of !== keyOf(file)) problem("One moment, the file is still being read.");
+    const { PDFDict, PDFHexString, PDFName, PDFString } = await import("@cantoo/pdf-lib"), doc = await openPdf(file), c = doc.context, N = (s) => PDFName.of(s), before = await infoOf(doc);
+    let info = c.lookup(c.trailerInfo.Info);
+    if (!(info instanceof PDFDict)) { info = c.obj({}); c.trailerInfo.Info = c.register(info); }
+    const changed = IDS.filter(([id, k]) => v[id].trim() !== (before[k] ?? ""));
+    if (!changed.length) problem("Nothing is different yet. Change one of the fields first.");
+    for (const [id, k] of changed) if (v[id].trim()) info.set(N(k), PDFHexString.fromText(v[id].trim())); else info.delete(N(k));
+    info.set(N("ModDate"), PDFString.fromDate(new Date()));
+    // the second, hidden description would still say the old things
+    doc.catalog.delete(N("Metadata"));
+    if (v.title.trim()) { const p = doc.catalog.lookup(N("ViewerPreferences")); if (p instanceof PDFDict) p.set(N("DisplayDocTitle"), c.obj(true)); else doc.catalog.set(N("ViewerPreferences"), c.obj({ DisplayDocTitle: true })); }
+    return { blob: await savePdf(doc), name: `${baseName(file.name)}-details.pdf`, note: `Changed: ${changed.map(([, k]) => k.toLowerCase()).join(", ")}` };
+  },
+};
