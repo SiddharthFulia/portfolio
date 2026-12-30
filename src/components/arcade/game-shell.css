@@ -437,9 +437,11 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .gp-score { flex-wrap: wrap; gap: 0 8px; }
   .gp-best { flex: 1 1 100%; margin: 0; }
   .gp-row { flex-wrap: wrap; justify-content: space-between; }
-  /* Over four direction keys there are 202 px: what is short shares a line, so the difficulty is whole. */
-  .game-body:has(.touch-pad[data-cross]) .gp-rows { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 9px; }
-  .game-body:has(.touch-pad[data-cross]) .gp-best { flex: 0 1 auto; margin-left: auto; }
+  /* Over four direction keys there is little room: numbers stand side by side and drawn ones need no word, so the difficulty is whole. */
+  .game-body:has(.touch-pad[data-cross]) .gp { padding: 6px 10px; }
+  .game-body:has(.touch-pad[data-cross]) .gp-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 9px; }
+  .game-body:has(.touch-pad[data-cross]) .gp-rows { display: contents; }
+  .game-body:has(.touch-pad[data-cross]) :is(.gp-label, .gp-row:has(.gp-drawn) dt) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .game-body:has(.touch-pad[data-cross]) .gp-best .gp-bar { display: none; }
   .game-stage { grid-area: stage; height: calc(100svh - 46px - var(--gap) * 2); min-height: 200px; margin: 0; border-radius: 14px; }
   .touch-dirs { grid-area: dirs; align-self: end; margin-top: var(--gap); }
@@ -447,6 +449,9 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .touch-actions > * { min-height: 56px; }
   .game-touch[data-off] :is(.touch-dirs, .touch-actions) { visibility: hidden; }
   .game-more { grid-area: more; padding: 12px 0 0; }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .game-body:has(.touch-pad[data-cross]) .gp-best { display: none; }
 }
 @media (max-height: 540px) and (orientation: landscape) and (pointer: fine) and (min-width: 640px) {
   .touch-dirs, .touch-actions { display: none; }
