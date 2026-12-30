@@ -78,7 +78,7 @@ export const voiceRecorder = {
           {!on && <Fields fields={voiceFields} values={work.state.values} onChange={(v) => work.set({ values: v })} />}
           {error && <Note kind="error">{error}</Note>}
         </div>
-        <Recordings work={work} empty="Your recordings appear here. They stay on this device." />
+        <Recordings work={work} empty="Your recordings appear here." />
       </div>
     );
   },
@@ -120,7 +120,7 @@ export const screenRecorder = {
           {error && <Note kind="error">{error}</Note>}
           {on && <p className="tl-hint">You can go to another window now. Come back here to stop.</p>}
         </div>
-        <Recordings work={work} empty="Your films appear here. Nothing is uploaded." />
+        <Recordings work={work} empty="Your films appear here." />
       </div>
     );
   },
@@ -167,7 +167,7 @@ export const cameraRecorder = {
           {!on && !left && <Fields fields={cameraFields} values={values} onChange={change} />}
           {error && <Note kind="error">{error}</Note>}
         </div>
-        <Recordings work={work} empty="Your films appear here. Nothing is uploaded." />
+        <Recordings work={work} empty="Your films appear here." />
       </div>
     );
   },
