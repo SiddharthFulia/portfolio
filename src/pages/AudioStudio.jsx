@@ -23,6 +23,7 @@ import {
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import { aiError } from '../lib/aiError'
+import '../styles/picked.css'
 
 const MB = 1024 * 1024
 const search = (input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
@@ -249,7 +250,7 @@ export default function AudioStudio() {
               {(kind === 'music' || kind === 'sfx' || kind === 'tts') && !working && (
                 <div className="st-tracks mt-4">
                   {SAMPLES.map((s) => (
-                    <Button key={s.id} variant="subtle" aria-pressed={!result && sample.id === s.id} aria-label={`Play ${s.name} and start from it`} onClick={(e) => startFrom(s, e.currentTarget)}>
+                    <Button key={s.id} variant="subtle" className="picked-glass" aria-pressed={!result && sample.id === s.id} aria-label={`Play ${s.name} and start from it`} onClick={(e) => startFrom(s, e.currentTarget)}>
                       <i aria-hidden>{s.peaks.filter((_, i) => i % 4 === 0).map((p, i) => <u key={i} style={{ height: `${Math.max(9, p)}%` }} />)}</i>
                       <b>{s.name}</b>
                     </Button>
