@@ -2,6 +2,10 @@
 // follow a little later than the body, and its hooves take the wall first.
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const INK = '#3a2233', FUR = '#e79f5b', DARK = '#c27a3e', CREAM = '#fff3df', SOCK = '#5b3a45'
+const HORN = new Path2D('M-3 1.5 C-3.6 -5 -6.6 -9.6 -12.4 -11.6 C-6 -13.6 2.6 -9 3.4 0.6 Z')
+const SKULL = new Path2D('M-2 -11.6 C6 -13.6 12.6 -9 13 -3 C18.6 -2 20.4 3.4 18 7.4 C15.6 11 9.6 11.6 5 10.8 C-3 11.4 -10.8 7.6 -11.2 -0.6 C-11.4 -6.6 -7.4 -10.6 -2 -11.6 Z')
+const BODY = new Path2D('M-11 -9.6 C-4 -12.8 7 -12.4 13 -9.4 C18 -6 17.6 3 12 7.4 C8 9.4 4.6 8 1.6 9.8 C-2.6 8.2 -5.4 10.4 -9 9 C-15 8.4 -19 3.6 -18 -2 C-17.4 -6.6 -14.6 -8.8 -11 -9.6 Z')
+const BELL = new Path2D('M-2 0 C-4.4 2 -3.8 5.6 -5.4 8.4 L5.4 8.4 C3.8 5.6 4.4 2 2 0 Z')
 
 // Hooves from the ground up, seen from the side, facing right: two behind, two in front.
 const POSES = {
@@ -64,8 +68,7 @@ function ear(g, x, y, a, far) {
 }
 function horn(g, x, y, far) {
   g.save(); g.translate(x, y)
-  const p = new Path2D('M-3 1.5 C-3.6 -5 -6.6 -9.6 -12.4 -11.6 C-6 -13.6 2.6 -9 3.4 0.6 Z')
-  g.fillStyle = far ? '#8d6246' : '#c99a68'; g.strokeStyle = INK; g.lineWidth = 1.7; g.fill(p); g.stroke(p)
+  g.fillStyle = far ? '#8d6246' : '#c99a68'; g.strokeStyle = INK; g.lineWidth = 1.7; g.fill(HORN); g.stroke(HORN)
   if (!far) { g.strokeStyle = 'rgba(90,50,40,0.75)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-3, -2.6); g.lineTo(2.6, -3.6); g.moveTo(-5, -6.6); g.lineTo(-0.6, -8.6); g.stroke() }
   g.restore()
 }
@@ -74,17 +77,16 @@ function head(g, r, look) {
   const { mood, vy } = look, still = calm.matches, e = still ? 0 : r.ear
   ear(g, -1, -4, 0.45 - e * 0.95, true)
   horn(g, 3.4, -9.6, true)
-  const skull = new Path2D('M-2 -11.6 C6 -13.6 12.6 -9 13 -3 C18.6 -2 20.4 3.4 18 7.4 C15.6 11 9.6 11.6 5 10.8 C-3 11.4 -10.8 7.6 -11.2 -0.6 C-11.4 -6.6 -7.4 -10.6 -2 -11.6 Z')
   // a little beard
   g.fillStyle = CREAM; g.strokeStyle = INK; g.lineWidth = 1.7
   g.beginPath(); g.moveTo(6, 9); g.quadraticCurveTo(6 - e * 2, 15, 9 - e * 5, 18 - Math.abs(e) * 3); g.quadraticCurveTo(12, 14, 12.4, 9.6); g.fill(); g.stroke()
-  g.fillStyle = CREAM; g.fill(skull)
-  g.save(); g.clip(skull)
+  g.fillStyle = CREAM; g.fill(SKULL)
+  g.save(); g.clip(SKULL)
   g.fillStyle = FUR; g.beginPath(); g.moveTo(-14, -14); g.lineTo(3, -14); g.quadraticCurveTo(1, -4, -3, 1); g.quadraticCurveTo(-7, 6, -13, 8); g.fill()
   g.fillStyle = 'rgba(150,80,90,0.16)'; g.beginPath(); g.ellipse(3, 12.5, 15, 5, 0, 0, 7); g.fill()
   g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(6, -9.6, 5, 1.8, 0.2, 0, 7); g.fill()
   g.restore()
-  g.strokeStyle = INK; g.lineWidth = 2; g.stroke(skull)
+  g.strokeStyle = INK; g.lineWidth = 2; g.stroke(SKULL)
   horn(g, -2.6, -9.4, false)
   ear(g, -7.4, -3.6, 0.1 - e * 0.95, false)
 
@@ -131,14 +133,13 @@ export function drawKid(g, r, x, y, { vy = 0, mood = 'calm', spin = 0, size = 1.
   if (mood === 'hot') for (const [color, s] of [['#ff5a1f', 1], ['#ffb02e', 0.66], ['#fff3b0', 0.34]]) { const f = still ? 0 : Math.sin(r.t * 0.8 + s * 5) * 3; g.fillStyle = color; g.beginPath(); g.moveTo(-8 + 7 * s, 2 * s); g.quadraticCurveTo(-9, -15 * s, -14 - 15 * s, -11 * s + f); g.quadraticCurveTo(-13 - 3 * s, 1, -10 - 8 * s, 5 * s); g.quadraticCurveTo(-9, 7 * s, -8 + 7 * s, 2 * s); g.fill() }
   g.restore()
   // body: caramel on top, cream below, a woolly outline
-  const body = new Path2D('M-11 -9.6 C-4 -12.8 7 -12.4 13 -9.4 C18 -6 17.6 3 12 7.4 C8 9.4 4.6 8 1.6 9.8 C-2.6 8.2 -5.4 10.4 -9 9 C-15 8.4 -19 3.6 -18 -2 C-17.4 -6.6 -14.6 -8.8 -11 -9.6 Z')
-  g.fillStyle = FUR; g.fill(body)
-  g.save(); g.clip(body)
+  g.fillStyle = FUR; g.fill(BODY)
+  g.save(); g.clip(BODY)
   g.fillStyle = CREAM; g.beginPath(); g.ellipse(0, 11 - breath, 18, 7.4, 0, 0, 7); g.fill()
   g.fillStyle = 'rgba(255,238,200,0.5)'; g.beginPath(); g.ellipse(-2, -9.4, 11, 2.6, 0.04, 0, 7); g.fill()
   g.fillStyle = 'rgba(110,50,60,0.2)'; g.beginPath(); g.ellipse(-19, 3, 7, 12, 0, 0, 7); g.fill()
   g.restore()
-  g.strokeStyle = INK; g.lineWidth = 2; g.stroke(body)
+  g.strokeStyle = INK; g.lineWidth = 2; g.stroke(BODY)
   g.restore()
   paw(1); paw(3)
 
@@ -150,9 +151,8 @@ export function drawKid(g, r, x, y, { vy = 0, mood = 'calm', spin = 0, size = 1.
   const sx = n[0] + (h[0] - n[0]) * 0.3, sy = n[1] + (h[1] - n[1]) * 0.3 + 2.4
   line(g, INK, 5, sx - 7, sy - 2, sx, sy + 3.4, sx + 7.4, sy + 1); line(g, '#e23d52', 2.8, sx - 6.6, sy - 2, sx, sy + 3.2, sx + 7, sy + 1)
   g.save(); g.translate(sx + 3, sy + 2.6); g.rotate(still ? 0 : Math.max(-1.1, Math.min(1.1, r.bell)))
-  const brass = new Path2D('M-2 0 C-4.4 2 -3.8 5.6 -5.4 8.4 L5.4 8.4 C3.8 5.6 4.4 2 2 0 Z')
   g.fillStyle = INK; g.beginPath(); g.arc(0, 9.8, 2.2, 0, 7); g.fill()
-  g.fillStyle = '#ffc93c'; g.strokeStyle = INK; g.lineWidth = 1.5; g.fill(brass); g.stroke(brass)
+  g.fillStyle = '#ffc93c'; g.strokeStyle = INK; g.lineWidth = 1.5; g.fill(BELL); g.stroke(BELL)
   g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(-1.9, 2.4, 1.3, 4.4)
   g.restore()
 
