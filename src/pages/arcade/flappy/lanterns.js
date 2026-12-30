@@ -96,10 +96,12 @@ const light = () => {
   return halo
 }
 const FADE = 58 // how far the light reaches past the last lantern
-const shine = (ctx, x, from, to) => { // full at `from`, gone behind `to`
-  const long = Math.abs(to - from), up = to < from ? -1 : 1
+// Full at `from`, gone behind `to`. Light adds up, so the two pieces meet on a whole canvas pixel:
+// an overlap would be a bright line across the glow.
+const shine = (ctx, x, from, to) => {
+  const { d, f } = ctx.getTransform(), long = Math.abs((Math.round(to * d + f) - f) / d - from), up = to < from ? -1 : 1
   ctx.save(); ctx.translate(x, from); ctx.scale(1, up)
-  if (long > 0) ctx.drawImage(light(), 0, 0, 64, 22, 0, 0, GATE_W + 156, long + 0.5)
+  if (long > 0) ctx.drawImage(light(), 0, 0, 64, 22, 0, 0, GATE_W + 156, long)
   ctx.drawImage(light(), 0, 22, 64, 42, 0, long, GATE_W + 156, FADE)
   ctx.restore()
 }
