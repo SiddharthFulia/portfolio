@@ -63,4 +63,5 @@
   .lm-stop[data-art] { grid-template: auto auto / auto auto; justify-content: center; align-items: center; gap: 3px 4px; min-height: 52px; }
   .lm-art { grid-column: 1 / -1; padding: 4px 5px; }
   .lm-num span { display: none; }
+  .lm-part:has([data-art]) { padding-bottom: 3px; }
 }
