@@ -89,8 +89,8 @@ export default {
       *steps({ a, b }) {
         const total = a.length + b.length, half = total >> 1
         let i = 0, j = 0, before = 0, now = 0
-        const draw = (at, say, vars, ta = {}, tb = {}) => ({ at, say, vars, a: { cells: a, at: { i }, tone: { gone: range(0, i), ...ta } }, b: { cells: b, at: { j }, tone: { gone: range(0, j), ...tb } } })
-        yield draw('begin', `There are ${some(total)}. ${total % 2 ? `The middle is reached with number ${half + 1} in order` : `The middle two are number ${half} and number ${half + 1} in order`}.`, { total })
+        const draw = (at, say, vars, ta = {}, tb = {}) => ({ at, say, vars: { total, ...vars }, a: { cells: a, at: { i }, tone: { gone: range(0, i), ...ta } }, b: { cells: b, at: { j }, tone: { gone: range(0, j), ...tb } } })
+        yield draw('begin', `There are ${some(total)}. ${total % 2 ? `The middle is reached with number ${half + 1} in order` : `The middle two are number ${half} and number ${half + 1} in order`}.`, {})
         for (let taken = 1; taken <= half + 1; taken++) {
           const fromA = j === b.length || (i < a.length && a[i] <= b[j]), other = fromA ? b[j] : a[i]
           before = now; now = fromA ? a[i] : b[j]
@@ -190,7 +190,7 @@ double middleValue(const vector<int>& a, const vector<int>& b) {
       *steps({ a, b }) {
         const total = a.length + b.length, half = total >> 1, odd = total % 2 === 1
         const draw = (at, say, vars, i = 0, j = 0, ta = {}, tb = {}, sa = {}, sb = {}) => ({ at, say, vars, a: { cells: a, tone: { gone: range(0, i), ...ta }, span: sa }, b: { cells: b, tone: { gone: range(0, j), ...tb }, span: sb } })
-        yield draw(odd ? 'odd' : 'even', `There are ${some(total)}. ${odd ? `Asked for is number ${half + 1} in order` : `Asked for are number ${half} and number ${half + 1} in order, one after the other`}.`, { total })
+        yield draw(odd ? 'odd' : 'even', `There are ${some(total)}. ${odd ? `Asked for is number ${half + 1} in order` : `Asked for are number ${half} and number ${half + 1} in order, one after the other`}.`, { k: odd ? half + 1 : half })
         function* kth(k) {
           let i = 0, j = 0
           for (;;) {
@@ -202,7 +202,7 @@ double middleValue(const vector<int>& a, const vector<int>& b) {
             }
             const step = k >> 1, x = Math.min(i + step, a.length) - 1, y = Math.min(j + step, b.length) - 1, dropA = a[x] <= b[y]
             const size = dropA ? x + 1 - i : y + 1 - j
-            yield draw(dropA ? 'drop-a' : 'drop-b', `Wanted is number ${k} from here. Of the ends ${a[x]} and ${b[y]}, ${a[x] === b[y] ? 'which are equal, take the one in a' : `${dropA ? a[x] : b[y]} is smaller`}. ${size === 1 ? 'It goes' : `Its block of ${size} goes`}, and k becomes ${k - size}.`, { k, step }, i, j,
+            yield draw(dropA ? 'drop-a' : 'drop-b', `Wanted is number ${k} from here. Of the ends ${a[x]} and ${b[y]}, ${a[x] === b[y] ? 'which are equal, take the one in a' : `${dropA ? a[x] : b[y]} is smaller`}. ${size === 1 ? 'It goes' : `Its block of ${size} goes`}, and k becomes ${k - size}.`, { k }, i, j,
               { [dropA ? 'bad' : 'pair']: range(i, x + 1) }, { [dropA ? 'pair' : 'bad']: range(j, y + 1) })
             k -= size
             if (dropA) i = x + 1; else j = y + 1
@@ -211,7 +211,7 @@ double middleValue(const vector<int>& a, const vector<int>& b) {
         if (odd) return yield* kth(half + 1)
         const left = yield* kth(half)
         const right = yield* kth(half + 1), out = (left + right) / 2
-        yield draw('even', `The two in the middle are ${left} and ${right}. Their mean is ${out}.`, { left, right })
+        yield draw('even', `The two in the middle are ${left} and ${right}. Their mean is ${out}.`, {})
         return out
       },
       code: {
@@ -352,18 +352,18 @@ double middleValue(const vector<int>& a, const vector<int>& b) {
           const cut = `Cut a after ${i} and b after ${j}.`
           if (aLeft > bRight) {
             hi = i - 1
-            yield draw('earlier', `${cut} On the left ${aLeft} is larger than ${bRight} on the right. So a gives too many: hi moves to ${hi}.`, { half, lo, hi }, ...pic('a'))
+            yield draw('earlier', `${cut} On the left ${aLeft} is larger than ${bRight} on the right. So a gives too many: hi moves to ${hi}.`, { half, lo, hi, i, j }, ...pic('a'))
           } else if (bLeft > aRight) {
             lo = i + 1
-            yield draw('later', `${cut} On the left ${bLeft} is larger than ${aRight} on the right. So a gives too few: lo moves to ${lo}.`, { half, lo, hi }, ...pic('b'))
+            yield draw('later', `${cut} On the left ${bLeft} is larger than ${aRight} on the right. So a gives too few: lo moves to ${lo}.`, { half, lo, hi, i, j }, ...pic('b'))
           } else {
             const left = Math.max(aLeft, bLeft), right = Math.min(aRight, bRight), odd = (n + m) % 2 === 1
-            yield draw('fits', `${cut} Now nothing on the left is larger than anything on the right. The cut is right.`, { half, lo, hi }, ...pic())
+            yield draw('fits', `${cut} Now nothing on the left is larger than anything on the right. The cut is right.`, { half, lo, hi, i, j }, ...pic())
             const inA = aLeft >= bLeft, rightA = aRight <= bRight
             const good = [[...(inA ? [i - 1] : []), ...(!odd && rightA ? [i] : [])], [...(inA ? [] : [j - 1]), ...(!odd && !rightA ? [j] : [])]]
             const tones = [i, j].map((c, q) => ({ kept: range(0, c).filter((x) => !good[q].includes(x)), good: good[q] }))
             const out = odd ? left : (left + right) / 2
-            yield draw(odd ? 'odd' : 'even', odd ? `The left side has one number more, and its largest is the middle: ${left}.` : `The largest on the left is ${left}, the smallest on the right is ${right}. Their mean is ${out}.`, odd ? { left } : { left, right }, { tone: tones[0], at: { i } }, { tone: tones[1], at: { j } })
+            yield draw(odd ? 'odd' : 'even', odd ? `The left side has one number more, and its largest is the middle: ${left}.` : `The largest on the left is ${left}, the smallest on the right is ${right}. Their mean is ${out}.`, { half, lo, hi, i, j }, { tone: tones[0], at: { i } }, { tone: tones[1], at: { j } })
             return out
           }
         }

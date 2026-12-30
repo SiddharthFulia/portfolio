@@ -160,20 +160,20 @@ vector<int> firstAndLast(const vector<int>& nums, int target) {
         const n = nums.length
         let lo = 0, hi = n - 1, hit = -1
         const draw = (at, say, vars, more) => ({ at, say, vars: { target, ...vars }, nums: { cells: nums, ...more } })
-        yield draw('begin', n ? `First look for any ${target}, between place 0 and place ${hi}.` : 'The list is empty, there is nothing to search.', { lo, hi }, { at: n ? { lo, hi } : {} })
+        yield draw('begin', n ? `First look for any ${target}, between place 0 and place ${hi}.` : 'The list is empty, there is nothing to search.', {}, { at: n ? { lo, hi } : {} })
         while (lo <= hi) {
           const middle = (lo + hi) >> 1, x = nums[middle], was = { lo, middle, hi }
-          if (x === target) { hit = middle; yield draw('hit', `The middle, place ${middle}, holds a ${target}. But nobody knows which copy it is.`, { lo, hi }, { at: was, tone: { good: [middle], gone: outside(lo, hi, n) } }); break }
+          if (x === target) { hit = middle; yield draw('hit', `The middle, place ${middle}, holds a ${target}. But nobody knows which copy it is.`, {}, { at: was, tone: { good: [middle], gone: outside(lo, hi, n) } }); break }
           if (x < target) lo = middle + 1; else hi = middle - 1
-          yield draw(x < target ? 'small' : 'large', `The middle, place ${middle}, holds ${x}, which is too ${x < target ? 'small. Go on to the right' : 'large. Go on to the left'}.`, { lo, hi }, { at: was, tone: { now: [middle], gone: outside(was.lo, was.hi, n) } })
+          yield draw(x < target ? 'small' : 'large', `The middle, place ${middle}, holds ${x}, which is too ${x < target ? 'small. Go on to the right' : 'large. Go on to the left'}.`, {}, { at: was, tone: { now: [middle], gone: outside(was.lo, was.hi, n) } })
         }
         if (hit < 0) { yield draw('none', `No place is left, so there is no ${target}. The answer is -1 twice.`, {}, { tone: { gone: range(0, n) } }); return [-1, -1] }
         let first = hit, last = hit
         const show = (at, say, side) => draw(at, say, { first, last }, { at: { first, last }, tone: { good: range(first, last + 1), ...(side >= 0 && side < n ? { bad: [side] } : {}) } })
         while (first > 0 && nums[first - 1] === target) { first--; yield show('left', `The left neighbour is a ${target} too. The first place moves to ${first}.`) }
-        yield show('left', first ? `Left of place ${first} stands ${nums[first - 1]}. So the run begins at place ${first}.` : 'The run begins at place 0, there is nothing further left.', first - 1)
+        yield show('left-end', first ? `Left of place ${first} stands ${nums[first - 1]}. So the run begins at place ${first}.` : 'The run begins at place 0, there is nothing further left.', first - 1)
         while (last < n - 1 && nums[last + 1] === target) { last++; yield show('right', `The right neighbour is a ${target} too. The last place moves to ${last}.`) }
-        yield show(['right', 'done'], `${last < n - 1 ? `Right of place ${last} stands ${nums[last + 1]}.` : 'The list ends here.'} So the run goes from ${first} to ${last}.`, last + 1)
+        yield show(['right-end', 'done'], `${last < n - 1 ? `Right of place ${last} stands ${nums[last + 1]}.` : 'The list ends here.'} So the run goes from ${first} to ${last}.`, last + 1)
         return [first, last]
       },
       code: {
@@ -184,9 +184,9 @@ def first_and_last(nums, target):
         middle = (lo + hi) // 2
         if nums[middle] == target:          #@ hit
             first = last = middle           #@ hit
-            while first > 0 and nums[first - 1] == target:
+            while first > 0 and nums[first - 1] == target:   #@ left-end
                 first -= 1                  #@ left
-            while last < len(nums) - 1 and nums[last + 1] == target:
+            while last < len(nums) - 1 and nums[last + 1] == target:   #@ right-end
                 last += 1                   #@ right
             return [first, last]            #@ done
         if nums[middle] < target:
@@ -202,8 +202,8 @@ function firstAndLast(nums, target) {
     const middle = (lo + hi) >> 1;
     if (nums[middle] === target) {          //@ hit
       let first = middle, last = middle;    //@ hit
-      while (first > 0 && nums[first - 1] === target) first--;                 //@ left
-      while (last < nums.length - 1 && nums[last + 1] === target) last++;      //@ right
+      while (first > 0 && nums[first - 1] === target) first--;                 //@ left left-end
+      while (last < nums.length - 1 && nums[last + 1] === target) last++;      //@ right right-end
       return [first, last];                 //@ done
     }
     if (nums[middle] < target) lo = middle + 1;   //@ small
@@ -220,8 +220,8 @@ class Solution {
       int middle = (lo + hi) / 2;
       if (nums[middle] == target) {         //@ hit
         int first = middle, last = middle;  //@ hit
-        while (first > 0 && nums[first - 1] == target) first--;                //@ left
-        while (last < nums.length - 1 && nums[last + 1] == target) last++;     //@ right
+        while (first > 0 && nums[first - 1] == target) first--;                //@ left left-end
+        while (last < nums.length - 1 && nums[last + 1] == target) last++;     //@ right right-end
         return new int[]{first, last};      //@ done
       }
       if (nums[middle] < target) lo = middle + 1; //@ small
@@ -242,8 +242,8 @@ vector<int> firstAndLast(const vector<int>& nums, int target) {
     int middle = (lo + hi) / 2;
     if (nums[middle] == target) {           //@ hit
       int first = middle, last = middle;    //@ hit
-      while (first > 0 && nums[first - 1] == target) first--;                  //@ left
-      while (last < n - 1 && nums[last + 1] == target) last++;                 //@ right
+      while (first > 0 && nums[first - 1] == target) first--;                  //@ left left-end
+      while (last < n - 1 && nums[last + 1] == target) last++;                 //@ right right-end
       return {first, last};                 //@ done
     }
     if (nums[middle] < target) lo = middle + 1;   //@ small

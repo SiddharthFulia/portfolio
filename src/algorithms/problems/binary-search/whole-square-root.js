@@ -138,14 +138,17 @@ int wholeRoot(long long n) {
       ],
       right: 'If a side is possible, every shorter one is too, and if it is too long, so is every longer one. So one test decides about a whole part of the range. `lo` always stays possible and `hi` always too long, and with nothing between them `lo` is the longest possible side.',
       use: 'Whenever you can test an answer but not work it out directly, and the tests say yes up to some point and no from there on. Only the test changes from problem to problem.',
-      views: { sides: { type: 'line', label: 'the sides from 0 to n + 1' } },
+      views: { sides: { type: 'line', label: 'the sides from 0 to n + 1' }, tried: { type: 'grid', look: 'table', label: 'sides tried, and the tiles they need' } },
       *steps({ n }) {
         let lo = 0, hi = n + 1
-        const draw = (at, say, vars, more) => ({ at, say, vars: { n, lo, hi, ...vars }, sides: { from: 0, to: n + 1, ...more } })
+        const tried = []
+        const table = () => ({ rows: [[...tried], tried.map((s) => s * s)], left: ['side', 'tiles'], tone: { good: tried.flatMap((s, i) => s <= n / s ? [[0, i], [1, i]] : []), bad: tried.flatMap((s, i) => s <= n / s ? [] : [[0, i], [1, i]]) } })
+        const draw = (at, say, vars, more) => ({ at, say, vars: { n, lo, hi, ...vars }, sides: { from: 0, to: n + 1, ...more }, tried: table() })
         yield draw('begin', `Side 0 is possible in any case. Side ${n + 1} is too long, because a single row would need more than ${tiles(n)}.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { good: [lo], bad: [hi] } })
         while (hi - lo > 1) {
           const middle = Math.floor((lo + hi) / 2), fits = middle <= n / middle, was = { lo, hi }
           if (fits) lo = middle; else hi = middle
+          tried.push(middle)
           yield draw(fits ? 'fits' : 'too-long', `Side ${middle} needs ${tiles(middle * middle)}. ${fits ? `That is possible, so lo moves up to ${lo}` : `That is too many, so hi moves down to ${hi}`}.`, { middle }, { at: { middle }, points: [was.lo, middle, was.hi], span: { open: [was.lo, was.hi] }, tone: { good: fits ? [was.lo, middle] : [was.lo], bad: fits ? [was.hi] : [middle, was.hi] } })
         }
         yield draw('done', `${lo} is possible and ${hi} is too long, with nothing in between. The answer is ${lo}.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { good: [lo], bad: [hi] } })
@@ -211,19 +214,21 @@ int wholeRoot(long long n) {
       ],
       right: 'The mean of two numbers whose product is n is never smaller than the root of n. Rounded down, it is therefore never smaller than the answer. As long as the side is too long, the mean is smaller than the side, so the loop moves on and comes to an end. At that moment side times side is at most n, and since the side never fell below the answer, it is the answer.',
       use: 'When few rounds matter, or for decimal roots: without the rounding, the same three lines give a root as exact as you like. It is some two thousand years old.',
-      views: { sides: { type: 'line', label: 'the two sides of the rectangle' } },
+      views: { sides: { type: 'line', label: 'the two sides of the rectangle' }, shapes: { type: 'grid', look: 'table', label: 'the rectangles so far' } },
       *steps({ n }) {
         let side = n
-        const draw = (at, say, vars, more) => ({ at, say, vars: { n, side, ...vars }, sides: { from: 0, to: Math.max(n, 1), ...more } })
+        const all = [n]
+        const draw = (at, say, vars, more, tone) => ({ at, say, vars: { n, side, ...vars }, sides: { from: 0, to: Math.max(n, 1), ...more }, shapes: { rows: [[...all], all.map((s, i) => s && (i < all.length - 1 || at !== 'mean') ? Math.floor(n / s) : null)], left: ['side', 'other'], tone: tone ?? {} } })
         if (!n) { yield draw('empty', 'Without tiles there is no rectangle and nothing to divide by. The answer is 0.', {}, { points: [0], tone: { good: [0] } }); return 0 }
         yield draw('begin', `Begin with one long row: ${side} by 1.`, { other: 1 }, { at: { side }, points: side > 1 ? [1, side] : [1], span: { root: [1, side] }, tone: { now: [side], pair: side > 1 ? [1] : [] } })
         while (side > Math.floor(n / side)) {
           const old = side, other = Math.floor(n / side)
           side = Math.floor((old + other) / 2)
-          yield draw('mean', `${n} / ${old} is ${other}${n % old ? ', rounded down' : ''}. ${old} is too long and ${other} too short. Their mean${(old + other) % 2 ? ', rounded down,' : ''} is ${side}.`, { other }, { at: { side }, points: [...new Set([other, side, old])], span: { root: [other, old] }, tone: { bad: [old], pair: [other].filter((x) => x !== side), now: [side] } })
+          all.push(side)
+          yield draw('mean', `${n} / ${old} is ${other}${n % old ? ', rounded down' : ''}. ${old} is too long and ${other} too short. Their mean${(old + other) % 2 ? ', rounded down,' : ''} is ${side}.`, { other }, { at: { side }, points: [...new Set([other, side, old])], span: { root: [other, old] }, tone: { bad: [old], pair: [other].filter((x) => x !== side), now: [side] } }, { bad: [[0, all.length - 2]], pair: [[1, all.length - 2]], now: [[0, all.length - 1]] })
         }
         const other = Math.floor(n / side)
-        yield draw('done', `${n} / ${side} is ${other}${n % side ? ', rounded down' : ''}, so ${side} is no longer too long: ${side} times ${side} is ${side * side}. The answer is ${side}.`, { other }, { at: { side }, points: [...new Set([side, other])], tone: { pair: other === side ? [] : [other], good: [side] } })
+        yield draw('done', `${n} / ${side} is ${other}${n % side ? ', rounded down' : ''}, so ${side} is no longer too long: ${side} times ${side} is ${side * side}. The answer is ${side}.`, { other }, { at: { side }, points: [...new Set([side, other])], tone: { pair: other === side ? [] : [other], good: [side] } }, { good: [[0, all.length - 1]], pair: [[1, all.length - 1]] })
         return side
       },
       code: {
