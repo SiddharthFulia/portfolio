@@ -117,7 +117,7 @@ const aboutTool = (t) => [t.about, t.server && "Worked on by the site's server, 
 
 /** The fields of a tool in a line: `sum` Loan, `digits` Large numbers as (west, india). */
 const fieldsOf = (fields) => fields.map((f) => {
-  const may = f.usual != null ? `usually ${f.usual || 'empty'}` : f.options ? (f.options.length <= 12 ? f.options.join(', ') : `one of ${f.options.length}`) : f.type === 'slider' ? `${f.min} to ${f.max}` : { switch: '1 or 0', date: '2026-12-31', month: '2026-12', time: '18:30', datetime: '2026-12-31T18:30', color: '%23ff8800' }[f.type]
+  const may = f.usual != null ? `usually ${f.usual || 'empty'}` : f.options ? (f.options.length <= 12 ? f.options.map((o) => encodeURI(o) || 'empty').join(', ') : `one of ${f.options.length}`) : f.type === 'slider' ? `${f.min} to ${f.max}` : { switch: '1 or 0', date: '2026-12-31', month: '2026-12', time: '18:30', datetime: '2026-12-31T18:30', color: '%23ff8800' }[f.type]
   return `\`${f.id}\`${f.label ? ` ${f.label}` : ''}${may ? ` (${may})` : ''}`
 }).join('; ')
 
