@@ -58,6 +58,7 @@ function factsOf(page) {
     ]
   }
   const facts = []
+  if (page.route?.drawer && !item) facts.push({ '@type': 'CollectionPage', ...it, inLanguage: 'en', isPartOf: { '@id': `${SITE}/#site` }, author: AUTHOR })
   if (item?.kind === 'Tool') facts.push({ '@type': 'WebApplication', ...it, applicationCategory: APP_KIND[toolAt(item.icon).cat] ?? 'UtilitiesApplication', ...IN_BROWSER })
   if (item?.kind === 'Game') facts.push({ '@type': ['VideoGame', 'WebApplication'], ...it, applicationCategory: 'GameApplication', genre: PLAYABLE_GAMES.find((g) => path === `/codex/${g.slug}`).category, gamePlatform: 'Web browser', ...IN_BROWSER })
   if (['Algorithm', 'Problem'].includes(item?.kind)) facts.push({ '@type': 'LearningResource', ...it, isAccessibleForFree: true, inLanguage: 'en', author: AUTHOR })
@@ -108,7 +109,7 @@ const appHtml = (shell, title, heading, words) => fill(shell, [
 export async function writePages(dir) {
   const shell = readFileSync(join(dir, 'index.html'), 'utf8')
   writeFileSync(join(dir, 'app.html'), appHtml(shell, HOME_HEAD.title, 'This page needs JavaScript', 'It shows one result, one match or something behind a password. These pages can be read without it:'))
-  writeFileSync(join(dir, '404.html'), appHtml(shell, 'Page not found · Sid', 'There is nothing at this address', 'It may have moved. These pages are there:'))
+  writeFileSync(join(dir, '404.html'), appHtml(shell, 'Page not found · Siddharth Fulia', 'There is nothing at this address', 'It may have moved. These pages are there:'))
   const pages = await publicPages()
   for (const [at, page] of [...pages.map((x) => [x.path, x]), ...Object.entries(SECOND).map(([at, to]) => [at, pages.find((x) => x.path === to)])]) {
     const folder = join(dir, at)
