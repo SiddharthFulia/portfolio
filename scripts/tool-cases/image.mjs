@@ -369,10 +369,10 @@ export default {
   "compare-images": [
     { do: async (page, { file, assert }) => { // the same picture twice, then one with a square on it
       const input = () => page.locator(".tl-page input[type=file]").first(); await input().setInputFiles([file("photo.jpg"), { ...file("photo.jpg"), name: "again.jpg" }]); await page.getByText("No pixel is different.").waitFor();
-      await page.getByRole("radio", { name: "Changes" }).click(); await page.getByText("Red is different").waitFor(); await page.getByRole("button", { name: "Remove again.jpg" }).click();
+      await page.getByRole("button", { name: "Changes", exact: true }).click(); await page.getByText("Red is different").waitFor(); await page.getByRole("button", { name: "Remove again.jpg" }).click();
       await page.locator(".tl-page input[type=file]").last().setInputFiles(file("tall.webp")); await page.getByText(/The sizes differ: 640 × 400 and 200 × 600 px/).waitFor(); assert.match(await page.locator(".im-set [role=status]").innerText(), /[6-9]\d\.\d% of the picture is different/);
     } },
-    { phone: true, do: async (page) => { await page.getByRole("slider", { name: "First and second picture" }).focus(); for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft"); for (const n of ["Fade", "Side by side", "Changes"]) await page.getByRole("radio", { name: n }).click(); } },
+    { phone: true, do: async (page) => { await page.getByRole("slider", { name: "First and second picture" }).focus(); for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft"); for (const n of ["Fade", "Side by side", "Changes"]) await page.getByRole("button", { name: n, exact: true }).click(); } },
   ],
   "similar-images": [
     { do: async (page, help) => { // the photo, a smaller copy of it as PNG, and two that have nothing to do with it
@@ -423,6 +423,7 @@ export default {
       await page.locator(".tl-page input[type=file]").setInputFiles(tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255]], [10, 20, 30])); await page.locator(".tl-result-line").waitFor(); const said = await page.locator(".tl-page").innerText(); for (const w of ["8 × 8 px", "0.6 s", "3 · 0.30 s"]) help.assert.ok(said.includes(w), w);
       for (const [i, c] of [RED, GREEN, BLUE].entries()) { const r = await help.save(page.getByRole("button", { name: `Save picture ${i + 1},` })), p = await help.image(r.bytes, "image/png"); help.assert.equal(r.name, `film-${i + 1}.png`); near(help.assert, p.at(4, 4), c, 1); }
     } },
+    { do: async (page) => { const huge = tinyGif([[255, 0, 0], [0, 255, 0], [0, 0, 255], [9, 9, 9]], [5, 5, 5, 5]); huge.buffer.writeUInt16LE(8000, 6); huge.buffer.writeUInt16LE(8000, 8); await page.locator(".tl-page input[type=file]").setInputFiles(huge); await page.getByText("4 pictures of 8000 × 8000 px are too much").waitFor(); } },
     { files: ["logo.png"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([p.width, p.height, p.at(5, 5)[3]], [300, 200, 0]); near(assert, p.at(150, 100), [255, 136, 0], 1); } },
     { files: ["broken.gif"], error: /.+/ },
   ],

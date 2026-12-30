@@ -1,6 +1,12 @@
 // GIF files, read and written here. Plain bytes, no DOM.
 // A frame is { data (RGBA of the whole picture), delay in hundredths of a second }.
 
+/** How large it is and how many pictures are in it, without unpacking any: { width, height, count }. */
+export function measureGif(b) {
+  const skip = () => { while (b[at]) at += b[at] + 1; at++; }, table = (f) => { if (f & 128) at += 3 * (2 << (f & 7)); }; let at = 13, count = 0; table(b[10]);
+  while (at < b.length) { const kind = b[at++]; if (kind === 0x21) { at++; skip(); } else if (kind === 0x2c) { count++; at += 9; table(b[at - 1]); at++; skip(); } else if (kind) break; }
+  return { width: b[6] | (b[7] << 8), height: b[8] | (b[9] << 8), count };
+}
 /** All frames as whole pictures: { width, height, loops, frames, clear }. */
 export function readGif(b, { most = Infinity } = {}) {
   if (String.fromCharCode(...b.subarray(0, 3)) !== "GIF") throw new Error("not a GIF");

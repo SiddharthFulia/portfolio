@@ -15,7 +15,7 @@ import { problem } from "../../problem";
 import { readMeta, stripMeta, writeMeta } from "./exif";
 import { dpiOf } from "./formats";
 import { EXT, drawn, pixels, pixelsOf } from "./lib";
-import { Desk, Samples, Shown, Stage, useExample, useLive, usePicture } from "./parts";
+import { Desk, Presets, Samples, Shown, Stage, useExample, useLive, usePicture } from "./parts";
 import { fingerprint } from "./pixels";
 
 const bytesOf = async (f) => new Uint8Array(await f.arrayBuffer());
@@ -105,7 +105,7 @@ function CompareTwo({ def, tool, work }) {
   }, [a.small, second, v.over]);
   const r = live.value, put = (i, f) => { const l = [...files]; l[i] = f[0]; if (f[1]) l[1] = f[1]; work.setFiles(l.filter(Boolean).slice(0, 2)); };
   const same = own && b.pic && a.width === b.width && a.height === b.height, shape = own && b.pic && Math.abs(a.width / a.height - b.width / b.height) > 0.01;
-  const words = !r ? "" : r.share === 0 ? "No pixel is different." : `${r.share < 0.001 ? "Less than 0.1" : (r.share * 100).toFixed(1)}% of the picture is different${r.box && r.share < 0.6 ? `, all of it between ${Math.round((r.box[0] / r.d.width) * 100)}% and ${Math.round((r.box[2] / r.d.width) * 100)}% across and ${Math.round((r.box[1] / r.d.height) * 100)}% and ${Math.round((r.box[3] / r.d.height) * 100)}% down` : ""}.`;
+  const words = !r ? "" : r.share === 0 ? "No pixel is different." : `${r.share < 0.001 ? "Less than 0.1" : (r.share * 100).toFixed(1)}% of the picture is different${r.box && (r.box[2] - r.box[0]) * (r.box[3] - r.box[1]) < 0.4 * r.d.width * r.d.height ? `, all of it between ${Math.round((r.box[0] / r.d.width) * 100)}% and ${Math.round((r.box[2] / r.d.width) * 100)}% across and ${Math.round((r.box[1] / r.d.height) * 100)}% and ${Math.round((r.box[3] / r.d.height) * 100)}% down` : ""}.`;
   const slides = v.view === "slide" || v.view === "fade", canvas = !r ? null : v.view === "diff" ? r.d : r.other;
   return (
     <Desk data-loose side={<>
@@ -113,7 +113,7 @@ function CompareTwo({ def, tool, work }) {
         {files.length ? <><Slot file={files[0]} name="First picture" drop={() => work.setFiles(files.slice(1))} /><Slot file={files[1]} name={files[1] ? "Second picture" : "Open the second picture"} open={(f) => put(1, f)} drop={() => work.setFiles(files.slice(0, 1))} />{files.length === 2 && <Button variant="tonal" className="im-again" onClick={() => work.setFiles([files[1], files[0]])} icon={<ArrowLeftRight size={16} aria-hidden />}>Change places</Button>}</>
           : <DropZone accept="image/*" many open={(f) => work.setFiles(f.slice(0, 2))} title="Open two pictures" note="What you see is an example." />}
       </div>
-      <div className="tl-panel im-set"><Fields fields={def.fields} values={v} onChange={set} />
+      <div className="tl-panel im-set"><Presets label="Look at them" list={VIEWS.map(([view, name]) => [name, { view }])} v={v} set={set} /><Fields fields={def.fields.filter((f) => f.id !== "view")} values={v} onChange={set} />
         {r && <p role="status">{words}</p>}
         {own && b.pic && !same && <p className="tl-hint">{`The sizes differ: ${a.width} × ${a.height} and ${b.width} × ${b.height} px. ${shape ? "The second one is stretched to the first." : "The second one is shown at the size of the first."}`}</p>}
       </div>

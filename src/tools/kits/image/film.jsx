@@ -7,7 +7,7 @@ import { canvas, decode, toBlob } from "../../parts/pictures";
 import useUrl from "../../parts/useUrl";
 import { problem } from "../../problem";
 import { board } from "./board";
-import { retime } from "./gif";
+import { measureGif, retime } from "./gif";
 import { call, cover, drawn, pixelsOf } from "./lib";
 import { Samples, zipOf } from "./parts";
 
@@ -55,14 +55,16 @@ export const gifMaker = board({
 });
 
 // ── A GIF to pictures ──
+// every picture lies unpacked in memory, four bytes for each pixel
+const fits = (w, h, n) => { if (w * h * n * 4 > 900e6) problem(`${n} pictures of ${w} × ${h} px are too much for the memory of a browser. Make the animation smaller or shorter first.`); };
 /** All frames of an animation. GIF is read here; other kinds by the browser, when it can. */
 export async function readFilm(file, most = 2000) {
   const b = await bytesOf(file);
-  if (String.fromCharCode(...b.subarray(0, 3)) === "GIF") { const g = await call("readGif", { bytes: b, most }, [], FULL).catch(() => problem("That GIF is damaged.")); if (!g.frames.length) problem("There is no picture in that GIF."); return { ...g, frames: g.frames.map((f) => ({ ms: (f.delay < 2 ? 10 : f.delay) * 10, data: f.data })) }; }
+  if (String.fromCharCode(...b.subarray(0, 3)) === "GIF") { const m = measureGif(b); fits(m.width, m.height, m.count); const g = await call("readGif", { bytes: b, most }, [], FULL).catch(() => problem("That GIF is damaged.")); if (!g.frames.length) problem("There is no picture in that GIF."); return { ...g, frames: g.frames.map((f) => ({ ms: (f.delay < 2 ? 10 : f.delay) * 10, data: f.data })) }; }
   const Reader = window.ImageDecoder; if (!(await Reader?.isTypeSupported(file.type))) { await decode(file); problem("This browser can only take GIF files apart."); }
   const d = new Reader({ data: b, type: file.type }); try { await d.tracks.ready; await d.completed; } catch { problem("That file is not a picture this browser can open."); }
   const n = Math.min(most, d.tracks.selectedTrack?.frameCount ?? 1), frames = []; let W = 0, H = 0;
-  for (let i = 0; i < n; i++) { const { image } = await d.decode({ frameIndex: i }); W = image.displayWidth; H = image.displayHeight; const c = canvas(W, H); c.getContext("2d").drawImage(image, 0, 0); frames.push({ ms: (image.duration ?? 100000) / 1000, data: pixelsOf(c).data }); image.close(); }
+  for (let i = 0; i < n; i++) { const { image } = await d.decode({ frameIndex: i }); W = image.displayWidth; H = image.displayHeight; if (!i) fits(W, H, n); const c = canvas(W, H); c.getContext("2d").drawImage(image, 0, 0); frames.push({ ms: (image.duration ?? 100000) / 1000, data: pixelsOf(c).data }); image.close(); }
   d.close(); return { width: W, height: H, loops: 0, clear: true, frames };
 }
 const show = (f, W, H) => { const c = canvas(W, H); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(f.data), W, H), 0, 0); return c; };

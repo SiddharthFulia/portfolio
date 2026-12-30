@@ -88,13 +88,13 @@ const Mini = ({ pic }) => <canvas width={pic.width} height={pic.height} ref={(c)
 // ── Letters ──
 const FONT = 14;
 export const asciiArt = studio({
-  sample: "runner", tag: "ascii", hold: false, saveAs: [["png", "PNG"], ["txt", "Text"], ["html", "HTML"]], many: false,
+  sample: "robot", tag: "ascii", hold: false, saveAs: [["png", "PNG"], ["txt", "Text"], ["html", "HTML"]], many: false,
   files: { txt: (c) => new Blob([`${c.rows.join("\n")}\n`], { type: "text/plain" }), html: (c, v) => new Blob([htmlOf(c, v)], { type: "text/html" }) },
   Controls: ({ live }) => live.value?.rows && <div className="tl-actions"><CopyButton variant="primary" label="Copy the text" text={live.value.rows.join("\n")} /></div>,
   fields: [
     { id: "across", label: "Letters in a row", type: "slider", min: 20, max: 240, default: 110 },
     { id: "ramp", label: "Made of", type: "choice", options: [["classic", "@%#*+=-:. "], ["fine", "70 characters"], ["blocks", "Blocks ░▒▓█"], ["dots", "Dots ⣿"], ["binary", "0 and 1"], ["own", "Your own"]] }, { id: "own", label: "From empty to full", type: "text", default: " .oO@", when: (v) => v.ramp === "own" },
-    { id: "dark", label: "Light letters on black", type: "switch", default: true }, { id: "color", label: "In the colours of the picture", type: "switch", default: true, hint: "For PNG and HTML. Plain text has no colours." }, pct("contrast", "Contrast", -50, 25),
+    { id: "dark", label: "Light letters on black", type: "switch", default: true }, { id: "color", label: "In the colours of the picture", type: "switch", default: true, hint: "For PNG and HTML. Plain text has no colours." }, pct("contrast", "Contrast", -50, 15),
   ],
   async draw(pic, v, at) {
     const r = await pixels(pic, [["letters", { across: v.across, ramp: v.ramp !== "own" ? v.ramp : v.own.length > 1 ? v.own : " .", dark: v.dark, contrast: v.contrast }]], at);
