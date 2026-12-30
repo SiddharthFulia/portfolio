@@ -1,7 +1,7 @@
 // Things that lie on a scale.
 //   intervals  { bars: [[from, to, name?]], row: [line of each], tone, at: { now: 5 } }
 //   line       { from, to, points: [5, 9], at: { x: 4 }, span: { left: [0, 4] }, tone: { good: [5] } }
-//   plane      { points: [[x, y]], lines: [[i, j]], shape: [i, j, k], tone }
+//   plane      { points: [[x, y]], lines: [[i, j, tone?]], shape: [i, j, k] or { of: [i, j, k], tone: 'bad' }, tone }
 import { word } from '../words.js'
 import { TAG, beside, clamp, laneCount, lanes, most, tones, wide } from './parts.js'
 
@@ -64,6 +64,8 @@ export const line = {
   },
 }
 
+const cornersOf = (s) => s.shape?.of ?? s.shape ?? []
+const WAYS = ['above', 'below', 'right', 'left', 'aboveRight', 'aboveLeft', 'belowRight', 'belowLeft'], NAME = 11
 export const plane = {
   plan(states, W) {
     const all = states.flatMap((s) => s.points)
@@ -72,20 +74,23 @@ export const plane = {
     const H = clamp(W * 0.62, 220, 340), k = Math.min((W - 60) / dx, (H - 52) / dy)
     const p = { w: W, h: H, x: (v) => W / 2 + (v - x - dx / 2) * k, y: (v) => H / 2 - (v - y - dy / 2) * k, named: new Map() }
     const places = [...new Map(all.map((q) => [q.join(), q])).values()], lines = new Map()
-    for (const s of states) for (const [a, b] of [...(s.lines ?? []), ...(s.shape ?? []).map((i, n, list) => [i, list[(n + 1) % list.length]])]) { const ends = [s.points[a], s.points[b]]; lines.set(ends.join(), { t: 'edge', v: ends.flatMap((q) => [p.x(q[0]), p.y(q[1])]) }) }
-    const spots = places.map((q) => ({ x: p.x(q[0]), y: p.y(q[1]), r: 7, half: wide(q.join(', '), 11) / 2 }))
-    beside(spots, [...lines.values()], { w: W, order: ['above', 'below', 'right', 'left'], size: 11 }).forEach((way, i) => p.named.set(places[i].join(), way))
+    for (const s of states) for (const [a, b] of [...(s.lines ?? []), ...cornersOf(s).map((i, n, list) => [i, list[(n + 1) % list.length]])]) { const ends = [s.points[a], s.points[b]]; lines.set(ends.join(), { t: 'edge', v: ends.flatMap((q) => [p.x(q[0]), p.y(q[1])]) }) }
+    const spots = places.map((q) => ({ x: p.x(q[0]), y: p.y(q[1]), r: 7, half: wide(q.join(', '), NAME) / 2 }))
+    beside(spots, [...lines.values()], { w: W, order: WAYS, size: NAME }).forEach(({ way }, i) => p.named.set(places[i].join(), way))
     return p
   },
   draw(s, p) {
     const tone = tones(s.tone), at = (i) => [p.x(s.points[i][0]), p.y(s.points[i][1])]
-    const out = []
-    if (s.shape?.length > 2) out.push({ k: `shape${s.shape.join()}`, t: 'poly', tone: 'good', v: s.shape.flatMap(at) })
+    const out = [], corners = cornersOf(s), shape = corners.length > 2 ? corners : []
+    if (shape.length) out.push({ k: `shape${shape.join()}`, t: 'poly', tone: s.shape.tone ?? 'good', v: shape.flatMap(at) })
     for (const [a, b, look] of s.lines ?? []) out.push({ k: `l${a}-${b}`, t: 'edge', tone: look, v: [...at(a), ...at(b), 0] })
+    // A name keeps its place, and moves aside for the steps in which a line runs through it.
+    const sides = shape.map((i, n) => ({ t: 'edge', v: [...at(i), ...at(shape[(n + 1) % shape.length])] }))
+    const names = beside(s.points.map((q, i) => ({ x: at(i)[0], y: at(i)[1], r: 7, half: wide(q.join(', '), NAME) / 2, first: p.named.get(q.join()) })), [...out.filter((q) => q.t === 'edge'), ...sides], { w: p.w, order: WAYS, size: NAME })
     s.points.forEach((q, i) => {
       out.push({ k: `p${i}`, t: 'node', tone: tone(i), v: [...at(i), 7] })
-      const { dx, dy, start, end } = p.named.get(q.join()), [x, y] = at(i)
-      out.push({ k: `n${i}`, t: 'text', text: `${q[0]}, ${q[1]}`, size: 11, start, end, v: [x + dx, y + dy] })
+      const { dx, dy, start, end } = names[i], [x, y] = at(i)
+      out.push({ k: `n${i}`, t: 'text', text: `${q[0]}, ${q[1]}`, size: NAME, start, end, v: [x + dx, y + dy] })
     })
     return out
   },
