@@ -22,7 +22,7 @@ export function makeBits(stage, most = 240) {
       void main() { vAt = position.xy; vTint = tint; vHow = how.yz;
         float c = cos(how.w), s = sin(how.w); vec2 p = position.xy * how.x;
         if (how.z > 1.5 && how.z < 2.5) p.y *= 0.35 + 0.65 * abs(sin(how.w * 2.3));
-        vec4 v = viewMatrix * vec4(at, 1.0); v.xy += vec2(p.x * c - p.y * s, p.x * s + p.y * c); gl_Position = projectionMatrix * v; }`,
+        vec4 v = viewMatrix * vec4(at, 1.0); vHow.x *= smoothstep(0.5, 1.5, -v.z); v.xy += vec2(p.x * c - p.y * s, p.x * s + p.y * c); gl_Position = projectionMatrix * v; }`,
     fragmentShader: `varying vec2 vAt; varying vec3 vTint; varying vec2 vHow;
       void main() { float d = length(vAt);
         if (vHow.y > 3.5) { float k = smoothstep(1.0, 0.86, d) * vHow.x; gl_FragColor = vec4(vTint * (0.82 + 0.3 * vAt.y) * k, k); return; }

@@ -20,7 +20,7 @@ function stripes(b, x, y, z, w, h, one, two, n = 6) {
 }
 // The post of a lamp with a dark bulb, and the light that sits over it.
 const socket = (b, x, y, z) => { b.look(INK).post(x, y, z, 0.06, 0.06, 8).ball(x, y + 0.13, z, 0.08, 8) }
-const bulb = (x, y, z) => [(b) => { b.look(LAMP, { glow: 1.6 }).ball(x, y + 0.13, z, 0.09, 8) }, [x, y + 0.13, z]]
+const bulb = (x, y, z) => [(b, fine) => { b.look(LAMP, { glow: 1.6 }).ball(x, y + 0.13, z, 0.09, fine ? 14 : 8) }, [x, y + 0.13, z]]
 
 // Arrows that point down: go under here.
 function down(b, y, z, w, n = 3) {

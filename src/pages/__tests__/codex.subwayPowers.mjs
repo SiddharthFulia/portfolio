@@ -178,7 +178,7 @@ console.log('PASS each way to crash has its own name, and knows the side')
     let seen = 0
     for (let t = 0; t < 1.3; t += STEP) {
       fall.step(STEP, false)
-      const cam = { ...rest, x: lanes[lane] * 0.6 }, k = fall.look(cam, tall, false)
+      const cam = { ...rest, x: lanes[lane] * 0.6 }, k = fall.look(cam, tall, false, [lanes[lane], 0.6, -0.5])
       assert.ok(Object.values(cam).every(Number.isFinite) && cam.y > 0.9 && Math.abs(cam.x) < 3.5, `${kind}: the camera is at ${cam.x}, ${cam.y}, ${cam.z}`)
       for (const o of others) if (!o.low) assert.ok(Math.abs(cam.x - o.x) > 1 || cam.y > 2.8 || Math.abs(cam.z - o.z) > 0.8, `${kind} in lane ${lane}: the camera goes through what stands beside`)
       if (t < 0.5) seen = k
