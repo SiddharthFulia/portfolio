@@ -186,6 +186,7 @@ export default function Sokoban() {
       heading={index < 0 ? 'Own level' : `Level ${index + 1} of ${LEVELS.length}`} name={LEVELS[index]?.[0]}
       way={way} numbers={numbers}
       score={cfg.showCounter ? moves : null} scoreLabel="Moves" best={par ?? '—'} bestLabel="Par" trackBest={false}
+      result={index < 0 ? null : { value: moves, level: String(index + 1) }}
       status={won ? 'won' : 'playing'} soundOn={soundOn} onSoundToggle={toggleSound} onRestart={restart}
       rules={RULES} controls={CONTROLS}
       difficulty={difficulty} onDifficultyChange={setDifficulty} customSchema={CUSTOM_SCHEMA} customValues={customValues} onCustomChange={setCustomValues}

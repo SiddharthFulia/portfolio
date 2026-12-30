@@ -120,6 +120,7 @@ export default function RhythmTap() {
       score={now.score}
       best={best}
       status={mode === 'over' && got ? 'won' : mode}
+      result={{ value: now.score, level: String(pick + 1) }}
       numbers={[{ label: 'Hit', value: now.hits > aim ? now.hits : `${now.hits} of ${aim}`, bar: now.hits / aim }, { label: 'In a row', value: now.combo }]}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
