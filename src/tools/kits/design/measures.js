@@ -26,7 +26,8 @@ export const PHONES = [
   phone("iPhone 14 Plus, 13 Pro Max, 12 Pro Max", 428, 926, 47, 34, 47, 21, 53, "notch"),
   phone("iPhone 16e, 14, 13, 13 Pro, 12, 12 Pro", 390, 844, 47, 34, 47, 21, 47, "notch"),
   phone("iPhone 13 mini, 12 mini", 375, 812, 50, 34, 50, 21, 44, "notch"),
-  phone("iPhone 11, XR, 11 Pro Max, XS Max", 414, 896, 48, 34, 48, 21, 41, "notch"),
+  phone("iPhone 11, XR", 414, 896, 48, 34, 48, 21, 41, "notch"),
+  phone("iPhone 11 Pro Max, XS Max", 414, 896, 44, 34, 44, 21, 39, "notch"),
   phone("iPhone 11 Pro, XS, X", 375, 812, 44, 34, 44, 21, 39, "notch"),
   phone("iPhone SE, 8, 7, 6s", 375, 667, 20, 0, 0, 0, 0, "bar"),
 ];
