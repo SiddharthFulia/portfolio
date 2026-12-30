@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BoardText } from '../../../arcade/BoardTable'
 import Desk from '../../../arcade/tabletop/Desk'
 import useLater from '../../../arcade/useLater'
+import plateOf from '../../tables/plateOf'
 import makeScene, { BOX, midOf } from '../../../../pages/arcade/checkers/scene'
 import * as sounds from '../../../../pages/arcade/checkers/sounds'
 import { EMPTY, N, isHuman, isKing, nameOf } from '../../shared/engines/checkers.js'
 import { movesOf } from '../../shared/games/checkers.js'
 
-const PLATE = 96, NONE = [], FREE = { from: -1, via: [] }
+const NONE = [], FREE = { from: -1, via: [] }
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 
 export default function View({ table, room, me, send, end, round }) {
@@ -21,7 +22,7 @@ export default function View({ table, room, me, send, end, round }) {
   const goals = useMemo(() => legal.filter((m) => m.from === pick.from && same(m.path.slice(0, pick.via.length), pick.via)), [legal, pick])
   const must = legal.some((m) => m.captures.length > 0)
   const spots = useMemo(() => Array.from({ length: N * N }, (_, i) => midOf(i, you === 2)), [you])
-  const make = useMemo(() => (canvas, box) => makeScene(canvas, box, { bare: true, you, plate: PLATE }), [you])
+  const make = useMemo(() => (canvas, box) => makeScene(canvas, box, { bare: true, you, plate: () => plateOf(canvas) }), [you])
   const winner = end ? (end.winner < 0 ? 0 : end.winner === v.first ? 1 : 2) : null
 
   const pulled = useRef(false)

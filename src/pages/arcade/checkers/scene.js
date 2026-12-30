@@ -9,7 +9,7 @@
 // A piece knows its square, or its place in the stacks beside the board.
 //
 // In a room (components/play) the board lies on the table of the room: `bare` leaves
-// the garden out, `you` is the side at the bottom, `plate` how high its name stands, in px.
+// the garden out, `you` is the side at the bottom, `plate` how high its name stands, in px, or a function that measures it.
 import makeBakery from '../../../components/arcade/tabletop/bakery'
 import { TAU, calm, chance, drop, inOut, keyMark, lively, soft } from '../../../components/arcade/tabletop/kit'
 import makeStage from '../../../components/arcade/tabletop/stage'
@@ -47,7 +47,7 @@ export default function makeScene(canvas, box, { bare = false, you = RED, plate:
   }
   const arrange = (view) => {
     if (view.wide) {
-      const side = -RIM - view.left, plate = name * view.dot, size = Math.min(0.86, side * 0.36), gap = size * 1.04, room = view.h - plate * 2
+      const side = -RIM - view.left, plate = (name.call ? name() : name) * view.dot, size = Math.min(0.86, side * 0.36), gap = size * 1.04, room = view.h - plate * 2
       const cup = Math.min(2.5, side * 0.86, room * 0.42)
       const lx = view.left + side / 2, rx = view.right - side / 2
       const two = side > 0.95 ? gap / 2 : 0
