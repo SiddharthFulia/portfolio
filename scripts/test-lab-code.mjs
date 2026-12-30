@@ -59,6 +59,18 @@ for (const [what, ext, values, chosen, before, after] of FILLS) {
   if (text !== (after ?? before) || (missed.length > 0) !== (after === null)) fail(`fill, ${what}`, `gives\n${text}`)
 }
 
+// compose(): the piece of the chosen effect, which includes one that all effects share
+const PIECES = {
+  'vue/Text.vue': '<style scoped>\n/* @include {effect}/Text.css */\n</style>\n',
+  'wave/Text.css': '.a { --pace: 80ms; }\n/* @include core/end.css */\n',
+  'bounce/Text.css': '.b { --pace: 80ms; }\n/* @include core/end.css */\n',
+  'core/end.css': '.end { margin: 0; }\n',
+}
+for (const [effect, rule] of [['wave', '.a'], ['bounce', '.b']]) {
+  const [{ text }] = compose({ values: { effect: 'wave', pace: 80 }, files: { vue: ['vue/Text.vue'] } }, (file) => PIECES[file], 'vue', { effect, pace: 50 })
+  if (text !== `<style scoped>\n${rule} { --pace: 50ms; }\n.end { margin: 0; }\n</style>\n`) fail(`compose, the piece of ${effect}`, `gives\n${text}`)
+}
+
 const literal = (v) => (typeof v === 'string' ? `(['"])${v.replace(/[^\w ]/g, '\\$&')}\\1` : typeof v === 'boolean' ? (v ? '[Tt]rue' : '[Ff]alse') : Array.isArray(v) ? `\\[\\s*${literal(v[0])}` : `(?<![\\w.#-])${String(v).replace('.', '\\.')}(?:s|ms|px|deg|em|rem|%)?(?![\\w.])`)
 /** The first line that still gives a setting its default. Looks wider than fill() does, so that it finds what fill() overlooks. */
 function stale(text, name, was) {
