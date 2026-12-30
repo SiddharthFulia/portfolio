@@ -4,11 +4,11 @@
 //   draw     pinch index + thumb to lay down a stroke
 //   cursor   the index fingertip moves a pointer over the page; pinch = click
 //   filters  50 effects that follow the fingertip or a gesture
-//   laser    the standalone page public/laserhands.html
+//   laser    light between two hands, components/vision/laser
 // Until a camera runs, HandSample shows every mode on a known picture.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { VideoCameraOutlined, DownloadOutlined, ReloadOutlined, SwapOutlined, FullscreenOutlined } from '@ant-design/icons'
+import { VideoCameraOutlined, DownloadOutlined, ReloadOutlined, SwapOutlined } from '@ant-design/icons'
 import { Button, Slider } from '../components/ui'
 import notify from '../utils/notify'
 import { FILTERS, GESTURE_DEFAULTS, FAMILY_ORDER, FAMILY_LABELS } from '../components/luxe/HandFilters'
@@ -25,6 +25,8 @@ import { Bench, Panel, Stage, Toggle } from '../components/vision/Stage'
 import { drawHand } from '../components/vision/drawHand'
 import { GESTURE_NAMES, classifyGesture, fingersUp, isPinching } from '../components/vision/handReading'
 
+const Laser = lazy(() => import('../components/vision/laser/Laser'))
+
 // The MediaPipe wasm bundle + the .task model are loaded from Google's
 // jsDelivr CDN. ~5 MB on first hit, cached aggressively afterwards.
 const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
@@ -36,7 +38,7 @@ const MODES = [
   { key: 'draw',    label: 'Draw',     hue: 'var(--cat-ai)',   blurb: 'Pinch thumb and index finger and you hold a pen.' },
   { key: 'cursor',  label: 'Cursor',   hue: 'var(--cat-eng)',  blurb: 'Your fingertip moves a pointer, a pinch clicks.' },
   { key: 'filters', label: 'Filters',  hue: 'var(--cat-tool)', blurb: '50 effects that follow your fingertip.' },
-  { key: 'laser',   label: 'Laser AR', hue: 'var(--rose)',     blurb: 'Neon light between your hands, with sound.' },
+  { key: 'laser',   label: 'Laser',    hue: 'var(--rose)',     blurb: 'Light from fingertip to fingertip, with sound.' },
 ]
 const COLORS = [
   ['#22d3ee', 'Cyan'], ['#a78bfa', 'Violet'], ['#f472b6', 'Pink'], ['#fbbf24', 'Amber'], ['#34d399', 'Green'],
@@ -85,8 +87,8 @@ export default function HandTracking() {
   const [ready, setReady]   = useState(false)
   const [running, setRunning] = useState(false)
   const [starting, setStarting] = useState(false)
-  const { pathname } = useLocation()
-  const [mode, setMode] = useState(pathname.startsWith('/draw') ? 'draw' : 'view')
+  const { pathname, search } = useLocation()
+  const [mode, setMode] = useState(() => MODES.find((m) => m.key === new URLSearchParams(search).get('mode'))?.key ?? (pathname.startsWith('/draw') ? 'draw' : 'view'))
   const [finger, setFinger] = useState(-1)        // brought out on the painted hands
   const [family, setFamily] = useState(OPENING.family)
   const [color, setColor] = useState(COLORS[0][0])
@@ -544,19 +546,7 @@ export default function HandTracking() {
         </svg>
 
         <div id="hand-mode" role="tabpanel" aria-label={current.label} className="mt-5">
-          {/* The laser page is a page of its own with its own camera. The stage
-              below stays mounted meanwhile, so coming back is instant. */}
-          {mode === 'laser' && (
-            <Stage ratio="16 / 9" aria-label="Laser AR" className="mo-rise"
-              dock={
-                <>
-                  <Button variant="secondary" icon={<FullscreenOutlined />} href="/laserhands.html" target="_blank" rel="noopener noreferrer" className={`${mount} px-5`}>Open full screen</Button>
-                  <p className="px-1 text-[13px] text-ink-3">Turn the sound up. It asks for the camera itself.</p>
-                </>
-              }>
-              <iframe title="Laser Hands AR" src="/laserhands.html" allow="camera; microphone; autoplay" className="sight-fill min-h-[420px] border-0" />
-            </Stage>
-          )}
+          {mode === 'laser' && <Suspense fallback={null}><Laser /></Suspense>}
 
           <div hidden={mode === 'laser'}>
             <Bench

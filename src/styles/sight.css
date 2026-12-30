@@ -97,9 +97,6 @@
 .sight-pose.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
 .sight-pose[data-on="true"].sid-btn { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
-/* The laser page needs its height for the text on it. */
-@media (max-width: 640px) { .sight-stage:has(> iframe) { aspect-ratio: auto !important; min-height: 460px; } }
-
 /* ── A choice shown as the thing itself ────────────────────────────── */
 .sight-choice.sid-btn { display: block; width: 100%; height: auto !important; padding: 6px 4px 10px !important; border-radius: 18px !important; background: rgb(var(--ink-1-c) / 0.045); }
 .sight-choice.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }

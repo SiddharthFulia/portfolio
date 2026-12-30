@@ -19,7 +19,7 @@ import { makeLight } from './rules'
 import { makePuppets } from './sources'
 import { makeDust } from './sparks'
 
-const PAINT = { w: 1280, h: 800, eye: 0.445 }      // the painting, and where the two hands meet in it
+const PAINT = { w: 1280, h: 800, eye: { x: 0.445, y: 0.52 } }      // the painting, and where the two hands meet in it
 // How dark the room is, how much the beams light it up, and how much a fingertip glows from inside.
 const ROOM = { painting: [0.085, 0.3, 1.6], puppets: [0.018, 0.85, 0], camera: [0.13, 0.3, 1.6] }
 const WAIT = 70                                     // ms a camera picture may wait for its answer
@@ -43,7 +43,7 @@ export function makeEngine({ box, video, painting, onSay }) {
   let mode = 'painting', look = lookOf('prism'), W = 1, H = 1, seen = true, frame = 0, before = 0, closed = false
   let room = [0, 0, 0], answered = -1, heardAt = -1e9, shown = -1, turned = 0, bright = 0.5, watch = 0, hands = null, mirrored = true
   let level = getTier() === 'low' ? 2 : getTier() === 'mid' ? 1 : 0, times = [], calm = 0, lure = { x: 0, y: 0, pull: 0, want: 0 }
-  let said = {}, hint = null, hintAt = 0, away = 0, clock = 0, keepPainting = true, rest = 0
+  let said = {}, hint = null, hintAt = 0, away = 0, clock = 0, keepPainting = true, rest = 0, pinched = false, settled = 0
   const stats = { late: 0, pictures: 0 }
 
   const say = (more) => { if (Object.entries(more).some(([k, v]) => said[k] !== v)) onSay?.(said = { ...said, ...more }) }
@@ -55,10 +55,12 @@ export function makeEngine({ box, video, painting, onSay }) {
     dust.limit([1, 0.7, 0.45, 0.25][level])
   }
 
-  // The painting covers the stage; upright it fills the upper part and the words stand below.
+  // The painting covers the stage, moved so that the light has the upper half and
+  // the words the lower one. Upright it ends above the words, in the dark.
   function paintingAt() {
-    const high = H > W * 1.05 ? H * 0.74 : H, k = Math.max(W / PAINT.w, high / PAINT.h), w = PAINT.w * k, h = PAINT.h * k
-    const x = Math.min(0, Math.max(W - w, W / 2 - PAINT.eye * w)), y = high < H ? 0 : (H - h) * 0.4
+    const tall = H > W * 1.05, k = tall ? Math.max(W / PAINT.w, (0.72 * H) / PAINT.h) : Math.max(W / PAINT.w, H / PAINT.h) * 1.16
+    const w = PAINT.w * k, h = PAINT.h * k, put = (at, eye, size, room) => Math.min(0, Math.max(room - size, at * room - eye * size))
+    const x = put(tall ? 0.5 : 0.56, PAINT.eye.x, w, W), y = tall ? Math.min(0, 0.25 * H - PAINT.eye.y * h) : put(0.35, PAINT.eye.y, h, H)
     return { rect: { x, y, w, h }, at: (p) => ({ x: x + p.x * w, y: y + p.y * h }) }
   }
   function cameraAt() {
@@ -82,9 +84,12 @@ export function makeEngine({ box, video, painting, onSay }) {
 
   function tell(now, scene) {
     if (mode !== 'camera' || said.camera !== 'running') return
-    const want = scene.count > 1 ? null : scene.count === 1 ? 'one' : bright < 0.13 ? 'dark' : 'none'
+    if (scene.events.some((e) => e.kind === 'release')) pinched = true
+    const want = scene.count > 1 ? (pinched ? null : 'pinch') : scene.count === 1 ? 'one' : bright < 0.13 ? 'dark' : 'none'
     if (want !== hint) { hint = want; hintAt = now }
-    if (!want || now - hintAt > (want === 'one' ? 2600 : 1300)) say({ hint: want })
+    const since = now - hintAt
+    if (want === 'pinch') { say({ hint: since > 6000 && since < 14000 ? want : null }); return }
+    if (!want || since > (want === 'one' ? 2600 : 1300)) say({ hint: want })
   }
 
   function step(now, dt, real = true) {
@@ -106,7 +111,8 @@ export function makeEngine({ box, video, painting, onSay }) {
   }
 
   // A machine that can't keep up gets a coarser picture and less dust.
-  function judge(gap) {
+  function judge(gap, now) {
+    if (said.camera === 'asking' || said.camera === 'loading' || now < settled) { times = []; return }      // the model is being built
     times.push(gap)
     if (times.length < 50) return
     const mean = times.reduce((a, b) => a + b, 0) / times.length, late = times.filter((t) => t > 24).length
@@ -125,7 +131,7 @@ export function makeEngine({ box, video, painting, onSay }) {
     if (before && now - before < 5) return                       // screens above 200 pictures a second
     const gap = before ? now - before : 16
     before = now
-    if (gap < 250) judge(gap)
+    if (gap < 250) judge(gap, now)
     step(now, Math.min(gap, 100) / 1000)
   }
   const go = () => { rest = 70; if (!frame && moving()) { before = 0; times = []; frame = requestAnimationFrame(loop) } }
@@ -161,6 +167,7 @@ export function makeEngine({ box, video, painting, onSay }) {
       video, hands: 2,
       onState(state, reason, part) {
         if (mine && mine !== hands) return
+        settled = performance.now() + 2500
         if (state === 'error') { endCamera('error', reason); return }
         if (state === 'loading' || state === 'running') { mirrored = hands?.mirrored ?? true; show('camera') }
         say({ camera: state, reason, part, mirrored })
@@ -183,6 +190,7 @@ export function makeEngine({ box, video, painting, onSay }) {
   const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) go(); else hum.hush() })
   sizes.observe(box); eye.observe(box)
   document.addEventListener('visibilitychange', hide)
+  settled = performance.now() + 1500
   measure(); bring()
 
   const inPicture = (e) => { const r = box.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
