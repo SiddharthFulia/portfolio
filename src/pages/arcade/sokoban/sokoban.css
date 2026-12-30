@@ -15,6 +15,7 @@
 .sk-make { width: 100%; min-height: 44px; }
 .sk-map .lm-in > .sk-make { width: auto; justify-self: center; align-self: center; }
 .sk-mini { display: block; width: 100%; height: 100%; }
+.sk-map .lm-art > .sk-mini:first-child { aspect-ratio: 5 / 4; }
 
 /* The editor. */
 .sk-editor { position: absolute; inset: 0; z-index: 20; display: grid; overflow: hidden auto; padding: 16px; background: radial-gradient(90% 70% at 50% 0, #3b2b1d, #120c08); }
