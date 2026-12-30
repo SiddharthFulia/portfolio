@@ -99,8 +99,8 @@ export default function HandTracking() {
                       ) : (
                         <Button variant="primary" icon={<Camera size={19} />} onClick={cam.start} loading={cam.waiting} className="min-h-[48px] px-6 text-base font-semibold">Start camera</Button>
                       )}
+                      {cam.state === 'off' && <p className={`px-1 text-[14px] leading-snug text-ink-2 ${mode === 'draw' ? 'order-last w-full lg:order-none lg:w-auto lg:min-w-0 lg:flex-1' : 'min-w-0 flex-1 basis-[220px]'}`}>{HINTS[mode]}</p>}
                       {mode === 'draw' && <span className="sm:ml-auto"><Toggle on={blank} onChange={setBlank}>{running ? 'Hide the camera' : 'Hide the picture'}</Toggle></span>}
-                      {cam.state === 'off' && <p className={`px-1 text-[14px] leading-snug text-ink-2 ${mode === 'draw' ? 'w-full' : 'min-w-0 flex-1 basis-[220px]'}`}>{HINTS[mode]}</p>}
                     </>
                   }>
                 {!running && (

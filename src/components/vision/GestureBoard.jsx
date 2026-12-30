@@ -41,6 +41,9 @@ export default function GestureBoard({ gestures, seen, pictureOf, cam, numbers }
     if (running && seen !== gestures[0].id) setFound((s) => (s.has(seen) ? s : new Set(s).add(seen)))
   }, [running, seen, gestures])
 
+  // On a small screen both pictures come into view once the camera runs.
+  useEffect(() => { if (running) pair.current.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }) }, [running])
+
   const shown = running ? byId(seen) : picked ? byId(picked) : gestures[turn]
   const goal = running && picked ? byId(picked) : null
   const picture = pictureOf(shown.id)

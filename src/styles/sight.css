@@ -100,8 +100,8 @@
 /* ── A hand camera: picture and buttons fit the window together ─────── */
 .hand-bench .sight-stage { max-height: max(220px, calc(100svh - 190px)); }
 @media (min-width: 1024px) { .hand-bench .sight-stage { max-height: max(300px, calc(100svh - 388px)); } }
-@media (max-height: 500px) and (min-width: 640px) and (max-width: 1023px) { .hand-bench > div { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
-.hand-pair .sight-stage { max-height: max(180px, calc(100svh - 172px)); }
+@media (max-height: 500px) and (min-width: 640px) and (max-width: 1023px) { .hand-bench > div { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
+.hand-pair .sight-stage { width: 100%; max-height: max(180px, calc(100svh - 172px)); }
 @media (max-width: 639px) {
   .hand-pair .sight-stage { max-height: max(180px, calc((100svh - 366px) / 2)); }
   /* An upright camera picture and its answer stand side by side. */
