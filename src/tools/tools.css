@@ -82,6 +82,7 @@
 
 .tl-choice { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: 1fr; border-radius: 14px; padding: 3px; background: rgb(var(--ink-1-c) / 0.07); }
 .tl-choice button { position: relative; min-height: 44px; border-radius: 11px; padding: 0.3rem 0.35rem; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; color: var(--text-2); transition: color 0.18s; }
+@media (max-width: 479px) { .tl-choice button { padding-inline: 0.1rem; } }
 .tl-choice button:hover, .tl-choice button[aria-checked="true"] { color: var(--text-1); }
 .tl-choice-mark { position: absolute; top: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); height: calc((100% - 6px) / var(--rows, 1)); border-radius: 11px; background: var(--surface-1); box-shadow: 0 1px 0 var(--glass-hi) inset, 0 2px 8px rgb(0 0 0 / 0.18); transform: translate(calc(var(--at) * 100%), calc(var(--down, 0) * 100%)); transition: transform 0.32s var(--ease-out); }
 [data-theme="dark"] .tl-choice-mark { background: rgb(var(--ink-1-c) / 0.15); }
@@ -121,6 +122,8 @@
 .tl-result-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; min-width: 0; }
 .tl-result-line > .min-w-0 { flex-basis: 11rem; }
 .tl-result-line .ant-btn { min-height: 44px; }
+/* how heavy the file was, and under it how heavy it is now */
+.tl-weight { display: grid; flex: 1 0 100%; gap: 4px; } .tl-weight i { height: 6px; border-radius: 3px; transform-origin: left; background: rgb(var(--ink-1-c) / 0.22); scale: max(0.008, var(--old)) 1; transition: scale 0.32s var(--ease-out); } .tl-weight i + i { background: var(--accent); scale: max(0.008, var(--new)) 1; }
 .tl-progress { height: 6px; overflow: hidden; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.1); }
 .tl-progress i { display: block; height: 100%; border-radius: 9px; background: var(--grad); transform-origin: left; transition: scale 0.3s; }
 

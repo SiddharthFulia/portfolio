@@ -13,7 +13,8 @@
 //     large: true,                          // a PDF is shown with its first page large, for things that are small on it
 //     saving: false,                        // no "20% smaller" beside a result: that is not what this tool is for
 //     Stage: ({ files, values, set, results, answer, busy, start }) => …,   // a view of the files beside the settings; set({ id: value }) changes them
-//     run: async (file | files, values, { progress, signal }) => ({ blob, name, note }) | [ … ] | Answer
+//     run: async (file | files, values, { progress, signal }) => ({ blob, name, note, node }) | [ … ] | Answer
+//                                           node: something to look at instead of the picture itself
 //   }
 //
 // progress(0…1) moves the bar; signal is aborted when the visitor stops it or
@@ -53,21 +54,24 @@ function Result({ result, before, many, large }) {
   const saved = same ? Math.round(100 - (100 * result.blob.size) / before.size) : null;
   return (
     <li className="tl-result">
-      {type.startsWith("image/") && <img src={url} alt={result.name} className="tl-result-pic" />}
+      {result.node ?? (type.startsWith("image/") && <img src={url} alt={result.name} className="tl-result-pic" />)}
       {type.startsWith("video/") && <video src={url} controls playsInline className="tl-result-pic" />}
       <div className="tl-result-line">
         {many && !result.locked && type === "application/pdf" && <PdfCover blob={result.blob} />}
         <span className="min-w-0 flex-1" data-long={result.note?.length > 60 || undefined}>
           <span className="tl-file-name">{result.name}</span>
-          <span className="tl-hint">{sizeOf(result.blob.size)}{saved > 0 ? `, ${Math.min(99, saved)}% smaller` : ""}{result.note ? `. ${result.note}` : ""}</span>
+          <span className="tl-hint">{sizeOf(result.blob.size)}{saved > 0 && !result.node ? `, ${Math.min(99, saved)}% smaller` : ""}{result.note ? <>. {whole(result.note)}</> : ""}</span>
         </span>
-        <SaveButton blob={result.blob} name={result.name} variant="secondary" />
+        <SaveButton blob={result.blob} name={result.name} variant={many ? "secondary" : "primary"} />
       </div>
       {type.startsWith("audio/") && <audio src={url} controls className="w-full" />}
       {!many && !result.locked && type === "application/pdf" && <PdfPages blob={result.blob} large={large} />}
     </li>
   );
 }
+
+// 4032 × 3024 px is one thing and stays on one line
+const whole = (text) => text.split(/(\d[\d.,]* × \d[\d.,]*(?: px| cm)?)/).map((t, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{t}</span> : t));
 
 const unique = (results) => { const seen = new Map(); return results.map((r) => { const n = seen.get(r.name) ?? 0; seen.set(r.name, n + 1); return n ? { ...r, name: r.name.replace(/(\.[^.]+)?$/, `-${n + 1}$1`) } : r; }); };
 async function saveAll(results, name) {
@@ -121,7 +125,7 @@ export default function FilesTool({ def, tool, work }) {
   const drop = (i) => work.setFiles(files.filter((_, k) => k !== i));
   const swap = (i, k) => { const l = [...files]; [l[i], l[k]] = [l[k], l[i]]; work.setFiles(l); };
   const busy = run.state === "running";
-  const one = def.compare && files.length === 1 && run.results.length === 1 && run.results[0].blob.type.startsWith("image/") && isPicture(files[0]);
+  const one = def.compare && files.length === 1 && run.results.length === 1 && run.results[0].blob.type.startsWith("image/") && !run.results[0].node && isPicture(files[0]);
 
   if (!files.length)
     return (
@@ -175,8 +179,9 @@ function ResultLine({ result, before }) {
   const saved = before?.size ? Math.round(100 - (100 * result.blob.size) / before.size) : 0;
   return (
     <li className="tl-result-line">
-      <span className="min-w-0 flex-1"><span className="tl-file-name">{result.name}</span><span className="tl-hint">{before ? `${sizeOf(before.size)} before, ` : ""}{sizeOf(result.blob.size)} now{saved > 0 ? `, ${Math.min(99, saved)}% smaller` : ""}{result.note ? `. ${result.note}` : ""}</span></span>
+      <span className="min-w-0 flex-1"><span className="tl-file-name">{result.name}</span><span className="tl-hint">{before ? `${sizeOf(before.size)} before, ` : ""}{sizeOf(result.blob.size)} now{saved > 0 ? `, ${Math.min(99, saved)}% smaller` : ""}{result.note ? <>. {whole(result.note)}</> : ""}</span></span>
       <SaveButton blob={result.blob} name={result.name} />
+      {before?.size > 0 && <span className="tl-weight" aria-hidden style={{ "--old": before.size / Math.max(before.size, result.blob.size), "--new": result.blob.size / Math.max(before.size, result.blob.size) }}><i /><i /></span>}
     </li>
   );
 }
