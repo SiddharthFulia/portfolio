@@ -388,4 +388,22 @@ export default {
   "mpg-to-litres-per-100-km": [
     { want: both("7.840486 l/100 km", { "Kilometres per litre": "12.7543 km/l" }) }, { with: { way: "back", x: "5" }, want: "47.04292 mpg (US)" }, { with: { x: "0" }, error: /miles/ },
   ],
+  "cups-to-grams": [
+    { want: "240 g" },
+    { with: { food: "butter", x: "1 1/2" }, want: "341 g" },              // three US sticks, 113.4 g each
+    { with: { food: "yeast", x: "7", unit: "g" }, want: "2 1/4 tsp" },    // a packet of dry yeast
+    { with: { food: "sugar", x: "1", unit: "tbsp" }, want: "12.5 g" },
+    { with: { x: "some" }, error: /how much/ },
+  ],
+  "shoe-sizes": [
+    { with: { know: "cm", x: "26" }, want: both("EU 41, UK 7.5", { "US, men": "8.5", "US, women": "9.5" }) },  // ISO/TS 19407: 1.5 x 26 + 2 = 41
+    { want: "UK 8.5, US 9.5 or 10.5" },
+    { with: { know: "uk", x: "42" }, error: /country/ },
+  ],
+  "clothes-sizes": [
+    { want: "US 8, UK 12, DE 38" },                                       // EN 13402 and the table of the encyclopedia
+    { with: { what: "men", m: "chest", x: "100" }, want: "EU 50, UK 40, US 40" },
+    { with: { what: "shirt", x: "15.5", s: "in" }, want: "39 or 15 1/2 inches" },
+    { with: { x: "900" }, error: /.+/ },
+  ],
 };

@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Briefcase, Cake, CalendarDays, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Equal, EqualApproximately, Fuel, Gauge, Gift, Grid3x3, Maximize, Move3d, MoveUpRight, Network, Percent, PersonStanding, Proportions, Radical, Receipt, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Thermometer, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Weight, Zap } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Briefcase, Cake, CalendarDays, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, ChefHat, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Equal, EqualApproximately, Footprints, Fuel, Gauge, Gift, Grid3x3, Maximize, Move3d, MoveUpRight, Network, Percent, PersonStanding, Proportions, Radical, Receipt, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shirt, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Thermometer, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Weight, Zap } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -60,4 +60,7 @@ export default {
   "square-metres-to-square-feet": Maximize,
   "kw-to-hp": Zap,
   "mpg-to-litres-per-100-km": Fuel,
+  "cups-to-grams": ChefHat,
+  "shoe-sizes": Footprints,
+  "clothes-sizes": Shirt,
 };

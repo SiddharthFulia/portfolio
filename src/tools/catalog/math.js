@@ -75,4 +75,7 @@ export default [
   { slug: "square-metres-to-square-feet", name: "Square metres to square feet", about: "The size of a flat or a plot, and back, also in square yards.", kit: "math/units", words: "sqm to sqft area m2 ft2 flat plot carpet gaj" },
   { slug: "kw-to-hp", name: "Kilowatts to horsepower", about: "And back, for both kinds of horsepower.", kit: "math/units", words: "kw to hp ps bhp engine power convert" },
   { slug: "mpg-to-litres-per-100-km", name: "Mpg to litres per 100 km", about: "Fuel use both ways, with km per litre, as it is given in India.", kit: "math/units", words: "fuel economy consumption mileage kmpl convert" },
+  { slug: "cups-to-grams", name: "Cups to grams", about: "Flour, sugar, butter and more: cups, spoons, millilitres and grams, both ways.", kit: "math/sizes", words: "cooking baking recipe convert tablespoon teaspoon ounces ml kitchen measures" },
+  { slug: "shoe-sizes", name: "Shoe size converter", about: "EU, UK and US sizes from one another or from the length of your foot.", kit: "math/sizes", words: "shoes europe american british men women cm foot japan india" },
+  { slug: "clothes-sizes", name: "Clothes size converter", about: "Women's and men's sizes and collars between countries, with the body measures behind them.", kit: "math/sizes", words: "clothing dress jacket shirt collar eu us uk size chart bust chest waist" },
 ];
