@@ -108,7 +108,7 @@ export const FILLED = [
 const sentence = (s) => (!s || /[.?!]$|https?:\S+$/.test(s) ? s : `${s}.`)
 const line = (name, path, ...notes) => { const say = notes.filter(Boolean).map(sentence).join(' '); return `- [${name}](${SITE}${path})${say ? `: ${say}` : ''}` }
 const list = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0])
-const page = (...parts) => `${parts.flat().join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`
+const page = (...parts) => `${parts.flat(Infinity).join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`
 const names = (tools) => tools.map((t) => `[${t.short ?? t.name}](${SITE}${t.path})`).join(', ')
 
 const onServer = OWN_TOOLS.filter((t) => t.server)
