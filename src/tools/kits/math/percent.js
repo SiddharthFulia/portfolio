@@ -1,7 +1,7 @@
 // Percentages and proportions.
 import { DIGITS, coins } from "./coins.js";
 import { graph, line, picture, rect, text } from "./draw.js";
-import { cash, cents, fixed, need, percent, problem, show } from "./say.js";
+import { cash, cents, fixed, need, maybe, noted, percent, problem, show, whole } from "./say.js";
 import { Q, gcd, parseQ, toNumber } from "./rational.js";
 
 const PERCENT = "Write the percentage, for example 15.", WHOLE = "Write the number, for example 240.";
@@ -40,46 +40,57 @@ export const percentageCalculator = {
     const p = () => need(v.p, PERCENT), all = () => need(v.all, WHOLE), part = () => need(v.part, "Write the part, for example 36.");
     if (v.ask === "of") {
       const a = p(), b = all(), r = (a * b) / 100;
-      return { big: { label: `${show(a)}% of ${show(b)}`, value: show(r), note: `${show(b)} × ${show(a)} / 100` }, picture: bar(`${show(r)} of ${show(b)}`, Math.min(4, a / 100), `${show(a)}% = ${show(r)}`, show(b)) };
+      return { big: { label: `${show(a)}% of ${show(b)}`, value: show(r), note: noted(`${show(b)} × ${show(a)} / 100`, r) }, picture: bar(`${show(r)} of ${show(b)}`, Math.min(4, a / 100), `${show(a)}% = ${show(r)}`, show(b)) };
     }
     if (v.ask === "share") {
       const a = part(), b = all();
       if (b === 0) problem("A share of zero has no answer. Write the whole, for example 240.");
       const r = (a / b) * 100;
-      return { big: { label: `${show(a)} of ${show(b)} is`, value: `${show(r, 8)}%`, note: `${show(a)} / ${show(b)} × 100` }, picture: bar(`${show(a)} of ${show(b)}`, Math.min(4, r / 100), `${show(a)} = ${show(r, 5)}%`, show(b)) };
+      return { big: { label: `${show(a)} of ${show(b)} is`, value: `${show(r, 8)}%`, note: noted(`${show(a)} / ${show(b)} × 100`, r, 8) }, picture: bar(`${show(a)} of ${show(b)}`, Math.min(4, r / 100), `${show(a)} = ${show(r, 5)}%`, show(b)) };
     }
     if (v.ask === "whole") {
       const a = part(), b = p();
       if (b === 0) problem("0% of a number is always 0, so the number can't be found. Write another percentage.");
       const r = (a / b) * 100;
-      return { big: { label: `${show(a)} is ${show(b)}% of`, value: show(r), note: `${show(a)} / ${show(b)} × 100` }, picture: bar(`${show(a)} of ${show(r)}`, Math.min(4, b / 100), `${show(b)}% = ${show(a)}`, show(r)) };
+      return { big: { label: `${show(a)} is ${show(b)}% of`, value: show(r), note: noted(`${show(a)} / ${show(b)} × 100`, r) }, picture: bar(`${show(a)} of ${show(r)}`, Math.min(4, b / 100), `${show(b)}% = ${show(a)}`, show(r)) };
     }
     if (v.ask === "change") {
       const a = need(v.from, "Write the number before, for example 200."), b = need(v.to, "Write the number after, for example 250.");
       if (a === 0) problem("From zero there is no percentage: nothing can be so many times larger than nothing.");
       const r = ((b - a) / Math.abs(a)) * 100;
-      return { big: { label: r < 0 ? "A decrease of" : r > 0 ? "An increase of" : "No change", value: `${show(Math.abs(r), 8)}%`, note: `(${show(b)} - ${show(a)}) / ${show(Math.abs(a))} × 100`, copy: show(r, 8) }, picture: twoBars(a, b, `Before ${show(a)}`, `After ${show(b)}`), rows: [["Difference", show(b - a)], ["Times as much", show(b / a, 6)], ["Way back", percent(b === 0 ? 0 : ((a - b) / Math.abs(b)) * 100), "from the second number to the first"]].slice(0, b === 0 ? 2 : 3) };
+      return { big: { label: r < 0 ? "A decrease of" : r > 0 ? "An increase of" : "No change", value: `${show(Math.abs(r), 8)}%`, note: noted(`(${show(b)} - ${show(a)}) / ${show(Math.abs(a))} × 100`, r, 8), copy: show(r, 8) }, picture: twoBars(a, b, `Before ${show(a)}`, `After ${show(b)}`), rows: [["Difference", show(b - a)], ["Times as much", show(b / a, 6)], ["Way back", percent(b === 0 ? 0 : ((a - b) / Math.abs(b)) * 100), "from the second number to the first"]].slice(0, b === 0 ? 2 : 3) };
     }
     const a = all(), b = p(), d = (a * b) / 100, r = v.ask === "more" ? a + d : a - d;
-    return { big: { label: `${show(a)} ${v.ask === "more" ? "plus" : "minus"} ${show(b)}%`, value: show(r), note: `${show(b)}% are ${show(d)}` }, picture: twoBars(a, r, `Before ${show(a)}`, `After ${show(r)}`) };
+    return { big: { label: `${show(a)} ${v.ask === "more" ? "plus" : "minus"} ${show(b)}%`, value: show(r), note: noted(`${show(b)}% are ${show(d)}`, r) }, picture: twoBars(a, r, `Before ${show(a)}`, `After ${show(r)}`) };
   },
 };
+
+/** The price going down: one bar for the label and one after every discount. */
+function ticket(p, steps) {
+  const bars = [["On the label", p], ...steps.map(([off, left]) => [`Minus ${fixed(off, 3)}%`, left])];
+  return picture(bars.map(([name, v]) => `${name}: ${cash(v)}`).join(", "), bars.length * 46 - 6, (w) => bars.map(([name, v], i) => {
+    const y = i * 46, long = Math.max(4, (v / p) * w), last = i === bars.length - 1, words = `${name}  ${cash(v)}`, inside = long > words.length * 8 + 28;
+    return [rect(0, y, w, 40, "soft", { rx: 12 }), rect(0, y, long, 40, last ? "fill" : "tint", { rx: Math.min(12, long / 2) }), text(inside ? 14 : long + 12, y + 20.5, words, { anchor: "start", cls: inside && last ? "on" : "in" })];
+  }));
+}
 
 export const discountCalculator = {
   kind: "form",
   fields: [
     { id: "price", label: "Price", type: "number", default: "79.90" },
-    { id: "off", label: "Discount", type: "slider", min: 0, max: 100, default: 30, unit: "%" },
-    { id: "more", label: "Another discount on top", type: "slider", min: 0, max: 100, default: 10, unit: "%", hint: "Taken from the price that is already lower." },
-    { id: "pieces", label: "Pieces", type: "slider", min: 1, max: 20, default: 1 },
+    { id: "off", label: "Discount", type: "number", default: "30", unit: "%" },
+    { id: "more", label: "Second discount", type: "number", default: "", placeholder: "none", unit: "%" },
+    { id: "pieces", label: "Pieces", type: "number", default: "1" },
   ],
-  compute({ price, off, more, pieces }) {
-    const p = need(price, "Write the price on the label, for example 79.90.", { above: 0 });
+  compute({ price, off: to, more: tm, pieces: tp }) {
+    const p = need(price, "Write the price on the label, for example 79.90.", { above: 0 }), limits = { min: 0, max: 100 }, off = need(to, "Write the discount from 0 to 100 percent, for example 30.", limits), more = maybe(tm, "Write the second discount from 0 to 100 percent, or leave it empty.", limits), pieces = maybe(tp, "Write how many pieces you buy, a whole number such as 1.", { min: 1, max: 1e6 }, 1);
+    if (!Number.isInteger(pieces)) problem("Write how many pieces you buy, a whole number such as 1.");
     const one = cents(p * (1 - off / 100)), last = cents(one * (1 - more / 100)), all = (1 - (1 - off / 100) * (1 - more / 100)) * 100;
     return {
-      big: { label: pieces > 1 ? `You pay for ${pieces}` : "You pay", value: cash(last * pieces), note: `${cash((p - last) * pieces)} less than ${cash(p * pieces)}` },
-      chart: { kind: "parts", data: [["You pay", last * pieces], ["First discount", (p - one) * pieces], ["Second discount", (one - last) * pieces]].filter(([, v], i) => !i || v > 0.004), format: (v) => cash(v) },
-      note: more > 0 && off > 0 ? `${off}% and then ${more}% are ${fixed(all, 2)}% together, not ${off + more}%.` : undefined,
+      big: { label: pieces > 1 ? `You pay for ${whole(pieces)}` : "You pay", value: cash(last * pieces), note: `you save ${cash((p - last) * pieces)}` },
+      picture: ticket(p, [[off, one], more > 0 && [more, last]].filter(Boolean)),
+      rows: [["You save", cash((p - last) * pieces), `${percent(all)} of the price`], pieces > 1 && ["One piece", cash(last)], ["Without the discount", cash(p * pieces)]].filter(Boolean),
+      note: more > 0 && off > 0 ? `${fixed(off, 3)}% and then ${fixed(more, 3)}% are ${fixed(all, 2)}% together, not ${fixed(off + more, 3)}%: the second one is taken from the lower price.` : undefined,
     };
   },
 };
@@ -96,7 +107,7 @@ export const addOrRemoveTax = {
     const net = way === "add" ? p : cents(p / (1 + r / 100)), gross = way === "add" ? cents(p * (1 + r / 100)) : p, tax = gross - net;
     return {
       big: { label: way === "add" ? "With tax" : "Without tax", value: cash(way === "add" ? gross : net), note: `${cash(tax)} of it ${way === "add" ? "is" : "was"} tax` },
-      chart: { kind: "parts", data: [["Without tax", net], [`Tax ${fixed(r, 3)}%`, tax]], format: (v) => cash(v) },
+      picture: picture(`${cash(net)} without tax and ${cash(tax)} tax are ${cash(gross)}`, 84, (w) => { const a = gross ? Math.max(0.02, Math.min(1, net / gross)) * w : w, small = w - a < 74; return [rect(0, 26, w, 40, "soft", { rx: 12 }), rect(0, 26, a - (tax > 0 ? 3 : 0), 40, "fill", { rx: 12 }), text(14, 46.5, cash(net), { anchor: "start", cls: "on" }), tax > 0 && [text(small ? w : a + (w - a) / 2, small ? 12 : 46.5, `${small ? "tax " : ""}${cash(tax)}`, { anchor: small ? "end" : "middle", cls: small ? "t" : "in" })], text(w, 80, `${cash(gross)} with tax`, { anchor: "end", cls: "t2" })]; }),
       rows: [["Without tax", cash(net)], ["Tax", cash(tax)], ["With tax", cash(gross)]],
       note: way === "take" && r > 0 ? `The tax inside a price is ${percent((r / (100 + r)) * 100)} of it, not ${fixed(r, 3)}%.` : undefined,
     };
@@ -115,7 +126,7 @@ export const ruleOfThree = {
     const [a, b, c] = [["a", "4"], ["b", "10"], ["c", "7"]].map(([k, e]) => need(v[k], `Write three numbers above zero. One is missing, for example ${e}.`, { above: 0 }));
     const less = how === "less", r = less ? (a * b) / c : (b * c) / a, far = Math.max(a, c) * 1.25;
     return {
-      big: { label: `${show(c)} goes with`, value: show(r), note: less ? `${show(a)} × ${show(b)} / ${show(c)}` : `${show(b)} / ${show(a)} × ${show(c)}` },
+      big: { label: `${show(c)} goes with`, value: show(r), note: noted(less ? `${show(a)} × ${show(b)} / ${show(c)}` : `${show(b)} / ${show(a)} × ${show(c)}`, r) },
       picture: graph({ label: `A ${less ? "falling curve" : "straight line"} through ${show(a)}, ${show(b)} and ${show(c)}, ${show(r)}`, height: 250, x: [less ? Math.min(a, c) * 0.4 : 0, far], zero: true, y: less ? [0, Math.max(b, r) * 1.5] : undefined, series: [{ f: (x) => (less ? (a * b) / x : (b / a) * x) }], marks: [{ x: a, y: b, label: `${show(a, 4)} : ${show(b, 4)}`, side: less ? "right" : "left", hue: "var(--cat-eng)" }, { x: c, y: r, side: less ? "right" : "left", label: `${show(c, 4)} : ${show(r, 4)}` }] }),
       rows: [["For 1", show(less ? a * b : b / a)], [less ? "First × second" : "Second / first", show(less ? a * b : b / a), "stays the same all the time"]].slice(1),
     };

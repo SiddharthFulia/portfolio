@@ -20,6 +20,11 @@ export function show(v, digits = 10) {
   if (a >= 1e15 || a < 1e-7) return v.toExponential(Math.min(digits, 8) - 1).replace(/\.?0+e/, "e").replace("e+", "e");
   return v.toLocaleString("en-US", { maximumSignificantDigits: digits, useGrouping: true });
 }
+/** The line under a result. It ends in "rounded" when show() could not write every digit: a third, but not 0.1 + 0.2. */
+export const noted = (note, v, digits = 10) => {
+  const a = Math.abs(v), cut = Number(v.toPrecision(a >= 1e15 || (a < 1e-7 && a > 0) ? Math.min(digits, 8) : digits));
+  return [note, Math.abs(v - cut) > a * 1e-13 && "rounded"].filter(Boolean).join(", ") || undefined;
+};
 /** With at most n decimals. */
 export const fixed = (v, n = 2) => { const s = v.toLocaleString("en-US", { maximumFractionDigits: n }); return s === "-0" ? "0" : s; };
 /** With exactly n decimals: money. */
