@@ -16,7 +16,7 @@ export default function TableCard({ card, live }) {
   const says = join ? `${seatsLine(free)}. ${running ? 'Jump in' : 'Sit down'}` : look ? 'Look on' : 'Everybody is here', Go = look ? Eye : ArrowRight
   const inside = (
     <>
-      <span className="spot-view"><Table game={game} seats={seats.map((s) => s && { ...s, here: true })} live={live || near} greet={near} /></span>
+      <span className="spot-view"><Table game={game} seats={seats.map((s) => s && { name: s.name, look: s.look, here: true })} live={live || near} greet={near} /></span>
       <span className="spot-plate">
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold text-ink-1">{GAMES[game].name}</span>

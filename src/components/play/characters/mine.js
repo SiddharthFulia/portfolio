@@ -21,14 +21,13 @@ function read() {
   return { at: 0, list: [fresh(0)], gone: [] }
 }
 
-let state = null
+let state = null, saving = 0
 const listeners = new Set()
 const now = () => (state ??= withMe(read()))
 const withMe = (s) => ({ ...s, me: s.list[s.at] })
 function put(change) {
   state = withMe({ ...now(), ...change })
   try { localStorage.setItem(KEY, JSON.stringify({ at: state.at, list: state.list, gone: state.gone })) } catch { /* private mode */ }
-  rooms.me(state.me.name, state.me.look)
   listeners.forEach((f) => f())
 }
 const listen = (f) => { listeners.add(f); return () => listeners.delete(f) }
@@ -38,7 +37,8 @@ export const mine = {
   wear({ name, look }) {
     const { list, at } = now(), next = { ...list[at], name, look }
     put({ list: list.map((c, i) => (i === at ? next : c)) })
-    if (name) rooms.save(next)
+    clearTimeout(saving) // while they still try things on, nothing goes to the server
+    if (name) saving = setTimeout(rooms.save, 900, next)
   },
   pick(at) { put({ at }) },
   add() {
@@ -50,6 +50,7 @@ export const mine = {
   drop(i) {
     const { list, at, gone } = now(), { slot } = list[i]
     if (list.length < 2) return
+    clearTimeout(saving)
     put({ list: list.filter((_, k) => k !== i), at: at > i || at === list.length - 1 ? at - 1 : at, gone: [...gone, slot] })
     rooms.drop(slot)
   },
@@ -58,7 +59,7 @@ export const mine = {
 /** Tells the rooms who I am, and brings both lists together once a connection stands. */
 export function useMeInRooms() {
   const { me } = useMine(), { chars } = useRooms()
-  useEffect(() => { rooms.me(me.name, me.look) }, [me])
+  useEffect(() => { const t = setTimeout(rooms.me, 250, me.name, me.look); return () => clearTimeout(t) }, [me])
   useEffect(() => {
     if (!chars) return
     const { list, gone } = now(), missing = chars.filter((c) => !list.some((l) => l.slot === c.slot))
