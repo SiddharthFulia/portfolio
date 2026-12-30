@@ -101,6 +101,7 @@ const ROUTES = [
   { path: '/pathfinding',   name: 'Pathfinding',  special: 'pathfinding' },
   { path: '/chernobyl',     name: 'Chernobyl',    special: 'chernobyl' },
   { path: '/atoms',         name: 'Atoms',        special: 'atoms' },
+  { path: '/lodge',         name: 'The Lodge' },
   { path: '/gesture-memes', name: 'GestureMemes' },
   { path: '/gesture-hammy', name: 'GestureHammy' },
   { path: '/osint',         name: 'Osint',        special: 'osint' },

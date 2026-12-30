@@ -164,7 +164,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     if (walk) {
       walk.u = Math.min(1, walk.u + dt / walk.ms);
       const { u, way, to, from } = walk, open = doorOpen(u);
-      const tan = view(from === 'house' ? 'house' : from).deep[0];
+      const tan = view(from).deep[0];
       if (open < 1) {
         const pose = leaving(u, way, tan);
         a = from === 'house' ? drawHouse(0, walk.p, pose) : drawRoom(0, from, pose);
@@ -229,15 +229,14 @@ export function createWalk(els, say, { room: startRoom, lite }) {
 
   // ── What the page asks for ──
   const api = {
-    // Walk to a room, from wherever you are. `quick`: be there at once.
-    async enter(id, { quick } = {}) {
+    // Walk to a room, from wherever you are.
+    async enter(id) {
       if (!gl) return;
       if (inside && here === id && !walk) { say.at(id); return; }
       const [to] = await Promise.all([need(id), need('lounge')]);
       if (dead || !to) return;
       if (walk) finish();
       const from = inside ? here : 'house';
-      if (quick) { inside = true; here = id; p = 1; say.at(id); warm(); return; }
       if (from === id) { say.at(id); return; }
       const way = from === 'house' ? { at: HOUSE.door } : roomOf(from).ways[id] ?? { turn: 1 };
       go(from, id, way);

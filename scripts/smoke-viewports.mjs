@@ -33,6 +33,7 @@ const PAGES = [
   { path: '/codex/blackjack',          name: 'blackjack'     },
   { path: '/chernobyl',                name: 'chernobyl'     },
   { path: '/atoms',                    name: 'atoms'         },
+  { path: '/lodge',                    name: 'lodge'         },
   { path: '/osint',                    name: 'osint'         },
   { path: '/science',                  name: 'science'       },
   { path: '/about',                    name: 'about'         },

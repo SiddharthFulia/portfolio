@@ -723,6 +723,37 @@ const EFFECTS = [
       await page.getByPlaceholder(/Search/).fill('sudoku')
       ok('the search on the 404 page finds a game', await follows(page, page.locator('a[href="/codex/sudoku"]').first()))
     } },
+  { name: 'the lodge', path: '/lodge', watch: '.lodge-canvas',
+    async live(page, ok) {
+      const stands = (name) => until(page, (n) => document.querySelector('.lodge-card__name')?.textContent === n, `The ${name}`)
+      const address = () => page.evaluate(() => location.search)
+      ok('it snows by itself', await moving(page))
+      await page.getByRole('button', { name: 'Go inside' }).click()
+      ok('Go inside walks into the lounge', await stands('lounge') && await address() === '?room=lounge')
+      await page.keyboard.press('ArrowRight')
+      ok('the right arrow walks on to the study', await stands('study'))
+      await page.locator('.lodge-card__way', { hasText: 'Attic' }).click()
+      ok('a button on the card walks to the attic', await stands('attic') && await address() === '?room=attic')
+      await page.goBack()
+      ok('Back walks back to the study', await stands('study'))
+      // The labels drift with the picture, so a plain click: Playwright would wait for them to stop.
+      const label = await page.locator('.lodge-spot[href="/projects"]').boundingBox()
+      await page.mouse.click(label.x + 22, label.y + 22)
+      ok('a label in the room opens its page', await until(page, () => location.pathname === '/projects' && !!document.querySelector('h1')))
+      await page.goBack()
+      ok('and Back stands in the study again', await stands('study') && await address() === '?room=study')
+      await page.keyboard.press('Escape')
+      ok('Esc leaves the house', await until(page, () => !location.search && !document.querySelector('.lodge-card') && scrollY < 4))
+      for (let i = 0; i < 60 && !(await address()); i++) { await page.mouse.wheel(0, 200); await page.waitForTimeout(80) }
+      ok('scrolling alone walks in as well', await stands('lounge'))
+    },
+    async calm(page, ok) {
+      ok('no canvas', await page.locator('.lodge-stage canvas').count() === 0)
+      await page.getByRole('button', { name: 'Go inside' }).click()
+      ok('one picture for each room, the same card', await until(page, () => document.querySelector('.lodge-card__name')?.textContent === 'The lounge' && document.querySelector('.lodge-first img').naturalWidth > 0))
+      ok('the text below holds every room and its links', await page.locator('.lodge-rooms a').count() === 15)
+      ok('its links open their page', await follows(page, page.locator('.lodge-rooms a[href="/science"]')))
+    } },
 ]
 
 /* ── Run: each effect twice, live and calm, a few at a time ── */
