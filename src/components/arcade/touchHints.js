@@ -1,7 +1,7 @@
 // The hints under a game name keys. A phone has none, so there the hints about
 // fingers stay, "Click" becomes "Tap", and everything for a keyboard or a
 // second mouse button goes. A control can say it itself with `touch`: other
-// words for the key, or false to leave it out.
+// words for the key, or false to leave it out; `only: 'touch'` is for phones alone.
 const FINGER = /^(tap|swipe|drag|touch|hold|release|tilt|slider|draw|erase|play|skip|goal)\b/i
 
 export function touchHints(controls) {

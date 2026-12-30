@@ -1,6 +1,7 @@
 // The light around a board. A canvas game throws its own colours on the space
 // beside it, like a lamp behind a screen; a board made of elements gets the
-// soft light of its category from game-shell.css.
+// soft light of its category from game-shell.css. A canvas that fills the whole
+// stage and stands still has nothing to light: it says data-scenery.
 //
 // The picture is 48x27 and only scaled up, so one copy costs next to nothing.
 // It is taken eight times a second, and once when motion should stay calm.
@@ -15,7 +16,7 @@ export default function GameAmbient({ stage, still }) {
     const own = ref.current, ctx = own.getContext('2d')
     let timer = 0
     const paint = () => {
-      const board = stage.current?.querySelector('canvas:not(.game-ambient)')
+      const board = stage.current?.querySelector('canvas:not(.game-ambient, [data-scenery])')
       if (!board?.width || document.hidden) return
       const { width, height } = stage.current.getBoundingClientRect()
       const box = board.getBoundingClientRect()

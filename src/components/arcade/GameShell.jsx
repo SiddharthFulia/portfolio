@@ -297,7 +297,7 @@ export default function GameShell({
   const resolvedSlug = useResolvedSlug(slug, title)
   const reducedMotion = usePrefersReducedMotion()
   const touch = useTouchScreen()
-  const hints = touch ? touchHints(controls) : controls
+  const hints = touch ? touchHints(controls) : controls.filter((c) => c.only !== 'touch')
   const wrapRef = useRef(null)
   const stageRef = useRef(null)
   const full = useFullScreen()
