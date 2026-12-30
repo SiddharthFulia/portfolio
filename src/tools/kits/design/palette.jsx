@@ -185,13 +185,13 @@ export const chartColors = studio({
     const colors = chartColors0(s), dark = s.back === "dark", bg = dark ? "#14151b" : "#ffffff", ink = dark ? "#c9cad4" : "#4a4a57", n = colors.length;
     const groups = s.kind === "groups";
     return (
-      <div className="ds-ease" data-out style={{ position: "absolute", inset: 0, background: bg, color: ink, padding: "clamp(0.8rem, 3cqw, 1.5rem)" }}>
-        <svg viewBox="0 0 640 360" style={{ width: "100%", height: "100%" }} role="img" aria-label={`Charts in ${n} colours`}>
+      <div className="ds-charts ds-ease" data-out style={{ background: bg, color: ink }}>
+        <svg viewBox="0 0 640 168" role="img" aria-label={`Charts in ${n} colours`}>
           <g transform="translate(0 0)">{colors.map((c, i) => { const w = 300 / n, h = groups ? [130, 96, 148, 74, 112, 60, 122, 88][i] : 40 + (110 * (s.kind === "both" ? Math.abs(i / (n - 1 || 1) - 0.5) * 2 : i / (n - 1 || 1))); return <g key={i}><rect x={i * w + 4} y={160 - h} width={w - 8} height={h} rx="5" fill={c} /></g>; })}<path d="M0 160.500H304" stroke={ink} opacity=".35" /></g>
           {groups ? <g transform="translate(352 6)">{colors.map((c, i) => <path key={i} d={LINES[i].map((y, k) => `${k ? "L" : "M"}${k * 57} ${152 - y * 1.55}`).join("")} fill="none" stroke={c} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />)}</g>
             : <g transform="translate(344 4)">{Array.from({ length: 70 }, (_, i) => { const x = i % 10, y = Math.floor(i / 10), v = (Math.sin(x / 2.1 + y / 3) + Math.cos(y / 1.7 - x / 4) + 2) / 4; return <rect key={i} x={x * 29.6} y={y * 22.4} width="26.6" height="19.4" rx="4" fill={colors[between(Math.floor(v * n), 0, n - 1)]} />; })}</g>}
-          <g transform="translate(0 200)">{colors.map((c, i) => <g key={i} transform={`translate(${i * (640 / n)} 0)`}><rect width={640 / n - 10} height="96" rx="12" fill={c} /><text x="0" y="122" fontSize="17" fill={ink} fontFamily="var(--font-mono)">{n < 8 ? c : c.slice(1)}</text></g>)}</g>
         </svg>
+        <div className="ds-chartkeys" style={{ "--n": n, "--few": Math.min(4, n) }}>{colors.map((c, i) => <Button key={i} variant="bare" aria-label={`Copy ${c}`} title="Copy" onClick={() => copyText(c)}><i aria-hidden style={{ background: c }} /><span>{n < 8 ? c : c.slice(1)}</span></Button>)}</div>
       </div>
     );
   },

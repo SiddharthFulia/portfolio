@@ -196,6 +196,9 @@ export default {
     { do: async (page) => { await field(page, 'Your light colours').fill('hello'); await says(page, /one colour per line/) } },
   ],
   'chart-colors': [
+    { do: async (page) => { // the codes can be read on a phone too
+      await page.setViewportSize({ width: 390, height: 844 }); const keys = page.locator('[data-out] button'); assert.equal(await keys.count(), 6); for (const k of await keys.all()) { assert.ok((await k.boundingBox()).height >= 44); assert.ok(await k.locator('span').evaluate((e) => parseFloat(getComputedStyle(e).fontSize) >= 12 && e.scrollWidth <= e.clientWidth + 1)) }
+    } },
     { do: async (page) => { // no two of them look alike, for anybody
       const list = JSON.parse(await code(page, 'JSON')); assert.equal(list.length, 6)
       for (const eye of [null, 'protan', 'deutan', 'tritan']) for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) { const [x, y] = [a, b].map((c) => (eye ? seenBy(readColor(c), eye) : readColor(c))); assert.ok(difference(x, y) > 10, `${a} and ${b} look alike for ${eye}`) }
