@@ -1,4 +1,5 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
+const OFTEN = [, , 'twice', ...['three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map((x) => `${x} times`)]
 const spot = (r, c) => `row ${r}, column ${c}`
 const listed = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : `${xs[0]}`)
 const boxOf = (size, r, c) => size * Math.floor(r / size) + Math.floor(c / size)
@@ -160,11 +161,10 @@ export default {
         const show = (tone, rows = cells) => ({ board: { rows: rows.map((row) => row.map((x) => x || '')), tone } })
         yield { at: 'start', say: empty.length ? `${empty.length} ${empty.length === 1 ? 'cell is' : 'cells are'} empty. With ${n} digits for each there ${total === 1 ? 'is' : 'are'} ${total.toLocaleString('en-US')} ways to fill the board.` : 'No cell is empty, so there is only one board to check.', vars: { empty: empty.length }, ...show({ now: empty }) }
         const put = (x) => { for (let i = empty.length - 1; i >= 0; i--) { cells[empty[i][0]][empty[i][1]] = 1 + (x % n); x = Math.floor(x / n) } }
-        // The first rule that is broken: its name, the digit and the two cells
+        // The first rule that is broken, as a text, and the cells with the digit that stands there too often
         const broken = () => {
-          for (const i of range(0, n)) for (const [name, at] of [[`Row ${i}`, (j) => [i, j]], [`Column ${i}`, (j) => [j, i]], [`The box of ${spot(size * Math.floor(i / size), size * (i % size))}`, (j) => [size * Math.floor(i / size) + Math.floor(j / size), size * (i % size) + (j % size)]]]) {
-            const where = new Map()
-            for (const j of range(0, n)) { const [r, c] = at(j), d = cells[r][c]; if (where.has(d)) return { name, digit: d, twice: [where.get(d), [r, c]] }; where.set(d, [r, c]) }
+          for (const i of range(0, n)) for (const [name, at] of [[`row ${i}`, (j) => [i, j]], [`column ${i}`, (j) => [j, i]], [`the box of ${spot(size * Math.floor(i / size), size * (i % size))}`, (j) => [size * Math.floor(i / size) + Math.floor(j / size), size * (i % size) + (j % size)]]]) {
+            for (const d of range(1, n + 1)) { const spots = range(0, n).map(at).filter(([r, c]) => cells[r][c] === d); if (spots.length > 1) return { say: `${name} holds ${d} ${OFTEN[spots.length]}`, spots } }
           }
           return null
         }
@@ -176,10 +176,10 @@ export default {
             const from = x
             while (fault) { put(++x); const next = broken(); if (!next) { put(--x); break } fault = next }
             const many = x - from + 1
-            yield { at: ['write', 'check'], say: `${many === 1 ? 'The next filling breaks a rule too' : `The next ${many.toLocaleString('en-US')} fillings all break a rule`}. In number ${(x + 1).toLocaleString('en-US')}, ${fault.name.replace(/^./, (y) => y.toLowerCase())} holds ${fault.digit} twice.`, vars: { filling: x + 1 }, ...show({ kept: empty, bad: fault.twice }) }
+            yield { at: ['write', 'check'], say: `${many === 1 ? 'The next filling breaks a rule too' : `The next ${many.toLocaleString('en-US')} fillings all break a rule`}. In number ${(x + 1).toLocaleString('en-US')}, ${fault.say}.`, vars: { filling: x + 1 }, ...show({ kept: empty, bad: fault.spots }) }
             continue
           }
-          if (fault) { yield { at: ['write', 'check'], say: `Filling ${x + 1}: ${fault.name.replace(/^./, (y) => y.toLowerCase())} holds ${fault.digit} twice. ${x ? 'That is wrong as well.' : 'Change the last cell and check again.'}`, vars: { filling: x + 1 }, ...show({ kept: empty, bad: fault.twice }) }; continue }
+          if (fault) { yield { at: ['write', 'check'], say: `Filling ${x + 1}: ${fault.say}. ${x ? 'That is wrong as well.' : 'Change the last cell and check again.'}`, vars: { filling: x + 1 }, ...show({ kept: empty, bad: fault.spots }) }; continue }
           yield { at: ['check', 'done'], say: `${empty.length ? `Filling ${(x + 1).toLocaleString('en-US')}: n` : 'N'}o row, no column and no box holds a digit twice. This is the solution.`, vars: { filling: x + 1 }, ...show({ good: empty.length ? empty : range(0, n * n).map((i) => [Math.floor(i / n), i % n]) }) }
           return write(cells)
         }
