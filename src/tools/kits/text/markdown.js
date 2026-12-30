@@ -139,6 +139,7 @@ const PUNCT = /[\p{P}\p{S}]/u;
 /** Inline Markdown as a list of { k: "text" | "em" | "strong" | "del" | "code" | "a" | "img" | "html" | "br", … } */
 export function inline(src, refs = {}, inLink = false) {
   const out = [], marks = [], opens = [];
+  let broken = false; // the line before ended with two spaces
   const text = (s) => { const l = out.at(-1); if (l?.k === "text" && !l.mark) l.v += s; else out.push({ k: "text", v: s }); };
   for (let i = 0; i < src.length;) {
     const c = src[i], rest = src.slice(i, i + 2200);
@@ -157,7 +158,7 @@ export function inline(src, refs = {}, inLink = false) {
       text("<"); i += 1; continue;
     }
     if (c === "&") { m = /^&(?:#x[0-9a-f]{1,6}|#\d{1,7}|[a-z][a-z0-9]{1,31});/i.exec(rest); if (m) { text(decodeEntities(m[0])); i += m[0].length; } else { text("&"); i += 1; } continue; }
-    if (c === "\n") { const l = out.at(-1); if (l?.k === "text" && !l.mark && / {2,}$/.test(l.v)) { l.v = l.v.trimEnd(); out.push({ k: "br" }); } else { if (l?.k === "text" && !l.mark) l.v = l.v.replace(/ +$/, ""); text("\n"); } i += 1; while (src[i] === " ") i += 1; continue; }
+    if (c === "\n") { if (broken) out.push({ k: "br" }); else text("\n"); broken = false; i += 1; while (src[i] === " ") i += 1; continue; }
     if (c === "*" || c === "_" || (c === "~" && /^~{1,2}(?!~)/.test(rest) && src[i - 1] !== "~")) {
       let n = 1; while (src[i + n] === c) n += 1;
       const before = i ? String.fromCodePoint(src.codePointAt(i - (/[\udc00-\udfff]/.test(src[i - 1]) ? 2 : 1))) : " ", after = i + n < src.length ? String.fromCodePoint(src.codePointAt(i + n)) : " ";
@@ -191,7 +192,9 @@ export function inline(src, refs = {}, inLink = false) {
       if (/^(?:https?:\/\/)?[^/?#]*\w\.\w|^https?:\/\/localhost/.test(s)) { out.push({ k: "a", href: s.startsWith("w") ? `http://${s}` : s, kids: [{ k: "text", v: s }] }); i += s.length; continue; }
     }
     const plain = /^[^\\`<&\n*_~![\]hw]+|^[\s\S]/u.exec(rest)[0];
-    text(plain); i += plain.length;
+    i += plain.length;
+    // Looked at here, in the last piece of a line. Looking at the text so far gets slow in a long paragraph.
+    if (src[i] === "\n") { const end = plain.replace(/ +$/, ""); broken = plain.length - end.length > 1; text(broken ? end.trimEnd() : end); } else text(plain);
   }
   pair(marks, out);
   return out.filter((x) => x.k !== "text" || x.v);
@@ -199,6 +202,7 @@ export function inline(src, refs = {}, inLink = false) {
 
 /** Pairs of * _ ~ become emphasis, by the rules of CommonMark. */
 function pair(marks, out) {
+  let from = 0; // everything before this place is done
   for (let c = 0; c < marks.length; c++) {
     const close = marks[c];
     while (close.close && close.n > 0) {
@@ -211,7 +215,8 @@ function pair(marks, out) {
       if (o < 0) break;
       const open = marks[o], n = open.mark === "~" ? open.n : open.n >= 2 && close.n >= 2 ? 2 : 1;
       for (let k = o + 1; k < c; k++) marks[k].n = 0;
-      const a = out.indexOf(open), b = out.indexOf(close);
+      const b = out.indexOf(close, from), a = out.lastIndexOf(open, b);
+      from = a;
       out.splice(a + 1, b - a - 1, { k: open.mark === "~" ? "del" : n === 2 ? "strong" : "em", kids: out.slice(a + 1, b) });
       for (const x of [open, close]) { x.n -= n; x.v = x.v.slice(n); }
     }
