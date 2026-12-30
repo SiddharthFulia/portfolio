@@ -72,7 +72,7 @@ const DRESS = {
     // the plans
     const p = back(h, f, J.chest[1] + 0.03), z = p[2] + 0.052, a = [-0.17, J.chest[1] - 0.13, z], b = [0.19, J.chest[1] + 0.25, z + 0.005]
     const part = (t) => a.map((v, i) => v + (b[i] - v) * t)
-    const roll = h.loose('chest', part(0.5), { fly: [2.9, 1.1], spin: [7, 1.5, 4], rolls: true, long: [0.688, 0.726, 0] })
+    const roll = h.loose('chest', part(0.5), { fly: 2.9, spin: [7, 1.5, 4], rolls: true, long: [0.688, 0.726, 0] })
     h.add({ cell: 0.015, color: '#f0e6cf', rough: 0.6, shapes: [limb(roll, part(0.02), part(0.98), 0.044, 0.044)], cuts: [side([-0.36, -0.38, 0], part(0.0)), side([0.36, 0.38, 0], part(1))] })
     for (const [t, l] of [[0.0, 0.1], [0.9, 0.1]]) h.add({ cell: 0.013, color: '#2b4a66', rough: 0.45, shapes: [tin(roll, part(t + l / 2), 0.05, 0.028, 0.01, 0.01, [0, 0, -Math.atan2(0.36, 0.38)])] })
     h.sling(f, { from: 1, color: '#2b4a66' })
@@ -112,7 +112,7 @@ const DRESS = {
     // violin case
     const p = back(h, h.coat_, J.chest[1]), z = p[2] + 0.04, c = J.chest[1] + 0.035
     const V = (x, yy, zz = 0) => { const a = 0.32; return [x * cos(a) + yy * sin(a) + 0.01, c - x * sin(a) + yy * cos(a), z + zz] }
-    const violin = h.loose('chest', V(0, 0.02), { fly: [2.5, 0.8], spin: [5, 2, -3], late: 0.03, long: [sin(0.32), cos(0.32), 0] })
+    const violin = h.loose('chest', V(0, 0.02), { fly: 2.5, spin: [5, 2, -3], late: 0.03, long: [sin(0.32), cos(0.32), 0] })
     h.add({ cell: 0.016, color: '#a8402f', rough: 0.4, shapes: [egg(violin, V(0, -0.11), [0.092, 0.092, 0.05], 0.03), egg(violin, V(0, 0.02), [0.072, 0.08, 0.046], 0.04), limb(violin, V(0, 0.08), V(0, 0.27), 0.042, 0.034, 0.04)], cuts: [side([0, 0, 1], [0, 0, z + 0.036]), side([0, 0, -1], [0, 0, z - 0.03])] })
     h.add({ cell: 0.012, color: '#e4bf74', rough: 0.3, shapes: [limb(violin, V(-0.055, -0.03, 0.036), V(0.055, -0.03, 0.036), 0.006), ball(violin, V(0, 0.2, 0.036), 0.01), ball(violin, V(0, -0.15, 0.036), 0.011)] })
     h.sling(h.coat_, { from: 1, color: '#5a2a22', slack: 0.004 })
@@ -141,7 +141,7 @@ const DRESS = {
     const white = '#f7f3e8'
     const U = (x, y, z) => K(x, y + 0.014, z) // clear of the brows
     const dome = Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * PI * 0.5; return [cos(a) * 0.206, 0.075 + sin(a) * 0.152] })
-    const helmet = h.loose('head', U(0, 0.12, 0), { fly: [3.3, 0.9], spin: [6, 1, 2.4], rolls: true, flat: [0, 1, 0] })
+    const helmet = h.loose('head', U(0, 0.12, 0), { fly: 3.3, spin: [6, 1, 2.4], rolls: true, flat: [0, 1, 0] })
     h.lathe(helmet, [0, J.skull[1] + 0.014, J.skull[2]], [[0.19, 0.05], [0.232, 0.038], [0.243, 0.04], [0.246, 0.046], [0.24, 0.052], [0.214, 0.062], [0.208, 0.068], [0.208, 0.068, '#2f3340'], [0.206, 0.092, '#2f3340'], [0.205, 0.092], ...dome.slice(1)], { grow: J.big, squash: 1.07, tilt: -0.06, color: white, rough: 0.32 })
     h.cap({ cell: 0.0125, color: white, rough: 0.35, shapes: [[0, 0.02], [-0.08, 0.014], [0.08, 0.014]].map(([x, r]) => {
       const f = Math.sqrt(1 - (x / 0.206) ** 2)
@@ -199,14 +199,14 @@ const DRESS = {
     h.cap({ cell: 0.0145, color: hair, rough: 0.8, weave: 7, shapes: [egg('head', K(0, 0.0, 0.022), [0.192, 0.155, 0.168], 0.03), LR.map((i) => limb('head', K(o(i) * 0.178, 0.02, -0.04), K(o(i) * 0.178, -0.07, -0.04), 0.02, 0.012, 0.02))], cuts: [egg(0, K(0, -0.05, -0.18), [0.164, 0.18, 0.15], 0.02), side([0, -1, -0.38], K(0, -0.062, 0)), side([0, 1, 0], K(0, 0.08, 0))] })
     h.cap({ cell: 0.0095, color: hair, rough: 0.8, weave: 7, shapes: LR.map((i) => [limb('head', K(o(i) * 0.012, -0.082, -0.194), K(o(i) * 0.058, -0.09, -0.176), 0.016, 0.0135, 0.012), limb('head', K(o(i) * 0.058, -0.09, -0.176), K(o(i) * 0.092, -0.07, -0.152), 0.0135, 0.004, 0.01)]) })
     const U = (x, y, z) => K(x, y + 0.016, z) // clear of the brows
-    const cap = h.loose('head', K(0, 0.16, 0.02), { fly: [3, 0.9], spin: [-4, 2, 1.5], thin: 0.6, flat: [0, 1, 0] })
+    const cap = h.loose('head', K(0, 0.16, 0.02), { fly: 3, spin: [-4, 2, 1.5], thin: 0.6, flat: [0, 1, 0] })
     h.lathe(cap, [0, J.skull[1] + 0.016, J.skull[2]], [[0.186, 0.066], [0.197, 0.062], [0.201, 0.068], [0.2, 0.1], [0.202, 0.142], [0.19, 0.152], [0.12, 0.155]], { grow: J.big, squash: 1.04, tilt: 0.05, color: white, rough: 0.9 })
     h.cap({ cell: 0.0155, color: white, rough: 0.9, shapes: [egg(cap, U(0, 0.178, 0.025), [0.215, 0.07, 0.212], 0.035, [-0.1, 0, 0]), LR.map((i) => egg(cap, U(o(i) * 0.09, 0.195, 0.055), [0.12, 0.056, 0.13], 0.03))] })
     // basket with bread
     const q = back(h, f, J.chest[1] - 0.02), z = q[2] + 0.088, y = J.chest[1] - 0.035
     h.add({ cell: 0.0165, color: '#b07c3e', weave: 4, rough: 0.9, shapes: [tin('chest', [0, y, z], 0.108, 0.105, 0.03, 0.02), ring('chest', [0, y + 0.1, z], 0.108, 0.017, 0.01), ring('chest', [0, y - 0.095, z], 0.1, 0.014, 0.01)] })
     const bread = [[-0.05, 0.0, 0.3, 0.14], [0.012, 0.03, 0.36, -0.03], [0.06, -0.02, 0.27, -0.2], [0.0, -0.045, 0.24, 0.05]]
-    for (const [i, [x, dz, l, a]] of bread.entries()) h.add({ cell: 0.013, color: '#d08537', weave: 6, rough: 0.75, shapes: [limb(h.loose('chest', [x, y + 0.03 + l / 2, z + dz], { fly: [2.4 + 0.5 * i, 0.9 - 0.2 * i], spin: [6 - 2 * i, 3 * i - 4, 3], late: 0.02 + 0.012 * i, long: [-sin(a), cos(a), 0] }), [x, y + 0.03, z + dz], [x - sin(a) * l, y + 0.03 + l, z + dz + 0.012], 0.034, 0.025, 0.004)] })
+    for (const [i, [x, dz, l, a]] of bread.entries()) h.add({ cell: 0.013, color: '#d08537', weave: 6, rough: 0.75, shapes: [limb(h.loose('chest', [x, y + 0.03 + l / 2, z + dz], { fly: 2.4 + 0.5 * i, spin: [6 - 2 * i, 3 * i - 4, 3], late: 0.02 + 0.012 * i, long: [-sin(a), cos(a), 0] }), [x, y + 0.03, z + dz], [x - sin(a) * l, y + 0.03 + l, z + dz + 0.012], 0.034, 0.025, 0.004)] })
     h.shoulders(f, '#8a5a2b', 0.014)
   },
 
@@ -242,7 +242,7 @@ const DRESS = {
     }
     h.tube([rim(0, 1.2), [0, J.eye[0][1] + 0.022, rim(0, 1.2)[2] - 0.008, 0.0034], rim(1, -1.2)], glasses, brass)
     // hat
-    const hat = h.loose('head', K(0, 0.13, 0.01), { fly: [2.7, 1], spin: [-1.2, 5, 0.8], thin: 0.4, flat: [0, 1, 0] })
+    const hat = h.loose('head', K(0, 0.13, 0.01), { fly: 2.7, spin: [-1.2, 5, 0.8], thin: 0.4, flat: [0, 1, 0] })
     const crown = Array.from({ length: 7 }, (_, i) => { const a = 0.35 + (i / 6) * (PI / 2 - 0.35); return [cos(a) * 0.182, 0.112 + sin(a) * 0.125] })
     const brim = (r, a) => (r > 0.17 ? 0.012 * sin(a * 3) * ((r - 0.17) / 0.17) : 0)
     h.lathe(hat, J.skull, [[0.168, 0.098], [0.25, 0.085], [0.325, 0.045], [0.341, 0.04], [0.345, 0.046], [0.327, 0.058], [0.252, 0.1], [0.182, 0.118], [0.178, 0.12], [0.178, 0.12, red], [0.181, 0.124, red], [0.179, 0.158, red], [0.174, 0.16, red], [0.172, 0.16], ...crown], { grow: J.big, squash: 1.04, tilt: -0.05, cols: 44, bend: brim, color: '#e6bd68', weave: 2, rough: 0.85 })
@@ -295,7 +295,7 @@ const DRESS = {
     // quiver of maps
     const q = back(h, f, J.chest[1] - 0.03, -0.05), a = [-0.085, J.hips[1] + 0.02, q[2] + 0.052], b = [0.07, J.chest[1] + 0.14, q[2] + 0.055], u = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...u), t = [u[0] / l, u[1] / l]
     h.add({ cell: 0.0145, color: '#5a3823', rough: 0.55, shapes: [limb('chest', a, b, 0.05, 0.056), ring('chest', b, 0.05, 0.011, 0.01, [0, 0, -Math.atan2(u[0], u[1])])], cuts: [side([t[0], t[1], 0], [b[0] + t[0] * 0.01, b[1] + t[1] * 0.01, 0])] })
-    for (const [n, [dx, dz, e]] of [[-0.018, -0.014, 0.15], [0.02, -0.004, 0.11], [0.0, 0.022, 0.18]].entries()) h.add({ cell: 0.0105, color: '#f6ead0', rough: 0.7, shapes: [limb(h.loose('chest', [b[0] + t[0] * 0.05 + dx, b[1] + t[1] * 0.05, b[2] + dz], { fly: [3.1 - 0.4 * n, 0.5 + 0.35 * n], spin: [5 - 3 * n, 2, 3 * n - 4], thin: 0.7, late: 0.02 + 0.02 * n, rolls: true, long: [t[0], t[1], 0] }), [b[0] - t[0] * 0.05 + dx, b[1] - t[1] * 0.05, b[2] + dz], [b[0] + t[0] * e + dx, b[1] + t[1] * e, b[2] + dz], 0.018)], cuts: [side([t[0], t[1], 0], [b[0] + t[0] * e + dx, b[1] + t[1] * e, 0]), limb(0, [b[0] + t[0] * e + dx, b[1] + t[1] * e - 0.02, b[2] + dz], [b[0] + t[0] * (e + 0.05) + dx, b[1] + t[1] * (e + 0.05), b[2] + dz], 0.009)] })
+    for (const [n, [dx, dz, e]] of [[-0.018, -0.014, 0.15], [0.02, -0.004, 0.11], [0.0, 0.022, 0.18]].entries()) h.add({ cell: 0.0105, color: '#f6ead0', rough: 0.7, shapes: [limb(h.loose('chest', [b[0] + t[0] * 0.05 + dx, b[1] + t[1] * 0.05, b[2] + dz], { fly: 3.1 - 0.4 * n, spin: [5 - 3 * n, 2, 3 * n - 4], thin: 0.7, late: 0.02 + 0.02 * n, rolls: true, long: [t[0], t[1], 0] }), [b[0] - t[0] * 0.05 + dx, b[1] - t[1] * 0.05, b[2] + dz], [b[0] + t[0] * e + dx, b[1] + t[1] * e, b[2] + dz], 0.018)], cuts: [side([t[0], t[1], 0], [b[0] + t[0] * e + dx, b[1] + t[1] * e, 0]), limb(0, [b[0] + t[0] * e + dx, b[1] + t[1] * e - 0.02, b[2] + dz], [b[0] + t[0] * (e + 0.05) + dx, b[1] + t[1] * (e + 0.05), b[2] + dz], 0.009)] })
     h.sling(f, { from: 1, color: '#4a2d1f', width: 0.015, slack: 0.004 })
     h.map(PROP)
   },
@@ -402,7 +402,7 @@ const DRESS = {
       LR.map((i) => lock(K, [[o(i) * 0.135, 0.11, -0.09], [o(i) * 0.168, 0.02, -0.085], [o(i) * 0.168, -0.07, -0.085], [o(i) * 0.158, -0.125, -0.09]], [0.026, 0.024, 0.017, 0.005], 0.008)), ball('head', K(0, 0.205, 0.07), 0.078, 0.02), ring('head', K(0, 0.215, 0.07), 0.056, 0.03, 0.012, [0.5, 0.3, 0])], cuts: [egg(0, K(0, -0.05, -0.17), [0.142, 0.115, 0.13], 0.012)] })
     h.cap({ cell: 0.0095, color: coral, rough: 0.4, shapes: [limb('head', K(-0.12, 0.245, 0.05), K(0.12, 0.185, 0.095), 0.0085), ball('head', K(-0.125, 0.246, 0.049), 0.017)] })
     // the kite
-    h.kite({ bone: h.loose('chest', [0, J.chest[1] - 0.05, back(h, f, J.chest[1])[2] + 0.03], { fly: [2.3, 0.35], spin: [0.9, 1.6, 0.7], thin: 0.2, flat: [0, 0, 1] }), z: back(h, f, J.chest[1])[2] + 0.03, coral, sun, white })
+    h.kite({ bone: h.loose('chest', [0, J.chest[1] - 0.05, back(h, f, J.chest[1])[2] + 0.03], { fly: 2.3, spin: [0.9, 1.6, 0.7], thin: 0.2, flat: [0, 0, 1] }), z: back(h, f, J.chest[1])[2] + 0.03, coral, sun, white })
     h.sling(f, { from: 1, color: teal, width: 0.011, out: 0.1, slack: 0.005 })
     h.sling(f, { from: -1, color: teal, width: 0.011, out: 0.1, slack: 0.005 })
   },

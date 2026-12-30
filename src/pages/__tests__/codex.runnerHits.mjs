@@ -1,7 +1,8 @@
 // Every person of the two running games through every way to be hit: nobody lies in
 // the ground or in what was hit, nobody smiles about it, nothing jumps from one
-// picture to the next, and what came off is back in the next run.
-// Run with: node src/pages/__tests__/codex.runnerHits.mjs          ten to twenty seconds, no browser
+// picture to the next, what came off lies still beside the body and not on it, and
+// is back in the next run.
+// Run with: node src/pages/__tests__/codex.runnerHits.mjs          about half a minute, no browser
 
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -13,10 +14,10 @@ globalThis.matchMedia = window.matchMedia
 
 const from = fileURLToPath(new URL('../../components/arcade/runner/', import.meta.url)).replace(/\\/g, '/')
 const { outputFiles: [bundle] } = await build({
-  stdin: { contents: "export * from './figures.js'; export * from './hits.js'; export { BONES } from './joints.js'; export { Matrix4 } from 'three'", resolveDir: from },
+  stdin: { contents: "export * from './figures.js'; export * from './hits.js'; export { BONES } from './joints.js'; export { default as body } from './bodies.js'; export { Matrix4 } from 'three'", resolveDir: from },
   bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error',
 })
-const { makeFigure, CASTS, HITS, USUAL, slowly, BONES, Matrix4 } = await import(`data:text/javascript;base64,${Buffer.from(bundle.contents).toString('base64')}`)
+const { makeFigure, CASTS, HITS, USUAL, slowly, BONES, body, Matrix4 } = await import(`data:text/javascript;base64,${Buffer.from(bundle.contents).toString('base64')}`)
 
 // Typical things to run into, as the games have them. `high`: how high they were in the air.
 const INTO = {
@@ -55,8 +56,22 @@ const reach = (figure) => { let r = 0; corners(figure, (x, y, z) => { r = Math.m
 const worst = {}
 const note = (what, value, where) => { if (!(value <= (worst[what]?.value ?? -Infinity))) worst[what] = { value, where } }
 
-async function crash(id, kind) {
-  const figure = makeFigure(id), { hit: own, before = 'run', hole } = INTO[kind] ?? {}, hit = { ...USUAL[kind], ...own }, { lasts } = HITS[kind]
+const FAR = 0.3 // metres between the body and what came off, surface to surface
+/** How near the things that have come off are to the body, and where their middles are. */
+function apart(figure, things) {
+  const skin = [], loose = new Map(things.map((b) => [b, []]))
+  corners(figure, (x, y, z, bone) => { if (bone < BONES.length) skin.push([x, y, z]); else loose.get(bone)?.push([x, y, z]) })
+  let near = Infinity
+  const middles = [...loose.values()].map((list) => {
+    for (let i = 0; i < list.length; i += 5) for (let k = 0; k < skin.length; k += 3) near = Math.min(near, Math.hypot(...list[i].map((v, n) => v - skin[k][n])))
+    return [0, 1, 2].map((n) => list.reduce((sum, p) => sum + p[n], 0) / list.length)
+  })
+  return { near, middles }
+}
+
+async function crash(id, kind, side = 1) {
+  const figure = makeFigure(id), { hit: own, before = 'run', hole } = INTO[kind] ?? {}, hit = { ...USUAL[kind], ...own, side }, { lasts } = HITS[kind]
+  const things = lasts || hole || quiet.matches ? [] : (await body(id)).loose.filter((l) => l.fly).map((l) => l.bone)
   await figure.ready
   const run = (seconds) => { for (let t = 0; t < seconds; t += DT) figure.update(DT, { move: 'run', speed: 9 }) }
   run(0.5)
@@ -74,7 +89,7 @@ async function crash(id, kind) {
     const at = [figure.spots.hips, figure.spots.head, ...figure.spots.hand, ...figure.spots.foot].map((p) => p.clone().applyMatrix4(figure.root.children[0].matrix))
     if (last) at.forEach((p, i) => note('jump', p.distanceTo(last[i]), where))
     last = at
-    if (hole || n % 2) continue
+    if (hole || n % 2 || side < 0) continue
     corners(figure, (x, y, z, bone) => {
       const body = bone < BONES.length
       note(body ? 'body under the ground' : 'things under the ground', -y, where)
@@ -83,16 +98,22 @@ async function crash(id, kind) {
       else if (own && kind !== 'trip' && y > (hit.under ?? 0) && y < (hit.top ?? 9)) note('body in the wall', Math.min(hit.wall - z, hit.under ? y - hit.under : 9, hit.top ? hit.top - y : 9), where)
     })
   }
+  if (things.length) {
+    const lie = (seconds) => { for (let t = 0; t < seconds; t += DT) figure.update(DT, { move: kind, hit }); return apart(figure, things) }
+    const { middles: resting } = lie(1), { near, middles } = lie(0.3), where = `${id}, ${kind}, side ${side}` // paper sails for a while
+    note('things too near the body', FAR - near, where)
+    note('things still on the move', Math.max(...middles.map((p, i) => Math.hypot(...p.map((v, n) => v - resting[i][n])))), where)
+  }
   figure.root.position.y = 0
   run(1.5)
   note('left behind', reach(figure) - whole, `${id}, after ${kind}`)
   figure.dispose()
 }
 
-const LIMITS = { 'body under the ground': 0.03, 'things under the ground': 0.07, 'body in the wall': 0.09, smile: 0, jump: 0.36, 'left behind': 0.25 }
+const LIMITS = { 'body under the ground': 0.03, 'things under the ground': 0.07, 'body in the wall': 0.09, 'things too near the body': 0, 'things still on the move': 0.05, smile: 0, jump: 0.36, 'left behind': 0.25 }
 for (const calm of [false, true]) {
   quiet.matches = calm
-  for (const id of calm ? people.slice(0, 2) : people) for (const kind of kinds) await crash(id, kind)
+  for (const id of calm ? people.slice(0, 2) : people) for (const kind of kinds) for (const side of calm ? [1] : [1, -1]) await crash(id, kind, side)
   for (const [what, { value, where }] of Object.entries(worst)) {
     console.log(`  ${what}: ${value.toFixed(3)} (${where})`)
     assert.ok(value <= LIMITS[what], `${what}: ${value.toFixed(3)} at ${where}`)
