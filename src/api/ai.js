@@ -1,7 +1,11 @@
 import { get, post, del, patch } from './request';
 import { ENDPOINTS } from './endpoints';
+import { browserKey } from '../lib/browserKey';
 import { plain, UNREADABLE } from '../lib/plainError';
 import { keepOwn, listOwn, vaultOpen } from '../lib/ownWork';
+
+// Options for what belongs to this browser: the server only shows it to the key that made it.
+const mine = (part, timeout) => ({ timeout, headers: { 'X-Client-Key': browserKey(part) } });
 
 // "A coiled dragon" → a scene of simple shapes for the Scene tab of /ai/3d. The
 // server asks the model and reads its answer; a failure is a sentence to show.
@@ -587,35 +591,35 @@ export async function chessEngineStatus() {
 // ─── Saved games library ──
 export async function chessSaveGame(payload) {
   try {
-    const data = await post(ENDPOINTS.CHESS_GAMES, payload, { timeout: 8000 });
+    const data = await post(ENDPOINTS.CHESS_GAMES, payload, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function chessListGames({ limit = 50, offset = 0, result } = {}) {
   try {
-    const data = await get(ENDPOINTS.CHESS_GAMES, { limit, offset, result }, { timeout: 8000 });
+    const data = await get(ENDPOINTS.CHESS_GAMES, { limit, offset, result }, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function chessLoadGame(id) {
   try {
-    const data = await get(`${ENDPOINTS.CHESS_GAMES}/${id}`, {}, { timeout: 8000 });
+    const data = await get(`${ENDPOINTS.CHESS_GAMES}/${id}`, {}, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function chessUpdateGame(id, body) {
   try {
-    const data = await patch(`${ENDPOINTS.CHESS_GAMES}/${id}`, body, { timeout: 8000 });
+    const data = await patch(`${ENDPOINTS.CHESS_GAMES}/${id}`, body, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function chessDeleteGame(id) {
   try {
-    const data = await del(`${ENDPOINTS.CHESS_GAMES}/${id}`, { timeout: 8000 });
+    const data = await del(`${ENDPOINTS.CHESS_GAMES}/${id}`, mine('chess', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function chessBulkSaveGames(games, collection) { try { const data = await post(`${ENDPOINTS.CHESS_GAMES}/bulk`, { games, collection }, { timeout: 30000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function chessBulkSaveGames(games, collection) { try { const data = await post(`${ENDPOINTS.CHESS_GAMES}/bulk`, { games, collection }, mine('chess', 30000)); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 
 // ─── Opening database (paginated, lazy detail) ─────────────────────
 // List is cheap (eco + name + slug, ~50 per page). Detail returns full
@@ -767,8 +771,9 @@ export async function promptCoach({ idea, family, model } = {}) {
 }
 
 // ─── Live chess matches (online challenge mode) ───────────────────
-export async function chessCreateMatch(body = {}) { try { const data = await post(ENDPOINTS.CHESS_MATCHES, body, { timeout: 8000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
-export async function chessJoinMatch(id, body = {}) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/join`, body, { timeout: 8000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+// Creating and joining send the key, so the finished game is among this browser's saved ones.
+export async function chessCreateMatch(body = {}) { try { const data = await post(ENDPOINTS.CHESS_MATCHES, body, mine('chess', 8000)); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
+export async function chessJoinMatch(id, body = {}) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/join`, body, mine('chess', 8000)); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function chessGetMatch(id, session) { try { const params = session ? { session } : {}; const data = await get(`${ENDPOINTS.CHESS_MATCHES}/${id}`, params, { timeout: 6000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function chessMatchMove(id, body) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/move`, body, { timeout: 6000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function chessResignMatch(id, body) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/resign`, body, { timeout: 6000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
@@ -850,41 +855,28 @@ export async function combineUpload(file, { onProgress } = {}) {
   }
 }
 
-// Downloads belong to this browser: the server only shows a job to the key
-// that made it.
-let ytKey;
-function ytdlKey() {
-  if (ytKey) return ytKey;
-  try { ytKey = localStorage.getItem('sid-ytdl-key'); } catch { /* private mode */ }
-  if (!ytKey) {
-    ytKey = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
-    try { localStorage.setItem('sid-ytdl-key', ytKey); } catch { /* lasts until reload */ }
-  }
-  return ytKey;
-}
-const mine = (timeout) => ({ timeout, headers: { 'X-Client-Key': ytdlKey() } });
 
 export async function ytdlCreate({ url, format, quality, worker = 'cobalt' }) {
   try {
-    const data = await post(ENDPOINTS.YTDL, { url, format, quality, worker }, mine(10000));
+    const data = await post(ENDPOINTS.YTDL, { url, format, quality, worker }, mine('ytdl', 10000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlStatus(id) {
   try {
-    const data = await get(`${ENDPOINTS.YTDL_STATUS}/${id}`, {}, mine(6000));
+    const data = await get(`${ENDPOINTS.YTDL_STATUS}/${id}`, {}, mine('ytdl', 6000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlList({ page = 1, limit = 30 } = {}) {
   try {
-    const data = await get(ENDPOINTS.YTDL_LIST, { page, limit }, mine(8000));
+    const data = await get(ENDPOINTS.YTDL_LIST, { page, limit }, mine('ytdl', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlDelete(id) {
   try {
-    const data = await del(`${ENDPOINTS.YTDL}/${id}`, mine(8000));
+    const data = await del(`${ENDPOINTS.YTDL}/${id}`, mine('ytdl', 8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -892,7 +884,7 @@ export async function ytdlDelete(id) {
 // BE writes Content-Disposition: attachment so the file saves.
 export function ytdlFileUrl(id) {
   const base = import.meta.env.VITE_BE_URL || '';
-  return `${base}${ENDPOINTS.YTDL_FILE}/${id}?k=${ytdlKey()}`;
+  return `${base}${ENDPOINTS.YTDL_FILE}/${id}?k=${browserKey('ytdl')}`;
 }
 
 // ─── Vault-gated admin dashboard ──────────────────────────────────
