@@ -6,7 +6,7 @@
 //   lamps.show(lights, calm)     what should be on
 //   lamps.stop()
 //
-// tick(on) is called when a window begins to change. Every room is painted once
+// tick(on) is called when a window begins to change; a calm press is one tick. Every room is painted once
 // per size, and frames are drawn only while a light comes or goes.
 import { glow } from '../../../components/arcade/canvasArt'
 import { centreOf } from './engine'
@@ -68,6 +68,7 @@ export function makeLamps(canvas, { tick }) {
     show(next, calm) {
       const old = lights.length === next.length ? lights : next.map(() => 0), n = Math.sqrt(next.length), time = performance.now(), from = centreOf(n, old, next)
       lights = next
+      if (calm && from >= 0) tick(next[from])
       steps = next.map((on, i) => {
         if (calm || on === old[i]) return on === old[i] ? steps[i] : null
         const wait = from >= 0 ? (i === from ? 0 : NEXT) : ((i % n) + Math.floor(i / n)) * 38 + ((i * 7) % 5) * 26

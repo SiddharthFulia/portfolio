@@ -105,6 +105,7 @@ export function makePanel(canvas, { clack }) {
     },
     show({ rows, word, lamps: lit }, calm) {
       const now = performance.now(), fewer = lit.length < lamps.length
+      let turned = 0
       lamps = lit
       if (fewer) for (const name of [...flaps.keys()]) if (parseInt(name, 10) >= rows.length) flaps.delete(name)
       const aim = (r, c, face) => {
@@ -112,11 +113,12 @@ export function makePanel(canvas, { clack }) {
         if (same(last, face)) return
         if (f.path.length && now > f.path[0].at) f.face = f.path[0].face
         f.path = calm ? [] : pathTo(f.face, face, c, r, now)
-        if (calm) f.face = face
+        if (calm) { f.face = face; turned++ }
       }
       rows.forEach((row, r) => row.forEach((face, c) => aim(r, c, face)))
       word.forEach((face, c) => aim('word', c, face))
       all()
+      if (turned) clack(turned)
       if (!calm) wake()
     },
     rattle(row) { shaken = { row, at: performance.now() }; wake() },
