@@ -1,0 +1,42 @@
+/* The calculators: their drawings and the pages with a stage of their own.
+   Colours are the tokens of the site, --hue is the shelf. */
+.ma-stage { width: 100%; margin-inline: auto; }
+.ma-stage svg { display: block; overflow: visible; }
+.ma-stage text { font-family: inherit; }
+.ma-ink { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ma-shape { fill: rgb(var(--accent-c) / 0.13); stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.ma-fill { fill: var(--accent); }
+.ma-tint { fill: rgb(var(--accent-c) / 0.16); }
+.ma-soft { fill: rgb(var(--ink-1-c) / 0.08); }
+.ma-thin { fill: none; stroke: rgb(var(--ink-2-c) / 0.75); stroke-width: 1.25; }
+.ma-dash { fill: none; stroke: rgb(var(--ink-2-c) / 0.8); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ma-grid { stroke: var(--line); }
+.ma-axis { stroke: rgb(var(--ink-2-c) / 0.6); }
+.ma-dot { fill: var(--accent); stroke: var(--surface-1); stroke-width: 2; }
+.ma-t, .ma-t2, .ma-tb { font-size: 14px; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface-1); stroke-width: 5px; stroke-linejoin: round; }
+.ma-t { fill: var(--text-1); font-weight: 600; }
+.ma-t2 { fill: var(--text-2); font-size: 13px; }
+.ma-tb { fill: var(--text-1); font-size: 20px; font-weight: 650; }
+.ma-in { fill: var(--text-1); font-size: 14px; font-weight: 600; }
+.ma-on { fill: var(--accent-ink); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ma-curve { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ma-dashed { stroke-dasharray: 6 6; }
+.ma-graph svg { touch-action: pan-y; cursor: crosshair; }
+.ma-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.2rem; min-height: 1.6rem; margin-top: 0.35rem; font-size: 0.9375rem; color: var(--text-2); }
+.ma-legend b { color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ma-legend i { display: inline-block; width: 11px; height: 11px; margin-right: 0.45rem; border-radius: 4px; }
+
+.ma-nums { margin-top: 0.4rem; line-height: 1.9; word-spacing: 0.7em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* The steps of a calculation, one under the other */
+.ma-steps { display: grid; gap: 0.55rem; counter-reset: s; }
+.ma-steps li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; counter-increment: s; }
+.ma-steps li::before { content: counter(s); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-size: 0.8125rem; font-weight: 700; background: rgb(var(--ink-1-c) / 0.08); }
+.ma-steps b { font-variant-numeric: tabular-nums; }
+.ma-steps span { color: var(--text-2); }
+.ma-steps p { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ma-frac { display: inline-flex; flex-direction: column; vertical-align: middle; margin-inline: 0.15em; text-align: center; line-height: 1.15; }
+.ma-frac > :first-child { border-bottom: 1.5px solid currentColor; padding-inline: 0.25em; }
+.ma-frac > :last-child { padding-inline: 0.25em; }
+.ma-matrices { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 0.9rem; font-size: 1.125rem; }
+.ma-matrix { display: inline-grid; gap: 0.35rem 1.1rem; padding: 0.55rem 0.9rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; border: solid var(--accent); border-width: 0 2.5px; border-radius: 12px; background: rgb(var(--accent-c) / 0.07); overflow-x: auto; max-width: 100%; }
