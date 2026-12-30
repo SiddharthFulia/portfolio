@@ -74,6 +74,7 @@ export const SHOTS = Object.fromEntries([
   // Seahorse valley, one zoom step every 0.8 s
   lab('fractal', { stage: 'canvas', css: COVER, clip: { secs: 5, still: 4, step: async (s, i) => { if (i % 16 === 12 && i < 80) await s.press(...(i === 12 ? [0.5018, 0.5527] : [0.5, 0.5])) } } }),
   lab('holographic', { view: [960, 540], css: '[data-shot] { padding: 0 !important }', prep: async (s) => { await s.move(0.61, 0.3); await s.wait(600) }, clip: { secs: 3, step: (s, i) => s.move(...ring(i, 60, 0.12, 0.3)) } }),
+  lab('flashlight', { view: [640, 360], stage: '.lab-dark', css: '[data-shot] > button { display: none }', prep: async (s) => { await s.move(...eight(0, 80)); await s.wait(700) }, clip: { secs: 4, fade: 0.4, step: (s, i) => s.move(...eight(i, 80)) } }),
 
   // Interactions
   lab('thinking-orbs', { view: [400, 225], stage: 'section[aria-label="Nine orb states"]', css: '[data-shot] { display: grid !important; grid-template-columns: repeat(3, auto) !important; place-content: space-evenly; gap: 14px 34px !important; font-size: 0 } [data-shot] > :nth-child(n+7), [data-shot] :not(canvas, :has(canvas)) { display: none !important } [data-shot] * { font-size: 0 !important } [data-shot] :has(canvas) { display: contents !important } [data-shot] canvas { zoom: 1.25 }', prep: async (s) => { await s.click('64 px'); await s.wait(1500) }, clip: { secs: 4, fade: 0.4 } }),

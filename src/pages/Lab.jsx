@@ -53,6 +53,7 @@ const HolographicCard        = lazy(() => import('../components/lab/HolographicC
 const AuroraEffect           = lazy(() => import('../components/lab/AuroraEffect'))
 const MorphingBlob           = lazy(() => import('../components/lab/MorphingBlob'))
 const Cube3D                 = lazy(() => import('../components/lab/Cube3D'))
+const Flashlight             = lazy(() => import('../components/lab/Flashlight'))
 const InfiniteMarquee        = lazy(() => import('../components/lab/InfiniteMarquee'))
 const NeonText               = lazy(() => import('../components/lab/NeonText'))
 const MagneticButton         = lazy(() => import('../components/lab/MagneticButton'))
@@ -83,6 +84,7 @@ const COMPONENTS = {
   matrix:          MatrixRain,
   fractal:         FractalExplorer,
   holographic:     HolographicCard,
+  flashlight:      Flashlight,
   'thinking-orbs': ThinkingOrbsGallery,
   magnetic:        MagneticButton,
   cube:            Cube3D,

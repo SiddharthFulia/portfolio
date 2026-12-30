@@ -1,0 +1,71 @@
+.room {
+  --radius: 190px;   /* of the light */
+  --darkness: 1;     /* 0.8 lets you guess what is there */
+  --color: #ffd08a;  /* of the bulb */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: min(62vh, 560px);
+  padding: 48px 24px 104px;
+  border-radius: 16px;
+  /* wallpaper, so that the light has something to fall on */
+  background:
+    radial-gradient(circle, #e3b04b 2px, transparent 3px) 0 0 / 56px 56px,
+    radial-gradient(circle, transparent 13px, #2f8f8a 14px, transparent 16px) 28px 28px / 56px 56px,
+    #14555a;
+  color: #fff6df;
+  font: 500 17px/1.5 system-ui, sans-serif;
+  text-align: center;
+  touch-action: pan-y; /* a finger leads the light and still scrolls the page */
+}
+.room :is(h2, p) { margin: 0; }
+.room h2 { font-size: clamp(28px, 6vw, 48px); font-weight: 700; line-height: 1.15; }
+
+/* The dark is twice as wide and as high as the room, with the light in its middle. So it
+   covers every corner wherever the light goes, and following is only a move: the page
+   below is never painted again. It lets every click through to what lies under it. */
+.dark {
+  position: absolute;
+  z-index: 1;
+  top: -100%;
+  left: -100%;
+  width: 200%;
+  height: 200%;
+  translate: 25% 21%; /* the light starts in the upper middle */
+  will-change: translate;
+  pointer-events: none;
+  background: radial-gradient(circle var(--radius),
+    color-mix(in srgb, var(--color) 20%, transparent),
+    color-mix(in srgb, var(--color) 9%, transparent) 38%,
+    rgb(0 0 0 / 0.45) 66%,
+    rgb(0 0 0 / 0.88) 86%,
+    #000);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.out .dark { opacity: var(--darkness); }
+
+.switch {
+  position: absolute;
+  z-index: 2; /* in front of the dark: the way out has to be seen */
+  bottom: 24px;
+  left: 50%;
+  translate: -50%;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color);
+  color: #1b1408;
+  font: 600 16px system-ui, sans-serif;
+  cursor: pointer;
+}
+.switch:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dark { transition: none; }
+}
