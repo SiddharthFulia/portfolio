@@ -43,7 +43,7 @@ export const rideValley = (strokes, { gravity, lineFriction }) => createRide(val
 export function demo() {
   const hills = (from, to, y, at = 0) => Array.from({ length: Math.round((to - from) / 40) + 1 }, (_, i) => [from + i * 40, y + i * 40 * 0.27 + 26 * (1 - Math.cos((at + i * 40) / 140))])
   const first = hills(120, 1240, 100), lip = first[first.length - 1]
-  const jump = [[lip[0] + 50, lip[1] + 6], [lip[0] + 100, lip[1] + 4]], edge = jump[1]
+  const jump = [[lip[0] + 44, lip[1] + 15], [lip[0] + 92, lip[1] + 21], [lip[0] + 140, lip[1] + 18]], edge = jump[2]
   const bank = [[90, 24], [180, 80], [290, 154], [400, 212], [520, 248], [640, 262]].map(([x, y]) => [edge[0] + x, edge[1] + y]), foot = bank[bank.length - 1]
   const r = 52, cx = foot[0] + 90, cy = foot[1] + 2 - r
   const loop = Array.from({ length: 15 }, (_, i) => { const a = Math.PI / 2 - (i + 0.5) * (Math.PI * 2 / 15); return [cx + r * Math.cos(a), cy + r * Math.sin(a)] })

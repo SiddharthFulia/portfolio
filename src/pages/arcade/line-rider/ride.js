@@ -397,7 +397,11 @@ export function createRide(level, strokes, { gravity = GRAVITY, drag = DRAG, har
       if (ride.state === 'crash') break
       lean()
       if (ride.state === 'ride') look()
-      else if (ride.state === 'done') { ride.v *= 1 - 4.5 * DT; ride.vx *= 1 - 4 * DT }
+      else if (ride.state === 'done') {
+        // He brakes and comes to stand just behind the flag.
+        ride.brake ??= Math.max(4.5, Math.sqrt(ride.vx * ride.vx + ride.vy * ride.vy) / 28)
+        ride.v *= 1 - ride.brake * DT; ride.vx *= 1 - ride.brake * DT
+      }
     }
     if (ride.state !== 'ride') return ride
     // He sits the way he slides.
@@ -426,6 +430,12 @@ export function createRide(level, strokes, { gravity = GRAVITY, drag = DRAG, har
       b.vx = (b.vx - nx * into * 1.35) * 0.86; b.vy = (b.vy - ny * into * 1.35) * 0.86; b.w *= 0.7
       b.x += nx * 0.4; b.y += ny * 0.4
     }
+  }
+
+  // How high the next line below him is, for his shadow.
+  ride.floor = (x) => {
+    const hit = meet(x, ride.y, x, ride.y + 170, 0.02)
+    return hit ? hit.path.pts[hit.seg][1] + hit.path.ty[hit.seg] * hit.d : null
   }
 
   // He starts on the ramp, a push behind him.
