@@ -1,6 +1,6 @@
 // The frame every game stands in (GameShell.jsx, GamePanel.jsx), in all games
-// and at five sizes: the goal is in sight before the first move, nothing is cut
-// off or wider than the screen, Pause shows one card and "Go on" takes it away,
+// and at six sizes: the goal is in sight before the first move, nothing is cut
+// off or wider than the screen, no word runs over the edge of its button, Pause shows one card and "Go on" takes it away,
 // and the game waits while its rules are open.
 //
 //   BASE_URL=http://localhost:4173 node scripts/smoke-game-frame.mjs [slug …]
@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import { chromium } from 'playwright'
 
 const BASE = process.env.BASE_URL || 'http://localhost:4173'
-const SIZES = [[1440, 900], [1366, 650], [390, 844], [360, 640], [844, 390]]
+const SIZES = [[1440, 900], [1366, 650], [1100, 700], [390, 844], [360, 640], [844, 390]]
 const all = [...fs.readFileSync(new URL('../src/components/arcade/gameRegistry.js', import.meta.url), 'utf8').matchAll(/slug: '([\w-]+)'/g)].map((m) => m[1])
 const games = process.argv.length > 2 ? process.argv.slice(2) : all
 
@@ -23,6 +23,14 @@ const frame = () => {
   if (![...document.querySelectorAll('.gp-goal, .game-says, .lr-goal, .game-bar-goal')].some(seen)) out.push('no goal in sight')
   if (stage.width < innerWidth * 0.5 || Math.min(stage.bottom, innerHeight) - Math.max(stage.top, 0) < innerHeight * 0.45) out.push(`the board shows ${Math.round(stage.width)} x ${Math.round(Math.min(stage.bottom, innerHeight) - stage.top)}`)
   for (const e of document.querySelectorAll('.gp *, .game-says, .game-bar *')) if (seen(e) && !e.closest('svg') && e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 2 && !e.matches('.gp-head p')) out.push(`cut: ${e.className} "${e.textContent.slice(0, 24)}"`)
+  for (const b of document.querySelectorAll('.game-shell button')) if (seen(b)) {
+    const box = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), range = document.createRange()
+    for (let n; (n = walk.nextNode());) if (n.data.trim() && seen(n.parentElement) && !n.parentElement.closest('svg, .sr-only')) {
+      range.selectNodeContents(n)
+      const r = range.getBoundingClientRect(), over = Math.max(box.left - r.left, r.right - box.right, box.top - r.top - 3, r.bottom - box.bottom - 3)
+      if (over > 1) out.push(`"${n.data.trim().slice(0, 24)}" stands ${Math.round(over)}px over the edge of its button`)
+    }
+  }
   return out
 }
 
