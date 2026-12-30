@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { notice } from "../../lib/notice";
 
+// Windows doesn't know every ending, so a HEIC, AVIF or WebP file can come without a kind. Its ending says it.
+const KINDS = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif", heic: "image/heic", heif: "image/heif", bmp: "image/bmp", tif: "image/tiff", tiff: "image/tiff", svg: "image/svg+xml", ico: "image/x-icon", jxl: "image/jxl" };
+export const typed = (file) => { const type = !file.type && KINDS[file.name.split(".").pop().toLowerCase()]; return type ? new File([file], file.name, { type, lastModified: file.lastModified }) : file; };
+
 const fits = (file, accept) => !accept || accept.split(",").map((a) => a.trim()).some((a) => (a.startsWith(".") ? file.name.toLowerCase().endsWith(a) : a.endsWith("/*") ? file.type.startsWith(a.slice(0, -1)) : file.type === a));
 
 export default function DropZone({ accept, many = false, open, title = many ? "Drop files here" : "Drop a file here", note, small = false, whole = true }) {
@@ -11,7 +15,7 @@ export default function DropZone({ accept, many = false, open, title = many ? "D
   const [over, setOver] = useState(false);
   const take = useRef(null);
   take.current = (list) => {
-    const all = [...list];
+    const all = [...list].map(typed);
     if (!all.length) return;
     const good = all.filter((f) => fits(f, accept));
     if (!good.length) { notice.warning(`${all[0].name} is not a kind of file this tool opens.`); return; }
