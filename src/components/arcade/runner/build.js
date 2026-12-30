@@ -521,10 +521,10 @@ export default function makeBuilder(body) {
     return onto(f, x * 0.36, p[1], z * 0.36, -x, 0, -z)
   }), width, look, by, lift)
   /** A strap over one shoulder (from = 1: the right one) and round the other hip. */
-  h.sling = (f, { from = 1, color, width = 0.014, slack = 0, low = 0.07, rough = 0.6 }) => {
-    const T = [from * 0.088, J.sh[0][1] + 0.07], L = [-from * 0.13, J.hips[1] + low], C = [(T[0] + L[0]) / 2, (T[1] + L[1]) / 2]
-    h.band(Array.from({ length: 33 }, (_, i) => {
-      const a = (i / 32) * PI * 2, d = [(T[0] - C[0]) * cos(a), (T[1] - C[1]) * cos(a), 0.2 * sin(a)]
+  h.sling = (f, { from = 1, color, width = 0.014, slack = 0, low = 0.07, out = 0.088, rough = 0.6 }) => {
+    const T = [from * out, J.sh[0][1] + 0.07], L = [-from * 0.13, J.hips[1] + low], C = [(T[0] + L[0]) / 2, (T[1] + L[1]) / 2]
+    h.band(Array.from({ length: 57 }, (_, i) => {
+      const a = (i / 56) * PI * 2, d = [(T[0] - C[0]) * cos(a), (T[1] - C[1]) * cos(a), 0.2 * sin(a)]
       return onto(f, C[0] + d[0] * 2, C[1] + d[1] * 2, 0.005 + d[2] * 2, -d[0], -d[1], -d[2])
     }), width, { color, rough }, h.belt, 0.005 + slack)
   }
@@ -550,7 +550,10 @@ export default function makeBuilder(body) {
   }
   /** The two straps of a bag. */
   h.shoulders = (f, color, width = 0.015) => {
-    for (const o of [-1, 1]) h.strap(f, Array.from({ length: 12 }, (_, k) => { const a = (k / 11) * PI; return [o * (0.115 - 0.012 * sin(a)), J.chest[1] - 0.07 + sin(a) * 0.185, cos(a) * 0.12] }), width, { color, rough: 0.6 }, h.belt)
+    for (const o of [-1, 1]) h.band(Array.from({ length: 25 }, (_, k) => {
+      const a = (k / 24) * PI * 1.1 - 0.05 * PI, y = sin(a), z = cos(a)
+      return onto(f, o * (0.118 - 0.016 * y), J.chest[1] - 0.05 + y * 0.4, z * 0.4, 0, -y, -z)
+    }), width, { color, rough: 0.6 }, h.belt, 0.006)
   }
 
   // ── things they carry ─────────────────────────────────────────────
