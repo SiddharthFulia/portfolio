@@ -9,6 +9,10 @@
 //
 // Beside the star stand two pictures of ten stars, one for each side. A marble
 // that comes home lights one of them.
+//
+// In a room (components/play) the star lies on the table of the room: `bare` leaves the
+// night out, and `goals` gives every side its goal, { 1: [holes], 2: … } for up to six,
+// as somebody sees it whose own goal is the upper point.
 import makeBakery from '../../../components/arcade/tabletop/bakery'
 import { TAU, calm, chance, inOut, keyMark, lively, soft } from '../../../components/arcade/tabletop/kit'
 import makeStage from '../../../components/arcade/tabletop/stage'
@@ -21,7 +25,7 @@ export const SPOTS = BOARD.nodes.map((n) => [n.x + n.z / 2, n.z * Math.sqrt(3) /
 export const BOX = { x: -7.11, y: -8.19, w: 14.22, h: 16.38 }
 const HOP_MS = 205, STEP_MS = 215
 const SIZE = 0.94 // a marble with its margin
-const GLOW = { [HUMAN]: '96 214 255', [AI]: '255 104 120' }
+const GLOW = { [HUMAN]: '96 214 255', [AI]: '255 104 120', 3: '112 236 146', 4: '255 208 92', 5: '202 146 255', 6: '230 240 255' }
 // Jumps go two holes far, so a marble only ever jumps between holes of one tone.
 const TONES = ['#fbbf24', '#34d399', '#c4b1ff', '#e2e8f0']
 // The swan and the scorpion: ten stars each, and which of them are joined.
@@ -33,7 +37,8 @@ const RINGS = [{ r: 6.35, turn: 0.000021 }, { r: 8.75, turn: -0.000014 }, { r: 1
 // Which ring a planet rides on, where it starts and how large it is.
 const PLANETS = [[0, 0.55, 0.95], [1, 2.2, 1.5], [1, 5.6, 1.15]]
 
-export default function makeScene(canvas, box) {
+export default function makeScene(canvas, box, { bare: room = false, goals: homes = { [HUMAN]: goalOf(HUMAN), [AI]: goalOf(AI) } } = {}) {
+  const SIDES = Object.keys(homes).map(Number)
   const bakery = makeBakery(() => new Worker(new URL('./bake.worker.js', import.meta.url), { type: 'module' }), paint, 'chinese-checkers')
   const pics = {}
   let at = new Array(SPOTS.length).fill(null) // the marbles
@@ -42,7 +47,7 @@ export default function makeScene(canvas, box) {
   const comet = { x: 0, y: 0, a: 2.4, tail: [] }
 
   const glowOf = (rgb) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, `rgb(${rgb} / 1)`); f.addColorStop(0.25, `rgb(${rgb} / 0.5)`); f.addColorStop(0.6, `rgb(${rgb} / 0.12)`); f.addColorStop(1, `rgb(${rgb} / 0)`); g.fillStyle = f; g.fillRect(0, 0, 64, 64); return c }
-  const glows = { [HUMAN]: glowOf(GLOW[HUMAN]), [AI]: glowOf(GLOW[AI]), white: glowOf('225 240 255'), gold: glowOf('255 214 130') }
+  const glows = { ...Object.fromEntries(SIDES.map((side) => [side, glowOf(GLOW[side])])), white: glowOf('225 240 255'), gold: glowOf('255 214 130') }
   const glow = (g, kind, x, y, r, a = 1) => { g.globalAlpha = a; g.drawImage(glows[kind], x - r, y - r, r * 2, r * 2); g.globalAlpha = 1 }
 
   /* ── what stands still ─────────────────────────────────────── */
@@ -128,7 +133,7 @@ export default function makeScene(canvas, box) {
     g.globalCompositeOperation = 'source-over'
     g.setTransform(k, 0, 0, k, -left * k - x0, -top * k - y0)
     // Cups with a marble that is home shine in its colour.
-    for (const side of [HUMAN, AI]) for (const i of goalOf(side)) if (state.board[i] === side && at[i] && !at[i].way) { const [x, y] = SPOTS[i]; g.globalCompositeOperation = 'lighter'; glow(g, side, x, y, 0.95, 0.8); g.globalCompositeOperation = 'source-over'; g.strokeStyle = `rgb(${GLOW[side]})`; g.lineWidth = 0.05; g.beginPath(); g.arc(x, y, 0.49, 0, TAU); g.stroke() }
+    for (const side of SIDES) for (const i of homes[side]) if (state.board[i] === side && at[i] && !at[i].way) { const [x, y] = SPOTS[i]; g.globalCompositeOperation = 'lighter'; glow(g, side, x, y, 0.95, 0.8); g.globalCompositeOperation = 'source-over'; g.strokeStyle = `rgb(${GLOW[side]})`; g.lineWidth = 0.05; g.beginPath(); g.arc(x, y, 0.49, 0, TAU); g.stroke() }
     if (state.move && shown.settled) {
       const way = state.move.path.map((i) => SPOTS[i])
       for (const [color, wide] of [['rgb(2 6 30 / 0.75)', 0.15], ['#ffe39a', 0.07]]) {
@@ -148,10 +153,10 @@ export default function makeScene(canvas, box) {
     const half = Math.min(30, view.k * 0.5), w = Math.ceil(view.w * half / 8) * 8, h = Math.ceil(view.h * half / 8) * 8, big = Math.max(40, Math.min(112, Math.ceil(view.k * 1.15 / 8) * 8)), unit = Math.round(Math.min(70, view.k * (view.k < 40 ? 1.25 : 1)) / 4) * 4
     const list = [
       ['star', ['star', unit]],
-      ...[HUMAN, AI].map((side) => [`marble${side}`, ['marble', big, side]]),
+      ...SIDES.map((side) => [`marble${side}`, ['marble', big, side]]),
       ['gloss', ['gloss', big]],
-      ['sky', ['sky', w, h, Math.round(w / view.w * 100) / 100, Math.round(view.left * 100) / 100, Math.round(view.top * 100) / 100]],
-      ...[0, 1, 2, 3].map((n) => [`planet${n}`, ['planet', 110, n]]),
+      ...(room ? [] : [['sky', ['sky', w, h, Math.round(w / view.w * 100) / 100, Math.round(view.left * 100) / 100, Math.round(view.top * 100) / 100]],
+        ...[0, 1, 2, 3].map((n) => [`planet${n}`, ['planet', 110, n]])]),
     ]
     const names = new Map(list.map(([as, how]) => [JSON.stringify(how), as]))
     bakery.bake(list.map(([, how]) => how), (_, c, key) => {
@@ -168,7 +173,7 @@ export default function makeScene(canvas, box) {
   const sized = (view) => {
     queueMicrotask(() => { // stage exists by then
       if (!state) return
-      arrange(view); paintBack(view); paintRings(view)
+      if (!room) { arrange(view); paintBack(view); paintRings(view) }
       bare = null; lain = null; farAt = -1e9
       clearTimeout(waiting)
       if (!Object.keys(pics).length) order(view); else waiting = setTimeout(() => order(stage.view), 160)
@@ -177,7 +182,7 @@ export default function makeScene(canvas, box) {
   }
 
   /* ── moves ─────────────────────────────────────────────────── */
-  const deal = (board) => {
+  const deal = (board, softly) => {
     const t = stage.clock, free = at.filter(Boolean), old = at
     at = new Array(SPOTS.length).fill(null)
     let moved = 0
@@ -186,14 +191,14 @@ export default function makeScene(canvas, box) {
       if (!v || at[i]) return
       const [x, y] = SPOTS[i], k = free.findIndex((m) => m.side === v), m = k >= 0 ? free.splice(k, 1)[0] : marble(v, i)
       at[i] = m
-      if (calm.matches) { m.x = x; m.y = y } else { m.way = { pts: [[m.x, m.y], [x, y]], at: t + Math.random() * 260, ms: 430, high: 1.1, fx: m.roll }; moved++ }
+      if (calm.matches) { m.x = x; m.y = y } else { m.way = { pts: [[m.x, m.y], [x, y]], at: t + (softly ? 0 : Math.random() * 260), ms: softly ? 260 : 430, high: softly ? 0.3 : 1.1, fx: m.roll }; moved++ }
     })
-    if (moved) sounds.sweep(moved)
-    quiet = t + (calm.matches ? 0 : 700)
+    if (moved && !softly) sounds.sweep(moved)
+    quiet = t + (calm.matches ? 0 : softly ? 260 : 700)
     lit = { [HUMAN]: 0, [AI]: 0 }; flying = []; meteors = []; farAt = -1e9
   }
   const play = ({ side, path, pulled }, before) => {
-    const t = stage.clock, from = path[0], to = path.at(-1), m = at[from], red = side === AI
+    const t = stage.clock, from = path[0], to = path.at(-1), m = at[from], red = side % 2 === 0
     if (!m) return
     at[from] = null
     at[to] = m
@@ -209,7 +214,7 @@ export default function makeScene(canvas, box) {
       // The marbles it leaps over feel it.
       if (jump) path.slice(1).forEach((i, n) => { const [x, y] = SPOTS[path[n]], [u, v] = SPOTS[i], over = at.find((o) => o && o !== m && Math.hypot(o.x - (x + u) / 2, o.y - (y + v) / 2) < 0.2); if (over) over.jig = t + (pulled ? 0 : ms * (n + 0.35)) })
     }
-    const goal = goalOf(side)
+    const goal = homes[side]
     if (goal.includes(to) && !goal.includes(from)) {
       const n = before[side] + 1
       sounds.home(n, (last + 60) / 1000)
@@ -222,8 +227,10 @@ export default function makeScene(canvas, box) {
     const first = shown.game === undefined, was = state
     state = next
     if (first) { next.board.forEach((v, i) => { if (v) at[i] = marble(v, i) }); queueMicrotask(() => sized(stage.view)) } else if (shown.game !== next.game) deal(next.board)
-    else if (next.step !== shown.step && next.move) play(next.move, was.home)
-    if (next.over && !shown.over && lively()) for (let i = 0; i < 16; i++) meteors.push({ at: Math.max(stage.clock, quiet) + 300 + i * 170, x: chance(i + next.step), y: chance(i * 3 + next.step) * 0.7 })
+    else if (next.step !== shown.step && next.move && !next.back) play(next.move, was.home)
+    // After a broken line, a move that was refused, or somebody who has left with their marbles.
+    if (room && next.board.some((v, i) => v !== (at[i]?.side ?? 0))) deal(next.board, true)
+    if (next.over && !shown.over && !room && lively()) for (let i = 0; i < 16; i++) meteors.push({ at: Math.max(stage.clock, quiet) + 300 + i * 170, x: chance(i + next.step), y: chance(i * 3 + next.step) * 0.7 })
     shown = { game: next.game, step: next.step, over: next.over, settled: false }
     lain = null
     stage.wake()
@@ -279,13 +286,13 @@ export default function makeScene(canvas, box) {
   }
 
   const draw = (g, view, t, dt) => {
-    if (!state || !back) return null
+    if (!state || (!back && !room)) return null
     if (state.over && t > quiet + 700 && lit[state.over.winner] < 10) { lit[state.over.winner] = 10; farAt = -1e9 } // the winner's picture is complete
     const alive = lively(), open = Boolean(state.mine) && t >= quiet
     let busy = false
-    if (t - farAt > (moving ? 240 : 60) || t < farAt) paintFar(view, t, alive)
+    if (!room && (t - farAt > (moving ? 240 : 60) || t < farAt)) paintFar(view, t, alive)
     g.setTransform(1, 0, 0, 1, 0, 0)
-    g.drawImage(far, 0, 0)
+    if (room) g.clearRect(0, 0, view.px, view.py); else g.drawImage(far, 0, 0)
     g.setTransform(view.k, 0, 0, view.k, -view.left * view.k, -view.top * view.k)
     PLANETS.forEach(([n, a, s], i) => {
       const pic = pics[`planet${i}`], { r, turn } = RINGS[n], b = t * turn * 5 + a, x = Math.cos(b) * r, y = Math.sin(b) * r
@@ -297,7 +304,7 @@ export default function makeScene(canvas, box) {
       if (i === 1) band(0, 'rgb(250 226 176 / 0.9)')
       if (i === 0 && pics.planet3) { const q = t * 0.0007, mx = x + Math.cos(q) * 0.95, my = y + Math.sin(q) * 0.95; g.drawImage(pics.planet3, mx - 0.17, my - 0.17, 0.34, 0.34) }
     })
-    if (alive && t > nextMeteor) { meteors.push({ at: t, x: Math.random(), y: Math.random() * 0.6 }); nextMeteor = t + 6000 + Math.random() * 9000 }
+    if (alive && !room && t > nextMeteor) { meteors.push({ at: t, x: Math.random(), y: Math.random() * 0.6 }); nextMeteor = t + 6000 + Math.random() * 9000 }
     meteors = meteors.filter((m) => t - m.at < 900)
     for (const m of meteors) {
       const p = (t - m.at) / 900
@@ -336,7 +343,7 @@ export default function makeScene(canvas, box) {
 
     // Where the marbles have to go: the point across shines while you hold one.
     if (open && (state.pick >= 0 || !state.begun)) {
-      const up = state.turn === HUMAN ? -1 : 1, beat = alive ? 0.55 + 0.45 * Math.sin(t * 0.004) : 0.8
+      const up = room || state.turn === HUMAN ? -1 : 1, beat = alive ? 0.55 + 0.45 * Math.sin(t * 0.004) : 0.8
       const w = POINT / Math.sqrt(3)
       g.strokeStyle = `rgb(${GLOW[state.turn]} / ${0.35 + beat * 0.55})`; g.lineWidth = 0.13; g.lineJoin = 'round'
       g.beginPath(); g.moveTo(-w / 2, up * POINT / 2); g.lineTo(0, up * POINT); g.lineTo(w / 2, up * POINT / 2); g.stroke()
@@ -401,6 +408,7 @@ export default function makeScene(canvas, box) {
       g.globalCompositeOperation = 'source-over'
     }
     moving = busy
+    if (room) return busy ? 'all' : alive && (goals.size || state.over || (open && !state.begun)) ? 'some' : null
     return busy || farAt < 0 ? 'all' : alive ? 'some' : null
   }
 
