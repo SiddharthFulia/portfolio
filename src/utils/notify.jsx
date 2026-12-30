@@ -3,6 +3,7 @@ import {
   CheckCircleFilled, CloseCircleFilled, InfoCircleFilled,
   LoadingOutlined, CloudUploadOutlined, AudioFilled, CloseOutlined,
 } from '@ant-design/icons'
+import { plain } from '../lib/plainError'
 
 // Single source of truth for toasts. Wraps AntD's `notification` so every
 // banner across the app has the same look in the theme of the page — slides in from
@@ -34,20 +35,9 @@ const descStyle  = { color: 'var(--luxe-fg-muted)', fontSize: 14, lineHeight: 1.
 // A cross of the usual size that a finger can hit.
 const closeIcon = <><CloseOutlined /><span aria-hidden style={{ position: 'absolute', inset: -12 }} /></>
 
-// What request.js says when the server gave no reason of its own.
-const inWords = (desc) => {
-  const status = typeof desc === 'string' && Number(/^Request failed: (\d{3})$/.exec(desc)?.[1])
-  if (!status) return desc
-  if (status === 429) return 'Too many requests just now. Wait a minute, then try again.'
-  if (status === 413) return 'That file is too large.'
-  if (status === 404) return 'It is no longer there.'
-  if (status === 401 || status === 403) return 'This part is locked for visitors.'
-  return 'The server did not answer properly. Try again in a minute.'
-}
-
 const make = ({ title, desc, icon, accent, key, duration }) => ({
   message: <span style={titleStyle}>{title}</span>,
-  description: <span style={descStyle}>{accent === 'error' ? inWords(desc) : desc}</span>,
+  description: <span style={descStyle}>{accent === 'error' ? plain(desc) : desc}</span>,
   icon,
   closeIcon,
   style: {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useMemo } from 'react'
 import { fetchJobLogs } from '../api/ai'
 import AgentPlan from './luxe/AgentPlan'
 import { plainLog } from './aiVideo/logText'
+import { unparsed } from '../lib/plainError'
 
 /**
  * JobLogsAgentPlan — polls /api/job-logs/:lane/:jobId and renders the stream
@@ -247,10 +248,10 @@ export default function JobLogsAgentPlan({
       {(progressMessage || error || noLogsYet) && (
         <div className="px-4 py-2 border-b border-line/80 bg-cyan-500/5">
           {progressMessage && (
-            <p className="text-xs text-ink-2">{progressMessage}</p>
+            <p className="text-xs text-ink-2">{unparsed(progressMessage)}</p>
           )}
           {error && (
-            <p className="text-xs text-rose-400 mt-1">{error}</p>
+            <p className="text-xs text-rose-400 mt-1">{unparsed(error)}</p>
           )}
           {noLogsYet && !progressMessage && !error && (
             <p className="text-xs text-ink-2">{waitingLabel}</p>

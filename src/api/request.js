@@ -1,4 +1,5 @@
 import { requireVaultUnlock } from '../contexts/VaultContext';
+import { readAnswer, unparsed } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
 
@@ -67,7 +68,7 @@ export async function get(endpoint, params = {}, options = {}) {
     let msg = `Request failed: ${res.status}`;
     try {
       const body = await res.json();
-      if (body?.message) msg = body.message;
+      if (body?.message) msg = unparsed(body.message);
     } catch {}
 
     const err = new Error(msg);
@@ -75,12 +76,7 @@ export async function get(endpoint, params = {}, options = {}) {
     throw err;
   }
 
-  const contentType = res.headers.get('content-type') || '';
-  if (contentType.includes('text/html')) {
-    throw new Error('Service returned HTML instead of data — may be temporarily down.');
-  }
-
-  return res.json();
+  return readAnswer(res);
 }
 
 export async function post(endpoint, body = {}, options = {}) {
@@ -98,7 +94,7 @@ export async function post(endpoint, body = {}, options = {}) {
     let data = null;
     try {
       const b = await res.json();
-      if (b?.message) msg = b.message;
+      if (b?.message) msg = unparsed(b.message);
       data = b?.data;
     } catch {}
     const err = new Error(msg);
@@ -106,7 +102,7 @@ export async function post(endpoint, body = {}, options = {}) {
     err.data = data; // e.g. { kind: 'busy' } from the picture tools
     throw err;
   }
-  return res.json();
+  return readAnswer(res);
 }
 
 export async function del(endpoint, options = {}) {
@@ -119,12 +115,12 @@ export async function del(endpoint, options = {}) {
   const res = await withVaultRetry(runRequest);
   if (!res.ok) {
     let msg = `Request failed: ${res.status}`;
-    try { const b = await res.json(); if (b?.message) msg = b.message; } catch {}
+    try { const b = await res.json(); if (b?.message) msg = unparsed(b.message); } catch {}
     const err = new Error(msg);
     err.status = res.status;
     throw err;
   }
-  return res.json();
+  return readAnswer(res);
 }
 
 export async function patch(endpoint, body = {}, options = {}) {
@@ -138,10 +134,10 @@ export async function patch(endpoint, body = {}, options = {}) {
   const res = await withVaultRetry(runRequest);
   if (!res.ok) {
     let msg = `Request failed: ${res.status}`;
-    try { const b = await res.json(); if (b?.message) msg = b.message; } catch {}
+    try { const b = await res.json(); if (b?.message) msg = unparsed(b.message); } catch {}
     const err = new Error(msg);
     err.status = res.status;
     throw err;
   }
-  return res.json();
+  return readAnswer(res);
 }

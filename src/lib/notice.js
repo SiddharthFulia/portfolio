@@ -20,6 +20,8 @@
 //
 // No external store dep — a hand-rolled pub-sub keeps the bundle small.
 
+import { plain } from './plainError'
+
 let _id = 0
 let _items = []        // [{ id, type, text, duration }]
 const _listeners = new Set()
@@ -30,7 +32,8 @@ function _emit() {
 
 function _push(type, text, opts = {}) {
   if (text == null || text === '') return null
-  const safeText = typeof text === 'string' ? text : String(text)
+  const said = typeof text === 'string' ? text : String(text)
+  const safeText = type === 'error' || type === 'warning' ? plain(said) : said
   const duration = typeof opts.duration === 'number'
     ? opts.duration
     : (type === 'error' ? 0 : type === 'warning' ? 10 : 6)
