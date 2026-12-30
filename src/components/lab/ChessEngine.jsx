@@ -4,6 +4,7 @@ import {
   createBoard, countPosition, positionKey, makeMove, undoMove, generateLegalMoves, isInCheck, evaluate,
   orderMoves, alphaBeta, searchBestMove, moveToAlg, cloneState,
 } from './chessSearch'
+import { Choice } from './kit'
 
 // ─── Piece theme catalog ─────────────────────────────────────────────
 // Each theme returns CSS styles applied to the rendered piece span. Glyphs
@@ -966,50 +967,9 @@ export default function ChessEngine() {
                 Take back
               </button>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '0.75rem', color: 'var(--luxe-fg-muted)', whiteSpace: 'nowrap' }}>AI Depth:</span>
-              <div style={{ display: 'flex', gap: '4px', flex: 1 }}>
-                {[1, 2, 3, 4].map(d => (
-                  <button
-                    key={d}
-                    onClick={() => setAiDepth(d)}
-                    style={{
-                      flex: 1, padding: '4px 0',
-                      background: d === aiDepth ? '#3b82f6' : 'var(--luxe-surface)',
-                      border: d === aiDepth ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '4px', color: d === aiDepth ? '#fff' : 'var(--luxe-fg-muted)',
-                      fontWeight: 600, cursor: 'pointer', fontSize: '0.75rem',
-                      transition: 'background 0.15s, border-color 0.15s, color 0.15s',
-                    }}
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {/* Piece theme picker — purely cosmetic. Persisted to localStorage. */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '0.75rem', color: 'var(--luxe-fg-muted)', whiteSpace: 'nowrap' }}>Pieces:</span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', flex: 1, minWidth: 0 }}>
-                {Object.entries(PIECE_THEMES).map(([id, t]) => (
-                  <button
-                    key={id}
-                    onClick={() => setPieceTheme(id)}
-                    title={t.desc}
-                    style={{
-                      flex: '1 0 auto', padding: '4px 6px',
-                      background: id === pieceTheme ? '#7c3aed' : 'var(--luxe-surface)',
-                      border: id === pieceTheme ? '1px solid #a78bfa' : '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '4px', color: id === pieceTheme ? '#fff' : 'var(--luxe-fg-muted)',
-                      fontWeight: 600, cursor: 'pointer', fontSize: '0.7rem',
-                      transition: 'background 0.15s, border-color 0.15s, color 0.15s',
-                    }}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <Choice label='Moves it looks ahead' cell={44} value={aiDepth} onChange={setAiDepth} options={[1, 2, 3, 4]} />
+            <Choice label='Pieces' className='mt-3' value={pieceTheme} onChange={setPieceTheme}
+              options={Object.entries(PIECE_THEMES).map(([key, t]) => ({ key, label: t.label, title: t.desc }))} />
           </div>
 
           {/* AI Info */}
