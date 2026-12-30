@@ -114,7 +114,7 @@ export default {
           notes: { pairs: [...notes].sort((a, b) => a[0] - b[0]).map(([p, xs]) => [p, xs.map((x) => x[1]).join(', ')]), tone: { now: who.filter((p) => notes.has(p)) } },
           follows: { pairs: [...follows].filter(([, s]) => s.size).map(([p, s]) => [p, [...s].join(', ')]) },
           pile: { rows: [pile.map((x) => x[1]), pile.map((x) => x[0])], left: ['note', 'time'], tone: Object.fromEntries(Object.entries(tone).map(([k, cols]) => [k, cols.flatMap((c) => [[0, c], [1, c]])])) } })
-        yield draw('begin', `Nobody has written anything. A feed shows ${show === 1 ? 'one note' : `up to ${show} notes`}.`)
+        yield draw('begin', `A feed shows the newest ${show === 1 ? 'note' : `${show} notes`} by a member and those they follow. This way collects all their notes and sorts them.`)
         for (const [verb, a, b] of calls) {
           pile = []
           if (verb === 'newest') {
@@ -296,7 +296,7 @@ class Feed {
           notes: { rows: [notes.map((x) => x[0]), notes.map((x) => x[1])], left: ['by', 'note'], tone: Object.fromEntries(Object.entries(tone).map(([k, cols]) => [k, cols.flatMap((c) => [[0, c], [1, c]])])) },
           follows: { pairs: [...follows].filter(([, s]) => s.size).map(([p, s]) => [p, [...s].join(', ')]) },
           found: { cells: found, tone: {} } })
-        yield draw('begin', 'The common list is empty, and nobody follows anybody.')
+        yield draw('begin', 'All notes go into one list, in the order of time. For a feed we walk back from its end and take what counts.')
         for (const [verb, a, b] of calls) {
           found = []
           if (verb === 'newest') {
@@ -485,7 +485,7 @@ class Feed {
           heap: { rows: [heap.map((x) => x.note), heap.map((x) => x.by), heap.map((x) => x.time)], left: ['note', 'by', 'time'], tone: Object.fromEntries(Object.entries(tone).map(([k, cols]) => [k, cols.flatMap((c) => [[0, c], [1, c], [2, c]])])) },
           found: { cells: found } })
         const put = (p, i) => { const x = { by: p, i, time: notes.get(p)[i][0], note: notes.get(p)[i][1] }; heap = [...heap, x].sort((a, b) => b.time - a.time); return heap.indexOf(x) }
-        yield draw('begin', 'There are no notes yet. Each member will get a list of their own.')
+        yield draw('begin', 'Each member has a list of notes, sorted by time. So only the last note of each can be the newest. All others may wait.')
         for (const [verb, a, b] of calls) {
           heap = []
           found = []

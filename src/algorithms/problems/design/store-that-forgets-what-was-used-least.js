@@ -91,7 +91,7 @@ export default {
           const all = [...notes], cols = all.map(([k], i) => (keys.includes(k) ? i : -1)).filter((i) => i >= 0)
           return { at, say, vars: { time, notes: notes.size }, board: { rows: ['value', 'uses', 'last'].map((f) => all.map(([, n]) => n[f])), top: all.map(([k]) => k), left: ['value', 'marks', 'last use'], tone: tone ? { [tone]: cols.flatMap((c) => [0, 1, 2].map((r) => [r, c])) } : {} } }
         }
-        yield draw('begin', `The board is empty and has room for ${fits(room)}. The clock stands at 0.`)
+        yield draw('begin', `Which note has to go when the board is full? For this each note gets its marks and the time of its last use. There is room for ${fits(room)}.`)
         for (const [verb, key, value] of calls) {
           const note = notes.get(key)
           if (verb === 'get' && !note) {
@@ -313,7 +313,7 @@ class TallyStore {
           slips.sort((a, b) => a[0] - b[0] || a[1] - b[1])
           return slips.indexOf(slip)
         }
-        yield draw('begin', `No note is pinned up, and the heap is empty. There is room for ${fits(room)}.`)
+        yield draw('begin', `A heap always hands out its smallest slip. Each use writes one, so the note that has to go comes up first. Room for ${fits(room)}.`)
         for (const [verb, key, value] of calls) {
           const note = notes.get(key)
           if (verb === 'get' && !note) {
@@ -572,7 +572,7 @@ class TallyStore {
         const draw = (at, say, tone, key, row) => ({ at, say, vars: { fewest, notes: notes.size }, board: { pairs: [...notes].map(([k, n]) => [k, n.value]), tone: key === undefined ? {} : { [tone]: [key] } }, rows: { pairs: [...rows].filter(([, keys]) => keys.length).sort((a, b) => a[0] - b[0]).map(([n, keys]) => [name(n), keys.join(', ')]), tone: row ? { [tone]: [name(row)] } : {} } })
         const put = (n, key) => rows.set(n, [...(rows.get(n) ?? []), key])
         const take = (n, key) => rows.set(n, rows.get(n).filter((k) => k !== key))
-        yield draw('begin', `No rows yet. There is room for ${fits(room)}.`)
+        yield draw('begin', `Notes with equally many marks will stand in one row. Then the one that has to go is the first of the lowest row. Room for ${fits(room)}.`)
         for (const [verb, key, value] of calls) {
           const note = notes.get(key)
           if (verb === 'get' && !note) {

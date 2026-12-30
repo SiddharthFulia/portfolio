@@ -90,7 +90,7 @@ export default {
       *steps({ calls }) {
         const belt = [], out = []
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars: { parcels: belt.length, ...vars }, belt: { cells: belt, tone } })
-        yield draw('begin', 'The belt is empty.')
+        yield draw('begin', 'Parcels come in at the back and leave in front. When somebody asks for the heaviest, we look at all of them.')
         for (const [verb, kg] of calls) {
           if (verb === 'load') {
             belt.push(kg)
@@ -221,7 +221,7 @@ class Belt {
         let newest = 0
         const top = (s) => (s.length ? [s.length - 1] : [])
         const draw = (at, say, a = {}, b = {}, vars = {}) => ({ at, say, vars: { newest, ...vars }, first: { cells: first, tone: a }, second: { cells: second, tone: b }, notes: { cells: notes, tone: b } })
-        yield draw('begin', 'Both stacks are empty. newest is the largest weight in the first stack, 0 for now.')
+        yield draw('begin', 'New parcels go onto the first stack and leave from the second. newest is the largest weight in the first one, 0 for now.')
         for (const [verb, kg] of calls) {
           if (verb === 'load') {
             const more = kg > newest
@@ -399,7 +399,7 @@ class Belt {
       *steps({ calls }) {
         const belt = [], hopes = [], out = []
         const draw = (at, say, a = {}, b = {}, vars = {}) => ({ at, say, vars: { parcels: belt.length, ...vars }, belt: { cells: belt, tone: a }, hopes: { cells: hopes, tone: b } })
-        yield draw('begin', 'Both queues are empty.')
+        yield draw('begin', 'Next to the belt we keep a second queue: only the parcels that can still become the heaviest one day.')
         for (const [verb, kg] of calls) {
           if (verb === 'load') {
             belt.push(kg)

@@ -101,7 +101,7 @@ export default {
       *steps({ calls }) {
         const tickets = [], out = []
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars: { size: tickets.length, ...vars }, drum: { cells: tickets, tone } })
-        yield draw('begin', 'The drum is empty.')
+        yield draw('begin', 'All tickets lie in one list. To add or remove one, we first have to search whether and where it is there.')
         for (const [verb, x] of calls) {
           if (verb === 'pick') {
             out.push(tickets[x])
@@ -250,7 +250,7 @@ class Drum {
       *steps({ calls }) {
         const tickets = [], place = new Map(), out = []
         const draw = (at, say, tone = {}, mapTone = {}, vars = {}) => ({ at, say, vars: { size: tickets.length, ...vars }, drum: { cells: tickets, tone }, place: { pairs: [...place], tone: mapTone } })
-        yield draw('begin', 'The list is empty, and so is the map.')
+        yield draw('begin', 'The list tells which ticket lies at a place, the map tells at which place a ticket lies. So nothing has to be searched.')
         for (const [verb, x] of calls) {
           if (verb === 'pick') {
             out.push(tickets[x])

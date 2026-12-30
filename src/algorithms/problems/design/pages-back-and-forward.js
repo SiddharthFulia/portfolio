@@ -85,7 +85,7 @@ export default {
         let now = start
         const top = (s) => (s.length ? [s.length - 1] : [])
         const draw = (at, say, tone, vars = {}) => ({ at, say, vars, behind: { cells: behind, tone: tone === 'forward' ? { good: top(behind) } : {} }, now: { cells: [now], tone: { now: [0] } }, ahead: { cells: ahead, tone: tone === 'back' ? { good: top(ahead) } : {} } })
-        yield draw('begin', `You begin at page ${start}. Both stacks are empty.`)
+        yield draw('begin', `You are at page ${start}. A stack is a pile: the last page laid on is taken first. One pile is for the way back, one for the way forward.`)
         for (const [verb, x] of calls) {
           if (verb === 'visit') {
             const lost = ahead.length
@@ -255,7 +255,7 @@ class Reader {
         const trail = [start], out = []
         let place = 0, last = 0
         const draw = (at, say, vars = {}, tone = 'now') => ({ at, say, vars: { place, last, ...vars }, trail: { cells: trail, at: { place, last }, tone: { gone: range(last + 1, trail.length), [tone]: [place] } } })
-        yield draw('begin', `The trail holds only page ${start}. You stand at place 0, and that is also its end.`)
+        yield draw('begin', `The pages will stay where they are, only you move. place says where you stand, last where the trail ends. Both are 0 at page ${start}.`)
         for (const [verb, x] of calls) {
           const from = place
           if (verb === 'visit') {

@@ -93,7 +93,7 @@ export default {
       *steps({ calls }) {
         const book = new Map(), out = []
         const draw = (at, say, room, tone = {}, vars = {}) => { const list = book.get(room) ?? []; return { at, say, vars: { ...(room === undefined ? {} : { room }), ...vars }, days: { cells: list.map(([d]) => d), tone }, prices: { cells: list.map(([, p]) => p), tone } } }
-        yield draw('begin', 'The book is empty. Each room will get a list of its own.')
+        yield draw('begin', 'Each room gets a list of its changes. For a question we need the last change that is not later than the day.')
         for (const [verb, room, day, price] of calls) {
           const list = book.get(room) ?? []
           if (verb === 'change') {
@@ -205,7 +205,7 @@ class PriceBook {
       *steps({ calls }) {
         const book = new Map(), out = []
         const draw = (at, say, room, tone = {}, vars = {}, pointers = {}) => { const list = book.get(room) ?? []; return { at, say, vars: { ...(room === undefined ? {} : { room }), ...vars }, days: { cells: list.map(([d]) => d), at: pointers, tone }, prices: { cells: list.map(([, p]) => p), tone } } }
-        yield draw('begin', 'No room has a list yet.')
+        yield draw('begin', 'The changes of a room come in the order of time, so its list is sorted. That lets a question skip half of it with one look.')
         for (const [verb, room, day, price] of calls) {
           const list = book.get(room) ?? []
           if (verb === 'change') {

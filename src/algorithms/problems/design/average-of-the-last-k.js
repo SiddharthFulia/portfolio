@@ -80,7 +80,7 @@ export default {
       *steps({ k, calls }) {
         const all = [], out = []
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars: { k, ...vars }, all: { cells: all, tone, span: vars.first === undefined ? {} : { 'added up': [vars.first, all.length - 1] } } })
-        yield draw('begin', `The list is empty. The last ${k === 1 ? 'number counts' : `${k} numbers count`}.`)
+        yield draw('begin', `After each number we want the sum of the last ${k === 1 ? 'one' : k}. This way adds them up anew each time.`)
         for (const [, x] of calls) {
           all.push(x)
           yield draw('add', `${x} arrives and goes to the end of the list.`, { now: [all.length - 1] })
@@ -180,7 +180,7 @@ class LastValues {
         const all = [], queue = [], out = []
         let sum = 0
         const draw = (at, say, tone = {}, vars = {}) => ({ at, say, vars: { k, sum, ...vars }, all: { cells: all, tone: { gone: range(0, all.length - queue.length) } }, queue: { cells: queue, tone } })
-        yield draw('begin', 'The queue is empty, and the sum is 0.')
+        yield draw('begin', 'From one answer to the next only two numbers change: one comes, one goes. So keep the sum, and a queue that knows who goes next.')
         for (const [, x] of calls) {
           const before = sum
           all.push(x)
@@ -299,7 +299,7 @@ class LastValues {
         const all = [], ring = Array(k).fill(0), out = []
         let sum = 0
         const draw = (at, say, tone = {}, pointers = {}, vars = {}) => ({ at, say, vars: { k, sum, ...vars }, all: { cells: all, tone: { gone: range(0, Math.max(0, all.length - k)) } }, ring: { cells: ring, at: pointers, tone } })
-        yield draw('begin', `${k === 1 ? 'One place' : `${k} places`}, all 0. The sum is 0 as well.`)
+        yield draw('begin', `Only ${k === 1 ? 'one number counts, so one place is' : `${k} numbers count, so ${k} places are`} enough. Each new number is written over the oldest one.`)
         for (const [n, [, x]] of calls.entries()) {
           const place = n % k, old = ring[place], before = sum
           all.push(x)
