@@ -12,8 +12,7 @@
 @keyframes sk-glint { 0%, 100% { opacity: 0; transform: scaleX(0.3); } 50% { opacity: 0.8; transform: scaleX(1); } }
 @media (max-width: 1023px) { .sk[data-hall='3'] .sk-air { display: none; } }
 
-.sk-make { width: 100%; min-height: 44px; }
-.sk-map .lm-in > .sk-make { width: auto; justify-self: center; align-self: center; }
+.sk-make { justify-self: center; min-height: 44px; }
 .sk-mini { display: block; width: 100%; height: 100%; }
 .sk-map .lm-art > .sk-mini:first-child { aspect-ratio: 5 / 4; }
 

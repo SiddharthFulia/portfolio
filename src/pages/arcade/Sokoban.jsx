@@ -28,7 +28,7 @@ import makeBoard from './sokoban/board'
 import { WAYS, decode, move, parse, solved, starsFor } from './sokoban/engine'
 import { HALLS } from './sokoban/halls'
 import { LEVELS, PAR } from './sokoban/levels'
-import nextStep from './sokoban/solver'
+import nextStep, { MOST } from './sokoban/solver'
 import './sokoban/sokoban.css'
 
 const RULES = [
@@ -38,7 +38,7 @@ const RULES = [
   { heading: 'Mouse and touch', body: 'Swipe for a step, and keep the finger down to walk on. Tap a spot to walk there. Tap the crate beside you to push it.' },
   { heading: 'Stars', body: 'Three stars for a solution within 75% of par, two within 110%, one for any solution. Every step counts as a move. The best result of each level is kept.' },
   { heading: 'Hints', body: 'A hint looks for a shortest solution and shows its next step. In the largest levels it may find none in the time it has, and then it does not count. You have 5, 3 or 1 hints per level on Easy, Medium and Hard.' },
-  { heading: 'Levels', body: 'Twenty levels in four halls, all of them open. You can also write one of your own and send it to somebody as a link.' },
+  { heading: 'Levels', body: 'Twenty levels in four halls, all of them open. Below the list of all levels you can make one of your own and send it to somebody as a link.' },
   { heading: 'Difficulty', body: 'The levels are the same on every difficulty. Easy raises par by 30% and lets you go back as far as you like. Hard lowers par by 20% and lets you go back 5 steps. With Custom you set all of it yourself.' },
 ]
 const DIFFICULTIES = {
@@ -116,7 +116,7 @@ export default function Sokoban() {
     if (was.won || was.hint?.busy) return
     if (hintsUsed >= cfg.hintBudget) { put({ ...was, hint: { text: `No hints left for this level. There ${cfg.hintBudget === 1 ? 'is' : 'are'} ${cfg.hintBudget || 'none'} on this difficulty.` } }); return }
     put({ ...was, hint: { busy: true, text: 'Looking for a way…' } })
-    think.current.ask([was.level]).then((to) => {
+    think.current.ask([was.level, MOST]).then((to) => {
       if (!to) { put({ ...now.current, hint: { text: 'No solution found from here. Take some steps back, or try without a hint.' } }); return }
       const [x, y] = was.level.player, way = Object.keys(WAYS).find((w) => WAYS[w][0] === to[0] - x && WAYS[w][1] === to[1] - y)
       put({ ...now.current, hint: { way, text: `Next step: ${board.current.wayOnStage(way)}.` } })
@@ -165,31 +165,32 @@ export default function Sokoban() {
     name, hue,
     levels: Array.from({ length: HALL }, (_, k) => { const i = h * HALL + k; return { name: LEVELS[i][0], art: <Mini level={MAPS[i]} hall={h} />, done: !!stars[i], stars: stars[i] || 0 } }),
   })), [open, stars])
-  const numbers = useMemo(() => (index < 0 || !cfg.showCounter ? [] : [{ label: 'Stars in reach', value: starsFor(won ? moves : moves + 1, PAR[index] * cfg.parLenience), of: 3, Icon: Star, gold: true }]), [cfg, moves, won, index])
+  const numbers = useMemo(() => (!wide || index < 0 || !cfg.showCounter ? [] : [{ label: won ? 'Stars' : 'Stars in reach', value: starsFor(won ? moves : moves + 1, PAR[index] * cfg.parLenience), of: 3, Icon: Star, gold: true }]), [wide, cfg, moves, won, index])
 
   const tools = (
-    <div className="game-tools" style={{ '--cols': wide ? 2 : 3 }}>
+    <div className="game-tools" data-list={!wide || undefined} style={{ '--cols': wide ? 2 : 3 }}>
       <Button icon={<Undo2 size={16} aria-hidden="true" />} disabled={!run.past.length} onClick={() => { onUndo(); board.current.sync() }}>Undo</Button>
       {!wide && <Button icon={<RotateCcw size={16} aria-hidden="true" />} onClick={restart}>Restart</Button>}
       <Button icon={<Lightbulb size={16} aria-hidden="true" />} disabled={won} onClick={askHint}>Hint</Button>
     </div>
   )
-  const make = <Button className="sk-make" icon={<PencilRuler size={16} aria-hidden="true" />} onClick={() => setOpen('editor')}>Make a level</Button>
 
   return (
     <GameShell
       title="Sokoban" goal="Push every crate onto a marked place." category="Strategy" hue={HALLS[run.hall].hue}
-      heading={index < 0 ? 'Own level' : `Level ${index + 1} of ${LEVELS.length}`} name={index < 0 ? undefined : `${LEVELS[index][0]}, ${HALLS[hall].name.toLowerCase()}`}
+      heading={index < 0 ? 'Own level' : `Level ${index + 1} of ${LEVELS.length}`} name={LEVELS[index]?.[0]}
       way={way} numbers={numbers}
       score={cfg.showCounter ? moves : null} scoreLabel="Moves" best={par ?? '—'} bestLabel="Par" trackBest={false}
       status={won ? 'won' : 'playing'} soundOn={soundOn} onSoundToggle={toggleSound} onRestart={restart}
       rules={RULES} controls={CONTROLS}
       difficulty={difficulty} onDifficultyChange={setDifficulty} customSchema={CUSTOM_SCHEMA} customValues={customValues} onCustomChange={setCustomValues}
-      footer={wide && <div className="tool-group">{tools}{make}</div>}
+      footer={wide && tools}
       overlay={
         open === 'map' ? (
           <div className="sk-map contents">
-            <LevelMap summary={<><Star size={17} fill="currentColor" aria-hidden="true" /> {got} of {LEVELS.length * 3} stars</>} parts={parts} here={index} onPick={load} onClose={() => setOpen(null)}>{make}</LevelMap>
+            <LevelMap summary={<><Star size={17} fill="currentColor" aria-hidden="true" /> {got} of {LEVELS.length * 3} stars</>} parts={parts} here={index} onPick={load} onClose={() => setOpen(null)}>
+              <Button className="sk-make" icon={<PencilRuler size={16} aria-hidden="true" />} onClick={() => setOpen('editor')}>Make a level</Button>
+            </LevelMap>
           </div>
         ) : open === 'editor' ? <Editor text={draft} onText={setDraft} onPlay={playOwn} onClose={() => setOpen(null)} />
           : shows ? (
