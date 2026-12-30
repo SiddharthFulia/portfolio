@@ -94,7 +94,7 @@ export default {
         const longest = Math.max(...chapters), average = Math.ceil(sum(chapters) / have)
         let limit = Math.max(longest, average)
         const draw = (at, say, vars, tone) => ({ at, say, vars: { limit, ...vars }, discs: { ...drawn(chapters, fill(chapters, limit)), at: { limit }, tone } })
-        yield draw('begin', `The longest chapter has ${longest} seconds, and ${sum(chapters)} seconds on ${discs(have)} are at least ${average} for one. Start with ${limit}.`, {}, {})
+        yield draw('begin', `Look for the shortest time that is enough. The longest chapter has ${longest} seconds, and ${sum(chapters)} on ${discs(have)} are at least ${average} for one. Start with ${limit}.`, {}, {})
         for (;;) {
           const row = fill(chapters, limit), needed = row.at(-1) + 1
           if (needed <= have) { yield draw('done', `With ${limit} seconds ${needed === have ? '' : 'only '}${needed === 1 ? '1 disc is' : `${needed} discs are`} needed. That is enough, and every shorter time was too short. The answer is ${limit}.`, { needed }, { good: range(0, row.length) }); return limit }
@@ -337,11 +337,11 @@ int playingTime(const vector<int>& chapters, int discs) {
         let lo = longest - 1, hi = total
         const scale = { from: lo, to: hi }
         const draw = (at, say, vars, times, limit, tone) => ({ at, say, vars: { lo, hi, ...vars }, times: { ...scale, ...times }, discs: { ...drawn(chapters, fill(chapters, limit)), at: { time: limit }, tone } })
-        yield draw('begin', `${lo} is too short, because the chapter with ${longest} would not fit. ${hi} is enough: that is everything on one disc.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, hi, {})
+        yield draw('begin', `Look for the shortest time that is enough. lo = ${lo} is too short, because the chapter with ${longest} would not fit. hi = ${hi} is enough: everything on one disc.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, hi, {})
         while (hi - lo > 1) {
           const middle = (lo + hi) >> 1, row = fill(chapters, middle), needed = row.at(-1) + 1, enough = needed <= have, was = { lo, hi }
           if (enough) hi = middle; else lo = middle
-          yield draw(enough ? 'enough' : 'short', `With ${middle} seconds ${needed === 1 ? '1 disc is' : `${needed} discs are`} needed, and ${have === 1 ? '1 is' : `${have} are`} there. ${enough ? `That is enough, so hi moves down to ${hi}` : `That is too short, so lo moves up to ${lo}`}.`, { middle, needed },
+          yield draw(enough ? 'enough' : 'short', `With ${middle} seconds ${needed === 1 ? '1 disc is' : `${needed} discs are`} needed, and ${have === 1 ? '1 is' : `${have} are`} there. ${enough ? `That is enough, and so is every longer time: hi moves down to ${hi}` : `That is too short, and so is every shorter time: lo moves up to ${lo}`}.`, { middle, needed },
             { at: { middle }, points: [was.lo, middle, was.hi], span: { open: [was.lo, was.hi] }, tone: { bad: enough ? [was.lo] : [was.lo, middle], good: enough ? [middle, was.hi] : [was.hi] } }, middle, enough ? { kept: range(0, row.length) } : { kept: row.flatMap((d, i) => (d < have ? [i] : [])), bad: row.flatMap((d, i) => (d < have ? [] : [i])) })
         }
         yield draw('done', `${lo} is too short and ${hi} is enough, with nothing in between. The answer is ${hi}.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, hi, { good: range(0, chapters.length) })

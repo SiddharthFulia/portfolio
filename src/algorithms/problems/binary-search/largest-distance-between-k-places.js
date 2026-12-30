@@ -8,6 +8,15 @@ const taken = (sorted, distance) => {
   return out
 }
 const some = (xs) => (xs.length > 5 ? `${xs.slice(0, 5).join(', ')} and more` : listed(xs))
+// For the drawing: where spots are passed over because they are too close to the last person.
+// Only as many as have room for their names side by side
+const keptFree = (sorted, places, distance) => {
+  const out = {}, end = sorted.at(-1), room = 0.25 * (end - sorted[0])
+  let last = -Infinity
+  for (const i of places) if (sorted[i + 1] < sorted[i] + distance && sorted[i] - last >= room) { last = sorted[i]; out[`${last} + ${distance}`] = [last, Math.min(end, last + distance), 'pair'] }
+  return out
+}
+const passed = (sorted, places) => range(0, sorted.length).filter((i) => !places.includes(i))
 // The two neighbours of a choice that stand closest to each other
 const closest = (sorted, places) => places.slice(1).map((i, n) => [sorted[places[n]], sorted[i]]).reduce((a, b) => (b[1] - b[0] < a[1] - a[0] ? b : a))
 
@@ -106,7 +115,7 @@ export default {
             const pair = closest(sorted, places), gap = pair[1] - pair[0], better = gap > best, old = best
             if (better) best = gap
             const tone = better ? 'good' : 'now'
-            yield { at: 'full', say: `${listed(places.map((i) => sorted[i]))}: the closest two are ${pair[0]} and ${pair[1]}, ${gap} apart. ${better ? (old ? `That is more than ${old}, so the best is now ${best}.` : `This is the first choice, so the best is ${best}.`) : `The best stays ${best}.`}`, vars: { anglers, gap, best }, canal: { ...line, tone: { [tone]: places.map((i) => sorted[i]) } }, spots: { cells: sorted, tone: { [tone]: places } } }
+            yield { at: 'full', say: `${listed(places.map((i) => sorted[i]))}: the closest two are ${pair[0]} and ${pair[1]}, ${gap} apart. ${better ? (old ? `That is more than ${old}, so the best is now ${best}.` : `This is the first choice, so the best is ${best}.`) : `The best stays ${best}.`}`, vars: { anglers, gap, best }, canal: { ...line, span: { closest: [...pair, 'pair'] }, tone: { [tone]: places.map((i) => sorted[i]) } }, spots: { cells: sorted, tone: { [tone]: places } } }
             return
           }
           for (let i = start; i <= n - (anglers - places.length); i++) yield* choose([...places, i], i + 1)
@@ -206,19 +215,19 @@ int widestGap(vector<int> spots, int anglers) {
       time: 'O(n log n + n · D / k)', space: 'O(n)', growth: false,
       cost: 'D is the length of the canal, k the number of anglers. The first distance tried is D / (k − 1), so there are at most that many rounds, with one step for each spot.',
       idea: [
-        'Fix a distance and place the anglers from left to right: the first one at the first spot, each next one at the first spot that is far enough from the last person. Count how many find room.',
+        'Fix a distance and place the anglers from left to right: the first one at the first spot, each next one at the first spot that is far enough from the last person. Spots that are too close are passed over. Count how many find room.',
         'Begin with the largest distance that could be possible: the whole length divided by the number of gaps. As long as not all find room, take one metre less.',
       ],
       right: 'Whoever takes the first spot that is far enough leaves the most canal for those who come after. So if this way does not make room for all, no other way does. The distances are tried from above without a gap, and the first one that has room for all is the largest.',
       use: 'When there are many anglers on a short canal, because then few distances come into question.',
-      views: { canal: { type: 'line', label: 'the canal' }, spots: { type: 'row', label: 'spots, sorted' } },
+      views: { canal: { type: 'line', label: 'the canal, and where spots are too close' }, spots: { type: 'row', label: 'spots, sorted' } },
       *steps({ spots, anglers }) {
         const sorted = rising(spots), n = sorted.length, line = { from: sorted[0], to: sorted[n - 1], points: sorted }, length = sorted[n - 1] - sorted[0]
         let distance = Math.floor(length / (anglers - 1))
-        yield { at: 'begin', say: `The spots stretch over ${length} metres, with ${anglers - 1} ${anglers === 2 ? 'gap' : 'gaps'} to fill. More than ${distance} is not possible for all of them, so begin with ${distance}.`, vars: { anglers, distance }, canal: line, spots: { cells: sorted } }
+        yield { at: 'begin', say: `Look for the largest distance that works. ${length} metres and ${anglers === 2 ? 'a single gap' : `${anglers - 1} gaps`}: more than ${distance} is not possible for all of them, so begin with ${distance}.`, vars: { anglers, distance }, canal: line, spots: { cells: sorted } }
         for (;;) {
-          const places = taken(sorted, distance), enough = places.length >= anglers, tone = { [enough ? 'good' : 'bad']: places }
-          yield { at: enough ? 'done' : 'less', say: `Distance ${distance}: there is room at ${some(places.map((i) => sorted[i]))}, for ${places.length === 1 ? '1 person' : `${places.length} people`}. ${enough ? `That is enough, and every larger distance failed. The answer is ${distance}.` : `${anglers} have come, so take one metre less.`}`, vars: { anglers, distance, placed: places.length }, canal: { ...line, tone: { [enough ? 'good' : 'bad']: places.map((i) => sorted[i]) } }, spots: { cells: sorted, tone } }
+          const places = taken(sorted, distance), enough = places.length >= anglers, look = enough ? 'good' : 'now', out = passed(sorted, places)
+          yield { at: enough ? 'done' : 'less', say: `Distance ${distance}: there is room at ${some(places.map((i) => sorted[i]))}, for ${places.length === 1 ? '1 person' : `${places.length} people`}. ${enough ? `That is enough, and every larger distance failed. The answer is ${distance}.` : `${anglers} have come, so take one metre less.`}`, vars: { anglers, distance, placed: places.length }, canal: { ...line, span: keptFree(sorted, places, distance), tone: { [look]: places.map((i) => sorted[i]), gone: out.map((i) => sorted[i]) } }, spots: { cells: sorted, tone: { [look]: places, gone: out } } }
           if (enough) return distance
           distance--
         }
@@ -327,20 +336,23 @@ int widestGap(vector<int> spots, int anglers) {
       ],
       right: 'Whoever keeps 5 metres apart also keeps 4, so a distance that works makes all smaller ones work, and one that fails makes all larger ones fail. One try therefore settles a whole side of the range. `lo` always works and `hi` never does. With nothing between them, `lo` is the largest distance that works.',
       use: 'Whenever something should be as large as possible while everybody still fits. It is the mirror image of looking for the smallest rate: here the last yes is wanted and not the first.',
-      views: { range: { type: 'line', label: 'distances still possible' }, canal: { type: 'line', label: 'the canal, with the distance in the middle' }, spots: { type: 'row', label: 'spots, sorted' } },
+      views: { range: { type: 'line', label: 'distances still possible' }, canal: { type: 'line', label: 'the canal, and where spots are too close' }, spots: { type: 'row', label: 'spots, sorted' } },
       *steps({ spots, anglers }) {
         const sorted = rising(spots), n = sorted.length, line = { from: sorted[0], to: sorted[n - 1], points: sorted }, length = sorted[n - 1] - sorted[0]
         let lo = 1, hi = Math.floor(length / (anglers - 1)) + 1
         const scale = { from: lo, to: hi }
-        const draw = (at, say, vars, given, places = [], look = 'now') => ({ at, say, vars: { anglers, lo, hi, ...vars }, range: { ...scale, ...given }, canal: { ...line, tone: { [look]: places.map((i) => sorted[i]) } }, spots: { cells: sorted, tone: { [look]: places } } })
-        yield draw('begin', `Distance 1 works, because no two spots are the same. ${length} metres have no room for ${anglers - 1} ${anglers === 2 ? 'gap' : 'gaps'} of ${hi}, so ${hi} fails.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { good: [lo], bad: [hi] } })
+        const draw = (at, say, vars, given, places = [], look = 'now', distance = 0) => {
+          const out = distance ? passed(sorted, places) : []
+          return { at, say, vars: { anglers, lo, hi, ...vars }, range: { ...scale, ...given }, canal: { ...line, span: distance ? keptFree(sorted, places, distance) : {}, tone: { [look]: places.map((i) => sorted[i]), gone: out.map((i) => sorted[i]) } }, spots: { cells: sorted, tone: { [look]: places, gone: out } } }
+        }
+        yield draw('begin', `Look for the largest distance that works. lo = 1 does, because no two spots are the same. hi = ${hi} fails: ${length} metres have no room for ${anglers === 2 ? 'a gap' : `${anglers - 1} gaps`} of ${hi}.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { good: [lo], bad: [hi] } })
         while (hi - lo > 1) {
           const distance = (lo + hi) >> 1, places = taken(sorted, distance), fits = places.length >= anglers, was = { lo, hi }
           if (fits) lo = distance; else hi = distance
-          yield draw(fits ? 'fits' : 'tight', `Distance ${distance}: there is room at ${some(places.map((i) => sorted[i]))}. ${fits ? `That is enough for all ${anglers}, so lo moves up to ${lo}` : `That is ${places.length} and not ${anglers}, so hi moves down to ${hi}`}.`, { distance },
-            { at: { distance }, points: [was.lo, distance, was.hi], span: { open: [was.lo, was.hi] }, tone: { good: fits ? [was.lo, distance] : [was.lo], bad: fits ? [was.hi] : [distance, was.hi] } }, places, fits ? 'good' : 'bad')
+          yield draw(fits ? 'fits' : 'tight', `Distance ${distance}: there is room at ${some(places.map((i) => sorted[i]))}. ${fits ? `All ${anglers} fit, and a smaller distance fits them too: lo moves up to ${lo}` : `Only ${places.length} fit, and a larger distance fits no more: hi moves down to ${hi}`}.`, { distance },
+            { at: { distance }, points: [was.lo, distance, was.hi], span: { open: [was.lo, was.hi] }, tone: { good: fits ? [was.lo, distance] : [was.lo], bad: fits ? [was.hi] : [distance, was.hi] } }, places, fits ? 'good' : 'now', distance)
         }
-        yield draw('done', `${lo} works and ${hi} fails, with nothing in between. The answer is ${lo}.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { good: [lo], bad: [hi] } }, taken(sorted, lo), 'good')
+        yield draw('done', `${lo} works and ${hi} fails, with nothing in between. The answer is ${lo}.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { good: [lo], bad: [hi] } }, taken(sorted, lo), 'good', lo)
         return lo
       },
       code: {
@@ -517,4 +529,5 @@ function widestGap(spots, anglers) {
     { q: 'Why is it `>=` and not `>` in the placing?', a: 'Because a gap that is exactly as wide as the distance is allowed. With `>` the answer comes out one too small.' },
     { q: 'What if the canal were a ring?', a: 'Then the first spot is no longer special, and the gap back to the start counts as well. The halving stays, but the check has to be made for several first spots.' },
   ],
+  related: ['slowest-rate-that-finishes-in-time', 'split-a-list-so-the-largest-part-is-small'],
 }

@@ -75,7 +75,7 @@ export default {
       use: 'For short lists, and when the numbers come one after the other, so that you cannot jump into the middle.',
       views: { cards: { type: 'row', bars: true, label: 'cards' } },
       *steps({ cards }) {
-        yield { at: 'begin', say: `Start with the first card, ${cards[0]}. If no drop comes, it is the smallest.`, vars: {}, cards: { cells: cards, at: { i: 0 }, tone: { now: [0] } } }
+        yield { at: 'begin', say: `Look for the place where the numbers drop. Start with the first card, ${cards[0]}. If no drop comes, it is the smallest.`, vars: {}, cards: { cells: cards, at: { i: 0 }, tone: { now: [0] } } }
         for (let i = 1; i < cards.length; i++) {
           const drop = cards[i] < cards[i - 1]
           yield { at: drop ? 'drop' : 'look', say: drop ? `${cards[i]} is smaller than ${cards[i - 1]}. This is the drop, so ${cards[i]} is the smallest card.` : `${cards[i]} is larger than ${cards[i - 1]}. The numbers still rise, so read on.`, vars: { i }, cards: { cells: cards, at: { i }, tone: drop ? { pair: [i - 1], good: [i] } : { gone: range(0, i - 1), pair: [i - 1], now: [i] } } }
@@ -237,11 +237,11 @@ int lowestCard(const vector<int>& cards) {
         const n = cards.length
         let lo = 0, hi = n - 1
         const draw = (at, say, vars, more) => ({ at, say, vars: { lo, hi, ...vars }, cards: { cells: cards, ...more } })
-        yield draw('begin', n > 1 ? `The smallest card can hang at any place from 0 to ${hi}.` : 'There is only one card, so nothing has to be compared.', {}, { at: { lo, hi }, tone: {} })
+        yield draw('begin', n > 1 ? `Look for the smallest card. It can hang at any place from lo = 0 to hi = ${hi}. Compare the middle one with the one at hi.` : 'There is only one card, so nothing has to be compared.', {}, { at: { lo, hi }, tone: {} })
         while (lo < hi) {
           const middle = (lo + hi) >> 1, x = cards[middle], end = cards[hi], was = { lo, middle, hi }, later = x > end
           if (later) lo = middle + 1; else hi = middle
-          yield draw(later ? 'later' : 'here', later ? `${x} in the middle is larger than ${end} at the end, so the numbers drop between them. The smallest comes after place ${middle}: lo moves to ${lo}.` : `${x} is smaller than ${end} at the end, so from here on the numbers rise. The smallest is ${x} or stands before it: hi moves to ${hi}.`, { middle }, { at: was, tone: { gone: outside(was.lo, was.hi, n), pair: [was.hi], [later ? 'bad' : 'now']: [middle] } })
+          yield draw(later ? 'later' : 'here', later ? `${x} in the middle is larger than ${end} at hi, so the numbers drop between them. All up to place ${middle} are larger than what comes after the drop: lo moves to ${lo}.` : `${x} in the middle is smaller than ${end} at hi, so from here on the numbers rise. Nothing behind ${x} can be the smallest: hi moves to ${hi}.`, { middle }, { at: was, tone: { gone: outside(was.lo, was.hi, n), pair: [was.hi], [later ? 'bad' : 'now']: [middle] } })
         }
         yield draw('done', `Only place ${lo} is left. The smallest card is ${cards[lo]}.`, {}, { at: { lo }, tone: { gone: outside(lo, lo, n), good: [lo] } })
         return cards[lo]

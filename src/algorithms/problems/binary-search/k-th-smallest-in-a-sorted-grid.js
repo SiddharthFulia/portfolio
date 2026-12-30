@@ -177,7 +177,7 @@ int kthHeight(const vector<vector<int>>& heights, int k) {
           }
         }
         const draw = (name, say, out, top) => ({ at: name, say, vars: { k, under: under.length }, heights: { rows: heights, tone: { kept: under, pair: heap, ...out } }, heap: { cells: heap.map((_, i) => value(i)), tone: top } })
-        yield draw('begin', `Put the first square of every row into the heap. Each column rises downwards, so the lowest, ${value(0)}, is on top at once.`, {}, { now: [0] })
+        yield draw('begin', `Only the first dry square of a row can be next. Put these into the heap, the lowest on top: ${value(0)}.`, {}, { now: [0] })
         for (let i = 1; i < k; i++) {
           const [r, c] = heap[0], height = value(0)
           under.push([r, c])
@@ -278,31 +278,32 @@ int kthHeight(const vector<vector<int>>& heights, int k) {
       time: 'O(n log V)', space: 'O(1)', growth: false,
       cost: 'V is the difference between the highest and the lowest square. Each try walks along the edge of the water in at most 2n steps. For the largest grid that is 20 tries with 600 steps.',
       idea: [
-        'Choose a water level and count the squares that are not above it. If there are at least k, the answer is this level or a lower one. If there are fewer, it is higher. So halve the range of levels.',
+        'Keep two water levels: at `lo` fewer than k squares are under water, at `hi` at least k are. Count the squares for the level in the middle. If there are at least k, it becomes `hi`, otherwise `lo`. When the two are neighbours, `hi` is the answer.',
         'For the count start in the top right corner. As long as the square is above the water, go left. Then all squares from the left edge up to here are under water. Go down one row and carry on from there, because the edge of the water never moves to the right.',
       ],
       right: 'Counting: each row goes under from the left, and in a lower row the water never reaches further to the right. So one walk from the top right corner to the bottom left one gives the count for every row. Halving: a higher level never covers fewer squares, so there is a lowest level that covers at least k. One centimetre below it fewer than k are covered. So a square of exactly this height exists, and it is the k-th.',
       use: 'When the grid is large and k is somewhere in the middle. The same idea finds the k-th smallest sum of two lists or the k-th smallest difference, where nobody wants to write down all of them.',
-      views: { levels: { type: 'line', label: 'levels still possible' }, heights: { type: 'grid', look: 'map', label: 'left of each row: squares under water' } },
+      views: { levels: { type: 'line', label: 'levels still possible' }, heights: { type: 'grid', look: 'map', label: 'the walk along the water, squares per row' } },
       *steps({ heights, k }) {
         const n = heights.length
         let lo = heights[0][0] - 1, hi = heights[n - 1][n - 1]
         const scale = { from: lo, to: hi }
         const draw = (name, say, vars, given, left, tone, arrows) => ({ at: name, say, vars: { k, lo, hi, ...vars }, levels: { ...scale, ...given }, heights: { rows: heights, left: left ?? Array(n).fill(''), tone, ...(arrows && { arrows }) } })
-        yield draw('begin', `At level ${lo} no square is under water, at ${hi} all of them are. The answer lies between.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, undefined, {})
+        yield draw('begin', `Look for the lowest level that covers ${k === 1 ? 'a square' : `${k} squares`}. Level ${lo} covers none: call it lo, too low. Level ${hi} covers all: call it hi, high enough.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, undefined, {})
         while (hi - lo > 1) {
-          const level = Math.floor((lo + hi) / 2), was = { lo, hi }, left = [], way = []
+          const level = Math.floor((lo + hi) / 2), was = { lo, hi }, left = [], edge = [], walk = [[0, n - 1]]
           let count = 0, c = n - 1
           for (let r = 0; r < n; r++) {
-            while (c >= 0 && heights[r][c] > level) c--
+            if (r && c >= 0) walk.push([r, c])
+            while (c >= 0 && heights[r][c] > level) { c--; if (c >= 0) walk.push([r, c]) }
             count += c + 1
             left.push(c + 1)
-            if (c >= 0) way.push([r, c])
+            if (c >= 0) edge.push([r, c])
           }
           const enough = count >= k
           if (enough) hi = level; else lo = level
           yield draw(enough ? 'enough' : 'few', `At level ${level}, ${n > 1 && n < 5 ? `${left.join(' + ')} = ` : ''}${squares(count)} ${count === 1 ? 'is' : 'are'} under water. ${enough ? `That is at least ${k}, so the answer is not higher: hi moves down to ${hi}` : `That is fewer than ${k}, so the answer is higher: lo moves up to ${lo}`}.`, { level, count },
-            { at: { level }, points: [was.lo, level, was.hi], span: { open: [was.lo, was.hi] }, tone: { bad: enough ? [was.lo] : [was.lo, level], good: enough ? [level, was.hi] : [was.hi] } }, left, { kept: upTo(heights, level), now: way })
+            { at: { level }, points: [was.lo, level, was.hi], span: { open: [was.lo, was.hi] }, tone: { bad: enough ? [was.lo] : [was.lo, level], good: enough ? [level, was.hi] : [was.hi] } }, left, { kept: upTo(heights, level), now: edge }, walk.slice(1).map((q, i) => [walk[i], q]))
         }
         yield draw('done', `${lo < heights[0][0] ? `At level ${lo} no square is under water` : `At level ${lo} fewer than ${k} squares are under water`}, at ${hi} at least ${k} ${k === 1 ? 'is' : 'are'}. So the ${nth(k)} goes under at ${hi}.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, undefined, { kept: upTo(heights, hi - 1), good: cellsOf(heights).filter(([r, c]) => heights[r][c] === hi) })
         return hi
@@ -455,4 +456,5 @@ function kthHeight(heights, k) {
     { q: 'What if the grid is not square?', a: 'All three ways stay the same with r rows and c columns. The walk begins in column c − 1 and takes at most r + c steps.' },
     { q: 'How do I find the k-th largest?', a: 'In a grid with N squares it is the smallest number N + 1 − k. Or turn everything around: start the heap in the last column, with the highest on top.' },
   ],
+  related: ['grid-with-sorted-rows-and-columns', 'k-th-largest-number', 'many-sorted-lists-into-one'],
 }

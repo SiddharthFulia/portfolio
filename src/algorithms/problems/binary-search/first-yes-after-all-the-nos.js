@@ -136,7 +136,7 @@ int firstDark(const vector<bool>& dark) {
       cost: 'p is the place of the first dark lamp. Doubling passes it after about log p looks, and halving the last jump takes as many again. On a path as short as the sample that gains nothing.',
       idea: [
         'Look at the places 0, 1, 3, 7, 15 and so on. Each jump is twice as long as the one before. Stop at the first dark lamp, or when a jump leads past the end.',
-        'Now the break lies inside the last jump: between the last burning lamp and the place you have reached. Halve this stretch until no lamp is left in between.',
+        'Now the break lies inside the last jump: between `lo`, the last lamp seen burning, and `hi`, the place you have reached. Halve this stretch until no lamp is left in between.',
       ],
       right: 'The jumps stop at a place that is dark or lies behind the end, and the place before it burns. So the first dark lamp lies in the last jump. That jump is about as long as the way before it, so it never holds more than p + 1 lamps, and halving it finds the break.',
       use: 'When the end of the path is far away or not known, and the break may be near the start. The number of looks depends on where the break is, not on how long the path is.',
@@ -146,18 +146,18 @@ int firstDark(const vector<bool>& dark) {
         let lo = -1, hi = 0
         const draw = (at, say, vars, more) => ({ at, say, vars: { lo, hi, ...vars }, dark: { cells: known(dark, seen), ...more } })
         const sure = (a, b) => ({ kept: range(0, a + 1), gone: range(b, n) })
-        yield draw('begin', 'Nothing is known yet. Start at lamp 0 and make each jump twice as long as the last.', {}, { at: { hi } })
+        yield draw('begin', 'Look for the first dark lamp. Nothing is known yet, so start at lamp 0 and make each jump twice as long as the last.', {}, { at: { hi } })
         while (hi < n && !dark[hi]) {
           const was = hi, next = 2 * hi + 1
           seen.add(hi)
           lo = hi
           hi = next
-          yield draw('jump', `Lamp ${was} burns, so the break is behind it. The next jump leads to place ${next}${next >= n ? ', which is behind the end' : ''}.`, {}, { at: { lo, ...(hi <= n && { hi }) }, tone: { kept: range(0, was), now: [was] } })
+          yield draw('jump', `Lamp ${was} burns, so the break is behind it. The next jump, twice as long, leads to place ${next}${next >= n ? ', which is behind the end' : ''}.`, {}, { at: { lo, ...(hi <= n && { hi }) }, tone: { kept: range(0, was), now: [was] } })
         }
         if (hi < n) seen.add(hi)
         const past = hi >= n
         hi = Math.min(hi, n)
-        yield draw('caught', past ? `No lamp stands there. Take ${n}, the place behind the last lamp, as the dark end.` : `Lamp ${hi} is dark. ${hi - lo > 1 ? `The first dark lamp stands at one of the places ${lo + 1} to ${hi}` : lo < 0 ? 'No lamp stands before it, so it is the first dark one' : `Lamp ${lo} before it burns, so it is the first dark one`}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi), ...(past ? {} : { gone: range(hi + 1, n), now: [hi] }) } })
+        yield draw('caught', past ? `No lamp stands there. Take ${n}, the place behind the last lamp, as the dark end.` : `Lamp ${hi} is dark. ${hi - lo > 1 ? `Call it hi, and call lamp ${lo}, the last one seen burning, lo. The first dark lamp comes after lo, at hi at the latest` : lo < 0 ? 'No lamp stands before it, so it is the first dark one' : `Lamp ${lo} before it burns, so it is the first dark one`}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi), ...(past ? {} : { gone: range(hi + 1, n), now: [hi] }) } })
         while (hi - lo > 1) {
           const middle = (lo + hi) >> 1, was = { lo, middle, hi }
           seen.add(middle)
@@ -259,13 +259,13 @@ int firstDark(const vector<bool>& dark) {
         let lo = -1, hi = n
         const draw = (at, say, vars, more) => ({ at, say, vars: { lo, hi, ...vars }, dark: { cells: known(dark, seen), ...more } })
         const sure = (a, b) => ({ kept: range(0, a + 1), gone: range(b, n) })
-        yield draw('begin', 'Nothing is known yet. Think of a burning lamp in front of the path and a dark one behind it.', {}, { at: { lo, hi } })
+        yield draw('begin', 'Look for the first dark lamp. Nothing is known yet, so think of a lamp in front of the path that burns, lo, and of one behind it that is dark, hi.', {}, { at: { lo, hi } })
         while (hi - lo > 1) {
           const middle = (lo + hi) >> 1, was = { lo, middle, hi }
           seen.add(middle)
           const yes = dark[middle]
           if (yes) hi = middle; else lo = middle
-          yield draw(yes ? 'yes' : 'no', yes ? `Lamp ${middle} is dark, and then all behind it are dark too. So hi moves down to ${hi}.` : `Lamp ${middle} burns, and then all before it burn too. So lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(was.lo, was.hi), now: [middle] } })
+          yield draw(yes ? 'yes' : 'no', yes ? `Lamp ${middle} is dark, so all behind it are dark too, and nobody has to look at them. hi moves down to ${hi}.` : `Lamp ${middle} burns, so all before it burn too, and nobody has to look at them. lo moves up to ${lo}.`, { middle }, { at: was, tone: { ...sure(was.lo, was.hi), now: [middle] } })
         }
         yield draw('done', `${lo < 0 ? 'No lamp stands before place 0' : `Lamp ${lo} burns`}, and ${hi < n ? `lamp ${hi} is dark` : `behind it the path ends`}. After ${looks(seen.size)} the answer is ${hi}.`, {}, { at: { lo, hi }, tone: { ...sure(lo, hi + 1), good: hi < n ? [hi] : [] } })
         return hi
@@ -380,4 +380,5 @@ function firstDark(dark) {
     { q: 'How do I find the last no instead?', a: 'It stands directly before the first yes. At the end of the loop it is `lo`, and -1 means that there is none.' },
     { q: 'What if the question is a calculation and not a list?', a: 'Put a function in the place of `dark[middle]`. Nothing else changes. That is how the smallest rate, the largest distance or the shortest limit is found that is just good enough.' },
   ],
+  related: ['find-a-number-in-a-sorted-list', 'first-and-last-place-of-a-value', 'slowest-rate-that-finishes-in-time'],
 }

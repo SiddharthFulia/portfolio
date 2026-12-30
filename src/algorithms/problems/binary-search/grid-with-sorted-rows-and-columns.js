@@ -265,7 +265,7 @@ bool hasPrice(const vector<vector<int>>& prices, int voucher) {
         let r = 0, c = cols - 1
         const gone = () => cellsOf(prices).filter(([y, x]) => y < r || x > c)
         const draw = (at, say, tone, vars) => ({ at, say, vars: { voucher, ...(vars ?? { r, c }) }, prices: { rows: prices, tone, arrows: way.slice(1).map((q, i) => [way[i], q]) } })
-        yield draw('begin', `Start in the top right corner. ${prices[0][c]} is the highest price of its row and the lowest of its column.`, { pair: [...rowOf(0, 0, c), ...columnOf(c, 1, rows)], now: [[0, c]] })
+        yield draw('begin', `Look for ${voucher}, starting in the top right corner. ${prices[0][c]} is the highest price of its row and the lowest of its column.`, { pair: [...rowOf(0, 0, c), ...columnOf(c, 1, rows)], now: [[0, c]] })
         way.push([0, c])
         while (r < rows && c >= 0) {
           const x = prices[r][c], was = gone()
@@ -383,4 +383,5 @@ function hasPrice(prices, voucher) {
     { q: 'How do I count how often the number occurs?', a: 'With equal prices the walk cannot give up a row or a column after a hit. Count with it twice instead: how many are below the number, and how many are at most as high. The difference is the answer.' },
     { q: 'What is the name of this method?', a: 'It is called saddleback search. Seen as a landscape, the grid rises to one side and falls to the other from the corner where you start, like a saddle.' },
   ],
+  related: ['k-th-smallest-in-a-sorted-grid', 'find-a-number-in-a-sorted-list', 'pair-sum-in-a-sorted-list'],
 }

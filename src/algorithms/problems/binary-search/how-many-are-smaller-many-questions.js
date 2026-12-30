@@ -253,7 +253,7 @@ vector<int> howManyFaster(vector<int> times, const vector<int>& asked) {
       cost: 'Sorting takes n log n steps and is done once. Then each of the q questions takes about log n looks, at most 16 for 50,000 runners.',
       idea: [
         'Sort the times. All faster runners now stand at the front, and their number is the place of the first one who was not faster.',
-        'Find this place by halving. Keep a range in which it must lie, and look at the middle. If the time there is smaller, the place comes after it. If not, it is this one or an earlier one.',
+        'Find this place by halving. `lo` is the first place that is still possible and `hi` the last one. Look at the middle. If the time there is smaller, the place comes after it, so `lo` moves behind the middle. If not, it is this one or an earlier one, so `hi` moves to the middle.',
       ],
       right: 'In the sorted list the question “is this time smaller?” is answered yes up to some place and no from there on. Halving finds the first no, whether the time that was asked for is in the list or not. Places are counted from 0, so exactly as many runners stand before it as its number says. Equal times count as no, and that keeps them out.',
       use: 'When many questions come for a list that does not change. Each one is answered at once, without waiting for the others.',
@@ -261,9 +261,10 @@ vector<int> howManyFaster(vector<int> times, const vector<int>& asked) {
       *steps({ times, asked }) {
         const sorted = [...times].sort((a, b) => a - b), n = sorted.length, answers = []
         const draw = (at, say, vars, view, tone) => ({ at, say, vars, times: { cells: sorted, ...view }, sheet: sheet(asked, answers, tone) })
-        yield draw('sort', n ? 'Sort the times, once for all questions. From now on the faster ones always stand further left.' : 'There are no times to sort. Every answer will be 0.', {}, {}, {})
+        yield draw('sort', n ? 'Sort the times, once for all questions. Then the answer is the place of the first time that is not smaller: all in front of it are faster.' : 'There are no times to sort. Every answer will be 0.', {}, {}, {})
         for (const [i, time] of asked.entries()) {
           let lo = 0, hi = n
+          if (!i && n) yield draw('range', `Look for the first time that is not smaller than ${time}. It can stand at any place from lo = 0 to hi = ${n}, which is one behind the last. Look at the middle.`, { time, lo, hi }, { at: { lo, hi } }, { now: [[0, i]] })
           while (lo < hi) {
             const middle = (lo + hi) >> 1, x = sorted[middle], less = x < time, was = { lo, middle, hi }
             if (less) lo = middle + 1; else hi = middle
@@ -281,7 +282,7 @@ def how_many_faster(times, asked):
     times = sorted(times)                     #@ sort
     answers = []
     for time in asked:
-        lo, hi = 0, len(times)
+        lo, hi = 0, len(times)                #@ range
         while lo < hi:
             middle = (lo + hi) // 2
             if times[middle] < time:
@@ -296,7 +297,7 @@ function howManyFaster(times, asked) {
   const sorted = [...times].sort((a, b) => a - b);   //@ sort
   const answers = [];
   for (const time of asked) {
-    let lo = 0, hi = sorted.length;
+    let lo = 0, hi = sorted.length;           //@ range
     while (lo < hi) {
       const middle = (lo + hi) >> 1;
       if (sorted[middle] < time) lo = middle + 1;   //@ right
@@ -316,7 +317,7 @@ class Solution {
     Arrays.sort(sorted);                      //@ sort
     int[] answers = new int[asked.length];
     for (int i = 0; i < asked.length; i++) {
-      int lo = 0, hi = sorted.length;
+      int lo = 0, hi = sorted.length;         //@ range
       while (lo < hi) {
         int middle = (lo + hi) / 2;
         if (sorted[middle] < asked[i]) lo = middle + 1;   //@ right
@@ -337,7 +338,7 @@ vector<int> howManyFaster(vector<int> times, const vector<int>& asked) {
   sort(times.begin(), times.end());           //@ sort
   vector<int> answers;
   for (int time : asked) {
-    int lo = 0, hi = times.size();
+    int lo = 0, hi = times.size();            //@ range
     while (lo < hi) {
       int middle = (lo + hi) / 2;
       if (times[middle] < time) lo = middle + 1;   //@ right
@@ -429,4 +430,5 @@ function howManyFaster(times, asked) {
     { q: 'How do I find out how many are larger?', a: 'Find the first place whose time is larger, with `<=` in the test. All runners from there on are slower, so subtract the place from the number of runners.' },
     { q: 'What if runners are added between the questions?', a: 'Inserting into a sorted list moves up to n entries each time. A balanced search tree that knows the size of its parts, or a Fenwick tree over the times, does both in log n steps.' },
   ],
+  related: ['first-and-last-place-of-a-value', 'where-would-it-be-inserted', 'sum-of-a-range-many-questions'],
 }

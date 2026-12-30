@@ -177,7 +177,7 @@ int slowestRate(const vector<int>& loads, int hours) {
         const heap = range(0, n).sort((a, b) => loads[b] - loads[a])
         const draw = (at, say, spare, tone, top) => ({ at, say, vars: { spare }, table: { rows: [loads, given, asks], left: ['kg', 'hours', 'rate'], tone }, heap: { cells: heap.map((i) => asks[i]), tone: top } })
         let spare = hours - n
-        yield draw('begin', `Each kind gets one hour. The ${loads[heap[0]]} kg would have to go in at once, so the rate would be ${loads[heap[0]]}. ${spare === 1 ? '1 hour is' : `${spare} hours are`} to spare.`, spare, { now: [[2, heap[0]]] }, { now: [0] })
+        yield draw('begin', `Look for the smallest rate by giving hours to the kinds, one for each at first. The ${loads[heap[0]]} kg would then ask for a rate of ${loads[heap[0]]}. ${spare === 1 ? '1 hour is' : `${spare} hours are`} to spare.`, spare, { now: [[2, heap[0]]] }, { now: [0] })
         for (; spare > 0 && asks[heap[0]] > 1; spare--) {
           const kind = heap[0], old = asks[kind]
           given[kind]++
@@ -300,7 +300,7 @@ int slowestRate(const vector<int>& loads, int hours) {
         let lo = 0, hi = Math.max(...loads)
         const scale = { from: 0, to: hi }
         const draw = (at, say, vars, rates, rate, tone = {}) => ({ at, say, vars: { hours, lo, hi, ...vars }, rates: { ...scale, ...rates }, table: { rows: [loads, loads.map((x) => (rate ? Math.ceil(x / rate) : ''))], left: ['kg', 'hours'], tone } })
-        yield draw('begin', `At rate 0 nothing gets done. At rate ${hi} each kind takes one hour, and there are at least that many. The answer lies between.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, hi)
+        yield draw('begin', `Look for the smallest rate that is in time. lo = 0 is too slow, nothing gets done. hi = ${hi} is in time: each kind takes one hour, and there are enough for that.`, {}, { at: { lo, hi }, points: [lo, hi], tone: { bad: [lo], good: [hi] } }, hi)
         while (hi - lo > 1) {
           const rate = Math.floor((lo + hi) / 2), times = loads.map((x) => Math.ceil(x / rate)), needed = sum(times), enough = needed <= hours, was = { lo, hi }
           if (enough) hi = rate; else lo = rate
@@ -460,4 +460,5 @@ function slowestRate(loads, hours) {
     { q: 'What if there are fewer hours than kinds?', a: 'Then there is no answer, however much goes in at once, because each kind takes an hour of its own. The task rules it out. Otherwise test for it first.' },
     { q: 'What if the rate may be a decimal number?', a: 'The smallest rate is then some load divided by a whole number of hours. Handing out the spare hours gives it exactly if you leave out the rounding. Halving comes as close as you like, but needs a fixed number of rounds instead of the test for neighbours.' },
   ],
+  related: ['split-a-list-so-the-largest-part-is-small', 'largest-distance-between-k-places', 'first-yes-after-all-the-nos'],
 }
