@@ -45,9 +45,9 @@ const Scale = ({ ms, best }) => (
       {best != null && best < ms ? <b data-best style={{ left: onScale(best) }} /> : null}
       <b style={{ left: onScale(ms) }} />
     </div>
-    <span style={{ left: '10%' }}>World class</span>
-    <span style={{ left: '33%' }}>Most adults</span>
-    <span style={{ left: '100%' }}>600 ms</span>
+    <span>World class</span>
+    <span>Most adults</span>
+    <span>600 ms</span>
   </div>
 )
 
@@ -62,9 +62,10 @@ export default function Reaction() {
   const [best, setBest] = useState(() => Object.fromEntries(Object.keys(MODES).map((m) => [m, read(m)])))
   const [record, setRecord] = useState(null) // { label, was } when the last run was the fastest yet
 
-  const canvas = useRef(null), board = useRef(null), host = useRef({})
+  const canvas = useRef(null), board = useRef(null), result = useRef(null), host = useRef({})
   host.current = {
     cfg, mode,
+    resultHeight: () => result.current?.offsetHeight ?? 0,
     onState: setNow,
     onStart: () => { setMs(null); setRecord(null) },
     onEnd: (time) => {
@@ -140,7 +141,7 @@ export default function Reaction() {
             />
           </div>
           {over && (
-            <div className="rx-result">
+            <div ref={result} className="rx-result">
               <NewBest row />
               <strong>{said}</strong>
               {state === 'done' && <Scale ms={ms} best={best[mode]} />}

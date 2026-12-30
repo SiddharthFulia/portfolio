@@ -109,18 +109,24 @@ export default function makeBoard(canvas, host) {
     return { x: lay.w / 2 + (i % each - (Math.min(each, n - Math.floor(i / each) * each) - 1) / 2) * (w + 6), y: lay.h - 6 - (rows - 1 - Math.floor(i / each) + 0.5) * (h + 6), w, turn: ((i * 37) % 7 - 3) * 0.008 }
   }
   const wide = () => lay.w > lay.h * 1.3
+  // Where the photos lie at the end: beside the result, on an upright stage above it.
+  function spread() {
+    const top = lay.h < 420 || !wide() ? 72 : 0 // the switch of the tests stands there
+    if (!wide()) { const h = Math.max(50, lay.h * 0.965 - host.current.resultHeight() - 10 - top); return { x: lay.w / 2, y: top + h / 2, w: lay.w * 0.92, h } }
+    const w = Math.min(lay.w * 0.56, (lay.h - top) * 1.02)
+    return { x: lay.w * 0.33, y: (lay.h + top) / 2, w, h: card(w).h }
+  }
   function big() {
-    const top = lay.h < 420 || !wide() ? 54 : 0 // the switch of the tests stands there
-    const w = wide() ? Math.min(lay.w * 0.56, (lay.h - top) * 1.02) : Math.min(lay.w * 0.86, (lay.h - top) * 0.62)
-    return { x: wide() ? lay.w * 0.33 : lay.w / 2, y: wide() ? (lay.h + top) / 2 : top + card(w).h / 2 + lay.h * 0.02, w, turn: -0.022 }
+    const { x, y, w, h } = spread()
+    return { x, y, w: Math.min(w, across(h)), turn: -0.022 }
   }
   // At the end of many tries they all lie side by side.
   function sheet(i) {
-    const area = big(), W = area.w, H = card(area.w).h, n = prints.length
+    const { x, y, w: W, h: H } = spread(), n = prints.length
     let cols = 1, size = 0
     for (let c = 1; c <= n; c++) { const s = Math.min(W / c - 8, across(H / Math.ceil(n / c) - 8)); if (s > size) { size = s; cols = c } }
     const rows = Math.ceil(n / cols), row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), h = card(size).h
-    return { x: area.x + (i % cols - (inRow - 1) / 2) * (size + 8), y: area.y + (row - (rows - 1) / 2) * (h + 8), w: size, turn: ((i * 37) % 7 - 3) * 0.007 }
+    return { x: x + (i % cols - (inRow - 1) / 2) * (size + 8), y: y + (row - (rows - 1) / 2) * (h + 8), w: size, turn: ((i * 37) % 7 - 3) * 0.007 }
   }
 
   // ── Picture ──
