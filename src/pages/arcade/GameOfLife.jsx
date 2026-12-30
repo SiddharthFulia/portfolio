@@ -72,7 +72,7 @@ export default function GameOfLife() {
   const [speed, setSpeed] = useState(10) // generations a second
   const [soundOn, toggleSound] = useSound()
   const [armed, setArmed] = useState(null)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState('')
 
   const canvas = useRef(null), board = useRef(null), host = useRef({}), preset = useRef(cfg)
   host.current = { rule, joined, speed, running, armed, upright, touch: fingers.matches, onCount: setNow, onLaid: () => setArmed(null) }
@@ -94,16 +94,15 @@ export default function GameOfLife() {
     board.current.resize(gridScale)
     board.current.scatter(initialDensity)
   }
-  const copyLink = () => {
+  const copyLink = async () => {
     // base64 has "+" and "/", which must be escaped to survive in an address
     const query = `?s=${encodeURIComponent(board.current.text())}&g=${scale}&r=${rule}&w=${joined ? 1 : 0}`
-    try {
-      history.replaceState(history.state, '', query)
-      navigator.clipboard?.writeText(`${window.location.origin}${window.location.pathname}${query}`)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1600)
-    } catch { /* the browser may refuse the clipboard */ }
+    history.replaceState(history.state, '', query)
     link()
+    let words = 'Link copied'
+    try { await navigator.clipboard.writeText(window.location.href) } catch { words = 'Copy it from the address bar' }
+    setCopied(words)
+    setTimeout(() => setCopied(''), 2400)
   }
 
   const run = (
@@ -130,7 +129,7 @@ export default function GameOfLife() {
           <span>The edges are joined</span>
         </label>
       </div>
-      <div className="game-tools" style={{ '--cols': 1 }}><Button onClick={copyLink}>{copied ? 'Link copied' : 'Copy a link to this'}</Button></div>
+      <div className="game-tools" style={{ '--cols': 1 }}><Button onClick={copyLink}>{copied || 'Copy a link to this'}</Button></div>
     </>
   )
 

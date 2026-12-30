@@ -85,7 +85,7 @@ export default function makeBoard(canvas, host, scale) {
     e.preventDefault()
     if (go) {
       const [dx, dy] = host.current.upright ? [go[1], go[0]] : go
-      over = keyed || over ? { x: (over.x + dx + life.cols) % life.cols, y: (over.y + dy + life.rows) % life.rows } : { x: life.cols >> 1, y: life.rows >> 1 }
+      over = over ? { x: (over.x + dx + life.cols) % life.cols, y: (over.y + dy + life.rows) % life.rows } : { x: life.cols >> 1, y: life.rows >> 1 }
       keyed = true
       fresh = true
       if (e.shiftKey && !host.current.armed) paint([over], 1)
