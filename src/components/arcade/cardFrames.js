@@ -30,7 +30,6 @@ const FRAMES = {
   'doodle-jump': [20, 26, 60],
   'icy-tower': [22, 34, 56],
   flappy: [8, 14, 78],
-  galaga: [20, 6, 60],
   pacman: [19, 30, 62],
   centipede: [20, 2, 60],
   tempest: [15, 10, 70],
