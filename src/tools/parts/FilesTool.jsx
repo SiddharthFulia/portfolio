@@ -162,7 +162,7 @@ export default function FilesTool({ def, tool, work }) {
       {Stage && <div className="tl-panel tl-stage"><Stage files={files} values={values} set={(v) => work.set((s) => ({ ...s, values: { ...s.values, ...v } }))} results={run.results} answer={run.answer} busy={busy} start={start} /></div>}
       <div className="tl-panel" data-empty={(run.state === "idle" && !run.results.length) || undefined} aria-busy={busy}>
         {busy && <div className="tl-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(run.done * 100)} aria-label="Working"><i style={{ scale: `${Math.max(0.03, run.done)} 1` }} /></div>}
-        {run.errors.map(([name, e], i) => <Note key={i} kind="error">{name ? `${name}: ` : ""}{saying(e)}</Note>)}
+        {run.errors.map(([name, e], i) => <Note key={i} kind="error">{name && !saying(e).startsWith(name) ? `${name}: ` : ""}{saying(e)}</Note>)}
         {run.answer && <Answer {...run.answer} />}
         {one && <Compare before={files[0]} after={run.results[0].blob} stale={run.state !== "done"} />}
         {run.results.length > 0 && (
