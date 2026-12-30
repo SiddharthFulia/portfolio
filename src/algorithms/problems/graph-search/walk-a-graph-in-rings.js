@@ -27,8 +27,8 @@ export default {
   call: {
     name: 'hutsByDay',
     takes: {
-      near: { type: 'int[][]', label: 'Neighbours of each hut', min: 0, max: 99999, least: 1, upTo: 100000, most: 9 },
-      start: { type: 'int', label: 'Start', min: 0, max: 99999 },
+      near: { type: 'int[][]', label: 'Neighbours of each hut', min: 0, max: 49999, least: 1, upTo: 50000, most: 9 },
+      start: { type: 'int', label: 'Start', min: 0, max: 49999 },
     },
     gives: 'int[][]',
     valid({ near, start }) {
@@ -49,8 +49,8 @@ export default {
     { in: { near: [[], [2], [1]], start: 0 }, out: [[0]], why: 'Hut 0 has no neighbour. You stay where you are.' },
   ],
   limits: [
-    { is: '1 to 100,000 huts', so: 'If they stand in one long chain, there are 100,000 days. Do not look at every hut on each of them.' },
-    { is: 'Up to 200,000 paths', so: 'Every path stands in two lists, so all lists together hold 400,000 entries.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 400000 },
+    { is: '1 to 50,000 huts', so: 'If they stand in one long chain, there are 50,000 days. Do not look at every hut on each of them.' },
+    { is: 'Up to 100,000 paths', so: 'Every path stands in two lists, so all lists together hold 400,000 entries.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 400000 },
   ],
   hints: [
     'Play the first days by hand. Which huts can only be reached on day 2, and how do you know that day 1 was too early for them?',
@@ -79,7 +79,7 @@ export default {
     { name: 'A short and a long way', in: { near: lists(6, [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 4]]), start: 0 } },
     { name: 'Two valleys', in: { near: lists(7, [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6], [6, 3]]), start: 4 } },
   ],
-  large: [2000, 100000],
+  large: [2000, 50000],
   random(r, n) {
     const size = n ?? r.int(2, 9), most = n ? 2 * n : r.int(1, Math.min(10, (size * (size - 1)) / 2)), pairs = new Map()
     while (pairs.size < most) { const a = r.int(0, size - 1), b = r.int(0, size - 1); if (a !== b) pairs.set(Math.min(a, b) * size + Math.max(a, b), [a, b]) }
@@ -572,7 +572,7 @@ function hutsByDay(near, start) {
     { title: 'Walking one way to its end first', text: 'Recursion or a stack also finds all huts, but it may come to one of them by a long detour and count too many days. Only when the huts take turns in the order they were found is the first way also the shortest.', wrong: 'Takes the first way it finds, however long it is', shows: { near: lists(4, [[0, 1], [1, 2], [2, 3], [3, 0]]), start: 0 } },
     { title: 'Marking a hut too late', text: 'If a hut counts as found only when it leaves the queue, each of its neighbours can put it there again before that. It then stands in the answer several times. Mark it when it goes in.', wrong: 'Marks a hut only when it leaves the queue', shows: { near: lists(4, [[0, 1], [0, 2], [1, 3], [2, 3]]), start: 0 } },
     { title: 'Using what was found today already today', text: 'If you look through all huts and give out days at once, a hut found a moment ago already helps the next one. Ask for a neighbour from the day before, not just for any that is known.', wrong: 'Goes on the same day from a hut that was only just reached', shows: { near: lists(3, [[0, 1], [1, 2]]), start: 0 } },
-    { title: 'Taking the queue out of a list with shift', text: 'In JavaScript `shift()` and in Python `pop(0)` move up all the entries behind the first one. With 100,000 huts that can take longer than the walk itself. Use a `deque`, or a counter for the front.' },
+    { title: 'Taking the queue out of a list with shift', text: 'In JavaScript `shift()` and in Python `pop(0)` move up all the entries behind the first one. With 50,000 huts that can take longer than the walk itself. Use a `deque`, or a counter for the front.' },
   ],
   questions: [
     { q: 'What is breadth-first search?', a: 'This walk: first everything next to the start, then everything next to that, and so on. A queue makes sure of the order. The short name is BFS.' },

@@ -28,8 +28,8 @@ export default {
   call: {
     name: 'exploreCave',
     takes: {
-      near: { type: 'int[][]', label: 'Neighbours of each chamber', min: 0, max: 99999, least: 1, upTo: 100000, most: 9 },
-      entrance: { type: 'int', label: 'Entrance', min: 0, max: 99999 },
+      near: { type: 'int[][]', label: 'Neighbours of each chamber', min: 0, max: 49999, least: 1, upTo: 50000, most: 9 },
+      entrance: { type: 'int', label: 'Entrance', min: 0, max: 49999 },
     },
     gives: 'int[]',
     valid({ near, entrance }) {
@@ -52,8 +52,8 @@ export default {
     { in: { near: lists(5, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]]), entrance: 0 }, out: [0, 1, 2, 3, 4], why: 'The passages form a ring. You walk all the way round, although 4 lies right next to the entrance.' },
   ],
   limits: [
-    { is: '1 to 100,000 chambers', so: 'If they lie one behind the other, a function that calls itself goes 100,000 calls deep. Many languages give up before that.' },
-    { is: 'Up to 200,000 passages', so: 'You may look into each passage from both ends, but not search the whole cave again after every step.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 400000 },
+    { is: '1 to 50,000 chambers', so: 'If they lie one behind the other, a function that calls itself goes 50,000 calls deep. Many languages give up before that.' },
+    { is: 'Up to 100,000 passages', so: 'You may look into each passage from both ends, but not search the whole cave again after every step.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 400000 },
   ],
   hints: [
     'Two things have to be remembered: which chambers you have seen, and how you get back. Which one changes when you turn round?',
@@ -83,7 +83,7 @@ export default {
     { name: 'Two dead ends', in: { near: lists(7, [[0, 6], [6, 1], [6, 2], [1, 3], [2, 4], [4, 5]]), entrance: 0 } },
     { name: 'The entrance has the largest number', in: { near: lists(8, [[7, 2], [7, 5], [2, 6], [6, 0], [5, 1], [1, 3], [3, 4]]), entrance: 7 } },
   ],
-  large: [2000, 100000],
+  large: [2000, 50000],
   random(r, n) {
     const size = n ?? r.int(2, 9), most = n ? 2 * n : r.int(1, Math.min(10, (size * (size - 1)) / 2)), pairs = new Map()
     while (pairs.size < most) { const a = r.int(0, size - 1), b = r.int(0, size - 1); if (a !== b) pairs.set(Math.min(a, b) * size + Math.max(a, b), [a, b]) }
@@ -102,7 +102,7 @@ export default {
         'The way back comes for free. When a call ends, the program goes on in the call before it, exactly where that one had stopped.',
       ],
       right: 'A call ends only when none of its neighbours is new. So you never leave a chamber behind while a passage from it still leads to something unseen, and every chamber with a way to it gets its call. The mark keeps it from getting a second one. The lists are in rising order, so the first new neighbour is also the smallest.',
-      use: 'The shortest way to write it, for caves that are not too deep. In a chain of 100,000 chambers Python stops at about 1,000 open calls and JavaScript at around ten thousand.',
+      use: 'The shortest way to write it, for caves that are not too deep. In a chain of 50,000 chambers Python stops at about 1,000 open calls and JavaScript at around ten thousand.',
       views: { cave: { type: 'graph', label: 'chambers and passages' }, calls: { type: 'stack', label: 'calls that are still open' }, order: { type: 'row', label: 'seen, in this order', index: false } },
       *steps({ near, entrance }) {
         const nodes = nodesOf(near), edges = pairsOf(near), seen = new Set(), order = [], calls = []

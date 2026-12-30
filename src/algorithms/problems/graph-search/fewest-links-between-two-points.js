@@ -22,10 +22,10 @@ export default {
   call: {
     name: 'fewestHandovers',
     takes: {
-      n: { type: 'int', label: 'People', min: 1, max: 100000, most: 8 },
-      friends: { type: 'int[][]', label: 'Pairs of friends', min: 0, max: 99999, least: 0, upTo: 100000, most: 12 },
-      sender: { type: 'int', label: 'Sender', min: 0, max: 99999 },
-      receiver: { type: 'int', label: 'Receiver', min: 0, max: 99999 },
+      n: { type: 'int', label: 'People', min: 1, max: 50000, most: 8 },
+      friends: { type: 'int[][]', label: 'Pairs of friends', min: 0, max: 49999, least: 0, upTo: 50000, most: 12 },
+      sender: { type: 'int', label: 'Sender', min: 0, max: 49999 },
+      receiver: { type: 'int', label: 'Receiver', min: 0, max: 49999 },
     },
     gives: 'int',
     valid({ n, friends, sender, receiver }) {
@@ -42,8 +42,8 @@ export default {
     { in: { n: 5, friends: [[0, 1], [1, 2], [3, 4]], sender: 0, receiver: 4 }, out: -1, why: 'The note gets to 1 and 2 at most. Neither of them knows 3 or 4.' },
   ],
   limits: [
-    { is: '1 to 100,000 people', so: 'The number of different ways through such a crowd has thousands of digits. They cannot be tried one after the other.' },
-    { is: '0 to 100,000 friendships', so: 'Looking at each of them once or twice is no problem.' },
+    { is: '1 to 50,000 people', so: 'The number of different ways through such a crowd has thousands of digits. They cannot be tried one after the other.' },
+    { is: '0 to 50,000 friendships', so: 'Looking at each of them once or twice is no problem.' },
     { is: 'Sender and receiver can be the same', met: ({ sender, receiver }) => sender === receiver },
   ],
   hints: [
@@ -72,7 +72,7 @@ export default {
     { name: 'One person knows everybody', in: { n: 6, friends: [[3, 0], [3, 1], [3, 2], [3, 4], [3, 5]], sender: 1, receiver: 5 } },
     { name: 'Large circles of friends, no way', in: { n: 8, friends: [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4]], sender: 2, receiver: 6 } },
   ],
-  large: [2000, 100000],
+  large: [2000, 50000],
   random(r, size) {
     const n = size ?? r.int(2, 8), friends = r.list(size ?? r.int(1, 10), () => { const a = r.int(0, n - 1); return [a, (a + r.int(1, n - 1)) % n] })
     return { n, friends, sender: r.int(0, n - 1), receiver: r.int(0, n - 1) }

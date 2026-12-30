@@ -19,8 +19,8 @@ export default {
   call: {
     name: 'twoTents',
     takes: {
-      n: { type: 'int', label: 'Children', min: 1, max: 100000, most: 8 },
-      quarrels: { type: 'int[][]', label: 'Pairs that quarrel', min: 0, max: 99999, least: 0, upTo: 100000, most: 10 },
+      n: { type: 'int', label: 'Children', min: 1, max: 50000, most: 8 },
+      quarrels: { type: 'int[][]', label: 'Pairs that quarrel', min: 0, max: 49999, least: 0, upTo: 50000, most: 10 },
     },
     gives: 'bool',
     valid({ n, quarrels }) {
@@ -37,8 +37,8 @@ export default {
     { in: { n: 4, quarrels: [[0, 1], [2, 3], [1, 3]] }, out: true, why: '0 and 3 in one tent, 1 and 2 in the other.' },
   ],
   limits: [
-    { is: '1 to 100,000 children', so: 'There are 2ⁿ ways to share out n children. With 60 of them you would already try for years.' },
-    { is: '0 to 100,000 quarrels', so: 'Each of them can be looked at once or twice, but not once per child.' },
+    { is: '1 to 50,000 children', so: 'There are 2ⁿ ways to share out n children. With 60 of them you would already try for years.' },
+    { is: '0 to 50,000 quarrels', so: 'Each of them can be looked at once or twice, but not once per child.' },
     { is: 'The quarrels may fall into groups that have nothing to do with each other', met: ({ n, quarrels }) => n > 3 && quarrels.length < 3 && quarrels.length > 0 },
   ],
   hints: [
@@ -70,7 +70,7 @@ export default {
     { name: 'A ring of seven', in: { n: 7, quarrels: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]] } },
     { name: 'Child 0 quarrels with nobody', in: { n: 5, quarrels: [[1, 2], [2, 3], [3, 1], [3, 4]] } },
   ],
-  large: [18, 2000, 100000],
+  large: [18, 2000, 50000],
   random(r, size) {
     const n = size ?? r.int(2, 8), side = r.list(n, () => r.chance(0.5)), clean = size || r.chance(0.45), quarrels = []
     const most = size ? n : r.int(1, 9)

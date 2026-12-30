@@ -20,8 +20,8 @@ export default {
   call: {
     name: 'hasCircle',
     takes: {
-      n: { type: 'int', label: 'Cells', min: 1, max: 100000, most: 8 },
-      uses: { type: 'int[][]', label: 'Who uses whom', min: 0, max: 99999, least: 0, upTo: 100000, most: 10 },
+      n: { type: 'int', label: 'Cells', min: 1, max: 50000, most: 8 },
+      uses: { type: 'int[][]', label: 'Who uses whom', min: 0, max: 49999, least: 0, upTo: 50000, most: 10 },
     },
     gives: 'bool',
     valid({ n, uses }) {
@@ -36,8 +36,8 @@ export default {
     { in: { n: 2, uses: [[0, 1], [1, 1]] }, out: true, why: 'Cell 1 uses itself, and that alone is a circle.' },
   ],
   limits: [
-    { is: '1 to 100,000 cells', so: 'The cells may form one long chain. A search that starts again at every cell would take 5 billion steps then.' },
-    { is: '0 to 100,000 entries in `uses`', so: 'So few arrows can be followed one by one. Nothing has to be clever, only nothing may be done twice.' },
+    { is: '1 to 50,000 cells', so: 'The cells may form one long chain. A search that starts again at every cell would take more than a billion steps then.' },
+    { is: '0 to 50,000 entries in `uses`', so: 'So few arrows can be followed one by one. Nothing has to be clever, only nothing may be done twice.' },
     { is: 'The sheet may fall into several parts', so: 'A circle can sit where no arrow from cell 0 ever leads. Every cell has to be a possible start.' },
   ].map((l, i) => (i === 2 ? { ...l, met: ({ n, uses }) => n > 1 && !uses.length } : l)),
   hints: [
@@ -69,7 +69,7 @@ export default {
     { name: 'One arrow the other way round', in: { n: 4, uses: [[0, 1], [1, 2], [2, 3], [0, 3]] } },
     { name: 'A circle through all cells', in: { n: 6, uses: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]] } },
   ],
-  large: [2000, 100000],
+  large: [2000, 50000],
   random(r, n) {
     if (n) { const mix = r.shuffle(nodesOf(n)); return { n, uses: r.list(n, () => { const a = r.int(0, n - 2); return [mix[a], mix[r.int(a + 1, Math.min(n - 1, a + 50))]] }) } }
     n = r.int(2, 7)
@@ -615,6 +615,6 @@ function hasCircle(n, uses) {
     { q: 'What are the white, grey and black points in books?', a: 'The same three states. White is new, grey is open and black is done. An arrow from a grey point to a grey one is also called a back edge.' },
     { q: 'How do I find the cells of the circle?', a: 'In the third way, take the stack from the cell that was met again up to the top. In the second way, start at any cell that is left over and always go to one that it still misses, until a cell comes up twice.' },
     { q: 'What has this to do with an order of tasks?', a: 'It is the same question. An order exists exactly when there is no circle, and working out what is possible gives you this order on the way.' },
-    { q: 'May I use recursion?', a: 'Yes, and it is shorter. But in a chain of 100,000 cells it goes 100,000 calls deep, and most languages break off before that. The stack in the third way avoids this.' },
+    { q: 'May I use recursion?', a: 'Yes, and it is shorter. But in a chain of 50,000 cells it goes 50,000 calls deep, and most languages break off before that. The stack in the third way avoids this.' },
   ],
 }

@@ -23,8 +23,8 @@ export default {
   call: {
     name: 'orderJobs',
     takes: {
-      n: { type: 'int', label: 'Jobs', min: 1, max: 100000, most: 8 },
-      rules: { type: 'int[][]', label: 'Rules (first, later)', min: 0, max: 99999, least: 0, upTo: 100000, most: 10 },
+      n: { type: 'int', label: 'Jobs', min: 1, max: 50000, most: 8 },
+      rules: { type: 'int[][]', label: 'Rules (first, later)', min: 0, max: 49999, least: 0, upTo: 50000, most: 10 },
     },
     gives: 'int[]',
     valid({ n, rules }) {
@@ -40,8 +40,8 @@ export default {
     { in: { n: 3, rules: [[2, 1]] }, out: [0, 2, 1], why: 'No rule names job 0, but it has to be in the list as well. It may stand anywhere.' },
   ],
   limits: [
-    { is: '1 to 100,000 jobs', so: 'Going through all rules again for every single job would be 10 billion steps.' },
-    { is: '0 to 100,000 rules', so: 'Count, cross off, follow once: whatever you do with a rule, do it a fixed number of times.' },
+    { is: '1 to 50,000 jobs', so: 'Going through all rules again for every single job would be 2.5 billion steps.' },
+    { is: '0 to 50,000 rules', so: 'Count, cross off, follow once: whatever you do with a rule, do it a fixed number of times.' },
     { is: 'The same rule may be there twice', met: ({ rules }) => new Set(rules.map(String)).size < rules.length },
   ],
   hints: [
@@ -73,7 +73,7 @@ export default {
     { name: 'A circle at the end of a chain', in: { n: 5, rules: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 2]] } },
     { name: 'One group has a circle', in: { n: 6, rules: [[0, 1], [1, 2], [3, 4], [4, 5], [5, 3]] } },
   ],
-  large: [2000, 100000],
+  large: [2000, 50000],
   random(r, n) {
     if (n) { const mix = r.shuffle(r.list(n, (i) => i)); return { n, rules: r.list(n, () => { const a = r.int(0, n - 2); return [mix[a], mix[r.int(a + 1, Math.min(n - 1, a + 50))]] }) } }
     n = r.int(2, 7)
