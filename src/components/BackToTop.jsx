@@ -21,7 +21,7 @@ const BackToTop = () => {
   return (
     <button
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className={`glass-surface fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50
+      className={`glass-surface fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-6 z-50
                  w-11 h-11 sm:w-12 sm:h-12 rounded-full
                  text-ink-2 hover:text-accent
                  active:scale-[0.96]
