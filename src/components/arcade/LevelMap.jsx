@@ -1,9 +1,11 @@
 // All levels of a game on one page: a trail per part, what is done, what is
 // open. It lies over the board as GameShell's `overlay`.
-//   parts: [{ name: 'The meadow', hue: '#55cdb7', levels: [{ name, done, locked, stars, note }] }]
+//   parts: [{ name: 'The meadow', hue: '#55cdb7', levels: [{ name, done, locked, stars, note, art }] }]
 //   here:  the level being played, counted through all parts
 // `stars` (0 to 3) only for games that give them. `note` is a short word under
 // a level that is done, for games that count something else: "2 under par".
+// `art` is a small picture of the level in the place of its number, for games
+// whose levels one knows by their shape; the number and the name then stand below it.
 import { Fragment } from 'react'
 import { Lock, Star, X } from 'lucide-react'
 import { Button } from '../ui'
@@ -37,12 +39,14 @@ export default function LevelMap({ title = 'All levels', summary, parts, here, o
                     return (
                       <li key={level.name ?? i} style={{ '--up': `${UP[k % UP.length]}px` }}>
                         <Button
-                          variant="bare" className="lm-stop" disabled={level.locked} title={level.name}
+                          variant="bare" className="lm-stop" data-art={level.art ? true : undefined} disabled={level.locked} title={level.name}
                           aria-label={[`Level ${i + 1}`, level.name, about].filter(Boolean).join(', ')}
                           aria-current={here === i ? 'step' : undefined} data-done={level.done || undefined}
                           onClick={() => onPick(i)}
                         >
-                          <span className="lm-no">{level.locked ? <Lock size={16} aria-hidden="true" /> : i + 1}</span>
+                          {level.art
+                            ? <><span className="lm-art">{level.art}{level.locked && <Lock size={16} aria-hidden="true" />}</span><span className="lm-num"><b>{i + 1}</b> <span>{level.name}</span></span></>
+                            : <span className="lm-no">{level.locked ? <Lock size={16} aria-hidden="true" /> : i + 1}</span>}
                           {starred ? <span className="lm-stars" aria-hidden="true">{[0, 1, 2].map((s) => <Star key={s} size={11} fill={s < level.stars ? 'currentColor' : 'none'} data-on={s < level.stars || undefined} />)}</span>
                             : level.note ? <span className="lm-note" aria-hidden="true">{level.note}</span> : <Fragment />}
                         </Button>
