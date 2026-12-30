@@ -17,7 +17,7 @@ import { transformWithEsbuild } from 'vite'
 import { bestTime } from '../../src/algorithms/cost.js'
 import { SECTIONS } from '../../src/algorithms/sections.js'
 import { packed, shardOf } from '../../src/algorithms/entry.js'
-import { allProblems } from './files.mjs'
+import { allProblems, relatedTo } from './files.mjs'
 
 const NAME = 'virtual:algorithms/', INSIDE = '\0algorithms/'
 const PER_SHARD = 48
@@ -27,7 +27,7 @@ export default function algorithmLists() {
   let all, config
   const problems = () => (all ??= allProblems())
   const line = (p) => ({ slug: p.slug, title: p.title, section: p.section, level: p.level, about: p.about, tags: p.tags, time: bestTime(p.approaches), ways: p.approaches.length })
-  const short = ({ slug, title, level, section, about }) => ({ slug, title, level, section, about })
+  const short = ({ slug, title, level, section, about, approaches }) => ({ slug, title, level, section, about, time: bestTime(approaches) })
   const inSection = (list, id) => list.filter((p) => p.section === id)
 
   async function address(p) {
@@ -45,10 +45,10 @@ export default function algorithmLists() {
     topic: (list, slug) => `export default ${js(list.filter((p) => p.topics?.includes(slug)).map(line))}`,
     shards: (list) => `export default [${Array.from({ length: Math.ceil(list.length / PER_SHARD) || 1 }, (_, k) => `() => import(${js(`${NAME}shard/${k}`)})`).join(',')}]`,
     async shard(list, k) {
-      const n = Math.ceil(list.length / PER_SHARD) || 1, at = new Map(list.map((p) => [p.slug, p]))
+      const n = Math.ceil(list.length / PER_SHARD) || 1
       const rows = await Promise.all(list.filter((p) => shardOf(p.slug, n) === +k).map(async (p) => {
         const row = inSection(list, p.section), i = row.indexOf(p)
-        const around = { section: p.section, related: p.related.map((s) => at.get(s)).filter(Boolean).map(short), before: row[i - 1] && short(row[i - 1]), after: row[i + 1] && short(row[i + 1]) }
+        const around = { section: p.section, related: relatedTo(p, list).map(short), before: row[i - 1] && short(row[i - 1]), after: row[i + 1] && short(row[i + 1]) }
         return `${js(p.slug)}: { load: () => import(${await address.call(this, p)}), ...${js(around)} }`
       }))
       return `export default {${rows.join(',\n')}}`

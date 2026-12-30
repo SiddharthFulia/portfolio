@@ -3,6 +3,7 @@
 //
 //   problemFiles()          [{ slug, section, file }] in the order of the list
 //   await allProblems()     the same with everything that is in the files
+//   relatedTo(p, all)       what to go on with: what the file names, then the nearest others
 import { readdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -14,4 +15,12 @@ export const problemFiles = () => readdirSync(FOLDER, { withFileTypes: true }).f
 export async function allProblems(files = problemFiles()) {
   const all = await Promise.all(files.map(async (f) => ({ ...f, ...(await import(pathToFileURL(f.file).href)).default })))
   return all.sort((a, b) => a.rank - b.rank || (a.slug < b.slug ? -1 : 1))
+}
+
+export function relatedTo(p, all, most = 4) {
+  const named = (p.related ?? []).map((s) => all.find((x) => x.slug === s)).filter(Boolean)
+  const near = (x) => 3 * x.tags.filter((t) => p.tags.includes(t)).length + 2 * (x.section === p.section) + (x.topics ?? []).filter((t) => p.topics?.includes(t)).length
+  const rest = named.length >= most ? [] : all.filter((x) => x !== p && !named.includes(x)).map((x) => [near(x), x]).filter(([n]) => n > 1)
+    .sort(([a, x], [b, y]) => b - a || Math.abs(x.rank - p.rank) - Math.abs(y.rank - p.rank)).map(([, x]) => x)
+  return [...named, ...rest.slice(0, Math.max(0, most - named.length))]
 }

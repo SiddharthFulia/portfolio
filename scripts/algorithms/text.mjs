@@ -15,7 +15,7 @@ import { spoken } from '../../src/algorithms/code/programs.js'
 import { runSteps } from '../../src/algorithms/scene/run.js'
 import { spell } from '../../src/algorithms/scene/words.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
-import { allProblems } from './files.mjs'
+import { allProblems, relatedTo } from './files.mjs'
 
 let read
 const problems = () => (read ??= allProblems())
@@ -43,7 +43,7 @@ const say = (p, all) => ({
   })),
   mistakes: p.mistakes,
   questions: p.questions.map(({ q, a }) => ({ question: q, answer: a })),
-  related: p.related.map((s) => all.find((x) => x.slug === s)).filter(Boolean).map(link),
+  related: relatedTo(p, all).map(link),
   topics: (p.topics ?? []).map((t) => ({ title: TOPICS_BY_SLUG[t].title, path: `/algorithms/${t}` })),
 })
 

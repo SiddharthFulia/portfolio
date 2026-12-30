@@ -7,8 +7,8 @@ import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
 
-const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'mistakes', 'questions', 'related', 'more']
-const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'mistakes', 'questions', 'related']
+const FIELDS = ['rank', 'title', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'mistakes', 'questions', 'related']
+const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'mistakes', 'questions']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
 const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'calls']
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
@@ -66,9 +66,10 @@ export function checkText(p, slugs) {
   p.mistakes.forEach((m, i) => { text(`title of mistake ${i + 1}`, m.title, 6, 70); text(`mistake ${i + 1}`, m.text, 50, 420) })
   if (p.questions.length < 3 || p.questions.length > 7) bad('3 to 7 questions')
   p.questions.forEach((q, i) => { text(`question ${i + 1}`, q.q, 10, 120); if (!q.q.endsWith('?')) bad(`question ${i + 1} is no question`); text(`answer ${i + 1}`, q.a, 40, 480) })
-  if (p.related.length < 2 || p.related.length > 6) bad('2 to 6 related problems')
-  for (const s of p.related) if (!slugs.has(s)) bad(`related: there is no problem "${s}"`)
-  if (p.related.includes(p.slug)) bad('it is related to itself')
+  const related = p.related ?? []
+  if (related.length > 6) bad('at most 6 related problems')
+  for (const s of related) if (!slugs.has(s)) bad(`related: there is no problem "${s}"`)
+  if (related.includes(p.slug)) bad('it is related to itself')
 
   const { call } = p
   const types = [...Object.values(call.takes).map((t) => t.type), call.gives, ...Object.values(call.does ?? {}).flatMap((d) => [...Object.values(d.takes ?? {}), d.gives])].filter((t) => t && t !== 'void')
