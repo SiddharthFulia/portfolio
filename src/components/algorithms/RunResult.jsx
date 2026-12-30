@@ -6,7 +6,7 @@
 //   stale    the code was changed since
 //   busy     the next run is under way
 //   verdict  'match' | 'differs' | null, against the chosen case
-//   onLine   ({ line, column }) a press on an error
+//   onLine   ({ line, column }, event) a press on an error
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AimOutlined, CheckOutlined, ClockCircleOutlined, CloseOutlined, CopyOutlined, DisconnectOutlined } from '@ant-design/icons'
@@ -71,11 +71,16 @@ function Copy({ text }) {
 }
 
 function Errors({ errors, stale, onLine }) {
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useState(false), box = useRef(null), folded = useRef(false)
   useEffect(() => setAll(false), [errors])
+  // Twenty errors become four: without this the page would stand far below them.
+  useEffect(() => {
+    if (folded.current) box.current?.scrollIntoView({ block: 'nearest' })
+    folded.current = false
+  }, [all])
   const shown = all ? errors : errors.slice(0, FEW)
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl bg-[color-mix(in_srgb,var(--rose)_9%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--rose)_30%,transparent)]">
+    <div ref={box} className="mt-4 scroll-mb-3 scroll-mt-[calc(var(--nav-bottom)+10px)] overflow-hidden rounded-2xl bg-[color-mix(in_srgb,var(--rose)_9%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--rose)_30%,transparent)]">
       <ul className="divide-y divide-[color-mix(in_srgb,var(--rose)_22%,transparent)]">
         {shown.map((p, i) => {
           const words = <span className="min-w-0 break-words font-mono text-sm leading-6 text-ink-1 [overflow-wrap:anywhere]">{p.message}</span>
@@ -83,8 +88,8 @@ function Errors({ errors, stale, onLine }) {
           return (
             <li key={i}>
               <Button
-                variant="bare" onClick={() => onLine(p)} aria-label={`${whereIs(p)}: ${p.message}. Show it in the editor`} title="Show it in the editor"
-                className="group grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--rose)_10%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:grid-cols-[8rem_1fr_auto] sm:items-baseline sm:px-5"
+                variant="bare" onClick={(e) => onLine(p, e)} aria-label={`${whereIs(p)}: ${p.message}. Show it in the editor`} title="Show it in the editor"
+                className="group grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--rose)_10%,transparent)] focus-visible:rounded-2xl focus-visible:!outline-offset-[-3px] sm:grid-cols-[8rem_1fr_auto] sm:items-baseline sm:px-5"
               >
                 <span className="flex items-baseline gap-2 whitespace-nowrap text-sm">
                   <b className="tone-rose font-semibold tabular-nums">Line {p.line}</b>
@@ -98,7 +103,7 @@ function Errors({ errors, stale, onLine }) {
         })}
       </ul>
       {errors.length > FEW && (
-        <Button variant="subtle" block className="!min-h-[44px] !rounded-none border-t !border-t-[color-mix(in_srgb,var(--rose)_22%,transparent)]" onClick={() => setAll(!all)} aria-expanded={all}>
+        <Button variant="subtle" block className="!min-h-[44px] !rounded-none border-t !border-t-[color-mix(in_srgb,var(--rose)_22%,transparent)] focus-visible:!rounded-2xl focus-visible:!outline-offset-[-3px]" onClick={() => { folded.current = all; setAll(!all) }} aria-expanded={all}>
           {all ? 'Show fewer' : `Show all ${errors.length}`}
         </Button>
       )}
