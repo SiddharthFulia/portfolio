@@ -77,7 +77,7 @@ export default {
       views: { homes: { type: 'row', label: 'homes', index: false }, ways: { type: 'row', label: 'way of each friend', index: false }, road: { type: 'line', label: 'the road' } },
       *steps({ homes }) {
         let best = Infinity, place = null
-        yield { at: 'begin', say: homes.length > 1 ? `${homes.length} homes, so there are ${homes.length} places to try.` : 'One friend only. There is one place to try.', vars: { best }, homes: { cells: homes }, ways: { cells: homes.map(() => null) }, road: roadOf(homes) }
+        yield { at: 'begin', say: homes.length > 1 ? `Looked for: the place where all ways together are shortest. It is enough to try the homes, that makes ${homes.length} places.` : 'One friend only. There is one place to try.', vars: { best }, homes: { cells: homes }, ways: { cells: homes.map(() => null) }, road: roadOf(homes) }
         for (const [i, meet] of homes.entries()) {
           const ways = homes.map((x) => Math.abs(x - meet)), total = costAt(homes, meet), better = total < best
           const before = best
@@ -158,7 +158,7 @@ long long shortestTotalWay(const vector<int>& homes) {
       *steps({ homes }) {
         const sorted = rising(homes), n = sorted.length
         let total = 0
-        yield { at: 'sort', say: n > 1 ? `Sort the homes: ${words(sorted)}.` : 'One home is sorted already.', vars: { total }, sorted: { cells: sorted }, road: roadOf(homes) }
+        yield { at: 'sort', say: n > 1 ? 'Looked for: a place that is best for two friends at a time. Sort the homes and begin with the two who live furthest out.' : 'One home is sorted already.', vars: { total }, sorted: { cells: sorted }, road: roadOf(homes) }
         for (let i = 0; i < n >> 1; i++) {
           const a = sorted[i], b = sorted[n - 1 - i]
           total += b - a
@@ -234,7 +234,7 @@ long long shortestTotalWay(vector<int> homes) {
       *steps({ homes }) {
         let list = [...homes], k = homes.length >> 1, meet
         const text = (group) => (group.length ? group.join(', ') : 'none')
-        yield { at: 'begin', say: `In sorted order the middle home has place ${k}. ${k ? `So ${k === 1 ? 'one comes' : `${k} come`} before it.` : 'It is the only one.'}`, vars: { k }, homes: { cells: homes }, list: { cells: list }, groups: { pairs: [] } }
+        yield { at: 'begin', say: `Looked for: the home in the middle, where as many live to the left as to the right. In sorted order it has place ${k}, ${k ? `so ${k === 1 ? 'one comes' : `${k} come`} before it` : 'the only one'}.`, vars: { k }, homes: { cells: homes }, list: { cells: list }, groups: { pairs: [] } }
         for (;;) {
           const pick = list[list.length >> 1], before = list.filter((x) => x < pick), behind = list.filter((x) => x > pick), same = list.length - before.length - behind.length
           const side = k < before.length ? 'before' : k < before.length + same ? 'same' : 'behind', seen = { k, pick }

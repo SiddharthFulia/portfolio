@@ -76,7 +76,7 @@ export default {
       views: { weights: { type: 'row', label: 'weights' }, different: { type: 'set', label: 'different weights' }, labels: { type: 'row', label: 'labels', index: false } },
       *steps({ weights }) {
         const different = differentOf(weights), labels = weights.map(() => null)
-        yield { at: 'collect', say: weights.length ? `Collect every weight once: ${words(different)}.${different.length < weights.length ? ' What is there again is left out.' : ''}` : 'No stones, so there are no weights.', vars: {}, weights: { cells: weights }, different: { cells: different }, labels: { cells: labels } }
+        yield { at: 'collect', say: weights.length ? `Looked for: how many different weights are lighter than each stone. So collect every weight once: ${words(different)}.` : 'No stones, so there are no weights.', vars: {}, weights: { cells: weights }, different: { cells: different }, labels: { cells: labels } }
         for (const [i, w] of weights.entries()) {
           const lighter = different.filter((d) => d < w)
           labels[i] = lighter.length + 1
@@ -161,7 +161,7 @@ vector<int> labelStones(const vector<int>& weights) {
       views: { weights: { type: 'row', label: 'weights' }, sorted: { type: 'row', label: 'different weights, sorted' }, labels: { type: 'row', label: 'labels', index: false } },
       *steps({ weights }) {
         const sorted = differentOf(weights).sort((a, b) => a - b), labels = weights.map(() => null)
-        yield { at: 'sort', say: weights.length ? `Sort the weights and keep each one once: ${words(sorted)}.` : 'No stones, so the sorted list is empty.', vars: {}, weights: { cells: weights }, sorted: { cells: sorted }, labels: { cells: labels } }
+        yield { at: 'sort', say: weights.length ? `Looked for: the place of each weight in the row of all different ones. Sort them and keep each one once: ${words(sorted)}.` : 'No stones, so the sorted list is empty.', vars: {}, weights: { cells: weights }, sorted: { cells: sorted }, labels: { cells: labels } }
         for (const [i, w] of weights.entries()) {
           const looks = []
           let low = 0, high = sorted.length - 1, place = (low + high) >> 1
@@ -250,7 +250,7 @@ vector<int> labelStones(const vector<int>& weights) {
       *steps({ weights }) {
         const n = weights.length, order = range(0, n).sort((a, b) => weights[a] - weights[b]), labels = weights.map(() => null)
         const table = (tone = {}) => ({ rows: n ? [order.map((i) => weights[i]), order] : [[''], ['']], left: ['weight', 'place'], tone: Object.fromEntries(Object.entries(tone).map(([k, at]) => [k, at.flatMap((c) => [[0, c], [1, c]])])) })
-        yield { at: 'sort', say: n ? `Sort the places by weight. The lightest stone is at place ${order[0]}, the heaviest at place ${order.at(-1)}.` : 'No stones, so there is nothing to sort.', vars: { label: 0 }, weights: { cells: weights }, order: table(), labels: { cells: labels } }
+        yield { at: 'sort', say: n ? `Looked for: the points at which a new weight begins. Sort the places by weight, and equal stones stand side by side. The lightest one is at place ${order[0]}.` : 'No stones, so there is nothing to sort.', vars: { label: 0 }, weights: { cells: weights }, order: table(), labels: { cells: labels } }
         let label = 0
         for (let j = 0; j < n; j++) {
           const i = order[j], w = weights[i], heavier = !j || w > weights[order[j - 1]]

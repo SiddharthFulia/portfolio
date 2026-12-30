@@ -74,7 +74,7 @@ export default {
       views: { prices: { type: 'row', label: 'prices' }, answer: { type: 'row', label: 'answer', index: false } },
       *steps({ prices }) {
         const n = prices.length, answer = prices.map(() => null)
-        yield { at: 'begin', say: n ? 'Every day gets an answer. Start with the first day.' : 'No days, so there are no answers.', vars: {}, prices: { cells: prices }, answer: { cells: answer } }
+        yield { at: 'begin', say: n ? 'Looked for: how many later days were cheaper, for every day. Start with the first day and look at all behind it.' : 'No days, so there are no answers.', vars: {}, prices: { cells: prices }, answer: { cells: answer } }
         for (let i = 0; i < n; i++) {
           const less = range(i + 1, n).filter((j) => prices[j] < prices[i]), rest = n - 1 - i
           answer[i] = less.length
@@ -150,7 +150,7 @@ vector<int> cheaperLater(const vector<int>& prices) {
       views: { prices: { type: 'row', label: 'prices' }, later: { type: 'row', label: 'later prices, sorted' }, answer: { type: 'row', label: 'answer', index: false } },
       *steps({ prices }) {
         const n = prices.length, later = [], answer = prices.map(() => null)
-        yield { at: 'begin', say: n ? 'Start at the end. Behind the last day there is nothing, so the sorted list is empty.' : 'No days, so there are no answers.', vars: {}, prices: { cells: prices }, later: { cells: later }, answer: { cells: answer } }
+        yield { at: 'begin', say: n ? 'Looked for: how many later days were cheaper. In a sorted list these stand together at the front. Go from the end, so that the list holds only later days.' : 'No days, so there are no answers.', vars: {}, prices: { cells: prices }, later: { cells: later }, answer: { cells: answer } }
         for (let i = n - 1; i >= 0; i--) {
           const x = prices[i]
           let place = 0
@@ -247,7 +247,7 @@ vector<int> cheaperLater(const vector<int>& prices) {
       *steps({ prices }) {
         const n = prices.length, answer = prices.map(() => 0), order = range(0, n)
         const table = (tone = {}) => ({ rows: n ? [order.map((d) => prices[d]), order] : [[''], ['']], left: ['price', 'day'], tone: Object.fromEntries(Object.entries(tone).map(([k, at]) => [k, at.flatMap((c) => [[0, c], [1, c]])])) })
-        yield { at: 'begin', say: n > 1 ? 'Below each price stands its day. Single days are sorted already, so begin with merging pairs.' : 'With fewer than two days nothing comes later.', vars: {}, order: table(), answer: { cells: answer } }
+        yield { at: 'begin', say: n > 1 ? 'Looked for: cheaper days on the right. Two sorted halves show them all in one walk while they are merged. Single days are sorted already, so begin there.' : 'With fewer than two days nothing comes later.', vars: {}, order: table(), answer: { cells: answer } }
         function* sort(from, to) {
           if (to - from < 2) return
           const middle = (from + to) >> 1
@@ -390,7 +390,7 @@ vector<int> cheaperLater(const vector<int>& prices) {
         const n = prices.length, sorted = [...new Set(prices)].sort((a, b) => a - b), m = sorted.length
         const tree = Array(m + 1).fill(0), seen = Array(m).fill(0), answer = prices.map(() => null)
         const table = (tone = {}) => ({ rows: m ? [sorted, seen, tree.slice(1)] : [[''], [''], ['']], top: range(1, Math.max(1, m) + 1), left: ['price', 'later', 'block'], tone })
-        yield { at: 'ranks', say: m ? `${m === 1 ? 'The only price gets the rank 1' : `The ${m} different prices get the ranks 1 to ${m}`}. No day has been seen, so all blocks are 0.` : 'No days, so there is nothing to rank.', vars: {}, prices: { cells: prices }, tree: table(), answer: { cells: answer } }
+        yield { at: 'ranks', say: m ? `Looked for: how many later days have a smaller rank. ${m === 1 ? 'The only price has the rank 1' : `The ${m} different prices have the ranks 1 to ${m}`}. Each block counts the days of a few ranks. All are 0 now.` : 'No days, so there is nothing to rank.', vars: {}, prices: { cells: prices }, tree: table(), answer: { cells: answer } }
         for (let i = n - 1; i >= 0; i--) {
           const x = prices[i], rank = sorted.indexOf(x) + 1, read = [], raise = []
           let less = 0
