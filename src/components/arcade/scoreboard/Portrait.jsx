@@ -116,12 +116,10 @@ const PEOPLE = {
       <path d="M6 66C6 53.5 15 49 24.5 46.8L30 66ZM58 66C58 53.5 49 49 39.5 46.8L34 66Z" fill="#b5432f" />
       <path d="M24.5 46.8L21 52L30 66ZM39.5 46.8L43 52L34 66Z" fill="#7d2b25" />
       <Lines d="M22 49.4L37 66" color="#4a2d1f" w="2.6" />
-      <Head skin="#5b3829" dark="#40261b" brow="#120c0d" lips="#8a3f34" y={29} eye="#140d0b" />
+      <Head skin="#6e4634" dark="#4c2e21" brow="#120c0d" lips="#a04f42" y={29} eye="#0f0908" />
       {LOCS.map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.7" fill="#221a1c" />)}
       <path d="M27 35.4C28.6 33.8 35.4 33.8 37 35.4L36.4 36.2H27.6Z" fill="#120c0d" />
       <path d="M28.6 39.8H35.4C35.4 43.6 33.6 45.2 32 45.2S28.6 43.6 28.6 39.8Z" fill="#120c0d" />
-      {[26.8, 37.2].map((x) => <ellipse key={x} cx={x} cy="29.8" rx="2.5" ry="2.7" fill="#fff" />)}
-      {[26.8, 37.2].map((x) => <circle key={x} cx={x + 0.1} cy="30" r="1.6" fill="#140d0b" />)}
     </>
   ) },
   ayla: { back: '#416b6b', draw: () => (
