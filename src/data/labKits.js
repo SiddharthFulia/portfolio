@@ -1,0 +1,32 @@
+// Which lab demo gives its code, and for what. The Lab page and the lists for
+// search read this; the code itself is in labCode/<demo> and loads with the panel.
+// scripts/test-lab-code.mjs compares the two.
+
+/** Said under every piece of code. Empty: the page says nothing about a licence. */
+export const LICENCE = ''
+
+// Shown in this order. short: the label in the row of the panel.
+export const KITS = [
+  { id: 'react',      family: 'ui',   name: 'React' },
+  { id: 'tailwind',   family: 'ui',   name: 'React with Tailwind', short: 'Tailwind' },
+  { id: 'next',       family: 'ui',   name: 'Next.js' },
+  { id: 'vue',        family: 'ui',   name: 'Vue' },
+  { id: 'svelte',     family: 'ui',   name: 'Svelte' },
+  { id: 'angular',    family: 'ui',   name: 'Angular' },
+  { id: 'html',       family: 'ui',   name: 'HTML' },
+  { id: 'javascript', family: 'algo', name: 'JavaScript' },
+  { id: 'typescript', family: 'algo', name: 'TypeScript' },
+  { id: 'python',     family: 'algo', name: 'Python' },
+  { id: 'java',       family: 'algo', name: 'Java' },
+  { id: 'cpp',        family: 'algo', name: 'C++' },
+]
+
+const UI = ['react', 'tailwind', 'next', 'vue', 'svelte', 'angular', 'html']
+
+/** Demo id → the kits it has. */
+export const LAB_KITS = {
+  marquee: UI,
+  warp: UI,
+}
+
+export const kitsOf = (demo) => LAB_KITS[demo] ?? []
