@@ -579,13 +579,14 @@ const SAYS = {
   broken: () => 'The service that runs the code could not start this language, so nothing was run.',
 };
 
-/** #line 1 "your-code": from there on the compiler calls the file by that name. */
-function namedInside(language, code) {
+/** #line 1 "your-code": from there on the compiler calls the file by that name. It has to do so in
+ *  this text, because the line may stand in a comment. */
+function namedInside(language, code, said) {
   const m = /^c(?:pp)?$/.test(language) && /^#line 1 "([\w.-]+)"\r?$/m.exec(code ?? '');
-  return m ? { file: m[1] } : undefined;
+  return m && (said.startsWith(`${m[1]}:`) || said.includes(`\n${m[1]}:`)) ? { file: m[1] } : undefined;
 }
 
-export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code, own = namedInside(language, code), limits: { seconds = 3, letters = 1000 } = {} }) {
+export function readRun({ language, ran, stdout = '', stderr = '', ms = 0, code, own = namedInside(language, code, stderr), limits: { seconds = 3, letters = 1000 } = {} }) {
   const found = [], later = [];
   const problem = ({ line = null, column = null }, kind, message) => found[found.push({ line, column, kind, message: oneLine(message) }) - 1];
   problem.later = (get) => { const at = found.push(null) - 1; later.push(() => { const [spot, kind, message] = get(); found[at] = { line: spot.line ?? null, column: spot.column ?? null, kind, message: oneLine(message) }; }); };
