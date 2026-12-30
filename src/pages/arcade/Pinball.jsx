@@ -74,7 +74,7 @@ export default function Pinball() {
   } : {
     title: 'Last ball gone',
     text: ui.multi
-      ? `You had won already. Multiball ${['once', 'twice', 'three times'][ui.multi - 1]}, and ${ui.hits.toLocaleString()} hits on the bumpers.`
+      ? `You had won already. Multiball ${['once', 'twice', 'three times'][ui.multi - 1]}, and ${ui.hits.toLocaleString()} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.`
       : ui.score ? `${ui.short?.toLocaleString()} points short of multiball, with ${ui.hits} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.` : 'No points this time. Pull the plunger further back to reach the bumpers.',
   }
 
