@@ -518,4 +518,28 @@ export default {
     { with: { date: "2024-01-20" }, want: (r) => /Waxing gibbous/.test(r.big.value) && /^7\d%/.test(r.big.note) },
     { with: { date: "" }, error: /date/ },
   ],
+
+  // Money: worked out in python with 40 digits, every month rounded to the cent
+  "loan-calculator": [
+    { with: { sum: "20000", rate: "7.5", years: "5", digits: "west" }, want: (r) => both("400.76", { "Interest altogether": "4,045.51", "Everything you pay": "24,045.51", "Last payment": "400.67" })(r) && r.table.rows.length === 60 && r.table.rows.at(-1)[4] === "0.00" },
+    { with: { sum: "20000", rate: "7.5", years: "5", extra: "100", digits: "west" }, want: both("400.76", { "Interest altogether": "3,080.97", "Last payment": "46.01", "The extra saves": "964.54" }) },
+    { with: { sum: "20000", rate: "0", years: "5", digits: "west" }, want: both("333.33", { "Interest altogether": "0.00", "Everything you pay": "20,000.00", "Last payment": "333.53" }) },
+    { with: { sum: "5000", rate: "10", years: "0.1", digits: "west" }, want: "5,041.67" },
+    { with: { sum: "" }, error: /how much you borrow/ }, { with: { years: "0" }, error: /years/ }, { with: { rate: "-3" }, error: /./ },
+  ],
+  "emi-calculator": [
+    { with: { sum: "1000000", rate: "8.5", years: "20", digits: "india" }, want: both("8,678.23", { "Interest altogether": "10,82,776.63", "Everything you pay": "20,82,776.63" }) },
+    { want: (r) => r.big.value === "20,516.53" },
+    { with: { rate: "abc" }, error: /interest/ },
+  ],
+  "mortgage-calculator": [
+    { with: { price: "350000", down: "70000", rate: "4.5", years: "25", digits: "west" }, want: both("1,556.33", { "Interest altogether": "186,899.49" }) },
+    { with: { price: "350000", down: "70000", rate: "4.5", years: "25", tax: "2400", care: "100", digits: "west" }, want: "1,856.33" },
+    { with: { price: "100", down: "200" }, error: /no loan/ },
+  ],
+  "credit-card-payoff": [
+    { with: { sum: "3000", rate: "24", pay: "150", digits: "west" }, want: both("2 years and 2 months", { "Interest altogether": "869.64", "In the first month": "60.00", "225.00 each month": "1 year and 4 months" }) },
+    { with: { sum: "3000", rate: "24", how: "least", share: "5", floor: "25", digits: "west" }, want: both("6 years and 11 months", { "Interest altogether": "1,757.52" }) },
+    { with: { sum: "3000", rate: "24", pay: "50", digits: "west" }, error: /costs 60\.00 of interest/ },
+  ],
 };

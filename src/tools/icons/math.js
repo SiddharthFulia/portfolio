@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Brain, Briefcase, Cake, CalendarClock, CalendarDays, CalendarHeart, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, ChefHat, Circle, Clock, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Dumbbell, Equal, EqualApproximately, Footprints, Fuel, Gauge, Gift, Globe, Grid3x3, Hourglass, Maximize, Metronome, Moon, Move3d, MoveUpRight, Network, Percent, PersonStanding, Proportions, Radical, Receipt, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shirt, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Sunrise, Thermometer, Ticket, Timer, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Watch, Weight, Zap } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgeIndianRupee, BadgePercent, Bell, Box, Brackets, Brain, Briefcase, Cake, CalendarClock, CalendarDays, CalendarHeart, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, ChefHat, Circle, Clock, Clover, Combine, CreditCard, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Dumbbell, Equal, EqualApproximately, Footprints, Fuel, Gauge, Gift, Globe, Grid3x3, Hourglass, House, Landmark, Maximize, Metronome, Moon, Move3d, MoveUpRight, Network, Percent, PersonStanding, Proportions, Radical, Receipt, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shirt, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Sunrise, Thermometer, Ticket, Timer, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Watch, Weight, Zap } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -75,4 +75,8 @@ export default {
   "metronome": Metronome,
   "sunrise-sunset": Sunrise,
   "moon-phase": Moon,
+  "loan-calculator": Landmark,
+  "emi-calculator": BadgeIndianRupee,
+  "mortgage-calculator": House,
+  "credit-card-payoff": CreditCard,
 };

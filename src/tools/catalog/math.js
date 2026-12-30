@@ -92,4 +92,10 @@ export default [
   { slug: "metronome", name: "Metronome", about: "A steady beat from 20 to 300, with bars, eighths and triplets.", kit: "math/Metronome", words: "bpm tempo beat music practice click rhythm" },
   { slug: "sunrise-sunset", name: "Sunrise and sunset", about: "When the sun rises and sets on any day, in 65 cities or at your own coordinates.", kit: "math/sky", words: "sun times golden hour dawn dusk day length daylight twilight solar noon" },
   { slug: "moon-phase", name: "Moon phase", about: "How the moon looks on any evening, with the next full and new moons to the minute.", kit: "math/sky", words: "full moon new moon tonight lunar quarter crescent calendar purnima amavasya" },
+
+  // Money
+  { slug: "loan-calculator", name: "Loan calculator", about: "What you pay each month, the full plan to the cent, and what an extra payment saves.", kit: "math/loans", words: "loan repayment monthly payment interest amortization schedule car personal credit plan", star: true, also: ["business"] },
+  { slug: "emi-calculator", name: "EMI calculator", about: "The monthly instalment for a loan in rupees, with every month's interest and principal.", kit: "math/loans#loanCalculator", words: "emi loan home car personal bike instalment lakh rupees principal interest bank india", preset: { sum: "1000000", rate: "8.5", years: "5", digits: "india" } },
+  { slug: "mortgage-calculator", name: "Mortgage calculator", about: "Price, your own money and interest, with taxes and fees, to the last payment.", kit: "math/loans", words: "home loan house flat property down payment monthly interest amortization" },
+  { slug: "credit-card-payoff", name: "Credit card payoff", about: "How long the debt lasts, what it costs, and what paying a little more changes.", kit: "math/loans", words: "credit card debt minimum payment interest months free revolving apr" },
 ];
