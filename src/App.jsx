@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, startTransition } from "react";
 import { Route, BrowserRouter as Router, Routes, useLocation, useParams, Navigate } from "react-router-dom";
 import { ConfigProvider, theme } from "antd";
 import { Navbar } from "./components";
@@ -475,7 +475,11 @@ const ANTD_COMPONENTS = {
 const useSiteTheme = () => {
   const [mode, setMode] = useState(() => document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
   useEffect(() => {
-    const onChange = (e) => setMode(e.detail?.theme === 'light' ? 'light' : 'dark');
+    const onChange = (e) => {
+      const change = () => setMode(e.detail?.theme === 'light' ? 'light' : 'dark');
+      // In the middle of scrolling (/chernobyl) the work is spread over several frames.
+      if (e.detail?.unasked) startTransition(change); else change();
+    };
     window.addEventListener('themechange', onChange);
     return () => window.removeEventListener('themechange', onChange);
   }, []);

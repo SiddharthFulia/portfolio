@@ -15,10 +15,10 @@ const read = () => {
 
 let chosen = null, held = null;
 
-const show = () => {
+const show = (unasked) => {
   const t = held || chosenTheme();
   document.documentElement.setAttribute('data-theme', t);
-  window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t } }));
+  window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t, unasked } }));
 };
 
 const apply = (t) => { chosen = t; show(); };
@@ -30,7 +30,7 @@ export const chosenTheme = () => chosen || read();
 export const holdTheme = (t) => {
   if (t === held) return;
   held = t;
-  show();
+  show(true);
 };
 
 const reducedMotion = () => {
