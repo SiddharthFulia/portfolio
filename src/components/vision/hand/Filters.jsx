@@ -23,17 +23,18 @@ export function useFilter() {
 }
 
 export function FilterLayer({ cam, filter }) {
-  const canvas = useRef(null), tip = useRef(null), now = useRef(filter), again = useRef(null)
+  const canvas = useRef(null), tip = useRef(null), there = useRef(false), now = useRef(filter), again = useRef(null)
   now.current = filter
   const { id } = filter
 
   useEffect(() => {
     if (!cam.running) return
     let was = null, since = 0
-    tip.current = null
+    tip.current = null; there.current = false
     const off = cam.listen(({ hands, t }, at) => {
       const h = hands[0]
       if (h) tip.current = at(h.points[8])
+      there.current = !!h
       const pose = POSES.includes(h?.gesture) ? h.gesture : null, f = now.current
       if (pose !== was) { was = pose; since = t }
       if (t - since < HELD) return
@@ -48,13 +49,15 @@ export function FilterLayer({ cam, filter }) {
   useEffect(() => {
     const c = canvas.current, ctx = c.getContext('2d')
     if (!cam.running) tip.current = null
+    // No hand, no effect: it fades where the hand was last.
     const draw = (t) => {
+      c.style.opacity = !cam.running || there.current ? 1 : 0
       const w = c.clientWidth, h = c.clientHeight, k = Math.max(w / 1280, h / 800), W = Math.round(w / k), H = Math.round(h / k)
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H }
       const p = tip.current || (cam.running ? { x: w / 2, y: h / 2 } : inPainting(c)(TIP))
       ctx.clearRect(0, 0, W, H)
       BY_ID[id]?.render(ctx, p.x / k, p.y / k, W, H, t)
-      if (!cam.running) return
+      if (!cam.running || !there.current) return
       ctx.beginPath(); ctx.arc(p.x / k, p.y / k, 11, 0, 7); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(6, 8, 12, 0.45)'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke()
     }
     if (still()) {
@@ -73,7 +76,7 @@ export function FilterLayer({ cam, filter }) {
 
   return (
     <>
-      <canvas ref={canvas} aria-hidden className="sight-fill pointer-events-none" />
+      <canvas ref={canvas} aria-hidden className="sight-fill pointer-events-none transition-opacity duration-300" />
       {!cam.running && <div className="sight-fill touch-pan-y" data-testid="hand-paper" onPointerMove={(e) => { tip.current = under(e); again.current?.() }} />}
     </>
   )
