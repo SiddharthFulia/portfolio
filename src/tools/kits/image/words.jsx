@@ -18,9 +18,15 @@ const pen = () => (scratch ??= canvas(8, 8).getContext("2d"));
 
 // ── Setting words ──
 const fontAt = (t, px) => `${t.bold ? 700 : 400} ${px}px ${fontOf(t.font)}`;
-/** Where every line goes, in pixels of a picture of W x H. size is a share of the shorter side. */
+/** Where every line goes, in pixels of a picture of W x H. size is a share of the shorter side. With `tall` the words get smaller until they need no more than that share of the height, and stay on the picture. */
 export function setWords(t, W, H) {
-  const x = pen(), px = Math.max(4, (t.size / 100) * Math.min(W, H)), most = (t.wide ?? 0.92) * W, text = t.upper ? t.text.toLocaleUpperCase() : t.text;
+  let s = setOnce(t, W, H, t.size);
+  if (!t.tall) return s;
+  for (let i = 0; i < 40 && s.px > 6 && (s.h > t.tall * H || s.w > W); i++) s = setOnce(t, W, H, t.size * 0.93 ** (i + 1));
+  return { ...s, y: t.angle || s.h >= H ? t.y : clamp(t.y, s.h / 2 / H, 1 - s.h / 2 / H) };
+}
+function setOnce(t, W, H, size) {
+  const x = pen(), px = Math.max(4, (size / 100) * Math.min(W, H)), most = (t.wide ?? 0.92) * W, text = t.upper ? t.text.toLocaleUpperCase() : t.text;
   x.font = fontAt(t, px);
   const lines = text.split("\n").flatMap((row) => {
     const out = []; let line = "";
@@ -33,7 +39,7 @@ export function setWords(t, W, H) {
 export function paintWords(x, t, W, H) {
   if (!t.text.trim()) return;
   const s = setWords(t, W, H), left = -s.w / 2 + s.pad, right = s.w / 2 - s.pad;
-  x.save(); x.translate(t.x * W, t.y * H); x.rotate(((t.angle ?? 0) * Math.PI) / 180); x.globalAlpha = (t.alpha ?? 100) / 100;
+  x.save(); x.translate(t.x * W, (s.y ?? t.y) * H); x.rotate(((t.angle ?? 0) * Math.PI) / 180); x.globalAlpha = (t.alpha ?? 100) / 100;
   if (t.look === "label") { x.fillStyle = t.back; x.beginPath(); x.roundRect(-s.w / 2, -s.h / 2, s.w, s.h, s.px * 0.22); x.fill(); }
   x.font = fontAt(t, s.px); x.textBaseline = "middle"; x.textAlign = t.align ?? "center"; x.lineJoin = "round";
   const at = t.align === "left" ? left : t.align === "right" ? right : 0;
@@ -57,7 +63,7 @@ const drop = (work, one) => work.set((s) => ({ ...s, items: s.items.filter((t) =
 function WordsOver({ state, work, small }) {
   return state.items.map((t) => {
     const s = setWords(t, small.width, small.height);
-    return <Item key={t.id} on={t.id === state.on} x={t.x} y={t.y} w={s.w / small.width} h={s.h / small.height} angle={t.angle} label={`The words “${t.text.slice(0, 30)}”`} onPick={() => state.on !== t.id && work.set({ on: t.id })} onMove={(x, y) => change(work, t.id, { x, y })} onSize={(f) => change(work, t.id, { size: clamp(t.size * f, 1.5, 60) })} onDelete={() => drop(work, t.id)} />;
+    return <Item key={t.id} on={t.id === state.on} x={t.x} y={s.y ?? t.y} w={s.w / small.width} h={s.h / small.height} angle={t.angle} label={`The words “${t.text.slice(0, 30)}”`} onPick={() => state.on !== t.id && work.set({ on: t.id })} onMove={(x, y) => change(work, t.id, { x, y })} onSize={(f) => change(work, t.id, { size: clamp(t.size * f, 1.5, 60) })} onDelete={() => drop(work, t.id)} />;
   });
 }
 const FIELDS = [
@@ -109,7 +115,7 @@ export const textOnImage = studio({
   said: () => "Drag the words, or pull the corner to make them larger.",
   fields: [], draw: (pic, _, { state }) => paintAll(pic, state),
 });
-const shout = (p) => item({ font: "impact", look: "outline", back: "#000000", bold: false, upper: true, size: 14, wide: 0.96, ...p });
+const shout = (p) => item({ font: "impact", look: "outline", back: "#000000", bold: false, upper: true, size: 14, wide: 0.96, tall: 0.46, ...p });
 export const memeMaker = studio({
   sample: "robot", tag: "meme", many: false, Over: Inset, Controls: WordsSet, state: (s) => s.items,
   start: { on: "a", first: shout({ id: "z" }), items: [shout({ id: "a", text: "One more chapter", y: 0.11 }), shout({ id: "b", text: "It is 3 in the morning", y: 0.89 })] },
@@ -123,7 +129,9 @@ export const memeMaker = studio({
 /** Size of one mark in pixels. */
 function markSize(v, W, H, logo) {
   if (v.kind === "logo" && logo) { const w = (v.size / 100) * W * 1.6; return { w, h: (w * logo.height) / logo.width }; }
-  const s = setWords({ text: v.words || " ", size: v.size * 0.8, font: v.font, bold: true, look: "plain", wide: 40 }, W, H); return { w: s.w, h: s.h };
+  const words = (size) => setOnce({ text: v.words || " ", font: v.font, bold: true, look: "plain", wide: 40 }, W, H, size), s = words(v.size * 0.8);
+  // a single mark that is wider than the picture would lose its beginning and its end
+  return v.tiled || s.w <= W * 0.95 ? s : words((v.size * 0.8 * W * 0.95) / s.w);
 }
 function useLogo(src) {
   const [pic, setPic] = useState(null);
@@ -169,7 +177,7 @@ export const watermarkImage = studio({
     if (v.kind === "words" && !v.words.trim()) problem("Write the words of your mark.");
     const logo = v.kind === "logo" ? await logoOf(state.logo) : null; if (!logo) await ready(fontAt({ font: v.font, bold: true }, 40));
     const m = markSize(v, W, H, logo), one = canvas(Math.ceil(m.w * 1.12), Math.ceil(m.h * 1.2)), y = one.getContext("2d");
-    if (logo) y.drawImage(logo.width > m.w * 2 ? drawn(logo, m.w, m.h) : logo, m.w * 0.06, m.h * 0.1, m.w, m.h); else paintWords(y, { text: v.words, size: (100 * setWords({ text: v.words, size: v.size * 0.8, font: v.font, bold: true, wide: 40 }, W, H).px) / Math.min(one.width, one.height), font: v.font, bold: true, color: v.color, look: "shadow", x: 0.5, y: 0.5, wide: 40 }, one.width, one.height);
+    if (logo) y.drawImage(logo.width > m.w * 2 ? drawn(logo, m.w, m.h) : logo, m.w * 0.06, m.h * 0.1, m.w, m.h); else paintWords(y, { text: v.words, size: (100 * m.px) / Math.min(one.width, one.height), font: v.font, bold: true, color: v.color, look: "shadow", x: 0.5, y: 0.5, wide: 40 }, one.width, one.height);
     x.globalAlpha = v.alpha / 100;
     const put = (a, b) => { x.save(); x.translate(a, b); x.rotate((v.angle * Math.PI) / 180); x.drawImage(one, -one.width / 2, -one.height / 2); x.restore(); };
     if (!v.tiled) { const [a, b] = spot(v, m.w / W, m.h / H); put(a * W, b * H); return c; }
