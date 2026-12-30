@@ -263,7 +263,7 @@ const Science = () => {
           <SplitHeading as="h1" className="text-h1 text-ink-1" text="A window on the *cosmos*" />
           <p className="kind-intro">
             {inWords(MODULES.length)} live views of space from NASA and its neighbours: today's picture,
-            the rocks flying past, the weather on the Sun, and the Earth from far away.
+            the rocks flying past, the weather on the Sun, and the Earth from far away. Free, without an account.
           </p>
         </header>
 

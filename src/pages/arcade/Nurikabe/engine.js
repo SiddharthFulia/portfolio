@@ -12,11 +12,13 @@ export function read(text) {
   const n = Math.sqrt(text.length)
   return { n, clues: Array.from(text, (ch) => Number(ch) || 0), answer: Array.from(text, (ch) => (ch === '#' ? SEA : LAND)) }
 }
-export function deal(mode, random = Math.random) {
-  const { n, clues, answer } = read(BANK[mode][pickFresh('nurikabe', mode, BANK[mode].length, random)])
-  const turn = Math.floor(random() * 8)
+export const size = (mode) => BANK[mode].length
+// Puzzle no. `id` of a level, turned or mirrored in one of eight ways.
+export function open(mode, id, turn = 0) {
+  const { n, clues, answer } = read(BANK[mode][id])
   return { n, clues: orient(n, clues, turn), answer: orient(n, answer, turn) }
 }
+export const deal = (mode, random = Math.random) => open(mode, pickFresh('nurikabe', mode, size(mode), random), Math.floor(random() * 8))
 export const start = (p) => p.clues.map((k) => (k ? LAND : 0))
 
 // 2x2 blocks with at least three cells of sea.

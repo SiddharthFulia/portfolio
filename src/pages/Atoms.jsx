@@ -93,7 +93,7 @@ const HELP = {
   a0:     'Bohr radius a₀ = 5.29177 × 10⁻¹¹ m. Natural length scale of atomic physics; r_n = n²a₀/Z for a hydrogen-like ion.',
   BperA:  'Binding energy per nucleon (MeV). Rises from ~1 MeV/A at deuterium, peaks at 8.79 MeV near ⁶²Ni, falls to ~7.6 MeV/A at U-238. The falling side is what powers fission; the rising side is what powers fusion.',
   Qalpha: 'Q_α = [M(A, Z) − M(A−4, Z−2) − M(⁴He)]·c². Positive Q → α decay is energetically allowed. Actinides typically Q_α ≈ 4–9 MeV.',
-  QbetaM: 'Q_β⁻ = [M(A, Z) − M(A, Z+1)]·c². Positive Q → β⁻ allowed. n → p + e⁻ + ν̄, so a neutron-rich nuclide sheds an electron and a antineutrino to move toward stability.',
+  QbetaM: 'Q_β⁻ = [M(A, Z) − M(A, Z+1)]·c². Positive Q → β⁻ allowed. n → p + e⁻ + ν̄, so a neutron-rich nuclide sheds an electron and an antineutrino to move toward stability.',
   QbetaP: 'Q_β⁺ = [M(A, Z) − M(A, Z−1)]·c² − 2m_e c². Positive Q → β⁺ allowed. p → n + e⁺ + ν, so a proton-rich nuclide emits a positron and a neutrino.',
   NoverZ: 'N/Z ratio. Stability follows a curve: 1.0 for light nuclei, rising to ~1.6 at U-238. Deviations trigger the corresponding β decay.',
   fission:'Neutron-induced fission of ²³⁵U: n + ²³⁵U → ²³⁶U* → two daughters + 2–3 neutrons + ~200 MeV. The two-hump yield curve peaks near mass 95 (Kr, Rb) and 137 (Ba, Cs).',

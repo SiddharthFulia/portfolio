@@ -2,6 +2,7 @@
 //   list   { cells, next: [1, 2, null], row: [line of each], at: { cur: 0 }, tone }
 //   tree   { cells, kids: [[1, 2], [3, null]], root, notes: { 3: "h 2" }, at, tone }
 //          without kids, cells is the usual list level by level: [8, 3, 10, null, 6]
+//          kids that say their side ([null, 3]) make a binary tree, a lone [3] stands straight below
 //   heap   { cells, at, tone }            children of i at 2i + 1 and 2i + 2
 //   sets   { parent: [0, 0, 2], names, notes, at, tone }     disjoint sets as a forest
 //   graph  { nodes: ["A", "B"], edges: [[0, 1, weight]], pos, notes, at, tone, paths: { good: [[0, 1]] } }
@@ -65,9 +66,8 @@ export function kidsOf(cells) {
 // Where the nodes of trees stand, in columns and levels. A binary tree (null
 // marks the empty side) takes one column per node in reading order, so left is
 // always left of its parent; otherwise the leaves share the width.
-function columns(kids, roots) {
-  const spot = new Map(), binary = kids.every((k) => !k || k.length <= 2)
-  const split = binary && kids.some((k) => k?.length === 2)
+function columns(kids, roots, split) {
+  const spot = new Map()
   let col = 0
   const walk = (i, depth) => {
     if (spot.has(i)) return
@@ -88,25 +88,33 @@ function columns(kids, roots) {
   return { spot, cols: Math.max(1, ...[...spot.values()].map((q) => q.col + 1)), depth: Math.max(0, ...[...spot.values()].map((q) => q.depth)) }
 }
 
+// The same for all steps, or a tree would jump from one way to the other.
+const sided = (states) => {
+  const sizes = new Set(states.flatMap((s) => (s.kids ?? kidsOf(s.cells)).map((k) => k?.length ?? 0)))
+  return sizes.has(2) && !sizes.has(1) && Math.max(...sizes) === 2
+}
+
 const LEVEL = 58
-const treeState = (s) => {
+const treeState = (s, split) => {
   const kids = s.kids ?? kidsOf(s.cells)
   const roots = s.root === undefined ? (s.cells.length ? [0] : []) : [s.root].flat().filter((r) => r !== null)
-  return { kids, ...columns(kids, roots) }
+  return { kids, ...columns(kids, roots, split) }
 }
 export const tree = {
   plan(states, W) {
-    const shape = new Map(states.map((s) => [s, treeState(s)]))
+    const split = sided(states), shape = new Map(states.map((s) => [s, treeState(s, split)]))
     const cols = most(states, (s) => shape.get(s).cols), depth = most(states, (s) => shape.get(s).depth)
     const letters = longest(states.flatMap((s) => s.cells))
-    const r = clamp(((W - 8) / cols) * 0.94, letters > 2 ? 16 : 14, letters > 2 ? 22 : 20)
-    const col = clamp((W - 2 * r - 4) / Math.max(1, cols - 1), Math.max(r + 3, letters * 4.4 + 5), 46)
+    // Neighbours in the columns stand on different levels, so a column may be narrower than a circle.
+    const size = letters > 2 ? 12.5 : 14, least = Math.max(14, wide('0', size) * letters / 2 + 1)
+    const r = clamp(Math.min(((W - 8) / cols) * 0.94, (W - 4 - 3 * (cols - 1)) / (cols + 1)), least, Math.max(least, letters > 2 ? 22 : 20))
+    const col = clamp((W - 2 * r - 4) / Math.max(1, cols - 1), r + 3, 46)
     const w = Math.max(W, (cols - 1) * col + 2 * r + 4)
     const notes = states.some((s) => s.notes)
-    return { w, r, col, shape, size: letters > 2 ? 12.5 : 14, top: r + 3 + (states.some((s) => s.at) ? 20 : 0), h: depth * LEVEL + 2 * r + 8 + (notes ? 16 : 0) + (states.some((s) => s.at) ? 20 : 0) }
+    return { w, r, col, split, shape, size, top: r + 3 + (states.some((s) => s.at) ? 20 : 0), h: depth * LEVEL + 2 * r + 8 + (notes ? 16 : 0) + (states.some((s) => s.at) ? 20 : 0) }
   },
   draw(s, p) {
-    const { kids, spot, cols } = p.shape.get(s) ?? treeState(s)
+    const { kids, spot, cols } = p.shape.get(s) ?? treeState(s, p.split)
     const tone = tones(s.tone), out = []
     const left = (p.w - (cols - 1) * p.col) / 2
     const xy = (i) => ({ x: left + spot.get(i).col * p.col, y: p.top + spot.get(i).depth * LEVEL })

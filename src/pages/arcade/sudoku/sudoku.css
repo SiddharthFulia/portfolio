@@ -1,25 +1,48 @@
-/* Sudoku: nine blocks of slate, clues in white and your own digits in cyan.
-   Every measure follows the size of the board. */
-.sdk {
-  --s: min(100cqw, 100cqh); --box: calc(var(--s) * 0.0085); --cell: calc(var(--s) / 9.45);
-  position: relative; display: grid; gap: max(1px, calc(var(--s) * 0.002)); width: var(--s); height: var(--s); padding: calc(var(--s) * 0.0125); border-radius: calc(var(--s) * 0.028);
-  grid-template: repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr));
-  background: linear-gradient(160deg, #101722, #0a0c12); box-shadow: inset 0 0 0 1px rgb(150 215 235 / 0.2), 0 0 70px -24px rgb(34 211 238 / 0.45), 0 26px 50px -30px #000;
-  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+/* Sudoku: the wall is one canvas over the whole stage (sudoku/painter.js). What
+   lies on it here is placed by the same plan (sudoku/wall.js). */
+.sdk { --cobalt: #1b3c92; position: relative; width: 100cqw; height: 100cqh; overflow: hidden; contain: content; user-select: none; -webkit-user-select: none; background: #dfa138; }
+.sdk-cells { position: absolute; display: grid; touch-action: manipulation; }
+.sdk-cell, .sdk-key { -webkit-tap-highlight-color: transparent; }
+.sdk-cell:focus-visible, .sdk-key.sdk-key:focus-visible { outline: 3px solid #fff; outline-offset: -5px; border-radius: 8px; }
+.sdk-key.sdk-key { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.sdk-key.sdk-key:disabled { cursor: default; }
+
+/* A name plate as on the houses there: white glaze with a cobalt edge. */
+.sdk-plate {
+  position: absolute; display: grid; place-items: center; margin: 0; padding: 4px 14px;
+  border: 3px solid var(--cobalt); border-radius: 5px; background: linear-gradient(160deg, #fffef8, #eceae0);
+  box-shadow: inset 0 0 0 2px #f8f7f0, inset 0 0 0 3px rgb(27 60 146 / 0.55), 0 2px 0 #b9ae95, 3px 7px 14px rgb(74 34 4 / 0.5);
+  color: #16306f; font: 600 clamp(14px, 5.4cqmin, 17px) / 1.3 Poppins, sans-serif; text-align: center; text-wrap: balance;
 }
-/* Nothing leaves the cell: a line taller than it used to take taps meant for the cell above. */
-.sdk-cell { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 9%; background: linear-gradient(165deg, #232936, #1c212c); font: 600 calc(var(--cell) * 0.56) / 1 Poppins, var(--font-sans); font-variant-numeric: tabular-nums; color: #67e8f9; transition: background-color 120ms ease; outline: none; }
-.sdk-cell[data-ink='given'] { font-weight: 700; color: #eef1f6; }
-.sdk-cell[data-ink='wrong'] { color: #fda4af; }
-.sdk-cell[data-look='line'] { background: linear-gradient(165deg, #2f3747, #28303e); }
-.sdk-cell[data-look='same'] { background: linear-gradient(165deg, #4a3a70, #3d3060); }
-.sdk-cell[data-look='clash'] { background: linear-gradient(165deg, #6b2437, #581d2e); color: #fecdd3; }
-.sdk-cell[data-look='chosen'] { background: linear-gradient(165deg, #1c6f82, #175a6b); box-shadow: inset 0 0 0 max(2px, calc(var(--cell) * 0.045)) #22d3ee; }
-.sdk-cell:focus-visible:not([data-look='chosen']) { box-shadow: inset 0 0 0 2px rgb(var(--ink-1-c) / 0.6); }
-@media (hover: hover) { .sdk-cell:not([data-look]):hover { background: linear-gradient(165deg, #2a3140, #232a37); } }
-.sdk-notes { position: absolute; inset: 7%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; font-size: max(9px, calc(var(--cell) * 0.24)); font-weight: 500; line-height: 1; color: rgb(var(--ink-1-c) / 0.78); }
-.sdk-notes i { font-style: normal; }
-.sdk-cover { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: inherit; background: rgb(8 10 15 / 0.8); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: 15px; font-weight: 600; color: rgb(var(--ink-1-c) / 0.85); }
-.sdk-cover[data-dense] { background: #0f141d; }
-.sdk-status { min-height: 26px; }
-@media (prefers-reduced-motion: reduce) { .sdk-cell { transition: none; } .sdk-confetti { display: none; } }
+.sdk[data-small] .sdk-plate { padding: 0 10px; font-size: 14px; }
+.sdk[data-small][data-wide] .sdk-plate { border-width: 2px; font-size: 13px; line-height: 1.2; }
+.sdk-plate[data-bad] { border-color: #a3271a; color: #8c1d11; }
+
+.sdk-tool.sdk-tool {
+  position: absolute; display: flex; align-items: center; justify-content: center; gap: 0.4em; min-width: 0; padding: 0 4px;
+  border: 1px solid #0c1f55; border-radius: 6px; background: linear-gradient(#2f59bd, #1c3c91 55%, #17327b);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -5px 9px rgb(6 16 56 / 0.4), 0 2px 0 #0b1a48, 2px 6px 10px rgb(74 34 4 / 0.45);
+  color: #fff; font: 600 14px / 1 Poppins, sans-serif; touch-action: manipulation; transition: filter 0.15s, transform 0.08s;
+}
+.sdk:not([data-wide]) .sdk-tool.sdk-tool { flex-direction: column; gap: 3px; font-size: 13px; }
+.sdk[data-small]:not([data-wide]) .sdk-tool.sdk-tool { font-size: 12px; }
+.sdk[data-small]:not([data-wide]) .sdk-tool b { position: absolute; top: 3px; right: 3px; min-width: 17px; padding: 1px 3px; font-size: 12px; line-height: 15px; text-align: center; }
+.sdk[data-small][data-wide] .sdk-tool.sdk-tool { gap: 0.3em; font-size: 12.5px; }
+.sdk-tool span { display: inline-flex; align-items: center; gap: 0.35em; }
+.sdk-tool b { min-width: 1.45em; padding: 0.14em 0.3em; border-radius: 4px; background: #ffd043; color: #3a2500; font-weight: 700; }
+.sdk-tool:hover:not(:disabled) { filter: brightness(1.13); }
+.sdk-tool:active:not(:disabled) { transform: translateY(1px); }
+.sdk-tool.sdk-tool:disabled { background: linear-gradient(#5f74a8, #4b5f94); color: #dde4f6; cursor: default; }
+.sdk-tool[aria-pressed='true'].sdk-tool { border-color: #a8761a; background: linear-gradient(#fffdf5, #f1ecdd); box-shadow: inset 0 0 0 2px #f0b32c, 0 2px 0 #a8761a, 2px 6px 10px rgb(74 34 4 / 0.45); color: #16306f; }
+.sdk-tool.sdk-tool:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.sdk-end {
+  position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px;
+  border: 4px solid var(--cobalt); border-radius: 8px; background: linear-gradient(160deg, #16275c, #0f1c46);
+  box-shadow: inset 0 0 0 3px #f4f1e6, 4px 10px 22px rgb(74 34 4 / 0.55); color: #f4f1e6; text-align: center; animation: sdk-end 0.45s 0.4s both;
+}
+.sdk-end h2 { margin: 0; font: 800 clamp(20px, 2.6cqw, 28px) / 1.15 Poppins, sans-serif; }
+.sdk-end p { margin: 0; font-size: 15px; }
+.sdk:not([data-wide]) .sdk-end { gap: 6px; }
+@keyframes sdk-end { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .sdk-tool.sdk-tool { transition: none; } .sdk-tool:active:not(:disabled) { transform: none; } .sdk-end { animation: none; } }

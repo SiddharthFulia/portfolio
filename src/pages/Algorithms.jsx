@@ -219,12 +219,12 @@ export default function Algorithms() {
       <div className="kind-page relative mx-auto max-w-container px-4 sm:px-6 lg:px-8">
 
         {/* ── Hero: header and search ── */}
-        <header className="kind-top min-[1160px]:!mb-12 [@media(min-width:640px)_and_(max-width:1159px)_and_(min-height:481px)]:!mb-10 min-[1160px]:!grid-cols-1">
+        <header className="kind-top alg-top min-[1160px]:!mb-12 [@media(min-width:640px)_and_(max-width:1159px)_and_(min-height:481px)]:!mb-10 min-[1160px]:!grid-cols-1">
           <h1 ref={followText} className="text-h1 min-[1160px]:max-w-[40rem]">
             Every <span className="serif-accent text-grad">algorithm</span> worth memorising
           </h1>
           <p className="kind-intro min-[1160px]:max-w-[34rem]">
-            Play a lesson step by step and change its input while it runs. Then solve a problem: write your own code, run its tests, and watch how every solution works.
+            Play a lesson step by step and change its input while it runs. Then solve a problem in Python, JavaScript, Java or C++ and run its tests<span className="alg-roomy">, and watch how every solution works</span>. For a course or an interview, free and without an account.
           </p>
           <div className="kind-search flex-wrap !gap-x-4 !gap-y-1">
             <Input

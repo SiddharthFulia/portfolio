@@ -13,7 +13,7 @@ export const NONE = 0, WHITE = 1, BLACK = 2
 // way at this depth is too easy for the level. The rest shapes the bank.
 const mixed = (least) => (clues) => [WHITE, BLACK].every((kind) => clues.filter((k) => k === kind).length >= least)
 export const LEVELS = {
-  Easy: { n: 6, depth: 1, looks: 4, keep: 9, good: mixed(2) },
+  Easy: { n: 6, depth: 0, looks: 0, keep: 9, good: mixed(2) },
   Medium: { n: 8, depth: 4, over: 1, looks: 30, good: mixed(3) },
   Hard: { n: 9, depth: 8, over: 4, looks: 60, good: mixed(3) },
 }
@@ -72,22 +72,35 @@ export function states(puzzle, marks) {
 }
 
 const NAMES = ['up', 'right', 'down', 'left']
+const KIND = ['no pearl', 'white pearl', 'black pearl']
+// A cell in words, for a screen reader.
+export const say = ({ n, clues }, marks, i) => {
+  const arms = NAMES.filter((_, d) => marks[board(n).out[i][d]] === LINE)
+  return `${KIND[clues[i]]}, ${arms.length ? `chain ${arms.join(' and ')}` : 'no chain'}`
+}
 export const words = {
   point: 'cell',
   clues: 'pearls',
-  idle: 'Drag from cell to cell to draw. Tap between two cells for a line, again for a cross.',
+  line: 'chain',
+  one: 'chain',
+  the: 'the chain',
+  edge: 'side',
+  idle: 'Drag from cell to cell to lay the chain. Tap between two cells for a piece, again for pins.',
+  crowd: 'A necklace never branches: no more than two pieces at a cell.',
+  early: 'This necklace is closed, but it is not the whole answer yet.',
+  won: 'The necklace is closed, and every pearl is on it.',
   clue: ({ kind, all }, moves, marks) => {
     const of = (mark, from) => [0, 1, 2, 3].filter((d) => moves.some(([e, m]) => e === all[d + from] && m === mark))
     const near = of(LINE, 0), shut = of(2, 0), runs = of(LINE, 4)
     if (kind === WHITE) {
-      if (near.length) return `The line goes straight through a white pearl, so here it runs ${near[0] % 2 ? 'left to right' : 'up and down'}.`
-      if (shut.length) return 'The line goes straight through a white pearl, and this way is blocked.'
-      return 'The line turns just beside a white pearl. One side runs straight, so the other must turn.'
+      if (near.length) return `The chain goes straight through a white pearl, so here it runs ${near[0] % 2 ? 'left to right' : 'up and down'}.`
+      if (shut.length) return 'The chain goes straight through a white pearl, and this way is blocked.'
+      return 'The chain turns just beside a white pearl. One side runs straight, so the other must turn.'
     }
-    if (near.length) return `The line turns on a black pearl and needs two clear steps each way, so it goes ${near.map((d) => NAMES[d]).join(' and ')}.`
-    if (runs.length) return 'The line turns on a black pearl, then runs straight through the next cell.'
-    if (shut.some((d) => marks[all[(d + 2) % 4]] === LINE)) return 'The line turns on a black pearl, so it cannot carry straight on.'
-    return `The line needs two clear steps from a black pearl, and there is no room going ${shut.map((d) => NAMES[d]).join(' or ')}.`
+    if (near.length) return `The chain turns on a black pearl and needs two clear steps each way, so it goes ${near.map((d) => NAMES[d]).join(' and ')}.`
+    if (runs.length) return 'The chain turns on a black pearl, then runs straight through the next cell.'
+    if (shut.some((d) => marks[all[(d + 2) % 4]] === LINE)) return 'The chain turns on a black pearl, so it cannot carry straight on.'
+    return `The chain needs two clear steps from a black pearl, and there is no room going ${shut.map((d) => NAMES[d]).join(' or ')}.`
   },
   fail: ({ kind }) => `the marked ${kind === WHITE ? 'white' : 'black'} pearl could not be passed`,
 }

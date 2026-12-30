@@ -44,7 +44,7 @@ export async function runThere({ lang, problem, code, inputs, signal }) {
   // It stopped in the middle: the first test without an answer is the one.
   const first = read.results.findIndex((r) => !r)
   read.results.forEach((r, i) => {
-    if (r) results[i] = r.kind ? { fault: KINDS[r.kind], text: r.error, line: r.line } : r.mark ? { mark: r.mark, long: r.long, ms: r.ms } : { value: r.out, ms: r.ms }
+    if (r) results[i] = r.kind ? { fault: KINDS[r.kind], text: r.error, line: r.line } : r.changed ? { changed: r.changed, ms: r.ms } : r.mark ? { mark: r.mark, long: r.long, ms: r.ms } : { value: r.out, ms: r.ms }
     else if (i === first) results[i] = late ? { fault: 'slow' } : { fault: 'ended', text: cut(stderr) }
   })
   return { results, printed }

@@ -244,8 +244,8 @@ const Lab = () => {
               <h1 ref={followText} className='text-h1'>
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
-              <p className='mt-5 max-w-[34rem] text-body text-ink-2 [@media(max-height:480px)]:hidden'>
-                {DEMOS.length} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.
+              <p className='mt-5 max-w-[34rem] text-body text-ink-2 [@media(max-height:480px)]:mt-1.5 [@media(max-height:480px)]:max-w-none [@media(max-height:480px)]:text-[15px]'>
+                {DEMOS.length} free demos to play with, from northern lights to a SQL prompt. Everything runs in your browser, without an account.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}

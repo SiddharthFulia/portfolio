@@ -112,6 +112,21 @@
   .alg-strip[data-more]::after { content: 'and more lines'; position: absolute; right: 0; bottom: 0; padding: 1px 10px 3px; border-top-left-radius: 8px; background: color-mix(in srgb, rgb(var(--ink-1-c)) 12%, rgb(var(--surface-1-c))); color: rgb(var(--ink-2-c)); font-style: italic; }
   .alg-sticky { position: sticky; bottom: 0; z-index: 2; margin: 12px -11px 0; padding: 10px 11px; background: rgb(var(--surface-1-c)); }
 }
+/* A phone held sideways: the drawing on the left, and beside it what is said and pressed, which stays in sight. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1099px) {
+  .alg-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(282px, 41%); }
+  .alg-stage.topic-stage > .alg-ground { padding: 8px 12px; border-right: 1px solid var(--line); border-radius: 24px 0 0 24px; }
+  .alg-views { gap: 8px 16px; }
+  .alg-label { margin-bottom: 2px; font-size: 0.875rem; line-height: 19px; }
+  .alg-below { container-type: inline-size; position: sticky; top: 0; align-self: start; padding: 12px 12px 4px; border-top: 0; }
+  .alg-say { font-size: 0.9375rem; line-height: 1.4; }
+  .alg-vars { gap: 6px; margin-top: 8px; }
+  .alg-vars > div { padding: 3px 9px; font-size: 0.8125rem; }
+  .alg-strip { max-height: calc(4.65em + 10px); margin-top: 8px; padding-block: 5px; font-size: 0.75rem; }
+  .alg-sticky { margin: 6px -12px 0; padding: 6px 12px; border-radius: 0 0 24px 0; }
+  .alg-controls .ant-btn { flex: none; min-width: 44px; }
+  .alg-legend { margin-block: 6px 10px; }
+}
 
 /* ── The drawing ── */
 .alg-stage, .alg-legend { --fill: var(--cell); --rim: var(--cell-line); }
@@ -358,6 +373,15 @@
 
 /* ── The hub ── */
 .alg-anchor { scroll-margin-top: 104px; }
+/* The top of /algorithms. A low window has the search beside the heading and the text
+   in lines as wide as the page, so the levels still stand on the first screen. */
+@media (max-height: 480px), (max-width: 639px) and (max-height: 720px) { .alg-roomy { display: none; } }
+@media (min-width: 640px) and (max-width: 1159px) and (max-height: 480px) {
+  .alg-top.kind-top:has(.kind-search) { grid-template-columns: minmax(0, 1fr) 17rem; column-gap: 1.5rem; }
+  .alg-top.alg-top > h1 { grid-column: 1; font-size: 1.85rem; }
+  .alg-top > .kind-search { grid-area: 1 / 2; }
+  .alg-top > .kind-intro { grid-column: 1 / -1; max-width: none; }
+}
 .alg-found-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .alg-found-links a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-weight: 500; color: rgb(var(--ink-2-c)); transition: color 160ms; }
 .alg-found-links a:hover { color: rgb(var(--accent-words-c)); }

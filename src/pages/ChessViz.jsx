@@ -39,7 +39,7 @@ export default function ChessViz() {
               className='text-h1'
               text='A chess engine, *visualized.*'
             />
-            <p className='text-ink-2 text-sm mt-2'>Live visualization of the engine running in your browser</p>
+            <p className='text-ink-2 text-sm mt-2'>Play against it in your browser and read how it picks its moves</p>
           </div>
 
           <div>

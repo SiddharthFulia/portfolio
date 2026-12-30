@@ -4,8 +4,9 @@
 //   … node scripts/test-algorithms.mjs pair-with-given-sum greedy  some: slugs, sections or files
 //   … node scripts/test-algorithms.mjs --changed                   what git sees as new or changed
 //   --no-compile   leaves out Java and C++
+//   LANES=4 …      fewer programs at once, when others need this machine too
 //   --show         prints the steps of the first example
-//   --loud         with the made-up solution that prints and fails all the time
+//   --loud         with the tasks made up for this script, one of them prints and fails all the time
 //
 // For each approach: the examples and named cases in every language, 200 random
 // inputs in JavaScript and Python and 24 in Java and C++, compared with the simplest
@@ -25,6 +26,7 @@ import { PICTURES } from '../src/algorithms/pictures.js'
 import { SECTIONS } from '../src/algorithms/sections.js'
 import { isRight, testsFor, testsOf } from '../src/algorithms/code/tests.js'
 import { ROOM } from '../src/algorithms/code/room.js'
+import { guard } from '../src/algorithms/code/guard.js'
 import { LIMITS } from '../src/algorithms/run/limits.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
 import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
@@ -76,9 +78,9 @@ function reach(call, inputs) {
   for (const [key, field] of Object.entries(call.takes)) {
     let least = Infinity, most = -Infinity, low = Infinity, high = -Infinity
     for (const x of inputs) {
-      const v = x[key], items = field.type === 'tree' ? v.filter((y) => y !== null) : v
+      const v = x[key], items = field.type === 'tree' ? v.filter((y) => y !== null) : v.cells ?? v
       if (typeof items !== 'number') { least = Math.min(least, items.length); most = Math.max(most, items.length) }
-      for (const n of flat(v)) if (typeof n === 'number') { low = Math.min(low, n); high = Math.max(high, n) }
+      for (const n of flat(v.cells ?? v)) if (typeof n === 'number') { low = Math.min(low, n); high = Math.max(high, n) }
     }
     for (const n of [least, most, low, high]) seen.add(n)
     if (field.upTo !== undefined && most !== field.upTo) seen.short = `${key} goes up to ${field.upTo}, the longest test has ${most}`
@@ -189,7 +191,7 @@ function checkLarge(p, tests, runs) {
 
 /* ── The views of all steps, on a phone and on a wide screen ── */
 const partsOf = (views, frames) => Object.entries(views).map(([name, view]) => ({ name, view, states: frames.map((f) => f.views[name]).filter(Boolean) }))
-const drawn = (parts, random) => parts.filter((p) => p.states.length).flatMap(({ name, view, states }) => [296, 700].flatMap((W) => checkDrawing(view, states, W, { random, rows: view.type === 'row' ? rowsOf(parts) : undefined }).slice(0, 2).map((t) => `${name}: ${t}`)))
+const drawn = (parts, random, typed) => parts.filter((p) => p.states.length).flatMap(({ name, view, states }) => [296, 700].flatMap((W) => checkDrawing(view, states, W, { random, typed, rows: view.type === 'row' ? rowsOf(parts) : undefined }).slice(0, 2).map((t) => `${name}: ${t}`)))
 
 /* ── Answers and steps, in JavaScript ── */
 const jobs = { python: [], java: [], cpp: [] }
@@ -287,7 +289,7 @@ for (const p of sound) {
         for (const [k, v] of Object.entries(f.vars)) if (k.length > 16 || spell(v).length > 40) step(`the variable ${k} is too long to show`)
       })
       if (told) continue
-      drawn(partsOf(a.views, frames), i >= named.length).forEach((t) => { say(`${of}, ${t}`); told++ })
+      drawn(partsOf(a.views, frames), i >= named.length, i >= examples.length).forEach((t) => { say(`${of}, ${t}`); told++ })
       if (flags.has('--show') && !i) { console.log(`\n${p.slug}, ${a.id}`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${[f.at].flat().join(' ').padEnd(9)} ${f.say}`)) }
     }
     for (const name of Object.keys(a.views)) if (!seen.views.has(name)) say(`the view ${name} is never drawn`)
@@ -339,15 +341,32 @@ for (const p of asked) for (const lang of ['java', 'cpp']) {
   if (odd) fail(p.slug, `${lang}: “${odd.name}” breaks the rules of the task: ${p.call.valid(odd.input)}`)
   jobs[lang].push({ key: `${p.slug}/${a.id}, a visitor's tests`, p, a, inputs: fits.map((t) => t.input), wants: fits.map((t) => t.want), room: ROOM.all })
 }
+const SPOILT = /is not as it was before the call/
+// Whole numbers have to be right to the last digit, and every kind of loop is counted.
+if ((!names.length && !changed) || flags.has('--loud')) {
+  const kinds = [['int', 250000001, 250000000, false], ['long[]', [9000000000, 3], [9000000001, 3], false], ['double', 0.1 + 0.2, 0.3, true], ['double[]', [2], [2.001], false]]
+  for (const [gives, got, want, right] of kinds) if (sameAnswer({ call: { gives } }, got, want) !== right) fail('fixture-answers', `${spell(got)} for ${spell(want)} as ${gives} has to be ${right ? 'right' : 'wrong'}`)
+  const loops = [
+    ['for (const x of a) if (x > 1) n++; else n += 2', 3], ['if (a) for (const x of a) n++; else n = -1', 3], ['if (!a) for (const x of a) n++; else n = -1', 0],
+    ['for (const x of a)for (const y of a) n++', 12], ['for (const x of a) { n++ }', 3], ['for (const k in a)\n  // each one\n  n++', 3], ['let i = 0; while (i < 3) i++', 4], ['for (let i = 0; i < 3; i++) n++', 4],
+  ]
+  for (const [code, rounds] of loops) {
+    const run = (text) => { let count = 0; const n = new Function('__loop', 'a', `let n = 0; ${text}\nreturn n`)(() => { count++; return true }, [1, 2, 3]); return { n, count } }
+    const [plain, seen] = [run(code), run(guard(code))]
+    if (plain.n !== seen.n || seen.count !== rounds) fail('fixture-loops', `${code}: ${seen.count} rounds counted, not ${rounds}, and ${seen.n} for ${plain.n}`)
+  }
+}
 // Problems made up for this script: every type, a class, trees and linked lists.
-if (!names.length && !changed) for (const p of FIXTURES) {
+if ((!names.length && !changed) || flags.has('--loud')) for (const p of FIXTURES) {
   const inputs = p.examples.map((e) => e.in), wants = p.examples.map((e) => e.out)
   wantOf.set(p, { inputs, wants })
   runJs(p, p.approaches[0].code.js, inputs).forEach((r, i) => { if (r.error || !sameAnswer(p, r.out, wants[i], inputs[i])) fail(p.slug, `js gives ${r.error ?? spell(r.out)}, not ${spell(wants[i])}`) })
   for (const lang of ['python', 'java', 'cpp']) {
     jobs[lang].push({ key: p.slug, p, a: p.approaches[0], inputs })
     jobs[lang].push({ key: `${p.slug}/empty`, p, a: { code: { [lang]: starter(lang, p) } }, inputs: inputs.slice(0, 1), empty: true })
+    if (p.spoils) jobs[lang].push({ key: `${p.slug}/spoils`, p, a: { code: p.spoils }, inputs, spoils: true })
   }
+  if (p.spoils) runJs(p, p.spoils.js, inputs).forEach((r) => { if (!SPOILT.test(r.error)) fail(p.slug, `js: nobody notices that the input has changed: ${r.error ?? spell(r.out)}`) })
 }
 if ((!names.length && !changed) || flags.has('--loud')) for (const lang of ['java', 'cpp']) jobs[lang].push({ key: LOUD.slug, p: LOUD, a: LOUD.approaches[0], inputs: LOUD.inputs, room: ROOM.all, loud: true })
 
@@ -359,6 +378,7 @@ const runners = { python: runPython, ...(compile && compilers.java && { java: ru
 function complaint(job, got) {
   const { inputs, wants } = job.wants ? job : wantOf.get(job.p) ?? {}
   if (!got) return { late: true, text: 'no answer' }
+  if (job.spoils) return got.every((r) => SPOILT.test(r.error)) ? null : { text: `nobody notices that the input has changed: ${got.map((r) => r.error ?? spell(r.out)).join('; ')}` }
   if (job.loud) { const text = LOUD.fault(got); return text && { text } }
   if (job.room && got.printed > SERVICE) return { text: `prints ${got.printed} letters, the compiler service stops a program at about ${SERVICE}` }
   const i = got.findIndex((r, n) => !r.late && (r.error || (!job.empty && !isRight(job.p, r, wants[n], inputs[n]))))

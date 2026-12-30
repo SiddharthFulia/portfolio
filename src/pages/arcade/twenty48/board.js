@@ -1,7 +1,8 @@
 // The board of 2048: hands, picture and sound around the engine.
 //
 //   const board = makeBoard(canvas, area, host)
-//   host.current = { cfg, keys, onMode, onShow, onPlaces }
+//   host.current = { cfg, level, keys, onMode, onShow, onPlaces }
+//   board.resume()      the game of the last visit, or a new one
 //   board.begin(size)   a new game      board.undo()   board.toggle()   pause, go on
 //   board.key(name)     a key was pressed
 //
@@ -12,7 +13,7 @@ import makeFeel from '../../../components/arcade/feel'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import { RIM, T, layout, paintBench, paintSamples, paintTray, placeOf, sampleAt, samplesFor, sizes } from './bench.js'
-import { DIRS, most, move, newGame, stuck, undo } from './engine.js'
+import { DIRS, most, move, newGame, pack, stuck, undo, unpack } from './engine.js'
 import { drawTile, woodOf } from './woods.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)'), finger = window.matchMedia('(pointer: coarse)')
@@ -21,6 +22,7 @@ const HELD = [300, 135] // a held key goes on: ms until then, ms for each move
 const SWIPE = 24        // px
 const POP = 150         // ms: a tile just made, a new one
 const PLATE = 2600      // ms: the words at the target
+const SAVE = 'codex.twenty48.game' // the running game, for the next visit
 const glide = (t) => 1 - (1 - t) ** 2.7
 
 export default function makeBoard(canvas, area, host) {
@@ -41,14 +43,31 @@ export default function makeBoard(canvas, area, host) {
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const lay = () => { tiles = new Map(s.cells.flatMap((t, at) => { if (!t) return []; const [x, y] = placeOf(at, s.size); return [[t.id, { ...t, x, y, fx: x, fy: y, tx: x, ty: y, t: 1, ms: 1, wait: 0, pop: 1, kind: t.id % 3 }]] })) }
 
-  const begin = (size = host.current.cfg.size) => {
-    s = newGame(host.current.cfg, Math.random, size)
+  const start = (game) => {
+    s = game
     best = most(s)
-    Object.assign(look, { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, dim: 0, ends: 0, hint: 1 })
+    Object.assign(look, { x: 0, y: 0, vx: 0, vy: 0, won: null, sample: null, plate: 0, dim: 0, ends: 0, hint: s.moves ? 0 : 1 })
     held.key = null
     feel.clear(); lay()
     for (const tile of tiles.values()) { tile.pop = 0; tile.fresh = true }
     setMode('playing'); show(); wake()
+  }
+  const begin = (size = host.current.cfg.size) => start(newGame(host.current.cfg, Math.random, size))
+  // The game goes on after a reload: same board, score and moves to take back. It
+  // is written down while the board rests and when the page is left.
+  const keep = () => {
+    if (!s) return
+    try {
+      if (!s.moves || stuck(s)) localStorage.removeItem(SAVE)
+      else localStorage.setItem(SAVE, JSON.stringify({ level: host.current.level, ...pack(s) }))
+    } catch { /* private window */ }
+  }
+  const resume = () => {
+    let kept = null
+    try { kept = JSON.parse(localStorage.getItem(SAVE)) } catch { /* nothing to go on with */ }
+    const old = kept?.level === host.current.level ? unpack(kept, host.current.cfg) : null
+    if (old && !stuck(old)) start(old)
+    else begin()
   }
 
   /* ── Sound ───────────────────────────────────────── */
@@ -103,8 +122,9 @@ export default function makeBoard(canvas, area, host) {
     show(); wake()
     return true
   }
-  const back = () => {
+  const back = (moves = 1) => {
     if (mode === 'paused' || !undo(s)) return
+    while (--moves > 0 && undo(s));
     look.ends = look.dim = look.plate = 0; look.won = null
     lay(); feel.clear()
     sfx.beep({ freq: 420, type: 'sine', dur: 0.09, gain: 0.05, sweep: -160 }); clack(0.05, 0.04)
@@ -179,15 +199,16 @@ export default function makeBoard(canvas, area, host) {
     return moves
   }
   const frame = (now) => {
-    raf = 0
+    raf = requestAnimationFrame(frame) // before drawing, so a picture that fails does not end the slide
     const dt = Math.min(50, now - last)
     last = now; time += dt
     feel.steps(dt / (1000 / 60))
     if (mode === 'playing') hands(dt)
     const moves = settle(dt)
     draw()
-    if (moves || feel.busy || (held.key && mode === 'playing')) raf = requestAnimationFrame(frame)
-    else later = setTimeout(ahead, 60)
+    if (moves || feel.busy || (held.key && mode === 'playing')) return
+    cancelAnimationFrame(raf); raf = 0
+    later = setTimeout(() => { keep(); ahead() }, 60)
   }
   // Nothing is drawn while nothing moves.
   function wake() { clearTimeout(later); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame) } }
@@ -270,10 +291,10 @@ export default function makeBoard(canvas, area, host) {
     if (mode === 'playing' && !look.ends) { held.key = null; setMode('paused') } else if (mode === 'paused') setMode('playing')
     wake()
   }
-  const heard = [[area, 'pointerdown', press], [window, 'pointermove', drag], [window, 'pointerup', release], [window, 'pointercancel', release]]
+  const heard = [[area, 'pointerdown', press], [window, 'pointermove', drag], [window, 'pointerup', release], [window, 'pointercancel', release], [window, 'pagehide', keep], [document, 'visibilitychange', keep]]
   heard.forEach(([to, what, does]) => to.addEventListener(what, does, { passive: true }))
   return {
-    begin, key, toggle, undo: back, draw: wake,
-    close() { cancelAnimationFrame(raf); clearTimeout(later); view.stop(); heard.forEach(([to, what, does]) => to.removeEventListener(what, does)) },
+    begin, resume, key, toggle, undo: back, draw: wake,
+    close() { keep(); cancelAnimationFrame(raf); clearTimeout(later); view.stop(); heard.forEach(([to, what, does]) => to.removeEventListener(what, does)) },
   }
 }
