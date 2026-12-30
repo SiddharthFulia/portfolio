@@ -1,7 +1,8 @@
 // What a text tool or a calculator gives back. Everything is optional:
 //   big    { value, label, note }          the one number people came for
+//          drawn: an element shown in place of the value, which is still what Copy gives
 //   picture  any React element, directly under it: a drawing, a list to look at
-//   text   the result as text, with copy and save
+//   text   the result as text, with copy and save; nowrap keeps long lines in one piece
 //   stats  [[label, value], …]             small facts in one row
 //   rows   [[label, value, note?], …]      a list, each value can be copied
 //   table  { head: [...], rows: [[...]], file: "name.csv" }
@@ -45,11 +46,11 @@ function Table({ head, rows, file = "table.csv" }) {
 }
 
 const MOST_SHOWN = 300_000;
-export function TextOut({ text, label = "Result", file = "result.txt", mono, type = "text/plain", actions }) {
+export function TextOut({ text, label = "Result", file = "result.txt", mono, nowrap, type = "text/plain", actions }) {
   return (
     <div className="tl-out">
       <div className="tl-panel-head"><h2 className="tl-label">{label}</h2></div>
-      <textarea readOnly autoComplete="off" className="tl-input tl-area tl-out-text" data-mono={mono || undefined} aria-label={label} spellCheck={false} value={text.length > MOST_SHOWN ? `${text.slice(0, MOST_SHOWN)}\n…` : text} />
+      <textarea readOnly autoComplete="off" className="tl-input tl-area tl-out-text" data-mono={mono || undefined} wrap={nowrap ? "off" : undefined} aria-label={label} spellCheck={false} value={text.length > MOST_SHOWN ? `${text.slice(0, MOST_SHOWN)}\n…` : text} />
       {text.length > MOST_SHOWN && <p className="tl-hint">Only the beginning is shown. Copy and Download give you all of it.</p>}
       <div className="tl-actions">
         <CopyButton text={text} variant="primary" />
@@ -60,19 +61,19 @@ export function TextOut({ text, label = "Result", file = "result.txt", mono, typ
   );
 }
 
-export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, type }) {
+export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, nowrap, type }) {
   return (
     <div className="tl-answer" aria-live="polite">
       {big && (
         <div className="tl-big">
           {big.label && <p className="tl-label">{big.label}</p>}
-          <p className="tl-big-value" style={{ "--len": String(big.value).length }}>{big.value}</p>
+          <p className="tl-big-value" style={{ "--len": String(big.value).length }}>{big.drawn ?? big.value}</p>
           {big.note && <p className="tl-big-note">{big.note}</p>}
           {big.copy !== false && <CopyButton text={String(big.copy ?? big.value)} variant="ghost" />}
         </div>
       )}
       {picture}
-      {text != null && <TextOut text={text} label={label} file={file} mono={mono} type={type} />}
+      {text != null && <TextOut text={text} label={label} file={file} mono={mono} nowrap={nowrap} type={type} />}
       {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {chart && <Chart {...chart} />}
       {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`} data-long={String(v).length > 44 || undefined}><span>{k}{extra && <small>{extra}</small>}</span><Value>{v}</Value></li>)}</ul>}
