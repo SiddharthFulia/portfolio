@@ -27,6 +27,7 @@ const IGNORED = [
   /Failed to load resource/i, /net::ERR_/i, /React Router Future Flag/i,
   /Download the React DevTools/i, /\[antd:/i, /ResizeObserver loop/i,
   /^Failed to fetch$/, // the 3D decoder on /contact comes from a blocked host
+  /^Event$/, // so does the code editor of the algorithm pages
 ]
 const ignorable = (msg) => !msg || IGNORED.some((re) => re.test(msg))
 
@@ -203,7 +204,75 @@ async function headlines(ok) {
 }
 
 /* ── One entry per effect: what to watch, the live checks, the calm check ── */
+// Where one switches between tabs, languages, views or filters. Every such row is
+// the shared CategoryRail (or a component built on it), in the header's glass.
+const SWITCHES = ['/', '/projects', '/algorithms', '/algorithms/arrays', '/algorithms/dsu', '/algorithms/sorting', '/algorithms/graphs', '/lab', '/lab?exp=graph',
+  '/chess', '/chess-classic', '/codex', '/osint', '/science', '/explore', '/explore/countries', '/ai/video', '/ai/image', '/ai/audio', '/ai/3d', '/ai/vision', '/ai/chat', '/qr', '/physics',
+  '/pathfinding', '/atoms', '/chernobyl', '/yt-dl', '/tools', '/tools/unit-converter', '/tools/emoji-picker', '/tools/crop-image', '/tools/type-scale']
+// Choices made of pictures, papers or colours keep their own shape.
+const PICTURES = '.st-choices, .bz-looks, .bz-inks, .ds-ways, .tx-looks, [aria-label="Board colour"], [aria-label="Piece set"]'
+// Runs in the page: rows of tabs or options in another look.
+const strangers = (pictures) => {
+  const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 0
+  const name = (el) => `${el.getAttribute('aria-label') || el.className || el.tagName}: ${el.textContent.trim().slice(0, 40)}`
+  const rows = [...document.querySelectorAll('[role="tablist"], [role="radiogroup"], .ant-segmented, .ant-tabs-nav, .ant-radio-group')].filter((el) => !el.matches(`.rail, ${pictures}`))
+  // buttons in a row, words only, exactly one of them pressed: a switch somebody built by hand
+  const own = [...new Set([...document.querySelectorAll('button[aria-pressed="true"]:not(.picked-glass, .ant-switch)')].map((b) => b.parentElement))].filter((row) => {
+    const all = [...row.children].filter((b) => b.matches('button[aria-pressed]'))
+    return all.length > 1 && all.length === row.children.length && all.filter((b) => b.getAttribute('aria-pressed') === 'true').length === 1 && all.every((b) => b.textContent.trim() && !b.querySelector('svg, img, canvas, i'))
+  })
+  // the same without aria-pressed: of three or more single words, one stands on another ground
+  const bare = [...new Set([...document.querySelectorAll('button:not(.rail-option, .ant-btn-primary, .ant-btn-variant-solid)')].map((b) => b.parentElement))].filter((row) => {
+    const all = [...row.children]
+    if (all.length < 3 || !all.every((b) => b.matches('button:not(:disabled, [aria-pressed], [role], .ant-btn-primary, .ant-btn-variant-solid)') && /^.+$/.test(b.innerText.trim()))) return false
+    const grounds = all.map((b) => getComputedStyle(b).background), kinds = new Set(grounds)
+    return kinds.size === 2 && [...kinds].some((k) => grounds.filter((g) => g === k).length === 1)
+  })
+  return [...rows, ...own, ...bare].filter(shown).map(name)
+}
+
 const EFFECTS = [
+  { name: 'switches', path: '/algorithms/dsu',
+    async live(page, ok) {
+      const row = page.getByRole('tablist', { name: 'Language' }), at = () => row.evaluate((r) => { const m = r.querySelector('.rail-marker').getBoundingClientRect(), c = r.querySelector('[data-chosen]').getBoundingClientRect(); return { left: m.left, off: Math.max(Math.abs(m.left - c.left), Math.abs(m.right - c.right)), word: r.querySelector('[data-chosen]').textContent.trim() } })
+      const rests = () => until(page, () => { const r = document.querySelector('.rail[aria-label="Language"]'), m = r.querySelector('.rail-marker').getBoundingClientRect(), c = r.querySelector('[data-chosen]').getBoundingClientRect(); return Math.abs(m.left - c.left) < 1 && Math.abs(m.right - c.right) < 1 })
+      await show(row)
+      ok('the languages wear the glass of the header', await until(page, () => {
+        const slab = document.querySelector('header .slab-body'), bar = document.querySelector('.rail[aria-label="Language"] .rail-glass')
+        return slab && bar && getComputedStyle(slab, '::after').boxShadow === getComputedStyle(bar).boxShadow
+      }))
+      // Every place the marker has been at since the press.
+      await page.evaluate(() => { const m = document.querySelector('.rail[aria-label="Language"] .rail-marker'), seen = window.__way = new Set(); const look = () => { seen.add(Math.round(m.getBoundingClientRect().left)); requestAnimationFrame(look) }; look() })
+      const from = await at()
+      await row.getByRole('tab').last().click()
+      const there = await rests(), way = await page.evaluate(() => window.__way.size), to = await at()
+      ok('the marker travels to the chosen word', there && to.left > from.left + 100 && way >= 5, `${way} places on its way to ${to.word}`)
+      await row.getByRole('tab').nth(1).hover()
+      ok('the lens comes up under the pointer', await until(page, () => document.querySelector('.rail[aria-label="Language"] .rail-hover').hasAttribute('data-on')))
+      await row.locator('[data-chosen]').focus()
+      const key = async (k) => { await page.keyboard.press(k); await rests(); return row.evaluate((r) => [...r.querySelectorAll('.rail-option')].findIndex((o) => o.hasAttribute('data-chosen') && o === document.activeElement)) }
+      const last = await row.getByRole('tab').count() - 1
+      ok('Home, End and the arrows choose', await key('Home') === 0 && await key('End') === last && await key('ArrowLeft') === last - 1 && await key('ArrowRight') === last)
+      ok('the focus is to be seen on the glass', await row.locator('[data-chosen]').evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth) >= 2 && getComputedStyle(el).outlineStyle !== 'none'))
+      const odd = []
+      for (const path of SWITCHES) {
+        await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+        await page.locator('h1').first().waitFor({ timeout: 20_000 })
+        await page.waitForTimeout(900)
+        for (const it of await page.evaluate(strangers, PICTURES)) odd.push(`${path} ${it}`)
+      }
+      ok(`one look for every switch on ${SWITCHES.length} pages`, !odd.length, odd.join(' ; '))
+    },
+    async calm(page, ok) {
+      const row = page.getByRole('tablist', { name: 'Language' })
+      await show(row)
+      ok('the marker jumps', await row.evaluate(async (r) => {
+        const last = [...r.querySelectorAll('.rail-option')].at(-1)
+        last.click()
+        while (!last.hasAttribute('data-chosen')) await new Promise(requestAnimationFrame)
+        return Math.abs(r.querySelector('.rail-marker').getBoundingClientRect().left - last.getBoundingClientRect().left) < 1
+      }))
+    } },
   { name: 'headlines', path: '/ai/audio', alone: true, // nine windows at a time
     live: (page, ok) => headlines(ok),
     async calm(page, ok) {
