@@ -209,6 +209,7 @@ export default {
     { with: { a: "13", b: "14", c: "15", angleC: "" }, want: "84" },      // Heron: sqrt(21 x 8 x 7 x 6)
     { with: { a: "3", b: "4", c: "5", angleC: "" }, want: both("6", { "Angle C": "90°" }) },
     { with: { a: "1", b: "2", c: "9", angleC: "" }, error: /.+/ },
+    { with: { a: "6", b: "8", c: "", angleA: "40", angleC: "" }, want: (r) => /first of two/.test(r.big.label) && r.big.value === "23.705373" },
     { with: { a: "", b: "", c: "", angleA: "60", angleB: "60", angleC: "60" }, error: /side/ },
   ],
   "pythagoras-calculator": [
@@ -284,6 +285,7 @@ export default {
     { want: /0\.99889/ },
     { with: { pairs: "1 2\n2 4\n3 6" }, want: "1" },
     { with: { pairs: "1 2" }, error: /.+/ },
+    { with: { pairs: "1 0.1\n2 0.1\n3 0.1" }, want: (r) => r.big.value === "None" && row(r, "At x = 8") === "0.1" && r.rows.length === 2 },
   ],
 
   // ── Chance

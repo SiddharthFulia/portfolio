@@ -65,7 +65,7 @@ export const triangleCalculator = {
     const most = Math.max(t.A, t.B, t.C), kind = [Math.abs(t.a - t.b) < 1e-9 * t.a && Math.abs(t.b - t.c) < 1e-9 * t.b ? "all sides equal" : [[t.a, t.b], [t.b, t.c], [t.a, t.c]].some(([x, y]) => Math.abs(x - y) < 1e-9 * x) ? "two sides equal" : "", Math.abs(most - 90) < 1e-7 ? "a right angle" : most > 90 ? "one wide angle" : "all angles sharp"].filter(Boolean).join(", ");
     const say = (x) => `${fixed(x, 4)}°`, about = (x) => `Triangle with the sides ${["a", "b", "c"].map((s) => show(x[s], 5)).join(", ")} and the angles ${["A", "B", "C"].map((s) => say(x[s])).join(", ")}`;
     return {
-      big: { label: "Area", value: show(area, 8), note: noted(kind, area, 8)?.replace(/rounded$/, "numbers rounded") },
+      big: { label: found[1] ? "Area, the first of two triangles" : "Area", value: show(area, 8), note: noted(kind, area, 8)?.replace(/rounded$/, "numbers rounded") },
       picture: drawTriangle(t, about(t), k),
       // only what was not known before
       rows: [...["a", "b", "c"].filter((s) => !(s in k)).map((s) => [`Side ${s}`, show(t[s], 8)]), ...["A", "B", "C"].filter((s) => !(s in k)).map((s) => [`Angle ${s}`, say(t[s])]), ["All around", show(per, 8)], ["Height on c", show((2 * area) / t.c, 8)], ["Circle inside, radius", show((2 * area) / per, 8)], ["Circle around, radius", show((t.a * t.b * t.c) / (4 * area), 8)]],
