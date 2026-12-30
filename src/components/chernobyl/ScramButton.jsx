@@ -3,13 +3,17 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { Button } from '../ui'
 
+// Twelve stripes. A conic gradient looks the same, but the graphics card needs
+// a tenth of a second to get ready for it, in the middle of the first scroll.
+const STRIPES = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='25' fill='none' stroke='#f2b32e' stroke-width='50' pathLength='24' stroke-dasharray='1' transform='rotate(-90 50 50)'/></svg>")}")`
+
 export default function ScramButton({ onFire, disabled, fired }) {
   const reduce = useReducedMotion()
   return (
     <div
       className='relative shrink-0 rounded-full p-2'
       style={{
-        background: 'repeating-conic-gradient(#f2b32e 0deg 15deg, #17151b 15deg 30deg)',
+        background: `#17151b ${STRIPES} center / 100% 100%`,
         boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.5), 0 10px 24px -8px rgb(0 0 0 / 0.8)',
       }}
     >
