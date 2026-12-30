@@ -50,7 +50,7 @@ export default {
   ],
   limits: [
     { is: '1 to 50,000 huts', so: 'If they stand in one long chain, there are 50,000 days. Do not look at every hut on each of them.' },
-    { is: 'Up to 100,000 paths', so: 'Every path stands in two lists, so all lists together hold 400,000 entries.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 400000 },
+    { is: 'Up to 100,000 paths', so: 'Every path stands in two lists, so all lists together hold 200,000 entries.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 200000 },
   ],
   hints: [
     'Play the first days by hand. Which huts can only be reached on day 2, and how do you know that day 1 was too early for them?',

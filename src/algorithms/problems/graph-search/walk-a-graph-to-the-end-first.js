@@ -53,7 +53,7 @@ export default {
   ],
   limits: [
     { is: '1 to 50,000 chambers', so: 'If they lie one behind the other, a function that calls itself goes 50,000 calls deep. Many languages give up before that.' },
-    { is: 'Up to 100,000 passages', so: 'You may look into each passage from both ends, but not search the whole cave again after every step.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 400000 },
+    { is: 'Up to 100,000 passages', so: 'You may look into each passage from both ends, but not search the whole cave again after every step.', met: ({ near }) => near.reduce((sum, l) => sum + l.length, 0) === 200000 },
   ],
   hints: [
     'Two things have to be remembered: which chambers you have seen, and how you get back. Which one changes when you turn round?',
