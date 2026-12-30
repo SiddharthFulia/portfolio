@@ -305,7 +305,7 @@ vector<int> lampsAfter(const vector<int>& lamps, long long seconds) {
       ],
       right: 'The waiting time doubles, so at some point the mark lies in the circle and the wait is at least as long as a round. Then the lamps meet the mark again before it moves. The steps since the mark are a round, or the row would not look the same, and leaving out whole rounds changes nothing.',
       use: 'When a state is large, or when there are so many that a list of them does not fit into memory. This is how long random number sequences are checked.',
-      views: { rows: { type: 'grid', label: 'the two rows that are kept' }, way: { type: 'list', label: 'where they stand, by the first second' } },
+      views: { rows: { type: 'grid', label: 'the two rows that are kept' }, way: { type: 'list', label: 'where they stand on the way' } },
       *steps({ lamps, seconds: k }) {
         const { states, first } = roundOf(lamps), T = states.length, node = (t) => (t < T ? t : first + ((t - first) % (T - first)))
         let state = lamps, mark = lamps, left = k, since = 0, wait = 1, t = 0, markAt = 0

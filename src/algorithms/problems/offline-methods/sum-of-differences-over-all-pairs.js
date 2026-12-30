@@ -58,7 +58,7 @@ export default {
       yield { say: 'Five lighthouses stand at the metres 7, 2, 10, 4 and 7 of a coast.', vars: {}, cables: draw(0), places: { cells: places } }
       yield { say: 'The one at 2 gets four cables, one to each of the others. They are 5, 8, 2 and 5 metres long.', vars: {}, cables: draw(10, { good: of(1), gone: range(0, 10).filter((k) => !of(1).includes(k)) }), places: { cells: places, tone: { now: [1] } } }
       yield { say: 'So do all others. That makes ten cables. Those that run side by side are not shared, each one counts in full.', vars: {}, cables: draw(10, { pair: range(0, 10) }), places: { cells: places } }
-      yield { say: 'Joining only neighbours is not enough. That would be 8 metres, from 2 to 10.', vars: {}, cables: draw(10, { gone: range(0, 10) }), places: { cells: places, tone: { bad: range(0, 5) } } }
+      yield { say: 'Joining only neighbours is not enough. That would be 8 metres, from 2 to 10.', vars: {}, cables: draw(10, { bad: [1, 3, 5, 9], gone: [0, 2, 4, 6, 7, 8] }), places: { cells: places } }
       yield { say: 'The two at 7 stand together, so their cable has length 0. It adds nothing.', vars: {}, cables: draw(10, { now: [3] }), places: { cells: places, tone: { now: [0, 4] } } }
       yield { say: `Asked for is the length of all ten together: ${total} metres.`, vars: { answer: total }, cables: draw(10, { good: range(0, 10) }), places: { cells: places } }
     },
