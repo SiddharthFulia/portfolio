@@ -1,6 +1,7 @@
 // The frame every game stands in (GameShell.jsx, GamePanel.jsx), in all games
 // and at five sizes: the goal is in sight before the first move, nothing is cut
-// off or wider than the screen, Pause shows one card and "Go on" takes it away.
+// off or wider than the screen, Pause shows one card and "Go on" takes it away,
+// and the game waits while its rules are open.
 //
 //   BASE_URL=http://localhost:4173 node scripts/smoke-game-frame.mjs [slug …]
 import fs from 'node:fs'
@@ -39,6 +40,14 @@ await Promise.all([0, 1, 2].map(async () => {
       const start = page.locator('.game-overlay-go')
       if (await start.count()) await start.first().click()
       const pause = page.locator('.game-shell button[aria-label^="Pause"]')
+      // Action games begin with the first press on the board or a key.
+      const board = await page.locator('.game-stage').boundingBox(), at = [board.x + board.width / 2, board.y + Math.min(board.height, height - board.y) * 0.7]
+      for (const begin of [() => (touch ? page.touchscreen.tap(...at) : page.mouse.click(...at)), () => page.keyboard.press('Enter'), () => page.keyboard.press('Space'), () => page.keyboard.press('ArrowUp'), () => page.keyboard.press('Space', { delay: 700 })]) {
+        if (!await pause.count() || await pause.first().isEnabled()) break
+        await begin()
+        await page.waitForTimeout(250)
+      }
+      if (await pause.count() && !await pause.first().isEnabled()) out.push('did not start, so its pause was not tried')
       if (await pause.count() && await pause.first().isEnabled()) {
         await pause.first().click()
         await page.waitForTimeout(450)
@@ -52,6 +61,16 @@ await Promise.all([0, 1, 2].map(async () => {
           await page.locator('.game-overlay-go').click()
           await page.waitForTimeout(450)
           if (await page.locator('.game-overlay').count()) out.push('"Go on" left the card')
+          // Whoever reads the rules loses no life meanwhile.
+          if (game !== 'powder' && await page.locator('.game-shell button[aria-label^="Pause"]').count()) {
+            await page.locator('.game-shell button[aria-label="Show rules"]').first().click()
+            await page.waitForTimeout(300)
+            await page.keyboard.press('Escape')
+            await page.waitForTimeout(450)
+            const waits = await page.locator('.game-overlay').count()
+            if (waits !== 1) out.push(`${waits} cards after the rules`)
+            else await page.locator('.game-overlay-go').click()
+          }
         }
       }
     } catch (e) { out.push(e.message.split('\n')[0].slice(0, 140)) }
