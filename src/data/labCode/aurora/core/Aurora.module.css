@@ -1,0 +1,77 @@
+.sky {
+  --brightness: 1; /* 0.5 is faint, 1.5 is a storm */
+  --pace: 1;       /* 2 is twice as fast */
+  position: relative;
+  min-height: min(62vh, 560px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(at 50% 0%, #0c1222, #030712 60%, #010409);
+}
+.stars, .stars::after, .lights, .ridge, .ridge::after { position: absolute; inset: 0; }
+.content { position: relative; } /* in front of all that */
+
+/* Two tiles with a few dots each. Their sizes have no common factor, so the pattern
+   doesn't show, and they twinkle in turn. */
+.stars, .stars::after {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent),
+    radial-gradient(1px 1px at 31% 71%, #fff, transparent),
+    radial-gradient(1px 1px at 48% 13%, #fff9, transparent),
+    radial-gradient(1.5px 1.5px at 67% 48%, #fffc, transparent),
+    radial-gradient(1px 1px at 79% 88%, #fff9, transparent),
+    radial-gradient(1px 1px at 93% 35%, #fff, transparent);
+  background-size: 307px 263px;
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+.stars::after {
+  content: '';
+  background-size: 419px 367px;
+  animation-delay: -2s;
+}
+
+/* Five bands of light, one movement. Each band brings its own numbers. */
+.lights { mask-image: linear-gradient(#000 60%, transparent 95%); }
+.lights i {
+  position: absolute;
+  inset: var(--top) 0 auto;
+  height: var(--height);
+  --glow: color-mix(in srgb, var(--color) calc(var(--light) * var(--brightness)), transparent);
+  background: linear-gradient(transparent 5%, var(--glow) 50%, transparent 95%);
+  mix-blend-mode: screen;
+  animation: sway calc(var(--seconds) / var(--pace)) ease-in-out infinite;
+}
+.lights :nth-child(1) { --color: #10b981; --light: 60%; --top: 5%; --height: 55%; --seconds: 12s; }
+.lights :nth-child(2) { --color: #a855f7; --light: 45%; --top: 10%; --height: 50%; --seconds: 15s; }
+.lights :nth-child(3) { --color: #60a5fa; --light: 38%; --top: 2%; --height: 60%; --seconds: 18s; }
+.lights :nth-child(4) { --color: #f472b6; --light: 32%; --top: 8%; --height: 48%; --seconds: 20s; }
+.lights :nth-child(5) { --color: #14b8a6; --light: 25%; --top: 0%; --height: 52%; --seconds: 22s; }
+
+/* Two rows of mountains, cut out of a flat colour. */
+.ridge, .ridge::after {
+  top: auto;
+  height: 160px;
+  background: #0a0f1a;
+  clip-path: polygon(0 70%, 4% 55%, 8% 62%, 14% 40%, 19% 52%, 24% 32%, 33% 47%, 39% 27%, 45% 42%, 53% 20%,
+    58% 35%, 63% 22%, 72% 40%, 76% 27%, 81% 45%, 89% 25%, 100% 48%, 100% 100%, 0 100%);
+}
+.ridge::after {
+  content: '';
+  height: 100px;
+  background: #050914;
+  clip-path: polygon(0 60%, 6% 35%, 11% 50%, 17% 20%, 22% 45%, 33% 12%, 39% 35%, 50% 8%, 56% 30%, 61% 5%,
+    67% 28%, 72% 0, 78% 25%, 83% 8%, 94% 30%, 100% 15%, 100% 100%, 0 100%);
+}
+
+@keyframes sway {
+  0%, 100% { transform: scaleY(1); opacity: 0.8; }
+  27% { transform: translateY(3%) scaleY(1.3); opacity: 1; }
+  58% { transform: translateY(-2%) scaleY(0.75); opacity: 0.6; }
+}
+@keyframes twinkle {
+  from { opacity: 0.9; }
+  to { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars, .stars::after, .lights i { animation: none; }
+}
