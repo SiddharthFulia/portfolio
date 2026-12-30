@@ -56,6 +56,7 @@ export default {
     { in: "a\nb\nc", second: "a\nc", want: (r) => of(r.stats, "Removed") === "1" && of(r.stats, "The same") === "2" },
     { in: "same", second: "same", want: "The same" },
     { in: "Hello  World", second: "hello world", with: { caps: true, space: true }, want: "The same" },
+    { in: "caf\u00e9", second: "cafe\u0301", want: (r) => r.big.value === "The same" && /stored in another way/.test(r.big.note) },
   ],
   "compare-lists": [
     { in: "a\nb\nc", second: "C\nb\nd", want: "b\nc" },
@@ -75,6 +76,7 @@ export default {
     { in: "2027-03-09", with: { how: "pattern", pattern: "(\\d+)-(\\d+)-(\\d+)", to: "$3.$2.$1" }, want: "09.03.2027" },
     { in: "x", with: { how: "pattern", pattern: "(" }, error: /./ },
     { in: "one two", with: { how: "many", pairs: "one => two\ntwo => one" }, want: "two one" },
+    { in: "caf\u00e9 and cafe\u0301", with: { find: "caf\u00e9", to: "bar" }, want: "bar and bar" },
   ],
   "filter-lines": [
     { in: "error 1\nfine\nERROR 2", with: { words: "error" }, want: "error 1\nERROR 2" },
@@ -220,6 +222,9 @@ export default {
     { in: "One two. Three four. Five six.", with: { n: "20" }, want: (r) => r.rows.map((x) => x[1]).join("|") === "One two. Three four.|Five six." },
     { in: "a b c d", with: { by: "words", n: "2" }, want: (r) => r.rows.map((x) => x[1]).join("|") === "a b|c d" },
     { in: "text", with: { n: "0" }, error: /characters/ },
+    { in: "a b c d e f g h i j", with: { by: "parts", k: "4" }, want: (r) => r.rows.map((x) => x[1].split(" ").length).sort().join("") === "2233" },
+    { in: "a b c", with: { by: "parts", k: "7" }, want: (r) => r.rows.length === 3 && /only 3 words/.test(r.note) },
+    { in: Array(60).fill("word").join(" "), with: { n: "30", mark: true }, want: (r) => r.rows.every((x) => x[1].length <= 30) && r.rows[0][1].startsWith(`1/${r.rows.length} `) },
   ],
   "reverse-text": [
     { in: "ab👨‍👩‍👧é", want: "é👨‍👩‍👧ba" },
@@ -359,6 +364,7 @@ export default {
     { in: ".... .. / - .... . .-. .", want: "HI THERE" },
     { in: "\u2212 \u2022", want: "TE" },
     { in: "..--..--", want: (r) => /Not a Morse letter/.test(r.note) },
+    { in: "नमस्ते SOS", want: (r) => r.text === "... --- ..." && /न म स्ते/.test(r.note) },
   ],
   "braille-translator": [
     { in: "abc", want: "⠁⠃⠉" },
@@ -406,6 +412,8 @@ export default {
     { with: { n: "4000" }, want: "I\u0305V\u0305" },
     { with: { n: "IIII" }, want: (r) => r.big.value === "4" && /IV/.test(r.note) },
     { with: { n: "0" }, error: /zero/ }, { with: { n: "ABC" }, error: /A does not fit/ },
+    { with: { n: "30/12/2026" }, want: "XXX · XII · MMXXVI" }, { with: { n: "2026-12-30" }, want: "XXX · XII · MMXXVI" }, { with: { n: "31.31.2026" }, error: /no date/ },
+    { with: { n: "IIX" }, error: /two ways/ }, { with: { n: "MCMXCIX" }, want: "1,999" },
   ],
   // ── Word games and chance ──
   "palindrome-check": [

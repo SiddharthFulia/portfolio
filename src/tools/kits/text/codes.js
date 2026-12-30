@@ -1,6 +1,6 @@
 // Old and playful codes: Morse, Braille, spelling alphabets, shifted letters.
 import { problem } from "../../problem.js";
-import { lines, many } from "./units.js";
+import { letters, lines, many } from "./units.js";
 import { Dots, Morse, Shifts, Spelled, Wheel, h } from "./view.js";
 
 const table = (s) => s.trim().split(/\s+/).map((p) => [p[0], p.slice(1)]);
@@ -23,10 +23,10 @@ export const morseCode = {
       const out = lines(t).map((l) => l.trim().split(/\s*[/|]\s*|\s{2,}/).map((w) => w.split(/\s+/).filter(Boolean).map((c) => { const x = Object.hasOwn(FROM_MORSE, c) ? FROM_MORSE[c] : undefined; if (!x) lost.add(c.slice(0, 12)); return x ?? "\u25a1"; }).join("")).join(" ")).join("\n");
       return { text: out.toUpperCase(), label: "In letters", note: lost.size ? `Not a Morse letter: ${[...lost].slice(0, 6).join(", ")}. Put one space between letters and / between words.` : null };
     }
-    const line = lines(text.toLowerCase().normalize("NFC")).map((l) => l.trim().split(/\s+/).filter(Boolean).map((w) => Array.from(w, (c) => { const m = Object.hasOwn(MORSE, c) ? MORSE[c] : MORSE[c.normalize("NFD")[0]]; if (!m) lost.add(c); return [c, m]; }).filter(([, m]) => m)));
+    const line = lines(text.toLowerCase().normalize("NFC")).map((l) => l.trim().split(/\s+/).filter(Boolean).map((w) => letters(w).map((c) => { const m = Object.hasOwn(MORSE, c) ? MORSE[c] : MORSE[c.normalize("NFD")[0]]; if (!m) lost.add(c); return [c, m]; }).filter(([, m]) => m)).filter((w) => w.length));
     const code = line.map((l) => l.map((w) => w.map(([, m]) => m).join(" ")).join(" / ")).join("\n");
     const written = signs === ".-" ? code : signs === "words" ? code.replace(/\S+/g, (c) => (c === "/" ? "/" : [...c].map((x) => (x === "." ? "di" : "dah")).join("-").replace(/di$/, "dit"))) : code.replace(/\./g, "\u2022").replace(/-/g, "\u2013");
-    return { text: written, label: "In Morse", node: code ? h(Morse, { words: line.flat().slice(0, 400) }) : null, note: lost.size ? `Morse has no sign for ${[...lost].slice(0, 12).join(" ")}, so it was left out.` : null };
+    return { text: written, label: "In Morse", picture: code ? h(Morse, { words: line.flat().slice(0, 400) }) : null, note: lost.size ? `Morse has no sign for ${[...lost].slice(0, 12).join(" ")}, so it was left out.` : null };
   },
 };
 
@@ -74,7 +74,7 @@ export const brailleTranslator = {
       const loud = /^[^\p{Ll}]*\p{Lu}[^\p{Ll}]*\p{Lu}[^\p{Ll}]*$/u.test(w);
       let number = false;
       if (loud) put("", CAP + CAP);
-      for (const raw of w) {
+      for (const raw of letters(w)) {
         const base = raw.normalize("NFD")[0], c = BRAILLE[base.toLowerCase()] ? base : raw, l = c.toLowerCase();
         if (/[0-9]/.test(c)) { if (!number) { put("", NUM); number = true; } put(c, BRAILLE["jabcdefghi"[Number(c)]]); continue; }
         if (number && (c === "." || c === ",")) { put(c, SIGN[c]); continue; }
@@ -83,7 +83,7 @@ export const brailleTranslator = {
         if (SIGN[c]) put(c, SIGN[c]); else lost.add(c);
       }
     }
-    return { text: out, label: "In Braille", node: h(Dots, { cells: shown, more: out.length > 240 }), note: `${lost.size ? `There is no sign here for ${[...lost].slice(0, 12).join(" ")}, so it was left out. ` : ""}Every letter is written out. Printed books in English mostly use contractions as well.` };
+    return { text: out, label: "In Braille", picture: h(Dots, { cells: shown, more: out.length > 240 }), note: `${lost.size ? `There is no sign here for ${[...lost].slice(0, 12).join(" ")}, so it was left out. ` : ""}Every letter is written out. Printed books in English mostly use contractions as well.` };
   },
 };
 
@@ -103,12 +103,12 @@ export const spellingAlphabet = {
     const heard = text.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
     if (heard.length > 1 && heard.every((w) => back.has(w))) return { text: heard.map((w) => back.get(w)).join("").toUpperCase(), label: "That is" };
     const lost = new Set(), tiles = [];
-    for (const c of text.trim().slice(0, 2000).normalize("NFC").toLowerCase()) {
+    for (const c of letters(text.trim().slice(0, 2000).normalize("NFC").toLowerCase())) {
       if (/\s/.test(c)) { if (tiles.length && tiles.at(-1)) tiles.push(null); continue; }
       const base = c.normalize("NFD")[0], w = words[c] ?? words[base] ?? (/[0-9]/.test(c) ? FIGURES[set][c] : SAID[set][c]);
       if (w) tiles.push([c === "\u00df" ? c : c.toUpperCase(), w]); else lost.add(c);
     }
-    return { text: tiles.map((t) => (t ? t[1] : "|")).join(" ").replace(/ \| /g, ", "), node: tiles.length ? h(Spelled, { tiles, lang: set === "nato" ? "en-GB" : "de-DE" }) : null, note: lost.size ? `No word for ${[...lost].slice(0, 12).join(" ")}.` : text.length > 2000 ? "The first 2,000 characters." : null };
+    return { text: tiles.map((t) => (t ? t[1] : "|")).join(" ").replace(/ \| /g, ", "), picture: tiles.length ? h(Spelled, { tiles, lang: set === "nato" ? "en-GB" : "de-DE" }) : null, note: lost.size ? `No word for ${[...lost].slice(0, 12).join(" ")}.` : text.length > 2000 ? "The first 2,000 characters." : null };
   },
 };
 

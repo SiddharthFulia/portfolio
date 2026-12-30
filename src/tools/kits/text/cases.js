@@ -78,7 +78,7 @@ export const titleCase = {
         }).join("");
       });
     });
-    return { text: done.join("\n"), note: { ap: "Articles, joining words and prepositions of up to three letters stay small.", chicago: "Articles, joining words and prepositions of up to four letters stay small, as in the 18th edition.", all: null }[style] };
+    return { text: done.join("\n"), note: { ap: "Articles, joining words and prepositions of up to three letters stay small. AP writes a To in front of a verb large, as in How To Row: change that by hand.", chicago: "Articles, joining words and prepositions of up to four letters stay small, as in the 18th edition.", all: null }[style] };
   },
 };
 
