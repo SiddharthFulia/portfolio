@@ -148,9 +148,9 @@
 .alg-code { position: relative; min-width: 0; max-height: 620px; overflow: auto; border-radius: 18px; background: color-mix(in srgb, rgb(var(--surface-1-c)) 60%, rgb(var(--bg-c))); box-shadow: inset 0 0 0 1px var(--line-strong); font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.7; overscroll-behavior-x: contain; }
 .alg-code pre { min-width: max-content; padding-block: 14px; font: inherit; }
 .alg-code code { font: inherit; }
-.alg-row { display: grid; grid-template-columns: 44px 1fr; padding-right: 20px; white-space: pre; }
+.alg-row { contain: layout style; display: grid; grid-template-columns: 44px 1fr; padding-right: 20px; white-space: pre; }
 .alg-row > i { padding-right: 14px; font-style: normal; text-align: right; color: rgb(var(--ink-2-c)); opacity: 0.75; user-select: none; }
-.alg-strip .alg-row { grid-template-columns: 28px 1fr; }
+.alg-strip .alg-row { contain: none; grid-template-columns: 28px 1fr; }
 .alg-code [data-lit] { background: rgb(var(--accent-c) / 0.17); box-shadow: inset 3px 0 0 var(--accent); }
 .alg-code [data-err] { background: color-mix(in srgb, var(--rose) 18%, transparent); box-shadow: inset 3px 0 0 var(--rose); }
 [data-k='word'] { color: color-mix(in srgb, var(--cat-tool) 62%, rgb(var(--ink-1-c))); }

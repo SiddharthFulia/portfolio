@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { languageOf } from '../code/languages.js'
 import { LIMITS } from '../run/limits.js'
-import { Tokens } from './CodeView'
+import { Line } from './CodeView'
 import { highlight } from './highlight'
 
 const PAIRS = { '(': ')', '[': ']', '{': '}' }
@@ -90,7 +90,7 @@ export default function Editor({ value, lang, label, errorLine, onChange, onRun,
   return (
     <div className="alg-code alg-editor" data-lenis-prevent>
       <div className="alg-sheet">
-        <pre aria-hidden><code>{lines.map((of, i) => <span key={i} className="alg-row" data-n={i + 1} data-err={errorLine === i + 1 || undefined}><i>{i + 1}</i><span><Tokens of={of} />{'\n'}</span></span>)}</code></pre>
+        <pre aria-hidden><code>{lines.map((of, i) => <Line key={i} n={i + 1} of={of} err={errorLine === i + 1} />)}</code></pre>
         <textarea
           ref={area} value={value} aria-label={label} aria-description="Tab indents. Press Escape, then Tab, to leave the editor. Control and Enter runs the code."
           spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" wrap="off" data-lang={lang}
