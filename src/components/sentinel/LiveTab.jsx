@@ -303,7 +303,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
     <div className='space-y-4 lg:space-y-5'>
       <Pair
         leftName='Your camera'
-        rightName='What the 5090 sees'
+        rightName='What my graphics card sees'
         left={
           <>
             <video ref={previewVideoRef} muted autoPlay playsInline />

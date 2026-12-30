@@ -54,7 +54,7 @@ const WORLDS = [
 const STEPS = [
   ["You write", "One sentence and a few settings."],
   ["It waits its turn", "The job goes into a queue, so nothing gets lost."],
-  ["The 5090 draws", <>A desktop graphics card at home makes every frame. <Link to="/machine" className="text-ink-1 underline decoration-accent underline-offset-4">Look inside it</Link></>],
+  ["My graphics card draws", <>An RTX 5090 at home makes every frame. <Link to="/machine" className="text-ink-1 underline decoration-accent underline-offset-4">Look inside it</Link></>],
   ["It comes back", "The clip is stored and lands in your library."],
 ];
 

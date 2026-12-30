@@ -1,6 +1,6 @@
 // What the library says about a model, in plain words.
 const MAKERS = { 'shap-e': 'Shap-E', tripo: 'TripoSR', trellis: 'TRELLIS', 'trellis-v2': 'TRELLIS v2', hunyuan3d: 'Hunyuan3D' }
-export const makerOf = (row) => MAKERS[row.model] || row.model || 'the 5090'
+export const makerOf = (row) => MAKERS[row.model] || row.model || 'my graphics card'
 
 export const isLive = (row) => row.status === 'queued' || row.status === 'processing'
 

@@ -269,7 +269,7 @@ export default function SentinelReplay() {
   const videoSrc = source === 'raw' ? (rec.rawUrl || rec.annotatedUrl) : (rec.annotatedUrl || rec.rawUrl)
   const sources = [
     rec.rawUrl && { key: 'raw', label: 'Your video, boxes on top' },
-    rec.annotatedUrl && { key: 'annotated', label: 'As the 5090 drew it' },
+    rec.annotatedUrl && { key: 'annotated', label: 'As my graphics card drew it' },
   ].filter(Boolean)
   const facts = [
     ['Length', fmtClock(timelineMs)],
