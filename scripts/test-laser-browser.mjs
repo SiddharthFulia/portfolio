@@ -162,7 +162,7 @@ for (const size of [[390, 844], [844, 390]]) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
   const small = () => page.evaluate(() => [...document.querySelectorAll('.laser button, .laser [role=radio]')].map((b) => [b.getAttribute('aria-label') || b.innerText, b.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5)).map(([n, r]) => `${n} ${r.width.toFixed(0)}x${r.height.toFixed(0)}`))
   const before = await small()
-  await button('Play with your fingers').click()
+  await button('Play by touch').click()
   await page.locator('.laser-box').scrollIntoViewIfNeeded(); await page.waitForTimeout(400)
   const r = await page.locator('.laser-box').boundingBox(), cdp = await context.newCDPSession(page)
   const two = (dx) => [{ x: r.x + r.width * (0.3 + dx), y: r.y + r.height * 0.5, id: 1 }, { x: r.x + r.width * (0.7 - dx), y: r.y + r.height * 0.5, id: 2 }]

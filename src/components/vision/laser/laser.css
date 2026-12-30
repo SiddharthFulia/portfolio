@@ -45,16 +45,21 @@
 
 @media (max-width: 640px) {
   .laser .sight-stage { height: clamp(490px, calc(100svh - 325px), 620px); }
-  .laser-words { background: linear-gradient(transparent, #07070c 34%); padding: 72px 20px 20px; }
+  .laser-words { background: linear-gradient(transparent, #07070c 30%); padding: 56px 20px 20px; }
+  .laser-words h2 { font-size: clamp(22px, 6.15vw, 28px); }
+  .laser-words p { margin: 8px 0 16px; }
+  .laser-go { gap: 8px; }
+  .laser-go .sid-btn { flex: 1 1 auto; padding: 0 10px; font-size: 15px; }
   .laser-looks { width: 100%; }
   .laser-tools { width: 100%; margin-left: 0; }
-  .laser-tools .laser-wordy { flex: 1 1 auto; }
+  .laser-tools .laser-wordy { flex: 1 1 auto; padding: 0 10px; }
   .laser-tools .laser-back { flex: 0 0 auto; padding: 0 11px; gap: 0; }
   .laser-more { display: none; }
-  .laser-note { width: auto; max-width: calc(100% - 24px); bottom: 14px; }
+  .laser-note { left: 12px; right: 12px; translate: none; width: fit-content; margin-inline: auto; bottom: 14px; border-radius: 22px; }
   .laser[data-full] .sight-card > :last-child { width: calc(100vw - 20px); }
   .laser[data-full] .laser-note { bottom: calc(150px + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 379px) { .laser-tools { gap: 6px; } .laser-second .ant-btn-icon { display: none; } }
 @media (max-height: 480px) and (orientation: landscape) {
   .laser .sight-stage { height: max(320px, calc(100svh - 20px)); }
   .laser-words { padding: 60px 20px 14px; }

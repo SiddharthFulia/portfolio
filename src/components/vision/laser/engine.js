@@ -62,7 +62,7 @@ export function makeEngine({ box, video, painting, onSay }) {
     const place = (tall) => {
       const k = tall ? Math.max(W / PAINT.w, (0.72 * H) / PAINT.h) : Math.max(W / PAINT.w, H / PAINT.h) * 1.16
       const w = PAINT.w * k, h = PAINT.h * k, put = (at, eye, size, room) => Math.min(0, Math.max(room - size, at * room - eye * size))
-      return { x: put(H > W * 1.05 ? 0.5 : 0.56, PAINT.eye.x, w, W), y: tall ? Math.min(0, 0.25 * H - PAINT.eye.y * h) : put(0.35, PAINT.eye.y, h, H), w, h }
+      return { x: put(H > W * 1.05 ? 0.5 : 0.56, PAINT.eye.x, w, W), y: tall ? Math.min(0, 0.27 * H - PAINT.eye.y * h) : put(0.35, PAINT.eye.y, h, H), w, h }
     }
     const a = place(H > W * 1.05), b = place(false), rect = Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + (b[k] - a[k]) * grown]))
     return { rect, at: (p) => ({ x: rect.x + p.x * rect.w, y: rect.y + p.y * rect.h }) }

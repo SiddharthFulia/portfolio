@@ -129,7 +129,7 @@ export default function Laser() {
         {(preview || waiting) && (
           <div className="laser-words">
             <h2>Light between your hands</h2>
-            <p>Hold up both hands. A beam runs from each fingertip to the other hand, and the closer they come, the stronger the light and its hum.</p>
+            <p>Hold up both hands. Light runs from fingertip to fingertip, stronger the closer they come.</p>
             {waiting ? (
               <div className="laser-wait">
                 <p role="status">{is.camera === 'asking' ? say : 'Loading the hand model'}</p>
@@ -138,9 +138,9 @@ export default function Laser() {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap gap-2.5">
+                <div className="laser-go flex flex-wrap gap-2.5">
                   <Button variant="primary" icon={<Camera size={19} />} onClick={start} className="min-h-[48px] px-6 text-base font-semibold">Start camera</Button>
-                  <Button variant="ghost" icon={touch ? <Hand size={18} /> : <MousePointer2 size={18} />} onClick={playFree} className="laser-second min-h-[48px] px-5 text-base">{touch ? 'Play with your fingers' : 'Play with the mouse'}</Button>
+                  <Button variant="ghost" icon={touch ? <Hand size={18} /> : <MousePointer2 size={18} />} onClick={playFree} className="laser-second min-h-[48px] px-5 text-base">{touch ? 'Play by touch' : 'Play with the mouse'}</Button>
                 </div>
                 <small>The camera is only used to find your fingertips. Its picture never leaves this device.</small>
               </>

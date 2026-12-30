@@ -55,7 +55,8 @@ export function makePuppets() {
       const dt = before === null ? 0 : Math.min(0.1, (now - before) / 1000)
       before = now
       const t = now / 1000
-      if (idle && moving) { const k = 0.27 + 0.07 * Math.sin(t * 0.7); want[0] = { x: k, y: 0.52 + 0.05 * Math.sin(t * 0.9) }; want[1] = { x: 1 - k, y: 0.52 + 0.05 * Math.sin(t * 0.9 + 1.3) } }
+      // Untouched they drift; on an upright stage they start further out, so that there is a gap to fill.
+      if (idle) { const go = moving ? 1 : 0, x = wide < 1 ? 0.17 + 0.05 * go * Math.sin(t * 0.7) : 0.27 + 0.07 * go * Math.sin(t * 0.7); want[0] = { x, y: 0.52 + 0.05 * go * Math.sin(t * 0.9) }; want[1] = { x: 1 - x, y: 0.52 + 0.05 * go * Math.sin(t * 0.9 + 1.3) } }
       const k = 1 - Math.exp(-dt / 0.055)
       return at.map((p, i) => {
         p.x = mix(p.x, want[i].x, k); p.y = mix(p.y, want[i].y, k)
