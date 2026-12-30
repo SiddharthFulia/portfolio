@@ -1,7 +1,7 @@
 // Tools that work on the lines of a text.
 import { num } from "../../parts/numbers.js";
 import { problem } from "../../problem.js";
-import { letters, lines, many as count, wordsAt } from "./units.js";
+import { letters, lines, many as count, numberIn, wordsAt } from "./units.js";
 
 const SAMPLE = "pear\napple\nBanana\napple\n10 cherries\n2 plums\n\napple";
 const input = { label: "Your lines", sample: SAMPLE, demo: true };
@@ -20,9 +20,11 @@ export const sortLines = {
     if (by === "mix") for (let i = list.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [list[i], list[k]] = [list[k], list[i]]; }
     else {
       const words = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-      const first = (l) => Number(/-?\d+(\.\d+)?/.exec(l)?.[0] ?? Infinity);
-      list.sort({ az: caps ? (a, b) => (a < b ? -1 : a > b ? 1 : 0) : words.compare, num: (a, b) => first(a) - first(b) || words.compare(a, b), len: (a, b) => a.length - b.length }[by]);
+      const of = new Map(list.map((l) => [l, by === "num" ? numberIn(l) ?? Infinity : by === "len" ? letters(l).length : 0])), by2 = (a, b) => (of.get(a) === of.get(b) ? 0 : of.get(a) - of.get(b)) || words.compare(a, b);
+      list.sort(by === "az" ? (caps ? (a, b) => (a < b ? -1 : a > b ? 1 : 0) : words.compare) : by2);
       if (down) list.reverse();
+      // lines without a number stay at the end, whichever way the numbers go
+      if (down && by === "num") list.sort((a, b) => (of.get(a) === Infinity) - (of.get(b) === Infinity));
     }
     return { text: list.join("\n"), stats: [["Lines", count(list.length)], ["Empty ones left out", count(lines(text).length - list.length)]] };
   },

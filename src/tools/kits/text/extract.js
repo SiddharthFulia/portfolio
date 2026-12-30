@@ -1,6 +1,6 @@
 // Taking addresses, links and numbers out of a text.
 import { problem } from "../../problem.js";
-import { many, share } from "./units.js";
+import { many, plainDigits, share } from "./units.js";
 import { Marked, h } from "./view.js";
 
 const LOOK = [
@@ -76,9 +76,9 @@ export const extractNumbers = {
   output: { label: "Numbers", file: "numbers.txt" },
   run(text, { marks, minus, words, line }) {
     const [t, d] = marks === "en" ? [",", "\\."] : ["\\.", ","];
-    const re = new RegExp(`${words ? "" : "(?<![\\p{L}\\p{N}_])"}(?:(?<![\\p{L}\\p{N}])[-\\u2212])?\\d(?:\\d{0,2}(?:(?:${t}|[ \\u00a0\\u202f'](?=\\d{3}(?!\\d)))\\d{3})+(?!\\d)|\\d*)(?:${d}\\d+)?${words ? "" : "(?![\\p{L}_])"}`, "gu");
+    const re = new RegExp(`${words ? "" : "(?<![\\p{L}\\p{N}_])"}(?:(?<![\\p{L}\\p{N}])[-\\u2212])?\\d(?:\\d{0,2}(?:(?:${t}|[ \\u00a0\\u202f'](?=\\d{3}(?!\\d)))\\d{3})+(?!\\d)|\\d{0,2}(?:${t}\\d{2})+${t}\\d{3}(?!\\d)|\\d*)(?:${d}\\d+)?${words ? "" : "(?![\\p{L}_])"}`, "gu");
     const found = [];
-    for (const m of text.matchAll(re)) {
+    for (const m of plainDigits(text).matchAll(re)) {
       const s = minus ? m[0] : m[0].replace(/^[-\u2212]/, "");
       const n = Number(s.replace("\u2212", "-").replace(marks === "en" ? /[, \u00a0\u202f']/g : /[. \u00a0\u202f']/g, "").replace(",", "."));
       if (Number.isFinite(n) && Math.abs(n) < 1e15) found.push([m.index + m[0].length - s.length, s.length, String(n), n]);
@@ -93,20 +93,21 @@ export const extractNumbers = {
 export const extractPhoneNumbers = {
   kind: "text",
   input: input("Office: +44 20 7946 0958, mobile 07700 900123\nUS line (555) 010-0199 ext. 12\nOrder 20270105, total 1.299,00, on 2027-01-05"),
-  fields: [...LOOK, { id: "code", label: "Country code for numbers without one", type: "text", placeholder: "for example 44", hint: "Then 07700 becomes +44 7700." }],
+  fields: [...LOOK, { id: "code", label: "Country code for numbers without one", type: "text", placeholder: "for example 91", hint: "Then 098765 43210 becomes +919876543210." }],
   output: { label: "Phone numbers", file: "phones.txt" },
   run(text, v) {
     const code = v.code.replace(/[^\d]/g, "").replace(/^0+/, "");
-    if (v.code.trim() && !/^[1-9]\d{0,2}$/.test(code)) problem("Write the country code as one to three digits, for example 44.");
+    if (v.code.trim() && !/^[1-9]\d{0,2}$/.test(code)) problem("Write the country code as one to three digits, for example 91.");
     const found = [];
+    // a day with or without a time is no phone number, so it is blanked out first; the places stay
+    const plain = plainDigits(text).replace(/(?<![\p{L}\p{N}.,/_+-])(?:\d{4}([-./])\d{1,2}\1\d{1,2}|\d{1,2}([-./])\d{1,2}\2(?:\d{4}|\d{2}(?![-./ ]?\d)))(?:[ T,]{1,2}\d{1,2}[:.]\d{2}(?:[:.]\d{2})?)?(?![\p{L}\p{N}_/-])/gu, (s) => "x".repeat(s.length));
     const re = /(?<![\p{L}\p{N}.,/_-])(?:\+|00)?(?:\(\d{1,5}\)|\d)(?:[ \u00a0\u202f./\u2013\u2010\u2011-]{0,2}(?:\(\d{1,5}\)|\d)){6,16}(?![\p{L}\p{N}_])/gu;
-    for (const m of text.matchAll(re)) {
-      const s = m[0], digits = s.replace(/\D/g, ""), plus = /^(\+|00)/.test(s);
+    for (const m of plain.matchAll(re)) {
+      const s = m[0], digits = s.replace(/\D/g, ""), plus = /^(\+|00)/.test(s), has = code && !digits.startsWith("0") && digits.startsWith(code) && digits.length - code.length >= 9;
       if (digits.length < 7 || digits.length > 15 + (s.startsWith("00") ? 2 : 0)) continue;
-      if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}$|^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}$/.test(s)) continue; // a date
-      if (!plus && /^\d+$/.test(s) && !(s.startsWith("0") && s.length >= 9) && s.length !== 10) continue; // some other number
-      if (/^\d{1,3}(?:[.,]\d{3})+$/.test(s) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(s)) continue;
-      const clean = plus ? `+${digits.replace(/^00/, "")}`.replace(/^\+(\d+)$/, (_, d) => `+${/^(\+|00)\d{1,3}\s?\(0\)/.test(s) ? d.replace(/^(\d{1,3}?)0/, "$1") : d}`) : code ? `+${code}${digits.replace(/^0/, "")}` : s.trim();
+      if (!plus && /^\d+$/.test(s) && !(s.startsWith("0") && s.length >= 9) && s.length !== 10 && !has) continue; // some other number
+      if (/^\d{1,3}(?:[.,]\d{3})+$|^\d{1,3}(?:,\d{2})+,\d{3}$/.test(s) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(s)) continue;
+      const clean = plus ? `+${digits.replace(/^00/, "")}`.replace(/^\+(\d+)$/, (_, d) => `+${/^(\+|00)\d{1,3}\s?\(0\)/.test(s) ? d.replace(/^(\d{1,3}?)0/, "$1") : d}`) : has ? `+${digits}` : code ? `+${code}${digits.replace(/^0/, "")}` : s.trim();
       found.push([m.index, s.length, clean]);
     }
     return answer(text, found, v, "There is no phone number in this text.");

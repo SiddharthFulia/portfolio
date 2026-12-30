@@ -45,6 +45,15 @@ export function sentences(text) {
 }
 /** Digits of every alphabet as 0 to 9: "५००" becomes "500". Places in the text stay the same. */
 export const plainDigits = (t) => (/[^\p{ASCII}]/u.test(t) ? t.replace(/(?![0-9])[\u0000-\uffff]/gu, (c) => { if (!/\p{Nd}/u.test(c)) return c; let n = 0; for (let i = c.charCodeAt(0) - 1; n < 9 && /\p{Nd}/u.test(String.fromCharCode(i)); i--) n += 1; return String(n); }) : t);
+// 1,20,000 and 1,234.50, 1.234,50, 12.5 and 12,5; a hyphen in "item-5" or "3-5" is no minus
+const NUMBER = /(?:(?<![\p{L}\p{N}])[-\u2212]\s?(?=[$€£₹¥]?\d))?(?:[$€£₹¥]\s?)?(\d{1,3}(?:,\d{2})*,\d{3}(?!\d)(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?!\d)(?:,\d+)?|\d+(?:[.,]\d+)?)/u;
+/** The first number in a line, or null. */
+export function numberIn(line) {
+  const m = NUMBER.exec(plainDigits(line));
+  if (!m) return null;
+  const s = m[1], n = /^\d{1,3}(?:,\d{2})*,\d{3}(?:\.\d+)?$/.test(s) ? s.replace(/,/g, "") : /^\d{1,3}(?:\.\d{3}){2,}$|^\d{1,3}(?:\.\d{3})+,\d+$/.test(s) ? s.replace(/\./g, "").replace(",", ".") : s.replace(",", ".");
+  return Number(n) * (/^[-\u2212]/.test(m[0]) ? -1 : 1);
+}
 export const paragraphs = (text) => text.replace(/\r\n?/g, "\n").split(/\n\s*\n/).filter((p) => p.trim());
 
 /** "3 min 20 s" */

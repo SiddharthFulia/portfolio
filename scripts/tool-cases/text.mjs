@@ -179,6 +179,10 @@ export default {
     { in: "ccc\na\nbb", with: { by: "len", down: true }, want: "ccc\nbb\na" },
     { in: "a\nB", with: { caps: true }, want: "B\na" },
     { in: "a\r\nb\r\nc", with: { by: "mix" }, want: (r) => r.text.split("\n").sort().join("") === "abc" },
+    { in: "₹1,20,000 car\n₹1,200 bike\n₹950 shoes\nno price", with: { by: "num" }, want: "₹950 shoes\n₹1,200 bike\n₹1,20,000 car\nno price" },
+    { in: "item-5\nitem-3\n-2 degrees\nनंबर ४\n12,5 kg", with: { by: "num" }, want: "-2 degrees\nitem-3\nनंबर ४\nitem-5\n12,5 kg" },
+    { in: "9\nx\n10", with: { by: "num", down: true }, want: "10\n9\nx" },
+    { in: "👨‍👩‍👧‍👦\nabc\nनमस्ते\nab", with: { by: "len" }, want: "👨‍👩‍👧‍👦\nab\nabc\nनमस्ते" },
   ],
   "list-marks": [
     { in: "one\ntwo", want: "1. one\n2. two" },
@@ -235,10 +239,14 @@ export default {
   ],
   "extract-phone-numbers": [
     { in: "Call +44 20 7946 0958 or (555) 010-9999, not 2027-01-05.", want: (r) => /\+44/.test(r.text) && !/2027/.test(r.text) },
+    { in: "On 30/12/2026 10:30, 2026-12-30 14:05 or 30.12.26 call 98765 43210", want: "98765 43210" },
+    { in: "91 98765 43210, 098765 43210, 919876543210, 98765-43210", with: { code: "91", once: true }, want: "+919876543210" },
+    { in: "The plot costs 1,20,00,000 rupees", want: (r) => r.text === "" },
   ],
   "extract-numbers": [
     { in: "3 apples, -2.5 degrees, 1,250 people", want: (r) => r.text === "3\n-2.5\n1250" && of(r.stats, "Sum") === "1,250.5" },
     { in: "1.250,50 Euro", with: { marks: "eu" }, want: "1250.5" },
+    { in: "Paid ₹1,20,000 and 1,00,00,000.50, then ५०० more", want: "120000\n10000000.5\n500" },
   ],
   "extract-hashtags": [
     { in: "Hi #Sea #sea @anna! C# and mail a@b.de #über_2027", want: "#Sea\n#über_2027" },
