@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { num } from "../../src/tools/parts/numbers.js";
+import { later } from "../../src/tools/kits/business/growth.js";
+import { drawDocument, unread } from "../../src/tools/kits/business/paperwork.js";
 import { planOf } from "../../src/tools/kits/business/plan.js";
+import { share, sumUp } from "../../src/tools/kits/business/sums.js";
 import { decide, hoursOf, timeOf } from "../../src/tools/kits/business/tallies.js";
 
 const day = (d) => new Date(d).toISOString().slice(0, 10);
@@ -39,6 +43,18 @@ export default {
       const { pages } = await pdfWords(page, help); assert.equal(pages.length, 2); says(pages[1], "Page 2 of 2", "2,688.00");
     } },
     { do: async (page) => { await page.getByRole("button", { name: "Empty page" }).click(); await page.getByRole("button", { name: "PDF", exact: true }).click(); await page.getByText("The page is still empty").waitFor(); } },
+    { do: async (page, help) => { // a quantity with its unit, and a price nobody can read
+      await page.getByRole("button", { name: "Empty page" }).click(); await fill(page, { From: "A", "Description, line 1": "Work", "Quantity, line 1": "3 h", "Price, line 1": "abc" });
+      await page.getByText('I can\'t read "abc" as a number').first().waitFor(); assert.equal(await page.getByLabel("Price, line 1", { exact: true }).getAttribute("aria-invalid"), "true");
+      await fill(page, { "Price, line 1": "1,00,000" }); await page.getByText("I can't read").first().waitFor({ state: "detached" }); says((await pdfWords(page, help)).pages[0], "3 h", "300,000.00");
+    } },
+    { do: async () => {
+      assert.deepEqual(["1,00,000", "12,34,567.5", "₹ 1,00,00,000", "Rs. 500/-", "1,234", "12,5"].map(num), [100000, 1234567.5, 10000000, 500, 1234, 12.5]); assert.ok(Number.isNaN(num("1,23,45")));
+      const sum = (style, qty, price) => sumUp({ items: [{ qty, price }], style }).total; assert.equal(sum("de", "1.000", "1.234,50"), 123450000n); assert.equal(sum("en", "2", "1.234"), 247n);
+      assert.deepEqual(unread("invoice", { items: [{ qty: "dozen", price: "5" }, { price: "x", tax: "y" }], taxMode: "add", off: "a lot" }).map((x) => x.slice(0, 2)), [[0, "quantity"], [1, "price"], [1, "tax"], [null, "discount on everything"]]);
+      const parts = [-700n, 5000n, 333n]; const got = share(1000n, parts); assert.equal(got.reduce((a, b) => a + b), 1000n); got.forEach((x, i) => assert.ok(Math.abs(Number(x) - (1000 * Number(parts[i])) / 4633) < 1, "never more than a cent off, also with a line below zero"));
+      for (const design of ["clean", "band", "classic", "side"]) drawDocument("invoice", { items: [{ what: "Tiny", qty: "0.0000001", price: "0.0000001" }], design, color: "#112233", taxMode: "none", paper: "a4", numbers: "en", date: "2026-12-30" });
+    } },
     { do: async (page) => { await fill(page, { Number: "A-099" }); await page.getByRole("button", { name: "Next one" }).click(); await page.waitForFunction(() => [...document.querySelectorAll("input")].some((i) => i.value === "A-100")); assert.equal(await page.getByLabel("Customer", { exact: true }).inputValue(), ""); } },
   ],
   "make-receipt": [
@@ -211,6 +227,8 @@ export default {
     { with: { cash: "25", out: "10", in: "0", growth: "0", more: "0" }, want: "2.5 months" },
     { with: { cash: "100", out: "10", in: "10", growth: "0", more: "0" }, want: "Over 10 years" },
     { with: { cash: "a lot" }, error: /how much money/ },
+    { with: { cash: "1,00,000", out: "10,000", in: "", growth: "", more: "" }, want: "10 months" },
+    { do: async () => { const at = (m, y, mo, d) => { const x = later(m, new Date(y, mo - 1, d)); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; }; assert.equal(at(1, 2026, 1, 31), "2026-2-28", "no jump over February"); assert.equal(at(1.5, 2026, 1, 1), "2026-2-15"); assert.equal(at(12.9, 2026, 12, 30), "2028-1-26"); } },
   ],
   "growth-rate": [
     { with: { from: "100", to: "200", time: "5" }, want: (r) => r.big.value === "14.87%" && has(r, "Doubles in", "5 years") },
@@ -219,7 +237,8 @@ export default {
     { with: { from: "0" }, error: /above zero/ },
   ],
   "customer-value": [
-    { with: { pays: "50", margin: "80", churn: "5", spent: "2000", won: "10" }, want: (r) => r.big.value === "800.00" && has(r, "Value to cost", "4.0 : 1") && has(r, "Paid back after", "5 months") },
+    { with: { pays: "50", margin: "80", churn: "5", spent: "2000", won: "10" }, want: (r) => r.big.value === "800.00" && has(r, "Value to cost", "4.0 : 1") && has(r, "Paid back after", "5.7 months") }, // 40 + 38 + 36.1 + 34.3 + 32.6 = 181 after five months, 19 of the next 31 are missing
+    { with: { pays: "50", margin: "80", churn: "25", spent: "2000", won: "10" }, want: (r) => has(r, "Paid back after", "never") },
     { with: { churn: "0" }, error: /more than 0/ },
   ],
   "mrr-forecast": [

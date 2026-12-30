@@ -47,7 +47,7 @@ const server = (file, button, want, { set, out = "clip-1.mp4", ...rest } = {}) =
   await page.waitForTimeout(400);
   await set?.(page);
   await page.getByRole("button", { name: button, exact: true }).click();
-  await page.getByRole("link", { name: "Download" }).waitFor();
+  await page.getByRole("link", { name: "Download", exact: true }).waitFor();
   assert.equal(asked.length, 1);
   assert.deepEqual(asked[0].options, want);
   const rules = RULES[asked[0].kind];
@@ -242,6 +242,13 @@ export default {
       await page.getByRole("button", { name: "Edit", exact: true }).click(); await page.waitForURL("**/tools/sound-editor"); await page.getByText("All of it is marked").waitFor();
     } },
     leaving("Record"),
+    { do: async (page) => { // left in the middle: the browser asks before it closes the page, and what was recorded is there again
+      await page.getByRole("button", { name: "Record", exact: true }).click(); await page.waitForTimeout(1800);
+      assert.equal(await page.evaluate(() => dispatchEvent(new Event("beforeunload", { cancelable: true }))), false, "asks before the page closes");
+      await page.evaluate(() => { history.pushState({}, "", "/tools"); dispatchEvent(new PopStateEvent("popstate")); }); await page.getByText("What there was is kept in the voice recorder").waitFor();
+      await page.evaluate(() => { history.pushState({}, "", "/tools/voice-recorder"); dispatchEvent(new PopStateEvent("popstate")); }); await page.locator(".tl-result audio").waitFor();
+      assert.equal(await page.evaluate(() => dispatchEvent(new Event("beforeunload", { cancelable: true }))), true, "and not when nothing runs");
+    } },
     denied("Record", "did not allow the microphone"), denied("Record", "No microphone was found", "NotFoundError"),
   ],
   "screen-recorder": [
@@ -249,8 +256,14 @@ export default {
       await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement("canvas"); c.width = 640; c.height = 360; const x = c.getContext("2d"); let n = 0; const id = setInterval(() => { x.fillStyle = n++ % 2 ? "#c00" : "#0a0"; x.fillRect(0, 0, 640, 360); if (n > 200) clearInterval(id); }, 40); return (window.shown = c.captureStream(25)); }; });
       const devices = await watchDevices(page);
       await page.getByRole("switch", { name: "Record my voice as well" }).click(); await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByRole("button", { name: "Stop" }).waitFor(); await page.waitForTimeout(2500); await page.getByRole("button", { name: "Stop" }).click();
-      const f = await help.save(page.getByRole("button", { name: /^(MP4|WEBM)$/ })); assert.match(f.name, /^Screen .*\.(mp4|webm)$/); assert.ok(f.bytes.length > 5000); near((await help.sound(f.bytes)).seconds, 2.5, 0.9, "with the voice");
+      const f = await help.save(page.getByRole("button", { name: /^(MP4|WEBM)$/ })); assert.match(f.name, /^Screen .*\.(mp4|webm)$/); if (f.name.endsWith("mp4")) assert.ok(f.bytes.subarray(0, 4096).includes("avc1") && !f.bytes.subarray(0, 4096).includes("avc3"), "a film that kept its size is plain avc1"); assert.ok(f.bytes.length > 5000); near((await help.sound(f.bytes)).seconds, 2.5, 0.9, "with the voice");
       assert.deepEqual(await devices(), ["ended"]); assert.deepEqual(await page.evaluate(() => window.shown.getTracks().map((t) => t.readyState)), ["ended"]);
+    } },
+    { do: async (page, help) => { // the window gets another size in the middle: the film still plays to its end
+      await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement("canvas"); c.width = 640; c.height = 360; const x = c.getContext("2d"); let n = 0; setInterval(() => { x.fillStyle = n++ % 2 ? "#c00" : "#0a0"; x.fillRect(0, 0, c.width, c.height); if (n === 45) { c.width = 900; c.height = 700; } }, 40); return c.captureStream(25); }; });
+      await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByRole("button", { name: "Stop" }).waitFor(); await page.waitForTimeout(3600); await page.getByRole("button", { name: "Stop" }).click();
+      const f = await help.save(page.getByRole("button", { name: /^(MP4|WEBM)$/ })), end = await page.evaluate(async (b64) => { const v = document.createElement("video"); v.muted = true; v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); return new Promise((ok) => { v.onended = () => ok([v.currentTime, v.videoWidth]); v.onerror = () => ok(v.error.message); v.play(); }); }, f.bytes.toString("base64"));
+      assert.equal(end[1], 900, String(end)); assert.ok(end[0] > 2.5);
     } },
     { do: async (page) => { await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { throw new DOMException("", "NotAllowedError"); }; }); await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByText("Nothing was chosen to record").waitFor(); } },
   ],
@@ -280,9 +293,14 @@ export default {
     { do: async (page) => { await humming(page, 110 * 2 ** (20 / 1200)); await page.getByRole("button", { name: "Start listening" }).click(); await page.getByText("Too high, loosen it").waitFor(); await page.waitForTimeout(1500); const t = await page.locator(".md-tuner").innerText(); assert.match(t, /A\s*2/); assert.match(t, /111\.3 Hz, \+(19|20|21) cents/); } }, // the A string twenty cents too high
     { with: { set: "bass" }, do: async (page) => { await humming(page, 41.2034); await page.getByRole("button", { name: "Start listening" }).click(); await page.getByText("In tune").waitFor(); assert.match(await page.locator(".md-tuner").innerText(), /E\s*1/); } },
     { with: { set: "any", a4: "442" }, do: async (page) => { await humming(page, 442); await page.getByRole("button", { name: "Start listening" }).click(); await page.getByText("In tune").waitFor(); } },
+    { with: { a4: "443" }, do: async (page) => { // the string that sounds is exactly the one the needle wants
+      await page.evaluate(() => { window.hz = []; const make = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { const o = make.call(this); setTimeout(() => window.hz.push(o.frequency.value)); return o; }; });
+      await page.getByRole("button", { name: "String E4" }).click(); await page.waitForFunction(() => window.hz.length > 0); near((await page.evaluate(() => window.hz))[0], 329.6276 * (443 / 440), 0.01); await page.getByText("331.9").waitFor();
+    } },
     { with: { a4: "44" }, do: (page) => page.getByText("from 390 to 470").waitFor() }, denied("Start listening", "did not allow the microphone"), leaving("Start listening"),
   ],
   "chord-finder": [
+    { do: async (page) => { assert.equal(await page.locator(".md-chord-name").innerText(), "C"); assert.deepEqual((await page.getByLabel("Chord", { exact: true }).locator("option").allInnerTexts()).slice(0, 3), ["major", "minor (m)", "seventh (7)"]); } },
     { do: async (page) => {
       const flat = (c) => shapesOf(...c)[0].frets.map((f) => (f < 0 ? "x" : f)).join("");
       // shapes every song book prints first
@@ -354,12 +372,18 @@ export default {
     server("clip.mp4", "Convert", { to: "webm" }, { set: pick("WebM"), out: "clip.webm" }),
     { do: async (page, { file }) => { // no server: it says so, keeps the file, and goes on by itself when the server is back
       await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByText("Our server can't be reached right now").waitFor(); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled());
-      await fakeServer(page, "clip-1.mp4"); await page.getByText("can't be reached").waitFor({ state: "detached", timeout: 12000 }); await page.getByRole("button", { name: "Convert", exact: true }).click(); await page.getByRole("link", { name: "Download" }).waitFor(); assert.match(await page.locator(".tl-results").innerText(), /12 KB, was /);
+      await fakeServer(page, "clip-1.mp4"); await page.getByText("can't be reached").waitFor({ state: "detached", timeout: 12000 }); await page.getByRole("button", { name: "Convert", exact: true }).click(); await page.getByRole("link", { name: "Download", exact: true }).waitFor(); assert.match(await page.locator(".tl-results").innerText(), /12 KB, was /);
       await page.getByRole("button", { name: "Delete clip-1.mp4" }).click(); await page.getByText("The result appears here").waitFor();
     } },
     { do: async (page, { file }) => { await fakeServer(page, "", { limits: { jobsLeft: 0 } }); await page.reload(); await page.getByText("your share of our server for today").waitFor(); await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled()); assert.match(await page.locator(".tl-note").innerText(), /goes on (tomorrow )?at \d/); } },
     { do: async (page, { file }) => { await fakeServer(page, "", { limits: { maxBytes: 2 ** 10 } }); await page.reload(); await page.getByText("up to 0 MB and 20 minutes").waitFor(); await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByText("and the server takes up to").waitFor(); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled()); } },
     { do: async (page, { file }) => { await fakeServer(page, "", { status: { status: "failed", error: "That file can not be read." } }); await page.reload(); await page.getByText("up to 200 MB and 20 minutes").waitFor(); await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByRole("button", { name: "Convert", exact: true }).click(); await page.locator(".tl-results .tl-note[data-kind=error]").getByText("That file can not be read.").waitFor(); } },
+    { do: async (page, { file }) => { // waiting: honest at once, and after a while it says that nobody has to stay
+      const wait = { status: "queued", progress: 0, position: 1 }; await fakeServer(page, "", { status: wait }); await page.locator("input[type=file]").first().setInputFiles(file("clip.mp4")); await page.getByRole("button", { name: "Convert", exact: true }).click();
+      await page.getByText("Next in line", { exact: true }).waitFor(); await page.getByText("The server does one file at a time.").waitFor(); assert.equal(await page.getByText("It can take a few minutes").count(), 0, "not in the first seconds"); assert.equal(await page.locator(".tl-results .tl-progress i").count(), 0, "no bar before it starts");
+      wait.position = 3; await page.getByText("2 before you", { exact: true }).waitFor(); wait.createdAt = new Date(Date.now() - 20000).toISOString(); await page.getByText("One file at a time. It can take a few minutes.").waitFor(); await page.getByText("You can leave, the file will be waiting here.").waitFor();
+      wait.status = "running"; wait.progress = 0.3; await page.getByText("Working, 30%").waitFor(); assert.equal(await page.getByText("It can take a few minutes").count(), 0);
+    } },
     { do: async (page) => { await fakeServer(page, ""); await page.locator("input[type=file]").first().setInputFiles({ name: "nothing.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(0) }); await page.getByText("This file is empty").waitFor(); assert.ok(await page.getByRole("button", { name: "Convert", exact: true }).isDisabled()); } },
   ],
   "mov-to-mp4": [server("clip.mp4", "Convert", { to: "mp4" })], "webm-to-mp4": [server("clip.mp4", "Convert", { to: "mp4" })],
