@@ -14,7 +14,7 @@ export default {
 
   task: [
     'You get a list of whole numbers `nums`. Return a list of the same length. At each place it holds the product of all numbers of `nums` except the one at this place.',
-    'Do it without dividing. Zeros and negative numbers may occur. All numbers that are not 0, multiplied together, stay between -1,000,000,000 and 1,000,000,000.',
+    'Do it without dividing. Zeros and negative numbers may occur. No answer gets too large: even when you multiply all numbers except the zeros, the result lies between minus one billion and one billion.',
   ],
   call: {
     name: 'productOfOthers',

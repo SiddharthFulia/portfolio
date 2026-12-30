@@ -319,7 +319,7 @@ bool isSearchTree(TreeNode* root) {
       id: 'must-rise',
       name: 'Read from left to right, it must rise',
       time: 'O(n)', space: 'O(h)',
-      cost: 'Every node is put on the stack once and taken off once. The stack never holds more than one path from the root down.',
+      cost: 'Two moves for each node: onto the stack and off again, with one comparison when it comes off. At most h nodes wait there, those above the place where you are.',
       idea: [
         'Read the tree from left to right: first the left part of a node, then the node itself, then its right part. In a search tree the values come out in rising order.',
         'So walk through the tree in this order and remember only the value before. As soon as a value is not larger than the one before, the tree breaks the rule. A stack keeps the nodes whose left part is still being read.',

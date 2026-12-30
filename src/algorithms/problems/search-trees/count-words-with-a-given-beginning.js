@@ -61,7 +61,7 @@ export default {
     { name: 'First and last letter of the alphabet', in: { words: ['zz', 'a', 'z', 'aa', 'zebra'], beginnings: ['z', 'a', 'zz'] } },
     { name: 'Beginning inside of a word only', in: { words: ['banana', 'nab'], beginnings: ['ana', 'na', 'ban'] } },
     { name: 'Between two words', in: { words: ['ant', 'cat'], beginnings: ['b', 'c', 'an'] } },
-    { name: 'Ten letters', in: { words: ['strawberry', 'straw', 'strawberry'], beginnings: ['strawberry', 'strawberr', 's'] } },
+    { name: 'Long words', in: { words: ['sunlight', 'sun', 'sunlight'], beginnings: ['sunlight', 'sunligh', 's'] } },
     { name: 'Words that end in z', in: { words: ['az', 'azz', 'b', 'ba'], beginnings: ['az', 'a', 'b'] } },
   ],
   large: [1000, 50000],
