@@ -1,5 +1,5 @@
 export const RULES = [
-  { heading: 'Goal', body: 'Grow crops, sell them, and see how much gold the farm can hold. There is no end: the farm goes on when you come back.' },
+  { heading: 'Goal', body: 'Grow crops, sell them, and see how much gold the farm can hold. There is no end.' },
   { heading: 'Working a bed', body: 'Press a bed and it gets what it needs next: hoe the grass, water the soil, plant the picked seed, water again when it is dry, harvest when it is ripe.\nHold to go on with the same bed, or draw over many beds at once.\nClear turns a bed back into grass.' },
   { heading: 'Seeds', body: 'A seed is paid when it is planted. Old seeds in the bag are used first.\nTomato: 8 gold, sells for 22, 12 hours, spring and summer.\nCorn: 12, sells for 36, 18 hours, summer.\nWheat: 5, sells for 14, 8 hours, spring and autumn.\nPumpkin: 20, sells for 80, 30 hours, autumn.\nBlueberry: 14, sells for 40, 20 hours, summer and autumn.\nCarrot: 6, sells for 18, 10 hours, spring.\nSunflower: 10, sells for 30, 14 hours, summer.' },
   { heading: 'Water', body: 'A bed that is watered stays wet for about 33 hours of the farm. A blue drop shows a plant that is dry: it stops growing until it gets water, but it does not die.' },
