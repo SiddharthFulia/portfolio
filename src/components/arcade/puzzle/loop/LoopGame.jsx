@@ -17,7 +17,7 @@ const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 // A whole loop puzzle around a game's own rules (`engine`) and looks: `Cells` is
 // drawn under the line, `Clues` over it. Slitherlink and Masyu differ only there.
-export default function LoopGame({ title, slug, rules, engine, Cells, Clues, pad, cellAt }) {
+export default function LoopGame({ title, goal, slug, rules, engine, Cells, Clues, pad, cellAt }) {
   const { board, words, model, deal, start, solved } = engine
   const game = usePuzzle({ slug, deal, start, solved })
   const { puzzle, marks, won } = game
@@ -85,7 +85,7 @@ export default function LoopGame({ title, slug, rules, engine, Cells, Clues, pad
     </LoopBoard>
   )
   return (
-    <GameShell title={title} rules={rules} controls={KEYS} {...game.shell}>
+    <GameShell title={title} goal={goal} rules={rules} controls={KEYS} {...game.shell}>
       <PuzzleStage board={drawing}>
         <PuzzleBar game={game} status={status} onHint={hint} onCheck={check} onSolution={() => game.reveal(puzzle.answer)}>
           <div className={won ? 'opacity-40' : undefined} inert={won ? '' : undefined}>

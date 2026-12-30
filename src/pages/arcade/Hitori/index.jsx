@@ -36,5 +36,5 @@ const FAULT = { touch: 'Two shaded cells touch here.', repeat: 'These two are th
 const status = (view, moves) => (!moves ? 'Tap to shade, again to ring. Drag to mark many.' : view.left ? `${view.left} numbers still repeat.` : 'Nothing repeats any more.')
 
 export default function Hitori() {
-  return <ShadeGame slug="hitori" title="Hitori" rules={RULES} engine={engine} noteName="Ring" face={face} why={why} fault={(f) => FAULT[f.kind]} status={status} />
+  return <ShadeGame slug="hitori" title="Hitori" goal="Shade numbers until none repeats in a row or column." rules={RULES} engine={engine} noteName="Ring" face={face} why={why} fault={(f) => FAULT[f.kind]} status={status} />
 }

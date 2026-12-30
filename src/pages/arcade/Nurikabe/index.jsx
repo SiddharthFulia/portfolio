@@ -54,5 +54,5 @@ const FAULT = {
 const status = (view, moves) => (moves ? `${view.islands} of ${view.total} islands finished.` : 'Tap for sea, again for land. Drag to mark many.')
 
 export default function Nurikabe() {
-  return <ShadeGame slug="nurikabe" title="Nurikabe" rules={RULES} engine={engine} noteName="Dot" face={face} fixed={fixed} why={why} fault={(f) => FAULT[f.kind](f)} status={status} />
+  return <ShadeGame slug="nurikabe" title="Nurikabe" goal="Shade the sea. Each number is an island of that many cells." rules={RULES} engine={engine} noteName="Dot" face={face} fixed={fixed} why={why} fault={(f) => FAULT[f.kind](f)} status={status} />
 }

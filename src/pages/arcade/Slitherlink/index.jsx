@@ -40,5 +40,5 @@ function Cells({ puzzle: { n, clues }, states, marks, lines }) {
 const cellAt = (n, i) => [((i % n) + 0.5) * U, (Math.floor(i / n) + 0.5) * U]
 
 export default function Slitherlink() {
-  return <LoopGame title="Slitherlink" slug="slitherlink" rules={RULES} engine={engine} Cells={Cells} pad={0.45} cellAt={cellAt} />
+  return <LoopGame title="Slitherlink" goal="Draw one closed loop. A number says how many of its sides are line." slug="slitherlink" rules={RULES} engine={engine} Cells={Cells} pad={0.45} cellAt={cellAt} />
 }

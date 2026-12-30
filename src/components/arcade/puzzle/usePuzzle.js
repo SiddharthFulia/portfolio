@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { savedDifficulty } from '../savedMode'
 import { getSfx } from '../sfx'
 import useGameKeys from '../useGameKeys'
+import useSound from '../useSound'
 
 // Everything a logic puzzle needs apart from its own rules: difficulty, undo
 // and redo, clock, hint count, best result, and a saved game to come back to.
@@ -32,7 +33,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     return fresh(mode)
   })
   const [message, setMessage] = useState('')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const sfx = useRef(getSfx()).current
 
   const { mode, puzzle, marks, past, next, seconds, hints, revealed } = game
@@ -42,7 +43,6 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
   const [best, setBest] = useState(() => read(bestKey(mode)))
   const [record, setRecord] = useState(null) // the new best of this puzzle, for the shell
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [sfx, soundOn])
   useEffect(() => { setBest(read(bestKey(mode))) }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The clock starts with the first move and rests while the tab is hidden.
@@ -106,7 +106,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
       onRestart: () => open(mode, puzzle),
       difficulty: mode, difficultyModes: modes,
       onDifficultyChange: (m) => open(m), onModeRestart: () => {},
-      soundOn, onSoundToggle: () => setSoundOn((v) => !v),
+      soundOn, onSoundToggle: toggleSound,
     },
   }
 }

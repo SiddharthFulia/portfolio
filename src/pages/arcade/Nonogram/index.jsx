@@ -72,7 +72,7 @@ export default function Nonogram() {
   const board = <Board puzzle={puzzle} marks={marks} won={won} tool={tool} wrong={wrong} glow={glow} line={line} cursor={cursor} onPaint={lay} onStart={() => cursor.point(cursor.r, cursor.c)} />
   const { across, down } = measure(puzzle)
   return (
-    <GameShell title="Nonogram" rules={RULES} controls={CONTROLS} {...game.shell}>
+    <GameShell title="Nonogram" goal="Fill the cells the numbers describe, and a picture appears." rules={RULES} controls={CONTROLS} {...game.shell}>
       <PuzzleStage board={board} shape={across / down}>
         <PuzzleBar game={game} onHint={hint} onCheck={check} onSolution={solution} status={`A picture of ${w} by ${h} cells.`}>{tools}</PuzzleBar>
       </PuzzleStage>

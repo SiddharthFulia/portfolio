@@ -27,7 +27,7 @@ const Cell = memo(function Cell({ id, n, i, look, text, label }) {
 //   fixed(puzzle, i)             -> true for cells that can't be changed
 //   why(step), fault(broken)     -> one plain sentence each
 //   status(view, moves)          -> the line under the board
-export default function ShadeGame({ slug, title, rules, engine, noteName, face, fixed, why, fault, status }) {
+export default function ShadeGame({ slug, title, goal, rules, engine, noteName, face, fixed, why, fault, status }) {
   const { deal, start, solved, survey, hint } = engine
   const game = usePuzzle({ slug, deal, start, solved })
   const { puzzle, marks, won, sfx } = game, { n } = puzzle
@@ -103,7 +103,7 @@ export default function ShadeGame({ slug, title, rules, engine, noteName, face, 
     </div>
   )
   return (
-    <GameShell title={title} rules={rules} controls={keys(noteName)} {...game.shell}>
+    <GameShell title={title} goal={goal} rules={rules} controls={keys(noteName)} {...game.shell}>
       <PuzzleStage board={board}>
         <PuzzleBar game={game} status={view.faults.length ? fault(view.faults[0]) : status(view, game.moves)} onHint={showHint} onCheck={check} onSolution={reveal}>
           <div aria-live="polite" className="sr-only">{spot.cells.length > 0 && `Row ${Math.floor(spot.cells[0] / n) + 1}, column ${(spot.cells[0] % n) + 1}.`}</div>

@@ -101,7 +101,7 @@ export default function Kakuro() {
     />
   )
   return (
-    <GameShell title="Kakuro" rules={RULES} controls={CONTROLS} {...game.shell}>
+    <GameShell title="Kakuro" goal="Fill in 1 to 9 so that each run adds up to its clue." rules={RULES} controls={CONTROLS} {...game.shell}>
       <PuzzleStage className="kk" board={board} shape={grid.w / grid.h}>
         <PuzzleBar game={game} onHint={hint} onCheck={check} onSolution={solution} status={<Sets run={grid.runsAt[sel][down ? 1 : 0]} d={marks.d} />}>
           <NumberPad notes={notes} onNotes={() => setNotes((on) => !on)} onDigit={(x) => enter(x)} onErase={() => enter(0)} disabled={won} />

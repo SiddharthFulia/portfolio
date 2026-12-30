@@ -111,7 +111,7 @@ export default function BridgesHashi() {
     />
   )
   return (
-    <GameShell title="Bridges (Hashi)" rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
+    <GameShell title="Bridges (Hashi)" goal="Join all islands. A number is its count of bridges." rules={RULES} controls={[{ key: '← ↑ ↓ →', label: 'Move' }, { key: 'Enter', label: 'Pick' }, { key: 'Z', label: 'Undo' }, { key: 'H', label: 'Hint' }]} {...game.shell}>
       <PuzzleStage board={map}>
         <PuzzleBar game={game} status={status()} onHint={onHint} onCheck={onCheck} onSolution={() => { setPicked(null); game.reveal(puzzle.answer) }} />
       </PuzzleStage>
