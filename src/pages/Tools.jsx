@@ -27,9 +27,10 @@ import { SHELVES } from "../tools/shelves";
 import ToolCard, { Cards, useFavourites } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
-import { bringWords } from "../tools/wish/draft";
 import { stopAfter } from "../lib/stopAfter";
-import Wish from "../tools/wish/Wish";
+import WishWindow from "../tools/wish/Window";
+import { AskFor, AskLink, Coffee, WayIn } from "../tools/wish/parts";
+import { useWish } from "../tools/wish/useWish";
 import YourWork from "../tools/YourWork";
 import "../styles/picked.css";
 import "../tools/tools.css";
@@ -59,8 +60,6 @@ function useHelper() {
   return { answer, ask, clear };
 }
 
-const AskFor = ({ words, onAsk }) => <Button variant="secondary" className="!min-h-[48px] !px-5" onClick={() => onAsk(words)}>Ask for this tool</Button>;
-
 function Answer({ answer, stars, onAsk }) {
   const { question, state, say, picks, none } = answer;
   return (
@@ -68,7 +67,7 @@ function Answer({ answer, stars, onAsk }) {
       <p className="tl-helper-say">{state === "asking" ? "Reading your question and looking through the tools…" : say || "These should do it:"}</p>
       {state === "asking" ? <div className="mo-sweep space-y-3 pt-3"><Bone className="h-16 w-full !rounded-2xl" /><Bone className="h-16 w-full !rounded-2xl" /></div>
         : <Arrive><ul className="tl-picks">{picks.map(({ tool, why }) => <ToolCard key={tool.slug} tool={tool} why={why} starred={stars.includes(tool.slug)} />)}</ul></Arrive>}
-      {none && <div className="mt-4"><AskFor words={question} onAsk={onAsk} /></div>}
+      {none && <div className="mt-4"><AskFor onAsk={() => onAsk(question)} /></div>}
     </section>
   );
 }
@@ -116,8 +115,9 @@ function useShelf() {
 }
 
 function Hub() {
-  const { search, hash, state } = useLocation();
+  const { search, state } = useLocation();
   const go = useNavigate();
+  const wish = useWish();
   const [query, setQuery] = useState(() => new URLSearchParams(search).get("find") ?? state?.find ?? "");
   const [shelf, setShelf] = useShelf();
   const shown = useDeferredValue(shelf); // the switch answers at once, the cards when they are built
@@ -130,12 +130,13 @@ function Hub() {
   const forFile = useMemo(() => (files ? toolsForFile(files[0]) : null), [files]);
   const wide = useMedia("(min-width: 1024px)");
   const open = useCallback(() => handOver(files), [files]);
-  const over = useDrop((list) => { setFiles(list); setQuery(""); clear(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  const over = useDrop((list) => { if (wish.open) return; setFiles(list); setQuery(""); clear(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 
   // The address keeps the shelf and a short search, so it can be sent to somebody. A
   // sentence may be private: it stays in this tab, for Back and a reload.
   const wrote = useRef({ query, shelf });
   useEffect(() => {
+    if (wish.open) return undefined; // the address is the window's
     if (wrote.current.query === query && wrote.current.shelf === shelf) return undefined;
     const words = query.trim();
     const id = setTimeout(() => {
@@ -144,7 +145,7 @@ function Hub() {
         { replace: true, preventScrollReset: true, state: words ? { find: words, shelf } : null });
     }, wrote.current.query === query ? 0 : 400);
     return () => clearTimeout(id);
-  }, [query, shelf, go]);
+  }, [query, shelf, go, wish.open]);
   // From a card of the overview: it is gone after that, so the keyboard goes on at the shelf.
   const panel = useRef(null);
   const pick = useCallback((id) => { setShelf(id); panel.current.focus({ preventScroll: true }); }, [setShelf]);
@@ -153,16 +154,13 @@ function Hub() {
   const submit = (e) => { e.preventDefault(); if (query.trim().length > 2) ask(query.trim()); };
   const reset = () => { type(""); field.current?.focus(); };
   const list = forFile ?? found;
-  // Nothing found: the words go along into the form at the end of the page.
-  const [call, setCall] = useState(0);
-  const askFor = (words) => { bringWords(words); setCall((n) => n + 1); };
 
   return (
     <div className="tl-hub page-top relative isolate pb-24">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--cat-tool)", "var(--cat-eng)"]} />
       <div className="tl-page">
         <header className="tl-hero" data-busy={!!(list || answer) || undefined}>
-          <div className="min-w-0">
+          <div data-wish-way className="min-w-0">
             <SplitHeading as="h1" className="text-h1" text="Tools for the *job at hand*" />
             <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} of them, for PDFs, pictures, video, text and code. Nearly all work inside your browser, so your files stay on your device.</p>
             <form role="search" onSubmit={submit} className="tl-find">
@@ -173,20 +171,20 @@ function Hub() {
             </form>
             {list || answer
               ? <p className="tl-hint mt-3 sm:px-1">{answer ? "\u00a0" : files ? `${files.length > 1 ? `${files.length} files, the first is ` : ""}${files[0].name}` : `${found.length} ${found.length === 1 ? "tool fits" : "tools fit"}. Press Ask and an AI reads your sentence, so leave private things out.`}</p>
-              : <p className="tl-examples"><span>Try</span>{EXAMPLES.map((x) => <Button variant="bare" key={x} onClick={() => { type(x); ask(x); }}>{x}</Button>)}</p>}
+              : <p className="tl-examples"><span>Try</span>{EXAMPLES.map((x) => <Button variant="bare" key={x} onClick={() => { type(x); ask(x); }}>{x}</Button>)}<WayIn onAsk={wish.ask} /></p>}
           </div>
           {wide && !list && !answer && <Board stars={stars} />}
         </header>
 
-        {answer && <Answer answer={answer} stars={stars} onAsk={askFor} />}
+        {answer && <Answer answer={answer} stars={stars} onAsk={wish.ask} />}
         {list && (
           <section className="mt-10" aria-label="Tools that fit">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-panel">{files ? `What to do with ${files.length > 1 ? "these files" : files[0].name}` : answer ? "Everything with these words" : "Tools that fit"}</h2>
               <Button variant="ghost" onClick={reset} icon={<X size={16} aria-hidden />}>{files ? "Never mind" : "Show all tools"}</Button>
             </div>
-            {list.length ? <Arrive watch={list}><Cards className="mt-5" tools={list} stars={stars} onOpen={files ? open : undefined} /></Arrive>
-              : <><p className="mt-5 text-ink-2">No tool has these words. Press Ask and describe it in a sentence{answer ? "." : ", or tell me what is missing."}</p>{!answer && <div className="mt-4"><AskFor words={query.trim()} onAsk={askFor} /></div>}</>}
+            {list.length ? <><Arrive watch={list}><Cards className="mt-5" tools={list} stars={stars} onOpen={files ? open : undefined} /></Arrive></>
+              : <><p className="mt-5 text-ink-2">No tool has these words. Press Ask and describe it in a sentence{answer ? "." : ", or tell me what is missing."}</p>{!answer && <div className="mt-4"><AskFor onAsk={() => wish.ask(query.trim())} /></div>}</>}
           </section>
         )}
 
@@ -197,9 +195,10 @@ function Hub() {
             {shown === ALL ? <>{!wide && <Board stars={stars} />}<YourWork early /><Overview onPick={pick} /><YourWork /></> : <Shelf key={shown} shelf={shelfAt(shown)} stars={stars} />}
           </div>
         </div>
-        <Wish call={call} />
+        <div data-wish-way className="tl-foot"><Coffee /><AskLink onAsk={wish.ask}>Missing a tool? Ask for it</AskLink></div>
       </div>
-      {over && <div className="tl-over" aria-hidden><p>Drop it, and I show you what can be done with it</p></div>}
+      <WishWindow open={wish.open} onClose={wish.close} />
+      {over && !wish.open && <div className="tl-over" aria-hidden><p>Drop it, and I show you what can be done with it</p></div>}
     </div>
   );
 }

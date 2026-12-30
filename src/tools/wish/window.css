@@ -1,0 +1,47 @@
+/* The window of the wish (Window.jsx). A sheet from below on phones and on low
+   screens, a dialog everywhere else; two parts side by side where there is room.
+   Its contents are in wish.css. */
+.wish { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; overflow: clip; color: var(--text-1); background: none; }
+.wish[open] { display: grid; }
+.wish::backdrop { background: none; }
+.wish-shade { position: absolute; inset: 0; background: rgb(4 4 7 / 0.68); }
+[data-theme="light"] .wish-shade { background: rgb(34 28 24 / 0.44); }
+
+.wish-panel {
+  --edge: max(1.25rem, env(safe-area-inset-left, 0px)); /* what stands left and right of the form */
+  position: relative; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); place-self: center; width: min(100% - 3rem, 40rem); height: min(56rem, 100dvh - 3rem); overflow: clip; border: 1px solid transparent; border-radius: 28px;
+  background: linear-gradient(var(--surface-1) 0 0) padding-box, var(--slab-rim) border-box, var(--surface-1);
+  box-shadow: 0 50px 120px -40px rgb(0 0 0 / 0.9), 0 10px 30px -10px rgb(0 0 0 / 0.4);
+}
+[data-theme="light"] .wish-panel { box-shadow: 0 50px 100px -40px rgb(40 30 20 / 0.6), 0 10px 26px -12px rgb(40 30 20 / 0.25); }
+.wish-head { padding: 1.35rem 4.5rem 1.1rem var(--edge); }
+.wish-head h2 { width: fit-content; outline: none; }
+.wish-head p { margin-top: 0.25rem; font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); text-wrap: pretty; }
+.wish-close { position: absolute; z-index: 2; right: 0.9rem; top: 0.9rem; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--text-2); background: rgb(var(--surface-1-c) / 0.8); transition: color 0.15s, background-color 0.15s, scale 0.15s; }
+.wish-close:hover { color: var(--text-1); background: var(--surface-2); }
+.wish-close:active { scale: 0.93; }
+.wish-close:focus-visible { border-radius: 50%; }
+.ws-wait { display: grid; align-content: start; gap: 1.5rem; padding: 1.75rem var(--edge); }
+.ws-wait[role="status"] { animation: ws-in 0.2s 0.25s backwards; } /* only for those who have to wait */
+@keyframes ws-in { from { opacity: 0; } }
+.ws-wait .ant-btn { justify-self: start; }
+
+@media (max-width: 699px), (max-height: 500px) {
+  .wish-panel { place-self: end center; width: 100%; height: min(52rem, var(--high, 100dvh) - 1.25rem); margin-bottom: var(--keys, 0px); border-width: 1px 0 0; border-radius: 26px 26px 0 0; }
+  .wish-head { padding-bottom: 0.9rem; touch-action: none; }
+  .wish-head::before { content: ""; position: absolute; left: 50%; top: 9px; width: 40px; height: 4px; margin-left: -20px; border-radius: 9px; background: rgb(var(--ink-3-c) / 0.6); }
+  .wish-close { right: max(0.75rem, env(safe-area-inset-right, 0px)); }
+}
+@media (min-width: 640px) { .wish-panel { --edge: max(1.75rem, env(safe-area-inset-left, 0px)); } }
+@media (max-height: 500px) { .wish-head { padding-block: 1.1rem 0.5rem; } .wish-head p { display: none; } .wish-close { top: 0.6rem; } }
+
+/* ── Two parts: the form, and the plan over the full height ── */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  .wish-panel { --sheet: 43%; grid-template-columns: minmax(0, 1fr) var(--sheet); }
+  .wish-panel > .ws-wait { grid-area: 2 / 1; }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  .wish-panel { --edge: 2.25rem; width: min(100% - 4rem, 72rem); height: min(47.5rem, 100dvh - 3rem); }
+  .wish-head { padding-block: 2rem 1.35rem; }
+}
+@media (min-width: 900px) and (min-height: 501px) and (max-height: 760px) { .wish-head { padding-block: 1.35rem 0.9rem; } }
