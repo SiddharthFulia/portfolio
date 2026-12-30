@@ -26,6 +26,7 @@ import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import Stars from '../../components/arcade/Stars'
 import { Button } from '../../components/ui'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import './rhythm-tap.css'
@@ -386,16 +387,20 @@ export default function RhythmTap() {
 
   const overlay = status === 'ready' ? (
     <GameOverlay won title="Feel the beat" text={`Hit each note as it crosses the line. ${LANES} lanes: tap them or press ${LANE_LABELS.slice(0, LANES).join(' ')}.`} action={`Play ${track.name}`} onAction={start}>
-      <div className="rt-tracks">
-        {TRACKS.map((t, i) => (
-          <Button key={t.id} block aria-pressed={trackIdx === i} className={`!h-auto !justify-start !py-2.5 !text-left ${trackIdx === i ? '!border-accent !bg-accent/15' : ''}`} onClick={() => setTrackIdx(i)}>
-            <span className="min-w-0">
+      <CategoryRail
+        small label="Track" cell={180} className="rt-tracks"
+        value={trackIdx} onChange={setTrackIdx}
+        options={TRACKS.map((t, i) => ({
+          key: i,
+          wide: i === TRACKS.length - 1,
+          label: (
+            <span className="block py-2">
               <span className="block font-bold text-ink-1">{t.name}</span>
-              <span className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">{Math.round(t.bpm * cfg.bpmMult)} BPM, {t.notes.length} notes <Stars value={t.difficulty} /></span>
+              <span className="flex items-center justify-center gap-x-2 text-ink-2">{Math.round(t.bpm * cfg.bpmMult)} BPM, {t.notes.length} notes <Stars value={t.difficulty} /></span>
             </span>
-          </Button>
-        ))}
-      </div>
+          ),
+        }))}
+      />
     </GameOverlay>
   ) : status === 'over' ? (
     <GameOverlay

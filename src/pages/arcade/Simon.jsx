@@ -24,6 +24,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import './simon.css'
 
 const BEST_KEY = 'sid-arcade-simon-best'
@@ -236,13 +237,7 @@ export default function Simon() {
 
   // Pads can only change between two games.
   const modeSwitch = (
-    <div className="flex gap-2" role="group" aria-label="Pads">
-      {['easy', 'hard'].map((m) => (
-        <Button key={m} variant={mode === m ? 'tonal' : 'secondary'} aria-pressed={mode === m} className="!min-h-[44px] !px-5" onClick={() => setMode(m)}>
-          {m === 'easy' ? '4 pads' : '6 pads'}
-        </Button>
-      ))}
-    </div>
+    <CategoryRail small label="Pads" value={mode} onChange={setMode} options={[{ key: 'easy', label: '4 pads' }, { key: 'hard', label: '6 pads' }]} />
   )
 
   const overlay = status === 'ready' ? (

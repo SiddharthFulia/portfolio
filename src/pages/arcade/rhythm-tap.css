@@ -67,8 +67,8 @@
 .rt-keys button[data-on] kbd { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 1px 0 color-mix(in srgb, var(--lane) 40%, black), 0 0 26px var(--lane); }
 @media (pointer: coarse) { .rt-keys kbd { font-size: 0; } }
 
-.rt-tracks { display: grid; gap: 8px; width: 100%; max-width: 24rem; }
-@container (max-height: 460px) and (min-width: 540px) { .rt-tracks { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } }
+.rail.rt-tracks { width: 100%; max-width: 24rem; }
+@container (max-height: 460px) and (min-width: 540px) { .rail.rt-tracks { max-width: none; } }
 
 @keyframes rt-burst { from { opacity: 0.9; transform: scale(0.3); } to { opacity: 0; transform: scale(1.3); } }
 @keyframes rt-pop {

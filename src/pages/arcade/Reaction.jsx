@@ -19,6 +19,7 @@ import NewBest from '../../components/arcade/NewBest'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import './reaction.css'
 
 const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
@@ -272,18 +273,13 @@ export default function Reaction() {
   }
 
   const modeSwitch = (
-    <div role="tablist" aria-label="Test" className="rx-modes">
-      {Object.entries(MODES).map(([m, name]) => (
-        <Button
-          key={m}
-          variant="bare"
-          role="tab"
-          aria-selected={mode === m}
-          onClick={() => { clearTimers(); setRecord(null); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
-        >
-          {name}
-        </Button>
-      ))}
+    <div className="rx-modes">
+      <CategoryRail
+        small kind="tabs" label="Test" className="[--rail-solid:0.92]"
+        value={mode}
+        onChange={(m) => { clearTimers(); setRecord(null); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
+        options={Object.entries(MODES).map(([key, label]) => ({ key, label }))}
+      />
     </div>
   )
 
