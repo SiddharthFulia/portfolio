@@ -38,7 +38,7 @@ export default {
   hints: [
     'Which node of the whole tree has to be written down first? How do you get there from the root?',
     'On the way to the left you pass nodes that are not due yet. In which order will you need them again?',
-    'After a node has been written down, its right part follows. For that one the game begins from the start: as far to the left as possible.',
+    'After a node has been written down, its right part follows. Which of the nodes in there comes first? Ask the same thing as at the root.',
   ],
   asks: {
     views: { tree: { type: 'tree', label: 'tree' }, answer: { type: 'row', label: 'answer', index: false } },
