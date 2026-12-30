@@ -57,7 +57,7 @@ function shuffle(any) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(any() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
   return a
 }
-const fresh = (s, type) => ({ type, rot: 0, x: 4, y: type === 'I' ? 0 : 1, kick: 0, id: ++s.count })
+const fresh = (s, type) => { s.rested = 0; return { type, rot: 0, x: 4, y: type === 'I' ? 0 : 1, kick: 0, id: ++s.count } }
 const row = () => Array(COLS).fill(null)
 
 export function newGame(cfg, any = Math.random) {

@@ -83,6 +83,17 @@ ok('a piece falls equally fast on every screen', fallen(1000 / 60) === fallen(10
   ok('on the ground it waits before it sets', waits && s.piece.id !== id)
 }
 {
+  // The pile reaches so high that the next piece rests at once.
+  const s = pile(Array(19).fill('...####...'), 'O')
+  put(s, 0, 0, ALL - 2)
+  s.queue[0] = 'O'
+  step(s, 400, quiet)
+  hard(s, quiet)
+  const { id } = s.piece
+  for (let t = 0; t < Medium.lockDelay - 20; t += 10) step(s, 10, quiet)
+  ok('the time a piece has rested is not taken from the next one', s.piece.id === id)
+}
+{
   const s = pile(Array(9).fill(wide), 'I')
   s.lines = 6
   put(s, 8, 1, ALL - 3); soft(s, quiet); melt(s)
