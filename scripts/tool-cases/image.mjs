@@ -452,4 +452,23 @@ export default {
     } },
     { files: ["photo.jpg"], with: { ios: false, droid: false, store: false }, error: /at least one/ },
   ],
+
+  // For a purpose
+  "screenshot-frame": [
+    // a tenth of 640 px around it
+    { files: ["photo.jpg"], with: { frame: "none", pad: 10, shadow: 0, round: 0, to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([r.name, p.width, p.height], ["photo-framed.png", 768, 528]); near(assert, p.at(70, 70), RED); near(assert, p.at(700, 70), GREEN); assert.ok(p.at(60, 300)[2] < 140 && p.at(60, 300)[0] > 200, "the background"); } },
+    { files: ["photo.jpg"], with: { ratio: "1:1", pad: 10, back: "clear", to: "png" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.equal(p.width, p.height); assert.equal(p.at(2, 2)[3], 0); assert.equal(p.at(p.width / 2, p.height / 2)[3], 255); } },
+    { phone: true, do: async (page, help) => { await open(page, help, "tall.webp"); await page.getByLabel("Put it in").selectOption({ label: "Phone" }); const r = await result(page, help); help.assert.ok(r.height > 600); } },
+  ],
+  "passport-photo": [
+    // 35 x 45 mm at 300 dots per inch, and the number stands in the file
+    { files: ["photo.jpg"], with: { paper: "one" }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type), b = Buffer.from(r.bytes); assert.deepEqual([p.width, p.height], [413, 531]); assert.equal(ascii(b, 6, 4), "JFIF"); assert.deepEqual([b[13], b.readUInt16BE(14)], [1, 300]); } },
+    { files: ["photo.jpg"], check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([p.width, p.height], [1800, 1200]); near(assert, p.at(2, 2), WHITE, 3); let n = 0, on = false; for (let x = 0; x < 1800; x++) { const c = p.at(x, 60), ink = c[1] < 200 || c[0] < 200; if (ink && !on) n++; on = ink; } assert.ok(n >= 4, `${n} photos next to each other`); } },
+    { files: ["photo.jpg"], with: { size: "us", copies: 3 }, check: async ([r], { image, assert }) => { const p = await image(r.bytes, r.type); assert.deepEqual([p.width, p.height], [1800, 1200]); near(assert, p.at(900, 900), WHITE, 6, "three only"); near(assert, p.at(700, 100), RED, 24, "the second one"); } },
+    { phone: true, do: async (page, help) => { await open(page, help, "photo.jpg"); const pad = page.locator("[data-pan]"); await pad.waitFor(); near(help.assert, (await result(page, help)).at(338, 107), GREEN, 24); await finger(page, pad, line(0.2, 0.5, 0.95, 0.5)); near(help.assert, (await result(page, help)).at(338, 107), RED, 24, "moved to the right"); help.assert.ok(await page.locator(".im-head").isVisible()); } },
+  ],
+  "placeholder-image": [
+    { do: async (page, help) => { await page.getByLabel("Width").fill("320"); await page.getByLabel("Height").fill("180"); await page.getByLabel("Words on it").fill("<b>& co"); await page.waitForTimeout(500); const r = await help.save(page.locator(".im-decoded").getByRole("button", { name: "Download" })), t = Buffer.from(r.bytes).toString(); help.assert.equal(r.name, "placeholder-320x180.svg"); help.assert.ok(t.includes('viewBox="0 0 320 180"') && t.includes("&lt;b&gt;&amp; co")); const html = await page.locator(".tl-out-text").inputValue(); help.assert.deepEqual(await page.evaluate(async (h) => { const i = new DOMParser().parseFromString(h, "text/html").querySelector("img"), n = new Image(); n.src = i.src; await n.decode(); return [n.naturalWidth, n.naturalHeight]; }, html), [320, 180]); } },
+    { do: async (page, help) => { await page.getByText("PNG", { exact: true }).click(); await page.waitForTimeout(700); const r = await help.save(page.locator(".im-decoded").getByRole("button", { name: "Download" })), p = await help.image(r.bytes, "image/png"); help.assert.deepEqual([p.width, p.height], [1200, 630]); near(help.assert, p.at(5, 5), [43, 41, 55], 1); await page.getByLabel("Width").fill("0"); await page.getByText("Write a width and a height from 1 to 8000.").waitFor(); } },
+  ],
 };

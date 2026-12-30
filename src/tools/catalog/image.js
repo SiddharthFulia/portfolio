@@ -93,4 +93,9 @@ export default [
   // Icons
   { slug: "favicon-maker", name: "Favicon maker", about: "From letters or a picture: the ICO, all PNG sizes, the manifest and the lines for your page.", kit: "image/icons", words: "favicon generator ico website icon apple touch pwa manifest", also: ["code", "design"], star: true },
   { slug: "app-icon-set", name: "App icons in every size", about: "One picture becomes the full sets for iPhone, iPad and Android, sorted into the right folders.", kit: "image/icons", words: "ios android xcode launcher mipmap appiconset play store adaptive", takes: ["image"], also: ["code"] },
+
+  // For a purpose
+  { slug: "screenshot-frame", name: "Screenshot in a frame", short: "Frame a screenshot", about: "A browser window or a phone around it, on a soft background, ready to post.", kit: "image/mock", words: "mockup beautify device browser window gradient tweet share product shadow", takes: ["image"], also: ["design", "social"], star: true },
+  { slug: "passport-photo", name: "Passport photo sheet", short: "Passport photos", about: "Lines show where head and chin belong. Fills a 10 × 15 cm print with as many as fit.", kit: "image/mock", words: "passport visa id photo size 35x45 2x2 print biometric pan aadhaar crop", takes: ["image"], star: true },
+  { slug: "placeholder-image", name: "Placeholder picture", about: "Any size with the numbers on it, as a file or as one line of HTML that needs no file.", kit: "image/mock", words: "dummy image generator lorem mock size svg", also: ["code"] },
 ];

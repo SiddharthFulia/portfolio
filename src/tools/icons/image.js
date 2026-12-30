@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AppWindow, ArrowRightLeft, Baby, Binary, Brush, CalendarDays, ChartColumn, CircleDot, CircleUserRound, Clapperboard, Columns2, Contrast, CopyCheck, Copyright, Crop, Droplets, Eraser, EyeOff, FastForward, FileCode, FileImage, Film, FlipHorizontal2, Focus, Frame, GalleryHorizontal, GalleryHorizontalEnd, Gamepad2, Grid2x2, Grid3x3, Heart, ImageDown, Laugh, LayoutGrid, PaintBucket, Palette, Pencil, Pipette, Printer, Proportions, RotateCw, Ruler, Scaling, ScanLine, ScanSearch, ScanText, Scissors, Shapes, ShieldOff, SlidersHorizontal, Smartphone, Snowflake, SplitSquareHorizontal, Squircle, Stamp, SunMoon, Tags, Terminal, Triangle, Type, WandSparkles, Zap } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Baby, Binary, Brush, CalendarDays, ChartColumn, CircleDot, CircleUserRound, Clapperboard, Columns2, Contrast, CopyCheck, Copyright, Crop, Droplets, Eraser, EyeOff, FastForward, FileCode, FileImage, Film, FlipHorizontal2, Focus, Frame, GalleryHorizontal, GalleryHorizontalEnd, Gamepad2, Grid2x2, Grid3x3, Heart, IdCard, Image, ImageDown, Laugh, LayoutGrid, MonitorSmartphone, PaintBucket, Palette, Pencil, Pipette, Printer, Proportions, RotateCw, Ruler, Scaling, ScanLine, ScanSearch, ScanText, Scissors, Shapes, ShieldOff, SlidersHorizontal, Smartphone, Snowflake, SplitSquareHorizontal, Squircle, Stamp, SunMoon, Tags, Terminal, Triangle, Type, WandSparkles, Zap } from "lucide-react";
 
 export default {
   "compress-image": ImageDown,
@@ -73,4 +73,7 @@ export default {
   "edit-gif": FastForward,
   "favicon-maker": AppWindow,
   "app-icon-set": Smartphone,
+  "screenshot-frame": MonitorSmartphone,
+  "passport-photo": IdCard,
+  "placeholder-image": Image,
 };

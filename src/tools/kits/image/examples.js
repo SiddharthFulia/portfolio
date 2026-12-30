@@ -57,4 +57,17 @@ async function travel(example) {
     gps: [e(1, 2, "N"), e(2, 5, [[46, 1], [33, 1], [2112, 100]]), e(3, 2, "E"), e(4, 5, [[7, 1], [53, 1], [2940, 100]]), e(5, 1, 0), e(6, 5, [2061, 1]), e(17, 5, [148, 1])],
   }))], { type: "image/jpeg" });
 }
-export const DRAWN = { travel, page, screen, evening: () => screen(null, true), tilted };
+/** Somebody who doesn't exist, looking straight ahead. */
+function portrait() {
+  const c = canvas(900, 1100), x = c.getContext("2d"), oval = (cx, cy, rx, ry, f, a = 0) => { x.fillStyle = f; x.beginPath(); x.ellipse(cx, cy, rx, ry, a, 0, 7); x.fill(); }, path = (d, f) => { x.fillStyle = f; x.fill(new Path2D(d)); };
+  const wall = x.createLinearGradient(0, 0, 900, 1100); wall.addColorStop(0, "#e9edf1"); wall.addColorStop(1, "#cfd6de"); x.fillStyle = wall; x.fillRect(0, 0, 900, 1100);
+  x.setTransform(1.376, 0, 0, 1.376, 450 - 450 * 1.376, -132); // the head as large as offices want it
+  path("M268 470C240 230 330 170 455 168C590 168 668 250 640 480C660 640 650 700 640 760L262 760C250 690 250 620 268 470Z", "#33231d");
+  path("M110 1100C120 930 230 880 372 850L528 850C680 880 780 930 790 1100Z", "#2f5d62"); path("M372 852C390 930 510 930 528 852L510 760L390 760Z", "#d9a07c"); path("M385 800C420 850 480 850 515 800L515 770L385 770Z", "rgba(120,60,40,.28)"); path("M340 862L372 846C400 950 500 950 528 846L560 862C520 1000 380 1000 340 862Z", "#24494d");
+  oval(283, 520, 24, 46, "#d9a07c"); oval(617, 520, 24, 46, "#d9a07c"); path("M290 440C290 300 360 250 450 250C540 250 610 300 610 440C612 600 560 760 450 772C340 760 288 600 290 440Z", "#e8b592");
+  path("M286 470C280 330 340 232 450 230C560 230 622 330 614 470C600 400 580 350 520 330C440 372 350 350 318 380C300 400 292 430 286 470Z", "#33231d");
+  for (const m of [-1, 1]) { const ex = 450 + m * 76; oval(ex, 498, 31, 17, "#fffaf4"); oval(ex, 498, 15, 16, "#4b6b52"); oval(ex, 498, 7, 8, "#17120f"); oval(ex + 4, 493, 3.5, 3.5, "#fff"); x.strokeStyle = "#33231d"; x.lineCap = "round"; x.lineWidth = 9; x.beginPath(); x.moveTo(ex - 40, 452 + (m < 0 ? 6 : 0)); x.quadraticCurveTo(ex, 432, ex + 40, 452 + (m > 0 ? 6 : 0)); x.stroke(); x.lineWidth = 5; x.beginPath(); x.arc(ex, 512, 34, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); oval(450 + m * 100, 600, 42, 26, "rgba(214,110,90,.16)"); }
+  x.strokeStyle = "rgba(150,85,60,.55)"; x.lineWidth = 6; x.beginPath(); x.moveTo(444, 505); x.quadraticCurveTo(424, 580, 432, 592); x.quadraticCurveTo(450, 606, 470, 594); x.stroke(); path("M398 662C425 652 440 654 450 658C460 654 475 652 502 662C480 690 420 690 398 662Z", "#b5605a");
+  return c;
+}
+export const DRAWN = { portrait, travel, page, screen, evening: () => screen(null, true), tilted };
