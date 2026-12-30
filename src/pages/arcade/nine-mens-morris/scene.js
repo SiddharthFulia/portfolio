@@ -271,10 +271,10 @@ export default function makeScene(canvas, box) {
       const p = Math.min(1, Math.max(0, (t - f.at) / 340)), fade = t - f.at < 340 ? 1 : 0.6 + 0.4 * (alive ? Math.sin((t - f.at) * 0.008) : 0), at = MILLS[f.mi].indexOf(f.node) / 2
       if (p <= 0) { busy = true; continue }
       busy = busy || alive || p < 1
-      g.globalCompositeOperation = 'lighter'
-      along(g, f.mi, `rgb(${GLOW[f.side]} / ${0.42 * fade})`, 0.36, at - at * p, at + (1 - at) * p)
-      along(g, f.mi, `rgb(255 236 190 / ${0.95 * fade})`, 0.09, at - at * p, at + (1 - at) * p)
-      g.globalCompositeOperation = 'source-over'
+      // On stone this bright added light turns white: colour goes over it, softly.
+      for (const wide of [0.62, 0.5, 0.39, 0.29, 0.2]) along(g, f.mi, `rgb(${GLOW[f.side]} / ${0.2 * fade})`, wide, at - at * p, at + (1 - at) * p)
+      along(g, f.mi, `rgb(${GLOW[f.side]} / ${fade})`, 0.12, at - at * p, at + (1 - at) * p)
+      along(g, f.mi, `rgb(255 250 232 / ${0.95 * fade})`, 0.055, at - at * p, at + (1 - at) * p)
       for (const i of MILLS[f.mi]) { const m = points[i]; if (m && !m.way && !m.up) gem(g, m, m.x, m.y, m.size) }
     }
 
