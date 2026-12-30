@@ -34,7 +34,7 @@ export default function makeFence(sfx) {
     if (s.puzzle !== puzzle) { puzzle = s.puzzle; known = s.marks; turns = []; won = 0; flock.graze() }
     if (s.marks !== known) {
       const changed = s.marks.flatMap((m, e) => (m !== known[e] ? [e] : [])), gap = Math.min(70, 900 / changed.length)
-      changed.forEach((e, k) => { turns[e] = { from: known[e], at: now + k * gap, first: s.degree[s.g.ends[e][0]] >= s.degree[s.g.ends[e][1]] } })
+      if (!s.calm) changed.forEach((e, k) => { turns[e] = { from: known[e], at: now + k * gap, first: s.degree[s.g.ends[e][0]] >= s.degree[s.g.ends[e][1]] } })
       known = s.marks
     }
     if (!s.won) won = 0
@@ -51,13 +51,13 @@ export default function makeFence(sfx) {
     if (!t) return on ? 1 : 0
     const p = part(t.at, on ? BUILD : FALL, now)
     if (p === 1) { turns[e] = null; return on ? 1 : 0 }
-    return on ? (s.calm ? 1 : back(p) * +(now >= t.at)) : t.from === LINE ? 1 - p : 0
+    return on ? back(p) * +(now >= t.at) : t.from === LINE ? 1 - p : 0
   }
 
   return function draw(g, v, now, s) {
+    s.calm = v.calm
     look(s, now)
     const { n } = s.puzzle, { c, x: x0, y: y0 } = frame(v, n), cols = n + 1
-    s.calm = v.calm
     const at = (p) => [x0 + (p % cols) * c, y0 + Math.floor(p / cols) * c]
     const middle = (e) => { const [a, b] = s.g.ends[e].map(at); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[1] === b[1]] }
     const up = s.marks.map((_, e) => height(s, e, now)), pulse = v.calm ? 0.8 : 0.62 + 0.3 * Math.sin(now / 330)
@@ -65,7 +65,7 @@ export default function makeFence(sfx) {
 
     // The meadow inside the finished fence: more light, and flowers come up.
     if (won) {
-      const lit = soft(part(won, 900, now))
+      const lit = v.calm ? 1 : soft(part(won, 900, now))
       g.fillStyle = `rgba(255,226,120,${0.13 * lit})`
       for (const i of seeds) g.fillRect(x0 + (i % n) * c, y0 + Math.floor(i / n) * c, c, c)
       for (const i of seeds) for (let k = 0; k < 7; k++) {
@@ -198,6 +198,6 @@ export default function makeFence(sfx) {
       }
     }
     const next = flock.draw(g, v, now, s, { c, x0, y0, n })
-    return busy ? 1 : next
+    return v.calm ? 0 : busy ? 1 : next
   }
 }
