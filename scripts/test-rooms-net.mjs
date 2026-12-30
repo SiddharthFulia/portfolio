@@ -36,6 +36,9 @@ function play({ delay, jitter, stops, seconds, drift = 0 }) {
   let done = at - 1, before = null, margin = 127, late = 0, inputs = 0
   const live = makeLive({ clock, send: (b) => { up.put(now, b); return true }, seat: 0, seats: 2, at, options: {} })
   live.rules = rules
+  // Every step is told in order, and starts again from a picture.
+  let told = null, gaps = 0
+  live.onStep = (s, step, sure) => { if (!sure && step !== 1 && step !== told + 1) gaps++; told = step }
   const w = new Writer(), w2 = new Writer()
   let now = 0, lastPing = -1000, last = null
   const seen = { back: 0, jump: 0, off: 0, frames: 0, gap: 0 }
@@ -84,7 +87,7 @@ function play({ delay, jitter, stops, seconds, drift = 0 }) {
     seen.frames++
     last = { other, own }
   }
-  return { ...seen, late: `${late}/${inputs}`, lateShare: late / inputs, hops: [state.hops, Math.ceil(frames / 40)], ping: Math.round(clock.ping), error: Math.abs(clock.tick(now) - serverTick(now)).toFixed(2), stats: live.stats }
+  return { ...seen, gaps, late: `${late}/${inputs}`, lateShare: late / inputs, hops: [state.hops, Math.ceil(frames / 40)], ping: Math.round(clock.ping), error: Math.abs(clock.tick(now) - serverTick(now)).toFixed(2), stats: live.stats }
 }
 
 for (const [name, line] of Object.entries({
@@ -96,6 +99,7 @@ for (const [name, line] of Object.entries({
   console.log(name, JSON.stringify(r))
   assert.equal(r.back, 0, `${name}: the others never go backwards`)
   assert.ok(r.frames > 500)
+  assert.equal(r.gaps, 0, `${name}: no step is left out for onStep`)
   assert.ok(r.lateShare < 0.03, `${name}: the inputs are there in time`)
   assert.ok(Math.abs(r.hops[0] - r.hops[1]) <= 2, `${name}: every press counts once`)
   assert.ok(r.off < 0.5, `${name}: the own figure is hardly corrected`)
