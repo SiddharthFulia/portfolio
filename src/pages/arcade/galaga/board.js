@@ -9,6 +9,7 @@
 // what stay the same, but insects and ships are as large as they can be.
 import makeArena from '../../../components/arcade/arena'
 import { glow, say } from '../../../components/arcade/canvasArt'
+import makeScenes from '../../../components/arcade/scenes'
 import { getSfx } from '../../../components/arcade/sfx'
 import { put, sprite } from '../../../components/arcade/sprite'
 import stageCanvas from '../../../components/arcade/stageCanvas'
@@ -27,7 +28,8 @@ const PARADE = Array.from({ length: 50 }, (_, i) => ({ row: Math.floor(i / 10), 
 export default function makeBoard(canvas, area, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), bursts = makeBursts(), road = makeRoad()
   const view = stageCanvas(canvas, W, H, { box: [0, 32, W, H - 32], up: 0.35, redraw: () => { fit(); if (s) draw(0) } })
-  let s = null, art = null, rift = null, sky = null, next = null
+  const skies = makeScenes(canvas, view, { slow: (n) => nebula(view, n), paint: (g, n, clouds) => paintSky(g, view, n, clouds) })
+  let s = null, art = null, rift = null
   let wide = 1, size = 1, scale = 0
   let t = 0, rush = 0, dim = 0, open = 0 // frames, speed of the stars, darkness after a loss, the rifts
   let look = {}, shown = ''
@@ -42,22 +44,9 @@ export default function makeBoard(canvas, area, host) {
     size = Math.min(1.04, 0.8 + (wide - 1) * 0.4)
     art = makeArt(scale)
     rift = sprite(scale, RIFT, RIFT, paintRift)
-    sky = next = null
+    skies.forget()
   }
-  const paint = (n, clouds) => {
-    const c = document.createElement('canvas'), g = c.getContext('2d')
-    c.width = canvas.width; c.height = canvas.height
-    g.setTransform(scale, 0, 0, scale, -view.left * scale, -view.top * scale)
-    paintSky(g, view, n, clouds)
-    return { n, c }
-  }
-  // The next region is painted while this one is played, a little each frame.
-  const ahead = () => {
-    const n = regionOf(s.stage), then = regionOf(s.stage + 1)
-    if (sky?.n !== n) { look.old = sky; look.fade = calm.matches || !sky ? 1 : 0; sky = next?.n === n && next.c ? next : paint(n, nebula(view, n).go()); next = null }
-    if (then !== n && next?.n !== then) next = { n: then, job: nebula(view, then) }
-    if (next?.job && arena.mode === 'playing') { const clouds = next.job.go(1.5); if (clouds) next = paint(then, clouds) }
-  }
+  const sky = () => skies.show(regionOf(s.stage), regionOf(s.stage + 1))
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
@@ -66,7 +55,7 @@ export default function makeBoard(canvas, area, host) {
   }
   const begin = () => {
     s = newRun(host.current.cfg)
-    look = { ship: { tilt: 0, back: 0 }, parade: 0, words: null, taken: null, home: null, next: null, fade: 1 }
+    look = { ship: { tilt: 0, back: 0 }, parade: 0, words: null, taken: null, home: null, next: null }
     t = rush = dim = 0
     bursts.clear(); arena.feel.clear()
     arena.set('ready')
@@ -162,9 +151,9 @@ export default function makeBoard(canvas, area, host) {
   const move = (n, gone) => {
     const still = calm.matches, v = look.ship
     t += n
-    ahead()
+    sky()
+    skies.move(gone, arena.mode === 'playing')
     if (arena.mode === 'playing') look.parade = Math.min(1, look.parade + n / 46)
-    look.fade = Math.min(1, look.fade + gone / 70)
     const going = arena.mode !== 'over' && s.intro > 12 && s.stage > 1
     rush += ((going && !still ? 1 : 0) - rush) * (1 - 0.93 ** n)
     if (!still) road.move((1 + rush * 9) * n)
@@ -201,10 +190,10 @@ export default function makeBoard(canvas, area, host) {
     if (l.white) { ctx.globalAlpha = alpha * l.white; put(ctx, art.white[kind], 0, 0) }
     ctx.restore()
   }
-  const ahead1 = (o, rest) => { const dx = o.x - (o.px ?? o.x), dy = o.y - (o.py ?? o.y); return Math.abs(dx) + Math.abs(dy) < 24 ? [X(o.x + dx * rest), o.y + dy * rest] : [X(o.x), o.y] }
+  const where = (o, rest) => { const dx = o.x - (o.px ?? o.x), dy = o.y - (o.py ?? o.y); return Math.abs(dx) + Math.abs(dy) < 24 ? [X(o.x + dx * rest), o.y + dy * rest] : [X(o.x), o.y] }
   const drawEnemy = (e, rest) => {
     const l = lookOf(e), kind = kindOf(e), waits = !s.ship.alive && !calm.matches ? Math.sin(t * 0.09 + e.col) * 1.6 : 0
-    const [x, y0] = ahead1(e, rest), y = y0 + waits, born = e.state === 'entering' && e.part === 0 ? Math.min(1, e.t / 0.14) : 1
+    const [x, y0] = where(e, rest), y = y0 + waits, born = e.state === 'entering' && e.part === 0 ? Math.min(1, e.t / 0.14) : 1
     if (l.trail.length > 4) {
       ctx.lineCap = 'round'; ctx.strokeStyle = { bee: '#ffb52e', moth: '#ff5f7c' }[kind] ?? '#9a7bff'
       for (let i = 2; i < l.trail.length; i += 2) { const k = i / l.trail.length; ctx.globalAlpha = k * 0.3; ctx.lineWidth = 15 * k * size; ctx.beginPath(); ctx.moveTo(l.trail[i - 2], l.trail[i - 1]); ctx.lineTo(l.trail[i], l.trail[i + 1]); ctx.stroke() }
@@ -291,10 +280,9 @@ export default function makeBoard(canvas, area, host) {
 
   function draw(rest) {
     if (!s || !art) return
-    ahead()
-    const { feel } = arena, { ship } = s, still = calm.matches, { hue } = REGIONS[sky.n]
-    ctx.drawImage(sky.c, view.left, view.top, view.w, view.h)
-    if (look.fade < 1 && look.old) { ctx.globalAlpha = 1 - look.fade; ctx.drawImage(look.old.c, view.left, view.top, view.w, view.h); ctx.globalAlpha = 1 }
+    sky()
+    const { feel } = arena, { ship } = s, still = calm.matches, { hue } = REGIONS[skies.n]
+    skies.draw(ctx)
     road.draw(ctx, view, still ? 0 : rush, hue)
 
     feel.before(ctx, view)
@@ -322,12 +310,12 @@ export default function makeBoard(canvas, area, host) {
     ctx.globalCompositeOperation = 'lighter'
     for (const b of s.shots) glow(ctx, X(b.x), b.y, 26, '#3cc8ff', 0.6)
     ctx.globalCompositeOperation = 'source-over'
-    for (const b of s.shots) { const [x, y] = ahead1(b, rest); put(ctx, art.bolt, x, y) }
+    for (const b of s.shots) { const [x, y] = where(b, rest); put(ctx, art.bolt, x, y) }
     const pulse = still ? 1.2 : 1.2 + 0.14 * Math.sin(t * 0.5)
-    for (const d of s.drops) { const [x, y] = ahead1(d, rest); ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse); if (!still) ctx.rotate(t * 0.08); put(ctx, art.drop, 0, 0); ctx.restore() }
+    for (const d of s.drops) { const [x, y] = where(d, rest); ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse); if (!still) ctx.rotate(t * 0.08); put(ctx, art.drop, 0, 0); ctx.restore() }
 
     if (ship.alive) {
-      let [x] = ahead1({ x: ship.x, px: ship.px, y: 0 }, rest), y = SHIP_Y
+      let [x] = where({ x: ship.x, px: ship.px, y: 0 }, rest), y = SHIP_Y
       const v = look.ship, about = { tilt: v.tilt, back: v.back }
       if (look.next && !still) { const k = soft(look.next.t / 24), [bx, by] = berth(Math.max(0, look.next.i)); x = bx + (x - bx) * k; y = by + (y - by) * k; about.k = 0.55 + 0.45 * k }
       drawShip(x, y, about)
