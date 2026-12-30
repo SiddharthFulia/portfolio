@@ -157,9 +157,10 @@ export default function makeBoard(canvas, host) {
     const m = medal && medal.t > 105 ? medal : null
     ctx.save(); ctx.translate(x, y); ctx.scale(grow, grow)
     ctx.font = `800 ${size}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'
-    ctx.strokeStyle = 'rgba(16,12,44,0.6)'; ctx.lineWidth = size / 7
-    ctx.strokeText(s.score, 0, 0); ctx.fillStyle = pop > 0.3 ? '#fff0c4' : '#ffffff'; ctx.fillText(s.score, 0, 0)
     const half = ctx.measureText(s.score).width / 2
+    ctx.save(); ctx.scale(1 + half / size, 1); glow(ctx, 0, -size * 0.36, size * 1.05, '#100c2c', 0.8); ctx.restore() // the lanterns behind it can be as light as the number
+    ctx.strokeStyle = 'rgba(16,12,44,0.72)'; ctx.lineWidth = size / 6
+    ctx.strokeText(s.score, 0, 0); ctx.fillStyle = pop > 0.3 ? '#fff0c4' : '#ffffff'; ctx.fillText(s.score, 0, 0)
     ctx.restore()
     if (m) disc(x + half + size * 0.52, y - size * 0.36, size * 0.3, m)
     if (!medal || medal.t > 130) return
