@@ -697,4 +697,16 @@ export default {
       help.assert((await page.locator(".ma-plot-stage svg title").textContent()) !== before, "dragging moves it"); await page.getByRole("button", { name: "Back to the start" }).click(); await page.waitForTimeout(400); help.assert((await page.locator(".ma-plot-stage svg title").textContent()) === before, "and back");
     } },
   ],
+  "roll-dice": [
+    { do: async (page, help) => {
+      const sum = page.locator(".ma-luck-sum b"); await page.getByRole("button", { name: "Roll", exact: true }).click(); for (let i = 0; i < 30; i++) { await page.keyboard.press("Enter"); const n = Number(await sum.innerText()); help.assert(n >= 2 && n <= 12, `2 to 12, not ${n}`); }
+      help.assert(/31 rolls/.test(await page.locator(".ma-luck-log").innerText()), "all are counted"); await page.getByRole("button", { name: "20", exact: true }).click(); help.assert((await sum.innerText()) === "Ready", "a new kind of die starts anew");
+    } },
+  ],
+  "flip-a-coin": [
+    { do: async (page, help) => {
+      await page.getByLabel("One side").fill("Pizza"); await page.getByLabel("The other side").fill("Pasta"); await page.getByRole("button", { name: "Flip", exact: true }).click(); await page.waitForFunction(() => /^(Pizza|Pasta)$/.test(document.querySelector(".ma-luck-sum b").innerText), null, { timeout: 4000 });
+      await page.getByRole("button", { name: "Flip 100 times" }).click(); await page.waitForTimeout(200); help.assert(/101 flips/.test(await page.locator(".ma-luck-log").innerText()), "101 in all"); const [a, b] = (await page.locator(".ma-luck-sum b").innerText()).split(" to ").map(Number); help.assert(a + b === 100, "100 together");
+    } },
+  ],
 };

@@ -1,0 +1,35 @@
+/* Dice and the coin */
+.ma-luck { display: grid; justify-items: center; gap: 1.2rem; }
+.ma-table { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0.9rem; min-height: 9.5rem; perspective: 900px; }
+.ma-die { width: clamp(3.6rem, 17vw, 6rem); height: auto; filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.28)); }
+.ma-die rect, .ma-die > polygon:first-child { fill: var(--accent); }
+.ma-die circle { fill: var(--accent-ink); }
+.ma-die text { fill: var(--accent-ink); font-weight: 800; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.ma-die-line { fill: rgb(255 255 255 / 0.16); }
+.ma-table[data-rolled] .ma-die { animation: ma-tumble 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.15) both; animation-delay: calc(var(--i) * 35ms); }
+@keyframes ma-tumble { from { transform: translateY(-46px) rotate(calc(-210deg + var(--i) * 47deg)) scale(0.72); opacity: 0; } 55% { opacity: 1; } }
+.ma-luck-sum { display: grid; justify-items: center; gap: 0.15rem; text-align: center; }
+.ma-luck-sum b { max-width: 100%; font-size: clamp(2.25rem, 9vw, 3.5rem); font-weight: 800; line-height: 1.1; color: var(--text-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ma-luck-sum span { font-size: 1rem; color: var(--text-2); }
+.ma-luck-set { display: grid; gap: 1rem; width: min(32rem, 100%); }
+.ma-luck-set > [role="group"] .tl-label { margin-bottom: 0.5rem; text-align: center; }
+.ma-luck-log { width: min(36rem, 100%); padding-top: 0.75rem; border-top: 1px solid var(--line); font-size: 0.9375rem; color: var(--text-2); }
+.ma-luck-log > div:first-child { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.ma-coin { width: 10.5rem; height: 10.5rem; perspective: 900px; border-radius: 50%; }
+.ma-coin span { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
+.ma-coin span[data-side="1"] { transform: rotateX(180deg); }
+.ma-coin i { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; backface-visibility: hidden; font-style: normal; font-size: 4rem; font-weight: 800; color: var(--accent-ink); background: var(--accent); box-shadow: inset 0 0 0 9px rgb(255 255 255 / 0.2), inset 0 0 0 11px rgb(0 0 0 / 0.12), 0 12px 24px rgb(0 0 0 / 0.28); }
+.ma-coin i + i { transform: rotateX(180deg); background: var(--cat-eng); color: #0b0b0f; }
+.ma-coin span[data-air] { animation: ma-flip-a 0.9s cubic-bezier(0.3, 0.6, 0.35, 1) both; }
+.ma-coin span[data-air][data-side="1"] { animation-name: ma-flip-b; }
+@keyframes ma-flip-a { from { transform: translateY(0) rotateX(0); } 45% { transform: translateY(-3.5rem) rotateX(1000deg) scale(1.08); } to { transform: translateY(0) rotateX(1800deg); } }
+@keyframes ma-flip-b { from { transform: translateY(0) rotateX(0); } 45% { transform: translateY(-3.5rem) rotateX(1080deg) scale(1.08); } to { transform: translateY(0) rotateX(1980deg); } }
+.ma-share { position: relative; height: 1.4rem; overflow: hidden; border-radius: 8px; background: var(--cat-eng); }
+.ma-share i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width 0.3s; }
+.ma-share u { position: absolute; inset: 0 auto 0 50%; width: 2px; margin-left: -1px; background: var(--surface-1); }
+.ma-share-names { display: flex; justify-content: space-between; gap: 1rem; margin: 0.5rem 0 0.8rem; }
+.ma-share-names b { color: var(--text-1); }
+.ma-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.7rem; }
+.ma-row li { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; font-size: 0.8125rem; font-weight: 750; color: var(--accent-ink); background: var(--accent); }
+.ma-row li[data-side="1"] { color: #0b0b0f; background: var(--cat-eng); }
+@media (prefers-reduced-motion: reduce) { .ma-table[data-rolled] .ma-die, .ma-coin span[data-air] { animation: none; } .ma-share i { transition: none; } }

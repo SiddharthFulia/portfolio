@@ -132,4 +132,6 @@ export default [
   // Pages with keys, a graph and a table of their own
   { slug: "scientific-calculator", name: "Scientific calculator", about: "Type or press: brackets, roots, sines, logarithms and factorials, with all earlier results.", kit: "math/Calculator", words: "calculator scientific sin cos tan log ln sqrt power brackets degrees radians history casio maths", star: true },
   { slug: "function-plotter", name: "Function plotter", about: "Draws up to six functions, finds where they cross and turn, and moves with your finger.", kit: "math/Plotter", words: "graph graphing calculator plot function curve equation y= zeros roots extrema intersection zoom", star: true },
+  { slug: "roll-dice", name: "Roll dice", about: "One to twelve dice with 4 to 100 sides, their sum, and a count of what came.", kit: "math/Throws", words: "dice roller d6 d20 d4 d8 d10 d12 d100 random rpg board game die throw" },
+  { slug: "flip-a-coin", name: "Flip a coin", about: "Heads or tails, or two answers of your own, once or a hundred times.", kit: "math/Throws", words: "coin toss heads tails random decide decision yes no choose toss" },
 ];
