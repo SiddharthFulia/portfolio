@@ -197,6 +197,7 @@ export default function makeFence(sfx) {
         g.fillStyle = glow; g.fillRect(x - c * 0.3, y - c * 0.3, c * 0.6, c * 0.6)
       }
     }
-    return Math.min(busy ? 1 : Infinity, flock.draw(g, v, now, s, { c, x0, y0, n }) || Infinity)
+    const next = flock.draw(g, v, now, s, { c, x0, y0, n })
+    return busy ? 1 : next
   }
 }
