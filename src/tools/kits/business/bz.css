@@ -53,7 +53,7 @@
 .bz-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: 1.0625rem; font-weight: 600; }
 .bz-sum b { font-size: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .bz-group .ant-btn { min-height: 44px; }
-.bz-top { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.bz-top { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; } .bz-top > .ant-btn { min-height: 44px; } .bz-top:has(> input) > .ant-btn { align-self: stretch; }
 .bz-top .tl-hint { flex: 1 1 14rem; }
 .bz-flash { animation: bz-flash 0.9s var(--ease-out); }
 @keyframes bz-flash { 0%, 40% { box-shadow: 0 0 0 4px rgb(var(--accent-c) / 0.45); } }
