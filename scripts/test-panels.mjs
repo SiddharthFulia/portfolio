@@ -3,8 +3,8 @@
 // it has to say in plain words what happened.
 //
 //   npm run build && npx vite preview                 (port 4173)
-//   node scripts/test-code-panel.mjs                  everything
-//   node scripts/test-code-panel.mjs lab steps        only these, of lessons, steps, lab, fields, addresses, tools
+//   node scripts/test-panels.mjs                  everything
+//   node scripts/test-panels.mjs lab steps        only these, of lessons, steps, lab, fields, addresses, tools
 //   BASE_URL=http://localhost:3190 node …             another address
 //   RUNTIMES=<folder> node …                          the editor and Python from <folder>/monaco/min/vs
 //                                                     and <folder>/pyodide, not from their public address
