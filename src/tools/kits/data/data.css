@@ -10,7 +10,7 @@
 .dt-two, .dt-aside { margin-top: 0; }
 @media (min-width: 900px) {
   .dt-two { grid-template-columns: minmax(22rem, 5fr) minmax(0, 7fr); align-items: start; }
-  .dt-aside { grid-template-columns: minmax(17rem, 4fr) minmax(0, 9fr); align-items: start; }
+  .dt-aside { grid-template-columns: 25rem minmax(0, 1fr); align-items: start; }
 }
 .dt-aside .tl-fields { grid-template-columns: minmax(0, 1fr); }
 
@@ -40,7 +40,8 @@
 
 .dt-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .dt-viewbar .ant-btn { min-height: 48px; }
-.dt-search { position: relative; display: block; flex: 1 1 16rem; }
+.dt-search { position: relative; display: block; }
+.dt-viewbar .dt-search { flex: 1 1 16rem; }
 .dt-search > svg { position: absolute; top: 15px; left: 0.95rem; color: var(--text-2); pointer-events: none; }
 .dt-search .tl-input { padding-left: 2.7rem; }
 .dt-search input::-webkit-search-cancel-button { appearance: none; }
@@ -148,3 +149,50 @@
 
 .dt-frame { width: 100%; height: 20rem; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
 @media (prefers-reduced-motion: reduce) { .dt-tree-in svg, .dt-bar, .dt-plan li { transition: none; } }
+
+/* ── Map, height profile ────────────────────────────────────── */
+.dt-map { --map-sea: color-mix(in srgb, #2f6db3 13%, var(--surface-1)); --map-land: color-mix(in srgb, var(--text-1) 13%, var(--surface-1)); --map-border: color-mix(in srgb, var(--text-1) 30%, var(--surface-1)); --map-grid: rgb(var(--ink-1-c) / 0.09); position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--map-sea); }
+.dt-map canvas { display: block; width: 100%; height: min(58vh, 32rem); cursor: grab; touch-action: none; outline: none; }
+.dt-map canvas:active { cursor: grabbing; }
+.dt-map:has(canvas:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dt-map-tools { position: absolute; top: 0.7rem; left: 0.7rem; display: grid; gap: 0.4rem; }
+.dt-map-tools .ant-btn { width: 44px; min-height: 44px; padding: 0 !important; background: var(--surface-1) !important; }
+.dt-profile { display: block; width: 100%; touch-action: pan-y; outline: none; }
+.dt-profile:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.dt-profile text { font-size: 13px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+.dt-under { fill: var(--dt-2); opacity: 0.14; }
+.dt-height { stroke: var(--dt-2); stroke-width: 2.5; stroke-linejoin: round; }
+.dt-spot { fill: var(--text-1); stroke: var(--surface-1); stroke-width: 2.5; }
+
+/* ── Log ────────────────────────────────────────────────────── */
+[data-level="error"] { --lvl: #e0435c; } [data-level="warn"] { --lvl: #d28e05; } [data-level="info"] { --lvl: #338ced; } [data-level="debug"] { --lvl: #8b8a98; } [data-level="none"] { --lvl: var(--line-strong); }
+.dt-not.tl-input { flex: 1 1 10rem; width: auto; }
+.dt-pick button[data-level] i { box-shadow: none; background: var(--lvl); }
+.dt-pick button[aria-pressed="false"][data-level] { opacity: 0.55; text-decoration: line-through; }
+.dt-pick button b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.dt-times svg { display: block; width: 100%; height: 64px; border-bottom: 1px solid var(--line-strong); cursor: pointer; }
+.dt-times rect { fill: var(--lvl); }
+.dt-times .dt-hit { fill: transparent; }
+.dt-times g:hover .dt-hit { fill: rgb(var(--ink-1-c) / 0.08); }
+.dt-times .dt-ends { margin-top: 0.35rem; color: var(--text-2); }
+.dt-log { height: min(56vh, 31rem); overflow: auto; border: 1px solid var(--line); border-radius: 16px; font-family: var(--font-mono); font-size: 0.875rem; background: rgb(var(--ink-1-c) / 0.025); }
+.dt-log:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dt-log [role="option"] { display: flex; width: max-content; min-width: 100%; height: 28px; align-items: center; border-left: 4px solid var(--lvl); padding-right: 1rem; white-space: pre; cursor: pointer; }
+.dt-log [role="option"]:hover { background: rgb(var(--ink-1-c) / 0.06); }
+.dt-log [aria-selected="true"] { background: rgb(var(--accent-c) / 0.16); }
+.dt-log [data-level="error"] { background: rgb(224 67 92 / 0.09); }
+.dt-log [data-level="debug"], .dt-log [data-level="none"] { color: var(--text-2); }
+.dt-log [role="option"] > i { flex: none; width: calc(var(--digits) * 1ch + 1.6rem); padding-right: 0.8rem; text-align: right; font-size: 0.8125rem; font-style: normal; color: var(--text-2); user-select: none; }
+.dt-log mark { border-radius: 3px; color: inherit; background: rgb(var(--accent-c) / 0.42); }
+.dt-pre { max-height: 22rem; overflow: auto; font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ── Made-up data ───────────────────────────────────────────── */
+@media (min-width: 1000px) { .dt-fake { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); align-items: start; } }
+.dt-cols { display: grid; gap: 0.6rem; }
+.dt-cols > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 0.5rem; align-items: center; }
+.dt-cols-tools { display: flex; }
+.dt-cols-tools .ant-btn { width: 38px; min-height: 44px; padding: 0; }
+.dt-cols-more { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 0.5rem; padding-left: 0.9rem; border-left: 2px solid var(--line-strong); }
+.dt-cols-more label { flex: 1 1 8rem; font-size: 0.875rem; color: var(--text-2); }
+.dt-cols-more label[data-wide] { flex-basis: 100%; }
+@media (max-width: 639px) { .dt-cols > li { grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line); padding-bottom: 0.4rem; } .dt-cols-tools { grid-column: 1 / -1; justify-content: flex-end; order: 3; } .dt-cols-tools .ant-btn { width: 48px; } }

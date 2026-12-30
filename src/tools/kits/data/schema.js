@@ -193,6 +193,8 @@ export const jsonSchemaCheck = {
     if (!bad.length) return { big: { value: "It fits", note: "The JSON follows the schema." } };
     const at = whereIs(text, new Set(bad.map((b) => b.at)));
     const rows = bad.slice(0, 5000).map((b) => [at.has(b.at) ? placeOf(text, at.get(b.at)).line : "", b.at || "everything", b.words]).sort((a, b) => a[0] - b[0]);
-    return { big: { value: count(bad.length, "mistake"), note: "The first column is the line in your JSON." }, table: { head: ["Line", "Where", "What is wrong"], rows, file: "mistakes.csv" } };
+    const big = { value: count(bad.length, "mistake") };
+    if (rows.length <= 100) return { big, rows: rows.map(([line, where, words]) => [line ? `Line ${line}` : "Somewhere", words, where]) };
+    return { big, table: { head: ["Line", "Where", "What is wrong"], rows, file: "mistakes.csv" } };
   }, undefined, { always: true, limit: 8000 }),
 };

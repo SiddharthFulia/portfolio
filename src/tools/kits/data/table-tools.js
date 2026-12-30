@@ -168,7 +168,7 @@ export const csvCompare = {
       list: list.slice(0, 300), note: notes, stats: [["Rows changed", count(changed)], ["New", count(n("new"))], ["Gone", count(n("gone"))], ["Same", count(same)]],
       table: { head: ["What", "Where", "Before", "After"], rows: list.map((d) => [d.kind, d.path, d.before ?? "", d.after ?? ""]), file: "changes.csv" },
     };
-  }, async ({ list, ...answer }) => ({ ...answer, top: list && (await show("Changes", { list })) })),
+  }, async ({ list, stats, ...answer }) => (list && typeof document !== "undefined" ? { ...answer, top: await show("Changes", { list, stats }) } : { ...answer, stats })),
 };
 
 // ── Rows and columns the other way round ───────────────────────
@@ -198,7 +198,7 @@ export function describe(cells) {
   return out;
 }
 export const csvStats = {
-  kind: "text",
+  kind: "text", wide: true,
   input: tableIn(),
   run: slow("csvStats", (text) => {
     const t = readTable(text);
