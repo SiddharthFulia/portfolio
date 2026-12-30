@@ -79,7 +79,7 @@ export default function makeCast(stage, { id }) {
   // The figure fills the free part of the picture. The picker's empty .cast-room
   // says where that is; what else stands over the picture is taken off.
   const free = [0, 0, 0, 0], goal = [0, 0, 0, 0]
-  let from = '', turns = 0
+  let fromW = 0, fromH = 0, turns = 0
   const fits = (l, t, r, b) => Math.min((b - t) / TALL, (r - l - 8) / figure.wide) // pixels for a metre
   const measure = (w, h) => {
     const canvas = stage.renderer.domElement, box = canvas.closest('.game-stage'), room = box?.querySelector('.cast-room')
@@ -99,10 +99,11 @@ export default function makeCast(stage, { id }) {
   // The camera stays on the side where it will follow the run, so the world
   // ahead is the background and the figure turns round to the player.
   const shot = () => {
-    const { w, h } = stage.size, now = `${w} ${h}`, fresh = now !== from
+    const { w, h } = stage.size, fresh = w !== fromW || h !== fromH
     const known = (fresh || turns++ % 20 === 0) && choosing && measure(w, h)
     if (fresh && !known) goal.splice(0, 4, 0, h * 0.07, h > w * 0.95 ? w : w * 0.6, h > w * 0.95 ? h - 236 : h * 0.93)
-    from = now
+    fromW = w
+    fromH = h
     for (let i = 0; i < 4; i++) free[i] += (goal[i] - free[i]) * (fresh ? 1 : 0.15)
     const [l, t, r, b] = free, metre = MathUtils.clamp(fits(l, t, r, b), 40, h * 0.46)
     const x = (w / 2 - (l + r) / 2) / metre, y = ((t + b) / 2 - h / 2) / metre + TALL / 2 - 0.05
