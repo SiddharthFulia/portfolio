@@ -1,46 +1,36 @@
-// Checkers (English draughts) — 8×8, 12 pieces per side.
+// Checkers (English draughts): twelve pieces each, against the computer.
 //
-// Rules implemented:
-//   • Diagonal moves on dark squares only.
-//   • Forced captures (jumps): if a jump is available, the player MUST
-//     jump. Non-capturing moves are hidden when captures exist.
-//   • Multi-jump chains: after a jump, if more jumps are available with
-//     the same piece, the chain continues until no more.
-//   • King promotion when a man reaches the back rank. Kings move
-//     and jump both diagonals.
-//
-// AI: alpha-beta minimax on the move tree. Evaluator counts material
-// (kings = 3× men), positional weight (advancing pawns, centre control),
-// and back-row control. Difficulty slider bumps depth 4 / 6 / 8. Move
-// ordering prioritises multi-captures for stronger pruning.
-//
-// UI: click to select, click to move. Valid destinations glow emerald.
-// Undo unwinds the last full ply. Colour themes: 'wood', 'stone', 'crimson'.
+// checkers/engine.js is the game without a picture; the computer's search runs
+// beside the page (think.worker.js). checkers/scene.js draws the garden table,
+// the board and the pieces, paint.js works out their material.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import BoardTable, { BoardTools, DISCS, tray } from '../../components/arcade/BoardTable'
-import GameOverlay from '../../components/arcade/GameOverlay'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { RotateCcw, Undo2 } from 'lucide-react'
+import BoardTable, { BoardText, BoardTool, BoardTools, DISCS } from '../../components/arcade/BoardTable'
 import GameShell from '../../components/arcade/GameShell'
-import { fitBoard } from '../../components/arcade/fitBoard'
-import glide, { GLIDE_MS } from '../../components/arcade/glide'
+import StartHint from '../../components/arcade/StartHint'
+import Desk from '../../components/arcade/tabletop/Desk'
+import { calm } from '../../components/arcade/tabletop/kit'
+import makeThinker from '../../components/arcade/thinker'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import useLater from '../../components/arcade/useLater'
-import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { Button } from '../../components/ui'
-import CategoryRail from '../../components/redesign/ui/CategoryRail'
-import { getSfx } from '../../components/arcade/sfx'
 import useSound from '../../components/arcade/useSound'
-import './checkers.css'
+import { savedCustom, savedDifficulty, writeJSON } from '../../components/arcade/savedMode'
+import CategoryRail from '../../components/redesign/ui/CategoryRail'
+import { Button } from '../../components/ui'
+import { AI_KING, AI_MAN, EMPTY, HUMAN_KING, HUMAN_MAN, N, applyMove, countPieces, initialBoard, isHuman, legalMoves, nameOf, pickAiMove, wordsFor } from './checkers/engine'
+import makeScene, { BOX } from './checkers/scene'
+import * as sounds from './checkers/sounds'
 
 const RULES = [
-  { heading: 'Goal', body: 'Capture all of your opponent\'s pieces, or leave them with no legal moves. English draughts is a race for territory and material.' },
-  { heading: 'Setup', body: 'Each side starts with 12 pieces on the dark squares of the three back rows. You play the red pieces at the bottom; the AI plays the dark pieces at the top. Only dark squares are used.' },
-  { heading: 'Movement', body: 'Regular pieces ("men") move one square diagonally forward. Kings move one square diagonally in either direction. You cannot land on an occupied square (unless jumping).' },
-  { heading: 'Captures & forced-jump rule', body: 'Jumping an opponent piece is done by hopping over it to the empty diagonal square beyond. When any jump is available, you MUST take it — non-capturing moves are hidden while captures exist. After landing, if the same piece can jump again, the chain continues until no more jumps are possible.' },
-  { heading: 'King promotion', body: 'A man that lands on the opponent\'s back rank is instantly crowned a King (marked with a crown). Kings move and jump in both diagonal directions.' },
-  { heading: 'Draws', body: 'Chess-like 40-move / three-fold repetition rules aren\'t enforced here, but a position where neither side can force progress is a practical draw — restart the round.' },
-  { heading: 'AI evaluation', body: 'Alpha-beta minimax to configured depth. Material with kings weighted 2-4× a man, plus positional weight for advancing pawns and centre control. Multi-capture moves are ordered first for stronger pruning.' },
-  { heading: 'Difficulty', body: 'Easy: depth 4, kings worth 2, forced captures on. Hard: depth 8, kings worth 4, forced captures on. Custom lets you set AI depth and king value, whether you must capture, and whether one move may take several pieces.' },
+  { heading: 'Goal', body: 'Take all pieces of the computer, or leave it without a move. You play the red pieces at the bottom, the computer the dark ones at the top. You move first.' },
+  { heading: 'Moving', body: 'Pieces stand and move on the dark squares only. A plain piece goes one square forward at an angle. Click a piece and then a ring of light, or pull the piece there.' },
+  { heading: 'Jumping', body: 'If a piece of the other side is next to yours and the square behind it is free, you jump over it and take it. Who can jump must jump: the pieces that can are lifted and have a ring. If the same piece can jump again after landing, it goes on in the same move.' },
+  { heading: 'Two ways', body: 'Sometimes a piece can reach the same square by two ways. Click the first square of the way you want, then the last one.' },
+  { heading: 'Kings', body: 'A piece that reaches the far row gets a second piece on top and a crown, and its move ends there. A king moves and jumps forward and back.' },
+  { heading: 'Taking a move back', body: 'Undo, or U, takes back your last move and the answer to it, as often as you like.' },
+  { heading: 'How the computer plays', body: 'It tries every move, every answer to it, and so on. It counts the pieces, what a king is worth, how far the plain pieces have come and who holds the middle. While it thinks, the piece it likes best so far is lifted, and the great tit has a look at it.' },
+  { heading: 'Difficulty', body: 'Easy looks 4 moves ahead and counts a king as 2 pieces, Medium 6 and 3, Hard 8 and 4. Custom lets you set both, whether you must jump, and whether one move may take several pieces.' },
 ]
 
 const DIFFICULTIES = {
@@ -50,435 +40,197 @@ const DIFFICULTIES = {
 }
 
 const CUSTOM_SCHEMA = {
-  aiDepth:       { label: 'AI depth',            min: 3, max: 9, step: 1, default: 6 },
-  kingValue:     { label: 'King value ×',        min: 2, max: 5, step: 1, default: 3 },
-  forcedCapture: { label: 'You must capture', min: 0, max: 1, step: 1, default: 1 },
+  aiDepth:       { label: 'Looks ahead',               min: 3, max: 9, step: 1, default: 6 },
+  kingValue:     { label: 'Worth of a king',           min: 2, max: 5, step: 1, default: 3 },
+  forcedCapture: { label: 'You must jump',             min: 0, max: 1, step: 1, default: 1 },
   multiJump:     { label: 'Several jumps in one move', min: 0, max: 1, step: 1, default: 1 },
 }
 
-const N = 8
-const EMPTY = 0
-const HUMAN_MAN  = 1
-const HUMAN_KING = 2
-const AI_MAN     = 3
-const AI_KING    = 4
+const CONTROLS = [
+  { key: 'Click', label: 'Take a piece, then a ring of light' },
+  { key: '← ↑ → ↓', label: 'Choose a square', touch: false },
+  { key: 'Space', label: 'Take or put down', touch: false },
+  { key: 'U', label: 'Undo', touch: false },
+  { key: 'R', label: 'New game' },
+]
 
-const isHuman = (v) => v === HUMAN_MAN || v === HUMAN_KING
-const isAI    = (v) => v === AI_MAN    || v === AI_KING
-const isKing  = (v) => v === HUMAN_KING || v === AI_KING
-const owner   = (v) => isHuman(v) ? 'human' : isAI(v) ? 'ai' : null
+const BOARDS = [{ key: 'wood', label: 'Wood' }, { key: 'stone', label: 'Stone' }, { key: 'crimson', label: 'Crimson' }]
+const BOARD_KEY = 'codex.checkers.board'
+const savedBoard = () => { try { const k = JSON.parse(localStorage.getItem(BOARD_KEY)); return BOARDS.some((b) => b.key === k) ? k : 'wood' } catch { return 'wood' } }
 
-const DIRS_HUMAN = [[-1, -1], [-1, 1]]
-const DIRS_AI    = [[ 1, -1], [ 1, 1]]
-const DIRS_ALL   = [[-1, -1], [-1, 1], [ 1, -1], [ 1, 1]]
+const ANSWER_MS = 260 // no piece of the computer starts sooner
+const SPOTS = Array.from({ length: N * N }, (_, i) => [(i % N) + 0.5, Math.floor(i / N) + 0.5])
+const WORDS = { [EMPTY]: 'empty', [HUMAN_MAN]: 'your piece', [HUMAN_KING]: 'your king', [AI_MAN]: 'computer', [AI_KING]: 'king of the computer' }
+const RED = { ...DISCS.red, '--hi': '#ff8a74', '--mid': '#d8302a', '--low': '#8f1410' }
+const DARK = { ...DISCS.dark, '--hi': '#8d7a6c', '--mid': '#3d3029', '--low': '#1a120e' }
 
-const idx = (r, c) => r * N + c
-const inBounds = (r, c) => r >= 0 && r < N && c >= 0 && c < N
-
-function initialBoard() {
-  const b = new Uint8Array(N * N)
-  // AI (top) on rows 0..2, on dark squares (r+c) is odd.
-  for (let r = 0; r < 3; r++)
-    for (let c = 0; c < N; c++) if ((r + c) % 2 === 1) b[idx(r, c)] = AI_MAN
-  // Human (bottom) on rows 5..7.
-  for (let r = 5; r < N; r++)
-    for (let c = 0; c < N; c++) if ((r + c) % 2 === 1) b[idx(r, c)] = HUMAN_MAN
-  return b
-}
-
-function dirsFor(v) {
-  if (isKing(v)) return DIRS_ALL
-  if (v === HUMAN_MAN) return DIRS_HUMAN
-  if (v === AI_MAN)    return DIRS_AI
-  return []
-}
-
-// All legal moves for `side`. Each move: { from, path, captures, becomesKing }.
-// If ANY capture exists for the side, only captures are returned (forced-capture rule).
-// `rules.forcedCapture` / `rules.multiJump` (Custom mode) relax that.
-function legalMoves(board, side, rules) {
-  const captures = []
-  const quiet = []
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      const v = board[idx(r, c)]
-      if (v === EMPTY) continue
-      if (owner(v) !== side) continue
-      const chains = findCaptureChains(board, r, c, v, [], new Set(), rules.multiJump)
-      if (chains.length > 0) {
-        for (const ch of chains) {
-          captures.push({ from: idx(r, c), path: ch.path, captures: ch.caps, becomesKing: ch.becomesKing })
-        }
-        if (rules.forcedCapture) continue
-      }
-      for (const [dr, dc] of dirsFor(v)) {
-        const nr = r + dr, nc = c + dc
-        if (!inBounds(nr, nc)) continue
-        if (board[idx(nr, nc)] !== EMPTY) continue
-        const becomesKing = (v === HUMAN_MAN && nr === 0) || (v === AI_MAN && nr === N - 1)
-        quiet.push({ from: idx(r, c), path: [idx(nr, nc)], captures: [], becomesKing })
-      }
-    }
-  }
-  if (rules.forcedCapture) return captures.length > 0 ? captures : quiet
-  return [...captures, ...quiet]
-}
-
-// Recursive capture-chain finder.
-function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar, multiJump) {
-  const results = []
-  const dirs = dirsFor(piece)
-  let extended = false
-  for (const [dr, dc] of dirs) {
-    const mr = r + dr, mc = c + dc
-    const lr = r + 2 * dr, lc = c + 2 * dc
-    if (!inBounds(lr, lc)) continue
-    const midIdx = idx(mr, mc)
-    if (capsSoFar.has(midIdx)) continue
-    const mid = board[midIdx]
-    if (mid === EMPTY) continue
-    if (owner(mid) === owner(piece)) continue
-    if (board[idx(lr, lc)] !== EMPTY) continue
-    extended = true
-    const newCaps = new Set(capsSoFar); newCaps.add(midIdx)
-    const newPath = [...pathSoFar, idx(lr, lc)]
-    let nextPiece = piece
-    let becameKing = false
-    if (piece === HUMAN_MAN && lr === 0) { nextPiece = HUMAN_KING; becameKing = true }
-    if (piece === AI_MAN    && lr === N - 1) { nextPiece = AI_KING; becameKing = true }
-    if (becameKing || !multiJump) {
-      results.push({ path: newPath, caps: [...newCaps], becomesKing: becameKing })
-      continue
-    }
-    const sub = findCaptureChains(board, lr, lc, nextPiece, newPath, newCaps, multiJump)
-    if (sub.length === 0) {
-      results.push({ path: newPath, caps: [...newCaps], becomesKing: false })
-    } else {
-      results.push(...sub)
-    }
-  }
-  if (!extended && pathSoFar.length === 0) return []
-  return results
-}
-
-function applyMove(board, move) {
-  const next = new Uint8Array(board)
-  const from = move.from
-  const to = move.path[move.path.length - 1]
-  let piece = next[from]
-  next[from] = EMPTY
-  for (const c of move.captures) next[c] = EMPTY
-  const toR = Math.floor(to / N)
-  if (piece === HUMAN_MAN && toR === 0) piece = HUMAN_KING
-  if (piece === AI_MAN    && toR === N - 1) piece = AI_KING
-  next[to] = piece
-  return next
-}
-
-function countPieces(board) {
-  let hMen = 0, hKing = 0, aMen = 0, aKing = 0
-  for (let i = 0; i < board.length; i++) {
-    const v = board[i]
-    if (v === HUMAN_MAN) hMen++
-    else if (v === HUMAN_KING) hKing++
-    else if (v === AI_MAN) aMen++
-    else if (v === AI_KING) aKing++
-  }
-  return { hMen, hKing, aMen, aKing }
-}
-
-// Eval from AI perspective.
-function evaluate(board, rules) {
-  const king = rules.kingValue * 100
-  let score = 0
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      const v = board[idx(r, c)]
-      if (v === EMPTY) continue
-      const centre = 4 - Math.abs(3.5 - c) - Math.abs(3.5 - r) * 0.5
-      if (v === AI_MAN)         score += 100 + r * 3 + centre
-      else if (v === AI_KING)   score += king + centre
-      else if (v === HUMAN_MAN) score -= 100 + (N - 1 - r) * 3 + centre
-      else if (v === HUMAN_KING) score -= king + centre
-    }
-  }
-  return score
-}
-
-function search(board, depth, alpha, beta, side, rules) {
-  const moves = legalMoves(board, side, rules)
-  if (moves.length === 0) {
-    return { score: side === 'ai' ? -100000 - depth : 100000 + depth, move: null }
-  }
-  if (depth === 0) return { score: evaluate(board, rules), move: null }
-  moves.sort((a, b) => b.captures.length - a.captures.length)
-  let best = { score: side === 'ai' ? -Infinity : Infinity, move: moves[0] }
-  for (const m of moves) {
-    const next = applyMove(board, m)
-    const child = search(next, depth - 1, alpha, beta, side === 'ai' ? 'human' : 'ai', rules)
-    if (side === 'ai') {
-      if (child.score > best.score) best = { score: child.score, move: m }
-      if (best.score > alpha) alpha = best.score
-    } else {
-      if (child.score < best.score) best = { score: child.score, move: m }
-      if (best.score < beta) beta = best.score
-    }
-    if (alpha >= beta) break
-  }
-  return best
-}
-
-function pickAiMove(board, depth, rules) {
-  const r = search(board, depth, -Infinity, Infinity, 'ai', rules)
-  return r.move
-}
-
-// `look` is the table the board stands on.
-const THEMES = {
-  wood: {
-    label: 'Wood', light: '#ecd3a0', dark: '#7c431b', rim: '#4a2a10',
-    look: 'radial-gradient(75% 60% at 50% 0%, rgb(255 190 110 / 0.2), transparent 75%), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 150px), linear-gradient(#2c180a, #150a04)',
-  },
-  stone: {
-    label: 'Stone', light: '#cfd4dc', dark: '#454f5f', rim: '#232a35',
-    look: 'radial-gradient(75% 60% at 50% 0%, rgb(180 205 255 / 0.16), transparent 75%), linear-gradient(#1b212b, #0c0f14)',
-  },
-  crimson: {
-    label: 'Crimson', light: '#f2c9bd', dark: '#7f1f28', rim: '#3d0b12',
-    look: 'radial-gradient(75% 60% at 50% 0%, rgb(255 130 130 / 0.18), transparent 75%), linear-gradient(#2a0a10, #120407)',
-  },
-}
-
-const Crown = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 18h16v2.500H4V18zM6 16 3.500 7.500 8.500 11 12 5l3.500 6 5-3.500L18 16H6z" />
-  </svg>
-)
-
-const spot = (i) => ({ left: `${(i % N) * 12.5}%`, top: `${Math.floor(i / N) * 12.5}%` })
-
-function Piece({ i, v, picked, last }) {
-  const ref = useRef(null)
-  // The piece that has just moved slides in from where it stood.
-  useLayoutEffect(() => {
-    if (!last || last.path[last.path.length - 1] !== i) return
-    const way = [last.from, ...last.path.slice(0, -1)]
-    glide(ref.current, way.map((j) => [((j % N) - (i % N)) * 100, (Math.floor(j / N) - Math.floor(i / N)) * 100]), { lift: last.taken.length > 0 })
-  }, [last]) // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div ref={ref} className="ck-piece" style={spot(i)}>
-      <div className="disc" style={isHuman(v) ? DISCS.red : DISCS.dark} data-king={isKing(v) || undefined} data-picked={picked || undefined}>
-        {isKing(v) ? <Crown /> : null}
-      </div>
-    </div>
-  )
-}
+const newGame = (id) => ({ id, board: initialBoard(), turn: 'human', moves: [], past: [], over: null })
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 
 export default function Checkers() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('checkers'))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('checkers'))
   const [customValues, setCustomValues] = useState(() => savedCustom('checkers', CUSTOM_SCHEMA))
-  const shellCfg = useMemo(
-    () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
-    [shellDifficulty, customValues],
-  )
-  const rules = useMemo(() => ({
-    kingValue: shellCfg.kingValue ?? 3,
-    forcedCapture: Boolean(shellCfg.forcedCapture ?? true),
-    multiJump: Boolean(shellCfg.multiJump ?? true),
-  }), [shellCfg])
-  const [board, setBoard] = useState(() => initialBoard())
-  const [turn, setTurn] = useState('human')
-  const [selected, setSelected] = useState(-1)
-  const [depth, setDepth] = useState(6)
-  useEffect(() => {
-    if (shellCfg.aiDepth) setDepth(Math.max(3, Math.min(9, Math.round(shellCfg.aiDepth))))
-  }, [shellCfg.aiDepth])
-  const [aiThinking, setAiThinking] = useState(false)
-  const [gameOver, setGameOver] = useState(null)
-  const [theme, setTheme] = useState('wood')
+  const cfg = useMemo(() => (difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium), [difficulty, customValues])
+  const rules = useMemo(() => ({ kingValue: cfg.kingValue ?? 3, forcedCapture: Boolean(cfg.forcedCapture ?? true), multiJump: Boolean(cfg.multiJump ?? true) }), [cfg])
+  const depth = Math.max(3, Math.min(9, Math.round(cfg.aiDepth || 6)))
+
+  const [game, setGame] = useState(() => newGame(1))
+  const [pick, setPick] = useState({ from: -1, via: [] }) // the piece in your hand, and squares it has to pass
+  const [kind, setKind] = useState(savedBoard)
+  const [begun, setBegun] = useState(false)
   const [soundOn, toggleSound] = useSound()
-  const [history, setHistory] = useState([])
-  const [last, setLast] = useState(null) // the last move: { from, path, taken: [[square, piece]] }
-  const sfxRef = useRef(getSfx())
-
-  const T = THEMES[theme]
+  const scene = useRef(null), thinker = useRef(null)
+  const { board, turn, moves, over } = game
   const { hMen, hKing, aMen, aKing } = useMemo(() => countPieces(board), [board])
-  const humanCount = hMen + hKing
-  const aiCount = aMen + aKing
+  const yours = hMen + hKing, theirs = aMen + aKing
+  const last = moves.at(-1)
+  const mine = turn === 'human' && !over
+  const legal = useMemo(() => (mine ? legalMoves(board, 'human', rules) : []), [board, mine, rules])
+  const goals = useMemo(() => legal.filter((m) => m.from === pick.from && same(m.path.slice(0, pick.via.length), pick.via)), [legal, pick])
+  const must = rules.forcedCapture && legal.some((m) => m.captures.length > 0)
+  const ended = useLater(Boolean(over), 1500)
 
-  const humanMoves = useMemo(
-    () => turn === 'human' ? legalMoves(board, 'human', rules) : [],
-    [board, turn, rules]
-  )
-  const movesFromSelected = useMemo(
-    () => humanMoves.filter((m) => m.from === selected),
-    [humanMoves, selected]
-  )
-
-  const ended = useLater(Boolean(gameOver))
-  const status = gameOver ? (gameOver === 'human' ? 'won' : 'over') : 'playing'
-
-  const resetGame = useCallback(() => {
-    setBoard(initialBoard()); setTurn('human'); setSelected(-1)
-    setGameOver(null); setHistory([]); setAiThinking(false); setLast(null)
+  useEffect(() => {
+    const t = makeThinker(() => new Worker(new URL('./checkers/think.worker.js', import.meta.url), { type: 'module' }), pickAiMove)
+    thinker.current = t
+    t.wake()
+    return () => t.close()
   }, [])
+  useEffect(() => { if (kind !== savedBoard()) writeJSON(BOARD_KEY, kind) }, [kind])
 
+  const go = useCallback((side, move, pulled) => {
+    setPick({ from: -1, via: [] })
+    setGame((g) => {
+      const next = applyMove(g.board, move)
+      return {
+        ...g, board: next, turn: side === 'human' ? 'ai' : 'human', past: [...g.past, g],
+        moves: [...g.moves, { side, from: move.from, path: move.path, taken: move.captures, crowned: move.becomesKing, pulled }],
+      }
+    })
+  }, [])
+  const start = useCallback(() => { setPick({ from: -1, via: [] }); setGame((g) => newGame(g.id + 1)) }, [])
+  // Back to your own last turn: stopping on the computer's would only play it again.
   const undo = useCallback(() => {
-    // Back to your own last turn — stopping on the AI's would just replay it.
-    let i = history.length - 1
-    while (i >= 0 && history[i].turn !== 'human') i--
-    if (i < 0) return
-    setBoard(history[i].board); setTurn('human')
-    setGameOver(null); setSelected(-1); setAiThinking(false); setLast(null)
-    setHistory(history.slice(0, i))
-  }, [history])
+    setPick({ from: -1, via: [] })
+    setGame((g) => { const back = g.past.findLast((p) => p.turn === 'human'); return back ? { ...back, over: null } : g })
+  }, [])
   useGameKeys((k) => { if (k === 'u') undo() })
 
-  const doMove = useCallback((move, side) => {
-    const next = applyMove(board, move)
-    setHistory((h) => [...h, { board, turn }])
-    setBoard(next); setSelected(-1)
-    setLast({ from: move.from, path: move.path, taken: move.captures.map((c) => [c, board[c]]) })
-    if (move.captures.length > 0) {
-      if (soundOn) sfxRef.current.hit()
-    } else {
-      if (soundOn) sfxRef.current.pop()
-    }
-    setTurn(side === 'human' ? 'ai' : 'human')
-  }, [board, turn, soundOn])
+  // Who cannot move has lost.
+  useEffect(() => {
+    if (over) return
+    if (!legalMoves(board, turn, rules).length) setGame((g) => ({ ...g, over: turn === 'human' ? 'ai' : 'human' }))
+  }, [board, turn, over, rules])
 
-  const handleCellClick = useCallback((r, c) => {
-    if (gameOver || aiThinking || turn !== 'human') return
-    const i = idx(r, c)
-    const v = board[i]
-    if (isHuman(v)) {
-      if (humanMoves.some((m) => m.from === i)) setSelected(i)
-      return
-    }
-    if (selected < 0) return
-    const move = movesFromSelected.find((m) => m.path[m.path.length - 1] === i)
-    if (!move) return
-    doMove(move, 'human')
-  }, [board, gameOver, aiThinking, turn, humanMoves, movesFromSelected, selected, doMove])
+  // The computer thinks while your piece is still on its way.
+  useEffect(() => {
+    if (over || turn !== 'ai' || !legalMoves(board, 'ai', rules).length) return undefined
+    const began = performance.now()
+    let off = false, timer = 0
+    thinker.current.ask([board, depth, rules], (i) => scene.current?.think(i)).then((move) => {
+      if (off || !move) return
+      scene.current?.think(move.from)
+      timer = setTimeout(() => go('ai', move), Math.max(calm.matches ? 0 : scene.current?.left ?? 0, ANSWER_MS - (performance.now() - began), 0))
+    })
+    return () => { off = true; clearTimeout(timer); thinker.current?.drop(); scene.current?.think(null) }
+  }, [board, turn, over, depth, rules, go])
 
   useEffect(() => {
-    if (gameOver || turn !== 'ai') return
-    const aiMoves = legalMoves(board, 'ai', rules)
-    if (aiMoves.length === 0) { setGameOver('human'); return }
-    setAiThinking(true)
-    // Your piece arrives first: the search holds the page up.
-    const t = setTimeout(() => {
-      const move = pickAiMove(board, depth, rules)
-      if (!move) { setGameOver('human'); setAiThinking(false); return }
-      doMove(move, 'ai')
-      setAiThinking(false)
-    }, GLIDE_MS + 30)
+    if (!over) return undefined
+    const t = setTimeout(over === 'human' ? sounds.won : over === 'ai' ? sounds.lost : sounds.drawn, 1000)
     return () => clearTimeout(t)
-  }, [turn, board, depth, gameOver, doMove, rules])
+  }, [over])
 
-  useEffect(() => {
-    if (gameOver) return
-    if (humanCount === 0) { setGameOver('ai'); return }
-    if (aiCount === 0) { setGameOver('human'); return }
-    if (turn === 'human' && humanMoves.length === 0 && !aiThinking) { setGameOver('ai'); return }
-  }, [humanCount, aiCount, humanMoves.length, turn, aiThinking, gameOver])
+  const refuse = (i) => { sounds.cannot(); scene.current?.no(i) }
+  const press = (i) => {
+    if (!mine || i < 0 || !isHuman(board[i])) return
+    if (!legal.some((m) => m.from === i)) { refuse(i); return }
+    if (i !== pick.from) { sounds.lift(); setPick({ from: i, via: [] }) }
+  }
+  const release = (i, dragged) => {
+    if (ended) { start(); return }
+    if (!mine || pick.from < 0 || i < 0 || i === pick.from) return
+    const move = goals.find((m) => m.path.at(-1) === i)
+    if (move) { setBegun(true); go('human', move, dragged); return }
+    if (goals.some((m) => m.path[pick.via.length] === i)) { sounds.lift(); setPick((p) => ({ ...p, via: [...p.via, i] })); return }
+    if (board[i] === EMPTY) { sounds.cannot(); if (!dragged) setPick({ from: -1, via: [] }) }
+  }
 
+  const shown = useMemo(() => ({
+    game: game.id, board, kind, mine, must, pick: pick.from, moves: pick.from < 0 ? legal : goals, thinking: turn === 'ai' && !over,
+    move: last && { ...last, id: `${game.id}-${moves.length}` }, over: over ? { winner: over } : null,
+  }), [game.id, board, kind, mine, must, pick.from, legal, goals, turn, last, moves.length, over])
 
-  const destSet = useMemo(
-    () => new Set(movesFromSelected.map((m) => m.path[m.path.length - 1])),
-    [movesFromSelected]
-  )
+  const title = over === 'human' ? 'You win' : over === 'ai' ? 'The computer wins' : 'A draw'
+  const text = over ? wordsFor(board, moves, over) : ''
+  const told = last ? `${last.side === 'human' ? 'You' : 'Computer'}: ${nameOf(last.from)} to ${nameOf(last.path.at(-1))}${last.taken.length ? `, ${last.taken.length} taken` : ''}${last.crowned ? ', crowned' : ''}.` : 'New game.'
+  const says = over ? `${told} ${title}. ${text}` : mine ? `${told} ${must ? 'You have to jump.' : 'Your move.'}` : told
 
-  const overlay = ended ? (
-    <GameOverlay won={gameOver === 'human'} title={gameOver === 'human' ? 'You win' : gameOver === 'ai' ? 'The AI wins' : 'A draw'} stats={[['Your pieces', humanCount], ['AI pieces', aiCount]]} action="New game" onAction={resetGame} />
-  ) : null
-
-  // A forced jump is easy to miss: the pieces that can take one are marked.
-  const mustJump = rules.forcedCapture && humanMoves.some((m) => m.captures.length > 0)
-  const jumpers = useMemo(() => new Set(mustJump ? humanMoves.map((m) => m.from) : []), [mustJump, humanMoves])
-  const mine = turn === 'human' && !gameOver
-
-  const buttons = (
+  const act = useRef({})
+  act.current = { start, undo }
+  const back = !game.past.length
+  const rail = useMemo(() => (
     <>
-      <Button onClick={undo} disabled={history.length === 0}>Undo</Button>
-      <Button onClick={resetGame}>New game</Button>
+      <BoardTools at="rail"><Button onClick={() => act.current.undo()} disabled={back}>Undo</Button><Button onClick={() => act.current.start()}>New game</Button></BoardTools>
+      <div className="rail-set">
+        <p aria-hidden="true">Board</p>
+        <CategoryRail small label="Board" cell={52} value={kind} onChange={setKind} options={BOARDS} />
+      </div>
     </>
-  )
+  ), [back, kind])
+  const thumb = useMemo(() => (
+    <BoardTools at="board" cols={ended ? 1 : 2} end={ended}>
+      {ended ? <Button variant="primary" onClick={() => act.current.start()}>Play again</Button> : (
+        <><BoardTool Icon={Undo2} onClick={() => act.current.undo()} disabled={back}>Undo</BoardTool><BoardTool Icon={RotateCcw} onClick={() => act.current.start()}>New game</BoardTool></>
+      )}
+    </BoardTools>
+  ), [ended, back])
+  const numbers = useMemo(() => [{ label: 'Your pieces', value: yours }, { label: 'Computer', value: theirs }], [yours, theirs])
 
   return (
     <GameShell
       title="Checkers"
       goal="Take all pieces of the computer, or leave it no move."
       category="Board"
-      score={humanCount}
-      best={aiCount}
-      scoreLabel="Your pieces"
-      bestLabel="AI pieces"
+      hue="#f0a03c"
+      score={null}
       trackBest={false}
-      levelLabel="Look-ahead"
-      level={depth}
-      status={status}
+      status={ended ? (over === 'human' ? 'won' : 'over') : 'playing'}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={resetGame}
-      overlay={overlay}
+      onRestart={start}
       ownEndScreen
-      numbers={[{ label: 'Kings', value: `${hKing} / ${aKing}` }]}
-      controls={[
-        { key: 'Click',  label: 'Select piece, then destination' },
-        { key: 'U',      label: 'Undo your last move' },
-        { key: 'R',      label: 'Restart' },
-      ]}
+      numbers={numbers}
+      controls={CONTROLS}
       rules={RULES}
-      difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
+      difficulty={difficulty}
+      onDifficultyChange={setDifficulty}
       difficultyModes={['Easy', 'Medium', 'Hard', 'Custom']}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      mobile={<BoardTools at="board">{buttons}</BoardTools>}
-      footer={
-        <>
-          <BoardTools at="rail">{buttons}</BoardTools>
-          <div className="rail-set">
-            <p aria-hidden="true">Board</p>
-            <CategoryRail small label="Board" cell={52} value={theme} onChange={setTheme} options={Object.keys(THEMES).map((k) => ({ key: k, label: THEMES[k].label }))} />
-          </div>
-        </>
-      }
+      mobile={thumb}
+      footer={rail}
     >
       <BoardTable
-        look={T.look}
-        theirs={{ name: 'AI', disc: DISCS.dark, active: turn === 'ai' && !gameOver, note: aiThinking ? 'Thinking…' : `${aiCount} pieces left`, tray: tray(12 - humanCount, DISCS.red, 'of your pieces taken') }}
-        mine={{ name: 'You', disc: DISCS.red, active: mine, note: !mine ? `${humanCount} pieces left` : selected >= 0 ? 'Pick where it goes' : mustJump ? 'You have to jump' : 'Your move', tray: tray(12 - aiCount, DISCS.dark, 'AI pieces taken') }}
+        look="linear-gradient(160deg, #f6e6bf, #d9bd86)"
+        says={says}
+        theirs={{ name: 'Computer', disc: DARK, count: theirs, active: turn === 'ai' && !over, note: turn === 'ai' && !over ? 'Thinking' : 'Dark pieces' }}
+        mine={{ name: 'You', disc: RED, count: yours, active: mine, note: !mine ? 'Red pieces' : pick.from >= 0 ? 'Choose where to' : must ? 'You have to jump' : 'Your move' }}
+        end={ended ? { won: over === 'human', title, text, action: 'Play again', onAction: start } : null}
       >
-        <div data-board className="ck-board" style={{ ...fitBoard(1, 1), '--rim': T.rim, '--light': T.light, '--dark': T.dark }}>
-          <div className="ck-squares">
-            {Array.from({ length: N * N }).map((_, i) => {
-              const r = Math.floor(i / N), c = i % N
-              const isDest = destSet.has(i)
-              return (
-                <div
-                  key={i}
-                  onClick={() => handleCellClick(r, c)}
-                  className="ck-square"
-                  data-dark={(r + c) % 2 === 1 || undefined}
-                  data-was={last && (last.from === i || last.path.includes(i)) ? '' : undefined}
-                  data-to={isDest || undefined}
-                  data-jumper={jumpers.has(i) && selected < 0 ? '' : undefined}
-                  style={{ cursor: mine && !aiThinking && (isDest || isHuman(board[i])) ? 'pointer' : 'default' }}
-                />
-              )
-            })}
-            {last?.taken.map(([i, v]) => (
-              <div key={`${last.from}-${last.path}-${i}`} className="ck-piece ck-gone" style={{ ...spot(i), '--ms': `${GLIDE_MS * last.path.length}ms` }}>
-                <div className="disc" style={isHuman(v) ? DISCS.red : DISCS.dark} />
-              </div>
-            ))}
-            {Array.from(board).map((v, i) => (v === EMPTY ? null : <Piece key={`${i}-${owner(v)}`} i={i} v={v} picked={selected === i} last={last} />))}
-          </div>
-        </div>
+        <Desk
+          box={BOX} spots={SPOTS} reach={0.72} start={5 * N + 2} scene={scene} make={makeScene} state={shown}
+          can={(i) => mine && (legal.some((m) => m.from === i) || goals.some((m) => m.path.includes(i)))}
+          near={(i) => ((Math.floor(i / N) + i) % 2 ? 1 : 1.5)}
+          onDown={press} onUp={release}
+          label="Board of Checkers, eight by eight squares"
+          name={(i) => `${nameOf(i)}, ${WORDS[board[i]]}${goals.some((m) => m.path.at(-1) === i) ? ', you can go here' : legal.some((m) => m.from === i) ? ', can move' : ''}`}
+        >
+          <BoardText label="The board, from the top row down" rows={N} cols={N} cell={(r, c) => WORDS[board[r * N + c]]} />
+        </Desk>
       </BoardTable>
+      {!begun && mine && !last && <StartHint tap={pick.from < 0 ? 'Tap a red piece' : 'Tap a ring of light'} keys={pick.from < 0 ? 'Click a red piece' : 'Click a ring of light'} />}
     </GameShell>
   )
 }
