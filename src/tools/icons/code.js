@@ -1,6 +1,6 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
 import {
-  Ampersand, AppWindow, ArrowDown01, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Blocks, BookOpenText, Bookmark, Bot, BotOff, Boxes, Braces, Calculator, CalendarClock, CalendarCog, CodeXml, Combine, Component, Container, Cookie, Cpu, DatabaseZap, Dices, EthernetPort, EyeOff, FileCode2, FileDigit, FileX2, Fingerprint, FoldVertical, FolderSearch, GitBranch, GitCommitHorizontal, GitCompareArrows, Globe, Hourglass, KeyRound, Languages, LetterText, LibraryBig, Link, Link2, MailOpen, MapPin, MonitorSmartphone, Network, Omega, PackageOpen, Power, Quote, Radar, Regex, Router, Scale, ScanSearch, ScanText, ScrollText, Send, ServerCog, ShieldPlus, ShieldQuestion, Ship, Shrink, Sigma, Signpost, SquareAsterisk, SquareDashedBottomCode, SquareTerminal, Stamp, Table, Terminal, Timer, TimerReset, Waypoints, Webhook,
+  Ampersand, AppWindow, ArrowDown01, ArrowRightLeft, Atom, BadgeCheck, Binary, Bitcoin, Blocks, BookOpenText, Bookmark, Bot, BotOff, Boxes, Braces, Calculator, CalendarClock, CalendarCog, CodeXml, Combine, Command, Component, Container, Cookie, Cpu, Database, DatabaseZap, Dices, EthernetPort, EyeOff, FileCode2, FileDigit, FileType, FileX2, Fingerprint, FoldVertical, FolderSearch, GitBranch, GitCommitHorizontal, GitCompareArrows, GitFork, Globe, Hourglass, KeyRound, Keyboard, Languages, LetterText, LibraryBig, Link, Link2, ListChecks, LockKeyhole, MailOpen, MapPin, MonitorSmartphone, Network, Omega, PackageOpen, Plug, Power, Presentation, Quote, Radar, Regex, Router, Scale, ScanSearch, ScanText, ScrollText, Send, ServerCog, Shapes, ShieldPlus, ShieldQuestion, Ship, Shrink, Sigma, Signpost, Siren, SquareAsterisk, SquareDashedBottomCode, SquarePlay, SquareTerminal, Stamp, Table, Terminal, Timer, TimerReset, Trophy, Waypoints, Webhook,
 } from "lucide-react";
 
 export default {
@@ -82,4 +82,17 @@ export default {
   "cidr-merge": Combine,
   "ipv6-address": MapPin,
   "mac-address": Router,
+  "http-status": Siren,
+  "mime-types": FileType,
+  "port-numbers": Plug,
+  "git-commands": GitFork,
+  "vim-keys": Command,
+  "sql-cheat-sheet": Database,
+  "chmod-calculator": LockKeyhole,
+  "keyboard-codes": Keyboard,
+  "html-playground": SquarePlay,
+  "code-picture": Presentation,
+  "css-specificity": Trophy,
+  "env-check": ListChecks,
+  "json-to-types": Shapes,
 };

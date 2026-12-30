@@ -143,7 +143,21 @@ function BitRows({ rows }) {
   );
 }
 
-const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows };
+/** Selectors with their three numbers, the strongest first. */
+function Weights({ list }) {
+  return (
+    <ol className="cd-weights">
+      {list.map((x, i) => (
+        <li key={i} data-first={i === 0 || undefined}>
+          <p className="cd-pieces-line" title={x.text}>{x.parts.map(([t, name, w], k) => (name ? <span key={k} title={`${name}${w ? `, ${w}` : ""}`} style={{ "--h": !w || w === "0-0-0" ? "transparent" : w[0] !== "0" ? "var(--rose)" : /^0-[^0]/.test(w) ? "var(--cat-tool)" : "var(--cat-game)" }}>{t}</span> : <i key={k}>{t}</i>))}</p>
+          <p className="cd-three">{["Ids", "Classes", "Elements"].map((w, k) => <span key={w} data-none={!x.sum[k] || undefined} style={{ "--h": ["var(--rose)", "var(--cat-tool)", "var(--cat-game)"][k] }}><b>{x.sum[k]}</b><small>{w}</small></span>)}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;

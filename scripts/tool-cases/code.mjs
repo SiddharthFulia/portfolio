@@ -651,4 +651,75 @@ export default {
     { with: { from: "new" }, want: (r) => /^[0-9a-f][26ae](:[0-9a-f]{2}){5}$/.test(r.big.value) },
     { with: { mac: "3c:22:fb" }, error: /this one has 6/ }, { with: { mac: "zz:22:fb:4a:91:0e" }, error: /only the digits/ },
   ],
+  // ── To look up ──
+  "http-status": [{ do: async (page, { assert }) => {
+    const { STATUS, MIME, PORTS } = await import("../../src/tools/kits/code/ref-web.js"), { STATUS_CODES } = await import("node:http");
+    // the names node has, apart from the three that RFC 9110 changed
+    for (const s of STATUS) if (!["413", "418", "422"].includes(s.code)) assert.equal(s.name, STATUS_CODES[s.code]);
+    assert.equal(new Set(STATUS.map((s) => s.code)).size, STATUS.length); assert.ok(MIME.length > 80 && PORTS.length > 75);
+    const field = page.getByLabel("Search", { exact: true }); await field.fill("429"); await page.getByRole("heading", { name: "Too Many Requests" }).waitFor(); assert.equal(await page.locator(".cd-ref li").count(), 1);
+    await field.fill("tea pot nothing"); await page.getByText("No such code.").waitFor();
+    await field.fill(""); await press(page, "3xx Look elsewhere"); assert.equal(await page.locator(".cd-ref li").count(), 8);
+  } }],
+  "mime-types": [{ do: async (page, { assert }) => {
+    const field = page.getByLabel("Search", { exact: true }); await field.fill("webp"); assert.match(await page.locator(".cd-ref li").first().innerText(), /image\/webp/);
+    await field.fill("ttf"); assert.match(await page.locator(".cd-ref li").first().innerText(), /font\/ttf/); await field.fill("teapot"); await page.getByText("Not in the list.").waitFor();
+  } }],
+  "port-numbers": [{ do: async (page, { assert }) => {
+    const field = page.getByLabel("Search", { exact: true }); await field.fill("5432"); assert.match(await page.locator(".cd-ref li").first().innerText(), /PostgreSQL/); await field.fill("vpn"); assert.match(await page.locator(".cd-ref").innerText(), /51820/); await field.fill("99999"); await page.getByText("Not in the list.").waitFor();
+  } }],
+  "git-commands": [{ do: async (page, { assert }) => {
+    const { GIT } = await import("../../src/tools/kits/code/ref-tools.js"), { execFileSync } = await import("node:child_process");
+    const real = new Set(execFileSync("git", ["--list-cmds=main"], { timeout: 10000 }).toString().split("\n")); for (const g of GIT) assert.ok(real.has(g.code.split(" ")[1]), g.code);
+    const field = page.getByLabel("Search", { exact: true }); await field.fill("undo last commit"); assert.match(await page.locator(".cd-ref").innerText(), /git reset --soft HEAD~1/); assert.equal(await page.getByLabel("Throws something away").count(), 1); await field.fill("svn"); await page.getByText("Nothing found.").waitFor();
+  } }],
+  "vim-keys": [{ do: async (page, { assert }) => { const field = page.getByLabel("Search", { exact: true }); await field.fill("quit"); assert.match(await page.locator(".cd-ref").innerText(), /:wq/); await field.fill("emacs"); await page.getByText("Nothing found.").waitFor(); } }],
+  "sql-cheat-sheet": [{ do: async (page, { assert }) => { const field = page.getByLabel("Search", { exact: true }); await field.fill("running sum"); assert.match(await page.locator(".cd-ref").innerText(), /SUM\(total\) OVER \(ORDER BY day\)/); await field.fill("mongo"); await page.getByText("Nothing found.").waitFor(); } }],
+  // ── To try ──
+  "chmod-calculator": [{ do: async (page, { assert }) => { // all 4,096 modes were compared with stat.filemode of python
+    const { readMode, letters, symbolic, umaskFor } = await import("../../src/tools/kits/code/modes.js");
+    assert.equal(letters(0o755), "rwxr-xr-x"); assert.equal(letters(0o4750), "rwsr-x---"); assert.equal(letters(0o1777), "rwxrwxrwt"); assert.equal(letters(0o2644), "rw-r-Sr--"); assert.equal(symbolic(0o755), "u=rwx,go=rx");
+    assert.equal(readMode("-rw-r--r--"), 0o644); assert.equal(readMode("u+x,go-r", 0o644), 0o700); assert.equal(readMode("a=r", 0o777), 0o444); assert.equal(umaskFor(0o755, true), "022"); assert.equal(umaskFor(0o755, false), null);
+    await page.getByRole("button", { name: "Everybody else: run", exact: true }).click(); await page.getByText("754", { exact: true }).waitFor(); await page.getByText("chmod 754 file").waitFor();
+    const field = page.getByLabel("Type it instead"); await field.fill("o+w"); await page.getByText("Everybody on this machine can change it").waitFor(); await field.fill("789"); await page.getByText("Each digit goes from 0 to 7").waitFor();
+  } }],
+  "keyboard-codes": [{ do: async (page, { assert }) => {
+    const box = page.getByLabel("Press keys here"); await box.press("Control+k"); const all = await page.locator("main").innerText();
+    assert.match(all, /KeyK/); assert.match(all, /75/); assert.match(all, /event\.ctrlKey && event\.key === "k"/); await box.press("Space"); assert.match(await page.locator(".cd-keyboard").innerText(), /Space/); await box.press("ArrowLeft"); assert.match(await page.locator("main").innerText(), /37/);
+  } }],
+  "html-playground": [{ do: async (page, { assert }) => {
+    const { pageOf, frameOf } = await import("../../src/tools/kits/code/playground.js");
+    assert.match(pageOf({ html: "<p>x</p>", css: "", js: "a('</script>')" }), /a\('<\\\/script>'\)/); assert.match(frameOf({ html: "", css: "", js: "" }), /default-src 'none'/); assert.ok(!frameOf({ html: "", css: "", js: "" }, { net: true }).includes("default-src"));
+    const box = page.locator("iframe.cd-frame"), inside = page.frameLocator("iframe.cd-frame"); assert.equal(await box.getAttribute("sandbox"), "allow-scripts");
+    await inside.getByRole("button", { name: "Start" }).click(); await page.getByText("Started with 180 seconds").waitFor();
+    await page.getByRole("radio", { name: "JavaScript" }).click(); const code = page.getByLabel("JavaScript", { exact: true }).last();
+    await code.fill("console.log({ a: [1, 'b'] });\ntry { parent.document.title; } catch (e) { console.warn('shut', e.name); }\nfetch('https://example.com').catch(() => console.warn('no net'));\ntea();");
+    await page.getByText("The script waits for Run.").waitFor(); await press(page, "Run");
+    await page.getByText('{ "a": [ 1, "b" ] }').waitFor(); await page.getByText("shut SecurityError").waitFor(); await page.getByText("no net").waitFor(); await page.getByText(/tea is not defined \(line 4\)/).waitFor();
+  } }],
+  "code-picture": [{ do: async (page, { assert }) => {
+    const size = () => page.locator(".cd-shot canvas").evaluate((c) => [c.width, c.height]); const [w, h] = await size(); assert.ok(w > 900 && h > 600, `${w} ${h}`);
+    await page.getByRole("radio", { name: "1x" }).click(); await page.waitForTimeout(300); const [w1] = await size(); assert.ok(Math.abs(w / 2 - w1) < 2);
+    const wait = page.waitForEvent("download"); await press(page, "Download the picture"); assert.equal((await wait).suggestedFilename(), "steep.js.png");
+    await page.getByLabel("Code", { exact: true }).fill(""); await page.getByText("Paste some code on the left").waitFor();
+  } }],
+  // ── Weigh and describe ──
+  "css-specificity": [ // Selectors 4, 17: the examples there
+    { in: "UL OL LI.red\n#s12:not(FOO)\n.foo :is(.bar, #baz)\nH1 + *[REL=up]\n:nth-child(even of li.a, .b)\n:where(#a) b\n*", want: (r) => r.table.rows.map((x) => x.slice(1).join("")).join(" ") === "013 101 110 011 021 001 000" },
+    { in: "a, .b { color: red }\np::first-line, a:before", want: (r) => r.table.rows.map((x) => x.slice(1).join("")).join(" ") === "001 010 002 002" },
+    { in: ".a > { }", want: (r) => r.table.rows.length === 1 }, { in: "a:not(.b", error: /not closed/ }, { in: "a..b", error: /can't be read/ },
+  ],
+  "env-check": [ // read like parseEnv of node: 20,000 random files
+    { in: "A=1\nexport B=\"x y\" # note\nA=2\nC=\nD=#ff0000", with: { out: "json" }, want: (r) => r.text === "{\n  \"A\": \"2\",\n  \"B\": \"x y\",\n  \"C\": \"\",\n  \"D\": \"\"\n}\n" && finds("warn", /A is there twice/)(r) && finds("bad", /cuts the value off.*D/)(r) && finds("info", /1 value is empty|2 values are empty/)(r) },
+    { in: "A=1\nB=2", second: "A=\nC=", want: (r) => r.text === "A=\nB=\n" && finds("bad", /missing.*C/)(r) && finds("warn", /not in the example.*B/)(r) },
+    { in: "Z=it's\nA=a b", with: { out: "tidy" }, want: "A='a b'\nZ=\"it's\"\n" },
+    { in: "tea", error: /no line like NAME=value/ },
+  ],
+  "json-to-types": [
+    { in: "[{\"id\":1,\"price\":4.0,\"tags\":[\"a\"]},{\"id\":2,\"price\":5,\"class\":null,\"tags\":[]}]", with: { name: "Teas" }, want: "export type Teas = Tea[];\n\nexport interface Tea {\n  id: number;\n  price: number;\n  tags: string[];\n  class?: unknown;\n}\n" },
+    { in: "{\"class\":1.0,\"userId\":\"x\",\"at\":\"2026-12-30T09:15:00Z\"}", with: { to: "python", name: "User" }, want: "from datetime import datetime\n\nfrom pydantic import BaseModel, Field\n\n\nclass User(BaseModel):\n    class_: float = Field(alias=\"class\")\n    user_id: str = Field(alias=\"userId\")\n    at: datetime\n" },
+    { in: "{\"id\":7,\"box\":{\"w\":1.5}}", with: { to: "go", name: "order" }, want: "package main\n\ntype Order struct {\n\tID  int64 `json:\"id\"`\n\tBox Box2  `json:\"box\"`\n}\n\ntype Box2 struct {\n\tW float64 `json:\"w\"`\n}\n" },
+    { in: "{\"a\":{\"x\":1},\"b\":{\"x\":2}}", with: { to: "zod", name: "Pair" }, want: has("const aSchema", "b: aSchema,") }, // equal ones are written once
+    { in: "{\"a\":1,}", error: /not JSON yet/ }, { in: "42", error: /object.*or a list/ },
+  ],
 };

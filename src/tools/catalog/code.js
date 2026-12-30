@@ -92,4 +92,20 @@ export default [
   { slug: "cidr-merge", name: "IP ranges to CIDR", about: "Addresses, ranges and blocks joined into as few CIDR blocks as possible.", kit: "code/net", words: "aggregate cidr merge ip range list firewall allowlist converter" },
   { slug: "ipv6-address", name: "IPv6 address", about: "Short, written out and for reverse DNS, with what kind of address it is.", kit: "code/net", words: "expand compress shorten ipv6 rfc 5952 ipv4 mapped arpa ptr" },
   { slug: "mac-address", name: "MAC address", about: "In every way of writing it, with what its first bits say, or a random one.", kit: "code/net", words: "format converter generator cisco colon eui-64 random hardware ethernet" },
+  // To look up
+  { slug: "http-status", name: "HTTP status codes", short: "HTTP status", about: "Every answer of a server in plain words, and what you can do about it.", kit: "code/lists", words: "404 500 301 429 502 error codes list redirect not found reference" },
+  { slug: "mime-types", name: "MIME types", about: "Which Content-Type belongs to which file ending, with the ones servers get wrong.", kit: "code/lists", words: "media type content type file extension list application image reference" },
+  { slug: "port-numbers", name: "Port numbers", about: "What listens on which port, from 22 and 443 to 5432 and 51820.", kit: "code/lists", words: "tcp udp ports list well known service database default reference" },
+  { slug: "git-commands", name: "Git commands", about: "What you want to do on one side, the command on the other, with a sign at the dangerous ones.", kit: "code/lists", words: "git cheat sheet undo reset branch stash rebase reference" },
+  { slug: "vim-keys", name: "Vim keys", about: "How to get out, and everything after that: moving, changing, searching and replacing.", kit: "code/lists", words: "vim cheat sheet exit quit shortcuts vi neovim reference" },
+  { slug: "sql-cheat-sheet", name: "SQL cheat sheet", about: "Queries to copy, from the first SELECT to joins, groups and running sums.", kit: "code/lists", words: "sql reference join group by window functions insert update examples" },
+  // To try
+  { slug: "chmod-calculator", name: "chmod calculator", short: "chmod", about: "Rights of a file as switches, as 755 and as rwxr-xr-x, with a word of warning where it is due.", kit: "code/device", words: "permissions octal 755 644 umask unix linux rwx setuid sticky" },
+  { slug: "keyboard-codes", name: "Keyboard event codes", about: "Press a key and see key, code and keyCode, with the lines that listen for it.", kit: "code/device", words: "keycode event.key event.code javascript keydown shortcut tester" },
+  { slug: "html-playground", name: "HTML playground", short: "Playground", about: "HTML, CSS and JavaScript side by side with the page they make, its console and a file to keep.", kit: "code/studio", words: "editor live preview sandbox codepen try javascript css online run", star: true },
+  { slug: "code-picture", name: "Code as a picture", about: "A piece of code with its colours on a background, for slides, posts and readmes.", kit: "code/studio", words: "snippet image screenshot png share syntax highlight beautiful", star: true },
+  // Weigh and describe
+  { slug: "css-specificity", name: "CSS specificity", about: "Which of your selectors wins and why, with ids, classes and elements counted.", kit: "code/weigh", words: "calculator selector cascade priority is where not has important" },
+  { slug: "env-check", name: ".env checker", short: ".env check", about: "What is missing, double or cut off in a .env file, next to its example, and one to share.", kit: "code/weigh", words: "dotenv environment variables compare example missing validate json docker", secret: true },
+  { slug: "json-to-types", name: "JSON to types", about: "TypeScript, Zod, Python, Go, Rust, C# or Kotlin types from an example in JSON.", kit: "code/types", words: "typescript interface zod pydantic struct class record generator schema convert" },
 ];
