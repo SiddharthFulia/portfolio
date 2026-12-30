@@ -84,6 +84,16 @@ export default memo(function ShelfRail({ options, value, shown = value, onChange
   const [ready, setReady] = useState(false); // the slim row isn't needed for the first picture
   useEffect(() => afterPaint(() => setReady(true)), []);
 
+  // --switch, on the parent: from the top of the tiles to the shelf. A link to a shelf stops that far above it,
+  // so the tiles are there as well (usePlace.js reads scroll-margin-top).
+  useLayoutEffect(() => {
+    const note = () => full.current.parentElement.style.setProperty("--switch", `${Math.round(document.getElementById(panelId).getBoundingClientRect().top - full.current.getBoundingClientRect().top)}px`);
+    note();
+    const sizes = new ResizeObserver(note);
+    sizes.observe(full.current);
+    return () => sizes.disconnect();
+  }, [panelId]);
+
   // The slim row takes over when the last line of tiles goes under it.
   useEffect(() => {
     const bar = dock.current;

@@ -1121,6 +1121,11 @@ const EFFECTS = [
         await tile('Business').click(); await one('Business'); await page.waitForTimeout(1300)
         const at = await both()
         ok('and a press brings switch and shelf into sight', good(at), JSON.stringify(at))
+        await page.goto(`${BASE}/contact`)
+        await page.goto(`${BASE}/tools#text`)
+        await one('Text'); await page.waitForTimeout(1300)
+        const linked = await both()
+        ok('so does a link to a shelf', good(linked), JSON.stringify(linked))
       }
       await page.goto(`${BASE}/tools#image`)
       await page.reload()

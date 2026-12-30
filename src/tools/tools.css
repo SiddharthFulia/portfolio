@@ -309,7 +309,7 @@
 /* --start: where a shelf begins under the header and the slim switch */
 .tl-kind { --start: calc(var(--nav-bottom) + 60px + 1.75rem); min-height: 100vh; margin-top: 2.5rem; scroll-margin-top: var(--start); }
 .tl-kind:focus { outline: none; }
-.tl-shelf { scroll-margin-top: var(--start); }
+.tl-shelf { scroll-margin-top: calc(var(--switch, 0px) + 10px); } /* a link to it shows the whole switch above */
 .tl-shelf a, .tl-shelf button { scroll-margin-block: var(--start) 5rem; }
 .tl-group { margin-top: 2.5rem; }
 .tl-group-name { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem; font-size: var(--fs-h3); font-weight: 600; }
