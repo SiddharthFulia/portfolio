@@ -20,7 +20,7 @@ const LANDS = { trip: 0.37, flip: 0.34, plow: 0.12, drop: 0.27, splat: 0.42, sid
 // Where the head and the chest are in the end, seen from the runner's place, and
 // from where one sees the face: degrees round them (0 is from behind), how high, how far.
 const SEEN = {
-  trip: { at: (f) => [0, 0.42, -f.gap - f.size.deep - 1.75], round: 132, up: 1.05, far: 2.8 },
+  trip: { at: (f) => [0, 0.42, -f.gap - f.size.deep - 1.75], round: 132, up: 1.05, far: 2.8, wide: 11 },
   flip: { at: () => [0, 0.34, 0.35], round: 88, up: 1.95, far: 1.85 },
   splat: { at: () => [0, 0.66, 0.2], round: 82, up: 1.15, far: 2.4, turn: 1.05 },
   plow: { at: (f) => [-f.side * 0.3, 0.6, 0.42], round: 20, up: 1.15, far: 2.5 },
@@ -69,9 +69,9 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
     look(cam, tall, still, body) {
       const k = still ? (f.real > CUT ? 1 : 0) : smooth((f.real - 0.03) / 0.62), { p, lift } = seen
       const kick = still ? 0 : exp(-f.real * 13)
-      // the head goes about; the eye takes it easier
+      // the head goes about; the eye takes it easier, less so where there is little room beside it
       eye ??= [...body]
-      for (let i = 0; i < 3; i++) eye[i] += (body[i] - eye[i]) * (still ? 1 : 1 - exp(-20 * last))
+      for (let i = 0; i < 3; i++) eye[i] += (body[i] - eye[i]) * (still ? 1 : 1 - exp((tall ? -36 : -22) * last))
       cam.x += (p[0] - cam.x) * k + kick * sin(f.real * 70) * 0.07
       cam.y += (p[1] - cam.y) * k + (still ? 0 : lift * sin(k * PI)) - kick * cos(f.real * 60) * 0.13
       cam.z += (p[2] - cam.z) * k - kick * 0.4
@@ -79,7 +79,7 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
       cam.tx += (eye[0] - cam.tx) * t
       cam.ty += (eye[1] - (tall ? 0.3 : 0.06) - cam.ty) * t
       cam.tz += (eye[2] - cam.tz) * t
-      cam.fov += ((tall ? 56 : 48) - cam.fov) * k
+      cam.fov += ((tall ? 56 : 48) - cam.fov) * k + (tall && !still ? (SEEN[hit].wide ?? 0) * sin(k * PI) : 0)
       return k
     },
     get focus() { return seen.focus },
