@@ -332,6 +332,12 @@ export default function Sorting() {
 
   return (
     <>
+      {/* above both panels: what it changes stands below it */}
+      <div className='mb-5'>
+        <Field label='Watch'>
+          <Choice options={[['race', 'All five'], ['detail', 'One of them']]} value={mode} onChange={setMode} />
+        </Field>
+      </div>
       <VisualiserSection>
         <VizPanel>
           {mode === 'race' ? (
@@ -358,9 +364,6 @@ export default function Sorting() {
               <Button className='!min-h-[48px]' onClick={() => setRaced(null)} disabled={!running}>Stop</Button>
             </div>
           ) : <StepControls {...engine.controls} />}
-          <Field label='Watch'>
-            <Choice options={[['race', 'All five'], ['detail', 'One of them']]} value={mode} onChange={setMode} />
-          </Field>
           {mode === 'detail' && (
             <Field label='Which one'>
               <Choice cell={84} options={Object.entries(ALGS).map(([k, v]) => [k, v.name.replace(' Sort', '')])} value={pick} onChange={setPick} />
