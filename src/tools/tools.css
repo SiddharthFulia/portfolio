@@ -347,11 +347,11 @@
 .tl-work-none .ant-btn { min-height: 44px; }
 .tl-work-grid { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
 .tl-work-grid > ul { align-self: start; max-height: 25rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 24px; padding: 0.5rem; background: color-mix(in srgb, var(--surface-1) 88%, transparent); }
-.tl-work-grid li { display: flex; align-items: center; border-radius: 16px; }
-.tl-work-grid li:hover { background: rgb(var(--ink-1-c) / 0.055); }
-.tl-work-grid li > button:first-child { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.9rem; min-height: 64px; padding: 0.5rem 0.6rem; text-align: left; }
-.tl-work-grid li .tl-card-name, .tl-work-grid li .tl-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-work-grid li .ant-btn { min-width: 44px; min-height: 44px; }
+.tl-work-grid > ul > li { display: flex; align-items: center; border-radius: 16px; }
+.tl-work-grid > ul > li:hover { background: rgb(var(--ink-1-c) / 0.055); }
+.tl-work-grid > ul > li > button:first-child { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.9rem; min-height: 64px; padding: 0.5rem 0.6rem; text-align: left; }
+.tl-work-grid > ul > li .tl-card-name, .tl-work-grid > ul > li .tl-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-work-grid > ul > li .ant-btn { min-width: 44px; min-height: 44px; }
 .tl-keep { align-self: start; border-radius: 24px; padding: 1.4rem 1.5rem; background: rgb(var(--ink-1-c) / 0.05); }
 .tl-keep > p { margin-top: 0.5rem; color: var(--text-2); text-wrap: pretty; }
 .tl-keep .tl-actions { margin-top: 1rem; }
