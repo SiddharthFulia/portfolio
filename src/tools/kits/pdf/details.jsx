@@ -1,4 +1,5 @@
-// Title, author and the rest: the fields start with what is in the file.
+// Title, author and the rest: the fields start with what is in the file. What was
+// written before the first file came, or stood in the link, stays.
 import { useEffect, useState } from "react";
 import { FileText } from "lucide-react";
 import { baseName } from "../../parts/files";
@@ -19,7 +20,7 @@ function Stage({ files: [file], values, set }) {
   useEffect(() => {
     let here = true;
     setError(null);
-    if (values.of !== key) openPdf(file).then(infoOf).then((info) => here && set({ ...Object.fromEntries(IDS.map(([id, k]) => [id, info[k] ?? ""])), of: key })).catch((e) => here && setError(e));
+    if (values.of !== key) openPdf(file).then(infoOf).then((info) => here && set({ ...Object.fromEntries(IDS.map(([id, k]) => [id, (!values.of && values[id]?.trim()) || (info[k] ?? "")])), of: key })).catch((e) => here && setError(e));
     return () => { here = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -35,7 +36,7 @@ export const editPdfDetails = {
   kind: "files", saving: false, accept: ".pdf,application/pdf", title: "Drop a PDF here", verb: "Save the details", Stage,
   fields: [
     { id: "title", label: "Title", type: "text", wide: true, hint: "Browsers show it in the tab instead of the file name." }, { id: "author", label: "Author", type: "text", wide: true }, { id: "subject", label: "Subject", type: "text", wide: true },
-    { id: "keywords", label: "Keywords", type: "text", wide: true, placeholder: "one, two, three" }, { id: "creator", label: "Made with", type: "text", wide: true }, { id: "of", type: "text", label: "File", when: () => false },
+    { id: "keywords", label: "Keywords", type: "text", wide: true, placeholder: "one, two, three" }, { id: "creator", label: "Made with", type: "text", wide: true }, { id: "of", type: "text", label: "File", hidden: true, when: () => false },
   ],
   async run([file], v) {
     if (v.of !== keyOf(file)) await openPdf(file); // or says what is wrong with it
