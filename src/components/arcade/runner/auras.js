@@ -1,6 +1,10 @@
 // What a power-up looks like on the one who has it, the soft shadow at the
 // feet, and the dust of the shoes. Nothing here costs anything while it is not
 // seen; everything that moves does so on the graphics card.
+//
+// Several go together, so each has a place of its own: the shield is a clear
+// bubble, its second layer a ring of plates round it, the magnet pulls low in
+// front and shows its sign at the shoulder, boost and sprint blow behind the feet.
 import {
   BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, IcosahedronGeometry, InstancedBufferAttribute,
   InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, Vector3,
@@ -8,11 +12,12 @@ import {
 import { HITS } from './hits'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
-const { cos, sin, PI, min, max, random } = Math
+const { cos, sin, PI, min, max, random, sqrt } = Math
 const END = '#include <tonemapping_fragment>\n#include <colorspace_fragment>'
 // Light that also covers a little: it keeps its colour on a bright ground.
 const glow = (more) => new ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, ...more })
-const COVER = 'gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, gl_FragColor.a * 0.75);'
+// No tone curve on it: a power-up has the colour it is known by, in every game.
+const LIGHT = '#include <colorspace_fragment>\n gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, gl_FragColor.a * 0.86);'
 
 // ── the shadow at the feet ──────────────────────────────────────────
 function makeSpot() {
@@ -27,21 +32,13 @@ function makeSpot() {
 }
 
 // ── the shield: a shell of small panes that flies apart when it saves ──
-function makeShell() {
-  const g = new IcosahedronGeometry(1, 4), p = g.attributes.position
-  const middle = new Float32Array(p.count * 3), corner = new Float32Array(p.count * 3)
-  for (let i = 0; i < p.count; i += 3) {
-    for (let k = 0; k < 3; k++) {
-      const c = (p.array[i * 3 + k] + p.array[i * 3 + 3 + k] + p.array[i * 3 + 6 + k]) / 3
-      for (let v = 0; v < 3; v++) middle[(i + v) * 3 + k] = c
-    }
-    corner.set([1, 0, 0, 0, 1, 0, 0, 0, 1], i * 3)
-  }
-  g.setAttribute('middle', new BufferAttribute(middle, 3))
-  g.setAttribute('corner', new BufferAttribute(corner, 3))
-  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uBurst: { value: 0 }, uColor: { value: new Color('#59d6ff') } }
-  const shell = new Mesh(g, glow({
-    uniforms: u,
+// `uFill`: how much of a pane is seen, for the plates of the second layer.
+const pane = (geometry, middle, corner, fill) => {
+  geometry.setAttribute('middle', new BufferAttribute(middle, 3))
+  geometry.setAttribute('corner', new BufferAttribute(corner, 3))
+  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uShow: { value: 1 }, uFill: { value: fill }, uBurst: { value: 0 }, uColor: { value: new Color() } }
+  const mesh = new Mesh(geometry, glow({
+    uniforms: u, side: fill ? 2 : 0,
     vertexShader: `
       attribute vec3 middle; attribute vec3 corner;
       uniform float uBurst, uIn, uTime;
@@ -58,21 +55,45 @@ function makeShell() {
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `
-      uniform vec3 uColor; uniform float uTime, uBurst;
+      uniform vec3 uColor; uniform float uTime, uBurst, uShow, uFill;
       varying vec3 vCorner; varying float vEdge, vHigh, vFade;
       void main() {
         float d = min(vCorner.x, min(vCorner.y, vCorner.z));
         float line = 1.0 - smoothstep(0.0, fwidth(d) * 1.6, d);
         float band = smoothstep(0.86, 1.0, sin(vHigh * 3.2 - uTime * 2.4));
-        float a = pow(vEdge, 2.4) * 0.85 + line * (0.05 + 0.28 * band + 0.5 * uBurst) + 0.035 + 0.35 * uBurst;
-        gl_FragColor = vec4(mix(uColor, vec3(1.0), pow(vEdge, 5.0) * 0.6), a * vFade);
-        ${END}
-        gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, gl_FragColor.a * 0.45);
+        float a = pow(vEdge, 2.6) * 0.85 + line * (0.04 + 0.26 * band + 0.5 * uBurst + uFill) + 0.02 + 0.35 * uBurst + uFill * 0.3;
+        gl_FragColor = vec4(mix(uColor, vec3(1.0), max(pow(vEdge, 5.0) * 0.4, line * uFill * 0.8)), min(1.0, a) * vFade * uShow);
+        ${LIGHT}
       }`,
   }))
-  shell.scale.set(0.78, 1.0, 0.78)
-  shell.position.y = 0.86
-  return { shell, u }
+  return { mesh, u }
+}
+function makeShell() {
+  const g = new IcosahedronGeometry(1, 4), p = g.attributes.position
+  const middle = new Float32Array(p.count * 3), corner = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      const c = (p.array[i * 3 + k] + p.array[i * 3 + 3 + k] + p.array[i * 3 + 6 + k]) / 3
+      for (let v = 0; v < 3; v++) middle[(i + v) * 3 + k] = c
+    }
+    corner.set([1, 0, 0, 0, 1, 0, 0, 0, 1], i * 3)
+  }
+  const part = pane(g, middle, corner, 0)
+  part.mesh.scale.set(0.78, 1.0, 0.78)
+  return part
+}
+// The second layer: plates in a ring that goes round outside the shell.
+const PLATES = 9
+function makePlates() {
+  const pos = [], middle = [], corner = []
+  for (let i = 0; i < PLATES; i++) {
+    const a = (i / PLATES) * PI * 2, at = (da, y, r = 1) => [sin(a + da) * r, y, cos(a + da) * r], wide = (PI / PLATES) * 0.84
+    const rim = [at(-wide, 0), at(-wide * 0.62, 0.15), at(wide * 0.62, 0.15), at(wide, 0), at(wide * 0.62, -0.15), at(-wide * 0.62, -0.15)], m = at(0, 0, 1.015)
+    for (let k = 0; k < 6; k++) { pos.push(...m, ...rim[k], ...rim[(k + 1) % 6]); for (let n = 0; n < 3; n++) middle.push(...at(0, 0)); corner.push(1, 1, 1, 0, 0, 0, 0, 0, 0) }
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  return pane(g, new Float32Array(middle), new Float32Array(corner), 0.5)
 }
 
 // Many narrow bands in one net: way(i, t) gives a point, `side` runs across.
@@ -94,46 +115,90 @@ function bands(many, parts, way, wide) {
 }
 const BAND = 'attribute vec3 along; varying vec3 vAlong; void main() { vAlong = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 
-// ── the magnet: lines that run in from ahead ────────────────────────
+// ── the magnet: field lines low in front, and its sign at the shoulder ─
+// The sign is part of the same net: `along.z` from 2 on is its colour.
 function makePull() {
-  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uColor: { value: new Color('#ff5a2b') } }
-  const g = bands(16, 14, (i, t) => {
-    const a = ((i + 0.5) / 16 - 0.5) * PI * 1.35, r = 0.28 + 1.55 * (1 - t) ** 1.25, y = 0.85 + (0.75 * sin(i * 2.4)) * (1 - t) ** 1.6 + 0.25 * sin(t * PI) * cos(i * 1.7)
-    return [sin(a + t * 0.55) * r, y, -cos(a + t * 0.55) * r]
-  }, (i, t) => 0.02 * sin(PI * min(1, t + 0.1)) + 0.006)
+  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uShow: { value: 1 }, uSign: { value: new Vector3() }, uSize: { value: 0.1 }, uColor: { value: new Color() } }
+  const lines = bands(14, 16, (i, t) => { // loops from far ahead in to the feet, a side for each pole
+    const o = i % 2 ? 1 : -1, n = (i >> 1) / 6, a = t * PI, r = 0.4 + 1.0 * n
+    return [o * (0.12 + r * 0.72 * sin(a) ** 0.8), 0.1 + 0.1 * n + 0.26 * sin(a) * (1 - 0.5 * n), -0.28 - r * (1 + cos(a)) * 0.82]
+  }, (i, t) => 0.008 + 0.017 * sin(PI * t))
+  const P = [...lines.attributes.position.array], A = [...lines.attributes.along.array], idx = [...lines.index.array]
+  // a horseshoe: a dark one, a coloured one on it, light tips
+  const shoe = (tone, from, to, r0, r1, down) => {
+    const way = [], n = 12
+    if (from < 0) way.push([1, 0, -down])
+    for (let k = 0; k <= n; k++) { const a = (max(0, from) + (min(1, to) - max(0, from)) * (k / n)) * PI; way.push([cos(a), sin(a), 0]) }
+    if (to > 1) way.push([-1, 0, -down])
+    way.forEach(([c, s, y], k) => {
+      P.push(c * r0, s * r0 + y, 0, c * r1, s * r1 + y, 0)
+      A.push(0, 0, tone, 0, 0, tone)
+      if (k) { const m = P.length / 3; idx.push(m - 4, m - 3, m - 2, m - 3, m - 1, m - 2) }
+    })
+  }
+  shoe(2, -1, 2, 0.34, 1.16, 0.96)
+  shoe(3, -1, 2, 0.5, 1, 0.8)
+  for (const o of [-1, 1]) { const m = P.length / 3; for (const [x, y] of [[0.5, -0.46], [1, -0.46], [0.5, -0.8], [1, -0.8]]) { P.push(x * o, y, 0); A.push(0, 0, 4) } idx.push(m, m + 1, m + 2, m + 1, m + 3, m + 2) }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3))
+  g.setAttribute('along', new BufferAttribute(new Float32Array(A), 3))
+  g.setIndex(idx)
   const mesh = new Mesh(g, glow({
-    side: 2, uniforms: u, vertexShader: BAND,
-    fragmentShader: `
-      varying vec3 vAlong; uniform float uTime, uIn; uniform vec3 uColor;
+    side: 2, uniforms: u,
+    vertexShader: `
+      attribute vec3 along; uniform vec3 uSign; uniform float uIn, uSize, uTime; varying vec3 vAlong;
       void main() {
-        float run = fract(vAlong.x * 1.1 - uTime * 1.5 + vAlong.z * 7.0);
-        float head = smoothstep(0.45, 0.98, run) * (1.0 - smoothstep(0.98, 1.0, run));
-        float a = (head * 0.95 + 0.06) * (1.0 - vAlong.y * vAlong.y) * smoothstep(0.0, 0.2, vAlong.x) * (1.0 - smoothstep(0.85, 1.0, vAlong.x));
-        gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.95, 0.85), smoothstep(0.75, 1.0, head) * 0.55), a * uIn);
-        ${END}
-        ${COVER}
+        vAlong = along;
+        vec4 at = modelViewMatrix * vec4(along.z > 1.5 ? uSign : position, 1.0);
+        float turn = 0.35 + 0.16 * sin(uTime * 3.1);
+        if (along.z > 1.5) { at.xy += mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * position.xy * uSize * uIn; at.z += along.z * 0.002; }
+        gl_Position = projectionMatrix * at;
+      }`,
+    fragmentShader: `
+      varying vec3 vAlong; uniform float uTime, uIn, uShow; uniform vec3 uColor;
+      void main() {
+        if (vAlong.z > 1.5) {
+          gl_FragColor = vec4(vAlong.z > 3.5 ? vec3(0.95, 0.93, 0.88) : vAlong.z > 2.5 ? uColor : vec3(0.1, 0.02, 0.02), min(1.0, uShow * 1.5));
+          #include <colorspace_fragment>
+          gl_FragColor.rgb *= gl_FragColor.a;
+          return;
+        }
+        float run = fract(uTime * -0.9 + abs(vAlong.x - 0.5) * -1.6 + vAlong.z * 7.0);
+        float head = smoothstep(0.4, 0.95, run) * (1.0 - smoothstep(0.95, 1.0, run));
+        float a = (head * 0.95 + 0.14) * (1.0 - vAlong.y * vAlong.y) * smoothstep(0.0, 0.12, vAlong.x) * (1.0 - smoothstep(0.88, 1.0, vAlong.x));
+        gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.95, 0.85), smoothstep(0.75, 1.0, head) * 0.55), a * uIn * uShow);
+        ${LIGHT}
       }`,
   }))
   return { mesh, u }
 }
 
-// ── boost and sprint: wind that tears past ──────────────────────────
+// ── boost and sprint: a jet behind the shoes, and wind while alone ───
+const JET = 18
 function makeWind() {
-  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uColor: { value: new Color('#ffc22e') } }
-  const g = bands(26, 2, (i, t) => {
-    const a = i * 2.39996, r = 0.55 + 0.75 * ((i * 0.37) % 1), long = 3.6
-    return [cos(a) * r, 0.85 + sin(a) * r * 0.85, -2.2 + long * t + ((i * 0.23) % 1) * 1.4]
-  }, (i) => 0.009 + 0.011 * ((i * 0.71) % 1))
+  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uShow: { value: 1 }, uAlone: { value: 1 }, uColor: { value: new Color() } }
+  const g = bands(JET + 14, 3, (i, t) => {
+    if (i < JET) {
+      const o = i % 2 ? 1 : -1, n = ((i >> 1) + 0.5) / (JET / 2), a = i * 2.39996, r = 0.05 + 0.26 * t * sqrt(n)
+      return [o * 0.1 + cos(a) * r, 0.1 + 0.3 * t * n + sin(a) * r * 0.45 * t, 0.12 + (1.1 + 1.3 * ((i * 0.37) % 1)) * t]
+    }
+    const a = i * 2.39996, r = 0.8 + 0.5 * ((i * 0.37) % 1)
+    return [cos(a) * r, 0.95 + sin(a) * r * 0.75, -1.6 + 3.6 * t + ((i * 0.23) % 1)]
+  }, (i, t) => (i < JET ? 0.03 * (1 - t * 0.75) : 0.012))
+  // the wind is told from the jet by `along.z`
+  const al = g.attributes.along, each = al.count / (JET + 14)
+  for (let i = JET * each; i < al.count; i++) al.array[i * 3 + 2] += 2
   const mesh = new Mesh(g, glow({
     side: 2, uniforms: u, vertexShader: BAND,
     fragmentShader: `
-      varying vec3 vAlong; uniform float uTime, uIn; uniform vec3 uColor;
+      varying vec3 vAlong; uniform float uTime, uIn, uShow, uAlone; uniform vec3 uColor;
       void main() {
-        float run = fract(vAlong.x * 0.8 - uTime * (2.2 + vAlong.z) + vAlong.z * 9.0);
-        float a = smoothstep(0.5, 0.95, run) * (1.0 - smoothstep(0.95, 1.0, run)) * (1.0 - vAlong.y * vAlong.y) * sin(vAlong.x * 3.1416);
-        gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.12), a * uIn);
-        ${END}
-        ${COVER}
+        float wind = step(1.5, vAlong.z), odd = fract(vAlong.z);
+        float run = fract(vAlong.x * mix(1.4, 0.8, wind) - uTime * (2.4 + odd) + odd * 9.0);
+        float puff = smoothstep(0.15, 0.8, run) * (1.0 - smoothstep(0.85, 1.0, run));
+        float a = mix((0.25 + 0.75 * puff) * (1.0 - vAlong.x) * smoothstep(0.0, 0.08, vAlong.x), smoothstep(0.5, 0.95, run) * (1.0 - smoothstep(0.95, 1.0, run)) * sin(vAlong.x * 3.1416) * uAlone * 0.8, wind);
+        gl_FragColor = vec4(mix(uColor, vec3(1.0), mix(0.75 * (1.0 - smoothstep(0.0, 0.3, vAlong.x)), 0.12, wind)), a * (1.0 - vAlong.y * vAlong.y) * uIn * uShow);
+        ${LIGHT}
       }`,
   }))
   return { mesh, u }
@@ -180,7 +245,6 @@ function makeStars() {
         ${END}
       }`,
   }))
-  mesh.frustumCulled = false
   return { mesh, u }
 }
 
@@ -236,6 +300,7 @@ function makeDust() {
   return { mesh, u, puff, get busy() { return u.uTime.value - last < 0.6 } }
 }
 
+const KINDS = ['shield', 'plates', 'magnet', 'boost']
 export default function makeAura() {
   const group = new Group()
   const spot = makeSpot(), dust = makeDust()
@@ -243,49 +308,73 @@ export default function makeAura() {
   const parts = {}
   const need = (kind) => {
     if (!parts[kind]) {
-      parts[kind] = { shield: makeShell, magnet: makePull, boost: makeWind, stars: makeStars }[kind]()
-      group.add(parts[kind].shell ?? parts[kind].mesh)
+      parts[kind] = { shield: makeShell, plates: makePlates, magnet: makePull, boost: makeWind, stars: makeStars }[kind]()
+      parts[kind].mesh.frustumCulled = false // it moves in the shader, and warm() has to draw it wherever one looks
+      group.add(parts[kind].mesh)
     }
     return parts[kind]
   }
-  const has = { shield: 0, magnet: 0, boost: 0 }
+  const has = { shield: 0, plates: 0, magnet: 0, boost: 0 }, burst = { shield: 0, plates: 0 }
+  const tones = { shield: new Color('#59d6ff'), magnet: new Color('#ff4a2b'), boost: new Color('#ffc22e'), sprint: new Color('#6fe05f') }
   const foot = [1, 1], seat = { x: 0, y: 0, z: 0.12 }
-  let time = 0, burst = 0, streak = 0
+  let time = 0, streak = 0, crowd = 0, ground = 1
 
   return {
     group, dust: dust.u.uColor.value,
+    /** The dust of somebody who comes down at (x, z). */
+    thud(x, z) { for (let k = 0; k < 10; k++) { const a = k * 0.628; dust.puff(x + cos(a) * 0.2, 0.05, z + sin(a) * 0.2, cos(a) * 2.6, 0.7, sin(a) * 2, 0.12 + random() * 0.09) } },
     /** A cloud of chalk out of a bag at (x, y, z). */
     chalk(x, y, z) { for (let k = 0; k < 22; k++) { const a = k * 2.4, s = 0.6 + 1.6 * random(); dust.puff(x + cos(a) * 0.05, y, z + sin(a) * 0.05, cos(a) * s, (0.3 + random()) * 2.4, sin(a) * s * 0.6, -(0.12 + random() * 0.14)) } },
-    saved() { if (parts.shield) { burst = 0.001; has.shield = 1 } },
+    /** Other colours for a game: { shield, magnet, boost, sprint }, each '#rrggbb'. */
+    tint(more) { for (const k in more) tones[k]?.set(more[k]) },
+    /** The outermost layer flies apart; what is under it stays. */
+    saved() { const k = parts.plates && has.plates > 0.4 && !burst.plates ? 'plates' : 'shield'; if (parts[k]) { burst[k] = 0.001; has[k] = 1 } },
     /** Makes and shows every part for one picture. */
-    warm() { for (const k of ['shield', 'magnet', 'boost', 'stars']) { const { shell, mesh, u } = need(k); u.uIn.value = 1; (shell ?? mesh).visible = true } dust.mesh.visible = true },
-    /** powers { magnet, shield, boost, sprint }: seconds each still has, move, speed, spots of the rig, at (place in the world), high (above the floor), dizzy 0..1 with the crown of the head */
-    update(dt, { powers, move, speed, spots, at, high: y, landed, scale, dizzy, crown }) {
+    warm() { for (const k of ['shield', 'plates', 'magnet', 'boost', 'stars']) { const { mesh, u } = need(k); u.uIn.value = 1; mesh.visible = true } dust.mesh.visible = true },
+    /** powers { magnet, shield, boost, sprint }: seconds each still has, and the layers of
+     *  the shield; spots of the rig, at: place in the world, high: above the floor,
+     *  dizzy 0..1 with the crown of the head, lies: where the body is over the ground
+     *  after a hit, y below 0 is over a hole */
+    update(dt, { powers, move, speed, spots, at, high: y, landed, scale, dizzy, crown, lies }) {
       time += dt
-      spot.position.set(0, 0.012 - y, move === 'slide' ? 0.08 : 0)
+      ground = min(1, max(0, ground + (at.y > -0.05 && lies.y >= 0 ? dt : -dt) / 0.05)) // no ground, no shadow
+      spot.visible = ground > 0
+      spot.position.set(lies.x, 0.012 - y, move === 'slide' ? 0.08 : lies.z)
       spot.scale.setScalar((move === 'slide' || move in HITS ? 1.5 : 1.05) * scale * (1 + y * 0.35))
-      spot.material.uniforms.uDark.value = 0.62 * max(0.12, 1 - y * 0.62)
+      spot.material.uniforms.uDark.value = 0.62 * max(0.12, 1 - y * 0.62) * ground
 
-      for (const k of ['shield', 'magnet', 'boost']) {
-        const left = powers?.[k] || (k === 'boost' && powers?.sprint) || 0, on = left > 0 && !(k === 'shield' && burst > 0)
+      const slide = move === 'slide' ? 0.3 : 0, full = max(has.shield, 0) + has.magnet + has.boost
+      crowd += (max(0, full - 1) - crowd) * min(1, dt * 6) // how many others there are
+      for (const k of KINDS) {
+        const left = (k === 'plates' ? (powers?.layers > 1 && powers.shield) : k === 'boost' ? powers?.boost || powers?.sprint : powers?.[k]) || 0
+        const on = left > 0 && !(burst[k] > 0)
         if (on) need(k)
         const part = parts[k]
         if (!part) continue
-        has[k] = on ? min(1, has[k] + dt * 3.6) : max(0, has[k] - dt * (k === 'shield' && burst ? 0 : 4))
-        const mesh = part.shell ?? part.mesh, u = part.u
-        // the last two seconds come and go
-        const waning = on && left < 2 ? 0.62 + 0.38 * cos(left * PI * 4) : 1
-        mesh.visible = has[k] > 0 && !(k === 'boost' && calm.matches)
-        if (!calm.matches || k === 'shield') u.uTime.value = time
-        if (k === 'shield') {
-          if (burst > 0) { burst += dt / 0.55; if (burst >= 1) { burst = 0; has.shield = 0; mesh.visible = false } }
-          u.uBurst.value = burst
-          const s = has[k]
-          u.uIn.value = s * (1 + 0.35 * sin(s * PI)) * (0.985 + 0.015 * sin(time * 5)) * (on ? 0.9 + 0.1 * waning : 1)
-          mesh.position.y = 0.86 * scale - (move === 'slide' ? 0.3 : 0)
+        const { mesh, u } = part, flies = burst[k] > 0
+        has[k] = on ? min(1, has[k] + dt * 3.6) : max(0, has[k] - dt * (flies ? 0 : 4))
+        mesh.visible = has[k] > 0
+        if (!mesh.visible) continue
+        // the last second and a half blinks, faster and faster, but never more than three times a second
+        const gone = 1.5 - left, ends = on && gone > 0 ? 0.5 + 0.5 * cos(PI * gone * (calm.matches ? 2 : 3.6 + 0.8 * gone)) : 1
+        u.uShow.value = (0.12 + 0.88 * ends) * (1 - 0.16 * min(2, crowd))
+        if (!calm.matches || flies) u.uTime.value = time
+        if (k in burst) {
+          if (flies) { burst[k] += dt / 0.55; if (burst[k] >= 1) { burst[k] = 0; has[k] = 0; mesh.visible = false } }
+          u.uColor.value.copy(tones.shield)
+          u.uBurst.value = burst[k]
+          const s = has[k], pop = s * (1 + 0.35 * sin(s * PI))
+          u.uIn.value = pop * (0.985 + 0.015 * sin(time * 5))
+          mesh.position.y = (k === 'plates' ? 0.8 : 0.86) * scale - slide
+          if (k === 'plates') { mesh.scale.setScalar(0.98); if (!calm.matches) mesh.rotation.set(0.16 * sin(time * 1.3), time * 1.1, 0.16 * cos(time * 1.3)) }
         } else {
-          u.uIn.value = has[k] * waning
-          if (k === 'boost') u.uColor.value.set(powers?.sprint && !powers.boost ? '#6fe05f' : '#ffc22e')
+          u.uIn.value = has[k]
+          if (k === 'boost') { u.uColor.value.copy(tones[powers?.boost || !powers?.sprint ? 'boost' : 'sprint']); u.uAlone.value = calm.matches ? 0 : max(0, 1 - crowd) } else {
+            u.uColor.value.copy(tones.magnet)
+            const c = spots.chest
+            u.uSign.value.set(c.x + 0.4 * scale, c.y + 0.27 * scale + 0.025 * sin(time * 2.6), c.z - 0.02)
+            u.uSize.value = 0.085 * scale
+          }
         }
       }
 
