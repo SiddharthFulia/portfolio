@@ -1,4 +1,4 @@
-// Top of /codex: pick a game by flipping a cartridge.
+// "All" on /codex opens with it: pick a game by flipping a cartridge.
 //
 // The cartridge sits in a slot. Next / previous (buttons, arrow keys, swipe
 // or a tap) pop it out, spin it one full turn and drop it back in as the next
@@ -38,8 +38,8 @@ const Arrow = ({ back }) => (
   </svg>
 )
 
-// heading / intro: the page's own header. details(game, { settled }): what to say about it.
-export default function GameFlipHero({ games, first = 0, firstLabel, heading, intro, details }) {
+// details(game, settled, note): what to say about it; note is "Featured today" or "Game 12 of 55".
+export default function GameFlipHero({ games, first = 0, firstLabel, details }) {
   const theme = useSiteTheme()
   const [failed, setFailed] = useState(false)
   const calm = useCalm() || failed
@@ -98,9 +98,6 @@ export default function GameFlipHero({ games, first = 0, firstLabel, heading, in
       <canvas ref={el.b} aria-hidden className="pf-sheet" />
 
       <div className="pf-grid">
-        <div className="pf-head">{heading}</div>
-        <div className="pf-intro">{intro}</div>
-
         <div className="pf-bay">
           <div className="pf-rest">
             <div ref={el.deckTop} aria-hidden className="pf-top">
@@ -131,8 +128,7 @@ export default function GameFlipHero({ games, first = 0, firstLabel, heading, in
         </div>
 
         <div className="pf-info">
-          <p className="eyebrow">{shown === first && firstLabel ? firstLabel : `Game ${shown + 1} of ${N}`}</p>
-          {details(game, games[settled])}
+          {details(game, games[settled], shown === first && firstLabel ? firstLabel : `Game ${shown + 1} of ${N}`)}
         </div>
       </div>
 

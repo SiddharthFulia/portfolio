@@ -8,26 +8,23 @@
 // and src/components/arcade/ — user-visible strings only were renamed
 // so we didn't churn 60+ filenames.)
 //
-// Pass-2 layout:
-//   1. Cartridge hero    — SplitHeading, intro, live counts,
-//   2.                     and a 3D cartridge that flips from game to game
-//                          (components/effects/product-flip). Opens on the
-//                          daily featured game; live MediaPoster loop, Play CTA
-//   3. Continue playing  — wrapping flex row from localStorage recency
-//                          (codex.recent, written by GameShell) with a
-//                          best-score fallback. Never a horizontal scroller.
-//   4. Search + category row — SectionRail: links that jump to the category
-//                          sections, never hide content, and stay in reach
-//                          while scrolling. Search is the only filter.
-//   5. Category sections — ALL games stacked by category, each card
-//                          a gameplay poster (MediaPoster `codex-<slug>`)
-//                          with difficulty bars, est. time + personal best.
+// Layout:
+//   1. Heading, one sentence and the search. The search looks through all kinds.
+//   2. The row of kinds (KindRail): "All" or one of the nine. A press shows that
+//      kind right below, the row itself never moves, and /codex#arcade names it.
+//   3. "All" opens with the cartridge that flips from game to game
+//      (components/effects/product-flip), the daily featured game first, then
+//      Continue playing (codex.recent, written by GameShell, else the games with
+//      a best score) and every game, sorted by kind.
+//      A kind shows its own games and nothing else.
+//   Each card is a gameplay poster (MediaPoster `codex-<slug>`) with difficulty
+//   bars, est. time + personal best.
 //
 // Clicking a card navigates to /codex/:slug. Best scores are READ-ONLY
 // here — GameShell owns the `codex.<slug>.best` keys (legacy
 // `arcade.<slug>.best` still read as fallback).
 
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GAMES, PLAYABLE_GAMES, CATEGORIES } from '../components/arcade/gameRegistry'
 import Reveal from '../components/redesign/motion/Reveal'
@@ -35,12 +32,14 @@ import { Arrive } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import SectionRail from '../components/redesign/ui/SectionRail'
+import KindRail from '../components/redesign/ui/KindRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import MediaPoster from '../components/redesign/media/MediaPoster'
 import { cardFrame } from '../components/arcade/cardFrames'
 import { GameFlipHero } from '../components/effects/product-flip'
+import { useKindAndSearch } from '../hooks/useKind'
+import '../components/arcade/codex.css'
 
 /* ── Category hue — for marks and dots. Nine categories, nine colours: the
  *    five --cat-* hues and four between them. ── */
@@ -73,6 +72,10 @@ const CAT_BLURBS = {
  * field (src/components/arcade/gameRegistry.js) — read as game.estMinutes. */
 
 const GAMES_UNIT = ['game', 'games']
+
+const ALL = 'all'
+const KINDS = [ALL, ...CATEGORIES.map((c) => c.toLowerCase())]
+const OLD_LINKS = { old: (id) => id.replace(/^codex-/, '') } // /codex#codex-arcade, from when the row jumped to sections
 
 /* ── localStorage reads (READ-ONLY — GameShell owns the keys) ── */
 function readBestScores() {
@@ -183,11 +186,11 @@ function GameCard({ game, best }) {
 /* ── What the hero says about the game on show ───────── */
 // `onScreen` trails `game` until the cartridge lands, so quick flips
 // don't start a gameplay clip for every game they pass.
-function HeroDetails({ game, onScreen, best }) {
+function HeroDetails({ game, onScreen, best, note }) {
   return (
     <>
       <div key={`about-${game.slug}`} className="pf-swap">
-        <h2 className="mt-2 text-h2 text-ink-1 break-words">{game.title}</h2>
+        <h2 className="text-h2 text-ink-1 break-words">{game.title}</h2>
         <p className="mt-2 text-ink-2 text-body leading-relaxed break-words">{game.desc}</p>
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -197,6 +200,7 @@ function HeroDetails({ game, onScreen, best }) {
           <span className="text-[11px] font-mono tabular-nums text-ink-3">
             best {best ? <span className="text-ink-1 font-semibold">{best.toLocaleString()}</span> : '—'}
           </span>
+          <span className="text-sm text-ink-2">{note}</span>
         </div>
       </div>
       <MediaPoster
@@ -204,7 +208,7 @@ function HeroDetails({ game, onScreen, best }) {
         slug={`codex-${onScreen.slug}`}
         title={onScreen.title}
         alt={`${onScreen.title} gameplay`}
-        className="mt-6 aspect-[8/5] max-w-[420px] rounded-card border border-line-strong"
+        className="pf-clip aspect-[8/5] rounded-card border border-line-strong"
         play="inView"
       />
     </>
@@ -240,7 +244,8 @@ function ContinueTile({ game, best }) {
 }
 
 export default function Codex() {
-  const [query, setQuery] = useState('')
+  const { kind, setKind, query, search } = useKindAndSearch(KINDS, OLD_LINKS)
+  const shown = useDeferredValue(kind) // the row answers at once, the cards when they are built
 
   // One synchronous localStorage snapshot per mount — cheap, read-only.
   const [bestBySlug] = useState(readBestScores)
@@ -273,12 +278,12 @@ export default function Codex() {
   const q = query.trim().toLowerCase()
   const matches = (g) => !q || [g.title, g.desc, g.category].some((t) => t.toLowerCase().includes(q))
 
-  // Stacked category sections — every game always rendered when the
-  // search box is empty. Search is the only thing that narrows the list.
+  // What the search leaves of each kind: the row counts these.
   const sections = useMemo(
     () =>
       CATEGORIES.map((cat) => ({
         cat,
+        id: cat.toLowerCase(),
         games: PLAYABLE_GAMES.filter((g) => g.category === cat && matches(g)),
         soon: GAMES.filter((g) => g.comingSoon && g.category === cat && matches(g)),
         total: PLAYABLE_GAMES.filter((g) => g.category === cat).length,
@@ -286,56 +291,74 @@ export default function Codex() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [q]
   )
-  const shownCount = sections.reduce((n, s) => n + s.games.length, 0)
-  const soonCount = sections.reduce((n, s) => n + s.soon.length, 0)
+  const found = sections.reduce((n, s) => n + s.games.length + s.soon.length, 0)
+  const options = [
+    { key: ALL, label: 'All', count: found, total: GAMES.length, whole: true },
+    ...sections.map(({ cat, id, games, soon, total }) => ({
+      key: id, label: cat, hue: CAT_HUES[cat],
+      count: games.length + soon.length,
+      total: Math.max(total, games.length + soon.length),
+    })),
+  ]
+  const list = sections.filter((s) => (shown === ALL || s.id === shown) && s.games.length + s.soon.length > 0)
+  const count = list.reduce((n, s) => n + s.games.length, 0)
+  const soonCount = list.reduce((n, s) => n + s.soon.length, 0)
+
+  // The cartridge belongs to "All". Once it is there it stays, only hidden: it
+  // would take a moment to come back.
+  const opening = !q && shown === ALL
+  const stood = useRef(false)
+  stood.current ||= opening
 
   return (
-    <section className="relative min-h-screen bg-bg text-ink-1 pb-20 overflow-x-clip">
+    <section className="relative min-h-screen overflow-x-clip bg-bg pb-20 text-ink-1">
       <AmbientBackdrop />
-      {/* ── Header + today's game, as a cartridge you can flip ── */}
-      <GameFlipHero
-        games={PLAYABLE_GAMES}
-        first={featured}
-        firstLabel="Featured today"
-        heading={
-          <>
-            <SplitHeading
-              as="h1"
-              className="text-h1 text-ink-1"
-              text={`${PLAYABLE_GAMES.length}\u00a0games, *engineered from scratch*`}
-            />
-          </>
-        }
-        intro={
-          <Reveal>
-            <p className="text-ink-2 text-body leading-relaxed">
-              Real AI, real physics, real graphics — no emulators, no iframes.
-              Every entry is a first-class page with a rulebook, difficulty
-              modes, keyboard + touch controls, and locally persisted high
-              scores.
-            </p>
-            <p className="mt-3 text-caption font-mono text-ink-3">
-              {PLAYABLE_GAMES.length} games · {CATEGORIES.length} categories · scores saved in your browser
-            </p>
-            <a
-              href="#codex-all"
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-ink-1 underline decoration-2 underline-offset-4 hover:no-underline"
-            >
-              See all {PLAYABLE_GAMES.length} games
-            </a>
-          </Reveal>
-        }
-        details={(game, onScreen) => <HeroDetails game={game} onScreen={onScreen} best={bestBySlug[game.slug]} />}
-      />
+      <div className="codex-page mx-auto max-w-container px-4 sm:px-6 lg:px-8">
+        <header className="codex-head">
+          <SplitHeading
+            as="h1"
+            className="text-h1 text-ink-1"
+            text={`${PLAYABLE_GAMES.length}\u00a0games, *engineered from scratch*`}
+          />
+          <p className="codex-intro">
+            Real AI, real physics and real graphics, without emulators or iframes. Every game has a rulebook, difficulty levels and controls for keyboard and touch.
+          </p>
+          <div className="codex-search">
+            <label className="relative block min-w-0 flex-1">
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+                placeholder={`Search ${PLAYABLE_GAMES.length} games…`}
+                aria-label="Search games"
+                className="min-h-[48px] w-full rounded-full border border-line-strong bg-surface-1 pl-10 pr-4 text-base text-ink-1 outline-none transition-colors placeholder:text-ink-2 focus:border-accent"
+              />
+            </label>
+            <CountLine count={count} total={PLAYABLE_GAMES.length} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} className="shrink-0" />
+          </div>
+        </header>
 
-      <div className="px-4 pt-12 sm:px-6 lg:px-10">
-      <div className="relative mx-auto max-w-container">
-        {/* ── Continue playing (hidden while searching) ── */}
-        {!q && (
-          <>
-            {continueGames.length > 0 && (
-              <Reveal className="cv-auto mb-10">
-                <p className="eyebrow mb-3">Continue playing</p>
+        <div>
+          <KindRail label="Kinds of games" unit={GAMES_UNIT} options={options} value={kind} shown={shown} onChange={setKind} panelId="codex-games" />
+          <div id="codex-games" role="tabpanel" tabIndex={-1} aria-label={shown === ALL ? 'All games' : options.find((o) => o.key === shown).label} className="kind-panel">
+            {stood.current && (
+              <div hidden={!opening}>
+                <GameFlipHero
+                  games={PLAYABLE_GAMES}
+                  first={featured}
+                  firstLabel="Featured today"
+                  details={(game, onScreen, note) => <HeroDetails game={game} onScreen={onScreen} note={note} best={bestBySlug[game.slug]} />}
+                />
+              </div>
+            )}
+
+            {opening && continueGames.length > 0 && (
+              <Reveal className="cv-auto mt-10">
+                <h2 className="mb-3 text-lg font-semibold">Continue playing</h2>
                 <div className="flex flex-wrap gap-3">
                   {continueGames.map((g) => (
                     <ContinueTile key={g.slug} game={g} best={bestBySlug[g.slug]} />
@@ -343,75 +366,33 @@ export default function Codex() {
                 </div>
               </Reveal>
             )}
-          </>
-        )}
 
-        {/* ── Search + category jump chips (anchors, never filters) ── */}
-        <div id="codex-all" className="scroll-mt-28" />
-        <Reveal>
-          <div className="mb-5 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="relative flex-1 max-w-md min-w-0">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-ink-3">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search ${PLAYABLE_GAMES.length} games…`}
-                className="w-full min-h-[44px] pl-10 pr-4 rounded-full bg-surface-1 border border-line focus:border-accent/60 focus:bg-surface-2 outline-none text-sm text-ink-1 placeholder:text-ink-3 transition-colors"
-              />
-            </div>
-            <CountLine count={shownCount} total={PLAYABLE_GAMES.length} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} />
+            {list.length === 0 ? (
+              <div className="mo-rise rounded-card border border-line bg-surface-1 py-16 text-center text-ink-2">
+                No {shown === ALL ? 'games match' : `${options.find((o) => o.key === shown).label} game matches`} “{query.trim()}”.
+              </div>
+            ) : (
+              <div key={q ? 'found' : shown} className={`space-y-14 ${opening ? 'mt-14' : ''}`}>
+                {list.map(({ cat, id, games, soon, total }) => (
+                  <section key={cat} className={opening ? 'cv-auto-lg' : ''} aria-label={`${cat} games`}>
+                    <Reveal className="mb-6">
+                      <CategoryHead title={cat} count={games.length} total={total} unit={GAMES_UNIT} hue={CAT_HUES[cat]} about={CAT_BLURBS[cat]} />
+                    </Reveal>
+                    <Arrive watch={[...games, ...soon]}>
+                      <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+                        {[...games, ...soon].map((g) => (
+                          <div key={g.slug} data-stay={g.slug} className="h-full">
+                            <GameCard game={g} best={bestBySlug[g.slug]} />
+                          </div>
+                        ))}
+                      </div>
+                    </Arrive>
+                  </section>
+                ))}
+              </div>
+            )}
           </div>
-        </Reveal>
-        <SectionRail
-          label="Jump to a category"
-          unit={GAMES_UNIT}
-          className="mb-14"
-          sections={sections.map(({ cat, games, soon, total }) => ({
-            id: `codex-${cat.toLowerCase()}`,
-            label: cat,
-            hue: CAT_HUES[cat],
-            count: games.length + soon.length,
-            total: Math.max(total, games.length + soon.length),
-          }))}
-        />
-
-        {/* ── Category sections — ALL games, stacked ── */}
-        {shownCount + soonCount === 0 ? (
-          <div className="mo-rise text-center py-16 rounded-card border border-line bg-surface-1 text-ink-2">
-            No games match “{query.trim()}”.
-          </div>
-        ) : (
-          <div className="space-y-14">
-            {sections.filter((s) => s.games.length + s.soon.length > 0).map(({ cat, games, soon, total }) => (
-              <section key={cat} id={`codex-${cat.toLowerCase()}`} className="cv-auto-lg scroll-mt-28" aria-label={`${cat} games`}>
-                <Reveal className="mb-6">
-                  <CategoryHead title={cat} count={games.length} total={total} unit={GAMES_UNIT} hue={CAT_HUES[cat]} about={CAT_BLURBS[cat]} />
-                </Reveal>
-                <Arrive watch={[...games, ...soon]}>
-                <div className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                  {[...games, ...soon].map((g) => (
-                    <div key={g.slug} data-stay={g.slug} className="h-full">
-                      <GameCard game={g} best={bestBySlug[g.slug]} />
-                    </div>
-                  ))}
-                </div>
-                </Arrive>
-              </section>
-            ))}
-          </div>
-        )}
-
-        {/* ── Footer note ───────────────────── */}
-        <div className="mt-16 text-center text-caption text-ink-3">
-          <p>
-            {PLAYABLE_GAMES.length} games · {CATEGORIES.length} categories · every score persisted locally.
-          </p>
         </div>
-      </div>
       </div>
     </section>
   )
