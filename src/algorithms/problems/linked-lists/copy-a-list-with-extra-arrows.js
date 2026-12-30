@@ -112,13 +112,13 @@ export default {
         for (let k = 0; k < n; k++) {
           const at = way[k]
           cards.push([cards[at][0], k + 1 < n ? n + k + 1 : -1, -1])
-          yield draw('chain', `Copy card ${at}: page ${cards[at][0]}. The copy is card ${n + k}, ${k + 1 < n ? `and the next one will be ${n + k + 1}` : 'and it is the last one'}. The note stays open.`, { at }, { now: [[at, 0], [n + k, 0], [n + k, 1]] }, { now: [k], good: from(n, n + k + 1) })
+          yield draw('chain', `${k ? '' : 'The page and the chain can be copied at once, a note only later. '}Copy card ${at}, page ${cards[at][0]}. The copy is card ${n + k}, ${k + 1 < n ? `the next one will be ${n + k + 1}` : 'the last one'}.`, { at }, { now: [[at, 0], [n + k, 0], [n + k, 1]] }, { now: [k], good: from(n, n + k + 1) })
         }
         for (let k = 0; k < n; k++) {
           const at = way[k], target = cards[at][2]
           if (target === -1) { yield draw('none', `Card ${at} has no note. So its copy, card ${n + k}, has none either.`, { at }, { now: [[at, 2]], kept: [[n + k, 2]] }, { now: [k, n + k] }); continue }
           const steps = way.indexOf(target)
-          yield draw('count', `Card ${at} says “see ${target}”. ${steps ? `Follow the chain from card 0: after ${steps} ${steps === 1 ? 'step' : 'steps'} you are at card ${target}.` : 'That is the first card, no step is needed.'}`, { at, target, steps }, { now: [[at, 2]] }, { now: [k], pair: from(0, steps + 1) })
+          yield draw('count', `Card ${at} says “see ${target}”. Which copy is that? ${steps ? `Follow the chain from card 0: after ${steps} ${steps === 1 ? 'step' : 'steps'} you are at card ${target}.` : 'That is the first card, no step is needed.'}`, { at, target, steps }, { now: [[at, 2]] }, { now: [k], pair: from(0, steps + 1) })
           cards[n + k][2] = n + steps
           yield draw('set', `So its copy is number ${n} + ${steps} = ${n + steps}. Write this onto card ${n + k}.`, { at, target, steps }, { good: [[n + k, 2]] }, { now: [n + k], good: [n + steps] })
         }
@@ -221,7 +221,7 @@ vector<vector<int>> copyCards(vector<vector<int>> cards) {
           const c = cards.length
           copyOf.set(at, c)
           cards.push([...cards[at]])
-          yield draw('copy', `Copy card ${at} as it is. The copy is card ${c}, so note ${at} → ${c} in the table.`, { now: [[at, 0], [at, 1], [at, 2]], pair: [[c, 0], [c, 1], [c, 2]] }, { now: [at] })
+          yield draw('copy', `${c === n ? 'For every old number the copies need a new one, so keep a table. ' : ''}Copy card ${at} as it is. The copy is card ${c}, so note ${at} → ${c}${c === n ? '' : ' in the table'}.`, { now: [[at, 0], [at, 1], [at, 2]], pair: [[c, 0], [c, 1], [c, 2]] }, { now: [at] })
         }
         const done = []
         for (let c = n; c < 2 * n; c++) for (const [col, name] of [[1, 'next'], [2, 'see']]) {
@@ -326,7 +326,7 @@ vector<vector<int>> copyCards(vector<vector<int>> cards) {
           const at = way[k], next = cards[at][1], c = cards.length
           cards.push([...cards[at]])
           cards[at][1] = c
-          yield draw('weave', `Copy card ${at} as card ${c} and hang it in between: ${at} leads to ${c}, and ${c} ${next === -1 ? 'is the end of the chain' : `leads on to ${next}`}.`, { now: [[at, 1]], pair: [[c, 0], [c, 1], [c, 2]] }, { now: [k], pair: [c] })
+          yield draw('weave', `${k ? '' : 'Let each old card itself say where its copy is. '}Copy card ${at} as card ${c} and hang it in between: ${at} leads to ${c}, and ${c} ${next === -1 ? 'is the end of the chain' : `leads on to ${next}`}.`, { now: [[at, 1]], pair: [[c, 0], [c, 1], [c, 2]] }, { now: [k], pair: [c] })
         }
         const done = []
         for (let c = n; c < 2 * n; c++) {
