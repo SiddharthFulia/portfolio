@@ -97,7 +97,7 @@ const ABOUT = {
   "/contact": "Write to Siddharth Fulia, full-stack AI engineer in Mumbai: a contact form, email, GitHub and LinkedIn. Answers come within 24 hours.",
   "/ai": "Free AI tools in the browser: chat with a team of agents, make video, pictures, sound and 3D, and find out what is in a photo.",
   "/ai/summarize": "Paste an article, a chat or your notes and get the point of it in two to five sentences. Free to use.",
-  "/ai/video": "Write a sentence or bring a photo and get a short video clip, rendered in the cloud or on an RTX 5090. Free to use.",
+  "/ai/video": "Short video clips from a sentence or a photo. The studio models run on an RTX 5090 at home. You can also trim and join clips of your own.",
   "/ai/video/realism": "Say what happens, then choose the lens, the light and the film. The prompt is rewritten so that the clip looks filmed.",
   "/ai/video/lipsync": "Give it a portrait and an audio clip, and the mouth follows every word. Lip sync for photos, free to use.",
   "/ai/video/edit/advanced": "A timeline editor with keyframes, colour and effects. It works only in your browser and saves an MP4 to your downloads.",

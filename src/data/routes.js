@@ -50,7 +50,7 @@ const PAGES = [
   { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} browser-native demos`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects" },
   { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} lessons step by step, and problems to solve in your own code`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
   // Two older pages that belong with the algorithms; the menu keeps them in that drawer
-  { path: "/chess-classic", title: "Chess engine, visualized", what: "How it picks a move", blurb: "Watch a small engine search: move tree, scores and cut-offs", cat: "tool", inside: "algorithms", keywords: "minimax alpha beta" },
+  { path: "/chess-classic", title: "Chess engine, visualized", what: "How it picks a move", blurb: "Play a small engine and read how it picks a move: search, cut-offs and scores", cat: "tool", inside: "algorithms", keywords: "minimax alpha beta" },
   { path: "/simple-game", title: "Snake, line by line", what: "The game beside its code", blurb: "The game and its code side by side, one step at a time", cat: "tool", inside: "algorithms", keywords: "code python learn" },
   { path: "/yt-dl", title: "YouTube DL", blurb: "Paste a YouTube link, get the MP3 or MP4", cat: "tool", keywords: "youtube downloader download yt-dlp" },
 ];
