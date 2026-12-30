@@ -189,7 +189,7 @@ export default function makeScene(canvas, { id, tick, sounds, onLost }) {
   function settle() {
     const [fx, , fz] = fall.focus
     sounds.falls(fall.hit)
-    bits.dust(14, { x: fx, y: 0.15, z: fz, wide: 4, speed: 2, size: 0.3, life: 0.8 })
+    bits.dust(12, { x: fx, y: 0.06, z: fz, wide: 7, speed: 3.2, up: 0.3, size: 0.2, life: 0.5 }) // flat and away from them: the face stays free
     if (fall.where === 2) bits.bubbles(16, { x: fx, y: 0.5, z: fz, wide: 5, tall: 0.6, life: 1.7 })
   }
 
