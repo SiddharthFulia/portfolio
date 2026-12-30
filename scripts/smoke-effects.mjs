@@ -203,7 +203,7 @@ async function headlines(ok) {
 
 /* ── One entry per effect: what to watch, the live checks, the calm check ── */
 const EFFECTS = [
-  { name: 'headlines', path: '/ai/audio',
+  { name: 'headlines', path: '/ai/audio', alone: true, // nine windows at a time
     live: (page, ok) => headlines(ok),
     async calm(page, ok) {
       const at = await page.locator('h1').first().boundingBox()
@@ -851,7 +851,7 @@ const EFFECTS = [
     } },
 ]
 
-/* ── Run: each effect twice, live and calm, a few at a time ── */
+/* ── Run: each effect twice, live and calm, a few at a time; then those that need the machine to themselves ── */
 if (!ONLY.length) {
   const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL('check-workbench.mjs', import.meta.url))], { encoding: 'utf8' })
   if (status === 0) passes++; else failures++
@@ -882,7 +882,9 @@ async function run({ e, calm }) {
 
 const started = Date.now()
 try {
-  await Promise.all(Array.from({ length: LANES }, async () => { while (jobs.length) await run(jobs.shift()) }))
+  const shared = jobs.filter(({ e }) => !e.alone)
+  await Promise.all(Array.from({ length: LANES }, async () => { while (shared.length) await run(shared.shift()) }))
+  for (const job of jobs) if (job.e.alone) await run(job)
 } finally { await browser.close() }
 
 console.log(`\n${passes} passed, ${failures} failed in ${Math.round((Date.now() - started) / 1000)} s  (${BASE})`)
