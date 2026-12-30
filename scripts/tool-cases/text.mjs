@@ -1,4 +1,50 @@
+import assert from 'node:assert/strict'
+
+const of = (list, name) => list?.find(([k]) => k === name)?.[1]
+const style = (name) => (r) => of(r.styles, name)
+const near = (a, b, by = 0.06) => Math.abs(Number(a) - b) <= by
+const sorted = (l) => [...l].sort().join()
+
+// ── In the browser ─────────────────────────────────────────────
+const textIn = async (page, name, value) => page.getByLabel(name, { exact: true }).fill(value)
+const frame = (page) => page.frameLocator('.tx-sheet iframe[data-front]')
+
 export default {
+  // ── Counting and measuring ──
+  "word-counter": [
+    { in: "Don't panic. It's 3.5 km to Rio-Town!", want: "7" },
+    { in: "", with: {}, want: "0" },
+    { in: "今日は天気がいい。", want: (r) => Number(r.big.value) >= 4 && of(r.stats, "Characters") === "9" },
+    { in: "One. Two three!\n\nFour?", want: (r) => of(r.stats, "Sentences") === "3" && of(r.stats, "Paragraphs") === "2" && of(r.stats, "Lines") === "3" },
+    { in: Array(480).fill("word").join(" "), want: (r) => /^2 min/.test(r.big.note) },
+  ],
+  "character-counter": [
+    { in: "👨‍👩‍👧 é", want: "3" },
+    { in: "e\u0301", want: (r) => r.big.value === "1" && of(r.rows, "Bytes as UTF-8") === "3" && of(r.rows, "Code points") === "2" },
+    { in: "hello world", with: { most: "8" }, want: (r) => r.big.note === "3 over the limit of 8" },
+    { in: "hello", with: { most: "ten" }, error: /whole number/ },
+    { in: "🇮🇳👍🏽", want: (r) => r.big.value === "2" && of(r.rows, "Units as UTF-16") === "8" },
+  ],
+  "keyword-density": [
+    { in: "The cat and the dog and the cat", want: (r) => r.table.rows[0].join() === "cat,2,25.0%" && r.table.rows.length === 2 },
+    { in: "red car, red car, blue car", with: { size: "2", skip: false }, want: (r) => r.table.rows[0].slice(0, 2).join() === "red car,2" },
+  ],
+  "letter-frequency": [
+    { in: "Banana, É!", want: (r) => r.table.rows.map((x) => x.slice(0, 2).join("")).join() === "a3,b1,e1,n2" },
+    { in: "zzy", with: { order: "often" }, want: (r) => r.table.rows[0].join() === "z,2,66.7%" },
+  ],
+  "word-list": [
+    { in: "The cat and THE dog", want: "and\ncat\ndog\nthe" },
+    { in: "b a b", with: { order: "often" }, want: "b\na" },
+  ],
+  readability: [
+    { in: "The cat sat on the mat.", want: (r) => near(r.big.value, 116.1) && near(of(r.rows, "Flesch-Kincaid"), -1.45, 0.1) },
+    { in: "This is a sentence. This one is too.", want: (r) => of(r.stats, "Words in a sentence") === "4.0" },
+  ],
+  "syllable-counter": [
+    { in: "An old silent pond\nA frog jumps into the pond\nSplash! Silence again.", want: "17" },
+    { in: "beautiful table asked wanted", want: "8" },
+  ],
   "sort-lines": [
     { in: "pear\napple\n\nBanana", want: "apple\nBanana\npear" },
     { in: "file10\nfile9\nfile1", want: "file1\nfile9\nfile10" },
