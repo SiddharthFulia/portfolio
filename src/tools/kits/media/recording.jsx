@@ -1,0 +1,65 @@
+// What the three recorders share: running, pausing, the list of recordings.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { AudioLines, Download, X } from "lucide-react";
+import { Button } from "../../../components/ui";
+import { saveBlob } from "../../parts/actions";
+import { baseName, extOf, sizeOf } from "../../parts/files.js";
+import useUrl from "../../parts/useUrl";
+import { handOver } from "../../handoff.js";
+import { notice } from "../../../lib/notice";
+import { saying } from "../../parts/Note";
+import { openSound, saveSound } from "./sound.js";
+
+export const FILM_TYPES = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+export const SOUND_TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm", "audio/mp4"];
+const fits = (list) => list.find((t) => MediaRecorder.isTypeSupported(t));
+
+/** state: idle, running, paused. seconds counts only what was recorded. done(blob, seconds, ending) gets the recording. */
+export function useRecorder(done) {
+  const [state, setState] = useState("idle"), [seconds, setSeconds] = useState(0), r = useRef(null), finish = useRef(done);
+  finish.current = done;
+  const time = () => { const s = r.current; return s ? s.before + (s.from ? (performance.now() - s.from) / 1000 : 0) : 0; };
+  useEffect(() => { if (state !== "running") return undefined; const id = setInterval(() => setSeconds(time()), 200); return () => clearInterval(id); }, [state]);
+  const start = useCallback((stream, types, bits) => {
+    const type = fits(types), rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), ...(bits ? { videoBitsPerSecond: bits } : {}) }), parts = [], s = { rec, before: 0, from: performance.now(), gone: false };
+    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    rec.onstop = () => { const long = time(); r.current = null; if (s.gone) return; setState("idle"); setSeconds(0); const kind = (rec.mimeType || type || "").split(";")[0]; if (parts.length) finish.current(new Blob(parts, { type: kind }), long, kind.includes("mp4") ? (kind.startsWith("audio") ? "m4a" : "mp4") : kind.includes("ogg") ? "ogg" : "webm"); };
+    rec.start(1000); r.current = s; setSeconds(0); setState("running");
+  }, []);
+  const stop = useCallback(() => { const s = r.current; if (s && s.rec.state !== "inactive") { if (s.from) { s.before += (performance.now() - s.from) / 1000; s.from = 0; } s.rec.stop(); } }, []);
+  const pause = useCallback(() => { const s = r.current; if (!s) return; if (s.from) { s.rec.pause(); s.before += (performance.now() - s.from) / 1000; s.from = 0; setSeconds(s.before); setState("paused"); } else { s.rec.resume(); s.from = performance.now(); setState("running"); } }, []);
+  useEffect(() => () => { const s = r.current; if (s) { s.gone = true; if (s.rec.state !== "inactive") s.rec.stop(); } }, []);
+  return { state, seconds, start, stop, pause };
+}
+/** "Voice 2026-01-31 14.05" */
+export const stamp = (what, d = new Date()) => { const two = (n) => String(n).padStart(2, "0"); return `${what} ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`; };
+
+function Recording({ file, onRemove }) {
+  const url = useUrl(file), go = useNavigate(), film = file.type.startsWith("video/"), [busy, setBusy] = useState("");
+  const as = (kind) => async () => { setBusy(kind); try { const f = await saveSound(await openSound(file), kind, baseName(file.name)); saveBlob(f.blob, f.name); } catch (e) { notice.error(saying(e)); } setBusy(""); };
+  const ending = extOf(file.name).toUpperCase();
+  return (
+    <li className="tl-result">
+      {film && <video src={url} controls playsInline preload="metadata" className="tl-result-pic" />}
+      <div className="tl-result-line">
+        <span className="min-w-0 flex-1"><span className="tl-file-name">{file.name}</span><span className="tl-hint">{sizeOf(file.size)}</span></span>
+        <Button variant="primary" onClick={() => saveBlob(file, file.name)} icon={<Download size={16} aria-hidden />}>{ending}</Button>
+        {!film && <Button variant="secondary" loading={busy === "wav"} onClick={as("wav")}>WAV</Button>}
+        {!film && <Button variant="secondary" onClick={() => { handOver([file]); go("/tools/sound-editor"); }} icon={<AudioLines size={16} aria-hidden />}>Edit</Button>}
+        <Button variant="subtle" onClick={onRemove} icon={<X size={16} aria-hidden />} aria-label={`Remove ${file.name}`} />
+      </div>
+      {!film && <audio src={url} controls className="w-full" />}
+    </li>
+  );
+}
+export function Recordings({ work, empty }) {
+  const { files, setFiles } = work;
+  if (!files.length) return <div className="tl-panel" data-empty><p className="tl-nothing">{empty}</p></div>;
+  return (
+    <div className="tl-panel">
+      <ul className="tl-results">{files.map((f, i) => <Recording key={`${f.name}${f.size}`} file={f} onRemove={() => setFiles(files.filter((_, k) => k !== i))} />)}</ul>
+      {work.tooBig && <p className="tl-hint mt-4">Together these are too large to be kept in the browser. Save them before you close the page.</p>}
+    </div>
+  );
+}

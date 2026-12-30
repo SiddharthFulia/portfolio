@@ -17,7 +17,8 @@ function lengthOf(file) {
 }
 /** A sound file, or the sound of a film: { rate, chs }. It keeps the rate it was made with. */
 export async function openSound(file) {
-  if (await lengthOf(file) > MOST) problem(`"${file.name}" is longer than 45 minutes, too much for the memory of a browser. Cut it into parts first with "Convert a sound" or a program on your computer.`);
+  const long = await lengthOf(file); // a fresh recording can say Infinity
+  if ((Number.isFinite(long) && long > MOST) || file.size > 6e8) problem(`"${file.name}" is longer than 45 minutes or too large for the memory of a browser. Cut it into parts first, with a program on your computer.`);
   const bytes = await file.arrayBuffer(), rate = Math.min(192000, Math.max(8000, rateOf(new Uint8Array(bytes)) ?? 48000));
   let b;
   try { b = await new OfflineAudioContext(1, 1, rate).decodeAudioData(bytes); } catch { problem(`I can't find a sound in "${file.name}" that this browser can play. MP3, WAV, M4A, OGG and FLAC work, and films that have a sound.`); }

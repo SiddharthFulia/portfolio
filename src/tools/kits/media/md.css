@@ -61,3 +61,22 @@
 .md-gain { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.8rem; }
 .md-gain .tl-field { flex: 1 1 16rem; } .md-gain .ant-btn { min-height: 44px; }
 @media (max-width: 639px) { .md-time { flex: 1; } .md-time .tl-input { width: 100%; min-width: 0; } .md-steps > .md-bar { display: grid; grid-template-columns: 1fr 1fr; } }
+
+/* ── Recorders ────────────────────────────────────────────── */
+.tl-panel.md-rec { align-items: center; text-align: center; }
+.md-rec .tl-fields, .md-rec .tl-note { width: 100%; text-align: left; }
+.md-level { display: block; width: 100%; height: 110px; }
+.md-level-off { background: repeating-linear-gradient(90deg, rgb(var(--ink-1-c) / 0.18) 0 3px, transparent 3px 6px) center / 100% 4px no-repeat; }
+.md-rec-time { font-size: 2.6rem; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.md-rec-time[data-on]::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 0.8rem; border-radius: 50%; vertical-align: 0.22em; background: #e11d48; animation: md-blink 1.2s ease-in-out infinite; }
+@keyframes md-blink { 50% { opacity: 0.25; } }
+.md-round { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; color: #fff; background: #e11d48; box-shadow: 0 0 0 7px rgb(225 29 72 / 0.18); transition: box-shadow 0.2s, scale 0.2s; }
+.md-round:hover { box-shadow: 0 0 0 11px rgb(225 29 72 / 0.22); } .md-round:active { scale: 0.95; } .md-round:disabled { opacity: 0.5; }
+.md-rec-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem; }
+.md-rec-buttons .ant-btn { min-height: 48px; }
+.md-screen-off { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; max-height: 17rem; border-radius: 16px; color: var(--text-2); background: rgb(var(--ink-1-c) / 0.05); }
+.md-camera { position: relative; width: 100%; }
+.md-camera video[data-mirror] { transform: scaleX(-1); }
+.md-booth video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: #000; }
+.md-booth[data-flash]::after { content: ""; position: absolute; inset: 0; border-radius: 16px; background: #fff; }
+.md-count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 7rem; font-weight: 750; color: #fff; text-shadow: 0 4px 30px rgb(0 0 0 / 0.7); pointer-events: none; }

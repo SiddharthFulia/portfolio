@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { clockOf, secondsIn } from "../../src/tools/kits/media/clock.js";
 import { hzOf, loudness, noteOf, pitchOf } from "../../src/tools/kits/media/hear.js";
 import { doStep } from "../../src/tools/kits/media/soundEdit.js";
+import { through } from "../../src/tools/kits/media/looks.js";
 import { resample, speedAndPitch } from "../../src/tools/kits/media/stretch.js";
 import { frameIn, pulled } from "../../src/tools/kits/media/frames.js";
 import { quietParts, wavOf } from "../../src/tools/kits/media/wave.js";
@@ -57,6 +58,16 @@ const near = (a, b, d, what) => assert.ok(Math.abs(a - b) <= d, `${what ?? "valu
 /** The samples of a 16 bit WAV file. */
 const samples = (b) => { const v = new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + b.length - ((b.length - 44) % 2))); return Float32Array.from(v, (x) => x / 32768); };
 const heard = async (out, help, i = 0) => ({ ...(await help.sound(out[i].bytes)), x: out[i].name.endsWith("wav") ? samples(out[i].bytes) : null });
+
+// ── Microphone and camera ─────────────────────────────────────────────
+/** Remembers every stream that is given out; the answer tells whether its tracks still run. */
+async function watchDevices(page) {
+  await page.evaluate(() => { const m = navigator.mediaDevices, get = m.getUserMedia.bind(m); window.given = []; m.getUserMedia = async (c) => { const s = await get(c); window.given.push(...s.getTracks()); return s; }; });
+  assert.equal(await page.evaluate(() => window.given.length), 0, "nothing is asked for before the button");
+  return () => page.evaluate(() => window.given.map((t) => t.readyState));
+}
+const leaving = (button) => ({ do: async (page) => { const devices = await watchDevices(page); await page.getByRole("button", { name: button, exact: true }).click(); await page.waitForTimeout(900); assert.ok((await devices()).every((s) => s === "live") && (await devices()).length); await page.evaluate(() => { history.pushState({}, "", "/tools"); dispatchEvent(new PopStateEvent("popstate")); }); await page.locator(".tl-page h1").filter({ hasText: /tool/i }).first().waitFor().catch(() => {}); await page.waitForTimeout(700); assert.ok((await devices()).every((s) => s === "ended"), "off when the tool is left"); } });
+const denied = (button, words, name = "NotAllowedError") => ({ do: async (page) => { await page.evaluate((name) => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("", name); }; }, name); await page.getByRole("button", { name: button, exact: true }).click(); await page.getByText(words).waitFor(); } });
 
 export default {
   "sound-editor": [
@@ -120,6 +131,53 @@ export default {
   "sound-spectrum": [
     { files: ["tone.wav"], check: async (out, help) => { assert.match(out.text, /440 Hz/); assert.match(out.text, /A4/); assert.match(out.text, /-8\.7 dB/); const p = await help.image(out[0].bytes); assert.ok(p.width > 1200); } }, // 20 log(12000 / 32768) = -8.73
     { do: async () => { near(loudness([sine(997, 5, 48000, 1)], 48000), -3.01, 0.02, "ITU-R BS.1770: 0 dB at 997 Hz in one channel"); const x = sine(997, 5, 44100, 10 ** (-23 / 20)); near(loudness([x, x], 44100), -23, 0.03); const c4 = noteOf(261.6256); assert.equal(c4.name + c4.octave, "C4"); near(hzOf(33), 55, 1e-9); } },
+  ],
+
+  // The pretend microphone beeps, the pretend camera shows a green picture with a clock.
+  "voice-recorder": [
+    { do: async (page, help) => {
+      const devices = await watchDevices(page);
+      await page.getByRole("button", { name: "Record", exact: true }).click(); await page.getByText("Recording", { exact: true }).waitFor(); await page.waitForTimeout(2400);
+      await page.getByRole("button", { name: "Pause" }).click(); await page.waitForTimeout(1500); await page.getByRole("button", { name: "Go on" }).click(); await page.waitForTimeout(1000); await page.getByRole("button", { name: "Stop" }).click();
+      const f = await help.save(page.getByRole("button", { name: "M4A", exact: true })); assert.match(f.name, /^Voice \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.m4a$/);
+      const h = await help.sound(f.bytes); near(h.seconds, 3.4, 0.9, "the pause is not in it"); assert.ok(h.loudest > 0.01, "something can be heard");
+      assert.deepEqual(await devices(), ["ended"], "the microphone is off again");
+      const w = await help.save(page.getByRole("button", { name: "WAV", exact: true })); near((await help.sound(w.bytes)).seconds, h.seconds, 0.1);
+      await page.getByRole("button", { name: "Edit", exact: true }).click(); await page.waitForURL("**/tools/sound-editor"); await page.getByText("All of it is marked").waitFor();
+    } },
+    leaving("Record"),
+    denied("Record", "did not allow the microphone"), denied("Record", "No microphone was found", "NotFoundError"),
+  ],
+  "screen-recorder": [
+    { do: async (page, help) => { // a drawn picture takes the place of the screen, which a test can't choose
+      await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement("canvas"); c.width = 640; c.height = 360; const x = c.getContext("2d"); let n = 0; const id = setInterval(() => { x.fillStyle = n++ % 2 ? "#c00" : "#0a0"; x.fillRect(0, 0, 640, 360); if (n > 200) clearInterval(id); }, 40); return (window.shown = c.captureStream(25)); }; });
+      const devices = await watchDevices(page);
+      await page.getByRole("switch", { name: "Record my voice as well" }).click(); await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByRole("button", { name: "Stop" }).waitFor(); await page.waitForTimeout(2500); await page.getByRole("button", { name: "Stop" }).click();
+      const f = await help.save(page.getByRole("button", { name: /^(MP4|WEBM)$/ })); assert.match(f.name, /^Screen .*\.(mp4|webm)$/); assert.ok(f.bytes.length > 5000); near((await help.sound(f.bytes)).seconds, 2.5, 0.9, "with the voice");
+      assert.deepEqual(await devices(), ["ended"]); assert.deepEqual(await page.evaluate(() => window.shown.getTracks().map((t) => t.readyState)), ["ended"]);
+    } },
+    { do: async (page) => { await page.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { throw new DOMException("", "NotAllowedError"); }; }); await page.getByRole("button", { name: "Choose what to record" }).click(); await page.getByText("Nothing was chosen to record").waitFor(); } },
+  ],
+  "camera-recorder": [
+    { with: { wait: "false" }, do: async (page, help) => {
+      const devices = await watchDevices(page);
+      await page.getByRole("button", { name: "Switch the camera on" }).click(); await page.getByRole("button", { name: "Record", exact: true }).click(); await page.waitForTimeout(2300); await page.getByRole("button", { name: "Stop" }).click();
+      const f = await help.save(page.getByRole("button", { name: /^(MP4|WEBM)$/ })); assert.ok(f.bytes.length > 5000); near((await help.sound(f.bytes)).seconds, 2.3, 0.9);
+      await page.getByRole("button", { name: "Switch it off" }).click(); assert.deepEqual(await devices(), ["ended", "ended"]);
+    } },
+    leaving("Switch the camera on"), denied("Switch the camera on", "did not allow the camera or the microphone"),
+  ],
+  "photo-booth": [
+    { with: { look: "bw", shape: "one", frame: "#ff0000", words: "Anna and Ben" }, do: async (page, help) => {
+      const devices = await watchDevices(page);
+      await page.getByRole("button", { name: "Switch the camera on" }).click(); await page.getByRole("button", { name: "Take a picture" }).click();
+      const f = await help.save(page.getByRole("button", { name: "Download" })), p = await help.image(f.bytes); assert.deepEqual([p.width, p.height], [872, 766]); assert.deepEqual(p.at(5, 5), [255, 0, 0, 255], "the frame"); const [r, g, b] = p.at(400, 300); assert.ok(Math.abs(r - g) < 2 && Math.abs(g - b) < 2, `grey, not ${r} ${g} ${b}`);
+      await page.getByRole("button", { name: "Switch it off" }).click(); assert.deepEqual(await devices(), ["ended"]);
+      // the looks against the numbers of the filter standard: pure red in grey is 0.2126, sepia turns white to full, full, 0.937
+      assert.deepEqual(through([255, 0, 0], "plain"), [255, 0, 0]); near(through([255, 0, 0], "bw")[0], (0.2126 * 255 - 127.5) * 1.2 + 127.5, 0.01); near(through([100, 100, 100], "bold")[1], (100 - 127.5) * 1.15 + 127.5, 0.01);
+    } },
+    { do: async (page, help) => { await page.getByRole("button", { name: "Switch the camera on" }).click(); await page.getByRole("button", { name: "Take four pictures" }).click(); await page.getByRole("button", { name: "Download" }).waitFor({ timeout: 25000 }); const p = await help.image((await help.save(page.getByRole("button", { name: "Download" }))).bytes); assert.deepEqual([p.width, p.height], [872, 4 * 636 + 36]); } },
+    leaving("Switch the camera on"), denied("Switch the camera on", "did not allow the camera"),
   ],
 
   "convert-video": [
