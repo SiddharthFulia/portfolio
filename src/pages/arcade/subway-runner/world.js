@@ -22,7 +22,7 @@ const seen = (hex) => { const c = {}; new Color(hex).getRGB(c, SRGBColorSpace); 
 
 // Light and air of each place. `from` is where the sun stands, `rim` the light that comes from ahead.
 export const PLACES = [
-  { draw: city, sky: SKIES.city, sun: '#a9c8ff', power: 1.5, from: [5, 12, 4], above: '#86aecd', below: '#6a4a3c', fill: 1.55, rim: '#ffb27a', rimPower: 1.5, bulb: '#ffb566', bulbs: 1,
+  { draw: city, sky: SKIES.city, sun: '#a9c8ff', power: 1.5, from: [5, 12, 4], above: '#86aecd', below: '#5b5049', fill: 1.55, rim: '#ffb27a', rimPower: 1.5, bulb: '#ffb566', bulbs: 1,
     paint: { air: '#4f7689', near: 34, far: 150, sheen: '#7fb0c9', lamp: '#ff9f4a', power: 1.35, lamps: LAMPS, reach: 0.13 }, glass: 0.13 },
   { draw: bridge, sky: SKIES.bridge, sun: '#ffdfb0', power: 2.5, from: [6.6, 12, 3.2], above: '#a9d4ea', below: '#c79a72', fill: 1.5, rim: '#ffe2b0', rimPower: 1.1, bulb: '#ffcf8a', bulbs: 0,
     paint: { air: '#f9d3a8', near: 50, far: 230, sheen: '#ffe9cc', lamp: '#ffc27a', power: 0, lamps: LAMPS }, glass: 0 },
