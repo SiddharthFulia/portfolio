@@ -74,8 +74,12 @@
 @container stage (max-height: 400px) {
   .tr-missions { left: 10px; bottom: 10px; max-width: 13rem; padding: 7px 11px; }
   .tr-missions li { font-size: 0.8125rem; line-height: 1.35; }
-  .tr-top { top: 12px; }
+  .tr-top { top: 62px; gap: 6px; }
+  .tr-gem, .tr-toast { padding-block: 5px; }
+  .tr-gem svg { width: 34px; height: 34px; }
 }
+/* On a narrow board a message and the names under the rings share one line. */
+@container stage (max-width: 640px) { .tr-stage:has(:is(.tr-toast, .tr-gem)[data-on]) .power b { visibility: hidden; } }
 /* The end card on a phone: three numbers in a row, both buttons in sight. */
 @container (max-width: 460px) {
   .game-stage:has(.tr-stage) .game-overlay dl { flex-wrap: nowrap; }

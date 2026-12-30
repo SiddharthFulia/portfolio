@@ -36,8 +36,8 @@
 //
 // `card`: seconds from the touch until all has been seen and the card may come.
 export const HITS = {
-  trip: { card: 1.6 }, flip: { card: 1.4 }, splat: { card: 1.5 }, plow: { card: 1.35 }, drop: { card: 1.3 }, side: { card: 1.3 },
-  caught: { card: 1.6 }, plunge: { card: 1.5 }, brink: { card: 1.6 },
+  trip: { card: 1.55 }, flip: { card: 1.4 }, splat: { card: 1.5 }, plow: { card: 1.35 }, drop: { card: 1.3 }, side: { card: 1.3 },
+  caught: { card: 1.55 }, plunge: { card: 1.5 }, brink: { card: 1.55 },
   stub: { lasts: 0.9 }, smack: { lasts: 0.9 },
 }
 // blocks: what the touched thing keeps free of the figure (contact.js)
