@@ -1,11 +1,6 @@
 /* The Tools section: /tools and /tools/<slug>. Colours are the tokens of the
    site; --hue is the colour of a tool's shelf. */
 .tl-page { width: min(100% - 2rem, 1200px); margin-inline: auto; }
-/* One option left over on the last line of a switch takes the whole line, not its first cell. */
-.tl-page .rail-grid[style*="repeat(2,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(2n + 1 of .rail-option),
-.tl-page .rail-grid[style*="repeat(3,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(3n + 1 of .rail-option),
-.tl-page .rail-grid[style*="repeat(4,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(4n + 1 of .rail-option),
-.tl-page .rail-grid[style*="repeat(5,"] > .rail-option:nth-last-child(1 of .rail-option):nth-child(5n + 1 of .rail-option) { grid-column: 1 / -1; }
 @media (min-width: 640px) { .tl-page { width: min(100% - 3rem, 1200px); } }
 
 /* ── Small parts ────────────────────────────────────────────── */

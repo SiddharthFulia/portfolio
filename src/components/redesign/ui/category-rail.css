@@ -41,7 +41,7 @@
 /* a mouse gets an arrow there: nothing shows through under it */
 @media (hover: hover) and (pointer: fine) { .rail { --fade: 92px; --shut: 0.4; } }
 .rail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cell)), 1fr)); }
-.rail-grid .rail-option[data-wide] { grid-column: 1 / -1; }
+.rail-grid .rail-option[data-wide], .rail-grid[data-alone] > .rail-option:last-child { grid-column: 1 / -1; }
 .rail[data-grid]:not([data-marks]) .rail-option.rail-option.rail-option { align-items: center; padding-inline: 0; }
 
 .rail-marker {

@@ -44,7 +44,8 @@ const MOST_MARKS = 16; // above that a bar says more than a comb
 const MOST_FINE = 36;  // the same for the thin marks of "All"
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 // How many columns: all in one line if they fit, else full lines without a
-// leftover option at the end, as long as that doesn't make it much taller.
+// leftover option at the end, as long as that doesn't make it much taller. A
+// single one that is left over takes the whole last line.
 const ROOM = 10; // least px on each side of a label
 function columns(widths, least, room) {
   const n = widths.length;
@@ -149,7 +150,10 @@ export default function CategoryRail({
       range.selectNodeContents(el.querySelector(".rail-line"));
       return Math.ceil(range.getBoundingClientRect().width);
     });
-    strip.current.style.gridTemplateColumns = columns(widths, cell, strip.current.clientWidth);
+    const s = strip.current;
+    s.style.gridTemplateColumns = columns(widths, cell, s.clientWidth);
+    const across = +/^repeat\((\d+)/.exec(s.style.gridTemplateColumns)?.[1];
+    s.toggleAttribute("data-alone", across > 1 && widths.length % across === 1);
   }, [cell]);
 
   const labels = options.map((o) => (typeof o.label === "string" ? o.label : o.key)).join("|");
