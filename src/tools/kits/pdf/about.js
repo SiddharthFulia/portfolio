@@ -59,7 +59,7 @@ export const removePdfMetadata = {
   fields: [{ id: "files", label: "Attached files as well", type: "switch", default: true }, { id: "notes", label: "Names and dates in comments", type: "switch", default: true }],
   async run(file, { files, notes }) {
     const { PDFDict, PDFName, PDFRawStream, PDFStream } = await import("@cantoo/pdf-lib"), N = (s) => PDFName.of(s), doc = await openPdf(file), { context: c, catalog } = doc;
-    const gone = Object.keys(await infoOf(doc)).map((k) => (FACTS.find(([f]) => f === k)?.[1] ?? k).toLowerCase());
+    const rows = Object.entries(await infoOf(doc)).map(([k, v]) => [FACTS.find(([f]) => f === k)?.[1] ?? k, /Date$/.test(k) ? dateOf(v) : v.slice(0, 300)]), who = new Set();
     let xmp = 0, photos = 0, names = 0;
     c.trailerInfo.Info = undefined; c.trailerInfo.ID = undefined;
     for (const [ref, o] of c.enumerateIndirectObjects()) {
@@ -68,13 +68,17 @@ export const removePdfMetadata = {
       if (d.has(N("Metadata"))) { d.delete(N("Metadata")); xmp += 1; }
       for (const k of ["PieceInfo", "LastModified", "Thumb"]) if (d.has(N(k))) d.delete(N(k));
       if (o instanceof PDFRawStream && await cleanPhoto(o, ref)) photos += 1;
-      if (notes && d.has(N("Rect")) && d.has(N("Subtype")) && d.lookup(N("Subtype")) !== N("Widget")) for (const k of ["T", "M", "CreationDate", "NM"]) if (d.has(N(k))) { d.delete(N(k)); if (k === "T") names += 1; }
+      if (notes && d.has(N("Rect")) && d.has(N("Subtype")) && d.lookup(N("Subtype")) !== N("Widget")) for (const k of ["T", "M", "CreationDate", "NM"]) if (d.has(N(k))) { if (k === "T") { names += 1; const t = d.lookup(N(k))?.decodeText?.(); if (t) who.add(t); } d.delete(N(k)); }
     }
-    let parts = 0;
-    if (files) { const tree = catalog.lookup(N("Names")); try { parts = doc.getAttachments().length; } catch { parts = 0; } if (tree instanceof PDFDict) tree.delete(N("EmbeddedFiles")); catalog.delete(N("AF")); }
+    let parts = [];
+    if (files) { const tree = catalog.lookup(N("Names")); try { parts = doc.getAttachments().map((a) => a.name); } catch { parts = []; } if (tree instanceof PDFDict) tree.delete(N("EmbeddedFiles")); catalog.delete(N("AF")); }
     await sweep(doc);
-    const list = [...gone, ...(xmp ? ["the hidden description"] : []), ...(photos ? [`what the camera wrote into ${photos} ${photos === 1 ? "photo" : "photos"}`] : []), ...(names ? [`${names} ${names === 1 ? "name" : "names"} in comments`] : []), ...(parts ? [`${parts} attached ${parts === 1 ? "file" : "files"}`] : [])];
-    if (!list.length) problem("has nothing of that kind in it, it can stay as it is.");
-    return { blob: await savePdf(doc), name: `${baseName(file.name)}-clean.pdf`, note: `Removed: ${list.join(", ")}. What is written on the pages stays` };
+    if (names) rows.push([names === 1 ? "The name in a comment" : `The names in ${names} comments`, [...who].slice(0, 12).join(", ")]);
+    if (parts.length) rows.push([parts.length === 1 ? "An attached file" : `${parts.length} attached files`, parts.slice(0, 12).join(", ")]);
+    if (photos) rows.push([`What the camera wrote into ${photos} ${photos === 1 ? "photo" : "photos"}`, ""]);
+    if (xmp) rows.push([xmp === 1 ? "A hidden description" : `${xmp} hidden descriptions`, ""]);
+    if (!rows.length) problem("has nothing of that kind in it, it can stay as it is.");
+    const { goneView } = await import("./views.jsx");
+    return { blob: await savePdf(doc), name: `${baseName(file.name)}-clean.pdf`, view: goneView({ rows }), note: `${rows.length} ${rows.length === 1 ? "thing" : "things"} removed. What is written on the pages stays` };
   },
 };

@@ -60,6 +60,10 @@ function Stage({ files, values, set, answer }) {
     return () => { here = false; open.forEach((o) => o.then((p) => p.destroy()).catch(() => {})); };
   }, [a, b]);
   const pages = answer?.differs?.map((d) => d.page) ?? [], here = answer?.differs?.find((d) => d.page === at + 1);
+  // the first page that differs is the one to see, unless somebody has turned the pages already
+  const first = pages[0], moved = useRef(false), go = (i) => { moved.current = true; setAt(i); };
+  useEffect(() => { moved.current = false; }, [a, b]);
+  useEffect(() => { if (first && !moved.current) setAt(first - 1); }, [first]);
   const n = pdfs ? Math.max(...pdfs.map((p) => p.numPages)) : 0;
   useEffect(() => {
     if (!pdfs) return undefined;
@@ -83,11 +87,11 @@ function Stage({ files, values, set, answer }) {
       </div>
       <div className="pf-view"><canvas ref={out} className="pf-both" data-busy={busy || undefined} role="img" aria-label={`Page ${at + 1}, ${view === "both" ? "both versions on each other" : `the ${view} file`}`} /></div>
       <div className="pf-pager"><span className="pf-group">
-        <Button variant="subtle" disabled={!at} onClick={() => setAt(at - 1)} aria-label="Page before" icon={<ChevronLeft size={19} aria-hidden />} />
+        <Button variant="subtle" disabled={!at} onClick={() => go(at - 1)} aria-label="Page before" icon={<ChevronLeft size={19} aria-hidden />} />
         <span className="tabular-nums" aria-live="polite">Page {at + 1} of {n || 1}</span>
-        <Button variant="subtle" disabled={at >= n - 1} onClick={() => setAt(at + 1)} aria-label="Next page" icon={<ChevronRight size={19} aria-hidden />} />
+        <Button variant="subtle" disabled={at >= n - 1} onClick={() => go(at + 1)} aria-label="Next page" icon={<ChevronRight size={19} aria-hidden />} />
       </span></div>
-      {pages.length > 0 && n > 1 && <div className="pf-jump"><span className="tl-hint">Different:</span>{pages.slice(0, 60).map((p) => <Button key={p} variant="subtle" aria-current={p === at + 1 || undefined} onClick={() => setAt(p - 1)}>Page {p}</Button>)}</div>}
+      {pages.length > 0 && n > 1 && <div className="pf-jump"><span className="tl-hint">Different:</span>{pages.slice(0, 60).map((p) => <Button key={p} variant="subtle" aria-current={p === at + 1 || undefined} onClick={() => go(p - 1)}>Page {p}</Button>)}</div>}
       {[["Words taken out on this page", here?.gone, OLD], ["Words added", here?.came, NEW]].map(([label, list, c]) => list?.length > 0 && <div key={label}><p className="tl-label">{label}</p><p className="pf-words-list" style={{ "--c": `rgb(${c})` }}>{list.slice(0, 200).join(" ")}{list.length > 200 ? ` and ${list.length - 200} more` : ""}</p></div>)}
     </div>
   );

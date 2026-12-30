@@ -1,11 +1,13 @@
 // Title, author and the rest: the fields start with what is in the file.
 import { useEffect, useState } from "react";
+import { FileText } from "lucide-react";
 import { baseName } from "../../parts/files";
 import Note, { saying } from "../../parts/Note";
 import { openPdf, savePdf } from "../../parts/pdf";
 import PdfPages from "../../parts/PdfPages";
 import { problem } from "../../problem";
 import { infoOf } from "./about";
+import "./pdf.css";
 
 const IDS = [["title", "Title"], ["author", "Author"], ["subject", "Subject"], ["keywords", "Keywords"], ["creator", "Creator"]];
 const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
@@ -20,7 +22,12 @@ function Stage({ files: [file], values, set }) {
     return () => { here = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return error ? <Note kind="error">{saying(error)}</Note> : <PdfPages blob={file} />;
+  return error ? <Note kind="error">{saying(error)}</Note> : (
+    <>
+      <p className="pf-tab" aria-hidden><span><FileText size={16} /><b>{values.title?.trim() || file.name}</b></span></p>
+      <PdfPages blob={file} />
+    </>
+  );
 }
 
 export const editPdfDetails = {
