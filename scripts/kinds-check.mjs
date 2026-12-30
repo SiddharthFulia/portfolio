@@ -47,6 +47,7 @@ function tools() {
     const all = cards ? [...document.querySelectorAll(cards)].filter((c) => c.getClientRects().length) : []
     const first = Math.min(...all.map((c) => c.getBoundingClientRect().top))
     return { on: said.replace(/,.*/, ''), says: +(/, (?:\d+ of )?(\d+)/.exec(said)?.[1] ?? NaN), cards: all.length, gap: all.length ? Math.round(first - r.getBoundingClientRect().bottom) : 0,
+      split: [...document.querySelectorAll('.cat-head-title')].filter((h) => h.getClientRects().length && (h.offsetHeight > 1.6 * parseFloat(getComputedStyle(h).lineHeight) || h.scrollWidth > h.clientWidth + 1)).map((h) => h.textContent)[0],
       focus: !!document.activeElement.closest('.rail') && document.activeElement.closest('.rail').getAttribute('aria-label') === label, row: box(r), y: Math.round(scrollY), address: location.search + location.hash }
   }
 }
@@ -54,7 +55,7 @@ function tools() {
 export default async function kinds(ok, { launch, BASE, ORIGIN }) {
   const full = process.env.KINDS === 'all', only = process.env.KINDS_PAGES?.split(',')
   const sizes = full ? SIZES : [SIZES[0], SIZES[4], SIZES[6]], themes = full ? ['dark', 'light'] : ['dark']
-  const faults = Object.fromEntries(['moved', 'shown', 'below', 'first', 'whole', 'far', 'focus', 'wide', 'address', 'back', 'search', 'foot', 'errors', 'unseen'].map((k) => [k, []]))
+  const faults = Object.fromEntries(['moved', 'shown', 'below', 'first', 'whole', 'far', 'focus', 'wide', 'address', 'back', 'search', 'foot', 'heads', 'errors', 'unseen'].map((k) => [k, []]))
   const did = { presses: 0, far: 0, returns: 0, most: 0 }
   const jobs = PAGES.filter((p) => !only || only.includes(p.path)).flatMap((page) => sizes.flatMap((size) => themes.map((theme) => ({ page, size, theme }))))
   const host = await launch()
@@ -104,6 +105,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
         if (cards && !(own === name) && (s.cards !== s.says || !s.cards)) faults.shown.push(`${what}: ${s.cards} cards, the row says ${s.says}`)
         if (cards && !(own === name) && i && (s.gap < 0 || s.gap > 240)) (far ? faults.far : faults.below).push(`${what}: first card ${s.gap} px below`)
         if (!s.focus) faults.focus.push(what)
+        if (s.split) faults.heads.push(`${what}: ${s.split}`)
         if (address) {
           if (new RegExp(`${address.replace('?', '\\?')}[^#&]`).test(s.address) !== i > 0) faults.address.push(`${what}: ${s.address || 'plain'}`)
         }
@@ -200,6 +202,7 @@ export default async function kinds(ok, { launch, BASE, ORIGIN }) {
   say(`from far down as well: the row stands still, the list starts under it (${did.far} times)`, faults.far)
   say('the row is on the first screen', faults.first)
   say('all kinds are in sight, none lower than 44 px', faults.whole)
+  say('a heading and its number stand in one line', faults.heads)
   say('the focus stays on the row', faults.focus)
   say('the page never gets wider than the window', faults.wide)
   say('the footer never comes by', faults.foot)
