@@ -97,7 +97,7 @@ export default function Golf() {
     <GameShell
       slug="golf"
       title="Mini Golf"
-      goal={`Nine holes in ${PAR} strokes or fewer.`}
+      goal="Nine holes in 31 strokes or fewer."
       heading={`Hole ${ui.i + 1} of ${HOLES.length}`}
       name={name}
       hue="#6fcf7c"

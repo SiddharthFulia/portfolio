@@ -21,7 +21,7 @@ import makeBoard from './galaga/board'
 import { CUSTOM_SCHEMA, DIFFICULTIES, GOAL, LIVES } from './galaga/rules'
 
 const RULES = [
-  { heading: 'Goal', body: `Shoot down the whole hive: two bosses, twenty moths and twenty bees in each stage. Clear ${GOAL} stages and you have won. After that you can go on with the same run, for as long as your ships last. You start with three, and for a second nothing can hurt a new one: that is the ring of light around it.` },
+  { heading: 'Goal', body: 'Shoot down the whole hive: two bosses, twenty moths and twenty bees in each stage. Clear fifteen stages and you have won. After that you can go on with the same run, for as long as your ships last. You start with three, and for a second nothing can hurt a new one: that is the ring of light around it.' },
   { heading: 'Controls', body: '← → or A and D fly left and right. Space, ↑ or W shoots, for as long as you hold it, also while you fly. The mouse works too: the ship follows it and shoots while a button is down. On a phone use the buttons, or drag on the board. P pauses, R starts again.' },
   { heading: 'The hive', body: 'It comes through the rifts left and right and takes its places. A bee or a moth pays 50 points in its place and 100 while it dives. A boss takes two hits, turns blue after the first, and pays 150 or 400.' },
   { heading: 'Dives', body: 'From its place an insect dives at you in a loop and shoots much more often on the way. Sometimes a neighbour comes along. The later the stage, the more of them dive and shoot. None of them shoots from right above you.' },
@@ -71,7 +71,7 @@ export default function Galaga() {
     <GameShell
       slug="galaga"
       title="Galaga"
-      goal={`Shoot down the whole hive, ${GOAL} stages long.`}
+      goal="Shoot down the whole hive, fifteen stages long."
       category="Retro"
       hue="#57b6ff"
       score={ui.score}
