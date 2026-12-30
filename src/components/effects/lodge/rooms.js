@@ -1,6 +1,7 @@
 // The house and its rooms: what each one says, where it leads, and where the
 // things are in its picture. Positions are [x, y, distance] in the square master
-// picture, see camera.js. Every link is a page of data/routes.js.
+// picture, see camera.js. Every link is a page of data/routes.js. `apart`: on a
+// tall screen the words stand on the left of the dot, away from the next one.
 import { routeAt } from '../../../data/routes';
 
 const page = (to) => ({ to, title: routeAt(to).title, what: routeAt(to).what });
@@ -45,7 +46,7 @@ export const ROOMS = [
     top: 0.28, deep: [0.8, 1 / 40, 1],
     ways: { lounge: { turn: -1 }, workshop: { turn: 1 }, attic: { turn: 1 }, fire: { turn: -1 } },
     spots: [
-      { says: 'Projects', at: [0.41, 0.645, 2.4], to: '/projects' },
+      { says: 'Projects', at: [0.41, 0.645, 2.4], to: '/projects', apart: true },
       { says: 'AI', at: [0.602, 0.645, 2.4], to: '/ai' },
     ],
   },

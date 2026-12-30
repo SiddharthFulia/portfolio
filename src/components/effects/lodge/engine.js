@@ -134,7 +134,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
       const ok = at && !under && at[0] > 0.02 && at[0] < 0.98 && at[1] > 0.1 && at[1] < 0.94;
       if (el.shown !== !!ok) { el.shown = !!ok; el.style.visibility = ok ? 'visible' : 'hidden'; }
       el.wide ??= el.offsetWidth;
-      const left = ok && at[0] * W + el.wide > W + 14; // no room for the words on the right
+      const x = at && at[0] * W, left = ok && (x + el.wide > W + 14 || (el.spot.apart && isTall(W, H) && x > el.wide - 22)); // no room for the words on the right, or a neighbour there
       if (ok && el.left !== left) { el.left = left; el.classList.toggle('lodge-spot--left', left); }
       if (ok) el.style.transform = `translate3d(${(at[0] * W).toFixed(1)}px, ${(at[1] * H).toFixed(1)}px, 0)`;
     }

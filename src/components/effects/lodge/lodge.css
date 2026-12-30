@@ -86,6 +86,17 @@
   .lodge-card__ways { margin-top: 14px; gap: 6px; }
 }
 
+/* A short phone: the card keeps to the lower half, so that the things in the room stay in sight. */
+@media (max-aspect-ratio: 86/100) and (max-height: 720px) {
+  .lodge-card { padding: 14px 14px 12px; border-radius: 22px; }
+  .lodge-card__says, .lodge-card__link .lodge-card__what { display: none; }
+  .lodge-card__name { font-size: 1.5rem; }
+  .lodge-card__links { grid-template-columns: 1fr 1fr; margin-top: 10px; gap: 8px; }
+  .lodge-card__link { min-height: 48px; padding: 6px 14px; }
+  .lodge-card__link .anticon { display: none; }
+  .lodge-card__ways { margin-top: 8px; }
+}
+
 /* A phone on its side: the house stands between the two words, the card is wide and low. */
 @media (max-height: 520px) and (orientation: landscape) {
   .lodge-name { font-size: min(27svh, 13vw); top: calc(var(--nav-bottom) + 5svh); }
