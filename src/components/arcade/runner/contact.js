@@ -7,6 +7,7 @@
 //   const contact = makeContact({ geometry, tips, bind, bones, spots, solve, rig })
 //   contact.settle(pose, floor, hit)    floor: its height in the root's space
 //   contact.under(bone, floor)          how deep a loose thing is
+//   contact.size(bone)                  … and how far it reaches from its middle
 //   contact.lay(floor, hit)             puts what hangs on them on the ground
 import { Matrix4, Vector3 } from 'three'
 import { BONES } from './joints'
@@ -120,6 +121,7 @@ export default function makeContact({ geometry, tips, bind, bones, spots, solve,
       for (const p of list) { for (const i of p.i) place(i); d = max(d, floor - at(p).y) }
       return d
     },
+    size(bone) { const [x, y, z] = bind[bone].elements.slice(12); return Math.max(0, ...(others.get(bone) ?? []).map((p) => Math.hypot(p.x - x, p.y - y, p.z - z))) },
     /** Lifts what hangs on a figure until it lies on the floor, and out of the wall. */
     lay(floor, { blocks, wall, under = 0, top = 9 }) {
       for (const [bone, list] of others) {

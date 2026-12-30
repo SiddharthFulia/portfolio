@@ -7,6 +7,7 @@
 //       put(s, x) -> { x, z, yaw } in the picture; end: { cause, t, side } after the end
 //   chase.comes(lane)    the runner has stumbled there
 //   chase.shown      0..1, as far as one sees it now (the rules jump, it runs)
+//   chase.side       -1 | 1, the side of the path it runs on
 import makeMonkey from './monkey'
 import { HALF, laneX } from './way'
 
@@ -27,6 +28,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
   const chase = {
     root,
     get shown() { return shown },
+    get side() { return side },
     get close() { return mode === 'chase' ? shown : 0 },
     reset() {
       mode = 'sit'; shown = 0.2; back = tumbling = hop = stepped = 0
@@ -56,15 +58,15 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
         move = 'sit'
         if (s > SEAT - 1.5) { mode = 'chase'; hop = 1; onCall('near', 1) }
       } else if (end) {
-        const { cause, t } = end, caught = cause === 'monkey'
+        const { cause, t } = end, caught = cause === 'monkey', way = Math.abs(runnerX) < 0.5 ? -end.side : end.side // beside the hole, never across the view of it
         from ??= { d: Math.min(5, mix(BEHIND, shown) + back), x, t0: t }
         const e = ramp(0, caught ? 0.34 : 1.15, t - from.t0)
-        const to = caught ? { d: 0.62, x: runnerX } : cause === 'gap' ? { d: 0.35, x: runnerX + end.side * 1.45 } : { d: 1.2, x: runnerX * 0.4 }
+        const to = caught ? { d: 0.62, x: runnerX } : cause === 'gap' ? { d: 0.35, x: runnerX + way * 1.45 } : { d: 1.2, x: runnerX * 0.4 }
         at = put(s - (from.d + (to.d - from.d) * e), from.x + (to.x - from.x) * e)
         move = e < 1 ? (caught ? 'leap' : 'run') : caught ? 'hold' : 'peer'
         y = caught ? Math.sin(e * Math.PI) * 0.7 : 0
         speed = 9
-        if (cause === 'gap') turned = end.side * 1.1 * ramp(0.6, 1, e) // beside the hole, looking in
+        if (cause === 'gap') turned = way * 1.1 * ramp(0.6, 1, e) // looking in
         if (e === 1 && !from.told) { from.told = true; onCall(caught ? 'close' : 'near', 1) }
       } else {
         const d = mix(BEHIND, shown) + back, inn = ramp(0.36, 0.56, shown)

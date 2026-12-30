@@ -203,9 +203,12 @@ export default function TempleRunner() {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, [role="dialog"]')) return
       if (e.key === 'Shift' && !e.repeat) { if (live.current.run) live.current.run.sprint = true; return }
       const what = KEYS[e.code] ?? (e.key === 'Enter' && live.current.run?.end ? 'on' : null)
-      if (!what || live.current.status !== 'playing') return
+      const { status } = live.current
+      if (!what || (status !== 'playing' && status !== 'over')) return
+      // On the card any key of the game is the next run, but a button keeps its own.
+      if (status === 'over' && /^(Space|Enter)$/.test(e.code) && e.target.closest?.('button, a')) return
       e.preventDefault()
-      if (!e.repeat) act(what)
+      if (!e.repeat) { if (status === 'over') again(); else act(what) }
     }
     const up = (e) => { if (e.key === 'Shift' && live.current.run) live.current.run.sprint = false }
     const away = () => { if (live.current.run) live.current.run.sprint = false; if (document.hidden) setStatus((s) => (s === 'playing' && live.current.run.alive ? 'paused' : s)) }
@@ -214,7 +217,7 @@ export default function TempleRunner() {
     window.addEventListener('blur', away)
     document.addEventListener('visibilitychange', away)
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', away); document.removeEventListener('visibilitychange', away) }
-  }, [act])
+  }, [act, again])
 
   // Touch: a swipe counts as soon as it is one, the finger may go on into the
   // next. A tap jumps, a finger that rests sprints.

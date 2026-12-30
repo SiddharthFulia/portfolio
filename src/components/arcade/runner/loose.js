@@ -1,16 +1,41 @@
 // What comes off in a crash: hats, loaves, rolls of paper. Each has a bone of
 // its own (h.loose in build.js) that sits on its holder until then, flies, bounces
-// on the floor and lies there; with the next run it is back in its place.
+// on the floor and lies there, clear of the body; with the next run it is back in
+// its place.
 //
 //   { bone, anchor, at,            where it belongs
-//     fly: [up, along], spin: [x, y, z], late: seconds after the touch
+//     fly: how fast it goes up, spin: [x, y, z], late: seconds after the touch
 //     slip: { move: [x, y, z], turn: [x, y, z] },    or it only slips out of place
 //     thin: paper and straw fall slowly, rolls: goes on for a while
 //     flat: [x, y, z] the axis that points up when it lies, long: … that lies down }
 import { Matrix4, Quaternion, Vector3 } from 'three'
 
 const rest = new Matrix4(), back = new Matrix4(), one = new Vector3(1, 1, 1), p = new Vector3(), q = new Quaternion(), turn = new Quaternion(), axis = new Vector3(), d = new Vector3()
-const WAY = { trip: [0, -2.9], flip: [0, 0.5], splat: [0, 0.55], plow: [0.3, -0.5], drop: [0, 0.6], side: [-0.8, 0.1], caught: [0, -0.3], plunge: [0, 0.05], brink: [0, 0.05] }
+
+// Beside which spot of the body it lands (x towards what was hit), and how far the
+// body reaches to the sides there. What comes off is thrown to a free place there, in turns to
+// the left and the right. The games look from the `side` they name, so the first goes
+// to the other one, not between the eye and the body. After a hit from the side they
+// lie across the way and are seen from ahead: there it is behind and before. Where
+// the eye is low, the place is past the head or the back, or one would not see it.
+const LIES = {
+  trip: ({ wall, deep }) => [0, wall - deep - 2.05, 0.36], flip: () => [0, 0, 0.66], splat: ({ wall }) => [0, wall + 1.2, 0.4], plow: () => [-0.32, 0.5, 0.5],
+  drop: () => [0, 0.4, 0.62], side: () => [-1, -0.04, 0.38], caught: () => [0, -0.42, 0.6],
+}
+const CLEAR = 0.45, ROW = [0, 0.36, -0.36] // from the body, and from one to the next
+const G = 9.8, SAILS = 1.6, HOP = 0.38, KEEPS = 0.5, ROLLS = 3, STOPS = 7
+// How far something gets that starts with one metre a second along the ground, until it lies still.
+const travel = ({ fly, thin = 1, rolls }, high) => {
+  const dt = 1 / 60, drag = thin < 1 ? Math.exp(-dt * SAILS) : 1
+  let y = high, up = fly, v = 1, s = 0
+  for (let n = 0; n < 400; n++) {
+    up = (up - G * dt * thin) * drag; v *= drag; y += up * dt; s += v * dt
+    if (y > 0) continue
+    if (up > -0.5) break
+    y = 0; up *= -HOP; v *= KEEPS
+  }
+  return s + v / (rolls ? ROLLS : STOPS)
+}
 
 // How high the ground is where it is: what has been hit can be lain on too, and
 // nothing rolls or flies into it.
@@ -25,8 +50,9 @@ const ground = ({ p, v }, floor, { blocks, wall, top = 9, under = 0, deep = 1, s
 }
 
 export default function makeLoose(list, bind, bones, rig, contact) {
+  let flying = 0
   const all = list.map((it, i) => ({
-    ...it, i, on: true,
+    ...it, on: true, n: it.fly ? flying++ : 0, size: contact.size(it.bone),
     local: bind[it.anchor].clone().invert().multiply(bind[it.bone]),
     p: new Vector3(), v: new Vector3(), q: new Quaternion(), w: new Vector3(),
   }))
@@ -54,13 +80,16 @@ export default function makeLoose(list, bind, bones, rig, contact) {
           l.on = false
           l.sunk = sunk
           rest.premultiply(rig.matrix).decompose(l.p, l.q, d)
-          const [x, z] = WAY[kind] ?? [0, 0], [up, along] = l.fly, odd = ((l.i * 0.618 + 0.3) % 1) - 0.5
-          l.v.set(x * side * along + Math.sign(odd) * (0.55 + Math.abs(odd)), up, z * along + odd * 0.4)
+          const lies = LIES[kind]?.(hit), o = (l.n % 2 ? -1 : 1) * (kind === 'side' ? 1 : -side)
+          if (lies) {
+            const [x, z, wide] = lies, off = o * (wide + CLEAR + l.size), row = ROW[(l.n >> 1) % 3], far = travel(l, Math.max(0, -contact.under(l.bone, floor)))
+            l.v.set((x * side + (kind === 'side' ? row : off) - l.p.x) / far, l.fly, (z + (kind === 'side' ? off : row) - l.p.z) / far)
+          } else l.v.set(o * (0.6 + 0.15 * l.n), l.fly, 0.05)
           l.w.set(...(l.spin ?? [3, 2, 1]))
         }
         const falls = floor !== null, thin = l.thin ?? 1 // paper sails
-        l.v.y -= 9.8 * dt * thin
-        if (thin < 1) l.v.multiplyScalar(Math.exp(-dt * 1.6))
+        l.v.y -= G * dt * thin
+        if (thin < 1) l.v.multiplyScalar(Math.exp(-dt * SAILS))
         l.p.addScaledVector(l.v, dt)
         l.p.y += l.sunk - sunk // the root falls, it does not
         l.sunk = sunk
@@ -71,11 +100,10 @@ export default function makeLoose(list, bind, bones, rig, contact) {
         const deep = contact.under(l.bone, ground(l, floor, hit))
         if (deep <= 0) continue
         l.p.y += deep
-        if (l.v.y < -0.5) { l.v.y *= -0.38; l.v.x *= 0.7; l.v.z *= 0.7; l.w.multiplyScalar(0.6) } else {
+        if (l.v.y < -0.5) { l.v.y *= -HOP; l.v.x *= KEEPS; l.v.z *= KEEPS; l.w.multiplyScalar(0.6) } else if (l.v.y <= 0) { // else a corner has touched on the way up
           // it lies: what is round rolls on for a while, the rest settles
           l.v.y = 0
-          const slow = Math.exp(-dt * (l.rolls ? 1.4 : 6))
-          l.v.multiplyScalar(slow); l.w.multiplyScalar(Math.exp(-dt * (l.rolls ? 1.4 : 7)))
+          l.v.multiplyScalar(Math.exp(-dt * (l.rolls ? ROLLS : STOPS))); l.w.multiplyScalar(Math.exp(-dt * (l.rolls ? ROLLS : 7)))
           const own = l.flat ?? l.long
           if (own) {
             d.set(...own).applyQuaternion(l.q)

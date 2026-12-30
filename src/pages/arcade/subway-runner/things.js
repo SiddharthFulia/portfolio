@@ -33,7 +33,7 @@ function down(b, y, z, w, n = 3) {
 const net = (b, x, y, z, w, h, cols, rows) => b.sheet(Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: cols + 1 }, (_, k) => [x - w / 2 + (k / cols) * w, y + (i / rows) * h, z])))
 // Spilt paint: a flat spot with an uneven edge.
 const flat = (x, y, z) => new Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, y, z)
-const puddle = (x, z, hue, seed) => [(b) => b.at(flat(x, 0.07, z), () => b.look(hue, { glow: 0.2, gloss: 0.3 }).plate(Array.from({ length: 15 }, (_, i) => { const a = (i / 15) * Math.PI * 2, k = 0.36 + 0.09 * Math.sin(a * 3 + seed) + 0.05 * Math.sin(a * 5 + seed * 2); return [Math.cos(a) * k, Math.sin(a) * k] }), 0, 0.004, { sides: false })), [x, 0, z], { spare: true }]
+const puddle = (x, z, hue, seed) => [(b) => b.at(flat(x, 0.07, z), () => b.look(hue, { glow: 0.2, gloss: 0.3 }).plate(Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * Math.PI * 2, k = 0.37 + 0.05 * Math.sin(a * 2 + seed) + 0.045 * Math.sin(a * 5 + seed * 2) + 0.03 * Math.sin(a * 7 + seed * 3); return [Math.cos(a) * k, Math.sin(a) * k] }), 0, 0.004, { sides: false })), [x, 0, z], { spare: true }]
 
 // Every thing: what it measures, in metres from its middle on the ground, and
 // its parts, [draw, the point it turns about]. All parts together are the thing

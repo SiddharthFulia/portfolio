@@ -92,7 +92,9 @@ and Temple Runner. Each file explains its use in its first lines.
 
 What was hit answers too: `subway-runner/wreck.js` with the camera in `fall.js`,
 and `temple-runner/show.js`. `node src/pages/__tests__/codex.runnerHits.mjs`
-takes every person through every hit without a browser.
+takes every person through every hit without a browser, `codex.templeView.mjs`
+checks that nothing hides the runner after the vines, and `codex.subwayPowers.mjs`
+and `codex.templePowers.mjs` play the rounds with several power-ups at once.
 
 ---
 
