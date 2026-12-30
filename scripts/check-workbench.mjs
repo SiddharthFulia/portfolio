@@ -247,7 +247,7 @@ let links = 0
 for (const file of files) {
   // Comments may say what they like.
   let text = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{}])\/\/.*$/gm, '$1')
-  if (file.startsWith('src/tools/')) text = text.replace(/<link [^>]*>/g, '') // HTML that a tool writes for somebody else's page
+  if (file.startsWith('src/tools/')) text = text.replace(/<(?:link|a) [^>]*>/g, '') // HTML that a tool writes or reads; links of our own are <Link>
   for (const [n, about, look] of COUNTED) for (const { 0: said, 1: number, 2: plus, index } of text.matchAll(look)) {
     const line = text.slice(text.lastIndexOf('\n', index) + 1, text.indexOf('\n', index))
     if (OTHER_COUNTS[said.toLowerCase()] || (about && !about.test(line))) continue
