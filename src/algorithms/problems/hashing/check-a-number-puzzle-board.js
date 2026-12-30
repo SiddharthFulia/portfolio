@@ -364,7 +364,7 @@ bool keepsTheRules(const vector<vector<int>>& board) {
       *steps({ board }) {
         const n = board.length, size = Math.sqrt(n), names = { top: range(0, n), left: range(0, n) }, done = []
         const seen = [range(0, n).map(() => []), range(0, n).map(() => []), range(0, n).map(() => [])]
-        const tables = (tone = {}) => ({ rows: seen.map((line) => line.map((list) => [...list].sort((a, b) => a - b).join(n > 9 ? ' ' : ''))), top: range(0, n), left: ['row', 'col', 'box'], tone })
+        const tables = (tone = {}) => ({ rows: seen.map((line) => line.map((list) => [...list].sort((a, b) => a - b).join(' '))), top: range(0, n), left: ['row', 'col', 'box'], tone })
         yield { at: 'begin', say: `Wanted is a number that some row, column or box sees twice. Nothing has been read, so none of the ${n} rows, ${n} columns and ${n} boxes has seen any.`, vars: { n, size }, board: { rows: shown(board), ...names }, seen: tables() }
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
           const number = board[r][c]
