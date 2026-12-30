@@ -175,7 +175,7 @@ long long countGroups(const vector<int>& lenses, int limit) {
         for (let i = n - 1; i >= 0; i--) next[i] = lenses[i] > 1 ? i : next[i + 1]
         const shown = next.slice(0, n)
         let total = 0
-        yield { at: 'next', say: `Go through the lenses from the right and write down for each place where the next real lens stands. ${n} means that none follows.`, vars: { limit, total }, lenses: { cells: lenses, tone: { now: range(0, n).filter((i) => lenses[i] > 1) } }, next: { cells: shown } }
+        yield { at: 'next', say: `A lens of 1 changes nothing, the others are the real ones. Write down for each place where the next real lens stands, ${n} if none follows.`, vars: { limit, total }, lenses: { cells: lenses, tone: { now: range(0, n).filter((i) => lenses[i] > 1) } }, next: { cells: shown } }
         if (limit <= 1) {
           yield { at: 'none', say: `The limit is ${limit}, and every product is at least 1. So no group counts.`, vars: { limit, total }, lenses: { cells: lenses, tone: { bad: range(0, n) } }, next: { cells: shown } }
           return 0

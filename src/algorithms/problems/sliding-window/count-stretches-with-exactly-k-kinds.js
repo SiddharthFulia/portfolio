@@ -185,7 +185,7 @@ long long countPeriods(const vector<int>& soups, int k) {
           const count = new Map(), first = limit === k
           let left = 0, total = 0
           const vars = () => (first ? { limit, total } : { limit, total, before: sums[0] })
-          yield { at: ['rounds', 'begin'], say: first ? `First round: count all periods with at most ${soupsOf(k)}.` : limit ? `Second round: count the periods with at most ${soupsOf(limit)}. They were counted in ${sums[0]} as well and have to go.` : 'Second round: at most 0 soups. No day fits, so the window stays empty.', vars: vars(), soups: { cells: soups }, count: { pairs: [] } }
+          yield { at: ['rounds', 'begin'], say: first ? `First round: count all periods with at most ${soupsOf(k)}. In a window that fits, a period can begin on each of its days.` : limit ? `Second round: count the periods with at most ${soupsOf(limit)}. They were counted in ${sums[0]} as well and have to go.` : 'Second round: at most 0 soups. No day fits, so the window stays empty.', vars: vars(), soups: { cells: soups }, count: { pairs: [] } }
           for (let right = 0; right < n; right++) {
             const soup = soups[right], start = left
             count.set(soup, (count.get(soup) ?? 0) + 1)
@@ -305,7 +305,7 @@ long long countPeriods(const vector<int>& soups, int k) {
         const n = soups.length, count = new Map()
         let left = 0, spare = 0, total = 0
         const draw = (at, say, right, tone) => ({ at, say, vars: { left, right, spare, total }, soups: { cells: soups, at: { left, right }, span: { spare: [left - spare, left - 1], window: [left, right] }, tone: { gone: range(0, left - spare), ...tone } }, count: { pairs: count, tone: count.has(soups[right]) ? { now: [soups[right]] } : {} } })
-        yield { at: 'begin', say: `The window is empty, and there is no spare day. We wait for ${soupsOf(k)}.`, vars: { left, spare, total }, soups: { cells: soups }, count: { pairs: [] } }
+        yield { at: 'begin', say: `We wait for ${soupsOf(k)}. A spare day is one at the front of the window whose soup comes again later. There is none yet.`, vars: { left, spare, total }, soups: { cells: soups }, count: { pairs: [] } }
         for (let right = 0; right < n; right++) {
           const soup = soups[right]
           count.set(soup, (count.get(soup) ?? 0) + 1)

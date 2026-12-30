@@ -44,7 +44,7 @@ export default {
     views: { belt: { type: 'row', label: 'belt' }, word: { type: 'row', label: 'word', index: false } },
     *steps({ belt, word }) {
       const draw = (say, tone = {}, grab, below = {}) => ({ say, belt: { cells: belt, tone, span: grab ? { grab } : {} }, word: { cells: word, tone: below } })
-      yield draw('Ten letters lie on the belt. The arm always lifts four neighbours, because “soon” has four letters.')
+      yield draw('Ten letters lie on the belt, and the arm lifts four neighbours at a time. We look for the places where these are the letters of “soon”.')
       yield draw('At place 2 it lifts “soon” as it stands. That fits.', { good: [2, 3, 4, 5] }, [2, 5], { good: [0, 1, 2, 3] })
       yield draw('At place 0 it lifts n, o, s, o. In another order that is “soon” as well, so place 0 counts too.', { good: [0, 1, 2, 3] }, [0, 3], { good: [0, 1, 2, 3] })
       yield draw('At place 4 it lifts o, n, s, n. There is an n too many and an o is missing, so this does not count.', { pair: [4, 5, 6], bad: [7] }, [4, 7], { pair: [0, 1, 3], bad: [2] })

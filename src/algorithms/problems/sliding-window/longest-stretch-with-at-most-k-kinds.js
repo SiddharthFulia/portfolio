@@ -43,7 +43,7 @@ export default {
     views: { zones: { type: 'row', label: 'zone of each stop' }, ticket: { type: 'set', label: 'zones on the ticket' } },
     *steps({ zones }) {
       const draw = (say, tone = {}, ride, ticket = [], chips = {}) => ({ say, zones: { cells: zones, tone, span: ride ? { ride } : {} }, ticket: { cells: ticket, tone: chips } })
-      yield draw('Nine stops of a tram line. Each number is the fare zone of a stop, and your ticket is good for two zones.')
+      yield draw('Nine stops of a tram line, each number is a fare zone. Your ticket is good for two zones, and you want to ride as far as possible.')
       yield draw('From place 0 you can ride three stops, through the zones 1 and 2. Zone 3 would be the third one.', { pair: [0, 1, 2], bad: [3] }, [0, 2], [1, 2])
       yield draw('Coming back to a zone costs nothing: from place 2 the tram goes from 1 to 3, back to 1, and to 3 again.', { good: [2, 3, 4, 5, 6] }, [2, 6], [1, 3])
       yield draw('A ride cannot leave stops out. Zone 4 lies in the way to the last stop in zone 3.', { pair: [2, 3, 4, 5, 6], bad: [7], gone: [8] }, [2, 6], [1, 3])
@@ -298,7 +298,7 @@ int longestRide(const vector<int>& zones, int k) {
           const over = last.size > k
           if (over) {
             const [old, place] = [...last][0]
-            yield { at: 'move', say: `Zone ${zone} goes to the end of the map as number ${last.size}, one too many. Zone ${old} stands in front, it was last seen at place ${place}.`, vars: { left, right, best }, zones: { cells: zones, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left), pair: range(left, right), now: [right], bad: [place] } }, last: { pairs: last, tone: { now: [zone], bad: [old] } } }
+            yield { at: 'move', say: `Zone ${zone} goes to the end of the map as number ${last.size}, one too many. Zone ${old} stands in front: last seen at place ${place}, it is the first one that a window can lose.`, vars: { left, right, best }, zones: { cells: zones, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left), pair: range(left, right), now: [right], bad: [place] } }, last: { pairs: last, tone: { now: [zone], bad: [old] } } }
             last.delete(old)
             left = place + 1
           }

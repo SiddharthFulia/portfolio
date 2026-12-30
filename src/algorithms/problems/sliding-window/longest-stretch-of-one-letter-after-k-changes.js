@@ -44,7 +44,7 @@ export default {
     views: { flags: { type: 'row', label: 'flags' } },
     *steps({ flags }) {
       const draw = (say, tone = {}, row, cells = flags) => ({ say, flags: { cells, tone, span: row ? { row } : {} } })
-      yield draw('Nine flags on a line, each letter is a colour. You have one spare flag in any colour you need.')
+      yield draw('Nine flags on a line, each letter is a colour. We look for the longest row of one colour, and one flag may be replaced.')
       yield draw('As it hangs, no colour comes to more than two in a row.', { pair: [3, 4, 7, 8] })
       yield draw('Red comes to three when an R takes the place of the Y. The next flag is a B, and no spare one is left.', { pair: [0, 2], now: [1], bad: [3] }, [0, 2], 'RRRBBGBRR')
       yield draw('Five flags such as these do not count: two of them would have to be replaced, the G and an R.', { bad: [5, 7], pair: [3, 4, 6] }, [3, 7])
@@ -306,7 +306,7 @@ int longestRow(const string& flags, int k) {
         const n = flags.length, count = new Map()
         let left = 0, most = 0
         const draw = (at, say, right, tone) => ({ at, say, vars: { left, right, most, k }, flags: { cells: flags, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left), ...tone } }, count: { pairs: count, tone: { now: [flags[right]] } } })
-        yield { at: 'begin', say: `The window is empty and \`most\` is 0. It may be at most ${k ? `${k} longer` : 'as long'} ${k ? 'than' : 'as'} \`most\`.`, vars: { left, most, k }, flags: { cells: flags }, count: { pairs: [] } }
+        yield { at: 'begin', say: `\`most\` counts the commonest colour in the window, now 0. All other flags in it have to be replaced, so they may be ${k ? `${k} at most` : 'none'}.`, vars: { left, most, k }, flags: { cells: flags }, count: { pairs: [] } }
         for (let right = 0; right < n; right++) {
           const flag = flags[right], before = most
           count.set(flag, (count.get(flag) ?? 0) + 1)
@@ -314,14 +314,14 @@ int longestRow(const string& flags, int k) {
           const long = right - left + 1, real = Math.max(...count.values())
           const size = most > before ? `${flag} is there ${most} ${most === 1 ? 'time' : 'times'}, a new record for \`most\`.` : `${flag} makes ${count.get(flag)}, \`most\` stays ${most}${real < most ? ', a count of the past' : ''}.`
           if (long - most <= k) {
-            yield draw(['count', 'end'], `${size} Length ${long} less ${most} is ${long - most}, not more than ${k}. The window may keep ${long}.`, right, { good: range(left, right + 1) })
+            yield draw(['count', 'end'], `${size} Of ${flagsOf(long)} that leaves ${long - most} to replace${long > most ? `, and ${k} ${k === 1 ? 'is' : 'are'} allowed` : ''}. The window keeps ${long}.`, right, { good: range(left, right + 1) })
             continue
           }
-          yield draw('count', `${size} Length ${long} less ${most} is ${long - most}, more than ${k}. This flag cannot make the window longer.`, right, { bad: [right], pair: range(left, right) })
+          yield draw('count', `${size} Of ${flagsOf(long)} that leaves ${long - most} to replace, but only ${k} ${k === 1 ? 'is' : 'are'} allowed. The window cannot grow.`, right, { bad: [right], pair: range(left, right) })
           const out = flags[left]
           count.set(out, count.get(out) - 1)
           left++
-          yield { at: 'slide', say: `So the ${out} at place ${left - 1} leaves on the left. The window moves on and keeps its length of ${long - 1}.`, vars: { left, right, most, k }, flags: { cells: flags, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left - 1), bad: [left - 1], pair: range(left, right + 1) } }, count: { pairs: count, tone: { bad: [out] } } }
+          yield { at: 'slide', say: `So the ${out} at place ${left - 1} leaves. A window shorter than ${long - 1} could not beat what was found, so it only moves on.`, vars: { left, right, most, k }, flags: { cells: flags, at: { left, right }, span: { window: [left, right] }, tone: { gone: range(0, left - 1), bad: [left - 1], pair: range(left, right + 1) } }, count: { pairs: count, tone: { bad: [out] } } }
         }
         yield { at: 'end', say: `The window stands at the end and reaches from place ${left} to ${n - 1}. Its length is the answer: ${n} − ${left} = ${n - left}.`, vars: { left, most, k }, flags: { cells: flags, span: { window: [left, n - 1] } }, count: { pairs: count } }
         return n - left

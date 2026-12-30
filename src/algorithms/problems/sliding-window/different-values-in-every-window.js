@@ -42,7 +42,7 @@ export default {
     views: { birds: { type: 'row', label: 'species of each bird' }, screen: { type: 'row', label: 'what the screen shows', index: false } },
     *steps({ birds }) {
       const draw = (say, tone = {}, window, screen = [], now = []) => ({ say, birds: { cells: birds, tone, span: window ? { window } : {} }, screen: { cells: range(0, 5).map((i) => screen[i] ?? null), tone: { good: now } } })
-      yield draw('Seven birds. Equal numbers mean the same species. The screen always looks at the last three birds.')
+      yield draw('Seven birds, equal numbers mean the same species. The screen shows how many different species were among the last three birds.')
       yield draw('After two birds it shows nothing yet, because three are needed.', { bad: [0, 1] })
       yield draw('Now there are three: 4, 7 and 4. The 4 is there twice and counts once, so the screen shows 2.', { pair: [0, 2], good: [1] }, [0, 2], [2], [0])
       yield draw('One bird further it is 7, 4, 4. Again 2.', { pair: [2, 3], good: [1], gone: [0] }, [1, 3], [2, 2], [1])

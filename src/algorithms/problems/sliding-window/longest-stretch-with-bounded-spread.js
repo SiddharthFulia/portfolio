@@ -61,7 +61,7 @@ export default {
     views: { heights: { type: 'row', bars: true, label: 'heights' } },
     *steps({ heights, d }) {
       const draw = (say, tone = {}, span = {}, vars = {}) => ({ say, vars: { d, ...vars }, heights: { cells: heights, tone, span } })
-      yield draw('Eight heights, one for each minute. In a level stretch the highest and the lowest may be at most 6 metres apart.')
+      yield draw('Eight heights, one a minute. We look for the longest stretch in which the highest and the lowest are at most 6 metres apart.')
       yield draw('32 and 26 are 6 apart. That is just allowed.', { good: [1, 2] }, { stretch: [1, 2] }, { spread: 6 })
       yield draw('With the 35 before them it is 35 − 26 = 9. Each step is 6 at most, but this stretch is not level.', { bad: [0, 2], pair: [1] }, { stretch: [0, 2] }, { spread: 9 })
       yield draw('The first and the last value alone do not decide either: 35 and 36 are close, but 26 lies between them.', { pair: [0, 6], bad: [2] }, { stretch: [0, 6] }, { spread: 10 })
@@ -357,8 +357,8 @@ int longestLevel(const vector<int>& heights, int d) {
           while (rising.length && heights[rising.at(-1)] >= h) large.unshift(heights[rising.pop()])
           falling.push(right)
           rising.push(right)
-          const some = (list, word) => (list.length ? ` ${list.length > 4 ? `${list.length} values` : listed(list)} can no longer be the ${word}.` : '')
-          const news = `${h} comes in.${some(small, 'highest')}${some(large, 'lowest')}`
+          const some = (list, word, reason = true) => (list.length ? ` ${list.length > 3 ? `${list.length} values` : listed(list)} can no longer be the ${word}${reason ? `, ${h} stays longer` : ''}.` : '')
+          const news = `${h} comes in.${some(small, 'highest')}${some(large, 'lowest', !small.length)}`
           let a = heights[falling[0]], b = heights[rising[0]]
           const wide = a - b > d
           if (wide) {

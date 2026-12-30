@@ -45,7 +45,7 @@ export default {
     views: { cards: { type: 'row', label: 'points on the cards' } },
     *steps({ cards }) {
       const draw = (say, tone = {}, vars = {}) => ({ say, vars, cards: { cells: cards, tone } })
-      yield draw('Six cards with points on them, one of them below 0. You have to take exactly three.')
+      yield draw('Six cards with points on them, one of them below 0. You take exactly three and want as many points as possible.')
       yield draw('Only the first and the last card can be taken, now the 4 or the 1.', { now: [0, 5] })
       yield draw('Say you take the 4. Then the 3 is the first one, and you choose between the 3 and the 1.', { good: [0], now: [1, 5] }, { points: 4 })
       yield draw('The 9 cannot be taken as long as the 1 lies behind it. Picking the three best cards is not allowed.', { good: [0], bad: [4], now: [1, 5] }, { points: 4 })
