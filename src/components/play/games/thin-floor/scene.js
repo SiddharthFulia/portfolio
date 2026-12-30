@@ -14,7 +14,7 @@ import makeTiles from './tiles.js'
 import makeWorld from './worlds.js'
 
 const { floorOf, turned, under, look } = game
-const { JUMP, WIND, COOL, HUB, WIDE, READY } = look
+const { JUMP, FALL, WIND, COOL, HUB, WIDE, READY } = look
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const mix = (a, b, k) => a + (b - a) * k
 const within = (v, most) => v - Math.min(most, Math.max(-most, v)) // as near to the middle as it may be with v still in the picture
@@ -46,7 +46,7 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
   stage.air(sky.back, ...sky.fog)
   if (name === 'clockwork') scene.environment = shine()
 
-  let time = 0, away = 20, high = 1, upper = 1, watching = me, fellAt = 0, hud = '', started = false, walked = 0, round = 0, wonAt = 0
+  let time = 0, away = 20, high = 1, upper = 1, watching = me, fellAt = 0, hud = '', started = false, walked = 0, round = 0, wonAt = 0, ended = 0
   const aim = new Vector3(), eye = new Vector3(), spot = new Vector3(), was = Array.from({ length: seats }, () => null)
 
   function fit() {
@@ -107,8 +107,12 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
     tiles.step = mine ? mine.step : step
     tiles.update(mine, { s, step }, dt)
 
+    const over = !!f && !!game.over(f.next)
+    ended = over ? ended + dt : 0
+
     list.forEach((p, i) => {
       const own = i === me, state = own && f?.mine ? f.mine : s, ground = p.in ? groundUnder(state, p) : null
+      if (over && p.in) p = rest(p, ground)
       // The rings are drawn where they are for me: the others ride along on theirs.
       if (!own && mine && floor.turns && p.in) p = ride(p, i, mine.step, step, dt)
       const foreseen = !own && !!f?.mine && !p.stun && f.mine.people[i].stun > 0 && f.mine.people[i].by === me
@@ -134,6 +138,12 @@ export default function makeScene(canvas, { live, looks, me, labels, onHud, onLo
     const told = { round: now.round, rounds: now.rounds, phase: now.end ? 'end' : now.t < now.go ? 'ready' : 'run', standing, out: me >= 0 && !!fellAt, watching: watching === me ? -1 : watching, won: now.end ? now.won : -1, list: list.map((p) => ({ on: p.on, in: !lost(p), wins: p.wins })) }
     const text = JSON.stringify(told)
     if (text !== hud) { hud = text; onHud(told) }
+  }
+
+  // The match is over and the numbers stand still: whoever is in the air comes down, whoever runs stops.
+  function rest(p, ground) {
+    const y = p.ground ? p.y : Math.max(ground ?? -99, p.y + p.vy * ended - (FALL * ended * ended) / 2)
+    return { ...p, y, vx: 0, vz: 0, vy: p.vy - FALL * ended, ground: p.ground || y === ground, in: y > world.deep }
   }
 
   const rides = Array(seats).fill(0)
