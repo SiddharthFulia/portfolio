@@ -26,8 +26,10 @@
   font-size: min(20vw, 44svh); color: color-mix(in srgb, rgb(var(--ink-1-c)) 94%, var(--rose));
 }
 .lodge-name .text-grad { padding-bottom: 0.2em; margin-bottom: -0.2em; background-image: linear-gradient(100deg, color-mix(in srgb, #f6b23c 62%, white), color-mix(in srgb, var(--rose) 58%, white) 55%, color-mix(in srgb, var(--fuchsia) 58%, white)); }
-.lodge-intro { position: absolute; left: 0; right: 0; bottom: clamp(20px, 5svh, 48px); display: grid; justify-items: center; gap: 14px; padding: 0 20px; text-align: center; }
-.lodge-intro p { max-width: 64ch; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.45; text-shadow: 0 1px 14px rgb(var(--bg-c) / 0.8); text-wrap: balance; }
+.lodge-intro { position: absolute; left: 0; right: 0; bottom: clamp(20px, 5svh, 48px); display: grid; justify-items: center; gap: 14px; padding: 0 20px; text-align: center; isolation: isolate; }
+/* The snow under the words lies in the dark, or white would stand on white. */
+.lodge-intro::before { content: ""; position: absolute; z-index: -1; inset: -13svh 0 -160px; background: linear-gradient(transparent, rgb(var(--bg-c) / 0.66) 14svh, rgb(var(--bg-c) / 0.9)); }
+.lodge-intro p { max-width: 64ch; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.45; text-wrap: balance; }
 .lodge-enter.sid-btn { min-height: 52px; padding-inline: 30px; font-size: 1.0625rem; font-weight: 600; border-radius: 999px; }
 
 /* ── Inside: the card ── */

@@ -115,7 +115,7 @@ export function createWalk(els, say, { room: startRoom, lite }) {
     const dt = Math.max(0.008, cam.dt), d = [0, 1, 2].map((i) => (cam.eye[i] - was.eye[i]) / dt);
     const go = -d[2], pan = ((cam.yaw - was.yaw) / dt) * SHUTTER;
     const to = go > 0.05 ? onScreen(cam.view, cam, [0.5 + d[0] / go / 2 / cam.view.deep[0], 0.5, 30]) : null;
-    return [to ? clamp(to[0], -1, 2) : 0.5, to ? 1 - clamp(to[1], -1, 2) : 0.5, clamp((go * SHUTTER) / 1.6, -0.3, 0.3), clamp((pan * cam.fit[0]) / 2 / cam.view.deep[0], -0.35, 0.35)];
+    return [to ? clamp(to[0], -1, 2) : 0.5, to ? 1 - clamp(to[1], -1, 2) : 0.5, clamp((go * SHUTTER) / 1.6, -0.18, 0.18), clamp((pan * cam.fit[0]) / 2 / cam.view.deep[0], -0.22, 0.22)];
   };
   const trail = [null, null];
   const blurOf = (slot, cam, dt) => {
