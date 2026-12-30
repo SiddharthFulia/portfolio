@@ -29,11 +29,21 @@ const OUT = `${ORIGIN}/way-out`
 
 // ── Answers of the server ────────────────────────────────────────────
 const result = (more) => ({ status: 200, json: { status: true, message: 'OK', data: { stdout: 'hi\n', stderr: '', exit_code: 0, compile_output: '', runtime_ms: 12, language: 'cpp', version: '1.2', cached: false, ...more } } })
+const broken = (more) => result({ exit_code: 1, stdout: '', ended: 'compile', note: '', problems: [], ...more })
+const GCC = "file0.code.c: In function 'main':\nfile0.code.c:1:17: error: unknown type name 'fdsfds'\n    1 | int main(void) {fdsfds\n      |                 ^~~~~~\nchmod: cannot access 'a.out': No such file or directory\n"
 const ANSWERS = [
   { name: 'a plain answer', reply: result(), want: /It ran[\s\S]*hi/ },
   { name: 'HTML in the output', reply: result({ stdout: MARK }), want: /<img src=x onerror=/ },
   { name: 'HTML in the errors', reply: result({ ran: false, exit_code: 1, stdout: '', stderr: MARK, compile_output: MARK }), want: /<script>window\.broken=1/ },
   { name: 'HTML in the small print', reply: result({ version: MARK, language: MARK }), want: /It ran/ },
+  { name: 'errors with their lines', reply: broken({ compile_output: 'Line 1, column 5: error: no such thing', problems: [{ line: 1, column: 5, kind: 'error', message: 'no such thing' }, { line: 9, column: 1, kind: 'warning', message: 'only a hint' }] }), want: /It doesn't compile[\s\S]*Line 1[\s\S]*no such thing/, not: /only a hint/ },
+  { name: 'errors that are HTML', reply: broken({ compile_output: MARK, problems: [{ line: 1, column: null, kind: 'error', message: MARK }], note: MARK }), want: /Line 1[\s\S]*<script>window\.broken=1/ },
+  { name: 'errors in places that are not there', reply: broken({ ended: 'error', stderr: 'x', problems: [{ line: 999_999, column: 1e9, kind: 'error', message: 'far away' }, { line: -4, column: 'x', kind: 7, message: 'no place' }, null, 'x', { line: 1.5 }, { line: { a: 1 }, message: ['y'] }] }), want: /It stopped with an error[\s\S]*far away[\s\S]*no place/ },
+  { name: 'a hundred thousand errors', reply: broken({ compile_output: 'x', problems: Array.from({ length: 100_000 }, (_, i) => ({ line: i + 1, column: 1, kind: 'error', message: 'many '.repeat(20) })) }), want: /Show all 20/ },
+  { name: 'errors that are not a list', reply: broken({ problems: { line: 1 }, stderr: 'some words', compile_output: '' }), want: /some words/ },
+  { name: 'the answer of an older server', reply: result({ exit_code: 1, stdout: '', stderr: GCC + GCC, compile_output: GCC + GCC }), want: /It doesn't compile[\s\S]*Line 1[\s\S]*unknown type name 'fdsfds'/, not: /file0|a\.out|chmod/ },
+  { name: 'an older server, too much printed', reply: result({ exit_code: 1, stdout: '', stderr: 'The program was stopped because it printed too much.', compile_output: 'The program was stopped because it printed too much.' }), want: /It printed too much/ },
+  { name: 'nothing printed', reply: result({ stdout: '' }), want: /It ran and printed nothing\./ },
   { name: 'a million lines', reply: result({ stdout: 'line\n'.repeat(1_000_000) }), want: /line[\s\S]*[Ss]hortened/ },
   { name: 'one line of five million letters', reply: result({ stdout: 'x'.repeat(5_000_000) }), want: /xxx[\s\S]*[Ss]hortened/ },
   { name: 'colours for a terminal', reply: result({ stdout: '\u001b[31mred\u001b[0m\u001b]0;title\u0007 and \u001b[2J\u001b[1;1Hplain\u0000\u0008' }), want: /red and plain/, not: /\[31m|\[2J|title/ },
@@ -148,7 +158,7 @@ const PANELS = {
       const button = page.locator('button.ant-btn-primary', { hasText: /^Run$/ }).first()
       await button.click()
     },
-    done: 'section[aria-label*="Knapsack"] pre[role=tabpanel]',
+    done: 'section[aria-label*="Knapsack"] [data-run]',
     shown: 'section[aria-label*="Knapsack"]',
   },
   steps: { // "Step through" in the lessons: Python in the browser
