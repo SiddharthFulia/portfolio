@@ -455,7 +455,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
                     <input id="mesh-ref" type="text" inputMode="url" value={referenceImageUrl} onChange={e => setReferenceImageUrl(e.target.value)}
                       placeholder="https://" disabled={isWorking} className="min-w-0 flex-1" />
                     <input ref={pictureInput} type="file" accept="image/*" aria-label="Picture file" onChange={handleReferenceImageFile} disabled={isWorking || imageUploading} className="!hidden" />
-                    <Button className="!mt-1.5 !h-[44px]" icon={<UploadOutlined />} loading={imageUploading} disabled={isWorking} onClick={() => pictureInput.current?.click()}>Upload</Button>
+                    <Button className="!mt-1.5 !min-h-[44px]" icon={<UploadOutlined />} loading={imageUploading} disabled={isWorking} onClick={() => pictureInput.current?.click()}>Upload</Button>
                   </div>
                   {referenceImageUrl && (
                     <div className="mt-3 flex items-center gap-3">
@@ -503,7 +503,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
                     <label className="shape-field" htmlFor="mesh-seed">Seed, for the same result again</label>
                     <div className="shape-field shape-row">
                       <input id="mesh-seed" type="number" value={seed} onChange={e => setSeed(parseInt(e.target.value, 10) || 0)} disabled={isWorking} className="min-w-0 flex-1" />
-                      <Button className="!mt-1.5 !h-[44px]" icon={<RetweetOutlined />} disabled={isWorking} onClick={() => setSeed(randomSeed())}>New</Button>
+                      <Button className="!mt-1.5 !min-h-[44px]" icon={<RetweetOutlined />} disabled={isWorking} onClick={() => setSeed(randomSeed())}>New</Button>
                     </div>
                   </div>
                   <Dial label="How closely it follows the words" value={guidance} min={1} max={30} step={0.5} disabled={isWorking} onChange={setGuidance} />

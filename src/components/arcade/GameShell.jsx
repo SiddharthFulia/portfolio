@@ -648,7 +648,7 @@ export default function GameShell({
               <div className={`game-goal rounded-2xl border border-line bg-surface-1/50 p-4 ${GOAL_BELOW.has(category) ? '' : 'max-lg:hidden'}`}>
                 <h2 className="text-sm font-semibold text-ink-1">Goal</h2>
                 <p className="mt-1 text-sm leading-relaxed text-ink-2">{rules[0].body}</p>
-                <Button className="mt-3 !h-11 lg:!h-9" onClick={() => setRulesOpen(true)}>All rules</Button>
+                <Button className="mt-3 !min-h-[44px] lg:!min-h-[36px]" onClick={() => setRulesOpen(true)}>All rules</Button>
               </div>
             )}
             {subtitle && <p className="hidden lg:block text-xs text-ink-2 leading-relaxed px-1">{subtitle}</p>}

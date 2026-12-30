@@ -141,7 +141,7 @@ export default function AudioRecorder({ onComplete, maxSeconds = 60, compact = f
   if (state === 'recording') {
     return (
       <div className={`${box} flex items-center gap-4`}>
-        <Button variant="danger" className="!h-14 !min-h-[56px] !w-14 !min-w-[56px] shrink-0 !rounded-full !p-0" onClick={stop} aria-label="Stop recording">
+        <Button variant="danger" className="!min-h-[56px] !w-14 !min-w-[56px] shrink-0 !rounded-full !p-0" onClick={stop} aria-label="Stop recording">
           <span aria-hidden className="block h-[18px] w-[18px] rounded-[5px] bg-current" />
         </Button>
         <span ref={meter} aria-hidden className="flex h-10 min-w-0 flex-1 items-center gap-[3px]">

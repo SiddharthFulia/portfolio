@@ -99,7 +99,7 @@ function Words({ id, name, data, error, retry, narrow, children }) {
 }
 
 const Step = ({ dir, onClick, disabled }) => (
-  <Button variant="secondary" aria-label={dir < 0 ? 'The one before' : 'The next one'} disabled={disabled} onClick={onClick} className="!h-12 min-h-[48px] !w-12 !rounded-full !p-0">
+  <Button variant="secondary" aria-label={dir < 0 ? 'The one before' : 'The next one'} disabled={disabled} onClick={onClick} className="!min-h-[48px] !w-12 !rounded-full !p-0">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mx-auto h-5 w-5"><path d={dir < 0 ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'} /></svg>
   </Button>
 )

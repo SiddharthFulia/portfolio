@@ -368,12 +368,12 @@ export default function Reaction() {
               ) : (
                 <>
                   <div className="rx-word">{panelLabel()}</div>
-                  {state === 'idle' && trials.length === 0 && <Button variant="primary" size="large" className="!h-12 !px-8 font-bold" onClick={start}>Start {trialLen} trials</Button>}
-                  {state === 'failed' && <Button variant="primary" size="large" className="!h-12 !px-8 font-bold" onClick={start}>Try again</Button>}
+                  {state === 'idle' && trials.length === 0 && <Button variant="primary" size="large" className="!min-h-[48px] !px-8 font-bold" onClick={start}>Start {trialLen} trials</Button>}
+                  {state === 'failed' && <Button variant="primary" size="large" className="!min-h-[48px] !px-8 font-bold" onClick={start}>Try again</Button>}
                   {state === 'done' && (
                     <>
                       <NewBest row />
-                      <Button variant="primary" size="large" className="!h-12 !px-8 font-bold" onClick={start}>Play again</Button>
+                      <Button variant="primary" size="large" className="!min-h-[48px] !px-8 font-bold" onClick={start}>Play again</Button>
                     </>
                   )}
                 </>

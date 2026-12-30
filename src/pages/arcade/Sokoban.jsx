@@ -602,7 +602,7 @@ export default function Sokoban() {
             <div className="sk-levels" data-lenis-prevent>
               <div className="sk-head">
                 <h2>Pick a level</h2>
-                <Button className="!h-11" icon={<PencilRuler size={16} aria-hidden="true" />} onClick={() => setShowEditor(true)}>Make a level</Button>
+                <Button className="!min-h-[44px]" icon={<PencilRuler size={16} aria-hidden="true" />} onClick={() => setShowEditor(true)}>Make a level</Button>
               </div>
               <div className="sk-list">
                 {RAW_LEVELS.map((raw, i) => (
@@ -628,8 +628,8 @@ export default function Sokoban() {
                   spellCheck={false}
                 />
                 <div className="mt-3 flex gap-2 flex-wrap">
-                  <Button variant="primary" size="large" className="!h-11" onClick={tryLoadEditor}>Play it</Button>
-                  <Button size="large" className="!h-11" onClick={() => setShowEditor(false)}>Cancel</Button>
+                  <Button variant="primary" size="large" className="!min-h-[44px]" onClick={tryLoadEditor}>Play it</Button>
+                  <Button size="large" className="!min-h-[44px]" onClick={() => setShowEditor(false)}>Cancel</Button>
                   <button
                     type="button"
                     onClick={() => {
@@ -638,7 +638,7 @@ export default function Sokoban() {
                         setTimeout(() => setShared(false), 1500)
                       }).catch(() => {})
                     }}
-                    className="min-h-11 px-4 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
+                    className="min-h-[44px] px-4 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
                   >{shared ? 'Link copied' : 'Copy share link'}</button>
                 </div>
               </div>

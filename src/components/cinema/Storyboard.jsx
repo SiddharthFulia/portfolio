@@ -307,7 +307,7 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button size="large" variant="subtle" className="!h-12" onClick={onDiscard}>Discard draft</Button>
+          <Button size="large" variant="subtle" className="!min-h-[48px]" onClick={onDiscard}>Discard draft</Button>
           <Button variant="primary" className="vs-go flex-1 sm:flex-none" onClick={onStart} loading={creating} icon={<VideoCameraOutlined />}>Render the film</Button>
         </div>
       </header>

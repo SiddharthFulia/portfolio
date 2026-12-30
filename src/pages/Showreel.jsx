@@ -156,10 +156,10 @@ export default function Showreel() {
           Every clip on this page began as a written sentence and was made by the models in this studio.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button variant="primary" size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>
+          <Button variant="primary" size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>
             Make a clip <ArrowRightOutlined />
           </Button>
-          <Button size="large" className="glass !h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>
+          <Button size="large" className="glass !min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>
             Plan a longer film
           </Button>
         </div>
@@ -229,10 +229,10 @@ export default function Showreel() {
       <section className="mx-auto w-full max-w-container px-5 py-24 text-center sm:px-8 sm:py-32">
         <h2 className="reel-title">Now make <span className="serif-accent text-grad">yours.</span></h2>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Button variant="primary" size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>Make a clip</Button>
-          <Button size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>Plan a film</Button>
-          <Button size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/3d/splat")}>Walk through a splat</Button>
-          <Button size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/3d/room")}>Design a room</Button>
+          <Button variant="primary" size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>Make a clip</Button>
+          <Button size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>Plan a film</Button>
+          <Button size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/3d/splat")}>Walk through a splat</Button>
+          <Button size="large" className="!min-h-[48px] !px-6 !font-semibold" onClick={() => navigate("/ai/3d/room")}>Design a room</Button>
         </div>
       </section>
     </div>
