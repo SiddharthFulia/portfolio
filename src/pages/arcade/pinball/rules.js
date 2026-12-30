@@ -10,6 +10,12 @@
 export const W = 420, H = 680
 export const GRAVITY = 0.32, BALL_R = 9, AIR = 0.9985
 export const MAX_PLUNGE = 27 // enough to clear the top arch at full charge
+// The plunger is back far enough for a real shot after a tenth of a second
+// (SOFT) and all the way after three quarters. A click is no aim: it gives a
+// good shot up to the bumpers.
+const SOFT = 16, QUICK = 6, FULL = 45, CLICK = 150, GOOD = 26
+const slower = (MAX_PLUNGE - SOFT) / (FULL - QUICK)
+export const pullOf = (ms) => (ms < CLICK ? GOOD : Math.min(MAX_PLUNGE, SOFT + (ms * 0.06 - QUICK) * slower))
 export const TILT_STEPS = 300, NUDGE_STEPS = 240
 export const MULTI = 3 // so often in one game
 
@@ -177,7 +183,7 @@ export function step(s, hands, tell) {
   })
 
   if (s.waiting && s.balls.length) {
-    if (hands.pull) s.pull = Math.min(MAX_PLUNGE, s.pull + 0.6)
+    if (hands.pull) s.pull = Math.min(MAX_PLUNGE, s.pull + (s.pull < SOFT - 0.1 ? SOFT / QUICK : slower))
     else if (s.pull > 0) {
       const b = s.balls[0], power = s.pull
       b.vy = -power; b.vx = s.any() - 0.5

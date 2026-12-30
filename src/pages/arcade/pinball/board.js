@@ -12,18 +12,19 @@ import strike from '../../../components/arcade/matter'
 import { getSfx } from '../../../components/arcade/sfx'
 import stageCanvas from '../../../components/arcade/stageCanvas'
 import makeParts, { DRUMS } from './parts.js'
-import { BUMPERS, H, TILT_STEPS, W, newGame, nudge, step, towards } from './rules.js'
+import { BUMPERS, H, TILT_STEPS, W, newGame, nudge, pullOf, step, towards } from './rules.js'
 import { DIAL, LANES, OTHER_AT, SCORE, STARS, SUN, lampsOf, paintRoom, paintTable } from './table.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const finger = window.matchMedia('(pointer: coarse)')
+const TAP = 4 // steps a flipper stays up at least, however short the press
 const near = (v, to, by) => (Math.abs(to - v) < 0.004 ? to : v + (to - v) * Math.min(1, by))
 
 export default function makeBoard(canvas, area, host) {
   const ctx = canvas.getContext('2d'), sfx = getSfx(), feel = makeFeel(), parts = makeParts(), due = fixedSteps()
   const view = stageCanvas(canvas, W, H, { box: [0, -9, W, H + 13], up: 0.4, redraw: () => draw(1) })
   const roll = sfx.going({ filterFreq: 190, filterQ: 0.6 })
-  const hands = { left: false, right: false, pull: false }
+  const hands = { left: false, right: false, pull: false }, taps = { left: 0, right: 0 }
   let s, look, mode = 'ready', last = 0, raf = 0, ended = 0, shown = '', told = 0, k = 0
 
   const done = () => mode === 'over' || mode === 'won' // won: the dial was lit once at least
@@ -203,7 +204,8 @@ export default function makeBoard(canvas, area, host) {
       for (let i = 0; i < steps && !s.over; i++) {
         for (const b of s.balls) { b.px = b.x; b.py = b.y }
         s.flips.forEach((f) => { f.was = f.at })
-        step(s, hands, tell)
+        step(s, { left: hands.left || taps.left > 0, right: hands.right || taps.right > 0, pull: hands.pull }, tell)
+        taps.left--; taps.right--
       }
       if (hands.pull && s.waiting && s.pull < 26.5 && Math.floor(s.pull / 3) !== look.pull) { look.pull = Math.floor(s.pull / 3); sfx.noise({ dur: 0.03, gain: 0.03 + s.pull * 0.0016, filterFreq: 900 + s.pull * 60, filter: 'bandpass', filterQ: 2 }) }
       if (s.over) { ended = now; sfx.beep({ freq: 220, type: 'triangle', dur: 0.7, gain: 0.08, sweep: -150 }); bells([523, 440, 349, 262], 0.16, 0.6); setMode(s.multi ? 'won' : 'over') }
@@ -279,11 +281,23 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── Hands ───────────────────────────────────────── */
   const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'pull', ArrowDown: 'pull', KeyN: 'nudge', Enter: 'go' }
+  // How long the plunger was held is read from the events, not from the pictures
+  // in between: on a slow machine a click can begin and end between two of them.
+  let since = null
+  const grip = (e) => { if (since === null && s.waiting && (mode === 'ready' || mode === 'playing')) since = e.timeStamp }
+  const launch = (e) => {
+    if (s.waiting && (since !== null || s.pull > 0)) s.pull = Math.max(s.pull, pullOf(since === null ? 0 : e.timeStamp - since))
+    since = null
+  }
   const key = (e) => {
     const what = KEYS[e.code], pressed = e.type === 'keydown'
     if (!what || (pressed && (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('button, a, input') || document.querySelector('[role="dialog"]')))) return
     if (pressed && what === 'pull') e.preventDefault()
-    if (what in hands) { hands[what] = pressed; return }
+    if (what in hands) {
+      if (what === 'pull') (pressed ? grip : launch)(e); else if (pressed && !e.repeat) taps[what] = TAP
+      hands[what] = pressed
+      return
+    }
     if (!pressed || e.repeat) return
     if (what === 'nudge') { if (mode === 'playing') nudge(s, tell) } else if (done() && last - ended > 700) host.current.onAgain()
   }
@@ -295,7 +309,7 @@ export default function makeBoard(canvas, area, host) {
     hands.left = sides.includes(true); hands.right = sides.includes(false); hands.pull = sides.length > 0 && s.waiting
   }
   const isLeft = (e) => { const r = area.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 }
-  const press = (e) => { if (e.button) return; fingers.set(e.pointerId, { left: isLeft(e), y: e.clientY, done: false }); read() }
+  const press = (e) => { if (e.button) return; const left = isLeft(e); fingers.set(e.pointerId, { left, y: e.clientY, done: false }); taps[left ? 'left' : 'right'] = TAP; grip(e); read() }
   const slide = (e) => {
     const f = fingers.get(e.pointerId)
     if (!f) return
@@ -303,9 +317,9 @@ export default function makeBoard(canvas, area, host) {
     if (!f.done && f.y - e.clientY > 46 && mode === 'playing' && !s.waiting) { f.done = true; nudge(s, tell) }
     read()
   }
-  const lift = (e) => { if (fingers.delete(e.pointerId)) read() }
+  const lift = (e) => { if (!fingers.delete(e.pointerId)) return; read(); if (!fingers.size) launch(e) }
   const still = (e) => e.preventDefault() // or Chrome swallows the tap that follows a flick
-  const letGo = () => { fingers.clear(); hands.left = hands.right = hands.pull = false }
+  const letGo = () => { fingers.clear(); hands.left = hands.right = hands.pull = false; since = null; s.pull = 0 }
   const pause = () => { if (mode === 'playing') { letGo(); setMode('paused') } }
   const away = () => { if (document.hidden) pause() }
   const heard = [[window, 'keydown', key], [window, 'keyup', key], [area, 'pointerdown', press], [area, 'touchstart', still], [window, 'pointermove', slide], [window, 'pointerup', lift], [window, 'pointercancel', lift], [window, 'blur', letGo], [document, 'visibilitychange', away]]

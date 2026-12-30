@@ -4,7 +4,7 @@
 // the dial, on Medium about half, on Hard some. No browser.
 //
 //   node scripts/test-pinball.mjs
-import { DIFFICULTIES, H, LOOP, MAX_PLUNGE, MULTI, NUDGE_STEPS, REST, TILT_STEPS, W, newGame, nudge, step, towards } from '../src/pages/arcade/pinball/rules.js'
+import { DIFFICULTIES, H, LOOP, MAX_PLUNGE, MULTI, NUDGE_STEPS, REST, TILT_STEPS, W, newGame, nudge, pullOf, step, towards } from '../src/pages/arcade/pinball/rules.js'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more && ` (${more})`}`) }
@@ -47,6 +47,15 @@ const { Medium } = DIFFICULTIES
   let top = H
   for (let i = 0; i < 120; i++) { step(s, still, none); top = Math.min(top, ...s.balls.map((b) => b.y)) }
   ok('a full pull clears the arch', !s.waiting && top < 60, `highest at ${Math.round(top)}`)
+  const highest = [1, 50, 100, 149, 150, 200, 300, 450, 600, 750, 3000].map((ms) => {
+    const g = newGame(Medium, () => 0.5); let up = H
+    g.pull = pullOf(ms); for (let i = 0; i < 120; i++) { step(g, still, none); up = Math.min(up, ...g.balls.map((b) => b.y)) }
+    return Math.round(up)
+  })
+  ok('a click and every longer pull bring the ball onto the table', Math.max(...highest) < 240, highest.join(' '))
+  ok('a click goes up to the bumpers, a longer pull is a stronger one', highest[0] < 60 && highest[3] < 60 && pullOf(150) < pullOf(300) && pullOf(300) < pullOf(700) && pullOf(3000) === MAX_PLUNGE)
+  const held = newGame(Medium, () => 0.5); for (let i = 0; i < 24; i++) step(held, { ...still, pull: true }, none)
+  ok('the plunger is drawn where the event says', Math.abs(held.pull - pullOf(400)) < 0.4, `${held.pull.toFixed(1)} and ${pullOf(400).toFixed(1)}`)
 }
 {
   const s = newGame(Medium, () => 0.5), told = []
