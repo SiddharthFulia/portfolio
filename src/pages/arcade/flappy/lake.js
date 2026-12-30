@@ -147,7 +147,7 @@ function paintLayer(g, layer, n) {
 
 /* ── All of it ─────────────────────────────────────── */
 export function makeLake(view, canvas) {
-  let strips = {}, scale = 0
+  let strips = {}, scale = 0, ready = -1
   const strip = (layer, n) => {
     const key = `${layer}-${n}`
     if (!strips[key]) {
@@ -188,7 +188,7 @@ export function makeLake(view, canvas) {
     // Hour `a`, and over it hour `b` as far as `t` (0 to 1).
     draw(ctx, a, b, t, far, time) {
       const now = canvas.width / view.w
-      if (now !== scale) { scale = now; strips = {} }
+      if (now !== scale) { scale = now; strips = {}; ready = -1 }
       paint(ctx, a, far)
       ctx.globalAlpha = 1
       if (t > 0) { ctx.globalAlpha = t; paint(ctx, b, far); ctx.globalAlpha = 1 }
@@ -202,11 +202,16 @@ export function makeLake(view, canvas) {
         ctx.beginPath(); ctx.ellipse(x, y, 10 + deep * 34, 0.7 + deep * 1.3, 0, 0, 7); ctx.fill()
       }
       ctx.globalAlpha = 1
-      for (const key in strips) { const n = +key.split('-')[1]; if (n !== a && n !== b) delete strips[key] }
+      for (const key in strips) { const n = +key.split('-')[1]; if (n !== a && n !== b && n !== (a + 1) % HOURS.length) delete strips[key] }
     },
-    // Paints the next hour ahead of time, one strip per call.
-    prepare(n) {
+    // Paints the next hour ahead of time, one part per call.
+    prepare(ctx, n) {
       for (let layer = 0; layer < 3; layer++) if (!strips[`${layer}-${n}`]) { strip(layer, n); return }
+      if (ready === n) return
+      ready = n
+      ctx.globalAlpha = 0
+      view.stamp(ctx, `sky${n % 2}`, n, (g) => paintSky(g, view, n))
+      ctx.globalAlpha = 1
     },
   }
 }

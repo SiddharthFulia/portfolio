@@ -24,7 +24,7 @@ export default function makeBoard(canvas, host) {
   const lake = makeLake(view, canvas)
   let s, bird, mode = 'ready', now = 0, raf = 0, last = 0
   let hour = 0, next = 0, turn = 0  // the hour it is, the one that comes, and how far that has come
-  let pop = 0, medal = null, rings = [], bursts = [], fall = null, held = null
+  let wait = 30, pop = 0, medal = null, rings = [], bursts = [], fall = null, held = null
 
   const setMode = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
   const ahead = () => view.right - W
@@ -133,7 +133,8 @@ export default function makeBoard(canvas, host) {
     for (const b of bursts) { if (b.t < 0 && b.t + gone >= 0) { sfx.noise({ dur: 0.4, gain: 0.05, filterFreq: 1400, sweep: -1000 }) } b.t += gone }
     bursts = bursts.filter((b) => b.t < 60)
     if (medal) medal.t += gone
-    if (next !== hour) { turn = Math.min(1, turn + gone / 200); if (turn >= 1) { hour = next; turn = 0 } } else if (mode === 'playing') lake.prepare((hour + 1) % HOURS.length)
+    if (next !== hour) { turn = Math.min(1, turn + gone / 200); if (turn >= 1) { hour = next; turn = 0 } }
+    else if ((wait -= gone) < 0) { wait = 12; lake.prepare(ctx, (hour + 1) % HOURS.length) }
     s.gates = s.gates.filter((g) => g.at - s.far > view.left - 170)
     draw()
   }
