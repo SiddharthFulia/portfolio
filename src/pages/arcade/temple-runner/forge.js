@@ -11,7 +11,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Euler, Matrix3, Matrix4, Quaternion, Vector3 } from 'three'
 
 // A box whose edges are cut and shaded round.
-export function blockGeometry(w, h, d, bevel = 0.04, open = false) {
+function blockGeometry(w, h, d, bevel = 0.04, open = false) {
   if (!bevel) return new BoxGeometry(w, h, d)
   const b = Math.min(bevel, w / 2.2, h / 2.2, d / 2.2), half = [w / 2, h / 2, d / 2]
   const pos = [], nor = [], index = [], id = (c, axis) => c * 3 + axis
