@@ -1,12 +1,17 @@
-// The stations in the order in which the hunt comes past them, then the others in a line of their own.
+// The stations as a drawing: the way in as a line, the circle as a ring, stations you never come to below.
 function trail(next) {
-  const order = []
-  for (let at = 0; at !== -1 && !order.includes(at); at = next[at]) order.push(at)
-  const walked = order.length
-  next.forEach((_, i) => { if (!order.includes(i)) order.push(i) })
-  const place = (i) => (i === -1 ? null : order.indexOf(i))
-  return { place, look: { cells: order, next: order.map((i) => place(next[i])), row: order.map((_, k) => (k < walked ? 0 : 1)) } }
+  const way = []
+  let at = 0
+  while (at !== -1 && !way.includes(at)) { way.push(at); at = next[at] }
+  const lead = at === -1 ? way.length : way.indexOf(at), ring = way.slice(lead), pos = []
+  const R = ring.length < 2 ? 0 : 0.5 / Math.sin(Math.PI / ring.length)
+  ring.forEach((s, k) => { const turn = Math.PI * (1 + (2 * k) / ring.length); pos[s] = [R + R * Math.cos(turn), R * Math.sin(turn)] })
+  way.slice(0, lead).reverse().forEach((s, k) => { pos[s] = k < 4 ? [-1 - k, 0] : [k - 8, -1] })
+  const left = Math.min(...way.map((s) => pos[s][0]))
+  next.map((_, i) => i).filter((i) => !way.includes(i)).forEach((s, k) => { pos[s] = [left + (k % 4), R + 1.1 + Math.floor(k / 4)] })
+  return { nodes: next.map((_, i) => i), edges: next.flatMap((to, i) => (to === -1 ? [] : [[i, to]])), pos }
 }
+const on = (i) => (i === -1 ? null : i)
 const steps = (n) => `${n} ${n === 1 ? 'step' : 'steps'}`
 
 export default {
@@ -31,7 +36,7 @@ export default {
     valid: ({ next }) => (next.some((x) => x >= next.length) ? `Next station for each station: there are only stations 0 to ${next.length - 1}.` : undefined),
   },
   examples: [
-    { in: { next: [3, 4, 5, 2, -1, 3] }, out: true, why: 'The way is 0, 3, 2, 5 and then 3 again. The end at station 4 is never reached.' },
+    { in: { next: [3, 5, 1, 1, -1, 2] }, out: true, why: 'The way is 0, 3, 1, 5, 2 and then 1 again. The end at station 4 is never reached.' },
     { in: { next: [2, 0, 3, -1] }, out: false, why: 'The way is 0, 2, 3 and ends there. Station 1 leads back to 0, but you never come to it.' },
     { in: { next: [1, 2, 0] }, out: true, why: 'After station 2 you are back at the start.' },
     { in: { next: [-1] }, out: false, why: 'The first slip says already that the hunt is over.' },
@@ -46,15 +51,15 @@ export default {
     'Send two people from the start, one of them twice as fast. What becomes of the distance between them if the trail has no end?',
   ],
   asks: {
-    views: { next: { type: 'row', label: 'next, the slip at each station' }, hunt: { type: 'list', label: 'where the slips lead' } },
+    views: { next: { type: 'row', label: 'next, the slip at each station' }, hunt: { type: 'graph', directed: true, label: 'where the slips lead' } },
     *steps({ next }) {
-      const { look, place } = trail(next)
-      const draw = (say, tone = {}, way = [], as = 'now') => ({ say, next: { cells: next, tone }, hunt: { ...look, tone: { [as]: way.map(place) } } })
+      const look = trail(next)
+      const draw = (say, tone = {}, way = [], as = 'now') => ({ say, next: { cells: next, tone }, hunt: { ...look, tone: { [as]: way } } })
       yield draw('Six stations. You begin at station 0, where the slip says 3.', { now: [0] }, [0])
-      yield draw('Station 3 sends you to 2, and station 2 sends you to 5.', { now: [3, 2] }, [3, 2])
-      yield draw('The slip at station 5 says 3, and there you were already.', { good: [5] }, [5, 3], 'good')
-      yield draw('From here it goes 3, 2, 5, 3, 2, 5 without an end. The answer is true.', { good: [3, 2, 5] }, [3, 2, 5], 'good')
-      yield draw('Station 4 has an end, but no slip on your way leads there. It does not count.', { bad: [4] }, [4], 'bad')
+      yield draw('Station 3 sends you to 1, and from there it goes on to 5 and to 2.', { now: [3, 1, 5] }, [3, 1, 5])
+      yield draw('The slip at station 2 says 1, and there you were already.', { good: [2] }, [2, 1], 'good')
+      yield draw('From here it goes 1, 5, 2, 1, 5, 2 without an end. The answer is true.', { good: [1, 5, 2] }, [1, 5, 2], 'good')
+      yield draw('The hunt would end at station 4, but no slip on your way sends you there. It does not count.', { bad: [4] }, [4], 'bad')
     },
   },
   cases: [
@@ -88,15 +93,15 @@ export default {
       ],
       right: 'A slip never changes. When you stand at a station for the second time, the same way begins once more, and once more after that. If no station repeats, each step leads to a new one, and since there are only n of them, the way must end.',
       use: 'When memory does not matter. It also tells you where the circle begins: at the first station that is in the set already.',
-      views: { hunt: { type: 'list', label: 'where the slips lead' }, seen: { type: 'set', label: 'seen' } },
+      views: { hunt: { type: 'graph', directed: true, label: 'where the slips lead' }, seen: { type: 'set', label: 'seen' } },
       *steps({ next }) {
-        const { look, place } = trail(next), seen = new Set()
-        const draw = (name, say, at, tone = {}, mark = {}) => ({ at: name, say, vars: { at }, hunt: { ...look, at: { at: place(at) }, tone: { kept: [...seen].map(place), ...tone } }, seen: { cells: seen, tone: mark } })
+        const look = trail(next), seen = new Set()
+        const draw = (name, say, at, tone = {}, mark = {}) => ({ at: name, say, vars: { at }, hunt: { ...look, at: { at: on(at) }, tone: { kept: [...seen], ...tone } }, seen: { cells: seen, tone: mark } })
         let at = 0
         while (at !== -1) {
-          if (seen.has(at)) { yield draw('again', `Station ${at} is in the set. You were here before, so the way repeats for ever.`, at, { good: [place(at)] }, { good: [at] }); return true }
+          if (seen.has(at)) { yield draw('again', `Station ${at} is in the set. You were here before, so the way repeats for ever.`, at, { good: [at] }, { good: [at] }); return true }
           seen.add(at)
-          yield draw('add', `Station ${at} is new. Add it to the set. Its slip ${next[at] === -1 ? 'says -1' : `leads to ${next[at]}`}.`, at, { now: [place(at)] }, { now: [at] })
+          yield draw('add', `Station ${at} is new. Add it to the set. Its slip ${next[at] === -1 ? 'says -1' : `leads to ${next[at]}`}.`, at, { now: [at] }, { now: [at] })
           at = next[at]
         }
         yield draw('end', `The hunt is over after ${seen.size === 1 ? 'one station' : `${seen.size} stations, and none came twice`}.`, at)
@@ -171,10 +176,10 @@ bool runsInCircle(const vector<int>& next) {
       ],
       right: 'After n steps you have stood at n + 1 stations, the start included. There are only n different ones, so at least one came twice, and from there the way repeats. A way that ends has at most n stations and is over by then.',
       use: 'When you know the number of nodes or a sure upper limit for it. A linked list alone does not tell you its length, and then this way is closed.',
-      views: { hunt: { type: 'list', label: 'where the slips lead' } },
+      views: { hunt: { type: 'graph', directed: true, label: 'where the slips lead' } },
       *steps({ next }) {
-        const { look, place } = trail(next), n = next.length
-        const draw = (name, say, at, step, tone = 'now') => ({ at: name, say, vars: { step, at }, hunt: { ...look, at: { at: place(at) }, tone: at === -1 ? {} : { [tone]: [place(at)] } } })
+        const look = trail(next), n = next.length
+        const draw = (name, say, at, step, tone = 'now') => ({ at: name, say, vars: { step, at }, hunt: { ...look, at: { at: on(at) }, tone: at === -1 ? {} : { [tone]: [at] } } })
         let at = 0
         yield draw('begin', `There ${n === 1 ? 'is one station' : `are ${n} stations`}. A way that ends is over after ${steps(n)} at the latest.`, at, 0)
         for (let step = 1; step <= n; step++) {
@@ -244,21 +249,21 @@ bool runsInCircle(const vector<int>& next) {
       ],
       right: 'Once both are in the circle, look at how many steps the fast one has to go to reach the slow one. In each round the slow one adds one to it and the fast one takes away two, so it shrinks by exactly one. It cannot jump over 0, so they stand at the same station at last. On a way with an end the fast one is always ahead, so they cannot meet.',
       use: 'For real linked lists, whose length nobody knows, and for any rule that makes the next state out of the last one, such as a random number generator.',
-      views: { hunt: { type: 'list', label: 'where the slips lead' } },
+      views: { hunt: { type: 'graph', directed: true, label: 'where the slips lead' } },
       *steps({ next }) {
-        const { look, place } = trail(next)
+        const look = trail(next)
         let slow = 0, fast = 0
-        const draw = (name, say, tone) => ({ at: name, say, vars: { slow, fast }, hunt: { ...look, at: { slow: place(slow), fast: place(fast) }, tone } })
+        const draw = (name, say, tone) => ({ at: name, say, vars: { slow, fast }, hunt: { ...look, at: { slow: on(slow), fast: on(fast) }, tone } })
         yield draw('begin', 'Both start at station 0.', { now: [0] })
         while (fast !== -1 && next[fast] !== -1) {
           const middle = next[fast], from = slow
           slow = next[slow]
           fast = next[middle]
           const met = slow === fast
-          yield draw('move', `Slow goes from ${from} to ${slow}, fast over ${middle} ${fast === -1 ? 'and out of the hunt' : `to ${fast}`}.${met ? '' : fast === -1 ? '' : ' They stand apart.'}`, { kept: [place(slow)], now: fast === -1 ? [] : [place(fast)] })
-          if (met) { yield draw('met', `Both stand at station ${slow}. Fast has caught up from behind, and that works only in a circle.`, { good: [place(slow)] }); return true }
+          yield draw('move', `Slow goes from ${from} to ${slow}, fast over ${middle} ${fast === -1 ? 'and out of the hunt' : `to ${fast}`}.${met ? '' : fast === -1 ? '' : ' They stand apart.'}`, { kept: [slow], now: fast === -1 ? [] : [fast] })
+          if (met) { yield draw('met', `Both stand at station ${slow}. Fast has caught up from behind, and that works only in a circle.`, { good: [slow] }); return true }
         }
-        yield draw('end', fast === -1 ? 'Fast has left the hunt, so it has an end.' : `The slip at station ${fast} says -1, so fast cannot take two steps. The hunt has an end.`, { bad: fast === -1 ? [] : [place(fast)] })
+        yield draw('end', fast === -1 ? 'Fast has left the hunt, so it has an end.' : `The slip at station ${fast} says -1, so fast cannot take two steps. The hunt has an end.`, { bad: fast === -1 ? [] : [fast] })
         return false
       },
       code: {

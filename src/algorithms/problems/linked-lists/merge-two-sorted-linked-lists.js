@@ -1,4 +1,10 @@
 const upTo = (n) => Array.from({ length: n }, (_, i) => i)
+// A long list goes on in a second line, back from right to left.
+function snake(values) {
+  const n = values.length, fold = Math.min(n, Math.max(4, Math.ceil(n / 2)))
+  const order = [...upTo(fold), ...upTo(n - fold).map((k) => n - 1 - k)], spot = (i) => order.indexOf(i)
+  return { cells: order.map((i) => values[i]), next: order.map((i) => (i + 1 < n ? spot(i + 1) : null)), row: order.map((i) => (i < fold ? 0 : 1)) }
+}
 const rises = (list) => list.every((x, i) => !i || list[i - 1] <= x)
 
 export default {
@@ -80,7 +86,7 @@ export default {
       ],
       right: 'Every value of both lists gets into the array exactly once, so none is lost and none is doubled. Sorting brings them into order, and the new list repeats that order.',
       use: 'When you need the values in an array anyway, or when there are many lists that are not in order themselves.',
-      views: { lists: { type: 'list', label: 'a above, b below' }, values: { type: 'row', label: 'values' } },
+      views: { lists: { type: 'list', label: 'a above, b below' }, values: { type: 'row', label: 'values' }, joined: { type: 'list', label: 'the new list' } },
       *steps({ a, b }) {
         const cells = [...a, ...b], look = { cells, next: cells.map((_, i) => (i === a.length - 1 || i === cells.length - 1 ? null : i + 1)), row: cells.map((_, i) => (i < a.length ? 0 : 1)) }
         const count = (list, name) => (list.length ? `Write the ${list.length === 1 ? 'value' : `${list.length} values`} of ${name} into the array: ${list.join(', ')}.` : `The list ${name} is empty and adds nothing.`)
@@ -88,9 +94,9 @@ export default {
         yield { at: 'collect', say: count(b, 'b'), lists: { ...look, tone: { now: upTo(b.length).map((i) => a.length + i) } }, values: { cells, tone: { now: upTo(b.length).map((i) => a.length + i) } } }
         const values = [...cells].sort((x, y) => x - y)
         yield { at: 'sort', say: 'Sort the array. That the lists were in order already is of no use here.', lists: { ...look, tone: {} }, values: { cells: values, tone: { good: upTo(values.length) } } }
-        const chain = { cells: values, next: values.map((_, i) => (i + 1 < values.length ? i + 1 : null)), row: values.map(() => 0) }
-        yield { at: 'build', say: values.length ? `Make a new node for each value, from ${values[0]} on, and hang them behind each other.` : 'There is no value, so there is no node to make.', lists: { ...chain, tone: { good: upTo(values.length) } } }
-        yield { at: 'end', say: 'Return the first of the new nodes.', lists: { ...chain, tone: { good: values.length ? [0] : [] } } }
+        const joined = snake(values)
+        yield { at: 'build', say: values.length ? `Make a new node for each value, from ${values[0]} on, and hang them behind each other.` : 'There is no value, so there is no node to make.', joined: { ...joined, tone: { good: upTo(values.length) } } }
+        yield { at: 'end', say: 'Return the first of the new nodes. The old lists are as they were.', joined: { ...joined, tone: { good: values.length ? [0] : [] } } }
         return values
       },
       code: {
@@ -258,7 +264,7 @@ ListNode* mergeLists(ListNode* a, ListNode* b) {
         const cells = ['·', ...a, ...b], end = cells.length, n = a.length + 1
         const next = cells.map((_, i) => (i === 0 || i === n - 1 || i === end - 1 ? null : i + 1)), row = cells.map((_, i) => (i < n ? 0 : 1)), done = []
         let i = 1, j = n, last = 0
-        const draw = (at, say, tone = {}) => ({ at, say, lists: { cells, next, row, at: { last, a: i < n ? i : null, b: j < end ? j : null }, tone: { good: done, ...tone } } })
+        const draw = (at, say, tone = {}, tail = last) => ({ at, say, lists: { cells, next, row, at: { last: tail, a: i < n ? i : null, b: j < end ? j : null }, tone: { good: done, ...tone } } })
         yield draw('begin', 'The helper node stands in front. It holds no value and is the last node of an empty list.')
         while (i < n && j < end) {
           const first = cells[i] <= cells[j], node = first ? i : j, other = first ? j : i
@@ -271,8 +277,8 @@ ListNode* mergeLists(ListNode* a, ListNode* b) {
         const left = i < n ? upTo(n - i).map((k) => i + k) : upTo(end - j).map((k) => j + k)
         if (left.length) next[last] = left[0]
         done.push(...left)
-        yield draw('rest', left.length ? `${i < n ? 'b' : 'a'} is used up. ${left.length === 1 ? `Only ${cells[left[0]]} is left` : `Of ${i < n ? 'a' : 'b'} there are ${left.length} nodes left`}: one arrow hangs on all that remains.` : 'Both lists are empty, so nothing is hung on.')
-        yield draw('end', left.length ? `The answer begins behind the helper node, with ${cells[next[0]]}.` : 'Behind the helper node stands nothing. The answer is empty.')
+        yield draw('rest', left.length ? `${i < n ? 'b' : 'a'} is used up. ${left.length === 1 ? `Only ${cells[left[0]]} is left` : `Of ${i < n ? 'a' : 'b'} there are ${left.length} nodes left`}: one arrow hangs on all that remains.` : 'Both lists are empty, so nothing is hung on.', {}, null)
+        yield draw('end', left.length ? `The answer begins behind the helper node, with ${cells[next[0]]}.` : 'Behind the helper node stands nothing. The answer is empty.', {}, null)
         return done.map((k) => cells[k])
       },
       code: {

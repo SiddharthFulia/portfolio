@@ -1,9 +1,9 @@
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
-// The list with a helper node in front. Without `cut` it is whole.
+// The list with a helper node in front. The node `cut` has dropped out of the line.
 const joined = (cells, cut) => {
   const all = ['·', ...cells], next = all.map((_, i) => (i + 1 < all.length ? i + 1 : null))
   if (cut) next[cut - 1] = next[cut]
-  return { cells: all, next }
+  return { cells: all, next, row: all.map((_, i) => (i === cut ? 1 : 0)) }
 }
 const nodes = (n) => `${n} ${n === 1 ? 'node' : 'nodes'}`
 const steps = (n) => `${n} ${n === 1 ? 'step' : 'steps'}`
@@ -48,12 +48,12 @@ export default {
   asks: {
     views: { list: { type: 'list', label: 'the list' } },
     *steps({ head: cells }) {
-      const whole = [1, 2, 3, 4, null], draw = (say, tone = {}, at, next = whole) => ({ say, list: { cells, next, tone, at } })
+      const draw = (say, tone = {}, at, cut) => ({ say, list: { cells, next: [1, 2, cut ? 4 : 3, 4, null], row: cells.map((_, i) => (i === cut ? 1 : 0)), tone, at } })
       yield draw('Five nodes, and k is 2. The second node from the end is to go.')
       yield draw('Count from the back: 5 is number 1, 3 is number 2.', { kept: [4], now: [3] })
       yield draw('Not from the front. There the 1 would be number 2, and it stays.', { bad: [1], now: [3] })
-      yield draw('The arrow of 8 skips the 3 and leads to the 5. Nobody points at the 3 any more.', { gone: [3], pair: [2, 4] }, undefined, [1, 2, 4, 4, null])
-      yield draw('Return the first node of what is left: 6, 1, 8, 5.', { gone: [3], good: [0, 1, 2, 4] }, { answer: 0 }, [1, 2, 4, 4, null])
+      yield draw('The arrow of 8 skips the 3 and leads to the 5. Nobody points at the 3 any more.', { gone: [3], pair: [2, 4] }, undefined, 3)
+      yield draw('Return the first node of what is left: 6, 1, 8, 5.', { gone: [3], good: [0, 1, 2, 4] }, { answer: 0 }, 3)
     },
   },
   cases: [

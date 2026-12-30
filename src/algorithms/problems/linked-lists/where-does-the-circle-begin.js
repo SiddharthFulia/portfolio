@@ -1,12 +1,17 @@
-// The songs in the order in which they are played, then the others in a line of their own.
+// The songs as a drawing: the way in as a line, the circle as a ring, songs never played below.
 function played(next) {
-  const order = []
-  for (let at = 0; at !== -1 && !order.includes(at); at = next[at]) order.push(at)
-  const heard = order.length
-  next.forEach((_, i) => { if (!order.includes(i)) order.push(i) })
-  const place = (i) => (i === -1 ? null : order.indexOf(i))
-  return { place, look: { cells: order, next: order.map((i) => place(next[i])), row: order.map((_, k) => (k < heard ? 0 : 1)) } }
+  const way = []
+  let at = 0
+  while (at !== -1 && !way.includes(at)) { way.push(at); at = next[at] }
+  const lead = at === -1 ? way.length : way.indexOf(at), ring = way.slice(lead), pos = []
+  const R = ring.length < 2 ? 0 : 0.5 / Math.sin(Math.PI / ring.length)
+  ring.forEach((s, k) => { const turn = Math.PI * (1 + (2 * k) / ring.length); pos[s] = [R + R * Math.cos(turn), R * Math.sin(turn)] })
+  way.slice(0, lead).reverse().forEach((s, k) => { pos[s] = k < 4 ? [-1 - k, 0] : [k - 8, -1] })
+  const left = Math.min(...way.map((s) => pos[s][0]))
+  next.map((_, i) => i).filter((i) => !way.includes(i)).forEach((s, k) => { pos[s] = [left + (k % 4), R + 1.1 + Math.floor(k / 4)] })
+  return { nodes: next.map((_, i) => i), edges: next.flatMap((to, i) => (to === -1 ? [] : [[i, to]])), pos }
 }
+const on = (i) => (i === -1 ? null : i)
 const songs = (n) => `${n} ${n === 1 ? 'song' : 'songs'}`
 
 export default {
@@ -45,11 +50,11 @@ export default {
     'Take two walkers with the same speed, one of them ahead by exactly the length of the circle. Where are they when the rear one enters the circle?',
   ],
   asks: {
-    views: { music: { type: 'list', label: 'which song follows which' } },
+    views: { music: { type: 'graph', directed: true, label: 'which song follows which' } },
     *steps({ next }) {
-      const { look, place } = played(next)
-      const draw = (say, tone = {}) => ({ say, music: { ...look, tone: Object.fromEntries(Object.entries(tone).map(([k, list]) => [k, list.map(place)])) } })
-      yield draw('Six songs, drawn in the order in which they are played. The player starts with 0.', { now: [0] })
+      const look = played(next)
+      const draw = (say, tone = {}) => ({ say, music: { ...look, tone } })
+      yield draw('Six songs, and for each an arrow to the one that is played after it. The player starts with 0.', { now: [0] })
       yield draw('After 0 comes 4, after 4 comes 3, then 2, 1 and 5.', { kept: [0, 4, 3, 2, 1, 5] })
       yield draw('After 5 comes 3 again. From now on it goes round: 3, 2, 1, 5, 3, 2, 1, 5.', { pair: [3, 2, 1, 5] })
       yield draw('Songs 0 and 4 are heard once and never again. They lead to the circle, but are not in it.', { bad: [0, 4], pair: [3, 2, 1, 5] })
@@ -85,18 +90,18 @@ export default {
       idea: ['Play song after song and put each into a set. The first song that is in the set already is the answer. When the music stops, there is no circle.'],
       right: 'A song before the circle never comes again, or it would be part of it. So the first one to repeat is in the circle. The circle was entered at its first song, which was therefore played before all the others in it. When the round is complete, it is also the first to come again.',
       use: 'The way to write down first. A map with the number of the step in place of the set also gives the length of the circle.',
-      views: { music: { type: 'list', label: 'which song follows which' }, heard: { type: 'set', label: 'heard' } },
+      views: { music: { type: 'graph', directed: true, label: 'which song follows which' }, heard: { type: 'set', label: 'heard' } },
       *steps({ next }) {
-        const { look, place } = played(next), heard = new Set()
-        const draw = (name, say, song, tone = {}, mark = {}) => ({ at: name, say, vars: { song }, music: { ...look, at: { song: place(song) }, tone: { kept: [...heard].map(place), ...tone } }, heard: { cells: heard, tone: mark } })
+        const look = played(next), heard = new Set()
+        const draw = (name, say, song, tone = {}, mark = {}) => ({ at: name, say, vars: { song }, music: { ...look, at: { song: on(song) }, tone: { kept: [...heard], ...tone } }, heard: { cells: heard, tone: mark } })
         let song = 0
         while (song !== -1 && !heard.has(song)) {
           heard.add(song)
-          yield draw('play', `Song ${song} was not played before. Note it. ${next[song] === -1 ? 'Then the music stops.' : `Song ${next[song]} is next.`}`, song, { now: [place(song)] }, { now: [song] })
+          yield draw('play', `Song ${song} was not played before. Note it. ${next[song] === -1 ? 'Then the music stops.' : `Song ${next[song]} is next.`}`, song, { now: [song] }, { now: [song] })
           song = next[song]
         }
         yield song === -1 ? draw('end', `The music has stopped after ${songs(heard.size)}. Nothing repeats, so the answer is -1.`, song)
-          : draw('end', `Song ${song} is in the set: it is the first to come again. Here the circle begins.`, song, { good: [place(song)] }, { good: [song] })
+          : draw('end', `Song ${song} is in the set: it is the first to come again. Here the circle begins.`, song, { good: [song] }, { good: [song] })
         return song
       },
       code: {
@@ -163,28 +168,28 @@ int circleStart(const vector<int>& next) {
       ],
       right: 'The leader is always one full circle ahead. While the rear walker is still on the way in, they cannot stand together: a song there is passed only once, and the leader was there earlier. When the rear walker enters the circle at its first song, the leader has gone the same way plus one whole round, and so it stands there too.',
       use: 'When the memory has to stay small and you want an argument that fits into two sentences. It gives you the length of the circle as well.',
-      views: { music: { type: 'list', label: 'which song follows which' } },
+      views: { music: { type: 'graph', directed: true, label: 'which song follows which' } },
       *steps({ next }) {
-        const { look, place } = played(next)
-        const draw = (name, say, places, vars, tone) => ({ at: name, say, vars, music: { ...look, at: Object.fromEntries(Object.entries(places).map(([k, i]) => [k, place(i)])), tone } })
+        const look = played(next)
+        const draw = (name, say, places, vars, tone) => ({ at: name, say, vars, music: { ...look, at: Object.fromEntries(Object.entries(places).map(([k, i]) => [k, on(i)])), tone } })
         let slow = 0, fast = 0
         do {
           if (fast === -1 || next[fast] === -1) { yield draw('stops', 'The fast walker has come to the end of the music. There is no circle, the answer is -1.', { slow, fast }, {}, {}); return -1 }
           slow = next[slow]; fast = next[next[fast]]
-          yield draw('meet', slow === fast ? `Both walkers stand at song ${slow}. So this song is in the circle.` : `Slow goes on to ${slow}, fast ${fast === -1 ? 'leaves the list' : `takes two steps to ${fast}`}.`, { slow, fast }, {}, slow === fast ? { good: [place(slow)] } : { kept: [place(slow)], now: fast === -1 ? [] : [place(fast)] })
+          yield draw('meet', slow === fast ? `Both walkers stand at song ${slow}. So this song is in the circle.` : `Slow goes on to ${slow}, fast ${fast === -1 ? 'leaves the list' : `takes two steps to ${fast}`}.`, { slow, fast }, {}, slow === fast ? { good: [slow] } : { kept: [slow], now: fast === -1 ? [] : [fast] })
         } while (slow !== fast)
         let size = 1
         const round = [slow]
         for (let at = next[slow]; at !== slow; at = next[at]) { size++; round.push(at) }
-        yield draw('measure', `Go round once from ${slow} until you are back: ${round.join(', ')}. The circle has ${songs(size)}.`, { slow }, { size }, { pair: round.map(place) })
+        yield draw('measure', `Go round once from ${slow} until you are back: ${round.join(', ')}. The circle has ${songs(size)}.`, { slow }, { size }, { pair: round })
         let first = 0, ahead = 0
         for (let i = 0; i < size; i++) ahead = next[ahead]
-        yield draw('lead', `Begin again at song 0. The leader walks ${size} ahead and stands at ${ahead}.`, { first, ahead }, { size }, { kept: [place(first)], now: [place(ahead)] })
+        yield draw('lead', `Begin again at song 0. The leader walks ${size} ahead and stands at ${ahead}.`, { first, ahead }, { size }, { kept: [first], now: [ahead] })
         while (first !== ahead) {
           first = next[first]; ahead = next[ahead]
-          yield draw('together', `Both take one step, to ${first} and ${ahead}. ${first === ahead ? 'They stand together.' : `The leader is still ${size} ahead.`}`, { first, ahead }, { size }, first === ahead ? { good: [place(first)] } : { kept: [place(first)], now: [place(ahead)] })
+          yield draw('together', `Both take one step, to ${first} and ${ahead}. ${first === ahead ? 'They stand together.' : `The leader is still ${size} ahead.`}`, { first, ahead }, { size }, first === ahead ? { good: [first] } : { kept: [first], now: [ahead] })
         }
-        yield draw('end', `At song ${first} the rear walker has just entered the circle. This is where it begins.`, { first }, { size }, { good: [place(first)], pair: round.filter((x) => x !== first).map(place) })
+        yield draw('end', `At song ${first} the rear walker has just entered the circle. This is where it begins.`, { first }, { size }, { good: [first], pair: round.filter((x) => x !== first) })
         return first
       },
       code: {
@@ -293,23 +298,23 @@ int circleStart(const vector<int>& next) {
         'So the walker at the meeting point is whole rounds ahead of one who starts at song 0. When the one from the start enters the circle, the other one has gone the same way plus whole rounds, and stands at the same song. Before that they cannot meet, because one of them is still outside.',
       ],
       use: 'The shortest code for this question, with two numbers of memory. It also finds a value that occurs twice when a list of numbers is read as arrows.',
-      views: { music: { type: 'list', label: 'which song follows which' } },
+      views: { music: { type: 'graph', directed: true, label: 'which song follows which' } },
       *steps({ next }) {
-        const { look, place } = played(next)
+        const look = played(next)
         let slow = 0, fast = 0, taken = 0
-        const draw = (name, say, places, tone, vars) => ({ at: name, say, vars, music: { ...look, at: Object.fromEntries(Object.entries(places).map(([k, i]) => [k, place(i)])), tone } })
+        const draw = (name, say, places, tone, vars) => ({ at: name, say, vars, music: { ...look, at: Object.fromEntries(Object.entries(places).map(([k, i]) => [k, on(i)])), tone } })
         do {
           if (fast === -1 || next[fast] === -1) { yield draw('stops', 'Fast cannot take two more steps, the music stops there. Nothing repeats, so return -1.', { slow, fast }, {}, {}); return -1 }
           slow = next[slow]; fast = next[next[fast]]; taken++
-          yield draw('meet', slow === fast ? `They meet at song ${slow}. Slow has taken ${taken} ${taken === 1 ? 'step' : 'steps'}, fast ${2 * taken}: the difference of ${taken} is made of whole rounds.` : `One step for slow, two for fast: they are at ${slow} and ${fast === -1 ? 'the end' : fast}.`, { slow, fast }, slow === fast ? { pair: [place(slow)] } : { kept: [place(slow)], now: fast === -1 ? [] : [place(fast)] }, { slow, fast })
+          yield draw('meet', slow === fast ? `They meet at song ${slow}. Slow has taken ${taken} ${taken === 1 ? 'step' : 'steps'}, fast ${2 * taken}: the difference of ${taken} is made of whole rounds.` : `One step for slow, two for fast: they are at ${slow} and ${fast === -1 ? 'the end' : fast}.`, { slow, fast }, slow === fast ? { pair: [slow] } : { kept: [slow], now: fast === -1 ? [] : [fast] }, { slow, fast })
         } while (slow !== fast)
         let first = 0
-        yield draw('back', `A second walker begins at song 0. The one at ${slow} is whole rounds ahead of it.`, { first, slow }, { kept: [place(slow)], now: [0] }, { first, slow })
+        yield draw('back', `A second walker begins at song 0. The one at ${slow} is whole rounds ahead of it.`, { first, slow }, { kept: [slow], now: [0] }, { first, slow })
         while (first !== slow) {
           first = next[first]; slow = next[slow]
-          yield draw('walk', `Each takes one step, to ${first} and ${slow}.${first === slow ? ' They have met again.' : ''}`, { first, slow }, first === slow ? { good: [place(first)] } : { kept: [place(slow)], now: [place(first)] }, { first, slow })
+          yield draw('walk', `Each takes one step, to ${first} and ${slow}.${first === slow ? ' They have met again.' : ''}`, { first, slow }, first === slow ? { good: [first] } : { kept: [slow], now: [first] }, { first, slow })
         }
-        yield draw('end', `The walker from the start has reached the circle, and the other one is there too. It begins at song ${first}.`, { first }, { good: [place(first)] }, { first })
+        yield draw('end', `The walker from the start has reached the circle, and the other one is there too. It begins at song ${first}.`, { first }, { good: [first] }, { first })
         return first
       },
       code: {
