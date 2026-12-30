@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Briefcase, Cake, CalendarDays, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, ChefHat, Circle, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Equal, EqualApproximately, Footprints, Fuel, Gauge, Gift, Grid3x3, Maximize, Move3d, MoveUpRight, Network, Percent, PersonStanding, Proportions, Radical, Receipt, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shirt, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Thermometer, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Weight, Zap } from "lucide-react";
+import { AlignCenterVertical, Atom, BadgePercent, Bell, Box, Brackets, Briefcase, Cake, CalendarDays, CalendarPlus, CalendarRange, CalendarSearch, CalendarSync, ChartScatter, ChefHat, Circle, Clock, Clover, Combine, DecimalsArrowLeft, Dice6, Dices, Divide, Droplets, Equal, EqualApproximately, Footprints, Fuel, Gauge, Gift, Globe, Grid3x3, Maximize, Move3d, MoveUpRight, Network, Percent, PersonStanding, Proportions, Radical, Receipt, Route, Ruler, RulerDimensionLine, Scale, Shapes, Shell, Shirt, Shuffle, Sigma, Slash, Spade, Spline, SquareEqual, Thermometer, Ticket, TrendingUp, Triangle, TriangleRight, Users, UsersRound, Weight, Zap } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -63,4 +63,6 @@ export default {
   "cups-to-grams": ChefHat,
   "shoe-sizes": Footprints,
   "clothes-sizes": Shirt,
+  "time-zone-converter": Globe,
+  "world-clock": Clock,
 };

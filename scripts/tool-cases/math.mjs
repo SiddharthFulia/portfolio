@@ -406,4 +406,35 @@ export default {
     { with: { what: "shirt", x: "15.5", s: "in" }, want: "39 or 15 1/2 inches" },
     { with: { x: "900" }, error: /.+/ },
   ],
+
+  // ── Time: python zoneinfo, and the tables of the US Naval Observatory for the sky
+  "time-zone-converter": [
+    { do: async (page, help) => {
+      const list = page.locator(".ma-rows li"), names = async () => (await list.locator(".ma-who b").allTextContents());
+      for (const n of (await names()).slice(1)) await page.getByRole("button", { name: `Take ${n} away` }).click();
+      const last = (await names())[0];
+      const add = async (word, name) => { await page.getByLabel("Add a place").fill(word); await page.locator(".ma-hits button", { hasText: name }).first().click(); };
+      await add("mumbai", "Mumbai"); await page.getByRole("button", { name: `Take ${last} away` }).or(page.getByRole("button", { name: `${last} is the first place` })).click();
+      await add("london", "London"); await add("san fr", "San Francisco");
+      await page.getByLabel("Day in Mumbai").fill("2026-07-15"); await page.getByLabel("Time in Mumbai", { exact: true }).fill("18:30");
+      if (await page.getByRole("button", { name: "Show 24 hours" }).count()) await page.getByRole("button", { name: "Show 24 hours" }).click();
+      const now = async () => (await list.locator(".ma-now b").allTextContents()).join();
+      help.assert((await now()) === "18:30,14:00,06:00", `in summer it says ${await now()}`);
+      await page.getByLabel("Day in Mumbai").fill("2026-12-30"); help.assert((await now()) === "18:30,13:00,05:00", `in winter it says ${await now()}`);
+      await page.getByRole("button", { name: "Take San Francisco away" }).click();
+      help.assert(/from 14:30 to 18:00/.test(await page.locator(".ma-good").innerText()), `the overlap: ${await page.locator(".ma-good").innerText()}`);
+      await page.getByLabel("Add a place").fill("atlantis"); help.assert(await page.getByText("No place with that name").isVisible(), "says that it knows no such place");
+    } },
+  ],
+  "world-clock": [
+    { do: async (page, help) => {
+      const word = page.getByLabel("Add a city"); await word.fill("kathmandu"); await word.press("Enter");
+      const want = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit" });
+      if (await page.getByRole("button", { name: "Show 24 hours" }).count()) await page.getByRole("button", { name: "Show 24 hours" }).click();
+      const got = (await page.getByRole("timer", { name: "Time in Kathmandu" }).innerText()).trim();
+      help.assert([0, 60000].some((off) => got.startsWith(want.format(Date.now() - off))), `Kathmandu shows ${got}`);
+      const one = await page.getByRole("timer", { name: "Time in Kathmandu" }).innerText(); await page.waitForTimeout(1200); help.assert(one !== (await page.getByRole("timer", { name: "Time in Kathmandu" }).innerText()), "it runs");
+      await page.getByRole("button", { name: "Take Kathmandu away" }).click(); help.assert((await page.getByRole("timer", { name: "Time in Kathmandu" }).count()) === 0, "gone again");
+    } },
+  ],
 };

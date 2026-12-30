@@ -78,4 +78,8 @@ export default [
   { slug: "cups-to-grams", name: "Cups to grams", about: "Flour, sugar, butter and more: cups, spoons, millilitres and grams, both ways.", kit: "math/sizes", words: "cooking baking recipe convert tablespoon teaspoon ounces ml kitchen measures" },
   { slug: "shoe-sizes", name: "Shoe size converter", about: "EU, UK and US sizes from one another or from the length of your foot.", kit: "math/sizes", words: "shoes europe american british men women cm foot japan india" },
   { slug: "clothes-sizes", name: "Clothes size converter", about: "Women's and men's sizes and collars between countries, with the body measures behind them.", kit: "math/sizes", words: "clothing dress jacket shirt collar eu us uk size chart bust chest waist" },
+
+  // Time
+  { slug: "time-zone-converter", name: "Time zones and meeting planner", short: "Time zones", about: "The day in several cities under one another, with the hours at which everybody is at work.", kit: "math/Zones", words: "time zone converter meeting planner world time difference ist est gmt utc pst overlap", star: true },
+  { slug: "world-clock", name: "World clock", about: "Clocks for the cities you choose, running to the second.", kit: "math/Zones", words: "time now in cities clocks current time international" },
 ];
