@@ -57,7 +57,7 @@ export const soundBoard = {
           </div>
           <p className="tl-hint">The keys 1 to 9 and 0 play the first ten, Escape stops everything.</p>
         </div>
-        <DropZone many small={files.length > 0} accept={SOUND} open={add} title="Drop your own sounds here" note="They stay in this browser and get the first keys." />
+        <DropZone many small={files.length > 0} accept={SOUND} open={add} title="Drop your own sounds here" note="They get the first keys." />
         {work.tooBig && <Note>Together your sounds are too large to be kept. They work now, but have to be opened again next time.</Note>}
       </div>
     );

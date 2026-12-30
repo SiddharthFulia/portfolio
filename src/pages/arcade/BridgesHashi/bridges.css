@@ -1,47 +1,44 @@
-/* Bridges: lamps on dark water. An island lights up when its number is met. */
-.hashi {
-  --s: min(100cqw, 100cqh);
-  display: block; width: var(--s); height: var(--s); border-radius: calc(var(--s) * 0.035); overflow: hidden; cursor: pointer;
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-  background: radial-gradient(120% 90% at 50% 0%, #10263a 0%, #0a1622 55%, #080e17 100%);
-  box-shadow: inset 0 0 0 1px rgb(120 190 230 / 0.14), 0 26px 50px -30px #000;
+/* Bridges: the clear sheet over the picture of the fjord (fjord.js, lamps.js). */
+.hashi { position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.hashi[data-won] { cursor: default; touch-action: auto; }
+.hashi > .isle { position: absolute; aspect-ratio: 1; border-radius: 50%; }
+
+/* What there is to say stands on a wooden sign with snow on its upper edge. */
+.desk[data-theme='fjord'] { background: #16305a; }
+.desk[data-theme='fjord'] .desk-side { grid-template: 'slip slip slip slip' minmax(64px, auto) 'undo redo hint check' 56px 'new new show show' 46px / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+.desk[data-theme='fjord'] .desk-tools { display: none; }
+.desk[data-theme='fjord'] .desk-slip {
+  position: relative; margin-top: 5px; padding: 11px 16px 8px; border-radius: 4px; color: #fff4de; font-weight: 600; transform: none;
+  background:
+    radial-gradient(circle, #1c0f08 1.6px, #a58a70 2px 2.6px, transparent 3px) 5px 50% / 9px 9px no-repeat, radial-gradient(circle, #1c0f08 1.6px, #a58a70 2px 2.6px, transparent 3px) calc(100% - 5px) 50% / 9px 9px no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 27px, rgb(20 8 2 / 0.65) 27px 28.5px, rgb(255 226 190 / 0.12) 28.5px 29.5px), repeating-linear-gradient(178deg, rgb(255 220 180 / 0.05) 0 1px, transparent 1px 5px),
+    linear-gradient(176deg, #6a4327, #533220 55%, #42271a);
+  box-shadow: inset 0 0 0 1px rgb(24 10 4 / 0.8), 4px 9px 16px -4px rgb(1 8 28 / 0.85);
 }
-.hashi .sea-dot { fill: #6fa6c4; opacity: 0.3; }
+.desk[data-theme='fjord'] .desk-slip::before { content: ''; position: absolute; top: -5px; left: -4px; right: -4px; width: auto; height: 11px; border-radius: 8px 9px 7px 5px / 8px 7px 5px 4px; transform: none; background: linear-gradient(180deg, #fff, #cfdcf4); box-shadow: 0 2px 3px rgb(16 6 2 / 0.5); }
+.desk[data-theme='fjord'] .desk-slip .ant-btn { border-color: rgb(255 240 214 / 0.6) !important; color: #fff4de !important; }
+.desk[data-theme='fjord'] .desk-slip .ant-btn:hover { background: rgb(255 240 214 / 0.14) !important; }
+.desk[data-theme='fjord'] .desk-result .nb-label { color: #ffd27a; }
+.desk[data-theme='fjord'] .desk-result .nb-was { color: #ecdcc4; }
+.desk[data-theme='fjord'] .desk-side > .desk-key { border-color: rgb(190 214 255 / 0.34) !important; background: rgb(7 18 50 / 0.86) !important; }
+.desk[data-theme='fjord'] .desk-side > .desk-key:hover:not(:disabled) { background: rgb(24 46 96 / 0.95) !important; }
+.desk[data-theme='fjord'] .desk-side > .desk-key:disabled { color: rgb(220 232 255 / 0.55) !important; }
+.desk[data-theme='fjord'] .desk-side > .desk-rare { background: rgb(7 18 50 / 0.7) !important; color: #e8f0ff !important; }
+.desk[data-theme='fjord'][data-over] .desk-slip { grid-row: slip / undo; }
+.desk[data-theme='fjord'] .desk-side > .desk-again { grid-area: new / 1 / new / -1; }
 
-.hashi .plank { stroke: #e9b765; stroke-width: 0.085; stroke-linecap: round; opacity: 0; transition: transform 180ms ease, opacity 140ms ease; }
-.hashi .lane[data-v='1'] .plank, .hashi .lane[data-v='2'] .plank { opacity: 1; }
-.hashi .lane[data-v='2'] .plank { transform: translate(0.095px, 0); }
-.hashi .lane[data-v='2'] .plank-b { transform: translate(-0.095px, 0); }
-.hashi .lane[data-v='2'][data-across] .plank { transform: translate(0, 0.095px); }
-.hashi .lane[data-v='2'][data-across] .plank-b { transform: translate(0, -0.095px); }
-.hashi .lane[data-tone='focus'] .plank { stroke: #fff3d4; }
-.hashi .lane[data-tone='wrong'] .plank { stroke: #ff6b84; }
-.hashi .lane-aim { stroke: #9fd4ef; stroke-width: 0.05; stroke-dasharray: 0.02 0.16; stroke-linecap: round; opacity: 0.75; }
-.hashi .lane[data-tone='wrong'] .lane-aim { stroke: #ff6b84; }
-.hashi .rope { stroke: #cfe9f7; stroke-width: 0.05; stroke-linecap: round; opacity: 0.45; fill: none; pointer-events: none; }
-
-.hashi .isle { outline: none; }
-.hashi .isle-glow { fill: url(#hashi-glow); opacity: 0; transition: opacity 260ms ease; }
-.hashi .isle-face { fill: #17293a; }
-.hashi .isle-lamp { fill: url(#hashi-lamp); opacity: 0; transition: opacity 220ms ease; }
-.hashi .isle-ring { fill: none; stroke: #55788f; stroke-width: 0.06; }
-.hashi .isle-ring-on { stroke: rgb(var(--accent-c)); }
-.hashi .isle-n { fill: #eaf3f8; font: 600 0.42px var(--font-sans); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.hashi .isle[data-state='done'] .isle-glow, .hashi .isle[data-state='done'] .isle-lamp { opacity: 1; }
-.hashi .isle[data-state='done'] .isle-n { fill: #3a2505; }
-.hashi .isle[data-state='over'] .isle-face { fill: #5b1626; }
-.hashi .isle[data-state='over'] .isle-ring { stroke: #ff6b84; }
-.hashi .isle[data-state='over'] .isle-n { fill: #ffd9e0; }
-.hashi .isle[data-near] .isle-face { fill: #24506b; }
-.hashi .isle[data-cut] .isle-ring { stroke: #ff6b84; }
-.hashi .isle[data-lit] .isle-face, .hashi .isle[data-picked] .isle-face { fill: #2f6d90; }
-.hashi .isle[data-picked] .isle-ring:not(.isle-ring-on) { stroke: #cfe9f7; }
-.hashi .isle-cursor { fill: none; stroke: rgb(var(--ink-1-c)); stroke-width: 0.06; }
-
-.hashi[data-won] { cursor: default; }
-.hashi[data-won] .isle-body { animation: hashi-won 520ms var(--wait) ease both; transform-box: fill-box; transform-origin: center; }
-@keyframes hashi-won { 45% { transform: scale(1.16); } }
-@media (prefers-reduced-motion: reduce) {
-  .hashi .plank, .hashi .isle-glow, .hashi .isle-lamp { transition: none; }
-  .hashi[data-won] .isle-body { animation: none; }
+@container stage (max-width: 419px) and (max-height: 520px) {
+  .desk[data-theme='fjord'] .desk-side { grid-template-rows: minmax(44px, auto) 46px 44px; }
+  .desk[data-theme='fjord'] .desk-slip { padding: 8px 14px 4px; }
+}
+/* Beside the board: the sign and the buttons below, the harbour above them. */
+@container stage (min-aspect-ratio: 6 / 5) {
+  .desk[data-theme='fjord'] .desk-side { grid-template-rows: minmax(96px, auto) 56px 44px; }
+}
+@container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) {
+  .desk[data-theme='fjord'] .desk-side { align-self: flex-end; margin-bottom: 8px; grid-template-rows: minmax(124px, auto) 60px 44px; }
+  .desk[data-theme='fjord'] .desk-slip { flex-direction: row; padding: 18px 20px 12px; margin-bottom: 2px; }
+  .desk[data-theme='fjord'] .desk-result { flex-direction: row; text-align: left; }
+  .desk[data-theme='fjord'] .desk-result .nb-row { flex-direction: column; text-align: center; font-size: 14px; }
+  .desk[data-theme='fjord'] .desk-result .nb-row .nb-mark { width: 84px; }
 }

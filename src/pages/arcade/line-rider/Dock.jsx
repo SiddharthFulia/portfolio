@@ -55,7 +55,7 @@ export default function Dock({ valley, kinds, tool, kind, full, left, live, ridi
           <Tool icon={Trash2} disabled={riding || empty} title="Clear the board" onClick={onClear}>Clear</Tool>
           {valley && <Tool icon={Rewind} disabled={riding} title="Back to the start" onClick={onHome}>Start</Tool>}
           {valley && <Tool icon={Sparkles} disabled={riding} title="A track to look at" onClick={onDemo}>Demo</Tool>}
-          {valley && <Tool icon={Save} disabled={riding || empty} title="Save this track in the browser" onClick={onSave}>{saved ? 'Saved' : 'Save'}</Tool>}
+          {valley && <Tool icon={Save} disabled={riding || empty} title="Save this track" onClick={onSave}>{saved ? 'Saved' : 'Save'}</Tool>}
           <Tool icon={MapIcon} title="All levels" onClick={onMap}>{wide ? 'Levels' : 'Map'}</Tool>
         </div>
       </div>

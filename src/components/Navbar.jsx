@@ -8,6 +8,7 @@ import { openPalette } from "./redesign/nav/CommandPalette";
 import { PhoneMenu, WorkbenchMenu } from "./redesign/nav/workbench/Shell";
 import { AI_HOME } from "../data/aiStudios";
 import { Support } from "./Kofi";
+import { isJump } from "./redesign/ui/underHeader";
 import GlassLens, { GlassEdge, useRimLight } from "./glass/GlassLens";
 import GlassSlab from "./glass/GlassSlab";
 
@@ -98,6 +99,7 @@ const Navbar = () => {
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
   useMotionValueEvent(scrollY, "change", (y) => {
+    if (isJump(y)) return;
     const prev = scrollY.getPrevious() ?? 0;
     setHidden(y > prev && y > 160 && !menuOpen && !moreOpen);
   });

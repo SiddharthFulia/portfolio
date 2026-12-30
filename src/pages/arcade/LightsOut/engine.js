@@ -14,6 +14,13 @@ export function press(n, lights, i) {
   return out
 }
 
+// The cell whose press leads from one board to the other, or -1. It is the
+// first cell that differs, or one beside it.
+export function centreOf(n, before, after) {
+  const first = before.findIndex((on, i) => on !== after[i])
+  return first < 0 ? -1 : around(n, first).find((i) => press(n, before, i).every((on, k) => on === after[k])) ?? -1
+}
+
 // Gauss-Jordan once per size: `free` spans the press sets that change nothing.
 const systems = {}
 function system(n) {
