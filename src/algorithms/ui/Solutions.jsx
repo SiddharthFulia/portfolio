@@ -25,7 +25,7 @@ function Workbench({ problem, way, lang, onLang, onOpen }) {
   const player = usePlayer(frames, { auto: true })
   const shown = way.code[lang] ? lang : Object.keys(way.code)[0]
   const { text, lines } = useMemo(() => withoutMarks(way.code[shown]), [way, shown])
-  const sets = useMemo(() => frames.map((f) => [f.at].flat().flatMap((n) => lines[n] ?? []).sort((a, b) => a - b)), [frames, lines]), lit = sets[player.i]
+  const sets = useMemo(() => frames.map((f) => [...new Set([f.at].flat().flatMap((n) => lines[n] ?? []))].sort((a, b) => a - b)), [frames, lines]), lit = sets[player.i]
   const drawable = useMemo(() => examples.map((e, i) => [e, i]).filter(([e]) => !problemWith(call, e.in)), [examples, call])
 
   const take = (key, input) => { setChosen({ key, input }); setTexts(typedAll(call, input)); setWrong(null) }
