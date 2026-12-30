@@ -7,7 +7,7 @@ import { typeOf } from '../../src/algorithms/code/values.js'
 import { checkViews } from '../../src/algorithms/scene/check.js'
 import { TOPICS_BY_SLUG } from '../../src/components/algorithms/topics.js'
 
-const FIELDS = ['rank', 'title', 'known', 'also', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
+const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
 const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
 const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'calls']
@@ -16,7 +16,19 @@ const ASKED = /\b(asked (at|by|in)|interviews? at|google|amazon|facebook|microso
 // Names that are first of all titles on practice sites: for the search only, never on the page.
 const TITLES = /\b(two|three|four|[234]) ?-?sum\b|\bmin stack\b|house robber|trapping rain|most water|number of islands|jump game|climbing stairs|rotting oranges|longest substring without/i
 const HYPE = /\b(simply|just simply|easily|obviously|of course|blazing|super|awesome|powerful|elegant|beautiful|magic(al)?|delve|leverage|seamless|crucial|ultimate|unleash)\b/i
-const HEADERS = { algorithm: /\b(sort|reverse|min_element|max_element|lower_bound|upper_bound|nth_element|next_permutation|max|min|fill|find|count|unique|remove|all_of|any_of)\s*\(/, unordered_map: /\bunordered_map</, unordered_set: /\bunordered_set</, map: /(?<!unordered_)\b(multi)?map</, set: /(?<!unordered_)\b(multi)?set</, queue: /\b(priority_)?queue</, deque: /\bdeque</, stack: /\bstack</, string: /\bstring\b/, vector: /\bvector</, functional: /\b(function<|greater<|hash<)/, numeric: /\b(iota|accumulate|gcd|lcm|partial_sum)\(/, climits: /\b(INT|LONG|LLONG)_(MAX|MIN)\b/, cmath: /\b(sqrt|pow|floor|ceil|hypot|atan2)\s*\(/, tuple: /\btuple</, list: /(?<!\w)list</, array: /(?<!\w)array</, bitset: /\bbitset</, cstdint: /\bu?int(8|16|32|64)_t\b/, limits: /numeric_limits/, random: /\bmt19937/, memory: /\b(unique|shared)_ptr/, sstream: /stringstream/, optional: /\boptional</, utility: /\bpair</ }
+// In a page these two look like a value that is missing. A text about them says so with
+// means: ['NaN'], and scripts/check-heads.mjs lets the word pass on that page alone.
+const HOLES = ['undefined', 'NaN']
+export const holeIn = (p, t) => (/\[object /.test(t) ? '[object' : HOLES.find((w) => new RegExp(`\\b${w}\\b`).test(t) && !p.means?.includes(w)))
+// Functions of the C++ library by header. A solution may have its own sort or count.
+const FUNCTIONS = {
+  algorithm: ['sort', 'reverse', 'min_element', 'max_element', 'lower_bound', 'upper_bound', 'nth_element', 'next_permutation', 'max', 'min', 'fill', 'find', 'count', 'unique', 'remove', 'all_of', 'any_of'],
+  numeric: ['iota', 'accumulate', 'gcd', 'lcm', 'partial_sum'], cmath: ['sqrt', 'pow', 'floor', 'ceil', 'hypot', 'atan2'],
+}
+const NO_TYPE = /^(return|else|case|throw|new|delete|and|or|not|do|goto|co_return)$/
+const madeHere = (cpp, name) => [...cpp.matchAll(new RegExp(`(?:\\b([A-Za-z_]\\w*)[&*]*|<(?:[^;(){}|&]|&(?!&))*>[&*]*)\\s+[&*]*${name}\\s*[(=;,{)[]`, 'g'))].some(([, word]) => !NO_TYPE.test(word ?? ''))
+const callsLibrary = (cpp, name) => new RegExp(`\\bstd::${name}\\s*\\(`).test(cpp) || (new RegExp(`(?<![\\w:.])${name}\\s*\\(`).test(cpp) && !madeHere(cpp, name))
+const HEADERS = { unordered_map: /\bunordered_map</, unordered_set: /\bunordered_set</, map: /(?<!unordered_)\b(multi)?map</, set: /(?<!unordered_)\b(multi)?set</, queue: /\b(priority_)?queue</, deque: /\bdeque</, stack: /\bstack</, string: /\bstring\b/, vector: /\bvector</, functional: /\b(function<|greater<|hash<)/, climits: /\b(INT|LONG|LLONG)_(MAX|MIN)\b/, tuple: /\btuple</, list: /(?<!\w)list</, array: /(?<!\w)array</, bitset: /\bbitset</, cstdint: /\bu?int(8|16|32|64)_t\b/, limits: /numeric_limits/, random: /\bmt19937/, memory: /\b(unique|shared)_ptr/, sstream: /stringstream/, optional: /\boptional</, utility: /\bpair</ }
 const SAME = { utility: ['map', 'unordered_map', 'vector', 'queue', 'algorithm', 'set', 'unordered_set', 'string'], algorithm: [] }
 
 export function checkText(p, slugs) {
@@ -128,9 +140,10 @@ export function checkText(p, slugs) {
       const name = call.kind === 'class' ? call.name : lang === 'python' ? snake(call.name) : call.name
       if (!new RegExp(`\\b${name}\\b`).test(plain)) say(`${lang}: ${name} is missing`)
       if (lang === 'java' && call.kind !== 'class' && !/class Solution\b/.test(plain)) say('java: the code belongs into class Solution')
-      if (lang === 'cpp' && !plain.includes('bits/stdc++.h')) for (const [head, look] of Object.entries(HEADERS)) {
-        const body = plain.replace(/#include.*/g, '').replace(/\.\w+\(/g, '.x(')
-        if (look.test(body) && !plain.includes(`<${head}>`) && !(SAME[head] ?? []).some((h) => plain.includes(`<${h}>`))) say(`cpp: #include <${head}> is missing`)
+      if (lang === 'cpp' && !plain.includes('bits/stdc++.h')) {
+        const body = plain.replace(/#include.*|\/\/.*/g, '').replace(/(\.|->)\w+\(/g, '$1x(')
+        const needed = [...Object.keys(HEADERS).filter((head) => HEADERS[head].test(body)), ...Object.keys(FUNCTIONS).filter((head) => FUNCTIONS[head].some((f) => callsLibrary(body, f)))]
+        for (const head of needed) if (!plain.includes(`<${head}>`) && !(SAME[head] ?? []).some((h) => plain.includes(`<${h}>`))) say(`cpp: #include <${head}> is missing`)
       }
     }
     a.marks = marks
@@ -144,7 +157,11 @@ export function checkText(p, slugs) {
     if (/—/.test(t)) bad(`${name}: a long dash, use a comma or a full stop`)
     if ((t.match(/`/g) ?? []).length % 2) bad(`${name}: a backtick is not closed`)
     if (/ {2}|\s$|^\s/.test(t)) bad(`${name}: spaces too many`)
+    const hole = holeIn(p, t)
+    if (hole) bad(`${name}: says ${hole}, which looks like a value that is missing${HOLES.includes(hole) ? `. If the text is about it, put means: ['${hole}'] into the file` : ''}`)
+    else if (/^(title|about|known)$/.test(name) && HOLES.some((w) => t.includes(w))) bad(`${name}: stands on other pages too, where NaN and undefined look like a mistake`)
   }
+  for (const w of p.means ?? []) if (!HOLES.includes(w)) bad(`means: only ${HOLES.join(' and ')} need it, not “${w}”`)
   p.texts = texts
   return out
 }

@@ -24,10 +24,11 @@ import { PICTURES } from '../src/algorithms/pictures.js'
 import { SECTIONS } from '../src/algorithms/sections.js'
 import { fitTests, testsOf } from '../src/algorithms/code/tests.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
+import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
 import { powerOf } from '../src/algorithms/cost.js'
 import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
-import { checkText, twins } from './algorithms/check-text.mjs'
+import { checkText, holeIn, twins } from './algorithms/check-text.mjs'
 import { allProblems } from './algorithms/files.mjs'
 import { FIXTURES } from './algorithms/fixtures.mjs'
 import { compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
@@ -180,6 +181,10 @@ function checkLarge(p, tests, runs) {
   return wants
 }
 
+/* ── The views of all steps, on a phone and on a wide screen ── */
+const partsOf = (views, frames) => Object.entries(views).map(([name, view]) => ({ name, view, states: frames.map((f) => f.views[name]).filter(Boolean) }))
+const drawn = (parts, random) => parts.filter((p) => p.states.length).flatMap(({ name, view, states }) => [296, 700].flatMap((W) => checkDrawing(view, states, W, { random, rows: view.type === 'row' ? rowsOf(parts) : undefined }).slice(0, 2).map((t) => `${name}: ${t}`)))
+
 /* ── Answers and steps, in JavaScript ── */
 const jobs = { python: [], java: [], cpp: [] }
 // A loop without end in steps, random or worst would hang this script without a
@@ -205,6 +210,9 @@ for (const p of sound) {
   const same = named.map((x) => JSON.stringify(x))
   same.forEach((x, i) => { if (same.indexOf(x) !== i) bad(`the case “${p.cases[i - examples.length]?.name}” is there twice`) })
 
+  const unsaid = new Set(p.means), hear = (t) => { for (const w of unsaid) if (String(t).includes(w)) unsaid.delete(w) }
+  p.texts.forEach(([, t]) => hear(t))
+
   // The question as a drawing
   {
     now(`${p.slug}, asks`)
@@ -212,13 +220,14 @@ for (const p of sound) {
     if (error) say(error.message)
     else if (frames.length < 3 || frames.length > 8) say(`${frames.length} steps, 3 to 8 are asked for`)
     frames.forEach((f, n) => {
-      if (typeof f.say !== 'string' || f.say.length < 8 || f.say.length > 170 || /undefined|NaN|\[object|!(?!=)/.test(f.say)) say(`step ${n + 1} says “${f.say}”`)
+      hear(f.say)
+      if (typeof f.say !== 'string' || f.say.length < 8 || f.say.length > 170 || holeIn(p, f.say) || /!(?!=)/.test(f.say)) say(`step ${n + 1} says “${f.say}”`)
       for (const [name, state] of Object.entries(f.views)) if (frames[n - 1]?.views[name] !== state) checkState(p.asks.views[name].type, state).slice(0, 2).forEach((t) => say(`step ${n + 1}, ${name}: ${t}`))
     })
-    if (!error) for (const [name, view] of Object.entries(p.asks.views)) for (const W of [296, 700]) {
-      const states = frames.map((f) => f.views[name]).filter(Boolean)
-      if (!states.length) { say(`the view ${name} is never drawn`); break }
-      checkDrawing(view, states, W).slice(0, 2).forEach((t) => say(`${name}: ${t}`))
+    if (!error) {
+      const parts = partsOf(p.asks.views, frames)
+      for (const { name, states } of parts) if (!states.length) say(`the view ${name} is never drawn`)
+      drawn(parts).forEach((t) => say(t))
     }
     if (flags.has('--show')) { console.log(`\n${p.slug}, the question`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${f.say}`)) }
   }
@@ -255,6 +264,7 @@ for (const p of sound) {
       now(`${p.slug}, steps of ${a.id} for ${spell(Object.values(inputs[i])).slice(0, 80)}`)
       const { frames, answer, error, tooLong } = runSteps(a, inputs[i]), of = `for ${spell(Object.values(inputs[i]))}`
       counts.steps += frames.length
+      if (unsaid.size) frames.forEach((f) => hear(f.say))
       if (error) { say(`steps fail ${of}: ${error.message}`); told++; continue }
       if (tooLong) { say(`more than ${MOST_STEPS} steps ${of}`); told++; continue }
       if (!frames.length) { say(`no steps ${of}`); told++; continue }
@@ -264,17 +274,14 @@ for (const p of sound) {
         if (told >= 4) return
         const step = (t) => { say(`step ${n + 1} ${of}: ${t}`); told++ }
         if (typeof f.say !== 'string' || f.say.length < 8 || f.say.length > 170) step(`say has ${f.say?.length} letters, 8 to 170 are asked for`)
-        else if (/undefined|NaN|\[object/.test(f.say) || /!(?!=)/.test(f.say)) step(`it says “${f.say}”`)
+        else if (holeIn(p, f.say) || /!(?!=)/.test(f.say)) step(`it says “${f.say}”`)
         if (!f.at) step('at is missing')
         else for (const name of [f.at].flat()) { seen.marks.add(name); for (const lang of Object.keys(a.marks)) if (!a.marks[lang][name]) { step(`the ${lang} code has no line marked ${name}`); break } }
         for (const [name, state] of Object.entries(f.views)) { if (frames[n - 1]?.views[name] === state) continue; seen.views.add(name); checkState(a.views[name].type, state).slice(0, 2).forEach((t) => step(`${name}: ${t}`)) }
         for (const [k, v] of Object.entries(f.vars)) if (k.length > 16 || spell(v).length > 40) step(`the variable ${k} is too long to show`)
       })
       if (told) continue
-      for (const [name, view] of Object.entries(a.views)) for (const W of [296, 700]) {
-        const states = frames.map((f) => f.views[name]).filter(Boolean)
-        if (states.length) checkDrawing(view, states, W, i >= named.length).slice(0, 2).forEach((t) => { say(`${name} ${of}: ${t}`); told++ })
-      }
+      drawn(partsOf(a.views, frames), i >= named.length).forEach((t) => { say(`${of}, ${t}`); told++ })
       if (flags.has('--show') && !i) { console.log(`\n${p.slug}, ${a.id}`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${[f.at].flat().join(' ').padEnd(9)} ${f.say}`)) }
     }
     for (const name of Object.keys(a.views)) if (!seen.views.has(name)) say(`the view ${name} is never drawn`)
@@ -293,11 +300,12 @@ for (const p of sound) {
     for (const lang of ['python', 'java', 'cpp']) if (a.code[lang]) jobs[lang].push({ key: `${p.slug}/${a.id}`, p, a, inputs: lang === 'python' ? inputs : inputs.slice(0, named.length + 24) })
   }
   now('')
+  for (const w of unsaid) if (/^(NaN|undefined)$/.test(w)) bad(`means: no text says ${w}, so it can go`)
   if (!p.worst && p.approaches.some((a) => powerOf(a.time ?? 'O(1)') !== null && a.growth !== false)) bad('worst(n) is missing: an input of size n that makes the most work')
 
   // The empty solutions and the programs to save have to run too.
   for (const lang of STANDARD) {
-    const empty = starter(lang, p), whole = program(lang, p, p.approaches[0].code[lang] ?? '', examples.slice(0, 2), { wants: p.examples.map((e) => e.out) })
+    const empty = starter(lang, p), whole = program(lang, p, '', examples.slice(0, 2), { wants: p.examples.map((e) => e.out) })
     if (/undefined|NaN|\[object/.test(empty + whole.replace(/=== undefined|undefined \?/g, ''))) bad(`${lang}: the program around the solution is broken`)
     if (lang === 'js') { const [r] = runJs(p, empty, examples.slice(0, 1)); if (r.error) bad(`js: the empty solution fails: ${r.error}`) }
     else jobs[lang].push({ key: `${p.slug}/empty`, p, a: { code: { [lang]: empty } }, inputs: examples.slice(0, 1), empty: true })

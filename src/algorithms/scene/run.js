@@ -15,6 +15,8 @@ const copy = (v) => {
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x)]))
   return v
 }
+// map.keys() and the like can be read once only: drawing it would take it from the algorithm.
+const once = (v) => typeof v?.next === 'function' || (v && typeof v === 'object' && !(v instanceof Map || v instanceof Set) && Object.values(v).some(once))
 const print = (v) => JSON.stringify(v, (_, x) => (x === undefined ? '\u0001' : typeof x === 'number' && !Number.isFinite(x) ? `\u0001${x}` : x))
 
 export function runSteps(approach, input, most = MOST_STEPS) {
@@ -30,6 +32,7 @@ export function runSteps(approach, input, most = MOST_STEPS) {
       const views = { ...now }
       for (const name of names) {
         if (!(name in value)) continue
+        if (once(value[name])) throw new Error(`step ${frames.length + 1}, ${name}: holds an iterator, such as map.keys(). Write [...map.keys()]`)
         const state = copy(value[name]), text = print(state)
         if (prints[name] !== text) { views[name] = state; prints = { ...prints, [name]: text } }
       }

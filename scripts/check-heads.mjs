@@ -14,6 +14,7 @@ import { HOME_HEAD, SITE, headFor } from '../src/data/heads.js'
 import { ALIASES, VAULT_PAGES } from '../src/data/routes.js'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { TOOLS } from '../src/tools/registry.js'
+import { allProblems } from './algorithms/files.mjs'
 import { host } from './host.mjs'
 import { PROFILES, SECOND, pageHtml, publicPages } from './page-heads.mjs'
 import { SAYS } from './page-text.mjs'
@@ -98,10 +99,12 @@ const sources = readdirSync(new URL('src', root), { recursive: true }).filter((f
 for (const [path, words] of Object.entries(SAYS)) for (const s of words.flat()) need(sources.includes(s), `page-text.mjs has a sentence for ${path} that no page says any more: ${s}`)
 
 const count = (html, pattern) => html.match(pattern)?.length ?? 0
+// A problem may be about NaN or undefined, and says so in its file.
+const meant = new Map((await allProblems()).filter((p) => p.means).map((p) => [`/algorithms/${p.slug}`, new RegExp(`\\b(${p.means.join('|')})\\b`, 'g')]))
 function check(path, html, page) {
   need(count(html, /<title>/g) === 1 && count(html, /<meta name="description"/g) === 1, `${path} needs one title and one description`)
   need(count(html, /<h1>/g) === 1, `${path} needs one h1`)
-  need(count(html, /<div id="root">/g) === 1 && !/undefined|\[object |NaN/.test(html.split('<div id="root">')[1].replace(/<pre>[\s\S]*?<\/pre>/g, '')), `${path} has a hole in its text`)
+  need(count(html, /<div id="root">/g) === 1 && !/undefined|\[object |NaN/.test(html.split('<div id="root">')[1].replace(/<pre>[\s\S]*?<\/pre>/g, '').replace(meant.get(path) ?? '', '')), `${path} has a hole in its text`)
   if (!page) return need(html.includes('content="noindex"') && !html.includes('rel="canonical"'), `${path} must stay out of the search results`)
   need(count(html, /rel="canonical"/g) === 1 && html.includes(`<link rel="canonical" href="${SITE}${path}" />`), `${path} needs itself as the one canonical address`)
   need(!html.includes('noindex'), `${path} is public and says noindex`)

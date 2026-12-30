@@ -37,13 +37,17 @@ for (const [of, names] of [[Array.prototype, ['slice','concat','includes','index
 { const own = Array.prototype.sort; Object.defineProperty(Array.prototype, 'sort', { value: function (f) { __n += this.length * Math.log2(this.length + 1); return own.call(this, f) }, writable: true, configurable: true }) }
 for (const type of [Set, Map]) for (const name of ['add', 'set', 'get', 'has', 'delete']) { const own = type.prototype[name]; if (own) type.prototype[name] = function (...x) { __n++; return own.apply(this, x) } }
 `
+const CHANCES = 25
 export function countWork(p, code, input) {
   const box = vm.createContext({ console: { log() {} } })
   vm.runInContext(COUNTED + `${support('js', p)}\n${guard(withoutMarks(code).text, { calls: true })}`, box)
   const [first, value] = expression('js', p, input)
-  vm.runInContext(`${first};var __value = () => (${value});0`, box)
-  vm.runInContext('__n = 0; __value()', box, { timeout: 20000 })
-  return vm.runInContext('__n', box)
+  vm.runInContext(`var __value = () => { ${first}; __n = 0; ${value}; return __n }`, box)
+  // A solution that rolls dice needs more work one time and less the next.
+  const runs = /\bMath\.random\b/.test(code) ? CHANCES : 1
+  let sum = 0
+  for (let i = 0; i < runs; i++) sum += vm.runInContext('__value()', box, { timeout: 20000 })
+  return sum / runs
 }
 
 /* ── The others ── */
