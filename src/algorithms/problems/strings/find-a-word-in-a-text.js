@@ -509,5 +509,5 @@ function findWord(text, word) {
     { q: 'How do I find all places and not only the first?', a: 'Do not return at a hit, but write the place down. In the third way set `k` to the last entry of the table afterwards, so that copies that overlap are found too.' },
     { q: 'Why a prime for the fingerprint?', a: 'With a prime the remainders spread evenly over all possible values. If base and divisor had a common factor, the first letters of a long word would lose their influence on the number.' },
   ],
-  related: ['longest-palindrome-inside-a-text', 'same-letters-in-another-order'],
+  related: ['longest-border-of-every-beginning', 'is-one-word-a-turn-of-the-other', 'longest-palindrome-inside-a-text'],
 }

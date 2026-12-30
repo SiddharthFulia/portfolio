@@ -361,5 +361,5 @@ function isTurn(word, other) {
     { q: 'How do I get the number of moved letters?', a: 'It is the place where `other` begins in the double. In the second way that is `i - n + 1` at the moment when all letters fit.' },
     { q: 'What if I have many words and want to know which are turns of each other?', a: 'Give each word a label that all its turns share, for example the turn that comes first in the alphabet. Words with the same label belong together, and a map from label to words finds them.' },
   ],
-  related: ['find-a-word-in-a-text', 'longest-border-of-every-beginning', 'same-letters-in-another-order'],
+  related: ['find-a-word-in-a-text', 'is-the-text-one-piece-repeated', 'same-letters-in-another-order'],
 }

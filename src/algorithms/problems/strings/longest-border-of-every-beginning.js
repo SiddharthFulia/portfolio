@@ -457,5 +457,5 @@ function longestBorders(word) {
     { q: 'What can I do with this list?', a: 'Search a word in a text without ever reading a letter of the text twice, find the shortest piece a word is made of, or count how often each beginning occurs in the word.' },
     { q: 'How do I get all borders of the word, not only the longest?', a: 'Follow the list: take the last number, then the number for the beginning of that length, and so on until 0. For “cocoacococ” that gives 3 and then 1.' },
   ],
-  related: ['find-a-word-in-a-text', 'longest-palindrome-inside-a-text'],
+  related: ['find-a-word-in-a-text', 'is-the-text-one-piece-repeated'],
 }
