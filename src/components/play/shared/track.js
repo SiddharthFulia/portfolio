@@ -10,7 +10,7 @@ export class Track {
     this.neutral = neutral;
     this.now = { ...neutral, hit: 0, seen: 0 };
     this.at = -1;         // the step of the newest input that was used
-    this.next = [];       // later ones, in order
+    this.next = [];       // later ones, in order; several of one step in the order they came
   }
   /** False when it is refused: it belongs to a step before one that was used already. */
   push(tick, input) {
@@ -18,8 +18,7 @@ export class Track {
     const list = this.next;
     let i = list.length;
     while (i && list[i - 1].tick > tick) i--;
-    if (i && list[i - 1].tick === tick) list[i - 1] = { tick, input: merge(list[i - 1].input, input) };
-    else list.splice(i, 0, { tick, input });
+    list.splice(i, 0, { tick, input });
     return true;
   }
   /** The input for this step. The object is used again for the next one. */
@@ -35,5 +34,3 @@ export class Track {
   }
   release() { this.next.length = 0; Object.assign(this.now, this.neutral, { hit: 0, seen: 0 }); }
 }
-
-const merge = (first, second) => ({ ...second, hit: (first.hit || 0) | (first.b & ~second.b) | (second.hit || 0) });
