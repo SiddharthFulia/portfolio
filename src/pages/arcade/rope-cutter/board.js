@@ -16,7 +16,7 @@ import stageCanvas from '../../../components/arcade/stageCanvas'
 import { drawFlower, drawPot, hueOf } from './flowers.js'
 import { BENCH, paintHouse, seasonOf } from './house.js'
 import { drawBubble, drawBulb, drawHook, drawShears, drawSwipe, drawTwine, drawWater, motes } from './parts.js'
-import { BULB_R, H, LEVELS, W, cut, holds, newLevel, pop, snip, step } from './rules.js'
+import { H, LEVELS, W, cut, holds, newLevel, pop, snip, step } from './rules.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)'), mouse = window.matchMedia('(hover: hover)')
 const TAU = Math.PI * 2
@@ -76,7 +76,7 @@ export default function makeBoard(canvas, area, host) {
       strike('felt', 0.95); strike('stone', 0.42, { size: 1.5, delay: 0.02 }); sfx.noise({ dur: 0.16, gain: 0.09, filterFreq: 620 }); sfx.buzz([24, 30, 14])
       NOTES.slice(0, 3 + got).forEach((at, i) => strike('bell', 0.55, { at, delay: 0.42 + i * 0.11 }))
       knock(1.6); feel.sparks(s.pot[0], s.pot[1], { color: ['#5a3b22', '#8a6540', '#3a2415'], n: 26, speed: 3.2, size: 2.6, life: 34, fall: 0.14, dir: -Math.PI / 2, wide: 2.2 })
-      feel.say(s.pot[0], s.pot[1] - 40, `+${(1000 + got * 500).toLocaleString()}`, { color: '#ffe7a3', size: Math.max(20, 18 * view.dot), life: 70 })
+      feel.say(s.pot[0] + (s.pot[0] > 300 ? -96 : 96), s.pot[1] + 2, `+${(1000 + got * 500).toLocaleString()}`, { color: '#ffe7a3', size: Math.max(20, 18 * view.dot), life: 70 })
       look.sign = { t: calm.matches ? 0 : -36, title: `${LEVELS[s.i].name} in bloom`, text: got ? `With ${got} ${got === 1 ? 'drop' : 'drops'} of water` : 'It grew without a drop', life: 200 }
       host.current.onClear(s.i, got)
     },
@@ -142,7 +142,7 @@ export default function makeBoard(canvas, area, host) {
     if (g) {
       const t = calm.matches ? 999 : g.t, q = Math.min(1, t / 11), hop = g.from[1] > y - 8 ? 34 : 8, sink = Math.max(0, Math.min(1, (t - 11) / 18))
       if (sink < 1) drawBulb(ctx, mix(g.from[0], x, q), mix(g.from[1], y - 4, q) - Math.sin(q * Math.PI) * hop + sink * 24, g.turn * (1 - q), false, 1 - sink * 0.35)
-      const grow = Math.max(0, Math.min(1, (t - 22) / 70)), sway = calm.matches ? 0 : Math.sin(look.t * 0.05) * 0.014
+      const grow = Math.max(0, Math.min(1, (t - 14) / 46)), sway = calm.matches ? 0 : Math.sin(look.t * 0.05) * 0.014
       if (grow > 0) { glow(ctx, x, y - 50 * grow, 90 * grow, '#fff3b8', 0.55 * grow); ctx.save(); ctx.translate(x, y + 2); ctx.rotate(sway); ctx.scale(1.18, 1.18); drawFlower(ctx, s.i, grow, g.heads); ctx.restore() }
       if (g.t > 74 && !g.petals) { g.petals = true; feel.sparks(x, y - 74, { color: [hueOf(s.i), '#fff3b8', '#ffffff'], n: 26, speed: 2.4, size: 2.6, life: 46, fall: 0.03 }) }
     }
@@ -175,7 +175,7 @@ export default function makeBoard(canvas, area, host) {
     drawTwines(part)
     if (!s.caught && (y < H + 78 || view.bottom < H + 60)) drawBulb(ctx, x, Math.min(y, H + 66), look.turn, bound)
     for (const b of s.bubbles) if (b.whole) drawBubble(ctx, b, b.x, b.y, t)
-    for (const c of look.snips) drawShears(ctx, c.x - Math.cos(c.a) * 12, c.y - Math.sin(c.a) * 12, c.a, Math.max(0, 1 - c.t / 5), 0.9 * Math.min(1, (20 - c.t) / 7))
+    if (!(pointer && !look.pick && mouse.matches)) for (const c of look.snips) drawShears(ctx, c.x - Math.cos(c.a) * 12, c.y - Math.sin(c.a) * 12, c.a, Math.max(0, 1 - c.t / 5), 0.9 * Math.min(1, (20 - c.t) / 7))
     drawSwipe(ctx, look.trail, view.dot)
     if (mode === 'playing' && !s.caught && !look.falls) {
       const list = look.pick ? targets() : [], at = list.find((o) => o.id === look.pick)
