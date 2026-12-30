@@ -40,6 +40,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { put, sprite } from '../../components/arcade/sprite'
 import { Button } from '../../components/ui'
+import useSound from '../../components/arcade/useSound'
 import { drawArm, drawCart, drawCave, drawMiner, drawOre, drawPickaxe, glow, METALS, planCave, TIER_ART } from './idle-miner/art'
 import './idle-miner/idle-miner.css'
 
@@ -170,12 +171,11 @@ export default function IdleMiner() {
   const [prestigeMult, setMult]   = useState(initial.prestigeMult)
   const [prestiges, setPrestiges] = useState(initial.prestiges)
   const [unlocked, setUnlocked]   = useState(initial.unlocked)
-  const [soundOn, setSoundOn]     = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [toast, setToast]         = useState(null)       // achievement unlock
   const [offlineMsg, setOffline]  = useState(initial.offlineEarnings > 1 ? initial.offlineEarnings : 0)
 
   const sfx = useMemo(() => getSfx(), [])
-  useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
   const cps = useMemo(() => cpsForOwned(owned) * prestigeMult, [owned, prestigeMult])
   const goldPerClick = useMemo(() => Math.max(1, 1 * prestigeMult), [prestigeMult])
@@ -383,6 +383,7 @@ export default function IdleMiner() {
   return (
     <GameShell
       title="Idle Miner"
+      goal="Dig for gold and buy tools that dig for you."
       category="Sim"
       score={Math.floor(totalEarned)}
       best={fmtRate(cps)}
@@ -393,7 +394,7 @@ export default function IdleMiner() {
       level={`×${prestigeMult}`}
       status="playing"
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onRestart={resetAll}
       onModeRestart={() => {
         // Switching mode keeps the mine; only an untouched one gets the new starting gold.
@@ -405,12 +406,7 @@ export default function IdleMiner() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      extraStats={
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gold</span>
-          <span className="text-xl sm:text-2xl font-bold text-amber-300 tabular-nums">{fmt(gold)}</span>
-        </div>
-      }
+      numbers={[{ label: 'Gold', value: fmt(gold) }]}
       footer={
         <div className="tool-group">
           <div className="mine-box">

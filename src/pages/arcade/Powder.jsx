@@ -44,6 +44,7 @@ import { useUpright } from '../../components/arcade/turnBoard'
 import useWide from '../../components/arcade/useWide'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './powder/powder.css'
 
 const RULES = [
@@ -168,11 +169,10 @@ export default function Powder() {
   }, [cfg])
   const palette = MATERIALS.slice(0, cfg.paletteWidth)
   const [running, setRunning]   = useState(true)
-  const [soundOn, setSoundOn]   = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [flash, setFlash]       = useState('')
 
   const sfx = useMemo(() => getSfx(), [])
-  useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
   // The first scene follows a phone that is turned, until something is painted.
   const [tall, setTall] = useState(false)
@@ -512,6 +512,7 @@ export default function Powder() {
   return (
     <GameShell
       title="Powder Game"
+      goal="Pour sand, water and fire, and see what they do to each other."
       category="Sim"
       score={material === EMPTY ? 'Eraser' : MAT_BY_ID[material].name}
       best={`${cfg.simSpeed}×`}
@@ -521,7 +522,7 @@ export default function Powder() {
       pausedCover={false}
       status={running ? 'playing' : 'paused'}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onPause={() => setRunning(r => !r)}
       onRestart={restart}
       onModeRestart={() => {

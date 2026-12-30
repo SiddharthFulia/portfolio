@@ -45,6 +45,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { put, putTurned, speck, sprite } from '../../components/arcade/sprite'
 import { Button } from '../../components/ui'
+import useSound from '../../components/arcade/useSound'
 import { BEDS, drawCrop, drawMeadow, FRUIT, TOOL_ART } from './farming-sim/art'
 import './farming-sim/farming-sim.css'
 
@@ -162,11 +163,10 @@ export default function FarmingSim() {
   const [weather, setWeather]    = useState(boot.weather || 'sun')
   const [tool, setTool]          = useState('hoe')
   const [selectedSeed, setSeedSel] = useState('tomato')
-  const [soundOn, setSoundOn]    = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [flash, setFlash]        = useState(null)
 
   const sfx = useMemo(() => getSfx(), [])
-  useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
   const hourRef = useRef(hour)
   hourRef.current = hour
@@ -404,13 +404,14 @@ export default function FarmingSim() {
   return (
     <GameShell
       title="Farming Sim"
+      goal="Sow, water, harvest and sell. Let your gold grow."
       category="Sim"
       score={gold}
       scoreLabel="Gold"
       bestLabel="Peak"
       status="playing"
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onRestart={resetAll}
       onModeRestart={() => {
         // Switching mode keeps the farm; only an untouched one gets the new starting gold.
@@ -422,22 +423,7 @@ export default function FarmingSim() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      extraStats={
-        <>
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Day</span>
-            <span className="text-lg font-bold text-ink-1">{seasonDay} / 5</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Season</span>
-            <span className="text-lg font-bold text-emerald-300 inline-flex items-center gap-1.5"><season.Icon size={16} aria-hidden="true" />{season.name}</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Weather</span>
-            <span className="text-lg font-bold text-cyan-300 inline-flex items-center gap-1.5"><weatherObj.Icon size={16} aria-hidden="true" />{weatherObj.name}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Day', value: `${seasonDay} of 5` }, { label: 'Season', value: season.name, Icon: season.Icon }, { label: 'Weather', value: weatherObj.name, Icon: weatherObj.Icon }]}
       footer={!wide && basket}
       controls={[
         { key: 'Click', label: 'Use the picked tool on a bed' },

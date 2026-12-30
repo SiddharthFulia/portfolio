@@ -35,6 +35,7 @@ import useWide from '../../components/arcade/useWide'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import { drawBoat, drawFish, drawLure, drawSurface, fishView, paintSea } from './fishing-sim/art'
 import './fishing-sim/fishing.css'
 
@@ -145,7 +146,7 @@ export default function FishingSim() {
   const [reelDir, setReelDir]         = useState('L')        // 'L' | 'R' alternation
   const [lastCatch, setLastCatch]     = useState(null)
   const [flash, setFlash]             = useState(null)
-  const [soundOn, setSoundOn]         = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('fishing-sim'))
   const [customValues, setCustomValues] = useState(() => savedCustom('fishing-sim', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
@@ -153,7 +154,6 @@ export default function FishingSim() {
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const sfx = useMemo(() => getSfx(), [])
-  useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
   // Persist.
   useEffect(() => {
@@ -529,6 +529,7 @@ export default function FishingSim() {
   return (
     <GameShell
       title="Fishing Sim"
+      goal="Cast, hook and reel in. Fill the catch book."
       category="Sim"
       score={xp}
       best={caught}
@@ -536,10 +537,10 @@ export default function FishingSim() {
       bestLabel="Species"
       trackBest={false}
       levelLabel="Waters open"
-      level={`${unlockedZones.length}/${ZONES.length}`}
+      level={`${unlockedZones.length} of ${ZONES.length}`}
       status="playing"
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onRestart={resetProgress}
       onModeRestart={reelBack}
       rules={RULES}

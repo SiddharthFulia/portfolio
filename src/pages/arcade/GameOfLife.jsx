@@ -35,6 +35,7 @@ import { Button, Slider } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { getSfx } from '../../components/arcade/sfx'
 import '../../components/arcade/tools.css'
+import useSound from '../../components/arcade/useSound'
 import './powder/powder.css'
 
 const RULES = [
@@ -180,12 +181,11 @@ export default function GameOfLife() {
   const [population, setPop]  = useState(0)
   const [speed, setSpeed]     = useState(10)   // gens per second
   const [wrap, setWrap]       = useState(true)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [armedPattern, setArmed] = useState(null)
   const [copied, setCopied]   = useState(false)
 
   const sfx = useMemo(() => getSfx(), [])
-  useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
   // ── Draw pass ──
   const paint = useCallback(() => {
@@ -483,6 +483,7 @@ export default function GameOfLife() {
   return (
     <GameShell
       title="Game of Life"
+      goal="Paint cells and watch what they grow into."
       category="Sim"
       score={gen}
       best={population}
@@ -492,7 +493,7 @@ export default function GameOfLife() {
       pausedCover={false}
       status={running ? 'playing' : 'paused'}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       onPause={() => setRunning(r => !r)}
       onRestart={reseed}
       rules={RULES}
@@ -507,12 +508,7 @@ export default function GameOfLife() {
         { key: 'Drag',    label: 'Paint / erase multiple' },
         { key: 'Space',   label: 'Play / pause' },
       ]}
-      extraStats={(
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Density</span>
-          <span className="text-xl font-bold tabular-nums text-emerald-300">{density}%</span>
-        </div>
-      )}
+      numbers={[{ label: 'Density', value: `${density}%` }]}
       footer={(
         <div className="tool-group">
           {wide && run}
