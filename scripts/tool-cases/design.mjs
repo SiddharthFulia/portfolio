@@ -570,7 +570,7 @@ export default {
   ],
   'phone-safe-areas': [
     // the published insets: iPhone 15 upright 59 and 34, lying 59 at the sides and 21 below
-    { do: async (page) => { const r = await rows(page); assert.deepEqual([r.Screen, r.Top, r.Bottom, r['Free part']], ['393 × 852 pt', '59 pt', '34 pt', '393 × 759 pt']); await page.getByLabel('Lying').click(); const l = await rows(page); assert.deepEqual([l.Screen, l.Top, l.Bottom, l.Sides], ['852 × 393 pt', '0 pt', '21 pt', '59 pt']); assert.equal((await code(page, 'All as CSV')).split('\n').length, 12); assert.match(await code(page, 'HTML'), /viewport-fit=cover/) } },
+    { do: async (page) => { const r = await rows(page); assert.deepEqual([r.Screen, r.Top, r.Bottom, r['Free part']], ['393 × 852 pt', '59 pt', '34 pt', '393 × 759 pt']); await page.getByLabel('Lying').click(); const l = await rows(page); assert.deepEqual([l.Screen, l.Top, l.Bottom, l.Sides], ['852 × 393 pt', '0 pt', '21 pt', '59 pt']); assert.equal((await code(page, 'All as CSV')).split('\n').length, 13); assert.match(await code(page, 'HTML'), /viewport-fit=cover/) } },
     { with: { at: '99' }, do: async (page) => assert.doesNotMatch(await page.locator('.tl-page').innerText(), /NaN|undefined/) },
   ],
   'design-tokens': [
