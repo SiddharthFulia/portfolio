@@ -295,7 +295,7 @@
 
 /* ── The solutions ── */
 .alg-compare table { width: 100%; border-collapse: collapse; text-align: left; }
-.alg-compare th, .alg-compare td { padding: 14px 20px 14px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.alg-compare th, .alg-compare td { padding: 14px 20px 14px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .alg-compare thead th { font-size: 0.9375rem; font-weight: 500; color: rgb(var(--ink-2-c)); }
 .alg-compare tbody th { font-weight: 600; }
 .alg-compare td code { white-space: nowrap; }

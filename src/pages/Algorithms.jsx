@@ -138,7 +138,12 @@ function StartHere({ topics }) {
 
 const glide = (e) => {
   e.preventDefault()
-  document.querySelector(e.currentTarget.hash).scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' })
+  const to = document.querySelector(e.currentTarget.hash), go = (behavior) => to.scrollIntoView({ behavior, block: 'start' })
+  if (!still()) { go('smooth'); return }
+  // A jump lands before the cards on the way are drawn. They change the height, so it is put right.
+  const grown = new ResizeObserver(() => go('instant'))
+  grown.observe(document.body)
+  setTimeout(() => grown.disconnect(), 900)
 }
 
 export default function Algorithms() {
