@@ -80,7 +80,7 @@ function Stage({ files, values, set }) {
       let best = null;
       boxes.forEach((b, i) => { const dy = Math.max(b.top - spot[1], 0, spot[1] - b.bottom), dx = spot[0] - (b.left + b.width / 2), d = dy * 4 + Math.abs(dx); if (!best || d < best.d) best = { d, i, after: dx > 0 }; });
       to = best.i + (best.after ? 1 : 0);
-      setDrag({ ids, to, x: spot[0], y: spot[1], w: page.width, h: page.height });
+      setDrag({ ids, to, mark: best.i + (best.after ? 0.5 : 0), x: spot[0], y: spot[1], w: page.width, h: page.height });
     };
     const begin = () => { on = true; last.current = id; navigator.vibrate?.(12); card.setPointerCapture?.(e.pointerId); place(); roll(); };
     const roll = () => { if (!on) return; const near = 56, box = grid.current.getBoundingClientRect(), top = Math.max(0, box.top), low = Math.min(innerHeight, box.bottom), y = spot[1], by = y < top + near ? (y - top - near) / 5 : y > low - near ? (y - low + near) / 5 : 0; if (by) { grid.current.scrollTop += by; place(); } scroll = requestAnimationFrame(roll); };
@@ -115,7 +115,7 @@ function Stage({ files, values, set }) {
         {list.map((p, i) => {
           const o = opened.get(p.f), name = p.f ? `page ${p.at + 1}${files.length > 1 ? ` of ${o?.name ?? "a file"}` : ""}` : "empty page";
           return (
-            <li key={p.id} data-before={(drag?.to === i) || undefined} data-after={(drag && drag.to === list.length && i === list.length - 1) || undefined}>
+            <li key={p.id} data-before={(drag?.mark === i) || undefined} data-after={(drag?.mark === i + 0.5) || undefined}>
               <button type="button" className="pf-sheet" data-id={p.id} aria-pressed={chosen.has(p.id)} aria-label={`Place ${i + 1}: ${name}${p.turn ? `, turned ${p.turn} degrees` : ""}`} data-tone={chosen.has(p.id) ? "keep" : undefined} data-lifted={drag?.ids.has(p.id) || undefined} onClick={(e) => press(p.id, e)} onPointerDown={(e) => grab(e, p.id)} onKeyDown={(e) => keys(e, p.id, i)}>
                 <span className="pf-cell">{o?.pdf ? <PdfPage pdf={o.pdf} at={p.at} shape={shape(p)} turn={p.turn} /> : <span className="tl-pdf-page pf-empty" style={{ aspectRatio: shape(p), "--ratio": shape(p), "--turn": `${p.turn}deg` }}>{!p.f && "empty"}</span>}</span>
                 <span className="pf-num">{i + 1}{files.length > 1 && p.f && <b>{names.get(p.f)}{p.at + 1}</b>}</span>
