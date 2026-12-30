@@ -5,6 +5,7 @@
 // slug: [left, top, width] in percent of the picture; the height follows. Good
 // for the picture and for the clip, so nothing jumps when the clip starts.
 const FRAMES = {
+  breakout: [8, 8, 84],
   frogger: [18, 14, 64],
   tetris: [20, 38, 60],
   twenty48: [4, 38, 60],
@@ -30,7 +31,7 @@ const FRAMES = {
   pinball: [24, 3, 52],
   'doodle-jump': [20, 26, 60],
   'icy-tower': [22, 34, 56],
-  flappy: [16, 12, 68],
+  flappy: [8, 14, 78],
   galaga: [20, 6, 60],
   pacman: [19, 30, 62],
   centipede: [20, 2, 60],
