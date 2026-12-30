@@ -39,6 +39,7 @@
 }
 @media (max-width: 379px) { .rts-dock .tool { letter-spacing: -0.02em; } }
 @media (max-width: 1023px) and (orientation: landscape) {
+  .stage-board .rts-note { top: auto; bottom: 10px; }
   .rts-dock { --dock: 9.5rem; }
   .rts-dock .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rts-dock .tools .tool, .rts-dock .tools[data-pairs] .tool { grid-template: 'art' auto 'price' auto / minmax(0, 1fr); justify-items: center; min-height: 50px; }
