@@ -15,7 +15,7 @@ const TAKEN = new Set(`and as assert async await break class continue def del el
 const FIELDS = ['rank', 'title', 'known', 'also', 'means', 'level', 'tags', 'topics', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'large', 'same', 'random', 'worst', 'approaches', 'wrong', 'mistakes', 'questions', 'related']
 const NEEDED = ['rank', 'title', 'level', 'tags', 'about', 'task', 'asks', 'call', 'examples', 'limits', 'hints', 'cases', 'random', 'approaches', 'wrong', 'mistakes', 'questions']
 const WAY = ['id', 'name', 'time', 'space', 'cost', 'idea', 'right', 'use', 'views', 'steps', 'code', 'growth']
-const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'calls']
+const BASES = ['int', 'long', 'double', 'bool', 'string', 'char', 'tree', 'list', 'ring', 'calls']
 const SITES = /leetcode|hackerrank|geeksforgeeks|codeforces|neetcode|interviewbit|lintcode|codechef|hackerearth|algoexpert/i
 const ASKED = /\b(asked (at|by|in)|interviews? at|google|amazon|facebook|microsoft|netflix|bloomberg|uber)\b/i
 // Names that are first of all titles on practice sites: for the search only, never on the page.
@@ -113,8 +113,9 @@ export function checkText(p, slugs) {
   const { call } = p
   const types = [...Object.values(call.takes).map((t) => t.type), call.gives, ...Object.values(call.does ?? {}).flatMap((d) => [...Object.values(d.takes ?? {}), d.gives])].filter((t) => t && t !== 'void')
   for (const t of types) if (!BASES.includes(typeOf(t).base)) bad(`type "${t}" is unknown`)
+  if (types.some((t) => /^ring\[/.test(t)) || call.gives === 'ring') bad('ring is for a single argument only')
   if (!call.name || !Object.keys(call.takes).length || (!call.gives && call.kind !== 'class')) bad('call needs name, takes and gives')
-  for (const [k, t] of Object.entries(call.takes)) { text(`label of ${k}`, t.label, 2, 32); if (/\[|tree|list|string/.test(t.type) && t.most === undefined) bad(`${k} needs "most": how many fit into the diagram`) }
+  for (const [k, t] of Object.entries(call.takes)) { text(`label of ${k}`, t.label, 2, 32); if (/\[|tree|list|ring|string/.test(t.type) && t.most === undefined) bad(`${k} needs "most": how many fit into the diagram`); if (t.stays && (call.kind === 'class' || !/\[|tree|list|ring/.test(t.type))) bad(`${k}: stays is for lists and trees that a function takes`) }
 
   const named = [call.name, ...Object.keys(call.takes), ...Object.entries(call.does ?? {}).flatMap(([verb, d]) => [verb, ...Object.keys(d.takes ?? {})])]
   for (const n of named) if (TAKEN.has(n)) bad(`"${n}" is a word of one of the four languages and cannot be a name there. Take another one`)
