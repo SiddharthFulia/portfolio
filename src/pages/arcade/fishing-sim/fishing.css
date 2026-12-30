@@ -51,7 +51,7 @@
 @media (max-width: 639px) { .fj-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fj-book h2 { font-size: 1.375rem; }
   /* The line over the two hands: beside them it has no room. */
   .fj-reel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 8px; }
-  .fj-line { grid-area: 1 / 1 / 2 / 3; padding-inline: 14px; }
+  .fj-line { grid-area: 1 / 1 / 2 / 3; grid-template: auto 16px / 11fr 9fr; grid-auto-flow: column; align-items: center; column-gap: 16px; padding-inline: 14px; white-space: nowrap; }
 }
 @media (max-height: 540px), (max-height: 700px) and (max-width: 639px) {
   .fj-say, .fj-reel { bottom: 8px; }

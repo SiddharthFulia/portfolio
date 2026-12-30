@@ -27,13 +27,13 @@ export default function makeBoard(canvas, host) {
   let plan, view, box, scale = 1, still = null
   let log, was = null, fresh = false, sea = newSea(), mode = 'playing', held = false, t = 0, raf = 0, told = 0, awake = false
   let charging = null, press = null, keys = {}, turned = 0, crank = 0, tug = 0, near = 0, news = null, got = null, tune = 2, wet = false, creak = 0
-  let pull = 0, boat = 100, tip = [0, 0], lx = 0, ly = 0, scare = [0, 0, -99]
+  let pull = 0, boat = 100, tip = [0, 0], lx = 0, ly = 0, scare = [0, 0, -99], lift = 0, card = null
   const veil = Object.fromEntries(ZONES.map((z) => [z.id, 1])), pictures = new Map(), bubbles = []
 
   const layout = () => {
     const next = planOf(canvas.clientWidth, canvas.clientHeight)
     if (next.kind !== plan?.kind) { plan = next; view?.stop(); view = stageCanvas(canvas, WIDE, 600, { box: plan.box, redraw: () => { layout(); draw() } }) }
-    scale = canvas.width / view.w; canvas.dataset.k = scale; still = null; pictures.clear()
+    scale = canvas.width / view.w; canvas.dataset.k = scale; still = null; card = null; pictures.clear()
     boat = Math.max(view.left + 84, plan.kind === 'tall' ? 0 : 96)
     box = [view.left, view.right]
   }
@@ -127,7 +127,8 @@ export default function makeBoard(canvas, host) {
     if (did) { HAPPENED[did](); if (did !== 'bite') { wet = false; near = 0 } show(true) }
     if (sea.phase === 'aim' && got) { calmSea(); show(true) }
     if (sea.phase === 'wait' && !wet && sea.clock > FLY) { wet = true; splash(sea.x, 0, 0.2); scare = [sea.x, 40, t] }
-    if (sea.phase === 'reel') {
+    if (sea.phase !== 'reel') { lift = 0; card = null } else {
+      lift += (1 - lift) * Math.min(1, dt * 7)
       near += (1 - sea.distance / 100 - near) * Math.min(1, dt * 8)
       if ((press || keys.ArrowLeft || keys.ArrowRight || keys.a || keys.d) && t - turned > TURN && t - (press?.on ?? keys.on ?? 0) > 0.34) wind(sea.side)
       if (sea.tension > 0.78 && t > creak) { creak = t + 0.16; sfx.beep({ freq: 420 + sea.tension * 500, type: 'sawtooth', dur: 0.09, gain: 0.018, sweep: 60 }) }
@@ -214,11 +215,18 @@ export default function makeBoard(canvas, host) {
       ctx.save(); ctx.translate(f.x - face * (long / 2 - 6), y); ctx.scale(face, 1); swim(ctx, picture(f.species, s.zone), run * (4 + s.speed / 14) + f.n * 40); ctx.restore(); ctx.globalAlpha = 1
     }
   }
+  // While somebody reels, the whole fish stays above the card with the two hands, however deep it bit.
+  const clearOfCard = (id) => {
+    if (card === null) { const q = canvas.parentElement.querySelector('.fj-reel'); if (!q) return ly; card = view.top + (q.getBoundingClientRect().top - canvas.getBoundingClientRect().top - 10) * view.dot }
+    let y = ly
+    for (let i = 0; i < 4; i++) y = Math.min(ly, card - 6 - Math.max(HIGH[id] / 2, Math.sin(Math.atan2(y - tip[1], lx - tip[0]) + 0.22) * LONG[id]))
+    return Math.max(18, y)
+  }
   const lineAndLure = (run) => {
     const { phase } = sea, out = phase === 'wait' || phase === 'hook' || phase === 'reel', bait = log.lure
     if (phase === 'aim') { lx = tip[0] + Math.sin(run * 1.4) * 3; ly = tip[1] + 24 } else if (phase === 'wait') {
       if (sea.clock < FLY) { const u = sea.clock / FLY; lx = tip[0] + (sea.x - tip[0]) * u; ly = tip[1] * (1 - u) - Math.sin(u * Math.PI) * 26 } else { lx = sea.x + Math.sin(run * 1.1) * 2; ly = Math.min(yOf(plan, sea.depth), 4 + (sea.clock - FLY) * 0.62 * plan.deep) + Math.sin(run * 2) * 1.6 }
-    } else if (phase === 'hook') { lx = sea.x + Math.sin(run * 34) * 2.6; ly = yOf(plan, sea.depth) + 5 + Math.sin(run * 27) * 3 } else if (phase === 'reel') { const e = near, x1 = boat + 84, y1 = 30, fight = (1 - e * 0.5) * (6 + tug * 12); lx = sea.x + (x1 - sea.x) * e + Math.sin(run * 5.3) * fight; ly = yOf(plan, sea.depth) * (1 - e) + y1 * e + Math.sin(run * 7.1) * fight * 0.6 }
+    } else if (phase === 'hook') { lx = sea.x + Math.sin(run * 34) * 2.6; ly = yOf(plan, sea.depth) + 5 + Math.sin(run * 27) * 3 } else if (phase === 'reel') { const e = near, x1 = boat + 84, y1 = 30, fight = (1 - e * 0.5) * (6 + tug * 12); lx = sea.x + (x1 - sea.x) * e + Math.sin(run * 5.3) * fight; ly = yOf(plan, sea.depth) * (1 - e) + y1 * e + Math.sin(run * 7.1) * fight * 0.6; ly += (clearOfCard(sea.biter.species) - ly) * lift }
     if (phase === 'done') return
     const hot = phase === 'reel' ? sea.tension : 0
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.3, 1.3 * view.dot) * (1 + hot * 0.4); ctx.strokeStyle = hot > 0.8 ? '#ff6f61' : hot > 0.6 ? '#ffd166' : 'rgba(248,255,252,0.92)'
