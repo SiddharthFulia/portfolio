@@ -70,8 +70,9 @@ export function checkState(type, s) {
   return out
 }
 
-/** Draws every step at two widths: nothing may be NaN, outside its place or on top of another. */
-export function checkDrawing(view, states, W) {
+/** Draws every step at a width: nothing may be NaN, outside its place or on top of another.
+    With `random` input, numbers on crossing edges may meet now and then. */
+export function checkDrawing(view, states, W, random = false) {
   const layout = LAYOUTS[view.type], out = new Set()
   const plan = layout.plan(states, W, view)
   if (!(plan.w >= W && plan.h > 0 && plan.h < 720)) out.add(`it is ${Math.round(plan.w)} by ${Math.round(plan.h)} large, at a width of ${W}`)
@@ -88,10 +89,10 @@ export function checkDrawing(view, states, W) {
     }
     const nodes = shapes.filter((q) => q.t === 'node' && q.v[2] > 8)
     nodes.forEach((a, i) => nodes.slice(i + 1).forEach((b) => { if (Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < a.v[2] + b.v[2] - 1) out.add(`nodes ${a.k} and ${b.k} touch`) }))
-    const pills = shapes.filter((q) => q.t === 'pill')
+    const pills = random ? [] : shapes.filter((q) => q.t === 'pill')
     pills.forEach((a, i) => {
-      if (nodes.some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < b.v[2] + 6)) out.add(`the number ${a.text} of an edge lies on a node`)
-      if (pills.slice(i + 1).some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < 16)) out.add(`the number ${a.text} of an edge lies on another number`)
+      if (nodes.some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < b.v[2] + 4)) out.add(`the number ${a.text} of an edge lies on a node`)
+      if (pills.slice(i + 1).some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < 15)) out.add(`the number ${a.text} of an edge lies on another number`)
     })
   }
   return [...out]

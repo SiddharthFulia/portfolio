@@ -235,8 +235,12 @@ export const graph = {
       const k = `${a}-${b}${copy ? `-${copy}` : ''}`
       out.push({ k: `e${k}`, t: 'edge', arrow: p.directed, tone: look, v: [...v, bend] })
       if (w !== undefined) {
+        // Where two edges cross in the middle, the second number moves along its own.
         const dx = v[2] - v[0], dy = v[3] - v[1], d = Math.hypot(dx, dy) || 1
-        labels.push({ k: `w${k}`, t: 'pill', text: word(w), size: 13, tone: look, v: [(v[0] + v[2]) / 2 + (dy / d) * bend * 0.75, (v[1] + v[3]) / 2 - (dx / d) * bend * 0.75] })
+        const spot = (t) => [v[0] + dx * t + (dy / d) * bend * 3 * t * (1 - t), v[1] + dy * t - (dx / d) * bend * 3 * t * (1 - t)]
+        const free = ([X, Y]) => Math.min(20, ...labels.map((q) => Math.hypot(q.v[0] - X, q.v[1] - Y)), ...p.at.map((q) => Math.hypot(q.x - X, q.y - Y) - p.r + 10))
+        const best = [0.5, 0.4, 0.6, 0.32, 0.68, 0.26, 0.74].map(spot).reduce((a, b) => (free(b) > free(a) ? b : a))
+        labels.push({ k: `w${k}`, t: 'pill', text: word(w), size: 13, tone: look, v: best })
       }
     }
     out.push(...labels)

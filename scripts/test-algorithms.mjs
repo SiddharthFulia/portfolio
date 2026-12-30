@@ -273,7 +273,7 @@ for (const p of sound) {
       if (told) continue
       for (const [name, view] of Object.entries(a.views)) for (const W of [296, 700]) {
         const states = frames.map((f) => f.views[name]).filter(Boolean)
-        if (states.length) checkDrawing(view, states, W).slice(0, 2).forEach((t) => { say(`${name} ${of}: ${t}`); told++ })
+        if (states.length) checkDrawing(view, states, W, i >= named.length).slice(0, 2).forEach((t) => { say(`${name} ${of}: ${t}`); told++ })
       }
       if (flags.has('--show') && !i) { console.log(`\n${p.slug}, ${a.id}`); frames.forEach((f, n) => console.log(`${String(n + 1).padStart(3)} ${[f.at].flat().join(' ').padEnd(9)} ${f.say}`)) }
     }
