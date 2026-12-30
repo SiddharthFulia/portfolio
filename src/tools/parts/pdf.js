@@ -1,22 +1,30 @@
 // Opening and saving PDF files, for every PDF tool.
 import { problem } from "../problem.js";
+import { forgetTable } from "./pdfTable.js";
 
 const looksLikePdf = (bytes) => new TextDecoder("latin1").decode(new Uint8Array(bytes, 0, Math.min(1024, bytes.byteLength))).includes("%PDF-");
 const damaged = (file, bytes) => problem(looksLikePdf(bytes) ? `${file.name} is damaged. "Repair a PDF" may be able to save it.` : `${file.name} is not a PDF, or it is damaged.`);
 
+const asBytes = (s) => String.fromCharCode(...new TextEncoder().encode(s));
+/** Other ways a program may have written down the same password. */
+export const spellings = (s) => { const plain = s.normalize("NFKC"); return [...new Set([plain, asBytes(s), asBytes(plain)])].filter((o) => o !== s); };
+
 /** A file as a pdf-lib document. A locked one needs its password. */
 export async function openPdf(file, password) {
-  const { PDFDocument } = await import("@cantoo/pdf-lib");
+  const lib = await import("@cantoo/pdf-lib"), { PDFDocument } = lib;
   const bytes = await file.arrayBuffer();
   const load = (password) => PDFDocument.load(bytes, { password, updateMetadata: false, parseSpeed: 2000 });
   const lockedOut = (e) => /encrypt|password/i.test(`${e.name} ${e.message}`);
   let doc;
   try { doc = await load(password); } catch (e) {
     if (!lockedOut(e)) damaged(file, bytes);
-    if (password) problem(`That password does not open ${file.name}.`);
+    // letters outside English are written down in two ways, and some programs simplify signs like ² first
+    for (const other of password ? spellings(password) : []) if (!doc) try { doc = await load(other); } catch (again) { if (!lockedOut(again)) damaged(file, bytes); }
+    if (password && !doc) problem(`That password does not open ${file.name}.`);
     // some files only forbid printing or copying: those open without a password
-    try { doc = await load(""); } catch (again) { if (lockedOut(again)) problem(`${file.name} is locked. Unlock it first with its password.`); damaged(file, bytes); }
+    if (!doc) try { doc = await load(""); } catch (again) { if (lockedOut(again)) problem(`${file.name} is locked. Unlock it first with its password.`); damaged(file, bytes); }
   }
+  forgetTable(doc, lib);
   let pages = 0;
   try { pages = doc.getPageCount() && doc.getPages().length; } catch { damaged(file, bytes); }
   if (!pages) problem(`${file.name} has no pages.`);
