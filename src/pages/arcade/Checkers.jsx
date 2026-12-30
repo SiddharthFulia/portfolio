@@ -18,7 +18,7 @@ import useSound from '../../components/arcade/useSound'
 import { savedCustom, savedDifficulty, writeJSON } from '../../components/arcade/savedMode'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { Button } from '../../components/ui'
-import { AI_KING, AI_MAN, EMPTY, HUMAN_KING, HUMAN_MAN, N, applyMove, countPieces, initialBoard, isHuman, legalMoves, nameOf, pickAiMove, wordsFor } from './checkers/engine'
+import { AI_KING, AI_MAN, EMPTY, HUMAN_KING, HUMAN_MAN, N, applyMove, countPieces, initialBoard, isDraw, isHuman, isKing, legalMoves, nameOf, pickAiMove, wordsFor } from './checkers/engine'
 import makeScene, { BOX } from './checkers/scene'
 import * as sounds from './checkers/sounds'
 
@@ -28,6 +28,7 @@ const RULES = [
   { heading: 'Jumping', body: 'If a piece of the other side is next to yours and the square behind it is free, you jump over it and take it. Who can jump must jump: the pieces that can are lifted and have a ring. If the same piece can jump again after landing, it goes on in the same move.' },
   { heading: 'Two ways', body: 'Sometimes a piece can reach the same square by two ways. Click the first square of the way you want, then the last one.' },
   { heading: 'Kings', body: 'A piece that reaches the far row gets a second piece on top and a crown, and its move ends there. A king moves and jumps forward and back.' },
+  { heading: 'A draw', body: 'When both sides have made 40 moves in which nothing was taken and only kings moved, the game is a draw.' },
   { heading: 'Taking a move back', body: 'Undo, or U, takes back your last move and the answer to it, as often as you like.' },
   { heading: 'How the computer plays', body: 'It tries every move, every answer to it, and so on. It counts the pieces, what a king is worth, how far the plain pieces have come and who holds the middle. While it thinks, the piece it likes best so far is lifted, and the great tit has a look at it.' },
   { heading: 'Difficulty', body: 'Easy looks 4 moves ahead and counts a king as 2 pieces, Medium 6 and 3, Hard 8 and 4. Custom lets you set both, whether you must jump, and whether one move may take several pieces.' },
@@ -104,7 +105,7 @@ export default function Checkers() {
       const next = applyMove(g.board, move)
       return {
         ...g, board: next, turn: side === 'human' ? 'ai' : 'human', past: [...g.past, g],
-        moves: [...g.moves, { side, from: move.from, path: move.path, taken: move.captures, crowned: move.becomesKing, pulled }],
+        moves: [...g.moves, { side, from: move.from, path: move.path, taken: move.captures, crowned: move.becomesKing, king: isKing(g.board[move.from]), pulled }],
       }
     })
   }, [])
@@ -120,11 +121,12 @@ export default function Checkers() {
   useEffect(() => {
     if (over) return
     if (!legalMoves(board, turn, rules).length) setGame((g) => ({ ...g, over: turn === 'human' ? 'ai' : 'human' }))
-  }, [board, turn, over, rules])
+    else if (isDraw(moves)) setGame((g) => ({ ...g, over: 'draw' }))
+  }, [board, turn, over, rules, moves])
 
   // The computer thinks while your piece is still on its way.
   useEffect(() => {
-    if (over || turn !== 'ai' || !legalMoves(board, 'ai', rules).length) return undefined
+    if (over || turn !== 'ai' || isDraw(moves) || !legalMoves(board, 'ai', rules).length) return undefined
     const began = performance.now()
     let off = false, timer = 0
     thinker.current.ask([board, depth, rules], (i) => scene.current?.think(i)).then((move) => {
@@ -133,7 +135,7 @@ export default function Checkers() {
       timer = setTimeout(() => go('ai', move), Math.max(calm.matches ? 0 : scene.current?.left ?? 0, ANSWER_MS - (performance.now() - began), 0))
     })
     return () => { off = true; clearTimeout(timer); thinker.current?.drop(); scene.current?.think(null) }
-  }, [board, turn, over, depth, rules, go])
+  }, [board, turn, over, depth, rules, moves, go])
 
   useEffect(() => {
     if (!over) return undefined

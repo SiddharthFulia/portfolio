@@ -56,7 +56,7 @@ export function legalMoves(board, side, rules) {
       const v = board[idx(r, c)]
       if (v === EMPTY) continue
       if (owner(v) !== side) continue
-      const chains = findCaptureChains(board, r, c, v, [], new Set(), rules.multiJump)
+      const chains = findCaptureChains(board, r, c, v, [], new Set(), rules.multiJump, idx(r, c))
       if (chains.length > 0) {
         for (const ch of chains) {
           captures.push({ from: idx(r, c), path: ch.path, captures: ch.caps, becomesKing: ch.becomesKing })
@@ -76,8 +76,9 @@ export function legalMoves(board, side, rules) {
   return [...captures, ...quiet]
 }
 
-// Recursive capture-chain finder.
-function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar, multiJump) {
+// Every way to go on jumping. `start` is where the piece stood: it is free by
+// then, so a king can jump in a circle back to it.
+function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar, multiJump, start) {
   const results = []
   const dirs = dirsFor(piece)
   let extended = false
@@ -90,7 +91,7 @@ function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar, multiJump) 
     const mid = board[midIdx]
     if (mid === EMPTY) continue
     if (owner(mid) === owner(piece)) continue
-    if (board[idx(lr, lc)] !== EMPTY) continue
+    if (board[idx(lr, lc)] !== EMPTY && idx(lr, lc) !== start) continue
     extended = true
     const newCaps = new Set(capsSoFar); newCaps.add(midIdx)
     const newPath = [...pathSoFar, idx(lr, lc)]
@@ -102,7 +103,7 @@ function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar, multiJump) 
       results.push({ path: newPath, caps: [...newCaps], becomesKing: becameKing })
       continue
     }
-    const sub = findCaptureChains(board, lr, lc, nextPiece, newPath, newCaps, multiJump)
+    const sub = findCaptureChains(board, lr, lc, nextPiece, newPath, newCaps, multiJump, start)
     if (sub.length === 0) {
       results.push({ path: newPath, caps: [...newCaps], becomesKing: false })
     } else {
@@ -185,6 +186,10 @@ export function pickAiMove(board, depth, rules, seen) {
   const r = search(board, depth, -Infinity, Infinity, 'ai', rules, seen)
   return r.move
 }
+
+// Forty moves of each side in which nothing was taken and only kings moved: a draw.
+export const DRAW_AFTER = 80
+export const isDraw = (moves) => moves.length >= DRAW_AFTER && moves.slice(-DRAW_AFTER).every((m) => m.king && !m.taken.length)
 
 // 'a8' is the upper left square, 'h1' the lower right one.
 export const nameOf = (i) => 'abcdefgh'[i % N] + (N - Math.floor(i / N))
