@@ -37,6 +37,7 @@
 .scene-build i:nth-child(3) { animation-delay: 280ms; }
 @keyframes scene-build { from { transform: scaleY(0.25); } }
 @media (max-width: 640px) { .scene-stage .sight-stage { aspect-ratio: 4 / 5 !important; } }
+.scene-stage .sight-stage { scroll-margin: calc(var(--nav-bottom) + 10px) 0 10px; }
 /* No scene came: what happened, and another try. The old scene stays behind it. */
 .scene-trouble { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 560px; padding: 10px 10px 10px 18px; border-radius: 22px; background: rgb(10 10 14 / 0.86); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16) inset; color: #f4f4f6; }
 .scene-trouble p { flex: 1 1 200px; font-size: 16px; line-height: 1.4; }

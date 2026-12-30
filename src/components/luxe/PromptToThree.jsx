@@ -5,7 +5,7 @@
 // it only ever fills in our schema, and every field is checked here before it
 // reaches Three.js.
 
-import { Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stars, Float, Environment, Lightformer } from '@react-three/drei'
@@ -288,6 +288,7 @@ export default function PromptToThree() {
   const [trouble, setTrouble] = useState(null)   // { text, say } when a scene did not come
   const [history, setHistory] = useState([])     // [{prompt, scene}]
   const [selectedIndex, setSelectedIndex] = useState(-1)
+  const [arrived, setArrived] = useState(0) // when the model's scene was last put on the stage
   const stageRef = useRef(null)
   const controlsRef = useRef(null)
   const [nudge] = useState(() => orbitNudge(() => controlsRef.current)) // the hint swinging the camera
@@ -337,7 +338,7 @@ export default function PromptToThree() {
     const safe = sanitiseScene(data?.scene)
     setLoading(false)
     if (!safe?.meshes.length) { setTrouble({ text, say: error || 'The scene came back empty. Try other words.' }); return }
-    show(safe)
+    show(safe); setArrived(Date.now())
     setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
     notify.success(`Built from ${safe.meshes.length} shape${safe.meshes.length === 1 ? '' : 's'}`, { title: 'Your scene is here' })
   }
@@ -347,6 +348,17 @@ export default function PromptToThree() {
     setScene(fresh(next)); setExample(id); setSelectedIndex(-1); setTurning(!still()); setTrouble(null)
     setView(viewOf(next.meshes, narrow))
   }
+
+  // The answer takes a while and the line to write in is under the stage: bring
+  // the stage back if part of it is outside the window or under the header.
+  useEffect(() => {
+    if (!arrived) return
+    const stage = stageRef.current.parentElement
+    const { top, bottom, height } = stage.getBoundingClientRect()
+    const head = parseFloat(getComputedStyle(stage).scrollMarginTop)
+    if (top >= head && bottom <= window.innerHeight) return
+    stage.scrollIntoView({ block: top < head || height > window.innerHeight - head ? 'start' : 'end', behavior: still() ? 'auto' : 'smooth' })
+  }, [arrived])
 
   const openExample = (e, button) => {
     setPrompt(e.say)
@@ -424,7 +436,7 @@ export default function PromptToThree() {
                   {history.map((h) => (
                     <li key={h.at}>
                       <Button variant="ghost" size="large" block className="scene-made" title={h.prompt}
-                        onClick={() => show(h.scene)}>{h.prompt}</Button>
+                        onClick={() => { show(h.scene); setArrived(Date.now()) }}>{h.prompt}</Button>
                     </li>
                   ))}
                 </ul>
