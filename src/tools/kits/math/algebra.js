@@ -1,5 +1,5 @@
 // Equations, systems of them, matrices and complex numbers.
-import { splitNumbers } from "../../parts/numbers.js";
+import { latin, splitNumbers } from "../../parts/numbers.js";
 import { circle, graph, h, line, path, picture, text } from "./draw.js";
 import { P, names, parse, polynomial, run, zeroP } from "./expr.js";
 import { steps } from "./fractions.js";
@@ -25,7 +25,7 @@ function answer(c, name, curves, extra = {}) {
   const near = [...xs, ...peak, ...(xs.length ? [] : [0])], mid = (Math.min(...near) + Math.max(...near)) / 2, half = Math.max((Math.max(...near) - Math.min(...near)) * 0.85, Math.abs(mid) * 0.25, 2.5), from = mid - half, to = mid + half;
   const marks = curves.marks ?? real.map((r) => ({ x: r.x, y: curves.series[0].f(r.x), label: r.text.length > 12 ? show(r.x, 5) : r.text }));
   return {
-    big: { label: real.length ? (real.length > 1 ? `${real.length} solutions` : "Solution") : "Solution", value: told.length > 4 ? `${told.length} solutions` : told.join(", ") || "No real number", copy: found.map((r) => r.text).join(", "), note: pair ? `exactly ${name} = ${pair}` : real.some((r) => r.times > 1) ? `${list(real.filter((r) => r.times > 1).map((r) => `${r.text} counts ${r.times === 2 ? "twice" : `${r.times} times`}`))}` : undefined },
+    big: { label: real.length ? (real.length > 1 ? `${real.length} solutions` : "Solution") : "Solution", value: told.length > 4 ? `${told.length} solutions` : told.join(", ") || "No real number", drawn: told.length > 1 && told.length <= 4 ? told.map((t, i) => h("span", { key: i, className: "ma-one" }, `${t}${i < told.length - 1 ? "," : ""}`)) : undefined, copy: found.map((r) => r.text).join(", "), note: pair ? `exactly ${name} = ${pair}${real.length ? ", here rounded" : ""}` : real.some((r) => r.times > 1) ? `${list(real.filter((r) => r.times > 1).map((r) => `${r.text} counts ${r.times === 2 ? "twice" : `${r.times} times`}`))}` : undefined },
     picture: graph({ label: `${curves.name}. ${told.length ? `Solved by ${told.join(" and ")}` : "The curves never meet"}`, height: 300, x: [from, to], series: curves.series, marks, xName: name, zero: true }),
     rows: found.length > 1 || found.some((r) => r.y) ? found.map((r, i) => [`${name}${"₁₂₃₄₅₆₇₈₉"[i] ?? `, ${i + 1}`}`, r.text, r.y ? "complex" : r.exact?.d > 1n ? `as a decimal ${show(r.x, 8)}` : undefined]) : undefined,
     ...extra,
@@ -44,7 +44,8 @@ export const solveEquation = {
     if (!letters.length) problem("There is no unknown in it. Write a letter, for example 2x + 3 = 11.");
     const [l, r] = trees.map(polynomial), name = letters[0];
     if (!l || !r) problem("This page solves equations with whole powers of the unknown, such as x² or 4x. Roots, sines and x under a fraction line are more than it can do exactly.");
-    const c = P.sub(l.c, r.c);
+    let c = P.sub(l.c, r.c);
+    if (c.length > 2 && c.at(-1).n < 0n) c = c.map(neg);
     if (c.length === 1) return { big: zeroP(c) ? { label: "Solution", value: "Every number", note: "both sides are always the same" } : { label: "Solution", value: "None", note: `it comes down to ${str(c[0])} = 0, and that is never true` } };
     if (c.length > 21) problem("Powers up to 20 are enough for this page.");
     const f = trees.map((t) => (x) => run(t, { [name]: x }));
@@ -60,9 +61,9 @@ const coefficient = (v, letter) => parseQ(v) ?? problem(`Write a number for ${le
 export const quadraticEquation = {
   kind: "form",
   fields: [
-    { id: "a", label: "a, before x²", type: "text", default: "1" },
-    { id: "b", label: "b, before x", type: "text", default: "-3" },
-    { id: "c", label: "c, alone", type: "text", default: "1" },
+    { id: "a", label: "a, before x²", type: "text", number: true, default: "1" },
+    { id: "b", label: "b, before x", type: "text", number: true, default: "-3" },
+    { id: "c", label: "c, alone", type: "text", number: true, default: "1" },
   ],
   compute(v) {
     const [a, b, c] = ["a", "b", "c"].map((k) => coefficient(v[k], k));
@@ -162,15 +163,19 @@ function readMatrix(t, name) {
   if (rows.length > 8 || rows[0].length > 8) problem("Matrices up to 8 by 8, please.");
   return rows.map((r) => r.map((s) => parseQ(s) ?? problem(`“${s.slice(0, 20)}” in matrix ${name} is not a number.`)));
 }
-const grid = (m, k) => h("span", { key: k, className: "ma-matrix", style: { gridTemplateColumns: `repeat(${m[0].length}, auto)` } }, m.flatMap((r, i) => r.map((q, j) => h("span", { key: `${i}.${j}` }, str(q)))));
+const grid = (m, k) => h("span", { key: k, className: "ma-matrix", style: { gridTemplateColumns: `repeat(${m[0].length}, auto)` } }, m.flatMap((r, i) => r.map((q, j) => h("span", { key: `${i}.${j}` }, same(str(q))))));
 const words = (m) => m.map((r) => r.map(str).join(" ")).join("\n");
+const matrixOut = (label, R, picture, note) => {
+  const broken = R.flat().some((q) => q.d > 1n);
+  return { big: { label, value: words(R), brief: R.map((r) => r.map((q) => same(str(q))).join("  ")).join("  |  "), drawn: h("span", { className: "ma-matrix-big" }, grid(R, "r")), note: note ?? `${size(R)}` }, picture, rows: broken ? [["As decimals", R.map((r) => r.map((q) => show(toNumber(q), 6)).join(" ")).join("\n"), "rounded to six digits"]] : undefined };
+};
 const needsB = (v) => ["mul", "add", "sub"].includes(v.op), size = (m) => `${m.length} by ${m[0].length}`;
 export const matrixCalculator = {
   kind: "form",
   fields: [
     { id: "op", label: "Do what?", type: "choice", wide: true, options: [["mul", "A × B"], ["add", "A + B"], ["sub", "A \u2212 B"], ["det", "Determinant of A"], ["inv", "Inverse of A"], ["turn", "Rows and columns of A swapped"], ["rref", "A in its reduced row form, and its rank"], ["eigen", "Eigenvalues of A"]] },
-    { id: "a", label: "Matrix A", type: "area", rows: 4, default: "2 1\n5 3", hint: "One row in each line, spaces between the numbers. 1/2 works too." },
-    { id: "b", label: "Matrix B", type: "area", rows: 4, default: "1 0\n-2 4", when: needsB },
+    { id: "a", label: "Matrix A", type: "area", rows: 4, least: 2, default: "2 1\n5 3", hint: "One row in each line, with spaces. 1/2 works too." },
+    { id: "b", label: "Matrix B", type: "area", rows: 4, least: 2, default: "1 0\n-2 4", when: needsB },
   ],
   compute({ op, a, b }) {
     const A = readMatrix(a, "A"), n = A.length, square = () => { if (A[0].length !== n) problem(`This needs as many rows as columns. Matrix A is ${size(A)}.`); };
@@ -179,9 +184,9 @@ export const matrixCalculator = {
       const B = readMatrix(b, "B");
       if (op === "mul" ? A[0].length !== B.length : size(A) !== size(B)) problem(op === "mul" ? `A has ${A[0].length} columns and B has ${B.length} rows. For A × B both have to be the same.` : `A is ${size(A)} and B is ${size(B)}. Both have to be the same size.`);
       const R = op === "mul" ? A.map((r) => B[0].map((_, j) => r.reduce((s, x, k) => add(s, mul(x, B[k][j])), ZERO))) : A.map((r, i) => r.map((x, j) => (op === "add" ? add : sub)(x, B[i][j])));
-      return { picture: show2([A, { mul: "×", add: "+", sub: "\u2212" }[op], B], R), text: words(R), label: "Result", mono: true };
+      return matrixOut(op === "mul" ? "A × B" : op === "add" ? "A + B" : "A \u2212 B", R, show2([A, { mul: "×", add: "+", sub: "\u2212" }[op], B]));
     }
-    if (op === "turn") { const R = A[0].map((_, j) => A.map((r) => r[j])); return { picture: show2([A, "→", R]), text: words(R), label: "Result", mono: true }; }
+    if (op === "turn") { const R = A[0].map((_, j) => A.map((r) => r[j])); return matrixOut("Rows and columns swapped", R, show2([A])); }
     if (op === "rref") { const { m, lead } = reduce(A); return { big: { label: "Rank", value: String(lead.length), note: `of a matrix with ${n} rows and ${A[0].length} columns` }, picture: show2([A, "→", m]), rows: [["Reduced row form", words(m)]] }; }
     square();
     if (op === "det") { const { lead, det } = reduce(A), d = lead.length < n ? ZERO : det; return { big: { label: "Determinant", value: str(d), note: isZero(d) ? "zero: the matrix has no inverse" : d.d > 1n ? `about ${show(toNumber(d))}` : undefined }, picture: n === 2 ? area(A, d) : show2([A]) }; }
@@ -189,7 +194,7 @@ export const matrixCalculator = {
       const { m, lead } = reduce(A.map((r, i) => [...r, ...r.map((_, j) => (i === j ? ONE : ZERO))]));
       if (lead.length < n || lead.some((c, i) => c !== i)) problem("This matrix has no inverse: its determinant is zero.");
       const R = m.map((r) => r.slice(n));
-      return { picture: show2([A, "→", R]), text: words(R), label: "Inverse", mono: true };
+      return matrixOut("Inverse", R, show2([A]), "A times this is the matrix with ones from corner to corner");
     }
     // characteristic polynomial, exact (Faddeev and LeVerrier), then its roots
     let M = A.map((r) => r.map(() => ZERO)), last = ONE; const c = [ONE];
@@ -215,7 +220,7 @@ function area(A, d) {
 
 // ── Complex numbers ────────────────────────────────────────────
 function readComplex(t, which) {
-  const s = String(t).toLowerCase().replace(/[\s*]/g, "").replace(/[\u2212\u2013]/g, "-").replace(/j/g, "i"), N = "(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
+  const s = latin(t).toLowerCase().replace(/[\s*]/g, "").replace(/(\d),(?=\d)/g, "$1.").replace(/j/g, "i"), N = "(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
   const m = s.match(new RegExp(`^([-+]?${N})?(?:([-+]?)(${N})?i)?$`)) ?? (() => { const b = s.match(new RegExp(`^([-+]?)(${N})?i([-+]${N})$`)); return b && [b[0], b[3], b[1], b[2]]; })();
   const bad = () => problem(`Write the ${which} number like 3+4i, -2i or 5.`);
   if (!m || !s) return bad();
