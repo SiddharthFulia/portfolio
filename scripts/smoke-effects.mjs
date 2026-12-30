@@ -1308,10 +1308,13 @@ const EFFECTS = [
       await page.evaluate(() => document.addEventListener('click', (e) => { if (e.target.closest('a[href*="ko-fi"]')) e.preventDefault() }, true))
       const cup = page.locator('.vt-navbar .kofi-btn:visible')
       ok('the cup in the header leads to Ko-fi', await cup.count() === 1 && await cup.getAttribute('href') === KOFI && /^Support/.test(await cup.getAttribute('aria-label')))
-      const result = async () => { await page.locator('.tl-in textarea').first().fill('the quick brown fox'); await page.getByRole('button', { name: 'Download' }).first().click() }
+      const save = page.getByRole('button', { name: 'Download' }).first(), write = async () => { await page.locator('.tl-in textarea').first().fill('the quick brown fox'); await save.click({ trial: true }) }
+      const result = async () => { await write(); await save.click() }
       const next = () => page.evaluate(() => [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Goes well with it').getBoundingClientRect().top + scrollY)
+      await write()
+      await page.waitForTimeout(300)
       const before = await next()
-      await result()
+      await save.click()
       ok('a line after a result, and nothing moves for it', await line.waitFor().then(() => true, () => false) && Math.abs(await next() - before) < 1 && await line.locator('a').getAttribute('href') === KOFI)
       await show(line)
       ok('it is shown once per visit', await until(page, () => sessionStorage.getItem('kofi-seen-tool') === '1'))
@@ -1322,7 +1325,7 @@ const EFFECTS = [
       await result()
       await page.waitForTimeout(600)
       ok('and it does not come back on the next visit', await line.count() === 0)
-      await page.evaluate(() => localStorage.setItem('kofi-rest', Date.now() - 31 * 864e5))
+      await page.evaluate(() => { localStorage.setItem('kofi-rest', Date.now() - 31 * 864e5); history.scrollRestoration = 'manual' })
       await page.reload()
       await result()
       ok('a month later it may', await line.waitFor().then(() => true, () => false))
@@ -1330,7 +1333,7 @@ const EFFECTS = [
       await until(page, () => !document.querySelector('.kofi') && document.querySelector('.kofi-room').offsetHeight > 200)
       const room = await page.locator('.kofi-room').evaluate((el) => el.offsetHeight)
       await show(page.locator('.kofi-room'))
-      ok('one panel below the page, and the coffee runs in', await until(page, () => document.querySelectorAll('.kofi').length === 1 && document.querySelector('.cup-coffee')?.getAnimations().length === 1))
+      ok('one panel below the page, and the coffee runs in', await until(page, () => document.querySelectorAll('.kofi').length === 1 && document.querySelector('.cup-coffee')?.getAnimations().length === (document.documentElement.dataset.tier === 'low' ? 0 : 1)), `tier ${await page.evaluate(() => document.documentElement.dataset.tier)}`)
       ok('its room was there before', Math.abs(await page.locator('.kofi-room').evaluate((el) => el.offsetHeight) - room) < 1, `${room}px`)
       await page.evaluate(() => scrollTo(0, 0))
       ok('off screen the steam rests', await until(page, () => document.querySelector('.cup[data-still]') && [...document.querySelectorAll('.cup-steam path')].every((el) => el.getAnimations().every((a) => a.playState === 'paused'))))
