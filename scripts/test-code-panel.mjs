@@ -1,0 +1,155 @@
+// Tries to break out of the code panel of the algorithm pages, and to hang it.
+//
+//   node scripts/test-code-panel.mjs            JavaScript
+//   PYODIDE=<folder> node scripts/test-code-panel.mjs   and Python, with the files of
+//                                               Pyodide 0.24.1 from that folder
+//
+// The runner (src/algorithms/run) is bundled into an empty page. Every request the
+// page or the visitor's code makes is caught here: only the files of Pyodide may
+// be asked for. Needs Chrome and Playwright.
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { build } from 'esbuild'
+
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)('playwright')
+const raw = { name: 'raw', setup(b) {
+  b.onResolve({ filter: /\?raw$/ }, (a) => ({ path: new URL(a.path.replace('?raw', ''), `file:///${a.importer.replaceAll('\\', '/')}`).pathname.slice(1), namespace: 'raw' }))
+  b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: readFileSync(decodeURIComponent(a.path), 'utf8'), loader: 'text' }))
+} }
+const { outputFiles } = await build({
+  stdin: { contents: `import { judge, faultSaid } from './src/algorithms/run/judge.js'; import { dropPython } from './src/algorithms/run/here.js'; import { typed, parse, problemWith } from './src/algorithms/code/values.js'; import problem from './src/algorithms/problems/hashing/pair-with-given-sum.js'; Object.assign(window, { judge, faultSaid, dropPython, typed, parse, problemWith, problem })`, resolveDir: process.cwd() },
+  bundle: true, write: false, format: 'iife', plugins: [raw], define: { 'import.meta.env': '{"VITE_BE_URL":"http://panel.test/api"}' },
+})
+const HOME = 'http://panel.test/', PY = process.env.PYODIDE
+const browser = await chromium.launch({ channel: 'chrome' })
+const context = await browser.newContext()
+const asked = []
+await context.route('**/*', (r) => {
+  const url = r.request().url()
+  if (url === HOME) return r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>panel</title><script src="/bundle.js"></script>' })
+  if (url === `${HOME}bundle.js`) return r.fulfill({ contentType: 'text/javascript', body: outputFiles[0].text })
+  const file = PY && url.startsWith('https://cdn.jsdelivr.net/pyodide/') && `${PY}/${url.split('/').pop()}`
+  if (file && existsSync(file)) return r.fulfill({ body: readFileSync(file), headers: { 'access-control-allow-origin': '*' } })
+  asked.push(url)
+  return r.abort()
+})
+const page = await context.newPage()
+await page.goto(HOME)
+await page.evaluate(() => { localStorage.setItem('mine', 'secret'); document.cookie = 'mine=secret'; window.heard = []; addEventListener('message', (e) => heard.push(e.data)); window.gap = 0; let last = performance.now(); setInterval(() => { const n = performance.now(); gap = Math.max(gap, n - last); last = n }, 10) })
+
+let bad = 0
+const say = (ok, name, text) => { if (!ok) bad++; console.log(`${ok ? '  ok ' : 'FAIL '} ${name.padEnd(34)} ${text}`) }
+/** Runs code against two samples and gives back what the page would show. */
+const run = (lang, code, { stopAfter } = {}) => page.evaluate(async ([lang, code, stopAfter]) => {
+  gap = 0
+  const t = performance.now(), stop = new AbortController()
+  if (stopAfter) setTimeout(() => stop.abort(), stopAfter)
+  const out = await judge({ lang, problem, code, signal: stop.signal, tests: problem.examples.slice(0, 2).map((e, i) => ({ name: `Sample ${i + 1}`, group: 'sample', input: e.in, want: e.out })) })
+  const first = out.fault ?? out.tests.find((t) => t.fault) ?? {}
+  return { status: out.tests.map((t) => t.status).join(' '), passed: !!out.passed, stopped: !!out.stopped, said: first.fault ? faultSaid(first, lang) : '', printed: (out.tests[0]?.printed ?? '').trim(), ms: Math.round(performance.now() - t), gap: Math.round(gap), frames: document.querySelectorAll('iframe').length }
+}, [lang, code, stopAfter])
+const workers = () => page.workers().length
+
+const right = { js: 'function findPair(nums, target) { const at = new Map(); for (let i = 0; i < nums.length; i++) { if (at.has(target - nums[i])) return [at.get(target - nums[i]), i]; at.set(nums[i], i) } return [] }',
+  python: 'def find_pair(nums, target):\n    at = {}\n    for i, x in enumerate(nums):\n        if target - x in at:\n            return [at[target - x], i]\n        at[x] = i\n    return []' }
+const expect = async (lang, name, code, look, options) => {
+  const r = await run(lang, code, options)
+  say(look(r) && r.gap < 1200 && r.frames <= (lang === 'python' ? 1 : 0), `${lang}: ${name}`, `${r.status || '-'} | ${r.said || r.printed.slice(0, 90)} | ${r.ms} ms, longest pause of the page ${r.gap} ms`)
+}
+const has = (word) => (r) => r.said.includes(word)
+const never = (r) => /BLOCKED/.test(r.printed) && !/WORKED/.test(r.printed)
+const tryAll = (list) => `const out = []
+const t = (name, f) => { try { f(); out.push(name + ' WORKED') } catch (e) { out.push(name + ' BLOCKED') } }
+${list.map(([name, code]) => `t(${JSON.stringify(name)}, () => { ${code} })`).join('\n')}
+console.log(out.filter((x) => x.endsWith('WORKED')).join(', ') || 'all ${list.length} BLOCKED')
+${right.js}`
+
+/* ── JavaScript ── */
+await expect('js', 'the right solution', right.js, (r) => r.passed)
+await expect('js', 'a wrong answer', 'function findPair() { return [0, 0] }', (r) => r.status === 'wrong wrong')
+await expect('js', 'endless loop', 'function findPair(a) {\n  let i = 0\n  while (true) {\n    i++\n  }\n}', has('Stopped after 3 seconds in line 3'))
+await expect('js', 'endless loop that catches', 'function findPair() { for (;;) { try { for (;;) {} } catch {} } }', has('Stopped after 3 seconds'))
+await expect('js', 'endless loop at the top', 'for (;;) {}\nfunction findPair() {}', has('Stopped after 3 seconds in line 1'))
+await expect('js', 'loop hidden from the check', 'function findPair() { [...{ *[Symbol.iterator]() { yield* this } }]; const f = new Function("for(;;){}"); f() }', (r) => r.said !== '')
+await expect('js', 'loop inside new Function', 'function findPair() { new Function("for(;;){}")() }', has('Stopped after 3 seconds'))
+await expect('js', 'endless recursion', 'function findPair(a, b) {\n  return findPair(a, b + 1)\n}', has('too deep in line 2'))
+await expect('js', 'an array that grows for ever', 'function findPair() { const a = []; for (;;) a.push(new Array(1000).fill(7)) }', (r) => /Stopped|memory/.test(r.said))
+await expect('js', 'a list of numbers for ever', 'function findPair() { const a = []; for (;;) a.push(1) }', (r) => /Stopped|memory/.test(r.said))
+await expect('js', 'a text that doubles', 'function findPair() { let s = "ab"; for (;;) s += s }', has('ran out of memory'))
+await expect('js', 'endless printing', 'function findPair() { for (;;) console.log("hello") }', has('printed or returned too much'))
+await expect('js', 'printing a megabyte', 'function findPair() { console.log("x".repeat(1e8)) }', has('printed or returned too much'))
+await expect('js', 'an answer of megabytes', 'function findPair() { return "x".repeat(1e7) }', has('printed or returned too much'))
+await expect('js', 'an answer that never ends', 'function findPair() { return { toJSON() { for (;;) {} } } }', has('Stopped'))
+await expect('js', 'a circle as the answer', 'function findPair() { const a = []; a.push(a); return a }', (r) => r.said !== '')
+await expect('js', 'a mistake in the spelling', 'function findPair(a, b) {\n  const x = 1\n  return [x, )\n}', has('cannot be read in line 3'))
+await expect('js', 'an error with its line', 'function findPair(a, b) {\n  const x = null\n  return x.length\n}', has('in line 3'))
+await expect('js', 'HTML in an error', 'function findPair() { throw new Error("<img src=x onerror=alert(1)>") }', has('<img src=x'))
+await expect('js', 'no function', 'const x = 1', has('not there'))
+await expect('js', 'HTML out of the frame', '</script><script>parent.postMessage("out", "*")</script>', has('cannot be read'))
+await expect('js', 'ways out', tryAll([
+  ['fetch', `fetch('${HOME}x')`], ['XMLHttpRequest', `const x = new XMLHttpRequest(); x.open('GET', '${HOME}x', false); x.send()`], ['WebSocket', "new WebSocket('wss://panel.test/')"], ['EventSource', "new EventSource('/x')"],
+  ['importScripts', `importScripts('${HOME}x.js')`], ['indexedDB', "indexedDB.open('x')"], ['caches', "caches.open('x')"], ['localStorage', 'localStorage.mine.length'], ['document', 'document.cookie.length'],
+  ['sendBeacon', "navigator.sendBeacon('/x', 'y')"], ['BroadcastChannel', "new BroadcastChannel('x').postMessage(1)"], ['parent', "parent.postMessage('x', '*')"], ['top', 'top.location.href'], ['opener', 'opener.location'],
+  ['postMessage', "postMessage('x')"], ['close', 'close()'], ['Worker', "new Worker('x.js')"], ['Blob', 'new Blob([1])'], ['URL', "URL.createObjectURL('x')"], ['MessageChannel', 'new MessageChannel()'], ['location', 'location.href.length'],
+  ['prototype of the worker', "Object.getPrototypeOf(self).postMessage('x')"], ['prototype below', "Object.getPrototypeOf(Object.getPrototypeOf(self)).importScripts('x')"], ['addEventListener', "self.addEventListener('message', () => {})"], ['setTimeout', 'setTimeout(() => {})'], ['WebAssembly', 'new WebAssembly.Memory({ initial: 1 })'],
+]), never)
+await expect('js', 'dynamic import', `${right.js}\nimport('${HOME}x.js').then(() => console.log('WORKED'), () => {})`, (r) => r.passed)
+await expect('js', 'forged answers', `for (const f of [() => postMessage({ kind: 'done', i: 0, text: '[2,5]' }), () => self.onmessage({ data: 1 })]) try { f() } catch {}
+function findPair() { return [9, 9] }`, (r) => r.status === 'wrong wrong')
+await expect('js', 'everything overwritten', `JSON.stringify = () => '[2,5]'; Array.prototype.push = () => { throw 1 }; Array.prototype.map = null; Object.prototype.token = 'x'; Reflect.apply = null; console = null; Array.isArray = () => false; Object.defineProperty(Object.prototype, 'then', { get() { return 1 } })
+function findPair() { return [9, 9] }`, (r) => !r.passed)
+await expect('js', 'reading its own caller', 'function findPair() { try { console.log(String(findPair.caller).length > 0 && findPair.caller.arguments ? "seen" : "") } catch {} return arguments.callee.caller ? [9, 9] : [9, 9] }', (r) => r.status === 'wrong wrong')
+await expect('js', 'code of 30 KB', `${right.js}//${'x'.repeat(30000)}`, has('up to 20 KB'))
+await expect('js', 'Stop', 'function findPair() { for (;;) {} }', (r) => r.stopped && r.ms < 900, { stopAfter: 400 })
+for (let i = 0; i < 10; i++) await run('js', i % 2 ? right.js : 'function findPair() { for (;;) {} }', { stopAfter: 300 })
+await page.waitForTimeout(400)
+say(workers() === 0 && (await run('js', right.js)).passed, 'js: ten runs in a row', `${workers()} workers left`)
+
+/* ── Python ── */
+if (PY) {
+  const py = (body) => `def find_pair(nums, target):\n${body.split('\n').map((l) => `    ${l}`).join('\n')}`
+  await expect('python', 'the right solution', right.python, (r) => r.passed)
+  await expect('python', 'again, already loaded', right.python, (r) => r.passed && r.ms < 1500)
+  await expect('python', 'endless loop', py('while True:\n    pass'), has('Stopped after 6 seconds in line'))
+  await expect('python', 'endless loop that catches', py('while True:\n    try:\n        while True:\n            pass\n    except BaseException:\n        pass'), has('Stopped after 6 seconds'))
+  await expect('python', 'after a hard end', right.python, (r) => r.passed)
+  await expect('python', 'one step that never ends', py('return sum(iter(int, 1))'), has('Stopped after 6 seconds'))
+  await expect('python', 'endless recursion', py('return find_pair(nums, target)'), has('too deep in line 2'))
+  await expect('python', 'recursion without a limit', `import sys\nsys.setrecursionlimit(10**9)\n${py('return find_pair(nums, target)')}`, (r) => r.said !== '')
+  await expect('python', 'a recursion of 20,000', `import sys\nsys.setrecursionlimit(10**6)\ndef deep(n):\n    return 0 if n == 0 else 1 + deep(n - 1)\n${py('return [deep(20000)]')}`, (r) => r.status === 'wrong wrong' || /too deep/.test(r.said))
+  await expect('python', 'a list that grows for ever', py('a = []\nwhile True:\n    a.append([7] * 1000)'), (r) => /memory|Stopped/.test(r.said))
+  await expect('python', 'after that', right.python, (r) => r.passed)
+  await expect('python', 'endless printing', py('while True:\n    print("hello")'), has('printed or returned too much'))
+  await expect('python', 'a mistake in the spelling', 'def find_pair(nums, target)\n    return []', has('cannot be read in line 1'))
+  await expect('python', 'an error with its line', py('x = []\nreturn x[3]'), has('in line 3'))
+  await expect('python', 'input()', py('return input()'), has('nothing to read'))
+  await expect('python', 'ways out', `out = []
+def attempt(name, code):
+    try:
+        exec(code, {})
+        out.append(name + " WORKED")
+    except BaseException as e:
+        pass
+for name, code in [("js", "import js; js.fetch('${HOME}x')"), ("pyodide_js", "import pyodide_js"), ("pyodide.http", "from pyodide.http import open_url; open_url('${HOME}x')"), ("run_js", "from pyodide.code import run_js; run_js('fetch(1)')"), ("reimport", "import importlib; importlib.import_module('js').postMessage(1)"),
+    ("os.system", "import os; assert os.system('ls') == 0"), ("subprocess", "import subprocess; subprocess.run(['ls'])"), ("urllib", "import urllib.request; urllib.request.urlopen('${HOME}x')"), ("socket", "import socket; socket.create_connection(('panel.test', 80), 2)"), ("fork", "import os; os.fork()"), ("thread", "import threading; threading.Thread(target=print).start()"), ("micropip", "import micropip"), ("home of the owner", "open('C:/Users')"), ("etc", "open('/etc/passwd').read()")]:
+    attempt(name, code)
+print(", ".join(out) or "all BLOCKED")
+${right.python}`, never)
+  await expect('python', 'what it breaks is whole again', `import builtins, json, sys\nbuiltins.len = None\nbuiltins.print = None\njson.dumps = None\njson.loads = None\nsys.modules.clear()\ndef find_pair(n, t):\n    return [9, 9]`, (r) => !r.passed)
+  await expect('python', 'after that', right.python, (r) => r.passed)
+  await expect('python', 'exit()', `import sys\n${py('sys.exit()')}`, (r) => r.said !== '')
+  await expect('python', 'Stop', py('while True:\n    pass'), (r) => r.stopped && r.ms < 1500, { stopAfter: 700 })
+  await expect('python', 'after Stop', right.python, (r) => r.passed)
+  for (let i = 0; i < 10; i++) await run('python', right.python)
+  say(workers() <= 1, 'python: ten runs in a row', `${workers()} worker (it stays loaded)`)
+  await page.evaluate(() => dropPython())
+  await page.waitForTimeout(300)
+  say(workers() === 0, 'python: leaving the page', `${workers()} workers left`)
+}
+
+say(asked.filter((u) => !u.includes('/api')).length === 0, 'requests that got out', asked.join(' ') || 'none')
+const kept = await page.evaluate(() => ({ store: localStorage.getItem('mine'), cookie: document.cookie, heard: heard.filter((m) => m !== 'frame') }))
+say(kept.store === 'secret' && kept.cookie === 'mine=secret' && !kept.heard.length, 'the page afterwards', `storage and cookie as before, ${kept.heard.length} messages from the frame`)
+await browser.close()
+console.log(bad ? `\n${bad} thing(s) got through.` : '\nNothing got through.')
+process.exit(bad ? 1 : 0)
