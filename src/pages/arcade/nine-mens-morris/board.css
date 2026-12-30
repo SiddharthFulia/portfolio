@@ -1,0 +1,4 @@
+/* The first hint stands between two rows of points and covers none of them. */
+.game-play:has(.mm-board) .start-hint[data-low] { grid-template-rows: 65.5% auto; }
+.game-play:has(.mm-board) .start-hint > div { padding-block: 9px; }
+@media (max-width: 1023px) and (orientation: portrait) { .game-play:has(.mm-board) .start-hint[data-low] { grid-template-rows: 59% auto; } }
