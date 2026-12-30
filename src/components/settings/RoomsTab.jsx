@@ -80,7 +80,7 @@ const ms = (n) => `${n.toFixed(1)} ms`
 /** May ROOMS_LIVE be raised? The answer first, then the ten seconds it rests on, then the hardest hours. */
 function More({ days, limits }) {
   if (!days) return <Bone className="mt-3 h-32" />
-  const hard = days.hard ?? [], { answer, why, hour } = moreRooms(hard, limits)
+  const hard = (days.hard ?? []).filter((h) => h.live), { answer, why, hour } = moreRooms(hard, limits)
   const facts = hour && [['Live rooms', hour.live], ['People in them', hour.people], ['Of one processor core', percent(hour.load)], ['99 of 100 steps late by less than', ms(hour.late99)], ['Longest delay', ms(hour.longest)], ['Pictures a second', hour.rate], ['Memory', `${Math.round(hour.memory / 1048576)} MB`]]
   return (
     <>
