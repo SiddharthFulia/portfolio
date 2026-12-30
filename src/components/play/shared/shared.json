@@ -1,8 +1,9 @@
 {
- "codec.js": "448ec010435988fd",
+ "codec.js": "6d1187c1c91463f7",
  "games/glass-hockey.js": "b554adf5e1eb8470",
  "games/list.js": "f04af9496a21afd3",
+ "games/ribbon-arena.js": "ac0b684a3d2956d2",
  "math.js": "31e9af6d2849ecaa",
- "protocol.js": "729a21caed6bb695",
+ "protocol.js": "11aa486f62a60fa1",
  "track.js": "99a54c30e54e8f03"
 }
