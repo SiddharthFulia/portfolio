@@ -19,6 +19,7 @@ import { watchJob } from '../../lib/jobWatcher'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import PromptHelper from '../PromptHelper'
 import useQueryState from '../../hooks/useQueryState'
+import PcOff from '../ai/PcOff'
 import { Button, WorkerPulse, WorkerWait } from '../ui'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { Arrive, Result, Roll, send, still } from '../redesign/motion'
@@ -94,7 +95,7 @@ function StageState({ kind, progressMessage, elapsedMs, error, status, onAgain }
       <div className="absolute inset-0 z-[3] grid place-items-center bg-black/70 px-6 text-center backdrop-blur-sm">
         <div className="flex flex-col items-center gap-3">
           <WorkerWait working={status === 'processing'} sign={progressMessage} />
-          <p className="text-[16px] font-medium">{progressMessage || 'Waiting for the 5090'}</p>
+          <p className="text-[16px] font-medium">{progressMessage || 'Waiting for my PC'}</p>
           {elapsedMs > 0 && <p className="text-[15px] tabular-nums text-ink-2">{Math.round(elapsedMs / 1000)} s</p>}
         </div>
       </div>
@@ -434,6 +435,7 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
                 <h2 className="text-[20px] font-bold tracking-tight">Who makes it</h2>
                 <WorkerPulse pill className="max-lg:[&_.wp]:ml-auto xl:[&_.wp]:ml-auto" />
               </div>
+              <PcOff className="mt-3 !text-left [&_.flex]:!justify-start" ways={[{ label: 'Build a scene', to: '/ai/3d?tab=generate' }]} />
               <div role="group" aria-label="Engine" className="mt-4 grid gap-2">
                 {MODELS.map((m) => (
                   <Button key={m.id} variant="ghost" className="engine picked-glass" aria-pressed={model === m.id} disabled={isWorking} onClick={() => setModel(m.id)}>

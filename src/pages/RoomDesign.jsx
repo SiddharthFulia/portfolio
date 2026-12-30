@@ -14,6 +14,7 @@ import { CheckOutlined, DownloadOutlined, PlayCircleOutlined, ReloadOutlined, Se
 import { uploadAndAnalyze, startRender, getRoomStatus, newRoomJobId } from "../api/room";
 import { watchJob } from "../lib/jobWatcher";
 import { saveFile } from "../lib/saveFile";
+import PcOff from "../components/ai/PcOff";
 import { Button, WorkerPulse } from "../components/ui";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import SplitHeading from "../components/redesign/motion/SplitHeading";
@@ -414,6 +415,7 @@ export default function RoomDesign() {
                         {chooseFile}
                         <Button variant="primary" size="large" icon={<UploadOutlined />} onClick={() => fileInput.current.click()}>Choose a room video</Button>
                         <p className="min-w-0 flex-1 basis-48 text-[15px] leading-snug text-ink-2">Turn slowly for 10 to 30 seconds. MP4, MOV or WEBM, up to {MAX_VIDEO_MB} MB.</p>
+                        <PcOff className="w-full !text-left">Reading your room works, the new picture of it comes when the PC is back.</PcOff>
                       </>
                     }>
                     <RoomSketch picked={sketch} names={NAMES} />
@@ -450,7 +452,7 @@ export default function RoomDesign() {
                       </Button>
                     )}
                     {stage === "analyzing" && <p className="px-1 text-[16px] font-medium">Reading your room. This takes about 15 seconds.</p>}
-                    {stage === "rendering" && <WorkerPulse className="wp-wrap px-1" labels={{ online: "5090 online. Your room is being rendered.", offline: "5090 offline. The render starts when it's back." }} />}
+                    {stage === "rendering" && <WorkerPulse className="wp-wrap px-1" labels={{ online: "My PC is on. Your room is being rendered.", offline: "My PC is off. The render starts when it's back." }} />}
                     <Button variant="subtle" size="large" icon={<ReloadOutlined />} onClick={reset} className="sm:ml-auto">Start over</Button>
                   </>
                 }>
@@ -551,7 +553,7 @@ function Progress({ logs, stage }) {
   const tail = (logs || []).slice(-12);
   return (
     <>
-      <h2 className="text-[20px] font-bold tracking-tight">{stage === "analyzing" ? "What it is doing" : "On the 5090"}</h2>
+      <h2 className="text-[20px] font-bold tracking-tight">{stage === "analyzing" ? "What it is doing" : "On my PC"}</h2>
       {tail.length === 0 ? (
         <p className="mt-3 text-[15px] text-ink-2">Waiting for the first line.</p>
       ) : (
@@ -610,7 +612,7 @@ function HowItWorks() {
   const steps = [
     ["It reads the room", "Six pictures from your video are searched for furniture. A language model then says what the room is missing."],
     ["You choose", "Each piece comes with the reason it was suggested. Nothing goes in without you."],
-    ["The 5090 imagines it", "It gets one picture of your room and the names of your pieces, and makes a short video from them. It has a will of its own, so the result can differ."],
+    ["My PC imagines it", "It gets one picture of your room and the names of your pieces, and makes a short video from them. It has a will of its own, so the result can differ."],
   ];
   return (
     <ol className="grid gap-x-10 gap-y-7 pt-6 md:grid-cols-3">

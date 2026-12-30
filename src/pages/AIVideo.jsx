@@ -904,9 +904,9 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
         <WorkerPanel size="md"
           online="It picks up a video the moment you send it."
           working="It is on a job now. A new video starts after it."
-          offline="You can still send a video. It waits in line and starts when the 5090 is back. ZSky doesn't need it." />
+          offline="You can still send a video. It waits in line and starts when my PC is back. ZSky doesn't need it." />
         <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-ink-2">
-          Studio Turbo and Studio Max run on this card, in my home studio. It is held at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525} W`} to
+          Studio Turbo and Studio Max run on this PC, in my home studio. It is held at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525} W`} to
           stay cool, and its progress streams to this page.
         </p>
       </div>

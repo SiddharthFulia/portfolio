@@ -274,8 +274,8 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
               <Button variant='primary' size='large' icon={<VideoCameraOutlined />} onClick={startCamera} disabled={!workerOnline}>Start camera</Button>
               <span className='hidden text-[15px] text-ink-2 xl:inline'>Every session is recorded</span>
               <WorkerPulse source='sentinel' className='wp-wrap sm:ml-auto' labels={{
-                online: '5090 online. Start your camera.',
-                offline: "5090 offline. The button unlocks when it's back.",
+                online: 'My PC is on. Start your camera.',
+                offline: "My PC is off. The button unlocks when it's back.",
               }} />
             </>
           )}>

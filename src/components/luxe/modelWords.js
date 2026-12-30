@@ -22,17 +22,17 @@ export function lastedFor(ms) {
 // The worker sends its own error text. That stays readable in the details.
 const REASONS = [
   [/missing prompt/i, 'It came without words to work from.'],
-  [/deps missing|pip install|No module named/i, 'This engine was not set up on the 5090.'],
+  [/deps missing|pip install|No module named/i, 'This engine is not set up on my PC.'],
   [/out of memory|CUDA|\bOOM\b/i, 'The graphics card ran out of memory. Fewer triangles or a smaller texture may help.'],
   [/upload|cloudinary/i, 'The model was made, but it could not be stored.'],
   [/flux|generate-image/i, 'The picture it starts from could not be made.'],
-  [/time.?out|timed out|stale|lost|offline|restart|interrupt/i, 'The 5090 stopped before it was finished.'],
+  [/time.?out|timed out|stale|lost|offline|restart|interrupt/i, 'My PC stopped before it was finished.'],
 ]
 export const whyFailed = (error) => REASONS.find(([sign]) => sign.test(error || ''))?.[1] || 'The engine gave up on this one. Other words may work.'
 
 /** What a waiting model waits for. `rows` are the others that are known, `worker` from useWorkerStatus(). */
 export function waitsFor(row, rows, worker) {
-  if (worker === 'offline') return 'Starts when the 5090 is switched on'
+  if (worker === 'offline') return 'Starts when my PC is on'
   const ahead = rows.filter((r) => r.jobId !== row.jobId && (r.status === 'processing' || (r.status === 'queued' && r.createdAt < row.createdAt))).length
   return ahead ? `Waits for ${ahead === 1 ? 'one other model' : `${ahead} other models`}` : 'Next in line'
 }

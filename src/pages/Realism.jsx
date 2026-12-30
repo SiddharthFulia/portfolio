@@ -37,6 +37,7 @@ import {
 import { useVault } from "../contexts/VaultContext";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
+import PcOff from "../components/ai/PcOff";
 import { Bone, Button, ButtonLink, Slider, WorkerPulse, WorkerWait } from "../components/ui";
 import saveVideo from "../components/aiVideo/saveVideo";
 import Monitor from "../components/aiVideo/Monitor";
@@ -536,6 +537,7 @@ export default function Realism() {
                   <Button className="vs-go w-full" loading={submitting} onClick={() => onSubmit("raw")}>Generate as written</Button>
                 </>
               )}
+              <PcOff>The rewrite works, the film waits in line and starts when the PC is back.</PcOff>
               <Button size="large" variant="subtle" className="w-full" onClick={reset}>Start over</Button>
             </div>
           </section>

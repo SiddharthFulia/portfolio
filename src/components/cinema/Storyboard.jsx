@@ -29,7 +29,7 @@ import '../../styles/video-studio.css'
 const CINEMA_PROVIDERS = [
   { id: 'optimized', label: 'Studio Turbo', blurb: 'Wan 2.2 on my RTX 5090, the fastest way there' },
   { id: 'local',     label: 'Studio Max',   blurb: 'Every model on the RTX 5090, one for the whole film' },
-  { id: 'zsky',      label: 'ZSky Cloud',   blurb: 'Rented cards, for when the 5090 is offline' },
+  { id: 'zsky',      label: 'ZSky Cloud',   blurb: 'Rented cards, for when my PC is off' },
 ]
 const CINEMA_MODES = [
   { id: 'preview',  label: 'Preview',  blurb: 'About 15 s a shot' },
