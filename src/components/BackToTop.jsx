@@ -11,10 +11,12 @@ const BackToTop = () => {
 
   useEffect(() => {
     // Not on a game page: its bottom bar keeps Restart in this very corner. And
-    // not while something that uses the corner itself ([data-own-corner]) lies in it.
+    // not while something that uses the corner itself ([data-own-corner]) lies in it or
+    // is about to: fading out takes a moment, and the page moves on meanwhile.
+    const soon = 110
     const taken = () => [...document.querySelectorAll('[data-own-corner]')].some((el) => {
       const r = el.getBoundingClientRect()
-      return r.bottom > window.innerHeight - 72 && r.top < window.innerHeight - 16 && r.right > window.innerWidth - 72
+      return r.bottom > window.innerHeight - 72 - soon && r.top < window.innerHeight - 16 + soon && r.right > window.innerWidth - 72
     })
     const onScroll = () => setShow(window.scrollY > 400 && !/^\/codex\/./.test(window.location.pathname) && !taken())
     window.addEventListener('scroll', onScroll, { passive: true })
