@@ -44,14 +44,14 @@ export default function Twenty48() {
   const [soundOn, toggleSound] = useSound()
   const canvasRef = useRef(null), areaRef = useRef(null), board = useRef(null), host = useRef(null)
   const keys = useHeldKeys((key) => board.current?.key(key))
-  host.current = { cfg, keys, onMode: setStatus, onShow: setUi, onPlaces: setPlace }
+  host.current = { cfg, level: difficulty, keys, onMode: setStatus, onShow: setUi, onPlaces: setPlace }
   const { score, size, most, left, reached } = ui, best = bests[size] || 0
   // The slider of Custom also offers 1536: the first tile to reach that says 2048.
   const target = 2 ** Math.ceil(Math.log2(cfg.target || 2048))
 
   useEffect(() => {
     board.current = makeBoard(canvasRef.current, areaRef.current, host)
-    board.current.begin()
+    board.current.resume()
     return () => board.current.close()
   }, [])
   // Another size in Custom is another board; another target only moves the mark.

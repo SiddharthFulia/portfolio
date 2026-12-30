@@ -2,7 +2,7 @@
 // to hold, a line each.
 //
 //   node scripts/test-2048.mjs
-import { move, newGame, stuck, undo } from '../src/pages/arcade/twenty48/engine.js'
+import { move, newGame, pack, stuck, undo, unpack } from '../src/pages/arcade/twenty48/engine.js'
 import { DIFFICULTIES } from '../src/pages/arcade/twenty48/rules.js'
 
 let failed = 0
@@ -31,6 +31,18 @@ for (const [line, dir, want, won] of [
 ok('full with no equal neighbours is the end', stuck(lay([[2, 4, 2], [4, 2, 4], [2, 4, 2]])))
 ok('equal at the edge of two rows are no neighbours', stuck(lay([[2, 4, 8], [8, 2, 4], [2, 4, 8]])))
 ok('two equal, one over the other, are a move', !stuck(lay([[2, 4, 8], [2, 16, 4], [8, 4, 2]])))
+{
+  const s = newGame(Medium, dice(9)), any = dice(4)
+  while (s.moves < 60) move(s, ['left', 'right', 'up', 'down'][Math.floor(any() * 4)])
+  const plain = (g) => JSON.stringify(pack(g)), kept = plain(s), again = unpack(JSON.parse(kept), Medium)
+  ok('a game that was put away comes back the same, moves to take back included', plain(again) === kept && again.past.length === 5)
+  let same = true
+  while (undo(s)) if (!undo(again) || JSON.stringify(pack(s).cells) !== JSON.stringify(pack(again).cells) || s.score !== again.score) same = false
+  ok('and goes back over the same moves', same && !undo(again))
+  ok('with no more moves back than the difficulty allows', unpack(JSON.parse(kept), DIFFICULTIES.Hard).past.length === 1)
+  const broken = [null, {}, { size: 4 }, { ...JSON.parse(kept), size: 5 }, { ...JSON.parse(kept), cells: Array(16).fill(3) }, { ...JSON.parse(kept), score: 'x' }, { ...JSON.parse(kept), past: [{ cells: [2] }] }, { ...JSON.parse(kept), cells: Array(16).fill(0) }]
+  ok('what does not fit is not taken', broken.every((b) => unpack(b, Medium) === null))
+}
 for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   let back = true, sum = true, ended = 0
   for (let g = 0; g < 60; g++) {
