@@ -126,6 +126,9 @@ export default function makeBoard(canvas, area, host) {
   for (const what of ['pointerdown', 'pointermove', 'pointerup']) window.addEventListener(what, buttons)
   area.addEventListener('contextmenu', quiet)
 
+  // Even a press shorter than one frame counts.
+  const press = (key) => { if (arena.mode === 'playing' && (key === 'x' || key === 'Shift')) look.once = true; arena.press(key) }
+
   const hands = { left: false, right: false, aim: null, thrust: false, fire: false, jump: false }
   const oneStep = () => {
     const { hand, held } = arena
@@ -138,7 +141,8 @@ export default function makeBoard(canvas, area, host) {
     }
     hands.thrust = held('ArrowUp', 'w') || mouse.gas
     hands.fire = held(' ', 'z', 'Enter') || mouse.fire || (mouse.finger && hand.down) || hand.tap
-    hands.jump = held('x', 'Shift')
+    hands.jump = held('x', 'Shift') || Boolean(look.once)
+    look.once = false
     for (const list of [s.rocks, s.shots, s.bolts, [s.ship], s.saucer ? [s.saucer] : []]) for (const o of list) { o.px = o.x; o.py = o.y }
     step(s, hands, tell)
     if (s.over) arena.set('over')
@@ -248,7 +252,7 @@ export default function makeBoard(canvas, area, host) {
   fit()
   begin()
   return {
-    begin, press: arena.press, toggle: arena.toggle,
+    begin, press, toggle: arena.toggle,
     close() {
       arena.close(); view.stop()
       for (const what of ['pointerdown', 'pointermove', 'pointerup']) window.removeEventListener(what, buttons)
