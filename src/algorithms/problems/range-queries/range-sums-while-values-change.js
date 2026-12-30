@@ -581,11 +581,11 @@ class RangeSums {
       time: 'O(n + q log n)', space: 'O(n)',
       cost: 'The walks go over the ones of a number in base two, and a number up to 50,000 has at most 16 digits there. One array with n + 1 places is all it needs.',
       idea: [
-        'Count the numbers from 1. Cell `i` holds the sum of the last few numbers up to the i-th, and how many that is stands in `i` itself: the value of its lowest one in base two. 6 is 110, its lowest one is worth 2, so cell 6 covers two numbers, the 5th and the 6th.',
-        'The sum of the first 6 numbers: take cell 6, take away its lowest one, take cell 4, take away its lowest one, and you are at 0. A range is the sum up to its end minus the sum up to its beginning.',
-        'After a correction every cell that covers the place changes by the difference. You find them by adding the lowest one again and again.',
+        'Count the numbers from 1. Cell `i` holds the sum of the last few numbers up to the i-th, and how many that is stands in `i` itself: the value of its lowest 1 in base two. 6 is 110, its lowest 1 is worth 2, so cell 6 covers two numbers, the 5th and the 6th.',
+        'The sum of the first 6 numbers: take cell 6, take away its lowest 1, take cell 4, take away its lowest 1, and you are at 0. A range is the sum up to its end minus the sum up to its beginning.',
+        'After a correction every cell that covers the place changes by the difference. You find them by adding the lowest 1 again and again.',
       ],
-      right: 'Cell `i` covers what lies between `i` without its lowest one and `i`. So the walk down goes from the end of one cell to where the next one ends, without a gap and without overlap, until 0. On the way up, each step goes to the next larger cell that covers the place, and the cells jumped over begin after it.',
+      right: 'Cell `i` covers what lies between `i` without its lowest 1 and `i`. So the walk down goes from the end of one cell to where the next one ends, without a gap and without overlap, until 0. On the way up, each step goes to the next larger cell that covers the place, and the cells jumped over begin after it.',
       use: 'When sums are asked for and memory or typing counts. It needs a subtraction for the lower end, so it does not work for the smallest number of a range.',
       views: { parts: { type: 'intervals', label: 'numbers at the bottom, cells above them' } },
       *steps({ nums: given, calls }) {
@@ -596,7 +596,7 @@ class RangeSums {
         for (let i = 1; i <= n; i++) {
           const above = i + lowest(i)
           if (above <= n) cells[above] += cells[i]
-          yield draw('build', `${i} is ${i.toString(2)} in base two, its lowest one is worth ${lowest(i)}. So cell ${i} covers ${cover(i)}, together ${cells[i]}.${above <= n ? ` Pass this on to cell ${above}.` : ''}`, { i }, { kept: range(1, i).map(bar), good: [bar(i)], ...(above <= n ? { now: [bar(above)] } : {}) })
+          yield draw('build', `${i} is ${i.toString(2)} in base two, its lowest 1 is worth ${lowest(i)}. So cell ${i} covers ${cover(i)}, together ${cells[i]}.${above <= n ? ` Pass this on to cell ${above}.` : ''}`, { i }, { kept: range(1, i).map(bar), good: [bar(i)], ...(above <= n ? { now: [bar(above)] } : {}) })
         }
         for (const [verb, a, b] of calls) {
           if (verb === 'set') {
@@ -824,11 +824,11 @@ class RangeSums {
     { title: 'Stopping before the last place', text: 'Both ends belong to the range. In terms of beginnings that is the first `last + 1` numbers, because places are counted from 0.', wrong: 'Leaves out the last place of the range', shows: { nums: [1, 2, 3], calls: [['sum', 0, 2]] } },
     { title: 'Taking away too much at the lower end', text: 'Only what comes before the range may go. Those are the first `first` numbers, not `first + 1`.', wrong: 'Takes away the first number of the range as well', shows: { nums: [1, 2, 3], calls: [['sum', 1, 2]] } },
     { title: 'Using totals that are out of date', text: 'One correction changes all running totals behind it. If they are not all renewed, later answers still contain the old number.', wrong: 'Prepares running totals once and forgets to correct them', shows: { nums: [4, 4], calls: [['set', 0, 1], ['sum', 0, 1]] } },
-    { title: 'Starting a Fenwick tree at cell 0', text: '0 has no lowest one, so adding it changes nothing and the loop never ends. Count the numbers from 1.' },
+    { title: 'Starting a Fenwick tree at cell 0', text: '0 has no lowest 1, so adding it changes nothing and the loop never ends. Count the numbers from 1.' },
   ],
   questions: [
     { q: 'Fenwick tree or segment tree?', a: 'For sums the Fenwick tree: half the memory and a few lines. As soon as you cannot subtract, as with the smallest number of a range, or want to change whole ranges in more complicated ways, take the segment tree.' },
-    { q: 'What does `i & -i` do?', a: 'It keeps only the lowest one of a number in base two. In the usual way of storing negative numbers, −i has the same digits as i up to and including the lowest one, and the opposite digits before it. The “and” leaves just that one.' },
+    { q: 'What does `i & -i` do?', a: 'It keeps only the lowest 1 of a number in base two. In the usual way of storing negative numbers, −i has the same digits as i up to and including the lowest 1, and the opposite digits before it. The “and” leaves just that one.' },
     { q: 'How is a Fenwick tree related to a segment tree?', a: 'It is a segment tree without the right halves. The sum of a right half is the sum of the parent minus the left half, so it need not be stored.' },
     { q: 'Why not use running totals?', a: 'They are the best choice as long as nothing changes. But a new number at the beginning changes every total behind it, and with many corrections that takes as long as adding up each time.' },
     { q: 'Can the tree be built faster than by n insertions?', a: 'Yes. n insertions cost n log n. Going through the cells once and passing each sum on to the next larger cell takes only n steps, as in the code above.' },
