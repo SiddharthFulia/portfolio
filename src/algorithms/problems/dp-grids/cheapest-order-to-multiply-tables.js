@@ -514,5 +514,5 @@ function leastWork(sizes) {
     { q: 'How do I get the brackets?', a: 'Note for each part the place k with the lowest price. Split the whole row at its k, then both parts at theirs, until only single tables are left. Each split is one pair of brackets.' },
     { q: 'Is there anything faster than n³?', a: 'Yes, there is a method with about n · log n steps that treats the sizes as the corners of a polygon. It is long and hard to prove. For a few hundred tables the plain way is fast enough.' },
   ],
-  related: ['cheapest-way-through-a-grid', 'longest-palindrome-inside-a-text'],
+  related: ['merge-neighbouring-piles', 'cheapest-way-through-a-grid', 'longest-palindrome-inside-a-text'],
 }
