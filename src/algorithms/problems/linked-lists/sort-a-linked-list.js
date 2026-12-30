@@ -185,15 +185,26 @@ ListNode* sortList(ListNode* head) {
           yield* sort(a, mid)
           yield* sort(mid, b)
           const left = cells.slice(a, mid), right = cells.slice(mid, b)
-          yield draw('merge', `Merge ${left.join(', ')} with ${right.join(', ')}. ${left[0] === right[0] ? `Both begin with ${left[0]}, so take the one of the front half first.` : `The first ones are ${left[0]} and ${right[0]}, so take ${Math.min(left[0], right[0])} first.`}`, { now: from(a, mid), pair: from(mid, b) }, { a, b: mid })
+          const whole = b - a === n && n > 3 // the last merge is shown letter by letter
+          if (whole) yield draw('merge', `Merge ${left.join(', ')} with ${right.join(', ')}. Both are in order, so the smallest letter of all is one of the two at the front.`, { now: [a], pair: [mid] }, { a, b: mid })
+          else yield draw('merge', `Merge ${left.join(', ')} with ${right.join(', ')}. ${left[0] === right[0] ? `Both begin with ${left[0]}, so take the one of the front half first.` : `The first ones are ${left[0]} and ${right[0]}, so take ${Math.min(left[0], right[0])} first.`}`, { now: from(a, mid), pair: from(mid, b) }, { a, b: mid })
           let i = 0, j = 0
           const out = []
-          while (i < left.length && j < right.length) out.push(left[i] <= right[j] ? left[i++] : right[j++])
+          while (i < left.length && j < right.length) {
+            const x = left[i], y = right[j], front = x <= y
+            out.push(front ? left[i++] : right[j++])
+            if (!whole) continue
+            const l = left.slice(i), r = right.slice(j), d = out.length
+            yield {
+              at: 'merge', say: x === y ? `In front are ${x} and ${y}. They are equal, so take the one of the front half.` : `In front are ${x} and ${y}. Take ${Math.min(x, y)}. All others are at least as large.`,
+              list: { cells: [...out, ...l, ...r], next: cutAt(n, new Set([d - 1, d + l.length - 1])), row: [...out.map(() => 0), ...l.map(() => 1), ...r.map(() => 2)], tone: { good: from(0, d), now: l.length ? [d] : [], pair: r.length ? [d + l.length] : [] } },
+            }
+          }
           const over = i < left.length ? left.slice(i) : right.slice(j)
           out.push(...over)
           out.forEach((x, k) => { cells[a + k] = x })
           ends.delete(mid - 1)
-          yield draw('rest', `Go on like this until one half is used up. Then ${over.join(', ')} ${over.length === 1 ? 'is' : 'are'} left and ${over.length === 1 ? 'goes' : 'go'} to the end: ${words(a, b)}.`, { good: from(a, b) })
+          yield draw('rest', `${whole ? 'One half is used up.' : 'Go on like this until one half is used up.'} Then ${over.join(', ')} ${over.length === 1 ? 'is' : 'are'} left and ${over.length === 1 ? 'goes' : 'go'} to the end: ${words(a, b)}.`, { good: from(a, b) })
         }
         yield* sort(0, n)
         return cells
