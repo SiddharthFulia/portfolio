@@ -175,4 +175,45 @@ export default {
     { with: { op: "pow", a: "i", b: "i" }, want: /0\.207879576/ },        // e^(-pi/2)
     { with: { op: "div", b: "0" }, error: /zero/ },
   ],
+
+  // ── Shapes and points
+  "triangle-calculator": [
+    { want: rows({ "Side c": "6.244998", "Angle C": "60°" }) },
+    { with: { a: "13", b: "14", c: "15", angleC: "" }, want: "84" },      // Heron: sqrt(21 x 8 x 7 x 6)
+    { with: { a: "3", b: "4", c: "5", angleC: "" }, want: both("6", { "Angle C": "90°" }) },
+    { with: { a: "1", b: "2", c: "9", angleC: "" }, error: /.+/ },
+    { with: { a: "", b: "", c: "", angleA: "60", angleB: "60", angleC: "60" }, error: /side/ },
+  ],
+  "pythagoras-calculator": [
+    { want: "5" },
+    { with: { a: "5", b: "", c: "13" }, want: "12" },
+    { with: { a: "13", b: "", c: "5" }, error: /long/ },
+  ],
+  "circle-calculator": [
+    { want: both("78.53981634", { "All around": "31.41592654", "Slice of 60°, area": "13.08996939" }) },
+    { with: { know: "a", x: "78.53981634" }, want: "5" },
+    { with: { x: "0" }, error: /.+/ },
+  ],
+  "area-calculator": [
+    { want: both("40", { "All around": "26" }) },
+    { with: { shape: "polygon", a: "8", n: 6 }, want: /^166\.27687/ },
+    { with: { shape: "trapezoid", a: "8", b: "5", ht: "4" }, want: "26" },
+    { with: { a: "-3" }, error: /.+/ },
+  ],
+  "volume-calculator": [
+    { want: both("30,000 cm³", { Litres: "30", Surface: "5,900 cm²" }) },
+    { with: { shape: "cylinder", d: "20", ht: "30" }, want: rows({ Litres: /^9\.42477796/ }) },
+    { with: { shape: "sphere", d: "20" }, want: rows({ Litres: /^4\.18879020/ }) },
+    { with: { a: "" }, error: /.+/ },
+  ],
+  "distance-and-slope": [
+    { want: both("5", { Slope: "0.75", Angle: "36.8699°", "The line": "y = 0.75x + 1.25" }) },
+    { with: { x1: "2", y1: "1", x2: "2", y2: "9" }, want: both("8", { "The line": "x = 2" }) },
+    { with: { x1: "1", y1: "1", x2: "1", y2: "1" }, error: /same/ },
+  ],
+  "vector-calculator": [
+    { want: both("(5, 4)", { "Dot product": "7", "Cross product": "11", "Angle between them": "57.5288°" }) },
+    { with: { a: "1 2 3", b: "4 5 6" }, want: rows({ "Dot product": "32", "Cross product": "(-3, 6, -3)" }) },
+    { with: { a: "1 2 3", b: "4 5" }, error: /.+/ },
+  ],
 };

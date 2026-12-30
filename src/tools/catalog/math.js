@@ -28,4 +28,13 @@ export default [
   { slug: "system-of-equations", name: "System of equations", about: "Two or more equations with as many unknowns, solved exactly, with lines that cross.", kit: "math/algebra", words: "simultaneous linear equations gauss elimination unknowns" },
   { slug: "matrix-calculator", name: "Matrix calculator", about: "Multiply, add, invert, determinant, rank and eigenvalues, with exact fractions.", kit: "math/algebra", words: "matrices determinant inverse transpose rref eigenvalue rank" },
   { slug: "complex-numbers", name: "Complex numbers", about: "Add, multiply, divide and raise to powers, with the arrows in the plane.", kit: "math/algebra", words: "imaginary i polar argument modulus conjugate" },
+
+  // Shapes and points
+  { slug: "triangle-calculator", name: "Triangle calculator", about: "Any three of its sides and angles give the rest, with the triangle drawn to scale.", kit: "math/geometry", words: "triangle solver sides angles area law of sines cosines heron", star: true },
+  { slug: "pythagoras-calculator", name: "Pythagoras calculator", about: "The missing side of a right triangle, with the squares on its sides.", kit: "math/geometry", words: "pythagorean theorem hypotenuse right triangle" },
+  { slug: "circle-calculator", name: "Circle calculator", about: "From radius, diameter, edge or area to all the others, and to a slice of the circle.", kit: "math/geometry", words: "circumference radius diameter area pi sector arc segment" },
+  { slug: "area-calculator", name: "Area calculator", about: "Eight flat shapes with their measures drawn in: area, edge and diagonals.", kit: "math/shapes", words: "square metres rectangle trapezoid ellipse ring hexagon polygon perimeter surface" },
+  { slug: "volume-calculator", name: "Volume calculator", about: "Eight bodies, from box to ring: volume, litres and surface.", kit: "math/shapes", words: "cubic cylinder cone sphere pyramid litres capacity tank surface area" },
+  { slug: "distance-and-slope", name: "Distance and slope", about: "Between two points: distance, slope, angle, the middle and the line through both.", kit: "math/points", words: "gradient midpoint line equation coordinates two points steepness" },
+  { slug: "vector-calculator", name: "Vector calculator", about: "Sum, length, angle, dot and cross product of two vectors, drawn as arrows.", kit: "math/points", words: "dot product cross product magnitude unit vector projection angle" },
 ];

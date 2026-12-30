@@ -1,5 +1,5 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { Atom, BadgePercent, Combine, DecimalsArrowLeft, Divide, Equal, EqualApproximately, Grid3x3, Move3d, Network, Percent, Proportions, Radical, Receipt, Scale, Shell, Shuffle, Spline, SquareEqual, TrendingUp, Users } from "lucide-react";
+import { Atom, BadgePercent, Box, Circle, Combine, DecimalsArrowLeft, Divide, Equal, EqualApproximately, Grid3x3, Move3d, MoveUpRight, Network, Percent, Proportions, Radical, Receipt, Scale, Shapes, Shell, Shuffle, Slash, Spline, SquareEqual, TrendingUp, Triangle, TriangleRight, Users } from "lucide-react";
 
 export default {
   "split-bill": Users,
@@ -23,4 +23,11 @@ export default {
   "system-of-equations": Equal,
   "matrix-calculator": Grid3x3,
   "complex-numbers": Move3d,
+  "triangle-calculator": Triangle,
+  "pythagoras-calculator": TriangleRight,
+  "circle-calculator": Circle,
+  "area-calculator": Shapes,
+  "volume-calculator": Box,
+  "distance-and-slope": Slash,
+  "vector-calculator": MoveUpRight,
 };
