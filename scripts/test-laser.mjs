@@ -109,8 +109,11 @@ const end = (beam, hands) => Math.min(...hands.map((h) => { const p = at(h.point
   let s
   play(() => [hand(1, 0.5, 0.5)], { to: 600, each: (k) => { s = k } })
   ok('one hand alone: from the thumb to four fingers', s.beams.length === 4 && s.beams.every((b) => b.power > 0.9))
-  play(() => [hand(1, 0.5, 0.5, { gesture: 'point' })], { to: 1200, each: (k) => { s = k } })
-  ok('a pointing finger paints a line', s.trails.length === 1 && s.trails[0].points.length > 20)
+  play((t) => [hand(1, 0.4 + t / 8000, 0.5 + 0.1 * Math.sin(t / 200), { gesture: 'point' })], { to: 1200, each: (k) => { s = k } })
+  ok('a pointing finger paints a line, and nothing else', s.trails.length === 1 && s.trails[0].points.length > 20 && s.beams.every((b) => b.power < 0.02), `${s.trails[0]?.points.length} points`)
+  let first = null
+  play((t) => [hand(1, 0.5, 0.5, { gesture: t < 500 ? 'open' : 'point' })], { to: 1000, each: (k, now) => { if (k.trails.length) first ??= now } })
+  ok('it starts once the sign is held, not while the fingers are folding', first > 620 && first < 720, `after ${(first - 500).toFixed(0)} ms`)
 }
 console.log(bad ? `${bad} BAD` : 'all right')
 process.exit(bad ? 1 : 0)

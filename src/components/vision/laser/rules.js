@@ -62,7 +62,7 @@ export function makeLight() {
     for (const h of hands) { h.gone = !h.there; h.there = false }
     for (const f of found) {
       let h = hands.find((k) => k.id === f.id)
-      if (!h) hands.push(h = { id: f.id, power: 0, lit: [1, 1, 1, 1, 1], seen: [], slip: { x: 0, y: 0 }, size: f.size, charge: null, paint: null })
+      if (!h) hands.push(h = { id: f.id, power: 0, lit: [1, 1, 1, 1, 1], seen: [], slip: { x: 0, y: 0 }, size: f.size, charge: null, paint: null, points: now })
       const last = h.seen[h.seen.length - 1], palm = f.points[9]
       // The tracker shows a hand it has lost for a moment where it was last.
       const held = last && palm.x === last.points[9].x && palm.y === last.points[9].y && f.points[8].x === last.points[8].x
@@ -101,8 +101,8 @@ export function makeLight() {
       h.tips = TIPS.map((i, f) => {
         const p = at(place(h, i, T)), q = at(place(h, JOINTS[f], T))
         // A finger is only taken for folded when the whole hand makes a clear sign.
-        const folded = there && !h.pinching && h.gesture && h.gesture !== 'open' && h.fingers && !h.fingers[f]
-        h.lit[f] = toward(h.lit[f], folded ? (h.gesture === 'fist' ? 0.2 : 0.06) : 1, dt, 0.09)
+        const folded = there && !h.pinching && h.gesture && h.gesture !== 'open' && h.fingers && (!h.fingers[f] || (!f && h.gesture === 'point'))
+        h.lit[f] = toward(h.lit[f], folded ? (h.gesture === 'fist' ? 0.16 : 0) : 1, dt, 0.09)
         return { ...p, dir: unit(p.x - q.x, p.y - q.y) }
       })
       h.mid = { x: (h.tips[0].x + h.tips[1].x) / 2, y: (h.tips[0].y + h.tips[1].y) / 2 }
@@ -133,6 +133,7 @@ export function makeLight() {
       const p = a.tips[f], q = b.tips[g], size = (a.px + b.px) / 2 || 1
       const long = Math.hypot(q.x - p.x, q.y - p.y), far = long / size
       const to = unit(q.x - p.x, q.y - p.y)
+      bend *= clamp(far / 1.4)                        // close together the light goes straight across
       const da = unit(mix(to.x, p.dir.x, bend), mix(to.y, p.dir.y, bend)), db = unit(mix(-to.x, q.dir.x, bend), mix(-to.y, q.dir.y, bend))
       const want = closeness(far)
       near[key] = near[key] === undefined ? want : toward(near[key], want, dt, 0.06)
@@ -151,15 +152,18 @@ export function makeLight() {
     for (const h of lit) {
       const alone = h === A || h === B ? h.power * (1 - duo) : 0
       if (alone > 0.01) for (let f = 1; f < 5; f++) join(h, h, 0, f, alone * Math.min(h.lit[0], h.lit[f]) * (h.gesture === 'fist' ? 0.3 : 1), 0.55, `${h.id}-${f}`)
-      if (h.there && h.gesture === 'point' && !h.pinching && duo < 0.2) {
+      if (h.gesture !== 'point' || h.pinching || !h.there) h.points = now       // since when it does anything else
+      if (now - h.points > 140 && duo < 0.2) {
         const p = place(h, 8, T), line = h.paint ??= { id: h.id, points: [] }
         if (!trails.includes(line)) trails.push(line)
         const last = line.points[line.points.length - 1]
-        if (last && last.born === now) Object.assign(last, p)
+        // Points that lie too close give the line no direction: the newest one just moves along.
+        const back = line.points[line.points.length - 2]
+        if (last && back && Math.hypot(last.x - back.x, last.y - back.y) < 0.035 * h.size) Object.assign(last, p, { born: now })
         else line.points.push({ ...p, born: now })
         if (line.points.length > 260) line.points.shift()
       } else h.paint = null
-      h.tips.forEach((p, f) => tips.push({ x: p.x, y: p.y, dir: p.dir, finger: f, size: h.px, power: h.power * (0.35 + 0.65 * h.lit[f]), id: h.id }))
+      h.tips.forEach((p, f) => tips.push({ x: p.x, y: p.y, dir: p.dir, finger: f, size: h.px, power: h.power * h.lit[f], id: h.id }))
     }
     for (const key of Object.keys(near)) if (!alive.has(key)) { delete near[key]; delete touching[key] }
 
