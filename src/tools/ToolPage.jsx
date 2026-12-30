@@ -96,7 +96,7 @@ export default function ToolPage({ tool }) {
           </div>
           <ul className="tl-grid mt-6">{related.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
         </section>
-        <Kofi small className="mt-16" />
+        <Kofi small className="mt-16"> <Link to="/tools#wish" className="tl-ask-link">Missing a tool? Ask for it</Link></Kofi>
       </div>
     </div>
   );
