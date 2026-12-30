@@ -205,12 +205,12 @@ export const leapYears = {
     const yes = isLeap(y), [a, b] = [Math.min(y, end), Math.max(y, end)], all = []; for (let k = a; k <= b && all.length < 500; k++) if (isLeap(k)) all.push(k);
     let next = y + 1; while (!isLeap(next)) next++; let before = y - 1; while (before > 0 && !isLeap(before)) before--;
     return {
-      big: { label: `${y} is`, value: yes ? "A leap year" : "No leap year", note: `February has ${yes ? 29 : 28} days, the year has ${yes ? 366 : 365}` },
+      big: { label: `${y} is`, value: yes ? "A leap year" : "Not a leap year", note: `February has ${yes ? 29 : 28} days, the year has ${yes ? 366 : 365}` },
       picture: monthPicture(dayNumber(y, 2, 1), yes ? { [dayNumber(y, 2, 29)]: "fill" } : {}),
       rows: [["Leap year before", before > 0 ? String(before) : "none"], ["Leap year after", String(next)]],
       text: all.join(", ") || "none", label: `Leap years from ${a} to ${b}`,
       note: y <= 1582 ? "By the rule of today. In the Julian calendar, which counted until 1582, every fourth year was a leap year." : undefined,
-      node: steps([[y % 4 ? "It can't be divided by 4:" : "It can be divided by 4:", y % 4 ? "no leap year" : "maybe"], y % 4 === 0 && [y % 100 ? "It can't be divided by 100:" : "It can be divided by 100:", y % 100 ? "a leap year" : "then only every fourth of them"], y % 100 === 0 && [y % 400 ? "It can't be divided by 400:" : "It can be divided by 400:", y % 400 ? "no leap year" : "a leap year"]]),
+      node: steps([[y % 4 ? "It can't be divided by 4:" : "It can be divided by 4:", y % 4 ? "not a leap year" : "maybe"], y % 4 === 0 && [y % 100 ? "It can't be divided by 100:" : "It can be divided by 100:", y % 100 ? "a leap year" : "then only every fourth of them"], y % 100 === 0 && [y % 400 ? "It can't be divided by 400:" : "It can be divided by 400:", y % 400 ? "not a leap year" : "a leap year"]]),
     };
   },
 };

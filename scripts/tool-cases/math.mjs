@@ -366,7 +366,7 @@ export default {
     { with: { date: "1900-02-29" }, error: /28 days/ },
   ],
   "leap-years": [
-    { with: { year: "1900" }, want: (r) => r.big.value === "No leap year" },
+    { with: { year: "1900" }, want: (r) => r.big.value === "Not a leap year" },
     { with: { year: "2000", to: "2020" }, want: (r) => r.big.value === "A leap year" && r.text === "2000, 2004, 2008, 2012, 2016, 2020" },
     { with: { year: "x" }, error: /year/ },
   ],
