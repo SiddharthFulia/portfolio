@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Modal } from 'antd'
 import CategoryRail from '../../redesign/ui/CategoryRail'
 import { Button } from '../../ui'
+import { SHELF } from '../games'
 import { cleanOptions, GAMES } from '../shared/games/list.js'
 import { Mini } from '../stage/Scene'
 import { LEVELS, optionName, optionValue } from './say'
@@ -32,7 +33,7 @@ export default function OpenTable({ game: first, computer = false, busy, onOpen,
         </div>
         <div className="flex flex-col gap-5 p-5 md:p-6">
           <h2 className="text-panel pr-8 text-ink-1">Open a table</h2>
-          <Row label="Game" value={game} onChange={pick} options={Object.entries(GAMES).map(([key, x]) => ({ key, label: x.name }))} cell={120} />
+          <Row label="Game" value={game} onChange={pick} options={SHELF.map((key) => ({ key, label: GAMES[key].name }))} cell={120} />
           {many.length > 1 && <Row label="Players" value={seats} onChange={setSeats} options={many.map((n) => ({ key: n, label: `${n}` }))} cell={44} />}
           {Object.entries(g.options).map(([key, values]) => (
             <Row key={`${game} ${key}`} label={optionName(key)} value={options[key]} onChange={(v) => setOptions({ ...options, [key]: v })} options={(typeof values[0] === 'number' ? [...values].sort((a, b) => a - b) : values).map((v) => ({ key: v, label: optionValue(key, v) }))} cell={typeof values[0] === 'number' ? 56 : 104} />

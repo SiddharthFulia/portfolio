@@ -41,6 +41,7 @@ import { CountLine } from '../components/redesign/ui/CountRoll'
 import MediaPoster from '../components/redesign/media/MediaPoster'
 import { cardFrame } from '../components/arcade/cardFrames'
 import { ArrowRight } from 'lucide-react'
+import { SHELF } from '../components/play/games'
 import { GAMES as TOGETHER } from '../components/play/shared/games/list.js'
 import { GameFlipHero } from '../components/effects/product-flip'
 
@@ -243,7 +244,7 @@ function ContinueTile({ game, best }) {
 
 /* ── The way to the rooms: the same games, with other people ── */
 function TogetherCard() {
-  const games = Object.values(TOGETHER)
+  const games = SHELF.map((id) => TOGETHER[id])
   return (
     <GlassCard as={Link} to="/play" hue="var(--accent)" className="mb-10 grid items-stretch p-0 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <MediaPoster slug="play" title="Play together" alt="People at a table with a game, under a lamp" className="aspect-[8/5] md:aspect-auto md:min-h-[240px]" play="inView" />

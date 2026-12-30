@@ -10,6 +10,7 @@ import { Input } from 'antd'
 import { Link2, Shirt } from 'lucide-react'
 import Avatar from '../components/play/characters/AvatarPicture'
 import { useMeInRooms, useMine } from '../components/play/characters/mine'
+import { SHELF } from '../components/play/games'
 import LineNote from '../components/play/lobby/LineNote'
 import OpenTable from '../components/play/lobby/OpenTable'
 import { canJoin, codeIn } from '../components/play/lobby/say'
@@ -25,8 +26,7 @@ import { Button } from '../components/ui'
 import { notice } from '../lib/notice'
 import '../components/play/lobby/lobby.css'
 
-const IDS = Object.keys(GAMES)
-const today = Math.floor(Date.now() / 864e5) % IDS.length
+const today = SHELF[Math.floor(Date.now() / 864e5) % SHELF.length], quick = SHELF.find((id) => GAMES[id].kind === 'turns') ?? today // against the computer
 
 function JoinBox({ onCode }) {
   const [text, setText] = useState(''), [wrong, setWrong] = useState(false)
@@ -86,8 +86,8 @@ export default function Play() {
             <SplitHeading text="Come in, *take a seat*" className="text-h1" />
             <p className="mt-4 max-w-[46ch] text-body text-ink-2">Sit down at a table where somebody waits, or set your own and send the link. You need no account, only a name.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button variant="primary" size="large" className="!min-h-[48px]" disabled={!on || full} loading={!!opening} onClick={() => set(IDS[today], false)}>Open a table</Button>
-              <Button size="large" className="!min-h-[48px]" disabled={!on || full} onClick={() => set('connect-four', true)}>Play the computer</Button>
+              <Button variant="primary" size="large" className="!min-h-[48px]" disabled={!on || full} loading={!!opening} onClick={() => set(today, false)}>Open a table</Button>
+              <Button size="large" className="!min-h-[48px]" disabled={!on || full} onClick={() => set(quick, true)}>Play the computer</Button>
             </div>
             {full && on && <p role="status" className="mt-3 max-w-[46ch] text-sm text-ink-2">Every table is taken at the moment. You can still sit down where a seat is free, or look on.</p>}
             <div className="mt-5"><JoinBox onCode={(c) => navigate(`/play/${c}`)} /></div>
@@ -104,7 +104,7 @@ export default function Play() {
             <LineNote line={line} className="mb-4" />
             {first ? <TableCard key={first.id} card={first} live /> : (
               <div className={`spot ${empty ? '' : 'spot-dark'}`}>
-                <div className="spot-view"><Table game={IDS[today]} seats={empty ? mySeat : [null, null]} live={!!empty} /></div>
+                <div className="spot-view"><Table game={today} seats={empty ? mySeat : [null, null]} live={!!empty} /></div>
                 <div className="spot-plate !block" role="status">
                   {empty ? (
                     <>
@@ -133,7 +133,7 @@ export default function Play() {
           <h2 className="text-h2">What shall we play?</h2>
           <p className="mt-1 text-sm text-ink-2">Take one from the shelf and the table is yours.</p>
           <ul className="mt-5 grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-4">
-            {IDS.map((id) => <li key={id}><ShelfItem id={id} onPick={(g) => set(g, false)} /></li>)}
+            {SHELF.map((id) => <li key={id}><ShelfItem id={id} onPick={(g) => set(g, false)} /></li>)}
           </ul>
         </section>
       </div>
