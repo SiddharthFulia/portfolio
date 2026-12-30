@@ -12,7 +12,8 @@
 //   }
 //
 // A shared piece stands in a file of its own. A line that holds only
-// "@include core/marquee.css" in a comment is replaced by that file.
+// "@include core/marquee.css" in a comment is replaced by that file, which may
+// include others. "@include {effect}/Text.css" takes the folder of the chosen effect.
 //
 // A setting is written once per language of a file, in the way of that language
 // (the script and the style of a component can both hold its default):
@@ -24,7 +25,7 @@ const INCLUDE = /^([ \t]*)(?:\/\*|\/\/|#|<!--)[ \t]*@include (\S+?)[ \t]*(?:\*\/
 
 const include = (text, read) => text.replace(INCLUDE, (_, indent, path) => {
   // inside a page nothing imports it, so nothing has to be exported
-  const piece = read(path).trimEnd().replace(/^export (?:default )?(?=(?:async )?function|const|class)/gm, '')
+  const piece = include(read(path), read).trimEnd().replace(/^export (?:default )?(?=(?:async )?function|const|class)/gm, '')
   return piece.split('\n').map((line) => (line ? indent + line : line)).join('\n')
 })
 
@@ -111,7 +112,8 @@ export const pathsOf = (demo, kit, chosen = {}) => (typeof demo.files === 'funct
 
 /** Every file of one kit: [{ path, name, ext, text }]. `read` gives the source behind a path. */
 export function compose(demo, source, kit, chosen = {}) {
-  const read = (path) => source(path).replaceAll('\r\n', '\n')
+  const now = { ...demo.values, ...chosen }
+  const read = (path) => source(path.replace(/\{(\w+)\}/g, (_, name) => now[name])).replaceAll('\r\n', '\n')
   return pathsOf(demo, kit, chosen).map((path) => {
     const ext = extensionOf(path)
     const { text } = fill(include(read(path), read), ext, demo.values ?? {}, chosen)
