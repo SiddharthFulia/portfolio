@@ -302,7 +302,7 @@ vector<vector<int>> differentHands(const vector<int>& cards) {
           sorted: { cells: sorted, at: n ? { from } : {}, tone: { [tone]: [...path] } },
           tree: { cells, kids, tone: { [all ? 'good' : 'kept']: all ? [0, ...done] : [...done], gone: [...twins], [tone]: path.map((_, i) => at[path.slice(0, i + 1).join()]) } },
         })
-        yield draw('sort', `${n ? `Put the cards in order: ${sorted.join(', ')}. ` : 'There are no cards. '}hand is what we hold, from the first place it may still take a card from.`, 'now', 0)
+        yield draw('sort', `${n ? `Put the cards in order: ${sorted.join(', ')}. ` : 'There are no cards. '}hand is what we hold. The number from says at which place the next choice begins.`, 'now', 0)
         function* choose(from) {
           found.push(hand())
           const last = path.at(-1), rest = n - from
