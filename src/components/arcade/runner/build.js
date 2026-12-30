@@ -215,8 +215,21 @@ export default function makeBuilder(body) {
         color[i + 1] *= lit + (1 - lit) * (skin ? 0.03 : 0)
         color[i + 2] *= lit + (1 - lit) * (skin ? 0.02 : 0.06)
       }
+      // The corners that stick out farthest of every bone: what a figure lies on (contact.js).
+      const tips = [], best = new Map(), ways = Array.from({ length: 90 }, (_, i) => { const y = 1 - ((i + 0.5) / 90) * 2, s = sqrt(1 - y * y), a = i * 2.39996; return [cos(a) * s, y, sin(a) * s] })
+      const big = new Set([B.hips, B.belly, B.chest, B.head])
+      for (const i of keep) {
+        let k = 0
+        for (let j = 1; j < 4; j++) if (weight[i * 4 + j] > weight[i * 4 + k]) k = j
+        const who = bone[i * 4 + k], step = big.has(who) ? 1 : 3
+        if (!best.has(who)) best.set(who, ways.map(() => [-1e9, 0]))
+        const row = best.get(who)
+        for (let w = 0; w < 90; w += step) { const [a, b, c] = ways[w], d = pos[i * 3] * a + pos[i * 3 + 1] * b + pos[i * 3 + 2] * c; if (d > row[w][0]) { row[w][0] = d; row[w][1] = i } }
+      }
+      const place = new Map([...keep].map((i, n) => [i, n]))
+      for (const row of best.values()) for (const i of new Set(row.filter(([d]) => d > -1e8).map(([, i]) => i))) tips.push(place.get(i))
       return {
-        position, normal, color, surf: stuff, rest: only(rest, 4), skinIndex: only(bone, 4, Uint8Array), skinWeight: only(weight, 4),
+        tips, position, normal, color, surf: stuff, rest: only(rest, 4), skinIndex: only(bone, 4, Uint8Array), skinWeight: only(weight, 4),
         index: new (keep.length > 65535 ? Uint32Array : Uint16Array)(faces), bind, strings, loose, round: J.round,
       }
     },
@@ -323,6 +336,13 @@ export default function makeBuilder(body) {
       const p = onto(h.face_, x, y, J.skull[2] - 0.35, 0, 0, 1)
       return [p[0], p[1], min(p[2], gz + 0.02) - 0.011 + 0.006 * (abs(e) ** 6 + f ** 6) / 2, p[3], p[4], p[5]]
     }, 'grit', { color: (u, v, r, c) => (r === 0 || r === 6 || c === 0 || c === 20 || r === 3 ? gum : c % 4 === 2 ? mix(bite, gum, 0.35) : bite), rough: 0.4 })
+    // The round mouth of a fright, as small as nothing as well.
+    const [rim, deep_, tongue] = [rgb(lips), rgb('#3a1013'), rgb('#a8484a')], hy = gy - 0.008 * J.big
+    h.net(5, 18, (u, v, r) => {
+      const a = u * PI * 2, k = [1.16, 1.08, 0.96, 0.62, 0.3, 0.001][r], x = gx + sin(a) * k * 0.03 * J.big, y = hy + cos(a) * k * 0.037 * J.big
+      const p = onto(h.face_, x, y, J.skull[2] - 0.35, 0, 0, 1)
+      return [p[0], p[1], min(p[2], gz + 0.02) - [0.001, 0.0085, 0.0075, 0.0068, 0.0066, 0.0066][r], ...(r ? [0, 0, -1] : [p[3], p[4], p[5]])]
+    }, 'howl', { color: (u, v, r) => (r < 2 ? rim : cos(u * PI * 2) < -0.45 && r < 5 && r > 2 ? tongue : deep_), rough: 0.6 })
     // mouth: an opening that is a line while it is closed
     const w = 0.052 * J.big * wide, my = J.lip[0][1]
     const inside = [rgb(lips), rgb('#f3ede4'), rgb('#f3ede4'), rgb('#5c1f22'), rgb('#8e3a3c'), rgb(lips)]
@@ -629,7 +649,7 @@ export default function makeBuilder(body) {
     h.add({ cell: 0.009, ao: false, color: '#cfa36a', rough: 0.6, shapes: [limb('propR', [c[0], c[1], c[2] + 0.06], [c[0], c[1] - 0.006, c[2] - 0.13], 0.0095, 0.008), egg('propR', [c[0], c[1] - 0.006, c[2] - 0.165], [0.034, 0.018, 0.043], 0.012)], cuts: [egg(0, [c[0], c[1] + 0.012, c[2] - 0.165], [0.026, 0.017, 0.034], 0.006)] })
   }
   /** A kite worn on the back, with two long tails. */
-  h.kite = ({ z, coral, sun, white }) => {
+  h.kite = ({ bone, z, coral, sun, white }) => {
     const top = [0, J.neck[1] + 0.01], low = [0, J.hips[1] - 0.2], half = 0.235, mid = top[1] - (top[1] - low[1]) * 0.36
     const spot = (u, v) => { // u, v in -1 … 1: a diamond with a soft bow
       const s = v > 0 ? 1 - v : 1 + v, x = u * half * s, yy = v > 0 ? mid + (top[1] - mid) * v : mid + (mid - low[1]) * v
@@ -639,16 +659,16 @@ export default function makeBuilder(body) {
       h.net(8, 6, (u, v) => {
         const p = spot(u * sx, v * sy)
         return [p[0], p[1], p[2] + o * 0.003, p[0] * 1.2 * o, 0.05, o]
-      }, 'chest', { color: o < 0 ? white : sx === sy ? sun : coral, rough: 0.65 })
+      }, bone, { color: o < 0 ? white : sx === sy ? sun : coral, rough: 0.65 })
     }
     const edge = [...[0, 1, 2, 3, 4].map((k) => spot(1 - 0.0001, 1 - k / 4)), ...[1, 2, 3, 4, 5, 6].map((k) => spot(1, -k / 6))]
-    for (const s of [-1, 1]) h.tube(edge.map((p) => [p[0] * s, p[1], p[2], 0.0052]), 'chest', { color: white, sides: 5 })
-    h.tube([0, 1, 2, 3, 4].map((k) => { const p = spot(0, 1 - k / 2); return [p[0], p[1], p[2] + 0.006, 0.0065] }), 'chest', { color: '#7a5636', sides: 5 })
-    h.tube([-1, -0.5, 0, 0.5, 1].map((u) => { const p = spot(u, 0); return [p[0], p[1], p[2] + 0.006, 0.0065] }), 'chest', { color: '#7a5636', sides: 5 })
+    for (const s of [-1, 1]) h.tube(edge.map((p) => [p[0] * s, p[1], p[2], 0.0052]), bone, { color: white, sides: 5 })
+    h.tube([0, 1, 2, 3, 4].map((k) => { const p = spot(0, 1 - k / 2); return [p[0], p[1], p[2] + 0.006, 0.0065] }), bone, { color: '#7a5636', sides: 5 })
+    h.tube([-1, -0.5, 0, 0.5, 1].map((u) => { const p = spot(u, 0); return [p[0], p[1], p[2] + 0.006, 0.0065] }), bone, { color: '#7a5636', sides: 5 })
     const from = spot(0, -1)
     for (const [x, n, tone, dark] of [[-0.035, 7, coral, '#d95a3f'], [0.03, 6, sun, '#e0a92c']]) {
       const pts = Array.from({ length: n + 1 }, (_, k) => [from[0] + x * (k / n) * 2.4, from[1] - k * 0.088 * (k > 3 ? 0.5 : 0.62), from[2] + k * 0.062])
-      h.ribbon({ anchor: 'chest', points: pts, wide: [0.026, 0.048], color: tone, back: dark, wind: 1, weight: 0.55, stiff: 0.004, lively: 1.5, thick: 0.003 })
+      h.ribbon({ anchor: bone, points: pts, wide: [0.026, 0.048], color: tone, back: dark, wind: 1, weight: 0.55, stiff: 0.004, lively: 1.5, thick: 0.003 })
     }
   }
 

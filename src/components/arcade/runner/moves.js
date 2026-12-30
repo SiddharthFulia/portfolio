@@ -252,6 +252,19 @@ export function idle(p, { age, J, st }) {
   Object.assign(p.face, { lid: 1, smile: 0.3 + st.smile * 0.6, open: 0, lift: 0.15, frown: 0 })
 }
 
+/** Waiting after a crash: a hand on the bump, and no smile. */
+export function sore(p, { age, J, st }) {
+  idle(p, { age, J, st })
+  const b = p.body, rub = sin(age * 5.2), sigh = max(0, sin(age * 1.25 - 0.6)) ** 3, up = 0.3 * sin(age * 0.8)
+  b.hy -= 0.035 + 0.012 * sigh; b.pitch = 0.1 - 0.06 * sigh; b.hipPitch = 0.03
+  b.headRoll = 0.13 + 0.02 * rub; b.headPitch = 0.16 + 0.06 * sigh; b.headYaw = -0.12 + 0.1 * up
+  const r = p.arm[1], l = p.arm[0]
+  hold(r, 0.186 * J.big, J.skull[1] + 0.1 * J.big - 0.045 + 0.01 * rub, 0.01 + 0.022 * rub, { out: 1.45, curl: 0.18, bend: 0.75, shrug: 0.6 })
+  l.swing = 0.1; l.elbow = 0.45; l.shrug = 0.25
+  p.leg[1].splay = -0.05; p.leg[1].yaw = -0.02
+  Object.assign(p.face, { lid: 0.72 - 0.25 * sigh, lift: 0.3, frown: -0.75, smile: -0.6, open: 0.16 + 0.3 * sigh, gx: 0.25 * up, gy: 0.1 })
+}
+
 // What each of them does while being chosen: (pose, seconds of it, joints).
 // The hands go to spots in the figure's own space; front is -z.
 const hold = (r, x, y, z, more) => Object.assign(r, { hold: 1, hx: x, hy: y, hz: z }, more)
