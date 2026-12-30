@@ -53,4 +53,44 @@ export default {
     { with: { ratio: "1/2:1/3" }, want: "3 : 2" },
     { with: { ratio: "16" }, error: /colon/ },
   ],
+
+  // ── Fractions and whole numbers
+  "fraction-calculator": [
+    { want: "2 1/6" },
+    { with: { op: "sub" }, want: "5/6" },
+    { with: { op: "mul" }, want: "1" },
+    { with: { op: "div" }, want: "2 1/4" },
+    { with: { a: "-5/6", b: "0.25" }, want: "-7/12" },
+    { with: { a: "12345678901234567890/7", op: "sub", b: "1/3" }, want: "1763668414462081126 17/21" },
+    { with: { op: "div", b: "0" }, error: /zero/ },
+    { with: { a: "3/0" }, error: /fraction/ },
+  ],
+  "decimal-to-fraction": [
+    { want: "3/8" },
+    { with: { a: "0.(3)" }, want: "1/3" },
+    { with: { a: "0.(857142)" }, want: "6/7" },
+    { with: { a: "0.1(6)" }, want: "1/6" },
+    { with: { a: "2.5" }, want: both("5/2", { "Mixed number": "2 1/2", Percent: "250%" }) },
+    { with: { a: "1/7" }, want: rows({ Decimal: "0.(142857)" }) },
+    { with: { a: "1/12" }, want: rows({ Decimal: "0.08(3)" }) },
+    { with: { a: "half" }, error: /for example/ },
+  ],
+  "prime-factors": [
+    { want: both("2³ × 3² × 5", { "Sum of its divisors": "1,170", "Prime before": "359", "Prime after": "367" }) },
+    { with: { n: "18446744073709551557" }, want: "A prime number" },       // the largest prime below 2^64
+    { with: { n: "10000000016000000063" }, want: "19 × 17837 × 29506968117721" },
+    { with: { n: "99999999999999999999" }, want: "3² × 11 × 41 × 101 × 271 × 3541 × 9091 × 27961" },
+    { with: { n: "99999998960000002343" }, want: "9999999929 × 9999999967" },
+    { with: { n: "561" }, want: "3 × 11 × 17" },                            // fools the simple test
+    { with: { n: "2" }, want: "A prime number" },
+    { with: { n: "1" }, want: "Not prime" },
+    { with: { n: "3.5" }, error: /whole number/ },
+  ],
+  "gcd-and-lcm": [
+    { want: both("12", { "Smallest common multiple": "840" }) },
+    { with: { list: "1071 462 21" }, want: "21" },
+    { with: { list: Array.from({ length: 20 }, (_, i) => i + 1).join(",") }, want: rows({ "Smallest common multiple": "232,792,560" }) },
+    { with: { list: "17, 0" }, error: /Zero/ },
+    { with: { list: "12" }, error: /two or more/ },
+  ],
 };
