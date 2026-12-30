@@ -8,13 +8,14 @@ import { Bone, Button } from "../components/ui";
 import { categoryAt } from "./categories";
 import Earlier from "./Earlier";
 import { takeOver } from "./handoff";
-import { loadTool } from "./load";
+import { loadNotes, loadTool } from "./load";
+import Notes from "./Notes";
 import FilesTool from "./parts/FilesTool";
 import FormTool from "./parts/FormTool";
 import ServerTool from "./parts/ServerTool";
 import TextTool from "./parts/TextTool";
 import { startState, valuesIn } from "./parts/values";
-import { placeOf, relatedTo, whereOf } from "./registry";
+import { moreFrom, placeOf, relatedTo, whereOf } from "./registry";
 import ToolCard, { StarButton, ToolIcon, useFavourites } from "./ToolCard";
 import WishWindow from "./wish/Window";
 import { AskLink } from "./wish/parts";
@@ -67,17 +68,19 @@ function Missing() {
 }
 
 export default function ToolPage({ tool }) {
-  const [got, setGot] = useState({});
+  const [got, setGot] = useState({}), [notes, setNotes] = useState([]);
   const [tries, setTries] = useState(0);
   const stars = useFavourites();
   useEffect(() => {
     let here = true;
     setGot({});
+    setNotes([]);
+    loadNotes(tool).then((list) => here && setNotes(list));
     loadTool(tool).then((def) => here && setGot({ def, tool }), (error) => { console.error(error); if (here) setGot({ error }); });
     return () => { here = false; };
   }, [tool, tries]);
   const shelf = categoryAt(tool.cat);
-  const related = useMemo(() => relatedTo(tool), [tool]);
+  const related = useMemo(() => relatedTo(tool), [tool]), more = useMemo(() => moreFrom(tool), [tool]);
 
   return (
     <div className="page-top relative isolate pb-24 [--page-top-base:6.75rem]">
@@ -94,12 +97,14 @@ export default function ToolPage({ tool }) {
         {got.def && got.tool === tool ? <Bench key={tool.slug} tool={tool} def={got.def} />
           : got.error ? <div className="tl-panel text-center"><p className="text-ink-2">This tool could not be loaded. Check your connection.</p><Button variant="primary" className="mt-4" onClick={() => setTries((n) => n + 1)}>Try again</Button></div>
           : <Waiting />}
+        {got.def && got.tool === tool && notes.length > 0 && <Notes notes={notes} />}
         <section className="mt-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-h2">Goes well with it</h2>
             <Link to={`/tools#${tool.cat}`} className="tl-back"><ArrowLeft size={17} aria-hidden />All tools</Link>
           </div>
           <ul className="tl-grid mt-6">{related.map((t) => <ToolCard key={t.slug} tool={t} starred={stars.includes(t.slug)} />)}</ul>
+          {more.length > 0 && <div className="tl-more"><h2>More in {shelf.label}</h2><ul>{more.map((t) => <li key={t.slug}><Link to={t.path}>{t.name}</Link></li>)}</ul></div>}
         </section>
         <Kofi small className="mt-16"><Missing /></Kofi>
       </div>
