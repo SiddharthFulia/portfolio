@@ -131,6 +131,23 @@ const SHARED = await made('shared.pdf', async (doc, font) => {
   doc.catalog.set(PDFName.of('OCProperties'), c.obj({ OCGs: [layer], D: { OFF: [layer], Order: [layer] } }))
 })
 
+// Words in a Chinese font and in Symbol that are not in the file, a fax picture (JBIG2, left half black) and a JPEG 2000 (all middle grey):
+// each needs a helper file of pdf.js, and the built version has to have them all
+const u16 = (n) => [n >> 8, n & 255], u32 = (n) => [n >>> 24, (n >> 16) & 255, ...u16(n & 65535)]
+const ODD = await made('odd.pdf', async (doc) => {
+  const c = doc.context, page = doc.addPage([400, 400]), put = (o) => c.register(c.obj(o)), picture = (bytes, size, more) => c.register(c.stream(Uint8Array.from(bytes), { Type: 'XObject', Subtype: 'Image', Width: size, Height: size, ColorSpace: 'DeviceGray', ...more }))
+  const looks = put({ Type: 'FontDescriptor', FontName: 'STSong-Light', Flags: 6, FontBBox: [-25, -254, 1000, 880], ItalicAngle: 0, Ascent: 880, Descent: -120, CapHeight: 880, StemV: 93 })
+  const song = put({ Type: 'Font', Subtype: 'CIDFontType0', BaseFont: 'STSong-Light', CIDSystemInfo: { Registry: PDFString.of('Adobe'), Ordering: PDFString.of('GB1'), Supplement: 2 }, DW: 1000, FontDescriptor: looks })
+  const bits = `001${'00110101'}${'000001101010'}1${'111'.repeat(63)}${'000000000001'.repeat(2)}`, fax = bits.match(/.{1,8}/g).map((b) => parseInt(b.padEnd(8, '0'), 2)), area = [...u32(64), ...u32(64), ...u32(0), ...u32(0)]
+  const part = (n, type, data) => [...u32(n), type, 0, 1, ...u32(data.length), ...data], jbig = [...part(0, 48, [...area, 0, 0, 0]), ...part(1, 38, [...area, 0, 1, ...fax])]
+  const j2k = [0xff, 0x4f, 0xff, 0x51, ...u16(41), 0, 0, ...[32, 32, 0, 0, 32, 32, 0, 0].flatMap(u32), 0, 1, 7, 1, 1, 0xff, 0x52, 0, 12, 0, 0, 0, 1, 0, 0, 4, 4, 0, 1, 0xff, 0x5c, 0, 4, 0x40, 0x40, 0xff, 0x90, 0, 10, 0, 0, ...u32(15), 0, 1, 0xff, 0x93, 0, 0xff, 0xd9]
+  page.node.set(PDFName.of('Resources'), c.obj({
+    Font: { Z: put({ Type: 'Font', Subtype: 'Type0', BaseFont: 'STSong-Light', Encoding: 'GBK-EUC-H', DescendantFonts: [song] }), S: put({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Symbol' }) },
+    XObject: { P: picture(jbig, 64, { BitsPerComponent: 1, Filter: 'JBIG2Decode' }), G: picture(j2k, 32, { BitsPerComponent: 8, Filter: 'JPXDecode' }) },
+  }))
+  page.node.set(PDFName.of('Contents'), c.register(c.stream('BT /Z 40 Tf 40 320 Td <D6D0CEC4> Tj ET BT /S 40 Tf 220 320 Td (abc) Tj ET q 200 0 0 200 40 60 cm /P Do Q q 100 0 0 100 270 60 cm /G Do Q')))
+})
+
 const sheet = (page, n) => page.locator('.pf-sheet').nth(n - 1)
 /** The result once the table has n pages (and one of them this name). */
 const organized = async (page, help, n, name) => { if (name) await page.getByRole('button', { name }).first().waitFor(); await page.locator('.tl-results', { hasText: `${n} pages` }).waitFor(); await page.waitForTimeout(500); return result(page, help) }
@@ -282,6 +299,7 @@ export default {
     { files: [REPORT], check: async (out, { assert }) => { assert.match(out.text, /anybody can remember, and the first wall was built by people who sold salt and rope to those who came by\. It was repaired many times\.\n\nA second paragraph starts here\.\n\n\u2022 Salt\n\u2022 Rope/); assert.doesNotMatch(out.text, /Harbour report|Page 2 of 4/); assert.match(out.text, /Text of page 4/); } },
     { files: [REPORT], with: { how: "lines", edges: false, pages: "2" }, check: async (out, { assert }) => assert.match(out.text, /Harbour report 2027\nPage 2 of 4\nText of page 2, one line only\./) },
     { files: [REPORT], with: { how: "page", pages: "1" }, check: async (out, { assert }) => { const l = out.text.split("\n"), a = l.find((x) => /Tonnes/.test(x)), b = l.find((x) => /1,200/.test(x)); assert.equal(a.indexOf("Year"), b.indexOf("1899")); assert.ok(a.indexOf("Year") > 15); } },
+    { files: [ODD], check: (out, { assert }) => assert.match(out.text, /\u4e2d\u6587\s*\u03b1\u03b2\u03c7/) },
     { files: [GAPS], with: { pages: "2" }, error: /no text/ },
   ],
   "pdf-to-markdown": [
@@ -361,6 +379,7 @@ export default {
   ],
   "pdf-to-png": [
     { files: ["one.pdf"], with: { dpi: 72, clear: true }, check: async ([r], { image, assert }) => { assert.equal(r.name, "one.png"); const p = await image(r.bytes); assert.equal(p.at(400, 400)[3], 0); alike(p.at(120, 842 - 90), [255, 102, 0], 2); } },
+    { files: [ODD], with: { dpi: 72 }, check: async ([r], { image }) => { const p = await image(r.bytes); alike(p.at(90, 240), [0, 0, 0]); alike(p.at(190, 240), [255, 255, 255]); alike(p.at(320, 290), [128, 128, 128], 3); let ink = 0; for (let y = 40; y < 90; y++) for (let x = 40; x < 120; x++) if (p.at(x, y)[0] < 90) ink++; if (ink < 200) throw new Error(`the Chinese words are not drawn (${ink})`); } },
     { files: ["locked.pdf"], error: /locked/ },
   ],
   "jpg-to-pdf": [
