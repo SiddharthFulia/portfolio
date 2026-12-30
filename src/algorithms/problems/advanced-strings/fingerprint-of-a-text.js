@@ -251,7 +251,7 @@ int fingerprint(const string& text, int base, int m) {
       *steps({ text, base, m }) {
         const n = text.length, digits = codes(text), values = Array(n).fill('')
         let value = 0
-        yield { at: 'begin', say: 'Nothing is read yet, and the value of nothing is 0.', vars: { value }, text: { cells: text }, digit: { cells: digits }, value: { cells: values } }
+        yield { at: 'begin', say: 'Wanted is the fingerprint of the whole text. Keep the one of the letters read so far. Nothing is read yet, so it is 0.', vars: { value }, text: { cells: text }, digit: { cells: digits }, value: { cells: values } }
         for (let i = 0; i < n; i++) {
           const old = value, full = old * base + digits[i]
           value = full % m

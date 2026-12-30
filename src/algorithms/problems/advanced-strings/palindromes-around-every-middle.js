@@ -87,7 +87,7 @@ export default {
       views: { text: { type: 'row', label: LETTERS }, lengths: { type: 'row', label: 'longest palindrome around it', index: false } },
       *steps({ text }) {
         const n = text.length, cells = spread(text), out = Array(2 * n - 1).fill('')
-        yield { at: 'begin', say: n === 1 ? 'There is one letter, so there is one middle.' : `${n} letters and ${n - 1} ${n === 2 ? 'gap' : 'gaps'}: ${2 * n - 1} middles. Take them from left to right.`, vars: {}, text: { cells }, lengths: { cells: out } }
+        yield { at: 'begin', say: n === 1 ? 'There is one letter, so there is one middle.' : `Wanted for each middle: the longest palindrome around it. ${n} letters and ${n - 1} ${n === 2 ? 'gap' : 'gaps'} make ${2 * n - 1} middles.`, vars: {}, text: { cells }, lengths: { cells: out } }
         for (let m = 0; m < 2 * n - 1; m++) {
           let left = Math.floor(m / 2), right = Math.floor((m + 1) / 2)
           while (left >= 0 && right < n && text[left] === text[right]) { left--; right++ }
@@ -180,7 +180,7 @@ vector<int> mirrorLengths(const string& text) {
       views: { text: { type: 'row', label: LETTERS }, lengths: { type: 'row', label: 'longest palindrome around it', index: false } },
       *steps({ text }) {
         const n = text.length, cells = spread(text), out = Array(2 * n - 1).fill('')
-        yield { at: 'tables', say: 'Make the fingerprints of all beginnings, once for the text from the left and once from the right.', vars: {}, text: { cells }, lengths: { cells: out } }
+        yield { at: 'tables', say: 'Wanted for each middle: the longest arms that read the same outwards. Fingerprints of all beginnings, from both sides, compare two arms at once.', vars: {}, text: { cells }, lengths: { cells: out } }
         for (let m = 0; m < 2 * n - 1; m++) {
           const left = Math.floor(m / 2), right = Math.floor((m + 1) / 2), odd = m % 2 === 0
           let low = 0, high = Math.min(left + 1, n - right)
@@ -368,7 +368,7 @@ vector<int> mirrorLengths(const string& text) {
         const n = text.length, cells = spread(text), out = Array(2 * n - 1).fill('')
         let center = 0, end = 0
         const span = () => (end ? { known: [center - out[center] + 1, center + out[center] - 1] } : {})
-        yield { at: 'begin', say: 'Nothing is known yet. The first middle begins with its own letter.', vars: { center, end }, text: { cells }, lengths: { cells: out } }
+        yield { at: 'begin', say: 'Wanted for each middle: the longest palindrome around it. Inside a known palindrome the right half mirrors the left one, so look there first.', vars: { center, end }, text: { cells }, lengths: { cells: out } }
         for (let m = 0; m < 2 * n - 1; m++) {
           const inside = m < end, partner = 2 * center - m, room = end - m
           const sure = inside ? Math.min(out[partner], room) : m % 2 ? 0 : 1, ready = inside && out[partner] < room
