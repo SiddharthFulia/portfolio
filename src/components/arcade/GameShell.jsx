@@ -10,15 +10,12 @@
 // themes. Games own their pixels; the chrome stays cinematic-dark.
 //
 // Provides:
-//   • Top bar     : back to /codex · title (gradient) · category chip ·
-//                   difficulty pill (if `difficulty` prop passed) ·
-//                   rules ? button (if `rules` prop passed) ·
-//                   sound toggle · pause button
-//   • Left rail   : glass stat tiles — score (big) / best / level /
-//                   status indicator. Difficulty picker below when the
-//                   caller passes `difficulty` + `onDifficultyChange`, then
+//   • Top bar     : back to /codex, title, category, rules, full screen,
+//                   sound, pause
+//   • Left rail   : what to do in one sentence, the score against the best,
+//                   what is left (GamePanel.jsx). Below it the difficulty and
 //                   `footer`: the tools and settings of that game.
-//     (desktop)     Collapses to a horizontal HUD strip below `lg`.
+//                   Below `lg` it is a strip over the board.
 //   • Stage       : `children` — the actual <canvas> or DOM game viewport.
 //                   It takes all the room that is left of the window, on every
 //                   screen, and is a size container: a board made with
@@ -27,10 +24,8 @@
 //   • Full screen : a button in the top bar; Esc leaves it.
 //   • Bottom bar  : key-cap shortcuts legend + Restart. On touch screens the
 //                   legend shows gestures instead of keys (touchHints.js).
-//   • Overlays    : glass paused overlay ("Space to resume") and glass
-//                   game-over overlay (score/best, "New high score!",
-//                   Replay + three "Up next" picks with poster thumbs —
-//                   same category first).
+//   • Overlays    : the pause card and the end card (score, best, a new high
+//                   score); three "Up next" picks stand in the rail then.
 //   • Rulebook    : optional `rules={[{heading, body}]}` prop. When set,
 //                   a `?` button appears in the top bar and opens a
 //                   <GameRules> modal (desktop) / bottom-sheet (mobile).
@@ -52,10 +47,9 @@
 // Games are expected to manage their own state; this shell only renders
 // chrome + surfaces the current score/level/status coming from the parent.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CATEGORY_ACCENTS, PLAYABLE_GAMES } from './gameRegistry'
-import { Button } from '../ui'
 import GameRules from './GameRules'
 import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
@@ -63,6 +57,7 @@ import MediaPoster from '../redesign/media/MediaPoster'
 import { cardFrame } from './cardFrames'
 import { touchHints } from './touchHints'
 import GameOverlay from './GameOverlay'
+import GamePanel from './GamePanel'
 import GameAmbient from './GameAmbient'
 import useFullScreen from './useFullScreen'
 import { NewBestContext } from './NewBest'
@@ -172,64 +167,6 @@ function useResolvedSlug(explicit, title) {
 }
 
 /* ── Sub-parts ────────────────────────────────────── */
-// Status hues are design tokens (tokens.css) — color-mix derives the
-// soft chip background + border from the same hue, dark-island correct.
-const STATUS_HUES = {
-  playing: { label: 'Playing',   hue: 'var(--cat-game)', pulse: true },
-  paused:  { label: 'Paused',    hue: 'var(--accent)',   pulse: false },
-  over:    { label: 'Game Over', hue: 'var(--rose)',     pulse: false },
-  won:     { label: 'Won',       hue: 'var(--fuchsia)',  pulse: false },
-  ready:   { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
-  idle:    { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
-  soon:    { label: 'Coming soon', hue: 'var(--accent)', pulse: false }, // placeholder page, nothing to play yet
-}
-
-// `plain`: just the dot and the word, for the title bar of a phone.
-const StatusPill = ({ status, reducedMotion, plain = false }) => {
-  const s = STATUS_HUES[status] || STATUS_HUES.playing
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 uppercase tracking-wide ${plain ? 'text-[10px] font-semibold leading-none' : 'px-2.5 py-1 rounded-full text-[11px] font-semibold border'}`}
-      style={plain ? { color: s.hue } : {
-        color: s.hue,
-        borderColor: `color-mix(in srgb, ${s.hue} 30%, transparent)`,
-        background: `color-mix(in srgb, ${s.hue} 12%, transparent)`,
-      }}
-    >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${s.pulse && !reducedMotion ? 'animate-pulse' : ''}`}
-        style={{ background: s.hue }}
-      />
-      {s.label}
-    </span>
-  )
-}
-
-// Legacy accent names (amber/rose/cyan/fuchsia/emerald) map onto design
-// tokens so 50 call-sites keep working without palette classes.
-const STAT_TINTS = {
-  amber:   'var(--accent)',
-  rose:    'var(--rose)',
-  cyan:    'var(--cat-eng)',
-  fuchsia: 'var(--fuchsia)',
-  emerald: 'var(--cat-game)',
-}
-
-// Fast games: nothing but the board on the page. A phone has room for the goal under it.
-const GOAL_BELOW = new Set(['Arcade', 'Physics', 'Runner', 'Retro', 'Reflex'])
-
-const Stat = ({ label, value, big = false, accent = 'amber' }) => (
-  <div className={`game-stat ${big ? 'game-stat-big' : ''}`}>
-    <span>{label}</span>
-    <span
-      className={`font-poppins font-black tabular-nums leading-tight ${big ? 'text-xl sm:text-2xl lg:text-[2.75rem]' : 'text-[17px] sm:text-xl'}`}
-      style={{ color: STAT_TINTS[accent] || STAT_TINTS.amber }}
-    >
-      {value}
-    </span>
-  </div>
-)
-
 // Styled keyboard key-cap — the bottom inset shadow sells the physical
 // key look. Used in the controls legend + overlay hints.
 const Key = ({ children }) => (
@@ -308,11 +245,13 @@ function UpNext({ games }) {
   )
 }
 
+const NONE = []
+
 export default function GameShell({
   slug,                      // optional — auto-derived from /codex/:slug URL
   title = 'Game',
   category = 'Arcade',       // one of gameRegistry.CATEGORIES
-  score = 0,
+  score = 0,                 // null when nothing is counted
   best,                      // optional — shell tracks its own if unset
   scoreLabel = 'Score',      // what the two stat tiles really show, e.g.
   bestLabel = 'Best',        // 'Time' / 'Best time' or 'You' / 'AI'
@@ -333,15 +272,17 @@ export default function GameShell({
   onSoundToggle,
   controls = [],             // [{ key: 'Space', label: 'Fire' }, …]
   mobile,                    // touch controls — <TouchPad />
-  extraStats = null,         // optional additional stat blocks
-  panel = null,              // a game's own words in the place of the stat tiles:
-                             // Line Rider says there what to do in this level
+  goal,                      // what to do, in one short sentence
+  heading, name,             // 'Level 3 of 20' and what it is called, for games with levels
+  numbers = NONE,            // what else counts: [{ label, value, of, Icon, bar, low }] (GamePanel.jsx)
+  way,                       // the way through the levels: { dots, text, onOpen } (GamePanel.jsx)
+  hue,                       // a colour of its own for the bars and the light, instead of the category's
+  panel = null,              // a panel of its own in the place of all that (Line Rider)
   overlay = null,            // optional custom overlay (renders above viewport)
   footer = null,             // tools and settings of the game: in the rail on a
                              // wide screen, under the board on a phone
   tall = false,              // a page of panels rather than one board: on a phone
                              // the stage then grows with them and the page scrolls
-  subtitle,                  // optional line under the title
   rules = null,              // [{ heading, body }] — surfaces a "?" button
   difficulty,                // current mode string; if omitted, picker is hidden
   onDifficultyChange,        // (mode) => void
@@ -386,10 +327,9 @@ export default function GameShell({
 
   // Record "last played" recency for the hub's Continue-playing row.
   // Pure chrome — never read back by the shell itself.
-  const comingSoon = status === 'soon'
   useEffect(() => {
-    if (!comingSoon) touchRecent(resolvedSlug)
-  }, [resolvedSlug, comingSoon])
+    touchRecent(resolvedSlug)
+  }, [resolvedSlug])
 
   // A new personal best is measured against the best from before this run: the
   // best itself rises with the score. The mark comes down while the score is 0.
@@ -411,18 +351,6 @@ export default function GameShell({
     if (!beaten || over) return
     return () => { bar.current.told = true }
   }, [beaten, over])
-
-  // More than four numbers get two low rows on a phone from the start, and four
-  // do on a very narrow one. Before, the fifth slipped to a second row once the score had grown, and the board
-  // jumped in the middle of a run.
-  const statsRef = useRef(null)
-  useLayoutEffect(() => {
-    const el = statsRef.current
-    if (!el) return
-    const n = el.querySelectorAll('.game-stat, .game-stats-more .flex-col').length
-    if (n > 3) el.dataset.rows = n === 4 ? 'four' : n % 2 ? 'odd' : 'even'
-    else delete el.dataset.rows
-  })
 
   // On a phone the stage gets what the bar, the numbers and the touch buttons
   // leave of the screen. Their height differs from game to game, so it is measured.
@@ -468,10 +396,22 @@ export default function GameShell({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // Before the first move the goal stands on the board where the strip has no
+  // room for it (low phones, game-shell.css).
+  const [begun, setBegun] = useState(false)
+  useEffect(() => {
+    if (begun) return undefined
+    const start = (e) => { if (e.type === 'keydown' || e.target.closest?.('.game-stage, .game-touch')) setBegun(true) }
+    window.addEventListener('pointerdown', start, { passive: true })
+    window.addEventListener('keydown', start)
+    return () => { window.removeEventListener('pointerdown', start); window.removeEventListener('keydown', start) }
+  }, [begun])
+
   const accent = CATEGORY_ACCENTS[category] || CATEGORY_ACCENTS.Arcade
   const showPausedOverlay   = status === 'paused' && pausedCover
 
   const hasRules = Array.isArray(rules) && rules.length > 0
+  const openRules = useCallback(() => setRulesOpen(true), [])
   const hasDifficulty = typeof difficulty === 'string' && typeof onDifficultyChange === 'function'
 
   // Three "Up next" picks for the game-over overlay — same category
@@ -518,6 +458,13 @@ export default function GameShell({
   }
 
   const scoreStr = typeof score === 'number' ? score.toLocaleString() : String(score ?? 0)
+  // The panel measures a run against the best from before it.
+  const toBeat = trackBest ? bar.current.from ?? displayBest : 0
+  const rows = useMemo(() => [
+    ...(level != null ? [{ label: levelLabel, value: level }] : NONE),
+    ...(!trackBest && displayBest != null ? [{ label: bestLabel, value: typeof displayBest === 'number' ? displayBest.toLocaleString() : displayBest }] : NONE),
+    ...numbers,
+  ], [level, levelLabel, trackBest, displayBest, bestLabel, numbers])
   const bestStr  = typeof displayBest === 'number' ? displayBest.toLocaleString() : String(displayBest ?? 0)
 
   return (
@@ -528,8 +475,8 @@ export default function GameShell({
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-category={category}
       data-tall={tall || undefined}
-      data-own={panel ? true : undefined}
       className="game-shell bg-bg text-ink-1"
+      style={hue ? { '--hue': hue } : undefined}
     >
       {/* ── Top bar ───────────────────────────────── */}
       <header data-chrome className="game-bar sticky top-0 z-40 backdrop-blur-md bg-bg/70 border-b border-line">
@@ -547,26 +494,15 @@ export default function GameShell({
 
           {/* The whole title at every width: a long one takes a second line. */}
           <div className="min-w-0">
-            <h1 className="font-poppins font-black tracking-tight text-[17px] max-[359px]:text-[13px] leading-[1.15] sm:text-2xl sm:leading-tight text-grad" style={{ textWrap: 'balance' }}>
+            <h1 className="font-poppins font-black tracking-tight text-[17px] max-[409px]:text-[15px] max-[379px]:text-[13px] leading-[1.15] sm:text-2xl sm:leading-tight text-grad" style={{ textWrap: 'balance' }}>
               {title}
             </h1>
-            <div className="game-state mt-1 flex lg:hidden"><StatusPill status={status} reducedMotion={reducedMotion} plain /></div>
           </div>
 
           <span className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${accent.dot}`} />
             {category}
           </span>
-
-          {hasDifficulty && (
-            <span
-              className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold border border-line-strong bg-surface-2 text-ink-1 rounded-full px-2.5 py-0.5"
-              title={`Difficulty: ${difficulty}`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--fuchsia)' }} />
-              {difficulty}
-            </span>
-          )}
 
           <div className="ml-auto" />
 
@@ -623,15 +559,12 @@ export default function GameShell({
       <div className="game-body">
         <aside className="game-rail" data-lenis-prevent>
           <div className="game-numbers" data-chrome>
-            {panel ?? <div ref={statsRef} className="game-stats glass-surface rounded-2xl p-1.5 lg:p-2.5">
-              {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
-              {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
-              {level != null && <Stat label={levelLabel} value={level} accent="fuchsia" />}
-              <div className="game-stats-more">{extraStats}</div>
-              <div className="hidden lg:block basis-full mt-1">
-                <StatusPill status={status} reducedMotion={reducedMotion} />
-              </div>
-            </div>}
+            {panel ?? (
+              <GamePanel
+                heading={heading} name={name} goal={goal} onRules={hasRules ? openRules : undefined}
+                score={score} scoreLabel={scoreLabel} best={toBeat} bestLabel={bestLabel} numbers={rows} way={way}
+              />
+            )}
             {hasDifficulty && (
               <div className="game-modes">
                 <DifficultySelect
@@ -648,15 +581,6 @@ export default function GameShell({
           <div className="game-more">
             {showGameOverOverlay && nextPicks.length > 0 && <UpNext games={nextPicks} />}
             {footer}
-            {/* What the game is about, where nothing else needs the place. */}
-            {!footer && !showGameOverOverlay && rules?.[0]?.heading === 'Goal' && (
-              <div className={`game-goal rounded-2xl border border-line bg-surface-1/50 p-4 ${GOAL_BELOW.has(category) ? '' : 'max-lg:hidden'}`}>
-                <h2 className="text-sm font-semibold text-ink-1">Goal</h2>
-                <p className="mt-1 text-sm leading-relaxed text-ink-2">{rules[0].body}</p>
-                <Button className="mt-3 !min-h-[44px] lg:!min-h-[36px]" onClick={() => setRulesOpen(true)}>All rules</Button>
-              </div>
-            )}
-            {subtitle && <p className="hidden lg:block text-xs text-ink-2 leading-relaxed px-1">{subtitle}</p>}
           </div>
         </aside>
 
@@ -664,21 +588,14 @@ export default function GameShell({
           <GameAmbient stage={stageRef} still={reducedMotion} />
           <NewBestContext.Provider value={record}>
             <div className="game-play">{children}</div>
+            {goal && !begun && <p className="game-says" aria-hidden="true">{goal}</p>}
             {overlay}
 
-            {/* Paused overlay — glass card over the frozen frame */}
+            {/* Paused: the frozen picture stays in sight, and a finger can go on too */}
             {showPausedOverlay && (
-              <div className="absolute inset-0 z-10 bg-bg/50 backdrop-blur-[2px] flex items-center justify-center p-4">
-                <div className="glass-surface rounded-2xl px-8 py-6 text-center">
-                  <div className="font-poppins font-black text-3xl sm:text-4xl mb-2 text-grad">
-                    Paused
-                  </div>
-                  <div className="text-ink-2 text-sm inline-flex items-center gap-1.5">
-                    <Key>{pauseKey}</Key>
-                    to resume
-                  </div>
-                </div>
-              </div>
+              <GameOverlay title="Paused" action="Go on" onAction={onPause} other={onRestart && 'Start again'} onOther={onRestart}>
+                {!touch && <p className="game-overlay-key"><Key>{pauseKey}</Key> goes on too</p>}
+              </GameOverlay>
             )}
 
             {showGameOverOverlay && !ownEnd && (
