@@ -437,4 +437,32 @@ export default {
       await page.getByRole("button", { name: "Take Kathmandu away" }).click(); help.assert((await page.getByRole("timer", { name: "Time in Kathmandu" }).count()) === 0, "gone again");
     } },
   ],
+  "hours-between-times": [
+    { want: "8 h" },
+    { with: { from: "22:00", to: "06:00", rest: "", rate: "250" }, want: both("8 h", { "Pay for the day": "2,000.00" }) },
+    { with: { from: "08:20", to: "16:05", rest: "45" }, want: (r) => r.big.value === "7 h" },
+    { with: { rest: "900" }, error: /break/ },
+  ],
+  "add-times": [
+    { want: both("5 h 20 min", { "In minutes": "320" }) },
+    { with: { list: "Mon 8:15\nTue 7h30\n-0:45\n1.5 h", rate: "20" }, want: both("16 h 30 min", { Pay: "330.00" }) },
+    { with: { list: "0:59:59\n0:00:01" }, want: "1 h" },
+    { with: { list: "soon" }, error: /Line 1/ },
+  ],
+  "sunrise-sunset": [
+    { with: { city: "Mumbai", date: "2026-12-30", half: false }, want: both("07:11 to 18:11", { "First light": "06:47", "Highest point": "12:41", "Last light": "18:35" }) },
+    { with: { city: "Delhi", date: "2026-06-21", half: false }, want: "05:24 to 19:22" },
+    { with: { city: "London", date: "2026-10-01", half: false }, want: "07:01 to 18:38" },
+    { with: { city: "New York", date: "2024-12-21", half: true }, want: "7:17 am to 4:32 pm" },
+    { with: { city: "Sydney", date: "2026-03-20", half: false }, want: "06:58 to 19:07" },
+    { with: { city: "Tromsø", date: "2026-06-01" }, want: "The sun doesn't set" },
+    { with: { city: "Tromsø", date: "2026-12-21" }, want: "The sun doesn't rise" },
+    { with: { city: "own", lat: "99" }, error: /latitude/ },
+  ],
+  "moon-phase": [
+    { with: { date: "2026-12-24" }, want: (r) => /full/i.test(r.big.value) && r.rows.some(([n]) => n === "Full moon") },   // full on 24 December 2026, 01:28 UTC
+    { with: { date: "2024-04-08" }, want: (r) => /new/i.test(r.big.value) },                                               // the eclipse of 8 April 2024
+    { with: { date: "2024-01-20" }, want: (r) => /Waxing gibbous/.test(r.big.value) && /^7\d%/.test(r.big.note) },
+    { with: { date: "" }, error: /date/ },
+  ],
 };

@@ -82,4 +82,8 @@ export default [
   // Time
   { slug: "time-zone-converter", name: "Time zones and meeting planner", short: "Time zones", about: "The day in several cities under one another, with the hours at which everybody is at work.", kit: "math/Zones", words: "time zone converter meeting planner world time difference ist est gmt utc pst overlap", star: true },
   { slug: "world-clock", name: "World clock", about: "Clocks for the cities you choose, running to the second.", kit: "math/Zones", words: "time now in cities clocks current time international" },
+  { slug: "hours-between-times", name: "Hours between two times", about: "From start to end without the break, over midnight too, for the day and the week.", kit: "math/hours", words: "hours worked calculator time difference shift start end break work pay", also: ["business"] },
+  { slug: "add-times", name: "Add up hours and minutes", about: "A list of times in any spelling, added to one sum and to decimal hours.", kit: "math/hours", words: "time calculator sum total hours minutes seconds decimal hours subtract" },
+  { slug: "sunrise-sunset", name: "Sunrise and sunset", about: "When the sun rises and sets on any day, in 65 cities or at your own coordinates.", kit: "math/sky", words: "sun times golden hour dawn dusk day length daylight twilight solar noon" },
+  { slug: "moon-phase", name: "Moon phase", about: "How the moon looks on any evening, with the next full and new moons to the minute.", kit: "math/sky", words: "full moon new moon tonight lunar quarter crescent calendar purnima amavasya" },
 ];
