@@ -132,7 +132,7 @@ export function startSilk(canvas, { color = '#2b2536', shine = ['#ffe6c4', '#c04
       // It slips through the hand: the further from its place, the less of it is taken along. The last
       // place moves too, or every touch would add speed and throw the cloth into the air.
       const grip = near * near * 0.5 * Math.max(0, 1 - Math.abs(x - home[i]) / 50)
-      const dent = (z + REACH * 0.4) * near * near * 0.03
+      const dent = (z - home[i + 2] + REACH * 0.12) * near * near * 0.03 // the folds stay, only deeper
       now[i] += dx * grip; now[i + 1] += dy * grip * 0.5; now[i + 2] -= dent
       old[i] += dx * grip * 0.8; old[i + 1] += dy * grip * 0.4; old[i + 2] -= dent * 0.8
     }
