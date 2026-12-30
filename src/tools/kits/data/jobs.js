@@ -1,6 +1,7 @@
 // What the pages with tables ask for, here or in the worker.
 import { readText } from "./encoding.js";
 import { checkJson, readTree } from "./json-text.js";
+import { linesFor, readLog } from "./logs.js";
 import { aside, slow, tooLong } from "./slow.js";
 import { lookAt, names, readTable, writeCsv } from "./table.js";
 import { readXlsx } from "./xlsx.js";
@@ -18,3 +19,6 @@ export const textOfFile = async (file) => aside("fileText", [{ name: file.name, 
 
 /** A JSON as a tree, checked first. */
 export const openJson = { run: slow("openJson", (text) => { tooLong(text); checkJson(text); return { tree: readTree(text) }; }) };
+
+/** The lines of a log that fit a pattern of the visitor, stopped when it takes too long. */
+export const filterLog = { run: slow("filterLog", (text, how) => linesFor(readLog(text), how), undefined, { always: true, limit: 8000 }) };
