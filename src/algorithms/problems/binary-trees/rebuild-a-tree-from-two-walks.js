@@ -148,12 +148,12 @@ export default {
           if (parent !== null) kids[parent][side] = p
           const place = parent === null ? 'is the root of the whole tree' : `hangs on the ${side ? 'right' : 'left'} of ${preorder[parent]}`
           if (b - a === 1) {
-            yield draw(['root', 'find', 'gap'], `This part has only ${x}. It ${place}, and there is nothing below it.`, { p, from: a, to: b }, { at: { p } }, { tone: { now: [a] } }, { now: [p] }, [a, b - 1])
+            yield draw(['root', 'find', 'gap'], `This part has only ${x}. It ${place}, and there is nothing below it.`, { from: a, to: b }, { at: { p } }, { tone: { now: [a] } }, { now: [p] }, [a, b - 1])
             continue
           }
           const left = node.at - a, right = b - node.at - 1
-          yield draw('root', `Take the part ${inorder.slice(a, b).join(', ')} of the second note. ${parent === null ? 'Which node is the root? The first note begins with it: ' : 'The first note names '}${x}${parent === null ? '.' : ` before all the others, so ${x} ${place}.`}`, { p, from: a, to: b }, { at: { p }, tone: { now: [p], pair: from(p + 1, p + b - a) } }, { tone: { pair: from(a, b) } }, { now: [p] }, [a, b - 1])
-          yield draw('find', `Search for ${x} in this part. It stands at place ${node.at}, with ${left || 'nothing'} on its left and ${right || 'nothing'} on its right.`, { p, from: a, to: b, at: node.at, left }, { at: { p }, tone: { good: from(p + 1, p + 1 + left), kept: from(p + 1 + left, p + b - a) } }, { tone: { now: [node.at], good: from(a, node.at), kept: from(node.at + 1, b) } }, { now: [p] }, [a, b - 1])
+          yield draw('root', `Take the part ${inorder.slice(a, b).join(', ')} of the second note. ${parent === null ? 'Which node is the root? The first note begins with it: ' : 'The first note names '}${x}${parent === null ? '.' : ` before all the others, so ${x} ${place}.`}`, { from: a, to: b }, { at: { p }, tone: { now: [p], pair: from(p + 1, p + b - a) } }, { tone: { pair: from(a, b) } }, { now: [p] }, [a, b - 1])
+          yield draw('find', `Search for ${x} in this part. It stands at place ${node.at}, with ${left || 'nothing'} on its left and ${right || 'nothing'} on its right.`, { from: a, to: b, at: node.at, left }, { at: { p }, tone: { good: from(p + 1, p + 1 + left), kept: from(p + 1 + left, p + b - a) } }, { tone: { now: [node.at], good: from(a, node.at), kept: from(node.at + 1, b) } }, { now: [p] }, [a, b - 1])
           if (right) todo.push([p + 1 + left, node.at + 1, b, p, 1])
           if (left) todo.push([p + 1, a, node.at, p, 0])
         }
