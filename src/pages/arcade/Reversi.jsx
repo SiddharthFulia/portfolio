@@ -25,6 +25,7 @@ import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './reversi.css'
 
 const RULES = [
@@ -268,7 +269,7 @@ export default function Reversi() {
   const [aiThinking, setAiThinking] = useState(false)
   const [passInfo, setPassInfo] = useState('')
   const [gameOver, setGameOver] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const sfxRef = useRef(getSfx())
 
   const { black, white, empty } = useMemo(() => countDiscs(board), [board])
@@ -344,7 +345,6 @@ export default function Reversi() {
 
   useEffect(() => { if (empty === 0) setGameOver(true) }, [empty])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const legalSet = useMemo(() => {
     if (aiThinking || gameOver || turn !== BLACK) return new Set()
@@ -360,6 +360,7 @@ export default function Reversi() {
   return (
     <GameShell
       title="Reversi"
+      goal="Have more discs than the computer when the board is full."
       category="Board"
       score={black}
       best={white}
@@ -370,24 +371,11 @@ export default function Reversi() {
       level={depth}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((s) => !s)}
+      onSoundToggle={toggleSound}
       onRestart={resetGame}
       overlay={overlay}
       ownEndScreen
-      extraStats={
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Empty</span>
-            <span className="text-xl font-bold text-cyan-300 tabular-nums">{empty}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
-            <span className={`text-sm font-bold ${turn === BLACK ? 'text-ink-1' : 'text-rose-300'}`}>
-              {turn === BLACK ? 'You' : 'AI'}
-            </span>
-          </div>
-        </div>
-      }
+      numbers={[{ label: 'Empty', value: empty }]}
       controls={[
         { key: 'Click', label: 'Play on a highlighted cell' },
         { key: 'R',     label: 'Restart' },

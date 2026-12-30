@@ -29,6 +29,7 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './checkers.css'
 
 const RULES = [
@@ -295,7 +296,7 @@ export default function Checkers() {
   const [aiThinking, setAiThinking] = useState(false)
   const [gameOver, setGameOver] = useState(null)
   const [theme, setTheme] = useState('wood')
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [history, setHistory] = useState([])
   const [last, setLast] = useState(null) // the last move: { from, path, taken: [[square, piece]] }
   const sfxRef = useRef(getSfx())
@@ -382,7 +383,6 @@ export default function Checkers() {
     if (turn === 'human' && humanMoves.length === 0 && !aiThinking) { setGameOver('ai'); return }
   }, [humanCount, aiCount, humanMoves.length, turn, aiThinking, gameOver])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const destSet = useMemo(
     () => new Set(movesFromSelected.map((m) => m.path[m.path.length - 1])),
@@ -408,6 +408,7 @@ export default function Checkers() {
   return (
     <GameShell
       title="Checkers"
+      goal="Take all pieces of the computer, or leave it no move."
       category="Board"
       score={humanCount}
       best={aiCount}
@@ -418,24 +419,11 @@ export default function Checkers() {
       level={depth}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((s) => !s)}
+      onSoundToggle={toggleSound}
       onRestart={resetGame}
       overlay={overlay}
       ownEndScreen
-      extraStats={
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Kings</span>
-            <span className="text-xl font-bold text-amber-300 tabular-nums">{hKing} / {aKing}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
-            <span className={`text-sm font-bold ${turn === 'human' ? 'text-amber-300' : 'text-rose-300'}`}>
-              {turn === 'human' ? 'You' : 'AI'}
-            </span>
-          </div>
-        </div>
-      }
+      numbers={[{ label: 'Kings', value: `${hKing} / ${aKing}` }]}
       controls={[
         { key: 'Click',  label: 'Select piece, then destination' },
         { key: 'U',      label: 'Undo your last move' },

@@ -33,6 +33,7 @@ import { Button } from '../../components/ui'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
 import { getSfx } from '../../components/arcade/sfx'
 import { nearestHole } from './chinese-checkers/nearest'
+import useSound from '../../components/arcade/useSound'
 import './chinese-checkers.css'
 
 const RULES = [
@@ -365,7 +366,7 @@ export default function ChineseCheckers() {
     if (shellCfg.aiLookahead) setDepth(Math.max(1, Math.min(4, Math.round(shellCfg.aiLookahead))))
   }, [shellCfg.aiLookahead])
   const [aiThinking, setAiThinking] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [vsAI, setVsAI] = useState(true)
   const sfxRef = useRef(getSfx())
 
@@ -440,7 +441,6 @@ export default function ChineseCheckers() {
     return () => clearTimeout(t)
   }, [state, depth, vsAI, soundOn, shellCfg.chainStyle])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   // Progress = number of pieces of each side already in their goal triangle.
   const humanProgress = BOARD.topTriangle.reduce((n, i) => n + (state.board[i] === HUMAN ? 1 : 0), 0)
@@ -470,6 +470,7 @@ export default function ChineseCheckers() {
   return (
     <GameShell
       title="Chinese Checkers"
+      goal="Bring your ten pieces to the point across, first."
       category="Board"
       score={humanProgress}
       best={aiProgress}
@@ -478,24 +479,10 @@ export default function ChineseCheckers() {
       trackBest={false}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((s) => !s)}
+      onSoundToggle={toggleSound}
       onRestart={resetGame}
       overlay={overlay}
       ownEndScreen
-      extraStats={
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mode</span>
-            <span className="text-sm font-bold text-fuchsia-300">{vsAI ? 'vs AI' : '2 Player'}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
-            <span className={`text-sm font-bold ${state.turn === HUMAN ? 'text-cyan-300' : 'text-rose-300'}`}>
-              {state.turn === HUMAN ? (vsAI ? 'You' : 'Blue') : (vsAI ? 'AI' : 'Red')}
-            </span>
-          </div>
-        </div>
-      }
       controls={[
         { key: 'Click', label: 'Pick a piece, then where it goes' },
         { key: 'Tab / Enter', label: 'The same by keyboard' },

@@ -22,6 +22,7 @@ import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './connect-four.css'
 
 const RULES = [
@@ -253,7 +254,7 @@ export default function ConnectFour() {
   }, [shellCfg.aiDepth])
   const [aiThinking, setAiThinking] = useState(false)
   const [wins, setWins] = useState({ human: 0, ai: 0, draws: 0 })
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [lastMove, setLastMove] = useState(-1)
   const [history, setHistory] = useState([])          // boards before each of your moves
   const [undosUsed, setUndosUsed] = useState(0)
@@ -359,7 +360,6 @@ export default function ConnectFour() {
     else if (k >= '1' && k <= '7') handleColClick(Number(k) - 1)
   })
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const mine = turn === HUMAN && !winner && !aiThinking
   const cells = Array.from(board, (v, i) => ({ i, v, r: Math.floor(i / COLS), c: i % COLS }))
@@ -384,6 +384,7 @@ export default function ConnectFour() {
   return (
     <GameShell
       title="Connect Four"
+      goal="Get four of your discs in a row before the computer does."
       category="Board"
       score={wins.human}
       best={wins.ai}
@@ -394,38 +395,11 @@ export default function ConnectFour() {
       level={depth}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((s) => !s)}
+      onSoundToggle={toggleSound}
       onRestart={() => resetGame(false)}
       overlay={overlay}
       ownEndScreen
-      extraStats={
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Draws</span>
-            <span className="text-xl font-bold text-cyan-300 tabular-nums">{wins.draws}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
-            <span className={`text-sm font-bold ${turn === HUMAN ? 'text-amber-300' : 'text-rose-300'}`}>
-              {turn === HUMAN ? 'You' : 'AI'}
-            </span>
-          </div>
-          {moveTimer > 0 && (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Clock</span>
-              <span className={`text-xl font-bold tabular-nums ${timeLeft <= 3 ? 'text-rose-300' : 'text-cyan-300'}`}>{timeLeft}s</span>
-            </div>
-          )}
-          {Boolean(shellCfg.showAnalysis) && (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">AI reads</span>
-              <span className="text-sm font-bold text-violet-300 tabular-nums">
-                {!analysis ? '—' : `col ${analysis.col} · ${analysis.score > 500_000 ? 'winning' : analysis.score < -500_000 ? 'losing' : (analysis.score > 0 ? '+' : '') + analysis.score}`}
-              </span>
-            </div>
-          )}
-        </div>
-      }
+      numbers={[{ label: 'Draws', value: wins.draws }, ...(moveTimer > 0 ? [{ label: 'Time to move', value: `${timeLeft} s`, low: timeLeft <= 3 }] : []), ...(shellCfg.showAnalysis ? [{ label: 'AI reads', value: !analysis ? '–' : `Column ${analysis.col}, ${analysis.score > 500_000 ? 'winning' : analysis.score < -500_000 ? 'losing' : (analysis.score > 0 ? '+' : '') + analysis.score}` }] : [])]}
       controls={[
         { key: 'Click / 1-7', label: 'Drop a piece in a column' },
         { key: 'U',     label: 'Undo (if the difficulty allows it)' },

@@ -30,6 +30,7 @@ import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 import './nine-mens-morris.css'
 
 const RULES = [
@@ -458,7 +459,7 @@ export default function NineMensMorris() {
     if (shellCfg.aiDepth) setDepth(Math.max(2, Math.min(7, Math.round(shellCfg.aiDepth))))
   }, [shellCfg.aiDepth])
   const [aiThinking, setAiThinking] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const sfxRef = useRef(getSfx())
 
   const humanActions = useMemo(
@@ -546,7 +547,6 @@ export default function NineMensMorris() {
     if (w) setState((s) => ({ ...s, winner: w }))
   }, [state])
 
-  useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const ended = useLater(Boolean(state.winner))
   const overlay = ended ? (
@@ -580,6 +580,7 @@ export default function NineMensMorris() {
   return (
     <GameShell
       title="Nine Men's Morris"
+      goal="Three in a row take a piece. Leave the computer with two."
       category="Board"
       score={humanOnBoard}
       best={aiOnBoard}
@@ -590,7 +591,7 @@ export default function NineMensMorris() {
       level={depth}
       status={status}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((s) => !s)}
+      onSoundToggle={toggleSound}
       onRestart={resetGame}
       /* No onPause — Nine Men's Morris is fully turn-based, so a pause
          control is meaningless. Omitting the prop hides the shell's
@@ -598,22 +599,7 @@ export default function NineMensMorris() {
          glyph in the top bar. */
       overlay={overlay}
       ownEndScreen
-      extraStats={
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Phase</span>
-            <span className="text-sm font-bold text-amber-300">{phaseLabel}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">To place</span>
-            <span className="text-sm font-bold text-fuchsia-300 tabular-nums">{humanRemaining} / {aiRemaining}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
-            <span className="text-sm font-bold text-ink-1">{(state.mustRemove || state.turn) === HUMAN && !aiThinking ? 'You' : 'AI'}</span>
-          </div>
-        </div>
-      }
+      numbers={[{ label: 'Phase', value: phaseLabel }, { label: 'To place', value: `${humanRemaining} / ${aiRemaining}` }]}
       controls={[
         { key: 'Click', label: 'Place / select / move' },
       ]}
