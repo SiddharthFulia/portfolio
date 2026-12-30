@@ -13,7 +13,7 @@
 //   arena.held('ArrowLeft', 'a')      one of these keys is down
 //   arena.hand        { x, y, down, tap }: where the mouse or a finger is on the
 //                     page (null before it was seen), whether it presses, and
-//                     whether something was pressed since the last step
+//                     whether it, Space or Enter was pressed since the last step
 //   arena.press(key)  for useHeldKeys(): starts, and Enter begins again
 import makeFeel from './feel'
 import { fixedSteps } from './fixedSteps'
@@ -60,7 +60,7 @@ export default function makeArena(area, host, { step, move, draw, busy }) {
     press(key) {
       if (key === 'Enter' && mode === 'over') { if (performance.now() - ended > 700) host.current.onAgain(); return }
       if (!/^(Arrow|Enter$|[ adsw]$)/.test(key)) return
-      hand.tap = true
+      if (key === ' ' || key === 'Enter') hand.tap = true // the keys that steer do not shoot
       if (mode === 'ready') set('playing')
     },
     toggle() { if (mode === 'paused') { hand.down = hand.tap = false; set('playing') } else pause() },
