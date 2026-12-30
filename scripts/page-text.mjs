@@ -248,7 +248,7 @@ export const SAYS = {
 }
 
 // The site has two F1 numbers for the work at IIT Patna. Until the owner says which is right, neither is repeated here.
-const settled = (s) => s.replace(/(,| and) \d+(\.\d+)?% F1-score/, '')
+export const settled = (s) => s.replace(/(,| and) \d+(\.\d+)?% F1-score/, '')
 
 const aiPages = (items) => entries(items.map((t) => ({ path: t.path, title: t.name, blurb: t.blurb })))
 

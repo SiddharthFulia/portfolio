@@ -243,7 +243,7 @@ const Lab = () => {
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
               <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
-                {DEMOS.length} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.
+                {DEMOS.length} free demos to play with, from northern lights to a SQL prompt. Everything runs in your browser, without an account.
               </p>
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}

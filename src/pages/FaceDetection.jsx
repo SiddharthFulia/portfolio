@@ -15,7 +15,7 @@ const OCRTool = lazy(() => import('../components/vision/OCRTool'))
 const FaceLab = lazy(() => import('../components/vision/FaceLab'))
 
 const TOOLS = [
-  { id: 'face', label: 'Face AI', blurb: 'Finds a face, its mood and which way it leans.', hue: 'var(--cat-ai)', Tool: FaceAI },
+  { id: 'face', label: 'Face AI', blurb: 'Finds a face, its mood and which way it leans. Free, without an account.', hue: 'var(--cat-ai)', Tool: FaceAI },
   { id: 'edit', label: 'Image Edit', blurb: 'Repaints a photo the way you describe it.', hue: 'var(--cat-tool)', Tool: ImageEdit },
   { id: 'object', label: 'Object Detect', blurb: 'Finds and names 80 kinds of things.', hue: 'var(--cat-eng)', Tool: ObjectDetect },
   { id: 'ocr', label: 'OCR', blurb: 'Reads the text in a picture, inside your browser.', hue: 'var(--cat-sim)', Tool: OCRTool },
@@ -45,7 +45,7 @@ const FaceDetection = () => {
           <SplitHeading as="h1" text={'See what the *machine\u00a0sees*'}
             className="text-h1" />
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <CategoryRail kind="tabs" label="Vision tools" panelId="vision-tool" marks={false} options={RAIL} value={active.id} onChange={setMode} className="min-w-0" />
+            <CategoryRail kind="tabs" label="Vision tools" panelId="vision-tool" marks={false} options={RAIL} value={active.id} onChange={setMode} className="min-w-0 lg:shrink-0" />
             <p className="text-[16px] leading-snug text-ink-2">{active.blurb}</p>
           </div>
         </header>
