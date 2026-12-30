@@ -140,7 +140,7 @@ const Hero = ({ t }) => {
         <Reveal>
           <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-ink-2">
             {inWords(MODULES.length)} live views of space from NASA and its neighbours: today's picture,
-            the rocks flying past, the weather on the Sun, and the Earth from far away.
+            the rocks flying past, the weather on the Sun, and the Earth from far away. Free, without an account.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
