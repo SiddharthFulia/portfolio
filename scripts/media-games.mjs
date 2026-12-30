@@ -393,7 +393,7 @@ export const GAME_SHOTS = {
     still: 70,
     how: {
       seconds: 15,
-      lines: [[0, 'Press the rock, or hold it. Every stroke is gold.'], [5, 'Gold buys helpers: press a room that says Buy.'], [7.2, 'They dig on by themselves, also while you are away.'], [10.4, '1,000 gold in all is the third of nine goals.']],
+      lines: [[0, 'Press the rock, or hold it. Every stroke is gold.'], [5, 'Gold buys helpers: press a room that says Buy.'], [7.2, 'They dig on by themselves, also while you are away.'], [10.8, '1,000 gold in all is the third of nine goals.']],
       store: { ...MODE('idle-miner', 'Easy'), 'sid-idle-miner-v1': JSON.stringify({ gold: 86, totalEarned: 962, totalClicks: 300, totalBought: 6, owned: { wooden: 6 }, prestigeMult: 1, prestiges: 0, unlocked: { 'first-swing': true, 'first-pickaxe': true } }) },
       play: (s, hand, n) => {
         const middle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4] }
@@ -460,9 +460,9 @@ export const GAME_SHOTS = {
     still: 68,
     how: {
       seconds: 16,
-      lines: [[0, 'Hold Space: the longer, the deeper. Let go to cast.'], [3, 'Wait until a fish takes the lure, then press Space.'], [8.2, 'Left, right, left, right: that brings it in.'], [10.8, 'The tenth kind fills the catch book.']],
+      lines: [[0, 'Hold Space: the longer, the deeper. Let go to cast.'], [3, 'Wait until a fish takes the lure, then press Space.'], [9, 'Left, right, left, right: that brings it in.'], [11.4, 'The tenth kind fills the catch book.']],
       touch: ['Hold on the water: the longer, the deeper.', 'Wait until a fish takes the lure, then tap.', 'Left, right, left, right: that brings it in.', 'The tenth kind fills the catch book.'],
-      store: { ...MODE('fishing-sim', 'Easy'), 'sid-fishing-sim-v1': JSON.stringify({ xp: 2600, casts: 74, encyclopedia: Object.fromEntries(['minnow', 'perch', 'bass', 'trout', 'catfish', 'tuna', 'swordfish', 'shark', 'anglerfish'].map((k) => [k, { count: 1, best: 1 }])), lure: 'jig' }) },
+      store: { ...MODE('fishing-sim', 'Easy'), 'sid-fishing-sim-v1': JSON.stringify({ xp: 2600, casts: 74, encyclopedia: Object.fromEntries(['minnow', 'perch', 'bass', 'trout', 'catfish', 'tuna', 'grouper', 'shark', 'anglerfish'].map((k) => [k, { count: 1, best: 1 }])), lure: 'jig' }) },
       play: (s, hand, n) => {
         if (n === 50) hand.key('Space')
         if (n > 50 && s.phase === 'aim' && s.power > 0.74) hand.key('Space', false)
