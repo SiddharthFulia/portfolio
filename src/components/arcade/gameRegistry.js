@@ -70,7 +70,7 @@ export const GAMES = [
   { slug: 'kakuro',          title: 'Kakuro',              category: 'Puzzle', difficulty: 4, estMinutes: 20, desc: 'Cross-sums: fill digits 1-9 so each run adds up to its clue with no repeats.' },
   { slug: 'lights-out',      title: 'Lights Out',          category: 'Puzzle',difficulty: 3, estMinutes: 10, desc: 'Toggle cells — and their neighbours — until every light is off.' },
   { slug: 'bridges-hashi',   title: 'Bridges (Hashi)',     category: 'Puzzle', difficulty: 4, estMinutes: 10, desc: 'Connect islands with straight bridges matching each island\'s number.' },
-  { slug: 'peg-solitaire',   title: 'Peg Solitaire',       category: 'Puzzle', difficulty: 3, estMinutes: 8, desc: 'Jump pegs over pegs until one remains on the English board.' },
+  { slug: 'peg-solitaire',   title: 'Peg Solitaire',       category: 'Puzzle', difficulty: 3, estMinutes: 8, desc: 'Jump over macarons to eat them, until one is left in the centre.' },
   { slug: 'rush-hour',       title: 'Rush Hour',           category: 'Puzzle', difficulty: 3, estMinutes: 8, desc: 'Slide blocking cars aside to free the red car out of the gridlock.' },
 
   // Board Pack (5)
