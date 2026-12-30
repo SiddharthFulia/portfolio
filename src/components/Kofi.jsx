@@ -1,6 +1,6 @@
 // The way to say thanks: ko-fi.com, the only place that takes money here.
 //   <Kofi />          the panel of the contact page: a cup, two buttons, a code to scan
-//   <Kofi small />    one line at the end of a page
+//   <Kofi small />    one line at the end of a page; children follow the sentence
 import { useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
 import { Check, Copy } from "lucide-react";
@@ -29,7 +29,7 @@ function Code({ size = 148 }) {
   );
 }
 
-const Cup = () => (
+export const Cup = () => (
   <svg viewBox="0 0 120 120" aria-hidden className="kofi-cup">
     <g className="kofi-steam" fill="none" strokeLinecap="round" strokeWidth="4"><path d="M42 42c-7-8 7-13 0-22" /><path d="M58 40c-7-9 7-15 0-25" /><path d="M74 42c-7-8 7-13 0-22" /></g>
     <path d="M88 60h8a14 14 0 0 1 0 28h-9" fill="none" stroke="currentColor" strokeWidth="7" />
@@ -48,12 +48,12 @@ function CopyLink() {
 
 const Open = () => <Button variant="primary" href={KOFI_URL} target="_blank" rel="noreferrer" className="!min-h-[48px] !px-6">Buy me a coffee</Button>;
 
-export default function Kofi({ small = false, className = "" }) {
+export default function Kofi({ small = false, className = "", children }) {
   if (small)
     return (
       <aside className={`kofi kofi-small ${className}`}>
         <Cup />
-        <p>Everything here is free and without ads. If it saved you some time, a coffee keeps it running.</p>
+        <p>Everything here is free and without ads. If it saved you some time, a coffee keeps it running.{children}</p>
         <Open />
       </aside>
     );

@@ -387,3 +387,20 @@
 .tl-earlier span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-earlier small { color: var(--text-2); }
 .tl-earlier a { text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* ── The wish at the end (wish/) ────────────────────────────── */
+/* --room is the height of the empty form at each width, so that nothing moves when it arrives */
+.tl-wish { --room: 51rem; margin-top: 6rem; scroll-margin-top: 5.5rem; }
+.tl-wish-room { min-height: var(--room); margin-top: 1.75rem; }
+@media (max-width: 339px) { .tl-wish { --room: 52.5rem; } }
+@media (min-width: 640px) { .tl-wish { --room: 57.5rem; } }
+@media (min-width: 700px) { .tl-wish { --room: 55rem; } }
+@media (min-width: 900px) { .tl-wish { --room: 48.5rem; } }
+@media (min-width: 940px) { .tl-wish { --room: 43rem; } }
+@media (min-width: 1200px) { .tl-wish { --room: 40.25rem; } }
+@media (max-width: 899px) { .tl-wish-room:has([data-sent]) { --room: 0rem; } }
+.tl-coffee { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.25rem; font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); }
+.tl-coffee .kofi-cup { width: 30px; height: 30px; }
+.tl-coffee .kofi-steam path { animation: none; stroke-dasharray: none; opacity: 0.7; }
+.tl-coffee a, .tl-ask-link { display: inline-block; padding-block: 0.7rem; margin-block: -0.7rem; font-weight: 600; color: var(--text-1); text-decoration: underline; text-decoration-color: rgb(var(--accent-c) / 0.55); text-underline-offset: 0.28em; }
+:is(.tl-coffee a, .tl-ask-link):hover { color: var(--accent); }

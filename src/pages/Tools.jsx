@@ -9,7 +9,6 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowRight, Search, X } from "lucide-react";
-import Kofi from "../components/Kofi";
 import { Arrive } from "../components/redesign/motion";
 import SplitHeading from "../components/redesign/motion/SplitHeading";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
@@ -25,6 +24,8 @@ import { findTools, onShelf, toolAt, toolsForFile } from "../tools/registry";
 import ToolCard, { Cards, useFavourites, useRoom } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
+import { bringWords } from "../tools/wish/draft";
+import Wish from "../tools/wish/Wish";
 import YourWork from "../tools/YourWork";
 import "../styles/picked.css";
 import "../tools/tools.css";
@@ -45,23 +46,26 @@ function useHelper() {
     try {
       const { picks, say } = await toolbox("/help", { method: "POST", body: { question }, signal: AbortSignal.any([ctl.signal, AbortSignal.timeout(14_000)]) });
       const known = picks.map((p) => ({ tool: toolAt(p.slug), why: p.why })).filter((p) => p.tool);
-      setAnswer({ question, state: "done", say, picks: known.length ? known : own });
+      setAnswer({ question, state: "done", say, picks: known.length ? known : own, none: !known.length });
     } catch (e) {
       if (ctl.signal.aborted) return;
-      setAnswer({ question, state: "done", picks: own, say: e.code === "HELP_USED" ? "That was your last question for today. These fit your words:" : own.length ? "The helper does not answer right now. These fit your words:" : "The helper does not answer right now, and no tool fits these words. Try others." });
+      setAnswer({ question, state: "done", picks: own, say: e.code === "HELP_USED" ? "That was your last question for today. These fit your words:" : own.length ? "The helper does not answer right now. These fit your words:" : "The helper does not answer right now, and no tool fits these words. Try others.", none: !own.length });
     }
   }, []);
   const clear = useCallback(() => { asking.current?.abort(); setAnswer(null); }, []);
   return { answer, ask, clear };
 }
 
-function Answer({ answer, stars }) {
-  const { state, say, picks } = answer;
+const AskFor = ({ words, onAsk }) => <Button variant="secondary" className="!min-h-[48px] !px-5" onClick={() => onAsk(words)}>Ask for this tool</Button>;
+
+function Answer({ answer, stars, onAsk }) {
+  const { question, state, say, picks, none } = answer;
   return (
     <section aria-live="polite" aria-busy={state === "asking"} className="tl-helper">
       <p className="tl-helper-say">{state === "asking" ? "Reading your question and looking through the tools…" : say || "These should do it:"}</p>
       {state === "asking" ? <div className="mo-sweep space-y-3 pt-3"><Bone className="h-16 w-full !rounded-2xl" /><Bone className="h-16 w-full !rounded-2xl" /></div>
         : <Arrive><ul className="tl-picks">{picks.map(({ tool, why }) => <ToolCard key={tool.slug} tool={tool} why={why} starred={stars.includes(tool.slug)} />)}</ul></Arrive>}
+      {none && <div className="mt-4"><AskFor words={question} onAsk={onAsk} /></div>}
     </section>
   );
 }
@@ -115,7 +119,7 @@ function Hub() {
     const id = setTimeout(() => setParams(words && words.split(/\s+/).length < 5 ? { find: words } : {}, { replace: true, preventScrollReset: true, state: words ? { find: words } : null }), 400);
     return () => clearTimeout(id);
   }, [query, setParams]);
-  // A link to a shelf. What is above gets its real height only on the way there, so
+  // A link to a shelf or to the form at the end. What is above gets its real height only on the way there, so
   // aim until it holds still, and again whenever more cards are drawn, unless somebody scrolled.
   const landed = useRef(null);
   const goal = useRef("");
@@ -136,6 +140,9 @@ function Hub() {
   const submit = (e) => { e.preventDefault(); if (query.trim().length > 2) ask(query.trim()); };
   const reset = () => { type(""); field.current?.focus(); };
   const list = forFile ?? found;
+  // Nothing found: the words go along into the form at the end of the page.
+  const [call, setCall] = useState(0);
+  const askFor = (words) => { bringWords(words); setCall((n) => n + 1); };
 
   return (
     <div className="page-top relative isolate pb-24">
@@ -158,7 +165,7 @@ function Hub() {
           {!list && !answer && <Board stars={stars} />}
         </header>
 
-        {answer && <Answer answer={answer} stars={stars} />}
+        {answer && <Answer answer={answer} stars={stars} onAsk={askFor} />}
         {list && (
           <section className="mt-10" aria-label="Tools that fit">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -166,7 +173,7 @@ function Hub() {
               <Button variant="ghost" onClick={reset} icon={<X size={16} aria-hidden />}>{files ? "Never mind" : "Show all tools"}</Button>
             </div>
             {list.length ? <Arrive watch={list}><Cards className="mt-5" tools={list} stars={stars} onOpen={files ? open : undefined} /></Arrive>
-              : <p className="mt-5 text-ink-2">No tool has these words. Press Ask and describe it in a sentence.</p>}
+              : <><p className="mt-5 text-ink-2">No tool has these words. Press Ask and describe it in a sentence{answer ? "." : ", or tell me what is missing."}</p>{!answer && <div className="mt-4"><AskFor words={query.trim()} onAsk={askFor} /></div>}</>}
           </section>
         )}
 
@@ -181,7 +188,7 @@ function Hub() {
             </section>
           ))}
         </div>
-        <Kofi className="mt-24" />
+        <Wish call={call} />
       </div>
       {over && <div className="tl-over" aria-hidden><p>Drop it, and I show you what can be done with it</p></div>}
     </div>
