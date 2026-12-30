@@ -38,8 +38,8 @@ export default {
   limits: [
     { is: '1 to 50,000 cells', so: 'The cells may form one long chain. A search that starts again at every cell would take more than a billion steps then.' },
     { is: '0 to 50,000 entries in `uses`', so: 'So few arrows can be followed one by one. Nothing has to be clever, only nothing may be done twice.' },
-    { is: 'The sheet may fall into several parts', so: 'A circle can sit where no arrow from cell 0 ever leads. Every cell has to be a possible start.' },
-  ].map((l, i) => (i === 2 ? { ...l, met: ({ n, uses }) => n > 1 && !uses.length } : l)),
+    { is: 'The sheet may fall into several parts', so: 'A circle can sit where no arrow from cell 0 ever leads. Every cell has to be a possible start.', met: ({ n, uses }) => new Set(uses.flat()).size < n },
+  ],
   hints: [
     'You follow the arrows and come to a cell for the second time. When does this mean a circle, and when is it only a second way to the same cell?',
     'It depends on whether you are still under way from that cell. So a single mark for “seen” is too little. What are the three states a cell can be in?',
