@@ -22,7 +22,64 @@ const group = (bone) => {
   return /^(arm|chest|neck)/.test(n) ? CHEST : HEAD
 }
 const { max, min, abs, sign, cos, sin } = Math
-const m = new Matrix4(), v = new Vector3()
+const m = new Matrix4(), q = new Vector3()
+
+// Every frame of a fall asks this several times: a bone is placed once for all its
+// corners, and in the root's space at once. These stand outside of makeContact, so
+// that what one figure has practised is quick for all of them.
+const place = ({ bones, back, now, rig }, list) => {
+  for (const b of list) {
+    const e = m.multiplyMatrices(bones[b].matrix, back[b]).premultiply(rig.matrix).elements, n = now[b]
+    for (let c = 0; c < 4; c++) { n[c * 3] = e[c * 4]; n[c * 3 + 1] = e[c * 4 + 1]; n[c * 3 + 2] = e[c * 4 + 2] }
+  }
+}
+
+// Where a corner is, in the root's space, once its bones are placed.
+const at = (now, { x, y, z, i, w }) => {
+  q.x = q.y = q.z = 0
+  for (let j = 0; j < 4; j++) {
+    const k = w[j]
+    if (!k) continue
+    const n = now[i[j]]
+    q.x += k * (n[0] * x + n[3] * y + n[6] * z + n[9]); q.y += k * (n[1] * x + n[4] * y + n[7] * z + n[10]); q.z += k * (n[2] * x + n[5] * y + n[8] * z + n[11])
+  }
+  return q
+}
+
+// How deep each group is: under the floor, past the front of the thing, above its lower edge.
+const down = new Float32Array(7), into = new Float32Array(7), over = new Float32Array(7)
+const reach = new Float32Array(7) // from the hips to the deepest corner, along the ground
+const hip = new Vector3()
+const measure = (of, floor, hit, n) => {
+  const { now, body, trunk, spots, rig } = of
+  place(of, trunk)
+  hip.copy(spots.hips).applyMatrix4(rig.matrix)
+  down.fill(-9); into.fill(-9); over.fill(0)
+  const { wall, blocks, side = 1, top = 9, under = 0 } = hit, far = wall - hit.deep, ramp = hit.ramp ?? 0
+  for (const p of body) {
+    at(now, p)
+    const g = p.group, y = q.y - floor
+    if (-y > down[g]) { down[g] = -y; reach[g] = Math.hypot(q.x - hip.x, q.z - hip.z) }
+    if (blocks === 'over') { // they fly over it: the ground climbs to its top and down again
+      if (abs(q.x) > 0.95 || y > top) continue
+      const out = max(q.z - wall, far - q.z)
+      if (out > ramp) continue
+      if (ramp < 0.01 && g >= LEGS && g < HEAD && wall - q.z < top - y) { into[g] = max(into[g], wall - q.z); continue }
+      const k = ramp && out > 0 ? 1 - out / ramp : 1
+      down[g] = max(down[g], top * k * k * (3 - 2 * k) - y)
+    } else if (blocks === 'ahead' || blocks === 'beside') {
+      if (y < under || y > top) continue
+      const past = blocks === 'ahead' ? wall - q.z : side * q.x - wall
+      if (past <= 0) { into[g] = max(into[g], past); continue }
+      // arms and legs leave it on the nearest side
+      const quick = g >= ARMS && g < HEAD && n < 3
+      if (quick && under && y - under < past) over[g] = max(over[g], y - under)
+      else if (quick && top < 9 && top - y < past) down[g] = max(down[g], top - y)
+      else into[g] = max(into[g], past)
+    }
+  }
+}
+const lean = (pitch, by) => pitch - sign(pitch) * min(by, abs(pitch))
 
 export default function makeContact({ geometry, tips, bind, bones, spots, solve, rig }) {
   const P = geometry.attributes.position.array, I = geometry.attributes.skinIndex.array, W = geometry.attributes.skinWeight.array
@@ -34,58 +91,15 @@ export default function makeContact({ geometry, tips, bind, bones, spots, solve,
   }).filter((p) => !FACE.test(BONES[p.bone])) // small, and never the first to touch
   const body = picked.filter((p) => p.group < OTHER), others = new Map()
   for (const p of picked) if (p.bone >= BONES.length) { if (!others.has(p.bone)) others.set(p.bone, []); others.get(p.bone).push(p) }
-  const back = bind.map((b) => b.clone().invert()), now = bind.map(() => new Float32Array(16))
-  const place = (b) => { m.multiplyMatrices(bones[b].matrix, back[b]); now[b].set(m.elements) }
-
-  // Where a corner is, in the root's space.
-  const at = (p) => {
-    let x = 0, y = 0, z = 0
-    for (let j = 0; j < 4; j++) {
-      const w = p.w[j]
-      if (!w) continue
-      const e = now[p.i[j]]
-      x += w * (e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12]); y += w * (e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]); z += w * (e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14])
-    }
-    return v.set(x, y, z).applyMatrix4(rig.matrix)
-  }
-  // How deep each group is: under the floor, past the front of the thing, above its lower edge.
-  const down = new Float32Array(7), into = new Float32Array(7), over = new Float32Array(7)
-  const reach = new Float32Array(7) // from the hips to the deepest corner, along the ground
-  const hip = new Vector3()
-  const measure = (floor, hit, n) => {
-    for (let b = 0; b < BONES.length; b++) place(b)
-    hip.copy(spots.hips).applyMatrix4(rig.matrix)
-    down.fill(-9); into.fill(-9); over.fill(0)
-    const { wall, blocks, side = 1, top = 9, under = 0 } = hit, far = wall - hit.deep, ramp = hit.ramp ?? 0
-    for (const p of body) {
-      const q = at(p), g = p.group, y = q.y - floor
-      if (-y > down[g]) { down[g] = -y; reach[g] = Math.hypot(q.x - hip.x, q.z - hip.z) }
-      if (blocks === 'over') { // they fly over it: the ground climbs to its top and down again
-        if (abs(q.x) > 0.95 || y > top) continue
-        const out = max(q.z - wall, far - q.z)
-        if (out > ramp) continue
-        if (ramp < 0.01 && g >= LEGS && g < HEAD && wall - q.z < top - y) { into[g] = max(into[g], wall - q.z); continue }
-        const k = ramp && out > 0 ? 1 - out / ramp : 1
-        down[g] = max(down[g], top * k * k * (3 - 2 * k) - y)
-      } else if (blocks === 'ahead' || blocks === 'beside') {
-        if (y < under || y > top) continue
-        const past = blocks === 'ahead' ? wall - q.z : side * q.x - wall
-        if (past <= 0) { into[g] = max(into[g], past); continue }
-        // arms and legs leave it on the nearest side
-        const quick = g >= ARMS && g < HEAD && n < 3
-        if (quick && under && y - under < past) over[g] = max(over[g], y - under)
-        else if (quick && top < 9 && top - y < past) down[g] = max(down[g], top - y)
-        else into[g] = max(into[g], past)
-      }
-    }
-  }
-  const lean = (pitch, by) => pitch - sign(pitch) * min(by, abs(pitch))
+  const holds = (list) => [...new Set(list.flatMap((p) => p.i.filter((_, j) => p.w[j])))]
+  const trunk = holds(body), held = new Map([...others].map(([bone, list]) => [bone, holds(list)]))
+  const now = bind.map(() => new Float64Array(12)), of = { bones, now, rig, spots, body, trunk, back: bind.map((b) => b.clone().invert()) }
 
   return {
     settle(pose, floor, hit, pressed = () => {}) {
       const b = pose.body
       for (let n = 0; n < 5; n++) {
-        measure(floor, hit, n)
+        measure(of, floor, hit, n)
         const low = max(...down), far = max(...into)
         if (low < 0.003 && far < 0.003 && max(over[2], over[3], over[4], over[5]) < 0.003) return
         // which way "out of the wall" is for a figure that has turned
@@ -107,7 +121,7 @@ export default function makeContact({ geometry, tips, bind, bones, spots, solve,
         solve(pose)
         pressed()
       }
-      measure(floor, hit, 9)
+      measure(of, floor, hit, 9)
       const low = max(...down), far = max(...into)
       if (low > 0.001) rig.position.y += low
       if (far > 0.001) { if (hit.blocks === 'beside') rig.position.x -= (hit.side ?? 1) * far; else rig.position.z += far }
@@ -118,7 +132,8 @@ export default function makeContact({ geometry, tips, bind, bones, spots, solve,
       const list = others.get(bone)
       if (!list) return -1
       let d = -9
-      for (const p of list) { for (const i of p.i) place(i); d = max(d, floor - at(p).y) }
+      place(of, held.get(bone))
+      for (const p of list) d = max(d, floor - at(now, p).y)
       return d
     },
     size(bone) { const [x, y, z] = bind[bone].elements.slice(12); return Math.max(0, ...(others.get(bone) ?? []).map((p) => Math.hypot(p.x - x, p.y - y, p.z - z))) },
@@ -129,7 +144,7 @@ export default function makeContact({ geometry, tips, bind, bones, spots, solve,
         if (d > 0.002) e[13] += d
         if (blocks !== 'ahead') continue
         let past = 0
-        for (const p of list) { const q = at(p), y = q.y - floor; if (y > under && y < top) past = max(past, min(wall - q.z, under ? y - under : 9)) }
+        for (const p of list) { const y = at(now, p).y - floor; if (y > under && y < top) past = max(past, min(wall - q.z, under ? y - under : 9)) }
         if (past > 0.002) { if (under) e[13] -= past; else e[14] += past / rig.scale.z }
       }
     },
