@@ -228,13 +228,15 @@ export const graph = {
       const pair = p.directed || a < b ? `${a}-${b}` : `${b}-${a}`, copy = drawn.get(pair) ?? 0
       drawn.set(pair, copy + 1)
       const { x, y } = p.at[a], loop = a === b
-      const bend = loop ? -30 : (p.directed && has.has(`${b},${a}`) ? 18 : 0) + copy * 16
+      // Several edges between the same two: there and back each on its side, the others left and right in turn.
+      const apart = p.directed ? copy * 28 : Math.ceil(copy / 2) * ((copy % 2 === 1) === (a < b) ? 28 : -28)
+      const bend = loop ? -30 : (p.directed && has.has(`${b},${a}`) ? 18 : 0) + apart
       const v = loop ? [x - p.r * 0.5, y - p.r * 0.86, x + p.r * 0.5, y - p.r * 0.86] : between(p.at[a], p.at[b], p.r, p.r + (p.directed ? 2 : 0))
       const k = `${a}-${b}${copy ? `-${copy}` : ''}`
       out.push({ k: `e${k}`, t: 'edge', arrow: p.directed, tone: look, v: [...v, bend] })
       if (w !== undefined) {
         const dx = v[2] - v[0], dy = v[3] - v[1], d = Math.hypot(dx, dy) || 1
-        labels.push({ k: `w${k}`, t: 'text', text: word(w), size: 13, strong: true, halo: true, tone: look, v: [(v[0] + v[2]) / 2 + (dy / d) * bend * 0.75, (v[1] + v[3]) / 2 - (dx / d) * bend * 0.75 + 4.5] })
+        labels.push({ k: `w${k}`, t: 'pill', text: word(w), size: 13, tone: look, v: [(v[0] + v[2]) / 2 + (dy / d) * bend * 0.75, (v[1] + v[3]) / 2 - (dx / d) * bend * 0.75] })
       }
     }
     out.push(...labels)

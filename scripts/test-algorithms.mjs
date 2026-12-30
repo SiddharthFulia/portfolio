@@ -20,6 +20,8 @@ import { Worker } from 'node:worker_threads'
 import { dice, parse, problemWith, sameAnswer, typed } from '../src/algorithms/code/values.js'
 import { program, starter } from '../src/algorithms/code/programs.js'
 import { STANDARD } from '../src/algorithms/code/languages.js'
+import { PICTURES } from '../src/algorithms/pictures.js'
+import { SECTIONS } from '../src/algorithms/sections.js'
 import { fitTests, testsOf } from '../src/algorithms/code/tests.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
 import { powerOf } from '../src/algorithms/cost.js'
@@ -50,6 +52,12 @@ for (const [what, of] of [['address', (p) => p.slug], ['title', (p) => p.title.t
 
 /* ── A file on its own: it is served as it is (algorithms/plugin.mjs) ── */
 for (const p of asked) if (/^import\b/m.test(readFileSync(p.file, 'utf8').split('export default')[0])) fail(p.slug, 'imports something. A problem file has to stand alone')
+
+/* ── The drawings of the sections ── */
+for (const { id } of SECTIONS) {
+  const { states, ...view } = PICTURES[id] ?? {}
+  for (const t of states ? [...states.flatMap((s) => checkState(view.type, s)), ...checkDrawing(view, states, 300)] : ['is missing']) fail(`section ${id}`, `its drawing: ${t}`)
+}
 
 /* ── The fields and the texts ── */
 const sound = asked.filter((p) => { const found = checkText(p, slugs); found.forEach((t) => fail(p.slug, t)); return p.approaches?.every((a) => a.marks && a.steps) && p.call && p.examples })

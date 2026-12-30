@@ -6,6 +6,7 @@
 // straight into the DOM, so a step does not render sixty times.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LAYOUTS } from './layouts/index.js'
+import { wide } from './layouts/parts.js'
 
 const ease = (t) => 1 - (1 - t) ** 3
 const num = (x) => Math.round(x * 100) / 100
@@ -32,7 +33,10 @@ const put = {
     box.setAttribute('width', num(Math.max(0, w))); box.setAttribute('height', num(Math.max(0, h)))
     inner?.setAttribute('transform', `translate(${num(w / 2)} ${num(h / 2)})`)
   },
-  pair(el, v) { put.cell(el, v) },
+  pair(el, [x, y, w, h]) {
+    el.setAttribute('transform', `translate(${num(x)} ${num(y)})`)
+    el.firstChild.setAttribute('width', num(w)); el.firstChild.setAttribute('height', num(h))
+  },
   node(el, [x, y, r]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`); el.firstChild.setAttribute('r', num(r)) },
   edge(el, v) { el.firstChild.setAttribute('d', edgePath(v)); if (el.children[1]) el.children[1].setAttribute('d', el.dataset.stop ? `M${num(v[2])} ${num(v[3] - 7)}V${num(v[3] + 7)}` : headPath(v)) },
   band(el, [x, y, w, h]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`); el.firstChild.setAttribute('width', num(Math.max(0, w))); el.firstChild.setAttribute('height', num(Math.max(0, h))) },
@@ -40,7 +44,7 @@ const put = {
   poly(el, v) { el.firstChild.setAttribute('points', v.map(num).join(' ')) },
   tag(el, [x, y]) { el.setAttribute('transform', `translate(${num(x)} ${num(y)})`) },
 }
-put.text = put.tag
+put.text = put.pill = put.tag
 
 const LETTER = (size) => ({ fontSize: size, dy: '0.355em' })
 const Body = ({ s }) => {
@@ -70,6 +74,10 @@ const Body = ({ s }) => {
         <text y={s.down ? -10 : 19} textAnchor="middle" fontSize="13" className="alg-name">{s.text}</text>
       </>
     )
+    case 'pill': {
+      const h = s.size + 8, w = Math.max(h, wide(s.text, s.size) + 11)
+      return <><rect className="alg-pill" x={num(-w / 2)} y={num(-h / 2)} width={num(w)} height={num(h)} rx={num(h / 2)} /><text fontSize={s.size} dy="0.355em" textAnchor="middle" className="alg-ink alg-strong">{s.text}</text></>
+    }
     default: return <text fontSize={s.size ?? 13} textAnchor={s.start ? 'start' : s.end ? 'end' : 'middle'} className={`${s.strong ? 'alg-word' : 'alg-quiet'} ${s.halo ? 'alg-halo' : ''}`}>{s.text}</text>
   }
 }
@@ -94,9 +102,10 @@ export function useWidth() {
   return [box, w]
 }
 
-export default function Canvas({ view, states, state, width, ms = 380 }) {
+/** `scale` below 1 draws it smaller, with more in a row. */
+export default function Canvas({ view, states, state, width, scale = 1, ms = 380 }) {
   const layout = LAYOUTS[view.type]
-  const plan = useMemo(() => (width ? layout.plan(states, width, view) : null), [layout, states, width, view])
+  const plan = useMemo(() => (width ? layout.plan(states, width / scale, view) : null), [layout, states, width, scale, view])
   const shapes = useMemo(() => (plan ? layout.draw(state, plan) : []), [layout, state, plan])
 
   // What the step before had and this one has not stays for a moment, and fades.
@@ -143,19 +152,19 @@ export default function Canvas({ view, states, state, width, ms = 380 }) {
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   // A drawing that is wider than the page follows what the step is about.
-  const wide = plan && plan.w > width + 1
+  const over = plan && plan.w * scale > width + 1
   useEffect(() => {
-    if (!wide) return
+    if (!over) return
     const at = shapes.filter((s) => (s.tone === 'now' || s.t === 'tag') && s.t !== 'edge' && s.t !== 'band').map((s) => s.v[0])
     if (!at.length) return
-    const box = scroller.current, left = Math.min(...at), right = Math.max(...at) + 50
+    const box = scroller.current, left = Math.min(...at) * scale, right = (Math.max(...at) + 50) * scale
     if (left < box.scrollLeft + 16 || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, (left + right) / 2 - box.clientWidth / 2), behavior: ms < 60 ? 'auto' : 'smooth' })
-  }, [shapes, wide, ms])
+  }, [shapes, over, scale, ms])
 
   if (!plan) return null
   return (
-    <div ref={scroller} data-lenis-prevent-horizontal={wide || undefined} className={wide ? 'alg-wide' : undefined}>
-      <svg aria-hidden width={num(plan.w)} height={num(plan.h)} viewBox={`0 0 ${num(plan.w)} ${num(plan.h)}`} className="alg-svg">
+    <div ref={scroller} data-lenis-prevent-horizontal={over || undefined} className={over ? 'alg-wide' : undefined}>
+      <svg aria-hidden width={num(plan.w * scale)} height={num(plan.h * scale)} viewBox={`0 0 ${num(plan.w)} ${num(plan.h)}`} className="alg-svg">
         {gone.map((s) => <Shape key={`~${s.k}`} s={s} gone hold={hold} />)}
         {shapes.map((s) => <Shape key={s.k} s={s} hold={hold} />)}
       </svg>

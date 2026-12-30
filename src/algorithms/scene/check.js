@@ -88,6 +88,11 @@ export function checkDrawing(view, states, W) {
     }
     const nodes = shapes.filter((q) => q.t === 'node' && q.v[2] > 8)
     nodes.forEach((a, i) => nodes.slice(i + 1).forEach((b) => { if (Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < a.v[2] + b.v[2] - 1) out.add(`nodes ${a.k} and ${b.k} touch`) }))
+    const pills = shapes.filter((q) => q.t === 'pill')
+    pills.forEach((a, i) => {
+      if (nodes.some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < b.v[2] + 6)) out.add(`the number ${a.text} of an edge lies on a node`)
+      if (pills.slice(i + 1).some((b) => Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1]) < 16)) out.add(`the number ${a.text} of an edge lies on another number`)
+    })
   }
   return [...out]
 }

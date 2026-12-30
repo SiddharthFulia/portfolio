@@ -11,6 +11,7 @@
 //   band  [x, y, w, h]          a soft field behind things
 //   tag   [x, y]                a name with a tip that points up at x y
 //   text  [x, y]
+//   pill  [x, y]                a number on a line, on a ground of its own
 import { word } from '../words.js'
 
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
