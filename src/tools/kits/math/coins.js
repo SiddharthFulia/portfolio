@@ -4,7 +4,7 @@ import { cents } from "./say.js";
 export const usesLakh = () => typeof navigator !== "undefined" && /^(en-IN|hi|bn-IN|ta-IN|te|mr|gu|kn|ml|pa-IN)/.test(navigator.language ?? "");
 /** Starting values that make sense: a flat in lakh here, in thousands there. */
 export const local = (west, india) => (usesLakh() ? india : west);
-export const DIGITS = { id: "digits", label: "Large numbers as", type: "choice", options: [["west", "1,234,567"], ["india", "12,34,567"]], default: usesLakh() ? "india" : "west" };
+export const DIGITS = { id: "digits", label: "Large numbers as", type: "choice", options: [["west", "1,234,567"], ["india", "12,34,567"]], default: usesLakh() ? "india" : "west", under: true };
 export function coins(digits) {
   const india = digits === "india", place = india ? "en-IN" : "en-US";
   const cash = (v, n = 2) => { const s = (n === 2 ? cents(v) : v).toLocaleString(place, { minimumFractionDigits: n, maximumFractionDigits: n }); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; };

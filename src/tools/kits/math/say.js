@@ -17,9 +17,16 @@ export function inches(ft, inch, limits) {
   return m ? Number(m[1]) * 12 + one(m[2], "Write the height as 5'9 or 5 ft 9 in.") : one(ft, "Write the feet, for example 5.") * 12 + one(inch, "Write the inches, for example 9.");
 }
 
-/** A field as a number, or the sentence that says what to write there. 1 1/2 is a number too. */
+const LARGE = { lakh: 1e5, lac: 1e5, crore: 1e7, cr: 1e7, thousand: 1e3, k: 1e3, million: 1e6, mn: 1e6, billion: 1e9, bn: 1e9 };
+/** "50 lakh", "1.5 crore", "20k", "2 million" as a number, NaN for everything else. */
+export function large(v) {
+  const m = latin(v).trim().toLowerCase().match(/^(.*\d)\s*(lakh|lac|crore|cr|thousand|k|million|mn|billion|bn)s?$/);
+  return m ? num(m[1]) * LARGE[m[2]] : NaN;
+}
+
+/** A field as a number, or the sentence that says what to write there. 1 1/2 and 50 lakh are numbers too. */
 export function need(v, sentence, { min = -Infinity, max = Infinity, above, below } = {}) {
-  let n = num(v); if (Number.isNaN(n)) n = mixed(v);
+  let n = num(v); if (Number.isNaN(n)) n = mixed(v); if (Number.isNaN(n)) n = large(v);
   if (Number.isNaN(n) || n < min || n > max || (above != null && !(n > above)) || (below != null && !(n < below))) problem(sentence);
   return n;
 }

@@ -35,7 +35,7 @@ export const compoundInterest = {
       picture: hill(rows, c),
       rows: [["Paid in", c.cash(put)], ["Interest", c.cash(v - put), put ? `${fixed((100 * (v - put)) / put, 1)}% of what you paid in` : undefined], ["Interest that counts", percent(real, 3), "a year, with interest on interest"], twice > 0 && ["Money doubles in", span(Math.ceil(twice)) || "a month"]].filter(Boolean),
       table: yearly(rows, c),
-      note: "Money is added at the end of each month. Taxes and fees are not taken off.",
+      note: "Money is added at the end of each month. Taxes and fees are not taken off. A bank that counts by the day or rounds each time can differ a little.",
     };
   },
 };
@@ -55,7 +55,7 @@ export const sipCalculator = {
       chart: v > put ? { kind: "parts", data: [["Put in", put], ["Gains", v - put]], format: (x) => c.cash(x, 0) } : undefined,
       rows: [["Put in", c.cash(put, 0)], ["Gains", c.cash(v - put, 0)], prices > 0 && ["In the money of today", c.cash(today, 0), `when prices rise ${prices}% a year`], ["With 3% less a year", c.cash(low, 0), c.words(low) || undefined], step > 0 && ["In the last year you put in", c.cash(each * (1 + step / 100) ** (y - 1), 0), "each month"]].filter(Boolean),
       table: yearly(rows, c),
-      note: "An estimate with the same return every month. Funds go up and down, and fees and taxes come off. This is no advice.",
+      note: `An estimate with the same return every month, a twelfth of the yearly one. That is the custom of fund calculators, and with interest on interest it makes ${percent(Math.expm1(12 * Math.log1p(i)) * 100, 2)} a year. Funds go up and down, and fees and taxes come off. This is no advice.`,
     };
   },
 };
@@ -82,7 +82,7 @@ export const savingsGoal = {
       big: ask === "time" ? { label: "You get there in", value: span(n), note: `with ${c.cash(each)} each month` } : { label: "Put away each month", value: c.cash(up), note: each ? `for ${span(n)}` : "what you have grows to it by itself" },
       picture: graph({ label: `The savings grow to ${c.or(v)}`, height: 240, x: [0, n / 12], y: [0, Math.max(goal, v) * 1.08], ay: c.axis, fy: (x) => c.cash(x, 0), fx: (x) => `after ${span(Math.round(x * 12)) || "nothing"}:`, series: [{ data: thin(rows).map(([m, x]) => [m / 12, x]), label: "saved", area: true }], lines: [{ y: goal, label: `goal ${c.or(goal)}`, hue: "var(--rose)" }] }),
       rows: [["You put in", c.cash(put - start)], ["Interest helps with", c.cash(Math.max(0, v - put))], ["At the end", c.cash(v)], ["That is each week", c.cash(((ask === "time" ? each : up) * 12) / 52)]],
-      note: "Saved at the end of each month. Taxes on interest are not taken off.",
+      note: "Saved at the end of each month. Taxes on interest are not taken off, and a bank may round a little differently.",
     };
   },
 };

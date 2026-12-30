@@ -16,7 +16,8 @@ export function plan(sum, rate, pay, months) {
 const total = (rows, k) => rows.reduce((n, r) => n + r[k], 0);
 export const span = (n) => [Math.floor(n / 12) && count(Math.floor(n / 12), "year"), n % 12 && count(n % 12, "month")].filter(Boolean).join(" and ");
 const now = new Date(), monthOf = (start, n) => { const [y, m] = start, t = y * 12 + m - 1 + n; return `${MONTHS[t % 12].slice(0, 3)} ${Math.floor(t / 12)}`; };
-const START = { id: "start", label: "First payment", type: "month", default: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}` };
+const START = { id: "start", label: "First payment", type: "month", now: true, under: true, default: () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; } };
+const BANK = "Every payment is rounded to the cent. A bank that counts by the day, or rounds to whole rupees, gets a slightly different figure.";
 const readMonth = (v) => { const m = String(v ?? "").match(/^(\d{4})-(\d\d)$/); return m && Number(m[1]) > 0 ? [Number(m[1]), Number(m[2])] : [now.getFullYear(), now.getMonth() + 1]; };
 const RATE = { id: "rate", label: "Interest a year", type: "number", unit: "%" }, YEARS = { id: "years", label: "Years", type: "number", hint: "2.5 is two years and a half" };
 const readYears = (v) => { const n = Math.round(need(v, "Write the years, for example 5.", { above: 0, max: 60 }) * 12); if (n < 1) problem("Write at least one month: 0.1 years."); return n; };
@@ -44,7 +45,7 @@ export const loanCalculator = {
       chart: { kind: "parts", data: [["Loan", sum], ["Interest", interest]].filter(([, v]) => v > 0), format: (v) => c.cash(v, 0) },
       rows: [["Interest altogether", c.cash(interest), `${fixed((100 * interest) / sum, 1)}% of the loan`], ["Everything you pay", c.cash(all), c.words(all) || undefined], ["Last payment", c.cash(last.pay), monthOf(from, last.no - 1)], usual && ["The extra saves", c.cash(total(usual, "interest") - interest), `${span(usual.length - rows.length) || "less than a month"} sooner`]].filter(Boolean),
       table: table(rows, from, c),
-      note: "For a fixed rate, paid at the end of each month. Fees are not in it.",
+      note: `For a fixed rate, paid at the end of each month, without fees. ${BANK}`,
     };
   },
 };
@@ -65,7 +66,7 @@ export const mortgageCalculator = {
       chart: { kind: "parts", data: [["First month: interest", rows[0].interest], ["Paid off", rows[0].off], ["Tax and insurance", more], ["Repairs and fees", care]].filter(([, v]) => v > 0.004), format: c.cash },
       rows: [["Loan", c.cash(sum), `${fixed((100 * sum) / price, 1)}% of the price`], ["Interest altogether", c.cash(interest)], ["Loan and interest", c.cash(sum + interest), c.words(sum + interest) || undefined], ["Half of it is paid", `after ${span(half.no)}`], ["Last payment", monthOf(readMonth(start), rows.length - 1)]],
       table: table(rows, readMonth(start), c),
-      note: "At the same rate to the end. When yours is fixed for some years only, work out the rest again with the new rate and what is still open.",
+      note: `At the same rate to the end. When yours is fixed for some years only, work out the rest again with the new rate and what is still open. ${BANK}`,
     };
   },
 };
@@ -88,7 +89,7 @@ export const creditCardPayoff = {
       big: { label: "Free of it after", value: span(got.months), note: `with ${c.cash(got.interest)} of interest` },
       picture: graph({ label: `The debt falls from ${c.or(sum)} to zero in ${span(got.months)}`, height: 240, x: [0, got.months], zero: true, ay: c.axis, fy: (v) => c.cash(v, 0), fx: (v) => `month ${Math.round(v)}:`, series: [{ data: got.rows, label: how === "least" ? "only the minimum" : "as you pay now", area: true }, { data: quick.rows, label: "half as much again", hue: "var(--cat-eng)" }] }),
       rows: [["Interest altogether", c.cash(got.interest), `${fixed((100 * got.interest) / sum, 1)}% on top`], ["Everything you pay", c.cash(sum + got.interest)], ["In the first month", c.cash(first), "goes to the bank as interest"], steady && [`${c.cash(start)} every month instead`, span(steady.months), `saves ${c.cash(got.interest - steady.interest)}`], [`${c.cash(start * 1.5)} each month`, span(quick.months), `saves ${c.cash(got.interest - quick.interest)}`]].filter(Boolean),
-      note: "If nothing new is bought with the card, and without fees. Card banks count by the day, so their figure can be a little different.",
+      note: "If nothing new is bought with the card, and without fees and the tax on interest. Card banks count by the day, so their figure can be a little different.",
     };
   },
 };

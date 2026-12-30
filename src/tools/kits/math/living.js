@@ -1,11 +1,22 @@
 // What everyday things cost: pay, fuel, electricity, and which pack is cheaper.
 import { DIGITS, coins, local, usesLakh } from "./coins.js";
-import { circle, line, path, picture, rect, text } from "./draw.js";
-import { fixed, maybe, need, num, problem, show } from "./say.js";
+import { circle, group, line, path, picture, rect, text } from "./draw.js";
+import { fixed, maybe, mixed, need, num, problem, show } from "./say.js";
 import { UNITS } from "./units.js";
 
 // ── Pay ────────────────────────────────────────────────────────
 const PER = [["hour", "Hour"], ["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"]];
+/** A week of work: one square is an hour, a column a day. */
+function workWeek(all, hours, days, c) {
+  const long = hours / days, tall = Math.ceil(Math.max(long, 4) - 1e-9), cell = tall > 14 ? 9 : 15, high = tall * (cell + 3);
+  return picture(`A week of ${fixed(days)} working days with ${fixed(long, 2)} hours each. An hour is ${c.cash(all.hour)}, a day ${c.cash(all.day)}, a week ${c.cash(all.week)}`, high + 62, (w) => {
+    const step = Math.min(64, w / 7), x0 = (w - step * 7) / 2, wide = step - 6;
+    return [["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name, d) => group(name, text(x0 + step * d + step / 2, 10, name, { cls: d < days ? "t" : "t2" }),
+      Array.from({ length: tall }, (_, h) => { const part = d < days ? Math.max(0, Math.min(1, long - h)) : 0, y = 22 + h * (cell + 3); return [rect(x0 + step * d + 3, y, wide, cell, "soft", { rx: 3, key: `s${h}` }), part > 0 && rect(x0 + step * d + 3, y, wide * part, cell, "fill", { rx: 3, key: `f${h}`, style: d === 0 && h === 0 ? { fill: "var(--rose)" } : d === 0 ? undefined : { opacity: 0.45 } })]; }))),
+      line(x0 + 3, high + 28, x0 + step * days - 3, high + 28, "thin"),
+      text(w / 2, high + 46, w < 420 ? `hour ${c.cash(all.hour)}, day ${c.cash(all.day)}` : `an hour ${c.cash(all.hour)}, a day ${c.cash(all.day)}, a week ${c.cash(all.week)}`)];
+  });
+}
 export const salaryConverter = {
   kind: "form",
   fields: [
@@ -18,9 +29,9 @@ export const salaryConverter = {
     const main = per === "year" ? "month" : per === "month" ? "year" : "year";
     return {
       big: { label: main === "month" ? "Each month" : "Each year", value: c.cash(all[main]), note: c.words(all[main]) || `${c.cash(all.hour)} an hour` },
-      chart: { kind: "bars", data: [["Hour", all.hour], ["Day", all.day], ["Week", all.week], ["Month", all.month]], format: c.cash },
+      picture: workWeek(all, hours, days, c),
       rows: [["Hour", c.cash(all.hour)], ["Day", c.cash(all.day), `${fixed(hours / days, 2)} hours`], ["Week", c.cash(all.week)], ["Two weeks", c.cash(all.week * 2)], ["Month", c.cash(all.month), "a twelfth of the year"], ["Year", c.cash(year), c.words(year) || undefined], ["A minute", c.cash(all.hour / 60)]],
-      note: "Before tax and everything else that is taken off.",
+      note: "Before tax and everything else that is taken off. A month is a twelfth of a year here, some employers count four weeks or 30 days.",
     };
   },
 };
@@ -51,7 +62,7 @@ const HOME = usesLakh() ? "Fan, 75 W, 12 h, 3\nFridge, 150 W, 8 h\nAir condition
 export const electricityCost = {
   kind: "form",
   fields: [
-    { id: "list", label: "Devices, one in each line", type: "area", rows: 7, wide: true, default: HOME, hint: "Name, watts, hours a day, and how many of them. The watts are on the label of the device." },
+    { id: "list", label: "Devices, one in each line", type: "area", rows: 7, wide: true, default: HOME, hint: "Name, watts, hours a day, and how many of them. The watts are on the label. A fridge cools for about 8 hours of the 24." },
     { id: "price", label: "Price of a unit (kWh)", type: "number", default: local("0.30", "8") }, { id: "fee", label: "Fixed charge a month", type: "number", default: "", placeholder: "none" }, DIGITS,
   ],
   compute({ list, price: tp, fee: tf, digits }) {
@@ -59,7 +70,7 @@ export const electricityCost = {
     if (!lines.length) problem("Write a device in each line, such as: Fridge, 150 W, 8 h.");
     if (lines.length > 200) problem("Up to 200 devices, please.");
     const all = lines.map((l, i) => {
-      const p = l.split(/[,;\t]/).map((x) => x.trim()), kw = /kw$/i.test(p[1] ?? ""), w = num((p[1] ?? "").replace(/\s*(kw|w|watts?)$/i, "")) * (kw ? 1000 : 1), mins = /min$/i.test(p[2] ?? ""), h = num((p[2] ?? "").replace(/\s*(hours?|hrs?|h|min)$/i, "")) / (mins ? 60 : 1), n = p[3] ? num(p[3].replace(/^x\s*|\s*(x|pieces?|pcs)$/gi, "")) : 1;
+      const p = l.replace(/(?<=[,;\t]\s*)\d{1,3}(?:,\d{2,3})*,\d{3}(?=\s*k?w)/i, (x) => x.replaceAll(",", "")).split(/[,;\t]/).map((x) => x.trim()), kw = /kw$/i.test(p[1] ?? ""), w = num((p[1] ?? "").replace(/\s*(kw|w|watts?)$/i, "")) * (kw ? 1000 : 1), mins = /min$/i.test(p[2] ?? ""), h = num((p[2] ?? "").replace(/\s*(hours?|hrs?|h|min)$/i, "")) / (mins ? 60 : 1), n = p[3] ? num(p[3].replace(/^x\s*|\s*(x|pieces?|pcs)$/gi, "")) : 1;
       if (!(w >= 0) || !(h >= 0) || !(n >= 0) || w > 1e9 || n > 1e6) problem(`Line ${i + 1}, “${l.slice(0, 40)}”, needs a name, the watts and the hours: Fridge, 150 W, 8 h.`);
       if (h > 24) problem(`Line ${i + 1}: a day has only 24 hours.`);
       return [p[0] || `Device ${i + 1}`, (w * h * n) / 1000];
@@ -85,10 +96,10 @@ export const unitPriceComparison = {
     if (!lines.length) problem("Write an offer in each line, such as: Large jar, 3.29, 450 g.");
     if (lines.length > 100) problem("Up to 100 offers, please.");
     const all = lines.map((l, i) => {
-      const bad = () => problem(`Line ${i + 1}, “${l.slice(0, 40)}”, needs a name, the price and the size: Large jar, 3.29, 450 g.`), p = l.split(/[,;\t]\s+|[;\t]/).map((x) => x.trim()), size = p.at(-1), price = num(p.at(-2)), name = p.slice(0, -2).join(", ") || `Offer ${i + 1}`;
-      const m = size.toLowerCase().match(/^(?:([\d.,]+)\s*[x×*]\s*)?([\d.,]+)\s*([a-zµ²³0-9 ()]*)$/i);
+      const bad = () => problem(`Line ${i + 1}, “${l.slice(0, 40)}”, needs a name, the price and the size: Large jar, 3.29, 450 g.`), cut = l.split(/[,;\t]\s+|[;\t]/), p = (cut.length < 2 ? l.split(",") : cut).map((x) => x.trim()), size = p.at(-1), price = num(p.at(-2)), name = p.slice(0, -2).join(", ") || `Offer ${i + 1}`;
+      const m = size.toLowerCase().match(/^(?:([\d.,]+)\s*[x×*]\s*)?([\d.,/ ½¼¾]+?)\s*((?:[a-zµ][a-zµ²³0-9 ()]*)?)$/i), many = (s) => { const k = num(s); return Number.isNaN(k) ? mixed(s) : k; };
       if (p.length < 2 || !m || !(price >= 0) || price > 1e12) bad();
-      const word = m[3].trim().replaceAll("²", "2").replaceAll("³", "3"), unit = !word || /^(pcs?|pieces?|st|units?|tabs|tablets|rolls|sheets|eggs|bags|nos?)$/.test(word) ? ["piece", 1] : SIZES[word], n = (m[1] ? num(m[1]) : 1) * num(m[2]);
+      const word = m[3].trim().replaceAll("²", "2").replaceAll("³", "3"), unit = !word || /^(pcs?|pieces?|st|units?|tabs|tablets|rolls|sheets|eggs|bags|nos?)$/.test(word) ? ["piece", 1] : SIZES[word], n = (m[1] ? num(m[1]) : 1) * many(m[2]);
       if (!unit) problem(`Line ${i + 1}: “${word}” is no size this page knows. Use g, kg, ml, l, oz, lb, m, m² or pieces.`);
       if (!(n > 0)) bad();
       return { name, price, size, kind: unit[0], each: price / (n * unit[1]) };

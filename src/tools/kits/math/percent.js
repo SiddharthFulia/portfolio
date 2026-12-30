@@ -162,7 +162,7 @@ export const gstCalculator = {
   kind: "form",
   fields: [
     { id: "way", label: "What do you have?", type: "choice", wide: true, options: [["add", "The price without GST"], ["take", "The price with GST in it"]] },
-    { id: "price", label: "Price", type: "number", default: "1000" }, { id: "rate", label: "GST", type: "number", default: "18", unit: "%", hint: "Look up the rate of your goods, it changes" },
+    { id: "price", label: "Price", type: "number", default: "1000" }, { id: "rate", label: "GST", type: "number", default: "18", unit: "%", hint: "5 and 18 are the usual ones" },
     { id: "where", label: "Sold", type: "choice", wide: true, options: [["in", "Within one state"], ["out", "To another state"]] }, { id: "n", label: "Pieces", type: "number", default: "1" }, { ...DIGITS, default: "india" },
   ],
   compute({ way, price: tp, rate: tr, where, n: tn, digits }) {
@@ -174,7 +174,8 @@ export const gstCalculator = {
       big: way === "take" ? { label: "Without GST", value: c.cash(net), note: `${c.cash(tax)} of the price is GST` } : { label: "With GST", value: c.cash(all), note: `${c.cash(tax)} of it is GST` },
       chart: { kind: "parts", data: [["Goods", net], ...(half ? [["CGST", first], ["SGST", tax - first]] : [["IGST", tax]])].filter(([, v]) => v > 0), format: c.cash },
       rows: [["Taxable value", c.cash(net)], ...(half ? [[`CGST ${fixed(rate / 2, 3)}%`, c.cash(first), "goes to the centre"], [`SGST ${fixed(rate / 2, 3)}%`, c.cash(tax - first), "goes to the state"]] : [[`IGST ${fixed(rate, 3)}%`, c.cash(tax)]]), ["Total", c.cash(all), c.words(all) || undefined]],
-      table: { head: ["Rate", "GST", way === "take" ? "Without GST" : "With GST"], rows: [5, 12, 18, 28, 40].map((r) => { const t = way === "take" ? sum - sum / (1 + r / 100) : (sum * r) / 100; return [`${r}%`, c.cash(t), c.cash(way === "take" ? sum - t : sum + t)]; }), file: "gst.csv" },
+      table: { head: ["Rate", "GST", way === "take" ? "Without GST" : "With GST"], rows: [3, 5, 18, 40, 12, 28].map((r) => { const t = way === "take" ? sum - sum / (1 + r / 100) : (sum * r) / 100; return [`${r}%${r === 3 ? ", gold" : r === 12 || r === 28 ? ", older bills" : ""}`, c.cash(t), c.cash(way === "take" ? sum - t : sum + t)]; }), file: "gst.csv" },
+      note: "Since 22 September 2025 most goods and services have 5% or 18%, and a few 40%. 12% and 28% were common before. Look up the rate of yours, it can change.",
     };
   },
 };
