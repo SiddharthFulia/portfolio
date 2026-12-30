@@ -3,6 +3,7 @@
 //   const board = makeBoard(canvas, area, host)
 //   host.current = { cfg, keys, onMode, onShow, onAgain }
 //   board.begin()  a new run · board.toggle()  pause, go on · board.press(key)
+//   board.goOn()   after a win, the same run
 //
 // The rules know a field of 800 x 600. On a wide stage its picture is drawn
 // wider (`wide`), on an upright phone taller (`tall`), measured from the
@@ -16,7 +17,7 @@ import stageCanvas from '../../../components/arcade/stageCanvas'
 import { BLOCKS, COLOURS, ACROSS, DOWN, makeArt, paintBunker } from './art.js'
 import { GROUND, HOURS, LAMPS, clouds, paintDesert } from './desert.js'
 import makeRubble from './rubble.js'
-import { BUNKER_Y, CELL_H, CELL_W, GUN_W, GUN_Y, H, MID, PIECE, SAFE, W, left, newRun, step } from './rules.js'
+import { BUNKER_Y, CELL_H, CELL_W, GOAL, GUN_W, GUN_Y, H, MID, PIECE, SAFE, W, left, newRun, step } from './rules.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const lowPhone = window.matchMedia('(max-width: 1023px) and (max-height: 779px), (max-height: 540px)') // here the goal stands on the board first (game-shell.css)
@@ -55,7 +56,7 @@ export default function makeBoard(canvas, area, host) {
 
   /* ── What the frame around the board shows ───────── */
   const show = () => {
-    const ui = { score: s.score, lives: s.lives, wave: s.wave, ...(s.over && { left: left(s), fired: s.fired, hits: s.hits, landed: s.landed }) }, text = JSON.stringify(ui)
+    const ui = { score: s.score, lives: s.lives, wave: s.wave, ...((s.over || arena.mode === 'won') && { left: left(s), fired: s.fired, hits: s.hits, landed: s.landed }) }, text = JSON.stringify(ui)
     if (text !== shown) { shown = text; host.current.onShow(ui) }
   }
   const begin = () => {
@@ -141,7 +142,8 @@ export default function makeBoard(canvas, area, host) {
     wave() {
       look.comes = 0; look.title = 0; look.words = null
       stones()
-      sfx.level(); sfx.win()
+      sfx.level()
+      if (s.wave !== GOAL + 1) sfx.win() // that one is the win, and has its own
     },
     over(landed) {
       if (!landed) return
@@ -167,7 +169,7 @@ export default function makeBoard(canvas, area, host) {
     // Past the cannon, and no more.
     for (const m of s.bombs) if (m.y > GUN_Y && m.py <= GUN_Y && !s.gun.safe) { const off = Math.abs(m.x - s.gun.x - GUN_W / 2); if (off < GUN_W / 2 + 16) sfx.noise({ dur: 0.16, gain: 0.05, filterFreq: 700, sweep: 1800, filter: 'bandpass' }) }
     for (const m of s.bombs) if (Y(m.y) > STAND + 10 && !m.landed) { m.landed = true; rubble.puff(X(m.x), STAND + 8, 24, m.smart ? '#c79aff' : '#d9a066', 0, -0.25, 34); scatter(X(m.x), STAND + 4, 4, STONE, 3.4, 1.8) }
-    if (s.over) arena.set('over')
+    arena.after(s)
   }
   const move = (n, gone) => {
     const still = calm.matches, v = look.gun
@@ -306,5 +308,5 @@ export default function makeBoard(canvas, area, host) {
   const arena = makeArena(area, host, { step: oneStep, move, draw, busy: () => rubble.busy || dim > 0 })
   fit()
   begin()
-  return { begin, press: arena.press, toggle: arena.toggle, close() { arena.close(); view.stop() } }
+  return { begin, press: arena.press, toggle: arena.toggle, goOn: arena.goOn, close() { arena.close(); view.stop() } }
 }

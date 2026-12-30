@@ -1,14 +1,14 @@
 // Plays Space Invaders (src/pages/arcade/space-invaders) with the rules of the
-// game and a careless player who dodges some bombs. No browser and no build.
+// game: a careless player who dodges some bombs, and the three of
+// human-player.mjs, who want to win. No browser and no build.
 //
 //   node scripts/test-space-invaders.mjs
-import { ALL, BUNKER_Y, CELL_H, CELL_W, DIFFICULTIES, GUN_W, GUN_Y, PIECE, SAFE, UFO_PAYS, W, left, newRun, step, toWave } from '../src/pages/arcade/space-invaders/rules.js'
+import { ALL, BUNKER_Y, CELL_H, CELL_W, DIFFICULTIES, GOAL, GUN_W, GUN_Y, PIECE, ROOM, SAFE, UFO_PAYS, W, left, newRun, step, toWave } from '../src/pages/arcade/space-invaders/rules.js'
+import { dice, fair, human, middle, monkey } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more !== '' ? ` (${more})` : ''}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const quiet = { left: false, right: false, to: null, fire: false }, none = () => {}
-const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
 
 function play(cfg, seed, { most = 200000, each = none } = {}) {
   const any = dice(seed + 3), s = newRun(cfg, dice(seed * 7919)), hands = { ...quiet, fire: true }, told = {}
@@ -37,6 +37,49 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   let side = true, two = true
   play(DIFFICULTIES.Hard, 5, { each: (s) => { side &&= s.aliens.every((a) => !a.alive || (a.x >= 20 && a.x + CELL_W <= W - 20)) && s.gun.x >= 20 && s.gun.x <= W - GUN_W - 20; two &&= s.shots.length <= 2 } })
   ok('nobody leaves the field, and never more than two shots', side && two)
+}
+
+/* ── Can it be won? ──────────────────────────────── */
+// Shoots all the time at the lowest ones near by, a little ahead of them, and
+// steps aside for bombs: to the best of a few places close to where it stands.
+function person(s, me) {
+  const look = () => ({ foes: s.aliens.filter((a) => a.alive).map((a) => ({ x: a.x + CELL_W / 2, y: a.y })), bombs: s.bombs.map((b) => ({ of: b, x: b.x, y: b.y, vx: b.vx, vy: b.smart ? 3.9 : 3 })), pace: (s.dir * 10) / s.every })
+  let off = 0
+  return (i, hands) => {
+    const seen = me.see(look)
+    if (i % 60 === 0) off = me.off(6)
+    if (seen && i % 6 === 0 && !me.slips()) {
+      const x = s.gun.x + GUN_W / 2, time = (b) => (GUN_Y + 10 - b.y) / b.vy - me.late
+      const risks = me.next(seen.bombs.filter((b) => b.y > 250 && Math.abs(b.x - x) < 130), time).map((b) => ({ x: b.x + b.vx * me.late, t: Math.max(0, time(b)) }))
+      const near = (a) => Math.abs(a.x - x) - a.y * 1.5, foe = seen.foes.map((a) => ({ x: a.x + seen.pace * ((GUN_Y - a.y) / 8 + me.late), y: a.y })).sort((a, b) => near(a) - near(b))[0]
+      const aim = (foe?.x ?? W / 2) + off
+      const cost = (to) => risks.reduce((sum, r) => sum + (Math.abs(to - r.x) < GUN_W / 2 + 12 ? 12 - Math.abs(to - r.x) / 6 + Math.max(0, Math.abs(to - x) / 5 - r.t) / 10 : 0) + ((x - r.x) * (to - r.x) < 0 && r.t < 30 ? 8 : 0), Math.abs(to - aim) / 60)
+      const to = risks.length ? [0, -30, 30, -60, 60, -100, 100].map((d) => x + d).filter((v) => v >= 43 && v <= W - 43).sort((a, b) => cost(a) - cost(b))[0] : aim
+      me.way('left', 'right', to - x, 5, 8)
+    }
+    hands.left = !!me.down.left; hands.right = !!me.down.right
+  }
+}
+fair(ok, DIFFICULTIES, (cfg, seed, who) => {
+  const s = newRun(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...quiet, fire: true }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right'])
+  let i = 0
+  for (; i < 60 * 1200 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
+  return { won: s.won, seconds: i / 60 }
+})
+{
+  const s = newRun(DIFFICULTIES.Easy, dice(4)); toWave(s, GOAL); s.score = 700; s.lives = 2; for (const a of s.aliens) a.alive = false; step(s, quiet, none)
+  ok(`wave ${GOAL} is the win, and the next one is there already`, s.won && !s.over && s.wave === GOAL + 1 && left(s) === ALL)
+  for (let i = 0; i < 60; i++) step(s, quiet, none)
+  ok('it goes on with the score and the cannons there are', s.score === 700 && s.lives === 2 && !s.over)
+}
+{
+  const bombs = (low) => { // one row alone, its feet so far above the cannon
+    const s = newRun({ ...DIFFICULTIES.Hard, shootChance: 1 }, dice(4)); let n = 0
+    for (const a of s.aliens) { a.alive = a.r === 4; a.y = GUN_Y - low - CELL_H }
+    for (let i = 0; i < 600; i++) { s.dir = Math.sign(400 - s.aliens[49].x) || 1; for (const a of s.aliens) a.y = GUN_Y - low - CELL_H; step(s, quiet, (w) => { if (w === 'bomb') n++ }) }
+    return n
+  }
+  ok('nobody drops a bomb from right above the cannon', bombs(ROOM + 5) > 5 && bombs(ROOM - 5) === 0)
 }
 
 /* ── What a hit does ─────────────────────────────── */
