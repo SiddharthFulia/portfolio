@@ -41,7 +41,7 @@ export function makeEngine({ box, video, painting, onSay }) {
   if (!painter) sheet(openPlain)
 
   let mode = 'painting', look = lookOf('prism'), W = 1, H = 1, seen = true, frame = 0, before = 0, closed = false
-  let room = [0, 0, 0], grown = 0, answered = -1, heardAt = -1e9, shown = -1, turned = 0, bright = 0.5, watch = 0, hands = null, mirrored = true
+  let room = [0, 0, 0], grown = 0, lift = 1, answered = -1, heardAt = -1e9, shown = -1, turned = 0, bright = 0.5, watch = 0, hands = null, mirrored = true
   let level = getTier() === 'low' ? 2 : getTier() === 'mid' ? 1 : 0, times = [], calm = 0, lure = { x: 0, y: 0, pull: 0, want: 0 }
   let said = {}, hint = null, hintAt = 0, away = 0, clock = 0, keepPainting = true, rest = 0, pinched = false, settled = 0
   const stats = { late: 0, pictures: 0 }
@@ -89,7 +89,7 @@ export function makeEngine({ box, video, painting, onSay }) {
   function tell(now, scene) {
     if (mode !== 'camera' || said.camera !== 'running') return
     if (scene.events.some((e) => e.kind === 'release')) pinched = true
-    const want = scene.count > 1 ? (pinched ? null : 'pinch') : scene.count === 1 ? 'one' : bright < 0.13 ? 'dark' : 'none'
+    const want = bright < (scene.count ? 0.05 : 0.17) ? 'dark' : scene.count > 1 ? (pinched ? null : 'pinch') : scene.count === 1 ? 'one' : 'none'
     if (want !== hint) { hint = want; hintAt = now }
     const since = now - hintAt
     if (want === 'pinch') { say({ hint: since > 6000 && since < 14000 ? want : null }); return }
@@ -107,9 +107,11 @@ export function makeEngine({ box, video, painting, onSay }) {
     if (!still.matches) dust.step(scene, look, dt)
     else scene.rings.forEach((r) => { r.r = r.size * 1.6 })          // a glow that fades instead of a wave
     room = room.map((v, i) => v + (ROOM[mode][i] - v) * (1 - Math.exp(-dt / 0.35)))
+    // In a dim room the picture is made brighter, or the visitor would not see their own hands.
+    lift += ((mode === 'camera' ? Math.min(5, Math.max(1, 0.3 / Math.max(0.03, bright))) : 1) - lift) * (1 - Math.exp(-dt / 0.6))
     lure.pull += (lure.want - lure.pull) * (1 - Math.exp(-dt / 0.12))
     if (!still.matches) clock += dt
-    painter.draw(scene, { look, dust: still.matches ? null : dust, rect: wide.rect, mirrored: mode === 'camera' && mirrored, dark: room[0], lit: room[1], lamp: room[2], time: still.matches ? 2.2 : clock, T: mode === 'camera' ? T : 0, lure: mode === 'painting' ? lure : null })
+    painter.draw(scene, { look, dust: still.matches ? null : dust, rect: wide.rect, mirrored: mode === 'camera' && mirrored, dark: room[0], lit: room[1], lamp: room[2], lift, time: still.matches ? 2.2 : clock, T: mode === 'camera' ? T : 0, lure: mode === 'painting' ? lure : null })
     if (real) { if (mode === 'painting') hum.hush(); else hum.follow(scene.hum, scene.events); tell(now, scene) }
     engine.scene = scene; engine.T = T; engine.at = wide.at
     stats.pictures++

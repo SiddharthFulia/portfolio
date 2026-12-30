@@ -163,7 +163,7 @@ export function openPainter(canvas) {
     /** The times of the pictures that are kept, oldest first. */
     kept: () => film.map((f) => f.t).filter((t) => t >= 0).sort((a, b) => a - b),
     forget: () => film.forEach((f) => { f.t = -1 }),
-    draw(scene, { look, dust, rect, mirrored, dark, lit, lamp, time, T, lure, grain = 0.018 }) {
+    draw(scene, { look, dust, rect, mirrored, dark, lit, lamp, lift = 1, time, T, lure, grain = 0.018 }) {
       if (lost) return
       collect(scene, look, dust, time)
       const rings = ringsOf(scene)
@@ -205,7 +205,7 @@ export function openPainter(canvas) {
       look2d(0, picture.tex); look2d(1, targets[0].tex); look2d(2, targets[1].tex); look2d(3, targets[3].tex)
       gl.uniform1i(at.uPicture, 0); gl.uniform1i(at.uLight, 1); gl.uniform1i(at.uNear, 2); gl.uniform1i(at.uFar, 3)
       gl.uniform2f(at.uBox, box.w, box.h); gl.uniform4f(at.uRect, rect.x, rect.y, rect.w, rect.h)
-      gl.uniform1f(at.uMirror, mirrored ? 1 : 0); gl.uniform1f(at.uDark, dark); gl.uniform1f(at.uLit, lit); gl.uniform1f(at.uLamp, lamp); gl.uniform1f(at.uHas, picture.t >= 0 && rect.w ? 1 : 0)
+      gl.uniform1f(at.uMirror, mirrored ? 1 : 0); gl.uniform1f(at.uDark, dark); gl.uniform1f(at.uLit, lit); gl.uniform1f(at.uLamp, lamp); gl.uniform1f(at.uLift, lift); gl.uniform1f(at.uHas, picture.t >= 0 && rect.w ? 1 : 0)
       gl.uniform1f(at.uTime, time % 1000); gl.uniform1f(at.uGrain, grain); gl.uniform1f(at.uScale, Math.max(1, box.h / 700)); gl.uniform4fv(at.uRings, rings)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     },

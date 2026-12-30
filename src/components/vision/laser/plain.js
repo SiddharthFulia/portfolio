@@ -40,7 +40,7 @@ export function openPlain(canvas) {
     keep(from, t) { source = from; taken = t },
     kept: () => (taken >= 0 ? [taken] : []),
     forget() { source = null; taken = -1 },
-    draw(scene, { look, dust, rect, mirrored, dark, time }) {
+    draw(scene, { look, dust, rect, mirrored, dark, lift = 1, time }) {
       c.setTransform(box.sharp, 0, 0, box.sharp, 0, 0)
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1
       c.fillStyle = '#07070c'; c.fillRect(0, 0, box.w, box.h)
@@ -48,7 +48,11 @@ export function openPlain(canvas) {
         c.save()
         if (mirrored) { c.translate(rect.x * 2 + rect.w, 0); c.scale(-1, 1) }
         c.globalAlpha = Math.min(1, Math.sqrt(dark) + 0.06)
-        try { c.drawImage(source, rect.x, rect.y, rect.w, rect.h) } catch { /* no picture yet */ }
+        try {
+          c.drawImage(source, rect.x, rect.y, rect.w, rect.h)
+          c.globalCompositeOperation = 'lighter'
+          for (let more = lift - 1; more > 0.05; more--) { c.globalAlpha = Math.min(1, more) * (Math.sqrt(dark) + 0.06); c.drawImage(source, rect.x, rect.y, rect.w, rect.h) }
+        } catch { /* no picture yet */ }
         c.restore()
       }
       c.globalCompositeOperation = 'lighter'; c.lineCap = c.lineJoin = 'round'
