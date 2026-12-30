@@ -15,12 +15,13 @@
 // stream a field came from.
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
-import { Segmented, Tag } from 'antd'
+import { Tag } from 'antd'
 import {
   ApiOutlined, ReloadOutlined, DashboardOutlined, WarningOutlined,
   BarsOutlined,
 } from '@ant-design/icons'
 import { Button } from '../ui'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import { apiCatalog, apiUsage } from '../../api/ai'
 import ApisOverview from './apis/ApisOverview'
 import ApisTable    from './apis/ApisTable'
@@ -184,13 +185,14 @@ export default function ApisTab() {
           </Tag>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <Segmented
-            size="small"
+          <CategoryRail
+            small
+            label="View"
             value={view}
             onChange={setView}
             options={[
-              { value: 'overview', label: <span className="inline-flex items-center gap-1"><DashboardOutlined /> Overview</span> },
-              { value: 'detail',   label: <span className="inline-flex items-center gap-1"><BarsOutlined /> Detail</span>, disabled: !selected },
+              { key: 'overview', label: <span className="inline-flex items-center gap-2"><DashboardOutlined aria-hidden /> Overview</span> },
+              { key: 'detail', label: <span className="inline-flex items-center gap-2"><BarsOutlined aria-hidden /> Detail</span>, disabled: !selected, title: selected ? undefined : 'Pick an endpoint first' },
             ]}
           />
           <Button
@@ -212,32 +214,8 @@ export default function ApisTab() {
 
       {/* ── Category filter chips ────────────────────────────── */}
       {!catalogMissing && (
-        <div className="flex flex-wrap gap-1.5">
-          {categories.map(c => {
-            const active = category === c
-            const count = c === 'All'
-              ? allRows.length
-              : allRows.filter(r => (r.category || '').toLowerCase() === c.toLowerCase()).length
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCategory(c)}
-                className={[
-                  'px-2.5 py-1 rounded-full border font-mono text-[10px] transition-colors flex items-center gap-1.5 font-bold',
-                  active
-                    ? 'bg-amber-500/15 border-amber-400/40 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
-                    : 'bg-ink-1/[0.02] border-line text-ink-2 hover:text-ink-1 hover:border-line-strong',
-                ].join(' ')}
-              >
-                {c}
-                <span className={active ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
-                  {count}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        <CategoryRail small marks={false} label="Category" unit={['endpoint', 'endpoints']} value={category} onChange={setCategory}
+          options={categories.map((c) => ({ key: c, label: c, count: c === 'All' ? allRows.length : allRows.filter((r) => (r.category || '').toLowerCase() === c.toLowerCase()).length }))} />
       )}
 
       {/* ── Body ─────────────────────────────────────────────── */}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { Modal, InputNumber, Select, Tabs, Segmented, Input, Pagination } from 'antd'
+import { Modal, InputNumber, Select, Tabs, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
 import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeSandboxOutlined } from '@ant-design/icons'
 import {
@@ -7,6 +7,7 @@ import {
   XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts'
 import VaultGate from '../components/VaultGate'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { AutoLoad, Bone, NearVideo, WorkerPulse, useAutoLoad } from '../components/ui'
 import DbExplorer from '../components/settings/DbExplorer'
 import KeepAliveTab from '../components/settings/KeepAliveTab'
@@ -23,7 +24,6 @@ import {
 import useQueryState from '../hooks/useQueryState'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { followText } from '../components/effects/follow-text'
-import '../styles/picked.css'
 
 // /settings — Vault-gated admin dashboard. Intentionally NOT in the public
 // nav; only the password-holder navigates here directly. Mirrors the
@@ -58,11 +58,23 @@ function fmtDate(iso) {
   return `${d.toLocaleDateString()} ${d.toTimeString().slice(0, 8)}`
 }
 
+const withIcon = (Icon, label) => <span className="inline-flex items-center gap-2"><Icon aria-hidden />{label}</span>
+const TABS = [
+  { key: 'overview', label: withIcon(DashboardOutlined, 'Overview') },
+  { key: 'storage', label: withIcon(FolderOpenOutlined, 'Storage') },
+  { key: 'visualize', label: withIcon(BarChartOutlined, 'Visualize') },
+  { key: 'database', label: withIcon(DatabaseOutlined, 'Database') },
+  { key: 'apis', label: withIcon(ApiOutlined, 'APIs') },
+  { key: 'cloudinary', label: withIcon(CloudServerOutlined, 'Cloudinary') },
+  { key: 'keepalive', label: withIcon(ThunderboltOutlined, 'Keep-alive') },
+  { key: 'agents', label: withIcon(RobotOutlined, 'Agents') },
+]
+
 function SettingsInner() {
   // ?tab= mirrors the active Tabs key so refreshing or sharing the URL
   // preserves which pane the user was viewing. Defaults to 'overview',
   // which is omitted from the URL so /settings stays clean.
-  const [tab, setTab] = useQueryState('tab', 'overview', { allowed: ['overview', 'storage', 'visualize', 'database', 'apis', 'cloudinary', 'keepalive', 'agents'] })
+  const [tab, setTab] = useQueryState('tab', 'overview', { allowed: TABS.map((t) => t.key) })
   const [server, setServer] = useState(null)
   const [dbStats, setDbStats] = useState(null)
   const [diskStats, setDiskStats] = useState(null)
@@ -347,12 +359,13 @@ function SettingsInner() {
         </header>
 
         <Tabs
+          id="settings"
           activeKey={tab}
           onChange={setTab}
+          renderTabBar={() => <CategoryRail kind="tabs" small label="Settings" panelId={`settings-panel-${tab}`} options={TABS} value={tab} onChange={setTab} className="mb-6" />}
           items={[
             {
               key: 'overview',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><DashboardOutlined /> Overview</span>,
               children: (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <ServerCard   data={server}  loading={serverLoading} />
@@ -373,37 +386,30 @@ function SettingsInner() {
             },
             {
               key: 'storage',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><FolderOpenOutlined /> Storage</span>,
               children: <StorageCard data={diskStats} loading={diskLoading} />,
             },
             {
               key: 'visualize',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><BarChartOutlined /> Visualize</span>,
               children: <VisualizeTab pollMs={pollMs} />,
             },
             {
               key: 'database',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><DatabaseOutlined /> Database</span>,
               children: <DbExplorer />,
             },
             {
               key: 'apis',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><ApiOutlined /> APIs</span>,
               children: <ApisTab />,
             },
             {
               key: 'cloudinary',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><CloudServerOutlined /> Cloudinary</span>,
               children: <CloudinaryTab />,
             },
             {
               key: 'keepalive',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><ThunderboltOutlined /> Keep-alive</span>,
               children: <KeepAliveTab />,
             },
             {
               key: 'agents',
-              label: <span className="text-sm inline-flex items-center gap-1.5"><RobotOutlined /> Agents</span>,
               children: <AgentsTab />,
             },
           ]}
@@ -551,16 +557,7 @@ function VisualizeTab({ pollMs }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="text-[10px] uppercase tracking-wider text-ink-3">Window</span>
-          <Segmented
-            size="small"
-            value={days}
-            onChange={(v) => setDays(Number(v))}
-            options={[
-              { value: 7,  label: '7d' },
-              { value: 14, label: '14d' },
-              { value: 30, label: '30d' },
-            ]}
-          />
+          <CategoryRail small label="Window" value={days} onChange={setDays} options={[7, 14, 30].map((d) => ({ key: d, label: `${d} days` }))} />
         </div>
         {loading && (
           <span className="text-[10px] uppercase tracking-wider text-ink-3 flex items-center gap-1">
@@ -1375,13 +1372,8 @@ function CloudinaryTab() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Type</span>
-            <Segmented size="small" value={resourceType}
-              onChange={(v) => setResourceType(v)}
-              options={[
-                { label: 'Video', value: 'video' },
-                { label: 'Image', value: 'image' },
-                { label: 'Raw',   value: 'raw'   },
-              ]} />
+            <CategoryRail small label="Type" value={resourceType} onChange={setResourceType}
+              options={[{ key: 'video', label: 'Video' }, { key: 'image', label: 'Image' }, { key: 'raw', label: 'Raw' }]} />
             <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3 ml-2">Prefix</span>
             <input value={prefix}
               onChange={(e) => setPrefix(e.target.value)}

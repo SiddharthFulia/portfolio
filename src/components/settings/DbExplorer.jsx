@@ -14,7 +14,7 @@
 // visible to the user.
 
 import { useEffect, useMemo, useState, useRef } from 'react'
-import { Tabs, Pagination, Select, Empty, Tag, Tooltip, Input, Segmented } from 'antd'
+import { Tabs, Pagination, Select, Empty, Tag, Tooltip, Input } from 'antd'
 import {
   DatabaseOutlined, ReloadOutlined, SearchOutlined, ThunderboltOutlined,
   CodeOutlined, BulbOutlined, SafetyOutlined, RightOutlined,
@@ -30,6 +30,7 @@ import {
   Tooltip as RTooltip,
 } from 'recharts'
 import { Button } from '../ui'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import DonutChart from './apis/charts/PieChart'
 import ChartLegend from './apis/charts/ChartLegend'
 import { fmtAxis } from './apis/charts/LineChart'
@@ -121,6 +122,10 @@ function cellTitle(v) {
   const s = typeof v === 'object' ? JSON.stringify(v) : String(v)
   return s.length > 30 && (typeof v === 'object' || s.length <= 200) ? s.slice(0, 1000) : undefined
 }
+
+const withIcon = (Icon, label) => <span className="inline-flex items-center gap-2"><Icon aria-hidden />{label}</span>
+const QUERY_TABS = [{ key: 'ask', label: withIcon(BulbOutlined, 'Ask in English') }, { key: 'sql', label: withIcon(CodeOutlined, 'Write SQL') }]
+const ROW_VIEWS = [{ key: 'chart', label: withIcon(BarChartOutlined, 'Chart') }, { key: 'table', label: withIcon(TableOutlined, 'Table') }]
 
 export default function DbExplorer() {
   // ── Schema (left pane) ──────────────────────────────────────
@@ -461,13 +466,13 @@ export default function DbExplorer() {
           {queryOpen && (
             <div ref={queryPanelRef} className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.04] p-3">
               <Tabs
-                size="small"
+                id="db-query"
                 activeKey={queryTab}
                 onChange={setQueryTab}
+                renderTabBar={() => <CategoryRail kind="tabs" small label="Ways to ask" panelId={`db-query-panel-${queryTab}`} options={QUERY_TABS} value={queryTab} onChange={setQueryTab} className="mb-3" />}
                 items={[
                   {
                     key: 'ask',
-                    label: <span className="text-xs inline-flex items-center gap-1"><BulbOutlined /> Ask in English</span>,
                     children: (
                       <div className="space-y-2">
                         <Input.TextArea
@@ -531,7 +536,6 @@ export default function DbExplorer() {
                   },
                   {
                     key: 'sql',
-                    label: <span className="text-xs inline-flex items-center gap-1"><CodeOutlined /> Write SQL</span>,
                     children: (
                       <div className="space-y-2">
                         <Input.TextArea
@@ -620,15 +624,7 @@ function ResultViewer({ result, chart }) {
         {cols.length > 0 && <span>· {cols.length} cols</span>}
         {chartOk && (
           <div className="ml-auto">
-            <Segmented
-              size="small"
-              value={view}
-              onChange={(v) => setView(v)}
-              options={[
-                { value: 'chart', label: <span className="inline-flex items-center gap-1"><BarChartOutlined /> Chart</span> },
-                { value: 'table', label: <span className="inline-flex items-center gap-1"><TableOutlined /> Table</span> },
-              ]}
-            />
+            <CategoryRail small label="Show the rows as" value={view} onChange={setView} options={ROW_VIEWS} />
           </div>
         )}
       </div>

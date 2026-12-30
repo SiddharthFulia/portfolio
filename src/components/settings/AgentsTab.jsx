@@ -21,7 +21,7 @@
 // guard is needed here — if the tab renders, the user is authed.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Segmented, Input, Collapse, Tooltip } from 'antd'
+import { Input, Collapse, Tooltip } from 'antd'
 import {
   RobotOutlined, SendOutlined, ReloadOutlined, DatabaseOutlined,
   ClusterOutlined, ClockCircleOutlined, ThunderboltOutlined,
@@ -29,6 +29,7 @@ import {
 } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import { Button } from '../ui'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import { notice } from '../../lib/notice'
 import { parseTable, splitBlocks, splitRow } from '../swarm/lib/blocks'
 import { readAnswer } from '../../lib/plainError'
@@ -41,9 +42,9 @@ const MODEL_KEY   = 'sid-oracle-model-v1'
 // on the BE (services/agents/systemOracle.js); anything else silently runs
 // on the default.
 const MODELS = [
-  { value: 'openai/gpt-oss-120b',   label: 'GPT-OSS 120B', hint: 'Most powerful · default' },
-  { value: 'openai/gpt-oss-20b',    label: 'GPT-OSS 20B',  hint: 'Balanced' },
-  { value: 'qwen/qwen3.8-27b',      label: 'Qwen 27B',     hint: 'Different take' },
+  { key: 'openai/gpt-oss-120b',   label: 'GPT-OSS 120B', title: 'Most powerful · default' },
+  { key: 'openai/gpt-oss-20b',    label: 'GPT-OSS 20B',  title: 'Balanced' },
+  { key: 'qwen/qwen3.8-27b',      label: 'Qwen 27B',     title: 'Different take' },
 ]
 
 const SUGGESTED = [
@@ -227,9 +228,9 @@ export default function AgentsTab() {
     try {
       const saved = localStorage.getItem(MODEL_KEY)
       // Groq deprecated Llama 3.x — coerce any stale saved id to a valid one.
-      const valid = MODELS.some(m => m.value === saved)
-      return valid ? saved : MODELS[0].value
-    } catch { return MODELS[0].value }
+      const valid = MODELS.some(m => m.key === saved)
+      return valid ? saved : MODELS[0].key
+    } catch { return MODELS[0].key }
   })
   useEffect(() => { try { localStorage.setItem(MODEL_KEY, model) } catch {} }, [model])
 
@@ -527,15 +528,7 @@ export default function AgentsTab() {
             </p>
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-2">
-            <Segmented
-              size="small"
-              value={model}
-              onChange={setModel}
-              options={MODELS.map(m => ({
-                value: m.value,
-                label: <Tooltip title={m.hint}><span className="text-[11px]">{m.label}</span></Tooltip>,
-              }))}
-            />
+            <CategoryRail small label="Model" value={model} onChange={setModel} options={MODELS} />
             <Tooltip title="Reset thread">
               <Button
                 variant="ghost"
