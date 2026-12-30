@@ -14,8 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { onto, openHands } from './index.js'
 
 const OFF = { state: 'off', reason: null, part: 0 }
-const LOST = 3000, DARK = 0.05, SLOW = 90
-
+const LOST = 3000, DARK = 0.05, SLOW = 130, QUICK = 90       // ms
 const NONE = []
 
 /** also: ['face', 'pose'], a list that stays the same one. */
@@ -38,7 +37,7 @@ export default function useHands({ hands = 2, also = NONE } = {}) {
       const c = sheet.current
       behind += (latency - behind) * 0.1
       if (c && picture) {
-        c.hidden = behind > SLOW
+        c.hidden = behind > (c.hidden ? QUICK : SLOW)
         if (!c.hidden) {
           if (c.width !== picture.width || c.height !== picture.height) { c.width = picture.width; c.height = picture.height }
           c.style.transform = mirrored ? 'scaleX(-1)' : ''

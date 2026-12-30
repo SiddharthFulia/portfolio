@@ -1,7 +1,7 @@
 // The drawing: strokes that are kept as lines and not as pixels, so they stay
 // sharp in every size and can be taken back one by one. Several pens at once,
 // each with its own key.
-import { clean } from './paper'
+import { clean } from './paper.js'
 
 const TAIL = 60       // ms at the end of a stroke that belong to opening the fingers
 const AGAIN = 450     // ms in which a pen that was lost goes on where it was

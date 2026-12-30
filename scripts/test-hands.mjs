@@ -6,6 +6,7 @@
 import { onto } from '../src/lib/hands/fit.js'
 import { PINCH_ON, gestureOf, pinchOf, sizeOf, straightness } from '../src/lib/hands/reading.js'
 import { makeTracker } from '../src/lib/hands/tracker.js'
+import { makeStrokes } from '../src/components/vision/hand/strokes.js'
 import { catGesture, hamGesture, lastFace, steady } from '../src/components/vision/gestures.js'
 
 let bad = 0
@@ -218,6 +219,29 @@ function follow(film, opts = {}) {
   const remember = lastFace(1200)
   remember(face, 0)
   ok('a face behind a hand is remembered for a moment, not longer', remember(null, 1000).face === face && remember(null, 1300).face === null)
+}
+// ── The pens of the drawing ──────────────────────────────────────────────────
+{
+  // A canvas that only remembers how far each line runs in one go.
+  globalThis.window = { devicePixelRatio: 1 }; globalThis.ResizeObserver = class { observe() {} disconnect() {} }
+  let now = 0; performance.now = () => now
+  let jump = 0, x = 0, y = 0
+  const go = (a, b) => { jump = Math.max(jump, Math.hypot(a - x, b - y)); x = a; y = b }
+  const ctx = { setTransform() {}, clearRect() {}, beginPath() {}, stroke() {}, arc() {}, fill() {}, moveTo(a, b) { x = a; y = b }, quadraticCurveTo(_, __, a, b) { go(a, b) } }
+  const canvas = { clientWidth: 800, clientHeight: 500, width: 800, height: 500, getContext: () => ctx }
+  let count = 0
+  const pen = { color: '#fff', width: 6 }, paper = makeStrokes((n) => { count = n }); paper.attach(canvas)
+  for (let i = 0; i <= 60; i++) {
+    now = i * 33
+    for (const [id, p] of [[1, { x: 100 + i * 10, y: 150 }], [2, { x: 700 - i * 10, y: 160 }]]) if (i) paper.move(id, p); else paper.down(id, p, pen)
+  }
+  ok('two hands draw across each other: two lines, no jump from one to the other', count === 2 && jump < 25, `longest piece ${jump.toFixed(0)} px`)
+  paper.up(1, 'lost'); now += 200; paper.down(1, { x: 715, y: 150 }, pen); now += 33; paper.move(1, { x: 725, y: 150 })
+  ok('a hand that was not found for a moment goes on with its line', count === 2)
+  paper.up(1, 'lost'); now += 900; paper.down(1, { x: 500, y: 300 }, pen)
+  ok('after a longer while it begins a new one', count === 3)
+  paper.up(1, 'open'); paper.up(2, 'open'); paper.undo(); paper.undo()
+  ok('back takes one line at a time, clear takes all', count === 1 && (paper.clear(), count === 0) && !paper.held.length)
 }
 console.log(bad ? `${bad} BAD` : 'all right')
 process.exit(bad ? 1 : 0)
