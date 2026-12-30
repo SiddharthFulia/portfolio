@@ -123,6 +123,7 @@ const sorted = (v) => [...v].sort((a, b) => { const [x, y] = [JSON.stringify(a),
  *   nothing        exactly the same
  *   "any order"    a list whose order does not matter
  *   "any order inside too"   neither does the order in each of its lists
+ *   "any order inside"       the lists have their order, but not what is in them
  *   (got, want, input) => true   for tasks with several right answers
  */
 export function sameAnswer(problem, got, want, input) {
@@ -130,6 +131,7 @@ export function sameAnswer(problem, got, want, input) {
   if (/^(tree|list)$/.test(call.gives)) { got ??= []; want ??= [] } // no first node: an empty one
   if (typeof same === 'function') { try { return !!same(got, want, input) } catch { return false } }
   if (!same || !Array.isArray(got) || !Array.isArray(want)) return equal(got, want)
+  if (same === 'any order inside') return equal(got.map((x) => (Array.isArray(x) ? sorted(x) : x)), want.map((x) => (Array.isArray(x) ? sorted(x) : x)))
   if (same === 'any order inside too') return equal(sorted(got.map((x) => (Array.isArray(x) ? sorted(x) : x))), sorted(want.map((x) => (Array.isArray(x) ? sorted(x) : x))))
   return equal(sorted(got), sorted(want))
 }

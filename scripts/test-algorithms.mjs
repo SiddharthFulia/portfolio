@@ -5,6 +5,7 @@
 //   … node scripts/test-algorithms.mjs --changed                   what git sees as new or changed
 //   --no-compile   leaves out Java and C++
 //   --show         prints the steps of the first example
+//   --loud         with the made-up solution that prints and fails all the time
 //
 // For each approach: the examples and named cases in every language, 200 random
 // inputs in JavaScript and Python and 24 in Java and C++, compared with the simplest
@@ -19,10 +20,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { dice, parse, problemWith, sameAnswer, typed } from '../src/algorithms/code/values.js'
 import { program, starter } from '../src/algorithms/code/programs.js'
-import { STANDARD } from '../src/algorithms/code/languages.js'
+import { STANDARD, withoutMarks } from '../src/algorithms/code/languages.js'
 import { PICTURES } from '../src/algorithms/pictures.js'
 import { SECTIONS } from '../src/algorithms/sections.js'
-import { fitTests, testsOf } from '../src/algorithms/code/tests.js'
+import { isRight, testsFor, testsOf } from '../src/algorithms/code/tests.js'
+import { ROOM } from '../src/algorithms/code/room.js'
 import { LIMITS } from '../src/algorithms/run/limits.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
 import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
@@ -31,7 +33,7 @@ import { MOST_STEPS, runSteps } from '../src/algorithms/scene/run.js'
 import { spell } from '../src/algorithms/scene/words.js'
 import { checkText, holeIn, sameSamples, twins } from './algorithms/check-text.mjs'
 import { allProblems } from './algorithms/files.mjs'
-import { FIXTURES } from './algorithms/fixtures.mjs'
+import { FIXTURES, LOUD } from './algorithms/fixtures.mjs'
 import { compilers, countWork, runCpp, runJava, runJs, runPython, turnToCompile } from './algorithms/run-code.mjs'
 
 const args = process.argv.slice(2), flags = new Set(args.filter((a) => a.startsWith('--'))), names = args.filter((a) => !a.startsWith('--'))
@@ -147,6 +149,7 @@ const thorough = names.length || changed
 const LARGE = { simple: thorough ? 20000 : 1500, js: 500, python: 1500 }
 // Other programs on this machine make a good solution slow. What misses nothing but
 // its time runs again when the rest is done, alone, and the best run counts.
+const SERVICE = 1000 // letters: more were stopped by the real compiler service
 const RUNS = 3
 const largeRun = (p, way) => new Promise((done) => {
   const got = [], w = new Worker(new URL('./algorithms/large-worker.mjs', import.meta.url), { workerData: { file: pathToFileURL(p.file).href, way, ms: way ? (thorough ? 3000 : 1500) : LARGE.simple } })
@@ -323,12 +326,16 @@ for (const p of sound) {
     const wants = checkLarge(p, tests, ran.get(p)), a = p.approaches.at(-1)
     const some = tests.map((t, i) => [t.input, wants[i]]).filter(([, w]) => w !== undefined)
     if (a.code.python && some.length) jobs.python.push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: some.map((x) => x[0]), wants: some.map((x) => x[1]), slow: LARGE.python })
-    for (const lang of ['java', 'cpp']) if (a.code[lang]) {
-      const fits = fitTests(lang, p, a.code[lang], tests)
-      if (!fits) { fail(p.slug, `${lang}: the code and the tests do not fit into 20 KB`); continue }
-      jobs[lang].push({ key: `${p.slug}/${a.id}, large tests`, p, a, inputs: fits.map((t) => t.input), wants: runJs(p, a.code.js, fits.map((t) => t.input)).map((r) => r.out) })
-    }
   }
+}
+// Just what a visitor's press sends out: all tests in one program of 20 KB that prints below 1,000 letters.
+for (const p of asked) for (const lang of ['java', 'cpp']) {
+  const a = p.approaches?.at(-1)
+  if (!a?.code?.[lang]) continue
+  const all = testsOf(p), fits = await testsFor(lang, p, withoutMarks(a.code[lang]).text, all, (list) => runJs(p, a.code.js, list.map((t) => t.input)).map((r, i) => ({ ...list[i], want: r.out })))
+  if (!fits) { fail(p.slug, `${lang}: the code and the tests do not fit into 20 KB`); continue }
+  if (all.some((t) => t.group === 'large') && !fits.some((t) => t.group === 'large')) fail(p.slug, `${lang}: no large test is left, their inputs or answers are too long`)
+  jobs[lang].push({ key: `${p.slug}/${a.id}, a visitor's tests`, p, a, inputs: fits.map((t) => t.input), wants: fits.map((t) => t.want), room: ROOM.all })
 }
 // Problems made up for this script: every type, a class, trees and linked lists.
 if (!names.length && !changed) for (const p of FIXTURES) {
@@ -340,6 +347,7 @@ if (!names.length && !changed) for (const p of FIXTURES) {
     jobs[lang].push({ key: `${p.slug}/empty`, p, a: { code: { [lang]: starter(lang, p) } }, inputs: inputs.slice(0, 1), empty: true })
   }
 }
+if ((!names.length && !changed) || flags.has('--loud')) for (const lang of ['java', 'cpp']) jobs[lang].push({ key: LOUD.slug, p: LOUD, a: LOUD.approaches[0], inputs: LOUD.inputs, room: ROOM.all, loud: true })
 
 /* ── The other languages ── */
 const took = { js: Date.now() - began }
@@ -349,8 +357,10 @@ const runners = { python: runPython, ...(compile && compilers.java && { java: ru
 function complaint(job, got) {
   const { inputs, wants } = job.wants ? job : wantOf.get(job.p) ?? {}
   if (!got) return { late: true, text: 'no answer' }
-  const i = got.findIndex((r, n) => !r.late && (r.error || (!job.empty && !sameAnswer(job.p, r.out, wants[n], inputs[n]))))
-  if (i >= 0) return { text: got[i].error ?? `${spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}` }
+  if (job.loud) { const text = LOUD.fault(got); return text && { text } }
+  if (job.room && got.printed > SERVICE) return { text: `prints ${got.printed} letters, the compiler service stops a program at about ${SERVICE}` }
+  const i = got.findIndex((r, n) => !r.late && (r.error || (!job.empty && !isRight(job.p, r, wants[n], inputs[n]))))
+  if (i >= 0) return { text: got[i].error ?? `${got[i].mark ? 'another long answer' : spell(got[i].out)} for ${spell(Object.values(inputs[i]))}, not ${spell(wants[i])}` }
   const stopped = got.find((r) => r.late), most = Math.max(...got.map((r) => r.ms ?? 0))
   if (stopped) return { late: true, text: stopped.error }
   return most > job.slow ? { late: true, text: `${Math.round(most)} ms in the best of ${RUNS} runs, ${job.slow} are allowed` } : null

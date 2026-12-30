@@ -1,9 +1,85 @@
+import { ROOM, howOf } from '../room.js'
 import { fieldsOf, given, inner, isClass, isNode, isVoid, json, real, some, typeOf, verbCall, verbs } from './shared.js'
 
 const TYPES = { int: 'int', long: 'long long', double: 'double', bool: 'bool', string: 'string', char: 'char', tree: 'TreeNode*', list: 'ListNode*' }
 const EMPTY = { int: '0', long: '0', double: '0', bool: 'false', string: '""', char: "' '", tree: 'nullptr', list: 'nullptr' }
 const type = (t, std = '') => { const { base, depth } = typeOf(t); return `${std}vector<`.repeat(depth) + (base === 'string' ? std : '') + TYPES[base] + '>'.repeat(depth) }
 const blank = (t) => { const { base, depth } = typeOf(t); return depth ? '{}' : EMPTY[base] }
+
+// What goes out of the sandbox, see code/room.js. The solution writes to std::cout and
+// std::cerr of its own, and what C functions such as printf write goes to a small file.
+const tell = (token, room, tests, how) => `int left = ${room}, open = ${tests}, spare = ${ROOM.prints}, real = 1, prints = -1;
+long long lost = 0;
+bool told = false;
+std::string said;
+std::string base(unsigned long long n, std::size_t wide) { std::string s; do s += "0123456789abcdefghijklmnopqrstuvwxyz"[n % 36]; while (n /= 36); while (s.size() < wide) s += '0'; std::reverse(s.begin(), s.end()); return s; }
+std::string time(std::chrono::steady_clock::time_point start) { return base(std::min<long long>(46655, std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count() / 100), 3); }
+void line(std::string s) { s += '\\n'; left -= s.size(); for (std::size_t at = 0; at < s.size();) { auto n = ::write(real, s.data() + at, s.size() - at); if (n <= 0) break; at += n; } }
+int room() { return left - ${ROOM.least} * open - (told ? ${ROOM.end} : ${ROOM.end + ROOM.error}); }
+char plain(int c) { return c > 31 && c < 127 ? c : c == 9 ? ' ' : '?'; }
+void print(char kind) {
+  int n = std::min<int>(said.size(), std::min(spare, room()) - 2);
+  if (n >= 0) { line(kind + said.substr(0, n)); spare -= n + 2; }
+  lost += (int)said.size() - std::max(0, n);
+  said.clear();
+}
+void put(int c) {
+  if (c == '\\r') return;
+  if (spare < 3) lost++;
+  else if (c == '\\n') print('>');
+  else { said += plain(c); if ((int)said.size() > spare - 3) print('<'); }
+}
+void printed() {
+  char some[512];
+  std::fflush(stdout);
+  for (int n; prints >= 0 && (n = ::read(prints, some, sizeof some)) > 0;) for (int i = 0; i < n; i++) put(some[i]);
+}
+struct Mine : std::streambuf { int overflow(int c) override { if (spare > 2 && said.empty()) printed(); if (c != EOF) put(c); return 0; } } mine;
+std::streambuf *out = nullptr, *err = nullptr;
+void begin() {
+  std::fflush(stdout);
+  real = ::dup(1);
+  int to = -1;
+  for (const char* name : {".prints", "/tmp/.prints"}) if (to < 0 && (to = ::open(name, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) { prints = ::open(name, O_RDONLY); ::unlink(name); }
+  if (to < 0) to = ::open("/dev/null", O_WRONLY);
+  if (to >= 0) { ::dup2(to, 1); ::close(to); }
+  out = std::cout.rdbuf(&mine); err = std::cerr.rdbuf(&mine);
+  line("@${token}");
+}
+void heard() { printed(); if (!said.empty()) print('<'); }
+void end() {
+  if (lost) line("." + base(lost, 1));
+  std::cout.rdbuf(out); std::cerr.rdbuf(err);
+  std::fflush(stdout); ::dup2(real, 1); ::close(prints); ::unlink(".prints");
+}
+struct Got { std::string text; unsigned mark; };
+unsigned sum(const std::string& s) { unsigned h = 2166136261u; for (unsigned char c : s) h = (h ^ c) * 16777619u; return h; }
+template <class T> std::string text(const T& x) { std::ostringstream out; show(out, x); return out.str(); }
+template <class T> unsigned mark(const T& x, const char*) { return sum(text(x)); }
+${how ? MARK_LISTS : ''}template <class T> Got got(const T& x) { return {text(x), mark(x, "${how}")}; }
+void answer(const std::string& took, const Got& got) {
+  heard();
+  open--;
+  line((int)got.text.size() + 5 <= room() ? "=" + took + got.text : "#" + took + base(got.mark, 7) + base(got.text.size(), 1));
+}
+void error(const std::string& took, char kind, const std::string& all) {
+  heard();
+  open--;
+  std::string head = "!" + took + kind + "0:", text;
+  int most = told ? std::min(40, room() - (int)head.size() - 1) : 120;
+  for (int i = 0; i < (int)all.size() && i < most; i++) text += plain(all[i]);
+  told = true;
+  line(head + text);
+}
+`
+const MARK_LISTS = `template <class T> unsigned mark(const std::vector<T>& x, const char* how) {
+  if (!*how) return sum(text(x));
+  unsigned all = 0;
+  std::string row;
+  for (const T& y : x) { unsigned h = mark(y, how + 1); all += h; row += std::to_string(h) + ","; }
+  return sum(*how == 's' ? std::to_string(all) + "," + std::to_string(x.size()) : row);
+}
+`
 
 const self = {
   id: 'cpp', name: 'C++', ext: 'cpp', runs: 'server', note: '//',
@@ -64,38 +140,44 @@ const self = {
     show: `template <class T> void show(std::ostream& out, const T& x) { out << x; }
 void show(std::ostream& out, bool x) { out << (x ? "true" : "false"); }
 void show(std::ostream& out, double x) { out << std::setprecision(12) << x; }
-void show(std::ostream& out, const std::string& x) { out << '"'; for (char c : x) { if (c == '"' || c == '\\\\') out << '\\\\'; out << c; } out << '"'; }
+void show(std::ostream& out, const std::string& x) { out << '"'; for (char c : x) { if (c == '"' || c == '\\\\') out << '\\\\' << c; else if ((unsigned char)c > 31) out << c; else { char odd[7]; std::snprintf(odd, 7, "\\\\u%04x", (unsigned char)c); out << odd; } } out << '"'; }
 void show(std::ostream& out, char x) { show(out, std::string(1, x)); }
 template <class A, class B> void show(std::ostream& out, const std::pair<A, B>& x);
 template <class T> void show(std::ostream& out, const std::vector<T>& x) { out << "["; bool first = true; for (T y : x) { out << (first ? "" : ","); show(out, y); first = false; } out << "]"; }
 template <class A, class B> void show(std::ostream& out, const std::pair<A, B>& x) { out << "["; show(out, x.first); out << ","; show(out, x.second); out << "]"; }
 `,
   },
-  build({ problem, code, inputs, wants, token = '' }) {
+  build({ problem, code, inputs, wants, token = '', room = ROOM.all }) {
     const each = inputs.map((input, i) => {
       const keys = Object.entries(problem.call.takes).filter(([, t]) => t.type !== 'calls')
       const args = given(self, problem, input), names = keys.map(([key]) => `${key}_`)
       const set = args.map((a, n) => `auto ${names[n]} = ${a};`).join(' ')
-      if (!isClass(problem)) return `void run${i}(std::ostream& out) { ${set} auto got = ${problem.call.name}(${names.join(', ')}); page::show(out, got); }`
+      if (!isClass(problem)) return wants
+        ? `void run${i}(std::ostream& out) { ${set} auto got = ${problem.call.name}(${names.join(', ')}); page::show(out, got); }`
+        : `page::Got run${i}() { ${set} return page::got(${problem.call.name}(${names.join(', ')})); }`
       const calls = verbs(problem, input).map((v) => (isVoid(problem, v[0]) ? `it.${verbCall(self, problem, v)}; out << "null";` : `page::show(out, it.${verbCall(self, problem, v)});`))
-      return `void run${i}(std::ostream& out) {\n  ${set} ${problem.call.name} it${names.length ? `(${names.join(', ')})` : ''};\n  out << "[";\n  ${calls.join('\n  out << ",";\n  ')}\n  out << "]";\n}`
+      return `${wants ? `void run${i}(std::ostream& out) {` : `page::Got run${i}() {\n  std::ostringstream out;`}\n  ${set} ${problem.call.name} it${names.length ? `(${names.join(', ')})` : ''};\n  out << "[";\n  ${calls.join('\n  out << ",";\n  ')}\n  out << "]";\n${wants ? '' : '  return page::Got{out.str(), page::sum(out.str())};\n'}}`
     })
     const main = wants
       ? inputs.map((_, i) => `  std::cout << "Example ${i + 1}: "; run${i}(std::cout); std::cout << "  expected " << ${json(json(wants[i]))} << "\\n";`).join('\n')
-      : `  void (*runs[])(std::ostream&) = {${inputs.map((_, i) => `run${i}`).join(', ')}};
-  for (int i = 0; i < ${inputs.length}; i++) {
-    std::ostringstream out;
+      : `  page::Got (*runs[])() = {${inputs.map((_, i) => `run${i}`).join(', ')}};
+  page::begin();
+  for (auto run : runs) {
     auto start = std::chrono::steady_clock::now();
     try {
-      runs[i](out);
-      auto took = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
-      std::cout << "\\n@@${token} " << i << " " << took << " " << out.str() << std::endl;
+      page::Got got = run();
+      page::answer(page::time(start), got);
+    } catch (const std::bad_alloc& e) {
+      page::error(page::time(start), 'm', e.what());
     } catch (const std::exception& e) {
-      std::cout << "\\n@!${token} " << i << " " << e.what() << std::endl;
+      page::error(page::time(start), 'e', e.what());
+    } catch (...) {
+      page::error(page::time(start), 'e', "something was thrown that is no std::exception");
     }
-  }`
+  }
+  page::end();`
     const extra = some(self, problem, ['treeOf', 'listOf'])
-    return `#include <chrono>
+    return `${wants ? '' : '#include <algorithm>\n#include <cstdio>\n#include <fcntl.h>\n#include <new>\n#include <unistd.h>\n'}#include <chrono>
 #include <climits>
 #include <iomanip>
 #include <iostream>
@@ -108,7 +190,7 @@ ${wants ? '' : '#line 1 "your-code"\n'}${code}
 
 // ── ${wants ? 'Runs the examples' : 'Added by the page'} ──
 ${extra ? 'const int NONE = INT_MIN;\n' : ''}${extra}namespace page {
-${some(self, problem, ['treeShow', 'listShow', 'show'])}}
+${some(self, problem, ['treeShow', 'listShow', 'show'])}${wants ? '' : tell(token, room, inputs.length, howOf(problem))}}
 ${each.join('\n')}
 int main() {
 ${main}

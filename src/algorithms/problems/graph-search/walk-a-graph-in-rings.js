@@ -8,7 +8,6 @@ const lists = (n, pairs) => {
 const pairsOf = (near) => near.flatMap((l, a) => l.filter((b) => a < b).map((b) => [a, b]))
 const nodesOf = (near) => near.map((_, i) => i)
 const table = (days) => days.map((huts, d) => [d, huts.join(', ')])
-const rising = (xs) => [...xs].sort((a, b) => a - b).join()
 
 export default {
   rank: 49,
@@ -86,7 +85,7 @@ export default {
     return { near: lists(size, [...pairs.values()]), start: r.int(0, size - 1) }
   },
   worst: (n) => ({ near: Array.from({ length: n }, (_, i) => [i - 1, i + 1].filter((x) => x >= 0 && x < n)), start: 0 }),
-  same: (got, want) => got.length === want.length && got.every((huts, d) => huts.length === want[d].length && rising(huts) === rising(want[d])),
+  same: 'any order inside',
 
   approaches: [
     {

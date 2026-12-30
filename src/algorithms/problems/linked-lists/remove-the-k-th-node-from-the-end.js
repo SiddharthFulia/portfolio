@@ -67,7 +67,6 @@ export default {
   large: [1000, 100000],
   random(r, n = r.int(1, 7)) { return { head: r.ints(n, 0, n > 7 ? 1000 : 20), k: r.int(1, n) } },
   worst: (n) => ({ head: range(0, n).map((i) => i % 1000), k: Math.ceil(n / 2) }),
-  same: (got, want) => JSON.stringify(got ?? []) === JSON.stringify(want ?? []),
 
   approaches: [
     {

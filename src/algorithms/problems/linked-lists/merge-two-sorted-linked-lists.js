@@ -72,7 +72,6 @@ export default {
     return { a: some(n ?? r.int(0, 5)), b: some(n ?? r.int(0, 5)) }
   },
   worst: (n) => ({ a: Array.from({ length: n }, (_, i) => 2 * i), b: Array.from({ length: n }, (_, i) => 2 * i + 1) }),
-  same: (got, want) => JSON.stringify(got ?? []) === JSON.stringify(want ?? []),
 
   approaches: [
     {

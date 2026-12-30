@@ -2,12 +2,13 @@
 // how it went.
 //
 //   judge({ lang, problem, code, tests, onTest, onLoad, signal })
-//     → { tests: [{ ...test, status, got, want, ms, line, text, printed }], fault, stopped, passed }
+//     → { tests: [{ ...test, status, got, want, long, ms, line, text, printed }], fault, stopped, passed }
+//     long   letters of a wrong answer that found no room in what the sandbox prints
 //
 // status  right · wrong · slow · error · loud (printed too much) · skipped
 import { languageOf, withoutMarks } from '../code/languages.js'
-import { sameAnswer } from '../code/values.js'
-import { fitAnswers, fitTests } from '../code/tests.js'
+import { isRight, testsFor } from '../code/tests.js'
+import { canMark } from '../code/room.js'
 import { runHere } from './here.js'
 import { runThere } from './server.js'
 import { LIMITS } from './limits.js'
@@ -29,18 +30,22 @@ async function answers(problem, tests, signal) {
 export async function judge({ lang, problem, code, tests, onTest, onLoad, signal }) {
   const here = languageOf(lang).runs === 'here'
   if (code.length > LIMITS.code) return { tests: [], fault: { fault: 'large' } }
-  const chosen = here ? tests : fitTests(lang, problem, code, tests)
-  if (!chosen) return { tests: [], fault: { fault: 'full' } }
-  let list = await answers(problem, chosen, signal)
-  for (let less = !here && fitAnswers(list); less && !signal?.aborted; less = fitAnswers(list)) list = await answers(problem, less, signal)
+  const worked = async (some) => (signal?.aborted ? some.map((t) => ({ ...t, want: null })) : answers(problem, some, signal))
+  const list = here ? await worked(tests) : await testsFor(lang, problem, code, tests, worked)
+  if (!list) return { tests: [], fault: { fault: 'full' } }
   if (signal?.aborted) return { tests: [], stopped: true }
   const verdict = (t, r) => {
     if (!r) return { ...t, status: 'skipped' }
-    const { text, value, fault, ...rest } = r
+    const { text, value, fault, mark, ...rest } = r
     if (fault) return { ...t, ...rest, text, fault, status: fault === 'slow' || fault === 'ended' ? 'slow' : fault === 'loud' ? 'loud' : 'error' }
+    if (mark !== undefined) {
+      if (!canMark(problem)) return { ...t, ...rest, status: 'loud', fault: 'long' }
+      const right = isRight(problem, { mark }, t.want)
+      return { ...t, ...rest, ...(right && { got: t.want }), status: right ? 'right' : 'wrong' }
+    }
     let got = value
     if (text !== undefined) try { got = JSON.parse(text) } catch { return { ...t, ...rest, status: 'error', fault: 'error', text: 'The answer could not be read' } }
-    return { ...t, ...rest, got, status: t.want === undefined ? 'unknown' : sameAnswer(problem, got, t.want, t.input) ? 'right' : 'wrong' }
+    return { ...t, ...rest, got, status: t.want === undefined ? 'unknown' : isRight(problem, { out: got }, t.want, t.input) ? 'right' : 'wrong' }
   }
   const run = here ? runHere : runThere
   const out = await run({ lang, problem, code, inputs: list.map((t) => t.input), signal, onLoad, onTest: (i, r) => onTest?.(i, verdict(list[i], r), list.length) })
@@ -59,6 +64,7 @@ export function faultSaid({ fault, text, line, wait }, lang) {
     case 'slow': return `Stopped after ${seconds} seconds${at}. Is there a loop that never ends?`
     case 'ended': return `It ended here without an answer: too slow, too much memory, or a crash.${text ? ` ${text}` : ''}`
     case 'loud': return 'Stopped: it printed or returned too much.'
+    case 'long': return 'The answer is too long: the compiler service has room for about 1,000 letters in all tests together.'
     case 'deep': return `The calls went too deep${at}. Is the case missing that ends them?`
     case 'memory': return `It ran out of memory${at}.`
     case 'spelling': return `This cannot be read${at}: ${text}`

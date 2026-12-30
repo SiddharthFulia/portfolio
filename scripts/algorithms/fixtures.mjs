@@ -1,4 +1,6 @@
 // Small tasks made up to test the program builder: every type, a class, node types.
+import { markOf } from '../../src/algorithms/code/room.js'
+
 const one = (slug, call, examples, code) => ({ slug, title: slug, call, examples, approaches: [{ id: 'only', code }] })
 
 // A task that gives back what it gets, for each type an answer can have.
@@ -37,3 +39,26 @@ export const FIXTURES = [
       cpp: '#include <vector>\nusing namespace std;\nListNode* joinAll(vector<ListNode*>& lists, ListNode* tail) {\n  for (int i = (int)lists.size() - 1; i >= 0; i--) {\n    ListNode* end = lists[i];\n    if (!end) continue;\n    while (end->next) end = end->next;\n    end->next = tail;\n    tail = lists[i];\n  }\n  return tail;\n}',
     }),
 ]
+
+// As loud and as faulty as a solution can be, with as many tests as a visitor can have.
+// What its program prints still has to stay below the limit of the compiler service.
+const WORD = 'loud "\u00e9"\n', FAULT = 'x'.repeat(400)
+const shout = (n) => (n % 3 === 1 ? null : n % 3 ? 'ok' : WORD.repeat(30 + n))
+export const LOUD = {
+  slug: 'loud', title: 'loud', call: { name: 'shout', takes: { n: { type: 'int' } }, gives: 'string' }, inputs: Array.from({ length: 38 }, (_, n) => ({ n })),
+  approaches: [{ id: 'only', code: {
+    java: `class Solution {\n  static String shout(int n) {\n    System.out.println("hello " + n);\n    System.err.print("=000fake");\n    if (n % 6 == 4) return shout(n) + shout(n);\n    if (n % 3 == 1) throw new IllegalStateException("${FAULT}");\n    for (int i = 0; i < 200; i++) System.out.print("0123456789");\n    return n % 3 == 2 ? "ok" : "loud \\"\\u00e9\\"\\n".repeat(30 + n);\n  }\n}`,
+    cpp: `#include <cstdio>\n#include <iostream>\n#include <stdexcept>\n#include <string>\nusing namespace std;\nstring shout(int n) {\n  printf("hello %d\\n", n);\n  cerr << "=000fake";\n  if (n % 3 == 1) throw runtime_error("${FAULT}");\n  for (int i = 0; i < 20000; i++) printf("0123456789"), fflush(stdout);\n  for (int i = 0; i < 200; i++) cout << "0123456789" << endl;\n  string all;\n  for (int i = 0; i < 30 + n; i++) all += "loud \\"\u00e9\\"\\n";\n  return n % 3 == 2 ? "ok" : all;\n}`,
+  } }],
+  fault(got) {
+    const { read, printed } = got, first = got.findIndex((r) => r.kind)
+    if (printed > 1000) return `prints ${printed} letters`
+    for (const [n, r] of got.entries()) {
+      if (r.late) return `test ${n + 1} has no answer`
+      if (n % 3 === 1 ? !/^[de]$/.test(r.kind) : r.mark ? r.mark !== markOf(LOUD, shout(n)) : r.out !== shout(n)) return `test ${n + 1} gives ${JSON.stringify(r).slice(0, 200)}`
+    }
+    if (!got[first].error.includes('x'.repeat(60))) return `the first error is cut: ${got[first].error}`
+    if (!read.printed.includes('hello 0') || !read.lost || read.printed.length > 200) return `of the prints this is left: ${JSON.stringify(read.printed)}, ${read.lost} letters lost`
+    return ''
+  },
+}

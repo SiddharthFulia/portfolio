@@ -75,7 +75,6 @@ export default {
   large: [1000, 10000],
   random: (r, n = r.int(0, 11)) => ({ root: r.tree(n, 0, 99) }),
   worst: (n) => ({ root: Array.from({ length: n }, (_, i) => i % 1000) }),
-  same: (got, want) => JSON.stringify(got ?? []) === JSON.stringify(want ?? []),
 
   approaches: [
     {

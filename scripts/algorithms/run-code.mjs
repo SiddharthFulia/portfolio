@@ -128,12 +128,18 @@ export async function turnToCompile(waits) {
   }
 }
 
+// Here a program may print what it likes, so that every answer is seen in full. With
+// `room` of its own a job runs exactly as it does for a visitor (code/room.js).
+const ALL = 1e9
 const sorted = (text, jobs, results, silent) => {
-  for (const part of text.split(/^## /m).slice(1)) { const [n, ...rest] = part.split('\n'); const job = jobs[+n]; results.set(job.key, readPrinted(rest.join('\n').replaceAll('\r', ''), job.inputs.length).results.map((r) => r ?? { error: silent, late: true })) }
+  for (const part of text.replaceAll('\r', '').split(/^## /m).slice(1)) {
+    const [n, ...rest] = part.split('\n'), job = jobs[+n], said = rest.join('\n').replace(/\n+$/, '\n'), read = readPrinted(said, job.inputs.length)
+    results.set(job.key, Object.assign(read.results.map((r) => r ?? { error: silent, late: true }), { printed: Buffer.byteLength(said), read }))
+  }
 }
 export async function runJava(jobs) {
   const at = folder('java'), results = new Map(), exe = (name) => `${compilers.java}/${name}.exe`
-  jobs.forEach((j, i) => { mkdirSync(`${at}/p${i}`); writeFileSync(`${at}/p${i}/Main.java`, `package p${i}; ${program('java', j.p, withoutMarks(j.a.code.java).text, j.inputs)}`) })
+  jobs.forEach((j, i) => { mkdirSync(`${at}/p${i}`); writeFileSync(`${at}/p${i}/Main.java`, `package p${i}; ${program('java', j.p, withoutMarks(j.a.code.java).text, j.inputs, { room: j.room ?? ALL })}`) })
   writeFileSync(`${at}/All.java`, `public class All { public static void main(String[] a) throws Exception { for (int i = 0; i < ${jobs.length}; i++) { System.out.println("\\n## " + i); System.out.flush(); final int n = i; Thread t = new Thread(() -> { try { Class.forName("p" + n + ".Main").getMethod("main", String[].class).invoke(null, (Object) new String[0]); } catch (Throwable e) { System.out.println(e); } }); t.setDaemon(true); t.start(); t.join(20000); if (t.isAlive()) System.exit(3); } } }`)
   writeFileSync(`${at}/files.txt`, ['All.java', ...jobs.map((_, i) => `p${i}/Main.java`)].map((f) => `"${`${at}/${f}`.replaceAll('\\', '/')}"`).join('\n'))
   // Java 15 is what the sandbox has.
@@ -153,9 +159,10 @@ export async function runCpp(jobs) {
   const at = folder('cpp'), results = new Map()
   const env = { ...process.env, PATH: `${compilers.cpp};${process.env.PATH}` }
   const build = async (list, name) => {
+    mkdirSync(`${at}/${name}`)
     const heads = new Set()
     const body = list.map((j, i) => {
-      const text = program('cpp', j.p, withoutMarks(j.a.code.cpp).text, j.inputs).replace(/^#include .*$/gm, (h) => { heads.add(h); return '' }).replace('#line 1 "your-code"', `#line 1 "${j.key}"`).replace('int main()', 'void start()')
+      const text = program('cpp', j.p, withoutMarks(j.a.code.cpp).text, j.inputs, { room: j.room ?? ALL }).replace(/^#include .*$/gm, (h) => { heads.add(h); return '' }).replace('#line 1 "your-code"', `#line 1 "${j.key}"`).replace('int main()', 'void start()')
       return `namespace p${i} {\n${text}\n}`
     })
     writeFileSync(`${at}/${name}.cpp`, `${[...heads].join('\n')}\n${body.join('\n')}\nint main() {\n${list.map((_, i) => `std::cout << "\\n## ${i}" << std::endl; p${i}::start();`).join('\n')}\n}\n`)
@@ -165,7 +172,7 @@ export async function runCpp(jobs) {
       await Promise.all(list.map((j, i) => build([j], `${name}_${i}`)))
       return
     }
-    const ran = await start(`${at}/${name}.exe`, [], { env, ms: Math.min(3, list.length) * 20000 })
+    const ran = await start(`${at}/${name}.exe`, [], { env, cwd: `${at}/${name}`, ms: Math.min(3, list.length) * 20000 })
     sorted(ran.out, list, results, 'no answer: it crashed or did not end')
   }
   await pool(cut(jobs, Math.max(3, Math.min(10, Math.ceil(jobs.length / LANES)))).map((list, i) => [list, `t${i}`]), ([list, name]) => build(list, name))

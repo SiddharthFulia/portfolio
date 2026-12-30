@@ -6,8 +6,7 @@
 //   program(lang, problem, code, inputs, { wants })   to save: prints answer and expected answer
 //   starter(lang, problem)                            an empty solution to fill in
 //
-// Each answer is a line  @@token number microseconds json   or   @!token number error
-// so that what the solution prints itself is not taken for an answer.
+// What such a program prints has to stay short. How it is written: code/room.js.
 import { spell } from '../scene/words.js'
 import { languageOf } from './languages.js'
 import { given, isClass, snake, some, verbCall, verbs } from './langs/shared.js'
@@ -37,14 +36,25 @@ export function spoken(problem, input) {
   return `${fields && `${fields}: `}${verbs(problem, input).map(([verb, ...args]) => `${verb}(${args.map(spell).join(', ')})`).join(', ')}`
 }
 
-/** Reads what the sandbox printed: answers, errors, and the prints of the solution itself. */
+/** Reads what the sandbox printed (code/room.js):
+    { begun, results: [{ out, ms } | { mark, long, ms } | { error, kind, line, ms } | null], printed, lost } */
 export function readPrinted(text, count, token = '') {
-  const results = Array(count).fill(null), printed = []
-  for (const line of text.split('\n')) {
-    const mine = token ? line.slice(2).startsWith(token) : true, rest = line.slice(2 + token.length)
-    const ok = mine && line.startsWith('@@') && rest.match(/^ (\d+) (\d+) (.*)$/), bad = mine && line.startsWith('@!') && rest.match(/^ (\d+) (.*)$/)
-    if (ok && +ok[1] < count) { let out; try { out = JSON.parse(ok[3]) } catch { out = ok[3] } results[+ok[1]] = { out, ms: +ok[2] / 1000 } } else if (bad && +bad[1] < count) results[+bad[1]] = { error: bad[2] }
-    else printed.push(line)
+  const results = Array(count).fill(null), from = text.indexOf(`@${token}\n`)
+  if (from < 0) return { begun: false, results, printed: '', lost: 0 }
+  const lines = text.slice(from).split('\n').slice(1, -1), tenths = (t) => parseInt(t, 36) / 10 // the last line is empty, or was cut off
+  let at = 0, printed = '', lost = 0, first
+  const next = (r) => { if (at < count) results[at++] = r }
+  for (const line of lines) {
+    const rest = line.slice(4), ms = tenths(line.slice(1, 4))
+    if (/^=[0-9a-z]{3}/.test(line)) { let out; try { out = JSON.parse(rest) } catch { out = rest } next({ out, ms }) } else if (/^#[0-9a-z]{11,}$/.test(line)) next({ mark: rest.slice(0, 7), long: parseInt(rest.slice(7), 36), ms })
+    else if (/^![0-9a-z]{3}[dme][0-9a-z]+:/.test(line)) {
+      const [, where, said] = rest.match(/^.([0-9a-z]+):(.*)$/)
+      first ??= said
+      // Only the first one has room for all its words. The same one again is told as that one.
+      next({ error: said.length > 11 && first.startsWith(said) ? first : said, kind: rest[0], line: parseInt(where, 36) || undefined, ms })
+    } else if (line[0] === '>') printed += `${line.slice(1)}\n`
+    else if (line[0] === '<') printed += line.slice(1)
+    else if (/^\.[0-9a-z]+$/.test(line)) lost = parseInt(line.slice(1), 36)
   }
-  return { results, printed: printed.join('\n').replace(/\n{2,}/g, '\n').trim() }
+  return { begun: true, results, printed, lost }
 }
