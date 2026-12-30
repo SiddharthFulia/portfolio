@@ -70,12 +70,13 @@ export const screenPpi = studio({
     );
   },
   Controls: ({ s, set }) => {
-    const a = [num(s.w), num(s.h), num(s.inch)], A = a.every(Boolean) ? screenOf(...a) : null;
+    const a = [num(s.w), num(s.h), num(s.inch)], A = a.every(Boolean) ? screenOf(...a) : null, second = !s.two || [num(s.w2), num(s.h2), num(s.inch2)].every(Boolean);
     return (
       <>
         <Fields values={s} onChange={set} fields={[{ id: "w", label: "Pixels across", type: "number", unit: "px" }, { id: "h", label: "Pixels down", type: "number", unit: "px" }, { id: "inch", label: "Diagonal", type: "number", unit: "in" }]} />
         {A && <Rows list={[["Density", `${round(A.ppi, 2)} ppi`], ["Per cm", `${round(A.ppi / 2.54, 1)} px`], ["One pixel", `${round(A.pitch, 4)} mm`], ["Pixels", `${round(A.millions, 2)} million`], ["Smooth from", `${Math.round(A.sharp * 2.54)} cm away`]]} />}
-        <p className="tl-hint">From there on an eye with 20/20 sight no longer sees single pixels.</p>
+        {A && <p className="tl-hint">From there on an eye with 20/20 sight no longer sees single pixels.</p>}
+        {!second && <Note kind="error">The second screen needs three numbers above 0 as well.</Note>}
       </>
     );
   },

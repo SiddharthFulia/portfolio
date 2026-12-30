@@ -659,6 +659,10 @@ export default {
     { do: async (page) => { await field(page, 'Diagonal').first().fill('0'); await says(page, /numbers above 0/) } },
   ],
   'phone-safe-areas': [
+    { do: async (page) => { // a wrong number is said, also for the second screen, and nothing is claimed about sharpness then
+      await field(page, 'Diagonal').first().fill('15,6'); assert.match((await rows(page)).Density, /^188.28/); await field(page, 'Diagonal').first().fill('0'); await says(page, /as numbers above 0/); assert.equal(await page.getByText('20/20 sight').count(), 0)
+      await field(page, 'Diagonal').first().fill('27'); await field(page, 'Diagonal').last().fill(''); await says(page, /The second screen needs three numbers/)
+    } },
     // the published insets: iPhone 15 upright 59 and 34, lying 59 at the sides and 21 below
     { do: async (page) => { const r = await rows(page); assert.deepEqual([r.Screen, r.Top, r.Bottom, r['Free part']], ['393 × 852 pt', '59 pt', '34 pt', '393 × 759 pt']); await page.getByLabel('Lying').click(); const l = await rows(page); assert.deepEqual([l.Screen, l.Top, l.Bottom, l.Sides], ['852 × 393 pt', '0 pt', '21 pt', '59 pt']); assert.equal((await code(page, 'All as CSV')).split('\n').length, PHONES.length + 1, 'every phone and a head'); assert.match(await code(page, 'HTML'), /viewport-fit=cover/) } },
     { with: { at: '99' }, do: async (page) => assert.doesNotMatch(await page.locator('.tl-page').innerText(), /NaN|undefined/) },
