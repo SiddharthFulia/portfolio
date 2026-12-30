@@ -1,7 +1,7 @@
 // The model behind one door, wherever it runs:
-//   const finder = await openFinder(2)
+//   const { ready, close } = openFinder(2, onPart)      // close() also while it loads
+//   const finder = await ready
 //   const { found, light } = await finder.look(video, t)
-//   finder.close()
 
 // Half or a third of a large picture, which averages the grain away; browsers
 // scale a video coarsely, so any other size would keep it.
@@ -10,7 +10,7 @@ function smaller(video) {
   return part === 1 ? createImageBitmap(video) : createImageBitmap(video, { resizeWidth: Math.round(w / part), resizeHeight: Math.round(h / part) })
 }
 
-async function inWorker(hands, onPart) {
+function inWorker(hands, onPart) {
   const worker = new Worker(new URL('./hands.worker.js', import.meta.url), { type: 'module' })
   let got
   worker.onmessage = ({ data }) => (data.part === undefined ? got?.(data) : onPart?.(data.part))
@@ -19,30 +19,40 @@ async function inWorker(hands, onPart) {
     got = (data) => (data.failed ? fail(new Error(data.failed)) : done(data))
     worker.postMessage(message, transfer)
   })
-  const { ready } = await answer({ open: { hands } }).catch((e) => { worker.terminate(); throw e })
   return {
-    on: `worker, ${ready}`,
-    async look(video, t) {
-      const picture = await smaller(video)
-      return answer({ picture, t }, [picture])
-    },
     close: () => worker.terminate(),
+    ready: answer({ open: { hands } }).then(({ ready }) => ({
+      on: `worker, ${ready}`,
+      async look(video, t) {
+        const picture = await smaller(video)
+        return answer({ picture, t }, [picture])
+      },
+    })),
   }
 }
 
-async function onPage(hands, onPart) {
-  const { openModel } = await import('./model.js')
-  const model = await openModel({ hands, asModule: false, onPart })
+function onPage(hands, onPart) {
+  const model = import('./model.js').then((m) => m.openModel({ hands, asModule: false, onPart }))
   return {
-    on: `page, ${model.on}`,
-    async look(video, t) {
-      const picture = await smaller(video)
-      try { return model.look(picture, t) } finally { picture.close() }
-    },
-    close: () => model.close(),
+    close: () => { model.then((m) => m.close(), () => {}) },
+    ready: model.then((m) => ({
+      on: `page, ${m.on}`,
+      async look(video, t) {
+        const picture = await smaller(video)
+        try { return m.look(picture, t) } finally { picture.close() }
+      },
+    })),
   }
 }
 
-export const openFinder = (hands, onPart) => (typeof OffscreenCanvas === 'undefined'
-  ? onPage(hands, onPart)
-  : inWorker(hands, onPart).catch(() => onPage(hands, onPart)))
+export function openFinder(hands, onPart) {
+  if (typeof OffscreenCanvas === 'undefined') return onPage(hands, onPart)
+  let over = false, now = inWorker(hands, onPart)
+  const ready = now.ready.catch((e) => {
+    now.close()
+    if (over) throw e
+    now = onPage(hands, onPart)
+    return now.ready
+  })
+  return { ready, close: () => { over = true; now.close() } }
+}
