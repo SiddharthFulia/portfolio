@@ -45,8 +45,7 @@ export async function openModel({ hands, asModule, onPart }) {
       last = Math.max(last + 1, Math.round(t))      // the model wants whole, growing milliseconds
       const r = found.detectForVideo(picture, last)
       return r.landmarks.map((points, i) => ({
-        // The library names the hand as it looks in a mirror; the picture it gets is not mirrored.
-        side: r.handedness[i][0].categoryName === 'Left' ? 'right' : 'left',
+        side: r.handedness[i][0].categoryName.toLowerCase(),     // right for a picture that is not mirrored
         sure: r.handedness[i][0].score,
         points: points.map(({ x, y, z }) => ({ x, y, z })),
       }))
