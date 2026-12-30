@@ -33,39 +33,11 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
   const gap = GAP[hit], front = into.z * M - size.front
   // Beside the thing they come level with it; else they stop in front of it.
   const to = hit === 'side' ? clamp(-into.z * M, -0.3, 0.3) : -(gap + size.front)
+  let since = 0, seen = null
   const f = {
     hit, side, into, kind, where, size, gap, x, high, lane, speed,
     ran: 0, z: shown, real: 0, age: 0, touched: false, landed: false,
     lands: LANDS[hit],
-  }
-  const runs = max(0, hit === 'side' ? into.z * M - 0.3 : front - gap), sideX = lane - side * (size.half + gap)
-  const wait = hit === 'side' ? clamp(max(runs / speed, abs(sideX - x) / 12), 0, 0.1) : min(0.1, runs / speed)
-  let since = 0, seen = null
-
-  // Nothing may stand where the camera goes, or between it and the face.
-  const solid = [...others.map((o) => ({ x: o.x, z: o.z, y: o.low ? [0, LOW] : HIGH, d: 0.8 })), { x: lane, z: to, y: kind ? HIGH : [0, LOW], d: 0.6 }]
-  const free = (px, py, pz, room) => solid.every((b) => abs(px - b.x) > 1 + room || py < b.y[0] - room || py > b.y[1] + room || abs(pz - b.z) > b.d + room)
-  const choose = (from, tall) => {
-    const how = SEEN[hit], at = how.at(f), focus = [f.x + at[0], at[1], at[2]], far = how.far * (tall ? 1.3 : 1)
-    const near = f.x > 0.5 ? -1 : f.x < -0.5 ? 1 : side // the side with more room
-    const sides = hit === 'side' ? [side, side] : [near, -near]
-    let best = null
-    for (const [round, more] of [[how.round, 0], [how.round * 0.75, 0.35], [how.round * 0.45, 0.8]]) for (const s of sides) for (const lift of [0, 1.1]) {
-      const a = (round * PI) / 180
-      const p = [clamp(focus[0] + s * sin(a) * far, -WALL, WALL), how.up + more, focus[2] + cos(a) * far]
-      let ok = true
-      for (let i = 1; i <= 24 && ok; i++) {
-        const k = i / 24
-        ok = free(from.x + (p[0] - from.x) * k, from.y + (p[1] - from.y) * k + lift * sin(k * PI), from.z + (p[2] - from.z) * k, 0.2)
-          && (k > 0.85 || free(p[0] + (focus[0] - p[0]) * k, p[1] + (focus[1] - p[1]) * k, p[2] + (focus[2] - p[2]) * k, 0))
-      }
-      best ??= { p, focus, s, lift: 1.6, turn: how.turn ?? 0 }
-      if (ok) return { p, focus, s, lift, turn: how.turn ?? 0 }
-    }
-    return best
-  }
-
-  return Object.assign(f, {
     /** The side from which one will look: the camera has to know before the figure falls. */
     aim(from, tall) { seen = choose(from, tall); if (hit !== 'side') f.side = seen.s },
     /** What the figure has to know about the thing. */
@@ -104,5 +76,32 @@ export default function newFall({ hit, side, into }, { M, lane, x, high, sink, s
       return k
     },
     get focus() { return seen.focus },
-  })
+  }
+  const runs = max(0, hit === 'side' ? into.z * M - 0.3 : front - gap), sideX = lane - side * (size.half + gap)
+  const wait = hit === 'side' ? clamp(max(runs / speed, abs(sideX - x) / 12), 0, 0.1) : min(0.1, runs / speed)
+
+  // Nothing may stand where the camera goes, or between it and the face.
+  const solid = [...others.map((o) => ({ x: o.x, z: o.z, y: o.low ? [0, LOW] : HIGH, d: 0.8 })), { x: lane, z: to, y: kind ? HIGH : [0, LOW], d: 0.6 }]
+  const free = (px, py, pz, room) => solid.every((b) => abs(px - b.x) > 1 + room || py < b.y[0] - room || py > b.y[1] + room || abs(pz - b.z) > b.d + room)
+  const choose = (from, tall) => {
+    const how = SEEN[hit], at = how.at(f), focus = [f.x + at[0], at[1], at[2]], far = how.far * (tall ? 1.3 : 1)
+    const near = f.x > 0.5 ? -1 : f.x < -0.5 ? 1 : side // the side with more room
+    const sides = hit === 'side' ? [side, side] : [near, -near]
+    let best = null
+    for (const [round, more] of [[how.round, 0], [how.round * 0.75, 0.35], [how.round * 0.45, 0.8]]) for (const s of sides) for (const lift of [0, 1.1]) {
+      const a = (round * PI) / 180
+      const p = [clamp(focus[0] + s * sin(a) * far, -WALL, WALL), how.up + more, focus[2] + cos(a) * far]
+      let ok = true
+      for (let i = 1; i <= 24 && ok; i++) {
+        const k = i / 24
+        ok = free(from.x + (p[0] - from.x) * k, from.y + (p[1] - from.y) * k + lift * sin(k * PI), from.z + (p[2] - from.z) * k, 0.2)
+          && (k > 0.85 || free(p[0] + (focus[0] - p[0]) * k, p[1] + (focus[1] - p[1]) * k, p[2] + (focus[2] - p[2]) * k, 0))
+      }
+      best ??= { p, focus, s, lift: 1.6, turn: how.turn ?? 0 }
+      if (ok) return { p, focus, s, lift, turn: how.turn ?? 0 }
+    }
+    return best
+  }
+
+  return f
 }
