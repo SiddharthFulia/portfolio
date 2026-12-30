@@ -122,6 +122,7 @@ export default function MonacoEditorPanel({
     if (!spot) { spotRef.current.clear(); return }
     const range = rangeOf(model, spot), at = { lineNumber: range.startLineNumber, column: range.startColumn }
     spotRef.current.set([{ range, options: { isWholeLine: true, className: 'algo-spot-line' } }])
+    editor.pushUndoStop() // else one undo takes back what was typed before and after
     editor.setPosition(at)
     editor.revealLineInCenterIfOutsideViewport(at.lineNumber, 1)
     const box = editor.getDomNode()
