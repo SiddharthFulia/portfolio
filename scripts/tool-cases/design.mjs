@@ -205,6 +205,12 @@ export default {
       for (const [i, c] of [[1, '#000000'], [2, '#ffffff']]) { await page.locator(`.ds-side .ds-handle, .ds-strip .ds-handle`).filter({ hasNot: page.locator('b') }).and(page.locator(`[aria-label^="Stop ${i},"]`)).first().focus(); await field(page, 'Colour').fill(c); await field(page, 'Place').fill(i === 1 ? '0' : '100') }
       const css = await code(page, 'CSS'); assert.match(css, /background: linear-gradient\(90deg, #000000 0%, #ffffff 100%\);/)
     } },
+    { do: async (page, help) => { // the SVG, also of one that repeats, turns or has see-through colours, is the CSS
+      const both = async (what) => { const size = { width: 600, height: 400 }, p = await empty(page, `body { height: 400px; ${await code(page, 'CSS')} }`, '', size), a = await shoot(p); await p.setContent(`<style>html { background: #fff } body { margin: 0 } svg { display: block }</style>${await code(page, 'SVG')}`); const far = await apart(help, a, await shoot(p)); await p.close(); assert.ok(far < 2, `${what}: ${far}`) }
+      await preset(page, 'Rings'); await both('rings'); await option(page, 'Straight'); await both('straight rings'); await option(page, 'Round')
+      await page.locator('[aria-label^="Stop 1,"]').focus(); await field(page, 'Place').fill('2'); await both('rings that start later')
+      await preset(page, 'Peach'); for (const way of ['RGB', 'OKLab']) { await option(page, way); await page.locator('[aria-label^="Stop 1,"]').focus(); await field(page, 'Colour').fill('#ff000000'); await both(`see-through, ${way}`) }
+    } },
     { do: async (page) => { await field(page, 'Colour').fill('#ff'); await says(page, /not finished/) } },
   ],
   'mesh-gradient': [
@@ -234,6 +240,9 @@ export default {
       await press(page, 'Remove shadow 2'); assert.match(await code(page, 'CSS'), /box-shadow:\s+0 2px 6px rgb\(0 0 0 \/ 0\.12\);/); await press(page, 'Hide shadow 1'); assert.match(await code(page, 'CSS'), /box-shadow: none/)
     } },
     { do: async (page) => { await field(page, 'Colour').fill('hotpin'); assert.doesNotMatch(await code(page, 'CSS'), /hotpin|NaN/); await same(page, await code(page, 'CSS'), '.box', ['box-shadow']) } },
+    { do: async (page) => { // a flowing one starts again without a seam only from left to right
+      await page.getByLabel('Let it flow').click(); assert.match(await code(page, 'CSS'), /linear-gradient\(90deg/); assert.equal(await page.getByRole('slider', { name: 'Angle' }).count(), 0)
+    } },
   ],
   'smooth-shadow': [
     { do: async (page) => { // as many layers as asked for, each softer and farther; the light from above throws it down

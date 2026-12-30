@@ -65,29 +65,46 @@ export function gradientCss(s, modern = true) {
 }
 /** Enough stops in plain RGB to look like the other spaces: for pictures, SVG and older browsers. */
 function dense(s, n = 8) {
-  const list = sorted(s);
-  return list.flatMap((a, i) => { const b = list[i + 1]; return b ? Array.from({ length: n }, (_, k) => ({ color: hex(mix(read(a.color), read(b.color), k / n, s.space)), at: a.at + ((b.at - a.at) * k) / n })) : [{ color: hex(read(a.color)), at: a.at }]; });
+  const list = sorted(s), clear = (p) => read(p.color).a === 0;
+  // a fully see-through stop has the colour of its neighbour, or a dark edge would show where nothing is mixed in
+  const own = (p, by) => hex(by && clear(p) ? { ...read(by.color), a: 0 } : read(p.color));
+  return list.flatMap((a, i) => {
+    const b = list[i + 1];
+    if (!b) return [{ color: own(a, list[i - 1]), at: a.at }];
+    const steps = Array.from({ length: n }, (_, k) => ({ color: k ? hex(mix(read(a.color), read(b.color), k / n, s.space)) : own(a, b), at: a.at + ((b.at - a.at) * k) / n }));
+    return clear(b) && i + 2 < list.length ? [...steps, { color: own(b, a), at: b.at }] : steps;
+  });
 }
+/** The stops a picture or an SVG needs: closer together where another space mixes, and where a colour is see-through (CSS weighs that in). */
+const plain = (s, n) => (s.space === "srgb" && s.stops.every((p) => (read(p.color).a ?? 1) === 1) ? sorted(s).map((p) => ({ ...p, color: hex(read(p.color)) })) : dense(s, n));
+/** The part of a list of stops from 0 to `end`; what repeats does so every `span`. A stop outside is cut at the edge, with the colour it has there. */
+function cut(list, end, span) {
+  if (span) { const times = []; for (let k = Math.floor(-list[0].at / span) - 1; list[0].at + k * span < end; k++) times.push(k); list = times.flatMap((k) => list.map((p) => ({ ...p, at: p.at + k * span }))); }
+  const at = (p, q, x) => ({ at: x, color: hex(mix(read(p.color), read(q.color), (x - p.at) / (q.at - p.at), "srgb")) });
+  return list.flatMap((p, i) => {
+    if (p.at >= 0 && p.at <= end) return [p];
+    const next = list[i + 1], last = list[i - 1];
+    return p.at < 0 && next?.at > 0 ? [at(p, next, 0)] : p.at > end && last?.at < end ? [at(last, p, end)] : [];
+  });
+}
+const spanOf = (s) => { const l = sorted(s), span = l.at(-1).at - l[0].at; return s.again && span > 0.5 ? span : 0; };
 function draw(s, w, h) {
   const c = canvas(w, h), x = c.getContext("2d"), a = s.angle * rad, cx = (s.x / 100) * w, cy = (s.y / 100) * h;
-  let list = s.space === "srgb" ? sorted(s) : dense(s, 16), g;
-  const span = list.at(-1).at - list[0].at;
-  if (s.again && span > 0.5) { const first = list[0].at, times = []; for (let k = Math.floor(-first / span) - 1; first + k * span < 100; k++) times.push(k); list = times.flatMap((k) => list.map((p) => ({ ...p, at: p.at + k * span }))); }
+  let g;
   if (s.kind === "linear") { const half = (Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a))) / 2, dx = Math.sin(a) * half, dy = -Math.cos(a) * half; g = x.createLinearGradient(w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy); }
   else if (s.kind === "radial") g = x.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)));
   else g = x.createConicGradient(a - Math.PI / 2, cx, cy);
-  list.filter((p, i) => p.at >= 0 && p.at <= 100 || (list[i + 1]?.at > 0 && p.at < 0) || (list[i - 1]?.at < 100 && p.at > 100)).forEach((p, i, l) => {
-    // a stop outside is cut at the edge, with the colour it has there
-    const other = p.at < 0 ? l[i + 1] : p.at > 100 ? l[i - 1] : null, edge = p.at < 0 ? 0 : 100;
-    g.addColorStop(between(p.at / 100, 0, 1), other ? hex(mix(read(p.color), read(other.color), (edge - p.at) / (other.at - p.at), "srgb")) : hex(read(p.color)));
-  });
+  for (const p of cut(plain(s, 16), 100, spanOf(s))) g.addColorStop(between(p.at / 100, 0, 1), p.color);
   x.fillStyle = g; x.fillRect(0, 0, w, h);
   return c;
 }
 function gradientSvg(s) {
-  const stops = (s.space === "srgb" ? sorted(s) : dense(s)).map((p) => { const c = read(p.color); return `      <stop offset="${round(p.at, 1)}%" stop-color="${hex({ ...c, a: 1 })}"${c.a < 1 ? ` stop-opacity="${round(c.a, 2)}"` : ""}/>`; }).join("\n");
-  const W = 1200, H = 800, a = s.angle * rad, half = (Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a))) / 2, dx = Math.sin(a) * half, dy = -Math.cos(a) * half, cx = (s.x / 100) * W, cy = (s.y / 100) * H, again = s.again ? ' spreadMethod="repeat"' : "";
-  const el = s.kind === "linear" ? `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${round(W / 2 - dx, 1)}" y1="${round(H / 2 - dy, 1)}" x2="${round(W / 2 + dx, 1)}" y2="${round(H / 2 + dy, 1)}"${again}>` : `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${round(cx, 1)}" cy="${round(cy, 1)}" r="${round(Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), 1)}"${again}>`;
+  // SVG repeats the whole line, CSS the part between the first and the last stop: the line is made as long as that part,
+  // and written finer, because a small mistake adds up from one repeat to the next
+  const span = spanOf(s), fine = span ? 3 : 1, long = (span || 100) / 100, list = span ? cut(plain(s), span, span).map((p) => ({ ...p, at: p.at / long })) : plain(s);
+  const stops = list.map((p) => { const c = read(p.color); return `      <stop offset="${round(p.at, fine)}%" stop-color="${hex({ ...c, a: 1 })}"${c.a < 1 ? ` stop-opacity="${round(c.a, 2)}"` : ""}/>`; }).join("\n");
+  const W = 1200, H = 800, a = s.angle * rad, half = (Math.abs(W * Math.sin(a)) + Math.abs(H * Math.cos(a))) / 2, dx = Math.sin(a) * half, dy = -Math.cos(a) * half, cx = (s.x / 100) * W, cy = (s.y / 100) * H, again = span ? ' spreadMethod="repeat"' : "", x1 = W / 2 - dx, y1 = H / 2 - dy;
+  const el = s.kind === "linear" ? `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="${round(x1, fine)}" y1="${round(y1, fine)}" x2="${round(x1 + 2 * dx * long, fine)}" y2="${round(y1 + 2 * dy * long, fine)}"${again}>` : `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${round(cx, 1)}" cy="${round(cy, 1)}" r="${round(Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * long, fine)}"${again}>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">\n  <defs>\n    ${el}\n${stops}\n    </${s.kind}Gradient>\n  </defs>\n  <rect width="${W}" height="${H}" fill="url(#g)"/>\n</svg>`;
 }
 const stop = (color, at) => ({ color, at });
@@ -206,7 +223,8 @@ export const meshGradient = studio({
 const FACES = [["Work Sans, system-ui, sans-serif", "Sans"], ["Instrument Serif, Georgia, serif", "Serif"], ["Geist Mono, Consolas, monospace", "Mono"], ["Impact, Haettenschweiler, sans-serif", "Heavy"]];
 const textCss = (s) => {
   const list = sorted(s).map((x) => `${write(read(x.color))} ${round(x.at)}%`), turn = s.moves ? [...sorted(s), ...sorted(s).slice(0, -1).reverse()].map((x, i, l) => `${write(read(x.color))} ${round((i / (l.length - 1)) * 100)}%`) : list;
-  return { background: `linear-gradient(${s.angle}deg, ${turn.join(", ")})`, ...(s.moves ? { "background-size": "200% 100%" } : {}), "-webkit-background-clip": "text", "background-clip": "text", color: "transparent", ...(s.moves ? { animation: `flow ${s.seconds}s linear infinite` } : {}) };
+  // a flowing one goes from left to right: any other direction shows a seam where the strip starts again
+  return { background: `linear-gradient(${s.moves ? 90 : s.angle}deg, ${turn.join(", ")})`, ...(s.moves ? { "background-size": "200% 100%" } : {}), "-webkit-background-clip": "text", "background-clip": "text", color: "transparent", ...(s.moves ? { animation: `flow ${s.seconds}s linear infinite` } : {}) };
 };
 const FLOW = "@keyframes flow {\n  to { background-position: -200% 0; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .title { animation: none; }\n}";
 export const gradientText = studio({
@@ -224,7 +242,7 @@ export const gradientText = studio({
     <>
       <Fields values={s} onChange={set} fields={[{ id: "text", label: "Words", type: "text", wide: true }, { id: "face", label: "Letters", type: "choice", options: FACES }]} />
       <Group title="Colours"><Stops s={s} set={set} space="srgb" /><StopFields s={s} set={set} /></Group>
-      <div className="ds-row" style={{ gap: "1rem" }}><Dial value={s.angle} onChange={(angle) => set({ angle })} /><p className="tl-hint" style={{ flex: 1 }}>Press the strip for one more colour.</p></div>
+      <div className="ds-row" style={{ gap: "1rem" }}>{!s.moves && <Dial value={s.angle} onChange={(angle) => set({ angle })} />}<p className="tl-hint" style={{ flex: 1 }}>Press the strip for one more colour.{s.moves && " Flowing colours always run from left to right."}</p></div>
     </>
   ),
   fields: [{ id: "size", label: "Size", type: "slider", min: 24, max: 160, unit: " px" }, { id: "back", label: "Page behind it", type: "color", wide: true }, { id: "moves", label: "Let it flow", type: "switch" }, { id: "seconds", label: "One round takes", type: "slider", min: 2, max: 20, unit: " s", when: (v) => v.moves }],
