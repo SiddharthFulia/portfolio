@@ -17,7 +17,7 @@
 // frames of legs.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Crosshair } from 'lucide-react'
+import { Crosshair, Heart } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
@@ -27,6 +27,7 @@ import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const COLS = 30
 const ROWS = 32
@@ -156,7 +157,7 @@ export default function Centipede() {
   const [best, setBest] = useState(() => Number(localStorage.getItem('arcade.centipede.best') || 0))
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('centipede'))
   const [customValues, setCustomValues] = useState(() => savedCustom('centipede', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
@@ -618,24 +619,19 @@ export default function Centipede() {
     return () => cancelAnimationFrame(rafRef.current)
   }, [status, soundOn, sfx])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   return (
     <GameShell
       title="Centipede"
+      goal="Shoot every part of the centipede before it reaches you."
       category="Retro"
       score={score}
       best={best}
       level={level}
       status={status}
-      extraStats={
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{lives}</span>
-        </div>
-      }
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus(prev => prev === 'paused' ? 'playing' : prev === 'playing' ? 'paused' : prev)}
       onRestart={reset}

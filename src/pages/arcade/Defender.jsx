@@ -20,7 +20,7 @@
 // slower than it, and their pattern repeats exactly once per lap.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Bomb, Crosshair, Sparkles } from 'lucide-react'
+import { Bomb, Crosshair, Heart, Sparkles } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
@@ -30,6 +30,7 @@ import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const CANVAS_W = 720
 const CANVAS_H = 480
@@ -167,7 +168,7 @@ export default function Defender() {
   const [lives, setLives] = useState(3)
   const [bombs, setBombs] = useState(() => cfgRef.current.smartBombs)
   const [warps, setWarps] = useState(3)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
 
   const state = useRef(null)
   const keys = useRef({})
@@ -721,7 +722,6 @@ export default function Defender() {
     return () => cancelAnimationFrame(rafRef.current)
   }, [status, soundOn, sfx, seedWave])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const touchHold = (dir, v) => {
     keys.current[{ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[dir]] = v
@@ -731,29 +731,15 @@ export default function Defender() {
   return (
     <GameShell
       title="Defender"
+      goal="Stop the landers from carrying the people away."
       category="Retro"
       score={score}
       best={best}
       level={level}
       status={status}
-      extraStats={
-        <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{lives}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bombs</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{bombs}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Warps</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{warps}</span>
-          </div>
-        </>
-      }
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }, { label: 'Bombs', value: bombs, Icon: Bomb }, { label: 'Warps', value: warps }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}

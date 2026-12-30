@@ -28,7 +28,7 @@
 // and three layers of moving stars.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Crosshair } from 'lucide-react'
+import { Crosshair, Heart } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
@@ -38,6 +38,7 @@ import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import useSound from '../../components/arcade/useSound'
 
 const CANVAS_W = 480
 const CANVAS_H = 640
@@ -202,7 +203,7 @@ export default function Galaga() {
   const [best, setBest] = useState(() => Number(localStorage.getItem('arcade.galaga.best') || 0))
   const [stage, setStage] = useState(1)
   const [lives, setLives] = useState(3)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, toggleSound] = useSound()
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('galaga'))
   const [customValues, setCustomValues] = useState(() => savedCustom('galaga', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
@@ -660,7 +661,6 @@ export default function Galaga() {
     return () => cancelAnimationFrame(rafRef.current)
   }, [status, soundOn, sfx])
 
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const touchHold = (dir, v) => {
     keys.current[{ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[dir]] = v
@@ -670,20 +670,16 @@ export default function Galaga() {
   return (
     <GameShell
       title="Galaga"
+      goal="Shoot down the whole formation."
       category="Retro"
       score={score}
       best={best}
       levelLabel="Stage"
       level={stage}
       status={status}
-      extraStats={
-        <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{lives}</span>
-        </div>
-      }
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn(v => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}

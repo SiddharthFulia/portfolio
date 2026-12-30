@@ -37,6 +37,7 @@ import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import sharpCanvas from '../../components/arcade/sharpCanvas'
+import useSound from '../../components/arcade/useSound'
 
 const BEST_KEY = 'sid-arcade-bullethell-best'
 
@@ -166,8 +167,7 @@ export default function BulletHell() {
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const sfx = useMemo(() => getSfx(), [])
-  const [soundOn, setSoundOn] = useState(true)
-  useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
+  const [soundOn, toggleSound] = useSound()
 
   const canvasRef = useRef(null)
   const wrapRef = useRef(null)
@@ -705,22 +705,6 @@ export default function BulletHell() {
     }
   }, [status])
 
-  const extraStats = (
-    <>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
-        <span className="inline-flex items-center gap-1.5 text-xl font-bold tabular-nums text-rose-300"><Heart size={16} fill="currentColor" aria-hidden="true" />{lives}</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bombs</span>
-        <span className="inline-flex items-center gap-1.5 text-xl font-bold tabular-nums text-amber-300"><Bomb size={16} aria-hidden="true" />{bombs}</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Graze</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{graze}</span>
-      </div>
-    </>
-  )
 
   const overlay = status === 'ready' ? (
     <GameOverlay won title="Bullet Hell" text="A tiny ship and a lot of bullets. Slip between them, graze them for points, drop a bomb when it gets tight." action="Start" onAction={start} />
@@ -736,15 +720,16 @@ export default function BulletHell() {
   return (
     <GameShell
       title="Bullet Hell"
+      goal="Slip through the bullets and bring the boss down."
       category="Reflex"
       score={score}
       best={best}
       levelLabel="Wave"
       level={wave}
       status={status}
-      extraStats={extraStats}
+      numbers={[{ label: 'Lives', value: lives, Icon: Heart }, { label: 'Bombs', value: bombs, Icon: Bomb }, { label: 'Grazed', value: graze }]}
       soundOn={soundOn}
-      onSoundToggle={() => setSoundOn((v) => !v)}
+      onSoundToggle={toggleSound}
       pauseKey="P"
       onPause={() => setStatus((s) => s === 'playing' ? 'paused' : s === 'paused' ? 'playing' : s)}
       onRestart={start}
