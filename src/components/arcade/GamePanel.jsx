@@ -5,16 +5,17 @@
 //             { label: 'Stars', value: 1, of: 3, Icon: Star }     the same with a number to reach
 //             { label: 'Combo', value: '×4' }                      a plain line
 //             { label: 'Fuel', value: '62%', bar: 0.62 }]          with a bar
-//   way:     { dots: [{ done, open, here }], text: '4 of 20 done', onOpen }   the button to the level map
+//   way:     { dots: [{ done, open, here }], text: '4 of 20 done', onOpen }   the button to the level map,
+//            on a phone a small one beside the name
 import { memo, useEffect, useRef } from 'react'
-import { ChevronRight, Heart, Star } from 'lucide-react'
+import { ChevronRight, Heart, Map, Star } from 'lucide-react'
 import { Button } from '../ui'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 function Drawn({ value, of, Icon }) {
   return (
-    <span role="img" aria-label={`${value} of ${of}`} className="gp-drawn">
+    <span role="img" aria-label={`${value} of ${of}`} className="gp-drawn" data-stars={Icon === Star || undefined}>
       {Array.from({ length: of }, (_, i) => <Icon key={i} size={18} aria-hidden="true" fill="currentColor" fillOpacity={Icon === Heart || Icon === Star ? 1 : 0.3} data-off={i >= value || undefined} />)}
     </span>
   )
@@ -67,7 +68,7 @@ export default memo(function GamePanel({ heading, name, goal, score, scoreLabel,
   const shown = score !== null && score !== undefined
   return (
     <div className="gp" data-count={numbers.length + (shown ? 1 : 0)}>
-      {heading && <div className="gp-head"><h2>{heading}</h2>{name && <p>{name}</p>}</div>}
+      {heading && <div className="gp-head"><h2>{heading}</h2>{name && <p>{name}</p>}{way && <Button variant="bare" className="gp-map" aria-label={way.title ?? 'All levels'} onClick={way.onOpen}><Map size={20} aria-hidden="true" /></Button>}</div>}
       {goal && <p className="gp-goal">{goal}{onRules && <Button variant="bare" className="gp-rules" onClick={onRules}>How to play</Button>}</p>}
       {(shown || numbers.length > 0) && (
         <div className="gp-count">
