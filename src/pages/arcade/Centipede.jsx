@@ -28,7 +28,7 @@ const RULES = [
   { heading: 'Spider', body: 'It scurries over your path and eats mushrooms. It pays 300, 600 from close by and 900 from right in front of it.' },
   { heading: 'Flea', body: 'When fewer than 25 healthy mushrooms are left, a flea falls straight down and leaves new ones behind. It takes two shots and pays 200.' },
   { heading: 'Scorpion', body: 'It crosses the wood and poisons the mushrooms it touches: they turn violet. A centipede that meets one comes straight down to you. The scorpion pays 1,000.' },
-  { heading: 'Beetles', body: 'You have three, and one more at 12,000 points.' },
+  { heading: 'Beetles', body: 'You have three, and one more at 12,000 points. A new one starts in the middle, and for a second and a half nothing can hurt it: that is the ring of light around it.' },
   { heading: 'Difficulty', body: 'Easy: 8 parts, slow, few spiders. Hard: 14 parts, fast, many spiders, and more mushrooms grow back between the waves. Custom sets all four.' },
 ]
 const CONTROLS = [

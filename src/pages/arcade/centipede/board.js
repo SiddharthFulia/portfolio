@@ -204,6 +204,7 @@ export default function makeBoard(canvas, area, host) {
       let [x, y] = where(s.me, go)
       if (look.home !== undefined && !still) y += (1 - soft(look.home / 24)) * 70
       if (look.home === undefined || look.home > 0) drawBeetle(x, y)
+      if (s.safe > 0 && look.home === undefined) { ctx.globalAlpha = Math.min(1, s.safe / 30); ctx.strokeStyle = '#eafcff'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(190,240,255,0.22)'; ctx.beginPath(); ctx.arc(x, y - 2, 23, 0, 7); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1 }
     }
     splat.draw(ctx, art)
     drawLight(ctx, view, t)

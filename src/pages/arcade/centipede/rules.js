@@ -11,7 +11,7 @@
 //                   below 0 the same, poisoned
 //   s.worms         each a list of parts, the head first
 export const COLS = 30, ROWS = 32, ZONE = 26 // from row ZONE down it is yours
-export const LIVES = 3, SPEED = 0.22, EXTRA_AT = 12000, FEW = 25
+export const LIVES = 3, SPEED = 0.22, EXTRA_AT = 12000, FEW = 25, SAFE = 90
 export const PAYS = { head: 100, body: 10, mushroom: 1, flea: 200, scorpion: 1000, spider: [900, 600, 300] }
 
 export const DIFFICULTIES = {
@@ -39,13 +39,16 @@ const newWorm = (s) => {
 const start = { x: COLS / 2, y: ROWS - 2 }
 
 export function newRun(cfg, any = Math.random) {
-  const s = { cfg, any, field: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), me: { ...start }, shots: [], spider: null, spiderIn: 300, flea: null, fleaIn: 900, scorpion: null, scorpionIn: 1500, score: 0, lives: LIVES, wave: 1, tick: 0, reload: 0, wait: 0, extra: false, over: false, fired: 0, hits: 0, shot: 0 }
+  const s = { cfg, any, field: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), me: { ...start }, shots: [], spider: null, spiderIn: 300, flea: null, fleaIn: 900, scorpion: null, scorpionIn: 1500, score: 0, lives: LIVES, wave: 1, tick: 0, reload: 0, wait: 0, safe: 0, extra: false, over: false, fired: 0, hits: 0, shot: 0 }
   for (let i = 0; i < 60; i++) { const x = Math.floor(any() * COLS); s.field[Math.floor(any() * (ZONE - 2)) + 1][x] = 4 }
   s.worms = [newWorm(s)]
   return s
 }
 
+// One hit costs one beetle, and nothing can hurt the next one as it comes in.
 function lose(s, tell, why) {
+  if (s.safe > 0) return
+  s.safe = SAFE
   s.lives--
   s.why = why
   tell('lose', why, { ...s.me })
@@ -202,6 +205,7 @@ function nextWave(s, tell) {
 
 export function step(s, hands, tell) {
   if (s.wait > 0) { s.wait--; return }
+  s.safe = Math.max(0, s.safe - 1)
   s.reload = Math.max(0, s.reload - 1)
   if (hands.fire && !s.reload) { s.shots.push({ x: s.me.x, y: s.me.y - 0.4 }); s.reload = 6; s.fired++; tell('shoot') }
   walk(s, hands)
