@@ -81,6 +81,7 @@ const ROUTES = [
   { path: '/',              name: 'Home' },
   { path: '/about',         name: 'About' },
   { path: '/projects',      name: 'Projects' },
+  { path: '/tools',         name: 'Tools' },
   { path: '/contact',       name: 'Contact' },
   { path: '/lab',           name: 'Lab' },
   { path: '/learn',         name: 'Learn' },
