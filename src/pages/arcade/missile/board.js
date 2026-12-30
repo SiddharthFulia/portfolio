@@ -17,6 +17,7 @@ import makeFire from './fire.js'
 import { GROUND, H, PAYS, REACH, SILOS, W, newRun, standing, step, toCome } from './rules.js'
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+const soft = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u) }
 const spring = (t) => { const u = Math.max(0, Math.min(1, t)) - 1; return 1 + 2.4 * u ** 3 + 1.4 * u ** 2 }
 const TRAIL = { plain: '255,74,48', splits: '255,176,42', smart: '255,112,224', shot: '132,255,236' }
 const kindOf = (m) => (m.smart ? 'smart' : m.splits ? 'splits' : 'plain')
@@ -102,8 +103,8 @@ export default function makeBoard(canvas, area, host) {
       boom(big ? 1 : 0.7, big ? 0.2 : 0.13)
       if (!big) return
       arena.feel.hold(70); boom(0.8, 0.13, 0.15); sfx.buzz(70)
-      const left = standing(s), size = Math.max(25, 15 * view.dot)
-      if (left) arena.feel.say(Math.max(view.left + size * 3, Math.min(view.right - size * 3, x)), GROUND - 96, silo ? 'Silo lost' : left === 1 ? 'One city left' : `${left} cities left`, { color: '#ffc0ae', size, life: 110 })
+      const left = standing(s)
+      if (left) look.toll = { x, text: silo ? 'Silo lost' : left === 1 ? 'One city left' : `${left} cities left`, t: 0 } // only the last one is true
     },
     clear(city, ammo) {
       words(`Wave ${s.level} is over`, `+${(city + ammo).toLocaleString('en')}`, '#ffe2a0', 72)
@@ -166,6 +167,7 @@ export default function makeBoard(canvas, area, host) {
     if (look.puff > 7) { look.puff = 0; const gone = [...s.cities, ...s.silos].filter((c) => !c.alive); if (gone.length) { const c = gone[Math.floor(Math.random() * gone.length)]; fire.smoke(c.x + (Math.random() - 0.5) * 26, GROUND - 24, 17, 0.8) } for (const b of s.blasts) if (b.own && b.left < 22) fire.smoke(b.x + (Math.random() - 0.5) * 40, b.y + (Math.random() - 0.5) * 30, 17, 0.25) }
     if (look.pay.length && (look.next -= n) <= 0) { const p = look.pay.shift(); look.next = 5; arena.feel.say(p.x, p.y, p.text, { color: '#ffe2a0', size: Math.max(22, 14 * view.dot), life: 58 }); sfx.climb(look.paid++) }
     if (look.words && (look.words.t += n) > look.words.life) look.words = null
+    if (look.toll && (look.toll.t += n) > 110) look.toll = null
     if (arena.mode === 'playing') { const low = s.missiles.reduce((y, m) => Math.max(y, m.y), 0); if (low > 400 && (look.alarm = (look.alarm ?? 0) - n) <= 0) { look.alarm = 26; sfx.beep({ freq: 560, type: 'square', dur: 0.07, gain: 0.016 }) } }
     fire.move(n)
     show()
@@ -203,6 +205,12 @@ export default function makeBoard(canvas, area, host) {
     for (let j = 0; j < of; j++) { ctx.fillStyle = j >= o.ammo ? 'rgba(120,200,196,0.16)' : low ? '#ffb45a' : '#9dfff0'; ctx.fillRect(o.x - 18 + (j % row) * gap + gap * 0.14, GROUND - 13 + Math.floor(j / row) * 4.6, gap * 0.72, of > 10 ? 3.6 : 8.2) }
     const short = look.short[i] / 60, size = Math.max(25, 17 * view.dot) * (1 + short * (o.ammo ? 0.35 : 0.14))
     say(ctx, o.ammo ? String(o.ammo) : 'Empty', o.x, WATER + size * 1.02, o.ammo > 3 ? '#d8fff6' : o.ammo ? '#ffc27a' : '#ff9a84', o.ammo ? size : size * 0.66, 800)
+  }
+  const toll = ({ x, text, t: gone }) => {
+    const size = Math.max(25, 15 * view.dot), edge = size * 4
+    ctx.globalAlpha = Math.min(1, (110 - gone) / 33)
+    say(ctx, text, Math.max(view.left + edge, Math.min(view.right - edge, x)), GROUND - 96 - (calm.matches ? 0 : soft(gone / 60) * size), '#ffc0ae', size, 800)
+    ctx.globalAlpha = 1
   }
   const banner = ({ text, more, color, t: gone, life }) => {
     const x = view.left + view.w / 2, y = 268, k = calm.matches ? 1 : 0.75 + 0.25 * spring(gone / 16), room = view.w / (text.length * 0.64)
@@ -246,6 +254,7 @@ export default function makeBoard(canvas, area, host) {
     for (const b of s.blasts) if (b.own) { const q = 1 - b.left / 40; glow(ctx, b.x, b.y, b.r * 2.5, '#ff9a3a', 0.6); fire.ball(ctx, b.x, b.y, b.r, q, b.seed ?? 1) }
 
     target()
+    if (look.toll) toll(look.toll)
     if (look.words) banner(look.words)
     feel.after(ctx)
   }
