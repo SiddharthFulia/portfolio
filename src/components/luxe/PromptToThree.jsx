@@ -5,9 +5,9 @@
 // it only ever fills in our schema, and every field is checked here before it
 // reaches Three.js.
 
-import { Suspense, useRef, useState } from 'react'
+import { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stars, Float, Environment, Lightformer } from '@react-three/drei'
 import { CheckOutlined, CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { makeScene } from '../../api/ai'
@@ -18,26 +18,17 @@ import { Bench, Stage, Panel, Toggle } from '../vision/Stage'
 import Born from './Born'
 import Composer from './Composer'
 import { EXAMPLES } from './scenes'
+import { FORMS, LENS, frame } from './sceneFrame'
 import { Arrive, send, still } from '../redesign/motion'
 import GestureHint from '../ui/GestureHint'
 import { orbitNudge } from '../ui/hintMoves'
 import '../../styles/scene3d.css'
 
 // ── Whitelisted geometry constructors ──────────────────────────────
-const GEOMETRIES = {
-  box:          (a = [1, 1, 1])         => <boxGeometry args={a} />,
-  sphere:       (a = [1, 32, 32])       => <sphereGeometry args={a} />,
-  icosahedron:  (a = [1, 0])            => <icosahedronGeometry args={a} />,
-  dodecahedron: (a = [1, 0])            => <dodecahedronGeometry args={a} />,
-  octahedron:   (a = [1, 0])            => <octahedronGeometry args={a} />,
-  tetrahedron:  (a = [1, 0])            => <tetrahedronGeometry args={a} />,
-  torus:        (a = [1, 0.4, 16, 64])  => <torusGeometry args={a} />,
-  torusKnot:    (a = [1, 0.3, 64, 8])   => <torusKnotGeometry args={a} />,
-  cone:         (a = [1, 2, 32])        => <coneGeometry args={a} />,
-  cylinder:     (a = [1, 1, 2, 32])     => <cylinderGeometry args={a} />,
-  capsule:      (a = [0.5, 1.4, 8, 16]) => <capsuleGeometry args={a} />,
-  plane:        (a = [4, 4])            => <planeGeometry args={a} />,
-}
+const GEOMETRIES = Object.fromEntries(Object.entries(FORMS).map(([name, [, standard]]) => {
+  const Form = `${name}Geometry`
+  return [name, (args = standard) => <Form args={args} />]
+}))
 const GEOMETRY_NAMES = {
   box: 'Box', sphere: 'Ball', icosahedron: 'Gem, 20 sides', dodecahedron: 'Gem, 12 sides', octahedron: 'Gem, 8 sides',
   tetrahedron: 'Pyramid', torus: 'Ring', torusKnot: 'Knot', cone: 'Cone', cylinder: 'Cylinder', capsule: 'Capsule', plane: 'Sheet',
@@ -200,11 +191,14 @@ function MeshFromSpec({ spec, order, selected, onSelect }) {
   )
 }
 
-function SceneRoot({ scene, selectedIndex, onSelect }) {
+function SceneRoot({ scene, view, selectedIndex, onSelect }) {
   return (
     <>
       <color attach="background" args={[scene.background]} />
-      <Stars radius={30} depth={50} count={1500} factor={3} fade speed={0.4} />
+      {/* Always around the camera, however large the scene or far off the middle. */}
+      <group position={view.target}>
+        <Stars radius={30 * view.large} depth={50 * view.large} count={1500} factor={3 * view.large} fade speed={0.4} />
+      </group>
       {/* Something for shiny surfaces to mirror; drawn once, nothing to download. */}
       <Environment frames={1} resolution={64}>
         <Lightformer form="rect" intensity={1.6} color="#ffffff" position={[0, 5, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[7, 4, 1]} />
@@ -227,6 +221,45 @@ function SceneRoot({ scene, selectedIndex, onSelect }) {
 }
 
 const SCENES = EXAMPLES.map((e) => ({ ...e, scene: sanitiseScene(e.scene) }))
+
+// ── The camera ─────────────────────────────────────────────────────
+// Our own scenes are built for one place of the camera, the model's are not:
+// there it goes where all the shapes are in the picture.
+const HOME = { target: [0, 0, 0], at: [0.4, 1.5, 7.2], large: 1 }
+const HOME_NARROW = { ...HOME, at: [0.5, 2.1, 10.7] } // an upright picture needs more distance
+const ours = (meshes) => SCENES.some((e) => e.scene.meshes === meshes)
+function viewOf(meshes, narrow) {
+  const view = !ours(meshes) && frame(meshes)
+  return view ? { ...view, large: Math.max(1, view.far(1.6) / 12) } : { ...(narrow ? HOME_NARROW : HOME) }
+}
+
+// Goes to a new view at once. When only the stage changes its shape, it keeps
+// looking from where the visitor turned to, at the same zoom.
+function Framing({ view, controlsRef }) {
+  const camera = useThree((s) => s.camera)
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height))
+  const last = useRef({}) // { view, far } it was set for
+  useLayoutEffect(() => {
+    const c = controlsRef.current
+    if (!c) return
+    const { view: was, far: before } = last.current
+    const far = view.far?.(aspect)
+    last.current = { view, far }
+    if (was === view && far === before) return
+    c.minDistance = far ? far * 0.1 : 0
+    c.maxDistance = far ? far * 4 : Infinity
+    camera.near = far ? Math.min(0.1, far / 100) : 0.1
+    camera.far = far ? Math.max(1000, far * 20) : 1000
+    camera.updateProjectionMatrix()
+    c.target0.fromArray(view.target)
+    c.position0.fromArray(far ? view.way : view.at)
+    if (far) c.position0.multiplyScalar(far).add(c.target0)
+    if (was !== view) { c.reset(); return }
+    camera.position.sub(c.target).multiplyScalar(far / before).add(c.target)
+    c.update()
+  }, [view, aspect, camera, controlsRef])
+  return null
+}
 
 // Until a hand takes over, the camera sways around the front. The controls
 // count in frames, so the speed is worked out from the time that passed.
@@ -260,7 +293,8 @@ export default function PromptToThree() {
   const [nudge] = useState(() => orbitNudge(() => controlsRef.current)) // the hint swinging the camera
   const [turning, setTurning] = useState(() => !still()) // until a hand takes over
   const seen = useSeen(stageRef)
-  const [narrow] = useState(() => window.innerWidth < 640) // an upright picture needs more distance
+  const [narrow] = useState(() => window.innerWidth < 640)
+  const [view, setView] = useState(() => viewOf(scene.meshes, narrow)) // set by a new scene only: edits leave the camera alone
 
   const sel = selectedIndex >= 0 && scene.meshes[selectedIndex]
 
@@ -272,11 +306,14 @@ export default function PromptToThree() {
     }))
   }
 
+  // Somewhere around the middle of the picture, in the size of the scene.
   const addMesh = () => {
+    const size = view.far ? view.far(1.6) / 7.4 : 1
+    const [x, y, z] = view.target
     const newMesh = {
       geometry: 'icosahedron',
-      args: [0.8, 0],
-      position: [(Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3],
+      args: [0.8 * size, 0],
+      position: [x + (Math.random() - 0.5) * 3 * size, y + (Math.random() - 0.5) * 2 * size, z + (Math.random() - 0.5) * 3 * size],
       rotation: [0, 0, 0],
       scale: [1, 1, 1],
       material: { color: '#a78bfa', emissive: '#7c3aed', emissiveIntensity: 0.6, wireframe: false, roughness: 0.4, metalness: 0.5 },
@@ -308,7 +345,7 @@ export default function PromptToThree() {
   // Another scene starts from the front, swaying until a hand takes it.
   const show = (next, id = '') => {
     setScene(fresh(next)); setExample(id); setSelectedIndex(-1); setTurning(!still()); setTrouble(null)
-    controlsRef.current?.reset()
+    setView(viewOf(next.meshes, narrow))
   }
 
   const openExample = (e, button) => {
@@ -326,11 +363,12 @@ export default function PromptToThree() {
               placeholder="Describe a scene, for example a coiled dragon" action={loading ? 'Building' : 'Build it'} />
           }>
           <div ref={stageRef} className="absolute inset-0">
-            <Canvas camera={{ position: narrow ? [0.5, 2.1, 10.7] : [0.4, 1.5, 7.2], fov: 50 }} shadows dpr={[1, 1.75]} frameloop={seen ? 'always' : 'never'}
+            <Canvas camera={{ position: (narrow ? HOME_NARROW : HOME).at, fov: LENS }} shadows dpr={[1, 1.75]} frameloop={seen ? 'always' : 'never'}
               onPointerMissed={() => setSelectedIndex(-1)}>
               <Suspense fallback={null}>
-                <SceneRoot scene={scene} selectedIndex={selectedIndex} onSelect={(i) => { setSelectedIndex(i); setTurning(false) }} />
+                <SceneRoot scene={scene} view={view} selectedIndex={selectedIndex} onSelect={(i) => { setSelectedIndex(i); setTurning(false) }} />
                 <OrbitControls ref={controlsRef} enablePan={false} enableZoom onStart={() => setTurning(false)} />
+                <Framing view={view} controlsRef={controlsRef} />
                 <Sway key={scene.born} controls={controlsRef} on={turning && !loading} />
               </Suspense>
             </Canvas>
