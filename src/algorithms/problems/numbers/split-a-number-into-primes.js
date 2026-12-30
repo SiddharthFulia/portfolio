@@ -94,16 +94,23 @@ export default {
       views: { split: { type: 'tree', label: 'primes on the left, what is left on the right' } },
       *steps({ n }) {
         const out = []
-        let rest = n, d = 2
+        let rest = n, d = 2, misses = 0
         const draw = (at, say, tone) => ({ at, say, vars: { d, rest }, split: splitTree(n, out, rest, tone) })
         while (rest > 1) {
-          if (rest % d === 0) {
+          let fits = d
+          while (rest % fits) fits++
+          if (fits === d) {
             rest /= d
+            misses = 0
             out.push(d)
             yield draw('split', `${d} divides ${rest * d}. Write down ${d} and go on with ${rest}.`, rest === 1 ? 'kept' : 'now')
-          } else {
+          } else if (++misses < 3 || fits - d < 3) {
             d++
             yield draw('next', `${d - 1} does not divide ${rest}. Try ${d}.`, 'now')
+          } else {
+            const first = d
+            d = fits
+            yield draw('next', `${first} to ${d - 1} do not divide ${rest} either, and each of them takes one try. The next one is ${d}.`, 'now')
           }
         }
         yield { at: 'end', say: out.length ? `Only 1 is left, so ${n} is split completely: ${product(out)}.` : 'The number is 1, there is nothing to split. The list is empty.', vars: { rest }, split: splitTree(n, out, rest, 'kept') }
