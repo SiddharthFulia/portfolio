@@ -83,8 +83,9 @@ for job in jobs:
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 exec(first, space)
+                call = compile(value, "call", "eval") # reading a long input is not the work of the solution
                 begin = time.perf_counter()
-                out = space["plain"](eval(value, space))
+                out = space["plain"](eval(call, space))
             results.append({"out": out, "ms": (time.perf_counter() - begin) * 1000})
         except BaseException as e:
             results.append({"error": repr(e)})
