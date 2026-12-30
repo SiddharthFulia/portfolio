@@ -15,11 +15,11 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { fillStage } from '../../components/arcade/stageCanvas'
 import useSound from '../../components/arcade/useSound'
 import makeBoard from './golf/board'
-import { CUSTOM_SCHEMA, DIFFICULTIES, HOLES, called } from './golf/rules'
+import { CUSTOM_SCHEMA, DIFFICULTIES, HOLES, PAR, called } from './golf/rules'
 import './golf/golf.css'
 
 const RULES = [
-  { heading: 'Goal', body: 'Bring the ball into the cup on each of the nine holes with as few strokes as you can. All strokes of the round are added up, and your best round is kept in this browser.' },
+  { heading: 'Goal', body: 'Bring the ball into the cup on each of the nine holes with as few strokes as you can. Par for the whole round is 31 strokes: with 31 or fewer you have won. Your best round is kept in this browser.' },
   { heading: 'Aiming', body: 'Drag back and let go: the ball leaves the other way. You can begin the drag anywhere on the course. The further you pull, the harder the stroke: the teeth round the ball fill up, and the dots show the direction.' },
   { heading: 'With keys', body: '← and → turn the line, ↑ and ↓ set how hard, for as long as you hold them. Enter or Space strikes. P pauses.' },
   { heading: 'The ground', body: '• Felt: the ball rolls far.\n• Sand: it soon stops.\n• Water: the ball comes back to where you struck it, and it costs a stroke (none on Easy, two on Hard).\n• Oak and stone: it bounces off and loses some speed.' },
@@ -75,19 +75,20 @@ export default function Golf() {
     board.current.begin()
     return () => board.current.close()
   }, [])
-  const won = status === 'won'
+  const done = status === 'won', won = done && ui.sum <= 0 // the round is over; it took no more than par
   useEffect(() => {
-    if (!won || ui.card.length < HOLES.length || (best && ui.total >= best)) return
+    if (!done || ui.card.length < HOLES.length || (best && ui.total >= best)) return
     setRecord({ label: 'New best round', was: best ? `${best} strokes` : null })
     setBest(ui.total)
     try { localStorage.setItem(OLD_BEST, String(ui.total)) } catch { /* private window */ }
-  }, [won, ui, best])
+  }, [done, ui, best])
 
   const { name, par } = HOLES[ui.i], played = ui.card.length
   const numbers = useMemo(() => [{ label: `This hole, par ${par}`, value: ui.strokes }], [par, ui.strokes])
 
   const text = () => {
     const by = ui.card.map((n, i) => n - HOLES[i].par), top = by.indexOf(Math.min(...by)), low = by.indexOf(Math.max(...by))
+    if (!won) return `${ui.sum} ${ui.sum === 1 ? 'stroke' : 'strokes'} too many, par is ${PAR}. Most went into ${HOLES[low].name}: ${ui.card[low]}.`
     if (record || !best || ui.total <= best) return by[top] < 0 ? `Your best hole was ${HOLES[top].name}, ${toPar(by[top])} par.` : `Most strokes went into ${HOLES[low].name}: ${ui.card[low]}.`
     return `${ui.total - best} ${ui.total - best === 1 ? 'stroke' : 'strokes'} more than your best round. ${HOLES[low].name} took ${ui.card[low]} of them.`
   }
@@ -96,7 +97,7 @@ export default function Golf() {
     <GameShell
       slug="golf"
       title="Mini Golf"
-      goal="Nine holes in as few strokes as you can."
+      goal={`Nine holes in ${PAR} strokes or fewer.`}
       heading={`Hole ${ui.i + 1} of ${HOLES.length}`}
       name={name}
       hue="#6fcf7c"
@@ -108,7 +109,7 @@ export default function Golf() {
       trackBest={false}
       newBest={record}
       numbers={numbers}
-      status={status}
+      status={done && !won ? 'over' : status}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
       pauseKey="P"
@@ -122,8 +123,8 @@ export default function Golf() {
       customValues={custom}
       onCustomChange={setCustom}
       controls={CONTROLS}
-      overlay={won ? (
-        <GameOverlay won title={ui.sum === 0 ? 'Round in par' : `${toPar(ui.sum)} par`} text={text()} stats={[['Strokes', ui.total], ['Best round', best ?? ui.total]]} action="Play again" onAction={again}>
+      overlay={done ? (
+        <GameOverlay won={won} title={ui.sum === 0 ? 'Round in par' : `${toPar(ui.sum)} par`} text={text()} stats={[['Strokes', ui.total], ['Best round', best ?? ui.total]]} action="Play again" onAction={again}>
           <Card card={ui.card} />
         </GameOverlay>
       ) : null}

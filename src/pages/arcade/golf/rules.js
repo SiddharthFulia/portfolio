@@ -101,6 +101,8 @@ export const HOLES = [
   },
 ]
 
+export const PAR = HOLES.reduce((n, h) => n + h.par, 0) // a round in so many strokes, or fewer, is a win
+
 // What the strokes on a hole are called.
 export const called = (strokes, par) => (strokes === 1 ? 'Hole in one' : { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' }[strokes - par] ?? `${strokes - par} over par`)
 
@@ -116,7 +118,7 @@ const touch = (x1, y1, x2, y2, cx, cy, r) => {
 }
 
 export function newRound(cfg, any = Math.random) {
-  const s = { cfg, any, total: 0, card: [], over: false, i: 0 }
+  const s = { cfg, any, total: 0, card: [], over: false, won: false, i: 0 }
   toHole(s, 0)
   return s
 }
@@ -157,7 +159,7 @@ export function step(s, tell) {
   if (s.over) return
   if (s.holed) {
     if (++s.wait < REST) return
-    if (s.i < HOLES.length - 1) { toHole(s, s.i + 1); tell('next') } else { s.over = true; tell('over') }
+    if (s.i < HOLES.length - 1) { toHole(s, s.i + 1); tell('next') } else { s.over = true; s.won = s.total <= PAR; tell('over') }
     return
   }
   const hole = HOLES[s.i], ball = s.ball
