@@ -10,6 +10,7 @@ import { fetchFireballs } from '../../api/nasa'
 import { ModuleHero, Stage, StageWait, SectionHeader, FilterChips, FriendlyError, Notice, Field, fieldClass, Facts } from './ModuleShell'
 import WorldMap, { NORTH, SOUTH, Pin, x, y } from './WorldMap'
 import { AutoLoad, Button, Slider, useReveal } from '../ui'
+import '../../styles/picked.css'
 
 // CNEOS sends two energies: `energy` is the light radiated (10^10 J) and
 // `impact-e` is the total impact energy, already in kt of TNT.
@@ -191,7 +192,7 @@ const FireballLine = ({ fb, active, onSelect }) => (
     type="button"
     onClick={onSelect}
     aria-pressed={active}
-    className={`flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? 'bg-surface-2' : 'hover:bg-surface-1'}`}
+    className={`picked-glass flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? '' : 'hover:bg-surface-1'}`}
   >
     <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center">
       <i className="block rounded-full bg-[#ff8a30]" style={{ width: sizeOf(ktOf(fb)) * 1.8, height: sizeOf(ktOf(fb)) * 1.8, boxShadow: `0 0 ${sizeOf(ktOf(fb)) * 1.6}px #ff8a30` }} />

@@ -17,6 +17,7 @@ import { ModuleHero, Stage, StageWait, FriendlyError, Notice, DayBar, Facts } fr
 import { DrawnEarth } from './drawn'
 import { Button, OutsidePicture, Slider } from '../ui'
 import GestureHint from '../ui/GestureHint'
+import '../../styles/picked.css'
 
 // NASA sends "YYYY-MM-DD hh:mm:ss" in UTC without saying so; read as local time
 // it lands on the wrong day (and the wrong image folder) outside UTC.
@@ -259,7 +260,7 @@ const EPICViewer = () => {
                 aria-pressed={selectedIdx === i}
                 aria-label={`Photo at ${clock(img.date)} UTC`}
                 onClick={() => pick(i)}
-                className={`flex min-w-[5.25rem] flex-1 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-sm tabular-nums transition-[background-color,color] duration-200 ${selectedIdx === i ? 'bg-white/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'}`}
+                className={`picked-glass flex min-w-[5.25rem] flex-1 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-sm tabular-nums transition-[background-color,color] duration-200 ${selectedIdx === i ? 'text-ink-1' : 'text-ink-2 hover:text-ink-1'}`}
               >
                 <span className="block h-14 w-14 overflow-hidden rounded-full sm:h-16 sm:w-16">
                   <OutsidePicture src={imageUrl(img, 'thumbs')} loading="lazy" onError={(e) => { if (!e.currentTarget.src.includes('/jpg/')) e.currentTarget.src = imageUrl(img) }} className="h-full w-full scale-[1.17]" fallback={<DrawnEarth lng={img.centroid_coordinates?.lon} />} />

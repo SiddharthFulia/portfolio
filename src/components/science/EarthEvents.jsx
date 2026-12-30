@@ -13,6 +13,7 @@ import { earthYesterday, placeYesterday } from './gibs'
 import { Draw, Result } from '../redesign/motion'
 import { AutoLoad, Button, OutsidePicture, useReveal } from '../ui'
 import { DrawnGround } from './drawn'
+import '../../styles/picked.css'
 
 /* ── Category config ── */
 const CATEGORIES = {
@@ -118,7 +119,7 @@ const EventLine = ({ event, selected, onSelect, onPoint }) => {
       onFocus={() => onPoint(event.id)}
       onBlur={() => onPoint(null)}
       aria-pressed={selected}
-      className={`group flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${selected ? 'bg-surface-2' : 'hover:bg-surface-1'}`}
+      className={`picked-glass group flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${selected ? '' : 'hover:bg-surface-1'}`}
     >
       <span aria-hidden className="relative h-3 w-3 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-125" style={{ background: kind.color, boxShadow: `0 0 0 5px ${kind.color}2e` }} />
       <span className="min-w-0 flex-1">

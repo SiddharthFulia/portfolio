@@ -9,6 +9,7 @@ import CategoryRail from '../redesign/ui/CategoryRail'
 import { AutoLoad, Button, useReveal } from '../ui'
 import { Facts, Notice, SearchField } from '../science/ModuleShell'
 import { day, num } from './say'
+import '../../styles/picked.css'
 
 const PRICES = [{ key: 'all', label: 'All', whole: true }, { key: 'free', label: 'Free', hue: 'var(--cat-game)' }, { key: 'freemium', label: 'Partly free', hue: 'var(--cat-eng)' }, { key: 'paid', label: 'Paid', hue: 'var(--cat-ai)' }, { key: 'unknown', label: 'Not stated', hue: 'var(--text-3)' }]
 const COST = { free: 'Free', freemium: 'Partly free', 'free/freemium': 'Partly free', paid: 'Paid' }
@@ -70,7 +71,7 @@ export default function Directory() {
       <div className="grid gap-x-14 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <nav aria-label="Subject" data-lenis-prevent className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] self-start overflow-y-auto overscroll-contain pr-2 scrollbar-thin lg:block">
           {[{ name: '', n: shelves.reduce((a, c) => a + c.n, 0) }, ...shelves].map((c) => (
-            <Button key={c.name} variant="subtle" block aria-pressed={shelf === c.name} disabled={!c.n && shelf !== c.name} onClick={() => setShelf(c.name)} className={`osint-row !min-h-[44px] !rounded-xl !px-3 !py-2 !text-left !text-body ${shelf === c.name ? '!bg-ink-1/10 !font-semibold !text-ink-1' : ''}`}>
+            <Button key={c.name} variant="subtle" block aria-pressed={shelf === c.name} disabled={!c.n && shelf !== c.name} onClick={() => setShelf(c.name)} className={`osint-row picked-glass !min-h-[44px] !rounded-xl !px-3 !py-2 !text-left !text-body ${shelf === c.name ? '!font-semibold !text-ink-1' : ''}`}>
               <span className="flex w-full items-baseline justify-between gap-3"><span className="min-w-0">{c.name || 'All subjects'}</span><span className="tabular-nums">{num(c.n)}</span></span>
             </Button>
           ))}

@@ -18,6 +18,7 @@ import { parseTLE, orbitFacts, placeAt, trackOf, issTrack, cutAtDateLine } from 
 import { Arrive, Draw, Result } from '../redesign/motion'
 import { AutoLoad, Bone, useAutoLoad } from '../ui'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import '../../styles/picked.css'
 
 const FAMOUS = [
   ['HUBBLE', 'Hubble'], ['ISS', 'ISS'], ['TESS', 'TESS'], ['LANDSAT 8', 'Landsat 8'], ['STARLINK', 'Starlink'], ['GOES', 'GOES'],
@@ -97,7 +98,7 @@ const SatelliteLine = ({ sat, active, onSelect }) => {
       type="button"
       onClick={onSelect}
       aria-pressed={active}
-      className={`flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? 'bg-surface-2' : 'hover:bg-surface-1'}`}
+      className={`picked-glass flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? '' : 'hover:bg-surface-1'}`}
     >
       <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${active ? '' : 'bg-ink-3/50'}`} style={active ? { background: SAT_HUE, boxShadow: `0 0 12px ${SAT_HUE}` } : undefined} />
       <span className="min-w-0 flex-1">

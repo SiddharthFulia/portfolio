@@ -13,6 +13,7 @@ import { fetchAsteroids, formatNumber, todayStr, daysAgo } from '../../api/nasa'
 import { ModuleHero, Stage, StageWait, SectionHeader, FilterChips, FriendlyError, Notice, Facts } from './ModuleShell'
 import { Result } from '../redesign/motion'
 import { AutoLoad, Button, useReveal } from '../ui'
+import '../../styles/picked.css'
 
 const AU_KM = 149_597_870.7
 const LD_KM = 384_400 // the distance of the Moon
@@ -115,7 +116,7 @@ const AsteroidLine = ({ asteroid, active, onSelect }) => {
       type="button"
       onClick={onSelect}
       aria-pressed={active}
-      className={`flex min-h-[4.75rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? 'bg-surface-2' : 'hover:bg-surface-1'}`}
+      className={`picked-glass flex min-h-[4.75rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? '' : 'hover:bg-surface-1'}`}
     >
       <span className="flex w-10 shrink-0 justify-center"><Rock asteroid={asteroid} /></span>
       <span className="min-w-0 flex-1">
