@@ -12,6 +12,7 @@ import { useStore } from '../state/tinyStore';
 import ConflictView from './ConflictView';
 import VersionHistory from './VersionHistory';
 import { spinner } from '../lib/busy';
+import '../../../styles/picked.css';
 
 const MAX = 60_000;
 
@@ -94,8 +95,8 @@ export default function DocumentEditor({ docId }) {
         <>
           <div className="sw-editor-bar">
             <div className="sw-modes" role="group" aria-label="View">
-              <Button size="small" variant="subtle" aria-pressed={mode === 'read'} onClick={() => setMode('read')}>Read</Button>
-              <Button size="small" variant="subtle" aria-pressed={mode === 'write'} onClick={() => { setMode('write'); requestAnimationFrame(() => area.current?.focus()); }}>Write</Button>
+              <Button size="small" variant="subtle" className="picked-glass aria-pressed:!text-ink-1" aria-pressed={mode === 'read'} onClick={() => setMode('read')}>Read</Button>
+              <Button size="small" variant="subtle" className="picked-glass aria-pressed:!text-ink-1" aria-pressed={mode === 'write'} onClick={() => { setMode('write'); requestAnimationFrame(() => area.current?.focus()); }}>Write</Button>
             </div>
             <CopyBtn compact text={content} label="Copy text" disabled={!content} />
             <span className="sw-editor-state" role="status">
