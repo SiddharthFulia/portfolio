@@ -48,6 +48,7 @@ const read = (file) => readFileSync(root + file, 'utf8')
 const LEFT_OUT = {
   ...Object.fromEntries(Object.entries(ALIASES).map(([from, to]) => [from, `second address of ${to}`])),
   '/': 'home page: the logo in the header',
+  '/algorithms/problems': 'goes to /algorithms, where the sections are',
   '/arcade/:slug': 'old address, goes to the same game in /codex',
   '/ai/video/cinema': 'old address, goes to Cinema on /ai/video',
   '/ai/:legacyId': 'old chat links',
@@ -349,6 +350,17 @@ for (const file of files) {
     }
     if (/\.\w+$/.test(to)) { if (!existsSync(`${root}public${to}`) && !lists[to.slice(1)]) fail(`${file} links to ${to}, which is not in public/`) }
     else if (to !== '/' && !isPage(to, real)) fail(`${file} links to ${to}, which has no route`)
+  }
+}
+
+// ── Clips ────────────────────────────────────────────────────────────
+// VP9 in 4:4:4 plays on few phones, and in the full colour range Chrome stops after a moment.
+// Both stand at the start of the first picture, around its three bytes 49 83 42.
+for (const folder of ['media', 'media/how'].filter((dir) => existsSync(`${root}public/${dir}`))) {
+  for (const name of readdirSync(`${root}public/${folder}`).filter((n) => n.endsWith('.webm'))) {
+    const bytes = readFileSync(`${root}public/${folder}/${name}`), at = bytes.indexOf(Buffer.from([0x49, 0x83, 0x42]))
+    if (at < 1) fail(`${folder}/${name} is no VP9 clip`)
+    else if (bytes[at - 1] & 0x30 || bytes[at + 3] & 0x10) fail(`${folder}/${name} does not play everywhere: it needs yuv420p in the tv range, as scripts/capture-media.mjs makes it`)
   }
 }
 

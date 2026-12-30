@@ -97,7 +97,7 @@ export function Recordings({ work, empty }) {
   return (
     <div className="tl-panel">
       <ul className="tl-results">{files.map((f, i) => <Recording key={`${f.name}${f.size}`} file={f} onRemove={() => setFiles(files.filter((_, k) => k !== i))} />)}</ul>
-      {work.tooBig && <p className="tl-hint mt-4">Together these are too large to be kept in the browser. Save them before you close the page.</p>}
+      {work.tooBig && <p className="tl-hint mt-4">Together these are too large to be kept. Save them before you close the page.</p>}
     </div>
   );
 }

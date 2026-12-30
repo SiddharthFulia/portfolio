@@ -124,7 +124,7 @@ export default function Lookup({ tool, inputs, asked, missing, onDone }) {
             {missing ? (
               <><h2 className="text-2xl font-semibold text-ink-1">Not running at the moment</h2><p className="mt-3 text-body text-ink-2">Our server does not offer this lookup right now. The others work.</p></>
             ) : state.is === 'idle' ? (
-              <><h2 className="text-balance text-[clamp(1.5rem,1.1rem+1.6vw,2.25rem)] font-medium leading-[1.16] tracking-[-0.02em] text-ink-1">Type a first name and press the button.</h2><p className="mt-4 max-w-xl text-pretty text-[17px] leading-relaxed text-ink-2">{tool.by[0]} looks up about ten names a day, so it is only asked when you want to know. A name you have looked up once stays on this device.</p></>
+              <><h2 className="text-balance text-[clamp(1.5rem,1.1rem+1.6vw,2.25rem)] font-medium leading-[1.16] tracking-[-0.02em] text-ink-1">Type a first name and press the button.</h2><p className="mt-4 max-w-xl text-pretty text-[17px] leading-relaxed text-ink-2">{tool.by[0]} looks up about ten names a day, so it is only asked when you want to know.</p></>
             ) : <Answer state={state} ask={ask} tool={tool} inputs={inputs} others={alternatives} />}
           </div>
           {tool.by && (

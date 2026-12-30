@@ -697,7 +697,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
         <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
           <div>
             <h2 id='tattoo-gallery' className='text-h2 font-semibold text-ink-1'>Saved <span className='serif-accent text-grad'>ink</span></h2>
-            <p className='mt-1 text-body text-ink-2'>The tattoo codes you saved from this browser.</p>
+            <p className='mt-1 text-body text-ink-2'>The tattoo codes you saved.</p>
           </div>
           <Button
             variant='ghost'

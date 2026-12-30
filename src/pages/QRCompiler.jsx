@@ -1938,7 +1938,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               <div className='mb-7 flex flex-wrap items-end justify-between gap-4'>
                 <div>
                   <h2 id='qr-library' className='text-h2 font-semibold text-ink-1'>Your <span className='serif-accent text-grad'>library</span></h2>
-                  <p className='mt-1 text-body text-ink-2'>Every saved code gets its own page to share. Only this browser can change or delete it.</p>
+                  <p className='mt-1 text-body text-ink-2'>Every saved code gets its own page to share. Only you can change or delete it.</p>
                 </div>
                 <div className='flex gap-2'>
                   <Button variant='subtle' className='!min-h-[44px]' icon={<ReloadOutlined />} onClick={() => refreshHistory()}>Refresh</Button>

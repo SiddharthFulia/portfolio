@@ -464,6 +464,10 @@ export default function GameShell({
     const button = e.detail > 0 && !e.target.closest('.game-stage') && e.target.closest('button')
     if (button && button === document.activeElement) button.blur()
   }
+  // A slider keeps the keys it was given: every game listens on window, and an
+  // arrow that sets a value does not steer too. A press on the board takes them back.
+  const keepFromGame = (e) => { if (/^(Arrow|Home|End|Page)/.test(e.key) && e.target.closest('[role="slider"]')) e.stopPropagation() }
+  const takeFromSlider = (e) => { if (e.target.closest('.game-stage, .game-touch')) document.activeElement?.closest('[role="slider"]')?.blur() }
 
   const scoreStr = typeof score === 'number' ? score.toLocaleString() : String(score ?? 0)
   // The panel measures a run against the best from before it.
@@ -479,6 +483,8 @@ export default function GameShell({
     <section
       ref={wrapRef}
       onClick={giveKeysBack}
+      onKeyDown={keepFromGame}
+      onPointerDownCapture={takeFromSlider}
       data-theme="dark"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-category={category}
@@ -507,11 +513,12 @@ export default function GameShell({
             </h1>
           </div>
 
-          <span className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
+          <span className={`game-bar-kind hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${accent.dot}`} />
             {category}
           </span>
 
+          {goal && <p className="game-bar-goal" aria-hidden="true">{goal}</p>}
           <div className="ml-auto" />
 
           {hasRules && (

@@ -1,0 +1,49 @@
+/* Mini RTS: build, train and pick under the map, and what the mouse points at. */
+
+.rts-dock .tool-price { color: #ffd65a; }
+.rts-dock .rts-wood { color: #dcb98c; }
+.rts-dock .tool[data-poor] .tool-price { opacity: 1; color: rgb(var(--ink-2-c)); }
+.rts-dock .tool[data-poor] .tool-art canvas { opacity: 0.5; }
+.rts-dock .tool-price [data-no] { color: #ff9c86; }
+.rts-dock .rts-idle { padding: 0 6px; line-height: 1.25; border-radius: 9px; background: #ffd65a; color: #2e1708; }
+
+.stage-board .rts-note { border-color: rgb(255 214 150 / 0.4); background: rgb(48 20 34 / 0.92); font-weight: 600; color: #ffefdc; }
+.stage-board .rts-note[data-bad] { border-color: #ff9c86; background: rgb(110 24 30 / 0.95); color: #ffffff; }
+.rts-tip { position: absolute; top: var(--y); left: clamp(96px, var(--x), calc(100% - 96px)); z-index: 3; width: max-content; max-width: 192px; padding: 5px 12px; border: 1px solid rgb(255 214 150 / 0.4); border-radius: 12px; background: rgb(48 20 34 / 0.94); font-size: 0.8125rem; line-height: 1.3; text-align: center; text-wrap: balance; color: #f0d6c4; transform: translate(-50%, -100%); pointer-events: none; }
+.rts-tip[data-low] { transform: translate(-50%, 76px); }
+.rts-tip b { display: block; font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffffff; }
+.rts-tip[data-bad] { border-color: #ff9c86; }
+
+@media (min-width: 1024px) {
+  .rts-dock { grid-template-columns: 3fr 4fr 2fr; gap: 14px; padding: 10px; }
+  .rts-dock .tool { display: grid; grid-template: 'art name' auto 'art price' auto / auto minmax(0, 1fr); align-content: center; gap: 1px 7px; min-height: 58px; padding: 4px 6px; font-size: 0.875rem; text-align: left; }
+  .rts-dock .tool-art { grid-area: art; width: 36px; height: 40px; }
+  .rts-dock .tool-price { gap: 5px; }
+  .rts-dock .tool-price > span { gap: 2px; }
+}
+@media (min-width: 1024px) and (max-width: 1429px) {
+  .rts-dock { gap: 9px; padding: 8px; }
+  .rts-dock .tools { gap: 4px; }
+  .rts-dock .tool { column-gap: 4px; padding: 4px; font-size: 0.8125rem; }
+  .rts-dock .tool-art { width: 30px; }
+  .rts-dock .tool-price { font-size: 0.75rem; }
+}
+@media (max-width: 1023px) and (orientation: portrait) {
+  .rts-dock { grid-template-columns: 3fr 2fr; }
+  .rts-dock .tools[data-pairs] { grid-column: 1 / -1; grid-row: 2; }
+  .rts-dock .tools[data-wide] .tool { display: flex; min-height: 58px; padding: 3px 2px; text-align: center; }
+  .rts-dock .tool { gap: 0; padding: 3px 2px; line-height: 1.1; }
+  .rts-dock .tool-art { height: 28px; }
+  .rts-dock .tool-price { gap: 3px; }
+  .rts-dock .tool-price > span { gap: 2px; }
+}
+@media (max-width: 379px) { .rts-dock .tool { letter-spacing: -0.02em; } }
+@media (max-width: 1023px) and (orientation: landscape) {
+  .stage-board .rts-note { top: auto; bottom: 10px; }
+  .rts-dock { --dock: 9.5rem; }
+  .rts-dock .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rts-dock .tools .tool, .rts-dock .tools[data-pairs] .tool { grid-template: 'art' auto 'price' auto / minmax(0, 1fr); justify-items: center; min-height: 50px; }
+  .rts-dock .tools .tool-price { gap: 3px; font-size: 0.75rem; }
+  .rts-dock .tools[data-pairs] .tool-price { flex-direction: row; }
+  .rts-dock .tool-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

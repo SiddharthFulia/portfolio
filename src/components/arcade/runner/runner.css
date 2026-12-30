@@ -16,6 +16,8 @@
   transform: translateY(50%);
   text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
 }
+/* A soft shade: the wall behind the words can be as bright as they are. */
+.cast-card::before { content: ''; position: absolute; z-index: -1; inset: -90px -110px; background: radial-gradient(closest-side, rgb(6 8 14 / 0.72), rgb(6 8 14 / 0.6) 45%, rgb(6 8 14 / 0)); pointer-events: none; }
 /* Where the figure stands: castView.js fits it into this. */
 .cast-room { position: absolute; inset: 6% calc(clamp(16px, 7cqw, 110px) + min(20rem, 44cqw) + 16px) 6% 0; pointer-events: none; }
 .cast-words { min-height: 7.4rem; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -33,6 +35,7 @@
 @container stage (max-aspect-ratio: 95/100) {
   .cast-card { inset: auto 16px 16px; width: auto; transform: none; gap: 10px; justify-items: center; text-align: center; }
   .cast-words { min-height: 5.4rem; justify-content: flex-start; }
+  .cast-card::before { inset: -56px -16px -16px; background: linear-gradient(rgb(6 8 14 / 0), rgb(6 8 14 / 0.6) 56px, rgb(6 8 14 / 0.72)); }
   .cast-row { margin: 0; }
   .cast-card .cast-go { width: 100%; }
   .cast-room { inset: 5cqh 8px 238px; }
@@ -40,6 +43,7 @@
 /* A squat picture on a small phone: the words stand beside the figure. */
 @container stage (max-aspect-ratio: 95/100) and (max-height: 500px) {
   .cast-words { position: absolute; right: 0; bottom: calc(100% + 14px); width: 45%; min-height: 9.5rem; justify-content: center; text-align: left; }
+  .cast-card::before { top: -190px; }
   .cast-room { inset: 6cqh calc(45% + 16px) 134px 8px; }
 }
 

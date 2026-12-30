@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { watchHeadlines } from './headline-watch.mjs'
+import kinds from './kinds-check.mjs'
 import { sitemapPaths } from './site-map.mjs'
 
 const BASE = (process.env.BASE_URL || `http://localhost:${process.env.PREVIEW_PORT || 4173}`).replace(/\/$/, '')
@@ -428,6 +429,14 @@ const EFFECTS = [
       await page.mouse.move(at.x + 80, at.y + 20, { steps: 5 })
       ok('the headline is a still one', await page.evaluate(() => { const h1 = document.querySelector('h1'); return !h1.querySelector('.ft') && !h1.getAnimations({ subtree: true }).length }))
     } },
+  // Rows of kinds: a press never moves the page. KINDS=all takes seven windows, both themes and all kinds.
+  { name: 'kinds', path: '/codex', alone: true,
+    live: (page, ok) => kinds(ok, { launch, BASE, ORIGIN }),
+    async calm(page, ok) {
+      await page.getByRole('tab', { name: /^Arcade, / }).click()
+      await until(page, () => document.querySelectorAll('#codex-games [data-stay]').length === 5)
+      ok('the kind is there at once, nothing moves', await page.evaluate(async () => { await new Promise(requestAnimationFrame); return scrollY === 0 && !document.getElementById('codex-games').getAnimations({ subtree: true }).length }))
+    } },
   { name: 'liquid-reveal', path: '/about', watch: '.absolute.inset-0 > canvas.h-full',
     async live(page, ok) {
       ok('opens by itself on landing', await moving(page))
@@ -502,8 +511,8 @@ const EFFECTS = [
       const held = await page.evaluate(() => window.__fx.frames)
       await page.waitForTimeout(700)
       ok('Pause holds it still', await page.evaluate(() => window.__fx.frames) === held)
-      await page.getByRole('radio', { name: 'Geometry, 1 topic' }).click()
-      ok('the filter row below it can be clicked', await until(page, () => document.querySelector('[role="radio"][aria-checked="true"]')?.getAttribute('aria-label') === 'Geometry, 1 topic'))
+      await page.getByRole('radio', { name: 'Geometry, 1 lesson' }).click()
+      ok('the filter row of the lessons can be clicked', await until(page, () => !!document.querySelector('[role="radio"][aria-label="Geometry, 1 lesson"][aria-checked="true"]')))
       ok('the shape links to its topic', await follows(page, page.locator('.font-mono a[href^="/algorithms/"]').first()))
     },
     calm: async (page, ok) => ok('a finished shape, nothing to pause', await until(page, () => window.__fx.last !== '') && await page.getByRole('button', { name: /building animation/ }).count() === 0) },
@@ -807,22 +816,23 @@ const EFFECTS = [
   // Where a page starts: components/redesign/motion/usePlace.js
   { name: 'place', path: '/codex',
     async live(page, ok) {
-      const y = () => page.evaluate(() => Math.round(scrollY)), near = (a, b) => Math.abs(a - b) < 40
-      const link = page.locator('main a[href^="/codex/"]').nth(20)
+      // The visit adds a row on top of /codex, so it is the card that has to stand where it stood.
+      const card = page.locator('[data-stay]').nth(20), link = card.locator('a').first()
+      const y = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().top)), near = (a, b) => Math.abs(a - b) < 6
       await link.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await page.waitForTimeout(600)
-      const left = await y()
+      const left = await y(), deep = await page.evaluate(() => scrollY)
       await link.evaluate((el) => el.click())
       await page.waitForURL(/codex\/./)
-      ok('a new page starts at the top', left > 400 && await until(page, () => scrollY === 0))
+      ok('a new page starts at the top', deep > 400 && await until(page, () => scrollY === 0))
       await page.reload()
       await page.waitForTimeout(800)
       await page.goBack()
       await page.waitForTimeout(1500)
-      ok('Back returns to the place, also after a reload', near(await y(), left))
+      ok('Back returns to the card, also after a reload', near(await y(), left) && await page.getByText('Continue playing').count() === 1, `${await y() - left} px off`)
       await page.reload()
       await page.waitForTimeout(1500)
-      ok('a reload stays there too', near(await y(), left))
+      ok('a reload stays there too', near(await y(), left), `${await y() - left} px off`)
     },
     async calm(page, ok) { await this.live(page, ok) } },
   { name: 'one-heading', path: '/ai',
@@ -1062,17 +1072,13 @@ const EFFECTS = [
       const title = await page.title()
       await tile('Business').click()
       ok('a shelf shows its tools and no others', await one('Business') && await page.evaluate(() => document.querySelectorAll('.tl-shelf').length === 1 && document.querySelectorAll('.tl-shelf .tl-card').length === +document.querySelector('.shelf-tiles [aria-selected="true"] .rail-count .sr-only').textContent))
-      // The tiles stand under the header and enough of the shelf below them.
-      const both = () => page.evaluate(() => { const t = document.querySelector('.shelf-tiles').getBoundingClientRect(), k = document.querySelector('.tl-kind').getBoundingClientRect(); return { tiles: Math.round(t.top), shelf: Math.round(100 * (innerHeight - k.top) / innerHeight), y: Math.round(scrollY) } })
-      const good = (at) => at.tiles >= 0 && at.tiles < 130 && at.shelf >= 40
-      await page.waitForTimeout(1300)
-      const up = await both()
-      ok('the page glides up until the switch and the shelf are both in sight', good(up), JSON.stringify(up))
+      await page.waitForTimeout(900)
+      ok('the page stays where it was, the shelf begins on the same screen', await y() === 0 && await page.evaluate(() => document.querySelector('.tl-shelf h2').getBoundingClientRect().bottom < innerHeight))
       ok('the address names it, the title stays', await page.evaluate(() => location.hash) === '#business' && await page.title() === title)
       const pill = await page.evaluate(() => { const at = pillOf(document.querySelector('.shelf-tiles .rail')), to = document.querySelector('.shelf-tiles [aria-selected="true"]').getBoundingClientRect(); return Math.abs(at.left - to.left) + Math.abs(at.right - to.right) })
       ok('the glass stands on it', pill < 4, `${pill.toFixed(1)} px`)
       await tile('Text').click(); await one('Text'); await page.waitForTimeout(900)
-      ok('another kind is one press away, and nothing moves for it', await y() === up.y)
+      ok('another kind is one press away, and nothing moves for it', await y() === 0)
 
       await jump(1600)
       ok('further down the switch is a slim row, with all of them', await until(page, () => getComputedStyle(document.querySelector('.shelf-slim')).visibility === 'visible') && await inSight('.shelf-slim'))
@@ -1118,14 +1124,13 @@ const EFFECTS = [
         await tile('Business').waitFor()
         const seen = await page.evaluate(() => Math.round(document.querySelector('.shelf-tiles').getBoundingClientRect().bottom))
         ok(`the whole switch is on the first screen at ${w}x${h}`, seen <= h && await y() === 0, `${seen} px`)
-        await tile('Business').click(); await one('Business'); await page.waitForTimeout(1300)
-        const at = await both()
-        ok('and a press brings switch and shelf into sight', good(at), JSON.stringify(at))
+        await tile('Business').click(); await one('Business'); await page.waitForTimeout(900)
+        ok('and a press shows the shelf right below it', await y() === 0 && await page.evaluate(() => document.querySelector('.tl-kind').getBoundingClientRect().top < innerHeight))
         await page.goto(`${BASE}/contact`)
         await page.goto(`${BASE}/tools#text`)
         await one('Text'); await page.waitForTimeout(1300)
-        const linked = await both()
-        ok('so does a link to a shelf', good(linked), JSON.stringify(linked))
+        const linked = await page.evaluate(() => { const t = document.querySelector('.shelf-tiles').getBoundingClientRect(), k = document.querySelector('.tl-kind').getBoundingClientRect(); return { tiles: Math.round(t.top), shelf: Math.round(100 * (innerHeight - k.top) / innerHeight) } })
+        ok('a link to a shelf brings switch and shelf into sight', linked.tiles >= 0 && linked.tiles < 130 && linked.shelf >= 40, JSON.stringify(linked))
       }
       await page.goto(`${BASE}/tools#image`)
       await page.reload()
@@ -1147,7 +1152,7 @@ const EFFECTS = [
       await page.locator('.shelf-tiles').getByRole('tab', { name: /^Text, / }).click()
       await until(page, () => document.querySelectorAll('.tl-shelf .tl-card').length > 60)
       const places = await page.evaluate(async () => { const all = []; for (let i = 0; i < 12; i++) { all.push(scrollY); await new Promise(requestAnimationFrame) } return all })
-      ok('the shelf is there at once, in its place without a glide', places[0] > 100 && new Set(places).size === 1 && await page.evaluate(() => document.querySelector('.tl-kinds').getAnimations({ subtree: true }).length) === 0, `${places[0]} px`)
+      ok('the shelf is there at once, the page stands still', places[0] === 0 && new Set(places).size === 1 && await page.evaluate(() => document.querySelector('.tl-kinds').getAnimations({ subtree: true }).length) === 0, `${places[0]} px`)
     } },
   // No mail ever leaves: this file answers for the mail service. A build without its
   // keys can't send at all; then the form has to say so. To check the sending as well,
