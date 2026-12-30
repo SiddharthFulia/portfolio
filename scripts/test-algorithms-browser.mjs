@@ -164,7 +164,7 @@ if (!panelOnly) {
       await page.locator('.alg-editor textarea').fill(withoutMarks(code).text)
       let said = ''
       // The stand-in is slow when this machine has much to do, which says nothing about the page
-      for (let n = 0; n < 4 && (!n || /does not answer/.test(said)); n++) {
+      for (let n = 0; n < 4 && (!n || /(does|did) not answer/.test(said)); n++) {
         if (n) again++
         await page.getByRole('button', { name: 'Submit', exact: true }).first().click()
         await page.waitForSelector('.alg-status[data-kind]', { timeout: 90000 }).catch(() => {})
@@ -300,7 +300,7 @@ if (!names.length) {
     say(await ends('does not compile in line \\d+'), `${lang}, a missing semicolon: ${await status.textContent()}`)
     say(await page.locator('.alg-editor [data-err]').count() === 1, `${lang}: the line is marked`)
   }
-  for (const [is, text] of [[500, 'does not answer (right now|properly)'], [429, 'You have used your runs for now\\.( Try again in 38 seconds\\.)? JavaScript and Python run'], [503, 'having a rest. The next try is possible in 2 minutes. JavaScript and Python run'], ['dead', 'Could not reach the code runner'], ['silent', 'does not answer right now']]) {
+  for (const [is, text] of [[500, 'did not answer properly'], [429, 'You have used your runs for now\\.( Try again in 38 seconds\\.)? JavaScript and Python run'], [503, 'having a rest. The next try is possible in 2 minutes. JavaScript and Python run'], ['dead', 'Could not reach the code runner'], ['silent', 'does not answer right now']]) {
     service = is
     await page.goto(`${at}?lang=cpp`); await editor.waitFor(); await put(good('cpp')); await press('Run')
     say(await ends(text, 40000), `the service says ${is}: ${await status.textContent()}`)
