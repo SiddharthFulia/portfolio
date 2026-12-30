@@ -74,7 +74,7 @@ export default {
       *steps({ log }) {
         const n = log.length
         let best = 0
-        yield { at: 'begin', say: 'No even stretch is known yet, so the best length is 0.', vars: { best }, log: { cells: log } }
+        yield { at: 'begin', say: 'Wanted is the longest even stretch, that means one with as many ones as zeros. None is known yet, so the best length is 0.', vars: { best }, log: { cells: log } }
         for (let start = 0; start < n; start++) {
           let balance = 0, even = 0
           for (let end = start; end < n; end++) {
@@ -187,7 +187,7 @@ int longestEven(const vector<int>& log) {
         for (const entry of log) balance.push(balance.at(-1) + (entry === 1 ? 1 : -1))
         const order = balance.map((_, m) => m)
         const rows = (tone = {}) => ({ balances: { cells: order.map((m) => balance[m]), ids: order.map((m) => `b${m}`), tone }, moments: { cells: [...order], ids: order.map((m) => `m${m}`), tone } })
-        yield { at: 'write', say: `Write down the balance after 0, 1, 2 and so on entries. It begins with 0 and ends with ${balance.at(-1)}.`, vars: {}, log: { cells: log }, ...rows() }
+        yield { at: 'write', say: `The balance is the ones minus the zeros so far. Write it down after 0, 1, 2 and so on entries. It ends with ${balance.at(-1)}. Where it is equal twice, the part between is even.`, vars: {}, log: { cells: log }, ...rows() }
         order.sort((a, b) => balance[a] - balance[b] || a - b)
         yield { at: 'sort', say: 'Sort the moments by balance. Those with the same balance are neighbours now, the earliest first.', vars: {}, ...rows() }
         let best = 0, start = 0
@@ -310,7 +310,7 @@ int longestEven(const vector<int>& log) {
       *steps({ log }) {
         const first = new Map([[0, 0]]), balances = [0]
         let balance = 0, best = 0
-        yield { at: 'begin', say: 'Before the first entry the balance is 0. That moment goes into the map as well: balance 0 after 0 entries.', vars: { balance, best }, log: { cells: log }, balances: { cells: balances, tone: { kept: [0] } }, first: { pairs: first, tone: { kept: [0] } } }
+        yield { at: 'begin', say: 'The balance is the ones minus the zeros so far. When a balance comes back, the entries since then are even. At the start it is 0, so note 0 after 0 entries.', vars: { balance, best }, log: { cells: log }, balances: { cells: balances, tone: { kept: [0] } }, first: { pairs: first, tone: { kept: [0] } } }
         for (let i = 0; i < log.length; i++) {
           balance += log[i] === 1 ? 1 : -1
           balances.push(balance)
