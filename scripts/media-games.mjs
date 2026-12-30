@@ -434,7 +434,7 @@ export const GAME_SHOTS = {
       touch: ['Swipe left or right to change the lane.', 'Swipe up over amber, swipe down under blue.', 'A shield breaks what is in the way, a magnet draws in coins.', 'Run as far as the goal and you have made it.'],
       from: (s) => s.way > 1054,
       play: (s, hand, n) => {
-        if (n === 90) hand.tap('Space')
+        if (n === 90) document.querySelectorAll('.hr-start button')[1].click()
         if (!s.things || n < 130) return
         const START = 1054
         if (!s.dealt) {
