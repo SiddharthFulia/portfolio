@@ -13,7 +13,8 @@ import { AI_STUDIOS } from '../src/data/aiStudios.js'
 import { COLLECTIONS, EXTRAS } from '../src/data/collections.js'
 import { ROUTES, byCategory } from '../src/data/routes.js'
 import { TOOL_CATEGORIES } from '../src/tools/categories.js'
-import { onShelf, relatedTo, toolAt, whereOf } from '../src/tools/registry.js'
+import { moreFrom, relatedTo, toolAt, whereOf } from '../src/tools/registry.js'
+import { toolNotes } from './tool-notes.mjs'
 import { toolTexts } from './tool-text.mjs'
 import { problemText, problemsOn, sectionText } from './algorithms/text.mjs'
 
@@ -26,9 +27,9 @@ class Html { constructor(s) { this.s = s } toString() { return this.s } }
 export const esc = (s) => (s instanceof Html ? s.s : String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'))
 export const link = (path, name) => new Html(`<a href="${esc(path)}">${esc(name)}</a>`)
 export const p = (...words) => (words.some(String) ? `<p>${words.map(esc).join('')}</p>` : '')
-export const list = (rows) => `<ul>${rows.map((r) => `<li>${[r].flat().map(esc).join('')}</li>`).join('')}</ul>`
+export const list = (rows) => (!rows.length ? '' : `<ul>${rows.map((r) => `<li>${[r].flat().map(esc).join('')}</li>`).join('')}</ul>`)
 /** What only leads to other pages is an <aside>: not what this page is about, and no news when it changes (changes.mjs). */
-const ELSEWHERE = /^(Related |More |Nearby|Go on with)/
+const ELSEWHERE = /^(Goes well with|More |Nearby|Go on with)/
 export const section = (title, ...html) => { const all = `<h2>${esc(title)}</h2>${html.join('')}`; return ELSEWHERE.test(title) ? `<aside>${all}</aside>` : all }
 export const table = (head, rows) => `<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`
 /** { python: "…", cpp: "…" } → one block for each language, in the order of the page. */
@@ -116,33 +117,32 @@ const apart = (items, item, n) => { const at = items.findIndex((i) => i.path ===
 const nextAndRest = (items, item, n) => { const all = others(items, item, items.length); return entries(all.slice(0, n)) + names(all.slice(n)) }
 const LIBRARY = EXTRAS['/algorithms'].filter((i) => i.kind === 'Problems')
 const groups = (all) => all.filter((g) => g.items.length).map((g) => section(g.label, entries(g.items))).join('')
-const FILES = { image: 'pictures', svg: 'SVG', pdf: 'PDF', audio: 'sound', video: 'video', text: 'text', csv: 'CSV', json: 'JSON', font: 'fonts', any: 'any file', zip: 'ZIP' }
 
 /** A setting of a tool as a line: "Tip: 0 to 30%". */
-const row = ([name, ...words]) => { const [first, more] = [words[0], words[1]]; return [name, first ? `${name ? ': ' : ''}${first}` : '', more ? `, ${more}` : ''] }
+const row = ([name, first, more]) => { const then = !name ? '' : name.includes(': ') ? ' → ' : ': '; return [name, first ? `${then}${first}` : '', more ? `, ${more}` : ''] }
 const sentence = (s) => s.replace(/([^.!?])$/, '$1.')
 const pre = (text) => `<pre>${esc(text)}</pre>`
 /** The answer of a tool to the example it starts with (tool-text.mjs). */
 const answer = (a) => (a.big ? p(a.big[0] && `${a.big[0]}: `, a.big[1], '. ', a.big[2] && sentence(a.big[2])) : '') + (a.text ? pre(a.text) : '')
   + (a.stats.length ? p(a.stats.map(([k, v]) => `${k}: ${v}`).join(', ')) : '') + (a.rows.length ? list(a.rows.map(row)) : '')
   + (a.table ? table(a.table.head, a.table.rows) : '') + (a.more.length ? list(a.more) : '') + p(a.note)
+/** A part of the block below a tool (tool-notes.mjs), in the words the page shows. */
+const note = (x) => (x.p ? p(x.p) : x.lines ? list(x.lines) : x.terms ? list(x.terms.map(row)) : x.rows ? list(x.rows.map(row)) : x.pre ? p(x.label) + pre(x.pre) : table(x.table.head, x.table.rows))
 /** Words of a page of its own: sentences and lines one by one, names in a row. */
 const wordsOf = (all) => { const long = (s) => /[.?!]$/.test(s) || s.split(' ').length > 6; return p(all.filter((s) => !long(s)).join(', ')) + (all.some(long) ? list(all.filter(long)) : '') }
 
 /** Kind of an entry in collections.js → its text. The heading and the first sentence are there already. */
 const TEXT = {
   Tool: async ({ item, about }) => {
-    const tool = toolAt(item.icon)
-    const shelf = TOOL_CATEGORIES.find((c) => c.id === tool.cat)
-    const next = relatedTo(tool).map((t) => ({ path: t.path, title: t.name, blurb: t.about }))
-    const near = apart(onShelf(tool.cat).map((t) => ({ path: t.path, title: t.name })), item, 12).filter((t) => !next.some((n) => n.path === t.path))
-    const where = about.includes(whereOf(tool)) ? '' : `${whereOf(tool)}. `
-    const { settings, starts = [], drop = [], about: how, example, words } = (await toolTexts()).get(tool.slug)
-    return p(where, tool.takes ? `Opens ${tool.takes.map((k) => FILES[k]).join(', ')}.` : '') + p(drop.map(sentence).join(' ')) + p(how ?? '')
-      + (settings.length ? section('What you can set', starts.length ? p(`It starts with ${starts.join(', ')}.`) : '', list(settings.map(row))) : '')
-      + (example ? section('An example', example.from?.length ? p(`${example.from.join('. ')}.`) : '', (example.in ?? []).map(pre).join(''), example.in ? '<h3>What comes out</h3>' : '', answer(example)) : '')
-      + (words.join(' ').split(' ').length > 9 ? section('On the page', wordsOf(words)) : '')
-      + section('Related tools', entries(next)) + section(`More in ${shelf.label}`, p(shelf.about), names(near))
+    const tool = toolAt(item.icon), shelf = TOOL_CATEGORIES.find((c) => c.id === tool.cat), told = (await toolTexts()).get(tool.slug), notes = (await toolNotes()).get(tool.slug)
+    const { kind, settings, seen, drop = [], example, tries, words } = told, form = kind === 'form'
+    // the tool as it opens, then the block below it
+    return p(about.includes(whereOf(tool)) ? '' : `${whereOf(tool)}. `, drop.map(sentence).join(' ')) + (words.join(' ').split(' ').length > 9 ? wordsOf(words) : '')
+      + list(settings.filter(([name]) => form || kind === 'text' || seen.includes(name)).map(row))
+      + (example && (form || told.demo) ? p(example.from?.length && !tries.length ? `${example.from.join('. ')}.` : '') + (example.in ?? []).map(pre).join('') + answer(example) : '')
+      + p((told.told && told.about) || '')
+      + notes.map(({ title, parts }) => section(title, ...parts.map(note))).join('')
+      + section('Goes well with it', entries(relatedTo(tool).map((t) => ({ path: t.path, title: t.name, blurb: t.about })))) + section(`More in ${shelf.label}`, names(moreFrom(tool).map((t) => ({ path: t.path, title: t.name }))))
   },
   Game: ({ item }) => {
     const game = PLAYABLE_GAMES.find((g) => `/codex/${g.slug}` === item.path)

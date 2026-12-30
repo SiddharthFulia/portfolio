@@ -8,7 +8,8 @@
 // text, or when a route of App.jsx has no answer: every address has a file, a
 // redirect or a rewrite in vercel.json, and all others are answered with 404.
 // Pages that hardly anything links to, that say too little or nearly the same as
-// another one are found by check-index.mjs.
+// another one are found by check-index.mjs. The block below a tool is in
+// check-notes.mjs: its HTML says what the visitor sees.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
@@ -20,6 +21,7 @@ import { allProblems } from './algorithms/files.mjs'
 import { KEY, SITE as ANNOUNCED, changedBy, changedSince, message } from './announce.mjs'
 import { LIST, listText, newList, printOf, readList } from './changes.mjs'
 import { indexTroubles } from './check-index.mjs'
+import { noteTroubles } from './check-notes.mjs'
 import { host } from './host.mjs'
 import { PROFILES, SECOND, pageHtml, publicPages } from './page-heads.mjs'
 import { SAYS } from './page-text.mjs'
@@ -131,7 +133,7 @@ for (const page of pages) {
     check(page.path, html, page)
   } catch (e) { wrong.push(`${page.path}: ${e.message}`) }
 }
-wrong.push(...indexTroubles(written))
+wrong.push(...indexTroubles(written), ...(await noteTroubles(written, dist)))
 if (dist) {
   for (const name of ['app.html', '404.html']) check(name, readFileSync(join(dist, name), 'utf8'))
   const ask = host(dist)
