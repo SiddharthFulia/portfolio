@@ -25,7 +25,7 @@ export default {
     },
   },
   examples: [
-    { in: { n: 7, links: [[0, 1], [2, 3], [1, 4], [3, 5], [4, 0]] }, out: 3, why: '0, 1 and 4 hang together, so do 2, 3 and 5. Point 6 has no link and is the third group.' },
+    { in: { n: 7, links: [[0, 1], [2, 3], [4, 1], [3, 5], [0, 4]] }, out: 3, why: '0, 1 and 4 hang together, so do 2, 3 and 5. Point 6 has no link and is the third group.' },
     { in: { n: 4, links: [[0, 1], [1, 2], [2, 3]] }, out: 1, why: 'A chain is one group, although 0 and 3 are not linked directly.' },
     { in: { n: 3, links: [] }, out: 3, why: 'Without links every point is alone.' },
   ],
@@ -45,7 +45,7 @@ export default {
       const nodes = Array.from({ length: n }, (_, i) => i), draw = (say, tone = {}, paths = {}) => ({ say, graph: { nodes, edges: links, tone, paths } })
       yield draw(`There are ${n} points, 0 to ${n - 1}, and ${links.length} links between them.`)
       yield draw('A link works in both directions. From 0 you get to 1, and from there to 4.', { now: [0, 1, 4] }, { now: [[0, 1], [1, 4]] })
-      yield draw('So 0, 1 and 4 are one group. The link between 4 and 0 connects nothing new.', { good: [0, 1, 4] }, { good: [[0, 1], [1, 4]], gone: [[4, 0]] })
+      yield draw('So 0, 1 and 4 are one group. The link between 0 and 4 connects nothing new.', { good: [0, 1, 4] }, { good: [[0, 1], [1, 4]], gone: [[0, 4]] })
       yield draw('2, 3 and 5 are the second group. No link leads from it to the first.', { good: [0, 1, 4], pair: [2, 3, 5] }, { pair: [[2, 3], [3, 5]] })
       yield draw('Point 6 has no link. It counts as a group too, all by itself.', { good: [0, 1, 4], pair: [2, 3, 5], kept: [6] })
       yield draw('Asked for is only the number of groups: 3.', { good: [0, 1, 4], pair: [2, 3, 5], kept: [6] })
@@ -56,6 +56,7 @@ export default {
     { name: 'A link to itself', in: { n: 3, links: [[1, 1]] } },
     { name: 'The same link three times', in: { n: 4, links: [[2, 3], [3, 2], [2, 3]] } },
     { name: 'A ring', in: { n: 6, links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]] } },
+    { name: 'Two groups that meet late', in: { n: 8, links: [[0, 1], [2, 3], [4, 3], [1, 3], [5, 1], [0, 5], [2, 4]] } },
     { name: 'All linked to one', in: { n: 8, links: [[7, 0], [7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6]] } },
   ],
   large: [1000, 50000],
@@ -405,10 +406,52 @@ int countGroups(int n, const vector<vector<int>>& links) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Counts every link as a join',
+      js: `
+function countGroups(n, links) {
+  return Math.max(1, n - links.length);
+}
+`,
+    },
+    {
+      name: 'Joins the points, not their tops',
+      js: `
+function countGroups(n, links) {
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (x) => { while (parent[x] !== x) x = parent[x]; return x; };
+  let groups = n;
+  for (const [a, b] of links) {
+    if (find(a) !== find(b)) {
+      parent[b] = a;
+      groups--;
+    }
+  }
+  return groups;
+}
+`,
+    },
+    {
+      name: 'Forgets the points without links',
+      js: `
+function countGroups(n, links) {
+  const parent = new Map();
+  const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+  for (const [a, b] of links) {
+    if (!parent.has(a)) parent.set(a, a);
+    if (!parent.has(b)) parent.set(b, b);
+    parent.set(find(a), find(b));
+  }
+  return [...parent.keys()].filter((x) => parent.get(x) === x).length;
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Joining the points instead of their tops', text: '`parent[b] = a` for the points of the link tears `b` away from its old group. Always climb to both tops first and join those.' },
-    { title: 'Counting links instead of joins', text: 'A link inside a group changes nothing. Lower the count only when the two tops are different.' },
-    { title: 'Forgetting points without links', text: 'They never appear in the list, yet each of them is a group. Counting down from `n`, or walking over all points, takes care of it.' },
+    { title: 'Joining the points instead of their tops', text: '`parent[b] = a` for the points of the link tears `b` away from its old group. Always climb to both tops first and join those.', wrong: 'Joins the points, not their tops', shows: { n: 3, links: [[0, 1], [2, 1], [0, 2]] } },
+    { title: 'Counting links instead of joins', text: 'A link inside a group changes nothing. Lower the count only when the two tops are different.', wrong: 'Counts every link as a join', shows: { n: 4, links: [[0, 1], [1, 2], [2, 0]] } },
+    { title: 'Forgetting points without links', text: 'They never appear in the list, yet each of them is a group. Counting down from `n`, or walking over all points, takes care of it.', wrong: 'Forgets the points without links', shows: { n: 4, links: [[0, 1]] } },
     { title: 'Marking a point too late', text: 'In the walk, mark a point when it goes onto the stack. If you wait until it is taken off, it can be put there many times.' },
   ],
   questions: [

@@ -53,13 +53,14 @@ export default {
     { name: 'One number', in: { calls: [['push', 5], ['min'], ['pop']] } },
     { name: 'Falling numbers', in: { calls: [['push', 3], ['push', 2], ['push', 1], ['min'], ['pop'], ['min'], ['pop'], ['min']] } },
     { name: 'Rising numbers', in: { calls: [['push', 1], ['push', 2], ['push', 3], ['min'], ['pop'], ['pop'], ['min']] } },
+    { name: 'The smallest twice', in: { calls: [['push', 5], ['push', 1], ['push', 1], ['pop'], ['min'], ['pop'], ['min']] } },
     { name: 'Emptied and filled again', in: { calls: [['push', 1], ['pop'], ['push', 9], ['min']] } },
     { name: 'Smallest and largest', in: { calls: [['push', 1000000000], ['min'], ['push', -1000000000], ['min'], ['pop'], ['min']] } },
   ],
   large: [1000, 100000],
   random(r, n = r.int(1, 14)) {
     let size = 0
-    return { calls: r.list(n, () => { const verb = size ? r.pick(['push', 'push', 'pop', 'min']) : 'push'; size += verb === 'push' ? 1 : verb === 'pop' ? -1 : 0; return verb === 'push' ? [verb, r.int(-9, 30)] : [verb] }) }
+    return { calls: r.list(n, () => { const verb = size ? r.pick(['push', 'push', 'pop', 'min']) : 'push'; size += verb === 'push' ? 1 : verb === 'pop' ? -1 : 0; return verb === 'push' ? [verb, r.int(-4, 8)] : [verb] }) }
   },
   worst: (n) => ({ calls: Array.from({ length: n }, (_, i) => (i < n / 2 ? ['push', i] : ['min'])) }),
 
@@ -299,9 +300,51 @@ class MinStack {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Keeps only one smallest number',
+      js: `
+class MinStack {
+  constructor() { this.values = []; this.least = Infinity; }
+  push(x) { this.values.push(x); this.least = Math.min(this.least, x); }
+  pop() { return this.values.pop(); }
+  min() { return this.least; }
+}
+`,
+    },
+    {
+      name: 'Skips equal numbers',
+      js: `
+class MinStack {
+  constructor() { this.values = []; this.mins = []; }
+  push(x) {
+    this.values.push(x);
+    if (!this.mins.length || x < this.mins.at(-1)) this.mins.push(x);
+  }
+  pop() {
+    const x = this.values.pop();
+    if (x === this.mins.at(-1)) this.mins.pop();
+    return x;
+  }
+  min() { return this.mins.at(-1); }
+}
+`,
+    },
+    {
+      name: 'Takes a number off without giving it back',
+      js: `
+class MinStack {
+  constructor() { this.values = []; }
+  push(x) { this.values.push(x); }
+  pop() { this.values.pop(); }
+  min() { return Math.min(...this.values); }
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Keeping only one smallest number', text: 'As soon as it is taken off, nobody knows the next smallest. The old values have to be remembered as well.' },
-    { title: 'Skipping equal numbers', text: 'If you write a note only for a smaller number, two equal ones share a note, and it is lost with the first `pop`. Compare with `<=`, or write a note every time.' },
+    { title: 'Keeping only one smallest number', text: 'As soon as it is taken off, nobody knows the next smallest. The old values have to be remembered as well.', wrong: 'Keeps only one smallest number', shows: { calls: [['push', 5], ['push', 2], ['pop'], ['min']] } },
+    { title: 'Skipping equal numbers', text: 'If you write a note only for a smaller number, two equal ones share a note, and it is lost with the first `pop`. Compare with `<=`, or write a note every time.', wrong: 'Skips equal numbers', shows: { calls: [['push', 4], ['push', 4], ['pop'], ['min']] } },
     { title: 'Popping only one of the two', text: 'Both stacks must always have the same height. Every way out has to shorten both.' },
   ],
   questions: [

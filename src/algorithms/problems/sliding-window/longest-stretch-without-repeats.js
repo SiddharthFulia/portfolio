@@ -19,7 +19,7 @@ export default {
     gives: 'int',
   },
   examples: [
-    { in: { text: 'pepperoni' }, out: 6, why: 'The piece “eroni” has 5 letters, “peroni” has 6 and still no letter twice.' },
+    { in: { text: 'programming' }, out: 5, why: 'The piece “ogram” has 5 letters and none of them twice. The 8 different letters of the word never stand together.' },
     { in: { text: 'aaaa' }, out: 1, why: 'Any piece of two letters already holds an a twice.' },
     { in: { text: 'tomato' }, out: 4, why: 'Both “toma” and “mato” have 4 letters. Only the length is asked for.' },
   ],
@@ -37,11 +37,11 @@ export default {
     *steps({ text }) {
       const draw = (say, tone = {}, span) => ({ say, text: { cells: text, tone, span: span ? { piece: span } : {} } })
       yield draw('You get a text and look at pieces of it.')
-      yield draw('A piece has no gaps. Taking p, r and n and leaving out what is between does not count.', { bad: [3, 5, 7] })
-      yield draw('“eppe” is a piece, but e and p come twice in it. That is not allowed.', { bad: [1, 2, 3, 4] }, [1, 4])
-      yield draw('“roni” is allowed: four letters, all different.', { pair: [5, 6, 7, 8] }, [5, 8])
-      yield draw('“peroni” is allowed too, and longer. With one more letter on the left there would be two p.', { good: [3, 4, 5, 6, 7, 8] }, [3, 8])
-      yield draw('Nothing longer works. Asked for is the length, not the piece: 6.', { good: [3, 4, 5, 6, 7, 8] }, [3, 8])
+      yield draw('A piece has no gaps. Taking p, o and a and leaving out what is between does not count.', { bad: [0, 2, 5] })
+      yield draw('“rogr” is a piece, but r comes twice in it. That is not allowed.', { bad: [1, 4] }, [1, 4])
+      yield draw('“ming” is allowed: four letters, all different.', { pair: [7, 8, 9, 10] }, [7, 10])
+      yield draw('“ogram” is allowed too, and longer. One more letter on the left would bring a second r, on the right a second m.', { good: [2, 3, 4, 5, 6] }, [2, 6])
+      yield draw('Nothing longer works. Asked for is the length, not the piece: 5.', { good: [2, 3, 4, 5, 6] }, [2, 6])
     },
   },
   cases: [
@@ -49,11 +49,12 @@ export default {
     { name: 'One letter', in: { text: 'x' } },
     { name: 'All different', in: { text: 'planet' } },
     { name: 'The repeat lies outside', in: { text: 'abba' } },
+    { name: 'One letter again and again', in: { text: 'abacada' } },
     { name: 'Upper and lower case', in: { text: 'aAbBaA' } },
     { name: 'Spaces and signs', in: { text: 'a b, c d' } },
   ],
   large: [1000, 100000],
-  random: (r, n = r.int(0, 14)) => ({ text: r.word(n, r.pick(['ab', 'abcd', 'abcdefgh'])) }),
+  random: (r, n = r.int(0, 14)) => ({ text: r.word(n, r.pick(['abc', 'abcdefgh', 'abcdefghijkl'])) }),
   worst: (n) => ({ text: Array.from({ length: n }, (_, i) => String.fromCharCode(32 + (i % 95))).join('') }),
 
   approaches: [
@@ -349,9 +350,49 @@ int longestStretch(const string& text) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Counts the different letters',
+      js: `
+function longestStretch(text) {
+  return new Set(text).size;
+}
+`,
+    },
+    {
+      name: 'Starts afresh at every repeat',
+      js: `
+function longestStretch(text) {
+  let letters = new Set(), best = 0;
+  for (const letter of text) {
+    if (letters.has(letter)) letters = new Set();
+    letters.add(letter);
+    best = Math.max(best, letters.size);
+  }
+  return best;
+}
+`,
+    },
+    {
+      name: 'Lets the left end move backwards',
+      js: `
+function longestStretch(text) {
+  const last = new Map();
+  let left = 0, best = 0;
+  for (let right = 0; right < text.length; right++) {
+    if (last.has(text[right])) left = last.get(text[right]) + 1;
+    last.set(text[right], right);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Moving left backwards', text: 'With remembered places, an old copy may lie before the window. `left = last + 1` without the check would pull the window open again and let repeats in.' },
-    { title: 'Clearing the whole window at a repeat', text: 'Starting afresh at the repeated letter throws good letters away. In “tomato” the second t would drop o, m and a, which may stay.' },
+    { title: 'Counting the different letters', text: 'How many different letters a text has says nothing about where they stand. In “programming” there are 8, but no piece holds more than 5 of them without a repeat.', wrong: 'Counts the different letters', shows: { text: 'programming' } },
+    { title: 'Moving left backwards', text: 'With remembered places, an old copy may lie before the window. `left = last + 1` without the check would pull the window open again and let repeats in.', wrong: 'Lets the left end move backwards', shows: { text: 'abba' } },
+    { title: 'Clearing the whole window at a repeat', text: 'Starting afresh at the repeated letter throws good letters away. In “programming” the second r would drop o and g, which may stay, and “ogram” is never found.', wrong: 'Starts afresh at every repeat', shows: { text: 'programming' } },
     { title: 'Measuring one too short', text: 'Both ends belong to the window, so its length is `right - left + 1`.' },
   ],
   questions: [

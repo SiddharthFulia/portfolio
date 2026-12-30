@@ -57,7 +57,7 @@ export default {
   same: (got, want, { nums, target }) => (want.length ? got.length === 2 && got[0] !== got[1] && nums[got[0]] + nums[got[1]] === target : got.length === 0),
   random(r, n = r.int(2, 10)) {
     const far = Math.min(1000000, Math.max(30, 4 * n)), nums = r.ints(n, -far, far)
-    return { nums, target: r.chance(0.7) ? nums[0] + nums[n - 1] : r.int(-40, 60) }
+    return { nums, target: r.chance(0.6) ? nums[0] + nums[n - 1] : r.chance(0.5) ? 2 * r.pick(nums) : r.int(-40, 60) }
   },
   worst: (n) => ({ nums: range(0, n), target: -1 }),
 
@@ -336,9 +336,52 @@ vector<int> findPair(const vector<int>& nums, int target) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Pairs a number with itself',
+      js: `
+function findPair(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    seen.set(nums[i], i);
+    if (seen.has(target - nums[i])) return [seen.get(target - nums[i]), i];
+  }
+  return [];
+}
+`,
+    },
+    {
+      name: 'Takes place 0 for “not there”',
+      js: `
+function findPair(nums, target) {
+  const seen = {};
+  for (let i = 0; i < nums.length; i++) {
+    if (seen[target - nums[i]]) return [seen[target - nums[i]], i];
+    seen[nums[i]] = i;
+  }
+  return [];
+}
+`,
+    },
+    {
+      name: 'Returns the places after sorting',
+      js: `
+function findPair(nums, target) {
+  nums.sort((a, b) => a - b);
+  let left = 0, right = nums.length - 1;
+  while (left < right) {
+    const sum = nums[left] + nums[right];
+    if (sum === target) return [left, right];
+    if (sum < target) left++; else right--;
+  }
+  return [];
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Pairing a number with itself', text: 'With target 12 and a single 6, storing the 6 before looking for its partner finds the 6 itself. Look first, store afterwards.' },
-    { title: 'Returning the numbers', text: 'The places are asked for. After sorting they have changed, so the old places must be carried along.' },
+    { title: 'Pairing a number with itself', text: 'With target 12 and a single 6, storing the 6 before looking for its partner finds the 6 itself. Look first, store afterwards.', wrong: 'Pairs a number with itself', shows: { nums: [6, 1, 4], target: 12 } },
+    { title: 'Returning the numbers', text: 'The places are asked for. After sorting they have changed, so the old places must be carried along.', wrong: 'Returns the places after sorting', shows: { nums: [9, 1, 4], target: 10 } },
     { title: 'Losing a repeated number', text: 'When a number comes twice, the map keeps only its last place. That does no harm here, because the pair is found the moment the second one is reached.' },
   ],
   questions: [

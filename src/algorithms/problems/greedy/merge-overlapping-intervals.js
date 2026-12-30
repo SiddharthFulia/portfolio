@@ -281,8 +281,67 @@ vector<vector<int>> mergeIntervals(vector<vector<int>> intervals) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Replaces the end instead of stretching it',
+      js: `
+function mergeIntervals(intervals) {
+  const sorted = [...intervals].sort((a, b) => a[0] - b[0]), result = [];
+  for (const [start, end] of sorted) {
+    const last = result.at(-1);
+    if (last && start <= last[1]) last[1] = end;
+    else result.push([start, end]);
+  }
+  return result;
+}
+`,
+    },
+    {
+      name: 'Does not sort first',
+      js: `
+function mergeIntervals(intervals) {
+  const result = [];
+  for (const [start, end] of intervals) {
+    const last = result.at(-1);
+    if (last && start <= last[1] && end >= last[0]) {
+      last[0] = Math.min(last[0], start);
+      last[1] = Math.max(last[1], end);
+    } else result.push([start, end]);
+  }
+  return result;
+}
+`,
+    },
+    {
+      name: 'Keeps touching intervals apart',
+      js: `
+function mergeIntervals(intervals) {
+  const sorted = [...intervals].sort((a, b) => a[0] - b[0]), result = [];
+  for (const [start, end] of sorted) {
+    const last = result.at(-1);
+    if (last && start < last[1]) last[1] = Math.max(last[1], end);
+    else result.push([start, end]);
+  }
+  return result;
+}
+`,
+    },
+    {
+      name: 'Compares neighbours of the input',
+      js: `
+function mergeIntervals(intervals) {
+  const sorted = [...intervals].sort((a, b) => a[0] - b[0]), result = [];
+  sorted.forEach(([start, end], i) => {
+    if (i && start <= sorted[i - 1][1]) result.at(-1)[1] = Math.max(result.at(-1)[1], end);
+    else result.push([start, end]);
+  });
+  return result;
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Replacing the end instead of stretching it', text: 'A short interval inside a long one would shorten the result. Take the larger of the two ends.' },
+    { title: 'Replacing the end instead of stretching it', text: 'A short interval inside a long one would shorten the result. Take the larger of the two ends.', wrong: 'Replaces the end instead of stretching it', shows: { intervals: [[1, 9], [2, 4]] } },
     { title: 'Comparing with the neighbour in the list', text: 'Compare with the last interval of the result, not with the one before in the input. With 1 to 12, 3 to 5, 6 to 8 the neighbours 3 to 5 and 6 to 8 do not meet, yet all belong together.' },
     { title: 'Touching ends', text: 'Read the task: here 2 to 5 and 5 to 8 become one. If ends do not count as part of the interval, use `>=` for opening a new one.' },
   ],

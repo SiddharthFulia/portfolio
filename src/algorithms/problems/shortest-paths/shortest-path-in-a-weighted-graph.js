@@ -27,7 +27,7 @@ export default {
     },
   },
   examples: [
-    { in: { n: 6, roads: [[0, 1, 7], [0, 2, 3], [2, 1, 2], [1, 3, 4], [2, 4, 8], [3, 4, 1], [3, 5, 6], [4, 5, 3]], start: 0, goal: 5 }, out: 13, why: 'The way 0, 2, 1, 3, 4, 5 has the length 3 + 2 + 4 + 1 + 3 = 13. The way with fewer roads, 0, 2, 4, 5, takes 14.' },
+    { in: { n: 6, roads: [[0, 1, 7], [0, 2, 3], [1, 2, 2], [1, 3, 4], [2, 4, 8], [3, 4, 1], [3, 5, 6], [4, 5, 3]], start: 0, goal: 5 }, out: 13, why: 'The way 0, 2, 1, 3, 4, 5 has the length 3 + 2 + 4 + 1 + 3 = 13. The way with fewer roads, 0, 2, 4, 5, takes 14.' },
     { in: { n: 4, roads: [[0, 1, 2], [2, 3, 1]], start: 0, goal: 3 }, out: -1, why: 'From 0 only town 1 can be reached.' },
     { in: { n: 3, roads: [[0, 1, 5], [0, 2, 1], [2, 1, 1]], start: 1, goal: 1 }, out: 0, why: 'You are there already.' },
   ],
@@ -403,10 +403,63 @@ int shortestPath(int n, const vector<vector<int>>& roads, int start, int goal) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Takes the way with the fewest roads',
+      js: `
+function shortestPath(n, roads, start, goal) {
+  const next = Array.from({ length: n }, () => []);
+  for (const [a, b, length] of roads) { next[a].push([b, length]); next[b].push([a, length]); }
+  const far = Array(n).fill(-1), queue = [start];
+  far[start] = 0;
+  for (const town of queue) for (const [other, length] of next[town]) {
+    if (far[other] < 0) { far[other] = far[town] + length; queue.push(other); }
+  }
+  return far[goal];
+}
+`,
+    },
+    {
+      name: 'Enters each road in one direction only',
+      js: `
+function shortestPath(n, roads, start, goal) {
+  const far = Array(n).fill(Infinity);
+  far[start] = 0;
+  for (let round = 1, changed = true; changed && round < n; round++) {
+    changed = false;
+    for (const [a, b, length] of roads) if (far[a] + length < far[b]) { far[b] = far[a] + length; changed = true; }
+  }
+  return far[goal] === Infinity ? -1 : far[goal];
+}
+`,
+    },
+    {
+      name: 'Stops when the goal is first seen',
+      js: `
+function shortestPath(n, roads, start, goal) {
+  if (start === goal) return 0;
+  const next = Array.from({ length: n }, () => []);
+  for (const [a, b, length] of roads) { next[a].push([b, length]); next[b].push([a, length]); }
+  const far = Array(n).fill(Infinity), done = Array(n).fill(false);
+  far[start] = 0;
+  for (;;) {
+    let town = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && far[i] < Infinity && (town < 0 || far[i] < far[town])) town = i;
+    if (town < 0) return -1;
+    done[town] = true;
+    for (const [other, length] of next[town]) {
+      if (other === goal) return far[town] + length;
+      far[other] = Math.min(far[other], far[town] + length);
+    }
+  }
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Stopping when the goal is first seen', text: 'The first way to the goal need not be the shortest. Its distance is final only when it comes out of the heap, not when it is put in.' },
+    { title: 'Stopping when the goal is first seen', text: 'The first way to the goal need not be the shortest. Its distance is final only when it comes out of the heap, not when it is put in.', wrong: 'Stops when the goal is first seen', shows: { n: 3, roads: [[0, 1, 9], [0, 2, 1], [2, 1, 1]], start: 0, goal: 1 } },
     { title: 'Using it with negative lengths', text: 'Taking the nearest town first relies on roads never making a way shorter. With negative lengths use the rounds over all roads instead.' },
-    { title: 'Entering roads in one direction only', text: 'These roads work both ways, so each belongs into the lists of both towns.' },
+    { title: 'Entering roads in one direction only', text: 'These roads work both ways, so each belongs into the lists of both towns.', wrong: 'Enters each road in one direction only', shows: { n: 2, roads: [[1, 0, 4]], start: 0, goal: 1 } },
     { title: 'Adding to an endless distance', text: 'In Java and C++ the largest number plus a length runs over and becomes negative. Use half of it as endless, or check first.' },
   ],
   questions: [

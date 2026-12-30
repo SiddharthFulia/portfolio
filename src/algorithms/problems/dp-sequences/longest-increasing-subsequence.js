@@ -242,11 +242,58 @@ int longestRise(const vector<int>& nums) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Takes every number that is larger',
+      js: `
+function longestRise(nums) {
+  let count = 1, last = nums[0];
+  for (const x of nums) if (x > last) { count++; last = x; }
+  return count;
+}
+`,
+    },
+    {
+      name: 'Measures a stretch without gaps',
+      js: `
+function longestRise(nums) {
+  let run = 1, best = 1;
+  for (let i = 1; i < nums.length; i++) {
+    run = nums[i] > nums[i - 1] ? run + 1 : 1;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+`,
+    },
+    {
+      name: 'Returns the last value of the table',
+      js: `
+function longestRise(nums) {
+  const best = nums.map(() => 1);
+  for (let i = 0; i < nums.length; i++)
+    for (let j = 0; j < i; j++) if (nums[j] < nums[i]) best[i] = Math.max(best[i], best[j] + 1);
+  return best[nums.length - 1];
+}
+`,
+    },
+    {
+      name: 'Lets equal numbers count as rising',
+      js: `
+function longestRise(nums) {
+  const best = nums.map(() => 1);
+  for (let i = 0; i < nums.length; i++)
+    for (let j = 0; j < i; j++) if (nums[j] <= nums[i]) best[i] = Math.max(best[i], best[j] + 1);
+  return Math.max(...best);
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Returning the last value of best', text: 'The longest selection need not end at the last number. Take the largest value of the whole list.' },
+    { title: 'Returning the last value of best', text: 'The longest selection need not end at the last number. Take the largest value of the whole list.', wrong: 'Returns the last value of the table', shows: { nums: [2, 5, 1] } },
     { title: 'Letting equal numbers count as rising', text: 'Strictly rising means `<`, not `<=`. In the fast version this is why the search looks for the first tail that is not smaller.' },
     { title: 'Reading tails as the answer', text: 'After 6, 2, 8, 1 the tails are 1 and 8, but 1 comes after 8 in the list. Only the length of `tails` can be trusted.' },
-    { title: 'Confusing it with a stretch', text: 'The numbers that remain do not have to stand next to each other. If they must, one walk with a counter is enough.' },
+    { title: 'Confusing it with a stretch', text: 'The numbers that remain do not have to stand next to each other. If they must, one walk with a counter is enough.', wrong: 'Measures a stretch without gaps', shows: { nums: [1, 9, 2, 3] } },
   ],
   questions: [
     { q: 'What is a subsequence?', a: 'What is left of a list after crossing out some of its elements. The order stays, gaps are allowed. A piece without gaps is called a subarray or substring.' },

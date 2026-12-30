@@ -323,9 +323,65 @@ int countQueens(int n) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Does not take the queen back',
+      js: `
+function countQueens(n) {
+  const columns = new Set(), up = new Set(), down = new Set();
+  let count = 0;
+  const place = (row) => {
+    if (row === n) { count++; return; }
+    for (let col = 0; col < n; col++) {
+      if (columns.has(col) || up.has(row + col) || down.has(row - col)) continue;
+      columns.add(col); up.add(row + col); down.add(row - col);
+      place(row + 1);
+    }
+  };
+  place(0);
+  return count;
+}
+`,
+    },
+    {
+      name: 'Checks only one diagonal',
+      js: `
+function countQueens(n) {
+  const columns = Array(n).fill(false), down = new Set();
+  const place = (row) => {
+    if (row === n) return 1;
+    let count = 0;
+    for (let col = 0; col < n; col++) {
+      if (columns[col] || down.has(row - col)) continue;
+      columns[col] = true; down.add(row - col);
+      count += place(row + 1);
+      columns[col] = false; down.delete(row - col);
+    }
+    return count;
+  };
+  return place(0);
+}
+`,
+    },
+    {
+      name: 'Says whether there is a way, not how many',
+      js: `
+function countQueens(n) {
+  const fits = (at) => at.every((col, row) => at.every((other, r) => r <= row || (other !== col && Math.abs(other - col) !== r - row)));
+  const place = (at) => {
+    if (!fits(at)) return false;
+    if (at.length === n) return true;
+    for (let col = 0; col < n; col++) if (place([...at, col])) return true;
+    return false;
+  };
+  return place([]) ? 1 : 0;
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Not taking the queen back', text: 'After the call for the next row returns, the queen has to leave again. Without that, old queens stay on the board and block everything.' },
-    { title: 'Checking only one diagonal', text: 'Two squares share a diagonal when their row distance equals their column distance, in either direction. `Math.abs` covers both.' },
+    { title: 'Not taking the queen back', text: 'After the call for the next row returns, the queen has to leave again. Without that, old queens stay on the board and block everything.', wrong: 'Does not take the queen back', shows: { n: 4 } },
+    { title: 'Checking only one diagonal', text: 'Two squares share a diagonal when their row distance equals their column distance, in either direction. `Math.abs` covers both.', wrong: 'Checks only one diagonal', shows: { n: 3 } },
     { title: 'Trying every set of squares', text: 'Choosing 8 of 64 squares gives more than four billion boards. One queen per row brings it down to 40,320 orders of columns, and checking early to about 2,000 visited boards.' },
   ],
   questions: [

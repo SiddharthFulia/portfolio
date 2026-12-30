@@ -296,10 +296,62 @@ vector<vector<int>> levels(TreeNode* root) {
     },
   ],
 
+  wrong: [
+    {
+      name: 'Asks for the size of the queue again',
+      js: `
+function levels(root) {
+  if (!root) return [];
+  const result = [], queue = [root];
+  while (queue.length) {
+    const level = [];
+    for (let i = 0; i < queue.length; i++) {
+      const node = queue.shift();
+      level.push(node.value);
+      if (node.left) queue.push(node.left);
+      if (node.right) queue.push(node.right);
+    }
+    result.push(level);
+  }
+  return result;
+}
+`,
+    },
+    {
+      name: 'Lists the gaps as well',
+      js: `
+function levels(root) {
+  if (!root) return [];
+  const result = [];
+  let level = [root];
+  while (level.some((node) => node)) {
+    result.push(level.map((node) => (node ? node.value : null)));
+    level = level.flatMap((node) => (node ? [node.left, node.right] : []));
+  }
+  return result;
+}
+`,
+    },
+    {
+      name: 'Forgets the empty tree',
+      why: 'Only the empty tree shows it, and there is just one.',
+      js: `
+function levels(root) {
+  const result = [];
+  let level = [root];
+  while (level.length) {
+    result.push(level.map((node) => node.value));
+    level = level.flatMap((node) => [node.left, node.right].filter((child) => child));
+  }
+  return result;
+}
+`,
+    },
+  ],
   mistakes: [
-    { title: 'Asking for the size of the queue again and again', text: 'The queue grows while its level is read. Note its length once, before the round begins, or two levels run together.' },
-    { title: 'Putting empty children into the queue', text: 'Check a child before it goes in. If you allow empty ones, you have to test for them when they come out.' },
-    { title: 'Forgetting the empty tree', text: 'Without a root the first line that reads `root.value` fails. Return an empty list before anything else.' },
+    { title: 'Asking for the size of the queue again and again', text: 'The queue grows while its level is read. Note its length once, before the round begins, or two levels run together.', wrong: 'Asks for the size of the queue again', shows: { root: [1, 2, 3, 4] } },
+    { title: 'Putting empty children into the queue', text: 'Check a child before it goes in. If you allow empty ones, you have to test for them when they come out.', wrong: 'Lists the gaps as well', shows: { root: [1, null, 2] } },
+    { title: 'Forgetting the empty tree', text: 'Without a root the first line that reads `root.value` fails. Return an empty list before anything else.', wrong: 'Forgets the empty tree', shows: { root: [] } },
   ],
   questions: [
     { q: 'How is a tree written as a list?', a: 'Level by level from left to right, with null where a child is missing. Below a missing child nothing is written. So [7, 4, 9, null, 5] means that 4 has no left child and that 5 is its right one.' },
