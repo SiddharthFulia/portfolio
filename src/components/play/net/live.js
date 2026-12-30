@@ -17,6 +17,7 @@ import { Track } from '../shared/track.js'
 
 const KEPT = 80            // pictures
 const FARTHEST = 56        // steps the prediction runs beyond the newest picture
+const WELCOME = EARLY - 8  // steps an input may be early, with some to spare: the server refuses what is more than EARLY
 const SEND_MS = 1000 / 60, SAY_AGAIN_MS = 250
 const OFTEN = 3            // steps between two pictures: with more of them, steering goes out half as often
 const FADE_MS = 70
@@ -179,7 +180,9 @@ export default function makeLive({ clock, send, seat, seats, at, options }) {
       const newest = pictures[pictures.length - 1]
 
       const far = Math.max(1, Math.min(EARLY - 6, clock.ping / 2 / STEP_MS + lead))
-      const ahead = over ? newest.tick : Math.max(mineAt, Math.min(server + far, newest.tick + FARTHEST))
+      // When our input arrives the server is a whole trip further than the newest picture, whatever its clock says.
+      const farthest = Math.min(FARTHEST, clock.ping / STEP_MS + WELCOME)
+      const ahead = over ? newest.tick : Math.max(mineAt, Math.min(server + far, newest.tick + farthest))
       const to = Math.floor(ahead)
       if (seat >= 0) {
         say(now, Math.max(to + 1, sent[sent.length - 1]?.tick ?? 0))
