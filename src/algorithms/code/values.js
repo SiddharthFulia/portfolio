@@ -126,19 +126,24 @@ export function problemWith(call, input, drawn = true) {
   return call.valid?.(input)
 }
 
+// Numbers with a point may differ by a millionth. Whole numbers may not, however large they are.
 const near = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)))
-const equal = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => equal(x, b[i])) : near(a ?? null, b ?? null))
+const alike = (is) => function equal(a, b) { return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => equal(x, b[i])) : is(a ?? null, b ?? null) }
+const [exactly, nearly] = [alike((a, b) => a === b), alike(near)]
+/** The types of all that a solution gives back; a class has one for each of its calls. */
+export const givesOf = (call) => [call.gives, ...Object.values(call.does ?? {}).map((d) => d.gives)].filter(Boolean)
+export const hasPoint = (call) => givesOf(call).some((t) => t.startsWith('double'))
 const sorted = (v) => [...v].sort((a, b) => { const [x, y] = [JSON.stringify(a), JSON.stringify(b)]; return x < y ? -1 : x > y ? 1 : 0 })
 /**
  * Is it the right answer? `same` of the problem says what counts:
- *   nothing        exactly the same
+ *   nothing        exactly the same, a `double` up to a millionth
  *   "any order"    a list whose order does not matter
  *   "any order inside too"   neither does the order in each of its lists
  *   "any order inside"       the lists have their order, but not what is in them
  *   (got, want, input) => true   for tasks with several right answers
  */
 export function sameAnswer(problem, got, want, input) {
-  const { same, call } = problem
+  const { same, call } = problem, equal = hasPoint(call) ? nearly : exactly
   if (/^(tree|list)$/.test(call.gives)) { got ??= []; want ??= [] } // no first node: an empty one
   if (typeof same === 'function') { try { return !!same(got, want, input) } catch { return false } }
   if (!same || !Array.isArray(got) || !Array.isArray(want)) return equal(got, want)

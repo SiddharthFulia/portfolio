@@ -26,6 +26,7 @@ import { PICTURES } from '../src/algorithms/pictures.js'
 import { SECTIONS } from '../src/algorithms/sections.js'
 import { isRight, testsFor, testsOf } from '../src/algorithms/code/tests.js'
 import { ROOM } from '../src/algorithms/code/room.js'
+import { guard } from '../src/algorithms/code/guard.js'
 import { LIMITS } from '../src/algorithms/run/limits.js'
 import { checkDrawing, checkState } from '../src/algorithms/scene/check.js'
 import { rowsOf } from '../src/algorithms/scene/layouts/index.js'
@@ -341,6 +342,20 @@ for (const p of asked) for (const lang of ['java', 'cpp']) {
   jobs[lang].push({ key: `${p.slug}/${a.id}, a visitor's tests`, p, a, inputs: fits.map((t) => t.input), wants: fits.map((t) => t.want), room: ROOM.all })
 }
 const SPOILT = /is not as it was before the call/
+// Whole numbers have to be right to the last digit, and every kind of loop is counted.
+if ((!names.length && !changed) || flags.has('--loud')) {
+  const kinds = [['int', 250000001, 250000000, false], ['long[]', [9000000000, 3], [9000000001, 3], false], ['double', 0.1 + 0.2, 0.3, true], ['double[]', [2], [2.001], false]]
+  for (const [gives, got, want, right] of kinds) if (sameAnswer({ call: { gives } }, got, want) !== right) fail('fixture-answers', `${spell(got)} for ${spell(want)} as ${gives} has to be ${right ? 'right' : 'wrong'}`)
+  const loops = [
+    ['for (const x of a) if (x > 1) n++; else n += 2', 3], ['if (a) for (const x of a) n++; else n = -1', 3], ['if (!a) for (const x of a) n++; else n = -1', 0],
+    ['for (const x of a)for (const y of a) n++', 12], ['for (const x of a) { n++ }', 3], ['for (const k in a)\n  // each one\n  n++', 3], ['let i = 0; while (i < 3) i++', 4], ['for (let i = 0; i < 3; i++) n++', 4],
+  ]
+  for (const [code, rounds] of loops) {
+    const run = (text) => { let count = 0; const n = new Function('__loop', 'a', `let n = 0; ${text}\nreturn n`)(() => { count++; return true }, [1, 2, 3]); return { n, count } }
+    const [plain, seen] = [run(code), run(guard(code))]
+    if (plain.n !== seen.n || seen.count !== rounds) fail('fixture-loops', `${code}: ${seen.count} rounds counted, not ${rounds}, and ${seen.n} for ${plain.n}`)
+  }
+}
 // Problems made up for this script: every type, a class, trees and linked lists.
 if ((!names.length && !changed) || flags.has('--loud')) for (const p of FIXTURES) {
   const inputs = p.examples.map((e) => e.in), wants = p.examples.map((e) => e.out)

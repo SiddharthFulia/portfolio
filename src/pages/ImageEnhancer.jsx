@@ -306,7 +306,7 @@ export default function ImageEnhancer() {
     <Studio>
       <PhotoTrail pictures={TRAIL}>
         <Heading title="Fix a photo, *or make a new one*"
-          intro="Upscale, polish or edit a picture, or describe one that doesn't exist yet. Quick asks a hosted model, the rest runs on my own graphics card." />
+          intro="Upscale, polish or edit a picture, or describe one that doesn't exist yet. Quick asks a hosted model, the rest runs on my own graphics card. Free, without an account." />
       </PhotoTrail>
 
       <div className="relative mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">

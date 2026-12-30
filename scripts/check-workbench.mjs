@@ -19,7 +19,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { AI_STUDIOS, AI_TOOLS, LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
+import { AI_STUDIOS, AI_TOOLS, LEGACY_AI_PATHS, listedTools } from '../src/data/aiStudios.js'
 import { KINDS } from '../src/data/audioStudio.js'
 import { CHESS_MODES, CHESS_PARTS } from '../src/data/chessModes.js'
 import { COLLECTIONS, COLLECTION_ITEMS, EXTRAS, countOf, withWords } from '../src/data/collections.js'
@@ -32,11 +32,14 @@ import { ALIASES, ROUTES, VAULT_PAGES, byCategory, mediaSlug, routeAt, search, t
 import { DRAWERS, FOCUS, PICKS, SHELVES } from '../src/data/workbench.js'
 import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
 import { OWN_TOOLS } from '../src/tools/registry.js'
+import { TOOL_CATEGORIES } from '../src/tools/categories.js'
 import { outOfOrder } from '../src/tools/shelves.js'
 import { LOWEST } from '../src/lib/chessBeginner.js'
 import { PREFETCHED, importerFor } from '../src/lib/routePrefetch.js'
 import { collect, thingsIn } from './photo-spiral-list.mjs'
+import { allProblems } from './algorithms/files.mjs'
 import { AI_RUNS, ASKED, FILLED, NEEDS, OWN_ADDRESS, llmsFiles } from './llms.mjs'
+import { settled } from './page-text.mjs'
 import { SITE, sitemapPaths } from './site-map.mjs'
 import { toolFields } from './tool-fields.mjs'
 
@@ -219,7 +222,11 @@ const names = toolRoutes.map((r) => r.title)
 names.filter((n, i) => names.indexOf(n) !== i).forEach((n) => fail(`two tools are called ${n}`))
 
 // ── Sitemap, prefetch, second addresses ──────────────────────────────
-for (const p of sitemapPaths()) if (p !== '/' && !isPage(p)) fail(`the sitemap names ${p}, which has no route`)
+const inSitemap = new Set(sitemapPaths())
+/** The vault, and one chat of a visitor: nobody else is to find these. */
+const isClosed = (path) => VAULT_PAGES.some((v) => path === v.path || path.startsWith(`${v.path}/`)) || path.startsWith('/ai/chat/')
+for (const p of inSitemap) if (p !== '/' && !isPage(p)) fail(`the sitemap names ${p}, which has no route`)
+for (const p of inSitemap) if (isClosed(p)) fail(`the sitemap names ${p}, which is not for everybody`)
 for (const r of plain) if (!VAULT_PAGES.some((v) => v.path === r) && !sitemapPaths().some((p) => matcher(r).test(p))) fail(`${r} is not in the sitemap`)
 const picturePath = read('index.html').match(/og:image" content="https:\/\/[^/]+(\/[^"]+)"/)?.[1]
 if (!picturePath || !existsSync(`${root}public${picturePath}`)) fail('index.html has no picture for link previews')
@@ -253,10 +260,14 @@ const knows = (path, id, value) => {
   const f = fields.get(slug)?.find((x) => x.id === id)
   return !!f && (!f.options || f.options.includes(value)) && (f.type !== 'slider' || (+value >= f.min && +value <= f.max))
 }
+/** The part of a page that a link opens: a shelf of /tools, a kind of game. */
+const HASHES = { '/tools': TOOL_CATEGORIES.map((c) => c.id), '/codex': COLLECTIONS.codex.map((g) => g.label.toLowerCase()) }
 const isKnown = (link) => {
-  const [path, query] = link.split('#')[0].split('?')
+  const [address, hash] = link.split('#'), [path, query] = address.split('?')
+  if (hash != null && !HASHES[path]?.includes(hash)) return false
   if (/\.\w+$/.test(path)) return !!lists[path.slice(1)]
-  if (path !== '/' && !isPage(path)) return false
+  // not isPage: that one also knows a single chat, one render, and the vault
+  if (!inSitemap.has(path)) return false
   if (!query || listed.has(link)) return true
   const asks = [...new URLSearchParams(query)], lookup = path === '/osint' && TOOL_DEFAULTS[asks[0][1]]
   return asks.every(([id, value], i) => (lookup ? (i ? id in lookup : id === 'tool') : knows(path, id, value)))
@@ -272,8 +283,38 @@ for (const [file, text] of Object.entries(lists)) {
   if (/undefined|\[object|\bNaN\b|\]\(\)/.test(text)) fail(`${file} has a hole in it: ${text.match(/.{0,60}(?:undefined|\[object|\bNaN\b|\]\(\)).{0,20}/)[0]}`)
   for (const secret of mine) if (text.replaceAll(' ', '').includes(secret)) fail(`${file} names ${secret}, which belongs in no list`)
 }
-const inFull = new Set(linksIn(lists['llms-full.txt']))
-for (const p of [...sitemapPaths(), ...COLLECTION_ITEMS.map((r) => r.path)]) if (!inFull.has(p)) fail(`llms-full.txt does not name ${p}`)
+// Every place has a line of its own, in llms-full.txt and in the list of its part. The parts are
+// put together here once more, so that a fault in llms.mjs can't hide the page it forgets.
+const linesOf = (text) => [...text.matchAll(/^- \[([^\]]+)\]\(https:\/\/www\.siddharthfulia\.com([^\s)]*)\)(?:: (.*))?$/gm)].map(([, name, path, about]) => ({ name, path: path || '/', about }))
+const paths = (items) => items.map((i) => i.path)
+const PARTS = {
+  'llms-full.txt': [...inSitemap, ...paths(COLLECTION_ITEMS)],
+  'llms.txt': [...paths(ROUTES.filter((r) => !r.inside && !AI_TOOLS.some((t) => t.path === r.path))), ...paths(AI_STUDIOS.flatMap((s) => listedTools(s)))],
+  ...Object.fromEntries(TOOL_CATEGORIES.map((c) => [`tools/${c.id}.md`, paths(OWN_TOOLS.filter((t) => t.cat === c.id))])),
+  ...Object.fromEntries(Object.entries(COLLECTIONS).filter(([id]) => id !== 'tools').map(([id, groups]) => [`${id}.md`, [...paths(groups.flatMap((g) => g.items)), ...paths(EXTRAS[`/${id}`] ?? [])]])),
+  'chess.md': ['/chess', ...paths(EXTRAS['/chess'])],
+  'osint.md': paths(EXTRAS['/osint']),
+  'ai.md': paths(AI_TOOLS),
+  'about.md': ['/about', '/projects', '/contact'],
+}
+for (const [file, all] of Object.entries(PARTS)) {
+  const there = new Set(linesOf(lists[file]).map((l) => l.path))
+  for (const p of new Set(all)) if (!there.has(p)) fail(`${file} has no line for ${p}`)
+}
+const solvable = await allProblems()
+for (const [slug, group] of [...OWN_TOOLS.map((t) => [t.path, 'tools']), ...solvable.map((p) => [`/algorithms/${p.slug}`, 'problems'])]) if (!inSitemap.has(slug)) fail(`the ${group} have ${slug}, and the sitemap does not`)
+// What a line says. An assistant quotes it, so each has a sentence, and every list says what is free.
+const NUMBERS = {
+  tools: [COUNTS.tools, OWN_TOOLS.filter((t) => t.server).length, OWN_TOOLS.filter((t) => !t.server && !t.where).length, OWN_TOOLS.filter((t) => t.secret).length, [...fields.values()].filter((f) => f.length).length + Object.keys(OWN_ADDRESS).length, ...TOOL_CATEGORIES.map((c) => OWN_TOOLS.filter((t) => t.cat === c.id).length)],
+  problems: [solvable.length], lessons: [COUNTS.algorithms], lookups: [COUNTS.osint], shelves: [TOOL_CATEGORIES.length],
+}
+for (const [file, text] of Object.entries(lists)) {
+  for (const { name, path, about } of linesOf(text)) if ((about ?? '').split(' ').length < 3) fail(`${file} says nothing about ${name} (${path}): “${about ?? ''}”`)
+  for (const [n, noun] of text.matchAll(/(?<![\w.,/#=-])\d[\d,]*(?= (?:of the \d+ |of these |algorithm |free )?(tools|problems|lessons|lookups|shelves)\b)/g)) if (!NUMBERS[noun].includes(+n.replaceAll(',', ''))) fail(`${file} says ${n} ${noun}, and there are ${[...new Set(NUMBERS[noun])].join(', ')}`)
+  for (const v of VAULT_PAGES) if (text.includes(`[${v.title}]`) || (/ /.test(v.title) && text.includes(v.title))) fail(`${file} names ${v.title}, which is behind the vault`)
+  if (settled(text) !== text) fail(`${file} quotes a number that is not settled: see settled in page-text.mjs`)
+  if (!['about.md', 'projects.md'].includes(file) && !/\bfree\b[^\n]{0,80}\baccount\b/i.test(text.split('\n## ')[0])) fail(`${file} does not say at its start that it is free and needs no account`)
+}
 const front = lists['llms.txt'], frontSize = Buffer.byteLength(front)
 if (frontSize > 28000) fail(`llms.txt has ${frontSize} bytes. It is meant to be read whole: 28,000 are the limit, the lists behind it may be long`)
 const onShelves = [...front.matchAll(/\/(tools\/\w+\.md)\): (\d+) tools/g)].map(([, file, n]) => {

@@ -210,7 +210,7 @@ export default function Algorithms() {
               Every <span className="serif-accent text-grad">algorithm</span> worth memorising
             </h1>
             <p className="mt-5 max-w-[34rem] text-body text-ink-2">
-              Play a lesson step by step and change its input while it runs. Then solve a problem: write your own code, run its tests, and watch how every solution works.
+              Play a lesson step by step and change its input while it runs. Then solve a problem in Python, JavaScript, Java or C++, run its tests, and watch how every solution works. For a course or an interview, free and without an account.
             </p>
           </header>
 

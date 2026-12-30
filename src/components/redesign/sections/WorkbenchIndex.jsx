@@ -115,7 +115,7 @@ export default function WorkbenchIndex() {
           <h2 className="text-h1">
             Everything on <span className="serif-accent text-grad">this site</span>
           </h2>
-          <p className="mt-4 max-w-[46ch] text-ink-2">Every tool, engine and experiment by name. The Workbench button at the top opens the same shelves from any page.</p>
+          <p className="mt-4 max-w-[46ch] text-ink-2">Every tool, game and experiment by name, free and without an account. The Workbench button at the top opens the same shelves from any page.</p>
         </div>
         <div className="md:text-right">
           <span className="text-grad block font-serif text-[clamp(90px,12vw,180px)] italic leading-[0.8]"><Tally value={count} /></span>

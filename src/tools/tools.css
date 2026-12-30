@@ -276,6 +276,33 @@
 .tl-line figcaption i { margin-right: 0.45rem; }
 @media (max-width: 639px) { .tl-line text { font-size: 19px; } }
 
+/* The quiet block below a tool, see Notes.jsx */
+.tl-notes { display: grid; gap: 2.25rem 3.5rem; margin-top: 3.5rem; border-top: 1px solid var(--line); padding-top: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); font-size: 0.9375rem; line-height: 1.55; color: var(--text-2); }
+.tl-notes > section { min-width: 0; max-width: 40rem; }
+.tl-notes h2, .tl-more h2 { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; color: var(--text-1); }
+.tl-notes h2 { margin-bottom: 0.6rem; }
+.tl-notes p { max-width: 65ch; text-wrap: pretty; overflow-wrap: anywhere; }
+.tl-notes :is(p, dl, ul) + :is(p, dl, ul) { margin-top: 0.75rem; }
+.tl-notes ul { display: grid; gap: 0.6rem; }
+.tl-notes dl > div { border-bottom: 1px solid var(--line); padding-block: 0.6rem; }
+.tl-notes dl > div:last-child { border: 0; }
+.tl-notes dt { overflow-wrap: anywhere; }
+.tl-notes-terms > div { display: grid; gap: 0 1.25rem; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); }
+.tl-notes-terms dt, .tl-notes-rows dd { font-weight: 600; color: var(--text-1); }
+.tl-notes-rows > div { display: grid; align-items: baseline; gap: 0 1.25rem; grid-template-columns: minmax(0, 1fr) fit-content(55%); }
+.tl-notes-rows dd { text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tl-notes-rows small { display: block; font-size: 0.875rem; }
+.tl-notes > section[data-wide] { display: grid; grid-column: 1 / -1; align-items: start; gap: 1.1rem 1.5rem; max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
+.tl-notes > section[data-wide] > :is(h2, p) { grid-column: 1 / -1; margin: 0; }
+.tl-notes figure { min-width: 0; }
+.tl-notes figcaption { margin-bottom: 0.35rem; font-size: 0.875rem; }
+.tl-notes pre { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; padding: 0.8rem 1rem; font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; color: var(--text-1); }
+@media (max-width: 479px) { .tl-notes-terms > div { grid-template-columns: minmax(0, 1fr); } }
+.tl-more { margin-top: 1.75rem; }
+.tl-more ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 0.25rem; }
+.tl-more a { display: inline-flex; min-height: 44px; align-items: center; color: var(--text-2); }
+.tl-more a:hover { color: var(--text-1); text-decoration: underline; text-underline-offset: 4px; }
+
 /* ── Lists of tools ─────────────────────────────────────────── */
 .tl-grid { display: grid; gap: 0.625rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr)); }
 .tl-picks { display: grid; gap: 0.35rem; margin: 0.9rem -0.75rem 0; }

@@ -106,6 +106,12 @@ function near(a, b) {
 }
 export const relatedTo = (tool, n = 6) => TOOLS.filter((t) => t !== tool).map((t) => [near(tool, t), t]).sort((a, b) => b[0] - a[0]).slice(0, n).map((r) => r[1]);
 
+/** A few more from its shelf, evenly apart, so that each tool is named by as many others. */
+export function moreFrom(tool, n = 6) {
+  const shelf = onShelf(tool.cat), at = shelf.indexOf(tool), step = Math.max(1, Math.floor(shelf.length / (n + 1))), near = relatedTo(tool);
+  return Array.from({ length: Math.min(n, shelf.length - 1) }, (_, i) => shelf[(at + (i + 1) * step) % shelf.length]).filter((t) => t !== tool && !near.includes(t));
+}
+
 // ── What a file is good for ────────────────────────────────────
 const KINDS = [
   ["svg", /svg/, /\.svg$/i], ["image", /^image\//, /\.(jpe?g|png|webp|gif|avif|bmp|ico|heic|tiff?)$/i], ["pdf", /pdf/, /\.pdf$/i],

@@ -219,7 +219,7 @@ export default function AudioStudio() {
   return (
     <Studio hues={['var(--cat-ai)', 'var(--rose)', 'var(--cat-sim)']}>
       <Heading title="Text in, *sound out*"
-        intro="Music, effects and voices from a line of text. Or bring a recording, and get its words or its separate tracks." />
+        intro="Music, effects and voices from a line of text. Or bring a recording, and get its words or its separate tracks. Free, without an account." />
 
       <div className="mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">
         <CategoryRail kind="tabs" label="Sound tools" options={GROUPS} value={group}
