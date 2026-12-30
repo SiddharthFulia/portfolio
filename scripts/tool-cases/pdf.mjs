@@ -537,7 +537,7 @@ export default {
     } },
     // with a finger: held for a moment it lifts the page, a quick stroke only scrolls
     { phone: true, do: async (page, help) => {
-      await put(page, help.file("three.pdf")); await sheet(page, 3).scrollIntoViewIfNeeded(); const c = await page.context().newCDPSession(page), [a, b] = [await sheet(page, 1).boundingBox(), await sheet(page, 2).boundingBox()];
+      await put(page, help.file("three.pdf")); await page.waitForFunction(() => document.querySelectorAll(".pf-sheet canvas[data-ready]").length === 3); await sheet(page, 3).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); const c = await page.context().newCDPSession(page), [a, b] = [await sheet(page, 1).boundingBox(), await sheet(page, 2).boundingBox()];
       const touch = (type, x, y) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }), from = [a.x + a.width / 2, a.y + a.height / 2], to = [b.x + b.width * 0.85, b.y + b.height / 2];
       const stroke = async (hold) => { await touch("touchStart", ...from); await page.waitForTimeout(hold); for (let i = 1; i <= 8; i++) { await touch("touchMove", from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8); await page.waitForTimeout(16); } await touch("touchEnd"); };
       await stroke(0); await page.waitForTimeout(300); help.assert.match(await sheet(page, 1).getAttribute("aria-label"), /page 1$/);
