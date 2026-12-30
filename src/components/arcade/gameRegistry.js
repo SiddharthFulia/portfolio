@@ -90,7 +90,7 @@ export const GAMES = [
   // Runner Pack (5)
   { slug: 'flappy',          title: 'Flappy',              category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'A kingfisher over a lake at night. Every pair of lanterns you pass lights up.' },
   { slug: 'doodle-jump',     title: 'Doodle Jump',         category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'A radish jumps by itself. Steer it from leaf to leaf, up to the stars.' },
-  { slug: 'icy-tower',       title: 'Icy Tower',           category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'Climb by chaining wall jumps. The fire below rises faster the higher you get.' },
+  { slug: 'icy-tower',       title: 'Icy Tower',           category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'A mountain goat kicks its way up a tower of ice. The lava below rises faster the higher you get.' },
   { slug: 'subway-runner',   title: 'Subway Runner',       category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'Three lanes, three worlds. Jump the barriers, slide under the signs.' },
   { slug: 'temple-runner',   title: 'Temple Runner',       category: 'Runner',   difficulty: 3, estMinutes: 3, desc: 'Turn corners, jump gaps, slide under vines.' },
 
