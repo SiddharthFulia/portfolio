@@ -7,10 +7,11 @@
 import { Switch } from 'antd'
 import '../../styles/sight.css'
 
-export function Bench({ stage, panel, wide = false }) {
+// steady: beside a panel that grows long, the stage keeps its size and stays in view
+export function Bench({ stage, panel, wide = false, steady = false }) {
   return (
     <div className="grid items-stretch gap-4 lg:grid-cols-12 lg:gap-5">
-      <div className={`min-w-0 ${wide ? 'lg:col-span-8' : 'lg:col-span-7'}`}>{stage}</div>
+      <div className={`min-w-0 ${wide ? 'lg:col-span-8' : 'lg:col-span-7'} ${steady ? 'lg:sticky lg:top-24 lg:self-start' : ''}`}>{stage}</div>
       <div className={`min-w-0 ${wide ? 'lg:col-span-4' : 'lg:col-span-5'}`}>{panel}</div>
     </div>
   )

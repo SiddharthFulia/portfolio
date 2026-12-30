@@ -367,7 +367,7 @@ export default function PromptToThree() {
   }
 
   return (
-    <Bench wide
+    <Bench wide steady={history.length > 0}
       stage={
         <Stage ratio="16 / 10" className="scene-stage"
           dock={
