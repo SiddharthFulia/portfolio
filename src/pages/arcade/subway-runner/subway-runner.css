@@ -9,8 +9,11 @@
 }
 @keyframes sr-place { 0% { opacity: 0; transform: translateY(14px); } 14%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 
-/* On a low phone the goal would stand on the runner's face; the hints of the first run say the same. */
-.game-stage:has(.sr-canvas) > .game-says { display: none; }
+/* On a low phone the goal would stand on the runner's face: here it stays in the strip above. */
+@media (max-width: 1023px) and (min-height: 541px) and (max-height: 779px) {
+  .game-stage:has(.sr-canvas) > .game-says { display: none; }
+  .game-shell:has(.sr-canvas) .gp-goal { display: block; font-size: 0.8125rem; }
+}
 
 .sr-teach { position: absolute; z-index: 4; left: 0; right: 0; top: 16px; display: flex; justify-content: center; gap: clamp(10px, 3cqw, 26px); pointer-events: none; animation: sr-in 0.4s 2.2s ease-out both; }
 .sr-teach li { display: grid; justify-items: center; gap: 6px; padding: 8px 10px; border-radius: 20px; background: rgb(8 18 30 / 0.72); font-size: 0.9375rem; font-weight: 700; color: #fff; transition: opacity 0.4s 0.5s; }
