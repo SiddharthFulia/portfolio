@@ -558,4 +558,28 @@ export default {
     { phone: true, do: async (page, help) => { await put(page, BOOK); await page.locator(".pf-layer").waitFor(); await tapAt(page, 70 / 595, 1 - 748 / 842, true); await page.locator(".pf-thing").waitFor(); const b = await share(page, page.locator(".pf-thing")); near(b[0] * 595.28, 60, 2); near(b[2] * 595.28, 60 + 141.6, 3); await button(page, "Black it out").tap(); const r = await result(page, help); help.assert.equal((await help.words(r.bytes))[0], ""); help.assert.doesNotMatch(await everything(await help.pdf(r.bytes)), /Beginnings/); } },
     { files: ["three.pdf"], error: /Mark something first/ },
   ],
+  "crop-pdf": [
+    { files: ["three.pdf"], with: { left: "10", top: "20" }, check: async ([r], { pdf, assert }) => { const d = await pdf(r.bytes), b = d.getPage(0).getCropBox(); near(b.x, 28.35); near(b.y, 0); near(b.width, 595.28 - 28.35); near(b.height, 841.89 - 56.69); assert.equal(d.getPage(1).getCropBox().height < 792 - 56, true); } },
+    // turned and cut in the file already: left is left as it is seen
+    { files: [TURNED], with: { left: "10" }, check: async ([r]) => { const [t] = await at(r, "Sideways"), [o] = await places(TURNED.buffer); near(t.W, 300 - 28.35); near(t.x, o.x - 28.35); near(t.H, 400); } },
+    // one.pdf has a box from 60, 60 to 180, 120 and "Page 1" at 60, 752
+    { files: ["one.pdf"], with: { how: "white", gap: 5 }, check: async ([r], { pdf }) => { const b = (await pdf(r.bytes)).getPage(0).getCropBox(); near(b.x, 60 - 14.17, 2); near(b.y, 60 - 14.17, 2); near(b.x + b.width, 180 + 14.17, 2); near(b.y + b.height, 752 + 23.5 + 14.17, 3); } },
+    { do: async (page, help) => { await put(page, help.file("one.pdf")); await page.locator(".pf-grip").first().waitFor(); await dragAt(page, [0.975, 0.98], [0.775, 0.88]); help.assert.equal(Number(await page.getByLabel("Right", { exact: true }).inputValue()) > 38, true); await page.waitForTimeout(400); const b = (await help.pdf((await result(page, help)).bytes)).getPage(0).getCropBox(); near(b.width, 595.28 * 0.8, 6); near(b.y, 841.89 * 0.1, 6); near(b.x, 0); } },
+    { files: ["one.pdf"], with: { left: "300" }, error: /nothing of it would be left/ },
+  ],
+  "compare-pdfs": [
+    { files: [BOOK, { ...BOOK, name: "same.pdf" }], check: (out, { assert }) => { assert.match(out.text, /none/); assert.match(out.text, /same in both/); } },
+    { do: async (page, help) => { await put(page, REPORT, REPORT2); const a = page.locator(".tl-answer"); await a.waitFor(); help.assert.match(await a.innerText(), /1 of 4/); help.assert.match(await a.innerText(), /Page 2/); await button(page, "Next page").click(); const s = page.locator(".tl-stage"); await s.getByText("Words added").waitFor(); help.assert.match(await s.innerText(), /taken out on this page\s+page\s+2,\s+Words added\s+sheet\s+7,/i); } },
+    { files: ["three.pdf", "one.pdf"], check: (out, { assert }) => { assert.match(out.text, /2 of 3/); assert.match(out.text, /only in the first/); } },
+    { files: ["one.pdf", "three.pdf", BOOK], error: /Two files/ },
+  ],
+  "pdf-bookmarks": [
+    { do: async (page, help) => {
+      await put(page, BOOK); const lines = page.getByLabel("Bookmarks", { exact: true }); await page.waitForFunction(() => /Endings/.test(document.querySelector("textarea").value)); help.assert.equal(await lines.inputValue(), "Beginnings | 1\n  A part of it | 2\nThe middle part | 3\nEndings | 5");
+      await page.getByRole("button", { name: /^Page 6/ }).click(); await page.waitForFunction(() => / 6$/.test(document.querySelector("textarea").value)); await lines.fill(`${await lines.inputValue()}\n  Der Schlu\u00df | 6`); await page.waitForTimeout(400);
+      help.assert.deepEqual(await outline((await result(page, help)).bytes), [["Beginnings", 1, [["A part of it", 2, []]]], ["The middle part", 3, []], ["Endings", 5, []], ["More of chapter 3.", 6, [["Der Schlu\u00df", 6, []]]]]);
+    } },
+    { do: async (page, help) => { await put(page, REPORT); await button(page, "Take the headings").click(); await page.locator(".tl-note", { hasText: "Found 2 headings" }).waitFor(); await page.waitForTimeout(400); help.assert.deepEqual(await outline((await result(page, help)).bytes), [["The old harbour", 1, [["How it began", 1, []]]]]); } },
+    { do: async (page, help) => { await put(page, BOOK); await page.waitForFunction(() => /Endings/.test(document.querySelector("textarea").value)); const lines = page.getByLabel("Bookmarks", { exact: true }); await lines.fill("One | 1\nTwo"); await page.locator(".tl-note[data-kind=error]", { hasText: "Line 2 needs a title and a page" }).waitFor(); await lines.fill("One | 9"); await page.locator(".tl-note[data-kind=error]", { hasText: "there are 6 pages" }).waitFor(); void help; } },
+  ],
 };
