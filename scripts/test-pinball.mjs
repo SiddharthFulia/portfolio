@@ -1,12 +1,13 @@
 // Plays pinball (src/pages/arcade/pinball/rules.js) with an ordinary player:
-// both flippers, about every second time in the right moment. No browser.
+// both flippers, about every second time in the right moment. The three of
+// human-player.mjs show whether the dial can be lit. No browser.
 //
 //   node scripts/test-pinball.mjs
-import { DIFFICULTIES, H, LOOP, MAX_PLUNGE, MULTI, NUDGE_STEPS, REST, TILT_STEPS, W, newGame, nudge, step, towards } from '../src/pages/arcade/pinball/rules.js'
+import { AIR, DIFFICULTIES, GRAVITY, H, LOOP, MAX_PLUNGE, MULTI, NUDGE_STEPS, REST, TILT_STEPS, W, newGame, nudge, step, towards } from '../src/pages/arcade/pinball/rules.js'
+import { dice, fair, human, monkey } from './human-player.mjs'
 
 let failed = 0
 const ok = (what, right, more = '') => { if (!right) failed++; console.log(`${right ? 'ok  ' : 'FAIL'} ${what}${more && ` (${more})`}`) }
-const dice = (seed) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
 const still = { left: false, right: false, pull: false }, none = () => {}
 
 function player(seed) {
@@ -36,6 +37,36 @@ for (const [mode, cfg] of Object.entries(DIFFICULTIES)) {
   ok(`${mode}: scores`, scores[40] > 0, `half of all games above ${scores[40]}, best ${scores.at(-1)}`)
 }
 
+/* ── Can it be won? ──────────────────────────────── */
+// Reckons when a falling ball is going to be down at the flippers, as if nothing
+// was in its way, and hits with the one on that side. Pushes when it is stuck.
+function person(s, me) {
+  const look = () => ({ balls: s.balls.map((b) => ({ of: b, x: b.x, y: b.y, vx: b.vx, vy: b.vy })), waiting: s.waiting })
+  const due = []
+  return (i, hands) => {
+    const seen = me.see(look)
+    if (seen && i % 6 === 0 && !me.slips()) {
+      if (s.waiting) { if (seen.waiting && !me.down.pull) me.go('pull', 36 + me.any() * 25) } else for (const b of me.next(seen.balls.filter((o) => o.y > 380 && o.vy > 0), (o) => -o.y)) {
+        let { x, y, vx, vy } = b, t = 0
+        while (y < 606 && t < 60) { vy = (vy + GRAVITY) * AIR; x += vx; y += vy; t++; if (x < 29 || x > W - 29) vx *= -0.4 }
+        const wait = t - me.late + (Math.abs(x - W / 2) < 26 ? -3 : 3) + me.off(2)
+        if (wait > 8 || due.some((d) => d.of === b.of)) continue
+        for (const [key, from, to] of [['left', 122, 218], ['right', 202, 298]]) if (x > from && x < to) due.push({ key, at: i + Math.max(0, wait), of: b.of, done: 0 })
+      }
+    }
+    for (const d of [...due]) if (d.at <= i) { if (!d.done) { me.go(d.key, 9); d.done = i } else if (i - d.done > 14) due.splice(due.indexOf(d), 1) }
+    for (const name of ['left', 'right', 'pull']) hands[name] = !!me.down[name]
+    if (s.loop >= LOOP) nudge(s, none)
+  }
+}
+fair(ok, DIFFICULTIES, (cfg, seed, who) => {
+  const s = newGame(cfg, dice(seed * 7919)), any = dice(seed + 3), hands = { ...still }, plays = who ? person(s, human(any, who)) : monkey(any, ['left', 'right', 'pull'])
+  let i = 0
+  for (; i < 60 * 1800 && !s.over && !s.won; i++) { if (who) plays(i, hands); else plays(hands); step(s, hands, none) }
+  return { won: s.won, seconds: i / 60 }
+})
+
+/* ── The table ───────────────────────────────────── */
 const { Medium } = DIFFICULTIES
 {
   const s = newGame(Medium, () => 0.5)
@@ -61,14 +92,21 @@ const { Medium } = DIFFICULTIES
 {
   const s = newGame(Medium, () => 0.5), told = []
   s.waiting = false; s.balls = [{ x: 210, y: 420, vx: 0, vy: 0 }]
-  s.score = 10000; const half = towards(s)
-  s.score = 20000; step(s, still, (w) => told.push(w))
-  ok('multiball at 20,000 points, two more balls', s.balls.length === 3 && s.multi === 1 && told.includes('multi') && half === 0.5 && towards(s) === 0)
+  s.score = 3500; const half = towards(s)
+  s.score = 7000; step(s, still, (w) => told.push(w))
+  ok('multiball at 7,000 points, two more balls, and the game is won', s.balls.length === 3 && s.multi === 1 && s.won && !s.over && told.includes('multi') && half === 0.5 && towards(s) === 0)
   for (let k = 0; k < 6; k++) { s.score = s.next; step(s, still, none) }
   ok('three times at most', s.multi === MULTI)
   s.balls = [{ x: 210, y: H + 29, vx: 0, vy: 5 }, { x: 210, y: 300, vx: 0, vy: 0 }]
   step(s, still, none)
   ok('a ball is only lost when it is the last one', s.left === 3 && s.balls.length === 1)
+}
+{
+  const s = newGame(Medium, () => 0.5), told = [], out = (played) => { s.waiting = false; s.played = played; s.balls = [{ x: 210, y: H + 29, vx: 0, vy: 5 }]; step(s, still, (w, x, more, back) => told.push(back ? 'back' : more ? 'more' : 'lost')) }
+  out(100); ok('a ball lost right after the launch comes back', s.left === 3 && s.waiting && told.at(-1) === 'back')
+  out(100); ok('but only once', s.left === 2 && told.at(-1) === 'lost')
+  out(100); ok('the next ball does so too', s.left === 2 && told.at(-1) === 'back')
+  s.saved = false; out(Medium.saver * 60 + 1); ok('later it is lost', s.left === 1 && told.at(-1) === 'lost')
 }
 {
   const s = newGame(Medium, () => 0.5)

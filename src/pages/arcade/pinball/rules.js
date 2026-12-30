@@ -11,18 +11,20 @@ export const W = 420, H = 680
 export const GRAVITY = 0.32, BALL_R = 9, AIR = 0.9985
 export const MAX_PLUNGE = 27 // enough to clear the top arch at full charge
 export const TILT_STEPS = 300, NUDGE_STEPS = 240
-export const MULTI = 3 // so often in one game
+export const MULTI = 3 // so often in one game; the first time is a win
+export const SAVER = 10 // in a custom game
 
+// `saver`: a ball lost sooner than so many seconds after its launch comes back, once.
 export const DIFFICULTIES = {
-  Easy:   { ballCount: 5, flipperPower: 1.2, tiltThreshold: 5, multiballScore: 15000 },
-  Medium: { ballCount: 3, flipperPower: 1.0, tiltThreshold: 3, multiballScore: 20000 },
-  Hard:   { ballCount: 2, flipperPower: 0.8, tiltThreshold: 1, multiballScore: 30000 },
+  Easy:   { ballCount: 5, flipperPower: 1.6, tiltThreshold: 5, multiballScore: 7000, saver: 15 },
+  Medium: { ballCount: 3, flipperPower: 1.4, tiltThreshold: 3, multiballScore: 7000, saver: 10 },
+  Hard:   { ballCount: 2, flipperPower: 1.2, tiltThreshold: 1, multiballScore: 7000, saver: 5 },
 }
 export const CUSTOM_SCHEMA = {
   ballCount:      { label: 'Balls',          min: 1,    max: 8,     step: 1,    default: 3 },
-  flipperPower:   { label: 'Flipper power',  min: 0.5,  max: 2,     step: 0.1,  default: 1.0 },
+  flipperPower:   { label: 'Flipper power',  min: 0.5,  max: 2,     step: 0.1,  default: 1.4 },
   tiltThreshold:  { label: 'Pushes to tilt', min: 1,    max: 8,     step: 1,    default: 3 },
-  multiballScore: { label: 'Multiball at',   min: 5000, max: 50000, step: 5000, default: 20000 },
+  multiballScore: { label: 'Multiball at',   min: 5000, max: 50000, step: 1000, default: 7000 },
 }
 
 export const WALLS = [
@@ -73,7 +75,8 @@ export function newGame(cfg, any = Math.random) {
     flips: FLIPPERS.map((f) => ({ at: f.rest, turn: 0 })),
     targets: TARGETS.map((t) => ({ ...t, hit: false, cooldown: 0 })),
     nudges: [], tilted: 0,
-    multi: 0, from: 0, next: cfg.multiballScore,
+    multi: 0, won: false, from: 0, next: cfg.multiballScore,
+    played: 0, saved: false, // steps since the launch; whether this ball has come back once
     hits: 0, banks: 0,
     loop: 0, // slingshots in a row without anything else
   }
@@ -179,7 +182,7 @@ export function step(s, hands, tell) {
     else if (s.pull > 0) {
       const b = s.balls[0], power = s.pull
       b.vy = -power; b.vx = s.any() - 0.5
-      s.pull = 0; s.waiting = false
+      s.pull = 0; s.waiting = false; s.played = 0
       tell('launch', power / MAX_PLUNGE)
     }
   }
@@ -202,12 +205,15 @@ export function step(s, hands, tell) {
     if (ball.y <= H + 30) continue
     s.balls.splice(i, 1)
     if (s.balls.length) { tell('drain', ball.x, true); continue }
+    if (!s.saved && s.played < (s.cfg.saver ?? SAVER) * 60) { s.saved = true; putBall(s); tell('drain', ball.x, false, true); continue }
+    s.saved = false
     s.left -= 1
     s.over = s.left <= 0
     if (!s.over) putBall(s)
     tell('drain', ball.x, false)
   }
 
+  if (!s.waiting) s.played += 1
   for (const t of s.targets) if (t.cooldown > 0) t.cooldown -= 1
   if (s.targets.every((t) => t.hit)) {
     for (const t of s.targets) t.hit = false
@@ -218,8 +224,9 @@ export function step(s, hands, tell) {
 
   if (s.score >= s.next && s.multi < MULTI && !s.waiting) {
     s.multi += 1
+    s.won = true
     s.from = s.score
-    s.next = s.score + (s.cfg.multiballScore || 20000) * 1.5 + s.multi * 15000
+    s.next = s.score + s.cfg.multiballScore * (1.5 + s.multi * 0.75)
     for (let k = 0; k < 2; k++) s.balls.push({ x: W / 2 + (s.any() - 0.5) * 40, y: 170, vx: (s.any() - 0.5) * 6, vy: 2 })
     tell('multi', s.multi)
   }

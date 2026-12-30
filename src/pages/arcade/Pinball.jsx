@@ -17,13 +17,14 @@ import makeBoard from './pinball/board'
 import { CUSTOM_SCHEMA, DIFFICULTIES, MULTI } from './pinball/rules'
 
 const RULES = [
-  { heading: 'Goal', body: 'Score as much as you can before the last ball is gone. The drums at the top of the table count along, and the machine knocks once when you beat your best.' },
+  { heading: 'Goal', body: 'Light the whole dial before the last ball is gone, and you have won. Then the same game goes on for as many points as you can make. The drums at the top of the table count along, and the machine knocks once when you beat your best.' },
   { heading: 'Controls', body: '← or A moves the left flipper, → or D the right one, for as long as you hold it. Hold Space or ↓ to pull the plunger, let go to launch. With a finger or the mouse, press the left or the right half of the table. P pauses.' },
   { heading: 'What pays', body: '• The three round bumpers: 100 points and a hard kick.\n• The bands of the two triangles above the flippers: 25 points and a throw across the table.\n• The three drop targets in the middle: 250 points each, and 1,000 more when all three are down. Then they come up again.' },
-  { heading: 'Multiball', body: 'The twelve lamps round the sun and the moon show how far it is. When all of them are lit, two more balls drop onto the table: first at 20,000 points (15,000 on Easy, 30,000 on Hard), then twice more further up. A star above the dial lights up for each time. You only lose a ball when the last one on the table is gone.' },
+  { heading: 'Multiball', body: 'The twelve lamps round the sun and the moon show how far it is. When all of them are lit, two more balls drop onto the table: first at 7,000 points, then twice more further up. A star above the dial lights up for each time. You only lose a ball when the last one on the table is gone.' },
+  { heading: 'Ball back', body: 'A ball that is lost in the first 10 seconds after its launch (15 on Easy, 5 on Hard) comes back once and costs nothing.' },
   { heading: 'Arrows', body: 'The arrows in the lanes light up when a ball rolls over them and stay on until it is lost. They pay nothing. They show where you have been.' },
   { heading: 'Pushing the machine', body: 'N, or a stroke upwards with a finger, pushes the machine and the ball with it. Three pushes within 4 seconds (five on Easy, one on Hard) and it tilts: the lamps go out and the flippers let every ball by for 5 seconds.' },
-  { heading: 'Difficulty', body: 'Easy gives 5 balls and stronger flippers. Hard gives 2 balls, weaker flippers, and tilts at the first push. Custom lets you set all of it.' },
+  { heading: 'Difficulty', body: 'Easy gives 5 balls and stronger flippers. Hard gives 2 balls, weaker flippers, and tilts at the first push. Custom lets you set the balls, the flippers, the pushes and the points for multiball.' },
 ]
 const CONTROLS = [
   { key: '← →', label: 'Flippers' },
@@ -42,7 +43,7 @@ export default function Pinball() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('pinball'))
   const [custom, setCustom] = useState(() => savedCustom('pinball', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? custom : DIFFICULTIES[difficulty]
-  const [status, setStatus] = useState('ready') // ready | playing | paused | over
+  const [status, setStatus] = useState('ready') // ready | playing | paused | won | over
   const [ui, setUi] = useState({ score: 0, balls: cfg.ballCount, multi: 0, bar: 0 })
   const [best, setBest] = useState(readBest)
   const [soundOn, toggleSound] = useSound()
@@ -66,10 +67,14 @@ export default function Pinball() {
     { label: 'Multiball', value: `${ui.multi} of ${MULTI}`, bar: ui.bar },
   ], [ui.balls, ui.multi, ui.bar])
 
-  const end = {
+  const end = status === 'won' ? {
+    title: 'The whole dial is lit',
+    text: `You lit it at ${ui.score.toLocaleString()} points. Two more balls are on the table now.`,
+    action: 'Go on', onAction: () => board.current.goOn(), other: 'New game', onOther: again,
+  } : {
     title: 'Last ball gone',
     text: ui.multi
-      ? `Multiball ${['once', 'twice', 'three times'][ui.multi - 1]}, and ${ui.hits.toLocaleString()} hits on the bumpers.`
+      ? `You had won already. Multiball ${['once', 'twice', 'three times'][ui.multi - 1]}, and ${ui.hits.toLocaleString()} hits on the bumpers.`
       : ui.score ? `${ui.short?.toLocaleString()} points short of multiball, with ${ui.hits} ${ui.hits === 1 ? 'hit' : 'hits'} on the bumpers.` : 'No points this time. Pull the plunger further back to reach the bumpers.',
   }
 
