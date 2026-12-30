@@ -19,9 +19,13 @@ export function startCube(scene: HTMLElement, { speed = 18, wait = 3000 }: { spe
     const step = Math.min(Math.max(now - before, 1) / 16.7, 3)
     before = now
     if (last) {
-      // The swing is what the last picture's drag was, so a hand that rests leaves none.
-      swing.x = (-drag.y * PULL) / step
-      swing.y = (drag.x * PULL) / step
+      const turned = { x: -drag.y * PULL, y: drag.x * PULL }
+      angle.x += turned.x
+      angle.y += turned.y
+      // The swing is an average of the last pictures: on a fast screen every second one comes
+      // before the pointer has moved again. A hand that rests leaves none.
+      swing.x += (turned.x / step - swing.x) * (1 - 0.7 ** step)
+      swing.y += (turned.y / step - swing.y) * (1 - 0.7 ** step)
       drag.x = drag.y = 0
     } else {
       // Turning by itself is a swing too, only one that doesn't fade.
@@ -29,9 +33,9 @@ export function startCube(scene: HTMLElement, { speed = 18, wait = 3000 }: { spe
       const left = calm ? 0 : FADE ** step
       swing.x = goal.x + (swing.x - goal.x) * left
       swing.y = goal.y + (swing.y - goal.y) * left
+      angle.x += swing.x * step
+      angle.y += swing.y * step
     }
-    angle.x += swing.x * step
-    angle.y += swing.y * step
     cube.style.transform = `rotateX(${angle.x}deg) rotateY(${angle.y}deg)`
     frame = requestAnimationFrame(draw)
   }

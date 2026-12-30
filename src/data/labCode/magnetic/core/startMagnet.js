@@ -96,7 +96,7 @@ export function startMagnet(stage, { reach = 190, pull = 0.35, gap = 34, onNear 
     canvas.height = height * dense
     ctx.scale(dense, dense)
     ctx.lineCap = 'round'
-    wake()
+    draw(performance.now()) // a new size has emptied the canvas
   })
   size.observe(stage)
 
