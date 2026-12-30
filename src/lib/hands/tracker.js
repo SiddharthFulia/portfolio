@@ -19,6 +19,11 @@ function inside(points, { points: q, size }, wide) {
   return points.filter((p) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1).length >= 18
 }
 
+// Two finds of different size on one hand. The small one is wrong, unless the large
+// one is a doubtful copy that reaches down the arm.
+const within = (a, b, wide) => apart(a, b, wide) < 0.5 * b.size || inside(a.points, b, wide)
+const spread = (large, small) => large.side === small.side && small.sure > large.sure + 0.1
+
 // One Euro filter (Casiez, Roussel, Vogel 2012): slow points are smoothed hard,
 // fast ones hardly at all. Lengths are counted in hand sizes.
 const STILL = 1, QUICK = 8, OF_SPEED = 4
@@ -57,11 +62,11 @@ export function makeTracker() {
   return function track(found, t, wide) {
     known = known.filter((h) => t - h.seen <= KEPT)
     const news = found.map((f) => ({ ...f, palm: palmOf(f.points), size: sizeOf(f.points, wide) || 1e-3 }))
-      // The model now and then finds one hand twice, or a small one inside a hand,
-      // also in turns: the hand in one picture, only the small one in the next.
-      .filter((a, i, all) => !all.some((b, j) => i !== j && (a.size < b.size * 0.8
-        ? apart(a, b, wide) < 0.5 * b.size || inside(a.points, b, wide)
-        : apart(a, b, wide) < 0.3 * b.size && (b.sure > a.sure || (b.sure === a.sure && j < i)))))
+      // The model now and then finds one hand twice, also in turns: the hand in one
+      // picture, only the wrong one in the next.
+      .filter((a, i, all) => !all.some((b, j) => i !== j && (a.size < b.size * 0.8 ? within(a, b, wide) && !spread(b, a)
+        : b.size < a.size * 0.8 ? within(b, a, wide) && spread(a, b)
+          : apart(a, b, wide) < 0.3 * b.size && (b.sure > a.sure || (b.sure === a.sure && j < i)))))
       .filter((a) => !known.some((h) => h.times >= SURE && t - h.seen < 100 && (a.side === 'left') !== h.lean > 0 && a.size < h.last * 0.8 && apart(a, h, wide) < 0.5 * h.last))
 
     const cost = known.map((h) => {
