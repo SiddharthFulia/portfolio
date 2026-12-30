@@ -29,7 +29,7 @@ import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
 import { stopAfter } from "../lib/stopAfter";
 import WishWindow from "../tools/wish/Window";
-import { AskFor, AskLink, Coffee, WayIn } from "../tools/wish/parts";
+import { AskFor, AskLink, Coffee, NotIt, WayIn } from "../tools/wish/parts";
 import { useWish } from "../tools/wish/useWish";
 import YourWork from "../tools/YourWork";
 import "../styles/picked.css";
@@ -183,7 +183,7 @@ function Hub() {
               <h2 className="text-panel">{files ? `What to do with ${files.length > 1 ? "these files" : files[0].name}` : answer ? "Everything with these words" : "Tools that fit"}</h2>
               <Button variant="ghost" onClick={reset} icon={<X size={16} aria-hidden />}>{files ? "Never mind" : "Show all tools"}</Button>
             </div>
-            {list.length ? <><Arrive watch={list}><Cards className="mt-5" tools={list} stars={stars} onOpen={files ? open : undefined} /></Arrive></>
+            {list.length ? <><Arrive watch={list}><Cards className="mt-5" tools={list} stars={stars} onOpen={files ? open : undefined} /></Arrive><NotIt onAsk={() => wish.ask(query.trim())} /></>
               : <><p className="mt-5 text-ink-2">No tool has these words. Press Ask and describe it in a sentence{answer ? "." : ", or tell me what is missing."}</p>{!answer && <div className="mt-4"><AskFor onAsk={() => wish.ask(query.trim())} /></div>}</>}
           </section>
         )}
