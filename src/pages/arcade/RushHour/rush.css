@@ -64,14 +64,18 @@
   .rh-key.rh-key, .rh-box[data-over] .rh-next { min-height: 46px; }
   .rh-words { font-size: 0.8125rem; gap: 0; } .rh-words strong { font-size: 1.0625rem; }
   .rh-ticket { padding: 2px 12px; }
-  .rh-ticket .nb-mark { width: 38px; } .rh-ticket .nb-label { font-size: 0.8125rem; } .rh-ticket .nb-was { font-size: 0.75rem; }
+  /* Two lines and the mark: the new best takes the place of the notes. */
+  .rh-ticket:has(.nb) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 10px; }
+  .rh-ticket:has(.nb) :is(.rh-words, .nb, .nb-text) { display: contents; }
+  .rh-ticket:has(.nb) .rh-words span, .rh-ticket .nb-was { display: none; }
+  .rh-ticket .nb-mark { grid-area: 1 / 2 / 3 / 3; width: 48px; } .rh-ticket .nb-label { font-size: 0.8125rem; }
 }
 @container station (max-height: 126px) {
+  .rh-words span ~ span { display: none; }
   .rh-box { gap: 6px; padding: 6px; border-radius: 13px; }
   .rh-key.rh-key, .rh-box[data-over] .rh-next { min-height: 44px; }
 }
-/* On a low phone the goal stands on the display until the first move. */
-/* It stands here instead of over the vehicles. */
+/* On a low phone the goal stands on the display until the first move, not over the vehicles. */
 .game-stage:has(.rh) > .game-says { display: none; }
 .rh .game-says { position: static; width: auto; max-width: none; padding: 0; border: 0; background: none; font: inherit; text-align: left; transform: none; }
 @media (max-width: 1023px) and (max-height: 779px), (max-height: 540px) { .rh .game-says + p { display: none; } }
