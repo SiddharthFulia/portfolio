@@ -51,6 +51,7 @@ const redirects = [
   ...Object.entries(ALIASES).filter(([from]) => !SECOND[from]).map(([from, to]) => move(from, to)),
   move('/arcade/:slug', '/codex/:slug'),
   move('/simple-game/:id', '/simple-game'),
+  move('/algorithms/problems', '/algorithms'),
   move('/ai/:id(cv_[^/]+)', '/ai/chat/:id'),
   ...TOOLS.filter((t) => t.to).map((t) => move(`/tools/${t.slug}`, t.to)),
   ...TOOL_CATEGORIES.map((c) => move(`/tools/${c.id}`, `/tools#${c.id}`)),
@@ -67,7 +68,7 @@ for (const { source } of rules) need(!pages.some((p) => p.path === source), `ver
 /* ── Every route of the router has an answer ────────────────────────── */
 
 // Free parts that only take what is in a list: each of those has its own file, the rest is a 404.
-const LISTED = ['/science/:module', '/explore/:module', '/tools/:slug']
+const LISTED = ['/science/:module', '/explore/:module', '/tools/:slug', '/algorithms/:slug', '/algorithms/problems/:section']
 const MOVED = { '/ai/:legacyId': '/ai/:id(cv_[^/]+)' } // only cv_… was ever a chat
 const routes = []
 const within = []
@@ -126,7 +127,7 @@ if (dist) {
     const to = ask(sample(source) + (missing ? '' : '?tab=x')).location
     need(to && !ask(to).location, `${sample(source)} needs more than one step: ${to} → ${to && ask(to).location}`)
   }
-  for (const path of ['/nothing', '/tools/nothing', '/science/nothing', '/ai/nothing', '/codex/tetris/nothing', '/assets/nothing.js']) { const a = ask(path); need(a.status === 404 && a.file === join(dist, '404.html'), `${path} does not exist and is answered with ${a.status}`) }
+  for (const path of ['/nothing', '/tools/nothing', '/science/nothing', '/ai/nothing', '/codex/tetris/nothing', '/algorithms/nothing', '/algorithms/problems/nothing', '/assets/nothing.js']) { const a = ask(path); need(a.status === 404 && a.file === join(dist, '404.html'), `${path} does not exist and is answered with ${a.status}`) }
   for (const [name, xml] of Object.entries(sitemapFiles())) need(existsSync(join(dist, name)) && readFileSync(join(dist, name), 'utf8') === xml, `${name} is missing in the build or differs`)
   need(readdirSync(dist).filter((f) => /^sitemap.*xml$/.test(f)).length === Object.keys(sitemapFiles()).length, 'the build has a sitemap file that sitemap.xml does not name')
 }

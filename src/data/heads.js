@@ -160,6 +160,7 @@ const MORE = {
   Tool: (i) => `${i.where}.`,
   Game: () => "A free game in the browser, no account needed.",
   Problem: () => "Solved step by step, with code.",
+  Problems: () => "Problems to solve, with tests to run and solutions shown step by step.",
   NASA: () => "Free to browse, with public data about space.",
   "Web toy": () => "Free to play with in the browser.",
 };
@@ -167,7 +168,8 @@ const MORE = {
 const SEARCHED = {
   Tool: (i) => `${i.title} · Free${i.where.startsWith("Our server") ? " online" : ", in your browser"}`,
   Game: (i) => `Play ${i.title} free in your browser`,
-  Problem: (i) => `${i.title} · Algorithm problem`,
+  Problem: (i) => fit(`${i.title} · Algorithm problem`, `${i.title}, with code`, i.title),
+  Problems: (i) => `${i.what}: practice problems`,
 };
 
 /** One thing inside a drawer: an entry of collections.js. `head` and `about` of an entry win. */
