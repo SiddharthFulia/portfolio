@@ -85,7 +85,7 @@ export default function createScene({ host, focus, grains, dprCap, readScroll, i
     u.uSize.value = Math.max(radius * 0.0168, 1.5) * Math.sqrt(66000 / (grains.n * share)) * dpr * DIST
     u.uGustR.value = 1 / (radius * 0.3 / unit) ** 2
     // Dust thins out before it reaches the text (wide) or the block's edges.
-    const x = (px) => (px / W) * 2 - 1
+    const x = (px) => ((px - box.left) / W) * 2 - 1
     if (isWide()) u.uClear.value.set(x(f.left - 40), x(f.left + 80), -1, -0.9)
     else u.uClear.value.set(-9, -8, 0, 0.16)
   }

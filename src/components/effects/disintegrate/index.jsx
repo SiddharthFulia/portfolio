@@ -6,7 +6,8 @@
 //   </Disintegrate>
 //
 // Text and links are plain HTML in normal flow; the canvas only sits
-// behind them. The page never waits for it: it runs while it crosses the screen. Reduced motion, slow devices and missing WebGL get a still.
+// behind them. The page never waits for it: it runs while it crosses the screen.
+// Reduced motion, slow devices and missing WebGL get a still.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { hasWebGL } from '../../WebGLBoundary'
@@ -80,11 +81,12 @@ export default function Disintegrate({ notes, children }) {
 
   useEffect(() => {
     if (still) return
+    const space = box.current // a last frame may come when the page has already let go of it
     let scene, gone = false, onScreen = false
 
     const measure = () => scene?.layout()
     const readScroll = () => { // from the moment all of it is in sight until its middle comes near the top
-      const b = box.current.getBoundingClientRect()
+      const b = space.getBoundingClientRect()
       const at = b.top + window.scrollY, vh = window.innerHeight
       const from = Math.max(0, at + b.height - vh * 0.98), to = Math.max(from + 300, at + b.height * 0.5 - vh * 0.26)
       return clamp((window.scrollY - from) / (to - from))

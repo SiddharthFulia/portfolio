@@ -11,6 +11,8 @@
 @media (min-width: 640px) {
   .dis-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2rem 3rem; }
   .dis-scene { height: auto; min-height: 20rem; order: 2; }
+  /* Room for the dust: into the gap beside the words and to the edge of the screen. */
+  .dis-canvas { inset: -3rem calc(-1 * clamp(1.25rem, (100vw - 1200px) / 2, 6rem)) -3rem -3rem; }
   .dis-notes { gap: 1.25rem; }
 }
 @media (min-width: 1024px) {
