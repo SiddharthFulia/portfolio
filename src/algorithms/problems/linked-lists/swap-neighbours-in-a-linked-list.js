@@ -79,7 +79,7 @@ export default {
       *steps({ head: cells }) {
         const n = cells.length, nodes = [...cells], done = []
         const draw = (at, say, tone = {}, more) => ({ at, say, nodes: { cells: nodes, tone }, ...more })
-        yield draw('collect', n ? `Collect ${n === 1 ? 'the only node' : `all ${n} nodes`} in an array. The arrows stay as they are for now.` : 'There is no node, so the array stays empty.', { now: from(0, n) }, { line: { cells, next: chain(n) } })
+        yield draw('collect', n ? `Collect ${n === 1 ? 'the only node' : `all ${n} nodes`} in an array. There you can swap two places without thinking of the arrows. These stay as they are for now.` : 'There is no node, so the array stays empty.', { now: from(0, n) }, { line: { cells, next: chain(n) } })
         for (let i = 0; i + 1 < n; i += 2) {
           [nodes[i], nodes[i + 1]] = [nodes[i + 1], nodes[i]]
           done.push(i, i + 1)
@@ -170,7 +170,7 @@ ListNode* swapNeighbours(ListNode* head) {
         let i = 0
         for (; i + 1 < n; i += 2) {
           open.push(i)
-          yield draw('deeper', `The pair ${cells[i]} and ${cells[i + 1]} waits until everybody behind it is done.`, { now: [i, i + 1] }, { head: i })
+          yield draw('deeper', i ? `The pair ${cells[i]} and ${cells[i + 1]} waits too, until everybody behind it is done.` : `${cells[0]} will stand at the back of its pair. What comes behind it then? The finished rest. So this pair waits until the rest is done.`, { now: [i, i + 1] }, { head: i })
         }
         let rest = i < n ? i : null
         if (i < n) done.push(i)
@@ -249,7 +249,7 @@ ListNode* swapNeighbours(ListNode* head) {
         const draw = (at, say, places, tone = {}) => ({ at, say, line: { cells, next, at: places, tone: { kept: done, ...tone } } })
         const name = (i) => (i ? cells[i] : 'the leader')
         let before = 0
-        yield draw('leader', `Put a leader L in front of the line${n > 1 ? ` and stand there, right before the ${cells[1]}` : ''}.`, { before }, { now: [0] })
+        yield draw('leader', `${n > 1 ? `Whoever leads to a pair has to lead to its other node afterwards. So always stand before the pair. For ${cells[1]} that is a leader L, put in front.` : 'Put a leader L in front of the line.'}`, { before }, { now: [0] })
         while (next[before] !== null && next[next[before]] !== null) {
           const one = next[before], two = next[one], rest = next[two]
           yield draw('look', `Behind ${name(before)} stand ${cells[one]} and ${cells[two]}. These two change places.`, { before, one, two }, { now: [one, two] })
