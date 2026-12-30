@@ -33,7 +33,7 @@ export const code = (byLanguage) => Object.entries(LANGUAGES).filter(([key]) => 
 export const entries = (items) => list(items.map((i) => [link(i.path, i.title ?? i.name), `: ${i.blurb}`]))
 const names = (items) => list(items.map((i) => link(i.path, i.title ?? i.name)))
 
-const LANGUAGES = { pseudo: 'Pseudocode', c: 'C', cpp: 'C++', python: 'Python', java: 'Java', rust: 'Rust' }
+const LANGUAGES = { pseudo: 'Pseudocode', c: 'C', cpp: 'C++', python: 'Python', js: 'JavaScript', java: 'Java', go: 'Go', rust: 'Rust' }
 
 const SIGNS = { cdot: '·', alpha: 'α', pi: 'π', omega: 'ω', Sigma: 'Σ', sigma: 'σ', Omega: 'Ω', Theta: 'Θ', leq: '≤', le: '≤', geq: '≥', ge: '≥', infty: '∞', notin: '∉', times: '×', log: 'log ', min: 'min', max: 'max', sqrt: '√' }
 /** The short formulas of the topic pages: O(n \log n) → O(n log n). */
@@ -105,6 +105,15 @@ const others = (items, item, n) => {
 const groups = (all) => all.filter((g) => g.items.length).map((g) => section(g.label, entries(g.items))).join('')
 const FILES = { image: 'pictures', svg: 'SVG', pdf: 'PDF', audio: 'sound', video: 'video', text: 'text', csv: 'CSV', json: 'JSON', font: 'fonts', any: 'any file', zip: 'ZIP' }
 
+/** A problem of the algorithm library (src/algorithms/problems): the task, examples, and each approach with its cost and code. */
+export function problemText(problem) {
+  const words = (lines) => [lines ?? []].flat().map((s) => p(...s.split('`').map((part, i) => (i % 2 ? new Html(`<code>${esc(part)}</code>`) : part)))).join('')
+  const plain = (byLanguage) => Object.fromEntries(Object.entries(byLanguage).map(([id, text]) => [id, text.replace(/[ \t]*(?:#|\/\/)@[\w -]*$/gm, '')])) // the marks that tie a line to a step
+  return section('The task', words(problem.task), list(problem.limits ?? []))
+    + section('Examples', problem.examples.map((e) => p(`${Object.entries(e.in).map(([name, v]) => `${name} = ${JSON.stringify(v)}`).join(', ')} → ${JSON.stringify(e.out)}. `, e.why ?? '')).join(''))
+    + problem.approaches.map((a) => section(a.name, p(`Time ${a.time}, space ${a.space}. `, a.cost ?? ''), words(a.idea), words(a.right), words(a.use), code(plain(a.code)))).join('')
+}
+
 /** Kind of an entry in collections.js → its text. The heading and the first sentence are there already. */
 const TEXT = {
   Tool: ({ item, about }) => {
@@ -134,6 +143,8 @@ const TEXT = {
       + section('Code', (await codeOf(source)).map(code).join(''))
       + section('More topics', entries([TOPICS[at - 1], TOPICS[at + 1]].filter(Boolean).map((t) => ({ path: `/algorithms/${t.slug}`, title: t.title, blurb: t.summary }))), names(others(groupOf('algorithms', item).items, item, 8)))
   },
+  Problem: async ({ item }) => problemText((await import(src(`algorithms${item.path.replace(/^\/algorithms/, '')}.js`).href)).default)
+    + section('More problems', entries(others(groupOf('algorithms', item).items, item, 8))),
   NASA: ({ item }) => section('More from Cosmos', entries(others(COLLECTIONS.science.flatMap((g) => g.items), item, 10))),
   'Web toy': ({ item }) => section('More to play with', entries(others(COLLECTIONS.explore[0].items, item, 8))),
 }
@@ -187,6 +198,7 @@ const PAGES = {
 
 /** Everything under the heading and the first sentence of a page, links to the pages around it included. */
 export async function textOf(page) {
+  if (page.item && !TEXT[page.item.kind]) throw new Error(`page-text.mjs has no text for the kind "${page.item.kind}" of ${page.path}: add it to TEXT`)
   if (page.item) return TEXT[page.item.kind](page)
   const says = (SAYS[page.path] ?? []).map((s) => p([s].flat().join(': '))).join('')
   const own = await PAGES[page.path]?.()

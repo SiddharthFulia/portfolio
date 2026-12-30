@@ -86,18 +86,20 @@ export function headFor(pathname, search = "") {
 const MORE = {
   Tool: (i) => `${i.where}.`,
   Game: () => "A free game in the browser, no account needed.",
+  Problem: () => "Solved step by step, with code.",
   NASA: () => "Free to browse, with public data about space.",
   "Web toy": () => "Free to play with in the browser.",
 };
-const SHELF = { Game: "Browser game", NASA: "Live space data" };
+const SHELF = { Game: "Browser game", Problem: "Algorithm problem", NASA: "Live space data" };
 
 /** One thing inside a drawer: an entry of collections.js. `head` and `about` of an entry win. */
 export function itemHead(item, page) {
   const more = MORE[item.kind]?.(item);
   const short = sentence(item.blurb);
   const full = more ? `${short} ${more}` : short;
+  const shelf = `${item.title} · ${SHELF[item.kind] ?? page.name}`;
   return {
-    title: item.head ?? `${item.title} · ${SHELF[item.kind] ?? page.name} · Sid`,
+    title: item.head ?? [`${shelf} · Sid`, shelf].find((t) => t.length <= 60) ?? item.title,
     about: item.about ?? (full.length > 160 ? short : full),
     path: address(item.path),
   };

@@ -60,7 +60,7 @@ function factsOf(page) {
   const facts = []
   if (item?.kind === 'Tool') facts.push({ '@type': 'WebApplication', ...it, applicationCategory: APP_KIND[toolAt(item.icon).cat] ?? 'UtilitiesApplication', ...IN_BROWSER })
   if (item?.kind === 'Game') facts.push({ '@type': ['VideoGame', 'WebApplication'], ...it, applicationCategory: 'GameApplication', genre: PLAYABLE_GAMES.find((g) => path === `/codex/${g.slug}`).category, gamePlatform: 'Web browser', ...IN_BROWSER })
-  if (item?.kind === 'Algorithm') facts.push({ '@type': 'LearningResource', ...it, isAccessibleForFree: true, inLanguage: 'en', author: AUTHOR })
+  if (['Algorithm', 'Problem'].includes(item?.kind)) facts.push({ '@type': 'LearningResource', ...it, isAccessibleForFree: true, inLanguage: 'en', author: AUTHOR })
   if (trail.length > 2) facts.push({ '@type': 'BreadcrumbList', itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: SITE + t.path })) })
   return facts
 }
