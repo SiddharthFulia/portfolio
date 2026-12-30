@@ -89,6 +89,7 @@ export const imagesToPdf = {
         const blob = await encode(c, photo ? { type: "image/jpeg", quality: 0.88 } : { type: "image/png" }), b = await blob.arrayBuffer();
         img = photo ? await out.embedJpg(b) : await out.embedPng(b);
       }
+      await img.embed(); // packed now, not all of them at once when the file is saved
       put.push({ img, w: pic.width, h: pic.height });
       progress((i + 1) / files.length);
     }

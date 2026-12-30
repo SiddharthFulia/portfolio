@@ -102,6 +102,7 @@ export async function hiddenText(doc) {
 export async function picturePage(out, pic, [W, H], { type = "image/jpeg", quality = 0.8 } = {}) {
   const blob = pic instanceof Blob ? pic : await toBlob(pic, type, quality), bytes = new Uint8Array(await blob.arrayBuffer());
   const img = blob.type === "image/png" ? await out.embedPng(bytes) : await out.embedJpg(bytes), page = out.addPage([W, H]);
+  await img.embed(); // packed now, not all of them at once when the file is saved
   page.drawImage(img, { x: 0, y: 0, width: W, height: H });
   return page;
 }

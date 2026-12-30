@@ -198,7 +198,9 @@ export async function blackOut(file, boxes, { dpi = 200, all = false, progress, 
       for (const [l, t, r, b] of here) x.fillRect(l, t, r - l, b - t);
       // letters are smaller and sharper as PNG, photos as JPEG
       const [a, b] = [await toBlob(c, "image/png"), await toBlob(c, "image/jpeg", 0.86)], png = a.size <= b.size * 1.15, bytes = new Uint8Array(await (png ? a : b).arrayBuffer());
-      page.drawImage(png ? await out.embedPng(bytes) : await out.embedJpg(bytes), { x: 0, y: 0, width, height });
+      const pic = png ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+      await pic.embed(); // packed now, not all of them at once when the file is saved
+      page.drawImage(pic, { x: 0, y: 0, width, height });
       c.width = c.height = 1;
       progress?.((0.85 * (n += 1)) / flat.size);
     }
