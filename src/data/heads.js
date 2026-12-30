@@ -119,7 +119,7 @@ const ABOUT = {
   "/gesture-hammy": "A hamster with fifteen moods that reacts to your face, hands and arms. The camera picture stays on your device.",
   "/codex": `${COUNTS.codex} free browser games built from scratch: Tetris, Sudoku, Pac-Man, Connect Four and more, with rules, difficulty levels and saved scores.`,
   "/osint": `${COUNTS.osint} free lookups for domains, addresses, phone numbers and names, and a directory of over 1,000 other OSINT tools.`,
-  "/lab": `${COUNTS.lab} small demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.`,
+  "/lab": `${COUNTS.lab} demos to play with, from northern lights to a SQL prompt. Everything runs in your browser.`,
   "/algorithms": `${COUNTS.algorithms} algorithms and data structures, step by step. Change the input while it runs, and run the code in C, C++, Python, Java and Rust.`,
   "/yt-dl": "Paste a YouTube link and save the video as an MP4, up to 4K, or only its sound as an MP3.",
 };
@@ -139,7 +139,7 @@ const owner = (path) => {
 /**
  * `path` is the address a search engine should keep for this page, null when it
  * should keep none: one match, one render, a locked page, a wrong address.
- * `drawer` is set on pages that hold many small things: what is inside one of
+ * `drawer` is set on pages that hold many things: what is inside one of
  * them (a game, a demo, a module) has a head of its own, see `itemHead`.
  */
 export function headFor(pathname, search = "") {

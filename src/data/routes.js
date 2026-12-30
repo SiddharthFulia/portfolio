@@ -44,7 +44,7 @@ const PAGES = [
   { path: "/gesture-hammy", title: "Hammy Hamster", blurb: "A hamster that reacts to your face and hands", cat: "game", keywords: "gesture hammy" },
 
   // Toolbox
-  { path: "/tools", title: "Tools", blurb: `${COUNTS.tools} small tools for files, text, numbers and code. Most run inside your browser`, cat: "tool", primary: true, featured: true, drawer: "tools", keywords: "utilities converter calculator pdf image compress" },
+  { path: "/tools", title: "Tools", blurb: `${COUNTS.tools} tools for PDFs, pictures, video, text, numbers and code. Most run inside your browser`, cat: "tool", primary: true, featured: true, drawer: "tools", keywords: "utilities converter calculator pdf image compress" },
   { path: "/codex", title: "Codex", tab: `Codex · ${COUNTS.codex} games`, blurb: `${COUNTS.codex} hand-built browser games`, cat: "tool", featured: true, drawer: "codex", keywords: "games arcade play" },
   { path: "/osint", title: "OSINT Hub", blurb: `${COUNTS.osint} live lookup tools and a directory of 1,000+ more`, cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} browser-native demos`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects" },
@@ -68,7 +68,7 @@ const WHAT = {
   "/science": "Live from NASA", "/explore": "Memes, dogs, cards",
   "/physics": "Chaos you can drag", "/chernobyl": "Run the reactor", "/atoms": "Nuclear physics",
   "/runner": "Steer with your hand", "/hand": "Draw in the air", "/gesture-memes": "Faces into memes", "/gesture-hammy": "He copies you",
-  "/tools": "For the small jobs", "/codex": "Browser games", "/lab": "Small experiments", "/algorithms": "Watch them run",
+  "/tools": "PDFs, photos, text, code", "/codex": "Browser games", "/lab": "Demos to play with", "/algorithms": "Watch them run",
   "/osint": `${COUNTS.osint} lookup tools`, "/yt-dl": "Save as MP3 or MP4",
 };
 for (const p of PAGES) p.what ??= WHAT[p.path] ?? "";
@@ -110,7 +110,7 @@ export const searchText = (r) => `${r.title} ${r.what ?? ""} ${r.blurb ?? ""} ${
 /**
  * How well a route answers a query: 0 is no match. Shared by the menu's search and ⌘K.
  * One plain word ("image", "video") means the page of that name before the many
- * small tools that also have the word in theirs.
+ * tools that also have the word in theirs.
  */
 export function matchScore(query, r) {
   const q = query.trim().toLowerCase();

@@ -41,7 +41,7 @@ export const SHELVES = [
 ];
 
 /**
- * The drawers: pages that hold many small things. `fan` is the three pictures on
+ * The drawers: pages that hold many things. `fan` is the three pictures on
  * the front, ids of cardPictures.js or slugs of public/media.
  */
 export const DRAWERS = [

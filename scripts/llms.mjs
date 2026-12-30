@@ -155,7 +155,7 @@ export async function llmsFiles(fields) {
   ]
   const examples = FILLED.map(([path, what]) => line(toolAt(path.match(/^\/tools\/([\w-]+)/)[1]).name, path, what))
 
-  files['tools.md'] = page(`# ${OWN_TOOLS.length} small tools`, '', `> ${sentence(drawer('tools').blurb)} Free, without an account.`, '', FRONT, '', '## Where the work is done', '', where, '', '## Links that fill in a tool', '', links, '', 'Tried examples:', '', examples, '', '## The shelves', '',
+  files['tools.md'] = page(`# ${OWN_TOOLS.length} tools`, '', `> ${sentence(drawer('tools').blurb)} Free, without an account.`, '', FRONT, '', '## Where the work is done', '', where, '', '## Links that fill in a tool', '', links, '', 'Tried examples:', '', examples, '', '## The shelves', '',
     shelves.map((c) => `- [${c.label}](${SITE}/${c.file}): ${c.own.length} tools. ${c.about}`))
   for (const c of shelves) {
     files[c.file] = page(`# ${c.label}: ${c.own.length} tools`, '', `> ${c.about}`, '', FRONT, `- How the fields in a link work: ${SITE}/tools.md`, `- The same shelf for people: ${SITE}/tools#${c.id}`, '', '## Tools', '',
@@ -196,7 +196,7 @@ export async function llmsFiles(fields) {
   files['projects.md'] = page('# Projects of Siddharth Fulia', '', `> ${sentence(routeAt('/projects').blurb)}`, '', FRONT, '', '## Main work', '', work.map(project), '', '## Open source', '', open.map(project))
 
   // ── Everything, one line each ─────────────────────────────────────
-  const COUNTED = `${COUNTS.tools} small tools, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, AI studios for chat, video, pictures, sound and 3D, ${COUNTS.science} live space feeds from NASA and others, and ${COUNTS.algorithms} algorithm lessons to step through`
+  const COUNTED = `${COUNTS.tools} tools, ${COUNTS.codex} browser games, chess in ${COUNTS.chess} modes, AI studios for chat, video, pictures, sound and 3D, ${COUNTS.science} live space feeds from NASA and others, and ${COUNTS.algorithms} algorithm lessons to step through`
   const WHO = `The website of Siddharth Fulia, a full-stack AI engineer in Mumbai: ${COUNTED}. They build it in their own time. It is free, and nothing needs an account.`
   const main = ROUTES.filter((r) => ['/about', '/projects', '/contact'].includes(r.path))
   files['llms-full.txt'] = page('# Siddharth Fulia: every address', '', `> ${WHO}`, '', `- The short version, with what to recommend: ${SITE}/llms.txt`, `- The fields that a link can fill in: ${SITE}/tools.md`, '',
