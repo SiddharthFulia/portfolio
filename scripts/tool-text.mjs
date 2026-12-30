@@ -79,7 +79,7 @@ const said = (s) => (typeof s === 'string' || typeof s === 'number' ? String(s).
 const MOST = 40
 /** A setting as [name, what it can be]. */
 function setting(f, values, open) {
-  const unit = said(typeof f.unit === 'function' ? f.unit(values) : f.unit), names = (f.options?.length > 1 ? f.options : []).map((o) => said(o[1])).filter(Boolean)
+  const unit = said(typeof f.unit === 'function' ? f.unit(values) : f.unit), names = f.options?.map((o) => said(o[1])).filter(Boolean) ?? []
   const may = f.type === 'choice' ? names.slice(0, MOST).join(names.some((n) => n.includes(',')) ? '; ' : ', ') + (names.length > MOST ? ` and ${names.length - MOST} more` : '') : f.type === 'slider' && !open ? `${f.min} to ${f.max}${/^[%°]/.test(unit) || !unit ? unit : ` ${unit}`}` : ''
   return [said(f.label), [may, said(f.hint)].filter(Boolean).join('. ')]
 }
@@ -167,7 +167,7 @@ async function tell(slugs) {
       const days = ['2026-03-02', '2026-06-15', '2026-09-28', '2026-12-04']
       for (const f of fields) if (typeof f.default === 'function' && ['date', 'datetime', 'month'].includes(f.type)) { const day = days.shift(); values[f.id] = f.type === 'month' ? day.slice(0, 7) : f.type === 'date' ? day : `${day}T09:30` }
       if (tool.preset && def.kind !== 'form' && def.kind !== 'text') own.starts = fields.filter((f) => f.id in tool.preset && !f.hidden).map((f) => starts(f, values)).filter(Boolean)
-      own.settings = fields.filter((f) => !f.hidden && said(f.label)).map((f) => setting(f, values, ['form', 'text'].includes(def.kind)))
+      own.settings = fields.filter((f) => !f.hidden && said(f.label) && f.options?.length !== 1).map((f) => setting(f, values, ['form', 'text'].includes(def.kind)))
       own.drop = [def.title, def.note, def.types, ...(def.kind === 'text' ? [def.input?.label, def.second?.label, !def.input?.demo && def.nothing] : [])].map(said).filter(Boolean)
       if (typeof def.about === 'string') own.about = said(def.about)
     })
