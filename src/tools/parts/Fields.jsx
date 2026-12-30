@@ -13,9 +13,15 @@
 // when   shows the field only while it matters
 // wide   takes the whole row; hint is a line under it
 // keys   the keyboard of a phone for a text: "numeric" for card numbers and the like
+// number true for a text that is one number: like a number field it says how it read 1,234
+// now    true for a date that is about today, see values.js
+// under  true for a setting that only changes how the answer looks: a form shows it under the answer
+//
+// Short numbers, dates and times that follow each other stand side by side where there is little room.
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Slider } from "../../components/ui";
+import { readAs } from "./numbers";
 
 const MOST_SIDE_BY_SIDE = 5;
 const isList = (f) => f.list || (f.options?.length ?? 0) > MOST_SIDE_BY_SIDE;
@@ -85,12 +91,12 @@ export function Password({ id, value, set, label = "Password", placeholder }) {
   );
 }
 
-function Control({ field, value, set, id }) {
+function Control({ field, value, set, id, about }) {
   const { type, min, max, step, placeholder, unit, keys } = field;
   if (type === "password") return <Password id={id} value={value} set={set} label={field.label} placeholder={placeholder} />;
   if (type === "choice") return <Choice field={field} value={value} set={set} id={id} />;
   if (type === "slider") return <Slider min={min} max={max} step={step ?? 1} value={Number(value)} onChange={set} aria-label={field.label} />;
-  if (type === "area") return <textarea id={id} className="tl-input tl-area" rows={field.rows ?? 4} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)} />;
+  if (type === "area") return <textarea id={id} aria-describedby={about} className="tl-input tl-area" rows={field.rows ?? 4} value={value} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)} />;
   if (type === "color")
     return (
       <span className="tl-color">
@@ -100,9 +106,9 @@ function Control({ field, value, set, id }) {
     );
   const kind = { number: "text", datetime: "datetime-local" }[type] ?? type;
   return (
-    <span className="tl-with-unit">
+    <span className="tl-with-unit" style={typeof unit === "string" ? { "--unit": `${unit.length}ch` } : undefined}>
       <input
-        id={id} className="tl-input" type={kind} inputMode={keys ?? (type === "number" ? (min < 0 ? "text" : "decimal") : undefined)} value={value} placeholder={placeholder}
+        id={id} aria-describedby={about} className="tl-input" type={kind} inputMode={keys ?? (type === "number" ? (min < 0 ? "text" : "decimal") : undefined)} value={value} placeholder={placeholder}
         autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)}
       />
       {unit && <span className="tl-unit">{typeof unit === "string" ? unit : null}</span>}
@@ -110,35 +116,52 @@ function Control({ field, value, set, id }) {
   );
 }
 
+const isShort = (f, unit) => ["number", "date", "time"].includes(f.type) && !f.wide && f.label.length <= 20 && (f.hint?.length ?? 0) <= 30 && (f.placeholder?.length ?? 0) <= 14 && (unit?.length ?? 0) <= 4;
+const isTiny = (f, unit) => f.type === "number" && f.label.length <= 12 && !f.hint && (unit?.length ?? 0) <= 1;
+/** Neighbours that are short, by twos. Three only when they are as short as a, b and c. */
+function together(fields, unitOf) {
+  const out = [];
+  for (let i = 0; i < fields.length; ) {
+    let n = 0;
+    while (i + n < fields.length && isShort(fields[i + n], unitOf(fields[i + n]))) n++;
+    const take = n === 3 && fields.slice(i, i + 3).every((f) => isTiny(f, unitOf(f))) ? 3 : n >= 2 ? 2 : 1;
+    out.push(fields.slice(i, i + take));
+    i += take;
+  }
+  return out;
+}
+
 export default function Fields({ fields, values, onChange, className = "" }) {
   const base = useId();
   const shown = fields.filter((f) => !f.when || f.when(values));
   if (!shown.length) return null;
+  const unitOf = (f) => (typeof f.unit === "function" ? f.unit(values) : f.unit);
+  const one = (f) => {
+    const id = `${base}${f.id}`, unit = unitOf(f);
+    const set = (v) => onChange({ ...values, [f.id]: v });
+    if (f.type === "switch")
+      return (
+        <label key={f.id} className="tl-switch">
+          <input type="checkbox" role="switch" checked={!!values[f.id]} onChange={(e) => set(e.target.checked)} />
+          <i aria-hidden />
+          <span>{f.label}{f.hint && <small>{f.hint}</small>}</span>
+        </label>
+      );
+    const hint = ((f.type === "number" || f.number) && readAs(values[f.id])) || f.hint;
+    return (
+      <div key={f.id} className="tl-field" data-wide={f.wide || f.type === "area" || undefined}>
+        <label id={`${id}-l`} htmlFor={["choice", "slider"].includes(f.type) && !isList(f) ? undefined : id} className="tl-label">
+          {f.label}
+          {f.type === "slider" && <b>{f.show ? f.show(values[f.id], values) : `${values[f.id]}${unit ?? ""}`}</b>}
+        </label>
+        <Control field={{ ...f, unit }} value={values[f.id]} set={set} id={id} about={hint ? `${id}-h` : undefined} />
+        {hint && <p id={`${id}-h`} className="tl-hint">{hint}</p>}
+      </div>
+    );
+  };
   return (
     <div className={`tl-fields ${className}`}>
-      {shown.map((f) => {
-        const id = `${base}${f.id}`;
-        const set = (v) => onChange({ ...values, [f.id]: v });
-        const unit = typeof f.unit === "function" ? f.unit(values) : f.unit;
-        if (f.type === "switch")
-          return (
-            <label key={f.id} className="tl-switch">
-              <input type="checkbox" role="switch" checked={!!values[f.id]} onChange={(e) => set(e.target.checked)} />
-              <i aria-hidden />
-              <span>{f.label}{f.hint && <small>{f.hint}</small>}</span>
-            </label>
-          );
-        return (
-          <div key={f.id} className="tl-field" data-wide={f.wide || f.type === "area" || undefined}>
-            <label id={`${id}-l`} htmlFor={["choice", "slider"].includes(f.type) && !isList(f) ? undefined : id} className="tl-label">
-              {f.label}
-              {f.type === "slider" && <b>{f.show ? f.show(values[f.id], values) : `${values[f.id]}${unit ?? ""}`}</b>}
-            </label>
-            <Control field={{ ...f, unit }} value={values[f.id]} set={set} id={id} />
-            {f.hint && <p className="tl-hint">{f.hint}</p>}
-          </div>
-        );
-      })}
+      {together(shown, unitOf).map((some) => (some.length > 1 ? <div key={some[0].id} className="tl-pair">{some.map(one)}</div> : one(some[0])))}
     </div>
   );
 }

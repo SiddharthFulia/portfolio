@@ -51,7 +51,12 @@
 .tl-field { min-width: 0; }
 .tl-field[data-wide], .tl-switch { grid-column: 1 / -1; }
 .tl-span .tl-switch { grid-column: auto; align-self: end; }
-.tl-span .tl-fields:not(:has(> .tl-field)) .tl-switch { align-self: start; }
+.tl-span .tl-fields:not(:has(.tl-field)) .tl-switch { align-self: start; }
+/* short fields that follow each other: two in a row on a phone and in the narrow column of a form */
+.tl-pair { display: contents; }
+@media (min-width: 340px) and (max-width: 639px) { .tl-pair { display: grid; grid-column: 1 / -1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.75rem; align-items: start; } }
+@media (min-width: 900px) { .tl-bench[data-form] .tl-pair { display: grid; grid-column: 1 / -1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1rem; align-items: start; } }
+.tl-pair input:is([type="date"], [type="time"]) { padding-inline: 0.7rem 0.55rem; }
 .tl-field > .tl-label { margin-bottom: 0.45rem; }
 .tl-field > .tl-hint { margin-top: 0.4rem; }
 .tl-input { width: 100%; min-height: 48px; border: 1px solid var(--line-strong); border-radius: 14px; padding: 0.7rem 0.95rem; font-size: 1rem; line-height: 1.45; color: var(--text-1); background: rgb(var(--bg-c) / 0.55); transition: border-color 0.18s, box-shadow 0.18s; }
@@ -68,6 +73,7 @@
 .tl-out-text { background: rgb(var(--ink-1-c) / 0.035); }
 /* on a phone the field grows with the text, so that the answer is not a screen away */
 @media (max-width: 639px) { @supports (field-sizing: content) { .tl-in-text { min-height: 8.5rem; max-height: 24rem; field-sizing: content; } .tl-out-text { min-height: 5rem; max-height: 30rem; field-sizing: content; } } }
+@media (max-width: 639px) { @supports (field-sizing: content) { .tl-field > .tl-area { min-height: 5.75rem; max-height: 18rem; field-sizing: content; } } }
 /* under a number or a drawing the text is as high as it is long, not as high as the field beside it */
 @supports (field-sizing: content) { .tl-answer > :is(.tl-big, figure, div, svg, ul, ol) + .tl-out .tl-out-text { min-height: 3.5rem; max-height: 30rem; field-sizing: content; } }
 .tl-out .tl-actions { margin-top: 0.9rem; }
@@ -84,7 +90,7 @@
 .tl-p-c { font-style: italic; }
 .tl-with-unit { display: flex; align-items: center; position: relative; }
 .tl-unit { position: absolute; right: 1rem; color: var(--text-2); pointer-events: none; }
-.tl-with-unit:has(.tl-unit) .tl-input { padding-right: 4rem; }
+.tl-with-unit:has(.tl-unit) .tl-input { padding-right: calc(1.6rem + var(--unit, 3ch)); }
 .tl-eye { position: absolute; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--text-2); }
 .tl-eye:hover { color: var(--text-1); }
 .tl-color { display: flex; gap: 0.5rem; }
@@ -190,6 +196,17 @@
 @media (max-width: 639px) { .tl-big-value { font-size: clamp(1.35rem, calc(120vw / max(var(--len), 8)), 2.75rem); } }
 .tl-big-note { color: var(--text-2); text-wrap: pretty; }
 .tl-big .ant-btn { margin-top: 0.5rem; min-height: 44px; }
+/* the answer in one line at the bottom of a small screen, while the answer itself is further down */
+.tl-glance { position: fixed; left: 0.6rem; right: 0.6rem; bottom: calc(0.6rem + var(--keys, 0px) + env(safe-area-inset-bottom)); z-index: 45; display: none; align-items: center; gap: 0.75rem; min-height: 56px; border: 1px solid var(--line-strong); border-radius: 18px; padding: 0.5rem 1rem; text-align: left; color: var(--text-1); background: var(--surface-1); box-shadow: 0 10px 34px rgb(0 0 0 / 0.32); }
+.tl-glance > span { flex: 1; min-width: 0; }
+.tl-glance small, .tl-glance b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-glance small { font-size: 0.8125rem; color: var(--text-2); }
+.tl-glance b { font-size: 1.25rem; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tl-glance[data-error] b { font-size: 0.9375rem; font-weight: 500; }
+.tl-glance svg { flex: none; color: var(--text-2); }
+.tl-glance[data-error] svg { color: var(--rose); }
+@media (max-width: 899px) { .tl-glance { display: flex; } .tl-bench[data-form] :is(input, textarea, select) { scroll-margin-bottom: 6rem; } body:has(> .tl-glance) button[aria-label="Back to top"] { translate: 0 calc(-4.25rem - var(--keys, 0px)); } }
+@media (prefers-reduced-motion: no-preference) { .tl-glance { animation: tl-glance 0.22s var(--ease-out); } @keyframes tl-glance { from { opacity: 0; transform: translateY(12px); } } }
 .tl-stats { display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
 .tl-stats dt { font-size: 0.875rem; color: var(--text-2); }
 .tl-stats dd { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
