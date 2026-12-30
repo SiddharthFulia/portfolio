@@ -18,7 +18,7 @@ const tidy = 'Delete files, projects or finished videos you no longer need.';
 export function roomNote(limits) {
   if (!limits) return null;
   const { left, mine } = roomOf(limits);
-  if (left < 5 * MB) return mine ? `Your files take all of your ${bytes(limits.maxWorkspaceBytes)}. ${tidy}` : 'The server is full right now and takes no new files. Please try again later.';
+  if (left < 5 * MB) return mine ? `Your files take all of your ${bytes(limits.maxWorkspaceBytes)}. ${tidy}` : 'The server is full right now and takes no new files. Your projects are all still here. Please try again later.';
   if (left < limits.maxFileBytes) return mine ? `You have ${bytes(left)} left for new files. ${tidy}` : `The server is almost full. Right now there is room for ${bytes(left)}.`;
   return null;
 }
