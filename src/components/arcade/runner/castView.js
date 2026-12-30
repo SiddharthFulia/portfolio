@@ -18,6 +18,8 @@ import { makeFigure } from './figures'
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const ease = (t) => t * t * (3 - 2 * t)
 const SWING = 1.15 // seconds
+const FOV = 38, WORDS = 232, TALLEST = 1.8
+const LAMP = 0.85
 
 export default function makeCast(stage, { id }) {
   const root = new Group()
@@ -40,9 +42,12 @@ export default function makeCast(stage, { id }) {
   // ahead is the background and the figure turns round to the player. It fills
   // the free part of the picture: left of the words, on a tall stage above them.
   const shot = () => {
-    const { w, h } = stage.size, tall = h > w * 0.95
-    near.set(tall ? -0.5 : -0.2, 1.05, tall ? 4.1 : 3.7)
-    look.set(tall ? 0 : 0.55, tall ? 0.5 : 0.8, 0)
+    const { w, h } = stage.size
+    if (h <= w * 0.95) { near.set(-0.2, 1.05, 3.55); look.set(0.55, 0.8, 0); return }
+    // the words take WORDS pixels below, the score some above
+    const high = (TALLEST * h) / Math.max(200, h - WORDS - 56), low = high * (0.5 - WORDS / h)
+    near.set(-0.4, low + 0.45, high / (2 * Math.tan(MathUtils.degToRad(FOV / 2))))
+    look.set(0, low, 0)
   }
 
   return {
@@ -67,6 +72,7 @@ export default function makeCast(stage, { id }) {
       if (!choosing && k < 1) k = Math.min(1, k + dt / swinging)
       if (figure.here) came = Math.min(1, came + dt / 0.45)
       const turned = choosing ? 1 : 1 - ease(Math.min(1, k * 1.6))
+      figure.lamp = LAMP * turned
       figure.root.rotation.y = Math.PI * turned + (1 - ease(came)) * side * 1.6
       figure.root.position.x = (1 - ease(came)) * side * -0.5
       figure.update(dt, choosing ? { move: 'idle' } : pose)
@@ -85,7 +91,7 @@ export default function makeCast(stage, { id }) {
         const r = MathUtils.lerp(Math.hypot(near.x, near.z), Math.hypot(at.x, at.z), e)
         at.set(Math.sin(angle) * r, MathUtils.lerp(near.y, at.y, e), Math.cos(angle) * r)
         to.lerpVectors(look, to, e)
-        fov = MathUtils.lerp(38, fov, e)
+        fov = MathUtils.lerp(FOV, fov, e)
       }
       camera.position.copy(at)
       camera.lookAt(to)

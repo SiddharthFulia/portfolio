@@ -6,6 +6,7 @@
 //   figure.saved()                    the shield has held: it bursts
 //   figure.ready                      a promise: the body is modelled beside the page
 //   figure.dust.set('#c9b79a')        the colour of the ground its shoes kick up
+//   figure.lamp = 0.8                 light on the figure alone, from the camera's side
 //   figure.dispose()
 //
 // The game moves figure.root (x for the lane, y for the height of a jump); the
@@ -44,6 +45,7 @@ export function makeFigure(id) {
   J.round = 0.15
   const root = new Group(), rig = new Group(), aura = makeAura()
   root.add(rig, aura.group)
+  aura.group.visible = false // no shadow before there is a body
   const bones = [], more = (n) => { while (bones.length < n) { const b = new Bone(); b.matrixAutoUpdate = false; rig.add(b); bones.push(b) } }
   more(BONES.length)
   const look = makeLook()
@@ -62,6 +64,7 @@ export function makeFigure(id) {
     solve(shown)
     hang(0, spots, root, 0)
     rig.add(mesh)
+    aura.group.visible = true
   })
 
   const next = newPose(), shown = newPose(), off = newPose(), act = newPose(), off2 = newPose()
@@ -158,6 +161,7 @@ export function makeFigure(id) {
       aura.update(dt, seen)
     },
     saved() { aura.saved() },
+    set lamp(v) { look.key = v },
     dispose() {
       gone = true
       mesh?.skeleton.dispose()

@@ -19,11 +19,11 @@
 .cast-words { min-height: 7.4rem; display: flex; flex-direction: column; justify-content: flex-end; }
 .cast-words h2 { font-family: Poppins, sans-serif; font-size: clamp(2rem, 6cqw, 3.5rem); font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: #fff; }
 .cast-words p { margin-top: 10px; font-size: 1rem; line-height: 1.4; color: rgb(255 255 255 / 0.9); text-wrap: pretty; }
-.cast-row { display: flex; align-items: center; gap: 4px; margin-left: -8px; }
-.cast-arrow { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: rgb(8 8 14 / 0.42); }
+.cast-row { display: flex; align-items: center; gap: 2px; margin-left: -8px; }
+.cast-arrow { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: rgb(8 8 14 / 0.42); }
 .cast-arrow:hover { background: rgb(8 8 14 / 0.7); }
-.cast-dots { display: flex; }
-.cast-dots button { display: grid; place-items: center; width: 34px; height: 44px; }
+.cast-dots { display: flex; min-width: 0; }
+.cast-dots button { display: grid; place-items: center; flex: 0 1 44px; min-width: 0; width: 44px; height: 44px; }
 .cast-dots i { width: 9px; height: 9px; border-radius: 9px; background: rgb(255 255 255 / 0.5); transition: width 0.2s ease-out, background 0.2s; }
 .cast-dots [aria-pressed="true"] i { width: 24px; background: #fff; }
 .cast-card .cast-go { min-height: 56px; border-radius: 16px; font-size: 1.125rem; font-weight: 700; text-shadow: none; }
