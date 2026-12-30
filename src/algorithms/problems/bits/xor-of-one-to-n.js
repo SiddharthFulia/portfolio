@@ -229,15 +229,15 @@ long long checkNumber(long long n) {
         'If only this multiple stands there, it is the result, and it is `n`. With two numbers the beginning cancels and the last switch remains: 1. A third number brings the beginning back and ends with 10, together with the 1 that is `n + 1`. With four the row is full: 0.',
       ],
       use: 'Always, once you have seen the reason. It also gives you any range: combine the results for its end and for the number before its start.',
-      views: { rows: { type: 'grid', label: '0 to n in rows of four, and how they end' } },
+      views: { rows: { type: 'grid', label: '0 to n: beginnings on the left, ends above' } },
       *steps({ n }) {
         const all = fours(n), rest = n % 4, last = all.length - 1, base = n - rest
         const full = range(0, last).flatMap((r) => range(0, 4).map((c) => [r, c])), row = range(0, rest + 1).map((c) => [last, c])
-        const draw = (at, say, tone, vars = { n }) => ({ at, say, vars, rows: { rows: all, top: ['00', '01', '10', '11'], tone } })
-        yield draw('rest', `Put a 0 in front, which changes nothing, and lay 0 to ${n} out in rows of four. Above stands how the numbers end in base two.`, {})
+        const draw = (at, say, tone, vars = { n }) => ({ at, say, vars, rows: { rows: all, top: ['00', '01', '10', '11'], left: all.map((_, r) => r.toString(2)), tone } })
+        yield draw('rest', `Put a 0 in front, which changes nothing, and lay 0 to ${n} out in rows of four. In base two each number is what stands on the left, then what stands above.`, {})
         if (last) {
           yield draw('rest', `Take the first row, 0 to 3. The switch worth 1 is on in 1 and 3, the one worth 2 in 2 and 3. Both are on twice, so they cancel.`, { pair: range(0, 4).map((c) => [0, c]) })
-          yield draw('rest', `In later rows more bits stand in front. They are the same four times in a row, so they cancel as well. Every full row gives 0.`, { gone: full })
+          yield draw('rest', `In later rows more bits stand in front, see on the left. A row has the same ones four times, so they cancel as well. Every full row gives 0.`, { gone: full })
         }
         yield draw('rest', `${n} leaves the rest ${rest} when divided by 4. So the last row holds ${rest ? `the ${['', 'two', 'three', 'four'][rest]} numbers from ${base} to ${n}` : `only the ${n}`}.`, { gone: full, now: row }, { n, rest })
         const out = [n, 1, n + 1, 0][rest]

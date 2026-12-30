@@ -317,14 +317,14 @@ vector<int> copyWidths(int n) {
       *steps({ n }) {
         const widths = [1], place = [0, 0, 0], names = ['two', 'three', 'five']
         const offers = () => BUTTONS.map((f, i) => f * widths[place[i]])
-        const draw = (at, say, tones, tone, vars = {}, shown = offers()) => ({ at, say, vars, widths: { cells: [...widths], at: Object.fromEntries(names.map((name, i) => [name, place[i]])), tone: tones }, products: { rows: [shown], top: BUTTONS.map((f) => `times ${f}`), tone } })
+        const draw = (at, say, tones, tone, vars = {}, shown = offers()) => ({ at, say, vars, widths: { cells: [...widths], at: Object.fromEntries(names.map((name, i) => [name, place[i]])), tone: tones }, products: { rows: BUTTONS.map((f, i) => [shown[i] / f, f, shown[i]]), top: ['width', 'times', 'offer'], left: names, tone } })
         yield draw('begin', `The list begins with 1. All three pointers stand there and offer ${listed(offers())}.`, { now: [0] }, {})
         while (widths.length < n) {
           const made = offers(), best = Math.min(...made), hit = range(0, 3).filter((i) => made[i] === best)
           widths.push(best)
-          yield draw('next', `The offers are ${listed(made)}. The smallest is ${best}, so it is width number ${widths.length}.`, { good: [widths.length - 1] }, { good: hit.map((i) => [0, i]) }, { best }, made)
+          yield draw('next', `The offers are ${listed(made)}. The smallest is ${best}, so it is width number ${widths.length}.`, { good: [widths.length - 1] }, { good: hit.map((i) => [i, 2]) }, { best }, made)
           for (const i of hit) place[i]++
-          yield draw('move', hit.length === 1 ? `${best} came from times ${BUTTONS[hit[0]]}. This pointer moves on to ${widths[place[hit[0]]]} and now offers ${offers()[hit[0]]}.` : `${best} came from times ${hit.map((i) => BUTTONS[i]).join(' and times ')}. ${hit.length === 2 ? 'Both' : 'All three'} pointers move on, or else ${best} would come again.`, { now: hit.map((i) => place[i]) }, { now: hit.map((i) => [0, i]) }, { best })
+          yield draw('move', hit.length === 1 ? `${best} came from times ${BUTTONS[hit[0]]}. This pointer moves on to ${widths[place[hit[0]]]} and now offers ${offers()[hit[0]]}.` : `${best} came from times ${hit.map((i) => BUTTONS[i]).join(' and times ')}. ${hit.length === 2 ? 'Both' : 'All three'} pointers move on, or else ${best} would come again.`, { now: hit.map((i) => place[i]) }, { now: hit.flatMap((i) => [[i, 0], [i, 2]]) }, { best })
         }
         yield draw('end', `The list has ${n === 1 ? 'its one width' : `all ${n} widths`}. The last one is ${widths.at(-1)}.`, { good: range(0, n) }, {})
         return widths

@@ -259,12 +259,12 @@ int zerosAtEnd(int n) {
         'Dividing `n` by 5, rounding down, and dividing by 5 again gives the same as dividing by 25 at once. Rounding down in between loses nothing, because only full groups of 25 count.',
       ],
       use: 'Always, when the factors are 1 to `n`. With another prime instead of 5 it tells how often that prime is in the product.',
-      views: { fives: { type: 'grid', label: 'one row for each division' } },
+      views: { fives: { type: 'grid', label: 'multiples of 5, of 25 and so on' } },
       *steps({ n }) {
         const tens = range(1, Math.floor(n / 5) + 1).map((i) => 5 * i), powers = []
         for (let q = 5; q <= n; q *= 5) powers.push(q)
         let zeros = 0, left = n
-        const draw = (at, say, done, tone, vars = {}) => ({ at, say, vars: { ...vars, n: left, zeros }, fives: { rows: tens.length ? [tens, ...powers.map((q, r) => tens.map((k) => (r < done && k % q === 0 ? 1 : '')))] : [['none']], left: tens.length ? ['factor', ...powers.map(String)] : undefined, tone } })
+        const draw = (at, say, done, tone, vars = {}) => ({ at, say, vars: { ...vars, n: left, zeros }, fives: { rows: tens.length ? [tens, ...powers.map((q, r) => tens.map((k) => (r < done && k % q === 0 ? 1 : '')))] : [['none']], left: tens.length ? ['factor', ...powers.map((q) => `of ${q}`)] : undefined, tone } })
         yield draw('begin', `Begin with 0 zeros. Every five among the factors 1 to ${n} will give one.`, 0, {})
         for (const [r, q] of powers.entries()) {
           const before = left

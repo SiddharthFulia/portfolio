@@ -237,31 +237,35 @@ vector<long long> allDivisors(long long n) {
       ],
       right: 'A number can be split into primes in only one way. So a divisor of `n` can hold no other primes than `n` itself, and none more often. The list takes every possible choice exactly once: first without the new prime, then with one of it, then with two. Nothing is missing, and nothing is there twice.',
       use: 'When the primes of `n` are needed anyway, or when `n` has many small ones. It also tells you the number of divisors without listing them.',
-      views: { found: { type: 'set', label: 'divisors made from the primes so far' } },
+      views: { found: { type: 'grid', label: 'divisors so far, each times the new prime' } },
       *steps({ n }) {
         const found = [1], first = n
         let rest = n, d = 2
-        const draw = (at, say, tone, power) => ({ at, say, vars: { n: rest, d, ...(power && { power }) }, found: { cells: found, tone } })
-        yield draw('begin', 'Without any prime there is only the divisor 1. Begin with that.', { now: [1] })
+        // Down stand the divisors that were there before the prime, to the right each one times its powers
+        let old = [1], powers = [1]
+        const column = (c, tone) => ({ [tone]: old.map((_, r) => [r, c]) })
+        const table = (tone) => ({ rows: old.map((x) => powers.map((q) => x * q)), top: powers.map((q) => (q === 1 ? '' : `· ${q}`)), tone })
+        const draw = (at, say, tone, power) => ({ at, say, vars: { n: rest, d, ...(power && { power }) }, found: table(tone) })
+        yield draw('begin', 'Without any prime there is only the divisor 1. Begin with that.', column(0, 'now'))
         for (; d * d <= rest; d++) {
           if (rest % d) { yield draw('try', `${d} does not divide ${rest}. Nothing new comes in.`, {}); continue }
-          const old = [...found]
+          old = [...found]; powers = [1]
           let power = 1
           while (rest % d === 0) {
             rest /= d
             power *= d
             const fresh = old.map((x) => x * power)
-            found.push(...fresh)
-            yield draw('grow', `${d} divides ${rest * d}${power > d ? ' once more' : ''}, ${rest} is left. Multiply ${old.length === 1 ? 'the 1' : `the ${old.length} old ones`} by ${power}: ${fresh.length === 1 ? '1 new divisor' : `${fresh.length} new divisors`}.`, { pair: old, now: fresh }, power)
+            found.push(...fresh); powers.push(power)
+            yield draw('grow', `${d} divides ${rest * d}${power > d ? ' once more' : ''}, ${rest} is left. Multiply ${old.length === 1 ? 'the 1' : `the ${old.length} old ones on the left`} by ${power}: ${fresh.length === 1 ? '1 new divisor' : `${fresh.length} new divisors`}.`, { ...column(0, 'pair'), ...column(powers.length - 1, 'now') }, power)
           }
         }
         if (rest > 1) {
-          const old = [...found], fresh = old.map((x) => x * rest)
-          found.push(...fresh)
-          yield draw('last', `${d} · ${d} is above ${rest}, so ${rest} is the last prime. Multiply ${old.length === 1 ? 'the 1' : `the ${old.length} old ones`} by it.`, { pair: old, now: fresh })
+          old = [...found]; powers = [1, rest]
+          found.push(...old.map((x) => x * rest))
+          yield draw('last', `${d} · ${d} is above ${rest}, so ${rest} is the last prime. Multiply ${old.length === 1 ? 'the 1' : `the ${old.length} old ones on the left`} by it.`, { ...column(0, 'pair'), ...column(1, 'now') })
         }
         found.sort((a, b) => a - b)
-        yield { at: 'end', say: `All primes of ${first} are used. Sort the list, and the answer is ready: ${found.length} divisor${found.length === 1 ? '' : 's'}.`, vars: {}, found: { cells: found, tone: { good: found } } }
+        yield { at: 'end', say: `All primes of ${first} are used, in every mix. Sort the ${found.length === 1 ? 'list' : `${found.length} divisors`}, and the answer is ready.`, vars: {}, found: table({ good: old.flatMap((_, r) => powers.map((_, c) => [r, c])) }) }
         return found
       },
       code: {
