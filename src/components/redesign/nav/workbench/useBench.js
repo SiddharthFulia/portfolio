@@ -51,7 +51,7 @@ const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /** onKeyDown for the panel: an arrow moves to the nearest thing on that side. */
 export function walk(e, field) {
   const step = STEP[e.key];
-  if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!step || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   const typing = e.target === field.current;
   if (typing && e.key !== "ArrowDown") return;
   const here = e.target.getBoundingClientRect();

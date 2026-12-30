@@ -325,7 +325,7 @@
 .wb-rack-shelves, .wb-rack-tools { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 2px 26px; }
 .wb-rack-shelves { border-right: 1px solid var(--line); padding-right: 12px; }
 .wb-rack-shelf { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 11px; padding: 4px 11px 4px 9px; border-radius: 13px; text-align: left; font-size: 14.5px; font-weight: 600; line-height: 1.2; color: rgb(var(--ink-2-c)); transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
-.wb-rack-shelf[aria-pressed="true"], .wb-jump[aria-pressed="true"] { color: rgb(var(--ink-1-c)); }
+.wb-rack-shelf[aria-pressed="true"] { color: rgb(var(--ink-1-c)); }
 .wb-rack-count { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
 .wb-sign { display: grid; flex: none; place-items: center; width: 18px; height: 18px; color: color-mix(in srgb, var(--h, var(--accent)) 62%, var(--text-1)); }
 .wb-rack-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(186px, 1fr)); align-content: start; gap: 2px 6px; animation: wb-up 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -355,7 +355,7 @@
   .wb-front:hover .wb-fan-card:nth-child(2) { --fan-y: -14px; }
   .wb-front:hover .wb-fan-card:nth-child(3) { --fan-x: 20px; --fan-y: -2px; --fan-r: 14deg; }
 }
-.wb-tool:active, .wb-pull:active, .wb-jump:active { opacity: 0.75; }
+.wb-tool:active, .wb-pull:active { opacity: 0.75; }
 
 /* ── Phones and tablets ─────────────────────────────────────────────── */
 .wb-pocket { display: flex; flex-direction: column; height: 100%; }
@@ -398,7 +398,7 @@
   background: rgb(var(--surface-2-c));
   border-top: 1px solid var(--line-strong);
 }
-.wb-jump { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; padding: 0 13px; font-size: 14.5px; font-weight: 600; white-space: nowrap; color: rgb(var(--ink-2-c)); border-radius: 999px; transition: background-color 160ms, color 160ms; }
+.wb-thumb .rail { --pad: 11px !important; }
 @media (min-width: 640px) and (max-width: 1023.98px) {
   .wb-scroll { padding: 18px 20px 24px; }
   .wb-pages, .wb-pocket-picks, .wb-pocket .wb-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }

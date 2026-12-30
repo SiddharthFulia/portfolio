@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { BulbFilled, BulbOutlined, CloseCircleFilled, CloseOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button } from "../../../ui";
+import CategoryRail from "../../ui/CategoryRail";
 import { COLLECTION_ITEMS } from "../../../../data/collections";
 import { routeAt, toolRoutes } from "../../../../data/routes";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
@@ -15,10 +16,10 @@ import { useBench, walk } from "./useBench";
 const TOTAL = toolRoutes.length + COLLECTION_ITEMS.length;
 const isAI = (shelf) => shelf.items[0].cat === "ai";
 const PARTS = [
-  { id: "start", label: "Start" },
-  { id: "ai", label: "AI" },
-  { id: "tools", label: "Labs" },
-  { id: "drawers", label: "Games & more" },
+  { key: "start", label: "Start" },
+  { key: "ai", label: "AI" },
+  { key: "tools", label: "Labs" },
+  { key: "drawers", label: "Games & more" },
 ];
 
 export default function Pocket({ onClose, pages, theme, toggleTheme }) {
@@ -93,10 +94,8 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
       </div>
 
       <div className="wb-thumb">
-        {PARTS.map((p) => (
-          <button key={p.id} type="button" onClick={() => jump(p.id)} aria-pressed={!covered && part === p.id} className="wb-jump picked-glass">{p.label}</button>
-        ))}
-        <button type="button" onClick={onClose} aria-label="Close the menu" className="wb-jump ml-auto !min-w-[48px] justify-center !px-0"><CloseOutlined className="text-[15px]" /></button>
+        <CategoryRail small label="Parts of the menu" options={PARTS} value={covered ? null : part} onChange={jump} />
+        <Button variant="subtle" onClick={onClose} aria-label="Close the menu" icon={<CloseOutlined />} className="!ml-auto !min-h-[48px] !w-12 !rounded-full" />
       </div>
     </div>
   );
