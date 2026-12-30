@@ -8,11 +8,11 @@
 //   4. Clicking Trace runs the Pyodide tracer end-to-end and shows
 //      the transport bar + a non-zero step count.
 //
-// Uses the dev server at http://localhost:3000 (assumes it's running).
+// Uses the dev server at http://localhost:3190 (assumes it's running).
 
 import { chromium } from 'playwright'
 
-const BASE = process.env.SMOKE_BASE || 'http://localhost:3000'
+const BASE = process.env.SMOKE_BASE || 'http://localhost:3190'
 const ROUTE = '/algorithms/dp-knapsack'
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })

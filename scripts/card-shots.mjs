@@ -11,7 +11,7 @@
 import { creatureSvg, hand, portal } from './card-drawings.mjs'
 
 const TAU = Math.PI * 2
-const BASE = process.env.BASE || 'http://localhost:3000'
+const BASE = process.env.BASE || 'http://localhost:3190'
 const mod = (id, rest) => [id, { url: `/${id}`, root: 'main', view: [720, 405], settle: 5000, ...rest }]
 const photo = (id, url, crop) => [id, { photo: url, crop, quality: 62 }]
 const drawing = (id, html) => [id, { html, root: 'body', stage: '> *', bare: true, view: [800, 450] }]

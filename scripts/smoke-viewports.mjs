@@ -118,6 +118,8 @@ async function runOne(pg, vp) {
     hasTouch: vp.w < 900,
     isMobile: vp.w < 700,
   })
+  // A build without VITE_BE_URL asks port 4001 of this computer, where other work may run.
+  await context.route((url) => url.hostname === 'localhost' && url.origin !== BASE, (route) => route.abort())
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (e) => {

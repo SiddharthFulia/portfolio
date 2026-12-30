@@ -9,7 +9,7 @@
 //   npm run build && npx vite preview        (port 4173)
 //   node scripts/smoke-effects.mjs           all of them
 //   node scripts/smoke-effects.mjs home lab  only these pages or effects
-//   BASE_URL=http://localhost:3000 node scripts/smoke-effects.mjs
+//   BASE_URL=http://localhost:3190 node scripts/smoke-effects.mjs
 
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +18,7 @@ import { watchHeadlines } from './headline-watch.mjs'
 import { sitemapPaths } from './site-map.mjs'
 
 const BASE = (process.env.BASE_URL || `http://localhost:${process.env.PREVIEW_PORT || 4173}`).replace(/\/$/, '')
+const ORIGIN = new URL(BASE).origin // the only server these tests may ask: other ports can hold other work
 const ONLY = process.argv.slice(2)
 const LANES = 3 // pages open at a time
 const WAIT = 12_000
@@ -68,7 +69,7 @@ let failures = 0, passes = 0
 
 async function visit(path, { watch = 'canvas', calm = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: calm ? 'reduce' : 'no-preference' })
-  await ctx.route((url) => url.hostname !== 'localhost', (route) => route.abort())
+  await ctx.route((url) => url.origin !== ORIGIN, (route) => route.abort())
   await ctx.addInitScript(recorder, watch)
   const page = await ctx.newPage()
   const errors = []
@@ -132,7 +133,7 @@ async function headlines(ok) {
   const worst = (hits) => Object.entries(hits).sort((a, b) => b[1].px - a[1].px).slice(0, 1).map(([what, { px, ms }]) => `${what}: ${px} px at ${ms} ms`)
   const open = async ([width, height]) => {
     const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800 })
-    await ctx.route((url) => url.hostname !== 'localhost', (route) => route.abort())
+    await ctx.route((url) => url.origin !== ORIGIN, (route) => route.abort())
     await ctx.addInitScript(watchHeadlines)
     return { ctx, page: await ctx.newPage() }
   }

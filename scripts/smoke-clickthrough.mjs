@@ -546,6 +546,8 @@ async function main() {
     // Reduce animation noise
     reducedMotion: 'reduce',
   })
+  // A build without VITE_BE_URL asks port 4001 of this computer, where other work may run.
+  await context.route((url) => url.hostname === 'localhost' && url.origin !== BASE, (route) => route.abort())
   const results = []
 
   for (const route of ROUTES) {

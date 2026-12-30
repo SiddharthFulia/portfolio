@@ -1,8 +1,8 @@
 // Pictures of the models in the 3D library, so that a visit does not load the
 // models themselves (16 MB for 13 of them).
 //
-//   npx vite --port 3000                                    a dev or preview server first
-//   BASE=http://localhost:3000 node scripts/model-stills.mjs
+//   npx vite --port 3190                                    a dev or preview server first
+//   BASE=http://localhost:3190 node scripts/model-stills.mjs
 //
 // The library takes a still of every model it has no picture of and keeps it in
 // the browser's cache (src/components/luxe/modelStills.js). This opens the
@@ -13,7 +13,7 @@
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 
-const BASE = process.env.BASE || 'http://localhost:3000'
+const BASE = process.env.BASE || 'http://localhost:3190'
 const OUT = new URL('../public/samples/3d/library/', import.meta.url)
 const LIST = new URL('../src/data/modelStills.json', import.meta.url)
 

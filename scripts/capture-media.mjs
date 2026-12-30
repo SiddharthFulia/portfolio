@@ -8,7 +8,7 @@
 //                                                  55 Codex games
 //   GAME_LOOPS=1 node scripts/capture-media.mjs    games with loops (slow)
 //   TOPICS=1 node scripts/capture-media.mjs        the 30 topics of /algorithms
-//   BASE=http://localhost:3000 node scripts/...    a server that already runs
+//   BASE=http://localhost:3190 node scripts/...    a server that already runs
 //   FFMPEG=<path> node scripts/...                 when it is not on PATH
 //   OUT=<folder> node scripts/...                  somewhere else, to try it out
 //

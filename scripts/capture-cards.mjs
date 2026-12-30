@@ -1,7 +1,7 @@
 // Card pictures for /lab, /science and /explore.
 //
-//   npx vite --port 3000                          a dev or preview server first
-//   BASE=http://localhost:3000 node scripts/capture-cards.mjs            all
+//   npx vite --port 3190                          a dev or preview server first
+//   BASE=http://localhost:3190 node scripts/capture-cards.mjs            all
 //   BASE=... node scripts/capture-cards.mjs lab/warp lab/cube            some
 //   STILLS=1 ...                                  skip the hover clips
 //   MASTERS=<dir> ...                             also keep full-size PNGs there
@@ -26,7 +26,7 @@ import { SHOTS } from './card-shots.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = process.env.OUT || path.join(ROOT, 'public', 'cards')
-const BASE = process.env.BASE || 'http://localhost:3000'
+const BASE = process.env.BASE || 'http://localhost:3190'
 const FFMPEG = process.env.FFMPEG || 'ffmpeg'
 const FPS = 20
 const DT = 1000 / FPS
