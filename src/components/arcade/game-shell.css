@@ -281,6 +281,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
   min-height: 260px;
   margin-top: var(--gap);
   overflow: hidden;
+  overflow: clip; /* hidden can still be scrolled by script and by focus, and nothing scrolls back */
   background:
     radial-gradient(90% 60% at 50% 108%, color-mix(in srgb, var(--hue) 20%, transparent), transparent 70%),
     radial-gradient(70% 45% at 50% -8%, color-mix(in srgb, var(--hue) 11%, transparent), transparent 70%),
