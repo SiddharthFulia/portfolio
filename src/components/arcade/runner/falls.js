@@ -257,9 +257,9 @@ function rows(p, t, J, k = 1) {
   }
   b.hx = 0.03 * sin(t * 24) * k
 }
-export function plunge(p, { age: t, J, hit: { side } }) {
-  const b = p.body, turn = ease((t - 0.3) / 0.22)
-  rows(p, t, J)
+export function plunge(p, { age: t, J, calm, hit: { side } }) {
+  const b = p.body, turn = calm ? 0 : ease((t - 0.3) / 0.22)
+  rows(p, calm ? 0.2 : t, J)
   b.hy = 0.02; b.spin = side * 2.75 * turn
   b.pitch = key(t, [0, 0.35, 0.12, 0.42, 0.3, 0.05, 0.6, -0.42]); b.hipPitch = b.pitch * 0.5; b.roll = 0.12 * sin(t * 10)
   b.headPitch = key(t, [0, 0.4, 0.1, 0.85, 0.26, 0.8, 0.46, -0.75]) // down, then up to us
@@ -269,7 +269,7 @@ export function plunge(p, { age: t, J, hit: { side } }) {
 }
 const braked = newPose(), left = newPose()
 export function brink(p, c) {
-  const { age: t, J, hit: { edge, hang, side } } = c, b = p.body, l0 = long(J), out = t - edge
+  const { age: t, J, calm, hit: { edge, hang, side } } = c, b = p.body, l0 = long(J), out = t - edge
   if (out > 0 && out < 0.12) {
     brink(braked, { ...c, age: edge })
     over(p, c, out)
@@ -277,10 +277,10 @@ export function brink(p, c) {
     blend(p, p, left, 1 - ease(out / 0.12))
   } else if (out > 0) over(p, c, out)
   else { // heels in, leaning back, the arms go round
-    const k = ease(t / 0.07), shake = 0.012 * sin(t * 90)
+    const k = ease(t / 0.07), shake = calm ? 0 : 0.012 * sin(t * 90)
     b.hy = -0.13 * k + shake; b.hz = 0.1 * k; b.hipPitch = -0.3 * k; b.pitch = -0.55 * k; b.headPitch = lerp(0, 0.3, k)
     for (let i = 0; i < 2; i++) {
-      const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i], a = -t * 26 + i * PI
+      const o = i ? 1 : -1, l = p.leg[i], r = p.arm[i], a = (calm ? 0 : -t * 26) + i * PI
       l.x = o * 0.12; l.y = 0.02 + shake; l.z = (-0.36 + 0.12 * i) * l0; l.pitch = -0.42 * k; l.yaw = -o * 0.15; l.toe = -0.2
       r.swing = 1.6 + 1.5 * sin(a); r.out = 0.75 + 0.35 * cos(a); r.elbow = 0.3; r.curl = 0.05; r.shrug = 0.5
     }
@@ -288,9 +288,9 @@ export function brink(p, c) {
   }
 }
 function over(p, c, out) {
-  const { age: t, J, hit: { hang, side } } = c, b = p.body
+  const { age: t, J, calm, hit: { hang, side } } = c, b = p.body
   if (out < hang) { // the feet run on over nothing; a look down, a look at us
-    rows(p, t * 0.8, J)
+    rows(p, calm ? 0.2 : t * 0.8, J)
     const see = ease((out - hang * 0.45) / 0.08)
     b.hy = 0.02 * sin(out * 20); b.pitch = 0.08; b.hipPitch = 0.05
     b.headPitch = lerp(0.95, 0.05, see); b.headYaw = side * 1.25 * see; b.yaw = side * 0.45 * see
@@ -309,10 +309,11 @@ function over(p, c, out) {
 
 /** With reduced motion: sinks down and sits, or steps back from what is in the way. */
 export function calmly(p, c) {
-  sits(p, c.age * 0.45, c, -0.02)
+  const t = c.age * 0.45 + (c.kind === 'plow' ? 0.3 : 0) // from a slide they are down already
+  sits(p, t, c, -0.02)
   for (const l of p.leg) l.y = min(l.y, 0.03)
-  hurts(p, 0.7, 0.2)
-  Object.assign(p.face, { lid: 0.55, gx: 0.2, gy: -0.1 })
+  hurts(p, c.age < 0.35 ? 0 : 0.2 + (c.age - 0.35) * 0.6, 0.2)
+  if (c.age > 0.35) Object.assign(p.face, { gx: 0.2, gy: -0.1 })
   p.body.headPitch = 0.3; p.body.headRoll = 0.14
 }
 /** Sees it coming: over whatever the body does, `k` 0..1. */

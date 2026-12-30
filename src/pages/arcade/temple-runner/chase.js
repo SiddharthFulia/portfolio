@@ -92,7 +92,7 @@ export default function makeChase(look, { onCall = () => {} } = {}) {
           at = put(s - d, x)
           y = 0.36 * ramp(2.1, 2.7, Math.abs(x))
           // over whatever lies in its way
-          for (const l of live) if (l.kind !== 'coin' && l.kind !== 'gem' && l.kind !== 'vine') { const far = Math.abs(l.s - (s - d)); if (far < 1.8 && Math.abs(laneX(l.thing.lane) - x) < 1.1) y = Math.max(y, Math.cos((far / 1.8) * Math.PI / 2) * 1.05) }
+          for (const l of live) if (l.kind === 'gap' || l.kind === 'rock') { const far = Math.abs(l.s - (s - d)); if (far < 1.8 && Math.abs(laneX(l.thing.lane) - x) < 1.1) y = Math.max(y, Math.cos((far / 1.8) * Math.PI / 2) * 1.05) }
           y = Math.max(y, Math.sin(hop * Math.PI) * 0.85)
           move = tumbling ? 'tumble' : y > 0.55 ? 'leap' : 'run'
           reach = ramp(0.48, 0.66, shown)
