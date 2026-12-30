@@ -45,6 +45,20 @@ const GAMES = {
       return { won: run.won, got: run.hits, of: run.goal }
     }])
   },
+  // Seven notes stay in anybody's head. With each one more it gets likelier that one is mixed up.
+  async simon() {
+    const { DIFFICULTIES, grow, newGame, press } = await import('../src/pages/arcade/simon/rules.js')
+    return Object.entries(DIFFICULTIES).map(([level, cfg]) => [level, (seed) => {
+      const me = chance(seed + 777), game = newGame(cfg, cfg.padCount, chance(seed))
+      let got = ''
+      while (got !== 'wrong' && got !== 'whole') {
+        const n = game.notes.length, slips = me() < FORGETS * Math.max(1, n - 6), where = slips ? Math.floor(me() * n) : -1
+        for (let i = 0; i < n; i++) if ((got = press(game, i === where ? (game.notes[i] + 1) % game.count : game.notes[i])) !== 'right') break
+        if (got === 'round') grow(game)
+      }
+      return { won: game.won, got: game.notes.length, of: game.goal }
+    }])
+  },
 }
 
 let bad = 0

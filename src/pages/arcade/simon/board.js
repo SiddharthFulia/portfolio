@@ -10,14 +10,14 @@ import * as sound from './sound'
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (v) => Math.max(0, Math.min(1, v))
 const ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t) }
-const SIGNS = { ready: ['Touch a glass', [255, 196, 120]], watch: ['Watch', [255, 176, 72]], turn: ['Your turn', [104, 244, 190]], wrong: ['Wrong glass', [255, 104, 104]], round: ['Right', [104, 244, 190]] }
+const SIGNS = { ready: ['Touch a glass', [255, 196, 120]], watch: ['Watch', [255, 176, 72]], turn: ['Your turn', [104, 244, 190]], wrong: ['Wrong glass', [255, 104, 104]], round: ['Right', [104, 244, 190]], slip: ['Once more', [255, 176, 72]], whole: ['Bravo', [255, 214, 92]] }
 
 export default function makeBoard(canvas, host) {
   const ctx = canvas.getContext('2d')
   let lay = null, k = 1, bar = null, glasses = [], signs = {}
   let mode = 'ready', phase = 'ready', game = null, count = host.current.count
   let clock = 0, last = 0, raf = 0, plan = [], lamps = [], sign = 'ready', signAt = -9999, signWas = null
-  let hand = { i: -1, at: -9999 }, over = -1, answer = -1, dusk = 0, ended = 0
+  let hand = { i: -1, at: -9999 }, over = -1, answer = -1, bad = -1, dusk = 0, ended = 0
 
   // ── Still pictures ──
   const paint = () => {
@@ -60,12 +60,13 @@ export default function makeBoard(canvas, host) {
   const later = (ms, go) => plan.push([clock + ms, go])
   const say = (name) => { if (name !== sign) { signWas = sign; sign = name; signAt = clock } }
   const set = (m) => { if (m !== mode) { mode = m; host.current.onMode(m) } }
-  const tell = () => host.current.onCount({ score: game?.score ?? 0, notes: game?.notes.length ?? 0, phase, at: game?.at ?? 0 })
+  const tell = () => host.current.onCount({ score: game?.score ?? 0, notes: game?.notes.length ?? 0, phase, at: game?.at ?? 0, again: game?.again ?? host.current.cfg.again })
   // Fast notes light the glass alone and little of the room, or the bar would flicker.
   const light = (i, ms, beat = 1000) => { const g = glasses[i]; g.hit = clock; g.hold = clock + ms; g.wide = Math.min(1, beat / 450) ** 2 }
 
   function showNotes(wait) {
     phase = 'watch'
+    answer = bad = -1
     say('watch')
     plan = []
     lamps = []
@@ -89,9 +90,11 @@ export default function makeBoard(canvas, host) {
     hand = { i, at: clock }
     light(i, 170)
     sound.spoon()
-    if (got === 'wrong') { fail(i, n); return }
+    if (got === 'wrong') { fail(n); return }
+    if (got === 'slip') { slip(n); return }
     lamps[n] = clock
     sound.ring(PADS[count][i][1])
+    if (got === 'whole') whole()
     if (got === 'round') {
       phase = 'round'
       say('round')
@@ -100,14 +103,47 @@ export default function makeBoard(canvas, host) {
     }
     tell()
   }
+  // The melody is whole: the bar plays it once more by itself, as music.
+  function whole() {
+    const beat = 340, row = [...game.notes], tones = PADS[count]
+    phase = 'whole'
+    say('whole')
+    lamps = []
+    row.forEach((id, n) => later(700 + n * beat, () => {
+      light(id, beat * 0.8, beat)
+      lamps[n] = clock
+      sound.ring(tones[id][1], 1.3, 0.9)
+      if (n % 4 === 0) { sound.ring(tones[0][1] / 2, 1.8, 0.7); sound.ring(tones[n % 8 ? 3 : 2][1] / 2, 1.8, 0.45) }
+    }))
+    const done = 700 + row.length * beat
+    later(done, () => { sound.whole(tones.map(([, f]) => f)); glasses.forEach((_, j) => light(j, 1500)) })
+    later(done + 1500, () => { ended = clock; set('won') })
+  }
+  function goOn() {
+    grow(game)
+    set('playing')
+    showNotes(700)
+  }
   // The bar goes dark, and the glass that was meant lights up.
-  function fail(i, n) {
+  function miss(n) {
     phase = 'wrong'
     answer = game.notes[n]
-    say('wrong')
+    bad = n
     sound.wrong()
+  }
+  // A second try is left: the same notes once more.
+  function slip(n) {
+    miss(n)
+    say('slip')
+    later(500, () => { light(answer, 900); sound.ring(PADS[count][answer][1], 1.2, 0.8) })
+    later(1700, () => showNotes(500))
+    tell()
+  }
+  function fail(n) {
+    miss(n)
+    say('wrong')
     const kept = game.notes.length - 1
-    host.current.onEnd({ kept, at: n, notes: game.notes.length, was: PADS[count][answer][0], score: game.score })
+    host.current.onEnd({ kept, won: game.won, goal: game.goal, at: n, notes: game.notes.length, was: PADS[count][answer][0], score: game.score })
     later(620, () => { light(answer, 60000); sound.ring(PADS[count][answer][1], 1.6, 0.8) })
     later(1750, () => { ended = clock; set('over') })
     tell()
@@ -117,7 +153,7 @@ export default function makeBoard(canvas, host) {
     game = null
     plan = []
     lamps = []
-    answer = -1
+    answer = bad = -1
     glasses.forEach((g) => { g.hold = -1 })
     phase = 'ready'
     say('ready')
@@ -254,11 +290,11 @@ export default function makeBoard(canvas, host) {
     if (!n) return
     const step = Math.min(r * 5.4, (lay.w * 0.92) / n), x0 = lay.w / 2 - ((n - 1) * step) / 2
     for (let i = 0; i < n; i++) {
-      const x = x0 + i * step, on = lamps[i] !== undefined ? 1 : 0, bad = phase === 'wrong' && i === game.at
+      const x = x0 + i * step, on = lamps[i] !== undefined ? 1 : 0, wrong = phase === 'wrong' && i === bad
       ctx.fillStyle = '#2a1408'; ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, 7); ctx.fill()
-      ctx.fillStyle = bad ? '#ff5a5a' : on ? '#fff3cf' : '#7a4c22'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill()
-      if (!on && !bad) continue
-      const l = ctx.createRadialGradient(x, y, 0, x, y, r * 4.4), hue = bad ? '255,70,70' : '255,206,120'
+      ctx.fillStyle = wrong ? '#ff5a5a' : on ? '#fff3cf' : '#7a4c22'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill()
+      if (!on && !wrong) continue
+      const l = ctx.createRadialGradient(x, y, 0, x, y, r * 4.4), hue = wrong ? '255,70,70' : '255,206,120'
       l.addColorStop(0, `rgba(${hue},0.75)`); l.addColorStop(1, `rgba(${hue},0)`)
       ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = l; ctx.beginPath(); ctx.arc(x, y, r * 4.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'
     }
@@ -270,7 +306,7 @@ export default function makeBoard(canvas, host) {
     const gone = Math.min(100, now - last)
     last = now
     if (mode === 'paused' || gone <= 0) return
-    if (mode === 'over' && clock - ended > 3000) return
+    if ((mode === 'over' || mode === 'won') && clock - ended > 3000) return
     clock += gone
     const due = plan.filter(([at]) => at <= clock).sort((a, b) => a[0] - b[0])
     plan = plan.filter(([at]) => at > clock)
@@ -294,12 +330,13 @@ export default function makeBoard(canvas, host) {
   document.fonts?.ready.then(() => { if (lay && bar) { signs = Object.fromEntries(Object.entries(SIGNS).map(([name, [text, rgb]]) => [name, neon(text, lay.sign.size, rgb, k)])) } })
 
   return {
-    begin, toReady,
+    begin, toReady, goOn,
     pause() {
       if (mode === 'playing' && phase !== 'wrong') { glasses.forEach((g) => { g.hold = -1 }); set('paused') } else if (mode === 'paused') { set('playing'); if (phase === 'watch') showNotes(700) }
     },
     press(key) {
       if (mode === 'over') { if (key === 'Enter' && clock - ended > 500) host.current.onAgain(); return }
+      if (mode === 'won') { if (key === 'Enter' && clock - ended > 500) host.current.onGoOn(); return }
       const i = Number(key) - 1
       if (i >= 0 && i < count) touch(i)
       else if (mode === 'ready' && (key === 'Enter' || key === ' ')) begin()

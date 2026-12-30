@@ -1,13 +1,16 @@
 // The rules of Simon without picture, sound or clock.
 //   const game = newGame(cfg)       the first notes are there
-//   press(game, id)                 'right', 'round' (the last note of it) or 'wrong'
+//   press(game, id)                 'right', 'round' (the last note of it), 'whole' (the
+//                                   last note of the melody asked for), 'slip' (wrong, but
+//                                   there is a second try left) or 'wrong'
 //   grow(game)                      one more note for the next round
 
 export const DIFFICULTIES = {
-  Easy:   { startLen: 1, playbackMult: 1.5, padCount: 4 },
-  Medium: { startLen: 1, playbackMult: 1.0, padCount: 4 },
-  Hard:   { startLen: 3, playbackMult: 0.7, padCount: 6 },
+  Easy:   { startLen: 1, playbackMult: 1.5, padCount: 4, goal: 8,  again: 2 },
+  Medium: { startLen: 1, playbackMult: 1.0, padCount: 4, goal: 12, again: 1 },
+  Hard:   { startLen: 3, playbackMult: 0.7, padCount: 6, goal: 14, again: 0 },
 }
+export const goalOf = (cfg) => Math.max(cfg.goal, cfg.startLen + 2)
 
 // Notes of a five-note scale: whatever is pressed sounds well together.
 export const PADS = {
@@ -22,9 +25,9 @@ export const tempo = (level, mult = 1) => {
   return { dur, gap: Math.round(dur * 0.4) }
 }
 
-export function newGame({ startLen, playbackMult }, count, any = Math.random) {
-  const game = { count, mult: playbackMult, any, notes: [], at: 0, level: 1, score: 0 }
-  for (let i = 0; i < Math.max(1, startLen); i++) grow(game)
+export function newGame(cfg, count, any = Math.random) {
+  const game = { count, mult: cfg.playbackMult, any, notes: [], at: 0, level: 1, score: 0, goal: goalOf(cfg), again: cfg.again, won: false }
+  for (let i = 0; i < Math.max(1, cfg.startLen); i++) grow(game)
   return game
 }
 export function grow(game) {
@@ -32,9 +35,16 @@ export function grow(game) {
   game.at = 0
 }
 export function press(game, id) {
-  if (game.notes[game.at] !== id) return 'wrong'
+  if (game.notes[game.at] !== id) {
+    if (!game.again) return 'wrong'
+    game.again--
+    game.at = 0
+    return 'slip'
+  }
   if (++game.at < game.notes.length) return 'right'
   game.score += game.notes.length * 10
   game.level++
-  return 'round'
+  if (game.won || game.notes.length < game.goal) return 'round'
+  game.won = true
+  return 'whole'
 }
