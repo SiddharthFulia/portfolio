@@ -61,8 +61,7 @@ const rare = (w) => 1 - Math.log(SEEN.get(w) ?? 1) / Math.log(TOOLS.length);
 
 const hit = (list, w) => (list.includes(w) ? 1 : w.length > 2 && list.some((x) => x.startsWith(w) || (x.length > 3 && w.startsWith(x))) ? 0.6 : 0);
 
-/** The tools that answer a few words or a whole sentence, best first. */
-export function findTools(query, list = INDEX) {
+function rate(query, list) {
   const words = [...new Set(wordsOf(query))];
   if (!words.length) return [];
   const rows = list.map(({ t, name, words: more, about }) => {
@@ -73,11 +72,16 @@ export function findTools(query, list = INDEX) {
       score += s * (0.4 + rare(w));
     }
     if (found && plain(t.name).startsWith(plain(query).trim())) score += 6;
-    return { t, score: score * (found / words.length) ** 1.5 + (found && t.star ? 0.5 : 0) };
+    // a whole sentence always shares a word with some tool: only several of them say that it does the job
+    return { t, sure: found === words.length || (found > 1 && score > 9), score: score * (found / words.length) ** 1.5 + (found && t.star ? 0.5 : 0) };
   }).sort((a, b) => b.score - a.score || a.t.name.length - b.t.name.length);
   // what fits far worse than the best one only stands in the way
-  return rows.filter((r) => r.score > 0.5 && r.score > rows[0].score * 0.3).map((r) => r.t);
+  return rows.filter((r) => r.score > 0.5 && r.score > rows[0].score * 0.3);
 }
+/** The tools that answer a few words or a whole sentence, best first. */
+export const findTools = (query, list = INDEX) => rate(query, list).map((r) => r.t);
+/** The few that may already do what somebody describes; often none. */
+export const doesAlready = (wish, n = 3) => rate(wish, INDEX).filter((r, i, all) => r.sure && r.score > all[0].score * 0.4).slice(0, n).map((r) => r.t);
 
 // Which tools go with this one: the same file of code, the same shelf, the same
 // kind of file, and words in common. A word that few tools use says more.
