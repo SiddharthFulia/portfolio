@@ -59,7 +59,7 @@ const TOWERS = [
       { x: 560, y: GROUND_Y - 210, w: 140, h: 20 }, { x: 540, y: GROUND_Y - 10, w: 20, h: 20 },
     ],
     [{ x: 560, y: GROUND_Y - 234, r: 14 }, { x: 580, y: GROUND_Y - 12, r: 12 }],
-    ['pebble', 'flint', 'boulder']
+    ['boulder', 'flint', 'pebble'] // the last one is missing on Hard, and only the boulder shakes the high roof
   ),
   mkLevel(
     [
@@ -198,7 +198,7 @@ export function newLevel(i, cfg) {
   const stones = [...level.stones, ...Array(Math.max(0, more)).fill('pebble')]
   if (more < 0) stones.length = Math.max(1, stones.length + more)
   return {
-    i, cfg, stones, ready: stones.shift(), flying: null, thrown: 0, score: 0, wait: 0, late: 0, quiet: 0, over: null, // 'cleared' or 'out'
+    i, cfg, stones, ready: stones.shift(), flying: null, thrown: 0, score: 0, wait: 0, late: 0, quiet: 0, stir: 2, over: null, // 'cleared' or 'out'
     blocks: level.blocks.map((b) => makeBlock(b.x, b.y, b.w, b.h, cfg.blockStrength ?? 1)),
     jars: level.jars.map((j) => ({ ...j, whole: true, vy: 0 })),
   }
@@ -226,12 +226,14 @@ export function special(s) {
   return true
 }
 
+const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) > (Math.hypot(a.w, a.h) + Math.hypot(b.w, b.h)) / 2 + 3 // too far to touch
+
 // Does anything hold this block up: the ground, or a block just below it?
 const supported = (s, b) => Math.max(...corners(b).map((c) => c[1])) > GROUND_Y - 3 ||
-  s.blocks.some((o) => o !== b && o.y > b.y && satOBB({ ...b, y: b.y + 3 }, o))
+  s.blocks.some((o) => o !== b && o.y > b.y && !apart(o, b) && satOBB({ ...b, y: b.y + 3 }, o))
 
 const moveBlock = (s, b, gravity, tell) => {
-  if (b.sleep > 30 && !supported(s, b)) b.sleep = 0
+  if (b.sleep > 30 && s.stir > 0 && !supported(s, b)) b.sleep = 0
   if (b.sleep > 30) return
   b.vy += gravity
   b.vx *= 0.995; b.vy *= 0.995
@@ -261,7 +263,7 @@ const pushApart = (s, tell) => {
     for (let j = i + 1; j < s.blocks.length; j++) {
       const a = s.blocks[i], b = s.blocks[j]
       if (a.sleep > 30 && b.sleep > 30) continue
-      if (Math.hypot(a.x - b.x, a.y - b.y) > Math.hypot(a.w, a.h) / 2 + Math.hypot(b.w, b.h) / 2) continue
+      if (apart(a, b)) continue
       const col = satOBB(a, b)
       if (!col) continue
       const [nx, ny] = col.normal, both = a.inv + b.inv
@@ -346,6 +348,7 @@ export function step(s, tell) {
     else if (s.late++ < LATE && (s.quiet = moves(s) ? 0 : s.quiet + 1) < QUIET) s.wait = 1 // a jar may still break
     else { s.over = 'out'; tell('over', s.over); return }
   }
+  s.stir = s.blocks.some((b) => b.sleep <= 30) ? 2 : s.stir - 1 // while all blocks rest, none can lose its hold
   for (const b of s.blocks) moveBlock(s, b, gravity, tell)
   for (let round = 0; round < 6; round++) pushApart(s, tell)
   if (s.flying) moveStone(s, gravity, tell)
