@@ -91,22 +91,22 @@ function plain(k, part, bottom) {
 }
 
 /* The aurora: curtains of rays, painted small and shown large. */
-const WIDE = 150, HIGH = 90
+const WIDE = 260, HIGH = 90, RAY = 2 // not smaller: Chrome draws tiny canvases without the graphics card
 function makeAurora() {
   const [c, g] = canvasOf(WIDE, HIGH), n = makeNoise(4), strips = {}
-  const strip = (colors) => (strips[colors[0]] ??= (() => { const [s, q] = canvasOf(1, 64), l = q.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, `${colors[2]}00`); l.addColorStop(0.4, `${colors[2]}66`); l.addColorStop(0.72, `${colors[1]}aa`); l.addColorStop(0.93, colors[0]); l.addColorStop(1, `${colors[0]}00`); q.fillStyle = l; q.fillRect(0, 0, 1, 64); return s })())
+  const strip = (colors) => (strips[colors[0]] ??= (() => { const [s, q] = canvasOf(1, 64), l = q.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, `${colors[2]}00`); l.addColorStop(0.4, `${colors[2]}66`); l.addColorStop(0.7, `${colors[1]}aa`); l.addColorStop(0.87, colors[0]); l.addColorStop(1, `${colors[0]}00`); q.fillStyle = l; q.fillRect(0, 0, 1, 64); return s })())
   let when = -9, was = null
   return (t, off, colors) => {
-    if (Math.abs(t - when) < 2 && was === colors && !calm.matches) return c
+    if (Math.abs(t - when) < 3 && was === colors && !calm.matches) return c
     when = t; was = colors
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, WIDE, HIGH); g.globalCompositeOperation = 'lighter'
     const s = strip(colors)
-    for (let k = 0; k < 3; k++) for (let x = 0; x < WIDE; x++) {
-      const a = (x + off * (0.2 + k * 0.06)) / 46 + k * 7, foot = HIGH * (0.44 + k * 0.17) + (n.fine(a * 0.7 + t * 0.0012, k * 3 + t * 0.0005, 3) - 0.5) * HIGH * 0.62
+    for (let k = 0; k < 3; k++) for (let x = 0; x < WIDE; x += RAY) {
+      const a = (x * 0.58 + off * (0.2 + k * 0.06)) / 46 + k * 7, foot = HIGH * (0.44 + k * 0.17) + (n.fine(a * 0.7 + t * 0.0012, k * 3 + t * 0.0005, 3) - 0.5) * HIGH * 0.62
       const ray = n(a * 9 + t * 0.006, k * 5 + t * 0.011), veil = n(a * 1.1 - t * 0.002, k * 9 + 2)
       g.globalAlpha = Math.max(0, veil - 0.24) * (0.34 + ray * 0.75)
       const long = HIGH * (0.32 + ray * 0.3)
-      g.drawImage(s, x, foot - long, 1, long)
+      g.drawImage(s, x, foot - long, RAY, long)
     }
     g.globalAlpha = 1
     return c

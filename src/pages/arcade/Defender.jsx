@@ -61,9 +61,7 @@ export default function Defender() {
   const numbers = useMemo(() => [
     { label: 'Ships', value: lives, Icon: Rocket, low: lives === 1 },
     { label: 'People', value: people, Icon: Users, low: people < 3 },
-    { label: 'Bombs', value: bombs, Icon: Snowflake },
-    { label: 'Warps', value: warps, Icon: ArrowUpDown },
-  ], [lives, bombs, warps, people])
+  ], [lives, people]) // bombs and warps stand on the stage
   const last = { shot: 'The last ship was shot down.', lander: 'The last ship flew into a lander.', mutant: 'A mutant got the last ship.', warp: 'The last ship was lost in a warp.' }[ui.why]
   const end = { text: `${last} ${ui.caught} ${ui.caught === 1 ? 'person' : 'people'} caught, ${ui.lost} lost.` }
   const hold = (key) => (down) => { keys.current[key] = down; if (down) board.current.press(key) }
@@ -106,7 +104,7 @@ export default function Defender() {
       )}
     >
       <div ref={areaRef} className="stage-board touch-none">
-        <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label={`Wave ${ui.wave}. The arrow keys fly the ship, Space shoots, B drops a bomb, H warps.`} />
+        <canvas ref={canvasRef} data-scenery style={fillStage} role="img" aria-label={`Wave ${ui.wave}, ${bombs} bombs, ${warps} warps. The arrow keys fly the ship, Space shoots, B drops a bomb, H warps.`} />
       </div>
       {status === 'ready' && <StartHint low tap="Tap to start, drag to fly" keys="Space or a click starts. Hold to shoot" />}
     </GameShell>
