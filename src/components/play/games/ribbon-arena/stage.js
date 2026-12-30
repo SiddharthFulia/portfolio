@@ -75,21 +75,21 @@ const LIGHTS_VERTEX = `
     gl_Position = projectionMatrix * at;
   }`
 const LIGHTS_FRAGMENT = `
-  uniform float uTime; varying vec3 vTint; varying float vBig;
+  uniform float uTime, uCore; varying vec3 vTint; varying float vBig;
   void main() {
     vec2 q = gl_PointCoord * 2.0 - 1.0; float d = length(q);
     if (d > 1.0) discard;
     float core = smoothstep(0.24, 0.12, d), halo = pow(max(0.0, 1.0 - d), 2.6);
     float a = atan(q.y, q.x), rays = vBig * pow(max(0.0, 1.0 - d), 1.6) * (0.5 + 0.5 * cos(a * 8.0 + uTime * 1.5));
-    gl_FragColor = vec4(vTint * (halo * 0.9 + rays * 0.7) + vec3(1.0, 0.96, 0.88) * core, 1.0);
+    gl_FragColor = vec4(vTint * (halo * 0.9 + rays * 0.7) + vec3(1.0, 0.96, 0.88) * core * uCore, 1.0);
     #include <colorspace_fragment>
   }`
 
-/** Points of light in one draw call. set(i, x, y, z, size, color, big) with size 0 for none. */
-export function makeLights(many) {
+/** Points of light in one draw call. set(i, x, y, z, size, color, big) with size 0 for none. `core`: how white they are in the middle. */
+export function makeLights(many, core = 1) {
   const geometry = new BufferGeometry(), position = new Float32Array(many * 3), what = new Float32Array(many * 3), tint = new Float32Array(many * 3)
   for (const [name, a] of [['position', position], ['what', what], ['tint', tint]]) geometry.setAttribute(name, new BufferAttribute(a, 3).setUsage(DynamicDrawUsage))
-  const uniforms = { uTime: { value: 0 }, uPixels: { value: 600 } }
+  const uniforms = { uTime: { value: 0 }, uCore: { value: core }, uPixels: { value: 600 } }
   const points = new Points(geometry, new ShaderMaterial({ uniforms, vertexShader: LIGHTS_VERTEX, fragmentShader: LIGHTS_FRAGMENT, transparent: true, depthWrite: false, blending: AdditiveBlending }))
   points.frustumCulled = false
   for (let i = 0; i < many; i++) what[i * 3 + 1] = (i * 2.399) % TAU
@@ -128,15 +128,16 @@ export default function buildStage(stage, radius) {
   rail.castShadow = true
   scene.add(hall, step, floor, rail)
 
-  // A small lamp on every table around the stage, in rows that rise towards the back.
+  // A shaded lamp on every table around the stage, in rows that rise towards the back. Wide and
+  // dim, without the white core of the lights on the stage: nobody shall want to eat them.
   const roll = dice(97), rows = [1.24, 1.42, 1.63, 1.88, 2.18, 2.55], tables = rows.map((r) => Math.round(r * radius * 0.95))
-  const lamplight = makeLights(tables.reduce((a, b) => a + b, 0)), shine = new Color()
+  const lamplight = makeLights(tables.reduce((a, b) => a + b, 0), 0), shine = new Color()
   let next = 0
   rows.forEach((r, row) => {
     for (let k = 0; k < tables[row]; k++) {
       const a = ((k + roll() * 0.55 + (row % 2) * 0.5) / tables[row]) * TAU, far = radius * (r + (roll() - 0.5) * 0.07)
-      shine.set(roll() < 0.72 ? '#ffb765' : '#ff8d7d').multiplyScalar((0.5 - row * 0.055) * (0.55 + roll() * 0.45))
-      lamplight.set(next++, Math.cos(a) * far, -0.7 + row * 0.35, Math.sin(a) * far, 1.5 + roll() * 0.8, shine)
+      shine.set(roll() < 0.72 ? '#c9803a' : '#b4553f').multiplyScalar((0.3 - row * 0.032) * (0.5 + roll() * 0.5))
+      lamplight.set(next++, Math.cos(a) * far, -0.7 + row * 0.35, Math.sin(a) * far, 3 + roll() * 1.6, shine)
     }
   })
   lamplight.done()
