@@ -422,7 +422,7 @@ export default function Runner() {
           <Lesson done={learnt.slide} text="Slide">{touch ? <MoveDown size={24} /> : <ArrowDown size={22} />}</Lesson>
         </ul>
       )}
-      <HandCoach hand={hand} status={status} onReady={ready} onKeys={() => { ready(); setHandOn(false) }} onAgain={() => begin()} />
+      <HandCoach hand={hand} status={status} run={runs} onReady={ready} onKeys={() => { ready(); setHandOn(false) }} onAgain={() => begin()} />
     </GameShell>
   )
 }
