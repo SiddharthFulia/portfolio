@@ -61,4 +61,49 @@ export default {
     } },
   ],
 
+  // ── Pictures from words ──
+  "quote-picture": [
+    { do: async (page, help) => { await write(page, "The quote", "Less, but *better*."); await still(page); const f = await save(page, help), i = await help.image(f.bytes); assert.equal(f.name, "quote.png"); assert.deepEqual([i.width, i.height], [1080, 1350]) } },
+    { do: async (page) => { await write(page, "The quote", ""); await says(page, /Write the quote first/); assert(await press(page, "Download as PNG").isDisabled()) } },
+    { do: async (page) => { await write(page, "The quote", "So many words. ".repeat(500)); await says(page, /too much for one picture/) } },
+  ],
+  "carousel-maker": [
+    { do: async (page, help) => {
+      await write(page, "Your text, with an empty line between slides", "One\nand its text\n\nTwo\n\n---\n\nThree"); await page.getByText("One, 1 of 3").waitFor(); await still(page)
+      const z = help.zip((await save(page, help, "All as ZIP")).bytes); assert.deepEqual(Object.keys(z).sort(), ["slide-01.png", "slide-02.png", "slide-03.png"])
+      assert.equal((await help.image(z["slide-03.png"])).height, 1350)
+      const pdf = await help.pdf((await save(page, help, "PDF")).bytes); assert.equal(pdf.getPageCount(), 3)
+    } },
+    { do: async (page) => { await write(page, "Your text, with an empty line between slides", Array.from({ length: 24 }, (_, i) => `Slide ${i}`).join("\n\n")); await says(page, /24 slides/) } },
+  ],
+  "countdown-picture": [
+    { do: async (page) => { const { daysTo } = await kit("counted"); assert.equal(daysTo("2027-03-01", new Date(2027, 1, 27, 23, 59)), 2); assert.equal(daysTo("2028-03-01", new Date(2028, 1, 28)), 2); const d = new Date(); d.setDate(d.getDate() + 5); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; await write(page, "The day", key); await page.getByRole("img", { name: /^5 days/ }).waitFor(); await page.getByRole("switch", { name: /One picture for every day/ }).click(); await page.getByText("5 days, 1 of 6").waitFor() } },
+    { do: async (page) => { await write(page, "The day", "2020-01-01"); await says(page, /over/) } },
+  ],
+  "poll-picture": [
+    { do: async (page, help) => {
+      const { answersOf, percents } = await kit("counted"); assert.deepEqual(percents([1, 1, 1]), [34, 33, 33]); assert.deepEqual(percents([2, 1]), [67, 33]); assert.deepEqual(answersOf("Tea: 1,200\nAt 10:30: 4"), [["Tea", 1200], ["At 10:30", 4]]); assert(Number.isNaN(answersOf("At 10:30")[0][1]))
+      await write(page, "The answers, one on each line", "A: 1\nB: 1\nC: 1"); await pick(page, "The result"); await still(page)
+      const i = await help.image((await save(page, help)).bytes); assert.deepEqual([i.width, i.height], [1080, 1350])
+    } },
+    { do: async (page) => { await write(page, "The answers, one on each line", "Tea\nCoffee: 4"); await pick(page, "The result"); await says(page, /Write the votes behind each answer, like "Tea: 25"/) } },
+    { do: async (page) => { await write(page, "The answers, one on each line", "Tea"); await says(page, /two answers/) } },
+  ],
+  "thumbnail-maker": [
+    { do: async (page, help) => {
+      await page.locator("input[type=file]").first().setInputFiles(help.file("photo.jpg")); await write(page, "The words", ""); await write(page, "A small label in the corner", ""); await still(page)
+      const f = await save(page, help), i = await help.image(f.bytes); assert.equal(i.width / i.height, 16 / 9)
+      assert(close(i.at(30, 30), [255, 0, 0, 255]) && close(i.at(i.width - 30, i.height - 30), [255, 255, 255, 255]), "without words the picture is changed")
+    } },
+    { do: async (page) => { await write(page, "The words", "This is a very long sentence that nobody will ever be able to read on a telephone while they walk to the bus in the rain in the morning"); await says(page, /Three to five words/) } },
+  ],
+  "profile-ring": [
+    { do: async (page, help) => {
+      await page.locator("input[type=file]").first().setInputFiles(help.file("photo.jpg")); await pick(page, "One colour"); await write(page, "Words on the ring", ""); await still(page)
+      const i = await help.image((await save(page, help)).bytes)
+      assert.deepEqual([i.width, i.height], [1000, 1000]); assert(close(i.at(500, 20), [245, 158, 11, 255]), `the ring is ${i.at(500, 20)}`); assert(close(i.at(300, 300), [255, 0, 0, 255])); assert(close(i.at(4, 4), [255, 255, 255, 255]))
+    } },
+    { do: async (page) => { await write(page, "Words on the ring", "far too many words for one small ring around a face"); await says(page, /too long for a ring/) } },
+  ],
+
 };
