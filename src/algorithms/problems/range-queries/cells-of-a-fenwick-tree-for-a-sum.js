@@ -96,9 +96,9 @@ export default {
 def cells_for(k):
     stack = []                                          #@ begin
     for i in range(1, k + 1):
-        width = 1                                       #@ width
+        width = 1
         while i % (2 * width) == 0:                     #@ width
-            width *= 2                                  #@ width
+            width *= 2
         while stack and stack[-1] > i - width:
             stack.pop()                                 #@ replace
         stack.append(i)                                 #@ put
@@ -108,7 +108,7 @@ def cells_for(k):
 function cellsFor(k) {
   const stack = [];                                     //@ begin
   for (let i = 1; i <= k; i++) {
-    let width = 1;                                      //@ width
+    let width = 1;
     while (i % (2 * width) === 0) width *= 2;           //@ width
     while (stack.length > 0 && stack[stack.length - 1] > i - width) {
       stack.pop();                                      //@ replace
@@ -125,7 +125,7 @@ class Solution {
   static Deque<Integer> cellsFor(int k) {
     Deque<Integer> stack = new ArrayDeque<>();              //@ begin
     for (int i = 1; i <= k; i++) {
-      int width = 1;                                        //@ width
+      int width = 1;
       while (i % (2 * width) == 0) width *= 2;              //@ width
       while (!stack.isEmpty() && stack.peek() > i - width) {
         stack.pop();                                        //@ replace
@@ -143,7 +143,7 @@ using namespace std;
 vector<int> cellsFor(int k) {
   vector<int> stack;                                        //@ begin
   for (int i = 1; i <= k; i++) {
-    int width = 1;                                          //@ width
+    int width = 1;
     while (i % (2 * width) == 0) width *= 2;                //@ width
     while (!stack.empty() && stack.back() > i - width) {
       stack.pop_back();                                     //@ replace

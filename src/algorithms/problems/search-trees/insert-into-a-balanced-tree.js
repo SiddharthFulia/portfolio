@@ -137,9 +137,9 @@ export default {
 def insert_all(values):
     row, root = [], None
     for value in values:
-        place = len(row)                                #@ place
+        place = len(row)
         while place > 0 and row[place - 1].value > value:   #@ place
-            place -= 1                                  #@ place
+            place -= 1
         row.insert(place, TreeNode(value))              #@ place
         root = link(row, 0, len(row) - 1)               #@ build
     return root                                         #@ done
@@ -159,7 +159,7 @@ function insertAll(values) {
   const row = [];
   let root = null;
   for (const value of values) {
-    let place = row.length;                             //@ place
+    let place = row.length;
     while (place > 0 && row[place - 1].value > value) place--;   //@ place
     row.splice(place, 0, new TreeNode(value));          //@ place
     root = link(row, 0, row.length - 1);                //@ build
@@ -183,7 +183,7 @@ class Solution {
     List<TreeNode> row = new ArrayList<>();
     TreeNode root = null;
     for (int value : values) {
-      int place = row.size();                               //@ place
+      int place = row.size();
       while (place > 0 && row.get(place - 1).value > value) place--;   //@ place
       row.add(place, new TreeNode(value));                  //@ place
       root = link(row, 0, row.size() - 1);                  //@ build
@@ -218,7 +218,7 @@ TreeNode* insertAll(const vector<int>& values) {
   vector<TreeNode*> row;
   TreeNode* root = nullptr;
   for (int value : values) {
-    int place = row.size();                                 //@ place
+    int place = row.size();
     while (place > 0 && row[place - 1]->value > value) place--;   //@ place
     row.insert(row.begin() + place, new TreeNode(value));   //@ place
     root = link(row, 0, row.size() - 1);                    //@ build
@@ -288,7 +288,7 @@ def insert_all(values):
 def insert(node, value):
     if not node:
         node = TreeNode(value)                          #@ new
-        node.height = 1                                 #@ new
+        node.height = 1
         return node
     if value < node.value:
         node.left = insert(node.left, value)            #@ left

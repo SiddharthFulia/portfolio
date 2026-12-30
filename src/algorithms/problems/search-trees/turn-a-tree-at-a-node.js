@@ -358,7 +358,7 @@ TreeNode* turnRight(TreeNode* root, int value) {
         yield draw('middle', middle === null ? `Nothing hangs on the right of ${cells[top]}. So the left of ${value} becomes empty, and the two come apart.` : `${part.length === 1 ? `${cells[middle]} lies` : `${cells[middle]} and all below it lie`} between ${cells[top]} and ${value}. Hang ${part.length === 1 ? 'it' : 'this part'} on the left of ${value}. For a moment there are two pieces.`, { pair: part, now: middle === null ? [node] : [] }, { top })
         kids[top][1] = node
         if (parent === null) roots = [top]; else { kids[parent][kids[parent].indexOf(node)] = top; roots = [0] }
-        yield draw(['under', parent === null ? 'root' : 'parent'], `The right side of ${cells[top]} is free now. Hang ${value} there. ${parent === null ? `Nobody stands above, so ${cells[top]} is the new root.` : `Then let ${cells[parent]} point to ${cells[top]}.`}`, { now: [node], good: parent === null ? [top] : [top, parent] }, { top })
+        yield draw(['under', parent === null ? 'root' : kids[parent][0] === top ? 'parent-left' : 'parent-right'], `The right side of ${cells[top]} is free now. Hang ${value} there. ${parent === null ? `Nobody stands above, so ${cells[top]} is the new root.` : `Then let ${cells[parent]} point to ${cells[top]}.`}`, { now: [node], good: parent === null ? [top] : [top, parent] }, { top })
         if (parent !== null) yield draw('done', `Return the root ${cells[0]}. Only three arrows are new.`, { good: [0] }, { top })
         return levels(cells, kids, roots[0])
       },
@@ -376,10 +376,10 @@ def turn_right(root, value):
     top.right = node                                    #@ under
     if not parent:
         return top                                      #@ root
-    if value < parent.value:                            #@ parent
-        parent.left = top                               #@ parent
-    else:                                               #@ parent
-        parent.right = top                              #@ parent
+    if value < parent.value:
+        parent.left = top                               #@ parent-left
+    else:
+        parent.right = top                              #@ parent-right
     return root                                         #@ done
 `,
         js: `
@@ -394,8 +394,8 @@ function turnRight(root, value) {
   node.left = top.right;                                //@ middle
   top.right = node;                                     //@ under
   if (!parent) return top;                              //@ root
-  if (value < parent.value) parent.left = top;          //@ parent
-  else parent.right = top;                              //@ parent
+  if (value < parent.value) parent.left = top;          //@ parent-left
+  else parent.right = top;                              //@ parent-right
   return root;                                          //@ done
 }
 `,
@@ -412,8 +412,8 @@ class Solution {
     node.left = top.right;                                  //@ middle
     top.right = node;                                       //@ under
     if (parent == null) return top;                         //@ root
-    if (value < parent.value) parent.left = top;            //@ parent
-    else parent.right = top;                                //@ parent
+    if (value < parent.value) parent.left = top;            //@ parent-left
+    else parent.right = top;                                //@ parent-right
     return root;                                            //@ done
   }
 }
@@ -430,8 +430,8 @@ TreeNode* turnRight(TreeNode* root, int value) {
   node->left = top->right;                                  //@ middle
   top->right = node;                                        //@ under
   if (!parent) return top;                                  //@ root
-  if (value < parent->value) parent->left = top;            //@ parent
-  else parent->right = top;                                 //@ parent
+  if (value < parent->value) parent->left = top;            //@ parent-left
+  else parent->right = top;                                 //@ parent-right
   return root;                                              //@ done
 }
 `,

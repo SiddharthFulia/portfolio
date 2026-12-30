@@ -184,7 +184,7 @@ vector<int> countBeginnings(const vector<string>& words, const vector<string>& b
             let lo = 0, hi = n
             while (lo < hi) {
               const mid = (lo + hi) >> 1, before = sorted[mid] < wanted
-              yield draw('halve', `${which === 'begin' ? `Where does the block of ${text} begin?` : 'And where does it end?'} ${sorted[mid]} in the middle ${which === 'begin' ? (before ? `comes before ${text}, so go on behind it.` : `does not come before ${text}, so it begins here or further left.`) : before ? 'is not behind the block yet, so go on to the right.' : 'is behind the block, so it ends here or further left.'}`, text, { lo, hi, mid }, { now: [mid], gone: [...range(0, lo), ...range(hi, n)] }, { mid })
+              yield draw(`find-${which}`, `${which === 'begin' ? `Where does the block of ${text} begin?` : 'And where does it end?'} ${sorted[mid]} in the middle ${which === 'begin' ? (before ? `comes before ${text}, so go on behind it.` : `does not come before ${text}, so it begins here or further left.`) : before ? 'is not behind the block yet, so go on to the right.' : 'is behind the block, so it ends here or further left.'}`, text, { lo, hi, mid }, { now: [mid], gone: [...range(0, lo), ...range(hi, n)] }, { mid })
               if (before) lo = mid + 1; else hi = mid
             }
             ends.push(lo)
@@ -204,8 +204,8 @@ def count_beginnings(words, beginnings):
     words = sorted(words)                               #@ sort
     counts = []
     for text in beginnings:
-        first = bisect_left(words, text)                #@ halve
-        end = bisect_left(words, text + "~")            #@ halve
+        first = bisect_left(words, text)                #@ find-begin
+        end = bisect_left(words, text + "~")            #@ find-end
         counts.append(end - first)                      #@ note
     return counts
 `,
@@ -215,9 +215,9 @@ function countBeginnings(words, beginnings) {
   const place = (wanted) => {
     let lo = 0, hi = words.length;
     while (lo < hi) {
-      const mid = (lo + hi) >> 1;                       //@ halve
-      if (words[mid] < wanted) lo = mid + 1;            //@ halve
-      else hi = mid;                                    //@ halve
+      const mid = (lo + hi) >> 1;                       //@ find-begin find-end
+      if (words[mid] < wanted) lo = mid + 1;            //@ find-begin find-end
+      else hi = mid;                                    //@ find-begin find-end
     }
     return lo;
   };
@@ -242,9 +242,9 @@ class Solution {
   static int place(String[] words, String wanted) {
     int lo = 0, hi = words.length;
     while (lo < hi) {
-      int mid = (lo + hi) / 2;                              //@ halve
-      if (words[mid].compareTo(wanted) < 0) lo = mid + 1;   //@ halve
-      else hi = mid;                                        //@ halve
+      int mid = (lo + hi) / 2;                              //@ find-begin find-end
+      if (words[mid].compareTo(wanted) < 0) lo = mid + 1;   //@ find-begin find-end
+      else hi = mid;                                        //@ find-begin find-end
     }
     return lo;
   }
@@ -260,8 +260,8 @@ vector<int> countBeginnings(vector<string> words, const vector<string>& beginnin
   sort(words.begin(), words.end());                         //@ sort
   vector<int> counts;
   for (const string& text : beginnings) {
-    auto first = lower_bound(words.begin(), words.end(), text);        //@ halve
-    auto end = lower_bound(words.begin(), words.end(), text + "~");    //@ halve
+    auto first = lower_bound(words.begin(), words.end(), text);        //@ find-begin
+    auto end = lower_bound(words.begin(), words.end(), text + "~");    //@ find-end
     counts.push_back(end - first);                          //@ note
   }
   return counts;
