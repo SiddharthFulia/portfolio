@@ -1661,10 +1661,10 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
         </Field>
         <div className='grid gap-8 md:grid-cols-2'>
           <Field label='Corners' help='The three large squares a reader looks for first. They may bend, but must stand out clearly from the background.'>
-            <Tiles label='Corners' value={eyeShape} onChange={setEyeShape} options={EYE_TILES} className='grid-cols-4' />
+            <Tiles label='Corners' value={eyeShape} onChange={setEyeShape} options={EYE_TILES} className='grid-cols-4 !gap-1.5' />
           </Field>
           <Field label='Corner centres'>
-            <Tiles label='Corner centres' value={eyeInnerShape} onChange={setEyeInnerShape} options={CORE_TILES} className='grid-cols-4' />
+            <Tiles label='Corner centres' value={eyeInnerShape} onChange={setEyeInnerShape} options={CORE_TILES} className='grid-cols-4 !gap-1.5' />
           </Field>
           <Field label='Space between cells' help='Above about 15 percent some readers begin to miss cells.'>
             <SliderNum label='Space between cells' min={0} max={30} value={Math.round(gap * 100)} onChange={(v) => setGap(v / 100)} accent='rose' unit='%' />

@@ -56,7 +56,7 @@ export function Tiles({ label, options, value, onChange, className = 'grid-cols-
         return (
           <Button
             key={o.value} variant='bare' aria-pressed={on} onClick={() => onChange(o.value)}
-            className={`picked-glass flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl px-1 py-2.5 text-sm transition-[background-color,box-shadow,color] duration-200
+            className={`picked-glass flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-xl px-0 py-2.5 text-sm transition-[background-color,box-shadow,color] duration-200
               ${on ? 'text-ink-1' : 'bg-surface-1/70 text-ink-2 shadow-[inset_0_0_0_1px_var(--line)] hover:bg-surface-2 hover:text-ink-1'}`}
           >
             <span className={`grid h-8 place-items-center transition-transform duration-200 motion-reduce:transform-none ${on ? 'scale-110 text-accent' : ''}`}>{o.art}</span>
