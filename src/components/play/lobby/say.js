@@ -1,0 +1,30 @@
+// How the rooms say things: options, names in a row, codes.
+import { GAMES } from '../shared/games/list.js'
+
+const OPTIONS = {
+  goals: { name: 'Goals to win', say: (v) => `${v}`, long: (v) => `first to ${v}` },
+  map: { name: 'Place', say: (v) => ({ harbour: 'Harbour', orchard: 'Orchard', clockwork: 'Clockwork' }[v] ?? v) },
+  rounds: { name: 'Rounds', say: (v) => `${v}`, long: (v) => (v === 1 ? 'one round' : `${v} rounds`) },
+  minutes: { name: 'Minutes', say: (v) => `${v}`, long: (v) => `${v} minutes` },
+  clock: { name: 'Time for each player', say: (v) => { const [m, s] = v.split('+'); return `${m} min + ${s} s` } },
+}
+const known = (key) => OPTIONS[key] ?? { name: key, say: String }
+export const optionName = (key) => known(key).name
+export const optionValue = (key, v) => known(key).say(v)
+/** "first to 7", "Harbour, 3 rounds" */
+export const optionsLine = (options) => Object.entries(options ?? {}).map(([k, v]) => (known(k).long ?? known(k).say)(v)).join(', ')
+
+export const LEVELS = [{ key: 1, label: 'Gentle' }, { key: 2, label: 'Good' }, { key: 3, label: 'Strong' }]
+
+export const inARow = (names) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+export const seatsLine = (n) => (n === 1 ? 'One free seat' : `${n} free seats`)
+
+/** May somebody sit down here now? */
+export const canJoin = ({ game, seats, status }) => seats.some((s) => !s) && (status === 'gather' || status === 'result' || (GAMES[game]?.late && status === 'playing'))
+
+/** The code in what somebody typed or pasted: a link to a room or the code alone. */
+export function codeIn(text) {
+  const t = text.trim(), code = t.match(/\/play\/([A-Za-z0-9_-]{6,64})/)?.[1] ?? t.match(/^[A-Za-z0-9_-]{6,64}$/)?.[0]
+  return code?.length === 6 ? code.toLowerCase() : code ?? null
+}
+export const linkTo = (code) => `${window.location.origin}/play/${code}`
