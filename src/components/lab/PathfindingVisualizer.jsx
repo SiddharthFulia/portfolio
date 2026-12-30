@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import GestureHint from '../ui/GestureHint'
 import { still } from '../redesign/motion'
-import { Act, Choice, Deck, Facts, Legend, Say } from './kit'
+import { Act, Choice, Deck, Facts, Legend, Say, useSettings } from './kit'
 
 const ROWS = 22, COLS = 48
 const START = [11, 4], END = [11, 43]
@@ -33,6 +33,7 @@ const PathfindingVisualizer = () => {
   const [algo, setAlgo] = useState('A*')
   const [running, setRunning] = useState(false)
   const [stats, setStats] = useState({ visited: 0, pathLen: 0, found: null })
+  useSettings({ method: algo })
   const runRef = useRef(0) // id of the current run; changing it stops that run
   const gridRef = useRef(null)
   const paintRef = useRef(null) // true draws walls, false erases, null = pointer up

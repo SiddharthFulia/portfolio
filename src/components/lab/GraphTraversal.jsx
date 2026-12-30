@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { still } from '../redesign/motion'
-import { Act, Choice, Deck, Dial, Label, Legend } from './kit'
+import { Act, Choice, Deck, Dial, Label, Legend, useSettings } from './kit'
 
 const NODES = {
   A: { x: 350, y: 60 },
@@ -82,6 +82,7 @@ export default function GraphTraversal() {
   const [mode, setMode] = useState('bfs')
   const [running, setRunning] = useState(false)
   const [speed, setSpeed] = useState(600)
+  useSettings({ way: mode, start: startNode })
   const timerRef = useRef(null)
 
   const runTraversal = useCallback((type) => {
