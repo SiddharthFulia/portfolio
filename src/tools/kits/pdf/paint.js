@@ -126,6 +126,15 @@ export async function painter(doc) {
     }
   }
 
+  /** One font of the file that has all letters of a text, for form fields. */
+  async function fontFor(text) {
+    const s = cleanText(text);
+    if (easy(s)) return standardFont({}).font;
+    await learn([s]);
+    const { font, set } = own.get(0), lost = [...s].find((ch) => !set.has(ch.codePointAt(0)));
+    return lost ? problem(`A form field can't hold "${lost}" here. Letters of Latin, Greek and Cyrillic work. "Write on a PDF" can put any text on the page.`) : font;
+  }
+
   /** Lines that fit a width. Words that are too long are cut. */
   function wrap(text, size, max, o = {}) {
     const out = [];
@@ -244,7 +253,7 @@ export async function painter(doc) {
       this.ops = [];
     }
   }
-  const ink = { doc, lib, learn, width, wrap, sheet: (page) => new Sheet(page) };
+  const ink = { doc, lib, learn, width, wrap, fontFor, sheet: (page) => new Sheet(page) };
   painters.set(doc, ink);
   return ink;
 }

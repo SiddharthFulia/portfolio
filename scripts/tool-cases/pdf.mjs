@@ -98,12 +98,12 @@ export const PHOTO = await made('photo.pdf', async (doc, font) => {
   p.node.addContentStream(c.register(c.stream('q 480 0 0 320 60 420 cm /A Do Q q 200 0 0 150 60 200 cm /B Do Q')))
 })
 // Paragraphs, headings by size and by weight, lists, a header and page numbers on each of four pages
-export const REPORT = await made('report.pdf', async (doc, font, bold) => {
+const report = (name, second) => made(name, async (doc, font, bold) => {
   const slanted = await doc.embedFont(StandardFonts.HelveticaOblique)
   for (let i = 1; i <= 4; i++) {
     const p = doc.addPage(A4), t = (s, x, y, size, f = font) => p.drawText(s, { x, y, size, font: f })
     t('Harbour report 2027', 60, 805, 9); t(`Page ${i} of 4`, 270, 30, 9)
-    if (i > 1) { t(`Text of page ${i}, one line only.`, 60, 740, 11); continue }
+    if (i > 1) { t(`Text of ${i === 2 ? second : `page ${i}`}, one line only.`, 60, 740, 11); continue }
     t('The old harbour', 60, 740, 24, bold); t('How it began', 60, 690, 15, bold)
     t('Ships have stopped here for as long as anybody can remember, and the first', 60, 660, 11); t('wall was built by people who sold salt and rope to those who came by. It was re-', 60, 645, 11); t('paired many times.', 60, 630, 11)
     t('A second paragraph starts here.', 60, 600, 11)
@@ -112,12 +112,42 @@ export const REPORT = await made('report.pdf', async (doc, font, bold) => {
     t('Tonnes', 60, 440, 11); t('Year', 220, 440, 11); t('1,200', 60, 425, 11); t('1899', 220, 425, 11)
   }
 })
+export const REPORT = await report('report.pdf', 'page 2'), REPORT2 = await report('report-new.pdf', 'sheet 7')
 const LETTERHEAD = await made('paper.pdf', async (doc, font) => { const p = doc.addPage(A4); p.drawText('ACME LTD', { x: 400, y: 800, size: 14, font }); p.drawRectangle({ x: 0, y: 830, width: 595.28, height: 11.89, color: rgb(0, 0, 1) }) })
 
 const first = (list) => list.map((t) => t.split(/\s{2,}| (?=Line|More)/)[0])
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const put = async (page, ...files) => { await page.locator('.tl-page input[type=file]').first().setInputFiles(files) }
 const result = async (page, help) => { await page.locator('.tl-results .tl-result-line').first().waitFor(); await page.waitForFunction(() => !document.querySelector('.tl-panel[aria-busy=true]')); return help.save(page.locator('.tl-results .tl-result-line').first().getByRole('button', { name: 'Download' })) }
+
+// One list of pictures and fonts for three pages; words that can't be seen: spoken for a picture, in a note, in a layer that is switched off
+const SHARED = await made('shared.pdf', async (doc, font) => {
+  const c = doc.context, picture = (n, tint) => c.register(c.flateStream(Uint8Array.from({ length: n * n * 3 }, (_, i) => (i * tint) % 251), { Type: 'XObject', Subtype: 'Image', BitsPerComponent: 8, Width: n, Height: n, ColorSpace: 'DeviceRGB' }))
+  const layer = c.register(c.obj({ Type: 'OCG', Name: PDFString.of('SECRET layer') })), res = c.register(c.obj({ Font: { F1: font.ref }, XObject: { Open: picture(20, 3), Shut: picture(31, 7) }, Properties: { L1: layer } }))
+  const page = (code) => { const p = doc.addPage(A4); p.node.set(PDFName.of('Resources'), res); p.node.set(PDFName.of('Contents'), c.register(c.stream(code))); return p }
+  const a = page('BT /F1 20 Tf 60 700 Td (Open words) Tj ET /Figure <</Alt (SECRET face \\(x\\)) /MCID 1>> BDC q 100 0 0 100 60 500 cm /Open Do Q EMC')
+  a.node.addAnnot(c.register(c.obj({ Type: 'Annot', Subtype: 'Text', Rect: [300, 700, 320, 720], Contents: PDFString.of('SECRET note') })))
+  page('BT /F1 20 Tf 60 700 Td (SECRET person) Tj ET q 200 0 0 200 60 400 cm /Shut Do Q'); page('BT /F1 20 Tf 60 700 Td (Third) Tj ET /OC /L1 BDC BT /F1 20 Tf 60 600 Td (SECRET below) Tj ET EMC')
+  doc.catalog.set(PDFName.of('OCProperties'), c.obj({ OCGs: [layer], D: { OFF: [layer], Order: [layer] } }))
+})
+
+const sheet = (page, n) => page.locator('.pf-sheet').nth(n - 1)
+/** The result once the table has n pages (and one of them this name). */
+const organized = async (page, help, n, name) => { if (name) await page.getByRole('button', { name }).first().waitFor(); await page.locator('.tl-results', { hasText: `${n} pages` }).waitFor(); await page.waitForTimeout(500); return result(page, help) }
+/** Pressing on the page of a board, at a share of its width and height. */
+const spot = async (page, x, y) => { const l = page.locator('.pf-layer'); await l.waitFor(); await page.waitForFunction(() => 'ready' in (document.querySelector('.pf-paper canvas')?.dataset ?? {})); await l.scrollIntoViewIfNeeded(); let r = await l.boundingBox(); const h = page.viewportSize().height; if (r.y + y * r.height > h - 20 || r.y + y * r.height < 90) { await page.evaluate((d) => scrollBy(0, d), r.y + y * r.height - h / 2); await page.waitForTimeout(150); r = await l.boundingBox() } return [r.x + x * r.width, r.y + y * r.height] }
+const tapAt = async (page, x, y, finger) => { const p = await spot(page, x, y); if (finger) await page.touchscreen.tap(...p); else await page.mouse.click(...p); await page.waitForTimeout(120) }
+const dragAt = async (page, from, to) => { await spot(page, ...to); const a = await spot(page, ...from), r = await page.locator('.pf-layer').boundingBox(), b = [r.x + to[0] * r.width, r.y + to[1] * r.height]; await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await page.mouse.move(...b, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(150) }
+/** Where a thing lies on the board: left, top, right, bottom as shares of the page. */
+const share = async (page, thing) => { const [t, l] = [await thing.boundingBox(), await page.locator('.pf-layer').boundingBox()]; return [(t.x - l.x) / l.width, (t.y - l.y) / l.height, (t.x + t.width - l.x) / l.width, (t.y + t.height - l.y) / l.height] }
+/** Where something dark is in a page of the result, within an area; the same shares. */
+const inkOf = async (page, n, area) => { await seen(page, n, 0.5, 0.5); await page.waitForTimeout(400); return page.locator('.tl-results .tl-pdf-page canvas').nth(n).evaluate((c, [l, t, r, b]) => { const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data; let x0 = 9, y0 = 9, x1 = -1, y1 = -1; for (let y = Math.floor(t * h); y < b * h; y++) for (let x = Math.floor(l * w); x < r * w; x++) if (d[(y * w + x) * 4] + d[(y * w + x) * 4 + 1] < 330) { x0 = Math.min(x0, x / w); x1 = Math.max(x1, (x + 1) / w); y0 = Math.min(y0, y / h); y1 = Math.max(y1, (y + 1) / h) } return [x0, y0, x1, y1] }, area) }
+const scribble = async (page) => { const c = page.locator('.pf-pad canvas'), r = await c.boundingBox(); await page.mouse.move(r.x + r.width * 0.2, r.y + r.height * 0.5); await page.mouse.down(); for (let i = 0; i <= 40; i++) await page.mouse.move(r.x + r.width * (0.2 + i / 70), r.y + r.height * (0.5 + 0.3 * Math.sin(i / 3))); await page.mouse.up() }
+const opened = async (bytes) => (await import('pdfjs-dist/legacy/build/pdf.mjs')).getDocument({ data: new Uint8Array(bytes), verbosity: 0 }).promise
+const notes = async (bytes, kind) => { const d = await opened(bytes), out = []; for (let i = 1; i <= d.numPages; i++) out.push(...(await (await d.getPage(i)).getAnnotations()).filter((a) => a.subtype === kind)); return out }
+const outline = async (bytes) => { const d = await opened(bytes), list = async (l) => Promise.all((l ?? []).map(async (o) => [o.title, (await d.getPageIndex((typeof o.dest === 'string' ? await d.getDestination(o.dest) : o.dest)[0])) + 1, await list(o.items)])); return list(await d.getOutline()) }
+/** What the fields of a file show, as fixed words on the page. */
+const fieldLook = async (bytes) => { const d = await PDFDocument.load(bytes); d.getForm().flatten(); return places(await d.save()) }
 
 export default {
   "merge-pdf": [
@@ -404,5 +434,50 @@ export default {
     { do: async (page, help) => { await page.goto(`${page.url()}?kind=months&from=2027-02&months=2&weeks=1`); const r = await result(page, help), t = (await places(r.bytes)).filter((x) => x.page === 1); help.assert.ok(t.some((x) => x.str === "February")); const one = t.find((x) => x.str === "1"), mon = t.find((x) => x.str === "Monday"), last = t.find((x) => x.str === "28"), sun = t.find((x) => x.str === "Sunday"); near(one.x, mon.x, 3); near(last.x, sun.x, 3); help.assert.ok(!t.some((x) => x.str === "29")); help.assert.ok(t.some((x) => x.str === "5" && x.x < mon.x)) } },
     { do: async (page, help) => { await page.goto(`${page.url()}?from=2028-01&language=de-DE&first=sun`); const w = await help.words((await result(page, help)).bytes); help.assert.equal(w.length, 1); help.assert.match(w[0], /M\u00e4rz/); help.assert.equal((w[0].match(/\b29\b/g)).length, 12) } },
     { do: async (page) => { await page.getByLabel("Days with a note").fill("2027-02-30 Never"); await page.getByText(/can't read the day/).waitFor() } },
+  ],
+  "sign-pdf": [
+    // drawn with the mouse: the ink in the file is where it lies on the board
+    { do: async (page, help) => {
+      await put(page, help.file("three.pdf")); await button(page, "Signature").click(); await scribble(page); await button(page, "Put it on the page").click();
+      const box = await share(page, page.locator(".pf-thing")), r = await result(page, help), doc = await help.pdf(r.bytes);
+      help.assert.deepEqual(await help.words(r.bytes), ["Page 1", "Page 2", "Page 3"]); help.assert.equal(doc.getPageCount(), 3);
+      const ink = await inkOf(page, 0, [0.02, 0.6, 0.98, 0.98]); for (const i of [0, 1, 2, 3]) near(ink[i], box[i], 0.02);
+    } },
+    // on a phone: typed, moved with a finger to the lower left, with a date and on every page
+    { phone: true, do: async (page, help) => {
+      await put(page, help.file("three.pdf")); await button(page, "Signature").tap(); await button(page, "Type it").tap(); await page.getByLabel("Your name").fill("Ada L"); await button(page, "Handwriting 2").tap(); await button(page, "Put it on the page").tap();
+      const thing = page.locator(".pf-thing"); await thing.scrollIntoViewIfNeeded(); await page.waitForTimeout(700); const a = await share(page, thing), b = await thing.boundingBox(), l = await page.locator(".pf-layer").boundingBox(), c = await page.context().newCDPSession(page), p = [b.x + b.width * 0.4, b.y + b.height / 2];
+      const touch = (type, x, y) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      await touch("touchStart", ...p); for (let i = 1; i <= 6; i++) { await touch("touchMove", p[0] - (l.width * 0.2 * i) / 6, p[1] - (l.height * 0.3 * i) / 6); await page.waitForTimeout(40); } await touch("touchEnd");
+      const z = await share(page, thing); near(z[0], a[0] - 0.2, 0.015); near(z[1], a[1] - 0.3, 0.015);
+      await button(page, "On every page").tap(); await page.locator(".tl-results", { hasText: "3 things on 3 pages" }).waitFor(); const r = await result(page, help);
+      const pics = (await help.pdf(r.bytes)).context.enumerateIndirectObjects().filter(([, o]) => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image") && o.dict.has(PDFName.of("SMask"))); help.assert.equal(pics.length, 1);
+    } },
+    // a photo of ink on grey paper: the paper is gone, the ink has the chosen colour
+    { do: async (page, help) => {
+      const b64 = await page.evaluate(() => { const c = Object.assign(document.createElement("canvas"), { width: 900, height: 500 }), x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 900, 500); g.addColorStop(0, "#b9b2a4"); g.addColorStop(1, "#e8e2d4"); x.fillStyle = g; x.fillRect(0, 0, 900, 500); x.strokeStyle = "#223"; x.lineWidth = 9; x.beginPath(); x.moveTo(200, 300); x.bezierCurveTo(300, 50, 420, 480, 700, 200); x.stroke(); return c.toDataURL("image/png").split(",")[1]; });
+      await put(page, help.file("one.pdf")); await button(page, "Signature").click(); await button(page, "From a photo").click(); await button(page, "Blue").click(); await page.getByLabel("A photo of your signature").setInputFiles({ name: "ink.png", mimeType: "image/png", buffer: Buffer.from(b64, "base64") });
+      const pic = page.getByAltText("Your signature"); await pic.waitFor(); const got = await pic.evaluate((e) => { const c = Object.assign(document.createElement("canvas"), { width: e.naturalWidth, height: e.naturalHeight }), x = c.getContext("2d"); x.drawImage(e, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let clear = 0, blue = 0, other = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 20) clear++; else if (d[i + 3] > 200) { if (Math.abs(d[i] - 29) + Math.abs(d[i + 1] - 63) + Math.abs(d[i + 2] - 174) < 12) blue++; else other++; } return { w: c.width, h: c.height, clear: clear / (d.length / 4), blue, other }; });
+      near(got.w, 521, 24); help.assert.ok(got.clear > 0.85, `only ${got.clear} is clear`); help.assert.ok(got.blue > 2000 && !got.other, JSON.stringify(got));
+    } },
+    { do: async (page, help) => { await put(page, help.file("one.pdf")); await button(page, "Signature").click(); await button(page, "From a photo").click(); await page.getByLabel("A photo of your signature").setInputFiles(help.file("photo.jpg")); await page.locator(".tl-note[data-kind=error]", { hasText: "white paper" }).waitFor(); } },
+    { do: async (page, help) => { await put(page, help.file("three.pdf")); await button(page, "Date").click(); await page.getByLabel("Text", { exact: true }).fill("Delhi, 5 March 2027"); const box = await share(page, page.locator(".pf-thing")); await page.waitForTimeout(400); const [t] = await at(await result(page, help), "Delhi, 5 March 2027"); near(t.x, box[0] * 595.28, 2); near(t.y, 841.89 * (1 - box[1]) - 12 * 0.9465, 2); near(t.size, 12); } },
+  ],
+  "write-on-pdf": [
+    { do: async (page, help) => {
+      await put(page, help.file("three.pdf")); await button(page, "Next page").click(); await button(page, "Text").click(); await tapAt(page, 0.25, 0.5); await page.getByLabel("Text", { exact: true }).fill("Hello \u041c\u0438\u0440"); await button(page, "Box").click(); await dragAt(page, [0.5, 0.25], [0.75, 0.5]); await page.getByText("Filled").click(); await page.waitForTimeout(500);
+      const r = await result(page, help), t = (await places(r.bytes)).filter((x) => x.page === 2 && /Hello|\u041c/.test(x.str)); help.assert.equal(t.map((x) => x.str.trim()).join(" "), "Hello \u041c\u0438\u0440"); near(t[0].x, 153, 2); near(t[0].y, 792 / 2 - 5, 4);
+      await button(page, "Show page 2 large").click(); await page.waitForTimeout(500); alike(await seen(page, 0, 0.62, 0.37), [20, 33, 61]); alike(await seen(page, 0, 0.45, 0.37), [255, 255, 255]);
+    } },
+    // on a page that is turned and cut in the file: the words stand upright where they were put
+    { do: async (page, help) => { await put(page, TURNED); await button(page, "Text").click(); await tapAt(page, 0.5, 0.75); await page.getByLabel("Text", { exact: true }).fill("Upright"); await page.waitForTimeout(400); const r = await result(page, help), [t] = await at(r, "Upright"); near(t.x, 150, 2); near(t.y, 100 - 5, 4); near(t.w, 40, 6); } },
+    // a line, a pen stroke and a picture; one step back takes the last one away
+    { do: async (page, help) => {
+      await put(page, help.file("one.pdf")); await button(page, "Arrow").click(); await dragAt(page, [0.2, 0.3], [0.6, 0.3]); await button(page, "Pen").click(); await dragAt(page, [0.2, 0.5], [0.6, 0.6]); await page.getByLabel("A picture for the page").setInputFiles(help.file("logo.png")); await page.locator(".pf-thing img").waitFor(); await page.waitForTimeout(400); await result(page, help); help.assert.match(await page.locator(".tl-results").innerText(), /3 things/);
+      await button(page, "Undo").click(); await page.waitForTimeout(500); await result(page, help); help.assert.match(await page.locator(".tl-results").innerText(), /2 things/); const ink = await inkOf(page, 0, [0.1, 0.2, 0.9, 0.45]); near(ink[0], 0.2, 0.01); near(ink[2], 0.6, 0.01); near((ink[1] + ink[3]) / 2, 0.3, 0.01);
+    } },
+    // ticks beside each other with a finger
+    { phone: true, do: async (page, help) => { await put(page, help.file("one.pdf")); await button(page, "Tick").tap(); for (const x of [0.3, 0.4, 0.5]) await tapAt(page, x, 0.4, true); await page.waitForTimeout(500); await result(page, help); help.assert.match(await page.locator(".tl-results").innerText(), /3 things/); const ink = await inkOf(page, 0, [0.2, 0.3, 0.7, 0.5]); near(ink[0], 0.3 - 7 / 595, 0.01); near(ink[2], 0.5 + 7 / 595, 0.01); } },
+    { files: ["locked.pdf"], error: /locked/ },
   ],
 };
