@@ -432,4 +432,5 @@ function neighbourLists(n, fences) {
     { q: 'How do I check quickly whether two plots are neighbours?', a: 'With sorted lists by halving, in about log n steps. Or keep a set for each plot instead of a list, then one lookup is enough. For most searches you never ask this question.' },
     { q: 'Can the lists be stored more tightly?', a: 'Yes. Put all of them into one long array, one behind the other, and note for each plot where its part begins. This is known as compressed sparse row, and large graphs are nearly always stored like this.' },
   ],
+  related: ['walk-a-graph-in-rings', 'walk-a-graph-to-the-end-first', 'count-connected-groups', 'shortest-path-in-a-weighted-graph'],
 }

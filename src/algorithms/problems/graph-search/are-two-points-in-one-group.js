@@ -20,8 +20,8 @@ export default {
     kind: 'class',
     name: 'PhoneNet',
     takes: {
-      n: { type: 'int', label: 'Farms', min: 2, max: 50000, most: 8 },
-      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 49999, least: 1, upTo: 100000, most: 14 },
+      n: { type: 'int', label: 'Farms', min: 2, max: 25000, most: 8 },
+      calls: { type: 'calls', label: 'Calls, one after the other', min: 0, max: 24999, least: 1, upTo: 50000, most: 14 },
     },
     does: { addLine: { takes: { a: 'int', b: 'int' } }, canCall: { takes: { a: 'int', b: 'int' }, gives: 'bool' } },
     valid({ n, calls }) {
@@ -36,8 +36,8 @@ export default {
     { in: { n: 3, calls: [['addLine', 0, 1], ['addLine', 2, 1], ['canCall', 0, 2]] }, out: [null, null, true], why: 'There are 3 farms. Both 0 and 2 have a line to 1, so 0 can call 2.' },
   ],
   limits: [
-    { is: '2 to 50,000 farms', so: 'Going through all farms at each new line can add up to 2.5 billion steps.' },
-    { is: 'Up to 100,000 calls', so: 'Each of them should take a few steps only, however many lines there are.' },
+    { is: '2 to 25,000 farms', so: 'Going through all farms at each new line can add up to more than 600 million steps.' },
+    { is: 'Up to 50,000 calls', so: 'Each of them should take a few steps only, however many lines there are.' },
     { is: 'A second line between the same farms is possible', met: ({ calls }) => { const lines = calls.filter(([verb]) => verb === 'addLine').map(([, a, b]) => `${Math.min(a, b)} ${Math.max(a, b)}`); return new Set(lines).size < lines.length } },
   ],
   hints: [
@@ -68,7 +68,7 @@ export default {
     { name: 'Two large groups meet', in: { n: 8, calls: [['addLine', 0, 1], ['addLine', 2, 1], ['addLine', 2, 3], ['addLine', 4, 5], ['addLine', 6, 5], ['addLine', 6, 7], ['canCall', 3, 7], ['addLine', 7, 0], ['canCall', 3, 4], ['canCall', 6, 2]] } },
     { name: 'A ring', in: { n: 4, calls: [['addLine', 0, 1], ['addLine', 1, 2], ['addLine', 2, 3], ['addLine', 3, 0], ['canCall', 1, 3]] } },
   ],
-  large: [2000, 100000],
+  large: [2000, 50000],
   random(r, size) {
     const n = size ? size >> 1 : r.int(3, 8), pair = () => { const a = r.int(0, n - 1); return [a, (a + r.int(1, n - 1)) % n] }
     return { n, calls: r.list(size ?? r.int(4, 14), () => [r.chance(0.55) ? 'addLine' : 'canCall', ...pair()]) }
@@ -582,4 +582,5 @@ class PhoneNet {
     { q: 'What if lines can be cut again?', a: 'The trees do not remember which line joined them, so they cannot be taken apart. If all calls are known beforehand, you can read them backwards. Otherwise you search anew, or use a much more complicated structure.' },
     { q: 'How do I count the groups at the same time?', a: 'Begin with `n` and take away 1 whenever two different tops are joined. The number is then ready at any moment.' },
   ],
+  related: ['count-connected-groups', 'is-there-a-circle-of-links', 'is-there-a-way-between-two-points', 'can-the-points-be-split-into-two-camps'],
 }

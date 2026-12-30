@@ -617,4 +617,5 @@ function hasCircle(n, uses) {
     { q: 'What has this to do with an order of tasks?', a: 'It is the same question. An order exists exactly when there is no circle, and working out what is possible gives you this order on the way.' },
     { q: 'May I use recursion?', a: 'Yes, and it is shorter. But in a chain of 50,000 cells it goes 50,000 calls deep, and most languages break off before that. The stack in the third way avoids this.' },
   ],
+  related: ['is-there-a-circle-of-links', 'order-tasks-by-what-they-need', 'fewest-rounds-for-all-tasks', 'walk-a-graph-to-the-end-first'],
 }

@@ -427,4 +427,5 @@ function firstBrokenRule(order, rules) {
     { q: 'What if the chapters have names instead of numbers?', a: 'Then `place` becomes a map from the name to the place. The rest stays the same, and a lookup still takes about one step.' },
     { q: 'How would a test for my own sorting use this?', a: 'Several orders are right, so you cannot compare with one fixed answer. Check two things instead: every point stands in the order exactly once, and no rule is broken.' },
   ],
+  related: ['order-tasks-by-what-they-need', 'is-there-a-circle-of-arrows', 'fewest-rounds-for-all-tasks', 'neighbour-lists-from-links'],
 }

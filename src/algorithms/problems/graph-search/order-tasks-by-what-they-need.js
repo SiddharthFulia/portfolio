@@ -637,4 +637,5 @@ function orderJobs(n, rules) {
     { q: 'Should I count needs or follow the arrows?', a: 'Both take the same time. Counting shows at each moment what is possible right now. Following the arrows is handy when you only want the part that belongs to one goal.' },
     { q: 'Where is this used?', a: 'Wherever things build on each other: tools that compile a program, sheets that work out their cells, the installation of packages, or the plan of a building site.' },
   ],
+  related: ['fewest-rounds-for-all-tasks', 'does-the-order-break-a-rule', 'is-there-a-circle-of-arrows', 'neighbour-lists-from-links'],
 }

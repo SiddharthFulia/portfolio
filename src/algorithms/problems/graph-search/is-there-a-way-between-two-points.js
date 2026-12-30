@@ -505,4 +505,5 @@ function catGetsMilk(n, open, cat, bowl) {
     { q: 'Do I need the list of doors for each room?', a: 'For the walk, yes. Without it you would have to go through all doors to find those of one room, and that for every room. That is as slow as the first way here.' },
     { q: 'And if the castle is a grid of cells?', a: 'Then you need no lists, as the neighbours of a cell are known: the ones above, below, left and right. The search itself stays the same.' },
   ],
+  related: ['are-two-points-in-one-group', 'fewest-links-between-two-points', 'count-connected-groups', 'walk-a-graph-to-the-end-first'],
 }

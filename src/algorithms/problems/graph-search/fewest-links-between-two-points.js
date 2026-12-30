@@ -643,4 +643,5 @@ function fewestHandovers(n, friends, sender, receiver) {
     { q: 'Why does the search from both sides help so much?', a: 'The number of people grows with each ring as a power. Two circles with half the radius together hold far fewer people than one with the full radius. In a chain, where each ring has one person, it helps nothing.' },
     { q: 'Must the smaller side always grow?', a: 'No, taking turns gives the same answer. The choice only saves work if one of the two knows many people and the other few.' },
   ],
+  related: ['walk-a-graph-in-rings', 'is-there-a-way-between-two-points', 'shortest-path-in-a-weighted-graph', 'level-order-of-a-tree'],
 }

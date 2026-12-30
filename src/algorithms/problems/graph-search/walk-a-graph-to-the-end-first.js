@@ -540,4 +540,5 @@ function exploreCave(near, entrance) {
     { q: 'Do the two ways with a stack always give the same order?', a: 'Yes, if you mark on taking off and put the neighbours on in reverse. The first one holds everything that is still to be tried, the second one only the way back. That is why the second one needs less memory.' },
     { q: 'What if the graph has several parts?', a: 'Then start again from the next point without a mark, until every point has one. The number of starts is the number of parts.' },
   ],
+  related: ['walk-a-graph-in-rings', 'is-there-a-circle-of-links', 'count-connected-groups', 'neighbour-lists-from-links'],
 }

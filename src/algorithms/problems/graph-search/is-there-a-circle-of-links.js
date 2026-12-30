@@ -626,4 +626,5 @@ function hasRoundWalk(n, paths) {
     { q: 'What if two paths may join the same two places?', a: 'Then going there by one and back by the other is a round. In the walk you have to remember the number of the path you came by, not the place. Laying the paths one by one works without a change.' },
     { q: 'How does this help to build a cheap network?', a: 'Lay the cheapest path first, then the next, and leave out each one that would close a round. At the end everything is joined at the lowest price. This is the method of Kruskal.' },
   ],
+  related: ['is-there-a-circle-of-arrows', 'are-two-points-in-one-group', 'count-connected-groups', 'walk-a-graph-to-the-end-first'],
 }

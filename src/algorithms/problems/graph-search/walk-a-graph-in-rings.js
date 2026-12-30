@@ -580,4 +580,5 @@ function hutsByDay(near, start) {
     { q: 'Does it also work if the paths have different lengths?', a: 'No. Then a way with three short paths can be better than one with a single long path, and the first way found is not always the best. For that there is Dijkstra’s algorithm, which takes the nearest point next instead of the oldest.' },
     { q: 'How much memory does the queue need?', a: 'As many places as the largest two rings have points. In a star that is nearly all of them, in a chain only one or two.' },
   ],
+  related: ['fewest-links-between-two-points', 'walk-a-graph-to-the-end-first', 'level-order-of-a-tree', 'is-there-a-way-between-two-points'],
 }

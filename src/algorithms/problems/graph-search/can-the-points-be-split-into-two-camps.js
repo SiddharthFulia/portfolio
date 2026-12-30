@@ -558,4 +558,5 @@ function twoTents(n, quarrels) {
     { q: 'In how many ways can they be shared out, if it works?', a: 'Each group can be turned round, independently of the others. With `k` groups there are 2ᵏ ways, where a child without any quarrels counts as a group too.' },
     { q: 'How would I show why it does not work?', a: 'Note for each child who placed it. When two in the same tent quarrel, go back from both along these notes until the ways meet. Together with the quarrel they form a ring of odd length.' },
   ],
+  related: ['walk-a-graph-in-rings', 'count-connected-groups', 'are-two-points-in-one-group', 'is-there-a-circle-of-links'],
 }

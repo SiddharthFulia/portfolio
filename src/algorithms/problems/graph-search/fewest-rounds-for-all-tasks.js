@@ -634,4 +634,5 @@ function fewestShifts(n, rules) {
     { q: 'Finding the longest way is said to be very hard. Why not here?', a: 'It is hard if there are circles, because you have to remember where you have been. Here the arrows lead forward only, so the best number of a job depends just on those before it, and each one is worked out once.' },
     { q: 'Which jobs may start later without harm?', a: 'Work out the latest possible shift too, going backwards from the end. If it is later than the earliest one, the job has room. Jobs where both are equal lie on a longest chain.' },
   ],
+  related: ['order-tasks-by-what-they-need', 'does-the-order-break-a-rule', 'is-there-a-circle-of-arrows', 'walk-a-graph-in-rings'],
 }
