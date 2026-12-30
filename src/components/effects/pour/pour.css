@@ -10,6 +10,9 @@
 .pour-foot :focus-visible { outline-color: rgb(var(--ink-1-c)); }
 .pour-foot .text-grad { transition: color 260ms; }
 .pour-foot .text-grad[data-wet] { color: rgb(var(--ink-1-c)); }
+/* the same for its letters while they turn to the pointer (effects/follow-text) */
+.pour-foot .ft-grad { transition: -webkit-text-fill-color 260ms; }
+.pour-foot [data-ft="on"]:has(.text-grad[data-wet]) .ft-grad { -webkit-text-fill-color: rgb(var(--ink-1-c)); }
 
 /* ── The still sea: the same colours and layers, painted ── */
 .pour-still {
