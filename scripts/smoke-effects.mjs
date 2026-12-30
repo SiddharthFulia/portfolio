@@ -577,6 +577,31 @@ const EFFECTS = [
       await theme('dark')
       ok('a link out of the night', await follows(page, page.locator('footer a[href="/about"]').first()))
       ok('the next page has its own theme again', await theme('light'))
+      // The theme buttons at night: a press changes what is on the screen, keeps it, and holds until the day.
+      await page.goBack()
+      const button = page.getByRole('button', { name: 'Toggle theme' }).first()
+      const night = async () => {
+        await page.locator('.sky-end').evaluate((el) => scrollTo({ top: scrollY + el.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant' }))
+        await page.waitForTimeout(300)
+        await page.evaluate(() => scrollBy({ top: -120, behavior: 'instant' })) // the bar comes back
+      }
+      const now = async (t) => await theme(t) && await page.evaluate(() => localStorage.getItem('sid-theme')) === t
+      await page.locator('.sky-end').waitFor()
+      await night()
+      await theme('dark')
+      await button.click()
+      ok('at night the theme button makes it light', await now('light'))
+      ok('the words on the night sky stay light', await page.locator('.sky-end').evaluate((el) => /^rgb\(23\d, 23\d, 24\d\)$/.test(getComputedStyle(el).color)))
+      await page.waitForTimeout(700) // the change of colours runs across the page
+      await button.click()
+      ok('and a second press makes it dark', await now('dark'))
+      await page.waitForTimeout(700)
+      await page.locator('footer button', { hasText: 'Light mode' }).click()
+      ok('the button in the footer does the same', await now('light'))
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+      await page.waitForTimeout(300)
+      await night()
+      ok('after a day it gets dark by itself again', await theme('dark') && await page.evaluate(() => localStorage.getItem('sid-theme')) === 'light')
     },
     async calm(page, ok) {
       ok('still pictures instead', await until(page, () => [...document.querySelectorAll('.sunset-still')].some((i) => i.naturalWidth > 0)) && await page.locator('.sunset-canvas').count() === 0)
