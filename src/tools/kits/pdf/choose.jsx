@@ -13,7 +13,7 @@ const count = (n) => `${n} ${n === 1 ? "page" : "pages"}`;
 export const extractPdfPages = {
   ...PDF, verb: "Take them out",
   fields: [PAGES, { id: "each", label: "Every page as a file of its own", type: "switch" }],
-  Stage: picker({ hint: "Tap the pages you want. With Shift you choose a whole row of them.", look: (v, i, chosen) => ({ tone: chosen.has(i) ? "keep" : chosen.size ? "dim" : undefined }) }),
+  Stage: picker({ hint: globalThis.matchMedia?.("(hover: hover)").matches ? "Click the pages you want. With Shift you choose a whole row of them." : "Tap the pages you want.", look: (v, i, chosen) => ({ tone: chosen.has(i) ? "keep" : chosen.size ? "dim" : undefined }) }),
   async run([file], { pages, each }, { progress }) {
     const doc = await openPdf(file), list = pages.trim() ? pagesOf(pages, doc.getPageCount()) : problem("Tap the pages you want, or write them, for example 1-3, 5.");
     if (!each) return { blob: await savePdf(await pick(doc, list)), name: `${baseName(file.name)}-pages.pdf`, note: count(list.length) };
