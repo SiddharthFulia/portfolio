@@ -552,8 +552,8 @@ export const GAME_SHOTS = {
     still: 29,
     how: {
       seconds: 14, store: MODE('tetris', 'Easy'),
-      lines: [[0, 'Left and right arrow move a piece, the up arrow turns it.'], [5, 'Space drops it. Leave no holes.'], [10, 'A full row melts. Four at once pay the most.']],
-      touch: ['Drag to move a piece, tap to turn it.', 'Flick down to drop it. Leave no holes.', 'A full row melts. Four at once pay the most.'],
+      lines: [[0, 'Left and right arrow move a piece, the up arrow turns it.'], [4, 'Space drops it. Leave no holes.'], [8, 'A full row melts. Four at once pay the most.'], [11.5, 'Melt 25 rows and you have won.']],
+      touch: ['Drag to move a piece, tap to turn it.', 'Flick down to drop it. Leave no holes.', 'A full row melts. Four at once pay the most.', 'Melt 25 rows and you have won.'],
       from: (s) => { if (s.count < 10) return false; window.pace = 9; return true },
     },
   },
@@ -581,9 +581,9 @@ export const GAME_SHOTS = {
     ready: (s) => s.wave > 5 && s.foes.length > 8 && s.foes.some((e) => e.at > 11),
     still: 38,
     how: {
-      seconds: 15, store: MODE('tower-defense', 'Easy'),
-      lines: [[0, 'Press 1 to 4 for a tower and click a place by the road.'], [3, 'Space calls the beetles. Every one that falls pays gold.'], [8, 'Click a tower and press U to make it stronger.']],
-      touch: ['Tap a tower, then a place by the road.', 'Call the beetles. Every one that falls pays gold.', 'Tap a tower to make it stronger.'],
+      seconds: 14, store: MODE('tower-defense', 'Easy'),
+      lines: [[0, 'Press 1 to 4 for a tower and click a place by the road.'], [3, 'Space calls the beetles. Every one that falls pays gold.'], [7, 'Click a tower and press U to make it stronger.'], [11.5, 'Hold ten waves and you have won.']],
+      touch: ['Tap a tower, then a place by the road.', 'Call the beetles. Every one that falls pays gold.', 'Tap a tower to make it stronger.', 'Hold ten waves and you have won.'],
       // Four towers and four waves, then the film: two more towers, a wave, two improved.
       play: player((s, hand) => {
         const at = (c, r) => hand.spot([-12, -28, 794, 478], (c + 0.5) * 36, (r + 0.5) * 36)
@@ -787,8 +787,8 @@ export const GAME_SHOTS = {
     ready: (s) => { const foes = s.units.filter((u) => u.side === 'enemy'); return s.units.filter((u) => u.side === 'player' && u.type !== 'peasant' && foes.some((f) => Math.hypot(f.x - u.x, f.y - u.y) < 90)).length > 4 },
     still: 60,
     how: {
-      seconds: 15,
-      lines: [[0, 'Draw a box around your soldiers to pick them.'], [4, 'Right-click the red castle, and they march.'], [9, 'When it falls, the battle is yours.']],
+      seconds: 16,
+      lines: [[0, 'Draw a box around your soldiers to pick them.'], [2.5, 'Right-click the red castle, and they march.'], [7.5, 'When it falls, the battle is yours.']],
       touch: ['Draw a box around your soldiers to pick them.', 'Tap the red castle, and they march.', 'When it falls, the battle is yours.'],
       // Peasants to work, a farm when it gets narrow, a barracks, nine soldiers, and
       // a camp in front of the red castle: there the film begins.
@@ -806,13 +806,15 @@ export const GAME_SHOTS = {
         if (n % 40) return
         const workers = mine.filter((u) => u.type === 'peasant'), idle = workers.filter((u) => u.task === 'idle'), has = (type) => s.buildings.some((b) => b.side === 'player' && b.type === type)
         if (me.camp) {
-          if (army.every((u) => u.task === 'idle') && army.filter((u) => Math.hypot(u.x - me.camp[0], u.y - me.camp[1]) < 90).length > 6) { hand.tap('Escape'); hand.mouse('move', innerWidth * 0.55, innerHeight * 0.75); me.at = [innerWidth * 0.55, innerHeight * 0.75]; window.camp = true }
+          if (army.some((u) => u.task !== 'idle')) return
+          if (army.some((u) => Math.hypot(u.x - me.camp[0], u.y - me.camp[1]) > 60)) { hand.tap('KeyW'); press(spot(...me.camp), 2); return }
+          hand.tap('Escape'); me.at = [innerWidth * 0.55, innerHeight * 0.75]; hand.mouse('move', ...me.at); window.camp = true
         } else if (idle.length) {
           const kind = workers.filter((u) => u.target?.type === 'wood').length * 2 < workers.length ? 'wood' : 'gold'
           const [node] = s.nodes.filter((k) => k.amount > 0 && k.type === kind).sort((a, b) => Math.hypot(a.c - 3, a.r - 3) - Math.hypot(b.c - 3, b.r - 3))
           hand.tap('KeyQ'); press(spot((node.c + 0.5) * 22, (node.r + 0.5) * 22), 2)
         } else if (army.length > 8) {
-          me.camp = [(castle.c - 4) * 22, (castle.r + 1) * 22]
+          me.camp = [(castle.c - 9) * 22, (castle.r + 1) * 22]
           hand.tap('KeyW'); press(spot(...me.camp), 2)
         } else if (mine.length >= 5 + 6 * s.buildings.filter((b) => b.side === 'player' && b.type === 'farm').length) { if (s.gold > 40 && s.wood > 20) { hand.tap('KeyB'); hand.tap('Enter') } } else if (workers.length < 5) hand.tap('Digit1')
         else if (!has('barracks')) { if (s.gold > 80 && s.wood > 40) { hand.tap('KeyV'); hand.tap('Enter') } } else hand.tap(`Digit${2 + (army.length % 3)}`)
@@ -858,9 +860,10 @@ export const GAME_SHOTS = {
     still: 68,
   },
   reversi: { store: MODE('reversi', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 8, still: 60, how: {
-    seconds: 14,
-    lines: [[0, 'Put a stone where it traps stones of the other colour.'], [5, 'Everything between two of your stones turns over.'], [10, 'A stone in a corner can never be turned back.']],
+    seconds: 16, seed: 1,
+    lines: [[0, 'Put a stone where it traps stones of the other colour.'], [4, 'Everything between two of your stones turns over.'], [9.5, 'A stone in a corner can never be turned back.'], [13, 'Who has more stones at the end has won.']],
     peek: /game:\w+\.id,board:\w+,legal:/,
+    from: () => window.moves === 22,
     play: thinks('reversi', (s) => {
       if (!s.mine || s.over) return null
       const { i } = pickAiMove(s.board.map((x) => x && 3 - x), 4, { slips: 0, endgameEmpties: 8, posWeightMul: 1.5, mobilityMul: 2 }, 1)
@@ -868,8 +871,8 @@ export const GAME_SHOTS = {
     }),
   } },
   checkers: { store: MODE('checkers', 'Easy'), rest: 12, play: `(s, hand) => { s.takes = s.ahead = true; return (${atTheTable})(s, hand) }`, ready: (s) => s.done === 8, still: 60, how: {
-    seconds: 14,
-    lines: [[0, 'Press a red piece, then the square it goes to.'], [4, 'Jump over a dark piece and it is yours, two in a row too.'], [10, 'On the far row a piece becomes a king.']],
+    seconds: 16,
+    lines: [[0, 'Press a red piece, then the square it goes to.'], [3, 'Jump over a dark piece and it is yours, two in a row too.'], [10.5, 'On the far row a piece becomes a king.'], [13.5, 'Take them all and you have won.']],
     peek: /game:\w+\.id,board:\w+,kind:/,
     from: () => window.moves === 8,
     play: thinks('checkers', (s) => {
@@ -891,7 +894,7 @@ export const GAME_SHOTS = {
   } },
   'nine-mens-morris': { store: MODE('nine-mens-morris', 'Easy'), rest: 12, play: atTheTable, ready: (s) => s.done === 6, still: 60, how: {
     seconds: 16,
-    lines: [[0, 'First you both lay nine stones, one a turn.'], [6, 'Then you slide a stone along a line to the next point.'], [12, 'Three in a row are a mill: take a stone of the computer.']],
+    lines: [[0, 'First you both lay nine stones, one a turn.'], [6, 'Then you slide a stone along a line to the next point.'], [10.5, 'Three in a row are a mill: take a stone of the computer.'], [14, 'Leave them only two and you have won.']],
     peek: /game:\w+\.id,step:[\w.]+,board:\w+,does:/,
     from: () => window.moves === 7,
     play: thinks('nine-mens-morris', (s, me) => {
@@ -943,7 +946,7 @@ export const GAME_SHOTS = {
     play: FOUR,
     ready: () => window.moves === 5,
     still: 113,
-    how: { seconds: 13, seed: 4, lines: [[0, 'Press a column, and your gold disc falls into it.'], [5, 'Threaten two places at once: one disc cannot stop both.'], [9, 'Four in a row wins, across, upright or slanting.']] },
+    how: { seconds: 12, seed: 8, lines: [[0, 'Press a column, and your gold disc falls into it.'], [5.5, 'Threaten two places at once: one disc cannot stop both.'], [8.5, 'Four in a row wins, across, upright or slanting.']] },
   },
   flappy: {
     peek: /cfg:\w+,rand:/,
@@ -1084,7 +1087,7 @@ export const GAME_SHOTS = {
     how: {
       seconds: 14,
       store: { ...MODE('nonogram', 'Easy'), 'codex.nonogram.coach': 'done', 'codex.nonogram.seen.Easy': JSON.stringify(PICTURES.Easy.flatMap((p, i) => (p.startsWith('Heart') ? [] : [i]))) },
-      lines: [[0, 'The numbers say how many squares of a line are filled.'], [3, 'Press and draw. An 8 in a line of eight is a sure start.'], [9, 'All right, and the picture comes to life.']],
+      lines: [[0, 'The numbers say how many squares of a line are filled.'], [3, 'Press and draw. An 8 in a line of eight is a sure start.'], [9, 'Every square right, and the picture comes to life.']],
       play: player((s, hand) => {
         // the longest runs first
         me.runs ??= [...s.art.matchAll(/[A-Z]+/g)].flatMap(({ index: from, 0: { length } }) => Array.from({ length }, (_, k) => from + k)).reduce((runs, i) => {
