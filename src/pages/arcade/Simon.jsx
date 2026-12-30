@@ -1,280 +1,121 @@
-// /arcade/simon — Simon.
-//
-// Classic memory-sequence game: the machine plays a sequence of colour
-// tones, you replay it. Every round the sequence grows by one. Playback
-// tempo tightens with each level (down to 220ms per beat by level 12).
-//
-// Pads:
-//   • Easy    — 4 quadrants (classic red / green / blue / yellow)
-//   • Hard    — 6 pads (adds violet + cyan) with slightly tighter timing
-//
-// Each pad has a distinct AudioContext tone (real note frequencies in a
-// minor pentatonic so mashing them sounds musical, not painful).
-//
-// The pads fill the stage around a round hub. Each has two faces, dim and
-// lit; only the lit one fades in and out (simon.css). On press the pad
-// scales down slightly so tapping *feels* responsive.
-//
-// Longest sequence persisted to localStorage. Streak counter tracks
-// consecutive perfect rounds without a mistake.
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import GameOverlay from '../../components/arcade/GameOverlay'
+// /codex/simon: Simon on a glass harp. Drinks on a bar at night light up and
+// ring one after the other, and whoever plays taps them again in that order.
+// Rules in simon/rules.js, the picture in simon/board.js.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Music } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { getSfx } from '../../components/arcade/sfx'
-import { Button } from '../../components/ui'
+import useHeldKeys from '../../components/arcade/useHeldKeys'
 import useSound from '../../components/arcade/useSound'
 import CategoryRail from '../../components/redesign/ui/CategoryRail'
-import './simon.css'
+import makeBoard from './simon/board'
+import { DIFFICULTIES } from './simon/rules'
 
-const BEST_KEY = 'sid-arcade-simon-best'
+const BEST_KEY = 'sid-arcade-simon-best' // the longest row of notes, not the points
+const fill = { display: 'block', flexShrink: 0, width: '100cqw', height: '100cqh', touchAction: 'none' }
+const keyboard = window.matchMedia('(hover: hover) and (pointer: fine)')
 
 const RULES = [
-  { heading: 'Goal', body: 'Watch the sequence, then replay it. Every round adds one more note. A completed round pays 10 points per note, so long sequences are worth the most.' },
-  { heading: 'Controls', body: 'Tap or click the pad that matches each colour/tone in the sequence. On desktop, the pointer registers on down (no click delay). There is no time limit, but one wrong pad ends the run.' },
-  { heading: 'Musical', body: 'Each pad plays a distinct triangle-wave tone from a minor pentatonic scale — mashing them accidentally will still sound musical. AudioContext resumes on first tap (browser autoplay-policy compliant).' },
-  { heading: 'Tempo', body: 'Level 1 plays each note for about 590 ms (half as long again on Easy, 30% shorter on Hard). Every level is a little faster, down to 180 ms at level 14. The gap between notes is 40% of the note length.' },
-  { heading: 'Modes', body: 'The classic mode uses 4 pads (red / green / blue / yellow). Hard mode adds violet and cyan for a 6-pad layout — sequences become much harder to memorise as the ear has to track more colours.' },
-  { heading: 'Streak', body: 'Streak = consecutive perfect rounds without a mistake. It resets to 0 on game over and is shown in the HUD alongside sequence length.' },
-  { heading: 'Difficulty', body: 'Easy = 4 pads, sequences begin at length 1, slow playback. Hard = 6 pads, sequences begin at length 3, faster playback. Custom exposes sequence start length, playback speed, and pad count.' },
+  { heading: 'Goal', body: 'Glasses light up and ring one after the other. Tap them again in the same order. Every round adds one more note.' },
+  { heading: 'Controls', body: 'Mouse or finger: press a glass.\nKeys: the numbers under the glasses.\nTake your time, nothing runs out. But one wrong glass ends the game.' },
+  { heading: 'Points', body: 'A finished round pays 10 points for each of its notes, so long rows are worth the most.' },
+  { heading: 'Tempo', body: 'In the first round a note lasts a little over half a second. Every round is slightly faster, until a note takes 0.18 seconds from round 14 on.' },
+  { heading: 'Four or six glasses', body: 'Four is the classic game. With six there is a violet and a turquoise drink more, and the notes lie closer together.' },
+  { heading: 'Difficulty', body: 'Easy: four glasses, notes half as long again. Medium: four glasses. Hard: six glasses, it begins with three notes, and they are a third shorter. Custom sets all of it.' },
 ]
-
-const DIFFICULTIES = {
-  Easy:   { startLen: 1, playbackMult: 1.5, padCount: 4 },
-  Medium: { startLen: 1, playbackMult: 1.0, padCount: 4 },
-  Hard:   { startLen: 3, playbackMult: 0.7, padCount: 6 },
-}
 
 const CUSTOM_SCHEMA = {
-  startLen:       { label: 'Start length',    min: 1,   max: 6,   step: 1,  default: 1 },
-  playbackMult:   { label: 'Note length ×',   min: 0.4, max: 2.0, step: 0.1, default: 1.0 },
-  padCount:       { label: 'Pad count',       min: 4,   max: 6,   step: 2,  default: 4 },
+  startLen:     { label: 'Notes at the start', min: 1,   max: 6,   step: 1,   default: 1 },
+  playbackMult: { label: 'Length of a note ×', min: 0.4, max: 2.0, step: 0.1, default: 1.0 },
+  padCount:     { label: 'Glasses',            min: 4,   max: 6,   step: 2,   default: 4 },
 }
 
-// Notes tuned to a pentatonic scale — mashing feels musical.
-const PADS_4 = [
-  { id: 'g', freq: 220.00, hex: '#22c55e', glow: '#86efac' },
-  { id: 'r', freq: 261.63, hex: '#ef4444', glow: '#fca5a5' },
-  { id: 'y', freq: 329.63, hex: '#eab308', glow: '#fde68a' },
-  { id: 'b', freq: 392.00, hex: '#3b82f6', glow: '#93c5fd' },
-]
+const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0 } catch { return 0 } }
+const saveBest = (n) => { try { localStorage.setItem(BEST_KEY, String(n)) } catch { /* private window */ } }
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 
-const PADS_6 = [
-  { id: 'g', freq: 196.00, hex: '#22c55e', glow: '#86efac' },
-  { id: 'r', freq: 220.00, hex: '#ef4444', glow: '#fca5a5' },
-  { id: 'y', freq: 261.63, hex: '#eab308', glow: '#fde68a' },
-  { id: 'b', freq: 293.66, hex: '#3b82f6', glow: '#93c5fd' },
-  { id: 'v', freq: 329.63, hex: '#a855f7', glow: '#d8b4fe' },
-  { id: 'c', freq: 392.00, hex: '#06b6d4', glow: '#67e8f9' },
-]
-
-// Sequence playback tempo curve. Level 1 plays each note for 588 ms, level
-// 14 and up for 180 ms. Gap = 40% of the play length.
-const tempoFor = (level, mult = 1) => {
-  const dur = Math.max(180, (620 - level * 32) * mult)
-  return { dur, gap: Math.round(dur * 0.4) }
+function lastWord({ kept, at, notes, was }, longest) {
+  const meant = notes === 1 ? `It was the ${was} one.` : `The ${NTH[at] ?? `${at + 1}th`} of ${notes} was the ${was} one.`
+  if (kept > longest && kept > 1) return `${meant} ${kept} notes in a row is your longest yet.`
+  if (longest > 2 && longest - kept === 1) return `${meant} One note short of your longest row.`
+  return meant
 }
 
 export default function Simon() {
-  const sfx = useMemo(() => getSfx(), [])
   const [soundOn, toggleSound] = useSound()
-
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('simon'))
   const [customValues, setCustomValues] = useState(() => savedCustom('simon', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  const [mode, setMode] = useState(() => (cfg.padCount >= 6 ? 'hard' : 'easy'))  // easy | hard (legacy pad switch)
-  useEffect(() => { cfgRef.current = cfg; setMode(cfg.padCount >= 6 ? 'hard' : 'easy') }, [cfg])
-  const pads = mode === 'easy' ? PADS_4 : PADS_6
-  const [level, setLevel] = useState(1)
-  const [score, setScore] = useState(0)
-  const [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY) || 0))
-  const [streak, setStreak] = useState(0)
-  const [status, setStatus] = useState('ready')   // ready | playing | over
-  const [phase, setPhase] = useState('idle')      // idle | showing | input
-  const [activePad, setActivePad] = useState(null)
-  const [pressPad, setPressPad] = useState(null)
-  const [wrongPad, setWrongPad] = useState(null)
-  const seq = useRef([])
-  const inputIdx = useRef(0)
-  const runId = useRef(0) // bumped by start / leave; timers of an older run do nothing
+  const [count, setCount] = useState(cfg.padCount)
+  const [mode, setMode] = useState('ready')
+  const [now, setNow] = useState({ score: 0, notes: 0, phase: 'ready', at: 0 })
+  const [longest, setLongest] = useState(readBest)
+  const [end, setEnd] = useState(null)
 
-  // AudioContext oscillator — sustained tone with envelope.
-  const audioCtx = useRef(null)
-  const ensureAC = () => {
-    if (typeof window === 'undefined') return null
-    if (!audioCtx.current) {
-      const AC = window.AudioContext || window.webkitAudioContext
-      if (AC) audioCtx.current = new AC()
-    }
-    if (audioCtx.current?.state === 'suspended') { try { audioCtx.current.resume() } catch {} }
-    return audioCtx.current
+  const canvas = useRef(null), board = useRef(null), host = useRef({})
+  const again = useCallback(() => { setEnd(null); board.current.begin() }, [])
+  host.current = {
+    cfg, count,
+    keyed: keyboard.matches,
+    onMode: setMode,
+    onCount: setNow,
+    onEnd: (sum) => {
+      const was = readBest()
+      setEnd({ title: 'Wrong glass', text: lastWord(sum, was) })
+      if (sum.kept > was) saveBest(sum.kept)
+      setLongest(Math.max(was, sum.kept))
+    },
+    onAgain: again,
   }
-  const playTone = useCallback((freq, dur = 0.35, gain = 0.08) => {
-    if (!soundOn) return
-    const ctx = ensureAC(); if (!ctx) return
-    const t0 = ctx.currentTime
-    const osc = ctx.createOscillator()
-    const g = ctx.createGain()
-    osc.type = 'triangle'
-    osc.frequency.setValueAtTime(freq, t0)
-    g.gain.setValueAtTime(0.0001, t0)
-    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01)
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-    osc.connect(g).connect(ctx.destination)
-    osc.start(t0)
-    osc.stop(t0 + dur + 0.02)
-  }, [soundOn])
+  useEffect(() => {
+    const b = board.current = makeBoard(canvas.current, host)
+    return () => b.close()
+  }, [])
+  // Another difficulty brings its own number of glasses.
+  useEffect(() => { setCount(cfg.padCount) }, [cfg.padCount, difficulty])
+  useEffect(() => { setEnd(null); board.current.toReady() }, [count])
+  useHeldKeys((key) => board.current?.press(key))
 
-  const flash = (padId, ms) => new Promise((res) => {
-    setActivePad(padId)
-    setTimeout(() => { setActivePad(null); res() }, ms)
-  })
-
-  const playSequence = useCallback(async (arr, level) => {
-    const run = runId.current
-    setPhase('showing')
-    const { dur, gap } = tempoFor(level, cfgRef.current.playbackMult)
-    await new Promise((r) => setTimeout(r, 500))
-    for (let i = 0; i < arr.length; i++) {
-      if (run !== runId.current) return
-      const p = pads.find((x) => x.id === arr[i])
-      if (!p) continue
-      playTone(p.freq, dur / 1000)
-      await flash(p.id, dur)
-      await new Promise((r) => setTimeout(r, gap))
-    }
-    if (run !== runId.current) return
-    setPhase('input')
-    inputIdx.current = 0
-  }, [pads, playTone])
-
-  const addToSequence = useCallback(() => {
-    const nextId = pads[Math.floor(Math.random() * pads.length)].id
-    seq.current = [...seq.current, nextId]
-  }, [pads])
-
-  const startRound = useCallback((level) => {
-    addToSequence()
-    playSequence(seq.current, level)
-  }, [addToSequence, playSequence])
-
-  const start = () => {
-    const run = ++runId.current
-    seq.current = []
-    inputIdx.current = 0
-    setPhase('showing')
-    setLevel(1); setScore(0); setStreak(0)
-    setStatus('playing')
-    setTimeout(() => {
-      if (run !== runId.current) return
-      const initialLen = Math.max(1, cfgRef.current.startLen)
-      for (let i = 0; i < initialLen; i++) addToSequence()
-      playSequence([...seq.current], 1)
-    }, 200)
-  }
-
-  const gameOver = (padId) => {
-    setWrongPad(padId)
-    setStatus('over')
-    setPhase('idle')
-    setStreak(0)
-    sfx.death()
-    setBest((b) => {
-      const nb = Math.max(b, seq.current.length - 1)
-      localStorage.setItem(BEST_KEY, String(nb))
-      return nb
-    })
-    setTimeout(() => setWrongPad(null), 1200)
-  }
-
-  const backToReady = () => {
-    runId.current += 1
-    seq.current = []
-    setLevel(1); setScore(0); setStreak(0)
-    setPhase('idle'); setActivePad(null)
-    setStatus('ready')
-  }
-
-  const onPadTap = (padId) => {
-    if (phase !== 'input' || status !== 'playing') return
-    const p = pads.find((x) => x.id === padId)
-    if (!p) return
-    setPressPad(padId)
-    setActivePad(padId)
-    playTone(p.freq, 0.22, 0.09)
-    setTimeout(() => { setActivePad(null); setPressPad(null) }, 180)
-
-    const expected = seq.current[inputIdx.current]
-    if (padId !== expected) { gameOver(padId); return }
-    inputIdx.current += 1
-    if (inputIdx.current >= seq.current.length) {
-      setLevel((l) => l + 1)
-      setScore((s) => s + seq.current.length * 10)
-      setStreak((k) => k + 1)
-      sfx.chirp()
-      setPhase('showing')
-      const run = runId.current
-      setTimeout(() => { if (run === runId.current) startRound(level + 1) }, 500)
-    }
-  }
-
-  useEffect(() => () => { runId.current += 1 }, [])
-
-
-  // Pads can only change between two games.
-  const modeSwitch = (
-    <CategoryRail small label="Pads" value={mode} onChange={setMode} options={[{ key: 'easy', label: '4 pads' }, { key: 'hard', label: '6 pads' }]} />
-  )
-
-  const overlay = status === 'ready' ? (
-    <GameOverlay won title="Simon says" text="Watch the pads, then repeat them. Every round adds one." action="Start" onAction={start}>{modeSwitch}</GameOverlay>
-  ) : status === 'over' && !wrongPad ? ( // first the wrong pad lights up
-    <GameOverlay title="Wrong pad" stats={[['Sequence', seq.current.length], ['Longest ever', Math.max(best, seq.current.length - 1)]]} action="Try again" onAction={start}>{modeSwitch}</GameOverlay>
-  ) : null
-
+  const { phase, notes, at } = now
   return (
     <GameShell
       title="Simon"
-      goal="Watch the colours, then repeat them."
+      goal="Watch the glasses, then play them again."
       category="Reflex"
-      score={score}
-      ownEndScreen
-      level={level}
-      status={phase === 'showing' ? 'playing' : status === 'ready' ? 'ready' : status}
-      numbers={[{ label: 'Streak', value: streak }, { label: 'Notes', value: seq.current.length }]}
+      score={now.score}
+      level={mode === 'ready' ? undefined : Math.max(1, notes - Math.max(1, cfg.startLen) + 1)}
+      levelLabel="Round"
+      status={mode}
+      end={end}
+      numbers={[
+        { label: 'Notes', value: notes, Icon: Music },
+        { label: 'Longest row', value: longest },
+      ]}
       soundOn={soundOn}
       onSoundToggle={toggleSound}
-      onRestart={start}
-      onModeRestart={backToReady}
+      onPause={() => board.current?.pause()}
+      onRestart={again}
+      onModeRestart={() => { setEnd(null); board.current?.toReady() }}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      controls={[{ key: 'Tap', label: 'Press pad' }]}
-      overlay={overlay}
+      controls={[
+        { key: 'Click / Tap', label: 'Play a glass' },
+        { key: `1 to ${count}`, label: 'Play it with a key' },
+        { key: 'Space', label: 'Pause' },
+      ]}
+      footer={(
+        <CategoryRail
+          small label="Glasses" value={count} onChange={setCount}
+          options={[4, 6].map((n) => ({ key: n, label: `${n} glasses`, disabled: mode === 'playing' || mode === 'paused' }))}
+        />
+      )}
     >
-      <div data-board className="simon" data-pads={pads.length} data-phase={phase}>
-        {pads.map((p) => (
-          <Button
-            key={p.id}
-            variant="bare"
-            onPointerDown={(e) => { e.preventDefault(); onPadTap(p.id) }}
-            aria-label={`pad ${p.id}`}
-            className="simon-pad"
-            style={{ '--pad': p.hex, '--lit': p.glow }}
-            data-lit={activePad === p.id || undefined}
-            data-pressed={pressPad === p.id || undefined}
-            data-wrong={wrongPad === p.id || undefined}
-          />
-        ))}
-        <div className="simon-hub" role="status">
-          <span>{phase === 'showing' ? 'Watch' : phase === 'input' ? 'Your turn' : 'Simon'}</span>
-        </div>
-      </div>
+      <canvas ref={canvas} style={{ ...fill, cursor: phase === 'turn' || mode === 'ready' ? 'pointer' : 'default' }} aria-label={`${count} glasses on a bar, played with the keys 1 to ${count}`} />
+      <p className="sr-only" role="status">{phase === 'watch' ? `Listen, ${notes} ${notes === 1 ? 'note' : 'notes'}.` : phase === 'turn' && at === 0 ? 'Your turn.' : ''}</p>
     </GameShell>
   )
 }
