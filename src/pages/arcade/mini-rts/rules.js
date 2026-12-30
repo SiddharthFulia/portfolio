@@ -1,16 +1,11 @@
-// MiniRts — rules copy + difficulty presets + custom-mode schema.
-//
-// Split out of MiniRts.jsx so sibling agents can rebalance without
-// touching the RTS state machine. Imported by the main component.
-
 export const RULES = [
-  { heading: 'Goal', body: 'Destroy the enemy town hall while defending your own. You start with a town hall and two peasants, the enemy with a town hall and three; whoever loses their base first loses. On Hard a side is beaten only when all its buildings are gone.' },
-  { heading: 'Controls', body: 'Left-click drag — box-select units.\nRight-click — order the selected units to move (or attack if the target is an enemy).\nOn a touch screen: drag to select, then tap where they should go.\nThe pictures beside the map build houses and train people; a number on one tells how many are in training.\nB, V and T pick a farm, barracks or tower; click grass near your base to place it.\nF toggles fog of war.' },
-  { heading: 'Economy', body: 'Select peasants and right-click a gold or wood node: they gather and carry it home by themselves until it runs out. More peasants means a faster income.' },
-  { heading: 'Buildings', body: 'Town hall — trains peasants; game over if destroyed.\nFarm — raises your population cap by 6.\nBarracks — trains sword / archer / cavalry.\nTower — auto-attacks nearby enemies with 5-tile range.' },
-  { heading: 'Combat counter', body: 'Sword > Cavalry\nCavalry > Archer\nArcher > Sword\nEach match-up applies a 1.6× vs 0.7× multiplier. Mix your army.' },
-  { heading: 'AI', body: 'The enemy runs the same macro loop as you at their own pace. Higher aggression makes them build army faster and attack sooner; lower aggression makes them wait for a bigger army.' },
-  { heading: 'Difficulty', body: 'Easy = 300 gold / 150 wood start, units see far, timid AI. Hard = 60 gold / 30 wood, short sight, aggressive AI, and you must destroy every building, not just the town hall. Custom exposes starting resources, sight radius, AI aggression, and victory condition (destroy HQ / annihilate).' },
+  { heading: 'Goal', body: 'Tear down the red castle and keep your own. You start with two peasants, the enemy with three. On Hard a side is beaten only when all its houses are gone.\nThe score is 300 minus the seconds it took, and 10 for each of your people.' },
+  { heading: 'Controls', body: 'Press one of your people to pick them, twice for all of that kind, or draw a box around several. If soldiers and peasants are in the box, the soldiers are picked; with Shift you add to those you have.\nRight-click, or a tap on a touch screen, sends them: to gold or wood to gather, to an enemy to attack, else to that place.\nThe pictures under the map build houses and train people; a number on one tells how many are in training. Hold 1, 2, 3 or 4 to train several.\nOn an upright phone a finger draws the map along, a tap in the small map goes there, and the buttons pick all peasants or all soldiers.\nB, V and T pick a farm, barracks or tower; the light places show where it may stand.\nQ picks the peasants who have nothing to do, then all of them, W the soldiers, E everybody.\nWith keys only: the arrows move a mark over the map, Enter sends them there or builds.\nF shows or hides the mist.' },
+  { heading: 'Economy', body: 'Send peasants to gold or wood: they gather it and carry it home by themselves until it runs out. More peasants bring more. A peasant who was just trained waits at the castle for work.' },
+  { heading: 'Buildings', body: 'Castle: trains peasants.\nFarm: room for 6 more people.\nBarracks: trains swords, archers and riders.\nTower: shoots at enemies within five tiles.' },
+  { heading: 'Who beats whom', body: 'Swords beat riders, riders beat archers, archers beat swords. The right one does 1.6 times the damage, the wrong one 0.7 times. Mix your army.' },
+  { heading: 'The enemy', body: 'They gather, build and train as you do, and when their army is big enough it marches on your castle. A horn tells you. The more aggressive they are, the faster they build and the fewer soldiers they wait for.' },
+  { heading: 'Difficulty', body: 'Easy starts with 300 gold and 150 wood, your people see far and the enemy is timid. Medium starts with 120 and 60. Hard starts with 60 and 30, with short sight and an aggressive enemy, and every house must fall. Custom sets the gold, the sight, the enemy and whether the castle alone decides.' },
 ]
 
 export const DIFFICULTIES = {
@@ -22,6 +17,6 @@ export const DIFFICULTIES = {
 export const CUSTOM_SCHEMA = {
   startGold: { label: 'Starting gold', min: 40, max: 400, step: 10, default: 120 },
   fogRadius: { label: 'Sight radius',    min: 3,  max: 10,  step: 1,  default: 6 },
-  aiAggro:   { label: 'AI aggression', min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
-  victoryHQOnly: { label: 'The main base decides', min: 0, max: 1, step: 1, default: 1 },
+  aiAggro:   { label: 'Aggression of the enemy', min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
+  victoryHQOnly: { label: 'The castle decides', min: 0, max: 1, step: 1, default: 1 },
 }
