@@ -160,6 +160,7 @@ export default {
     { in: "Καλημέρα Ελλάδα", want: "kalimera-ellada" },
     { in: "漢字 book", want: (r) => r.text === "book" && /left out/.test(r.note) },
   ],
+  // ── Lines and lists ──
   "sort-lines": [
     { in: "pear\napple\n\nBanana", want: "apple\nBanana\npear" },
     { in: "file10\nfile9\nfile1", want: "file1\nfile9\nfile10" },
@@ -167,5 +168,48 @@ export default {
     { in: "ccc\na\nbb", with: { by: "len", down: true }, want: "ccc\nbb\na" },
     { in: "a\nB", with: { caps: true }, want: "B\na" },
     { in: "a\r\nb\r\nc", with: { by: "mix" }, want: (r) => r.text.split("\n").sort().join("") === "abc" },
+  ],
+  "list-marks": [
+    { in: "one\ntwo", want: "1. one\n2. two" },
+    { in: "- one\n- two", with: { mark: "a", after: ")" }, want: "a) one\nb) two" },
+    { in: Array(4).fill("x").join("\n"), with: { mark: "i" }, want: "i. x\nii. x\niii. x\niv. x" },
+    { in: "1. one\n[ ] two\n• three", with: { mark: "off" }, want: "one\ntwo\nthree" },
+    { in: "one", with: { from: "two" }, error: /number/ },
+  ],
+  "prefix-suffix": [
+    { in: "a\n\nb", with: { before: "<", after: ">" }, want: "<a>\n\n<b>" },
+    { in: "<a>\n<b>", with: { before: "<", after: ">", off: true }, want: "a\nb" },
+  ],
+  "wrap-text": [
+    { in: "The quick brown fox", with: { at: 10 }, want: "The quick\nbrown fox" },
+    { in: "漢字漢字漢字", with: { at: 10, cut: true }, want: /^漢字漢字漢\n字$/ },
+  ],
+  "list-to-commas": [
+    { in: "a\nb\na\nc", want: "a, b, c" },
+    { in: "it's\nb", with: { around: "'", wrap: "()" }, want: "('it''s', 'b')" },
+    { in: "a\nb\nc", with: { end: "and" }, want: /^a, b,? and c$/ },
+  ],
+  "commas-to-list": [
+    { in: "a, \"b, c\", d", want: "a\nb, c\nd" },
+    { in: "a;b;c", want: "a\nb\nc" },
+  ],
+  "text-to-columns": [
+    { in: "a,b,c\n1,2,3", with: { at: "comma", pick: "3,1" }, want: (r) => JSON.stringify(r.table.rows) === '[["c","a"],["3","1"]]' },
+    { in: "a,b", with: { at: "comma", pick: "9" }, error: /column/ },
+  ],
+  "split-text": [
+    { in: "One two. Three four. Five six.", with: { n: "20" }, want: (r) => r.rows.map((x) => x[1]).join("|") === "One two. Three four.|Five six." },
+    { in: "a b c d", with: { by: "words", n: "2" }, want: (r) => r.rows.map((x) => x[1]).join("|") === "a b|c d" },
+    { in: "text", with: { n: "0" }, error: /characters/ },
+  ],
+  "reverse-text": [
+    { in: "ab👨‍👩‍👧é", want: "é👨‍👩‍👧ba" },
+    { in: "one two three", with: { what: "words" }, want: "three two one" },
+    { in: "a\nb\nc", with: { what: "lines" }, want: "c\nb\na" },
+  ],
+  "repeat-text": [
+    { in: "ab", with: { times: "3", between: "" }, want: "ababab" },
+    { in: "ab", with: { times: "3", between: "\n" }, want: "ab\nab\nab" },
+    { in: "ab", with: { times: "-1" }, error: /number/ },
   ],
 };

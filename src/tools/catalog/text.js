@@ -32,5 +32,15 @@ export default [
   { slug: "title-case", name: "Title case", about: "Capitals for a headline, by the rules of AP or Chicago.", kit: "text/cases", words: "capitalize headline heading title converter apa" },
   { slug: "name-styles", name: "camelCase and snake_case", about: "One name in every way that programs write it.", kit: "text/cases", words: "camel snake kebab pascal constant case converter variable", also: ["code"] },
   { slug: "slug-maker", name: "Slug for a web address", about: "Turns a title into the end of a link, also from Russian or Greek.", kit: "text/cases", words: "url slug permalink generator seo friendly", also: ["code"] },
+  // ── Lines and lists ──
   { slug: "sort-lines", name: "Sort lines", about: "Put a list in order: by letter, by number or by length, or shuffle it.", kit: "text/lines", words: "alphabetical order list shuffle randomize", takes: ["text", "csv"], star: true },
+  { slug: "list-marks", name: "Number lines", about: "Put numbers, letters, bullets or boxes in front of every line, or take them off.", kit: "text/lines", words: "add line numbers bullets numbering checklist list" },
+  { slug: "prefix-suffix", name: "Add text to every line", about: "The same words before or after each line, or taken away again.", kit: "text/lines", words: "prefix suffix append prepend lines start end" },
+  { slug: "wrap-text", name: "Wrap text at a width", about: "Breaks long lines at a number of characters, never inside a word.", kit: "text/lines", words: "word wrap line length columns 80 commit message email" },
+  { slug: "list-to-commas", name: "List to commas", about: "Lines become one row with commas, with quotes or brackets if you need them.", kit: "text/lists", words: "column to comma separated join lines sql in" },
+  { slug: "commas-to-list", name: "Commas to list", about: "One row with commas becomes a list with one entry on each line.", kit: "text/lists", words: "split comma separated to lines column" },
+  { slug: "text-to-columns", name: "Text to columns", about: "Splits lines into a table, and lets you pick or reorder the columns.", kit: "text/lists", words: "split column extract cut delimiter table tsv csv", takes: ["text", "csv"] },
+  { slug: "split-text", name: "Split a long text", about: "Cuts a text into parts by length or by number, at the end of a sentence.", kit: "text/lists", words: "chunk divide parts pieces limit characters messages", takes: ["text"] },
+  { slug: "reverse-text", name: "Reverse text", about: "Backwards by letters, by words or by lines, with emojis left whole.", kit: "text/lines", words: "backwards flip mirror words lines order" },
+  { slug: "repeat-text", name: "Repeat text", about: "The same words as often as you like, with a sign or a line between.", kit: "text/lines", words: "multiply duplicate copy times repeater" },
 ];
