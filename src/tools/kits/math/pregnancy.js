@@ -3,7 +3,7 @@ import { day, iso, say, short, today } from "./days.js";
 import { monthPicture } from "./dates.js";
 import { h, picture, rect, text } from "./draw.js";
 import { ESTIMATE } from "./health.js";
-import { count, need, problem } from "./say.js";
+import { count, problem } from "./say.js";
 
 const CYCLE = { id: "cycle", label: "Length of the cycle", type: "slider", min: 21, max: 40, default: 28, unit: " days" };
 const weeks = (n) => `${Math.floor(n / 7)} weeks${n % 7 ? ` and ${count(n % 7, "day")}` : ""}`;

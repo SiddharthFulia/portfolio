@@ -1,6 +1,6 @@
 // Sums with hours and minutes.
 import { picture, rect, text, line } from "./draw.js";
-import { cash, fixed, maybe, minutes, need, problem } from "./say.js";
+import { cash, fixed, maybe, minutes, problem } from "./say.js";
 
 /** "1:30", "2h 15m", "45 min", "1.5 h", "90", "0:05:30" as minutes, or null. A number alone is minutes. */
 export function duration(t) {
