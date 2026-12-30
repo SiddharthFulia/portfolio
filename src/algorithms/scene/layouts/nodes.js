@@ -10,6 +10,8 @@ import { TAG, between, clamp, laneCount, lanes, longest, most, tones } from './p
 import { place } from './graph.js'
 
 const H = 40
+// An end stands on the left when the arrow of the right neighbour comes in on its side.
+const endsLeft = (next, i) => (next[i] ?? null) === null && next[i + 1] === i && next[i - 1] !== i
 export const list = {
   plan(states, W) {
     const rowOf = (s, i) => s.row?.[i] ?? 0
@@ -22,8 +24,9 @@ export const list = {
     const up = most(states, (s) => most(s.cells, (_, i) => (s.next && rowOf(s, i) === rowOf(s, s.next[i]) && far(s, i) > 1 ? 14 + far(s, i) * 5 : 0)))
     const down = most(states, (s) => most(s.cells, (_, i) => (s.next && rowOf(s, i) === rowOf(s, s.next[i]) && far(s, i) < -1 ? 14 - far(s, i) * 5 : 0)))
     const total = longestRow * pitch
-    const w = Math.max(W, total + 4), step = H + up + Math.max(down, laneCount(states) * TAG + 6) + 10
-    return { w, pitch, node: pitch - gap, gap, up, left: Math.max(2, (w - total) / 2), step, rowOf, h: lines * step }
+    const lead = states.some((s) => s.next?.some((_, i) => endsLeft(s.next, i))) ? 16 : 2
+    const w = Math.max(W, total + 2 + lead), step = H + up + Math.max(down, laneCount(states) * TAG + 6) + 10
+    return { w, pitch, node: pitch - gap, gap, up, left: Math.max(lead, (w - total) / 2), step, rowOf, h: lines * step }
   },
   draw(s, p) {
     const tone = tones(s.tone), out = [], seen = {}
@@ -31,7 +34,7 @@ export const list = {
     const next = s.next ?? s.cells.map((_, i) => (i + 1 < s.cells.length ? i + 1 : null))
     next.forEach((j, i) => {
       const a = spot[i], my = a.y + H / 2
-      if (j === null || j === undefined) { out.push({ k: `e${i}`, t: 'edge', faint: true, stop: true, v: [a.x + p.node, my, a.x + p.node + 13, my, 0] }); return }
+      if (j === null || j === undefined) { const x = endsLeft(next, i) ? a.x : a.x + p.node, by = endsLeft(next, i) ? -13 : 13; out.push({ k: `e${i}`, t: 'edge', faint: true, stop: true, v: [x, my, x + by, my, 0] }); return }
       const b = spot[j], both = next[j] === i ? 7 : 0, hot = tone(i) && tone(i) === tone(j) ? tone(i) : undefined
       let v
       if (a.r !== b.r) v = [...between({ x: a.x + p.node / 2, y: my }, { x: b.x + p.node / 2, y: b.y + H / 2 }, H / 2 + 5), 0]

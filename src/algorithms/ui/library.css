@@ -394,6 +394,7 @@
 .alg-picture .alg-svg [data-tone='bad'] { --fill: var(--cell); --rim: var(--cell-line); }
 .alg-picture .alg-tip { fill: var(--hue); }
 .alg-picture .alg-name { fill: rgb(var(--ink-1-c)); }
+@media (min-width: 1024px) { .alg-head-wide { position: relative; min-height: 236px; padding-right: 440px; } .alg-head-wide > .alg-picture { position: absolute; top: 0; right: 0; width: 400px; height: 236px; padding: 22px 26px; border-radius: 24px; } }
 @media (max-width: 639px) {
   .alg-card { flex-direction: row; align-items: stretch; border-radius: 20px; }
   .alg-card .alg-picture { flex: 0 0 120px; justify-content: center; height: auto; min-height: 116px; padding: 0; overflow: hidden; }
