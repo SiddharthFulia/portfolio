@@ -84,7 +84,7 @@ export const fileChecksum = {
   kind: "files", many: true, auto: true,
   fields: [
     { id: "kind", label: "Checksum", type: "choice", options: [["sha256", "SHA-256"], ["sha512", "SHA-512"], ["sha1", "SHA-1"], ["md5", "MD5"], ["sha384", "SHA-384"], ["sha224", "SHA-224"], ["sha3_256", "SHA3-256"], ["sha3_512", "SHA3-512"], ["crc32", "CRC32"]] },
-    { id: "known", label: "The checksum it should have", type: "area", rows: 2, placeholder: "From the page you got the file from. A whole list SHA256SUMS works too.", mono: true },
+    { id: "known", label: "The checksum it should have", type: "area", rows: 3, placeholder: "From the page you got the file from. A whole list SHA256SUMS works too.", mono: true },
   ],
   title: "Drop files here", note: "Of any size. They are read in small pieces.",
   run: onFiles("fileChecksum", async (files, { kind, known = "" }, progress) => {

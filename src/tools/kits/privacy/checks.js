@@ -87,7 +87,7 @@ export const isbnCheck = {
     const core = old ? body : body.slice(3), long = `${old ? `978${core}` : body}`, prefix = long.slice(0, 3), music = long.startsWith("9790"), from = bookFrom(long);
     return {
       big: { value: given === null ? body + right : good ? "Written correctly" : "There is a mistake in it", note: given === null ? `The last sign is ${right}.` : good ? undefined : `The last sign should be ${right}, and is ${given}. One of the others can be wrong as well.`, copy: given === null },
-      picture: good || given === null ? await show("Stripes", { kind: "ean13", value: long + ean(long), note: "The barcode this book has on its back." }) : await show("Cut", { parts: [{ text: fours(body), name: "The number" }, { text: given, name: `Should be ${right}`, wrong: true }] }),
+      picture: good || given === null ? await show("Stripes", { kind: "ean13", value: long + ean(long), note: "This number as the barcode that is printed on books." }) : await show("Cut", { parts: [{ text: fours(body), name: "The number" }, { text: given, name: `Should be ${right}`, wrong: true }] }),
       rows: [...(good ? [["ISBN with 13 digits", long + ean(long)], ["ISBN with 10 signs", prefix === "978" ? core + ten(core) : "there is none for numbers that begin with 979"]] : []), ...(good || given === null ? [["Language or country", music ? "sheet music" : from ?? "not given out so far", music ? "this is an ISMN, the same kind of number for music" : from ? "where the publisher got the number, not the language of the book" : undefined]] : [])],
     };
   },

@@ -18,6 +18,8 @@ const password = (page, ...words) => (async () => { const list = page.locator(".
 // places where a page can keep or send something.
 const MARK = "Zq7marker4Tx";
 const NO_WORDS = ["password-generator", "pin-generator", "key-pair-generator", "browser-info", "test-card-numbers"];
+// long enough that a browser which changes one colour in a thousand would destroy it
+const LONG = "Geheim, 世界. ".repeat(200).trim();
 const silent = async (page, { assert: is }) => {
   const said = [];
   page.on("console", (m) => said.push(`console: ${m.text()}`));
@@ -38,7 +40,7 @@ const silent = async (page, { assert: is }) => {
   for (let i = 0; i < await fields.count(); i++) if (await fields.nth(i).isVisible() && await fields.nth(i).isEditable()) { await fields.nth(i).fill(MARK); typed += (await fields.nth(i).inputValue()).includes(MARK); }
   is.ok(typed || bare, "nothing was typed, so this shows nothing");
   const act = page.locator(".tl-page .tl-actions .ant-btn-primary").first();
-  if (await act.count() && await act.isEnabled() && !/Download|Copy|clipboard/.test(await act.innerText())) await act.click();
+  if (await act.count() && await act.isEnabled({ timeout: 500 }).catch(() => false) && !/Download|Copy|clipboard/.test(await act.innerText({ timeout: 500 }).catch(() => "Copy"))) await act.click();
   await page.waitForTimeout(900);
   const look = () => page.evaluate(async () => {
     const out = { address: location.href, title: document.title, state: JSON.stringify(history.state), name: window.name, cookies: document.cookie, local: JSON.stringify({ ...localStorage }), session: JSON.stringify({ ...sessionStorage }) };
@@ -189,10 +191,10 @@ const CASES = {
     { files: ["photo.jpg"], check: async (out, { image }) => { const { name, bytes } = out[0]; assert.match(name, /-with-text\.png$/); const pic = await image(bytes); assert.ok(pic.width > 0); // the first letter, H = 01001000, stands in the last bits
       const bits = [0, 1, 2].flatMap((x) => [...pic.at(x, 0)].slice(0, 3)).slice(0, 8).map((v) => v & 1).join(""); assert.equal(bits, "01001000"); } },
     { do: async (page, { assert: is, save, file }) => {
-      await page.locator(".tl-page input[type=file]").first().setInputFiles(file("photo.jpg")); await page.getByLabel("The text to hide").fill("Geheim, 世界"); await password(page, "bridge"); await go(page, "Hide it");
+      await page.locator(".tl-page input[type=file]").first().setInputFiles(file("photo.jpg")); await page.getByLabel("The text to hide").fill(LONG); await password(page, "bridge"); await go(page, "Hide it");
       const out = await save(page.locator(".tl-result-line, .tl-result").getByRole("button", { name: "Download" }).first());
       await page.goto(page.url().replace("hide-text-in-picture", "read-hidden-text")); await put(page, ["x.png", out.bytes, "image/png"]);
-      await page.getByText("locked with a password").waitFor(); await password(page, "bridge"); await page.locator(".tl-answer textarea").waitFor(); is.equal(await page.locator(".tl-answer textarea").inputValue(), "Geheim, 世界");
+      await page.getByText("locked with a password").waitFor(); await password(page, "bridge"); await page.locator(".tl-answer textarea").waitFor(); is.equal(await page.locator(".tl-answer textarea").inputValue(), LONG);
     } },
   ],
   "read-hidden-text": [{ files: ["logo.png"], error: /no text in this picture/ }],
@@ -310,7 +312,7 @@ const CASES = {
   "hex-viewer": [
     { do: async (page, { assert: is }) => {
       const big = Buffer.alloc(9_000_000); big.write("needle", 8_500_001); await put(page, ["big.bin", big]);
-      await page.getByLabel("Find", { exact: true }).fill("needle"); await page.getByRole("button", { name: "Next place" }).click(); await page.getByText("8,500,001").waitFor();
+      await page.getByLabel("Find", { exact: true }).fill("needle"); await page.getByRole("button", { name: "Next place" }).click(); await page.getByText("8,500,001").waitFor(); await page.locator(".dt-hex-b i[data-on]").nth(5).waitFor();
       is.match(await page.locator(".dt-values").innerText(), /8,500,001 \(0x81b321\)/); is.equal(await page.locator(".dt-hex-b i[data-on]").allInnerTexts().then((l) => l.join("")), Buffer.from("needle").toString("hex"));
       await page.getByLabel("Go to position").fill("0x81b322"); await page.getByRole("button", { name: "Go", exact: true }).click(); is.match(await page.locator(".dt-values").innerText(), /101/);
       await page.getByLabel("Find", { exact: true }).fill("nowhere"); await page.getByRole("button", { name: "Next place" }).click(); await page.getByText("nowhere in the file").waitFor();

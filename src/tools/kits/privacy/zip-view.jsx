@@ -92,7 +92,7 @@ function Page({ work }) {
         {error && <Note className="mt-3" kind="error">{saying(error)}</Note>}
         {zip && (
           <>
-            {many > 8 && <label className="dt-search mt-4"><Search size={16} aria-hidden /><input className="tl-input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search all names" aria-label="Search all names" /></label>}
+            {many > 8 && <label className="dt-search mt-4"><Search size={16} aria-hidden /><input className="tl-input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search all names" aria-label="Search all names" autoComplete="off" /></label>}
             {!find && at && (
               <nav aria-label="Folder" className="dt-crumbs mt-3">
                 <Button variant="subtle" onClick={() => setAt("")}>{file.name}</Button>

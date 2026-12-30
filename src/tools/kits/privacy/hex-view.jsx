@@ -81,7 +81,7 @@ function Page({ work }) {
       <div className="dt-hexside">
         <div className="tl-panel min-w-0">
           <form className="dt-find" onSubmit={(e) => { e.preventDefault(); seek(false); }}>
-            <input className="tl-input" value={find} onChange={(e) => work.set({ find: e.target.value })} placeholder={as === "text" ? "Find a text" : "ff d8 ff"} aria-label="Find" spellCheck={false} autoCapitalize="off" />
+            <input className="tl-input" value={find} onChange={(e) => work.set({ find: e.target.value })} placeholder={as === "text" ? "Find a text" : "ff d8 ff"} aria-label="Find" autoComplete="off" spellCheck={false} autoCapitalize="off" />
             <select className="tl-input tl-select" aria-label="Look for" value={as} onChange={(e) => work.set({ as: e.target.value })}><option value="text">Text</option><option value="hex">Bytes</option></select>
             <Button variant="ghost" htmlType="submit" disabled={busy} aria-label="Next place" icon={<ArrowDown size={16} aria-hidden />} />
             <Button variant="ghost" disabled={busy} onClick={() => seek(true)} aria-label="Place before" icon={<ArrowUp size={16} aria-hidden />} />
@@ -109,7 +109,7 @@ function Page({ work }) {
           <h2 className="tl-label mb-2">From this byte on</h2>
           <Values bytes={some} at={at} />
           <form className="dt-find mt-4" onSubmit={(e) => { e.preventDefault(); jumpTo(); }}>
-            <input className="tl-input" value={jump} onChange={(e) => work.set({ jump: e.target.value })} placeholder="Go to 0x1f" aria-label="Go to position" />
+            <input className="tl-input" value={jump} onChange={(e) => work.set({ jump: e.target.value })} placeholder="Go to 0x1f" aria-label="Go to position" autoComplete="off" />
             <Button variant="ghost" htmlType="submit">Go</Button>
           </form>
         </div>
