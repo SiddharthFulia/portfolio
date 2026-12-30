@@ -164,8 +164,8 @@ export default function makeBoard(canvas, host) {
     const gold = got.one.golden, big = run.combo % 10 === 0
     burst(hx, hy - 56 * s, gold ? ['#fff3b0', '#ffc933', '#ff9f1c'] : ['#ffffff', '#bdeff3', '#6cc6d2'], gold ? 26 : 13)
     feel.ring(hx, hy - 50 * s, { color: gold ? '#ffd84a' : '#fff4d6', r: (gold ? 92 : 64) * s, width: 5 * s, life: 18 })
-    feel.say(hx, hy - 92 * s, `+${got.pts}`, { color: gold ? '#ffe066' : '#fff6de', size: Math.max(15, (gold ? 34 : 26) * s), life: 46 })
-    if (big) feel.say(hx, hy - 128 * s, `${run.combo} in a row`, { color: '#ffd27a', size: Math.max(15, 24 * s), life: 66 })
+    feel.say(hx, hy - 92 * s, `+${got.pts}`, { color: gold ? '#ffe066' : '#fff6de', size: Math.max(15, (gold ? 34 : 26) * s), life: big ? 66 : 46 })
+    if (big) feel.say(hx, hy - (gold ? 150 : 128) * s, `${run.combo} in a row`, { color: '#ffd27a', size: Math.max(15, 24 * s), life: 66 })
     feel.knock(gold ? 2.4 : 0.7)
     sound.hit(run.combo, gold)
   }

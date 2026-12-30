@@ -91,7 +91,7 @@ export default function Whack() {
       end={end}
       numbers={[
         { label: 'Time', value: `${left} s`, Icon: Timer, bar: left / cfg.gameLen, low: mode === 'playing' && left <= 10 },
-        { label: 'Hit', value: `${hits} of ${aim}`, bar: hits / aim },
+        { label: 'Hit', value: hits > aim ? hits : `${hits} of ${aim}`, bar: hits / aim },
         { label: 'In a row', value: mode === 'ready' ? 0 : now.combo },
       ]}
       soundOn={soundOn}
