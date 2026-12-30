@@ -1,14 +1,15 @@
 // Keeps a figure above the floor and on this side of what it has run into,
 // whoever it is and whatever they carry. The corners that stick out farthest
-// are picked once from the modelled body; while a hit runs, the pose gives way
+// are picked while the body is modelled (`tips`); while a hit runs, the pose gives way
 // until none of them is inside: feet and hands by themselves, the trunk as one,
 // and a back with a load on it lies less flat.
 //
-//   const contact = makeContact({ geometry, bind, bones, spots, solve, rig })
+//   const contact = makeContact({ geometry, tips, bind, bones, spots, solve, rig })
 //   contact.settle(pose, floor, hit)    floor: its height in the root's space
-//   contact.lowest(bone…)               for loose things
+//   contact.under(bone, floor)          how deep a loose thing is
+//   contact.lay(floor, hit)             puts what hangs on them on the ground
 import { Matrix4, Vector3 } from 'three'
-import { B, BONES } from './joints'
+import { BONES } from './joints'
 
 const TRUNK = 0, CHEST = 1, ARMS = 2, LEGS = 4, HEAD = 6, OTHER = 7
 const group = (bone) => {
@@ -19,35 +20,19 @@ const group = (bone) => {
   if (/^(knee|shin|foot|toe)/.test(n)) return LEGS + (n.endsWith('R') ? 1 : 0)
   return /^(arm|chest|neck)/.test(n) ? CHEST : HEAD
 }
-const { max, min, abs, sign, sqrt, cos, sin, PI } = Math
-const BIG = new Set(['hips', 'belly', 'chest', 'head'].map((n) => B[n]))
+const { max, min, abs, sign, cos, sin } = Math
 const m = new Matrix4(), v = new Vector3()
 
-// Directions spread evenly over a ball.
-const around = (n) => Array.from({ length: n }, (_, i) => { const y = 1 - ((i + 0.5) / n) * 2, s = sqrt(1 - y * y), a = i * PI * (3 - sqrt(5)); return [cos(a) * s, y, sin(a) * s] })
-const FEW = around(26), MANY = around(90)
-
-export default function makeContact({ geometry, bind, bones, spots, solve, rig }) {
+export default function makeContact({ geometry, tips, bind, bones, spots, solve, rig }) {
   const P = geometry.attributes.position.array, I = geometry.attributes.skinIndex.array, W = geometry.attributes.skinWeight.array
-  const of = new Map()
-  for (let i = 0; i < P.length / 3; i++) {
+  const picked = tips.map((i) => {
     let k = 0
     for (let j = 1; j < 4; j++) if (W[i * 4 + j] > W[i * 4 + k]) k = j
-    const b = I[i * 4 + k]
-    if (!of.has(b)) of.set(b, [])
-    of.get(b).push(i)
-  }
-  const picked = []
-  for (const [b, list] of of) {
-    const found = new Set()
-    for (const [x, y, z] of BIG.has(b) ? MANY : FEW) {
-      let best = -1e9, who = 0
-      for (const i of list) { const d = P[i * 3] * x + P[i * 3 + 1] * y + P[i * 3 + 2] * z; if (d > best) { best = d; who = i } }
-      found.add(who)
-    }
-    for (const i of found) picked.push({ bone: b, group: group(b), x: P[i * 3], y: P[i * 3 + 1], z: P[i * 3 + 2], i: [0, 1, 2, 3].map((j) => I[i * 4 + j]), w: [0, 1, 2, 3].map((j) => W[i * 4 + j]) })
-  }
-  const body = picked.filter((p) => p.group < OTHER), others = Map.groupBy ? Map.groupBy(picked.filter((p) => p.bone >= BONES.length), (p) => p.bone) : picked.filter((p) => p.bone >= BONES.length).reduce((a, p) => { if (!a.has(p.bone)) a.set(p.bone, []); a.get(p.bone).push(p); return a }, new Map())
+    const bone = I[i * 4 + k]
+    return { bone, group: group(bone), x: P[i * 3], y: P[i * 3 + 1], z: P[i * 3 + 2], i: [0, 1, 2, 3].map((j) => I[i * 4 + j]), w: [0, 1, 2, 3].map((j) => W[i * 4 + j]) }
+  })
+  const body = picked.filter((p) => p.group < OTHER), others = new Map()
+  for (const p of picked) if (p.bone >= BONES.length) { if (!others.has(p.bone)) others.set(p.bone, []); others.get(p.bone).push(p) }
   const back = bind.map((b) => b.clone().invert()), now = bind.map(() => new Float32Array(16))
   const place = (b) => { m.multiplyMatrices(bones[b].matrix, back[b]); now[b].set(m.elements) }
 

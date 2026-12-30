@@ -66,7 +66,7 @@ export function makeFigure(id) {
   const { solve, spots } = makeRig(J, bones)
   let hang = null, mesh = null, contact = null, loose = null, gone = false
 
-  const ready = body(id).then(({ geometry, bind, strings, loose: list, round }) => {
+  const ready = body(id).then(({ geometry, bind, strings, loose: list, tips, round }) => {
     if (gone) return
     J.round = round
     more(bind.length)
@@ -75,7 +75,7 @@ export function makeFigure(id) {
     mesh.frustumCulled = false // its bounds would have to follow every pose
     mesh.bind(new Skeleton(bones, bind.map((m) => m.clone().invert())), new Matrix4())
     hang = makeCloth(strings, bind, bones, J)
-    contact = makeContact({ geometry, bind, bones, spots, solve, rig })
+    contact = makeContact({ geometry, tips, bind, bones, spots, solve, rig })
     loose = makeLoose(list, bind, bones, rig, contact)
     solve(shown)
     loose.update(0, HOME)
@@ -87,12 +87,13 @@ export function makeFigure(id) {
   const at = new Vector3(), next = newPose(), shown = newPose(), off = newPose(), act = newPose(), off2 = newPose()
   const calls = { phase: 0, speed: 0, st, J, t: 0, age: 0, side: 1, hit: NONE, calm: false }
   const struck = {}, flown = { kind: '', age: -1, floor: 0, sunk: 0, side: 1, calm: false }
-  let move = null, age = 0, landed = 9, side = 1, lean = 0, turn = 0, now = 0, blink = 1.5, wait = 0
+  let move = null, age = 0, landed = 9, side = 1, lean = 0, turn = 0, now = 0, blink = 1.5, glum = 9
 
   const own = moves.OWN[id], rounds = own.filter((x) => typeof x === 'number')
   const total = rounds.reduce((a, d) => a + d + REST, 0) + 1.4
 
   function waiting() {
+    if (calls.sore) { moves.sore(next, calls); return }
     moves.idle(next, calls)
     let t = (age - 0.55) % total
     if (t < 0) return
@@ -128,13 +129,14 @@ export function makeFigure(id) {
     for (let i = 0; i < 2; i++) if (!next.arm[i].hold) { const a = next.arm[i], b = shown.arm[i]; a.hx = b.hx; a.hy = b.hy; a.hz = b.hz }
   }
 
-  const seen = { spots, at, scale: J.high / 1.55 }
+  const crown = new Vector3(), seen = { spots, at, crown, scale: J.high / 1.55 }
   const figure = {
     root, ready, get here() { return !!mesh }, height: J.high, wide: FOLK[id].wide ?? 0.86, rim: look.edge, dust: aura.dust, spots,
     update(dt, { move: want = 'idle', speed = 0, t = 0, lean: toLean = 0, turn: toTurn = 0, powers = NONE, hit = NONE, scare = 0, sore = false } = {}) {
       now += dt
       age += dt
       landed += dt
+      glum += dt
       const kind = want === 'land' ? 'run' : want
       root.getWorldPosition(at)
       calls.speed = speed; calls.scare = scare; calls.sore = sore; calls.calm = calm.matches
@@ -165,6 +167,8 @@ export function makeFigure(id) {
       blend(shown, next, off, 1 - ease(age / (SOFT[want] ?? SOFT_HIT)))
       const over = crash && !!HITS[kind].card
       if (crash) { const k = 1 - ease(age / 0.014); for (const f in shown.face) shown.face[f] = next.face[f] + off.face[f] * k } // pain is quick
+      if (crash) glum = 0
+      else if (kind !== 'idle' && glum < 2) shown.face.smile = min(shown.face.smile, -0.25 + (shown.face.smile + 0.25) * ease(glum - 1)) // that was no fun
       if (scare > 0 && !crash) falls.scared(shown, scare)
 
       // Changing lanes and turning corners: the whole body goes along, the eyes first.
@@ -198,10 +202,13 @@ export function makeFigure(id) {
       hang?.(dt, spots, at, root.rotation.y, going)
       if (over && !NO_FLOOR[kind]) contact?.lay(-at.y, struck)
       seen.powers = powers; seen.move = kind; seen.speed = going; seen.landed = landed; seen.high = max(0, at.y)
+      seen.dizzy = min(1, shown.face.cross / 0.3)
+      if (seen.dizzy > 0) { crown.set(0, 0.165 * J.big, 0).applyQuaternion(spots.headQ).add(spots.head).applyMatrix4(rig.matrix); crown.y += 0.25 * J.big }
       aura.update(dt, seen)
     },
     saved() { aura.saved() },
     warm() { aura.warm() },
+    get smile() { return shown.face.smile }, // for the tests
     set lamp(v) { look.key = v },
     dispose() {
       gone = true

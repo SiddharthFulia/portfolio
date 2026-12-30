@@ -3,7 +3,7 @@
 // seen; everything that moves does so on the graphics card.
 import {
   BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, IcosahedronGeometry, InstancedBufferAttribute,
-  InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2,
+  InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2, Vector3,
 } from 'three'
 import { HITS } from './hits'
 
@@ -139,6 +139,51 @@ function makeWind() {
   return { mesh, u }
 }
 
+// ── stars that circle over a head that has been hit ─────────────────
+const STARS = 5
+function makeStars() {
+  const pos = [], star = [], idx = []
+  for (let i = 0; i < STARS; i++) {
+    const from = star.length / 2
+    pos.push(0, 0, 0)
+    star.push(i, 0)
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * PI * 2, r = k % 2 ? 0.5 : 1; pos.push(sin(a) * r, cos(a) * r, 0); star.push(i, 1) }
+    for (let k = 0; k < 10; k++) idx.push(from, from + 1 + ((k + 1) % 10), from + 1 + k)
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  g.setAttribute('star', new BufferAttribute(new Float32Array(star), 2))
+  g.setIndex(idx)
+  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uAt: { value: new Vector3() }, uWide: { value: 0.27 } }
+  const mesh = new Mesh(g, new ShaderMaterial({
+    uniforms: u,
+    vertexShader: `
+      attribute vec2 star; uniform float uTime, uIn, uWide; uniform vec3 uAt;
+      varying float vRim, vOdd;
+      void main() {
+        float a = star.x * ${((PI * 2) / STARS).toFixed(4)} + uTime * 4.6, odd = mod(star.x, 2.0);
+        vec3 p = uAt + vec3(cos(a), 0.16 * sin(a * 2.0 + uTime) + 0.12 * sin(a), sin(a)) * uWide * (0.55 + 0.45 * uIn);
+        vec4 at = modelViewMatrix * vec4(p, 1.0);
+        float turn = sin(uTime * 3.0 + star.x * 2.1) * 0.5, c = cos(turn), s = sin(turn);
+        at.xy += mat2(c, s, -s, c) * position.xy * uWide * (0.24 - 0.07 * odd) * uIn;
+        at.z += 0.02;
+        vRim = star.y; vOdd = odd;
+        gl_Position = projectionMatrix * at;
+      }`,
+    // a dark line round a bright star: it is seen before any background
+    fragmentShader: `
+      varying float vRim, vOdd;
+      void main() {
+        float w = fwidth(vRim);
+        vec3 c = mix(mix(vec3(1.0, 0.62, 0.05), vec3(1.0, 0.8, 0.35), vOdd), vec3(1.0, 0.95, 0.7), smoothstep(0.62, 0.0, vRim));
+        gl_FragColor = vec4(mix(c, vec3(0.13, 0.05, 0.02), smoothstep(0.76 - w, 0.76 + w, vRim)), 1.0);
+        ${END}
+      }`,
+  }))
+  mesh.frustumCulled = false
+  return { mesh, u }
+}
+
 // ── dust: puffs that stay where they were kicked up ─────────────────
 const PUFFS = 56
 function makeDust() {
@@ -197,7 +242,7 @@ export default function makeAura() {
   const parts = {}
   const need = (kind) => {
     if (!parts[kind]) {
-      parts[kind] = { shield: makeShell, magnet: makePull, boost: makeWind }[kind]()
+      parts[kind] = { shield: makeShell, magnet: makePull, boost: makeWind, stars: makeStars }[kind]()
       group.add(parts[kind].shell ?? parts[kind].mesh)
     }
     return parts[kind]
@@ -210,9 +255,9 @@ export default function makeAura() {
     group, dust: dust.u.uColor.value,
     saved() { if (parts.shield) { burst = 0.001; has.shield = 1 } },
     /** Makes and shows every part for one picture. */
-    warm() { for (const k of ['shield', 'magnet', 'boost']) { const { shell, mesh, u } = need(k); u.uIn.value = 1; (shell ?? mesh).visible = true } dust.mesh.visible = true },
-    /** powers { magnet, shield, boost, sprint }: seconds each still has, move, speed, spots of the rig, at (place in the world), high (above the floor) */
-    update(dt, { powers, move, speed, spots, at, high: y, landed, scale }) {
+    warm() { for (const k of ['shield', 'magnet', 'boost', 'stars']) { const { shell, mesh, u } = need(k); u.uIn.value = 1; (shell ?? mesh).visible = true } dust.mesh.visible = true },
+    /** powers { magnet, shield, boost, sprint }: seconds each still has, move, speed, spots of the rig, at (place in the world), high (above the floor), dizzy 0..1 with the crown of the head */
+    update(dt, { powers, move, speed, spots, at, high: y, landed, scale, dizzy, crown }) {
       time += dt
       spot.position.set(0, 0.012 - y, move === 'slide' ? 0.08 : 0)
       spot.scale.setScalar((move === 'slide' || move in HITS ? 1.5 : 1.05) * scale * (1 + y * 0.35))
@@ -239,6 +284,13 @@ export default function makeAura() {
           u.uIn.value = has[k] * waning
           if (k === 'boost') u.uColor.value.set(powers?.sprint && !powers.boost ? '#6fe05f' : '#ffc22e')
         }
+      }
+
+      if (dizzy > 0.01) need('stars')
+      if (parts.stars) {
+        const { mesh, u } = parts.stars
+        mesh.visible = dizzy > 0.01
+        if (mesh.visible) { u.uIn.value = min(1, dizzy * (1 + 0.5 * sin(min(1, dizzy) * PI))); u.uAt.value.copy(crown); u.uWide.value = 0.27 * scale; if (!calm.matches) u.uTime.value = time }
       }
 
       // dust: a little with every step, more on landing, a trail while sliding
