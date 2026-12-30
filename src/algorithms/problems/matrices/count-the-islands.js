@@ -63,7 +63,7 @@ export default {
     { name: 'A single column', in: { chart: ['#', '.', '#', '#'] } },
     { name: 'Land at the ends of two rows', in: { chart: ['..#', '#..', '..#'] } },
     { name: 'Two arms that touch along two cells', in: { chart: ['#.##', '####'] } },
-    { name: 'A spiral', in: { chart: ['#####', '....#', '###.#', '#...#', '#####'] } },
+    { name: 'A spiral', in: { chart: ['.###.', '...#.', '##.#.', '#..#.', '####.'] } },
   ],
   large: [100, 300],
   random(r, n) {
