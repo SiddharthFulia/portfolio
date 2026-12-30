@@ -43,6 +43,7 @@ import { LuxeLoader } from '../components/loaders'
 import { useSiteTheme, cssVar, cssRgb, currentTheme } from '../components/redesign/theme'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { Arrive, Roll } from '../components/redesign/motion'
+import { plain, readAnswer, UNREADABLE } from '../lib/plainError'
 import '../styles/bench.css'
 
 // Reduced-motion — evaluated once at module load. Every fancy animation
@@ -1514,7 +1515,7 @@ export default function Pathfinding() {
       } catch (e) {
         console.error(e)
         if (!cancelled) {
-          setErrMsg(e.message || String(e))
+          setErrMsg(plain(e.message || String(e)))
           setStatus('error')
         }
       }
@@ -1554,8 +1555,8 @@ export default function Pathfinding() {
         fetch(`${BE}${ENDPOINTS.CITY_GRAPHS}/${slug}/graph.json.gz`, {
           headers: { 'Accept': 'application/json' },
         }).then((r) => {
-          if (!r.ok) throw new Error(`graph fetch failed: ${r.status}`)
-          return r.json()
+          if (!r.ok) throw new Error(`HTTP ${r.status}`)
+          return readAnswer(r)
         }),
       ])
       if (isCancelled()) return
@@ -1563,8 +1564,8 @@ export default function Pathfinding() {
       // moved past the network wait and are now inflating the payload.
       setLoadStage(1)   // decode
       const meta = metaRes?.data
-      if (!meta) throw new Error('Empty meta payload')
-      if (!graph || !graph.nodes || !graph.edges) throw new Error('Empty graph payload')
+      if (!meta) throw new Error(UNREADABLE)
+      if (!graph || !graph.nodes || !graph.edges) throw new Error(UNREADABLE)
       const { nodes, adj } = inflateGraph(graph)
       const revAdj = buildReverseAdj(adj)
       const bbox = parseBbox(meta.bbox)
@@ -1591,7 +1592,7 @@ export default function Pathfinding() {
       installCity(slug, entry)
     } catch (e) {
       console.error(e)
-      setErrMsg(e.message || String(e))
+      setErrMsg(plain(e.message || String(e)))
       setStatus('error')
     }
   }

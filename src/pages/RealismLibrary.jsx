@@ -22,6 +22,7 @@ import saveVideo from "../components/aiVideo/saveVideo";
 import { Arrive, Roll } from "../components/redesign/motion";
 import "../styles/video-studio.css";
 import { followText } from "../components/effects/follow-text";
+import { plain, readAnswer } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";   // local in-flight tracker, same key Realism uses
@@ -69,7 +70,7 @@ export default function RealismLibrary() {
     setRefreshing(true); setError(null);
     try {
       const res = await fetch(`${BE_URL}/api/realism/list`, { headers: vaultHeaders() });
-      const body = await res.json();
+      const body = await readAnswer(res);
       if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
       setItems(body?.data?.items || []);
       // Show in-flight history entries whose jobId isn't yet on the
@@ -91,7 +92,7 @@ export default function RealismLibrary() {
         } catch {}
       }));
       setInFlight(pending);
-    } catch (e) { setError(e.message); }
+    } catch (e) { setError(plain(e.message)); }
     finally { setLoading(false); setRefreshing(false); }
   };
 

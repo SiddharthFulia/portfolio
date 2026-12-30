@@ -13,6 +13,7 @@ import EmptyState from '../redesign/studio/EmptyState'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import Player from '../studio/Player'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
+import { unparsed } from '../../lib/plainError'
 
 const STATES = [
   { key: 'completed', label: 'Finished' },
@@ -165,7 +166,7 @@ function Clip({ job, selecting, checked, onToggle, onDelete }) {
           {job.status === 'processing' ? 'Being made, watch it' : 'In line'}
         </Link>
       ) : job.status === 'failed' ? (
-        <p className="line-clamp-3 text-sm leading-relaxed st-bad" title={job.error}>{job.error || 'It failed without a reason.'}</p>
+        <p className="line-clamp-3 text-sm leading-relaxed st-bad" title={unparsed(job.error)}>{unparsed(job.error) || 'It failed without a reason.'}</p>
       ) : <Link to={page} className="inline-flex min-h-[44px] items-center font-semibold text-accent">Open its page</Link>}
 
       <p className="st-note mt-3">{what}</p>

@@ -5,6 +5,7 @@ import { ytdlFileUrl } from '../../api/ai'
 import { Roll } from '../redesign/motion'
 import { Button, WorkerWait } from '../ui'
 import { videoId } from './Screen'
+import { unparsed } from '../../lib/plainError'
 import './ytdl.css'
 
 export const fmtBytes = (n) => {
@@ -22,7 +23,7 @@ const fmtQuality = ({ format, quality }) => (!quality ? null : format === 'mp3' 
 // yt-dlp's error lines are noisy ("ERROR: [youtube] ID: Sign in to confirm…").
 // The known ones get a sentence of their own, the rest is shown without the noise.
 const reason = (raw) => {
-  const text = String(raw || '').trim()
+  const text = unparsed(String(raw || '')).trim()
   if (!text) return ['Download failed', '']
   if (/Sign in to confirm you.?re not a bot/i.test(text)) return ['YouTube blocked the request', 'This video is limited by age, region or membership, and the server cannot pass that. Open the link in your browser to see which one it is.']
   if (/Video unavailable/i.test(text)) return ['The video is gone', 'YouTube says it was removed or is private.']

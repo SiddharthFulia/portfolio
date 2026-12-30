@@ -9,6 +9,7 @@
 
 import { get, post, del } from '../../api/request'
 import { ENDPOINTS } from '../../api/endpoints'
+import { readAnswer, unparsed } from '../../lib/plainError'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -61,7 +62,7 @@ async function readError(res, fallback) {
   let msg = fallback
   try {
     const b = await res.json()
-    if (b?.message) msg = b.message
+    if (b?.message) msg = unparsed(b.message)
     else if (b?.error) msg = b.error
   } catch {}
   const err = new Error(msg)
@@ -80,7 +81,7 @@ export async function enrollFace(name, files) {
     body: fd,
   })
   if (!res.ok) throw await readError(res, `Enrollment failed: ${res.status}`)
-  return unwrap(await res.json())
+  return unwrap(await readAnswer(res))
 }
 
 // One 4MB slice of the source video. Chunk index/count ride headers per
@@ -100,5 +101,5 @@ export async function uploadChunk(sessionId, chunk, index, total, filename) {
     body: fd,
   })
   if (!res.ok) throw await readError(res, `Chunk ${index + 1}/${total} failed: ${res.status}`)
-  return unwrap(await res.json())
+  return unwrap(await readAnswer(res))
 }

@@ -17,6 +17,7 @@ import { Button } from '../../ui'
 import LineChart from './charts/LineChart'
 import { hourLabel } from './ApisOverview'
 import { notice } from '../../../lib/notice'
+import { readAnswer } from '../../../lib/plainError'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -144,7 +145,7 @@ export default function ApiDetailPane({ endpoint, hours = [], onBack }) {
       const contentType = res.headers.get('content-type') || ''
       let body
       if (contentType.includes('application/json')) {
-        body = await res.json()
+        body = await readAnswer(res)
       } else {
         const text = await res.text()
         body = { _raw: text.slice(0, 4000) }

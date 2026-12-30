@@ -27,6 +27,7 @@ import { FuelReport, OneFission } from '../components/chernobyl/FuelReport'
 import { useAccidentReplay, ReplayPanel, ReplayCaption } from '../components/chernobyl/AccidentReplay'
 import { ChernobylFx, DangerOverlay, AlarmLamp, useGeiger } from '../components/chernobyl/DangerEffects'
 import { HELP, Sym, Tex } from '../components/chernobyl/tex'
+import { plain, readAnswer } from '../lib/plainError'
 import '../styles/bench.css'
 
 // URL-safe numeric serialize (trim trailing zeros) so ?rod=60 stays clean.
@@ -64,7 +65,7 @@ async function callSimulate(body, signal) {
     const err = new Error(msg); err.status = res.status
     throw err
   }
-  return res.json()
+  return readAnswer(res)
 }
 
 async function callAz5(body, signal) {
@@ -80,13 +81,13 @@ async function callAz5(body, signal) {
     const err = new Error(msg); err.status = res.status
     throw err
   }
-  return res.json()
+  return readAnswer(res)
 }
 
 async function fetchScenarios(signal) {
   const res = await fetch(`${BE_URL}/api/chernobyl/scenarios`, { signal })
   if (!res.ok) return null
-  return res.json()
+  return readAnswer(res)
 }
 
 // ─── Preset scenarios (local UI-side; matches the BE presets) ──
@@ -293,7 +294,7 @@ export default function Chernobyl() {
       setRuns((n) => n + 1)
       setRolls((n) => n + 1)
     } catch (e) {
-      setBeError(`${e?.message || 'The server did not answer'}. You see the browser version instead.`)
+      setBeError(`${(plain(e?.message) || 'The server did not answer').replace(/\.$/, '')}. You see the browser version instead.`)
       setData(fallbackSeries({ rod, flow, power: powerSet, xenon: xenon0, duration, dt, scenario }))
     } finally {
       setBeLoading(false)
@@ -314,7 +315,7 @@ export default function Chernobyl() {
       setRuns((n) => n + 1)
       setRolls((n) => n + 1)
     } catch (e) {
-      setBeError(`${e?.message || 'The server did not answer'}. You see the browser version instead.`)
+      setBeError(`${(plain(e?.message) || 'The server did not answer').replace(/\.$/, '')}. You see the browser version instead.`)
       const s = SCENARIOS['az5-scram']
       setData(fallbackSeries({ ...s, duration: 60, dt: 0.05, scenario: 'az5-scram' }))
     } finally {

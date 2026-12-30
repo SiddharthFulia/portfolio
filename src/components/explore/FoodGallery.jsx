@@ -15,6 +15,7 @@ import Tile from './Tile'
 import { DrawnDish, DrawnPart } from './drawn'
 import { pictureReady } from './pictureReady'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { readAnswer } from '../../lib/plainError'
 import './explore.css'
 
 const API = 'https://www.themealdb.com/api/json/v1/1'
@@ -27,7 +28,7 @@ const DOWN = { error: 'Recipe service is temporarily unavailable' }
 const list = async (url, signal) => {
   const res = await fetch(`${API}${url}`, { signal })
   if (!res.ok) return { error: `Error ${res.status}` }
-  const data = await res.json()
+  const data = await readAnswer(res)
   return { items: Array.isArray(data?.meals) ? data.meals : [], done: true }
 }
 const oneAtRandom = (signal) => fetch(`${API}/random.php`, { signal }).then((r) => r.json()).then((d) => d?.meals?.[0] || null).catch(() => null)

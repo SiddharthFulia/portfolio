@@ -3,6 +3,7 @@
 import { progressOf } from '../../lib/jobProgress'
 import { Fill, Roll } from '../redesign/motion'
 import { plainLog } from './logText'
+import { unparsed } from '../../lib/plainError'
 import '../../styles/video-studio.css'
 
 const STATE = {
@@ -14,7 +15,7 @@ const STATE = {
 export default function JobTile({ job }) {
   const { word, hue } = STATE[job.status] || { word: job.status, hue: STATE.queued.hue }
   const { pct, step } = job.status === 'processing' ? progressOf(job) : { pct: null, step: '' }
-  const note = job.status === 'failed' ? job.error || 'No reason was given.' : plainLog(job.progressMessage) || step
+  const note = job.status === 'failed' ? unparsed(job.error) || 'No reason was given.' : plainLog(job.progressMessage) || step
   return (
     <span data-theme="dark" className="vs-job-wait" style={{ '--hue': hue }}>
       {pct != null && <span aria-hidden className="mo-frames absolute inset-0 opacity-30"><Fill pct={pct} className="bg-accent-cyan" /></span>}

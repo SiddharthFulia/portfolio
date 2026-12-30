@@ -12,6 +12,7 @@ import { watchJob } from "../lib/jobWatcher";
 import { Button } from "../components/ui";
 import { workerForProvider } from "../lib/workerStatus";
 import { Facts, Film, JobLog, JobStage } from "../components/aiVideo/JobParts";
+import { plain, readAnswer } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";
@@ -42,14 +43,14 @@ export default function RealismJob() {
   const fetchOnce = async () => {
     try {
       const res = await fetch(`${BE_URL}/api/ai-video/status/${jobId}`, { headers: vaultHeaders() });
-      const body = await res.json();
+      const body = await readAnswer(res);
       if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
       const r = body?.data || body;
       setRow(r);
       if (Array.isArray(r?.logs)) setLogs(r.logs);
       setErr(null);
       return r;
-    } catch (e) { setErr(e.message); return null; }
+    } catch (e) { setErr(plain(e.message)); return null; }
   };
 
   // SSE-first watcher (3s poll fallback) — same video-lane events the
@@ -59,7 +60,7 @@ export default function RealismJob() {
     pollRef.current = watchJob(jobId, {
       fetchStatus: async () => {
         const res = await fetch(`${BE_URL}/api/ai-video/status/${jobId}`, { headers: vaultHeaders() });
-        const body = await res.json();
+        const body = await readAnswer(res);
         if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
         return body?.data || body;
       },
@@ -71,7 +72,7 @@ export default function RealismJob() {
         if (Array.isArray(r.logs)) setLogs(r.logs);
         setErr(null);
       },
-      onError: (msg) => { pollRef.current = null; setErr(msg); },
+      onError: (msg) => { pollRef.current = null; setErr(plain(msg)); },
     });
     return () => { if (pollRef.current) { pollRef.current(); pollRef.current = null; } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,7 +127,7 @@ export default function RealismJob() {
             <>
               <JobStage film message={row?.progressMessage || row?.message} worker={worker} working={status === "processing"} sign={`${logs.length}${row?.progressMessage}`} />
               <div className="mt-5"><Facts facts={facts} /></div>
-              {err && <p role="status" className="mt-4 text-[15px] text-ink-1 break-words">Live updates stopped: {err}. Refresh to check again.</p>}
+              {err && <p role="status" className="mt-4 text-[15px] text-ink-1 break-words">Live updates stopped: {err.replace(/\.$/, '')}. Refresh to check again.</p>}
             </>
           )}
         </section>

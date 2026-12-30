@@ -49,6 +49,7 @@ import { useLenis } from "../components/redesign/motion/SmoothScroll";
 import { Arrive, Result, send } from "../components/redesign/motion";
 import "../styles/video-studio.css";
 import { followText } from "../components/effects/follow-text";
+import { readAnswer, unparsed } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -174,7 +175,7 @@ export default function Realism() {
               if (top.saved) setStatus({ state: "completed", videoUrl: url, progressMessage: "Saved to library." });
               else saveToLibrary(top.jobId, url); // it finished while this tab was closed
             } else if (row.status === "failed") {
-              setStatus({ state: "failed", progressMessage: row.error || "The worker gave no reason" });
+              setStatus({ state: "failed", progressMessage: unparsed(row.error) || "The worker gave no reason" });
             } else {
               setStatus({ state: row.status || "processing", progressMessage: row.progressMessage || "Picked up where you left off." });
               beginPoll(top.jobId);
@@ -220,7 +221,7 @@ export default function Realism() {
         headers: { "Content-Type": "application/json", ...vaultHeaders() },
         body: JSON.stringify({ base, lens, lighting, grain, tone, motion }),
       });
-      const body = await res.json();
+      const body = await readAnswer(res);
       if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
       setEnrichResult(body?.data || body);
     } catch (err) {
@@ -247,7 +248,7 @@ export default function Realism() {
       // it starts with `data:image/` and forwards to Cloudinary.
       body: JSON.stringify({ dataUrl }),
     });
-    const body = await res.json();
+    const body = await readAnswer(res);
     if (!res.ok) throw new Error(body?.message || "The picture could not be uploaded");
     // postUploadSourceImage returns { url, publicId, bytes, width, height, format }
     // wrapped in the standard `{ status, data }` envelope.
@@ -302,7 +303,7 @@ export default function Realism() {
         headers: { "Content-Type": "application/json", ...vaultHeaders() },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
+      const data = await readAnswer(res);
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
       const newJobId = data?.data?.jobId || data?.data?.videoId;
       if (!newJobId) throw new Error("The server gave no job number");
@@ -357,7 +358,7 @@ export default function Realism() {
     pollRef.current = watchJob(id, {
       fetchStatus: async () => {
         const res = await fetch(`${BE_URL}/api/ai-video/status/${id}`, { headers: vaultHeaders() });
-        const body = await res.json();
+        const body = await readAnswer(res);
         if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
         return body?.data || body;
       },
@@ -377,7 +378,7 @@ export default function Realism() {
           saveToLibrary(id, finalUrl);
         } else if (row?.status === "failed") {
           pollRef.current = null;
-          setStatus({ state: "failed", progressMessage: row.error || "The worker gave no reason" });
+          setStatus({ state: "failed", progressMessage: unparsed(row.error) || "The worker gave no reason" });
         } else {
           setStatus((prev) => ({
             ...(prev || {}),

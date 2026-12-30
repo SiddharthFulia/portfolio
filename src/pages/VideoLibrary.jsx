@@ -36,6 +36,7 @@ import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import EmptyState from "../components/redesign/studio/EmptyState";
 import FinishedList from "../components/editor/FinishedList";
 import { followText } from "../components/effects/follow-text";
+import { plain, readAnswer } from '../lib/plainError';
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -83,14 +84,14 @@ export default function VideoLibrary() {
     setError(null);
     try {
       const res = await fetch(`${BE_URL}/api/edit/list`, { headers: vaultHeaders() });
-      const body = await res.json();
+      const body = await readAnswer(res);
       if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
       const list = body?.data?.items || [];
       setItems(list);
       // rows that are gone can't stay selected
       setSelected((s) => new Set(list.filter((it) => s.has(it.id)).map((it) => it.id)));
     } catch (e) {
-      setError(e.message || "Failed to load");
+      setError(plain(e.message) || "The list did not load. Try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -127,7 +128,7 @@ export default function VideoLibrary() {
         body:    fd,
         headers: { ...vaultHeaders() },
       });
-      const body = await res.json();
+      const body = await readAnswer(res);
       if (!res.ok) throw new Error(body?.message || `Import failed: ${res.status}`);
       notice.success(`Imported ${baseName}`);
       fetchList();

@@ -31,6 +31,7 @@ import ReactMarkdown from 'react-markdown'
 import { Button } from '../ui'
 import { notice } from '../../lib/notice'
 import { parseTable, splitBlocks, splitRow } from '../swarm/lib/blocks'
+import { readAnswer } from '../../lib/plainError'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 const STORAGE_KEY = 'sid-oracle-thread-v1'
@@ -289,7 +290,7 @@ export default function AgentsTab() {
         setCtxError(msg)
         return
       }
-      const body = await res.json()
+      const body = await readAnswer(res)
       setContext(body?.context || body?.data || body)
     } catch (e) {
       setCtxError(e?.message || 'Snapshot failed')
