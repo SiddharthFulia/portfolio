@@ -98,11 +98,11 @@ export default function makeWheels(sfx) {
         g.strokeStyle = '#2a1602'; g.lineWidth = c * 0.05; g.beginPath(); g.moveTo(-c, -c); g.lineTo(c, c); g.stroke(); g.strokeStyle = GOLD[1]; g.lineWidth = c * 0.024; g.stroke()
         g.restore()
         g.strokeStyle = brass(g, -q / 2, -q / 2, q / 2, q / 2); g.lineWidth = c * 0.026; pane(g); g.stroke()
-        const tall = Math.max(11, c * 0.325)
+        const tall = Math.max(11, c * 0.325), edge = c * (c < 30 ? 0.045 : 0.085) // two sums need all the room of a small plate
         g.textBaseline = 'alphabetic'; g.font = `700 ${tall}px ${FACE}`
         for (const [down, one] of parts.entries()) {
           if (!one) continue
-          const tone = one.state === 'done' ? '#2c1802' : '#fffaf0', x = down ? -q / 2 + c * 0.085 : q / 2 - c * 0.085, y = down ? q / 2 - c * 0.08 : -q / 2 + tall * 0.72 + c * 0.09
+          const tone = one.state === 'done' ? '#2c1802' : '#fffaf0', x = down ? -q / 2 + edge : q / 2 - edge, y = down ? q / 2 - edge : -q / 2 + tall * 0.72 + edge
           g.textAlign = down ? 'left' : 'right'
           if (one.state !== 'done') { g.fillStyle = 'rgba(0,14,8,0.8)'; g.fillText(one.sum, x, y + c * 0.02) }
           g.fillStyle = tone; g.fillText(one.sum, x, y)
@@ -167,6 +167,7 @@ export default function makeWheels(sfx) {
         if (o.d) put(g, made.digit(o.d, tone), x, y + way * (q - e))
         g.restore()
       } else if (o.d) put(g, made.digit(o.d, tone), x, y)
+      else if (s.lead?.i === i) { g.globalAlpha = 0.36; put(g, made.digit(s.lead.digit, tone), x, y); g.globalAlpha = 1 } // the first lesson shows what to press
       else if (s.marks.p[i]) {
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${Math.max(9, c * 0.24)}px ${FACE}`; g.fillStyle = '#4a3410'
         for (let d = 1; d < 10; d++) if (s.marks.p[i] & (1 << d)) g.fillText(d, x + (((d - 1) % 3) - 1) * q * 0.29, y + (Math.floor((d - 1) / 3) - 1) * q * 0.285 + c * 0.015)
