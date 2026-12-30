@@ -23,20 +23,21 @@ const cat = (id, label) => ({
 
 /**
  * The shelves, in reading order. On a wide screen a row holds five tools, and
- * the order below fills the rows: 2+3, 5, 3+2, 1+4, 5, 3+2, 1.
+ * the order below fills every row: 2+2+1, 5, 3+2, 1+4, 5, 3+2. A seventh row
+ * would push the drawers off the screen of most laptops: 30 places are the limit.
  */
 export const SHELVES = [
   ai("Chat", "chat"),
   ai("Edit video", "video", false),
+  ai("Image", "image"),
   ai("Make video", "video"),
   ai("3D", "3d"),
   ai("Vision", "vision"),
-  ai("Image", "image"),
+  ai("Audio", "audio"),
   cat("game", "Hand gestures"),
   cat("eng", "Engineered"),
   cat("sim", "Simulations"),
   cat("tool", "Toolbox"),
-  ai("Audio", "audio"),
 ];
 
 /**

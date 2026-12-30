@@ -172,7 +172,7 @@
   .wb-shelves .wb-what { font-size: 12.5px; }
 }
 
-@media (min-width: 1200px) and (max-width: 1399.98px) {
+@media (min-width: 1200px) and (max-width: 1559.98px) {
   .wb-shelves .wb-tool, .wb-shelves .wb-label { padding-inline: 9px; }
   .wb-shelves .wb-name { font-size: 16px; }
 }

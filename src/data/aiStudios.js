@@ -141,7 +141,6 @@ export const AI_STUDIOS = [
         id: "archive",
         name: "Archive",
         what: "Your exported videos",
-        shelf: "Edit video",
         path: "/ai/video/edit/library",
         match: ["/ai/video/edit/library"],
         parent: "splice",
@@ -220,7 +219,7 @@ export const AI_STUDIOS = [
       {
         id: "splat",
         name: "Splat",
-        what: "Walk through 3D scans",
+        what: "Walk in 3D scans",
         path: "/ai/3d/splat",
         match: ["/ai/3d/splat"],
         blurb: "Walk through a real place captured in 3D.",

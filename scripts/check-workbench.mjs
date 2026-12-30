@@ -66,6 +66,7 @@ const NOT_IN_FOOTER = {
   '/chess-classic': 'part of the Algorithms drawer',
   '/simple-game': 'part of the Algorithms drawer',
   '/ai/video/realism/library': 'opened from Realism',
+  '/ai/video/edit/library': 'part of Splice, which links to it',
   '/deepfake': 'behind the vault password: has its own strip on the home page',
   '/settings': 'behind the vault password: has its own strip on the home page',
 }
