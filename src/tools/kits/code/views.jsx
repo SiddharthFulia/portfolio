@@ -2,6 +2,7 @@
 // text in them is plain text to React, whatever the visitor typed.
 import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import { TextOut } from "../../parts/Answer";
+import { CopyButton } from "../../parts/actions";
 import "./code.css";
 
 const HUES = ["var(--cat-eng)", "var(--cat-ai)", "var(--cat-game)", "var(--cat-tool)", "var(--cat-sim)", "#fb8a5c", "#6ea8fe"];
@@ -157,7 +158,16 @@ function Weights({ list }) {
   );
 }
 
-const VIEWS = { Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
+function Commands({ list, box }) {
+  return (
+    <>
+      <ul className="cd-commands">{list.map(([name, line]) => <li key={name}><span>{name}</span><code>{line}</code><CopyButton text={line} variant="subtle" label="" aria-label={`Copy ${line}`} /></li>)}</ul>
+      {box && <TextOut {...box} />}
+    </>
+  );
+}
+
+const VIEWS = { Commands, Bytes, Pieces, Checks, Token, Letters, Fits, Places, Table, Verdict, Keeps, Snippets, CodeBox: TextOut, Octets, BitRows, Weights };
 export default function View({ what, ...props }) {
   const Shape = VIEWS[what];
   return <Shape {...props} />;

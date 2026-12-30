@@ -1,7 +1,7 @@
 // One page out of HTML, CSS and JavaScript: for the frame, and to save.
 export const START = {
   html: "<h1>Tea timer</h1>\n<button id=\"start\">Start</button>\n<p id=\"out\">Three minutes are best.</p>",
-  css: "body {\n  display: grid;\n  place-content: center;\n  gap: 1rem;\n  min-height: 90vh;\n  font: 18px system-ui;\n  text-align: center;\n  background: linear-gradient(160deg, #fff3d6, #ffd9c7);\n  color: #40211a;\n}\n\nbutton {\n  border: 0;\n  border-radius: 99px;\n  padding: 0.7em 1.6em;\n  font: inherit;\n  font-weight: 600;\n  color: #fff;\n  background: #c2410c;\n}",
+  css: "body {\n  display: grid;\n  place-content: center;\n  gap: 1rem;\n  min-height: 100vh;\n  margin: 0;\n  font: 18px system-ui;\n  text-align: center;\n  background: linear-gradient(160deg, #fff3d6, #ffd9c7);\n  color: #40211a;\n}\n\nbutton {\n  border: 0;\n  border-radius: 99px;\n  padding: 0.7em 1.6em;\n  font: inherit;\n  font-weight: 600;\n  color: #fff;\n  background: #c2410c;\n}",
   js: "const out = document.querySelector(\"#out\");\nlet left = 0;\n\ndocument.querySelector(\"#start\").addEventListener(\"click\", () => {\n  left = 180;\n  console.log(\"Started with\", left, \"seconds\");\n});\n\nsetInterval(() => {\n  if (left > 0) {\n    left -= 1;\n    out.textContent = `${left} seconds left`;\n  }\n}, 1000);",
 };
 // Tells the page outside what the console says. The frame has no other way out.

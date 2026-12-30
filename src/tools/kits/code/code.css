@@ -31,6 +31,12 @@
 .cd-key span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 0.45rem; border-radius: 4px; background: var(--h); }
 
 /* Characters: a list with every one named, and tables to press */
+.cd-commands { display: grid; gap: 0.7rem; }
+.cd-commands li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.4rem; }
+.cd-commands span { grid-column: 1 / -1; font-size: 0.9375rem; color: var(--text-2); }
+.cd-commands code { overflow-wrap: anywhere; border-radius: 10px; padding: 0.55rem 0.8rem; font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.5; background: rgb(var(--ink-1-c) / 0.055); }
+.cd-commands .ant-btn { min-width: 44px; min-height: 44px; }
+
 .cd-letters { display: grid; grid-auto-rows: max-content; gap: 0.35rem; max-height: 34rem; overflow: auto; }
 .cd-letters li { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 0.9rem; min-height: 3rem; border-radius: 12px; padding: 0.3rem 0.8rem 0.3rem 0.3rem; background: rgb(var(--ink-1-c) / 0.04); }
 .cd-letters li[data-hidden] { background: color-mix(in srgb, var(--rose) 13%, transparent); }
@@ -55,7 +61,8 @@
   /* what was pressed stays in sight under the table */
   .tl-bench > .tl-panel.cd-picked { order: 2; position: sticky; bottom: 0.6rem; z-index: 2; gap: 0.4rem; padding: 0.8rem 1rem; background: var(--surface-1); box-shadow: 0 -10px 40px rgb(0 0 0 / 0.22); }
   .cd-picked .cd-one-sign { width: 3.75rem; height: 3.75rem; border-radius: 14px; font-size: 2rem; }
-  .cd-picked .tl-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; }
+  .cd-picked .tl-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
+  .cd-picked .tl-rows :is(.ant-btn, .cd-row-copy) { font-size: 0.8125rem; }
   .cd-picked .tl-rows li { grid-template-columns: auto minmax(0, 1fr); min-height: 44px; gap: 0.4rem; border: 0; font-size: 0.875rem; }
   .cd-picked .cd-one .tl-actions { margin-top: 0.35rem; }
 }
@@ -216,7 +223,7 @@
 .cd-bit[data-on] { font-weight: 700; color: var(--text-1); }
 .cd-bit[data-on]:not([data-kind]) { color: var(--accent-ink); background: var(--accent); }
 .cd-bit[data-kind][data-on] { background: color-mix(in srgb, var(--h) 52%, transparent); }
-.cd-bit[data-kind="sign"], .cd-key [data-kind="sign"], .cd-sum [data-kind="sign"] { --h: var(--rose); }
+[data-kind="minus"] { --h: var(--rose); }
 [data-kind="power"] { --h: var(--cat-ai); }
 [data-kind="part"] { --h: var(--cat-tool); }
 .cd-exact { margin-top: 0.4rem; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: clamp(1.125rem, 3.6vw, 1.625rem); font-weight: 600; line-height: 1.35; }
@@ -226,10 +233,10 @@
 
 /* Lists to look things up in */
 .cd-ref { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0.6rem; }
-.cd-ref li { --c: 4.5rem; display: grid; grid-template-columns: var(--c) minmax(0, 1fr) auto; align-items: start; gap: 0.2rem 1rem; border-radius: 16px; padding: 0.9rem 0.5rem 0.9rem 1.1rem; background: color-mix(in srgb, var(--h) 8%, var(--surface-1)); }
+.cd-ref li { --c: 4.5rem; display: grid; grid-template-columns: var(--c) minmax(0, 1fr) auto; align-items: start; align-content: start; gap: 0.2rem 1rem; border-radius: 16px; padding: 0.9rem 0.5rem 0.9rem 1.1rem; background: color-mix(in srgb, var(--h) 8%, var(--surface-1)); }
 .cd-ref-code { overflow-wrap: anywhere; font-family: var(--font-mono); font-weight: 600; color: color-mix(in srgb, var(--h) 62%, var(--text-1)); }
 .cd-ref[data-kind="number"] .cd-ref-code { font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.cd-ref[data-kind="wide"] li { --c: 5.6rem; }
+.cd-ref[data-kind="wide"] li { --c: 7.4rem; }
 .cd-ref[data-kind="wide"] h3 { font-family: var(--font-mono); font-size: 0.9375rem; }
 .cd-ref[data-kind="keys"] li { --c: 8.5rem; }
 .cd-ref[data-kind="code"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 31rem), 1fr)); }
@@ -244,7 +251,7 @@
 .cd-ref p { font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
 .cd-ref-more { margin-top: 0.3rem; }
 .cd-ref .ant-btn { min-width: 44px; min-height: 44px; margin-block: -0.55rem; }
-@media (max-width: 479px) { .cd-ref[data-kind="keys"] li { --c: 6.5rem; } .cd-ref li { padding-left: 0.9rem; gap: 0.2rem 0.7rem; } }
+@media (max-width: 479px) { .cd-ref:is([data-kind="keys"], [data-kind="wide"]) li { --c: 6.5rem; } .cd-ref[data-kind="wide"] :is(.cd-ref-code, h3) { font-size: 0.875rem; } .cd-ref li { padding-left: 0.9rem; gap: 0.2rem 0.7rem; } }
 
 /* Selectors by weight */
 .cd-weights { display: grid; gap: 0.5rem; }
@@ -283,6 +290,12 @@
 .cd-keys kbd { display: inline-grid; place-items: center; min-width: 2.4rem; height: 2.4rem; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 9px; padding-inline: 0.6rem; font-family: var(--font-mono); font-size: 0.9375rem; background: var(--surface-1); }
 
 /* The playground and the picture of code */
+@media (min-width: 1000px) {
+  .cd-play { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cd-play .cd-editor, .cd-play .cd-frame { flex: 1 1 24rem; }
+}
+.cd-shoot .tl-area { min-height: 14rem; font-family: var(--font-mono); white-space: pre; overflow: auto; }
+.cd-modes-big { font-size: clamp(2.5rem, 8vw, 3.5rem); line-height: 1; }
 .tl-area.cd-editor { min-height: 22rem; margin-top: 1rem; font-family: var(--font-mono); font-size: 1rem; line-height: 1.6; white-space: pre; overflow: auto; tab-size: 2; }
 .cd-frame { width: 100%; height: clamp(20rem, 52vh, 34rem); border: 1px solid var(--line); border-radius: 14px; background: #fff; color-scheme: light; }
 .cd-console { display: grid; grid-auto-rows: max-content; min-height: 5rem; max-height: 14rem; overflow: auto; border-radius: 12px; padding: 0.5rem 0.8rem; background: rgb(var(--ink-1-c) / 0.055); }

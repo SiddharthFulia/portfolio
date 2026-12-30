@@ -39,8 +39,8 @@ export const redirectsMaker = {
   kind: "text",
   input: { label: "Old and new address, one pair in a line", demo: true, mono: true, sample: "/about-us.html /about\n/teas/black /shop/black-tea\n/blog/* /news/*\n/sale /offers 302" },
   fields: [
-    { id: "to", label: "For", type: "choice", options: [["apache", "Apache (.htaccess)"], ["nginx", "nginx"], ["netlify", "Netlify, Cloudflare Pages"], ["vercel", "Vercel"], ["next", "Next.js"]] },
-    { id: "code", label: "How", type: "choice", options: [["301", "301, for good"], ["302", "302, for now"], ["308", "308, for good, keeps POST"], ["307", "307, for now, keeps POST"]], hint: "Search engines move the page to its new address with 301 or 308." },
+    { id: "to", label: "For", type: "choice", list: true, options: [["apache", "Apache (.htaccess)"], ["nginx", "nginx"], ["netlify", "Netlify, Cloudflare Pages"], ["vercel", "Vercel"], ["next", "Next.js"]] },
+    { id: "code", label: "How", type: "choice", list: true, options: [["301", "301, for good"], ["302", "302, for now"], ["308", "308, for good, keeps POST"], ["307", "307, for now, keeps POST"]], hint: "Search engines move the page to its new address with 301 or 308." },
     { id: "https", label: "Also send http to https", type: "switch", when: (v) => v.to === "apache" },
     { id: "host", label: "www in front", type: "choice", options: [["as", "As it is"], ["www", "Always"], ["no", "Never"]], when: (v) => v.to === "apache" },
   ],

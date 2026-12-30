@@ -545,7 +545,7 @@ export default {
   ],
   "systemd-unit": [ // systemd.service(5), systemd.timer(5)
     { want: has("[Service]\nType=simple\nUser=shop\nWorkingDirectory=/srv/shop\nEnvironment=NODE_ENV=production\n", "ExecStart=/usr/bin/node /srv/shop/server.js\nRestart=on-failure", "[Install]\nWantedBy=multi-user.target") },
-    { with: { kind: "timer", when: "own", own: "Sun *-*-* 04:00:00" }, want: (r) => has("Type=oneshot")(r) && !/\[Install\]/.test(r.text) && /OnCalendar=Sun \*-\*-\* 04:00:00/.test(r.node.props.children.props.text) },
+    { with: { kind: "timer", when: "own", own: "Sun *-*-* 04:00:00" }, want: (r) => has("Type=oneshot")(r) && !/\[Install\]/.test(r.text) && /OnCalendar=Sun \*-\*-\* 04:00:00/.test(r.node.props.children.props.box.text) },
     { with: { env: "NOTE=100% \"tea\"" }, want: has('Environment="NOTE=100%% \\"tea\\""') },
     { with: { cmd: "node server.js" }, error: /whole path/ },
     { with: { cmd: "/bin/a | /bin/b" }, error: /no shell/ },

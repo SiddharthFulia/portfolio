@@ -21,7 +21,7 @@ function Bits({ bits, flip, kindOf, from }) {
     </div>
   );
 }
-const Rows = ({ list }) => <ul className="tl-rows">{list.map(([k, v, say]) => <li key={k}><span>{k}</span>{say ? <b>{v}</b> : <CopyButton text={v.replaceAll(/ (?=[\dA-F])/g, "")} label={v} variant="subtle" className="cd-row-copy" />}</li>)}</ul>;
+const Rows = ({ list }) => <ul className="tl-rows">{list.map(([k, v, say]) => <li key={k}><span>{k}</span>{say ? <b className="text-right">{v}</b> : <CopyButton text={v.replaceAll(/ (?=[\dA-F])/g, "")} label={v} variant="subtle" className="cd-row-copy" />}</li>)}</ul>;
 
 // ── Whole numbers ──────────────────────────────────────────────
 function Bases({ work }) {
@@ -62,7 +62,7 @@ function Bases({ work }) {
 export const numberBases = { kind: "page", start: { value: "202", base: "10", w: "16", own: 36 }, titleOf: (s) => s.value.slice(0, 40), Page: Bases };
 
 // ── Floating point ─────────────────────────────────────────────
-const PARTS = [["sign", "Sign"], ["power", "Exponent"], ["part", "Fraction"]];
+const PARTS = [["minus", "Sign"], ["power", "Exponent"], ["part", "Fraction"]];
 function Floats({ work }) {
   const { value, size: s, bits: own } = work.state, size = Number(s), [eb, fb, name] = FORMATS[size];
   const got = useMemo(() => { try { return { bits: own ? BigInt(`0x${own}`) : toBits(readReal(value), size) }; } catch (e) { return { error: saying(e) }; } }, [value, own, size]);
@@ -83,19 +83,19 @@ function Floats({ work }) {
           </>
         )}
         <h2 className="tl-label mt-6 mb-3">Press a bit to turn it round</h2>
-        <Bits bits={text} from={size - 1} kindOf={(i) => (i === 0 ? "sign" : i <= eb ? "power" : "part")} flip={(i) => put(bits ^ (1n << BigInt(size - 1 - i)))} />
+        <Bits bits={text} from={size - 1} kindOf={(i) => (i === 0 ? "minus" : i <= eb ? "power" : "part")} flip={(i) => put(bits ^ (1n << BigInt(size - 1 - i)))} />
         <p className="cd-key mt-4">{PARTS.map(([k, w]) => <span key={k} data-kind={k}>{w}</span>)}</p>
         <div className="tl-actions mt-4"><Button variant="ghost" onClick={() => put(bits + 1n)} disabled={f.kind === "infinite" || f.kind === "nan"}>One step on</Button><Button variant="ghost" onClick={() => put(bits - 1n)} disabled={f.kind === "zero" || f.kind === "nan"}>One step back</Button></div>
       </div>
       <div className="tl-bench" data-form>
         <div className="tl-panel">
           <h2 className="tl-label">How it is put together</h2>
-          {usual ? <p className="cd-sum"><span data-kind="sign">{f.neg ? "−1" : "+1"}</span> × 2<sup data-kind="power">{f.power}</sup> × <span data-kind="part">{lead === "1" ? (1 + frac) : frac}</span></p> : <p className="cd-sum">{f.exact}</p>}
+          {usual ? <p className="cd-sum"><span data-kind="minus">{f.neg ? "−1" : "+1"}</span> × 2<sup data-kind="power">{f.power}</sup> × <span data-kind="part">{lead === "1" ? (1 + frac) : frac}</span></p> : <p className="cd-sum">{f.exact}</p>}
           <ul className="tl-rows">{[["Sign", f.neg ? "1, below zero" : "0, above zero"], ["Exponent", usual ? `${f.e} − ${f.e ? f.bias : f.bias - 1} = ${f.power}` : String(f.e)], ["Fraction", `${f.f.toLocaleString("en-US")} of ${(1n << BigInt(fb)).toLocaleString("en-US")}`]].map(([k, v]) => <li key={k}><span>{k}</span><b>{v}</b></li>)}</ul>
         </div>
         <div className="tl-panel">
           <h2 className="tl-label">In other words</h2>
-          <Rows list={[["Shortest way to write it", shortest(bits, size)], ["Hex", `0x${bits.toString(16).toUpperCase().padStart(size / 4, "0")}`], ...(usual ? [["Distance to the next one", String(2 ** (f.power - fb))]] : [])]} />
+          <Rows list={[["Shortest way to write it", shortest(bits, size)], ["Hex", `0x${bits.toString(16).toUpperCase().padStart(size / 4, "0")}`], ...(usual ? [["Gap to the next one", String(2 ** (f.power - fb))]] : [])]} />
         </div>
       </div>
     </div>

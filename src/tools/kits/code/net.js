@@ -1,6 +1,6 @@
 // Addresses and networks, IPv4 and IPv6, as one big number each.
 import { problem } from "../../problem.js";
-import { count, lines, plural, quoted, show } from "./common.js";
+import { count, lines, plural, quoted, raised, show } from "./common.js";
 
 const two = (n) => 2n ** BigInt(n);
 const v4 = (s) => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s); if (!m || m.slice(1).some((x) => Number(x) > 255 || (x.length > 1 && x[0] === "0"))) return null; return m.slice(1).reduce((n, x) => n * 256n + BigInt(x), 0n); };
@@ -45,8 +45,7 @@ function readNet(s) {
 const SPECIAL = [["0.0.0.0/8", "This network, not for a device"], ["10.0.0.0/8", "Private, for networks at home and at work"], ["100.64.0.0/10", "Shared, between a provider and its customers"], ["127.0.0.0/8", "This device itself"], ["169.254.0.0/16", "Link local, given when no DHCP server answers"], ["172.16.0.0/12", "Private, for networks at home and at work"], ["192.0.2.0/24", "For examples in texts"], ["192.168.0.0/16", "Private, for networks at home and at work"], ["198.18.0.0/15", "For speed tests of devices"], ["198.51.100.0/24", "For examples in texts"], ["203.0.113.0/24", "For examples in texts"], ["224.0.0.0/4", "Multicast, to many at once"], ["255.255.255.255/32", "To everybody in this network"], ["240.0.0.0/4", "Reserved"],
   ["::/128", "No address yet"], ["::1/128", "This device itself"], ["::ffff:0:0/96", "An IPv4 address written as IPv6"], ["64:ff9b::/96", "An IPv4 address behind NAT64"], ["2001:db8::/32", "For examples in texts"], ["3fff::/20", "For examples in texts"], ["2001::/32", "Teredo tunnel"], ["2002::/16", "6to4 tunnel, no longer used"], ["fc00::/7", "Private, unique local"], ["fe80::/10", "Link local, only valid on this cable or Wi-Fi"], ["ff00::/8", "Multicast, to many at once"], ["2000::/3", "Public"]].map(([c, name]) => { const [a, p] = c.split("/"); const ip = readIp(a); return { bits: ip.bits, from: ip.n, prefix: Number(p), name }; });
 const kindOf = (ip) => SPECIAL.find((s) => s.bits === ip.bits && (ip.n & maskOf(s.prefix, s.bits)) === s.from)?.name ?? (ip.bits === 32 ? "Public" : "Not given out");
-const UP = (n) => String(n).replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
-const big = (n) => { if (n < 10n ** 13n) return n.toLocaleString("en-US"); const e = n.toString().length - 1; return `about ${Number(n / 10n ** BigInt(e - 3)) / 1000} × 10${UP(e)}`; };
+const big = (n) => { if (n < 10n ** 13n) return n.toLocaleString("en-US"); const e = n.toString().length - 1; return `about ${Number(n / 10n ** BigInt(e - 3)) / 1000} × 10${raised(e)}`; };
 
 // ── One network ────────────────────────────────────────────────
 export const subnetCalculator = {

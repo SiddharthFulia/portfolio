@@ -7,7 +7,12 @@ const Views = lazy(() => import("./views.jsx"));
 /** One of the pictures in views.jsx, for the `node` of an answer. */
 export const show = (what, props) => createElement(Suspense, { fallback: null }, createElement(Views, { what, ...props }));
 
+/** Commands to copy one by one, and a file that belongs to them. */
+export const commands = (list, box) => show("Commands", { list, box });
+
 export const lines = (t) => t.replace(/\r\n?/g, "\n").split("\n");
+/** 18 as ¹⁸, for a power. */
+export const raised = (n) => String(n).replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
 export const count = (n) => n.toLocaleString("en-US");
 export const plural = (n, one, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
 export const utf8 = (s) => new TextEncoder().encode(s);

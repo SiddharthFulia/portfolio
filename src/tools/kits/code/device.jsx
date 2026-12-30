@@ -35,7 +35,7 @@ function Modes({ work }) {
       </div>
       <div className="tl-bench" data-form>
         <div className="tl-panel" aria-live="polite">
-          <p className="cd-exact">{octal(n)}</p>
+          <p className="cd-exact cd-modes-big">{octal(n)}</p>
           <p className="cd-token">{dir ? "d" : "-"}{letters(n)}</p>
           <ul className="tl-rows">{sayMode(n, dir).map(([who, can]) => <li key={who}><span>{who} may</span><b>{can}</b></li>)}{[["In letters", symbolic(n)], ...(mask ? [[`umask for new ${dir ? "folders" : "files"}`, mask]] : [])].map(([k, v]) => <li key={k}><span>{k}</span><CopyButton text={v} label={v} variant="subtle" className="cd-row-copy" /></li>)}</ul>
           {warn && <Note className="mt-4">{warn}</Note>}

@@ -72,7 +72,7 @@ function Picture({ work }) {
   useEffect(() => { if (empty || !box.current) return; const c = drawCode(s, Number(s.scale)); c.setAttribute("role", "img"); c.setAttribute("aria-label", "Your code as a picture"); box.current.replaceChildren(c); setSize([c.width, c.height]); }, [s, empty]);
   const name = `${(s.title.trim() || "code").replace(/[^\w.-]+/g, "-")}.png`;
   return (
-    <div className="tl-bench">
+    <div className="tl-bench cd-shoot" data-form>
       <div className="tl-panel">
         <Fields fields={[
           { id: "code", label: "Code", type: "area", rows: 9, wide: true }, { id: "lang", label: "Language", type: "choice", options: LANGS }, { id: "title", label: "Name on top", type: "text", placeholder: "tea.js", when: (v) => v.bar },

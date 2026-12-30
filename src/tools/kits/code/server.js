@@ -1,7 +1,7 @@
 // Files for the machine a program runs on: images, compose files, SSH, systemd
 // and nginx. Versions are the ones that get updates at the end of 2026.
 import { problem } from "../../problem.js";
-import { lines, quoted, show } from "./common.js";
+import { commands, lines, quoted } from "./common.js";
 import { firstCommand, toYaml } from "./shell.js";
 
 const portOf = (s, what = "The port") => { const n = Number(String(s).trim()); if (!Number.isInteger(n) || n < 1 || n > 65535) problem(`${what} is a number from 1 to 65535.`); return n; };
@@ -35,7 +35,7 @@ export const dockerfileMaker = {
   compute(v) {
     if (/[^\w./-]/.test(v.kind === "static" ? v.out : v.kind === "rust" ? v.bin : "")) problem("A folder or a name may only have letters, digits, . / _ and - here.");
     const port = v.kind === "static" ? 80 : portOf(v.port), text = IMAGES[v.kind]({ ...v, port, start: v.start.trim() || (START[v.kind] ?? "").replace(":8000", `:${port}`) });
-    return { text: `# syntax=docker/dockerfile:1\n${text}`, label: "Dockerfile", lang: "docker", file: "Dockerfile", node: show("CodeBox", { text: `.git\n.gitignore\n.env\n.env.*\n*.log\nDockerfile\ncompose.yaml\nREADME.md\n${LEAVE[v.kind]}\n`, label: ".dockerignore", lang: "conf", file: "dockerignore.txt" }), rows: [["Build it", "docker build -t my-app ."], ["Run it", `docker run --rm -p ${port === 80 ? 8080 : port}:${port} my-app`]], note: v.kind === "static" ? "When the site changes its address without loading a page, nginx needs try_files as well. The nginx tool on this shelf writes it." : "Inside of a container the program has to listen on 0.0.0.0, not on 127.0.0.1. Otherwise nobody reaches it." };
+    return { text: `# syntax=docker/dockerfile:1\n${text}`, label: "Dockerfile", lang: "docker", file: "Dockerfile", node: commands([["Build it", "docker build -t my-app ."], ["Run it", `docker run --rm -p ${port === 80 ? 8080 : port}:${port} my-app`]], { text: `.git\n.gitignore\n.env\n.env.*\n*.log\nDockerfile\ncompose.yaml\nREADME.md\n${LEAVE[v.kind]}\n`, label: ".dockerignore", lang: "conf", file: "dockerignore.txt" }), note: v.kind === "static" ? "When the site changes its address without loading a page, nginx needs try_files as well. The nginx tool on this shelf writes it." : "Inside of a container the program has to listen on 0.0.0.0, not on 127.0.0.1. Otherwise nobody reaches it." };
   },
 };
 
@@ -66,7 +66,7 @@ export const composeMaker = {
     if (!Object.keys(env).length) delete app.environment;
     if (Object.keys(needs).length) app.depends_on = needs;
     const parts = [toYaml({ services }).replace(/\n(?= {2}\w)/g, "\n\n").replace("services:\n\n", "services:\n"), Object.keys(volumes).length ? toYaml({ volumes }) : ""].filter(Boolean);
-    return { text: parts.join("\n"), label: "compose.yaml", lang: "yaml", file: "compose.yaml", node: dot.length ? show("CodeBox", { text: `${dot.join("\n")}\n`, label: ".env", lang: "conf", file: "env.txt" }) : undefined, rows: [["Start it", "docker compose up -d"], ["See what it says", "docker compose logs -f app"], ["Stop it", "docker compose down"]], note: "In this network the services find each other by their names, so the database is db and not localhost." };
+    return { text: parts.join("\n"), label: "compose.yaml", lang: "yaml", file: "compose.yaml", node: commands([["Start it", "docker compose up -d"], ["See what it says", "docker compose logs -f app"], ["Stop it", "docker compose down"]], dot.length && { text: `${dot.join("\n")}\n`, label: ".env", lang: "conf", file: "env.txt" }), note: "In this network the services find each other by their names, so the database is db and not localhost." };
   },
 };
 
@@ -158,7 +158,7 @@ export const sshConfig = {
     if (v.alive) out.push("ServerAliveInterval 60", "ServerAliveCountMax 3");
     if (v.agent) out.push("ForwardAgent yes");
     const pub = v.key.trim() ? `${v.key.trim()}.pub` : "~/.ssh/id_ed25519.pub";
-    return { text: `${out.join("\n    ")}\n`, label: "For ~/.ssh/config", lang: "conf", file: "ssh-config.txt", rows: [["Connect", `ssh ${name}`], ["Copy a file there", `scp report.pdf ${name}:~/`], ["Make a key first", `ssh-keygen -t ed25519 -f ${v.key.trim() || "~/.ssh/id_ed25519"}`], ["Bring the key there", `ssh-copy-id -i ${pub} ${name}`]], note: "The file may only be readable for you: chmod 600 ~/.ssh/config. The first entry that fits wins, so general ones (Host *) belong at the end." };
+    return { text: `${out.join("\n    ")}\n`, label: "For ~/.ssh/config", lang: "conf", file: "ssh-config.txt", node: commands([["Connect", `ssh ${name}`], ["Copy a file there", `scp report.pdf ${name}:~/`], ["Make a key first", `ssh-keygen -t ed25519 -f ${v.key.trim() || "~/.ssh/id_ed25519"}`], ["Bring the key there", `ssh-copy-id -i ${pub} ${name}`]]), note: "The file may only be readable for you: chmod 600 ~/.ssh/config. The first entry that fits wins, so general ones (Host *) belong at the end." };
   },
 };
 
@@ -190,7 +190,7 @@ export const systemdUnit = {
     const out = ["[Unit]", `Description=${v.about.trim().replace(/\s+/g, " ") || name}`, "After=network-online.target", "Wants=network-online.target", "", "[Service]", `Type=${timer ? "oneshot" : "simple"}`, ...(user ? [`User=${user}`] : []), ...(dir ? [`WorkingDirectory=${dir}`] : []), ...env.map((e) => `Environment=${/[\s"'\\%$]/.test(e) ? `"${e.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/%/g, "%%")}"` : e}`), `ExecStart=${cmd.replace(/%/g, "%%")}`, ...(timer ? [] : ["Restart=on-failure", "RestartSec=5"]), ...(v.lock ? ["NoNewPrivileges=true", "PrivateTmp=true", "ProtectHome=true", "ProtectSystem=full"] : []), ...(timer ? [] : ["", "[Install]", "WantedBy=multi-user.target"])];
     const at = v.when === "own" ? v.own.trim() || problem("Write when, for example Mon..Fri *-*-* 09:30:00.") : TIMES[v.when];
     const plan = `[Unit]\nDescription=When ${name} runs\n\n[Timer]\nOnCalendar=${at}\nPersistent=true\nRandomizedDelaySec=60\n\n[Install]\nWantedBy=timers.target\n`, unit = `${name}.${timer ? "timer" : "service"}`;
-    return { text: `${out.join("\n")}\n`, label: `/etc/systemd/system/${name}.service`, lang: "conf", file: `${name}.service`, node: timer ? show("CodeBox", { text: plan, label: `/etc/systemd/system/${name}.timer`, lang: "conf", file: `${name}.timer` }) : undefined, rows: [["Read the new files", "sudo systemctl daemon-reload"], ["Start it, now and after every restart", `sudo systemctl enable --now ${unit}`], ["How it is doing", `systemctl status ${unit}`], ["What it says", `journalctl -u ${name} -f`]], note: v.lock && /^\/(home|root)\//.test(`${cmd} ${dir}`.replace(/.*?(\/(home|root)\/).*/, "$1")) ? "Something of it lies in a home folder, which ProtectHome hides. Move it to /srv, or switch off “Lock it in”." : timer ? "Persistent runs a missed time as soon as the machine is on again." : undefined };
+    return { text: `${out.join("\n")}\n`, label: `/etc/systemd/system/${name}.service`, lang: "conf", file: `${name}.service`, node: commands([["Read the new files", "sudo systemctl daemon-reload"], ["Start it, now and after every restart", `sudo systemctl enable --now ${unit}`], ["How it is doing", `systemctl status ${unit}`], ["What it says", `journalctl -u ${name} -f`]], timer && { text: plan, label: `/etc/systemd/system/${name}.timer`, lang: "conf", file: `${name}.timer` }), note: v.lock && /^\/(home|root)\//.test(`${cmd} ${dir}`.replace(/.*?(\/(home|root)\/).*/, "$1")) ? "Something of it lies in a home folder, which ProtectHome hides. Move it to /srv, or switch off “Lock it in”." : timer ? "Persistent runs a missed time as soon as the machine is on again." : undefined };
   },
 };
 
@@ -227,6 +227,6 @@ export const nginxConfig = {
     const block = (list) => `server {\n${list.map((l) => (l ? `    ${l}` : "")).join("\n")}\n}\n`, out = [];
     if (v.kind === "proxy" && v.ws) out.push("map $http_upgrade $connection_upgrade {\n    default upgrade;\n    ''      close;\n}\n");
     if (tls) { out.push(block(["listen 80;", "listen [::]:80;", `server_name ${names};`, `return 301 https://${host}$request_uri;`])); if (www) out.push(block(["listen 443 ssl;", "listen [::]:443 ssl;", "http2 on;", `server_name www.${host};`, "", `ssl_certificate /etc/letsencrypt/live/${host}/fullchain.pem;`, `ssl_certificate_key /etc/letsencrypt/live/${host}/privkey.pem;`, `return 301 https://${host}$request_uri;`])); out.push(block(["listen 443 ssl;", "listen [::]:443 ssl;", "http2 on;", ...site])); } else { if (www) out.push(block(["listen 80;", "listen [::]:80;", `server_name www.${host};`, `return 301 http://${host}$request_uri;`])); out.push(block(["listen 80;", "listen [::]:80;", ...site])); }
-    return { text: out.join("\n"), label: `/etc/nginx/conf.d/${host}.conf`, lang: "conf", file: `${host}.conf`, rows: [...(tls ? [["Get the certificate first", `sudo certbot certonly --nginx -d ${host}${www ? ` -d www.${host}` : ""}`]] : []), ["Look for mistakes", "sudo nginx -t"], ["Use it", "sudo systemctl reload nginx"]], note: tls ? "“http2 on” needs nginx 1.25.1 or newer. In older ones write listen 443 ssl http2 instead." : host === "localhost" ? undefined : "Without https everybody in between can read along." };
+    return { text: out.join("\n"), label: `/etc/nginx/conf.d/${host}.conf`, lang: "conf", file: `${host}.conf`, node: commands([...(tls ? [["Get the certificate first", `sudo certbot certonly --nginx -d ${host}${www ? ` -d www.${host}` : ""}`]] : []), ["Look for mistakes", "sudo nginx -t"], ["Use it", "sudo systemctl reload nginx"]]), note: tls ? "“http2 on” needs nginx 1.25.1 or newer. In older ones write listen 443 ssl http2 instead." : host === "localhost" ? undefined : "Without https everybody in between can read along." };
   },
 };

@@ -6,10 +6,10 @@ const read = (text) => { let group = ""; return text.trim().split("\n").flatMap(
 export const STATUS = read(`# 1xx Wait
 100|Continue|Send the rest of the request.|Clients and servers settle this among themselves.
 101|Switching Protocols|From here on it is another protocol, mostly WebSocket.|Good news when you open a WebSocket.
-102|Processing|Still working on it. From WebDAV and no longer used.|Nothing.
+102|Processing|Still working on it. From WebDAV and no longer used.|Nothing to do.
 103|Early Hints|The answer is not ready, but these files will be needed.|Lets a browser load fonts and styles sooner.
 # 2xx Done
-200|OK|It worked and here is the answer.|Nothing. This is the usual one.
+200|OK|It worked and here is the answer.|Nothing to do. This is the usual one.
 201|Created|Something new exists now. Location says where.|Answer a POST that makes something with it.
 202|Accepted|Taken in, but done later.|Ask again later whether it is finished.
 203|Non-Authoritative Information|A server in between changed the answer.|Rare. Look at proxies when the content looks odd.
@@ -24,7 +24,7 @@ export const STATUS = read(`# 1xx Wait
 301|Moved Permanently|It lives at the address in Location now, for good.|Change your links. A POST may turn into a GET, 308 keeps it.
 302|Found|It is at another address for the moment.|Use 303 after a form, or 307 to keep the method.
 303|See Other|Get the result from that address with GET.|The right answer after a form was sent.
-304|Not Modified|Your copy is still good.|Nothing. It saves the download.
+304|Not Modified|Your copy is still good.|Nothing to do. It saves the download.
 305|Use Proxy|No longer used, it was not safe.|Don't send it.
 307|Temporary Redirect|Elsewhere for now, with the same method and body.|For a POST that should stay a POST.
 308|Permanent Redirect|Elsewhere for good, with the same method and body.|As 301, but a POST stays a POST.

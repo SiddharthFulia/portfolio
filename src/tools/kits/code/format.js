@@ -89,7 +89,8 @@ export const formatHtml = {
   output: { label: "Tidy", file: "page.html", lang: "html", type: "text/html" },
   run(text, { indent }) {
     const { root, notes } = parseMarkup(text);
-    return { text: `${writer(text, { step: pad(indent) }).lines(root, "")}\n`, stats: [["Lines", count(text.split("\n").length)]], note: notes[0] ?? "Line ends are only added where a browser ignores them. Scripts, styles and pre stay as they are." };
+    const out = writer(text, { step: pad(indent) }).lines(root, "");
+    return { text: `${out}\n`, stats: [["Lines", count(out.split("\n").length)]], note: notes[0] ?? "Line ends are only added where a browser ignores them. Scripts, styles and pre stay as they are." };
   },
 };
 export const minifyHtml = {

@@ -1,7 +1,7 @@
 // Identifiers: made here with the random numbers of the browser, and read again.
 // UUID as in RFC 9562, ULID as in its specification, nanoid with its alphabet.
 import { problem } from "../../problem.js";
-import { count, hexOf, plural, show, utf8 } from "./common.js";
+import { count, hexOf, plural, raised, show, utf8 } from "./common.js";
 import { dayOf, fromNow } from "./when.js";
 
 const random = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -102,7 +102,7 @@ export const nanoidGenerator = {
     const list = Array.from({ length: many(n) }, () => pickSigns(signs, Number(length))), bits = Number(length) * Math.log2(signs.length);
     // Birthday problem: how many until the chance of a double is one percent
     const until = Math.sqrt(2 * Math.log(1 / 0.99)) * 2 ** (bits / 2), years = until / SECONDS / 31557600;
-    const say = (x) => (x >= 1e15 ? `10^${Math.floor(Math.log10(x))}` : x >= 1e12 ? `${Math.round(x / 1e12)} trillion` : x >= 1e9 ? `${Math.round(x / 1e9)} billion` : x >= 1e6 ? `${Math.round(x / 1e6)} million` : count(Math.round(x)));
+    const say = (x) => (x >= 1e15 ? `10${raised(Math.floor(Math.log10(x)))}` : x >= 1e12 ? `${Math.round(x / 1e12)} trillion` : x >= 1e9 ? `${Math.round(x / 1e9)} billion` : x >= 1e6 ? `${Math.round(x / 1e6)} million` : count(Math.round(x)));
     return { text: list.join("\n"), label: plural(list.length, "id"), file: "ids.txt", mono: true, stats: [["Random bits", count(Math.floor(bits))], ["Before one percent chance of a double", say(until)]], note: years < 0.01 ? "Too short for ids that are made again and again. Make them longer, or check for doubles when you save one." : `At 1,000 a second that takes ${years >= 2 ? `${say(years)} years` : `${count(Math.max(1, Math.round(years * 365.25)))} days`}.` };
   },
 };

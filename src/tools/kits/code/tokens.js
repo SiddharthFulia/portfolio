@@ -1,7 +1,7 @@
 // Signed things: JSON web tokens, webhooks and the header of basic sign-in.
 // All of these are secret tools: nothing is saved.
 import { problem } from "../../problem.js";
-import { asText, fromB64, hexOf, quoted, show, toB64, utf8 } from "./common.js";
+import { asText, commands, fromB64, hexOf, quoted, show, toB64, utf8 } from "./common.js";
 import { dayOf, fromNow } from "./when.js";
 
 const toUrl = (bytes) => toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -134,6 +134,6 @@ export const basicAuth = {
     if (user.includes(":")) problem("The name can't have a colon in it. The colon stands between name and password.");
     const pair = `${user}:${word}`, header = `Authorization: Basic ${toB64(utf8(pair))}`;
     const sh = (s) => `'${s.replace(/'/g, "'\\''")}'`;
-    return { text: header, rows: [["curl", `curl -u ${sh(pair)} ${sh(url)}`], ["JavaScript", `headers: { Authorization: "Basic ${toB64(utf8(pair))}" }`]], note: "Base64 hides nothing: whoever sees the header has the password. Only send it over https." };
+    return { text: header, node: commands([["curl", `curl -u ${sh(pair)} ${sh(url)}`], ["JavaScript", `headers: { Authorization: "Basic ${toB64(utf8(pair))}" }`]]), note: "Base64 hides nothing: whoever sees the header has the password. Only send it over https." };
   },
 };

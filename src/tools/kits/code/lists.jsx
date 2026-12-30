@@ -16,6 +16,8 @@ export function findIn(list, q) {
   const first = (e) => e.code.toLowerCase().split(/\s+/).some((c) => c === words[0] || c.replace(/^\./, "") === words[0]);
   return [...hits.filter(first), ...hits.filter((e) => !first(e))];
 }
+/** A media type may only break behind its signs. */
+const broken = (name) => name.split(/(?<=[/+.-])/).flatMap((s, i) => (i ? [<wbr key={i} />, s] : [s]));
 const make = (list, { kind, placeholder, nothing, copy = (e) => e.code }) => {
   const groups = [...new Set(list.map((e) => e.group))];
   function List({ work }) {
@@ -34,7 +36,7 @@ const make = (list, { kind, placeholder, nothing, copy = (e) => e.code }) => {
               {l.map((e) => (
                 <li key={`${e.code}${e.name}`} style={asked ? { "--h": HUE[groups.indexOf(e.group) % HUE.length] } : undefined}>
                   <b className="cd-ref-code">{e.code}</b>
-                  <div><h3>{e.danger && <TriangleAlert size={16} aria-label="Throws something away" />}{e.name}</h3>{e.about && <p>{e.about}</p>}{e.more && <p className="cd-ref-more">{e.more}</p>}</div>
+                  <div><h3>{e.danger && <TriangleAlert size={16} aria-label="Throws something away" />}{kind === "wide" ? broken(e.name) : e.name}</h3>{e.about && <p>{e.about}</p>}{e.more && <p className="cd-ref-more">{e.more}</p>}</div>
                   <CopyButton text={copy(e)} variant="subtle" label="" aria-label={`Copy ${copy(e)}`} />
                 </li>
               ))}
