@@ -313,8 +313,8 @@ export default function ImageEnhancer() {
         <CategoryRail kind="tabs" label="Image tools" options={TABS} value={tab} onChange={openTab} panelId="image-panel" />
         <div className="flex items-center gap-3 max-lg:order-first max-lg:w-full lg:ml-auto">
           {tab === 'fastgen'
-            ? <WorkerPulse key="hosted" pill name="hosted model" labels={HOSTED} status={hosted.status === 'known' ? (hosted.make.ok ? 'online' : 'offline') : hosted.status} />
-            : <WorkerPulse key="card" pill />}
+            ? <WorkerPulse key="hosted" pill className="lg:[&_.wp]:ml-auto" name="hosted model" labels={HOSTED} status={hosted.status === 'known' ? (hosted.make.ok ? 'online' : 'offline') : hosted.status} />
+            : <WorkerPulse key="card" pill className="lg:[&_.wp]:ml-auto" />}
           <Button className="min-h-[44px] !px-4 max-lg:ml-auto" icon={isLoggedIn ? <UnlockOutlined /> : <LockOutlined />}
             title={isLoggedIn ? 'The vault is open' : 'Open the vault'} onClick={() => setVaultLoginOpen(true)}>
             {isLoggedIn ? 'Vault open' : 'Vault'}

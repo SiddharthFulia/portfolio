@@ -480,7 +480,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                   {hasProgress ? `Go on from shot ${(currentShotIndex || 0) + 1}` : `Render ${shotPrompts.length} shots`}
                 </Button>
               )}
-            {!isRunning && worker && <div className="flex justify-center"><WorkerPulse source={worker} className="wp-wrap" /></div>}
+            {!isRunning && worker && <div className="flex justify-center"><WorkerPulse source={worker} className="wp-wrap wp-fit" /></div>}
           </div>
         </section>
       )}
