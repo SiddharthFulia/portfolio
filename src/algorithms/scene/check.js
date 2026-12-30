@@ -116,6 +116,10 @@ export function checkDrawing(view, states, W, { rows, random = false, typed = ra
       if (q.text && room !== null && wide(q.text, q.size) > room - 1) out.add(`the text “${q.text}” is wider than its ${q.t === 'node' ? 'circle' : 'cell'}`)
       if (q.t === 'pair' && wide(q.value, q.size) > q.v[2] - q.split - 1) out.add(`the text “${q.value}” is wider than its cell`)
     }
+    if (view.type === 'grid') {
+      const heads = shapes.filter((q) => /^t\d/.test(q.k) && q.text)
+      heads.slice(1).forEach((b, i) => { const a = heads[i]; if (b.v[0] - a.v[0] < (wide(a.text, a.size) + wide(b.text, b.size)) / 2 + 2) out.add(`the names ${a.text} and ${b.text} above the columns run into each other, 6 letters fit`) })
+    }
     if (view.type === 'plane' && !typed) for (const q of shapes) if (q.t === 'text') {
       const half = wide(q.text, q.size) / 2, x = q.v[0] + (q.start ? half : q.end ? -half : 0), y = q.v[1] - q.size * 0.36
       const cut = shapes.some(({ t, v }) => t === 'edge' && Array.from({ length: 101 }, (_, i) => i / 100).some((k) => Math.abs(v[0] + (v[2] - v[0]) * k - x) < half - 1.5 && Math.abs(v[1] + (v[3] - v[1]) * k - y) < q.size * 0.36 - 1.5))
