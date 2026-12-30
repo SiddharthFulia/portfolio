@@ -177,7 +177,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 let all
 /** slug → { settings: [[name, may]], starts, drop, about, example, words, wrong }. The words that many tools share, such as "Save as", are left out. */
-export const toolTexts = () => (all ??= Promise.all([inWorld(0, []), inWorld(1, [])]).then(([one, two]) => {
+export const toolTexts = () => (all ??= inWorld(0, []).then(async (one) => [one, await inWorld(1, [])]).then(([one, two]) => { // one after the other: a build has little memory to spare
   const on = new Map()
   for (const { words } of Object.values(one)) for (const w of words) on.set(line(w), (on.get(line(w)) ?? 0) + 1)
   // a line with the time of day in it keeps the rest of its parts
