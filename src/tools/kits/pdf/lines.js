@@ -18,7 +18,7 @@ async function looksOf(pdf, i, names) {
   return (name) => out[name] ?? {};
 }
 
-/** The lines of one page: { text, x, y, end, size, runs: [{ text, bold, italic }], cells: [{ text, x }] }. */
+/** The lines of one page: { text, x, y, end, size, runs: [{ text, bold, italic }], cells: [{ text, x, end }] }. */
 export async function linesOf(pdf, i, { fonts = false } = {}) {
   const items = await wordsAt(pdf, i), look = fonts ? await looksOf(pdf, i, new Set(items.filter((t) => t.str.trim()).map((t) => t.font))) : () => ({}), lines = [];
   let line = null;
@@ -28,7 +28,7 @@ export async function linesOf(pdf, i, { fonts = false } = {}) {
     // a wide space is the gap between two columns
     if (t.str && !(t.str.trim() === "" && t.w > 1.6 * t.size)) {
       const gap = t.x - line.end, { bold = false, italic = false } = look(t.font), last = line.runs.at(-1), space = gap > 0.18 * t.size && last && !/\s$/.test(last.text) && !/^\s/.test(t.str) ? " " : "";
-      if (!line.cells.length || gap > 1.6 * line.size) line.cells.push({ text: t.str, x: t.x }); else line.cells.at(-1).text += space + t.str;
+      if (!line.cells.length || gap > 1.6 * line.size) line.cells.push({ text: t.str, x: t.x, end: t.x + t.w }); else { const c = line.cells.at(-1); c.text += space + t.str; if (t.str.trim()) c.end = Math.max(c.end, t.x + t.w); }
       if (last && last.bold === bold && last.italic === italic) last.text += space + t.str; else line.runs.push({ text: space + t.str, bold, italic });
       line.end = Math.max(line.end, t.x + t.w);
       if (t.str.trim()) line.size = Math.max(line.size, t.size);
@@ -64,15 +64,54 @@ export function withoutEdges(pages) {
 }
 
 const BULLET = /^[•●▪■◦○‣∙·*\u2013\u2014-]\s+/, NUMBERED = /^(\(?\d{1,3}[.)]|\(?[a-z][.)])\s+/;
-/** Paragraphs, headings and list items: { kind: "h" | "p" | "li" | "ol", level, runs, page, mark }. */
+/** Tables of a page: lines under each other whose parts stand in the same columns. Map from the first line to { rows, right, lines }. */
+export function tablesOf(lines) {
+  const found = new Map(), flat = (l) => Math.abs(l.angle) < 0.1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].cells.length < 2 || !flat(lines[i])) continue;
+    let columns = [], rows = [], used = 0;
+    for (let k = i; k < lines.length; k++) {
+      const l = lines[k], last = lines[k - 1], gap = k > i ? last.y - l.y : 0;
+      if (!flat(l) || (k > i && (gap <= 0 || gap > 3.4 * Math.max(l.size, last.size)))) break;
+      // one part alone goes on with the cell above it
+      if (l.cells.length < 2) {
+        const c = l.cells[0], at = columns.findIndex((o) => c && c.x > o.x - l.size && c.end < o.end + 2 * l.size), next = columns[at + 1];
+        if (at < 0 || !rows.at(-1)[at] || gap > 1.6 * l.size || (next && c.end > next.x) || (at === 0 && columns[0].end < c.end)) break;
+        rows.at(-1)[at] += ` ${c.text}`; used += 1; continue;
+      }
+      // the columns with this line in them: what overlaps is one column
+      const all = [...columns, ...l.cells.map((c) => ({ x: c.x, end: c.end }))].sort((a, b) => a.x - b.x), joined = [];
+      for (const c of all) { const o = joined.at(-1); if (o && c.x < o.end + 0.3 * l.size) o.end = Math.max(o.end, c.end); else joined.push({ ...c }); }
+      const spot = (cs, c) => cs.findIndex((o) => c.x < o.end && c.end > o.x), taken = l.cells.map((c) => spot(joined, c));
+      if (new Set(taken).size < taken.length || (columns.length && new Set(columns.map((c) => spot(joined, c))).size < columns.length)) break;
+      const move = columns.map((c) => spot(joined, c));
+      rows = rows.map((r) => { const n = Array(joined.length).fill(""); r.forEach((t, m) => { n[move[m]] = t; }); return n; });
+      const row = Array(joined.length).fill(""); l.cells.forEach((c, m) => { row[taken[m]] = c.text; });
+      rows.push(row); columns = joined; used += 1;
+    }
+    const cells = rows.flat().filter(Boolean), long = cells.reduce((n, t) => n + t.length, 0) / Math.max(1, cells.length);
+    // a list with its numbers, and text in two columns, are no tables
+    if (rows.length < 2 || long > 48 || rows.every((r) => BULLET.test(`${r[0]} `) || NUMBERED.test(`${r[0]} `)) || cells.length < rows.length * columns.length * 0.55) continue;
+    const number = /^[-+\u2212(]?\s*[\p{Sc}]?\s*\d[\d.,\s]*\s*[%\p{Sc})]?$/u;
+    found.set(lines[i], { rows, lines: used, right: columns.map((_, c) => { const body = rows.slice(1).map((r) => r[c]).filter(Boolean); return body.length > 0 && body.filter((t) => number.test(t)).length > body.length * 0.6; }) });
+    i += used - 1;
+  }
+  return found;
+}
+
+/** Paragraphs, headings, list items and tables: { kind: "h" | "p" | "li" | "ol" | "table", level, runs, page, mark, rows, right }. */
 export function blocksOf(pages) {
   const weight = new Map();
   for (const p of pages) for (const l of p.lines) { const s = Math.round(l.size * 2) / 2; weight.set(s, (weight.get(s) ?? 0) + l.text.length); }
   const body = [...weight].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 11, large = [...weight.keys()].filter((s) => s > body * 1.12).sort((a, b) => b - a), out = [];
   for (const p of pages) {
     const right = Math.max(0, ...p.lines.map((l) => l.end));
-    let last = null;
+    const tables = tablesOf(p.lines);
+    let last = null, skip = 0;
     for (const l of p.lines) {
+      if (skip) { skip -= 1; continue; }
+      const table = tables.get(l);
+      if (table) { out.push({ kind: "table", level: 0, runs: [], rows: table.rows, right: table.right, page: p.no, x: l.x }); skip = table.lines - 1; last = null; continue; }
       const size = Math.round(l.size * 2) / 2, bold = l.runs.every((r) => r.bold || !r.text.trim()), short = l.text.length < 120;
       const rank = short && size > body * 1.12 ? Math.min(3, large.indexOf(size) + 1) : short && bold && !/[.,;:]$/.test(l.text) && size >= body * 0.95 ? Math.min(4, Math.min(3, large.length) + 1) : 0;
       const mark = rank ? null : BULLET.exec(l.text)?.[0] ?? NUMBERED.exec(l.text)?.[0];
@@ -85,7 +124,7 @@ export function blocksOf(pages) {
       last = { y: l.y, end: l.end, size };
     }
   }
-  for (const b of out) { b.runs = b.runs.map((r) => ({ ...r, text: r.text.replace(/\s+/g, " ") })).filter((r) => r.text); if (b.runs.length) { b.runs[0].text = b.runs[0].text.trimStart(); b.runs.at(-1).text = b.runs.at(-1).text.trimEnd(); } b.text = b.runs.map((r) => r.text).join(""); }
+  for (const b of out) { if (b.rows) { b.text = b.rows.map((r) => r.join("  ").trim()).join("\n"); continue; } b.runs = b.runs.map((r) => ({ ...r, text: r.text.replace(/\s+/g, " ") })).filter((r) => r.text); if (b.runs.length) { b.runs[0].text = b.runs[0].text.trimStart(); b.runs.at(-1).text = b.runs.at(-1).text.trimEnd(); } b.text = b.runs.map((r) => r.text).join(""); }
   return out.filter((b) => b.text);
 }
 function join(a, b) {
@@ -116,4 +155,10 @@ export function likeOnPage({ lines, W }) {
     y = r.y;
     return "\n".repeat(empty) + s;
   }).join("\n");
+}
+
+/** A table in letters of one width: every column as wide as its longest cell. */
+export function tableText({ rows, right }) {
+  const wide = rows[0].map((_, c) => Math.max(...rows.map((r) => r[c].length)));
+  return rows.map((r) => r.map((t, c) => (right[c] ? t.padStart(wide[c]) : t.padEnd(wide[c]))).join("  ").trimEnd()).join("\n");
 }

@@ -2,7 +2,7 @@
 import { baseName } from "../../parts/files.js";
 import { openPdf, pagesOf } from "../../parts/pdf.js";
 import { problem } from "../../problem.js";
-import { blocksOf, likeOnPage, NO_TEXT, needText, readLines, withoutEdges } from "./lines.js";
+import { blocksOf, likeOnPage, NO_TEXT, needText, readLines, tableText, withoutEdges } from "./lines.js";
 import { small, SOME } from "./marks.js";
 
 const PDF = { kind: "files", saving: false, accept: ".pdf,application/pdf", auto: small, title: "Drop a PDF here" };
@@ -11,6 +11,7 @@ const some = (v) => (n) => pagesOf(v.pages, n);
 const WORD = /[\p{L}\p{N}]+(?:['\u2019-][\p{L}\p{N}]+)*/gu;
 export const wordsIn = (text) => text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{N}]+(?:['\u2019.,-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
 const n = (x) => x.toLocaleString("en-US");
+const plainOf = (b) => (b.kind === "table" ? tableText(b) : (b.mark ? `${b.mark} ` : "") + b.text);
 const facts = (pages, text) => [["Pages", n(pages.length)], ["Words", n(wordsIn(text))], ["Characters", n([...text].length)]];
 
 export const pdfToText = {
@@ -24,8 +25,8 @@ export const pdfToText = {
     if (!all) return null;
     needText(all);
     const pages = v.edges && v.how !== "page" ? withoutEdges(all) : all;
-    const one = (p) => (v.how === "page" ? likeOnPage(p) : v.how === "lines" ? p.lines.map((l) => l.text).join("\n") : blocksOf([p]).map((b) => (b.mark ? `${b.mark} ` : "") + b.text).join("\n\n"));
-    const text = v.how === "flow" && !v.marks ? blocksOf(pages).map((b, i, l) => `${i ? (b.mark && l[i - 1].kind === b.kind ? "\n" : "\n\n") : ""}${b.mark ? `${b.mark} ` : ""}${b.text}`).join("") : pages.map((p) => (v.marks ? `[Page ${p.no}]\n\n` : "") + one(p)).join("\n\n");
+    const one = (p) => (v.how === "page" ? likeOnPage(p) : v.how === "lines" ? p.lines.map((l) => l.text).join("\n") : blocksOf([p]).map(plainOf).join("\n\n"));
+    const text = v.how === "flow" && !v.marks ? blocksOf(pages).map((b, i, l) => `${i ? (b.mark && l[i - 1].kind === b.kind ? "\n" : "\n\n") : ""}${plainOf(b)}`).join("") : pages.map((p) => (v.marks ? `[Page ${p.no}]\n\n` : "") + one(p)).join("\n\n");
     return { text, label: "Text", file: `${baseName(file.name)}.txt`, mono: v.how === "page", stats: facts(all, text) };
   },
 };
@@ -38,9 +39,10 @@ export const pdfToMarkdown = {
     const all = await readLines(file, { list: some(v), fonts: true, progress, signal });
     if (!all) return null;
     const blocks = blocksOf(v.edges ? withoutEdges(needText(all)) : needText(all));
-    const line = (b) => (b.kind === "h" ? `${"#".repeat(b.level)} ${safe(b.text)}` : b.kind === "li" ? `- ${styled(b.runs)}` : b.kind === "ol" ? `${/^\(?\d/.test(b.mark) ? `${/\d+/.exec(b.mark)[0]}.` : `- ${b.mark}`} ${styled(b.runs)}` : styled(b.runs).replace(/^(#|\d+[.)]|[+-])(?=\s)/, "\\$1"));
+    const cells = (r) => `| ${r.map((t) => safe(t).replace(/\|/g, "\\|")).join(" | ")} |`;
+    const line = (b) => (b.kind === "table" ? [cells(b.rows[0]), `| ${b.right.map((x) => (x ? "---:" : "---")).join(" | ")} |`, ...b.rows.slice(1).map(cells)].join("\n") : b.kind === "h" ? `${"#".repeat(b.level)} ${safe(b.text)}` : b.kind === "li" ? `- ${styled(b.runs)}` : b.kind === "ol" ? `${/^\(?\d/.test(b.mark) ? `${/\d+/.exec(b.mark)[0]}.` : `- ${b.mark}`} ${styled(b.runs)}` : styled(b.runs).replace(/^(#|\d+[.)]|[+-])(?=\s)/, "\\$1"));
     const text = blocks.map((b, i) => (i ? (b.mark && blocks[i - 1].kind === b.kind ? "\n" : "\n\n") : "") + line(b)).join("") + "\n";
-    return { text, label: "Markdown", file: `${baseName(file.name)}.md`, type: "text/markdown", mono: true, stats: [...facts(all, text), ["Headings", n(blocks.filter((b) => b.kind === "h").length)]], note: "Headings are found by the size of the letters. Tables become lines of text, pictures are left out." };
+    return { text, label: "Markdown", file: `${baseName(file.name)}.md`, type: "text/markdown", mono: true, stats: [...facts(all, text), ["Headings", n(blocks.filter((b) => b.kind === "h").length)]], note: "Headings are found by the size of the letters, tables by their columns. Have a look at both. Pictures are left out." };
   },
 };
 
@@ -50,7 +52,13 @@ export async function docx(blocks, { title = "", W = 595.28, H = 841.89 } = {}) 
   const { strToU8, zipSync } = await import("fflate"), head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   let lists = 1; // a numbered list that starts again needs a list of its own
   const starts = [], runs = (b) => b.runs.map((r) => `<w:r>${r.bold || r.italic ? `<w:rPr>${r.bold ? "<w:b/>" : ""}${r.italic ? "<w:i/>" : ""}</w:rPr>` : ""}<w:t xml:space="preserve">${xml(r.text)}</w:t></w:r>`).join("");
+  const line = '<w:tblBorders>' + ["top", "left", "bottom", "right", "insideH", "insideV"].map((k) => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`).join("") + "</w:tblBorders>";
+  const table = (b) => {
+    const long = b.rows[0].map((_, c) => Math.min(40, Math.max(4, ...b.rows.map((r) => r[c].length)))), sum = long.reduce((x, y) => x + y, 0), wide = long.map((x) => Math.round(((W * 20 - 2268) * x) / sum));
+    return `<w:tbl><w:tblPr><w:tblW w:w="${wide.reduce((x, y) => x + y, 0)}" w:type="dxa"/>${line}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${wide.map((x) => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${b.rows.map((r) => `<w:tr>${r.map((t, c) => `<w:tc><w:tcPr><w:tcW w:w="${wide[c]}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/>${b.right[c] ? '<w:jc w:val="right"/>' : ""}</w:pPr><w:r><w:t xml:space="preserve">${xml(t)}</w:t></w:r></w:p></w:tc>`).join("")}</w:tr>`).join("")}</w:tbl><w:p/>`;
+  };
   const body = blocks.map((b, i) => {
+    if (b.kind === "table") return table(b);
     let p = "";
     if (b.kind === "h") p = `<w:pStyle w:val="Heading${b.level}"/>`;
     if (b.kind === "li") p = '<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>';
@@ -78,7 +86,8 @@ export const pdfToWord = {
     const all = await readLines(file, { list: some(v), fonts: true, progress, signal });
     if (!all) return null;
     const blocks = blocksOf(v.edges ? withoutEdges(needText(all)) : needText(all)), text = blocks.map((b) => b.text).join("\n");
-    return { blob: await docx(blocks, { title: baseName(file.name), W: all[0].W, H: all[0].H }), name: `${baseName(file.name)}.docx`, note: `${n(wordsIn(text))} words, ${n(blocks.filter((b) => b.kind === "h").length)} headings. Pictures, tables and the exact layout are not in it` };
+    const many = (kind, one, more) => { const k = blocks.filter((b) => b.kind === kind).length; return k ? `, ${n(k)} ${k === 1 ? one : more}` : ""; }, { docView } = await import("./views.jsx");
+    return { blob: await docx(blocks, { title: baseName(file.name), W: all[0].W, H: all[0].H }), name: `${baseName(file.name)}.docx`, note: `${n(wordsIn(text))} words${many("h", "heading", "headings")}${many("table", "table", "tables")}. Pictures and the exact layout are not in it`, view: docView({ blocks }) };
   },
 };
 
@@ -115,26 +124,29 @@ export const searchPdfs = {
   async run(files, { q, whole, exact }, { progress, signal }) {
     const want = q.trim().replace(/\s+/g, " ");
     if (!want) problem("Write what to look for.");
-    const plain = (s) => (exact ? s : s.toLowerCase()), rows = [], found = new Set(), silent = [];
+    const plain = (s) => (exact ? s : s.toLowerCase()), rows = [], hits = [], found = new Set(), silent = [];
     let more = 0;
     for (const [i, f] of files.entries()) {
       const pages = await readLines(f, { signal, progress: (x) => progress((i + x) / files.length) });
       if (!pages) return null;
       if (!pages.some((p) => p.lines.length)) silent.push(f.name);
       for (const p of pages) {
-        const text = blocksOf([p]).map((b) => (b.mark ? `${b.mark} ` : "") + b.text).join(" "), look = plain(text), key = plain(want);
+        const text = blocksOf([p]).map((b) => (b.mark ? `${b.mark} ` : "") + b.text).join(" ").replace(/\s+/g, " "), look = plain(text), key = plain(want);
         for (let at = look.indexOf(key); at >= 0; at = look.indexOf(key, at + key.length)) {
           if (whole && (/[\p{L}\p{N}]$/u.test(look.slice(0, at)) && /^[\p{L}\p{N}]/u.test(key) || /^[\p{L}\p{N}]/u.test(look.slice(at + key.length)) && /[\p{L}\p{N}]$/u.test(key))) continue;
           found.add(f.name);
           if (rows.length >= 2000) { more += 1; continue; }
-          const from = Math.max(0, at - 40), to = Math.min(text.length, at + key.length + 50);
-          rows.push([f.name, p.no, `${from ? "…" : ""}${text.slice(from, to).trim()}${to < text.length ? "…" : ""}`]);
+          // some words around it, whole ones
+          const end = at + key.length, left = text.lastIndexOf(" ", Math.max(0, at - 40)) + 1, right = text.indexOf(" ", end + 50), from = at - left < 70 ? left : at - 40, to = right > 0 && right - end < 80 ? right : Math.min(text.length, end + 50), before = `${from ? "…" : ""}${text.slice(from, at).trimStart()}`, after = `${text.slice(at + key.length, to).trimEnd()}${to < text.length ? "…" : ""}`;
+          rows.push([f.name, p.no, before + text.slice(at, at + key.length) + after]);
+          hits.push({ file: i, page: p.no, before, word: text.slice(at, at + key.length), after });
         }
       }
     }
     const total = rows.length + more, quiet = silent.length ? `No text could be read in ${silent.join(", ")}: ${silent.length === 1 ? "its" : "their"} pages are pictures.` : undefined;
     if (silent.length === files.length) problem(NO_TEXT);
-    return { big: { label: `Found "${want.slice(0, 60)}"`, value: total ? `${n(total)} ${total === 1 ? "time" : "times"}` : "Not found", copy: total, note: total ? `in ${found.size} of ${files.length} ${files.length === 1 ? "file" : "files"}` : undefined }, table: rows.length ? { head: files.length > 1 ? ["File", "Page", "Text"] : ["Page", "Text"], rows: files.length > 1 ? rows : rows.map((r) => r.slice(1)), file: "found.csv" } : undefined, note: quiet };
+    const sign = want.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+"), pattern = new RegExp(whole ? `(?<![\\p{L}\\p{N}])${sign}(?![\\p{L}\\p{N}])` : sign, exact ? "gu" : "giu");
+    return { picture: total ? (await import("./views.jsx")).foundView({ hits, files, pattern, more, csv: [["File", "Page", "Text"], ...rows] }) : undefined, big: { label: `Found "${want.slice(0, 60)}"`, value: total ? `${n(total)} ${total === 1 ? "time" : "times"}` : "Not found", copy: false, note: total ? `in ${found.size} of ${files.length} ${files.length === 1 ? "file" : "files"}` : undefined }, note: quiet };
   },
 };
 
