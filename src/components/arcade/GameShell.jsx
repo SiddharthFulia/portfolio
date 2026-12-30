@@ -660,7 +660,7 @@ export default function GameShell({
           </div>
         </aside>
 
-        <main ref={stageRef} className="game-stage">
+        <section ref={stageRef} aria-label="The game" className="game-stage">
           <GameAmbient stage={stageRef} still={reducedMotion} />
           <NewBestContext.Provider value={record}>
             <div className="game-play">{children}</div>
@@ -691,7 +691,7 @@ export default function GameShell({
               />
             )}
           </NewBestContext.Provider>
-        </main>
+        </section>
 
         {/* Touch controls right below the board. They show themselves on
             touch screens only (TouchPad). */}
