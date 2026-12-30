@@ -8,7 +8,8 @@ const DARK = 0.13
 export function hintFor(s, { light = 0.5, aspect, still = true }) {
   if (!s.seen || !s.at) return light < DARK ? 'dark' : 'none'
   const { size, at } = s
-  const side = Math.min(size * 1.05, aspect * 0.42)
+  // Room for the way to an outer lane and for half a hand beside it.
+  const side = Math.min(size * 1.35, aspect * 0.42)
   if (size > 0.34 || size * 1.05 > aspect * 0.46) return 'near'
   if (size < 0.045) return 'far'
   if (at.x < side || at.x > aspect - side || at.y < size * 1.2 || at.y > 1 - size * 0.7) return 'edge'
