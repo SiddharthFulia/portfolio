@@ -210,10 +210,10 @@ export function step(s, hands, tell) {
   if (hands.fire && !s.reload) { s.shots.push({ x: s.me.x, y: s.me.y - 0.4 }); s.reload = 6; s.fired++; tell('shoot') }
   walk(s, hands)
   shots(s, tell)
+  if (!s.extra && s.score >= EXTRA_AT) { s.extra = true; s.lives++; tell('extra') }
   crawl(s, tell)
   for (const worm of s.worms) if (worm.some((p) => near(p, s.me, 0.7))) lose(s, tell, 'centipede')
   if (!s.worms.length) nextWave(s, tell)
   visitors(s, tell)
-  if (!s.extra && s.score >= EXTRA_AT) { s.extra = true; s.lives++; tell('extra') }
   if (s.over) tell('over')
 }

@@ -67,6 +67,7 @@ for (const [far, pays] of [[1.5, 900], [3, 600], [5, 300]]) { const s = scene();
 }
 {
   const s = scene(); s.score = EXTRA_AT - 1; s.field[8][5] = 1; shootAt(s, 5, 8); ok('one more beetle at 12,000 points', s.lives === LIVES + 1); s.score += 20000; run(s, 5); ok('only once', s.lives === LIVES + 1)
+  const b = scene(); b.score = EXTRA_AT - 1; b.lives = 1; b.field[8][5] = 1; b.spider = { x: b.me.x, y: b.me.y, vx: 0, vy: 0, munch: 0 }; shootAt(b, 5, 8); ok('also when the last one is lost in the same moment: the run goes on', !b.over && b.lives === 1)
 }
 {
   const a = scene(), b = scene(); run(a, 30, { ...quiet, right: true }); run(b, 30, { ...quiet, to: [COLS + 9, ROWS - 2] }); ok('the mouse moves the beetle no faster than the keys', Math.abs(a.me.x - b.me.x) < 1e-9 && Math.abs(a.me.x - COLS / 2 - 30 * SPEED) < 1e-9)
