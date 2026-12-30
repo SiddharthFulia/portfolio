@@ -11,10 +11,12 @@
 //   BASE=http://localhost:3190 node scripts/...    a server that already runs
 //   FFMPEG=<path> node scripts/...                 when it is not on PATH
 //   OUT=<folder> node scripts/...                  somewhere else, to try it out
+//   KEEP=1 node scripts/...                        leaves the frames of a game
 //
-// Games are left out unless asked for: their pictures in public/media were
-// taken in the middle of real play, and this script only starts a game and taps
-// the arrow keys. Add FILTER=codex-<slug> to do one new game. Topics too: the
+// Games are left out unless asked for. How each is played to a good moment is
+// in media-games.mjs: its picture and its clip are made in one go, the stage
+// alone. One game: GAMES=1 FILTER==codex-<slug>. A game without a line there is
+// only started, and gets a few taps on the arrow keys. Topics too: the
 // picture is their drawing alone, in a state chosen in media-shots.mjs. One new
 // topic: TOPICS=1 FILTER=algorithms-<slug>. Pages that open empty get something
 // to show from media-shots.mjs as well.
@@ -25,6 +27,8 @@
 //                      without the kick; no loop)
 //   {slug}.{theme}-400.webp   the same picture 400×250, for the small previews
 //                      (topics only: the others are cropped closer there)
+//   A game that is played gives one picture for both themes and always a clip:
+//   the inside of a game is dark in both.
 //   {slug}.webm        ~5s muted loop, dark only (≤ 600 KB target; re-encoded
 //                      at higher CRF if the first pass overshoots)
 //   manifest.json      { slug: { title, poster: {dark, light}, thumb, video } }
@@ -44,13 +48,15 @@
 import { chromium } from 'playwright'
 import { spawn, execFileSync } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { statSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { copyFileSync, statSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TOPICS as TOPIC_LIST } from '../src/components/algorithms/topics.js'
+import { cardFrame } from '../src/components/arcade/cardFrames.js'
 import { ROUTES } from '../src/data/routes.js'
+import { GAME_SHOTS, openGame } from './media-games.mjs'
 import { PAGE_SHOTS, TOPIC_SHOTS, frameDrawing, hands, mock } from './media-shots.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -336,6 +342,50 @@ async function captureLoop(browser, target) {
   return `/media/${target.slug}.webm`
 }
 
+// A game with a line in media-games.mjs, filmed frame by frame on the page's own
+// clock, so the clip is smooth however slow this machine is. It goes round: its
+// last frames fade into the ones before its first.
+const FPS = 30, FADE = 12, FRAMES = LOOP_SECONDS * FPS, MAX_CLIP_BYTES = 450_000
+
+async function captureGame(browser, target) {
+  const dir = path.join(TMP, target.slug), slug = target.slug.slice(6), { still = 0 } = GAME_SHOTS[slug]
+  mkdirSync(dir, { recursive: true })
+  const { page, second } = await openGame(browser, BASE, slug)
+  try {
+    for (let i = 0; i < FRAMES + FADE; i++) {
+      await page.screenshot({ path: path.join(dir, `${String(i).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 95 })
+      if (i === still + FADE) await page.screenshot({ path: path.join(dir, 'still.png') })
+      await page.evaluate(() => window.camera.tick(2))
+    }
+  } finally {
+    await page.context().close()
+  }
+  console.log(`  filmed from second ${second} on`)
+  const poster = {}
+  for (const theme of ['dark', 'light']) poster[theme] = `/media/${target.slug}.${theme}.webp`
+  const picture = path.join(OUT, `${target.slug}.dark.webp`)
+  // A card shows it at half its size or smaller: there the last of these still looks like the first.
+  for (const [quality, sharp] of [[82, 1600], [60, 1600], [45, 1200], [35, 1000]]) {
+    ffmpeg(['-i', path.join(dir, 'still.png'), '-vf', `scale=${sharp}:-2:flags=lanczos,scale=1600:1000`, '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', String(quality), picture])
+    if (statSync(picture).size <= 36_000) break
+  }
+  copyFileSync(picture, path.join(OUT, `${target.slug}.light.webp`))
+  // Twice as fine as the card is wide; a card that comes closer needs more.
+  const fine = Math.min(1280, 80_000 / (cardFrame(slug)?.clip[2] ?? 100)), out = path.join(OUT, `${target.slug}.webm`)
+  const cut = (name, from, to) => `[${name}]trim=start_frame=${from}:end_frame=${to},setpts=PTS-STARTPTS`
+  const round = (width) => `[0:v]fps=${FPS},scale=${width}:-2:flags=lanczos,format=yuv420p,split[x][y];${cut('x', FADE, FRAMES + FADE)}[body];${cut('y', 0, FADE)}[head];`
+    + `[body][head]xfade=transition=fade:duration=${FADE / FPS}:offset=${LOOP_SECONDS - FADE / FPS}`
+    + (still ? `,split[p][q];${cut('p', still, FRAMES)}[now];${cut('q', 0, still)}[then];[now][then]concat=n=2` : '')
+  for (const [crf, share] of [[36, 1], [41, 1], [46, 1], [51, 1], [51, 0.8], [56, 0.8], [60, 0.65]]) {
+    const width = 2 * Math.round(fine * share / 2)
+    ffmpeg(['-framerate', String(FPS), '-i', path.join(dir, '%03d.jpg'), '-filter_complex', round(width), '-an', '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-cpu-used', '3', '-row-mt', '1', '-threads', '8', out])
+    if (statSync(out).size <= MAX_CLIP_BYTES) { console.log(`  ${width} px wide, quality ${crf}, ${Math.round(statSync(out).size / 1000)} KB, picture ${Math.round(statSync(picture).size / 1000)} KB`); break }
+  }
+  if (process.env.KEEP) console.log(`  frames in ${dir}`)
+  else rmSync(dir, { recursive: true, force: true })
+  return { poster, video: `/media/${target.slug}.webm` }
+}
+
 // ── main ──────────────────────────────────────────────────────────────
 async function main() {
   mkdirSync(OUT, { recursive: true })
@@ -354,6 +404,11 @@ async function main() {
     for (const target of targets) {
       console.log(`→ ${target.slug}`)
       try {
+        if (target.kind === 'game' && GAME_SHOTS[target.slug.slice(6)]) {
+          manifest[target.slug] = { title: target.title, ...await captureGame(browser, target) }
+          writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+          continue
+        }
         const pictures = await capturePosters(browser, target)
         const video = POSTERS_ONLY || target.postersOnly
           ? manifest[target.slug]?.video ?? null
@@ -367,7 +422,7 @@ async function main() {
   } finally {
     await browser.close()
     preview?.kill()
-    rmSync(TMP, { recursive: true, force: true })
+    if (!process.env.KEEP) rmSync(TMP, { recursive: true, force: true })
   }
   console.log(`✓ wrote ${manifestPath}`)
 }
