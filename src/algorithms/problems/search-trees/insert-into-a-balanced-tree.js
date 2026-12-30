@@ -91,6 +91,7 @@ export default {
     { name: 'A part has to change sides', in: { values: [50, 30, 60, 20, 40, 10] } },
     { name: 'Inner side with parts below', in: { values: [50, 20, 60, 10, 40, 70, 30] } },
     { name: 'From both ends to the middle', in: { values: [1, 10, 2, 9, 3, 8, 4, 7, 5, 6] } },
+    { name: 'Two double turns, one above the other', in: { values: [1, 8, 7, 5, 4, 3, 6, 2] } },
     { name: 'Balanced without a turn', in: { values: [4, 2, 6, 1, 3, 5, 7] } },
     { name: 'Falling from the largest to the smallest', in: { values: [1000000000, 5, 0, -5, -70, -1000000000] } },
   ],
