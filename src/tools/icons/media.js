@@ -1,6 +1,10 @@
 // The small picture of each tool on this shelf: slug -> lucide icon.
-import { FileVideo2 } from "lucide-react";
+import {
+  AudioLines, AudioWaveform, ChartNoAxesColumn, Clapperboard, Crop, FastForward, FileAudio, FileAudio2, FileVideo, FileVideo2, Film, Gauge, Headphones, ImagePlay, ListMusic, MicVocal, Minimize2, MonitorPlay, Music, Repeat, Rewind, RotateCw, Scaling, Scissors, Volume2, VolumeX,
+} from "lucide-react";
 
 export default {
-  "convert-video": FileVideo2,
+  "sound-editor": AudioLines, "join-sounds": ListMusic, "change-volume": Volume2, "speed-and-pitch": Gauge, "remove-silence": MicVocal, "reverse-sound": Rewind, "loop-maker": Repeat, "sound-to-wav": FileAudio, "waveform-picture": AudioWaveform, "sound-spectrum": ChartNoAxesColumn,
+  "convert-video": FileVideo2, "mov-to-mp4": Clapperboard, "webm-to-mp4": MonitorPlay, "compress-video": Minimize2, "trim-video": Scissors, "crop-video": Crop, "resize-video": Scaling, "rotate-video": RotateCw, "video-speed": FastForward, "mute-video": VolumeX, "video-to-gif": ImagePlay, "video-to-mp3": Music,
+  "convert-audio": FileAudio2, "m4a-to-mp3": FileVideo, "wav-to-mp3": Film, "even-loudness": Headphones,
 };
