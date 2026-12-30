@@ -1,17 +1,16 @@
-// PromptToThree — type a description, Groq writes a constrained JSON
-// scene DSL, we render it live with react-three-fiber. After generation
-// the user can click any mesh to edit it inline (color, scale, geometry,
-// animation) — or add new primitives, delete, re-roll. No `eval`, no
-// arbitrary code execution: the LLM only ever produces JSON that
-// matches our schema, and we sanity-check every field before it
-// reaches Three.js. Generation runs on Groq Llama 3.3 70B (~1-2s).
+// PromptToThree — type a description, the server has a model write a scene of
+// simple shapes for it (services/scene3d.js there), we render it live with
+// react-three-fiber. After that any shape can be clicked and edited (colour,
+// size, form, movement), added or deleted. No `eval`, no code from the model:
+// it only ever fills in our schema, and every field is checked here before it
+// reaches Three.js.
 
 import { Suspense, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, Stars, Float, Environment, Lightformer } from '@react-three/drei'
-import { CheckOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
-import { sendGroq } from '../../api/ai'
+import { CheckOutlined, CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { makeScene } from '../../api/ai'
 import notify from '../../utils/notify'
 import useSeen from '../../hooks/useSeen'
 import { Button, Slider } from '../ui'
@@ -53,7 +52,8 @@ const ANIMATIONS = Object.keys(ANIMATION_NAMES)
 // out-of-schema gets dropped, anything missing gets sensible defaults.
 function sanitiseScene(raw) {
   if (!raw || typeof raw !== 'object') return null
-  const num   = (v, d = 0)        => (typeof v === 'number' && isFinite(v) ? v : d)
+  const num   = (v, d = 0)        => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; return typeof n === 'number' && isFinite(n) ? n : d }
+  const near  = (v)               => v.map(x => Math.min(40, Math.max(-40, x))) // in sight of the camera
   // always #rrggbb — the only form both three.js and <input type="color"> take
   const hex   = (v, d)            => {
     const h = typeof v === 'string' && /^#?([0-9a-f]{3,8})$/i.exec(v)?.[1]
@@ -62,9 +62,10 @@ function sanitiseScene(raw) {
   }
   const v3    = (v, d = [0, 0, 0]) => (Array.isArray(v) && v.length === 3 ? v.map(x => num(x, 0)) : d)
   const arr   = (v, max)          => (Array.isArray(v) ? v.slice(0, max) : [])
+  const lights = arr(raw.lights, 4)
   return {
     background: hex(raw.background, '#06060a'),
-    lights: arr(raw.lights, 4).map(l => ({
+    lights: (lights.length ? lights : [{ type: 'ambient', intensity: 0.6 }, { type: 'point', intensity: 2, position: [4, 5, 5] }]).map(l => ({
       type:      ['ambient', 'point', 'directional'].includes(l?.type) ? l.type : 'ambient',
       color:     hex(l?.color, '#ffffff'),
       intensity: Math.max(0, num(l?.intensity, 1)),
@@ -73,9 +74,9 @@ function sanitiseScene(raw) {
     meshes: arr(raw.meshes, 16).map(m => ({
       geometry: GEOMETRIES[m?.geometry] ? m.geometry : 'icosahedron',
       args:     Array.isArray(m?.args) ? m.args.map(x => Math.min(256, num(x, 1))).slice(0, 6) : undefined,
-      position: v3(m?.position, [0, 0, 0]),
+      position: near(v3(m?.position, [0, 0, 0])),
       rotation: v3(m?.rotation, [0, 0, 0]),
-      scale:    v3(m?.scale,    [1, 1, 1]),
+      scale:    v3(typeof m?.scale === 'number' ? [m.scale, m.scale, m.scale] : m?.scale, [1, 1, 1]).map(x => Math.min(20, Math.abs(x)) || 1),
       material: {
         color:             hex(m?.material?.color, '#8b5cf6'),
         emissive:          hex(m?.material?.emissive, '#000000'),
@@ -88,46 +89,6 @@ function sanitiseScene(raw) {
     })),
   }
 }
-
-// System prompt — explicit composite-creature instructions + concrete
-// dragon / robot examples so the model assembles believable scenes
-// from primitives instead of returning a single sphere.
-const SYSTEM_PROMPT = `You are a Three.js scene generator. Given a description, output ONE raw JSON object describing a scene. No prose, no markdown, no code fences — JUST the JSON.
-
-Schema:
-{
-  "background": "#hex",
-  "lights": [
-    { "type": "ambient" | "point" | "directional",
-      "color": "#hex", "intensity": float, "position": [x,y,z] }
-  ],
-  "meshes": [
-    {
-      "geometry": "box" | "sphere" | "icosahedron" | "dodecahedron" |
-                  "octahedron" | "tetrahedron" | "torus" | "torusKnot" |
-                  "cone" | "cylinder" | "capsule" | "plane",
-      "args": [float, ...],
-      "position": [x,y,z], "rotation": [x,y,z], "scale": [x,y,z],
-      "material": {
-        "color": "#hex", "emissive": "#hex",
-        "emissiveIntensity": float (0..3),
-        "wireframe": false,
-        "roughness": float (0..1), "metalness": float (0..1)
-      },
-      "animation": "none" | "spin-y" | "spin-x" | "spin-xy" | "float" | "pulse" | "orbit-center"
-    }
-  ]
-}
-
-Rules:
-- 6 to 16 meshes (more meshes = more believable scene)
-- 2 to 4 lights, always one ambient + one or two coloured points
-- For CREATURES (dragon, snake, robot, fish, bird, octopus): build the body from a chain of capsule / cone / sphere meshes. e.g. a dragon = head (icosahedron) + neck (capsule rotated) + body (cylinder/capsule chain of 4-6) + tail (cones tapering smaller) + wings (flat thin boxes or cones) + eyes (tiny spheres with emissive glow). Coil the body using progressive y/z positions. Use 'float' on the head + 'spin-y' on the body for motion.
-- For STRUCTURES (castle, temple, city): combine boxes + cylinders + cones for towers and roofs. Plane for ground.
-- For ABSTRACT scenes: tasteful mix of icosahedron + torus + sphere with strong emissive colours.
-- Emissive colours give a glow; use them for eyes, gems, fire.
-- Coordinates roughly in [-4..4]; scale in [0.1..2.0].
-- Output JSON only, no explanation.`
 
 // Animation runner per mesh.
 function Animated({ animation, basePosition, baseRotation, baseScale, onClick, children }) {
@@ -291,6 +252,7 @@ export default function PromptToThree() {
   const [scene, setScene]     = useState(() => fresh(SCENES[0].scene))
   const [example, setExample] = useState(SCENES[0].id) // which of ours is on, '' for the model's
   const [loading, setLoading] = useState(false)
+  const [trouble, setTrouble] = useState(null)   // { text, say } when a scene did not come
   const [history, setHistory] = useState([])     // [{prompt, scene}]
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const stageRef = useRef(null)
@@ -330,41 +292,22 @@ export default function PromptToThree() {
     setSelectedIndex(-1)
   }
 
+  // Whatever goes wrong, the scene on the stage and the words in the line stay.
   const generate = async (text = prompt.trim()) => {
-    if (!text) return
-    setLoading(true)
-    try {
-      const { data, error } = await sendGroq(text, {
-        system: SYSTEM_PROMPT,
-        model: 'llama-3.3-70b',
-        maxTokens: 2200,
-        temperature: 0.9,
-      })
-      if (error) throw new Error(error)
-      const raw = data?.reply || data?.message || ''
-      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
-      let parsed
-      try { parsed = JSON.parse(cleaned) }
-      catch {
-        const m = cleaned.match(/\{[\s\S]*\}/)
-        if (!m) throw new Error('The answer was not a scene. Try once more.')
-        parsed = JSON.parse(m[0])
-      }
-      const safe = sanitiseScene(parsed)
-      if (!safe || !safe.meshes.length) throw new Error('The scene came back empty. Try other words.')
-      show(safe)
-      setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
-      notify.success(`Built from ${safe.meshes.length} shape${safe.meshes.length === 1 ? '' : 's'}`, { title: 'Your scene is here' })
-    } catch (e) {
-      notify.error(e.message || 'That did not work. Try once more.')
-    } finally {
-      setLoading(false)
-    }
+    if (!text || loading) return
+    setLoading(true); setTrouble(null)
+    const { data, error } = await makeScene(text)
+    const safe = sanitiseScene(data?.scene)
+    setLoading(false)
+    if (!safe?.meshes.length) { setTrouble({ text, say: error || 'The scene came back empty. Try other words.' }); return }
+    show(safe)
+    setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
+    notify.success(`Built from ${safe.meshes.length} shape${safe.meshes.length === 1 ? '' : 's'}`, { title: 'Your scene is here' })
   }
 
   // Another scene starts from the front, swaying until a hand takes it.
   const show = (next, id = '') => {
-    setScene(fresh(next)); setExample(id); setSelectedIndex(-1); setTurning(!still())
+    setScene(fresh(next)); setExample(id); setSelectedIndex(-1); setTurning(!still()); setTrouble(null)
     controlsRef.current?.reset()
   }
 
@@ -396,11 +339,18 @@ export default function PromptToThree() {
             id="scene-editor" of={stageRef} steps={['tap', 'drag']} over className="scene-hint"
             say="Click a shape to edit it. Drag empty space to turn the scene."
             sayTouch="Tap a shape to edit it. Drag empty space to turn the scene."
-            ready={!loading && !sel}
+            ready={!loading && !sel && !trouble}
             act={nudge}
           />
           <Button variant="ghost" className="on-stage absolute right-3 top-3 z-[2]" icon={<PlusOutlined />} disabled={loading} onClick={addMesh}>Add a shape</Button>
           {loading && <p role="status" className="sight-note flex items-center gap-2.5"><span aria-hidden className="scene-build"><i /><i /><i /></span>Placing the shapes</p>}
+          {trouble && (
+            <div role="alert" className="scene-trouble mo-rise">
+              <p>{trouble.say}</p>
+              <Button variant="ghost" className="on-stage" onClick={() => generate(trouble.text)}>Try again</Button>
+              <Button variant="ghost" className="on-stage" icon={<CloseOutlined />} aria-label="Close" onClick={() => setTrouble(null)} />
+            </div>
+          )}
         </Stage>
       }
       panel={

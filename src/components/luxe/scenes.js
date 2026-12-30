@@ -1,5 +1,5 @@
 // Scenes to open with, built by hand in the same few shapes the model may use
-// (see SYSTEM_PROMPT in PromptToThree). Each has its picture in
+// (see RULES in services/scene3d.js on the server). Each has its picture in
 // public/samples/3d and the words that ask the model for one of its own.
 
 import { Euler, Matrix4 } from 'three'

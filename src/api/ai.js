@@ -1,19 +1,16 @@
 import { get, post, del, patch } from './request';
 import { ENDPOINTS } from './endpoints';
+import { plain, UNREADABLE } from '../lib/plainError';
 
-export async function sendGroq(message, options = {}) {
+// "A coiled dragon" → a scene of simple shapes for the Scene tab of /ai/3d. The
+// server asks the model and reads its answer; a failure is a sentence to show.
+export async function makeScene(prompt) {
   try {
-    const data = await post(ENDPOINTS.GROQ, {
-      message,
-      history: options.history || [],
-      model: options.model || 'llama-3.3-70b',
-      system: options.system,
-      maxTokens: options.maxTokens || 500,
-      temperature: options.temperature || 0.7,
-    });
-    return { data: data?.data || data, error: null };
+    const { data } = await post(ENDPOINTS.SCENE, { prompt }, { timeout: 70_000 });
+    return { data, error: null };
   } catch (err) {
-    return { data: null, error: err.message };
+    // the page can be up a few minutes before the server that knows this address
+    return { data: null, error: err.status === 404 ? 'The builder is being updated. Try again in a few minutes.' : plain(err.message) };
   }
 }
 
@@ -829,11 +826,11 @@ export async function combineUpload(file, { onProgress } = {}) {
         if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
       };
       xhr.onload = () => {
-        try {
-          const body = JSON.parse(xhr.responseText || '{}');
-          if (xhr.status >= 200 && xhr.status < 300) resolve(body?.data || body);
-          else reject(new Error(body?.message || body?.error || `HTTP ${xhr.status}`));
-        } catch (err) { reject(err); }
+        let body = null;
+        try { body = JSON.parse(xhr.responseText || '{}'); } catch { /* a web page, or cut off */ }
+        const ok = xhr.status >= 200 && xhr.status < 300;
+        if (ok && body) resolve(body.data || body);
+        else reject(new Error(body?.message || body?.error || (ok ? UNREADABLE : `HTTP ${xhr.status}`)));
       };
       xhr.onerror = () => reject(new Error('Network error during upload'));
       xhr.send(form);

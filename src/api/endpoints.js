@@ -1,6 +1,6 @@
 export const ENDPOINTS = {
   // AI
-  GROQ: '/api/groq',
+  SCENE: '/api/ai/scene',
   GEMINI_VISION: '/api/gemini/vision',
   PROMPT_COACH: '/api/ai/prompt-coach',
   GENERATE_IMAGE: '/api/generate-image',
