@@ -1,12 +1,12 @@
-// Disintegrate: a hero whose celestial body crumbles into dust as you scroll
-// and gathers into the next one. Moon, then Saturn, then a space station.
+// Disintegrate: a celestial body that crumbles into dust as you scroll and
+// gathers into the next one. Moon, then Saturn, then a space station.
 //
-//   <Disintegrate notes={[{ name, text, to }, ×3]} dock={<Telemetry />}>
-//     hero text
+//   <Disintegrate notes={[{ name, text, to }, ×3]}>
+//     what stands beside it, below it on a phone
 //   </Disintegrate>
 //
-// Text, links and dock are plain HTML in normal flow; the canvas only sits
-// behind them. Reduced motion, slow devices and missing WebGL get a still.
+// Text and links are plain HTML in normal flow; the canvas only sits
+// behind them. The page never waits for it: it runs while it crosses the screen. Reduced motion, slow devices and missing WebGL get a still.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { hasWebGL } from '../../WebGLBoundary'
@@ -55,13 +55,13 @@ function Still() {
   return <canvas ref={ref} className="absolute inset-0 h-full w-full" />
 }
 
-export default function Disintegrate({ notes, dock, children }) {
+export default function Disintegrate({ notes, children }) {
   const calm = useCalm()
   // Fetched while the page is still rendering, so it is there once the text has painted.
   useState(() => { if (!calm) loadScene().catch(() => {}) })
   const [lost, setLost] = useState(false)
   const [active, setActive] = useState(0)
-  const track = useRef(null), stage = useRef(null), box = useRef(null), host = useRef(null), focus = useRef(null)
+  const box = useRef(null), host = useRef(null), focus = useRef(null)
   const lines = useRef([])
   const crumble = useRef(0) // the hint scrolling a little
   const [up, setUp] = useState(false)
@@ -80,22 +80,10 @@ export default function Disintegrate({ notes, dock, children }) {
 
   useEffect(() => {
     if (still) return
-    let scene, gone = false, pinned = false, onScreen = false
+    let scene, gone = false, onScreen = false
 
-    // If the hero is taller than the window, let it scroll to its end first.
-    const measure = () => {
-      if (!stage.current) return
-      stage.current.style.setProperty('--dis-top', `${Math.min(0, window.innerHeight - stage.current.offsetHeight)}px`)
-      pinned = getComputedStyle(stage.current).position === 'sticky'
-      scene?.layout()
-    }
-    const readScroll = () => {
-      if (pinned) {
-        const t = track.current.getBoundingClientRect()
-        const top = Math.min(0, window.innerHeight - stage.current.offsetHeight)
-        return clamp((top - t.top) / (t.height - stage.current.offsetHeight || 1))
-      }
-      // Unpinned: runs while the scene block crosses the screen.
+    const measure = () => scene?.layout()
+    const readScroll = () => { // from the moment all of it is in sight until its middle comes near the top
       const b = box.current.getBoundingClientRect()
       const at = b.top + window.scrollY, vh = window.innerHeight
       const from = Math.max(0, at + b.height - vh * 0.98), to = Math.max(from + 300, at + b.height * 0.5 - vh * 0.26)
@@ -105,7 +93,7 @@ export default function Disintegrate({ notes, dock, children }) {
     const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake() }, { rootMargin: '80px' })
     const ro = new ResizeObserver(measure)
     measure()
-    io.observe(host.current); ro.observe(stage.current); ro.observe(focus.current)
+    io.observe(host.current); ro.observe(focus.current)
     window.addEventListener('resize', measure)
     document.addEventListener('visibilitychange', wake)
 
@@ -121,7 +109,7 @@ export default function Disintegrate({ notes, dock, children }) {
           if (gone) return
           scene = m.default({
             host: host.current, focus: focus.current, grains, dprCap: high ? 2 : 1.5,
-            readScroll: () => clamp(readScroll() + crumble.current), isWide: () => pinned, onProgress: report, onGathered: () => setUp(true), onLost: () => setLost(true),
+            readScroll: () => clamp(readScroll() + crumble.current), isWide: () => window.innerWidth >= 640, onProgress: report, onGathered: () => setUp(true), onLost: () => setLost(true),
           })
           wake()
         })
@@ -141,11 +129,9 @@ export default function Disintegrate({ notes, dock, children }) {
   }, [still, report])
 
   return (
-    <section ref={track} className={calm ? undefined : 'dis-live'}>
-      <div ref={stage} className="dis-stage">
-        <div className="dis-top mx-auto w-full max-w-container px-6 pt-28 sm:pt-32">
-          <div className="dis-text relative z-10 min-w-0">{children}</div>
-          <div ref={box} className="dis-scene min-w-0">
+    <section className={`dis ${calm ? '' : 'dis-live'}`}>
+      <div className="dis-top">
+        <div ref={box} className="dis-scene min-w-0">
             <div ref={host} className="dis-canvas" aria-hidden>{still && !lost && <Still />}</div>
             <div ref={focus} className="dis-focus" aria-hidden>{lost && <Still />}</div>
             {!still && (
@@ -158,10 +144,10 @@ export default function Disintegrate({ notes, dock, children }) {
                 />
               </div>
             )}
-          </div>
         </div>
-        <div className="relative z-10 mx-auto w-full max-w-container px-6 pb-8 pt-6">
-          <ul className="grid grid-cols-3 gap-3 sm:gap-5">
+        <div className="dis-side">
+          {children}
+          <ul className="dis-notes">
             {notes.map((n, i) => (
               <li key={n.name} className="dis-note min-w-0" data-on={!still && active === i}>
                 <span ref={(el) => { lines.current[i] = el }} className="dis-line" aria-hidden />
@@ -173,7 +159,6 @@ export default function Disintegrate({ notes, dock, children }) {
             ))}
           </ul>
         </div>
-        <div className="relative z-10">{dock}</div>
       </div>
     </section>
   )

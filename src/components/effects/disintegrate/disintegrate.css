@@ -1,43 +1,21 @@
-/* Phones, small windows and the calm version: a normal, unpinned hero. */
-.dis-stage { position: relative; }
-.dis-scene { position: relative; height: min(88vw, 22rem); }
-/* Reaches past the page gutter (px-6) so dust leaves at the screen edge. */
-.dis-canvas { position: absolute; inset: 0 -1.5rem; pointer-events: none; }
+/* The Moon stands beside the words, on phones above them. */
+.dis-top { display: grid; gap: 1.5rem; margin-bottom: 3rem; }
+.dis-scene { position: relative; height: min(64vw, 17rem); }
+/* Reaches past the page gutter, so dust leaves at the screen edge. */
+.dis-canvas { position: absolute; inset: 0 -1.25rem; pointer-events: none; }
 .dis-focus { position: absolute; inset: 0; }
 .dis-hint { position: absolute; inset: auto 0 0; }
+.dis-side { position: relative; z-index: 10; min-width: 0; align-self: center; }
+.dis-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-top: 2rem; }
 
-@media (min-width: 1024px) {
-  .dis-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
-    gap: 2rem;
-    align-items: center;
-  }
-  .dis-scene { height: 100%; min-height: 23rem; }
+@media (min-width: 640px) {
+  .dis-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2rem 3rem; }
+  .dis-scene { height: auto; min-height: 20rem; order: 2; }
+  .dis-notes { gap: 1.25rem; }
 }
-
-/* Roomy screens: the hero holds still while the grains travel. The run is
-   the only extra scroll, and "Browse all" skips it. body clips instead of
-   hiding, because overflow hidden on both html and body disables sticky. */
-@supports selector(:has(*)) and (overflow: clip) {
-  @media (min-width: 1024px) and (min-height: 700px) {
-    body:has(.dis-live) { overflow-x: clip; }
-    .dis-live::after { content: ""; display: block; height: 135svh; }
-    .dis-live > .dis-stage {
-      position: sticky;
-      top: var(--dis-top, 0px);
-      display: flex;
-      min-height: 100svh;
-      flex-direction: column;
-      overflow: clip;
-    }
-    .dis-live .dis-top { flex: 1; padding-top: 6rem; }
-    /* The canvas spans the whole stage so dust can drift past its column. */
-    .dis-live .dis-scene { position: static; display: flex; flex-direction: column; }
-    .dis-live .dis-focus { position: relative; inset: auto; flex: 1; }
-    .dis-live .dis-hint { position: relative; }
-    .dis-live .dis-canvas { inset: 0; z-index: 0; }
-  }
+@media (min-width: 1024px) {
+  .dis-top { gap: 4rem; margin-bottom: 4rem; }
+  .dis-scene { min-height: 27rem; }
 }
 
 /* One hairline per body fills as its share of the scroll goes by. */

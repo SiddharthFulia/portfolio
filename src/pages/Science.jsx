@@ -1,10 +1,11 @@
 // Cosmos — the NASA hub landing page.
 //
 // Composition:
-//   1. Hero     a Moon that crumbles into Saturn, then a space station, as you
-//               scroll (effects/disintegrate), and what is happening right now
-//               in one row of plain text, polled every 30 s
-//   2. Rail     All · Imagery · Space Weather · Objects · Missions
+//   1. Heading and the row of kinds: All · Imagery · Space Weather · Objects ·
+//      Missions. A press shows that kind right below; /science#weather names it
+//   2. "All" opens with what is happening right now, polled every 30 s, beside a
+//      Moon that crumbles into Saturn, then a space station, as you scroll
+//      (effects/disintegrate)
 //   3. Feeds    11 tiles, a picture and two lines each. The picture of the day,
 //               the Earth camera and the space station show today's data
 //
@@ -12,31 +13,29 @@
 // preserved (apod, asteroids, weather, earth, epic, media, imagery, mars,
 // tech, fireballs, satellites).
 
-import { useState, useEffect, useMemo } from 'react'
+import { useDeferredValue, useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   fetchAPOD, fetchISS as fetchISSPosition, fetchAstros, fetchAsteroids,
   fetchFlares, fetchEPIC, todayStr, daysAgo,
 } from '../api/nasa'
-import Reveal from '../components/redesign/motion/Reveal'
 import { Arrive, Roll } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Disintegrate from '../components/effects/disintegrate'
-import { Button } from '../components/ui'
 import { SCIENCE_MODULES as MODULES } from '../data/modules'
 import { inWords } from '../lib/inWords'
-import CategoryRail from '../components/redesign/ui/CategoryRail'
+import KindRail from '../components/redesign/ui/KindRail'
+import useKind from '../hooks/useKind'
 import '../components/science/science.css'
 
 /* ── Categories ── */
 const CATEGORIES = [
   { key: 'all',      label: 'All' },
   { key: 'imagery',  label: 'Imagery' },
-  { key: 'weather',  label: 'Space Weather' },
+  { key: 'weather',  label: 'Space Weather', short: 'Weather' },
   { key: 'objects',  label: 'Objects' },
   { key: 'missions', label: 'Missions' },
 ]
@@ -50,6 +49,7 @@ const CAT_HUES = {
 }
 
 const FEED_UNIT = ['feed', 'feeds']
+const KINDS = CATEGORIES.map((c) => c.key)
 const FEED_OPTIONS = CATEGORIES.map((c) => ({
   ...c,
   hue: CAT_HUES[c.key],
@@ -104,11 +104,8 @@ function useTelemetry() {
 
 const degrees = (lat, lng) => `${Math.abs(lat).toFixed(1)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lng).toFixed(1)}° ${lng < 0 ? 'W' : 'E'}`
 
-/* ── Hero. The row of live facts docks at its foot, so it stays on the first
- *    screen. ── */
-const Hero = ({ t }) => {
-  const lenis = useLenis()
-
+/* ── What "All" opens with: right now, and the Moon beside it ── */
+const Opening = ({ t }) => {
   const iss = t.iss.data?.iss_position
   const notes = [
     { name: 'Moon', text: "Today's picture", to: '/science/apod' },
@@ -119,47 +116,12 @@ const Hero = ({ t }) => {
       to: '/science/satellites',
     },
   ]
-
-  const toFeeds = () => {
-    const el = document.getElementById('feeds')
-    if (!el) return
-    if (lenis) lenis.scrollTo(el, { offset: -96 })
-    else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96 })
-    el.focus({ preventScroll: true })
-  }
-
-  return (
-    <header>
-      <Disintegrate notes={notes} dock={<Reveal delay={0.05}><RightNow t={t} /></Reveal>}>
-        <SplitHeading
-          as="h1"
-          className="text-h1 text-ink-1"
-          text="A window on the *cosmos*"
-        />
-
-        <Reveal>
-          <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-ink-2">
-            {inWords(MODULES.length)} live views of space from NASA and its neighbours: today's picture,
-            the rocks flying past, the weather on the Sun, and the Earth from far away.
-          </p>
-
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={toFeeds} className="min-h-[52px] !rounded-full !px-7 !text-base !font-semibold">
-              See all {MODULES.length} feeds
-            </Button>
-            <Link to="/science/apod" className="inline-flex min-h-[52px] items-center rounded-full border border-line-strong px-6 text-base font-semibold text-ink-1 transition-colors hover:border-accent">
-              Today's picture
-            </Link>
-          </div>
-        </Reveal>
-      </Disintegrate>
-    </header>
-  )
+  return <Disintegrate notes={notes}><RightNow t={t} /></Disintegrate>
 }
 
 /* ── Right now: six facts, each a way into its feed ──────── */
 const Fact = ({ to, value, label, loading, small }) => (
-  <Link to={to} className="group flex min-h-[44px] min-w-0 flex-col-reverse justify-end gap-1.5 lg:border-l lg:border-line-strong lg:px-5 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0">
+  <Link to={to} className="group flex min-h-[44px] min-w-0 flex-col-reverse justify-end gap-1.5">
     <span className="text-sm leading-snug text-ink-2 transition-colors group-hover:text-ink-1">{label}</span>
     {loading ? <span aria-hidden className="mo-sweep block h-6 w-20 rounded-lg bg-surface-2" /> : (
       <span className={`min-h-[1.5rem] font-semibold leading-tight tracking-tight tabular-nums text-ink-1 ${small ? 'line-clamp-2 text-[1.0625rem]' : 'text-xl sm:text-2xl sm:leading-none'}`}>
@@ -199,9 +161,9 @@ const RightNow = ({ t }) => {
   const epicDay = latestEpic?.date ? new Date(latestEpic.date.slice(0, 10)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : null
 
   return (
-    <div className="mx-auto max-w-container px-5 pb-8 sm:px-6">
-      <h2 className="sr-only">Right now</h2>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-[1.45fr_1fr_0.8fr_1.3fr_0.75fr_0.95fr] lg:gap-0">
+    <div>
+      <h2 className="mb-6 text-h2 text-ink-1">Right now</h2>
+      <div className="grid grid-cols-2 gap-x-8 gap-y-6">
         <Fact to="/science/apod" small label="picture of the day" value={t.apod.data?.title} loading={t.apod.loading} />
         <Fact to="/science/asteroids" label="nearest asteroid this week" value={nearest ? `${(nearest.km / 1e6).toFixed(1)}M km` : null} loading={t.asteroid.loading} />
         <Fact to="/science/weather" label="flares in 24 hours" value={flareCount} loading={t.flares.loading} />
@@ -261,7 +223,8 @@ const ModuleCard = ({ m, live, wide }) => {
 
 /* ── Main page ────────────────────────────────────────── */
 const Science = () => {
-  const [filter, setFilter] = useState('all')
+  const [kind, setKind] = useKind(KINDS)
+  const filter = useDeferredValue(kind) // the row answers at once, the tiles when they are built
   const t = useTelemetry()
 
   const filtered = useMemo(
@@ -295,28 +258,30 @@ const Science = () => {
   return (
     <div className="data-page relative isolate min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)', 'var(--cat-sim)']} />
-      {/* Hero, with the telemetry row docked at its foot */}
-      <Hero t={t} />
+      <div className="kind-page mx-auto max-w-container px-5 pb-24 sm:px-6">
+        <header className="kind-top">
+          <SplitHeading as="h1" className="text-h1 text-ink-1" text="A window on the *cosmos*" />
+          <p className="kind-intro">
+            {inWords(MODULES.length)} live views of space from NASA and its neighbours: today's picture,
+            the rocks flying past, the weather on the Sun, and the Earth from far away.
+          </p>
+        </header>
 
-      {/* Category row + module grid */}
-      <div className="mx-auto max-w-container px-5 pb-24 pt-10 sm:px-6">
-        <Reveal>
-          <h2 id="feeds" tabIndex={-1} className="mb-5 text-h2 text-ink-1 outline-none">All feeds</h2>
-          <CategoryRail label="Filter feeds" unit={FEED_UNIT} options={FEED_OPTIONS} value={filter} onChange={setFilter} className="mb-8" />
-        </Reveal>
-
-        <Arrive watch={filtered}>
-        <div className="cv-auto-lg grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-          {filtered.map((m) => (
-            <div key={m.id} className={`h-full ${m.id === 'apod' && filter === 'all' ? 'sm:col-span-2' : ''}`}>
-              <ModuleCard m={m} live={live[m.id]} wide={m.id === 'apod' && filter === 'all'} />
+        <KindRail kind="filter" label="Kinds of feeds" unit={FEED_UNIT} options={FEED_OPTIONS} value={kind} shown={filter} onChange={setKind} />
+        <div id="feeds" className="kind-panel">
+          {filter === 'all' && <Opening t={t} />}
+          <h2 className="sr-only">{filter === 'all' ? 'All feeds' : CATEGORIES.find((c) => c.key === filter).label}</h2>
+          <Arrive watch={filtered}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+              {filtered.map((m) => (
+                <div key={m.id} data-stay={m.id} className={`h-full ${m.id === 'apod' && filter === 'all' ? 'sm:col-span-2' : ''}`}>
+                  <ModuleCard m={m} live={live[m.id]} wide={m.id === 'apod' && filter === 'all'} />
+                </div>
+              ))}
             </div>
-          ))}
+          </Arrive>
         </div>
-        </Arrive>
-
       </div>
-
     </div>
   )
 }
