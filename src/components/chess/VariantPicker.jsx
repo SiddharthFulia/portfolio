@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Popover } from 'antd'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
+import '../redesign/ui/category-rail.css'
 import { MODES, modeOf } from './variants'
 
 const SPRING = { type: 'spring', stiffness: 460, damping: 38 }
@@ -15,14 +16,13 @@ function Item({ mode, active, onPick, layoutId }) {
       type="button"
       onClick={() => onPick(mode.id)}
       aria-pressed={active}
-      className={`group relative flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold transition-colors [@media(pointer:coarse)]:min-h-[44px] ${
+      className={`group relative isolate flex min-h-[40px] w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold transition-colors [@media(pointer:coarse)]:min-h-[44px] ${
         active ? 'text-ink-1' : 'text-ink-2 hover:text-ink-1'
       }`}
     >
       {active && (
         <motion.span layoutId={layoutId} transition={SPRING} aria-hidden
-          className="absolute inset-0 rounded-xl border"
-          style={{ background: `color-mix(in srgb, ${mode.hue} 16%, transparent)`, borderColor: `color-mix(in srgb, ${mode.hue} 55%, transparent)` }} />
+          data-on="true" className="rail-marker inset-0" style={{ '--pick': mode.hue }} />
       )}
       <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-lg transition-transform duration-200 group-hover:scale-110"
         style={{ color: `color-mix(in srgb, ${mode.hue} 62%, rgb(var(--ink-1-c)))`, background: `color-mix(in srgb, ${mode.hue} 14%, transparent)` }}>
@@ -59,7 +59,7 @@ export function VariantButton({ value, onChange, className = '' }) {
       )}
     >
       <button type="button" aria-expanded={open} aria-haspopup="true"
-        className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-line-strong bg-surface-1/70 px-3 text-[13px] font-semibold text-ink-1 transition-colors hover:border-accent/60 [@media(pointer:coarse)]:min-h-[44px] ${className}`}>
+        className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line-strong bg-surface-1/70 px-3 text-[13px] font-semibold text-ink-1 transition-colors hover:border-accent/60 ${className}`}>
         <mode.Icon size={16} aria-hidden style={{ color: `color-mix(in srgb, ${mode.hue} 62%, rgb(var(--ink-1-c)))` }} />
         {mode.label}
         <ChevronDown size={15} aria-hidden className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
