@@ -15,7 +15,7 @@ export default function makeSteer(area, { onStick }) {
   const place = (e) => { const box = area.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top, box.width] }
 
   const down = (e) => {
-    if (e.pointerType === 'mouse') return
+    if (e.pointerType === 'mouse' || e.target.closest?.('button')) return // the buttons have their own
     const [x, y, wide] = place(e)
     if (x < wide * 0.55 && !stick) { stick = { id: e.pointerId, x, y, dx: 0, dy: 0 }; onStick(stick) } else if (x >= wide * 0.55) taps.set(e.pointerId, 1)
     area.setPointerCapture?.(e.pointerId)
