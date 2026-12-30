@@ -18,6 +18,8 @@ import { toolTexts } from './tool-text.mjs'
 export const NOTES_AT = 'tool-notes'
 const SIGNS = 480, LINES = 14, ROWS = 6, LESS = [240, 8]
 
+const RANGE = /^-?[\d.]+ to -?[\d.]+\D{0,24}$/
+
 const inShort = (text, [signs, lines] = [SIGNS, LINES]) => {
   const cut = text.split('\n').slice(0, lines).join('\n').slice(0, signs)
   return cut.length < text.trimEnd().length ? `${cut.trimEnd()} …` : cut
@@ -31,7 +33,7 @@ function settings({ settings: all, seen, starts = [] }) {
   const names = new Map()
   for (const [name, words] of all) if (!seen.includes(name)) names.set(name, [...(names.get(name) ?? []), words].filter((w, i, list) => w && list.indexOf(w) === i))
   const terms = [...names].filter(([, words]) => words.length).map(([name, words]) => [name, words.join('. ')]), bare = [...names].filter(([, words]) => !words.length).map(([name]) => name)
-  if (!terms.length) return []
+  if (!terms.some(([, words]) => !RANGE.test(words))) return [] // "Strength: 0 to 100" alone says nothing
   return [{ terms }, { p: bare.length ? `Also: ${inRow(bare)}` : '' }, { p: starts.length ? `It starts with ${inRow(starts)}` : '' }]
 }
 

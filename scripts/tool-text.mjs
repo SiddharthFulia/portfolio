@@ -79,7 +79,7 @@ const said = (s) => (typeof s === 'string' || typeof s === 'number' ? String(s).
 const MOST = 40
 /** A setting as [name, what it can be]. */
 function setting(f, values, open) {
-  const unit = said(typeof f.unit === 'function' ? f.unit(values) : f.unit), names = f.options?.map((o) => said(o[1])).filter(Boolean) ?? []
+  const unit = said(typeof f.unit === 'function' ? f.unit(values) : f.unit), names = (f.options?.length > 1 ? f.options : []).map((o) => said(o[1])).filter(Boolean)
   const may = f.type === 'choice' ? names.slice(0, MOST).join(names.some((n) => n.includes(',')) ? '; ' : ', ') + (names.length > MOST ? ` and ${names.length - MOST} more` : '') : f.type === 'slider' && !open ? `${f.min} to ${f.max}${/^[%°]/.test(unit) || !unit ? unit : ` ${unit}`}` : ''
   return [said(f.label), [may, said(f.hint)].filter(Boolean).join('. ')]
 }
@@ -226,9 +226,9 @@ export const toolTexts = () => (all ??= inWorld(0, []).then(async (one) => [one,
   // a line with the time of day in it keeps the rest of its parts
   const both = (a, b) => { const lines = new Set(b.map(line)), parts = new Set(b.flat()); return a.map((w) => (lines.has(line(w)) ? w : w.filter((x) => parts.has(x)))).filter((w) => w.some((x) => WORDS.test(x))).map(line) }
   return new Map(Object.entries(one).map(([slug, a]) => {
-    const b = two[slug], said = new Set(a.settings.flatMap(([name, may]) => [name, ...may.split(/[,;] |\. /)])), shown = new Set(a.words.flat())
+    const b = two[slug], said = new Set(a.settings.flatMap(([name, may]) => [name, ...may.split(/[,;] |\. /)])), shown = a.words.flat()
     return [slug, { ...a, settings: a.settings.filter((s, i) => same(s, b.settings[i])), example: same(a.example, b.example) ? a.example : null, tries: same([a.example, a.tries], [b.example, b.tries]) ? a.tries ?? [] : [],
-      seen: a.settings.map(([name]) => name).filter((name) => shown.has(name)), told: a.kind === 'form' || shown.has(a.about), words: both(a.words, b.words).filter((w) => !(on.get(w) > 3) && !said.has(w) && !NO_NEWS.test(w)) }]
+      seen: a.settings.map(([name]) => name).filter((name) => shown.some((s) => s.startsWith(name))), told: a.kind === 'form' || shown.includes(a.about), words: both(a.words, b.words).filter((w) => !(on.get(w) > 3) && !said.has(w) && !NO_NEWS.test(w)) }]
   }))
 }))
 
