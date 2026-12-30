@@ -1,5 +1,5 @@
-// A button that leans towards the pointer, in a field of needles that point at it. Angular 18 or newer, no packages needed.
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core'
+// A button that leans towards the pointer, in a field of needles that point at it. Angular 20 or newer, no packages needed.
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, output, signal, viewChild } from '@angular/core'
 import { startMagnet } from './startMagnet'
 
 @Component({
@@ -29,12 +29,13 @@ export class MagneticButton {
   private magnet?: ReturnType<typeof startMagnet>
 
   constructor() {
-    // Only in the browser, once the stage is there.
-    afterNextRender(() => {
+    // Runs once the stage is on the page, only in a browser, and again when a setting changes.
+    afterRenderEffect((onCleanup) => {
       const settings = { reach: this.reach(), pull: this.pull(), gap: this.gap() }
-      this.magnet = startMagnet(this.stage().nativeElement, { ...settings, onNear: (is) => this.near.set(is) })
+      const magnet = startMagnet(this.stage().nativeElement, { ...settings, onNear: (is) => this.near.set(is) })
+      this.magnet = magnet
+      onCleanup(() => magnet.stop())
     })
-    inject(DestroyRef).onDestroy(() => this.magnet?.stop())
   }
 
   protected click() {

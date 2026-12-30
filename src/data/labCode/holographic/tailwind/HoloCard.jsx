@@ -29,10 +29,7 @@ const SEAL = [
   'mx-auto mb-3 grid size-[72px] place-items-center rounded-full border-2 border-transparent',
   'font-mono text-[28px] font-extrabold text-pink-400',
 ].join(' ')
-const STAT = [
-  'grid grid-cols-[1fr_auto]',
-  "after:col-span-2 after:h-1 after:w-[var(--bar)] after:rounded-sm after:content-[''] after:[background:var(--ink)]",
-].join(' ')
+const STAT = "grid grid-cols-[1fr_auto] after:col-span-full after:h-1 after:w-[var(--bar)] after:rounded-sm after:content-[''] after:[background:var(--ink)]"
 const RAINBOW = '#ff0080, #ff8c00 14%, #ffff00 28%, #00ff80 42%, #00c8ff 57%, #6464ff 71%, #c800ff 85%, #ff0080'
 
 const edge = (inside, line) => `${inside} padding-box, ${line} border-box`
